@@ -13,9 +13,8 @@ Ohne Kosten pro Benutzer. Made in Europe.
 ![Status: Beta](https://img.shields.io/badge/Status-Beta-orange)
 [![CI](https://github.com/Speicherstadt/kontext/actions/workflows/ci.yml/badge.svg)](https://github.com/Speicherstadt/kontext/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Speicherstadt/kontext?logo=github&label=release)](https://github.com/Speicherstadt/kontext/releases/latest)
-[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
-[![Docs](https://img.shields.io/badge/docs-kontext.email-4f46e5?logo=zensical&logoColor=white)](https://kontext.email/)
-[![Stalwart 1.2](https://img.shields.io/badge/Stalwart-1.2-18181b)](https://stalw.art)
+[![Lizenz: AGPL-3.0](https://img.shields.io/badge/Lizenz-AGPL--3.0-blue)](LICENSE)
+[![Doku](https://img.shields.io/badge/Doku-kontext.email-4f46e5?logo=zensical&logoColor=white)](https://kontext.email/)
 [![Docker Pulls](https://img.shields.io/docker/pulls/tristanteu/kontext?logo=docker&logoColor=white)](https://hub.docker.com/r/tristanteu/kontext)
 
 [Warum?](#warum-kontext) •
@@ -25,9 +24,10 @@ Ohne Kosten pro Benutzer. Made in Europe.
 [Dokumentation](https://kontext.email/) •
 [Entwicklung](#entwicklung)
 
-<sub>English: a self-hosted, open-source alternative to Google Workspace and Microsoft 365 for small teams: mail, calendar, contacts, tasks, team chat with video calls, the company phone and documents in one app, on your own server and with no per-user fees. Built on the Stalwart mail server (JMAP) and standard protocols, so Outlook, Thunderbird, iPhone and Android keep working. The app is in German and English; the [documentation](https://kontext.email/) is in German.</sub>
+🖱️ **[Demo ausprobieren](https://kontext.email/demo/)**: mit Beispieldaten, im Browser, ohne Installation •
+🖼️ **[Rundgang in Bildern](https://kontext.email/)**
 
-🖱️ **[Demo ausprobieren](https://kontext.email/demo/)** – im Browser, ohne Installation
+<sub>English: a self-hosted, open-source alternative to Google Workspace and Microsoft 365 for small teams: mail, calendar, contacts, tasks, team chat with video calls, the company phone and documents in one app, on your own server and with no per-user fees. Built on the Stalwart mail server (JMAP) and standard protocols, so Outlook, Thunderbird, iPhone and Android keep working. The app is in German and English; the [documentation](https://kontext.email/) is in German.</sub>
 
 </div>
 
@@ -37,10 +37,17 @@ Ohne Kosten pro Benutzer. Made in Europe.
 
 ## Warum Kontext?
 
+**Fühlt sich vertraut an. Gehört dir.**
+
 Google Workspace und Microsoft 365 sind bequem, aber jeder Benutzer kostet jeden Monat, und die
 Daten liegen bei einem US-Konzern. Kontext fühlt sich im Browser und am Handy genauso an, läuft
-aber auf **deinem** Server: einem kleinen VPS ab etwa 5 € im Monat (z. B. bei IONOS oder Hetzner)
-oder einem eigenen Rechner.
+aber auf **deinem** Server.
+
+**Für wen?** Kleine Betriebe, die den Komfort von Google Workspace auf dem eigenen Server wollen:
+Selbstständige, Handwerk, Kanzleien und Praxen, kleine und mittlere Betriebe. Dazu Selfhoster,
+die eine Weboberfläche für den Mailserver [Stalwart](https://stalw.art) suchen: Kontext ist ein
+JMAP-Client für Mail, Kalender und Kontakte auf Stalwart, siehe
+[Architektur](https://kontext.email/architecture.html).
 
 - **Deine Daten bleiben bei dir**: Mails, Termine, Kontakte, Chat und Anrufe liegen auf deinem
   Server, in Europa oder im eigenen Büro. Kein US-Anbieter dazwischen, keine Tracker.
@@ -49,10 +56,6 @@ oder einem eigenen Rechner.
   Anrufe – ein kleines CRM ohne Extra-Tool.
 - **Eine App statt fünf**: Mail, Kalender, Aufgaben, Team-Chat mit Videocalls, das Firmentelefon
   und Dokumente, mit einer Anmeldung.
-- **Für Handy und Tastatur gebaut**: Jede Ansicht funktioniert am Handy und ohne Maus, und Kontext
-  lässt sich ohne App Store als App installieren.
-- **KI, wenn du willst**: Claude und andere Assistenten finden Kunden, Mails und Termine für dich
-  und schreiben Entwürfe – sie senden und löschen nie etwas.
 - **Offen, kein Lock-in**: Open Source (AGPL) und Standardprotokolle, damit Outlook, Thunderbird,
   iPhone und Android weiter funktionieren und du jederzeit alles mitnehmen kannst.
 
@@ -73,33 +76,34 @@ Kurz je Bereich; die Details stehen auf der verlinkten Seite der [Dokumentation]
 | 🤖 [KI-Agenten (MCP)](https://kontext.email/agents.html) | Claude und andere Agenten schlagen mit deinen Rechten nach und schreiben Entwürfe |
 | 🏢 [Firmenverwaltung](https://kontext.email/company.html) | Mitarbeiter, Postfächer, Räume und Geräte sowie Rechte ohne IT-Kenntnisse, Firmen-Signatur, Umzug von Microsoft 365 und Gmail |
 | 📱 [Auf jedem Gerät](https://kontext.email/app.html) | App ohne App Store, Push-Benachrichtigungen, Passkeys, hell und dunkel, Version unter „Über Kontext“ |
-| ♿ [Barrierefreiheit](https://kontext.email/accessibility.html) | Alles per Tastatur, bei jedem Push gegen WCAG 2.2 AA geprüft |
+
+Außerdem: [Barrierefreiheit](https://kontext.email/accessibility.html), alles per Tastatur und bei jedem Push gegen WCAG 2.2 AA geprüft.
 
 ## Screenshots
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/shared-mailbox.png" alt="Gemeinsames Postfach info@ in Kontext: eine Kundenanfrage zur Wärmepumpe mit der Kategorie In Bearbeitung"><br><sub><b>Gemeinsames Postfach</b> – info@ fürs ganze Team</sub></td>
-    <td width="50%"><img src="docs/screenshots/contacts.png" alt="Kontakt Markus Hoffmann mit nächsten Terminen und letzten Mails, wie ein kleines CRM"><br><sub><b>Kontakte</b> – der Kunde auf einen Blick</sub></td>
+    <td width="50%"><a href="docs/screenshots/shared-mailbox.png?raw=true"><img src="docs/screenshots/shared-mailbox.png" alt="Gemeinsames Postfach info@ in Kontext: eine Kundenanfrage zur Wärmepumpe mit der Kategorie In Bearbeitung"></a><br><sub><b>Gemeinsames Postfach</b>: info@ fürs ganze Team</sub></td>
+    <td width="50%"><a href="docs/screenshots/contacts.png?raw=true"><img src="docs/screenshots/contacts.png" alt="Kontakt Markus Hoffmann mit nächsten Terminen und letzten Mails, wie ein kleines CRM"></a><br><sub><b>Kontakte</b>: der Kunde auf einen Blick</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/calendar.png" alt="Teamkalender in der Wochenansicht mit Baubesprechung, Wartungstermin und Monatsübersicht"><br><sub><b>Kalender</b> – Woche, Monat, Verfügbarkeit</sub></td>
-    <td><img src="docs/screenshots/tasks-board.png" alt="Kanban-Board des gemeinsamen Postfachs info@ mit Offen, In Arbeit, Wartet und Erledigt"><br><sub><b>Aufgaben</b> – ein Kanban-Board pro Postfach</sub></td>
+    <td width="50%"><a href="docs/screenshots/calendar.png?raw=true"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/calendar-dark.png"><img src="docs/screenshots/calendar.png" alt="Teamkalender in der Wochenansicht mit Baubesprechung, Wartungstermin und Monatsübersicht"></picture></a><br><sub><b>Kalender</b>: Woche, Monat, Verfügbarkeit</sub></td>
+    <td width="50%"><a href="docs/screenshots/tasks-board.png?raw=true"><img src="docs/screenshots/tasks-board.png" alt="Kanban-Board des gemeinsamen Postfachs info@ mit Offen, In Arbeit, Wartet und Erledigt"></a><br><sub><b>Aufgaben</b>: ein Kanban-Board pro Postfach</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/chat.png" alt="Team-Chat-Kanal mit Baustellenbericht, einer geteilten Kundenmail als Karte und einer Aufgabe aus einer Nachricht"><br><sub><b>Team-Chat</b> – Mails als Karten, Aufgaben aus Nachrichten</sub></td>
-    <td><img src="docs/screenshots/phone-call.png" alt="CTI in Kontext: ein Anruf über die Fritzbox klingelt im Browser mit Kontakt, Firma, Nummer und letzter Mail des Anrufers"><br><sub><b>Telefonie</b> – der Anrufer mit seiner letzten Mail</sub></td>
+    <td width="50%"><a href="docs/screenshots/chat.png?raw=true"><img src="docs/screenshots/chat.png" alt="Team-Chat-Kanal mit Baustellenbericht, einer geteilten Kundenmail als Karte und einer Aufgabe aus einer Nachricht"></a><br><sub><b>Team-Chat</b>: Mails als Karten, Aufgaben aus Nachrichten</sub></td>
+    <td width="50%"><a href="docs/screenshots/phone-call.png?raw=true"><img src="docs/screenshots/phone-call.png" alt="CTI in Kontext: ein Anruf über die Fritzbox klingelt im Browser mit Kontakt, Firma, Nummer und letzter Mail des Anrufers"></a><br><sub><b>Telefonie</b>: der Anrufer mit seiner letzten Mail</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center">
+      <a href="docs/screenshots/phone-mail.png?raw=true"><img src="docs/screenshots/phone-mail.png" alt="Kontext am Handy: Posteingang mit Tab-Leiste" width="200"></a>
+      <a href="docs/screenshots/phone-read.png?raw=true"><img src="docs/screenshots/phone-read.png" alt="Eine Mail am Handy lesen" width="200"></a>
+      <a href="docs/screenshots/phone-calendar.png?raw=true"><img src="docs/screenshots/phone-calendar.png" alt="Kalender-Tagesansicht am Handy" width="200"></a>
+      <a href="docs/screenshots/phone-chat.png?raw=true"><img src="docs/screenshots/phone-chat.png" alt="Team-Chat am Handy mit Sprechblasen, einer Datei und einer Mail-Karte" width="200"></a>
+      <br><sub><b>Am Handy</b>: Posteingang, Mail lesen, Kalender und Team-Chat</sub>
+    </td>
   </tr>
 </table>
-
-<p align="center">
-  <img src="docs/screenshots/phone-mail.png" alt="Kontext am Handy: Posteingang mit Tab-Leiste" width="200">
-  <img src="docs/screenshots/phone-read.png" alt="Eine Mail am Handy lesen" width="200">
-  <img src="docs/screenshots/phone-calendar.png" alt="Kalender-Tagesansicht am Handy" width="200">
-  <img src="docs/screenshots/phone-chat.png" alt="Team-Chat am Handy mit Sprechblasen, einer Datei und einer Mail-Karte" width="200">
-</p>
-
-Mehr Bilder, gemacht zum Weiterschicken an Kunden, im [Rundgang](https://kontext.email/).
 
 ## Kontext und die Alternativen
 
@@ -113,50 +117,35 @@ Mehr Bilder, gemacht zum Weiterschicken an Kunden, im [Rundgang](https://kontext
 
 ## Schnellstart
 
+Docker Compose lädt Kontext, den Mailserver Stalwart 1.2 und Caddy für HTTPS und startet sie.
 Du brauchst einen Server (amd64 oder arm64) mit Docker oder Podman, eine eigene Domain und offene
 Ports für Mail und Web (25, 80, 443, 465, 587, 993). Für zehn Benutzer reicht ein VPS mit 2 vCPU
 und 4 GB RAM.
 
-### 1. Von einem Agenten aufsetzen lassen
+Keinen eigenen Server oder keine eigene IT? Kontext gibt es [gehostet](https://kontext.email/hosted.html)
+oder über einen IT-Dienstleister aus dem [Partnerprogramm](https://speicherstadt.org/partner/).
 
-Gib Claude Code oder einem anderen Coding-Agenten dieses Repository und
-SSH-Zugang zu deinem Server und sag: „Setz Kontext auf meinem Server auf, nach der
-[Installationsanleitung](https://kontext.email/installation.html).“
-
-### 2. Manuell
-
-```bash
-git clone https://github.com/Speicherstadt/kontext /opt/kontext && cd /opt/kontext
-cp deploy/.env.example deploy/.env && chmod 600 deploy/.env
-nano deploy/.env                              # Domain, Version, Backup-Ziel, jedes change-me ersetzen
-docker compose -f deploy/compose.yaml up -d   # lädt Kontext, Stalwart und Caddy und startet sie
-```
+- **Docker Compose:** das Repository nach `/opt/kontext` klonen, `deploy/.env.example` nach `deploy/.env`
+  kopieren und ausfüllen (Domain, Version, Backup-Ziel, jedes `change-me` ersetzen), dann
+  `docker compose -f deploy/compose.yaml up -d`. Die Befehle stehen unter
+  [Starten](https://kontext.email/installation.html#2-starten).
+- **Podman Quadlets:** Die Dateien liegen in `deploy/quadlet/`; die Schritte auf einem frischen Server
+  stehen unter [VPS einrichten](https://kontext.email/vps.html).
+- **Von einem Agenten:** Gib Claude Code oder einem anderen Coding-Agenten dieses Repository und
+  SSH-Zugang zu deinem Server und sag: „Setz Kontext auf meinem Server auf, nach der
+  [Installationsanleitung](https://kontext.email/installation.html).“
 
 Danach Stalwart einrichten (Domain, DKIM, das Konto des Chefs) und Kontext mit einem Befehl dort
 eintragen. Diese Schritte, DNS, Telefonie, Backups und Updates stehen in der
-[Installationsanleitung](https://kontext.email/installation.html); für einen frischen Server
-gibt es die Seite [VPS einrichten](https://kontext.email/vps.html).
-
-Keinen eigenen Server oder keine eigene IT? Kontext gibt es gehostet oder über einen IT-Dienstleister
-aus dem [Partnerprogramm](https://speicherstadt.org/partner/).
+[Installationsanleitung](https://kontext.email/installation.html).
 
 ## FAQ
 
 <details>
-<summary><b>Für wen ist Kontext gedacht?</b></summary>
-
-Für kleine Betriebe, die den Komfort von Google Workspace auf dem eigenen Server wollen:
-Selbstständige, Handwerk, Kanzleien und Praxen, kleine und mittlere Betriebe. Dazu für Selfhoster,
-die eine Weboberfläche für den Mailserver [Stalwart](https://stalw.art) suchen: Kontext ist ein
-JMAP-Client für Mail, Kalender und Kontakte auf Stalwart, siehe
-[Architektur](https://kontext.email/architecture.html).
-</details>
-
-<details>
 <summary><b>Was kostet das?</b></summary>
 
-Die Software ist kostenlos (AGPL). Du brauchst einen Server – einen VPS ab etwa 5 € im Monat – und
-jemanden, der ihn einrichtet und aktuell hält.
+Die Software ist kostenlos (AGPL). Du brauchst einen Server, einen VPS ab etwa 5 € im Monat (z. B. bei IONOS oder
+Hetzner) oder einen eigenen Rechner, und jemanden, der ihn einrichtet und aktuell hält.
 </details>
 
 <details>
@@ -248,15 +237,9 @@ Stalwart. Wie gebaut und getestet wird, steht unter
 
 ## Dokumentation
 
-Alles im Detail, mit Suche: **[kontext.email](https://kontext.email/)**.
-Jede Funktion oben verlinkt ihre Seite; dazu kommen:
-
-- **Einstieg:** [Rundgang in Bildern](https://kontext.email/) (zum Weiterschicken an Kunden),
-  [alle Funktionen](https://kontext.email/ueberblick.html), [Installation](https://kontext.email/installation.html)
-  und [VPS einrichten](https://kontext.email/vps.html)
-- **Hintergrund:** [Architektur](https://kontext.email/architecture.html),
-  [Entwicklung](https://kontext.email/development.html), [Changelog](CHANGELOG.md) (Englisch) und
-  [Roadmap](ROADMAP.md)
+Alles im Detail, mit Suche: **[kontext.email](https://kontext.email/)**; die Startseite ist der Rundgang in
+Bildern, gemacht zum Weiterschicken an Kunden. Zum Stand das [Changelog](CHANGELOG.md) (Englisch) und die
+[Roadmap](ROADMAP.md).
 
 ## Entwicklung
 
@@ -282,24 +265,11 @@ Anmelden als `jonas@weber-haustechnik.test` / `kaffee-werkbank-kontext` (der Che
 Firmenverwaltung); `anna@`, `sandra@` und `max@` haben dasselbe Passwort. Aufbau, Tests und
 Releases: [Entwicklung](https://kontext.email/development.html).
 
-## Mehr von uns
-
-Weitere Open-Source-Apps für deinen eigenen Server, etwa für Buchhaltung, Office-Dokumente, ein Dokumentenarchiv und mehr: **[speicherstadt.org](https://speicherstadt.org)**
-
 ## Mitwirken
 
 Fehler und Ideen gern als Issue, mit dem [Formular für Fehlerberichte](https://github.com/Speicherstadt/kontext/issues/new?template=bug_report.yml).
 Sicherheitslücken bitte vertraulich melden, siehe [SECURITY.md](SECURITY.md). Was vor einem Pull
 Request laufen muss, steht in [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## Sterne im Verlauf
-
-<a href="https://www.star-history.com/#Speicherstadt/kontext&Date">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=Speicherstadt/kontext&type=Date&theme=dark">
-    <img alt="Verlauf der GitHub-Sterne von Kontext" src="https://api.star-history.com/svg?repos=Speicherstadt/kontext&type=Date">
-  </picture>
-</a>
 
 ---
 
@@ -308,6 +278,8 @@ Request laufen muss, steht in [CONTRIBUTING.md](CONTRIBUTING.md).
 ⭐ **Gefällt dir Kontext?** Ein [Stern auf GitHub](https://github.com/Speicherstadt/kontext) hilft anderen, es zu finden.
 
 [Fehler melden](https://github.com/Speicherstadt/kontext/issues/new?template=bug_report.yml) &nbsp;·&nbsp; [Idee vorschlagen](https://github.com/Speicherstadt/kontext/issues/new?template=feature_request.yml)
+
+Weitere Open-Source-Apps für deinen eigenen Server, etwa für Buchhaltung, Office-Dokumente und ein Dokumentenarchiv: **[speicherstadt.org](https://speicherstadt.org)**
 
 <sub>Lizenz: <a href="LICENSE">AGPL-3.0</a> · © Tristan Teufel und Mitwirkende<br>
 Wer eine veränderte Version weitergibt oder für andere betreibt, muss ihren Quellcode unter der AGPL anbieten.<br>
