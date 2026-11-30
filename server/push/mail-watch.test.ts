@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Grants } from "../auth";
 import { readEnv } from "../env";
 import { createMailWatch, mailNotices, type NewMail } from "./mail-watch";
+import type { Pusher } from "./pusher";
 
 const mail = (id: string, receivedAt: string, seen = false): NewMail => ({
   id,
@@ -51,7 +52,7 @@ describe("createMailWatch", () => {
     BETTER_AUTH_URL: "https://kontext.test",
     STALWART_URL: "http://stalwart:8080",
   });
-  const watchFor = (token: string | null) => {
+  const watchFor = (token: string | null, notify: Pusher["notify"] = async () => undefined) => {
     const grants = { accessToken: vi.fn(async () => token), forget: vi.fn(async () => undefined) };
     const watch = createMailWatch({
       env,
@@ -60,7 +61,7 @@ describe("createMailWatch", () => {
         subscribers: async () => [{ memberId: "jonas", sessionId: "s1" }],
         mailboxesOff: async () => [],
       },
-      pusher: { notify: async () => undefined },
+      pusher: { notify },
     });
     return { grants, watch };
   };
@@ -111,6 +112,39 @@ describe("createMailWatch", () => {
     await vi.waitFor(() => expect(grants.accessToken).toHaveBeenCalledOnce());
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(fetch).not.toHaveBeenCalled();
+    watch.stop();
+  });
+
+  it("lets a mail's notification expire after an hour instead of showing it hours late", async () => {
+    const session = {
+      apiUrl: "http://stalwart:8080/jmap/",
+      eventSourceUrl: "http://stalwart:8080/jmap/eventsource/?types={types}",
+      accounts: { a: { accountCapabilities: { "urn:ietf:params:jmap:mail": {} } } },
+    };
+    const later = new Date(Date.now() + 60_000).toISOString().replace(/\.\d+Z$/, "Z");
+    const fetch = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.endsWith("/jmap/session")) return Response.json(session);
+      if (url.includes("/eventsource/")) return new Response(new ReadableStream());
+      const { methodCalls } = JSON.parse(String(init?.body)) as { methodCalls: [string][] };
+      if (methodCalls[0]![0] === "Mailbox/query") {
+        return Response.json({ methodResponses: [["Mailbox/query", { ids: ["inbox"] }, "q"]] });
+      }
+      return Response.json({
+        methodResponses: [
+          ["Email/query", { ids: ["m1"] }, "q"],
+          ["Email/get", { list: [mail("m1", later)] }, "g"],
+        ],
+      });
+    });
+    vi.stubGlobal("fetch", fetch);
+    const notify = vi.fn<Pusher["notify"]>(async () => undefined);
+    const { watch } = watchFor("valid", notify);
+    await watch.refresh();
+    await vi.waitFor(() =>
+      expect(notify).toHaveBeenCalledWith(["jonas"], expect.objectContaining({ tag: "mail-m1" }), {
+        ttl: 3600,
+      }),
+    );
     watch.stop();
   });
 });

@@ -20,6 +20,12 @@ export type NewMail = {
   keywords: Record<string, boolean>;
 };
 
+/**
+ * How long the push service keeps a mail's notification for a phone it cannot reach: a mail told
+ * of hours later has most likely been read elsewhere by then, and the notification only misleads.
+ */
+const MAIL_TTL_SECONDS = 3600;
+
 /** More new mails at once than this become one notification. */
 const SINGLE_NOTICES = 3;
 
@@ -177,7 +183,7 @@ export const createMailWatch = ({
             .at(-1);
           if (latest && latest > after) since.set(accountId, latest);
           for (const notice of mailNotices(mails, accountId, after)) {
-            await pusher.notify([memberId], notice);
+            await pusher.notify([memberId], notice, { ttl: MAIL_TTL_SECONDS });
           }
         };
 

@@ -1,6 +1,10 @@
 /**
  * Sends a notification to every browser of some people. A subscription the push service no
  * longer knows (404, 410: permission withdrawn, app removed) is forgotten.
+ *
+ * Every push is a notification someone waits for, so it goes with high urgency: Android holds back
+ * pushes of normal urgency while the phone dozes and delivers them hours later, when what they
+ * tell of is long done (RFC 8030 §5.3; FCM maps "high" to high priority).
  */
 import type { PushStore } from "./store";
 import { type PushTarget, sendPush, type VapidKeys } from "./webpush";
@@ -8,7 +12,12 @@ import { type PushTarget, sendPush, type VapidKeys } from "./webpush";
 /** What the service worker shows (src/sw/service-worker.ts). */
 export type Notice = { title: string; body: string; url: string; tag: string };
 
-export type Pusher = { notify: (memberIds: string[], notice: Notice) => Promise<void> };
+/** `ttl`: seconds the push service keeps it for a browser it cannot reach (default 24 h). */
+export type NotifyOptions = { ttl?: number };
+
+export type Pusher = {
+  notify: (memberIds: string[], notice: Notice, options?: NotifyOptions) => Promise<void>;
+};
 
 export const createPusher = ({
   store,
@@ -25,14 +34,18 @@ export const createPusher = ({
     message: Notice,
     keys: VapidKeys,
     subject: string,
+    options: { ttl?: number; urgency?: "normal" | "high" },
   ) => Promise<{ status: number }>;
 }): Pusher => ({
-  notify: async (memberIds, notice) => {
+  notify: async (memberIds, notice, options) => {
     const targets = await store.targetsOf([...new Set(memberIds)]);
     await Promise.all(
       targets.map(async (target) => {
         try {
-          const { status } = await send(target, notice, keys, subject);
+          const { status } = await send(target, notice, keys, subject, {
+            urgency: "high",
+            ...options,
+          });
           if (status === 404 || status === 410) await store.remove(target.endpoint);
         } catch {
           // Unreachable for now; the next message tries again.

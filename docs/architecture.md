@@ -1838,6 +1838,11 @@ Mal („Nein, danke“). Gemerkt wird das im Browser, je Gerät.
   Mozilla oder Microsoft sieht den Inhalt nicht. Für Mails hört der Server dafür Stalwarts
   JMAP-Event-Stream ab, je Person mit dem Token ihrer jüngsten Sitzung. (Stalwart könnte selbst
   Push senden, aber ein Browser hat nur einen Absender-Schlüssel, und der ist schon der des Chats.)
+- **Sofort oder gar nicht:** Jeder Push geht mit `Urgency: high` (RFC 8030 §5.3). Mit „normal“
+  hält Android ihn zurück, solange das Handy schläft, und stellt ihn Stunden später zu. Eine neue
+  Mail ist beim Push-Dienst nur eine Stunde gültig (`TTL`), andere Pushes 24 Stunden. Erreicht er
+  das Gerät bis dahin nicht, verfällt er, statt Stunden später an eine Mail zu erinnern, die man
+  längst anderswo gelesen hat.
 - **Welche Postfächer:** Unter dem Schalter lassen sich Postfächer abwählen (etwa info@ für wen,
   der dort nur aushilft); das gilt für alle Geräte der Person (`push_mailboxes_off`).
 - **Wohin:** nur an die Push-Dienste der Browser (keine beliebige Adresse – der Server soll sich
