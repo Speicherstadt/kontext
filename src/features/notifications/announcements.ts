@@ -5,6 +5,7 @@
  */
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef } from "react";
+import { useClient } from "@/auth/auth";
 import { displayName } from "@/lib/format";
 import { dateKey, locationName, ZONE } from "@/lib/jscalendar";
 import { LOCALE } from "@/lib/locale";
@@ -13,6 +14,7 @@ import { noticeDelay, reminderTag, reminderWhen } from "@/lib/reminders";
 import { m } from "@/paraglide/messages";
 import { useDeviceNotifications } from "./device-settings";
 import type { FeedEvent } from "./feed";
+import { closeReadMailNotices, readOn } from "./read-mail-notices";
 
 /**
  * Through the service worker where there is one: installed apps on Android allow notifications
@@ -70,6 +72,21 @@ export const useAnnouncements = (mails: InboxMail[], appointments: FeedEvent[]) 
       );
     }
   }, [enabled, mails, open, router]);
+
+  // On opening and whenever a mail is read or gone (anywhere): its notification goes too.
+  const client = useClient();
+  const unread = mails.map(({ accountId, email }) => `${accountId}/${email.id}`).join(" ");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: looks again when the unread mails change
+  useEffect(() => {
+    if (!enabled) return;
+    void navigator.serviceWorker
+      ?.getRegistration()
+      .then(async (registration) => {
+        if (!registration) return;
+        await closeReadMailNotices(await registration.getNotifications(), readOn(client));
+      })
+      .catch(() => undefined);
+  }, [enabled, unread, client]);
 
   // One timer per notice due within a day; rescheduled when the list changes. The server's push
   // tells of the same reminder under the same tag (server/push/mail-watch.ts).

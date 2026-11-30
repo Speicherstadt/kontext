@@ -1845,6 +1845,11 @@ Mal („Nein, danke“). Gemerkt wird das im Browser, je Gerät.
   abmeldet, bekommt dort keine Pushes mehr; beim nächsten Öffnen meldet sich das Gerät neu an.
 - **Vorne:** Ist Kontext offen und vorn, zeigt der Service Worker nichts; die App zeigt es selbst.
   Mail und Chat tragen dasselbe `tag` wie die Meldungen der offenen App, so erscheint nichts doppelt.
+- **Gelesen:** Beim Öffnen und immer, wenn sich die ungelesenen Mails ändern, fragt die App für die
+  Benachrichtigungen einzelner Mails auf dem Gerät (`getNotifications`) bei Stalwart nach
+  (`Email/get` mit `keywords`). Ist eine Mail gelesen oder nicht mehr da (`notFound`), schließt
+  sie ihre Benachrichtigung (`src/features/notifications/read-mail-notices.ts`). Die
+  Zusammenfassung „4 neue Mails“ bleibt stehen.
 - **iPhone und iPad:** Web Push gibt es dort nur für die installierte App („Zum Home-Bildschirm“).
 - **Erinnerungen an Termine** kommen bei geschlossener App ebenfalls als Push, wenn der Termin per
   Hinweis erinnert; siehe [Erinnerungen an Termine](#erinnerungen-an-termine).

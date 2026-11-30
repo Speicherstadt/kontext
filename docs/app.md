@@ -53,6 +53,8 @@ eingehende Anrufe, **auch wenn Kontext ganz geschlossen ist**.
 
 - Unter „Neue Mails melden aus“ lassen sich Postfächer abwählen, etwa info@ für jemanden, der dort
   nur aushilft; das gilt für alle Geräte der Person.
+- Ist eine Mail gelesen oder gelöscht, egal wo, nimmt Kontext ihre Benachrichtigung vom Gerät,
+  sobald es dort geöffnet ist.
 - Auf iPhone und iPad gibt es Benachrichtigungen nur in der installierten App.
 - Blockiert der Browser sie, in den Website-Einstellungen des Browsers für Kontext erlauben.
 - Wann ein Termin erinnert und ob per Hinweis oder Mail, steht am Termin
