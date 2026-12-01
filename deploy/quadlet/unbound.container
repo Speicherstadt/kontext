@@ -8,7 +8,7 @@
 Description=Unbound DNS resolver for Stalwart (Kontext)
 
 [Container]
-Image=docker.io/klutchell/unbound:1.26.1
+Image=docker.io/klutchell/unbound:1.26.2
 ContainerName=unbound
 Network=kontext.network
 # Fixed, so stalwart.container can name it as its DNS server; not published on the host

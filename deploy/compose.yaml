@@ -15,7 +15,7 @@ services:
   # nobody would notice. Asked from the server's own address, they answer (docs/installation.md,
   # Sperrlisten).
   unbound:
-    image: docker.io/klutchell/unbound:1.26.1
+    image: docker.io/klutchell/unbound:1.26.2
     restart: unless-stopped
     # Fixed, so Stalwart can name it as its DNS server; not published on the host
     networks:
@@ -149,7 +149,7 @@ services:
   # Telephony: the telephone box at the customer calls in here (SIP over TCP 5060, media on UDP
   # 20000–20100); LiveKit SIP puts the calls into LiveKit rooms. It talks to LiveKit over Redis.
   livekit-sip:
-    image: docker.io/livekit/sip:v1.25.0
+    image: docker.io/livekit/sip:v1.26.0
     profiles: [calls]
     restart: unless-stopped
     depends_on: [redis, livekit]
@@ -174,7 +174,7 @@ services:
           level: warn
 
   redis:
-    image: docker.io/library/redis:8.10.3-alpine
+    image: docker.io/library/redis:8.12.0-alpine
     profiles: [calls]
     restart: unless-stopped
     # Only rooms and calls in flight; nothing to keep across a restart.
