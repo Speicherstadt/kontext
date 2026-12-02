@@ -40,22 +40,27 @@ const useIdentitiesByAccount = (accounts: MailAccount[]) => {
     const data = shared[index]?.data;
     if (data) byAccount.set(account.id, data);
   });
-  return byAccount;
+  return { byAccount, sharedReady: shared.every((query) => !query.isPending) };
 };
 
 export const useOwnAddresses = (): OwnAddresses => {
   const accounts = useMailAccounts();
-  const identities = useIdentitiesByAccount(accounts);
-  const names = accounts.map((account) => account.name);
+  const { byAccount: identities, sharedReady } = useIdentitiesByAccount(accounts);
+  // Every address of the other mailboxes: Stalwart lists all addresses of a person's groups among
+  // the person's identities, also those in a second domain (crates/common/src/cache/principals.rs,
+  // `build_account_info`); only the shared mailboxes' own identities tell them apart.
+  const othersOf = (account: MailAccount) =>
+    accounts
+      .filter((other) => other.id !== account.id)
+      .flatMap((other) => [
+        other.name,
+        ...(account.isPersonal ? (identities.get(other.id) ?? []) : []).map((i) => i.email),
+      ]);
   const of = (accountId: string) => {
     const account = accounts.find((candidate) => candidate.id === accountId);
     const list = identities.get(accountId);
-    if (!account || !list) return [];
-    return mailboxAddresses(
-      account.name,
-      list,
-      names.filter((name) => !sameAddress(name, account.name)),
-    );
+    if (!account || !list || (account.isPersonal && !sharedReady)) return [];
+    return mailboxAddresses(account.name, list, othersOf(account));
   };
   const label = (account: MailAccount) => {
     // The name of the main address's identity: Stalwart gives it the account's description.
