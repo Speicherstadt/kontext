@@ -2,9 +2,9 @@
  * The demo's second domain: Weber Haustechnik also trades as "Weber Solar" (weber-solar.test), and
  * Jonas has an address there besides his main one, in the same mailbox (in Stalwart an alias of his
  * account). The list shows which of his addresses a mail went to (src/lib/own-addresses.ts). Only
- * the demo has it; the local Stalwart's seed (dev/seed-data.ts) keeps one domain.
+ * the demo uses it (src/demo/store.ts); the local Stalwart's seed (seed-data.ts) keeps one domain.
  */
-import type { SeedMail } from "../../dev/seed-data";
+import type { SeedMail } from "./seed-data";
 
 export const SECOND_DOMAIN = "weber-solar.test";
 

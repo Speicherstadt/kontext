@@ -5,10 +5,10 @@
  */
 import { DEV_DOMAIN } from "../../dev/config";
 import { folders, groups, mails, type SeedMail, users } from "../../dev/seed-data";
+import { ALIASES, type DemoMail, secondDomainMails } from "../../dev/seed-second-domain";
 import type { Category } from "../../server/categories/categories";
 import { DELIVERED_TO } from "../jmap/mail";
 import type { StalwartWorkingHours } from "../lib/working-hours";
-import { ALIASES, type DemoMail, secondDomainMails } from "./second-domain";
 import type { Submission } from "./sending";
 
 export type DemoAccount = {
@@ -16,7 +16,7 @@ export type DemoAccount = {
   email: string;
   /** "Jonas Weber"; a shared mailbox's description ("Allgemeine Anfragen"). */
   fullName: string;
-  /** Further addresses of the same mailbox (src/demo/second-domain.ts). */
+  /** Further addresses of the same mailbox (dev/seed-second-domain.ts). */
   aliases: string[];
   isGroup: boolean;
   /** Accounts a person sees besides their own: the groups they belong to. */
