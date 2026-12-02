@@ -121,6 +121,25 @@ wessen Konto Stalwart `mayCreateCalendar` (bzw. `mayCreateAddressBook`) setzt; f
 fragt `server/account-rights.ts` per `Mailbox/get` die Ordner ab: ohne Ordner kein Postfach,
 schreiben darf, wem der Posteingang `mayAddItems` gibt.
 
+### Eigene Adressen
+
+Stalwart legt je Adresse eines Kontos, Hauptadresse und Aliase, eine Identität an
+(`crates/jmap/src/identity/get.rs`) und führt dabei auch alle Adressen der Gruppen, in denen man
+Mitglied ist (`build_account_info` in `crates/common/src/cache/principals.rs`). Die eigenen Adressen
+eines Postfachs sind darum seine Identitäten ohne die der gemeinsamen Postfächer
+(`src/lib/own-addresses.ts`, `src/mail-core/own-addresses.ts`). Hat das eigene Postfach mehr als
+eine, heißt es nach der Person (Name der Identität der Hauptadresse, in Stalwart die
+Kontobeschreibung).
+
+An welche eigene Adresse eine Mail ging, liest Kontext aus An und Cc; steht dort keine, aus
+`Delivered-To`, das Stalwart bei der Zustellung setzt (`crates/email/src/message/ingest.rs`,
+`addDeliveredToHeader`, standardmäßig an). Ein Alias bleibt dort stehen, eine Plus-Adresse löst
+Stalwart vorher zur Adresse davor auf (`rcpt_resolve` in `crates/common/src/network/mta.rs`); in An
+und Cc schneidet Kontext den Zusatz selbst ab (RFC 5233). Die Liste lädt dafür `cc` und
+`header:Delivered-To:asText:all` (alle, oberste zuerst, RFC 8621 §4.1.3) mit
+(`SUMMARY_PROPERTIES` in `src/jmap/mail.ts`). Antworten und Weiterleiten starten mit der
+Identität dieser Adresse (`startingIdentity` in `src/features/mail/composer-fill.ts`).
+
 ### Mails zuweisen
 
 In einem gemeinsamen Postfach gibt „Zuweisen“ eine Mail einer Person und hakt sie als erledigt

@@ -27,14 +27,15 @@ IMAP und SMTP.
   in der Liste („Anna“, „Erledigt · Anna“); die Filter „Mir zugewiesen“ und „Offen“ zeigen, was
   noch auf einen selbst oder aufs Team wartet. [Mehr](architecture.md#mails-zuweisen)
 - **Alle Posteingänge** in einer Liste: das eigene Postfach und die gemeinsamen zusammen.
-- **Mehrere Domains:** Hat die eigene Adresse eine Zweitadresse in einer weiteren Domain der Firma
-  (in Stalwart ein Alias), heißt das eigene Postfach in der Seitenleiste nach der Person, und der
-  Hinweis zeigt alle Adressen. Eine Mail an die Zweitadresse trägt sie als Badge in der Liste, auch
-  in „Alle Posteingänge“ und der Suche, und in der Mailansicht neben den Empfängern; Plus-Adressen
-  (`jonas+shop@`) zählen zur Adresse davor. Steht keine eigene Adresse in An oder Cc (Bcc,
-  Verteiler), nimmt Kontext die von Stalwart gesetzte Zeile `Delivered-To`. Antworten und
-  Weiterleiten gehen von der Adresse aus, an die die Mail ging. Gemeinsame Postfächer legt man je
-  Domain an; sie heißen weiter nach ihrer vollen Adresse.
+- **Mehrere Adressen** (in Stalwart Aliase, etwa in einer zweiten Domain der Firma):
+  - Das eigene Postfach heißt nach der Person statt nach der Hauptadresse; der Hinweis in der
+    Seitenleiste zeigt alle Adressen.
+  - Eine Mail an eine weitere Adresse trägt sie als Badge in der Liste, auch in „Alle Posteingänge“
+    und der Suche. Die Mailansicht zeigt neben den Empfängern immer, an welche Adresse die Mail ging.
+    Plus-Adressen (`jonas+shop@`) zählen zur Adresse davor; bei Bcc und Verteilern gilt
+    `Delivered-To`.
+  - Antworten und Weiterleiten gehen von dieser Adresse aus.
+  - Das gilt auch für gemeinsame Postfächer mit Alias. [Mehr](architecture.md#eigene-adressen)
 - **Kategorien** wie „In Bearbeitung“, „Wartet auf Antwort“, „Erledigt“ – mehrere je Mail, eigene
   dazu, per Regel gesetzt. In info@ sieht sie das ganze Team: eine kleine Aufgabenliste.
 - **Besprechen statt weiterleiten:** „Besprechen“ (`b`) bringt eine Mail als Karte in den
