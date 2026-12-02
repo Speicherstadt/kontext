@@ -281,7 +281,7 @@ Request laufen muss, steht in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Weitere Open-Source-Apps für deinen eigenen Server, etwa für Buchhaltung, Office-Dokumente und ein Dokumentenarchiv: **[speicherstadt.org](https://speicherstadt.org)**
 
-<sub>Lizenz: <a href="LICENSE">AGPL-3.0</a> · © Tristan Teufel und Mitwirkende<br>
+<sub>Lizenz: <a href="LICENSE">AGPL-3.0</a> · © Tristan Teufel und Mitwirkende · Spiegel: <a href="https://git.speicherstadt.org/speicherstadt/kontext">git.speicherstadt.org</a><br>
 Wer eine veränderte Version weitergibt oder für andere betreibt, muss ihren Quellcode unter der AGPL anbieten.<br>
 Für IT-Dienstleister und Hoster: <a href="https://speicherstadt.org/partner/">Partnerprogramm</a>.<br>
 Kontext ist keine Rechtsberatung: Datenschutz und Aufbewahrungspflichten setzt die Firma um, die Software unterstützt dabei.<br>
