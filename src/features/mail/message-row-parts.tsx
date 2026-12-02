@@ -1,6 +1,7 @@
 /** The parts of a mail's line in the list (message-row.tsx): the box to pick, the top line, the marks. */
 import {
   AlarmClock,
+  AtSign,
   CalendarClock,
   CornerUpLeft,
   ListChecks,
@@ -12,6 +13,7 @@ import {
 import { Highlighted } from "@/components/highlighted";
 import { Avatar } from "@/components/ui/avatar";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Tooltip } from "@/components/ui/tooltip";
 import { isFlagged } from "@/jmap/mail";
 import type { Category } from "@/lib/categories";
 import { cn } from "@/lib/cn";
@@ -115,6 +117,30 @@ export const TopLine = ({
 const PILL =
   "inline-flex h-[18px] shrink-0 items-center gap-1 rounded-full px-1.5 text-[11px] font-medium";
 
+/**
+ * A mailbox's or an address's badge: it gives way to the preview, but keeps the start of the
+ * address readable before "…" (without a floor, the chips beside it squeezed it to nothing).
+ */
+const BADGE =
+  "flex min-w-20 shrink items-center gap-1 rounded-md bg-subtle px-1.5 text-[11px] font-medium text-muted";
+
+/**
+ * The own address a mail went to, when it is not the mailbox's main one; cut with "…" when narrow,
+ * like the mailbox's badge.
+ */
+export const AddressedBadge = ({ address }: { address: string }) => (
+  // Inside the row's link: the hint shows on hover, a screen reader reads the whole sentence.
+  <Tooltip label={m.mail_sent_to_address({ address })}>
+    <span className={BADGE}>
+      <AtSign size={12} aria-hidden="true" className="shrink-0" />
+      <span aria-hidden="true" className="truncate">
+        {address}
+      </span>
+      <span className="sr-only">{m.mail_sent_to_address({ address })}</span>
+    </span>
+  </Tooltip>
+);
+
 /** Where it is and whose: the folder (search) and the account's badge (combined lists). */
 const Place = ({ row }: { row: Row }) => (
   <>
@@ -124,11 +150,8 @@ const Place = ({ row }: { row: Row }) => (
       </span>
     ) : null}
     {row.account?.label ? (
-      <span
-        title={row.account.title}
-        className="flex min-w-0 items-center gap-1 rounded-md bg-subtle px-1.5 text-[11px] font-medium text-muted"
-      >
-        <Users size={12} aria-hidden="true" />
+      <span title={row.account.title} className={BADGE}>
+        <Users size={12} aria-hidden="true" className="shrink-0" />
         <span className="truncate">{row.account.label}</span>
       </span>
     ) : null}
@@ -199,6 +222,7 @@ export const MarksLine = ({
   row,
   answer,
   shared,
+  addressedTo,
   hasTask,
   categories,
   openedPreview,
@@ -206,12 +230,14 @@ export const MarksLine = ({
   row: Row;
   answer?: Answer;
   shared: boolean;
+  addressedTo?: string | null;
   hasTask: boolean;
   categories: Category[];
   openedPreview?: string | null;
 }) => (
   <span className="flex items-center gap-1.5 text-[13px] text-muted">
     <Place row={row} />
+    {addressedTo ? <AddressedBadge address={addressedTo} /> : null}
     <ExternalMark address={row.email.from?.[0]?.email} />
     <Timing sendAt={row.sendAt} snoozedUntil={row.snoozedUntil} />
     {row.email.keywords.$answered ? <Answered answer={answer} shared={shared} /> : null}

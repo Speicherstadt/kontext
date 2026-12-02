@@ -8,6 +8,7 @@ import { acceptsImport } from "@/lib/eml-import";
 import { pinResurfaced, resurfacedFilter } from "@/lib/inboxes";
 import { mailboxNotice } from "@/lib/mail-accounts";
 import { mailboxName, mailboxRights } from "@/lib/mailboxes";
+import { useOwnAddresses } from "@/mail-core/own-addresses";
 import { useThreadView } from "@/mail-core/thread-view";
 import { m } from "@/paraglide/messages";
 import { TrashActions } from "../deleted-items/trash-actions";
@@ -156,6 +157,7 @@ const useDropFiles = (accountId: string, mailbox: Mailbox) => {
 export const MessageList = ({ accountId, mailbox, search }: Props) => {
   const accounts = useMailAccounts();
   const account = accounts.find((a) => a.id === accountId);
+  const own = useOwnAddresses();
   const me = usePersonalAccountId();
   const shared = Boolean(account && !account.isPersonal);
   const assigned = shared && me ? search.assigned : undefined;
@@ -184,7 +186,7 @@ export const MessageList = ({ accountId, mailbox, search }: Props) => {
           </span>
         ) : undefined
       }
-      accountLabel={account?.name ?? ""}
+      accountLabel={account ? own.label(account) : ""}
       unread={mailbox.unreadEmails}
       rows={rows}
       isPending={list.isPending}

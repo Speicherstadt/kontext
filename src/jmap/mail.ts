@@ -14,12 +14,21 @@ import type { EmailDetail, EmailSummary, Identity, Mailbox } from "./types";
  */
 export const AUTHENTICATION_RESULTS = "header:Authentication-Results:asText:all";
 
+/**
+ * Where Stalwart delivered the mail (`:all`, topmost first, RFC 8621 §4.1.3): the own address of a
+ * mail sent by Bcc or through a list, which To and Cc do not show (src/lib/own-addresses.ts).
+ */
+export const DELIVERED_TO = "header:Delivered-To:asText:all";
+
 export const SUMMARY_PROPERTIES = [
   "threadId",
   "mailboxIds",
   "keywords",
   "from",
   "to",
+  // With Delivered-To: which own address a mail went to (src/lib/own-addresses.ts).
+  "cc",
+  DELIVERED_TO,
   "subject",
   "receivedAt",
   "preview",
@@ -36,7 +45,6 @@ export const SUMMARY_PROPERTIES = [
 const DETAIL_PROPERTIES = [
   ...SUMMARY_PROPERTIES,
   "blobId",
-  "cc",
   "bcc",
   "replyTo",
   "sentAt",
@@ -155,8 +163,8 @@ export const queryEmails = async (
       {
         accountId,
         "#ids": { resultOf: "q", name: "Email/query", path: "/ids" },
-        // A search also finds a word in Cc and Bcc (lib/attachment-hit.ts).
-        properties: search ? [...SUMMARY_PROPERTIES, "cc", "bcc"] : SUMMARY_PROPERTIES,
+        // A search also finds a word in Bcc (lib/attachment-hit.ts); Cc is in every list.
+        properties: search ? [...SUMMARY_PROPERTIES, "bcc"] : SUMMARY_PROPERTIES,
       },
       "g",
     ],

@@ -6,7 +6,9 @@
 import { DEV_DOMAIN } from "../../dev/config";
 import { folders, groups, mails, type SeedMail, users } from "../../dev/seed-data";
 import type { Category } from "../../server/categories/categories";
+import { DELIVERED_TO } from "../jmap/mail";
 import type { StalwartWorkingHours } from "../lib/working-hours";
+import { ALIASES, type DemoMail, secondDomainMails } from "./second-domain";
 import type { Submission } from "./sending";
 
 export type DemoAccount = {
@@ -14,6 +16,8 @@ export type DemoAccount = {
   email: string;
   /** "Jonas Weber"; a shared mailbox's description ("Allgemeine Anfragen"). */
   fullName: string;
+  /** Further addresses of the same mailbox (src/demo/second-domain.ts). */
+  aliases: string[];
   isGroup: boolean;
   /** Accounts a person sees besides their own: the groups they belong to. */
   groups: string[];
@@ -105,6 +109,7 @@ const accountsOfSeed = (): DemoAccount[] => [
     id: user.name,
     email: `${user.name}@${DEV_DOMAIN}`,
     fullName: user.fullName,
+    aliases: ALIASES[user.name] ?? [],
     isGroup: false,
     groups: user.groups,
     companyAdmin: user.companyAdmin ?? false,
@@ -113,6 +118,7 @@ const accountsOfSeed = (): DemoAccount[] => [
     id: group.name,
     email: `${group.name}@${DEV_DOMAIN}`,
     fullName: group.description,
+    aliases: [],
     isGroup: true,
     groups: [],
     companyAdmin: false,
@@ -227,9 +233,10 @@ export const EMPTY_HEADERS = {
   "header:List-Unsubscribe-Post:asText": null,
   "header:Authentication-Results:asText:all": null,
   "header:Received:all": null,
+  [DELIVERED_TO]: null,
 };
 
-const emailOfSeed = (mail: SeedMail, index: number, now: number, store: Store): StoredEmail => {
+const emailOfSeed = (mail: DemoMail, index: number, now: number, store: Store): StoredEmail => {
   const receivedAt = new Date(now - mail.hoursAgo * 3_600_000).toISOString();
   const attachmentBlobId = mail.attachment ? `blob-seed-${index}` : null;
   if (mail.attachment && attachmentBlobId) {
@@ -244,6 +251,7 @@ const emailOfSeed = (mail: SeedMail, index: number, now: number, store: Store): 
   return {
     ...EMPTY_HEADERS,
     ...(internal ? {} : arrivalHeaders(mail.from[1])),
+    ...(mail.deliveredTo ? { [DELIVERED_TO]: [mail.deliveredTo] } : {}),
     id: `seed-${index}`,
     accountId: mail.owner,
     blobId: `blob-message-${index}`,
@@ -272,8 +280,11 @@ const emailOfSeed = (mail: SeedMail, index: number, now: number, store: Store): 
   };
 };
 
-/** The seed's mails without the one full of XSS tricks: it is there for the tests. */
-const demoMails = mails.filter((mail) => !mail.subject.includes("XSS-Test"));
+/** The seed's mails without the one full of XSS tricks (it is there for the tests), and the demo's own. */
+const demoMails: DemoMail[] = [
+  ...mails.filter((mail) => !mail.subject.includes("XSS-Test")),
+  ...secondDomainMails,
+];
 
 /** The demo as the seed leaves a fresh Stalwart; the visitor picks who to be. */
 export const createStore = (now = Date.now()): Store => {

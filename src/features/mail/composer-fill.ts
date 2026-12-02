@@ -15,6 +15,7 @@ import {
 import { sanitizeMailHtml, textToHtml } from "@/lib/html";
 import { markCids } from "@/lib/inline-images";
 import { withoutLegalFooter } from "@/lib/legal-footer";
+import { addressedIdentity } from "@/lib/own-addresses";
 import { pgpKind } from "@/lib/pgp-mail";
 import { signedOverEncrypted, smimeKind } from "@/lib/smime";
 import { type OpenedMail, openedMail, shownSubject } from "@/mail-core/opened-mails";
@@ -27,6 +28,37 @@ import type { HeldFiles } from "./use-held-files";
 const defaultIdentity = (identities: Identity[], preferred: string): Identity | undefined =>
   identities.find((identity) => identity.email.toLowerCase() === preferred.toLowerCase()) ??
   identities[0];
+
+type IdentityInput = Pick<
+  FillInput,
+  "mode" | "source" | "identities" | "ownAddresses" | "sendAccountId" | "accountId" | "account"
+> & { username: string | undefined };
+
+/**
+ * The sender the form starts with. An answer to a mail fetched from another mailbox (Gmail, …)
+ * goes out from there; an answer or a forward from the own address the mail went to, also a
+ * subaddress's base (lib/own-addresses.ts); a draft from its sender; else the default.
+ */
+export const startingIdentity = (
+  input: IdentityInput,
+  draftFrom: string | null,
+): Identity | undefined => {
+  const { mode, source, identities } = input;
+  const answering = (mode === "reply" || mode === "replyAll") && source;
+  return (
+    (answering ? replyingExternal(identities, source) : null) ??
+    ((answering || mode === "forward") && source
+      ? addressedIdentity(identities, source, input.ownAddresses)
+      : null) ??
+    defaultIdentity(
+      identities,
+      draftFrom ??
+        (input.sendAccountId !== input.accountId || input.account?.isPersonal
+          ? (input.username ?? "")
+          : (input.account?.name ?? "")),
+    )
+  );
+};
 
 /** The sender's signature as HTML, as the composer puts it below the text. */
 export const signatureOf = (identity: Identity | undefined): string =>
@@ -109,6 +141,8 @@ export type FillInput = {
   account?: { isPersonal: boolean; name: string } | null;
   username: string | undefined;
   myAddresses: string[];
+  /** The own addresses of the mailbox the original lies in, the main one first. */
+  ownAddresses: string[];
   originalImages: { done: boolean; urls: Record<string, string> };
   originalRemote: boolean;
   held: HeldFiles;
@@ -158,7 +192,7 @@ const ready = (input: FillInput) => {
 };
 
 const fill = (input: FillInput) => {
-  const { state, mode, source, identities } = input;
+  const { state, mode, source } = input;
   const quoted = source
     ? quotedOriginal(source, mode, input.originalImages.urls, input.originalRemote)
     : null;
@@ -170,16 +204,7 @@ const fill = (input: FillInput) => {
     mode === "forwardEml"
       ? startEmlForward(input.eml.data ?? [])
       : startCompose(mode, original, quoted?.html ?? "", input.myAddresses);
-  const answering = (mode === "reply" || mode === "replyAll") && source;
-  const identity =
-    (answering ? replyingExternal(identities, source) : null) ??
-    defaultIdentity(
-      identities,
-      start.from ??
-        (input.sendAccountId !== input.accountId || input.account?.isPersonal
-          ? (input.username ?? "")
-          : (input.account?.name ?? "")),
-    );
+  const identity = startingIdentity(input, start.from);
   if (identity) state.setIdentityId(identity.id);
   fillFields(input, start, identity);
   // The parts of an encrypted original are cipher text; its real files go along instead, kept in

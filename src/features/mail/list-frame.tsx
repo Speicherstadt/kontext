@@ -14,7 +14,9 @@ import { DeviceOffer } from "@/features/notifications/device-offer";
 import { usePhotoOf } from "@/features/photos/queries";
 import type { EmailSummary } from "@/jmap/types";
 import { cn } from "@/lib/cn";
+import { addressBadge } from "@/lib/own-addresses";
 import { pickKey } from "@/lib/selection";
+import { useOwnAddresses } from "@/mail-core/own-addresses";
 import { useThreadView } from "@/mail-core/thread-view";
 import { m } from "@/paraglide/messages";
 import { useFileDrop } from "./eml-import";
@@ -224,25 +226,29 @@ type RowsProps = {
   info: ReturnType<typeof useRowInfo>;
 };
 
-/** What each row shows besides its mail: answers, conversations, photos, shared; and swiping. */
+/**
+ * What each row shows besides its mail: answers, conversations, photos, shared, the own address it
+ * went to; and swiping.
+ */
 const useRowInfo = (rows: Row[], accountOf: (row: Row) => string, folderId?: string) => {
   const grouped = useThreadView();
   const swipe = useSwipeAction(folderId);
   const { answers, groups } = useThreadInfo(rows, accountOf, grouped);
   // Once for the list, not per row: it loads the address books.
   const photoOf = usePhotoOf();
+  const ownAddresses = useOwnAddresses();
   const personal = new Set(
     useMailAccounts()
       .filter((account) => account.isPersonal)
       .map((account) => account.id),
   );
-  return { swipe, answers, groups, photoOf, personal };
+  return { swipe, answers, groups, photoOf, personal, addressesOf: ownAddresses.of };
 };
 
 /** The rows the virtualizer shows, each with its heading where a part of the list begins. */
 const ListRows = ({ props, picks, showBar, virtualizer, accountOf, info }: RowsProps) => {
   const { rows, title, search, dragMail } = props;
-  const { swipe, answers, groups, photoOf, personal } = info;
+  const { swipe, answers, groups, photoOf, personal, addressesOf } = info;
   return (
     <ul
       aria-label={title}
@@ -277,6 +283,9 @@ const ListRows = ({ props, picks, showBar, virtualizer, accountOf, info }: RowsP
               answer={answers.get(key)}
               group={groups.get(key)}
               shared={!personal.has(accountOf(row))}
+              addressedTo={
+                props.showRecipient ? null : addressBadge(row.email, addressesOf(accountOf(row)))
+              }
               photoOf={photoOf}
               onSwipe={(action) => swipe(accountOf(row), row.email, action, groups.get(key))}
             />

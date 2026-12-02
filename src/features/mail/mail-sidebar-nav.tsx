@@ -18,13 +18,14 @@ import {
   Trash2,
   Users,
 } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { PlaceholderNav } from "@/components/ui/placeholder";
 import { Tooltip } from "@/components/ui/tooltip";
 import type { Mailbox } from "@/jmap/types";
 import { cn } from "@/lib/cn";
-import { mailboxNotice } from "@/lib/mail-accounts";
+import { type MailAccount, mailboxNotice } from "@/lib/mail-accounts";
 import { type FolderNode, mailboxName, systemMailboxes } from "@/lib/mailboxes";
+import { useOwnAddresses } from "@/mail-core/own-addresses";
 import { m } from "@/paraglide/messages";
 import { useSecureMessages } from "../secure/queries";
 import { FolderRow } from "./folder-menu";
@@ -127,6 +128,19 @@ export const InboxNav = ({
   );
 };
 
+/** Whose mailbox it is; for the own one with several addresses, all of them; else nothing. */
+const mailboxHint = (account: MailAccount, addresses: string[]): ReactNode =>
+  account.isPersonal && addresses.length > 1 ? (
+    <span className="flex flex-col">
+      <span className="font-medium">{m.mail_own_addresses()}</span>
+      {addresses.map((address) => (
+        <span key={address}>{address}</span>
+      ))}
+    </span>
+  ) : (
+    mailboxNotice(account)
+  );
+
 /** The own and the shared mailboxes, each to its inbox; a mail dropped on one goes to its inbox. */
 export const MailboxesNav = ({
   accountId,
@@ -135,6 +149,7 @@ export const MailboxesNav = ({
 }: Pick<Folders, "accountId" | "dropTarget"> & { unified: boolean }) => {
   const accounts = useMailAccounts();
   const inboxes = useInboxes();
+  const own = useOwnAddresses();
   if (accounts.length <= 1) return null;
   return (
     <nav aria-label={m.mail_mailboxes()} className="flex flex-col gap-px">
@@ -142,9 +157,10 @@ export const MailboxesNav = ({
       {accounts.map((entry) => {
         const inbox = inboxes.find((candidate) => candidate.account.id === entry.id)?.mailbox;
         // The full address, like everywhere else: a bare "info@" means nothing to most people.
-        const label = entry.name;
+        // The own mailbox with several addresses goes by the person's name (lib/own-addresses.ts).
+        const label = own.label(entry);
         return (
-          <Tooltip key={entry.id} label={mailboxNotice(entry)} side="right">
+          <Tooltip key={entry.id} label={mailboxHint(entry, own.of(entry.id))} side="right">
             <Link
               to="/mail/$accountId/$mailboxId"
               params={{ accountId: entry.id, mailboxId: "inbox" }}

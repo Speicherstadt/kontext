@@ -70,7 +70,7 @@ export const CategoryDialog = ({
   onClose,
 }: {
   accountId: string;
-  /** The mailbox's address, for the title. */
+  /** The mailbox's name for the title: an address, or the person's (mail-core/own-addresses.ts). */
   mailbox: string;
   onClose: () => void;
 }) => {

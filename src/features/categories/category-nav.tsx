@@ -15,12 +15,15 @@ import { useCategories } from "./queries";
 export const CategoryNav = ({
   accountId,
   mailbox,
+  mailboxLabel,
   activeQuery,
   navClass,
 }: {
   accountId: string;
-  /** The mailbox's address. */
+  /** The mailbox's address, for the search. */
   mailbox: string;
+  /** Its name in the dialog's title (mail-core/own-addresses.ts). */
+  mailboxLabel: string;
   /** The search that is open, to mark its category. */
   activeQuery: string | undefined;
   navClass: (active: boolean) => string;
@@ -61,7 +64,11 @@ export const CategoryNav = ({
         </Link>
       ))}
       {editing ? (
-        <CategoryDialog accountId={accountId} mailbox={mailbox} onClose={() => setEditing(false)} />
+        <CategoryDialog
+          accountId={accountId}
+          mailbox={mailboxLabel}
+          onClose={() => setEditing(false)}
+        />
       ) : null}
     </nav>
   );

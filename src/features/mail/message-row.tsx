@@ -48,6 +48,8 @@ type Props = {
   answer?: Answer;
   /** In a shared mailbox the answer names the colleague. */
   shared?: boolean;
+  /** The own address it went to, if not the main one (lib/own-addresses.ts `addressBadge`). */
+  addressedTo?: string | null;
   /** Grouped as conversations: the conversation this line stands for. */
   group?: Group;
   /** The photo of a person (features/photos `usePhotoOf`), found once for the whole list. */
@@ -134,6 +136,7 @@ export const MessageRow = ({
   onPick,
   answer,
   shared = false,
+  addressedTo,
   group,
   photoOf,
   onSwipe,
@@ -204,6 +207,7 @@ export const MessageRow = ({
               row={row}
               answer={answer}
               shared={shared}
+              addressedTo={addressedTo}
               hasTask={hasTask}
               categories={categories}
               openedPreview={openedPreview}

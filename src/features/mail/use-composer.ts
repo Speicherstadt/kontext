@@ -10,6 +10,7 @@ import { type ComposeMode, switchReplyTo } from "@/lib/compose";
 import { findRole } from "@/lib/mailboxes";
 import type { SendRoute } from "@/lib/send-route";
 import { useExternalQuestion } from "@/mail-core/external-question";
+import { useOwnAddresses } from "@/mail-core/own-addresses";
 import { useUndoSeconds } from "@/mail-core/send-settings";
 import { useSendAccount } from "@/mail-core/use-send-account";
 import { useSendRoute } from "@/mail-core/use-send-route";
@@ -120,6 +121,7 @@ const useFillFrom = (
   username: string | undefined,
 ) => {
   const { identities } = sender;
+  const ownAddresses = useOwnAddresses().of(props.accountId);
   const myAddresses = useMemo(
     () => [username ?? "", ...identities.map((identity) => identity.email)].filter(Boolean),
     [username, identities],
@@ -138,6 +140,7 @@ const useFillFrom = (
     account: sender.account,
     username,
     myAddresses,
+    ownAddresses,
     held: form.held,
     pics: form.pics,
     onClosedForward: () => form.toast.show(m.mail_forward_encrypted_closed()),

@@ -11,6 +11,7 @@ import { cn } from "@/lib/cn";
 import { formatSize } from "@/lib/format";
 import { type FolderNode, flattenTree, folderTree } from "@/lib/mailboxes";
 import { storageLevel } from "@/lib/storage";
+import { useOwnAddresses } from "@/mail-core/own-addresses";
 import { m } from "@/paraglide/messages";
 import { CategoryNav } from "../categories/category-nav";
 import { ParentSelect } from "./folder-menu";
@@ -32,6 +33,7 @@ export const MailSidebar = ({ accountId, mailbox, view, query }: Props) => {
   const { data: mailboxes = [], isPending } = useMailboxes(accountId);
   const accounts = useMailAccounts();
   const account = accounts.find((candidate) => candidate.id === accountId);
+  const own = useOwnAddresses();
   const dropTarget = useMailDrop();
   const [creating, setCreating] = useState(false);
   const tree = folderTree(mailboxes);
@@ -78,6 +80,7 @@ export const MailSidebar = ({ accountId, mailbox, view, query }: Props) => {
         <CategoryNav
           accountId={account.id}
           mailbox={account.name}
+          mailboxLabel={own.label(account)}
           activeQuery={view === "search" ? query : undefined}
           navClass={navClass}
         />

@@ -158,7 +158,12 @@ const MoveMenu = ({ a, disabled }: { a: Actions; disabled: boolean }) => (
       {a.targets.map((group, index) => (
         <Fragment key={group.account.id}>
           {index > 0 ? <MenuSeparator /> : null}
-          {a.targets.length > 1 ? <MenuLabel>{group.account.name}</MenuLabel> : null}
+          {a.targets.length > 1 ? (
+            <MenuLabel>
+              {/* As in the mail's own menu (message-more-menu.tsx). */}
+              {group.account.isPersonal ? m.mail_own_mailbox() : group.account.name}
+            </MenuLabel>
+          ) : null}
           {group.targets.map((target) => (
             <MenuItem key={target.mailbox.id} onSelect={() => a.moveTo(target)}>
               {target.label}

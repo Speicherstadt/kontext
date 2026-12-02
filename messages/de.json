@@ -112,6 +112,8 @@
   "mail_shared_mailbox_hint": "Alle Mitglieder von {address} sehen diese Mail und können sie bearbeiten.",
   "mail_handed_over_mailbox": "Postfach von {address}",
   "mail_folders_of": "Ordner von {name}",
+  "mail_own_addresses": "Adressen dieses Postfachs",
+  "mail_sent_to_address": "Ging an {address}",
   "mail_person_title": "Zu {name}",
   "mail_person_mail": "Mail",
   "mail_person_event": "Termin",

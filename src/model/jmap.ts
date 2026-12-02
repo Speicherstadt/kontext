@@ -42,9 +42,12 @@ export type EmailSummary = {
   "header:Content-Type"?: string | null;
   /** The raw Authentication-Results, topmost first, where loaded (jmap/mail.ts). */
   "header:Authentication-Results:asText:all"?: string[] | null;
-  /** In search results, which also find a word there (lib/attachment-hit.ts). */
+  /** Which own address it went to (lib/own-addresses.ts); a search also finds a word there. */
   cc?: EmailAddress[] | null;
+  /** In search results, which also find a word there (lib/attachment-hit.ts). */
   bcc?: EmailAddress[] | null;
+  /** Where the mail server delivered it, topmost first (lib/own-addresses.ts). */
+  "header:Delivered-To:asText:all"?: string[] | null;
   /** In search results: the marked subject and text (SearchSnippet, lib/attachment-hit.ts). */
   snippet?: { subject: string | null; preview: string | null };
   /** Shared metadata by namespace (draft-ietf-jmap-metadata); Kontext's: lib/assignment.ts. */

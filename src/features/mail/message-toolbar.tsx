@@ -16,6 +16,7 @@ import { canAssignIn } from "@/lib/mailboxes";
 import { moveTargets } from "@/lib/move-targets";
 import { type Rule, ruleFromSender } from "@/lib/rules";
 import { mailLink, plainSubject } from "@/lib/tasks";
+import { useOwnAddresses } from "@/mail-core/own-addresses";
 import { ToolbarButton } from "@/mail-core/toolbar-button";
 import { m } from "@/paraglide/messages";
 import { CategoryDialog } from "../categories/category-dialog";
@@ -175,6 +176,7 @@ const useToolbarKeys = (
 
 export const Toolbar = ({ accountId, mailbox, email }: Props) => {
   const accounts = useMailAccounts();
+  const own = useOwnAddresses();
   const mailboxes = useAllMailboxes();
   // Rules run on the own mailbox only, so they are offered for its mails.
   const ownMailbox = usePersonalAccountId() === accountId;
@@ -257,7 +259,7 @@ export const Toolbar = ({ accountId, mailbox, email }: Props) => {
         accountId={accountId}
         email={email}
         d={d}
-        mailboxLabel={account?.name ?? ""}
+        mailboxLabel={account ? own.label(account) : ""}
         onArchive={mail.archive}
       />
     </div>
