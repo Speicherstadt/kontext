@@ -126,15 +126,18 @@ const BADGE =
 
 /**
  * The own address a mail went to, when it is not the mailbox's main one; cut with "…" when narrow,
- * like the mailbox's badge.
+ * like the mailbox's badge, but the name before the @ first.
  */
 export const AddressedBadge = ({ address }: { address: string }) => (
   // Inside the row's link: the hint shows on hover, a screen reader reads the whole sentence.
   <Tooltip label={m.mail_sent_to_address({ address })}>
-    <span className={BADGE}>
+    {/* Before the preview: it is what the badge is there for; cut only beyond 60 % of the line. */}
+    <span className={cn(BADGE, "max-w-[60%] shrink-0")}>
       <AtSign size={12} aria-hidden="true" className="shrink-0" />
-      <span aria-hidden="true" className="truncate">
-        {address}
+      {/* The name before the @ gives way first: the domain tells the addresses apart. */}
+      <span aria-hidden="true" className="flex min-w-0">
+        <span className="min-w-0 shrink-[10] truncate">{address.split("@")[0]}</span>
+        <span className="min-w-0 truncate">@{address.split("@")[1]}</span>
       </span>
       <span className="sr-only">{m.mail_sent_to_address({ address })}</span>
     </span>
