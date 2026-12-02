@@ -14,7 +14,7 @@ import { displayName, firstName, formatAddressList, readingDate } from "@/lib/fo
 import { mailboxNotice } from "@/lib/mail-accounts";
 import { isInlineInvitation } from "@/lib/mail-invitation";
 import { mailboxRights } from "@/lib/mailboxes";
-import { addressedTo } from "@/lib/own-addresses";
+import { addressBadge } from "@/lib/own-addresses";
 import { pgpKind } from "@/lib/pgp-mail";
 import { mailSenderKey } from "@/lib/photo";
 import { signedOverEncrypted, smimeKind } from "@/lib/smime";
@@ -98,12 +98,11 @@ type View = { accountId: string; mailbox: Mailbox; email: Detail };
 type DetailsToggle = { showDetails: boolean; toggleDetails: () => void };
 
 /**
- * Which own address the mail went to, where the mailbox has several; here also the main one, and one
- * that only Delivered-To names (Bcc, a list).
+ * The own address the mail went to, as in the list: only another than the main one, also one that
+ * only Delivered-To names (Bcc, a list).
  */
 const OwnAddressBadge = ({ accountId, email }: { accountId: string; email: Detail }) => {
-  const addresses = useOwnAddresses().of(accountId);
-  const address = addresses.length > 1 ? addressedTo(email, addresses) : null;
+  const address = addressBadge(email, useOwnAddresses().of(accountId));
   return address ? <AddressedBadge address={address} /> : null;
 };
 
@@ -128,14 +127,13 @@ const SenderLine = ({
           <span className="truncate font-medium">{displayName(email.from?.[0])}</span>
           <ExternalMark address={email.from?.[0]?.email} />
         </span>
-        <span className="flex min-w-0 items-center gap-2 text-[13px] text-muted">
-          <span className="truncate">
-            {email.from?.[0]?.email} → {formatAddressList(email.to)}
-            {email.cc?.length ? `, Cc: ${formatAddressList(email.cc)}` : ""}
-          </span>
-          <OwnAddressBadge accountId={accountId} email={email} />
+        <span className="truncate text-[13px] text-muted">
+          {email.from?.[0]?.email} → {formatAddressList(email.to)}
+          {email.cc?.length ? `, Cc: ${formatAddressList(email.cc)}` : ""}
         </span>
         <div className="mt-0.5 flex flex-wrap items-center gap-x-3">
+          {/* Its own place in the row that wraps: beside the recipients it squeezed the sender. */}
+          <OwnAddressBadge accountId={accountId} email={email} />
           <button
             type="button"
             aria-expanded={showDetails}
