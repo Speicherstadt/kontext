@@ -23,6 +23,7 @@ import { toVCard } from "@/lib/vcard";
 import { m } from "@/paraglide/messages";
 import { useEventsWith } from "../calendar/queries";
 import { usePhoneDial } from "../phone/phone-page";
+import { ContactCalls } from "./contact-calls";
 import { ContactDocuments } from "./contact-documents";
 import { ContactFacts, Field } from "./contact-facts";
 import { ContactTasks } from "./contact-tasks";
@@ -156,6 +157,7 @@ export const ContactDetail = ({ card, books, groups }: Props) => {
 
       <div className="flex flex-wrap gap-7">
         <div className="flex min-w-0 flex-[999_1_420px] flex-col gap-6">
+          <ContactCalls card={card} />
           <ContactTasks card={card} name={fullName(card)} email={email} />
           <ContactDocuments card={card} mayWrite={Boolean(book?.mayWrite)} />
           <section className="flex flex-col gap-2">

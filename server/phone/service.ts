@@ -21,7 +21,7 @@ import { companyDay, type NewTaskData } from "../model/tasks";
 import { desiredConfig } from "./box-config";
 import { createBoxEvents } from "./box-events";
 import { createCallActions } from "./call-actions";
-import { createCallQueue } from "./call-queue";
+import { createCallQueue, type OneAtATime } from "./call-queue";
 import { everyone } from "./lines";
 import type { PhoneStore } from "./store";
 import { createTransfers, type TransferTarget } from "./transfer";
@@ -50,6 +50,20 @@ export type PhoneDeps = {
 export type Problem = "not-allowed" | "offline" | "not-found" | "busy" | "bad-number" | "full";
 
 export { desiredConfig, ringPlanOf } from "./box-config";
+
+/** Serialisiert Weiterreichen, Übernehmen und Abbrechen je Anruf über dieselbe Warteschlange. */
+const queuedTransfers = (
+  transfers: ReturnType<typeof createTransfers>,
+  oneAtATime: OneAtATime,
+  shown: (result: Promise<PhoneCall | Problem>) => Promise<PhoneCall | Problem>,
+) => ({
+  transfer: (callId: string, me: string, target: TransferTarget) =>
+    oneAtATime(callId, () => shown(transfers.transfer(callId, me, target))),
+  takeTransfer: (callId: string, me: string) =>
+    oneAtATime(callId, () => shown(transfers.take(callId, me))),
+  cancelTransfer: (callId: string, me: string) =>
+    oneAtATime(callId, () => shown(transfers.cancel(callId, me))),
+});
 
 export const createPhoneService = (deps: PhoneDeps) => {
   const { store, hub } = deps;
@@ -260,11 +274,7 @@ export const createPhoneService = (deps: PhoneDeps) => {
       await sendConfig();
     },
 
-    transfer: (callId: string, me: string, target: TransferTarget) =>
-      shown(transfers.transfer(callId, me, target)),
-    takeTransfer: (callId: string, me: string) =>
-      oneAtATime(callId, () => shown(transfers.take(callId, me))),
-    cancelTransfer: (callId: string, me: string) => shown(transfers.cancel(callId, me)),
+    ...queuedTransfers(transfers, oneAtATime, shown),
 
     /** The call changed outside the service (a message arrived): tell who sees it. */
     refresh: async (callId: string) => {

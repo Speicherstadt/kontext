@@ -36,7 +36,10 @@ import { callDuration } from "@/lib/calls";
 import { cn } from "@/lib/cn";
 import { handedOver, linesOf, type PhoneCall, readableNumber } from "@/lib/phone";
 import { m } from "@/paraglide/messages";
+import { type FollowUp, PhoneFollowUp } from "./phone-follow-up";
+import { PhoneNote } from "./phone-note";
 import { type ActivePhone, leavePhone } from "./phone-store";
+import { PreviousCallNote } from "./previous-call-note";
 import { hangupPhone, holdPhone, openDoor, recordPhone, usePhone } from "./queries";
 import { HandoverStatus, TransferForm } from "./transfer";
 import { useCallerName } from "./use-caller";
@@ -202,7 +205,7 @@ const Controls = ({ call }: { call: PhoneCall }) => {
   );
 };
 
-const PhoneView = ({ call }: { call: PhoneCall }) => {
+const PhoneView = ({ call, open }: { call: PhoneCall; open: (followUp: FollowUp) => void }) => {
   const caller = useCallerName(call.remote);
   const now = useNow();
   const status = call.held
@@ -224,13 +227,22 @@ const PhoneView = ({ call }: { call: PhoneCall }) => {
           {status}
         </span>
       </div>
+      <PreviousCallNote contact={caller.contact} />
+      <PhoneNote call={call} explicitSave />
+      <PhoneFollowUp caller={caller} open={open} />
       <Controls call={call} />
       <RoomAudioRenderer />
     </>
   );
 };
 
-export const PhonePanel = ({ active }: { active: ActivePhone }) => {
+export const PhonePanel = ({
+  active,
+  open,
+}: {
+  active: ActivePhone;
+  open: (followUp: FollowUp) => void;
+}) => {
   const toast = useToast();
   // A voice message played during the call must not take the microphone's session.
   useEffect(() => holdMicrophone(), []);
@@ -267,9 +279,9 @@ export const PhonePanel = ({ active }: { active: ActivePhone }) => {
       onMediaDeviceFailure={() => toast.show(m.call_no_device(), "error")}
       aria-label={m.phone_panel({ name: caller.name })}
       role="region"
-      className="fixed inset-0 z-50 flex flex-col gap-4 bg-bg p-5 safe-top safe-bottom md:inset-auto md:right-4 md:bottom-4 md:h-[420px] md:w-[320px] md:rounded-2xl md:border md:border-border md:shadow-2xl"
+      className="fixed inset-0 z-40 flex flex-col gap-4 overflow-y-auto bg-bg p-5 safe-top safe-bottom md:inset-auto md:right-4 md:bottom-4 md:max-h-[calc(100dvh-2rem)] md:min-h-[420px] md:w-[320px] md:rounded-2xl md:border md:border-border md:shadow-2xl"
     >
-      <PhoneView call={call} />
+      <PhoneView call={call} open={open} />
     </LiveKitRoom>
   );
 };

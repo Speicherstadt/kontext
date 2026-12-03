@@ -467,6 +467,23 @@ describe("handing a call on", () => {
     expect(toBox).toContainEqual({ type: "hangup", call: "1729850000.12" });
   });
 
+  it("behält die Gesprächsnotiz und den Haltezustand bei gleichzeitigen Aktionen", async () => {
+    const { service } = await talking();
+    const note = "Rückruf am Dienstag";
+    await Promise.all([service.note("id-1", "jonas", note), service.hold("id-1", "jonas")]);
+    expect(await service.callsOf("jonas")).toMatchObject([{ note, held: true }]);
+  });
+
+  it("behält die Gesprächsnotiz beim gleichzeitigen Weiterreichen", async () => {
+    const { service } = await talking();
+    const note = "Rückruf am Dienstag";
+    await Promise.all([
+      service.note("id-1", "jonas", note),
+      service.transfer("id-1", "jonas", { to: "anna" }),
+    ]);
+    expect(await service.callsOf("jonas")).toMatchObject([{ note, offeredTo: "anna" }]);
+  });
+
   it("holds the caller with music and brings them back into the room", async () => {
     const { service, toBox, room } = await talking();
     expect(await service.hold("id-1", "max")).toBe("not-found");

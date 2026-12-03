@@ -178,7 +178,7 @@ Kontext steht, steht auch am iPhone, unter Android (DAVx⁵) und in Thunderbird.
 
 - **Der Kunde auf einen Blick:** die letzten Mails mit ihm (auch aus info@), die nächsten
   Termine, offene Aufgaben (verknüpft mit ihm oder mit einer Mail mit ihm, aus jedem Postfach),
-  verknüpfte Dokumente, „Anrufen“ über die [Telefonie](telephony.md).
+  verknüpfte Dokumente, letzte Anrufe und „Anrufen“ über die [Telefonie](telephony.md#was-man-damit-tut).
 - **Anlegen und bearbeiten**, auch „Als Kontakt speichern“ direkt neben einer Mail: mehrere
   Nummern mit ihrer Art (Mobil, Büro, Privat, Fax) und mehrere Mail-Adressen („+ Nummer“,
   „+ E-Mail“), Position und Abteilung, Website, Geburtstag (er erscheint im Kalender bei

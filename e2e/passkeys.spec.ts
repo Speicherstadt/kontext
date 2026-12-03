@@ -62,13 +62,15 @@ test.describe("Passkeys", () => {
 
     await renamed.getByRole("button", { name: "Löschen" }).click();
     await page.getByRole("button", { name: "Ja, weiter" }).click();
-    await expect(page.getByText("Noch keine Passkeys.")).toBeVisible();
 
-    // Stalwart no longer knows it: the sign-in fails with a way on.
-    await page.context().clearCookies();
-    await page.goto("/login");
+    // Stalwart 1.2.2 widerruft beim Löschen eines Passkeys alle Sitzungen; der Passkey geht nicht mehr.
+    await expect(page).toHaveURL(/\/login/);
     await page.getByRole("button", { name: "Mit Passkey anmelden" }).click();
     await expect(page.getByRole("alert")).toContainText("Dieser Passkey ist hier nicht bekannt");
+
+    await login(page, "max");
+    await page.goto("/settings?section=security");
+    await expect(page.getByText("Noch keine Passkeys.")).toBeVisible();
   });
 
   test("lehnt einen neuen Passkey mit falschem Passwort ab", async ({ page }) => {
