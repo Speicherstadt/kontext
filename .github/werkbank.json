@@ -9,5 +9,8 @@
   "heikel": [
     "^server/(auth|crypto|csrf|secure|smime|pgp|session-info|sso|oidc|access|account-rights)"
   ],
+  "sicherheit": [
+    "^server/(auth|crypto|csrf|secure|smime|pgp|session-info|sso|oidc|access|account-rights)"
+  ],
   "grosseDateien": ".checks/large-files.txt"
 }
