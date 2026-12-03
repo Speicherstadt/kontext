@@ -60,7 +60,7 @@ test("dokumentiert ein laufendes Gespräch @phone", async ({ page }) => {
   const box = await pairBox(page, 28096);
   try {
     await expect(page.getByRole("region", { name: "Telefonbox" })).toContainText(
-      "· verbunden · an der Fritzbox angemeldet",
+      "· verbunden · an der Telefonanlage angemeldet",
     );
     const phone = page.waitForResponse(
       (response) => new URL(response.url()).pathname === "/api/phone" && response.ok(),
