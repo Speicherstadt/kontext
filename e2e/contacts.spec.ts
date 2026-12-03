@@ -41,13 +41,13 @@ test.describe("Kontakte", () => {
     await page.getByLabel("Nachname").fill(surname);
     await page.getByLabel("Firma").fill("Fischer Bau");
     await page.getByLabel("E-Mail").fill("eva@fischer-bau.test");
-    await page.getByLabel("Telefon").fill("+49 7223 4711");
+    await page.getByRole("textbox", { name: "Telefon", exact: true }).fill("+49 7223 4711");
     await page.getByRole("button", { name: "Speichern" }).click();
     await expect(page.getByRole("heading", { name: `Eva ${surname}` })).toBeVisible();
     await expect(page.getByText("eva@fischer-bau.test")).toBeVisible();
 
     await page.getByRole("link", { name: "Bearbeiten" }).click();
-    await page.getByLabel("Telefon").fill("+49 7223 4712");
+    await page.getByRole("textbox", { name: "Telefon", exact: true }).fill("+49 7223 4712");
     await page.getByRole("button", { name: "Speichern" }).click();
     await expect(page.getByText("+49 7223 4712")).toBeVisible();
 
@@ -260,7 +260,7 @@ test.describe("Adressbücher teilen", () => {
     await anna.getByRole("link", { name: new RegExp(surname) }).click();
     await expect(anna.getByText("Von Jonas Weber geteilt.")).toBeVisible();
     await anna.getByRole("link", { name: "Bearbeiten" }).click();
-    await anna.getByLabel("Telefon").fill("+49 7223 9988");
+    await anna.getByRole("textbox", { name: "Telefon", exact: true }).fill("+49 7223 9988");
     await anna.getByRole("button", { name: "Speichern" }).click();
     await expect(anna.getByText("+49 7223 9988")).toBeVisible();
 
@@ -609,7 +609,7 @@ test.describe("Kontakt mit mehreren Nummern", () => {
       await expect(page.getByLabel("Telefon 2", { exact: true })).toHaveValue("+49 170 200");
       await expect(page.getByLabel("Art der Nummer 2", { exact: true })).toContainText("Mobil");
       await expect(page.getByLabel("PLZ", { exact: true })).toHaveValue("77815");
-      await page.getByLabel("Telefon", { exact: true }).fill("+49 7223 101");
+      await page.getByRole("textbox", { name: "Telefon", exact: true }).fill("+49 7223 101");
       await page.getByLabel("Position", { exact: true }).fill("Bauleiterin");
       await page.getByRole("button", { name: "Speichern" }).click();
 
