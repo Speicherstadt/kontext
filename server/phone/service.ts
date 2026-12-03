@@ -261,10 +261,11 @@ export const createPhoneService = (deps: PhoneDeps) => {
     },
 
     transfer: (callId: string, me: string, target: TransferTarget) =>
-      shown(transfers.transfer(callId, me, target)),
+      oneAtATime(callId, () => shown(transfers.transfer(callId, me, target))),
     takeTransfer: (callId: string, me: string) =>
       oneAtATime(callId, () => shown(transfers.take(callId, me))),
-    cancelTransfer: (callId: string, me: string) => shown(transfers.cancel(callId, me)),
+    cancelTransfer: (callId: string, me: string) =>
+      oneAtATime(callId, () => shown(transfers.cancel(callId, me))),
 
     /** The call changed outside the service (a message arrived): tell who sees it. */
     refresh: async (callId: string) => {

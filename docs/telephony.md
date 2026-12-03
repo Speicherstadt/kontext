@@ -32,10 +32,12 @@ IP-Telefon an und verbindet sie mit Kontext. Keine Telefonanlage aus der Cloud, 
   *Telefon*; ein Tastenfeld schickt Töne für Sprachmenüs (DTMF).
 - **Anrufliste** mit angenommenen, verpassten und abgewiesenen Anrufen, Notiz am Anruf und
   „Zurückrufen“.
-- **Letzte Anrufe am Kontakt:** Zu den hinterlegten Rufnummern sieht man die jüngsten sichtbaren
-  Anrufe mit Richtung, Zeit, Gesprächspartner im Team und Notiz.
-- **Anruf dokumentieren:** Die Anrufkarte zeigt die letzte vorhandene Notiz zum Kontakt. Während
-  des Gesprächs kann man eine neue Notiz speichern sowie eine Aufgabe oder einen Termin anlegen.
+- **Letzte Anrufe am Kontakt:** Aus der Telefonliste erscheinen bis zu fünf abgeschlossene
+  Anrufe zu den hinterlegten Rufnummern. Jeder Eintrag zeigt Richtung, Zeit, Teammitglied
+  oder Ausgang und die Notiz, falls vorhanden.
+- **Anruf dokumentieren:** Die Anrufkarte zeigt die jüngste Notiz, die in der Telefonliste
+  zum Kontakt vorliegt. Während des Gesprächs kann man eine neue Notiz speichern sowie
+  eine Aufgabe oder einen Termin anlegen.
 - **Rückruf als Aufgabe:** Ein verpasster Anruf legt „Zurückrufen: …“ auf dem gewählten Board an,
   fällig heute; sobald jemand mit der Nummer gesprochen hat, hakt sich die Aufgabe selbst ab.
 

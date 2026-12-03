@@ -127,8 +127,10 @@ export const createCallActions = (ctx: CallActionContext) => {
       return call;
     },
 
-    hold: (callId: string, me: string) => shown(setHeld(callId, me, true)),
-    resume: (callId: string, me: string) => shown(setHeld(callId, me, false)),
+    hold: (callId: string, me: string) =>
+      ctx.oneAtATime(callId, () => shown(setHeld(callId, me, true))),
+    resume: (callId: string, me: string) =>
+      ctx.oneAtATime(callId, () => shown(setHeld(callId, me, false))),
 
     /** Start or stop recording a call one is in (if the Firmenverwaltung allows it). */
     record: async (callId: string, me: string, on: boolean): Promise<PhoneCall | Problem> => {
