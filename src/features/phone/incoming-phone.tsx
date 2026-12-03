@@ -28,6 +28,7 @@ import {
 } from "@/lib/phone";
 import { m } from "@/paraglide/messages";
 import { dismissPhone, usePhoneStore } from "./phone-store";
+import { PreviousCallNote } from "./previous-call-note";
 import { answerPhone, openDoor, takePhoneTransfer, usePhone } from "./queries";
 import { useCallerContext, useCallerName } from "./use-caller";
 
@@ -134,6 +135,7 @@ const Ringing = ({
               ) : null}
             </ul>
           ) : null}
+          <PreviousCallNote contact={caller.contact} />
           <div className="flex gap-2">
             {caller.contact ? (
               <Button asChild className="flex-1">

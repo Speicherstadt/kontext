@@ -8,9 +8,14 @@ import { EventDetails } from "./event-details";
 import { EventEditor } from "./event-editor";
 import { useSeries } from "./queries";
 
-type Props = { eventId: string; event: CalendarEvent | undefined; start?: string };
+type Props = {
+  eventId: string;
+  event: CalendarEvent | undefined;
+  start?: string;
+  onClose?: () => void;
+};
 
-export const EventDialog = ({ eventId, event, start }: Props) => {
+export const EventDialog = ({ eventId, event, start, onClose }: Props) => {
   const navigate = useNavigate();
   const isNew = eventId === "new";
   const [mode, setMode] = useState<"show" | "edit" | "copy">(isNew ? "edit" : "show");
@@ -23,12 +28,14 @@ export const EventDialog = ({ eventId, event, start }: Props) => {
   const series = found ?? undefined;
   // Only this dialog's appointment: a deletion resolves after its refetch has dropped the date,
   // by when another one may be open (search.event changed) and must stay so.
-  const close = () =>
-    navigate({
-      to: "/calendar",
-      search: (prev) =>
-        prev.event === eventId ? { ...prev, event: undefined, start: undefined } : prev,
-    });
+  const close =
+    onClose ??
+    (() =>
+      navigate({
+        to: "/calendar",
+        search: (prev) =>
+          prev.event === eventId ? { ...prev, event: undefined, start: undefined } : prev,
+      }));
   if (!isNew && !event) return null;
   const waiting = event && isInstance(event) && seriesPending;
 

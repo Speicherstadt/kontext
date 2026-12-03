@@ -15,6 +15,17 @@ import type { ContactCard } from "./jscontact";
 export type { PhoneCall, RingPlan };
 export { toE164, withoutUnavailable };
 
+const contactNumbers = (card: Pick<ContactCard, "phones">) =>
+  Object.values(card.phones ?? {}).map(({ number }) => toE164(number));
+
+/** Abgeschlossene Anrufe zu allen Rufnummern der Karte, neueste zuerst. */
+export const callsForContact = (calls: PhoneCall[], contact: Pick<ContactCard, "phones">) => {
+  const numbers = new Set(contactNumbers(contact).filter(Boolean));
+  return calls
+    .filter((call) => call.state === "ended" && numbers.has(toE164(call.remote)))
+    .sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+};
+
 /** The contact a number belongs to, comparing every number of every card. */
 export const contactOfNumber = <C extends Pick<ContactCard, "phones">>(
   contacts: C[],
@@ -22,11 +33,7 @@ export const contactOfNumber = <C extends Pick<ContactCard, "phones">>(
 ): C | null => {
   const wanted = toE164(number);
   if (!wanted) return null;
-  return (
-    contacts.find((card) =>
-      Object.values(card.phones ?? {}).some((phone) => toE164(phone.number) === wanted),
-    ) ?? null
-  );
+  return contacts.find((card) => contactNumbers(card).includes(wanted)) ?? null;
 };
 
 /** "+497223123456" → "07223 123456" for German numbers; others stay international. */

@@ -184,6 +184,25 @@ test.describe("Telefonie über die Telefonbox", () => {
       expect.objectContaining({ type: "answer" }),
     );
 
+    const conversation = panel(page);
+    await conversation
+      .getByRole("textbox", { name: "Notiz", exact: true })
+      .fill("Angebot für Halle 2");
+    await conversation.getByRole("button", { name: "Notiz speichern" }).click();
+    await expect(page.getByText("Notiz gespeichert")).toBeVisible();
+
+    await conversation.getByRole("button", { name: "Neue Aufgabe" }).click();
+    const task = page.getByRole("dialog");
+    await task.getByRole("textbox", { name: "Titel" }).fill("Angebot nachfassen");
+    await task.getByRole("button", { name: "Aufgabe erstellen" }).click();
+    await expect(task).toBeHidden();
+
+    await conversation.getByRole("button", { name: "Neuer Termin" }).click();
+    const event = page.getByRole("dialog", { name: "Neuer Termin" });
+    await event.getByRole("textbox", { name: "Titel" }).fill("Halle 2 besichtigen");
+    await event.getByRole("button", { name: "Speichern", exact: true }).click();
+    await expect(event).toBeHidden();
+
     await panel(page).getByRole("button", { name: "Tastenfeld" }).click();
     await expect(panel(page).getByRole("group", { name: "Tastenfeld" })).toBeVisible();
 
@@ -197,6 +216,22 @@ test.describe("Telefonie über die Telefonbox", () => {
     const list = page.getByRole("list", { name: "Letzte Anrufe" });
     await expect(list.getByRole("listitem").first()).toContainText("Petra Keller");
     await expect(list.getByRole("listitem").first()).toContainText("Angenommen");
+    await expect(
+      list.getByRole("listitem").first().getByRole("textbox", { name: "Notiz" }),
+    ).toHaveValue("Angebot für Halle 2");
+    await page.goto("/contacts");
+    await page.getByRole("link", { name: /Petra Keller/ }).click();
+    await expect(page.getByText("Angebot nachfassen", { exact: true })).toBeVisible();
+    const recent = page.getByRole("list", { name: "Letzte Anrufe" });
+    await expect(recent).toContainText("Angebot für Halle 2");
+
+    const next = await box.ring("07223 81234");
+    const nextCard = page.getByRole("dialog", { name: "Anruf von Petra Keller" });
+    await expect(nextCard).toContainText("Angebot für Halle 2");
+    await nextCard.getByRole("button", { name: "Annehmen" }).click();
+    await expect(panel(page).getByRole("status")).toHaveText(/^\d+:\d\d$/);
+    await box.hangup(next.call);
+    await expect(panel(page)).toBeHidden();
     await anna.close();
   });
 

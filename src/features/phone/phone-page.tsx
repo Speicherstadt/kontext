@@ -19,10 +19,11 @@ import { listDate } from "@/lib/format";
 import { outcomeText, type PhoneCall, readableNumber } from "@/lib/phone";
 import { m } from "@/paraglide/messages";
 import { soundLength } from "../../../server/model/phone-sounds";
+import { PhoneNote } from "./phone-note";
 import { PhoneStats } from "./phone-stats";
 import { PhoneStatus } from "./phone-status";
 import { usePhoneStore } from "./phone-store";
-import { blockNumber, dialPhone, savePhoneNote, usePhone } from "./queries";
+import { blockNumber, dialPhone, usePhone } from "./queries";
 import { useCallerName } from "./use-caller";
 
 const useDial = () => {
@@ -46,36 +47,6 @@ const useDial = () => {
 
 const iconOf = (call: PhoneCall) =>
   call.outcome === "missed" ? PhoneMissed : call.direction === "in" ? PhoneIncoming : PhoneOutgoing;
-
-const Note = ({ call }: { call: PhoneCall }) => {
-  const queryClient = useQueryClient();
-  const toast = useToast();
-  const [note, setNote] = useState(call.note);
-  const save = async () => {
-    if (note === call.note) return;
-    await savePhoneNote(queryClient, call.id, note);
-    toast.show(m.phone_note_saved());
-  };
-  return (
-    // A textarea, not an input: a longer note wraps instead of being cut off on a phone. The
-    // negative margin lines its text up with the lines above, past its padding and border.
-    <textarea
-      aria-label={m.phone_note()}
-      placeholder={m.phone_note_placeholder()}
-      value={note}
-      rows={1}
-      onChange={(event) => setNote(event.target.value)}
-      onBlur={() => void save()}
-      onKeyDown={(event) => {
-        if (event.key === "Enter") {
-          event.preventDefault();
-          event.currentTarget.blur();
-        }
-      }}
-      className="-mx-[5px] field-sizing-content resize-none rounded-md border border-transparent bg-transparent px-1 py-0.5 text-[13px] text-muted outline-none hover:border-border focus:border-muted focus:text-fg"
-    />
-  );
-};
 
 /** A caller's message or a recorded conversation, in the chat's player: the browser's own
  * controls lay themselves out differently from load to load on Android. */
@@ -210,7 +181,7 @@ const Row = ({
             {m.phone_callback_task()}
           </Link>
         ) : null}
-        {call.state === "ended" ? <Note call={call} /> : null}
+        {call.state === "ended" ? <PhoneNote call={call} /> : null}
       </div>
       <div className="flex flex-col items-end gap-1">
         {canDial && call.remote ? (

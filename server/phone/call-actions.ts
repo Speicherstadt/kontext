@@ -32,6 +32,17 @@ export type CallActionContext = {
   now: () => Date;
 };
 
+const saveNote =
+  ({ oneAtATime, store, save, withPresence }: CallActionContext) =>
+  (callId: string, me: string, note: string): Promise<PhoneCall | Problem> =>
+    oneAtATime(callId, async () => {
+      const call = await store.call(callId);
+      if (!call || !canSeeCall(call, me)) return "not-found";
+      const next = { ...call, note };
+      await save(next);
+      return withPresence(next);
+    });
+
 export const createCallActions = (ctx: CallActionContext) => {
   const { store, save, send, withPresence, inCall, newId, now } = ctx;
 
@@ -168,12 +179,6 @@ export const createCallActions = (ctx: CallActionContext) => {
       return "ok";
     },
 
-    note: async (callId: string, me: string, note: string): Promise<PhoneCall | Problem> => {
-      const call = await store.call(callId);
-      if (!call || !canSeeCall(call, me)) return "not-found";
-      const next = { ...call, note };
-      await save(next);
-      return withPresence(next);
-    },
+    note: saveNote(ctx),
   };
 };
