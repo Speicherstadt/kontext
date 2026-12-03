@@ -15,7 +15,54 @@ export const withIpv4Registrar = async (
   lookupIpv4: LookupIpv4,
 ): Promise<BoxConfig> => {
   const { line } = config;
-  if (!line || isIP(line.registrar)) return config;
+  if (!line || line.cloud || isIP(line.registrar)) return config;
   const address = await lookupIpv4(line.registrar).catch(() => line.registrar);
   return { ...config, line: { ...line, registrar: address } };
+};
+
+/** PJSIP kann den LiveKit-SIP-Dienst im Docker-Netz über seine IPv4-Adresse erreichen. */
+export const withIpv4Trunk = async (
+  config: BoxConfig,
+  lookupIpv4: LookupIpv4,
+): Promise<BoxConfig> => {
+  const { trunk } = config;
+  if (!trunk || isIP(trunk.host)) return config;
+  const host = await lookupIpv4(trunk.host).catch(() => trunk.host);
+  return { ...config, trunk: { ...trunk, host } };
+};
+
+export type SipDestination = { host: string; port: number };
+export type ResolveSipService = (
+  name: string,
+) => Promise<{ name: string; port: number; priority: number }[]>;
+
+/** SIP-SRV liefert das Netzwerkziel. Die SIP-Kontodomäne bleibt beim Provider. */
+export const cloudRegistrar = async (
+  registrar: string,
+  resolveService: ResolveSipService,
+  lookupIpv4: LookupIpv4,
+): Promise<SipDestination | undefined> => {
+  const match = /^([a-z0-9.-]+)(?::([0-9]+))?$/i.exec(registrar);
+  if (!match?.[1]) return undefined;
+  const [, host, explicitPort] = match;
+  const records =
+    explicitPort || isIP(host) ? [] : await resolveService(`_sip._udp.${host}`).catch(() => []);
+  const candidates = [
+    ...records
+      .toSorted((a, b) => a.priority - b.priority)
+      .map(({ name, port }) => ({
+        host: name,
+        port,
+      })),
+    { host, port: explicitPort ? Number(explicitPort) : 5060 },
+  ];
+  for (const candidate of candidates) {
+    if (candidate.port < 1 || candidate.port > 65535) continue;
+    const address =
+      isIP(candidate.host) === 4
+        ? candidate.host
+        : await lookupIpv4(candidate.host).catch(() => undefined);
+    if (address) return { host: address, port: candidate.port };
+  }
+  return undefined;
 };

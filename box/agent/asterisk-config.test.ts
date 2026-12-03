@@ -45,6 +45,34 @@ describe("pjsipConf", () => {
     expect(conf).not.toContain("[fritzbox-anna-identify]");
   });
 
+  it("registers each cloud extension with its own credentials and enables NAT handling", () => {
+    const conf = pjsipConf({
+      ...config,
+      line: { registrar: "pbx.easybell.de", username: "CPBX-101", password: "eins", cloud: true },
+      extraLines: [{ id: "anna", username: "CPBX-102", password: "zwei" }],
+    });
+    expect(conf).toContain("client_uri=sip:CPBX-101@pbx.easybell.de");
+    expect(conf).toContain("client_uri=sip:CPBX-102@pbx.easybell.de\ncontact_user=CPBX-102");
+    expect(conf).toContain("match=pbx.easybell.de");
+    expect(conf).toContain("from_user=CPBX-102\nfrom_domain=pbx.easybell.de");
+    expect(conf.split("rtp_symmetric=yes")).toHaveLength(4);
+  });
+
+  it("uses the discovered network destination without changing the SIP account domain", () => {
+    const conf = pjsipConf(
+      {
+        ...config,
+        line: { registrar: "pbx.example.org", username: "test123", password: "eins", cloud: true },
+      },
+      { host: "192.0.2.10", port: 5064 },
+    );
+    expect(conf).toContain("server_uri=sip:192.0.2.10:5064");
+    expect(conf).toContain("client_uri=sip:test123@pbx.example.org");
+    expect(conf).toContain("contact=sip:192.0.2.10:5064");
+    expect(conf).toContain("from_domain=pbx.example.org");
+    expect(conf).toContain("match=192.0.2.10");
+  });
+
   it("only listens while there is no line or trunk yet", () => {
     const conf = pjsipConf({ ...config, line: null, trunk: null });
     expect(conf).toContain("[transport-udp]");

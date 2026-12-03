@@ -20,6 +20,14 @@ IP-Telefon an und verbindet sie mit Kontext. Keine Telefonanlage aus der Cloud, 
 
 ![Ein Anruf über die Fritzbox klingelt in Kontext: Karte mit Kontakt, Firma, Nummer und letzter Mail von Petra Keller, daneben der Posteingang](screenshots/phone-call.png)
 
+## Bestehende Cloud-Telefonanlage
+
+Die Telefonbox kann sich als SIP-Endgerät einer bestehenden Telefonanlage anmelden. Rufnummern, Durchwahlen und Tischtelefone verwaltest du weiterhin in der Anlage. Anrufe über Kontext erscheinen mit Kontaktzuordnung und dem Status „telefoniert“ im Team.
+
+1. Lege in der Cloud-Telefonanlage für Kontext ein eigenes SIP-Endgerät an. Weise ihm die gewünschte Rufnummer zu und lass es bei eingehenden Anrufen zusammen mit dem vorhandenen Telefon klingeln.
+2. Aktiviere in Kontext unter **Firmenverwaltung → Telefonie** die Option **Cloud-Telefonanlage**. Trage den SIP-Registrar und die Zugangsdaten des Endgeräts ein. Bei der Easybell Cloud-Telefonanlage lautet der Registrar `pbx.easybell.de`. Die Telefonbox nutzt SIP über UDP und ermittelt den Server und Port aus dem SIP-DNS-Eintrag (SRV), falls vorhanden.
+3. Lege für jede weitere Durchwahl ein eigenes SIP-Endgerät mit eigenem Benutzernamen an. Hinterlege die Zugangsdaten unter **Weitere Rufnummern** und ordne die zuständigen Personen zu. Ihre Anrufe aus Kontext verwenden die zugeordnete Leitung.
+
 ## Was man damit tut
 
 - **Anruf mit Kontext:** Bei den Personen, die klingeln sollen, erscheint eine Karte mit Name,

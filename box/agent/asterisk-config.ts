@@ -6,6 +6,7 @@
  */
 import type { BoxConfig, DeskPhone } from "../../server/model/phone-protocol";
 import { type BoxPaths, deskEndpoint, extensionsConf } from "./dialplan";
+import type { SipDestination } from "./registrar";
 
 export type { BoxPaths };
 export { extensionsConf };
@@ -25,15 +26,26 @@ const SIP_PORT = 5070;
 export const lineEndpoint = (id: string) => `fritzbox-${safe(id)}`;
 
 /** One IP phone at the Fritzbox: its login, its registration and the endpoint to call out with. */
-const fritzboxLine = (
+const sipLine = (
   name: string,
   registrarValue: string,
   usernameValue: string,
   password: string,
   identify: boolean,
+  cloud = false,
+  destination?: SipDestination,
 ) => {
   const registrar = safe(registrarValue);
   const username = safe(usernameValue);
+  const target = destination ? `${destination.host}:${destination.port}` : registrar;
+  const nat: [string, string][] = cloud
+    ? [
+        ["rtp_symmetric", "yes"],
+        ["force_rport", "yes"],
+        ["rewrite_contact", "yes"],
+      ]
+    : [];
+  const registrationInterval = cloud ? 60 : 300;
   return [
     section(`${name}-auth`, [
       ["type", "auth"],
@@ -45,16 +57,16 @@ const fritzboxLine = (
       ["type", "registration"],
       ["transport", "transport-udp"],
       ["outbound_auth", `${name}-auth`],
-      ["server_uri", `sip:${registrar}`],
+      ["server_uri", `sip:${target}`],
       ["client_uri", `sip:${username}@${registrar}`],
       ["contact_user", username],
       ["retry_interval", 30],
       ["forbidden_retry_interval", 300],
-      ["expiration", 300],
+      ["expiration", registrationInterval],
     ]),
     section(name, [
       ["type", "aor"],
-      ["contact", `sip:${registrar}`],
+      ["contact", `sip:${target}`],
     ]),
     section(name, [
       ["type", "endpoint"],
@@ -66,6 +78,7 @@ const fritzboxLine = (
       ["aors", name],
       ["from_user", username],
       ["from_domain", registrar],
+      ...nat,
       ["direct_media", "no"],
       ["dtmf_mode", "rfc4733"],
     ]),
@@ -74,7 +87,7 @@ const fritzboxLine = (
           section(`${name}-identify`, [
             ["type", "identify"],
             ["endpoint", name],
-            ["match", registrar],
+            ["match", destination?.host ?? registrar],
           ]),
         ]
       : []),
@@ -111,7 +124,7 @@ const deskPhone = (desk: DeskPhone) => {
   ];
 };
 
-export const pjsipConf = (config: BoxConfig): string => {
+export const pjsipConf = (config: BoxConfig, destination?: SipDestination): string => {
   const parts = [
     section("transport-udp", [
       ["type", "transport"],
@@ -126,17 +139,29 @@ export const pjsipConf = (config: BoxConfig): string => {
   ];
   const { line, trunk } = config;
   if (line) {
-    parts.push(...fritzboxLine("fritzbox", line.registrar, line.username, line.password, true));
+    parts.push(
+      ...sipLine(
+        "fritzbox",
+        line.registrar,
+        line.username,
+        line.password,
+        true,
+        line.cloud,
+        destination,
+      ),
+    );
     // More numbers: more IP phones at the same Fritzbox; calls in still come through the first
     // (matched by address) and tell their line by the number dialled (contact_user).
     for (const extra of config.extraLines) {
       parts.push(
-        ...fritzboxLine(
+        ...sipLine(
           lineEndpoint(extra.id),
           line.registrar,
           extra.username,
           extra.password,
           false,
+          line.cloud,
+          destination,
         ),
       );
     }
@@ -197,8 +222,9 @@ export const asteriskFiles = (
   config: BoxConfig,
   ami: AmiLogin,
   paths: BoxPaths,
+  destination?: SipDestination,
 ): Record<string, string> => ({
-  "pjsip.conf": pjsipConf(config),
+  "pjsip.conf": pjsipConf(config, destination),
   "extensions.conf": extensionsConf(config, paths),
   "manager.conf": managerConf(ami),
 });

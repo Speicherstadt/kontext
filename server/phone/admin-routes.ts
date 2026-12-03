@@ -1,8 +1,8 @@
 /**
  * Firmenverwaltung → Telefonie (/api/company/phone): pair a box, set the box's login at the
- * Fritzbox and who hears calls ring. Behind the Firmenverwaltung's own check (company admins only).
+ * Telefonanlage and who hears calls ring. Behind the Firmenverwaltung's own check (company admins only).
  */
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 import type { Env, Loaded } from "../company/context";
 import { toE164 } from "../model/phone-numbers";
 import {
@@ -32,6 +32,20 @@ const newLineId = () =>
 const ownerOf = (loaded: Loaded, id: string) =>
   [...loaded.company.employees, ...loaded.company.mailboxes].find((owner) => owner.id === id) ??
   null;
+
+const saveLine = async (c: Context<Env>, store: PhoneStore, service: PhoneService) => {
+  const parsed = lineInput.safeParse(await c.req.json().catch(() => ({})));
+  if (!parsed.success) return c.json({ error: "Angaben unvollständig" }, 400);
+  const settings = await store.settings();
+  const password = parsed.data.password || settings.line?.password;
+  if (!password) return c.json({ error: "Passwort fehlt" }, 400);
+  if (settings.extraLines.some((line) => line.username === parsed.data.username)) {
+    return c.json({ error: "Jeder Benutzername nur einmal" }, 400);
+  }
+  await store.saveSettings({ ...settings, line: { ...parsed.data, password } });
+  await service.reconfigure();
+  return c.body(null, 204);
+};
 
 export const createPhoneAdminRoutes = ({
   store,
@@ -63,6 +77,7 @@ export const createPhoneAdminRoutes = ({
             registrar: settings.line.registrar,
             username: settings.line.username,
             hasPassword: true,
+            cloud: settings.line.cloud ?? false,
           }
         : null,
       ring: settings.ring,
@@ -89,16 +104,7 @@ export const createPhoneAdminRoutes = ({
     });
   });
 
-  app.put("/line", async (c) => {
-    const parsed = lineInput.safeParse(await c.req.json().catch(() => ({})));
-    if (!parsed.success) return c.json({ error: "Angaben unvollständig" }, 400);
-    const settings = await store.settings();
-    const password = parsed.data.password || settings.line?.password;
-    if (!password) return c.json({ error: "Passwort fehlt" }, 400);
-    await store.saveSettings({ ...settings, line: { ...parsed.data, password } });
-    await service.reconfigure();
-    return c.body(null, 204);
-  });
+  app.put("/line", (c) => saveLine(c, store, service));
 
   app.put("/ring", async (c) => {
     const parsed = ringSchema.safeParse(await c.req.json().catch(() => ({})));

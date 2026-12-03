@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { SettingsCard } from "@/components/settings-card";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input, Label } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { m } from "@/paraglide/messages";
@@ -108,7 +109,8 @@ const LineForm = ({ line }: { line: Admin["line"] }) => {
   const [registrar, setRegistrar] = useState(line?.registrar ?? "192.168.178.1");
   const [username, setUsername] = useState(line?.username ?? "");
   const [password, setPassword] = useState("");
-  const save = useAdminChange(() => send("PUT", "/line", { registrar, username, password }));
+  const [cloud, setCloud] = useState(line?.cloud ?? false);
+  const save = useAdminChange(() => send("PUT", "/line", { registrar, username, password, cloud }));
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     await save.mutateAsync(undefined);
@@ -118,6 +120,10 @@ const LineForm = ({ line }: { line: Admin["line"] }) => {
   return (
     <SettingsCard title={m.phone_line()} description={m.phone_line_hint()}>
       <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-3">
+        <Label className="flex items-center gap-2">
+          <Checkbox checked={cloud} onChange={(event) => setCloud(event.target.checked)} />
+          {m.phone_line_cloud()}
+        </Label>
         <Label>
           {m.phone_line_registrar()}
           <Input

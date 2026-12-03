@@ -1,6 +1,6 @@
 /**
  * LiveKit SIP, set up for the boxes: one inbound trunk that the boxes log in to (digest auth, any
- * number) and one dispatch rule that puts a call to "<uuid>" into the room "kontext-phone-<uuid>"
+ * number) and one dispatch rule that puts a call to "<uuid>" into the room "kontext-phone-_<uuid>"
  * (dispatch_rule_callee). Made once and repaired on start when the password changed. Twirp JSON
  * as livekit-server-sdk sends it (dist/SipClient.js); LiveKit allows only one inbound trunk
  * without numbers, so it is replaced rather than added. Needs Redis behind LiveKit.

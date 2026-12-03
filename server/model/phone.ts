@@ -84,11 +84,15 @@ export type PhoneEvent =
   /** Who is on the phone now, and who does not take calls (Bitte nicht stören, Abwesend). */
   | { type: "phone-people"; busy: string[]; unavailable: string[] };
 
-/** Phone rooms in LiveKit: "kontext-phone-<uuid>", which LiveKit SIP's dispatch rule matches. */
+/** LiveKit SIP hängt beim Routing pro Zielnummer ein "_" zwischen Präfix und Ziel. */
 export const PHONE_ROOM_PREFIX = "kontext-phone-";
-export const phoneRoom = (room: string) => `${PHONE_ROOM_PREFIX}${room}`;
-export const roomOfPhoneRoom = (name: string): string | null =>
-  name.startsWith(PHONE_ROOM_PREFIX) ? name.slice(PHONE_ROOM_PREFIX.length) || null : null;
+const SIP_MEDIA_ROOM_PREFIX = `${PHONE_ROOM_PREFIX}_`;
+export const phoneRoom = (room: string) => `${SIP_MEDIA_ROOM_PREFIX}${room}`;
+export const roomOfPhoneRoom = (name: string): string | null => {
+  if (name.startsWith(SIP_MEDIA_ROOM_PREFIX))
+    return name.slice(SIP_MEDIA_ROOM_PREFIX.length) || null;
+  return name.startsWith(PHONE_ROOM_PREFIX) ? name.slice(PHONE_ROOM_PREFIX.length) || null : null;
+};
 
 /** The calls state of server/calls names a phone room "phone-<uuid>". */
 export const phoneCallKey = (room: string) => `phone-${room}`;

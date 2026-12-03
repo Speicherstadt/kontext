@@ -145,7 +145,8 @@ describe("outgoingCall", () => {
 
 describe("rooms and notices", () => {
   it("names phone rooms for LiveKit SIP's dispatch rule", () => {
-    expect(phoneRoom("abc")).toBe("kontext-phone-abc");
+    expect(phoneRoom("abc")).toBe("kontext-phone-_abc");
+    expect(roomOfPhoneRoom("kontext-phone-_abc")).toBe("abc");
     expect(roomOfPhoneRoom("kontext-phone-abc")).toBe("abc");
     expect(roomOfPhoneRoom("kontext-abc")).toBeNull();
   });

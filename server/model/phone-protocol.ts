@@ -10,6 +10,7 @@ import { z } from "zod";
 export const lineSchema = z.object({
   /** The Fritzbox (or another registrar) in the customer's network, e.g. "192.168.178.1"; the box resolves a name to IPv4. */
   registrar: z.string().min(1).max(200),
+  cloud: z.boolean().optional(),
   username: z.string().min(1).max(100),
   password: z.string().min(1).max(200),
 });

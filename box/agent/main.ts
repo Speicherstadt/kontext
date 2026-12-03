@@ -7,7 +7,7 @@
  * Asterisk's configuration into ASTERISK_CONFIG_DIR whenever Kontext sends one, and talks to
  * Asterisk over AMI on localhost.
  */
-import { lookup } from "node:dns/promises";
+import { lookup, resolveSrv } from "node:dns/promises";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -76,6 +76,7 @@ const start = async (paired: Credentials) => {
         ami: AMI,
         events,
         lookupIpv4: async (host) => (await lookup(host, { family: 4 })).address,
+        resolveSipService: resolveSrv,
       }),
     lastConfig: existsSync(configFile)
       ? (JSON.parse(await readFile(configFile, "utf8")) as BoxConfig)

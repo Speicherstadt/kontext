@@ -9,7 +9,13 @@ import type { BoxConfig, CallEvent } from "../../server/model/phone-protocol";
 import { type Ami, callEventOf, connectAmi, type Frame, refusalOf, registrationOf } from "./ami";
 import { type AmiLogin, asteriskFiles, type BoxPaths, lineEndpoint } from "./asterisk-config";
 import type { BoxFiles } from "./files";
-import { type LookupIpv4, withIpv4Registrar } from "./registrar";
+import {
+  cloudRegistrar,
+  type LookupIpv4,
+  type ResolveSipService,
+  withIpv4Registrar,
+  withIpv4Trunk,
+} from "./registrar";
 
 export type Pbx = {
   apply: (config: BoxConfig) => Promise<void>;
@@ -37,6 +43,52 @@ const tiffToPdf = async (tif: string, pdf: string) => {
 /** How often the box asks Asterisk whether it is still signed in at the Fritzbox. */
 const REGISTRATION_CHECK_MS = 60_000;
 
+const applyConfiguration = async (
+  config: BoxConfig,
+  {
+    configDir,
+    paths,
+    files,
+    login,
+    ami,
+    lookupIpv4,
+    resolveSipService,
+  }: {
+    configDir: string;
+    paths: BoxPaths;
+    files: BoxFiles;
+    login: AmiLogin;
+    ami: Ami;
+    lookupIpv4: LookupIpv4;
+    resolveSipService: ResolveSipService;
+  },
+) => {
+  // The sounds first: a dialplan that plays a missing file stays silent.
+  await files.syncSounds(config.sounds);
+  await mkdir(paths.recordings, { recursive: true });
+  await mkdir(configDir, { recursive: true });
+  const destination = config.line?.cloud
+    ? await cloudRegistrar(config.line.registrar, resolveSipService, lookupIpv4)
+    : undefined;
+  const resolved = await withIpv4Registrar(config, lookupIpv4);
+  const confFiles = asteriskFiles(
+    await withIpv4Trunk(resolved, lookupIpv4),
+    login,
+    paths,
+    destination,
+  );
+  for (const [name, text] of Object.entries(confFiles)) {
+    await writeFile(join(configDir, name), text, { mode: 0o640 });
+  }
+  const reload = await ami.action([
+    ["Action", "Command"],
+    ["Command", "core reload"],
+  ]);
+  const refused = refusalOf(reload);
+  if (refused) throw new Error(`Asterisk: core reload – ${refused}`);
+  await ami.action([["Action", "PJSIPShowRegistrationsOutbound"]]);
+};
+
 export const createAsterisk = async ({
   configDir,
   paths,
@@ -44,6 +96,7 @@ export const createAsterisk = async ({
   ami: login,
   events,
   lookupIpv4,
+  resolveSipService,
 }: {
   configDir: string;
   paths: BoxPaths;
@@ -51,6 +104,7 @@ export const createAsterisk = async ({
   ami: AmiLogin;
   events: PbxEvents;
   lookupIpv4: LookupIpv4;
+  resolveSipService: ResolveSipService;
 }): Promise<Pbx & { close: () => void }> => {
   // AMI acts on channels, Kontext on calls. The line outside (to the Fritzbox) is what one
   // holds, moves and hangs up; for a call out, before it is answered, there is only the line
@@ -126,23 +180,16 @@ export const createAsterisk = async ({
   };
 
   return {
-    apply: async (config) => {
-      // The sounds first: a dialplan that plays a missing file stays silent.
-      await files.syncSounds(config.sounds);
-      await mkdir(paths.recordings, { recursive: true });
-      await mkdir(configDir, { recursive: true });
-      const confFiles = asteriskFiles(await withIpv4Registrar(config, lookupIpv4), login, paths);
-      for (const [name, text] of Object.entries(confFiles)) {
-        await writeFile(join(configDir, name), text, { mode: 0o640 });
-      }
-      const reload = await ami.action([
-        ["Action", "Command"],
-        ["Command", "core reload"],
-      ]);
-      const refused = refusalOf(reload);
-      if (refused) throw new Error(`Asterisk: core reload – ${refused}`);
-      await ami.action([["Action", "PJSIPShowRegistrationsOutbound"]]);
-    },
+    apply: (config) =>
+      applyConfiguration(config, {
+        configDir,
+        paths,
+        files,
+        login,
+        ami,
+        lookupIpv4,
+        resolveSipService,
+      }),
     answer: (call, room) => moveTo(call, "kontext-answer", "answer", room),
     hold: (call) => moveTo(call, "kontext-hold", "s"),
     record: (call, room) => moveTo(call, "kontext-record-call", "s", room),

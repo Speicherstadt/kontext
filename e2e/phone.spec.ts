@@ -89,10 +89,12 @@ test.describe("Telefonie über die Telefonbox", () => {
     for (const call of box.rung.splice(0)) await box.hangup(call).catch(() => undefined);
   });
 
-  test("Firmenverwaltung: Fritzbox-Anmeldung, wer klingelt, Box koppeln", async ({ page }) => {
+  test("Firmenverwaltung: Cloud-SIP-Anmeldung, wer klingelt, Box koppeln", async ({ page }) => {
     await login(page);
     await page.goto("/settings?section=phone");
-    const line = page.getByRole("region", { name: "Anmeldung an der Fritzbox" });
+    const line = page.getByRole("region", { name: "Anmeldung an der Telefonanlage" });
+    await line.getByLabel("Cloud-Telefonanlage").check();
+    await line.getByLabel("SIP-Registrar").fill("pbx.easybell.de");
     await line.getByLabel("Benutzername").fill("kontext620");
     await line.getByLabel("Kennwort").fill("geheim");
     await line.getByRole("button", { name: "Speichern" }).click();
@@ -143,7 +145,13 @@ test.describe("Telefonie über die Telefonbox", () => {
       "",
     );
     await box.start(code);
-    await expect.poll(async () => (await box.state()).config?.line?.username).toBe("kontext620");
+    await expect
+      .poll(async () => (await box.state()).config?.line)
+      .toMatchObject({
+        registrar: "pbx.easybell.de",
+        username: "kontext620",
+        cloud: true,
+      });
     expect((await box.state()).config).toMatchObject({
       ringSeconds: 20,
       mailbox: { maxSeconds: 120 },
@@ -153,7 +161,7 @@ test.describe("Telefonie über die Telefonbox", () => {
       .toContainEqual({ day: 6, from: "08:00", to: "12:00" });
     // Without reloading: the page asks again while the box connects (phone-settings.tsx).
     await expect(page.getByRole("region", { name: "Telefonbox" })).toContainText(
-      "verbunden · an der Fritzbox angemeldet",
+      "verbunden · an der Telefonanlage angemeldet",
     );
     await expect(boxes.getByText(/^Kopplungscode: /)).toBeHidden();
     // Telefon is in the rail now.

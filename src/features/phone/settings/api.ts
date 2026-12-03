@@ -10,7 +10,7 @@ import { PHONE_KEY } from "../queries";
 
 export type Admin = {
   boxes: (BoxRow & { online: boolean })[];
-  line: { registrar: string; username: string; hasPassword: boolean } | null;
+  line: { registrar: string; username: string; hasPassword: boolean; cloud?: boolean } | null;
   ring: string[];
   extraLines: { id: string; label: string; username: string; ring: string[] }[];
   deskPhones: {

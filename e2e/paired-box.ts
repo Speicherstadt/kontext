@@ -7,7 +7,7 @@ import { expect, type Page } from "@playwright/test";
  */
 export const pairBox = async (page: Page, controlPort: number) => {
   await page.goto("/settings?section=phone");
-  const line = page.getByRole("region", { name: "Anmeldung an der Fritzbox" });
+  const line = page.getByRole("region", { name: "Anmeldung an der Telefonanlage" });
   await line.getByLabel("Benutzername").fill("kontext620");
   await line.getByLabel("Kennwort").fill("geheim");
   await line.getByRole("button", { name: "Speichern" }).click();
