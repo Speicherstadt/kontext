@@ -37,7 +37,10 @@ const sipLine = (
 ) => {
   const registrar = safe(registrarValue);
   const username = safe(usernameValue);
-  const target = destination ? `${destination.host}:${destination.port}` : registrar;
+  // Das DNS-Ziel routet die Anfrage, die SIP-URI behält die Kontodomäne (RFC 3263 §4).
+  const proxy: [string, string][] = destination
+    ? [["outbound_proxy", `sip:${destination.host}:${destination.port}\\;lr`]]
+    : [];
   const nat: [string, string][] = cloud
     ? [
         ["rtp_symmetric", "yes"],
@@ -57,7 +60,8 @@ const sipLine = (
       ["type", "registration"],
       ["transport", "transport-udp"],
       ["outbound_auth", `${name}-auth`],
-      ["server_uri", `sip:${target}`],
+      ["server_uri", `sip:${registrar}`],
+      ...proxy,
       ["client_uri", `sip:${username}@${registrar}`],
       ["contact_user", username],
       ["retry_interval", 30],
@@ -66,7 +70,7 @@ const sipLine = (
     ]),
     section(name, [
       ["type", "aor"],
-      ["contact", `sip:${target}`],
+      ["contact", `sip:${registrar}`],
     ]),
     section(name, [
       ["type", "endpoint"],
@@ -78,6 +82,7 @@ const sipLine = (
       ["aors", name],
       ["from_user", username],
       ["from_domain", registrar],
+      ...proxy,
       ...nat,
       ["direct_media", "no"],
       ["dtmf_mode", "rfc4733"],

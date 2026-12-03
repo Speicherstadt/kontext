@@ -47,6 +47,10 @@ export const cloudRegistrar = async (
   const [, host, explicitPort] = match;
   const records =
     explicitPort || isIP(host) ? [] : await resolveService(`_sip._udp.${host}`).catch(() => []);
+  // RFC 2782: Ein einzelnes Wurzelziel schließt den Dienst aus. resolveSrv liefert dafür "".
+  if (records.length === 1 && [".", ""].includes(records[0]!.name)) {
+    throw new Error("SIP über UDP ist für diesen Registrar deaktiviert");
+  }
   const candidates = [
     ...records
       .toSorted((a, b) => a.priority - b.priority)

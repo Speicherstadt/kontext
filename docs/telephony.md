@@ -1,18 +1,18 @@
 ---
 description: >-
-  Telefonie in Kontext: CTI für die Fritzbox – Anrufe klingeln im Browser mit Kontakt, letzter
+  Telefonie in Kontext: CTI für Fritzbox und Cloud-Telefonanlagen – Anrufe klingeln im Browser mit Kontakt, letzter
   Mail und nächstem Termin, Softphone, Mailbox als Mail, Öffnungszeiten, Weitervermitteln,
   Snom-Tischtelefone, Fax als PDF. Selbst gehostet mit Asterisk und LiveKit.
 ---
 
-# Telefonie (CTI) mit der Fritzbox
+# Telefonie (CTI)
 
 Kontext verbindet das Firmentelefon mit Mail, Kontakten und Kalender (**CTI**, Computer Telephony
 Integration): Ruft ein Kunde an, zeigt Kontext sofort, wer es ist – Kontakt, Firma, letzte Mail,
 nächster Termin – und man nimmt im Browser an, am Rechner oder am Handy. Angerufen wird mit einem
-Klick am Kontakt. Die Fritzbox bleibt am Anschluss, die Nummern und die Telefone an der Fritzbox
-bleiben, wie sie sind; eine kleine **Telefonbox** im Büro meldet sich an der Fritzbox als
-IP-Telefon an und verbindet sie mit Kontext. Keine Telefonanlage aus der Cloud, keine Kosten pro Nebenstelle.
+Klick am Kontakt. Eine kleine **Telefonbox** meldet sich als IP-Telefon an deiner Fritzbox
+oder an deiner bestehenden Cloud-Telefonanlage an. Rufnummern und vorhandene Telefone bleiben
+an der Anlage eingerichtet.
 
 !!! note "Im Test"
     Die Telefonie läuft beim ersten Kunden im Test. Rückmeldungen gern als
@@ -22,10 +22,10 @@ IP-Telefon an und verbindet sie mit Kontext. Keine Telefonanlage aus der Cloud, 
 
 ## Bestehende Cloud-Telefonanlage
 
-Die Telefonbox kann sich als SIP-Endgerät einer bestehenden Telefonanlage anmelden. Rufnummern, Durchwahlen und Tischtelefone verwaltest du weiterhin in der Anlage. Anrufe über Kontext erscheinen mit Kontaktzuordnung und dem Status „telefoniert“ im Team.
+Die Telefonbox kann sich als SIP-Endgerät einer bestehenden Telefonanlage anmelden. Rufnummern, Durchwahlen und Tischtelefone verwaltest du weiterhin in der Anlage.
 
 1. Lege in der Cloud-Telefonanlage für Kontext ein eigenes SIP-Endgerät an. Weise ihm die gewünschte Rufnummer zu und lass es bei eingehenden Anrufen zusammen mit dem vorhandenen Telefon klingeln.
-2. Aktiviere in Kontext unter **Firmenverwaltung → Telefonie** die Option **Cloud-Telefonanlage**. Trage den SIP-Registrar und die Zugangsdaten des Endgeräts ein. Bei der Easybell Cloud-Telefonanlage lautet der Registrar `pbx.easybell.de`. Die Telefonbox nutzt SIP über UDP und ermittelt den Server und Port aus dem SIP-DNS-Eintrag (SRV), falls vorhanden.
+2. Aktiviere in Kontext unter **Firmenverwaltung → Telefonie** die Option **Cloud-Telefonanlage**. Trage den SIP-Registrar und die Zugangsdaten des Endgeräts ein. Bei der [Easybell Cloud-Telefonanlage](https://www.easybell.de/hilfe/cloud-telefonanlage/dns-srv-umstellung/) lautet der Registrar `pbx.easybell.de`. Die Telefonbox nutzt SIP über UDP. Für einen Hostnamen ohne Port fragt sie den SIP-DNS-Eintrag (SRV) ab.
 3. Lege für jede weitere Durchwahl ein eigenes SIP-Endgerät mit eigenem Benutzernamen an. Hinterlege die Zugangsdaten unter **Weitere Rufnummern** und ordne die zuständigen Personen zu. Ihre Anrufe aus Kontext verwenden die zugeordnete Leitung.
 
 ## Was man damit tut
@@ -141,14 +141,13 @@ Weitervermitteln innerhalb von Kontext und zu den Tischtelefonen an der Box kost
 Weitervermitteln an eine Nummer draußen oder an ein Telefon der Fritzbox und das Handy, das
 mitklingelt, brauchen zwei freie Leitungen: die zum Anrufer und eine zweite.
 
-**Geht es auch ohne Fritzbox?** Mit einem anderen Router, wenn er IP-Telefone annimmt (eine
-eingebaute Telefonanlage hat); getestet ist bisher nur die Fritzbox. Die Türsprechstelle gibt es nur
-mit der Fritzbox. Ohne Router mit Telefonanlage braucht es den SIP-Trunk direkt beim Anbieter, der
-auf der Roadmap steht.
+**Geht es auch ohne Fritzbox?** Die Box kann sich als SIP-Endgerät einer bestehenden
+Cloud-Telefonanlage anmelden. Getestet ist Easybell. Die Türsprechstelle setzt eine Fritzbox
+voraus. Der direkte SIP-Trunk beim Anbieter steht auf der Roadmap.
 
 ## Was es braucht
 
-- eine **Fritzbox** am Anschluss (Telefonie → Telefoniegeräte → IP-Telefon „Kontext“);
+- eine **Fritzbox** mit IP-Telefon „Kontext“ oder eine **Cloud-Telefonanlage** mit SIP-Endgerät;
 - die **Telefonbox** im Büronetz: ein Container mit Asterisk und dem Box-Agent, auf einem
   gebrauchten Thin Client, einem Raspberry Pi, dem Firmenserver oder einem NAS mit Docker. Sie
   baut die Verbindung zu Kontext von innen auf, **beim Kunden ist kein Port offen**;

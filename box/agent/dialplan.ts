@@ -6,7 +6,7 @@
  * - Incoming (kontext-in): outside the opening hours the caller hears the closing greeting (and
  *   may leave a message); otherwise the call rings here until someone answers in Kontext, then the
  *   agent moves it to kontext-answer, which dials LiveKit SIP with the room's id as the number
- *   (LiveKit's dispatch_rule_callee puts it into "kontext-phone-<id>"). The caller is connected
+ *   (LiveKit's dispatch_rule_callee puts it into "kontext-phone-_<id>"). The caller is connected
  *   only then, so the desk phones keep ringing until someone takes it.
  * - Mailbox (kontext-mailbox, kontext-record): when nobody answered in time, the box picks up,
  *   plays the greeting and records a message; the agent uploads it when the caller hangs up.

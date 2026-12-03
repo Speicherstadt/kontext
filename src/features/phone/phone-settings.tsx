@@ -120,7 +120,7 @@ const LineForm = ({ line }: { line: Admin["line"] }) => {
   return (
     <SettingsCard title={m.phone_line()} description={m.phone_line_hint()}>
       <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-3">
-        <Label className="flex items-center gap-2">
+        <Label className="flex-row! items-center gap-2">
           <Checkbox checked={cloud} onChange={(event) => setCloud(event.target.checked)} />
           {m.phone_line_cloud()}
         </Label>

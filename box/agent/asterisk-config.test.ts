@@ -66,9 +66,10 @@ describe("pjsipConf", () => {
       },
       { host: "192.0.2.10", port: 5064 },
     );
-    expect(conf).toContain("server_uri=sip:192.0.2.10:5064");
+    expect(conf).toContain("server_uri=sip:pbx.example.org\n");
     expect(conf).toContain("client_uri=sip:test123@pbx.example.org");
-    expect(conf).toContain("contact=sip:192.0.2.10:5064");
+    expect(conf).toContain("contact=sip:pbx.example.org\n");
+    expect(conf.match(/outbound_proxy=sip:192\.0\.2\.10:5064\\;lr/g)).toHaveLength(2);
     expect(conf).toContain("from_domain=pbx.example.org");
     expect(conf).toContain("match=192.0.2.10");
   });

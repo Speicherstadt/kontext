@@ -57,6 +57,15 @@ describe("cloudRegistrar", () => {
     expect(lookup).toHaveBeenCalledWith("primary.example.org");
   });
 
+  it.each([".", ""])("achtet auf ein SRV-Wurzelziel %j", async (name) => {
+    const resolveService = async () => [{ name, port: 0, priority: 0 }];
+    const lookup = vi.fn(async () => "192.0.2.20");
+    await expect(cloudRegistrar("pbx.example.org", resolveService, lookup)).rejects.toThrow(
+      "SIP über UDP ist für diesen Registrar deaktiviert",
+    );
+    expect(lookup).not.toHaveBeenCalled();
+  });
+
   it("falls back to the registrar address when there is no SRV record", async () => {
     const resolveService = async () => {
       throw new Error("ENOTFOUND");

@@ -307,7 +307,11 @@ und mit ihr anruft, und es in Kontext unter „Weitere Rufnummern“ eintragen.
 `192.168.178.1`), Benutzername und Kennwort aus der Fritzbox eintragen, auswählen, wer klingeln
 soll, dann „Box koppeln“. Ein Name wie `fritz.box` geht auch: Die Box löst ihn selbst nach IPv4
 auf, denn er zeigt auch auf die IPv6-Adresse der Fritzbox, und Asterisk spricht nur IPv4. Die
-Seite zeigt von selbst, sobald die Box verbunden und an der Fritzbox angemeldet ist.
+Seite zeigt von selbst, sobald die Box verbunden und an der Telefonanlage angemeldet ist.
+
+**Bestehende Cloud-Telefonanlage:** Richte das Endgerät und die Durchwahlen wie unter
+[Telefonie → Bestehende Cloud-Telefonanlage](telephony.md#bestehende-cloud-telefonanlage)
+beschrieben ein und kopple die Box wie im nächsten Abschnitt.
 
 **Die Box:** ein Gerät im Büronetz, das immer läuft – gebrauchter Thin Client (Futro S740,
 Wyse 5070), Raspberry Pi mit SSD, der Firmenserver oder ein NAS mit Docker. Am besten per Kabel.
