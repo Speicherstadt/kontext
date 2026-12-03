@@ -2598,7 +2598,7 @@
   "passkeys_rename": "Umbenennen",
   "passkeys_save": "Speichern",
   "passkeys_delete": "Löschen",
-  "passkeys_delete_question": "Passkey „{name}“ löschen? Mit ihm kann sich dann niemand mehr anmelden.",
+  "passkeys_delete_question": "Passkey „{name}“ löschen? Mit ihm kann sich dann niemand mehr anmelden, und alle Sitzungen werden abgemeldet.",
   "passkeys_refused": "Der Mailserver nimmt keinen Passkey an: {reason}",
   "passkeys_unsupported": "Dieser Browser kann keine Passkeys anlegen.",
   "settings_masked": "Maskierte Adressen",

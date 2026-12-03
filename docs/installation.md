@@ -1031,6 +1031,22 @@ Vor einem Stalwart-Update mit neuer Hauptversion die `UPGRADING`-Hinweise von St
 vorher ein Backup machen. Nach jedem Update den [Einrichtungsbefehl](#einrichtungsbefehl) noch
 einmal ausführen; er ergänzt nur, was eine neue Version braucht und noch fehlt.
 
+### Stalwart 1.2.2 { #stalwart-122 }
+
+`STALWART_VERSION=1.2.2` in `deploy/.env` (Quadlet: `Image=…/stalwart:v1.2.2`) heben. Zwei Hinweise
+aus Stalwarts Changelog für bestehende Server:
+
+- **Spamfilter-Regeln:** Nach dem Update die Regeln auf mindestens Version 3.0.5 aktualisieren
+  (Wartungsaufgabe `SpamFilterMaintenance` mit `maintenanceType: "updateRules"` in Stalwart), damit
+  die neuen QR-Code-Signale bewertet werden.
+- **SMTP-Relay-Routen:** Wer in Stalwart eigene Relay-Routen mit `authUsername` und `authSecret`
+  eingerichtet hat, trägt die Zugangsdaten nach dem Update in der neuen Einstellung `auth` neu ein;
+  die alten Felder werden nicht übernommen.
+
+Beim **Löschen eines Passkeys** beendet Stalwart 1.2.2 jetzt alle angemeldeten Sitzungen des Kontos
+(wie bei einer Passwortänderung). Kontext weist in der Rückfrage darauf hin und meldet die Sitzung
+danach direkt ab.
+
 ### Stalwart 1.2.1 { #stalwart-121 }
 
 `STALWART_VERSION=1.2.1` in `deploy/.env` (Quadlet: `Image=…/stalwart:v1.2.1`) zusammen mit der

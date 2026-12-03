@@ -7,7 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { KeyRound } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { useSave, useTwoFactor } from "@/account/queries";
-import { useClient } from "@/auth/auth";
+import { useAuth, useClient } from "@/auth/auth";
 import { SettingsCard } from "@/components/settings-card";
 import { Button } from "@/components/ui/button";
 import { DialogActions } from "@/components/ui/dialog";
@@ -36,13 +36,19 @@ const usePasskeys = () => {
 
 const PasskeyRow = ({ passkey }: { passkey: Passkey }) => {
   const client = useClient();
+  const { logout } = useAuth();
   const toast = useToast();
   const [name, setName] = useState<string | null>(null);
   const rename = useSave(
     (description: string) => renamePasskey(client, passkey.id, description),
     [KEY],
   );
-  const remove = useSave(() => deletePasskey(client, passkey.id), [KEY]);
+  // Stalwart 1.2.2 widerruft beim Löschen eines Passkeys alle OAuth-Grants des Kontos
+  // (crates/common/src/cache/invalidate.rs, is_passkey_removed): nicht neu laden, sondern abmelden.
+  const remove = useMutation({
+    mutationFn: () => deletePasskey(client, passkey.id),
+    onSuccess: () => logout(),
+  });
   const failed = (error: Error) => toast.show(m.common_error({ message: error.message }), "error");
 
   const save = (event: FormEvent) => {

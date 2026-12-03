@@ -2553,8 +2553,10 @@ Anmeldenamen, gegen den sie zählen könnten, hat ein Passkey nicht.
 `src/jmap/passkeys.ts`): `x:Passkey/registrationOptions` mit dem aktuellen Passwort (und dem Code)
 liefert die Optionen, `navigator.credentials.create` macht den Passkey, `x:Passkey/set` legt ihn
 mit Namen und der Antwort des Browsers (`registration`) an; Stalwart prüft Challenge und Ursprung.
-Umbenennen und Löschen gehen über `x:Passkey/set`. Die Umrechnung zwischen Stalwarts base64url
-und den Puffern des Browsers steht in `src/lib/webauthn.ts`. Die Rechte `sysPasskey*` hat die
+Umbenennen und Löschen gehen über `x:Passkey/set`. Beim Löschen widerruft Stalwart seit 1.2.2 alle
+OAuth-Grants des Kontos (`crates/common/src/cache/invalidate.rs`, `is_passkey_removed`); Kontext
+meldet die Sitzung danach direkt ab. Die Umrechnung zwischen Stalwarts base64url und den Puffern des
+Browsers steht in `src/lib/webauthn.ts`. Die Rechte `sysPasskey*` hat die
 Rolle *User* eines neuen Stalwart; einem aktualisierten fehlen sie
 ([Installation, Stalwart 1.1.0](installation.md#stalwart-110)), dann bleibt die Karte weg, wie
 bei einem Stalwart vor 1.1.0, der `x:Passkey` nicht kennt. In der Entwicklung ist Stalwarts

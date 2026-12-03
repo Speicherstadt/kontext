@@ -136,9 +136,9 @@ ohnehin die neue. Updates des Servers spielt der Betreiber ein
   ohne Passwort. „Passkey hinzufügen“, einen Namen geben (etwa „MacBook“), Passwort (und Code)
   eingeben, „Passkey anlegen“ und den Passkey im Dialog des Browsers oder Handys bestätigen. Danach
   meldet „Mit Passkey anmelden“ auf der Anmeldeseite an, ohne E-Mail-Adresse und ohne Code. Jeder
-  Passkey lässt sich umbenennen und löschen. Der Mailserver bewahrt die Passkeys neben dem
-  Passwort auf. Mailprogramme und Handys melden sich weiter mit Passwort oder App-Passwort an.
-  [Mehr](architecture.md#passkeys)
+  Passkey lässt sich umbenennen und löschen; beim Löschen werden alle Sitzungen abgemeldet. Der
+  Mailserver bewahrt die Passkeys neben dem Passwort auf. Mailprogramme und Handys melden sich
+  weiter mit Passwort oder App-Passwort an. [Mehr](architecture.md#passkeys)
 - **Zugänge** (*Einstellungen → Zugänge*): wer und was auf das eigene Konto zugreift, an einem
   Ort. Die angemeldeten Browser („Firefox auf Windows“, „Safari auf iPhone“) mit „angemeldet“,
   „zuletzt aktiv“ und IP-Adresse; das eigene ist als „Dieses Gerät“ markiert. Jedes andere lässt

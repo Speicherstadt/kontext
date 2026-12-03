@@ -2598,7 +2598,7 @@
   "passkeys_rename": "Rename",
   "passkeys_save": "Save",
   "passkeys_delete": "Delete",
-  "passkeys_delete_question": "Delete the passkey “{name}”? Nobody can sign in with it any more.",
+  "passkeys_delete_question": "Delete the passkey “{name}”? Nobody can sign in with it any more, and all sessions will be signed out.",
   "passkeys_refused": "The mail server takes no passkey: {reason}",
   "passkeys_unsupported": "This browser cannot create passkeys.",
   "settings_masked": "Masked addresses",
