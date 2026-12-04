@@ -29,7 +29,7 @@ No per-user fees. Made in Europe.
 🖱️ **[Try the demo](https://kontext.email/demo/)**: with sample data, in the browser, nothing to install •
 🖼️ **[Picture tour](https://kontext.email/)**
 
-<sub>🇩🇪 Kontext ist die selbst gehostete Open-Source-Alternative zu Google Workspace und Microsoft 365 für kleine Betriebe: Mail, Kalender, Kontakte, Aufgaben, Team-Chat und Telefonie (Fritzbox oder Cloud-Telefonanlage), DSGVO-freundlich und ohne Kosten pro Kopf. Die App gibt es auf Deutsch und Englisch; Kontext ist ein deutsches Projekt, Issues gern auf Deutsch.</sub>
+<sub>🇩🇪 Kontext ist die selbst gehostete Open-Source-Alternative zu Google Workspace und Microsoft 365 für kleine Betriebe: Mail, Kalender, Kontakte, Aufgaben, Team-Chat und Telefonie (Fritzbox oder Cloud-Telefonanlage), DSGVO-freundlich und ohne Kosten pro Kopf.</sub>
 
 </div>
 
