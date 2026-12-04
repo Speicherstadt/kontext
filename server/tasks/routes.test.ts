@@ -353,6 +353,26 @@ describe("priority and a board's order", () => {
     expect((await call("PUT", "/boards/jonas/sort", { sort: "due" })).status).toBe(400);
   });
 
+  it("a repeating task comes again with its priority", async () => {
+    const { tasks, call } = setup();
+    await call("POST", "/", {
+      accountId: "jonas",
+      title: "Zählerstand",
+      dueDate: "2020-01-31",
+      repeat: "monthly",
+      priority: "high",
+    });
+    await call("PATCH", "/t1", { status: "done" });
+    expect(tasks[1]).toMatchObject({ status: "open", repeat: "monthly", priority: "high" });
+  });
+
+  it("refuses a board's order without a body or signed in", async () => {
+    const { call, as } = setup();
+    expect((await call("PUT", "/boards/jonas/sort")).status).toBe(400);
+    as(null as unknown as SessionAccount[]);
+    expect((await call("PUT", "/boards/jonas/sort", { sort: "priority" })).status).toBe(401);
+  });
+
   it("lets who only reads a mailbox not change its board's order", async () => {
     const { call, as } = setup();
     const made = await call("POST", "/projects", { accountId: "info", name: "Baustelle" });

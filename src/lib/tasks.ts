@@ -163,7 +163,7 @@ export const groupByDue = (
   const done = tasks
     .filter((task) => task.status === "done")
     .sort((a, b) => (b.completedAt ?? "").localeCompare(a.completedAt ?? ""));
-  const open = tasks.filter((task) => task.status !== "done").sort(byDue);
+  const open = tasks.filter((task) => task.status !== "done");
   const groups = (Object.keys(GROUP_LABELS) as DueGroup[]).map((group) => ({
     group,
     label: GROUP_LABELS[group](),
