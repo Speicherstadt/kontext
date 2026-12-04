@@ -1,247 +1,246 @@
 <div align="center">
 
-<h1>Kontext: deine eigene Alternative zu Google Workspace und Microsoft 365</h1>
+<h1>Kontext: your own alternative to Google Workspace and Microsoft 365</h1>
 
 <a href="https://kontext.email/"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/mail-dark.png">
-  <img src="docs/screenshots/mail.png" alt="Kontext im Browser: der Posteingang mit Kategorien, Ordnern pro Kunde und einer Mail mit PDF-Vorschau" width="900">
+  <img src="docs/screenshots/mail.png" alt="Kontext in the browser: the inbox with categories, a folder per customer and a mail with a PDF preview" width="900">
 </picture></a>
 
-**Mail, Kalender, Chat, Dokumente und Telefon für dein Team – auf deinem eigenen Server, Open Source**<br>
-Ohne Kosten pro Benutzer. Made in Europe.
+**Mail, calendar, chat, documents and phone for your team – on your own server, open source**<br>
+No per-user fees. Made in Europe.
 
 ![Status: Beta](https://img.shields.io/badge/Status-Beta-orange)
 [![CI](https://github.com/Speicherstadt/kontext/actions/workflows/ci.yml/badge.svg)](https://github.com/Speicherstadt/kontext/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Speicherstadt/kontext?logo=github&label=release)](https://github.com/Speicherstadt/kontext/releases/latest)
-[![Lizenz: AGPL-3.0](https://img.shields.io/badge/Lizenz-AGPL--3.0-blue)](LICENSE)
-[![Doku](https://img.shields.io/badge/Doku-kontext.email-4f46e5?logo=zensical&logoColor=white)](https://kontext.email/)
+[![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue)](LICENSE)
+[![Docs](https://img.shields.io/badge/Docs-kontext.email-4f46e5?logo=zensical&logoColor=white)](https://kontext.email/)
 [![Docker Pulls](https://img.shields.io/docker/pulls/tristanteu/kontext?logo=docker&logoColor=white)](https://hub.docker.com/r/tristanteu/kontext)
 
-[Warum?](#warum-kontext) •
-[Funktionen](#funktionen) •
-[Schnellstart](#schnellstart) •
+[Why?](#why-kontext) •
+[Features](#features) •
+[Quick start](#quick-start) •
 [FAQ](#faq) •
-[Dokumentation](https://kontext.email/) •
-[Entwicklung](#entwicklung)
+[Documentation](https://kontext.email/) •
+[Development](#development)
 
-🖱️ **[Demo ausprobieren](https://kontext.email/demo/)**: mit Beispieldaten, im Browser, ohne Installation •
-🖼️ **[Rundgang in Bildern](https://kontext.email/)**
+🖱️ **[Try the demo](https://kontext.email/demo/)**: with sample data, in the browser, nothing to install •
+🖼️ **[Picture tour](https://kontext.email/)**
 
-<sub>English: a self-hosted, open-source alternative to Google Workspace and Microsoft 365 for small teams: mail, calendar, contacts, tasks, team chat with video calls, the company phone and documents in one app, on your own server and with no per-user fees. Built on the Stalwart mail server (JMAP) and standard protocols, so Outlook, Thunderbird, iPhone and Android keep working. The app is in German and English; the [documentation](https://kontext.email/) is in German.</sub>
+<sub>The app is in German and English, switchable per device.</sub>
 
 </div>
 
 > [!WARNING]
-> **Beta:** Kontext wird noch stark weiterentwickelt. Vor jedem Update ein Backup machen
+> **Beta:** Kontext is still under heavy development. Make a backup before every update
 > ([Backups](https://kontext.email/installation.html#5-backups)).
 
-## Warum Kontext?
+## Why Kontext?
 
-**Fühlt sich vertraut an. Gehört dir.**
+**Feels familiar. Belongs to you.**
 
-Google Workspace und Microsoft 365 sind bequem, aber jeder Benutzer kostet jeden Monat, und die
-Daten liegen bei einem US-Konzern. Kontext fühlt sich im Browser und am Handy genauso an, läuft
-aber auf **deinem** Server.
+Google Workspace and Microsoft 365 are convenient, but every user costs money every month, and the
+data sits with a US corporation. Kontext feels just the same in the browser and on the phone, but
+runs on **your** server.
 
-**Für wen?** Kleine Betriebe, die den Komfort von Google Workspace auf dem eigenen Server wollen:
-Selbstständige, Handwerk, Kanzleien und Praxen, kleine und mittlere Betriebe. Dazu Selfhoster,
-die eine Weboberfläche für den Mailserver [Stalwart](https://stalw.art) suchen: Kontext ist ein
-JMAP-Client für Mail, Kalender und Kontakte auf Stalwart, siehe
-[Architektur](https://kontext.email/architecture.html).
+**Who is it for?** Small businesses that want the comfort of Google Workspace on their own server:
+freelancers, the trades, law firms and medical practices, small and medium-sized businesses. And
+self-hosters looking for a web interface for the [Stalwart](https://stalw.art) mail server: Kontext
+is a JMAP client for mail, calendar and contacts on Stalwart, see
+[Architecture](https://kontext.email/architecture.html).
 
-- **Deine Daten bleiben bei dir**: Mails, Termine, Kontakte, Chat und Anrufe liegen auf deinem
-  Server, in Europa oder im eigenen Büro. Kein US-Anbieter dazwischen, keine Tracker.
-- **Keine Kosten pro Kopf**: Zehn Mitarbeiter kosten dasselbe wie einer; bezahlt wird der Server.
-- **Alles zum Kunden an einem Ort**: seine letzten Mails, nächsten Termine, offenen Aufgaben und
-  Anrufe – ein kleines CRM ohne Extra-Tool.
-- **Eine App statt fünf**: Mail, Kalender, Aufgaben, Team-Chat mit Videocalls, das Firmentelefon
-  und Dokumente, mit einer Anmeldung.
-- **Offen, kein Lock-in**: Open Source (AGPL) und Standardprotokolle, damit Outlook, Thunderbird,
-  iPhone und Android weiter funktionieren und du jederzeit alles mitnehmen kannst.
+- **Your data stays with you**: mails, appointments, contacts, chat and calls live on your
+  server, in Europe or in your own office. No US provider in between, no trackers.
+- **No per-head costs**: ten employees cost the same as one; you pay for the server.
+- **Everything about a customer in one place**: their latest mails, next appointments, open tasks and
+  calls – a small CRM without an extra tool.
+- **One app instead of five**: mail, calendar, tasks, team chat with video calls, the company phone
+  and documents, with one sign-in.
+- **Open, no lock-in**: open source (AGPL) and standard protocols, so Outlook, Thunderbird,
+  iPhone and Android keep working and you can take everything with you at any time.
 
-## Funktionen
+## Features
 
-Kurz je Bereich; die Details stehen auf der verlinkten Seite der [Dokumentation](https://kontext.email/ueberblick.html).
+In brief per area; the details are on the linked page of the [documentation](https://kontext.email/ueberblick.html).
 
-| Bereich | Was Kontext kann |
+| Area | What Kontext does |
 |---|---|
-| ✉️ [Mail](https://kontext.email/mail.html) | Gemeinsame Postfächer wie info@, Mails zuweisen, Vertretung, Regeln und Kategorien, Suche auch in Anhängen, maskierte Adressen |
-| 📅 [Kalender](https://kontext.email/calendar-contacts.html) | Team-Kalender, Einladungen mit einem Klick beantworten, „Wer hat Zeit?“, Räume und Geräte buchen, Videobesprechung pro Termin |
-| 👥 [Kontakte](https://kontext.email/calendar-contacts.html#kontakte) | Der Kunde auf einen Blick: letzte Mails, nächste Termine, offene Aufgaben und Anrufe |
-| ✅ [Aufgaben](https://kontext.email/tasks.html) | Liste oder Kanban-Board pro Postfach, aus Mail, Chat, Termin oder verpasstem Anruf |
-| 💬 [Team-Chat & Video](https://kontext.email/chat.html) | Kanäle und Direktnachrichten, Text formatieren, Mails als Karten, Videocalls und Bildschirm teilen auf dem eigenen Server |
-| 📞 [Telefonie (CTI)](https://kontext.email/telephony.html) | Bestehende Fritzbox oder SIP-Cloud-Telefonanlage, Anrufe klingeln mit dem Kontakt des Anrufers, Anrufen per Klick, Anrufnotizen und letzte Anrufe am Kontakt |
-| 🔐 [Verschlüsselung](https://kontext.email/encryption.html) | OpenPGP und S/MIME, vertraulich senden an jeden, verschlüsselter Speicher und Backups |
-| 📄 [Dokumente](https://kontext.email/documents.html) | Word, Excel, PowerPoint und PDF im Browser mit [Schreibzeug](https://github.com/Speicherstadt/schreibzeug) |
-| 🤖 [KI-Agenten (MCP)](https://kontext.email/agents.html) | Claude und andere Agenten schlagen mit deinen Rechten nach und schreiben Entwürfe |
-| 🏢 [Firmenverwaltung](https://kontext.email/company.html) | Mitarbeiter, Postfächer, Räume und Geräte sowie Rechte ohne IT-Kenntnisse, Firmen-Signatur, Umzug von Microsoft 365 und Gmail |
-| 📱 [Auf jedem Gerät](https://kontext.email/app.html) | App ohne App Store, Push-Benachrichtigungen, Passkeys, hell und dunkel, Version unter „Über Kontext“ |
+| ✉️ [Mail](https://kontext.email/mail.html) | Shared mailboxes like info@, assigning mails, deputies, rules and categories, search inside attachments, masked addresses |
+| 📅 [Calendar](https://kontext.email/calendar-contacts.html) | Team calendars, answering invitations with one click, “Who's free?”, booking rooms and equipment, a video meeting per appointment |
+| 👥 [Contacts](https://kontext.email/calendar-contacts.html#kontakte) | The customer at a glance: latest mails, next appointments, open tasks and calls |
+| ✅ [Tasks](https://kontext.email/tasks.html) | List or Kanban board per mailbox, from a mail, chat, appointment or missed call |
+| 💬 [Team chat & video](https://kontext.email/chat.html) | Channels and direct messages, text formatting, mails as cards, video calls and screen sharing on your own server |
+| 📞 [Telephony (CTI)](https://kontext.email/telephony.html) | Your existing Fritzbox or SIP cloud PBX, calls ring with the caller's contact, click to call, call notes and recent calls on the contact |
+| 🔐 [Encryption](https://kontext.email/encryption.html) | OpenPGP and S/MIME, sending confidentially to anyone, encrypted storage and backups |
+| 📄 [Documents](https://kontext.email/documents.html) | Word, Excel, PowerPoint and PDF in the browser with [Schreibzeug](https://github.com/Speicherstadt/schreibzeug) |
+| 🤖 [AI agents (MCP)](https://kontext.email/agents.html) | Claude and other agents look things up with your permissions and write drafts |
+| 🏢 [Company admin](https://kontext.email/company.html) | Employees, mailboxes, rooms and equipment and permissions without IT skills, company signature, migration from Microsoft 365 and Gmail |
+| 📱 [On every device](https://kontext.email/app.html) | An app without an app store, push notifications, passkeys, light and dark, the version under “About Kontext” |
 
-Außerdem: [Barrierefreiheit](https://kontext.email/accessibility.html), alles per Tastatur und bei jedem Push gegen WCAG 2.2 AA geprüft.
+Also: [accessibility](https://kontext.email/accessibility.html), everything by keyboard and checked against WCAG 2.2 AA on every push.
 
 ## Screenshots
 
 <table>
   <tr>
-    <td width="50%"><a href="docs/screenshots/shared-mailbox.png?raw=true"><img src="docs/screenshots/shared-mailbox.png" alt="Gemeinsames Postfach info@ in Kontext: eine Kundenanfrage zur Wärmepumpe mit der Kategorie In Bearbeitung"></a><br><sub><b>Gemeinsames Postfach</b>: info@ fürs ganze Team</sub></td>
-    <td width="50%"><a href="docs/screenshots/contacts.png?raw=true"><img src="docs/screenshots/contacts.png" alt="Kontakt Markus Hoffmann mit nächsten Terminen und letzten Mails, wie ein kleines CRM"></a><br><sub><b>Kontakte</b>: der Kunde auf einen Blick</sub></td>
+    <td width="50%"><a href="docs/screenshots/shared-mailbox.png?raw=true"><img src="docs/screenshots/shared-mailbox.png" alt="Shared mailbox info@ in Kontext: a customer inquiry about a heat pump with the category In progress"></a><br><sub><b>Shared mailbox</b>: info@ for the whole team</sub></td>
+    <td width="50%"><a href="docs/screenshots/contacts.png?raw=true"><img src="docs/screenshots/contacts.png" alt="Contact Markus Hoffmann with next appointments and latest mails, like a small CRM"></a><br><sub><b>Contacts</b>: the customer at a glance</sub></td>
   </tr>
   <tr>
-    <td width="50%"><a href="docs/screenshots/calendar.png?raw=true"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/calendar-dark.png"><img src="docs/screenshots/calendar.png" alt="Teamkalender in der Wochenansicht mit Baubesprechung, Wartungstermin und Monatsübersicht"></picture></a><br><sub><b>Kalender</b>: Woche, Monat, Verfügbarkeit</sub></td>
-    <td width="50%"><a href="docs/screenshots/tasks-board.png?raw=true"><img src="docs/screenshots/tasks-board.png" alt="Kanban-Board des gemeinsamen Postfachs info@ mit Offen, In Arbeit, Wartet und Erledigt"></a><br><sub><b>Aufgaben</b>: ein Kanban-Board pro Postfach</sub></td>
+    <td width="50%"><a href="docs/screenshots/calendar.png?raw=true"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/calendar-dark.png"><img src="docs/screenshots/calendar.png" alt="Team calendar in week view with a site meeting, a maintenance appointment and the month overview"></picture></a><br><sub><b>Calendar</b>: week, month, availability</sub></td>
+    <td width="50%"><a href="docs/screenshots/tasks-board.png?raw=true"><img src="docs/screenshots/tasks-board.png" alt="Kanban board of the shared mailbox info@ with Open, In progress, Waiting and Done"></a><br><sub><b>Tasks</b>: a Kanban board per mailbox</sub></td>
   </tr>
   <tr>
-    <td width="50%"><a href="docs/screenshots/chat.png?raw=true"><img src="docs/screenshots/chat.png" alt="Team-Chat-Kanal mit Baustellenbericht, einer geteilten Kundenmail als Karte und einer Aufgabe aus einer Nachricht"></a><br><sub><b>Team-Chat</b>: Mails als Karten, Aufgaben aus Nachrichten</sub></td>
-    <td width="50%"><a href="docs/screenshots/phone-call.png?raw=true"><img src="docs/screenshots/phone-call.png" alt="CTI in Kontext: ein Anruf über die Fritzbox klingelt im Browser mit Kontakt, Firma, Nummer und letzter Mail des Anrufers"></a><br><sub><b>Telefonie</b>: der Anrufer mit seiner letzten Mail</sub></td>
+    <td width="50%"><a href="docs/screenshots/chat.png?raw=true"><img src="docs/screenshots/chat.png" alt="Team chat channel with a site report, a shared customer mail as a card and a task created from a message"></a><br><sub><b>Team chat</b>: mails as cards, tasks from messages</sub></td>
+    <td width="50%"><a href="docs/screenshots/phone-call.png?raw=true"><img src="docs/screenshots/phone-call.png" alt="CTI in Kontext: a call through the Fritzbox rings in the browser with the caller's contact, company, number and latest mail"></a><br><sub><b>Telephony</b>: the caller with their latest mail</sub></td>
   </tr>
   <tr>
     <td colspan="2" align="center">
-      <a href="docs/screenshots/phone-mail.png?raw=true"><img src="docs/screenshots/phone-mail.png" alt="Kontext am Handy: Posteingang mit Tab-Leiste" width="200"></a>
-      <a href="docs/screenshots/phone-read.png?raw=true"><img src="docs/screenshots/phone-read.png" alt="Eine Mail am Handy lesen" width="200"></a>
-      <a href="docs/screenshots/phone-calendar.png?raw=true"><img src="docs/screenshots/phone-calendar.png" alt="Kalender-Tagesansicht am Handy" width="200"></a>
-      <a href="docs/screenshots/phone-chat.png?raw=true"><img src="docs/screenshots/phone-chat.png" alt="Team-Chat am Handy mit Sprechblasen, einer Datei und einer Mail-Karte" width="200"></a>
-      <br><sub><b>Am Handy</b>: Posteingang, Mail lesen, Kalender und Team-Chat</sub>
+      <a href="docs/screenshots/phone-mail.png?raw=true"><img src="docs/screenshots/phone-mail.png" alt="Kontext on the phone: inbox with tab bar" width="200"></a>
+      <a href="docs/screenshots/phone-read.png?raw=true"><img src="docs/screenshots/phone-read.png" alt="Reading a mail on the phone" width="200"></a>
+      <a href="docs/screenshots/phone-calendar.png?raw=true"><img src="docs/screenshots/phone-calendar.png" alt="Calendar day view on the phone" width="200"></a>
+      <a href="docs/screenshots/phone-chat.png?raw=true"><img src="docs/screenshots/phone-chat.png" alt="Team chat on the phone with speech bubbles, a file and a mail card" width="200"></a>
+      <br><sub><b>On the phone</b>: inbox, reading a mail, calendar and team chat</sub>
     </td>
   </tr>
 </table>
 
-## Kontext und die Alternativen
+## Kontext and the alternatives
 
-| | Was es ist | Was Kontext anders macht |
+| | What it is | What Kontext does differently |
 | --- | --- | --- |
-| [Google Workspace](https://workspace.google.com), [Microsoft 365](https://www.microsoft.com/microsoft-365) | Mail, Kalender und Office im Abo pro Benutzer | eigener Server, keine Kosten pro Kopf, Chat und Telefon inklusive |
-| [Nextcloud](https://nextcloud.com) | selbst gehostete Dateien, Mail und Kalender als Apps | um Mail und den Kunden herum gebaut, mit gemeinsamen Postfächern und Firmentelefon |
-| [Roundcube](https://roundcube.net), [SOGo](https://www.sogo.nu) | bewährte Webmailer für IMAP | Kundenansicht, Aufgaben, Chat und Telefon in einer App |
-| [Zimbra](https://www.zimbra.com), [Open-Xchange](https://www.open-xchange.com) | Groupware für Provider und größere Firmen | für einen eigenen Server pro Firma gebaut |
-| [3CX](https://www.3cx.com), [Placetel](https://www.placetel.de) | Telefonanlagen mit CTI-Apps | nutzt deine Fritzbox und deine Nummern weiter |
+| [Google Workspace](https://workspace.google.com), [Microsoft 365](https://www.microsoft.com/microsoft-365) | Mail, calendar and office as a subscription per user | your own server, no per-head costs, chat and phone included |
+| [Nextcloud](https://nextcloud.com) | self-hosted files, with mail and calendar as apps | built around mail and the customer, with shared mailboxes and the company phone |
+| [Roundcube](https://roundcube.net), [SOGo](https://www.sogo.nu) | proven webmail clients for IMAP | customer view, tasks, chat and phone in one app |
+| [Zimbra](https://www.zimbra.com), [Open-Xchange](https://www.open-xchange.com) | groupware for providers and larger companies | built for one server per company |
+| [3CX](https://www.3cx.com), [Placetel](https://www.placetel.de) | phone systems with CTI apps | keeps using your Fritzbox and your numbers |
 
-## Schnellstart
+## Quick start
 
-Docker Compose lädt Kontext, den Mailserver Stalwart 1.2 und Caddy für HTTPS und startet sie.
-Du brauchst einen Server (amd64 oder arm64) mit Docker oder Podman, eine eigene Domain und offene
-Ports für Mail und Web (25, 80, 443, 465, 587, 993). Für zehn Benutzer reicht ein VPS mit 2 vCPU
-und 4 GB RAM.
+Docker Compose downloads Kontext, the Stalwart 1.2 mail server and Caddy for HTTPS and starts them.
+You need a server (amd64 or arm64) with Docker or Podman, your own domain and open ports for mail
+and web (25, 80, 443, 465, 587, 993). For ten users a VPS with 2 vCPUs and 4 GB RAM is enough.
 
-Keinen eigenen Server oder keine eigene IT? Kontext gibt es [gehostet](https://kontext.email/hosted.html)
-oder über einen IT-Dienstleister aus dem [Partnerprogramm](https://speicherstadt.org/partner/).
+No server or no IT of your own? Kontext is available [hosted](https://kontext.email/hosted.html)
+or through an IT service provider from the [partner program](https://speicherstadt.org/partner/).
 
-- **Docker Compose:** das Repository nach `/opt/kontext` klonen, `deploy/.env.example` nach `deploy/.env`
-  kopieren und ausfüllen (Domain, Version, Backup-Ziel, jedes `change-me` ersetzen), dann
-  `docker compose -f deploy/compose.yaml up -d`. Die Befehle stehen unter
-  [Starten](https://kontext.email/installation.html#2-starten).
-- **Podman Quadlets:** Die Dateien liegen in `deploy/quadlet/`; die Schritte auf einem frischen Server
-  stehen unter [VPS einrichten](https://kontext.email/vps.html).
-- **Von einem Agenten:** Gib Claude Code oder einem anderen Coding-Agenten dieses Repository und
-  SSH-Zugang zu deinem Server und sag: „Setz Kontext auf meinem Server auf, nach der
-  [Installationsanleitung](https://kontext.email/installation.html).“
+- **Docker Compose:** clone the repository to `/opt/kontext`, copy `deploy/.env.example` to `deploy/.env`
+  and fill it in (domain, version, backup target, replace every `change-me`), then
+  `docker compose -f deploy/compose.yaml up -d`. The commands are under
+  [Starting](https://kontext.email/installation.html#2-starten).
+- **Podman Quadlets:** the files are in `deploy/quadlet/`; the steps on a fresh server are under
+  [Setting up a VPS](https://kontext.email/vps.html).
+- **By an agent:** give Claude Code or another coding agent this repository and SSH access to your
+  server and say: “Set up Kontext on my server, following the
+  [installation guide](https://kontext.email/installation.html).”
 
-Danach Stalwart einrichten (Domain, DKIM, das Konto des Chefs) und Kontext mit einem Befehl dort
-eintragen. Diese Schritte, DNS, Telefonie, Backups und Updates stehen in der
-[Installationsanleitung](https://kontext.email/installation.html).
+Then set up Stalwart (domain, DKIM, the boss's account) and register Kontext there with one command.
+These steps, DNS, telephony, backups and updates are in the
+[installation guide](https://kontext.email/installation.html).
 
 ## FAQ
 
 <details>
-<summary><b>Was kostet das?</b></summary>
+<summary><b>What does it cost?</b></summary>
 
-Die Software ist kostenlos (AGPL). Du brauchst einen Server, einen VPS ab etwa 5 € im Monat (z. B. bei IONOS oder
-Hetzner) oder einen eigenen Rechner, und jemanden, der ihn einrichtet und aktuell hält.
+The software is free (AGPL). You need a server, a VPS from about €5 a month (e.g. at IONOS or
+Hetzner) or a machine of your own, and someone who sets it up and keeps it up to date.
 </details>
 
 <details>
-<summary><b>Stalwart Community oder Enterprise?</b></summary>
+<summary><b>Stalwart Community or Enterprise?</b></summary>
 
-Kontext läuft vollständig mit der kostenlosen Community-Ausgabe von Stalwart. Mit einer
-Enterprise-Lizenz kommt einiges dazu, etwa gelöschte Mails wiederherstellen und die Anmeldung über
-das Firmenkonto (SSO), siehe [Stalwart Enterprise](https://kontext.email/installation.html#stalwart-enterprise).
+Kontext runs fully on the free Community edition of Stalwart. An Enterprise license adds a few
+things, such as restoring deleted mails and signing in with the company account (SSO), see
+[Stalwart Enterprise](https://kontext.email/installation.html#stalwart-enterprise).
 </details>
 
 <details>
-<summary><b>Funktioniert Kontext mit meiner Fritzbox (CTI)?</b></summary>
+<summary><b>Does Kontext work with my Fritzbox (CTI)?</b></summary>
 
-Ja. Eine Telefonbox im Büro meldet sich an der Fritzbox als IP-Telefon an; Anrufe klingeln dann in
-Kontext mit Kontakt und letzter Mail des Anrufers. Siehe [Telefonie](https://kontext.email/telephony.html).
+Yes. A phone box in the office registers with the Fritzbox as an IP phone; calls then ring in
+Kontext with the caller's contact and latest mail. See [Telephony](https://kontext.email/telephony.html).
 </details>
 
 <details>
-<summary><b>Läuft das auf meinem eigenen PC oder NAS?</b></summary>
+<summary><b>Does it run on my own PC or NAS?</b></summary>
 
-Ja, überall, wo Docker oder Podman läuft. Um Mails aus dem Internet zu empfangen, braucht der
-Rechner aber Port 25 von außen, eine feste IP-Adresse und einen Reverse-DNS-Eintrag; private
-Internetanschlüsse sperren Port 25 meist. Ein kleiner VPS ist darum einfacher.
+Yes, anywhere Docker or Podman runs. To receive mail from the internet, though, the machine needs
+port 25 reachable from outside, a fixed IP address and a reverse DNS entry; home internet
+connections usually block port 25. A small VPS is therefore easier.
 </details>
 
 <details>
-<summary><b>Hilft Kontext bei der DSGVO?</b></summary>
+<summary><b>Does Kontext help with the GDPR?</b></summary>
 
-Ja, mit dem, was die Software beitragen kann: Die Daten bleiben auf deinem Server, ohne Tracker
-und ohne Dritte. Die DSGVO selbst setzt aber deine Firma um, etwa mit dem
-Auftragsverarbeitungsvertrag mit deinem Hoster und dem Verzeichnis der Verarbeitungstätigkeiten.
+Yes, with what software can contribute: the data stays on your server, without trackers and
+without third parties. The GDPR itself is up to your company, though, for example the data
+processing agreement with your hosting provider and the record of processing activities.
 </details>
 
 <details>
-<summary><b>Funktionieren iPhone, Android, Outlook und Thunderbird weiter?</b></summary>
+<summary><b>Do iPhone, Android, Outlook and Thunderbird keep working?</b></summary>
 
-Ja. Stalwart spricht IMAP, SMTP, CalDAV und CardDAV; jedes Mailprogramm und Handy kann sich direkt
-verbinden. Kontext ist die Oberfläche im Browser obendrauf.
+Yes. Stalwart speaks IMAP, SMTP, CalDAV and CardDAV; any mail program and phone can connect
+directly. Kontext is the interface in the browser on top.
 </details>
 
 <details>
-<summary><b>Kann ich von Gmail, Microsoft 365 oder Outlook umziehen?</b></summary>
+<summary><b>Can I move from Gmail, Microsoft 365 or Outlook?</b></summary>
 
-Ja: IMAP-Postfächer, Microsoft 365, Outlook als PST-Datei und Kontakte und Kalender aus dem
-Google-Export. Eine bestehende Gmail-Adresse kannst du auch weiter nutzen. Siehe
-[Firmenverwaltung und Umzug](https://kontext.email/company.html).
+Yes: IMAP mailboxes, Microsoft 365, Outlook as a PST file, and contacts and calendars from the
+Google export. You can also keep using an existing Gmail address. See
+[Company admin and migration](https://kontext.email/company.html).
 </details>
 
 <details>
-<summary><b>Kann ich Claude oder andere KI-Agenten mit meinen Mails nutzen?</b></summary>
+<summary><b>Can I use Claude or other AI agents with my mails?</b></summary>
 
-Ja, über MCP: Claude und andere Agenten schlagen mit deinen Rechten nach, schreiben Entwürfe und
-laden Kollegen zu Terminen ein; nach draußen schicken und löschen sie nie etwas. Siehe
-[KI-Agenten](https://kontext.email/agents.html).
+Yes, through MCP: Claude and other agents look things up with your permissions, write drafts and
+invite colleagues to appointments; they never send anything outside and never delete anything. See
+[AI agents](https://kontext.email/agents.html).
 </details>
 
 <details>
-<summary><b>Welche Sprachen?</b></summary>
+<summary><b>Which languages?</b></summary>
 
-Deutsch und Englisch, je Gerät umstellbar. Weitere europäische Sprachen sind geplant.
+German and English, switchable per device. More European languages are planned. The documentation
+is in English.
 </details>
 
 <details>
-<summary><b>Ist das sicher?</b></summary>
+<summary><b>Is it secure?</b></summary>
 
-Wir prüfen automatisiert, und du kannst es auch: Der Code ist offen. Ein unabhängiges Audit gibt es bisher nicht.
+We check automatically, and so can you: the code is open. There is no independent audit yet.
 
-- **Automatisiert geprüft:** mit Cloudflares [Security Audit Skill](https://github.com/cloudflare/security-audit-skill) und
-  `/security-review` von Claude Code. Lass deinen Agenten gern selbst über dieses Repository laufen.
-- **Abgesichert:** Der Browser hält nur ein httpOnly-Cookie, die Stalwart-Tokens liegen verschlüsselt
-  auf dem Server; Stalwarts Speicher ist verschlüsselt, Backups gehen verschlüsselt und unveränderbar
-  (Object Lock) auf S3-Speicher; Bilder aus dem Internet lädt eine Mail erst auf Wunsch; KI-Agenten
-  schicken nie etwas nach draußen und löschen nichts.
-- **Aktuell gehalten:** Renovate bringt Updates der Abhängigkeiten als Pull Request durch die CI; bekannte Lücken
-  (Dependabot-Warnungen und OSV-Datenbank) behebt es außerhalb des Zeitplans, siehe
+- **Checked automatically:** with Cloudflare's [Security Audit Skill](https://github.com/cloudflare/security-audit-skill) and
+  `/security-review` from Claude Code. Feel free to run your own agent over this repository.
+- **Hardened:** the browser holds only an httpOnly cookie, the Stalwart tokens are stored encrypted
+  on the server; Stalwart's storage is encrypted, backups go encrypted and immutable
+  (Object Lock) to S3 storage; a mail loads images from the internet only on request; AI agents
+  never send anything outside and delete nothing.
+- **Kept up to date:** Renovate brings dependency updates as pull requests through CI; known vulnerabilities
+  (Dependabot alerts and the OSV database) it fixes outside the schedule, see
   [SECURITY.md](SECURITY.md#keeping-dependencies-up-to-date).
-- **Offen für alle:** Jeder kann den Code lesen und Lücken melden, bitte vertraulich wie in [SECURITY.md](SECURITY.md)
-  beschrieben.
+- **Open to everyone:** anyone can read the code and report vulnerabilities, please confidentially as described in
+  [SECURITY.md](SECURITY.md).
 </details>
 
 <details>
-<summary><b>Wird Kontext mit KI entwickelt?</b></summary>
+<summary><b>Is Kontext developed with AI?</b></summary>
 
-Ja, zu einem großen Teil mit Coding-Agenten, aber nicht ungeprüft: Jede Änderung bringt Tests mit
-(Unit-Tests und Playwright am Desktop und am Handy), und die CI prüft sie gegen einen echten
-Stalwart. Wie gebaut und getestet wird, steht unter
-[Entwicklung](https://kontext.email/development.html).
+Yes, to a large extent with coding agents, but not unchecked: every change comes with tests
+(unit tests and Playwright on desktop and phone), and CI runs them against a real Stalwart. How it
+is built and tested is described under [Development](https://kontext.email/development.html).
 </details>
 
-## Dokumentation
+## Documentation
 
-Alles im Detail, mit Suche: **[kontext.email](https://kontext.email/)**; die Startseite ist der Rundgang in
-Bildern, gemacht zum Weiterschicken an Kunden. Zum Stand das [Changelog](CHANGELOG.md) (Englisch) und die
-[Roadmap](ROADMAP.md).
+Everything in detail, with search: **[kontext.email](https://kontext.email/)**; the start page is the picture
+tour, made for forwarding to customers. For the current state, see the [changelog](CHANGELOG.md) and the
+[roadmap](ROADMAP.md).
 
-## Entwicklung
+## Development
 
 [![TypeScript](https://img.shields.io/badge/TypeScript-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![Bun](https://img.shields.io/badge/Bun-000000?logo=bun&logoColor=white)](https://bun.sh)
@@ -253,38 +252,38 @@ Bildern, gemacht zum Weiterschicken an Kunden. Zum Stand das [Changelog](CHANGEL
 [![SQLite](https://img.shields.io/badge/SQLite-Drizzle-003b57?logo=sqlite&logoColor=white)](https://orm.drizzle.team)
 [![JMAP](https://img.shields.io/badge/JMAP-mail%20%7C%20calendar%20%7C%20contacts-0f766e)](https://jmap.io)
 
-Benötigt [Bun](https://bun.sh) 1.4 und Linux oder macOS (Windows über WSL).
+Requires [Bun](https://bun.sh) 1.4 and Linux or macOS (Windows via WSL).
 
 ```bash
 git clone https://github.com/Speicherstadt/kontext && cd kontext
 bun install
-bun run dev   # Stalwart mit Testdaten, Server und App: http://localhost:5173
+bun run dev   # Stalwart with test data, server and app: http://localhost:5173
 ```
 
-Anmelden als `jonas@weber-haustechnik.test` / `kaffee-werkbank-kontext` (der Chef, sieht auch die
-Firmenverwaltung); `anna@`, `sandra@` und `max@` haben dasselbe Passwort. Aufbau, Tests und
-Releases: [Entwicklung](https://kontext.email/development.html).
+Sign in as `jonas@weber-haustechnik.test` / `kaffee-werkbank-kontext` (the boss, who also sees
+Company admin); `anna@`, `sandra@` and `max@` have the same password. Structure, tests and
+releases: [Development](https://kontext.email/development.html).
 
-## Mitwirken
+## Contributing
 
-Fehler und Ideen gern als Issue, mit dem [Formular für Fehlerberichte](https://github.com/Speicherstadt/kontext/issues/new?template=bug_report.yml).
-Sicherheitslücken bitte vertraulich melden, siehe [SECURITY.md](SECURITY.md). Was vor einem Pull
-Request laufen muss, steht in [CONTRIBUTING.md](CONTRIBUTING.md).
+Bugs and ideas are welcome as issues, with the [bug report form](https://github.com/Speicherstadt/kontext/issues/new?template=bug_report.yml).
+Please report security vulnerabilities confidentially, see [SECURITY.md](SECURITY.md). What has to pass
+before a pull request is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ---
 
 <div align="center">
 
-⭐ **Gefällt dir Kontext?** Ein [Stern auf GitHub](https://github.com/Speicherstadt/kontext) hilft anderen, es zu finden.
+⭐ **Like Kontext?** A [star on GitHub](https://github.com/Speicherstadt/kontext) helps others find it.
 
-[Fehler melden](https://github.com/Speicherstadt/kontext/issues/new?template=bug_report.yml) &nbsp;·&nbsp; [Idee vorschlagen](https://github.com/Speicherstadt/kontext/issues/new?template=feature_request.yml)
+[Report a bug](https://github.com/Speicherstadt/kontext/issues/new?template=bug_report.yml) &nbsp;·&nbsp; [Suggest an idea](https://github.com/Speicherstadt/kontext/issues/new?template=feature_request.yml)
 
-Weitere Open-Source-Apps für deinen eigenen Server, etwa für Buchhaltung, Office-Dokumente und ein Dokumentenarchiv: **[speicherstadt.org](https://speicherstadt.org)**
+More open-source apps for your own server, for example for accounting, office documents and a document archive: **[speicherstadt.org](https://speicherstadt.org)**
 
-<sub>Lizenz: <a href="LICENSE">AGPL-3.0</a> · © Tristan Teufel und Mitwirkende · Spiegel: <a href="https://git.speicherstadt.org/speicherstadt/kontext">git.speicherstadt.org</a><br>
-Wer eine veränderte Version weitergibt oder für andere betreibt, muss ihren Quellcode unter der AGPL anbieten.<br>
-Für IT-Dienstleister und Hoster: <a href="https://speicherstadt.org/partner/">Partnerprogramm</a>.<br>
-Kontext ist keine Rechtsberatung: Datenschutz und Aufbewahrungspflichten setzt die Firma um, die Software unterstützt dabei.<br>
-Kontext steht in keiner Verbindung zu Stalwart Labs, AVM (FRITZ!Box), Snom, Google, Microsoft, Anthropic oder den Anbietern der übrigen hier genannten Produkte; die Namen sind Marken ihrer Inhaber.</sub>
+<sub>License: <a href="LICENSE">AGPL-3.0</a> · © Tristan Teufel and contributors · Mirror: <a href="https://git.speicherstadt.org/speicherstadt/kontext">git.speicherstadt.org</a><br>
+Anyone who distributes a modified version or runs it for others must offer its source code under the AGPL.<br>
+For IT service providers and hosting companies: <a href="https://speicherstadt.org/partner/">partner program</a>.<br>
+Kontext is not legal advice: data protection and retention obligations are up to the company; the software helps with them.<br>
+Kontext is not affiliated with Stalwart Labs, AVM (FRITZ!Box), Snom, Google, Microsoft, Anthropic or the makers of the other products named here; the names are trademarks of their owners.</sub>
 
 </div>

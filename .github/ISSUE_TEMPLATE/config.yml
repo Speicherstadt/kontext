@@ -2,7 +2,7 @@ blank_issues_enabled: true
 contact_links:
   - name: Documentation
     url: https://kontext.email/
-    about: Installation, every feature in detail, architecture and development (German).
+    about: Installation, every feature in detail, architecture and development.
   - name: Report a security vulnerability
     url: https://github.com/Speicherstadt/kontext/security/advisories/new
     about: Please report security problems privately, not as a public issue (see SECURITY.md).
