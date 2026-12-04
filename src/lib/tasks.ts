@@ -7,10 +7,12 @@ import type { EmailSummary } from "@/model/jmap";
 import { m } from "@/paraglide/messages";
 import type {
   BoardColumn,
+  BoardSort,
   NewTask,
   Repeat,
   Task,
   TaskLink,
+  TaskPriority,
   TaskStatus,
 } from "../../server/model/tasks";
 import {
@@ -18,6 +20,7 @@ import {
   DEFAULT_COLUMNS,
   isCalendarDay,
   REPEATS,
+  TASK_PRIORITIES,
   TASK_STATUSES,
 } from "../../server/model/tasks";
 import { displayName } from "./format";
@@ -26,14 +29,17 @@ import { LOCALE } from "./locale";
 
 export {
   type BoardColumn,
+  type BoardSort,
   boardKey,
   DEFAULT_COLUMNS,
   type NewTask,
   REPEATS,
   type Repeat,
+  TASK_PRIORITIES,
   TASK_STATUSES,
   type Task,
   type TaskLink,
+  type TaskPriority,
   type TaskStatus,
 };
 
@@ -56,6 +62,12 @@ export const REPEAT_LABELS: Record<Repeat, () => string> = {
   weekly: m.tasks_repeat_weekly,
   monthly: m.tasks_repeat_monthly,
   yearly: m.tasks_repeat_yearly,
+};
+
+export const PRIORITY_LABELS: Record<TaskPriority, () => string> = {
+  high: m.tasks_priority_high,
+  medium: m.tasks_priority_medium,
+  low: m.tasks_priority_low,
 };
 
 /** A new column's id: "c-" and letters from its name, made unique. */
@@ -126,10 +138,22 @@ const GROUP_LABELS: Record<DueGroup, () => string> = {
   none: m.tasks_group_none,
 };
 
-const byDue = (a: Task, b: Task) =>
+const PRIORITY_RANKS: Record<TaskPriority, number> = { high: 0, medium: 1, low: 2 };
+
+/** Where a priority comes in an order: high first, then medium, low, and none last. */
+export const priorityRank = (priority: TaskPriority | null): number =>
+  priority ? PRIORITY_RANKS[priority] : 3;
+
+const byPriority = (a: Task, b: Task) => priorityRank(a.priority) - priorityRank(b.priority);
+
+/** By due day, then time; without either last. */
+const byDueDay = (a: Task, b: Task) =>
   (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999") ||
-  (a.dueTime ?? "99").localeCompare(b.dueTime ?? "99") ||
-  a.position - b.position;
+  (a.dueTime ?? "99").localeCompare(b.dueTime ?? "99");
+
+const byPosition = (a: Task, b: Task) => a.position - b.position;
+
+const byDue = (a: Task, b: Task) => byDueDay(a, b) || byPosition(a, b);
 
 /** The list's sections, in this order, empty ones left out; done ones newest first. */
 export const groupByDue = (
@@ -143,7 +167,10 @@ export const groupByDue = (
   const groups = (Object.keys(GROUP_LABELS) as DueGroup[]).map((group) => ({
     group,
     label: GROUP_LABELS[group](),
-    tasks: open.filter((task) => dueGroup(task.dueDate, today) === group),
+    // Within a group the important ones first, each as due.
+    tasks: open
+      .filter((task) => dueGroup(task.dueDate, today) === group)
+      .sort((a, b) => byPriority(a, b) || byDue(a, b)),
   }));
   return [...groups, { group: "done" as const, label: m.tasks_status_done(), tasks: done }].filter(
     (entry) => entry.tasks.length,
@@ -171,9 +198,33 @@ export const dueLabel = (dueDate: string | null, dueTime: string | null, today: 
   return dueTime ? `${day}, ${dueTime}` : day;
 };
 
-/** One board column: the tasks of a status, in their order. */
-export const column = (tasks: Task[], status: TaskStatus): Task[] =>
-  tasks.filter((task) => task.status === status).sort((a, b) => a.position - b.position);
+/**
+ * One board column: the tasks of a status, in the board's order – as dragged, or by priority,
+ * then as due.
+ */
+export const column = (tasks: Task[], status: TaskStatus, sort: BoardSort = "manual"): Task[] =>
+  tasks
+    .filter((task) => task.status === status)
+    .sort(sort === "priority" ? (a, b) => byPriority(a, b) || byDue(a, b) : byPosition);
+
+/**
+ * What dropping a card on a board changes, or null for nothing. By hand it takes the place
+ * between its new neighbours (`others`: the column without it); on a board by priority the
+ * order is given, so only a move into another column counts, to that column's end.
+ */
+export const dropPatch = (
+  task: Pick<Task, "status">,
+  status: TaskStatus,
+  index: number,
+  others: Pick<Task, "position">[],
+  sort: BoardSort,
+): { status: TaskStatus; position?: number } | null => {
+  if (sort === "priority") return task.status === status ? null : { status };
+  return {
+    status,
+    position: positionBetween(others[index - 1]?.position, others[index]?.position),
+  };
+};
 
 /** A position between two neighbours (either may be missing), for dropping in between. */
 export const positionBetween = (before?: number, after?: number): number => {

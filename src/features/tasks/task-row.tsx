@@ -7,6 +7,7 @@ import { cn } from "@/lib/cn";
 import { dueGroup, dueLabel, type Task } from "@/lib/tasks";
 import { m } from "@/paraglide/messages";
 import { DeleteTaskButton } from "./delete-task";
+import { PriorityMark } from "./priority-mark";
 
 export const dueTone = (task: Task, today: string): string => {
   if (task.status === "done" || !task.dueDate) return "text-muted";
@@ -64,6 +65,7 @@ export const TaskRow = ({
           {task.title}
         </span>
         <span className="flex min-w-0 items-center gap-2 text-[12px] text-muted">
+          {done ? null : <PriorityMark priority={task.priority} />}
           {task.dueDate ? (
             <span className={cn("shrink-0 font-medium", dueTone(task, today))}>
               {dueLabel(task.dueDate, task.dueTime, today)}

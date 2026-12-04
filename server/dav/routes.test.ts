@@ -104,6 +104,7 @@ describe("CalDAV", () => {
         links: [],
         remindAt: null,
         repeat: null,
+        priority: null,
       },
       "jonas",
     );
@@ -157,6 +158,21 @@ describe("CalDAV", () => {
     expect(got).toContain("UID:uid-1");
     expect((await call("DELETE", "/dav/tasks/jonas/abc-123.ics")).status).toBe(204);
     expect(tasks).toHaveLength(0);
+  });
+
+  it("a priority set in a client arrives, goes back, and a PUT without one clears it", async () => {
+    const { tasks, call } = setup();
+    await call("PUT", "/dav/tasks/jonas/prio.ics", vtodo("Heizung", ["PRIORITY:2"]));
+    expect(tasks[0]!.priority).toBe("high");
+    const got = await call("GET", "/dav/tasks/jonas/prio.ics");
+    expect(await got.text()).toContain("PRIORITY:1\r\n");
+    const put = await call("PUT", "/dav/tasks/jonas/prio.ics", vtodo("Heizung", ["PRIORITY:7"]), {
+      "if-match": got.headers.get("etag")!,
+    });
+    expect(put.status).toBe(204);
+    expect(tasks[0]!.priority).toBe("low");
+    await call("PUT", "/dav/tasks/jonas/prio.ics", vtodo("Heizung"));
+    expect(tasks[0]!.priority).toBeNull();
   });
 
   it("a file name with a percent sign is decoded once and round-trips", async () => {
@@ -249,6 +265,7 @@ describe("CalDAV", () => {
         links: [],
         remindAt: null,
         repeat: null,
+        priority: null,
       },
       "jonas",
     );

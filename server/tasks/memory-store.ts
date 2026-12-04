@@ -5,6 +5,7 @@
 
 import {
   type BoardColumn,
+  type BoardSort,
   boardKey,
   DEFAULT_COLUMNS,
   type Task,
@@ -16,6 +17,7 @@ import type { Board, DavTask, TaskStore } from "./store";
 export const memoryTaskStore = (start = Date.parse("2026-10-25T08:00:00Z")) => {
   const tasks: Task[] = [];
   const boards: Record<string, BoardColumn[]> = {};
+  const sorts: Record<string, BoardSort> = {};
   const projects: TaskProject[] = [];
   const onBoard = (task: Task, board: Board) => boardKey(task) === boardKey(board);
   const dav = new Map<string, { name: string; uid: string }>();
@@ -74,6 +76,10 @@ export const memoryTaskStore = (start = Date.parse("2026-10-25T08:00:00Z")) => {
           task.status = "open";
         }
       }
+    },
+    sorts: async (keys) => Object.fromEntries(keys.map((key) => [key, sorts[key] ?? "manual"])),
+    setSort: async (board, sort) => {
+      sorts[boardKey(board)] = sort;
     },
     projects: async (accountIds, ids = []) =>
       projects.filter((p) => accountIds.includes(p.accountId) || ids.includes(p.id)),

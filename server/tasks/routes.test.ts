@@ -293,6 +293,80 @@ describe("columns and repeating tasks", () => {
   });
 });
 
+describe("priority and a board's order", () => {
+  it("takes a priority, changes it, and none by default", async () => {
+    const { tasks, call } = setup();
+    await call("POST", "/", { accountId: "jonas", title: "Rohrbruch Keller", priority: "high" });
+    await call("POST", "/", { accountId: "jonas", title: "Ablage" });
+    expect(tasks.map((task) => task.priority)).toEqual(["high", null]);
+    expect((await call("PATCH", "/t1", { priority: "low" })).status).toBe(200);
+    expect((await call("PATCH", "/t2", { priority: "medium" })).status).toBe(200);
+    expect((await call("PATCH", "/t1", { priority: null })).status).toBe(200);
+    expect(tasks.map((task) => task.priority)).toEqual([null, "medium"]);
+  });
+
+  it("refuses a priority it does not know", async () => {
+    const { tasks, call } = setup();
+    const made = await call("POST", "/", { accountId: "jonas", title: "x", priority: "urgent" });
+    expect(made.status).toBe(400);
+    await call("POST", "/", { accountId: "jonas", title: "Ablage" });
+    expect((await call("PATCH", "/t1", { priority: 1 })).status).toBe(400);
+    expect(tasks[0]!.priority).toBeNull();
+  });
+
+  type Listed = { sorts: Record<string, string>; boards: Record<string, { id: string }[]> };
+  const listed = async (call: ReturnType<typeof setup>["call"]) =>
+    (await (await call("GET", "/")).json()) as Listed;
+
+  it("keeps a board's order, its own and a project's, and leaves the columns alone", async () => {
+    const { call, changes } = setup();
+    const made = await call("POST", "/projects", { accountId: "info", name: "Baustelle" });
+    const { project } = (await made.json()) as { project: { id: string } };
+    const columns = [
+      { id: "open", name: "" },
+      { id: "c-bestellt", name: "Bestellt" },
+      { id: "done", name: "" },
+    ];
+    await call("PUT", `/boards/${project.id}`, { columns });
+    expect((await listed(call)).sorts).toEqual({
+      jonas: "manual",
+      info: "manual",
+      [project.id]: "manual",
+    });
+
+    const own = await call("PUT", "/boards/jonas/sort", { sort: "priority" });
+    expect(own.status).toBe(200);
+    expect(await own.json()).toEqual({ sort: "priority" });
+    expect(changes.at(-1)).toEqual(["jonas", []]);
+    expect((await call("PUT", `/boards/${project.id}/sort`, { sort: "priority" })).status).toBe(
+      200,
+    );
+    expect(changes.at(-1)).toEqual(["info", []]);
+
+    const after = await listed(call);
+    expect(after.sorts).toEqual({ jonas: "priority", info: "manual", [project.id]: "priority" });
+    expect(after.boards.jonas!.map((c) => c.id)).toEqual(["open", "doing", "waiting", "done"]);
+    expect(after.boards[project.id]!.map((c) => c.id)).toEqual(["open", "c-bestellt", "done"]);
+
+    await call("PUT", "/boards/jonas/sort", { sort: "manual" });
+    expect((await listed(call)).sorts.jonas).toBe("manual");
+    expect((await call("PUT", "/boards/jonas/sort", { sort: "due" })).status).toBe(400);
+  });
+
+  it("lets who only reads a mailbox not change its board's order", async () => {
+    const { call, as } = setup();
+    const made = await call("POST", "/projects", { accountId: "info", name: "Baustelle" });
+    const { project } = (await made.json()) as { project: { id: string } };
+    as(lea.filter((account) => account.id !== "info"));
+    expect((await call("PUT", "/boards/info/sort", { sort: "priority" })).status).toBe(403);
+    expect((await call("PUT", `/boards/${project.id}/sort`, { sort: "priority" })).status).toBe(
+      403,
+    );
+    as(accounts);
+    expect((await listed(call)).sorts.info).toBe("manual");
+  });
+});
+
 describe("task rights from Stalwart's session", () => {
   afterEach(() => vi.unstubAllGlobals());
 
@@ -320,6 +394,7 @@ describe("task rights from Stalwart's session", () => {
     const listed = (await (await call("max", "GET", "/")).json()) as { tasks: Task[] };
     expect(listed.tasks.map((task) => task.title)).toEqual(["Angebot"]);
     expect((await call("max", "DELETE", `/${tasks[0]!.id}`)).status).toBe(403);
+    expect((await call("max", "PUT", "/boards/info/sort", { sort: "priority" })).status).toBe(403);
     expect(tasks).toHaveLength(1);
   });
 

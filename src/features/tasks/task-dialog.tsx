@@ -21,8 +21,9 @@ import { addDays, dateKey } from "@/lib/jscalendar";
 import { fullName } from "@/lib/jscontact";
 import { contactLink } from "@/lib/task-context";
 import { reminderOnDueChange } from "@/lib/task-reminders";
-import type { TaskLink } from "@/lib/tasks";
+import type { TaskLink, TaskPriority } from "@/lib/tasks";
 import { m } from "@/paraglide/messages";
+import { priorityOptions } from "./priority-mark";
 import { useBoards, useTaskActions } from "./queries";
 import { TaskReminder } from "./task-reminder";
 
@@ -142,6 +143,7 @@ export const TaskDialog = ({
     setDueDateOnly(day);
   };
   const [assigneeId, setAssigneeId] = useState(me);
+  const [priority, setPriority] = useState<TaskPriority | null>(null);
   // Several from one shared mailbox go on its board; from several, on one's own.
   const startBoard = starts.every((start) => start.accountId === first.accountId)
     ? (first.projectId ?? first.accountId)
@@ -173,6 +175,7 @@ export const TaskDialog = ({
           title: many ? start.title || m.mail_no_subject() : title.trim(),
           dueDate: dueDate || null,
           assigneeId: assigneeId || null,
+          priority,
           remindAt,
           links: linksOf(start, contacts),
         });
@@ -283,6 +286,14 @@ export const TaskDialog = ({
               value={boardId}
               onValueChange={setBoardId}
               options={boards.map((option) => ({ value: option.id, label: option.label }))}
+            />
+          </Label>
+          <Label>
+            {m.tasks_priority()}
+            <Select
+              value={priority ?? ""}
+              onValueChange={(value) => setPriority((value || null) as TaskPriority | null)}
+              options={priorityOptions()}
             />
           </Label>
         </div>

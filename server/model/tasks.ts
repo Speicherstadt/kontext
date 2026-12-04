@@ -31,6 +31,14 @@ export const columnsSchema = z
       columns.every((column) => column.name || !column.id.startsWith("c-")),
   );
 
+/**
+ * How a board orders its columns: as the team dragged the cards ("manual"), or by priority, then
+ * due date ("priority"); there dragging only moves a card into another column.
+ */
+export const BOARD_SORTS = ["manual", "priority"] as const;
+export type BoardSort = (typeof BOARD_SORTS)[number];
+export const boardSortSchema = z.enum(BOARD_SORTS);
+
 /** A further board of an account ("Baustelle Hoffmann"); its id starts with "p-". */
 export type TaskProject = { id: string; accountId: string; name: string };
 export const projectNameSchema = z.string().trim().min(1).max(60);
@@ -49,6 +57,10 @@ export const boardKey = (task: { accountId: string; projectId: string | null }):
 /** How a task comes again once it is done. */
 export const REPEATS = ["daily", "weekdays", "weekly", "monthly", "yearly"] as const;
 export type Repeat = (typeof REPEATS)[number];
+
+/** How important a task is; null: no priority, the default. */
+export const TASK_PRIORITIES = ["high", "medium", "low"] as const;
+export type TaskPriority = (typeof TASK_PRIORITIES)[number];
 
 /**
  * Whether "YYYY-MM-DD" names a day that exists: a Date rolls 31 April over to 1 May, so a day
@@ -102,6 +114,7 @@ const fields = {
   checklist: z.array(checkItemSchema).max(50),
   links: z.array(taskLinkSchema).max(10),
   repeat: z.enum(REPEATS).nullable(),
+  priority: z.enum(TASK_PRIORITIES).nullable(),
   /** When the assignee (else who made it) gets a push; an instant. */
   remindAt: z.iso.datetime().nullable(),
 };
@@ -123,6 +136,7 @@ export const newTaskSchema = z.object({
   links: fields.links.default([]),
   remindAt: fields.remindAt.default(null),
   repeat: fields.repeat.default(null),
+  priority: fields.priority.default(null),
 });
 /** As the app sends it (defaults may be left out) and as the server has it after checking. */
 export type NewTask = z.input<typeof newTaskSchema>;
@@ -159,6 +173,7 @@ export type Task = {
   assignedAt: string | null;
   remindAt: string | null;
   repeat: Repeat | null;
+  priority: TaskPriority | null;
 };
 
 /** Today in the company's time zone, as "YYYY-MM-DD". */
@@ -256,5 +271,6 @@ export const nextOccurrence = (task: Task, today: string): NewTaskData | null =>
       ? new Date(berlinInstant(dueDate, time).getTime() - before).toISOString()
       : null,
     repeat: task.repeat,
+    priority: task.priority,
   };
 };

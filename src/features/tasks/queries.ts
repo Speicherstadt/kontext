@@ -7,6 +7,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   type BoardColumn,
+  type BoardSort,
   boardKey,
   columnLabel,
   DEFAULT_COLUMNS,
@@ -36,6 +37,8 @@ type TasksData = {
   projects: TaskProject[];
   /** Columns by board key: an account id, or a project id. */
   boards: Record<string, BoardColumn[]>;
+  /** How each board orders its columns, by the same keys; missing means by hand. */
+  sorts?: Record<string, BoardSort>;
 };
 
 const useTasksData = () => useQuery({ queryKey: KEY, queryFn: () => send<TasksData>("GET", "") });
@@ -48,6 +51,9 @@ export const useTasks = () => {
 /** A board's columns (by its key), the built-in ones until it has its own. */
 export const useColumns = (key: string): BoardColumn[] =>
   useTasksData().data?.boards[key] ?? DEFAULT_COLUMNS;
+
+/** How a board orders its columns (by its key): by hand until it is set to priority. */
+export const useSort = (key: string): BoardSort => useTasksData().data?.sorts?.[key] ?? "manual";
 
 /** The name of a task's column on its board ("In Arbeit", "Bestellt"). */
 export const useStatusLabel = () => {
@@ -163,6 +169,16 @@ export const useTaskActions = () => {
     onSettled: settle,
   });
 
+  const sort = useMutation({
+    mutationFn: ({ key, sort }: { key: string; sort: BoardSort }) =>
+      send<{ sort: BoardSort }>("PUT", `/boards/${encodeURIComponent(key)}/sort`, { sort }),
+    onMutate: ({ key, sort }) =>
+      queryClient.setQueryData<TasksData>(KEY, (data) =>
+        data ? { ...data, sorts: { ...data.sorts, [key]: sort } } : data,
+      ),
+    onSettled: settle,
+  });
+
   const createProject = useMutation({
     mutationFn: async (project: { accountId: string; name: string }) =>
       (await send<{ project: TaskProject }>("POST", "/projects", project)).project,
@@ -192,6 +208,7 @@ export const useTaskActions = () => {
 
   return {
     setColumns: (key: string, value: BoardColumn[]) => columns.mutateAsync({ key, columns: value }),
+    setSort: (key: string, value: BoardSort) => sort.mutateAsync({ key, sort: value }),
     createProject: (accountId: string, name: string) =>
       createProject.mutateAsync({ accountId, name }),
     renameProject: (id: string, name: string) => renameProject.mutateAsync({ id, name }),

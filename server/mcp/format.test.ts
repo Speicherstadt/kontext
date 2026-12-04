@@ -84,6 +84,7 @@ const task = (patch: Partial<Task> = {}): Task => ({
   assignedAt: null,
   remindAt: null,
   repeat: null,
+  priority: null,
   ...patch,
 });
 

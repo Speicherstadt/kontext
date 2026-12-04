@@ -6,7 +6,14 @@
  * Kontext. Pure.
  */
 import { fold, utcStamp as utc, writeText } from "../../src/lib/ical-text";
-import { berlinInstant, isCalendarDay, type Repeat, type Task, zonedInstant } from "../model/tasks";
+import {
+  berlinInstant,
+  isCalendarDay,
+  type Repeat,
+  type Task,
+  type TaskPriority,
+  zonedInstant,
+} from "../model/tasks";
 
 export type Prop = { name: string; params: Record<string, string>; value: string };
 
@@ -124,6 +131,17 @@ export const readRepeat = (rule: string): Repeat | null => {
   );
 };
 
+/** PRIORITY as Kontext writes it: the top, middle and bottom value of each range (RFC 5545, 3.8.1.9). */
+const PRIORITY_VALUES: Record<TaskPriority, number> = { high: 1, medium: 5, low: 9 };
+
+/** A client's PRIORITY: 1–4 high, 5 medium, 6–9 low; 0 (undefined) or anything else none. */
+export const readPriority = (value: string): TaskPriority | null => {
+  if (!/^\d$/.test(value.trim())) return null;
+  const level = Number(value);
+  if (level === 0) return null;
+  return level <= 4 ? "high" : level === 5 ? "medium" : "low";
+};
+
 /** The VTODO of a task, in a VCALENDAR of its own. */
 export const toVtodo = (task: Task, uid: string): string => {
   const done = task.status === "done";
@@ -150,6 +168,7 @@ export const toVtodo = (task: Task, uid: string): string => {
         ]
       : []),
     ...(task.repeat && task.dueDate ? [`RRULE:${RRULES[task.repeat]}`] : []),
+    ...(task.priority ? [`PRIORITY:${PRIORITY_VALUES[task.priority]}`] : []),
     ...(task.remindAt && !done
       ? [
           "BEGIN:VALARM",
@@ -176,6 +195,7 @@ export type IncomingTodo = {
   dueTime: string | null;
   remindAt: string | null;
   repeat: Repeat | null;
+  priority: TaskPriority | null;
 };
 
 export const readVtodo = (text: string): IncomingTodo | null => {
@@ -220,6 +240,7 @@ export const readVtodo = (text: string): IncomingTodo | null => {
     dueTime: due?.time ?? null,
     remindAt: remindAt?.toISOString() ?? null,
     repeat: get("RRULE") ? readRepeat(get("RRULE")!.value) : null,
+    priority: readPriority(get("PRIORITY")?.value ?? ""),
   };
 };
 

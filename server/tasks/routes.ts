@@ -10,6 +10,7 @@ import { Hono } from "hono";
 import type { SessionAccount } from "../categories/routes";
 import {
   boardKey,
+  boardSortSchema,
   columnsSchema,
   companyDay,
   newProjectSchema,
@@ -107,7 +108,8 @@ export const createTaskRoutes = ({
         ...tasks.map(boardKey),
       ]),
     ];
-    return c.json({ tasks, projects, boards: await store.columns(keys) });
+    const [boards, sorts] = await Promise.all([store.columns(keys), store.sorts(keys)]);
+    return c.json({ tasks, projects, boards, sorts });
   });
 
   /** A board's own columns: renamed, added, removed, in another order. */
@@ -121,6 +123,19 @@ export const createTaskRoutes = ({
     await store.setColumns(board, parsed.data);
     changed(board.accountId, []);
     return c.json({ columns: parsed.data });
+  });
+
+  /** A board's order: by hand, or by priority and due date; its columns stay. */
+  app.put("/boards/:key/sort", async (c) => {
+    const accounts = await accountsOf(c.req.raw);
+    if (!accounts) return c.json({ error: "Nicht angemeldet" }, 401);
+    const board = await writableBoard(accounts, c.req.param("key"));
+    if (!board) return c.json({ error: "Dieses Postfach ist nur zum Lesen." }, 403);
+    const parsed = boardSortSchema.safeParse((await c.req.json().catch(() => null))?.sort);
+    if (!parsed.success) return c.json({ error: "Diese Reihenfolge gibt es nicht." }, 400);
+    await store.setSort(board, parsed.data);
+    changed(board.accountId, []);
+    return c.json({ sort: parsed.data });
   });
 
   app.post("/projects", async (c) => {

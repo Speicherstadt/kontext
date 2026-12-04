@@ -4,6 +4,7 @@ import { sampleTask } from "../../server/tasks/sample-task";
 import {
   column,
   columnLabel,
+  dropPatch,
   dueGroup,
   dueLabel,
   groupByDue,
@@ -13,6 +14,7 @@ import {
   parseQuickAdd,
   plainSubject,
   positionBetween,
+  priorityRank,
   type Task,
   taskMatches,
   tasksOfMail,
@@ -87,6 +89,100 @@ describe("due dates", () => {
     expect(dueLabel("2026-10-25", "14:00", today)).toBe("Morgen, 14:00");
     expect(dueLabel("2026-10-30", null, today)).toBe("Fr., 30. Okt.");
     expect(dueLabel(null, null, today)).toBe("");
+  });
+});
+
+describe("priority", () => {
+  it("ranks high before medium before low before none", () => {
+    const ranks = (["low", null, "high", "medium"] as const).map(priorityRank);
+    expect([...ranks].sort((a, b) => a - b)).toEqual(
+      (["high", "medium", "low", null] as const).map(priorityRank),
+    );
+    expect(priorityRank("high")).toBeLessThan(priorityRank("medium"));
+    expect(priorityRank("medium")).toBeLessThan(priorityRank("low"));
+    expect(priorityRank("low")).toBeLessThan(priorityRank(null));
+  });
+
+  it("orders a due group by priority first, then by time; other groups stay apart", () => {
+    const groups = groupByDue(
+      [
+        task({ id: "a", dueDate: today, dueTime: "09:00" }),
+        task({ id: "b", dueDate: today, dueTime: "14:00", priority: "low" }),
+        task({ id: "c", dueDate: today, dueTime: "16:00", priority: "high" }),
+        task({ id: "d", dueDate: today, dueTime: "10:00", priority: "high" }),
+        task({ id: "e", dueDate: "2026-10-30", priority: "high" }),
+        task({ id: "f", dueDate: "2026-10-26", priority: "medium" }),
+      ],
+      today,
+    );
+    expect(groups.map((g) => g.tasks.map((t) => t.id))).toEqual([
+      ["d", "c", "b", "a"],
+      ["e", "f"],
+    ]);
+  });
+
+  it("a board by priority: priority, then due day and time (none last), then position", () => {
+    const tasks = [
+      task({ id: "none", position: 1 }),
+      task({ id: "low", position: 2, priority: "low" }),
+      task({ id: "mid-late", position: 3, priority: "medium", dueDate: "2026-10-30" }),
+      task({ id: "mid-undated", position: 4, priority: "medium" }),
+      task({ id: "mid-early", position: 5, priority: "medium", dueDate: "2026-10-26" }),
+      task({
+        id: "mid-early-9",
+        position: 6,
+        priority: "medium",
+        dueDate: "2026-10-26",
+        dueTime: "09:00",
+      }),
+      task({ id: "high-b", position: 8, priority: "high" }),
+      task({ id: "high-a", position: 7, priority: "high" }),
+      task({ id: "other", status: "done", priority: "high" }),
+    ];
+    expect(column(tasks, "open", "priority").map((t) => t.id)).toEqual([
+      "high-a",
+      "high-b",
+      "mid-early-9",
+      "mid-early",
+      "mid-late",
+      "mid-undated",
+      "low",
+      "none",
+    ]);
+    // By hand the position alone counts, as before.
+    expect(column(tasks, "open", "manual").map((t) => t.id)).toEqual([
+      "none",
+      "low",
+      "mid-late",
+      "mid-undated",
+      "mid-early",
+      "mid-early-9",
+      "high-a",
+      "high-b",
+    ]);
+  });
+});
+
+describe("dropping a card", () => {
+  const others = [{ position: 1 }, { position: 2 }];
+
+  it("by hand: between its new neighbours, in its own column too", () => {
+    expect(dropPatch({ status: "open" }, "open", 1, others, "manual")).toEqual({
+      status: "open",
+      position: 1.5,
+    });
+    expect(dropPatch({ status: "open" }, "done", 0, others, "manual")).toEqual({
+      status: "done",
+      position: 0,
+    });
+  });
+
+  it("by priority: nothing within its column, only the column into another", () => {
+    expect(dropPatch({ status: "open" }, "open", 0, others, "priority")).toBeNull();
+    expect(dropPatch({ status: "done" }, "done", 1, others, "priority")).toBeNull();
+    expect(dropPatch({ status: "open" }, "done", 1, others, "priority")).toEqual({
+      status: "done",
+    });
   });
 });
 

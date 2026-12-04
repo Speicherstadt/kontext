@@ -356,6 +356,7 @@ export const callbackTask = (
     ],
     remindAt: null,
     repeat: null,
+    priority: null,
   };
 };
 

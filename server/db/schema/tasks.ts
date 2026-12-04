@@ -35,6 +35,8 @@ export const tasks = sqliteTable(
     remindedAt: integer("reminded_at", { mode: "timestamp_ms" }),
     /** daily, weekdays, weekly, monthly, yearly: done, it comes again (server/model/tasks.ts). */
     repeat: text("repeat"),
+    /** high, medium, low; null: no priority (server/model/tasks.ts). */
+    priority: text("priority"),
     /**
      * Made in a CalDAV client: its file name there (without ".ics") and its UID, kept so the
      * client finds it again. Tasks made in Kontext are "<id>.ics" with their id as UID.
@@ -62,17 +64,21 @@ export const taskProjects = sqliteTable(
     accountId: text("account_id").notNull(),
     name: text("name").notNull(),
     columns: text("columns"),
+    /** manual or priority (BOARD_SORTS); null: manual. */
+    sort: text("sort"),
     ...timestamps,
   },
   (table) => [index("task_projects_account").on(table.accountId)],
 );
 
 /**
- * An account's own board's columns, as JSON; a board without a row has the four built-in ones.
+ * An account's own board's columns, as JSON, and its order; a board without a row has the four
+ * built-in columns, ordered by hand. `sort` null: manual.
  */
 export const taskBoards = sqliteTable("task_boards", {
   accountId: text("account_id").primaryKey(),
   columns: text("columns").notNull(),
+  sort: text("sort"),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
 });
 

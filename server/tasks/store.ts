@@ -4,6 +4,7 @@ import type { Db } from "../db";
 import * as schema from "../db/schema";
 import {
   type BoardColumn,
+  type BoardSort,
   DEFAULT_COLUMNS,
   type NewTaskData,
   type Task,
@@ -36,6 +37,10 @@ export type TaskStore = {
   columns: (keys: string[]) => Promise<Record<string, BoardColumn[]>>;
   /** New columns; tasks in a column that went move to the end of "open". */
   setColumns: (board: Board, columns: BoardColumn[]) => Promise<void>;
+  /** How these boards order their columns, by board key; "manual" where none was chosen. */
+  sorts: (keys: string[]) => Promise<Record<string, BoardSort>>;
+  /** A board's order; its columns stay as they are. */
+  setSort: (board: Board, sort: BoardSort) => Promise<void>;
   /** The projects of these accounts and those with these ids, the oldest first. */
   projects: (accountIds: string[], ids?: string[]) => Promise<TaskProject[]>;
   createProject: (accountId: string, name: string) => Promise<TaskProject>;
@@ -52,6 +57,7 @@ export type TaskStore = {
 
 export type DavTask = { task: Task; name: string; uid: string };
 
+import { createBoardSorts } from "./board-sorts";
 import { davOf, instant, type LinkRow, onBoard, toProject, toTask } from "./rows";
 
 export const createTaskStore = (db: Db): TaskStore => {
@@ -126,6 +132,7 @@ export const createTaskStore = (db: Db): TaskStore => {
       assignedAt: task.assigneeId ? now : null,
       remindAt: instant(task.remindAt),
       repeat: task.repeat,
+      priority: task.priority,
       createdAt: now,
       updatedAt: now,
     });
@@ -134,6 +141,7 @@ export const createTaskStore = (db: Db): TaskStore => {
   };
 
   const store: TaskStore = {
+    ...createBoardSorts(db),
     list: async (accountIds, doneSince, me) => {
       if (!accountIds.length && !me) return [];
       const rows = await db
@@ -329,7 +337,7 @@ export const createTaskStore = (db: Db): TaskStore => {
         updatedAt: now,
       };
       await db.insert(schema.taskProjects).values(row);
-      return toProject({ ...row, columns: null });
+      return toProject({ ...row, columns: null, sort: null });
     },
     renameProject: async (id, name) => {
       await db

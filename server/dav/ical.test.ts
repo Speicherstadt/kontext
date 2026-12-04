@@ -8,6 +8,48 @@ const todo = (lines: string[]) =>
     "\r\n",
   );
 
+describe("priority as in RFC 5545, 3.8.1.9", () => {
+  it("goes there and back for every level", () => {
+    for (const priority of ["high", "medium", "low", null] as const) {
+      expect(readVtodo(toVtodo(sampleTask({ priority }), "t1"))?.priority).toBe(priority);
+    }
+  });
+
+  it("writes 1, 5 and 9, and no line without a priority", () => {
+    expect(toVtodo(sampleTask({ priority: "high" }), "t1")).toContain("\r\nPRIORITY:1\r\n");
+    expect(toVtodo(sampleTask({ priority: "medium" }), "t1")).toContain("\r\nPRIORITY:5\r\n");
+    expect(toVtodo(sampleTask({ priority: "low" }), "t1")).toContain("\r\nPRIORITY:9\r\n");
+    expect(toVtodo(sampleTask({ priority: null }), "t1")).not.toContain("PRIORITY");
+  });
+
+  // "1-4 … HIGH, 5 … MEDIUM, 6-9 … LOW", 0 undefined; Thunderbird writes 1, 5 and 9.
+  it.each([
+    ["1", "high"],
+    ["2", "high"],
+    ["4", "high"],
+    ["5", "medium"],
+    ["6", "low"],
+    ["7", "low"],
+    ["9", "low"],
+    ["0", null],
+    ["10", null],
+    ["hoch", null],
+    ["", null],
+  ])("reads PRIORITY:%s from a client", (value, priority) => {
+    const text = todo([
+      "UID:4f1c0e2a-thunderbird",
+      "SUMMARY:Heizung Hoffmann",
+      `PRIORITY:${value}`,
+      "X-MOZ-GENERATION:2",
+    ]);
+    expect(readVtodo(text)?.priority).toBe(priority);
+  });
+
+  it("reads none without PRIORITY", () => {
+    expect(readVtodo(todo(["UID:a", "SUMMARY:Ablage"]))?.priority).toBeNull();
+  });
+});
+
 describe("tasks as VTODO", () => {
   it("writes title, notes, due time in UTC, repeat and reminder", () => {
     const text = toVtodo(
@@ -72,6 +114,7 @@ describe("tasks as VTODO", () => {
       dueTime: "09:00",
       remindAt: "2026-11-02T07:45:00.000Z",
       repeat: "monthly",
+      priority: null,
     });
   });
 

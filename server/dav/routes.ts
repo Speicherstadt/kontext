@@ -336,6 +336,7 @@ export const createDavRoutes = ({
       dueTime: todo.dueTime,
       remindAt: todo.remindAt,
       repeat: todo.repeat,
+      priority: todo.priority,
     };
     if (!found) {
       const task = await store.davCreate(

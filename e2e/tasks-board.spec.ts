@@ -9,6 +9,7 @@ type ApiTask = {
   status: string;
   dueDate: string | null;
   repeat: string | null;
+  priority: string | null;
 };
 
 const serverTasks = (page: Page): Promise<ApiTask[]> =>
@@ -185,5 +186,108 @@ test.describe("Aufgaben: eigene Spalten und Wiederholung", () => {
     const edit = page.getByRole("dialog", { name: "Regel bearbeiten" });
     await edit.getByRole("button", { name: "Regel löschen" }).click();
     await edit.getByRole("button", { name: "Wirklich löschen?" }).click();
+  });
+});
+
+/** Card titles of a column, top to bottom, in which of `titles` they are. */
+const cardOrder = async (page: Page, titles: string[]) =>
+  (await page.getByRole("region", { name: "Offen" }).getByRole("link").allInnerTexts())
+    .map((text) => titles.find((title) => text.includes(title)))
+    .filter(Boolean);
+
+/**
+ * A new board with four tasks, one given its priority by hand, set to "Nach Priorität": high
+ * before medium before low before none, and so still after reloading.
+ */
+const sortByPriority = async (page: Page, who: "jonas" | "max", phone: boolean) => {
+  const board = unique("Prioritäten");
+  const [none, low, high, medium] = ["Ablage", "Kataloge", "Rohrbruch", "Angebot"].map(unique);
+  await login(page, who);
+  if (phone) await page.getByRole("link", { name: "Aufgaben" }).click();
+  else await page.goto("/tasks");
+  await page.getByRole("button", { name: "Neues Board" }).click();
+  const dialog = page.getByRole("dialog", { name: "Neues Board" });
+  await dialog.getByLabel("Name").fill(board);
+  await dialog.getByRole("button", { name: "Anlegen" }).click();
+  await expect(page.getByRole("heading", { name: board, level: 1 })).toBeVisible();
+  await page.evaluate(
+    async ({ board, tasks }) => {
+      const { projects } = await (await fetch("/api/tasks")).json();
+      const project = projects.find((p: { name: string }) => p.name === board);
+      for (const [title, priority] of tasks) {
+        await fetch("/api/tasks", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            accountId: project.accountId,
+            projectId: project.id,
+            title,
+            priority,
+          }),
+        });
+      }
+    },
+    {
+      board,
+      tasks: [
+        [none!, null],
+        [low!, "low"],
+        [high!, null],
+        [medium!, "medium"],
+      ] as [string, string | null][],
+    },
+  );
+  const titles = [none!, low!, high!, medium!];
+  const open = page.getByRole("region", { name: "Offen" });
+  await expect(open).toContainText(medium!);
+  await expect.poll(() => cardOrder(page, titles)).toEqual([none, low, high, medium]);
+
+  // Set in the task, the mark shows on its card.
+  await open.getByRole("link", { name: new RegExp(high!) }).click();
+  await choose(page.getByRole("combobox", { name: /^Priorität/ }), "Hoch");
+  await expect
+    .poll(async () => (await serverTasks(page)).find((t) => t.title === high)?.priority)
+    .toBe("high");
+  if (phone) await page.getByRole("button", { name: "Zurück" }).click();
+  const card = open.getByRole("link", { name: new RegExp(high!) });
+  await expect(card.getByRole("img", { name: "Priorität: Hoch" })).toBeVisible();
+  await expect(
+    open
+      .getByRole("link", { name: new RegExp(low!) })
+      .getByRole("img", { name: "Priorität: Niedrig" }),
+  ).toBeVisible();
+
+  // The board's order is set with its columns, for the whole board.
+  const setOrder = async (order: string) => {
+    await page.getByRole("button", { name: "Spalten" }).click();
+    const columns = page.getByRole("dialog", { name: /^Spalten von/ });
+    await choose(columns.getByRole("combobox", { name: /^Reihenfolge der Karten/ }), order);
+    await columns.getByRole("button", { name: "Speichern" }).click();
+    await expect(columns).toHaveCount(0);
+  };
+  await setOrder("Nach Priorität");
+  await expect.poll(() => cardOrder(page, titles)).toEqual([high, medium, low, none]);
+
+  await page.reload();
+  await expect(page.getByRole("heading", { name: board, level: 1 })).toBeVisible();
+  await expect.poll(() => cardOrder(page, titles)).toEqual([high, medium, low, none]);
+  await page.getByRole("button", { name: "Spalten" }).click();
+  await expect(page.getByRole("combobox", { name: /^Reihenfolge der Karten/ })).toContainText(
+    "Nach Priorität",
+  );
+  await page.keyboard.press("Escape");
+
+  // Back to the own order: as before.
+  await setOrder("Eigene Reihenfolge");
+  await expect.poll(() => cardOrder(page, titles)).toEqual([none, low, high, medium]);
+};
+
+test.describe("Aufgaben: Priorität", () => {
+  test("Priorität setzen und das Board danach ordnen", async ({ page }) => {
+    await sortByPriority(page, "jonas", false);
+  });
+
+  test("Priorität setzen und das Board danach ordnen @phone", async ({ page }) => {
+    await sortByPriority(page, "max", true);
   });
 });

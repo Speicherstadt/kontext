@@ -29,11 +29,13 @@ import {
   REPEATS,
   type Repeat,
   type Task,
+  type TaskPriority,
 } from "@/lib/tasks";
 import { m } from "@/paraglide/messages";
 import type { TaskPatch } from "../../../server/model/tasks";
 import { companyDay, nextDue } from "../../../server/model/tasks";
 import { DeleteTaskButton, useDeleteTask } from "./delete-task";
+import { priorityOptions } from "./priority-mark";
 import { useBoards, useColumns, useOnMyBoards, useTaskActions } from "./queries";
 import { TaskChecklist } from "./task-checklist";
 import { TaskReminder } from "./task-reminder";
@@ -215,6 +217,16 @@ export const TaskDetail = ({ task, onClose }: { task: Task; onClose?: () => void
                 value={task.dueTime ?? ""}
                 disabled={!task.dueDate}
                 onChange={(time) => saveDue(task.dueDate, time || null)}
+              />
+            </Label>
+            <Label>
+              {m.tasks_priority()}
+              <Select
+                value={task.priority ?? ""}
+                onValueChange={(priority) =>
+                  void save({ priority: (priority || null) as TaskPriority | null })
+                }
+                options={priorityOptions()}
               />
             </Label>
           </div>

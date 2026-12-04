@@ -1,7 +1,8 @@
 /**
- * One board – an account's own or a project: its columns (built-in or its own), cards in their order. Cards are
- * dragged between and within columns (the new place is set between its neighbours); on a phone the
- * columns scroll sideways and the status is changed in the task.
+ * One board – an account's own or a project: its columns (built-in or its own), cards in their
+ * order. Cards are dragged between and within columns (the new place is set between its
+ * neighbours); on a board by priority the order is given, and dragging only changes the column.
+ * On a phone the columns scroll sideways and the status is changed in the task.
  */
 
 import { Link } from "@tanstack/react-router";
@@ -15,14 +16,15 @@ import { dateKey } from "@/lib/jscalendar";
 import {
   column,
   columnLabel,
+  dropPatch,
   dueLabel,
   parseQuickAdd,
-  positionBetween,
   type Task,
   type TaskStatus,
 } from "@/lib/tasks";
 import { m } from "@/paraglide/messages";
-import { type Board, useColumns, useTaskActions } from "./queries";
+import { PriorityMark } from "./priority-mark";
+import { type Board, useColumns, useSort, useTaskActions } from "./queries";
 import { ShowDone } from "./task-list";
 import { dueTone } from "./task-row";
 
@@ -64,8 +66,9 @@ const CardBody = ({
           <span className="truncate">{mail.detail || mail.label}</span>
         </span>
       ) : null}
-      {task.dueDate || assignee || task.checklist.length ? (
+      {task.dueDate || assignee || task.checklist.length || (task.priority && !done) ? (
         <span className="flex items-center gap-2 text-[12px]">
+          {done ? null : <PriorityMark priority={task.priority} />}
           {task.dueDate ? (
             <span
               className={cn("rounded-md bg-subtle px-1.5 py-0.5 font-medium", dueTone(task, today))}
@@ -103,6 +106,7 @@ export const TaskBoard = ({
   const toast = useToast();
   const people = usePeople();
   const columns = useColumns(board.id);
+  const sort = useSort(board.id);
   const [dragged, setDragged] = useState<string | null>(null);
   const [drop, setDrop] = useState<Drop | null>(null);
   const [adding, setAdding] = useState<TaskStatus | null>(null);
@@ -116,23 +120,31 @@ export const TaskBoard = ({
     }
   };
 
-  /** Above or below a card's middle: before it, or after it. */
-  const overCard = (event: DragEvent, status: TaskStatus, index: number) => {
+  /** Above or below a card's middle: before it, or after it. By priority: the column's end. */
+  const overCard = (event: DragEvent, status: TaskStatus, index: number, count: number) => {
     event.preventDefault();
     event.stopPropagation();
+    if (sort === "priority") return over(status, count);
     const box = event.currentTarget.getBoundingClientRect();
     const after = event.clientY > box.top + box.height / 2;
     setDrop({ status, index: index + (after ? 1 : 0) });
   };
 
+  /** Over a column; by priority its own column is no target, so it shows no mark there. */
+  const over = (status: TaskStatus, count: number) => {
+    const own = tasks.find((task) => task.id === dragged)?.status === status;
+    if (sort === "priority" && own) return setDrop(null);
+    if (drop?.status !== status) setDrop({ status, index: count });
+  };
+
   const place = (status: TaskStatus, index: number) => {
-    const id = dragged;
+    const task = tasks.find((candidate) => candidate.id === dragged);
     setDragged(null);
     setDrop(null);
-    if (!id) return;
-    const others = column(tasks, status).filter((task) => task.id !== id);
-    const position = positionBetween(others[index - 1]?.position, others[index]?.position);
-    void run(() => actions.update(id, { status, position }));
+    if (!task) return;
+    const others = column(tasks, status, sort).filter((other) => other.id !== task.id);
+    const patch = dropPatch(task, status, index, others, sort);
+    if (patch) void run(() => actions.update(task.id, patch));
   };
 
   const add = (event: FormEvent, status: TaskStatus) => {
@@ -161,7 +173,7 @@ export const TaskBoard = ({
         const hidden = hideDone && status === "done";
         const cards = hidden
           ? []
-          : column(tasks, status).filter((task) => task.id !== dragged || drop === null);
+          : column(tasks, status, sort).filter((task) => task.id !== dragged || drop === null);
         const label = columnLabel(boardColumn);
         const own = columns.slice(0, columnIndex).filter((c) => !(c.id in DOTS)).length;
         const dot = DOTS[status] ?? OWN_DOTS[own % OWN_DOTS.length]!;
@@ -171,7 +183,7 @@ export const TaskBoard = ({
             aria-label={label}
             onDragOver={(event) => {
               event.preventDefault();
-              if (drop?.status !== status) setDrop({ status, index: cards.length });
+              over(status, cards.length);
             }}
             onDrop={(event) => {
               event.preventDefault();
@@ -206,7 +218,7 @@ export const TaskBoard = ({
                         setDragged(null);
                         setDrop(null);
                       }}
-                      onDragOver={(event) => overCard(event, status, index)}
+                      onDragOver={(event) => overCard(event, status, index, cards.length)}
                       className={cn(
                         "flex flex-col gap-2 rounded-[10px] border border-border bg-bg p-3 text-fg no-underline shadow-sm hover:border-muted",
                         task.id === openId && "ring-2 ring-accent",

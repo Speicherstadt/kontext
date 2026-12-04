@@ -64,7 +64,7 @@ In brief per area; the details are on the linked page of the [documentation](htt
 | ✉️ [Mail](https://kontext.email/mail.html) | Shared mailboxes like info@, assigning mails, deputies, rules and categories, search inside attachments, masked addresses |
 | 📅 [Calendar](https://kontext.email/calendar-contacts.html) | Team calendars, answering invitations with one click, “Who's free?”, booking rooms and equipment, a video meeting per appointment |
 | 👥 [Contacts](https://kontext.email/calendar-contacts.html#kontakte) | The customer at a glance: latest mails, next appointments, open tasks and calls |
-| ✅ [Tasks](https://kontext.email/tasks.html) | List or Kanban board per mailbox, from a mail, chat, appointment or missed call |
+| ✅ [Tasks](https://kontext.email/tasks.html) | List or Kanban board per mailbox, with priorities, from a mail, chat, appointment or missed call |
 | 💬 [Team chat & video](https://kontext.email/chat.html) | Channels and direct messages, text formatting, mails as cards, video calls and screen sharing on your own server |
 | 📞 [Telephony (CTI)](https://kontext.email/telephony.html) | Your existing phone system (a cloud phone system over SIP, or a router with a built-in phone system like the Fritzbox); calls ring with the caller's contact, click to call, call notes and recent calls on the contact |
 | 🔐 [Encryption](https://kontext.email/encryption.html) | OpenPGP and S/MIME, sending confidentially to anyone, encrypted storage and backups |

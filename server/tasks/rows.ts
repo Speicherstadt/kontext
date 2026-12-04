@@ -1,7 +1,7 @@
 /** Rows of the tasks tables turned into tasks, projects and CalDAV entries. Pure. */
 import { and, eq, isNull, type SQL } from "drizzle-orm";
 import * as schema from "../db/schema";
-import type { CheckItem, Repeat, Task, TaskLink, TaskProject } from "../model/tasks";
+import type { CheckItem, Repeat, Task, TaskLink, TaskPriority, TaskProject } from "../model/tasks";
 import type { Board, DavTask } from "./store";
 
 export type Row = typeof schema.tasks.$inferSelect;
@@ -35,6 +35,7 @@ export const toTask = (row: Row, links: LinkRow[]): Task => ({
   assignedAt: row.assignedAt?.toISOString() ?? null,
   remindAt: row.remindAt?.toISOString() ?? null,
   repeat: (row.repeat as Repeat | null) ?? null,
+  priority: (row.priority as TaskPriority | null) ?? null,
 });
 
 export const instant = (value: string | null) => (value ? new Date(value) : null);

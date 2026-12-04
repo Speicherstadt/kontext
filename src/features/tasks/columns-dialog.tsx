@@ -1,16 +1,18 @@
 /**
  * A board's columns: rename, add in between, change the order, remove. "Offen" stays first and
- * "Erledigt" last; tasks of a removed column go back to "Offen".
+ * "Erledigt" last; tasks of a removed column go back to "Offen". Also the order of the cards in
+ * them: as dragged, or by priority and then due date.
  */
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { Input, Label } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
-import { type BoardColumn, columnLabel, newColumnId } from "@/lib/tasks";
+import { type BoardColumn, type BoardSort, columnLabel, newColumnId } from "@/lib/tasks";
 import { m } from "@/paraglide/messages";
-import { useColumns, useTaskActions } from "./queries";
+import { useColumns, useSort, useTaskActions } from "./queries";
 
 const MAX_COLUMNS = 10;
 
@@ -42,6 +44,8 @@ export const ColumnsDialog = ({
   const actions = useTaskActions();
   const current = useColumns(boardId);
   const [columns, setColumns] = useState<BoardColumn[]>(current);
+  const currentSort = useSort(boardId);
+  const [sort, setSort] = useState<BoardSort>(currentSort);
   const [busy, setBusy] = useState(false);
   const fixed = (column: BoardColumn) => column.id === "open" || column.id === "done";
 
@@ -72,6 +76,7 @@ export const ColumnsDialog = ({
     setBusy(true);
     try {
       await actions.setColumns(boardId, named);
+      if (sort !== currentSort) await actions.setSort(boardId, sort);
       toast.show(m.tasks_columns_saved());
       onClose();
     } catch (error) {
@@ -142,6 +147,17 @@ export const ColumnsDialog = ({
         >
           <Plus size={14} /> {m.tasks_column_add()}
         </Button>
+        <Label>
+          {m.tasks_sort()}
+          <Select
+            value={sort}
+            onValueChange={(value) => setSort(value as BoardSort)}
+            options={[
+              { value: "manual", label: m.tasks_sort_manual() },
+              { value: "priority", label: m.tasks_sort_priority() },
+            ]}
+          />
+        </Label>
         <DialogActions>
           <Button variant="ghost" onClick={onClose}>
             {m.tasks_cancel()}

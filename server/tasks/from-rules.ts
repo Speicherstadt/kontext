@@ -65,6 +65,7 @@ export const taskOfMail = (mail: MarkedMail, accountId: string, personal: boolea
     links: [link],
     remindAt: null,
     repeat: null,
+    priority: null,
   };
 };
 
