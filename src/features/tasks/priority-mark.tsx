@@ -5,6 +5,8 @@
  */
 
 import { ChevronDown, ChevronsUp, ChevronUp } from "lucide-react";
+import { Label } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/cn";
 import { PRIORITY_LABELS, TASK_PRIORITIES, type TaskPriority } from "@/lib/tasks";
 import { m } from "@/paraglide/messages";
@@ -33,10 +35,28 @@ export const PriorityMark = ({
 };
 
 /** Die Auswahl eines Prioritätsfelds: zuerst ohne, wie vorgegeben, dann von hoch nach niedrig. */
-export const priorityOptions = () => [
+const priorityOptions = () => [
   { value: "", label: m.tasks_priority_none() },
   ...TASK_PRIORITIES.map((value) => ({
     value,
     label: PRIORITY_LABELS[value](),
   })),
 ];
+
+/** Das Feld „Priorität“ in der Aufgabe und im Dialog „Neue Aufgabe“. */
+export const PriorityField = ({
+  value,
+  onChange,
+}: {
+  value: TaskPriority | null;
+  onChange: (priority: TaskPriority | null) => void;
+}) => (
+  <Label>
+    {m.tasks_priority()}
+    <Select
+      value={value ?? ""}
+      onValueChange={(priority) => onChange((priority || null) as TaskPriority | null)}
+      options={priorityOptions()}
+    />
+  </Label>
+);

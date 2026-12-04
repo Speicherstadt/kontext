@@ -23,7 +23,7 @@ import { contactLink } from "@/lib/task-context";
 import { reminderOnDueChange } from "@/lib/task-reminders";
 import type { TaskLink, TaskPriority } from "@/lib/tasks";
 import { m } from "@/paraglide/messages";
-import { priorityOptions } from "./priority-mark";
+import { PriorityField } from "./priority-mark";
 import { useBoards, useTaskActions } from "./queries";
 import { TaskReminder } from "./task-reminder";
 
@@ -288,14 +288,7 @@ export const TaskDialog = ({
               options={boards.map((option) => ({ value: option.id, label: option.label }))}
             />
           </Label>
-          <Label>
-            {m.tasks_priority()}
-            <Select
-              value={priority ?? ""}
-              onValueChange={(value) => setPriority((value || null) as TaskPriority | null)}
-              options={priorityOptions()}
-            />
-          </Label>
+          <PriorityField value={priority} onChange={setPriority} />
         </div>
         {onArchive ? (
           <label className="flex items-center gap-2.5 text-[14px]">
