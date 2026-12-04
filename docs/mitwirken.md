@@ -37,7 +37,7 @@ If you want to help build, pick a task on the [board](https://github.com/orgs/Sp
 - **Description:** On squash it becomes the message of the commit on `main` (repository setting: “Default to pull request title and description”). So it matches the current state until the merge: if a push changes what the pull request does or how it was tested, the description changes with it. It describes the result, not the path.
 - **Sections of the description**, where they apply: `## Aufgeräumt` (cleaned up; boy-scout rule), `## Neue Abhängigkeiten` (new dependencies; per package: what for, why your own code is not enough, license, how many packages it brings along), `## Für das Release` (for the release; what someone needs to know or do when updating).
 - **Issues in the description:** `Umgesetzt #…` (implemented) when the pull request finishes the issue, otherwise `Refs #…`. Several as a list: `Umgesetzt #12, #13`. Never `Closes` or `Fixes`: GitHub would close the issue at the merge, but users only get it with the release.
-- **Commits in the pull request:** in the style of [Conventional Commits](https://www.conventionalcommits.org/en/), in English or German (a recommendation, not checked).
+- **Commits in the pull request:** in the style of [Conventional Commits](https://www.conventionalcommits.org/de/), in German like the pull request itself (a recommendation, not checked). Kontext is a German project: pull requests, commits and issues are in German; only the README and the docs are in English.
 
 ### From issue to release { #vom-issue-zum-release }
 
@@ -73,7 +73,7 @@ For title, issue references and dependencies, the message itself says what to do
 
 ## Writing issues { #issues-schreiben }
 
-An issue covers one topic and fits on one or two screens. Issues may be written in German or English. Questions belong in the Discussions, confirmed bugs and concrete requests in issues; those go onto the board. Larger plans and issues from agents are structured into **Anlass** (occasion), **Stand** (current state; checked on the current `main`, with links), **Vorschlag** (proposal; with limits), **Akzeptanzkriterien** (acceptance criteria; three to six checkable points as `- [ ]`) and **Bezug** (references; related issues, sources). Agents create issues only when told to; the steps are in the skill `issue-schreiben`.
+An issue covers one topic and fits on one or two screens. Issues are written in German; if you don't speak German, English is fine too. Questions belong in the Discussions, confirmed bugs and concrete requests in issues; those go onto the board. Larger plans and issues from agents are structured into **Anlass** (occasion), **Stand** (current state; checked on the current `main`, with links), **Vorschlag** (proposal; with limits), **Akzeptanzkriterien** (acceptance criteria; three to six checkable points as `- [ ]`) and **Bezug** (references; related issues, sources). Agents create issues only when told to; the steps are in the skill `issue-schreiben`.
 
 Labels: the type (`fehler` (bug), `wunsch` (feature request), `frage` (question), `technik` (technical), `doku` (docs)) and `einstieg` (good first issue) for small, well-defined things.
 
