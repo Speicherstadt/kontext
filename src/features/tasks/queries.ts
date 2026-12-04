@@ -112,6 +112,21 @@ export const useOnMyBoards = () => {
     boards.some((board) => board.accountId === task.accountId);
 };
 
+/** Die Reihenfolge eines Boards setzen; sofort im Cache, danach vom Server bestätigt. */
+export const useSetSort = () => {
+  const queryClient = useQueryClient();
+  const sort = useMutation({
+    mutationFn: ({ key, sort }: { key: string; sort: BoardSort }) =>
+      send<{ sort: BoardSort }>("PUT", `/boards/${encodeURIComponent(key)}/sort`, { sort }),
+    onMutate: ({ key, sort }) =>
+      queryClient.setQueryData<TasksData>(KEY, (data) =>
+        data ? { ...data, sorts: { ...data.sorts, [key]: sort } } : data,
+      ),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: KEY }),
+  });
+  return (key: string, value: BoardSort) => sort.mutateAsync({ key, sort: value });
+};
+
 export const useTaskActions = () => {
   const queryClient = useQueryClient();
   const settle = () => queryClient.invalidateQueries({ queryKey: KEY });
@@ -169,16 +184,6 @@ export const useTaskActions = () => {
     onSettled: settle,
   });
 
-  const sort = useMutation({
-    mutationFn: ({ key, sort }: { key: string; sort: BoardSort }) =>
-      send<{ sort: BoardSort }>("PUT", `/boards/${encodeURIComponent(key)}/sort`, { sort }),
-    onMutate: ({ key, sort }) =>
-      queryClient.setQueryData<TasksData>(KEY, (data) =>
-        data ? { ...data, sorts: { ...data.sorts, [key]: sort } } : data,
-      ),
-    onSettled: settle,
-  });
-
   const createProject = useMutation({
     mutationFn: async (project: { accountId: string; name: string }) =>
       (await send<{ project: TaskProject }>("POST", "/projects", project)).project,
@@ -208,7 +213,6 @@ export const useTaskActions = () => {
 
   return {
     setColumns: (key: string, value: BoardColumn[]) => columns.mutateAsync({ key, columns: value }),
-    setSort: (key: string, value: BoardSort) => sort.mutateAsync({ key, sort: value }),
     createProject: (accountId: string, name: string) =>
       createProject.mutateAsync({ accountId, name }),
     renameProject: (id: string, name: string) => renameProject.mutateAsync({ id, name }),

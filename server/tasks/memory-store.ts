@@ -14,10 +14,20 @@ import {
 import { sampleTask } from "./sample-task";
 import type { Board, DavTask, TaskStore } from "./store";
 
+/** Die Reihenfolge je Board, im Speicher; ohne Eintrag „manual“. */
+const memorySorts = (): Pick<TaskStore, "sorts" | "setSort"> => {
+  const sorts: Record<string, BoardSort> = {};
+  return {
+    sorts: async (keys) => Object.fromEntries(keys.map((key) => [key, sorts[key] ?? "manual"])),
+    setSort: async (board, sort) => {
+      sorts[boardKey(board)] = sort;
+    },
+  };
+};
+
 export const memoryTaskStore = (start = Date.parse("2026-10-25T08:00:00Z")) => {
   const tasks: Task[] = [];
   const boards: Record<string, BoardColumn[]> = {};
-  const sorts: Record<string, BoardSort> = {};
   const projects: TaskProject[] = [];
   const onBoard = (task: Task, board: Board) => boardKey(task) === boardKey(board);
   const dav = new Map<string, { name: string; uid: string }>();
@@ -77,10 +87,7 @@ export const memoryTaskStore = (start = Date.parse("2026-10-25T08:00:00Z")) => {
         }
       }
     },
-    sorts: async (keys) => Object.fromEntries(keys.map((key) => [key, sorts[key] ?? "manual"])),
-    setSort: async (board, sort) => {
-      sorts[boardKey(board)] = sort;
-    },
+    ...memorySorts(),
     projects: async (accountIds, ids = []) =>
       projects.filter((p) => accountIds.includes(p.accountId) || ids.includes(p.id)),
     createProject: async (accountId, name) => {

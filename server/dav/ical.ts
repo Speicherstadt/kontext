@@ -131,10 +131,10 @@ export const readRepeat = (rule: string): Repeat | null => {
   );
 };
 
-/** PRIORITY as Kontext writes it: the top, middle and bottom value of each range (RFC 5545, 3.8.1.9). */
+/** PRIORITY, wie Kontext es schreibt: je Bereich ein Wert, 1, 5 und 9 (RFC 5545, 3.8.1.9). */
 const PRIORITY_VALUES: Record<TaskPriority, number> = { high: 1, medium: 5, low: 9 };
 
-/** A client's PRIORITY: 1–4 high, 5 medium, 6–9 low; 0 (undefined) or anything else none. */
+/** PRIORITY eines Clients: 1–4 hoch, 5 mittel, 6–9 niedrig; 0 (undefiniert) und alles andere ohne. */
 export const readPriority = (value: string): TaskPriority | null => {
   if (!/^\d$/.test(value.trim())) return null;
   const level = Number(value);

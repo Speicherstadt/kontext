@@ -1,11 +1,12 @@
 /**
- * A task's priority on its card and in its row: arrows that differ in shape, not only in colour
- * (up twice, up once, down), with the level as their name for screen readers.
+ * Die Priorität einer Aufgabe auf Karte und Zeile: Pfeile, die sich in der Form unterscheiden,
+ * nicht nur in der Farbe (zweimal hoch, einmal hoch, runter), mit der Stufe als Namen für
+ * Screenreader.
  */
 
 import { ChevronDown, ChevronsUp, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { PRIORITY_LABELS, type TaskPriority } from "@/lib/tasks";
+import { PRIORITY_LABELS, TASK_PRIORITIES, type TaskPriority } from "@/lib/tasks";
 import { m } from "@/paraglide/messages";
 
 const MARKS = {
@@ -31,10 +32,10 @@ export const PriorityMark = ({
   );
 };
 
-/** The choices of a priority field: none first, as by default, then high to low. */
+/** Die Auswahl eines Prioritätsfelds: zuerst ohne, wie vorgegeben, dann von hoch nach niedrig. */
 export const priorityOptions = () => [
   { value: "", label: m.tasks_priority_none() },
-  ...(["high", "medium", "low"] as const).map((value) => ({
+  ...TASK_PRIORITIES.map((value) => ({
     value,
     label: PRIORITY_LABELS[value](),
   })),
