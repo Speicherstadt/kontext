@@ -1,6 +1,6 @@
 ---
 description: >-
-  Telephony in Kontext: CTI for Fritzbox and cloud phone systems – calls ring in the browser with contact, latest
+  Telephony in Kontext: CTI for cloud phone systems (SIP) and the FRITZ!Box – calls ring in the browser with contact, latest
   mail and next event, softphone, voicemail as mail, opening hours, call transfer,
   Snom desk phones, fax as PDF. Self-hosted with Asterisk and LiveKit.
 ---
@@ -10,15 +10,16 @@ description: >-
 Kontext connects the company phone with mail, contacts and calendar (**CTI**, Computer Telephony
 Integration): when a customer calls, Kontext shows right away who it is – contact, company, latest mail,
 next event – and you answer in the browser, on the computer or on the phone. You call with one
-click on the contact. A small **phone box** registers as an IP phone on your Fritzbox
-or on your existing cloud phone system. Phone numbers and existing phones stay
-set up on the system.
+click on the contact. A small **phone box** registers as an IP phone on your existing phone
+system: a cloud phone system over SIP, or a router with a built-in phone system like AVM's
+FRITZ!Box, which many small businesses in Germany use (“Fritzbox” on this page). Phone numbers and
+existing phones stay set up on the system.
 
 !!! note "In testing"
     Telephony is being tested with the first customer. Feedback is welcome as an
     [Issue](https://github.com/Speicherstadt/kontext/issues).
 
-![A call through the Fritzbox rings in Kontext: card with contact, company, number and latest mail from Petra Keller, next to it the inbox](screenshots/phone-call.png)
+![A call rings in Kontext: card with contact, company, number and latest mail from Petra Keller, next to it the inbox](screenshots/phone-call.png)
 
 ## Existing cloud phone system { #bestehende-cloud-telefonanlage }
 
@@ -147,13 +148,14 @@ transfers within Kontext and to the desk phones on the box do not use a line.
 Transferring to an outside number or to a phone on the Fritzbox, and the mobile phone that
 rings along, need two free lines: the one to the caller and a second one.
 
-**Does it work without a Fritzbox?** The box can register as a SIP device of an existing
-cloud phone system. Easybell has been tested. The door intercom requires a Fritzbox.
+**Does it work without a Fritzbox?** Yes: the box registers as a SIP device of an existing
+cloud phone system ([above](#bestehende-cloud-telefonanlage)); easybell has been tested, other
+providers with SIP over UDP should work the same way. The door intercom requires a Fritzbox.
 A direct SIP trunk with the provider is on the roadmap.
 
 ## What it needs { #was-es-braucht }
 
-- a **Fritzbox** with the IP phone “Kontext” or a **cloud phone system** with a SIP device;
+- a **cloud phone system** with a SIP device, or a **Fritzbox** with the IP phone “Kontext”;
 - the **phone box** in the office network: a container with Asterisk and the box agent, on a
   used thin client, a Raspberry Pi, the company server or a NAS with Docker. It
   builds the connection to Kontext from the inside, **no port is open at the customer's site**;

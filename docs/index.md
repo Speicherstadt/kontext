@@ -127,7 +127,7 @@ calls. A small CRM, without yet another program.
 
 ## The phone rings – and you already know what it's about { #das-telefon-klingelt-und-du-weit-schon-worum-es-geht }
 
-The Fritzbox and your numbers stay. A call rings in Kontext with the caller's name, company and
+Your phone system and your numbers stay, whether a cloud PBX or the FRITZ!Box in the office. A call rings in Kontext with the caller's name, company and
 latest mail. Call with one click, voicemail arrives as a mail, a missed call
 becomes a task.
 </div>

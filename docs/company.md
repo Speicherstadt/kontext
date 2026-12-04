@@ -70,7 +70,7 @@ Stalwart's admin interface and without IT skills.
   With Stalwart Community there is no deleting, only offboarding: that way nothing there
   is lost with one click. Your own account cannot be deleted.
 - **Calendar availability**: turn on for everyone.
-- **Team chat:** retention period; **Telephony:** Fritzbox, who rings, voicemail,
+- **Team chat:** retention period; **Telephony:** the phone system (Fritzbox or cloud phone system), who rings, voicemail,
   opening hours ([Telephony](telephony.md)).
 - **External recipients** (“External” notice, off until turned on): mails from outside carry
   the “External” tag, and before sending or inviting outside Kontext asks once
