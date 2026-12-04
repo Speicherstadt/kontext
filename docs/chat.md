@@ -77,7 +77,7 @@ Calls run over [LiveKit](https://github.com/livekit/livekit) on your own server
   someone from the company is there.
 - **In confidential conversations**, calls are end-to-end encrypted.
 
-The company phone (Fritzbox) is part of it too: see [Telephony](telephony.md).
+The company phone is part of it too: see [Telephony](telephony.md).
 
 ## Confidential conversations { #vertrauliche-unterhaltungen }
 

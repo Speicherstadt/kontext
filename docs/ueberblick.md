@@ -10,7 +10,7 @@ description: >-
 Kontext is **mail, calendar and contacts that belong to you** – like Google Workspace or
 Microsoft 365, just on your own server: shared mailboxes like info@, a calendar for the team,
 contacts that show the mails, appointments and tasks for every customer, plus team chat with video calls and
-the company phone, on your cloud PBX or the FRITZ!Box in the office. For freelancers, trades, law firms, medical practices and
+the company phone, on your cloud phone system or the Fritzbox in the office. For freelancers, trades, law firms, medical practices and
 medium-sized companies.
 
 Every installation has its own mail server, [Stalwart](https://stalw.art); Kontext is the
@@ -32,7 +32,7 @@ A tour in pictures, made to forward to customers and colleagues, is the
 | [**Calendar and contacts**](calendar-contacts.md) | day, week, month, recurring events, invitations, colleagues' availability like in Outlook, video meeting on the appointment; customer view with latest mails and appointments, groups, vCard, shared address books |
 | [**Tasks**](tasks.md) | list and Kanban board per mailbox and project, from mails, chat and rules, recurring, reminders as push notifications, CalDAV for Thunderbird and phone |
 | [**Team chat and video calls**](chat.md) | channels per shared mailbox, direct messages, threads, mails as cards, calls, video calls and screen sharing over LiveKit |
-| [**Telephony (CTI)**](telephony.md) | Calls from your phone system (cloud PBX over SIP or FRITZ!Box) ring in Kontext with the contact, latest mail and next appointment; softphone in the browser, voicemail as mail, opening hours, call transfer, Snom desk phones, fax as PDF |
+| [**Telephony (CTI)**](telephony.md) | Calls from your phone system (cloud phone system over SIP or Fritzbox) ring in Kontext with the contact, latest mail and next appointment; softphone in the browser, voicemail as mail, opening hours, call transfer, Snom desk phones, fax as PDF |
 | [**Documents**](documents.md) | Word, Excel, PowerPoint and PDF in the browser (Schreibzeug), one folder per shared mailbox, save attachments there and attach files from there |
 | [**Encryption**](encryption.md) | OpenPGP and S/MIME in the browser, “Send confidentially” to any recipient, end-to-end encrypted chat |
 | [**AI agents (MCP)**](agents.md) | Claude & co. look up customers, mails, appointments and tasks, create drafts and invite colleagues to appointments – never send outside or delete |

@@ -1,6 +1,6 @@
 ---
 description: >-
-  Telephony in Kontext: CTI for cloud phone systems (SIP) and the FRITZ!Box – calls ring in the browser with contact, latest
+  Telephony in Kontext: CTI for cloud phone systems (SIP) and the Fritzbox – calls ring in the browser with contact, latest
   mail and next event, softphone, voicemail as mail, opening hours, call transfer,
   Snom desk phones, fax as PDF. Self-hosted with Asterisk and LiveKit.
 ---
@@ -149,8 +149,8 @@ Transferring to an outside number or to a phone on the Fritzbox, and the mobile 
 rings along, need two free lines: the one to the caller and a second one.
 
 **Does it work without a Fritzbox?** Yes: the box registers as a SIP device of an existing
-cloud phone system ([above](#bestehende-cloud-telefonanlage)); easybell has been tested, other
-providers with SIP over UDP should work the same way. The door intercom requires a Fritzbox.
+cloud phone system ([above](#bestehende-cloud-telefonanlage)); easybell has been tested; other
+providers that allow SIP over UDP should work, but are untested. The door intercom requires a Fritzbox.
 A direct SIP trunk with the provider is on the roadmap.
 
 ## What it needs { #was-es-braucht }

@@ -70,7 +70,7 @@ In brief per area; the details are on the linked page of the [documentation](htt
 | 👥 [Contacts](https://kontext.email/calendar-contacts.html#kontakte) | The customer at a glance: latest mails, next appointments, open tasks and calls |
 | ✅ [Tasks](https://kontext.email/tasks.html) | List or Kanban board per mailbox, from a mail, chat, appointment or missed call |
 | 💬 [Team chat & video](https://kontext.email/chat.html) | Channels and direct messages, text formatting, mails as cards, video calls and screen sharing on your own server |
-| 📞 [Telephony (CTI)](https://kontext.email/telephony.html) | Your existing phone system – a cloud PBX over SIP or a router with a phone system like the FRITZ!Box –, calls ring with the caller's contact, click to call, call notes and recent calls on the contact |
+| 📞 [Telephony (CTI)](https://kontext.email/telephony.html) | Your existing phone system (a cloud phone system over SIP, or a router with a built-in phone system like the Fritzbox); calls ring with the caller's contact, click to call, call notes and recent calls on the contact |
 | 🔐 [Encryption](https://kontext.email/encryption.html) | OpenPGP and S/MIME, sending confidentially to anyone, encrypted storage and backups |
 | 📄 [Documents](https://kontext.email/documents.html) | Word, Excel, PowerPoint and PDF in the browser with [Schreibzeug](https://github.com/Speicherstadt/schreibzeug) |
 | 🤖 [AI agents (MCP)](https://kontext.email/agents.html) | Claude and other agents look things up with your permissions and write drafts |
@@ -158,9 +158,9 @@ things, such as restoring deleted mails and signing in with the company account 
 <details>
 <summary><b>Does Kontext work with my phone system (CTI)?</b></summary>
 
-Yes, if it speaks SIP. A small phone box in the office registers with your phone system as an IP
-phone: with a cloud PBX (tested with easybell) or with a router that has a phone system built in,
-like the FRITZ!Box common in Germany. Calls then ring in Kontext with the caller's contact and
+Yes, if it can register a SIP device over UDP. A small phone box in the office registers with your
+phone system as an IP phone: with a cloud phone system (tested with easybell) or with a router that
+has a phone system built in, like the Fritzbox common in Germany. Calls then ring in Kontext with the caller's contact and
 latest mail; your numbers and desk phones stay. See [Telephony](https://kontext.email/telephony.html).
 </details>
 
