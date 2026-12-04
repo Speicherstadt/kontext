@@ -144,6 +144,6 @@ describe("ringing one after another", () => {
 
   it("says when a call was taken at the mobile phone", () => {
     const forwarded = call({ state: "ended", outcome: "answered", forwardedTo: "+491712345678" });
-    expect(outcomeText(forwarded, () => "", "jonas")).toBe("Am Handy angenommen (01712 345678)");
+    expect(outcomeText(forwarded, () => "", "jonas")).toBe("Am Handy angenommen (0171 2345678)");
   });
 });

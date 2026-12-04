@@ -41,9 +41,10 @@ export const toDialable = (e164: string, country = DEFAULT_COUNTRY): string =>
 export const readableNumber = (number: string, country = DEFAULT_COUNTRY): string => {
   if (!number.startsWith(`+${country}`)) return number;
   const national = `0${number.slice(country.length + 1)}`;
-  // Mobile numbers (015x–017x) after four digits, landlines after the area code is not known
-  // here: a space after the first five keeps it readable without pretending to know.
-  return `${national.slice(0, 5)} ${national.slice(5)}`;
+  // Mobile prefixes differ in length (Nummernplan mobile Dienste, Bundesnetzagentur): 016x and 017x
+  // have four digits, 015x five. Landline area codes are not known here, so they keep five.
+  const prefixLength = /^01[67]/.test(national) ? 4 : 5;
+  return `${national.slice(0, prefixLength)} ${national.slice(prefixLength)}`;
 };
 
 /**

@@ -260,7 +260,7 @@ test.describe("Telefonie über die Telefonbox", () => {
 
     // The missed call left a task on Jonas's board …
     await missed.getByRole("link", { name: "Aufgabe „Zurückrufen“ öffnen" }).click();
-    await expect(page.getByRole("article", { name: "Zurückrufen: 01717 654321" })).toBeVisible();
+    await expect(page.getByRole("article", { name: "Zurückrufen: 0171 7654321" })).toBeVisible();
     await page.goBack();
 
     await missed.getByRole("button", { name: "Zurückrufen" }).click();
@@ -379,7 +379,7 @@ test.describe("Telefonie über die Telefonbox", () => {
     await expect
       .poll(async () => (await box.state()).commands.at(-1))
       .toMatchObject({ type: "dial", number: "01712345678" });
-    const line = panel(page).getByRole("listitem").filter({ hasText: "01712 345678" });
+    const line = panel(page).getByRole("listitem").filter({ hasText: "0171 2345678" });
     await expect(line).toContainText("verbunden");
     await line.getByRole("button", { name: "Übergeben" }).click();
     await expect(panel(page)).toHaveCount(0);
