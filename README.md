@@ -2,8 +2,6 @@
 
 <h1>Kontext: the self-hosted, open-source alternative to Google Workspace and Microsoft 365</h1>
 
-<sub><i>Kontext</i> is German for “context”: the caller's last mail and next appointment, right where you need them.</sub>
-
 <a href="https://kontext.email/"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/mail-dark.png">
   <img src="docs/screenshots/mail.png" alt="Kontext in the browser: the inbox with categories, a folder per customer and a mail with a PDF preview" width="900">
@@ -39,7 +37,7 @@ No per-user fees. Made in Europe.
 
 ## Why Kontext?
 
-Google Workspace and Microsoft 365 are convenient, but every user costs money every month, and the
+*Kontext* is German for “context”. Google Workspace and Microsoft 365 are convenient, but every user costs money every month, and the
 data sits with a US corporation. Kontext feels just the same in the browser and on the phone, but
 runs on **your** server.
 
