@@ -4,7 +4,7 @@ Kontext: Web-App und kleiner Bun-Server vor dem Mailserver Stalwart (Mail, Kalen
 Server in `server/` (Bun, Hono, Better Auth, Drizzle auf SQLite), lokale Umgebung in `dev/`.
 
 Die Regeln stehen einmal: Beitragen in [`docs/mitwirken.md`](docs/mitwirken.md), Bauen in
-[`docs/development.md`](docs/development.md), beides auf Deutsch, für Menschen und Agenten. Diese Datei sagt, wo was
+[`docs/development.md`](docs/development.md), beides auf Englisch, für Menschen und Agenten. Diese Datei sagt, wo was
 steht und was nie passieren darf. Sie gilt für jeden Agenten; `CLAUDE.md` verweist nur hierher.
 
 ## Doku
@@ -58,8 +58,8 @@ Mitziehen, was die Änderung berührt, im selben Pull Request, und nur das:
 
 - die Tests (Vitest neben dem Code für reine Logik, Playwright in `e2e/` für das, was jemand tut, Desktop und
   `@phone`); ein Fehler beginnt mit einem roten Test;
-- die Seiten in `docs/`, die es beschreiben (nur Deutsch);
-- `README.md` (nur Deutsch), wenn eine Funktion, die Nutzer sehen, dazukommt, sich ändert oder wegfällt;
+- die Seiten in `docs/`, die es beschreiben (nur Englisch);
+- `README.md` (nur Englisch), wenn eine Funktion, die Nutzer sehen, dazukommt, sich ändert oder wegfällt;
 - nach einer Änderung am Aussehen die Screenshots: **Actions → Update screenshots → Run workflow** (oder
   `bun run screenshots`), dann die neuen Bilder ansehen.
 
@@ -71,10 +71,10 @@ daran ändert; vor dem Merge ein unabhängiges Review durch einen eigenen Agente
 
 ## Arbeitsweise
 
-- Deutsch für Kommentare, Doku, Commits, Pull Requests und alles, was Nutzer lesen; Bezeichner englisch. Ältere
-  Kommentare und Commits sind englisch; was man anfasst, darf deutsch werden. `README.md`, `ROADMAP.md` und `docs/`
-  nur Deutsch. Die App auf Deutsch und Englisch: Texte in `messages/de.json` und `messages/en.json` über Paraglide
-  (`m.*`), ein neuer Text in beide; Datum und Zahlen über `LOCALE` (`src/lib/locale.ts`).
+- `README.md`, `ROADMAP.md`, `CONTRIBUTING.md` und `docs/` nur auf Englisch, damit Kontext auch außerhalb
+  Deutschlands lesbar ist; Begriffe der Oberfläche wie in `messages/en.json`. Kommentare, Commits und Pull Requests
+  auf Deutsch oder Englisch; Bezeichner englisch. Die App auf Deutsch und Englisch: Texte in `messages/de.json` und
+  `messages/en.json` über Paraglide (`m.*`), ein neuer Text in beide; Datum und Zahlen über `LOCALE` (`src/lib/locale.ts`).
 - Technik nach `tech-stack.md` in firsttris/workflows; Bun ist Laufzeit und Paketmanager (Node nur im Playwright-Image).
 - Clean Code, funktional: klare Namen, kleine Funktionen, die eine Sache tun, Abhängigkeiten werden übergeben, keine
   Doppelungen, kein toter Code, Kommentare sagen warum. SOLID und Entwurfsmuster als Funktionen, Daten und Closures,
