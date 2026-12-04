@@ -299,7 +299,7 @@ for this are in [Setting up a VPS, step 9](vps.md#9-kontext-mit-quadlet-starten)
 
 **In your phone system:** The box registers there as a SIP device (an IP phone), and the numbers
 stay in the phone system. That can be a phone system in the office network, such as a FRITZ!Box, or a
-cloud phone system on the internet (tested with easybell). Create a SIP device of its own for Kontext,
+cloud phone system on the internet. Create a SIP device of its own for Kontext,
 note its username and password, and set which numbers it responds to and which one it calls with. For
 direct extensions, create another SIP device per number that responds only to that number and calls
 with it, and enter it in Kontext under “Other numbers”.
@@ -316,9 +316,8 @@ itself as soon as the box is connected and registered with the phone system.
 - **Phone system in the office network:** its IP as the registrar, with a FRITZ!Box usually
   `192.168.178.1`. A name like `fritz.box` works too: the box resolves it to IPv4 itself, because it
   also points to the FRITZ!Box's IPv6 address, and Asterisk speaks only IPv4.
-- **Cloud phone system:** the provider's registrar (with easybell `pbx.easybell.de`) and turn on
-  “Cloud phone system”. The box then speaks SIP over UDP through the router to the internet and looks
-  up the SIP DNS record (SRV) for a name without a port.
+- **Cloud phone system:** the provider's registrar and turn on “Cloud phone system”, see
+  [Telephony → Existing cloud phone system](telephony.md#bestehende-cloud-telefonanlage).
 
 **The box:** a device in the office network that is always on – a used thin client (Futro S740,
 Wyse 5070), Raspberry Pi with SSD, the company server or a NAS with Docker. Wired is best.
