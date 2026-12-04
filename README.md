@@ -27,8 +27,6 @@ No per-user fees. Made in Europe.
 🖱️ **[Try the demo](https://kontext.email/demo/)**: with sample data, in the browser, nothing to install •
 🖼️ **[Picture tour](https://kontext.email/)**
 
-<sub>The app is in German and English, switchable per device.</sub>
-
 </div>
 
 > [!WARNING]
