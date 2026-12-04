@@ -9,6 +9,9 @@ import { en, enMatch } from "./ui-text";
 /**
  * The start page (docs/index.md) shows a desktop picture per feature; on phones it shows these
  * instead, each the phone's view of the same thing. Run with `bun run screenshots`.
+ *
+ * After screenshots.spec.ts (Playwright runs the files in alphabetical order, one worker): the
+ * demo's tasks made here would otherwise show up in the desktop pictures of the inbox.
  */
 
 const inbox = (page: Page) => page.getByRole("list", { name: en("mail_inbox") });
@@ -108,7 +111,8 @@ const incomingCall = async (page: Page) => {
     const phone = page.waitForResponse(
       (response) => new URL(response.url()).pathname === "/api/phone" && response.ok(),
     );
-    await page.goto("/mail");
+    // Over the calendar: the inbox has the other pictures' mails in it by now.
+    await page.goto(`/calendar?date=${today()}`);
     await phone;
     // Petra Keller calls: the card shows her contact, company, last mail and next appointment.
     const call = await box.ring("07223 81234");

@@ -1,4 +1,4 @@
-/** What the screenshot files (screenshots.spec.ts, screenshots-start.spec.ts) share. */
+/** What the screenshot files (screenshots.spec.ts, start-page-screenshots.spec.ts) share. */
 import { type Browser, expect, type Page } from "@playwright/test";
 import { en } from "./ui-text";
 

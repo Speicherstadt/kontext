@@ -29,7 +29,7 @@ import { en, enMatch } from "./ui-text";
 
 /**
  * The pictures in the README and the docs, of the English app with the German test data. Run with
- * `bun run screenshots`; the phone pictures of the start page are in screenshots-start.spec.ts.
+ * `bun run screenshots`; the phone pictures of the start page are in start-page-screenshots.spec.ts.
  */
 
 test.describe("Screenshots @screenshots", () => {
