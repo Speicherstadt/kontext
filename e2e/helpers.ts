@@ -5,6 +5,7 @@ import { createContact, deleteContact, listAddressBooks } from "../src/jmap/cont
 import { applyDeputyPatches, loadDeputyObjects } from "../src/jmap/deputy";
 import { listPrincipals } from "../src/jmap/principals";
 import { revokePatches } from "../src/lib/deputy";
+import { either } from "./ui-text";
 
 export const STALWART = "http://127.0.0.1:28080";
 
@@ -19,9 +20,9 @@ const sessions = new Map<string, Cookie[]>();
 
 const signInWithForm = async (page: Page, user: string) => {
   await page.goto("/login");
-  await page.getByLabel("E-Mail-Adresse", { exact: true }).fill(address(user));
-  await page.getByLabel("Passwort", { exact: true }).fill(DEV_PASSWORD);
-  await page.getByRole("button", { name: "Anmelden", exact: true }).click();
+  await page.getByLabel(either("login_email")).fill(address(user));
+  await page.getByLabel(either("login_password")).fill(DEV_PASSWORD);
+  await page.getByRole("button", { name: either("login_submit") }).click();
   await expect(page).toHaveURL(/\/mail\//);
   sessions.set(user, await page.context().cookies());
 };
@@ -243,7 +244,7 @@ export const unique = (text: string) => `${text} ${Date.now().toString(36)}`;
 
 /** Types addresses into an appointment's attendee field and turns them into chips. */
 export const addAttendees = async (dialog: Locator, addresses: string) => {
-  const field = dialog.getByRole("combobox", { name: "Teilnehmer" });
+  const field = dialog.getByRole("combobox", { name: either("calendar_event_attendees") });
   await field.fill(addresses);
   await field.press("Enter");
 };
@@ -385,7 +386,7 @@ export const formatWith = async (
 ) => {
   await page.getByRole("button", { name: menu, exact: true }).click();
   await page.getByRole(role, { name: item, exact: true }).click();
-  await expect(page.getByRole("textbox", { name: "Ihre Nachricht …" })).toBeFocused();
+  await expect(page.getByRole("textbox", { name: either("mail_body_placeholder") })).toBeFocused();
 };
 
 /**
@@ -415,11 +416,11 @@ export const addSnippet = async (page: Page, title: string, body: string) => {
   await page.goto("/settings?section=snippets");
   const mine = page
     .getByRole("region")
-    .filter({ has: page.getByRole("heading", { name: "Meine Textbausteine" }) });
-  await mine.getByRole("button", { name: "Neuer Textbaustein" }).click();
-  await mine.getByLabel("Titel").fill(title);
-  await mine.getByLabel("Text").fill(body);
-  await mine.getByRole("button", { name: "Speichern" }).click();
+    .filter({ has: page.getByRole("heading", { name: either("snippets_mine") }) });
+  await mine.getByRole("button", { name: either("snippets_new") }).click();
+  await mine.getByLabel(either("snippets_title")).fill(title);
+  await mine.getByLabel(either("snippets_body")).fill(body);
+  await mine.getByRole("button", { name: either("snippets_save") }).click();
   await expect(mine.getByRole("list")).toContainText(title);
 };
 

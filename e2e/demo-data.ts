@@ -25,5 +25,16 @@ const reachableApp = async (): Promise<string> => {
   return APP;
 };
 
-export const fillDemo = async () =>
+const fillNow = async () =>
   (await fill({ app: await reachableApp(), origin: APP, stalwart: STALWART }))!;
+
+let filled: ReturnType<typeof fillNow> | undefined;
+
+/**
+ * Once per worker, for the pictures of both screenshot files: filling twice would show every task
+ * and message twice.
+ */
+export const fillDemo = () => {
+  filled ??= fillNow();
+  return filled;
+};

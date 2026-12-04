@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { DEV_PASSWORD } from "../dev/config";
 import { deliverReport } from "./delivery-report";
 import { fillDemo } from "./demo-data";
@@ -24,49 +24,32 @@ import { pairBox } from "./paired-box";
 import { giveKey } from "./pgp-key";
 import { buildingSitePng } from "./picture";
 import { printed, recordPrints } from "./printed";
+import { desktopContext, mailShown, phoneContext, shot, today } from "./screenshot-tools";
+import { en, enMatch } from "./ui-text";
 
 /**
- * The pictures in the README and the docs. Run with `bun run screenshots`. The pointer goes to
- * an empty corner first, so no row shows its hover state (the box to pick it).
+ * The pictures in the README and the docs, of the English app with the German test data. Run with
+ * `bun run screenshots`; the phone pictures of the start page are in screenshots-start.spec.ts.
  */
-const shot = async (page: Page, name: string, alsoFor?: "wide" | "narrow") => {
-  const size = page.viewportSize();
-  if (size) await page.mouse.move(size.width - 2, size.height - 2);
-  await page.screenshot({ path: `docs/screenshots/${name}.png`, animations: "disabled" });
-  // The same picture for the app's install dialog (manifest screenshots, vite.config.ts).
-  if (alsoFor) {
-    await page.screenshot({ path: `public/screenshots/${alsoFor}.png`, animations: "disabled" });
-  }
-};
-
-/** The open mail is drawn: its text, and the thumbnails of its attachments (pdf.js takes a moment). */
-const mailShown = async (page: Page) => {
-  await expect(page.frameLocator("iframe").getByText("Viele Grüße")).toBeVisible();
-  const attachments = page.getByRole("list", { name: "Anhänge" });
-  if (await attachments.count()) await expect(attachments.locator("img").first()).toBeVisible();
-};
-
-const today = () =>
-  new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(new Date());
 
 test.describe("Screenshots @screenshots", () => {
   test("Desktop", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await login(page);
     await page
-      .getByRole("list", { name: "Posteingang" })
+      .getByRole("list", { name: en("mail_inbox") })
       .getByText("Angebot Wartungsvertrag 2027")
       .click();
     await mailShown(page);
     await shot(page, "mail", "wide");
 
-    await page.getByRole("link", { name: /Antworten an Petra/ }).click();
-    await expect(page.getByLabel("Betreff")).toHaveValue(/Re:/);
+    await page.getByRole("link", { name: enMatch("mail_reply_to", { name: "Petra" }) }).click();
+    await expect(page.getByLabel(en("mail_subject"), { exact: true })).toHaveValue(/Re:/);
     await shot(page, "compose");
 
     await page.getByRole("link", { name: "info@" }).click();
     await page
-      .getByRole("list", { name: "Posteingang" })
+      .getByRole("list", { name: en("mail_inbox") })
       .getByText("Anfrage Wärmepumpe Neubau")
       .click();
     await mailShown(page);
@@ -85,16 +68,11 @@ test.describe("Screenshots @screenshots", () => {
   });
 
   test("Dunkel", async ({ browser }) => {
-    const context = await browser.newContext({
-      viewport: { width: 1440, height: 900 },
-      colorScheme: "dark",
-      locale: "de-DE",
-      timezoneId: "Europe/Berlin",
-    });
+    const context = await desktopContext(browser, { colorScheme: "dark" });
     const page = await context.newPage();
     await login(page);
     await page
-      .getByRole("list", { name: "Posteingang" })
+      .getByRole("list", { name: en("mail_inbox") })
       .getByText("Angebot Wartungsvertrag 2027")
       .click();
     await mailShown(page);
@@ -116,12 +94,12 @@ test.describe("Screenshots @screenshots", () => {
     });
     await page.reload();
     await page
-      .getByRole("list", { name: "Posteingang" })
+      .getByRole("list", { name: en("mail_inbox") })
       .getByText("Einladung: Abstimmung Elektroplanung Neubau")
       .first()
       .click();
-    await expect(page.getByRole("region", { name: "Einladung" })).toContainText(
-      "Noch nicht beantwortet",
+    await expect(page.getByRole("region", { name: en("mail_invitation") })).toContainText(
+      en("mail_invitation_open_answer"),
     );
     await shot(page, "mail-invitation");
   });
@@ -130,11 +108,11 @@ test.describe("Screenshots @screenshots", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await login(page);
     await page.goto("/settings?section=profile");
-    const card = page.getByRole("region", { name: "Angaben für die Signatur" });
-    await card.getByLabel("Position").fill("Geschäftsführer");
-    await card.getByLabel("Abteilung").fill("Kundendienst");
-    await card.getByLabel("Telefon").fill("07223 4711-10");
-    await card.getByLabel("Mobil").fill("0170 1234567");
+    const card = page.getByRole("region", { name: en("settings_signature_details") });
+    await card.getByLabel(en("settings_signature_position")).fill("Geschäftsführer");
+    await card.getByLabel(en("settings_signature_department")).fill("Kundendienst");
+    await card.getByLabel(en("settings_signature_phone")).fill("07223 4711-10");
+    await card.getByLabel(en("settings_signature_mobile")).fill("0170 1234567");
     await card.scrollIntoViewIfNeeded();
     await shot(page, "signature-details");
   });
@@ -144,11 +122,11 @@ test.describe("Screenshots @screenshots", () => {
     try {
       await login(page, "sandra");
       await page.goto("/settings?section=deputy");
-      await choose(page.getByLabel("Kollegin oder Kollege"), "Max Becker");
-      await choose(page.getByLabel("Zugriff", { exact: true }), "Bearbeiten");
-      await page.getByRole("button", { name: "Freigeben" }).click();
+      await choose(page.getByLabel(en("deputy_colleague")), "Max Becker");
+      await choose(page.getByLabel(en("deputy_level"), { exact: true }), en("sharing_edit"));
+      await page.getByRole("button", { name: en("deputy_grant"), exact: true }).click();
       await expect(
-        page.getByRole("list", { name: "Wer hat Zugriff" }).getByText("Max Becker"),
+        page.getByRole("list", { name: en("deputy_list_title") }).getByText("Max Becker"),
       ).toBeVisible();
       // The toast would cover the list.
       await expect(page.getByRole("status")).toHaveCount(0, { timeout: 10_000 });
@@ -179,14 +157,14 @@ test.describe("Screenshots @screenshots", () => {
         },
       });
       await page.goto("/settings?section=sync");
-      const card = page.getByRole("region", { name: "App-Passwörter" });
-      await card.getByLabel("Name").fill("Android Werkstatt");
-      await card.getByLabel("Dein Passwort").fill(DEV_PASSWORD);
-      await card.getByRole("button", { name: "App-Passwort erstellen" }).click();
+      const card = page.getByRole("region", { name: en("app_passwords_title") });
+      await card.getByLabel(en("app_passwords_name")).fill("Android Werkstatt");
+      await card.getByLabel(en("agents_password")).fill(DEV_PASSWORD);
+      await card.getByRole("button", { name: en("app_passwords_create") }).click();
       await expect(card.getByTestId("app-password")).toBeVisible();
       await expect(
         card.getByRole("listitem").filter({ hasText: "Thunderbird Büro" }),
-      ).toContainText("zuletzt benutzt");
+      ).toContainText(enMatch("agents_used"));
       await card.scrollIntoViewIfNeeded();
       await shot(page, "app-passwords");
     } finally {
@@ -227,7 +205,7 @@ test.describe("Screenshots @screenshots", () => {
       await login(page);
       await page.goto(`/mail/${accountId}/${folderId}`);
       await page
-        .locator('input[type="file"][aria-label="E-Mails importieren (.eml, .mbox)"]')
+        .locator(`input[type="file"][aria-label="${en("mail_import_eml")}"]`)
         .setInputFiles([
           mail("Angebot Wärmepumpe Haus Krämer", "Tue, 4 Mar 2025 09:15:00 +0100"),
           mail("Nachtrag Elektroarbeiten Bauabschnitt 2", "Fri, 14 Feb 2025 16:40:00 +0100"),
@@ -238,7 +216,7 @@ test.describe("Screenshots @screenshots", () => {
             buffer: Buffer.from([0xd0, 0xcf, 0x11, 0xe0]),
           },
         ]);
-      await expect(page.getByText("3 Mails importiert")).toBeVisible();
+      await expect(page.getByText(en("mail_import_done", { count: 3 }))).toBeVisible();
       await expect(
         page.getByRole("list", { name: "Altablage 2024" }).getByText("Abnahmeprotokoll"),
       ).toBeVisible();
@@ -261,13 +239,16 @@ test.describe("Screenshots @screenshots", () => {
     });
     await login(page);
     await page
-      .getByRole("list", { name: "Posteingang" })
+      .getByRole("list", { name: en("mail_inbox") })
       .getByText("Newsletter: Frühjahrsaktion Solarthermie")
       .click();
-    await page.getByRole("button", { name: "Löschen" }).first().click();
-    await page.getByRole("link", { name: "Papierkorb" }).click();
-    await page.getByRole("button", { name: "Papierkorb leeren" }).click();
-    await expect(page.getByRole("dialog", { name: "Papierkorb leeren?" })).toBeVisible();
+    await page
+      .getByRole("button", { name: en("mail_delete"), exact: true })
+      .first()
+      .click();
+    await page.getByRole("link", { name: en("mail_trash") }).click();
+    await page.getByRole("button", { name: en("mail_empty_trash") }).click();
+    await expect(page.getByRole("dialog", { name: `${en("mail_empty_trash")}?` })).toBeVisible();
     await shot(page, "empty-trash");
   });
 
@@ -275,34 +256,45 @@ test.describe("Screenshots @screenshots", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await login(page);
     await page
-      .getByRole("list", { name: "Posteingang" })
+      .getByRole("list", { name: en("mail_inbox") })
       .getByText("Angebot Wartungsvertrag 2027")
       .click();
     await mailShown(page);
-    await page.getByRole("button", { name: /^Sortierung:/ }).click();
-    await page.getByRole("menuitemradio", { name: "Ungelesene zuerst" }).click();
-    await page.getByRole("button", { name: "Sortierung: Ungelesene zuerst" }).click();
-    await expect(page.getByRole("menuitemradio", { name: "Ungelesene zuerst" })).toBeChecked();
+    const unread = en("mail_sort_unread");
+    await page
+      .getByRole("button", { name: new RegExp(`^${enMatch("mail_sort_label").source}`) })
+      .click();
+    await page.getByRole("menuitemradio", { name: unread }).click();
+    await page.getByRole("button", { name: en("mail_sort_label", { order: unread }) }).click();
+    await expect(page.getByRole("menuitemradio", { name: unread })).toBeChecked();
     await shot(page, "mail-sort");
   });
 
   test("Einführung", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await login(page, "jonas", { tour: true });
-    const tour = page.getByRole("dialog").filter({ hasText: /Schritt \d+ von \d+/ });
-    for (let step = 1; step < 5; step++) await tour.getByRole("button", { name: "Weiter" }).click();
-    await expect(tour.getByRole("heading", { name: "Kalender" })).toBeVisible();
+    const tour = page.getByRole("dialog").filter({ hasText: enMatch("tour_step") });
+    for (let step = 1; step < 5; step++)
+      await tour.getByRole("button", { name: en("tour_next") }).click();
+    await expect(tour.getByRole("heading", { name: en("tour_calendar_title") })).toBeVisible();
     await shot(page, "tour");
   });
 
   test("Bild in der Mail", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await login(page);
-    await page.getByRole("link", { name: "Neue Mail" }).first().click();
-    await page.getByRole("combobox", { name: "An" }).fill("m.hoffmann@schreinerei-hoffmann.test");
+    await page
+      .getByRole("link", { name: en("mail_compose") })
+      .first()
+      .click();
+    await page
+      .getByRole("combobox", { name: en("mail_to"), exact: true })
+      .fill("m.hoffmann@schreinerei-hoffmann.test");
     await page.keyboard.press("Enter");
-    await page.getByLabel("Betreff").fill("Baustelle Rheinstraße – Stand heute");
-    const body = page.getByRole("textbox", { name: "Ihre Nachricht …" });
+    await page
+      .getByLabel(en("mail_subject"), { exact: true })
+      .fill("Baustelle Rheinstraße – Stand heute");
+    const body = page.getByRole("textbox", { name: en("mail_body_placeholder") });
     await body.click();
     await page.keyboard.type("Hallo Herr Hoffmann,");
     await page.keyboard.press("Enter");
@@ -324,15 +316,18 @@ test.describe("Screenshots @screenshots", () => {
   test("Anhang vergessen", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await login(page);
-    await page.getByRole("link", { name: "Neue Mail" }).first().click();
-    await page.getByRole("combobox", { name: "An" }).fill("petra");
-    await page.getByRole("option", { name: /Petra Keller/ }).click();
-    await page.getByLabel("Betreff").fill("Angebot Wartungsvertrag 2027");
     await page
-      .getByRole("textbox", { name: "Ihre Nachricht …" })
+      .getByRole("link", { name: en("mail_compose") })
+      .first()
+      .click();
+    await page.getByRole("combobox", { name: en("mail_to"), exact: true }).fill("petra");
+    await page.getByRole("option", { name: /Petra Keller/ }).click();
+    await page.getByLabel(en("mail_subject"), { exact: true }).fill("Angebot Wartungsvertrag 2027");
+    await page
+      .getByRole("textbox", { name: en("mail_body_placeholder") })
       .fill("Hallo Frau Keller, anbei unser Angebot für den Wartungsvertrag.");
-    await page.getByRole("button", { name: "Senden", exact: true }).click();
-    await expect(page.getByRole("dialog", { name: "Anhang vergessen?" })).toBeVisible();
+    await page.getByRole("button", { name: en("mail_send"), exact: true }).click();
+    await expect(page.getByRole("dialog", { name: en("mail_attachment_forgotten") })).toBeVisible();
     await shot(page, "forgotten-attachment");
   });
 
@@ -340,13 +335,18 @@ test.describe("Screenshots @screenshots", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await login(page);
     const original = "Angebot Wartungsvertrag 2027";
-    await page.getByRole("list", { name: "Posteingang" }).getByText(original).click();
-    await page.getByRole("button", { name: "Weitere Aktionen" }).click();
-    await page.getByRole("menuitem", { name: "Als Anhang weiterleiten" }).click();
-    await page.getByRole("combobox", { name: "An" }).fill("kanzlei@steuerberatung-mueller.test");
+    await page
+      .getByRole("list", { name: en("mail_inbox") })
+      .getByText(original)
+      .click();
+    await page.getByRole("button", { name: en("mail_more") }).click();
+    await page.getByRole("menuitem", { name: en("mail_forward_eml") }).click();
+    await page
+      .getByRole("combobox", { name: en("mail_to"), exact: true })
+      .fill("kanzlei@steuerberatung-mueller.test");
     await page.keyboard.press("Enter");
     await page
-      .getByRole("textbox", { name: "Ihre Nachricht …" })
+      .getByRole("textbox", { name: en("mail_body_placeholder") })
       .fill("Hallo, anbei das Angebot als Mail für die Unterlagen.");
     await expect(page.getByText(`${original}.eml`)).toBeVisible();
     await shot(page, "forward-eml");
@@ -364,13 +364,18 @@ test.describe("Screenshots @screenshots", () => {
     );
     try {
       await page.goto("/mail");
-      await page.getByRole("link", { name: "Neue Mail" }).first().click();
-      await page.getByRole("combobox", { name: "An" }).fill("petra");
+      await page
+        .getByRole("link", { name: en("mail_compose") })
+        .first()
+        .click();
+      await page.getByRole("combobox", { name: en("mail_to"), exact: true }).fill("petra");
       await page.getByRole("option", { name: /Petra Keller/ }).click();
-      await page.getByLabel("Betreff").fill("Ihr Auftrag bei Weber Haustechnik");
-      await page.getByRole("button", { name: "Textbaustein einfügen" }).click();
+      await page
+        .getByLabel(en("mail_subject"), { exact: true })
+        .fill("Ihr Auftrag bei Weber Haustechnik");
+      await page.getByRole("button", { name: en("snippets_insert") }).click();
       await page.getByRole("menuitem", { name: title }).click();
-      const dialog = page.getByRole("dialog", { name: "Textbaustein ausfüllen" });
+      const dialog = page.getByRole("dialog", { name: en("snippets_fields_title") });
       await dialog.getByLabel("Auftragsnummer").fill("A-2027-0815");
       await dialog.getByLabel("Termin").fill("Dienstag, 8 Uhr");
       await shot(page, "snippet-fields");
@@ -392,39 +397,46 @@ test.describe("Screenshots @screenshots", () => {
     );
     await page.setViewportSize({ width: 1440, height: 900 });
     await login(page);
-    await page.getByRole("link", { name: "Neue Mail" }).first().click();
-    await page.getByRole("combobox", { name: "An" }).fill("petra");
-    await page.getByRole("option", { name: /Petra Keller/ }).click();
-    await page.getByLabel("Betreff").fill("Termin Heizungswartung");
     await page
-      .getByRole("textbox", { name: "Ihre Nachricht …" })
+      .getByRole("link", { name: en("mail_compose") })
+      .first()
+      .click();
+    await page.getByRole("combobox", { name: en("mail_to"), exact: true }).fill("petra");
+    await page.getByRole("option", { name: /Petra Keller/ }).click();
+    await page.getByLabel(en("mail_subject"), { exact: true }).fill("Termin Heizungswartung");
+    await page
+      .getByRole("textbox", { name: en("mail_body_placeholder") })
       .fill(
         "Hallo Frau Keller,\nwir kommen am Dienstag gegen 9 Uhr zur Wartung Ihrer Heizung.\nViele Grüße\nJonas Weber",
       );
-    await expect(page.getByRole("region", { name: "Pflichtangaben der Firma" })).toBeVisible();
+    await expect(page.getByRole("region", { name: en("mail_legal_footer") })).toBeVisible();
     await shot(page, "legal-footer");
     // No draft left behind.
-    await page.getByRole("button", { name: "Verwerfen" }).click();
+    await page.getByRole("button", { name: en("mail_discard") }).click();
   });
 
   test("Antwort an", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await login(page);
-    await page.getByRole("link", { name: "Neue Mail" }).first().click();
-    await page.getByRole("combobox", { name: "An", exact: true }).fill("petra");
-    await page.getByRole("option", { name: /Petra Keller/ }).click();
-    await page.getByRole("button", { name: "Antwort an" }).click();
-    await page.getByRole("combobox", { name: "Antwort an" }).fill(address("info"));
-    await page.keyboard.press("Enter");
-    await page.getByLabel("Betreff").fill("Angebot Wartungsvertrag 2027");
     await page
-      .getByRole("textbox", { name: "Ihre Nachricht …" })
+      .getByRole("link", { name: en("mail_compose") })
+      .first()
+      .click();
+    await page.getByRole("combobox", { name: en("mail_to"), exact: true }).fill("petra");
+    await page.getByRole("option", { name: /Petra Keller/ }).click();
+    const replyTo = en("mail_reply_to_field");
+    await page.getByRole("button", { name: replyTo, exact: true }).click();
+    await page.getByRole("combobox", { name: replyTo, exact: true }).fill(address("info"));
+    await page.keyboard.press("Enter");
+    await page.getByLabel(en("mail_subject"), { exact: true }).fill("Angebot Wartungsvertrag 2027");
+    await page
+      .getByRole("textbox", { name: en("mail_body_placeholder") })
       .fill(
         "Hallo Frau Keller,\nIhre Antwort geht direkt an unser Büro, dort ist immer jemand erreichbar.\nViele Grüße\nJonas Weber",
       );
     await shot(page, "reply-to");
     // No draft left behind.
-    await page.getByRole("button", { name: "Verwerfen" }).click();
+    await page.getByRole("button", { name: en("mail_discard") }).click();
   });
 
   // Switched on for this page only (externalHintOn): the setting at the server stays as it is.
@@ -433,16 +445,16 @@ test.describe("Screenshots @screenshots", () => {
     await externalHintOn(page, { partners: ["braun-steuer.test"] });
     await login(page);
     await page
-      .getByRole("list", { name: "Posteingang" })
+      .getByRole("list", { name: en("mail_inbox") })
       .getByText("Angebot Wartungsvertrag 2027")
       .click();
     await mailShown(page);
-    await page.getByRole("link", { name: /Antworten an Petra/ }).click();
+    await page.getByRole("link", { name: enMatch("mail_reply_to", { name: "Petra" }) }).click();
     await page
-      .getByRole("textbox", { name: "Ihre Nachricht …" })
+      .getByRole("textbox", { name: en("mail_body_placeholder") })
       .fill("Hallo Frau Keller, Halle 2 nehmen wir mit auf. Viele Grüße, Jonas Weber");
-    await page.getByRole("button", { name: "Senden", exact: true }).click();
-    await expect(page.getByRole("dialog", { name: "An externe Empfänger senden?" })).toBeVisible();
+    await page.getByRole("button", { name: en("mail_send"), exact: true }).click();
+    await expect(page.getByRole("dialog", { name: en("mail_external_ask") })).toBeVisible();
     await shot(page, "external-hint");
   });
 
@@ -460,26 +472,40 @@ test.describe("Screenshots @screenshots", () => {
     await read;
     await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 200)));
     await page.clock.fastForward("14:15");
-    const question = page.getByRole("dialog", { name: "Angemeldet bleiben?" });
+    const question = page.getByRole("dialog", { name: en("idle_title") });
     await expect(question).toBeVisible();
     await shot(page, "idle-logout");
     // Kept signed in: the worker's next test reuses this session.
-    await question.getByRole("button", { name: "Angemeldet bleiben" }).click();
+    await question.getByRole("button", { name: en("idle_stay") }).click();
   });
 
   test("Erinnerung je Kalender", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await login(page);
     await page.goto("/calendar");
-    await page.getByRole("button", { name: "Kalender verwalten" }).first().click();
     await page
-      .getByRole("dialog", { name: "Kalender verwalten" })
-      .getByRole("button", { name: "Erinnerung: Mein Kalender" })
+      .getByRole("button", { name: en("calendar_manage") })
+      .first()
       .click();
-    const defaults = page.getByRole("dialog", { name: "Erinnerung für „Mein Kalender“" });
-    await choose(defaults.getByLabel("Termine mit Uhrzeit"), "30 Minuten vorher");
-    await choose(defaults.getByLabel("Ganztägige Termine"), "1 Tag vorher");
-    await choose(defaults.getByLabel("Erinnern per").last(), "Mail");
+    await page
+      .getByRole("dialog", { name: en("calendar_manage") })
+      .getByRole("button", { name: `${en("calendar_default_reminder")}: ${en("calendar_mine")}` })
+      .click();
+    const defaults = page.getByRole("dialog", {
+      name: en("calendar_default_reminder_title", { name: en("calendar_mine") }),
+    });
+    await choose(
+      defaults.getByLabel(en("calendar_default_reminder_timed")),
+      en("calendar_reminder_minutes", { count: 30 }),
+    );
+    await choose(
+      defaults.getByLabel(en("calendar_default_reminder_all_day")),
+      en("calendar_reminder_day"),
+    );
+    await choose(
+      defaults.getByLabel(en("calendar_reminder_how")).last(),
+      en("calendar_reminder_email"),
+    );
     await page.mouse.move(1, 1);
     await shot(page, "calendar-default-reminder");
   });
@@ -502,7 +528,11 @@ test.describe("Screenshots @screenshots", () => {
       await login(page);
       await page.goto(`/calendar?view=month&date=${today()}`);
       await expect(page.getByRole("link", { name: "Helga Brandt (61)" })).toBeVisible();
-      await expect(page.getByRole("checkbox", { name: "Geburtstage anzeigen" })).toBeChecked();
+      await expect(
+        page.getByRole("checkbox", {
+          name: en("calendar_show", { name: en("calendar_birthdays") }),
+        }),
+      ).toBeChecked();
       await shot(page, "birthdays");
     } finally {
       await Promise.all(birthdays.map((birthday) => birthday.remove()));
@@ -514,33 +544,35 @@ test.describe("Screenshots @screenshots", () => {
     await login(page);
     await page.getByRole("link", { name: "Lieferanten" }).click();
     await page.getByRole("list", { name: "Lieferanten" }).getByText("Lieferschein 48211").click();
-    const attachments = page.getByRole("list", { name: "Anhänge" });
-    await expect(
-      attachments.getByRole("button", { name: "Lieferschein-48211.pdf ansehen" }).locator("img"),
-    ).toBeVisible();
+    const attachments = page.getByRole("list", { name: en("mail_attachments") });
+    const pdf = en("mail_attachment_view", { name: "Lieferschein-48211.pdf" });
+    await expect(attachments.getByRole("button", { name: pdf }).locator("img")).toBeVisible();
     await shot(page, "winmail");
   });
 
   test("Formatierung beim Schreiben", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await login(page);
-    await page.getByRole("link", { name: "Neue Mail" }).first().click();
-    await page.getByRole("combobox", { name: "An" }).fill("petra");
+    await page
+      .getByRole("link", { name: en("mail_compose") })
+      .first()
+      .click();
+    await page.getByRole("combobox", { name: en("mail_to"), exact: true }).fill("petra");
     await page.getByRole("option", { name: /Petra Keller/ }).click();
-    await page.getByLabel("Betreff").fill("Preise Wartung 2027");
-    await page.getByRole("textbox", { name: "Ihre Nachricht …" }).click();
+    await page.getByLabel(en("mail_subject"), { exact: true }).fill("Preise Wartung 2027");
+    await page.getByRole("textbox", { name: en("mail_body_placeholder") }).click();
     await page.keyboard.type("Hallo Frau Keller,");
     await page.keyboard.press("Enter");
     await page.keyboard.type("hier die Preise für ");
-    await formatWith(page, "Textfarbe", "Blau", "menuitemradio");
-    await page.getByRole("button", { name: "Fett" }).click();
+    await formatWith(page, en("fmt_color"), en("fmt_color_blue"), "menuitemradio");
+    await page.getByRole("button", { name: en("fmt_bold") }).click();
     await page.keyboard.type("2027");
-    await page.getByRole("button", { name: "Fett" }).click();
-    await formatWith(page, "Textfarbe", "Automatisch", "menuitemradio");
+    await page.getByRole("button", { name: en("fmt_bold") }).click();
+    await formatWith(page, en("fmt_color"), en("fmt_color_auto"), "menuitemradio");
     await page.keyboard.type(":");
     await page.keyboard.press("Enter");
-    await formatWith(page, "Tabelle", "Tabelle einfügen (3 × 3)");
-    await formatWith(page, "Tabelle", "Kopfzeile an/aus");
+    await formatWith(page, en("fmt_table"), en("fmt_table_insert"));
+    await formatWith(page, en("fmt_table"), en("fmt_table_header"));
     for (const cell of ["Leistung", "2026", "2027", "Wartung Heizung", "189 €", "199 €"]) {
       await page.keyboard.type(cell);
       await page.keyboard.press("Tab");
@@ -549,9 +581,9 @@ test.describe("Screenshots @screenshots", () => {
     await page.keyboard.press("Tab");
     await page.keyboard.type("95 €");
     await page.keyboard.press("Tab");
-    await formatWith(page, "Hintergrundfarbe", "Gelb", "menuitemradio");
+    await formatWith(page, en("fmt_highlight"), en("fmt_highlight_yellow"), "menuitemradio");
     await page.keyboard.type("95 €");
-    await page.getByRole("button", { name: "Hintergrundfarbe" }).click();
+    await page.getByRole("button", { name: en("fmt_highlight") }).click();
     await page.mouse.move(1, 1);
     await shot(page, "compose-formatting");
   });
@@ -561,11 +593,11 @@ test.describe("Screenshots @screenshots", () => {
     await login(page);
     await page.goto(`/calendar?event=new&start=${today()}T14:00`);
     const dialog = page.getByRole("dialog");
-    await dialog.getByLabel("Titel").fill("Wartung Heizung Becker");
-    await dialog.getByLabel("Ort").fill("Lindenweg 12, Bühl");
-    await choose(dialog.getByLabel("Erinnerung"), "1 Tag vorher");
-    await choose(dialog.getByLabel("Erinnern per"), "Mail");
-    await dialog.getByLabel("Erinnerung").scrollIntoViewIfNeeded();
+    await dialog.getByLabel(en("calendar_event_title")).fill("Wartung Heizung Becker");
+    await dialog.getByLabel(en("calendar_event_location")).fill("Lindenweg 12, Bühl");
+    await choose(dialog.getByLabel(en("calendar_reminder")), en("calendar_reminder_day"));
+    await choose(dialog.getByLabel(en("calendar_reminder_how")), en("calendar_reminder_email"));
+    await dialog.getByLabel(en("calendar_reminder")).scrollIntoViewIfNeeded();
     await shot(page, "event-reminder");
   });
 
@@ -575,8 +607,10 @@ test.describe("Screenshots @screenshots", () => {
     await page.goto(`/calendar?date=${today()}`);
     await page.locator(`[data-day="${today()}"]`).getByText("Baubesprechung Hoffmann").click();
     const dialog = page.getByRole("dialog");
-    await dialog.getByRole("button", { name: "Duplizieren" }).click();
-    await expect(dialog.getByLabel("Titel")).toHaveValue("Baubesprechung Hoffmann");
+    await dialog.getByRole("button", { name: en("calendar_duplicate") }).click();
+    await expect(dialog.getByLabel(en("calendar_event_title"))).toHaveValue(
+      "Baubesprechung Hoffmann",
+    );
     await shot(page, "event-duplicate");
   });
 
@@ -586,14 +620,19 @@ test.describe("Screenshots @screenshots", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await login(page);
     await page.goto("/calendar");
-    await page.getByRole("button", { name: "Kalender verwalten" }).first().click();
-    const dialog = page.getByRole("dialog", { name: "Kalender verwalten" });
-    await dialog.getByLabel("Adresse des Kalenders").fill(web.url);
-    await dialog.getByLabel("Name", { exact: true }).fill("Schulferien Bühl");
-    await dialog.getByRole("button", { name: "Abonnieren" }).click();
-    await expect(dialog.getByRole("list", { name: "Kalender abonnieren" })).toBeVisible();
-    await dialog.getByLabel("Adresse des Kalenders").fill("webcal://abfall.buehl.de/termine.ics");
-    await dialog.getByLabel("Name", { exact: true }).fill("Müllabfuhr");
+    await page
+      .getByRole("button", { name: en("calendar_manage") })
+      .first()
+      .click();
+    const dialog = page.getByRole("dialog", { name: en("calendar_manage") });
+    const url = dialog.getByLabel(en("calendar_subscription_url"));
+    const name = dialog.getByLabel(en("calendar_subscription_name"), { exact: true });
+    await url.fill(web.url);
+    await name.fill("Schulferien Bühl");
+    await dialog.getByRole("button", { name: en("calendar_subscribe"), exact: true }).click();
+    await expect(dialog.getByRole("list", { name: en("calendar_subscriptions") })).toBeVisible();
+    await url.fill("webcal://abfall.buehl.de/termine.ics");
+    await name.fill("Müllabfuhr");
     await page.mouse.move(1, 1);
     await shot(page, "calendar-subscriptions");
     web.close();
@@ -647,15 +686,22 @@ test.describe("Screenshots @screenshots", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await login(page);
     await page.goto("/calendar");
-    await page.getByRole("button", { name: "Kalender verwalten" }).first().click();
-    const dialog = page.getByRole("dialog", { name: "Kalender verwalten" });
-    await dialog.getByLabel("Datei (.ics)", { exact: true }).setInputFiles({
+    await page
+      .getByRole("button", { name: en("calendar_manage") })
+      .first()
+      .click();
+    const dialog = page.getByRole("dialog", { name: en("calendar_manage") });
+    await dialog.getByLabel(en("calendar_import_file"), { exact: true }).setInputFiles({
       name: "richter-termine.ics",
       mimeType: "text/calendar",
       buffer: Buffer.from(ics),
     });
-    await expect(dialog.getByText("4 neu, 1 schon vorhanden")).toBeVisible();
-    await dialog.getByRole("button", { name: "Übernehmen" }).scrollIntoViewIfNeeded();
+    await expect(
+      dialog.getByText(en("calendar_import_summary", { fresh: 4, known: 1 })),
+    ).toBeVisible();
+    await dialog
+      .getByRole("button", { name: en("calendar_import_submit"), exact: true })
+      .scrollIntoViewIfNeeded();
     await shot(page, "calendar-ics-import");
   });
 
@@ -663,9 +709,16 @@ test.describe("Screenshots @screenshots", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await login(page);
     await page.goto(`/calendar?date=${today()}&view=agenda`);
-    await page.getByRole("list", { name: "Liste" }).getByText("Teambesprechung").nth(1).click();
-    await page.getByRole("dialog").getByRole("button", { name: "Bearbeiten" }).click();
-    await page.getByRole("dialog").getByLabel("Dieser und alle folgenden").check();
+    await page
+      .getByRole("list", { name: en("calendar_agenda"), exact: true })
+      .getByText("Teambesprechung")
+      .nth(1)
+      .click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: en("contacts_edit") })
+      .click();
+    await page.getByRole("dialog").getByLabel(en("calendar_scope_following")).check();
     await shot(page, "series-following");
   });
 
@@ -677,7 +730,7 @@ test.describe("Screenshots @screenshots", () => {
       page.locator(`[data-day="${today()}"]`).getByText("Baubesprechung Hoffmann"),
     ).toBeVisible();
     await recordPrints(page);
-    await page.getByRole("button", { name: "Drucken" }).click();
+    await page.getByRole("button", { name: en("calendar_print") }).click();
     await expect.poll(async () => (await printed(page)).length).toBe(1);
     // The sheet as on landscape A4 at 96 dpi; the page's margin (@page) drawn as padding.
     const sheet = await (
@@ -690,14 +743,7 @@ test.describe("Screenshots @screenshots", () => {
   });
 
   test("Handy", async ({ browser }) => {
-    const context = await browser.newContext({
-      viewport: { width: 390, height: 844 },
-      deviceScaleFactor: 2,
-      isMobile: true,
-      hasTouch: true,
-      locale: "de-DE",
-      timezoneId: "Europe/Berlin",
-    });
+    const context = await phoneContext(browser);
     const page = await context.newPage();
     await login(page);
     await expect(page.getByText("Angebot Wartungsvertrag 2027")).toBeVisible();
@@ -712,14 +758,7 @@ test.describe("Screenshots @screenshots", () => {
   });
 
   test("Wischen am Handy", async ({ browser }) => {
-    const context = await browser.newContext({
-      viewport: { width: 390, height: 844 },
-      deviceScaleFactor: 2,
-      isMobile: true,
-      hasTouch: true,
-      locale: "de-DE",
-      timezoneId: "Europe/Berlin",
-    });
+    const context = await phoneContext(browser);
     const page = await context.newPage();
     await login(page);
     const line = page.getByRole("link", { name: /Angebot Wartungsvertrag 2027/ });
@@ -744,36 +783,39 @@ test.describe("Screenshots @screenshots", () => {
   });
 
   test("Verfügbarkeit, Vertraulich, Firma", async ({ browser }) => {
-    const context = await browser.newContext({
-      viewport: { width: 1440, height: 900 },
-      locale: "de-DE",
-      timezoneId: "Europe/Berlin",
-    });
+    const context = await desktopContext(browser);
     const page = await context.newPage();
     await login(page);
 
     await page.goto(`/calendar?date=${today()}&event=new&start=${today()}T14:00`);
     const meeting = page.getByRole("dialog");
-    await meeting.getByLabel("Titel").fill("Abnahme Badsanierung Hoffmann");
+    await meeting.getByLabel(en("calendar_event_title")).fill("Abnahme Badsanierung Hoffmann");
     await addAttendees(meeting, "anna@weber-haustechnik.test, sandra@weber-haustechnik.test");
-    await expect(meeting.getByRole("region", { name: "Verfügbarkeit" })).toBeVisible();
+    await expect(meeting.getByRole("region", { name: en("availability_title") })).toBeVisible();
     await shot(page, "availability");
 
-    // "Vertraulich senden" needs the sender's own key (as in e2e/secure.spec.ts).
+    // "Send confidentially" needs the sender's own key (as in e2e/secure.spec.ts).
     await giveKey(page, "jonas");
     await page.goto("/mail");
     // From the customer's folder, so the list beside it shows his mails.
     await page.getByRole("link", { name: "Hoffmann", exact: true }).click();
     await expect(page.getByText("Re: Badsanierung Obergeschoss").first()).toBeVisible();
-    await page.getByRole("link", { name: "Neue Mail" }).first().click();
-    await page.getByRole("combobox", { name: "An" }).fill("markus.hoffmann@example.test");
-    await page.keyboard.press(",");
-    await page.getByLabel("Betreff").fill("Ihre Rechnung Badsanierung");
     await page
-      .getByRole("textbox", { name: "Ihre Nachricht …" })
+      .getByRole("link", { name: en("mail_compose") })
+      .first()
+      .click();
+    await page
+      .getByRole("combobox", { name: en("mail_to"), exact: true })
+      .fill("markus.hoffmann@example.test");
+    await page.keyboard.press(",");
+    await page.getByLabel(en("mail_subject"), { exact: true }).fill("Ihre Rechnung Badsanierung");
+    await page
+      .getByRole("textbox", { name: en("mail_body_placeholder") })
       .fill("Guten Tag Herr Hoffmann,\n\nanbei Ihre Rechnung über die Badsanierung.");
-    await page.getByRole("button", { name: "Vertraulich senden" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "per Link mit Code" })).toBeVisible();
+    await page.getByRole("button", { name: en("pgp_send_toggle") }).click();
+    await expect(
+      page.getByRole("status").filter({ hasText: en("secure_note_link") }),
+    ).toBeVisible();
     await shot(page, "confidential");
 
     await page.goto("/settings?section=employees");
@@ -783,28 +825,29 @@ test.describe("Screenshots @screenshots", () => {
   });
 
   test("Regeln", async ({ page }) => {
-    type Rule = { field: "Absender" | "Betreff"; value: string; folder?: string; read?: boolean };
+    type Rule = { field: string; value: string; folder?: string; read?: boolean };
+    const [sender, subject] = [en("rules_field_from"), en("rules_field_subject")];
     const rules: Rule[] = [
-      { field: "Absender", value: "kanzlei-brandt.test", folder: "Steuerberater" },
-      { field: "Betreff", value: "Lieferschein", folder: "Lieferanten", read: true },
-      { field: "Absender", value: "newsletter@", read: true },
+      { field: sender, value: "kanzlei-brandt.test", folder: "Steuerberater" },
+      { field: subject, value: "Lieferschein", folder: "Lieferanten", read: true },
+      { field: sender, value: "newsletter@", read: true },
     ];
     await page.setViewportSize({ width: 1440, height: 900 });
     await login(page);
     await page.goto("/settings?section=rules");
-    const list = page.getByRole("list", { name: "Regeln" });
+    const list = page.getByRole("list", { name: en("settings_rules") });
     try {
       for (const rule of rules) {
-        await page.getByRole("button", { name: "Neue Regel" }).click();
-        const dialog = page.getByRole("dialog", { name: "Neue Regel" });
-        await choose(dialog.getByLabel("Feld"), rule.field);
-        await dialog.getByLabel("Wert").fill(rule.value);
+        await page.getByRole("button", { name: en("rules_add") }).click();
+        const dialog = page.getByRole("dialog", { name: en("rules_new_title") });
+        await choose(dialog.getByLabel(en("rules_field")), rule.field);
+        await dialog.getByLabel(en("rules_value")).fill(rule.value);
         if (rule.folder) {
-          await dialog.getByLabel("In Ordner verschieben").check();
-          await choose(dialog.getByLabel("Ordner wählen"), rule.folder);
+          await dialog.getByLabel(en("rules_action_move")).check();
+          await choose(dialog.getByLabel(en("rules_choose_folder")), rule.folder);
         }
-        if (rule.read) await dialog.getByLabel("Als gelesen markieren").check();
-        await dialog.getByRole("button", { name: "Regel speichern" }).click();
+        if (rule.read) await dialog.getByLabel(en("rules_action_read")).check();
+        await dialog.getByRole("button", { name: en("rules_save") }).click();
         await expect(dialog).toBeHidden();
       }
       // Loaded afresh, without the notices of saving.
@@ -817,12 +860,12 @@ test.describe("Screenshots @screenshots", () => {
         const row = page.getByRole("button", { name: new RegExp(rule.value) });
         if (!(await row.count())) continue;
         await row.first().click();
-        const dialog = page.getByRole("dialog", { name: "Regel bearbeiten" });
-        await dialog.getByRole("button", { name: "Regel löschen" }).click();
-        await dialog.getByRole("button", { name: "Wirklich löschen?" }).click();
+        const dialog = page.getByRole("dialog", { name: en("rules_edit_title") });
+        await dialog.getByRole("button", { name: en("rules_delete") }).click();
+        await dialog.getByRole("button", { name: en("rules_delete_really") }).click();
         await expect(dialog).toBeHidden();
       }
-      await expect(page.getByText("Noch keine Regeln.")).toBeVisible();
+      await expect(page.getByText(en("rules_empty"))).toBeVisible();
     }
   });
 
@@ -830,11 +873,11 @@ test.describe("Screenshots @screenshots", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await login(page);
     await page.goto("/settings?section=company-smime");
-    const remove = page.getByRole("button", { name: "Kontext Test-CA entfernen" });
+    const remove = page.getByRole("button", {
+      name: en("company_smime_remove", { name: "Kontext Test-CA" }),
+    });
     try {
-      await page
-        .getByLabel("Zertifikat einer Stelle hinzufügen")
-        .setInputFiles("e2e/smime-ca/root.pem");
+      await page.getByLabel(en("company_smime_add")).setInputFiles("e2e/smime-ca/root.pem");
       await expect(remove).toBeVisible();
       // Loaded afresh, without the notice of adding.
       await page.reload();
@@ -852,11 +895,7 @@ test.describe("Screenshots @screenshots", () => {
 
   test("Aufgaben und Chat", async ({ browser }) => {
     const { channelId, infoBoard } = await fillDemo();
-    const context = await browser.newContext({
-      viewport: { width: 1440, height: 900 },
-      locale: "de-DE",
-      timezoneId: "Europe/Berlin",
-    });
+    const context = await desktopContext(browser);
     const page = await context.newPage();
     await login(page);
     await page.goto("/tasks");
@@ -867,35 +906,32 @@ test.describe("Screenshots @screenshots", () => {
     await shot(page, "tasks-board");
     await page.goto(`/chat?channel=${encodeURIComponent(channelId)}`);
     await expect(
-      page.getByRole("list", { name: "Nachrichten" }).getByText("Passt, ich messe morgen früh"),
+      page
+        .getByRole("list", { name: en("chat_messages") })
+        .getByText("Passt, ich messe morgen früh"),
     ).toBeVisible();
     await shot(page, "chat");
 
     // Any emoji: the picker behind "+" beside the newest message.
     const newest = page
-      .getByRole("list", { name: "Nachrichten" })
+      .getByRole("list", { name: en("chat_messages") })
       .locator("[data-message]")
       .filter({ hasText: "Passt, ich messe morgen früh" });
     await newest.hover();
-    await newest.getByRole("button", { name: "Reagieren" }).click();
-    await page.getByRole("button", { name: "Weitere Emojis" }).click();
-    await expect(page.getByRole("searchbox", { name: "Emoji suchen" })).toBeVisible();
+    await newest.getByRole("button", { name: en("chat_react"), exact: true }).click();
+    await page.getByRole("button", { name: en("emoji_more") }).click();
+    await expect(page.getByRole("searchbox", { name: en("emoji_search") })).toBeVisible();
     await shot(page, "chat-emoji");
     await context.close();
 
-    const phone = await browser.newContext({
-      viewport: { width: 390, height: 844 },
-      deviceScaleFactor: 2,
-      isMobile: true,
-      hasTouch: true,
-      locale: "de-DE",
-      timezoneId: "Europe/Berlin",
-    });
+    const phone = await phoneContext(browser);
     const handy = await phone.newPage();
     await login(handy);
     await handy.goto(`/chat?channel=${encodeURIComponent(channelId)}`);
     await expect(
-      handy.getByRole("list", { name: "Nachrichten" }).getByText("Passt, ich messe morgen früh"),
+      handy
+        .getByRole("list", { name: en("chat_messages") })
+        .getByText("Passt, ich messe morgen früh"),
     ).toBeVisible();
     await shot(handy, "phone-chat");
     await phone.close();
@@ -909,9 +945,9 @@ test.describe("Screenshots @screenshots", () => {
     await expect(page.getByRole("heading", { name: "Petra Keller" })).toBeVisible();
     // Only picked, nothing changed: the seed's contacts stay for the other pictures.
     for (const name of ["Sabine Braun", "Markus Hoffmann", "Petra Keller"])
-      await page.getByRole("checkbox", { name: `${name} auswählen` }).click();
-    await expect(page.getByText("3 ausgewählt")).toBeVisible();
-    await page.getByRole("list", { name: "Gruppen" }).scrollIntoViewIfNeeded();
+      await page.getByRole("checkbox", { name: en("contacts_select", { name }) }).click();
+    await expect(page.getByText(en("mail_selected", { count: 3 }))).toBeVisible();
+    await page.getByRole("list", { name: en("contacts_groups") }).scrollIntoViewIfNeeded();
     await shot(page, "contacts-bulk");
   });
 
@@ -922,15 +958,15 @@ test.describe("Screenshots @screenshots", () => {
     try {
       await page.goto("/mail");
       await page
-        .getByRole("list", { name: "Posteingang" })
+        .getByRole("list", { name: en("mail_inbox") })
         .getByText("Angebot Wartungsvertrag 2027")
         .click();
       await mailShown(page);
       // Petra Keller calls: the card shows her contact, company, last mail and next appointment.
       const call = await box.ring("07223 81234");
-      await expect(page.getByRole("dialog", { name: "Anruf von Petra Keller" })).toContainText(
-        "Keller Elektro GmbH",
-      );
+      await expect(
+        page.getByRole("dialog", { name: en("phone_incoming", { name: "Petra Keller" }) }),
+      ).toContainText("Keller Elektro GmbH");
       await shot(page, "phone-call");
       await box.hangup(call);
     } finally {
@@ -953,12 +989,12 @@ test.describe("Screenshots @screenshots", () => {
     });
     await login(page);
     await page
-      .getByRole("list", { name: "Posteingang" })
+      .getByRole("list", { name: en("mail_inbox") })
       .getByText("Delivery Status Notification")
       .first()
       .click();
-    await expect(page.getByRole("region", { name: "Zustellbericht" })).toContainText(
-      "Nicht zugestellt an p.keller@keller-elektro.test",
+    await expect(page.getByRole("region", { name: en("mail_dsn_report") })).toContainText(
+      enMatch("mail_dsn_failed", { name: "p.keller@keller-elektro.test" }),
     );
     await shot(page, "dsn");
   });
@@ -974,12 +1010,15 @@ test.describe("Screenshots @screenshots", () => {
     });
     try {
       await login(page);
-      await page.getByRole("link", { name: "Alle Posteingänge" }).click();
+      await page.getByRole("link", { name: en("mail_all_inboxes") }).click();
       for (const subject of [own, shared]) {
-        await page.getByRole("checkbox", { name: `„${subject}“ auswählen` }).click();
+        await page.getByRole("checkbox", { name: en("mail_select", { subject }) }).click();
       }
-      await page.getByRole("button", { name: "Wiedervorlage" }).click();
-      await expect(page.getByRole("menuitem", { name: /^Morgen 08:00/ })).toBeVisible();
+      await page.getByRole("button", { name: en("mail_snooze") }).click();
+      const tomorrow = enMatch("mail_later_tomorrow", { time: "08:00" });
+      await expect(
+        page.getByRole("menuitem", { name: new RegExp(`^${tomorrow.source}`) }),
+      ).toBeVisible();
       await shot(page, "snooze-many");
       await page.keyboard.press("Escape");
     } finally {
@@ -1023,9 +1062,14 @@ test.describe("Screenshots @screenshots", () => {
     try {
       await page.goto("/settings?section=employees");
       await page.getByRole("button", { name: /^Anna Weber/ }).click();
-      await page.getByRole("dialog").getByRole("button", { name: "Regeln" }).click();
+      await page
+        .getByRole("dialog")
+        .getByRole("button", { name: en("rules_open") })
+        .click();
       await expect(
-        page.getByRole("dialog", { name: "Regeln von Anna Weber" }).getByRole("listitem"),
+        page
+          .getByRole("dialog", { name: en("rules_employee_title", { name: "Anna Weber" }) })
+          .getByRole("listitem"),
       ).toHaveCount(2);
       await shot(page, "employee-rules");
     } finally {

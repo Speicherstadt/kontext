@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import { expect, type Page } from "@playwright/test";
+import { either } from "./ui-text";
 
 /**
  * Jonas' phone line with a fake box (dev/fake-box.ts) paired to it, for the pictures:
@@ -7,19 +8,18 @@ import { expect, type Page } from "@playwright/test";
  */
 export const pairBox = async (page: Page, controlPort: number) => {
   await page.goto("/settings?section=phone");
-  const line = page.getByRole("region", { name: "Anmeldung an der Telefonanlage" });
-  await line.getByLabel("Benutzername").fill("kontext620");
-  await line.getByLabel("Kennwort").fill("geheim");
-  await line.getByRole("button", { name: "Speichern" }).click();
-  const ring = page.getByRole("region", { name: "Wer klingelt" });
+  const line = page.getByRole("region", { name: either("phone_line") });
+  await line.getByLabel(either("phone_line_username")).fill("kontext620");
+  await line.getByLabel(either("phone_line_password")).fill("geheim");
+  await line.getByRole("button", { name: either("company_save") }).click();
+  const ring = page.getByRole("region", { name: either("phone_ring") });
   await ring.getByLabel("Jonas Weber").check();
-  await ring.getByRole("button", { name: "Speichern" }).click();
-  const boxes = page.getByRole("region", { name: "Telefonbox" });
-  await boxes.getByRole("button", { name: "Box koppeln" }).click();
-  const code = (await boxes.getByText(/^Kopplungscode: /).textContent())!.replace(
-    "Kopplungscode: ",
-    "",
-  );
+  await ring.getByRole("button", { name: either("company_save") }).click();
+  const boxes = page.getByRole("region", { name: either("phone_box") });
+  await boxes.getByRole("button", { name: either("phone_box_pair") }).click();
+  // "Kopplungscode: ABCD-EFGH" or "Pairing code: ABCD-EFGH": the code is the last word.
+  const shown = (await boxes.getByText(either("phone_box_code")).textContent())!;
+  const code = shown.slice(shown.lastIndexOf(" ") + 1);
   const control = `http://127.0.0.1:${controlPort}`;
   const box = spawn("bun", [
     "dev/fake-box.ts",
