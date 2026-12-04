@@ -1,57 +1,57 @@
 ---
 description: >-
-  Kontext: Mail, Kalender, Kontakte, Aufgaben, Team-Chat und Telefonie (CTI) auf dem eigenen
-  Server – eine selbst gehostete Alternative zu Google Workspace und Microsoft 365 für kleine
-  Betriebe, mit Stalwart als Mailserver. DSGVO, Open Source (AGPL).
+  Kontext: mail, calendar, contacts, tasks, team chat and telephony (CTI) on your own
+  server – a self-hosted alternative to Google Workspace and Microsoft 365 for small
+  businesses, with Stalwart as the mail server. GDPR (DSGVO), open source (AGPL).
 ---
 
-# Kontext – Mail, Kalender, Chat und Telefonie auf dem eigenen Server
+# Kontext – mail, calendar, chat and telephony on your own server
 
-Kontext ist **Mail, Kalender und Kontakte, die dir gehören** – wie Google Workspace oder
-Microsoft 365, nur auf dem eigenen Server: gemeinsame Postfächer wie info@, ein Kalender fürs Team,
-Kontakte, die zu jedem Kunden Mails, Termine und Aufgaben zeigen, dazu Team-Chat mit Videocalls und
-das Firmentelefon an der Fritzbox. Für Freelancer, Handwerk, Kanzleien, Praxen und den
-Mittelstand.
+Kontext is **mail, calendar and contacts that belong to you** – like Google Workspace or
+Microsoft 365, just on your own server: shared mailboxes like info@, a calendar for the team,
+contacts that show the mails, appointments and tasks for every customer, plus team chat with video calls and
+the company phone on the Fritzbox. For freelancers, trades, law firms, medical practices and
+medium-sized companies.
 
-Jede Installation hat ihren eigenen Mailserver [Stalwart](https://stalw.art); Kontext ist die
-Oberfläche im Browser und am Handy (installierbar als App) und spricht mit Stalwart über JMAP.
-Die Daten bleiben auf dem eigenen Server – DSGVO, nichts geht beim Austritt verloren, keine Kosten pro
-Benutzer. Thunderbird, Outlook, iPhone und Android verbinden sich weiter per IMAP, SMTP, CalDAV und
+Every installation has its own mail server, [Stalwart](https://stalw.art); Kontext is the
+interface in the browser and on the phone (installable as an app) and talks to Stalwart over JMAP.
+The data stays on your own server – GDPR (DSGVO), nothing is lost when someone leaves, no per-user
+fees. Thunderbird, Outlook, iPhone and Android keep connecting over IMAP, SMTP, CalDAV and
 CardDAV.
 
-Einen Rundgang in Bildern, gemacht zum Weiterschicken an Kunden und Kollegen, ist die
-[Startseite](index.md).
+A tour in pictures, made to forward to customers and colleagues, is the
+[start page](index.md).
 
-![Kontext im Browser: Posteingang mit gemeinsamen Postfächern info@ und rechnung@, Kategorien und geöffneter Mail](screenshots/mail.png)
+![Kontext in the browser: inbox with the shared mailboxes info@ and rechnung@, categories and an open mail](screenshots/mail.png)
 
-## Was drin ist
+## What's inside { #was-drin-ist }
 
 | | |
 | --- | --- |
-| [**Mail**](mail.md) | gemeinsame Postfächer, alle Posteingänge in einer Liste, Kategorien und Regeln fürs Team, Suche wie in Gmail, Wiedervorlage, später senden, Textbausteine, Gmail und GMX abrufen und als diese Adresse senden, Warnung vor gefälschten Absendern |
-| [**Kalender und Kontakte**](calendar-contacts.md) | Tag, Woche, Monat, Serien, Einladungen, Verfügbarkeit der Kollegen wie in Outlook, Videobesprechung am Termin; Kunden-Ansicht mit letzten Mails und Terminen, Gruppen, vCard, geteilte Adressbücher |
-| [**Aufgaben**](tasks.md) | Liste und Kanban-Board pro Postfach und Projekt, aus Mails, Chat und Regeln, wiederkehrend, Erinnerungen als Push, CalDAV für Thunderbird und Handy |
-| [**Team-Chat und Videocalls**](chat.md) | Kanäle pro gemeinsamem Postfach, Direktnachrichten, Threads, Mails als Karten, Anrufe, Videocalls und Bildschirm teilen über LiveKit |
-| [**Telefonie (CTI)**](telephony.md) | Fritzbox-Anrufe klingeln in Kontext mit Kontakt, letzter Mail und nächstem Termin; Softphone im Browser, Mailbox als Mail, Öffnungszeiten, Weitervermitteln, Snom-Tischtelefone, Fax als PDF |
-| [**Dokumente**](documents.md) | Word, Excel, PowerPoint und PDF im Browser (Schreibzeug), ein Ordner pro gemeinsamem Postfach, Anhänge ablegen und anhängen |
-| [**Verschlüsselung**](encryption.md) | OpenPGP und S/MIME im Browser, „Vertraulich senden“ an jeden Empfänger, Ende-zu-Ende verschlüsselter Chat |
-| [**KI-Agenten (MCP)**](agents.md) | Claude & Co. schlagen Kunden, Mails, Termine und Aufgaben nach legen Entwürfe an und laden Kollegen zu Terminen ein – nie nach draußen senden oder löschen |
-| [**Firmenverwaltung und Umzug**](company.md) | Mitarbeiter, gemeinsame Postfächer mit Rechten, Abwesenheit mit Vertretung, Austritt, Umzug von Microsoft 365, Gmail, Outlook (PST) |
-| [**App, Handy und Konto**](app.md) | als App installierbar am PC, unter Android und am iPhone; Benachrichtigungen auch bei geschlossener App; am Handy jede Ansicht als eigener Bildschirm mit Tab-Leiste (welche Apps darin stehen, wählt man selbst); hell und dunkel, Anmeldung mit Code |
-| [**Barrierefreiheit**](accessibility.md) | Ziel WCAG 2.2 AA (EN 301 549, BITV 2.0): Screenreader, Tastatur, Kontraste, weniger Bewegung; jede Seite automatisch mit axe geprüft |
+| [**Mail**](mail.md) | shared mailboxes, all inboxes in one list, categories and rules for the team, search like in Gmail, follow-up, send later, snippets, fetch Gmail and GMX and send as that address, warning about forged senders |
+| [**Calendar and contacts**](calendar-contacts.md) | day, week, month, recurring events, invitations, colleagues' availability like in Outlook, video meeting on the appointment; customer view with latest mails and appointments, groups, vCard, shared address books |
+| [**Tasks**](tasks.md) | list and Kanban board per mailbox and project, from mails, chat and rules, recurring, reminders as push notifications, CalDAV for Thunderbird and phone |
+| [**Team chat and video calls**](chat.md) | channels per shared mailbox, direct messages, threads, mails as cards, calls, video calls and screen sharing over LiveKit |
+| [**Telephony (CTI)**](telephony.md) | Fritzbox calls ring in Kontext with the contact, latest mail and next appointment; softphone in the browser, voicemail as mail, opening hours, call transfer, Snom desk phones, fax as PDF |
+| [**Documents**](documents.md) | Word, Excel, PowerPoint and PDF in the browser (Schreibzeug), one folder per shared mailbox, save attachments there and attach files from there |
+| [**Encryption**](encryption.md) | OpenPGP and S/MIME in the browser, “Send confidentially” to any recipient, end-to-end encrypted chat |
+| [**AI agents (MCP)**](agents.md) | Claude & co. look up customers, mails, appointments and tasks, create drafts and invite colleagues to appointments – never send outside or delete |
+| [**Company admin and migration**](company.md) | employees, shared mailboxes with permissions, out of office with a deputy, leaving employees, migration from Microsoft 365, Gmail, Outlook (PST) |
+| [**App, phone and account**](app.md) | installable as an app on the PC, on Android and on the iPhone; notifications even when the app is closed; on the phone every view as its own screen with a tab bar (you choose which apps it holds); light and dark, sign-in with a code |
+| [**Accessibility**](accessibility.md) | target WCAG 2.2 AA (EN 301 549, BITV 2.0): screen readers, keyboard, contrast, reduced motion; every page checked automatically with axe |
 
-## Betrieb
+## Running it { #betrieb }
 
-Ein Server pro Firma: ein kleiner VPS (etwa bei IONOS oder Hetzner, ab rund 5 € im Monat) oder
-ein Rechner im eigenen Haus, mit Docker oder Podman. Kontext, Stalwart und Caddy starten mit einer
-Docker-Compose-Datei; Anrufe (LiveKit), Telefonie und Dokumente schaltet man dazu, wenn man sie
-braucht. Backups gehen verschlüsselt mit Restic auf S3 mit Object Lock.
+One server per company: a small VPS (for example at IONOS or Hetzner, from about €5 a month) or
+a machine in your own building, with Docker or Podman. Kontext, Stalwart and Caddy start with one
+Docker Compose file; calls (LiveKit), telephony and documents are added when you
+need them. Backups go encrypted with Restic to S3 with Object Lock.
 → [Installation](installation.md)
 
-## Wie es weitergeht
+## What's next { #wie-es-weitergeht }
 
-Was als Nächstes kommt und welche Punkte noch offen sind, steht in der
-[Roadmap](https://github.com/Speicherstadt/kontext/blob/main/ROADMAP.md); was sich in jeder Version
-geändert hat, im [Changelog](https://github.com/Speicherstadt/kontext/blob/main/CHANGELOG.md).
+What comes next and which points are still open is in the
+[roadmap](https://github.com/Speicherstadt/kontext/blob/main/ROADMAP.md); what changed in each version
+is in the [changelog](https://github.com/Speicherstadt/kontext/blob/main/CHANGELOG.md).
 
-Weiter: [Installation](installation.md) · [Architektur](architecture.md) · [Entwicklung](development.md)
+Next: [Installation](installation.md) · [Architecture](architecture.md) · [Development](development.md)

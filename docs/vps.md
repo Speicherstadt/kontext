@@ -1,79 +1,79 @@
 ---
 description: >-
-  Einen neuen VPS für Kontext einrichten: SSH nur mit Schlüssel, Mail-Sperre und Reverse DNS beim
-  Anbieter, Podman und Quadlet, DNS bei Cloudflare, Firewall mit nftables, Stalwart ohne
-  Oberfläche, Backup auf Cloudflare R2, Mail umstellen, automatische Updates.
+  Set up a new VPS for Kontext: SSH with keys only, mail block and reverse DNS at the
+  provider, Podman and Quadlet, DNS at Cloudflare, firewall with nftables, Stalwart without
+  the web interface, backup to Cloudflare R2, mail switchover, automatic updates.
 ---
 
-# VPS einrichten – erste Schritte
+# Setting up a VPS – first steps
 
-Bevor Kontext auf einen neuen Server kommt ([Installation](installation.md)), wird der Zugang
-abgesichert: Anmeldung nur noch mit SSH-Schlüssel, kein Passwort-Login mehr. Die Beispiele
-gehen von einem frischen Debian/Ubuntu-VPS aus (etwa bei netcup) mit der IP `203.0.113.10`.
+Before Kontext goes onto a new server ([Installation](installation.md)), access is
+secured: sign-in only with an SSH key, no more password login. The examples
+assume a fresh Debian/Ubuntu VPS (for example at netcup) with the IP `203.0.113.10`.
 
-Was wo passiert:
+What happens where:
 
-| Schritt                         | Wo                     |
+| Step                            | Where                  |
 | ------------------------------- | ---------------------- |
-| 1. Root-Passwort setzen         | Kundenbereich des Anbieters |
-| 2. Schlüssel auf den Server     | eigener Rechner        |
-| 3. Kurzname in `~/.ssh/config`  | eigener Rechner        |
-| 4. Passwort-Login abschalten    | Server                 |
-| 5. Mail-Sperre aufheben         | Kundenbereich des Anbieters |
-| 6. Podman installieren          | Server                 |
-| 7. DNS bei Cloudflare           | Cloudflare und Server  |
+| 1. Set the root password        | Provider's customer area |
+| 2. Key onto the server          | your own computer      |
+| 3. Short name in `~/.ssh/config` | your own computer     |
+| 4. Turn off password login      | Server                 |
+| 5. Lift the mail block          | Provider's customer area |
+| 6. Install Podman               | Server                 |
+| 7. DNS at Cloudflare            | Cloudflare and server  |
 | 8. Firewall                     | Server                 |
-| 9. Kontext mit Quadlet starten  | Server                 |
-| 10. Stalwart ohne Oberfläche einrichten | Server         |
-| 11. Backup auf Cloudflare R2    | Cloudflare und Server  |
-| 12. Mail umstellen              | Cloudflare und Server  |
-| 13. Zugangsdaten sichern        | Passwortmanager        |
-| 14. Automatische Updates        | Server                 |
+| 9. Start Kontext with Quadlet   | Server                 |
+| 10. Set up Stalwart without the web interface | Server   |
+| 11. Backup to Cloudflare R2     | Cloudflare and server  |
+| 12. Switch over mail            | Cloudflare and server  |
+| 13. Store the credentials       | Password manager       |
+| 14. Automatic updates           | Server                 |
 
-## 1. Root-Passwort setzen
+## 1. Set the root password { #1-root-passwort-setzen }
 
-Ein neuer VPS lässt sich oft noch nicht anmelden: `ssh root@…` endet mit **Permission denied**.
-Dann ist für `root` noch kein (oder ein unbekanntes) Passwort gesetzt. Bei netcup im
-Server Control Panel unter *Server → Zugang* ein neues Root-Passwort setzen, danach geht es:
+You often can't sign in to a new VPS yet: `ssh root@…` ends with **Permission denied**.
+Then `root` has no password set yet (or one you don't know). At netcup, set a new root password
+in the Server Control Panel under *Server → Access*; after that it works:
 
 ```bash
 ssh root@203.0.113.10
 ```
 
-Klappt es immer noch nicht, zeigt `ssh -v root@203.0.113.10` in der Zeile
-`Authentications that can continue:`, was der Server erlaubt. Steht dort nur `publickey`, ist
-der Passwort-Login schon aus. Als Notzugang bleibt die Konsole des Anbieters (bei netcup
-*Bildschirm*); sie ist ein lokaler Login und braucht kein SSH.
+If it still doesn't work, `ssh -v root@203.0.113.10` shows what the server allows in the line
+`Authentications that can continue:`. If it only says `publickey`, password login is
+already off. The provider's console remains as emergency access (at netcup
+*Screen*); it is a local login and doesn't need SSH.
 
-## 2. Schlüssel auf den Server
+## 2. Key onto the server { #2-schlussel-auf-den-server }
 
-Auf dem **eigenen Rechner**. Noch keinen Schlüssel? Einen anlegen:
+On **your own computer**. No key yet? Create one:
 
 ```bash
 ssh-keygen -t ed25519 -f ~/.ssh/privat_ed25519
 ```
 
-Den öffentlichen Teil auf den Server kopieren – `ssh-copy-id` fragt ein letztes Mal nach dem
-Root-Passwort und hängt den Schlüssel an `~/.ssh/authorized_keys` auf dem Server an:
+Copy the public part to the server – `ssh-copy-id` asks for the root password one last time
+and appends the key to `~/.ssh/authorized_keys` on the server:
 
 ```bash
 ssh-copy-id -i ~/.ssh/privat_ed25519.pub root@203.0.113.10
 ```
 
-Ohne `ssh-copy-id` (Windows, PowerShell):
+Without `ssh-copy-id` (Windows, PowerShell):
 
 ```powershell
 type $env:USERPROFILE\.ssh\privat_ed25519.pub | ssh root@203.0.113.10 "mkdir -p ~/.ssh && cat >> ~/.ssh/authorized_keys"
 ```
 
 !!! tip "Keybund"
-    Mit [Keybund](https://github.com/firsttris/keybund) geht das auch ohne Terminal: Server
-    anlegen, Schlüssel zuordnen, **Add key**, dann **Test**.
+    With [Keybund](https://github.com/firsttris/keybund) you can do this without a terminal too: add the
+    server, assign the key, **Add key**, then **Test**.
 
-## 3. Kurzname in `~/.ssh/config`
+## 3. Short name in `~/.ssh/config` { #3-kurzname-in-sshconfig }
 
-Wer mehrere Schlüssel hat, gibt den richtigen fest vor – sonst probiert `ssh` alle durch und der
-Server bricht mit *Too many authentication failures* ab. Auf dem **eigenen Rechner** in
+If you have several keys, specify the right one – otherwise `ssh` tries them all and the
+server aborts with *Too many authentication failures*. On **your own computer** in
 `~/.ssh/config`:
 
 ```
@@ -84,139 +84,139 @@ Host kunde-vps
     IdentitiesOnly yes
 ```
 
-Danach reicht `ssh kunde-vps`. Prüfen, dass es **ohne Passwortabfrage** reinkommt, bevor es
-weitergeht.
+After that, `ssh kunde-vps` is enough. Check that it gets in **without a password prompt** before
+you continue.
 
-## 4. Passwort-Login abschalten
+## 4. Turn off password login { #4-passwort-login-abschalten }
 
-Auf dem **Server**. Die angemeldete Sitzung offen lassen, bis eine neue Anmeldung mit Schlüssel
-geklappt hat.
+On the **server**. Keep the signed-in session open until a new sign-in with the key
+has worked.
 
-Eine eigene Datei unter `sshd_config.d/` anlegen (eine Zeile, zum Kopieren):
+Create a separate file under `sshd_config.d/` (one line, for copying):
 
 ```bash
 printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin prohibit-password\n' > /etc/ssh/sshd_config.d/00-keyonly.conf
 ```
 
-Das `00-` im Namen ist wichtig: Bei `sshd` gilt der **erste** gefundene Wert, und viele Images
-bringen eine `50-cloud-init.conf` mit `PasswordAuthentication yes` mit, die sonst gewinnen würde.
+The `00-` in the name matters: for `sshd` the **first** value found wins, and many images
+ship a `50-cloud-init.conf` with `PasswordAuthentication yes` that would otherwise win.
 
-Prüfen, neu starten und kontrollieren:
+Test, restart and check:
 
 ```bash
 sshd -t && systemctl restart ssh && sshd -T | grep -Ei 'passwordauth|permitroot'
 ```
 
-Erwartet:
+Expected:
 
 ```
 permitrootlogin without-password
 passwordauthentication no
 ```
 
-Zum Schluss aus einem **zweiten Terminal** `ssh kunde-vps` – kommt die Anmeldung durch, ist der
-Server nur noch mit Schlüssel erreichbar.
+Finally, from a **second terminal**, `ssh kunde-vps` – if the sign-in gets through, the
+server can only be reached with a key.
 
-!!! note "Ausgesperrt?"
-    Über die Konsole des Anbieters mit dem Root-Passwort anmelden,
-    `rm /etc/ssh/sshd_config.d/00-keyonly.conf && systemctl restart ssh`, Schritt 2 wiederholen.
+!!! note "Locked out?"
+    Sign in through the provider's console with the root password,
+    `rm /etc/ssh/sshd_config.d/00-keyonly.conf && systemctl restart ssh`, repeat step 2.
 
-## 5. Mail-Sperre aufheben
+## 5. Lift the mail block { #5-mail-sperre-aufheben }
 
-Ein neuer netcup-VPS darf keine Mails verschicken: Die Firewall im Server Control Panel bringt die
-Regelgruppe **„netcup Mail block“** mit, die ausgehend die Ports **25, 465 und 587** verwirft.
-Kontext braucht alle drei: Stalwart stellt über 25 an andere Mailserver zu, und verbundene
-externe Postfächer (Gmail, GMX …) versenden über 465 oder 587 (`server/external/smtp.ts`).
+A new netcup VPS isn't allowed to send mail: the firewall in the Server Control Panel comes with the
+rule group **“netcup Mail block”**, which drops outgoing ports **25, 465 and 587**.
+Kontext needs all three: Stalwart delivers to other mail servers over 25, and connected
+external mailboxes (Gmail, GMX …) send over 465 or 587 (`server/external/smtp.ts`).
 
-Im Server Control Panel unter *Server → Firewall* die Gruppe **„netcup Mail block“ löschen** und
-speichern. Eingehend lässt die Firewall dort alles durch; abgeschottet wird auf dem Server selbst.
+In the Server Control Panel under *Server → Firewall*, **delete the group “netcup Mail block”** and
+save. Incoming, the firewall there lets everything through; the lockdown happens on the server itself.
 
-Prüfen auf dem **Server** (kann ein paar Minuten dauern, bis die Freigabe greift):
+Check on the **server** (it can take a few minutes for the change to take effect):
 
 ```bash
 timeout 5 bash -c 'echo > /dev/tcp/gmail-smtp-in.l.google.com/25' && echo offen || echo gesperrt
 ```
 
-Den **Reverse-DNS** (PTR) setzt man bei netcup nicht im Server Control Panel, sondern im
-**Customer Control Panel** unter *Produkte → (der Server) → rDNS*: bei der IPv4-Adresse als
-Hostname den Namen des Mailservers (`mail.firma.de`), *Hostname ändern*. Ohne passenden PTR landen
-Mails schnell im Spam. IPv6 braucht keinen Eintrag: Die Container haben nur IPv4, Stalwart
-verschickt über die IPv4-Adresse. Prüfen: `dig +short -x 203.0.113.10`.
+At netcup you don't set the **reverse DNS** (PTR) in the Server Control Panel but in the
+**Customer Control Panel** under *Products → (the server) → rDNS*: for the IPv4 address, enter the
+mail server's name (`mail.firma.de`) as hostname, *Change hostname*. Without a matching PTR, mail
+quickly ends up in spam. IPv6 doesn't need an entry: the containers only have IPv4, Stalwart
+sends over the IPv4 address. Check: `dig +short -x 203.0.113.10`.
 
-## 6. Podman installieren
+## 6. Install Podman { #6-podman-installieren }
 
-Kontext läuft mit Podman und Quadlet: Jeder Dienst ist eine systemd-Unit, startet mit dem Server
-und braucht keinen Daemon. Die Dateien liegen in `deploy/quadlet/`. Auf dem **Server**:
+Kontext runs with Podman and Quadlet: each service is a systemd unit, starts with the server
+and needs no daemon. The files are in `deploy/quadlet/`. On the **server**:
 
 ```bash
 apt-get update && apt-get install -y git podman
 git clone https://github.com/Speicherstadt/kontext /opt/kontext
 ```
 
-Debian 13 bringt Podman 5.4 mit, Quadlet ist dabei. Docker nicht zusätzlich installieren: Es legt
-eigene Firewall-Regeln an, die sich mit Podmans Netz in die Quere kommen. War es schon drauf, mit
-`apt-get purge docker-ce docker-ce-cli containerd.io docker-compose-plugin` entfernen und die
-übrig gebliebenen Tabellen löschen (`nft list tables` zeigt sie, `nft delete table ip nat` usw.).
+Debian 13 ships Podman 5.4, Quadlet included. Don't install Docker as well: it creates
+its own firewall rules that get in the way of Podman's network. If it was already there, remove it with
+`apt-get purge docker-ce docker-ce-cli containerd.io docker-compose-plugin` and delete the
+leftover tables (`nft list tables` shows them, `nft delete table ip nat` etc.).
 
-## 7. DNS bei Cloudflare
+## 7. DNS at Cloudflare { #7-dns-bei-cloudflare }
 
-Liegt die Domain bei Cloudflare, bekommt der Server einen **API-Token**: Stalwart holt damit sein
-Zertifikat für `mail.firma.de` (ACME DNS-01, siehe [Installation](installation.md#3-stalwart-einrichten)),
-und die Einträge lassen sich vom Server aus setzen.
+If the domain is at Cloudflare, the server gets an **API token**: Stalwart uses it to fetch its
+certificate for `mail.firma.de` (ACME DNS-01, see [Installation](installation.md#3-stalwart-einrichten)),
+and the records can be set from the server.
 
-Im Cloudflare-Dashboard unter *Profil → API Tokens → Create Token* die Vorlage **„Edit zone DNS“**:
+In the Cloudflare dashboard under *Profile → API Tokens → Create Token*, the template **“Edit zone DNS”**:
 
-- *Zone Resources*: nur die eine Zone (`firma.de`), nicht alle Zonen des Kontos;
-- *Client IP Address Filtering*: die IPv4-Adresse des Servers und sein IPv6-Netz (`…::/64`) –
-  dann taugt der Token nirgends sonst etwas;
-- *TTL*: kein Ablauf, Stalwart erneuert das Zertifikat alle paar Wochen.
+- *Zone Resources*: only the one zone (`firma.de`), not all zones of the account;
+- *Client IP Address Filtering*: the server's IPv4 address and its IPv6 network (`…::/64`) –
+  then the token is useless anywhere else;
+- *TTL*: no expiry, Stalwart renews the certificate every few weeks.
 
-Den Token auf dem Server nur für root lesbar ablegen:
+Store the token on the server, readable only by root:
 
 ```bash
 umask 077 && nano /root/.cloudflare-token
 ```
 
-Prüfen und die vorhandenen Einträge ansehen:
+Test it and look at the existing records:
 
 ```bash
 T=$(cat /root/.cloudflare-token)
 curl -s -H "Authorization: Bearer $T" "https://api.cloudflare.com/client/v4/zones?name=firma.de" \
-  | grep -o '"id":"[a-f0-9]\{32\}"' | head -1        # die Zonen-ID
+  | grep -o '"id":"[a-f0-9]\{32\}"' | head -1        # the zone ID
 curl -s -H "Authorization: Bearer $T" "https://api.cloudflare.com/client/v4/zones/<zonen-id>/dns_records"
 ```
 
-Läuft die Mail der Domain bisher über **Cloudflare Email Routing** (MX auf
-`route1.mx.cloudflare.net` …), bleibt das bis zum Schluss so: Erst wenn der Server läuft, wird
-Email Routing abgeschaltet und der MX umgestellt.
+If the domain's mail currently runs through **Cloudflare Email Routing** (MX pointing to
+`route1.mx.cloudflare.net` …), that stays until the very end: only once the server is running is
+Email Routing turned off and the MX switched over.
 
-Für den Server zuerst nur die A-Einträge, alle **DNS only** (graue Wolke), auf die IP des Servers:
-`kontext`, `mail`, `dokumente`, `mta-sts` und `openpgpkey`. Die Website und die bisherige Mail
-bleiben davon unberührt.
+For the server, first only the A records, all **DNS only** (gray cloud), pointing to the server's IP:
+`kontext`, `mail`, `dokumente`, `mta-sts` and `openpgpkey`. The website and the existing mail
+are not affected.
 
-Prüfen (nach ein paar Minuten bei allen Resolvern; der des Anbieters merkt sich ein „gibt es
-nicht“ von vorher etwas länger):
+Check (after a few minutes at all resolvers; the provider's resolver remembers an earlier
+“doesn't exist” a bit longer):
 
 ```bash
 apt-get install -y bind9-dnsutils
 for n in kontext mail dokumente mta-sts openpgpkey; do dig +short $n.firma.de @1.1.1.1; done
 ```
 
-Die Einträge **vor** dem ersten Start anlegen und warten, bis auch der Server selbst sie auflöst
-(`getent hosts kontext.firma.de`): Hat er vorher schon gefragt, merkt sich der Resolver des
-Anbieters das „gibt es nicht“ bis zu 30 Minuten (bei Cloudflare), und Schreibzeug findet Kontext
-beim Start nicht.
+Create the records **before** the first start and wait until the server itself resolves them too
+(`getent hosts kontext.firma.de`): if it already asked before, the provider's resolver remembers
+the “doesn't exist” for up to 30 minutes (at Cloudflare), and Schreibzeug doesn't find Kontext
+at startup.
 
-## 8. Firewall
+## 8. Firewall { #8-firewall }
 
-Von außen soll den Server selbst nur SSH erreichen. Die Ports der Container (Web, Mail, Anrufe)
-leitet Podman weiter (netavark: DNAT, dann *forward*); sie laufen nicht durch die Eingangskette
-des Servers und brauchen dort keine Regel. **Kein ufw**: Es verwirft weitergeleitete Pakete und
-damit die Container-Ports. Stattdessen nftables, in `/etc/nftables.conf`:
+From outside, only SSH should reach the server itself. Podman forwards the containers' ports
+(web, mail, calls) (netavark: DNAT, then *forward*); they don't pass through the server's input
+chain and need no rule there. **No ufw**: it drops forwarded packets and
+with them the container ports. Use nftables instead, in `/etc/nftables.conf`:
 
 ```
 #!/usr/sbin/nft -f
-# Kein "flush ruleset": das würfe auch Podmans Regeln weg.
+# No "flush ruleset": that would also throw away Podman's rules.
 table inet hostfw
 delete table inet hostfw
 
@@ -228,7 +228,7 @@ table inet hostfw {
 		iif lo accept
 		meta l4proto { icmp, ipv6-icmp } accept
 		tcp dport 22 accept
-		# Container fragen Podmans DNS (aardvark) am Gateway der Bridge
+		# Containers query Podman's DNS (aardvark) at the bridge gateway
 		iifname "podman*" accept
 	}
 }
@@ -238,14 +238,14 @@ table inet hostfw {
 nft -c -f /etc/nftables.conf && nft -f /etc/nftables.conf && systemctl enable --now nftables
 ```
 
-Die angemeldete SSH-Sitzung offen lassen und aus einem zweiten Terminal prüfen, dass `ssh`
-weiter geht.
+Keep the signed-in SSH session open and check from a second terminal that `ssh`
+still works.
 
-## 9. Kontext mit Quadlet starten
+## 9. Start Kontext with Quadlet { #9-kontext-mit-quadlet-starten }
 
-Jeder Dienst bekommt nur seine eigenen Einstellungen, in einer Datei unter `/opt/kontext/deploy/`,
-nur für root lesbar (sie stehen in `.gitignore`). Die Geheimnisse für LiveKit und Schreibzeug als
-hex, weil das LiveKit-Geheimnis auch in YAML steht:
+Each service only gets its own settings, in a file under `/opt/kontext/deploy/`,
+readable only by root (they are in `.gitignore`). The secrets for LiveKit and Schreibzeug as
+hex, because the LiveKit secret also appears in YAML:
 
 ```bash
 cd /opt/kontext/deploy && umask 077
@@ -262,16 +262,16 @@ echo "STALWART_BLOB_KEY=$(openssl rand -base64 32)" > stalwart.env
 umask 022
 ```
 
-`stalwart.env` hält den [Speicherschlüssel](installation.md#speicher-verschlusseln), mit dem Stalwart
-Mails und Dateien verschlüsselt; ihn in den Passwortmanager ([Schritt 13](#13-zugangsdaten-sichern)).
+`stalwart.env` holds the [storage key](installation.md#speicher-verschlusseln) that Stalwart uses to
+encrypt mail and files; put it in the password manager ([step 13](#13-zugangsdaten-sichern)).
 
-`SIP_CONFIG_BODY` steht in einer Zeile (YAML in Klammerschreibweise): Eine Env-Datei kennt keine
-Werte über mehrere Zeilen.
+`SIP_CONFIG_BODY` is on one line (YAML in flow style): an env file doesn't support
+values spanning several lines.
 
-Die Quadlet-Dateien kopieren und Domain und Let's-Encrypt-Adresse eintragen (Quadlet setzt keine
-Variablen ein) – in den `.container`-Dateien und in den eben geschriebenen `kontext.env` und
-`schreibzeug.env`, die die Beispiel-Domain auch enthalten. Die Telefonbox (`kontext-box.container`)
-läuft im Büro, nicht hier:
+Copy the Quadlet files and fill in your domain and Let's Encrypt address (Quadlet doesn't
+substitute variables) – in the `.container` files and in the `kontext.env` and
+`schreibzeug.env` you just wrote, which also contain the example domain. The phone box (`kontext-box.container`)
+runs in the office, not here:
 
 ```bash
 cp quadlet/*.network quadlet/*.container /etc/containers/systemd/
@@ -281,14 +281,14 @@ cd /etc/containers/systemd
 sed -i 's/firma\.de/meinefirma.de/g' *.container
 sed -i 's/^Environment=ACME_EMAIL=.*/Environment=ACME_EMAIL=admin@meinefirma.de/' caddy.container
 sed -i 's|^#EnvironmentFile=|EnvironmentFile=|' stalwart.container
-grep -h 'firma\.de' *.container /opt/kontext/deploy/*.env   # jede Zeile nennt jetzt die eigene Domain
+grep -h 'firma\.de' *.container /opt/kontext/deploy/*.env   # every line now names your own domain
 systemctl daemon-reload
 ```
 
-Jedes `sed` nur einmal laufen lassen: `meinefirma.de` enthält selbst `firma.de`.
+Run each `sed` only once: `meinefirma.de` itself contains `firma.de`.
 
-Images laden und starten. Mit dem Server starten sie danach von selbst (`[Install]` in jeder
-Datei):
+Pull the images and start. After that they start with the server on their own (`[Install]` in each
+file):
 
 ```bash
 for i in $(grep -h '^Image=' *.container | cut -d= -f2); do podman pull $i; done
@@ -296,34 +296,34 @@ systemctl start unbound stalwart redis livekit livekit-sip kontext schreibzeug c
 podman ps
 ```
 
-Caddy holt die Zertifikate gleich beim Start (`podman logs caddy`). Findet Schreibzeug Kontext
-beim Start nicht (DNS noch nicht da, Kontext startet noch), steht in seinem Log
-`Discovery fetch failed … Provider skipped` und in Kontexts `Schreibzeug antwortet nicht`: harmlos,
-Better Auth fragt beim ersten „Anmelden mit Kontext“ erneut (`retryDiscovery` in
-`better-auth/plugins/generic-oauth`), ein Neustart ist nicht nötig. Im Log von Stalwart steht das
-vorläufige Admin-Passwort (`podman logs stalwart`). Stalwarts Verwaltung ist nur auf dem Server
-selbst erreichbar; vom eigenen Rechner über einen Tunnel, dann `http://localhost:8080` im Browser:
+Caddy fetches the certificates right at startup (`podman logs caddy`). If Schreibzeug doesn't find
+Kontext at startup (DNS not there yet, Kontext still starting), its log shows
+`Discovery fetch failed … Provider skipped` and Kontext's shows `Schreibzeug antwortet nicht`: harmless,
+Better Auth asks again on the first “Anmelden mit Kontext” (“Sign in with Kontext”) (`retryDiscovery` in
+`better-auth/plugins/generic-oauth`), no restart needed. Stalwart's log contains the
+temporary admin password (`podman logs stalwart`). Stalwart's admin interface can only be reached on the server
+itself; from your own computer through a tunnel, then `http://localhost:8080` in the browser:
 
 ```bash
 ssh -L 8080:127.0.0.1:8080 kunde-vps
 ```
 
-Danach weiter mit [Stalwart einrichten](installation.md#3-stalwart-einrichten) – in der
-Oberfläche oder wie unten direkt auf dem Server.
+Then continue with [Setting up Stalwart](installation.md#3-stalwart-einrichten) – in the
+web interface or, as below, directly on the server.
 
-## 10. Stalwart ohne Oberfläche einrichten
+## 10. Set up Stalwart without the web interface { #10-stalwart-ohne-oberflache-einrichten }
 
-Alles aus [Stalwart einrichten](installation.md#3-stalwart-einrichten) geht auch über Stalwarts
-Verwaltungs-API (JMAP, `x:<Objekt>/get|set`, die Objekte in
-`crates/registry/src/schema/structs.rs` von Stalwart), auf dem Server gegen `127.0.0.1:8080`.
+Everything from [Setting up Stalwart](installation.md#3-stalwart-einrichten) also works through Stalwart's
+management API (JMAP, `x:<Objekt>/get|set`, the objects in Stalwart's
+`crates/registry/src/schema/structs.rs`), on the server against `127.0.0.1:8080`.
 
-!!! danger "Stalwart schreibt sonst selbst ins DNS"
-    Mit Cloudflare-Token bei der Ersteinrichtung legt Stalwart **MX, SPF (`mx -all`) und DMARC
-    (`p=reject`)** an und stellt damit die Mail der Domain sofort auf den neuen Server um – auch
-    wenn sie noch woanders läuft. Darum die Ersteinrichtung ohne DNS (`Manual`) und danach den
-    Token nur für das Zertifikat und die DKIM-Schlüssel.
+!!! danger "Otherwise Stalwart writes to DNS itself"
+    With a Cloudflare token during initial setup, Stalwart creates **MX, SPF (`mx -all`) and DMARC
+    (`p=reject`)** and with that immediately switches the domain's mail to the new server – even
+    if it still runs elsewhere. So do the initial setup without DNS (`Manual`) and afterwards use the
+    token only for the certificate and the DKIM keys.
 
-Ein kleiner Helfer (die Zugangsdaten liegen in `/root/.stalwart-admin` als `name:passwort`):
+A small helper (the credentials are in `/root/.stalwart-admin` as `name:passwort`):
 
 ```bash
 cat > /root/stalwart-api.sh <<'SH'
@@ -334,9 +334,9 @@ SH
 chmod 700 /root/stalwart-api.sh
 ```
 
-**Ersteinrichtung.** Mit dem vorläufigen Passwort aus `podman logs stalwart` (Benutzer `admin`;
-nach jedem Neustart vor der Einrichtung ein neues). Ohne Zertifikat und ohne DNS; die
-DKIM-Schlüssel erzeugt Stalwart, das Log geht nach `podman logs`:
+**Initial setup.** With the temporary password from `podman logs stalwart` (user `admin`;
+a new one after every restart before setup). Without a certificate and without DNS; Stalwart
+generates the DKIM keys, the log goes to `podman logs`:
 
 ```bash
 curl -s -u 'admin:<vorläufiges-passwort>' http://127.0.0.1:8080/jmap/ -H 'content-type: application/json' -d '{
@@ -348,14 +348,14 @@ curl -s -u 'admin:<vorläufiges-passwort>' http://127.0.0.1:8080/jmap/ -H 'conte
               "lossy":false,"buffered":true,"events":{},"eventsPolicy":"exclude"}}}},"0"]]}'
 ```
 
-Die Antwort enthält den festen Admin (`admin@firma.de`) und sein Passwort: als
-`admin@firma.de:<passwort>` nach `/root/.stalwart-admin` (`chmod 600`), dann
-`systemctl restart stalwart`. Erst danach laufen die Mail-Ports.
+The response contains the permanent admin (`admin@firma.de`) and its password: write it as
+`admin@firma.de:<passwort>` to `/root/.stalwart-admin` (`chmod 600`), then
+`systemctl restart stalwart`. Only after that do the mail ports run.
 
-**Zertifikat für `mail.firma.de`** per DNS-01 über Cloudflare (Port 443 hat Caddy). Stalwart
-holt es nur mit DNS-Verwaltung; `publishRecords` braucht mindestens einen Typ, und `dkim` ist
-harmlos (eigene Namen `v1-…._domainkey`, fremde DKIM-Einträge bleiben). Die Ids aus den Antworten
-von `x:Domain/get`, `x:DnsServer/get`, `x:AcmeProvider/get` einsetzen:
+**Certificate for `mail.firma.de`** via DNS-01 through Cloudflare (Caddy has port 443). Stalwart
+only fetches it with DNS management; `publishRecords` needs at least one type, and `dkim` is
+harmless (its own names `v1-…._domainkey`, other DKIM records stay). Fill in the ids from the responses
+of `x:Domain/get`, `x:DnsServer/get`, `x:AcmeProvider/get`:
 
 ```bash
 /root/stalwart-api.sh '[
@@ -367,20 +367,20 @@ von `x:Domain/get`, `x:DnsServer/get`, `x:AcmeProvider/get` einsetzen:
    "dnsManagement":{"@type":"Automatic","dnsServerId":"<dns-id>","origin":null,"publishRecords":{"dkim":true}}}}},"0"]]'
 ```
 
-Nach ein bis zwei Minuten steht im Log `ACME order completed`; Stalwart erneuert selbst.
+After one or two minutes the log shows `ACME order completed`; Stalwart renews on its own.
 
-**Port 587.** Stalwarts Standard-Listener haben 465, aber nicht 587 (STARTTLS), den viele
-Mailprogramme nehmen:
+**Port 587.** Stalwart's default listeners have 465 but not 587 (STARTTLS), which many
+mail programs use:
 
 ```bash
 /root/stalwart-api.sh '[["x:NetworkListener/set",{"create":{"sub":{"name":"submission","protocol":"smtp",
   "bind":{"[::]:587":true},"useTls":true,"implicitTls":false}}},"0"]]'
 ```
 
-**Einstellungen aus der Installation** (X-Forwarded-For, Kontexts Netz als erlaubte IP,
-Sperrdauer ein Tag, deutsche Suche, 16 gleichzeitige JMAP-Anfragen, Stalwarts RSVP-Seite aus,
-Anmeldung auf 587 nur nach STARTTLS; Kontext als OAuth-Client und die Verzeichnisabfragen
-richtet der Einrichtungsbefehl unten ein):
+**Settings from the installation** (X-Forwarded-For, Kontext's network as allowed IP,
+ban period one day, German search, 16 concurrent JMAP requests, Stalwart's RSVP page off,
+authentication on 587 only after STARTTLS; Kontext as OAuth client and the directory queries
+are set up by the setup command below):
 
 ```bash
 /root/stalwart-api.sh '[
@@ -397,48 +397,48 @@ richtet der Einrichtungsbefehl unten ein):
  ["x:Action/set",{"create":{"r":{"@type":"ReloadSettings"}}},"7"]]'
 ```
 
-- `httpRsvpEnable`: Stalwarts Einladungsmails haben sonst Knöpfe *Yes/No/Maybe* auf
-  `https://mail.firma.de/calendar/rsvp` – dort antwortet Caddy, nicht Stalwart, der Klick endet
-  in einem TLS-Fehler. Einladungen verschickt Kontext selbst, mit Knöpfen auf seine eigene Seite
-  (siehe [Einladungen](architecture.md#einladungen)); Stalwarts Mails gibt es nur noch, wenn ein
-  Handy oder Mailprogramm über CalDAV einlädt.
-- `saslMechanisms`: Stalwarts Standard hat eine zweite Regel, die auf 587 `oauthbearer` und
-  `xoauth2` schon **vor** STARTTLS anbietet (ein externer Scan meldet das). Ohne sie bietet 587
-  im Klartext gar kein `AUTH` an, nach STARTTLS alle vier wie bisher. Prüfen:
-  `printf 'EHLO test\r\nQUIT\r\n' | nc mail.firma.de 587 | grep -i auth` gibt nichts aus.
-  `ReloadSettings` lädt das ohne Neustart.
+- `httpRsvpEnable`: otherwise Stalwart's invitation mails have *Yes/No/Maybe* buttons pointing to
+  `https://mail.firma.de/calendar/rsvp` – Caddy answers there, not Stalwart, and the click ends
+  in a TLS error. Kontext sends invitations itself, with buttons pointing to its own page
+  (see [Invitations](architecture.md#einladungen)); Stalwart's mails only remain when a
+  phone or mail program invites via CalDAV.
+- `saslMechanisms`: Stalwart's default has a second rule that offers `oauthbearer` and
+  `xoauth2` on 587 already **before** STARTTLS (an external scan reports this). Without it, 587
+  offers no `AUTH` at all in plain text, and all four as before after STARTTLS. Check:
+  `printf 'EHLO test\r\nQUIT\r\n' | nc mail.firma.de 587 | grep -i auth` prints nothing.
+  `ReloadSettings` loads this without a restart.
 
-Mit `clientIpSource` erwartet Stalwart den Header bei jeder HTTP-Anfrage, die nicht von
-`127.0.0.1` kommt; Kontext spricht es
-direkt an, ohne ihn, und jede Anfrage schreibt `X-Forwarded-For header is missing` ins Log
-(Stalwart nimmt dann die Adresse der Verbindung, `crates/http/src/request.rs`). Die Meldung aus
-dem Log nehmen (Id aus `x:Tracer/get`) – wirkt erst nach einem Neustart:
+With `clientIpSource`, Stalwart expects the header on every HTTP request that doesn't come from
+`127.0.0.1`; Kontext talks to it
+directly, without the header, and every request writes `X-Forwarded-For header is missing` to the log
+(Stalwart then uses the connection's address, `crates/http/src/request.rs`). Remove the message from
+the log (id from `x:Tracer/get`) – it only takes effect after a restart:
 
 ```bash
 /root/stalwart-api.sh '[["x:Tracer/set",{"update":{"<tracer-id>":{"events":{"http.x-forwarded-missing":true}}}},"0"]]'
 systemctl restart stalwart
 ```
 
-**Kontext als OAuth-Client, Verzeichnisabfragen, Firmenverwaltung.** Das alles richtet der
-[Einrichtungsbefehl](installation.md#einrichtungsbefehl) im Kontext-Container ein: den OAuth-Client
-`kontext` mit dem Scope `full`, die Verzeichnisabfragen, die Verfügbarkeit nur über die Freigaben
-der Kalender, die Rolle `Kontext-Server`, das Konto
-`kontext-server@firma.de` und dessen API-Schlüssel. Den Admin-Zugang nimmt er hier aus
-`/root/.stalwart-admin` (`-e STALWART_ADMIN` reicht die Variable durch, ohne sie in die
-Befehlszeile zu schreiben); die ausgegebene Zeile `STALWART_ADMIN_KEY=…` kommt in
-`deploy/kontext.env`. Nach jedem Update noch einmal ausführen, er ergänzt nur, was fehlt:
+**Kontext as OAuth client, directory queries, company admin.** The
+[setup command](installation.md#einrichtungsbefehl) in the Kontext container sets all of this up: the OAuth client
+`kontext` with the scope `full`, the directory queries, availability only through the calendars'
+sharing, the role `Kontext-Server`, the account
+`kontext-server@firma.de` and its API key. Here it takes the admin access from
+`/root/.stalwart-admin` (`-e STALWART_ADMIN` passes the variable through without writing it into the
+command line); the printed line `STALWART_ADMIN_KEY=…` goes into
+`deploy/kontext.env`. Run it again after every update; it only adds what is missing:
 
 ```bash
 STALWART_ADMIN="$(cat /root/.stalwart-admin)" podman exec -e STALWART_ADMIN kontext bun server/setup-stalwart.ts
 nano /opt/kontext/deploy/kontext.env && systemctl restart kontext
 ```
 
-Von Hand geht es so: OAuth-Client und Verzeichnisabfragen wie in
-[Stalwart einrichten](installation.md#3-stalwart-einrichten), Schritte 12–13, als
-`x:OAuthClient/set` (`clientId`, `redirectUris`, `scopes: {"full": true}`) und `x:Sharing/set`
-(`allowDirectoryQueries`, dann `ReloadSettings`). Dann die Rolle `Kontext-Server` (erbt *User*,
-Id `b`), das Konto `kontext-server@firma.de` mit ihr und einem Zufallspasswort; die Id der neuen
-Rolle aus der ersten Antwort beim Konto einsetzen:
+By hand it works like this: OAuth client and directory queries as in
+[Setting up Stalwart](installation.md#3-stalwart-einrichten), steps 12–13, as
+`x:OAuthClient/set` (`clientId`, `redirectUris`, `scopes: {"full": true}`) and `x:Sharing/set`
+(`allowDirectoryQueries`, then `ReloadSettings`). Then the role `Kontext-Server` (inherits *User*,
+id `b`), the account `kontext-server@firma.de` with it and a random password; put the id of the new
+role from the first response into the account:
 
 ```bash
 PW=$(openssl rand -hex 24); echo "kontext-server@firma.de:$PW" > /root/.stalwart-kontext-server
@@ -456,8 +456,8 @@ chmod 600 /root/.stalwart-kontext-server
   "credentials":{"0":{"@type":"Password","secret":"'"$PW"'"}}}}},"0"]]'
 ```
 
-Den API-Schlüssel legt das Konto für sich selbst an; er steht einmal in der Antwort (`secret`,
-beginnt mit `API_`) und kommt als `STALWART_ADMIN_KEY` in `deploy/kontext.env`:
+The account creates the API key for itself; it appears once in the response (`secret`,
+starts with `API_`) and goes into `deploy/kontext.env` as `STALWART_ADMIN_KEY`:
 
 ```bash
 curl -s -u "$(cat /root/.stalwart-kontext-server)" http://127.0.0.1:8080/jmap/ -H 'content-type: application/json' \
@@ -466,14 +466,14 @@ curl -s -u "$(cat /root/.stalwart-kontext-server)" http://127.0.0.1:8080/jmap/ -
 nano /opt/kontext/deploy/kontext.env && systemctl restart kontext
 ```
 
-**Das Konto des Chefs.** Kontext legt die Rolle `Firmenverwaltung (Kontext)` beim ersten Aufruf
-der Firmenverwaltung an, nur mit diesem Namen (`server/company/management.ts`); sie lässt sich
-genauso vorher anlegen. Das Konto bekommt *User* (`b`) und diese Rolle, dazu auf Wunsch einen
-Alias (`vorname.nachname@`, landet im selben Postfach). Danach legt der Chef alle weiteren
-Mitarbeiter und gemeinsamen Postfächer **in Kontext** an: Kontext gibt dabei auch die Kalender als
-„Nur Verfügbarkeit“ für die Kollegen frei (`newcomerPatches` in `server/company/availability.ts`).
-Wer Konten an Kontext vorbei per API anlegt, holt das unter *Einstellungen → Firma → Mitarbeiter
-→ Verfügbarkeit im Kalender → Für alle einschalten* nach.
+**The boss's account.** Kontext creates the role `Firmenverwaltung (Kontext)` the first time the
+company admin is opened, only with this name (`server/company/management.ts`); you can just as well
+create it beforehand. The account gets *User* (`b`) and this role, plus an
+alias if wanted (`vorname.nachname@`, delivered to the same mailbox). After that, the boss creates all other
+employees and shared mailboxes **in Kontext**: Kontext also shares the calendars as
+“Availability only” with the colleagues (`newcomerPatches` in `server/company/availability.ts`).
+If you create accounts via the API, bypassing Kontext, catch up under *Settings → Company → Employees
+→ Calendar availability → Turn on for everyone*.
 
 ```bash
 /root/stalwart-api.sh '[["x:Role/set",{"create":{"r":{"description":"Firmenverwaltung (Kontext)"}}},"0"]]'
@@ -483,11 +483,11 @@ Wer Konten an Kontext vorbei per API anlegt, holt das unter *Einstellungen → F
   "credentials":{"0":{"@type":"Password","secret":"<startpasswort>"}}}}},"0"]]'
 ```
 
-## 11. Backup auf Cloudflare R2
+## 11. Backup to Cloudflare R2 { #11-backup-auf-cloudflare-r2 }
 
-Wie in [Backups](installation.md#5-backups): ein R2-Bucket mit Standort EU, ein R2-API-Token
-(*Object Read & Write*, nur dieser Bucket, IP-Filter mit IPv4 **und** IPv6-Netz des Servers).
-Die Einstellungen für Quadlet in `deploy/backup.env`, das Restic-Passwort zufällig:
+As in [Backups](installation.md#5-backups): an R2 bucket with location EU, an R2 API token
+(*Object Read & Write*, only this bucket, IP filter with the server's IPv4 **and** IPv6 network).
+The settings for Quadlet go in `deploy/backup.env`, the restic password random:
 
 ```bash
 cd /opt/kontext/deploy && umask 077
@@ -496,24 +496,24 @@ printf '%s\n' "KONTEXT_DOMAIN=kontext.firma.de" \
   "RESTIC_PASSWORD=$(openssl rand -base64 36)" \
   "AWS_ACCESS_KEY_ID=<access-key-id>" "AWS_SECRET_ACCESS_KEY=<secret-access-key>" > backup.env
 apt-get install -y restic
-./backup.sh                                   # erste Sicherung, legt das Repository an
-./backup-control.sh install                   # Units für die nächtliche Sicherung
+./backup.sh                                   # first backup, creates the repository
+./backup-control.sh install                   # units for the nightly backup
 systemctl enable --now kontext-backup.timer kontext-backup-control.path
 ```
 
-Wer die Sicherung bisher per Cron startet, nimmt den Eintrag heraus, sobald der Timer läuft:
-`crontab -l | grep -v 'deploy/backup.sh' | crontab -`. Danach zeigt die Firmenverwaltung unter
-*Datensicherung* Ziel, letzten Lauf und Speicher; Uhrzeit und „Jetzt sichern“ gehen von dort.
+If you started the backup via cron so far, remove the entry as soon as the timer runs:
+`crontab -l | grep -v 'deploy/backup.sh' | crontab -`. After that, the company admin shows the target,
+last run and storage under *Backup*; the time and “Back up now” are handled from there.
 
-**Das Restic-Passwort** (`grep RESTIC_PASSWORD backup.env`) zusätzlich außerhalb des Servers
-ablegen, etwa im Passwortmanager: Ohne es ist das Backup nicht lesbar, wenn der Server weg ist.
+**Store the restic password** (`grep RESTIC_PASSWORD backup.env`) outside the server as well,
+for example in the password manager: without it the backup can't be read if the server is gone.
 
-## 12. Mail umstellen
+## 12. Switch over mail { #12-mail-umstellen }
 
-Zuletzt kommt die Mail der Domain auf den Server. Vorher die Adressen anlegen, die bisher
-ankamen: Bei **Cloudflare Email Routing** stehen sie unter *Routing-Regeln* (einzelne Adressen
-und ein Catch-all). Einzelne Adressen werden Aliase eines Kontos, ein Catch-all wird zur
-`catchAllAddress` der Domain:
+Finally, the domain's mail moves to the server. First create the addresses that have been
+receiving mail so far: with **Cloudflare Email Routing** they are under *Routing rules* (individual addresses
+and a catch-all). Individual addresses become aliases of an account, a catch-all becomes the
+domain's `catchAllAddress`:
 
 ```bash
 /root/stalwart-api.sh '[
@@ -521,28 +521,28 @@ und ein Catch-all). Einzelne Adressen werden Aliase eines Kontos, ein Catch-all 
  ["x:Domain/set",{"update":{"<domain-id>":{"catchAllAddress":"chef@firma.de"}}},"1"]]'
 ```
 
-(`aliases` ersetzt die Liste: vorhandene Aliase mit angeben.)
+(`aliases` replaces the list: include existing aliases.)
 
-Dann in Cloudflare unter *Email → Email Routing → Einstellungen* ganz unten **Email Routing
-deaktivieren**; Cloudflare entfernt dabei seine MX-, SPF- und DKIM-Einträge. Website-Einträge
-bleiben. Sofort danach die eigenen setzen (Bis dahin gibt es keinen MX; absendende Server
-versuchen es später erneut):
+Then in Cloudflare under *Email → Email Routing → Settings*, at the very bottom, **Disable Email
+Routing**; Cloudflare removes its MX, SPF and DKIM records in the process. Website records
+stay. Set your own right after (until then there is no MX; sending servers
+try again later):
 
-| Typ | Name | Wert |
+| Type | Name | Value |
 | --- | --- | --- |
 | MX | `firma.de` | `10 mail.firma.de` |
 | TXT | `firma.de` | `v=spf1 mx -all` |
 | TXT | `mail.firma.de` | `v=spf1 a -all` |
 | TXT | `_dmarc.firma.de` | `v=DMARC1; p=none; rua=mailto:postmaster@firma.de` |
-| TXT | `_mta-sts.firma.de` | `v=STSv1; id=…` (aus Stalwart, `x:Domain/get` → `dnsZoneFile`) |
+| TXT | `_mta-sts.firma.de` | `v=STSv1; id=…` (from Stalwart, `x:Domain/get` → `dnsZoneFile`) |
 | TXT | `_smtp._tls.firma.de` | `v=TLSRPTv1; rua=mailto:postmaster@firma.de` |
 
-Die DKIM-Einträge hat Stalwart schon gesetzt (Schritt 10). Stalwart schlägt DMARC gleich mit
-`p=reject` vor; zum Start `p=none` und nach ein paar Wochen ohne Fehlberichte `quarantine`. Die
-Einträge für Autoconfig und SRV (`autoconfig.`, `_imaps._tcp` …), die Stalwart ebenfalls vorschlägt,
-zeigen auf `mail.firma.de:443` – dort antwortet Caddy, nicht Stalwart: weglassen.
+Stalwart has already set the DKIM records (step 10). Stalwart suggests DMARC with
+`p=reject` right away; start with `p=none` and after a few weeks without failure reports `quarantine`. The
+records for autoconfig and SRV (`autoconfig.`, `_imaps._tcp` …) that Stalwart also suggests
+point to `mail.firma.de:443` – Caddy answers there, not Stalwart: leave them out.
 
-Prüfen, dann eine Mail von außen hin und eine zurück (im Original beim Empfänger: SPF, DKIM und
+Check, then send a mail in from outside and one back (in the original at the recipient: SPF, DKIM and
 DMARC *pass*):
 
 ```bash
@@ -550,81 +550,81 @@ dig +short MX firma.de @1.1.1.1
 echo QUIT | openssl s_client -starttls smtp -connect mail.firma.de:25 -verify_return_error | grep -E "subject=|Verify"
 ```
 
-!!! warning "Sperrlisten"
-    VPS-Anbieter vergeben IP-Adressen neu; die neue kann von einem früheren Mieter auf einer
-    Sperrliste stehen (beim ersten Server: Spamhaus CSS). GMX, WEB.DE, T-Online und viele
-    Firmen-Server lehnen Mails von dort ab, Gmail sortiert sie in den Spam. Vor der Umstellung
-    prüfen – über Stalwart, das über den eigenen Resolver fragt ([Sperrlisten](installation.md#sperrlisten)).
-    Öffentliche Resolver wie 1.1.1.1 und die von netcup bekommen von Spamhaus nur
-    `127.255.255.254` („gesperrt“); das ist kein Eintrag der eigenen IP:
+!!! warning "Blocklists"
+    VPS providers reassign IP addresses; the new one may be on a blocklist because of a previous
+    tenant (with the first server: Spamhaus CSS). GMX, WEB.DE, T-Online and many
+    company servers reject mail from there, Gmail sorts it into spam. Check before the switchover
+    – through Stalwart, which asks through its own resolver ([Blocklists](installation.md#sperrlisten)).
+    Public resolvers such as 1.1.1.1 and netcup's only get
+    `127.255.255.254` (“blocked”) from Spamhaus; that is not a listing of your own IP:
 
     ```bash
-    R=10.113.0.203   # die IP rückwärts, für 203.0.113.10
+    R=10.113.0.203   # the IP reversed, for 203.0.113.10
     for bl in zen.spamhaus.org b.barracudacentral.org bl.spamcop.net bl.mailspike.net; do
       echo "$bl: $(podman exec stalwart getent ahostsv4 $R.$bl | head -1)"; done
     ```
 
-    Leer heißt nicht gelistet. Bei Spamhaus auf *check.spamhaus.org* die IP prüfen und die
-    Austragung beantragen – erst wenn Reverse-DNS und SPF/DKIM/DMARC stimmen:
+    Empty means not listed. At Spamhaus, check the IP on *check.spamhaus.org* and request
+    removal – only once reverse DNS and SPF/DKIM/DMARC are right:
 
-    - Spamhaus nimmt **keine Freemail-Adresse** (Gmail, GMX …) an, nur eine der eigenen Domain.
-      Die Bestätigung kommt also erst an, wenn die Mail schon auf dem Server läuft – die Austragung
-      kommt deshalb **nach** der Umstellung.
-    - Unter *Most recently seen HELO values* steht, wie sich die IP zuletzt gemeldet hat. Fremde
-      Namen vor dem eigenen Start sind der Vormieter. Die Empfehlung, den PTR auf diesen Namen zu
-      setzen, **nicht** befolgen: PTR, HELO und A-Eintrag bleiben `mail.firma.de`.
-    - Im Formular *Immediate removal*; als Begründung: neuer Mieter seit <Datum>, die gesehenen
-      HELOs gehören dem Vormieter, eigener Mailserver mit PTR/HELO `mail.firma.de`, SPF, DKIM,
-      DMARC, kein offenes Relay. Art der Mails „Personal and business correspondence“, Menge pro
-      Woche, *new IP: Yes*. Dann den Link in der Bestätigungsmail; ein Bearbeiter prüft den Fall
-      und meldet sich per Mail.
+    - Spamhaus accepts **no freemail address** (Gmail, GMX …), only one from your own domain.
+      So the confirmation only arrives once mail is already running on the server – which is why removal
+      comes **after** the switchover.
+    - *Most recently seen HELO values* shows how the IP last identified itself. Foreign
+      names from before your own start belong to the previous tenant. Do **not** follow the recommendation
+      to set the PTR to this name: PTR, HELO and A record stay `mail.firma.de`.
+    - In the form, *Immediate removal*; as the reason: new tenant since <date>, the HELOs seen
+      belong to the previous tenant, own mail server with PTR/HELO `mail.firma.de`, SPF, DKIM,
+      DMARC, no open relay. Type of mail “Personal and business correspondence”, volume per
+      week, *new IP: Yes*. Then the link in the confirmation mail; a staff member reviews the case
+      and replies by mail.
 
-    Lässt sie sich nicht austragen: beim Anbieter eine andere IP erfragen oder ausgehend über einen
-    Versanddienst (Smarthost) senden.
+    If it can't be removed: ask the provider for a different IP or send outgoing mail through a
+    relay service (smarthost).
 
-    Die ersten Mails eines neuen Servers landen bei Gmail oft im Spam, auch ohne Sperrliste:
-    beim Empfänger „Kein Spam“, die Domain in den Google Postmaster Tools eintragen. Microsoft
-    (Outlook, Hotmail, Microsoft 365) führt eine eigene Sperre ohne öffentliche Liste; kommt beim
-    Senden dorthin eine Absage mit `S3140`, die IP unter *sender.office.com* freischalten lassen.
-    Alle öffentlichen Listen auf einmal: *mxtoolbox.com/blacklists.aspx*.
+    A new server's first mails often land in spam at Gmail, even without a blocklist:
+    mark “Not spam” at the recipient, register the domain in Google Postmaster Tools. Microsoft
+    (Outlook, Hotmail, Microsoft 365) runs its own block without a public list; if sending
+    there gets a rejection with `S3140`, have the IP unblocked at *sender.office.com*.
+    All public lists at once: *mxtoolbox.com/blacklists.aspx*.
 
-**Ordner für Berichte.** An `postmaster@` kommen ab jetzt täglich DMARC- und TLS-Berichte (Google,
-Microsoft …), an `noreply-dmarc@` die Rückläufer auf Stalwarts eigene DMARC-Berichte an fremde
-Domains. Beide Adressen landen über die `catchAllAddress` im Posteingang des Chefs. In Kontext
-in seinem Postfach einen Ordner *Berichte* anlegen und eine Regel: *Empfänger enthält*
-`postmaster@firma.de` **oder** `noreply-dmarc@firma.de` → in *Berichte*, auch auf vorhandene
-Mails. Echte Rückläufer auf eigene Mails gehen an die eigene Adresse und bleiben im Posteingang.
-Ob Gmail die eigenen Mails annimmt, steht im Anhang der Google-Berichte (ZIP mit XML): pro
-Absender-IP `dkim`, `spf` und `result` – alles `pass` heißt, an der Einrichtung liegt ein
-Spam-Ordner beim Empfänger nicht, sondern am noch fehlenden Ruf der neuen IP.
+**Folder for reports.** From now on, `postmaster@` receives DMARC and TLS reports daily (Google,
+Microsoft …), and `noreply-dmarc@` receives the bounces to Stalwart's own DMARC reports to other
+domains. Both addresses land in the boss's inbox via the `catchAllAddress`. In Kontext,
+create a folder *Berichte* (reports) in the boss's mailbox and a rule: *Recipient contains*
+`postmaster@firma.de` **or** `noreply-dmarc@firma.de` → into *Berichte*, also for existing
+mail. Real bounces to your own mails go to your own address and stay in the inbox.
+Whether Gmail accepts your mails is in the attachment of the Google reports (ZIP with XML): per
+sender IP `dkim`, `spf` and `result` – all `pass` means a spam folder at the recipient isn't due to
+the setup but to the new IP's missing reputation.
 
-Zum Prüfen taugt keine Testmail, die man auf dem Server selbst an Port 25 einwirft: ohne DKIM
-stuft Stalwarts Spamfilter sie als Spam ein, und Spam geht vor den Regeln in den Spam-Ordner
-(`server/rules/script.ts`). Die nächsten echten Berichte zeigen, ob die Regel greift.
+A test mail injected on the server itself into port 25 is no good for checking: without DKIM,
+Stalwart's spam filter rates it as spam, and spam goes into the spam folder before the rules
+(`server/rules/script.ts`). The next real reports show whether the rule works.
 
-## 13. Zugangsdaten sichern
+## 13. Store the credentials { #13-zugangsdaten-sichern }
 
-Was außerhalb des Servers in einen Passwortmanager gehört – nicht in eine Textdatei:
+What belongs in a password manager outside the server – not in a text file:
 
-| Eintrag | Wozu | Auf dem Server |
+| Entry | What for | On the server |
 | --- | --- | --- |
-| **Restic-Passwort** | Ohne es ist das Backup nicht lesbar | `deploy/backup.env` |
-| **Speicherschlüssel** (`STALWART_BLOB_KEY`) | Ohne ihn kann Stalwart die Mails nicht lesen, auch nicht aus dem Backup | `deploy/stalwart.env` |
-| **Stalwart-Admin** (`admin@firma.de`) | Notzugang zu Stalwarts Verwaltung | `/root/.stalwart-admin` |
-| **Konto des Chefs** | Anmeldung in Kontext und Mailprogrammen (nach dem Ändern das neue) | – |
-| **SSH-Schlüssel, Zugang zum Anbieter** | Server und Panel | – |
-| `deploy/kontext.env`, `deploy/backup.env` (als sichere Notiz) | Schnellere Wiederherstellung; das Backup sichert sie ohne Restic-Passwort und Speicherschlüssel (Tag `config`) | `deploy/` |
+| **Restic password** | Without it the backup can't be read | `deploy/backup.env` |
+| **Storage key** (`STALWART_BLOB_KEY`) | Without it Stalwart can't read the mail, not even from the backup | `deploy/stalwart.env` |
+| **Stalwart admin** (`admin@firma.de`) | Emergency access to Stalwart's admin interface | `/root/.stalwart-admin` |
+| **The boss's account** | Sign-in to Kontext and mail programs (the new one after changing it) | – |
+| **SSH key, provider access** | Server and panel | – |
+| `deploy/kontext.env`, `deploy/backup.env` (as a secure note) | Faster recovery; the backup saves them without the restic password and storage key (tag `config`) | `deploy/` |
 
-Das vorläufige Passwort aus dem Log von Stalwart (Benutzer `admin`) gilt nach der Ersteinrichtung
-nicht mehr. Nicht nötig, weil jederzeit neu zu erzeugen: das Konto `kontext-server@` und sein
-API-Schlüssel, der Cloudflare-Token, die R2-Schlüssel. Ansehen auf dem Server, etwa
-`cat /root/.stalwart-admin`; Startpasswörter danach dort löschen.
+The temporary password from Stalwart's log (user `admin`) is no longer valid after initial
+setup. Not needed, because they can be regenerated at any time: the account `kontext-server@` and its
+API key, the Cloudflare token, the R2 keys. View them on the server, for example
+`cat /root/.stalwart-admin`; delete initial passwords there afterwards.
 
-## 14. Automatische Updates
+## 14. Automatic updates { #14-automatische-updates }
 
-Debian schließt Sicherheitslücken selbst – wichtig bei einem Server mit offenem Port 25. Täglich,
-und wenn ein Update (etwa der Kernel) es braucht, ein Neustart um 4:30 Uhr, nach dem Backup um
-3:00 Uhr; die Dienste starten danach von selbst (Quadlet):
+Debian patches security holes on its own – important for a server with port 25 open. Daily,
+and when an update (such as the kernel) needs it, a reboot at 4:30 a.m., after the backup at
+3:00 a.m.; the services start again on their own afterwards (Quadlet):
 
 ```bash
 apt-get install -y unattended-upgrades
@@ -636,5 +636,5 @@ printf '%s\n' 'Unattended-Upgrade::Automatic-Reboot "true";' \
 unattended-upgrade --dry-run -v | grep -i "allowed origins"
 ```
 
-Das betrifft nur Debian (Kernel, SSH, Podman …), **nicht die Container**: Deren Versionen stehen
-fest in den Quadlet-Dateien und ändern sich nur von Hand, siehe [Updates](installation.md#6-updates).
+This only covers Debian (kernel, SSH, Podman …), **not the containers**: their versions are pinned
+in the Quadlet files and only change by hand, see [Updates](installation.md#6-updates).

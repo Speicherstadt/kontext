@@ -69,7 +69,7 @@ jobs:
       # The structured data points to the installation page (Zensical writes it without spaces)
       - run: |
           grep -qE '"installUrl": ?"https://kontext.email/installation.html"' site/index.html
-      # The English pages that were under /en/ until the docs became German only redirect
+      # The pages that were under /en/ while the docs were bilingual redirect
       - run: |
           grep -q 'mail.html' site/en/mail.html
       - run: |

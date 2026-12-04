@@ -1,363 +1,363 @@
 ---
 description: >-
-  Kontext auf dem eigenen Server installieren: DNS, Docker Compose oder Podman Quadlet, Stalwart
-  einrichten, Firmenverwaltung, Anrufe, Telefonbox, Dokumente, Backups mit Restic und
-  Wiederherstellen, Updates, alle Einstellungen und Fehlersuche.
+  Install Kontext on your own server: DNS, Docker Compose or Podman Quadlet, setting up Stalwart,
+  Company admin, calls, phone box, documents, backups with Restic and restoring, updates, all
+  settings and troubleshooting.
 ---
 
 # Installation
 
-Ein Server pro Kunde. Er braucht Docker (oder Podman), eine feste IPv4-Adresse und eine Domain.
-Für zehn Benutzer reicht ein kleiner VPS (2 vCPU, 4 GB RAM, 80 GB SSD).
-Einen neuen VPS zuerst absichern: [VPS einrichten – erste Schritte](vps.md).
-Keinen eigenen Server oder keine eigene IT? Kontext gibt es gehostet oder über einen IT-Dienstleister
-aus dem Partnerprogramm, siehe [Gehostet oder mit Partner](hosted.md).
+One server per customer. It needs Docker (or Podman), a static IPv4 address and a domain.
+For ten users, a small VPS is enough (2 vCPU, 4 GB RAM, 80 GB SSD).
+Secure a new VPS first: [Setting up a VPS – first steps](vps.md).
+No server of your own or no IT of your own? Kontext is available hosted or through an IT service provider
+from the partner program, see [Hosted or with a partner](hosted.md).
 
-## 1. Server und DNS
+## 1. Server and DNS { #1-server-und-dns }
 
-Vorher prüfen: Der Anbieter darf Port 25 nicht sperren, und der Reverse-DNS-Eintrag (PTR) der
-IP muss sich setzen lassen.
+Check first: the provider must not block port 25, and you must be able to set the reverse DNS record (PTR)
+of the IP.
 
-| Eintrag | Name                             | Wert                                                                |
+| Record  | Name                             | Value                                                               |
 | ------- | -------------------------------- | ------------------------------------------------------------------- |
-| A       | `mail.firma.de`                  | IP des Servers                                                      |
-| A       | `kontext.firma.de`             | IP des Servers                                                      |
-| A       | `dokumente.firma.de`             | IP des Servers (nur mit [Dokumente](#dokumente))                    |
-| A       | `mta-sts.firma.de`               | IP des Servers (MTA-STS, siehe unten)                               |
-| A       | `openpgpkey.firma.de`            | IP des Servers (OpenPGP-Schlüssel per WKD)                          |
+| A       | `mail.firma.de`                  | IP of the server                                                    |
+| A       | `kontext.firma.de`             | IP of the server                                                    |
+| A       | `dokumente.firma.de`             | IP of the server (only with [Documents](#dokumente))                |
+| A       | `mta-sts.firma.de`               | IP of the server (MTA-STS, see below)                               |
+| A       | `openpgpkey.firma.de`            | IP of the server (OpenPGP keys via WKD)                             |
 | MX      | `firma.de`                       | `10 mail.firma.de`                                                  |
 | TXT     | `firma.de`                       | `v=spf1 mx -all`                                                    |
-| TXT     | `<selector>._domainkey.firma.de` | DKIM-Schlüssel aus Stalwart                                         |
-| TXT     | `_dmarc.firma.de`                | `v=DMARC1; p=none; rua=mailto:dmarc@firma.de` (später `quarantine`) |
-| PTR     | IP des Servers                   | `mail.firma.de` (beim Anbieter einstellen)                          |
+| TXT     | `<selector>._domainkey.firma.de` | DKIM key from Stalwart                                              |
+| TXT     | `_dmarc.firma.de`                | `v=DMARC1; p=none; rua=mailto:dmarc@firma.de` (later `quarantine`)  |
+| PTR     | IP of the server                 | `mail.firma.de` (set at the provider)                               |
 
-Dazu für die Verschlüsselung unterwegs ([Konzept](encryption.md)): **MTA-STS** und **TLS-RPT**
-verlangen von anderen Mailservern, nur verschlüsselt an `firma.de` zuzustellen, und melden
-Probleme. Stalwart zeigt die passenden Einträge unter *Domains → firma.de → DNS-Einträge* an
-(`_mta-sts.firma.de`, `mta-sts.firma.de`, `_smtp._tls.firma.de`) und schreibt die Richtlinie;
-Caddy liefert sie unter `https://mta-sts.firma.de` aus (dafür `MAIL_DOMAIN=firma.de` in
-`deploy/.env`). Mit DNSSEC beim Anbieter kommt **DANE** dazu (ein
-TLSA-Eintrag, ebenfalls aus Stalwart). Die Firmenverwaltung prüft, was davon gesetzt ist.
+In addition, for encryption in transit ([concept](encryption.md)): **MTA-STS** and **TLS-RPT**
+require other mail servers to deliver to `firma.de` only encrypted, and report
+problems. Stalwart shows the matching records under *Domains → firma.de → DNS Records*
+(`_mta-sts.firma.de`, `mta-sts.firma.de`, `_smtp._tls.firma.de`) and writes the policy;
+Caddy serves it at `https://mta-sts.firma.de` (this needs `MAIL_DOMAIN=firma.de` in
+`deploy/.env`). With DNSSEC at the provider, **DANE** comes on top (a
+TLSA record, also from Stalwart). Company admin checks which of these are set.
 
 !!! warning "Cloudflare"
-    Liegt das DNS bei Cloudflare, müssen alle Einträge für Mail und Kontext **„DNS only“**
-    sein (graue Wolke). Durch den Cloudflare-Proxy kommen keine Mails und kein JMAP-Push.
+    If the DNS is at Cloudflare, all records for mail and Kontext must be **“DNS only”**
+    (gray cloud). No mail and no JMAP push gets through the Cloudflare proxy.
 
-## 2. Starten
+## 2. Starting { #2-starten }
 
 ```bash
-# Die Konfiguration (compose.yaml, .env.example, Caddyfile, Backups); die Programme kommen von Docker Hub
+# The configuration (compose.yaml, .env.example, Caddyfile, backups); the programs come from Docker Hub
 git clone https://github.com/Speicherstadt/kontext /opt/kontext && cd /opt/kontext
 cp deploy/.env.example deploy/.env
-chmod 600 deploy/.env            # nur root darf die Geheimnisse lesen
-nano deploy/.env                 # Domain, Mailserver-Name, Geheimnis, Backup-Ziel
-docker compose -f deploy/compose.yaml up -d   # lädt die Images von Docker Hub und startet sie
+chmod 600 deploy/.env            # only root may read the secrets
+nano deploy/.env                 # domain, mail server name, secret, backup target
+docker compose -f deploy/compose.yaml up -d   # pulls the images from Docker Hub and starts them
 ```
 
-Für `KONTEXT_SECRET` eine lange Zufallszeichenfolge nehmen (`openssl rand -base64 48`); damit
-sind die Sitzungen signiert und die Stalwart-Tokens verschlüsselt. Alle `change-me`-Platzhalter
-ersetzen: Kontext startet nicht mit ihnen, `backup.sh` sichert nicht. `STALWART_ADMIN_KEY` bleibt
-vorerst leer; er kommt in Schritt 3 dazu ([Firmenverwaltung einschalten](#firmenverwaltung-einschalten)).
-`STALWART_BLOB_KEY` (`openssl rand -base64 32`) verschlüsselt den Speicher; ihn im Passwortmanager
-ablegen ([Speicher verschlüsseln und komprimieren](#speicher-verschlusseln)).
-Alle Einstellungen stehen unter [Einstellungen im Überblick](#einstellungen-im-uberblick). Für Anrufe im Chat ebenso
-`LIVEKIT_SECRET` setzen und in der Firewall **TCP 7881 und UDP 7882** öffnen (siehe
-[Anrufe](#anrufe)). Caddy holt das Zertifikat für
-`KONTEXT_DOMAIN` selbst. Mit Podman liegen die Quadlet-Dateien in
-`deploy/quadlet/` (nach `/etc/containers/systemd/` kopieren, `systemctl daemon-reload`); Domain
-und Adressen stehen dort in jeder Datei selbst, jeder Dienst bekommt nur seine eigenen
-Einstellungen (`kontext.env`, `livekit.env` … mit `chmod 600`), keiner `deploy/.env`.
+For `KONTEXT_SECRET`, use a long random string (`openssl rand -base64 48`); it
+signs the sessions and encrypts the Stalwart tokens. Replace all `change-me` placeholders:
+Kontext does not start with them, `backup.sh` does not back up. Leave `STALWART_ADMIN_KEY`
+empty for now; it is added in step 3 ([Turning on Company admin](#firmenverwaltung-einschalten)).
+`STALWART_BLOB_KEY` (`openssl rand -base64 32`) encrypts the storage; keep it in your password manager
+([Encrypting and compressing storage](#speicher-verschlusseln)).
+All settings are listed under [Settings at a glance](#einstellungen-im-uberblick). For calls in the chat, also
+set `LIVEKIT_SECRET` and open **TCP 7881 and UDP 7882** in the firewall (see
+[Calls](#anrufe)). Caddy gets the certificate for
+`KONTEXT_DOMAIN` by itself. With Podman, the Quadlet files are in
+`deploy/quadlet/` (copy them to `/etc/containers/systemd/`, `systemctl daemon-reload`); domain
+and addresses are written in each file itself, and each service gets only its own
+settings (`kontext.env`, `livekit.env` … with `chmod 600`), none of them `deploy/.env`.
 
-### Härtung { #hartung }
+### Hardening { #hartung }
 
-Kontext, Schreibzeug und Stalwart laufen gehärtet (`deploy/compose.yaml`, in den Quadlets `ReadOnly`,
-`DropCapability`, `NoNewPrivileges`): Das Dateisystem des Containers ist schreibgeschützt bis auf
-das Volume `/data` und `/tmp` (im Arbeitsspeicher), der Prozess hat keine Capabilities und kann
-keine neuen Rechte bekommen. Alles, was die Server schreiben (Datenbank, Dateien im Chat, Fotos,
-der Umzug aus Outlook samt `readpst`), liegt in `/data`. Das Image von Kontext enthält nur die
-Pakete, die der Server zur Laufzeit lädt, keine Build-Werkzeuge; die CI startet es so gehärtet und
-prüft, dass jeder Import auflöst. Wer im Container als root etwas ändern muss, gibt die nötige
-Capability für diesen einen Aufruf frei (Beispiel unter [Updates](#6-updates)).
+Kontext, Schreibzeug and Stalwart run hardened (`deploy/compose.yaml`, in the Quadlets `ReadOnly`,
+`DropCapability`, `NoNewPrivileges`): the container's file system is read-only except for
+the volume `/data` and `/tmp` (in memory), the process has no capabilities and cannot
+gain new privileges. Everything the servers write (database, files in the chat, photos,
+the migration from Outlook including `readpst`) lives in `/data`. Kontext's image contains only the
+packages the server loads at runtime, no build tools; CI starts it hardened like this and
+checks that every import resolves. If you need to change something in the container as root, allow the required
+capability for that one call (example under [Updates](#6-updates)).
 
-Stalwart braucht eine Ausnahme: Es läuft als uid 2000 und öffnet die Mail-Ports 25, 465, 587 und
-993 über eine Capability an seinem Programm (`NET_BIND_SERVICE`). Diese eine bleibt erlaubt
-(`cap_add`, im Quadlet `AddCapability`); ohne sie startet Stalwart gar nicht. Stalwart schreibt nur
-in seine Volumes und nach `/tmp`. Die CI startet Stalwarts Image so gehärtet und prüft, dass die
-Mail-Ports offen sind und SMTP antwortet (`docker/check-stalwart.sh`).
+Stalwart needs an exception: it runs as uid 2000 and opens the mail ports 25, 465, 587 and
+993 through a capability on its binary (`NET_BIND_SERVICE`). This one stays allowed
+(`cap_add`, in the Quadlet `AddCapability`); without it, Stalwart does not start at all. Stalwart writes only
+to its volumes and to `/tmp`. CI starts Stalwart's image hardened like this and checks that the
+mail ports are open and SMTP answers (`docker/check-stalwart.sh`).
 
-Das Image von Kontext läuft auf [Wolfi](https://github.com/wolfi-dev/os) statt Debian: aktuelle
-Versionen der Systempakete und wenige bekannte Lücken. Wolfi hat kein Paket für `readpst`; das
-Image baut es deshalb selbst aus den Quellen von libpst
-([pst-format/libpst](https://github.com/pst-format/libpst), auf einen Commit festgelegt), und die
-CI vergleicht seine Ausgabe mit der von Debians `pst-utils`. Der Benutzer `bun` hat wie bisher die
-UID 1000, bestehende Volumes bleiben lesbar.
+Kontext's image runs on [Wolfi](https://github.com/wolfi-dev/os) instead of Debian: current
+versions of the system packages and few known vulnerabilities. Wolfi has no package for `readpst`; so the
+image builds it itself from the libpst sources
+([pst-format/libpst](https://github.com/pst-format/libpst), pinned to a commit), and
+CI compares its output with that of Debian's `pst-utils`. The user `bun` has UID 1000
+as before, so existing volumes stay readable.
 
-### Sperrlisten { #sperrlisten }
+### Blocklists { #sperrlisten }
 
-Stalwarts Spamfilter fragt bei jeder Mail per DNS Sperrlisten ab, vor allem Spamhaus: ob die IP
-des Absenders (ZEN) oder seine Domain und die Links in der Mail (DBL) als Spam bekannt sind.
-Spamhaus nimmt keine Abfragen über öffentliche Resolver (Google, Cloudflare, Quad9 …) und aus
-großen geteilten Hosting-Umgebungen an. Über einen öffentlichen Resolver antwortet es
-`127.255.255.254` („gesperrt“), ebenso über die von netcup (geprüft im November 2026).
-Stalwart wertet das mit 0 Punkten (`RBL_SPAMHAUS_BLOCKED_OPENRESOLVER`) und filtert still ohne
-Spamhaus weiter.
+Stalwart's spam filter queries blocklists via DNS for every mail, above all Spamhaus: whether the IP
+of the sender (ZEN) or its domain and the links in the mail (DBL) are known as spam.
+Spamhaus does not accept queries through public resolvers (Google, Cloudflare, Quad9 …) or from
+large shared hosting environments. Through a public resolver it answers
+`127.255.255.254` (“blocked”), and the same through netcup's (checked in November 2026).
+Stalwart scores that with 0 points (`RBL_SPAMHAUS_BLOCKED_OPENRESOLVER`) and silently keeps filtering without
+Spamhaus.
 
-Deshalb läuft neben Stalwart ein eigener Resolver, **Unbound** (`unbound` in
-`deploy/compose.yaml`, `deploy/quadlet/unbound.container`): Er löst selbst auf, ohne den Resolver
-des Hosters, und fragt Spamhaus von der eigenen IP des Servers. Stalwart bekommt ihn als DNS
-(`dns:` bzw. `DNS=10.89.250.53`); er hat die feste Adresse `10.89.250.53` im Netz von Kontext und
-ist von außen nicht erreichbar. Gehärtet wie Stalwart; er braucht `NET_BIND_SERVICE` für Port 53
-sowie `SETUID` und `SETGID`, um danach als eigener Benutzer zu laufen. Sein Volume `unbound-data`
-hält nur den DNSSEC-Schlüssel der Root-Zone.
+That is why a resolver of its own runs next to Stalwart, **Unbound** (`unbound` in
+`deploy/compose.yaml`, `deploy/quadlet/unbound.container`): it resolves by itself, without the hosting provider's
+resolver, and queries Spamhaus from the server's own IP. Stalwart gets it as its DNS
+(`dns:` or `DNS=10.89.250.53`); it has the fixed address `10.89.250.53` in Kontext's network and
+cannot be reached from outside. Hardened like Stalwart; it needs `NET_BIND_SERVICE` for port 53
+as well as `SETUID` and `SETGID` to then run as its own user. Its volume `unbound-data`
+holds only the DNSSEC key of the root zone.
 
-Prüfen, ob Stalwart Antworten bekommt:
+Check whether Stalwart gets answers:
 
 ```bash
 podman exec stalwart getent ahostsv4 2.0.0.127.zen.spamhaus.org   # Compose: docker compose -f deploy/compose.yaml exec stalwart getent …
 ```
 
-Richtig sind `127.0.0.2`, `127.0.0.4` und `127.0.0.10` (die Testeinträge von Spamhaus);
-`127.255.255.254` heißt, die Abfrage geht noch über einen gesperrten Resolver.
+Correct are `127.0.0.2`, `127.0.0.4` and `127.0.0.10` (Spamhaus's test entries);
+`127.255.255.254` means the query still goes through a blocked resolver.
 
-`127.255.255.255` heißt zu viele Abfragen, `127.255.255.252` ein Tippfehler im Namen der Liste.
+`127.255.255.255` means too many queries, `127.255.255.252` a typo in the name of the list.
 
-Der eigene Resolver allein reicht nicht: Spamhaus verlangt, dass sich die abfragende IP zuordnen
-lässt. Der Reverse-DNS des Servers muss also auf den eigenen Mailserver zeigen
-(`mail.firma.de`), nicht auf einen allgemeinen Namen des Hosters. Für den Mailversand ist er
-ohnehin nötig ([VPS einrichten, Schritt 5](vps.md#5-mail-sperre-aufheben)).
+The resolver of your own is not enough on its own: Spamhaus requires that the querying IP can be
+attributed. So the server's reverse DNS must point to your own mail server
+(`mail.firma.de`), not to a generic name of the hosting provider. You need it for sending mail
+anyway ([Setting up a VPS, step 5](vps.md#5-mail-sperre-aufheben)).
 
-**Nutzungsbedingungen.** Die kostenlosen Abfragen sind für nichtkommerzielle Nutzung durch kleine
-und mittlere Organisationen mit entsprechend kleiner Menge gedacht; eine Zahl nennt Spamhaus dafür
-nicht, und einen Anspruch darauf gibt es nicht. Internetanbieter, kommerzielle Spamfilter-Dienste
-und Netze mit viel Mail brauchen ein Abonnement
+**Terms of use.** The free queries are meant for non-commercial use by small
+and medium organizations with a correspondingly small volume; Spamhaus gives no number for this,
+and there is no entitlement to it. Internet providers, commercial spam filter services
+and networks with a lot of mail need a subscription
 ([Fair Use Policy](https://www.spamhaus.org/blocklists/dnsbl-fair-use-policy/),
-[FAQ](https://www.spamhaus.org/faqs/dnsbl-usage/)). Der eigene
-Mailserver einer Firma und der Betrieb von Kontext für Kunden kommen in den Bedingungen nicht
-ausdrücklich vor; im Zweifel bei Spamhaus nachfragen. Der kostenlose Zugang mit eigenem Schlüssel (*Blocklists via DNS Query*,
-früher Data Query Service) ist keine Lösung für kommerzielle Nutzung: Er ist nur für kleine
-nichtkommerzielle Organisationen und Privatleute, bis 100.000 Abfragen am Tag
-([Bedingungen](https://www.spamhaus.com/terms-of-use-fair-use-policy-for-free-data-query-service/)).
+[FAQ](https://www.spamhaus.org/faqs/dnsbl-usage/)). A company's own
+mail server and running Kontext for customers are not explicitly mentioned in the terms; if in doubt, ask
+Spamhaus. The free access with your own key (*Blocklists via DNS Query*,
+formerly Data Query Service) is no solution for commercial use: it is only for small
+non-commercial organizations and private individuals, up to 100,000 queries a day
+([terms](https://www.spamhaus.com/terms-of-use-fair-use-policy-for-free-data-query-service/)).
 
-## 3. Stalwart einrichten
+## 3. Setting up Stalwart { #3-stalwart-einrichten }
 
-Stalwarts eigene Verwaltung lauscht nur auf dem Server selbst (`127.0.0.1:8080`), nie im
-Internet. Vom eigenen Rechner über einen SSH-Tunnel, dann `http://localhost:8080` im Browser:
+Stalwart's own admin interface listens only on the server itself (`127.0.0.1:8080`), never on the
+internet. From your own computer, use an SSH tunnel, then `http://localhost:8080` in the browser:
 
 ```bash
 ssh -L 8080:127.0.0.1:8080 root@<server>
 ```
 
-Wer Tailscale nutzt, trägt stattdessen die Tailscale-Adresse des Servers ein (`TAILSCALE_IP` in
-`deploy/.env`, bei Quadlet in `stalwart.container`) und erreicht sie unter
-`http://<tailscale-ip>:8080`. Beim ersten Start steht ein vorläufiges Admin-Passwort im Log
-(`docker compose -f deploy/compose.yaml logs stalwart`, mit Podman `podman logs stalwart`); nach
-jedem Neustart vor der Einrichtung gibt es ein neues.
+If you use Tailscale, enter the server's Tailscale address instead (`TAILSCALE_IP` in
+`deploy/.env`, with Quadlet in `stalwart.container`) and reach it at
+`http://<tailscale-ip>:8080`. On first start, a temporary admin password is in the log
+(`docker compose -f deploy/compose.yaml logs stalwart`, with Podman `podman logs stalwart`); after
+every restart before setup, there is a new one.
 
-1. **Domain** `firma.de` anlegen, DKIM-Schlüssel erzeugen und als TXT-Eintrag ins DNS.
-2. **TLS** für `mail.firma.de` per ACME, am einfachsten mit DNS-01 (Cloudflare-API-Token), weil
-   Port 443 bei Caddy liegt. Vorsicht: Mit DNS-Verwaltung veröffentlicht Stalwart selbst die
-   Einträge, die unter *DNS-Einträge veröffentlichen* angehakt sind – nach der Ersteinrichtung mit
-   Token auch **MX, SPF und DMARC `p=reject`**. Läuft die Mail der Domain noch woanders, ist sie
-   damit sofort umgestellt. Bis zum Umzug nur *DKIM* anhaken
-   ([ohne Oberfläche](vps.md#10-stalwart-ohne-oberflache-einrichten)).
-3. **Port 587** (Submission mit STARTTLS) unter *Netzwerk → Listener* anlegen: Stalwarts
-   Standard hat nur 465, viele Mailprogramme nehmen 587.
-4. **Den [Einrichtungsbefehl](#einrichtungsbefehl) ausführen** – nötig, nicht optional: Er trägt
-   Kontext als OAuth-Client ein (Schritt 12), erlaubt Verzeichnisabfragen (Schritt 13), lässt die
-   Verfügbarkeit nur über die Freigaben der Kalender sehen und legt
-   Rolle, Konto und API-Schlüssel für die [Firmenverwaltung](#firmenverwaltung-einschalten) an;
-   den Schlüssel als `STALWART_ADMIN_KEY` eintragen, dann das Konto des Chefs anlegen. Weitere
-   Mitarbeiter und gemeinsame Postfächer legt der Chef danach selbst in Kontext an.
-5. Unter *Settings → Network → HTTP → General*, Abschnitt *Proxy*, als **Client IP source**
-   *X-Forwarded-For header* wählen (`clientIpSource: xForwardedFor`) und *Trusted proxy hops*
-   auf 1 lassen (`forwardedHops`), damit Stalwart bei CalDAV/CardDAV und Autoconfig (über Caddy)
-   die echten IP-Adressen sieht. Stalwart nimmt den letzten Eintrag, den Caddy setzt.
-6. Unter *Sicherheit → Erlaubte IPs* das Container-Netz **`10.89.250.0/24`** eintragen
-   (`AllowedIp`). Kontext meldet alle Personen von seiner einen Adresse an; ohne den Eintrag
-   sperrt Stalwart nach 100 Fehlversuchen am Tag (`authBanRate`) diese Adresse – und damit
-   Kontext für alle. Gegen das Raten von Passwörtern bremst Kontext selbst: 10 Fehlversuche je
-   Anmeldename in 15 Minuten, dazu 10 Anmeldungen je IP-Adresse in der Minute.
-7. Unter *Sicherheit* eine **Sperrdauer** setzen (`authBanPeriod`, `scanBanPeriod`, z. B. ein
-   Tag). Ohne Dauer bleibt eine Sperre für immer.
-8. Unter *Suche* die **Standardsprache** auf Deutsch (`de-DE`) stellen. Stalwart bildet damit
-   die Wortstämme deutsch, auch bei kurzen Mails, deren Sprache es nicht sicher erkennt.
-9. Unter *JMAP* die **gleichzeitigen Anfragen** (`maxConcurrentRequests`) auf 16 stellen.
-   Stalwart erlaubt sonst 4 je Person – für alle Tabs und Geräte zusammen; Kontext fragt beim
-   Start mehr auf einmal (Ordner jedes Postfachs, Liste, Unterhaltungen), und was darüber liegt,
-   lehnt Stalwart ab. Eine so abgelehnte Anfrage stellt Kontext nach einer kurzen Pause noch ein
-   paar Mal (`src/jmap/client.ts`); erst dann zeigt es einen Fehler.
-10. In den Kalender-Einstellungen (`x:CalendarScheduling`) **HTTP-RSVP ausschalten**
-    (`httpRsvpEnable: false`), das Scheduling selbst (`enable`) aber anlassen. Einladungen
-    verschickt Kontext mit eigenen Knöpfen; Stalwarts Knöpfe zeigten auf eine Adresse, unter der
-    Caddy antwortet (siehe [Einladungen](architecture.md#einladungen)). Die Knöpfe in Kontexts
-    Einladungen brauchen die Firmenverwaltung (den Schlüssel unten).
-11. In den SMTP-Anmeldeeinstellungen (`x:MtaStageAuth`, `saslMechanisms`) die zweite Regel
-    löschen, die auf 587 `oauthbearer` und `xoauth2` **ohne TLS** anbietet, sodass nur noch
-    `local_port != 25 && is_tls` → `[plain, login, oauthbearer, xoauth2]` stehen bleibt. Ein
-    Token ginge sonst im Klartext, wenn jemand STARTTLS aus der Verbindung streicht. Kontext
-    selbst verschickt über JMAP, nicht über SMTP.
-12. **Kontext als OAuth-Client** – nötig, sonst meldet sich niemand an; das erledigt der
-    [Einrichtungsbefehl](#einrichtungsbefehl). Von Hand: unter *Management → Directory → OAuth
-    Clients* einen Client mit der *Client ID* `kontext`, der *Redirect URI*
-    `https://kontext.invalid/oauth` (wird nie aufgerufen) und dem Scope **Full** (`full`) anlegen,
-    ohne Secret. Stalwart 1.0 nimmt nur Clients an, die es kennt, und gibt einem Token nur die Scopes, die der
-    Client erlaubt; `full` gibt Kontexts Token alle Rechte des Kontos, die die Einstellungen und
-    die Firmenverwaltung brauchen (siehe [Anmeldung](architecture.md#anmeldung)). Den Scope `full`
-    darf nur ein Superuser setzen. Fehlt der Eintrag, schreibt Kontext beim Anmelden `Stalwart
-    lehnt die Anmeldung für Kontext ab (Unknown client id)` ins Log, fehlt der Scope, `… ab
+1. Create the **domain** `firma.de`, generate a DKIM key and put it into DNS as a TXT record.
+2. **TLS** for `mail.firma.de` via ACME, easiest with DNS-01 (Cloudflare API token), because
+   port 443 belongs to Caddy. Careful: with DNS management, Stalwart itself publishes the
+   records that are checked under *Publish DNS records* – after the initial setup with a
+   token, that includes **MX, SPF and DMARC `p=reject`**. If the domain's mail still runs elsewhere, it is
+   switched over immediately. Until the migration, check only *DKIM*
+   ([without the interface](vps.md#10-stalwart-ohne-oberflache-einrichten)).
+3. Create **port 587** (submission with STARTTLS) under *Network → Listeners*: Stalwart's
+   default has only 465, many mail programs use 587.
+4. **Run the [setup command](#einrichtungsbefehl)** – required, not optional: it registers
+   Kontext as an OAuth client (step 12), allows directory queries (step 13), makes
+   availability visible only through calendar sharing, and creates the
+   role, account and API key for [Company admin](#firmenverwaltung-einschalten);
+   enter the key as `STALWART_ADMIN_KEY`, then create the boss's account. The boss then creates further
+   employees and shared mailboxes in Kontext themselves.
+5. Under *Settings → Network → HTTP → General*, section *Proxy*, choose
+   *X-Forwarded-For header* as the **Client IP source** (`clientIpSource: xForwardedFor`) and leave *Trusted proxy hops*
+   at 1 (`forwardedHops`), so Stalwart sees the real IP addresses for CalDAV/CardDAV and Autoconfig (through Caddy).
+   Stalwart takes the last entry, which Caddy sets.
+6. Under *Security → Allowed IPs*, enter the container network **`10.89.250.0/24`**
+   (`AllowedIp`). Kontext signs everyone in from its one address; without the entry,
+   Stalwart blocks this address after 100 failed attempts a day (`authBanRate`) – and with it
+   Kontext for everyone. Kontext itself slows down password guessing: 10 failed attempts per
+   username in 15 minutes, plus 10 sign-ins per IP address per minute.
+7. Under *Security*, set a **ban duration** (`authBanPeriod`, `scanBanPeriod`, e.g. one
+   day). Without a duration, a ban lasts forever.
+8. Under *Search*, set the **default language** to German (`de-DE`). Stalwart then builds
+   German word stems, even for short mails whose language it cannot detect reliably.
+9. Under *JMAP*, set **concurrent requests** (`maxConcurrentRequests`) to 16.
+   Otherwise Stalwart allows 4 per person – for all tabs and devices together; Kontext sends more at once
+   on startup (folders of each mailbox, list, conversations), and Stalwart rejects anything above
+   that. Kontext retries a request rejected this way a few more times after a short pause
+   (`src/jmap/client.ts`); only then does it show an error.
+10. In the calendar settings (`x:CalendarScheduling`), **turn off HTTP RSVP**
+    (`httpRsvpEnable: false`), but leave scheduling itself (`enable`) on. Kontext sends
+    invitations with its own buttons; Stalwart's buttons would point to an address where
+    Caddy answers (see [Invitations](architecture.md#einladungen)). The buttons in Kontext's
+    invitations need Company admin (the key below).
+11. In the SMTP authentication settings (`x:MtaStageAuth`, `saslMechanisms`), delete the second rule,
+    which offers `oauthbearer` and `xoauth2` on 587 **without TLS**, so that only
+    `local_port != 25 && is_tls` → `[plain, login, oauthbearer, xoauth2]` remains. Otherwise a
+    token would travel in plain text if someone strips STARTTLS from the connection. Kontext
+    itself sends via JMAP, not via SMTP.
+12. **Kontext as an OAuth client** – required, otherwise nobody can sign in; the
+    [setup command](#einrichtungsbefehl) takes care of it. By hand: under *Management → Directory → OAuth
+    Clients*, create a client with the *Client ID* `kontext`, the *Redirect URI*
+    `https://kontext.invalid/oauth` (never called) and the scope **Full** (`full`),
+    without a secret. Stalwart 1.0 accepts only clients it knows, and gives a token only the scopes the
+    client allows; `full` gives Kontext's token all rights of the account that the settings and
+    Company admin need (see [Sign-in](architecture.md#anmeldung)). Only a superuser may set the scope
+    `full`. If the entry is missing, Kontext writes `Stalwart
+    lehnt die Anmeldung für Kontext ab (Unknown client id)` to the log on sign-in; if the scope is missing, `… ab
     (invalid_scope)`.
-13. **Verzeichnisabfragen erlauben** – erledigt ebenfalls der Einrichtungsbefehl; von Hand unter
-    *Settings → Sharing* (`x:Sharing`, `allowDirectoryQueries: true`), danach die Einstellungen
-    neu laden (*Reload*). Nötig: Ohne findet Kontext keine Kollegen (Teilen, neuer Chat, freie Zeiten beim Einladen); Stalwart 1.0
-    lehnt `Principal/query` sonst ab (`The administrator has disabled directory queries`).
+13. **Allow directory queries** – also done by the setup command; by hand under
+    *Settings → Sharing* (`x:Sharing`, `allowDirectoryQueries: true`), then reload the settings
+    (*Reload*). Required: without it, Kontext finds no colleagues (sharing, new chat, free times when inviting); Stalwart 1.0
+    otherwise rejects `Principal/query` (`The administrator has disabled directory queries`).
 
-### Einrichtungsbefehl
+### Setup command { #einrichtungsbefehl }
 
-Was Kontext in Stalwart braucht, richtet ein Befehl im Kontext-Container ein. Er fragt nach dem
-Admin-Zugang von Stalwart (Name, z. B. `admin@firma.de`, und Passwort, das nicht angezeigt
-wird); der Zugang bleibt nur im Speicher, nichts davon wird geschrieben oder ausgegeben:
+A command in the Kontext container sets up what Kontext needs in Stalwart. It asks for
+Stalwart's admin credentials (name, e.g. `admin@firma.de`, and password, which is not
+shown); the credentials stay only in memory, nothing of them is written or printed:
 
 ```bash
 docker compose -f deploy/compose.yaml exec kontext bun server/setup-stalwart.ts
-podman exec -it kontext bun server/setup-stalwart.ts      # mit Quadlet
+podman exec -it kontext bun server/setup-stalwart.ts      # with Quadlet
 ```
 
-Er sorgt dafür, dass
+It makes sure that
 
-- der **OAuth-Client** `kontext` mit der Redirect-URI `https://kontext.invalid/oauth` und dem
-  Scope `full` da ist (Schritt 12); einem älteren Client ohne `full` ergänzt er den Scope;
-- **Verzeichnisabfragen** erlaubt sind, und lädt dann die Einstellungen neu (Schritt 13);
-- die **Verfügbarkeit** nur über die Freigaben der Kalender zu sehen ist: Er schaltet Stalwarts
-  `shareFreeBusy` ab (ab Stalwart 1.2), das sonst jedem die Verfügbarkeit aller zeigt, auch wenn
-  jemand in Kontext „Kein Zugriff“ gewählt hat;
-- die **Rolle** `Kontext-Server` mit genau den Rechten aus [Firmenverwaltung
-  einschalten](#firmenverwaltung-einschalten) da ist (sie erbt *User*), dazu das **Konto**
-  `kontext-server@firma.de` mit dieser Rolle und einem Zufallspasswort und für dieses Konto ein
-  **API-Schlüssel**;
-- der **Speicher verschlüsselt und komprimiert** ist ([Speicher verschlüsseln und
-  komprimieren](#speicher-verschlusseln)).
+- the **OAuth client** `kontext` with the redirect URI `https://kontext.invalid/oauth` and the
+  scope `full` exists (step 12); for an older client without `full`, it adds the scope;
+- **directory queries** are allowed, and then reloads the settings (step 13);
+- **availability** is visible only through calendar sharing: it turns off Stalwart's
+  `shareFreeBusy` (from Stalwart 1.2), which otherwise shows everyone's availability to everyone, even when
+  someone has chosen “No access” in Kontext;
+- the **role** `Kontext-Server` with exactly the rights from [Turning on Company
+  admin](#firmenverwaltung-einschalten) exists (it inherits *User*), plus the **account**
+  `kontext-server@firma.de` with this role and a random password, and an
+  **API key** for this account;
+- the **storage is encrypted and compressed** ([Encrypting and compressing
+  storage](#speicher-verschlusseln)).
 
-Den neuen Schlüssel gibt er einmal aus, als Zeile `STALWART_ADMIN_KEY=API_…`: in `deploy/.env`
-eintragen (mit Quadlet in `deploy/kontext.env`) und Kontext neu starten
-(`docker compose -f deploy/compose.yaml up -d`, mit Quadlet `systemctl restart kontext`).
+It prints the new key once, as the line `STALWART_ADMIN_KEY=API_…`: enter it in `deploy/.env`
+(with Quadlet in `deploy/kontext.env`) and restart Kontext
+(`docker compose -f deploy/compose.yaml up -d`, with Quadlet `systemctl restart kontext`).
 
-Der Befehl ändert nur, was fehlt: Gibt es Client, Rolle, Konto oder Schlüssel schon, sagt er das
-und ergänzt höchstens fehlende Rechte oder den Scope; einen zweiten Schlüssel legt er nicht an.
-Darum gehört er nach jedem Update dazu ([Updates](#6-updates)). Ist der Schlüssel verloren, ihn
-in Stalwart beim Konto `kontext-server@` löschen und den Befehl noch einmal ausführen. Hat
-Stalwart mehrere Domains, wählt `--domain firma.de` beim ersten Mal die für das Konto; danach
-bleibt er bei der Domain des Kontos. Ohne Terminal (etwa in
-einem Skript) nimmt er den Zugang aus der Umgebungsvariablen `STALWART_ADMIN` (`name:passwort`).
-Was er genau tut, steht in `server/stalwart-setup.ts`.
+The command changes only what is missing: if client, role, account or key already exist, it says so
+and at most adds missing rights or the scope; it does not create a second key.
+That is why it belongs to every update ([Updates](#6-updates)). If the key is lost, delete it
+in Stalwart on the account `kontext-server@` and run the command again. If
+Stalwart has several domains, `--domain firma.de` picks the one for the account the first time; after that
+it sticks to the account's domain. Without a terminal (for example in
+a script), it takes the credentials from the environment variable `STALWART_ADMIN` (`name:passwort`).
+What exactly it does is in `server/stalwart-setup.ts`.
 
-Stalwart lässt den Admin nur Rechte weitergeben, die er selbst hat. Wurde Stalwart von einer
-Version vor 1.0.2 aktualisiert, fehlen seiner Admin-Rolle die Rechte für die Verschlüsselung
-(`sysEncryption…`, `sysExternalPublicKey…`). Der Befehl richtet dann alles andere ein und lässt
-nur die Rechte für das [Verschlüsseln durch Stalwart](encryption.md#verschlusseln-durch-stalwart)
-weg; ein Hinweis sagt das. Um es zu nutzen, der Admin-Rolle diese Rechte geben, wie es Stalwarts
-[Changelog zu 1.0.2](https://github.com/stalwartlabs/stalwart/blob/main/CHANGELOG.md) beschreibt,
-und den Befehl erneut ausführen.
+Stalwart lets the admin pass on only rights it has itself. If Stalwart was updated from a
+version before 1.0.2, its admin role lacks the rights for encryption
+(`sysEncryption…`, `sysExternalPublicKey…`). The command then sets up everything else and leaves out
+only the rights for [encryption by Stalwart](encryption.md#verschlusseln-durch-stalwart);
+a notice says so. To use it, give the admin role these rights as Stalwart's
+[changelog for 1.0.2](https://github.com/stalwartlabs/stalwart/blob/main/CHANGELOG.md) describes,
+and run the command again.
 
-Danach unter `https://kontext.firma.de` anmelden. Am Handy im Browser „Zum Startbildschirm
-hinzufügen“ wählen: Kontext startet dann wie eine App und bleibt angemeldet.
+Then sign in at `https://kontext.firma.de`. On a phone, choose “Add to Home Screen”
+in the browser: Kontext then starts like an app and stays signed in.
 
-### Anrufe
+### Calls { #anrufe }
 
-Anrufe und Besprechungen im Chat laufen über LiveKit, das `compose.yaml` mit dem Profil `calls`
-startet (`COMPOSE_PROFILES=calls` in `.env`; `.env.example` hat `calls,documents`). Dafür braucht es:
+Calls and meetings in the chat run over LiveKit, which `compose.yaml` starts with the profile `calls`
+(`COMPOSE_PROFILES=calls` in `.env`; `.env.example` has `calls,documents`). This needs:
 
-- `LIVEKIT_SECRET` in `.env`: mindestens 32 Zeichen (`openssl rand -base64 48`). Kontext und
-  LiveKit nutzen denselben.
-- In der Firewall des Servers (und beim Anbieter) **TCP 7881** und **UDP 7882** offen. Darüber
-  gehen Ton und Bild; die Anmeldung am Gespräch läuft über Caddy (`https://kontext.firma.de/rtc`).
-- LiveKit findet die öffentliche IP des Servers selbst (STUN). Sitzt der Server hinter NAT, in
-  `deploy/livekit.yaml` unter `rtc` `node_ip: <öffentliche IP>` eintragen und
-  `use_external_ip: false` setzen.
+- `LIVEKIT_SECRET` in `.env`: at least 32 characters (`openssl rand -base64 48`). Kontext and
+  LiveKit use the same one.
+- **TCP 7881** and **UDP 7882** open in the server's firewall (and at the provider). Audio and video
+  go through them; joining the call goes through Caddy (`https://kontext.firma.de/rtc`).
+- LiveKit finds the server's public IP by itself (STUN). If the server is behind NAT, enter
+  `node_ip: <öffentliche IP>` under `rtc` in `deploy/livekit.yaml` and set
+  `use_external_ip: false`.
 
-Mit Podman: `deploy/quadlet/livekit.container` mitkopieren, `LIVEKIT_KEYS="kontext: <secret>"` in
-`/opt/kontext/deploy/livekit.env` und dasselbe Geheimnis als `LIVEKIT_API_SECRET` in
-`kontext.env`. Ohne Geheimnis bleiben die Anrufe aus, alles andere läuft wie gehabt.
+With Podman: also copy `deploy/quadlet/livekit.container`, put `LIVEKIT_KEYS="kontext: <secret>"` in
+`/opt/kontext/deploy/livekit.env` and the same secret as `LIVEKIT_API_SECRET` in
+`kontext.env`. Without a secret, calls stay off; everything else works as before.
 
-Für zehn Leute reicht der kleine VPS; ein Videogespräch zu dritt braucht am Server etwa
-3–5 Mbit/s je Teilnehmer in jede Richtung.
+For ten people, the small VPS is enough; a video call with three people needs about
+3–5 Mbit/s per participant in each direction at the server.
 
-### Telefonie
+### Telephony { #telefonie }
 
-Damit die Firmennummer auch in Kontext klingelt und man aus Kontext anrufen kann, braucht es
-LiveKit SIP und Redis auf dem Server (im Profil `calls` schon dabei) und eine Telefonbox im Büro.
+For the company number to ring in Kontext too and to make calls from Kontext, you need
+LiveKit SIP and Redis on the server (already included in the profile `calls`) and a phone box in the office.
 
-**Auf dem Server:** in der Firewall zusätzlich **TCP 5060** (SIP von den Boxen) und
-**UDP 20000–20100** (Sprache) öffnen. Kontext meldet die Boxen bei LiveKit SIP selbst an; unter
-Einstellungen → Telefonie steht, ob das geklappt hat. Die Telefonie-Einstellungen gehören zur
-Firmenverwaltung und brauchen deshalb auch `STALWART_ADMIN_KEY`.
+**On the server:** additionally open **TCP 5060** (SIP from the boxes) and
+**UDP 20000–20100** (voice) in the firewall. Kontext registers the boxes with LiveKit SIP itself;
+Settings → Telephony shows whether that worked. The telephony settings are part of
+Company admin and therefore also need `STALWART_ADMIN_KEY`.
 
-Mit Podman kommen zu `livekit.container` (siehe [Anrufe](#anrufe)) `redis.container` und
-`livekit-sip.container` nach `/etc/containers/systemd/`, dazu `/opt/kontext/deploy/livekit-sip.env`
-mit `SIP_CONFIG_BODY` in einer Zeile und dem LiveKit-Geheimnis als `api_secret`. Die Befehle
-dafür stehen in [VPS einrichten, Schritt 9](vps.md#9-kontext-mit-quadlet-starten); danach
-`systemctl daemon-reload` und `systemctl start redis livekit livekit-sip`.
+With Podman, `redis.container` and `livekit-sip.container` go to `/etc/containers/systemd/` in addition to
+`livekit.container` (see [Calls](#anrufe)), plus `/opt/kontext/deploy/livekit-sip.env`
+with `SIP_CONFIG_BODY` on one line and the LiveKit secret as `api_secret`. The commands
+for this are in [Setting up a VPS, step 9](vps.md#9-kontext-mit-quadlet-starten); then
+`systemctl daemon-reload` and `systemctl start redis livekit livekit-sip`.
 
-**In der Fritzbox:** Telefonie → Telefoniegeräte → Neues Gerät einrichten → „Telefon (mit und
-ohne Anrufbeantworter)“ → „LAN/WLAN (IP-Telefon)“, Name „Kontext“. Benutzername und Kennwort
-merken und festlegen, auf welche Rufnummern das Gerät reagiert und mit welcher es anruft. Für
-Durchwahlen je Nummer ein weiteres Gerät dieser Art anlegen, das nur auf diese Nummer reagiert
-und mit ihr anruft, und es in Kontext unter „Weitere Rufnummern“ eintragen.
+**In the FRITZ!Box:** Telephony → Telephony Devices → Configure New Device → “Telephone (with and
+without answering machine)” → “LAN/WLAN (IP telephone)”, name “Kontext”. Note the username and password
+and set which numbers the device responds to and which one it calls with. For
+direct extensions, create another device of this kind per number that responds only to that number
+and calls with it, and enter it in Kontext under “Other numbers”.
 
-**In Kontext:** Einstellungen → Telefonie: als Adresse der Fritzbox ihre IP (meist
-`192.168.178.1`), Benutzername und Kennwort aus der Fritzbox eintragen, auswählen, wer klingeln
-soll, dann „Box koppeln“. Ein Name wie `fritz.box` geht auch: Die Box löst ihn selbst nach IPv4
-auf, denn er zeigt auch auf die IPv6-Adresse der Fritzbox, und Asterisk spricht nur IPv4. Die
-Seite zeigt von selbst, sobald die Box verbunden und an der Telefonanlage angemeldet ist.
+**In Kontext:** Settings → Telephony: as the FRITZ!Box address, enter its IP (usually
+`192.168.178.1`), the username and password from the FRITZ!Box, choose who should ring,
+then “Pair box”. A name like `fritz.box` works too: the box resolves it to IPv4 itself,
+because it also points to the FRITZ!Box's IPv6 address, and Asterisk speaks only IPv4. The
+page shows by itself as soon as the box is connected and registered with the phone system.
 
-**Bestehende Cloud-Telefonanlage:** Richte das Endgerät und die Durchwahlen wie unter
-[Telefonie → Bestehende Cloud-Telefonanlage](telephony.md#bestehende-cloud-telefonanlage)
-beschrieben ein und kopple die Box wie im nächsten Abschnitt.
+**Existing cloud phone system:** Set up the device and the extensions as described under
+[Telephony → Existing cloud phone system](telephony.md#bestehende-cloud-telefonanlage)
+and pair the box as in the next section.
 
-**Die Box:** ein Gerät im Büronetz, das immer läuft – gebrauchter Thin Client (Futro S740,
-Wyse 5070), Raspberry Pi mit SSD, der Firmenserver oder ein NAS mit Docker. Am besten per Kabel.
-Auf das Gerät kommt nur eine Datei, `deploy/box.compose.yaml` – heruntergeladen (die Version im
-Pfad passend zum Kontext-Server) oder mit dem ganzen Repository (`git clone`, dann
+**The box:** a device in the office network that is always on – a used thin client (Futro S740,
+Wyse 5070), Raspberry Pi with SSD, the company server or a NAS with Docker. Wired is best.
+Only one file goes onto the device, `deploy/box.compose.yaml` – downloaded (the version in the
+path matching the Kontext server) or with the whole repository (`git clone`, then
 `-f deploy/box.compose.yaml`):
 
 ```bash
 mkdir -p /opt/kontext-box && cd /opt/kontext-box
 curl -fsSLO https://raw.githubusercontent.com/Speicherstadt/kontext/v0.1.6/deploy/box.compose.yaml
-echo KONTEXT_VERSION=0.1.6 > .env      # dieselbe Version wie der Server; ohne Zeile: latest
+echo KONTEXT_VERSION=0.1.6 > .env      # the same version as the server; without this line: latest
 KONTEXT_URL=https://kontext.firma.de PAIRING_CODE=K7QM-4XPA \
   docker compose -f box.compose.yaml up -d
 ```
 
-Der Code steht in Kontext unter Einstellungen → Telefonie → „Box koppeln“ und wird nur beim
-ersten Start gebraucht. `box.compose.yaml` nimmt das Image `tristanteu/kontext-box` in der Version
-aus `KONTEXT_VERSION` (Compose liest die `.env` im Ordner der Datei) und sonst `latest`. Für ein
-Update dort die Version heben, dann `docker compose -f box.compose.yaml pull` und
-`docker compose -f box.compose.yaml up -d`; von selbst aktualisiert sich die Box nicht.
+The code is in Kontext under Settings → Telephony → “Pair box” and is only needed on the
+first start. `box.compose.yaml` uses the image `tristanteu/kontext-box` in the version
+from `KONTEXT_VERSION` (Compose reads the `.env` in the file's folder), otherwise `latest`. For an
+update, raise the version there, then `docker compose -f box.compose.yaml pull` and
+`docker compose -f box.compose.yaml up -d`; the box does not update itself.
 
-Die Box braucht eine **feste Adresse im LAN** (in der Fritzbox unter Heimnetz → Netzwerk →
-Gerät → „Diesem Netzwerkgerät immer die gleiche IPv4-Adresse zuweisen“). Nach außen braucht sie
-keine offenen Ports, nur ausgehend Kontext (HTTPS, 443) und den Kontext-Server auf TCP 5060 und
-UDP 20000–20100. Läuft auf dem Gerät eine Firewall, aus dem LAN 5070 TCP+UDP, 10000–10200 UDP und
-8089 TCP erlauben. SIP auf 5070 lauscht erst nach dem Koppeln; davor gibt es nur die Statusseite.
+The box needs a **fixed address in the LAN** (in the FRITZ!Box under Home Network → Network →
+device → “Always assign this network device the same IPv4 address”). It needs no open ports
+to the outside, only outgoing to Kontext (HTTPS, 443) and the Kontext server on TCP 5060 and
+UDP 20000–20100. If a firewall runs on the device, allow 5070 TCP+UDP, 10000–10200 UDP and
+8089 TCP from the LAN. SIP on 5070 listens only after pairing; before that there is only the status page.
 
-**Tischtelefone (Snom):** in Kontext unter Telefonie → Tischtelefone mit MAC-Adresse anlegen,
-dann im Telefon (Weboberfläche → Erweitert → Update) als Einstellungs-URL
-`http://<box>:8089/snom/{mac}.xml` eintragen und neu starten; es holt sich Konto und Einstellungen
-von der Box. Die Box braucht dafür eine feste Adresse im LAN. Das Passwort gibt sie nur beim
-ersten Abruf heraus; nach einem Zurücksetzen des Telefons das Tischtelefon in Kontext löschen und
-neu anlegen. Hing das Telefon bisher als IP-Telefon an der Fritzbox, dieses Gerät dort löschen:
-Die Box ist jetzt seine Telefonanlage, an der Fritzbox bleibt nur das IP-Telefon „Kontext“.
+**Desk phones (Snom):** in Kontext, create them under Telephony → Desk phones with their MAC address,
+then in the phone (web interface → Advanced → Update) enter
+`http://<box>:8089/snom/{mac}.xml` as the setting URL and restart; it fetches its account and settings
+from the box. For this, the box needs a fixed address in the LAN. It hands out the password only on the
+first fetch; after a reset of the phone, delete the desk phone in Kontext and
+create it again. If the phone was previously attached to the FRITZ!Box as an IP phone, delete that device there:
+the box is now its phone system; only the IP phone “Kontext” stays on the FRITZ!Box.
 
-Mit Podman: `deploy/quadlet/kontext-box.container` nach `/etc/containers/systemd/` kopieren
-(auch einzeln herunterladen wie oben), `systemctl daemon-reload`, `systemctl start kontext-box`;
-nach einem Neustart startet die Box von selbst. Die Datei nennt `Image=…/kontext-box:latest`; besser
-dort die Version des Servers eintragen (`kontext-box:0.1.6`). Für ein Update die Version heben,
-`systemctl daemon-reload`, `podman pull docker.io/tristanteu/kontext-box:<version>` und
-`systemctl restart kontext-box` – mit `latest` holt ein Neustart kein neues Image. Ohne Code beim Start zeigt die Box auf `http://<box>:8089` ein Formular für Kontexts
-Adresse und den Code; mit Code stehen `KONTEXT_URL` und `PAIRING_CODE` in `/etc/kontext-box.env`.
-Sie läuft im Host-Netz (SIP mit der Fritzbox auf 5070, Sprache auf 10000–10200 im LAN).
+With Podman: copy `deploy/quadlet/kontext-box.container` to `/etc/containers/systemd/`
+(it can also be downloaded on its own as above), `systemctl daemon-reload`, `systemctl start kontext-box`;
+after a reboot, the box starts by itself. The file names `Image=…/kontext-box:latest`; better to
+enter the server's version there (`kontext-box:0.1.6`). For an update, raise the version,
+`systemctl daemon-reload`, `podman pull docker.io/tristanteu/kontext-box:<version>` and
+`systemctl restart kontext-box` – with `latest`, a restart does not fetch a new image. Without a code at start, the box shows a form for Kontext's
+address and the code at `http://<box>:8089`; with a code, `KONTEXT_URL` and `PAIRING_CODE` are in `/etc/kontext-box.env`.
+It runs in the host network (SIP with the FRITZ!Box on 5070, voice on 10000–10200 in the LAN).
 
-Die Box selbst bauen (etwa für eine Version, die noch nicht auf Docker Hub ist), ab v0.1.4 –
-die Box bis v0.1.3 lädt die Konfiguration aus Kontext nicht und meldet sich nie an der Fritzbox an:
+Building the box yourself (for example for a version that is not on Docker Hub yet), from v0.1.4 –
+the box up to v0.1.3 does not load the configuration from Kontext and never registers with the FRITZ!Box:
 
 ```bash
 git clone --depth 1 --branch v0.1.4 https://github.com/Speicherstadt/kontext.git /opt/kontext-box-src
@@ -365,98 +365,98 @@ cd /opt/kontext-box-src
 podman build -f box/Dockerfile -t kontext-box:0.1.4 .
 ```
 
-Im Quadlet dann `Image=localhost/kontext-box:0.1.4` (Podman setzt `localhost/` vor lokal gebaute
-Images); mit Docker heißt es `kontext-box:0.1.4`, und `docker build` statt `podman build`.
+In the Quadlet, then use `Image=localhost/kontext-box:0.1.4` (Podman puts `localhost/` in front of locally built
+images); with Docker it is `kontext-box:0.1.4`, and `docker build` instead of `podman build`.
 
-Prüfen: `curl http://127.0.0.1:8089/` zeigt „Kontext-Telefonbox“, und
-`podman exec kontext-box asterisk -rx "module show like res_pjsip.so"` zeigt `res_pjsip.so`.
-Die Meldung „There are no local system nameservers configured, resorting to system resolution“
-beim Start ist harmlos: Asterisk auf Alpine liest die Nameserver nicht selbst und nimmt dann die
-des Systems.
+Check: `curl http://127.0.0.1:8089/` shows “Kontext-Telefonbox”, and
+`podman exec kontext-box asterisk -rx "module show like res_pjsip.so"` shows `res_pjsip.so`.
+The message “There are no local system nameservers configured, resorting to system resolution”
+at startup is harmless: Asterisk on Alpine does not read the nameservers itself and then uses
+the system's.
 
-**Wenn die Box sich nicht an der Fritzbox anmeldet** (mit Docker `docker` statt `podman`):
+**If the box does not register with the FRITZ!Box** (with Docker, `docker` instead of `podman`):
 
-- `podman exec kontext-box asterisk -rx "pjsip show registrations"` zeigt die Anmeldung.
-  „No objects found“: Asterisk hat die Konfiguration nicht geladen – auf der Statusseite steht
-  dann bei „Konfiguration“ der Grund. `Registered`: alles gut.
-- „Rejected“ mit „No response received“ im Log (`podman logs kontext-box`): Die Fritzbox hat nie
-  geantwortet. Als Adresse der Fritzbox ihre IP eintragen; `ping 192.168.178.1` prüft, ob sie
-  erreichbar ist.
-- „Rejected“ mit `403 Forbidden`: Benutzername oder Kennwort passen nicht zum IP-Telefon in der
-  Fritzbox (die Box versucht es dann erst nach 5 Minuten wieder).
-- `ss -lunp | grep 5070` zeigt, ob die Box auf 5070 lauscht; eine Firewall auf dem Gerät muss
-  5070 und 10000–10200 aus dem LAN durchlassen.
+- `podman exec kontext-box asterisk -rx "pjsip show registrations"` shows the registration.
+  “No objects found”: Asterisk has not loaded the configuration – the status page then shows
+  the reason next to “Konfiguration”. `Registered`: all good.
+- “Rejected” with “No response received” in the log (`podman logs kontext-box`): the FRITZ!Box never
+  answered. Enter its IP as the FRITZ!Box address; `ping 192.168.178.1` checks whether it is
+  reachable.
+- “Rejected” with `403 Forbidden`: username or password do not match the IP phone in the
+  FRITZ!Box (the box then tries again only after 5 minutes).
+- `ss -lunp | grep 5070` shows whether the box listens on 5070; a firewall on the device must
+  let 5070 and 10000–10200 through from the LAN.
 
-### Dokumente
+### Documents { #dokumente }
 
-Das Modul „Dokumente“ ist [Schreibzeug](https://github.com/Speicherstadt/schreibzeug), ein eigener
-Dienst mit eigenen Daten und Versionen. `compose.yaml` startet ihn mit dem Profil `documents`
-(`COMPOSE_PROFILES=calls,documents` in `.env`, so in `.env.example`). Dafür braucht es:
+The “Documents” module is [Schreibzeug](https://github.com/Speicherstadt/schreibzeug), a separate
+service with its own data and versions. `compose.yaml` starts it with the profile `documents`
+(`COMPOSE_PROFILES=calls,documents` in `.env`, as in `.env.example`). This needs:
 
-- eine eigene Adresse unter derselben Domain, etwa `dokumente.firma.de` (A-Eintrag wie Kontext),
-  als `SCHREIBZEUG_URL=https://dokumente.firma.de` in `.env`. Caddy holt das Zertifikat dafür
-  selbst. Dieselbe Domain hält Rahmen und Anmeldung ohne Umwege (keine Drittanbieter-Cookies).
-- `SCHREIBZEUG_CLIENT_SECRET` in `.env`: mindestens 32 Zeichen (`openssl rand -base64 48`). Damit
-  meldet sich Schreibzeug bei Kontext an; Kontext trägt Schreibzeug beim Start als vertrauten
-  Client ein, ohne Zustimmungsseite.
+- an address of its own under the same domain, such as `dokumente.firma.de` (A record like Kontext),
+  as `SCHREIBZEUG_URL=https://dokumente.firma.de` in `.env`. Caddy gets the certificate for it
+  by itself. The same domain keeps the frame and sign-in free of detours (no third-party cookies).
+- `SCHREIBZEUG_CLIENT_SECRET` in `.env`: at least 32 characters (`openssl rand -base64 48`). With it,
+  Schreibzeug signs in to Kontext; Kontext registers Schreibzeug as a trusted
+  client on startup, without a consent page.
 
-Wer in Kontext angemeldet ist, ist es dann auch in Dokumente; Anhänge lassen sich dort ablegen und
-Dokumente an Mails hängen. Jedes gemeinsame Postfach bekommt dort einen eigenen Ordner für seine
-Leute; dafür liest Kontext die Mitglieder mit `STALWART_ADMIN_KEY`, wie für die Firmenverwaltung. Ohne `SCHREIBZEUG_URL` fehlt das Modul, alles andere läuft wie gehabt.
-Schreibzeug läuft auch für sich unter seiner Adresse, mit „Anmelden mit Kontext“.
+Anyone signed in to Kontext is then also signed in to Documents; attachments can be saved there and
+documents attached to mails. Every shared mailbox gets a folder of its own there for its
+people; for this, Kontext reads the members with `STALWART_ADMIN_KEY`, as for Company admin. Without `SCHREIBZEUG_URL`, the module is missing; everything else works as before.
+Schreibzeug also runs on its own at its address, with “Sign in with Kontext”.
 
-Mit Podman: `deploy/quadlet/schreibzeug.container` mitkopieren, in
-`/opt/kontext/deploy/schreibzeug.env` `SCHREIBZEUG_URL`, `SCHREIBZEUG_EMBED_ORIGIN=https://kontext.firma.de`,
-`OIDC_ISSUER=https://kontext.firma.de/api/auth` und `OIDC_CLIENT_SECRET` (dasselbe Geheimnis)
-eintragen, `SCHREIBZEUG_URL` und `SCHREIBZEUG_CLIENT_SECRET` auch in `kontext.env`.
+With Podman: also copy `deploy/quadlet/schreibzeug.container`, enter `SCHREIBZEUG_URL`,
+`SCHREIBZEUG_EMBED_ORIGIN=https://kontext.firma.de`, `OIDC_ISSUER=https://kontext.firma.de/api/auth`
+and `OIDC_CLIENT_SECRET` (the same secret) in `/opt/kontext/deploy/schreibzeug.env`,
+and `SCHREIBZEUG_URL` and `SCHREIBZEUG_CLIENT_SECRET` also in `kontext.env`.
 
-**Ohne Dokumente:** mit Compose `documents` aus `COMPOSE_PROFILES` nehmen und die beiden Zeilen
-`SCHREIBZEUG_URL` und `SCHREIBZEUG_CLIENT_SECRET` aus `.env` löschen; leer ginge auch, denn
-`compose.yaml` gibt Caddy dann einen Platzhalter (`https://schreibzeug.internal`), der niemandem
-antwortet. Mit Quadlet `schreibzeug.container` nicht kopieren, die beiden Zeilen in `kontext.env`
-weglassen und in `caddy.container` die Zeile `Environment=SCHREIBZEUG_URL=…` löschen: Caddy liest
-die Adresse dort, nicht aus `kontext.env`, und holte sonst weiter ein Zertifikat für sie.
+**Without Documents:** with Compose, remove `documents` from `COMPOSE_PROFILES` and delete the two lines
+`SCHREIBZEUG_URL` and `SCHREIBZEUG_CLIENT_SECRET` from `.env`; empty would also work, because
+`compose.yaml` then gives Caddy a placeholder (`https://schreibzeug.internal`) that answers
+nobody. With Quadlet, do not copy `schreibzeug.container`, leave out the two lines in `kontext.env`
+and delete the line `Environment=SCHREIBZEUG_URL=…` in `caddy.container`: Caddy reads
+the address there, not from `kontext.env`, and would otherwise keep getting a certificate for it.
 
-Der Server bleibt schlank: Bearbeiten und Texterkennung laufen im Browser.
+The server stays lean: editing and text recognition run in the browser.
 
-### Ortsvorschläge
+### Location suggestions { #ortsvorschlage }
 
-Im Feld „Ort“ eines Termins schlägt Kontext Adressen vor. Dafür fragt der Kontext-Server
-[Photon](https://github.com/komoot/photon) (komoot, Daten von OpenStreetMap) unter
-`https://photon.komoot.io/api/` – ohne Einstellung ist das an. Was jemand als Ort tippt, geht so
-vom Server an komoot (nicht die Adresse des Browsers). Mit `PLACES_URL=` (leer) in `.env` bzw.
-`kontext.env` sind die Vorschläge aus, das Feld nimmt weiter jeden Text. Ein eigenes Photon
-(etwa nur mit den Daten für Deutschland) trägt man als `PLACES_URL=https://photon.firma.de/api/`
-ein. Der öffentliche Dienst von komoot ist für maßvolle Nutzung gedacht; Kontext fragt erst nach
-einer Tipp-Pause und ab drei Buchstaben.
+In the “Location” field of an event, Kontext suggests addresses. For this, the Kontext server queries
+[Photon](https://github.com/komoot/photon) (komoot, data from OpenStreetMap) at
+`https://photon.komoot.io/api/` – this is on without any setting. What someone types as a location thus goes
+from the server to komoot (not the browser's address). With `PLACES_URL=` (empty) in `.env` or
+`kontext.env`, the suggestions are off; the field still accepts any text. You enter a Photon of your own
+(for example with only the data for Germany) as `PLACES_URL=https://photon.firma.de/api/`.
+komoot's public service is meant for moderate use; Kontext queries only after
+a pause in typing and from three letters on.
 
-### Firmenverwaltung einschalten
+### Turning on Company admin { #firmenverwaltung-einschalten }
 
-Unter *Einstellungen → Firma* legt der Chef (oder die Büroleitung) Mitarbeiter und gemeinsame
-Postfächer an, setzt Passwörter und die Anmeldung mit Code zurück und sperrt Zugänge. Dafür
-braucht der Kontext-Server einen API-Schlüssel von Stalwart, der nur Konten verwalten darf
+Under *Settings → Company*, the boss (or the office manager) creates employees and shared
+mailboxes, resets passwords and sign-in with a code, and locks accounts. For this,
+the Kontext server needs an API key from Stalwart that may only manage accounts
 (`STALWART_ADMIN_KEY`).
 
-!!! warning "Ohne den Schlüssel fehlt viel"
-    Kontext startet auch ohne `STALWART_ADMIN_KEY`, aber dann fehlen:
+!!! warning "Without the key, a lot is missing"
+    Kontext starts without `STALWART_ADMIN_KEY` too, but then these are missing:
 
-    - die **Firmenverwaltung** ganz – Mitarbeiter, gemeinsame Postfächer, Firmen-Signatur,
-      Datensicherung, Telefonie-Einstellungen und der [Umzug](#umzug);
-    - **Weitere Postfächer** (Gmail, GMX …): der Eintrag fehlt in den Einstellungen, weil der
-      Server die abgerufenen Mails mit dem Schlüssel ins Postfach legt;
-    - die **Antwort-Knöpfe** in Einladungen: Kontext verschickt sie ohne Ja / Nein / Vielleicht,
-      denn eingetragen wird die Antwort mit dem Schlüssel
-      ([Einladungen](architecture.md#einladungen));
-    - in [Dokumente](#dokumente) die **Ordner je gemeinsamem Postfach**: Kontext liest die
-      Mitglieder mit dem Schlüssel.
+    - **Company admin** entirely – employees, shared mailboxes, company signature,
+      backup, telephony settings and the [migration](#umzug);
+    - **Other mailboxes** (Gmail, GMX …): the entry is missing in the settings, because the
+      server puts the fetched mails into the mailbox with the key;
+    - the **reply buttons** in invitations: Kontext sends them without Yes / No / Maybe,
+      because the reply is entered with the key
+      ([Invitations](architecture.md#einladungen));
+    - in [Documents](#dokumente), the **folders per shared mailbox**: Kontext reads the
+      members with the key.
 
-    Darum gehört er zur Einrichtung dazu (Schritt 4 unter [Stalwart einrichten](#3-stalwart-einrichten)).
+    That is why it is part of the setup (step 4 under [Setting up Stalwart](#3-stalwart-einrichten)).
 
-Rolle, Konto und Schlüssel (Schritte 1–3) legt der [Einrichtungsbefehl](#einrichtungsbefehl) an;
-von Hand in Stalwarts Verwaltung geht es so:
+The [setup command](#einrichtungsbefehl) creates the role, account and key (steps 1–3);
+by hand in Stalwart's admin interface, it goes like this:
 
-1. Eine **Rolle** `Kontext-Server` anlegen: sie erbt die Rolle *User*
-   und bekommt dazu die Rechte `sysAccountGet`, `sysAccountQuery`, `sysAccountCreate`,
+1. Create a **role** `Kontext-Server`: it inherits the role *User*
+   and additionally gets the rights `sysAccountGet`, `sysAccountQuery`, `sysAccountCreate`,
    `sysAccountUpdate`, `sysRoleGet`, `sysRoleCreate`, `sysDomainGet`, `sysAuthenticationGet`,
    `sysIndexQueueStatusGet`, `sysMetricGet`, `sysMetricQuery`, `sysTraceGet`, `sysTraceQuery`,
    `sysMetricsStoreGet`, `sysTracingStoreGet`, `sysEncryptionGet`, `sysEncryptionUpdate`,
@@ -469,382 +469,379 @@ von Hand in Stalwarts Verwaltung geht es so:
    `sysAiModelUpdate`, `sysAiModelDestroy`, `sysSpamAiGet`, `sysSpamAiUpdate`, `sysAccountDestroy`,
    `sysTaskGet`, `sysTaskQuery`, `sysTaskDestroy`, `taskDestroyAccount`, `sysDirectoryGet`,
    `sysDirectoryCreate`, `sysDirectoryUpdate`, `sysDirectoryDestroy`, `sysDomainUpdate`,
-   `scimAccess`, `sysExchangeGet`, `sysExchangeUpdate` und `impersonate`. Mit
-   `sysIndexQueueStatusGet` zeigt die Firmenverwaltung, solange Stalwart den Suchindex aufbaut.
-   Mit den `sysEncryption…`- und `sysExternalPublicKey…`-Rechten schaltet sie das [Verschlüsseln
-   durch Stalwart](encryption.md#verschlusseln-durch-stalwart) und verwaltet die Schlüssel der
-   Empfänger, mit `sysExchange…` Exchange und ActiveSync; `sysActionCreate` mit
-   `actionReloadSettings` lässt sie Stalwart danach die Einstellungen neu laden. Nur mit [Stalwart
-   Enterprise](#stalwart-enterprise) gebraucht werden:
-   die `sysMetric…`-, `sysTrace…`- und `…StoreGet`-Rechte, die nur lesen, was der
-   [Serverzustand](#serverzustand) zeigt; die `sysEnterprise…`-, `sysCalendarAlarm…`- und
-   `sysCalendarScheduling…`-Rechte mit `actionInvalidateCaches` für das
-   [Firmenlogo und die Vorlagen](company.md#mitarbeiter-und-postfacher) von Stalwarts
-   Kalender-Mails; die `sysArchivedItem…`- und `sysDataRetention…`-Rechte für das
-   Wiederherstellen gelöschter Elemente; die `sysAiModel…`- und `sysSpamAi…`-Rechte für den
-   [KI-Spamfilter](#ki-spamfilter); `sysAccountDestroy` mit den `sysTask…`-Rechten und
-   `taskDestroyAccount`, um Mitarbeiter zu löschen und [gelöschte Konten](company.md#geloschte-konten)
-   wiederherzustellen; die `sysDirectory…`-Rechte, `sysDomainUpdate` und `scimAccess` für die
-   [Anmeldung über Firmenkonto](#sso-entra-id). Mit `impersonate` arbeitet der Server in den Postfächern
-   der Mitarbeiter (Abwesenheit, Leserechte für gemeinsame Postfächer) und trägt Antworten auf
-   Einladungen ein; die App zeigt dem Chef dabei nie fremde Mails.
-2. Ein **Konto** `kontext-server@firma.de` mit dieser Rolle (statt *User*) und einem langen
-   Zufallspasswort anlegen.
-3. Mit diesem Konto einen **API-Schlüssel** erzeugen (*Credentials → API Key*, Rechte
-   *Inherit*). Er beginnt mit `API_`; in `deploy/.env` als `STALWART_ADMIN_KEY` eintragen und
-   Kontext neu starten (`docker compose -f deploy/compose.yaml up -d`); mit Quadlet in
-   `deploy/kontext.env`, dann `systemctl restart kontext`. Ohne Oberfläche geht dasselbe über
-   Stalwarts API ([VPS einrichten, Schritt 10](vps.md#10-stalwart-ohne-oberflache-einrichten)).
-4. Beim ersten Aufruf legt Kontext die Rolle `Firmenverwaltung (Kontext)` an. Dem Konto des
-   Chefs in Stalwart diese Rolle **zusätzlich zu User** geben. Danach kann er sie in Kontext
-   selbst an weitere Personen weitergeben.
+   `scimAccess`, `sysExchangeGet`, `sysExchangeUpdate` and `impersonate`. With
+   `sysIndexQueueStatusGet`, Company admin shows when Stalwart is building the search index.
+   With the `sysEncryption…` and `sysExternalPublicKey…` rights, it turns on [encryption
+   by Stalwart](encryption.md#verschlusseln-durch-stalwart) and manages the recipients'
+   keys, with `sysExchange…` Exchange and ActiveSync; `sysActionCreate` with
+   `actionReloadSettings` lets it have Stalwart reload the settings afterwards. Only needed with [Stalwart
+   Enterprise](#stalwart-enterprise) are:
+   the `sysMetric…`, `sysTrace…` and `…StoreGet` rights, which only read what
+   [Server health](#serverzustand) shows; the `sysEnterprise…`, `sysCalendarAlarm…` and
+   `sysCalendarScheduling…` rights with `actionInvalidateCaches` for the
+   [company logo and the templates](company.md#mitarbeiter-und-postfacher) of Stalwart's
+   calendar mails; the `sysArchivedItem…` and `sysDataRetention…` rights for
+   restoring deleted items; the `sysAiModel…` and `sysSpamAi…` rights for the
+   [AI spam filter](#ki-spamfilter); `sysAccountDestroy` with the `sysTask…` rights and
+   `taskDestroyAccount`, to delete employees and restore [deleted accounts](company.md#geloschte-konten);
+   the `sysDirectory…` rights, `sysDomainUpdate` and `scimAccess` for
+   [sign-in with company account](#sso-entra-id). With `impersonate`, the server works in the employees'
+   mailboxes (out of office, read access for shared mailboxes) and enters replies to
+   invitations; the app never shows the boss other people's mails in doing so.
+2. Create an **account** `kontext-server@firma.de` with this role (instead of *User*) and a long
+   random password.
+3. With this account, generate an **API key** (*Credentials → API Key*, permissions
+   *Inherit*). It starts with `API_`; enter it in `deploy/.env` as `STALWART_ADMIN_KEY` and
+   restart Kontext (`docker compose -f deploy/compose.yaml up -d`); with Quadlet in
+   `deploy/kontext.env`, then `systemctl restart kontext`. Without the interface, the same works through
+   Stalwart's API ([Setting up a VPS, step 10](vps.md#10-stalwart-ohne-oberflache-einrichten)).
+4. On first use, Kontext creates the role `Firmenverwaltung (Kontext)`. Give the boss's
+   account in Stalwart this role **in addition to User**. After that, they can pass it on to
+   further people in Kontext themselves.
 
-Stalwart lässt den Schlüssel keine Rechte vergeben, die er selbst nicht hat; ein Mitarbeiter wird
-darüber also nie Admin. Kontext zeigt und ändert nur Konten mit der normalen Rolle *User*.
-Er kann aber alle Postfächer lesen und Admin-Konten von Stalwart im Passwort ändern (Stalwart
-prüft dabei die Rechte des Zielkontos nicht) – den Schlüssel deshalb wie ein Admin-Passwort
-behandeln.
+Stalwart does not let the key grant rights it does not have itself; so an employee never
+becomes admin this way. Kontext shows and changes only accounts with the normal role *User*.
+But it can read all mailboxes and change the password of Stalwart admin accounts (Stalwart
+does not check the rights of the target account in that case) – so treat the key like an admin
+password.
 
-### Umzug
+### Migration { #umzug }
 
-Unter *Einstellungen → Firma → Umzug* übernimmt der Chef die Daten der Mitarbeiter:
+Under *Settings → Company → Migration*, the boss brings over the employees' data:
 
-- **Postfach verbinden** für Gmail, GMX, WEB.DE, Telekom, IONOS, STRATO oder einen anderen
-  IMAP-Server. Gmail braucht ein App-Passwort (im Google-Konto Bestätigung in zwei Schritten
-  einschalten, dann *App-Passwörter*), GMX und WEB.DE den eingeschalteten IMAP-Zugriff. Der
-  Abgleich läuft alle 15 Minuten, bis der Umzug abgeschlossen ist; danach beim alten Anbieter eine
-  Weiterleitung einrichten oder den MX-Eintrag der eigenen Domain umstellen. Der Server braucht
-  dafür ausgehend Port 993.
-- **Microsoft 365**: einmal pro Kunde im
-  [Microsoft Entra Admin Center](https://entra.microsoft.com) unter *App-Registrierungen* eine App
-  „Kontext Umzug“ anlegen, unter *API-Berechtigungen* die **Anwendungsberechtigungen**
-  `Mail.Read`, `Contacts.Read`, `Calendars.Read` und `User.Read.All` für Microsoft Graph
-  (optional `MailboxSettings.Read`, damit Outlook-Kategorien ihre Farben behalten)
-  hinzufügen und die Administratorzustimmung erteilen, unter *Zertifikate & Geheimnisse* einen
-  geheimen Clientschlüssel erzeugen. Verzeichnis-ID, Anwendungs-ID und Schlüssel beim ersten
-  „Postfach verbinden → Microsoft 365“ eintragen. Die App kann alle Postfächer des Mandanten
-  lesen; nach dem Umzug den Schlüssel löschen oder die App entfernen.
-- **Datei hochladen**: Outlook-Datendatei (`.pst`), Kontakte (`.vcf`) und Kalender (`.ics`), etwa
-  aus dem Google-Export (*Google Kontakte → Exportieren → vCard*, *Google Kalender → Einstellungen →
-  Exportieren*). Die Datei liegt bis zum Ende des Umzugs im Datenvolume und wird dann entpackt: Für
-  eine 10-GB-PST also vorübergehend gut 20 GB frei haben.
+- **Connect mailbox** for Gmail, GMX, WEB.DE, Telekom, IONOS, STRATO or another
+  IMAP server. Gmail needs an app password (turn on 2-Step Verification in the Google account,
+  then *App passwords*), GMX and WEB.DE need IMAP access turned on. The
+  sync runs every 15 minutes until the migration is complete; after that, set up forwarding at the old provider
+  or switch the MX record of your own domain. The server needs
+  outgoing port 993 for this.
+- **Microsoft 365**: once per customer, in the
+  [Microsoft Entra admin center](https://entra.microsoft.com) under *App registrations*, create an app
+  “Kontext Umzug”, under *API permissions* add the **application permissions**
+  `Mail.Read`, `Contacts.Read`, `Calendars.Read` and `User.Read.All` for Microsoft Graph
+  (optionally `MailboxSettings.Read`, so Outlook categories keep their colors)
+  and grant admin consent, and under *Certificates & secrets* create a
+  client secret. Enter the directory (tenant) ID, application (client) ID and secret on the first
+  “Connect mailbox → Microsoft 365”. The app can read all mailboxes of the tenant;
+  after the migration, delete the secret or remove the app.
+- **Upload file**: Outlook data file (`.pst`), contacts (`.vcf`) and calendars (`.ics`), for example
+  from the Google export (*Google Contacts → Export → vCard*, *Google Calendar → Settings →
+  Export*). The file stays in the data volume until the end of the migration and is then unpacked: for
+  a 10 GB PST, have a good 20 GB free for a while.
 
-Ein großer Umzug läuft mehrere Stunden, bei Gmail wegen dessen Tageslimit mehrere Tage, bei
-Microsoft 365 bremst Graph bei vielen Abfragen; der
-Fortschritt steht auf derselben Seite, auch nach einem Neustart.
+A large migration takes several hours, with Gmail several days because of its daily limit, and with
+Microsoft 365, Graph throttles when there are many requests; the
+progress is shown on the same page, even after a restart.
 
-### Wenn jemand sein Handy mit der Authenticator-App verliert
+### If someone loses their phone with the authenticator app { #wenn-jemand-sein-handy-mit-der-authenticator-app-verliert }
 
-Mitarbeiter schalten die Anmeldung mit Code selbst unter *Einstellungen → Passwort und Sicherheit*
-ein. Geht das Handy verloren, setzt der Chef sie unter *Einstellungen → Firma → Mitarbeiter* beim
-Mitarbeiter zurück; danach meldet sich der Mitarbeiter wieder nur mit Passwort an und richtet den
-Code neu ein.
+Employees turn on sign-in with a code themselves under *Settings → Password and security*.
+If the phone is lost, the boss resets it for the employee under *Settings → Company → Employees*;
+after that, the employee signs in with just the password again and sets up the
+code anew.
 
-### KI-Agenten
+### AI agents { #ki-agenten }
 
-Agenten wie Claude verbinden sich über MCP mit `https://<KONTEXT_DOMAIN>/mcp`; einzurichten ist
-nichts. Jede Person verbindet ihren Agenten selbst unter *Einstellungen → KI-Agenten* (Schlüssel)
-oder trägt die Adresse in Claude als Connector ein und meldet sich im Browser an (OAuth). Dafür
-gilt:
+Agents like Claude connect via MCP to `https://<KONTEXT_DOMAIN>/mcp`; there is nothing
+to set up. Each person connects their agent themselves under *Settings → AI agents* (key)
+or adds the address in Claude as a connector and signs in in the browser (OAuth). For this,
+the following applies:
 
-- Caddy gibt `/mcp` und die OAuth-Discovery (`/.well-known/oauth-protected-resource`,
-  `/.well-known/oauth-authorization-server`) an Kontext, die übrigen `/.well-known`-Pfade weiter
-  an Stalwart (`deploy/Caddyfile`).
-- Der Kontext-Server muss ins Internet dürfen (HTTPS): Claude und andere Clients melden sich mit
-  einer Adresse an, unter der ihre Beschreibung liegt (Client ID Metadata Document), und Kontext
-  holt sie dort ab – nur öffentliche Adressen, ohne Weiterleitungen.
-- Wer einen Agenten nicht mehr will, trennt ihn in den Einstellungen; das Sperren eines
-  Mitarbeiters trennt alle seine Agenten.
+- Caddy passes `/mcp` and the OAuth discovery (`/.well-known/oauth-protected-resource`,
+  `/.well-known/oauth-authorization-server`) to Kontext, and the other `/.well-known` paths on
+  to Stalwart (`deploy/Caddyfile`).
+- The Kontext server must be allowed to reach the internet (HTTPS): Claude and other clients sign in with
+  an address where their description is hosted (Client ID Metadata Document), and Kontext
+  fetches it from there – only public addresses, without redirects.
+- Anyone who no longer wants an agent disconnects it in the settings; locking an
+  employee disconnects all of their agents.
 
-Den **Assistenten im Chat** ([KI-Agenten → Assistent im Chat](agents.md#assistent-im-chat)) gibt
-es mit einem Schlüssel der Claude API: unter console.anthropic.com anlegen und in der
-Firmenverwaltung unter *Chat → Assistent im Chat* eintragen, dazu das Modell wählen (empfohlen
-Claude Sonnet 5.5). Kontext speichert den Schlüssel verschlüsselt und zeigt danach nur noch seine
-letzten vier Zeichen. Jede Person darf zehn Fragen in der Minute stellen. Die Fragen und was der Assistent nachschlägt, gehen an Anthropic in
-die USA: Das gehört in die Datenschutzinformation, mit Anthropics Auftragsverarbeitungsvertrag.
+The **assistant in the chat** ([AI agents → Assistant in the chat](agents.md#assistent-im-chat)) is
+available with a Claude API key: create it at console.anthropic.com and enter it in
+Company admin under *Chat → Assistant in the chat*, and choose the model (recommended:
+Claude Sonnet 5.5). Kontext stores the key encrypted and afterwards shows only its
+last four characters. Each person may ask ten questions per minute. The questions and what the assistant looks up go to Anthropic in
+the USA: this belongs in the privacy notice, along with Anthropic's data processing agreement (AVV).
 
 ### Stalwart Enterprise (optional) { #stalwart-enterprise }
 
-Kontext läuft mit der kostenlosen Community-Ausgabe von Stalwart vollständig; eine
-Enterprise-Lizenz braucht es nicht. Wer Stalwarts Enterprise-Funktionen trotzdem will (etwa
-Gelöschtes auf dem Server wiederherstellen, KI-Spamfilter, SCIM), kauft die Lizenz bei Stalwart
-Labs ([Preise](https://stalw.art/pricing/), 30 Tage zum Testen) und trägt sie in Stalwart ein, nicht
-in Kontext: Es ist dasselbe Image, nur der Schlüssel schaltet frei.
+Kontext runs fully with Stalwart's free Community edition; an
+Enterprise license is not needed. If you still want Stalwart's Enterprise features (such as
+restoring deleted items on the server, AI spam filter, SCIM), buy the license from Stalwart
+Labs ([pricing](https://stalw.art/pricing/), 30 days to try) and enter it in Stalwart, not
+in Kontext: it is the same image, only the key unlocks it.
 
-1. In Stalwarts Weboberfläche unter *Settings → Enterprise* den Schlüssel in `licenseKey`
-   eintragen.
-2. Die Einstellungen neu laden (Aktion `ReloadSettings`). Im Log steht dann
-   „Stalwart Enterprise Edition license key is valid“.
+1. In Stalwart's web interface, under *Settings → Enterprise*, enter the key in `licenseKey`.
+2. Reload the settings (action `ReloadSettings`). The log then says
+   “Stalwart Enterprise Edition license key is valid”.
 
-Kontext merkt es innerhalb von zehn Minuten; die Firmenverwaltung zeigt unter *Mitarbeiter*
-„Enterprise (Lizenz aktiv)“ und darunter, wie viele Postfächer belegt sind. Der Schlüssel gilt für
-die Domain des Server-Hostnamens und für eine Zahl von Postfächern; Stalwart zählt jedes Konto,
-also auch gemeinsame Postfächer und das Konto des Kontext-Servers. Darüber lehnt Stalwart neue
-Konten ab, und die Firmenverwaltung zeigt Stalwarts Meldung. Läuft die Lizenz aus, arbeitet
-Stalwart als Community weiter, ohne Datenverlust; mit einem `apiKey` unter *Settings → Enterprise*
-verlängert Stalwart sie vorher selbst.
+Kontext notices within ten minutes; Company admin shows “Enterprise (license active)” under *Employees*
+and below it how many mailboxes are in use. The key applies to
+the domain of the server hostname and to a number of mailboxes; Stalwart counts every account,
+including shared mailboxes and the Kontext server's account. Above that, Stalwart rejects new
+accounts, and Company admin shows Stalwart's message. If the license expires, Stalwart
+keeps working as Community, without data loss; with an `apiKey` under *Settings → Enterprise*,
+Stalwart renews it itself beforehand.
 
-Grenze, Laufzeit und Domain der Lizenz („12 von 25 Postfächern belegt“, „Gültig bis …“, mit
-Warnung ab 90 % oder 30 Tage vor dem Ende) liest Kontext aus dem Schlüssel. Stalwart gibt ihn nur
-heraus, wenn in den Systemeinstellungen `includeSecrets` an ist (das Recht `sysEnterpriseGet` gibt
-der Einrichtungsbefehl der Rolle `Kontext-Server`). Das ist freiwillig: `includeSecrets` zeigt jedem mit
-Leserechten in Stalwarts Verwaltung auch die anderen Geheimnisse (Passwörter von Relays,
-Schlüssel). Ohne das zeigt die Firmenverwaltung nur die belegten Postfächer.
+Kontext reads the license's limit, term and domain (“12 of 25 mailboxes in use”, “Valid until …”, with a
+warning from 90% or 30 days before the end) from the key. Stalwart only hands it
+out when `includeSecrets` is on in the system settings (the setup command gives the role `Kontext-Server`
+the right `sysEnterpriseGet`). This is optional: `includeSecrets` also shows everyone with
+read access in Stalwart's admin interface the other secrets (relay passwords,
+keys). Without it, Company admin shows only the mailboxes in use.
 
-Maskierte Adressen ([Mail](mail.md#maskierte-adressen)) brauchen seit Stalwart 1.1.1 keine
-Lizenz mehr. Was Kontext mit Enterprise zusätzlich anbietet (bei einer bestehenden Installation erst, nachdem
-der [Einrichtungsbefehl](#einrichtungsbefehl) noch einmal gelaufen ist, der der Rolle
-`Kontext-Server` die Rechte dafür gibt):
+Masked addresses ([Mail](mail.md#maskierte-adressen)) no longer need a
+license since Stalwart 1.1.1. What Kontext additionally offers with Enterprise (on an existing installation only after
+the [setup command](#einrichtungsbefehl) has run once more, which gives the role
+`Kontext-Server` the rights for it):
 
-- **Gelöschte Elemente wiederherstellen:** Stalwart hebt endgültig Gelöschtes auf, so viele Tage,
-  wie die Firmenverwaltung unter *Datensicherung* einstellt (`archiveDeletedItemsFor` in
-  Stalwarts *DataRetention*; zu Beginn nichts). Jede Person holt eigene Mails und die ihrer
-  gemeinsamen Postfächer unter *Einstellungen → Gelöschte Elemente* zurück, die Firmenverwaltung
-  die jedes Mitarbeiters ([Firmenverwaltung](company.md#mitarbeiter-und-postfacher)).
-- **Gelöschte Konten:** Mitarbeiter löschen, die eine Zeit lang wiederherstellbar bleiben
-  ([Gelöschte Konten](company.md#geloschte-konten)).
-- **Logo und Vorlagen** in der Firmenverwaltung: das Firmenlogo und eigene Vorlagen für Stalwarts
-  Kalender-Mails ([Firmenverwaltung](company.md#mitarbeiter-und-postfacher)).
-- **Anmeldung über Firmenkonto (SSO) und SCIM** ([Firmenverwaltung](company.md#sso)).
-- **Serverzustand**, **KI-Spamfilter** und die **Anmeldung über Firmenkonto mit Entra ID**, siehe
-  die folgenden Abschnitte.
+- **Restoring deleted items:** Stalwart keeps what was deleted for good for as many days
+  as Company admin sets under *Backup* (`archiveDeletedItemsFor` in
+  Stalwart's *DataRetention*; nothing at the start). Each person gets back their own mails and those of their
+  shared mailboxes under *Settings → Deleted items*, Company admin
+  those of every employee ([Company admin](company.md#mitarbeiter-und-postfacher)).
+- **Deleted accounts:** delete employees, who stay restorable for a while
+  ([Deleted accounts](company.md#geloschte-konten)).
+- **Logo and templates** in Company admin: the company logo and your own templates for Stalwart's
+  calendar mails ([Company admin](company.md#mitarbeiter-und-postfacher)).
+- **Sign-in with company account (SSO) and SCIM** ([Company admin](company.md#sso)).
+- **Server health**, **AI spam filter** and **sign-in with company account with Entra ID**, see
+  the following sections.
 
-#### Serverzustand { #serverzustand }
+#### Server health { #serverzustand }
 
-Mit Enterprise bekommt die Firmenverwaltung den *Serverzustand*: empfangene, gesendete,
-Spam- und unzustellbare Mails, fehlgeschlagene Anmeldungen, Warteschlange und Speicher, und warum
-Mails nach außen nicht ankamen ([Firmenverwaltung](company.md#mitarbeiter-und-postfacher)). Er
-liest, was Stalwart selbst aufzeichnet; das tut Stalwart erst, wenn es eingeschaltet ist:
+With Enterprise, Company admin gets *Server health*: received, sent,
+spam and undeliverable mails, failed sign-ins, queue and storage, and why
+outgoing mails did not arrive ([Company admin](company.md#mitarbeiter-und-postfacher)). It
+reads what Stalwart records itself; Stalwart does that only once it is turned on:
 
-1. In Stalwart den **Speicher für Kennzahlen** (`MetricsStore`) und den **Speicher für Spuren**
-   (`TracingStore`) auf *Default* stellen – zu Beginn stehen beide auf *Disabled*. Ohne
-   Oberfläche ist es ein Aufruf ([VPS, Schritt 10](vps.md#10-stalwart-ohne-oberflache-einrichten)):
+1. In Stalwart, set the **metrics store** (`MetricsStore`) and the **tracing store**
+   (`TracingStore`) to *Default* – at the start both are set to *Disabled*. Without the
+   interface, it is one call ([VPS, step 10](vps.md#10-stalwart-ohne-oberflache-einrichten)):
 
    ```bash
    /root/stalwart-api.sh '[["x:MetricsStore/set",{"update":{"singleton":{"@type":"Default"}}},"0"],
      ["x:TracingStore/set",{"update":{"singleton":{"@type":"Default"}}},"1"]]'
    ```
 
-2. Stalwart **neu starten**: Beide Speicher öffnet es nur beim Start.
-3. Den [Einrichtungsbefehl](#einrichtungsbefehl) noch einmal ausführen: Er gibt der Rolle
-   `Kontext-Server` die Leserechte für Kennzahlen und Spuren, falls sie fehlen (oder von Hand wie
-   in Schritt 1 unter [Firmenverwaltung einschalten](#firmenverwaltung-einschalten)).
+2. **Restart** Stalwart: it opens both stores only at startup.
+3. Run the [setup command](#einrichtungsbefehl) once more: it gives the role
+   `Kontext-Server` the read rights for metrics and traces if they are missing (or by hand as
+   in step 1 under [Turning on Company admin](#firmenverwaltung-einschalten)).
 
-Stalwart schreibt die Zahlen stündlich und hält sie 90 Tage, die Spuren 30 Tage
-(`metricsCollectionInterval`, `holdMetricsFor`, `holdTracesFor` unter *Data retention*). Bis die
-erste Stunde um ist, sagt die Seite das; fehlt ein Recht, sagt sie auch das.
+Stalwart writes the numbers hourly and keeps them for 90 days, the traces for 30 days
+(`metricsCollectionInterval`, `holdMetricsFor`, `holdTracesFor` under *Data retention*). Until the
+first hour is over, the page says so; if a right is missing, it says that too.
 
-#### KI-Spamfilter { #ki-spamfilter }
+#### AI spam filter { #ki-spamfilter }
 
-Mit Enterprise-Lizenz fragt Stalwart bei den Mails, bei denen sein Spamfilter unsicher ist,
-zusätzlich ein Sprachmodell, was sie sind: persönliche oder geschäftliche Post, Bestätigung,
-Newsletter, unerwünschte Werbung, Massen-Spam, Phishing oder Schadsoftware. Einrichten in der
-Firmenverwaltung unter *Sicherheit der Mails → KI-Spamfilter*:
+With an Enterprise license, for the mails its spam filter is unsure about, Stalwart additionally asks
+a language model what they are: personal or business mail, confirmation,
+newsletter, unwanted advertising, bulk spam, phishing or malware. Set it up in
+Company admin under *Email security → AI spam filter*:
 
-- **Anbieter** Anthropic, OpenAI, Google Gemini oder ein eigener Ollama-Server, das **Modell**
-  (etwa `claude-haiku-5-5`) und der **API-Schlüssel**; bei Ollama statt des Schlüssels die
-  Adresse des Servers. Ist für den [Assistenten im Chat](#ki-agenten) schon ein Claude-Schlüssel
-  eingetragen, kann der Spamfilter ihn mitbenutzen (Haken „Schlüssel des Assistenten im Chat verwenden“);
-  beide Kosten laufen dann über denselben Schlüssel.
-- **Wirkung:** „Zählt in der Spam-Bewertung“ (das Urteil hebt oder senkt Stalwarts Spamwert) oder
-  „Nur beobachten“ (das Urteil steht nur in der Mail, die Bewertung bleibt, wie sie war) – gut zum
-  Ausprobieren.
+- **Provider** Anthropic, OpenAI, Google Gemini or an Ollama server of your own, the **model**
+  (such as `claude-haiku-5-5`) and the **API key**; with Ollama, the server's address instead of the
+  key. If a Claude key is already entered for the [assistant in the chat](#ki-agenten),
+  the spam filter can share it (checkbox “Use the assistant's key from the chat”);
+  both costs then run over the same key.
+- **Effect:** “Counts in the spam score” (the verdict raises or lowers Stalwart's spam score) or
+  “Only observe” (the verdict is only written into the mail, the score stays as it was) – good for
+  trying it out.
 
-Kontext schreibt das in Stalwart (`AiModel` „Kontext-Spamfilter“ und `SpamAi`) und lädt Stalwarts
-Einstellungen neu; lehnt Stalwart etwas ab (falsche Adresse, Schlüssel), steht seine Meldung da.
-Der Schlüssel liegt danach in Stalwarts Datenbank (und in dessen Backup), nicht in Kontext; die
-Firmenverwaltung zeigt nur, dass einer gespeichert ist. „Entfernen“ schaltet den Filter aus und
-löscht Modell und Schlüssel aus Stalwart. Das Urteil schreibt Stalwart als Kopfzeile `X-Spam-AI`
-in die Mail; Kontext zeigt es beim Lesen ([Mail → Sicherheit](mail.md#sicherheit)). Welche Mails
-ans Modell gehen, bestimmt Stalwarts Vorgabe: nur die mit einem Spamwert im Grenzbereich, nicht
-die eindeutig guten oder eindeutig schlechten. Wer den Filter für einen Server ohne Lizenz
-einrichten will, bekommt „braucht Stalwart Enterprise“; ohne Lizenz würde Stalwart ihn nicht
-benutzen. Ein Server, der vor dieser Funktion eingerichtet wurde, braucht einmal den
-[Einrichtungsbefehl](#einrichtungsbefehl) für die Rechte `sysAiModel…` und `sysSpamAi…`.
+Kontext writes this to Stalwart (`AiModel` “Kontext-Spamfilter” and `SpamAi`) and reloads Stalwart's
+settings; if Stalwart rejects something (wrong address, key), its message is shown there.
+The key then lives in Stalwart's database (and in its backup), not in Kontext;
+Company admin only shows that one is stored. “Remove” turns the filter off and
+deletes model and key from Stalwart. Stalwart writes the verdict as the header `X-Spam-AI`
+into the mail; Kontext shows it when reading ([Mail → Security](mail.md#sicherheit)). Which mails
+go to the model is determined by Stalwart's default: only those with a spam score in the borderline range, not
+the clearly good or clearly bad ones. Anyone who wants to set up the filter for a server without a license
+gets “Needs Stalwart Enterprise”; without a license, Stalwart would not
+use it. A server set up before this feature needs the
+[setup command](#einrichtungsbefehl) once for the rights `sysAiModel…` and `sysSpamAi…`.
 
-**Datenschutz:** Für jede dieser Mails schickt Stalwart Absender und Antwortadresse, Betreff, die
-Domains der Empfänger, die Ergebnisse von SPF, DKIM und DMARC, die Links mit ihren Zielen, die
-Namen der Anhänge und den Anfang des Textes (bis 6000 Zeichen) an den gewählten Anbieter – bei
-Anthropic, OpenAI und Google in die USA. Das gehört in die Datenschutzinformation, mit dem
-Auftragsverarbeitungsvertrag des Anbieters. Wer keine Mails nach außen geben will, nimmt einen
-eigenen Ollama-Server.
+**Privacy:** For each of these mails, Stalwart sends the sender and reply-to address, subject, the
+recipients' domains, the results of SPF, DKIM and DMARC, the links with their targets, the
+names of the attachments and the beginning of the text (up to 6000 characters) to the chosen provider – for
+Anthropic, OpenAI and Google, to the USA. This belongs in the privacy notice, along with the provider's
+data processing agreement (AVV). If you do not want to send any mails outside, use an
+Ollama server of your own.
 
-#### Anmeldung über Firmenkonto mit Microsoft Entra ID { #sso-entra-id }
+#### Sign-in with company account with Microsoft Entra ID { #sso-entra-id }
 
-Stalwart prüft die Zugriffstokens des Anbieters selbst (ein OIDC-Verzeichnis, das Kontext anlegt);
-Kontext holt sie als App des Anbieters ab und hält sie wie Stalwarts eigene Tokens auf dem Server
-([Architektur](architecture.md#anmeldung-uber-firmenkonto)). Google Workspace und Keycloak gehen
-genauso, mit ihren Namen für dieselben Werte.
+Stalwart checks the provider's access tokens itself (an OIDC directory that Kontext creates);
+Kontext fetches them as the provider's app and keeps them on the server like Stalwart's own tokens
+([Architecture](architecture.md#anmeldung-uber-firmenkonto)). Google Workspace and Keycloak work
+the same way, with their own names for the same values.
 
-1. Den [Einrichtungsbefehl](#einrichtungsbefehl) noch einmal ausführen: Er gibt der Rolle
-   `Kontext-Server` die Rechte `sysDirectoryGet`, `sysDirectoryCreate`, `sysDirectoryUpdate`,
-   `sysDirectoryDestroy`, `sysDomainUpdate` und `scimAccess`.
-2. Im [Microsoft Entra Admin Center](https://entra.microsoft.com) unter *App-Registrierungen →
-   Neue Registrierung* eine App „Kontext“ anlegen (nur dieses Verzeichnis), Umleitungs-URI vom Typ
-   *Web*: `https://kontext.firma.de/api/auth/sso/callback` (Kontext zeigt sie unter *Anbieter*).
-3. *Zertifikate & Geheimnisse → Neuer geheimer Clientschlüssel*; den **Wert** notieren.
-4. *Eine API verfügbar machen*: die Anwendungs-ID-URI festlegen (`api://<Client-ID>`) und einen
-   Scope `kontext` hinzufügen (Administratoren und Benutzer). Im *Manifest* unter `api`
-   `"requestedAccessTokenVersion": 2` setzen: Erst dann stellt Entra Tokens mit dem Aussteller
-   `https://login.microsoftonline.com/<Mandanten-ID>/v2.0` und der Client-ID als `aud` aus, die
-   Stalwart annimmt.
-5. *API-Berechtigungen*: für Microsoft Graph `openid`, `email`, `profile` und `offline_access`
-   (delegiert) und die Administratorzustimmung erteilen.
-6. In Kontext unter *Einstellungen → Firma → Anmeldung über Firmenkonto (SSO)*:
-   Aussteller-URL `https://login.microsoftonline.com/<Mandanten-ID>/v2.0`, Client-ID, Secret,
-   Scopes `openid email profile offline_access api://<Client-ID>/kontext`; Zielgruppe leer
-   (= Client-ID), Anspruch mit der E-Mail-Adresse `preferred_username` (der
-   Benutzerprinzipalname muss die Mailadresse sein, sonst `email`), Prüfung *Signierte Tokens*.
-   Speichern, unter *Domains* die Domain ankreuzen, speichern, **Verbindung testen**.
-7. Stalwart muss `login.microsoftonline.com` über HTTPS erreichen (Schlüssel und Discovery des
-   Anbieters).
+1. Run the [setup command](#einrichtungsbefehl) once more: it gives the role
+   `Kontext-Server` the rights `sysDirectoryGet`, `sysDirectoryCreate`, `sysDirectoryUpdate`,
+   `sysDirectoryDestroy`, `sysDomainUpdate` and `scimAccess`.
+2. In the [Microsoft Entra admin center](https://entra.microsoft.com), under *App registrations →
+   New registration*, create an app “Kontext” (this directory only), redirect URI of type
+   *Web*: `https://kontext.firma.de/api/auth/sso/callback` (Kontext shows it under *Provider*).
+3. *Certificates & secrets → New client secret*; note down the **Value**.
+4. *Expose an API*: set the Application ID URI (`api://<Client-ID>`) and add a
+   scope `kontext` (admins and users). In the *Manifest*, under `api`, set
+   `"requestedAccessTokenVersion": 2`: only then does Entra issue tokens with the issuer
+   `https://login.microsoftonline.com/<Mandanten-ID>/v2.0` and the client ID as `aud`, which
+   Stalwart accepts.
+5. *API permissions*: for Microsoft Graph, `openid`, `email`, `profile` and `offline_access`
+   (delegated), and grant admin consent.
+6. In Kontext under *Settings → Company → Sign-in with company account (SSO)*:
+   issuer URL `https://login.microsoftonline.com/<Mandanten-ID>/v2.0`, client ID, secret,
+   scopes `openid email profile offline_access api://<Client-ID>/kontext`; audience empty
+   (= client ID), claim with the email address `preferred_username` (the
+   user principal name must be the mail address, otherwise `email`), verification *Signed tokens*.
+   Save, check the domain under *Domains*, save, **Test connection**.
+7. Stalwart must reach `login.microsoftonline.com` over HTTPS (the provider's keys and
+   discovery).
 
-Für **SCIM** zusätzlich:
+For **SCIM**, additionally:
 
-1. In Kontext bei der Domain *Konten über SCIM* ankreuzen, unter *Konten über SCIM* **Token
-   erzeugen** und kopieren.
-2. In Entra unter *Unternehmensanwendungen → Kontext → Bereitstellung* den Modus *Automatisch*,
-   Mandanten-URL `https://kontext.firma.de/scim/v2` und das Token als geheimes Token eintragen,
-   *Verbindung testen*, Benutzer oder Gruppen zuweisen und die Bereitstellung starten. Als
-   `userName` geht der Benutzerprinzipalname zu Stalwart, er muss eine Adresse der Domain sein.
+1. In Kontext, check *Accounts over SCIM* for the domain, and under *Accounts over SCIM*, **Create
+   token** and copy it.
+2. In Entra, under *Enterprise applications → Kontext → Provisioning*, set the mode to *Automatic*,
+   enter the tenant URL `https://kontext.firma.de/scim/v2` and the token as the secret token,
+   *Test connection*, assign users or groups and start provisioning. As
+   `userName`, the user principal name goes to Stalwart; it must be an address of the domain.
 
-Caddy leitet `/scim/v2` an Stalwart weiter (`deploy/Caddyfile`, ab dieser Version). Was nicht
-geht: Stalwarts eigene Anmeldeseite vermittelt nicht zum Anbieter, darum macht Kontext den Weg
-selbst; in einer Domain mit Firmenkonto nimmt Stalwart keine Passwörter mehr an, Mailprogramme
-(IMAP, SMTP, CalDAV) melden sich mit App-Passwörtern oder per OAuth (OAUTHBEARER) mit einem Token
-des Anbieters an. Was in Kontext nach dem Passwort fragt (App-Passwörter für Aufgaben, Schlüssel
-für Agenten, Passwort ändern), geht für diese Konten nicht. Löschen über SCIM geht mit dem Recht
-`sysAccountDestroy`, das der Einrichtungsbefehl der Rolle `Kontext-Server` gibt.
+Caddy forwards `/scim/v2` to Stalwart (`deploy/Caddyfile`, from this version on). What does not
+work: Stalwart's own sign-in page does not hand off to the provider, so Kontext handles the flow
+itself; in a domain with a company account, Stalwart no longer accepts passwords, and mail programs
+(IMAP, SMTP, CalDAV) sign in with app passwords or via OAuth (OAUTHBEARER) with a token
+from the provider. What asks for the password in Kontext (app passwords for tasks, keys
+for agents, changing the password) does not work for these accounts. Deleting via SCIM works with the right
+`sysAccountDestroy`, which the setup command gives the role `Kontext-Server`.
 
-## 4. Platte verschlüsseln
+## 4. Encrypt the disk { #4-platte-verschlusseln }
 
-Mails, Chat, Aufgaben und Dateien liegen auf der Platte des Servers. Verschlüsselt ist sie
-nutzlos für jemanden, der den Server oder eine Platte mitnimmt: beim Einrichten die Datenplatte
-mit LUKS verschlüsseln (bei vielen VPS-Anbietern als Option beim Anlegen, sonst eine zweite
-Platte mit `cryptsetup luksFormat` und darauf die Docker-Volumes). Den Schlüssel nicht auf dem
-Server ablegen, sondern beim Neustart eingeben oder per Netzwerk entsperren (Clevis/Tang).
+Mail, chat, tasks and files live on the server's disk. If it is encrypted, it is useless to anyone who
+walks off with the server or a disk: when setting up, encrypt the data disk with LUKS (many VPS providers
+offer this as an option when you create the server; otherwise use a second disk with `cryptsetup luksFormat`
+and put the Docker volumes on it). Don't store the key on the server; enter it at boot or unlock over the
+network (Clevis/Tang).
 
-### Speicher verschlüsseln und komprimieren { #speicher-verschlusseln }
+### Encrypt and compress storage { #speicher-verschlusseln }
 
-Dazu verschlüsselt Stalwart selbst, was es speichert: Mails, Anhänge und Dateien mit einem
-Serverschlüssel (AES-256-GCM), vorher mit Zstandard komprimiert, was Platz und damit
-Backup-Speicher spart. Der Schlüssel steht nicht in Stalwarts Datenbank, sondern in der
-Umgebungsvariablen `STALWART_BLOB_KEY` des Stalwart-Containers; ein Abzug der Platte oder eine
-Sicherung allein verrät die Mails also nicht.
+On top of that, Stalwart itself encrypts what it stores: mail, attachments and files with a server key
+(AES-256-GCM), compressed with Zstandard beforehand, which saves space and therefore backup storage. The key
+is not in Stalwart's database but in the environment variable `STALWART_BLOB_KEY` of the Stalwart container;
+a copy of the disk or a backup on its own does not give away the mail.
 
-1. Einen Schlüssel erzeugen und als `STALWART_BLOB_KEY=…` in `deploy/.env` eintragen (mit Quadlet
-   in `deploy/stalwart.env`, `chmod 600`, und in `stalwart.container` die Zeile
-   `EnvironmentFile=/opt/kontext/deploy/stalwart.env` einkommentieren):
+1. Generate a key and add it as `STALWART_BLOB_KEY=…` to `deploy/.env` (with Quadlet in
+   `deploy/stalwart.env`, `chmod 600`, and uncomment the line
+   `EnvironmentFile=/opt/kontext/deploy/stalwart.env` in `stalwart.container`):
 
     ```bash
     openssl rand -base64 32
     ```
 
-2. **Den Schlüssel in den Passwortmanager** ([Zugangsdaten sichern](vps.md#13-zugangsdaten-sichern)).
-   Ist er einmal gesetzt, darf er sich nie ändern und nicht verloren gehen: Ohne ihn kann
-   Stalwart die Mails nicht mehr lesen, auch nicht aus der Sicherung.
-3. Stalwart neu starten (`docker compose -f deploy/compose.yaml up -d`, mit Quadlet
-   `systemctl daemon-reload && systemctl restart stalwart`) und den
-   [Einrichtungsbefehl](#einrichtungsbefehl) ausführen.
+2. **Put the key in the password manager** ([Store the credentials](vps.md#13-zugangsdaten-sichern)).
+   Once it is set, it must never change and must not get lost: without it, Stalwart can no longer
+   read the mail, not even from the backup.
+3. Restart Stalwart (`docker compose -f deploy/compose.yaml up -d`, with Quadlet
+   `systemctl daemon-reload && systemctl restart stalwart`) and run the
+   [setup command](#einrichtungsbefehl).
 
-Der Befehl legt in Stalwart den Schlüssel `Kontext` an (ein `SymmetricKey`, der sein Geheimnis aus
-der Variablen liest), stellt Mails (`Email`) und Dateien (`FileStorage`) auf Zstandard und diesen
-Schlüssel um, lädt die Einstellungen neu und startet die Aufgabe `BlobRecode`, die alles schon
-Gespeicherte im Hintergrund neu schreibt. Das läuft je nach Menge Minuten bis Stunden, die Mails
-bleiben dabei lesbar. Bei jedem weiteren Lauf sieht er, dass alles da ist, und tut nichts.
+The command creates the key `Kontext` in Stalwart (a `SymmetricKey` that reads its secret from the
+variable), switches mail (`Email`) and files (`FileStorage`) to Zstandard and this key, reloads the
+settings and starts the `BlobRecode` task, which rewrites everything already stored in the background.
+Depending on the amount, that takes minutes to hours; the mail stays readable meanwhile. On every later
+run, the command sees that everything is in place and does nothing.
 
-Fehlt die Variable, weist Stalwart den Schlüssel ab: Der Befehl komprimiert dann nur und sagt das
-mit einem Hinweis. Hat sich der Admin schon selbst einen Schlüssel eingestellt, bleibt der. Wurde
-Stalwart von einer Version vor 1.0.3 aktualisiert, fehlen seiner Admin-Rolle womöglich die Rechte
-für Schlüssel (`sysSymmetricKey…`) und das Umschreiben (`taskBlobRecode`): Der Befehl läuft dann
-durch und sagt das mit einem Hinweis; Stalwart einmal mit
-`STALWART_UPDATE_ROLE_PERMISSIONS=true` starten ([Stalwart 1.0.3](#stalwart-103)) und den Befehl
-erneut ausführen; blieb das Umschreiben aus, mit `--recode`, das es auch ohne geänderte
-Einstellungen startet. Was der Befehl
-genau tut, steht in `server/stalwart-storage.ts`.
+If the variable is missing, Stalwart rejects the key: the command then only compresses and says so in a
+notice. If the admin has already set up a key of their own, that one stays. If Stalwart was updated from a
+version before 1.0.3, its admin role may lack the permissions for keys (`sysSymmetricKey…`) and for
+rewriting (`taskBlobRecode`): the command then still completes and says so in a notice; start Stalwart once
+with `STALWART_UPDATE_ROLE_PERMISSIONS=true` ([Stalwart 1.0.3](#stalwart-103)) and run the command
+again; if the rewrite did not happen, run it with `--recode`, which starts it even without changed
+settings. What exactly the command
+does is in `server/stalwart-storage.ts`.
 
-## 5. Backups
+## 5. Backups { #5-backups }
 
-`deploy/backup.sh` sichert mit [Restic](https://restic.net) auf einen S3-Speicher, am einfachsten
-Cloudflare R2 (S3-kompatibel, 10 GB frei) – Restic
-verschlüsselt jede Sicherung mit dem Passwort aus `deploy/.env`, der Speicheranbieter sieht nur
-Verschlüsseltes; das Passwort gehört zusätzlich an einen sicheren Ort außerhalb des Servers. Gesichert werden Stalwarts
-Datenvolume (Mails, Kalender, Kontakte, Konten), eine Kopie der Kontext-Datenbank
-(Anmeldungen, Firmen-Signatur, Aufgaben, Chat, Anrufliste, Stand der Umzüge), die Fotos und Dateien aus dem
-Chat, Ansagen, Mailbox-Nachrichten, Faxe und Aufnahmen der Telefonie und die vertraulich gesendeten
-Mails, mit Dokumente auch Schreibzeugs Datenbank (Kopie) und Dateien, dazu die Einstellungen des
-Servers ohne Restic-Passwort und Speicherschlüssel ([Wiederherstellen](#wiederherstellen)). Hochgeladene PST-Dateien bleiben draußen. Am besten einen Bucket mit **Object Lock** nehmen, dann kann auch ein Angreifer mit
-Zugriff auf den Server die Sicherungen nicht löschen. Ein GoBD-Archiv für Mails ersetzt das nicht. Die Sperrfrist
-im Bucket höchstens 14 Tage: `backup.sh` hebt 14 Tage, 8 Wochen und 12 Monate auf und räumt den
-Rest weg; länger gesperrte Dateien lassen sich nicht löschen. Das meldet das Skript, prüft die
-Sicherung aber trotzdem.
+`deploy/backup.sh` backs up with [Restic](https://restic.net) to S3 storage, most simply
+Cloudflare R2 (S3-compatible, 10 GB free). Restic
+encrypts every backup with the password from `deploy/.env`, so the storage provider only sees
+encrypted data; also keep the password in a safe place outside the server. The backup covers Stalwart's
+data volume (mail, calendars, contacts, accounts), a copy of the Kontext database
+(sign-ins, company signature, tasks, chat, call list, migration status), the photos and files from
+chat, announcements, voicemail messages, faxes and recordings from telephony, and the confidentially sent
+mails, with Documents also Schreibzeug's database (copy) and files, plus the server's settings
+without the Restic password and storage key ([Restore](#wiederherstellen)). Uploaded PST files are left out. Ideally use a bucket with **Object Lock**; then even an attacker with
+access to the server cannot delete the backups. This does not replace a GoBD archive for mail. Set the
+retention period in the bucket to 14 days at most: `backup.sh` keeps 14 days, 8 weeks and 12 months and
+removes the rest; files locked for longer cannot be deleted. The script reports that, but still checks
+the backup.
 
-Das Ziel liegt **nicht auf dem Server selbst**: Fällt er aus oder wird er übernommen, wäre ein
-Backup daneben mit weg, und es füllte die Platte, auf der Stalwart die Mails annimmt. Geeignet:
+The target is **not on the server itself**: if the server fails or is taken over, a backup next to it
+would be gone too, and it would fill the disk on which Stalwart accepts mail. Suitable targets:
 
-| Ziel | `RESTIC_REPOSITORY` | Kosten |
+| Target | `RESTIC_REPOSITORY` | Cost |
 | --- | --- | --- |
-| Cloudflare R2 (S3) | `s3:https://<konto-id>.r2.cloudflarestorage.com/kontext-firma` | 10 GB frei, danach etwa 1,5 Cent je GB und Monat |
-| Backblaze B2 (S3) | `s3:https://s3.eu-central-003.backblazeb2.com/kontext-firma` | 10 GB frei |
-| anderer S3-Speicher | `s3:https://…/kontext-firma` | je nach Anbieter |
-| NAS oder Speicherbox per SFTP | `sftp:backup@nas.firma.de:/kontext` | eigene Hardware bzw. Storage Box |
+| Cloudflare R2 (S3) | `s3:https://<konto-id>.r2.cloudflarestorage.com/kontext-firma` | 10 GB free, then about 1.5 cents per GB per month |
+| Backblaze B2 (S3) | `s3:https://s3.eu-central-003.backblazeb2.com/kontext-firma` | 10 GB free |
+| other S3 storage | `s3:https://…/kontext-firma` | depends on the provider |
+| NAS or storage box via SFTP | `sftp:backup@nas.firma.de:/kontext` | your own hardware or Storage Box |
 
-Restic komprimiert und legt Gleiches nur einmal ab; die erste Sicherung ist so groß wie die
-Daten, jede weitere nur so groß wie das Neue. Für S3 setzt man `AWS_ACCESS_KEY_ID` und
-`AWS_SECRET_ACCESS_KEY` (bei R2 ein API-Token mit *Object Read & Write* für den einen Bucket); per
-SFTP meldet sich root mit einem SSH-Schlüssel an (`ssh-keygen`, den öffentlichen Teil beim Ziel
-hinterlegen, einmal `ssh backup@nas.firma.de` zum Bestätigen des Host-Schlüssels).
+Restic compresses and stores identical data only once; the first backup is as large as the
+data, every later one only as large as what is new. For S3 you set `AWS_ACCESS_KEY_ID` and
+`AWS_SECRET_ACCESS_KEY` (with R2 an API token with *Object Read & Write* for that one bucket); via
+SFTP, root signs in with an SSH key (`ssh-keygen`, put the public part on the target, run
+`ssh backup@nas.firma.de` once to confirm the host key).
 
-Bei R2 den Bucket mit Standort **EU** anlegen; der Endpoint heißt dann
-`https://<konto-id>.eu.r2.cloudflarestorage.com` (der ohne `.eu` findet EU-Buckets nicht). Ein
-IP-Filter am Token braucht die IPv4-Adresse **und** das IPv6-Netz des Servers: Restic geht
-bevorzugt über IPv6, sonst antwortet R2 mit *Access Denied*.
+With R2, create the bucket with location **EU**; the endpoint is then
+`https://<konto-id>.eu.r2.cloudflarestorage.com` (the one without `.eu` does not find EU buckets). An
+IP filter on the token needs the server's IPv4 address **and** its IPv6 network: Restic prefers
+IPv6, otherwise R2 answers with *Access Denied*.
 
-Nach jeder Sicherung misst `backup.sh` die Größe und schreibt ab 8 GB eine Warnung ins Log
-(`BACKUP_WARN_GB` in den Einstellungen ändert die Grenze) – vor dem Ende der freien 10 GB. Bei R2
-zusätzlich unter *Notifications → Usage Based Billing* eine Mail ab etwa 8 GB einrichten; die kommt
-auch, wenn der Server schweigt.
+After every backup, `backup.sh` measures the size and writes a warning to the log from 8 GB on
+(`BACKUP_WARN_GB` in the settings changes the limit), before the free 10 GB run out. With R2,
+also set up an email from about 8 GB under *Notifications → Usage Based Billing*; that one arrives
+even if the server stays silent.
 
-Restic muss auf dem Server installiert sein (`apt-get install restic`).
+Restic must be installed on the server (`apt-get install restic`).
 
-Jede Nacht starten systemd-Units die Sicherung (Vorlagen in `deploy/systemd/`). Mit ihnen zeigt
-die Firmenverwaltung unter *Datensicherung* den letzten Lauf und den belegten Speicher, stellt die
-Uhrzeit und sichert auf Knopfdruck. Kontext bekommt dafür keinen Zugriff auf den Server: Es
-legt nur Wünsche in seinem Volume ab, die die Units abholen
-([Architektur](architecture.md#firmenverwaltung)).
+Every night, systemd units start the backup (templates in `deploy/systemd/`). With them,
+Company admin shows the last run and the storage used under *Backup*, sets the
+time and backs up at the push of a button. Kontext gets no access to the server for this: it
+only places requests in its volume, which the units pick up
+([Architecture](architecture.md#firmenverwaltung)).
 
 ```bash
 cd /opt/kontext/deploy
-./backup-control.sh install     # Units nach /etc/systemd/system, Volume-Pfad eingesetzt
+./backup-control.sh install     # units to /etc/systemd/system, volume path filled in
 systemctl enable --now kontext-backup.timer kontext-backup-control.path
-crontab -l | grep -v 'deploy/backup.sh' | crontab -   # alter Cron-Eintrag, falls vorhanden
-systemctl start kontext-backup.service                # erste Sicherung, Protokoll: journalctl -u kontext-backup
+crontab -l | grep -v 'deploy/backup.sh' | crontab -   # old cron entry, if any
+systemctl start kontext-backup.service                # first backup, log: journalctl -u kontext-backup
 ```
 
-Die Units:
+The units:
 
-| Unit | Aufgabe |
+| Unit | Job |
 | --- | --- |
-| `kontext-backup.service` | ruft `backup.sh` auf (das sperrt per `flock`: nie zwei Läufe gleichzeitig, auch nicht von Hand oder per Cron), Ausgabe ins Journal und an Kontext, Status am Anfang und am Ende |
-| `kontext-backup.timer` | jede Nacht um 03:00 (Europe/Berlin), holt eine verpasste Nacht nach (`Persistent=true`) |
-| `kontext-backup-control.path` | beobachtet die Uhrzeit und „Jetzt sichern“ aus Kontext und startet `kontext-backup-control.service` |
+| `kontext-backup.service` | calls `backup.sh` (which locks via `flock`: never two runs at once, not even by hand or via cron), output to the journal and to Kontext, status at the start and at the end |
+| `kontext-backup.timer` | every night at 03:00 (Europe/Berlin), catches up on a missed night (`Persistent=true`) |
+| `kontext-backup-control.path` | watches the time and “Back up now” from Kontext and starts `kontext-backup-control.service` |
 
-`install` findet das Volume `kontext-data` (Quadlet) bzw. `kontext_kontext-data` (Compose) über
-`podman volume inspect` bzw. `docker volume inspect`. Die Uhrzeit aus Kontext landet in
-`/etc/systemd/system/kontext-backup.timer.d/time.conf`; wird sie auf eine Zeit vorgezogen, die
-heute schon vorbei ist, sichert der Timer gleich einmal (`Persistent=true`). Nach einem `git pull`
-mit geänderten Units `./backup-control.sh install` erneut ausführen.
+`install` finds the volume `kontext-data` (Quadlet) or `kontext_kontext-data` (Compose) via
+`podman volume inspect` or `docker volume inspect`. The time from Kontext ends up in
+`/etc/systemd/system/kontext-backup.timer.d/time.conf`; if it is moved earlier to a time that has
+already passed today, the timer backs up once right away (`Persistent=true`). After a `git pull`
+with changed units, run `./backup-control.sh install` again.
 
-Ohne die Units geht es weiter mit Cron; die Firmenverwaltung zeigt dann „Steuerung auf dem
-Server nicht eingerichtet“:
+Without the units, cron still works; Company admin then shows “Control isn’t set up on the
+server”:
 
 ```bash
 crontab -e
 0 3 * * *  /opt/kontext/deploy/backup.sh >> /var/log/kontext-backup.log 2>&1
 ```
 
-Mit Podman (Quadlet) gibt es kein `deploy/.env`; das Skript erkennt das an
-`/etc/containers/systemd/kontext.container` und liest seine Einstellungen aus
+With Podman (Quadlet) there is no `deploy/.env`; the script recognizes this by
+`/etc/containers/systemd/kontext.container` and reads its settings from
 `deploy/backup.env` (`chmod 600`):
 
 ```
@@ -855,71 +852,71 @@ AWS_ACCESS_KEY_ID=…
 AWS_SECRET_ACCESS_KEY=…
 ```
 
-Der Mailserver hält dafür ein paar Sekunden an; absendende Server versuchen es einfach
-erneut. Die Kontext-Datenbank wird im laufenden Betrieb kopiert (`VACUUM INTO`). Einmal im Monat
-eine Wiederherstellung auf einem Testserver üben, wie unten beschrieben.
+The mail server pauses for a few seconds for this; sending servers simply try
+again. The Kontext database is copied while running (`VACUUM INTO`). Once a month,
+practice a restore on a test server, as described below.
 
-### Wiederherstellen
+### Restore { #wiederherstellen }
 
-Restic legt je Lauf bis zu vier Sicherungen an, erkennbar am Tag: `stalwart` (Stalwarts Datenvolume),
-`kontext` (die Kopie der Datenbank unter `backup/kontext.db` und die Ordner `chat-files`,
-`photos`, `phone`, `secure`) und mit Dokumente `schreibzeug` (`backup/schreibzeug.db`, `blobs`,
-`auth-secret`) und `config` (die Einstellungen, siehe unten). Gesichert sind die Volumes unter ihrem Pfad auf dem Server, etwa
-`/var/lib/docker/volumes/kontext_stalwart-data/_data` (Compose mit Docker) oder
-`/var/lib/containers/storage/volumes/stalwart-data/_data` (Quadlet). Die Volumes heißen mit
-Compose `kontext_stalwart-data`, `kontext_kontext-data`, `kontext_schreibzeug-data`, mit Quadlet
-ohne Vorsilbe `stalwart-data`, `kontext-data`, `schreibzeug-data`.
+Restic creates up to four snapshots per run, recognizable by their tag: `stalwart` (Stalwart's data volume),
+`kontext` (the copy of the database under `backup/kontext.db` and the folders `chat-files`,
+`photos`, `phone`, `secure`) and, with Documents, `schreibzeug` (`backup/schreibzeug.db`, `blobs`,
+`auth-secret`) and `config` (the settings, see below). The volumes are backed up under their path on the server, for example
+`/var/lib/docker/volumes/kontext_stalwart-data/_data` (Compose with Docker) or
+`/var/lib/containers/storage/volumes/stalwart-data/_data` (Quadlet). With Compose the volumes are named
+`kontext_stalwart-data`, `kontext_kontext-data`, `kontext_schreibzeug-data`, with Quadlet
+without the prefix: `stalwart-data`, `kontext-data`, `schreibzeug-data`.
 
-`config` sichert eine Kopie unter `/run/kontext-backup-config/`: in `deploy/` die eigenen Dateien
-aus `deploy/` (`.env` bzw. `backup.env`, `kontext.env` und die anderen `*.env`, `Caddyfile`,
-`livekit.yaml`, `compose.override.yaml`), mit Quadlet in `quadlet/` die Units aus
-`/etc/containers/systemd/` und in `stalwart-config/` Stalwarts `config.json`. Darin steht nur der
-Speicherort; alles andere (Domains, Konten, DKIM-Schlüssel, Einstellungen) liegt in Stalwarts
-Datenbank und kommt mit `stalwart` zurück.
+`config` backs up a copy under `/run/kontext-backup-config/`: in `deploy/` your own files
+from `deploy/` (`.env` or `backup.env`, `kontext.env` and the other `*.env`, `Caddyfile`,
+`livekit.yaml`, `compose.override.yaml`), with Quadlet in `quadlet/` the units from
+`/etc/containers/systemd/`, and in `stalwart-config/` Stalwart's `config.json`. That file only holds the
+storage location; everything else (domains, accounts, DKIM keys, settings) lives in Stalwart's
+database and comes back with `stalwart`.
 
-Zwei Werte stehen in der Kopie leer: das Restic-Passwort, das die Sicherung erst öffnet, und der
-[Speicherschlüssel](#speicher-verschlusseln) `STALWART_BLOB_KEY`, der mit Absicht nicht neben den
-verschlüsselten Mails liegt. Beide gehören in den Passwortmanager
-([Zugangsdaten sichern](vps.md#13-zugangsdaten-sichern)): Ohne denselben Schlüssel kann der neue
-Stalwart die zurückgeholten Mails nicht lesen.
+Two values are blank in the copy: the Restic password, which is what opens the backup in the first place, and the
+[storage key](#speicher-verschlusseln) `STALWART_BLOB_KEY`, which on purpose is not stored next to the
+encrypted mail. Both belong in the password manager
+([Store the credentials](vps.md#13-zugangsdaten-sichern)): without the same key, the new
+Stalwart cannot read the restored mail.
 
-**1. Server bereitstellen.** Auf einem neuen Server Kontext wie in den Schritten 1 und 2 mit
-denselben Einstellungen installieren und starten, dann Stalwarts Ersteinrichtung durchlaufen
-(Benutzer `admin`, Passwort aus dem Log), mit dem vorgegebenen Speicher (RocksDB unter
-`/var/lib/stalwart/`) – erst dann gibt es `config.json`. Was man dabei einträgt, ersetzt gleich
-die Sicherung. Auf dem alten Server entfällt dieser Schritt.
+**1. Provide a server.** On a new server, install and start Kontext as in steps 1 and 2 with
+the same settings, then go through Stalwart's initial setup
+(user `admin`, password from the log), with the default storage (RocksDB under
+`/var/lib/stalwart/`); only then does `config.json` exist. Whatever you enter there is replaced by
+the backup in a moment. On the old server, skip this step.
 
-Die Einstellungen kommen dabei aus `config`: Restic die Werte von Hand geben (`export
-RESTIC_REPOSITORY=… RESTIC_PASSWORD=… AWS_ACCESS_KEY_ID=… AWS_SECRET_ACCESS_KEY=…`, das Passwort aus
-dem Passwortmanager), dann
+The settings come from `config`: give Restic the values by hand (`export
+RESTIC_REPOSITORY=… RESTIC_PASSWORD=… AWS_ACCESS_KEY_ID=… AWS_SECRET_ACCESS_KEY=…`, the password from
+the password manager), then
 
 ```bash
 restic restore latest --tag config --target /tmp/restore
 ls -A /tmp/restore/run/kontext-backup-config/*   # deploy/, quadlet/, stalwart-config/
 ```
 
-die Dateien aus `deploy/` nach `/opt/kontext/deploy/` kopieren, mit Quadlet die aus `quadlet/` nach
-`/etc/containers/systemd/`, und `RESTIC_PASSWORD` sowie `STALWART_BLOB_KEY` aus dem Passwortmanager
-wieder eintragen.
+copy the files from `deploy/` to `/opt/kontext/deploy/`, with Quadlet those from `quadlet/` to
+`/etc/containers/systemd/`, and fill in `RESTIC_PASSWORD` and `STALWART_BLOB_KEY` from the password manager
+again.
 
-**2. Restic die Einstellungen geben** – dieselben, mit denen `backup.sh` sichert, als root:
+**2. Give Restic the settings**, the same ones `backup.sh` backs up with, as root:
 
 ```bash
 apt-get install -y restic
 cd /opt/kontext/deploy
-set -a; . ./.env; set +a          # mit Quadlet: . ./backup.env
-restic snapshots                  # alle Sicherungen mit Tag, Zeit und Pfad
+set -a; . ./.env; set +a          # with Quadlet: . ./backup.env
+restic snapshots                  # all snapshots with tag, time and path
 ```
 
-**3. Dienste anhalten**, damit nichts in die Volumes schreibt:
+**3. Stop the services** so that nothing writes to the volumes:
 
 ```bash
 docker compose -f compose.yaml stop                      # Compose
 systemctl stop caddy schreibzeug kontext stalwart        # Quadlet
 ```
 
-**4. Zurückholen** in einen leeren Ordner, dann in die Volumes. `vol` nennt den Pfad eines
-Volumes; mit Podman Compose `podman` statt `docker`:
+**4. Restore** into an empty folder, then into the volumes. `vol` gives the path of a
+volume; with Podman Compose use `podman` instead of `docker`:
 
 ```bash
 vol() { docker volume inspect -f '{{ .Mountpoint }}' "kontext_$1"; }   # Compose
@@ -927,7 +924,7 @@ vol() { podman volume inspect -f '{{ .Mountpoint }}' "$1"; }           # Quadlet
 
 restic restore latest --tag stalwart --target /tmp/restore
 restic restore latest --tag kontext --target /tmp/restore
-restic restore latest --tag schreibzeug --target /tmp/restore   # nur mit Dokumente
+restic restore latest --tag schreibzeug --target /tmp/restore   # only with Documents
 
 S=$(vol stalwart-data)
 find "$S" -mindepth 1 -delete && cp -a "/tmp/restore$S/." "$S/"
@@ -937,260 +934,260 @@ rm -f "$K/kontext.db" "$K/kontext.db-wal" "$K/kontext.db-shm"
 cp -a "/tmp/restore$K/backup/kontext.db" "$K/kontext.db"
 for d in chat-files photos phone secure; do rm -rf "${K:?}/$d"; cp -a "/tmp/restore$K/$d" "$K/"; done
 
-D=$(vol schreibzeug-data)                                        # nur mit Dokumente
+D=$(vol schreibzeug-data)                                        # only with Documents
 rm -f "$D/schreibzeug.db" "$D/schreibzeug.db-wal" "$D/schreibzeug.db-shm"
 cp -a "/tmp/restore$D/backup/schreibzeug.db" "$D/schreibzeug.db"
 rm -rf "${D:?}/blobs" "$D/auth-secret"
 cp -a "/tmp/restore$D/blobs" "/tmp/restore$D/auth-secret" "$D/"
 ```
 
-Die Pfade in der Sicherung sind die des alten Servers. Läuft der neue genauso (Compose mit Docker
-bzw. Quadlet), sind sie gleich; sonst zeigt `restic snapshots` sie in der Spalte *Paths*, und statt
-`/tmp/restore$S` steht dann `/tmp/restore<alter Pfad>`. Restic stellt Besitzer und Rechte mit
-her, `cp -a` behält sie.
+The paths in the backup are those of the old server. If the new one runs the same way (Compose with Docker
+or Quadlet), they are the same; otherwise `restic snapshots` shows them in the *Paths* column, and instead of
+`/tmp/restore$S` you then use `/tmp/restore<old path>`. Restic restores owners and permissions
+too, and `cp -a` keeps them.
 
-Mit Quadlet in Schritt 3 und 5 nur die Units nennen, die es auf dem Server gibt (ohne Dokumente
-kein `schreibzeug`, ohne Anrufe kein `redis`, `livekit`, `livekit-sip`).
+With Quadlet, in steps 3 and 5 only name the units that exist on the server (without Documents
+no `schreibzeug`, without calls no `redis`, `livekit`, `livekit-sip`).
 
-**5. Starten und prüfen:**
+**5. Start and check:**
 
 ```bash
 docker compose -f compose.yaml up -d                                      # Compose
 systemctl start unbound stalwart redis livekit livekit-sip kontext schreibzeug caddy   # Quadlet
 ```
 
-Danach in Kontext anmelden: Mails, Termine, Aufgaben und Chat sind wieder da. Ändern sich auf
-einem neuen Server die IP-Adressen, die DNS-Einträge (A, PTR) nachziehen. `/tmp/restore` zum
-Schluss löschen.
+Then sign in to Kontext: mail, appointments, tasks and chat are back. If the IP addresses change on
+a new server, update the DNS records (A, PTR). Finally, delete
+`/tmp/restore`.
 
-Fehlt die Kopie der Kontext-Datenbank, geht nichts in Stalwart verloren: alle melden sich einmal
-neu an, die Vorlage der Firmen-Signatur ist neu einzutragen; Aufgaben und Chat sind dann leer.
+If the copy of the Kontext database is missing, nothing in Stalwart is lost: everyone signs in once
+again, the company signature template has to be entered again; tasks and chat are then empty.
 
-## 6. Updates
+## 6. Updates { #6-updates }
 
-Was sich in jeder Version geändert hat und welche Versionen einen Schritt mehr brauchen, steht im
-[Changelog](https://github.com/Speicherstadt/kontext/blob/main/CHANGELOG.md). Vorher ein Backup machen
-(`systemctl start kontext-backup.service` oder „Jetzt sichern“ in der Firmenverwaltung).
+What changed in each version and which versions need an extra step is in the
+[changelog](https://github.com/Speicherstadt/kontext/blob/main/CHANGELOG.md). Make a backup first
+(`systemctl start kontext-backup.service` or “Back up now” in Company admin).
 
-**Mit Compose:**
+**With Compose:**
 
 ```bash
 cd /opt/kontext && git pull
-git diff ORIG_HEAD -- deploy/    # was sich in deploy/ geändert hat: .env.example, compose.yaml, Caddyfile, Units
-nano deploy/.env                 # KONTEXT_VERSION auf die neue Version, z. B. 0.1.6; neue Zeilen aus .env.example übernehmen
+git diff ORIG_HEAD -- deploy/    # what changed in deploy/: .env.example, compose.yaml, Caddyfile, units
+nano deploy/.env                 # set KONTEXT_VERSION to the new version, e.g. 0.1.6; copy new lines from .env.example
 docker compose -f deploy/compose.yaml pull && docker compose -f deploy/compose.yaml up -d
 ```
 
-- `deploy/.env` ist die eigene Kopie von `.env.example` und ändert sich mit `git pull` nicht. Neue
-  Einstellungen zeigt `git diff ORIG_HEAD -- deploy/.env.example` (oder ein Vergleich beider
-  Dateien); was dort neu ist, in `.env` übernehmen.
-- `KONTEXT_VERSION` hebt Kontext; die aktuelle Version steht in `.env.example` und unter
-  [Releases](https://github.com/Speicherstadt/kontext/releases). `SCHREIBZEUG_VERSION` hebt
-  Schreibzeug, das eigene Versionen hat ([Releases von Schreibzeug](https://github.com/Speicherstadt/schreibzeug/releases));
-  fehlt die Zeile, nimmt `compose.yaml` `latest`.
-- `STALWART_VERSION` hebt Stalwart, ebenfalls fest und von Hand: `git pull` ändert den
-  Mailserver nie von selbst. Die Version aus `.env.example` mit dem `KONTEXT_VERSION` derselben
-  Kontext-Version heben, und vorher die Schritte machen, die das Changelog dafür nennt (wie den
-  Scope bei [Stalwart 1.0.3](#stalwart-103) oder die Rollen bei [Stalwart 1.1.0](#stalwart-110)).
-- Unbound, LiveKit, LiveKit SIP, Redis und Caddy stehen mit festen Versionen in `deploy/compose.yaml`;
-  neue kommen mit `git pull`, und `pull` holt sie.
-- Hat sich `deploy/Caddyfile` geändert, Caddy neu laden:
+- `deploy/.env` is your own copy of `.env.example` and does not change with `git pull`. New
+  settings are shown by `git diff ORIG_HEAD -- deploy/.env.example` (or by comparing both
+  files); copy whatever is new there into `.env`.
+- `KONTEXT_VERSION` upgrades Kontext; the current version is in `.env.example` and under
+  [Releases](https://github.com/Speicherstadt/kontext/releases). `SCHREIBZEUG_VERSION` upgrades
+  Schreibzeug, which has its own versions ([Schreibzeug releases](https://github.com/Speicherstadt/schreibzeug/releases));
+  if the line is missing, `compose.yaml` uses `latest`.
+- `STALWART_VERSION` upgrades Stalwart, also pinned and by hand: `git pull` never changes the
+  mail server on its own. Raise it to the version from `.env.example` together with the `KONTEXT_VERSION` of the same
+  Kontext version, and first do the steps the changelog names for it (such as the
+  scope for [Stalwart 1.0.3](#stalwart-103) or the roles for [Stalwart 1.1.0](#stalwart-110)).
+- Unbound, LiveKit, LiveKit SIP, Redis and Caddy are pinned to fixed versions in `deploy/compose.yaml`;
+  new ones come with `git pull`, and `pull` fetches them.
+- If `deploy/Caddyfile` has changed, reload Caddy:
   `docker compose -f deploy/compose.yaml restart caddy`.
-- Haben sich die Units in `deploy/systemd/` geändert, in `deploy/` `./backup-control.sh install`
-  erneut ausführen.
+- If the units in `deploy/systemd/` have changed, run `./backup-control.sh install` in `deploy/`
+  again.
 
-**Mit Quadlet:** Die Dateien unter `/etc/containers/systemd/` sind Kopien aus `deploy/quadlet/`
-mit der eigenen Domain ([VPS einrichten, Schritt 9](vps.md#9-kontext-mit-quadlet-starten)); `git
-pull` ändert sie nicht.
+**With Quadlet:** The files under `/etc/containers/systemd/` are copies from `deploy/quadlet/`
+with your own domain ([Set up a VPS, step 9](vps.md#9-kontext-mit-quadlet-starten)); `git
+pull` does not change them.
 
 ```bash
 cd /opt/kontext && git pull
-git diff ORIG_HEAD -- deploy/              # neue Image-Versionen, Einstellungen, Units
+git diff ORIG_HEAD -- deploy/              # new image versions, settings, units
 cd /etc/containers/systemd
 nano kontext.container schreibzeug.container   # Image=…/kontext:<neue Version>, …/schreibzeug:<neue Version>
 systemctl daemon-reload
 for i in $(grep -h '^Image=' *.container | cut -d= -f2); do podman pull $i; done
-systemctl restart kontext schreibzeug          # und jeder Dienst, dessen Image sich geändert hat
+systemctl restart kontext schreibzeug          # and every service whose image has changed
 ```
 
-Hat sich in `deploy/quadlet/` mehr geändert als die Version (etwa eine neue `Environment=`-Zeile),
-das auch in die Kopie übernehmen; `deploy/Caddyfile` wird direkt eingebunden, dann
+If more than the version changed in `deploy/quadlet/` (for example a new `Environment=` line),
+copy that into the copy too; `deploy/Caddyfile` is included directly, then
 `systemctl restart caddy`.
 
-Die Images aktualisieren sich nicht selbst (auch nicht mit Podman-Auto-Update): Ein neues kommt
-nur, wenn man die Version hebt. Ausnahmen, die auf `latest` stehen, bis man eine Version einträgt:
-Schreibzeug mit Compose ohne `SCHREIBZEUG_VERSION` und die Telefonbox (siehe
-[Telefonie](#telefonie)).
+The images don't update themselves (not with Podman auto-update either): a new one only arrives
+when you raise the version. Exceptions that stay on `latest` until you enter a version:
+Schreibzeug with Compose without `SCHREIBZEUG_VERSION`, and the phone box (see
+[Telephony](#telefonie)).
 
-Seit 0.1.3 läuft der Kontext-Server nicht mehr als root, sondern als Benutzer `bun`. Ein Volume aus
-einer älteren Version gehört noch root; einmal übergeben (`--cap-add CHOWN`, weil der Container
-sonst keine Capabilities hat, siehe [Härtung](#hartung)), dann starten:
+Since 0.1.3, the Kontext server no longer runs as root but as the user `bun`. A volume from
+an older version still belongs to root; hand it over once (`--cap-add CHOWN`, because the container
+otherwise has no capabilities, see [Hardening](#hartung)), then start:
 
 ```bash
 docker compose -f deploy/compose.yaml run --rm --user root --cap-add CHOWN --entrypoint chown kontext -R bun:bun /data
 docker compose -f deploy/compose.yaml up -d
 ```
 
-Vor einem Stalwart-Update mit neuer Hauptversion die `UPGRADING`-Hinweise von Stalwart lesen und
-vorher ein Backup machen. Nach jedem Update den [Einrichtungsbefehl](#einrichtungsbefehl) noch
-einmal ausführen; er ergänzt nur, was eine neue Version braucht und noch fehlt.
+Before a Stalwart update to a new major version, read Stalwart's `UPGRADING` notes and
+make a backup first. After every update, run the [setup command](#einrichtungsbefehl) once
+more; it only adds what a new version needs and is still missing.
 
 ### Stalwart 1.2.2 { #stalwart-122 }
 
-`STALWART_VERSION=1.2.2` in `deploy/.env` (Quadlet: `Image=…/stalwart:v1.2.2`) heben. Zwei Hinweise
-aus Stalwarts Changelog für bestehende Server:
+Raise `STALWART_VERSION=1.2.2` in `deploy/.env` (Quadlet: `Image=…/stalwart:v1.2.2`). Two notes
+from Stalwart's changelog for existing servers:
 
-- **Spamfilter-Regeln:** Nach dem Update die Regeln auf mindestens Version 3.0.5 aktualisieren
-  (Wartungsaufgabe `SpamFilterMaintenance` mit `maintenanceType: "updateRules"` in Stalwart), damit
-  die neuen QR-Code-Signale bewertet werden.
-- **SMTP-Relay-Routen:** Wer in Stalwart eigene Relay-Routen mit `authUsername` und `authSecret`
-  eingerichtet hat, trägt die Zugangsdaten nach dem Update in der neuen Einstellung `auth` neu ein;
-  die alten Felder werden nicht übernommen.
+- **Spam filter rules:** After the update, update the rules to at least version 3.0.5
+  (maintenance task `SpamFilterMaintenance` with `maintenanceType: "updateRules"` in Stalwart) so that
+  the new QR code signals are scored.
+- **SMTP relay routes:** If you set up your own relay routes with `authUsername` and `authSecret`
+  in Stalwart, enter the credentials again in the new `auth` setting after the update;
+  the old fields are not carried over.
 
-Beim **Löschen eines Passkeys** beendet Stalwart 1.2.2 jetzt alle angemeldeten Sitzungen des Kontos
-(wie bei einer Passwortänderung). Kontext weist in der Rückfrage darauf hin und meldet die Sitzung
-danach direkt ab.
+When **deleting a passkey**, Stalwart 1.2.2 now ends all signed-in sessions of the account
+(as with a password change). Kontext points this out in the confirmation and signs the session
+out right afterwards.
 
 ### Stalwart 1.2.1 { #stalwart-121 }
 
-`STALWART_VERSION=1.2.1` in `deploy/.env` (Quadlet: `Image=…/stalwart:v1.2.1`) zusammen mit der
-neuen Kontext-Version heben; diese Kontext-Version braucht Stalwart 1.2 (Regeln mit
-Abwesenheitsnotiz). Wer von 1.0.x kommt, macht auch den Schritt unter
-[Stalwart 1.1.0](#stalwart-110). Danach den [Einrichtungsbefehl](#einrichtungsbefehl) ausführen:
-Er schaltet Stalwarts neue Einstellung `shareFreeBusy` ab („Verfügbarkeit nur noch über die
-Freigaben der Kalender“).
+Raise `STALWART_VERSION=1.2.1` in `deploy/.env` (Quadlet: `Image=…/stalwart:v1.2.1`) together with the
+new Kontext version; this Kontext version needs Stalwart 1.2 (rules with
+out of office reply). If you come from 1.0.x, also do the step under
+[Stalwart 1.1.0](#stalwart-110). Then run the [setup command](#einrichtungsbefehl):
+it turns off Stalwart's new setting `shareFreeBusy` (“availability only through the
+calendars' shares”).
 
-Stalwart 1.2 legt die **Abwesenheitsnotiz** in einem neuen Skript ab und übernimmt die alte nicht:
-Eine Abwesenheit, die vor dem Update an war, antwortet aus dem alten Skript weiter. Kontext liest
-Betreff, Zeitraum und Text daraus und zeigt sie wie gewohnt; beim nächsten Speichern der
-Abwesenheit oder der Regeln (auch durch den Chef) übernimmt Kontext sie in Stalwarts neues Skript
-und löscht das alte. Es ist nichts zu tun.
+Stalwart 1.2 stores the **out of office reply** in a new script and does not carry over the old one:
+an out of office that was on before the update keeps replying from the old script. Kontext reads
+the subject, period and text from it and shows them as usual; the next time the
+out of office or the rules are saved (also by the boss), Kontext moves them into Stalwart's new script
+and deletes the old one. There is nothing to do.
 
-Für **Exchange und ActiveSync (Beta)** leitet `deploy/Caddyfile` die Pfade `/autodiscover`,
-`/EWS`, `/mapi`, `/oab` und `/Microsoft-Server-ActiveSync` (ohne Groß-/Kleinschreibung, mit
-`flush_interval -1` für ActiveSync-Ping) an Stalwart weiter. Soll Outlook den Server automatisch
-finden, hilft ein SRV-Eintrag `_autodiscover._tcp.<domain>` auf `$KONTEXT_DOMAIN` Port 443 (oder
-ein A/AAAA-Eintrag `autodiscover.<domain>` auf denselben Server). Nach dem Update Caddy neu laden
-und Exchange bei Bedarf in der Firmenverwaltung einschalten.
+For **Exchange and ActiveSync (beta)**, `deploy/Caddyfile` forwards the paths `/autodiscover`,
+`/EWS`, `/mapi`, `/oab` and `/Microsoft-Server-ActiveSync` (case-insensitive, with
+`flush_interval -1` for ActiveSync ping) to Stalwart. For Outlook to find the server automatically,
+an SRV record `_autodiscover._tcp.<domain>` pointing to `$KONTEXT_DOMAIN` port 443 helps (or
+an A/AAAA record `autodiscover.<domain>` pointing to the same server). After the update, reload Caddy
+and turn on Exchange in Company admin if needed.
 
-Neu brauchen Stalwarts Mail-Regeln, Junk-Listen, Kalender-Einstellungen und Exchange eigene Rechte
-in den Standardrollen (`sysMailRule*`, `sysBlockedSender*`, `sysSafeSender*`,
-`sysCalendarSettings*`, für Admins `sysExchange*`). Kontext nutzt davon `sysCalendarSettingsGet`
-und `sysCalendarSettingsUpdate` für die Arbeitszeiten in den Einstellungen sowie `sysExchangeGet`
-und `sysExchangeUpdate` für den Exchange-Schalter (der [Einrichtungsbefehl](#einrichtungsbefehl)
-prüft beides mit). Wer von einer Version vor 1.2 aktualisiert, startet Stalwart einmal mit
-`STALWART_UPDATE_ROLE_PERMISSIONS=true` wie unter [Stalwart 1.1.0](#stalwart-110) und führt danach
-den [Einrichtungsbefehl](#einrichtungsbefehl) erneut aus.
+New: Stalwart's mail rules, junk lists, calendar settings and Exchange need their own permissions
+in the default roles (`sysMailRule*`, `sysBlockedSender*`, `sysSafeSender*`,
+`sysCalendarSettings*`, for admins `sysExchange*`). Of these, Kontext uses `sysCalendarSettingsGet`
+and `sysCalendarSettingsUpdate` for the working hours in the settings, and `sysExchangeGet`
+and `sysExchangeUpdate` for the Exchange switch (the [setup command](#einrichtungsbefehl)
+checks both). If you update from a version before 1.2, start Stalwart once with
+`STALWART_UPDATE_ROLE_PERMISSIONS=true` as under [Stalwart 1.1.0](#stalwart-110) and then run
+the [setup command](#einrichtungsbefehl) again.
 
-### Stalwart 1.1.1
+### Stalwart 1.1.1 { #stalwart-111 }
 
-Mit Stalwart 1.1.1 gibt es **maskierte Adressen** in jeder Ausgabe, auch ohne Enterprise-Lizenz:
-Unter *Einstellungen → Maskierte Adressen* legt jeder eigene Adressen je Website oder Shop an
-([Mail](mail.md#maskierte-adressen)). Die Rechte dafür hat die Rolle *User* schon, es gibt nichts
-einzurichten. `STALWART_VERSION=1.1.1` in `deploy/.env` (Quadlet: `Image=…/stalwart:v1.1.1`)
-zusammen mit der neuen Kontext-Version heben; wer von 1.0.x kommt, macht auch den Schritt unter
-[Stalwart 1.1.0](#stalwart-110). Mit einem älteren Stalwart ohne Lizenz sagt die Seite der
-maskierten Adressen, dass Stalwart 1.1.1 nötig ist.
+With Stalwart 1.1.1, **masked addresses** are available in every edition, even without an Enterprise license:
+under *Settings → Masked addresses*, everyone creates their own addresses per website or shop
+([Mail](mail.md#maskierte-adressen)). The *User* role already has the permissions for this; there is nothing
+to set up. Raise `STALWART_VERSION=1.1.1` in `deploy/.env` (Quadlet: `Image=…/stalwart:v1.1.1`)
+together with the new Kontext version; if you come from 1.0.x, also do the step under
+[Stalwart 1.1.0](#stalwart-110). With an older Stalwart without a license, the masked addresses page
+says that Stalwart 1.1.1 is needed.
 
 ### Stalwart 1.1.0 { #stalwart-110 }
 
-Stalwart 1.1.0 bringt **Passkeys**: Unter *Einstellungen → Passwort und Sicherheit* legt jeder
-seine Passkeys an, und „Mit Passkey anmelden“ meldet ohne Passwort an
-([App, Handy und Konto](app.md#profil-passwort-und-anmeldung-mit-code)). Stalwart bewahrt sie
-neben dem Passwort auf und prüft sie gegen seine öffentliche Adresse; die ist die von Kontext
+Stalwart 1.1.0 brings **passkeys**: under *Settings → Password and security*, everyone creates
+their passkeys, and “Sign in with a passkey” signs in without a password
+([App, phone and account](app.md#profil-passwort-und-anmeldung-mit-code)). Stalwart keeps them
+next to the password and checks them against its public address; that is Kontext's address
 (`STALWART_PUBLIC_URL=https://<KONTEXT_DOMAIN>` in `compose.yaml`, `Environment=STALWART_PUBLIC_URL`
-in `stalwart.container`). Steht dort eine andere Adresse, weist Stalwart jeden Passkey ab, den
-der Browser auf Kontexts Seite unterschreibt.
+in `stalwart.container`). If a different address is set there, Stalwart rejects every passkey that
+the browser signs on Kontext's page.
 
-`STALWART_VERSION=1.1.0` in `deploy/.env` (Quadlet: `Image=…/stalwart:v1.1.0`) zusammen mit der
-neuen Kontext-Version heben. Kontext läuft auch weiter mit 1.0.3; dann fehlen nur die Passkeys.
+Raise `STALWART_VERSION=1.1.0` in `deploy/.env` (Quadlet: `Image=…/stalwart:v1.1.0`) together with the
+new Kontext version. Kontext also keeps running with 1.0.3; then only the passkeys are missing.
 
-Ein Stalwart, der vor 1.1.0 eingerichtet wurde, behält seine Standardrollen: Der Rolle *User*
-fehlen die Rechte `sysPasskey*`, und die Passkeys erscheinen nicht in den Einstellungen. Der
-[Einrichtungsbefehl](#einrichtungsbefehl) sagt es („Hinweis: Die Standardrolle der Benutzer hat
-keine Rechte für Passkeys“). Dann Stalwart einmal mit `STALWART_UPDATE_ROLE_PERMISSIONS=true`
-starten und die Variable danach wieder entfernen:
+A Stalwart that was set up before 1.1.0 keeps its default roles: the *User* role
+lacks the `sysPasskey*` permissions, and the passkeys don't appear in the settings. The
+[setup command](#einrichtungsbefehl) says so (“Hinweis: Die Standardrolle der Benutzer hat
+keine Rechte für Passkeys”, i.e. the users' default role has no permissions for passkeys). Then start
+Stalwart once with `STALWART_UPDATE_ROLE_PERMISSIONS=true` and remove the variable again afterwards:
 
 ```bash
 docker compose -f deploy/compose.yaml stop stalwart
 docker compose -f deploy/compose.yaml run -d --name stalwart-roles -e STALWART_UPDATE_ROLE_PERMISSIONS=true stalwart
-docker logs -f stalwart-roles    # bis Stalwart läuft, dann Strg+C
+docker logs -f stalwart-roles    # until Stalwart is running, then Ctrl+C
 docker rm -f stalwart-roles && docker compose -f deploy/compose.yaml up -d stalwart
 ```
 
-Mit Quadlet die Zeile `Environment=STALWART_UPDATE_ROLE_PERMISSIONS=true` in `stalwart.container`
-eintragen, `systemctl daemon-reload && systemctl restart stalwart`, die Zeile wieder löschen und
-noch einmal neu laden und starten.
+With Quadlet, add the line `Environment=STALWART_UPDATE_ROLE_PERMISSIONS=true` to `stalwart.container`,
+run `systemctl daemon-reload && systemctl restart stalwart`, delete the line again and
+reload and restart once more.
 
-Antworten auf Einladungen schickt Stalwart ab 1.1.0 auch für Termine, die Kontext aus einer Mail
-in den Kalender eingetragen hat, wenn man im Kalender zusagt ([Architektur,
-Einladungen](architecture.md#einladungen)).
+From 1.1.0 on, Stalwart also sends replies to invitations for appointments that Kontext added to the
+calendar from a mail, when you accept in the calendar ([Architecture,
+invitations](architecture.md#einladungen)).
 
-### Stalwart 1.0.3
+### Stalwart 1.0.3 { #stalwart-103 }
 
-Stalwart 1.0.3 kennt keine *First-party*-Clients mehr: Ein eingetragener Client bekommt nur noch
-die Scopes, die er anfordert und die er erlaubt. Kontext fordert dafür ab dieser Version den
-Scope `urn:stalwart:oauth:scope:full` an. Beim Client `kontext` muss darum der Scope **Full**
-stehen, sonst lehnt Stalwart jede neue Anmeldung ab. Den ergänzt der
-[Einrichtungsbefehl](#einrichtungsbefehl): nach dem Update von Kontext und Stalwart einmal
-ausführen. Von Hand geht es unter *Management → Directory → OAuth Clients* (als Superuser) oder
-mit dem Helfer aus [VPS einrichten, Schritt 10](vps.md#10-stalwart-ohne-oberflache-einrichten):
+Stalwart 1.0.3 no longer knows *First-party* clients: a registered client only gets
+the scopes it requests and that it allows. For this, Kontext requests the
+scope `urn:stalwart:oauth:scope:full` from this version on. The client `kontext` therefore needs the scope **Full**,
+otherwise Stalwart rejects every new sign-in. The
+[setup command](#einrichtungsbefehl) adds it: run it once after updating Kontext and Stalwart.
+By hand, it is under *Management → Directory → OAuth Clients* (as superuser) or
+with the helper from [Set up a VPS, step 10](vps.md#10-stalwart-ohne-oberflache-einrichten):
 
 ```bash
 /root/stalwart-api.sh '[["x:OAuthClient/get",{"ids":null,"properties":["clientId","scopes"]},"0"]]'
 /root/stalwart-api.sh '[["x:OAuthClient/set",{"update":{"<id von kontext>":{"scopes/full":true}}},"0"]]'
 ```
 
-Kontext und Stalwart gehören beim Update zusammen, mit Compose `KONTEXT_VERSION` und
-`STALWART_VERSION=1.0.3` in `deploy/.env` gemeinsam gehoben: Stalwart 1.0.3
-mit einem Kontext bis 0.1.22 lässt niemanden mehr neu anmelden, weil der alte Kontext den Scope
-nicht anfordert. Alle melden sich einmal neu an: Freigaben aus der Zeit als
-*First-party*-Client verwirft Stalwart, sobald Kontext den Token erneuert (`invalid_grant`,
-`crates/http/src/auth/oauth/token.rs`); Kontext beendet dann die Sitzung und zeigt die
-Anmeldung. Einmal mit der
-Umgebungsvariablen `STALWART_UPDATE_ROLE_PERMISSIONS=true` gestartet, ergänzt Stalwart die
-Standardrollen um die Rechte, die seit 1.0.0 dazugekommen sind (etwa die Verschlüsselung in der
-Verwaltung); danach die Variable wieder entfernen. Kontext braucht das nur für den
-[Speicherschlüssel](#speicher-verschlusseln), falls der Einrichtungsbefehl darauf hinweist.
+Kontext and Stalwart go together in this update; with Compose, raise `KONTEXT_VERSION` and
+`STALWART_VERSION=1.0.3` in `deploy/.env` together: Stalwart 1.0.3
+with a Kontext up to 0.1.22 no longer lets anyone sign in anew, because the old Kontext does not request the scope.
+Everyone signs in once again: Stalwart discards grants from the time as a
+*First-party* client as soon as Kontext renews the token (`invalid_grant`,
+`crates/http/src/auth/oauth/token.rs`); Kontext then ends the session and shows the
+sign-in. Started once with the
+environment variable `STALWART_UPDATE_ROLE_PERMISSIONS=true`, Stalwart adds to the
+default roles the permissions that have been added since 1.0.0 (for example encryption in the
+administration); afterwards remove the variable again. Kontext only needs this for the
+[storage key](#speicher-verschlusseln), if the setup command points it out.
 
-### Stalwart 0.16 auf 1.0 heben
+### Upgrading Stalwart 0.16 to 1.0 { #stalwart-016-auf-10-heben }
 
-Kontext ab dieser Version braucht Stalwart 1.0. Stalwart 1.0 legt seine Daten anders ab und
-öffnet die Datenbank von 0.16 nicht (`The data store was created by a Stalwart version prior to
-1.0 and cannot be opened by this version`): Ein `git pull` mit `up -d` allein lässt Stalwart nicht
-mehr starten, es gehen dabei aber keine Daten verloren. Die Daten kopiert Stalwarts
-Migrationswerkzeug [`stalwart-migrate`](https://github.com/stalwartlabs/stalwart-migrate) in
-eine neue, leere Datenbank; die alte liest es nur. Ausführlich:
-[Stalwarts Anleitung](https://stalw.art/docs/migration/upgrade-0-16/).
+Kontext from this version on needs Stalwart 1.0. Stalwart 1.0 stores its data differently and
+does not open the 0.16 database (`The data store was created by a Stalwart version prior to
+1.0 and cannot be opened by this version`): a `git pull` with `up -d` alone leaves Stalwart unable
+to start, but no data is lost in the process. Stalwart's
+migration tool [`stalwart-migrate`](https://github.com/stalwartlabs/stalwart-migrate) copies the data into
+a new, empty database; it only reads the old one. In detail:
+[Stalwart's guide](https://stalw.art/docs/migration/upgrade-0-16/).
 
-`stalwart-migrate` **ab Version 1.0.4** nehmen: 1.0.0 bis 1.0.3 brechen `run --final` bei der
-Prüfung ab, sobald es Kontakte gibt (`contactCard … differs in the target: vcard`, für jede vCard,
-deren `N` leere Felder am Ende hat; so speichert 0.16 sie). Die alte Datenbank bleibt dabei
-unberührt, Stalwart 0.16 wieder starten genügt.
+Use `stalwart-migrate` **version 1.0.4 or later**: 1.0.0 to 1.0.3 abort `run --final` during the
+check as soon as there are contacts (`contactCard … differs in the target: vcard`, for every vCard
+whose `N` has empty fields at the end; that is how 0.16 stores them). The old database stays
+untouched; starting Stalwart 0.16 again is enough.
 
-1. **Backup** machen ([Backups](#5-backups)) und prüfen, dass Stalwart 0.16.27 läuft (frühere 0.16
-   erst auf 0.16.27 heben). Kontext und Stalwart bleiben vorerst auf der alten Version.
-2. Mit dem Docker-Image `stalwartlabs/stalwart-migrate:1.0.4` (Netz, Volumes und Umgebung von Stalwart,
-   neue Volumes für die 1.0-Daten und den Stand der Migration) zuerst `prepare` ausführen. Es
-   fragt nach, was sich nicht von selbst übersetzen lässt – unter anderem die Client-Adresse hinter
-   Caddy: *X-Forwarded-For* mit einem Proxy, wie in [Schritt 5](#3-stalwart-einrichten).
-3. Stalwart anhalten, `run --final` ausführen und den Bericht lesen.
-4. Das neue Daten-Volume an Stalwarts Stelle setzen, `git pull` (Kontext und Stalwart 1.0.1),
-   starten.
-5. In Stalwart 1.0 Kontext als OAuth-Client eintragen und Verzeichnisabfragen erlauben
-   ([Schritte 12 und 13](#3-stalwart-einrichten)).
-6. Alle melden sich einmal neu an: Stalwarts Tokens wandern nicht mit, Kontext nimmt die
-   abgelehnten Sitzungen zurück. Mailprogramme mit Passwort laufen weiter; CalDAV und CardDAV
-   laden Kalender und Kontakte einmal neu, die Volltextsuche baut Stalwart im Hintergrund neu auf.
-   Kontext bis 0.1.16 reicht die Ablehnung nur weiter: Die App versucht es mit dem alten Token
-   immer wieder, bis Stalwart die Adresse der Person für einen Tag sperrt (die App zeigt nur
-   „Something went wrong“, siehe [Fehlersuche](#fehlersuche)). Dann vor dem Start von Kontext die
-   alten Tokens löschen:
+1. Make a **backup** ([Backups](#5-backups)) and check that Stalwart 0.16.27 is running (raise earlier 0.16
+   versions to 0.16.27 first). Kontext and Stalwart stay on the old version for now.
+2. With the Docker image `stalwartlabs/stalwart-migrate:1.0.4` (Stalwart's network, volumes and environment,
+   new volumes for the 1.0 data and the migration state), first run `prepare`. It
+   asks about whatever cannot be translated automatically, among other things the client address behind
+   Caddy: *X-Forwarded-For* with a proxy, as in [step 5](#3-stalwart-einrichten).
+3. Stop Stalwart, run `run --final` and read the report.
+4. Put the new data volume in place of Stalwart's, `git pull` (Kontext and Stalwart 1.0.1),
+   start.
+5. In Stalwart 1.0, register Kontext as an OAuth client and allow directory queries
+   ([steps 12 and 13](#3-stalwart-einrichten)).
+6. Everyone signs in once again: Stalwart's tokens don't move over, Kontext withdraws the
+   rejected sessions. Mail programs with a password keep working; CalDAV and CardDAV
+   reload calendars and contacts once, and Stalwart rebuilds the full-text search in the background.
+   Kontext up to 0.1.16 only passes the rejection on: the app keeps trying with the old token
+   until Stalwart blocks the person's address for a day (the app only shows
+   “Something went wrong”, see [Troubleshooting](#fehlersuche)). In that case, delete the
+   old tokens before starting Kontext:
    `… exec kontext bun -e 'import {Database} from "bun:sqlite"; new Database("/data/kontext.db").run("delete from stalwart_grant")'`
-   (`docker compose -f deploy/compose.yaml` oder `podman` für `…`).
+   (`docker compose -f deploy/compose.yaml` or `podman` for `…`).
 
-**Mit Quadlet** sah das auf einem Server so aus (Volumes `stalwart-config` und `stalwart-data`,
-Netz `kontext`). Die Werte der beiden `Environment=`-Zeilen aus `stalwart.container` übernehmen:
+**With Quadlet** it looked like this on one server (volumes `stalwart-config` and `stalwart-data`,
+network `kontext`). Take the values of the two `Environment=` lines from `stalwart.container`:
 
 ```bash
 mig() { podman run --rm --network kontext \
@@ -1202,18 +1199,18 @@ mig() { podman run --rm --network kontext \
   --source /etc/stalwart/config.json --state /var/lib/stalwart-migrate; }
 V=/var/lib/containers/storage/volumes
 for v in stalwart-v1-config stalwart-v1-data stalwart-migrate-state; do podman volume create $v; done
-# Die neue Datenbank liegt im 1.0-Container später wieder unter /var/lib/stalwart
+# In the 1.0 container, the new database later lives under /var/lib/stalwart again
 echo '{"@type":"RocksDb","path":"/var/lib/stalwart/"}' > $V/stalwart-v1-config/_data/config.json
 chown -R 2000:2000 $V/stalwart-v1-config/_data $V/stalwart-v1-data/_data
-mig prepare --non-interactive      # schreibt answers.toml mit den offenen Fragen
-nano $V/stalwart-migrate-state/_data/answers.toml   # die Tabellen einkommentieren (Empfehlungen)
+mig prepare --non-interactive      # writes answers.toml with the open questions
+nano $V/stalwart-migrate-state/_data/answers.toml   # uncomment the tables (recommendations)
 T="--target /etc/stalwart-v1/config.json --target-path-map /var/lib/stalwart=/var/lib/stalwart-v1"
-mig prepare --non-interactive      # „Every question has an answer“
-mig run $T && mig verify --full $T # Probelauf am laufenden Server, ohne Ausfall
+mig prepare --non-interactive      # “Every question has an answer”
+mig run $T && mig verify --full $T # trial run on the running server, without downtime
 systemctl start kontext-backup
 systemctl stop schreibzeug kontext stalwart
-mig run --final --yes $T           # muss mit „verify: … 0 mismatches“ enden
-# Die 0.16-Daten aufheben (Rollback), die 1.0-Daten an ihre Stelle
+mig run --final --yes $T           # must end with “verify: … 0 mismatches”
+# Keep the 0.16 data (rollback), put the 1.0 data in its place
 for v in config data; do
   podman volume create stalwart-016-$v
   cp -a $V/stalwart-$v/_data/. $V/stalwart-016-$v/_data/
@@ -1222,94 +1219,94 @@ for v in config data; do
 done
 ```
 
-Danach in `/etc/containers/systemd/` die Images heben wie unter [Updates](#6-updates), `systemctl
-daemon-reload`, `systemctl start stalwart`, die Schritte 5 und 6 oben, dann Kontext und
-Schreibzeug starten. `stalwart-v1-*` werden danach nicht mehr gebraucht; `stalwart-016-*` und
-`stalwart-migrate-state` (für `rollback --forward-state`) bleiben, bis 1.0 eine Weile läuft.
+Then raise the images in `/etc/containers/systemd/` as under [Updates](#6-updates), `systemctl
+daemon-reload`, `systemctl start stalwart`, steps 5 and 6 above, then start Kontext and
+Schreibzeug. `stalwart-v1-*` are no longer needed afterwards; `stalwart-016-*` and
+`stalwart-migrate-state` (for `rollback --forward-state`) stay until 1.0 has been running for a while.
 
-Das alte Volume erst löschen, wenn 1.0 eine Weile läuft: `stalwart-migrate rollback` kopiert die
-Daten notfalls zurück nach 0.16.
+Only delete the old volume once 1.0 has been running for a while: if necessary, `stalwart-migrate rollback` copies the
+data back to 0.16.
 
-Kontext und Schreibzeug haben getrennte Images und Versionen (`KONTEXT_VERSION`,
-`SCHREIBZEUG_VERSION`); beim Start prüft Kontext nur, ob Schreibzeug antwortet, und schreibt sonst
-eine Warnung ins Log.
+Kontext and Schreibzeug have separate images and versions (`KONTEXT_VERSION`,
+`SCHREIBZEUG_VERSION`); at startup, Kontext only checks whether Schreibzeug answers, and otherwise writes
+a warning to the log.
 
-## Einstellungen im Überblick
+## Settings at a glance { #einstellungen-im-uberblick }
 
-### `deploy/.env` (Compose)
+### `deploy/.env` (Compose) { #deployenv-compose }
 
-`compose.yaml` liest diese Datei und reicht daraus an jeden Dienst nur, was er braucht;
-`backup.sh` liest sie ganz. Mit Quadlet gibt es sie nicht: Die Werte stehen dort in den
-`.container`-Dateien und in `kontext.env`, `livekit.env` …, die Backup-Werte in `backup.env`.
+`compose.yaml` reads this file and passes each service only what it needs from it;
+`backup.sh` reads all of it. With Quadlet it doesn't exist: there the values are in the
+`.container` files and in `kontext.env`, `livekit.env` …, the backup values in `backup.env`.
 
-| Variable | Standard | Wofür |
+| Variable | Default | Purpose |
 | --- | --- | --- |
-| `KONTEXT_DOMAIN` | – | Adresse von Kontext im Browser; Caddy holt das Zertifikat, Kontext bekommt `https://<…>` als `BETTER_AUTH_URL`, Stalwart als öffentliche Adresse |
-| `STALWART_HOSTNAME` | – | Name des Mailservers (MX, Reverse DNS) |
-| `MAIL_DOMAIN` | leer | die Mail-Domain: Caddy liefert `mta-sts.<…>` (MTA-STS) und `openpgpkey.<…>` (WKD) |
-| `ACME_EMAIL` | – | Adresse für Let's Encrypt |
-| `TAILSCALE_IP` | `127.0.0.1` | wo Stalwarts Verwaltung (Port 8080) lauscht; mit Tailscale die Tailscale-Adresse des Servers |
-| `KONTEXT_SECRET` | – | Pflicht, mindestens 32 Zeichen; wird zu `BETTER_AUTH_SECRET` |
-| `STALWART_ADMIN_KEY` | leer | API-Schlüssel für die [Firmenverwaltung](#firmenverwaltung-einschalten) |
-| `STALWART_BLOB_KEY` | leer | Schlüssel, mit dem Stalwart Mails und Dateien verschlüsselt (`openssl rand -base64 32`); einmal gesetzt nie ändern ([Speicher verschlüsseln](#speicher-verschlusseln)) |
-| `KONTEXT_VERSION` | – | Pflicht: Version des Images `tristanteu/kontext` |
-| `STALWART_VERSION` | – | Pflicht: Version des Images `stalwartlabs/stalwart` (ohne „v“), mit `KONTEXT_VERSION` gehoben |
-| `COMPOSE_PROFILES` | – | `calls` (LiveKit, LiveKit SIP, Redis) und `documents` (Schreibzeug) |
-| `LIVEKIT_SECRET` | leer | Geheimnis für LiveKit und LiveKit SIP; leer: keine Anrufe |
-| `SCHREIBZEUG_URL` | leer | Adresse von Dokumente; leer: kein Modul |
-| `SCHREIBZEUG_CLIENT_SECRET` | leer | Geheimnis, mit dem sich Schreibzeug bei Kontext anmeldet |
-| `SCHREIBZEUG_VERSION` | `latest` | Version des Images `tristanteu/schreibzeug` |
-| `PLACES_URL` | Photon von komoot | Ortsvorschläge; leer: aus ([Ortsvorschläge](#ortsvorschlage)) |
-| `RESTIC_REPOSITORY`, `RESTIC_PASSWORD` | – | Ziel und Passwort der [Backups](#5-backups) |
-| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | – | Schlüssel für ein S3-Ziel |
-| `BACKUP_WARN_GB` | `8` | ab dieser Größe des Backups schreibt `backup.sh` eine Warnung |
+| `KONTEXT_DOMAIN` | – | address of Kontext in the browser; Caddy fetches the certificate, Kontext gets `https://<…>` as `BETTER_AUTH_URL`, Stalwart as its public address |
+| `STALWART_HOSTNAME` | – | name of the mail server (MX, reverse DNS) |
+| `MAIL_DOMAIN` | empty | the mail domain: Caddy serves `mta-sts.<…>` (MTA-STS) and `openpgpkey.<…>` (WKD) |
+| `ACME_EMAIL` | – | address for Let's Encrypt |
+| `TAILSCALE_IP` | `127.0.0.1` | where Stalwart's admin (port 8080) listens; with Tailscale, the server's Tailscale address |
+| `KONTEXT_SECRET` | – | required, at least 32 characters; becomes `BETTER_AUTH_SECRET` |
+| `STALWART_ADMIN_KEY` | empty | API key for [Company admin](#firmenverwaltung-einschalten) |
+| `STALWART_BLOB_KEY` | empty | key with which Stalwart encrypts mail and files (`openssl rand -base64 32`); once set, never change it ([Encrypt storage](#speicher-verschlusseln)) |
+| `KONTEXT_VERSION` | – | required: version of the `tristanteu/kontext` image |
+| `STALWART_VERSION` | – | required: version of the `stalwartlabs/stalwart` image (without “v”), raised together with `KONTEXT_VERSION` |
+| `COMPOSE_PROFILES` | – | `calls` (LiveKit, LiveKit SIP, Redis) and `documents` (Schreibzeug) |
+| `LIVEKIT_SECRET` | empty | secret for LiveKit and LiveKit SIP; empty: no calls |
+| `SCHREIBZEUG_URL` | empty | address of Documents; empty: no module |
+| `SCHREIBZEUG_CLIENT_SECRET` | empty | secret with which Schreibzeug signs in to Kontext |
+| `SCHREIBZEUG_VERSION` | `latest` | version of the `tristanteu/schreibzeug` image |
+| `PLACES_URL` | Photon by komoot | place suggestions; empty: off ([Place suggestions](#ortsvorschlage)) |
+| `RESTIC_REPOSITORY`, `RESTIC_PASSWORD` | – | target and password of the [backups](#5-backups) |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | – | keys for an S3 target |
+| `BACKUP_WARN_GB` | `8` | from this backup size on, `backup.sh` writes a warning |
 
-### Der Kontext-Server
+### The Kontext server { #der-kontext-server }
 
-Was der Server selbst liest (`server/env.ts`). `compose.yaml` setzt davon nur die Zeilen unter
-`kontext: environment:`; mit Quadlet stehen sie in `kontext.container` und `kontext.env`. Das
-Image setzt `PORT=3000`, `STATIC_DIR=/app/dist`, `DATABASE_PATH=/data/kontext.db` und
-`NODE_ENV=production`. Die Standardwerte in der Tabelle sind die ohne Image (Entwicklung).
+What the server itself reads (`server/env.ts`). `compose.yaml` sets only the lines under
+`kontext: environment:`; with Quadlet they are in `kontext.container` and `kontext.env`. The
+image sets `PORT=3000`, `STATIC_DIR=/app/dist`, `DATABASE_PATH=/data/kontext.db` and
+`NODE_ENV=production`. The defaults in the table are those without the image (development).
 
-| Variable | Standard | Wofür |
+| Variable | Default | Purpose |
 | --- | --- | --- |
-| `PORT` | `18090` | Port des Servers (im Image 3000) |
-| `STALWART_URL` | `http://127.0.0.1:18080` | Stalwarts HTTP, direkt (in Compose `http://stalwart:8080`) |
-| `BETTER_AUTH_URL` | `http://localhost:5173` | öffentliche Adresse von Kontext |
-| `BETTER_AUTH_SECRET` | – | Pflicht, mindestens 32 Zeichen, kein `change-me`: signiert die Sitzungen, verschlüsselt die Stalwart-Tokens |
-| `DATABASE_PATH` | `.dev/server/kontext.db` | die SQLite-Datenbank (im Image `/data/kontext.db`) |
-| `SIGN_IN_PER_MINUTE` | `10` | Anmeldungen je Minute und IP-Adresse |
-| `STALWART_ADMIN_KEY` | leer | API-Schlüssel (`API_…`) oder `name:passwort` für die Firmenverwaltung |
-| `DOH_URL` | `https://cloudflare-dns.com/dns-query` | DNS-over-HTTPS (JSON-API) für „Sicherheit der Mails“ und die Suche nach S/MIME-Zertifikaten |
-| `SMIME_ROOTS` | leer | Pfad zu einer PEM-Datei mit weiteren anerkannten S/MIME-Stellen, etwa der Verwaltungs-PKI; einfacher in der Firmenverwaltung unter „S/MIME-Stellen“ |
-| `LIVEKIT_URL` | leer | LiveKits API, wie der Server sie erreicht (in Compose `http://livekit:7880`) |
-| `LIVEKIT_API_KEY` | leer | LiveKit-Schlüssel (in Compose `kontext`) |
-| `LIVEKIT_API_SECRET` | leer | LiveKit-Geheimnis, mindestens 32 Zeichen; ohne die drei keine Anrufe |
-| `LIVEKIT_PUBLIC_URL` | leer | wo Browser LiveKit erreichen, wenn nicht über Kontexts Adresse (`/rtc` über Caddy) |
-| `PHONE_SIP_HOST` | Host von `BETTER_AUTH_URL` | wo die Telefonboxen LiveKit SIP erreichen |
-| `PHONE_SIP_PORT` | `5060` | SIP-Port (TCP) dafür |
-| `SCHREIBZEUG_URL` | leer | Adresse von Schreibzeug; damit gibt es „Dokumente“ |
-| `SCHREIBZEUG_CLIENT_ID` | `schreibzeug` | Client-ID von Schreibzeug (dessen `OIDC_CLIENT_ID`) |
-| `SCHREIBZEUG_CLIENT_SECRET` | leer | dessen `OIDC_CLIENT_SECRET`, mindestens 32 Zeichen |
-| `PLACES_URL` | `https://photon.komoot.io/api/` | Photon für Ortsvorschläge; leer: aus |
-| `STATIC_DIR` | leer | die gebaute App; gesetzt, liefert der Server sie mit aus |
-| `NODE_ENV` | – | `production` im Image; sonst nimmt der Server Entwicklungswerte (ein festes Geheimnis, Admin und LiveKit aus `dev/config.ts`) |
+| `PORT` | `18090` | port of the server (3000 in the image) |
+| `STALWART_URL` | `http://127.0.0.1:18080` | Stalwart's HTTP, direct (in Compose `http://stalwart:8080`) |
+| `BETTER_AUTH_URL` | `http://localhost:5173` | public address of Kontext |
+| `BETTER_AUTH_SECRET` | – | required, at least 32 characters, not `change-me`: signs the sessions, encrypts the Stalwart tokens |
+| `DATABASE_PATH` | `.dev/server/kontext.db` | the SQLite database (in the image `/data/kontext.db`) |
+| `SIGN_IN_PER_MINUTE` | `10` | sign-ins per minute and IP address |
+| `STALWART_ADMIN_KEY` | empty | API key (`API_…`) or `name:passwort` for Company admin |
+| `DOH_URL` | `https://cloudflare-dns.com/dns-query` | DNS over HTTPS (JSON API) for “Email security” and the search for S/MIME certificates |
+| `SMIME_ROOTS` | empty | path to a PEM file with additional trusted S/MIME authorities, such as a public-sector PKI; easier in Company admin under “S/MIME authorities” |
+| `LIVEKIT_URL` | empty | LiveKit's API as the server reaches it (in Compose `http://livekit:7880`) |
+| `LIVEKIT_API_KEY` | empty | LiveKit key (in Compose `kontext`) |
+| `LIVEKIT_API_SECRET` | empty | LiveKit secret, at least 32 characters; without these three, no calls |
+| `LIVEKIT_PUBLIC_URL` | empty | where browsers reach LiveKit, if not via Kontext's address (`/rtc` via Caddy) |
+| `PHONE_SIP_HOST` | host of `BETTER_AUTH_URL` | where the phone boxes reach LiveKit SIP |
+| `PHONE_SIP_PORT` | `5060` | SIP port (TCP) for that |
+| `SCHREIBZEUG_URL` | empty | address of Schreibzeug; with it, “Documents” is available |
+| `SCHREIBZEUG_CLIENT_ID` | `schreibzeug` | client ID of Schreibzeug (its `OIDC_CLIENT_ID`) |
+| `SCHREIBZEUG_CLIENT_SECRET` | empty | its `OIDC_CLIENT_SECRET`, at least 32 characters |
+| `PLACES_URL` | `https://photon.komoot.io/api/` | Photon for place suggestions; empty: off |
+| `STATIC_DIR` | empty | the built app; if set, the server serves it as well |
+| `NODE_ENV` | – | `production` in the image; otherwise the server uses development values (a fixed secret, admin and LiveKit from `dev/config.ts`) |
 
-Nur für Tests: `MAIL_SYNC_ALLOW_PLAIN`, `UNSUBSCRIBE_ANY_TARGET`, `CALENDAR_SUBSCRIBE_ANY_TARGET`, `PUSH_ANY_ENDPOINT`,
-`SNOOZE_TICK_MS`, `REMINDER_TICK_MS`, `RULE_TASK_TICK_MS`, `M365_LOGIN_URL` und `GRAPH_URL`
-(siehe [Entwicklung](development.md)).
+Only for tests: `MAIL_SYNC_ALLOW_PLAIN`, `UNSUBSCRIBE_ANY_TARGET`, `CALENDAR_SUBSCRIBE_ANY_TARGET`, `PUSH_ANY_ENDPOINT`,
+`SNOOZE_TICK_MS`, `REMINDER_TICK_MS`, `RULE_TASK_TICK_MS`, `M365_LOGIN_URL` and `GRAPH_URL`
+(see [Development](development.md)).
 
-**Variablen, die `compose.yaml` nicht weitergibt** (`DOH_URL`, `SMIME_ROOTS`,
-`LIVEKIT_PUBLIC_URL`, `PHONE_SIP_HOST`, `PHONE_SIP_PORT`, `SIGN_IN_PER_MINUTE`): In `.env`
-eingetragen kommen sie nicht im Container an. Mit Compose gehören sie als Zeile unter
-`kontext: environment:` in `deploy/compose.yaml` – eine lokale Änderung; stößt ein `git pull` auf
-dieselbe Stelle, vorher `git stash`, danach `git stash pop`. Eine PEM-Datei für `SMIME_ROOTS` muss
-außerdem in den Container:
+**Variables that `compose.yaml` does not pass on** (`DOH_URL`, `SMIME_ROOTS`,
+`LIVEKIT_PUBLIC_URL`, `PHONE_SIP_HOST`, `PHONE_SIP_PORT`, `SIGN_IN_PER_MINUTE`): entered in `.env`,
+they don't arrive in the container. With Compose, they belong as a line under
+`kontext: environment:` in `deploy/compose.yaml`, a local change; if a `git pull` hits
+the same spot, run `git stash` before and `git stash pop` after. A PEM file for `SMIME_ROOTS` also
+has to get into the container:
 
 ```yaml
   kontext:
     environment:
-      # … die vorhandenen Zeilen
+      # … the existing lines
       SMIME_ROOTS: /etc/kontext/smime-roots.pem
       DOH_URL: https://<eigener DoH-Dienst mit JSON-API>/dns-query
     volumes:
@@ -1317,63 +1314,63 @@ außerdem in den Container:
       - ./smime-roots.pem:/etc/kontext/smime-roots.pem:ro
 ```
 
-Die Datei liegt dann als `deploy/smime-roots.pem` daneben und muss für den Benutzer `bun` im
-Container lesbar sein (`chmod 644`). Mit Quadlet kommen die Variablen in `kontext.env` und die
-Datei per `Volume=/opt/kontext/deploy/smime-roots.pem:/etc/kontext/smime-roots.pem:ro` in
-`kontext.container`; danach `systemctl daemon-reload` und `systemctl restart kontext`.
+The file then sits next to it as `deploy/smime-roots.pem` and must be readable for the user `bun` in the
+container (`chmod 644`). With Quadlet, the variables go into `kontext.env` and the
+file via `Volume=/opt/kontext/deploy/smime-roots.pem:/etc/kontext/smime-roots.pem:ro` into
+`kontext.container`; then `systemctl daemon-reload` and `systemctl restart kontext`.
 
-## Fehlersuche
+## Troubleshooting { #fehlersuche }
 
-Die Logs: `docker compose -f deploy/compose.yaml logs <dienst>` (Compose) bzw.
-`podman logs <dienst>` (Quadlet), für die Sicherung `journalctl -u kontext-backup`.
+The logs: `docker compose -f deploy/compose.yaml logs <dienst>` (Compose) or
+`podman logs <dienst>` (Quadlet), for the backup `journalctl -u kontext-backup`.
 
-- **Offensichtlicher Spam landet im Posteingang:** in den Details der Mail die Spam-Bewertung
-  ansehen und prüfen, ob Stalwart die Sperrlisten erreicht
-  ([Sperrlisten](#sperrlisten)): `podman exec stalwart getent ahostsv4 2.0.0.127.zen.spamhaus.org`
-  muss `127.0.0.2` zeigen. Steht dort `127.255.255.254`, fragt Stalwart nicht über Unbound
-  (`DNS=` in `stalwart.container` bzw. `dns:` in `compose.yaml` fehlt, oder `unbound` läuft nicht).
-  Sonst „Als Spam markieren“: Der Filter lernt daraus.
+- **Obvious spam lands in the inbox:** look at the spam score in the mail's details
+  and check whether Stalwart reaches the blocklists
+  ([Blocklists](#sperrlisten)): `podman exec stalwart getent ahostsv4 2.0.0.127.zen.spamhaus.org`
+  must show `127.0.0.2`. If it shows `127.255.255.254`, Stalwart is not querying via Unbound
+  (`DNS=` in `stalwart.container` or `dns:` in `compose.yaml` is missing, or `unbound` is not running).
+  Otherwise use “Mark as spam”: the filter learns from it.
 
-- **Niemand kann sich mehr anmelden, auch mit richtigem Passwort:** Stalwart hat Kontexts Adresse
-  gesperrt. Kontext meldet alle von einer Adresse an; ohne den Eintrag **`10.89.250.0/24`** unter
-  den erlaubten IPs ([Stalwart einrichten](#3-stalwart-einrichten), Schritt 6) sperrt Stalwart
-  sie nach 100 Fehlversuchen am Tag. Den Eintrag nachholen und die Sperre löschen: Stalwart führt
-  sie als `BlockedIp` (über die API `x:BlockedIp/get`, dann `x:BlockedIp/set` mit `destroy`;
-  Helfer in [VPS einrichten, Schritt 10](vps.md#10-stalwart-ohne-oberflache-einrichten)). Mit
-  einer Sperrdauer (Schritt 7) läuft sie von selbst ab. Steht im Log von Kontext `Stalwart lehnt
-  die Anmeldung für Kontext ab`, fehlt der OAuth-Client `kontext` oder sein Scope `full`
-  (Schritt 12, [Stalwart 1.0.3](#stalwart-103)); steht `invalid_scope` dabei, ist es der Scope.
-- **Für eine Person zeigt die App nur „Something went wrong“:** Stalwart hat die Adresse dieser
-  Person gesperrt (`Banned due to authentication errors … remoteIp = <ihre Adresse>` im Log von
-  Stalwart), etwa weil Kontext bis 0.1.16 nach dem Umzug auf Stalwart 1.0 alte Tokens
-  weiterschickte. Die Sperre mit `x:BlockedIp/set` und `destroy` löschen und danach die Aktion
-  `ReloadBlockedIps` auslösen (`x:Action/set` mit `{"@type":"ReloadBlockedIps"}`). Ohne sie hält
-  Stalwart 1.0 die Sperre im Speicher und antwortet weiter mit 403, obwohl sie in der Liste
-  nicht mehr steht.
-- **Kein Zertifikat, der Browser warnt:** Caddy holt die Zertifikate beim Start
-  (`logs caddy`). Die A-Einträge müssen vorher auf den Server zeigen und dürfen bei Cloudflare
-  nicht über den Proxy laufen (siehe [Server und DNS](#1-server-und-dns)); Ports 80 und 443 müssen
-  offen sein. Fragte der Server, bevor es die Einträge gab, merkt sich sein Resolver das eine Weile
-  ([VPS einrichten, Schritt 7](vps.md#7-dns-bei-cloudflare)).
-- **Mails kommen nicht an oder landen im Spam:** Port 25 beim Anbieter freigegeben, Reverse DNS
-  gesetzt ([VPS einrichten, Schritt 5](vps.md#5-mail-sperre-aufheben)), SPF, DKIM und DMARC
-  gesetzt; die Firmenverwaltung prüft unter „Sicherheit der Mails“, was fehlt. Sperrlisten:
-  [VPS einrichten, Schritt 12](vps.md#12-mail-umstellen).
-- **„Schreibzeug antwortet nicht“ im Log von Kontext:** Beim ersten Start harmlos, wenn
-  Schreibzeug Kontext noch nicht fand ([VPS einrichten, Schritt 9](vps.md#9-kontext-mit-quadlet-starten)).
-  Bleibt es, prüfen, ob `SCHREIBZEUG_URL` im DNS steht (`getent hosts dokumente.firma.de` auf dem
-  Server) und der Dienst läuft (`logs schreibzeug`).
-- **Neue Mails erscheinen erst nach dem Neuladen:** Push braucht eine Verbindung, die ein Proxy
-  nicht puffert. Durch den Cloudflare-Proxy geht sie nicht (siehe [Server und DNS](#1-server-und-dns));
-  ein eigener Proxy vor Caddy muss `/api/live` und `/jmap/eventsource` ungepuffert und
-  unkomprimiert durchreichen, wie es `deploy/Caddyfile` selbst tut.
-- **Anrufe ohne Ton oder Bild:** TCP 7881 und UDP 7882 offen, hinter NAT `node_ip` setzen
-  ([Anrufe](#anrufe)).
-- **Die Telefonbox meldet sich nicht an der Fritzbox an:** siehe [Telefonie](#telefonie), „Wenn die
-  Box sich nicht an der Fritzbox anmeldet“; eine Box vor v0.1.4 kann es nicht.
-- **„Steuerung auf dem Server nicht eingerichtet“ unter Datensicherung:** die systemd-Units sind
-  nicht installiert oder laufen nicht ([Backups](#5-backups)).
-- **Weitere Postfächer fehlen in den Einstellungen, Einladungen haben keine Knöpfe:**
-  `STALWART_ADMIN_KEY` fehlt ([Firmenverwaltung einschalten](#firmenverwaltung-einschalten)).
-  Fehlt nur die Firmenverwaltung, hat das eigene Konto in Stalwart die Rolle
-  `Firmenverwaltung (Kontext)` noch nicht (dort Schritt 4).
+- **Nobody can sign in anymore, even with the right password:** Stalwart has blocked Kontext's address.
+  Kontext signs everyone in from one address; without the entry **`10.89.250.0/24`** among
+  the allowed IPs ([Set up Stalwart](#3-stalwart-einrichten), step 6), Stalwart blocks
+  it after 100 failed attempts a day. Add the entry and delete the block: Stalwart keeps
+  it as `BlockedIp` (via the API `x:BlockedIp/get`, then `x:BlockedIp/set` with `destroy`;
+  helper in [Set up a VPS, step 10](vps.md#10-stalwart-ohne-oberflache-einrichten)). With
+  a block duration (step 7) it expires on its own. If Kontext's log says `Stalwart lehnt
+  die Anmeldung für Kontext ab` (Stalwart rejects the sign-in for Kontext), the OAuth client `kontext` or its scope `full` is missing
+  (step 12, [Stalwart 1.0.3](#stalwart-103)); if `invalid_scope` appears with it, it's the scope.
+- **For one person, the app only shows “Something went wrong”:** Stalwart has blocked this
+  person's address (`Banned due to authentication errors … remoteIp = <ihre Adresse>` in Stalwart's
+  log), for example because Kontext up to 0.1.16 kept sending old tokens after the move to Stalwart 1.0.
+  Delete the block with `x:BlockedIp/set` and `destroy`, and then trigger the action
+  `ReloadBlockedIps` (`x:Action/set` with `{"@type":"ReloadBlockedIps"}`). Without it, Stalwart 1.0
+  keeps the block in memory and keeps answering with 403, even though it is no longer
+  in the list.
+- **No certificate, the browser warns:** Caddy fetches the certificates at startup
+  (`logs caddy`). The A records must point to the server beforehand and, with Cloudflare, must
+  not go through the proxy (see [Server and DNS](#1-server-und-dns)); ports 80 and 443 must
+  be open. If the server asked before the records existed, its resolver remembers that for a while
+  ([Set up a VPS, step 7](vps.md#7-dns-bei-cloudflare)).
+- **Mail doesn't arrive or lands in spam:** port 25 unblocked by the provider, reverse DNS
+  set ([Set up a VPS, step 5](vps.md#5-mail-sperre-aufheben)), SPF, DKIM and DMARC
+  set; Company admin checks what is missing under “Email security”. Blocklists:
+  [Set up a VPS, step 12](vps.md#12-mail-umstellen).
+- **“Schreibzeug antwortet nicht” (Schreibzeug is not answering) in Kontext's log:** harmless at first start if
+  Schreibzeug didn't find Kontext yet ([Set up a VPS, step 9](vps.md#9-kontext-mit-quadlet-starten)).
+  If it persists, check whether `SCHREIBZEUG_URL` is in DNS (`getent hosts dokumente.firma.de` on the
+  server) and the service is running (`logs schreibzeug`).
+- **New mail only appears after reloading:** push needs a connection that a proxy
+  doesn't buffer. It doesn't work through the Cloudflare proxy (see [Server and DNS](#1-server-und-dns));
+  a proxy of your own in front of Caddy must pass `/api/live` and `/jmap/eventsource` through unbuffered and
+  uncompressed, as `deploy/Caddyfile` itself does.
+- **Calls without sound or video:** TCP 7881 and UDP 7882 open, behind NAT set `node_ip`
+  ([Calls](#anrufe)).
+- **The phone box doesn't register with the Fritzbox:** see [Telephony](#telefonie), “If the
+  box does not register with the FRITZ!Box”; a box before v0.1.4 can't do it.
+- **“Control isn’t set up on the server” under Backup:** the systemd units are
+  not installed or not running ([Backups](#5-backups)).
+- **Additional mailboxes are missing in the settings, invitations have no buttons:**
+  `STALWART_ADMIN_KEY` is missing ([Turn on Company admin](#firmenverwaltung-einschalten)).
+  If only Company admin is missing, your own account in Stalwart doesn't have the role
+  `Firmenverwaltung (Kontext)` yet (step 4 there).

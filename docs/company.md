@@ -1,225 +1,225 @@
 ---
 description: >-
-  Firmenverwaltung ohne IT-Kenntnisse: Mitarbeiter anlegen und sperren, gemeinsame Postfächer mit
-  Rechten, Abwesenheit mit Vertretung, Firmen-Signatur, Austritt mit Übergabe, Umzug von
-  Microsoft 365, Gmail, GMX, Outlook (PST) und Google-Export.
+  Company admin without IT skills: create and block employees, shared mailboxes with
+  permissions, out of office with a deputy, company signature, offboarding with handover, migration from
+  Microsoft 365, Gmail, GMX, Outlook (PST) and Google export.
 ---
 
-# Firmenverwaltung und Umzug
+# Company admin and migration
 
-Unter *Einstellungen → Firma* verwaltet der Chef (oder die Büroleitung) die Firma selbst – ohne
-Stalwarts Admin-Oberfläche und ohne IT-Kenntnisse.
+Under *Settings → Company* the boss (or the office manager) runs the company themselves – without
+Stalwart's admin interface and without IT skills.
 
-## Mitarbeiter und Postfächer
+## Employees and mailboxes { #mitarbeiter-und-postfacher }
 
-- **Mitarbeiter anlegen** mit Startpasswort, Passwort und Anmeldung mit Code zurücksetzen,
-  **Zugang sperren** (Mails kommen weiter an), weitere Adressen wie buchhaltung@.
-- **Stalwart Community oder Enterprise:** Kontext läuft mit beiden. Unter *Mitarbeiter* steht,
-  welche Ausgabe der Server hat; eine Enterprise-Lizenz erkennt Kontext von selbst
-  ([Installation](installation.md#stalwart-enterprise)). Mit Lizenz steht darunter, wie viele
-  Postfächer belegt sind (etwa „12 von 25 Postfächern belegt“, gemeinsame Postfächer zählen mit),
-  bis wann sie gilt und für welche Domain; ab 90 % belegt oder 30 Tage vor dem Ende warnt sie.
-- **Gemeinsame Postfächer** mit Rechten je Person: kein Zugriff, nur lesen, lesen und senden;
-  eigene Regeln je Postfach.
-- **Räume und Geräte** (*Einstellungen → Firma → Räume und Geräte*): Besprechungsräume,
-  Firmenwagen oder Geräte als eigene Ressourcenkonten (`x:Account` mit `@type: "Resource"`) mit
-  Art (Raum oder Gerät), Ort, Plätzen, Verwaltern und Buchungsregel – automatisch (optional mit
-  Doppelbuchungen, Serienterminen, externen Einladungen, Vorlauf und Höchstdauer) oder von Hand.
-- **Gesendete Mails ablegen** je gemeinsamem Postfach (im Dialog des Postfachs): *Nur im
-  gemeinsamen Postfach* (Standard) – Entwurf und gesendete Mail liegen in dessen Ordnern, auch wenn
-  jemand aus dem eigenen Postfach als diese Adresse schreibt; *Im gemeinsamen Postfach und beim
-  Absender* – dazu eine gelesene Kopie im Gesendet-Ordner der Person, die schreibt; *Nur beim
-  Absender* – wer aus dem eigenen Postfach als diese Adresse schreibt, behält Entwurf und gesendete
-  Mail im eigenen Postfach, ohne „(Postfach)“ im Absendernamen. Wer im gemeinsamen Postfach selbst
-  schreibt, sendet immer über das Postfach. [Mehr](mail.md#schreiben)
-- **Abwesenheit für Kollegen** (etwa bei Krankheit) mit Vertretung in der Antwort.
-- **Abwesenheitsvorlagen** unter *Einstellungen → Firma → Abwesenheitsvorlagen*: ein paar Texte
-  mit Titel („Urlaub“, „Krank“), die jede Person für ihre Abwesenheitsnotiz auswählen kann, und die
-  Firmenverwaltung bei „Abwesenheit eintragen“. `{Name}`, `{Bis}` und `{Vertretung}` setzt Kontext
-  dabei ein; eine Zeile, deren Angabe fehlt (kein Enddatum, keine Vertretung), fällt weg. Zu Beginn
-  gibt es keine.
-- **Regeln für Mitarbeiter:** am Eintrag der Person *Regeln* – etwa „Mails vom Lieferanten in den
-  Ordner Bestellungen“ für eine neue Kollegin. Es sind dieselben Regeln wie unter
-  *Einstellungen → Regeln* der Person: Sie sieht die vom Chef angelegten dort wie ihre eigenen
-  und kann sie ändern oder löschen; umgekehrt sieht der Chef ihre eigenen. „Auch auf die Mails
-  anwenden“ wirkt auf ihren Posteingang. Nur wer die Firmenverwaltung öffnen darf, kommt an
-  die Regeln anderer.
+- **Create employees** with a starting password, reset password and sign-in with code,
+  **Block access** (mail keeps arriving), further addresses like buchhaltung@.
+- **Stalwart Community or Enterprise:** Kontext runs with both. Under *Employees* you see
+  which edition the server has; Kontext detects an Enterprise license by itself
+  ([Installation](installation.md#stalwart-enterprise)). With a license, below that you see how many
+  mailboxes are in use (for example “12 of 25 mailboxes in use”, shared mailboxes count too),
+  until when it is valid and for which domain; from 90 % in use or 30 days before it ends, it warns.
+- **Shared mailboxes** with permissions per person: no access, read only, read and send;
+  separate rules per mailbox.
+- **Rooms and equipment** (*Settings → Company → Rooms and equipment*): meeting rooms,
+  company cars or equipment as separate resource accounts (`x:Account` with `@type: "Resource"`) with
+  type (room or equipment), location, seats, managers and booking rule – automatic (optionally with
+  double bookings, recurring events, external invitations, lead time and maximum duration) or by hand.
+- **Filing sent mails** per shared mailbox (in the mailbox's dialog): *Only in the
+  shared mailbox* (default) – draft and sent mail are in its folders, even when
+  someone writes as this address from their own mailbox; *In the shared mailbox and with the
+  sender* – plus a read copy in the Sent folder of the person who writes; *Only with the
+  sender* – whoever writes as this address from their own mailbox keeps draft and sent
+  mail in their own mailbox, without “(mailbox)” in the sender name. Whoever writes in the shared mailbox
+  itself always sends through the mailbox. [More](mail.md#schreiben)
+- **Out of office for colleagues** (for example during illness) with the deputy in the reply.
+- **Out-of-office templates** under *Settings → Company → Out-of-office templates*: a few texts
+  with a title (“Urlaub” (holiday), “Krank” (sick)) that each person can pick for their out-of-office reply, and the
+  company admin under “Set out of office”. Kontext fills in `{Name}`, `{Bis}` and `{Vertretung}`;
+  a line whose value is missing (no end date, no deputy) is left out. At first
+  there are none.
+- **Rules for employees:** *Rules* on the person's entry – for example “mails from the supplier into the
+  Bestellungen (orders) folder” for a new colleague. They are the same rules as under
+  *Settings → Rules* of the person: she sees the ones the boss created there like her own
+  and can change or delete them; conversely the boss sees her own. “Also apply to mail
+  already in the Inbox” acts on her inbox. Only those who may open the company admin can get to
+  other people's rules.
 
-  ![Regeln von Anna Weber in der Firmenverwaltung: Mails vom Großhandel als gelesen, Notdienst markiert](screenshots/employee-rules.png)
+  ![Rules of Anna Weber in the company admin: mails from the wholesaler as read, emergency service flagged](screenshots/employee-rules.png)
 
-- **Firmen-Signatur** für alle auf einmal, mit `[Name]` und `[E-Mail]` je Absender und
-  `[Telefon]`, `[Mobil]`, `[Position]`, `[Abteilung]`: die trägt jede Person einmal unter
-  *Einstellungen → Profil* ein („Angaben für die Signatur“), und ihre Signatur ist sofort
-  aktualisiert. Eine Zeile, deren Angabe fehlt, fällt weg – niemand hat „Mobil:“ ohne Nummer.
+- **Company signature** for everyone at once, with `[Name]` and `[E-Mail]` per sender and
+  `[Telefon]`, `[Mobil]`, `[Position]`, `[Abteilung]`: each person enters these once under
+  *Settings → Profile* (“Details for the signature”), and their signature is updated
+  right away. A line whose value is missing is left out – nobody has “Mobil:” without a number.
 
-  ![Angaben für die Signatur im Profil: Position, Abteilung, Telefon, Mobil](screenshots/signature-details.png)
+  ![Details for the signature in the profile: position, department, phone, mobile](screenshots/signature-details.png)
 
-- **Pflichtangaben** unter *Einstellungen → Firma → Pflichtangaben*: was unter jeder
-  geschäftlichen Mail stehen muss – Firma mit Rechtsform, Sitz, Registergericht und
-  Handelsregisternummer, Geschäftsführer, USt-IdNr. (§ 35a GmbHG, § 37a HGB). Einmal eingetragen,
-  setzt Kontext den Text beim Senden unter jede Mail aller Mitarbeiter, auch aus gemeinsamen
-  Postfächern, verschlüsselt und signiert; anders als die Signatur kann ihn niemand weglassen oder
-  ändern. Nur Text, Zeilenumbrüche bleiben; leer (so ist es zu Beginn) fügt Kontext nichts an.
-  Wer mit einem anderen Mailprogramm über IMAP und SMTP sendet (etwa am Handy), bekommt ihn nicht:
-  dort kann Kontext nichts anfügen.
-- **Austritt:** Zugang sperren, Postfach einer Kollegin übergeben, neue Mails weiterleiten und
-  automatisch antworten – gelöscht wird nichts.
-- **Konto löschen** am Eintrag der Person, nur mit Stalwart Enterprise: Der Dialog sagt, wie viele
-  Tage es sich noch wiederherstellen lässt ([Gelöschte Konten](#geloschte-konten)), oder, solange
-  keine Aufbewahrung eingestellt ist, dass es mit allen Mails, Kalendern, Kontakten und Dateien
-  endgültig weg ist. Mit Stalwart Community gibt es kein Löschen, nur den Austritt: So ist dort
-  nichts mit einem Klick verloren. Das eigene Konto lässt sich nicht löschen.
-- **Verfügbarkeit im Kalender** für alle einschalten.
-- **Team-Chat:** Aufbewahrungsfrist; **Telefonie:** Fritzbox, wer klingelt, Mailbox,
-  Öffnungszeiten ([Telefonie](telephony.md)).
-- **Externe Empfänger** (Hinweis „Extern“, aus bis zum Einschalten): Mails von außerhalb tragen
-  die Marke „Extern“, und vor dem Senden oder Einladen nach außen fragt Kontext einmal nach
-  ([Mail](mail.md#schreiben)). Als intern gelten die eigenen Domains und die **Partner-Domains**,
-  die hier eingetragen werden (eine je Zeile, etwa das Steuerbüro).
-- **Phishing melden** unter *Einstellungen → Firma → Sicherheit der Mails*: eine Adresse, etwa die
-  der eigenen IT oder des IT-Dienstleisters. Ist sie eingetragen, steht bei jeder Mail unter
-  „Weitere Aktionen“ **Als Phishing melden**: Kontext schickt die Mail als Anhang (.eml, mit allen
-  Kopfzeilen) an diese Adresse, ohne Kopie unter „Gesendet“, und verschiebt sie in den Spam. Leer
-  (so ist es zu Beginn) gibt es den Punkt nicht.
-- **Abmelden nach Inaktivität** unter *Einstellungen → Firma → Abmelden nach Inaktivität*: für
-  Rechner, die mehrere nutzen (Empfang, Anmeldung). Die Firmenverwaltung wählt eine Zeit – aus
-  (so ist es zu Beginn), 15 oder 30 Minuten, 1, 4 oder 8 Stunden. Hat so lange niemand die Maus
-  bewegt, geklickt oder getippt, fragt Kontext „Angemeldet bleiben?“ und zählt eine Minute
-  herunter (bei kurzen Zeiten höchstens die Hälfte). Mausbewegen beantwortet die Frage nicht, nur
-  „Angemeldet bleiben“ (oder Schließen). Ohne Antwort speichert Kontext angefangene Mails als
-  Entwurf und meldet ab, zurück zur Anmeldung. Eine Eingabe in einem Tab zählt für alle Tabs im
-  selben Browser, ein laufender Anruf ebenso; war der Browser länger zu, als die Zeit erlaubt,
-  meldet Kontext beim nächsten Öffnen gleich ab. Wer nur in *Dokumente* schreibt, wird ebenfalls
-  gefragt: Eingaben in deren eigenem Rahmen sieht Kontext nicht. Gilt für die Web-App;
-  Mailprogramme über IMAP und Kalender-Apps über CalDAV bleiben angemeldet.
+- **Legal footer** under *Settings → Company → Legal footer*: what has to be under every
+  business mail – company with legal form, registered office, register court and
+  commercial register number, managing directors, VAT ID (§ 35a GmbHG, § 37a HGB). Once entered,
+  Kontext adds the text when sending under every mail of all employees, also from shared
+  mailboxes, encrypted and signed; unlike the signature, nobody can leave it out or
+  change it. Plain text only, line breaks are kept; if empty (as it is at first) Kontext adds nothing.
+  Whoever sends with another mail program over IMAP and SMTP (for example on the phone) does not get it:
+  Kontext cannot add anything there.
+- **Offboarding:** block access, hand the mailbox over to a colleague, forward new mails and
+  reply automatically – nothing is deleted.
+- **Delete account** on the person's entry, only with Stalwart Enterprise: the dialog says how many
+  days it can still be restored ([Deleted accounts](#geloschte-konten)), or, as long as
+  no retention is set, that it is gone for good with all mails, calendars, contacts and files.
+  With Stalwart Community there is no deleting, only offboarding: that way nothing there
+  is lost with one click. Your own account cannot be deleted.
+- **Availability in the calendar**: turn on for everyone.
+- **Team chat:** retention period; **Telephony:** Fritzbox, who rings, voicemail,
+  opening hours ([Telephony](telephony.md)).
+- **External recipients** (“External” notice, off until turned on): mails from outside carry
+  the “External” tag, and before sending or inviting outside Kontext asks once
+  ([Mail](mail.md#schreiben)). Your own domains count as internal, and so do the **Partner domains**
+  entered here (one per line, for example the tax advisor's office).
+- **Report phishing** under *Settings → Company → Email security*: an address, for example that
+  of your own IT or the IT service provider. Once it is entered, every mail has **Report as phishing** under
+  “More actions”: Kontext sends the mail as an attachment (.eml, with all
+  headers) to this address, without a copy in “Sent”, and moves it to spam. If empty
+  (as it is at first), the item does not exist.
+- **Sign out after inactivity** under *Settings → Company → Sign out after inactivity*: for
+  computers several people use (reception, front desk). The company admin chooses a time – off
+  (as it is at first), 15 or 30 minutes, 1, 4 or 8 hours. If nobody has moved the mouse,
+  clicked or typed for that long, Kontext asks “Stay signed in?” and counts down one minute
+  (for short times at most half). Moving the mouse does not answer the question, only
+  “Stay signed in” (or closing). Without an answer Kontext saves mails being written as
+  drafts and signs out, back to the sign-in. Input in one tab counts for all tabs in the
+  same browser, and so does a running call; if the browser was closed longer than the time allows,
+  Kontext signs out right away the next time it is opened. Whoever only writes in *Documents* is also
+  asked: Kontext does not see input in its own frame. Applies to the web app;
+  mail programs over IMAP and calendar apps over CalDAV stay signed in.
 
-  ![„Angemeldet bleiben?“ mit Countdown über dem Posteingang](screenshots/idle-logout.png)
+  ![“Angemeldet bleiben?” (Stay signed in?) with a countdown over the inbox](screenshots/idle-logout.png)
 
-- **S/MIME-Stellen** unter *Einstellungen → Firma → S/MIME-Stellen*: Zertifikate von Stellen,
-  denen die Firma bei S/MIME vertraut, zusätzlich zu Mozillas Liste – etwa die Wurzel einer
-  Landesverwaltung oder einer Kammer (.cer, .crt, .pem). Jede steht mit Name, Aussteller,
-  Gültigkeit und Fingerabdruck da und lässt sich wieder entfernen
-  ([Verschlüsselung](encryption.md#baustein-4-vertraulich-senden-fur-alle-empfanger)).
-- **Sicherheit prüfen:** SPF, DMARC, MTA-STS, TLS-RPT, DANE und HTTPS der eigenen Domain
-  ([Verschlüsselung](encryption.md#baustein-1-grundschutz-unsichtbar-fur-alles)).
-- **Beim Versand verschlüsseln** unter *Einstellungen → Firma → Sicherheit der Mails*: ein
-  Schalter, mit dem Stalwart Mails an Empfänger außerhalb der Firma selbst verschlüsselt, wenn es
-  deren Schlüssel kennt, und die Liste dieser Schlüssel – eingefügt, von Stalwart gesucht (Web Key
-  Directory, keys.openpgp.org) oder aus empfangenen Mails gelernt; jeder lässt sich entfernen
-  ([Verschlüsselung](encryption.md#verschlusseln-durch-stalwart)).
-- **Outlook und Handy-Apps (Exchange, Beta)** unter *Einstellungen → Firma → Sicherheit der Mails*:
-  schaltet Exchange und ActiveSync in Stalwart ein (`x:Exchange.enable`), damit Outlook, iPhone und
-  Android Mail, Kalender und Kontakte direkt synchronisieren können
+- **S/MIME authorities** under *Settings → Company → S/MIME authorities*: certificates of authorities
+  the company trusts for S/MIME, in addition to Mozilla's list – for example the root of a
+  state administration or a chamber (.cer, .crt, .pem). Each is shown with name, issuer,
+  validity and fingerprint and can be removed again
+  ([Encryption](encryption.md#baustein-4-vertraulich-senden-fur-alle-empfanger)).
+- **Check security:** SPF, DMARC, MTA-STS, TLS-RPT, DANE and HTTPS of your own domain
+  ([Encryption](encryption.md#baustein-1-grundschutz-unsichtbar-fur-alles)).
+- **Encrypt when sending** under *Settings → Company → Email security*: a
+  switch with which Stalwart itself encrypts mails to recipients outside the company if it
+  knows their key, and the list of these keys – pasted, looked up by Stalwart (Web Key
+  Directory, keys.openpgp.org) or learned from received mails; each can be removed
+  ([Encryption](encryption.md#verschlusseln-durch-stalwart)).
+- **Outlook and phone apps (Exchange, Beta)** under *Settings → Company → Email security*:
+  turns on Exchange and ActiveSync in Stalwart (`x:Exchange.enable`), so that Outlook, iPhone and
+  Android can sync mail, calendar and contacts directly
   ([App](app.md#profil-passwort-und-anmeldung-mit-code), [Installation](installation.md#stalwart-121)).
-- **KI-Spamfilter** unter *Einstellungen → Firma → Sicherheit der Mails* (nur mit Stalwart
-  Enterprise; mit Community steht dort nur ein Hinweis): Anbieter (Anthropic, OpenAI, Google
-  Gemini oder ein eigener Ollama-Server), Modell, API-Schlüssel – oder der des Assistenten im Chat
-  – und ob das Urteil in der Spam-Bewertung zählt oder nur beobachtet wird. Stalwart fragt das
-  Modell bei den Mails, bei denen sein Filter unsicher ist; das Urteil zeigt Kontext beim Lesen
-  ([Mail](mail.md#sicherheit)). Was dabei an den Anbieter geht, steht unter
-  [Installation → KI-Spamfilter](installation.md#ki-spamfilter).
-- **Datensicherung:** wohin gesichert wird, wie der letzte Lauf ausging, wie voll der Speicher
-  ist, die Uhrzeit der nächtlichen Sicherung und „Jetzt sichern“, dazu das Protokoll. Dafür
-  müssen auf dem Server die Units eingerichtet sein
-  ([Installation → Backups](installation.md#5-backups)); sonst steht dort „Steuerung auf dem
-  Server nicht eingerichtet“.
-- **Serverzustand** (nur mit Stalwart Enterprise) unter *Einstellungen → Firma → Serverzustand*:
-  für die letzten 24 Stunden oder 7 Tage, wie viele Mails ankamen, als Spam einsortiert,
-  verschickt oder unzustellbar wurden, dazu ein kleines Diagramm je Stunde oder Tag,
-  fehlgeschlagene Anmeldungen (und wie viele Adressen Stalwart deshalb gesperrt hat), was in der
-  Warteschlange wartet und wie viel Speicher die Postfächer belegen. Darunter die
-  **Zustellprobleme**: Mails an Empfänger außerhalb, die nicht ankamen, mit der Antwort des
-  fremden Servers („550 5.1.1 User unknown“) und ob Stalwart aufgegeben hat oder es noch einmal
-  versucht. Stalwart muss dafür Kennzahlen und Zustellungen aufzeichnen
-  ([Installation](installation.md#serverzustand)); mit Community fehlt der Eintrag.
-- **Logo und Vorlagen** (nur mit Stalwart Enterprise) unter *Einstellungen → Firma → Logo und
-  Vorlagen*: Stalwart verschickt einige Mails selbst – die **Erinnerung per Mail** an einen Termin
-  und Mails zu Einladungen, wenn jemand am Handy oder in einem Kalenderprogramm (CalDAV) einlädt oder im Kalender antwortet. Dort steht
-  dann das **Firmenlogo** statt Stalwarts Logo (PNG, JPEG, GIF, WebP, ICO oder SVG bis 1 MB; PNG
-  zeigen alle Mailprogramme), und beide Mails lassen sich mit einer **eigenen HTML-Vorlage**
-  gestalten. Ohne eigene Vorlage nimmt Stalwart seine eingebaute; der Editor beginnt dann mit
-  Kontexts Vorlage im Stil der App, auf Deutsch oder Englisch (das betrifft nur feste Texte wie den
-  Hinweis unter der Erinnerung – die übrigen Texte setzt Stalwart in der Sprache des Empfängers
-  ein). Kontext prüft die Vorlage so, wie Stalwart sie liest, und zeigt sie mit einem
-  Beispieltermin, bevor sie gilt; „Stalwarts Vorlage verwenden“ löscht die eigene wieder. Mit
-  Community fehlt der Eintrag ([wie es funktioniert](architecture.md#logo-und-vorlagen)).
-- **Gelöschte Elemente** (nur mit Stalwart Enterprise): unter *Datensicherung* stellt die
-  Firmenverwaltung ein, wie viele Tage Stalwart endgültig Gelöschtes aufhebt – 0 (so ist es zu
-  Beginn) hebt nichts auf; die Dauer gilt für das, was ab dann gelöscht wird. So lange holt jede
-  Person ihre Mails unter *Einstellungen → Gelöschte Elemente* selbst zurück
-  ([Mail](mail.md#ordnen-und-finden)). Am Eintrag eines Mitarbeiters und an jedem gemeinsamen
-  Postfach öffnet **Gelöschte Elemente** dieselbe Liste für dieses Konto: wiederherstellen (in
-  den Posteingang) oder endgültig löschen. Der Kontext-Server braucht dafür die Rechte
-  `sysArchivedItem…` und `sysDataRetention…`, die der
-  [Einrichtungsbefehl](installation.md#einrichtungsbefehl) vergibt. Mit der Community-Ausgabe
-  gibt es beides nicht.
+- **AI spam filter** under *Settings → Company → Email security* (only with Stalwart
+  Enterprise; with Community there is only a notice): provider (Anthropic, OpenAI, Google
+  Gemini or your own Ollama server), model, API key – or the one of the assistant in chat
+  – and whether the verdict counts in the spam score or is only observed. Stalwart asks the
+  model about the mails its filter is unsure about; Kontext shows the verdict when reading
+  ([Mail](mail.md#sicherheit)). What goes to the provider is described under
+  [Installation → AI spam filter](installation.md#ki-spamfilter).
+- **Backup:** where backups go, how the last run went, how full the storage
+  is, the time of the nightly backup and “Back up now”, plus the log. For this
+  the units must be set up on the server
+  ([Installation → Backups](installation.md#5-backups)); otherwise it says “Control isn’t set up on the
+  server”.
+- **Server health** (only with Stalwart Enterprise) under *Settings → Company → Server health*:
+  for the last 24 hours or 7 days, how many mails arrived, were filed as spam,
+  were sent or were undeliverable, plus a small chart per hour or day,
+  failed sign-ins (and how many addresses Stalwart blocked because of them), what is waiting in the
+  queue and how much storage the mailboxes use. Below that the
+  **Delivery problems**: mails to recipients outside that did not arrive, with the reply of the
+  other server (“550 5.1.1 User unknown”) and whether Stalwart has given up or will try
+  again. For this Stalwart must record metrics and deliveries
+  ([Installation](installation.md#serverzustand)); with Community the entry is missing.
+- **Logo and templates** (only with Stalwart Enterprise) under *Settings → Company → Logo and
+  templates*: Stalwart sends some mails itself – the **reminder by mail** for an event
+  and mails about invitations when someone invites from the phone or a calendar program (CalDAV) or replies in the calendar. There
+  the **company logo** then appears instead of Stalwart's logo (PNG, JPEG, GIF, WebP, ICO or SVG up to 1 MB; PNG
+  is shown by all mail programs), and both mails can be designed with **your own HTML template**.
+  Without your own template Stalwart uses its built-in one; the editor then starts with
+  Kontext's template in the style of the app, in German or English (this only affects fixed texts such as the
+  note under the reminder – Stalwart fills in the other texts in the recipient's
+  language). Kontext checks the template the way Stalwart reads it and shows it with a
+  sample event before it applies; “Use Stalwart's template” deletes your own again. With
+  Community the entry is missing ([how it works](architecture.md#logo-und-vorlagen)).
+- **Deleted items** (only with Stalwart Enterprise): under *Backup* the
+  company admin sets how many days Stalwart keeps permanently deleted items – 0 (as it is at
+  first) keeps nothing; the duration applies to what is deleted from then on. For that long each
+  person gets their mails back themselves under *Settings → Deleted items*
+  ([Mail](mail.md#ordnen-und-finden)). On an employee's entry and on every shared
+  mailbox, **Deleted items** opens the same list for that account: restore (into
+  the inbox) or delete permanently. For this the Kontext server needs the permissions
+  `sysArchivedItem…` and `sysDataRetention…`, which the
+  [setup command](installation.md#einrichtungsbefehl) grants. With the Community edition
+  neither exists.
 
-### Gelöschte Konten { #geloschte-konten }
+### Deleted accounts { #geloschte-konten }
 
-Nur mit Stalwart Enterprise ([Installation](installation.md#stalwart-enterprise)); mit Community
-fehlt der Abschnitt. Mit einer Lizenz hebt Stalwart ein gelöschtes Konto eine Zeit lang auf, samt
-Mails, Kalendern und Dateien, und löscht es erst danach endgültig. Unter *Mitarbeiter →
-Gelöschte Konten* stehen:
+Only with Stalwart Enterprise ([Installation](installation.md#stalwart-enterprise)); with Community
+the section is missing. With a license Stalwart keeps a deleted account for a while, together with
+mails, calendars and files, and only deletes it for good after that. Under *Employees →
+Deleted accounts* you find:
 
-- **Aufbewahren für (Tage):** wie lange Stalwart gelöschte Konten aufhebt (in Stalwart
-  `archiveDeletedAccountsFor` unter *Data Retention*). Zu Beginn 0: Auch mit Lizenz löscht
-  Stalwart dann sofort endgültig. Eine neue Zeit gilt für Konten, die danach gelöscht werden.
-- **die Konten, die noch da sind**, mit Adresse, wann gelöscht und wann endgültig weg – auch in
-  Stalwarts Oberfläche gelöschte, wenn sie zu den Domains der Firma gehören, und gemeinsame
-  Postfächer.
-- **Wiederherstellen:** Das Konto ist wieder da, mit seinen Mails, Kalendern, Kontakten und
-  Dateien. Stalwart legt es nur mit Name und Domain neu an; Kontext gibt einer Person ein neues
-  Passwort (einmal angezeigt) und ihre gemeinsamen Postfächer zurück, soweit es sie noch gibt.
-  Den Namen, weitere Adressen, das Recht für die Firmenverwaltung und einen gesperrten Zugang
-  trägt die Firmenverwaltung danach neu ein; Ordner, die die Person freigegeben hatte, gibt sie
-  neu frei.
+- **Keep for (days):** how long Stalwart keeps deleted accounts (in Stalwart
+  `archiveDeletedAccountsFor` under *Data Retention*). At first 0: even with a license
+  Stalwart then deletes for good right away. A new time applies to accounts deleted after that.
+- **the accounts that are still there**, with address, when deleted and when gone for good – also
+  ones deleted in Stalwart's interface, if they belong to the company's domains, and shared
+  mailboxes.
+- **Restore:** The account is back, with its mails, calendars, contacts and
+  files. Stalwart only recreates it with name and domain; Kontext gives a person a new
+  password (shown once) and gives back their shared mailboxes, as far as they still exist.
+  The company admin enters the name, further addresses, the right for the company admin and a blocked access
+  again afterwards; folders the person had shared, she shares
+  again.
 
-## Anmeldung über Firmenkonto (SSO) { #sso }
+## Sign-in with company account (SSO) { #sso }
 
-Nur mit [Stalwart Enterprise](installation.md#stalwart-enterprise); in der Community-Ausgabe fehlt
-der Eintrag. Unter *Einstellungen → Firma → Anmeldung über Firmenkonto (SSO)* melden sich die
-Mitarbeiter einer Domain mit dem Konto der Firma an – Microsoft Entra ID, Google Workspace,
-Keycloak oder ein anderer OpenID-Connect-Anbieter – statt mit einem Passwort für Kontext. Die
-Schritte für Entra ID stehen in der [Installation](installation.md#sso-entra-id).
+Only with [Stalwart Enterprise](installation.md#stalwart-enterprise); in the Community edition
+the entry is missing. Under *Settings → Company → Sign-in with company account (SSO)* the
+employees of a domain sign in with the company's account – Microsoft Entra ID, Google Workspace,
+Keycloak or another OpenID Connect provider – instead of with a password for Kontext. The
+steps for Entra ID are in the [installation guide](installation.md#sso-entra-id).
 
-- **Anbieter:** Aussteller-URL, Client-ID und -Secret der App, die beim Anbieter für Kontext
-  registriert ist (mit der angezeigten Weiterleitungs-URL), die Scopes, die Zielgruppe der Tokens
-  (`aud`, leer heißt Client-ID) und welche Ansprüche Adresse, Name und Gruppen tragen. Bei
-  Anbietern, deren Zugriffstokens keine JWTs sind (Google), „Beim Anbieter nachfragen
-  (UserInfo)“ wählen. **Verbindung testen** prüft, ob der Anbieter antwortet und ob Stalwart die
-  Anmeldung für jede Domain zu ihm schickt.
-- **Domains:** je Domain *Anmeldung über Firmenkonto* und *Konten über SCIM*. Mit dem Firmenkonto
-  nimmt Stalwart für die Domain **keine Passwörter mehr an** – auch nicht in Mailprogrammen; dort
-  gelten App-Passwörter, die bei Stalwart weiter vor dem Verzeichnis geprüft werden. Wer sich zum
-  ersten Mal anmeldet, bekommt sein Konto von selbst, es sei denn, SCIM ist an.
-- **Anmelden:** Auf der Anmeldeseite die Adresse eingeben; gehört sie zu einer solchen Domain,
-  verschwindet das Passwortfeld und **Weiter mit Firmenkonto** führt zum Anbieter und zurück.
-- **Konten über SCIM:** Der Anbieter legt die Konten selbst an, ändert Namen und Adressen und
-  sperrt Ausgeschiedene. Die Karte zeigt den **SCIM-Endpunkt** (`https://<Kontext>/scim/v2`) und
-  erzeugt das **Token** dafür, das nur einmal angezeigt wird; ein neues ersetzt das alte. In der
-  Mitarbeiterliste tragen diese Konten die Marke **SCIM**; Name, Adressen und Sperre sind dort
-  nicht änderbar, weil der nächste Abgleich sie zurücksetzen würde. Bei Konten mit Firmenkonto
-  fehlt „Passwort zurücksetzen“. Löschen über SCIM geht, weil der Einrichtungsbefehl der Rolle
-  `Kontext-Server` das Recht `sysAccountDestroy` gibt; auf einem älteren Server erst, nachdem er
-  noch einmal gelaufen ist, bis dahin sperrt der Anbieter nur.
-- **Anbieter entfernen** gibt die Domains frei; wer nur das Firmenkonto hatte, braucht dann ein
-  Passwort (*Passwort zurücksetzen*).
+- **Provider:** issuer URL, client ID and secret of the app registered with the provider for Kontext
+  (with the redirect URL shown), the scopes, the audience of the tokens
+  (`aud`, empty means client ID) and which claims carry address, name and groups. For
+  providers whose access tokens are not JWTs (Google), choose “Ask the provider
+  (UserInfo)”. **Test connection** checks whether the provider answers and whether Stalwart sends the
+  sign-in for each domain to it.
+- **Domains:** per domain *Sign-in with company account* and *Accounts over SCIM*. With the company account
+  Stalwart **no longer accepts passwords** for the domain – not in mail programs either; there
+  app passwords apply, which Stalwart still checks before the directory. Whoever signs in for the
+  first time gets their account automatically, unless SCIM is on.
+- **Sign in:** On the sign-in page enter the address; if it belongs to such a domain,
+  the password field disappears and **Continue with company account** leads to the provider and back.
+- **Accounts over SCIM:** The provider creates the accounts itself, changes names and addresses and
+  blocks people who have left. The card shows the **SCIM endpoint** (`https://<Kontext>/scim/v2`) and
+  generates the **token** for it, which is shown only once; a new one replaces the old one. In the
+  employee list these accounts carry the **SCIM** tag; name, addresses and block cannot be changed there,
+  because the next sync would reset them. For accounts with a company account
+  “Reset password” is missing. Deleting over SCIM works because the setup command gives the role
+  `Kontext-Server` the right `sysAccountDestroy`; on an older server only after it
+  has run again, until then the provider only blocks.
+- **Remove provider** releases the domains; whoever only had the company account then needs a
+  password (*Reset password*).
 
-## Umzug nach Kontext
+## Migration to Kontext { #umzug-nach-kontext }
 
-Unter *Einstellungen → Firma → Umzug* holt der Chef die Daten eines Mitarbeiters aus dem alten
-System; ein Umzug lässt sich gefahrlos wiederholen, Doppeltes wird übersprungen.
+Under *Settings → Company → Migration* the boss fetches an employee's data from the old
+system; a migration can be repeated safely, duplicates are skipped.
 
-| Von | Wie | Was kommt mit |
+| From | How | What comes along |
 | --- | --- | --- |
-| **Gmail, GMX, WEB.DE, Telekom, IONOS, STRATO, eigener Server** | IMAP mit (App-)Passwort, abgeglichen alle 15 Minuten bis zum Abschluss | Mails mit Ordnern bzw. Labels und Schlagworten |
-| **Microsoft 365** | eine App im Microsoft-Konto der Firma (Graph) | Mails mit Ordnern und Outlook-Kategorien, Kontakte, Termine und Serien |
-| **Outlook (PST-Datei)** | hochladen | Mails, Kontakte, Termine |
-| **Google-Export** | vCard und iCalendar hochladen | Kontakte und Kalender |
+| **Gmail, GMX, WEB.DE, Telekom, IONOS, STRATO, your own server** | IMAP with (app) password, synced every 15 minutes until finished | Mails with folders or labels and keywords |
+| **Microsoft 365** | an app in the company's Microsoft account (Graph) | Mails with folders and Outlook categories, contacts, events and series |
+| **Outlook (PST file)** | upload | Mails, contacts, events |
+| **Google export** | upload vCard and iCalendar | Contacts and calendars |
 
-Wer seine alte Adresse dauerhaft behalten will, verbindet sie als
-[weiteres Postfach](mail.md#weitere-postfacher-gmail-gmx-webde-co).
+Whoever wants to keep their old address permanently connects it as a
+[further mailbox](mail.md#weitere-postfacher-gmail-gmx-webde-co).
 
-Einrichtung: [Installation → Firmenverwaltung einschalten](installation.md#firmenverwaltung-einschalten)
-und [Umzug](installation.md#umzug). Technik: [Architektur → Firmenverwaltung](architecture.md#firmenverwaltung)
-und [Umzug](architecture.md#umzug).
+Setup: [Installation → Turn on company admin](installation.md#firmenverwaltung-einschalten)
+and [Migration](installation.md#umzug). Technical details: [Architecture → Company admin](architecture.md#firmenverwaltung)
+and [Migration](architecture.md#umzug).

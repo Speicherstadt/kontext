@@ -2,11 +2,11 @@
 # Source is docs/, built with Zensical, the successor of MkDocs Material, which reads this file as
 # it is (https://zensical.org/docs/setup/basics/); .github/workflows/docs.yml publishes it.
 # Locally: pip install -r requirements-docs.txt && zensical serve
-# German only. The English pages that were under /en/ redirect to the German ones (redirects below).
+# English only. The pages that were under /en/ redirect to the page of the same name (redirects below).
 site_name: Kontext
 site_description: >-
-  Mail, Kalender, Kontakte, Aufgaben, Team-Chat und Telefonie (CTI) auf dem eigenen Server – die
-  selbst gehostete Alternative zu Google Workspace und Microsoft 365, mit Stalwart als Mailserver.
+  Mail, calendar, contacts, tasks, team chat and telephony (CTI) on your own server – the
+  self-hosted alternative to Google Workspace and Microsoft 365, with Stalwart as the mail server.
 site_author: Tristan Teufel
 site_url: https://kontext.email/
 repo_url: https://github.com/Speicherstadt/kontext
@@ -14,9 +14,9 @@ repo_name: Speicherstadt/kontext
 edit_uri: edit/main/docs/
 # HTML: the legal notice and the privacy policy in the footer of every page
 copyright: >-
-  Lizenz AGPL-3.0 · © Tristan Teufel und Mitwirkende ·
-  <a href="https://teufel-it.de/de/impressum/">Impressum</a> ·
-  <a href="https://speicherstadt.org/datenschutz/">Datenschutz</a>
+  License AGPL-3.0 · © Tristan Teufel and contributors ·
+  <a href="https://teufel-it.de/de/impressum/">Legal notice</a> ·
+  <a href="https://speicherstadt.org/datenschutz/">Privacy</a>
 # Pages as mail.html instead of mail/: keeps the relative image paths right, which also have to
 # work on GitHub
 use_directory_urls: false
@@ -27,7 +27,7 @@ theme:
   name: material
   # Search engines and link previews (overrides/main.html)
   custom_dir: overrides
-  language: de
+  language: en
   # The app's icon (public/favicon.svg)
   logo: assets/icon.svg
   favicon: assets/icon.svg
@@ -47,11 +47,11 @@ theme:
     - media: "(prefers-color-scheme: light)"
       scheme: default
       primary: black
-      toggle: { icon: material/weather-night, name: Dunkel }
+      toggle: { icon: material/weather-night, name: Dark }
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
       primary: black
-      toggle: { icon: material/weather-sunny, name: Hell }
+      toggle: { icon: material/weather-sunny, name: Light }
 plugins:
   - search
   # No requests to Google Fonts or CDNs from the reader's browser: the fonts and Mermaid are
@@ -63,8 +63,8 @@ plugins:
       assets_exclude:
         - schreibzeug.app/*
         - cdn.plyr.io/*
-  # The English pages that were under /en/ until the docs became German only: links shared
-  # before keep working and land on the German page
+  # The English pages that were under /en/ while the docs were bilingual: links shared before
+  # keep working and land on the page of the same name
   - redirects:
       redirect_maps:
         en/accessibility.md: accessibility.md
@@ -87,7 +87,7 @@ plugins:
         en/ueberblick.md: ueberblick.md
         en/vps.md: vps.md
 markdown_extensions:
-  # "Letztes Update" under every page, from the last commit of its file (dev/docs-revision-date,
+  # "Last updated" under every page, from the last commit of its file (dev/docs-revision-date,
   # installed through requirements-docs.txt; the docs workflow checks out the whole history for it)
   - kontext_docs_revision_date
   - admonition
@@ -108,27 +108,27 @@ extra:
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/Speicherstadt/kontext
-      name: Quellcode auf GitHub
+      name: Source code on GitHub
 nav:
   - Start: index.md
-  - Überblick: ueberblick.md
-  - Funktionen:
+  - Overview: ueberblick.md
+  - Features:
       - Mail: mail.md
-      - Kalender und Kontakte: calendar-contacts.md
-      - Aufgaben: tasks.md
-      - Team-Chat und Videocalls: chat.md
-      - Telefonie (CTI): telephony.md
-      - Dokumente: documents.md
-      - Verschlüsselung: encryption.md
-      - KI-Agenten (MCP): agents.md
-      - Firmenverwaltung und Umzug: company.md
-      - App, Handy und Konto: app.md
-      - Barrierefreiheit: accessibility.md
-  - Betrieb:
-      - VPS einrichten: vps.md
+      - Calendar and contacts: calendar-contacts.md
+      - Tasks: tasks.md
+      - Team chat and video calls: chat.md
+      - Telephony (CTI): telephony.md
+      - Documents: documents.md
+      - Encryption: encryption.md
+      - AI agents (MCP): agents.md
+      - Company admin and migration: company.md
+      - App, phone and account: app.md
+      - Accessibility: accessibility.md
+  - Operations:
+      - Setting up a VPS: vps.md
       - Installation: installation.md
-      - Gehostet oder mit Partner: hosted.md
-  - Technik:
-      - Architektur: architecture.md
-      - Entwicklung: development.md
-      - Mitwirken: mitwirken.md
+      - Hosted or with a partner: hosted.md
+  - Technical:
+      - Architecture: architecture.md
+      - Development: development.md
+      - Contributing: mitwirken.md

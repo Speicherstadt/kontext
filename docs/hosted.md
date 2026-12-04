@@ -1,27 +1,27 @@
 ---
 description: >-
-  Kontext ohne eigenen Server oder eigene IT: gehosteter Betrieb auf Anfrage oder Einrichtung und
-  Betreuung durch einen IT-Dienstleister aus dem Partnerprogramm.
+  Kontext without your own server or your own IT: hosted on request, or set up and
+  supported by an IT service provider from the partner program.
 ---
 
-# Gehostet oder mit Partner
+# Hosted or with a partner
 
-Diese Dokumentation beschreibt, wie du Kontext selbst betreibst. Wer das nicht will, hat zwei Wege.
+This documentation describes how you run Kontext yourself. If you don't want to, there are two ways.
 
-## Gehostet
+## Hosted { #gehostet }
 
-Kontext gibt es auf Anfrage als gehosteten Betrieb, ohne eigenen Server.
+Kontext is available on request as a hosted service, without your own server.
 
-## Mit Partner
+## With a partner { #mit-partner }
 
-IT-Dienstleister und Hoster aus dem Partnerprogramm richten Kontext für ihre Kunden ein und
-betreuen es.
+IT service providers and hosting companies from the partner program set up Kontext for their customers and
+support it.
 
-## Fragen zur Nutzung
+## Questions about using it { #fragen-zur-nutzung }
 
-Fragen zur Nutzung beantworten wir öffentlich in den
-[GitHub-Issues](https://github.com/Speicherstadt/kontext/issues), damit alle etwas davon haben. Wer
-Einrichtung oder Betrieb für seine Firma abgeben will, findet einen Partner oder nutzt den
-gehosteten Betrieb; größere Einführungen übernehmen wir auch als bezahltes Projekt.
+We answer questions about using Kontext publicly in the
+[GitHub issues](https://github.com/Speicherstadt/kontext/issues), so that everyone benefits. If you
+want to hand off setup or operation for your company, find a partner or use the
+hosted service; we also take on larger rollouts as a paid project.
 
-Mehr dazu auf der Seite zum [Partnerprogramm](https://speicherstadt.org/partner/).
+More on the [partner program](https://speicherstadt.org/partner/) page.

@@ -1,393 +1,393 @@
 ---
 description: >-
-  Webmail für den eigenen Mailserver (Stalwart, JMAP): gemeinsame Postfächer wie info@, alle
-  Posteingänge in einer Liste, Kategorien, Regeln, Suche wie Gmail, Wiedervorlage, später
-  senden, Textbausteine, Gmail und GMX abrufen, Schutz vor gefälschten Absendern.
+  Webmail for your own mail server (Stalwart, JMAP): shared mailboxes like info@, all
+  inboxes in one list, categories, rules, Gmail-style search, snooze, schedule
+  send, snippets, fetching Gmail and GMX, protection against forged senders.
 ---
 
 # Mail
 
-Kontext ist das Mailprogramm im Browser und am Handy für den eigenen Mailserver
-[Stalwart](https://stalw.art) – gebaut für Teams mit gemeinsamen Postfächern. Mails kommen per
-JMAP-Push ohne Neuladen; Thunderbird, Outlook und die Mail-App am Handy verbinden sich weiter per
-IMAP und SMTP.
+Kontext is the mail program in the browser and on the phone for your own mail server
+[Stalwart](https://stalw.art) – built for teams with shared mailboxes. Mail arrives via
+JMAP push without reloading; Thunderbird, Outlook and the mail app on the phone still connect via
+IMAP and SMTP.
 
-![Posteingang mit Ordnern, gemeinsamen Postfächern info@ und rechnung@, Kategorien und einer geöffneten Mail mit PDF-Vorschau](screenshots/mail.png)
+![Inbox with folders, shared mailboxes info@ and rechnung@, categories and an open mail with PDF preview](screenshots/mail.png)
 
-## Im Team
+## In the team { #im-team }
 
-- **Gemeinsame Postfächer** (info@, rechnung@) stehen bei jedem Mitglied in der Seitenleiste,
-  mit voller Adresse – so heißen sie überall, auch in den Listen, bei Aufgaben,
-  im Chat, im Kalender und in den Kontakten.
-  Antworten gehen als info@ hinaus, mit dem Namen der Person, die geantwortet hat; die Liste
-  zeigt, wer schon geantwortet hat („Jonas · 14:02“). Rechte je Person: kein Zugriff, nur lesen,
-  lesen und senden. [Mehr](architecture.md#gemeinsame-postfacher)
-- **Mails zuweisen:** In info@ gibt „Zuweisen“ eine Mail einer Person („Mir zuweisen“, eine
-  Kollegin aus dem Postfach, niemandem) und hakt sie als „Erledigt“ ab. Alle im Postfach sehen es an der Mail und
-  in der Liste („Anna“, „Erledigt · Anna“); die Filter „Mir zugewiesen“ und „Offen“ zeigen, was
-  noch auf einen selbst oder aufs Team wartet. [Mehr](architecture.md#mails-zuweisen)
-- **Alle Posteingänge** in einer Liste: das eigene Postfach und die gemeinsamen zusammen.
-- **Mehrere Adressen** (in Stalwart Aliase, etwa in einer zweiten Domain der Firma):
-  - Das eigene Postfach heißt nach der Person statt nach der Hauptadresse; der Hinweis in der
-    Seitenleiste zeigt alle Adressen.
-  - Eine Mail an eine weitere Adresse trägt sie als Badge in der Liste, auch in „Alle Posteingänge“
-    und der Suche. Die Mailansicht zeigt neben den Empfängern immer, an welche Adresse die Mail ging.
-    Plus-Adressen (`jonas+shop@`) zählen zur Adresse davor; bei Bcc und Verteilern gilt
-    `Delivered-To`.
-  - Antworten und Weiterleiten gehen von dieser Adresse aus.
-  - Das gilt auch für gemeinsame Postfächer mit Alias. [Mehr](architecture.md#eigene-adressen)
-- **Kategorien** wie „In Bearbeitung“, „Wartet auf Antwort“, „Erledigt“ – mehrere je Mail, eigene
-  dazu, per Regel gesetzt. In info@ sieht sie das ganze Team: eine kleine Aufgabenliste.
-- **Besprechen statt weiterleiten:** „Besprechen“ (`b`) bringt eine Mail als Karte in den
-  [Team-Chat](chat.md); „Aufgabe“ (`t`) macht eine [Aufgabe](tasks.md) daraus.
-- **Textbausteine** für Standardantworten, eigene und gemeinsame für info@. Beim Einfügen wird
-  `{Name}` zum Namen des Empfängers (`{Vorname}` zu seinem Vornamen), `{Datum}` zum heutigen
-  Datum und `{Absender}` zum eigenen Namen. Jedes andere Wort in geschweiften Klammern ist ein
-  eigenes Feld, etwa `{Auftragsnummer}`: Kontext fragt in einem kleinen Fenster nach allen
-  Feldern des Bausteins und setzt die Antworten ein; ein leer gelassenes Feld bleibt als
-  `{Feld}` im Text stehen, damit es nicht vergessen wird.
+- **Shared mailboxes** (info@, rechnung@) appear in every member's sidebar,
+  with the full address – that is what they are called everywhere, also in the lists, in tasks,
+  in chat, in the calendar and in contacts.
+  Replies go out as info@, with the name of the person who replied; the list
+  shows who has already replied (“Jonas · 14:02”). Permissions per person: no access, read only,
+  read and send. [More](architecture.md#gemeinsame-postfacher)
+- **Assigning mails:** In info@, “Assign” gives a mail to a person (“Assign to me”, a
+  colleague from the mailbox, nobody) and ticks it off as “Done”. Everyone in the mailbox sees it on the mail and
+  in the list (“Anna”, “Done · Anna”); the filters “Assigned to me” and “Open” show what
+  is still waiting for you or for the team. [More](architecture.md#mails-zuweisen)
+- **All inboxes** in one list: your own mailbox and the shared ones together.
+- **Several addresses** (aliases in Stalwart, for example in a second domain of the company):
+  - Your own mailbox is named after the person instead of the main address; the tooltip in the
+    sidebar shows all addresses.
+  - A mail to an additional address carries it as a badge in the list, also in “All inboxes”
+    and in search. The mail view always shows, next to the recipients, which address the mail went to.
+    Plus addresses (`jonas+shop@`) count toward the address before the plus; for Bcc and distribution lists
+    `Delivered-To` applies.
+  - Replies and forwards go out from this address.
+  - This also applies to shared mailboxes with an alias. [More](architecture.md#eigene-adressen)
+- **Categories** like “In progress”, “Waiting for reply”, “Done” – several per mail, your own
+  in addition, set by rule. In info@ the whole team sees them: a small task list.
+- **Discuss instead of forwarding:** “Discuss” (`b`) brings a mail as a card into the
+  [team chat](chat.md); “Task” (`t`) turns it into a [task](tasks.md).
+- **Snippets** for standard replies, your own and shared ones for info@. When inserted,
+  `{Name}` becomes the recipient's name (`{Vorname}` their first name), `{Datum}` today's
+  date and `{Absender}` your own name. Any other word in curly braces is a
+  field of its own, for example `{Auftragsnummer}`: Kontext asks in a small window for all
+  fields of the snippet and fills in the answers; a field left empty stays as
+  `{Feld}` in the text so that it is not forgotten.
 
-  ![Fenster „Textbaustein ausfüllen“ mit den Feldern Auftragsnummer und Termin über einer neuen Mail](screenshots/snippet-fields.png)
+  ![“Fill in the snippet” window with the fields Auftragsnummer (order number) and Termin (appointment) over a new mail](screenshots/snippet-fields.png)
 
-## Ordnen und finden
+## Organizing and finding { #ordnen-und-finden }
 
-- **Suche wie in Gmail** über alle Ordner und Postfächer, mit Operatoren wie `von:`, `an:`,
-  `betreff:`, `hat:anhang`, `ist:ungelesen`, `kategorie:`, `in:info@`, `nach:`/`vor:` (auch
-  englisch: `from:`, `has:attachment` …) und Vorschlägen beim Tippen. Sie findet auch Wörter,
-  die nur in einem PDF-, Word- oder Excel-Anhang stehen; solche Treffer tragen „im Anhang“.
-- **Regeln** („wenn Absender, Empfänger, Betreff oder Text … dann in Ordner, markieren, Kategorie
-  setzen, weiterleiten, Aufgabe anlegen“) laufen auf dem Server beim Eingang, auch wenn Kontext zu
-  ist; aus einer Mail heraus angelegt, auf Wunsch auch auf vorhandene Mails.
+- **Search like in Gmail** across all folders and mailboxes, with operators like `von:`, `an:`,
+  `betreff:`, `hat:anhang`, `ist:ungelesen`, `kategorie:`, `in:info@`, `nach:`/`vor:` (also
+  in English: `from:`, `has:attachment` …) and suggestions as you type. It also finds words
+  that only appear in a PDF, Word or Excel attachment; such results are marked “in attachment”.
+- **Rules** (“if sender, recipient, subject or text … then move to folder, flag, set
+  category, forward, create task”) run on the server on arrival, even when Kontext is
+  closed; created from a mail, optionally also applied to existing mails.
 
-  ![Einstellungen, Regeln: Mails einer Kanzlei nach „Steuerberater“, Lieferscheine nach „Lieferanten“ und gelesen, Newsletter gelesen](screenshots/rules.png)
-- **Mailliste sortieren:** das Symbol mit den zwei Pfeilen oben in der Liste (auch am Handy) –
-  neueste oder älteste zuerst, ungelesene, markierte oder Mails mit Kategorie zuerst (in der
-  Reihenfolge der Kategorien), nach Absender oder Betreff (A–Z) oder die größten zuerst. Innerhalb
-  einer Gruppe stehen die neuesten oben. Die Wahl gilt für alle Ordner, „Alle Posteingänge“ und
-  die Suche und bleibt auf dem Gerät gespeichert. In der Gesprächsansicht zählt das ganze
-  Gespräch: hat eine seiner Mails eine Markierung oder ist ungelesen, steht es oben, gezeigt mit
-  seiner neuesten Mail. Wiedervorlage (nach dem Zeitpunkt der Rückkehr) und „Geplant“ behalten
-  ihre eigene Reihenfolge. Sortiert wird auf dem Server (JMAP `Email/query`, RFC 8621), auch
-  beim Nachladen.
+  ![Settings, rules: mails from a law firm to “Steuerberater” (tax advisor), delivery notes to “Lieferanten” (suppliers) and read, newsletters read](screenshots/rules.png)
+- **Sorting the mail list:** the icon with the two arrows at the top of the list (also on the phone) –
+  newest or oldest first, unread, flagged or mails with a category first (in the
+  order of the categories), by sender or subject (A–Z), or largest first. Within
+  a group, the newest are at the top. The choice applies to all folders, “All inboxes” and
+  search and stays saved on the device. In conversation view the whole
+  conversation counts: if one of its mails is flagged or unread, it is at the top, shown with
+  its newest mail. Snoozed (by the time of return) and “Scheduled” keep
+  their own order. Sorting happens on the server (JMAP `Email/query`, RFC 8621), also
+  when loading more.
 
-  ![Posteingang mit dem geöffneten Menü „Sortieren nach“, gewählt „Ungelesene zuerst“](screenshots/mail-sort.png)
+  ![Inbox with the open “Sort by” menu, “Unread first” selected](screenshots/mail-sort.png)
 
-- **Ordner und Unterordner**, verschieben per Menü oder Ziehen, auch zwischen info@ und den
-  eigenen Ordnern.
-- **Ordner verwalten:** „…“ neben einem Ordner in der Seitenleiste (am Desktop beim Darüberfahren,
-  am Handy im Ordner-Bildschirm immer) bietet **Umbenennen**, **Verschieben** (unter einen anderen
-  eigenen Ordner oder ganz nach oben) und **Löschen**. Beim Löschen kommen die Mails darin in den
-  Papierkorb, die Unterordner werden nach der Rückfrage mitgelöscht. **Alle als gelesen
-  markieren** gibt es für jeden Ordner mit ungelesenen Mails, auch für den Posteingang, und gilt
-  für alle Mails im Ordner, nicht nur die geladenen. Die Standardordner (Posteingang, Gesendet,
-  Entwürfe, Archiv, Spam, Papierkorb) lassen sich nicht umbenennen, verschieben oder löschen; in
-  gemeinsamen Postfächern zeigt das Menü nur, was die eigenen Rechte erlauben.
-- **.eml-Dateien importieren:** einzelne Mails, die als Datei gesichert wurden (aus Thunderbird,
-  Apple Mail oder Kontexts „Als Anhang weiterleiten“), mit dem Knopf rechts neben „Alle / Ungelesen“
-  in den geöffneten Ordner holen – auch mehrere auf einmal – oder auf die Liste oder einen Ordner in
-  der Seitenleiste ziehen. Sie kommen gelesen an; als Eingangszeit gilt das Datum der Mail, sonst
-  die Zeit des letzten Empfangs-Servers. Kontext sagt danach, wie viele angekommen sind und welche
-  Dateien nicht, mit Grund. Nicht unterstützt sind Outlooks `.msg` (ein eigenes Binärformat, das
-  Stalwart nicht als Mail liest); ganze Outlook-Postfächer kommen über den
-  [Umzug](architecture.md#umzug) (als .pst) oder „Postfach verbinden“. In Entwürfe, Markiert
-  und Wiedervorlage wird nicht importiert, in gemeinsame Postfächer nur mit dem Recht, Mails
-  hinzuzufügen.
-- **.mbox-Dateien importieren:** ein ganzer Ordner als eine Datei – aus Thunderbird (der Ordner
-  ohne Endung im Profil, umbenannt in `.mbox`, oder per ImportExportTools), aus Apple Mail
-  („Postfach exportieren“) oder Googles Takeout (alle Mails einschließlich Spam und Papierkorb in
-  einer Datei) – geht über denselben Knopf oder per Ziehen in den geöffneten Ordner. Jede Mail
-  behält ihr Datum; gelesen, markiert und beantwortet kommen mit, wo das Programm es in die Datei
-  geschrieben hat (Gmails Labels „Unread“ und „Starred“, Thunderbirds `X-Mozilla-Status`, `Status`
-  und `X-Status`), sonst gilt die Mail als gelesen. In Thunderbird gelöschte, aber noch nicht
-  komprimierte Mails bleiben draußen. Der Browser liest die Datei Stück für Stück, auch mehrere GB;
-  der Tab muss dafür offen bleiben, alle 500 Mails sagt Kontext, wie weit es ist. Gmails Labels
-  werden dabei keine Ordner, alles landet im gewählten Ordner, auch Spam und Papierkorb; wer ein
-  Gmail-Postfach mit Ordnern umziehen will, nimmt „Postfach verbinden“.
+- **Folders and subfolders**, move by menu or by dragging, also between info@ and your
+  own folders.
+- **Managing folders:** “…” next to a folder in the sidebar (on desktop when hovering,
+  on the phone always, in the folder screen) offers **Rename**, **Move** (under another
+  of your own folders or all the way to the top) and **Delete**. When deleting, the mails in it go to the
+  trash; the subfolders are deleted too after a confirmation. **Mark all as
+  read** is available for every folder with unread mails, including the inbox, and applies
+  to all mails in the folder, not just the loaded ones. The standard folders (Inbox, Sent,
+  Drafts, Archive, Spam, Trash) cannot be renamed, moved or deleted; in
+  shared mailboxes the menu only shows what your own permissions allow.
+- **Importing .eml files:** individual mails saved as a file (from Thunderbird,
+  Apple Mail or Kontext's “Forward as attachment”), brought into the open folder with the button to the right of “All / Unread”
+  – also several at once – or dragged onto the list or onto a folder in
+  the sidebar. They arrive as read; the arrival time is the date of the mail, otherwise
+  the time of the last receiving server. Afterwards Kontext says how many arrived and which
+  files did not, with the reason. Not supported is Outlook's `.msg` (a separate binary format that
+  Stalwart does not read as mail); whole Outlook mailboxes come via the
+  [migration](architecture.md#umzug) (as .pst) or “Connect mailbox”. Nothing is imported into Drafts, Flagged
+  and Snoozed, and into shared mailboxes only with the permission to add
+  mails.
+- **Importing .mbox files:** a whole folder as one file – from Thunderbird (the folder
+  without extension in the profile, renamed to `.mbox`, or via ImportExportTools), from Apple Mail
+  (“Export Mailbox”) or Google Takeout (all mails including spam and trash in
+  one file) – works via the same button or by dragging into the open folder. Every mail
+  keeps its date; read, flagged and answered come along where the program wrote them into the file
+  (Gmail's labels “Unread” and “Starred”, Thunderbird's `X-Mozilla-Status`, `Status`
+  and `X-Status`), otherwise the mail counts as read. Mails deleted in Thunderbird but not yet
+  compacted stay out. The browser reads the file piece by piece, even several GB;
+  the tab has to stay open for that, and every 500 mails Kontext says how far it has got. Gmail's labels
+  do not become folders; everything lands in the chosen folder, including spam and trash; if you want to
+  migrate a Gmail mailbox with folders, use “Connect mailbox”.
 
-  ![Ordner „Altablage 2024“ mit drei importierten Mails; unten die Meldung „3 Mails importiert“ und „Nicht importiert: Rechnung Dezember.msg (Outlook-Format .msg wird nicht unterstützt)“](screenshots/eml-import.png)
-- **Ordner als .mbox exportieren:** „…“ neben einem Ordner mit Mails → **Als .mbox exportieren**
-  speichert alle Mails des Ordners (ohne Unterordner), älteste zuerst, als eine Datei
-  `<Ordner>.mbox` (mboxrd, RFC 4155), die Thunderbird (ImportExportTools), Apple Mail und Kontexts
-  eigener Import lesen. Gelesen, markiert und beantwortet stehen als `Status` und `X-Status` darin,
-  an Stelle der Kennzeichen, die eine aus einer .mbox übernommene Mail noch aus der alten Datei
-  trägt (`X-Gmail-Labels`, `X-Mozilla-Status`).
-  Der Browser lädt die Mails einzeln und setzt die Datei vor dem Speichern zusammen: Chrome und
-  Edge lagern große Dateien auf die Festplatte aus, Firefox und Safari halten mehr im
-  Arbeitsspeicher. Ordner bis etwa 1 GB sind kein Problem; für größere oder ein ganzes Postfach ist
-  ein Mailprogramm über IMAP der Weg.
-- **Bild des Absenders** an jeder Zeile der Liste, wie bei Gmail: das Foto des Kollegen oder
-  Kontakts, sonst die Initialen; in „Gesendet“ der erste Empfänger. Ein Absender, den die
-  [Prüfung](#sicherheit) nicht bestätigt, bekommt kein Foto. Fotos kommen nur aus den eigenen
-  Kontakten und Profilen, nie aus dem Internet (keine Logos oder Favicons).
-- **Die Leiste über einer Mail:** die Aktionen für fast jede Mail, alle gleich: „Archivieren“
-  (`e`), „Löschen“ (`#`), „Als Spam markieren“ (`!`, im Spam „Kein Spam“), „Wiedervorlage“ (`w`),
-  „Markieren“ (`s`) und in gemeinsamen Postfächern „Zuweisen“, rechts „Antworten“. Alles Seltenere
-  liegt unter „Weitere Aktionen“ (die drei Punkte): antworten an alle, weiterleiten, drucken, als
-  .eml speichern, als ungelesen markieren (`U`), verschieben, Kategorie, Aufgabe (`t`), Besprechen
-  (`b`) und Regel. Ist der Lesebereich breit genug, steht bei jeder Aktion ihr Name; wo der Platz
-  knapp ist, am Handy oder im schmaleren Lesebereich, zeigen alle nur ihr Symbol.
-- **Mehrere Mails auf einmal** (Kästchen links an jeder Zeile, Strg-/Shift-Klick, `x`; am Handy
-  lange drücken): archivieren, löschen, gelesen, Kategorie, verschieben, Aufgaben erstellen, als
-  Anhang weiterleiten. Das Kästchen steht an der Stelle des Bildes und erscheint, sobald die Maus
-  darüber ist, die Tastatur dort steht oder Mails ausgewählt sind.
-- **Am Handy wischen:** eine Mail nach links wischen archiviert, nach rechts gelesen/ungelesen;
-  je Richtung einstellbar ([Am Handy](app.md#am-handy)).
-- **Rückgängig:** Nach Archivieren, Löschen (in den Papierkorb), Spam und Verschieben – ob eine
-  Mail, mehrere ausgewählte oder gewischt – steht „Rückgängig“ in der Meldung unten; `z` (oder
-  Strg+Z, wenn kein Textfeld den Cursor hat) nimmt den letzten dieser Schritte zurück. Die Mails
-  kommen in ihren Ordner zurück. Endgültig Gelöschtes (aus Papierkorb oder Spam) und in ein
-  anderes Postfach Verschobenes lässt sich nicht zurückholen.
-- **Spam und Papierkorb leeren:** oben in der Liste der beiden Ordner, nach einer Rückfrage mit
-  der Zahl der Mails. Gelöscht ist dann gelöscht – Stalwarts Community-Edition hebt nichts auf.
-  Eine Mail, die zugleich in einem anderen Ordner liegt, verlässt nur Spam bzw. Papierkorb. In
-  gemeinsamen Postfächern nur, wer dort löschen darf.
+  ![Folder “Altablage 2024” with three imported mails; at the bottom the message “3 mails imported” and “Not imported: Rechnung Dezember.msg (Outlook format .msg is not supported)”](screenshots/eml-import.png)
+- **Exporting a folder as .mbox:** “…” next to a folder with mails → **Export as .mbox**
+  saves all mails of the folder (without subfolders), oldest first, as one file
+  `<Ordner>.mbox` (mboxrd, RFC 4155), which Thunderbird (ImportExportTools), Apple Mail and Kontext's
+  own import read. Read, flagged and answered are written into it as `Status` and `X-Status`,
+  in place of the markers that a mail taken over from an .mbox still carries from the old file
+  (`X-Gmail-Labels`, `X-Mozilla-Status`).
+  The browser loads the mails one by one and assembles the file before saving: Chrome and
+  Edge move large files out to disk, Firefox and Safari keep more in
+  memory. Folders up to about 1 GB are no problem; for larger ones or a whole mailbox,
+  a mail program via IMAP is the way.
+- **Sender picture** on every row of the list, like in Gmail: the photo of the colleague or
+  contact, otherwise the initials; in “Sent”, the first recipient. A sender that the
+  [check](#sicherheit) does not verify gets no photo. Photos only come from your own
+  contacts and profiles, never from the internet (no logos or favicons).
+- **The bar above a mail:** the actions for almost every mail, all the same: “Archive”
+  (`e`), “Delete” (`#`), “Mark as spam” (`!`, in spam “Not spam”), “Snooze” (`w`),
+  “Flag” (`s`) and in shared mailboxes “Assign”, on the right “Reply”. Everything rarer
+  is under “More actions” (the three dots): reply all, forward, print, save as
+  .eml, mark as unread (`U`), move, category, task (`t`), discuss
+  (`b`) and rule. If the reading pane is wide enough, each action shows its name; where space
+  is tight, on the phone or in the narrower reading pane, all show only their icon.
+- **Several mails at once** (checkbox on the left of every row, Ctrl/Shift-click, `x`; on the phone
+  long press): archive, delete, read, category, move, create tasks, forward as
+  attachment. The checkbox sits in place of the picture and appears as soon as the mouse
+  is over it, the keyboard focus is there or mails are selected.
+- **Swiping on the phone:** swiping a mail to the left archives it, to the right marks it read/unread;
+  configurable per direction ([On the phone](app.md#am-handy)).
+- **Undo:** After archiving, deleting (to the trash), spam and moving – whether one
+  mail, several selected or swiped – “Undo” appears in the message at the bottom; `z` (or
+  Ctrl+Z when no text field has the cursor) undoes the last of these steps. The mails
+  return to their folder. Mails deleted for good (from trash or spam) and mails moved to another
+  mailbox cannot be brought back.
+- **Emptying spam and trash:** at the top of the list of these two folders, after a confirmation with
+  the number of mails. Deleted is then deleted – Stalwart's Community Edition keeps nothing.
+  A mail that is also in another folder only leaves spam or trash. In
+  shared mailboxes only for those who are allowed to delete there.
 
-  ![Papierkorb mit „Papierkorb leeren“ und der Rückfrage](screenshots/empty-trash.png)
+  ![Trash with “Empty trash” and the confirmation](screenshots/empty-trash.png)
 
-- **Endgültig Gelöschtes wiederherstellen** (nur mit Stalwart Enterprise): Stalwart hebt
-  endgültig gelöschte Mails so viele Tage auf, wie die Firmenverwaltung unter *Datensicherung*
-  einstellt (zu Beginn keine). Unter *Einstellungen → Gelöschte Elemente*, oder im Papierkorb
-  über **Endgültig Gelöschtes**, stehen sie mit Betreff, Absender, Löschdatum und wie lange sie
-  noch aufgehoben werden; für gemeinsame Postfächer, in denen man Mitglied ist, ebenso.
-  **Wiederherstellen** legt die Mail einen Moment später wieder in den Posteingang,
-  **Endgültig löschen** nimmt sie aus der Aufbewahrung. Andere Arten (Dateien, Termine,
-  Kontakte, Filterregeln) zeigt die Liste, Stalwart 1.1 stellt aber nur Mails wieder her. Mit
-  der Community-Ausgabe gibt es den Eintrag nicht.
+- **Restoring mail deleted for good** (only with Stalwart Enterprise): Stalwart keeps
+  mails deleted for good for as many days as the company administration sets under *Backup*
+  (none at first). Under *Settings → Deleted items*, or in the trash
+  via **Deleted for good**, they are listed with subject, sender, deletion date and how long they
+  will still be kept; likewise for shared mailboxes you are a member of.
+  **Restore** puts the mail back in the inbox a moment later,
+  **Delete for good** removes it from retention. The list shows other kinds (files, events,
+  contacts, filter rules), but Stalwart 1.1 only restores mails. With
+  the Community Edition the entry does not exist.
 
-- **Unterhaltungen beim Lesen:** frühere Mails und die Antworten seitdem, Zitate eingeklappt;
-  gruppiert wie Gmail auf Wunsch.
-- **Wiedervorlage:** eine Mail aus dem Weg bis morgen, Montag oder einem Zeitpunkt – dann ist sie
-  wieder oben im Posteingang, ungelesen, auch bei geschlossener App. Auch für mehrere
-  ausgewählte Mails auf einmal (der Wecker in der Leiste über der Auswahl), in „Alle
-  Posteingänge“ über eigene und gemeinsame Postfächer hinweg; dort stehen die wieder vorgelegten
-  Mails aller Posteingänge ebenfalls oben.
+- **Conversations while reading:** earlier mails and the replies since, quotes collapsed;
+  grouped like Gmail if you want.
+- **Snooze:** a mail out of the way until tomorrow, Monday or a set time – then it is
+  back at the top of the inbox, unread, even with the app closed. Also for several
+  selected mails at once (the alarm clock in the bar above the selection), in “All
+  inboxes” across your own and shared mailboxes; there the snoozed mails of all inboxes
+  that come back also appear at the top.
 
-  ![Zwei ausgewählte Mails aus dem eigenen Postfach und info@, darüber die Wiedervorlage mit Morgen, Montag und in einer Woche](screenshots/snooze-many.png)
+  ![Two selected mails from your own mailbox and info@, above them the snooze menu with tomorrow, Monday and in a week](screenshots/snooze-many.png)
 
 
-## Schreiben
+## Writing { #schreiben }
 
-- **Formatierter Text**, Antworten mit Zitat, Anhänge, Empfänger-Vorschläge aus der Firma und den Kontakten,
-  Signatur je Absenderadresse.
-- **Absender („Von“):** Die eigene Adresse steht oben, darunter weitere Adressen des Kontos,
-  gekennzeichnet als „Alias“ oder – bei gemeinsamen Postfächern wie info@ – als „Gruppe“; eigene
-  Postfächer bei Gmail, GMX & Co. stehen getrennt unter „Weitere Postfächer“. Im gemeinsamen
-  Postfach zeigt die Auswahl, unter welchem Namen die Mail ankommt („erscheint als „Jonas Weber
-  (Weber Haustechnik)““). Gibt es nur eine Adresse, steht sie ohne Auswahl da.
-- **Als info@ aus dem eigenen Postfach:** Wer im eigenen Postfach die Adresse eines gemeinsamen
-  Postfachs wählt, schreibt wie in diesem Postfach: Der Entwurf liegt in dessen Entwürfen, die
-  gesendete Mail in dessen Gesendet-Ordner (für die Kollegen sichtbar), und der Absendername ist
-  „Jonas Weber (Weber Haustechnik)“ – die Auswahl sagt das schon vorher („erscheint als …“). Ein
-  bereits gespeicherter Entwurf zieht beim Wechsel des Absenders mit um. „Rückgängig“ öffnet die
-  Mail danach im gemeinsamen Postfach. Ist das Postfach nur zum Lesen geteilt, bleibt die Mail
-  wie bisher im eigenen Konto. Die Firmenverwaltung stellt je Postfach ein, wo gesendete Mails
-  liegen ([Gesendete Mails ablegen](company.md)): mit *Im gemeinsamen Postfach und beim Absender*
-  kommt eine gelesene Kopie in den eigenen Gesendet-Ordner – auch beim Schreiben im gemeinsamen
-  Postfach selbst; „Rückgängig“ und „Senden abbrechen“ nehmen sie wieder heraus. Mit *Nur beim
-  Absender* geht die Mail aus dem eigenen Postfach über das eigene Konto (eigene Entwürfe und
-  Gesendet, Absendername ohne Postfach). [Mehr](architecture.md#gemeinsame-postfacher)
-- **Die Leiste unter der Mail:** links Anhängen und die Schalter (Lese- und Zustellbestätigung,
-  Vertraulich senden, Unterschreiben), rechts Verwerfen, „Als Entwurf speichern“ und ganz rechts
-  „Senden“ mit „Später senden“, wo der Blick nach dem Schreiben ankommt.
-- **Rechtschreibprüfung:** Text und Betreff prüft die Rechtschreibprüfung des Browsers bzw. des
-  Betriebssystems, in der Sprache der Oberfläche (*Einstellungen → Sprache*); falsch geschriebene
-  Wörter werden unterstrichen, Vorschläge gibt es per Rechtsklick. Eine Grammatikprüfung gibt es
-  nicht.
-- **Mehr Formatierung** rechts in der Leiste: Schriftgröße (Klein, Normal, Groß, Sehr groß),
-  Textfarbe, Hintergrundfarbe und **Tabellen** – einfügen, dann im Menü Zeilen und Spalten
-  hinzufügen oder löschen, Kopfzeile an/aus. Alles geht als Inline-Stil hinaus, so sehen es
-  Outlook, Gmail und Apple Mail wie geschrieben; im Textteil steht eine Tabellenzeile je Zeile,
-  die Zellen mit Tabulator getrennt. Dieselbe Leiste haben die Signaturen.
+- **Formatted text**, replies with quote, attachments, recipient suggestions from the company and contacts,
+  signature per sender address.
+- **Sender (“From”):** Your own address is at the top, below it other addresses of the account,
+  marked as “Alias” or – for shared mailboxes like info@ – as “Group”; your own
+  mailboxes at Gmail, GMX & co. are listed separately under “Other mailboxes”. In the shared
+  mailbox the selection shows under which name the mail arrives (“appears as “Jonas Weber
+  (Weber Haustechnik)””). If there is only one address, it is shown without a selection.
+- **As info@ from your own mailbox:** If you choose the address of a shared
+  mailbox in your own mailbox, you write as in that mailbox: the draft is in its drafts, the
+  sent mail in its Sent folder (visible to colleagues), and the sender name is
+  “Jonas Weber (Weber Haustechnik)” – the selection says so in advance (“appears as …”). An
+  already saved draft moves along when you change the sender. “Undo” then opens the
+  mail in the shared mailbox. If the mailbox is only shared for reading, the mail stays
+  in your own account as before. The company administration sets per mailbox where sent mails
+  are kept ([Keep sent mails](company.md)): with *In the shared mailbox and with the sender*
+  a read copy goes into your own Sent folder – also when writing in the shared
+  mailbox itself; “Undo” and “Cancel sending” take it out again. With *Only with the
+  sender* the mail from your own mailbox goes through your own account (your own drafts and
+  Sent, sender name without the mailbox). [More](architecture.md#gemeinsame-postfacher)
+- **The bar below the mail:** on the left, attach and the toggles (read and delivery receipt,
+  send confidentially, sign), on the right discard, “Save as draft” and on the far right
+  “Send” with “Schedule send”, where your eye lands after writing.
+- **Spell check:** The spell checker of the browser or the operating system checks text and subject,
+  in the language of the interface (*Settings → Language*); misspelled
+  words are underlined, suggestions come via right-click. There is no grammar
+  check.
+- **More formatting** on the right of the bar: font size (Small, Normal, Large, Huge),
+  text color, background color and **tables** – insert, then in the menu add or delete rows and columns,
+  header row on/off. Everything goes out as inline styles, so
+  Outlook, Gmail and Apple Mail show it as written; in the text part there is one line per table row,
+  the cells separated by tabs. The signatures have the same bar.
 
-  ![Neue Mail mit Tabelle, blauem Text und dem Menü „Hintergrundfarbe“](screenshots/compose-formatting.png)
-- **Bilder im Text:** über „Bild einfügen“ in der Leiste, mit Einfügen aus der Zwischenablage
-  (etwa ein Bildschirmfoto) oder durch Ziehen in den Text; Fotos (JPEG), PNG, GIF und WebP. An
-  den Ecken lässt sich ein Bild größer oder kleiner ziehen, das Seitenverhältnis bleibt. Es geht
-  als Inline-Bild hinaus (`cid:`, zusammen mit dem HTML in `multipart/related`), so zeigen es
-  Outlook, Gmail und Apple Mail im Text statt als Anhang; ein Entwurf behält seine Bilder.
-  Andere Dateien, auch SVG, kommen weiter als Anhang mit. Bilder im zitierten oder
-  weitergeleiteten Original bleiben im Text und gehen wieder als Inline-Bilder mit; eine
-  Weiterleitung nimmt auch die Anhänge mit. Bilder aus dem Internet bleiben im Zitat nur, wenn sie
-  in der Mail geladen waren.
+  ![New mail with a table, blue text and the “Background color” menu](screenshots/compose-formatting.png)
+- **Images in the text:** via “Insert picture” in the bar, by pasting from the clipboard
+  (such as a screenshot) or by dragging into the text; photos (JPEG), PNG, GIF and WebP. By
+  the corners you can drag an image larger or smaller; the aspect ratio stays. It goes
+  out as an inline image (`cid:`, together with the HTML in `multipart/related`), so
+  Outlook, Gmail and Apple Mail show it in the text instead of as an attachment; a draft keeps its images.
+  Other files, including SVG, still go along as attachments. Images in the quoted or
+  forwarded original stay in the text and go out again as inline images; a
+  forward also takes the attachments along. Images from the internet only stay in the quote if they
+  were loaded in the mail.
 
-  ![Neue Mail mit einem Foto im Text, ausgewählt mit den Ecken zum Ziehen](screenshots/compose-image.png)
-- **„Antwort an“** (Reply-To): neben „Cc / Bcc“ blendet „Antwort an“ ein weiteres Adressfeld ein,
-  mit denselben Vorschlägen. Antworten auf die Mail gehen dann an diese Adressen statt an den
-  Absender – etwa eine Mail von Jonas, auf die das Büro unter info@ antworten soll. Das Feld
-  gilt für jeden Versand, auch verschlüsselt oder unterschrieben (dort steht es außen und in den
-  geschützten Kopfzeilen), und bleibt im Entwurf erhalten. Eine Vorgabe je Absenderadresse steht
-  unter *Einstellungen → Signatur* („Antwort an“, mehrere Adressen mit Komma); sie füllt das Feld
-  bei jeder neuen Mail, Antwort und Weiterleitung von dieser Adresse (auch aus dem gemeinsamen
-  Postfach heraus), und wer den Absender
-  wechselt, bekommt dessen Vorgabe – außer, man hat das Feld selbst geändert.
+  ![New mail with a photo in the text, selected with the corners for dragging](screenshots/compose-image.png)
+- **“Reply to”** (Reply-To): next to “Cc / Bcc”, “Reply to” shows another address field,
+  with the same suggestions. Replies to the mail then go to these addresses instead of the
+  sender – for example a mail from Jonas that the office should answer from info@. The field
+  applies to every kind of sending, also encrypted or signed (there it is on the outside and in the
+  protected headers), and is kept in the draft. A default per sender address is
+  under *Settings → Signature* (“Reply to”, several addresses separated by commas); it fills the field
+  for every new mail, reply and forward from this address (also from within the shared
+  mailbox), and if you change the sender,
+  you get that sender's default – unless you changed the field yourself.
 
-  Umgekehrt antwortet Kontext auf eine Mail mit „Antwort an“ an diese Adresse, nicht an den
-  Absender (bei einer fremden Adresse mit der Warnung beim Lesen, siehe unten).
+  Conversely, Kontext replies to a mail with “Reply to” to that address, not to the
+  sender (for an outside address with the warning when reading, see below).
 
-  ![Neue Mail an Petra Keller mit „Antwort an“ info@weber-haustechnik.test](screenshots/reply-to.png)
-- **„Anhang vergessen?“** Steht im eigenen Text oder im Betreff „Anhang“, „anbei“, „angehängt“,
-  „beigefügt“, „attached“ …, aber nichts ist angehängt, fragt Kontext vor dem Senden nach: „Datei
-  anhängen“ oder „Ohne Anhang senden“. Nur der eigene Text zählt: nicht das Zitat, nicht die
-  weitergeleitete Mail, nicht die Signatur und nicht ein übernommener Betreff („AW: …“).
+  ![New mail to Petra Keller with “Reply to” info@weber-haustechnik.test](screenshots/reply-to.png)
+- **“Forgot the attachment?”** If your own text or the subject contains “Anhang”, “anbei”, “angehängt”,
+  “beigefügt”, “attached” …, but nothing is attached, Kontext asks before sending: “Attach
+  file” or “Send without”. Only your own text counts: not the quote, not the
+  forwarded mail, not the signature and not a subject taken over (“AW: …”).
 
-  ![Rückfrage „Anhang vergessen?“ beim Senden einer Mail mit „anbei“ ohne Anhang](screenshots/forgotten-attachment.png)
+  ![“Forgot the attachment?” prompt when sending a mail with “anbei” (enclosed) but no attachment](screenshots/forgotten-attachment.png)
 
-- **Als Anhang weiterleiten:** im Menü „Weitere Aktionen“ einer Mail, oder für mehrere gewählte
-  Mails in der Leiste über der Liste. Das Original geht ganz und unverändert als Datei
-  `<Betreff>.eml` (`message/rfc822`) mit – mit allen Kopfzeilen und Anhängen, etwa für den
-  Steuerberater oder die IT, die die Kopfzeilen prüfen will. Mehrere Mails kommen als mehrere
-  Dateien in eine neue Mail. Kontext nimmt dafür die Rohfassung, die Stalwart von jeder Mail hat
-  (JMAP `blobId`), es wird nichts herunter- und wieder hochgeladen. Eine verschlüsselte Mail geht
-  so weiter, wie sie kam: verschlüsselt, lesen kann sie nur, wer den Schlüssel hat.
+- **Forward as attachment:** in the “More actions” menu of a mail, or for several selected
+  mails in the bar above the list. The original goes along whole and unchanged as a file
+  `<Betreff>.eml` (`message/rfc822`) – with all headers and attachments, for example for the
+  tax advisor or IT who want to check the headers. Several mails go as several
+  files into one new mail. Kontext uses the raw version that Stalwart has of every mail
+  (JMAP `blobId`); nothing is downloaded and uploaded again. An encrypted mail goes
+  on as it came: encrypted; only someone with the key can read it.
 
-  ![„Als Anhang weiterleiten“: neue Mail mit „Fwd: Angebot Wartungsvertrag 2027“ und der Datei „Angebot Wartungsvertrag 2027.eml“](screenshots/forward-eml.png)
+  ![“Forward as attachment”: new mail with “Fwd: Angebot Wartungsvertrag 2027” and the file “Angebot Wartungsvertrag 2027.eml”](screenshots/forward-eml.png)
 
-- **Hinweis „Extern“** (schaltet die [Firmenverwaltung](company.md#mitarbeiter-und-postfacher)
-  ein): Mails von außerhalb der Firma tragen in der Liste und beim Lesen die Marke „Extern“. Geht
-  eine Mail an Empfänger außerhalb, fragt Kontext vor dem Senden einmal nach – „An externe
-  Empfänger senden?“ mit diesen Adressen, „Zurück“ oder „Trotzdem senden“. Kommt vorher „Anhang
-  vergessen?“, folgt diese Frage danach. Dasselbe gilt für Einladungen im Kalender, die neue
-  Teilnehmer von außerhalb bekommen. Intern sind die eigenen Domains der Firma und die
-  eingetragenen Partner-Domains, jeweils mit ihren Subdomains.
+- **“External” hint** (turned on by the [company administration](company.md#mitarbeiter-und-postfacher)):
+  mails from outside the company carry the “External” label in the list and when reading. If
+  a mail goes to recipients outside, Kontext asks once before sending – “Send to external
+  recipients?” with these addresses, “Back” or “Send anyway”. If “Forgot the
+  attachment?” comes first, this question follows after it. The same applies to calendar invitations that new
+  attendees from outside receive. Internal are the company's own domains and the
+  registered partner domains, each with their subdomains.
 
-  ![Rückfrage „An externe Empfänger senden?“ vor einer Antwort an Petra Keller, in der Liste die Marke „Extern“](screenshots/external-hint.png)
+  ![“Send to external recipients?” prompt before a reply to Petra Keller, the “External” label in the list](screenshots/external-hint.png)
 
-- **Pflichtangaben:** Hat die Firmenverwaltung sie eingetragen ([Firmenverwaltung](company.md)),
-  stehen sie beim Schreiben grau unter dem Text – zu sehen, aber nicht änderbar. Kontext hängt
-  sie erst beim Senden an, ganz unten (auch unter dem Zitat), im HTML- und im Textteil; Entwürfe
-  enthalten sie nie, so stehen sie auch nach dem Öffnen eines Entwurfs oder nach „Rückgängig“
-  nicht doppelt da.
+- **Mandatory company information:** If the company administration has entered it ([Company admin](company.md)),
+  it appears in gray below the text while writing – visible, but not editable. Kontext only appends
+  it when sending, at the very bottom (also below the quote), in the HTML and text part; drafts
+  never contain it, so it does not appear twice after opening a draft or after “Undo”
+  either.
 
-  ![Neue Mail, darunter grau die Pflichtangaben der Firma](screenshots/legal-footer.png)
+  ![New mail, below it in gray the company's mandatory information](screenshots/legal-footer.png)
 
-- **Senden rückgängig** (5 bis 30 Sekunden) und **später senden** („morgen 8 Uhr“) – der Server
-  sendet, auch wenn der Rechner aus ist.
-- **Lesebestätigung** anfordern; eine erbetene beantwortet man mit einem Klick, nie von selbst.
-  Die gesendete Mail zeigt „Gelesen von …“, auch wenn das Programm des Empfängers die
-  Bestätigung anders betitelt oder nur im Bericht auf die Mail verweist. Die Bestätigungen selbst
-  legt Kontext still ab: gelesen ins **Archiv**, statt den Posteingang zu füllen – aber nur
-  solche, die wirklich zu einer eigenen gesendeten Mail mit der Bitte gehören; alles andere
-  bleibt im Posteingang.
-- **Zustellbestätigung** anfordern (das Paket mit Häkchen in „Neue Mail“): Die empfangenden
-  Server schicken einen Zustellbericht (DSN, RFC 3461) – der Nachweis, dass die Mail angenommen
-  wurde, oder warum nicht. Anders als die Lesebestätigung hängt sie nicht vom Empfänger ab,
-  sondern von seinem Mailserver; sie sagt nichts übers Lesen. Die gesendete Mail zeigt dann
-  „Zugestellt an … · Zeit“ (oder „Nicht zugestellt“, „Verzögert“); der Bericht selbst liegt im
-  Posteingang und zeigt oben, wen er betrifft, ob zugestellt, wann und – bei einem Fehler – die
-  Begründung des Servers. Verschlüsselte und signierte Mails gehen ohne diese Anfrage.
+- **Undo send** (5 to 30 seconds) and **schedule send** (“tomorrow 8 am”) – the server
+  sends, even if the computer is off.
+- Request a **read receipt**; you answer a requested one with one click, never automatically.
+  The sent mail shows “Read by …”, even if the recipient's program titles the
+  receipt differently or only refers to the mail in the report. Kontext files the receipts themselves
+  quietly: as read into the **Archive** instead of filling the inbox – but only
+  those that really belong to one of your own sent mails with the request; everything else
+  stays in the inbox.
+- Request a **delivery receipt** (the package with a check mark in “New mail”): the receiving
+  servers send a delivery report (DSN, RFC 3461) – the proof that the mail was accepted,
+  or why not. Unlike the read receipt it does not depend on the recipient
+  but on their mail server; it says nothing about reading. The sent mail then shows
+  “Delivered to … · time” (or “Not delivered”, “Delayed”); the report itself is in the
+  inbox and shows at the top whom it concerns, whether delivered, when and – in case of an error – the
+  server's reason. Encrypted and signed mails go out without this request.
 
-  ![Ein Zustellbericht: an Petra Keller zugestellt, an p.keller nicht, mit der Begründung des Servers](screenshots/dsn.png)
+  ![A delivery report: delivered to Petra Keller, not to p.keller, with the server's reason](screenshots/dsn.png)
 
-  Was Stalwart dabei tut und was nicht, steht unter
-  [Architektur → Zustellbestätigung](architecture.md#zustellbestatigung).
-- **Vertraulich senden** und **PGP/S/MIME**: siehe [Verschlüsselung](encryption.md).
-- **Aus Dokumente anhängen**, Anhänge **in Dokumente ablegen**: siehe [Dokumente](documents.md).
-- **Am Handy** stehen unter „Neue Mail“ nur Senden, später senden, Anhängen und Verwerfen in
-  der Leiste; Lese- und Zustellbestätigung, Vertraulich senden, Unterschreiben und „Als Entwurf
-  speichern“ liegen unter „Weitere Aktionen“ (die drei Punkte, farbig, sobald etwas davon an ist;
-  in Warnfarbe, wenn „Vertraulich senden“ an ist, aber nicht geht – der Grund steht dann unter der
-  Leiste).
+  What Stalwart does and does not do here is described under
+  [Architecture → Delivery receipt](architecture.md#zustellbestatigung).
+- **Send confidentially** and **PGP/S/MIME**: see [Encryption](encryption.md).
+- **Attach from Documents**, **save** attachments **to Documents**: see [Documents](documents.md).
+- **On the phone**, “New mail” only shows send, schedule send, attach and discard in
+  the bar; read and delivery receipt, send confidentially, sign and “Save as
+  draft” are under “More actions” (the three dots, colored as soon as one of them is on;
+  in the warning color if “Send confidentially” is on but does not work – the reason is then shown below the
+  bar).
 
-## Abwesenheit und Signaturen
+## Out of office and signatures { #abwesenheit-und-signaturen }
 
-- **Abwesenheitsnotiz** unter *Einstellungen → Abwesenheit*: „Abwesenheitsnotiz einschalten“,
-  auf Wunsch mit Zeitraum („Ab“, „Bis“), Betreff und Nachricht. Wer einem schreibt, bekommt einmal
-  diese Antwort. Sie kommt vom Mailserver, also auch, wenn Kontext und der Rechner aus sind, und
-  sie verträgt sich mit eigenen [Regeln](#ordnen-und-finden). Eine „Vertretung“ steht als eigene
-  Zeile in der Nachricht; hat die Firmenverwaltung Abwesenheitsvorlagen angelegt, füllt „Vorlage“
-  die Nachricht mit Name, Enddatum und Vertretung – danach lässt sie sich frei ändern.
-- **Für Kollegen** (etwa bei Krankheit) trägt die Firmenverwaltung die Abwesenheit ein, mit einer
-  Vertretung in der Antwort ([Firmenverwaltung](company.md)).
-- **Vertretung in einem Schritt** unter *Einstellungen → Vertretung*: eine Kollegin wählen,
-  „Lesen“ oder „Bearbeiten“, Postfach, Kalender und Kontakte ankreuzen, „Freigeben“. Sie findet
-  das Postfach unter „Postfächer“ („Postfach von …“), Kalender und Kontakte unter „Geteilt mit
-  mir“. „Lesen“ zeigt Mails, Termine und Kontakte und lässt Mails als gelesen markieren und
-  kennzeichnen (Stalwart trennt das nicht); „Bearbeiten“ legt Mails auch ab, löscht sie und ändert
-  Termine und Kontakte. In Ihrem Namen senden und Ordner anlegen kann die Vertretung nicht; später
-  angelegte Ordner sind nicht dabei (einfach noch einmal freigeben).
-  „Wer hat Zugriff“ zeigt jede Kollegin, die etwas davon lesen oder ändern darf, auch was einzeln
-  über „Teilen“ freigegeben wurde. „Alles entziehen“ nimmt ihr all das auf einmal; nur dass sie
-  wie alle sieht, wann man belegt ist, bleibt. [Mehr](architecture.md#vertretung)
+- **Out-of-office reply** under *Settings → Out of office*: “Turn on out-of-office reply”,
+  optionally with a period (“From”, “to”), subject and message. Anyone who writes to you gets this
+  reply once. It comes from the mail server, so also when Kontext and the computer are off, and
+  it works together with your own [rules](#ordnen-und-finden). A “Deputy” appears as a separate
+  line in the message; if the company administration has created out-of-office templates, “Template” fills
+  the message with name, end date and deputy – after that it can be changed freely.
+- **For colleagues** (for example in case of illness), the company administration enters the out of office, with a
+  deputy in the reply ([Company admin](company.md)).
+- **Deputy in one step** under *Settings → Deputy*: choose a colleague,
+  tick “View” or “Edit”, mailbox, calendar and contacts, “Share”. She finds
+  the mailbox under “Mailboxes” (“Mailbox of …”), calendar and contacts under “Shared with
+  me”. “View” shows mails, events and contacts and lets her mark mails as read and
+  flag them (Stalwart does not separate that); “Edit” also files mails, deletes them and changes
+  events and contacts. The deputy cannot send on your behalf or create folders; folders created
+  later are not included (simply share again).
+  “Who has access” shows every colleague who may read or change any of it, including what was shared individually
+  via “Share”. “Revoke all” takes all of that away from her at once; only that she,
+  like everyone, sees when you are busy remains. [More](architecture.md#vertretung)
 
-  ![Einstellungen, Vertretung: Max Becker darf Postfach, Kalender und Kontakte bearbeiten](screenshots/deputy.png)
-- **Signatur** unter *Einstellungen → Signatur*: für jede Adresse, von der man sendet (die eigene,
-  info@ …), Absendername, die Vorgabe für „Antwort an“ und Signatur mit Formatierung. Eine neue Mail bekommt die Signatur der
-  Absenderadresse, eine Antwort über dem Zitat.
-- **Firmen-Signatur:** Legt die Firmenverwaltung eine an und übernimmt sie für alle, ersetzt sie
-  die Signaturen aller Mitarbeiter, auch selbst geänderte.
+  ![Settings, Deputy: Max Becker may edit mailbox, calendar and contacts](screenshots/deputy.png)
+- **Signature** under *Settings → Signature*: for every address you send from (your own,
+  info@ …), sender name, the default for “Reply to” and a signature with formatting. A new mail gets the signature of the
+  sender address, a reply gets it above the quote.
+- **Company signature:** If the company administration creates one and applies it for everyone, it replaces
+  the signatures of all employees, including ones they changed themselves.
 
-## Sicherheit
+## Security { #sicherheit }
 
-- **Warnung vor gefälschten Absendern:** wenn der Absender nicht bestätigt ist, sich jemand von
-  außen als die eigene Firma ausgibt oder Antworten an eine andere Adresse gehen (ein Muster bei
-  Rechnungsbetrug); „Details anzeigen“ zeigt SPF, DKIM, DMARC und die Spam-Bewertung.
-  [Mehr](architecture.md#prufung-des-absenders)
-- **Als Spam markieren** (`!`) und „Kein Spam“ – der Filter lernt aus beidem.
-- **Urteil des KI-Spamfilters** (nur mit Stalwart Enterprise, von der Firmenverwaltung
-  eingeschaltet): Hält das Sprachmodell eine Mail für Phishing oder Schadsoftware, steht neben dem
-  Absender in Rot „KI: Phishing“ bzw. „KI: Schadsoftware“, bei Spam und unerwünschter Werbung in
-  Gelb, und „KI: unsicher“, wenn sich das Modell nicht sicher war; die Begründung zeigt sich beim
-  Darüberfahren. Gewöhnliche Post, Bestätigungen und Newsletter bekommen keinen Hinweis. „Details
-  anzeigen“ nennt das Urteil immer, mit Wahrscheinlichkeit und Begründung. Kontext liest dafür die
-  Kopfzeile `X-Spam-AI`, die Stalwart in die Mail schreibt – nur Stalwarts eigene, keine vom Absender mitgeschickte ([mehr](architecture.md#prufung-des-absenders)); im Modus „Nur
-  beobachten“ steht es nur in den Details
-  ([Installation → KI-Spamfilter](installation.md#ki-spamfilter)).
-- **Als Phishing melden** im Menü „Weitere Aktionen“, sobald die Firmenverwaltung eine Adresse
-  dafür eingetragen hat ([Firma](company.md#mitarbeiter-und-postfacher)): die Mail geht als
-  Anhang (.eml) an die IT oder den IT-Dienstleister und landet im Spam.
-- **Absender blockieren** im Menü „Weitere Aktionen“: nur diese Adresse oder alle von ihrer
-  Domain (samt Subdomains wie `news.…`, aber nicht `….net`). Die Mail und alle künftigen von dort landen im Spam (nichts wird gelöscht). Das ist
-  eine Regel „Blockiert: …“ ganz oben in den [Regeln](#ordnen-und-finden); wer sie dort löscht,
-  hebt die Sperre auf. Kollegen und die eigenen Domains werden nicht angeboten.
-- **Bilder aus dem Internet** laden erst auf Wunsch, oder sofort für Absender, denen man vertraut
-  (auch alle Kontakte) – aber nur, wenn die Mail wirklich von ihnen kommt.
-- **Newsletter abbestellen** mit einem Klick direkt an der Mail.
-- Mails werden in einem abgeschotteten Rahmen ohne Skripte angezeigt.
+- **Warning about forged senders:** if the sender is not verified, someone from
+  outside pretends to be your own company, or replies go to a different address (a pattern in
+  invoice fraud); “Show details” shows SPF, DKIM, DMARC and the spam score.
+  [More](architecture.md#prufung-des-absenders)
+- **Mark as spam** (`!`) and “Not spam” – the filter learns from both.
+- **Verdict of the AI spam filter** (only with Stalwart Enterprise, turned on by the company
+  administration): If the language model considers a mail phishing or malware, the
+  sender is followed in red by “AI: Phishing” or “AI: Malware”, for spam and unwanted advertising in
+  yellow, and “AI: unsure” if the model was not sure; the reasoning shows when
+  hovering. Ordinary mail, confirmations and newsletters get no hint. “Show
+  details” always names the verdict, with probability and reasoning. For this Kontext reads the
+  header `X-Spam-AI` that Stalwart writes into the mail – only Stalwart's own, none sent along by the sender ([more](architecture.md#prufung-des-absenders)); in “Only
+  observe” mode it only appears in the details
+  ([Installation → AI spam filter](installation.md#ki-spamfilter)).
+- **Report as phishing** in the “More actions” menu, as soon as the company administration has entered an address
+  for it ([Company](company.md#mitarbeiter-und-postfacher)): the mail goes as an
+  attachment (.eml) to IT or the IT service provider and lands in spam.
+- **Block sender** in the “More actions” menu: only this address or everyone from its
+  domain (including subdomains like `news.…`, but not `….net`). The mail and all future ones from there land in spam (nothing is deleted). That is
+  a rule “Blocked: …” at the very top of the [rules](#ordnen-und-finden); deleting it there
+  lifts the block. Colleagues and your own domains are not offered.
+- **Images from the internet** only load on request, or immediately for senders you trust
+  (including all contacts) – but only if the mail really comes from them.
+- **Unsubscribe from newsletters** with one click right on the mail.
+- Mails are displayed in an isolated frame without scripts.
 
-## Maskierte Adressen
+## Masked addresses { #maskierte-adressen }
 
-Jede Person legt unter *Einstellungen → Maskierte Adressen* eigene
-Adressen für Websites, Shops und Newsletter an, etwa `baumarkt.k3x9…@firma.de`. Mails an sie
-kommen im eigenen Posteingang an, die echte Adresse erfährt der Shop nicht. Kommt Spam, schaltet
-man die Adresse ab (Mails an sie werden dann abgewiesen) oder löscht sie.
+Under *Settings → Masked addresses* each person creates their own
+addresses for websites, shops and newsletters, for example `baumarkt.k3x9…@firma.de`. Mails to them
+arrive in your own inbox; the shop never learns your real address. If spam comes, you turn
+the address off (mails to it are then rejected) or delete it.
 
-- **Anlegen:** wofür (Pflicht), optional die Website, der Anfang der Adresse (Buchstaben, Ziffern
-  und `_`; leer wählt der Mailserver zufällig) und wie lange sie gilt (unbegrenzt, 1 Tag, 1 Woche,
-  30 Tage, 1 Jahr). Den Rest der Adresse macht der Mailserver.
-- **Liste:** Adresse, wofür, Website, angelegt, läuft ab; ein Knopf kopiert die Adresse, ein
-  Schalter nimmt Mails an oder weist sie ab, „Löschen“ entfernt sie endgültig.
-- Jede Person darf 5 Adressen haben; mehr erlaubt Stalwart in den E-Mail-Einstellungen
+- **Creating:** what for (required), optionally the website, the beginning of the address (letters, digits
+  and `_`; if empty, the mail server chooses at random) and how long it is valid (unlimited, 1 day, 1 week,
+  30 days, 1 year). The mail server makes the rest of the address.
+- **List:** address, what for, website, created, expires; a button copies the address, a
+  toggle accepts or rejects mails, “Delete” removes it for good.
+- Each person may have 5 addresses; Stalwart allows more in the email settings
   (`maxMaskedAddresses`).
-- Das geht mit jeder Ausgabe von Stalwart ab 1.1.1; ein älterer Stalwart ohne Enterprise-Lizenz
-  lehnt sie ab, und die Seite sagt das. [Mehr](architecture.md#firmenverwaltung)
+- This works with every edition of Stalwart from 1.1.1; an older Stalwart without an Enterprise license
+  rejects them, and the page says so. [More](architecture.md#firmenverwaltung)
 
-## Weitere Postfächer: Gmail, GMX, WEB.DE & Co.
+## Other mailboxes: Gmail, GMX, WEB.DE & co. { #weitere-postfacher-gmail-gmx-webde-co }
 
-Unter *Einstellungen → Weitere Postfächer* verbindet jede Person ihre anderen Adressen: Neue Mail
-kommt alle zwei Minuten in Kontext, gesendet wird als diese Adresse über den Server des Anbieters
-(damit SPF und DMARC stimmen), Antworten gehen von der Adresse, an die die Mail ging.
-[Mehr](architecture.md#weitere-postfacher)
+Under *Settings → Other mailboxes* each person connects their other addresses: new mail
+comes into Kontext every two minutes, sending happens as this address through the provider's server
+(so that SPF and DMARC are right), replies go out from the address the mail was sent to.
+[More](architecture.md#weitere-postfacher)
 
-## Anhänge, Drucken, Tastatur
+## Attachments, printing, keyboard { #anhange-drucken-tastatur }
 
-- **Vorschau** von Fotos und der ersten PDF-Seite; ein Klick öffnet sie groß.
-- **Alle herunterladen:** Hat eine Mail mehrere Anhänge, lädt der Knopf unter ihnen alle in einer
-  ZIP-Datei `<Betreff>.zip` herunter, auch am Handy. Kontext packt sie im Browser, ohne zu
-  komprimieren (PDFs, Fotos und Office-Dateien sind es schon); gleiche Namen bekommen „ (2)“.
-  Ohne ZIP64 geht das bis 4 GB, weit mehr, als eine Mail tragen kann.
-- **Als .eml speichern** im Menü „Weitere Aktionen“ lädt die ganze Mail als Datei
-  `<Betreff>.eml` herunter, so wie sie ankam: mit allen Kopfzeilen und Anhängen, etwa zum
-  Ablegen oder für den Steuerberater. Thunderbird, Outlook und Apple Mail öffnen sie.
-- **winmail.dat:** Ältere Outlook-Versionen packen ihre Anhänge in eine Datei „winmail.dat“
-  (TNEF). Kontext packt sie im Browser aus und zeigt die Dateien darin als normale Anhänge, mit
-  Vorschau, Herunterladen und „In Dokumente“. Dafür lädt Kontext sie als Blobs ins Postfach hoch
-  (Stalwart räumt nicht verwendete nach einer Weile weg). Eingebettete Outlook-Elemente bleiben
-  draußen. Geht das nicht (eine Datei, die Kontext nicht lesen kann, ein Postfach nur zum
-  Lesen), bleibt die winmail.dat selbst stehen.
+- **Preview** of photos and the first PDF page; a click opens them large.
+- **Download all:** If a mail has several attachments, the button below them downloads all of them in one
+  ZIP file `<Betreff>.zip`, also on the phone. Kontext packs them in the browser without
+  compressing (PDFs, photos and Office files already are); identical names get “ (2)”.
+  Without ZIP64 this works up to 4 GB, far more than a mail can carry.
+- **Save as .eml** in the “More actions” menu downloads the whole mail as a file
+  `<Betreff>.eml`, just as it arrived: with all headers and attachments, for example for
+  filing or for the tax advisor. Thunderbird, Outlook and Apple Mail open it.
+- **winmail.dat:** Older Outlook versions pack their attachments into a file “winmail.dat”
+  (TNEF). Kontext unpacks it in the browser and shows the files in it as normal attachments, with
+  preview, download and “Save to Documents”. For that Kontext uploads them as blobs to the mailbox
+  (Stalwart clears unused ones away after a while). Embedded Outlook items stay
+  out. If that does not work (a file Kontext cannot read, a read-only
+  mailbox), the winmail.dat itself stays.
 
-  ![Eine Mail mit winmail.dat: darunter Lieferschein-48211.pdf mit Vorschau und eine Textdatei](screenshots/winmail.png)
-- **Drucken** nur der Mail, sauber auf A4 (auch mit Strg+P); Bilder aus dem Internet kommen mit,
-  wenn sie in der Mail geladen sind.
-- **Tastaturkürzel wie in Gmail**; `?` zeigt alle.
-- **Neben der Mail** (auf breiten Bildschirmen): wer schreibt, mit Firma, nächsten Terminen,
-  letzten Mails und „Anrufen“.
+  ![A mail with winmail.dat: below it Lieferschein-48211.pdf with preview and a text file](screenshots/winmail.png)
+- **Print** only the mail, cleanly on A4 (also with Ctrl+P); images from the internet are included
+  if they are loaded in the mail.
+- **Keyboard shortcuts like in Gmail**; `?` shows them all.
+- **Next to the mail** (on wide screens): who is writing, with company, upcoming events,
+  recent mails and “Call”.

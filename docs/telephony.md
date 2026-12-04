@@ -1,166 +1,166 @@
 ---
 description: >-
-  Telefonie in Kontext: CTI für Fritzbox und Cloud-Telefonanlagen – Anrufe klingeln im Browser mit Kontakt, letzter
-  Mail und nächstem Termin, Softphone, Mailbox als Mail, Öffnungszeiten, Weitervermitteln,
-  Snom-Tischtelefone, Fax als PDF. Selbst gehostet mit Asterisk und LiveKit.
+  Telephony in Kontext: CTI for Fritzbox and cloud phone systems – calls ring in the browser with contact, latest
+  mail and next event, softphone, voicemail as mail, opening hours, call transfer,
+  Snom desk phones, fax as PDF. Self-hosted with Asterisk and LiveKit.
 ---
 
-# Telefonie (CTI)
+# Telephony (CTI)
 
-Kontext verbindet das Firmentelefon mit Mail, Kontakten und Kalender (**CTI**, Computer Telephony
-Integration): Ruft ein Kunde an, zeigt Kontext sofort, wer es ist – Kontakt, Firma, letzte Mail,
-nächster Termin – und man nimmt im Browser an, am Rechner oder am Handy. Angerufen wird mit einem
-Klick am Kontakt. Eine kleine **Telefonbox** meldet sich als IP-Telefon an deiner Fritzbox
-oder an deiner bestehenden Cloud-Telefonanlage an. Rufnummern und vorhandene Telefone bleiben
-an der Anlage eingerichtet.
+Kontext connects the company phone with mail, contacts and calendar (**CTI**, Computer Telephony
+Integration): when a customer calls, Kontext shows right away who it is – contact, company, latest mail,
+next event – and you answer in the browser, on the computer or on the phone. You call with one
+click on the contact. A small **phone box** registers as an IP phone on your Fritzbox
+or on your existing cloud phone system. Phone numbers and existing phones stay
+set up on the system.
 
-!!! note "Im Test"
-    Die Telefonie läuft beim ersten Kunden im Test. Rückmeldungen gern als
+!!! note "In testing"
+    Telephony is being tested with the first customer. Feedback is welcome as an
     [Issue](https://github.com/Speicherstadt/kontext/issues).
 
-![Ein Anruf über die Fritzbox klingelt in Kontext: Karte mit Kontakt, Firma, Nummer und letzter Mail von Petra Keller, daneben der Posteingang](screenshots/phone-call.png)
+![A call through the Fritzbox rings in Kontext: card with contact, company, number and latest mail from Petra Keller, next to it the inbox](screenshots/phone-call.png)
 
-## Bestehende Cloud-Telefonanlage
+## Existing cloud phone system { #bestehende-cloud-telefonanlage }
 
-Die Telefonbox kann sich als SIP-Endgerät einer bestehenden Telefonanlage anmelden. Rufnummern, Durchwahlen und Tischtelefone verwaltest du weiterhin in der Anlage.
+The phone box can register as a SIP device of an existing phone system. You keep managing phone numbers, extensions and desk phones in the phone system.
 
-1. Lege in der Cloud-Telefonanlage für Kontext ein eigenes SIP-Endgerät an. Weise ihm die gewünschte Rufnummer zu und lass es bei eingehenden Anrufen zusammen mit dem vorhandenen Telefon klingeln.
-2. Aktiviere in Kontext unter **Firmenverwaltung → Telefonie** die Option **Cloud-Telefonanlage**. Trage den SIP-Registrar und die Zugangsdaten des Endgeräts ein. Bei der [Easybell Cloud-Telefonanlage](https://www.easybell.de/hilfe/cloud-telefonanlage/dns-srv-umstellung/) lautet der Registrar `pbx.easybell.de`. Die Telefonbox nutzt SIP über UDP. Für einen Hostnamen ohne Port fragt sie den SIP-DNS-Eintrag (SRV) ab.
-3. Lege für jede weitere Durchwahl ein eigenes SIP-Endgerät mit eigenem Benutzernamen an. Hinterlege die Zugangsdaten unter **Weitere Rufnummern** und ordne die zuständigen Personen zu. Ihre Anrufe aus Kontext verwenden die zugeordnete Leitung.
+1. In the cloud phone system, create a separate SIP device for Kontext. Assign it the phone number you want and let it ring together with the existing phone for incoming calls.
+2. In Kontext, under **Company admin → Telephony**, turn on the option **Cloud phone system**. Enter the SIP registrar and the credentials of the device. For the [Easybell cloud phone system](https://www.easybell.de/hilfe/cloud-telefonanlage/dns-srv-umstellung/) the registrar is `pbx.easybell.de`. The phone box uses SIP over UDP. For a host name without a port it looks up the SIP DNS record (SRV).
+3. For each further extension, create a separate SIP device with its own user name. Enter the credentials under **Other numbers** and assign the people responsible. Their calls from Kontext use the assigned line.
 
-## Was man damit tut
+## What you do with it { #was-man-damit-tut }
 
-- **Anruf mit Kontext:** Bei den Personen, die klingeln sollen, erscheint eine Karte mit Name,
-  Firma, letzter Mail und nächstem Termin und „Annehmen“ – auch als Benachrichtigung auf dem
-  Gerät, wenn Kontext zu ist. Wer eine Nummer nicht im Adressbuch hat, sieht die Nummer.
-- **Annehmen im Browser oder am Tischtelefon:** Wer zuerst abnimmt, hat den Anruf. Kontext ist
-  dabei ein Softphone mit Mikrofon und Lautsprecher (WebRTC); das Gespräch bleibt offen, während
-  man zwischen Mail, Kalender und Chat wechselt.
-- **Anrufen** aus jedem Kontakt, aus der Seitenleiste neben einer Mail oder auf der Seite
-  *Telefon*; ein Tastenfeld schickt Töne für Sprachmenüs (DTMF).
-- **Anrufliste** mit angenommenen, verpassten und abgewiesenen Anrufen, Notiz am Anruf und
-  „Zurückrufen“.
-- **Letzte Anrufe am Kontakt:** Aus der Telefonliste erscheinen bis zu fünf abgeschlossene
-  Anrufe zu den hinterlegten Rufnummern. Jeder Eintrag zeigt Richtung, Zeit, Teammitglied
-  oder Ausgang und die Notiz, falls vorhanden.
-- **Anruf dokumentieren:** Die Anrufkarte zeigt die jüngste Notiz, die in der Telefonliste
-  zum Kontakt vorliegt. Während des Gesprächs kann man eine neue Notiz speichern sowie
-  eine Aufgabe oder einen Termin anlegen.
-- **Rückruf als Aufgabe:** Ein verpasster Anruf legt „Zurückrufen: …“ auf dem gewählten Board an,
-  fällig heute; sobald jemand mit der Nummer gesprochen hat, hakt sich die Aufgabe selbst ab.
+- **Calls with context:** The people who should ring see a card with name,
+  company, latest mail and next event and “Answer” – also as a notification on the
+  device when Kontext is closed. If the number is not in the address book, you see the number.
+- **Answer in the browser or on the desk phone:** Whoever picks up first has the call. Kontext
+  acts as a softphone with microphone and speaker (WebRTC); the call stays open while
+  you switch between mail, calendar and chat.
+- **Call** from any contact, from the sidebar next to a mail or on the
+  *Phone* page; a keypad sends tones for voice menus (DTMF).
+- **Call list** with answered, missed and rejected calls, a note on the call and
+  “Call back”.
+- **Recent calls on the contact:** From the call list, up to five completed
+  calls to the stored phone numbers appear. Each entry shows direction, time, team member
+  or outcome and the note, if there is one.
+- **Document a call:** The call card shows the most recent note that exists in the call list
+  for the contact. During the call you can save a new note and
+  create a task or an event.
+- **Call back as a task:** A missed call creates “Zurückrufen: …” (Call back: …) on the chosen board,
+  due today; as soon as someone has spoken with the number, the task checks itself off.
 
-## Mailbox, Öffnungszeiten, Sprachmenü
+## Voicemail, opening hours, voice menu { #mailbox-offnungszeiten-sprachmenu }
 
-- **Mailbox:** Nimmt niemand ab, spielt die Box die Ansage und nimmt eine Nachricht auf (bis zu
-  zwei Minuten). Sie kommt als **Mail mit der Aufnahme** in das gewählte Postfach und lässt sich
-  am Anruf abspielen. Ansagen spricht man direkt im Browser ein oder lädt sie hoch.
-- **Öffnungszeiten** mit Mittagspause, geschlossenen Tagen und den Feiertagen des eigenen Bundeslands mit einem Klick:
-  Außerhalb klingelt nichts, Anrufer hören die Ansage für „geschlossen“ und können eine Nachricht
-  hinterlassen. Das prüft die Box selbst, auch wenn Kontext gerade nicht erreichbar ist.
-- **Sprachmenü:** „Für den Kundendienst drücken Sie die 1 …“ – jede Taste klingelt bei ihren
-  Leuten (das Thema steht am Anruf) oder führt auf die Mailbox.
-- **Sperrliste:** „Sperren“ in der Anrufliste, auf Wunsch alle unterdrückten Nummern; die Box
-  weist sie ab, bevor etwas klingelt.
+- **Voicemail:** If nobody answers, the box plays the greeting and records a message (up to
+  two minutes). It arrives as a **mail with the recording** in the chosen mailbox and can be
+  played on the call. You record greetings directly in the browser or upload them.
+- **Opening hours** with a lunch break, closed days and the public holidays of your own federal state with one click:
+  outside them nothing rings, callers hear the “closed” greeting and can leave a
+  message. The box checks this itself, even when Kontext is not reachable at the moment.
+- **Voice menu:** “For customer service press 1 …” – each key rings its
+  people (the topic shows on the call) or leads to voicemail.
+- **Block list:** “Block” in the call list, if you like all withheld numbers; the box
+  rejects them before anything rings.
 
-## Im Gespräch
+## During a call { #im-gesprach }
 
-- **Weitervermitteln** an eine Kollegin (es klingelt bei ihr, man geht, sobald sie dran ist), an
-  eine beliebige Nummer oder an ein Telefon der Fritzbox (`**610`).
-- **Halten, Rückfrage, Dreierkonferenz:** Wartemusik für den Anrufer, eine Kollegin erst fragen,
-  dann den Anrufer zurückholen und zu dritt sprechen – oder die beiden allein lassen.
-- **Gespräche aufnehmen**, wenn die Firma es erlaubt: Die Box spielt dem Anrufer vorher einen
-  Hinweis (Einverständnis nach § 201 StGB); die Aufnahme liegt beim Anruf, sie wird nicht gemailt.
+- **Transfer** to a colleague (it rings for her, you leave as soon as she is on), to
+  any number or to a phone on the Fritzbox (`**610`).
+- **Hold, consult, three-way conference:** hold music for the caller, ask a colleague first,
+  then bring the caller back and talk as three – or leave the two alone.
+- **Record calls**, if the company allows it: the box plays a notice to the caller beforehand
+  (consent under § 201 StGB, the German Criminal Code); the recording is stored with the call, it is not mailed.
 
-## Wer klingelt wann
+## Who rings when { #wer-klingelt-wann }
 
-- **Alle gleichzeitig oder der Reihe nach** (jede Person eine Weile, dann alle), dazu auf Wunsch
-  ein **Handy**, das nach einer eingestellten Zeit mitklingelt.
-- **Durchwahlen:** weitere Nummern des Anschlusses, jede klingelt bei ihren Leuten, die mit ihr
-  auch anrufen.
-- **Präsenz:** „telefoniert“ steht im Chat an der Person; mit *Bitte nicht stören* oder *Abwesend
-  bis …* klingelt es bei den anderen (auch das eigene Tischtelefon bleibt still).
+- **Everyone at once or in turn** (each person for a while, then everyone), plus if you like
+  a **mobile phone** that rings along after a set time.
+- **Extensions:** further numbers of the line, each rings for its people, who also
+  call out with it.
+- **Presence:** “on a call” shows in the chat next to the person; with *Do not disturb* or *Away
+  until …* it rings for the others (your own desk phone stays silent too).
 
-## Geräte im Büro
+## Devices in the office { #gerate-im-buro }
 
-- **Snom-Tischtelefone** melden sich an der Box an und holen sich ihre Einstellungen selbst
-  (Provisionierung): Sie klingeln zusammen mit Kontext, erreichen sich per Kurzwahl und lassen
-  sich beim Weitervermitteln wählen.
-- **Türsprechstelle** der Fritzbox: Es klingelt in Kontext mit „Tür öffnen“ und „Sprechen“.
-- **Fax als PDF-Mail:** Eine Nummer des Anschlusses nimmt Faxe an; jedes kommt als PDF in das
-  gewählte Postfach.
-- **Notruf** (110, 112) und Kurzwahlen gehen direkt über die Fritzbox; fällt das Internet aus,
-  bleiben die Telefone an der Fritzbox.
+- **Snom desk phones** register on the box and fetch their settings themselves
+  (provisioning): they ring together with Kontext, reach each other by speed dial and can
+  be chosen when transferring.
+- **Door intercom** on the Fritzbox: it rings in Kontext with “Open door” and “Talk”.
+- **Fax as PDF mail:** A number of the line accepts faxes; each arrives as a PDF in the
+  chosen mailbox.
+- **Emergency calls** (110, 112) and speed dials go directly through the Fritzbox; if the internet goes down,
+  the phones on the Fritzbox keep working.
 
-## Auswertung
+## Statistics { #auswertung }
 
-Anrufe der letzten 30 Tage: wie viele, wie schnell angenommen, wann Anrufe verpasst wurden
-(Wochentag × Stunde), außerhalb der Öffnungszeiten, Nachrichten und wer angenommen hat.
+Calls of the last 30 days: how many, how quickly answered, when calls were missed
+(weekday × hour), outside opening hours, messages and who answered.
 
-## So funktioniert es
+## How it works { #so-funktioniert-es }
 
 ```mermaid
 flowchart LR
-  subgraph office["Büro (kein Port offen)"]
-    Fritzbox -->|"SIP im LAN"| Box["Telefonbox<br>(Asterisk + Agent)"]
-    Snom["Snom-Tischtelefone<br>(optional)"] -->|"SIP im LAN"| Box
+  subgraph office["Office (no port open)"]
+    Fritzbox -->|"SIP in the LAN"| Box["Phone box<br>(Asterisk + agent)"]
+    Snom["Snom desk phones<br>(optional)"] -->|"SIP in the LAN"| Box
   end
-  subgraph srv["Server von Kontext"]
+  subgraph srv["Kontext server"]
     Kontext["Kontext"]
     LiveKit["LiveKit + LiveKit SIP"]
   end
-  Box -->|"Steuerung (WebSocket)"| Kontext
-  Box -->|"Gespräch (SIP, RTP)"| LiveKit
-  Browser["Browser oder Handy,<br>im Büro oder unterwegs"] -->|"WebRTC"| LiveKit
+  Box -->|"Control (WebSocket)"| Kontext
+  Box -->|"Call (SIP, RTP)"| LiveKit
+  Browser["Browser or phone,<br>in the office or on the go"] -->|"WebRTC"| LiveKit
 ```
 
-**Warum muss beim Kunden kein Port offen sein?** Jede Verbindung baut die Box von innen nach außen
-auf, so wie ein Browser eine Website öffnet. Die Fritzbox lässt Antworten auf eine Verbindung, die
-von innen kam, wieder herein. Über die WebSocket-Verbindung zu Kontext, die die Box ständig offen
-hält, kommen auch die Befehle zu ihr („annehmen“, „wählen“); Kontext muss die Box also nie von
-außen erreichen. Für ein Gespräch wählt die Box LiveKit SIP auf dem Server an und schickt den Ton
-zuerst hinaus; der Server antwortet an dieselbe Adresse. Offene Ports gibt es nur auf dem Server.
+**Why does no port need to be open at the customer's site?** The box builds every connection from the inside
+out, just as a browser opens a website. The Fritzbox lets replies to a connection that
+came from the inside back in. The commands to the box (“answer”, “dial”) also come over the WebSocket
+connection to Kontext, which the box keeps open all the time; so Kontext never has to reach the box from
+outside. For a call the box dials LiveKit SIP on the server and sends the audio
+out first; the server replies to the same address. Open ports exist only on the server.
 
-**Wie geht das von überall?** Das Gespräch findet in einem Raum auf dem Server statt: Die Box holt
-den Anrufer hinein, der Browser oder das Handy tritt demselben Raum bei. Beide verbinden sich nur
-mit dem Server, nicht miteinander – deshalb ist egal, ob man im Büro, zu Hause oder unterwegs ist.
+**How does this work from anywhere?** The call takes place in a room on the server: the box brings
+the caller in, the browser or the phone joins the same room. Both only connect
+to the server, not to each other – so it does not matter whether you are in the office, at home or on the go.
 
-**Meldet sich die Box für jede Person an der Fritzbox an?** Nein, einmal je Rufnummer. Für die
-Fritzbox ist die Box ein einziges IP-Telefon; wer klingelt, wer annimmt, Weitervermitteln an
-Kollegen, Halten und Konferenz regelt Kontext selbst. Ein weiteres IP-Telefon in der Fritzbox
-braucht es nur für eine weitere Nummer (eine Durchwahl), damit die Box sieht, welche Nummer
-angerufen wurde.
+**Does the box register on the Fritzbox for each person?** No, once per phone number. To the
+Fritzbox the box is a single IP phone; who rings, who answers, transfers to
+colleagues, hold and conference are handled by Kontext itself. Another IP phone in the Fritzbox
+is only needed for another number (an extension), so the box sees which number
+was called.
 
-**Braucht man Tischtelefone?** Nein. Kontext ist selbst das Telefon, im Browser mit Headset oder am
-Handy. Tischtelefone (heute Snom) kommen dazu, wo jemand lieber einen Hörer in die Hand nimmt.
+**Do you need desk phones?** No. Kontext itself is the phone, in the browser with a headset or on the
+phone. Desk phones (Snom for now) are added where someone prefers to pick up a handset.
 
-**Und Snom-Telefone, die schon an der Fritzbox hängen?** Die klingeln weiter, weil die Fritzbox alle
-ihre Telefone klingeln lässt; Kontext sieht dann aber nur „Am Telefon angenommen“ und nicht, wer
-abgenommen hat, und kann nicht an sie weitervermitteln. Besser zieht man sie auf die Box um (in
-Kontext anlegen, in der Fritzbox löschen, siehe [Installation](installation.md#telefonie)): Dann
-klingeln sie zusammen mit Kontext, erreichen sich per Kurzwahl, lassen sich beim Weitervermitteln
-wählen, und ihre Anrufe stehen in der Liste. Läuft die Box nicht, bleiben sie still; Telefone
-direkt an der Fritzbox (etwa DECT) klingeln weiter.
+**And Snom phones that are already connected to the Fritzbox?** They keep ringing, because the Fritzbox rings all
+its phones; but Kontext then only sees “Answered on the phone” and not who
+picked up, and cannot transfer to them. It is better to move them to the box (create them in
+Kontext, delete them in the Fritzbox, see [Installation](installation.md#telefonie)): then
+they ring together with Kontext, reach each other by speed dial, can be chosen when transferring,
+and their calls are in the list. If the box is not running, they stay silent; phones
+connected directly to the Fritzbox (for example DECT) keep ringing.
 
-**Wie viele Gespräche gehen gleichzeitig?** So viele, wie der Anschluss nach draußen erlaubt – bei
-vielen Anschlüssen zwei, bei Geschäftsanschlüssen oft mehr (das steht im Vertrag). Gespräche und
-Weitervermitteln innerhalb von Kontext und zu den Tischtelefonen an der Box kosten keine Leitung.
-Weitervermitteln an eine Nummer draußen oder an ein Telefon der Fritzbox und das Handy, das
-mitklingelt, brauchen zwei freie Leitungen: die zum Anrufer und eine zweite.
+**How many calls work at the same time?** As many as the line to the outside allows – with
+many lines two, with business lines often more (that is in the contract). Calls and
+transfers within Kontext and to the desk phones on the box do not use a line.
+Transferring to an outside number or to a phone on the Fritzbox, and the mobile phone that
+rings along, need two free lines: the one to the caller and a second one.
 
-**Geht es auch ohne Fritzbox?** Die Box kann sich als SIP-Endgerät einer bestehenden
-Cloud-Telefonanlage anmelden. Getestet ist Easybell. Die Türsprechstelle setzt eine Fritzbox
-voraus. Der direkte SIP-Trunk beim Anbieter steht auf der Roadmap.
+**Does it work without a Fritzbox?** The box can register as a SIP device of an existing
+cloud phone system. Easybell has been tested. The door intercom requires a Fritzbox.
+A direct SIP trunk with the provider is on the roadmap.
 
-## Was es braucht
+## What it needs { #was-es-braucht }
 
-- eine **Fritzbox** mit IP-Telefon „Kontext“ oder eine **Cloud-Telefonanlage** mit SIP-Endgerät;
-- die **Telefonbox** im Büronetz: ein Container mit Asterisk und dem Box-Agent, auf einem
-  gebrauchten Thin Client, einem Raspberry Pi, dem Firmenserver oder einem NAS mit Docker. Sie
-  baut die Verbindung zu Kontext von innen auf, **beim Kunden ist kein Port offen**;
-- auf dem Server **LiveKit** und **LiveKit SIP** (in `compose.yaml` mit dem Profil `calls`);
-- **Tischtelefone nicht:** Ein Headset am Rechner oder das Handy reicht.
+- a **Fritzbox** with the IP phone “Kontext” or a **cloud phone system** with a SIP device;
+- the **phone box** in the office network: a container with Asterisk and the box agent, on a
+  used thin client, a Raspberry Pi, the company server or a NAS with Docker. It
+  builds the connection to Kontext from the inside, **no port is open at the customer's site**;
+- on the server **LiveKit** and **LiveKit SIP** (in `compose.yaml` with the profile `calls`);
+- **no desk phones:** a headset on the computer or the phone is enough.
 
-Einrichtung Schritt für Schritt: [Installation → Telefonie](installation.md#telefonie). Wie Box,
-Asterisk, LiveKit SIP und Kontext zusammenspielen: [Architektur → Telefonie](architecture.md#telefonie).
-Was als Nächstes kommt (SIP-Trunk direkt beim Anbieter, SIP über TLS, Warteschleife, weitere
-Tischtelefone): [Roadmap](https://github.com/Speicherstadt/kontext/blob/main/ROADMAP.md).
+Setup step by step: [Installation → Telephony](installation.md#telefonie). How the box,
+Asterisk, LiveKit SIP and Kontext work together: [Architecture → Telephony](architecture.md#telefonie).
+What comes next (SIP trunk directly with the provider, SIP over TLS, call queue, more
+desk phones): [Roadmap](https://github.com/Speicherstadt/kontext/blob/main/ROADMAP.md).

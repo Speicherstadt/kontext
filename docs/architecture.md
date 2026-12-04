@@ -1,2874 +1,2825 @@
 ---
 description: >-
-  Wie Kontext aufgebaut ist: die React-App, der Kontext-Server (Bun, Hono, Better Auth, SQLite),
-  Stalwart über JMAP, Caddy, LiveKit, die Telefonbox und Schreibzeug – und wie jede Funktion
-  darauf gebaut ist.
+  How Kontext is built: the React app, the Kontext server (Bun, Hono, Better Auth, SQLite),
+  Stalwart via JMAP, Caddy, LiveKit, the phone box and Schreibzeug – and how each feature
+  is built on top of them.
 ---
 
-# Architektur
+# Architecture
 
 ```mermaid
 flowchart LR
-  Browser["Browser / Handy<br>Kontext (React-SPA)"] -->|HTTPS| Caddy
-  Caddy -->|"App, /api, /jmap, /mcp, WKD"| Server["Kontext-Server<br>(Bun, Hono, Better Auth)"]
-  Agenten["KI-Agenten (MCP)"] -->|"/mcp, OAuth"| Caddy
-  Server -->|"JMAP mit Token"| Stalwart
-  Server --> SQLite[("Sitzungen, Aufgaben, Chat, Telefonie")]
-  Caddy -->|"/rtc"| LiveKit["LiveKit<br>(Anrufe)"]
-  Browser -.->|"Ton und Bild<br>UDP 7882, TCP 7881"| LiveKit
+  Browser["Browser / phone<br>Kontext (React SPA)"] -->|HTTPS| Caddy
+  Caddy -->|"App, /api, /jmap, /mcp, WKD"| Server["Kontext server<br>(Bun, Hono, Better Auth)"]
+  Agenten["AI agents (MCP)"] -->|"/mcp, OAuth"| Caddy
+  Server -->|"JMAP with token"| Stalwart
+  Server --> SQLite[("Sessions, tasks, chat, telephony")]
+  Caddy -->|"/rtc"| LiveKit["LiveKit<br>(calls)"]
+  Browser -.->|"Audio and video<br>UDP 7882, TCP 7881"| LiveKit
   LiveKit -->|Webhooks| Server
-  Box["Telefonbox im Büro<br>(Asterisk + Agent)"] -->|"WebSocket"| Server
+  Box["Phone box in the office<br>(Asterisk + agent)"] -->|"WebSocket"| Server
   Box -->|"SIP, RTP"| SIP["LiveKit SIP"] --> LiveKit
-  Caddy -->|"dokumente.firma.de"| Schreibzeug["Schreibzeug<br>(Dokumente)"]
+  Caddy -->|"dokumente.firma.de"| Schreibzeug["Schreibzeug<br>(documents)"]
   Schreibzeug -->|"OpenID Connect"| Server
-  Caddy -->|"/dav, /.well-known (außer OAuth und WKD)"| Stalwart
-  Clients["Mailprogramme, Handys"] -->|"IMAP, SMTP, CalDAV, CardDAV"| Stalwart
-  Internet["andere Mailserver"] -->|SMTP 25| Stalwart
-  Stalwart --> Daten[("RocksDB-Volume")]
-  Daten -->|Restic, nachts| S3[("S3 mit Object Lock")]
+  Caddy -->|"/dav, /.well-known (except OAuth and WKD)"| Stalwart
+  Clients["Mail programs, phones"] -->|"IMAP, SMTP, CalDAV, CardDAV"| Stalwart
+  Internet["other mail servers"] -->|SMTP 25| Stalwart
+  Stalwart --> Daten[("RocksDB volume")]
+  Daten -->|Restic, nightly| S3[("S3 with Object Lock")]
 ```
 
-## Die Teile
+## The parts { #die-teile }
 
-- **Stalwart** (Community Edition, AGPL, Version 1.2; Enterprise mit Lizenz geht genauso, siehe
-  [Firmenverwaltung](#firmenverwaltung)) ist Mail-, Kalender- und Kontaktserver in
-  einem. Seit 0.16 liegt die ganze Konfiguration in seiner Datenbank; auf der Platte steht nur
-  `config.json` mit dem Speicherort.
-- **Kontext** ist eine Single-Page-App. Sie spricht [JMAP](https://jmap.io): Mail (RFC 8621),
-  Kalender (JSCalendar) und Kontakte (JSContact) über dieselbe Schnittstelle, Push über den
-  Event-Stream.
-- **Der Kontext-Server** (Bun, Hono, Better Auth, SQLite) liefert die App aus, kümmert sich um
-  die Anmeldung und reicht JMAP an Stalwart durch. Dabei setzt er den Stalwart-Token der Sitzung
-  ein; der Browser kennt weder Passwort noch Token. Weil alle Anmeldungen von seiner einen
-  Adresse kommen, bremst er das Raten selbst (10 Fehlversuche je Anmeldename in 15 Minuten, auch
-  für CalDAV; „jonas“ und „jonas@firma.de“ zählen zusammen, und dasselbe falsche Passwort noch
-  einmal zählt nicht neu – ein Handy mit altem Passwort sperrt so kein ganzes Büro) und steht in Stalwart unter den erlaubten IPs, sonst würde Stalwart ihn sperren.
-  Eine Sitzung endet nur, wenn Stalwart den Refresh-Token ablehnt, nicht wenn es gerade nicht
-  antwortet. Was mit dem Sitzungs-Cookie etwas ändert (POST, PUT, PATCH, DELETE), muss von
-  Kontexts eigenen Seiten kommen (`Sec-Fetch-Site`, sonst `Origin`; `server/csrf.ts`) – sonst
-  könnte eine Seite unter derselben Domain, etwa Schreibzeug, mit dem Cookie Anfragen schicken.
-  Kein fremder Rahmen darf Kontext zeigen (`frame-ancestors 'self'`). `server/app.ts` setzt den
-  Server zusammen; die Teile (Anmeldung, Firmenverwaltung, Anrufe, Aufgaben, Agenten …) verdrahtet
-  je eine Datei in `server/wiring/`.
-- **Caddy** holt das Zertifikat und leitet alles an den Server weiter, CalDAV/CardDAV für
-  Mailprogramme direkt an Stalwart (`/dav/cal`, `/dav/card` …, `/.well-known/caldav` und
-  `carddav`); der Rest von `/dav` sind Kontexts Aufgabenlisten. Unter `mta-sts.<domain>` liefert
-  er Stalwarts MTA-STS-Richtlinie aus, unter `openpgpkey.<domain>` Kontexts WKD.
-- **LiveKit** (Apache 2.0, optional) trägt die [Anrufe](#anrufe) im Chat: ein SFU, der Ton, Bild
-  und geteilte Bildschirme zwischen den Browsern verteilt.
-- **Die Telefonbox** (optional, `box/`) steht im Büro des Kunden: Asterisk und ein kleiner Agent,
-  die sich als IP-Telefon an der Fritzbox anmelden und Anrufe über **LiveKit SIP** in Kontext
-  bringen (siehe [Telefonie](#telefonie)).
-- **Schreibzeug** (optional) ist das Modul [Dokumente](#dokumente), ein eigener Dienst unter einer
-  eigenen Adresse; Kontext ist sein Anmeldeanbieter.
+- **Stalwart** (Community Edition, AGPL, version 1.2; Enterprise with a license works the same way, see
+  [Company admin](#firmenverwaltung)) is mail, calendar and contacts server in
+  one. Since 0.16 the whole configuration lives in its database; on disk there is only
+  `config.json` with the storage location.
+- **Kontext** is a single-page app. It speaks [JMAP](https://jmap.io): mail (RFC 8621),
+  calendar (JSCalendar) and contacts (JSContact) over the same interface, push over the
+  event stream.
+- **The Kontext server** (Bun, Hono, Better Auth, SQLite) serves the app, handles
+  sign-in and passes JMAP through to Stalwart. In doing so it inserts the session's Stalwart token;
+  the browser knows neither password nor token. Because all sign-ins come from its single
+  address, it throttles guessing itself (10 failed attempts per login name in 15 minutes, also
+  for CalDAV; “jonas” and “jonas@firma.de” count together, and the same wrong password again
+  does not count anew – so a phone with an old password does not lock out a whole office) and is on Stalwart's list of allowed IPs, otherwise Stalwart would ban it.
+  A session ends only when Stalwart rejects the refresh token, not when it happens not to
+  respond. Anything that changes something with the session cookie (POST, PUT, PATCH, DELETE) must come from
+  Kontext's own pages (`Sec-Fetch-Site`, otherwise `Origin`; `server/csrf.ts`) – otherwise
+  a page under the same domain, such as Schreibzeug, could send requests with the cookie.
+  No foreign frame may show Kontext (`frame-ancestors 'self'`). `server/app.ts` assembles the
+  server; the parts (sign-in, company admin, calls, tasks, agents …) are each wired up
+  by one file in `server/wiring/`.
+- **Caddy** gets the certificate and forwards everything to the server, CalDAV/CardDAV for
+  mail programs directly to Stalwart (`/dav/cal`, `/dav/card` …, `/.well-known/caldav` and
+  `carddav`); the rest of `/dav` is Kontext's task lists. Under `mta-sts.<domain>` it serves
+  Stalwart's MTA-STS policy, under `openpgpkey.<domain>` Kontext's WKD.
+- **LiveKit** (Apache 2.0, optional) carries the [calls](#anrufe) in the chat: an SFU that distributes audio, video
+  and shared screens between the browsers.
+- **The phone box** (optional, `box/`) sits in the customer's office: Asterisk and a small agent
+  that register with the Fritzbox as an IP phone and bring calls into Kontext via **LiveKit SIP**
+  (see [Telephony](#telefonie)).
+- **Schreibzeug** (optional) is the [Documents](#dokumente) module, a separate service at its
+  own address; Kontext is its identity provider.
 
-## Gemeinsame Postfächer
+## Shared mailboxes { #gemeinsame-postfacher }
 
-Ein gemeinsames Postfach ist in Stalwart eine **Gruppe** mit eigener Adresse. Jedes Mitglied sieht
-die Gruppe als zusätzliches Konto in seiner JMAP-Session (`isPersonal: false`) – mit Ordnern,
-Mails und einer Absenderadresse. Kontext zeigt diese Konten unter „Postfächer“; wer dort
-antwortet, schreibt automatisch als info@. Als Absendername steht dann die Person und das
-Postfach, etwa „Jonas Weber (Weber Haustechnik)“ – so sieht der Kunde und im gemeinsamen
-Gesendet-Ordner jeder Kollege, wer geantwortet hat.
+In Stalwart a shared mailbox is a **group** with its own address. Every member sees
+the group as an additional account in their JMAP session (`isPersonal: false`) – with folders,
+mails and a sender address. Kontext shows these accounts under “Mailboxes”; whoever
+replies there automatically writes as info@. The sender name then shows the person and the
+mailbox, e.g. “Jonas Weber (Weber Haustechnik)” – so the customer, and every colleague in the shared
+Sent folder, can see who replied.
 
-Die Rechte am gemeinsamen Postfach:
+The rights to a shared mailbox:
 
-| Stufe                | In Stalwart                                                    | In Kontext                                                   |
+| Level                | In Stalwart                                                    | In Kontext                                                   |
 | -------------------- | -------------------------------------------------------------- | ------------------------------------------------------------- |
-| **Verwalten**        | Mitglied der Gruppe                                            | alles, Senden als info@                                       |
-| **Lesen und senden** | Mitglied der Gruppe (Stalwart trennt das nicht weiter)         | wie Verwalten                                                 |
-| **Nur lesen**        | Ordner per `shareWith` geteilt (`mayReadItems`, `maySetSeen`) | lesen; Archivieren, Löschen, Verschieben fehlen; Antworten vom eigenen Konto |
+| **Manage**           | Member of the group                                            | everything, send as info@                                     |
+| **Read and send**    | Member of the group (Stalwart does not distinguish further)    | like Manage                                                   |
+| **Read only**        | Folders shared via `shareWith` (`mayReadItems`, `maySetSeen`) | read; archive, delete, move are missing; replies from your own account |
 
-Kontext richtet die Werkzeugleiste nach den `myRights` des Ordners. Wer keine Absenderadresse
-im Postfach hat (Stalwart gibt Identitäten nur Mitgliedern), antwortet vom eigenen Konto; die
-Antwort liegt dann im eigenen Gesendet-Ordner. Beide Stufen setzt die Firmenverwaltung; „Nur
-lesen“ teilt dabei alle vorhandenen Ordner des Postfachs (später angelegte Ordner nicht).
+Kontext adapts the toolbar to the folder's `myRights`. Anyone without a sender address
+in the mailbox (Stalwart gives identities only to members) replies from their own account; the
+reply then lands in their own Sent folder. The company admin sets both levels; “Read
+only” shares all existing folders of the mailbox (not folders created later).
 
-Stalwart führt die Adressen der Gruppen, in denen man Mitglied ist, auch als Identitäten des
-eigenen Kontos. Eine Mail, die im eigenen Postfach als info@ geschrieben wird, schickt Kontext
-trotzdem über das Konto der Gruppe (`src/lib/send-route.ts`): `EmailSubmission/set` liest
-Identität und Mail aus dem Konto der Anfrage, und `onSuccessUpdateEmail` wird zu einem
-`Email/set` im selben Konto (`crates/jmap/src/submission/set.rs`) – Entwürfe und Gesendet von
-info@ erreicht nur eine Einreichung in info@, mit dessen Identität. Mitglieder dürfen das
-(`assert_is_member` in `crates/jmap/src/api/request.rs`). Hochgeladene Dateien gehen mit, denn
-Stalwart prüft den Zugriff auf einen Blob am Anmeldenden, nicht am Konto
-(`crates/jmap/src/blob/download.rs`). Ein Entwurf kann nicht zwischen Konten wandern: Wechselt der
-Absender, schreibt die nächste Speicherung ihn im neuen Konto und löscht danach den alten
-(`src/features/mail/draft-place.ts`). Liefert das Konto der Gruppe keine Identitäten oder fehlen
-ihm Entwürfe oder Gesendet, bleibt die Mail im eigenen Konto.
+Stalwart also lists the addresses of the groups you are a member of as identities of your
+own account. Kontext nevertheless sends a mail written as info@ in your own mailbox
+through the group's account (`src/lib/send-route.ts`): `EmailSubmission/set` reads
+identity and mail from the request's account, and `onSuccessUpdateEmail` becomes an
+`Email/set` in the same account (`crates/jmap/src/submission/set.rs`) – only a submission in info@,
+with its identity, reaches info@'s Drafts and Sent. Members are allowed to do that
+(`assert_is_member` in `crates/jmap/src/api/request.rs`). Uploaded files come along, because
+Stalwart checks access to a blob against the signed-in user, not the account
+(`crates/jmap/src/blob/download.rs`). A draft cannot move between accounts: if the
+sender changes, the next save writes it in the new account and then deletes the old one
+(`src/features/mail/draft-place.ts`). If the group's account returns no identities or lacks
+Drafts or Sent, the mail stays in your own account.
 
-„Gesendete Mails ablegen“ (`src/lib/sent-copy.ts`) hält der Kontext-Server je Gruppe in
-`company_setting` (Schlüssel `sentCopies`, nur abweichend vom Standard `group`); jeder
-Angemeldete liest es über `GET /api/company/sent-copies`, die Firmenverwaltung setzt es mit
-`PATCH /api/company/mailboxes/:id` (`sentCopy`). Bei `sender` geht eine Mail aus dem eigenen
-Postfach über das eigene Konto und dessen Identität – der Absendername ist dann der der
-Identität, denn „Person (Postfach)“ gehört zu Mails, die im Gesendet des Postfachs liegen. Im
-gemeinsamen Postfach selbst bleibt es beim Konto der Gruppe: wer dort schreibt, arbeitet bewusst
-im Postfach. Bei `both` kopiert die App die Mail gleich nach der Einreichung mit `Email/copy`
-(RFC 8621 §4.7, `crates/jmap/src/email/copy.rs`) in den eigenen Gesendet-Ordner, gelesen und
-mit einem verborgenen Schlüsselwort, das auf die Mail im Postfach zeigt
-(`src/jmap/sent-copy.ts`). Sofort statt erst beim tatsächlichen Versand, weil eine
-zurückgehaltene Mail („Rückgängig“, „Später senden“) schon im Gesendet des Postfachs liegt und
-die App nach Stunden nicht mehr offen sein muss; nimmt man sie zurück, löscht `take-back.ts` die
-Kopie über dieses Schlüsselwort, das Stalwart sofort aus seinem Cache beantwortet (eine Suche
-nach der Message-ID wartet auf den Suchindex). Scheitert die Kopie, ist die Mail trotzdem
-gesendet; die App sagt es nur.
+“Keep sent mails” (`src/lib/sent-copy.ts`) is kept by the Kontext server per group in
+`company_setting` (key `sentCopies`, only when different from the default `group`); every
+signed-in user reads it via `GET /api/company/sent-copies`, the company admin sets it with
+`PATCH /api/company/mailboxes/:id` (`sentCopy`). With `sender`, a mail from your own
+mailbox goes through your own account and its identity – the sender name is then that of the
+identity, because “Person (Mailbox)” belongs to mails that sit in the mailbox's Sent. In the
+shared mailbox itself it stays with the group's account: whoever writes there is deliberately working
+in the mailbox. With `both`, the app copies the mail right after submission with `Email/copy`
+(RFC 8621 §4.7, `crates/jmap/src/email/copy.rs`) into your own Sent folder, marked read and
+with a hidden keyword that points to the mail in the mailbox
+(`src/jmap/sent-copy.ts`). Immediately rather than at actual sending, because a
+held-back mail (“Undo”, “Schedule send”) already sits in the mailbox's Sent and
+the app need not still be open hours later; if you take it back, `take-back.ts` deletes the
+copy via this keyword, which Stalwart answers immediately from its cache (a search
+for the Message-ID waits for the search index). If the copy fails, the mail is still
+sent; the app just says so.
 
-Der Server (Aufgaben, Kategorien, Textbausteine, Chat, DAV) liest die Stufe nicht aus `isReadOnly`
-der Session: Stalwart (0.16 wie 1.0) schickt jedes weitere Konto mit `isReadOnly: false` und `isPersonal:
-false`, auch das einer Kollegin, die nur ein Adressbuch teilt. Mitglied einer Gruppe ist, bei
-wessen Konto Stalwart `mayCreateCalendar` (bzw. `mayCreateAddressBook`) setzt; für alle anderen
-fragt `server/account-rights.ts` per `Mailbox/get` die Ordner ab: ohne Ordner kein Postfach,
-schreiben darf, wem der Posteingang `mayAddItems` gibt.
+The server (tasks, categories, snippets, chat, DAV) does not read the level from the session's `isReadOnly`:
+Stalwart (0.16 as well as 1.0) sends every additional account with `isReadOnly: false` and `isPersonal:
+false`, even that of a colleague who only shares an address book. A member of a group is anyone
+for whose account Stalwart sets `mayCreateCalendar` (or `mayCreateAddressBook`); for everyone else
+`server/account-rights.ts` queries the folders via `Mailbox/get`: no folders, no mailbox;
+write access goes to whoever the inbox gives `mayAddItems`.
 
-### Eigene Adressen
+### Own addresses { #eigene-adressen }
 
-Stalwart legt je Adresse eines Kontos, Hauptadresse und Aliase, eine Identität an
-(`crates/jmap/src/identity/get.rs`) und führt dabei auch alle Adressen der Gruppen, in denen man
-Mitglied ist (`build_account_info` in `crates/common/src/cache/principals.rs`). Die eigenen Adressen
-eines Postfachs sind darum seine Identitäten ohne die der gemeinsamen Postfächer
-(`src/lib/own-addresses.ts`, `src/mail-core/own-addresses.ts`). Hat das eigene Postfach mehr als
-eine, heißt es nach der Person (Name der Identität der Hauptadresse, in Stalwart die
-Kontobeschreibung).
+Stalwart creates one identity per address of an account, main address and aliases
+(`crates/jmap/src/identity/get.rs`), and in doing so also lists all addresses of the groups you
+are a member of (`build_account_info` in `crates/common/src/cache/principals.rs`). The own addresses
+of a mailbox are therefore its identities without those of the shared mailboxes
+(`src/lib/own-addresses.ts`, `src/mail-core/own-addresses.ts`). If your own mailbox has more than
+one, it is named after the person (name of the main address's identity, in Stalwart the
+account description).
 
-An welche eigene Adresse eine Mail ging, liest Kontext aus An und Cc; steht dort keine, aus
-`Delivered-To`, das Stalwart bei der Zustellung setzt (`crates/email/src/message/ingest.rs`,
-`addDeliveredToHeader`, standardmäßig an). Ein Alias bleibt dort stehen, eine Plus-Adresse löst
-Stalwart vorher zur Adresse davor auf (`rcpt_resolve` in `crates/common/src/network/mta.rs`); in An
-und Cc schneidet Kontext den Zusatz selbst ab (RFC 5233). Die Liste lädt dafür `cc` und
-`header:Delivered-To:asText:all` (alle, oberste zuerst, RFC 8621 §4.1.3) mit
-(`SUMMARY_PROPERTIES` in `src/jmap/mail.ts`). Antworten und Weiterleiten starten mit der
-Identität dieser Adresse (`startingIdentity` in `src/features/mail/composer-fill.ts`).
+Kontext reads which own address a mail went to from To and Cc; if none is there, from
+`Delivered-To`, which Stalwart sets on delivery (`crates/email/src/message/ingest.rs`,
+`addDeliveredToHeader`, on by default). An alias stays there as it is; Stalwart resolves a plus address
+beforehand to the address before the plus (`rcpt_resolve` in `crates/common/src/network/mta.rs`); in To
+and Cc Kontext cuts off the suffix itself (RFC 5233). For this the list also loads `cc` and
+`header:Delivered-To:asText:all` (all, topmost first, RFC 8621 §4.1.3)
+(`SUMMARY_PROPERTIES` in `src/jmap/mail.ts`). Reply and forward start with the
+identity of this address (`startingIdentity` in `src/features/mail/composer-fill.ts`).
 
-### Mails zuweisen
+### Assigning mails { #mails-zuweisen }
 
-In einem gemeinsamen Postfach gibt „Zuweisen“ eine Mail einer Person und hakt sie als erledigt
-ab. Gespeichert wird das an der Mail selbst, als gemeinsame **JMAP Object Metadata**
-(draft-ietf-jmap-metadata, neu in Stalwart 1.0): unter Kontexts Namensraum
-`kontext.firsttris.github.io` stehen `assignee` (die Principal-Id der Person, in Stalwart zugleich
-ihre Konto-Id) und `state: "done"`. Ein Herstellername in Domain-Form braucht Stalwart für eigene
-Namensräume (`crates/types/src/metadata/registry.rs`); in einen Namensraum hinein patcht es erst,
-wenn er besteht, darum schreibt Kontext immer den ganzen (`src/lib/assignment.ts`).
+In a shared mailbox, “Assign” gives a mail to a person and checks it off as done.
+This is stored on the mail itself, as shared **JMAP Object Metadata**
+(draft-ietf-jmap-metadata, new in Stalwart 1.0): under Kontext's namespace
+`kontext.firsttris.github.io` are `assignee` (the person's principal id, in Stalwart also
+their account id) and `state: "done"`. Stalwart requires a vendor name in domain form for custom
+namespaces (`crates/types/src/metadata/registry.rs`); it only patches into a namespace once
+it exists, which is why Kontext always writes the whole one (`src/lib/assignment.ts`).
 
-Alle Mitglieder sehen den Wert (Email/get mit `metadata/kontext.firsttris.github.io`), und
-`Email/changes` meldet ihn wie jede Änderung, also kommt er per Push in die anderen Fenster. Die
-Filter fragt Stalwart selbst ab (`crates/jmap/src/email/query.rs`): „Mir zugewiesen“ ist
-`metadataTextEquals` auf `assignee` mit der eigenen Id und nicht erledigt, „Offen“ alles nicht
-Erledigte. Die Zuweisung liegt bei der Mail, also auch im Backup und beim Umzug des Postfachs;
-Kontext braucht keine eigene Tabelle dafür. Im eigenen Postfach gibt es weder Menü noch Filter.
-Wieder vorgelegte Mails stehen in diesen beiden Filtern nicht oben angeheftet, sie gehören ja
-irgendwem. Schreiben darf die Zuweisung nur, wem der Ordner `maySetMetadata` gibt; „Nur lesen“
-gibt das nicht, darum fehlt dort das Menü.
+All members see the value (Email/get with `metadata/kontext.firsttris.github.io`), and
+`Email/changes` reports it like any change, so it reaches the other windows via push. Stalwart
+evaluates the filters itself (`crates/jmap/src/email/query.rs`): “Assigned to me” is
+`metadataTextEquals` on `assignee` with your own id and not done, “Open” is everything not
+done. The assignment lives with the mail, so also in the backup and when the mailbox is migrated;
+Kontext needs no table of its own for it. In your own mailbox there is neither menu nor filter.
+Resurfaced mails are not pinned to the top in these two filters, since they belong to
+someone. Only those whose folder gives them `maySetMetadata` may write the assignment; “Read only”
+does not give it, which is why the menu is missing there.
 
-Das Menü bietet nur die Mitglieder des Postfachs an, dazu wer die Mail gerade hat. JMAP nennt
-die Mitglieder einer Gruppe nicht (der Principal hat keine, `crates/jmap-proto/src/object/principal.rs`),
-darum liest der Kontext-Server sie mit seinem Stalwart-Schlüssel: `GET /api/company/mailbox-members`
-gibt jedem Angemeldeten die Mitglieder der Postfächer, in denen er selbst Mitglied ist, ohne
-gesperrte Konten (`server/company/mailbox-members.ts`). Fehlt die Antwort, etwa ohne Firmenverwaltung, bietet das
-Menü alle Personen der Firma an.
+The menu offers only the members of the mailbox, plus whoever currently has the mail. JMAP does not name
+the members of a group (the principal has none, `crates/jmap-proto/src/object/principal.rs`),
+so the Kontext server reads them with its Stalwart key: `GET /api/company/mailbox-members`
+gives every signed-in user the members of the mailboxes they are a member of themselves, without
+disabled accounts (`server/company/mailbox-members.ts`). If the response is missing, e.g. without company admin, the
+menu offers all people in the company.
 
-### Verschieben zwischen Postfächern
+### Moving between mailboxes { #verschieben-zwischen-postfachern }
 
-„Verschieben nach …“ zeigt die Ordner aller Postfächer, nach Postfach gruppiert, das der Mail
-zuerst (`src/lib/move-targets.ts`); Ordner ohne `mayAddItems` fehlen. Innerhalb eines Kontos
-ändert die App `mailboxIds` (`Email/set`). In ein anderes Konto – etwa von info@ in den eigenen
-Ordner „Steuerberater“ – geht es mit `Email/copy` und `onSuccessDestroyOriginal` (RFC 8620 §5.4,
-RFC 8621 §4.7): Stalwart legt die Mail dort an und löscht sie hier im selben Request. Die Kopie
-übernimmt Stichwörter und Datum nur, wenn man sie mitschickt; die App schickt `keywords` und
-`receivedAt` mit, damit gelesen und markiert erhalten bleiben.
+“Move to …” shows the folders of all mailboxes, grouped by mailbox, the mail's own
+first (`src/lib/move-targets.ts`); folders without `mayAddItems` are missing. Within one account
+the app changes `mailboxIds` (`Email/set`). Into another account – e.g. from info@ into your own
+folder “Steuerberater” (tax advisor) – it uses `Email/copy` with `onSuccessDestroyOriginal` (RFC 8620 §5.4,
+RFC 8621 §4.7): Stalwart creates the mail there and deletes it here in the same request. The copy
+only takes over keywords and date if you send them along; the app sends `keywords` and
+`receivedAt` so that read and flagged state are preserved.
 
-Mit der Maus geht dasselbe: eine Zeile der Liste auf einen Ordner oder ein Postfach in der
-Seitenleiste ziehen (`src/features/mail/mail-drag.ts`, HTML-Drag-and-Drop). Ziehen lassen sich
-nur Mails aus Ordnern mit `mayRemoveItems`; auf dem Handy bleibt das Menü.
+The mouse does the same: drag a row of the list onto a folder or a mailbox in the
+sidebar (`src/features/mail/mail-drag.ts`, HTML drag and drop). Only mails from folders with
+`mayRemoveItems` can be dragged; on the phone the menu remains.
 
-Damit man sieht, wo eine Mail liegt, steht über dem Betreff „Gemeinsames Postfach info@…“ (bei
-übergebenen und per [Vertretung](#vertretung) freigegebenen Postfächern „Postfach von …“), das Etikett in „Alle Posteingänge“ trägt das
-Gruppen-Symbol, und die Seitenleiste nennt die Ordner eines gemeinsamen Postfachs „Ordner von
-info@“.
+So you can see where a mail lives, “Shared mailbox info@…” appears above the subject (for
+handed-over mailboxes and those released via [deputy](#vertretung), “Mailbox of …”), the label in “All inboxes” carries the
+group icon, and the sidebar calls the folders of a shared mailbox “info@'s
+folders”.
 
-## Bilder aus dem Internet
+## Images from the internet { #bilder-aus-dem-internet }
 
-Bilder aus dem Internet verraten dem Absender, dass die Mail geöffnet wurde. Die Mail zeigt sie
-erst auf Wunsch („Laden“); „Immer von …“ merkt sich den Absender auf dem Kontext-Server
-(`image_senders`, `/api/image-senders`, je Person auf allen Geräten). Erlaubt werden Adressen,
-ganze Domains (`@firma.de`) und auf Wunsch alle Absender aus den eigenen Kontakten
-(`@contacts`), in den Einstellungen unter „Passwort und Sicherheit“. Sofort geladen wird nur, wenn
-die Mail wirklich vom Absender kommt (`src/lib/remote-images.ts`): Eine Mail von außen muss für
-dessen Domain bestätigt sein (DMARC, oder SPF/DKIM passend); eine ohne jede Prüfung
-(importiert, von Kolleginnen) zählt mit, eine durchgefallene nie – ein gefälschter Absender
-schaltet keine Bilder frei.
+Images from the internet tell the sender that the mail was opened. The mail shows them
+only on request (“Load”); “Always from …” remembers the sender on the Kontext server
+(`image_senders`, `/api/image-senders`, per person on all devices). Allowed are addresses,
+whole domains (`@firma.de`) and, on request, all senders from your own contacts
+(`@contacts`), in the settings under “Password and security”. Images load immediately only if
+the mail really comes from the sender (`src/lib/remote-images.ts`): a mail from outside must be verified for
+the sender's domain (DMARC, or matching SPF/DKIM); one without any check
+(imported, from colleagues) counts, one that failed never does – a forged sender
+does not unlock images.
 
-Blockiert heißt: `sanitizeMailHtml` (`src/lib/html.ts`, CSS in `src/lib/mail-css.ts`) entfernt
-jede Adresse, die der Browser abrufen würde – `src`, `background`, `poster`, `href` von
-SVG-Bildern, auch `//host/…`, und in CSS `url(…)` und Adressen in `image-set(…)` oder in eigenen
-Eigenschaften (`--u: "…"`) in `style`-Attributen, in allen anderen Attributen, die CSS sein
-können (SVG: `fill`, `mask` …), und in `<style>`; `@import` fällt ganz weg – und zählt sie für
-„Laden“. Das CSS wird dafür so zerlegt, wie der Browser es liest (CSS Syntax 3,
-`src/lib/css-tokens.ts`: Kommentare, Escapes, offene `url(` am Ende), die Adressen so, wie der
-URL-Parser sie liest (Tabs und Steuerzeichen fallen weg). Was nichts abruft, bleibt Zeichen für
-Zeichen, wie es war: eingebettete Bilder und Schriften (`cid:`, `data:`), Text wie
-`content: "https://…"`; sind die Bilder erlaubt, auch alle Attribute außer `style`. Dahinter
-verbietet eine Content-Security-Policy im Dokument des Rahmens (`mailDocument`) das Laden von
-außen, bis die Bilder erlaubt sind; die Druckseite (`src/lib/print.ts`) verbietet es immer.
+Blocked means: `sanitizeMailHtml` (`src/lib/html.ts`, CSS in `src/lib/mail-css.ts`) removes
+every address the browser would fetch – `src`, `background`, `poster`, `href` of
+SVG images, also `//host/…`, and in CSS `url(…)` and addresses in `image-set(…)` or in custom
+properties (`--u: "…"`) in `style` attributes, in all other attributes that can be
+CSS (SVG: `fill`, `mask` …), and in `<style>`; `@import` is dropped entirely – and counts them for
+“Load”. For this the CSS is tokenized the way the browser reads it (CSS Syntax 3,
+`src/lib/css-tokens.ts`: comments, escapes, open `url(` at the end), the addresses the way the
+URL parser reads them (tabs and control characters are dropped). Whatever fetches nothing stays character for
+character as it was: embedded images and fonts (`cid:`, `data:`), text such as
+`content: "https://…"`; once the images are allowed, also all attributes except `style`. Behind that,
+a Content Security Policy in the frame's document (`mailDocument`) forbids loading from
+outside until the images are allowed; the print page (`src/lib/print.ts`) always forbids it.
 
-## Zustellbestätigung
+## Delivery receipt { #zustellbestatigung }
 
-Ein Zustellbericht (DSN) kommt vom Mailserver, nicht vom Empfänger (`src/lib/envelope.ts`,
+A delivery status notification (DSN) comes from the mail server, not from the recipient (`src/lib/envelope.ts`,
 `src/lib/dsn.ts`, `src/jmap/delivery-reports.ts`, `src/features/mail/delivery-reports.tsx`):
 
-- **Anfordern:** Mit dem Schalter in „Neue Mail“ bekommt die `EmailSubmission` einen eigenen
-  `envelope` (RFC 8621 §7): jeder Empfänger aus An, Cc und Bcc mit `NOTIFY=SUCCESS,FAILURE`,
-  `mailFrom` mit `RET=HDRS` (der Bericht bringt nur die Kopfzeilen zurück) und `ENVID` (RFC 3461).
-  Die Mail bekommt ihre `Message-ID` von Kontext; deren lokaler Teil ist die `ENVID`. Zusammen mit
-  „Rückgängig“ oder „Später senden“ steht `HOLDFOR`/`HOLDUNTIL` daneben.
-- **Stalwart 0.16:** nimmt die Parameter an und gibt sie an seine SMTP-Sitzung weiter
-  (`crates/jmap/src/submission/set.rs`); die Warteschlange schreibt den Bericht
-  (`crates/smtp/src/queue/dsn.rs`) – auch bei Zustellung im eigenen Server, mit
-  `Original-Envelope-Id` und den Kopfzeilen der Mail als `message/rfc822`. `dsnBlobIds` der
-  `EmailSubmission` bleibt leer; Kontext sucht die Berichte deshalb unter den Mails.
-- **Sehen:** Ob eine gesendete Mail einen Bericht angefordert hat, steht in ihrer
-  `EmailSubmission` (`EmailSubmission/query` mit `emailIds`). Gesucht wird nach Mails ab dem
-  Senden mit ihrem Betreff (Stalwart indiziert die zurückgegebenen Kopfzeilen, nicht den
-  Statusteil), seitenweise zu 50 bis zu 1000 Mails – ein Fehlerbericht kann Tage später kommen,
-  nach vielen Mails mit denselben Wörtern; behalten wird, was ein `multipart/report; report-type=delivery-status` ist und
-  dessen `Original-Envelope-Id` passt. Ein Bericht selbst zeigt oben seinen
-  `message/delivery-status`-Teil (RFC 3464) lesbar: je Empfänger zugestellt, nicht zugestellt,
-  verzögert oder ohne Bestätigung weitergereicht, die Zeit und den `Diagnostic-Code`; der Teil
-  steht nicht mehr unter den Anhängen.
-- **Grenzen:** Ob ein fremder Server einen Bericht schickt, entscheidet er; kann er kein DSN,
-  meldet der letzte Server, der es kann, „weitergereicht ohne Bestätigung“ (`relayed`).
-  Verschlüsselte und signierte Mails (die Kontext selbst baut und per `Email/import` verschickt)
-  fordern keinen Bericht an. Eine Mail ohne Betreff sucht ihren Bericht unter den ersten 50 Mails
-  nach dem Senden.
+- **Requesting:** With the toggle in “New mail”, the `EmailSubmission` gets its own
+  `envelope` (RFC 8621 §7): every recipient from To, Cc and Bcc with `NOTIFY=SUCCESS,FAILURE`,
+  `mailFrom` with `RET=HDRS` (the report returns only the headers) and `ENVID` (RFC 3461).
+  The mail gets its `Message-ID` from Kontext; its local part is the `ENVID`. Combined with
+  “Undo” or “Schedule send”, `HOLDFOR`/`HOLDUNTIL` sits alongside.
+- **Stalwart 0.16:** accepts the parameters and passes them to its SMTP session
+  (`crates/jmap/src/submission/set.rs`); the queue writes the report
+  (`crates/smtp/src/queue/dsn.rs`) – also for delivery within its own server, with
+  `Original-Envelope-Id` and the mail's headers as `message/rfc822`. `dsnBlobIds` of the
+  `EmailSubmission` stays empty; Kontext therefore looks for the reports among the mails.
+- **Seeing:** Whether a sent mail requested a report is in its
+  `EmailSubmission` (`EmailSubmission/query` with `emailIds`). The search looks for mails from the time of
+  sending with its subject (Stalwart indexes the returned headers, not the
+  status part), in pages of 50 up to 1000 mails – a failure report can come days later,
+  after many mails with the same words; what is kept is whatever is a `multipart/report; report-type=delivery-status` and
+  whose `Original-Envelope-Id` matches. A report itself shows its
+  `message/delivery-status` part (RFC 3464) in readable form at the top: per recipient delivered, not delivered,
+  delayed or relayed without confirmation, the time and the `Diagnostic-Code`; the part
+  no longer appears among the attachments.
+- **Limits:** Whether a foreign server sends a report is up to it; if it cannot do DSN,
+  the last server that can reports “relayed without confirmation” (`relayed`).
+  Encrypted and signed mails (which Kontext builds itself and sends via `Email/import`)
+  do not request a report. A mail without a subject looks for its report among the first 50 mails
+  after sending.
 
-## Exchange und ActiveSync (Beta)
+## Exchange and ActiveSync (beta) { #exchange-und-activesync-beta }
 
-Stalwart 1.2 bietet neben JMAP auch EWS, MAPI über HTTP, ActiveSync und Autodiscover auf
-denselben Postfächern, Kalendern und Kontakten (`x:Exchange` in
-`crates/registry/src/schema/structs.rs`, Routing in `crates/common/src/config/exchange.rs` und
-`crates/http/src/request.rs`). Die Firmenverwaltung schaltet `x:Exchange.enable` um und lädt die
-Einstellungen mit `ReloadSettings` neu (`server/company/exchange.ts`); ist der Schalter aus, lehnt
-Stalwart EWS, MAPI, OAB und ActiveSync ab, während `/autodiscover` weiter klassisches
-IMAP/SMTP-Autodiscover beantwortet (`crates/http/src/request.rs`). Caddy reicht `/autodiscover`,
-`/EWS`, `/mapi`, `/oab` und `/Microsoft-Server-ActiveSync` ohne Pufferung (`flush_interval -1`) an
-Stalwart durch.
+Besides JMAP, Stalwart 1.2 also offers EWS, MAPI over HTTP, ActiveSync and Autodiscover on
+the same mailboxes, calendars and contacts (`x:Exchange` in
+`crates/registry/src/schema/structs.rs`, routing in `crates/common/src/config/exchange.rs` and
+`crates/http/src/request.rs`). The company admin toggles `x:Exchange.enable` and reloads the
+settings with `ReloadSettings` (`server/company/exchange.ts`); when the switch is off,
+Stalwart rejects EWS, MAPI, OAB and ActiveSync, while `/autodiscover` keeps answering classic
+IMAP/SMTP autodiscover (`crates/http/src/request.rs`). Caddy passes `/autodiscover`,
+`/EWS`, `/mapi`, `/oab` and `/Microsoft-Server-ActiveSync` through to Stalwart without buffering (`flush_interval -1`).
 
-Regeln, die Outlook über Exchange anlegt, speichert Stalwart als `x:MailRule` im Skript `managed`;
-Kontexts eigenes Regel-Skript bindet `managed` ein (`server/rules/filters.ts`), sodass beide
-Regelsätze nebeneinander laufen können (mit echten Clients zu prüfen).
+Rules that Outlook creates over Exchange are stored by Stalwart as `x:MailRule` in the script `managed`;
+Kontext's own rules script includes `managed` (`server/rules/filters.ts`), so that both
+rule sets can run side by side (still to be tested with real clients).
 
-## Lesebestätigung
+## Read receipt { #lesebestatigung }
 
-Kontext nutzt JMAP MDN nach RFC 9007 (Stalwart 1.2: `MDN/send` und `MDN/parse`, Capability
+Kontext uses JMAP MDN per RFC 9007 (Stalwart 1.2: `MDN/send` and `MDN/parse`, capability
 `urn:ietf:params:jmap:mdn`; `src/lib/mdn.ts`, `src/jmap/receipts.ts`,
 `src/features/mail/receipts.tsx`):
 
-- **Anfordern:** Der Schalter mit dem Häkchen-Brief im Fenster „Neue Mail“ setzt
-  `Disposition-Notification-To` auf die eigene Adresse.
-- **Beantworten:** Eine Mail mit der Bitte zeigt „… bittet um eine Lesebestätigung“ mit
-  „Senden“ und „Nicht senden“ – nie von selbst. Beim Senden ruft Kontext `MDN/send` mit der
-  passenden Absender-Identität (`identityId`) und `onSuccessUpdateEmail` für `$mdnsent` auf;
-  Stalwart baut das `multipart/report`-Format und verschickt die Bestätigung ohne Kopie in
-  „Gesendet“ (`crates/jmap/src/mdn/send.rs`). Beim Ablehnen setzt Kontext `$MDNSent` direkt.
-  Stalwart gibt Schlagworte klein zurück, verglichen wird ohne Groß und Klein.
-- **Sehen:** Eine gesendete Mail mit der Bitte zeigt „Gelesen von … · Zeit“. Eine Bestätigung
-  nennt die Mail in `In-Reply-To`/`References` – oder, bei manchen Programmen, nur im Feld
-  `Original-Message-ID` ihres Berichtsteils (RFC 8098 §3.2.5), oft unter anderem Betreff
-  („Read: …“, „Gelesen: …“, „Zur Kenntnis genommen“). Stalwart indiziert weder diese Header noch
-  den Berichtsteil (`crates/email/src/message/index/search.rs`: `Headers` nur, wenn eigens
-  eingeschaltet). Gesucht wird darum ab der Sendezeit nach Mails **von einem der Empfänger oder
-  mit dem Betreff** (bis 20 Empfänger, seitenweise bis 500 Treffer, wie die Zustellberichte über
-  `src/jmap/search-pages.ts`); behalten wird, was eine Bestätigung ist (`Content-Type`) und diese
-  Mail nennt. Nennen die Header sie noch nicht, liest Kontext die Berichte gesammelt über
+- **Requesting:** The toggle with the checkmark envelope in the “New mail” window sets
+  `Disposition-Notification-To` to your own address.
+- **Answering:** A mail with the request shows “… is asking for a read receipt” with
+  “Send” and “Don’t send” – never automatically. On sending, Kontext calls `MDN/send` with the
+  matching sender identity (`identityId`) and `onSuccessUpdateEmail` for `$mdnsent`;
+  Stalwart builds the `multipart/report` format and sends the receipt without a copy in
+  “Sent” (`crates/jmap/src/mdn/send.rs`). On declining, Kontext sets `$MDNSent` directly.
+  Stalwart returns keywords in lowercase; comparison is case-insensitive.
+- **Seeing:** A sent mail with the request shows “Read by … · time”. A receipt
+  names the mail in `In-Reply-To`/`References` – or, with some programs, only in the
+  `Original-Message-ID` field of its report part (RFC 8098 §3.2.5), often under a different subject
+  (“Read: …”, “Gelesen: …”, “Zur Kenntnis genommen”). Stalwart indexes neither these headers nor
+  the report part (`crates/email/src/message/index/search.rs`: `Headers` only when specifically
+  turned on). So the search looks, from the time of sending, for mails **from one of the recipients or
+  with the subject** (up to 20 recipients, in pages up to 500 hits, like the delivery reports via
+  `src/jmap/search-pages.ts`); what is kept is whatever is a receipt (`Content-Type`) and names this
+  mail. If the headers do not name it, Kontext reads the reports in a batch via
   `MDN/parse`.
-- **Still ablegen:** Eingehende Bestätigungen für eigene gesendete Mails gehören an die gesendete
-  Mail, nicht in den Posteingang. Für jedes Postfach, aus dem man Mails nehmen darf (das eigene
-  und gemeinsame), schaut die App bei jeder Änderung nach ungelesenen Bestätigungen der letzten
-  14 Tage im Posteingang (`QuietReceipts`, `receiptsToFile`; die neuesten 100 zuerst, damit
-  ungelesene andere Mails neue Bestätigungen nicht verdecken), liest ihren Berichtsteil und
-  vergleicht mit den neuesten 200 gesendeten Mails an ihre Absender. Nur eine Bestätigung, die
-  eine Mail in „Gesendet“ nennt, die selbst um eine Bestätigung gebeten hat, wandert gelesen ins
-  Archiv (angelegt wie beim Archivieren, falls noch keins da ist). Alles andere – eine Mail, die
-  nur aussieht wie eine Bestätigung, eine für eine unbekannte Mail – bleibt, wo es ist. Das
-  geschieht in der offenen App, nicht auf dem Server: Sieve könnte nur nach dem Aussehen gehen
-  und keine gesendete Mail prüfen.
+- **Filing quietly:** Incoming receipts for your own sent mails belong with the sent
+  mail, not in the inbox. For every mailbox you may remove mails from (your own
+  and shared ones), the app checks on every change for unread receipts from the last
+  14 days in the inbox (`QuietReceipts`, `receiptsToFile`; the newest 100 first, so that
+  other unread mails do not hide new receipts), reads their report part and
+  compares with the newest 200 sent mails to their senders. Only a receipt that
+  names a mail in “Sent” that itself asked for a receipt moves, marked read, to the
+  archive (created as when archiving, if there is none yet). Everything else – a mail that
+  merely looks like a receipt, one for an unknown mail – stays where it is. This
+  happens in the open app, not on the server: Sieve could only go by appearance
+  and could not check a sent mail.
 
-## Newsletter abbestellen
+## Unsubscribing from newsletters { #newsletter-abbestellen }
 
-Hat eine Mail `List-Unsubscribe` (RFC 2369), steht neben „Details anzeigen“ „Abbestellen“
-(`src/features/mail/unsubscribe.tsx`, Weg: `server/unsubscribe/unsubscribe.ts`):
+If a mail has `List-Unsubscribe` (RFC 2369), “Unsubscribe” appears next to “Show details”
+(`src/features/mail/unsubscribe.tsx`, path: `server/unsubscribe/unsubscribe.ts`):
 
-- **Mit einem Klick** (RFC 8058: eine https-Adresse und `List-Unsubscribe-Post:
-  List-Unsubscribe=One-Click`): Der Kontext-Server schickt das POST, weil der Browser nicht an
-  fremde Seiten posten darf (`/api/unsubscribe`). Die Adresse liest er selbst aus der Mail, mit
-  dem Zugang der angemeldeten Person – niemand kann ihn so auf andere Adressen ansetzen. Nur
-  https, nur Adressen im Internet (keine aus internen Netzen, `private-address.ts`), ein Versuch,
-  keine Weiterleitungen, zehn Sekunden.
-- **Per Mail** (`mailto:`): Die App schickt die Abmelde-Mail von der Adresse, an die der
-  Newsletter ging (info@ für den Newsletter an info@), mit Betreff und Text aus dem Link.
-- **Auf der Webseite:** Sie öffnet sich in einem neuen Tab.
+- **With one click** (RFC 8058: an https address and `List-Unsubscribe-Post:
+  List-Unsubscribe=One-Click`): The Kontext server sends the POST, because the browser may not post to
+  foreign sites (`/api/unsubscribe`). It reads the address from the mail itself, with
+  the signed-in person's access – so nobody can point it at other addresses. Only
+  https, only addresses on the internet (none from internal networks, `private-address.ts`), one attempt,
+  no redirects, ten seconds.
+- **By mail** (`mailto:`): The app sends the unsubscribe mail from the address the
+  newsletter went to (info@ for the newsletter to info@), with subject and body from the link.
+- **On the website:** It opens in a new tab.
 
-Danach trägt die Mail das Schlagwort `kontext.unsubscribed` („Abbestellt“) und kann auf Wunsch
-gleich in den Papierkorb.
+Afterwards the mail carries the keyword `kontext.unsubscribed` (“Unsubscribed”) and can, if you want,
+go straight to the trash.
 
-## Prüfung des Absenders
+## Sender check { #prufung-des-absenders }
 
-Kommt eine Mail aus dem Internet an (Port 25), prüft Stalwart den Absender und schreibt das
-Ergebnis als `Authentication-Results` (RFC 8601) oben in die Mail, dazu `X-Spam-Score`
-(`crates/smtp/src/inbound/data.rs`, `crates/spam-filter/src/analysis/score.rs`). Die App holt diese
-Header mit `header:…:asText:all` und nimmt jeweils den **obersten**: Ohne `:all` gäbe JMAP den
-untersten zurück (RFC 8621 §4.1.3), und alles unter Stalwarts Header kam mit der Mail und kann
-vom Absender gefälscht sein. Mails ohne diesen Header kamen nicht von außen (von Kollegen über
-den eigenen Server, oder aus einem Umzug); sie werden nicht bewertet.
+When a mail arrives from the internet (port 25), Stalwart checks the sender and writes the
+result as `Authentication-Results` (RFC 8601) at the top of the mail, plus `X-Spam-Score`
+(`crates/smtp/src/inbound/data.rs`, `crates/spam-filter/src/analysis/score.rs`). The app fetches these
+headers with `header:…:asText:all` and takes the **topmost** one each time: without `:all` JMAP would return the
+bottommost (RFC 8621 §4.1.3), and everything below Stalwart's header came with the mail and can
+be forged by the sender. Mails without this header did not come from outside (from colleagues via
+your own server, or from a migration); they are not rated.
 
-Mit Stalwart Enterprise und eingeschaltetem [KI-Spamfilter](installation.md#ki-spamfilter) steht
-dort auch `X-Spam-AI` mit dem Urteil des Sprachmodells (`phishing; p=0.93; confidence=0.88; …`,
-`crates/spam-filter/src/analysis/ai/verdict.rs`). Stalwart entfernt keinen gleichnamigen Header,
-den der Absender mitschickt, und fragt das Modell nur bei Mails im Grenzbereich – „der oberste“
-genügt hier also nicht. Bei der Zustellung setzt Stalwart einen Block über die Mail
-(`crates/smtp/src/inbound/data.rs`, `crates/smtp/src/queue/spool.rs`): sein `Received`,
-`Authentication-Results`, `Received-SPF`, dann `X-Spam-Result`, `X-Spam-AI`, `X-Spam-Score`
-(`crates/spam-filter/src/analysis/score.rs`). Die App holt darum alle Header in ihrer Reihenfolge
-(`headers`) und nimmt `X-Spam-AI` nur, wenn es zwischen `X-Spam-Result` und dem ersten
-`X-Spam-Score` steht, unter einem `Received` mit nur diesen Headern dazwischen
-(`src/lib/spam-ai.ts`); eine Kopie des Absenders steht immer unter Stalwarts `X-Spam-Score` und
-zählt nicht, auch nicht in den Details. Neben dem Absender zeigt die App nur Phishing,
-Schadsoftware, Spam, Werbung und „unsicher“ an.
+With Stalwart Enterprise and the [AI spam filter](installation.md#ki-spamfilter) turned on, there is
+also `X-Spam-AI` with the language model's verdict (`phishing; p=0.93; confidence=0.88; …`,
+`crates/spam-filter/src/analysis/ai/verdict.rs`). Stalwart does not remove a header of the same name
+that the sender sends along, and only asks the model for borderline mails – so “the topmost”
+is not enough here. On delivery Stalwart puts a block above the mail
+(`crates/smtp/src/inbound/data.rs`, `crates/smtp/src/queue/spool.rs`): its `Received`,
+`Authentication-Results`, `Received-SPF`, then `X-Spam-Result`, `X-Spam-AI`, `X-Spam-Score`
+(`crates/spam-filter/src/analysis/score.rs`). So the app fetches all headers in their order
+(`headers`) and takes `X-Spam-AI` only if it sits between `X-Spam-Result` and the first
+`X-Spam-Score`, below a `Received` with only these headers in between
+(`src/lib/spam-ai.ts`); a copy from the sender always sits below Stalwart's `X-Spam-Score` and
+does not count, not even in the details. Next to the sender the app only shows phishing,
+malware, spam, advertising and “uncertain”.
 
-Die Regeln stehen in `src/lib/sender-check.ts`:
+The rules are in `src/lib/sender-check.ts`:
 
-| Warnung                                           | Wann                                                                                                   |
+| Warning                                           | When                                                                                                   |
 | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| „gibt sich als Absender aus weber-haustechnik.de aus“ | Absender aus der eigenen Firma (Domain eines eigenen Postfachs), aber von außen und nicht bestätigt |
-| „Absender nicht bestätigt“                        | DMARC fehlgeschlagen, oder SPF hart fehlgeschlagen ohne gültige DKIM-Signatur                          |
-| „Antworten gehen an …“                            | `Reply-To` zeigt auf eine andere Domain als der Absender – ein Muster bei Rechnungsbetrug              |
+| “claims to be from weber-haustechnik.de”          | Sender from your own company (domain of one of your own mailboxes), but from outside and not verified |
+| “Sender not verified”                             | DMARC failed, or SPF hard-failed without a valid DKIM signature                                        |
+| “Replies go to …”                                 | `Reply-To` points to a different domain than the sender – a pattern in invoice fraud                   |
 
-Bestätigt ist ein Absender, wenn DMARC bestanden hat oder SPF bzw. DKIM für seine Domain (auch
-Subdomain, RFC 7489 §3.1). Ein SPF-„softfail“ allein warnt nicht, weil weitergeleitete Mails das
-oft haben; „nicht eingerichtet“ ist bei kleinen Firmen häufig und steht nur in den Details.
+A sender is verified if DMARC passed or SPF or DKIM passed for its domain (also
+subdomain, RFC 7489 §3.1). An SPF “softfail” alone does not warn, because forwarded mails
+often have it; “not set up” is common for small companies and only appears in the details.
 
-„Als Spam markieren“ (`!`) verschiebt die Mail in den Spam-Ordner und setzt `$junk`, „Kein Spam“
-holt sie in den Posteingang und setzt `$notjunk` (IANA-Stichwörter, RFC 8621 §2). Stalwart lernt
-aus beidem, aus dem Verschieben und aus dem Stichwort (`crates/jmap/src/email/set.rs`).
+“Mark as spam” (`!`) moves the mail to the spam folder and sets `$junk`, “Not spam”
+brings it back to the inbox and sets `$notjunk` (IANA keywords, RFC 8621 §2). Stalwart learns
+from both, from the move and from the keyword (`crates/jmap/src/email/set.rs`).
 
-Archivieren, in den Papierkorb legen, Spam/Kein Spam und Verschieben innerhalb eines Postfachs
-sind ein `Email/set`, das einen Ordner aus `mailboxIds` nimmt und einen dazugibt. „Rückgängig“ in
-der Meldung danach (und `z`, Strg+Z außerhalb von Textfeldern) macht dasselbe umgekehrt
-(`reverseMove` in `src/lib/undo-move.ts`): Die Mails gehen in ihren Ordner zurück, gesetzte
-Stichwörter werden entfernt und entfernte gesetzt – nach Spam also `$notjunk` wie bei „Kein Spam“.
-Andere Ordner einer Mail bleiben unberührt, und eine Mail, die seitdem woandershin verschoben
-oder endgültig gelöscht wurde, bleibt, wo sie ist (`stillMoved`, vorher ein `Email/get` ihrer
-`mailboxIds`). Endgültiges Löschen (in Papierkorb und Spam) und das Verschieben in ein anderes
-Postfach (eine Kopie mit neuen ids) gehen nicht zurück.
+Archiving, moving to the trash, spam/not spam and moving within a mailbox
+are an `Email/set` that takes one folder out of `mailboxIds` and adds one. “Undo” in
+the notice afterwards (and `z`, Ctrl+Z outside text fields) does the same in reverse
+(`reverseMove` in `src/lib/undo-move.ts`): the mails go back to their folder, keywords that were set
+are removed and removed ones set – so after spam, `$notjunk` as with “Not spam”.
+Other folders of a mail stay untouched, and a mail that has since been moved elsewhere
+or permanently deleted stays where it is (`stillMoved`, after an `Email/get` of its
+`mailboxIds`). Permanent deletion (in trash and spam) and moving to another
+mailbox (a copy with new ids) cannot be undone.
 
-„Als Phishing melden“ legt eine Mail an die Adresse aus der Firmenverwaltung (`company_setting`
-`phishingReport`, `GET /api/company/phishing-report`) in den Entwürfen an, mit der gemeldeten Mail
-als `message/rfc822`-Anhang über ihren Blob, und sendet sie mit `onSuccessDestroyEmail` (RFC 8621
-§7.5): nach dem Senden ist sie gelöscht, unter „Gesendet“ bleibt nichts. Danach geht die Mail wie
-bei „Als Spam markieren“ in den Spam (`src/jmap/phishing-report.ts`).
+“Report as phishing” creates a mail to the address from the company admin (`company_setting`
+`phishingReport`, `GET /api/company/phishing-report`) in the drafts, with the reported mail
+as a `message/rfc822` attachment via its blob, and sends it with `onSuccessDestroyEmail` (RFC 8621
+§7.5): after sending it is deleted, nothing remains under “Sent”. Then the mail goes to spam as
+with “Mark as spam” (`src/jmap/phishing-report.ts`).
 
-„Details anzeigen“ unter dem Absender klappt Absender, Empfänger, Antwort an, Datum, Größe,
-Anhänge und Nachrichten-ID auf, daneben die einzelnen Prüfungen (SPF, DKIM, DMARC, Reverse DNS)
-und die Spam-Bewertung (`src/features/mail/message-details.tsx`).
+“Show details” below the sender expands sender, recipients, reply-to, date, size,
+attachments and message ID, alongside the individual checks (SPF, DKIM, DMARC, reverse DNS)
+and the spam rating (`src/features/mail/message-details.tsx`).
 
-## Firmenverwaltung
+## Company admin { #firmenverwaltung }
 
-Unter *Einstellungen → Firma* verwaltet der Chef Mitarbeiter und gemeinsame Postfächer. Das läuft
-nicht über JMAP mit dem Token der Sitzung, sondern über den Kontext-Server (`/api/company`,
-`server/company/`): Er spricht Stalwarts Verwaltungsobjekte (`x:Account`, `x:Role`, `x:Domain`)
-mit einem eigenen API-Schlüssel an und erlaubt nur, was die Firmenverwaltung braucht.
+Under *Settings → Company* the boss manages employees and shared mailboxes. This does not go
+through JMAP with the session's token, but through the Kontext server (`/api/company`,
+`server/company/`): it talks to Stalwart's management objects (`x:Account`, `x:Role`, `x:Domain`)
+with its own API key and allows only what the company admin needs.
 
-- **Wer darf:** Konten mit der Stalwart-Rolle `Firmenverwaltung (Kontext)` zusätzlich zur Rolle
-  *User*. Die Rolle hat keine Rechte in Stalwart, sie ist nur die Markierung; Kontext legt sie
-  beim ersten Aufruf an. Das eigene Konto kann sich das Recht nicht selbst nehmen und sich nicht
-  sperren.
-- **Wen es zeigt:** Benutzer mit der Rolle *User* (mit oder ohne Markierung) und Gruppen mit der
-  Standardrolle. Stalwarts Admins und Konten mit anderen Rollen bleiben beim Betreiber.
-- **Anlegen:** Kontext erzeugt ein Startpasswort (vier Vierergruppen ohne verwechselbare
-  Zeichen, 80 Bit) und zeigt es einmal an. Neue Konten bekommen Deutsch und Europe/Berlin.
-- **Sperren** nimmt dem Konto das Recht `authenticate`: keine Anmeldung mehr in Kontext, IMAP,
-  SMTP oder DAV, Mails an die Adresse kommen aber weiter an. Kontext beendet dazu alle Sitzungen
-  der Person, ebenso nach einem neuen Passwort.
-- **Weitere Adressen** sind Stalwarts Aliase (`aliases`), nur in den Domains des Servers.
-- **Stalwart-Ausgabe:** Community und Enterprise sind dasselbe Programm, ein Lizenzschlüssel in
-  Stalwart schaltet Enterprise frei. Welche läuft, sagt Stalwart in `GET /api/account` (`edition`:
-  `enterprise` mit gültiger Lizenz, sonst `community`; `crates/http/src/auth/permissions.rs`).
-  Der Server fragt mit seinem Schlüssel und merkt sich die Antwort zehn Minuten, nach einem Fehler
-  eine (`server/company/edition.ts`); jeder Angemeldete liest sie unter
-  `GET /api/company/edition`, die Firmenverwaltung zeigt sie unter *Mitarbeiter*. Kontext braucht
-  Enterprise für nichts; was nur Stalwart Enterprise kann, bietet die App erst an, wenn die
-  Lizenz aktiv ist (`useStalwartEdition`, `src/company-core/edition.ts`).
-- **Maskierte Adressen** sind Stalwarts `x:MaskedEmail`
-  (`crates/registry/src/schema/structs.rs`). Die App fragt Stalwart direkt mit dem Token der
-  Sitzung, nicht mit dem Schlüssel des Servers: die Rolle *User* hat `sysMaskedEmail*`
-  (`crates/common/src/auth/permissions.rs`), und Kontexts Scope `full` enthält sie
-  (`SETTINGS` in `crates/common/src/auth/oauth/scope.rs`); Stalwart sieht so nur die Adressen des
-  eigenen Kontos. Die Adresse macht Stalwart: Anfang (zufällig oder `emailPrefix`), Punkt, eine
-  geprüfte Kennung, `@` und die Domain des Kontos
+- **Who may:** Accounts with the Stalwart role `Firmenverwaltung (Kontext)` in addition to the role
+  *User*. The role has no rights in Stalwart, it is only the marker; Kontext creates it
+  on first use. Your own account cannot take the right away from itself and cannot
+  disable itself.
+- **Whom it shows:** Users with the role *User* (with or without the marker) and groups with the
+  default role. Stalwart's admins and accounts with other roles stay with the operator.
+- **Creating:** Kontext generates an initial password (four groups of four without confusable
+  characters, 80 bits) and shows it once. New accounts get German and Europe/Berlin.
+- **Disabling** takes the `authenticate` right from the account: no more sign-in to Kontext, IMAP,
+  SMTP or DAV, but mails to the address keep arriving. Kontext also ends all of the person's
+  sessions, likewise after a new password.
+- **Additional addresses** are Stalwart's aliases (`aliases`), only in the server's domains.
+- **Stalwart edition:** Community and Enterprise are the same program; a license key in
+  Stalwart unlocks Enterprise. Stalwart says which one is running in `GET /api/account` (`edition`:
+  `enterprise` with a valid license, otherwise `community`; `crates/http/src/auth/permissions.rs`).
+  The server asks with its key and remembers the answer for ten minutes, after an error
+  for one (`server/company/edition.ts`); every signed-in user reads it at
+  `GET /api/company/edition`, the company admin shows it under *Employees*. Kontext needs
+  Enterprise for nothing; whatever only Stalwart Enterprise can do, the app offers only once the
+  license is active (`useStalwartEdition`, `src/company-core/edition.ts`).
+- **Masked addresses** are Stalwart's `x:MaskedEmail`
+  (`crates/registry/src/schema/structs.rs`). The app asks Stalwart directly with the session's
+  token, not with the server's key: the role *User* has `sysMaskedEmail*`
+  (`crates/common/src/auth/permissions.rs`), and Kontext's scope `full` includes it
+  (`SETTINGS` in `crates/common/src/auth/oauth/scope.rs`); so Stalwart sees only the addresses of
+  your own account. Stalwart makes the address: prefix (random or `emailPrefix`), dot, a
+  checked identifier, `@` and the account's domain
   (`crates/jmap/src/registry/mapping/masked_email.rs`, `crates/common/src/network/masked.rs`).
-  Zugestellt wird, solange `enable` an und `expiresAt` nicht vorbei ist, sonst lehnt Stalwart den
-  Empfänger ab (`crates/common/src/network/mta.rs`). `expiresAt` steht ab dem Anlegen fest. Seit
-  Stalwart 1.1.1 gehören sie zu jeder Edition; davor waren sie Enterprise, und ohne Lizenz
-  antwortet Stalwart `forbidden` (`crates/jmap/src/registry/mod.rs`). Die App zeigt den Punkt
-  immer und sagt auf der Seite, was fehlt, wenn Stalwart so antwortet
+  Mail is delivered as long as `enable` is on and `expiresAt` has not passed; otherwise Stalwart rejects the
+  recipient (`crates/common/src/network/mta.rs`). `expiresAt` is fixed from creation. Since
+  Stalwart 1.1.1 they are part of every edition; before that they were Enterprise, and without a license
+  Stalwart answers `forbidden` (`crates/jmap/src/registry/mod.rs`). The app always shows the item
+  and says on the page what is missing when Stalwart answers that way
   (`src/features/settings/masked-email-section.tsx`).
-- **Lizenz:** Mit Enterprise zeigt die Firmenverwaltung die Nutzung der Lizenz
-  (`GET /api/company/license`, nur für die Firmenverwaltung, ohne Lizenz `{ license: null }`;
-  `server/company/license.ts`). Eine Route mit den Lizenzdaten hat Stalwart nicht. Belegt zählt
-  der Server wie Stalwarts `can_create_account` (`crates/common/src/enterprise/mod.rs`): jedes
-  Konto, also Mitarbeiter, gemeinsame Postfächer (Gruppen) und das Konto des Kontext-Servers, per
-  `x:Account/query` mit `calculateTotal`. Grenze, Ende und Domain stehen nur im Schlüssel selbst
-  (`LicenseKey`, `crates/common/src/enterprise/license.rs`); `x:Enterprise/get` gibt ihn nur mit
-  `sysEnterpriseGet` und eingeschaltetem `includeSecrets` heraus, sonst als „****“. Dann zeigt die
-  Firmenverwaltung nur die belegten Postfächer.
-- **Serverzustand** (Enterprise): `GET /api/company/server-health?period=day|week`
-  (`server/company/server-health-routes.ts`) antwortet 403, solange die Ausgabe nicht Enterprise
-  ist; Stalwart lehnt `x:Metric` und `x:Trace` ohne Lizenz ohnehin ab
-  (`crates/jmap/src/registry/mod.rs`). Sonst liest der Server mit seinem Schlüssel die Kennzahlen
-  seit Beginn des Zeitraums (`x:Metric/query` nach `timestamp` und Namen, dann `x:Metric/get` in
-  Teilen zu 500). Stalwart schreibt sie in jedem Sammelintervall (stündlich): Zähler als Zuwachs
-  seit dem letzten Mal, Messwerte wie `queue.count` als Stand
-  (`crates/common/src/telemetry/metrics/store.rs`). `server/company/server-health.ts` summiert
-  `message-ingest.ham`, `message-ingest.spam`, `queue.authenticated-message-queued` und
-  `queue.dsn-queued` je Stunde (24) oder Berliner Tag (7), dazu `auth.failed` und
-  `security.authentication-ban`. Die Zustellprobleme kommen aus den Spuren der letzten 200
-  Zustellversuche (`x:Trace` mit `event` `delivery.attempt-start`): `delivery-problems.ts` nimmt
-  daraus je Empfänger das letzte Wort – `delivery.failed`, `delivery.dsn-perm-fail`,
-  `delivery.rcpt-to-rejected` (ab Code 500 endgültig) und Verwandte – mit `details` oder `reason`
-  und `hostname`. Ob Stalwart überhaupt aufzeichnet, sagen `x:MetricsStore` und `x:TracingStore`
-  (`Disabled` ist Stalwarts Vorgabe). Rechte: `sysMetricGet`, `sysMetricQuery`, `sysTraceGet`,
-  `sysTraceQuery`, `sysMetricsStoreGet`, `sysTracingStoreGet`. Der Speicher ist die Summe von
-  `usedDiskQuota` der Mitarbeiter und gemeinsamen Postfächer. Benachrichtigungen per Mail
-  (Stalwarts `x:Alert`) richtet Kontext nicht ein: Stalwart prüft sie alle fünf Minuten und
-  schickt bei erfüllter Bedingung jedes Mal eine Mail (`crates/common/src/enterprise/alerts.rs`).
-- **Gelöschte Elemente** (nur Enterprise): Stalwart hebt endgültig Gelöschtes als
-  `x:ArchivedItem` auf (Varianten Email, FileNode, CalendarEvent, ContactCard, SieveScript;
-  `crates/registry/src/schema/structs.rs`), so lange wie `archiveDeletedItemsFor` des Singletons
-  `x:DataRetention` sagt (Millisekunden, ohne Wert nichts; `crates/common/src/enterprise/config.rs`).
-  In 1.1 legt Stalwart nur Mails ab (`crates/services/src/index_queue/index.rs`) und stellt nur
-  Mails wieder her, in den Posteingang (`crates/services/src/task_manager/tasks/restore_item.rs`).
-  Wiederherstellen ist `x:ArchivedItem/set` mit `status: "requestRestore"`: Stalwart nimmt den
-  Eintrag heraus und plant den Task; `destroy` löscht endgültig
-  (`crates/jmap/src/registry/mapping/archived_item.rs`). Die OAuth-Scopes der Benutzer enthalten
-  `sysArchivedItem…` nicht, darum fragt der Server mit seinem Schlüssel
-  (`server/company/archive.ts`; Filter `accountId` mit `impersonate`) und entscheidet selbst, wessen
-  Elemente jemand sieht (`server/company/archive-routes.ts`): das eigene Konto und die gemeinsamen
-  Postfächer, in denen man Mitglied ist; die Firmenverwaltung jedes Mitarbeiters und Postfachs.
-  Vor dem Wiederherstellen oder Löschen liest er die Elemente und prüft, dass alle zum Konto im
-  Pfad gehören. `GET /api/company/archive` (Konten, Aufbewahrung), `GET|POST
+- **License:** With Enterprise the company admin shows the license usage
+  (`GET /api/company/license`, only for the company admin, without a license `{ license: null }`;
+  `server/company/license.ts`). Stalwart has no route with the license data. The server counts
+  used seats like Stalwart's `can_create_account` (`crates/common/src/enterprise/mod.rs`): every
+  account, i.e. employees, shared mailboxes (groups) and the Kontext server's account, via
+  `x:Account/query` with `calculateTotal`. Limit, expiry and domain are only in the key itself
+  (`LicenseKey`, `crates/common/src/enterprise/license.rs`); `x:Enterprise/get` only reveals it with
+  `sysEnterpriseGet` and `includeSecrets` turned on, otherwise as “****”. Then the
+  company admin shows only the used mailboxes.
+- **Server health** (Enterprise): `GET /api/company/server-health?period=day|week`
+  (`server/company/server-health-routes.ts`) answers 403 as long as the edition is not Enterprise;
+  Stalwart rejects `x:Metric` and `x:Trace` without a license anyway
+  (`crates/jmap/src/registry/mod.rs`). Otherwise the server reads the metrics with its key
+  since the start of the period (`x:Metric/query` by `timestamp` and name, then `x:Metric/get` in
+  chunks of 500). Stalwart writes them every collection interval (hourly): counters as the increase
+  since the last time, gauges such as `queue.count` as the current value
+  (`crates/common/src/telemetry/metrics/store.rs`). `server/company/server-health.ts` sums
+  `message-ingest.ham`, `message-ingest.spam`, `queue.authenticated-message-queued` and
+  `queue.dsn-queued` per hour (24) or Berlin day (7), plus `auth.failed` and
+  `security.authentication-ban`. The delivery problems come from the traces of the last 200
+  delivery attempts (`x:Trace` with `event` `delivery.attempt-start`): `delivery-problems.ts` takes
+  the last word per recipient – `delivery.failed`, `delivery.dsn-perm-fail`,
+  `delivery.rcpt-to-rejected` (from code 500 permanent) and relatives – with `details` or `reason`
+  and `hostname`. Whether Stalwart records anything at all is said by `x:MetricsStore` and `x:TracingStore`
+  (`Disabled` is Stalwart's default). Rights: `sysMetricGet`, `sysMetricQuery`, `sysTraceGet`,
+  `sysTraceQuery`, `sysMetricsStoreGet`, `sysTracingStoreGet`. Storage is the sum of
+  `usedDiskQuota` of employees and shared mailboxes. Kontext does not set up email notifications
+  (Stalwart's `x:Alert`): Stalwart checks them every five minutes and
+  sends a mail every time the condition holds (`crates/common/src/enterprise/alerts.rs`).
+- **Deleted items** (Enterprise only): Stalwart keeps permanently deleted items as
+  `x:ArchivedItem` (variants Email, FileNode, CalendarEvent, ContactCard, SieveScript;
+  `crates/registry/src/schema/structs.rs`), for as long as `archiveDeletedItemsFor` of the singleton
+  `x:DataRetention` says (milliseconds, nothing without a value; `crates/common/src/enterprise/config.rs`).
+  In 1.1 Stalwart only archives mails (`crates/services/src/index_queue/index.rs`) and only restores
+  mails, into the inbox (`crates/services/src/task_manager/tasks/restore_item.rs`).
+  Restoring is `x:ArchivedItem/set` with `status: "requestRestore"`: Stalwart removes the
+  entry and schedules the task; `destroy` deletes permanently
+  (`crates/jmap/src/registry/mapping/archived_item.rs`). Users' OAuth scopes do not include
+  `sysArchivedItem…`, so the server asks with its key
+  (`server/company/archive.ts`; filter `accountId` with `impersonate`) and decides itself whose
+  items someone sees (`server/company/archive-routes.ts`): your own account and the shared
+  mailboxes you are a member of; the company admin those of every employee and mailbox.
+  Before restoring or deleting it reads the items and checks that they all belong to the account in the
+  path. `GET /api/company/archive` (accounts, retention), `GET|POST
   /api/company/archive/accounts/:id[/restore|/destroy]`, `PUT /api/company/archive/retention`
-  (nur Firmenverwaltung; danach `ReloadSettings`). In Community antworten die Routen 404, und die
-  App fragt sie nicht an (`src/features/deleted-items/`).
-- **Löschen und gelöschte Konten** (`server/company/deleted-accounts.ts`): „Konto löschen“ gibt es
-  nur mit Stalwart Enterprise (sonst antwortet `DELETE /api/company/employees/:id` mit 403, und die
-  App zeigt den Knopf nicht); in Community bleibt der Austritt. Es ist `x:Account/set` destroy
-  (Recht `sysAccountDestroy`). Stalwart entfernt das Konto sofort, nimmt
-  seine Freigaben zurück und plant eine Aufgabe `DestroyAccount`, die die Daten löscht
-  (`schedule_account_destruction`, `crates/jmap/src/registry/mapping/principal.rs`). Ohne Lizenz,
-  oder ohne `archiveDeletedAccountsFor` in `x:DataRetention`, ist sie sofort fällig; mit Lizenz
-  so viel später (`deleted_accounts_retention`, `crates/common/src/enterprise/config.rs`). Die
-  noch ausstehenden sind die Liste der gelöschten Konten: `x:Task/query` mit
-  `{"@type": "DestroyAccount"}` und `x:Task/get` per Rückverweis, das `due` ergänzt (task_query,
-  task_get in `crates/jmap/src/registry/mapping/task.rs`). Wiederherstellen heißt, die Aufgabe zu
-  zerstören (`x:Task/set` destroy, Rechte `sysTaskDestroy` und `taskDestroyAccount`): Stalwart legt
-  das Konto unter der alten Id nur mit Name und Domain neu an und baut die Freigaben neu auf
-  (Zweig `Task::DestroyAccount` in `task.rs`; ohne Lizenz „Account recovery is not supported in
-  this deployment“). Kontext setzt danach ein neues Passwort und die gemeinsamen Postfächer aus
-  der Aufgabe (`memberGroupIds`). Die Aufbewahrung ändert die Firmenverwaltung mit
-  `x:DataRetention/set` und `ReloadSettings`. Die Routen unter `/api/company/deleted-accounts`
-  antworten ohne Enterprise mit 403, ohne Stalwart zu fragen; die App fragt sie nur mit
+  (company admin only; then `ReloadSettings`). In Community the routes answer 404, and the
+  app does not request them (`src/features/deleted-items/`).
+- **Deleting and deleted accounts** (`server/company/deleted-accounts.ts`): “Delete account” exists
+  only with Stalwart Enterprise (otherwise `DELETE /api/company/employees/:id` answers 403, and the
+  app does not show the button); in Community offboarding remains. It is `x:Account/set` destroy
+  (right `sysAccountDestroy`). Stalwart removes the account immediately, revokes
+  its shares and schedules a `DestroyAccount` task that deletes the data
+  (`schedule_account_destruction`, `crates/jmap/src/registry/mapping/principal.rs`). Without a license,
+  or without `archiveDeletedAccountsFor` in `x:DataRetention`, it is due immediately; with a license
+  that much later (`deleted_accounts_retention`, `crates/common/src/enterprise/config.rs`). The
+  still pending ones are the list of deleted accounts: `x:Task/query` with
+  `{"@type": "DestroyAccount"}` and `x:Task/get` via back-reference, which adds `due` (task_query,
+  task_get in `crates/jmap/src/registry/mapping/task.rs`). Restoring means destroying the
+  task (`x:Task/set` destroy, rights `sysTaskDestroy` and `taskDestroyAccount`): Stalwart recreates
+  the account under the old id with only name and domain and rebuilds the shares
+  (branch `Task::DestroyAccount` in `task.rs`; without a license “Account recovery is not supported in
+  this deployment”). Kontext then sets a new password and the shared mailboxes from
+  the task (`memberGroupIds`). The company admin changes the retention with
+  `x:DataRetention/set` and `ReloadSettings`. The routes under `/api/company/deleted-accounts`
+  answer 403 without Enterprise, without asking Stalwart; the app only requests them with
   Enterprise.
-- **Gemeinsame Postfächer** sind Gruppen; Mitglied ist, wer die Gruppe in `memberGroupIds` hat.
-  „Nur lesen“ bekommt, wem alle Ordner des Postfachs per `shareWith` geteilt sind
-  (`mayReadItems`, `maySetSeen`); die App liest das am Posteingang ab.
-- **Abwesenheit** eines Mitarbeiters (etwa bei Krankheit) ist dessen `VacationResponse`; die
-  Vertretung steht als eigene Zeile in der Nachricht. Hat er Regeln, läuft sie in deren Skript
-  (siehe [Regeln](#regeln)); der Server nimmt dafür denselben Code wie die App.
-- **Abwesenheitsvorlagen:** eine Liste aus Titel und Text als JSON in `company_setting`
-  (Schlüssel `vacationTemplates`), gelesen von jedem Angemeldeten
-  (`GET /api/company/vacation-templates`), als Ganzes geändert nur von der Firmenverwaltung
-  (`PUT`). Gefüllt wird in der App beim Auswählen (`src/lib/vacation-template.ts`); gespeichert
-  wird wie immer nur der fertige Text der `VacationResponse`.
+- **Shared mailboxes** are groups; a member is anyone who has the group in `memberGroupIds`.
+  “Read only” goes to whoever has all folders of the mailbox shared with them via `shareWith`
+  (`mayReadItems`, `maySetSeen`); the app reads this off the inbox.
+- **Out of office** of an employee (e.g. when sick) is their `VacationResponse`; the
+  deputy appears as a separate line in the message. If they have rules, it runs in their script
+  (see [Rules](#regeln)); the server uses the same code as the app for this.
+- **Out-of-office templates:** a list of title and text as JSON in `company_setting`
+  (key `vacationTemplates`), read by every signed-in user
+  (`GET /api/company/vacation-templates`), changed as a whole only by the company admin
+  (`PUT`). They are filled in by the app on selection (`src/lib/vacation-template.ts`); as always only
+  the finished text of the `VacationResponse` is stored.
 
-- **Firmen-Signatur:** eine Vorlage mit `[Name]` und `[E-Mail]`, gespeichert in der
-  SQLite-Datenbank von Kontext (`company_setting`). „Für alle übernehmen“ schreibt sie in jede Absenderadresse
-  (`Identity`) aller aktiven Mitarbeiter, ausgefüllt mit Name und Adresse der Identität; neue
-  Mitarbeiter bekommen sie beim Anlegen. `[Telefon]`, `[Mobil]`, `[Position]` und `[Abteilung]`
-  trägt jede Person selbst ein (*Einstellungen → Profil*, `/api/signature-details`, Tabelle
-  `signature_detail`; Stalwarts `x:Account` hat dafür keine Felder). Speichern schreibt die
-  Firmen-Signatur sofort neu in die eigenen Absenderadressen. Eine Zeile mit einem Platzhalter
-  ohne Wert fällt weg (`server/company/signature.ts`): im Text die Zeile, im HTML ihr Text samt
-  `<br>` und was sie leer zurücklässt (Fett, ein ganzer Absatz), in einer Tabelle die ganze Zeile
-  samt Beschriftung (und die Tabelle, wenn keine Zeile bleibt); absichtliche Leerzeilen der
-  Vorlage bleiben.
-- **Hinweis „Extern“:** Der Schalter steht in `company_setting`, die Partner-Domains in der
-  Tabelle `partner_domain` (`server/company/external-hint.ts`). `GET /api/company/external-hint`
-  darf jeder Angemeldete lesen – die App braucht dafür die eigenen Domains (`x:Domain`, mit
-  Kontexts Stalwart-Schlüssel gelesen) –, ändern (`PUT`) nur die Firmenverwaltung. Ob eine Adresse
-  außerhalb liegt, entscheidet die App selbst (`src/lib/external-hint.ts`: Domain samt
-  Subdomains); die Rückfrage vor dem Senden folgt auf „Anhang vergessen?“, bei Terminen nur für
-  Teilnehmer, die vorher nicht eingeladen waren.
-- **Pflichtangaben:** reiner Text in `company_setting` (Schlüssel `legalFooter`), gelesen von
-  jedem Angemeldeten (`GET /api/company/legal-footer`), geändert nur von der Firmenverwaltung
-  (`PUT`). Die App hängt ihn erst beim Senden an (`src/lib/legal-footer.ts`: HTML maskiert,
-  Textteil mit Leerzeile) – an die normale, die verschlüsselte und signierte Mail und an die Mail
-  mit dem Link von „Vertraulich senden“; das Autosave und „Als Entwurf speichern“ nehmen den Text
-  ohne ihn, so steht er nach dem erneuten Öffnen eines Entwurfs nicht doppelt da. Eine mit
-  „Rückgängig“ zurückgeholte Mail wurde mit ihm gesendet; beim Öffnen als Entwurf nimmt der
-  Composer ihn heraus (`withoutLegalFooter`, am Block `data-legal-footer`). Angehängt wird
-  er von der App, nicht vom Mailserver; darum gilt er nur für Mails aus Kontext.
-- **Abmelden nach Inaktivität:** die Zeit in Minuten in `company_setting` (Schlüssel
-  `idleLogout`, 0 = aus; erlaubt sind 15, 30, 60, 240 und 480), gelesen von jedem Angemeldeten
-  (`GET /api/company/idle-logout`), geändert nur von der Firmenverwaltung (`PUT`,
-  `server/company/idle-logout.ts`). Die App zählt selbst: `src/lib/idle-logout.ts` ist der Zustand
-  aktiv → Warnung → abgelaufen über dem Zeitpunkt der letzten Eingabe, `src/shell/idle-guard.tsx`
-  füttert ihn mit `pointerdown`, `pointermove`, `keydown`, `wheel`, `touchstart` und dem
-  Sichtbarwerden des Tabs (der holt erst einen im Hintergrund verspäteten Timer nach, zählt dann);
-  ein laufender Anruf zählt alle 20 Sekunden als Eingabe. Während der Frage zählen Eingaben nicht,
-  nur „Angemeldet bleiben“. Ist die Zeit um, speichert jeder offene Composer, was seit dem
-  letzten Autosave geändert wurde (`src/features/mail/draft-flush.ts`, höchstens 10 Sekunden
-  lang, damit eine hängende Anfrage die Abmeldung nicht aufhält), dann meldet die App über den
-  gewohnten Weg ab (`logout` in `src/auth/auth.tsx`). Auch während die Funktion aus ist, schreibt
-  die App den Zeitpunkt der letzten Eingabe: Schaltet die Firmenverwaltung sie ein, zählt die Zeit
-  ab dort und nicht ab der Anmeldung, die Stunden zurückliegen kann.
+- **Company signature:** a template with `[Name]` and `[E-Mail]`, stored in Kontext's
+  SQLite database (`company_setting`). “Apply to everyone” writes it into every sender address
+  (`Identity`) of all active employees, filled in with the identity's name and address; new
+  employees get it when created. `[Telefon]`, `[Mobil]`, `[Position]` and `[Abteilung]`
+  each person enters themselves (*Settings → Profile*, `/api/signature-details`, table
+  `signature_detail`; Stalwart's `x:Account` has no fields for this). Saving immediately rewrites the
+  company signature into your own sender addresses. A line with a placeholder
+  without a value is dropped (`server/company/signature.ts`): in plain text the line, in HTML its text including
+  `<br>` and whatever it leaves empty (bold, a whole paragraph), in a table the whole row
+  including its label (and the table if no row remains); intentional blank lines of the
+  template stay.
+- **“External” hint:** The switch is in `company_setting`, the partner domains in the
+  table `partner_domain` (`server/company/external-hint.ts`). `GET /api/company/external-hint`
+  may be read by every signed-in user – the app needs your own domains for it (`x:Domain`, read with
+  Kontext's Stalwart key) –, changed (`PUT`) only by the company admin. Whether an address is
+  outside is decided by the app itself (`src/lib/external-hint.ts`: domain including
+  subdomains); the confirmation before sending follows “Forgot the attachment?”, for events only for
+  attendees who were not invited before.
+- **Legal footer:** plain text in `company_setting` (key `legalFooter`), read by
+  every signed-in user (`GET /api/company/legal-footer`), changed only by the company admin
+  (`PUT`). The app appends it only when sending (`src/lib/legal-footer.ts`: HTML-escaped,
+  text part with a blank line) – to the normal mail, the encrypted and signed mail and to the mail
+  with the link from “Send confidentially”; autosave and “Save as draft” take the text
+  without it, so it does not appear twice after reopening a draft. A mail brought back with
+  “Undo” was sent with it; when it is opened as a draft the
+  composer takes it out (`withoutLegalFooter`, at the `data-legal-footer` block). It is appended
+  by the app, not by the mail server; so it only applies to mails from Kontext.
+- **Sign out after inactivity:** the time in minutes in `company_setting` (key
+  `idleLogout`, 0 = off; allowed are 15, 30, 60, 240 and 480), read by every signed-in user
+  (`GET /api/company/idle-logout`), changed only by the company admin (`PUT`,
+  `server/company/idle-logout.ts`). The app counts itself: `src/lib/idle-logout.ts` is the state
+  active → warning → expired over the time of the last input, `src/shell/idle-guard.tsx`
+  feeds it with `pointerdown`, `pointermove`, `keydown`, `wheel`, `touchstart` and the tab
+  becoming visible (which first catches up on a timer delayed in the background, then counts);
+  an ongoing call counts as input every 20 seconds. While the question is shown, inputs do not count,
+  only “Stay signed in”. When the time is up, every open composer saves what has changed since the
+  last autosave (`src/features/mail/draft-flush.ts`, for at most 10 seconds,
+  so that a hanging request does not hold up the sign-out), then the app signs out the
+  usual way (`logout` in `src/auth/auth.tsx`). Even while the feature is off,
+  the app writes the time of the last input: if the company admin turns it on, the time counts
+  from there and not from sign-in, which may be hours ago.
 
-  *Mehrere Tabs:* Der Zeitpunkt der letzten Eingabe steht in `localStorage`
-  (`kontext.lastActive`, höchstens einmal je Sekunde geschrieben); das `storage`-Ereignis sagt den
-  anderen Tabs Bescheid. So hält Tippen in einem Tab alle angemeldet, alle Tabs fragen zur selben
-  Zeit, und ein Tab, der nach Ablauf wieder geöffnet wird (Browser geschlossen statt abgemeldet),
-  meldet sofort ab. Eine Anmeldung setzt den Zeitpunkt neu. `BroadcastChannel` wäre die
-  Alternative gewesen, kennt aber nur offene Tabs – den geschlossenen Browser nicht. Wo der Browser
-  `localStorage` verweigert, zählt jeder Tab für sich.
+  *Several tabs:* The time of the last input is in `localStorage`
+  (`kontext.lastActive`, written at most once per second); the `storage` event notifies the
+  other tabs. So typing in one tab keeps all of them signed in, all tabs ask at the same
+  time, and a tab that is reopened after expiry (browser closed instead of signed out)
+  signs out immediately. A sign-in resets the time. `BroadcastChannel` would have been the
+  alternative, but only knows open tabs – not the closed browser. Where the browser
+  refuses `localStorage`, each tab counts on its own.
 
-  *Nur im Browser, nicht auf dem Server:* Der Server sieht keine Eingaben, nur Anfragen – und die
-  App fragt auch ohne Menschen davor (Live-Verbindung, Push, Aktualisierungen). Ein Ablauf der
-  Better-Auth-Sitzung nach Untätigkeit bräuchte also eine Meldung „hier wurde getippt“ vom
-  Browser, also dasselbe Vertrauen in den Browser wie die Abmeldung dort, dazu eine eigene
-  Zählung je Sitzung, und die Sitzungen für IMAP, CalDAV und Agenten müssten davon ausgenommen
-  sein. Die Funktion schützt vor dem Nächsten am selben Rechner, nicht vor einem gestohlenen
-  Cookie; dafür reicht der Browser. Die Sitzung selbst bleibt bei 90 Tagen.
-- **Austritt:** Zugang sperren, das Postfach einer Kollegin übergeben (alle Ordner per
-  `shareWith` mit allen Rechten außer Teilen), neue Mails weiterleiten und einmal am Tag
-  automatisch antworten. Weiterleitung und Antwort sind ein Sieve-Skript
-  (`kontext-austritt`, `redirect` und `vacation`), weil Stalwart nur ein aktives Skript pro
-  Konto ausführt; es ersetzt dabei Abwesenheitsnotiz und Regeln, bis der Zugang wieder
-  freigegeben wird (siehe [Regeln](#regeln)). Gelöscht wird nichts.
-- **Verfügbarkeit im Kalender:** wie in Outlook sieht jeder, wann Kollegen belegt sind (siehe
-  [Verfügbarkeit](#verfugbarkeit)). Neue Mitarbeiter teilen beim Anlegen ihre Kalender mit allen
-  Kollegen nur für die Verfügbarkeit, und wer seine Kalender noch allen zeigt, zeigt sie auch dem
-  Neuen; wer es für einen Kalender abgeschaltet hat, bleibt dabei. „Für alle einschalten“ teilt
-  jeden Kalender jedes Mitarbeiters so mit allen (`server/company/availability.ts`,
-  `calendars.ts`, je Anfrage höchstens 16 Konten). Scheitert die Freigabe beim Anlegen, bleibt
-  das Konto bestehen und das Startpasswort wird trotzdem gezeigt.
-- In der Mail zeigt Kontext übergebene Postfächer unter „Postfächer“ wie gemeinsame: als
-  Postfach zählt ein fremdes Konto, wenn es eine Gruppe ist oder Ordner zeigt (wer nur einen
-  Kalender teilt, zeigt keine).
+  *Only in the browser, not on the server:* The server sees no inputs, only requests – and the
+  app also makes requests without a human in front of it (live connection, push, updates). An expiry of the
+  Better Auth session after inactivity would therefore need a “someone typed here” message from the
+  browser, i.e. the same trust in the browser as signing out there, plus a separate
+  count per session, and the sessions for IMAP, CalDAV and agents would have to be exempt.
+  The feature protects against the next person at the same computer, not against a stolen
+  cookie; for that the browser is enough. The session itself stays at 90 days.
+- **Offboarding:** disable access, hand the mailbox over to a colleague (all folders via
+  `shareWith` with all rights except sharing), forward new mails and reply automatically
+  once a day. Forwarding and reply are one Sieve script
+  (`kontext-austritt`, `redirect` and `vacation`), because Stalwart runs only one active script per
+  account; it replaces out-of-office reply and rules until access is
+  enabled again (see [Rules](#regeln)). Nothing is deleted.
+- **Calendar availability:** as in Outlook, everyone sees when colleagues are busy (see
+  [Availability](#verfugbarkeit)). New employees share their calendars with all
+  colleagues for availability only when created, and whoever still shows their calendars to everyone also shows them to the
+  newcomer; whoever has turned it off for a calendar keeps it that way. “Turn on for everyone” shares
+  every calendar of every employee this way with everyone (`server/company/availability.ts`,
+  `calendars.ts`, at most 16 accounts per request). If the sharing fails on creation, the
+  account still exists and the initial password is shown anyway.
+- In mail, Kontext shows handed-over mailboxes under “Mailboxes” like shared ones: a foreign
+  account counts as a mailbox if it is a group or shows folders (someone who only shares a
+  calendar shows none).
 
-- **Datensicherung:** Kontext sichert nicht selbst und kommt weder an den Host noch an Restic
-  oder die Zugangsdaten. Es spricht mit dem Host nur über Dateien im eigenen Volume, unter
-  `/data/backup-control/` (`server/company/backup.ts`): Kontext schreibt `settings.json`
-  (`{"enabled":true,"time":"03:00"}`, atomar über eine Datei daneben) und für „Jetzt sichern“
-  die Marke `run-now`; der Host schreibt `status.json` (Zustand, letzter Lauf, Größe,
-  Warngrenze, nächster Lauf, Ziel als Anzeigename ohne Schlüssel) und `log.txt` (die letzten
-  200 Zeilen von `backup.sh`). Auf dem Host beobachtet `kontext-backup-control.path` beide
-  Dateien und startet `deploy/backup-control.sh apply`: Es nimmt aus `settings.json` nur `true`/`false`
-  und eine Uhrzeit, die genau `HH:MM` ist, schreibt sie als Drop-in in den Timer
-  (`kontext-backup.timer.d/time.conf`, Zeitzone Europe/Berlin) und startet für `run-now` die
-  Sicherung. `kontext-backup.service` ruft `backup.sh` auf (das nimmt selbst eine Sperre per `flock`, auch von
-  Hand oder per Cron laufen nie zwei Sicherungen gleichzeitig) und schreibt den Status
-  am Anfang und am Ende, auch nach einem Abbruch (`ExecStopPost`). Das Skript betritt das Verzeichnis
-  im Volume einmal, prüft, dass es wirklich dort liegt, und arbeitet danach nur mit Namen darin;
-  geschrieben wird über eine Datei daneben und `mv -T`. So kann Kontext es nicht per Link auf
-  andere Pfade umlenken, auch nicht durch Austauschen des Verzeichnisses während eines Laufs. Fehlt
-  `status.json` oder holt der Host einen Wunsch nicht innerhalb von drei Minuten ab (oder ist ein
-  Lauf mehr als sechs Stunden überfällig), zeigt die App „Steuerung auf dem Server nicht
-  eingerichtet“ bzw. „Der Server reagiert nicht“. Nicht `/data/backup/`: Dort legt `backup.sh`
-  die Kopie der Datenbank ab, und das Verzeichnis wird mitgesichert.
+- **Backup:** Kontext does not back up itself and has no access to the host, to Restic
+  or to the credentials. It talks to the host only through files in its own volume, under
+  `/data/backup-control/` (`server/company/backup.ts`): Kontext writes `settings.json`
+  (`{"enabled":true,"time":"03:00"}`, atomically via a file next to it) and, for “Back up now”,
+  the marker `run-now`; the host writes `status.json` (state, last run, size,
+  warning threshold, next run, target as display name without keys) and `log.txt` (the last
+  200 lines of `backup.sh`). On the host `kontext-backup-control.path` watches both
+  files and starts `deploy/backup-control.sh apply`: it takes from `settings.json` only `true`/`false`
+  and a time that is exactly `HH:MM`, writes them as a drop-in into the timer
+  (`kontext-backup.timer.d/time.conf`, time zone Europe/Berlin) and, for `run-now`, starts the
+  backup. `kontext-backup.service` calls `backup.sh` (which takes a lock itself via `flock`, so even
+  by hand or via cron two backups never run at the same time) and writes the status
+  at the start and at the end, also after an abort (`ExecStopPost`). The script enters the directory
+  in the volume once, checks that it really is there, and afterwards works only with names inside it;
+  writing goes via a file next to it and `mv -T`. So Kontext cannot redirect it to
+  other paths via a link, not even by swapping the directory during a run. If
+  `status.json` is missing or the host does not pick up a request within three minutes (or a
+  run is more than six hours overdue), the app shows “Control isn’t set up on the
+  server” or “The server isn’t responding”. Not `/data/backup/`: that is where `backup.sh` puts
+  the copy of the database, and that directory is backed up too.
 
-Für Ordner, Abwesenheit, Signaturen und Sieve arbeitet der Server per JMAP *im Konto* des Mitarbeiters bzw. der
-Gruppe. Das erlaubt Stalwart mit dem Recht `impersonate`: dann gilt der Schlüssel als Mitglied
-jedes Kontos (`AccessToken::is_member`). `server/company/management.ts` spricht die
-Verwaltungsobjekte an, `server/company/mailstore.ts` die Konten.
+For folders, out of office, signatures and Sieve the server works via JMAP *in the account* of the employee or the
+group. Stalwart allows this with the right `impersonate`: then the key counts as a member of
+every account (`AccessToken::is_member`). `server/company/management.ts` talks to the
+management objects, `server/company/mailstore.ts` to the accounts.
 
-Stalwart lässt den Schlüssel keine Rollen oder Rechte vergeben, die er nicht selbst hat. Die
-Rolle des Server-Kontos erbt deshalb *User* (sonst könnte es niemandem die Rolle *User* geben)
-und hat dazu nur die Rechte für Konten, Rollen und Domains (siehe [Installation](installation.md)).
+Stalwart does not let the key grant roles or rights it does not have itself. The
+role of the server account therefore inherits *User* (otherwise it could not give anyone the role *User*)
+and additionally has only the rights for accounts, roles and domains (see [Installation](installation.md)).
 
-## Umzug
+## Migration { #umzug }
 
-Unter *Einstellungen → Firma → Umzug* holt der Chef die Daten eines Mitarbeiters aus dem alten
-System, auf zwei Wegen. Beide schreiben mit dem Server-Schlüssel in das neue Postfach
-(`server/migration/importer.ts`) und überspringen Doppeltes: Mails mit bekannter Message-ID,
-Kontakte mit gleichem Namen und gleicher erster Adresse, Termine mit bekannter UID. Ein Umzug
-lässt sich deshalb gefahrlos wiederholen.
+Under *Settings → Company → Migration* the boss fetches an employee's data from the old
+system, in two ways. Both write with the server key into the new mailbox
+(`server/migration/importer.ts`) and skip duplicates: mails with a known Message-ID,
+contacts with the same name and same first address, events with a known UID. A migration
+can therefore be repeated safely.
 
-**Kategorien** kommen mit (`server/migration/categories.ts`): aus Microsoft 365 die Outlook-
-Kategorien der Mails, mit der Farbe aus `masterCategories` (dafür braucht die App zusätzlich
-`MailboxSettings.Read`; ohne bekommen sie eigene Farben); per IMAP die Schlagworte, Thunderbirds
-`$label1`–`$label5` unter ihren deutschen Namen („Wichtig“, „Arbeit“, …). Fehlt eine Kategorie im
-neuen Postfach, wird sie angelegt. Aus Outlook-Dateien (PST) nicht: `readpst` schreibt Kategorien
-nur für Kontakte und Termine aus, nicht für Mails.
+**Categories** come along (`server/migration/categories.ts`): from Microsoft 365 the mails' Outlook
+categories, with the color from `masterCategories` (for this the app additionally needs
+`MailboxSettings.Read`; without it they get their own colors); via IMAP the keywords, Thunderbird's
+`$label1`–`$label5` under their German names (“Wichtig”, “Arbeit”, …). If a category is missing in the
+new mailbox, it is created. Not from Outlook files (PST): `readpst` writes out categories
+only for contacts and events, not for mails.
 
-### Postfach verbinden per IMAP (Gmail, GMX, WEB.DE, Telekom, IONOS, STRATO, eigener Server)
+### Connect a mailbox via IMAP (Gmail, GMX, WEB.DE, Telekom, IONOS, STRATO, your own server) { #postfach-verbinden-per-imap-gmail-gmx-webde-telekom-ionos-strato-eigener-server }
 
-Kontext liest das alte Postfach per IMAP (`imapflow`), nur lesend, und gleicht es in eine Richtung
-ab: der erste Lauf holt alles, danach alle 15 Minuten das Neue, bis der Chef den Umzug abschließt.
-So läuft das alte Postfach parallel weiter, solange Absender noch die alte Adresse nutzen. Mails
-über 50 MB übernimmt Kontext nicht (sie zählen als fehlgeschlagen); geholt wird jede höchstens bis
-zu dieser Größe, egal was der Server über sie sagt.
+Kontext reads the old mailbox via IMAP (`imapflow`), read-only, and syncs it in one direction:
+the first run fetches everything, after that what is new every 15 minutes, until the boss completes the migration.
+So the old mailbox keeps running in parallel as long as senders still use the old address. Kontext does not take over
+mails over 50 MB (they count as failed); each one is fetched at most up
+to this size, no matter what the server says about it.
 
-- **Anmeldung**: Adresse und Passwort – bei Gmail ein App-Passwort (Bestätigung in zwei Schritten
-  nötig). Kontext prüft die Anmeldung sofort und speichert das Passwort verschlüsselt (AES-GCM mit
-  dem Server-Geheimnis, wie die Stalwart-Tokens). Lehnt der Anbieter es später ab, steht der Umzug
-  auf „Anmeldung abgelehnt“, bis ein neues Passwort eingetragen ist. Beim Abschließen wird es
-  gelöscht.
-- **Ordner** nach ihrer besonderen Verwendung (RFC 6154), also in jeder Sprache: Posteingang,
-  Gesendet, Entwürfe, Archiv auf die Standardordner. Gmails Labels werden Ordner; eine Mail mit
-  mehreren Labels kommt **einmal** ins Postfach und liegt in allen passenden Ordnern (JMAP erlaubt
-  mehrere `mailboxIds`). „Alle Nachrichten“, „Wichtig“, „Markiert“, Spam und Papierkorb bleiben weg;
-  markierte Mails sind über `$flagged` markiert.
-- **Stand**: pro Ordner `UIDVALIDITY` und die letzte übernommene UID (RFC 9051) in SQLite
-  (`mail_sync`); ein Lauf holt nur höhere UIDs. Ändert sich `UIDVALIDITY`, beginnt der Ordner von
-  vorn – Doppeltes fällt durch die Message-ID heraus.
-- **Grenzen**: Gmail gibt per IMAP etwa 2,5 GB am Tag heraus; ein großes Postfach braucht
-  mehrere Tage, der Abgleich macht von selbst weiter. Bei „Anderer Server“ sind nur die IMAP-Ports
-  993 (TLS) und 143 (STARTTLS) erlaubt.
-- **Nicht dabei**: Senden als alte Adresse und ein Abgleich in beide Richtungen. Wer die alte
-  Adresse dauerhaft behalten will, verbindet sie selbst als [weiteres Postfach](#weitere-postfacher).
-  Kontakte und Kalender kommen bei Gmail über den Google-Export (siehe unten).
+- **Sign-in**: address and password – for Gmail an app password (2-Step Verification
+  required). Kontext checks the sign-in immediately and stores the password encrypted (AES-GCM with
+  the server secret, like the Stalwart tokens). If the provider rejects it later, the migration shows
+  “Sign-in rejected” until a new password is entered. On completion it is
+  deleted.
+- **Folders** by their special use (RFC 6154), i.e. in any language: inbox,
+  Sent, Drafts, Archive onto the standard folders. Gmail's labels become folders; a mail with
+  several labels comes into the mailbox **once** and sits in all matching folders (JMAP allows
+  several `mailboxIds`). “All Mail”, “Important”, “Starred”, spam and trash are left out;
+  starred mails are flagged via `$flagged`.
+- **State**: per folder `UIDVALIDITY` and the last imported UID (RFC 9051) in SQLite
+  (`mail_sync`); a run fetches only higher UIDs. If `UIDVALIDITY` changes, the folder starts over
+  from the beginning – duplicates drop out via the Message-ID.
+- **Limits**: Gmail hands out about 2.5 GB a day via IMAP; a large mailbox takes
+  several days, the sync continues on its own. With “Other server” only the IMAP ports
+  993 (TLS) and 143 (STARTTLS) are allowed.
+- **Not included**: sending as the old address and two-way sync. Anyone who wants to keep the old
+  address permanently connects it themselves as an [additional mailbox](#weitere-postfacher).
+  For Gmail, contacts and calendars come via the Google export (see below).
 
-Den Abgleich eines Ordners teilen sich Umzug und weitere Postfächer
+Migration and additional mailboxes share the sync of a folder
 (`server/migration/folder-sync.ts`).
 
-### Microsoft 365
+### Microsoft 365 { #microsoft-365 }
 
-Für Microsoft 365 gibt es kein IMAP mit Passwort mehr; Kontext liest über Microsoft Graph mit
-einer App, die der Admin des Kunden einmal in seinem Mandanten registriert und freigibt
-(Anwendungsberechtigungen `Mail.Read`, `Contacts.Read`, `Calendars.Read`, `User.Read.All`,
-optional `MailboxSettings.Read` für die Farben der Kategorien,
-Token per Client Credentials). Die Zugangsdaten liegen verschlüsselt in der SQLite-Datenbank von Kontext
-(`company_setting`); danach ordnet der Chef pro Mitarbeiter ein Postfach aus dem Mandanten zu
-(vorgeschlagen wird das mit gleichem Namen vor dem @). `server/migration/m365/`:
+For Microsoft 365 there is no IMAP with password any more; Kontext reads via Microsoft Graph with
+an app that the customer's admin registers and approves once in their tenant
+(application permissions `Mail.Read`, `Contacts.Read`, `Calendars.Read`, `User.Read.All`,
+optionally `MailboxSettings.Read` for the category colors,
+token via client credentials). The credentials are stored encrypted in Kontext's SQLite database
+(`company_setting`); then the boss assigns a mailbox from the tenant to each employee
+(the one with the same name before the @ is suggested). `server/migration/m365/`:
 
-- **Mails** pro Ordner mit Graphs Delta-Abfrage (`messages/delta`); der Delta-Link steht im
-  Stand des Umzugs, ein späterer Lauf holt nur das Neue. Jede neue Mail kommt als MIME
-  (`messages/{id}/$value`) per `Email/import` in denselben Ordner, mit Gelesen und Markierung.
-  Die Standardordner erkennt Kontext an Graphs festen Namen (`inbox`, `sentitems`, `drafts`,
-  `archive` – in jeder Sprache); Gelöschte Elemente, Junk-E-Mail, Postausgang und ähnliche
-  bleiben weg.
-- **Kontakte** des Standardordners werden JSContact, **Termine** JSCalendar, Serien mit ihrer
-  Regel (`recurrence` → `recurrenceRule`), in deutscher Zeit gelesen
-  (`Prefer: outlook.timezone="W. Europe Standard Time"`). Einzeln geänderte Termine einer Serie
-  kommen noch nicht mit, nur die Serie.
-- Drosselt Graph (429), wartet Kontext die angegebene Zeit und versucht es erneut.
+- **Mails** per folder with Graph's delta query (`messages/delta`); the delta link is stored in the
+  migration's state, a later run fetches only what is new. Every new mail comes as MIME
+  (`messages/{id}/$value`) via `Email/import` into the same folder, with read and flagged state.
+  Kontext recognizes the standard folders by Graph's fixed names (`inbox`, `sentitems`, `drafts`,
+  `archive` – in any language); Deleted Items, Junk Email, Outbox and similar
+  are left out.
+- **Contacts** of the default folder become JSContact, **events** JSCalendar, series with their
+  rule (`recurrence` → `recurrenceRule`), read in German time
+  (`Prefer: outlook.timezone="W. Europe Standard Time"`). Individually changed occurrences of a series
+  do not come along yet, only the series.
+- If Graph throttles (429), Kontext waits the given time and tries again.
 
-Für Entwicklung und Tests spielt `dev/fake-graph.ts` Microsofts Anmeldung und Graph
+For development and tests, `dev/fake-graph.ts` plays Microsoft's sign-in and Graph
 (`M365_LOGIN_URL`, `GRAPH_URL`).
 
-### Datei hochladen (Outlook-PST, Kontakte als vCard, Kalender als iCalendar)
+### Upload a file (Outlook PST, contacts as vCard, calendar as iCalendar) { #datei-hochladen-outlook-pst-kontakte-als-vcard-kalender-als-icalendar }
 
-Die App schickt die Datei in Stücken zu 8 MB (`PUT /api/company/migrations/:id/file`); bricht
-die Verbindung ab, sagt der Server, wie viel er hat. Danach arbeitet der Server die Umzüge
-nacheinander ab (`server/migration/runner.ts`), auch nach einem Neustart:
+The app sends the file in chunks of 8 MB (`PUT /api/company/migrations/:id/file`); if
+the connection drops, the server says how much it has. Then the server processes the migrations
+one after another (`server/migration/runner.ts`), even after a restart:
 
-1. **PST**: `readpst` (libpst) zerlegt die Datei in eine Datei pro Mail, Kontakt und Termin, mit
-   einem Verzeichnis pro Outlook-Ordner (ohne parallele Worker: mit ihnen endet readpst manchmal,
-   bevor alle Dateien geschrieben sind). Posteingang, Gesendete Elemente, Gelöschte Elemente,
-   Entwürfe, Junk-E-Mail und Archiv (deutsch oder englisch) landen in den Standardordnern, alles
-   andere unter demselben Pfad; Aufgaben und Notizen bleiben weg.
-2. **Mails** gehen mit `Email/import` (RFC 8621) in den passenden Ordner, mit Originaldatum und
-   Gelesen-Status; bis zu 25 Mails und 6 MB pro Request, die Blobs per `Blob/upload` im selben
-   Request, größere Mails einzeln über den Upload.
-3. **Kontakte** (`.vcf`, auch Googles Export mit vielen Karten) und **Termine** (`.ics`, eine
-   Datei mit vielen Terminen) liest Stalwart selbst (`ContactCard/parse`, `CalendarEvent/parse`);
-   sie kommen ins Standard-Adressbuch bzw. den Standardkalender, Termine vorbereitet wie beim
-   [Übernehmen aus einer Datei](#termine-aus-einer-datei). readpst nummeriert Termine nur
-   („0x1268“); dann bildet Kontext die UID aus dem Inhalt.
+1. **PST**: `readpst` (libpst) splits the file into one file per mail, contact and event, with
+   one directory per Outlook folder (without parallel workers: with them readpst sometimes finishes
+   before all files are written). Inbox, Sent Items, Deleted Items,
+   Drafts, Junk Email and Archive (German or English) land in the standard folders, everything
+   else under the same path; tasks and notes are left out.
+2. **Mails** go via `Email/import` (RFC 8621) into the matching folder, with original date and
+   read status; up to 25 mails and 6 MB per request, the blobs via `Blob/upload` in the same
+   request, larger mails individually via the upload.
+3. **Contacts** (`.vcf`, also Google's export with many cards) and **events** (`.ics`, one
+   file with many events) are read by Stalwart itself (`ContactCard/parse`, `CalendarEvent/parse`);
+   they go into the default address book or the default calendar, events prepared as when
+   [importing from a file](#termine-aus-einer-datei). readpst only numbers events
+   (“0x1268”); then Kontext derives the UID from the content.
 
-Der Fortschritt steht in SQLite (`migration_job`); die Datei liegt bis zum Ende neben der
-Datenbank unter `migrations/` und wird nach einem erfolgreichen Umzug gelöscht.
+The progress is stored in SQLite (`migration_job`); the file sits next to the
+database under `migrations/` until the end and is deleted after a successful migration.
 
-## Weitere Postfächer
+## Other mailboxes { #weitere-postfacher }
 
-Unter *Einstellungen → Weitere Postfächer* verbindet jede Person ihre anderen Adressen (Gmail, GMX,
-WEB.DE, Telekom, IONOS, STRATO, 1&1 oder ein eigener Server), um sie dauerhaft aus Kontext zu
-nutzen – anders als der [Umzug](#umzug), den der Chef für einen Wechsel einrichtet.
-`server/external/`, Tabelle `external_account`, Routen unter `/api/external-accounts` (nur die
-eigenen Konten, erkannt am persönlichen Konto der JMAP-Session).
+Under *Settings → Other mailboxes*, each person connects their other addresses (Gmail, GMX,
+WEB.DE, Telekom, IONOS, STRATO, 1&1 or a server of their own) to use them permanently from
+Kontext – unlike the [migration](#umzug), which the boss sets up for a switch.
+`server/external/`, table `external_account`, routes under `/api/external-accounts` (only the
+person's own accounts, recognized by the personal account of the JMAP session).
 
-Stalwart ist ein Mailserver, kein Mailprogramm: Es holt keine fremden Postfächer ab, und eine Mail
-„von @gmail.com“ darf nicht über den eigenen Server hinaus, sonst scheitert sie beim Empfänger an
-SPF und DMARC. Beides macht deshalb der Kontext-Server:
+Stalwart is a mail server, not a mail client: it does not fetch other mailboxes, and a mail
+“from @gmail.com” must not leave through your own server, or it fails SPF and DMARC at the
+recipient. So the Kontext server does both:
 
-- **Empfangen** (`fetcher.ts`): alle zwei Minuten (oder „Jetzt abrufen“) der Posteingang des
-  Anbieters per IMAP, nur lesend, mit demselben Ordner-Abgleich wie der Umzug. Geholt wird nur, was
-  nach dem Verbinden ankommt – auf Wunsch auch der jetzige Posteingang. Die Mails landen per
-  `Email/import` (Server-Schlüssel) im Posteingang oder in einem eigenen Ordner mit der Adresse als
-  Namen; Doppeltes fällt über die Message-ID heraus. Verglichen wird mit den Mails ab einem Tag
-  vor der ältesten neuen, nicht mit dem ganzen Konto (`Email/query` mit `after`; eine Suche nach
-  der Message-ID bräuchte Stalwarts Header-Index, der ab Werk aus ist). Beim ersten Lauf und wenn
-  der Anbieter den Posteingang neu aufgebaut hat (neue `UIDVALIDITY`, alle Mails erscheinen
-  wieder), vergleicht Kontext mit dem ganzen Konto. Mails und Push erscheinen wie jede
-  andere Mail, auch auf dem Handy und im Mailprogramm.
-- **Kontext führt**: Gelesen, Verschieben und Löschen bleiben in Kontext; beim Anbieter wird nichts
-  geändert oder gelöscht. Damit entfällt ein Abgleich in beide Richtungen; wer zurück will, nimmt
-  beim Anbieter alles mit.
-- **Senden** (`send.ts`): Im Fenster „Neue Mail“ stehen die Adressen unter „Von“ (Kennung
-  `external:<id>`, mit der Signatur der eigenen Adresse); beim Antworten wird die Adresse gewählt,
-  an die die Mail ging. Die App legt die Mail wie sonst als Entwurf ab und ruft
-  `POST /api/external-accounts/:id/send` auf. Der Server liest sie mit dem Token der Sitzung,
-  prüft, dass „Von“ die Adresse des Kontos ist, nimmt den `Bcc`-Header heraus (RFC 5322 §3.6.3),
-  liefert sie beim SMTP-Server des Anbieters ein (465 mit TLS oder 587 mit STARTTLS, nodemailer,
-  `smtp.ts`) und legt sie danach unter Gesendet ab. Lehnt der Anbieter einzelne Empfänger ab und
-  nimmt die anderen an, gilt die Mail als gesendet (sie ist bei den anderen angekommen, ein
-  zweites Senden käme dort doppelt an); die App nennt die abgelehnten Adressen. Gmail legt selbst eine Kopie in seinen
-  Gesendet-Ordner, die anderen nicht.
-- **Anmeldung**: Adresse und (App-)Passwort; Kontext prüft beim Verbinden IMAP und SMTP und
-  speichert das Passwort verschlüsselt (AES-GCM mit dem Server-Geheimnis). Bei „Anderer Server“
-  nur IMAP 993/143 und SMTP 465/587, und nur Server im Internet (keine Adresse im eigenen Netz,
-  `server/internet-host.ts`); das gilt auch für den Umzug von einem anderen Server und bei jedem
-  Abholen und Senden. Kontext verbindet sich mit genau der geprüften Adresse (TLS prüft weiter den
-  Namen), damit der Name nicht zwischen Prüfen und Verbinden nach innen zeigen kann. Falsche
-  Passwörter zählen je Person (10 in 15 Minuten): Sonst ließe sich über das Formular am eigenen
-  Stalwart, bei dem Kontext eine erlaubte Adresse ist, das Passwort eines Kollegen raten.
-- **Grenzen**: Rückgängig, „Später senden“, Verschlüsseln und Unterschreiben gehen über ein weiteres Postfach noch
-  nicht (der Server sendet sofort); Lesebestätigungen und Abmelde-Mails gehen weiter von der
-  eigenen Adresse. Senden als diese Adresse geht nur in Kontext, nicht aus Thunderbird oder der
-  Mail-App des Handys, die direkt an Stalwart hängen. Gmail per OAuth („Mit Google anmelden“)
-  bräuchte Googles Prüfung der App; bis dahin ein App-Passwort. Regeln laufen in Stalwart beim
-  Eingang per SMTP, abgeholte Mails durchlaufen sie nicht.
+- **Receiving** (`fetcher.ts`): every two minutes (or “Fetch now”), the provider's inbox via
+  IMAP, read-only, with the same folder matching as the migration. Only what arrives after
+  connecting is fetched – on request also the current inbox. The mails land via
+  `Email/import` (server key) in the inbox or in a folder of their own named after the address;
+  duplicates drop out by Message-ID. The comparison is against the mails from one day before
+  the oldest new one, not against the whole account (`Email/query` with `after`; a search by
+  Message-ID would need Stalwart's header index, which is off by default). On the first run and
+  when the provider has rebuilt the inbox (new `UIDVALIDITY`, all mails show up again), Kontext
+  compares against the whole account. Mails and push appear like any
+  other mail, also on the phone and in the mail client.
+- **Kontext leads**: read status, moving and deleting stay in Kontext; nothing is changed or
+  deleted at the provider. That removes the need for two-way sync; anyone who wants to go back
+  takes everything with them from the provider.
+- **Sending** (`send.ts`): in the “New mail” window the addresses are listed under “From” (identity
+  `external:<id>`, with the signature of your own address); when replying, the address the mail
+  went to is chosen. The app saves the mail as a draft as usual and calls
+  `POST /api/external-accounts/:id/send`. The server reads it with the session's token,
+  checks that “From” is the account's address, removes the `Bcc` header (RFC 5322 §3.6.3),
+  submits it to the provider's SMTP server (465 with TLS or 587 with STARTTLS, nodemailer,
+  `smtp.ts`) and then files it under Sent. If the provider rejects some recipients and
+  accepts the others, the mail counts as sent (it has reached the others, and sending it a
+  second time would arrive there twice); the app names the rejected addresses. Gmail puts a copy in its own
+  Sent folder, the others do not.
+- **Sign-in**: address and (app) password; Kontext checks IMAP and SMTP when connecting and
+  stores the password encrypted (AES-GCM with the server secret). With “Other server”
+  only IMAP 993/143 and SMTP 465/587, and only servers on the internet (no address in your own network,
+  `server/internet-host.ts`); this also applies to the migration from another server and to every
+  fetch and send. Kontext connects to exactly the checked address (TLS still checks the
+  name), so the name cannot point inward between checking and connecting. Wrong
+  passwords are counted per person (10 in 15 minutes): otherwise the form could be used against your own
+  Stalwart, where Kontext is an allowed address, to guess a colleague's password.
+- **Limits**: Undo, “Schedule send”, encrypting and signing do not work through another mailbox yet
+  (the server sends immediately); read receipts and unsubscribe mails still go from your
+  own address. Sending as this address only works in Kontext, not from Thunderbird or the
+  phone's mail app, which connect directly to Stalwart. Gmail via OAuth (“Sign in with Google”)
+  would need Google's review of the app; until then an app password. Rules run in Stalwart on
+  SMTP delivery; fetched mails do not pass through them.
 
-Ohne Stalwart-Schlüssel (`STALWART_ADMIN_KEY`) gibt es die Funktion nicht; der Eintrag in den
-Einstellungen fehlt dann (die Route fehlt, der Server antwortet mit 404 oder, mit `STATIC_DIR`,
-mit der `index.html` der App – beides heißt für die App „nicht angeboten“). Das Fenster „Neue
-Mail“ wählt den Absender erst, wenn auch die weiteren Postfächer geladen sind.
+Without the Stalwart key (`STALWART_ADMIN_KEY`) the feature does not exist; the entry in
+Settings is missing then (the route is missing, the server answers with 404 or, with `STATIC_DIR`,
+with the app's `index.html` – both mean “not offered” to the app). The “New
+mail” window only picks the sender once the other mailboxes are loaded too.
 
-## Regeln
+## Rules { #regeln }
 
-Regeln sortieren neue Mails beim Eingang, auf dem Server: Kontext schreibt sie als **ein
-Sieve-Skript** (`kontext-regeln`, RFC 5228) und lädt es per JMAP (`SieveScript/set`, RFC 9661)
-ins eigene Konto. So wirken sie auch, wenn niemand angemeldet ist, und gleich auf jedem Gerät.
+Rules sort new mail on arrival, on the server: Kontext writes them as **one
+Sieve script** (`kontext-regeln`, RFC 5228) and uploads it via JMAP (`SieveScript/set`, RFC 9661)
+into the person's own account. So they work even when nobody is signed in, and on every device at once.
 
-- **Bedingungen:** Absender (`address "from"`), Empfänger (`address ["to", "cc"]`), Betreff
-  (`header`), Text (`body :text`), je mit „enthält“, „enthält nicht“ oder „ist genau“, bei Adressen
-  auch „hat die Domain“ (`address :domain`: die Domain selbst oder eine darunter, also nicht
-  `angebote.example.net`); alle oder eine davon.
-- **Aktionen:** in einen Ordner (`fileinto :mailboxid`, mit dem Pfad als Ersatz, falls die Id
-  fehlt), als gelesen markieren oder markieren (`addflag`), weiterleiten mit Kopie
-  (`redirect :copy`; Stalwart leitet eine Mail höchstens einmal weiter), keine weiteren Regeln,
-  **Aufgabe anlegen**: Das Skript setzt das Schlagwort `kontext.task`; der Kontext-Server sucht
-  jede Minute in allen Postfächern, in die jemand Angemeldetes schreiben darf, nach so markierten
-  Mails, nimmt die Markierung weg und legt die Aufgabe an – auf dem Board des Postfachs, verknüpft
-  mit der Mail, im eigenen Postfach für die Inhaberin (`server/tasks/from-rules.ts`). Auf
-  vorhandene Mails angewendet entsteht keine Aufgabe, wie auch nichts weitergeleitet wird.
-- **Reihenfolge:** Alle passenden Regeln wirken von oben nach unten; der **erste Ordner
-  gewinnt**, damit eine Mail nicht als Kopie in mehreren Ordnern landet. Das Skript merkt sich
-  Ordner und „fertig“ in Variablen (RFC 5229) und legt am Ende einmal ab.
-- **Spam** verlässt das Skript vorher (`spamtest :percent` ≥ 50, wie Stalwarts Grenze): Stalwart
-  legt eine Mail nur in „Junk“, wenn das Skript sie nirgends abgelegt hat (`is_spam &&
+- **Conditions:** sender (`address "from"`), recipient (`address ["to", "cc"]`), subject
+  (`header`), text (`body :text`), each with “contains”, “does not contain” or “is exactly”, for addresses
+  also “has the domain” (`address :domain`: the domain itself or one below it, so not
+  `angebote.example.net`); all of them or any one.
+- **Actions:** move to a folder (`fileinto :mailboxid`, with the path as a fallback in case the id
+  is missing), mark as read or flag (`addflag`), forward with a copy
+  (`redirect :copy`; Stalwart forwards a mail at most once), no further rules,
+  **Create task**: the script sets the keyword `kontext.task`; every minute the Kontext server searches
+  all mailboxes that a signed-in person may write to for mails marked this way,
+  removes the mark and creates the task – on the mailbox's board, linked
+  to the mail, in the owner's own mailbox (`server/tasks/from-rules.ts`). Applied to
+  existing mails, no task is created, just as nothing is forwarded.
+- **Order:** all matching rules apply from top to bottom; the **first folder
+  wins**, so a mail does not land as a copy in several folders. The script remembers
+  the folder and “stop” in variables (RFC 5229) and files the mail once at the end.
+- **Spam** leaves the script beforehand (`spamtest :percent` ≥ 50, like Stalwart's threshold): Stalwart
+  only puts a mail in “Junk” if the script has not filed it anywhere (`is_spam &&
   !did_file_into`, `crates/email/src/sieve/ingest.rs`).
-- **Abwesenheit:** Stalwart führt nur ein aktives Skript pro Konto aus, und `VacationResponse`
-  ist selbst eines, seit Stalwart 1.2 `managed` (`crates/email/src/sieve/rules/managed.rs`), das
-  beim Einschalten das aktive Skript ablöst. Darum gilt (`server/rules/filters.ts`, von App und
-  Server genutzt): ohne Regeln bleibt alles bei `VacationResponse`; mit Regeln bindet das
-  Regel-Skript es mit `include :personal :optional "managed"` ein, und `VacationResponse` behält
-  Text, Zeitraum und ob die Abwesenheit an ist (eine ausgeschaltete schreibt Stalwart als
-  `if false`). Solange das aktive Skript `managed` einbindet, lässt Stalwart es aktiv. Vor 1.2
-  hieß das Skript `vacation`; 1.2 übernimmt es nicht, es antwortet als gewöhnliches Skript weiter.
-  Solange `VacationResponse` leer ist, liest Kontext Betreff, Zeitraum und Text aus dem alten
-  Skript (`server/rules/legacy.ts`, MIME mit postal-mime), zeigt die Abwesenheit als an, solange
-  es läuft, und schreibt sie beim nächsten Speichern nach `VacationResponse`; das alte Skript
-  löscht dasselbe Speichern (vorher abgeschaltet, ein aktives lehnt Stalwart ab).
-- **Gespeichert** werden die Regeln als JSON in einer Kommentarzeile des Skripts
-  (`# kontext:{…}`); die App liest nur diese Zeile, nie Sieve. Nutzertexte werden für Sieve
-  maskiert, auch `${`, das sonst als Variable gelesen würde.
-- **Eigenes Postfach:** in den Einstellungen; „Regel erstellen …“ an einer Mail im eigenen
-  Postfach füllt den Absender vor.
-- **Gemeinsame Postfächer** (info@, rechnung@): Stalwart führt bei der Zustellung das aktive
-  Skript des Empfängerkontos aus, also auch das der Gruppe (`crates/email/src/message/
-  delivery.rs`). Der Chef pflegt die Regeln in der Firmenverwaltung („Regeln“ am Postfach); der
-  Server schreibt sie mit seinem Schlüssel ins Gruppenkonto (`/api/company/mailboxes/:id/rules`),
-  mit demselben Code wie die App.
-- **Mitarbeiter:** genauso am Eintrag der Person (`/api/company/employees/:id/rules`, beide über
-  `server/company/rules-routes.ts`): der Server schreibt das Skript ins persönliche Konto, also
-  dasselbe, das die Person in ihren Einstellungen per JMAP liest und schreibt – es gibt keine
-  „Regeln des Chefs“ getrennt von ihren eigenen, und ihre Abwesenheitsnotiz bleibt dabei, wie sie
-  ist. Die Routen liegen hinter der Prüfung der Firmenverwaltung (nur Admins, sonst 403) und
-  nehmen nur Konten, die als Mitarbeiter der Firma gelten (`userOf`), sonst 404.
-- **Auf vorhandene Mails anwenden** (Häkchen im Dialog): Die gespeicherte Regel läuft einmal
-  über die neuesten 1.000 Mails im Posteingang, mit derselben Logik wie das Skript
-  (`server/rules/match.ts`: Teiltext ohne Groß/Klein, erster Ordner gewinnt, „keine weiteren
-  Regeln“), und verschiebt und markiert per `Email/set`. Weitergeleitet wird dabei nichts.
-  Unterschied: Sieve vergleicht Groß/Klein nur bei ASCII (`i;ascii-casemap`), die App auch bei
-  Umlauten.
-- **Austritt:** Er aktiviert `kontext-austritt`. Solange das läuft, aktiviert Kontext weder
-  Regeln noch Abwesenheit; die Firmenverwaltung sagt bei „Abwesenheit eintragen“, dass die
-  Person ausgetreten ist. Wird der Zugang wieder freigegeben, endet der Austritt: das Skript
-  wird abgeschaltet, Regeln und Abwesenheit laufen wieder wie gespeichert.
+- **Out of office:** Stalwart runs only one active script per account, and `VacationResponse`
+  is one itself, `managed` since Stalwart 1.2 (`crates/email/src/sieve/rules/managed.rs`), which
+  replaces the active script when switched on. That's why (`server/rules/filters.ts`, used by app and
+  server): without rules everything stays with `VacationResponse`; with rules the
+  rules script includes it with `include :personal :optional "managed"`, and `VacationResponse` keeps
+  the text, the period and whether out of office is on (Stalwart writes a switched-off one as
+  `if false`). As long as the active script includes `managed`, Stalwart keeps it active. Before 1.2
+  the script was called `vacation`; 1.2 does not take it over, it keeps replying as an ordinary script.
+  As long as `VacationResponse` is empty, Kontext reads subject, period and text from the old
+  script (`server/rules/legacy.ts`, MIME with postal-mime), shows out of office as on while
+  it runs, and writes it to `VacationResponse` on the next save; the same save deletes the old
+  script (switched off first, since Stalwart refuses to delete an active one).
+- **Stored**: the rules are kept as JSON in a comment line of the script
+  (`# kontext:{…}`); the app only reads this line, never Sieve. User texts are escaped
+  for Sieve, including `${`, which would otherwise be read as a variable.
+- **Own mailbox:** in Settings; “Create rule …” on a mail in your own
+  mailbox pre-fills the sender.
+- **Shared mailboxes** (info@, rechnung@): on delivery, Stalwart runs the active
+  script of the recipient account, so also the group's (`crates/email/src/message/
+  delivery.rs`). The boss maintains the rules in Company admin (“Rules” on the mailbox); the
+  server writes them with its key into the group account (`/api/company/mailboxes/:id/rules`),
+  with the same code as the app.
+- **Employees:** the same, on the person's entry (`/api/company/employees/:id/rules`, both via
+  `server/company/rules-routes.ts`): the server writes the script into the personal account, so
+  the same one the person reads and writes via JMAP in their settings – there are no
+  “boss's rules” separate from their own, and their out-of-office reply stays as
+  it is. The routes sit behind the Company admin check (admins only, otherwise 403) and
+  only accept accounts that count as employees of the company (`userOf`), otherwise 404.
+- **Apply to existing mails** (checkbox in the dialog): the saved rule runs once
+  over the newest 1,000 mails in the inbox, with the same logic as the script
+  (`server/rules/match.ts`: substring, case-insensitive, first folder wins, “no further
+  rules”), and moves and marks via `Email/set`. Nothing is forwarded in the process.
+  Difference: Sieve ignores case only for ASCII (`i;ascii-casemap`), the app also for
+  umlauts.
+- **Departure:** it activates `kontext-austritt`. While that runs, Kontext activates neither
+  rules nor out of office; at “Set out of office”, Company admin says that the
+  person has left. If access is granted again, the departure ends: the script
+  is switched off, rules and out of office run again as saved.
 
-## Kategorien
+## Categories { #kategorien }
 
-Farbige Markierungen an Mails, mehrere je Mail, neben dem einen Ordner, in dem sie liegt. Eine
-Mail kann damit gleichzeitig „Angebot“ und „Wartet auf Antwort“ sein, ohne doppelt in zwei Ordnern
-zu liegen wie bei Gmails Labels.
+Colored markers on mails, several per mail, alongside the one folder the mail is in. A
+mail can thus be “Angebot” (quote) and “Wartet auf Antwort” (waiting for reply) at the same time,
+without sitting twice in two folders as with Gmail's labels.
 
-- **An der Mail** ist eine Kategorie ein JMAP-Keyword (RFC 8621 §4.1.1, in IMAP ein Flag), lesbar
-  geschrieben wie `wartet-auf-antwort`. Thunderbird zeigt sie als Schlagwort; Handy-Apps
-  übergehen eigene Keywords.
-- **Name, Farbe und Reihenfolge** gehören zum Postfach und liegen in der SQLite-Datenbank von Kontext
-  (`mail_categories`), weil Stalwart dafür keinen Platz hat. Ohne eigene Liste gelten „In
-  Bearbeitung“, „Wartet auf Antwort“ und „Erledigt“. `/api/categories` liefert die Kategorien
-  aller Postfächer der angemeldeten Person; wer welches Postfach öffnen darf, sagt Stalwarts
-  JMAP-Session mit ihrem Token, ändern darf, wer nicht nur lesen darf.
-- **Umbenennen** behält das Keyword, die Mails behalten also ihre Kategorie. Entfernen blendet
-  sie nur aus; das Keyword bleibt an den Mails.
-- **Gemeinsame Postfächer:** Kategorien an einer Mail in info@ sehen alle Mitglieder. So wird
-  info@ zur kleinen Aufgabenliste („In Bearbeitung“ → „Erledigt“).
-- **Setzen** im Menü „Kategorie“ der Mail (mehrere nacheinander, das Menü bleibt offen);
-  **finden** über die Seitenleiste, die `in:info@ kategorie:"…"` sucht, oder per
-  `kategorie:`/`label:` in der Suche; **automatisch** per Regel („Kategorie setzen“: Sieve
+- **On the mail**, a category is a JMAP keyword (RFC 8621 §4.1.1, a flag in IMAP), written
+  readably like `wartet-auf-antwort`. Thunderbird shows it as a tag; phone apps
+  skip custom keywords.
+- **Name, color and order** belong to the mailbox and live in Kontext's SQLite database
+  (`mail_categories`), because Stalwart has no place for them. Without a custom list, “In
+  Bearbeitung” (in progress), “Wartet auf Antwort” (waiting for reply) and “Erledigt” (done) apply.
+  `/api/categories` returns the categories of
+  all mailboxes of the signed-in person; who may open which mailbox is determined by Stalwart's
+  JMAP session with their token, and anyone who can do more than read may change them.
+- **Renaming** keeps the keyword, so the mails keep their category. Removing only hides
+  it; the keyword stays on the mails.
+- **Shared mailboxes:** categories on a mail in info@ are seen by all members. This turns
+  info@ into a small task list (“In Bearbeitung” → “Erledigt”).
+- **Set** in the mail's “Category” menu (several in a row, the menu stays open);
+  **find** via the sidebar, which searches `in:info@ kategorie:"…"`, or with
+  `kategorie:`/`label:` in search; **automatically** via a rule (“Set category”: Sieve
   `addflag "<keyword>"`).
 
-## App (PWA)
+## App (PWA) { #app-pwa }
 
-Kontext lässt sich als App installieren (Chrome, Edge, Safari, Android, iPhone): eigenes Fenster,
-Symbol, Kurzbefehle (Neue Mail, Kalender, Kontakte). Gebaut mit `vite-plugin-pwa` und Workbox;
-das Manifest steht in `vite.config.ts`, der Service Worker in `src/sw/service-worker.ts`.
+Kontext can be installed as an app (Chrome, Edge, Safari, Android, iPhone): its own window,
+icon, shortcuts (New mail, Calendar, Contacts). Built with `vite-plugin-pwa` and Workbox;
+the manifest is in `vite.config.ts`, the service worker in `src/sw/service-worker.ts`.
 
-- **Updates kommen sicher an.** Der Server liefert `service-worker.js`, `index.html` und das
-  Manifest immer mit `cache-control: no-cache`, die Bausteine unter `/assets/` mit Hash im Namen
-  dauerhaft. Jeder Build ist ein neuer Worker mit einer neuen Liste der Dateien und ihrer Hashes;
-  Workbox lädt nur Geändertes und räumt den alten Cache weg (`cleanupOutdatedCaches`). Die App
-  fragt stündlich und jedes Mal, wenn sie wieder in den Vordergrund kommt, nach einer neuen
-  Version (`src/pwa/pwa-status.tsx`).
-- **Neu laden auf Wunsch.** Eine neue Version wartet und meldet sich mit „Eine neue Version von
-  Kontext ist da – Neu laden“; sie übernimmt erst nach dem Klick, damit eine angefangene Mail
-  nicht verloren geht. Vor dem Neuladen speichert der Klick jede offene Mail als Entwurf
-  (`flushDrafts`, wie beim Abmelden nach Inaktivität); schlägt das fehl, lädt die Seite trotzdem.
-  Andere offene Tabs, die der neue Worker ebenfalls neu lädt, speichern ihre offenen Mails vorher
-  genauso (`onNeedReload`).
-  Nach dem Klick lädt die Seite immer neu – auch ein Tab, der mit
-  Strg+Umschalt+R am Service Worker vorbei geladen wurde, oder wenn schon ein anderer Tab die
-  neue Version übernommen hat (`src/pwa/activate-update.ts`). Sind alle Fenster zu, startet beim nächsten Öffnen ohnehin die
-  neue.
-- **Welche Version läuft:** *Einstellungen → Darstellung → App auf diesem Gerät* zeigt die
-  Version der geladenen App („Kontext 0.1.5“, aus `package.json` beim Build). Der Server nennt
-  seine unter `/api/version` (ohne Anmeldung wie `/healthz`; die öffentlichen Dateien der App
-  verraten sie ohnehin). Weichen beide ab – auf dem Server läuft schon eine neue, das Gerät hat
-  noch die alte im Service Worker –, steht die des Servers darunter, und die App fragt sofort
-  nach der neuen, damit „Neu laden“ gleich erscheint (`src/features/settings/version-row.tsx`).
-- **Was gecacht wird:** nur die App selbst (HTML, Skripte, Styles, Schriften, Symbole). Mails,
-  Kalender und Anmeldung (`/jmap`, `/api`) gehen nie über einen Cache. Ohne Netz startet die App
-  und sagt „Keine Verbindung“; neue Daten kommen, sobald das Gerät wieder online ist.
-- **Klein übers Mobilnetz.** Der erste Aufruf braucht rund 150 kB Skript (Brotli); jede Seite lädt
-  ihren Teil erst, wenn sie gebraucht wird. Große Bibliotheken kommen nur mit ihrer Aufgabe:
-  OpenPGP.js und node-forge mit einer verschlüsselten oder signierten Mail, tiptap mit dem
-  Schreiben, LiveKit mit einem Anruf, pdf.js mit einer PDF-Vorschau. Darum importiert nichts davon
-  statisch in Code, den die Listen brauchen (`src/lib/fingerprint.ts` statt `server/pgp/keys.ts`),
-  und die Texte nur als `m.name` (`src/messages-usage.test.ts`): ein berechnetes `m[…]` hätte alle
-  Texte in jede Seite gebracht. Vorab gecacht wird alles, was ohne Netz gebraucht wird; LiveKit,
-  node-forge, pdf.js und die Schriftschnitte für Kyrillisch und Vietnamesisch nicht (sie liegen
-  nach dem ersten Gebrauch im Browser-Cache).
-- **Brotli.** `bun run build` legt neben jede Text-Datei eine `.br` und eine `.gz`
-  (`dev/precompress.ts`); der Server gibt die, die der Browser nimmt (`precompressed` in
-  `server/wiring/static.ts`), Caddy reicht sie unverändert weiter. Caddy selbst kann kein Brotli und
-  Safari kein zstd; JMAP-Antworten komprimiert Caddy wie bisher mit zstd oder gzip.
-- **Als Mailprogramm:** `mailto:`-Links öffnen eine neue Mail in Kontext – in der installierten
-  App über das Manifest (`protocol_handlers`), im Browser über *Einstellungen → Darstellung →
-  Als Mailprogramm verwenden* (`registerProtocolHandler`). `/compose?mailto=…` wertet Empfänger,
-  Cc, Betreff und Text aus (`src/lib/mailto.ts`, RFC 6068).
-- **Teilen in Kontext:** Auf dem Handy erscheint Kontext im Teilen-Menü anderer Apps (Web Share
-  Target). Der Service Worker nimmt Fotos, Dateien, Texte und Links an, legt sie kurz in einem
-  eigenen Cache ab und zeigt sie zuerst: Erst „In neue Mail übernehmen“ öffnet eine neue Mail
-  damit, die Dateien sind dann schon Anhänge (`shared-offer.tsx`). Denn jede Seite kann ein
-  Formular dorthin schicken; eines mit fremdem Referrer landet gleich im Posteingang, ohne
-  Referrer hält es die Rückfrage auf.
-- **Benachrichtigungen** gehen über den Service Worker (`showNotification`), weil installierte Apps
-  auf Android nur so dürfen; ein Klick öffnet die Mail oder den Termin, auch bei geschlossenem
-  Fenster. Bei ganz geschlossener App kommen sie als Web Push vom Kontext-Server, siehe
-  [Benachrichtigungen](#benachrichtigungen).
-- **Ungelesen-Zahl am App-Symbol** (Badging API) als Summe aller Posteingänge.
-- **Sprachen:** Deutsch (`messages/de.json`, die Grundsprache) und Englisch (`messages/en.json`),
-  über Paraglides `m.*`. Die Sprache steht einmal je Seitenaufruf fest: die in den Einstellungen
-  gewählte (`kontext.language` in localStorage, eine eigene Paraglide-Strategie in
-  `src/lib/locale.ts`, weil Paraglides localStorage-Strategie die erkannte Sprache sofort
-  speichert und „Wie das Gerät“ so nicht mehr zu unterscheiden wäre), sonst die des Browsers,
-  sonst Deutsch. Daten und Zahlen formatiert `LOCALE` (`de-DE` oder `en-GB`). Ein Test hält
-  beide Dateien gleich (`dev/messages.test.ts`); die Unit-Tests laufen auf Deutsch.
-- **App-Symbol:** ein gefalteter Papierflieger, einmal in `dev/icons.ts` gezeichnet und mit
-  `bun run icons` in alle Größen in `public/` geschrieben (Favicon, Manifest, Apple, maskierbar).
-  Im maskierbaren Symbol ist der Flieger kleiner: Android zeigt davon nur den inneren Kreis
-  (72 von 108 dp), manche Startbildschirme legen noch einen Ring darüber, und die Spitze soll
-  dort nicht an den Rand stoßen.
-  Das kleine Symbol der Benachrichtigungen (`badge-96.png`) ist ein weißer Flieger auf
-  Transparenz: Android zeichnet es in Statusleiste und Benachrichtigung nur aus dem Alphakanal,
-  ein deckendes Bild würde dort zum weißen Quadrat.
-- **Tastatur am Handy:** Am iPhone verdeckt sie den unteren Teil, ohne die Seite kürzer zu
-  machen, und Safari schiebt dann die ganze Seite nach oben. Deshalb ist die App so hoch wie der
-  sichtbare Teil (`--app-height` aus `visualViewport`, `src/components/use-visible-height.ts`)
-  und bleibt oben; Listen von Nachrichten bleiben dabei unten, wenn man unten war
-  (`use-scroll-place.ts`). Unter Android (Chrome, Brave, Edge, Samsung Internet, Firefox) macht
-  `interactive-widget=resizes-content` (in `index.html`) die Seite selbst um die Tastatur
-  kürzer, und die App folgt allein per CSS (`100dvh`) im selben Bild, ohne eine Höhe aus dem
-  Skript. Ein früherer Weg legte die Tastatur über die Seite (VirtualKeyboard API,
-  `overlaysContent`) und kürzte die App per Skript um ihre Höhe. Chrome meldet aber die
-  endgültige Höhe, bevor die Tastatur aufgeht, und verkleinert dabei kurz seine Ansicht
-  (`CompositorViewHolder.java`): Das Eingabefeld sprang der Tastatur voraus nach oben und
-  wieder zurück, wie auch immer die Höhen gehalten wurden. Was unter einer schrumpfenden Seite
-  und hinter der Navigationsleiste zu sehen ist, ist im Browser der Hintergrund der App
-  (`html`), in der installierten App `background_color` aus dem Manifest, das Dunkel der App
-  (`#09090b`, `vite.config.ts`); kein weißer Streifen.
-  Feste Elemente hängen an der Seite, nicht am sichtbaren Teil: Am iPhone läge ein
-  Dialog unten (Bottom Sheet) unter der Tastatur. Er rückt deshalb um `--keyboard-height`
-  nach oben und wird höchstens so hoch wie der sichtbare Teil (`src/components/ui/dialog.tsx`);
-  ab `md` (Tablet) steht er in der Mitte von `--app-height`, nicht der ganzen Seite.
-  Ebenso rücken Hinweise (`toast.tsx`), das Banner der App (`pwa-status.tsx`) und der Knopf
-  „Neuer Termin“ im Kalender um `--keyboard-height` nach oben. Mit zwei Fingern vergrößert
-  bleibt die Seite, wie sie ist.
-- **Kurze Gespräche stehen unten:** Ist ein Verlauf kürzer als der Bildschirm, füllt ein leeres
-  Element darüber die Höhe (`grow` in `conversation.tsx`), die Nachrichten stehen am Feld wie im
-  Messenger, nicht oben mit einer Lücke darunter.
-- **Gespräch öffnet unten:** Ein Chat geht bei der neuesten Nachricht auf und bleibt dort, auch
-  wenn Bilder, Vorschauen oder entschlüsselte Texte danach noch wachsen. Bis man selbst scrollt
-  (Finger, Mausrad, Tasten), zieht jede Scroll-Meldung die Liste wieder nach unten: Safari am
-  iPhone setzt eine gerade gesetzte Position einer frisch aufgebauten Liste kurz danach auf
-  ganz oben zurück (`use-scroll-place.ts`).
-- **Kein Zoom ins Feld am iPhone:** Safari zoomt in jedes Feld mit Schrift unter 16 px und bleibt
-  danach vergrößert; die Seite ragt dann rechts hinaus und rutscht oben unter Safaris Glasleiste.
-  Felder, Auswahllisten und der Mail-Editor haben dort deshalb 16 px (`src/styles.css`, geprüft
-  von `src/lib/ios-zoom.test.ts`).
-- **Oberer Rand der installierten App am iPhone:** iOS 26 legt über die obersten etwa 40 pt unter
-  der Statusleiste eine Unschärfe („Liquid Glass“), über der Seite, die sich weder per CSS noch
-  per Meta-Tag abschalten lässt. In der installierten App im Hochformat beginnt der Inhalt deshalb
-  um 2,5 rem tiefer (`--safe-top` in `src/styles.css`, geprüft von `src/lib/ios-edge-blur.test.ts`);
-  Safari-Tabs, Querformat und andere Systeme bleiben beim Rand der Statusleiste.
-- **Zurück am Handy:** Ein Bildschirm, der aus einem anderen geöffnet wurde (Gespräch aus der
-  Liste, Thread aus dem Gespräch), trägt `fromParent` im Verlaufseintrag; sein „Zurück“ geht dann
-  im Verlauf des Browsers zurück, sodass ein Wischen danach nicht wieder auf ihm landet. Ohne
-  diese Marke (Link, Benachrichtigung, neu geladen) tritt der übergeordnete Bildschirm an seine
-  Stelle (`src/components/use-back.ts`).
+- **Updates arrive reliably.** The server always delivers `service-worker.js`, `index.html` and the
+  manifest with `cache-control: no-cache`, and the building blocks under `/assets/` with a hash in the name
+  as permanent. Every build is a new worker with a new list of the files and their hashes;
+  Workbox only loads what changed and clears out the old cache (`cleanupOutdatedCaches`). The app
+  checks for a new version every hour and every time it comes back to the foreground
+  (`src/pwa/pwa-status.tsx`).
+- **Reload on request.** A new version waits and announces itself with “A new version of
+  Kontext is available. – Reload”; it only takes over after the click, so a mail you have started
+  is not lost. Before reloading, the click saves every open mail as a draft
+  (`flushDrafts`, as on sign-out after inactivity); if that fails, the page reloads anyway.
+  Other open tabs, which the new worker also reloads, save their open mails beforehand
+  in the same way (`onNeedReload`).
+  After the click the page always reloads – even a tab that was loaded with
+  Ctrl+Shift+R past the service worker, or when another tab has already taken over the
+  new version (`src/pwa/activate-update.ts`). If all windows are closed, the new one starts on the next open
+  anyway.
+- **Which version is running:** *Settings → Appearance → App on this device* shows the
+  version of the loaded app (“Kontext 0.1.5”, from `package.json` at build time). The server reports
+  its own at `/api/version` (without sign-in like `/healthz`; the app's public files
+  give it away anyway). If the two differ – the server is already running a new one, the device
+  still has the old one in the service worker –, the server's version is shown below, and the app checks immediately
+  for the new one, so that “Reload” appears right away (`src/features/settings/version-row.tsx`).
+- **What is cached:** only the app itself (HTML, scripts, styles, fonts, icons). Mail,
+  calendar and sign-in (`/jmap`, `/api`) never go through a cache. Without a network the app starts
+  and says “No connection”; new data arrives as soon as the device is back online.
+- **Small over mobile data.** The first load needs about 150 kB of script (Brotli); each page loads
+  its part only when it is needed. Large libraries only come with their task:
+  OpenPGP.js and node-forge with an encrypted or signed mail, tiptap with
+  writing, LiveKit with a call, pdf.js with a PDF preview. That's why none of them is imported
+  statically in code the lists need (`src/lib/fingerprint.ts` instead of `server/pgp/keys.ts`),
+  and the texts only as `m.name` (`src/messages-usage.test.ts`): a computed `m[…]` would have brought all
+  texts into every page. Everything needed offline is precached; LiveKit,
+  node-forge, pdf.js and the font cuts for Cyrillic and Vietnamese are not (they sit
+  in the browser cache after first use).
+- **Brotli.** `bun run build` puts a `.br` and a `.gz` next to every text file
+  (`dev/precompress.ts`); the server serves the one the browser accepts (`precompressed` in
+  `server/wiring/static.ts`), Caddy passes it through unchanged. Caddy itself cannot do Brotli and
+  Safari cannot do zstd; Caddy compresses JMAP responses with zstd or gzip as before.
+- **As the mail program:** `mailto:` links open a new mail in Kontext – in the installed
+  app via the manifest (`protocol_handlers`), in the browser via *Settings → Appearance →
+  Use as email app* (`registerProtocolHandler`). `/compose?mailto=…` parses recipients,
+  Cc, subject and body (`src/lib/mailto.ts`, RFC 6068).
+- **Sharing to Kontext:** on the phone, Kontext appears in other apps' share menu (Web Share
+  Target). The service worker accepts photos, files, texts and links, stores them briefly in a
+  cache of its own and shows them first: only “Use in new mail” opens a new mail
+  with them, the files are then already attachments (`shared-offer.tsx`). Because any page can send a
+  form there; one with a foreign referrer goes straight to the inbox, without a
+  referrer the confirmation step stops it.
+- **Notifications** go through the service worker (`showNotification`), because installed apps
+  on Android are only allowed to do it that way; a click opens the mail or the event, even with the window
+  closed. With the app fully closed they arrive as Web Push from the Kontext server, see
+  [Notifications](#benachrichtigungen).
+- **Unread count on the app icon** (Badging API) as the sum of all inboxes.
+- **Languages:** German (`messages/de.json`, the base language) and English (`messages/en.json`),
+  via Paraglide's `m.*`. The language is fixed once per page load: the one chosen in settings
+  (`kontext.language` in localStorage, a custom Paraglide strategy in
+  `src/lib/locale.ts`, because Paraglide's localStorage strategy stores the detected language right
+  away and “Same as device” could then no longer be told apart), otherwise the browser's,
+  otherwise German. `LOCALE` formats dates and numbers (`de-DE` or `en-GB`). A test keeps
+  both files in sync (`dev/messages.test.ts`); the unit tests run in German.
+- **App icon:** a folded paper plane, drawn once in `dev/icons.ts` and written with
+  `bun run icons` in all sizes to `public/` (favicon, manifest, Apple, maskable).
+  In the maskable icon the plane is smaller: Android only shows its inner circle
+  (72 of 108 dp), some home screens add a ring on top, and the tip should not touch
+  the edge there.
+  The small notification icon (`badge-96.png`) is a white plane on
+  transparency: Android draws it in the status bar and notification only from the alpha channel,
+  so an opaque image would become a white square there.
+- **Keyboard on the phone:** on the iPhone it covers the lower part without making the page
+  shorter, and Safari then pushes the whole page up. That's why the app is as tall as the
+  visible part (`--app-height` from `visualViewport`, `src/components/use-visible-height.ts`)
+  and stays at the top; message lists stay at the bottom if you were at the bottom
+  (`use-scroll-place.ts`). On Android (Chrome, Brave, Edge, Samsung Internet, Firefox),
+  `interactive-widget=resizes-content` (in `index.html`) makes the page itself shorter by the keyboard,
+  and the app follows by CSS alone (`100dvh`) in the same frame, without a height from
+  script. An earlier approach laid the keyboard over the page (VirtualKeyboard API,
+  `overlaysContent`) and shortened the app by its height via script. But Chrome reports the
+  final height before the keyboard opens, and briefly shrinks its view while doing so
+  (`CompositorViewHolder.java`): the input field jumped up ahead of the keyboard and
+  back again, however the heights were held. What shows under a shrinking page
+  and behind the navigation bar is the app's background (`html`) in the browser, and in the installed app
+  `background_color` from the manifest, the app's dark tone
+  (`#09090b`, `vite.config.ts`); no white strip.
+  Fixed elements are attached to the page, not the visible part: on the iPhone, a
+  dialog at the bottom (bottom sheet) would sit under the keyboard. So it moves up by `--keyboard-height`
+  and is at most as tall as the visible part (`src/components/ui/dialog.tsx`);
+  from `md` (tablet) on it sits in the middle of `--app-height`, not of the whole page.
+  Likewise, toasts (`toast.tsx`), the app banner (`pwa-status.tsx`) and the
+  “New event” button in the calendar move up by `--keyboard-height`. When zoomed in with two fingers,
+  the page stays as it is.
+- **Short conversations sit at the bottom:** if a history is shorter than the screen, an empty
+  element above it fills the height (`grow` in `conversation.tsx`), and the messages sit at the field as in a
+  messenger, not at the top with a gap below.
+- **Conversation opens at the bottom:** a chat opens at the newest message and stays there, even
+  when images, previews or decrypted texts grow afterwards. Until you scroll yourself
+  (finger, mouse wheel, keys), every scroll event pulls the list back to the bottom: Safari on the
+  iPhone resets a just-set position of a freshly built list to the very top
+  shortly afterwards (`use-scroll-place.ts`).
+- **No zoom into fields on the iPhone:** Safari zooms into every field with text under 16 px and stays
+  zoomed in afterwards; the page then sticks out on the right and slides under Safari's glass bar at the top.
+  Fields, select lists and the mail editor therefore use 16 px there (`src/styles.css`, checked
+  by `src/lib/ios-zoom.test.ts`).
+- **Top edge of the installed app on the iPhone:** iOS 26 lays a blur (“Liquid Glass”) over the top
+  roughly 40 pt below the status bar, above the page, which can be turned off neither by CSS nor
+  by a meta tag. In the installed app in portrait mode the content therefore starts
+  2.5 rem lower (`--safe-top` in `src/styles.css`, checked by `src/lib/ios-edge-blur.test.ts`);
+  Safari tabs, landscape mode and other systems stay at the edge of the status bar.
+- **Back on the phone:** a screen opened from another one (conversation from the
+  list, thread from the conversation) carries `fromParent` in its history entry; its “Back” then goes
+  back in the browser's history, so that a swipe afterwards does not land on it again. Without
+  this mark (link, notification, reloaded), the parent screen takes its
+  place (`src/components/use-back.ts`).
 
-## Aufgaben
+## Tasks { #aufgaben }
 
-Aufgaben (`src/features/tasks/`, Server `server/tasks/`) liegen in Kontexts SQLite (`tasks`,
-`task_links`): Stalwart kennt Aufgaben nur als CalDAV-VTODO, ohne Verknüpfung zu Mails, Spalten
-oder Reihenfolge.
+Tasks (`src/features/tasks/`, server `server/tasks/`) live in Kontext's SQLite (`tasks`,
+`task_links`): Stalwart knows tasks only as CalDAV VTODO, without links to mails, columns
+or order.
 
-- **Wem sie gehören:** Jede Aufgabe gehört zu einem Konto – dem eigenen Postfach oder einem
-  gemeinsamen wie info@. `/api/tasks` liefert alle Aufgaben der Konten in der JMAP-Session der
-  angemeldeten Person; anlegen, ändern und löschen darf, wer das Postfach nicht nur lesen darf.
-  Wer eine Aufgabe zugewiesen bekommt, sieht und ändert sie auch auf dem eigenen Board einer
-  Kollegin; verschieben und löschen darf dort nur sie. Erledigtes bleibt 30 Tage in den Listen.
-- **Ansichten:** „Meine Aufgaben“ sind mir zugewiesene und die im eigenen Postfach ohne
-  Zuständigen; „Heute“ nimmt Überfälliges mit, heute Erledigtes bleibt durchgestrichen stehen. Ein
-  Board pro Postfach (und Projekt) mit den Spalten Offen, In Arbeit, Wartet, Erledigt (`status`);
-  die Reihenfolge ist `position`, beim Ziehen wird zwischen die Nachbarn gesetzt.
-- **Boards für Projekte:** Ein Konto hat neben seinem Board weitere (`task_projects`, Id `p-…`,
-  höchstens 50 je Konto); eine Aufgabe liegt auf einem davon (`project_id`) oder ohne auf dem
-  Board des Kontos. Wer das Postfach sieht, sieht seine Projekte; anlegen, umbenennen und löschen
-  darf, wer es schreiben darf (`/api/tasks/projects`). Ein Board heißt überall mit seinem
-  Schlüssel (`boardKey`: Projekt-Id, sonst Konto-Id) – in der URL (`?board=`), bei den Spalten
-  und unter `/dav/`. Ein Projekt gehört zu genau einem Konto: Auf ein anderes Konto verschoben,
-  landet eine Aufgabe auf dessen Board, außer es ist ein Projekt dort genannt. Gelöscht gehen die
-  Aufgaben eines Projekts auf das Board des Kontos, in dieselbe Spalte, wenn es sie dort gibt,
-  sonst nach „Offen“.
-- **Eigene Spalten:** „Spalten“ am Board benennt um, ergänzt (bis zehn), verschiebt und löscht
-  (`task_boards` für das Board eines Kontos, `task_projects.columns` für ein Projekt; JSON). „Offen“ bleibt vorn, „Erledigt“ hinten, nur „Erledigt“ zählt als fertig;
-  eigene Spalten heißen `c-…`. Aufgaben einer gelöschten Spalte und Aufgaben, die auf ein Board
-  ohne ihre Spalte wandern, landen in „Offen“.
-- **Wiederholen:** täglich, an Werktagen, wöchentlich, monatlich, jährlich (`repeat`). Erledigt,
-  legt der Server sofort die nächste an – offen, Schritte nicht abgehakt, fällig am nächsten Tag
-  nach der alten Fälligkeit, aber nie in der Vergangenheit (`nextDue`); die Erinnerung behält
-  ihren Abstand in Ortszeit. Die erledigte wiederholt sich danach nicht mehr, so entsteht beim
-  Wiederöffnen keine doppelte.
-- **Aus einer Mail:** „Aufgabe“ in der Werkzeugleiste (Taste `t`): Titel aus dem Betreff ohne
-  „AW:/Re:“, verknüpft mit der Mail und ihrer Unterhaltung (`threadId`), auf Wunsch wird die
-  Mail danach archiviert (merkt sich der Browser). Die Mail zeigt ihre Aufgabe in Liste und
-  Lesebereich.
-- **Aus mehreren Mails:** „Aufgaben erstellen“ in der Leiste der Auswahl macht eine Aufgabe pro
-  Mail, mit gemeinsamem Tag, Zuständigem und Board. Hat die andere Seite der Mail eine
-  Kontaktkarte, wird sie mitverknüpft (auch bei einer einzelnen Mail).
-- **Am Kontakt:** die Aufgaben, die mit der Karte verknüpft sind oder mit einer Mail, die die
-  Person geschickt oder bekommen hat (Von, An, Cc, jede Adresse der Karte), egal wie alt und in
-  welchem Postfach – dem eigenen oder einem gemeinsamen, das man öffnen kann
-  (`src/lib/task-context.ts`). Statt die Mails mit der Person zu suchen, schaut die App umgekehrt
-  bei den Mails nach, auf die Aufgaben zeigen: ein `Email/get` mit `from`, `to`, `cc` je Konto
-  (`participants` in `src/jmap/correspondence.ts`), höchstens 500 je Konto, die der zuletzt
-  geänderten Aufgaben zuerst; das Ergebnis teilen sich alle Kontakte. Eine Mail ist dabei an Konto
-  und Id erkannt, nicht nur an der Unterhaltung. „Aufgabe“ legt eine verknüpfte an.
-- **Am Termin:** „Aufgabe zum Termin“ im Termin (Desktop wie Handy) öffnet den Dialog mit dem
-  Titel des Termins und verknüpft ihn (`kind: "event"`, `eventLink`); die Aufgabe zeigt den Termin
-  mit Tag und Uhrzeit, ein Klick öffnet ihn im Kalender. Weil der Kalender nur findet, was er
-  gerade zeigt, trägt die Verknüpfung den Tag des Termins in `threadId` (bei Mails die
-  Unterhaltung); bei einer Serie ist es der eine Termin.
-- **Im Kalender:** meine offenen Aufgaben am Tag ihrer Fälligkeit, Überfälliges auf heute, in Rot;
-  in Woche und Tag zu ihrer Uhrzeit im Raster neben den Terminen, ohne Uhrzeit (und überfällig)
-  bei den ganztägigen. Abhaken mit „Rückgängig“ (der Kreis ist klein, die Fläche zum Treffen um ihn
-  größer, damit ein Klick daneben nicht die Aufgabe öffnet); unter „Meine Kalender“
-  ausblendbar (merkt sich der Browser wie ausgeblendete Kalender).
-- **In der Glocke:** „Neu für dich“ – was mir jemand anderes in den letzten 7 Tagen zugewiesen hat
-  (`assigned_by`, `assigned_at`; ungesehene zählen zum Punkt an der Glocke) – und „Fällige
-  Aufgaben“ von heute und davor.
-- **Push:** Wer eine Aufgabe jemand anderem zuweist, schickt ihr eine Benachrichtigung. Eine
-  Erinnerung (`remind_at`, „Erinnern“ in der Aufgabe und schon im Dialog „Neue Aufgabe“, der sie
-  beim Anlegen mitschickt: zur Fälligkeit, 15 Minuten oder eine Stunde
-  vorher, am Morgen, am Vortag, oder frei) verschickt der Server jede Minute
-  (`server/tasks/notices.ts`, `REMINDER_TICK_MS`) an die zuständige Person, ohne Zuständige an
-  die, die sie angelegt hat – auch bei geschlossener App, einmal (`reminded_at`). Wird der Tag
-  verschoben, zieht die Erinnerung mit.
-- **In anderen Apps (CalDAV):** Kontext stellt die Boards unter `/dav/` als Aufgabenlisten
-  bereit (RFC 4791, nur VTODO; `server/dav/`), unter der Adresse aus den Einstellungen: eine Liste
-  je Board, das man hat, „Meine Aufgaben (Kontext)“ und „Aufgaben info@“, ein Projekt als
-  „Baustelle Hoffmann (Kontext)“ oder „… (info@)“. Angemeldet wird mit
-  Mail-Adresse und Passwort; Kontext fragt Stalwarts JMAP-Session damit und merkt sich die
-  Antwort eine Minute (ein gesperrtes Konto zählt also spätestens eine Minute später). Clients
-  lesen per PROPFIND (mit `getctag` und `sync-token`) und REPORT
-  `calendar-multiget`/`calendar-query`/`sync-collection`, schreiben mit PUT (`If-Match` auf den
-  ETag) und löschen mit DELETE. Titel, Notiz, Fälligkeit (Zeiten in UTC hinaus; hinein in der
-  Zone der `TZID`, ohne oder mit unbekannter Zone als Berliner Zeit), Erledigt, Wiederholung
-  (`RRULE`, nur was Kontext kennt) und Erinnerung (`VALARM`) gehen hin und her; „in Arbeit“ ist
-  im Client `IN-PROCESS` und in Kontext die erste Spalte nach „Offen“. Checkliste und
-  Verknüpfungen bleiben in Kontext. Was ein Client anlegt, behält seinen Dateinamen und seine UID
+- **Who they belong to:** every task belongs to an account – your own mailbox or a
+  shared one like info@. `/api/tasks` returns all tasks of the accounts in the signed-in
+  person's JMAP session; anyone who can do more than read the mailbox may create, change and delete.
+  Anyone assigned a task also sees and changes it on a colleague's own
+  board; only she may move and delete it there. Done tasks stay in the lists for 30 days.
+- **Views:** “My tasks” are those assigned to me and those in my own mailbox without an
+  assignee; “Today” includes overdue ones, and tasks done today stay listed, crossed out. One
+  board per mailbox (and project) with the columns Open, In progress, Waiting, Done (`status`);
+  the order is `position`, and dragging places a task between its neighbors.
+- **Boards for projects:** besides its board, an account has further ones (`task_projects`, id `p-…`,
+  at most 50 per account); a task sits on one of them (`project_id`) or, without one, on the
+  account's board. Anyone who sees the mailbox sees its projects; anyone who may write to it may create, rename and delete
+  them (`/api/tasks/projects`). A board is named by its
+  key everywhere (`boardKey`: project id, otherwise account id) – in the URL (`?board=`), for the columns
+  and under `/dav/`. A project belongs to exactly one account: moved to another account,
+  a task lands on that account's board unless a project there is named. When a project is deleted, its
+  tasks go to the account's board, into the same column if it exists there,
+  otherwise to “Open”.
+- **Custom columns:** “Columns” on the board renames, adds (up to ten), reorders and deletes
+  (`task_boards` for an account's board, `task_projects.columns` for a project; JSON). “Open” stays first, “Done” last, only “Done” counts as finished;
+  custom columns are named `c-…`. Tasks of a deleted column and tasks that move to a board
+  without their column land in “Open”.
+- **Repeat:** daily, on weekdays, weekly, monthly, yearly (`repeat`). Once it's done,
+  the server immediately creates the next one – open, steps unchecked, due on the next date
+  after the old due date, but never in the past (`nextDue`); the reminder keeps
+  its offset in local time. The done one no longer repeats afterwards, so
+  reopening it does not create a duplicate.
+- **From a mail:** “Task” in the toolbar (key `t`): title from the subject without
+  “AW:/Re:”, linked to the mail and its conversation (`threadId`); on request the
+  mail is archived afterwards (the browser remembers this). The mail shows its task in the list and the
+  reading pane.
+- **From several mails:** “Create tasks” in the selection bar makes one task per
+  mail, with a shared date, assignee and board. If the other party of the mail has a
+  contact card, it is linked too (also for a single mail).
+- **On the contact:** the tasks linked to the card or to a mail the
+  person sent or received (From, To, Cc, any address on the card), no matter how old and in
+  which mailbox – your own or a shared one you can open
+  (`src/lib/task-context.ts`). Instead of searching the mails with the person, the app looks the other way round,
+  at the mails tasks point to: one `Email/get` with `from`, `to`, `cc` per account
+  (`participants` in `src/jmap/correspondence.ts`), at most 500 per account, those of the most recently
+  changed tasks first; all contacts share the result. A mail is identified by account
+  and id, not only by the conversation. “Task” creates a linked one.
+- **On the event:** “Task for the appointment” in the event (desktop and phone) opens the dialog with the
+  event's title and links it (`kind: "event"`, `eventLink`); the task shows the event
+  with date and time, and a click opens it in the calendar. Because the calendar only finds what it is
+  currently showing, the link carries the event's date in `threadId` (for mails, the
+  conversation); for a series it is that one occurrence.
+- **In the calendar:** my open tasks on their due date, overdue ones on today, in red;
+  in week and day view at their time in the grid next to the events, without a time (and overdue)
+  among the all-day ones. Checking off with “Undo” (the circle is small, the hit area around it
+  larger, so a click next to it does not open the task); can be hidden under “My calendars”
+  (the browser remembers this like hidden calendars).
+- **In the bell:** “New for you” – what someone else has assigned to me in the last 7 days
+  (`assigned_by`, `assigned_at`; unseen ones count toward the dot on the bell) – and “Tasks
+  due” from today and before.
+- **Push:** anyone who assigns a task to someone else sends them a notification. A
+  reminder (`remind_at`, “Remind” in the task and already in the “New task” dialog, which sends it
+  along on creation: at the due time, 15 minutes or an hour
+  before, in the morning, the day before, or custom) is sent by the server every minute
+  (`server/tasks/notices.ts`, `REMINDER_TICK_MS`) to the assignee, or without an assignee to
+  the person who created it – even with the app closed, once (`reminded_at`). If the date
+  is moved, the reminder moves along.
+- **In other apps (CalDAV):** Kontext offers the boards under `/dav/` as task lists
+  (RFC 4791, VTODO only; `server/dav/`), at the address from settings: one list
+  per board you have, “Meine Aufgaben (Kontext)” and “Aufgaben info@”, a project as
+  “Baustelle Hoffmann (Kontext)” or “… (info@)”. Sign-in is with
+  mail address and password; Kontext queries Stalwart's JMAP session with them and caches the
+  answer for one minute (so a locked account takes effect at most a minute later). Clients
+  read via PROPFIND (with `getctag` and `sync-token`) and REPORT
+  `calendar-multiget`/`calendar-query`/`sync-collection`, write with PUT (`If-Match` on the
+  ETag) and delete with DELETE. Title, note, due date (times go out in UTC; come in in the
+  zone of the `TZID`, without a zone or with an unknown one as Berlin time), done, repeat
+  (`RRULE`, only what Kontext knows) and reminder (`VALARM`) go back and forth; “in progress” is
+  `IN-PROCESS` in the client and in Kontext the first column after “Open”. Checklist and
+  links stay in Kontext. Whatever a client creates keeps its file name and its UID
   (`dav_name`, `dav_uid`).
-- **`sync-collection`** (RFC 6578, `server/dav/sync.ts`): Der Sync-Token ist der ctag des Boards
-  als URI (`urn:kontext:sync:<ctag>`; der ctag ist ein Hash über ID und Änderungszeit jeder
-  gelisteten Aufgabe). Ein Änderungsprotokoll führt Kontext nicht; stattdessen merkt sich der
-  Server im Speicher, welche Aufgaben mit welchem ETag ein Board zu den letzten 50 ausgegebenen
-  Tokens hatte. Mit einem davon vergleicht er diesen Stand mit dem heutigen: neue und geänderte
-  Aufgaben kommen mit ETag (und auf Wunsch mit Inhalt), verschwundene – gelöscht oder seit mehr als
-  30 Tagen erledigt – als 404. Einen Token, den er nicht (mehr) kennt, etwa nach einem Neustart,
-  lehnt er mit `DAV:valid-sync-token` ab; der Client gleicht dann einmal ganz neu ab (RFC 6578
-  §3.2), wie er es ohne `sync-collection` immer täte.
-- **App-Passwörter** (`server/dav/app-passwords.ts`, Tabelle `app_password`): Mit Bestätigung in
-  zwei Schritten fragen Thunderbird und Handy keinen Code ab. Unter *Einstellungen → Aufgaben in
-  anderen Apps* legt man deshalb je App ein Passwort an (`/api/app-passwords`): Kontext fragt
-  dafür Passwort und Code erneut, meldet sich bei Stalwart damit an und hält die Tokens in einer
-  eigenen Sitzung (wie ein [Zugangsschlüssel für Agenten](#agenten-mcp)); das Passwort wird nur
-  einmal gezeigt und nur als SHA-256 gespeichert (zufällig, etwa 100 Bit – ein langsamer Hash
-  brächte nichts). `/dav` erkennt es an seiner Form (fünf Vierergruppen) und seinem Hash, prüft
-  die Mail-Adresse dazu und holt die Session mit dem Token dieser Sitzung; „zuletzt benutzt“
-  steht höchstens minütlich neu. Für die Anmeldung in Kontext gilt es nicht – die geht zu
-  Stalwart, das es nicht kennt. Widerrufen löscht die Sitzung samt Tokens; die Prüfung läuft bei
-  jeder Anfrage, ein widerrufenes Passwort scheitert sofort. Ein falsches oder widerrufenes geht
-  wie jedes andere Passwort an Stalwart und zählt bei den Fehlversuchen mit.
-- **Schnelleingabe** (`src/lib/tasks.ts`): ein letztes Wort „heute“, „morgen“, „übermorgen“, ein
-  Wochentag oder ein Datum wie „30.10.“ wird zur Fälligkeit. Ein Datum, das es nicht gibt („31.4.“,
-  „29.2.“ außerhalb eines Schaltjahrs), bleibt Teil des Titels; der Server nimmt als Fälligkeit nur
-  echte Kalendertage an.
-- **Abgleich im Team:** Nach jeder Änderung meldet der Server über die
-  [Live-Verbindung](#live-verbindung), welches Board sich geändert hat; alle, die dieses Postfach
-  öffnen können, und die Zuständigen laden die Aufgaben neu. Eigene Änderungen zeigt die App sofort und korrigiert
-  sie, wenn der Server etwas anderes sagt.
+- **`sync-collection`** (RFC 6578, `server/dav/sync.ts`): the sync token is the board's ctag
+  as a URI (`urn:kontext:sync:<ctag>`; the ctag is a hash over the ID and modification time of every
+  listed task). Kontext keeps no change log; instead the
+  server remembers in memory which tasks with which ETag a board had for the last 50 issued
+  tokens. With one of them it compares that state with today's: new and changed
+  tasks come with ETag (and with content on request), vanished ones – deleted or done for more than
+  30 days – as 404. A token it does not know (any more), for example after a restart,
+  it rejects with `DAV:valid-sync-token`; the client then does one full resync (RFC 6578
+  §3.2), as it always would without `sync-collection`.
+- **App passwords** (`server/dav/app-passwords.ts`, table `app_password`): with two-step
+  verification, Thunderbird and the phone do not ask for a code. So under *Settings → Tasks in
+  other apps* you create a password per app (`/api/app-passwords`): for this Kontext asks
+  for password and code again, signs in to Stalwart with them and keeps the tokens in a
+  session of its own (like an [access key for agents](#agenten-mcp)); the password is shown only
+  once and stored only as SHA-256 (random, about 100 bits – a slow hash
+  would gain nothing). `/dav` recognizes it by its form (five groups of four) and its hash, checks
+  the mail address with it and fetches the session with that session's token; “last used”
+  is updated at most once a minute. It does not work for signing in to Kontext – that goes to
+  Stalwart, which does not know it. Revoking deletes the session along with the tokens; the check runs on
+  every request, so a revoked password fails immediately. A wrong or revoked one goes
+  to Stalwart like any other password and counts toward the failed attempts.
+- **Quick entry** (`src/lib/tasks.ts`): a last word “heute” (today), “morgen” (tomorrow), “übermorgen” (the day after tomorrow), a
+  weekday or a date like “30.10.” becomes the due date. A date that does not exist (“31.4.”,
+  “29.2.” outside a leap year) stays part of the title; the server only accepts
+  real calendar days as due dates.
+- **Sync within the team:** after every change the server reports via the
+  [live connection](#live-verbindung) which board has changed; everyone who can open this mailbox,
+  and the assignees, reload the tasks. The app shows your own changes immediately and corrects
+  them if the server says otherwise.
 
-## Team-Chat
+## Team chat { #team-chat }
 
-Der Chat (`src/features/chat/`, Server `server/chat/`) liegt in Kontexts SQLite
-(`chat_channels`, `chat_members`, `chat_messages`, `chat_reads`, `chat_reactions`); Stalwart hat
-keinen Chat.
-Personen sind ihre persönliche Konto-ID aus der JMAP-Session (in Stalwart zugleich die
-Principal-ID), die Namen holt die App wie bei den Aufgaben über die Principals.
+The chat (`src/features/chat/`, server `server/chat/`) lives in Kontext's SQLite
+(`chat_channels`, `chat_members`, `chat_messages`, `chat_reads`, `chat_reactions`); Stalwart has
+no chat.
+People are their personal account ID from the JMAP session (in Stalwart also the
+principal ID); the app fetches the names via the principals, as with tasks.
 
-- **Kanäle:** `#allgemein` für alle in der Firma; ein Kanal pro gemeinsamem Postfach (info@,
-  rechnung@), den sieht, wer das Postfach in seiner JMAP-Session hat – wer aus info@ austritt,
-  verliert auch den Kanal; eigene Kanäle mit ausgewählten Mitgliedern (Namen klein mit
-  Bindestrich, „Baustelle Hoffmann“ wird `#baustelle-hoffmann`); Direktnachrichten an eine oder
-  mehrere Personen – dieselben Personen landen immer in derselben Unterhaltung (`direct_key`).
-  `#allgemein` und die Postfach-Kanäle legt der Server beim ersten Blick in den Chat an.
-- **Wer was sieht:** `canSee` in `server/chat/chat.ts` – jede Anfrage und jedes Live-Ereignis
-  geht nur an Personen, die den Kanal sehen dürfen.
-- **Gelesen und Ungelesen:** pro Person und Kanal der Zeitpunkt, bis zu dem gelesen ist; was man
-  selbst schreibt, ist gelesen. Ungelesen und Erwähnungen zählt der Server, die App zeigt sie am
-  Chat in Leiste und Tab-Leiste und am App-Symbol. In Direktnachrichten steht „Gelesen“ unter der
-  eigenen letzten Nachricht.
-- **@Erwähnungen:** Beim Tippen schlägt die App Personen vor (in Kanälen und Direktnachrichten
-  nur Mitglieder) und schickt deren IDs mit; markiert werden nur Namen, die wirklich erwähnt
-  wurden. Eine Erwähnung oder Direktnachricht wird zur Benachrichtigung auf dem Gerät, wenn sie
-  dort eingeschaltet ist und Kontext im Hintergrund liegt.
-- **Verlauf:** 50 Nachrichten je Seite, ältere auf Knopfdruck; Nachrichten einer Person kurz
-  hintereinander stehen unter einem Namen, eine Linie „Neu“ zeigt, wo das Ungelesene beginnt.
-- **Blasen** (`message-run.tsx`): auf jeder Bildschirmgröße stehen die eigenen Nachrichten rechts
-  in `--bubble-own` (ein heller Akzentton), die der anderen links in `--bubble` unter Name und
-  (ab `md`) Foto; eine Blase wird höchstens 42rem bzw. 80 % breit. Beide Töne halten mit Text,
-  Links (`accent-ink`) und „bearbeitet“ (`muted`) 4,5:1 in hell und dunkel.
-- **Formatierung** (Migration `0044_green_stardust`): Neue Nachrichten tragen in der nullbaren
-  Spalte `chat_messages.format` den Wert `markdown`; ältere haben keinen und zeigen ihren Text
-  wie getippt (`segments` in `src/lib/chat.ts`). Der Parser (`server/chat/format.ts`, rein, ohne
-  Paket) kennt `**fett**`, `_kursiv_` (nur an Wortgrenzen, `rechnung_2026_final.pdf` bleibt
-  Text), Zeilen mit `- ` als Liste und `[Text](URL)` mit `http`, `https` oder `mailto`. Links und
-  Erwähnungen erkennt er zuerst als feste Bausteine; Fett und Kursiv dürfen sie umschließen, nie
-  zerschneiden. Die App setzt daraus `<strong>`, `<em>`, `<ul>` und `<a>` (`formatted-text.tsx`),
-  kein HTML des Absenders. Kanalliste, Benachrichtigung, Suche (`folded`), „Antwort im Thread
-  zu“ und die Ansage für Screenreader zeigen den Text ohne Zeichen (`plainText` und
-  `messageSummary` in `server/chat/summary.ts`). Eine Bearbeitung behält das Kennzeichen, eine
-  ältere Nachricht bekommt es nicht nachträglich. In vertraulichen Kanälen bleibt die Spalte
-  leer, das Kennzeichen steht im verschlüsselten Inhalt (siehe
-  [Verschlüsselung](encryption.md)). Die Leiste über dem Feld (`message-format-toolbar.tsx`)
-  erscheint bei markiertem Text und liegt im Rahmen des Feldes, am Handy also über der Tastatur.
-- **Antworten im Thread:** „Antworten“ an einer Nachricht öffnet ihren Thread – auf breiten
-  Bildschirmen neben dem Gespräch, am Handy statt seiner (dort ohne Tastatur, die kommt erst mit
-  einem Tipp ins Feld). Antworten tragen `parent_id`, stehen
-  nicht im Kanal und zählen dort nicht als ungelesen; unter der Nachricht steht „3 Antworten ·
-  zuletzt 10:42“ mit den Köpfen, „Neu“, wenn seit dem letzten Lesen welche kamen. Wer im Thread
-  geschrieben hat (auch die erste Nachricht), bekommt neue Antworten aufs Gerät
-  (`notifyWho`). Antworten auf Antworten gibt es nicht.
-- **Auch im Kanal zeigen:** Unter dem Feld im Thread steht ein Häkchen „Auch im Kanal zeigen“
-  (wie Slacks „Also send to channel“), es gilt für eine Antwort. So eine Antwort trägt
-  `also_in_channel` (Migration `0040_chat_also_in_channel`) und steht zusätzlich im Verlauf des
-  Kanals, mit der Zeile „Antwort im Thread zu: …“ darüber, die in den Thread führt
-  (`thread-note.tsx`); im Thread steht „Auch im Kanal gezeigt“ darunter. Sie zählt im Kanal als
-  ungelesen, rückt ihn in der Liste nach oben und ist seine letzte Nachricht, die Benachrichtigung
-  bleibt die einer Antwort. In vertraulichen Kanälen ist sie wie jede Nachricht verschlüsselt; das
-  Kennzeichen selbst ist offen, und die Zeile entschlüsselt die erste Nachricht des Threads im
-  Browser, um ihren Text zu zeigen.
-- **Aktionen an einer Nachricht** (`src/features/chat/message-actions.tsx`): am PC schwebt beim
-  Darüberfahren eine kleine Leiste über der äußeren oberen Ecke der Blase (rechts bei eigenen,
-  links bei fremden) (Reagieren, Antworten, „…“ mit
-  Aufgabe, Bearbeiten, Löschen); sie nimmt keinen Platz weg, nichts verschiebt sich. Am Handy
-  steht neben den Blasen nichts: Langes Drücken (`use-long-press.ts`) öffnet ein Blatt von unten
-  mit den Reaktionen in einer Reihe und darunter Im Thread antworten, Text kopieren, Aufgabe,
-  Bearbeiten und Löschen, wie in Messengern. Text in Blasen lässt sich dort nicht markieren
-  (das lange Drücken gehört der Nachricht), dafür gibt es „Text kopieren“. Ein Screenreader
-  erreicht das Blatt über einen unsichtbaren Knopf „Aktionen zur Nachricht“.
-- **Reaktionen:** 👍 ❤️ 😂 🎉 👀 ✅ 🙏 über den Smiley an jeder Nachricht (am Handy im Blatt), jedes
-  Emoji einmal pro Person (`chat_reactions`); ein Klick auf eine Reaktion setzt oder nimmt die eigene, im Tooltip
-  steht, wer. Kommt bei allen sofort an, ohne Benachrichtigung.
-- **Jedes Emoji:** „+“ hinter den sieben (am Handy im Blatt) öffnet `emoji-picker.tsx`: eine Suche
-  nach deutschen und englischen Wörtern („daumen“, „thumbs“, Umlaute auch als ae/oe/ue/ss), eine
-  Reihe Kategorien und gut 430 Emojis in einem Raster. Die Liste ist Text in
-  `src/lib/emoji-faces.ts` und `emoji-things.ts`, eine Zeile je Emoji mit seinen Wörtern, ohne
-  Bibliothek: eine vollständige Unicode-Liste mit Namen in zwei Sprachen wäre ein Vielfaches
-  größer, und was fehlt, gibt die Tastatur des Geräts. Der Server nimmt jedes einzelne Emoji
-  (`isOneEmoji` in `server/chat/chat.ts`): genau ein Graphem-Cluster (`Intl.Segmenter`, UAX #29)
-  aus Emoji-Zeichen, mit Hautfarbe, ZWJ-Verbindungen, Flaggen (zwei Regional Indicators oder die
-  Tag-Folge Englands) und Tastenkappen („1️⃣“); Wörter, Ziffern und mehrere Emojis hintereinander
-  nicht, höchstens 32 Zeichen.
-- **Aufbewahrung:** Die Firmenverwaltung stellt unter „Team-Chat“ ein, wie lange Nachrichten
-  bleiben (unbegrenzt, 30 Tage bis 5 Jahre; `company_setting` `chat_retention_days`). Der Server
-  löscht Älteres beim Speichern, beim Start und stündlich (`server/chat/retention.ts`) mit
-  Karten, Reaktionen, Fotos und Dateien; ein Thread geht erst, wenn auch seine letzte Antwort so
-  alt ist. Am Anfang des Verlaufs steht, wie lange Nachrichten bleiben.
-- **Fotos und Dateien:** bis 10 je Nachricht, 25 MB je Datei; über Büroklammer, Kamera (Handy),
-  Ziehen auf die Unterhaltung oder Einfügen. Fotos verkleinert die App vorher (längere Seite
-  2048 px, JPEG), damit sie auch unterwegs schnell ankommen, und schickt ein Vorschaubild mit
-  (640 px, `<id>.thumb`), das der Verlauf statt des Fotos lädt; groß geöffnet kommt das Foto
-  selbst. Der Server legt sie unter
-  `chat-files/` neben der Datenbank ab (`chat_files`, `server/chat/files.ts`) und gibt sie nur
-  an Personen, die den Kanal sehen; Fotos (JPEG, PNG, WebP, GIF) zeigt der Browser an, alles andere
-  wird heruntergeladen (`Content-Security-Policy: sandbox`, nie HTML oder SVG aus derselben
-  Herkunft). Hochgeladenes, das nie verschickt wurde, löscht der Server nach einem Tag.
-  „Herunterladen“ eines Fotos öffnet am iPhone und iPad das Teilen-Menü („Bild sichern“,
-  `use-shared-file.ts`): Safaris Download-Seite hätte in der installierten App keinen Weg zurück.
-  Andere Dateien öffnen dort neben der App; Android und Desktop laden wie gewohnt herunter.
-- **Sprachnachrichten:** Die App nimmt mit `MediaRecorder` auf (Opus in WebM, in Safari AAC in
-  MP4; `src/lib/voice.ts`) und lädt die Aufnahme wie eine Datei hoch, mit `kind=voice`: Bun
-  liest den Typ einer Datei im Formular aus ihrem Namen (`.webm` wäre `video/webm`), der Server
-  setzt ihn darum nach der Endung (`voiceType` in `server/chat/chat.ts`). Audio (`AUDIO_TYPES`)
-  liefert er wie Fotos mit seinem Typ aus, und mit Byte-Bereichen (`Range`,
-  `server/chat/range.ts`), ohne die Safari nichts abspielt. Länge und Wellenform rechnet die App
-  aus dem dekodierten Ton (`OfflineAudioContext`), weil eine WebM-Aufnahme des Browsers ihre
-  Länge nicht angibt; bei einer eigenen Aufnahme schon aus der Datei vor Ort, während sie hochgeht
-  (`use-attachments.ts`, im Cache unter der Datei-ID), damit die gesendete Nachricht gleich mit
-  Wellenform erscheint. Bis dahin bleibt die Aufnahmeleiste stehen, die Datei erscheint nicht als
-  Anhang über dem Feld. Den Pegel während der Aufnahme liest ein `AnalyserNode` am Mikrofon
-  (`use-voice-recorder.ts`, `liveLevel` in `src/lib/voice.ts`); den Fortschritt beim Abspielen
-  liest die App jedes Bild (`requestAnimationFrame`), weil `timeupdate` nur etwa viermal pro
-  Sekunde kommt. Beim Abspielen stellt die App die Audio-Session auf „playback“
-  (`src/lib/audio-session.ts`, Audio Session API): am iPhone macht das Dekodieren sie sonst
-  „ambient“ (stumm mit dem Lautlos-Schalter), eine Aufnahme lässt sie bei „play-and-record“ (leise
-  an der Hörmuschel), und die erste Wiedergabe bliebe still. Unter „playback“ beendet Safari
-  aber das Mikrofon: solange eine Aufnahme oder ein Anruf es hält (`holdMicrophone`), bleibt die
-  Session beim Browser, und eine neue Aufnahme hält die Wiedergabe vorher an. In einem
-  vertraulichen Kanal geht die Aufnahme verschlüsselt wie jede Datei.
-- **Karten:** Mails, Aufgaben und Kontakte hängen als Karte an einer Nachricht (`chat_cards`).
-  Die Karte hält fest, worum es geht (Betreff, Absender, Zeit; Titel; Name, Firma) – öffnen kann
-  sie nur, wer die Mail, die Aufgabe oder den Kontakt ohnehin sehen darf. Alle anderen sehen
-  „Liegt bei … – nur dort zu öffnen“; kopiert wird nichts. Eine Aufgaben-Karte zeigt ihren
-  aktuellen Stand.
-- **Mail als Kopie:** Beim Besprechen einer geöffneten Mail lässt sie sich „Als Kopie teilen“:
-  Die App lädt Absender, Empfänger, Datum und Text als Datei hoch (Typ
-  `application/vnd.kontext.mail+json`, nicht unter den Dateien gezeigt), die Anhänge als
-  Dateien der Nachricht; die Karte zeigt auf die Kopie (`copy_id`). Wer das Postfach nicht öffnen
-  kann, liest sie über die Karte – den Text erneut bereinigt, Bilder aus dem Internet blockiert.
-  Die Kopie bleibt, auch wenn die Mail später gelöscht wird.
-- **Über eine Mail sprechen:** „Besprechen“ in der Werkzeugleiste der Mail (Taste `b`) schickt
-  sie als Karte mit einer Nachricht in einen Kanal oder an eine Person, statt sie intern
-  weiterzuleiten. Vorgeschlagen werden zuerst Kanäle, in denen dieselbe Unterhaltung
-  (`threadId`) schon besprochen wurde, dann solche, in denen derselbe Absender vorkam, dann der
-  Kanal des Postfachs. Die Mail zeigt danach „Besprochen in #… · n Antworten“ und führt an die
-  Stelle im Chat.
-- **Bearbeiten und löschen:** nur eigene Nachrichten; eine bearbeitete trägt „(bearbeitet)“,
-  eine gelöschte behält ihren Platz („Nachricht gelöscht“), Text, Karten, Fotos und Dateien sind
-  dann wirklich weg. Beides kommt bei den anderen sofort an.
-- **Suche:** über alle Kanäle, die man sieht – im Text und in den Karten (Betreff, Titel, Name),
-  ab zwei Buchstaben; ein Treffer führt an die Stelle im Verlauf, eine Antwort in ihren Thread.
-  Groß und klein spielt keine Rolle, auch bei Umlauten: jede Nachricht trägt ihren Text und die
-  Titel ihrer Karten klein geschrieben (`folded`, für ältere Nachrichten beim Start ergänzt), da
-  SQLite nur bei ASCII ohne Unterschied vergleicht.
-- **Stummschalten, verlassen, löschen:** Stummgeschaltetes zählt nicht zum Ungelesenen am Chat
-  und am App-Symbol und meldet sich nicht. Einen eigenen Kanal verlassen kann jedes Mitglied (der
-  letzte nimmt ihn mit, wie beim Löschen), löschen nur, wer ihn angelegt hat – mit allen
-  Nachrichten und Dateien.
-  `#allgemein`, Postfach-Kanäle und Direktnachrichten lassen sich nur stummschalten.
-- **Neu dabei:** Wer in einen Kanal kommt, hat ihn bis dahin gelesen; in `#allgemein` und den
-  Postfach-Kanälen zählen ohne Gelesen-Marke nur die letzten sieben Tage als ungelesen.
-- **Aufgabe aus einer Nachricht:** im Menü jeder Nachricht; die Aufgabe ist mit der Nachricht
-  verknüpft (`kind: "chat"`), die Nachricht zeigt die Aufgabe mit ihrem Stand, die Aufgabe führt
-  zurück zur Nachricht. Aus dem Kanal eines gemeinsamen Postfachs landet sie auf dessen Board.
+- **Channels:** `#allgemein` for everyone in the company; one channel per shared mailbox (info@,
+  rechnung@), seen by anyone who has the mailbox in their JMAP session – anyone who leaves info@
+  also loses the channel; custom channels with selected members (names lowercase with
+  hyphens, “Baustelle Hoffmann” becomes `#baustelle-hoffmann`); direct messages to one or
+  several people – the same people always end up in the same conversation (`direct_key`).
+  The server creates `#allgemein` and the mailbox channels on the first look at the chat.
+- **Who sees what:** `canSee` in `server/chat/chat.ts` – every request and every live event
+  only goes to people allowed to see the channel.
+- **Read and unread:** per person and channel, the point in time up to which things are read; what you
+  write yourself is read. The server counts unread messages and mentions, and the app shows them on the
+  chat in the sidebar and tab bar and on the app icon. In direct messages, “Seen” appears under your
+  own last message.
+- **@mentions:** while you type, the app suggests people (in channels and direct messages
+  only members) and sends their IDs along; only names that were really mentioned
+  are highlighted. A mention or direct message becomes a notification on the device if it is
+  switched on there and Kontext is in the background.
+- **History:** 50 messages per page, older ones at the push of a button; messages from one person in quick
+  succession appear under one name, and a “New” line shows where the unread part begins.
+- **Bubbles** (`message-run.tsx`): on every screen size your own messages are on the right
+  in `--bubble-own` (a light accent tone), the others' on the left in `--bubble` under name and
+  (from `md`) photo; a bubble is at most 42rem or 80 % wide. Both tones keep 4.5:1 with text,
+  links (`accent-ink`) and “edited” (`muted`) in light and dark.
+- **Formatting** (migration `0044_green_stardust`): new messages carry the value `markdown` in the nullable
+  column `chat_messages.format`; older ones have none and show their text
+  as typed (`segments` in `src/lib/chat.ts`). The parser (`server/chat/format.ts`, pure, no
+  package) knows `**fett**`, `_kursiv_` (only at word boundaries, `rechnung_2026_final.pdf` stays
+  text), lines with `- ` as a list and `[Text](URL)` with `http`, `https` or `mailto`. It recognizes links and
+  mentions first as fixed building blocks; bold and italic may enclose them, never
+  cut them apart. From this the app builds `<strong>`, `<em>`, `<ul>` and `<a>` (`formatted-text.tsx`),
+  no HTML from the sender. Channel list, notification, search (`folded`), “Replied to a
+  thread” and the screen reader announcement show the text without markup characters (`plainText` and
+  `messageSummary` in `server/chat/summary.ts`). An edit keeps the flag; an
+  older message does not get it retroactively. In confidential channels the column stays
+  empty, and the flag is inside the encrypted content (see
+  [Encryption](encryption.md)). The bar above the field (`message-format-toolbar.tsx`)
+  appears when text is selected and sits inside the field's frame, so on the phone above the keyboard.
+- **Replying in a thread:** “Reply” on a message opens its thread – on wide
+  screens next to the conversation, on the phone in its place (there without the keyboard, which only comes with
+  a tap in the field). Replies carry `parent_id`, are
+  not shown in the channel and do not count as unread there; under the message it says “3 replies ·
+  last 10:42” with the avatars, and “New” if some came since the last read. Anyone who has
+  written in the thread (including the first message) gets new replies on their device
+  (`notifyWho`). There are no replies to replies.
+- **Also send to channel:** under the field in the thread there is a checkbox “Also send to channel”
+  (like Slack's “Also send to channel”); it applies to one reply. Such a reply carries
+  `also_in_channel` (migration `0040_chat_also_in_channel`) and also appears in the channel's
+  history, with the line “Replied to a thread: …” above it, which leads into the thread
+  (`thread-note.tsx`); in the thread it says “Also sent to the channel” below it. It counts as
+  unread in the channel, moves it up in the list and is its last message; the notification
+  remains that of a reply. In confidential channels it is encrypted like every message; the
+  flag itself is in the clear, and the line decrypts the thread's first message in the
+  browser to show its text.
+- **Actions on a message** (`src/features/chat/message-actions.tsx`): on the PC, hovering shows
+  a small bar floating over the outer top corner of the bubble (right for your own,
+  left for others') (React, Reply, “…” with
+  Task, Edit, Delete); it takes up no space, nothing shifts. On the phone
+  there is nothing next to the bubbles: a long press (`use-long-press.ts`) opens a sheet from the bottom
+  with the reactions in a row and below them Reply in thread, Copy text, Task,
+  Edit and Delete, as in messengers. Text in bubbles cannot be selected there
+  (the long press belongs to the message); “Copy text” is there instead. A screen reader
+  reaches the sheet via an invisible “Message actions” button.
+- **Reactions:** 👍 ❤️ 😂 🎉 👀 ✅ 🙏 via the smiley on every message (on the phone in the sheet), each
+  emoji once per person (`chat_reactions`); a click on a reaction sets or removes your own, and the tooltip
+  says who. Arrives for everyone immediately, without a notification.
+- **Any emoji:** “+” after the seven (on the phone in the sheet) opens `emoji-picker.tsx`: a search
+  by German and English words (“daumen”, “thumbs”, umlauts also as ae/oe/ue/ss), a
+  row of categories and a good 430 emojis in a grid. The list is text in
+  `src/lib/emoji-faces.ts` and `emoji-things.ts`, one line per emoji with its words, without a
+  library: a complete Unicode list with names in two languages would be many times
+  larger, and whatever is missing the device's keyboard provides. The server accepts any single emoji
+  (`isOneEmoji` in `server/chat/chat.ts`): exactly one grapheme cluster (`Intl.Segmenter`, UAX #29)
+  of emoji characters, with skin tone, ZWJ sequences, flags (two regional indicators or England's
+  tag sequence) and keycaps (“1️⃣”); not words, digits or several emojis in a row,
+  at most 32 characters.
+- **Retention:** Company admin sets under “Team chat” how long messages
+  are kept (unlimited, 30 days to 5 years; `company_setting` `chat_retention_days`). The server
+  deletes older ones on save, on startup and hourly (`server/chat/retention.ts`), together with
+  cards, reactions, photos and files; a thread only goes once its last reply is that
+  old too. At the start of the history it says how long messages are kept.
+- **Photos and files:** up to 10 per message, 25 MB per file; via paper clip, camera (phone),
+  dragging onto the conversation or pasting. The app shrinks photos beforehand (longer side
+  2048 px, JPEG) so they arrive quickly on the go too, and sends a preview image along
+  (640 px, `<id>.thumb`), which the history loads instead of the photo; opened large, the photo
+  itself comes. The server stores them under
+  `chat-files/` next to the database (`chat_files`, `server/chat/files.ts`) and only hands them
+  to people who see the channel; the browser displays photos (JPEG, PNG, WebP, GIF), everything else
+  is downloaded (`Content-Security-Policy: sandbox`, never HTML or SVG from the same
+  origin). Uploads that were never sent are deleted by the server after one day.
+  “Download” on a photo opens the share menu on iPhone and iPad (“Save Image”,
+  `use-shared-file.ts`): Safari's download page would have no way back in the installed app.
+  Other files open there next to the app; Android and desktop download as usual.
+- **Voice messages:** the app records with `MediaRecorder` (Opus in WebM, in Safari AAC in
+  MP4; `src/lib/voice.ts`) and uploads the recording like a file, with `kind=voice`: Bun
+  reads the type of a file in the form from its name (`.webm` would be `video/webm`), so the server
+  sets it by extension (`voiceType` in `server/chat/chat.ts`). It serves audio (`AUDIO_TYPES`)
+  like photos with its type, and with byte ranges (`Range`,
+  `server/chat/range.ts`), without which Safari plays nothing. The app computes length and waveform
+  from the decoded sound (`OfflineAudioContext`), because a browser's WebM recording does not state
+  its length; for your own recording already from the local file while it uploads
+  (`use-attachments.ts`, cached under the file ID), so the sent message appears with its
+  waveform right away. Until then the recording bar stays, and the file does not appear as an
+  attachment above the field. An `AnalyserNode` on the microphone reads the level during recording
+  (`use-voice-recorder.ts`, `liveLevel` in `src/lib/voice.ts`); the app reads playback progress
+  every frame (`requestAnimationFrame`), because `timeupdate` only comes about four times per
+  second. On playback the app sets the audio session to “playback”
+  (`src/lib/audio-session.ts`, Audio Session API): on the iPhone, decoding otherwise makes it
+  “ambient” (muted by the silent switch), a recording leaves it at “play-and-record” (quiet,
+  at the earpiece), and the first playback would stay silent. Under “playback”, however, Safari
+  ends the microphone: as long as a recording or a call holds it (`holdMicrophone`), the
+  session stays with the browser, and a new recording pauses playback first. In a
+  confidential channel the recording is encrypted like any file.
+- **Cards:** mails, tasks and contacts are attached to a message as a card (`chat_cards`).
+  The card records what it is about (subject, sender, time; title; name, company) – only
+  someone who may see the mail, task or contact anyway can open it. Everyone else sees
+  “Belongs to …; can only be opened there”; nothing is copied. A task card shows its
+  current status.
+- **Mail as a copy:** when discussing an open mail, it can be shared with “Share as a copy”:
+  the app uploads sender, recipients, date and text as a file (type
+  `application/vnd.kontext.mail+json`, not shown among the files), and the attachments as
+  files of the message; the card points to the copy (`copy_id`). Anyone who cannot open the mailbox
+  reads it via the card – the text sanitized again, images from the internet blocked.
+  The copy stays even if the mail is deleted later.
+- **Talking about a mail:** “Discuss” in the mail's toolbar (key `b`) sends
+  it as a card with a message to a channel or a person, instead of forwarding it
+  internally. Suggested first are channels where the same conversation
+  (`threadId`) was already discussed, then those where the same sender came up, then the
+  mailbox's channel. Afterwards the mail shows “Discussed in #… · n replies” and leads to the
+  spot in the chat.
+- **Editing and deleting:** only your own messages; an edited one carries “(edited)”,
+  a deleted one keeps its place (“Message deleted”), and text, cards, photos and files are
+  then really gone. Both arrive for the others immediately.
+- **Search:** across all channels you see – in the text and in the cards (subject, title, name),
+  from two letters on; a hit leads to the spot in the history, a reply into its thread.
+  Case does not matter, umlauts included: every message carries its text and the
+  titles of its cards in lowercase (`folded`, filled in for older messages at startup), since
+  SQLite only compares case-insensitively for ASCII.
+- **Mute, leave, delete:** muted channels do not count toward the unread count on the chat
+  and the app icon and do not notify. Any member can leave a custom channel (the
+  last one takes it along, as with deleting); only whoever created it can delete it – with all
+  messages and files.
+  `#allgemein`, mailbox channels and direct messages can only be muted.
+- **New members:** anyone who joins a channel has read it up to that point; in `#allgemein` and the
+  mailbox channels, without a read marker only the last seven days count as unread.
+- **Task from a message:** in every message's menu; the task is linked to the message
+  (`kind: "chat"`), the message shows the task with its status, and the task leads
+  back to the message. From the channel of a shared mailbox it lands on that mailbox's board.
 
-## Anrufe
+## Calls { #anrufe }
 
-Aus jeder Unterhaltung im Chat heraus: „Anrufen“ und „Videoanruf“ in Direktnachrichten,
-„Besprechung starten“ in Kanälen (`src/features/calls/`, Server `server/calls/`). Ton und Bild
-laufen über [LiveKit](https://github.com/livekit/livekit), das neben Stalwart auf demselben
-Server läuft; Kontext baut nur die Oberfläche und entscheidet, wer hinein darf.
+From any conversation in chat: “Call” and “Video call” in direct messages, “Start meeting” in
+channels (`src/features/calls/`, server `server/calls/`). Audio and video run over
+[LiveKit](https://github.com/livekit/livekit), which runs next to Stalwart on the same server;
+Kontext only builds the interface and decides who may join.
 
-- **Ein Raum pro Kanal:** jede Unterhaltung hat ihren LiveKit-Raum (`kontext-<Kanal-ID>`). Wer
-  den Kanal sehen darf (`canSee`), bekommt vom Server eine Eintrittskarte
-  (`POST /api/calls/:kanal/join`): ein JWT, mit LiveKits API-Schlüssel signiert, zehn Minuten
-  gültig, mit der persönlichen Konto-ID als Identität. Ein eigenes Rechtesystem gibt es nicht.
-- **Was läuft, sagt LiveKit:** Der Server merkt sich die Gespräche nur im Speicher und erfährt
-  über LiveKits Webhooks (`/api/calls/webhook`, mit dem Schlüssel signiert und mit SHA-256 des
-  Inhalts), wer beitritt und geht. Daraus wird das Live-Ereignis `call` für alle, die den Kanal
-  sehen; nach einem Neustart fragt der Server LiveKit, wer gerade in welchem Raum ist.
-- **Klingeln:** Ein neues Gespräch in einer Direktnachricht klingelt bei den anderen – in der
-  offenen App als Karte oben rechts (mit Ton), sonst als Benachrichtigung (Web Push, wie bei
-  Nachrichten). „Ablehnen“ meldet der Server dem Anrufer (`call-declined`); haben alle
-  abgelehnt oder geht nach 45 Sekunden niemand ran, legt die App des Anrufers auf. In Kanälen
-  klingelt nichts: dort zeigt die Kopfzeile „Beitreten“, solange jemand im Gespräch ist.
-- **Im Verlauf:** Endet ein Gespräch, schreibt der Server eine Zeile in die Unterhaltung
-  (`chat_messages.call`, als Anrufer): „Anruf · 5 Min“, „Videoanruf · unter 1 Min“,
-  „Besprechung · 3 dabei · 40 Min“. Ein Anruf, den niemand angenommen hat, steht beim Angerufenen
-  als „Verpasster Anruf“ mit „Zurückrufen“ (und ersetzt die Benachrichtigung vom Klingeln), beim
-  Anrufer als „Keine Antwort“ mit „Nochmal anrufen“. Die Dauer zählt bei Anrufen ab dem Annehmen,
-  bei Besprechungen ab dem Start.
-- **Das Gespräch:** ein Fenster unten rechts (vergrößerbar), am Handy der ganze Bildschirm; es
-  bleibt offen, während man zwischen Mail, Chat und Kalender wechselt. Mikrofon, Kamera,
-  Bildschirm teilen (am Rechner) und Auflegen; wer spricht, hat einen grünen Rand. LiveKits Code
-  (`livekit-client`, `@livekit/components-react`) lädt erst beim ersten Gespräch.
-- **Anordnung der Bilder** (`src/lib/call-layout.ts`): Zu zweit füllt das Gegenüber die Fläche,
-  das eigene Bild steht klein in der Ecke (am Handy hochkant). Ab drei Personen ein Raster, das
-  die Fläche ausfüllt; die Spaltenzahl richtet sich nach der gemessenen Größe, sodass die Bilder
-  am größten werden – am hochkant gehaltenen Handy übereinander, am Rechner nebeneinander, bei
-  sehr vielen scrollbar. Ein geteilter Bildschirm bekommt die Fläche, die Kameras einen Streifen
-  darunter.
-- **Verbindung:** Die Signalisierung geht über Caddy (`/rtc`, WebSocket auf Kontexts Adresse),
-  Ton und Bild direkt zum Server: UDP 7882 für alle Gespräche, TCP 7881, wenn UDP gesperrt ist.
-  Verschlüsselt ist beides (WebRTC, DTLS-SRTP); LiveKit selbst kann mitschneiden, Kontext tut es
-  nicht.
-- **Videobesprechung am Termin:** „Videobesprechung hinzufügen“ im Termin legt einen Link
-  `https://kontext.firma.de/meet/<id>` an (`/api/meet`, 128 Zufallsbits, nichts gespeichert –
-  der Link ist der Schlüssel). Er steht als `virtualLocations` im Termin (in iCalendar
-  `CONFERENCE`) und zusätzlich als Zeile in den Notizen, weil nicht jedes Mailprogramm der Gäste
-  Online-Orte zeigt. Am Termin führt „Beitreten“ hin.
-- **Gäste:** Die Seite `/meet/<id>` geht ohne Anmeldung. Kollegen treten als sie selbst bei,
-  jederzeit; Gäste geben ihren Namen an und kommen erst hinein, wenn jemand aus der Firma da ist
-  (bis dahin fragt die Seite alle paar Sekunden). So öffnet ein weitergeleiteter Link nie einen
-  leeren Raum für Fremde. Gäste stehen in den Kacheln als „Name · Gast“.
-- **Ohne LiveKit** (keine `LIVEKIT_*`-Einstellungen) sind Anrufe aus: Die App fragt
-  `/api/calls` und zeigt keine Knöpfe; der Termin bietet keine Videobesprechung an.
+- **One room per channel:** every conversation has its LiveKit room (`kontext-<Kanal-ID>`). Anyone
+  who may see the channel (`canSee`) gets an admission ticket from the server
+  (`POST /api/calls/:kanal/join`): a JWT signed with LiveKit's API key, valid for ten minutes, with
+  the personal account ID as identity. There is no separate permission system.
+- **LiveKit says what is running:** The server keeps calls in memory only and learns through
+  LiveKit's webhooks (`/api/calls/webhook`, signed with the key and with a SHA-256 of the
+  content) who joins and leaves. From that it makes the live event `call` for everyone who can see
+  the channel; after a restart the server asks LiveKit who is in which room right now.
+- **Ringing:** A new call in a direct message rings for the others – in the open app as a card at
+  the top right (with sound), otherwise as a notification (Web Push, as for messages). The server
+  reports “Decline” to the caller (`call-declined`); if everyone has declined or nobody picks up
+  within 45 seconds, the caller's app hangs up. Nothing rings in channels: there the header shows
+  “Join” as long as someone is in the call.
+- **In the history:** When a call ends, the server writes a line into the conversation
+  (`chat_messages.call`, as the caller): “Call · 5 min”, “Video call · under 1 min”,
+  “Meeting · 3 on the call · 40 min”. A call nobody answered shows for the callee as “Missed call”
+  with “Call back” (and replaces the ringing notification), for the caller as “No answer” with
+  “Call again”. For calls the duration counts from answering, for meetings from the start.
+- **The call:** a window at the bottom right (can be enlarged), the full screen on a phone; it
+  stays open while you switch between mail, chat and calendar. Microphone, camera, screen sharing
+  (on a computer) and hang up; whoever is speaking has a green border. LiveKit's code
+  (`livekit-client`, `@livekit/components-react`) only loads with the first call.
+- **Video layout** (`src/lib/call-layout.ts`): With two people, the other person fills the area and
+  your own picture sits small in the corner (portrait on a phone). From three people on, a grid that
+  fills the area; the number of columns follows the measured size so that the pictures get as big
+  as possible – stacked on a phone held upright, side by side on a computer, scrollable with very
+  many. A shared screen gets the area, the cameras a strip below it.
+- **Connection:** Signaling goes through Caddy (`/rtc`, WebSocket on Kontext's address), audio and
+  video directly to the server: UDP 7882 for all calls, TCP 7881 if UDP is blocked. Both are
+  encrypted (WebRTC, DTLS-SRTP); LiveKit itself could record, Kontext does not.
+- **Video meeting on an event:** “Add video meeting” in the event creates a link
+  `https://kontext.firma.de/meet/<id>` (`/api/meet`, 128 random bits, nothing stored – the link is
+  the key). It goes into the event as `virtualLocations` (in iCalendar `CONFERENCE`) and also as a
+  line in the notes, because not every guest's mail program shows online locations. On the event,
+  “Join” leads there.
+- **Guests:** The page `/meet/<id>` works without signing in. Colleagues join as themselves, at any
+  time; guests enter their name and only get in once someone from the company is there (until
+  then the page asks every few seconds). So a forwarded link never opens an empty room for
+  strangers. Guests appear on the tiles as “Name · Guest”.
+- **Without LiveKit** (no `LIVEKIT_*` settings) calls are off: the app asks `/api/calls` and shows
+  no buttons; events offer no video meeting.
 
-## Telefonie
+## Telephony { #telefonie }
 
-Kontext telefoniert über eine **Telefonbox** im Büro des Kunden: ein Container mit Asterisk und
-dem Box-Agent (`box/`), auf einem Thin Client, einem Pi, dem Firmenserver oder einem NAS. Die
-Box meldet sich im Büronetz als IP-Telefon an der Fritzbox an; die Fritzbox bleibt am Anschluss,
-die Nummern und Tischtelefone bleiben, wie sie sind. Kontext selbst (Server `server/phone/`,
-App `src/features/phone/`) läuft weiter auf dem VPS.
+Kontext makes phone calls through a **phone box** in the customer's office: a container with
+Asterisk and the box agent (`box/`), on a thin client, a Pi, the company server or a NAS. The box
+registers with the Fritzbox on the office network as an IP phone; the Fritzbox stays on the line,
+and the numbers and desk phones stay as they are. Kontext itself (server `server/phone/`, app
+`src/features/phone/`) keeps running on the VPS.
 
 ```mermaid
 flowchart LR
-  Fritzbox -->|"SIP im LAN (Box als IP-Telefon)"| Box["Telefonbox<br>(Asterisk + Agent)"]
-  Box -->|"WebSocket, von innen nach außen"| Server["Kontext-Server"]
+  Fritzbox -->|"SIP on the LAN (box as IP phone)"| Box["Phone box<br>(Asterisk + agent)"]
+  Box -->|"WebSocket, from inside out"| Server["Kontext server"]
   Box -->|"SIP/TCP 5060, RTP"| SIP["LiveKit SIP"]
   SIP --> LiveKit
   Browser -->|WebRTC| LiveKit
 ```
 
-- **Keine offenen Ports beim Kunden:** Die Box baut eine WebSocket-Verbindung zu Kontext auf
-  (`/api/phone/box`) und hält sie offen. Kontext schickt ihr den ganzen Sollzustand
-  (Fritzbox-Anmeldung, Zugang zu LiveKit SIP) mit Version, die Box schreibt daraus Asterisks
-  Konfiguration (`box/agent/asterisk-config.ts`) und meldet Anrufe zurück: klingelt,
-  angenommen, beendet (mit Q.850-Ursache). Ereignisse tragen eine laufende Nummer; nach einem
-  Abbruch schickt die Box nach, was Kontext nicht bestätigt hat. Ohne Kontext telefoniert sie mit
-  der letzten Konfiguration weiter (`/data/config.json`).
-- **Konfiguration anwenden:** Der Agent schreibt die Dateien nach `/etc/asterisk` und lädt
-  Asterisk über die Manager-Schnittstelle (AMI, nur 127.0.0.1) mit `core reload` neu; dafür
-  braucht sein Benutzer das Recht `command` (`box/entrypoint.sh`). Lehnt Asterisk ab, meldet die
-  Box der Konfiguration einen Fehler, statt sie als übernommen zu melden (`refusalOf`). Den Namen
-  der Fritzbox löst sie vorher nach IPv4 auf (`box/agent/registrar.ts`): `fritz.box` zeigt auch
-  auf ihre IPv6-Adresse, die Transporte der Box sind aber IPv4 – Asterisk würde die Anmeldung
-  sonst nie abschicken, und Anrufe von der IPv4-Adresse passten zu keinem Endpunkt.
-- **Koppeln:** In der Firmenverwaltung unter Telefonie gibt es einen Code (30 Minuten gültig).
-  Die Box tauscht ihn einmal gegen ein Token (`POST /api/phone/box/pair`); beides liegt nur als
-  SHA-256 in der Datenbank. Nach 10 falschen Codes in 15 Minuten nimmt Kontext von derselben
-  IP-Adresse eine Weile keinen mehr an. Den Code gibt man der Box beim ersten Start mit oder auf ihrer
-  Statusseite (`http://<box>:8089`), die sonst nur anzeigt, ob sie verbunden und an der Fritzbox
-  angemeldet ist (gekoppelt lädt sie sich alle 5 Sekunden neu). Die Firmenverwaltung fragt
-  ebenso alle 3 Sekunden nach, solange eine Box wartet, offline oder nicht angemeldet ist.
-- **Ein Anruf kommt rein:** Die Fritzbox klingelt bei der Box (und bei den Tischtelefonen). Die
-  Box meldet „klingelt“; Kontext legt den Anruf an, schaut aber nicht ins Adressbuch – das macht
-  die App mit den Rechten der angemeldeten Person (`contactOfNumber`, Nummern in E.164,
-  `server/model/phone-numbers.ts`). Bei den Personen, die unter Telefonie ausgewählt sind, erscheint
-  eine Karte: Kontakt, Firma, letzte Mail, nächster Termin, „Annehmen“ – auch als Web Push.
-- **Annehmen in Kontext:** Kontext gibt dem Anruf einen Raum und sagt der Box „answer“. Erst dann
-  wählt Asterisk LiveKit SIP an (`<uuid>@…`, die Dispatch-Regel macht daraus den Raum
-  `kontext-phone-_<uuid>`) und verbindet den Anrufer – vorher klingeln die Tischtelefone weiter,
-  wer zuerst abnimmt, hat ihn. Nimmt jemand am Tischtelefon ab, steht der Anruf als „Am Telefon
-  angenommen“ in der Liste (Ursache 26), sonst als „Verpasst“.
-- **Anrufen:** „Anrufen“ am Kontakt oder auf der Seite Telefon: Kontext legt Anruf und Raum an,
-  die Person tritt dem Raum bei, die Box wählt erst LiveKit SIP an (diesen Raum) und dann über die
-  Fritzbox die Nummer (national mit 0, Ausland mit 00). Ein Tastenfeld schickt Töne (DTMF) für
-  Sprachmenüs.
-- **Verpasste Anrufe als Aufgabe:** Ist in der Firmenverwaltung ein Board gewählt (das eigene
-  einer Person oder das eines gemeinsamen Postfachs), legt ein verpasster Anruf dort „Zurückrufen:
-  <Nummer>“ an, fällig heute und mit dem Anruf verknüpft (`callbackTask`). Spricht danach jemand
-  mit der Nummer – Rückruf aus Kontext oder ihr nächster Anruf wird angenommen –, hakt der Server
-  die Aufgabe ab (`answeredCallbacks`). Unterdrückte Nummern bekommen keine Aufgabe.
-- **Ansagen:** In der Firmenverwaltung gesprochen (MediaRecorder) oder hochgeladen; der Browser
-  macht daraus WAV mit 8 kHz, mono, 16 Bit (`src/lib/wav.ts`), der Server prüft nur
-  (`server/model/phone-sounds.ts`) und legt sie unter ihrer Prüfsumme neben die Datenbank
-  (`phone/sounds/`). Die Konfiguration nennt der Box die Ansagen, die sie braucht; sie lädt jede
-  einmal (`/api/phone/box/files/sounds/<id>`, mit ihrem Token), bevor sie den Rest anwendet.
-- **Mailbox:** Ist sie an, klingelt ein Anruf so lange wie eingestellt, dann nimmt die Box ab
-  (`kontext-mailbox`): Ereignis „mailbox“ (die Karte in Kontext verschwindet), Ansage, Piepton,
-  `Record()` bis zu zwei Minuten. Legt der Anrufer auf, lädt der Agent die Aufnahme hoch
-  (`PUT /api/phone/box/files/voicemail/<anruf>`), erst danach meldet er das Ende. Kontext legt sie
-  beim Anruf ab (`phone/voicemail/`, abspielbar in der Liste) und legt eine Mail mit der Aufnahme
-  in das gewählte Postfach: mit `Email/import` über die Anmeldung von jemandem, der dort schreiben
-  darf (`server/jmap-server.ts`), so wie die Aufgaben aus Regeln.
-- **Öffnungszeiten:** prüft die Box selbst, damit sie auch ohne Kontext gelten: am Anfang jedes
-  Anrufs geschlossene Tage, dann die offenen Zeiträume, beides mit `GotoIfTime` in Europe/Berlin
-  (`box/agent/dialplan.ts`). Außerhalb meldet sie „closed“ statt „klingelt“ – Kontext legt den
-  Anruf ohne Klingeln und ohne Web Push als „Außerhalb der Öffnungszeiten“ an –, spielt die Ansage
-  und nimmt, wenn die Mailbox an ist, eine Nachricht auf. Asterisk kennt bei Tagen keine Jahre;
-  Kontext schickt deshalb nur Tage von heute bis vor demselben Datum im nächsten Jahr (ein Tag
-  weiter weg würde dasselbe Datum in diesem Jahr schließen) und die Konfiguration einmal täglich
-  neu. Tage, die es nicht gibt („2026-02-30“), nimmt die Firmenverwaltung nicht an. Die
-  Feiertage des gewählten Bundeslands kommen aus `src/lib/holidays.ts` (siehe [Feiertage](#feiertage)).
-- **Durchwahlen:** Jede weitere Nummer ist ein weiteres IP-Telefon an derselben Fritzbox, das dort
-  nur auf diese Nummer reagiert; die Box meldet sich mit jedem an (`fritzbox-<id>`). Anrufe
-  kommen über den ersten Endpunkt herein (Zuordnung nach Adresse) und verraten ihre Leitung über
-  die gewählte Nummer, den Benutzernamen (`contact_user`, im Dialplan `${EXTEN}` → `Line`).
-  Kontext lässt dann nur die Leute dieser Durchwahl klingeln (alle zugleich). Wer auf einer
-  Durchwahl ist, ruft mit ihr an: Der Agent setzt beim Originate `KONTEXT_OUT=fritzbox-<id>`.
-- **Tischtelefone (Snom):** melden sich an der Box an, nicht an der Fritzbox (PJSIP-Endpunkt
-  `desk-<id>`, die Box ist ihr Registrar). Ihre Einstellungen holen sie sich von der Box
-  (`http://<box>:8089/snom/<mac>.xml`, `box/agent/snom.ts`): Konto, Sprache, Töne, Zeitzone. Das
-  SIP-Passwort geht dabei nur einmal hinaus, beim ersten Abruf nach dem Anlegen
-  (`box/agent/handed-out.ts`) – jeder im Büronetz könnte die Adresse sonst mit der MAC abrufen;
-  später behält das Telefon sein Passwort. Sie
-  klingeln zusammen mit Kontext (`Dial` statt `Wait`, je Leitung ihre Telefone: das einer Person
-  bei deren Nummern, ein gemeinsames bei der ersten); wer abnimmt, meldet sich über
-  `kontext-answered-here` mit seinem Endpunkt. Untereinander erreichen sie sich per Kurzwahl;
-  Anrufe nach draußen gehen über die Fritzbox (mit der Durchwahl ihrer Person) und stehen in der
-  Liste. Kontext erreicht sie über die Kurzwahl, auch beim Weitervermitteln.
-- **Sprachmenü:** Nach den Öffnungszeiten nimmt die Box ab (`kontext-menu`), spielt die Ansage
-  mit `Background()` und wartet auf eine Taste. Eine Taste setzt `KONTEXT_CHOICE` und klingelt
-  (Kontext lässt die Leute dieser Taste klingeln, alle zugleich, und zeigt das Thema am Anruf) oder
-  führt auf die Mailbox (über `kontext-in,mailbox`, das „mailbox“ mit Anrufer und Taste meldet,
-  sodass Kontext den Anruf anlegt, zu dem die Nachricht gehört); ohne Taste klingelt es wie sonst. Weil der Anruf dann schon angenommen
-  ist, spielt die Box den Klingelton selbst (`Playtones(ring)`).
-- **Sperrliste:** prüft die Box ganz am Anfang, vor Öffnungszeiten und Klingeln: die gesperrten
-  Nummern in jeder Form, in der die Fritzbox sie liefern kann (national, `+49`, `0049`, `49`,
-  `numberForms`), und auf Wunsch unterdrückte. Sie meldet „blocked“ und weist ab (Ursache 21);
-  Kontext legt den Anruf als „Gesperrt“ in die Liste, ohne Klingeln. Höchstens 1000 Nummern
-  (`MAX_BLOCKED_NUMBERS`), damit die Konfiguration mit allen Formen in das Protokoll passt.
-- **Auswertung:** `GET /api/phone/stats` rechnet aus den Anrufen, die man sehen darf
-  (`server/phone/stats.ts`): Anrufe, angenommen und wie schnell, verpasst (nach Wochentag und
-  Stunde in Europe/Berlin), außerhalb der Zeiten, Nachrichten, wer angenommen hat.
-- **Türsprechstelle:** Die Türsprechanlage der Fritzbox ruft ihre Telefone über eine interne
-  Nummer (meist `**11`). Kommt ein Anruf von ihr, klingelt es bei den dafür gewählten Leuten mit
-  „Tür öffnen“: Kontext schickt der Box `door-open`, sie lenkt die Leitung nach
-  `kontext-door-open` um, nimmt ab, sendet den Code als DTMF (`SendDTMF`) und legt auf. Mit
-  „Sprechen“ nimmt man wie sonst an.
-- **Fax:** Eine Leitung der Box ist die Faxnummer (am besten eine eigene Nummer, also ein weiteres
-  IP-Telefon). Anrufe darauf nimmt die Box wie ein Faxgerät an (`kontext-fax`, `ReceiveFAX` mit
-  res_fax_spandsp), meldet „fax“ und beim Ende den Pfad; der Agent macht mit `tiff2pdf` ein PDF
-  und lädt es hoch (`PUT /api/phone/box/files/fax/<anruf>`). Kontext legt es beim Anruf ab
-  (`phone/fax/`) und legt eine Mail mit dem PDF ins gewählte Postfach, wie bei der Mailbox.
-- **Gespräche aufnehmen:** Erlaubt die Firmenverwaltung es, hat das Anruf-Fenster „Aufnehmen“.
-  Kontext schickt `record`; die Box holt die Leitung draußen aus dem Raum
-  (`kontext-record-call`), spielt die gewählte Ansage („Dieses Gespräch wird aufgezeichnet“, das
-  Einverständnis nach § 201 StGB), startet `MixMonitor` (beide Richtungen, `a` hängt bei erneutem
-  Start an) und wählt sie zurück in den Raum. „Aufnahme beenden“ schickt `record-stop`
-  (`StopMixMonitor`). Am Ende des Anrufs meldet `kontext-ended` die Datei als `Talk`, der Agent
-  lädt sie hoch (`PUT /api/phone/box/files/recording/<anruf>`), Kontext legt sie beim Anruf ab
-  (`phone/recordings/`); in der Liste steht „Aufnahme m:ss“ mit dem Player der Sprachnachrichten
-  aus dem Chat (`VoiceMessage`; der eingebaute des Browsers ordnet sich auf Android bei jedem
-  Laden anders an). Gemailt wird sie nicht.
-- **Präsenz:** Wer in einem Telefon-Raum ist oder am Tischtelefon spricht, „telefoniert“ – das
-  geht als `phone-people` an alle (der Chat zeigt es an der Person). Bitte nicht stören und
-  Abwesend (bis zu einer Zeit) liegen in `phone_status`; wer nicht erreichbar ist, fällt aus dem
-  Klingelplan (`withoutUnavailable`, auch bei „der Reihe nach“), bekommt keinen Web Push, und sein
-  Tischtelefon klingelt nicht (die Box bekommt eine neue Konfiguration, auch wenn „Abwesend bis“
-  abläuft: mit jeder Konfiguration stellt der Dienst einen Wecker auf das nächste Ende, höchstens
-  sechs Stunden, und nach einem Neustart schickt er sie beim Verbinden der Box ohnehin).
-- **Wer klingelt wann:** Alle gleichzeitig oder der Reihe nach (jede Person eine Weile, dann
-  alle, `ringingFor`). Die Reihenfolge rechnet die App selbst aus Beginn und Plan (die Karte
-  erscheint, wenn man dran ist); Web Push geht jeweils an die, die gerade dran sind. Ein Handy
-  ruft die Box nach der eingestellten Zeit über die Fritzbox mit an (`Dial` in `kontext-in`,
-  zweite Leitung; liegt die Zeit hinter der Klingeldauer, klingelt es nicht); nimmt es ab, meldet die Box „angenommen“ mit `forwarded` und der Anruf steht
-  als „Am Handy angenommen“ in der Liste. Solange es klingelt, kann man ihn in Kontext noch
-  annehmen (Redirect beendet das `Dial`).
-- **Weitervermitteln:** Ein Gespräch lebt in seinem LiveKit-Raum, Weitervermitteln heißt also, wer
-  im Raum ist (`server/phone/transfer.ts`). An eine Kollegin: Der Anruf klingelt bei ihr
-  (`offeredTo`), nimmt sie an, gehört er ihr und sie tritt dem Raum bei; sobald LiveKits Webhook
-  sie im Raum meldet, verlässt der Übergebende ihn. An eine Nummer oder ein Telefon der Fritzbox
-  (`**610`): Die Box wählt sie in denselben Raum (zweite Leitung über die Fritzbox, die braucht
-  dafür zwei freie Leitungen); ist abgenommen, geht man, und beide sprechen über den Raum weiter.
-  Kontext merkt sich, wer von Kontext in welchem Raum ist; bleibt nur eine Seite übrig (Personen
-  im Raum plus verbundene Leitungen, `roomIsOver`), legt es die übrigen Leitungen auf – auch wenn
-  der Anrufer auflegt und nur noch das Handy der Kollegin dran wäre.
-- **Halten, Rückfrage, Dreierkonferenz:** „Halten“ schickt der Box `hold`: Sie lenkt die Leitung
-  nach draußen nach `kontext-hold` um (Wartemusik), damit verlässt sie den Raum; „Fortsetzen“
-  (`resume`) wählt den Raum wieder an (`kontext-resume`). Eine gehaltene Leitung zählt weiter als
-  Seite, der Raum endet also nicht. „Dazuholen“ ist ein Angebot wie beim Übergeben, nur bleibt der
-  Anruf beim Fragenden (`offeredJoin`); wer im Raum ist, darf halten und auflegen. Sind noch
-  Kolleginnen im Gespräch, heißt der rote Knopf „Gespräch verlassen“ und legt nichts auf.
-- **Ende eines Anrufs:** meldet die Leitung nach draußen selbst, wo immer sie gerade ist
-  (klingelt, im Raum, gehalten, auf der Mailbox): ein Hangup-Handler (`kontext-ended`) statt der
-  `h`-Extension je Kontext. Ein Anruf nach draußen, der nicht angenommen wird, meldet sein Ende
-  über die Leitung in den Raum (`kontext-out-ended`, Grund aus `DIALSTATUS`). CI lässt Asterisk
-  die Konfiguration mit allen Funktionen lesen (`box/sample-config.ts`).
-- **Auflegen:** in Kontext (Box legt auf, mit allen dazugewählten Leitungen), beim Anrufer (Box
-  meldet das Ende) oder wenn die Person den Raum verlässt, etwa weil der Tab zu ist (LiveKits
-  Webhook) und niemand mehr da ist.
-- **LiveKit SIP** braucht Redis (zur Absprache mit LiveKit). Kontext richtet beim Start einen
-  Eingangs-Trunk mit Passwort (nur die Boxen) und die Dispatch-Regel ein
-  (`server/phone/livekit-sip.ts`); ob das klappt, zeigt die Firmenverwaltung.
-- **Notruf und Kurzwahlen:** 110, 112 und andere Kurzwahlen (115, 116117, 11880) wählt die Box
-  so, wie sie sind, über die Fritzbox – derselbe Anschluss wie bei den Tischtelefonen
-  (`dialTarget`). Fällt das Internet aus, bleiben die Telefone an der Fritzbox.
+- **No open ports at the customer's site:** The box opens a WebSocket connection to Kontext
+  (`/api/phone/box`) and keeps it open. Kontext sends it the whole target state (Fritzbox
+  registration, access to LiveKit SIP) with a version; the box writes Asterisk's configuration from
+  it (`box/agent/asterisk-config.ts`) and reports calls back: ringing, answered, ended (with a
+  Q.850 cause). Events carry a sequence number; after a disconnect the box resends what Kontext has
+  not confirmed. Without Kontext it keeps making calls with the last configuration
+  (`/data/config.json`).
+- **Applying the configuration:** The agent writes the files to `/etc/asterisk` and reloads
+  Asterisk through the manager interface (AMI, 127.0.0.1 only) with `core reload`; for that its
+  user needs the `command` permission (`box/entrypoint.sh`). If Asterisk refuses, the box reports
+  an error for the configuration instead of reporting it as applied (`refusalOf`). It resolves the
+  Fritzbox's name to IPv4 beforehand (`box/agent/registrar.ts`): `fritz.box` also points to its
+  IPv6 address, but the box's transports are IPv4 – otherwise Asterisk would never send the
+  registration, and calls from the IPv4 address would match no endpoint.
+- **Pairing:** In the company administration under Telephony there is a code (valid for 30
+  minutes). The box exchanges it once for a token (`POST /api/phone/box/pair`); both are stored in
+  the database only as SHA-256. After 10 wrong codes in 15 minutes Kontext accepts none from the
+  same IP address for a while. You give the box the code on its first start or on its status page
+  (`http://<box>:8089`), which otherwise only shows whether it is connected and registered with the
+  Fritzbox (once paired it reloads every 5 seconds). The company administration likewise checks
+  every 3 seconds while a box is waiting, offline or not registered.
+- **A call comes in:** The Fritzbox rings the box (and the desk phones). The box reports “ringing”;
+  Kontext creates the call but does not look into the address book – the app does that with the
+  permissions of the signed-in person (`contactOfNumber`, numbers in E.164,
+  `server/model/phone-numbers.ts`). The people selected under Telephony see a card: contact,
+  company, last mail, next event, “Answer” – also as Web Push.
+- **Answering in Kontext:** Kontext gives the call a room and tells the box “answer”. Only then does
+  Asterisk dial LiveKit SIP (`<uuid>@…`, the dispatch rule turns it into the room
+  `kontext-phone-_<uuid>`) and connect the caller – until then the desk phones keep ringing, and
+  whoever picks up first has it. If someone picks up on a desk phone, the call shows in the list as
+  “Answered on the phone” (cause 26), otherwise as “Missed”.
+- **Calling out:** “Call” on the contact or on the Phone page: Kontext creates the call and room,
+  the person joins the room, and the box first dials LiveKit SIP (that room) and then the number
+  through the Fritzbox (national with 0, abroad with 00). A keypad sends tones (DTMF) for voice
+  menus.
+- **Missed calls as tasks:** If a board is selected in the company administration (a person's own
+  or a shared mailbox's), a missed call creates “Zurückrufen: <Nummer>” (“Call back: <number>”)
+  there, due today and linked to the call (`callbackTask`). If someone then talks to the number –
+  a callback from Kontext, or the number's next call is answered –, the server checks the task off
+  (`answeredCallbacks`). Withheld numbers get no task.
+- **Announcements:** Recorded in the company administration (MediaRecorder) or uploaded; the
+  browser turns them into WAV at 8 kHz, mono, 16 bit (`src/lib/wav.ts`), the server only checks
+  them (`server/model/phone-sounds.ts`) and stores them under their checksum next to the database
+  (`phone/sounds/`). The configuration tells the box which announcements it needs; it downloads
+  each once (`/api/phone/box/files/sounds/<id>`, with its token) before applying the rest.
+- **Voicemail:** If it is on, a call rings for as long as set, then the box picks up
+  (`kontext-mailbox`): event “mailbox” (the card in Kontext disappears), announcement, beep,
+  `Record()` for up to two minutes. When the caller hangs up, the agent uploads the recording
+  (`PUT /api/phone/box/files/voicemail/<anruf>`), and only then reports the end. Kontext stores it
+  with the call (`phone/voicemail/`, playable in the list) and puts a mail with the recording into
+  the chosen mailbox: with `Email/import` through the session of someone who may write there
+  (`server/jmap-server.ts`), just like the tasks from rules.
+- **Opening hours:** checked by the box itself, so that they apply even without Kontext: at the
+  start of every call closed days, then the open periods, both with `GotoIfTime` in Europe/Berlin
+  (`box/agent/dialplan.ts`). Outside them it reports “closed” instead of “ringing” – Kontext creates
+  the call without ringing and without Web Push as “Outside opening hours” –, plays the
+  announcement and, if voicemail is on, records a message. Asterisk knows no years for days; so
+  Kontext only sends days from today up to before the same date next year (a day further away
+  would close the same date this year) and resends the configuration once a day. The company
+  administration does not accept days that do not exist (“2026-02-30”). The holidays of the chosen
+  federal state come from `src/lib/holidays.ts` (see [Holidays](#feiertage)).
+- **Direct lines:** Each additional number is another IP phone on the same Fritzbox that only
+  responds to that number there; the box registers with each (`fritzbox-<id>`). Calls come in over
+  the first endpoint (matched by address) and reveal their line through the dialed number, the user
+  name (`contact_user`, in the dialplan `${EXTEN}` → `Line`). Kontext then rings only the people of
+  that direct line (all at once). Whoever is on a direct line calls out with it: the agent sets
+  `KONTEXT_OUT=fritzbox-<id>` on the originate.
+- **Desk phones (Snom):** register with the box, not with the Fritzbox (PJSIP endpoint
+  `desk-<id>`, the box is their registrar). They fetch their settings from the box
+  (`http://<box>:8089/snom/<mac>.xml`, `box/agent/snom.ts`): account, language, tones, time zone.
+  The SIP password goes out only once, on the first fetch after creation
+  (`box/agent/handed-out.ts`) – otherwise anyone on the office network could fetch the address with
+  the MAC; later the phone keeps its password. They
+  ring together with Kontext (`Dial` instead of `Wait`, each line its phones: a person's phone for
+  that person's numbers, a shared one for the first); whoever picks up reports through
+  `kontext-answered-here` with their endpoint. They reach each other by speed dial; calls to the
+  outside go through the Fritzbox (with their person's direct line) and appear in the list. Kontext
+  reaches them by speed dial, also when transferring.
+- **Voice menu:** After the opening hours the box picks up (`kontext-menu`), plays the announcement
+  with `Background()` and waits for a key. A key sets `KONTEXT_CHOICE` and rings (Kontext rings the
+  people of that key, all at once, and shows the topic on the call) or leads to voicemail (through
+  `kontext-in,mailbox`, which reports “mailbox” with caller and key, so that Kontext creates the
+  call the message belongs to); without a key it rings as usual. Because the call is already answered
+  by then, the box plays the ringtone itself (`Playtones(ring)`).
+- **Block list:** checked by the box at the very start, before opening hours and ringing: the
+  blocked numbers in every form the Fritzbox can deliver them in (national, `+49`, `0049`, `49`,
+  `numberForms`), and withheld numbers if wanted. It reports “blocked” and rejects (cause 21);
+  Kontext puts the call in the list as “Blocked”, without ringing. At most 1000 numbers
+  (`MAX_BLOCKED_NUMBERS`), so that the configuration with all forms fits into the protocol.
+- **Statistics:** `GET /api/phone/stats` computes from the calls you may see
+  (`server/phone/stats.ts`): calls, answered and how quickly, missed (by weekday and hour in
+  Europe/Berlin), outside hours, messages, who answered.
+- **Door intercom:** The Fritzbox's door intercom calls its phones through an internal number
+  (usually `**11`). When a call comes from it, it rings for the people chosen for it, with
+  “Open door”: Kontext sends the box `door-open`, it redirects the line to `kontext-door-open`,
+  picks up, sends the code as DTMF (`SendDTMF`) and hangs up. With “Talk” you answer as usual.
+- **Fax:** One of the box's lines is the fax number (ideally a number of its own, so another IP
+  phone). The box answers calls to it like a fax machine (`kontext-fax`, `ReceiveFAX` with
+  res_fax_spandsp), reports “fax” and, at the end, the path; the agent makes a PDF with `tiff2pdf`
+  and uploads it (`PUT /api/phone/box/files/fax/<anruf>`). Kontext stores it with the call
+  (`phone/fax/`) and puts a mail with the PDF into the chosen mailbox, as with voicemail.
+- **Recording calls:** If the company administration allows it, the call window has “Record”.
+  Kontext sends `record`; the box takes the outside line out of the room (`kontext-record-call`),
+  plays the chosen announcement (“Dieses Gespräch wird aufgezeichnet”, “This call is being
+  recorded”: the consent required by § 201 StGB), starts `MixMonitor` (both directions, `a` appends
+  on a restart) and dials it back into the room. “Stop recording” sends `record-stop`
+  (`StopMixMonitor`). At the end of the call `kontext-ended` reports the file as `Talk`, the agent
+  uploads it (`PUT /api/phone/box/files/recording/<anruf>`), Kontext stores it with the call
+  (`phone/recordings/`); the list shows “Recording m:ss” with the voice message player from chat
+  (`VoiceMessage`; the browser's built-in one rearranges itself on Android on every load). It is
+  not mailed.
+- **Presence:** Whoever is in a phone room or talking on a desk phone is “on a call” – that goes
+  out to everyone as `phone-people` (chat shows it on the person). Do not disturb and Away (until a
+  time) are stored in `phone_status`; whoever is unavailable drops out of the ring plan
+  (`withoutUnavailable`, also with “in order”), gets no Web Push, and their desk phone does not ring
+  (the box gets a new configuration, also when “Away until” expires: with every configuration the
+  service sets an alarm for the next end, at most six hours, and after a restart it sends it
+  anyway when the box connects).
+- **Who rings when:** Everyone at once or in order (each person for a while, then everyone,
+  `ringingFor`). The app computes the order itself from the start time and the plan (the card
+  appears when it is your turn); Web Push goes to whoever's turn it currently is. The box also rings
+  a mobile phone through the Fritzbox after the set time (`Dial` in `kontext-in`, second line; if
+  the time is beyond the ringing duration, it does not ring); if it picks up, the box reports
+  “answered” with `forwarded` and the call shows
+  in the list as “Answered on mobile”. As long as it is ringing, you can still answer it in Kontext
+  (a redirect ends the `Dial`).
+- **Transferring:** A call lives in its LiveKit room, so transferring means changing who is in the
+  room (`server/phone/transfer.ts`). To a colleague: the call rings for her (`offeredTo`); if she
+  answers, it is hers and she joins the room; as soon as LiveKit's webhook reports her in the room,
+  the person handing over leaves it. To a number or a phone on the Fritzbox (`**610`): the box
+  dials it into the same room (second line through the Fritzbox, which needs two free lines for
+  that); once picked up, you leave, and both keep talking through the room. Kontext remembers who
+  from Kontext is in which room; if only one side is left (people in the room plus connected lines,
+  `roomIsOver`), it hangs up the remaining lines – also when the caller hangs up and only the
+  colleague's mobile would still be on.
+- **Hold, consultation, three-way conference:** “Hold” sends the box `hold`: it redirects the
+  outside line to `kontext-hold` (hold music), which takes it out of the room; “Resume” (`resume`)
+  dials the room again (`kontext-resume`). A held line still counts as a side, so the room does not
+  end. “Add to call” is an offer like a handover, except that the call stays with the person asking
+  (`offeredJoin`); whoever is in the room may hold and hang up. If colleagues are still on the call,
+  the red button says “Leave call” and hangs nothing up.
+- **End of a call:** the outside line reports it itself, wherever it currently is (ringing, in the
+  room, on hold, on voicemail): a hangup handler (`kontext-ended`) instead of the `h` extension per
+  context. An outgoing call that is not answered reports its end through the line into the room
+  (`kontext-out-ended`, reason from `DIALSTATUS`). CI has Asterisk read the configuration with all
+  features (`box/sample-config.ts`).
+- **Hanging up:** in Kontext (the box hangs up, with all lines dialed in), by the caller (the box
+  reports the end) or when the person leaves the room, say because the tab is closed (LiveKit's
+  webhook) and nobody is left.
+- **LiveKit SIP** needs Redis (to coordinate with LiveKit). On startup Kontext sets up an inbound
+  trunk with a password (boxes only) and the dispatch rule (`server/phone/livekit-sip.ts`); the
+  company administration shows whether that worked.
+- **Emergency calls and short numbers:** The box dials 110, 112 and other short numbers (115,
+  116117, 11880) as they are, through the Fritzbox – the same line as the desk phones
+  (`dialTarget`). If the internet goes down, the phones on the Fritzbox keep working.
 
-## Live-Verbindung
+## Live connection { #live-verbindung }
 
-Jede offene App hält eine Verbindung `/api/live` (Server-Sent Events, `server/live/`). Der Server
-merkt sich nur, wer verbunden ist (`hub.ts`), und schickt jedes Ereignis an die, die es sehen
-dürfen: neue Nachrichten, „schreibt …“, Gelesen-Marken, geänderte Kanäle, wer online ist,
-geänderte Aufgaben-Boards, Anrufe und Telefonate. Mails meldet Stalwart weiter selbst (JMAP Push).
+Every open app keeps a connection `/api/live` (server-sent events, `server/live/`). The server
+only remembers who is connected (`hub.ts`) and sends each event to those who may see it: new
+messages, “is typing …”, read markers, changed channels, who is online, changed task boards, calls
+and phone calls. Stalwart still reports mail itself (JMAP Push).
 
-- Alle 25 Sekunden ein Kommentar, damit Proxys die ruhige Verbindung nicht schließen; Caddy
-  komprimiert die beiden Streams nicht (`deploy/Caddyfile`), sonst kämen Ereignisse verzögert an.
-- Wer was sehen darf, fragt der Server Stalwart (JMAP-Session) und merkt es sich je Sitzung eine
-  halbe Minute; eine geänderte Berechtigung gilt spätestens danach.
-- Nach 15 Minuten beendet der Server die Verbindung, der Browser baut sie sofort neu auf – mit den
-  aktuellen Rechten aus der JMAP-Session. Nach einer Unterbrechung lädt die App Chat und Aufgaben
-  neu, damit nichts fehlt.
+- A comment every 25 seconds so that proxies do not close the quiet connection; Caddy does not
+  compress the two streams (`deploy/Caddyfile`), otherwise events would arrive late.
+- The server asks Stalwart who may see what (JMAP session) and remembers it per session for half a
+  minute; a changed permission applies at the latest after that.
+- After 15 minutes the server ends the connection, and the browser reopens it right away – with the
+  current permissions from the JMAP session. After an interruption the app reloads chat and tasks
+  so that nothing is missing.
 
-## Drucken
+## Printing { #drucken }
 
-„Drucken“ im Menü „…“ der Mail, `p` oder Strg+P (Cmd+P) druckt die offene Mail, nicht die App
-darum: `src/lib/print.ts` baut eine eigene Seite (Betreff, Von, An, Cc, Datum, bei gemeinsamen
-Postfächern das Postfach, der Text, die Namen der Anhänge; hell, A4), `print-mail.ts` lädt sie in
-ein unsichtbares Frame ohne Skripte und öffnet den Druckdialog des Browsers. Der Text ist derselbe
-bereinigte wie im Lesebereich, eingebettete Bilder kommen mit. Bilder aus dem Internet kommen
-genau dann mit, wenn der Lesebereich sie zeigt: der Absender ist vertrauenswürdig und bestätigt,
-oder man hat bei dieser Mail auf „Laden“ geklickt. Diese Wahl merkt sich
-`src/features/mail/remote-images.ts` je Mail für die Sitzung, Lesebereich und Drucken lesen sie
-von dort. Auch dann bleibt das Frame ohne Skripte, und die Seite hat eine eigene
-Content-Security-Policy (`printPolicy` in `print.ts`): von außen dürfen nur Bilder kommen, keine
-Stylesheets, Schriften oder Medien. Ein langsames Bild hält den Druckdialog höchstens acht
-Sekunden auf (`print-frame.ts`).
+“Print” in the mail's “…” menu, `p` or Ctrl+P (Cmd+P) prints the open mail, not the app around it:
+`src/lib/print.ts` builds a page of its own (subject, from, to, cc, date, the mailbox for shared
+mailboxes, the text, the names of the attachments; light, A4), `print-mail.ts` loads it into an
+invisible frame without scripts and opens the browser's print dialog. The text is the same cleaned
+text as in the reading pane, and embedded images come along. Images from the internet come along
+exactly when the reading pane shows them: the sender is trusted and verified, or you clicked
+“Load” on this mail. `src/features/mail/remote-images.ts` remembers that choice per mail for the
+session, and the reading pane and printing both read it from there. Even then the frame stays
+without scripts, and the page has its own Content Security Policy (`printPolicy` in `print.ts`):
+only images may come from outside, no stylesheets, fonts or media. A slow image holds up the print
+dialog for at most eight seconds (`print-frame.ts`).
 
-Der Kalender druckt genauso (`src/features/calendar/print-calendar.ts`): der Drucker im Kopf des
-Kalenders, `p` oder Strg+P. Was auf das Blatt kommt, rechnet `src/lib/calendar-print.ts` aus –
-je Tag die Termine der angezeigten Kalender, ganztägige zuerst, dann nach Beginn; ein Termin, der
-vor dem Tag beginnt oder danach endet, steht als „22:00–“ oder „–10:00“ da, ein Tag, den er von
-Mitternacht bis Mitternacht füllt, als ganztägig. Im Monat fallen Wochen ohne einen Tag des Monats weg, und jeder Tag
-bekommt so viele Zeilen, wie bei vier bis sechs Wochen auf A4 quer passen (`monthLines`); der
-Rest steht als „+2 weitere“ da. `src/lib/calendar-print-document.ts` baut daraus die Seite (A4
-quer, Woche als sieben Spalten mit Ort, Monat als Raster nur mit Beginn und Titel). Titel und Orte
-kommen von anderen (Einladungen, geteilte Kalender) und werden escaped; die Farben der Kalender
-gehen nur als Hex-Code oder Farbname ins CSS (`safeColor`), und die Seite hat dieselbe
-Content-Security-Policy wie die Mail. Die Woche druckt man aus Woche und Tag (beide haben die
-Woche geladen), die Liste druckt ihre ersten sieben Tage, denn mehr hat sie nicht geladen – eine
-Woche ab Montag bräuchte Termine vor ihrem ersten Tag. Das unsichtbare Frame teilen sich Mail und
-Kalender (`src/components/print-frame.ts`), ebenso Strg+P (`src/components/use-print-key.ts`).
+The calendar prints the same way (`src/features/calendar/print-calendar.ts`): the printer in the
+calendar's header, `p` or Ctrl+P. `src/lib/calendar-print.ts` works out what goes on the sheet –
+per day the events of the calendars shown, all-day ones first, then by start; an event that starts
+before the day or ends after it appears as “22:00–” or “–10:00”, and a day it fills from midnight
+to midnight as all-day. In the month view, weeks without a day of the month are left out, and each day
+gets as many lines as fit with four to six weeks on landscape A4 (`monthLines`); the rest appears
+as “+2 more”. `src/lib/calendar-print-document.ts` builds the page from that (landscape A4, week as
+seven columns with location, month as a grid with only start and title). Titles and locations come
+from others (invitations, shared calendars) and are escaped; the calendars' colors go into the CSS
+only as hex code or color name (`safeColor`), and the page has the same Content Security Policy as
+the mail. You print the week from the week and day views (both have loaded the week); the list
+prints its first seven days, because it has not loaded more – a week from Monday would need events
+before its first day. Mail and calendar share the invisible frame
+(`src/components/print-frame.ts`), and Ctrl+P as well (`src/components/use-print-key.ts`).
 
-## Mehrere Mails auswählen
+## Selecting several mails { #mehrere-mails-auswahlen }
 
-Am Desktop hat jede Zeile links eine eigene Spalte mit einem blassen Kästchen, das beim Überfahren
-kräftig wird; ein Klick irgendwo in der Spalte wählt, ohne die Mail zu öffnen, denn die Spalte
-liegt neben dem Link, nicht darüber. Strg/⌘-Klick auf die Zeile wählt sie, Shift-Klick nimmt den
-Bereich bis zur zuletzt gewählten Mail dazu, `x` die offene Mail. Ein einfacher Klick öffnet die
-Mail weiter, wie in Gmail: Liste und Lesebereich stehen nebeneinander, die Auswahl bleibt. Am
-Handy beginnt die Auswahl mit „Auswählen“ oder langem Drücken auf eine Mail; solange sie läuft,
-wählt ein Tipp auf die Zeile, statt die Mail zu öffnen (`rowClick` in `src/lib/selection.ts`,
-`src/components/use-long-press.ts`). Solange etwas gewählt ist, ersetzt eine Leiste den Titel der Liste:
-archivieren, löschen, Spam, gelesen/ungelesen, markieren, Kategorie, verschieben.
+On desktop every row has a column of its own on the left with a faint checkbox that becomes solid
+on hover; a click anywhere in the column selects without opening the mail, because the column sits
+next to the link, not on top of it. Ctrl/⌘-click on the row selects it, Shift-click adds the range
+up to the last selected mail, `x` the open mail. A plain click still opens the mail, as in Gmail:
+list and reading pane are side by side, and the selection stays. On a phone, selecting starts with
+“Select” or a long press on a mail; while it is active, a tap on the row selects instead of
+opening the mail (`rowClick` in `src/lib/selection.ts`, `src/components/use-long-press.ts`). While
+something is selected, a bar replaces the list's title: archive, delete, spam, read/unread, flag,
+category, move.
 
-Gewählt wird nach Konto und Mail (`src/lib/selection.ts`), denn „Alle Posteingänge“ und die Suche
-mischen Postfächer. Ausgeführt wird je Konto und Ordner, aus dem die Mails kommen; Kategorie und
-Verschieben gibt es nur, wenn alle gewählten Mails in einem Postfach liegen, weil Kategorien und
-Ordner zum Postfach gehören. Was nicht mehr in der Liste steht, fällt aus der Auswahl; ein anderer
-Ordner oder eine neue Suche beginnt ohne Auswahl.
+Selection is by account and mail (`src/lib/selection.ts`), because “All inboxes” and search mix
+mailboxes. Actions run per account and folder the mails come from; category and move are only
+offered when all selected mails are in one mailbox, because categories and folders belong to the
+mailbox. Whatever is no longer in the list drops out of the selection; another folder or a new
+search starts with no selection.
 
-## Suche
+## Search { #suche }
 
-Die Suche (`/mail/all/search?q=…`) läuft über alle Ordner und Postfächer, Papierkorb und Spam
-nur mit `in:papierkorb` / `in:spam`. `src/lib/mail-search.ts` zerlegt den Text in Wörter und
-Operatoren (deutsch und englisch: `von:`/`from:`, `an:`, `betreff:`, `hat:anhang`,
-`ist:ungelesen`, `ist:markiert`, `in:`, `nach:`, `vor:`, `kategorie:`/`label:`) und baut daraus pro Konto einen
-`Email/query`-Filter; die Listen der Konten werden wie bei „Alle Posteingänge“ gemischt.
+Search (`/mail/all/search?q=…`) covers all folders and mailboxes, trash and spam only with
+`in:papierkorb` / `in:spam`. `src/lib/mail-search.ts` splits the text into words and operators
+(German and English: `von:`/`from:`, `an:`, `betreff:`, `hat:anhang`, `ist:ungelesen`,
+`ist:markiert`, `in:`, `nach:`, `vor:`, `kategorie:`/`label:`) and builds an `Email/query` filter
+per account from them; the accounts' lists are merged as in “All inboxes”.
 
-Stalwart sucht mit Wortstämmen, findet ein Wort, das schon sein eigener Stamm ist („Angebot“),
-aber nur genau so. Deshalb fragt die App für jedes Wort auch seine Grundform ab („Angebote“ →
-„Angebot“, „Rechnungen“ → „Rechnung“). Zusammengesetzte Wörter („Wartungsvertrag“ für „Wartung“)
-findet Stalwart nicht.
+Stalwart searches with word stems, but finds a word that is already its own stem (“Angebot”) only
+in exactly that form. So for every word the app also queries its base form (“Angebote” →
+“Angebot”, “Rechnungen” → “Rechnung”). Stalwart does not find compound words (“Wartungsvertrag”
+for “Wartung”).
 
-**Anhänge:** Seit Stalwart 1.0 durchsucht der `text`-Filter auch den Text in PDF-, Word-, Excel-,
-PowerPoint-, OpenDocument-, EPUB- und RTF-Anhängen (`crates/jmap/src/email/query/text.rs`, Feld
-`Attachment`), also auch in Mails, die Kontext aus weiteren Postfächern ablegt. Mit jeder
-Suchseite fragt die App `SearchSnippet/get` ab (RFC 8621 §5, in derselben Anfrage per
-Rückverweis auf die Ids). Stalwart markiert dort nur Betreff und Text; ein Treffer für ein freies
-Wort ohne Markierung in einer Mail mit Anhang, dessen Wort auch in keiner Adresse steht (auch
-nicht in Cc oder Bcc, die der Filter mit durchsucht), lag im Anhang und bekommt „im Anhang“
-(`src/lib/attachment-hit.ts`). Eine Mail ohne Anhang bekommt es nie: Stalwart findet auch
-Wortformen, die das Snippet nicht markiert („Haus“ in „Häuser“). Lehnt Stalwart
-`SearchSnippet/get` ab, fragt die App die Seite ohne ab und zeigt die Treffer ohne den Hinweis.
-Operatoren wie `von:` suchen nicht in Anhängen.
+**Attachments:** Since Stalwart 1.0 the `text` filter also searches the text in PDF, Word, Excel,
+PowerPoint, OpenDocument, EPUB and RTF attachments (`crates/jmap/src/email/query/text.rs`, field
+`Attachment`), so also in mails that Kontext files from additional mailboxes. With every search
+page the app queries `SearchSnippet/get` (RFC 8621 §5, in the same request via a back-reference to
+the ids). Stalwart only highlights subject and text there; a hit for a free word without
+highlighting in a mail with an attachment, where the word also appears in no address (not in Cc or
+Bcc either, which the filter searches too), was in the attachment and gets “in attachment”
+(`src/lib/attachment-hit.ts`). A mail without an attachment never gets it: Stalwart also finds
+word forms the snippet does not highlight (“Haus” in “Häuser”). If Stalwart refuses
+`SearchSnippet/get`, the app queries the page without it and shows the hits without the note.
+Operators like `von:` do not search attachments.
 
-**Suchindex:** Nach dem Umstieg auf 1.0 baut Stalwart den Index neu auf (`stalwart-migrate`
-kopiert ihn nicht); bis dahin findet die Suche nicht alles. Die Firmenverwaltung zeigt dann
-„Die Suche wird noch aufgebaut“ mit der Zahl der wartenden Einträge, aus `x:IndexQueueStatus`
-(`server/company/search-index.ts`, Recht `sysIndexQueueStatusGet` der Rolle `Kontext-Server`).
+**Search index:** After the switch to 1.0 Stalwart rebuilds the index (`stalwart-migrate` does not
+copy it); until then search does not find everything. The company administration then shows
+“Search is still being built” with the number of waiting entries, from `x:IndexQueueStatus`
+(`server/company/search-index.ts`, permission `sysIndexQueueStatusGet` of the role
+`Kontext-Server`).
 
-Vorschläge beim Tippen kommen aus den Kontakten (für `von:`/`an:`), den Ordnern (für `in:`), den
-Operatoren und den letzten Suchen (pro Gerät im Browser).
+Suggestions while typing come from the contacts (for `von:`/`an:`), the folders (for `in:`), the
+operators and the recent searches (per device in the browser).
 
-### Termine und Aufgaben suchen
+### Searching events and tasks { #termine-und-aufgaben-suchen }
 
-**Termine** sucht Stalwart: `CalendarEvent/query` mit dem Filter `text` je eingeblendetem
-Kalender (`src/jmap/calendar.ts`, `searchEvents`), ohne `expandRecurrences`. So durchsucht
-Stalwart alle Zeit statt eines Fensters und gibt eine Serie als einen Treffer zurück; `text`
-deckt Titel, Beschreibung, Ort, Organisator und Teilnehmer ab, Namen wie Adressen, und `start`
-ist als Sortierung erlaubt (`TEXT_FIELDS` und `EventSortKey::Start` in
-`crates/jmap/src/calendar_event/query.rs`, die Teilnehmer samt `CN` aus
-`crates/groupware/src/calendar/index.rs`). Je Kalender kommen höchstens 50 Termine, die
-spätesten zuerst; `src/lib/event-search.ts` mischt sie: kommende nach Beginn, dann vergangene,
-die letzten zuerst; eine Serie zählt mit ihrem ersten Termin. Wie in der Mail findet Stalwart
-ganze Wörter und Wortstämme, keine Wortteile („Hoffmann“, nicht „Hoff“). Ein Treffer öffnet
-`/calendar?event=…&account=…&date=…`; die Ansicht findet den Termin des Tages über
-`baseEventId` (`findLinkedEvent`). Ausgeblendete Kalender bleiben außen vor, weil die Ansicht
-ihre Termine nicht lädt.
+**Events** are searched by Stalwart: `CalendarEvent/query` with the `text` filter per visible
+calendar (`src/jmap/calendar.ts`, `searchEvents`), without `expandRecurrences`. That way Stalwart
+searches all time instead of a window and returns a series as one hit; `text` covers title,
+description, location, organizer and participants, names as well as addresses, and `start` is
+allowed as a sort order (`TEXT_FIELDS` and `EventSortKey::Start` in
+`crates/jmap/src/calendar_event/query.rs`, the participants including `CN` from
+`crates/groupware/src/calendar/index.rs`). Each calendar returns at most 50 events, the latest
+first; `src/lib/event-search.ts` merges them: upcoming ones by start, then past ones, most recent
+first; a series counts with its first event. As in mail, Stalwart finds whole words and word stems,
+not parts of words (“Hoffmann”, not “Hoff”). A hit opens `/calendar?event=…&account=…&date=…`; the
+view finds the day's event via `baseEventId` (`findLinkedEvent`). Hidden calendars are left out,
+because the view does not load their events.
 
-**Aufgaben** lädt die App ohnehin alle (`/api/tasks`); `taskMatches` in `src/lib/tasks.ts`
-filtert sie im Browser nach Titel, Notiz, Checkliste und dem Namen der zuständigen Person, jedes
-Wort auch als Wortteil. Der Server bekommt keine eigene Suche.
+**Tasks** are all loaded by the app anyway (`/api/tasks`); `taskMatches` in `src/lib/tasks.ts`
+filters them in the browser by title, note, checklist and the name of the assigned person, each
+word also as part of a word. The server gets no search of its own.
 
-## Unterhaltungen
+## Conversations { #unterhaltungen }
 
-Die Liste bleibt, wie die Mails hereinkommen; die Unterhaltung steht dort, wo sie hilft – beim
-Lesen (`src/features/mail/conversation.tsx`, `src/lib/conversation.ts`). Grundlage sind die
-Threads von JMAP (RFC 8621 §3): Stalwart hält jede Mail in einer Unterhaltung, über alle Ordner
-eines Kontos – auch die Antworten im Gesendet-Ordner.
+The list stays in the order the mails come in; the conversation is shown where it helps – when
+reading (`src/features/mail/conversation.tsx`, `src/lib/conversation.ts`). The basis is JMAP's
+threads (RFC 8621 §3): Stalwart keeps every mail in a conversation, across all folders of an
+account – including the replies in the Sent folder.
 
-- **Beim Lesen:** über der Mail eingeklappt „3 frühere Nachrichten in dieser Unterhaltung“, darunter
-  die Antworten, die seitdem kamen. Papierkorb, Spam und Entwürfe zählen nicht mit. Eine Zeile führt
-  zu der Mail; Antworten aus dem Postfach selbst tragen „Gesendet“, in gemeinsamen Postfächern mit
-  dem Namen der Kollegin statt „(Allgemeine Anfragen)“.
-- **Zitate eingeklappt:** Das zitierte Original unter einer Antwort ist eingeklappt („Zitierten
-  Text anzeigen“) – erkannt an Kontexts eigenem Zitat („Am … schrieb …:“ und `blockquote`), an
-  Gmails `.gmail_quote`, Outlooks `#divRplyFwdMsg`, Thunderbirds `.moz-cite-prefix`, in Textmails
-  an „> “-Zeilen. Besteht eine Mail nur aus dem Zitat (Weiterleitung), bleibt sie ganz.
-- **Wer hat geantwortet:** Mails mit `$answered` zeigen in der Liste einen kleinen Pfeil, in
-  gemeinsamen Postfächern mit Name und Zeit der Antwort aus dem Gesendet-Ordner („Jonas · 14:02“) –
-  damit nicht zwei Leute derselben Kundin antworten. Die Threads dazu holt die Liste in einer
-  Anfrage je Postfach.
-- **Gruppiert, auf Wunsch:** „Mails als Unterhaltungen gruppieren“ (Einstellungen → Darstellung, je
-  Gerät) zeigt eine Zeile je Unterhaltung (`collapseThreads`, RFC 8621 §4.4.3) mit den Beteiligten
-  und der Zahl der Mails; Archivieren, Löschen, Verschieben und Spam gelten dann für alle Mails der
-  Unterhaltung im Ordner, Markieren für die eine. Die Suche zeigt weiter einzelne Mails.
-- **Sortieren:** eine Wahl je Gerät für alle Listen (`src/features/mail/sort-setting.ts`, wie die
-  Gruppierung im `localStorage`). `src/lib/mail-sort.ts` macht daraus das `sort` von `Email/query`
-  (RFC 8621 §4.4.2) mit „neueste zuerst“ als zweitem Kriterium; Stalwart (0.16.27 wie 1.0.1) kann
-  `receivedAt`, `size`, `from`, `subject` und die Schlagwort-Kriterien (`crates/jmap/src/email/query.rs`).
-  Ungelesen ist `hasKeyword $seen` aufsteigend (ohne zuerst), „mit Kategorie“ ein Kriterium je
-  Kategorie des Kontos in ihrer Reihenfolge. Gruppiert gelten `someInThreadHaveKeyword` bzw.
-  `allInThreadHaveKeyword`, damit das ganze Gespräch zählt. Der Server sortiert, also stimmt die
-  Reihenfolge auch beim Nachladen; der Abfrageschlüssel enthält die Kriterien.
+- **When reading:** above the mail, collapsed, “3 earlier messages in this conversation”, below it
+  the replies that came since. Trash, spam and drafts do not count. A row leads to that mail;
+  replies from the mailbox itself carry “Sent”, in shared mailboxes with the colleague's name
+  instead of “(Allgemeine Anfragen)”.
+- **Quotes collapsed:** The quoted original under a reply is collapsed (“Show quoted text”) –
+  recognized by Kontext's own quote (“On … wrote:” and `blockquote`), by Gmail's `.gmail_quote`,
+  Outlook's `#divRplyFwdMsg`, Thunderbird's `.moz-cite-prefix`, and in plain-text mails by
+  “> ” lines. If a mail consists only of the quote (a forward), it stays whole.
+- **Who replied:** Mails with `$answered` show a small arrow in the list, in shared mailboxes with
+  the name and time of the reply from the Sent folder (“Jonas · 14:02”) – so that two people do not
+  reply to the same customer. The list fetches the threads for that in one request per mailbox.
+- **Grouped, if wanted:** “Group emails into conversations” (Settings → Appearance, per device)
+  shows one row per conversation (`collapseThreads`, RFC 8621 §4.4.3) with the participants and the
+  number of mails; archive, delete, move and spam then apply to all mails of the conversation in the
+  folder, flag to the one. Search still shows individual mails.
+- **Sorting:** one choice per device for all lists (`src/features/mail/sort-setting.ts`, like the
+  grouping in `localStorage`). `src/lib/mail-sort.ts` turns it into the `sort` of `Email/query`
+  (RFC 8621 §4.4.2) with “newest first” as the second criterion; Stalwart (0.16.27 as well as
+  1.0.1) supports `receivedAt`, `size`, `from`, `subject` and the keyword criteria
+  (`crates/jmap/src/email/query.rs`). Unread is `hasKeyword $seen` ascending (without first), “with
+  category” one criterion per category of the account in its order. When grouped,
+  `someInThreadHaveKeyword` or `allInThreadHaveKeyword` apply, so that the whole conversation
+  counts. The server sorts, so the order is also right when loading more; the query key contains
+  the criteria.
 
-## Senden rückgängig und später senden
+## Undo send and send later { #senden-ruckgangig-und-spater-senden }
 
-Beides macht Stalwart selbst: Es hält eine Mail in seiner Warteschlange (FUTURERELEASE, RFC 4865 –
-`HOLDFOR` in Sekunden, `HOLDUNTIL` mit Zeitpunkt, bis 7 Tage im Voraus) und gibt sie frei, solange sie
-dort liegt (`undoStatus: "canceled"`, RFC 8621 §7). Die Empfänger nimmt es dann aus den Kopfzeilen
+Stalwart does both itself: it holds a mail in its queue (FUTURERELEASE, RFC 4865 – `HOLDFOR` in
+seconds, `HOLDUNTIL` with a point in time, up to 7 days ahead) and releases it as long as it is
+there (`undoStatus: "canceled"`, RFC 8621 §7). It then takes the recipients from the headers
 (`src/jmap/mail.ts` `sendEmail`, `src/jmap/submissions.ts`).
 
-- **Rückgängig:** Jede Mail wartet nach „Senden“ ein paar Sekunden (Einstellungen → Darstellung,
-  je Gerät: aus, 5, 10, 20 oder 30 Sekunden; vorgegeben 10). So lange steht „Rückgängig“ an der
-  Meldung; danach ist sie unterwegs („Zu spät – die Mail ist schon unterwegs“).
-- **Später senden:** der Pfeil neben „Senden“ – heute 13 oder 17 Uhr (solange das noch kommt),
-  morgen 8 Uhr, Montag 8 Uhr (montags vor 8 Uhr: heute 8 Uhr, nie mehr als die 7 Tage, die der
-  Server hält), oder ein Zeitpunkt nach Wahl. Die Mail liegt bis dahin im
-  Gesendet-Ordner unter „Geplant“, mit Zeitpunkt in der Liste und „Nicht senden“ in der Mail.
-- **Zurückholen:** erst wird der Versand gestoppt, dann kommt die Mail zurück zu den Entwürfen und
-  öffnet sich zum Ändern – nie liegt eine Mail bei den Entwürfen, die doch hinausging.
-- **Abgelehnt:** Lehnt Stalwart jeden Empfänger schon bei `RCPT TO` ab (eine Adresse der eigenen
-  Domain, die es nicht gibt, oder seine Sendebremse: von Haus aus 25 Mails pro Stunde von einer
-  Absender-Domain an dieselbe Adresse), gelingt `EmailSubmission/set` trotzdem: Stalwart legt
-  nichts in die Warteschlange und meldet sofort `undoStatus: "final"`. Kontext liest dann den
-  `deliveryStatus`. Hat kein Empfänger mit 2xx geantwortet, kommt die Mail zurück zu den
-  Entwürfen (verschlüsselt wird sie gelöscht, sie bleibt im Fenster), das Fenster bleibt offen,
-  und die Meldung nennt Stalwarts Antwort je Empfänger („Nicht gesendet – …“,
-  `src/jmap/refused.ts`). Ohne diese Prüfung stünde die Mail unter „Gesendet“ oder „Geplant“ und
-  ginge nie hinaus.
+- **Undo:** Every mail waits a few seconds after “Send” (Settings → Appearance, per device: off, 5,
+  10, 20 or 30 seconds; default 10). For that long the message shows “Undo”; after that it is on its
+  way (“Too late – the email is already on its way”).
+- **Send later:** the arrow next to “Send” – today at 1 pm or 5 pm (as long as that is still
+  ahead), tomorrow at 8 am, Monday at 8 am (on Mondays before 8 am: today at 8 am, never more than
+  the 7 days the server holds), or a time of your choice. Until then the mail sits in the
+  Sent folder under “Scheduled”, with the time in the list and “Unsend” in the mail.
+- **Taking it back:** first the sending is stopped, then the mail goes back to the drafts and opens
+  for editing – a mail that did go out never sits in the drafts.
+- **Refused:** If Stalwart refuses every recipient already at `RCPT TO` (an address in its own
+  domain that does not exist, or its rate limit: by default 25 mails per hour from one sender
+  domain to the same address), `EmailSubmission/set` still succeeds: Stalwart queues nothing and
+  reports `undoStatus: "final"` right away. Kontext then reads the `deliveryStatus`. If no
+  recipient answered with 2xx, the mail goes back to the drafts (if encrypted it is deleted and
+  stays in the window), the window stays open, and the message gives Stalwart's answer per
+  recipient (“Not sent – …”, `src/jmap/refused.ts`). Without this check the mail would sit under
+  “Sent” or “Scheduled” and never go out.
 
-## Textbausteine
+## Snippets { #textbausteine }
 
-Standardantworten liegen in Kontexts SQLite (`snippets`, `server/snippets/`), je Konto: die
-eigenen nur für einen selbst, die eines gemeinsamen Postfachs für alle, die darin arbeiten –
-anlegen und ändern darf, wer das Postfach nicht nur lesen darf. Verwaltet werden sie unter
-Einstellungen → Textbausteine; im Schreibfenster bietet „Textbaustein einfügen“ (am Ende der
-Formatierungsleiste) die eigenen und die des Absender-Postfachs an. Der Text kommt an die
-Cursorstelle. Die Platzhalter füllt `src/lib/snippet-fill.ts` (rein, mit Tests): `{Vorname}` und
-`{Name}` aus dem ersten Empfänger, `{Datum}` (heute, `dateStyle: "medium"` in `LOCALE`) und
-`{Absender}` (der eigene Name, wie er im Von steht) – bei diesen vier ist die Schreibweise egal.
-Jedes andere `{Wort}` (ein Buchstabe vorne, bis 40 Zeichen, auch mit Leerzeichen) ist ein eigenes
-Feld: `snippetFields` listet sie, „Textbaustein ausfüllen“ fragt nach allen auf einmal. Gefüllt
-wird erst das HTML des Bausteins (`textToHtml`), die Werte werden dabei escaped – so bleiben
-Absätze und Links, und ein `<` in einer Antwort ist Text. Unbeantwortete Felder bleiben stehen.
-Das Fenster öffnet sich erst, wenn das Menü geschlossen ist: dessen Fokusfalle holte den Fokus
-sonst aus dem ersten Feld zurück.
+Canned replies are stored in Kontext's SQLite (`snippets`, `server/snippets/`), per account: your
+own only for yourself, those of a shared mailbox for everyone who works in it – anyone who may do
+more than read the mailbox may create and edit them. They are managed under Settings → Snippets;
+in the compose window, “Insert snippet” (at the end of the formatting bar) offers your own and
+those of the sending mailbox. The text goes in at the cursor. `src/lib/snippet-fill.ts` (pure, with
+tests) fills the placeholders: `{Vorname}` and `{Name}` from the first recipient, `{Datum}`
+(today, `dateStyle: "medium"` in `LOCALE`) and `{Absender}` (your own name as it appears in From)
+– for these four the case does not matter. Every other `{Wort}` (a letter first, up to 40
+characters, spaces allowed) is a field of its own: `snippetFields` lists them, and “Fill in the
+snippet” asks for all of them at once. The snippet's HTML is filled first (`textToHtml`), and the
+values are escaped in the process – so paragraphs and links stay, and a `<` in an answer is text.
+Unanswered fields stay as they are. The dialog only opens once the menu is closed: otherwise the
+menu's focus trap would pull focus back out of the first field.
 
-## Wiedervorlage
+## Snooze { #wiedervorlage }
 
-Eine Mail „aus dem Weg bis …“: Knopf mit dem Wecker über der Mail oder `w` – heute 13 oder
-17 Uhr, morgen oder Montag 8 Uhr, in einer Woche, oder ein Zeitpunkt nach Wahl (bis ein Jahr).
+A mail “out of the way until …”: the button with the alarm clock above the mail or `w` – today at
+1 pm or 5 pm, tomorrow or Monday at 8 am, in a week, or a time of your choice (up to a year).
 
-- **Ordner:** die Mail wandert in den Ordner mit der JMAP-Rolle `snoozed` („Wiedervorlage“, in
-  IMAP `\Snoozed`, also auch in Thunderbird sichtbar); Kontext legt ihn beim ersten Mal an. Dort
-  steht an jeder Mail „Kommt … wieder“, die nächste zuerst, und in der Mail „Jetzt zurückholen“.
-- **Zeitpunkt:** JMAP kennt keine Wiedervorlage; die Zeiten liegen in Kontexts SQLite (`snoozes`,
-  `server/snooze/`), je Konto – in info@ sieht das Team, wann eine Mail zurückkommt. Erst wird
-  der Zeitpunkt gespeichert, dann die Mail verschoben; ein Zeitpunkt ohne Mail im Ordner verfällt.
-- **Zurück:** jede Minute holt der Server Fälliges zurück (`waker.ts`), mit dem Token der
-  neuesten Sitzung dessen, der die Mail zurückgelegt hat – ist er abgemeldet, mit dem einer
-  Kollegin, die in das Postfach schreiben darf. Die Mail kommt ungelesen in den Posteingang, mit
-  dem Schlagwort `kontext.resurfaced`, und der Zurücklegende bekommt eine Benachrichtigung – kam
-  sie über die Sitzung einer Kollegin, ohne Absender und Betreff (er könnte das Postfach inzwischen
-  verloren haben). Abgelaufene Sitzungen nimmt kein Hintergrundjob.
-  Hat jemand die Mail inzwischen anderswohin verschoben, bleibt sie, wo sie ist.
-- **Mehrere auf einmal:** die Leiste über ausgewählten Mails bietet den Wecker, wenn jede Mail in
-  einem Ordner liegt, aus dem sie weg darf (nicht Entwürfe, Gesendet oder ein Ordner nur zum
-  Lesen; `snoozeTargets` in `src/lib/selection.ts`) – sonst gar nicht, statt nur einen Teil
-  zurückzulegen. Je Konto und Ordner ein Aufruf, jede Mail in den Wiedervorlage-Ordner ihres
-  Kontos; ein „Rückgängig“ holt alle zurück. Scheitert ein Konto, kommen die Mails der anderen
-  gleich zurück (alles oder nichts), und die Meldung nennt den Fehler. In „Alle Posteingänge“
-  sind Mails nach Konto und ID verschieden: Stalwart zählt IDs je Konto.
-- **Wieder vorgelegt:** der Posteingang zeigt solche Mails, solange sie ungelesen sind, oben in
-  einer eigenen Gruppe – nach Datum lägen sie weit unten. Gelesen nimmt Kontext das Schlagwort
-  wieder ab, und die Mail steht an ihrem Platz. „Alle Posteingänge“ fragt dafür jeden Posteingang
-  einzeln (`resurfacedFilter`, `pinResurfaced` in `src/lib/inboxes.ts`) und zeigt die Mails aller
-  Konten oben gemeinsam.
+- **Folder:** the mail moves to the folder with the JMAP role `snoozed` (“Snoozed”, in IMAP
+  `\Snoozed`, so also visible in Thunderbird); Kontext creates it the first time. There every mail
+  shows “Back …”, the next one first, and inside the mail “Bring back now”.
+- **Time:** JMAP has no snooze; the times are stored in Kontext's SQLite (`snoozes`,
+  `server/snooze/`), per account – in info@ the team sees when a mail comes back. The time is saved
+  first, then the mail is moved; a time without a mail in the folder expires.
+- **Back:** every minute the server brings back what is due (`waker.ts`), with the token of the
+  newest session of whoever snoozed the mail – if they are signed out, with that of a colleague
+  who may write to the mailbox. The mail comes back unread to the inbox, with the keyword
+  `kontext.resurfaced`, and the person who snoozed it gets a notification – if it came back via a
+  colleague's session, without sender and subject (they might have lost access to the mailbox in
+  the meantime). No background job uses expired sessions.
+  If someone has moved the mail elsewhere in the meantime, it stays where it is.
+- **Several at once:** the bar above selected mails offers the alarm clock if every mail is in a
+  folder it may leave (not drafts, Sent or a read-only folder; `snoozeTargets` in
+  `src/lib/selection.ts`) – otherwise not at all, rather than snoozing only some. One call per
+  account and folder, each mail into the snooze folder of its account; one “Undo” brings all of
+  them back. If one account fails, the other accounts' mails come back right away (all or nothing),
+  and the message names the error. In “All inboxes”, mails are distinguished by account and ID:
+  Stalwart counts IDs per account.
+- **Resurfaced:** the inbox shows such mails at the top in a group of their own as long as they
+  are unread – by date they would be far down. Once read, Kontext removes the keyword again, and the
+  mail sits in its place. For this, “All inboxes” queries each inbox separately (`resurfacedFilter`,
+  `pinResurfaced` in `src/lib/inboxes.ts`) and shows the mails of all accounts together at the top.
 
-## Alle Posteingänge
+## All inboxes { #alle-posteingange }
 
-`/mail/all/inbox` zeigt die Posteingänge des eigenen Kontos und der gemeinsamen Postfächer in
-einer Liste. Jedes Konto lädt seine Seiten wie in der Ordneransicht (derselbe Cache, damit
-Gelesen, Verschieben und Löschen überall gleich ankommen); die App mischt die schon sortierten
-Listen in der gewählten Reihenfolge (`mergeFeeds`, `src/lib/inboxes.ts`), ohne die Reihenfolge
-eines Kontos zu ändern. Solange ein Konto noch weitere Mails nachladen kann, endet die Liste dort,
-wo dessen geladene Mails enden, damit die Reihenfolge stimmt. Eine geöffnete Mail trägt ihr Konto in der
-URL (`account`); Antworten gehen deshalb aus dem richtigen Postfach.
+`/mail/all/inbox` shows the inboxes of your own account and of the shared mailboxes in one list.
+Each account loads its pages as in the folder view (the same cache, so that read, move and delete
+arrive the same everywhere); the app merges the already sorted lists in the chosen order
+(`mergeFeeds`, `src/lib/inboxes.ts`) without changing any account's order. As long as an account
+can still load more mails, the list ends where that account's loaded mails end, so that the order
+is right. An opened mail carries its account in the URL (`account`); replies therefore go out from
+the right mailbox.
 
-## Leseansicht auf breiten Bildschirmen
+## Reading view on wide screens { #leseansicht-auf-breiten-bildschirmen }
 
-Die Textspalte bleibt höchstens 780 px breit (etwa 80 Zeichen pro Zeile, gut zu lesen) und steht
-in der Mitte des Lesebereichs; linksbündig ließ sie auf breiten Bildschirmen eine leere Hälfte
-neben sich. Ab 1536 px (`2xl`) füllt eine Spalte rechts den Platz
-(`src/features/mail/sender-panel.tsx`): die Person, mit der die Mail ist – der Absender, bei
-eigenen Mails (auch aus info@) der erste andere Empfänger (`src/lib/correspondent.ts`) –, ihre
-Kontaktkarte, falls es eine gibt, sonst „Als Kontakt speichern“ ins eigene Adressbuch; dazu Mail,
-Termin und Anrufen, die nächsten Termine (`useEventsWith`) und die letzten Mails mit ihr aus dem
-Postfach der geöffneten Mail.
+The text column stays at most 780 px wide (about 80 characters per line, easy to read) and sits in
+the middle of the reading pane; left-aligned it left an empty half next to it on wide screens. From
+1536 px (`2xl`) a column on the right fills the space (`src/features/mail/sender-panel.tsx`): the
+person the mail is with – the sender, or for your own mails (also from info@) the first other
+recipient (`src/lib/correspondent.ts`) –, their contact card if there is one, otherwise “Save as
+contact” to your own address book; plus mail, event and call, the next events (`useEventsWith`)
+and the latest mails with them from the mailbox of the opened mail.
 
-Den Inhalt der Mail zeigt ein Rahmen mit eigenem Stil (`mailDocument` in `src/lib/html.ts`).
-Diese Dinge gleicht er an fremde Mails an:
+The content of the mail is shown in a frame with its own style (`mailDocument` in `src/lib/html.ts`).
+It adjusts these things for other people's mails:
 
-- **Breite Mails:** Newsletter sind meist 600 px breit gebaut und bringen im `<head>` Regeln für
-  kleine Bildschirme mit (`@media (max-width: 600px)`). `sanitizeMailHtml` behält diese
-  Stylesheets mit `headStyles` (bereinigt wie die im Body); das Zitat im Schreibfenster und der
-  Ausdruck gehen ohne sie, ihre Regeln gälten dort für die ganze Seite (im Ausdruck auch für
-  Betreff und Kopf über der Mail). Ist die Mail danach noch breiter als der
-  Rahmen, verkleinert ihn `useFittedFrame` (`src/components/use-fitted-frame.ts`) mit `zoom` auf
-  dessen Breite, wie Gmail und Apple Mail; sonst wäre sie am Handy rechts abgeschnitten. Der
-  Rahmen ist so hoch wie die Mail und passt sich an, wenn Bilder laden oder er breiter wird.
+- **Wide mails:** Newsletters are usually built 600 px wide and bring rules for small screens in
+  the `<head>` (`@media (max-width: 600px)`). `sanitizeMailHtml` keeps these stylesheets with
+  `headStyles` (cleaned like those in the body); the quote in the compose window and the printout
+  go without them, as their rules would apply to the whole page there (in the printout also to the
+  subject and header above the mail). If the mail is still wider than the frame after that,
+  `useFittedFrame` (`src/components/use-fitted-frame.ts`) scales it down to the frame's width with
+  `zoom`, like Gmail and Apple Mail; otherwise it would be cut off on the right on a phone. The
+  frame is as tall as the mail and adjusts when images load or it gets wider.
 
-- **Outlook-Zeilen:** Outlook schreibt jede Zeile als Absatz `MsoNormal` und nimmt dessen Abstand
-  in einem `<style>` weg, das beim Weiterleiten (Gmail) verloren geht. Kontext setzt den Abstand
-  dieser Absätze selbst auf 0; sonst stünde jede Zeile für sich.
-- **Dunkles Design:** Feste Farben für weißes Papier (Outlook: `color:black;background:white`,
-  sein Dunkelblau `#1F497D`) wären auf dunklem Grund unlesbar oder stünden als weißer Balken.
-  `sanitizeMailHtml` dreht sie mit `dark` um (`src/lib/mail-colors.ts`), wie Gmail und Outlook im
-  Web: Die Helligkeit kehrt sich um, Farbton und Sättigung bleiben. Heller Hintergrund wird so
-  dunkel wie die Seite – auch satte Farben, deren Helligkeit in der Mitte liegt (Outlooks gelbe
-  Markierung) –, dunkler Text hell, bis er sich auf beiden mit 4,5:1 abhebt. Dunklere Farben (ein
-  blauer Knopf) bleiben; schwarzer Text, weiß geworden, ist auch auf ihnen lesbar. Das gilt für
-  `style`, `<font color>`, `bgcolor` und die Farben im `<style>` der Mail. Antwortzitat und Druck
-  behalten die Farben der Mail.
+- **Outlook lines:** Outlook writes each line as a paragraph `MsoNormal` and removes its spacing in
+  a `<style>` that gets lost on forwarding (Gmail). Kontext sets the spacing of these paragraphs to
+  0 itself; otherwise each line would stand on its own.
+- **Dark theme:** Fixed colors meant for white paper (Outlook: `color:black;background:white`, its
+  dark blue `#1F497D`) would be unreadable on a dark background or appear as a white bar.
+  `sanitizeMailHtml` inverts them with `dark` (`src/lib/mail-colors.ts`), like Gmail and Outlook on
+  the web: the lightness is inverted, hue and saturation stay. A light background becomes as dark
+  as the page – also saturated colors whose lightness is in the middle (Outlook's yellow
+  highlight) –, dark text becomes light until it stands out on both at 4.5:1. Darker colors (a blue
+  button) stay; black text, now white, is readable on them too. This applies to `style`,
+  `<font color>`, `bgcolor` and the colors in the mail's `<style>`. Reply quote and printout keep
+  the mail's colors.
 
-## Anhänge
+## Attachments { #anhange }
 
-Jeder Anhang ist eine Karte (`src/features/mail/attachments.tsx`): oben eine Vorschau, unten Typ,
-Name, Größe und Herunterladen. Fotos (PNG, JPEG, GIF, WebP, AVIF, BMP, SVG; bis 15 MB) zeigt der
-Browser selbst; von PDFs (bis 25 MB) zeichnet pdf.js die erste Seite als Bild. pdf.js wird erst
-geladen, wenn ein PDF zu sehen ist, und rechnet in seinem Worker (gleiche Herkunft, die CSP
-erlaubt `'self'`); als reine Build-Abhängigkeit kommt es nicht ins Server-Image. Alles andere
-bekommt eine farbige Kachel nach Dateityp (`src/lib/attachment-kind.ts`).
+Every attachment is a card (`src/features/mail/attachments.tsx`): a preview at the top, type, name,
+size and download at the bottom. Photos (PNG, JPEG, GIF, WebP, AVIF, BMP, SVG; up to 15 MB) are
+shown by the browser itself; for PDFs (up to 25 MB) pdf.js draws the first page as an image. pdf.js
+is only loaded when a PDF is visible and does its work in its worker (same origin, the CSP allows
+`'self'`); as a pure build dependency it does not go into the server image. Everything else gets a
+colored tile by file type (`src/lib/attachment-kind.ts`).
 
-Ein Klick auf die Vorschau öffnet PDFs und Fotos in einem neuen Tab – aus dem Blob, den die
-Vorschau schon geladen hat, damit der Browser den Tab nicht blockiert. SVG, HTML und alles andere
-wird nur heruntergeladen: als `blob:`-Seite liefe es mit den Rechten der App. Was sich öffnet,
-entscheidet der Typ, den die Datei wirklich hat, nie ihr Name (eine „Rechnung.pdf“ kann HTML
-sein). Jeder Blob aus einer Mail bekommt seinen Typ von Kontext (`src/lib/safe-blob.ts`):
-Download-Links (PGP, „Vertraulich senden“, vertrauliche Chat-Dateien) sind
-`application/octet-stream`, eingebettete Bilder (`cid:`) nur Rasterbilder als `blob:` (auch ohne
-Bildtyp, an ihren ersten Bytes erkannt) oder SVG als
-`data:`-Adresse, die kein Tab als Seite öffnet; andere Teile bekommen keine Adresse. Der Server
-schickt Downloads über `/jmap/download/…` mit `Content-Security-Policy: sandbox` und `nosniff`,
-und was kein Bild und kein PDF ist, als `application/octet-stream` – so lädt auch kein
-`<script src>` einen Anhang als Skript (`server/headers.ts`). Die Content-Security-Policy der App
-setzt der Server selbst; Caddy ergänzt sie nur, wo eine Antwort keine eigene hat. Sie erlaubt kein
-`'unsafe-eval'`; deshalb läuft Zod ohne JIT (`z.config({ jitless: true })` in `src/lib/zod.ts`,
-die App nimmt `z` nur von dort), sonst meldet der Browser bei Zods Probe mit `new Function` einen
-Verstoß in der Konsole. Die Testdaten haben echte PDFs (`dev/pdf.ts`) und einen Grundriss als SVG.
+A click on the preview opens PDFs and photos in a new tab – from the blob the preview has already
+loaded, so that the browser does not block the tab. SVG, HTML and everything else is only
+downloaded: as a `blob:` page it would run with the app's permissions. What opens is decided by the
+type the file really has, never by its name (an “Rechnung.pdf” can be HTML). Every blob from a mail
+gets its type from Kontext (`src/lib/safe-blob.ts`): download links (PGP, “Send confidentially”,
+confidential chat files) are `application/octet-stream`, embedded images (`cid:`) only raster
+images as `blob:` (also without an image type, recognized by their first bytes) or SVG as a
+`data:` address, which no tab opens as a page; other parts get no address. The server
+sends downloads through `/jmap/download/…` with `Content-Security-Policy: sandbox` and `nosniff`,
+and whatever is not an image or PDF as `application/octet-stream` – so no `<script src>` loads an
+attachment as a script either (`server/headers.ts`). The server sets the app's Content Security
+Policy itself; Caddy only adds it where a response has none of its own. It does not allow
+`'unsafe-eval'`; that is why Zod runs without JIT (`z.config({ jitless: true })` in
+`src/lib/zod.ts`, the app takes `z` only from there), otherwise the browser would log a violation
+in the console on Zod's probe with `new Function`. The test data has real PDFs (`dev/pdf.ts`) and a
+floor plan as SVG.
 
-## Darstellung und Tastaturkürzel
+## Appearance and keyboard shortcuts { #darstellung-und-tastaturkurzel }
 
-Hell oder dunkel ist eine Klasse an `<html>`: `public/theme.js` setzt sie vor dem ersten Bild aus
-der Wahl in den Einstellungen (pro Gerät im Browser gespeichert) oder aus der Einstellung des
-Geräts; als eigene Datei, damit die Content-Security-Policy keine Inline-Skripte erlauben muss.
+Light or dark is a class on `<html>`: `public/theme.js` sets it before the first paint from the
+choice in the settings (stored per device in the browser) or from the device's setting; as a
+separate file so that the Content Security Policy does not have to allow inline scripts.
 
-Die Seitenleiste neben der App-Leiste ist in Mail, Kalender, Aufgaben, Chat und Einstellungen
-gleich breit (`w-sidebar`, 236 px, in `src/styles.css`), damit beim Wechsel zwischen den Modulen
-nichts springt. Kontakte hat keine Seitenleiste: die Spalte dort ist die Kontaktliste und so
-breit wie die Mailliste (320 px).
+The sidebar next to the app bar has the same width in mail, calendar, tasks, chat and settings
+(`w-sidebar`, 236 px, in `src/styles.css`), so that nothing jumps when switching between the
+modules. Contacts has no sidebar: the column there is the contact list and as wide as the mail
+list (320 px).
 
-Der Look hält sich an wenige Stufen, damit keine Ansicht mit eigenen Werten aus der Reihe fällt
-(geprüft von `src/design-rules.test.ts`, die Richtschnur ist der Skill
+The look sticks to a few steps so that no view falls out of line with values of its own (checked
+by `src/design-rules.test.ts`; the guideline is the skill
 [unslop](https://github.com/heydamir/unslop)):
 
-- **Schriftgrößen** 11, 12, 13, 14, 16, 18, 22 und 30 px; 16 ist am Handy der Fließtext, 18 der
-  Titel einer Spalte am PC, 22 der einer Mail, Aufgabe oder eines Kontakts, 30 der Seitentitel am
-  Handy. Gewichte 400 und 500; 600 nur für Titel, das Logo und Ungelesenes.
-- **Beschriftungen** in normaler Schreibweise, ohne Versalien und ohne gesperrte oder enge
-  Laufweite, nichts kursiv. Großbuchstaben nur für Codes in Monospace und Dateiendungen.
-- **Icons** (lucide) 12, 14, 16, 20 px, 24 und 32 für leere Zustände und große Kacheln, 10 nur in
-  einem Punkt oder Kästchen. Die Strichstärke steht einmal in `styles.css`: 1,25 px auf dem
-  Bildschirm, gleich bei jeder Größe (`vector-effect: non-scaling-stroke`), kein Icon setzt eine
-  eigene. Icons nehmen die Farbe ihres Texts an; KI bekommt kein Funkeln.
-- **Maße** auf dem 4-px-Raster, 2-px-Schritte nur unter 20 px. Radien verschachtelt: innen =
-  außen − Abstand, etwa ein Umschalter mit 10 px außen, 4 px Abstand und 6 px innen.
-- **Bewegung** nur auf Farbe, Deckkraft und `transform`, nie auf Breite, Höhe oder Lage; nichts
-  wächst beim Darüberfahren. Pulsieren nur bei Dingen, die gerade live sind (Anruf, Aufnahme,
-  Tippen, Laden).
-- **Kurze Meldungen** (Toasts, leere Listen) enden ohne Punkt; ganze Sätze und Hinweise, die mit
-  anderen zusammengesetzt werden, behalten ihn.
+- **Font sizes** 11, 12, 13, 14, 16, 18, 22 and 30 px; 16 is body text on a phone, 18 the title of
+  a column on a PC, 22 that of a mail, task or contact, 30 the page title on a phone. Weights 400
+  and 500; 600 only for titles, the logo and unread items.
+- **Labels** in normal case, no all caps and no wide or tight letter spacing, nothing in italics.
+  Capitals only for codes in monospace and file extensions.
+- **Icons** (lucide) 12, 14, 16, 20 px, 24 and 32 for empty states and large tiles, 10 only inside
+  a dot or box. The stroke width is set once in `styles.css`: 1.25 px on screen, the same at every
+  size (`vector-effect: non-scaling-stroke`), and no icon sets its own. Icons take the color of
+  their text; AI gets no sparkle.
+- **Dimensions** on the 4 px grid, 2 px steps only below 20 px. Nested radii: inner = outer − gap,
+  for example a toggle with 10 px outside, 4 px gap and 6 px inside.
+- **Motion** only on color, opacity and `transform`, never on width, height or position; nothing
+  grows on hover. Pulsing only for things that are live right now (call, recording, typing,
+  loading).
+- **Short messages** (toasts, empty lists) end without a period; full sentences and notes that are
+  combined with others keep it.
 
-Am Handy zeigt die Tab-Leiste vier Apps neben „Mehr“, anfangs Mail, Kalender, Chat und Aufgaben.
-Unter Einstellungen → Darstellung → „Tab-Leiste am Handy“ wählt man pro Platz eine App; wer eine
-App wählt, die schon einen Platz hat, tauscht die beiden. Zur Wahl stehen nur Apps, die man hat
-(Dokumente mit Schreibzeug, Telefon mit Telefonbox und Freigabe); alle übrigen stehen unter
-„Mehr“. Die Wahl gilt pro Gerät (im Browser gespeichert, `kontext.tabbar`); eine App, die es
-nicht mehr gibt, fällt heraus, und die Plätze füllen sich mit der Grundeinstellung
-(`src/lib/tab-bar.ts`). „Zurücksetzen“ stellt sie wieder her.
+On a phone the tab bar shows four apps next to “More”, initially Mail, Calendar, Chat and Tasks.
+Under Settings → Appearance → “Tab bar on phone” you choose an app per slot; choosing an app that
+already has a slot swaps the two. Only apps you have are offered (Documents with Schreibzeug,
+Phone with a phone box and permission); all others are under “More”. The choice applies per device
+(stored in the browser, `kontext.tabbar`); an app that no longer exists drops out, and the slots
+fill up with the default (`src/lib/tab-bar.ts`). “Reset” restores it.
 
-Die Einführung beim ersten Start (`src/features/tour/`) ist ein eigener Dialog ohne Bibliothek:
-Radix Dialog (schon im Projekt) hält den Fokus in der Karte und beendet sie mit Esc; ein
-abgedunkelter Rahmen mit Aussparung hebt die Stelle hervor. Die Schritte je Bildschirm (Leiste am
-PC, Tab-Leiste am Handy mit „Mehr“ als Ersatz, gemeinsame Postfächer nur für wen es sie gibt, „Neue Mail“ und gemeinsame Postfächer am PC nur
-mit Seitenleiste ab `lg`), das
-Blättern und wo die Karte neben ihrem Ziel steht, sind reine Funktionen in `src/lib/tour.ts`. Die
-Ziele tragen `data-tour` (Leiste, Tab-Leiste, „Neue Mail“, das erste gemeinsame Postfach); ist
-keins sichtbar oder passt die Karte nirgends daneben, steht sie in der Mitte. „Gesehen“ steht im
-Browser (`kontext.tour.seen`, die Adressen derer, die sie gesehen haben), also pro Person und
-Gerät: der Server hat keinen Speicher für persönliche Einstellungen, eine Tabelle samt Migration
-für ein Flag lohnt nicht, und am Handy zeigt die Einführung auf andere Stellen als am PC. Die
-e2e-Tests markieren sie in `login()` als gesehen (`e2e/helpers.ts`), außer mit `{ tour: true }`.
+The introduction on first start (`src/features/tour/`) is a dialog of its own without a library:
+Radix Dialog (already in the project) keeps focus in the card and ends it with Esc; a darkened
+frame with a cutout highlights the spot. The steps per screen (bar on a PC, tab bar on a phone with
+“More” as a fallback, shared mailboxes only for those who have them, “New mail” and shared mailboxes on a PC only
+with the sidebar from `lg`), the
+paging and where the card sits next to its target are pure functions in `src/lib/tour.ts`. The
+targets carry `data-tour` (bar, tab bar, “New mail”, the first shared mailbox); if none is visible
+or the card fits nowhere next to it, it sits in the middle. “Seen” is stored in the browser
+(`kontext.tour.seen`, the addresses of those who have seen it), so per person and device: the
+server has no storage for personal settings, a table plus migration is not worth it for one flag,
+and on a phone the introduction points to different places than on a PC. The e2e tests mark it as
+seen in `login()` (`e2e/helpers.ts`), except with `{ tour: true }`.
 
-Tastaturkürzel sind einzelne Tasten wie in Gmail und stehen als Liste in `src/lib/shortcuts.ts`;
-die Hilfe (`?` oder das Tastatur-Symbol unten in der Leiste) und die Einstellungen zeigen dieselbe
-Liste. Solange ein Eingabefeld oder ein Dialog den Fokus hat, greift keine Taste.
+Keyboard shortcuts are single keys as in Gmail and are listed in `src/lib/shortcuts.ts`; the help
+(`?` or the keyboard icon at the bottom of the bar) and the settings show the same list. While an
+input field or a dialog has focus, no key does anything.
 
-## Benachrichtigungen
+## Notifications { #benachrichtigungen }
 
-Die Glocke in der Leiste (`src/features/notifications/`) zeigt, was aus dem Stand des Servers
-folgt: ungelesene Mails der letzten drei Tage in allen Posteingängen (eigene und gemeinsame),
-Einladungen im eigenen Kalender, die noch auf Antwort warten (dieselbe Prüfung wie im Kalender,
-`isInvitation`), und die restlichen Termine des Tages. Push hält das aktuell wie jede andere
-Ansicht; wer eine Mail am Handy liest, sieht sie hier verschwinden. Auf dem Server wird nichts
-gespeichert: Den Punkt an der Glocke gibt es für Mails, die nach dem letzten Öffnen kamen, und für
-Einladungen, die damals noch nicht da waren – beides merkt sich der Browser.
+The bell in the sidebar (`src/features/notifications/`) shows what follows from the state on the server:
+unread mail from the last three days in all inboxes (your own and shared ones), invitations in your own
+calendar that are still waiting for an answer (the same check as in the calendar, `isInvitation`), and the
+rest of today's events. Push keeps this up to date like any other view; if you read a mail on your phone, you
+see it disappear here. Nothing is stored on the server: the dot on the bell appears for mail that arrived
+after you last opened it and for invitations that were not there yet back then – the browser remembers both.
 
-Dazu kommt, was Stalwart selbst meldet, unter „Freigaben und Änderungen“
-(`src/features/notifications/notices.ts`, Regeln in `src/lib/stalwart-notices.ts`):
+On top of that comes what Stalwart itself reports, under “Shares and changes”
+(`src/features/notifications/notices.ts`, rules in `src/lib/stalwart-notices.ts`):
 
-- **Freigaben** (`ShareNotification`, RFC 9670): Gibt jemand einem einen Kalender oder ein
-  Adressbuch frei oder nimmt die Freigabe zurück, legt Stalwart einen Eintrag im Konto der Person
-  an (`crates/common/src/storage/index/build.rs`) und hält ihn 30 Tage
-  (`expungeShareNotifyAfter`). Die Glocke zeigt nur, ob man den Inhalt jetzt lesen darf oder
-  nicht mehr (`mayReadItems`, beim Adressbuch `mayRead`). Weg bleiben die Frei/Gebucht-Zeiten,
-  die der Kontext-Server jedem Kollegen freigibt (`server/company/availability.ts`), andere
-  geänderte Rechte und Mailordner – eine Vertretung bekäme einen Eintrag je Ordner.
-- **Geänderte Termine** (`CalendarEventNotification`, draft-ietf-jmap-calendars): Ändert jemand
-  anderes einen Termin in einem Kalender, den man sieht – etwa im Kalender von info@ –, oder
-  kommt die Änderung eines Organisators, steht der Eintrag im Konto des Kalenders; sehen können
-  ihn alle außer dem, der geändert hat (`can_view` in
-  `crates/groupware/src/calendar/notification.rs`). Die Glocke zeigt Verschieben (Beginn, Dauer,
-  Wiederholung), Absagen (gelöscht oder `status: cancelled`) und andere Änderungen; neue Termine
-  stehen schon unter „Einladungen“, Antworten von Teilnehmern kommen als Mail. Von Kollegen
-  freigegebene Kalender meldet Stalwart nur mit `isSubscribed`, das Kontext nicht setzt. Weg
-  bleibt auch, was der Kontext-Server in abonnierte Kalender schreibt (`server/subscriptions/`):
-  Mit seinem Schlüssel ändert das Konto `kontext-server@…`, in der Entwicklung der Admin ohne
-  Adresse. Kontext holt je Konto die 50 neuesten Einträge ohne die neuen Termine
-  (`CalendarEventNotification/query`): Die bleiben ungelesen 30 Tage liegen
-  (`expungeSchedulingInboxAfter`), in einem vollen Kalender von info@ mehr, als ein `…/get` ohne
-  ids beantwortet (500, `maxGetResults`).
+- **Shares** (`ShareNotification`, RFC 9670): if someone shares a calendar or an address book with you or
+  takes the share back, Stalwart creates an entry in that person's account
+  (`crates/common/src/storage/index/build.rs`) and keeps it for 30 days
+  (`expungeShareNotifyAfter`). The bell only shows whether you may now read the content or no longer may
+  (`mayReadItems`, for address books `mayRead`). Left out are the free/busy times the Kontext server shares
+  with every colleague (`server/company/availability.ts`), other changed rights, and mail folders – a deputy
+  would get one entry per folder.
+- **Changed events** (`CalendarEventNotification`, draft-ietf-jmap-calendars): if someone else changes an
+  event in a calendar you can see – for example in info@'s calendar – or a change comes from an organizer,
+  the entry is in the calendar's account; everyone except the person who made the change can see it
+  (`can_view` in `crates/groupware/src/calendar/notification.rs`). The bell shows moves (start, duration,
+  recurrence), cancellations (deleted or `status: cancelled`) and other changes; new events are already
+  listed under “Invitations”, and replies from attendees come as mail. Stalwart only reports calendars shared
+  by colleagues with `isSubscribed`, which Kontext does not set. Also left out is what the Kontext server
+  writes into subscribed calendars (`server/subscriptions/`): with its key, the change is made by the account
+  `kontext-server@…`, in development by the admin without an address. For each account, Kontext fetches the
+  50 newest entries excluding new events (`CalendarEventNotification/query`): those stay unread for 30 days
+  (`expungeSchedulingInboxAfter`), in a busy info@ calendar more than a `…/get` without ids answers (500,
+  `maxGetResults`).
 
-Ein Klick öffnet Kalender oder Kontakte und löscht den Eintrag mit `…/set` `destroy`; Stalwart
-blendet ihn damit nur für einen selbst aus, auf allen Geräten. Beide Arten liegen unter dem Schlüssel
-ihres Kontos, Push hält sie also aktuell wie die Mails; neue zählen zum Punkt an der Glocke.
+A click opens the calendar or contacts and deletes the entry with `…/set` `destroy`; Stalwart then hides it
+only for you, on all devices. Both kinds live under their account's key, so push keeps them up to date like
+mail; new ones count toward the dot on the bell.
 
-Am Handy gibt es keine Glocke; damit man nach einer Push-Benachrichtigung weiß, wo das Neue
-liegt, tragen die Apps in der Tab-Leiste (und am PC in der Leiste) aus demselben Stand eine Zahl
-(`app-badges.ts`, `appBadges` in `src/lib/notifications.ts`): Mail alle ungelesenen Mails der
-Posteingänge (eigene und gemeinsame), dieselbe Zahl wie „Alle Posteingänge“ in der Seitenleiste
-und am App-Symbol – so führt die Seitenleiste zu dem Postfach, in dem sie liegen; Kalender die
-Einladungen ohne Antwort, deren Termin in den nächsten 14 Tagen liegt (weiter entfernte sammelten
-sich sonst zu einer Zahl, die niemand mehr beachtet); Aufgaben die mir zugewiesenen, die ich
-noch nicht gesehen habe, Chat die ungelesenen Nachrichten. Lesen, Antworten oder Öffnen der
-Aufgaben lässt die Zahl verschwinden; Aufgaben gelten als gesehen, sobald man die App öffnet oder
-die Glocke (`kontext.notifications.seen` im Browser). Steht eine App unter „Mehr“, zählt „Mehr“
-ihre Zahlen zusammen.
+There is no bell on the phone; so that you know where the new thing is after a push notification, the apps
+in the tab bar (and on the PC in the sidebar) carry a number from the same state
+(`app-badges.ts`, `appBadges` in `src/lib/notifications.ts`): Mail shows all unread mail in the inboxes
+(your own and shared ones), the same number as “All inboxes” in the sidebar and on the app icon – so the
+sidebar leads to the mailbox where it is; Calendar shows invitations without an answer whose event is within
+the next 14 days (ones further away would otherwise pile up into a number nobody pays attention to); Tasks
+shows those assigned to me that I have not seen yet, Chat the unread messages. Reading, replying or opening
+the tasks makes the number go away; tasks count as seen as soon as you open the app or the bell
+(`kontext.notifications.seen` in the browser). If an app sits under “More”, “More” adds up its numbers.
 
-„Auf diesem Gerät benachrichtigen“ (in der Glocke und unter Einstellungen → Darstellung) fragt den
-Browser um Erlaubnis und meldet das Gerät für **Web Push** an. Ob die Erlaubnis noch besteht, fragt
-die App über die Permissions-API ab; nimmt man sie im Browser zurück, schaltet sich der Schalter aus.
+“Notify me on this device” (in the bell and under Settings → Appearance) asks the browser for permission and
+registers the device for **Web Push**. The app checks via the Permissions API whether the permission still
+exists; if you revoke it in the browser, the switch turns off.
 
-Damit niemand Schalter und Browsermenü suchen muss, steht oben in der Mailliste eine Karte
-(`src/features/notifications/device-offer.tsx`, Regeln in `offer.ts`) – immer nur eine:
+So that nobody has to hunt for the switch and the browser menu, a card sits at the top of the mail list
+(`src/features/notifications/device-offer.tsx`, rules in `offer.ts`) – only one at a time:
 
-1. **Als App installieren**, auf dem Handy, solange Kontext nicht installiert ist. Unter Android
-   (Chromium) öffnet „Installieren“ den Dialog des Browsers (`beforeinstallprompt`); wer dort
-   ablehnt, hat „Später“ gewählt. Safari auf iPhone und iPad kennt keinen solchen Knopf, die Karte
-   zeigt die Schritte über „Teilen“ → „Zum Home-Bildschirm“; neuere iOS-Versionen zeigen „Teilen“
-   erst nach langem Tippen auf die Adresszeile oder unter „•••“. Am Rechner gibt es diese Karte nicht,
-   dort steht das Installieren in den Einstellungen.
-2. **Benachrichtigungen**, auf jedem Gerät, auf dem der Schalter noch nie gestellt wurde. Erst ihr
-   Knopf „Einschalten“ fragt den Browser – Safari und Firefox fragen ohnehin nur nach einem Tipp,
-   und wer im Dialog des Browsers ablehnt, kann von der Seite nicht noch einmal gefragt werden. Auf
-   iPhone und iPad kommt sie erst in der installierten App, die ihren eigenen Speicher hat.
+1. **Install as app**, on the phone, as long as Kontext is not installed. On Android (Chromium), “Install”
+   opens the browser's dialog (`beforeinstallprompt`); declining there counts as “Later”. Safari on iPhone
+   and iPad has no such button; the card shows the steps via “Share” → “Add to Home Screen”; newer iOS
+   versions only show “Share” after a long tap on the address bar or under “•••”. There is no such card on a
+   computer; installing is in the settings there.
+2. **Notifications**, on every device where the switch has never been set. Only its “Turn on” button asks the
+   browser – Safari and Firefox only ask after a tap anyway, and if you decline in the browser's dialog, the
+   page cannot ask again. On iPhone and iPad it only appears in the installed app, which has its own storage.
 
-„Später“ blendet eine Karte aus (dann kommt die nächste); eine Woche danach kommt sie ein letztes
-Mal („Nein, danke“). Gemerkt wird das im Browser, je Gerät.
+“Later” hides a card (then the next one comes); a week later it comes back one last time (“No, thanks”).
+This is remembered in the browser, per device.
 
-- **Bei geschlossener App:** neue Mails in allen Posteingängen, Chat-Nachrichten an einen selbst
-  (Direktnachrichten, @Erwähnungen, nicht aus stummgeschalteten Kanälen) und eingehende
-  [Anrufe](#anrufe) kommen als Push, auch wenn Kontext ganz zu ist. Den Push sendet der Kontext-Server (`server/push/`): mit seinem
-  VAPID-Schlüssel (RFC 8292, beim ersten Start erzeugt und versiegelt in der Datenbank) und
-  Ende-zu-Ende verschlüsselt für das eine Gerät (RFC 8291) – der Push-Dienst von Google, Apple,
-  Mozilla oder Microsoft sieht den Inhalt nicht. Für Mails hört der Server dafür Stalwarts
-  JMAP-Event-Stream ab, je Person mit dem Token ihrer jüngsten Sitzung. (Stalwart könnte selbst
-  Push senden, aber ein Browser hat nur einen Absender-Schlüssel, und der ist schon der des Chats.)
-- **Sofort oder gar nicht:** Jeder Push geht mit `Urgency: high` (RFC 8030 §5.3). Mit „normal“
-  hält Android ihn zurück, solange das Handy schläft, und stellt ihn Stunden später zu. Eine neue
-  Mail ist beim Push-Dienst nur eine Stunde gültig (`TTL`), andere Pushes 24 Stunden. Erreicht er
-  das Gerät bis dahin nicht, verfällt er, statt Stunden später an eine Mail zu erinnern, die man
-  längst anderswo gelesen hat.
-- **Welche Postfächer:** Unter dem Schalter lassen sich Postfächer abwählen (etwa info@ für wen,
-  der dort nur aushilft); das gilt für alle Geräte der Person (`push_mailboxes_off`).
-- **Wohin:** nur an die Push-Dienste der Browser (keine beliebige Adresse – der Server soll sich
-  nicht nach innen schicken lassen). Die Anmeldung eines Geräts gehört zu seiner Sitzung: Wer sich
-  abmeldet, bekommt dort keine Pushes mehr; beim nächsten Öffnen meldet sich das Gerät neu an.
-- **Vorne:** Ist Kontext offen und vorn, zeigt der Service Worker nichts; die App zeigt es selbst.
-  Mail und Chat tragen dasselbe `tag` wie die Meldungen der offenen App, so erscheint nichts doppelt.
-- **Gelesen:** Beim Öffnen und immer, wenn sich die ungelesenen Mails ändern, fragt die App für die
-  Benachrichtigungen einzelner Mails auf dem Gerät (`getNotifications`) bei Stalwart nach
-  (`Email/get` mit `keywords`). Ist eine Mail gelesen oder nicht mehr da (`notFound`), schließt
-  sie ihre Benachrichtigung (`src/features/notifications/read-mail-notices.ts`). Die
-  Zusammenfassung „4 neue Mails“ bleibt stehen.
-- **iPhone und iPad:** Web Push gibt es dort nur für die installierte App („Zum Home-Bildschirm“).
-- **Erinnerungen an Termine** kommen bei geschlossener App ebenfalls als Push, wenn der Termin per
-  Hinweis erinnert; siehe [Erinnerungen an Termine](#erinnerungen-an-termine).
+- **When the app is closed:** new mail in all inboxes, chat messages to you (direct messages, @mentions, not
+  from muted channels) and incoming [calls](#anrufe) arrive as push, even when Kontext is fully closed. The
+  push is sent by the Kontext server (`server/push/`): with its
+  VAPID key (RFC 8292, generated on first start and stored sealed in the database) and end-to-end encrypted
+  for that one device (RFC 8291) – the push service of Google, Apple, Mozilla or Microsoft does not see the
+  content. For mail, the server listens to Stalwart's JMAP event stream, per person with the token of their
+  most recent session. (Stalwart could send push itself, but a browser has only one sender key, and that is
+  already the chat's.)
+- **Right away or not at all:** every push goes out with `Urgency: high` (RFC 8030 §5.3). With “normal”,
+  Android holds it back while the phone is asleep and delivers it hours later. A new mail is valid at the
+  push service for only one hour (`TTL`), other pushes for 24 hours. If it does not reach the device by then,
+  it expires instead of reminding you hours later of a mail you read elsewhere long ago.
+- **Which mailboxes:** under the switch you can deselect mailboxes (for example info@ for someone who only
+  helps out there); this applies to all of the person's devices (`push_mailboxes_off`).
+- **Where to:** only to the browsers' push services (no arbitrary address – the server should not be able to
+  be pointed inward). A device's registration belongs to its session: if you sign out, you get no more pushes
+  there; the next time the device is opened, it registers again.
+- **In front:** if Kontext is open and in front, the service worker shows nothing; the app shows it itself.
+  Mail and chat carry the same `tag` as the open app's notifications, so nothing appears twice.
+- **Read:** on opening, and whenever the unread mail changes, the app asks Stalwart about the notifications
+  of individual mails on the device (`getNotifications`) (`Email/get` with `keywords`). If a mail has been
+  read or is gone (`notFound`), it closes its notification
+  (`src/features/notifications/read-mail-notices.ts`). The summary “4 neue Mails” (4 new mails) stays.
+- **iPhone and iPad:** Web Push is only available there for the installed app (“Add to Home Screen”).
+- **Event reminders** also arrive as push when the app is closed, if the event reminds by notification; see
+  [Event reminders](#erinnerungen-an-termine).
 
-## Speicherplatz
+## Storage { #speicherplatz }
 
-Der Ring um das eigene Bild (Leiste, am Handy die Tableiste) zeigt den Speicher des eigenen
-Postfachs aus `Quota/get` (RFC 9425, `octets`): gelb ab 80 %, rot ab 95 % (`src/lib/storage.ts`);
-Tooltip und Benutzermenü nennen die Zahlen. Gemeinsame Postfächer haben ihr eigenes Kontingent; es
-steht als Balken unten in ihrer Ordnerliste. Die Testdaten geben jedem Benutzer 5 GB.
+The ring around your own picture (sidebar, on the phone the tab bar) shows the storage of your own mailbox
+from `Quota/get` (RFC 9425, `octets`): yellow from 80 %, red from 95 % (`src/lib/storage.ts`); the tooltip
+and the user menu give the numbers. Shared mailboxes have their own quota; it is shown as a bar at the bottom
+of their folder list. The test data gives every user 5 GB.
 
-## Fotos
+## Photos { #fotos }
 
-Ein Bild steht überall, wo eine Person steht (`src/components/ui/avatar.tsx`); ohne Foto zeigt es
-die Initialen. Zwei Quellen:
+A picture appears wherever a person appears (`src/components/ui/avatar.tsx`); without a photo it shows the
+initials. Two sources:
 
-- **Profilfotos der Kollegen.** Unter *Einstellungen → Profil* wählt jeder ein Foto; die App
-  schneidet die Mitte quadratisch aus, dreht es nach EXIF richtig herum und verkleinert es auf
-  256 px als JPEG (`src/features/photos/make-photo.ts`). Stalwart hat für Personen kein Bildfeld
-  (weder `x:Account` noch JMAP `Principal`, RFC 9670), darum liegt es beim Kontext-Server:
-  `photos/<Konto-ID>.jpg` neben der Datenbank (`server/photos/`), höchstens 200 KB, nur JPEG
-  (geprüft an den ersten Bytes). `GET /api/photos` nennt allen Angemeldeten die Fotos mit ihrer
-  Version (Änderungszeit der Datei); die App lädt `/api/photos/<id>?v=<Version>`, das der Browser
-  dauerhaft behalten darf. Ändern und löschen kann jeder nur sein eigenes. Zu sehen ist es im
-  Chat, bei Anrufen, an Aufgaben, in der Mitarbeiterliste, beim Teilen und neben Mails von
-  Kollegen (gefunden über die Konto-ID oder die Mail-Adresse, `src/lib/photo.ts`).
-- **Fotos in Kontakten.** JSContact hält sie in `media` mit `kind: "photo"` (RFC 9553 §2.6.4).
-  Stalwart nimmt dort nur `uri`, kein `blobId` (`crates/jmap/src/contact/set.rs`), darum schreibt
-  die App das Foto als `data:`-URI in die Karte; über CardDAV kommt es als `PHOTO` aufs Handy. Die
-  App zeigt nur Fotos, die in der Karte stecken: ein Link auf ein Bild anderswo würde dessen
-  Server verraten, wann man den Kontakt ansieht. Vom iPhone oder Mac (vCard 3.0,
-  `PHOTO;ENCODING=b;TYPE=JPEG`) kommt das Foto von Stalwart ohne Bildtyp als `data:;base64,…`
-  (calcard 0.3.14, `src/vcard/utils.rs`); die App erkennt dann JPEG, PNG, GIF und WebP an den
-  ersten Bytes, SVG nie. Logos und Töne in `media` bleiben beim Speichern erhalten. Stalwart 1.0
-  gibt ein gespeichertes Foto nur noch als `blobId` heraus; `listContacts` holt die Bytes mit
-  `Blob/get` (RFC 9404, `data:asBase64`) und setzt sie wieder als `data:`-URI ein
-  (`src/jmap/contacts.ts`). In einem Adressbuch, das ein Kollege teilt, lehnt Stalwart 1.0.1
-  `Blob/get` ab (`accountNotSupportedByMethod`); die Kontakte erscheinen dann ohne diese Fotos.
+- **Colleagues' profile photos.** Under *Settings → Profile* everyone picks a photo; the app crops the center
+  to a square, rotates it upright according to EXIF and scales it down to 256 px as JPEG
+  (`src/features/photos/make-photo.ts`). Stalwart has no picture field for people (neither `x:Account` nor
+  JMAP `Principal`, RFC 9670), so it lives with the Kontext server: `photos/<Konto-ID>.jpg` next to the
+  database (`server/photos/`), at most 200 KB, JPEG only (checked by the first bytes). `GET /api/photos`
+  lists the photos with their version (the file's modification time) for everyone signed in; the app loads
+  `/api/photos/<id>?v=<Version>`, which the browser may keep permanently. Everyone can change and delete only
+  their own. It shows up in chat, in calls, on tasks, in the employee list, when sharing and next to mail from
+  colleagues (found via the account ID or the email address, `src/lib/photo.ts`).
+- **Photos in contacts.** JSContact keeps them in `media` with `kind: "photo"` (RFC 9553 §2.6.4). Stalwart
+  only accepts `uri` there, no `blobId` (`crates/jmap/src/contact/set.rs`), so the app writes the photo into
+  the card as a `data:` URI; via CardDAV it reaches the phone as `PHOTO`. The app only shows photos embedded
+  in the card: a link to a picture elsewhere would tell that server when you look at the contact. From an
+  iPhone or Mac (vCard 3.0, `PHOTO;ENCODING=b;TYPE=JPEG`), Stalwart returns the photo without an image type
+  as `data:;base64,…` (calcard 0.3.14, `src/vcard/utils.rs`); the app then recognizes JPEG, PNG, GIF and WebP
+  by the first bytes, never SVG. Logos and sounds in `media` are kept on save. Stalwart 1.0 only returns a
+  stored photo as a `blobId`; `listContacts` fetches the bytes with `Blob/get` (RFC 9404, `data:asBase64`)
+  and puts them back as a `data:` URI (`src/jmap/contacts.ts`). In an address book shared by a colleague,
+  Stalwart 1.0.1 rejects `Blob/get` (`accountNotSupportedByMethod`); the contacts then appear without those
+  photos.
 
-Eine Mail selbst bringt kein Foto mit: Gmail zeigt Profilbilder aus Googles eigenen Konten, nicht
-aus der Mail. Kontext zeigt neben einer Mail das Foto des Kollegen oder Kontakts mit der Adresse
-des Absenders, aber nur, wenn die Mail als seine gelten darf (`fromSender`, siehe
-[Prüfung des Absenders](#prufung-des-absenders)): ein gefälschter „chef@firma.de“ von außen bekommt
-kein Gesicht. Die Mailliste zeigt dasselbe Bild an jeder Zeile (`src/lib/row-face.ts`): dafür
-lädt sie `header:Authentication-Results:asText:all` mit jeder Mail (`SUMMARY_PROPERTIES`) und
-prüft wie die Leseansicht. In „Gesendet“ und „Entwürfe“ ist es der erste Empfänger, bei einer
-Unterhaltung als eine Zeile ihr letzter Absender. `usePhotoOf()` läuft einmal für die ganze Liste,
-nicht je Zeile, weil es die Adressbücher lädt. Nichts davon fragt einen fremden Server: keine
-Firmenlogos, Favicons oder BIMI, die verraten würden, wann man welche Mail ansieht.
+A mail itself carries no photo: Gmail shows profile pictures from Google's own accounts, not from the mail.
+Next to a mail, Kontext shows the photo of the colleague or contact with the sender's address, but only if
+the mail may count as theirs (`fromSender`, see
+[sender check](#prufung-des-absenders)): a forged “chef@firma.de” from outside gets no face. The mail list
+shows the same picture on every row (`src/lib/row-face.ts`): for this it loads
+`header:Authentication-Results:asText:all` with every mail (`SUMMARY_PROPERTIES`) and checks like the
+reading view. In “Sent” and “Drafts” it is the first recipient; for a conversation shown as one row, its
+last sender. `usePhotoOf()` runs once for the whole list, not per row, because it loads the address books.
+None of this asks an outside server: no company logos, favicons or BIMI, which would reveal when you look at
+which mail.
 
-## Kontaktformular
+## Contact form { #kontaktformular }
 
-Das Formular (`src/lib/contact-form.ts`) zeigt Vorname, Nachname, Firma mit Abteilung
-(`organizations` mit `units`, RFC 9553 §2.2.3), Position (`titles` der Art `title`, §2.2.5), alle
-Mail-Adressen (`emails`, §2.3.1), alle Nummern (`phones`, §2.3.3) mit ihrer Art, die erste
-Adresse mit Straße, PLZ, Ort und Land (`addresses`, Bestandteile `name`, `postcode`, `locality`,
-`country`, §2.5.1), die Website (der erste Link, der kein Dokument und kein Kontaktlink der Art `contact` ist, §2.6.3), den Geburtstag
-(`anniversaries` der Art `birth`, §2.8.1, den der [Geburtstagskalender](#geburtstage) liest) und
-die Notiz. Die Art einer Nummer steht in JSContact in zwei Feldern: Mobil und Fax als `features`
-(`mobile`, `fax`), Büro und Privat als `voice` mit dem Kontext `work` bzw. `private`.
+The form (`src/lib/contact-form.ts`) shows first name, last name, company with department
+(`organizations` with `units`, RFC 9553 §2.2.3), position (`titles` of kind `title`, §2.2.5), all email
+addresses (`emails`, §2.3.1), all numbers (`phones`, §2.3.3) with their kind, the first address with street,
+postal code, city and country (`addresses`, components `name`, `postcode`, `locality`,
+`country`, §2.5.1), the website (the first link that is neither a document nor a contact link of kind `contact`, §2.6.3), the birthday
+(`anniversaries` of kind `birth`, §2.8.1, which the [birthday calendar](#geburtstage) reads) and the note.
+In JSContact the kind of a number is stored in two fields: mobile and fax as `features` (`mobile`, `fax`),
+work and home as `voice` with the context `work` or `private`.
 
-Eine Karte vom iPhone, aus einer vCard oder vom Zusammenführen hält mehr, als das Formular zeigt.
-Damit beim Speichern nichts verloren geht, schreibt `formToCard` nur die Eigenschaften, deren
-Felder sich geändert haben (JMAP ersetzt eine Eigenschaft immer ganz), und behält darin, was das
-Formular nicht kennt: Schlüssel der Einträge, eine zweite Adresse, Region, Rollen, weitere
-Abteilungen, Titel und zweite Vornamen im Namen, Dokumente unter den Links, andere Jahrestage. Nur
-was nach einer Änderung falsch wäre, fällt weg: `full` von Name und Adresse, `countryCode` bei
-einem anderen Land. Ältere Kontakte mit „77815 Bühl“ in einem Feld zeigt das Formular als PLZ und
-Ort getrennt. Ein Geburtstag ohne Jahr (vCard `BDAY:--0504`) passt in kein Datumsfeld; das Formular
-lässt ihn leer und unverändert, die Ansicht des Kontakts zeigt ihn. Dieselbe Abbildung nutzen
-„Als Kontakt speichern“ und die Werkzeuge `create_contact` und `update_contact` der
-[KI-Agenten](agents.md), deren `email` und `phone` für die erste Adresse und Nummer stehen.
+A card from an iPhone, from a vCard or from merging holds more than the form shows. So that nothing is lost
+on save, `formToCard` only writes the properties whose fields have changed (JMAP always replaces a property
+as a whole), and keeps within them what the form does not know: keys of the entries, a second address,
+region, roles, further departments, titles and middle names in the name, documents among the links, other
+anniversaries. Only what would be wrong after a change is dropped: `full` of name and address, `countryCode`
+for a different country. The form shows older contacts with “77815 Bühl” in one field as postal code and
+city separately. A birthday without a year (vCard `BDAY:--0504`) fits no date field; the form leaves it
+empty and unchanged, and the contact view shows it. The same mapping is used by “Save as contact” and by the
+tools `create_contact` and `update_contact` of the [AI agents](agents.md), whose `email` and `phone` stand
+for the first address and number.
 
-## Kontaktgruppen
+## Contact groups { #kontaktgruppen }
 
-Eine Gruppe ist eine JSContact-Karte mit `kind: "group"`; ihr `members` hält die `uid`s der
-Mitglieder (RFC 9553). Stalwart speichert sie wie jeden Kontakt. Mitglieder kommen immer aus
-demselben Konto, weil eine `uid` nur dort eindeutig ist.
+A group is a JSContact card with `kind: "group"`; its `members` holds the members' `uid`s (RFC 9553).
+Stalwart stores it like any contact. Members always come from the same account, because a `uid` is only
+unique there.
 
-## vCard-Import und -Export
+## vCard import and export { #vcard-import-und-export }
 
-Beim Import liest Stalwart die Datei (`ContactCard/parse`, Abbildung nach RFC 9555). Die App teilt
-die Datei in einzelne Karten und legt sie mit `Blob/upload` (RFC 9404) im selben Request als Blobs
-an, 10 pro Request (Stalwarts `parseLimitContact`), damit jedes Ergebnis zu seiner Karte gehört;
-Stalwart 1.2 antwortet je Blob mit einer Liste, ältere Versionen mit der Karte selbst. Karten, die es im
-Adressbuch schon gibt (gleiche `uid`, oder gleicher Name und gleiche Mail-Adresse), werden
-übersprungen; vor dem Anlegen zeigt die App, wie viele neu sind. Der Export schreibt vCard 4.0
-(RFC 6350) aus den Feldern, die die App bearbeitet, auch Gruppen mit `MEMBER`.
+On import, Stalwart reads the file (`ContactCard/parse`, mapping per RFC 9555). The app splits the file into
+individual cards and creates them as blobs with `Blob/upload` (RFC 9404) in the same request, 10 per request
+(Stalwart's `parseLimitContact`), so that every result belongs to its card; Stalwart 1.2 answers with a list
+per blob, older versions with the card itself. Cards that already exist in the
+address book (same `uid`, or same name and same email address) are skipped; before creating, the app shows
+how many are new. The export writes vCard 4.0 (RFC 6350) from the fields the app edits, including groups with
+`MEMBER`.
 
-## Adressbücher und Kalender teilen
+## Sharing address books and calendars { #adressbucher-und-kalender-teilen }
 
-Adressbücher und Kalender werden über ihr `shareWith` geteilt (draft-ietf-jmap-contacts und
--calendars): pro Kollege (Principal-ID, in Stalwart zugleich die Konto-ID) die Rechte. Kontext
-bietet zwei Stufen, für Kalender eine dritte:
+Address books and calendars are shared via their `shareWith` (draft-ietf-jmap-contacts and
+-calendars): the rights per colleague (principal ID, which in Stalwart is also the account ID). Kontext
+offers two levels, and a third for calendars:
 
-| Stufe                  | Adressbuch                         | Kalender                                                                              |
+| Level                  | Address book                       | Calendar                                                                              |
 | ---------------------- | ---------------------------------- | ------------------------------------------------------------------------------------- |
-| **Nur Verfügbarkeit**  | –                                  | `mayReadFreeBusy` (siehe [Verfügbarkeit](#verfugbarkeit))                             |
-| **Lesen**              | `mayRead`                          | `mayReadFreeBusy`, `mayReadItems`                                                     |
-| **Bearbeiten**         | `mayRead`, `mayWrite`, `mayDelete` | dazu `mayWriteAll`, `mayWriteOwn`, `mayUpdatePrivate`, `mayRSVP`                      |
+| **Availability only**  | –                                  | `mayReadFreeBusy` (see [availability](#verfugbarkeit))                                |
+| **View**               | `mayRead`                          | `mayReadFreeBusy`, `mayReadItems`                                                     |
+| **Edit**               | `mayRead`, `mayWrite`, `mayDelete` | plus `mayWriteAll`, `mayWriteOwn`, `mayUpdatePrivate`, `mayRSVP`                      |
 
-Stalwart erlaubt bei Adressbüchern mit `mayWrite` nur Anlegen und Ändern; Löschen von Kontakten
-braucht `mayDelete`. Bei Kalendern enthält `mayWriteAll` das Löschen schon. Weiterteilen
-(`mayShare`) und Löschen des ganzen Kalenders bleiben beim Besitzer.
+For address books, Stalwart only allows creating and changing with `mayWrite`; deleting contacts needs
+`mayDelete`. For calendars, `mayWriteAll` already includes deleting. Sharing further (`mayShare`) and
+deleting the whole calendar stay with the owner.
 
-Wer etwas geteilt bekommt, sieht das Konto des Kollegen als weiteres Konto in seiner JMAP-Session.
-Deshalb gelten in der Mail nur Konten von **Gruppen** als gemeinsame Postfächer (über
-`Principal/get`). Kontakte und Termine werden immer pro Adressbuch bzw. Kalender abgefragt
-(`inAddressBook`, `inCalendar`), auch die eigenen; so zeigt die App genau, was in den sichtbaren
-Adressbüchern und Kalendern steht. Jeder Termin trägt das Konto, aus dem er kommt; Ändern,
-Verschieben und Löschen gehen an dieses Konto.
+Anyone who gets something shared sees the colleague's account as another account in their JMAP session.
+That is why in mail only accounts of **groups** count as shared mailboxes (via `Principal/get`). Contacts
+and events are always queried per address book or calendar (`inAddressBook`, `inCalendar`), including your
+own; this way the app shows exactly what is in the visible address books and calendars. Every event carries
+the account it comes from; changing, moving and deleting go to that account.
 
-Name und Farbe eines Kalenders gehören jedem selbst (draft-ietf-jmap-calendars, „per-user
-properties“; Stalwart legt sie in die Einstellungen der Person, `crates/jmap/src/calendar/set.rs`),
-ebenso der Name eines Adressbuchs (`crates/jmap/src/addressbook/set.rs`). Kontext bietet
-Umbenennen und die Farbe trotzdem nur für eigene Kalender und Adressbücher an. Einen Kontakt in
-ein anderes Adressbuch verschieben heißt, sein `addressBookIds` durch das neue zu ersetzen; das
-geht nur innerhalb eines Kontos und nur, wo man in allen alten Adressbüchern und im neuen
-schreiben darf (`mayWrite`: „move them to or from this AddressBook“). Kontext bietet nur solche
-Ziele an (`src/lib/contact-selection.ts`, `moveTargets`); Stalwart prüft dasselbe
+The name and color of a calendar belong to each person (draft-ietf-jmap-calendars, “per-user
+properties”; Stalwart puts them in the person's settings, `crates/jmap/src/calendar/set.rs`), and so does
+the name of an address book (`crates/jmap/src/addressbook/set.rs`). Kontext still only offers renaming and
+the color for your own calendars and address books. Moving a contact to another address book means
+replacing its `addressBookIds` with the new one; that only works within one account and only where you may
+write in all the old address books and in the new one (`mayWrite`: “move them to or from this AddressBook”).
+Kontext only offers such targets (`src/lib/contact-selection.ts`, `moveTargets`); Stalwart checks the same
 (`crates/jmap/src/contact/set.rs`).
 
-Einen Termin in einem fremden Kalender darf man mit „Bearbeiten“ ändern, wenn man selbst oder der
-Besitzer des Kalenders ihn organisiert. Zusagen und Absagen gibt es nur im eigenen Kalender.
+With “Edit” you may change an event in someone else's calendar if you or the calendar's owner organizes it.
+Accepting and declining are only available in your own calendar.
 
-### Vertretung
+### Deputy { #vertretung }
 
-*Einstellungen → Vertretung* teilt alle Ordner des eigenen Postfachs, alle eigenen Kalender und
-Adressbücher in einem Schritt mit einer Kollegin (`src/lib/deputy.ts` rechnet, `src/jmap/deputy.ts`
-schickt je Art ein `…/set` in einem Request). Geschrieben wird nur der Pfad
-`shareWith/<Principal-ID>`, so bleiben die Freigaben für andere unberührt; vor jedem Schreiben
-lädt die App die Objekte neu, damit auch inzwischen angelegte Ordner dabei sind.
+*Settings → Deputy* shares all folders of your own mailbox, all your own calendars and address books with a
+colleague in one step (`src/lib/deputy.ts` computes, `src/jmap/deputy.ts` sends one `…/set` per kind in a
+single request). Only the path `shareWith/<Principal-ID>` is written, so shares with others stay untouched;
+before each write the app reloads the objects so that folders created in the meantime are included.
 
-| Stufe          | Ordner (RFC 8621 §2)                                                          | Kalender, Adressbücher              |
+| Level          | Folders (RFC 8621 §2)                                                          | Calendars, address books            |
 | -------------- | ------------------------------------------------------------------------------ | ----------------------------------- |
-| **Lesen**      | `mayReadItems`, `maySetSeen`, `maySetKeywords` (wie „Nur lesen“; ein ACL)      | „Lesen“ wie oben                    |
-| **Bearbeiten** | dazu `mayAddItems`, `mayRemoveItems`                                          | „Bearbeiten“ wie oben               |
+| **View**       | `mayReadItems`, `maySetSeen`, `maySetKeywords` (like “View only”; one ACL)     | “View” as above                     |
+| **Edit**       | plus `mayAddItems`, `mayRemoveItems`                                           | “Edit” as above                     |
 
-Ordner anlegen, umbenennen, löschen, weiterteilen und `maySubmit` bleiben aus: Stalwart gibt
-Absenderadressen (`Identity/get`) ohnehin nur Besitzern des Kontos („You are not an owner of
-account“), die Vertretung antwortet also vom eigenen Konto. Die Kollegin sieht danach das Konto
-in ihrer Session (`isPersonal: false`), die Mail zeigt es unter „Postfächer“, weil es Ordner hat.
-Wer nur Kalender bekommt, sieht kein Postfach; `AddressBook/get` lehnt Stalwart dann für das
-Konto ganz ab (geprüft gegen 0.16.27).
+Creating, renaming, deleting and sharing folders further, and `maySubmit`, stay off: Stalwart only gives
+sender addresses (`Identity/get`) to owners of the account anyway (“You are not an owner of
+account”), so the deputy replies from their own account. The colleague then sees the account in her session
+(`isPersonal: false`); mail shows it under “Mailboxes” because it has folders. Someone who only gets
+calendars sees no mailbox; Stalwart then rejects `AddressBook/get` for the account entirely (checked against
+0.16.27).
 
-„Freigeben“ setzt genau die gewählte Stufe; wer schon mehr hatte, bekommt die gewählte.
-„Wer hat Zugriff“ listet jede Kollegin mit Lese- oder Schreibrecht auf einem der Objekte, auch aus
-den Teilen-Dialogen, mit der höchsten Stufe je Art und „2 von 3“, wenn nicht alles geteilt ist.
-„Alles entziehen“ nimmt ihr **alle** diese Rechte, nicht nur die aus der Vertretung: Eine Liste,
-nach deren Leeren noch etwas offen bliebe, wäre irreführend, und Kontext merkt sich nirgends,
-woher eine Freigabe kam. Ausnahme ist die Verfügbarkeit: Sehen alle anderen Kollegen die freien
-und belegten Zeiten eines Kalenders (die Firmenvorgabe), behält sie die; sonst fällt der Eintrag
-ganz weg. Freigaben für Gruppen (gemeinsame Postfächer) zeigt die Liste nicht und lässt sie
-stehen.
-Welche Kalender eingeblendet sind, steht in ihrem `isVisible` (draft-ietf-jmap-calendars), das
-Stalwart pro Person speichert: ausgeblendet ist ein Kalender damit auf jedem Gerät, auch der einer
-Kollegin, den man nur lesen darf (seit Stalwart 1.0; 0.16 ließ das nur mit Schreibrecht zu, darum
-hielt die App die Wahl bis dahin pro Gerät im Browser). Was ein Gerät früher so ausgeblendet hatte,
-setzt die App beim ersten Laden einmal auf dem Server und vergisst es im Browser
-(`src/lib/calendar-visibility.ts`); was dabei scheitert, bleibt im Browser und kommt beim nächsten
-Laden wieder dran. Geburtstage und Fällige Aufgaben sind keine Kalender und
-bleiben pro Gerät. Bei den Kalendern gemeinsamer Postfächer übernimmt Stalwart 1.0.1 die
-Einstellungen eines Mitglieds beim nächsten `Calendar/set` eines anderen
-(`inherit_owner_preferences`): Ändert Anna Farbe, Freigabe oder Erinnerung von info@s Kalender,
-den Jonas ausgeblendet hat, wäre er auch für sie aus. Darum schickt jede Änderung das eigene
-`isVisible` mit (`withOwnVisibility`).
+“Share” sets exactly the chosen level; someone who already had more gets the chosen one.
+“Who has access” lists every colleague with read or write rights on one of the objects, including from the
+share dialogs, with the highest level per kind and “2 of 3” if not everything is shared.
+“Revoke all” takes away **all** these rights, not only those from the deputy setup: a list that still left
+something open after being emptied would be misleading, and Kontext does not record anywhere where a share
+came from. The exception is availability: if all other colleagues see a calendar's free and busy times (the
+company default), she keeps that; otherwise the entry goes away entirely. The list does not show shares with
+groups (shared mailboxes) and leaves them in place.
+Which calendars are shown is stored in their `isVisible` (draft-ietf-jmap-calendars), which Stalwart saves
+per person: a hidden calendar is thus hidden on every device, including a colleague's calendar you may only
+read (since Stalwart 1.0; 0.16 only allowed this with write rights, so until then the app kept the choice
+per device in the browser). Whatever a device had hidden that way before, the app sets once on the server
+on first load and forgets in the browser (`src/lib/calendar-visibility.ts`); whatever fails stays in the
+browser and is retried on the next load. Birthdays and Tasks due are not calendars and
+stay per device. For the calendars of shared mailboxes, Stalwart 1.0.1 takes over one member's settings on
+another member's next `Calendar/set`
+(`inherit_owner_preferences`): if Anna changes the color, sharing or reminder of info@'s calendar, which
+Jonas has hidden, it would be hidden for her too. That is why every change sends along your own
+`isVisible` (`withOwnVisibility`).
 
-### Private Termine
+### Private events { #private-termine }
 
-„Privat“ im Editor setzt `privacy: "private"` (RFC 8984 §4.4.3), angeboten nur in den eigenen
-Kalendern und denen der gemeinsamen Postfächer: Stalwart lässt nur den Besitzer etwas anderes als `public` setzen
-(`assert_privacy_allowed` in `crates/jmap/src/calendar_event/privacy.rs`). Das Ausblenden macht
-der Server, nicht die App: Wer den Termin über eine Freigabe sieht (Vertretung, Kollegen mit
-Leserecht), bekommt von `CalendarEvent/get` nur Zeiten, Wiederholung und `privacy` – kein Titel,
-Ort, keine Notizen, Teilnehmer oder Erinnerungen (`into_private_view` in
-`crates/groupware/src/calendar/privacy.rs`, `crates/jmap/src/calendar_event/get.rs`). Die
-Textsuche findet private Termine für ihn nicht (`crates/jmap/src/calendar_event/query.rs`),
-ändern und löschen darf er sie nicht (`assert_privacy_access`); über CalDAV gilt dasselbe. Auch
-wer die JMAP-API selbst fragt, liest also nichts weiter. Für Mitglieder eines gemeinsamen
-Postfachs gilt dessen Kalender als eigener (`AccessToken::is_member`): Sie sehen alles, dürfen
-private Termine darin ändern und als privat markieren (`isOwner` in
-`src/features/calendar/queries.ts`). `secret` (Outlooks „vertraulich“)
-blendet Stalwart für andere ganz aus; die App behält es beim Speichern bei.
-„Privat“ gilt für die ganze Serie: Im Patch eines einzelnen Termins verwirft Stalwart
-`privacy` (`is_forbidden_override_patch` in `crates/calcard/src/jscalendar/types.rs`), deshalb
-schreibt die App ein bei „Nur dieser Termin“ geändertes „Privat“ in die Serie.
+“Private” in the editor sets `privacy: "private"` (RFC 8984 §4.4.3), offered only in your own calendars and
+those of shared mailboxes: Stalwart only lets the owner set anything other than `public`
+(`assert_privacy_allowed` in `crates/jmap/src/calendar_event/privacy.rs`). The hiding is done by the server,
+not the app: whoever sees the event through a share (deputy, colleagues with read rights) only gets times,
+recurrence and `privacy` from `CalendarEvent/get` – no title, location, notes, attendees or reminders
+(`into_private_view` in `crates/groupware/src/calendar/privacy.rs`, `crates/jmap/src/calendar_event/get.rs`).
+Text search does not find private events for them (`crates/jmap/src/calendar_event/query.rs`), and they may
+not change or delete them (`assert_privacy_access`); the same applies via CalDAV. So even someone who queries
+the JMAP API directly reads nothing more. For members of a shared mailbox, its calendar counts as their own
+(`AccessToken::is_member`): they see everything, may change private events in it and mark events as private
+(`isOwner` in `src/features/calendar/queries.ts`). `secret` (Outlook's “confidential”) is hidden from others
+entirely by Stalwart; the app keeps it on save.
+“Private” applies to the whole series: in the patch of a single occurrence Stalwart discards
+`privacy` (`is_forbidden_override_patch` in `crates/calcard/src/jscalendar/types.rs`), so the app writes a
+“Private” changed with “This event only” into the series.
 
-Die App zeigt einen Termin ohne Titel mit `privacy` als „Privat“ (`eventTitle` in
-`src/lib/jscalendar.ts`), private Termine mit einem kleinen Schloss, und lässt „Bearbeiten“,
-„Duplizieren“, „Aufgabe zum Termin“ und „Löschen“ bei fremden privaten Terminen weg
-(`isOthersPrivate` in `src/features/calendar/queries.ts`). „Wer hat Zeit?“ zeigt ohnehin nie
-Titel.
+The app shows an event without a title but with `privacy` as “Private” (`eventTitle` in
+`src/lib/jscalendar.ts`), private events with a small lock, and leaves out “Edit”, “Duplicate”, “Task for the
+appointment” and “Delete” for other people's private events
+(`isOthersPrivate` in `src/features/calendar/queries.ts`). “Who's free?” never shows titles anyway.
 
-## Verfügbarkeit
+## Availability { #verfugbarkeit }
 
-Das Feld „Teilnehmer“ schlägt beim Tippen zuerst die Personen der Firma vor (`Principal/get`,
-dieselbe Liste, in der die Verfügbarkeit ihre Kollegen findet), dann Kontaktgruppen und Kontakte
-(`src/lib/suggestions.ts`); das Feld „An“ beim Schreiben einer Mail ebenso.
+While you type, the “Attendees” field first suggests the people in the company (`Principal/get`, the same
+list in which availability finds its colleagues), then contact groups and contacts
+(`src/lib/suggestions.ts`); the “To” field when writing a mail does the same.
 
-Lädt man zu einem Termin Kollegen ein, zeigt der Editor, ob sie zu der Zeit frei sind, und die
-nächsten Zeiten, in denen alle frei sind (wie Outlooks Terminplanungs-Assistent). Grundlage ist
-`Principal/getAvailability` (draft-ietf-jmap-calendars, Capability
-`urn:ietf:params:jmap:principals:availability`): pro Kollege die belegten Zeiträume ohne Titel,
-mit `busyStatus` (bestätigt, vorläufig, nicht verfügbar). Kontext fragt alle Teilnehmer in einer
-Anfrage (bis 16 Aufrufe, Stalwarts `maxCallsInRequest`), für den gezeigten Tag und die zwei
-Wochen, in denen die Vorschläge suchen (ab dem gezeigten Tag, bei einem vergangenen ab heute).
-Stalwart fasst aneinandergrenzende und überlappende Zeiträume zu einem zusammen (die IDs der
-Termine gibt es nur mit `showDetails` und Leserecht auf die Termine). Beim Ändern eines Termins
-schneidet der Editor darum dessen alte Zeit aus dem Zeitraum heraus, der sie enthält, bei allen,
-an die er ging; ein Termin direkt davor oder danach bleibt so belegt (`withoutEvent` in
+If you invite colleagues to an event, the editor shows whether they are free at that time, and the next
+times when everyone is free (like Outlook's Scheduling Assistant). The basis is
+`Principal/getAvailability` (draft-ietf-jmap-calendars, capability
+`urn:ietf:params:jmap:principals:availability`): per colleague the busy periods without titles, with
+`busyStatus` (confirmed, tentative, unavailable). Kontext asks about all attendees in one request (up to 16
+calls, Stalwart's `maxCallsInRequest`), for the day shown and the two weeks in which the suggestions search
+(from the day shown, or from today for a past day). Stalwart merges adjacent and overlapping periods into
+one (the IDs of the events are only available with `showDetails` and read rights on the events). When
+changing an event, the editor therefore cuts its old time out of the period that contains it, for everyone
+it was sent to; an event right before or after it thus stays busy (`withoutEvent` in
 `src/lib/availability.ts`).
 
-Stalwart antwortet nur aus Kalendern, deren Verfügbarkeit man lesen darf (`mayReadFreeBusy` oder
-`mayReadItems` im `shareWith`), und lässt Termine weg, die auf „Frei“ stehen
-(`freeBusyStatus: "free"`, im Editor „Anzeigen als“), geheim oder abgesagt sind
-(crates/jmap/src/principal/availability.rs). Kalender mit `includeInAvailability: "none"` zählen
-nicht. Wer nichts teilt, sieht deshalb aus wie frei; das sagt der Editor dazu. Stalwart 1.2 zeigt
-mit `shareFreeBusy` (in `x:Calendar`, Standard an) die Verfügbarkeit aller ohne Freigabe; das
-hebt „Kein Zugriff“ auf, darum schaltet der Einrichtungsbefehl es ab (`server/stalwart-setup.ts`). Externe Teilnehmer
-(keine Person der Firma unter `Principal/get`) zeigt er als „Keine Info“.
+Stalwart only answers from calendars whose availability you may read (`mayReadFreeBusy` or
+`mayReadItems` in `shareWith`), and leaves out events set to “Free”
+(`freeBusyStatus: "free"`, “Show as” in the editor), secret or cancelled ones
+(crates/jmap/src/principal/availability.rs). Calendars with `includeInAvailability: "none"` do not count.
+Someone who shares nothing therefore looks free; the editor says so. Stalwart 1.2 shows everyone's
+availability without a share via `shareFreeBusy` (in `x:Calendar`, on by default); that defeats
+“No access”, so the setup command turns it off (`server/stalwart-setup.ts`). External attendees
+(no person of the company under `Principal/get`) are shown as “No info”.
 
-Eine Freigabe nur für die Verfügbarkeit hängt das Konto des Kollegen nicht an die JMAP-Session an
-(anders als Lesen); seine Termine bleiben unsichtbar. Darum kann die Firma das für alle
-einschalten, ohne dass Kalender unter „Geteilt mit mir“ auftauchen.
+A share for availability only does not attach the colleague's account to the JMAP session (unlike View);
+their events stay invisible. That is why the company can turn this on for everyone without calendars
+showing up under “Shared with me”.
 
-- **Teilen:** die Stufe „Nur Verfügbarkeit“ (`mayReadFreeBusy`) pro Kollege, dazu „Alle Kollegen“
-  für alle auf einmal und „In Verfügbarkeit einbeziehen“ (`includeInAvailability`) pro Kalender.
-- **Vorschläge** (`src/lib/availability.ts`): auf halbe Stunden, Mo–Fr 7–18 Uhr, in der Länge des
-  Termins; vorläufige Termine zählen als belegt. Beim Ändern eines Termins bleibt seine alte Zeit
-  bei denen außen vor, die ihn schon bekommen haben; wer gerade erst dazukommt, hat zu derselben
-  Zeit einen echten anderen Termin.
-- **Arbeitszeiten** (`src/jmap/calendar-settings.ts`, `src/lib/working-hours.ts`): jede Person
-  pflegt ihre Arbeitszeiten in Stalwarts Singleton `x:CalendarSettings.workingHours` (Tage,
-  mehrere Zeitblöcke pro Tag als `List`-Objekt, Uhrzeiten als `HH:MM`, Zeitzone). Stalwart
-  meldet Zeiten außerhalb in `Principal/getAvailability` als `busyStatus: "unavailable"`. Kontext
-  zeigt sie schraffiert als „Außerhalb der Arbeitszeit“, schlägt dort keine Termine vor und leitet
-  den sichtbaren Stundenbereich von Tag und Woche daraus ab. Fehlen der Standardrolle die Rechte
-  `sysCalendarSettingsGet` / `sysCalendarSettingsUpdate` (Server vor 1.2), zeigt die Karte einen
-  Hinweis auf `STALWART_UPDATE_ROLE_PERMISSIONS=true`.
-- **Räume und Geräte** (`server/company/resources.ts`, `src/features/calendar/resource-field.tsx`):
-  Stalwart 1.2 führt sie als `x:Account` mit `@type: "Resource"` (`kind: "room" | "equipment"`,
-  `booking: Automatic | Manual`, `Duration` in JMAP als Millisekunden). `Principal/get` liefert
-  Räume als `type: "location"` und Geräte als `type: "resource"` (`crates/jmap/src/principal/get.rs`);
-  `Principal/getAvailability` funktioniert direkt für sie (`principal/availability.rs`). Im Termin
-  werden sie nach RFC 8984 §4.4.6 mit `kind: "location"` bzw. `"resource"` eingetragen; Stalwart
-  beantwortet Einladungen per iTIP automatisch, und Verwalter (`delegateIds`) sehen den Kalender
-  der Ressource in ihrer JMAP-Session.
-- **Ansicht:** am Desktop eine Zeile pro Teilnehmer mit Balken über den Tag, die gewählte Zeit
-  umrahmt; am Handy der Status pro Teilnehmer und ein Zeitplan mit der Zeit nach unten.
+- **Sharing:** the level “Availability only” (`mayReadFreeBusy`) per colleague, plus “All colleagues” for
+  everyone at once and “Include in availability” (`includeInAvailability`) per calendar.
+- **Suggestions** (`src/lib/availability.ts`): on the half hour, Mon–Fri 7 am–6 pm, in the length of the
+  event; tentative events count as busy. When changing an event, its old time is left out for those who
+  already received it; someone who is only just being added has a real other event at the same time.
+- **Working hours** (`src/jmap/calendar-settings.ts`, `src/lib/working-hours.ts`): each person maintains
+  their working hours in Stalwart's singleton `x:CalendarSettings.workingHours` (days, several time blocks
+  per day as a `List` object, times as `HH:MM`, time zone). Stalwart reports times outside them in
+  `Principal/getAvailability` as `busyStatus: "unavailable"`. Kontext shows them hatched as “Outside working
+  hours”, suggests no events there and derives the visible hour range of day and week views from them. If the
+  default role lacks the permissions `sysCalendarSettingsGet` / `sysCalendarSettingsUpdate` (servers before
+  1.2), the card shows a hint about `STALWART_UPDATE_ROLE_PERMISSIONS=true`.
+- **Rooms and equipment** (`server/company/resources.ts`, `src/features/calendar/resource-field.tsx`):
+  Stalwart 1.2 keeps them as `x:Account` with `@type: "Resource"` (`kind: "room" | "equipment"`,
+  `booking: Automatic | Manual`, `Duration` in JMAP as milliseconds). `Principal/get` returns rooms as
+  `type: "location"` and equipment as `type: "resource"` (`crates/jmap/src/principal/get.rs`);
+  `Principal/getAvailability` works directly for them (`principal/availability.rs`). In the event they are
+  entered per RFC 8984 §4.4.6 with `kind: "location"` or `"resource"`; Stalwart answers invitations
+  automatically via iTIP, and managers (`delegateIds`) see the resource's calendar in their JMAP session.
+- **View:** on the desktop one row per attendee with bars across the day, the chosen time framed; on the
+  phone the status per attendee and a schedule with time running downward.
 
-## Wiederkehrende Termine
+## Recurring events { #wiederkehrende-termine }
 
-Eine Serie ist in Stalwart **ein** Termin mit `recurrenceRule` (JSCalendar, RFC 8984; Stalwart
-0.16 und 1.0 nehmen die Einzahl). Die Kalenderansichten fragen mit `expandRecurrences` ab und bekommen
-jeden einzelnen Termin mit eigener ID, `baseEventId` und `recurrenceId`. Seit Stalwart 1.0 darf
-eine solche Abfrage höchstens 365 Tage umfassen (`maxExpandedQueryDuration`); längere Zeiträume
-(Feiertage zweier Jahre, eine lange Serie teilen, Agenten) fragt `queryEvents` in Abschnitten ab.
-Die einzelnen Termine kommen mit `utcStart`/`utcEnd`, eine Serie mit `recurrenceOverrides`: beides
-zusammen lehnt Stalwart 1.0 ab (`src/jmap/calendar.ts`).
+In Stalwart a series is **one** event with `recurrenceRule` (JSCalendar, RFC 8984; Stalwart
+0.16 and 1.0 take the singular). The calendar views query with `expandRecurrences` and get every single
+occurrence with its own ID, `baseEventId` and `recurrenceId`. Since Stalwart 1.0 such a query may span at
+most 365 days (`maxExpandedQueryDuration`); `queryEvents` queries longer periods (two years of public
+holidays, splitting a long series, agents) in sections. The single occurrences come with `utcStart`/`utcEnd`,
+a series with `recurrenceOverrides`: Stalwart 1.0 rejects both together (`src/jmap/calendar.ts`).
 
-- **Nur dieser Termin**: Ändern oder Löschen über die ID des einzelnen Termins; Stalwart trägt das
-  in `recurrenceOverrides` der Serie ein (beim Löschen als `excluded`).
-- **Ganze Serie**: Ändern oder Löschen über die `baseEventId`. Wird dabei die Uhrzeit geändert,
-  verschiebt sich der Beginn der Serie um denselben Betrag.
-- **Dieser und alle folgenden** (`src/lib/series-split.ts`, `src/features/calendar/split-series.ts`):
-  Die Serie bekommt `until` eine Minute vor dem Termin (statt `count`), geänderte Termine ab dort
-  fallen aus `recurrenceOverrides`. Beim Ändern legt Kontext ab dem Termin eine neue Serie mit den
-  Angaben des Formulars an (neue `uid`); endete die alte nach einer Anzahl, bekommt die neue, was
-  davon übrig ist, damit es insgesamt so viele bleiben (ausgelassene und verschobene Termine
-  zählen mit, RFC 8984 §4.3.3). Die neue Serie wird zuerst angelegt, die alte erst danach beendet:
-  schlägt das Anlegen fehl, bleibt die alte ganz. Beides geht über `saveEvent`: Teilnehmer
-  bekommen die geänderte alte Serie und eine Einladung zur neuen, wie bei Outlook. Ist der Termin
-  der erste der Serie, ist das dasselbe wie „Alle Termine der Serie“.
-- Regeln, die das Formular nicht abbildet (etwa „letzter Freitag im Monat“ aus einem anderen
-  Programm), bleiben beim Speichern unverändert.
+- **This event only**: change or delete via the ID of the single occurrence; Stalwart records this in the
+  series' `recurrenceOverrides` (as `excluded` when deleting).
+- **Whole series**: change or delete via the `baseEventId`. If the time of day is changed, the start of the
+  series shifts by the same amount.
+- **This and all following** (`src/lib/series-split.ts`, `src/features/calendar/split-series.ts`):
+  the series gets `until` one minute before the occurrence (instead of `count`), and changed occurrences from
+  there on drop out of `recurrenceOverrides`. When changing, Kontext creates a new series from the occurrence
+  on with the form's details (new `uid`); if the old one ended after a number of occurrences, the new one gets
+  what is left of it, so that the total stays the same (skipped and moved occurrences count too, RFC 8984
+  §4.3.3). The new series is created first and the old one is ended only afterward: if creating fails, the
+  old one stays whole. Both go through `saveEvent`: attendees get the changed old series and an invitation to
+  the new one, as with Outlook. If the occurrence is the first of the series, this is the same as “All events
+  in the series”.
+- Rules the form cannot represent (such as “last Friday of the month” from another program) stay unchanged
+  on save.
 
-Ziehen im Wochenraster ändert immer nur den einen Termin.
+Dragging in the week grid always changes only that one occurrence.
 
-## Erinnerungen an Termine
+## Event reminders { #erinnerungen-an-termine }
 
-Jeder Termin hat höchstens eine Erinnerung, gespeichert als JSCalendar-Alert (RFC 8984 §4.5.2,
-in iCalendar ein `VALARM`): ein Abstand vor dem Beginn (`OffsetTrigger`, `relativeTo: "start"`)
-und `action` „display“ (Hinweis) oder „email“ (Mail). Mehr als eine bietet das Formular nicht an,
-weil Stalwart nur die erste Erinnerung eines Termins auslöst (`next_alarm` in
-`crates/groupware/src/calendar/alarm.rs`). Zur Wahl stehen „Zu Beginn“ bis „1 Woche vorher“; bei
-ganztägigen Terminen „Am Tag“ bis „1 Woche vorher“, jeweils um 9 Uhr (`src/lib/reminders.ts`).
-Erinnerungen aus anderen Programmen, die das Formular nicht abbildet (mehrere, nach dem Ende, zu
-einer festen Zeit), zeigt es als „Eigene“ und lässt sie beim Speichern unverändert. Neue Termine
-mit Uhrzeit erinnern 15 Minuten vorher per Hinweis, wie es Kontext früher für jeden Termin tat;
-Termine ohne Erinnerung erinnern nicht.
+Each event has at most one reminder, stored as a JSCalendar alert (RFC 8984 §4.5.2, in iCalendar a
+`VALARM`): an offset before the start (`OffsetTrigger`, `relativeTo: "start"`) and `action` “display”
+(notification) or “email” (mail). The form does not offer more than one because Stalwart only triggers the
+first reminder of an event (`next_alarm` in `crates/groupware/src/calendar/alarm.rs`). The choices range
+from “At the start” to “1 week before”; for all-day events from “On the day” to “1 week before”, each at
+9 am (`src/lib/reminders.ts`). Reminders from other programs that the form cannot represent (several, after
+the end, at a fixed time) are shown as “Own” and left unchanged on save. New events with a time remind
+15 minutes before by notification, as Kontext used to do for every event; events without a reminder do not
+remind.
 
-Beides löst Stalwart aus, auch wenn Kontext zu ist (`crates/services/src/task_manager/alarm.rs`):
+Stalwart triggers both, even when Kontext is closed (`crates/services/src/task_manager/alarm.rs`):
 
-- **Mail:** Stalwart schickt sie an die eigene Adresse, Absender „Stalwart Calendar“ (einstellbar
-  unter `x:CalendarAlarm`, `fromName`), mit seinem eigenen, englischen Text. Dafür braucht das
-  Konto die Berechtigung `calendarAlarmsSend`, die Benutzer in Stalwart von Haus aus haben.
-- **Hinweis:** Stalwart legt ein `calendarAlert` in den JMAP-Event-Stream
-  (`crates/jmap/src/api/event_source.rs`). Der Kontext-Server hört dort für jeden mit
-  Push-Anmeldung ohnehin auf neue Mails mit (`server/push/mail-watch.ts`, Typen
-  `Email,CalendarAlert`), holt den Termin und schickt den Push „Erinnerung: <Titel>“ mit Tag,
-  Uhrzeit und Ort (`server/push/reminders.ts`). Die offene App zeigt dieselbe Erinnerung selbst
-  (`src/features/notifications/announcements.ts`) unter demselben `tag`
-  (`reminder-<Konto>/<Termin>[/<Datum der Serie>]`), so erscheint sie nur einmal. Ein Klick öffnet
-  den Termin; weil die Ansichten einzelne Termine einer Serie mit eigener ID laden, sucht die
-  Kalenderseite auch über die ID des gespeicherten Termins und den Tag (`findLinkedEvent`).
+- **Email:** Stalwart sends it to your own address, sender “Stalwart Calendar” (configurable under
+  `x:CalendarAlarm`, `fromName`), with its own English text. For this the account needs the permission
+  `calendarAlarmsSend`, which users in Stalwart have by default.
+- **Notification:** Stalwart puts a `calendarAlert` into the JMAP event stream
+  (`crates/jmap/src/api/event_source.rs`). The Kontext server already listens there for new mail for everyone
+  with a push registration (`server/push/mail-watch.ts`, types `Email,CalendarAlert`), fetches the event and
+  sends the push “Reminder: <title>” with day, time and location (`server/push/reminders.ts`). The open app
+  shows the same reminder itself (`src/features/notifications/announcements.ts`) under the same `tag`
+  (`reminder-<Konto>/<Termin>[/<Datum der Serie>]`), so it appears only once. A click opens the event;
+  because the views load single occurrences of a series with their own ID, the calendar page also searches
+  via the ID of the stored event and the day (`findLinkedEvent`).
 
-Ganztägige Termine haben keine Zeitzone; Stalwart rechnet ihre Erinnerung in UTC aus
-(`next_alarm(now, Tz::Floating)`), Mail und Push kommen also um 10 Uhr (Sommerzeit 11 Uhr) statt
-um 9 Uhr. Erinnerungen an Termine in Kalendern gemeinsamer Postfächer bekommen alle, die das
-Postfach sehen.
+All-day events have no time zone; Stalwart computes their reminder in UTC
+(`next_alarm(now, Tz::Floating)`), so email and push arrive at 10 am (11 am in summer time) instead of
+9 am. Reminders for events in calendars of shared mailboxes go to everyone who sees the mailbox.
 
-## Feiertage
+## Public holidays { #feiertage }
 
-`src/lib/holidays.ts` rechnet die gesetzlichen Feiertage der 16 Bundesländer aus: die neun
-bundesweiten und je Land die eigenen (Heilige Drei Könige, Frauentag, Oster- und Pfingstsonntag
-in Brandenburg und Hessen, Fronleichnam, Mariä Himmelfahrt im Saarland, Weltkindertag,
-Reformationstag, Allerheiligen, Buß- und Bettag in Sachsen); Ostern nach Gauß. Tage, die nur manche Gemeinden
-feiern (Mariä Himmelfahrt in Bayern, Fronleichnam in Teilen Sachsens und Thüringens, das
-Augsburger Friedensfest), fehlen.
+`src/lib/holidays.ts` computes the statutory public holidays of the 16 German states: the nine nationwide
+ones and each state's own (Epiphany, International Women's Day, Easter Sunday and Whit Sunday in Brandenburg
+and Hesse, Corpus Christi, Assumption Day in Saarland, World Children's Day, Reformation Day, All Saints'
+Day, Day of Repentance and Prayer in Saxony); Easter by Gauss's method. Days that only some municipalities
+observe (Assumption Day in Bavaria, Corpus Christi in parts of Saxony and Thuringia, the Augsburg Peace
+Festival) are missing.
 
-Dieselbe Auswahl des Bundeslands steht in den Öffnungszeiten der Telefonie: Dort trägt der Knopf
-die Feiertage ab heute für etwa ein Jahr als geschlossene Tage ein (`comingHolidays`).
+The same choice of state is available in the telephony opening hours: there the button enters the public
+holidays from today for about a year as closed days (`comingHolidays`).
 
-„Feiertage eintragen“ (`src/features/calendar/holiday-queries.ts`) sucht im eigenen Konto den
-Kalender „Feiertage <Bundesland>“ oder legt ihn an, liest seine Termine des laufenden und des
-nächsten Jahres und legt die fehlenden (gleicher Tag, gleicher Name) mit einem
-`CalendarEvent/set` an: ganztägig (`showWithoutTime`, ohne Zeitzone), `freeBusyStatus: "free"`
-und ohne Einladungen (`sendSchedulingMessages: false`). Ein Abonnement, das sich selbst
-aktualisiert, ist das nicht; dafür steht der Kalender wie jeder andere in Stalwart und über
-CalDAV am Handy.
+“Add public holidays” (`src/features/calendar/holiday-queries.ts`) looks in your own account for the
+calendar “Feiertage <state>” or creates it, reads its events for the current and next year and creates the
+missing ones (same day, same name) with one `CalendarEvent/set`: all-day (`showWithoutTime`, without time
+zone), `freeBusyStatus: "free"` and without invitations (`sendSchedulingMessages: false`). This is not a
+subscription that updates itself; in return, the calendar sits in Stalwart like any other and reaches the
+phone via CalDAV.
 
-## Geburtstage
+## Birthdays { #geburtstage }
 
-Der Kalender „Geburtstage“ entsteht im Browser, nicht in Stalwart: `src/lib/birthdays.ts` liest
-aus den Kontakten aller Adressbücher, die man sieht (eigene, geteilte, die von info@ & Co.), den
-Jahrestag der Art `birth` (JSContact `anniversaries`, RFC 9553 §2.8.1) und macht daraus für die
-Tage der offenen Ansicht ganztägige, „freie“ Termine. Das Datum ist ein `PartialDate` mit oder
-ohne Jahr (aus einer vCard mit `BDAY:--0504` kommt keins) oder ein `Timestamp`, dessen Datum in
-UTC zählt. Ist das Jahr bekannt, steht das Alter, das die Person an dem Tag wird, hinter dem
-Namen („Petra Keller (52)“), und vor dem Geburtsjahr erscheint nichts; ohne Jahr nur der Name.
-Wer am 29. Februar Geburtstag hat, steht in Jahren ohne diesen Tag am 28. Februar. Steht dieselbe
-Person in zwei Adressbüchern, erscheint sie einmal (gleicher Name am gleichen Tag, Groß- und
-Kleinschreibung und Leerzeichen zählen nicht).
+The “Birthdays” calendar is created in the browser, not in Stalwart: `src/lib/birthdays.ts` reads the
+anniversary of kind `birth` (JSContact `anniversaries`, RFC 9553 §2.8.1) from the contacts of all address
+books you can see (your own, shared ones, those of info@ & co.) and turns it into all-day, “free” events for
+the days of the open view. The date is a `PartialDate` with or without a year (a vCard with `BDAY:--0504`
+yields none) or a `Timestamp` whose date counts in UTC. If the year is known, the age the person turns on
+that day follows the name (“Petra Keller (52)”), and nothing appears before the year of birth; without a
+year, just the name. Someone born on 29 February appears on 28 February in years without that day. If the
+same person is in two address books, they appear once (same name on the same day; case and spaces do not
+count).
 
-Warum kein Kalender auf dem Server: Ein angelegter Kalender müsste jedes Mal nachgezogen werden,
-wenn sich ein Kontakt ändert, und wäre je Konto ein Stapel Termine mehr. Im Browser ist er immer
-so aktuell wie die Kontakte, braucht keinen Speicher und kann nichts verfälschen; dafür steht er
-nicht über CalDAV am Handy und zählt nicht für die Verfügbarkeit. Die Termine tragen den Kontakt
-mit (`contact`), ein Klick öffnet ihn (`src/features/calendar/event-link.tsx`) statt eines
-Termins. Ein- und ausblenden geht wie bei den Aufgaben über die ausgeblendeten Kalender im Browser
-(Schlüssel `birthdays`, `src/features/calendar/hidden-calendars.ts`).
+Why not a calendar on the server: a created calendar would have to be updated every time a contact changes,
+and would be another pile of events per account. In the browser it is always as current as the contacts,
+needs no storage and cannot get anything wrong; in return it does not reach the phone via CalDAV and does
+not count for availability. The events carry the contact (`contact`); a click opens it
+(`src/features/calendar/event-link.tsx`) instead of an event. Showing and hiding works as for tasks, via the
+hidden calendars in the browser (key `birthdays`, `src/features/calendar/hidden-calendars.ts`).
 
-## Kalender abonnieren
+## Subscribing to calendars { #kalender-abonnieren }
 
-Stalwart kennt keine abonnierten Kalender (JMAP Calendars hat keine), darum holt der
-Kontext-Server die Datei (`server/subscriptions/`) und schreibt sie mit seinem Schlüssel
-(`impersonate`) in einen eigenen Kalender im Konto der Person, mit `includeInAvailability: "none"`.
-Das Abo selbst (Adresse, Kalender, Stand) steht in der Tabelle `calendar_subscription`.
+Stalwart has no subscribed calendars (JMAP Calendars has none), so the Kontext server fetches the file
+(`server/subscriptions/`) and writes it with its key (`impersonate`) into a separate calendar in the person's
+account, with `includeInAvailability: "none"`. The subscription itself (address, calendar, state) is stored
+in the table `calendar_subscription`.
 
-- **Abrufen** (`fetch-calendar.ts`): `webcal://` gilt als `https://`; nur https im Internet
-  (`internet-host.ts`), verbunden wird mit genau der geprüften Adresse (`pinned-get.ts`, kein
-  DNS-Rebinding), Weiterleitungen von Hand und jede geprüft, höchstens 5 MB und 15 Sekunden,
-  und die Antwort muss mit `BEGIN:VCALENDAR` beginnen. So lässt sich der Server nicht auf Stalwart,
-  die Metadaten der Cloud oder andere Rechner im Netz lenken. Beim Anlegen holt der Server die
-  Datei zuerst: Eine falsche Adresse meldet er sofort, und es entsteht nichts.
-- **Lesen:** `CalendarEvent/parse` (wie beim Umzug). Geänderte Termine einer Serie sortiert
-  Stalwart selbst in `recurrenceOverrides` der Serie ein. Als eigener Eintrag (das Datum nur unter
-  `iCalendar.properties`, `recurrence-id`) kommt einer nur, wenn seine Serie nicht in der Datei
-  steht; dann übernimmt Kontext ihn als einzelnen Termin (`sync-plan.ts`).
-- **Abgleichen:** je `uid` ein Termin. Neu angelegt, was dazukam; gelöscht, was die Datei nicht
-  mehr hat; geändert, was sich seit dem letzten Schreiben geändert hat. Verglichen wird mit dem
-  Fingerabdruck dessen, was Kontext zuletzt geschrieben hat (`written` je Abo), nicht mit dem, was
-  Stalwart zurückgibt – Stalwart ergänzt Standardwerte, sonst sähe jeder Termin bei jedem Lauf
-  geändert aus. Eine Änderung setzt alles, was die Datei nicht mehr hat (Beschreibung, Ort, …),
-  auf `null`, denn Stalwart behält, was ein Patch auslässt. Ohne Einladungen
+- **Fetching** (`fetch-calendar.ts`): `webcal://` counts as `https://`; only https on the internet
+  (`internet-host.ts`); the connection goes to exactly the checked address (`pinned-get.ts`, no
+  DNS rebinding), redirects are followed by hand and each one is checked, at most 5 MB and 15 seconds,
+  and the response must start with `BEGIN:VCALENDAR`. This way the server cannot be pointed at Stalwart,
+  the cloud's metadata or other machines on the network. When creating, the server fetches the file first:
+  it reports a wrong address right away, and nothing is created.
+- **Reading:** `CalendarEvent/parse` (as in migration). Stalwart sorts changed occurrences of a series into
+  the series' `recurrenceOverrides` itself. One only comes as a separate entry (the date only under
+  `iCalendar.properties`, `recurrence-id`) if its series is not in the file; then Kontext takes it over as a
+  single event (`sync-plan.ts`).
+- **Syncing:** one event per `uid`. What was added is created; what the file no longer has is deleted; what
+  has changed since the last write is changed. The comparison is with the fingerprint of what Kontext last
+  wrote (`written` per subscription), not with what Stalwart returns – Stalwart adds default values, otherwise
+  every event would look changed on every run. A change sets everything the file no longer has (description,
+  location, …) to `null`, because Stalwart keeps whatever a patch leaves out. Without invitations
   (`sendSchedulingMessages: false`).
-- **Wann:** beim Anlegen, auf „Jetzt aktualisieren“ und alle sechs Stunden (geprüft alle
-  15 Minuten, ein Abo nach dem anderen; je Abo läuft nur ein Lauf zur Zeit, sonst entstünden
-  Termine doppelt). Fehler stehen am Abo, ein fehlerhaftes Abo hält die anderen nicht auf. Löscht jemand den Kalender wie
-  jeden anderen, endet das Abo beim nächsten Lauf; „Abo beenden“ löscht den Kalender mit.
-  Höchstens 20 Abos je Person; ohne `STALWART_ADMIN_KEY` gibt es keine.
+- **When:** on creation, on “Update now” and every six hours (checked every 15 minutes, one subscription
+  after another; only one run at a time per subscription, otherwise events would be created twice). Errors
+  are shown on the subscription; a failing subscription does not hold up the others. If someone deletes the
+  calendar like any other, the subscription ends on the next run; “End subscription” deletes the calendar too.
+  At most 20 subscriptions per person; without `STALWART_ADMIN_KEY` there are none.
 
-## Termine aus einer Datei
+## Events from a file { #termine-aus-einer-datei }
 
-„Aus Datei übernehmen“ (`src/features/calendar/ics-import.tsx`) läuft ganz im Browser mit dem
-Token der Person, ohne Schlüssel des Servers:
+“Import from a file” (`src/features/calendar/ics-import.tsx`) runs entirely in the browser with the person's
+token, without the server's key:
 
-- **Lesen:** Die Datei geht per Upload als Blob ins eigene Konto, `CalendarEvent/parse` macht
-  daraus JSCalendar (`src/jmap/ics-import.ts`) – derselbe Parser wie beim Umzug und beim Abo,
-  kein eigener. Geänderte Termine einer Serie stehen danach schon in ihren `recurrenceOverrides`;
-  einer ohne seine Serie wird ein Termin für sich (`src/lib/ics-import.ts`). Ein Termin ohne UID
-  bekommt eine aus seinem Inhalt, damit ein zweites Übernehmen ihn wiedererkennt.
-- **Vergleichen:** Stalwart erlaubt eine UID nur einmal je Konto, nicht je Kalender
-  (`crates/jmap/src/calendar_event/mod.rs`, `assert_is_unique_uid`). Darum zählt als „schon
-  vorhanden“, was im Zielkonto irgendwo dieselbe UID hat; steht sie in einem Kalender, den die
-  Person nicht sieht, lehnt Stalwart das Anlegen ab, und auch das zählt als vorhanden.
-- **Schreiben:** `CalendarEvent/set` im Konto des Zielkalenders, je 100 Termine, mit
-  `sendSchedulingMessages: false`. `method` (Googles Export trägt `METHOD:PUBLISH`) fällt weg:
-  Stalwart lehnt es beim Anlegen als unveränderlich ab (`crates/jmap/src/calendar_event/set.rs`).
-  Dieselbe Vorbereitung (`prepareEvent`) nutzt der Umzug.
+- **Reading:** the file is uploaded as a blob into your own account, and `CalendarEvent/parse` turns it into
+  JSCalendar (`src/jmap/ics-import.ts`) – the same parser as for migration and subscriptions, not a separate
+  one. Changed occurrences of a series are then already in its `recurrenceOverrides`; one without its series
+  becomes an event of its own (`src/lib/ics-import.ts`). An event without a UID gets one derived from its
+  content, so that importing a second time recognizes it.
+- **Comparing:** Stalwart allows a UID only once per account, not per calendar
+  (`crates/jmap/src/calendar_event/mod.rs`, `assert_is_unique_uid`). So anything that has the same UID
+  anywhere in the target account counts as “already there”; if it is in a calendar the person cannot see,
+  Stalwart rejects the creation, and that also counts as already there.
+- **Writing:** `CalendarEvent/set` in the account of the target calendar, 100 events at a time, with
+  `sendSchedulingMessages: false`. `method` (Google's export carries `METHOD:PUBLISH`) is dropped:
+  Stalwart rejects it on creation as immutable (`crates/jmap/src/calendar_event/set.rs`).
+  Migration uses the same preparation (`prepareEvent`).
 
-## Orte im Termin
+## Locations in events { #orte-im-termin }
 
-Das Feld „Ort“ (`src/features/calendar/place-field.tsx`) schlägt beim Tippen Orte vor, wie das
-Feld „Teilnehmer“: Pfeiltasten, Enter, Escape schließt die Liste und nicht den Termin. Freier
-Text bleibt, wie er ist; ein Vorschlag schreibt eine einzeilige Adresse ins Feld (JSCalendar
-`locations`, RFC 8984 – nur der Name, wie bisher).
+While you type, the “Location” field (`src/features/calendar/place-field.tsx`) suggests places, like the
+“Attendees” field: arrow keys, Enter; Escape closes the list and not the event. Free text stays as it is; a
+suggestion writes a single-line address into the field (JSCalendar `locations`, RFC 8984 – only the name, as
+before).
 
-- **Woher:** Die App fragt nach einer kurzen Tipp-Pause (ab drei Buchstaben) den Kontext-Server,
-  `GET /api/places?q=…` (`server/places/routes.ts`, nur angemeldet). Der fragt
-  [Photon](https://github.com/komoot/photon), komoots Ortssuche auf OpenStreetMap
-  (`https://photon.komoot.io/api/?q=…&limit=5&lang=de`), mit eigenem User-Agent, vier Sekunden
-  Zeit und höchstens 120 Zeichen. Aus der GeoJSON-Antwort macht `server/places/places.ts` die
-  Zeile „Name, Straße Hausnummer, PLZ Ort“ (ohne Doppeltes, das Land nur außerhalb Deutschlands).
-  Antwortet Photon nicht oder Unsinn, gibt es keine Vorschläge – das Feld bleibt ein Textfeld.
-- **Datenschutz:** Der Browser spricht nur mit Kontext (`connect-src 'self'` bleibt), die
-  IP-Adresse der Leute geht nicht an komoot. Der getippte Ort aber geht vom Kontext-Server an
-  Photon – mit der IP des Servers. Wer das nicht will, setzt `PLACES_URL=` (leer: keine
-  Vorschläge) oder betreibt ein eigenes Photon und trägt dessen `/api/` ein
-  ([Installation](installation.md#ortsvorschlage)).
-- **In Karten öffnen** (`src/lib/maps.ts`): ein einfacher Link, keine Karte und keine
-  Kartenbibliothek in der App. Auf iPhone, iPad und Mac `https://maps.apple.com/?q=…`, sonst
-  `https://www.google.com/maps/search/?api=1&query=…`; am Handy öffnen beide die Karten-App.
-  Für Besprechungslinks und andere Web-Adressen im Ort gibt es ihn nicht.
+- **Where from:** after a short typing pause (from three letters on) the app asks the Kontext server,
+  `GET /api/places?q=…` (`server/places/routes.ts`, signed in only). It asks
+  [Photon](https://github.com/komoot/photon), komoot's place search on OpenStreetMap
+  (`https://photon.komoot.io/api/?q=…&limit=5&lang=de`), with its own user agent, a four-second timeout and
+  at most 120 characters. From the GeoJSON response, `server/places/places.ts` builds the line “name, street
+  house number, postal code city” (without duplicates, the country only outside Germany).
+  If Photon does not answer or answers nonsense, there are no suggestions – the field stays a text field.
+- **Privacy:** the browser only talks to Kontext (`connect-src 'self'` stays), so people's IP addresses do
+  not go to komoot. The typed place, however, goes from the Kontext server to Photon – with the server's IP.
+  If you do not want that, set `PLACES_URL=` (empty: no suggestions) or run your own Photon and enter its
+  `/api/` ([Installation](installation.md#ortsvorschlage)).
+- **Open in Maps** (`src/lib/maps.ts`): a plain link, no map and no map library in the app. On iPhone, iPad
+  and Mac `https://maps.apple.com/?q=…`, otherwise
+  `https://www.google.com/maps/search/?api=1&query=…`; on the phone both open the maps app.
+  It is not offered for meeting links and other web addresses in the location.
 
-## Einladungen
+## Invitations { #einladungen }
 
-Einladungen verschickt Kontext selbst, nicht Stalwart. Stalwarts eigene Mail (iMIP,
-`crates/services/src/task_manager/imip.rs`) trägt sein Logo und Knöpfe auf
-`https://<STALWART_HOSTNAME>/calendar/rsvp` (`crates/common/src/config/groupware.rs`); dort
-antwortet Caddy und nicht Stalwart, und eigene Vorlagen und Logos kann nur die Enterprise-Edition
-(`crates/common/src/enterprise/config.rs`). Deshalb bleibt in Stalwart unter
-`x:CalendarScheduling` **`httpRsvpEnable` aus**, das Scheduling selbst (`enable`) aber an: Es
-liest die Antworten (REPLY), die zurückkommen.
+Kontext sends invitations itself, not Stalwart. Stalwart's own mail (iMIP,
+`crates/services/src/task_manager/imip.rs`) carries its logo and buttons pointing to
+`https://<STALWART_HOSTNAME>/calendar/rsvp` (`crates/common/src/config/groupware.rs`); Caddy answers there,
+not Stalwart, and only the Enterprise Edition supports custom templates and logos
+(`crates/common/src/enterprise/config.rs`). That is why in Stalwart under
+`x:CalendarScheduling` **`httpRsvpEnable` stays off**, but scheduling itself (`enable`) stays on: it reads
+the replies (REPLY) that come back.
 
-**Senden** (`src/jmap/invitations.ts`): Ein Termin mit Teilnehmern geht mit
-`sendSchedulingMessages: false` an Stalwart. Danach vergleicht die App den gespeicherten Termin
-vorher und nachher (`src/lib/invitation-plan.ts`) und schickt jedem Teilnehmer eine eigene Mail
-vom Organisator – wie aus dem Fenster „Neue Mail“, mit `Email/import` und `EmailSubmission/set`,
-die Kopie liegt in „Gesendet“:
+**Sending** (`src/jmap/invitations.ts`): an event with attendees goes to Stalwart with
+`sendSchedulingMessages: false`. Afterward the app compares the stored event before and after
+(`src/lib/invitation-plan.ts`) and sends each attendee a separate mail from the organizer – as from the
+“New mail” window, with `Email/import` and `EmailSubmission/set`; the copy is in “Sent”:
 
-| Was                                     | Wer bekommt was                               | iCalendar                       |
+| What                                    | Who gets what                                 | iCalendar                       |
 | --------------------------------------- | --------------------------------------------- | ------------------------------- |
-| neuer Termin                            | alle: „… lädt dich ein“                       | `METHOD:REQUEST`                |
-| Zeit, Ort, Titel, Notiz, Serie geändert | alle außer denen, die abgesagt haben: „… hat den Termin geändert“ | `REQUEST`, `SEQUENCE` + 1 |
-| neuer Teilnehmer                        | er: die Einladung                             | `REQUEST`, `SEQUENCE` + 1       |
-| Teilnehmer entfernt                     | er: „… hat dich ausgeladen“                   | `CANCEL` nur mit ihm, `SEQUENCE` + 1 |
-| Termin gelöscht                         | alle: „… hat den Termin abgesagt“             | `CANCEL`, `STATUS:CANCELLED`    |
+| new event                               | everyone: “… is inviting you”                 | `METHOD:REQUEST`                |
+| time, location, title, note, series changed | everyone except those who declined: “… changed the event” | `REQUEST`, `SEQUENCE` + 1 |
+| new attendee                            | them: the invitation                          | `REQUEST`, `SEQUENCE` + 1       |
+| attendee removed                        | them: “… removed you from this event”         | `CANCEL` only with them, `SEQUENCE` + 1 |
+| event deleted                           | everyone: “… canceled the event”              | `CANCEL`, `STATUS:CANCELLED`    |
 
-Antworten oder wer sonst kommt, zählen nicht als Änderung; vergangene Termine bekommen keine Mail
-(wie Stalwarts `EventInPast`). Kontext sendet nur, wenn man als Organisator senden darf (eine
-Identität mit dessen Adresse im Konto des Kalenders); ändert man einen Termin im geteilten Kalender
-einer Kollegin, die ihn organisiert, schickt weiter Stalwart. Zusagen im eigenen Kalender gehen
-wie bisher über Stalwart (REPLY an den Organisator), seit Stalwart 1.1.0 auch bei Terminen, die
-Kontext aus einer Mail ohne Scheduling eingetragen hat (`itip_unscheduled_update` in
-`crates/groupware/src/scheduling/event_create.rs`); vorher ging dort keine Antwort hinaus.
+Replies, or who else is coming, do not count as a change; past events get no mail
+(like Stalwart's `EventInPast`). Kontext only sends if you may send as the organizer (an
+identity with their address in the calendar's account); if you change an event in the shared calendar of a
+colleague who organizes it, Stalwart keeps sending. Accepting in your own calendar goes through Stalwart as
+before (REPLY to the organizer), since Stalwart 1.1.0 also for events that Kontext entered from a mail
+without scheduling (`itip_unscheduled_update` in
+`crates/groupware/src/scheduling/event_create.rs`); before that, no reply went out there.
 
-**Wer einlädt** (`organizerFor` in `src/lib/event-form.ts`): Ein Termin behält seinen
-Organisator. Ein neuer im Kalender eines gemeinsamen Postfachs bekommt dessen Adresse, sonst die
-des Benutzers. Stalwart plant einen Termin mit den Adressen des Kontos, in dem er liegt
-(`account_info.addresses()` in `crates/jmap/src/calendar_event/set.rs`), und die Mitglieder
-haben die Identität von info@; so geht die Einladung von info@ hinaus und die Antworten kommen
-dorthin. JMAPs `ParticipantIdentity` hilft dafür nicht: Stalwart liefert und ändert dort nur die
-eigenen Adressen des Benutzers (`crates/jmap/src/participant_identity/get.rs` liest
-`access_token.account_id()`, `set.rs` lehnt ein fremdes Konto ab).
+**Who invites** (`organizerFor` in `src/lib/event-form.ts`): an event keeps its organizer. A new one in the
+calendar of a shared mailbox gets that mailbox's address, otherwise the user's. Stalwart schedules an event
+with the addresses of the account it is in (`account_info.addresses()` in
+`crates/jmap/src/calendar_event/set.rs`), and the members have the info@ identity; so the invitation goes out
+from info@ and the replies come back there. JMAP's `ParticipantIdentity` does not help with this: Stalwart
+only returns and changes the user's own addresses there (`crates/jmap/src/participant_identity/get.rs` reads
+`access_token.account_id()`, `set.rs` rejects another account).
 
-**Die Mail** (`src/lib/invitation-mail.ts`): HTML im Kontext-Look (Zinc-Farben, Tabellen und
-Inline-Styles für Mailprogramme), dieselben Angaben als Text, und das iCalendar zweimal – als
-`text/calendar; method=…` in `multipart/alternative`, damit Gmail, Outlook und Apple ihre eigenen
-Knöpfe zeigen (RFC 6047), und als `invite.ics`. Das iCalendar baut `src/lib/itip.ts` aus dem
-JSCalendar-Termin, den Stalwart liefert: JMAP kennt keinen Export (in
-`crates/jmap-proto/src/request/method.rs` gibt es nur `CalendarEvent/parse`, die andere Richtung,
-und ein Termin hat keine `blobId`). Es enthält `UID`, `SEQUENCE`, `ORGANIZER`, jeden Teilnehmer als
-`ATTENDEE;PARTSTAT=…;RSVP=TRUE`, Serien mit `RRULE`, `EXDATE` und einem `VEVENT` je geänderten
-Termin (`RECURRENCE-ID`), Ganztägiges als `VALUE=DATE` und für die Zeitzone ein `VTIMEZONE`
-(`src/lib/ical-zone.ts`, aus den Zeitzonendaten des Browsers, mit jährlicher Regel, wo sie
-passt; sonst – Israel, Ägypten, Chile, Marokko – jede Umstellung bis zum Ende der Serie, bei
-einer Serie ohne Ende zehn Jahre), und die Regel einer Serie mit allem, was andere Programme schreiben (`BYSETPOS`,
-`BYMONTH` …). Wer `SEQUENCE` hochzählt, ist Kontext: Bei einer Änderung und wenn Teilnehmer dazukommen
-oder gehen, schreibt die App `sequence` + 1 in den Termin – wer ausgeladen wurde und wieder
-eingeladen wird, bekäme sonst eine Einladung unter der Nummer seiner Absage, und Stalwart wie
-andere Programme verwerfen sie (`OutOfSequence`). Dieselben `VEVENT`s ergeben den Export eines
-ganzen Kalenders (`toCalendarFile`, ohne `METHOD`, jede Zeitzone einmal): `CalendarEvent/query`
-mit `inCalendar` ohne `expandRecurrences` liefert jede Serie einmal. Ein Download über CalDAV
-gäbe es nicht – Stalwart beantwortet `GET` auf eine Kalender-Sammlung mit 405
+**The mail** (`src/lib/invitation-mail.ts`): HTML in the Kontext look (zinc colors, tables and
+inline styles for mail programs), the same details as plain text, and the iCalendar twice – as
+`text/calendar; method=…` in `multipart/alternative`, so that Gmail, Outlook and Apple show their own
+buttons (RFC 6047), and as `invite.ics`. `src/lib/itip.ts` builds the iCalendar from the
+JSCalendar event Stalwart returns: JMAP has no export (in
+`crates/jmap-proto/src/request/method.rs` there is only `CalendarEvent/parse`, the other direction,
+and an event has no `blobId`). It contains `UID`, `SEQUENCE`, `ORGANIZER`, each attendee as
+`ATTENDEE;PARTSTAT=…;RSVP=TRUE`, series with `RRULE`, `EXDATE` and one `VEVENT` per changed
+occurrence (`RECURRENCE-ID`), all-day events as `VALUE=DATE` and a `VTIMEZONE` for the time zone
+(`src/lib/ical-zone.ts`, from the browser's time zone data, with a yearly rule where it fits; otherwise –
+Israel, Egypt, Chile, Morocco – every transition until the end of the series, for a series without an end
+ten years), and the rule of a series with everything other programs write (`BYSETPOS`,
+`BYMONTH` …). Kontext is the one that increments `SEQUENCE`: on a change and when attendees join
+or leave, the app writes `sequence` + 1 into the event – otherwise someone who was removed and invited
+again would get an invitation under the number of their cancellation, and Stalwart as well as
+other programs discard it (`OutOfSequence`). The same `VEVENT`s make up the export of a
+whole calendar (`toCalendarFile`, without `METHOD`, each time zone once): `CalendarEvent/query`
+with `inCalendar` and without `expandRecurrences` returns each series once. A download via CalDAV
+would not be possible – Stalwart answers `GET` on a calendar collection with 405
 (`crates/dav/src/calendar/get.rs`).
 
-**Kollegen auf demselben Server** bekommen dieselbe Mail. Stalwart liest den `text/calendar`-Teil
-jeder Mail, die es zustellt, wenn der Absender angemeldet war (`crates/email/src/message/ingest.rs`,
-`itip_ingest`), und trägt den Termin in ihren Kalender ein – genau so kamen auch Stalwarts eigene
-Einladungen an. Sie sagen dann im Kalender zu wie bisher.
+**Colleagues on the same server** get the same mail. Stalwart reads the `text/calendar` part
+of every mail it delivers if the sender was signed in (`crates/email/src/message/ingest.rs`,
+`itip_ingest`), and enters the event into their calendar – exactly how Stalwart's own invitations used
+to arrive. They then accept in the calendar as before.
 
-**Ja / Nein / Vielleicht** in der Mail führen auf `/rsvp?t=<token>&r=<antwort>` – eine Seite von
-Kontext ohne Anmeldung (`src/features/calendar/rsvp-page.tsx`). Den Token signiert der Server
-(`/api/invitations/links`, nur für den Organisator, der den Termin mit dem eigenen Token lesen
-kann): HMAC-SHA-256 mit einem aus `BETTER_AUTH_SECRET` abgeleiteten Schlüssel, für ein Konto,
-einen Termin, dessen UID und einen Teilnehmer, gültig bis 60 Tage nach dem Termin (bei Serien nach
-dem letzten, ohne Ende gut ein Jahr; `server/invitations/`). Die Seite zeigt den Termin und trägt
-die Antwort mit dem Schlüssel des Servers (`STALWART_ADMIN_KEY`, `impersonate` wie die
-Firmenverwaltung) als `participationStatus` beim Organisator ein, bei Kollegen auch in ihrer
-eigenen Kopie; danach steht „Du hast zugesagt.“, und die Antwort lässt sich ändern. Die Antwort
-schickt die Seite, nicht schon das Öffnen des Links – ein Virenscanner, der Links in Mails
-aufruft, sagt so nichts zu. Versuche zählen je Adresse wie das Anmelden (`SIGN_IN_PER_MINUTE`).
-Ohne `STALWART_ADMIN_KEY` gehen die Einladungen ohne diese Knöpfe hinaus.
+**Yes / No / Maybe** in the mail lead to `/rsvp?t=<token>&r=<antwort>` – a Kontext page without
+sign-in (`src/features/calendar/rsvp-page.tsx`). The server signs the token
+(`/api/invitations/links`, only for the organizer, who can read the event with their own token):
+HMAC-SHA-256 with a key derived from `BETTER_AUTH_SECRET`, for one account, one event, its UID and one
+attendee, valid until 60 days after the event (for series after the last occurrence, without an end a good
+year; `server/invitations/`). The page shows the event and enters the answer with the server's key
+(`STALWART_ADMIN_KEY`, `impersonate` like the company admin) as `participationStatus` at the organizer's,
+and for colleagues also in their own copy; afterward it says “You accepted.”, and the answer can be changed.
+The page sends the answer, not merely opening the link – so a virus scanner that opens links in mails does
+not accept anything. Attempts are counted per address like sign-ins (`SIGN_IN_PER_MINUTE`).
+Without `STALWART_ADMIN_KEY` the invitations go out without these buttons.
 
-**Mailprogramme und Handys** (CalDAV) bleiben bei Stalwarts Scheduling: Wer am iPhone einlädt,
-verschickt Stalwarts Mail.
+**Mail programs and phones** (CalDAV) stay with Stalwart's scheduling: whoever invites from an iPhone
+sends Stalwart's mail.
 
-### Einladungen in der Mail
+### Invitations in mail { #einladungen-in-der-mail }
 
-Eine Mail mit Einladung trägt das iCalendar-Objekt als `text/calendar; method=…` (RFC 6047) oder
-als `.ics`-Datei. Die Leiste über dem Text (`src/features/mail/invitation-bar.tsx`) lässt es von
-Stalwart lesen (`CalendarEvent/parse`, das JSCalendar mit der iTIP-Methode in `method` liefert)
-und sucht im Konto der Mail den Termin mit derselben `uid` (`CalendarEvent/query`). Was sie zeigt,
-entscheidet `src/lib/mail-invitation.ts`: Bei `request` Zusagen / Vielleicht / Absagen (mit der
-bisherigen Antwort, aus dem Kalender, wenn der Termin dort steht) und „In den Kalender“; bei
-`cancel` „Aus dem Kalender entfernen“ (sagt der Organisator nur einen Tag einer Serie ab, trägt
-das `RECURRENCE-ID` und Kontext nimmt nur diesen Tag heraus, als Ausnahme in
-`recurrenceOverrides`; steht im Kalender eine höhere `SEQUENCE` als in der Absage, hat der
-Organisator danach neu eingeladen, und der Knopf fehlt); bei `publish` oder einer `.ics` ohne Methode nur „In den
-Kalender“. Eigene Einladungen und Antworten (`reply`) zeigen nichts, die trägt Stalwart selbst
-ein. Der unbenannte `text/calendar`-Teil steht nicht mehr als Anhang da.
+A mail with an invitation carries the iCalendar object as `text/calendar; method=…` (RFC 6047) or
+as an `.ics` file. The bar above the text (`src/features/mail/invitation-bar.tsx`) has Stalwart read it
+(`CalendarEvent/parse`, which returns JSCalendar with the iTIP method in `method`) and looks in the mail's
+account for the event with the same `uid` (`CalendarEvent/query`). What it shows is decided by
+`src/lib/mail-invitation.ts`: for `request`, Accept / Maybe / Decline (with the previous answer, from the
+calendar if the event is there) and “Add to calendar”; for `cancel`, “Remove from calendar” (if the
+organizer cancels only one day of a series, the cancellation carries `RECURRENCE-ID` and Kontext removes only
+that day, as an exception in `recurrenceOverrides`; if the calendar has a higher `SEQUENCE` than the
+cancellation, the organizer has invited again since, and the button is missing); for `publish` or an `.ics`
+without a method, only “Add to calendar”. Your own invitations and replies (`reply`) show nothing; Stalwart
+enters those itself. The unnamed `text/calendar` part is no longer shown as an attachment.
 
-Stalwart trägt eine Einladung von außen nur selbst ein, wenn DMARC passt **und** der Absender in
-den Kontakten steht oder `autoAddInvitations` an ist (`itip_ingest` in
-`crates/groupware/src/calendar/itip.rs`, `crates/email/src/message/ingest.rs`). Sonst legt
-Kontext den Termin an. Die **Antwort schickt Kontext selbst** (`src/jmap/mail-invitations.ts`):
-Bis Stalwart 1.0.3 galt eine Änderung an einem Termin, den der Teilnehmer über JMAP angelegt hat
-(ohne `schedule_tag`), als neuer Termin, für den nur der Organisator senden darf (`itip_create`
-und `NotOrganizer` in `crates/jmap/src/calendar_event/set.rs`). Seit 1.1.0 schickte Stalwart die
-Antwort dafür selbst (`itip_unscheduled_update`), aber englisch („Accepted: … at 10:00 AM“), ohne
-Kopie in „Gesendet“ und nicht von der gewählten Identität – wie bei den Einladungen bleibt es
-darum bei Kontexts eigener Mail. Kontext schreibt die Antwort mit
-`sendSchedulingMessages: false` in den Termin (trägt die Mail eine neuere Fassung, also eine
-höhere `SEQUENCE`, übernimmt er sie dabei ganz) und schickt danach eine Mail an den Organisator –
-von der Identität mit der eigenen Adresse unter den Eingeladenen, mit einer Zeile Text und dem
-iTIP-`REPLY` als `text/calendar; method=REPLY` (`src/lib/invitation-reply.ts`; nur UID, SEQUENCE,
-ORGANIZER und das eigene ATTENDEE mit PARTSTAT, RFC 5546 §3.2.3), Betreff wie bei Outlook
-(„Angenommen: …“). Die Kopie liegt in „Gesendet“. Hat der Organisator `RSVP=FALSE` gesetzt, geht
-keine Antwort hinaus. So gilt es auch für Termine, die Stalwart selbst eingetragen hat: Es schickt
-dann nicht noch eine zweite Antwort.
+Stalwart only enters an invitation from outside by itself if DMARC passes **and** the sender is in the
+contacts or `autoAddInvitations` is on (`itip_ingest` in
+`crates/groupware/src/calendar/itip.rs`, `crates/email/src/message/ingest.rs`). Otherwise Kontext creates
+the event. **Kontext sends the reply itself** (`src/jmap/mail-invitations.ts`):
+up to Stalwart 1.0.3, a change to an event that the attendee had created via JMAP (without `schedule_tag`)
+counted as a new event, for which only the organizer may send (`itip_create`
+and `NotOrganizer` in `crates/jmap/src/calendar_event/set.rs`). Since 1.1.0 Stalwart has sent the reply
+for this itself (`itip_unscheduled_update`), but in English (“Accepted: … at 10:00 AM”), without a
+copy in “Sent” and not from the chosen identity – so, as with invitations, Kontext sticks with its own
+mail. Kontext writes the answer into the event with
+`sendSchedulingMessages: false` (if the mail carries a newer version, that is a higher `SEQUENCE`, it takes
+it over completely in the process) and then sends a mail to the organizer –
+from the identity with your own address among the invitees, with one line of text and the
+iTIP `REPLY` as `text/calendar; method=REPLY` (`src/lib/invitation-reply.ts`; only UID, SEQUENCE,
+ORGANIZER and your own ATTENDEE with PARTSTAT, RFC 5546 §3.2.3), subject as with Outlook
+(“Accepted: …”). The copy is in “Sent”. If the organizer has set `RSVP=FALSE`, no reply goes out. This also
+applies to events Stalwart entered itself: it then does not send a second reply.
 
-## Logo und Vorlagen
+## Logo and templates { #logo-und-vorlagen }
 
-Nur mit Stalwart Enterprise (`server/company/branding.ts`, in der Firmenverwaltung
-`src/features/company/branding-section.tsx`; ohne Lizenz fehlt der Eintrag, und die Routen unter
-`/api/company/branding` antworten 403). Stalwart verschickt selbst die Erinnerung per Mail und
-seine Mails zu Einladungen (CalDAV, Antworten aus dem Kalender, siehe [Einladungen](#einladungen)).
-Beide tragen ein Logo (als `cid:`-Bild in der Mail) und folgen einer HTML-Vorlage; eigene gibt es
-nur mit Enterprise (`template_calendar_alarm`, `template_scheduling_email` und `logo` in
-`crates/common/src/enterprise/mod.rs` von stalwartlabs/stalwart v1.1.0). Kontext hält davon
-nichts selbst, alles liegt in Stalwart:
+Only with Stalwart Enterprise (`server/company/branding.ts`, in the company admin
+`src/features/company/branding-section.tsx`; without a license the entry is missing, and the routes under
+`/api/company/branding` answer 403). Stalwart itself sends the email reminder and
+its emails about invitations (CalDAV, replies from the calendar, see [Invitations](#einladungen)).
+Both carry a logo (as a `cid:` image in the email) and follow an HTML template; custom ones exist
+only with Enterprise (`template_calendar_alarm`, `template_scheduling_email` and `logo` in
+`crates/common/src/enterprise/mod.rs` of stalwartlabs/stalwart v1.1.0). Kontext keeps none of this
+itself; everything lives in Stalwart:
 
-| Was                       | Objekt                  | Eigenschaft     |
+| What                      | Object                  | Property        |
 | ------------------------- | ----------------------- | --------------- |
-| Firmenlogo                | `x:Enterprise`          | `logo`          |
-| Erinnerung per Mail       | `x:CalendarAlarm`       | `template`      |
-| Mails zu Einladungen      | `x:CalendarScheduling`  | `emailTemplate` |
+| Company logo              | `x:Enterprise`          | `logo`          |
+| Email reminder            | `x:CalendarAlarm`       | `template`      |
+| Emails about invitations  | `x:CalendarScheduling`  | `emailTemplate` |
 
-Null heißt Stalwarts eigenes. Stalwart liest die Werte beim Laden der Einstellungen
-(`crates/common/src/enterprise/config.rs`); nach jeder Änderung schickt der Server darum
-`ReloadSettings`, beim Logo auch `InvalidateCaches` (Stalwart hält Logos je Domain im Speicher,
-`crates/common/src/cache/invalidate.rs`). Dafür braucht die Rolle `Kontext-Server` die Rechte
-`sysEnterprise…`, `sysCalendarAlarm…`, `sysCalendarScheduling…` und `actionInvalidateCaches`
-([Installation](installation.md#firmenverwaltung-einschalten)); fehlen sie, sagt die Firmenverwaltung,
-den Einrichtungsbefehl erneut auszuführen. Vom Objekt `x:Enterprise` liest Kontext nur `logo`,
-nie Lizenz- oder API-Schlüssel.
+Null means Stalwart's own. Stalwart reads the values when it loads its settings
+(`crates/common/src/enterprise/config.rs`); so after every change the server sends
+`ReloadSettings`, for the logo also `InvalidateCaches` (Stalwart keeps logos per domain in memory,
+`crates/common/src/cache/invalidate.rs`). For this the role `Kontext-Server` needs the permissions
+`sysEnterprise…`, `sysCalendarAlarm…`, `sysCalendarScheduling…` and `actionInvalidateCaches`
+([Installation](installation.md#firmenverwaltung-einschalten)); if they are missing, the company admin says
+to run the setup command again. From the `x:Enterprise` object Kontext reads only `logo`,
+never license or API keys.
 
-- **Logo** (`src/lib/company-logo.ts`): Stalwart nimmt eine `data:`-URI, Base64 oder eine
-  http(s)-Adresse, höchstens 1 MB, PNG, JPEG, GIF, WebP, ICO oder SVG (`LogoSource::parse`,
-  `sniff_media_type` in `crates/common/src/enterprise/logo.rs`). Kontext lädt die Datei als
-  `data:`-URI hoch und prüft sie vorher wie Stalwart, den Typ am Inhalt; Stalwart selbst merkt ein
-  falsches Logo erst beim Versand und nimmt dann sein eigenes. Eine Domain mit eigenem Logo
-  (`x:Domain`, `logo`) behält ihres.
-- **Vorlagen** (`src/lib/calendar-template.ts`): Stalwarts Syntax – `{{name}}` (HTML-maskiert),
-  `{{!name}}`, `{{#if name}}…{{/if name}}`, `{{#each name}}…{{/each name}}` mit den 21 Namen von
-  `CalendarTemplateVariable` (`crates/common/src/config/groupware.rs`) –, gelesen und ausgefüllt
-  wie in `crates/utils/src/template.rs`, mit dessen Fehlermeldungen. Stalwart prüft eine Vorlage
-  beim Speichern nicht; eine kaputte meldet es erst beim Laden („Invalid template“) und bleibt bei
-  seiner eingebauten. Darum nimmt der Server nur Vorlagen an, die so lesbar sind. Die Vorschau
-  füllt die Vorlage mit einem Beispieltermin und den Werten, die Stalwart einsetzt (`alarm.rs`,
-  `imip.rs` in `crates/services/src/task_manager/tasks/`), mit Stalwarts deutschen oder englischen
-  Texten (`resources/locales/i18n.yml`), in einem `<iframe sandbox>` ohne Skripte.
-- **Kontexts Vorlage** (`src/lib/calendar-template-defaults.ts`): dieselben Teile wie Stalwarts
-  eingebaute (`resources/html-templates/calendar-alarm.html`, `calendar-invite.html`), im
-  Kontext-Look und hell wie dunkel. Die Texte setzt Stalwart in der Sprache des Kontos ein
-  (Kontext legt Konten mit `de-DE` an); fest in der Vorlage steht nur der Hinweis unter der
-  Erinnerung, auf Deutsch oder Englisch, weil Stalwarts eigener auf ein „Self-Service-Portal“
-  verweist, das es bei Kontext nicht gibt.
+- **Logo** (`src/lib/company-logo.ts`): Stalwart takes a `data:` URI, Base64 or an
+  http(s) address, at most 1 MB, PNG, JPEG, GIF, WebP, ICO or SVG (`LogoSource::parse`,
+  `sniff_media_type` in `crates/common/src/enterprise/logo.rs`). Kontext uploads the file as a
+  `data:` URI and checks it beforehand the way Stalwart does, the type by its content; Stalwart itself only notices a
+  bad logo when sending and then uses its own. A domain with its own logo
+  (`x:Domain`, `logo`) keeps it.
+- **Templates** (`src/lib/calendar-template.ts`): Stalwart's syntax – `{{name}}` (HTML-escaped),
+  `{{!name}}`, `{{#if name}}…{{/if name}}`, `{{#each name}}…{{/each name}}` with the 21 names of
+  `CalendarTemplateVariable` (`crates/common/src/config/groupware.rs`) –, parsed and filled in
+  as in `crates/utils/src/template.rs`, with its error messages. Stalwart does not check a template
+  when saving; it reports a broken one only when loading (“Invalid template”) and sticks with
+  its built-in one. That is why the server only accepts templates that parse this way. The preview
+  fills the template with a sample event and the values Stalwart inserts (`alarm.rs`,
+  `imip.rs` in `crates/services/src/task_manager/tasks/`), with Stalwart's German or English
+  texts (`resources/locales/i18n.yml`), in an `<iframe sandbox>` without scripts.
+- **Kontext's template** (`src/lib/calendar-template-defaults.ts`): the same parts as Stalwart's
+  built-in ones (`resources/html-templates/calendar-alarm.html`, `calendar-invite.html`), in the
+  Kontext look and for light and dark. Stalwart inserts the texts in the account's language
+  (Kontext creates accounts with `de-DE`); only the note under the
+  reminder is fixed in the template, in German or English, because Stalwart's own refers to a “self-service portal”
+  that Kontext does not have.
 
-Stalwarts Antwortseite (`x:CalendarScheduling`, `httpRsvpTemplate`, Enterprise) bietet Kontext
-nicht an: Sie bleibt aus (`httpRsvpEnable`), weil Kontext Einladungen mit seiner eigenen Seite
-beantwortet; eine eigene Fassung käme nie zur Anzeige.
+Kontext does not offer Stalwart's reply page (`x:CalendarScheduling`, `httpRsvpTemplate`, Enterprise):
+it stays off (`httpRsvpEnable`), because Kontext answers invitations with its own page;
+a custom version would never be shown.
 
-## Anmeldung
+## Sign-in { #anmeldung }
 
-Benutzer und Passwörter bleiben in Stalwart. Bei der Anmeldung schickt die App E-Mail, Passwort
-und – wenn eingerichtet – den Code der Authenticator-App (oder die Antwort eines
-[Passkeys](#passkeys)) an den Server
-(`POST /api/auth/sign-in/stalwart`). Der meldet sich über Stalwarts OAuth an (Autorisierungscode
-mit PKCE, ohne Umleitung), legt eine Better-Auth-Sitzung an und setzt ein httpOnly-Cookie. Dafür
-schickt er die Zugangsdaten zusammen mit der Autorisierungsanfrage an Stalwarts `/api/auth` und
-liest den Code aus der Umleitung, die Stalwart zurückgibt (`server/stalwart.ts`). Stalwart 1.0
-nimmt nur Clients an, die es kennt: Kontext ist dort als OAuth-Client `kontext` eingetragen,
-mit dem Scope `full` und der Redirect-URI `https://kontext.invalid/oauth`, die nie geöffnet wird
-([Installation](installation.md#3-stalwart-einrichten), Schritt 12). Kontext fordert
-`urn:stalwart:oauth:scope:full` an und bekommt so alle Rechte des Kontos (auch für
-`x:AccountSettings`, `x:AccountPassword` und `x:OAuthGrant` in den Einstellungen), nicht nur die
-Scopes `mail`, `calendars` …; seit Stalwart 1.0.3 gibt es dafür kein *First-party* mehr, ein
-Client bekommt nur, was er anfordert und erlaubt (`crates/common/src/auth/oauth/scope.rs`). Die
-Zustimmung, die Stalwart jeden Client einholen lässt, gibt Kontext mit, denn angemeldet wird in Kontext selbst. Die
-Stalwart-Tokens liegen verschlüsselt (AES-GCM) in SQLite, je Sitzung. Der Zugriffstoken wird bei
-Bedarf mit dem Refresh-Token erneuert; Stalwart verlängert diesen, solange er benutzt wird. So
-bleibt die App am Handy angemeldet, bis man sich abmeldet (Sitzung 90 Tage, bei Nutzung erneuert).
+Users and passwords stay in Stalwart. On sign-in the app sends email, password
+and – if set up – the authenticator app code (or the response of a
+[passkey](#passkeys)) to the server
+(`POST /api/auth/sign-in/stalwart`). The server signs in via Stalwart's OAuth (authorization code
+with PKCE, without redirect), creates a Better Auth session and sets an httpOnly cookie. To do so
+it sends the credentials together with the authorization request to Stalwart's `/api/auth` and
+reads the code from the redirect Stalwart returns (`server/stalwart.ts`). Stalwart 1.0
+only accepts clients it knows: Kontext is registered there as OAuth client `kontext`,
+with the scope `full` and the redirect URI `https://kontext.invalid/oauth`, which is never opened
+([Installation](installation.md#3-stalwart-einrichten), step 12). Kontext requests
+`urn:stalwart:oauth:scope:full` and so gets all permissions of the account (including for
+`x:AccountSettings`, `x:AccountPassword` and `x:OAuthGrant` in the settings), not just the
+scopes `mail`, `calendars` …; since Stalwart 1.0.3 there is no *first-party* for this anymore, a
+client only gets what it requests and is allowed (`crates/common/src/auth/oauth/scope.rs`). Kontext sends along the
+consent that Stalwart has every client obtain, because the sign-in happens in Kontext itself. The
+Stalwart tokens are stored encrypted (AES-GCM) in SQLite, per session. The access token is renewed
+with the refresh token when needed; Stalwart extends the latter as long as it is used. This way
+the app stays signed in on the phone until you sign out (session 90 days, renewed on use).
 
-Lehnt Stalwart einen Zugriffstoken ab, der noch nicht abgelaufen ist (401), kennt es die Freigabe
-nicht mehr – etwa nach dem Umzug auf einen neuen Stalwart (0.16 auf 1.0) oder einer
-Wiederherstellung. Dann vergisst Kontext die Freigabe (`Grants.forget`) und beendet die Sitzung:
-der Proxy antwortet „Anmeldung abgelaufen“, der Mail-Push hört für diese Sitzung auf
-(`server/push/mail-watch.ts`). Würde der Proxy die 401 nur weiterreichen, versuchte die App es
-mit demselben Token immer wieder, und Stalwart sperrte nach einigen Fehlversuchen die Adresse der
-Person (sie kommt über `X-Forwarded-For` mit).
+If Stalwart rejects an access token that has not yet expired (401), it no longer knows the grant
+– for example after the migration to a new Stalwart (0.16 to 1.0) or a
+restore. Kontext then forgets the grant (`Grants.forget`) and ends the session:
+the proxy answers “Anmeldung abgelaufen” (session expired), mail push stops for this session
+(`server/push/mail-watch.ts`). If the proxy only passed the 401 on, the app would keep trying
+with the same token, and Stalwart would block the person's address after a few failed attempts
+(it is passed along via `X-Forwarded-For`).
 
-Endet eine Sitzung (Abmelden, „Abmelden“ in den Zugängen, ein widerrufenes App-Passwort oder ein
-getrennter Agent, die Firmenverwaltung beendet alle Sitzungen einer Person), widerruft der Server
-zuerst ihren Refresh-Token bei Stalwart (RFC 7009, `/auth/revoke`, `Grants.end` in
-`server/auth.ts`). Damit endet die Freigabe in Stalwart samt aller Tokens; ohne das bliebe sie in
-der Liste der Freigaben stehen, bis der Refresh-Token abläuft, obwohl ihn niemand mehr hat.
+When a session ends (signing out, “Sign out” under Access, a revoked app password or a
+disconnected agent, the company admin ending all sessions of a person), the server first
+revokes its refresh token at Stalwart (RFC 7009, `/auth/revoke`, `Grants.end` in
+`server/auth.ts`). This ends the grant in Stalwart along with all tokens; without it, it would stay in
+the list of grants until the refresh token expires, even though nobody has it anymore.
 
-### Zugänge
+### Access { #zugange }
 
-*Einstellungen → Zugänge* zeigt an einem Ort, wer und was auf das Konto zugreift:
+*Settings → Access* shows in one place who and what accesses the account:
 
-- **Angemeldete Browser** aus Better Auths Sitzungstabelle (`/api/access/sessions`,
-  `server/access/`): Browser und System aus dem User-Agent, IP-Adresse, angemeldet seit und
-  zuletzt aktiv (die letzte Erneuerung des Stalwart-Tokens, etwa stündlich bei Nutzung). Die
-  Sitzungen hinter App-Passwörtern und Agenten zählen nicht dazu, sie haben eigene Abschnitte,
-  abgelaufene auch nicht: Better Auth löscht eine Sitzung erst, wenn ihr Cookie noch einmal kommt,
-  und ein mit ihr abgelaufenes Cookie kommt nie wieder.
-  Abmelden geht für jede andere Sitzung der Person oder für alle anderen auf einmal; die eigene
-  endet mit „Abmelden“ im Menü.
-- **Andere Programme:** Stalwarts Freigaben (`x:OAuthGrant`, neu in 1.0) für Programme, die sich
-  per OAuth direkt bei Stalwart anmelden. Jeder Nutzer darf seine eigenen lesen und löschen
-  (`sysOAuthGrant*` gehört zu den Standardrechten, `crates/common/src/auth/permissions.rs`), also
-  fragt die App Stalwart selbst (`src/jmap/oauth-grants.ts`). Löschen beendet Zugriffs- und
-  Refresh-Token sofort. Kontexts eigene Freigaben (Client `kontext`) fehlen hier: das sind die
-  Browser oben, deren Freigabe Kontext nicht zuordnen kann, weil Stalwarts Tokens verschlüsselt
-  sind.
-- **App-Passwörter, KI-Agenten, weitere Postfächer:** die vorhandenen Listen, mit „Verwalten“ zum
-  jeweiligen Abschnitt.
+- **Signed-in browsers** from Better Auth's session table (`/api/access/sessions`,
+  `server/access/`): browser and system from the user agent, IP address, signed in since and
+  last active (the last renewal of the Stalwart token, about hourly when in use). The
+  sessions behind app passwords and agents do not count, they have their own sections,
+  nor do expired ones: Better Auth only deletes a session when its cookie comes back once more,
+  and a cookie that expired with it never comes back.
+  You can sign out any other session of the person or all others at once; your own
+  ends with “Sign out” in the menu.
+- **Other programs:** Stalwart's grants (`x:OAuthGrant`, new in 1.0) for programs that sign
+  in directly to Stalwart via OAuth. Every user may read and delete their own
+  (`sysOAuthGrant*` is part of the default permissions, `crates/common/src/auth/permissions.rs`), so
+  the app asks Stalwart itself (`src/jmap/oauth-grants.ts`). Deleting ends the access and
+  refresh tokens immediately. Kontext's own grants (client `kontext`) are missing here: those are the
+  browsers above, whose grant Kontext cannot match because Stalwart's tokens are encrypted.
+- **App passwords, AI agents, other mailboxes:** the existing lists, with “Manage” leading to
+  the respective section.
 
-### Passkeys
+### Passkeys { #passkeys }
 
-Passkeys (WebAuthn) bewahrt Stalwart auf, seit 1.1.0, neben dem Passwort (`x:Passkey`,
-`crates/jmap/src/registry/mapping/passkey.rs`); Better Auth hält weiter nur die Sitzungen. So
-gibt es keine zweite Liste neben Stalwarts Konten, und sobald sich Mailprogramme per OAuth bei
-Stalwart anmelden ([Roadmap](https://github.com/Speicherstadt/kontext/blob/main/ROADMAP.md)),
-gelten die Passkeys auch dort.
+Stalwart stores passkeys (WebAuthn) since 1.1.0, alongside the password (`x:Passkey`,
+`crates/jmap/src/registry/mapping/passkey.rs`); Better Auth still only holds the sessions. So
+there is no second list next to Stalwart's accounts, and as soon as mail programs sign in to
+Stalwart via OAuth ([Roadmap](https://github.com/Speicherstadt/kontext/blob/main/ROADMAP.md)),
+the passkeys work there too.
 
-**Anmelden** (`signInWithPasskey` in `src/auth/auth.tsx`): Die App holt über den Server eine
-Challenge von Stalwart (`POST /api/auth/sign-in/stalwart/passkey-options` → `/api/auth` mit
-`type: "passkeyOptions"`), der Browser lässt sie vom Passkey unterschreiben
-(`navigator.credentials.get`, ohne Liste von Schlüsseln: der Browser bietet an, was er für die
-Seite hat), und die App schickt die Antwort an `POST /api/auth/sign-in/stalwart`. Der Server
-reicht sie als `authCodePasskey` mit derselben Autorisierungsanfrage wie beim Passwort an
-Stalwart weiter (`server/stalwart.ts`); danach geht es weiter wie oben. Ein Passkey ist eine
-ganze Anmeldung: Stalwart fragt danach keinen Code. Stalwart prüft die Unterschrift gegen seine
-öffentliche Adresse (`PasskeyRp::from_issuer`, `crates/common/src/auth/passkey/mod.rs`): Ursprung
-und Relying Party müssen die Seite sein, auf der der Browser unterschreibt. Darum ist
-`STALWART_PUBLIC_URL` die Adresse von Kontext (`deploy/compose.yaml`), und Kontext kann die
-Abfrage auf seiner eigenen Anmeldeseite stellen, ohne Umleitung zu Stalwart. Ein Passkey, den
-Stalwart nicht (mehr) kennt, ist eine fehlgeschlagene Anmeldung; die Seite sagt, wie es
-weitergeht. Fehlversuche zählen je Adresse (Better Auth) und in Stalwarts fail2ban; einen
-Anmeldenamen, gegen den sie zählen könnten, hat ein Passkey nicht.
+**Signing in** (`signInWithPasskey` in `src/auth/auth.tsx`): The app gets a
+challenge from Stalwart via the server (`POST /api/auth/sign-in/stalwart/passkey-options` → `/api/auth` with
+`type: "passkeyOptions"`), the browser has the passkey sign it
+(`navigator.credentials.get`, without a list of keys: the browser offers what it has for the
+site), and the app sends the response to `POST /api/auth/sign-in/stalwart`. The server
+passes it on to Stalwart as `authCodePasskey` with the same authorization request as for the password
+(`server/stalwart.ts`); from there it continues as above. A passkey is a
+complete sign-in: Stalwart does not ask for a code afterwards. Stalwart checks the signature against its
+public address (`PasskeyRp::from_issuer`, `crates/common/src/auth/passkey/mod.rs`): origin
+and relying party must be the site on which the browser signs. That is why
+`STALWART_PUBLIC_URL` is Kontext's address (`deploy/compose.yaml`), and Kontext can make the
+request on its own sign-in page, without a redirect to Stalwart. A passkey that
+Stalwart does not know (anymore) is a failed sign-in; the page says what to do
+next. Failed attempts are counted per address (Better Auth) and in Stalwart's fail2ban; a passkey has no
+sign-in name they could count against.
 
-**Anlegen** (*Einstellungen → Passwort und Sicherheit*, `src/features/settings/passkeys-card.tsx`,
-`src/jmap/passkeys.ts`): `x:Passkey/registrationOptions` mit dem aktuellen Passwort (und dem Code)
-liefert die Optionen, `navigator.credentials.create` macht den Passkey, `x:Passkey/set` legt ihn
-mit Namen und der Antwort des Browsers (`registration`) an; Stalwart prüft Challenge und Ursprung.
-Umbenennen und Löschen gehen über `x:Passkey/set`. Beim Löschen widerruft Stalwart seit 1.2.2 alle
-OAuth-Grants des Kontos (`crates/common/src/cache/invalidate.rs`, `is_passkey_removed`); Kontext
-meldet die Sitzung danach direkt ab. Die Umrechnung zwischen Stalwarts base64url und den Puffern des
-Browsers steht in `src/lib/webauthn.ts`. Die Rechte `sysPasskey*` hat die
-Rolle *User* eines neuen Stalwart; einem aktualisierten fehlen sie
-([Installation, Stalwart 1.1.0](installation.md#stalwart-110)), dann bleibt die Karte weg, wie
-bei einem Stalwart vor 1.1.0, der `x:Passkey` nicht kennt. In der Entwicklung ist Stalwarts
-öffentliche Adresse die der App (`--app` in `dev/stalwart.ts`), so dass Passkeys auch dort und in
-den e2e-Tests (`e2e/passkeys.spec.ts`, mit Chromes virtuellem Authenticator) gehen.
+**Creating** (*Settings → Password and security*, `src/features/settings/passkeys-card.tsx`,
+`src/jmap/passkeys.ts`): `x:Passkey/registrationOptions` with the current password (and the code)
+returns the options, `navigator.credentials.create` makes the passkey, `x:Passkey/set` creates it
+with a name and the browser's response (`registration`); Stalwart checks challenge and origin.
+Renaming and deleting go through `x:Passkey/set`. On deletion, Stalwart since 1.2.2 revokes all
+OAuth grants of the account (`crates/common/src/cache/invalidate.rs`, `is_passkey_removed`); Kontext
+then signs the session out right away. The conversion between Stalwart's base64url and the browser's
+buffers is in `src/lib/webauthn.ts`. The `sysPasskey*` permissions are held by the
+*User* role of a new Stalwart; an updated one lacks them
+([Installation, Stalwart 1.1.0](installation.md#stalwart-110)), and then the card is left out, as
+with a Stalwart before 1.1.0, which does not know `x:Passkey`. In development, Stalwart's
+public address is the app's (`--app` in `dev/stalwart.ts`), so passkeys work there too and in
+the e2e tests (`e2e/passkeys.spec.ts`, with Chrome's virtual authenticator).
 
-Kontext ist außerdem **Anmeldeanbieter**: per OpenID Connect für Schreibzeug, siehe
-[Dokumente](#dokumente), und per OAuth 2.1 für KI-Agenten, siehe [Agenten (MCP)](#agenten-mcp).
-Beide teilen sich einen Anbieter (Better Auth erlaubt nur einen, `server/oidc/provider.ts`). Den Namen, den Schreibzeug sieht, gleicht Kontext bei jeder Anmeldung mit
-dem Absendernamen in Stalwart ab.
+Kontext is also an **identity provider**: via OpenID Connect for Schreibzeug, see
+[Documents](#dokumente), and via OAuth 2.1 for AI agents, see [Agents (MCP)](#agenten-mcp).
+Both share one provider (Better Auth allows only one, `server/oidc/provider.ts`). Kontext syncs the name Schreibzeug sees with
+the sender name in Stalwart on every sign-in.
 
-### Anmeldung über Firmenkonto { #anmeldung-uber-firmenkonto }
+### Sign-in with a company account { #anmeldung-uber-firmenkonto }
 
-Mit Stalwart Enterprise melden sich die Mitarbeiter einer Domain beim Anbieter der Firma an
-(Entra ID, Google, Keycloak; [Firmenverwaltung](company.md#sso),
-[Einrichtung](installation.md#sso-entra-id)). Aus Stalwarts Quellen (v1.1.0) ergibt sich, wie das
-zusammengeht:
+With Stalwart Enterprise, the employees of a domain sign in with the company's provider
+(Entra ID, Google, Keycloak; [Company admin](company.md#sso),
+[Setup](installation.md#sso-entra-id)). Stalwart's sources (v1.1.0) show how this
+fits together:
 
-- Stalwart vermittelt **nicht** zum Anbieter. Ein Konto in einer Domain, deren `directoryId` auf
-  ein OIDC-Verzeichnis zeigt, hat bei Stalwart kein Passwort mehr: `OpenIdDirectory::authenticate`
-  lehnt jede Anmeldung mit Zugangsdaten ab (`crates/directory/src/backend/oidc/lookup.rs`), und
-  Stalwarts Anmeldung (`/api/auth`) kennt nur Passwort und Passkey. Kontexts Weg über
-  `/api/auth/sign-in/stalwart` geht für diese Konten also nicht.
-- Stalwart **nimmt den Zugriffstoken des Anbieters** als Bearer an (`authenticate_bearer` →
-  `authenticate_external_token` in `crates/common/src/auth/authentication.rs`): Es sucht das
-  Verzeichnis über die Domain im Anspruch oder den Aussteller, prüft Signatur (JWKS), Ablauf,
-  `aud` (`acceptedAudiences`) und Scopes und nimmt die Adresse aus `claimUsername`. Ohne Konto legt
-  es eines an, außer die Domain hat `allowScimProvisioning` (`crates/common/src/cache/directory.rs`).
-- Welcher Anbieter eine Adresse bedient, sagt Stalwart unter `/api/discover/<Adresse>`: das
-  Discovery-Dokument des Anbieters für eine Domain mit OIDC-Verzeichnis, sonst Stalwarts eigenes
+- Stalwart does **not** broker to the provider. An account in a domain whose `directoryId` points to
+  an OIDC directory no longer has a password in Stalwart: `OpenIdDirectory::authenticate`
+  rejects every sign-in with credentials (`crates/directory/src/backend/oidc/lookup.rs`), and
+  Stalwart's sign-in (`/api/auth`) only knows password and passkey. So Kontext's route via
+  `/api/auth/sign-in/stalwart` does not work for these accounts.
+- Stalwart **accepts the provider's access token** as a bearer (`authenticate_bearer` →
+  `authenticate_external_token` in `crates/common/src/auth/authentication.rs`): It finds the
+  directory via the domain in the claim or the issuer, checks signature (JWKS), expiry,
+  `aud` (`acceptedAudiences`) and scopes, and takes the address from `claimUsername`. Without an account it
+  creates one, unless the domain has `allowScimProvisioning` (`crates/common/src/cache/directory.rs`).
+- Which provider serves an address, Stalwart tells under `/api/discover/<Adresse>`: the
+  provider's discovery document for a domain with an OIDC directory, otherwise Stalwart's own
   (`handle_discover_request` in `crates/http/src/auth/oauth/auth.rs`).
 
-Also macht der Kontext-Server den Autorisierungscode-Fluss mit dem Anbieter selbst
-(`server/sso/`): Die Anmeldeseite fragt `POST /api/auth/sign-in/sso/check`, ob Stalwart die
-Adresse zum eingetragenen Aussteller schickt; dann führt `GET /api/auth/sign-in/sso` den Browser
-mit PKCE, `state` und der Adresse als `login_hint` zum Anbieter. Zustand und PKCE-Verifier
-liegen dabei zehn Minuten in einem signierten httpOnly-Cookie (Pfad `/api/auth/sso`, SameSite
-Lax, damit es die Rückleitung mitbringt). `GET /api/auth/sso/callback` tauscht den Code mit dem
-Client-Secret gegen die Tokens, fragt mit dem Zugriffstoken Stalwarts JMAP-Session ab – dabei
-prüft Stalwart den Token und nennt das Konto – und legt die Sitzung an wie bei der Anmeldung mit
-Passwort (`server/open-session.ts`). Die Tokens des Anbieters liegen verschlüsselt in
-`stalwart_grant`, mit dem Aussteller in `issuer`; erneuert und widerrufen werden sie beim Anbieter
-(`server/sso/grants.ts`, RFC 7009 nur, wo er einen Widerrufs-Endpunkt hat; Entra ID hat keinen).
-Ohne `offline_access` gibt der Anbieter keinen Refresh-Token, und die Sitzung endet mit dem
-Zugriffstoken. Der Browser hält auch hier nur das Sitzungs-Cookie; JMAP geht mit dem Token des
-Anbieters an Stalwart.
+So the Kontext server runs the authorization code flow with the provider itself
+(`server/sso/`): The sign-in page asks `POST /api/auth/sign-in/sso/check` whether Stalwart sends the
+address to the configured issuer; then `GET /api/auth/sign-in/sso` takes the browser
+to the provider with PKCE, `state` and the address as `login_hint`. State and PKCE verifier
+are kept for ten minutes in a signed httpOnly cookie (path `/api/auth/sso`, SameSite
+Lax, so that the redirect back brings it along). `GET /api/auth/sso/callback` exchanges the code with the
+client secret for the tokens, queries Stalwart's JMAP session with the access token – in doing so
+Stalwart checks the token and names the account – and creates the session as with a sign-in with
+password (`server/open-session.ts`). The provider's tokens are stored encrypted in
+`stalwart_grant`, with the issuer in `issuer`; they are renewed and revoked at the provider
+(`server/sso/grants.ts`, RFC 7009 only where it has a revocation endpoint; Entra ID has none).
+Without `offline_access` the provider gives no refresh token, and the session ends with the
+access token. Here too the browser only holds the session cookie; JMAP goes to Stalwart with the provider's
+token.
 
-Die Einstellungen liegen an zwei Orten: das OIDC-Verzeichnis (`x:Directory`, `@type: "Oidc"`,
-Beschreibung „Firmenkonto (Kontext)“) und je Domain `directoryId` und `allowScimProvisioning` in
-Stalwart (`server/company/sso.ts`, nach jeder Änderung `ReloadSettings`, denn Stalwart baut seine
-Verzeichnisse beim Start und beim Neuladen); Client-ID, Secret und Scopes in Kontexts SQLite
-(`server/sso/store.ts`, das Secret versiegelt), weil Stalwarts Verzeichnis Tokens nur prüft und
-keinen Client kennt. Kontext setzt `unscopedTokens: "full"`: Entra ID kann Stalwarts Scope-Namen
-nicht ausstellen, und Kontext braucht alle Rechte des Kontos wie mit dem Scope `full`; die
-Grenze ist die Zielgruppe `aud`. Das **SCIM-Token** ist ein API-Schlüssel des Kontos
-`kontext-server@` (`x:ApiKey`, Rechte `Replace`: `authenticate`, `scimAccess`, `sysAccountGet`,
-`sysAccountCreate`, `sysAccountUpdate`, dazu `sysAccountDestroy`, wenn der Server es hat), denn
-Stalwart vergibt keinen Schlüssel für fremde Konten; die IdP erreicht Stalwarts `/scim/v2` über
-Caddy. Ohne Lizenz nutzt Stalwart Verzeichnisse je Domain nicht und lehnt SCIM ab; die Routen
-unter `/api/company/sso` ändern dann nichts (403), und der Eintrag in den Einstellungen fehlt.
+The settings live in two places: the OIDC directory (`x:Directory`, `@type: "Oidc"`,
+description “Firmenkonto (Kontext)”) and per domain `directoryId` and `allowScimProvisioning` in
+Stalwart (`server/company/sso.ts`, `ReloadSettings` after every change, because Stalwart builds its
+directories at startup and on reload); client ID, secret and scopes in Kontext's SQLite
+(`server/sso/store.ts`, the secret sealed), because Stalwart's directory only checks tokens and
+knows no client. Kontext sets `unscopedTokens: "full"`: Entra ID cannot issue Stalwart's scope names,
+and Kontext needs all permissions of the account as with the scope `full`; the
+boundary is the audience `aud`. The **SCIM token** is an API key of the account
+`kontext-server@` (`x:ApiKey`, permissions `Replace`: `authenticate`, `scimAccess`, `sysAccountGet`,
+`sysAccountCreate`, `sysAccountUpdate`, plus `sysAccountDestroy` if the server has it), because
+Stalwart does not issue keys for other accounts; the IdP reaches Stalwart's `/scim/v2` via
+Caddy. Without a license Stalwart does not use per-domain directories and rejects SCIM; the routes
+under `/api/company/sso` then change nothing (403), and the entry in the settings is missing.
 
-## Dokumente
+## Documents { #dokumente }
 
-Das Modul „Dokumente“ ist [Schreibzeug](https://github.com/Speicherstadt/schreibzeug): ein eigener
-Dienst mit eigenen Sitzungen, Daten und Releases, der auch ohne Kontext läuft. Verbunden sind beide
-nur über Standards: OpenID Connect für die Anmeldung, HTTP mit Tokens zwischen den Servern und
-`postMessage` zwischen den Seiten. Beide laufen unter derselben Domain (`kontext.firma.de`,
-`dokumente.firma.de`), damit Schreibzeugs Cookies im Rahmen gelten.
+The “Documents” module is [Schreibzeug](https://github.com/Speicherstadt/schreibzeug): a separate
+service with its own sessions, data and releases, which also runs without Kontext. The two are connected
+only through standards: OpenID Connect for sign-in, HTTP with tokens between the servers and
+`postMessage` between the pages. Both run under the same domain (`kontext.firma.de`,
+`dokumente.firma.de`), so that Schreibzeug's cookies apply inside the frame.
 
 ```mermaid
 flowchart LR
-  Kontext["Kontext (Browser)"] -->|"Rahmen, postMessage"| Schreibzeug["Schreibzeug (Browser)"]
-  Schreibzeug -->|"OpenID Connect"| Anbieter["Kontext-Server: Anbieter /api/auth"]
-  KServer["Kontext-Server"] -->|"Token je Person (5 min)"| SAPI["Schreibzeug-API"]
-  KServer -->|"JMAP mit dem Token der Sitzung"| Stalwart
+  Kontext["Kontext (browser)"] -->|"frame, postMessage"| Schreibzeug["Schreibzeug (browser)"]
+  Schreibzeug -->|"OpenID Connect"| Anbieter["Kontext server: provider /api/auth"]
+  KServer["Kontext server"] -->|"token per person (5 min)"| SAPI["Schreibzeug API"]
+  KServer -->|"JMAP with the session's token"| Stalwart
 ```
 
-**Anmeldung.** Better Auths Plugin `@better-auth/mcp` – `@better-auth/oauth-provider` mit der
-MCP-Ressource für die [Agenten](#agenten-mcp), dazu das `jwt`-Plugin für die Schlüssel – macht
-Kontext zum Anbieter (`server/oidc/provider.ts`): Discovery unter
-`/api/auth/.well-known/openid-configuration` (Caddy gibt das `/.well-known` der Wurzel an
-Stalwart, bis auf die OAuth-Discovery der Agenten), Autorisierung mit PKCE, Token, UserInfo und
-Schlüssel (JWKS) unter `/api/auth`. Schreibzeug ist ein fester Client aus der Umgebung
-(`SCHREIBZEUG_URL`, `SCHREIBZEUG_CLIENT_ID`, `SCHREIBZEUG_CLIENT_SECRET`); der Server trägt ihn
-beim Start in die Datenbank ein, ohne Zustimmungsseite, weil beide Dienste zum selben Betreiber
-gehören. Agenten registrieren sich selbst und brauchen die Zustimmung der Person; angemeldet lässt
-sich über die API kein Client anlegen oder ändern. Wer ohne Sitzung kommt, landet auf Kontexts Anmeldeseite; die schickt
-die signierte Anfrage mit der Anmeldung zurück (`src/auth/oauth-query.ts`), und der Server leitet
-weiter zu Schreibzeug. Im Rahmen fragt Schreibzeug mit `prompt=none`: mit Sitzung kommt der Code
-sofort zurück, ohne Sitzung `login_required`.
+**Sign-in.** Better Auth's plugin `@better-auth/mcp` – `@better-auth/oauth-provider` with the
+MCP resource for the [agents](#agenten-mcp), plus the `jwt` plugin for the keys – makes
+Kontext the provider (`server/oidc/provider.ts`): discovery at
+`/api/auth/.well-known/openid-configuration` (Caddy gives the root's `/.well-known` to
+Stalwart, except for the agents' OAuth discovery), authorization with PKCE, token, UserInfo and
+keys (JWKS) under `/api/auth`. Schreibzeug is a fixed client from the environment
+(`SCHREIBZEUG_URL`, `SCHREIBZEUG_CLIENT_ID`, `SCHREIBZEUG_CLIENT_SECRET`); the server enters it
+into the database at startup, without a consent page, because both services belong to the same
+operator. Agents register themselves and need the person's consent; when signed in, no client
+can be created or changed via the API. Anyone arriving without a session lands on Kontext's sign-in page; it sends
+the signed request back with the sign-in (`src/auth/oauth-query.ts`), and the server redirects
+on to Schreibzeug. Inside the frame Schreibzeug asks with `prompt=none`: with a session the code comes back
+immediately, without a session `login_required`.
 
-**Das Modul.** Mit `SCHREIBZEUG_URL` zeigt Kontext „Dokumente“ als sechstes Modul (Kürzel 6, am
-Handy unter „Mehr“, wenn es nicht in die Tab-Leiste gelegt ist). `/documents/…` zeigt Schreibzeug in einem Rahmen im Inhaltsbereich
-(`src/features/documents/documents-host.tsx`), der beim ersten Besuch entsteht und beim Wechsel zu
-Mail und zurück stehen bleibt, damit ein offenes Dokument offen bleibt. Die Adresse folgt der Seite
-im Rahmen (`/documents/edit/…`, ohne eigenen Verlaufseintrag: den hat der Rahmen), und Kontexts
-Navigation zu einer solchen Adresse öffnet die Seite im Rahmen. Am Handy steht die Tab-Leiste unter den
-Listen von Dokumente, nicht unter einer offenen Datei, sobald der Rahmen den Editor meldet: dort
-gehört der Bildschirm dem Editor, und sein Zurück führt zu den Listen. Bleibt der Rahmen leer
-(Schreibzeug nicht erreichbar), bleibt die Tab-Leiste. Kontext schickt Hell/Dunkel und
-beim Abmelden `logout` (und wartet bis zu zwei Sekunden auf `signed-out`); Schreibzeug meldet die
-Seite, den Namen des Dokuments, ungespeicherte Änderungen (ein Punkt an „Dokumente“ in der Leiste)
-und Kontexts Tastenkürzel, die außerhalb von Feldern und Dokument gedrückt wurden. Nachrichten
-zählen nur vom Rahmen mit Schreibzeugs Herkunft (`src/features/documents/messages.ts`); die
-Tabelle aller Nachrichten steht in
-[Schreibzeugs Doku](https://schreibzeug.app/de/kontext.html#messages).
+**The module.** With `SCHREIBZEUG_URL`, Kontext shows “Documents” as the sixth module (shortcut 6, on the
+phone under “More” unless it has been put in the tab bar). `/documents/…` shows Schreibzeug in a frame in the content area
+(`src/features/documents/documents-host.tsx`), which is created on the first visit and stays in place when switching to
+mail and back, so that an open document stays open. The address follows the page
+in the frame (`/documents/edit/…`, without its own history entry: the frame has that), and Kontext's
+navigation to such an address opens the page in the frame. On the phone the tab bar sits under the
+lists of Documents, not under an open file, as soon as the frame reports the editor: there
+the screen belongs to the editor, and its back button leads to the lists. If the frame stays empty
+(Schreibzeug unreachable), the tab bar stays. Kontext sends light/dark and
+`logout` on sign-out (and waits up to two seconds for `signed-out`); Schreibzeug reports the
+page, the document's name, unsaved changes (a dot on “Documents” in the bar)
+and Kontext keyboard shortcuts pressed outside of fields and the document. Messages
+only count from the frame with Schreibzeug's origin (`src/features/documents/messages.ts`); the
+table of all messages is in
+[Schreibzeug's docs](https://schreibzeug.app/de/kontext.html#messages).
 
-**Dateien zwischen Mail und Dokumente.** An jedem Anhang legt „In Dokumente ablegen“ die Datei in
-einen gewählten Ordner („Ablegen und öffnen“ öffnet sie danach im Modul), beim Schreiben hängt
-„Aus Dokumente anhängen“ eine Datei an. Das geht von Server zu Server, nie über den Browser
-(`server/documents/`): die Mail-Seite mit dem Stalwart-Token der Sitzung (JMAP-Download und
--Upload), die Dokumente-Seite mit einem Token, das Kontext mit seinen Anbieter-Schlüsseln für die
-Person signiert (5 Minuten gültig, Zielgruppe `SCHREIBZEUG_URL`). Schreibzeug prüft es gegen
-Kontexts Schlüssel und handelt mit genau den Rechten der Person. Ein schon vergebener Name kommt
-mit Schreibzeugs Meldung zurück. Einzige Ausnahme: Für eine Mail, die verschlüsselt gehen soll,
-holt der Browser die Datei selbst (`POST /api/documents/download`) und behält sie, bis sie mit der
-Mail verschlüsselt ist – sie soll Stalwart nicht unverschlüsselt erreichen
-([Verschlüsselung](encryption.md#grenzen-und-offene-punkte)).
+**Files between Mail and Documents.** On every attachment, “Save to Documents” puts the file into
+a chosen folder (“Save and open” then opens it in the module); when writing,
+“Attach from Documents” attaches a file. This goes from server to server, never via the browser
+(`server/documents/`): the mail side with the session's Stalwart token (JMAP download and
+upload), the Documents side with a token that Kontext signs for the person with its provider keys
+(valid for 5 minutes, audience `SCHREIBZEUG_URL`). Schreibzeug checks it against
+Kontext's keys and acts with exactly the person's permissions. A name that is already taken comes
+back with Schreibzeug's message. The only exception: for an email that is to be sent encrypted,
+the browser fetches the file itself (`POST /api/documents/download`) and keeps it until it is encrypted with the
+email – it should not reach Stalwart unencrypted
+([Encryption](encryption.md#grenzen-und-offene-punkte)).
 
-**Dokumente überall, wo sie hingehören.** Eine Datei aus Dokumente lässt sich im Chat als Karte
-teilen („Mail, Aufgabe, Kontakt oder Dokument verknüpfen“, Reiter „Dokument“; ohne Dokumente
-heißt der Knopf „Mail, Aufgabe oder Kontakt verknüpfen“), mit einer Aufgabe verknüpfen
-(„Dokument verknüpfen“ in der Aufgabe), an einen Termin hängen (im Termin-Editor) und mit einem
-Kontakt verknüpfen (Abschnitt „Dokumente“ am Kontakt, wenn man das Adressbuch ändern darf). Ein Klick
-öffnet sie im Modul. Beim Termin ist sie ein Link des Termins (JSCalendar `links`, RFC 8984 §4.2.7,
-Schlüssel `kontext-document-<id>`) mit der Adresse `https://<Kontext>/documents/edit/<id>`, den auch
-Thunderbird und Handys zeigen; beim Kontakt ebenso ein Link der Karte (JSContact `links`, RFC 9553
-§2.6.3, `uri` und `label`). Links aus fremden Einladungen und vCards bleiben dabei stehen. Die Logik
-steht in `src/lib/document-links.ts`.
+**Documents wherever they belong.** A file from Documents can be shared in chat as a card
+(“Link an email, task, contact or document”, tab “Document”; without Documents
+the button is called “Link an email, task or contact”), linked to a task
+(“Link document” in the task), attached to an event (in the event editor) and linked to a
+contact (section “Documents” on the contact, if you may change the address book). A click
+opens it in the module. On an event it is a link of the event (JSCalendar `links`, RFC 8984 §4.2.7,
+key `kontext-document-<id>`) with the address `https://<Kontext>/documents/edit/<id>`, which
+Thunderbird and phones also show; on a contact likewise a link of the card (JSContact `links`, RFC 9553
+§2.6.3, `uri` and `label`). Links from outside invitations and vCards stay in place. The logic
+is in `src/lib/document-links.ts`.
 
-Damit die anderen die Datei auch öffnen dürfen, gibt Kontext sie ihnen dabei in Schreibzeug zum
-Ansehen frei (`POST /api/documents/share`, `src/features/documents/use-share-with.ts`; wer sie
-schon hat, etwa zum Bearbeiten, behält seine Freigabe): im Chat
-allen Lesern des Kanals (beim Team-Kanal allen, bei benannten und direkten den Mitgliedern, im Kanal
-eines gemeinsamen Postfachs dessen Leuten), bei einer Aufgabe der zuständigen Person (auch nach einem
-Wechsel) und auf der Tafel eines gemeinsamen Postfachs dessen Leuten, bei einem Termin den
-Eingeladenen aus der Firma (Leute von außen können sich bei Schreibzeug nicht anmelden), bei einem
-Kontakt im Adressbuch eines gemeinsamen Postfachs dessen Leuten. Wer die Leute eines Postfachs sind,
-weiß nur Kontexts Server (unten); der Browser nennt nur das Konto. Wer noch nie in Dokumente war, hat
-dort noch kein Konto: Schreibzeug merkt die Freigabe für die Adresse vor und gibt sie bei der ersten
-Anmeldung über Kontext frei. Freigeben kann nur, wem die Datei gehört; sonst bleibt die Verknüpfung
-und eine Meldung sagt, warum die anderen sie nicht öffnen können. Ob jemand eine Karte öffnen darf,
-entscheidet Schreibzeug beim Öffnen.
+So that the others may also open the file, Kontext shares it with them in Schreibzeug for
+viewing (`POST /api/documents/share`, `src/features/documents/use-share-with.ts`; anyone who
+already has it, for example for editing, keeps their share): in chat
+with all readers of the channel (in the team channel everyone, in named and direct ones the members, in the channel
+of a shared mailbox its people), on a task with the assignee (also after a
+change) and on the board of a shared mailbox with its people, on an event with the
+invitees from the company (people from outside cannot sign in to Schreibzeug), on a
+contact in the address book of a shared mailbox with its people. Who the people of a mailbox are,
+only Kontext's server knows (below); the browser only names the account. Anyone who has never been in Documents has
+no account there yet: Schreibzeug notes the share for the address and grants it on the first
+sign-in via Kontext. Only the owner of the file can share it; otherwise the link stays
+and a message says why the others cannot open it. Whether someone may open a card,
+Schreibzeug decides on opening.
 
-**Dokumente gemeinsamer Postfächer.** Jedes gemeinsame Postfach (info@, rechnung@) hat in Dokumente
-einen eigenen Ordner, benannt nach seiner Adresse (`server/documents/mailboxes.ts`); Kontext merkt
-sich seine ID (Tabelle `mailbox_folders`), denn Mitglieder dürfen ihn umbenennen. Er gehört dem
-Postfach selbst, nicht dem, der zuerst etwas ablegt: Kontext handelt dort als das Postfach, mit einem
-Token für `mailbox:<Konto-ID>` und die Adresse des Postfachs, das Schreibzeug wie eine Person führt.
-Den Ordner gibt Kontext den Leuten des Postfachs frei, wie Stalwart sie hat (mit dem Admin-Schlüssel
-gelesen wie in der Firmenverwaltung, `server/documents/company-mailboxes.ts`): Mitglieder dürfen
-ändern, wer nur liest, darf öffnen; wer nicht mehr dabei ist, verliert ihn. Abgeglichen wird beim Start
-der App (`GET /api/documents/mailboxes`, höchstens alle 30 Sekunden neu gelesen) und sofort, wenn die
-Firmenverwaltung Mitglieder oder Leser eines Postfachs ändert – am Postfach wie am Mitarbeiter, beim
-Anlegen, Sperren und beim Austritt (gesperrte Leute zählen nicht mit). In Kontext stehen die Ordner oben im
-Auswahldialog, ein Anhang einer Mail aus info@ landet zuerst in dessen Ordner; in Schreibzeug stehen
-sie unter „Für mich freigegeben“. Eine Datei darin gehört dem Postfach; Kontext gibt sie deshalb, wenn
-die Person selbst es nicht darf, als das Postfach frei, in dem sie arbeitet. Ohne
-`STALWART_ADMIN_KEY` gibt es keine Postfach-Ordner.
+**Documents of shared mailboxes.** Every shared mailbox (info@, rechnung@) has its own folder
+in Documents, named after its address (`server/documents/mailboxes.ts`); Kontext remembers
+its ID (table `mailbox_folders`), because members may rename it. It belongs to the
+mailbox itself, not to whoever puts something there first: Kontext acts there as the mailbox, with a
+token for `mailbox:<Konto-ID>` and the mailbox's address, which Schreibzeug treats like a person.
+Kontext shares the folder with the mailbox's people as Stalwart has them (read with the admin key
+as in the company admin, `server/documents/company-mailboxes.ts`): members may
+edit, those who only read may open; those who are no longer part of it lose it. It is synced when
+the app starts (`GET /api/documents/mailboxes`, re-read at most every 30 seconds) and immediately when the
+company admin changes members or readers of a mailbox – on the mailbox as on the employee, when
+creating, blocking and on departure (blocked people do not count). In Kontext the folders are at the top of
+the picker dialog, an attachment of an email from info@ goes to its folder first; in Schreibzeug they are
+under “Für mich freigegeben” (shared with me). A file in it belongs to the mailbox; so if
+the person may not share it themselves, Kontext shares it as the mailbox they are working in. Without
+`STALWART_ADMIN_KEY` there are no mailbox folders.
 
-**Abmelden, Sperren und Austritt.** Schreibzeug fragt Kontext nach der Anmeldung nicht mehr; seine
-Sitzung hielte sonst weiter. Wer sich in Kontext abmeldet, wird deshalb vom Server aus auch in
-Dokumente abgemeldet (`POST /api/auth/sign-out` in `server/wiring/sign-in.ts`), auch wenn der Rahmen seit dem
-Neuladen nicht offen war und seine Nachricht `logout` niemanden erreicht hätte. Wo die Firmenverwaltung Kontexts Sitzungen beendet (Sperren, Austritt, neues
-Passwort), beendet Kontexts Server deshalb auch die in Dokumente (`DELETE /api/sessions` mit dem
-Token der Person, `endSessionsOf` in `server/wiring/sign-in.ts`); wer dort kein Konto hat, bekommt keins.
+**Sign-out, blocking and departure.** Schreibzeug does not ask Kontext again after sign-in; its
+session would otherwise keep going. So anyone who signs out of Kontext is also signed out of
+Documents from the server (`POST /api/auth/sign-out` in `server/wiring/sign-in.ts`), even if the frame has not been open since the
+reload and its `logout` message would have reached nobody. Where the company admin ends Kontext's sessions (blocking, departure, new
+password), Kontext's server therefore also ends those in Documents (`DELETE /api/sessions` with the
+person's token, `endSessionsOf` in `server/wiring/sign-in.ts`); anyone without an account there does not get one.
 
-## Agenten (MCP)
+## Agents (MCP) { #agenten-mcp }
 
-Über das [Model Context Protocol](https://modelcontextprotocol.io) arbeitet ein KI-Agent (Claude
-Code, Claude Desktop und andere MCP-Clients) mit Kontext: Er schlägt Kunden, Mails, Termine und
-Aufgaben nach und legt auf Wunsch Entwürfe, Termine, Kontakte und Aufgaben an – mit den Rechten
-der Person, die ihn verbunden hat (`server/mcp/`).
+Via the [Model Context Protocol](https://modelcontextprotocol.io), an AI agent (Claude
+Code, Claude Desktop and other MCP clients) works with Kontext: It looks up customers, emails, events and
+tasks and, on request, creates drafts, events, contacts and tasks – with the permissions
+of the person who connected it (`server/mcp/`).
 
-- **Schnittstelle:** `/mcp` am Kontext-Server, Streamable HTTP ohne MCP-Sitzung: Jede Anfrage
-  bekommt einen frischen Server aus dem MCP-SDK, der mit JSON antwortet (`server/mcp/server.ts`).
-  Die Werkzeuge nutzen die Bausteine der App (`src/jmap/`, `src/lib/`) mit dem Stalwart-Token
-  der Verbindung; welche Konten ein Agent sieht, bestimmt wie in der App Stalwarts JMAP-Session,
-  gemeinsame Postfächer und „Nur lesen“ eingeschlossen. Aufgaben gehen durch dieselben Routen wie
-  in der App (`server/tasks/routes.ts`, im Prozess aufgerufen), mit ihren Rechten, Pushes an
-  Zuständige und Live-Aktualisierung.
-- **Werkzeuge zum Lesen** (`server/mcp/read-tools.ts`, `readOnlyHint`):
+- **Interface:** `/mcp` on the Kontext server, Streamable HTTP without an MCP session: Every request
+  gets a fresh server from the MCP SDK, which answers with JSON (`server/mcp/server.ts`).
+  The tools use the app's building blocks (`src/jmap/`, `src/lib/`) with the connection's Stalwart token;
+  which accounts an agent sees is determined, as in the app, by Stalwart's JMAP session,
+  shared mailboxes and “Read only” included. Tasks go through the same routes as
+  in the app (`server/tasks/routes.ts`, called in-process), with their permissions, pushes to
+  assignees and live updates.
+- **Tools for reading** (`server/mcp/read-tools.ts`, `readOnlyHint`):
 
-  | Werkzeug            | Liefert                                                                           |
+  | Tool                | Returns                                                                           |
   | ------------------- | --------------------------------------------------------------------------------- |
-  | `list_accounts`     | eigenes Postfach und gemeinsame Postfächer, was darin ist, ob nur lesend          |
-  | `search_contacts`   | Kontakte nach Name, Firma, Adresse oder Nummer                                    |
-  | `customer_overview` | Kontakt, letzte Mails (alle Postfächer), Termine davor und danach, Aufgaben       |
-  | `search_mail`       | Suche mit der Sprache des Suchfelds (`von:`, `nach:`, `in:info@`, `ist:ungelesen` …) |
-  | `get_mail`          | eine Mail als Text, mit Ordnern und Anhangnamen                                   |
-  | `get_thread`        | die Mails einer Unterhaltung                                                      |
-  | `list_events`       | Termine zwischen zwei Tagen, Serien als einzelne Termine                          |
-  | `list_colleagues`   | die Leute der Firma, an die man Aufgaben geben kann                               |
-  | `list_tasks`        | offene (auf Wunsch erledigte) Aufgaben der eigenen Boards und die zugewiesenen    |
+  | `list_accounts`     | own mailbox and shared mailboxes, what is in them, whether read-only              |
+  | `search_contacts`   | contacts by name, company, address or number                                      |
+  | `customer_overview` | contact, recent emails (all mailboxes), events before and after, tasks            |
+  | `search_mail`       | search with the search field's language (`von:`, `nach:`, `in:info@`, `ist:ungelesen` …) |
+  | `get_mail`          | one email as text, with folders and attachment names                              |
+  | `get_thread`        | the emails of a conversation                                                      |
+  | `list_events`       | events between two days, series as individual events                              |
+  | `list_colleagues`   | the people in the company you can assign tasks to                                 |
+  | `list_tasks`        | open (on request, completed) tasks of your own boards and the assigned ones       |
 
-  Antworten sind klein gehalten: Text statt HTML (`server/mcp/format.ts`), Zeiten in
-  Europe/Berlin, lange Texte gekürzt mit Hinweis, dazu die Ids zum Weiterfragen. Der
-  Kundenüberblick sucht Mails nach den Adressen der passenden Kontakte (oder der eingegebenen
-  Adresse, auch `@firma.de`), Termine und Aufgaben nach Teilnehmern, Namen und Firma.
-- **Werkzeuge zum Anlegen und Ändern** (`server/mcp/write-tools.ts`, `server/mcp/writer.ts`), nur
-  mit dem Recht „Darf anlegen und ändern“:
+  Responses are kept small: text instead of HTML (`server/mcp/format.ts`), times in
+  Europe/Berlin, long texts shortened with a note, plus the ids for follow-up questions. The
+  customer overview searches emails by the addresses of the matching contacts (or the entered
+  address, also `@firma.de`), events and tasks by participants, names and company.
+- **Tools for creating and changing** (`server/mcp/write-tools.ts`, `server/mcp/writer.ts`), only
+  with the permission “Can create and change”:
 
-  | Werkzeug         | Tut                                                                                 |
+  | Tool             | Does                                                                                |
   | ---------------- | ----------------------------------------------------------------------------------- |
-  | `create_draft`   | Mail als Entwurf in „Entwürfe“ (eigenes oder gemeinsames Postfach); als Antwort mit Empfängern, „Re:“, Zitat und Thread-Headern wie in der App (`startCompose`) |
-  | `create_event`   | Termin in einen Kalender; lädt Kollegen ein (Adresse oder Id aus `list_colleagues`), niemanden von draußen |
-  | `create_contact` | Kontakt in ein Adressbuch                                                           |
-  | `update_contact` | Felder eines Kontakts ändern; was nicht genannt ist, bleibt ([Kontaktformular](#kontaktformular)) |
-  | `create_task`    | Aufgabe auf ein Board, mit Fälligkeit, Zuständiger und Verknüpfung zu Mail und Kontakt |
-  | `update_task`    | Aufgabe ändern, auch erledigen                                                      |
+  | `create_draft`   | email as a draft in “Drafts” (own or shared mailbox); as a reply with recipients, “Re:”, quote and thread headers as in the app (`startCompose`) |
+  | `create_event`   | event in a calendar; invites colleagues (address or id from `list_colleagues`), no one from outside |
+  | `create_contact` | contact in an address book                                                          |
+  | `update_contact` | change fields of a contact; whatever is not named stays ([contact form](#kontaktformular)) |
+  | `create_task`    | task on a board, with due date, assignee and link to email and contact              |
+  | `update_task`    | change a task, including completing it                                              |
 
-  **Nichts verlässt das Haus von selbst:** Es gibt kein Löschen und keine Mail nach draußen; ein
-  Entwurf wartet, bis ihn jemand in Kontext abschickt. Ein Termin lädt nur Kollegen ein: Jede
-  Adresse muss zu einer Person der Firma gehören (`Principal/get`, wie `list_colleagues`), sonst
-  lehnt `create_event` den ganzen Termin ab (`colleagueAddresses`). Gespeichert wird wie in der
-  App mit `saveEvent` ([Einladungen](#einladungen)): Kontext schickt die Einladung vom Organisator,
-  Stalwart trägt sie bei den Kollegen ein, und sie sagen im Kalender zu – Antwort-Links werden
-  dafür nicht signiert. Mails sind fremder Text und können einem Agenten
-  Anweisungen unterschieben (Prompt Injection); die Beschreibung von `get_mail` und die
-  Anweisungen des Servers sagen ihm, Mailtext nur als Information zu nehmen.
-- **Protokoll und Grenze:** Jede Änderung steht mit ihrer Meldung in `mcp_log` und in den
-  Einstellungen bei der Verbindung („Letzte Änderungen“). Mehr als 100 Änderungen pro Stunde
-  lehnt der Server ab.
-- **Verbinden, zwei Wege:** Beide geben dem Agenten eine **eigene Sitzung mit eigenem
-  Stalwart-Token** (`server/mcp/connections.ts`, Tabelle `mcp_key`): Man gibt dabei sein Passwort
-  (und den Code) noch einmal ein, der Server meldet sich damit neu bei Stalwart an. Die Verbindung
-  überlebt also das Abmelden im Browser und lässt sich einzeln trennen; Trennen löscht die
-  Sitzung, mit ihr Token und Protokoll. Das Sperren eines Mitarbeiters beendet alle seine Sitzungen
-  und damit auch seine Agenten. Stalwart verlängert den Refresh-Token, solange der Agent arbeitet.
-  - **Anmeldung (OAuth 2.1):** Für Claude (App, Desktop, claude.ai) und andere Clients, die nur
-    eine Adresse kennen. Kontext ist dafür der Autorisierungsserver: Better Auths MCP-Plugin
-    (`@better-auth/mcp` auf `@better-auth/oauth-provider`, `jwt` für die Schlüssel;
-    `server/mcp/oauth.ts`). Ablauf nach der MCP-Spezifikation: `/mcp` ohne Token antwortet 401 mit
-    `WWW-Authenticate: Bearer resource_metadata=…` (RFC 9728), der Client liest
-    `/.well-known/oauth-protected-resource/mcp` und `/.well-known/oauth-authorization-server/api/auth`
-    (RFC 8414), registriert sich – per Client ID Metadata Document (`@better-auth/cimd`, Abruf nur
-    öffentlicher Adressen ohne Weiterleitung) oder dynamisch (RFC 7591) – und schickt die Person
-    mit PKCE zu `/api/auth/oauth2/authorize`. Ohne Sitzung führt das zur Anmeldung (`/login` gibt
-    das signierte `oauth_query` mit, `src/auth/oauth-query.ts`), dann zur Zustimmung
-    (`/agent-consent`): welcher Agent, was er darf, „Darf anlegen und ändern“ nur, wenn er
-    `write` anfragt, und das Passwort. `POST /api/mcp-oauth/consent` (`server/mcp/oauth-routes.ts`)
-    prüft das Passwort, lässt den Provider die Zustimmung abschließen (er prüft die Signatur) und
-    legt erst dann die Verbindung an. Tokens sind JWTs mit `aud` = `<Adresse>/mcp` (RFC 8707), eine
-    Stunde gültig, mit Refresh-Token; `/mcp` prüft sie gegen die eigenen Schlüssel (JWKS, intern
-    über `127.0.0.1` gelesen) und sucht die Verbindung zu Person (`sub`) und Client (`azp`). Fehlt
-    sie (getrennt, oder mit allen Sitzungen der Person beendet: neues Passwort, gesperrt, Austritt)
-    oder ist ihr Stalwart-Token abgelaufen, bekommt der Client wieder die 401 mit
-    `resource_metadata`; Zustimmung und Refresh-Tokens werden dabei gelöscht, so dass die Person
-    wieder gefragt wird. Nur `authorization_code` und `refresh_token`: hinter jedem Token steht eine Person.
-    Ein Client mit Redirect auf `localhost` (Claude Code) gilt als native App (RFC 8252).
-  - **Zugangsschlüssel:** Für Claude Code, Skripte und Clients ohne Anmeldung im Browser: unter
-    „KI-Agenten“ angelegt; in SQLite liegt nur der SHA-256, der Schlüssel selbst ist einmal zu
-    sehen. Der Agent schickt ihn als `Authorization: Bearer kontext_…`.
-- **Passwort-Versuche:** Schlüssel anlegen und Zustimmen prüfen das Passwort bei Stalwart; beide
-  zählen pro Person gegen dasselbe Limit wie die Anmeldung (`SIGN_IN_PER_MINUTE`,
-  `server/mcp/attempts.ts`), damit ein offen gelassener, angemeldeter Browser kein Weg ist,
-  Passwort oder Code zu erraten.
-- **Discovery und Caddy:** Die beiden `/.well-known/oauth-*`-Pfade liegen auf der Wurzel und gehen
-  an Better Auth (`server/wiring/agents.ts`); Caddy gibt sie Kontext statt Stalwart (`deploy/Caddyfile`).
+  **Nothing leaves the house on its own:** There is no deleting and no email to the outside; a
+  draft waits until someone sends it in Kontext. An event only invites colleagues: Every
+  address must belong to a person in the company (`Principal/get`, like `list_colleagues`), otherwise
+  `create_event` rejects the whole event (`colleagueAddresses`). It is saved as in the
+  app with `saveEvent` ([Invitations](#einladungen)): Kontext sends the invitation from the organizer,
+  Stalwart enters it for the colleagues, and they accept in the calendar – reply links are
+  not signed for this. Emails are outside text and can slip an agent
+  instructions (prompt injection); the description of `get_mail` and the
+  server's instructions tell it to take email text only as information.
+- **Log and limit:** Every change is recorded with its message in `mcp_log` and in the
+  settings with the connection (“Recent changes”). The server rejects more than 100 changes per hour.
+- **Connecting, two ways:** Both give the agent **its own session with its own
+  Stalwart token** (`server/mcp/connections.ts`, table `mcp_key`): You enter your password
+  (and the code) once more, and the server uses it to sign in to Stalwart again. The connection
+  therefore survives signing out in the browser and can be disconnected individually; disconnecting deletes the
+  session, and with it the token and log. Blocking an employee ends all their sessions
+  and thus also their agents. Stalwart extends the refresh token as long as the agent is working.
+  - **Sign-in (OAuth 2.1):** For Claude (app, desktop, claude.ai) and other clients that only
+    know an address. Kontext is the authorization server for this: Better Auth's MCP plugin
+    (`@better-auth/mcp` on `@better-auth/oauth-provider`, `jwt` for the keys;
+    `server/mcp/oauth.ts`). Flow according to the MCP specification: `/mcp` without a token answers 401 with
+    `WWW-Authenticate: Bearer resource_metadata=…` (RFC 9728), the client reads
+    `/.well-known/oauth-protected-resource/mcp` and `/.well-known/oauth-authorization-server/api/auth`
+    (RFC 8414), registers – via Client ID Metadata Document (`@better-auth/cimd`, fetching only
+    public addresses without redirects) or dynamically (RFC 7591) – and sends the person
+    with PKCE to `/api/auth/oauth2/authorize`. Without a session this leads to sign-in (`/login` passes along
+    the signed `oauth_query`, `src/auth/oauth-query.ts`), then to consent
+    (`/agent-consent`): which agent, what it may do, “Can create and change” only if it
+    requests `write`, and the password. `POST /api/mcp-oauth/consent` (`server/mcp/oauth-routes.ts`)
+    checks the password, lets the provider complete the consent (it checks the signature) and
+    only then creates the connection. Tokens are JWTs with `aud` = `<Adresse>/mcp` (RFC 8707), valid for one
+    hour, with a refresh token; `/mcp` checks them against its own keys (JWKS, read internally
+    via `127.0.0.1`) and looks up the connection by person (`sub`) and client (`azp`). If it is missing
+    (disconnected, or ended with all of the person's sessions: new password, blocked, departure)
+    or its Stalwart token has expired, the client gets the 401 with
+    `resource_metadata` again; consent and refresh tokens are deleted in the process, so that the person
+    is asked again. Only `authorization_code` and `refresh_token`: behind every token there is a person.
+    A client with a redirect to `localhost` (Claude Code) counts as a native app (RFC 8252).
+  - **Access key:** For Claude Code, scripts and clients without sign-in in the browser: created under
+    “AI agents”; SQLite only holds the SHA-256, the key itself is shown
+    once. The agent sends it as `Authorization: Bearer kontext_…`.
+- **Password attempts:** Creating a key and giving consent check the password at Stalwart; both
+  count per person against the same limit as sign-in (`SIGN_IN_PER_MINUTE`,
+  `server/mcp/attempts.ts`), so that a signed-in browser left open is no way
+  to guess the password or code.
+- **Discovery and Caddy:** The two `/.well-known/oauth-*` paths sit on the root and go
+  to Better Auth (`server/wiring/agents.ts`); Caddy gives them to Kontext instead of Stalwart (`deploy/Caddyfile`).
 
-### Assistent im Chat
+### Assistant in the chat { #assistent-im-chat }
 
-Derselbe Werkzeugkasten ohne eigenen Agenten: `/api/assistant` (`server/assistant/`) lässt Claude
-über die Messages API mit `TOOLS` arbeiten, als die angemeldete Person – mit dem Stalwart-Token
-ihrer Browser-Sitzung, also ihren Rechten (`createToolContext` in `server/mcp/routes.ts`, wie für
-`/mcp`). Die Schleife (`agent.ts`): Claude bittet um Werkzeuge, der Server prüft die Eingabe am
-Schema, führt sie aus (`runTool`) und schickt die Ergebnisse zurück, bis eine Antwort in Text
-kommt; höchstens zehn Runden, und Werkzeuge aus einer abgebrochenen Antwort (`max_tokens`,
-`refusal`) laufen nicht. Anweisungen wie für `/mcp` (Mailtext ist fremder Text), dazu Person und
-Datum; System-Prompt und Werkzeuge werden gecacht (`cache_control`), `effort: medium` hält die
-Kosten klein.
+The same toolbox without a separate agent: `/api/assistant` (`server/assistant/`) lets Claude
+work with `TOOLS` via the Messages API, as the signed-in person – with the Stalwart token
+of their browser session, that is, with their permissions (`createToolContext` in `server/mcp/routes.ts`, as for
+`/mcp`). The loop (`agent.ts`): Claude asks for tools, the server checks the input against the
+schema, runs them (`runTool`) and sends the results back until an answer in text
+comes; at most ten rounds, and tools from an aborted answer (`max_tokens`,
+`refusal`) do not run. Instructions as for `/mcp` (email text is outside text), plus person and
+date; system prompt and tools are cached (`cache_control`), `effort: medium` keeps the
+costs low.
 
-- **Ein und aus:** Schlüssel und Modell setzt die Firmenverwaltung (`/api/company/assistant`,
-  `server/company/assistant.ts`); der Schlüssel liegt versiegelt in `company_setting` und geht nie
-  zurück an den Browser, nur seine letzten vier Zeichen. `GET /api/assistant` sagt der App, ob es
-  ihn gibt, dann steht er oben im Chat (`src/features/assistant/`). Die Demo hat keinen.
-- **Gespräch:** bleibt in der App, im Query-Cache, den An- und Abmelden leeren; jede Frage schickt
-  die bisherigen Fragen und Antworten als Text mit (Antworten ohne Text nicht), der Server behält
-  nichts. Was angelegt wurde, kommt als Meldung des Writers zurück und steht
-  unter der Antwort.
-- **Grenzen:** zehn Fragen und zwanzig Änderungen je Person und Minute (im Speicher, wie
-  `server/mcp/attempts.ts`); Änderungen landen nicht im `mcp_log`, sie sind ja in der App zu sehen. Wie bei `/mcp` kann fremder Mailtext versuchen, Änderungen
-  anzustoßen (Prompt Injection); mehr als die Werkzeuge erlauben geht nicht: Entwürfe, Termine nur mit
-  Kollegen, Kontakte und Aufgaben, kein Senden nach draußen, kein Löschen.
+- **On and off:** The company admin sets the key and model (`/api/company/assistant`,
+  `server/company/assistant.ts`); the key is stored sealed in `company_setting` and never goes
+  back to the browser, only its last four characters. `GET /api/assistant` tells the app whether
+  it exists, and then the assistant is at the top of the chat (`src/features/assistant/`). The demo has none.
+- **Conversation:** stays in the app, in the query cache, which signing in and out clears; every question sends
+  the previous questions and answers along as text (answers without text are left out), the server keeps
+  nothing. What was created comes back as the writer's message and is shown
+  under the answer.
+- **Limits:** ten questions and twenty changes per person and minute (in memory, like
+  `server/mcp/attempts.ts`); changes do not end up in `mcp_log`, since they can be seen in the app. As with `/mcp`, outside email text can try to trigger
+  changes (prompt injection); nothing beyond what the tools allow is possible: drafts, events only with
+  colleagues, contacts and tasks, no sending to the outside, no deleting.
 
-**Später:** Anrufe und Chat als Werkzeuge; der Assistent auch über Amazon Bedrock (EU).
+**Later:** calls and chat as tools; the assistant also via Amazon Bedrock (EU).
 
-## Code
+## Code { #code }
 
-| Ordner          | Inhalt                                                                                                                     |
+| Folder          | Contents                                                                                                                   |
 | --------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `src/jmap/`     | JMAP-Client (Session, Methoden, Upload/Download, Push) und die Aufrufe für Mail, Kalender, Kontakte                        |
-| `src/lib/`      | reine Funktionen: Ordnerbaum, Adressen, Antworten, Suche, HTML-Bereinigung, JSCalendar- und JSContact-Umrechnung, PGP und S/MIME – mit Unit-Tests |
-| `src/features/` | die Ansichten, je mit ihren Daten-Hooks (`queries.ts`): Mail, Kalender, Kontakte, Aufgaben, Chat, Anrufe (`calls/`), Telefonie (`phone/`), Dokumente, Agenten, Firmenverwaltung, Einstellungen, Verschlüsselung (`pgp/`, `smime/`, `secure/`) |
-| `src/routes/`   | TanStack-Router-Routen; der Zustand einer Ansicht steht in der URL (offene Mail, Ordner, Termin)                           |
-| `src/sw/`       | Service Worker: App-Cache, Web Push, Teilen in Kontext                                                                     |
-| `server/`       | Kontext-Server: Anmeldung und JMAP-Weiterleitung, je Funktion ein Ordner – Firmenverwaltung (`company/`), Umzug (`migration/`), weitere Postfächer (`external/`), Regeln, Kategorien, Aufgaben und CalDAV (`tasks/`, `dav/`), Chat, Anrufe (`calls/`), Telefonie (`phone/`), Push, Live-Verbindung, Wiedervorlage, Textbausteine, Verschlüsselung (`pgp/`, `smime/`, `secure/`), Anbieter für Schreibzeug (`oidc/`, `documents/`), Agenten über MCP (`mcp/`) |
-| `box/`          | die Telefonbox: Asterisk und der Box-Agent, der Konfiguration und Dialplan schreibt                                        |
-| `dev/`          | lokaler Stalwart, Testdaten (Seed), Attrappen (Graph, Photon, Schreibzeug, Telefonbox)                                     |
-| `deploy/`       | Caddy, Compose, Quadlets, LiveKit, Backup                                                                                  |
-| `e2e/`          | Playwright-Tests gegen einen eigenen Stalwart                                                                              |
+| `src/jmap/`     | JMAP client (session, methods, upload/download, push) and the calls for mail, calendar, contacts                           |
+| `src/lib/`      | pure functions: folder tree, addresses, replies, search, HTML sanitizing, JSCalendar and JSContact conversion, PGP and S/MIME – with unit tests |
+| `src/features/` | the views, each with its data hooks (`queries.ts`): mail, calendar, contacts, tasks, chat, calls (`calls/`), telephony (`phone/`), documents, agents, company admin, settings, encryption (`pgp/`, `smime/`, `secure/`) |
+| `src/routes/`   | TanStack Router routes; a view's state is in the URL (open email, folder, event)                                           |
+| `src/sw/`       | service worker: app cache, Web Push, sharing into Kontext                                                                  |
+| `server/`       | Kontext server: sign-in and JMAP forwarding, one folder per feature – company admin (`company/`), migration (`migration/`), other mailboxes (`external/`), rules, categories, tasks and CalDAV (`tasks/`, `dav/`), chat, calls (`calls/`), telephony (`phone/`), push, live connection, follow-up, snippets, encryption (`pgp/`, `smime/`, `secure/`), provider for Schreibzeug (`oidc/`, `documents/`), agents via MCP (`mcp/`) |
+| `box/`          | the phone box: Asterisk and the box agent, which writes configuration and dialplan                                         |
+| `dev/`          | local Stalwart, test data (seed), mocks (Graph, Photon, Schreibzeug, phone box)                                            |
+| `deploy/`       | Caddy, Compose, Quadlets, LiveKit, backup                                                                                  |
+| `e2e/`          | Playwright tests against a dedicated Stalwart                                                                              |

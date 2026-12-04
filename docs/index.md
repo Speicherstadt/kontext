@@ -1,9 +1,9 @@
 ---
-title: Open-Source-Alternative zu Google Workspace und Microsoft 365
-og_title: "Kontext: Fühlt sich vertraut an. Gehört dir."
+title: Open-source alternative to Google Workspace and Microsoft 365
+og_title: "Kontext: Feels familiar. Belongs to you."
 description: >-
-  Kontext: Mail, Kalender, Kontakte, Aufgaben, Team-Chat, Telefon und Dokumente in einer App – auf
-  deinem eigenen Server in Europa, ohne Kosten pro Benutzer. Ein Rundgang in Bildern.
+  Kontext: mail, calendar, contacts, tasks, team chat, phone and documents in one app – on
+  your own server in Europe, with no per-user fees. A tour in pictures.
 image: screenshots/mail.png
 hide:
   - navigation
@@ -14,275 +14,275 @@ hide:
 
 <div class="showcase-hero" markdown>
 
-<p class="showcase-kicker">Die Alternative zu Google Workspace und Microsoft 365</p>
+<p class="showcase-kicker">The alternative to Google Workspace and Microsoft 365</p>
 
-# Fühlt sich vertraut an. Gehört dir.
+# Feels familiar. Belongs to you.
 
-<p class="showcase-claim">Mail, Kalender, Kontakte, Aufgaben, Team-Chat, das Firmentelefon und
-Dokumente – in einer App, im Browser und am Handy. Deine Daten bleiben bei dir, und zehn
-Mitarbeiter kosten so viel wie einer.</p>
+<p class="showcase-claim">Mail, calendar, contacts, tasks, team chat, the company phone and
+documents – in one app, in the browser and on your phone. Your data stays with you, and ten
+employees cost as much as one.</p>
 
-[Demo ausprobieren](https://kontext.email/demo/){ .md-button .md-button--primary } [Rundgang starten](#rundgang){ .md-button } [Alle Funktionen im Detail](ueberblick.md){ .md-button }
+[Try the demo](https://kontext.email/demo/){ .md-button .md-button--primary } [Start the tour](#rundgang){ .md-button } [All features in detail](ueberblick.md){ .md-button }
 
 </div>
 
 <!-- Pictures, not a film: they stay sharp on a phone and match the theme; the demo shows the rest.
      On a phone the phone's own screen, so nothing has to be read at a quarter of its size. -->
 <div class="showcase-shot showcase-cover" markdown>
-[![Kontext im Browser: der Posteingang mit Kategorien, Ordnern pro Kunde und einer Mail mit PDF-Vorschau](screenshots/mail.png#only-light){ .showcase-cover-wide width="1440" height="900" }](https://kontext.email/demo/)
-[![Kontext im Browser im dunklen Design: der Posteingang mit einer Mail mit PDF-Vorschau](screenshots/mail-dark.png#only-dark){ .showcase-cover-wide width="1440" height="900" }](https://kontext.email/demo/)
-[![Kontext am Handy: der Posteingang mit Tab-Leiste](screenshots/phone-mail.png){ .showcase-cover-phone width="780" height="1688" }](https://kontext.email/demo/)
+[![Kontext in the browser: the inbox with categories, folders per customer and a mail with a PDF preview](screenshots/mail.png#only-light){ .showcase-cover-wide width="1440" height="900" }](https://kontext.email/demo/)
+[![Kontext in the browser in the dark theme: the inbox with a mail with a PDF preview](screenshots/mail-dark.png#only-dark){ .showcase-cover-wide width="1440" height="900" }](https://kontext.email/demo/)
+[![Kontext on the phone: the inbox with the tab bar](screenshots/phone-mail.png){ .showcase-cover-phone width="780" height="1688" }](https://kontext.email/demo/)
 </div>
 
 <div class="showcase-feature" id="rundgang" markdown>
 <div markdown>
-<span class="showcase-kicker">Mail · hell und dunkel</span>
+<span class="showcase-kicker">Mail · light and dark</span>
 
-## Ein Posteingang, der mitdenkt
+## An inbox that thinks ahead { #ein-posteingang-der-mitdenkt }
 
-Kategorien wie „In Bearbeitung“ und „Wartet auf Antwort“, Regeln für das ganze Team, eine Suche
-wie bei Gmail. Mails später senden oder auf Wiedervorlage legen – und eine Warnung, wenn ein
-Absender nur so tut, als wäre er die Bank. Hell oder dunkel, wie es dir gefällt.
+Categories like “In progress” and “Waiting for reply”, rules for the whole team, search
+like in Gmail. Send mails later or snooze them for follow-up – and a warning when a
+sender only pretends to be your bank. Light or dark, whichever you like.
 </div>
 <div class="showcase-shot" markdown>
-![Posteingang im dunklen Design mit Kategorien, Ordnern pro Kunde und einer Mail mit PDF-Vorschau](screenshots/mail-dark.png#only-light){ width="1440" height="900" loading="lazy" }
-![Posteingang im hellen Design mit Kategorien, Ordnern pro Kunde und einer Mail mit PDF-Vorschau](screenshots/mail.png#only-dark){ width="1440" height="900" loading="lazy" }
+![Inbox in the dark theme with categories, folders per customer and a mail with a PDF preview](screenshots/mail-dark.png#only-light){ width="1440" height="900" loading="lazy" }
+![Inbox in the light theme with categories, folders per customer and a mail with a PDF preview](screenshots/mail.png#only-dark){ width="1440" height="900" loading="lazy" }
 </div>
 </div>
 
 <div class="showcase-feature showcase-feature--flip" markdown>
 <div markdown>
-<span class="showcase-kicker">Gemeinsame Postfächer</span>
+<span class="showcase-kicker">Shared mailboxes</span>
 
-## info@ gehört dem ganzen Team
+## info@ belongs to the whole team { #info-gehort-dem-ganzen-team }
 
-info@ und rechnung@ stehen bei allen, die sie brauchen, direkt unter dem eigenen Postfach.
-Jeder sieht, was erledigt ist und wer gerade dran ist – und antwortet gleich als info@.
+info@ and rechnung@ (invoices) appear for everyone who needs them, right below their own mailbox.
+Everyone sees what is done and who is on it – and replies straight away as info@.
 </div>
 <div class="showcase-shot" markdown>
-![Gemeinsames Postfach info@: eine Kundenanfrage zur Wärmepumpe mit der Kategorie In Bearbeitung](screenshots/shared-mailbox.png){ width="1440" height="900" loading="lazy" }
+![Shared mailbox info@: a customer inquiry about a heat pump with the category In progress](screenshots/shared-mailbox.png){ width="1440" height="900" loading="lazy" }
 </div>
 </div>
 
 <div class="showcase-feature" markdown>
 <div markdown>
-<span class="showcase-kicker">Schreiben</span>
+<span class="showcase-kicker">Writing</span>
 
-## Antworten in Sekunden
+## Replies in seconds { #antworten-in-sekunden }
 
-Formatieren, zitieren, den richtigen Absender wählen. Textbausteine für die Fragen, die jeden Tag
-kommen, und eine Firmen-Signatur, die bei allen gleich aussieht.
+Format, quote, pick the right sender. Snippets for the questions that come in every day,
+and a company signature that looks the same for everyone.
 </div>
 <div class="showcase-shot" markdown>
-![Antwort schreiben mit Formatierungsleiste, Zitat und Absenderwahl](screenshots/compose.png){ width="1440" height="900" loading="lazy" }
+![Writing a reply with the formatting bar, a quote and the sender choice](screenshots/compose.png){ width="1440" height="900" loading="lazy" }
 </div>
 </div>
 
 <div class="showcase-feature showcase-feature--flip" markdown>
 <div markdown>
-<span class="showcase-kicker">Kalender</span>
+<span class="showcase-kicker">Calendar</span>
 
-## Der Kalender fürs ganze Team
+## The calendar for the whole team { #der-kalender-furs-ganze-team }
 
-Tag, Woche, Monat. Baustellen, Kundentermine und Teambesprechungen an einem Ort, Einladungen mit
-einem Klick beantworten, eine Videobesprechung an jeden Termin hängen.
+Day, week, month. Job sites, customer appointments and team meetings in one place, answer
+invitations with one click, add a video meeting to any appointment.
 </div>
 <div class="showcase-shot" markdown>
-![Teamkalender in der Wochenansicht mit Baubesprechung, Wartungstermin und Monatsübersicht](screenshots/calendar.png#only-light){ width="1440" height="900" loading="lazy" }
-![Teamkalender im dunklen Design](screenshots/calendar-dark.png#only-dark){ width="1440" height="900" loading="lazy" }
+![Team calendar in the week view with a site meeting, a maintenance appointment and the month overview](screenshots/calendar.png#only-light){ width="1440" height="900" loading="lazy" }
+![Team calendar in the dark theme](screenshots/calendar-dark.png#only-dark){ width="1440" height="900" loading="lazy" }
 </div>
 </div>
 
 <div class="showcase-feature" markdown>
 <div markdown>
-<span class="showcase-kicker">Wer hat Zeit?</span>
+<span class="showcase-kicker">Who's free?</span>
 
-## Nie wieder „Passt dir Dienstag?“
+## No more “Does Tuesday work for you?” { #nie-wieder-passt-dir-dienstag }
 
-Kollegen in den Termin eintragen – Kontext zeigt sofort, wer belegt ist, und schlägt die nächste
-Zeit vor, in der alle können. Wie in Outlook, nur ohne Outlook.
+Add colleagues to the appointment – Kontext shows right away who is busy and suggests the next
+time when everyone can make it. Like in Outlook, just without Outlook.
 </div>
 <div class="showcase-shot" markdown>
-![Neuer Termin mit Anna und Sandra: Anna ist belegt, Kontext schlägt freie Zeiten vor](screenshots/availability.png){ width="1440" height="900" loading="lazy" }
+![New appointment with Anna and Sandra: Anna is busy, Kontext suggests free times](screenshots/availability.png){ width="1440" height="900" loading="lazy" }
 </div>
 </div>
 
 <div class="showcase-feature showcase-feature--flip" markdown>
 <div markdown>
-<span class="showcase-kicker">Kontakte</span>
+<span class="showcase-kicker">Contacts</span>
 
-## Der Kunde auf einen Blick
+## The customer at a glance { #der-kunde-auf-einen-blick }
 
-Ein Klick auf den Kunden zeigt seine letzten Mails, die nächsten Termine, offene Aufgaben und
-Anrufe. Ein kleines CRM, ohne ein weiteres Programm.
+One click on the customer shows their latest mails, upcoming appointments, open tasks and
+calls. A small CRM, without yet another program.
 </div>
 <div class="showcase-shot" markdown>
-![Kontakt Markus Hoffmann mit nächsten Terminen und letzten Mails](screenshots/contacts.png){ width="1440" height="900" loading="lazy" }
+![Contact Markus Hoffmann with upcoming appointments and latest mails](screenshots/contacts.png){ width="1440" height="900" loading="lazy" }
 </div>
 </div>
 
 <div class="showcase-feature" markdown>
 <div markdown>
-<span class="showcase-kicker">Telefon</span>
+<span class="showcase-kicker">Phone</span>
 
-## Das Telefon klingelt – und du weißt schon, worum es geht
+## The phone rings – and you already know what it's about { #das-telefon-klingelt-und-du-weit-schon-worum-es-geht }
 
-Die Fritzbox und die Nummern bleiben. Ein Anruf klingelt in Kontext mit Namen, Firma und der
-letzten Mail des Anrufers. Anrufen per Klick, die Mailbox kommt als Mail, ein verpasster Anruf
-wird zur Aufgabe.
+The Fritzbox and your numbers stay. A call rings in Kontext with the caller's name, company and
+latest mail. Call with one click, voicemail arrives as a mail, a missed call
+becomes a task.
 </div>
 <div class="showcase-shot" markdown>
-![Ein Anruf von Petra Keller klingelt in Kontext mit Firma, Nummer und ihrer letzten Mail](screenshots/phone-call.png){ width="1440" height="900" loading="lazy" }
+![A call from Petra Keller rings in Kontext with her company, number and latest mail](screenshots/phone-call.png){ width="1440" height="900" loading="lazy" }
 </div>
 </div>
 
 <div class="showcase-feature showcase-feature--flip" markdown>
 <div markdown>
-<span class="showcase-kicker">Aufgaben</span>
+<span class="showcase-kicker">Tasks</span>
 
-## Aus der Mail wird eine Aufgabe
+## The mail becomes a task { #aus-der-mail-wird-eine-aufgabe }
 
-Als Liste oder Kanban-Board, für jedes Postfach und jedes Projekt. Aus einer Mail, einer Chat-Nachricht oder einem
-verpassten Anruf mit einem Klick, mit Erinnerung aufs Handy.
+As a list or a Kanban board, for every mailbox and every project. From a mail, a chat message or a
+missed call with one click, with a reminder on your phone.
 </div>
 <div class="showcase-shot" markdown>
-![Kanban-Board des Postfachs info@ mit Offen, In Arbeit, Wartet und Erledigt](screenshots/tasks-board.png){ width="1440" height="900" loading="lazy" }
+![Kanban board of the mailbox info@ with Open, In progress, Waiting and Done](screenshots/tasks-board.png){ width="1440" height="900" loading="lazy" }
 </div>
 </div>
 
 <div class="showcase-feature" markdown>
 <div markdown>
-<span class="showcase-kicker">Team-Chat und Video</span>
+<span class="showcase-kicker">Team chat and video</span>
 
-## Die WhatsApp-Gruppe fürs Büro – nur deine
+## The WhatsApp group for the office – just yours { #die-whatsapp-gruppe-furs-buro-nur-deine }
 
-Kanäle und Direktnachrichten, eine Kundenmail als Karte in den Chat teilen, Sprachnachrichten,
-Videocalls und Bildschirm teilen. Alles auf deinem Server, auf Wunsch Ende-zu-Ende verschlüsselt.
+Channels and direct messages, share a customer mail as a card in the chat, voice messages,
+video calls and screen sharing. All on your server, end-to-end encrypted if you want.
 </div>
 <div class="showcase-shot" markdown>
-![Team-Chat mit Baustellenbericht, einer geteilten Kundenmail als Karte und einer Aufgabe](screenshots/chat.png){ width="1440" height="900" loading="lazy" }
+![Team chat with a job site report, a shared customer mail as a card and a task](screenshots/chat.png){ width="1440" height="900" loading="lazy" }
 </div>
 </div>
 
 <div class="showcase-feature showcase-feature--flip" markdown>
 <div markdown>
-<span class="showcase-kicker">Dokumente</span>
+<span class="showcase-kicker">Documents</span>
 
-## Word, Excel und PDF – gleich daneben
+## Word, Excel and PDF – right next to it { #word-excel-und-pdf-gleich-daneben }
 
-Angebote, Tabellen und Präsentationen im Browser bearbeiten, gemeinsam und gleichzeitig. Einen
-Anhang mit einem Klick ablegen, eine Datei aus den Dokumenten anhängen. Mit
+Edit quotes, spreadsheets and presentations in the browser, together and at the same time. File
+an attachment with one click, attach a file from your documents. With
 [Schreibzeug](https://schreibzeug.app/de/).
 </div>
 <div class="showcase-shot" markdown>
-![Ein Angebot als Word-Dokument im Browser bearbeiten, mit Kommentar einer Kollegin](https://schreibzeug.app/screenshots/comments-light.png#only-light){ width="1280" height="800" loading="lazy" }
-![Ein Angebot als Word-Dokument im Browser, dunkles Design](https://schreibzeug.app/screenshots/comments-dark.png#only-dark){ width="1280" height="800" loading="lazy" }
+![Editing a quote as a Word document in the browser, with a colleague's comment](https://schreibzeug.app/screenshots/comments-light.png#only-light){ width="1280" height="800" loading="lazy" }
+![A quote as a Word document in the browser, dark theme](https://schreibzeug.app/screenshots/comments-dark.png#only-dark){ width="1280" height="800" loading="lazy" }
 </div>
 </div>
 
 <div class="showcase-feature" markdown>
 <div markdown>
-<span class="showcase-kicker">Vertraulich senden</span>
+<span class="showcase-kicker">Send confidentially</span>
 
-## Die Lohnabrechnung gehört nicht ins offene Netz
+## Payslips don't belong on the open internet { #die-lohnabrechnung-gehort-nicht-ins-offene-netz }
 
-Ein Klick auf das Schloss, und die Mail geht verschlüsselt raus – an jeden Empfänger, auch an
-den, der von Verschlüsselung noch nie gehört hat: Er öffnet sie über einen Link mit Code auf
-deinem Server.
+One click on the lock, and the mail goes out encrypted – to any recipient, even one
+who has never heard of encryption: they open it through a link with a code on
+your server.
 </div>
 <div class="showcase-shot" markdown>
-![Eine Mail an einen Kunden wird vertraulich gesendet, per Link mit Code](screenshots/confidential.png){ width="1440" height="900" loading="lazy" }
+![A mail to a customer is sent confidentially, by link with a code](screenshots/confidential.png){ width="1440" height="900" loading="lazy" }
 </div>
 </div>
 
 <div class="showcase-feature showcase-feature--flip" markdown>
 <div markdown>
-<span class="showcase-kicker">Firmenverwaltung</span>
+<span class="showcase-kicker">Company admin</span>
 
-## Chefsache in zwei Minuten
+## A job for the boss, done in two minutes { #chefsache-in-zwei-minuten }
 
-Mitarbeiter anlegen, Passwörter zurücksetzen, gemeinsame Postfächer und Rechte vergeben – ohne
-IT-Kenntnisse. Wer geht, wird gesperrt, nicht gelöscht: Seine Mails bleiben in der Firma.
+Add employees, reset passwords, set up shared mailboxes and permissions – no
+IT skills needed. Whoever leaves is locked, not deleted: their mails stay in the company.
 </div>
 <div class="showcase-shot" markdown>
-![Firmenverwaltung: die Mitarbeiter der Firma mit Anlegen-Knopf](screenshots/settings-employees.png){ width="1440" height="900" loading="lazy" }
+![Company admin: the company's employees with an add button](screenshots/settings-employees.png){ width="1440" height="900" loading="lazy" }
 </div>
 </div>
 
 <div class="showcase-center" markdown>
-<span class="showcase-kicker">Am Handy</span>
+<span class="showcase-kicker">On the phone</span>
 
-## Am Handy wie eine App. Ohne App Store.
+## Like an app on your phone. Without an app store. { #am-handy-wie-eine-app-ohne-app-store }
 
-Jede Ansicht ist fürs Handy gebaut, mit Tab-Leiste und Benachrichtigungen – auf dem iPhone, unter
-Android und am PC mit einem Fingertipp installiert.
+Every view is built for the phone, with a tab bar and notifications – installed with one tap on the
+iPhone, on Android and on the PC.
 
 <div class="showcase-phones" markdown>
-![Posteingang am Handy mit Tab-Leiste](screenshots/phone-mail.png){ width="780" height="1688" loading="lazy" }
-![Eine Mail am Handy lesen](screenshots/phone-read.png){ width="780" height="1688" loading="lazy" }
-![Kalender-Tagesansicht am Handy](screenshots/phone-calendar.png){ width="780" height="1688" loading="lazy" }
-![Team-Chat am Handy](screenshots/phone-chat.png){ width="780" height="1688" loading="lazy" }
+![Inbox on the phone with the tab bar](screenshots/phone-mail.png){ width="780" height="1688" loading="lazy" }
+![Reading a mail on the phone](screenshots/phone-read.png){ width="780" height="1688" loading="lazy" }
+![Calendar day view on the phone](screenshots/phone-calendar.png){ width="780" height="1688" loading="lazy" }
+![Team chat on the phone](screenshots/phone-chat.png){ width="780" height="1688" loading="lazy" }
 </div>
 </div>
 
 <div class="showcase-center" markdown>
 
-## Und warum das alles bei dir besser aufgehoben ist
+## And why all of this is better off with you { #und-warum-das-alles-bei-dir-besser-aufgehoben-ist }
 
 </div>
 
 <div class="showcase-cards" markdown>
 <div markdown>
-**🇪🇺 Deine Daten bleiben bei dir**
+**🇪🇺 Your data stays with you**
 
-Auf deinem Server, in Europa oder im eigenen Büro. Kein US-Konzern liest mit. DSGVO ohne
-Bauchschmerzen.
+On your server, in Europe or in your own office. No US corporation reads along. GDPR (DSGVO)
+without the headache.
 </div>
 <div markdown>
-**💶 Keine Kosten pro Kopf**
+**💶 No per-head fees**
 
-Zehn Mitarbeiter kosten so viel wie einer. Bezahlt wird der Server, nicht jeder Benutzer.
+Ten employees cost as much as one. You pay for the server, not for every user.
 </div>
 <div markdown>
-**🧩 Eine App statt fünf**
+**🧩 One app instead of five**
 
-Mail, Kalender, Aufgaben, Chat, Telefon und Dokumente mit einer Anmeldung.
+Mail, calendar, tasks, chat, phone and documents with one sign-in.
 </div>
 <div markdown>
-**📦 Umzug inklusive**
+**📦 Migration included**
 
-Mails, Kontakte und Termine aus Microsoft 365, Gmail, GMX oder Outlook kommen mit.
+Mails, contacts and appointments from Microsoft 365, Gmail, GMX or Outlook come along.
 </div>
 <div markdown>
-**🔌 Outlook und iPhone gehen weiter**
+**🔌 Outlook and iPhone keep working**
 
-Wer lieber Outlook, Thunderbird oder die Mail-App am iPhone nimmt, kann das auch.
+If you prefer Outlook, Thunderbird or the Mail app on the iPhone, you can keep using them.
 </div>
 <div markdown>
-**🤖 KI, wenn du willst**
+**🤖 AI, if you want it**
 
-Claude und andere Assistenten finden Kunden, Mails und Termine und schreiben Entwürfe. Senden
-und löschen tun sie nie.
+Claude and other assistants find customers, mails and appointments and write drafts. They never
+send or delete.
 </div>
 <div markdown>
-**🔐 Sicher von Haus aus**
+**🔐 Secure by default**
 
-Anmeldung mit zweitem Faktor, verschlüsselte Mails und verschlüsselte Datensicherung.
+Sign-in with a second factor, encrypted mails and encrypted backups.
 </div>
 <div markdown>
-**🔓 Open Source, kein Lock-in**
+**🔓 Open source, no lock-in**
 
-Offener Quellcode und offene Standards. Du kannst jederzeit alles mitnehmen.
+Open source code and open standards. You can take everything with you at any time.
 </div>
 </div>
 
 <div class="showcase-hero" markdown>
 
-## Gemacht für Betriebe, die arbeiten, statt Lizenzen zu zählen
+## Made for businesses that get work done instead of counting licenses { #gemacht-fur-betriebe-die-arbeiten-statt-lizenzen-zu-zahlen }
 
-<p class="showcase-claim">Handwerk · Kanzleien und Praxen · Selbstständige · kleine und mittlere
-Betriebe. Made in Europe.</p>
+<p class="showcase-claim">Trades · Law firms and medical practices · Freelancers · small and medium-sized
+businesses. Made in Europe.</p>
 
-[Alle Funktionen im Detail](ueberblick.md){ .md-button .md-button--primary } [Dokumente mit Schreibzeug](https://schreibzeug.app/de/){ .md-button }
+[All features in detail](ueberblick.md){ .md-button .md-button--primary } [Documents with Schreibzeug](https://schreibzeug.app/de/){ .md-button }
 
 </div>

@@ -1,235 +1,235 @@
 ---
 description: >-
-  Kalender und Kontakte für das Team auf dem eigenen Server: geteilte Kalender, Einladungen,
-  Verfügbarkeit wie in Outlook, Videobesprechung am Termin, Kontakte mit letzten Mails und
-  Terminen, Gruppen, vCard, CalDAV und CardDAV für Handy und Thunderbird.
+  Calendar and contacts for the team on your own server: shared calendars, invitations,
+  availability like in Outlook, a video meeting on the event, contacts with recent mails and
+  events, groups, vCard, CalDAV and CardDAV for phones and Thunderbird.
 ---
 
-# Kalender und Kontakte
+# Calendar and contacts
 
-Kalender und Adressbücher liegen in Stalwart und sprechen JMAP, CalDAV und CardDAV: Was in
-Kontext steht, steht auch am iPhone, unter Android (DAVx⁵) und in Thunderbird.
+Calendars and address books live in Stalwart and speak JMAP, CalDAV and CardDAV: what is in
+Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
 
-![Kalender in der Wochenansicht mit Baubesprechung, Wartungstermin und Monatsübersicht](screenshots/calendar.png)
+![Calendar in week view with a site meeting, a maintenance appointment and the month overview](screenshots/calendar.png)
 
-## Kalender
+## Calendar { #kalender }
 
-- **Tag, Woche, Arbeitswoche, Monat und Liste**; Termine per Ziehen verschieben, wiederkehrende Termine ändern
-  oder löschen: „Nur dieser Termin“, **„Dieser und alle folgenden“** oder „Alle Termine der
-  Serie“. Ab einem Termin endet die bisherige Serie davor, und ab dort beginnt eine neue mit den
-  Änderungen – wie bei Google und Outlook. [Mehr](architecture.md#wiederkehrende-termine)
-- **Arbeitswoche und Arbeitszeiten:** Die Arbeitswoche zeigt Montag bis Freitag ohne das
-  Wochenende; die gewählte Ansicht steht in der Adresse und bleibt beim Blättern und Neuladen.
-  Unter *Einstellungen → Darstellung → Arbeitszeiten* pflegt jede Person ihre Arbeitszeiten
-  (Wochentage, auch mehrere Zeitblöcke pro Tag, sowie die Zeitzone) im Konto auf dem Server
-  (`x:CalendarSettings`). Kollegen sehen Zeiten außerhalb als „Außerhalb der Arbeitszeit“, und
-  „Wer hat Zeit?“ schlägt dort keine Termine vor. Tag und Woche im Kalender richten ihren
-  sichtbaren Bereich automatisch nach den gespeicherten Arbeitszeiten aus (ohne Angabe 7 bis 18
-  Uhr). Am Handy gibt es keine Arbeitswoche, es zeigt einen Tag mit der Wochenleiste darüber.
+- **Day, week, work week, month and list**; move events by dragging, change or delete recurring
+  events: “This event only”, **“This and all following”** or “All events in the
+  series”. From a given event on, the existing series ends before it, and a new one with the
+  changes starts there – like in Google and Outlook. [More](architecture.md#wiederkehrende-termine)
+- **Work week and working hours:** The work week shows Monday to Friday without the
+  weekend; the chosen view is in the address and stays when you page through or reload.
+  Under *Settings → Appearance → Working hours* each person maintains their working hours
+  (weekdays, also several time blocks per day, plus the time zone) in their account on the server
+  (`x:CalendarSettings`). Colleagues see times outside them as “Outside working hours”, and
+  “Who's free?” does not suggest events there. Day and week in the calendar align their
+  visible range automatically with the saved working hours (7 am to 6 pm if none are set).
+  On the phone there is no work week; it shows one day with the week bar above it.
 
-  ![Termin einer Serie bearbeiten mit „Dieser und alle folgenden“](screenshots/series-following.png)
+  ![Editing an event of a series with “This and all following”](screenshots/series-following.png)
 
-- **Termine suchen:** Das Feld „Termine suchen“ oben (am Handy hinter der Lupe) findet Termine
-  nach Titel, Ort, Beschreibung und Teilnehmern („Hoffmann“), vergangene wie kommende, in den
-  eingeblendeten Kalendern; die kommenden stehen oben. Eine Serie erscheint einmal. Ein Treffer
-  öffnet den Termin an seinem Tag. [Mehr](architecture.md#termine-und-aufgaben-suchen)
-- **Einladungen in der Mail:** Kommt eine Einladung per Mail – aus Outlook, Google, Apple oder von
-  Kollegen –, steht über dem Text, was, wann und wo, ob der Termin schon im Kalender steht und
-  was man geantwortet hat, dazu **Zusagen**, **Vielleicht**, **Absagen** und **In den Kalender**.
-  Die Antwort geht an den Organisator, der Termin landet im Kalender; sagt der Organisator ab,
-  nimmt „Aus dem Kalender entfernen“ ihn heraus. [Mehr](architecture.md#einladungen-in-der-mail)
+- **Search events:** The “Search events” field at the top (on the phone behind the magnifying glass) finds events
+  by title, location, description and attendees (“Hoffmann”), past and upcoming, in the
+  calendars shown; the upcoming ones are at the top. A series appears once. A hit
+  opens the event on its day. [More](architecture.md#termine-und-aufgaben-suchen)
+- **Invitations in mail:** When an invitation arrives by mail – from Outlook, Google, Apple or from
+  colleagues –, above the text you see what, when and where, whether the event is already in the calendar and
+  what you replied, plus **Accept**, **Maybe**, **Decline** and **Add to calendar**.
+  The reply goes to the organizer, the event lands in the calendar; if the organizer cancels,
+  “Remove from calendar” takes it out. [More](architecture.md#einladungen-in-der-mail)
 
-  ![Einladung von Petra Keller in der Mail mit Zusagen, Vielleicht, Absagen und In den Kalender](screenshots/mail-invitation.png)
+  ![Invitation from Petra Keller in the mail with Accept, Maybe, Decline and Add to calendar](screenshots/mail-invitation.png)
 
-- **Einladungen** mit Zusage und Absage; die Glocke zeigt, was noch auf Antwort wartet, und die
-  Termine des Tages.
-- **Räume und Geräte buchen:** Hat die Firmenverwaltung Räume oder Geräte angelegt, erscheint im
-  Termin das Feld „Raum oder Gerät“. Die Verfügbarkeit zeigt direkt, wann der Raum frei ist;
-  Stalwart sagt automatisch zu oder lehnt eine Doppelbuchung ab, und die Antwort steht wie bei
-  Personen am Termin. Verwalter sehen die Kalender ihrer Räume direkt in der Kalenderliste.
-- **Erinnerung je Termin:** von „Zu Beginn“ bis „1 Woche vorher“, ganztägige Termine morgens am
-  Tag oder an Tagen davor; als **Hinweis** auf den Geräten oder als **Mail**. Beides kommt auch,
-  wenn Kontext zu ist: die Mail verschickt Stalwart, den Hinweis bringt der Kontext-Server als
-  Push (wo Benachrichtigungen an sind). Neue Termine erinnern wie bisher 15 Minuten vorher per
-  Hinweis. [Mehr](architecture.md#erinnerungen-an-termine)
+- **Invitations** with accept and decline; the bell shows what is still waiting for a reply, and the
+  events of the day.
+- **Book rooms and equipment:** If the company admin has set up rooms or equipment, the
+  event shows the field “Room or equipment”. The availability shows right away when the room is free;
+  Stalwart accepts automatically or declines a double booking, and the reply shows on the event as it does
+  for people. Managers see the calendars of their rooms directly in the calendar list.
+- **Reminder per event:** from “At the start” to “1 week before”, all-day events in the morning on the
+  day or on days before; as a **Notification** on the devices or as **Mail**. Both arrive even
+  when Kontext is closed: Stalwart sends the mail, the Kontext server delivers the notification as a
+  push (where notifications are on). New events remind 15 minutes before by
+  notification, as before. [More](architecture.md#erinnerungen-an-termine)
 
-  ![Neuer Termin mit Erinnerung einen Tag vorher per Mail](screenshots/event-reminder.png)
-- **Name und Farbe:** In *Kalender verwalten* öffnet der Stift neben einem eigenen Kalender
-  seinen Namen und seine Farbe (sieben zur Wahl). [Mehr](architecture.md#adressbucher-und-kalender-teilen)
-- **Erinnerung je Kalender:** In *Kalender verwalten* öffnet die Glocke neben einem Kalender die
-  Erinnerung, die neue Termine in ihm bekommen, getrennt für Termine mit Uhrzeit und ganztägige.
-  Etwa „Baustellen“: einen Tag vorher per Mail. Der neue Termin übernimmt sie ins Formular, man
-  kann sie dort noch ändern. Die Einstellung gilt für einen selbst und liegt in Stalwart am
-  Kalender (`defaultAlertsWithTime`, `defaultAlertsWithoutTime`); in einem geteilten Kalender
-  gilt, solange man keine eigene setzt, die der Person, der er gehört. Ohne Einstellung bleibt es bei 15 Minuten vorher, ganztägig bei
-  keiner.
+  ![New event with a reminder one day before by mail](screenshots/event-reminder.png)
+- **Name and color:** In *Manage calendars* the pencil next to one of your own calendars opens
+  its name and its color (seven to choose from). [More](architecture.md#adressbucher-und-kalender-teilen)
+- **Reminder per calendar:** In *Manage calendars* the bell next to a calendar opens the
+  reminder that new events in it get, separately for events with a time and all-day ones.
+  For example “Baustellen” (construction sites): one day before by mail. The new event takes it into the form; you
+  can still change it there. The setting applies to you and is stored in Stalwart on the
+  calendar (`defaultAlertsWithTime`, `defaultAlertsWithoutTime`); in a shared calendar,
+  as long as you set none of your own, the one of the person who owns it applies. Without a setting it stays at 15 minutes before, for all-day events at
+  none.
 
-  ![Erinnerung für „Mein Kalender“: 30 Minuten vorher, ganztägig einen Tag vorher per Mail](screenshots/calendar-default-reminder.png)
+  ![Reminder for “Mein Kalender” (My calendar): 30 minutes before, all-day one day before by mail](screenshots/calendar-default-reminder.png)
 
-- **Termin duplizieren:** Am Termin öffnet „Duplizieren“ den Editor mit einer Kopie: gleicher
-  Titel, Ort, Videobesprechung, Teilnehmer, Notizen, Erinnerung, „Anzeigen als“, Kalender,
-  Dokumente und Dauer – etwa für den zweiten Termin auf der Baustelle. Das Datum ist zunächst das
-  des Originals; wer den Beginn ändert, nimmt das Ende mit. Gespeichert wird ein neuer Termin, die
-  Teilnehmer bekommen also eine Einladung wie bei jedem neuen. Von einer Serie kopiert Kontext
-  nur den einen Termin, ohne Wiederholung (sie lässt sich im Editor neu wählen); die Kopie hat
-  nichts mehr mit der Serie zu tun. Duplizieren geht auch bei Terminen, die man nur lesen darf
-  (etwa eine Einladung), dann landet die Kopie im eigenen Kalender.
+- **Duplicate an event:** On the event, “Duplicate” opens the editor with a copy: same
+  title, location, video meeting, attendees, notes, reminder, “Show as”, calendar,
+  documents and duration – for example for the second appointment at the site. The date is at first that
+  of the original; if you change the start, the end moves with it. A new event is saved, so the
+  attendees get an invitation as with any new one. From a series Kontext copies
+  only the one event, without recurrence (you can choose it again in the editor); the copy has
+  nothing to do with the series anymore. Duplicate also works for events you may only read
+  (for example an invitation); the copy then lands in your own calendar.
 
-  ![Termin „Baubesprechung Hoffmann“ als Kopie im Editor](screenshots/event-duplicate.png)
+  ![Event “Baubesprechung Hoffmann” as a copy in the editor](screenshots/event-duplicate.png)
 
-- **Aufgabe zum Termin:** im Termin legt „Aufgabe zum Termin“ eine Aufgabe an, die mit ihm
-  verknüpft ist – von der Aufgabe kommt man mit einem Klick zurück zum Termin
-  ([Aufgaben](tasks.md)).
+- **Task for the appointment:** in the event, “Task for the appointment” creates a task that is linked
+  to it – from the task you get back to the event with one click
+  ([Tasks](tasks.md)).
 
-- **Beginn verschieben:** Wer Datum oder Uhrzeit des Beginns ändert, nimmt das Ende mit; die
-  Dauer bleibt, wie bei Google und Apple.
-- **Einladungen im Kontext-Look:** Kontext verschickt sie selbst, im Namen des Organisators, mit
-  Zeit samt Zeitzone, Ort, Videobesprechung, Teilnehmern und den Knöpfen Ja / Nein / Vielleicht.
-  Ein Klick genügt, auch für Kunden ohne Konto; Gmail, Outlook und Apple zeigen außerdem ihre
-  eigenen Knöpfe. Änderungen und Absagen gehen genauso hinaus. [Mehr](architecture.md#einladungen)
-- **Als info@ einladen:** Ein Termin im Kalender eines gemeinsamen Postfachs (info@, rechnung@)
-  lädt als das Postfach ein: info@ ist der Organisator, die Einladung geht von info@ hinaus und
-  liegt in dessen „Gesendet“, und die Antworten kommen an info@ zurück – an alle, die das Postfach
-  betreuen, nicht an den Kollegen, der ihn eingetragen hat. [Mehr](architecture.md#einladungen)
-- **Kollegen einladen:** Im Feld „Teilnehmer“ schlägt Kontext beim Tippen die Kollegen aus der
-  Firma vor (danach Kontakte und Kontaktgruppen); die Adresse muss man nicht kennen.
-- **Wer ist frei?** Beim Einladen von Kollegen zeigt Kontext, wer zu der Zeit belegt ist, und
-  schlägt die nächsten Zeiten vor, in denen alle frei sind – wie Outlooks
-  Terminplanungs-Assistent. In der Firma sieht jeder, wann Kollegen belegt sind (ohne Titel);
-  abschaltbar je Kalender. [Mehr](architecture.md#verfugbarkeit)
-- **Private Termine:** „Privat“ im Editor (in den eigenen Kalendern und denen der gemeinsamen
-  Postfächer) behält die Einzelheiten für sich: Wer den Kalender über eine Freigabe sieht –
-  Vertretung, Kollegen mit Leserecht –, sieht nur „Privat“ mit der Zeit, ohne Titel, Ort, Notizen
-  und Teilnehmer, und kann den Termin nicht ändern. Die Einzelheiten lässt schon Stalwart weg.
-  Private Termine tragen ein kleines Schloss. [Mehr](architecture.md#private-termine)
-- **Feiertage eintragen:** Unter *Kalender verwalten* das Bundesland wählen; Kontext legt den
-  Kalender „Feiertage <Bundesland>“ an und trägt die gesetzlichen Feiertage für dieses und
-  nächstes Jahr ein, ganztägig und als „frei“ (sie blockieren niemandes Verfügbarkeit). Über
-  CalDAV stehen sie auch am Handy. Im neuen Jahr noch einmal klicken ergänzt, was fehlt.
-  [Mehr](architecture.md#feiertage)
-- **Kalender abonnieren:** Unter *Kalender verwalten* einen Kalender über seine Adresse einbinden
-  (iCal, `webcal://`), etwa Schulferien, Müllabfuhr oder die Termine eines Lieferanten. Er steht
-  als eigener Kalender da, auch über CalDAV am Handy, aktualisiert sich alle sechs Stunden (oder
-  auf Knopfdruck) und zählt nicht für die Verfügbarkeit. „Abo beenden“ löscht ihn wieder.
-  [Mehr](architecture.md#kalender-abonnieren)
+- **Move the start:** If you change the date or time of the start, the end moves with it; the
+  duration stays, as in Google and Apple.
+- **Invitations in the Kontext look:** Kontext sends them itself, on behalf of the organizer, with
+  the time including time zone, location, video meeting, attendees and the buttons Yes / No / Maybe.
+  One click is enough, also for customers without an account; Gmail, Outlook and Apple also show their
+  own buttons. Changes and cancellations go out the same way. [More](architecture.md#einladungen)
+- **Invite as info@:** An event in the calendar of a shared mailbox (info@, rechnung@)
+  invites as the mailbox: info@ is the organizer, the invitation goes out from info@ and
+  is in its “Sent”, and the replies come back to info@ – to everyone who looks after the mailbox,
+  not to the colleague who entered the event. [More](architecture.md#einladungen)
+- **Invite colleagues:** In the “Attendees” field Kontext suggests the colleagues from the
+  company as you type (then contacts and contact groups); you do not need to know the address.
+- **Who's free?** When you invite colleagues, Kontext shows who is busy at that time and
+  suggests the next times when everyone is free – like Outlook's
+  Scheduling Assistant. In the company everyone sees when colleagues are busy (without titles);
+  can be switched off per calendar. [More](architecture.md#verfugbarkeit)
+- **Private events:** “Private” in the editor (in your own calendars and those of the shared
+  mailboxes) keeps the details to yourself: whoever sees the calendar through a share –
+  deputy, colleagues with read access – sees only “Private” with the time, without title, location, notes
+  and attendees, and cannot change the event. Stalwart itself already leaves out the details.
+  Private events carry a small lock. [More](architecture.md#private-termine)
+- **Add public holidays:** Under *Manage calendars* choose the federal state; Kontext creates the
+  calendar “Feiertage <state>” and enters the statutory public holidays for this and
+  next year, all-day and as “free” (they do not block anyone's availability). Through
+  CalDAV they are on the phone too. Clicking again in the new year adds what is missing.
+  [More](architecture.md#feiertage)
+- **Subscribe to calendars:** Under *Manage calendars* add a calendar by its address
+  (iCal, `webcal://`), for example school holidays, garbage collection or a supplier's events. It appears
+  as a calendar of its own, also through CalDAV on the phone, updates every six hours (or
+  at the push of a button) and does not count for availability. “End subscription” deletes it again.
+  [More](architecture.md#kalender-abonnieren)
 
-  ![Kalender verwalten mit einem abonnierten Kalender und der Adresse eines zweiten](screenshots/calendar-subscriptions.png)
+  ![Manage calendars with a subscribed calendar and the address of a second one](screenshots/calendar-subscriptions.png)
 
-- **Termine aus einer Datei übernehmen:** Unter *Kalender verwalten → Aus Datei übernehmen* eine
-  iCalendar-Datei (`.ics`) wählen – etwa einen Export aus Google, Outlook oder Apple oder die
-  Termine eines Lieferanten – und den Kalender, in den sie sollen (eigene, geteilte zum Bearbeiten
-  und die von info@ & Co.). Die Vorschau zeigt jeden Termin mit Datum und Uhrzeit, Serien als
-  „Serie“, und wie viele neu und wie viele schon vorhanden sind (gleiche UID); „Übernehmen“ trägt
-  nur die neuen ein. Serien behalten ihre geänderten Termine. Teilnehmer bekommen keine
-  Nachricht. Anders als ein Abo bleibt nichts verbunden: Eine neue Fassung der Datei noch einmal
-  übernehmen ergänzt nur, was dazukam. [Mehr](architecture.md#termine-aus-einer-datei)
+- **Import events from a file:** Under *Manage calendars → Import from a file* choose an
+  iCalendar file (`.ics`) – for example an export from Google, Outlook or Apple or a
+  supplier's events – and the calendar they should go into (your own, shared ones you may edit
+  and those of info@ & Co.). The preview shows each event with date and time, series as
+  “Series”, and how many are new and how many already exist (same UID); “Import” enters
+  only the new ones. Series keep their changed events. Attendees get no
+  message. Unlike a subscription, nothing stays connected: importing a new version of the file
+  again only adds what is new. [More](architecture.md#termine-aus-einer-datei)
 
-  ![Kalender verwalten mit der Vorschau einer .ics-Datei: vier neue Termine, einer schon vorhanden](screenshots/calendar-ics-import.png)
+  ![Manage calendars with the preview of an .ics file: four new events, one already there](screenshots/calendar-ics-import.png)
 
-- **Kalender als .ics exportieren:** Unter *Kalender verwalten* speichert der Pfeil nach unten
-  neben einem Kalender (eigenen wie geteilten) alle seine Termine als `<Kalender>.ics`, vergangene
-  und kommende, Serien mit ihren geänderten und ausgelassenen Terminen, Teilnehmer mit ihren
-  Antworten; ein abgesagter oder vorläufiger Termin bleibt es (`STATUS`). Die Datei lässt sich in Google, Outlook, Apple oder einem anderen Kontext wieder
-  übernehmen. Erinnerungen bleiben draußen.
+- **Export a calendar as .ics:** Under *Manage calendars* the down arrow
+  next to a calendar (your own or shared) saves all its events as `<Kalender>.ics`, past
+  and upcoming, series with their changed and skipped events, attendees with their
+  replies; a cancelled or tentative event stays so (`STATUS`). The file can be imported again into Google, Outlook, Apple or another Kontext.
+  Reminders are left out.
 
-- **Kalender drucken:** Der Drucker oben im Kalender (oder Strg+P, die Taste `p`) druckt die
-  offene Ansicht auf A4 quer, etwa für die Pinnwand in der Werkstatt: in Woche und Tag die
-  Woche als sieben Spalten mit allen Terminen samt Uhrzeit und Ort, ganztägige zuerst; im Monat
-  das Monatsraster mit Uhrzeit und Titel, was nicht in einen Tag passt, als „+2 weitere“; in der
-  Liste die nächsten sieben Tage ab ihrem ersten. Gedruckt werden die Kalender, die gerade
-  angezeigt sind, mit ihren Farben oben als Legende, unten steht, wann gedruckt wurde. Aufgaben
-  kommen nicht aufs Papier. Wie beim Drucken einer Mail geht nur dieses Blatt an den Drucker,
-  nicht die App, und es lädt nichts von außen nach.
+- **Print the calendar:** The printer at the top of the calendar (or Ctrl+P, the `p` key) prints the
+  open view on A4 landscape, for example for the pinboard in the workshop: in week and day the
+  week as seven columns with all events including time and location, all-day ones first; in month
+  the month grid with time and title, and what does not fit into a day as “+2 more”; in the
+  list the next seven days from its first. The calendars currently
+  shown are printed, with their colors at the top as a legend; at the bottom it says when it was printed. Tasks
+  do not go on paper. As when printing a mail, only this sheet goes to the printer,
+  not the app, and it loads nothing from outside.
 
-  ![Die gedruckte Woche: sieben Spalten mit Terminen, Uhrzeit und Ort](screenshots/calendar-print.png)
+  ![The printed week: seven columns with events, time and location](screenshots/calendar-print.png)
 
-- **Kalender teilen** mit Kollegen: nur Verfügbarkeit, lesen oder bearbeiten. Alle Kalender
-  samt Postfach und Kontakten auf einmal: [Vertretung](mail.md#abwesenheit-und-signaturen).
-- **Kalender ein- und ausblenden** mit dem Haken in der Seitenleiste: gilt auf allen Geräten, auch
-  für die Kalender von Kollegen; bei den anderen bleibt der Kalender, wie er ist.
-- **Orte vorschlagen:** Im Feld „Ort“ schlägt Kontext ab drei Buchstaben Adressen und Firmen vor
-  (aus OpenStreetMap), etwa „Bäckerei Müller, Hauptstraße 5, 79098 Freiburg“; freier Text wie
-  „Besprechungsraum 2“ geht weiter. Was man dort tippt, schickt der Kontext-Server an den
-  Ortsdienst Photon (komoot), nicht der Browser; abschaltbar mit `PLACES_URL=`.
-  [Mehr](architecture.md#orte-im-termin)
-- **In Karten öffnen:** Am Termin öffnet der Link den Ort in Apple Karten (iPhone, iPad, Mac) oder
-  Google Maps (sonst); am Handy öffnet sich die Karten-App, die Navigation ist einen Tipp entfernt.
-  Kontext selbst zeigt keine Karte.
-- **Videobesprechung am Termin:** Ein Klick legt einen Link an; Kunden kommen im Browser ohne
-  Konto dazu, sobald jemand aus der Firma da ist. Siehe [Team-Chat und Videocalls](chat.md#videocalls-und-besprechungen).
-- **Aufgaben im Kalender:** die eigenen offenen Aufgaben am Tag ihrer Fälligkeit. In Woche und
-  Tag stehen Aufgaben mit Uhrzeit zu dieser Zeit im Raster; Aufgaben ohne Uhrzeit und
-  überfällige (auf heute) stehen bei den ganztägigen Terminen.
-- **Geburtstage:** Die Geburtstage aus den Kontakten (aus allen Adressbüchern, die man sieht)
-  stehen als ganztägige Termine im Kalender, mit dem Alter, wenn das Geburtsjahr bekannt ist
-  („Petra Keller (52)“), sonst nur mit dem Namen. Ein Klick öffnet den Kontakt. Wer am 29. Februar
-  geboren ist, steht in anderen Jahren am 28. Februar. Unter *Meine Kalender* blendet das Häkchen
-  bei „Geburtstage“ sie aus (je Gerät). Der Kalender wird in Kontext aus den Kontakten berechnet:
-  Er ist immer aktuell, lässt sich aber nicht bearbeiten und steht nicht über CalDAV am Handy.
-  [Mehr](architecture.md#geburtstage)
+- **Share calendars** with colleagues: availability only, read or edit. All calendars
+  together with mailbox and contacts at once: [Deputy](mail.md#abwesenheit-und-signaturen).
+- **Show and hide calendars** with the checkmark in the sidebar: applies on all devices, also
+  for colleagues' calendars; for the others the calendar stays as it is.
+- **Suggest locations:** In the “Location” field Kontext suggests addresses and businesses from three letters on
+  (from OpenStreetMap), for example “Bäckerei Müller, Hauptstraße 5, 79098 Freiburg”; free text like
+  “Besprechungsraum 2” (meeting room 2) still works. What you type there is sent by the Kontext server to the
+  location service Photon (komoot), not by the browser; can be switched off with `PLACES_URL=`.
+  [More](architecture.md#orte-im-termin)
+- **Open in maps:** On the event, the link opens the location in Apple Maps (iPhone, iPad, Mac) or
+  Google Maps (otherwise); on the phone the maps app opens, and navigation is one tap away.
+  Kontext itself shows no map.
+- **Video meeting on the event:** One click creates a link; customers join in the browser without an
+  account as soon as someone from the company is there. See [Team chat and video calls](chat.md#videocalls-und-besprechungen).
+- **Tasks in the calendar:** your own open tasks on the day they are due. In week and
+  day, tasks with a time are at that time in the grid; tasks without a time and
+  overdue ones (on today) are with the all-day events.
+- **Birthdays:** The birthdays from the contacts (from all address books you can see)
+  appear as all-day events in the calendar, with the age if the year of birth is known
+  (“Petra Keller (52)”), otherwise only with the name. A click opens the contact. Anyone born on 29 February
+  appears on 28 February in other years. Under *My calendars* the checkmark
+  at “Birthdays” hides them (per device). The calendar is computed in Kontext from the contacts:
+  it is always up to date, but cannot be edited and is not on the phone through CalDAV.
+  [More](architecture.md#geburtstage)
 
-  ![Der Monat mit vier Geburtstagen aus den Kontakten, „Geburtstage“ unter Meine Kalender](screenshots/birthdays.png)
+  ![The month with four birthdays from the contacts, “Geburtstage” (Birthdays) under My calendars](screenshots/birthdays.png)
 
-- **Dokumente am Termin:** eine Datei aus [Dokumente](documents.md) anhängen, die Eingeladenen
-  dürfen sie öffnen.
-- **Am Handy:** Tagesansicht mit Wochenleiste, Monat und Liste.
+- **Documents on the event:** attach a file from [Documents](documents.md); the invitees
+  may open it.
+- **On the phone:** day view with week bar, month and list.
 
-## Kontakte
+## Contacts { #kontakte }
 
-- **Der Kunde auf einen Blick:** die letzten Mails mit ihm (auch aus info@), die nächsten
-  Termine, offene Aufgaben (verknüpft mit ihm oder mit einer Mail mit ihm, aus jedem Postfach),
-  verknüpfte Dokumente, letzte Anrufe und „Anrufen“ über die [Telefonie](telephony.md#was-man-damit-tut).
-- **Anlegen und bearbeiten**, auch „Als Kontakt speichern“ direkt neben einer Mail: mehrere
-  Nummern mit ihrer Art (Mobil, Büro, Privat, Fax) und mehrere Mail-Adressen („+ Nummer“,
-  „+ E-Mail“), Position und Abteilung, Website, Geburtstag (er erscheint im Kalender bei
-  „Geburtstage“), PLZ und Land als eigene Felder. Was ein Kontakt vom Handy oder aus einer vCard
-  sonst noch hat, bleibt beim Bearbeiten erhalten. [Mehr](architecture.md#kontaktformular)
-- **Fotos** an Kontakten: zu sehen in der Liste, neben ihren Mails und wenn sie anrufen; über
-  CardDAV auch am Handy. Jeder legt außerdem unter *Einstellungen → Profil* ein eigenes Foto für
-  Chat, Anrufe und Aufgaben an. [Mehr](architecture.md#fotos)
-- **Gruppen** wie „Lieferanten“, an die eine Mail geht.
-- **vCard-Import und -Export**, **CSV-Import** (eine Kundenliste aus Excel oder ein Export aus
-  Outlook oder Google; UTF-8, UTF-16 oder Windows-1252, „;“ oder „,“) unter *Adressbücher*: Kontext
-  ordnet die Spalten nach ihrer Überschrift den Feldern des Kontakts zu (Vorname, Firma, E-Mail,
-  Mobil, PLZ …) und zeigt dazu die ersten Zeilen; jede Zuordnung lässt sich ändern oder auf „nicht
-  übernehmen“ stellen. Bei Googles Export kommt die Art einer Nummer (Mobil, Fax …) aus ihrer
-  Bezeichnung. Doppeltes wird beim Import erkannt.
-- **Weitere Kontakte** wie bei Google: Wer einem geschrieben hat oder wem man geschrieben hat,
-  aber in keinem Adressbuch steht, erscheint hier – mit „Zu Kontakten hinzufügen“ und „Mail
-  schreiben“. Kontext liest dafür die letzten 500 Mails jedes Postfachs (ohne Spam und
-  Papierkorb); Newsletter (`List-Id`, `List-Unsubscribe`), Absender wie `noreply@`, Kollegen und
-  die eigenen Adressen fehlen. Gespeichert wird nichts: Wer Kontakt wird, verschwindet aus der
-  Liste.
-- **Zusammenführen und korrigieren:** Kontakte mit derselben Mail-Adresse, Telefonnummer
-  (`07223 4711` und `+49 7223 4711` zählen gleich) oder demselben Namen schlägt Kontext zum
-  Zusammenführen vor, die Zahl steht neben dem Eintrag. Es bleibt der vollständigste Kontakt; er
-  bekommt alle Adressen, Nummern, Notizen, Links und Adressbücher der anderen, und Gruppen
-  zeigen auf ihn. Zusammengeführt wird nur innerhalb eines Kontos und nur, wo man schreiben
-  darf. Namen ganz in Groß- oder Kleinbuchstaben („MAX MUSTERMANN“) bietet Kontext in üblicher
-  Schreibweise an. „Ignorieren“ merkt sich der Browser.
-- **Adressbücher teilen** mit Kollegen – lesen oder bearbeiten, alle auf einmal mit der
-  [Vertretung](mail.md#abwesenheit-und-signaturen). Eigene Adressbücher lassen sich unter
-  *Adressbücher* mit dem Stift umbenennen.
-- **Verschieben nach …** am Kontakt (und für mehrere ausgewählte) legt ihn in ein anderes
-  Adressbuch desselben Kontos, etwa aus „Meine Kontakte“ nach „Lieferanten“. Angeboten werden nur
-  Adressbücher, in die man schreiben darf, und nur, wenn man ihn aus seinem jetzigen herausnehmen
-  darf. [Mehr](architecture.md#adressbucher-und-kalender-teilen)
-- **Mehrere Kontakte auf einmal:** Das Kästchen vor einem Kontakt wählt ihn aus, mit Umschalt
-  alle bis dorthin, mit Strg/⌘ einzelne dazu; am Handy beginnt „Auswählen“ oder langes Drücken
-  die Auswahl, dann wählt ein Tipp (nicht, während ein Kontakt oder eine Gruppe bearbeitet wird). Über der Liste stehen dann „Zu Gruppe hinzufügen“, „Verschieben nach …“, „Als vCard
-  exportieren“ (eine Datei `Kontakte.vcf`) und „Löschen“ (eine Frage mit der Anzahl; nicht, wenn
-  ein Kontakt aus einem nur zum Lesen geteilten Adressbuch dabei ist). Gruppen
-  bietet Kontext an, wenn alle ausgewählten Kontakte im selben Konto liegen wie die Gruppe und
-  man sie ändern darf: Mitglieder nennt eine Gruppe über die `uid` der Karte, und die gilt nur
-  innerhalb eines Kontos (RFC 9553).
+- **The customer at a glance:** the latest mails with them (also from info@), the next
+  events, open tasks (linked to them or to a mail with them, from any mailbox),
+  linked documents, recent calls and “Call” through [telephony](telephony.md#was-man-damit-tut).
+- **Create and edit**, also “Save as contact” right next to a mail: several
+  numbers with their type (Mobile, Work, Home, Fax) and several mail addresses (“+ Number”,
+  “+ Email”), position and department, website, birthday (it appears in the calendar under
+  “Birthdays”), postal code and country as separate fields. Whatever else a contact from the phone or from a vCard
+  has is kept when editing. [More](architecture.md#kontaktformular)
+- **Photos** on contacts: visible in the list, next to their mails and when they call; through
+  CardDAV also on the phone. Everyone also sets up their own photo for
+  chat, calls and tasks under *Settings → Profile*. [More](architecture.md#fotos)
+- **Groups** like “Lieferanten” (suppliers) that a mail goes to.
+- **vCard import and export**, **CSV import** (a customer list from Excel or an export from
+  Outlook or Google; UTF-8, UTF-16 or Windows-1252, “;” or “,”) under *Address books*: Kontext
+  maps the columns by their heading to the fields of the contact (first name, company, email,
+  mobile, postal code …) and shows the first rows; each mapping can be changed or set to “don't
+  import”. With Google's export the type of a number (Mobile, Fax …) comes from its
+  label. Duplicates are detected during import.
+- **Other contacts** like in Google: anyone who wrote to you or whom you wrote to,
+  but who is in no address book, appears here – with “Add to contacts” and “Write
+  mail”. For this Kontext reads the last 500 mails of each mailbox (without spam and
+  trash); newsletters (`List-Id`, `List-Unsubscribe`), senders like `noreply@`, colleagues and
+  your own addresses are left out. Nothing is stored: whoever becomes a contact disappears from the
+  list.
+- **Merge and correct:** Kontext suggests merging contacts with the same mail address, phone number
+  (`07223 4711` and `+49 7223 4711` count as the same) or the same name;
+  the count is next to the entry. The most complete contact remains; it
+  gets all addresses, numbers, notes, links and address books of the others, and groups
+  point to it. Merging only happens within one account and only where you may
+  write. Names in all caps or all lowercase (“MAX MUSTERMANN”) Kontext offers in the usual
+  spelling. The browser remembers “Ignore”.
+- **Share address books** with colleagues – read or edit, all at once with the
+  [deputy](mail.md#abwesenheit-und-signaturen). Your own address books can be renamed under
+  *Address books* with the pencil.
+- **Move to …** on the contact (and for several selected ones) puts it into another
+  address book of the same account, for example from “My contacts” to “Lieferanten”. Only
+  address books you may write to are offered, and only if you may take it out of its current
+  one. [More](architecture.md#adressbucher-und-kalender-teilen)
+- **Several contacts at once:** The checkbox in front of a contact selects it, with Shift
+  all up to there, with Ctrl/⌘ individual ones in addition; on the phone “Select” or a long press starts
+  the selection, then a tap selects (not while a contact or a group is being edited). Above the list you then see “Add to group”, “Move to …”, “Export as
+  vCard” (one file `Kontakte.vcf`) and “Delete” (a question with the count; not if
+  a contact from an address book shared read-only is among them). Kontext offers groups
+  if all selected contacts are in the same account as the group and
+  you may change it: a group names its members by the `uid` of the card, and that only applies
+  within one account (RFC 9553).
 
-![Kontakt Markus Hoffmann mit nächsten Terminen und letzten Mails](screenshots/contacts.png)
+![Contact Markus Hoffmann with upcoming events and recent mails](screenshots/contacts.png)
 
-![Drei Kontakte ausgewählt, darüber Gruppe, vCard und Löschen](screenshots/contacts-bulk.png)
+![Three contacts selected, above them group, vCard and delete](screenshots/contacts-bulk.png)
 
-## Mit anderen Programmen
+## With other programs { #mit-anderen-programmen }
 
-Stalwart ist zugleich CalDAV- und CardDAV-Server: Handy und Thunderbird finden Kalender und
-Adressbücher über `https://kontext.firma.de/.well-known/caldav` bzw. `…/carddav` und die eigene
-Mail-Adresse. Aufgaben stellt Kontext als eigene CalDAV-Aufgabenlisten bereit, siehe
-[Aufgaben](tasks.md#in-thunderbird-und-am-handy).
+Stalwart is also a CalDAV and CardDAV server: phones and Thunderbird find calendars and
+address books through `https://kontext.firma.de/.well-known/caldav` or `…/carddav` and your own
+mail address. Kontext provides tasks as separate CalDAV task lists, see
+[Tasks](tasks.md#in-thunderbird-und-am-handy).

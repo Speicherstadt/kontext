@@ -1,84 +1,84 @@
 ---
 description: >-
-  Barrierefreiheit in Kontext: Ziel WCAG 2.2 AA (EN 301 549, BITV 2.0), Bedienung mit Tastatur und
-  Screenreader, Kontraste, hell und dunkel, weniger Bewegung, wie es geprüft wird und was noch
-  offen ist.
+  Accessibility in Kontext: target WCAG 2.2 AA (EN 301 549, BITV 2.0), use with keyboard and
+  screen reader, contrast, light and dark, reduced motion, how it is tested and what is still
+  open.
 ---
 
-# Barrierefreiheit
+# Accessibility
 
-Kontext soll für alle nutzbar sein, auch mit Screenreader, nur mit der Tastatur oder mit
-vergrößerter Schrift. Das Ziel ist **WCAG 2.2 Stufe AA**, der Kern der europäischen Norm
-EN 301 549 und damit der BITV 2.0, die für öffentliche Stellen gilt. Bei Ausschreibungen und für
-Arbeitsplätze von Beschäftigten mit Behinderung (SGB IX § 164) ist das die Messlatte.
+Kontext should be usable by everyone, including with a screen reader, with the keyboard only or with
+enlarged text. The target is **WCAG 2.2 level AA**, the core of the European standard
+EN 301 549 and thus of the BITV 2.0, which applies to public bodies. In public tenders and for
+workplaces of employees with disabilities (SGB IX § 164), that is the benchmark.
 
-## Was Kontext dafür tut
+## What Kontext does for it { #was-kontext-dafur-tut }
 
-- **Screenreader:** Jeder Knopf ohne Text hat einen Namen („Antworten“, „Als gelesen markieren“),
-  Symbole daneben sind ausgeblendet. Meldungen wie „Gesendet“ oder Fehler werden vorgelesen
-  (`role="status"` und `role="alert"`). Listen, Auswahlfelder und das Empfängerfeld tragen die
-  passenden Rollen; die geöffnete Mail, der gewählte Tag und die gewählte Ansicht sind als
-  aktuell markiert. Die Seite ist in der gewählten Sprache ausgezeichnet (`lang`).
-- **Tastatur:** Alles ist mit der Tastatur erreichbar, der Fokus ist immer als Rahmen zu sehen.
-  Der erste Tab-Stopp ist „Zum Inhalt springen“ (sichtbar, sobald er den Fokus hat): an App-Leiste
-  und Seitenleiste vorbei zur Mailliste, zur Kontaktliste oder zum Inhalt der Seite. Dialoge und
-  Menüs halten den Fokus, Escape schließt sie, danach steht er wieder auf dem, was sie geöffnet
-  hat; ein neuer Dialog beginnt im ersten Feld. Der kleine Monat im Kalender ist ein einziger
-  Tab-Stopp: die Pfeiltasten gehen von Tag zu Tag (hoch und runter um eine Woche), Bild auf und
-  Bild ab um einen Monat, Enter zeigt den Tag. Datums- und Uhrzeitfelder nehmen getippte Werte
-  in der Sprache der App („18.12.2026“, „14:30“, auch kurz „24.12.“ oder „930“); ↓ öffnet am
-  Datum einen Monat zum Wählen (Pfeiltasten, Bild auf/ab um einen Monat, Pos1/Ende zu den Enden
-  der Woche, Enter wählt, Escape geht ins Feld zurück) und an der Uhrzeit die Viertelstunden
-  (↑/↓, Enter übernimmt). Am Handy und Tablet bleiben die Auswahlen des Systems, die für den
-  Finger gemacht sind. Strg+Enter sendet die Mail, die man schreibt.
-  Was sich ziehen lässt, geht auch ohne Maus: Mails über „Verschieben nach …“, Aufgaben über
-  ihre Spalte in der Aufgabe, Termine über Datum und Uhrzeit im Termin, Dateien über „Anhängen“.
-  Dazu kommen Tastaturkürzel wie in Gmail; `?` zeigt sie ([App, Handy und Konto](app.md)).
-- **Hinweise an Knöpfen:** Knöpfe mit einem Symbol nennen ihren Namen in einem kleinen Hinweis
-  im Look der App (hell und dunkel), nicht im `title` des Browsers. Er erscheint nach einer
-  halben Sekunde über der Maus, an Nachbarknöpfen danach sofort, und ebenso, sobald der Knopf
-  den Fokus über die Tastatur bekommt; Escape oder ein Klick schließt ihn, beim Tippen am Handy
-  erscheint er nicht. Hinter dem Namen stehen die Tasten des Kürzels, etwa „Archivieren“ mit
-  [E] oder „Senden“ mit [Strg] [Enter] (am Mac [⌘]). Vorgelesen wird der Name nur einmal, als
-  Name des Knopfs; der Hinweis fügt höchstens die Tasten hinzu. An einem gesperrten Knopf
-  erscheint kein Hinweis; wo der Grund zählt, steht er sichtbar daneben, etwa warum
-  „Vertraulich senden“ gerade nicht geht (`src/components/ui/tooltip.tsx`).
-- **Am Handy:** Was dort ein langes Drücken öffnet, etwa die Aktionen zu einer Chat-Nachricht,
-  erreicht ein Screenreader über einen eigenen, unsichtbaren Knopf. Vergrößern mit zwei Fingern
-  ist wie in einer installierten App gesperrt, auch in einer Mail; größere Schrift kommt über die
-  Schriftgröße des Browsers oder des Systems, am Desktop über Strg und Plus.
-- **Kontraste:** Texte haben mindestens 4,5 : 1 zu ihrem Hintergrund, hell wie dunkel.
-- **Weniger Bewegung:** Ist in den Systemeinstellungen „Bewegung reduzieren“ an, erscheinen
-  Blätter, Hinweise und Dialoge ohne Animation.
-- **Hell und dunkel** folgen dem Gerät oder der Wahl unter *Einstellungen → Darstellung*.
+- **Screen readers:** Every button without text has a name (“Reply”, “Mark as read”),
+  icons next to it are hidden. Messages like “Sent” or errors are read aloud
+  (`role="status"` and `role="alert"`). Lists, select fields and the recipient field carry the
+  matching roles; the open mail, the selected day and the selected view are marked as
+  current. The page is marked up in the selected language (`lang`).
+- **Keyboard:** Everything can be reached with the keyboard, and the focus is always visible as a frame.
+  The first tab stop is “Skip to content” (visible as soon as it has focus): past the app bar
+  and sidebar to the mail list, the contact list or the content of the page. Dialogs and
+  menus keep the focus, Escape closes them, and afterwards it is back on whatever opened
+  them; a new dialog starts in the first field. The small month in the calendar is a single
+  tab stop: the arrow keys go from day to day (up and down by a week), Page Up and
+  Page Down by a month, Enter shows the day. Date and time fields take typed values
+  in the app's language (“18.12.2026” in German, “18/12/2026” in English, “14:30”, also short “24.12.” or “930”); ↓ on
+  the date opens a month to pick from (arrow keys, Page Up/Down by a month, Home/End to the ends
+  of the week, Enter picks, Escape goes back to the field) and on the time the quarter hours
+  (↑/↓, Enter takes it). On phones and tablets, the system's pickers stay, which are made for the
+  finger. Ctrl+Enter sends the mail you are writing.
+  Whatever can be dragged also works without a mouse: mails via “Move to …”, tasks via
+  their column in the task, appointments via date and time in the appointment, files via “Attach”.
+  On top of that, there are keyboard shortcuts like in Gmail; `?` shows them ([App, phone and account](app.md)).
+- **Hints on buttons:** Buttons with an icon show their name in a small hint
+  in the look of the app (light and dark), not in the browser's `title`. It appears after half
+  a second above the mouse, on neighboring buttons right away after that, and also as soon as the button
+  gets focus via the keyboard; Escape or a click closes it, and it doesn't appear when tapping on the
+  phone. After the name come the keys of the shortcut, for example “Archive” with
+  [E] or “Send” with [Ctrl] [Enter] (on the Mac [⌘]). The name is read aloud only once, as
+  the button's name; the hint adds at most the keys. A disabled button
+  shows no hint; where the reason matters, it is shown visibly next to it, for example why
+  “Send confidentially” is not possible right now (`src/components/ui/tooltip.tsx`).
+- **On the phone:** What a long press opens there, for example the actions for a chat message,
+  a screen reader reaches through its own invisible button. Pinch-to-zoom
+  is blocked as in an installed app, including in a mail; larger text comes from the
+  font size of the browser or the system, on the desktop from Ctrl and Plus.
+- **Contrast:** Text has at least 4.5 : 1 against its background, in light and dark.
+- **Reduced motion:** If “Reduce motion” is on in the system settings, sheets,
+  hints and dialogs appear without animation.
+- **Light and dark** follow the device or the choice under *Settings → Appearance*.
 
-## Wie es geprüft wird
+## How it is tested { #wie-es-gepruft-wird }
 
-Bei jedem Push prüft `e2e/accessibility.spec.ts` mit [axe-core](https://github.com/dequelabs/axe-core)
-jede Seite (Anmeldung, Mail, Neue Mail, Kalender, Kontakte, Chat, Aufgaben, Einstellungen,
-Dokumente) hell und dunkel, am Desktop und am Handy, gegen die Regeln von WCAG 2.2 AA. Ein
-einziger Verstoß macht den Test rot. `e2e/keyboard.spec.ts` geht die Wege nur mit der Tastatur:
-zum Inhalt springen, Dialoge auf und zu, der kleine Monat, Senden mit Strg+Enter. Dazu suchen die übrigen End-to-End-Tests Elemente so, wie ein
-Screenreader sie findet (nach Rolle und Name), und prüfen damit die Beschriftungen nebenbei mit.
+On every push, `e2e/accessibility.spec.ts` checks with [axe-core](https://github.com/dequelabs/axe-core)
+every page (sign-in, Mail, New mail, Calendar, Contacts, Chat, Tasks, Settings,
+Documents) in light and dark, on the desktop and on the phone, against the rules of WCAG 2.2 AA. A
+single violation turns the test red. `e2e/keyboard.spec.ts` goes through the paths with the keyboard only:
+skip to content, dialogs open and closed, the small month, sending with Ctrl+Enter. In addition, the other end-to-end tests find elements the way a
+screen reader finds them (by role and name), and so check the labels along the way.
 
-Eine Maschine findet aber nur einen Teil der Probleme. Ob eine Beschriftung verständlich ist, die
-Reihenfolge beim Vorlesen stimmt und ein Ablauf mit Screenreader zu schaffen ist, muss ein Mensch
-prüfen.
+A machine only finds part of the problems, though. Whether a label is understandable, the
+reading order is right and a flow can be done with a screen reader has to be checked by a
+human.
 
-## Was noch offen ist
+## What is still open { #was-noch-offen-ist }
 
-- **Prüfung von Hand:** Ein vollständiger Durchgang mit NVDA, VoiceOver und TalkBack steht aus,
-  ebenso ein Test nach BITV-Prüfverfahren durch eine unabhängige Stelle.
-- **Mails von außen:** Wie barrierefrei eine empfangene HTML-Mail ist, entscheidet ihr Absender.
-- **Vergrößern am Handy:** Mit zwei Fingern lässt sich nicht zoomen (siehe oben); wer WCAG
-  1.4.4 streng liest, verlangt das.
-- **Videocalls:** Es gibt noch keine Live-Untertitel.
-- **Dokumente:** Word, Excel und PowerPoint öffnet [Schreibzeug](documents.md); wie weit dessen
-  Editor mit Screenreader nutzbar ist, steht in seiner eigenen Dokumentation.
+- **Manual testing:** A complete pass with NVDA, VoiceOver and TalkBack is still pending,
+  as is a test following the BITV test procedure by an independent body.
+- **Mails from outside:** How accessible a received HTML mail is depends on its sender.
+- **Zooming on the phone:** Pinch-to-zoom is not possible (see above); a strict reading of WCAG
+  1.4.4 requires it.
+- **Video calls:** There are no live captions yet.
+- **Documents:** Word, Excel and PowerPoint are opened by [Schreibzeug](documents.md); how far its
+  editor can be used with a screen reader is described in its own documentation.
 
-## Barrierefreiheitserklärung
+## Accessibility statement { #barrierefreiheitserklarung }
 
-Öffentliche Stellen müssen für ihre Anwendungen eine Erklärung zur Barrierefreiheit
-veröffentlichen. Wer Kontext betreibt, kann diese Seite als Grundlage nehmen: Stand der
-Vereinbarkeit „teilweise vereinbar“, solange die Prüfung von Hand aussteht, mit den offenen Punkten
-oben als nicht barrierefreie Inhalte.
+Public bodies have to publish an accessibility statement for their applications. If you run
+Kontext, you can take this page as a basis: compliance status
+“partially compliant” as long as the manual testing is pending, with the open points
+above as non-accessible content.

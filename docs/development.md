@@ -1,371 +1,371 @@
 ---
 description: >-
-  Kontext entwickeln: lokaler Stalwart mit Testdaten, Kontext-Server und App mit bun run dev,
-  Attrappen für Microsoft 365, Photon, Schreibzeug und die Telefonbox, Unit-, Komponenten- und
-  E2E-Tests mit Playwright, CI und Releases.
+  Developing Kontext: local Stalwart with test data, Kontext server and app with bun run dev,
+  stand-ins for Microsoft 365, Photon, Schreibzeug and the phone box, unit, component and
+  E2E tests with Playwright, CI and releases.
 ---
 
-# Entwicklung
+# Development
 
-Benötigt [Bun](https://bun.sh) 1.4 auf Linux oder macOS (Windows über WSL). Docker ist nicht
-nötig: das Entwicklungsskript lädt Stalwart als einzelne Datei von GitHub. Für den Umzug aus
-Outlook braucht der Server `readpst` (`sudo apt install pst-utils`, macOS: `brew install libpst`).
-Die PST-Dateien für die Tests lädt `e2e/fixtures.ts` beim ersten Lauf nach `.dev/fixtures/`.
-Den Umzug per IMAP probiert man lokal mit dem eigenen Stalwart als „altem Anbieter“ (Anderer
-Server, `127.0.0.1`, Port 10143): dafür mit `MAIL_SYNC_ALLOW_PLAIN=true bun run dev` starten,
-sonst verlangt er TLS und einen IMAP-Port. Weitere Postfächer gehen genauso; als SMTP-Server
-dient dort ein Ersatz (`e2e/fake-smtp.ts`), weil Stalwart auf seinem Entwicklungs-Port keine
-Anmeldung zum Senden annimmt. Für Microsoft 365 ersetzt `bun dev/fake-graph.ts`
-(Port 18095) Microsofts Anmeldung und Graph; `bun run dev` dann zusätzlich mit
-`M365_LOGIN_URL=http://127.0.0.1:18095 GRAPH_URL=http://127.0.0.1:18095/v1.0` starten und
-Mandant `contoso`, Anwendung `kontext-test`, Schlüssel `geheim` eintragen.
+Requires [Bun](https://bun.sh) 1.4 on Linux or macOS (Windows via WSL). Docker is not
+needed: the development script downloads Stalwart as a single file from GitHub. For the migration from
+Outlook the server needs `readpst` (`sudo apt install pst-utils`, macOS: `brew install libpst`).
+`e2e/fixtures.ts` downloads the PST files for the tests to `.dev/fixtures/` on the first run.
+You try the migration via IMAP locally with your own Stalwart as the “old provider” (Other
+server, `127.0.0.1`, port 10143): start with `MAIL_SYNC_ALLOW_PLAIN=true bun run dev` for that,
+otherwise it requires TLS and an IMAP port. Other mailboxes work the same way; a stand-in
+(`e2e/fake-smtp.ts`) serves as the SMTP server there, because Stalwart does not accept a
+login for sending on its development port. For Microsoft 365, `bun dev/fake-graph.ts`
+(port 18095) replaces Microsoft's login and Graph; then also start `bun run dev` with
+`M365_LOGIN_URL=http://127.0.0.1:18095 GRAPH_URL=http://127.0.0.1:18095/v1.0` and
+enter tenant `contoso`, application `kontext-test`, secret `geheim`.
 
-Die Ortsvorschläge im Termin fragen in der Entwicklung das echte Photon (komoot); ohne Internet
-ersetzt es `bun dev/fake-places.ts` (Port 18099, ein paar Orte um Freiburg), dann `bun run dev`
-mit `PLACES_URL=http://127.0.0.1:18099/api/` starten. Die e2e-Tests nehmen es immer (28099).
+In development, the place suggestions in an event query the real Photon (komoot); without internet
+`bun dev/fake-places.ts` replaces it (port 18099, a few places around Freiburg), then start `bun run dev`
+with `PLACES_URL=http://127.0.0.1:18099/api/`. The e2e tests always use it (28099).
 
-Für das Modul „Dokumente“ ersetzt `bun dev/fake-schreibzeug.ts` (Port 18096) Schreibzeug: es meldet
-sich über Kontexts Anbieter an (OIDC mit PKCE und `prompt=none`), spricht die Nachrichten des
-Rahmens und nimmt Dateien mit Kontexts Tokens an. `bun run dev` dann mit
+For the “Documents” module, `bun dev/fake-schreibzeug.ts` (port 18096) replaces Schreibzeug: it signs
+in through Kontext's provider (OIDC with PKCE and `prompt=none`), speaks the messages of the
+frame and accepts files with Kontext's tokens. Then start `bun run dev` with
 `SCHREIBZEUG_URL=http://localhost:18096 SCHREIBZEUG_CLIENT_SECRET=schreibzeug-dev-secret-only-for-local-tests-0123`
-starten (das Geheimnis aus `dev/config.ts`, mit dem sich das Skript anmeldet). Mit dem echten Schreibzeug: dessen Server mit `OIDC_ISSUER=http://localhost:5173/api/auth`,
+(the secret from `dev/config.ts` that the script signs in with). With the real Schreibzeug: start its server with `OIDC_ISSUER=http://localhost:5173/api/auth`,
 `OIDC_CLIENT_ID=schreibzeug`, `OIDC_CLIENT_SECRET`, `SCHREIBZEUG_EMBED_ORIGIN=http://localhost:5173`
-und `SCHREIBZEUG_URL` (seine Vite-Adresse) starten, siehe
+and `SCHREIBZEUG_URL` (its Vite address), see
 [Schreibzeug in Kontext](https://schreibzeug.app/de/kontext.html).
 
 ```bash
 bun install
-bun run dev   # Stalwart, Testdaten, Kontext-Server und App: http://localhost:5173
+bun run dev   # Stalwart, test data, Kontext server and app: http://localhost:5173
 ```
 
-`bun run dev` startet mit `bun run --parallel` alles nebeneinander in einem Terminal, jede Zeile
-mit dem Namen ihres Skripts davor:
+`bun run dev` uses `bun run --parallel` to start everything side by side in one terminal, each line
+prefixed with the name of its script:
 
-| Skript              | Was es tut                                                                         |
+| Script              | What it does                                                                       |
 | ------------------- | ---------------------------------------------------------------------------------- |
-| `dev:stalwart:seed` | Stalwart auf 18080 (beim ersten Mal mit Download), dann die Testdaten              |
-| `dev:livekit`       | LiveKit für die Anrufe; fehlt es, geht alles außer Anrufen                         |
-| `dev:server`        | der Kontext-Server auf 18090 (Anmeldung, JMAP; startet bei Änderungen neu)         |
-| `dev:app`           | Vite auf 5173                                                                      |
-| `dev:demo`          | wartet auf die Testdaten und den Server, legt Aufgaben und Chat an und endet       |
+| `dev:stalwart:seed` | Stalwart on 18080 (with download the first time), then the test data               |
+| `dev:livekit`       | LiveKit for calls; if it is missing, everything except calls works                 |
+| `dev:server`        | the Kontext server on 18090 (login, JMAP; restarts on changes)                     |
+| `dev:app`           | Vite on 5173                                                                       |
+| `dev:demo`          | waits for the test data and the server, creates tasks and chat, and exits          |
 
-Die Testdaten einzuspielen ist idempotent, ein zweiter Start legt nichts doppelt an. LiveKit
-(`dev/livekit.ts`) hört auf 17880, Medien über TCP 17881 und UDP 17882, nur auf 127.0.0.1; unter
-Linux lädt das Skript die Release-Datei von GitHub, unter macOS nimmt es `livekit-server` aus dem
-PATH (`brew install livekit`). Lässt es sich nicht laden, startet es nicht oder endet es, meldet
-`dev:livekit` das und endet mit 0, der Rest läuft weiter. Vite reicht `/rtc` an LiveKit weiter, LiveKits Webhooks gehen an den Server. Einen Anruf probiert man mit
-zwei Browserfenstern (eins privat), etwa Jonas und Anna.
+Loading the test data is idempotent; a second start creates nothing twice. LiveKit
+(`dev/livekit.ts`) listens on 17880, media over TCP 17881 and UDP 17882, only on 127.0.0.1; on
+Linux the script downloads the release file from GitHub, on macOS it takes `livekit-server` from the
+PATH (`brew install livekit`). If it cannot be downloaded, does not start or exits,
+`dev:livekit` reports that and exits with 0; the rest keeps running. Vite passes `/rtc` on to LiveKit, LiveKit's webhooks go to the server. You try a call with
+two browser windows (one private), say Jonas and Anna.
 
-Für die Telefonie gibt es eine Telefonbox als Attrappe (`dev/fake-box.ts`): Sie koppelt und
-spricht mit dem Server wie die echte, klingelt aber nur auf Zuruf. Unter Einstellungen →
-Telefonie „Box koppeln“, dann:
+For telephony there is a stand-in phone box (`dev/fake-box.ts`): it pairs with and
+talks to the server like the real one, but only rings on command. Under Settings →
+Telephony “Pair box”, then:
 
 ```bash
-bun dev/fake-box.ts --code K7QM-4XPA                                  # Steuerung auf 18097
-curl -XPOST localhost:18097/ring -d '{"from":"07223 81234"}'          # Petra Keller ruft an
-curl -XPOST localhost:18097/hangup -d '{"call":"fake.1"}'             # sie legt auf
-curl -XPOST localhost:18097/mailbox -d '{"call":"fake.1","seconds":5}' # oder spricht auf die Mailbox
+bun dev/fake-box.ts --code K7QM-4XPA                                  # control on 18097
+curl -XPOST localhost:18097/ring -d '{"from":"07223 81234"}'          # Petra Keller calls
+curl -XPOST localhost:18097/hangup -d '{"call":"fake.1"}'             # she hangs up
+curl -XPOST localhost:18097/mailbox -d '{"call":"fake.1","seconds":5}' # or leaves a voicemail
 ```
 
-Die Steuerung liegt auf 18097, damit die Attrappe neben `dev/fake-schreibzeug.ts` (18096) laufen
-kann; ein anderer Port mit `--control <port>`. Die e2e-Tests nehmen 28096
-(`e2e/phone.spec.ts`) und 28098 (Screenshots).
+The control is on 18097 so that the stand-in can run next to `dev/fake-schreibzeug.ts` (18096);
+a different port with `--control <port>`. The e2e tests use 28096
+(`e2e/phone.spec.ts`) and 28098 (screenshots).
 
-Zu hören ist dabei nichts (lokal läuft kein LiveKit SIP). Die echte Box (`box/`, Asterisk und der
-Agent) baut `docker build -f box/Dockerfile -t kontext-box .`; CI baut sie und prüft, ob Asterisk
-mit PJSIP startet, kein Modul beim Laden scheitert (`box/asterisk/modules.conf`) und der
-Manager-Benutzer des Agents `command` darf – ohne das lehnt Asterisk sein `core reload` ab. Stalwarts eigenes Log steht in `.dev/stalwart.log`. Strg+C
-beendet alles, Strg+Z hält alles an (weiter mit `fg`): das Terminal schickt beides an alle Prozesse
-im Vordergrund. Scheitert eines der Skripte, stoppt `bun run --parallel` den Rest; ein Skript, das
-mit 0 endet (`dev:demo`, ein mitbenutztes Stalwart, ein mitbenutztes oder fehlendes LiveKit), lässt die anderen laufen.
+You hear nothing (no LiveKit SIP runs locally). The real box (`box/`, Asterisk and the
+agent) is built with `docker build -f box/Dockerfile -t kontext-box .`; CI builds it and checks that Asterisk
+starts with PJSIP, no module fails to load (`box/asterisk/modules.conf`) and the agent's
+manager user is allowed `command` – without that, Asterisk rejects its `core reload`. Stalwart's own log is in `.dev/stalwart.log`. Ctrl+C
+stops everything, Ctrl+Z pauses everything (resume with `fg`): the terminal sends both to all processes
+in the foreground. If one of the scripts fails, `bun run --parallel` stops the rest; a script that
+exits with 0 (`dev:demo`, a shared Stalwart, a shared or missing LiveKit) leaves the others running.
 
-Läuft schon ein Stalwart auf 18080, nimmt `bun run dev` diesen und spielt nur die Testdaten ein;
-antwortet dort ein anderer Dienst, bricht `bun run dev` mit dem Port und dem Grund ab.
-So lässt sich Stalwart in einem eigenen Terminal laufen lassen (`bun run dev:stalwart`, mit Log in
-der Konsole), während man den Rest neu startet. Einzeln gehen auch `bun run dev:server` und
-`bun run dev:app`. Vites Tastenkürzel (`h`, `r`, `o`, `q`) gibt es nur mit `bun run dev:app` allein:
-unter `bun run --parallel` bekommt kein Skript die Tastatur.
+If a Stalwart is already running on 18080, `bun run dev` uses it and only loads the test data;
+if a different service answers there, `bun run dev` aborts with the port and the reason.
+That way you can run Stalwart in its own terminal (`bun run dev:stalwart`, with the log in
+the console) while you restart the rest. `bun run dev:server` and
+`bun run dev:app` also work on their own. Vite's keyboard shortcuts (`h`, `r`, `o`, `q`) only exist with `bun run dev:app` alone:
+under `bun run --parallel` no script gets the keyboard.
 
-## Lokaler Stalwart
+## Local Stalwart { #lokaler-stalwart }
 
-`dev/stalwart.ts` legt die Daten unter `.dev/stalwart/` ab. Beim ersten Start bootet es Stalwart
-im Wiederherstellungsmodus, legt die Listener auf Ports über 1024 an (HTTP 18080, SMTP 10025,
-IMAP 10143) und startet dann normal. Der Admin ist `admin` / `kontext-admin-dev`. Bei jedem Start
-trägt es Kontext als OAuth-Client `kontext` ein, falls er fehlt, erlaubt Verzeichnisabfragen und
-schaltet `shareFreeBusy` ab (die Verfügbarkeit nur über die Freigaben der Kalender), mit demselben Code wie der [Einrichtungsbefehl](installation.md#einrichtungsbefehl)
-(`server/stalwart-setup.ts`). Ebenso verschlüsselt und komprimiert es den Speicher
-(`server/stalwart-storage.ts`), mit dem festen Schlüssel `DEV_BLOB_KEY` aus `dev/config.ts`, den es
-Stalwart als `STALWART_BLOB_KEY` mitgibt; so laufen Entwicklung und e2e-Tests wie ein
-eingerichteter Server.
+`dev/stalwart.ts` stores the data under `.dev/stalwart/`. On the first start it boots Stalwart
+in recovery mode, creates the listeners on ports above 1024 (HTTP 18080, SMTP 10025,
+IMAP 10143) and then starts normally. The admin is `admin` / `kontext-admin-dev`. On every start
+it registers Kontext as OAuth client `kontext` if it is missing, allows directory queries and
+turns off `shareFreeBusy` (availability only through the calendars' sharing), with the same code as the [setup command](installation.md#einrichtungsbefehl)
+(`server/stalwart-setup.ts`). It also encrypts and compresses the storage
+(`server/stalwart-storage.ts`), with the fixed key `DEV_BLOB_KEY` from `dev/config.ts`, which it
+passes to Stalwart as `STALWART_BLOB_KEY`; so development and e2e tests run like a
+set-up server.
 
-Stalwarts eigene Weboberfläche (`/admin`, `/account`) schaltet das Skript beim ersten Start ab:
-Kontext braucht sie nicht, und Stalwart lädt sie vor dem Öffnen der Ports von GitHub (bis zu 60 s,
-wenn GitHub hakt). Nur der Start im Wiederherstellungsmodus lädt sie noch; darauf wartet das
-Skript bis zu 90 s.
+The script turns off Stalwart's own web interface (`/admin`, `/account`) on the first start:
+Kontext does not need it, and Stalwart downloads it from GitHub before opening the ports (up to 60 s
+when GitHub is slow). Only the start in recovery mode still downloads it; the script waits up to
+90 s for that.
 
-Daten einer älteren Stalwart-Hauptversion öffnet ein neuer Stalwart nicht (seit 1.0: `The data
-store was created by a Stalwart version prior to 1.0`, in `.dev/stalwart.log`). Nach so einem
-Update einmal `bun dev/stalwart.ts --fresh --seed` laufen lassen.
+A new Stalwart does not open data from an older Stalwart major version (since 1.0: `The data
+store was created by a Stalwart version prior to 1.0`, in `.dev/stalwart.log`). After such an
+update, run `bun dev/stalwart.ts --fresh --seed` once.
 
 | Option                          |                                                     |
 | ------------------------------- | --------------------------------------------------- |
-| `--fresh`                       | Daten vorher löschen                                |
-| `--seed`                        | Testdaten einspielen, sobald der Server läuft       |
-| `--instance e2e --http 28080 …` | zweite, getrennte Instanz (so laufen die E2E-Tests) |
-| `--app 5174`                    | Port der App: Stalwarts öffentliche Adresse wird `http://localhost:<port>` wie im Deployment, damit Passkeys gehen (Standard 5173) |
+| `--fresh`                       | delete the data first                               |
+| `--seed`                        | load the test data as soon as the server is running |
+| `--instance e2e --http 28080 …` | second, separate instance (how the E2E tests run)   |
+| `--app 5174`                    | port of the app: Stalwart's public address becomes `http://localhost:<port>` as in the deployment, so that passkeys work (default 5173) |
 
-Der SMTP-Port verhält sich wie Port 25 eines echten Servers: Mails kommen ohne Anmeldung an, wie
-von einem Mailserver im Internet, und Stalwart prüft SPF, DKIM, DMARC und Reverse DNS und schreibt
-`Authentication-Results` dazu. Stalwart knüpft das an `local_port == 25`; das Skript erweitert
-diese Regeln bei jedem Start um den Dev-Port. Der Spamfilter bleibt dort aus, weil er jede Mail
-von einer `.test`-Domain in den Spam legt. So probiert man die Warnungen in der Mail aus, etwa
-eine Mail, die sich als die eigene Firma ausgibt:
+The SMTP port behaves like port 25 of a real server: mail arrives without login, as if
+from a mail server on the internet, and Stalwart checks SPF, DKIM, DMARC and reverse DNS and adds
+`Authentication-Results`. Stalwart ties that to `local_port == 25`; on every start the script extends
+these rules to the dev port. The spam filter stays off there, because it puts every mail
+from a `.test` domain in spam. This is how you try out the warnings in the mail, for example
+a mail that pretends to be from your own company:
 
 ```bash
 swaks --server 127.0.0.1:10025 --from chef@weber-haustechnik.test \
   --to jonas@weber-haustechnik.test --header "Subject: Dringend: Überweisung"
 ```
 
-Die E2E-Tests stellen solche Mails mit `deliverMail` aus `e2e/protocols.ts` zu.
+The E2E tests deliver such mails with `deliverMail` from `e2e/protocols.ts`.
 
-Wie auf einem Kundenserver schaltet das Skript Stalwarts RSVP-Seite aus (`x:CalendarScheduling`,
-`httpRsvpEnable: false`); Einladungen verschickt Kontext (siehe
-[Einladungen](architecture.md#einladungen)). Mails an Adressen außerhalb (etwa
-`@hoffmann-bau.test`) kommen nirgends an, die Domains gibt es nicht; was hinausging, steht im
-Gesendet-Ordner des Organisators – dort liest `e2e/invitations.spec.ts` die Einladungen und ihre
-Antwort-Links.
+As on a customer server, the script turns off Stalwart's RSVP page (`x:CalendarScheduling`,
+`httpRsvpEnable: false`); Kontext sends the invitations (see
+[Invitations](architecture.md#einladungen)). Mails to outside addresses (such as
+`@hoffmann-bau.test`) arrive nowhere, the domains do not exist; what went out is in the
+organizer's Sent folder – that is where `e2e/invitations.spec.ts` reads the invitations and their
+reply links.
 
-## Datenbank des Servers
+## The server's database { #datenbank-des-servers }
 
-Der Server speichert in SQLite (Standard `.dev/server/kontext.db`) alles, was nicht in Stalwart
-liegt: Sitzungen und die verschlüsselten Stalwart-Tokens, Einstellungen der Firma, Umzüge und
-weitere Postfächer, Kategorien, Aufgaben, den Chat, Web-Push-Anmeldungen, Textbausteine,
-Wiedervorlagen, Schlüssel und Zertifikate für PGP und S/MIME, vertraulich gesendete Mails, die
-Telefonie, die Ordner in Dokumente und die Schlüssel und das Protokoll der Agenten. Das Schema
-steht in `server/db/schema/` (eine Datei pro Bereich); nach einer Änderung `bunx drizzle-kit generate` – der Server
-spielt die Migrationen beim Start ein.
+The server stores everything that is not in Stalwart in SQLite (default `.dev/server/kontext.db`):
+sessions and the encrypted Stalwart tokens, company settings, migrations and
+other mailboxes, categories, tasks, the chat, web push subscriptions, snippets,
+snoozes, keys and certificates for PGP and S/MIME, confidentially sent mails, the
+telephony, the folders in Documents, and the keys and log of the agents. The schema
+is in `server/db/schema/` (one file per area); after a change, run `bunx drizzle-kit generate` – the server
+applies the migrations on start.
 
-## Testdaten
+## Test data { #testdaten }
 
-`bun run seed` (oder `--seed`) legt die Firma „Weber Haustechnik“ an: vier Mitarbeiter, die
-gemeinsamen Postfächer info@ und rechnung@, Ordner, Mails mit Anhang, einen HTML-Newsletter mit
-Bildern aus dem Internet, eine Testmail voller XSS-Tricks, Kontakte mit den Gruppen „Lieferanten“
-und „Team“ (drei mit Geburtstag in den nächsten Wochen), Termine der laufenden Woche, eine wöchentliche Teambesprechung und offene Einladungen. Anna hat
-heute von 13:30 bis 15 Uhr einen eigenen Termin, damit der Screenshot zu jeder Tageszeit einen
-belegten Kollegen zeigen: Für einen Termin, der beim Seed schon vorbei ist, verschickt Stalwart keine
-Einladung. Das Skript ist idempotent – es ergänzt nur, was fehlt.
+`bun run seed` (or `--seed`) creates the company “Weber Haustechnik”: four employees, the
+shared mailboxes info@ and rechnung@, folders, mails with attachments, an HTML newsletter with
+images from the internet, a test mail full of XSS tricks, contacts with the groups “Lieferanten” (suppliers)
+and “Team” (three with a birthday in the coming weeks), events in the current week, a weekly team meeting and open invitations. Anna has
+her own event today from 1:30 to 3 pm so that the screenshot shows a
+busy colleague at any time of day: Stalwart sends no invitation for an event that is already over at seed time.
+The script is idempotent – it only adds what is missing.
 
-Aufgaben und Chat liegen nicht in Stalwart, sondern in der Datenbank des Kontext-Servers; der Seed
-erreicht sie nicht. `bun run dev` legt sie darum nach dem Start an (`dev:demo`, `dev/fill-demo.ts`),
-sobald die Testdaten in Stalwart sind und der Server antwortet (`dev/demo-data.ts`): die Aufgaben auf dem Board von info@ und in Jonas' eigenem, den Kanal
-`#baustelle-hoffmann` mit Aufmaß, Mail-Karte und einer Aufgabe aus einer Nachricht, ein Wort in info@
-und `#allgemein` und eine Direktnachricht an Jonas. Dafür melden sich die vier über
-`POST /api/auth/sign-in/stalwart` an, wie das Anmeldeformular. Das geschieht nur einmal je
-Datenbank: steht #baustelle-hoffmann schon da, bleibt alles, wie es ist. Wer neu anfangen will,
-löscht `.dev/server/`. Dieselben Daten nehmen die Screenshots
-(`e2e/demo-data.ts`); die e2e-Tests nicht, sie rechnen mit leerem Chat und leeren Aufgaben, und ihr
-Seed (`dev/stalwart.ts --seed`) füllt nur Stalwart.
+Tasks and chat are not in Stalwart but in the Kontext server's database; the seed
+does not reach them. That is why `bun run dev` creates them after the start (`dev:demo`, `dev/fill-demo.ts`),
+as soon as the test data is in Stalwart and the server answers (`dev/demo-data.ts`): the tasks on info@'s board and on Jonas' own, the channel
+`#baustelle-hoffmann` with a site measurement, a mail card and a task from a message, a word in info@
+and `#allgemein`, and a direct message to Jonas. For that the four sign in via
+`POST /api/auth/sign-in/stalwart`, like the login form. This happens only once per
+database: if #baustelle-hoffmann is already there, everything stays as it is. If you want to start over,
+delete `.dev/server/`. The screenshots use the same data
+(`e2e/demo-data.ts`); the e2e tests do not, they expect an empty chat and no tasks, and their
+seed (`dev/stalwart.ts --seed`) only fills Stalwart.
 
-| Anmeldung                                               | Passwort                    |
+| Login                                                   | Password                    |
 | ------------------------------------------------------- | --------------------------- |
-| `jonas@weber-haustechnik.test` (Chef, info@, rechnung@, Firmenverwaltung) | `kaffee-werkbank-kontext` |
-| `anna@weber-haustechnik.test` (Büro, info@, rechnung@)  | dasselbe                    |
-| `sandra@…`, `max@…`                                     | dasselbe                    |
+| `jonas@weber-haustechnik.test` (boss, info@, rechnung@, Company admin) | `kaffee-werkbank-kontext` |
+| `anna@weber-haustechnik.test` (office, info@, rechnung@) | the same                   |
+| `sandra@…`, `max@…`                                     | the same                    |
 
-## Demo
+## Demo { #demo }
 
-Die [Demo](https://kontext.email/demo/) ist die App ohne Server: Ein eigener Build
-(`bun run build:demo`, Vite-Modus `demo`, nach `dist-demo/`) beantwortet die Anfragen an `/jmap`
-und `/api` in der Seite selbst (`src/demo/`). Die Daten sind die Testdaten aus `dev/seed-data.ts`
-und `dev/seed-pim.ts` ohne die XSS-Testmail, als JMAP-Objekte im Browser; Neu laden fängt von vorn
-an. Man meldet sich mit einem Klick als Jonas, Anna, Sandra oder Max an.
+The [demo](https://kontext.email/demo/) is the app without a server: a separate build
+(`bun run build:demo`, Vite mode `demo`, to `dist-demo/`) answers the requests to `/jmap`
+and `/api` in the page itself (`src/demo/`). The data is the test data from `dev/seed-data.ts`
+and `dev/seed-pim.ts` without the XSS test mail, as JMAP objects in the browser; reloading starts
+over. You sign in with one click as Jonas, Anna, Sandra or Max.
 
-- **Was geht:** Mail – Ordner, gemeinsame Postfächer, Lesen mit Anhängen und PDF-Vorschau,
-  Suchen, Markieren, Kategorien, Verschieben (auch zwischen Postfächern), Entwürfe und Senden mit
-  „Rückgängig“ und „Später senden“. Eine Mail an Kollegen oder info@/rechnung@ kommt dort an;
-  alles andere geht nirgendwohin. „Als .eml speichern“ bekommt die Mail als MIME-Text, den die
-  Demo aus ihren Teilen schreibt, denn die Testdaten haben keinen (`src/demo/raw-message.ts`).
-- **Kalender und Kontakte:** die Termine und Kontakte der Testdaten (dieselben Karten und Termine
-  wie im Seed, `dev/seed-objects.ts`), Wiederholungen mit einzeln geänderten oder gelöschten
-  Terminen, Einladungen unter Kollegen mit Zusage und Absage, die Verfügbarkeit beim Planen und
-  die Geburtstage. Ein Termin steht – wie bei Stalwart über iTIP – im Kalender jedes Kollegen, den
-  er betrifft; was einer ändert, sehen die anderen. Die Einladungsmails verschickt die App selbst
-  (`Email/import`, gelesen mit postal-mime).
-- **Dokumente:** Der Rahmen zeigt die [Demo von Schreibzeug](https://schreibzeug.app/demo/),
-  ebenso statisch und mit eigenen Beispieldateien. Ihre Seiten stehen hinter `#`; Kontext setzt die
-  Seite dorthin und `?embedded=kontext` davor (`frameSrcOf`, `src/features/documents/messages.ts`).
-  Dateien zwischen Mail und Dokumenten hin und her geht nur mit beiden Servern (`connected: false`).
-- **Chat und Aufgaben:** die Routen des Kontext-Servers selbst (`server/chat/routes.ts`,
-  `server/tasks/routes.ts`), im Browser auf Speichern im Arbeitsspeicher
-  (`server/chat/memory-store.ts`, `server/tasks/memory-store.ts`, dieselben wie in ihren Tests).
-  Gefüllt werden sie wie auf dem Entwicklungsserver von den Leuten selbst über diese Routen
-  (`fillWith` in `dev/demo-data.ts`): #baustelle-hoffmann mit Aufmaß und Mail-Karte, info@,
-  #allgemein, eine Direktnachricht von Sandra, die Aufgaben der Boards. Schreiben, Reaktionen,
-  Threads, Dateien und neue Aufgaben gehen; was andere gerade tun, kommt nicht an – die Demo hat
-  keine Live-Verbindung, und angemeldet ist immer nur eine Person.
-- **Telefon:** das Modul wie mit einer Telefonbox im Büro, mit den Anrufen der letzten Tage
-  (angenommen, verpasst mit Nachricht auf der Mailbox, gewählt, die Tür), Status, Notizen und
-  Auswertung (`src/demo/phone.ts`). Es klingelt nichts, und wählen geht ohne Telefonbox nicht.
-  Die Nachricht auf der Mailbox spielt eine Aufnahme ab, die der Demo beiliegt
-  (`src/demo/voicemail.m4a`, gesprochen mit [Piper](https://github.com/rhasspy/piper), Stimme
-  „kerstin“, CC0). Ein `<audio>` lädt seinen Ton selbst, am `fetch` der Demo vorbei; deshalb
-  bekommt jeder Player mit `src="/api/…"` die Antwort der Demo als Blob-URL (`src/demo/media.ts`).
-- **Was noch fehlt:** Videoanrufe und die Firmenverwaltung.
-  Methoden, die die Demo nicht kennt, beantwortet sie wie ein leerer Server (`src/demo/jmap.ts`);
-  Module, die einen eigenen Dienst brauchen (Anrufe, Telefon, Dokumente mit Schreibzeug), sind
-  wie auf einem Server ohne sie abgeschaltet (`src/demo/api.ts`).
-- **Neue Server-Route:** Fragt die App beim Start eine neue `/api`-Route ab, braucht sie in
-  `src/demo/api.ts` eine Antwort, sonst steht `[demo] GET /api/…` in der Konsole.
-- **Ausprobieren:** `bun run build:demo`, dann `dist-demo/` unter `/demo/` ausliefern
-  (oder mit `DEMO_BASE=/ bun run build:demo` unter `/`). Die Routen stehen hinter `#`, weil GitHub
-  Pages keine Weiterleitung auf `index.html` kennt; einen Service Worker hat die Demo nicht.
-- **Veröffentlicht** wird sie vom Docs-Workflow bei jedem Push auf `main`, neben der Doku unter
+- **What works:** Mail – folders, shared mailboxes, reading with attachments and PDF preview,
+  searching, flagging, categories, moving (also between mailboxes), drafts and sending with
+  “Undo” and “Schedule send”. A mail to colleagues or info@/rechnung@ arrives there;
+  everything else goes nowhere. “Save as .eml” gets the mail as MIME text, which the
+  demo writes from its parts, because the test data has none (`src/demo/raw-message.ts`).
+- **Calendar and contacts:** the events and contacts of the test data (the same cards and events
+  as in the seed, `dev/seed-objects.ts`), recurrences with individually changed or deleted
+  occurrences, invitations among colleagues with accept and decline, availability when planning and
+  the birthdays. An event appears – as with Stalwart via iTIP – in the calendar of every colleague
+  it concerns; what one changes, the others see. The app sends the invitation mails itself
+  (`Email/import`, read with postal-mime).
+- **Documents:** The frame shows the [Schreibzeug demo](https://schreibzeug.app/demo/),
+  just as static and with its own sample files. Its pages are behind `#`; Kontext puts the
+  page there and `?embedded=kontext` in front of it (`frameSrcOf`, `src/features/documents/messages.ts`).
+  Moving files between mail and documents only works with both servers (`connected: false`).
+- **Chat and tasks:** the routes of the Kontext server itself (`server/chat/routes.ts`,
+  `server/tasks/routes.ts`), in the browser on in-memory stores
+  (`server/chat/memory-store.ts`, `server/tasks/memory-store.ts`, the same as in their tests).
+  As on the development server, the people themselves fill them through these routes
+  (`fillWith` in `dev/demo-data.ts`): #baustelle-hoffmann with site measurement and mail card, info@,
+  #allgemein, a direct message from Sandra, the tasks on the boards. Writing, reactions,
+  threads, files and new tasks work; what others are doing right now does not arrive – the demo has
+  no live connection, and only one person is ever signed in.
+- **Phone:** the module as with a phone box in the office, with the calls of the last few days
+  (answered, missed with a voicemail, dialed, the door), status, notes and
+  statistics (`src/demo/phone.ts`). Nothing rings, and dialing does not work without a phone box.
+  The voicemail plays a recording that comes with the demo
+  (`src/demo/voicemail.m4a`, spoken with [Piper](https://github.com/rhasspy/piper), voice
+  “kerstin”, CC0). An `<audio>` loads its sound itself, bypassing the demo's `fetch`; that is why
+  every player with `src="/api/…"` gets the demo's answer as a blob URL (`src/demo/media.ts`).
+- **What is still missing:** video calls and the company administration.
+  Methods the demo does not know it answers like an empty server (`src/demo/jmap.ts`);
+  modules that need their own service (calls, phone, documents with Schreibzeug) are
+  turned off as on a server without them (`src/demo/api.ts`).
+- **New server route:** If the app queries a new `/api` route on start, it needs an answer in
+  `src/demo/api.ts`, otherwise `[demo] GET /api/…` appears in the console.
+- **Trying it out:** `bun run build:demo`, then serve `dist-demo/` under `/demo/`
+  (or with `DEMO_BASE=/ bun run build:demo` under `/`). The routes are behind `#` because GitHub
+  Pages has no fallback to `index.html`; the demo has no service worker.
+- **Published** by the docs workflow on every push to `main`, next to the docs under
   `/demo/`.
 
-## Tests
+## Tests { #tests }
 
-|                 | Befehl                |                                                                                                             |
+|                 | Command               |                                                                                                             |
 | --------------- | --------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Typen           | `bun run typecheck`   | TypeScript strict                                                                                           |
-| Format und Lint | `bun run lint`        | Biome und `checks` ([firsttris/workflows](https://github.com/firsttris/workflows#checks)): Dateien bis 400 Zeilen, jede Seite in `e2e/accessibility.spec.ts`, Texte in beiden Sprachen, alle genutzt, keiner im Code, keine Kreise von Importen zwischen Modulen; was vorher schon abwich, steht in `.checks/` (`checks <prüfung> --init`, `--clean`) |
-| Unit            | `bun run test`        | Vitest, für alles in `src/lib/` und die Protokoll-Helfer                                                    |
-| Komponenten     | `bun run test`        | Vitest mit Testing Library für UI-Bausteine ohne Server (Empfängerfeld, Tastaturkürzel)                     |
-| Integration     | `bun run e2e`         | `e2e/integration.spec.ts`: JMAP-Funktionen, IMAP (gemeinsame Postfächer), CalDAV und CardDAV gegen Stalwart |
-| End-to-End      | `bun run e2e`         | Playwright, Desktop und Handy (Pixel 7), gegen einen frisch angelegten Stalwart auf 28080, LiveKit auf 27880 und Vite auf 5174; Chromium mit unechter Kamera und Mikrofon |
-| Dokumente       | `bun run e2e`         | `e2e/documents.spec.ts` und `e2e/documents-links.spec.ts` gegen `dev/fake-schreibzeug.ts` (28097): Anmeldung über Kontexts Anbieter, Rahmen, Anhänge ablegen und anhängen, Abmelden, Dokumente in Chat, Aufgaben, Terminen und an Kontakten mit ihren Freigaben, der Ordner von info@ |
-| Orte            | `bun run e2e`         | `e2e/places.spec.ts` gegen `dev/fake-places.ts` (28099, statt Photon): Vorschlag wählen, Escape, „In Karten öffnen“, am Desktop und am Handy |
-| Barrierefreiheit | `bun run e2e`        | `e2e/accessibility.spec.ts`: axe-core prüft jede Seite hell und dunkel, am Desktop und am Handy, gegen WCAG 2.2 AA; `e2e/keyboard.spec.ts`: die Wege nur mit der Tastatur ([Barrierefreiheit](accessibility.md)) |
-| App (PWA)       | `bun run e2e`         | `e2e/pwa.spec.ts` gegen die gebaute App wie in Produktion (Server auf 28090 liefert `dist/`): Updates, Offline-Start, Cache-Header, Brotli, was vorab gecacht wird, Teilen |
-| Abhängigkeiten  | `bun audit`           | bekannte Lücken; in CI bei jedem Push und nachts                                                            |
-| Screenshots     | `bun run screenshots` | die Bilder in `docs/screenshots/` und für den Installationsdialog in `public/screenshots/`                  |
+| Types           | `bun run typecheck`   | TypeScript strict                                                                                           |
+| Format and lint | `bun run lint`        | Biome and `checks` ([firsttris/workflows](https://github.com/firsttris/workflows#checks)): files up to 400 lines, every page in `e2e/accessibility.spec.ts`, texts in both languages, all used, none in the code, no import cycles between modules; existing deviations are recorded in `.checks/` (`checks <prüfung> --init`, `--clean`) |
+| Unit            | `bun run test`        | Vitest, for everything in `src/lib/` and the protocol helpers                                               |
+| Components      | `bun run test`        | Vitest with Testing Library for UI building blocks without a server (recipient field, keyboard shortcuts)   |
+| Integration     | `bun run e2e`         | `e2e/integration.spec.ts`: JMAP functions, IMAP (shared mailboxes), CalDAV and CardDAV against Stalwart     |
+| End-to-end      | `bun run e2e`         | Playwright, desktop and phone (Pixel 7), against a freshly created Stalwart on 28080, LiveKit on 27880 and Vite on 5174; Chromium with fake camera and microphone |
+| Documents       | `bun run e2e`         | `e2e/documents.spec.ts` and `e2e/documents-links.spec.ts` against `dev/fake-schreibzeug.ts` (28097): sign-in through Kontext's provider, frame, saving and attaching attachments, sign-out, documents in chat, tasks, events and on contacts with their sharing, info@'s folder |
+| Places          | `bun run e2e`         | `e2e/places.spec.ts` against `dev/fake-places.ts` (28099, instead of Photon): choosing a suggestion, Escape, “Open in Maps”, on desktop and on phone |
+| Accessibility   | `bun run e2e`         | `e2e/accessibility.spec.ts`: axe-core checks every page light and dark, on desktop and on phone, against WCAG 2.2 AA; `e2e/keyboard.spec.ts`: the keyboard-only paths ([Accessibility](accessibility.md)) |
+| App (PWA)       | `bun run e2e`         | `e2e/pwa.spec.ts` against the built app as in production (server on 28090 serves `dist/`): updates, offline start, cache headers, Brotli, what is precached, sharing |
+| Dependencies    | `bun audit`           | known vulnerabilities; in CI on every push and nightly                                                      |
+| Screenshots     | `bun run screenshots` | the images in `docs/screenshots/` and for the install dialog in `public/screenshots/`                       |
 
-Vor dem ersten `bun run e2e` (oder `bun run screenshots`) einmal Playwrights Chromium laden:
-`bunx playwright install chromium`. Wer schon ein Chromium hat, zeigt stattdessen mit
-`PW_CHROMIUM_PATH=/pfad/zu/chromium` darauf (`playwright.config.ts`). In CI laufen die Tests im
-offiziellen Playwright-Image, das den Browser mitbringt.
+Before the first `bun run e2e` (or `bun run screenshots`), download Playwright's Chromium once:
+`bunx playwright install chromium`. If you already have a Chromium, point to it instead with
+`PW_CHROMIUM_PATH=/pfad/zu/chromium` (`playwright.config.ts`). In CI the tests run in the
+official Playwright image, which includes the browser.
 
-`bun run check` macht Typen, Lint, Unit- und Komponententests und den Build. `bun run e2e` baut
-die App vorher (`bun run build`: `vite build`, dann Brotli und gzip vorab, `dev/precompress.ts`), weil die PWA-Tests den Service Worker brauchen, den es nur im Build
-gibt; im Dev-Server ist er bewusst aus, damit Neuladen nichts aus einem Cache holt. Die übrigen
-Tests laufen dann auch gegen die gebaute App (`vite preview`, `E2E_BUILT=1`), die sofort lädt,
-statt jedes Modul erst beim ersten Aufruf zu übersetzen; ihr Service Worker ist dort blockiert.
-Wer `playwright test` direkt startet, bekommt den Dev-Server. Angemeldet wird jede Person einmal
-pro Testlauf über das Formular; danach starten ihre Tests mit den Cookies dieser Sitzung
-(`login` in `e2e/helpers.ts`), und nach Abmelden, Sperren oder neuem Passwort wieder mit dem
-Formular. Ob eine aufbewahrte Sitzung noch gilt, fragt `login` den Server (`/jmap/session`), statt
-abzuwarten, wohin die App springt – das lief um die Wette mit ihrer eigenen Weiterleitung.
+`bun run check` does types, lint, unit and component tests and the build. `bun run e2e` builds
+the app first (`bun run build`: `vite build`, then Brotli and gzip in advance, `dev/precompress.ts`), because the PWA tests need the service worker, which only exists in the build;
+it is deliberately off in the dev server so that reloading takes nothing from a cache. The other
+tests then also run against the built app (`vite preview`, `E2E_BUILT=1`), which loads immediately
+instead of compiling each module on first use; its service worker is blocked there.
+If you start `playwright test` directly, you get the dev server. Each person signs in once
+per test run through the form; after that their tests start with the cookies of that session
+(`login` in `e2e/helpers.ts`), and after signing out, locking or a new password, with the
+form again. Whether a kept session is still valid, `login` asks the server (`/jmap/session`) instead
+of waiting to see where the app jumps – that raced with the app's own redirect.
 
-### Robuste E2E-Tests
+### Robust E2E tests { #robuste-e2e-tests }
 
-Alle Tests eines CI-Teils teilen sich einen Stalwart und eine Server-Datenbank, und ein
-fehlgeschlagener Test läuft in der CI einmal neu – im Zustand, den der erste Versuch hinterlassen
-hat. Darum:
+All tests in a CI shard share one Stalwart and one server database, and a
+failed test runs once more in CI – in the state the first attempt left
+behind. Therefore:
 
-- **Die Testdaten sind nur zum Lesen da.** Wer etwas anlegt oder ändert, bringt es selbst mit und
-  benennt es eindeutig (`unique()`, `addMail()` in `e2e/helpers.ts`), statt Seed-Mails zu
-  beantworten oder zu verschieben – andere Tests rechnen mit ihnen.
-- **Ein Test fängt sauber an.** Was ein früherer Versuch angelegt haben kann (eigener Schlüssel,
-  Zertifikat, Ordner im „alten Anbieter“), räumt er zu Beginn über die API weg.
-- **Auf Zustände warten, nicht auf Zeit.** Für Arbeit im Hintergrund (Autocrypt, Abgleich,
-  Zustellung) `expect.poll` auf die API statt fester Pausen; `waitForTimeout` nur, um zu zeigen,
-  dass in einer Zeit *nichts* passiert.
-- **Mit der sofortigen Anzeige rechnen.** Eine eigene Chat-Nachricht steht sofort da
-  (`data-message="pending-…"`) und kurz neben der des Servers; gesucht wird die des Servers
-  (`:not([data-message^="pending-"])`) oder bewusst `.last()`.
-- **Mails ohne Textfilter suchen.** Die Textfilter von `Email/query` (`text`, `from`, `to`,
-  `subject`, `body`) beantwortet Stalwart aus seinem Volltext-Index, den es im Hintergrund füllt;
-  eine gerade angekommene Mail fehlt dort eine Weile, und die Prüfung „das Wort steht in keiner
-  Mail“ wäre aus dem falschen Grund grün. Tests holen die neuesten Mails (`recentMails()`,
-  nach Betreff `mailsWithSubject()`, Ordner über `mailboxWithRole()` in `e2e/helpers.ts`) und
-  suchen selbst; was auf dem Server liegt, liest `rawInboxMail()`.
-- **Erst tippen, wenn der Fokus da ist.** Nach einem Menü kommt der Fokus einen Moment später in
-  den Text zurück; vorher getippte Tasten gehen ins Leere (`await expect(feld).toBeFocused()`).
-- **Größen erst messen, wenn sie stehen.** Was erst nach dem Laden erscheint oder wächst
-  (Kacheln eines Gesprächs, eine gerade gesendete Nachricht), wird mit `expect.poll` gemessen,
-  nicht mit einem einzelnen `boundingBox()`.
-- **Die Telefonbox-Attrappe lädt erst hoch, wenn Kontext den Anruf kennt.** Sie meldet einen Anruf
-  und lädt Fax oder Nachricht im selben Atemzug hoch; käme der Upload zuerst, gäbe es „Unbekannter
-  Anruf“ (`dev/fake-box.ts`, `uploadOnceKnown`).
-- **Nachts dreimal.** Der nächtliche CI-Lauf führt jeden E2E-Test dreimal und ohne Wiederholung
-  aus (`--retries=0`): drei Durchläufe nacheinander, jeder mit frischem Stalwart und denselben
-  Dateien je Teil wie bei einem Pull Request. Was dort mal fehlschlägt, ist wackelig und wird
-  repariert, nicht übersprungen. Nicht `--repeat-each=3` mit `--shard`: Playwright verteilt die
-  Kopien dann anders, fast die ganze Suite landet in jedem von drei Teilen auf einem Server, und
-  die Tests treffen dort aufeinander, wie sie es bei einem Pull Request nie tun. Lokal geht das mit
-  `bun run e2e --repeat-each=3`, auf einem Branch mit **Actions → CI → Run workflow** und „repeat“.
-- **Hinweise nicht über `title` suchen.** Knöpfe zeigen ihren Namen als Tooltip
-  (`src/components/ui/tooltip.tsx`), nicht als `title`; Tests finden sie über Rolle und Namen
-  (`getByRole("button", { name })`), den Hinweis selbst nach einem `hover()` über
+- **The test data is read-only.** A test that creates or changes something brings it itself and
+  names it uniquely (`unique()`, `addMail()` in `e2e/helpers.ts`) instead of replying to or
+  moving seed mails – other tests count on them.
+- **A test starts clean.** What an earlier attempt may have created (own key,
+  certificate, folder in the “old provider”), it clears away at the start via the API.
+- **Wait for states, not for time.** For background work (Autocrypt, sync,
+  delivery) use `expect.poll` on the API instead of fixed pauses; `waitForTimeout` only to show
+  that *nothing* happens within a time.
+- **Account for the immediate display.** Your own chat message appears immediately
+  (`data-message="pending-…"`) and briefly next to the server's; look for the server's
+  (`:not([data-message^="pending-"])`) or deliberately `.last()`.
+- **Find mails without text filters.** Stalwart answers the text filters of `Email/query` (`text`, `from`, `to`,
+  `subject`, `body`) from its full-text index, which it fills in the background;
+  a mail that just arrived is missing there for a while, and the check “the word is in no
+  mail” would be green for the wrong reason. Tests fetch the newest mails (`recentMails()`,
+  by subject `mailsWithSubject()`, folders via `mailboxWithRole()` in `e2e/helpers.ts`) and
+  search themselves; `rawInboxMail()` reads what is on the server.
+- **Only type once the focus is there.** After a menu, the focus returns to the text a moment later;
+  keys typed before that go nowhere (`await expect(feld).toBeFocused()`).
+- **Only measure sizes once they are settled.** What appears or grows only after loading
+  (tiles of a call, a message just sent) is measured with `expect.poll`,
+  not with a single `boundingBox()`.
+- **The phone box stand-in only uploads once Kontext knows the call.** It reports a call
+  and uploads a fax or voicemail in the same breath; if the upload came first, there would be an “Unknown
+  call” (`dev/fake-box.ts`, `uploadOnceKnown`).
+- **Three times at night.** The nightly CI run executes every E2E test three times and without retries
+  (`--retries=0`): three passes in a row, each with a fresh Stalwart and the same
+  files per shard as for a pull request. Whatever fails there is flaky and gets
+  fixed, not skipped. Not `--repeat-each=3` with `--shard`: Playwright then distributes the
+  copies differently, almost the whole suite lands on one server in each of three shards, and
+  the tests collide there in a way they never do for a pull request. Locally that works with
+  `bun run e2e --repeat-each=3`, on a branch with **Actions → CI → Run workflow** and “repeat”.
+- **Do not look for hints via `title`.** Buttons show their name as a tooltip
+  (`src/components/ui/tooltip.tsx`), not as `title`; tests find them by role and name
+  (`getByRole("button", { name })`), the hint itself after a `hover()` via
   `getByRole("tooltip")`.
-- **Listen zeigen nur, was auf den Bildschirm passt.** Die Mailliste zeichnet nur die sichtbaren
-  Zeilen. Eine alte Mail aus den Testdaten steht unter allem, was andere Tests vorher geschrieben
-  haben; ein Test, der sie unter vielen Treffern sucht, sortiert „Älteste zuerst“.
+- **Lists only show what fits on the screen.** The mail list only renders the visible
+  rows. An old mail from the test data sits below everything other tests wrote before;
+  a test that looks for it among many results sorts by “Oldest first”.
 
-Die lokale Instanz
-erlaubt IMAP-Anmeldungen ohne TLS (nur auf 127.0.0.1), damit Mailprogramme und die
-Integrationstests sich verbinden können.
+The local instance
+allows IMAP logins without TLS (only on 127.0.0.1) so that mail programs and the
+integration tests can connect.
 
 
-## CI und Releases
+## CI and releases { #ci-und-releases }
 
-- **CI** (`.github/workflows/ci.yml`): Typen, Lint, Unit-Tests, Build und `bun audit` in einem
-  Job; die E2E- und Integrationstests parallel im offiziellen Playwright-Image, in vier Teilen
-  gleichzeitig (`bun run e2e --shard=1/4` … `4/4`, jeder mit eigenem Stalwart und frischen
-  Testdaten; Dateien bleiben ganz in einem Teil), Stalwart wird gecacht. Der Check „End-to-end
-  tests (Stalwart + Playwright)“ fasst die vier zusammen. Pull Requests im Entwurf bauen nicht,
-  erst „Ready for review“ startet den Lauf; ein neuer Push bricht den alten Lauf eines Pull Requests
-  ab, Läufe auf `main` laufen zu Ende. Nachts läuft alles noch einmal, damit neue Sicherheitsmeldungen auffallen, die
-  E2E-Tests dabei dreimal ohne Wiederholung (siehe [Robuste E2E-Tests](#robuste-e2e-tests)).
-  Ändert ein Push oder Pull Request nur Text (Markdown-Dateien, `docs/`, `LICENSE`), läuft die CI
-  nicht; ein Release danach testet dann selbst, bevor es baut.
-- **Dokumentation** (`.github/workflows/docs.yml`): jeder Pull Request und jeder Push auf `main`,
-  der `docs/` oder `mkdocs.yml` ändert, baut die Seiten mit [Zensical](https://zensical.org/), dem Nachfolger von MkDocs Material (`--strict`); auf `main`
-  werden sie danach mit der Demo auf GitHub Pages unter [kontext.email](https://kontext.email/)
-  veröffentlicht (einmalig: Settings → Pages → Source „GitHub Actions“ und Custom domain
-  `kontext.email`; der DNS liegt bei Cloudflare, A/AAAA auf GitHub Pages, ohne Cloudflare-Proxy).
-  Lokal: `pip install -r requirements-docs.txt && zensical serve`. README und Dokumentation gibt es nur
-  auf Deutsch (die Oberfläche der App bleibt zweisprachig); die früheren englischen Adressen unter
-  `/en/` leiten auf die deutsche Seite weiter (`redirects` in `mkdocs.yml`). Die Startseite ist
-  der Rundgang in Bildern, `ueberblick.md` die Übersicht. Jede Seite braucht im Front Matter eine `description:`, für
-  Suchmaschinen und die Vorschau beim Teilen eines Links; der Workflow prüft das, ebenso Open Graph
-  auf jeder Seite, die strukturierten Daten auf der Startseite und `robots.txt`. Das Datum unter
-  jeder Seite kommt aus dem letzten Commit ihrer Datei; das schreibt die Markdown-Erweiterung in
-  `dev/docs-revision-date`, bis Zensical es selbst kann. Die Seiten laden nichts von Google Fonts
-  oder einem CDN: Das `privacy`-Plugin lädt Schriften und Mermaid beim Bauen herunter
-  (Cache in `.cache/`), und der Workflow prüft, dass keine Seite sie von dort holt. Im Fuß jeder
-  Seite stehen Impressum und Datenschutz (`copyright` in `mkdocs.yml`).
-- **Neue Versionen von Stalwart, LiveKit & Co.** (`.github/renovate.json5`): Die
-  [Renovate-App](https://github.com/apps/renovate) öffnet für jedes neue Release der Images in
-  `deploy/` (Stalwart, LiveKit, LiveKit SIP, Redis, Caddy) und der Bun-Basis-Images in den
-  Dockerfiles einen Pull Request; offene stehen im Issue „Dependency Dashboard“. Stalwart hebt der
-  Pull Request zusammen in `deploy/.env.example`, `deploy/quadlet/` und `dev/config.ts`, LiveKit in
-  `deploy/compose.yaml`, `deploy/quadlet/` und `dev/config.ts`, sodass seine E2E-Tests schon gegen das neue Release laufen. Vor dem Mergen eines
-  Stalwart-Updates dessen Changelog und `UPGRADING/` lesen und die Workarounds prüfen, die im Code
-  mit der Version von Stalwart markiert sind (`git grep -n 'Stalwart [01]\.'`). Eine neue
-  Hauptversion kann bei den Kunden eine Migration der Daten brauchen (wie
-  [0.16 auf 1.0](installation.md#stalwart-016-auf-10-heben)). Die eigenen Images (`tristanteu/*`)
-  fasst Renovate nicht an. Alle übrigen Pakete, die Actions und die Images kommen mit den
-  gemeinsamen Einstellungen aus
+- **CI** (`.github/workflows/ci.yml`): types, lint, unit tests, build and `bun audit` in one
+  job; the E2E and integration tests in parallel in the official Playwright image, in four shards
+  at once (`bun run e2e --shard=1/4` … `4/4`, each with its own Stalwart and fresh
+  test data; files stay entirely in one shard), Stalwart is cached. The check “End-to-end
+  tests (Stalwart + Playwright)” combines the four. Draft pull requests do not build;
+  only “Ready for review” starts the run; a new push cancels the old run of a pull request,
+  runs on `main` finish. Everything runs again at night so that new security advisories get noticed, the
+  E2E tests three times without retries (see [Robust E2E tests](#robuste-e2e-tests)).
+  If a push or pull request only changes text (Markdown files, `docs/`, `LICENSE`), CI does
+  not run; a release afterwards then tests itself before it builds.
+- **Documentation** (`.github/workflows/docs.yml`): every pull request and every push to `main`
+  that changes `docs/` or `mkdocs.yml` builds the pages with [Zensical](https://zensical.org/), the successor of MkDocs Material (`--strict`); on `main`
+  they are then published with the demo on GitHub Pages at [kontext.email](https://kontext.email/)
+  (one-time: Settings → Pages → Source “GitHub Actions” and Custom domain
+  `kontext.email`; DNS is at Cloudflare, A/AAAA to GitHub Pages, without the Cloudflare proxy).
+  Locally: `pip install -r requirements-docs.txt && zensical serve`. README and documentation are
+  in English (the app's interface stays bilingual); the earlier addresses under
+  `/en/` redirect to the page of the same name (`redirects` in `mkdocs.yml`). The home page is
+  the tour in pictures, `ueberblick.md` the overview. Every page needs a `description:` in the front matter, for
+  search engines and the preview when a link is shared; the workflow checks that, as well as Open Graph
+  on every page, the structured data on the home page and `robots.txt`. The date under
+  each page comes from the last commit of its file; the Markdown extension in
+  `dev/docs-revision-date` writes it until Zensical can do it itself. The pages load nothing from Google Fonts
+  or a CDN: the `privacy` plugin downloads fonts and Mermaid at build time
+  (cache in `.cache/`), and the workflow checks that no page fetches them from there. The footer of every
+  page shows the Impressum (legal notice) and privacy policy (`copyright` in `mkdocs.yml`).
+- **New versions of Stalwart, LiveKit & co.** (`.github/renovate.json5`): The
+  [Renovate app](https://github.com/apps/renovate) opens a pull request for every new release of the images in
+  `deploy/` (Stalwart, LiveKit, LiveKit SIP, Redis, Caddy) and of the Bun base images in the
+  Dockerfiles; open ones are listed in the issue “Dependency Dashboard”. The pull request bumps Stalwart
+  together in `deploy/.env.example`, `deploy/quadlet/` and `dev/config.ts`, LiveKit in
+  `deploy/compose.yaml`, `deploy/quadlet/` and `dev/config.ts`, so that its E2E tests already run against the new release. Before merging a
+  Stalwart update, read its changelog and `UPGRADING/` and check the workarounds that are marked in the code
+  with the Stalwart version (`git grep -n 'Stalwart [01]\.'`). A new
+  major version may need a data migration at the customers (like
+  [0.16 to 1.0](installation.md#stalwart-016-auf-10-heben)). Renovate does not touch the own images (`tristanteu/*`).
+  All other packages, the actions and the images come with the
+  shared settings from
   [firsttris/workflows](https://github.com/firsttris/workflows#renovate-in-every-project):
-  Minor- und Patch-Updates am 1. des Monats in einem Pull Request, den Renovate bei grüner CI selbst
-  merged; Majors nur, wenn sie im Dependency Dashboard angehakt werden; Sicherheitsupdates sofort.
-  Prüfen: `bunx --package renovate renovate-config-validator
+  minor and patch updates on the 1st of the month in one pull request, which Renovate merges itself
+  when CI is green; majors only when they are ticked in the Dependency Dashboard; security updates immediately.
+  Check: `bunx --package renovate renovate-config-validator
   .github/renovate.json5`.
-- **Screenshots**: Actions → _Update screenshots_ → Run workflow (oder `bun run screenshots`, lokal mit
-  `PW_CHROMIUM_PATH`, wenn Playwrights eigener Browser fehlt).
-- **Release**: Actions → _Bump version_ → Run workflow auf `main` und `patch`, `minor` oder `major`
-  wählen (für einen Release Candidate `preminor`, dann `prerelease`, am Ende `patch`). Der Lauf hebt
-  die Version in `package.json`, committet sie als „Release vX.Y.Z“, setzt den Tag und startet
-  _Release_ (`.github/workflows/release.yml`) darauf. Das ist der Weg für ein Release. Die Skripte
-  `release:patch` (`:minor`, `:major`) in `package.json` rufen `npm version` auf, brauchen also
-  npm, und pushen Commit und Tag direkt auf `main` – an Pull Requests vorbei; sie nicht nehmen.
-- **Was das Release veröffentlicht:** Es überspringt die CI, wenn `main` den Stand schon grün
-  getestet hat, und baut für `linux/amd64` und `linux/arm64` die Images
-  `docker.io/tristanteu/kontext` und `ghcr.io/speicherstadt/kontext` (Docker Hub und GitHub Container
-  Registry) sowie `docker.io/tristanteu/kontext-box` (nur Docker Hub; in GHCR liegt nur sein
-  Build-Cache), jeweils mit den Tags `X.Y.Z`, `X.Y` und `latest` (ein Release Candidate nur `X.Y.Z-rc…` und
-  `next`). Dazu legt es das GitHub-Release an und setzt danach `KONTEXT_VERSION` in
-  `deploy/.env.example` und das Image in `deploy/quadlet/kontext.container` auf die neue Version
-  (Commit „deploy: images of vX.Y.Z“ auf `main`). Die Abläufe kommen aus
+- **Screenshots**: Actions → _Update screenshots_ → Run workflow (or `bun run screenshots`, locally with
+  `PW_CHROMIUM_PATH` if Playwright's own browser is missing).
+- **Release**: Actions → _Bump version_ → Run workflow on `main` and choose `patch`, `minor` or `major`
+  (for a release candidate `preminor`, then `prerelease`, at the end `patch`). The run bumps
+  the version in `package.json`, commits it as “Release vX.Y.Z”, sets the tag and starts
+  _Release_ (`.github/workflows/release.yml`) on it. That is the way to make a release. The scripts
+  `release:patch` (`:minor`, `:major`) in `package.json` call `npm version`, so they need
+  npm, and push commit and tag directly to `main` – bypassing pull requests; do not use them.
+- **What the release publishes:** It skips CI if `main` has already tested that state green,
+  and builds for `linux/amd64` and `linux/arm64` the images
+  `docker.io/tristanteu/kontext` and `ghcr.io/speicherstadt/kontext` (Docker Hub and GitHub Container
+  Registry) as well as `docker.io/tristanteu/kontext-box` (Docker Hub only; GHCR only holds its
+  build cache), each with the tags `X.Y.Z`, `X.Y` and `latest` (a release candidate only `X.Y.Z-rc…` and
+  `next`). It also creates the GitHub release and then sets `KONTEXT_VERSION` in
+  `deploy/.env.example` and the image in `deploy/quadlet/kontext.container` to the new version
+  (commit “deploy: images of vX.Y.Z” on `main`). The workflows come from
   [firsttris/workflows](https://github.com/firsttris/workflows) (`docker-release.yml`,
   `bump-version.yml`).

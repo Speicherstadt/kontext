@@ -1,159 +1,159 @@
 ---
 description: >-
-  Kontext als App auf PC, Android und iPhone (PWA, ohne App Store): installieren,
-  Benachrichtigungen auch bei geschlossener App, Tab-Leiste am Handy, hell und dunkel, als
-  Mailprogramm für mailto-Links, Teilen in Kontext, Version und Updates, Passwort und Anmeldung
-  mit Code, Übersicht der Zugänge.
+  Kontext as an app on PC, Android and iPhone (PWA, without an app store): install,
+  notifications even when the app is closed, tab bar on the phone, light and dark, as
+  email app for mailto links, sharing to Kontext, version and updates, password and sign-in
+  with code, overview of access.
 ---
 
-# App, Handy und Konto
+# App, phone and account
 
-Kontext läuft im Browser und lässt sich auf jedem Gerät wie eine App installieren – am PC, unter
-Android und am iPhone, ohne App Store. Was hier steht, stellt jede Person selbst ein, die meisten
-Schalter unter *Einstellungen → Darstellung* und gelten für das eine Gerät.
+Kontext runs in the browser and can be installed like an app on any device – on the PC, on
+Android and on the iPhone, without an app store. What is described here each person sets up themselves, most
+switches under *Settings → Appearance*, and they apply to that one device.
 
-![Kontext am Handy: Posteingang mit Tab-Leiste](screenshots/phone-mail.png){ width="260" }
+![Kontext on the phone: inbox with tab bar](screenshots/phone-mail.png){ width="260" }
 
-## Einführung beim ersten Start
+## Tour on first start { #einfuhrung-beim-ersten-start }
 
-Beim ersten Start zeigt Kontext eine kurze Einführung in vier bis sechs Schritten: wo Mail,
-Kalender und Chat sind, der Knopf „Neue Mail“ und – wer eines hat – ein gemeinsames Postfach wie
-info@. Jeder Schritt hebt die Stelle hervor, um die es geht: am PC in der Leiste links, am Handy
-in der Tab-Leiste unten. „Weiter“ und „Zurück“ blättern, „Überspringen“ oder Esc beenden sie.
+On first start Kontext shows a short tour in four to six steps: where mail,
+calendar and chat are, the “New mail” button and – if you have one – a shared mailbox like
+info@. Each step highlights the spot it is about: on the PC in the bar on the left, on the phone
+in the tab bar at the bottom. “Next” and “Back” page through, “Skip” or Esc end it.
 
-- In einem schmalen Fenster ohne Seitenleiste (zwischen Tablet- und PC-Breite) fehlen die
-  Schritte zu „Neue Mail“ und den gemeinsamen Postfächern, denn dort ist nichts zu zeigen.
-- Sie kommt einmal pro Person und Gerät; am Handy also noch einmal, denn dort sieht Kontext anders
-  aus.
-- Wieder starten: am PC im Menü hinter dem Profilbild unten links, am Handy unter „Mehr“, jeweils
-  „Einführung“.
+- In a narrow window without a sidebar (between tablet and PC width) the
+  steps for “New mail” and the shared mailboxes are missing, because there is nothing to show there.
+- It comes once per person and device; so on the phone once more, because Kontext looks different
+  there.
+- Start again: on the PC in the menu behind the profile picture at the bottom left, on the phone under “More”, in both cases
+  “Tour”.
 
-![Die Einführung zeigt auf den Kalender in der Leiste](screenshots/tour.png)
+![The tour points to the calendar in the bar](screenshots/tour.png)
 
-## Als App installieren
+## Install as app { #als-app-installieren }
 
-- **Am Handy** bietet eine Karte oben in der Mailliste „Kontext als App aufs Handy“ an. Unter
-  Android öffnet „Installieren“ den Dialog des Browsers. Auf iPhone und iPad in Safari auf
-  „Teilen“ tippen, dann „Zum Home-Bildschirm“; neuere iOS-Versionen zeigen „Teilen“ erst nach
-  langem Tippen auf die Adresszeile oder unter „•••“.
-- **Am PC** unter *Einstellungen → Darstellung → App auf diesem Gerät* auf „Als App installieren“,
-  oder im Browsermenü „App installieren“ wählen.
-- Installiert hat Kontext ein eigenes Fenster und Symbol, die Zahl ungelesener Mails am Symbol
-  (alle Posteingänge zusammen) und Kurzbefehle für Neue Mail, Kalender und Kontakte. Angemeldet
-  bleibt man, bis man sich abmeldet.
-- **Ohne Netz** startet die App trotzdem und sagt „Keine Verbindung“; neue Mails und Änderungen
-  kommen, sobald das Gerät wieder online ist.
+- **On the phone** a card at the top of the mail list offers “Kontext as an app on your phone”. On
+  Android, “Install” opens the browser's dialog. On iPhone and iPad, in Safari tap
+  “Share”, then “Add to Home Screen”; newer iOS versions only show “Share” after
+  a long tap on the address bar or under “•••”.
+- **On the PC** under *Settings → Appearance → App on this device* click “Install as app”,
+  or choose “Install app” in the browser menu.
+- Once installed, Kontext has its own window and icon, the number of unread mails on the icon
+  (all inboxes together) and shortcuts for New mail, Calendar and Contacts. You stay
+  signed in until you sign out.
+- **Without a network** the app still starts and says “No connection”; new mails and changes
+  come through as soon as the device is back online.
 
-## Benachrichtigungen
+## Notifications { #benachrichtigungen }
 
-„Auf diesem Gerät benachrichtigen“ – in der Glocke oben, unter *Einstellungen → Darstellung* oder
-über die Karte in der Mailliste – meldet neue Mails, Chat-Nachrichten an einen selbst
-(Direktnachrichten, @Erwähnungen), neue Aufgaben, Erinnerungen an Aufgaben und Termine und
-eingehende Anrufe, **auch wenn Kontext ganz geschlossen ist**.
+“Notify me on this device” – in the bell at the top, under *Settings → Appearance* or
+through the card in the mail list – reports new mails, chat messages to you
+(direct messages, @mentions), new tasks, reminders for tasks and events and
+incoming calls, **even when Kontext is fully closed**.
 
-- Unter „Neue Mails melden aus“ lassen sich Postfächer abwählen, etwa info@ für jemanden, der dort
-  nur aushilft; das gilt für alle Geräte der Person.
-- Ist eine Mail gelesen oder endgültig gelöscht, egal wo, nimmt Kontext ihre Benachrichtigung vom
-  Gerät, sobald es dort geöffnet ist; ungelesen im Papierkorb bleibt sie stehen.
-- Auf iPhone und iPad gibt es Benachrichtigungen nur in der installierten App.
-- Blockiert der Browser sie, in den Website-Einstellungen des Browsers für Kontext erlauben.
-- Wann ein Termin erinnert und ob per Hinweis oder Mail, steht am Termin
-  ([Erinnerung je Termin](calendar-contacts.md#kalender)).
-- Die Glocke selbst zeigt ungelesene Mails der letzten Tage, offene Einladungen und die Termine
-  von heute, dazu unter „Freigaben und Änderungen“, was Stalwart meldet: „Anna Weber hat dir einen
-  Kalender freigegeben“ oder „Sandra Klein hat „Wartung“ verschoben“ (auch geändert, abgesagt) –
-  für Termine, die jemand anderes in einem Kalender geändert hat, den man sieht. Ein Klick öffnet
-  ihn und nimmt den Eintrag aus der Glocke, auf allen Geräten. Mehr dazu in der [Architektur](architecture.md#benachrichtigungen).
+- Under “Notify about new emails from” you can deselect mailboxes, for example info@ for someone who only
+  helps out there; this applies to all of the person's devices.
+- Once a mail is read or permanently deleted, no matter where, Kontext removes its notification from the
+  device as soon as Kontext is open there; unread in the trash, it stays.
+- On iPhone and iPad there are notifications only in the installed app.
+- If the browser blocks them, allow them for Kontext in the browser's site settings.
+- When an event reminds you and whether by notification or mail is set on the event
+  ([Reminder per event](calendar-contacts.md#kalender)).
+- The bell itself shows unread mails of the last few days, open invitations and today's
+  events, plus under “Shares and changes” what Stalwart reports: “Anna Weber shared a
+  calendar with you” or “Sandra Klein moved “Wartung”” (also changed, cancelled) –
+  for events someone else changed in a calendar you can see. A click opens
+  it and removes the entry from the bell, on all devices. More on this in the [architecture](architecture.md#benachrichtigungen).
 
-## Am Handy
+## On the phone { #am-handy }
 
-- Jede Ansicht ist ein eigener Bildschirm; unten steht die **Tab-Leiste** mit vier Apps und
-  „Mehr“, anfangs Mail, Kalender, Chat und Aufgaben. Unter *Einstellungen → Darstellung →
-  Tab-Leiste am Handy* wählt man pro Platz eine App; alle anderen stehen unter „Mehr“.
-  „Zurücksetzen“ stellt die Leiste wie anfangs.
-- Eine Zahl an der App in der Tab-Leiste zeigt, wo eine Benachrichtigung hingehört: ungelesene
-  Mails (dieselbe Zahl wie „Alle Posteingänge“ und am App-Symbol), Einladungen der nächsten zwei
-  Wochen, die auf Antwort warten, neu zugewiesene Aufgaben und ungelesene Chat-Nachrichten. Steht die App unter „Mehr“, trägt „Mehr“
-  die Zahl. Am PC stehen dieselben Zahlen an der Leiste links.
-- „Zurück“ und das Wischen vom Rand gehen dorthin zurück, woher man kam, etwa vom Gespräch in die
-  Liste.
-- **Mails wischen:** In der Mailliste eine Mail nach links wischen archiviert sie, nach rechts
-  wird sie gelesen bzw. ungelesen. Was jede Richtung tut (Archivieren, Löschen, Gelesen /
-  ungelesen, Markieren oder Nichts), steht unter *Einstellungen → Darstellung → Wischen in der
-  Mail-Liste*, je Gerät. Erst ab etwa einem Drittel der Breite zählt es; kürzer schnappt die
-  Zeile zurück. Eine als Unterhaltung gezeigte, ungelesene Zeile wird mit allen ihren
-  ungelesenen Mails gelesen. Hat ein langes Drücken die Mail ausgewählt, wischt der Finger danach
-  nicht mehr.
+- Each view is a screen of its own; at the bottom is the **tab bar** with four apps and
+  “More”, at first Mail, Calendar, Chat and Tasks. Under *Settings → Appearance →
+  Tab bar on phone* you choose an app per slot; all others are under “More”.
+  “Reset” restores the bar to how it was at first.
+- A number on the app in the tab bar shows where a notification belongs: unread
+  mails (the same number as “All inboxes” and on the app icon), invitations for the next two
+  weeks waiting for a reply, newly assigned tasks and unread chat messages. If the app is under “More”, “More” carries
+  the number. On the PC the same numbers are on the bar on the left.
+- “Back” and swiping from the edge go back to where you came from, for example from the conversation to the
+  list.
+- **Swiping mails:** In the mail list, swiping a mail to the left archives it, to the right
+  marks it read or unread. What each direction does (Archive, Delete, Read /
+  unread, Flag or Nothing) is set under *Settings → Appearance → Swiping in the
+  mail list*, per device. It only counts from about a third of the width; shorter, the
+  row snaps back. An unread row shown as a conversation is marked read with all its
+  unread mails. If a long press has selected the mail, the finger no longer swipes
+  after that.
 
-  ![Eine Mail am Handy nach links wischen: darunter „Archivieren“](screenshots/phone-swipe.png){ width="260" }
-- **Teilen in Kontext:** Im Teilen-Menü anderer Apps steht Kontext. Geteilte Fotos, Dateien,
-  Texte und Links zeigt Kontext zuerst an; „In neue Mail übernehmen“ öffnet eine neue Mail mit
-  ihnen als Anhang.
+  ![Swiping a mail to the left on the phone: “Archivieren” (Archive) underneath](screenshots/phone-swipe.png){ width="260" }
+- **Sharing to Kontext:** Kontext appears in the share menu of other apps. Kontext first shows shared photos, files,
+  texts and links; “Use in new mail” opens a new mail with
+  them as attachments.
 
-## Darstellung
+## Appearance { #darstellung }
 
-- **Farbschema:** „Wie das Gerät“, „Hell“ oder „Dunkel“, je Gerät.
-- **Sprache:** „Wie das Gerät“ (die Sprache des Browsers), „Deutsch“ oder „English“, je Gerät;
-  beim Wechsel lädt Kontext neu. Daten, Uhrzeiten und Zahlen folgen der Sprache (Englisch mit
-  Tag vor Monat und 24-Stunden-Uhr).
-- **Mail:** „Mails als Unterhaltungen gruppieren“ und wie lange „Senden rückgängig machen“ eine
-  Mail zurückhält (siehe [Mail](mail.md#schreiben)).
-- **Wischen in der Mail-Liste:** was Wischen nach links und nach rechts am Handy tut
-  (siehe [Am Handy](#am-handy)).
-- **Tastaturkürzel** stehen unten auf derselben Seite; am PC zeigt `?` sie überall.
+- **Color theme:** “Same as device”, “Light” or “Dark”, per device.
+- **Language:** “Same as device” (the browser's language), “Deutsch” or “English”, per device;
+  when you switch, Kontext reloads. Dates, times and numbers follow the language (English with
+  day before month and 24-hour clock).
+- **Mail:** “Group emails into conversations” and how long “Undo send” holds a
+  mail back (see [Mail](mail.md#schreiben)).
+- **Swiping in the mail list:** what swiping left and right does on the phone
+  (see [On the phone](#am-handy)).
+- **Keyboard shortcuts** are at the bottom of the same page; on the PC `?` shows them everywhere.
 
-## Als Mailprogramm verwenden
+## Use as email app { #als-mailprogramm-verwenden }
 
-Ein Klick auf eine E-Mail-Adresse auf einer Webseite (`mailto:`) öffnet dann eine neue Mail in
-Kontext. Die installierte App meldet sich dafür über ihr Manifest an; im Browser unter *Einstellungen →
-Darstellung → App auf diesem Gerät* auf „Als Mailprogramm verwenden“, dann fragt der Browser, ob
-Kontext E-Mail-Links öffnen soll. Der Knopf erscheint nur in Browsern, die das können.
+A click on an email address on a web page (`mailto:`) then opens a new mail in
+Kontext. The installed app registers for this through its manifest; in the browser, under *Settings →
+Appearance → App on this device* click “Use as email app”, then the browser asks whether
+Kontext should open email links. The button only appears in browsers that support this.
 
-## Version und Updates
+## Version and updates { #version-und-updates }
 
-*Einstellungen → Über Kontext* zeigt, welche Version auf dem Gerät läuft, welche auf dem
-Kontext-Server und ob Stalwart als Community oder Enterprise läuft; dazu Webseite, Quellcode und
-Lizenz. Läuft auf dem Server schon eine neuere, steht darunter ein Hinweis. Die Version steht auch
-klein unten im Konto-Menü (Desktop: das Bild unten in der Leiste links, Handy: „Mehr“, „Kontext
-0.1.6“); ein Klick darauf führt zu *Über Kontext*. Eine neue Version
-meldet sich mit „Eine neue Version von Kontext ist da.“ und übernimmt erst nach „Neu laden“ –
-eine angefangene Mail geht so nicht verloren. Sind alle Fenster zu, startet beim nächsten Öffnen
-ohnehin die neue. Updates des Servers spielt der Betreiber ein
-([Installation, Updates](installation.md#6-updates)).
+*Settings → About Kontext* shows which version runs on the device, which on the
+Kontext server and whether Stalwart runs as Community or Enterprise; plus website, source code and
+license. If a newer one is already running on the server, a notice appears below. The version is also shown
+small at the bottom of the account menu (desktop: the picture at the bottom of the bar on the left, phone: “More”, “Kontext
+0.1.6”); a click on it leads to *About Kontext*. A new version
+announces itself with “A new version of Kontext is available.” and only takes over after “Reload” –
+that way a mail you have started is not lost. If all windows are closed, the new one starts the next time you open it
+anyway. Server updates are installed by the operator
+([Installation, updates](installation.md#6-updates)).
 
-## Profil, Passwort und Anmeldung mit Code
+## Profile, password and sign-in with code { #profil-passwort-und-anmeldung-mit-code }
 
-- **Profil** (*Einstellungen → Profil*): Name und Foto. Das Foto sehen die Kollegen im Chat, bei
-  Anrufen, an Aufgaben und neben den Mails.
-- **Passwort ändern** unter *Einstellungen → Passwort und Sicherheit*: mit dem aktuellen und
-  zweimal dem neuen Passwort. Es gilt für Kontext, Handy und Mailprogramme.
-- **Anmeldung mit Code** auf derselben Seite: Zusätzlich zum Passwort fragt Kontext nach einem
-  Code aus einer Authenticator-App (z. B. Google Authenticator, Microsoft Authenticator,
-  1Password). „Einrichten“, den QR-Code mit der App scannen (oder den Schlüssel von Hand
-  eingeben), den angezeigten Code und das Passwort eingeben, „Einschalten“. Zum Ausschalten
-  braucht es Passwort und aktuellen Code. Ob sie an ist, zeigt die Seite auf einen Blick.
-- **Passkeys** auf derselben Seite: anmelden mit Fingerabdruck, Gesicht oder der PIN des Geräts,
-  ohne Passwort. „Passkey hinzufügen“, einen Namen geben (etwa „MacBook“), Passwort (und Code)
-  eingeben, „Passkey anlegen“ und den Passkey im Dialog des Browsers oder Handys bestätigen. Danach
-  meldet „Mit Passkey anmelden“ auf der Anmeldeseite an, ohne E-Mail-Adresse und ohne Code. Jeder
-  Passkey lässt sich umbenennen und löschen; beim Löschen werden alle Sitzungen abgemeldet. Der
-  Mailserver bewahrt die Passkeys neben dem Passwort auf. Mailprogramme und Handys melden sich
-  weiter mit Passwort oder App-Passwort an. [Mehr](architecture.md#passkeys)
-- **Zugänge** (*Einstellungen → Zugänge*): wer und was auf das eigene Konto zugreift, an einem
-  Ort. Die angemeldeten Browser („Firefox auf Windows“, „Safari auf iPhone“) mit „angemeldet“,
-  „zuletzt aktiv“ und IP-Adresse; das eigene ist als „Dieses Gerät“ markiert. Jedes andere lässt
-  sich einzeln abmelden, oder alle anderen auf einmal – etwa nach einem verlorenen Handy. Dazu
-  andere Programme, die sich per OAuth direkt beim Mailserver angemeldet haben („Zugriff
-  entziehen“), die App-Passwörter, die KI-Agenten und die weiteren Postfächer, jeweils mit einem
-  Weg dorthin, wo man sie verwaltet. [Mehr](architecture.md#zugange)
-- **Handy mit der Authenticator-App verloren:** Die Firmenverwaltung setzt die Anmeldung mit Code
-  zurück (*Einstellungen → Firma → Mitarbeiter*); danach meldet man sich wieder nur mit Passwort
-  an und richtet den Code neu ein ([Firmenverwaltung](company.md)).
-- Mailprogramme und Handys verbinden sich weiter direkt mit dem Mailserver (IMAP, SMTP, CalDAV,
-  CardDAV); Aufgaben gibt es dort als CalDAV-Aufgabenlisten ([Aufgaben](tasks.md)).
-- **Outlook und Handy-Apps über Exchange (Beta):** Ist Exchange in der Firmenverwaltung
-  (*Einstellungen → Firma → Sicherheit der Mails*) eingeschaltet, zeigt *Einstellungen →
-  Synchronisieren* die Anleitung für Outlook (Windows und Mac), iPhone/iPad (ActiveSync) und
-  Android. Mail, Kalender und Kontakte synchronisieren dann direkt mit Push; bei aktivierter
-  Anmeldung mit Code braucht es dafür ein App-Passwort direkt aus Stalwart (Kontexts
-  App-Passwörter unter *Synchronisieren* gelten nur für Aufgaben über CalDAV).
+- **Profile** (*Settings → Profile*): name and photo. Colleagues see the photo in chat, on
+  calls, on tasks and next to the mails.
+- **Change password** under *Settings → Password and security*: with the current password and
+  the new one twice. It applies to Kontext, phones and mail programs.
+- **Sign-in with code** on the same page: in addition to the password, Kontext asks for a
+  code from an authenticator app (e.g. Google Authenticator, Microsoft Authenticator,
+  1Password). “Set up”, scan the QR code with the app (or enter the key by
+  hand), enter the code shown and the password, “Turn on”. To turn it off
+  you need the password and a current code. The page shows at a glance whether it is on.
+- **Passkeys** on the same page: sign in with fingerprint, face or the device PIN,
+  without a password. “Add a passkey”, give it a name (for example “MacBook”), enter the password (and code),
+  “Create passkey” and confirm the passkey in the browser's or phone's dialog. After that
+  “Sign in with a passkey” on the sign-in page signs you in, without an email address and without a code. Each
+  passkey can be renamed and deleted; deleting signs out all sessions. The
+  mail server stores the passkeys next to the password. Mail programs and phones keep signing in
+  with a password or app password. [More](architecture.md#passkeys)
+- **Access** (*Settings → Access*): who and what accesses your account, in one
+  place. The signed-in browsers (“Firefox on Windows”, “Safari on iPhone”) with “signed in”,
+  “last active” and IP address; your own is marked as “This device”. Each other one can be
+  signed out individually, or all others at once – for example after a lost phone. Plus
+  other programs that signed in directly with the mail server via OAuth (“Revoke
+  access”), the app passwords, the AI agents and the further mailboxes, each with a
+  way to where you manage them. [More](architecture.md#zugange)
+- **Lost the phone with the authenticator app:** The company admin resets the sign-in with code
+  (*Settings → Company → Employees*); after that you sign in with the password only again
+  and set up the code anew ([Company admin](company.md)).
+- Mail programs and phones keep connecting directly to the mail server (IMAP, SMTP, CalDAV,
+  CardDAV); tasks are available there as CalDAV task lists ([Tasks](tasks.md)).
+- **Outlook and phone apps via Exchange (Beta):** If Exchange is turned on in the company admin
+  (*Settings → Company → Email security*), *Settings →
+  Sync* shows the instructions for Outlook (Windows and Mac), iPhone/iPad (ActiveSync) and
+  Android. Mail, calendar and contacts then sync directly with push; with sign-in with code
+  turned on, this needs an app password directly from Stalwart (Kontext's
+  app passwords under *Sync* only apply to tasks over CalDAV).

@@ -1,96 +1,96 @@
 ---
 description: >-
-  Aufgaben und Kanban-Board im Team: aus Mails und Chat-Nachrichten, ein Board pro gemeinsamem
-  Postfach und weitere für Projekte, eigene Spalten, wiederkehrende Aufgaben, Erinnerungen als Push, Abgleich mit
-  Thunderbird, tasks.org und Apple Erinnerungen über CalDAV.
+  Tasks and Kanban boards for the team: from mails and chat messages, one board per shared
+  mailbox and more for projects, custom columns, recurring tasks, reminders as push notifications, sync with
+  Thunderbird, tasks.org and Apple Reminders over CalDAV.
 ---
 
-# Aufgaben
+# Tasks
 
-Aufgaben gehören in Kontext dorthin, wo die Arbeit herkommt: zur Mail, zum Kunden, zum
-gemeinsamen Postfach. Jedes Postfach hat sein Board – das eigene und eins für info@ und
-rechnung@, das alle sehen, die dort arbeiten. Dazu kommen Boards für Projekte („Baustelle
-Hoffmann“), damit deren Aufgaben nicht zwischen den übrigen liegen.
+In Kontext, tasks belong where the work comes from: with the mail, with the customer, with the
+shared mailbox. Every mailbox has its board – your own and one for info@ and
+rechnung@ that everyone who works there sees. On top of that come boards for projects (“Baustelle
+Hoffmann”, the Hoffmann job site), so that their tasks don't sit among all the others.
 
-![Kanban-Board des gemeinsamen Postfachs info@ mit Offen, In Arbeit, Wartet und Erledigt](screenshots/tasks-board.png)
+![Kanban board of the shared mailbox info@ with Open, In progress, Waiting and Done](screenshots/tasks-board.png)
 
-## Ansichten
+## Views { #ansichten }
 
-- **Meine Aufgaben, Heute, Demnächst, Erledigt.**
-- **Liste oder Kanban:** nach Fälligkeit gruppiert oder als Board mit Offen, In Arbeit, Wartet,
-  Erledigt – Karten zwischen den Spalten ziehen.
-- **Eigene Spalten** je Board („Material bestellt“ …), bis zu zehn.
-- **Boards für Projekte:** „+“ neben „Boards“ (am Handy der Chip „+“) legt ein Board in einem
-  Postfach an – im eigenen nur für sich, in info@ für alle dort. Es steht unter dem Board des
-  Postfachs, hat eigene Spalten und lässt sich mit dem Stift umbenennen oder löschen; die
-  Aufgaben eines gelöschten Boards kommen auf das Board des Postfachs. Eine Aufgabe wechselt im
-  Feld „Board“ dorthin.
-- **Erledigte ausblenden:** Der Schalter mit dem durchgestrichenen Auge über Liste und Board
-  blendet abgehakte Aufgaben aus; am Ende der Liste bzw. in der Spalte „Erledigt“ holt
-  „… erledigt – einblenden“ sie zurück. Die Wahl gilt je Gerät; die Ansicht „Erledigt“ zeigt
-  sie immer.
-- **Aufgaben suchen:** Das Feld über der Liste durchsucht alle Aufgaben, die man sieht – auf
-  allen Boards, auch erledigte – nach Titel, Notiz, Checkliste und wem sie zugewiesen sind; jedes
-  Wort muss vorkommen, auch als Teil („zaun“ findet „Zaunpfosten“). Ein Treffer öffnet die
-  Aufgabe. [Mehr](architecture.md#termine-und-aufgaben-suchen)
+- **My tasks, Today, Upcoming, Done.**
+- **List or Kanban:** grouped by due date or as a board with Open, In progress, Waiting,
+  Done – drag cards between the columns.
+- **Custom columns** per board (“Material bestellt”, material ordered …), up to ten.
+- **Boards for projects:** “+” next to “Boards” (on the phone the “+” chip) creates a board in a
+  mailbox – in your own just for you, in info@ for everyone there. It sits below the mailbox's
+  board, has its own columns and can be renamed or deleted with the pencil; the
+  tasks of a deleted board move to the mailbox's board. A task moves there through the
+  “Board” field.
+- **Hide completed:** The switch with the crossed-out eye above the list and board
+  hides checked-off tasks; at the end of the list or in the “Done” column,
+  “… completed – show” brings them back. The choice applies per device; the “Done” view always shows
+  them.
+- **Search tasks:** The field above the list searches all tasks you can see – on
+  all boards, completed ones too – by title, note, checklist and who they are assigned to; every
+  word has to appear, also as a part (“zaun” finds “Zaunpfosten”). A hit opens the
+  task. [More](architecture.md#termine-und-aufgaben-suchen)
 
-## Aufgaben löschen
+## Deleting tasks { #aufgaben-loschen }
 
-Am Computer erscheint beim Darüberfahren über eine Zeile der Liste ein Papierkorb, in der
-geöffneten Aufgabe steht er oben rechts (auch am Handy). Der erste Klick fragt „Wirklich
-löschen?“, erst der zweite löscht. Löschen kann, wer auf dem Board schreiben darf: das eigene und
-die gemeinsamen Postfächer, in denen man Mitglied ist. Eine Aufgabe, die einem eine Kollegin auf
-ihrem eigenen Board zugewiesen hat, bearbeitet man, löscht sie aber nicht.
+On the computer, a trash can appears when you hover over a row of the list; in the
+open task it is at the top right (on the phone too). The first click asks “Really
+delete?”, only the second one deletes. Whoever may write on the board can delete: your own board and
+the shared mailboxes you are a member of. A task that a colleague assigned to you on
+her own board you can edit, but not delete.
 
-## Aufgaben anlegen
+## Creating tasks { #aufgaben-anlegen }
 
-- **Schnelleingabe:** „Rückruf Hoffmann morgen“ ist morgen fällig; auch Wochentage und Daten wie
-  „30.10.“.
-- **Aus einer Mail:** „Aufgabe“ (`t`) übernimmt den Betreff, verknüpft die Mail und den Kontakt
-  und archiviert die Mail auf Wunsch; die Mail zeigt danach ihre Aufgabe. „Aufgaben erstellen“
-  macht eine je ausgewählter Mail.
-- **Aus einer Chat-Nachricht**, verknüpft in beide Richtungen.
-- **Aus einem Termin:** „Aufgabe zum Termin“ im geöffneten Termin, am Computer wie am Handy – etwa
-  „Material für die Abnahme bestellen“. Die Aufgabe zeigt den Termin und öffnet ihn mit einem
-  Klick.
-- **Per Regel:** Eine Mail-Regel legt für jede passende Mail eine Aufgabe an, auch bei
-  geschlossener App.
-- **Aus einem verpassten Anruf:** „Zurückrufen“, das sich selbst abhakt, sobald jemand mit der
-  Nummer gesprochen hat ([Telefonie](telephony.md)).
-- **Wiederkehrend:** täglich, an Werktagen, wöchentlich, monatlich, jährlich.
-- **Checklisten, Notizen, Zuständige, Fälligkeit, Erinnerung**, verknüpfte
-  [Dokumente](documents.md). Die Erinnerung lässt sich schon im Dialog „Neue Aufgabe“ wählen;
-  ein anderer Fälligkeitstag nimmt sie dort wie in der Aufgabe mit.
+- **Quick entry:** “Rückruf Hoffmann morgen” (call back Hoffmann tomorrow) is due tomorrow; weekdays and dates like
+  “30.10.” work too.
+- **From a mail:** “Task” (`t`) takes the subject, links the mail and the contact
+  and archives the mail if you want; the mail then shows its task. “Create tasks”
+  makes one per selected mail.
+- **From a chat message**, linked in both directions.
+- **From an appointment:** “Task for the appointment” in the open appointment, on the computer and on the phone – for example
+  “Material für die Abnahme bestellen” (order material for the acceptance inspection). The task shows the appointment and opens it with one
+  click.
+- **By rule:** A mail rule creates a task for every matching mail, even when the
+  app is closed.
+- **From a missed call:** “Call back”, which checks itself off as soon as someone has spoken with the
+  number ([Telephony](telephony.md)).
+- **Recurring:** daily, on weekdays, weekly, monthly, yearly.
+- **Checklists, notes, assignees, due date, reminder**, linked
+  [documents](documents.md). The reminder can already be chosen in the “New task” dialog;
+  a different due day takes it along there, just as in the task.
 
-## Überall im Kontext
+## Everywhere in Kontext { #uberall-im-kontext }
 
-- **Am Kontakt** stehen seine offenen Aufgaben – die mit der Karte verknüpften und die zu jeder
-  Mail mit ihm, auch zu älteren und zu Mails in gemeinsamen Postfächern wie info@ –, **im Kalender** das Fällige am jeweiligen Tag,
-  **in der Glocke** neu Zugewiesenes und heute Fälliges.
-- **Erinnerungen und Zuweisungen** kommen als Benachrichtigung aufs Gerät, auch wenn Kontext zu
-  ist.
-- **Live:** Neue oder verschobene Aufgaben der Kollegen erscheinen sofort.
+- **On the contact** you see their open tasks – those linked to the card and those for every
+  mail with them, including older ones and mails in shared mailboxes like info@ –, **in the calendar** what is due on each day,
+  **in the bell** newly assigned tasks and those due today.
+- **Reminders and assignments** arrive as notifications on the device, even when Kontext is
+  closed.
+- **Live:** New or moved tasks of colleagues appear right away.
 
-## In Thunderbird und am Handy
+## In Thunderbird and on the phone { #in-thunderbird-und-am-handy }
 
-Kontext stellt die Boards, auch die der Projekte, als **CalDAV-Aufgabenlisten** bereit – in beide
-Richtungen, mit Titel, Notiz, Fälligkeit, Erledigt, Wiederholung und Erinnerung:
+Kontext provides the boards, including the project boards, as **CalDAV task lists** – in both
+directions, with title, note, due date, done, recurrence and reminder:
 
-- **Thunderbird:** im Kalender „Neuer Kalender …“ → „Im Netzwerk“, die Server-Adresse aus
-  *Einstellungen → Aufgaben in anderen Apps* eintragen, die Aufgabenlisten anhaken.
-- **Android:** DAVx⁵ mit tasks.org oder jtx Board, „Mit URL und Benutzername anmelden“.
-- **iPhone und iPad:** *Einstellungen → Apps → Erinnerungen → Accounts → Account hinzufügen →
-  Andere → CalDAV-Account*, als Server die ganze Adresse mit `/dav/` (die Domain allein führt zu
-  den Kalendern in Stalwart).
+- **Thunderbird:** in the calendar “New Calendar …” → “On the Network”, enter the server address from
+  *Settings → Tasks in other apps*, check the task lists.
+- **Android:** DAVx⁵ with tasks.org or jtx Board, “Login with URL and user name”.
+- **iPhone and iPad:** *Settings → Apps → Reminders → Accounts → Add Account →
+  Other → Add CalDAV Account*, as the server the full address with `/dav/` (the domain alone leads to
+  the calendars in Stalwart).
 
-Angemeldet wird mit Mail-Adresse und Passwort. **Mit Bestätigung in zwei Schritten** legt man
-unter *Einstellungen → Aufgaben in anderen Apps → App-Passwörter* für jede App ein eigenes
-Passwort an (etwa „Thunderbird Büro“) und trägt es dort statt des eigenen ein. Es ist nur beim
-Anlegen zu sehen, gilt nur für die Aufgaben dort, nicht für die Anmeldung in Kontext, und lässt
-sich einzeln widerrufen; die Liste zeigt, wann jedes zuletzt benutzt wurde.
+You sign in with your mail address and password. **With two-step verification**, you create
+one password per app under *Settings → Tasks in other apps → App passwords* (for example “Thunderbird Büro”, Thunderbird office)
+and enter it there instead of your own. It is shown only when it is
+created, applies only to the tasks there, not to signing in to Kontext, and can be
+revoked individually; the list shows when each one was last used.
 
-![App-Passwörter in den Einstellungen](screenshots/app-passwords.png)
+![App passwords in the settings](screenshots/app-passwords.png)
 
-Thunderbird, DAVx⁵ und das iPhone fragen nur nach dem, was sich seit dem letzten Abgleich
-geändert hat (`sync-collection`), statt jedes Mal alle Aufgaben zu laden.
-[Mehr](architecture.md#aufgaben)
+Thunderbird, DAVx⁵ and the iPhone only ask for what has changed since the last sync
+(`sync-collection`), instead of loading all tasks every time.
+[More](architecture.md#aufgaben)

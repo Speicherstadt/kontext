@@ -1,57 +1,57 @@
 ---
 description: >-
-  KI-Agenten wie Claude mit Kontext verbinden (MCP-Server): Kunden, Mails, Termine und Aufgaben
-  nachschlagen, Entwürfe, Termine (mit Kollegen), Kontakte und Aufgaben anlegen – nie nach draußen
-  senden oder löschen; Anmeldung per OAuth oder Zugangsschlüssel, jede Änderung protokolliert.
+  Connecting AI agents like Claude to Kontext (MCP server): look up customers, mails, appointments and tasks,
+  create drafts, appointments (with colleagues), contacts and tasks – never send outside
+  or delete; sign-in via OAuth or access key, every change logged.
 ---
 
-# KI-Agenten (MCP)
+# AI agents (MCP)
 
-Kontext ist ein **MCP-Server** ([Model Context Protocol](https://modelcontextprotocol.io)): Ein
-KI-Agent wie Claude arbeitet mit den Mails, Terminen, Kontakten und Aufgaben der Person, die ihn
-verbunden hat – mit genau ihren Rechten, gemeinsame Postfächer und „nur lesen“ eingeschlossen.
+Kontext is an **MCP server** ([Model Context Protocol](https://modelcontextprotocol.io)): an
+AI agent like Claude works with the mails, appointments, contacts and tasks of the person who
+connected it – with exactly their permissions, shared mailboxes and “view only” included.
 
-## Was ein Agent kann
+## What an agent can do { #was-ein-agent-kann }
 
-- **Nachschlagen:** „Was war zuletzt mit Hoffmann?“ – Kontakt, letzte Mails aus allen
-  Postfächern, Termine davor und danach, offene Aufgaben; Mails suchen mit der Sprache des
-  Suchfelds (`von:`, `in:info@`, `ist:ungelesen` …), Unterhaltungen lesen, Termine und Aufgaben
-  auflisten.
-- **Anlegen und ändern**, wenn man es erlaubt: Entwürfe (auch als Antwort mit Zitat), Termine
-  mit Einladung an Kollegen, Kontakte, Aufgaben.
-- **Nie von selbst nach draußen:** Es gibt kein Löschen und keine Mail an jemanden außerhalb der
-  Firma. Eine Antwort wartet in „Entwürfe“, bis jemand sie in Kontext abschickt. Zu einem Termin
-  lädt der Agent nur Kollegen ein: Sie bekommen die Einladung und den Termin in ihren Kalender wie
-  aus Kontext; eine Adresse von draußen lehnt er ab, die lädt man selbst in Kontext ein.
-- **Protokoll:** Jede Änderung steht bei der Verbindung unter „Letzte Änderungen“; höchstens 100
-  Änderungen pro Stunde.
+- **Look things up:** “What happened last with Hoffmann?” – contact, latest mails from all
+  mailboxes, appointments before and after, open tasks; search mails with the language of the
+  search field (`von:`, `in:info@`, `ist:ungelesen` …), read conversations, list appointments and
+  tasks.
+- **Create and change**, if you allow it: drafts (also as a reply with a quote), appointments
+  with an invitation to colleagues, contacts, tasks.
+- **Never outside on its own:** There is no deleting and no mail to anyone outside the
+  company. A reply waits in “Drafts” until someone sends it in Kontext. To an appointment
+  the agent only invites colleagues: they get the invitation and the appointment in their calendar just as
+  from Kontext; it declines an outside address – you invite that one yourself in Kontext.
+- **Log:** Every change is listed with the connection under “Recent changes”; at most 100
+  changes per hour.
 
-## Verbinden
+## Connecting { #verbinden }
 
-- **Claude (App, Desktop, claude.ai):** `https://kontext.firma.de/mcp` als Connector eintragen und
-  im Browser anmelden (OAuth 2.1); Kontext fragt, was der Agent darf, und das Passwort.
-- **Claude Code, Skripte und andere Clients:** unter *Einstellungen → KI-Agenten* einen
-  Zugangsschlüssel anlegen und als `Authorization: Bearer kontext_…` mitgeben.
+- **Claude (app, desktop, claude.ai):** add `https://kontext.firma.de/mcp` as a connector and
+  sign in in the browser (OAuth 2.1); Kontext asks what the agent may do, and for the password.
+- **Claude Code, scripts and other clients:** under *Settings → AI agents*, create an
+  access key and pass it as `Authorization: Bearer kontext_…`.
 
-Jede Verbindung hat eine eigene Sitzung und lässt sich einzeln trennen; wird ein Mitarbeiter
-gesperrt, sind auch seine Agenten getrennt. Auf dem Server ist nichts einzurichten
-([Installation → KI-Agenten](installation.md#ki-agenten)). Die Werkzeuge im Einzelnen:
-[Architektur → Agenten](architecture.md#agenten-mcp).
+Every connection has its own session and can be disconnected individually; if an employee is
+locked, their agents are disconnected too. Nothing needs to be set up on the server
+([Installation → AI agents](installation.md#ki-agenten)). The tools in detail:
+[Architecture → Agents](architecture.md#agenten-mcp).
 
-## Assistent im Chat
+## Assistant in the chat { #assistent-im-chat }
 
-Ohne eigenen Agenten geht es auch: Im Chat steht oben der **Assistent**. Man fragt ihn in Worten
-(„Was gab es zuletzt mit Keller Elektro?“, „Schreib Frau Keller, dass wir Dienstag kommen“), er
-nutzt dieselben Werkzeuge wie ein verbundener Agent, mit den Rechten der Person, die fragt, und
-legt auf Wunsch Entwürfe, Termine, Kontakte und Aufgaben an; was er angelegt hat, steht unter
-seiner Antwort. Wie ein Agent schickt er nichts nach draußen und löscht nichts: Entwürfe sendet man selbst, zu Terminen lädt er nur Kollegen ein.
+It also works without an agent of your own: at the top of the chat is the **Assistant**. You ask it in words
+(“Was gab es zuletzt mit Keller Elektro?” – what happened last with Keller Elektro?, “Schreib Frau Keller, dass wir Dienstag kommen” – write to Ms. Keller that we're coming on Tuesday), it
+uses the same tools as a connected agent, with the permissions of the person asking, and
+creates drafts, appointments, contacts and tasks on request; what it has created is listed below
+its answer. Like an agent, it sends nothing outside and deletes nothing: you send drafts yourself, and to appointments it only invites colleagues.
 
-- **Einrichten:** Die Firmenverwaltung trägt unter *Einstellungen → Chat* einen Schlüssel der
-  Claude API (console.anthropic.com) ein und wählt das Modell
-  ([Installation → KI-Agenten](installation.md#ki-agenten)). Ohne Schlüssel gibt es keinen
-  Assistenten.
-- **Kosten:** Anthropic rechnet nach Nutzung ab; eine Frage mit ein paar Nachschlagen kostet mit
-  dem voreingestellten Modell (Claude Sonnet 5.5) meist ein paar Cent.
-- **Daten:** Die Frage und was der Assistent dafür nachschlägt (Mailtext, Termine, Kontakte)
-  gehen an Anthropic; das steht unter dem Eingabefeld. Kontext speichert das Gespräch nicht, es
-  bleibt im offenen Tab, bis man ihn neu lädt, sich abmeldet oder „Neues Gespräch“ wählt.
+- **Setting up:** The company admin enters a key for the
+  Claude API (console.anthropic.com) under *Settings → Chat* and chooses the model
+  ([Installation → AI agents](installation.md#ki-agenten)). Without a key there is no
+  assistant.
+- **Costs:** Anthropic bills by usage; a question with a few lookups usually costs a few cents with
+  the default model (Claude Sonnet 5.5).
+- **Data:** The question and what the assistant looks up for it (mail text, appointments, contacts)
+  go to Anthropic; this is stated below the input field. Kontext does not store the conversation; it
+  stays in the open tab until you reload it, sign out or choose “New conversation”.

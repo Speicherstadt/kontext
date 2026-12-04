@@ -1,32 +1,32 @@
 ---
 description: >-
-  Dokumente in Kontext: Word, Excel, PowerPoint und PDF im Browser mit Schreibzeug, selbst
-  gehostet – Ordner pro gemeinsamem Postfach, Anhänge ablegen, Dateien an Aufgaben, Termine,
-  Kontakte und im Chat teilen, ohne zweite Anmeldung.
+  Documents in Kontext: Word, Excel, PowerPoint and PDF in the browser with Schreibzeug, self-hosted
+  – folders per shared mailbox, filing attachments, sharing files on tasks, appointments,
+  contacts and in the chat, without a second sign-in.
 ---
 
-# Dokumente
+# Documents
 
-Das Modul „Dokumente“ ist [Schreibzeug](https://github.com/Speicherstadt/schreibzeug): Word-, Excel-,
-PowerPoint- und PDF-Dateien im Browser öffnen und bearbeiten, auf dem eigenen Server. Es läuft
-als eigener Dienst neben Kontext (optional) und erscheint in Kontexts Fenster – ohne zweite
-Anmeldung, hell oder dunkel wie Kontext; ein offenes Dokument bleibt offen, während man eine Mail
-beantwortet.
+The “Documents” module is [Schreibzeug](https://github.com/Speicherstadt/schreibzeug): open and edit Word, Excel,
+PowerPoint and PDF files in the browser, on your own server. It runs
+as its own service next to Kontext (optional) and appears in Kontext's window – without a second
+sign-in, light or dark like Kontext; an open document stays open while you answer
+a mail.
 
-## Was man damit tut
+## What you do with it { #was-man-damit-tut }
 
-- **Anhänge in Dokumente ablegen** – in einen Ordner, oder gleich dort öffnen. **Aus Dokumente
-  anhängen** beim Schreiben einer Mail. Die Dateien gehen von Server zu Server, jeweils mit den
-  Rechten der Person; für eine verschlüsselte Mail holt der Browser sie, damit sie Stalwart nur
-  verschlüsselt erreicht.
-- **Ein Ordner pro gemeinsamem Postfach:** info@ und rechnung@ haben eigene Dokumente, offen für
-  alle, die im Postfach arbeiten, und immer passend zur Firmenverwaltung. Ein Anhang aus info@
-  landet zuerst dort.
-- **Dateien, wo sie hingehören:** im Chat teilen, mit einer Aufgabe oder einem Kontakt verknüpfen,
-  an einen Termin hängen – wer dort ist, darf sie öffnen.
-- **Abmelden und Sperren** gilt für beide: Wer in Kontext gesperrt wird, ist es auch in Dokumente.
+- **Save attachments to Documents** – into a folder, or open them right there. **Attach from
+  Documents** when writing a mail. The files go from server to server, each time with the
+  permissions of the person; for an encrypted mail, the browser fetches them so that they reach Stalwart only
+  encrypted.
+- **One folder per shared mailbox:** info@ and rechnung@ have their own documents, open to
+  everyone who works in the mailbox, and always in line with the company admin. An attachment from info@
+  lands there first.
+- **Files where they belong:** share them in the chat, link them to a task or a contact,
+  attach them to an appointment – whoever is there may open them.
+- **Signing out and locking** apply to both: whoever is locked in Kontext is also locked in Documents.
 
-Schreibzeug läuft auch für sich, mit „Anmelden mit Kontext“ (OpenID Connect).
+Schreibzeug also runs on its own, with “Sign in with Kontext” (OpenID Connect).
 
-Einrichtung: [Installation → Dokumente](installation.md#dokumente). Technik:
-[Architektur → Dokumente](architecture.md#dokumente).
+Setup: [Installation → Documents](installation.md#dokumente). Technical details:
+[Architecture → Documents](architecture.md#dokumente).

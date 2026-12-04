@@ -1,90 +1,90 @@
 ---
 description: >-
-  Team-Chat auf dem eigenen Server – eine Slack- und Teams-Alternative: Kanäle pro gemeinsamem
-  Postfach, Direktnachrichten, Threads, Mails als Karten, Anrufe, Videocalls und
-  Bildschirmfreigabe über LiveKit, Ende-zu-Ende verschlüsselte vertrauliche Unterhaltungen.
+  Team chat on your own server – a Slack and Teams alternative: channels per shared
+  mailbox, direct messages, threads, mails as cards, calls, video calls and
+  screen sharing over LiveKit, end-to-end encrypted confidential conversations.
 ---
 
-# Team-Chat und Videocalls
+# Team chat and video calls
 
-Der Chat gehört zu Kontext, nicht zu einem weiteren Dienst: dieselbe Anmeldung, dieselben Leute,
-dieselben Postfächer. Statt eine Kundenmail intern weiterzuleiten, bespricht man sie im Kanal von
-info@ – wer das Postfach öffnen darf, öffnet die Mail, kopiert wird nichts.
+The chat is part of Kontext, not of yet another service: the same sign-in, the same people,
+the same mailboxes. Instead of forwarding a customer mail internally, you discuss it in the channel of
+info@ – whoever may open the mailbox opens the mail, nothing is copied.
 
-![Kanal im Team-Chat mit Baustellenbericht, einer geteilten Kundenmail als Karte und einer Aufgabe aus einer Nachricht](screenshots/chat.png)
+![Channel in the team chat with a job site report, a shared customer mail as a card and a task from a message](screenshots/chat.png)
 
-## Kanäle und Nachrichten
+## Channels and messages { #kanale-und-nachrichten }
 
-- **#allgemein** für alle, **ein Kanal pro gemeinsamem Postfach** (info@, rechnung@) für alle,
-  die darin arbeiten, und eigene wie #baustelle-hoffmann mit ausgewählten Mitgliedern.
-- **Direktnachrichten** an eine oder mehrere Personen, mit „Gelesen“.
-- **Sprechblasen wie im Messenger**, am PC wie am Handy: die eigenen rechts in hellem Blau, die der
-  anderen links in Grau mit Name (am PC auch mit Foto).
-- **Live:** Nachrichten, „Sandra schreibt …“ und wer online ist, ohne Neuladen; Ungelesenes am
-  Chat und am App-Symbol.
-- **@Erwähnungen** mit Vorschlägen; eine Erwähnung oder Direktnachricht kommt aufs Handy, auch
-  bei geschlossener App.
-- **Text formatieren:** Text im Eingabefeld markieren und darüber Fett, Kursiv, Liste oder Link
-  wählen. Strg/Cmd+B und Strg/Cmd+I setzen Fett beziehungsweise Kursiv. Neue Nachrichten verstehen
-  `**fett**`, `_kursiv_`, Zeilen mit `- ` und `[Beschriftung](https://beispiel.de)`; Links dürfen
-  nur `http`, `https` oder `mailto` nutzen. Ältere Nachrichten bleiben unverändert. Kanalliste,
-  Benachrichtigungen und Suche zeigen den Text ohne die Zeichen. Beim Bearbeiten einer Nachricht
-  gibt es die Leiste nicht; die Zeichen lassen sich dort von Hand tippen.
-- **Threads und Reaktionen:** im Thread antworten, ohne den Kanal zu füllen; 👍 ✅ 🎉 statt
-  „ok“. Am PC über die kleine Leiste, die beim Darüberfahren über der Nachricht erscheint; am
-  Handy hält man die Nachricht gedrückt, dann kommen von unten die Reaktionen und Antworten,
-  Text kopieren, Aufgabe, Bearbeiten und Löschen.
-- **Jedes Emoji:** „+“ neben den sieben schnellen Reaktionen zeigt alle, nach Kategorien, mit
-  Suche auf Deutsch oder Englisch („daumen“, „werkzeug“, „thumbs“).
+- **#allgemein** (general) for everyone, **one channel per shared mailbox** (info@, rechnung@) for everyone
+  who works in it, and your own like #baustelle-hoffmann with selected members.
+- **Direct messages** to one or more people, with “Seen”.
+- **Speech bubbles like in a messenger**, on the PC and on the phone: your own on the right in light blue, those of the
+  others on the left in gray with their name (on the PC also with a photo).
+- **Live:** messages, “Sandra is typing …” and who is online, without reloading; unread messages on the
+  chat and on the app icon.
+- **@mentions** with suggestions; a mention or direct message arrives on the phone, even
+  when the app is closed.
+- **Formatting text:** select text in the input field and choose bold, italic, list or link
+  above it. Ctrl/Cmd+B and Ctrl/Cmd+I set bold and italic. New messages understand
+  `**fett**`, `_kursiv_`, lines with `- ` and `[Beschriftung](https://beispiel.de)`; links may
+  only use `http`, `https` or `mailto`. Older messages stay unchanged. The channel list,
+  notifications and search show the text without the characters. When editing a message
+  there is no bar; you can type the characters there by hand.
+- **Threads and reactions:** reply in the thread without filling the channel; 👍 ✅ 🎉 instead of
+  “ok”. On the PC via the small bar that appears above the message when you hover over it; on the
+  phone you press and hold the message, then the reactions and replies come up from the bottom,
+  along with copy text, task, edit and delete.
+- **Every emoji:** “+” next to the seven quick reactions shows all of them, by category, with
+  search in German or English (“daumen”, “werkzeug”, “thumbs”).
 
-  ![Die Emoji-Auswahl an einer Nachricht im Kanal #baustelle-hoffmann: Suche, Kategorien, Smileys](screenshots/chat-emoji.png)
-- **Auch im Kanal zeigen:** Ein Häkchen unter dem Antwortfeld im Thread stellt die Antwort
-  zusätzlich in den Kanal, mit „Antwort im Thread zu: …“ darüber; ein Klick darauf öffnet den
-  Thread. Gut für das Ergebnis einer längeren Abstimmung.
-- **Fotos und Dateien** von der Kamera, per Ziehen oder Einfügen; Fotos werden vorher verkleinert.
-- **Sprachnachrichten** wie bei WhatsApp: das Mikrofon (am Handy anstelle von „Senden“, solange
-  nichts geschrieben ist) nimmt auf, bis man „Senden“ drückt oder verwirft; nach einer
-  Viertelstunde geht die Aufnahme von selbst. Während der Aufnahme wächst eine Wellenform mit dem,
-  was man sagt; nach „Senden“ bleibt die Leiste stehen, bis die Nachricht samt Wellenform in der
-  Unterhaltung steht. Dort spielt sie direkt ab, mit Wellenform zum Springen, die sich beim
-  Abspielen gleichmäßig füllt, Dauer und Tempo 1×, 1,5× oder 2×; es spielt immer nur eine. In der
-  Liste und in Benachrichtigungen steht „Sprachnachricht“.
-- **Suche** über alle Kanäle; eigene Nachrichten bearbeiten und löschen; stummschalten,
-  verlassen, löschen.
-- **Aufbewahrung** legt die Firmenverwaltung fest (30 Tage bis 5 Jahre oder unbegrenzt).
+  ![The emoji picker on a message in the channel #baustelle-hoffmann: search, categories, smileys](screenshots/chat-emoji.png)
+- **Also send to channel:** A checkbox below the reply field in the thread also posts the reply
+  in the channel, with “Replied to a thread: …” above it; a click on it opens the
+  thread. Good for the result of a longer discussion.
+- **Photos and files** from the camera, by dragging or pasting; photos are scaled down first.
+- **Voice messages** like on WhatsApp: the microphone (on the phone in place of “Send”, as long as
+  nothing has been typed) records until you press “Send” or discard; after a
+  quarter of an hour the recording is sent by itself. While recording, a waveform grows with
+  what you say; after “Send” the bar stays until the message, waveform included, is in the
+  conversation. There it plays directly, with a waveform for jumping that fills evenly
+  while playing, the duration and speed 1×, 1.5× or 2×; only one plays at a time. In the
+  list and in notifications it says “Voice message”.
+- **Search** across all channels; edit and delete your own messages; mute,
+  leave, delete.
+- **Retention** is set by the company admin (30 days to 5 years or unlimited).
 
-## Mails, Aufgaben, Kontakte und Dokumente als Karten
+## Mails, tasks, contacts and documents as cards { #mails-aufgaben-kontakte-und-dokumente-als-karten }
 
-- **„Besprechen“ an einer Mail** (`b`) schickt sie als Karte in einen Kanal; die Mail zeigt danach,
-  wo sie besprochen wurde. Öffnen kann die Karte nur, wer das Postfach ohnehin sehen darf.
-- **Mail als Kopie teilen** mit Anhängen – für Kollegen, die das Postfach nicht öffnen können.
-- **Aufgabe aus einer Nachricht**, in beide Richtungen verknüpft.
-- **Dokumente** aus [Dokumente](documents.md) teilen; die Mitglieder dürfen sie öffnen.
+- **“Discuss” on a mail** (`b`) sends it as a card to a channel; the mail then shows
+  where it was discussed. Only those who may see the mailbox anyway can open the card.
+- **Share a mail as a copy** with attachments – for colleagues who can't open the mailbox.
+- **Task from a message**, linked in both directions.
+- **Documents** from [Documents](documents.md) can be shared; the members may open them.
 
-## Videocalls und Besprechungen
+## Video calls and meetings { #videocalls-und-besprechungen }
 
-Anrufe laufen über [LiveKit](https://github.com/livekit/livekit) auf dem eigenen Server
-(optional) – kein Zoom, kein Teams, keine Daten bei Dritten.
+Calls run over [LiveKit](https://github.com/livekit/livekit) on your own server
+(optional) – no Zoom, no Teams, no data with third parties.
 
-- **Anrufen und Videoanruf** aus jeder Direktnachricht, mit Klingeln auch bei geschlossener App;
-  **Besprechung starten** in einem Kanal, andere treten bei.
-- **Mikrofon, Kamera, Bildschirm teilen**; das Gespräch bleibt offen, während man zu Mail oder
-  Kalender wechselt.
-- **Große Bilder:** zu zweit füllt das Gegenüber den Bildschirm, das eigene Bild steht klein in
-  der Ecke; in der Gruppe teilen sich alle die Fläche, ein geteilter Bildschirm kommt nach vorn.
-- **Im Verlauf:** „Anruf · 5 Min“, verpasste Anrufe mit „Zurückrufen“.
-- **Videobesprechung am Termin** mit einem Link für Gäste ohne Konto; sie kommen hinein, sobald
-  jemand aus der Firma da ist.
-- **In vertraulichen Unterhaltungen** sind Anrufe Ende-zu-Ende verschlüsselt.
+- **Call and Video call** from every direct message, ringing even when the app is closed;
+  **Start meeting** in a channel, others join.
+- **Microphone, camera, screen sharing**; the call stays open while you switch to Mail or
+  Calendar.
+- **Large pictures:** with two people, the other person fills the screen, your own picture sits small in
+  the corner; in a group, everyone shares the space, and a shared screen comes to the front.
+- **In the history:** “Call · 5 min”, missed calls with “Call back”.
+- **Video meeting on the appointment** with a link for guests without an account; they get in as soon as
+  someone from the company is there.
+- **In confidential conversations**, calls are end-to-end encrypted.
 
-Das Firmentelefon (Fritzbox) gehört ebenfalls dazu: siehe [Telefonie](telephony.md).
+The company phone (Fritzbox) is part of it too: see [Telephony](telephony.md).
 
-## Vertrauliche Unterhaltungen
+## Confidential conversations { #vertrauliche-unterhaltungen }
 
-Direktnachrichten und Kanäle lassen sich **vertraulich** anlegen oder fortführen: Ende-zu-Ende
-verschlüsselt mit den persönlichen Schlüsseln, Fotos und Dateien eingeschlossen – der Server sieht
-nur Verschlüsseltes. Wie und mit welchen Grenzen:
-[Verschlüsselung → Baustein 5](encryption.md#baustein-5-vertrauliche-unterhaltungen-im-chat).
+Direct messages and channels can be created or continued **confidentially**: end-to-end
+encrypted with the personal keys, photos and files included – the server only sees
+encrypted data. How, and with which limits:
+[Encryption → Building block 5](encryption.md#baustein-5-vertrauliche-unterhaltungen-im-chat).
 
-Einrichtung der Anrufe: [Installation → Anrufe](installation.md#anrufe). Technik:
-[Architektur → Team-Chat](architecture.md#team-chat) und [Anrufe](architecture.md#anrufe).
+Setting up calls: [Installation → Calls](installation.md#anrufe). Technical details:
+[Architecture → Team chat](architecture.md#team-chat) and [Calls](architecture.md#anrufe).
