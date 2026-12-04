@@ -1293,8 +1293,8 @@ flowchart LR
 - **Applying the configuration:** The agent writes the files to `/etc/asterisk` and reloads
   Asterisk through the manager interface (AMI, 127.0.0.1 only) with `core reload`; for that its
   user needs the `command` permission (`box/entrypoint.sh`). If Asterisk refuses, the box reports
-  an error for the configuration instead of reporting it as applied (`refusalOf`). It resolves the
-  registrar's name to IPv4 beforehand (`box/agent/registrar.ts`): `fritz.box` also points to the
+  an error for the configuration instead of reporting it as applied (`refusalOf`). Without “Cloud
+  phone system” it resolves the registrar's name to IPv4 beforehand (`box/agent/registrar.ts`): `fritz.box` also points to the
   Fritzbox's IPv6 address, but the box's transports are IPv4 – otherwise Asterisk would never send
   the registration, and calls from the IPv4 address would match no endpoint.
 - **Cloud phone system:** With “Cloud phone system” on, the box looks up `_sip._udp.<registrar>`
