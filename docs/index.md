@@ -14,9 +14,7 @@ hide:
 
 <div class="showcase-hero" markdown>
 
-<p class="showcase-kicker">The alternative to Google Workspace and Microsoft 365</p>
-
-# Feels familiar. Belongs to you.
+# The self-hosted, open-source alternative to Google Workspace and Microsoft 365
 
 <p class="showcase-claim">Mail, calendar, contacts, tasks, team chat, the company phone and
 documents – in one app, in the browser and on your phone. Your data stays with you, and ten

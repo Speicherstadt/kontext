@@ -35,8 +35,6 @@ No per-user fees. Made in Europe.
 
 ## Why Kontext?
 
-**Feels familiar. Belongs to you.**
-
 Google Workspace and Microsoft 365 are convenient, but every user costs money every month, and the
 data sits with a US corporation. Kontext feels just the same in the browser and on the phone, but
 runs on **your** server.
