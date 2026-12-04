@@ -1754,6 +1754,7 @@
   "tasks_sort": "Card order",
   "tasks_sort_manual": "Own order",
   "tasks_sort_priority": "By priority",
+  "tasks_sort_priority_hint": "By priority, the cards order themselves; dragging then only moves a card to another column.",
   "tasks_repeat_daily": "Daily",
   "tasks_repeat_weekdays": "On weekdays (Mon–Fri)",
   "tasks_repeat_weekly": "Weekly",

@@ -25,12 +25,7 @@ export const PriorityMark = ({
   const { Icon, tone } = MARKS[priority];
   const label = m.tasks_priority_mark({ level: PRIORITY_LABELS[priority]() });
   return (
-    <span
-      role="img"
-      aria-label={label}
-      title={label}
-      className={cn("inline-flex shrink-0", tone, className)}
-    >
+    <span role="img" aria-label={label} className={cn("inline-flex shrink-0", tone, className)}>
       <Icon size={14} aria-hidden="true" />
     </span>
   );

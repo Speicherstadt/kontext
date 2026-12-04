@@ -158,6 +158,9 @@ export const ColumnsDialog = ({
             ]}
           />
         </Label>
+        {sort === "priority" ? (
+          <p className="m-0 text-[12px] text-muted">{m.tasks_sort_priority_hint()}</p>
+        ) : null}
         <DialogActions>
           <Button variant="ghost" onClick={onClose}>
             {m.tasks_cancel()}

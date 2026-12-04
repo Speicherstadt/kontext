@@ -124,16 +124,19 @@ export const TaskBoard = ({
   const overCard = (event: DragEvent, status: TaskStatus, index: number, count: number) => {
     event.preventDefault();
     event.stopPropagation();
-    if (sort === "priority") return over(status, count);
+    if (sort === "priority") return over(event, status, count);
     const box = event.currentTarget.getBoundingClientRect();
     const after = event.clientY > box.top + box.height / 2;
     setDrop({ status, index: index + (after ? 1 : 0) });
   };
 
   /** Over a column; by priority its own column is no target, so it shows no mark there. */
-  const over = (status: TaskStatus, count: number) => {
+  const over = (event: DragEvent, status: TaskStatus, count: number) => {
     const own = tasks.find((task) => task.id === dragged)?.status === status;
-    if (sort === "priority" && own) return setDrop(null);
+    if (sort === "priority" && own) {
+      event.dataTransfer.dropEffect = "none";
+      return setDrop(null);
+    }
     if (drop?.status !== status) setDrop({ status, index: count });
   };
 
@@ -183,7 +186,7 @@ export const TaskBoard = ({
             aria-label={label}
             onDragOver={(event) => {
               event.preventDefault();
-              over(status, cards.length);
+              over(event, status, cards.length);
             }}
             onDrop={(event) => {
               event.preventDefault();
