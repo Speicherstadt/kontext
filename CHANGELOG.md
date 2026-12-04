@@ -2,7 +2,7 @@
 
 What changed in each release of Kontext, newest first. The images are `tristanteu/kontext` and
 `tristanteu/kontext-box` with the same version; how to update is in the
-[installation guide](https://kontext.email/installation.html#6-updates) (German).
+[installation guide](https://kontext.email/installation.html#6-updates).
 Steps that an update needs beyond raising the version are marked **Upgrade**.
 
 ## Unreleased
@@ -49,15 +49,16 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   `deploy/quadlet/stalwart.container` to the copy, `systemctl daemon-reload`, `systemctl start
   unbound`, `systemctl restart stalwart`. Check: `podman exec stalwart getent ahostsv4
   2.0.0.127.zen.spamhaus.org` shows `127.0.0.2`, not `127.255.255.254` (installation guide,
-  "Sperrlisten").
-- README, roadmap and documentation are German only: `README.en.md`, the English roadmap and the
-  English pages of kontext.email are gone; the old `kontext.email/en/…` addresses redirect to the
-  German page. The app itself stays in German and English.
+  "Blocklists").
+- README, roadmap and documentation are English only, in one language instead of separate German
+  and English pages (`README.en.md` is gone). Every heading keeps its earlier anchor, so links
+  to `kontext.email/…#…` keep working; the old `kontext.email/en/…` addresses redirect to the page
+  of the same name. The app itself stays in German and English.
 - Backups: `deploy/backup.sh` also backs up the server's settings, as a fourth snapshot tagged
   `config`: deploy/'s `.env` files, `Caddyfile` and `livekit.yaml`, the Quadlet units and Stalwart's
   `config.json`. The Restic password and `STALWART_BLOB_KEY` are left empty in the copy and stay
   in the password manager. Takes effect with `git pull` in `/opt/kontext`; how to get the settings
-  back is in the installation guide ("Wiederherstellen").
+  back is in the installation guide ("Restore").
 - Kontext moved to the Speicherstadt organization: the repository is
   `github.com/Speicherstadt/kontext` (the old address redirects), the GHCR images are
   `ghcr.io/speicherstadt/kontext` and the box's build cache `ghcr.io/speicherstadt/kontext-box-buildcache`
@@ -85,7 +86,7 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   device's PIN, without password and code. *Einstellungen → Passwort und Sicherheit → Passkeys*
   adds (after the password once more), renames and deletes them. Stalwart keeps them (new in
   1.1.0, `x:Passkey`); Kontext asks for the passkey on its own page and hands the answer to
-  Stalwart, which checks it against its public URL, Kontext's address (docs, "Architektur",
+  Stalwart, which checks it against its public URL, Kontext's address (docs, "Architecture",
   "Passkeys"). The dev Stalwart's public URL is now the app's address (`--app`), as on a server.
 - Calendar: since Stalwart 1.1.0, accepting in the calendar also tells the organizer for an
   appointment Kontext put in from an invitation mail; before, no answer went out for those.
@@ -96,7 +97,7 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   drizzle-kit, esbuild): 641 instead of 814 MB. A new CI job starts it hardened and checks that
   every import of the server resolves and `readpst` is there. **Upgrade** with your own copy of
   `compose.yaml` or the Quadlets: take over the new lines; handing an old volume to `bun` now needs
-  `--cap-add CHOWN` (installation guide, "Härtung").
+  `--cap-add CHOWN` (installation guide, "Hardening").
 - Image on Wolfi instead of Debian (as Haben): current system packages and few known
   vulnerabilities. `readpst` for the Outlook move is built from libpst's upstream sources
   (pst-format/libpst, 0.6.76 and the fixes since); CI checks that it writes the same mails,
@@ -117,35 +118,35 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   `Kontext` (a `SymmetricKey` read from that variable, so neither in Stalwart's database nor in
   the backup), switches mails and files to Zstandard and the key, and starts `BlobRecode` for
   what is already stored; without the variable it only compresses, with a hint. The dev Stalwart
-  runs encrypted too (installation guide, "Speicher verschlüsseln und komprimieren").
+  runs encrypted too (installation guide, "Encrypt and compress storage").
 - Look: a polish pass after the [unslop](https://github.com/heydamir/unslop) checklist. Labels in
   sentence case instead of tracked capitals, no tight tracking on headings, fewer font sizes (11 to
   30 px in eight steps) and semibold only for titles and unread items, icons in five sizes with one
   stroke for all, sizes and radii on the 4 px grid (the segmented toggles have nested radii now),
   no italic, no growing on hover, the assistant without the AI sparkle, and toasts and empty lists
   without a full stop. On the phone, two attachments side by side leave room for the file name.
-  A unit test keeps these steps (docs, "Darstellung und Tastaturkürzel").
+  A unit test keeps these steps (docs, "Appearance and keyboard shortcuts").
 - Notifications: the bell shows what Stalwart itself reports (JMAP `ShareNotification`,
   `CalendarEventNotification`): a colleague shared a calendar or an address book with you or
   stopped, and someone else moved, changed or cancelled an appointment in a calendar you see (a
   shared mailbox's, or an organizer's update of an invitation). Opening an entry clears it on
-  every device (user guide, "App, Handy und Konto", "Benachrichtigungen").
+  every device (user guide, "App, phone and account", "Notifications").
 - Encryption: "Mails auf dem Server verschlüsselt ablegen" under *Einstellungen →
   Verschlüsselung* has Stalwart store new mails encrypted with one's own OpenPGP key (Stalwart's
   `encryptionAtRest`, since 1.0.2); Kontext registers the key with Stalwart and opens the mails
   like any PGP mail. Optionally also mails stored by mail programs or an import. Existing mails,
   drafts, Kontext's "Sent" copies and shared mailboxes stay unencrypted; search, rules, the
-  assistant and agents can't read encrypted mails (docs, "Verschlüsselung"). Deleting one's key
+  assistant and agents can't read encrypted mails (docs, "Encryption"). Deleting one's key
   switches it off first, so no new mail is encrypted for a key nobody holds.
 - Calendar: an appointment with attendees in the calendar of a shared mailbox (info@, rechnung@)
   invites as the mailbox. info@ is the organiser, the invitation goes out from info@ and is in its
   "Sent", and the answers come back to info@ instead of to the colleague who entered it. Editing
-  an appointment keeps its organiser (user guide, "Kalender und Kontakte").
+  an appointment keeps its organiser (user guide, "Calendar and contacts").
 - Company administration: *Sicherheit der Mails* gets "Beim Versand verschlüsseln", a switch
   with which Stalwart itself encrypts mail to recipients outside the company whose key it knows
   (Stalwart's encryption gateway, `Encryption.gatewayEnable`), and the list of those keys: pasted,
   looked up by Stalwart (Web Key Directory, keys.openpgp.org) or learnt from received mail; each
-  can be removed (docs, "Verschlüsselung"). **Upgrade:** run the setup command again
+  can be removed (docs, "Encryption"). **Upgrade:** run the setup command again
   (`bun server/setup-stalwart.ts`); it gives the role `Kontext-Server` the rights `sysEncryption*`,
   `sysExternalPublicKey*`, `sysActionCreate` and `actionReloadSettings`. On a Stalwart updated from
   before 1.0.2, Stalwart's admin role lacks the encryption rights: the command then sets up the
@@ -158,34 +159,34 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 - Calendar and contacts: own calendars get a new name and colour from the pencil in *Kalender
   verwalten*, own address books a new name in *Adressbücher*; "Verschieben nach …" moves a
   contact, or several selected ones, to another address book of the same account (user guide,
-  "Kalender und Kontakte").
+  "Calendar and contacts").
 - Calendar: "Privat" in the event editor marks an appointment private (JSCalendar `privacy`).
   Whoever sees the calendar through a share (a deputy, colleagues) sees only "Privat" with the
   time; Stalwart leaves out the title, location, notes and participants itself. Private
-  appointments show a small lock (user guide, "Kalender und Kontakte").
+  appointments show a small lock (user guide, "Calendar and contacts").
 - Mail: a reply or forward keeps the images in the text of the original; they go out again as
   inline images (`cid:`). Images from the internet stay in the quote only if they were loaded in
-  the mail (user guide, "Mail", "Schreiben").
+  the mail (user guide, "Mail", "Writing").
 - Export: a mail folder as an .mbox file ("…" next to the folder → "Als .mbox exportieren";
   mboxrd, with read, flagged and answered as `Status`/`X-Status`, readable by Thunderbird, Apple
   Mail and Kontext's own import), and a calendar as an .ics file (*Kalender verwalten*, the arrow
   next to it; series with their changed dates). Both are made in the browser (user guide, "Mail",
-  "Kalender und Kontakte").
+  "Calendar and contacts").
 - Mail: "Alle herunterladen" below the attachments of a mail with several of them saves them in
   one `<Betreff>.zip` (packed in the browser, uncompressed; equal names get " (2)"), and "Als
   .eml speichern" in "Weitere Aktionen" saves the whole mail as `<Betreff>.eml`, on the phone too
-  (user guide, "Mail", "Anhänge, Drucken, Tastatur").
+  (user guide, "Mail", "Attachments, printing, keyboard").
 - Calendar and tasks: a search field finds appointments (title, location, description,
   participants, past and coming; a series once) and tasks (title, notes, checklist, assignee),
-  and a hit opens them, on the phone too (user guide, "Kalender" and "Aufgaben").
+  and a hit opens them, on the phone too (user guide, "Calendar" and "Tasks").
 - Mail: "Absender blockieren" in "Weitere Aktionen" blocks an outside sender's address or whole
   domain: the mail and all future ones from there go to Spam. It is a rule "Blockiert: …" at the
-  top of the rules, removed there to unblock (user guide, "Mail", "Sicherheit").
+  top of the rules, removed there to unblock (user guide, "Mail", "Security").
 - Contacts: import from a CSV file (a customer list from Excel, an Outlook or Google export)
   next to the vCard import under *Adressbücher*. The columns are matched to the contact's fields
   by their header, German or English, with the first rows as a preview; each can be changed.
   Excel's Windows-1252 and ";" are read as well as UTF-8, UTF-16 and ","; Google's labels give
-  the kind of a number; duplicates are left out (user guide, "Kalender und Kontakte").
+  the kind of a number; duplicates are left out (user guide, "Calendar and contacts").
 - Calendar: a "Arbeitswoche" view (Monday to Friday) next to day, week and month, and working
   hours per device (*Einstellungen → Darstellung*, at first 7–18): day and week open at their
   start and shade the hours outside them; phones keep the day view (user guide, "Kalender und
@@ -199,7 +200,7 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   else stays (also for the agents' `update_contact`). The form has several numbers with their kind
   (mobile, work, home, fax) and several mail addresses, job title, department, website, birthday
   (shown in the birthday calendar), postcode and country; the contact's view shows them all
-  (user guide, "Kalender und Kontakte").
+  (user guide, "Calendar and contacts").
 - Mail: "Rückgängig" in the notice after archiving, deleting (to the trash), marking as spam and
   moving – one mail, a selection or a swipe on the phone – puts the mails back in their folder;
   `z` (or Ctrl+Z / Cmd+Z outside text fields) takes back the last one. Deleting for good from
@@ -208,7 +209,7 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   appointments and tasks with the agents' tools and the asking person's rights, and on request
   saves drafts, appointments, contacts and tasks; it sends nothing. Optional: it appears once the
   Firmenverwaltung enters a Claude API key and picks the model under *Settings → Chat*; questions
-  and what it looks up go to Anthropic (user guide, "KI-Agenten", "Assistent im Chat").
+  and what it looks up go to Anthropic (user guide, "AI agents", "Assistant in the chat").
 - Mail: the import button above a folder's list also takes `.mbox` files (Thunderbird, Apple
   Mail, Google Takeout), read piece by piece in the browser so files of several GB work; each mail
   keeps its date, and read, flagged and answered where Gmail's labels, `X-Mozilla-Status` or
@@ -230,7 +231,7 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   Stalwart with the admin login it asks for: the OAuth client `kontext` with the scope `full`
   (added to an existing client), directory queries, and the role `Kontext-Server`, the account
   `kontext-server@<domain>` and its API key, printed once as the line for `deploy/.env`. It only
-  adds what is missing, so it is safe to run after every update (installation guide, "Einrichtungsbefehl").
+  adds what is missing, so it is safe to run after every update (installation guide, "Setup command").
   **Upgrade:** for Stalwart 1.0.3, running it once adds the scope `full` to the client.
 - Deploy: Compose takes Stalwart's version from `deploy/.env` (`STALWART_VERSION`), like
   Kontext's, so `git pull` no longer moves the mail server ahead of the Kontext release it goes
@@ -253,7 +254,7 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   beyond raising the version.
 - S/MIME: node-forge 1.4.2 (was 1.4.0), which fixes five advisories (GHSA-8hrf-8g6f-7xwp,
   GHSA-hqq3-7jhf-c5jx, GHSA-5x38-2vff-x55p, GHSA-7wch-p9px-956x, GHSA-jc66-7q78-782g).
-- Installation guide, "Stalwart 0.16 auf 1.0 heben": `stalwart-migrate` 1.0.4 or newer (1.0.0 to
+- Installation guide, "Upgrading Stalwart 0.16 to 1.0": `stalwart-migrate` 1.0.4 or newer (1.0.0 to
   1.0.3 fail `run --final` on contact cards), the tested commands for Quadlet (`prepare
   --non-interactive` with `answers.toml`, a live run with `verify --full`, the final run, swapping
   the volumes), and what to do when Stalwart has banned a person's address after the move
@@ -265,7 +266,7 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   day (`Banned due to authentication errors`). The mail push stops for such a session too, instead
   of asking Stalwart every 30 s and logging `Object.entries requires that input parameter not be
   null or undefined` (`server/push/mail-watch.ts`).
-- Settings: "Zugänge" shows who and what has access to the account: the signed-in browsers (sign
+- Settings: "Access" shows who and what has access to the account: the signed-in browsers (sign
   out one or all others), other programs signed in at Stalwart with OAuth (`x:OAuthGrant`,
   revocable), app passwords, AI agents and other mailboxes. Ending a Kontext session (signing out,
   revoking an app password or an agent) now also revokes its grant at Stalwart (RFC 7009), so no
@@ -296,7 +297,7 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   forms, calendar queries), contact photos as blobs, renamed management fields.
   **Upgrade:** Stalwart 1.0 does not open a 0.16 data store: migrate it with `stalwart-migrate`
   before pulling this version, then register Kontext as the first-party OAuth client `kontext`
-  and allow directory queries (installation guide, "Stalwart 0.16 auf 1.0 heben", steps 12 and
+  and allow directory queries (installation guide, "Upgrading Stalwart 0.16 to 1.0", steps 12 and
   13). Everyone signs in once more.
 - S/MIME: the company admin keeps the trusted authorities ("S/MIME-Stellen"): upload a root or
   intermediate certificate (PEM or DER), see its name, issuer, validity and fingerprint, remove
@@ -368,17 +369,17 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   (its recipients) or subject, paging like the delivery reports (`src/jmap/search-pages.ts`).
   Incoming receipts for one's own sent mails are filed quietly: marked read and moved to the
   archive – only when they name a mail in Sent that asked for a receipt; anything else stays.
-- Company admin: "Regeln" at an employee's entry – the admin sees and edits the person's mail
+- Company admin: "Rules" at an employee's entry – the admin sees and edits the person's mail
   rules (`GET`/`PUT /api/company/employees/:id/rules`, `POST …/rules/apply`, admin only). They are
   the person's own Sieve script, so the employee sees and changes them in Settings like their own;
   the out-of-office reply stays as it is.
 - Tasks: "Erinnern" right in the "Neue Aufgabe" dialog (the same choices as in the open task,
   from the due day or a time by hand); a new due day moves a chosen reminder along. Sent with the
   task as `remindAt` on create.
-- Mail: "Wiedervorlage" for several picked mails at once, from the selection bar – also across
-  the own and shared mailboxes in "Alle Posteingänge", each mail into its own account's snoozed
+- Mail: "Snooze" for several picked mails at once, from the selection bar – also across
+  the own and shared mailboxes in "All inboxes", each mail into its own account's snoozed
   folder, with one "Rückgängig" for all. Offered only when every picked mail may leave its folder.
-  "Alle Posteingänge" now shows what came back ("Wieder vorgelegt") from every inbox on top.
+  "All inboxes" now shows what came back ("Wieder vorgelegt") from every inbox on top.
 - A short tour on the first start: five or six cards through Mail, "Neue Mail", a shared mailbox
   like info@ (for whoever has one), Calendar and Chat, each lighting up the real place – the rail
   on a desktop, the tab bar on a phone ("Mehr" where Chat is not in it), a centred card where the
@@ -412,7 +413,7 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   header). A notice says how many went in and names each file that did not, with the reason.
   Outlook's .msg and whole .mbox mailboxes are not supported and say so; whole mailboxes move with
   the Umzug.
-- Calendar: "Geburtstage" – the contacts' birthdays (JSContact `anniversaries` of kind "birth")
+- Calendar: "Birthdays" – the contacts' birthdays (JSContact `anniversaries` of kind "birth")
   from every address book you can see, as all-day entries in day, week, month and list, with the
   age when the year is known ("Petra Keller (52)"). A click opens the contact. Worked out in the
   browser, so it is always current and read-only; 29 February falls on the 28th in other years.
@@ -420,7 +421,7 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 - Mail: sort the mail list from its header (the arrows, on the phone too) – newest or oldest
   first, unread, flagged or with a category first (in the account's order of categories), by
   sender or subject, or the largest first; the newest first within each group. One choice for
-  every folder, "Alle Posteingänge" and the search, kept on the device. The server sorts
+  every folder, "All inboxes" and the search, kept on the device. The server sorts
   (`Email/query`, RFC 8621 §4.4.2), so loading more keeps the order; in the conversation view the
   whole conversation counts (`someInThreadHaveKeyword`, `allInThreadHaveKeyword`).
 - Mail: "Antwort an" (Reply-To) when writing – revealed next to "Cc / Bcc", with the same address
@@ -434,7 +435,7 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   mails in the selection bar: the original goes whole as `<subject>.eml` (message/rfc822) in a
   new mail, by the blob Stalwart already holds (JMAP `blobId`), so nothing is downloaded or
   uploaded. An encrypted mail goes as it came, still encrypted.
-- Settings: "Vertretung" – give a colleague your mailbox (every folder), calendars and contacts at
+- Settings: "Deputy" – give a colleague your mailbox (every folder), calendars and contacts at
   once, to view or to edit, see who has access to what (also from the share dialogs) and take it
   all back with "Alles entziehen"; only seeing your free and busy times stays when every
   colleague sees them. Folders, sending in your name and further sharing stay with you. A mailbox
@@ -492,7 +493,7 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   and columns added or removed from the menu, a header row on or off). Sent as inline styles, so
   Outlook and Gmail show it as written; the plain-text part has a table row per line. The
   signature editors have the same bar.
-- Calendar: "Kalender abonnieren" under *Kalender verwalten* – a calendar by its address (iCal,
+- Calendar: "Subscribing to calendars" under *Kalender verwalten* – a calendar by its address (iCal,
   webcal) such as school holidays or the waste collection, as a calendar of its own that the
   server keeps up to date every six hours (or on "Jetzt aktualisieren"). Only https on the
   internet; it does not count for availability. The database gets the table

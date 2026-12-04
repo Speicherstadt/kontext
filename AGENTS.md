@@ -72,8 +72,8 @@ daran ändert; vor dem Merge ein unabhängiges Review durch einen eigenen Agente
 ## Arbeitsweise
 
 - `README.md`, `ROADMAP.md`, `CONTRIBUTING.md` und `docs/` nur auf Englisch, damit Kontext auch außerhalb
-  Deutschlands lesbar ist; Begriffe der Oberfläche wie in `messages/en.json`. Kommentare, Commits und Pull Requests
-  auf Deutsch oder Englisch; Bezeichner englisch. Die App auf Deutsch und Englisch: Texte in `messages/de.json` und
+  Deutschlands lesbar ist; Begriffe der Oberfläche wie in `messages/en.json`. Kommentare, Commits, Pull Requests und
+  Issues auf Deutsch oder Englisch; Bezeichner englisch. Die App auf Deutsch und Englisch: Texte in `messages/de.json` und
   `messages/en.json` über Paraglide (`m.*`), ein neuer Text in beide; Datum und Zahlen über `LOCALE` (`src/lib/locale.ts`).
 - Technik nach `tech-stack.md` in firsttris/workflows; Bun ist Laufzeit und Paketmanager (Node nur im Playwright-Image).
 - Clean Code, funktional: klare Namen, kleine Funktionen, die eine Sache tun, Abhängigkeiten werden übergeben, keine

@@ -12,7 +12,7 @@ Stalwart's admin interface and without IT skills.
 
 ## Employees and mailboxes { #mitarbeiter-und-postfacher }
 
-- **Create employees** with a starting password, reset password and sign-in with code,
+- **Add employees** with a starting password, reset password and sign-in with code,
   **Block access** (mail keeps arriving), further addresses like buchhaltung@.
 - **Stalwart Community or Enterprise:** Kontext runs with both. Under *Employees* you see
   which edition the server has; Kontext detects an Enterprise license by itself
@@ -25,7 +25,7 @@ Stalwart's admin interface and without IT skills.
   company cars or equipment as separate resource accounts (`x:Account` with `@type: "Resource"`) with
   type (room or equipment), location, seats, managers and booking rule – automatic (optionally with
   double bookings, recurring events, external invitations, lead time and maximum duration) or by hand.
-- **Filing sent mails** per shared mailbox (in the mailbox's dialog): *Only in the
+- **Keep sent mails** per shared mailbox (in the mailbox's dialog): *Only in the
   shared mailbox* (default) – draft and sent mail are in its folders, even when
   someone writes as this address from their own mailbox; *In the shared mailbox and with the
   sender* – plus a read copy in the Sent folder of the person who writes; *Only with the
@@ -69,7 +69,7 @@ Stalwart's admin interface and without IT skills.
   no retention is set, that it is gone for good with all mails, calendars, contacts and files.
   With Stalwart Community there is no deleting, only offboarding: that way nothing there
   is lost with one click. Your own account cannot be deleted.
-- **Availability in the calendar**: turn on for everyone.
+- **Calendar availability**: turn on for everyone.
 - **Team chat:** retention period; **Telephony:** Fritzbox, who rings, voicemail,
   opening hours ([Telephony](telephony.md)).
 - **External recipients** (“External” notice, off until turned on): mails from outside carry

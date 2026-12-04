@@ -1,6 +1,6 @@
 /**
  * Files of a mail that is to go encrypted stay in the browser until they are encrypted with it
- * (docs/encryption.md, "Anhänge verschlüsselter Mails"): they get a stand-in blobId with the prefix
+ * (docs/encryption.md, "Attachments of encrypted mails"): they get a stand-in blobId with the prefix
  * `held:` and their bytes live in the composer, not in Stalwart's blob store. Only when the mail
  * goes unencrypted after all (or is saved as a draft) do they go up as usual. Pure, apart from
  * the upload and download passed in.

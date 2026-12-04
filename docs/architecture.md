@@ -332,7 +332,7 @@ is not enough here. On delivery Stalwart puts a block above the mail
 `X-Spam-Score`, below a `Received` with only these headers in between
 (`src/lib/spam-ai.ts`); a copy from the sender always sits below Stalwart's `X-Spam-Score` and
 does not count, not even in the details. Next to the sender the app only shows phishing,
-malware, spam, advertising and “uncertain”.
+malware, spam, advertising and “unsure”.
 
 The rules are in `src/lib/sender-check.ts`:
 

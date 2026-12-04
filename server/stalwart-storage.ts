@@ -1,6 +1,6 @@
 /**
- * Stalwart's storage encrypted and compressed (docs/installation.md, "Speicher verschlüsseln und
- * komprimieren"): mails and files are written with Zstandard and encrypted with a server key,
+ * Stalwart's storage encrypted and compressed (docs/installation.md#speicher-verschlusseln, "Encrypt
+ * and compress storage"): mails and files are written with Zstandard and encrypted with a server key,
  * and a BlobRecode task rewrites what is already stored. Part of the setup command
  * (server/setup-stalwart.ts); idempotent like the rest of it.
  *

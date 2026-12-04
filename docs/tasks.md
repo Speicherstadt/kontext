@@ -44,8 +44,9 @@ her own board you can edit, but not delete.
 
 ## Creating tasks { #aufgaben-anlegen }
 
-- **Quick entry:** “Rückruf Hoffmann morgen” (call back Hoffmann tomorrow) is due tomorrow; weekdays and dates like
-  “30.10.” work too.
+- **Quick entry:** a German word at the end sets the due date: “Rückruf Hoffmann morgen” (call back Hoffmann
+  tomorrow) is due tomorrow; `heute`, `übermorgen`, German weekday names and dates like “30.10.” work too. English
+  words are not recognized yet.
 - **From a mail:** “Task” (`t`) takes the subject, links the mail and the contact
   and archives the mail if you want; the mail then shows its task. “Create tasks”
   makes one per selected mail.

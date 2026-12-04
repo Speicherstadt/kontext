@@ -14,7 +14,7 @@ Before every push, run the same checks as the CI; the commands are in the skill 
 - One pull request, one topic; it carries only its own commits.
 - **Cleaning up is part of it (boy-scout rule):** Whatever you notice in the files you touch while working, such as a flaky test, a function that is too long or dead code, is improved in the same pull request and named in the description under “Aufgeräumt” (cleaned up). Behavior does not change, and the tests show it; a flaky test is fixed at the cause, not weakened. Not beyond the files you touch.
 - **Tests for what changes.** A bug fix starts with a test that fails (if the cause is unclear, skill `fehler-eingrenzen`). The expected value comes from a source independent of the code, such as an example from the standard or a case calculated by hand; a test that computes it the same way as the code can never fail.
-- **The docs in `docs/`** that describe the behavior, in the same pull request, short and for humans; steps for agents belong in a skill, internals of a script in its comments. The README only when an area is added or removed.
+- **The docs in `docs/`** that describe the behavior, in the same pull request, in English with the app's terms from `messages/en.json`, short and for humans; steps for agents belong in a skill, internals of a script in its comments. The README only when an area is added or removed.
 - **Changes to the look** with before and after screenshots in the description; the “before” pictures are taken before the first change.
 - **App texts** in German and English in `messages/de.json` and `messages/en.json`, none in the code.
 - **License:** Every commit carries `Signed-off-by:` (`git commit -s`); what that means is in [CONTRIBUTING.md](https://github.com/Speicherstadt/kontext/blob/main/CONTRIBUTING.md).
@@ -24,9 +24,9 @@ Before every push, run the same checks as the CI; the commands are in the skill 
 
 If you want to help build, pick a task on the [board](https://github.com/orgs/Speicherstadt/projects/6):
 
-1. **Pick:** a card from „Geplant“ (planned), preferably near the top, because the order is the priority. Issues with the label `einstieg` (good first issue) are good for getting started. A proposal without an issue gets an issue first.
-2. **Take it on:** comment a line `/übernehmen` (take on) in the issue, ideally with a short plan below it. The workflow „Übernehmen“ assigns the issue to you, moves the card to „In Arbeit“ (in progress) and confirms it in the issue; you don't need write access for this. It declines with a reason if the issue is already taken, has no card yet or is already done.
-3. **Follow-up and release:** If for 14 days there is neither a pull request with `Refs` or `Umgesetzt` nor a comment from you, the workflow asks in the issue; if nothing comes for seven more days, it removes the assignment and the card goes back to „Geplant“. If you want to stop, comment `/freigeben` (release).
+1. **Pick:** a card from “Geplant” (planned), preferably near the top, because the order is the priority. Issues with the label `einstieg` (good first issue) are good for getting started. A proposal without an issue gets an issue first.
+2. **Take it on:** comment a line `/übernehmen` (take on) in the issue, ideally with a short plan below it. The workflow “Übernehmen” assigns the issue to you, moves the card to “In Arbeit” (in progress) and confirms it in the issue; you don't need write access for this. It declines with a reason if the issue is already taken, has no card yet or is already done.
+3. **Follow-up and release:** If for 14 days there is neither a pull request with `Refs` or `Umgesetzt` nor a comment from you, the workflow asks in the issue; if nothing comes for seven more days, it removes the assignment and the card goes back to “Geplant”. If you want to stop, comment `/freigeben` (release).
 4. **Build:** as described below, with `Umgesetzt #…` in the description and, before “Ready for review”, with the [self-check](#beitraege-annehmen).
 
 ## Branches, titles and commits { #branches }
@@ -41,7 +41,7 @@ If you want to help build, pick a task on the [board](https://github.com/orgs/Sp
 
 ### From issue to release { #vom-issue-zum-release }
 
-The board moves the card forward, never back: issue assigned or pull request with `Refs`/`Umgesetzt` opened → „In Arbeit“ (in progress); merged with `Umgesetzt` → „Im nächsten Release“ (in the next release); a finished version (not a release candidate) closes the issue with a link to the release → „Erledigt“ (done). What the automation doesn't see is handled by the skill `board-pflegen`.
+The board moves the card forward, never back: issue assigned or pull request with `Refs`/`Umgesetzt` opened → “In Arbeit” (in progress); merged with `Umgesetzt` → “Im nächsten Release” (in the next release); a finished version (not a release candidate) closes the issue with a link to the release → “Erledigt” (done). What the automation doesn't see is handled by the skill `board-pflegen`.
 
 ## With AI tools { #ki-werkzeuge }
 
@@ -51,7 +51,7 @@ The rules for agents are in [`AGENTS.md`](https://github.com/Speicherstadt/konte
 
 ## Automatic rule checks { #automatische-pruefungen }
 
-The workflow „PR-Regeln“ (PR rules) from the Werkbank checks every pull request, drafts included, and writes the result as one comment that changes with every push. It is configured in `.github/werkbank.json`.
+The workflow “PR-Regeln” (PR rules) from the Werkbank checks every pull request, drafts included, and writes the result as one comment that changes with every push. It is configured in `.github/werkbank.json`.
 
 | Rule | Effect |
 | --- | --- |

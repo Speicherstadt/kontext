@@ -9,7 +9,7 @@ description: >-
 
 Kontext is an **MCP server** ([Model Context Protocol](https://modelcontextprotocol.io)): an
 AI agent like Claude works with the mails, appointments, contacts and tasks of the person who
-connected it – with exactly their permissions, shared mailboxes and “view only” included.
+connected it – with exactly their permissions, shared mailboxes and “read only” included.
 
 ## What an agent can do { #was-ein-agent-kann }
 

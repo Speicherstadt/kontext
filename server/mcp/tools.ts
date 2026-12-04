@@ -1,6 +1,6 @@
 /**
  * All tools, and those a connection may use: read tools always, write tools with the "write"
- * right (see docs/architecture.md, "Agenten (MCP)").
+ * right (see docs/architecture.md#agenten-mcp, "Agents (MCP)").
  */
 import type { Scope } from "./connections";
 import { READ_TOOLS } from "./read-tools";
