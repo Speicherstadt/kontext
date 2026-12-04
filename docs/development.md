@@ -69,7 +69,7 @@ curl -XPOST localhost:18097/mailbox -d '{"call":"fake.1","seconds":5}' # or leav
 
 The control is on 18097 so that the stand-in can run next to `dev/fake-schreibzeug.ts` (18096);
 a different port with `--control <port>`. The e2e tests use 28096
-(`e2e/phone.spec.ts`) and 28098 (screenshots).
+(`e2e/phone.spec.ts`), 28098 and 28094 (screenshots).
 
 You hear nothing (no LiveKit SIP runs locally). The real box (`box/`, Asterisk and the
 agent) is built with `docker build -f box/Dockerfile -t kontext-box .`; CI builds it and checks that Asterisk
