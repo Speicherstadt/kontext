@@ -45,8 +45,9 @@ like in Gmail. Send mails later or snooze them for follow-up – and a warning w
 sender only pretends to be your bank. Light or dark, whichever you like.
 </div>
 <div class="showcase-shot" markdown>
-![Inbox in the dark theme with categories, folders per customer and a mail with a PDF preview](screenshots/mail-dark.png#only-light){ width="1440" height="900" loading="lazy" }
-![Inbox in the light theme with categories, folders per customer and a mail with a PDF preview](screenshots/mail.png#only-dark){ width="1440" height="900" loading="lazy" }
+![Inbox in the dark theme with categories, folders per customer and a mail with a PDF preview](screenshots/mail-dark.png#only-light){ .showcase-wide width="1440" height="900" loading="lazy" }
+![Inbox in the light theme with categories, folders per customer and a mail with a PDF preview](screenshots/mail.png#only-dark){ .showcase-wide width="1440" height="900" loading="lazy" }
+![Reading a mail on the phone, with the PDF attachment below the text](screenshots/phone-read.png){ .showcase-narrow width="780" height="1688" loading="lazy" }
 </div>
 </div>
 
@@ -60,7 +61,8 @@ info@ and rechnung@ (invoices) appear for everyone who needs them, right below t
 Everyone sees what is done and who is on it – and replies straight away as info@.
 </div>
 <div class="showcase-shot" markdown>
-![Shared mailbox info@: a customer inquiry about a heat pump with the category In progress](screenshots/shared-mailbox.png){ width="1440" height="900" loading="lazy" }
+![Shared mailbox info@: a customer inquiry about a heat pump with the category In progress](screenshots/shared-mailbox.png){ .showcase-wide width="1440" height="900" loading="lazy" }
+![The shared mailbox info@ on the phone with a customer inquiry about a heat pump](screenshots/phone-shared-mailbox.png){ .showcase-narrow width="780" height="1688" loading="lazy" }
 </div>
 </div>
 
@@ -74,7 +76,8 @@ Format, quote, pick the right sender. Snippets for the questions that come in ev
 and a company signature that looks the same for everyone.
 </div>
 <div class="showcase-shot" markdown>
-![Writing a reply with the formatting bar, a quote and the sender choice](screenshots/compose.png){ width="1440" height="900" loading="lazy" }
+![Writing a reply with the formatting bar, a quote and the sender choice](screenshots/compose.png){ .showcase-wide width="1440" height="900" loading="lazy" }
+![Writing a reply to Petra Keller on the phone](screenshots/phone-compose.png){ .showcase-narrow width="780" height="1688" loading="lazy" }
 </div>
 </div>
 
@@ -88,8 +91,9 @@ Day, week, month. Job sites, customer appointments and team meetings in one plac
 invitations with one click, add a video meeting to any appointment.
 </div>
 <div class="showcase-shot" markdown>
-![Team calendar in the week view with a site meeting, a maintenance appointment and the month overview](screenshots/calendar.png#only-light){ width="1440" height="900" loading="lazy" }
-![Team calendar in the dark theme](screenshots/calendar-dark.png#only-dark){ width="1440" height="900" loading="lazy" }
+![Team calendar in the week view with a site meeting, a maintenance appointment and the month overview](screenshots/calendar.png#only-light){ .showcase-wide width="1440" height="900" loading="lazy" }
+![Team calendar in the dark theme](screenshots/calendar-dark.png#only-dark){ .showcase-wide width="1440" height="900" loading="lazy" }
+![Calendar day view on the phone](screenshots/phone-calendar.png){ .showcase-narrow width="780" height="1688" loading="lazy" }
 </div>
 </div>
 
@@ -103,7 +107,8 @@ Add colleagues to the appointment – Kontext shows right away who is busy and s
 time when everyone can make it. Like in Outlook, just without Outlook.
 </div>
 <div class="showcase-shot" markdown>
-![New appointment with Anna and Sandra: Anna is busy, Kontext suggests free times](screenshots/availability.png){ width="1440" height="900" loading="lazy" }
+![New appointment with Anna and Sandra: Anna is busy, Kontext suggests free times](screenshots/availability.png){ .showcase-wide width="1440" height="900" loading="lazy" }
+![New appointment with Anna and Sandra on the phone, with their availability](screenshots/phone-availability.png){ .showcase-narrow width="780" height="1688" loading="lazy" }
 </div>
 </div>
 
@@ -117,7 +122,8 @@ One click on the customer shows their latest mails, upcoming appointments, open 
 calls. A small CRM, without yet another program.
 </div>
 <div class="showcase-shot" markdown>
-![Contact Markus Hoffmann with upcoming appointments and latest mails](screenshots/contacts.png){ width="1440" height="900" loading="lazy" }
+![Contact Markus Hoffmann with upcoming appointments and latest mails](screenshots/contacts.png){ .showcase-wide width="1440" height="900" loading="lazy" }
+![Contact Markus Hoffmann on the phone with his latest mails](screenshots/phone-contacts.png){ .showcase-narrow width="780" height="1688" loading="lazy" }
 </div>
 </div>
 
@@ -132,7 +138,8 @@ latest mail. Call with one click, voicemail arrives as a mail, a missed call
 becomes a task.
 </div>
 <div class="showcase-shot" markdown>
-![A call from Petra Keller rings in Kontext with her company, number and latest mail](screenshots/phone-call.png){ width="1440" height="900" loading="lazy" }
+![A call from Petra Keller rings in Kontext with her company, number and latest mail](screenshots/phone-call.png){ .showcase-wide width="1440" height="900" loading="lazy" }
+![A call from Petra Keller rings on the phone with her company and latest mail](screenshots/phone-incoming-call.png){ .showcase-narrow width="780" height="1688" loading="lazy" }
 </div>
 </div>
 
@@ -146,7 +153,8 @@ As a list or a Kanban board, for every mailbox and every project. From a mail, a
 missed call with one click, with a reminder on your phone.
 </div>
 <div class="showcase-shot" markdown>
-![Kanban board of the mailbox info@ with Open, In progress, Waiting and Done](screenshots/tasks-board.png){ width="1440" height="900" loading="lazy" }
+![Kanban board of the mailbox info@ with Open, In progress, Waiting and Done](screenshots/tasks-board.png){ .showcase-wide width="1440" height="900" loading="lazy" }
+![The tasks of the mailbox info@ on the phone](screenshots/phone-tasks.png){ .showcase-narrow width="780" height="1688" loading="lazy" }
 </div>
 </div>
 
@@ -160,7 +168,8 @@ Channels and direct messages, share a customer mail as a card in the chat, voice
 video calls and screen sharing. All on your server, end-to-end encrypted if you want.
 </div>
 <div class="showcase-shot" markdown>
-![Team chat with a job site report, a shared customer mail as a card and a task](screenshots/chat.png){ width="1440" height="900" loading="lazy" }
+![Team chat with a job site report, a shared customer mail as a card and a task](screenshots/chat.png){ .showcase-wide width="1440" height="900" loading="lazy" }
+![Team chat on the phone with a job site report and a mail card](screenshots/phone-chat.png){ .showcase-narrow width="780" height="1688" loading="lazy" }
 </div>
 </div>
 
@@ -191,7 +200,8 @@ who has never heard of encryption: they open it through a link with a code on
 your server.
 </div>
 <div class="showcase-shot" markdown>
-![A mail to a customer is sent confidentially, by link with a code](screenshots/confidential.png){ width="1440" height="900" loading="lazy" }
+![A mail to a customer is sent confidentially, by link with a code](screenshots/confidential.png){ .showcase-wide width="1440" height="900" loading="lazy" }
+![A confidential mail to a customer on the phone, sent by link with a code](screenshots/phone-confidential.png){ .showcase-narrow width="780" height="1688" loading="lazy" }
 </div>
 </div>
 
@@ -205,7 +215,8 @@ Add employees, reset passwords, set up shared mailboxes and permissions – no
 IT skills needed. Whoever leaves is locked, not deleted: their mails stay in the company.
 </div>
 <div class="showcase-shot" markdown>
-![Company admin: the company's employees with an add button](screenshots/settings-employees.png){ width="1440" height="900" loading="lazy" }
+![Company admin: the company's employees with an add button](screenshots/settings-employees.png){ .showcase-wide width="1440" height="900" loading="lazy" }
+![Company admin on the phone: the list of employees](screenshots/phone-employees.png){ .showcase-narrow width="780" height="1688" loading="lazy" }
 </div>
 </div>
 

@@ -52,6 +52,28 @@
   }
 }
 
+/* The picture of each feature the same way: the desktop's (.showcase-wide) from md on, below it the
+   phone's own screen (.showcase-narrow), since a desktop window shrunk to a phone's width can't be
+   read. Only hidden, never set to block, so the light/dark rule of #only-light/#only-dark still holds. */
+.md-typeset .showcase-shot img.showcase-narrow {
+  width: 100%;
+  max-width: 17rem;
+  margin: 0 auto;
+  border-radius: 1.4rem;
+}
+
+@media screen and (min-width: 48em) {
+  .md-typeset .showcase-shot img.showcase-narrow {
+    display: none;
+  }
+}
+
+@media screen and (max-width: 47.99em) {
+  .md-typeset .showcase-shot img.showcase-wide {
+    display: none;
+  }
+}
+
 .showcase-feature {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
