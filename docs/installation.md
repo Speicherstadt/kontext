@@ -297,21 +297,28 @@ with `SIP_CONFIG_BODY` on one line and the LiveKit secret as `api_secret`. The c
 for this are in [Setting up a VPS, step 9](vps.md#9-kontext-mit-quadlet-starten); then
 `systemctl daemon-reload` and `systemctl start redis livekit livekit-sip`.
 
-**In the FRITZ!Box:** Telephony → Telephony Devices → Configure New Device → “Telephone (with and
-without answering machine)” → “LAN/WLAN (IP telephone)”, name “Kontext”. Note the username and password
-and set which numbers the device responds to and which one it calls with. For
-direct extensions, create another device of this kind per number that responds only to that number
-and calls with it, and enter it in Kontext under “Other numbers”.
+**In your phone system:** The box registers there as a SIP device (an IP phone), and the numbers
+stay in the phone system. That can be a phone system in the office network, such as a FRITZ!Box, or a
+cloud phone system on the internet (tested with easybell). Create a SIP device of its own for Kontext,
+note its username and password, and set which numbers it responds to and which one it calls with. For
+direct extensions, create another SIP device per number that responds only to that number and calls
+with it, and enter it in Kontext under “Other numbers”.
 
-**In Kontext:** Settings → Telephony: as the FRITZ!Box address, enter its IP (usually
-`192.168.178.1`), the username and password from the FRITZ!Box, choose who should ring,
-then “Pair box”. A name like `fritz.box` works too: the box resolves it to IPv4 itself,
-because it also points to the FRITZ!Box's IPv6 address, and Asterisk speaks only IPv4. The
-page shows by itself as soon as the box is connected and registered with the phone system.
+- **FRITZ!Box:** Telephony → Telephony Devices → Configure New Device → “Telephone (with and without
+  answering machine)” → “LAN/WLAN (IP telephone)”, name “Kontext”.
+- **Cloud phone system:** a new SIP device that rings together with the existing phones, see
+  [Telephony → Existing cloud phone system](telephony.md#bestehende-cloud-telefonanlage).
 
-**Existing cloud phone system:** Set up the device and the extensions as described under
-[Telephony → Existing cloud phone system](telephony.md#bestehende-cloud-telefonanlage)
-and pair the box as in the next section.
+**In Kontext:** Settings → Telephony, under “Phone system sign-in”: the **SIP registrar**, the
+username and password of the SIP device; choose who should ring, then “Pair box”. The page shows by
+itself as soon as the box is connected and registered with the phone system.
+
+- **Phone system in the office network:** its IP as the registrar, with a FRITZ!Box usually
+  `192.168.178.1`. A name like `fritz.box` works too: the box resolves it to IPv4 itself, because it
+  also points to the FRITZ!Box's IPv6 address, and Asterisk speaks only IPv4.
+- **Cloud phone system:** the provider's registrar (with easybell `pbx.easybell.de`) and turn on
+  “Cloud phone system”. The box then speaks SIP over UDP through the router to the internet and looks
+  up the SIP DNS record (SRV) for a name without a port.
 
 **The box:** a device in the office network that is always on – a used thin client (Futro S740,
 Wyse 5070), Raspberry Pi with SSD, the company server or a NAS with Docker. Wired is best.
@@ -333,19 +340,20 @@ from `KONTEXT_VERSION` (Compose reads the `.env` in the file's folder), otherwis
 update, raise the version there, then `docker compose -f box.compose.yaml pull` and
 `docker compose -f box.compose.yaml up -d`; the box does not update itself.
 
-The box needs a **fixed address in the LAN** (in the FRITZ!Box under Home Network → Network →
+The box needs a **fixed address in the LAN** (in a FRITZ!Box under Home Network → Network →
 device → “Always assign this network device the same IPv4 address”). It needs no open ports
 to the outside, only outgoing to Kontext (HTTPS, 443) and the Kontext server on TCP 5060 and
-UDP 20000–20100. If a firewall runs on the device, allow 5070 TCP+UDP, 10000–10200 UDP and
-8089 TCP from the LAN. SIP on 5070 listens only after pairing; before that there is only the status page.
+UDP 20000–20100; with a cloud phone system also outgoing SIP and voice over UDP to the provider
+(it registers every minute, so the router keeps the way back open). If a firewall runs on the device,
+allow 5070 TCP+UDP, 10000–10200 UDP and 8089 TCP from the LAN. SIP on 5070 listens only after pairing; before that there is only the status page.
 
 **Desk phones (Snom):** in Kontext, create them under Telephony → Desk phones with their MAC address,
 then in the phone (web interface → Advanced → Update) enter
 `http://<box>:8089/snom/{mac}.xml` as the setting URL and restart; it fetches its account and settings
 from the box. For this, the box needs a fixed address in the LAN. It hands out the password only on the
 first fetch; after a reset of the phone, delete the desk phone in Kontext and
-create it again. If the phone was previously attached to the FRITZ!Box as an IP phone, delete that device there:
-the box is now its phone system; only the IP phone “Kontext” stays on the FRITZ!Box.
+create it again. If the phone was previously registered with your phone system (say the FRITZ!Box), delete that
+device there: the box is now its phone system; only the SIP device “Kontext” stays in your phone system.
 
 With Podman: copy `deploy/quadlet/kontext-box.container` to `/etc/containers/systemd/`
 (it can also be downloaded on its own as above), `systemctl daemon-reload`, `systemctl start kontext-box`;
@@ -354,10 +362,10 @@ enter the server's version there (`kontext-box:0.1.6`). For an update, raise the
 `systemctl daemon-reload`, `podman pull docker.io/tristanteu/kontext-box:<version>` and
 `systemctl restart kontext-box` – with `latest`, a restart does not fetch a new image. Without a code at start, the box shows a form for Kontext's
 address and the code at `http://<box>:8089`; with a code, `KONTEXT_URL` and `PAIRING_CODE` are in `/etc/kontext-box.env`.
-It runs in the host network (SIP with the FRITZ!Box on 5070, voice on 10000–10200 in the LAN).
+It runs in the host network (SIP with the phone system on 5070, voice on 10000–10200).
 
 Building the box yourself (for example for a version that is not on Docker Hub yet), from v0.1.4 –
-the box up to v0.1.3 does not load the configuration from Kontext and never registers with the FRITZ!Box:
+the box up to v0.1.3 does not load the configuration from Kontext and never registers with the phone system:
 
 ```bash
 git clone --depth 1 --branch v0.1.4 https://github.com/Speicherstadt/kontext.git /opt/kontext-box-src
@@ -374,16 +382,17 @@ The message “There are no local system nameservers configured, resorting to sy
 at startup is harmless: Asterisk on Alpine does not read the nameservers itself and then uses
 the system's.
 
-**If the box does not register with the FRITZ!Box** (with Docker, `docker` instead of `podman`):
+**If the box does not register with the phone system** (with Docker, `docker` instead of `podman`):
 
 - `podman exec kontext-box asterisk -rx "pjsip show registrations"` shows the registration.
   “No objects found”: Asterisk has not loaded the configuration – the status page then shows
   the reason next to “Konfiguration”. `Registered`: all good.
-- “Rejected” with “No response received” in the log (`podman logs kontext-box`): the FRITZ!Box never
-  answered. Enter its IP as the FRITZ!Box address; `ping 192.168.178.1` checks whether it is
-  reachable.
-- “Rejected” with `403 Forbidden`: username or password do not match the IP phone in the
-  FRITZ!Box (the box then tries again only after 5 minutes).
+- “Rejected” with “No response received” in the log (`podman logs kontext-box`): the phone system
+  never answered. In the office network, enter its IP as the SIP registrar; `ping 192.168.178.1`
+  checks whether a FRITZ!Box is reachable. With a cloud phone system, check that “Cloud phone system”
+  is on and that the provider allows SIP over UDP.
+- “Rejected” with `403 Forbidden`: username or password do not match the SIP device in the
+  phone system (the box then tries again only after 5 minutes).
 - `ss -lunp | grep 5070` shows whether the box listens on 5070; a firewall on the device must
   let 5070 and 10000–10200 through from the LAN.
 
@@ -1366,8 +1375,8 @@ The logs: `docker compose -f deploy/compose.yaml logs <dienst>` (Compose) or
   uncompressed, as `deploy/Caddyfile` itself does.
 - **Calls without sound or video:** TCP 7881 and UDP 7882 open, behind NAT set `node_ip`
   ([Calls](#anrufe)).
-- **The phone box doesn't register with the Fritzbox:** see [Telephony](#telefonie), “If the
-  box does not register with the FRITZ!Box”; a box before v0.1.4 can't do it.
+- **The phone box doesn't register with the phone system:** see [Telephony](#telefonie), “If the
+  box does not register with the phone system”; a box before v0.1.4 can't do it.
 - **“Control isn’t set up on the server” under Backup:** the systemd units are
   not installed or not running ([Backups](#5-backups)).
 - **Additional mailboxes are missing in the settings, invitations have no buttons:**

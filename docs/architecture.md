@@ -57,7 +57,8 @@ flowchart LR
 - **LiveKit** (Apache 2.0, optional) carries the [calls](#anrufe) in the chat: an SFU that distributes audio, video
   and shared screens between the browsers.
 - **The phone box** (optional, `box/`) sits in the customer's office: Asterisk and a small agent
-  that register with the Fritzbox as an IP phone and bring calls into Kontext via **LiveKit SIP**
+  that register as a SIP device with the phone system (a Fritzbox or a cloud phone system) and bring
+  calls into Kontext via **LiveKit SIP**
   (see [Telephony](#telefonie)).
 - **Schreibzeug** (optional) is the [Documents](#dokumente) module, a separate service at its
   own address; Kontext is its identity provider.
@@ -1268,13 +1269,14 @@ Kontext only builds the interface and decides who may join.
 
 Kontext makes phone calls through a **phone box** in the customer's office: a container with
 Asterisk and the box agent (`box/`), on a thin client, a Pi, the company server or a NAS. The box
-registers with the Fritzbox on the office network as an IP phone; the Fritzbox stays on the line,
-and the numbers and desk phones stay as they are. Kontext itself (server `server/phone/`, app
+registers as a SIP device (an IP phone) with the existing phone system: a Fritzbox on the office
+network or a cloud phone system on the internet. The phone system stays on the line, and the
+numbers and desk phones stay as they are. Kontext itself (server `server/phone/`, app
 `src/features/phone/`) keeps running on the VPS.
 
 ```mermaid
 flowchart LR
-  Fritzbox -->|"SIP on the LAN (box as IP phone)"| Box["Phone box<br>(Asterisk + agent)"]
+  PBX["Phone system<br>(Fritzbox or cloud)"] -->|"SIP/UDP (box as SIP device)"| Box["Phone box<br>(Asterisk + agent)"]
   Box -->|"WebSocket, from inside out"| Server["Kontext server"]
   Box -->|"SIP/TCP 5060, RTP"| SIP["LiveKit SIP"]
   SIP --> LiveKit
@@ -1282,8 +1284,8 @@ flowchart LR
 ```
 
 - **No open ports at the customer's site:** The box opens a WebSocket connection to Kontext
-  (`/api/phone/box`) and keeps it open. Kontext sends it the whole target state (Fritzbox
-  registration, access to LiveKit SIP) with a version; the box writes Asterisk's configuration from
+  (`/api/phone/box`) and keeps it open. Kontext sends it the whole target state (registration
+  with the phone system, access to LiveKit SIP) with a version; the box writes Asterisk's configuration from
   it (`box/agent/asterisk-config.ts`) and reports calls back: ringing, answered, ended (with a
   Q.850 cause). Events carry a sequence number; after a disconnect the box resends what Kontext has
   not confirmed. Without Kontext it keeps making calls with the last configuration
@@ -1292,17 +1294,23 @@ flowchart LR
   Asterisk through the manager interface (AMI, 127.0.0.1 only) with `core reload`; for that its
   user needs the `command` permission (`box/entrypoint.sh`). If Asterisk refuses, the box reports
   an error for the configuration instead of reporting it as applied (`refusalOf`). It resolves the
-  Fritzbox's name to IPv4 beforehand (`box/agent/registrar.ts`): `fritz.box` also points to its
-  IPv6 address, but the box's transports are IPv4 – otherwise Asterisk would never send the
-  registration, and calls from the IPv4 address would match no endpoint.
+  registrar's name to IPv4 beforehand (`box/agent/registrar.ts`): `fritz.box` also points to the
+  Fritzbox's IPv6 address, but the box's transports are IPv4 – otherwise Asterisk would never send
+  the registration, and calls from the IPv4 address would match no endpoint.
+- **Cloud phone system:** With “Cloud phone system” on, the box looks up `_sip._udp.<registrar>`
+  (SRV) for a registrar without a port and sends to the target found there as the outbound proxy;
+  the SIP URI keeps the provider's account domain (`cloudRegistrar`). Behind the office router it
+  answers to where packets come from (`rtp_symmetric`, `force_rport`, `rewrite_contact`) and
+  registers every 60 seconds instead of every 300, so the router keeps the way back open. SIP runs
+  over UDP only (`transport-udp`); a provider whose SRV record switches UDP off gets an error.
 - **Pairing:** In the company administration under Telephony there is a code (valid for 30
   minutes). The box exchanges it once for a token (`POST /api/phone/box/pair`); both are stored in
   the database only as SHA-256. After 10 wrong codes in 15 minutes Kontext accepts none from the
   same IP address for a while. You give the box the code on its first start or on its status page
   (`http://<box>:8089`), which otherwise only shows whether it is connected and registered with the
-  Fritzbox (once paired it reloads every 5 seconds). The company administration likewise checks
+  phone system (once paired it reloads every 5 seconds). The company administration likewise checks
   every 3 seconds while a box is waiting, offline or not registered.
-- **A call comes in:** The Fritzbox rings the box (and the desk phones). The box reports “ringing”;
+- **A call comes in:** The phone system rings the box (and the desk phones). The box reports “ringing”;
   Kontext creates the call but does not look into the address book – the app does that with the
   permissions of the signed-in person (`contactOfNumber`, numbers in E.164,
   `server/model/phone-numbers.ts`). The people selected under Telephony see a card: contact,
@@ -1314,7 +1322,7 @@ flowchart LR
   “Answered on the phone” (cause 26), otherwise as “Missed”.
 - **Calling out:** “Call” on the contact or on the Phone page: Kontext creates the call and room,
   the person joins the room, and the box first dials LiveKit SIP (that room) and then the number
-  through the Fritzbox (national with 0, abroad with 00). A keypad sends tones (DTMF) for voice
+  through the phone system (national with 0, abroad with 00). A keypad sends tones (DTMF) for voice
   menus.
 - **Missed calls as tasks:** If a board is selected in the company administration (a person's own
   or a shared mailbox's), a missed call creates “Zurückrufen: <Nummer>” (“Call back: <number>”)
@@ -1342,13 +1350,13 @@ flowchart LR
   would close the same date this year) and resends the configuration once a day. The company
   administration does not accept days that do not exist (“2026-02-30”). The holidays of the chosen
   federal state come from `src/lib/holidays.ts` (see [Holidays](#feiertage)).
-- **Direct lines:** Each additional number is another IP phone on the same Fritzbox that only
-  responds to that number there; the box registers with each (`fritzbox-<id>`). Calls come in over
+- **Direct lines:** Each additional number is another SIP device in the same phone system that
+  only responds to that number there; the box registers with each (`fritzbox-<id>`). Calls come in over
   the first endpoint (matched by address) and reveal their line through the dialed number, the user
   name (`contact_user`, in the dialplan `${EXTEN}` → `Line`). Kontext then rings only the people of
   that direct line (all at once). Whoever is on a direct line calls out with it: the agent sets
   `KONTEXT_OUT=fritzbox-<id>` on the originate.
-- **Desk phones (Snom):** register with the box, not with the Fritzbox (PJSIP endpoint
+- **Desk phones (Snom):** register with the box, not with the phone system (PJSIP endpoint
   `desk-<id>`, the box is their registrar). They fetch their settings from the box
   (`http://<box>:8089/snom/<mac>.xml`, `box/agent/snom.ts`): account, language, tones, time zone.
   The SIP password goes out only once, on the first fetch after creation
@@ -1357,7 +1365,7 @@ flowchart LR
   ring together with Kontext (`Dial` instead of `Wait`, each line its phones: a person's phone for
   that person's numbers, a shared one for the first); whoever picks up reports through
   `kontext-answered-here` with their endpoint. They reach each other by speed dial; calls to the
-  outside go through the Fritzbox (with their person's direct line) and appear in the list. Kontext
+  outside go through the phone system (with their person's direct line) and appear in the list. Kontext
   reaches them by speed dial, also when transferring.
 - **Voice menu:** After the opening hours the box picks up (`kontext-menu`), plays the announcement
   with `Background()` and waits for a key. A key sets `KONTEXT_CHOICE` and rings (Kontext rings the
@@ -1366,14 +1374,14 @@ flowchart LR
   call the message belongs to); without a key it rings as usual. Because the call is already answered
   by then, the box plays the ringtone itself (`Playtones(ring)`).
 - **Block list:** checked by the box at the very start, before opening hours and ringing: the
-  blocked numbers in every form the Fritzbox can deliver them in (national, `+49`, `0049`, `49`,
+  blocked numbers in every form the phone system can deliver them in (national, `+49`, `0049`, `49`,
   `numberForms`), and withheld numbers if wanted. It reports “blocked” and rejects (cause 21);
   Kontext puts the call in the list as “Blocked”, without ringing. At most 1000 numbers
   (`MAX_BLOCKED_NUMBERS`), so that the configuration with all forms fits into the protocol.
 - **Statistics:** `GET /api/phone/stats` computes from the calls you may see
   (`server/phone/stats.ts`): calls, answered and how quickly, missed (by weekday and hour in
   Europe/Berlin), outside hours, messages, who answered.
-- **Door intercom:** The Fritzbox's door intercom calls its phones through an internal number
+- **Door intercom** (Fritzbox only): The Fritzbox's door intercom calls its phones through an internal number
   (usually `**11`). When a call comes from it, it rings for the people chosen for it, with
   “Open door”: Kontext sends the box `door-open`, it redirects the line to `kontext-door-open`,
   picks up, sends the code as DTMF (`SendDTMF`) and hangs up. With “Talk” you answer as usual.
@@ -1402,7 +1410,7 @@ flowchart LR
 - **Who rings when:** Everyone at once or in order (each person for a while, then everyone,
   `ringingFor`). The app computes the order itself from the start time and the plan (the card
   appears when it is your turn); Web Push goes to whoever's turn it currently is. The box also rings
-  a mobile phone through the Fritzbox after the set time (`Dial` in `kontext-in`, second line; if
+  a mobile phone through the phone system after the set time (`Dial` in `kontext-in`, second line; if
   the time is beyond the ringing duration, it does not ring); if it picks up, the box reports
   “answered” with `forwarded` and the call shows
   in the list as “Answered on mobile”. As long as it is ringing, you can still answer it in Kontext
@@ -1411,7 +1419,7 @@ flowchart LR
   room (`server/phone/transfer.ts`). To a colleague: the call rings for her (`offeredTo`); if she
   answers, it is hers and she joins the room; as soon as LiveKit's webhook reports her in the room,
   the person handing over leaves it. To a number or a phone on the Fritzbox (`**610`): the box
-  dials it into the same room (second line through the Fritzbox, which needs two free lines for
+  dials it into the same room (second line through the phone system, which needs two free lines for
   that); once picked up, you leave, and both keep talking through the room. Kontext remembers who
   from Kontext is in which room; if only one side is left (people in the room plus connected lines,
   `roomIsOver`), it hangs up the remaining lines – also when the caller hangs up and only the
@@ -1434,8 +1442,8 @@ flowchart LR
   trunk with a password (boxes only) and the dispatch rule (`server/phone/livekit-sip.ts`); the
   company administration shows whether that worked.
 - **Emergency calls and short numbers:** The box dials 110, 112 and other short numbers (115,
-  116117, 11880) as they are, through the Fritzbox – the same line as the desk phones
-  (`dialTarget`). If the internet goes down, the phones on the Fritzbox keep working.
+  116117, 11880) as they are, through the phone system – the same line as the desk phones
+  (`dialTarget`). With a Fritzbox, the phones on it keep working if the internet goes down.
 
 ## Live connection { #live-verbindung }
 

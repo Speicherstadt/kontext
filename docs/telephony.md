@@ -89,8 +89,8 @@ The phone box can register as a SIP device of an existing phone system. You keep
 - **Door intercom** on the Fritzbox: it rings in Kontext with “Open door” and “Talk”.
 - **Fax as PDF mail:** A number of the line accepts faxes; each arrives as a PDF in the
   chosen mailbox.
-- **Emergency calls** (110, 112) and speed dials go directly through the Fritzbox; if the internet goes down,
-  the phones on the Fritzbox keep working.
+- **Emergency calls** (110, 112) and speed dials go directly through the phone system; with a Fritzbox,
+  the phones on it keep working if the internet goes down.
 
 ## Statistics { #auswertung }
 
@@ -102,21 +102,22 @@ Calls of the last 30 days: how many, how quickly answered, when calls were misse
 ```mermaid
 flowchart LR
   subgraph office["Office (no port open)"]
-    Fritzbox -->|"SIP in the LAN"| Box["Phone box<br>(Asterisk + agent)"]
     Snom["Snom desk phones<br>(optional)"] -->|"SIP in the LAN"| Box
   end
   subgraph srv["Kontext server"]
     Kontext["Kontext"]
     LiveKit["LiveKit + LiveKit SIP"]
   end
+  PBX["Phone system<br>(Fritzbox in the office<br>or cloud phone system)"] -->|"SIP"| Box
   Box -->|"Control (WebSocket)"| Kontext
   Box -->|"Call (SIP, RTP)"| LiveKit
   Browser["Browser or phone,<br>in the office or on the go"] -->|"WebRTC"| LiveKit
 ```
 
 **Why does no port need to be open at the customer's site?** The box builds every connection from the inside
-out, just as a browser opens a website. The Fritzbox lets replies to a connection that
-came from the inside back in. The commands to the box (“answer”, “dial”) also come over the WebSocket
+out, just as a browser opens a website. The router lets replies to a connection that
+came from the inside back in; with a cloud phone system the box registers every minute so that
+this way stays open for incoming calls. The commands to the box (“answer”, “dial”) also come over the WebSocket
 connection to Kontext, which the box keeps open all the time; so Kontext never has to reach the box from
 outside. For a call the box dials LiveKit SIP on the server and sends the audio
 out first; the server replies to the same address. Open ports exist only on the server.
@@ -125,22 +126,22 @@ out first; the server replies to the same address. Open ports exist only on the 
 the caller in, the browser or the phone joins the same room. Both only connect
 to the server, not to each other – so it does not matter whether you are in the office, at home or on the go.
 
-**Does the box register on the Fritzbox for each person?** No, once per phone number. To the
-Fritzbox the box is a single IP phone; who rings, who answers, transfers to
-colleagues, hold and conference are handled by Kontext itself. Another IP phone in the Fritzbox
+**Does the box register with the phone system for each person?** No, once per phone number. To the
+phone system the box is a single SIP device; who rings, who answers, transfers to
+colleagues, hold and conference are handled by Kontext itself. Another SIP device in the phone system
 is only needed for another number (an extension), so the box sees which number
 was called.
 
 **Do you need desk phones?** No. Kontext itself is the phone, in the browser with a headset or on the
 phone. Desk phones (Snom for now) are added where someone prefers to pick up a handset.
 
-**And Snom phones that are already connected to the Fritzbox?** They keep ringing, because the Fritzbox rings all
-its phones; but Kontext then only sees “Answered on the phone” and not who
+**And Snom phones that are already registered with the phone system?** They keep ringing, because the phone
+system rings them along with the box; but Kontext then only sees “Answered on the phone” and not who
 picked up, and cannot transfer to them. It is better to move them to the box (create them in
-Kontext, delete them in the Fritzbox, see [Installation](installation.md#telefonie)): then
+Kontext, delete them in the phone system, see [Installation](installation.md#telefonie)): then
 they ring together with Kontext, reach each other by speed dial, can be chosen when transferring,
 and their calls are in the list. If the box is not running, they stay silent; phones
-connected directly to the Fritzbox (for example DECT) keep ringing.
+that stay on the phone system (for example DECT on the Fritzbox) keep ringing.
 
 **How many calls work at the same time?** As many as the line to the outside allows – with
 many lines two, with business lines often more (that is in the contract). Calls and
