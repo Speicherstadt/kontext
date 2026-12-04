@@ -89,6 +89,8 @@ const confidential = async (page: Page) => {
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu")).toHaveCount(0);
   await expect(form.getByRole("status").filter({ hasText: en("secure_note_link") })).toBeVisible();
+  // No hint over the picture (docs/development.md: hints are role "tooltip").
+  await expect(page.getByRole("tooltip")).toHaveCount(0);
   await shot(page, "phone-confidential");
   await discard(page);
 };
