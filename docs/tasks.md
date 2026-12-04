@@ -20,7 +20,7 @@ Hoffmann”, the Hoffmann job site), so that their tasks don't sit among all the
 - **List or Kanban:** grouped by due date or as a board with Open, In progress, Waiting,
   Done – drag cards between the columns.
 - **Custom columns** per board (“Material bestellt”, material ordered …), up to ten.
-- **Priority:** High, Medium or Low, or none (the default). Cards and rows show it as arrows
+- **Priority:** High, Medium or Low, or none (the default). Open cards and rows show it as arrows
   (two up, one up, one down). In the list, within a due-date group, higher priority comes first.
 - **Card order** per board, in the dialog of “Columns”: “Own order” (drag cards as you like) or
   “By priority” – High before Medium before Low before none, then by due date. In that mode
@@ -99,9 +99,8 @@ revoked individually; the list shows when each one was last used.
 
 ![App passwords in the settings](screenshots/app-passwords.png)
 
-Priority follows RFC 5545: Kontext writes 1 (High), 5 (Medium) or 9 (Low) and reads 1–4 as High,
-5 as Medium, 6–9 as Low and 0 or none as no priority. An app saving a task without priority
-removes it in Kontext too, like the other fields.
+Priority travels as the standard iCalendar value ([details](architecture.md#aufgaben)). An app
+saving a task without priority removes it in Kontext too, like the other fields.
 
 Thunderbird, DAVx⁵ and the iPhone only ask for what has changed since the last sync
 (`sync-collection`), instead of loading all tasks every time.

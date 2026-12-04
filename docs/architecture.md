@@ -977,8 +977,9 @@ or order.
   (`task_boards` for an account's board, `task_projects.columns` for a project; JSON). “Open” stays first, “Done” last, only “Done” counts as finished;
   custom columns are named `c-…`. Tasks of a deleted column and tasks that move to a board
   without their column land in “Open”.
-- **Priority and card order:** `priority` is `high`, `medium`, `low` or null (none); CalDAV maps it
-  to `PRIORITY` 1, 5 and 9 (RFC 5545, 3.8.1.9). A board's card order is `manual` or `priority`
+- **Priority and card order:** `priority` is `high`, `medium`, `low` or null (none); CalDAV writes
+  `PRIORITY` 1, 5 or 9 and reads 1–4 as high, 5 as medium, 6–9 as low, 0 or none as no priority
+  (RFC 5545, 3.8.1.9). A board's card order is `manual` or `priority`
   (`sort` in `task_boards` and `task_projects`, null = manual), sent next to the columns as
   `sorts` in `GET /api/tasks` and set with `PUT /api/tasks/boards/:key/sort` under the same rights
   as the columns. Setting it leaves the columns as they are.
