@@ -84,6 +84,9 @@ export default defineConfig({
         },
       },
       grep: /@screenshots/,
+      // No retry: a new worker would fill the demo's tasks and chat a second time
+      // (e2e/demo-data.ts remembers it per worker), and every later picture would show them twice.
+      retries: 0,
     },
   ],
   webServer: [
