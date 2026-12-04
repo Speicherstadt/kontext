@@ -268,8 +268,8 @@ Bugs and ideas are welcome as issues, with the [bug report form](https://github.
 Please report security vulnerabilities confidentially, see [SECURITY.md](SECURITY.md). What has to pass
 before a pull request is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Kontext is made in Germany: issues, pull requests and discussions are in German, but issues in
-English are just as welcome.
+Kontext is a German project: issues and pull requests are in German; issues in English are welcome
+too ([Writing issues](https://kontext.email/mitwirken.html#issues-schreiben)).
 
 ---
 

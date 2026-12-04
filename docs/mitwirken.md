@@ -31,13 +31,14 @@ If you want to help build, pick a task on the [board](https://github.com/orgs/Sp
 
 ## Branches, titles and commits { #branches }
 
+- **Language:** README, ROADMAP, CONTRIBUTING and the docs are in English; titles, descriptions, commits and code comments are in German (older comments and commits are English); identifiers are English. Issues: see [Writing issues](#issues-schreiben).
 - **Branch:** If you have write access, create the branch in the repository; everyone else in their fork. Nobody pushes directly to `main`, except to repair a red `main` ([Who merges what](#wer-mergt-was)). Before every push, check whether the branch's pull request is still open; if it has been merged, start again from `origin/main`. Otherwise, before the push, `git fetch origin main` and, if needed, rebase onto `origin/main`.
 - **Draft:** A pull request stays a draft while it is still being worked on. Collect commits and push them together; the whole organization shares the runners.
 - **Title:** `Bereich: was sich ändert (#Issue)` (area: what changes), for example “Export: PDF mit Lesezeichen (#104)”; the number only if there is an issue, and every one from `Umgesetzt #…` belongs in it. The area is one to three words, capitalized, without a period at the end. Pull requests are merged by **squash**; the title becomes the commit on `main`.
 - **Description:** On squash it becomes the message of the commit on `main` (repository setting: “Default to pull request title and description”). So it matches the current state until the merge: if a push changes what the pull request does or how it was tested, the description changes with it. It describes the result, not the path.
 - **Sections of the description**, where they apply: `## Aufgeräumt` (cleaned up; boy-scout rule), `## Neue Abhängigkeiten` (new dependencies; per package: what for, why your own code is not enough, license, how many packages it brings along), `## Für das Release` (for the release; what someone needs to know or do when updating).
 - **Issues in the description:** `Umgesetzt #…` (implemented) when the pull request finishes the issue, otherwise `Refs #…`. Several as a list: `Umgesetzt #12, #13`. Never `Closes` or `Fixes`: GitHub would close the issue at the merge, but users only get it with the release.
-- **Commits in the pull request:** in the style of [Conventional Commits](https://www.conventionalcommits.org/de/), in German like the pull request itself (a recommendation, not checked). Kontext is a German project: pull requests, commits and issues are in German; only the README and the docs are in English.
+- **Commits in the pull request:** in the style of [Conventional Commits](https://www.conventionalcommits.org/de/), in German like the title and description (a recommendation, not checked).
 
 ### From issue to release { #vom-issue-zum-release }
 
