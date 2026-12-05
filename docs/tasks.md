@@ -24,7 +24,7 @@ Hoffmann”, the Hoffmann job site), so that their tasks don't sit among all the
   (two up, one up, one down). In the list, within a due-date group, higher priority comes first.
 - **Card order** per board, in the dialog of “Columns”: “Own order” (drag cards as you like) or
   “By priority” – High before Medium before Low before none, then by due date. In that mode
-  dragging only moves a card to another column, to its end. The choice is kept for the board,
+  dragging only moves a card to another column. The choice is kept for the board,
   for everyone who sees it.
 - **Boards for projects:** “+” next to “Boards” (on the phone the “+” chip) creates a board in a
   mailbox – in your own just for you, in info@ for everyone there. It sits below the mailbox's
