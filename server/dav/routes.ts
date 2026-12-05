@@ -98,6 +98,17 @@ const statusFor = (
   return columns.find((column) => column.id !== "open" && column.id !== "done")?.id ?? "open";
 };
 
+/** Felder einer eingehenden CalDAV-Aufgabe für Neuanlage und Änderung. */
+const todoFields = (todo: IncomingTodo) => ({
+  title: todo.title,
+  notes: todo.notes,
+  dueDate: todo.dueDate,
+  dueTime: todo.dueTime,
+  remindAt: todo.remindAt,
+  repeat: todo.repeat,
+  priority: todo.priority,
+});
+
 export const createDavRoutes = ({
   auth,
   store,
@@ -329,15 +340,7 @@ export const createDavRoutes = ({
     if (!found && ifMatch) return c.text("Unbekannt", 412);
     const key = boardKey(at.board);
     const columns = (await store.columns([key]))[key] ?? DEFAULT_COLUMNS;
-    const fields = {
-      title: todo.title,
-      notes: todo.notes,
-      dueDate: todo.dueDate,
-      dueTime: todo.dueTime,
-      remindAt: todo.remindAt,
-      repeat: todo.repeat,
-      priority: todo.priority,
-    };
+    const fields = todoFields(todo);
     if (!found) {
       const task = await store.davCreate(
         {

@@ -40,6 +40,45 @@ const DONE_DAYS = 30;
 /** Projects per account; more is a list nobody finds their way through. */
 const MAX_PROJECTS = 50;
 
+/** Spalten und Sortierungen der sichtbaren Boards zusammen laden. */
+const boardMeta = async (store: Pick<TaskStore, "columns" | "sorts">, keys: string[]) => {
+  const [boards, sorts] = await Promise.all([store.columns(keys), store.sorts(keys)]);
+  return { boards, sorts };
+};
+
+/** Route für die Reihenfolge eines Boards (von Hand oder nach Priorität). */
+const mountBoardSortRoute = (
+  app: Hono,
+  deps: {
+    accountsOf: (request: Request) => Promise<SessionAccount[] | null>;
+    writableBoard: (accounts: SessionAccount[], key: string) => Promise<Board | null>;
+    store: Pick<TaskStore, "setSort">;
+    changed: (accountId: string, assignees: string[]) => void;
+  },
+) => {
+  app.put("/boards/:key/sort", async (c) => {
+    const accounts = await deps.accountsOf(c.req.raw);
+    if (!accounts) return c.json({ error: "Nicht angemeldet" }, 401);
+    const board = await deps.writableBoard(accounts, c.req.param("key"));
+    if (!board) return c.json({ error: "Dieses Postfach ist nur zum Lesen." }, 403);
+    const parsed = boardSortSchema.safeParse((await c.req.json().catch(() => null))?.sort);
+    if (!parsed.success) return c.json({ error: "Diese Reihenfolge gibt es nicht." }, 400);
+    await deps.store.setSort(board, parsed.data);
+    deps.changed(board.accountId, []);
+    return c.json({ sort: parsed.data });
+  });
+};
+
+const writable = (accounts: SessionAccount[], id: string) =>
+  accounts.some((account) => account.id === id && !account.isReadOnly);
+const personal = (accounts: SessionAccount[]) => accounts.find((account) => account.isPersonal)?.id;
+const assignedToMe = (accounts: SessionAccount[], task: Task) =>
+  task.assigneeId !== null && task.assigneeId === personal(accounts);
+const visible = (accounts: SessionAccount[], task: Task) =>
+  accounts.some((account) => account.id === task.accountId) || assignedToMe(accounts, task);
+const told = (task: Task, ...more: (string | null)[]) =>
+  [task.assigneeId, ...more].filter((id): id is string => Boolean(id));
+
 export const createTaskRoutes = ({
   store,
   accountsOf,
@@ -49,16 +88,6 @@ export const createTaskRoutes = ({
   nameOf = async () => "",
 }: TaskDeps) => {
   const app = new Hono();
-  const writable = (accounts: SessionAccount[], id: string) =>
-    accounts.some((account) => account.id === id && !account.isReadOnly);
-  const personal = (accounts: SessionAccount[]) =>
-    accounts.find((account) => account.isPersonal)?.id;
-  const assignedToMe = (accounts: SessionAccount[], task: Task) =>
-    task.assigneeId !== null && task.assigneeId === personal(accounts);
-  const visible = (accounts: SessionAccount[], task: Task) =>
-    accounts.some((account) => account.id === task.accountId) || assignedToMe(accounts, task);
-  const told = (task: Task, ...more: (string | null)[]) =>
-    [task.assigneeId, ...more].filter((id): id is string => Boolean(id));
 
   /** Given to someone else just now: they hear of it; the push must not hold up the answer. */
   const tellAssignee = async (request: Request, task: Task, me: string | undefined) => {
@@ -108,8 +137,7 @@ export const createTaskRoutes = ({
         ...tasks.map(boardKey),
       ]),
     ];
-    const [boards, sorts] = await Promise.all([store.columns(keys), store.sorts(keys)]);
-    return c.json({ tasks, projects, boards, sorts });
+    return c.json({ tasks, projects, ...(await boardMeta(store, keys)) });
   });
 
   /** A board's own columns: renamed, added, removed, in another order. */
@@ -125,18 +153,7 @@ export const createTaskRoutes = ({
     return c.json({ columns: parsed.data });
   });
 
-  /** A board's order: by hand, or by priority and due date; its columns stay. */
-  app.put("/boards/:key/sort", async (c) => {
-    const accounts = await accountsOf(c.req.raw);
-    if (!accounts) return c.json({ error: "Nicht angemeldet" }, 401);
-    const board = await writableBoard(accounts, c.req.param("key"));
-    if (!board) return c.json({ error: "Dieses Postfach ist nur zum Lesen." }, 403);
-    const parsed = boardSortSchema.safeParse((await c.req.json().catch(() => null))?.sort);
-    if (!parsed.success) return c.json({ error: "Diese Reihenfolge gibt es nicht." }, 400);
-    await store.setSort(board, parsed.data);
-    changed(board.accountId, []);
-    return c.json({ sort: parsed.data });
-  });
+  mountBoardSortRoute(app, { accountsOf, writableBoard, store, changed });
 
   app.post("/projects", async (c) => {
     const accounts = await accountsOf(c.req.raw);

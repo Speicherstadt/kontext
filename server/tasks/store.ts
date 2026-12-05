@@ -60,6 +60,36 @@ export type DavTask = { task: Task; name: string; uid: string };
 import { createBoardSorts } from "./board-sorts";
 import { davOf, instant, type LinkRow, onBoard, toProject, toTask } from "./rows";
 
+/** Eine neue Aufgabe als Tabellenzeile für den Insert. */
+const newTaskRow = (
+  id: string,
+  task: NewTaskData,
+  position: number,
+  createdBy: string,
+  now: Date,
+) => ({
+  id,
+  accountId: task.accountId,
+  projectId: task.projectId,
+  title: task.title,
+  notes: task.notes,
+  status: task.status,
+  position,
+  assigneeId: task.assigneeId,
+  dueDate: task.dueDate,
+  dueTime: task.dueTime,
+  checklist: JSON.stringify(task.checklist),
+  createdBy,
+  completedAt: task.status === "done" ? now : null,
+  assignedBy: task.assigneeId ? createdBy : null,
+  assignedAt: task.assigneeId ? now : null,
+  remindAt: instant(task.remindAt),
+  repeat: task.repeat,
+  priority: task.priority,
+  createdAt: now,
+  updatedAt: now,
+});
+
 export const createTaskStore = (db: Db): TaskStore => {
   const linksOf = async (ids: string[]) => {
     if (!ids.length) return new Map<string, LinkRow[]>();
@@ -114,28 +144,8 @@ export const createTaskStore = (db: Db): TaskStore => {
   const create = async (task: NewTaskData, createdBy: string): Promise<Task> => {
     const id = crypto.randomUUID();
     const now = new Date();
-    await db.insert(schema.tasks).values({
-      id,
-      accountId: task.accountId,
-      projectId: task.projectId,
-      title: task.title,
-      notes: task.notes,
-      status: task.status,
-      position: task.position ?? (await nextPosition(task, task.status)),
-      assigneeId: task.assigneeId,
-      dueDate: task.dueDate,
-      dueTime: task.dueTime,
-      checklist: JSON.stringify(task.checklist),
-      createdBy,
-      completedAt: task.status === "done" ? now : null,
-      assignedBy: task.assigneeId ? createdBy : null,
-      assignedAt: task.assigneeId ? now : null,
-      remindAt: instant(task.remindAt),
-      repeat: task.repeat,
-      priority: task.priority,
-      createdAt: now,
-      updatedAt: now,
-    });
+    const position = task.position ?? (await nextPosition(task, task.status));
+    await db.insert(schema.tasks).values(newTaskRow(id, task, position, createdBy, now));
     await writeLinks(id, task.links);
     return (await get(id))!;
   };

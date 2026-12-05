@@ -107,6 +107,57 @@ const headings = (starts: TaskStart[], contact: Contact | undefined) => {
 
 const SHOWN_TITLES = 4;
 
+/** Zuständigkeit, Board und Priorität im Dialog „Neue Aufgabe“. */
+const TaskDialogMeta = ({
+  me,
+  people,
+  boards,
+  assigneeId,
+  onAssignee,
+  boardId,
+  onBoard,
+  priority,
+  onPriority,
+}: {
+  me: string;
+  people: { id: string; name: string; email: string }[];
+  boards: { id: string; label: string }[];
+  assigneeId: string;
+  onAssignee: (id: string) => void;
+  boardId: string;
+  onBoard: (id: string) => void;
+  priority: TaskPriority | null;
+  onPriority: (priority: TaskPriority | null) => void;
+}) => (
+  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+    <Label>
+      {m.tasks_assignee()}
+      <Select
+        value={assigneeId}
+        onValueChange={onAssignee}
+        options={[
+          { value: "", label: m.tasks_nobody() },
+          ...people.map((person) => ({
+            value: person.id,
+            label: person.id === me ? m.tasks_me({ name: person.name }) : person.name,
+            hint: person.email || undefined,
+          })),
+        ]}
+        showHint
+      />
+    </Label>
+    <Label>
+      {m.tasks_board()}
+      <Select
+        value={boardId}
+        onValueChange={onBoard}
+        options={boards.map((option) => ({ value: option.id, label: option.label }))}
+      />
+    </Label>
+    <PriorityField value={priority} onChange={onPriority} />
+  </div>
+);
+
 export const TaskDialog = ({
   starts,
   onClose,
@@ -263,33 +314,17 @@ export const TaskDialog = ({
           task={{ dueDate: dueDate || null, dueTime: null, remindAt }}
           onChange={setRemindAt}
         />
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Label>
-            {m.tasks_assignee()}
-            <Select
-              value={assigneeId}
-              onValueChange={setAssigneeId}
-              options={[
-                { value: "", label: m.tasks_nobody() },
-                ...people.map((person) => ({
-                  value: person.id,
-                  label: person.id === me ? m.tasks_me({ name: person.name }) : person.name,
-                  hint: person.email || undefined,
-                })),
-              ]}
-              showHint
-            />
-          </Label>
-          <Label>
-            {m.tasks_board()}
-            <Select
-              value={boardId}
-              onValueChange={setBoardId}
-              options={boards.map((option) => ({ value: option.id, label: option.label }))}
-            />
-          </Label>
-          <PriorityField value={priority} onChange={setPriority} />
-        </div>
+        <TaskDialogMeta
+          me={me}
+          people={people}
+          boards={boards}
+          assigneeId={assigneeId}
+          onAssignee={setAssigneeId}
+          boardId={boardId}
+          onBoard={setBoardId}
+          priority={priority}
+          onPriority={setPriority}
+        />
         {onArchive ? (
           <label className="flex items-center gap-2.5 text-[14px]">
             <Checkbox checked={archive} onChange={(e) => setArchive(e.target.checked)} />
