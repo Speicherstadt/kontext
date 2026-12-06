@@ -5,6 +5,7 @@
  */
 import { Hono } from "hono";
 import { z } from "zod";
+import { clientIpOf } from "../client-ip";
 import type { UserJmap } from "../external/user-jmap";
 import type { Sender, SessionInfo } from "../session-info";
 import type { Answer, Rsvp } from "./rsvp";
@@ -153,9 +154,8 @@ export type RsvpDeps = {
   now?: () => Date;
 };
 
-/** The first address Caddy put in front, or the connection's own. */
-const clientOf = (request: Request) =>
-  request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "direct";
+/** Geprüfte Client-Adresse (client-ip.ts), sonst "direct". */
+const clientOf = (request: Request) => clientIpOf(request) || "direct";
 
 /** The page's side: what the token names (GET) and the answer (POST). */
 export const createRsvpRoutes = ({ tokens, rsvp, mayTry, now = () => new Date() }: RsvpDeps) => {

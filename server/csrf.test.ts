@@ -24,9 +24,12 @@ describe("requests with the cookie", () => {
       false,
     );
     expect(fromOwnPage(request("/jmap", "POST", sister), APP)).toBe(false);
-    // An older browser without Sec-Fetch-Site still names the origin.
+    // An older browser without Sec-Fetch-Site still names the origin or referer.
     expect(
       fromOwnPage(request("/api/chat/x", "DELETE", { origin: "https://evil.test" }), APP),
+    ).toBe(false);
+    expect(
+      fromOwnPage(request("/api/chat/x", "POST", { referer: "https://evil.test/form" }), APP),
     ).toBe(false);
   });
 

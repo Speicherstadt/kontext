@@ -10,6 +10,7 @@
  * Clients learn of changes by the ctag and, quicker, by `sync-collection` (sync.ts).
  */
 import { Hono } from "hono";
+import { clientIpOf } from "../client-ip";
 import {
   type BoardColumn,
   boardKey,
@@ -119,7 +120,7 @@ export const createDavRoutes = ({
   const app = new Hono<{ Variables: { user: DavUser } }>();
 
   app.use(async (c, next) => {
-    const client = c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ?? "";
+    const client = clientIpOf(c.req.raw) ?? "";
     const user = await auth(c.req.header("authorization"), client);
     if (!user) {
       return c.text("Anmeldung nötig", 401, { "www-authenticate": 'Basic realm="Kontext"' });

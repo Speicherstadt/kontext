@@ -1,5 +1,15 @@
 /** Settings of the Kontext server, read once from the environment and checked. */
+import { parseNetwork } from "@speicherstadt/auth-security/ip";
 import { z } from "zod";
+
+const isValidNetwork = (value: string): boolean => {
+  try {
+    parseNetwork(value);
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 /**
  * A secret of at least 32 characters that is no placeholder: deploy/.env.example's
@@ -30,6 +40,25 @@ const schema = z.object({
   DATABASE_PATH: z.string().default(".dev/server/kontext.db"),
   /** Sign-in attempts per minute and address (the e2e tests sign in far more often). */
   SIGN_IN_PER_MINUTE: z.coerce.number().default(10),
+  /**
+   * Vertraute Proxys für X-Forwarded-For (Adressen oder CIDR-Netze, kommagetrennt). Ohne Angabe
+   * zählt genau ein Proxy aus Loopback oder privaten Netzen (Caddy im Container-Netz).
+   */
+  TRUSTED_PROXIES: z
+    .string()
+    .optional()
+    .transform((value) =>
+      value?.trim()
+        ? value
+            .split(",")
+            .map((entry) => entry.trim())
+            .filter(Boolean)
+        : undefined,
+    )
+    .refine(
+      (networks) => !networks || networks.every(isValidNetwork),
+      "Adressen oder Netze wie 10.0.0.0/8, mit Komma getrennt",
+    ),
   /**
    * Stalwart key for the Firmenverwaltung: an API key ("API_…") of an admin account, best limited
    * to the account permissions (see docs/installation.md), or "name:password". Without it the

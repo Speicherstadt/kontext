@@ -15,6 +15,7 @@ import { APIError, createAuthEndpoint } from "better-auth/api";
 import type { BetterAuthPlugin } from "better-auth/types";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
+import { CLIENT_IP_HEADER } from "./client-ip";
 import type { Sealer } from "./crypto";
 import { type Db, schema } from "./db";
 import type { Env } from "./env";
@@ -270,7 +271,7 @@ export const createAuth = (
       },
     },
     advanced: {
-      ipAddress: { ipAddressHeaders: ["x-forwarded-for"] },
+      ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] },
       useSecureCookies: env.BETTER_AUTH_URL.startsWith("https://"),
     },
     plugins: [

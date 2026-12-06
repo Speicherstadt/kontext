@@ -4,6 +4,7 @@
  */
 
 import type { Auth, Grants } from "./auth";
+import { clientIpOf } from "./client-ip";
 import type { Env } from "./env";
 import { hardenDownload, isDownload } from "./headers";
 import { tokenOrUnavailable, unavailable } from "./stalwart-away";
@@ -47,7 +48,7 @@ export const createJmapProxy =
       const value = request.headers.get(name);
       if (value) headers.set(name, value);
     }
-    const forwardedFor = request.headers.get("x-forwarded-for");
+    const forwardedFor = clientIpOf(request);
     if (forwardedFor) headers.set("x-forwarded-for", forwardedFor);
 
     const upstream = await fetch(`${env.STALWART_URL}${url.pathname}${url.search}`, {

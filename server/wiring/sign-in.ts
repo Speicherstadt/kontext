@@ -9,6 +9,7 @@ import type { Hono } from "hono";
 import { createAccessRoutes } from "../access/routes";
 import { createSessionStore } from "../access/store";
 import { type Auth, createAuth, createGrants, type Grants } from "../auth";
+import { withClientIp } from "../client-ip";
 import { createSealer } from "../crypto";
 import { type Db, openDatabase, schema } from "../db";
 import { createSchreibzeug, type Schreibzeug } from "../documents/schreibzeug";
@@ -100,7 +101,7 @@ export const mountSignIn = (app: Hono, { db, grants, auth, documents }: SignIn) 
           console.warn(`Dokumente: Abmelden von ${email}: ${error.message}`),
         );
     }
-    return auth.handler(c.req.raw);
+    return auth.handler(withClientIp(c.req.raw));
   });
   app.route(
     "/api/access",
@@ -112,5 +113,5 @@ export const mountSignIn = (app: Hono, { db, grants, auth, documents }: SignIn) 
       },
     }),
   );
-  app.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw));
+  app.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(withClientIp(c.req.raw)));
 };

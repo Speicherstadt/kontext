@@ -11,7 +11,8 @@ import { version as packageVersion } from "../package.json";
 import { createCategoryStore } from "./categories/store";
 import { viewerOf } from "./chat/routes";
 import { createChatStore } from "./chat/store";
-import { fromOwnPage } from "./csrf";
+import { attachClientIp, createKontextClientIp } from "./client-ip";
+import { createCsrfCheck } from "./csrf";
 import { createSessionBlobs } from "./documents/blobs";
 import type { MailboxFolders } from "./documents/mailboxes";
 import { createDocumentsRoutes } from "./documents/routes";
@@ -45,6 +46,14 @@ import { mountDav, mountTasks } from "./wiring/tasks";
 
 /** The app's policy on its pages and the check of the origin, also without Caddy in front. */
 const guard = (app: Hono, env: Env) => {
+  const resolveIp = createKontextClientIp(env.TRUSTED_PROXIES);
+  app.use(async (c, next) => {
+    const bindings = c.env as { remoteAddress?: string | null } | undefined;
+    const remoteAddress =
+      bindings && "remoteAddress" in bindings ? bindings.remoteAddress : undefined;
+    attachClientIp(c.req.raw, resolveIp(c.req.raw.headers, remoteAddress));
+    await next();
+  });
   // The app's policy on its pages (headers.ts).
   const policy = appPolicy({ schreibzeug: env.SCHREIBZEUG_URL, livekit: env.LIVEKIT_PUBLIC_URL });
   app.use(async (c, next) => {
@@ -52,9 +61,9 @@ const guard = (app: Hono, env: Env) => {
     withAppHeaders(c.res.headers, policy);
   });
   // Changes with the session cookie only from Kontext's own pages (csrf.ts).
-  const appOrigin = new URL(env.BETTER_AUTH_URL).origin;
+  const isFromOwnPage = createCsrfCheck(new URL(env.BETTER_AUTH_URL).origin);
   app.use(async (c, next) => {
-    if (!fromOwnPage(c.req.raw, appOrigin)) {
+    if (!isFromOwnPage(c.req.raw)) {
       return c.json({ error: "Anfrage von einer fremden Seite abgelehnt" }, 403);
     }
     await next();

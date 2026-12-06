@@ -45,8 +45,11 @@ flowchart LR
   does not count anew – so a phone with an old password does not lock out a whole office) and is on Stalwart's list of allowed IPs, otherwise Stalwart would ban it.
   A session ends only when Stalwart rejects the refresh token, not when it happens not to
   respond. Anything that changes something with the session cookie (POST, PUT, PATCH, DELETE) must come from
-  Kontext's own pages (`Sec-Fetch-Site`, otherwise `Origin`; `server/csrf.ts`) – otherwise
-  a page under the same domain, such as Schreibzeug, could send requests with the cookie.
+  Kontext's own pages (`Sec-Fetch-Site`, otherwise `Origin` or `Referer`; `server/csrf.ts` via
+  `@speicherstadt/auth-security/origin`) – otherwise a page under the same domain, such as Schreibzeug,
+  could send requests with the cookie. Client IP addresses for rate limits and `X-Forwarded-For` to
+  Stalwart are resolved only through trusted proxies (`server/client-ip.ts` via
+  `@speicherstadt/auth-security/client-ip`, configurable with `TRUSTED_PROXIES`).
   No foreign frame may show Kontext (`frame-ancestors 'self'`). `server/app.ts` assembles the
   server; the parts (sign-in, company admin, calls, tasks, agents …) are each wired up
   by one file in `server/wiring/`.

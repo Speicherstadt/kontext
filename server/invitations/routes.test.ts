@@ -147,7 +147,7 @@ describe("/api/rsvp", () => {
   it("shows the event and enters the answer for the token's attendee", async () => {
     const { app, token, answers, tried } = await rsvpSetup();
     const shown = await app.request(`/?t=${encodeURIComponent(token)}`, {
-      headers: { "x-forwarded-for": "203.0.113.7, 10.0.0.1" },
+      headers: { "x-forwarded-for": "198.51.100.99, 203.0.113.7" },
     });
     expect(shown.status).toBe(200);
     expect(((await shown.json()) as RsvpView).event.title).toBe("Abnahme");

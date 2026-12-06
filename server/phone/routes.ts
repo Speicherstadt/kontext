@@ -10,6 +10,7 @@ import { z } from "zod";
 import { participantMetadata } from "../calls/calls";
 import { joinToken, type LiveKitConfig } from "../calls/livekit";
 import type { Viewer } from "../chat/chat";
+import { clientIpOf } from "../client-ip";
 import { createFailureLimit, type FailureLimit } from "../failures";
 import {
   blockSchema,
@@ -72,7 +73,7 @@ export const createPhoneRoutes = (deps: PhoneRouteDeps) => {
   // Nobody signs in here: wrong codes are counted per address, so nobody tries their way through.
   const pairFailures = deps.pairFailures ?? createFailureLimit(10, 15 * 60_000);
   app.post("/box/pair", async (c) => {
-    const client = `client:${c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ?? ""}`;
+    const client = `client:${clientIpOf(c.req.raw) ?? ""}`;
     if (pairFailures.blocked(client)) {
       return c.json({ error: "Zu viele falsche Codes. Bitte später erneut versuchen." }, 429);
     }
