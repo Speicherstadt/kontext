@@ -1,0 +1,87 @@
+# Gestaltung von Kontext
+
+Regeln für alles, was man in Kontext sieht und bedient, für Menschen und Agenten. Vorbild sind die Mockups („Mail UI
+Mockup“): ruhig, dicht, Zinc-Grautöne, Geist. Maßstab für neue Ansichten und den Skill `design-pruefen`; eine neue
+Regel kommt im selben Pull Request hierher wie die Änderung, die sie braucht.
+
+## Grundsätze
+
+- **Betriebsmodus Operate & Read:** Arbeitswerkzeug für Mail, Kalender, Kontakte, Aufgaben, Chat, Telefonie und
+  Dokumente. Ruhe, Scanbarkeit und kurze Wege zählen mehr als Dekoration.
+- **Ruhig und dicht:** klare Linien statt Schatten; Schatten nur an schwebenden Elementen (Dialoge, Popovers, Menüs).
+  Keine Verläufe.
+- **Eine Hauptaktion je Ansicht** (`primary`); sekundäre Aktionen sind `outline`, `ghost` oder `subtle`, Löschen ist
+  `danger`.
+- **Geprüfte Skalen:** Schriftgrößen, Icon-Größen, 4-px-Raster, Satzschreibung und Bewegungsregeln prüft
+  `src/design-rules.test.ts` automatisiert.
+
+## Farben und Tokens
+
+Tailwind CSS v4 mit Zinc-Grundpalette in `src/styles.css` (dort stehen alle konkreten Werte); keine rohen Farbwerte in
+Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wahl der Person oder System).
+
+| Token | Wofür |
+| --- | --- |
+| `--bg`, `--side`, `--subtle`, `--hover` | Fläche, Seitenleiste, ruhige Flächen, Hover |
+| `--fg`, `--muted` | Inhalt und Nebentext |
+| `--border` | Linien und Rahmen |
+| `--primary`, `--onprimary` | Hauptaktion und Text darauf |
+| `--accent`, `--accent-fill`, `--accent-ink` | Akzent (Blau); `--accent-fill` hinter weißem Text und `--accent-ink` auf blauer Fläche für WCAG-AA (4,5:1) |
+| `--ok`, `--warn`, `--danger` | Erfolg, Warnung, Fehler/Löschen |
+| `--note`, `--noteborder` | Hinweise und Notizen |
+| `--bubble`, `--bubble-own` | Chat-Blasen (fremde grau, eigene leicht im Akzent, mit 4,5:1 auch für Erwähnungen) |
+
+## Typografie, Icons und Maße
+
+- **Geist** (`@fontsource-variable/geist`) für die Oberfläche, **Geist Mono** (`@fontsource-variable/geist-mono`) für
+  Adressen, Codes und technische Werte; Grundgröße 14 px am `body` (`line-height: 1.45`).
+- **Schriftgrößen-Skala** (`src/design-rules.test.ts`): `11`, `12`, `13`, `14`, `16`, `18`, `22`, `30` px.
+- **Raster:** 4-px-Schritte für Höhen, Innenabstände und Radien; 2-px-Schritte nur unter 20 px.
+- **Icons** aus `lucide-react` in der Skala `10`, `12`, `14`, `16`, `20`, `24`, `32` px (`10` nur in Punkten/Checkboxen,
+  `24`/`32` für Leerzustände und große Kacheln). Einheitliche Strichstärke `1.25px` über `.lucide` in `src/styles.css`
+  (`vector-effect: non-scaling-stroke`), nie `strokeWidth=` an einzelnen Icons.
+- **Satzschreibung:** kein `tracking-tight`, kein `italic` für Labels, `uppercase` nur für Mono-Codes (z. B.
+  Wiederherstellungscodes).
+
+## Aufbau und Bildschirmgrößen
+
+- **App-Leiste links (Desktop):** schmale Navigationsleiste (`src/shell/app-shell.tsx`) für die Module Mail, Kalender,
+  Kontakte, Aufgaben, Chat (Kürzel `1`–`5`), optional Dokumente/Schreibzeug (`6`) und Telefonie sowie Benutzermenü mit
+  Speicherstand und Einstellungen.
+- **Spalten:** Modul-Seitenleiste einheitlich `--spacing-sidebar: 236px` ab `lg`, damit beim Modulwechsel nichts
+  springt; Liste und Detailansicht nebeneinander ab `md` (768 px).
+- **Handy (unter `md`):** eine Ansicht nach der anderen über die URL, Tab-Leiste unten, sichere Bereiche (`safe-top`,
+  `safe-bottom`), kein Pinch-Zoom (`touch-action: pan-x pan-y`), auf iOS mindestens 16 px in Eingabefeldern gegen
+  Auto-Zoom (`src/styles.css`).
+- **Scrollbar:** dünn in `--border` (`scrollbar-width: thin`).
+
+## Bausteine
+
+- **Grundbausteine in `src/components/ui/`** im Stil von shadcn/ui auf Radix (`@radix-ui/*`) mit Varianten über
+  `class-variance-authority`: `Button` (`primary`, `outline`, `ghost`, `subtle`, `danger`; Größen `sm`, `md`, `lg`,
+  `icon`, `iconSm`, `iconLg`), `Dialog` + `DialogActions`, `Menu`, `Select`, `Checkbox`, `Switch`, `Input`, `DateInput`,
+  `TimeInput`, `Tooltip`, `Toast`, `Kbd`, `Avatar`.
+- **Dialoge (`src/components/ui/dialog.tsx`):** zentriert auf dem Desktop, Bottom-Sheet über der Tastatur auf dem Handy.
+  `DialogActions` setzt die Hauptaktion ganz rechts, Abbrechen links daneben, zerstörerische Aktionen über `leading`
+  ganz links. Fokus kehrt auch bei URL-geöffneten Dialogen zum Auslöser zurück; `Escape` schließt bei offener
+  Combobox-Liste zuerst die Liste.
+- **Tooltips & Kürzel:** `Button` zeigt `title` über die eigene `Tooltip`-Komponente statt Browser-Tooltip, optional mit
+  Tastenkürzel (`shortcut`). Kürzel-Hilfe über `ShortcutsDialog`.
+- **Einstellungen:** Abschnitte in Karten (`src/components/settings-card.tsx`).
+- **Composer (Tiptap):** eigene Stile unter `.editor-content .ProseMirror` in `src/styles.css` (`15px`, `line-height:
+  1.6`, Tabellen scrollbar, Bild-Größengriffe bei Hover/Auswahl).
+
+## Barrierefreiheit und Bewegung
+
+- Fokusring `2px solid var(--fg)` mit `outline-offset: 2px` (`:focus-visible`).
+- Kontrast nach WCAG AA (4,5:1 für Text, 3:1 für Bedienelemente) in Hell und Dunkel.
+- `prefers-reduced-motion: reduce` schaltet Animationen, Übergänge und Smooth-Scroll sofort ab (`src/styles.css`).
+- Keine Layout-Animationen (`transition-all`) und kein Wachsen bei Hover (`hover:scale*`, geprüft in
+  `src/design-rules.test.ts`).
+
+## Texte und Testdaten
+
+- Oberfläche zweisprachig in `messages/de.json` und `messages/en.json` über Paraglide (`m.*`), geprüft durch
+  `src/messages-usage.test.ts`; Datum und Zahlen über `src/lib/locale.ts`.
+- Screenshots (`bun run screenshots`, `e2e/screenshots.spec.ts`) nur mit den ausgedachten Testdaten „Weber
+  Haustechnik“ (`dev/seed-data.ts`, `dev/seed-pim.ts`).
