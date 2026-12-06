@@ -4,7 +4,12 @@
  * and 2025-11-25 down to 2024-10-07, exact Origin check, internal tool errors hidden).
  */
 import { McpServer } from "@modelcontextprotocol/server";
-import { createMcpEndpoint, runTool as runMcpTool, toolError } from "@speicherstadt/mcp";
+import {
+  createMcpEndpoint,
+  type McpEndpoint,
+  runTool as runMcpTool,
+  toolError,
+} from "@speicherstadt/mcp";
 import { z } from "zod";
 import type { Scope } from "./connections";
 import type { Tool, ToolContext } from "./tool";
@@ -89,11 +94,27 @@ export const createMcpServer = ({ context, scopes, guard, version }: McpServerOp
   return server;
 };
 
-/** Answers one HTTP request to /mcp with a fresh server through @speicherstadt/mcp. */
-export const handleMcp = (request: Request, options: McpServerOptions): Promise<Response> => {
-  const endpoint = createMcpEndpoint({
-    allowedOrigins: options.allowedOrigins ?? [],
-    server: () => createMcpServer(options),
-  });
-  return endpoint(request);
+const endpoints = new Map<string, McpEndpoint>();
+
+const endpointFor = (allowedOrigins: readonly string[]): McpEndpoint => {
+  const key = JSON.stringify(allowedOrigins);
+  let endpoint = endpoints.get(key);
+  if (!endpoint) {
+    endpoint = createMcpEndpoint({
+      allowedOrigins,
+      server: ({ authInfo }) => {
+        const options = authInfo?.extra?.options as McpServerOptions | undefined;
+        if (!options) throw new Error("MCP-Optionen fehlen in authInfo");
+        return createMcpServer(options);
+      },
+    });
+    endpoints.set(key, endpoint);
+  }
+  return endpoint;
 };
+
+/** Answers one HTTP request to /mcp with a fresh server through @speicherstadt/mcp. */
+export const handleMcp = (request: Request, options: McpServerOptions): Promise<Response> =>
+  endpointFor(options.allowedOrigins ?? [])(request, {
+    authInfo: { token: "", clientId: "kontext", scopes: [...options.scopes], extra: { options } },
+  });

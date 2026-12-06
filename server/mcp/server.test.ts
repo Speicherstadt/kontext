@@ -185,10 +185,50 @@ describe("the MCP endpoint", () => {
         version: "0.1.0",
       },
     );
-    const body = (await response.json()) as {
-      result?: { isError?: boolean };
-      error?: { code: number };
-    };
-    expect(body.result?.isError || body.error?.code === -32602).toBe(true);
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as { error?: { code: number } };
+    expect(body.error?.code).toBe(-32602);
+  });
+
+  it("answers protocol 2026-07-28 as JSON", async () => {
+    const response = await handleMcp(
+      new Request("https://kontext.test/mcp", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          accept: "application/json, text/event-stream",
+          "mcp-protocol-version": "2026-07-28",
+          "mcp-method": "tools/call",
+          "mcp-name": "list_accounts",
+        },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "tools/call",
+          params: {
+            name: "list_accounts",
+            arguments: {},
+            _meta: {
+              "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+              "io.modelcontextprotocol/clientInfo": { name: "test", version: "1" },
+              "io.modelcontextprotocol/clientCapabilities": {},
+            },
+          },
+        }),
+      }),
+      {
+        context: { reader, writer },
+        scopes: ["read"],
+        guard: { mayWrite: async () => true, log: async () => undefined },
+        version: "0.1.0",
+        allowedOrigins: ["https://kontext.test"],
+      },
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toMatch(/^application\/json/);
+    const body = (await response.json()) as { result: { content: { text: string }[] } };
+    expect(JSON.parse(body.result.content[0]!.text)).toEqual([
+      { id: "a1", name: "jonas@weber-haustechnik.test", personal: true },
+    ]);
   });
 });

@@ -293,13 +293,22 @@ export const createWriter = ({ client, reader, taskApi }: WriterDeps) => {
     email?: { accountId: string; emailId: string };
     contact?: { accountId: string; contactId: string };
   }): Promise<TaskLink[]> => {
+    const accounts = input.email || input.contact ? await reader.accounts() : [];
     const links: TaskLink[] = [];
     if (input.email) {
+      if (!accounts.some((account) => account.id === input.email?.accountId && account.mail)) {
+        throw toolError(`Unbekanntes Konto: ${input.email.accountId}`);
+      }
       const email = await getEmail(client, input.email.accountId, input.email.emailId);
       if (!email) throw toolError(`Mail nicht gefunden: ${input.email.emailId}`);
       links.push(mailLink(input.email.accountId, email));
     }
     if (input.contact) {
+      if (
+        !accounts.some((account) => account.id === input.contact?.accountId && account.contacts)
+      ) {
+        throw toolError(`Unbekanntes Konto: ${input.contact.accountId}`);
+      }
       const { list } = await client.call<{ list: ContactCard[] }>("ContactCard/get", {
         accountId: input.contact.accountId,
         ids: [input.contact.contactId],

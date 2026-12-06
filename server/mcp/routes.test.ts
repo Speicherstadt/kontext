@@ -70,6 +70,23 @@ describe("/mcp", () => {
     expect((await endpoint(call("kontext_good"))).status).toBe(200);
   });
 
+  it("Angriff: fremder Origin an /mcp wird über deps.origin mit 403 abgelehnt", async () => {
+    const endpoint = createMcpEndpoint(deps({ origin: "https://kontext.test" }));
+    const withOrigin = (origin: string) =>
+      new Request("https://kontext.test/mcp", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          accept: "application/json, text/event-stream",
+          authorization: "Bearer kontext_good",
+          origin,
+        },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+      });
+    expect((await endpoint(withOrigin("https://evil.example"))).status).toBe(403);
+    expect((await endpoint(withOrigin("https://kontext.test"))).status).toBe(200);
+  });
+
   it("hands everything that is no access key to OAuth, including its challenge", async () => {
     const challenge = new Response(null, {
       status: 401,

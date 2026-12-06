@@ -199,6 +199,16 @@ describe("tasks through the task routes", () => {
       "nur zum Lesen",
     );
   });
+
+  it("refuses an unknown account when linking a mail or contact", async () => {
+    const taskApi: TaskApi = async () => ({ status: 201, body: { task: { id: "t1" } } });
+    await expect(
+      writer(taskApi).createTask({ title: "x", email: { accountId: "zz", emailId: "e1" } }),
+    ).rejects.toThrow("Unbekanntes Konto: zz");
+    await expect(
+      writer(taskApi).createTask({ title: "x", contact: { accountId: "zz", contactId: "c1" } }),
+    ).rejects.toThrow("Unbekanntes Konto: zz");
+  });
 });
 
 describe("writing in a mailbox", () => {
