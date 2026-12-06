@@ -30,8 +30,6 @@ export type Smtp = {
   ) => Promise<SendResult>;
 };
 
-const TIMEOUT_MS = 20_000;
-
 /** Why it failed, in the terms of the form: wrong password, server not reached, mail refused. */
 const failureOf = (error: unknown): SmtpFailure => {
   const { code, responseCode } = error as {
@@ -40,7 +38,7 @@ const failureOf = (error: unknown): SmtpFailure => {
   };
   if (code === "EAUTH" || responseCode === 535)
     return { reason: "login", message: "Anmeldung abgelehnt" };
-  const message = errorText(error);
+  const message = error instanceof Error ? errorText(error) : "";
   if (code === "EENVELOPE" || code === "EMESSAGE" || (responseCode && responseCode >= 500))
     return { reason: "rejected", message: message || "Mail abgelehnt" };
   return { reason: "server", message: message || "Server nicht erreichbar" };
@@ -61,18 +59,18 @@ export const createSmtp = (
     if (!target) return null;
     const security = endpoint.port === 465 ? "tls" : allowPlain ? "none" : "starttls";
     return nodemailer.createTransport({
-      ...smtpOptions(
-        {
-          host: target.address,
-          port: endpoint.port,
-          security,
-          user: login.user,
-          password: login.password,
-        },
-        { connectMs: TIMEOUT_MS, socketMs: TIMEOUT_MS * 3 },
-      ),
+      ...smtpOptions({
+        host: target.address,
+        port: endpoint.port,
+        security,
+        user: login.user,
+        password: login.password,
+      }),
+      // Auch ein leerer Benutzername muss an AUTH scheitern statt die Anmeldung zu überspringen.
+      auth: { user: login.user, pass: login.password },
       ...(target.servername ? { servername: target.servername } : {}),
-      ...(allowPlain ? { tls: { rejectUnauthorized: false } } : {}),
+      // Lokale Tests dürfen sowohl ohne TLS als auch mit selbstsigniertem STARTTLS laufen.
+      ...(allowPlain ? { ignoreTLS: false, tls: { rejectUnauthorized: false } } : {}),
     });
   };
 

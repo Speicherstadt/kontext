@@ -617,7 +617,7 @@ only for contacts and events, not for mails.
 
 ### Connect a mailbox via IMAP (Gmail, GMX, WEB.DE, Telekom, IONOS, STRATO, your own server) { #postfach-verbinden-per-imap-gmail-gmx-webde-telekom-ionos-strato-eigener-server }
 
-Kontext reads the old mailbox via IMAP (`imapflow` with mandatory TLS via `@speicherstadt/mail/imap`), read-only, and syncs it in one direction:
+Kontext reads the old mailbox via IMAP (`imapflow` with mandatory TLS via `@speicherstadt/mail`), read-only, and syncs it in one direction:
 the first run fetches everything, after that what is new every 15 minutes, until the boss completes the migration.
 So the old mailbox keeps running in parallel as long as senders still use the old address. Kontext does not take over
 mails over 50 MB (they count as failed); each one is fetched at most up
@@ -725,7 +725,7 @@ recipient. So the Kontext server does both:
   `POST /api/external-accounts/:id/send`. The server reads it with the session's token,
   checks that “From” is the account's address, removes the `Bcc` header (RFC 5322 §3.6.3),
   submits it to the provider's SMTP server (465 with TLS or 587 with mandatory STARTTLS via
-  `@speicherstadt/mail/smtp`, nodemailer, `smtp.ts`) and then files it under Sent. If the provider rejects some recipients and
+  `@speicherstadt/mail`, nodemailer, `smtp.ts`) and then files it under Sent. If the provider rejects some recipients and
   accepts the others, the mail counts as sent (it has reached the others, and sending it a
   second time would arrive there twice); the app names the rejected addresses. Gmail puts a copy in its own
   Sent folder, the others do not.

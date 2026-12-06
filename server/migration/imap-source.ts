@@ -52,6 +52,7 @@ export const openImap = async (
       user: login.user,
       password: login.password,
     }),
+    ...(allowPlain && endpoint.port !== 993 ? { doSTARTTLS: undefined } : {}),
     ...(target.servername ? { servername: target.servername } : {}),
     emitLogs: false,
   });
