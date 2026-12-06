@@ -76,6 +76,7 @@ export const mountAgents = async (
     revokeClient,
     // Guessing a password through an agent's sign-in counts like signing in (SIGN_IN_PER_MINUTE).
     mayTryPassword: createAttempts(env.SIGN_IN_PER_MINUTE),
+    origin: env.BETTER_AUTH_URL,
   };
   app.route("/api/mcp-keys", createMcpKeyRoutes(mcp));
   app.route(

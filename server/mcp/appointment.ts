@@ -1,10 +1,11 @@
 /** An appointment as the agent's tools give it, turned into the app's event form. Pure. */
+import { toolError } from "@speicherstadt/mcp";
 import { newEventForm } from "@/lib/event-form";
 
 /** "2026-11-03 09:00" or "2026-11-03T09:00" → date and time; a bare day is all day. */
 const splitLocal = (value: string): { date: string; time: string | null } => {
   const match = value.trim().match(/^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}))?/);
-  if (!match) throw new Error(`Kein Datum: ${value} (erwartet YYYY-MM-DD HH:mm)`);
+  if (!match) throw toolError(`Kein Datum: ${value} (erwartet YYYY-MM-DD HH:mm)`);
   return { date: match[1]!, time: match[2] ?? null };
 };
 
@@ -31,9 +32,9 @@ export const appointmentForm = (input: {
     ...(end ? { endDate: end.date, endTime: end.time ?? form.endTime } : {}),
     ...(allDay ? { endDate: end?.date ?? start.date } : {}),
   };
-  if (!filled.title) throw new Error("Der Termin braucht einen Titel.");
+  if (!filled.title) throw toolError("Der Termin braucht einen Titel.");
   const from = allDay ? filled.date : `${filled.date}T${filled.startTime}`;
   const to = allDay ? filled.endDate : `${filled.endDate}T${filled.endTime}`;
-  if (to < from) throw new Error("Das Ende liegt vor dem Anfang.");
+  if (to < from) throw toolError("Das Ende liegt vor dem Anfang.");
   return filled;
 };

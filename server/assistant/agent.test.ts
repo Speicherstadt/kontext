@@ -104,7 +104,7 @@ describe("the assistant", () => {
       {
         type: "tool_result",
         tool_use_id: "t1",
-        content: JSON.stringify({ found: ["Keller:10"] }, null, 1),
+        content: JSON.stringify({ found: ["Keller:10"] }),
       },
     ]);
   });

@@ -5,6 +5,7 @@
  * more.
  */
 
+import { toolError } from "@speicherstadt/mcp";
 import { queryEvents } from "@/jmap/calendar";
 import { CAPABILITIES, type JmapClient, type Session } from "@/jmap/client";
 import { listAddressBooks, listContacts } from "@/jmap/contacts";
@@ -61,7 +62,7 @@ const pick = (accounts: AccountInfo[], has: keyof AccountInfo, accountId?: strin
   const usable = accounts.filter((account) => account[has]);
   if (!accountId) return usable;
   const found = usable.filter((account) => account.id === accountId);
-  if (!found.length) throw new Error(`Unbekanntes Konto: ${accountId}`);
+  if (!found.length) throw toolError(`Unbekanntes Konto: ${accountId}`);
   return found;
 };
 
@@ -169,7 +170,7 @@ export const createReader = ({ client, taskApi, now = () => new Date() }: Reader
       getEmail(client, accountId, emailId),
       listMailboxes(client, accountId),
     ]);
-    if (!email) throw new Error(`Mail nicht gefunden: ${emailId}`);
+    if (!email) throw toolError(`Mail nicht gefunden: ${emailId}`);
     const folders = mailboxes
       .filter((mailbox) => email.mailboxIds[mailbox.id])
       .map((mailbox) => mailboxPath(mailbox, mailboxes));
@@ -204,7 +205,7 @@ export const createReader = ({ client, taskApi, now = () => new Date() }: Reader
       colleagues().catch(() => []),
       taskApi("GET", "/"),
     ]);
-    if (status !== 200) throw new Error(String(body.error ?? "Aufgaben nicht lesbar"));
+    if (status !== 200) throw toolError(String(body.error ?? "Aufgaben nicht lesbar"));
     // Whom a task is given to is a person's own account: named by the company's people.
     // A project board by its own name.
     const projects = ((body.projects ?? []) as TaskProject[]).map((p) => [p.id, p.name]);

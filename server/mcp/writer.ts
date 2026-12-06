@@ -7,6 +7,7 @@
  * notices – with the agent's own Stalwart token.
  */
 
+import { toolError } from "@speicherstadt/mcp";
 import { listCalendars } from "@/jmap/calendar";
 import type { JmapClient } from "@/jmap/client";
 import { createContact, listAddressBooks, updateContact } from "@/jmap/contacts";
@@ -59,7 +60,7 @@ type ContactFields = Partial<
 
 const addresses = (list: string[] | undefined, what: string): EmailAddress[] => {
   const { addresses: parsed, invalid } = parseAddresses((list ?? []).join(", "));
-  if (invalid.length) throw new Error(`${what}: keine gültige Adresse: ${invalid.join(", ")}`);
+  if (invalid.length) throw toolError(`${what}: keine gültige Adresse: ${invalid.join(", ")}`);
   return parsed;
 };
 
@@ -95,7 +96,7 @@ export const colleagueAddresses = (
   };
   const outside = wanted.filter((entry) => !lookup(entry));
   if (outside.length) {
-    throw new Error(
+    throw toolError(
       `Nur Kollegen der Firma können eingeladen werden (list_colleagues), nicht: ${outside.join(", ")}`,
     );
   }
@@ -105,7 +106,7 @@ export const colleagueAddresses = (
 };
 
 const taskError = (body: Record<string, unknown>) =>
-  new Error(String(body.error ?? "Aufgabe nicht gespeichert"));
+  toolError(String(body.error ?? "Aufgabe nicht gespeichert"));
 
 export const createWriter = ({ client, reader, taskApi }: WriterDeps) => {
   /** An account to write in: the one asked for, else the own mailbox. */
@@ -114,8 +115,8 @@ export const createWriter = ({ client, reader, taskApi }: WriterDeps) => {
     const account = accountId
       ? accounts.find((candidate) => candidate.id === accountId)
       : accounts.find((candidate) => candidate.personal);
-    if (!account?.[has]) throw new Error(`Unbekanntes Konto: ${accountId ?? "eigenes Postfach"}`);
-    if (account.readOnly) throw new Error(`${account.name} ist nur zum Lesen freigegeben.`);
+    if (!account?.[has]) throw toolError(`Unbekanntes Konto: ${accountId ?? "eigenes Postfach"}`);
+    if (account.readOnly) throw toolError(`${account.name} ist nur zum Lesen freigegeben.`);
     return account;
   };
 
@@ -134,14 +135,14 @@ export const createWriter = ({ client, reader, taskApi }: WriterDeps) => {
       listMailboxes(client, account.id),
     ]);
     const identity = senderOf(identities, account);
-    if (!identity) throw new Error(`In ${account.name} gibt es keine Absenderadresse.`);
+    if (!identity) throw toolError(`In ${account.name} gibt es keine Absenderadresse.`);
     const drafts = findRole(mailboxes, "drafts");
-    if (!drafts) throw new Error(`${account.name} hat keinen Ordner „Entwürfe“.`);
+    if (!drafts) throw toolError(`${account.name} hat keinen Ordner „Entwürfe“.`);
     const original = input.replyToEmailId
       ? await getEmail(client, account.id, input.replyToEmailId)
       : null;
     if (input.replyToEmailId && !original) {
-      throw new Error(`Mail nicht gefunden: ${input.replyToEmailId}`);
+      throw toolError(`Mail nicht gefunden: ${input.replyToEmailId}`);
     }
     // A reply as the app makes it: recipients, "Re:", the original quoted, the thread headers.
     const reply = original
@@ -154,7 +155,7 @@ export const createWriter = ({ client, reader, taskApi }: WriterDeps) => {
       : null;
     const to = input.to?.length ? addresses(input.to, "An") : (reply?.to ?? []);
     const cc = input.cc?.length ? addresses(input.cc, "Cc") : (reply?.cc ?? []);
-    if (!to.length) throw new Error("Der Entwurf braucht einen Empfänger.");
+    if (!to.length) throw toolError("Der Entwurf braucht einen Empfänger.");
     // The reply's quote stays below the agent's text, as in the app; the text part follows it.
     const typed = textToHtml(input.text);
     const html = reply ? `${typed}${reply.html.replace(/^<p><\/p>/, "")}` : typed;
@@ -199,7 +200,7 @@ export const createWriter = ({ client, reader, taskApi }: WriterDeps) => {
     const calendar = input.calendarId
       ? calendars.find((candidate) => candidate.id === input.calendarId)
       : (calendars.find((candidate) => candidate.isDefault) ?? calendars[0]);
-    if (!calendar) throw new Error(`Kein Kalender in ${account.name}.`);
+    if (!calendar) throw toolError(`Kein Kalender in ${account.name}.`);
     const invited = input.attendees?.length
       ? colleagueAddresses(input.attendees, await reader.colleagues(), account.name)
       : [];
@@ -250,10 +251,10 @@ export const createWriter = ({ client, reader, taskApi }: WriterDeps) => {
     const book = addressBookId
       ? books.find((candidate) => candidate.id === addressBookId)
       : (books.find((candidate) => candidate.isDefault) ?? books[0]);
-    if (!book) throw new Error(`Kein Adressbuch in ${account.name}.`);
+    if (!book) throw toolError(`Kein Adressbuch in ${account.name}.`);
     const form = contactForm(fields, emptyContactForm);
     if (!form.given.trim() && !form.surname.trim() && !form.company.trim()) {
-      throw new Error("Der Kontakt braucht einen Namen oder eine Firma.");
+      throw toolError("Der Kontakt braucht einen Namen oder eine Firma.");
     }
     const id = await createContact(client, account.id, book.id, formToCard(form));
     return {
@@ -273,7 +274,7 @@ export const createWriter = ({ client, reader, taskApi }: WriterDeps) => {
       ids: [contactId],
     });
     const card = list[0];
-    if (!card) throw new Error(`Kontakt nicht gefunden: ${contactId}`);
+    if (!card) throw toolError(`Kontakt nicht gefunden: ${contactId}`);
     await updateContact(
       client,
       account.id,
@@ -295,7 +296,7 @@ export const createWriter = ({ client, reader, taskApi }: WriterDeps) => {
     const links: TaskLink[] = [];
     if (input.email) {
       const email = await getEmail(client, input.email.accountId, input.email.emailId);
-      if (!email) throw new Error(`Mail nicht gefunden: ${input.email.emailId}`);
+      if (!email) throw toolError(`Mail nicht gefunden: ${input.email.emailId}`);
       links.push(mailLink(input.email.accountId, email));
     }
     if (input.contact) {
@@ -304,7 +305,7 @@ export const createWriter = ({ client, reader, taskApi }: WriterDeps) => {
         ids: [input.contact.contactId],
       });
       const card = list[0];
-      if (!card) throw new Error(`Kontakt nicht gefunden: ${input.contact.contactId}`);
+      if (!card) throw toolError(`Kontakt nicht gefunden: ${input.contact.contactId}`);
       links.push(
         contactLink(
           { accountId: input.contact.accountId, id: card.id },

@@ -45,6 +45,8 @@ export type McpDeps = {
   revokeClient?: (userId: string, clientId: string) => Promise<void>;
   /** How many changes one connection may make per hour. */
   writesPerHour?: number;
+  /** Erlaubter Browser-Origin (BETTER_AUTH_URL) für die Origin-Prüfung gegen DNS-Rebinding. */
+  origin?: string;
   fetch?: typeof fetch;
 };
 
@@ -173,6 +175,7 @@ export const createMcpEndpoint = (deps: McpDeps) => {
       context,
       scopes: caller.scopes,
       version,
+      allowedOrigins: deps.origin ? [deps.origin] : [],
       guard: {
         mayWrite: async () =>
           (await connections.writesSince(caller.connectionId, new Date(Date.now() - HOUR))) <

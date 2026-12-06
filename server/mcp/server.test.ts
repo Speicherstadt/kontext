@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { toolError } from "@speicherstadt/mcp";
 import { describe, expect, it, vi } from "vitest";
 import type { Scope } from "./connections";
 import type { Reader } from "./reader";
@@ -7,8 +8,9 @@ import type { Writer } from "./writer";
 
 const reader = {
   accounts: async () => [{ id: "a1", name: "jonas@weber-haustechnik.test", personal: true }],
-  readMail: async () => {
-    throw new Error("Mail nicht gefunden: m9");
+  readMail: async (_accountId: string, emailId: string) => {
+    if (emailId === "boom") throw new Error('SQLITE_ERROR: no such table: "secret_keys"');
+    throw toolError(`Mail nicht gefunden: ${emailId}`);
   },
 } as unknown as Reader;
 
@@ -98,6 +100,50 @@ describe("the MCP endpoint", () => {
     expect(result.content).toEqual([{ type: "text", text: "Mail nicht gefunden: m9" }]);
   });
 
+  it("Angriff: interne Fehlermeldungen (Tabellennamen) erreichen das Modell nicht", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const { result } = await rpc("tools/call", {
+        name: "get_mail",
+        arguments: { accountId: "a1", emailId: "boom" },
+      });
+      expect(result.isError).toBe(true);
+      expect(result.content).toEqual([{ type: "text", text: "Internal error" }]);
+      expect(JSON.stringify(result)).not.toContain("secret_keys");
+      expect(logged).toHaveBeenCalledOnce();
+    } finally {
+      logged.mockRestore();
+    }
+  });
+
+  it("Angriff: DNS-Rebinding mit fremdem Origin oder anderem Schema wird mit 403 abgelehnt", async () => {
+    const guard: WriteGuard = { mayWrite: async () => true, log: async () => undefined };
+    const options = {
+      context: { reader, writer },
+      scopes: ["read"] as const,
+      guard,
+      version: "0.1.0",
+      allowedOrigins: ["https://kontext.test"],
+    };
+    const send = (origin: string) =>
+      handleMcp(
+        new Request("https://kontext.test/mcp", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            accept: "application/json, text/event-stream",
+            "mcp-protocol-version": "2025-06-18",
+            origin,
+          },
+          body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping", params: {} }),
+        }),
+        options,
+      );
+    expect((await send("https://evil.example")).status).toBe(403);
+    expect((await send("http://kontext.test")).status).toBe(403);
+    expect((await send("https://kontext.test")).status).toBe(200);
+  });
+
   it("logs a write, and refuses one too many", async () => {
     const log = vi.fn(async () => undefined);
     const call = { name: "create_task", arguments: { title: "Rückruf" } };
@@ -117,7 +163,32 @@ describe("the MCP endpoint", () => {
   });
 
   it("does not run a write tool for a connection that may only read", async () => {
-    const { result } = await rpc("tools/call", { name: "create_task", arguments: { title: "x" } });
-    expect(result.isError).toBe(true);
+    const response = await handleMcp(
+      new Request("http://kontext.test/mcp", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          accept: "application/json, text/event-stream",
+          "mcp-protocol-version": "2025-06-18",
+        },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "tools/call",
+          params: { name: "create_task", arguments: { title: "x" } },
+        }),
+      }),
+      {
+        context: { reader, writer },
+        scopes: ["read"],
+        guard: { mayWrite: async () => true, log: async () => undefined },
+        version: "0.1.0",
+      },
+    );
+    const body = (await response.json()) as {
+      result?: { isError?: boolean };
+      error?: { code: number };
+    };
+    expect(body.result?.isError || body.error?.code === -32602).toBe(true);
   });
 });

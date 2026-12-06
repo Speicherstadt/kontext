@@ -2718,7 +2718,9 @@ tasks and, on request, creates drafts, events, contacts and tasks – with the p
 of the person who connected it (`server/mcp/`).
 
 - **Interface:** `/mcp` on the Kontext server, Streamable HTTP without an MCP session: Every request
-  gets a fresh server from the MCP SDK, which answers with JSON (`server/mcp/server.ts`).
+  gets a fresh server through `@speicherstadt/mcp` (`@modelcontextprotocol/server`, protocol
+  2026-07-28 and 2025-11-25 down to 2024-10-07, exact `Origin` check against DNS rebinding, JSON
+  answers, internal tool errors hidden; `server/mcp/server.ts`).
   The tools use the app's building blocks (`src/jmap/`, `src/lib/`) with the connection's Stalwart token;
   which accounts an agent sees is determined, as in the app, by Stalwart's JMAP session,
   shared mailboxes and “Read only” included. Tasks go through the same routes as

@@ -3,6 +3,7 @@
  * function that answers. Descriptions are in English, the language agents read best; the data
  * stays as it is, mostly German.
  */
+import { toolError } from "@speicherstadt/mcp";
 import { z } from "zod";
 import { fromLocal } from "@/lib/jscalendar";
 import type { Scope } from "./connections";
@@ -36,6 +37,6 @@ export const limit = (fallback: number, max: number) =>
 /** "2026-10-25" (start of that day in Germany) or a full ISO time. */
 export const instant = (value: string): Date => {
   const date = /^\d{4}-\d{2}-\d{2}$/.test(value) ? fromLocal(`${value}T00:00:00`) : new Date(value);
-  if (Number.isNaN(date.getTime())) throw new Error(`Kein Datum: ${value}`);
+  if (Number.isNaN(date.getTime())) throw toolError(`Kein Datum: ${value}`);
   return date;
 };

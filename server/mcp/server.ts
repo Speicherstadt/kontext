@@ -1,10 +1,11 @@
 /**
  * One MCP server per request (stateless Streamable HTTP, JSON answers): the tools the caller may
- * use, bound to their reader and writer. Nothing is kept between requests, so no MCP session
- * needs to live here.
+ * use, bound to their reader and writer. Built on @speicherstadt/mcp (SDK v2, protocol 2026-07-28
+ * and 2025-11-25 down to 2024-10-07, exact Origin check, internal tool errors hidden).
  */
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import { McpServer } from "@modelcontextprotocol/server";
+import { createMcpEndpoint, runTool as runMcpTool, toolError } from "@speicherstadt/mcp";
+import { z } from "zod";
 import type { Scope } from "./connections";
 import type { Tool, ToolContext } from "./tool";
 import { toolsFor } from "./tools";
@@ -23,30 +24,38 @@ export type WriteGuard = {
   log: (tool: string, summary: string) => Promise<void>;
 };
 
-const text = (value: string, isError = false) => ({
-  content: [{ type: "text" as const, text: value }],
-  ...(isError ? { isError: true } : {}),
-});
+const runToolWork = async (tool: Tool, context: ToolContext, input: unknown, guard: WriteGuard) => {
+  if (tool.scope === "write" && !(await guard.mayWrite())) {
+    throw toolError("Zu viele Änderungen in kurzer Zeit – bitte später noch einmal.");
+  }
+  const result = await tool.run(context, input as never);
+  if (tool.scope === "write") {
+    await guard.log(tool.name, String((result as { message?: unknown }).message ?? tool.title));
+  }
+  return result;
+};
 
-/** A tool's answer as MCP content; a failure is told to the agent, not thrown at the client. */
+/** A tool's answer as text content; only toolError reaches the model, internal errors stay hidden. */
 export const runTool = async (
   tool: Tool,
   context: ToolContext,
   input: unknown,
   guard: WriteGuard,
-) => {
-  try {
-    if (tool.scope === "write" && !(await guard.mayWrite())) {
-      return text("Zu viele Änderungen in kurzer Zeit – bitte später noch einmal.", true);
-    }
-    const result = await tool.run(context, input as never);
-    if (tool.scope === "write") {
-      await guard.log(tool.name, String((result as { message?: unknown }).message ?? tool.title));
-    }
-    return text(JSON.stringify(result, null, 1));
-  } catch (error) {
-    return text((error as Error).message, true);
-  }
+): Promise<{ content: { type: "text"; text: string }[]; isError?: true }> => {
+  const result = await runMcpTool(() => runToolWork(tool, context, input, guard));
+  const content =
+    "content" in result && Array.isArray(result.content)
+      ? result.content
+          .filter(
+            (part): part is { type: "text"; text: string } =>
+              typeof part === "object" &&
+              part !== null &&
+              part.type === "text" &&
+              typeof part.text === "string",
+          )
+          .map(({ text }) => ({ type: "text" as const, text }))
+      : [];
+  return "isError" in result && result.isError ? { content, isError: true } : { content };
 };
 
 export type McpServerOptions = {
@@ -54,6 +63,8 @@ export type McpServerOptions = {
   scopes: readonly Scope[];
   guard: WriteGuard;
   version: string;
+  /** Erlaubte Browser-Origins (BETTER_AUTH_URL); Anfragen ohne Origin passieren. */
+  allowedOrigins?: readonly string[];
 };
 
 export const createMcpServer = ({ context, scopes, guard, version }: McpServerOptions) => {
@@ -68,27 +79,21 @@ export const createMcpServer = ({ context, scopes, guard, version }: McpServerOp
       {
         title: tool.title,
         description: tool.description,
-        inputSchema: tool.input,
+        inputSchema: z.object(tool.input),
         // Writes only add or change; nothing is deleted or sent.
         annotations: { readOnlyHint: reads, destructiveHint: false, openWorldHint: false },
       },
-      (input: unknown) => runTool(tool, context, input, guard),
+      (input: unknown) => runMcpTool(() => runToolWork(tool, context, input, guard)),
     );
   }
   return server;
 };
 
-/** Answers one HTTP request to /mcp with a fresh server and transport. */
-export const handleMcp = async (request: Request, options: McpServerOptions) => {
-  const server = createMcpServer(options);
-  const transport = new WebStandardStreamableHTTPServerTransport({
-    sessionIdGenerator: undefined,
-    enableJsonResponse: true,
+/** Answers one HTTP request to /mcp with a fresh server through @speicherstadt/mcp. */
+export const handleMcp = (request: Request, options: McpServerOptions): Promise<Response> => {
+  const endpoint = createMcpEndpoint({
+    allowedOrigins: options.allowedOrigins ?? [],
+    server: () => createMcpServer(options),
   });
-  await server.connect(transport);
-  try {
-    return await transport.handleRequest(request);
-  } finally {
-    void server.close();
-  }
+  return endpoint(request);
 };
