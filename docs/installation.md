@@ -1284,6 +1284,7 @@ image sets `PORT=3000`, `STATIC_DIR=/app/dist`, `DATABASE_PATH=/data/kontext.db`
 | `BETTER_AUTH_SECRET` | – | required, at least 32 characters, not `change-me`: signs the sessions, encrypts the Stalwart tokens |
 | `DATABASE_PATH` | `.dev/server/kontext.db` | the SQLite database (in the image `/data/kontext.db`) |
 | `SIGN_IN_PER_MINUTE` | `10` | sign-ins per minute and IP address |
+| `TRUSTED_PROXIES` | empty | comma-separated IP addresses or CIDRs of trusted proxies for `X-Forwarded-For`; empty defaults to one proxy hop in loopback/private networks (Caddy in Compose) |
 | `STALWART_ADMIN_KEY` | empty | API key (`API_…`) or `name:passwort` for Company admin |
 | `DOH_URL` | `https://cloudflare-dns.com/dns-query` | DNS over HTTPS (JSON API) for “Email security” and the search for S/MIME certificates |
 | `SMIME_ROOTS` | empty | path to a PEM file with additional trusted S/MIME authorities, such as a public-sector PKI; easier in Company admin under “S/MIME authorities” |
@@ -1305,7 +1306,8 @@ Only for tests: `MAIL_SYNC_ALLOW_PLAIN`, `UNSUBSCRIBE_ANY_TARGET`, `CALENDAR_SUB
 (see [Development](development.md)).
 
 **Variables that `compose.yaml` does not pass on** (`DOH_URL`, `SMIME_ROOTS`,
-`LIVEKIT_PUBLIC_URL`, `PHONE_SIP_HOST`, `PHONE_SIP_PORT`, `SIGN_IN_PER_MINUTE`): entered in `.env`,
+`LIVEKIT_PUBLIC_URL`, `PHONE_SIP_HOST`, `PHONE_SIP_PORT`, `SIGN_IN_PER_MINUTE`,
+`TRUSTED_PROXIES`): entered in `.env`,
 they don't arrive in the container. With Compose, they belong as a line under
 `kontext: environment:` in `deploy/compose.yaml`, a local change; if a `git pull` hits
 the same spot, run `git stash` before and `git stash pop` after. A PEM file for `SMIME_ROOTS` also

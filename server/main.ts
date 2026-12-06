@@ -37,13 +37,7 @@ const env = readEnv({
 });
 const { app } = await createApp(env);
 
-const server = Bun.serve({
-  port: env.PORT,
-  fetch: (request, bunServer) =>
-    app.fetch(request, { remoteAddress: bunServer.requestIP(request)?.address ?? null }),
-  websocket,
-  idleTimeout: 0,
-});
+const server = Bun.serve({ port: env.PORT, fetch: app.fetch, websocket, idleTimeout: 0 });
 console.log(`Kontext-Server läuft: http://127.0.0.1:${server.port} → Stalwart ${env.STALWART_URL}`);
 
 // As PID 1 in the container, bun gets no default handler for SIGTERM: without this, `podman stop`

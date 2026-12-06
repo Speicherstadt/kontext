@@ -1,7 +1,7 @@
 import { createClientIp } from "@speicherstadt/auth-security/client-ip";
 
 /**
- * Loopback und private Netze: Caddy aus compose.yml erreicht Kontext über das Container-Netz.
+ * Loopback und private Netze: Caddy aus deploy/compose.yaml erreicht Kontext über das Container-Netz.
  * Weil auch Clients aus diesen Netzen kommen können (Heimnetz, VPN), zählt ohne eigene Angabe
  * genau ein Proxy (der letzte Eintrag in X-Forwarded-For). Mit TRUSTED_PROXIES gelten genau die
  * genannten Netze, auch mehrere Proxys hintereinander.
@@ -19,6 +19,22 @@ const DEFAULT_PROXIES = [
 export const CLIENT_IP_HEADER = "x-kontext-client-ip";
 
 export type ClientIpResolver = (headers: Headers, remoteAddress?: string | null) => string | null;
+
+/**
+ * Liest die direkte Gegenstelle aus Honos `c.env`: im Betrieb reicht Bun.serve den `Bun.Server`
+ * direkt durch (`requestIP`), damit auch `createBunWebSocket` `server.upgrade` weiterfindet.
+ */
+export const remoteAddressOf = (bindings: unknown, request: Request): string | null | undefined => {
+  if (!bindings || typeof bindings !== "object") return undefined;
+  if ("requestIP" in bindings && typeof bindings.requestIP === "function") {
+    const info = (bindings.requestIP as (req: Request) => { address?: string } | null)(request);
+    return info?.address ?? null;
+  }
+  if ("remoteAddress" in bindings) {
+    return (bindings as { remoteAddress?: string | null }).remoteAddress ?? null;
+  }
+  return undefined;
+};
 
 export const createKontextClientIp = (trustedProxies?: readonly string[]): ClientIpResolver => {
   const resolve = trustedProxies?.length

@@ -6,6 +6,7 @@
 import type { Hono } from "hono";
 import { version as packageVersion } from "../../package.json";
 import { configFrom, createAssistantRoutes } from "../assistant/routes";
+import { withClientIp } from "../client-ip";
 import { createCompanySettings } from "../company/settings";
 import { createSealer } from "../crypto";
 import type { Env } from "../env";
@@ -98,7 +99,7 @@ export const mountAgents = async (
       "/.well-known/oauth-protected-resource/*",
       "/.well-known/oauth-authorization-server/*",
     ],
-    (c) => auth.handler(c.req.raw),
+    (c) => auth.handler(withClientIp(c.req.raw)),
   );
   app.route(
     "/api/assistant",

@@ -56,7 +56,7 @@ const schema = z.object({
         : undefined,
     )
     .refine(
-      (networks) => !networks || networks.every(isValidNetwork),
+      (networks) => !networks || (networks.length > 0 && networks.every(isValidNetwork)),
       "Adressen oder Netze wie 10.0.0.0/8, mit Komma getrennt",
     ),
   /**

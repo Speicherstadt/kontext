@@ -11,7 +11,7 @@ import { version as packageVersion } from "../package.json";
 import { createCategoryStore } from "./categories/store";
 import { viewerOf } from "./chat/routes";
 import { createChatStore } from "./chat/store";
-import { attachClientIp, createKontextClientIp } from "./client-ip";
+import { attachClientIp, createKontextClientIp, remoteAddressOf } from "./client-ip";
 import { createCsrfCheck } from "./csrf";
 import { createSessionBlobs } from "./documents/blobs";
 import type { MailboxFolders } from "./documents/mailboxes";
@@ -48,10 +48,7 @@ import { mountDav, mountTasks } from "./wiring/tasks";
 const guard = (app: Hono, env: Env) => {
   const resolveIp = createKontextClientIp(env.TRUSTED_PROXIES);
   app.use(async (c, next) => {
-    const bindings = c.env as { remoteAddress?: string | null } | undefined;
-    const remoteAddress =
-      bindings && "remoteAddress" in bindings ? bindings.remoteAddress : undefined;
-    attachClientIp(c.req.raw, resolveIp(c.req.raw.headers, remoteAddress));
+    attachClientIp(c.req.raw, resolveIp(c.req.raw.headers, remoteAddressOf(c.env, c.req.raw)));
     await next();
   });
   // The app's policy on its pages (headers.ts).

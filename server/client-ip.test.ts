@@ -5,6 +5,7 @@ import {
   CLIENT_IP_HEADER,
   clientIpOf,
   createKontextClientIp,
+  remoteAddressOf,
   withClientIp,
 } from "./client-ip";
 
@@ -49,5 +50,15 @@ describe("Client-IP-Auflösung", () => {
     });
     attachClientIp(request, "203.0.113.5");
     expect(clientIpOf(request)).toBe("203.0.113.5");
+  });
+
+  it("liest die Gegenstelle aus Bun.Server.requestIP oder Test-Bindings", () => {
+    const request = new Request("https://kontext.test/api/phone/box");
+    expect(remoteAddressOf(undefined, request)).toBeUndefined();
+    expect(remoteAddressOf({ remoteAddress: "203.0.113.9" }, request)).toBe("203.0.113.9");
+    expect(remoteAddressOf({ requestIP: () => ({ address: "172.18.0.2" }) }, request)).toBe(
+      "172.18.0.2",
+    );
+    expect(remoteAddressOf({ requestIP: () => null }, request)).toBeNull();
   });
 });

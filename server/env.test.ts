@@ -35,4 +35,21 @@ describe("settings", () => {
       /PLACES_URL/,
     );
   });
+
+  it("checks TRUSTED_PROXIES as comma-separated IP addresses or CIDRs", () => {
+    expect(readEnv({ BETTER_AUTH_SECRET: SECRET }).TRUSTED_PROXIES).toBeUndefined();
+    expect(
+      readEnv({ BETTER_AUTH_SECRET: SECRET, TRUSTED_PROXIES: "  " }).TRUSTED_PROXIES,
+    ).toBeUndefined();
+    expect(
+      readEnv({ BETTER_AUTH_SECRET: SECRET, TRUSTED_PROXIES: "10.0.0.0/8, 172.18.0.2" })
+        .TRUSTED_PROXIES,
+    ).toEqual(["10.0.0.0/8", "172.18.0.2"]);
+    expect(() => readEnv({ BETTER_AUTH_SECRET: SECRET, TRUSTED_PROXIES: "not-a-cidr" })).toThrow(
+      /TRUSTED_PROXIES/,
+    );
+    expect(() => readEnv({ BETTER_AUTH_SECRET: SECRET, TRUSTED_PROXIES: " , , " })).toThrow(
+      /TRUSTED_PROXIES/,
+    );
+  });
 });
