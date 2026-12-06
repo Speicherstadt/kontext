@@ -113,6 +113,7 @@ const Row = ({
       group={group}
       photoOf={photoOf}
       onSwipe={onSwipe ?? ((action) => swipe("a1", email, action, group))}
+      menu={null}
     />
   );
 };

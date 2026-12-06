@@ -2,11 +2,13 @@
  * One mail in the list: who, when, subject, categories, preview; and its picture, which turns into
  * the box to pick it on hover, on keyboard focus and while picking (like Gmail). Picking
  * also works with Shift/Ctrl on the line and, on phones, by a long press. On phones the line can
- * be swiped to the left or right (what that does is set per device).
+ * be swiped to the left or right (what that does is set per device). A right-click opens its menu
+ * (row-menu.tsx).
  */
 import { Link, useParams } from "@tanstack/react-router";
-import type { MouseEvent, PointerEvent } from "react";
+import type { MouseEvent, PointerEvent, ReactNode } from "react";
 import { Highlighted } from "@/components/highlighted";
+import { ContextMenu } from "@/components/ui/context-menu";
 import { useLongPress } from "@/components/use-long-press";
 import { useMediaQuery } from "@/components/use-media-query";
 import { useSwipe } from "@/components/use-swipe";
@@ -56,6 +58,8 @@ type Props = {
   photoOf: (person: PhotoKey) => string | undefined;
   /** A swipe on the phone let go far enough. */
   onSwipe: (action: SwipeAction) => void;
+  /** The items of its right-click menu. */
+  menu: ReactNode;
 };
 
 /**
@@ -140,6 +144,7 @@ export const MessageRow = ({
   group,
   photoOf,
   onSwipe,
+  menu,
 }: Props) => {
   const { email, account } = row;
   const unread = group ? group.unread : isUnread(email);
@@ -180,40 +185,42 @@ export const MessageRow = ({
           face={{ name: face.name, photo: photoOf(face.photo) }}
           onPick={onPick}
         />
-        <Link
-          to="."
-          search={(prev) => ({
-            ...prev,
-            email: email.id,
-            account: account?.id,
-            compose: isDraft ? "draft" : undefined,
-          })}
-          aria-current={active ? "true" : undefined}
-          draggable={drag && !phone ? true : undefined}
-          onDragStart={
-            drag && !phone
-              ? (event) => startMailDrag(event, drag)
-              : (event) => event.preventDefault()
-          }
-          {...handlers}
-          className="flex min-w-0 flex-1 touch-pan-y py-3 pr-3 pl-2 text-left text-fg no-underline [-webkit-touch-callout:none]"
-        >
-          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <TopLine row={row} who={who} unread={unread} group={group} />
-            <span className={cn("truncate", unread && "font-semibold")}>
-              <Highlighted text={subject || m.mail_no_subject()} terms={row.highlight} />
+        <ContextMenu label={subject || m.mail_no_subject()} menu={menu}>
+          <Link
+            to="."
+            search={(prev) => ({
+              ...prev,
+              email: email.id,
+              account: account?.id,
+              compose: isDraft ? "draft" : undefined,
+            })}
+            aria-current={active ? "true" : undefined}
+            draggable={drag && !phone ? true : undefined}
+            onDragStart={
+              drag && !phone
+                ? (event) => startMailDrag(event, drag)
+                : (event) => event.preventDefault()
+            }
+            {...handlers}
+            className="flex min-w-0 flex-1 touch-pan-y py-3 pr-3 pl-2 text-left text-fg no-underline [-webkit-touch-callout:none]"
+          >
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <TopLine row={row} who={who} unread={unread} group={group} />
+              <span className={cn("truncate", unread && "font-semibold")}>
+                <Highlighted text={subject || m.mail_no_subject()} terms={row.highlight} />
+              </span>
+              <MarksLine
+                row={row}
+                answer={answer}
+                shared={shared}
+                addressedTo={addressedTo}
+                hasTask={hasTask}
+                categories={categories}
+                openedPreview={openedPreview}
+              />
             </span>
-            <MarksLine
-              row={row}
-              answer={answer}
-              shared={shared}
-              addressedTo={addressedTo}
-              hasTask={hasTask}
-              categories={categories}
-              openedPreview={openedPreview}
-            />
-          </span>
-        </Link>
+          </Link>
+        </ContextMenu>
       </div>
     </div>
   );

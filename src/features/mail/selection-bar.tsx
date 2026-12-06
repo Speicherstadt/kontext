@@ -30,7 +30,7 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "@/components/ui/menu";
-import { COLOR_STYLES } from "@/lib/categories";
+import { type Category, COLOR_STYLES } from "@/lib/categories";
 import { cn } from "@/lib/cn";
 import { categoryState, type Picked } from "@/lib/selection";
 import { m } from "@/paraglide/messages";
@@ -62,7 +62,7 @@ const IconButton = ({
   </Button>
 );
 
-type Actions = ReturnType<typeof useSelectionActions>;
+export type Actions = ReturnType<typeof useSelectionActions>;
 
 /** The tick box for all, how many are picked, and "Auswahl aufheben". */
 const PickHeader = ({
@@ -91,7 +91,36 @@ const PickHeader = ({
   </div>
 );
 
-/** The categories of the one mailbox the picked mails are in, ticked where all or some have them. */
+/** The categories of a mailbox, ticked where all or some of the picked mails have them. */
+export const CategoryChecks = ({
+  accountId,
+  categories,
+  picked,
+  a,
+}: {
+  accountId: string;
+  categories: Category[];
+  picked: Picked[];
+  a: Actions;
+}) =>
+  categories.map((category) => {
+    const state = categoryState(picked, category);
+    return (
+      <MenuCheckboxItem
+        key={category.keyword}
+        checked={state === "all" ? true : state === "some" ? "indeterminate" : false}
+        onCheckedChange={() => a.setCategory(accountId, category.keyword, state !== "all")}
+      >
+        <span
+          aria-hidden="true"
+          className={cn("size-2.5 rounded-full", COLOR_STYLES[category.color].dot)}
+        />
+        {category.name}
+      </MenuCheckboxItem>
+    );
+  });
+
+/** The categories of the one mailbox the picked mails are in. */
 const CategoryMenu = ({
   accountId,
   picked,
@@ -119,22 +148,7 @@ const CategoryMenu = ({
         </Button>
       </MenuTrigger>
       <MenuContent>
-        {categories.map((category) => {
-          const state = categoryState(picked, category);
-          return (
-            <MenuCheckboxItem
-              key={category.keyword}
-              checked={state === "all" ? true : state === "some" ? "indeterminate" : false}
-              onCheckedChange={() => a.setCategory(accountId, category.keyword, state !== "all")}
-            >
-              <span
-                aria-hidden="true"
-                className={cn("size-2.5 rounded-full", COLOR_STYLES[category.color].dot)}
-              />
-              {category.name}
-            </MenuCheckboxItem>
-          );
-        })}
+        <CategoryChecks accountId={accountId} categories={categories} picked={picked} a={a} />
       </MenuContent>
     </MenuRoot>
   );
