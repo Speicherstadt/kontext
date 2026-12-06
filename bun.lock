@@ -20,6 +20,7 @@
         "@radix-ui/react-select": "^2.2.6",
         "@radix-ui/react-slot": "^1.5.0",
         "@radix-ui/react-tooltip": "^1.4.1",
+        "@speicherstadt/auth-baseline": "https://github.com/Speicherstadt/bausteine/releases/download/auth-baseline-v0.2.12/auth-baseline.tgz",
         "@speicherstadt/auth-security": "https://github.com/Speicherstadt/bausteine/releases/download/auth-security-v0.2.11/auth-security.tgz",
         "@tanstack/react-query": "^5.104.5",
         "@tanstack/react-router": "^1.170.46",
@@ -741,6 +742,8 @@
     "@rollup/rollup-win32-x64-msvc": ["@rollup/rollup-win32-x64-msvc@4.69.1", "", { "os": "win32", "cpu": "x64" }, "sha512-cD0egoYNA3Lx+HH+Eo76kr9aBvgd46fCKRU77BHIJCR2dMs01YD6HPpjUDiLc5ssdXhYQGEHt5PGn6oltVTL9Q=="],
 
     "@sinclair/typebox": ["@sinclair/typebox@0.31.30", "", {}, "sha512-MGsM7bVmHg3sUKCphlu3SGQ+T+5JTbygZWYArfKQCW5anJeACHeqLhcnf+R7XlCWZ+QR3C8JTBx3kCKJTN69ow=="],
+
+    "@speicherstadt/auth-baseline": ["@speicherstadt/auth-baseline@https://github.com/Speicherstadt/bausteine/releases/download/auth-baseline-v0.2.12/auth-baseline.tgz", { "peerDependencies": { "better-auth": "^1.7.14" } }, "sha512-WDj9oTsVVmqQg6wF3SOXVWr+v18EU9w2gEVlf3h1FgQiY2QzHYi2PASJrKbupqfgwPUYKzu2/oFoR53jhacHdA=="],
 
     "@speicherstadt/auth-security": ["@speicherstadt/auth-security@https://github.com/Speicherstadt/bausteine/releases/download/auth-security-v0.2.11/auth-security.tgz", {}, "sha512-pYKTZXe7YTIa8HgPcf07d2qc4PTIfbpFoQ6l209CED8QbAlXNP/ufBceNHksz5ZsWdcS/WZl50lpHbFytYko/Q=="],
 

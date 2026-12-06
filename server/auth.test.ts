@@ -29,4 +29,13 @@ describe("Better Auth's own routes", () => {
       expect(response.status, path).toBe(404);
     }
   });
+
+  it("applies @speicherstadt/auth-baseline defaults", () => {
+    expect(auth.options.advanced?.ipAddress?.ipAddressHeaders).toEqual(["x-kontext-client-ip"]);
+    expect(auth.options.account?.accountLinking?.disableImplicitLinking).toBe(true);
+    expect(auth.options.account?.storeAccountCookie).toBe(false);
+    expect(auth.options.rateLimit?.enabled).toBe(true);
+    expect(auth.options.rateLimit?.max).toBe(20);
+    expect(auth.options.logger?.log).toBeTypeOf("function");
+  });
 });

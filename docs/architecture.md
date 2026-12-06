@@ -49,7 +49,10 @@ flowchart LR
   `@speicherstadt/auth-security/origin`) – otherwise a page under the same domain, such as Schreibzeug,
   could send requests with the cookie. Client IP addresses for rate limits and `X-Forwarded-For` to
   Stalwart are resolved only through trusted proxies (`server/client-ip.ts` via
-  `@speicherstadt/auth-security/client-ip`, configurable with `TRUSTED_PROXIES`).
+  `@speicherstadt/auth-security/client-ip`, configurable with `TRUSTED_PROXIES`), and Better Auth
+  runs with the shared security baseline (`server/auth.ts` via `@speicherstadt/auth-baseline`:
+  rate limits, blocked account routes, no implicit account linking or stored provider tokens,
+  single-line error logging).
   No foreign frame may show Kontext (`frame-ancestors 'self'`). `server/app.ts` assembles the
   server; the parts (sign-in, company admin, calls, tasks, agents …) are each wired up
   by one file in `server/wiring/`.

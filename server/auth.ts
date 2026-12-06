@@ -9,6 +9,7 @@
  * With Stalwart Enterprise a domain may sign in with the company's identity provider instead
  * (sso/sign-in.ts); those sessions keep the provider's tokens, renewed at the provider.
  */
+import { withBaseline } from "@speicherstadt/auth-baseline";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthEndpoint } from "better-auth/api";
@@ -245,51 +246,56 @@ export const createAuth = (
   /** Sign-in with the company account (Stalwart Enterprise, sso/sign-in.ts); off without it. */
   sso?: Omit<SsoSignInDeps, "stalwartUrl" | "publicUrl" | "grants" | "nameOf">,
 ) =>
-  betterAuth({
-    baseURL: env.BETTER_AUTH_URL,
-    basePath: "/api/auth",
-    secret: env.BETTER_AUTH_SECRET,
-    database: drizzleAdapter(db, { provider: "sqlite", schema }),
-    // Passwords belong to Stalwart; Better Auth only keeps the sessions.
-    emailAndPassword: { enabled: false },
-    // Name and address come from Stalwart at each sign-in; nobody changes them here, or a person
-    // could take a colleague's name into Schreibzeug's tokens. /token would hand out JWTs signed
-    // with the provider's keys to any session.
-    disabledPaths: [...DISABLED_PATHS],
-    session: { expiresIn: 90 * DAY, updateAge: DAY },
-    rateLimit: {
-      enabled: true,
-      storage: "memory",
-      customRules: {
-        "/sign-in/stalwart": { window: 60, max: env.SIGN_IN_PER_MINUTE },
-        "/sign-in/stalwart/passkey-options": { window: 60, max: env.SIGN_IN_PER_MINUTE },
-        "/sign-in/sso": { window: 60, max: env.SIGN_IN_PER_MINUTE },
-        "/sign-in/sso/check": { window: 60, max: env.SIGN_IN_PER_MINUTE * 3 },
-        "/sso/callback": { window: 60, max: env.SIGN_IN_PER_MINUTE },
-        // Asked on every app start; a 429 there would look like being signed out.
-        "/get-session": false,
+  betterAuth(
+    withBaseline(
+      {
+        baseURL: env.BETTER_AUTH_URL,
+        basePath: "/api/auth",
+        secret: env.BETTER_AUTH_SECRET,
+        database: drizzleAdapter(db, { provider: "sqlite", schema }),
+        // Passwords belong to Stalwart; Better Auth only keeps the sessions.
+        emailAndPassword: { enabled: false },
+        // Name and address come from Stalwart at each sign-in; nobody changes them here, or a person
+        // could take a colleague's name into Schreibzeug's tokens. /token would hand out JWTs signed
+        // with the provider's keys to any session.
+        disabledPaths: [...DISABLED_PATHS],
+        session: { expiresIn: 90 * DAY, updateAge: DAY },
+        rateLimit: {
+          storage: "memory",
+          // Standard bleibt 20/min aus auth-baseline; nur Tests mit hohem SIGN_IN_PER_MINUTE dürfen höher.
+          max: Math.max(20, env.SIGN_IN_PER_MINUTE),
+          customRules: {
+            "/sign-in/stalwart": { window: 60, max: env.SIGN_IN_PER_MINUTE },
+            "/sign-in/stalwart/passkey-options": { window: 60, max: env.SIGN_IN_PER_MINUTE },
+            "/sign-in/sso": { window: 60, max: env.SIGN_IN_PER_MINUTE },
+            "/sign-in/sso/check": { window: 60, max: env.SIGN_IN_PER_MINUTE * 3 },
+            "/sso/callback": { window: 60, max: env.SIGN_IN_PER_MINUTE },
+            // Asked on every app start; a 429 there would look like being signed out.
+            "/get-session": false,
+          },
+        },
+        advanced: {
+          useSecureCookies: env.BETTER_AUTH_URL.startsWith("https://"),
+        },
+        plugins: [
+          stalwartSignIn(env.STALWART_URL, grants, nameOf, failures),
+          ...(sso
+            ? [
+                ssoSignIn({
+                  ...sso,
+                  stalwartUrl: env.STALWART_URL,
+                  publicUrl: env.BETTER_AUTH_URL,
+                  grants,
+                  nameOf,
+                }),
+              ]
+            : []),
+          // Kontext signs people in to Schreibzeug and agents to /mcp (oidc/provider.ts).
+          ...providerPlugins(env.BETTER_AUTH_URL),
+        ],
       },
-    },
-    advanced: {
-      ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] },
-      useSecureCookies: env.BETTER_AUTH_URL.startsWith("https://"),
-    },
-    plugins: [
-      stalwartSignIn(env.STALWART_URL, grants, nameOf, failures),
-      ...(sso
-        ? [
-            ssoSignIn({
-              ...sso,
-              stalwartUrl: env.STALWART_URL,
-              publicUrl: env.BETTER_AUTH_URL,
-              grants,
-              nameOf,
-            }),
-          ]
-        : []),
-      // Kontext signs people in to Schreibzeug and agents to /mcp (oidc/provider.ts).
-      ...providerPlugins(env.BETTER_AUTH_URL),
-    ],
-  });
+      { clientIpHeader: CLIENT_IP_HEADER },
+    ),
+  );
 
 export type Auth = ReturnType<typeof createAuth>;
