@@ -37,5 +37,17 @@ describe("Better Auth's own routes", () => {
     expect(auth.options.rateLimit?.enabled).toBe(true);
     expect(auth.options.rateLimit?.max).toBe(20);
     expect(auth.options.logger?.log).toBeTypeOf("function");
+
+    const highLimit = createAuth(
+      readEnv({
+        BETTER_AUTH_SECRET: "x".repeat(48),
+        BETTER_AUTH_URL: "https://kontext.test",
+        SIGN_IN_PER_MINUTE: "1000",
+      }),
+      {} as Db,
+      {} as Grants,
+      async () => "",
+    );
+    expect(highLimit.options.rateLimit?.max).toBe(1000);
   });
 });

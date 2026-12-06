@@ -51,8 +51,8 @@ flowchart LR
   Stalwart are resolved only through trusted proxies (`server/client-ip.ts` via
   `@speicherstadt/auth-security/client-ip`, configurable with `TRUSTED_PROXIES`), and Better Auth
   runs with the shared security baseline (`server/auth.ts` via `@speicherstadt/auth-baseline`:
-  rate limits, blocked account routes, no implicit account linking or stored provider tokens,
-  single-line error logging).
+  rate limits, blocked account routes, no implicit account linking or provider tokens in Better
+  Auth's account table or cookies, single-line error logging).
   No foreign frame may show Kontext (`frame-ancestors 'self'`). `server/app.ts` assembles the
   server; the parts (sign-in, company admin, calls, tasks, agents …) are each wired up
   by one file in `server/wiring/`.
