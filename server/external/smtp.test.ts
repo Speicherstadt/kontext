@@ -37,6 +37,41 @@ describe("createSmtp", () => {
     });
     expect(await createSmtp(true).check(endpoint, login)).toEqual({ ok: true });
   });
+
+  it("Angriff: ohne STARTTLS-Angebot bricht der Versand vor der Anmeldung ab (kein Klartext-Passwort)", async () => {
+    const { createServer } = await import("node:net");
+    const commands: string[] = [];
+    const sockets = new Set<import("node:net").Socket>();
+    const fake = createServer((socket) => {
+      sockets.add(socket);
+      socket.on("close", () => sockets.delete(socket));
+      socket.write("220 fake ESMTP\r\n");
+      socket.on("data", (chunk) => {
+        for (const line of chunk.toString().split("\r\n").filter(Boolean)) {
+          commands.push(line);
+          if (line.startsWith("EHLO")) socket.write("250-fake\r\n250 AUTH PLAIN\r\n");
+          else if (line.startsWith("STARTTLS")) socket.write("502 stripped\r\n");
+          else if (line.startsWith("QUIT")) {
+            socket.write("221 bye\r\n");
+            socket.end();
+          }
+        }
+      });
+    });
+    await new Promise<void>((resolve) => fake.listen(0, "127.0.0.1", resolve));
+    close = async () => {
+      for (const s of sockets) s.destroy();
+      await new Promise((resolve) => fake.close(resolve));
+    };
+    const { port } = fake.address() as { port: number };
+    const smtp = createSmtp(false, async () => ({
+      address: "127.0.0.1",
+      servername: "smtp.example.test",
+    }));
+    const result = await smtp.check({ host: "smtp.example.test", port }, login);
+    expect(result.ok).toBe(false);
+    expect(commands.some((c) => c.startsWith("AUTH"))).toBe(false);
+  });
 });
 
 describe("servers inside the network", () => {

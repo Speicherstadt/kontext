@@ -2,6 +2,7 @@
  * Reading the old mailbox over IMAP (RFC 9051) with imapflow: folders, which mails are new since
  * the last run, and their source. Never changes anything there (folders opened read-only).
  */
+import { errorText, imapOptions } from "@speicherstadt/mail";
 import { ImapFlow } from "imapflow";
 import { NOT_ON_INTERNET, type Pinned, pinHost } from "../internet-host";
 import type { ImapFolder } from "./imap-folders";
@@ -42,14 +43,16 @@ export const openImap = async (
 ): Promise<{ ok: true; value: ImapSource } | { ok: false; error: OpenFailure }> => {
   const target = allowPlain ? { address: endpoint.host } : await pin(endpoint.host);
   if (!target) return { ok: false, error: { reason: "outside", message: NOT_ON_INTERNET } };
+  const security = endpoint.port === 993 ? "tls" : allowPlain ? "none" : "starttls";
   const client = new ImapFlow({
-    host: target.address,
+    ...imapOptions({
+      host: target.address,
+      port: endpoint.port,
+      security,
+      user: login.user,
+      password: login.password,
+    }),
     ...(target.servername ? { servername: target.servername } : {}),
-    port: endpoint.port,
-    secure: endpoint.port === 993,
-    doSTARTTLS: endpoint.port === 993 ? undefined : allowPlain ? undefined : true,
-    auth: { user: login.user, pass: login.password },
-    logger: false,
     emitLogs: false,
   });
   try {
@@ -60,7 +63,7 @@ export const openImap = async (
       ok: false,
       error: {
         reason: refused ? "login" : "server",
-        message: refused ? "Anmeldung abgelehnt" : (error as Error).message,
+        message: refused ? "Anmeldung abgelehnt" : errorText(error),
       },
     };
   }
