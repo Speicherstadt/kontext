@@ -267,7 +267,7 @@ export const mails: SeedMail[] = [
     hoursAgo: 26,
   },
   {
-    /** A colleague's name from a private address (CEO fraud): warns in list and reading pane (e2e). */
+    /** Kollegenname von privater Adresse (CEO-Betrug): warnt in Liste und Leseansicht (E2E). */
     id: "ueberweisung@freemail.test",
     owner: "anna",
     folder: "Posteingang",
