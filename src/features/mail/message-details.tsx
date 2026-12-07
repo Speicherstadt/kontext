@@ -70,7 +70,7 @@ export const SenderWarnings = ({ email }: { email: EmailDetail }) => {
           className="m-0 flex gap-2.5 rounded-lg border border-danger/40 bg-danger/10 px-3 py-2.5 text-[13px] leading-snug"
         >
           <ShieldAlert size={16} className="mt-px shrink-0 text-danger" aria-hidden="true" />
-          {/* Adressen wählt der Absender: lang und ohne Bindestrich müssen sie trotzdem umbrechen. */}
+          {/* Adressen wählt der Absender: Auch lange ohne Bindestrich brechen hier um. */}
           <span className="min-w-0 [overflow-wrap:anywhere]">{warningText(warning)}</span>
         </p>
       ))}

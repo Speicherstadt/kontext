@@ -215,14 +215,14 @@ describe("MessageRow from outside the company", () => {
     expect(screen.queryByText("Ähnliche Domain")).toBeNull();
   });
 
-  it("carries the red mark „Fremdadresse“ for a colleague's name from a foreign address", () => {
+  it("carries the red mark „Name passt nicht“ for a colleague's name from a foreign address", () => {
     hint.shielded = ["weber-haustechnik.test"];
     hint.colleagues = [{ name: "Jonas Weber", email: "jonas@weber-haustechnik.test" }];
     hint.inside = ["weber-haustechnik.test"];
     render(
       <Row email={{ ...mail(), from: [{ name: "Weber, Jonas", email: "jw@example.test" }] }} />,
     );
-    expect(screen.getByText("Fremdadresse").title).toBe(
+    expect(screen.getByText("Name passt nicht").title).toBe(
       "Der Name gehört zu Jonas Weber, die Adresse aber nicht",
     );
     expect(screen.queryByText("Extern")).toBeNull();
@@ -235,7 +235,7 @@ describe("MessageRow from outside the company", () => {
         }}
       />,
     );
-    expect(screen.queryByText("Fremdadresse")).toBeNull();
+    expect(screen.queryByText("Name passt nicht")).toBeNull();
   });
 });
 

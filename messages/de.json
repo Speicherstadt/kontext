@@ -2564,7 +2564,7 @@
   "mail_external_title": "Von außerhalb der Firma",
   "mail_lookalike": "Ähnliche Domain",
   "mail_lookalike_title": "Sieht aus wie {resembles}, gehört aber jemand anderem",
-  "mail_colleague_name": "Fremdadresse",
+  "mail_colleague_name": "Name passt nicht",
   "mail_colleague_name_title": "Der Name gehört zu {colleague}, die Adresse aber nicht",
   "mail_external_ask": "An externe Empfänger senden?",
   "mail_external_ask_hint": "Diese Mail geht auch an Empfänger außerhalb der Firma:",

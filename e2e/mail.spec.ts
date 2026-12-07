@@ -589,7 +589,7 @@ test.describe("Prüfung des Absenders", () => {
     const fake = await copySeedMail("jonas", "ueberweisung@freemail.test");
     try {
       await page.reload();
-      await expect(lineOf(page, fake.subject)).toContainText("Fremdadresse");
+      await expect(lineOf(page, fake.subject)).toContainText("Name passt nicht");
       await open(page, fake.subject);
       await expect(page.getByRole("alert")).toContainText(
         "Der Name gehört zu Jonas Weber, die Adresse jonas.weber.privat@freemail.test aber nicht",
@@ -612,7 +612,7 @@ test.describe("Prüfung des Absenders", () => {
       subject,
       body: "Kannst du mir kurz deine Handynummer schicken?",
     });
-    await expect(lineOf(page, subject)).toContainText("Fremdadresse");
+    await expect(lineOf(page, subject)).toContainText("Name passt nicht");
     await open(page, subject);
     const alert = page.getByRole("alert");
     await expect(alert).toContainText(

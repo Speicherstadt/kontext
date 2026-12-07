@@ -1,6 +1,6 @@
 /**
  * Die Marke neben einem Absender, in Rot, wenn er nur vorgibt: „Ähnliche Domain“, wenn seine
- * Domain einer eigenen oder einer Partnerdomain nur ähnelt, „Fremdadresse“, wenn der Name eines
+ * Domain einer eigenen oder einer Partnerdomain nur ähnelt, „Name passt nicht“, wenn der Name eines
  * Kollegen von fremder Adresse kommt (beides immer). Sonst „Extern“ für einen von außen, solange
  * der Hinweis an ist.
  */
