@@ -2187,6 +2187,8 @@
   "pgp_import_file": "Aus Datei",
   "pgp_import_done": "Schlüssel übernommen",
   "pgp_encrypted": "Verschlüsselt",
+  "pgp_encrypted_by_server": "Auf dem Server verschlüsselt",
+  "pgp_encrypted_by_server_hint": "Der Absender hat sie normal geschickt; Stalwart hat sie beim Empfang mit deinem Schlüssel verschlüsselt (Einstellungen → Verschlüsselung).",
   "pgp_signed_valid": "Unterschrieben von {sender} – geprüft",
   "pgp_signed_invalid": "Die Unterschrift passt nicht: Die Mail wurde unterwegs verändert oder ist gefälscht.",
   "pgp_signed_unknown": "Unterschrieben – prüfen lässt es sich erst mit dem Schlüssel von {sender}.",

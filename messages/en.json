@@ -2187,6 +2187,8 @@
   "pgp_import_file": "From file",
   "pgp_import_done": "Key added",
   "pgp_encrypted": "Encrypted",
+  "pgp_encrypted_by_server": "Encrypted on the server",
+  "pgp_encrypted_by_server_hint": "The sender sent it as a normal email; Stalwart encrypted it with your key when it arrived (Settings → Encryption).",
   "pgp_signed_valid": "Signed by {sender} – verified",
   "pgp_signed_invalid": "The signature doesn’t match: the email was altered in transit or is forged.",
   "pgp_signed_unknown": "Signed – it can only be verified with the key of {sender}.",

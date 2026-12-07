@@ -13,7 +13,6 @@ import {
   ShieldQuestion,
 } from "lucide-react";
 import { type FormEvent, useEffect, useMemo, useState } from "react";
-import { useClient } from "@/auth/auth";
 import { useTheme } from "@/components/theme/use-theme";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,17 +27,7 @@ import { asDownload } from "@/lib/safe-blob";
 import { rememberOpened } from "@/mail-core/opened-mails";
 import { m } from "@/paraglide/messages";
 import { keepUnlocked, useKnownKeys, useOwnKey, useUnlockedKey } from "./queries";
-
-export const useRaw = (accountId: string, email: EmailDetail, enabled: boolean) => {
-  const client = useClient();
-  return useQuery({
-    queryKey: [accountId, "raw", email.id],
-    queryFn: async () =>
-      (await client.download(accountId, email.blobId, "mail.eml", "message/rfc822")).text(),
-    enabled,
-    staleTime: Number.POSITIVE_INFINITY,
-  });
-};
+import { onlyStalwartEncrypted, useEncryptedByStalwart, useRaw } from "./raw-mail";
 
 /** The sender's keys one knows, to check their signature. */
 const useSenderKeys = (email: EmailDetail) => {
@@ -191,6 +180,8 @@ export const EncryptedMail = ({ accountId, email }: { accountId: string; email: 
   const key = useUnlockedKey();
   const keys = useSenderKeys(email);
   const raw = useRaw(accountId, email, Boolean(key));
+  // Only Stalwart encrypted it (encryption at rest): the sender sent a normal mail.
+  const hull = useEncryptedByStalwart(accountId, email).value;
   const { data: read, error } = useQuery({
     queryKey: [accountId, "decrypted", email.id, key?.getFingerprint(), keys.length],
     queryFn: () => readEncrypted(raw.data!, key!, keys),
@@ -198,15 +189,23 @@ export const EncryptedMail = ({ accountId, email }: { accountId: string; email: 
     staleTime: Number.POSITIVE_INFINITY,
     retry: false,
   });
+  const byServer = onlyStalwartEncrypted(
+    hull,
+    read ? { ...read, signed: read.signature.state !== "none" } : undefined,
+  );
   useEffect(() => {
-    if (read) rememberOpened(email.id, read);
+    if (read) rememberOpened(email.id, { ...read, signed: read.signature.state !== "none" });
   }, [email.id, read]);
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-border px-3 py-2">
         <span className="flex items-center gap-1.5 text-[13px] font-medium text-accent">
-          <LockKeyhole size={16} aria-hidden="true" /> {m.pgp_encrypted()}
+          <LockKeyhole size={16} aria-hidden="true" />{" "}
+          {byServer ? m.pgp_encrypted_by_server() : m.pgp_encrypted()}
         </span>
+        {byServer ? (
+          <span className="text-[13px] text-muted">{m.pgp_encrypted_by_server_hint()}</span>
+        ) : null}
         {read ? (
           <SignatureNote signature={read.signature} sender={email.from?.[0]?.email ?? ""} />
         ) : null}

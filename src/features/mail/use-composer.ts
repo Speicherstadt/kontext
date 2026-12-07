@@ -5,6 +5,7 @@ import { useClient } from "@/auth/auth";
 import { useSession } from "@/auth/session";
 import { useToast } from "@/components/ui/toast";
 import { useAddressSuggestions } from "@/contacts-core/use-suggestions";
+import { useEncryptedByStalwart } from "@/features/pgp/raw-mail";
 import type { Identity, Mailbox } from "@/jmap/types";
 import { type ComposeMode, switchReplyTo } from "@/lib/compose";
 import { findRole } from "@/lib/mailboxes";
@@ -66,7 +67,9 @@ const useOriginal = ({ accountId, mode, sourceEmailId, forwardIds }: ComposerPro
   );
   // Pictures from the internet stay in a quote only if the original showed them (remote-images.ts).
   const { allowRemote: originalRemote } = useRemoteImages(source.data ?? NO_MAIL);
-  return { asEml, source: source.data, eml, originalImages, originalRemote };
+  // Encrypted only by Stalwart, to keep it encrypted on the server: the answer starts as a normal mail.
+  const serverEncrypted = useEncryptedByStalwart(accountId, asEml ? undefined : source.data);
+  return { asEml, source: source.data, eml, originalImages, originalRemote, serverEncrypted };
 };
 
 /** Another sender: its default „Antwort an“ comes along, unless one was written by hand. */

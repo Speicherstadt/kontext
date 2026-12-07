@@ -101,7 +101,8 @@ mail – and that later also carries confidential chats (building block 5).
   `src/jmap/send-raw.ts`) – the server only sees encrypted data. “Undo” and “Schedule
   send” apply here too. Drafts are not saved in the process.
 - **Replying and forwarding:** A reply to an encrypted mail is also
-  encrypted. If the mail was opened here, its text is quoted, and when forwarding, content
+  encrypted, unless only Stalwart encrypted it ([below](#auf-dem-server-verschlusselt-ablegen)).
+  If the mail was opened here, its text is quoted, and when forwarding, content
   and attachments go along (never the encrypted parts); otherwise Kontext says you have to open it
   first. Opened mails show the beginning of their text in the list and conversation instead of
   “Encrypted” (`src/mail-core/opened-mails.ts`, only in memory).
@@ -134,6 +135,23 @@ outside (`src/jmap/encryption-at-rest.ts`).
   are never encrypted by Stalwart (`crates/email/src/message/ingest.rs`, Stalwart 1.0.1).
 - **Subject:** stays visible. Stalwart rejects the hidden subject for this encryption
   (`validate_encryption_at_rest` in `crates/jmap/src/registry/mapping/public_key.rs`).
+- **Telling it apart:** Stalwart's hull says "OpenPGP/MIME message (Automatically encrypted by
+  Stalwart)" in its preamble (`crates/crypto/src/pgp/encrypt.rs`), and Stalwart does not wrap a
+  PGP/MIME or S/MIME mail that arrived encrypted (`crates/email/src/message/ingest.rs`). Kontext reads
+  the preamble (`encryptedByStalwart`, `src/lib/pgp-mail.ts`): such a mail says "Encrypted on the
+  server" instead of "Encrypted", and replying to or forwarding it starts without the lock, as the
+  sender sent a normal mail. The quoted text then lies unencrypted in Drafts and Sent, like any reply.
+- **The content decides:** The preamble stands outside the cipher text, so a sender or anyone on the
+  way could add it. Stalwart never signs and always writes the same literal packet inside (binary,
+  no file name, time 0; `LITERAL_FIELDS` in `crates/crypto/src/pgp/encrypt.rs`), which no one on the
+  way can change. So once the mail is opened and its content carries a signature or another literal
+  packet, Kontext takes it as encrypted by the sender: "Encrypted", and the answer with the lock
+  (`onlyStalwartEncrypted`, `src/features/pgp/raw-mail.ts`; `sealedLikeStalwart`,
+  `src/lib/pgp-mail.ts`). A mail not opened yet is not quoted, so an
+  added preamble can only make the answer start without the lock, which can be switched on by hand.
+  Stalwart also wraps an S/MIME mail that was encrypted and then signed, and inline PGP with
+  attachments (`crates/crypto/src/mime/protection.rs`); their answer starts without the lock too,
+  and quotes nothing readable.
 - **Limits:** Search, rules, the assistant and the agents can't see into these mails,
   as with any encrypted mail. Without the secret key (or the
   recovery code) they are lost. If you delete the key (also to create a new one),

@@ -16,7 +16,8 @@ import { fromSender } from "@/lib/sender-check";
 import { openP12, readSmime, type SmimeRead, type SmimeSignature } from "@/lib/smime";
 import { rememberOpened } from "@/mail-core/opened-mails";
 import { m } from "@/paraglide/messages";
-import { Body, Files, useRaw } from "../pgp/pgp-mail";
+import { Body, Files } from "../pgp/pgp-mail";
+import { useRaw } from "../pgp/raw-mail";
 import {
   checkTrust,
   keepSmimeOpen,

@@ -39,6 +39,29 @@ export const pgpKind = (contentType: string | null | undefined, text: string): P
   return null;
 };
 
+/** The preamble of the hull Stalwart writes (crates/crypto/src/pgp/encrypt.rs, MIME_HEADER_END). */
+const STALWART_PREAMBLE = "OpenPGP/MIME message (Automatically encrypted by Stalwart)";
+
+/**
+ * A mail that only Stalwart encrypted, to keep it encrypted on the server (encryptionAtRest): its
+ * hull says so in the preamble. Stalwart never wraps a mail that arrived encrypted
+ * (crates/email/src/message/ingest.rs, `protection(message) != Protection::Encrypted`), so the
+ * sender sent it as a normal mail.
+ */
+export const encryptedByStalwart = (raw: string): boolean => {
+  const end = raw.search(/\r?\n\r?\n/);
+  if (end < 0) return false;
+  const headers = raw.slice(0, end).replace(/\r?\n[ \t]+/g, " ");
+  const type = /^content-type:(.*)$/im.exec(headers)?.[1] ?? "";
+  if (pgpKind(type, "") !== "encrypted") return false;
+  const boundary = /boundary="?([^";\s]+)"?/i.exec(type)?.[1];
+  if (!boundary) return false;
+  const body = raw.slice(end);
+  const first = body.indexOf(`\n--${boundary}`);
+  const preamble = first < 0 ? body : body.slice(0, first);
+  return preamble.split(/\r?\n/).some((line) => line.trim() === STALWART_PREAMBLE);
+};
+
 /** Whose signature, and whether it holds. */
 export type Signature =
   | { state: "valid"; fingerprint: string }
@@ -53,7 +76,20 @@ export type ReadMail = {
   html: string | null;
   attachments: { name: string; type: string; bytes: Uint8Array }[];
   signature: Signature;
+  /**
+   * The literal packet carries the fields Stalwart always writes: binary, no file name, time 0
+   * (crates/crypto/src/pgp/encrypt.rs, LITERAL_FIELDS). They lie inside the cipher text, so no one
+   * on the way can set them, unlike the preamble (features/pgp/raw-mail.ts `onlyStalwartEncrypted`).
+   */
+  sealedLikeStalwart: boolean;
 };
+
+/** The fields of a literal packet; OpenPGP.js has them but leaves them out of its types. */
+type LiteralFields = { format: number; filename: string; date: Date | null };
+
+/** Whether the literal packet has the fields Stalwart writes. */
+const sealedLikeStalwart = (literal: LiteralFields | undefined, binary: number) =>
+  literal?.format === binary && literal.filename === "" && literal.date?.getTime() === 0;
 
 /** The first signature checked against the sender's known keys. */
 const check = async (
@@ -100,19 +136,30 @@ export const readEncrypted = async (
 ): Promise<ReadMail> => {
   const armoredMessage = await armoredOf(raw);
   if (!armoredMessage) throw new Error("Kein verschlüsselter Inhalt");
-  const { decrypt, readKey, readMessage } = await openpgp();
+  const { enums, readKey, readMessage } = await openpgp();
   const verificationKeys = await Promise.all(
     senderKeys.map((armoredKey) => readKey({ armoredKey })),
   );
-  const { data, signatures } = await decrypt({
-    message: await readMessage({ armoredMessage }),
-    decryptionKeys: key,
-    verificationKeys,
-  });
+  // Decrypted by hand, not with `decrypt`, to see the literal packet's fields as well.
+  const decrypted = await (await readMessage({ armoredMessage })).decrypt([key]);
+  const signatures = await decrypted.verify(verificationKeys);
+  const data = decrypted.getText();
+  if (typeof data !== "string") throw new Error("Kein lesbarer Inhalt");
   const signature = await check(signatures, senderKeys);
+  const sealed = sealedLikeStalwart(
+    decrypted.packets.findPacket(enums.packet.literalData) as unknown as LiteralFields | undefined,
+    enums.literal.binary,
+  );
   // PGP/MIME holds a whole MIME part; inline PGP only text.
   if (!/^[\w-]+:/m.test(data.slice(0, 500)) || !/content-type:/i.test(data.slice(0, 2000))) {
-    return { subject: null, text: data, html: null, attachments: [], signature };
+    return {
+      subject: null,
+      text: data,
+      html: null,
+      attachments: [],
+      signature,
+      sealedLikeStalwart: sealed,
+    };
   }
   const inner = await (await postal()).parse(`MIME-Version: 1.0\r\n${data}`);
   return {
@@ -128,6 +175,7 @@ export const readEncrypted = async (
           : new Uint8Array(file.content),
     })),
     signature,
+    sealedLikeStalwart: sealed,
   };
 };
 

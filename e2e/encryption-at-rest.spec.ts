@@ -66,6 +66,17 @@ test.describe("Verschlüsselung: Mails auf dem Server verschlüsselt", () => {
     await expect(
       page.frameLocator("iframe[title='Inhalt der Mail']").getByText("Zähler 4711 steht bei 815."),
     ).toBeVisible();
+    // Only Stalwart encrypted it: the view says so, and the answer starts as a normal mail (#401).
+    await expect(page.getByText("Auf dem Server verschlüsselt", { exact: true })).toBeVisible();
+    await page.getByRole("link", { name: "Antworten" }).first().click();
+    await expect(page.getByRole("textbox", { name: "Ihre Nachricht …" })).toContainText(
+      "Zähler 4711 steht bei 815.",
+    );
+    await expect(page.getByRole("button", { name: "Vertraulich senden" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    await page.getByRole("button", { name: "Verwerfen" }).click();
 
     await page.goto("/settings?section=encryption");
     const on = page.getByRole("switch", { name: SWITCH });

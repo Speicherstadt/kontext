@@ -2,6 +2,7 @@
 import type { Editor } from "@tiptap/react";
 import { useEffect } from "react";
 import { replyingExternal } from "@/external-accounts/api";
+import { onlyStalwartEncrypted } from "@/features/pgp/raw-mail";
 import { displayBody, type OutgoingAttachment } from "@/jmap/mail";
 import type { EmailAddress, EmailDetail, Identity } from "@/jmap/types";
 import { parseAddresses } from "@/lib/addresses";
@@ -145,6 +146,8 @@ export type FillInput = {
   ownAddresses: string[];
   originalImages: { done: boolean; urls: Record<string, string> };
   originalRemote: boolean;
+  /** Whether only Stalwart encrypted the original (features/pgp/raw-mail.ts), once known. */
+  serverEncrypted: { done: boolean; value: boolean };
   held: HeldFiles;
   pics: ReturnType<typeof useComposerImages>;
   onClosedForward: () => void;
@@ -188,7 +191,7 @@ const ready = (input: FillInput) => {
     return false;
   if (!sendersReady) return false;
   if (asEml ? !eml.data : sourceEmailId && !source) return false;
-  return input.originalImages.done;
+  return input.originalImages.done && input.serverEncrypted.done;
 };
 
 const fill = (input: FillInput) => {
@@ -196,7 +199,11 @@ const fill = (input: FillInput) => {
   const quoted = source
     ? quotedOriginal(source, mode, input.originalImages.urls, input.originalRemote)
     : null;
-  if (quoted?.encrypted) state.setEncrypt(true);
+  // Encrypted by the sender, the answer goes encrypted too; encrypted only by Stalwart on the way
+  // into the mailbox, it was a normal mail and the answer starts as one.
+  if (quoted?.encrypted && !onlyStalwartEncrypted(input.serverEncrypted.value, quoted.opened)) {
+    state.setEncrypt(true);
+  }
   if (quoted?.closedForward) input.onClosedForward();
   // An encrypted original: "Re:" to its real subject, where it was opened (not to the stand-in).
   const original = source ? { ...source, subject: shownSubject(source) } : source;
@@ -246,5 +253,6 @@ export const useComposerFill = (input: FillInput) => {
     accountId,
     input.originalImages,
     input.originalRemote,
+    input.serverEncrypted.done,
   ]);
 };
