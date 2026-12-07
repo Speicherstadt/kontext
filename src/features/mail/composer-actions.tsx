@@ -101,7 +101,7 @@ const LinkChoiceNote = ({ choice }: { choice: LinkChoice }) => (
     className="flex flex-col gap-2.5 rounded-[10px] border border-border bg-subtle p-3"
   >
     <div className="flex items-start gap-2.5">
-      <KeyRound size={18} className="mt-px shrink-0 text-muted" aria-hidden="true" />
+      <KeyRound size={16} className="mt-px shrink-0 text-muted" aria-hidden="true" />
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className="break-words text-[13px] font-medium">
           {m.secure_missing_key({ names: choice.missing.join(", ") })}
