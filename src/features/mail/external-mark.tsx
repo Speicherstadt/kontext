@@ -1,6 +1,6 @@
 /**
- * The mark beside a sender: „Ähnliche Domain“ in red when its domain only looks like an own or a
- * partner's (always), otherwise „Extern“ for one from outside the company while the hint is on.
+ * Die Marke neben einem Absender: „Ähnliche Domain“ in Rot, wenn seine Domain einer eigenen oder
+ * einer Partnerdomain nur ähnelt (immer), sonst „Extern“ für einen von außen, solange der Hinweis an ist.
  */
 import { Globe, ShieldAlert } from "lucide-react";
 import { domainOf, isExternal } from "@/lib/external-hint";

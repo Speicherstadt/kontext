@@ -25,7 +25,7 @@ const parseLines = (text: string): [string, string][] =>
     return source?.trim() && prototype ? [[fromHex(source), fromHex(prototype)]] : [];
   });
 
-export const parseConfusables = (text: string): Map<string, string> => {
+const parseConfusables = (text: string): Map<string, string> => {
   const pairs = parseLines(text);
   // Klein geschrieben wird der Prototyp „M“ zu „m“, und das sieht selbst aus wie „rn“: Damit „ꓟ“
   // (Prototyp „M“) und „m“ dasselbe Skeleton haben, auch dessen Prototyp nehmen.

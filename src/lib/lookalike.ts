@@ -6,7 +6,7 @@
 import { CONFUSABLES } from "./confusables";
 import { normalDomain } from "./external-hint";
 
-/** Each character that looks like a run of ASCII letters or digits, to that run (lower case). */
+/** Jedes Zeichen, das wie ASCII-Buchstaben oder -Ziffern aussieht, auf diese (klein geschrieben). */
 const PROTOTYPE = new Map(
   Object.entries(CONFUSABLES).flatMap(([prototype, chars]) =>
     [...chars].map((char) => [char, prototype] as const),
@@ -14,8 +14,8 @@ const PROTOTYPE = new Map(
 );
 
 /**
- * The skeleton of UTS #39 §4 (NFD, each character to its prototype, NFD again), of the text in
- * lower case: two texts with the same skeleton look alike ("wеber" with a Cyrillic е, "weber").
+ * Das Skeleton nach UTS #39 §4 (NFD, jedes Zeichen auf seinen Prototyp, wieder NFD) des klein
+ * geschriebenen Texts: Texte mit gleichem Skeleton sehen gleich aus („wеber“ mit kyrillischem е, „weber“).
  */
 export const skeleton = (text: string): string =>
   [...text.toLowerCase().normalize("NFD")]
@@ -23,7 +23,7 @@ export const skeleton = (text: string): string =>
     .join("")
     .normalize("NFD");
 
-// Punycode (RFC 3492 §5, §6.2): the parameters for IDNA and the decoder of one label.
+// Punycode (RFC 3492 §5, §6.2): die Parameter für IDNA und der Decoder eines Labels.
 const BASE = 36;
 const T_MIN = 1;
 const T_MAX = 26;
@@ -36,7 +36,7 @@ const adapt = (delta: number, points: number, first: boolean): number => {
   return k + Math.floor(((BASE - T_MIN + 1) * rest) / (rest + 38));
 };
 
-/** 0–25 for a–z, 26–35 for 0–9; BASE for anything else. */
+/** 0–25 für a–z, 26–35 für 0–9; BASE für alles andere. */
 const digitOf = (char: string): number =>
   /[a-z]/.test(char)
     ? char.charCodeAt(0) - 97
@@ -44,7 +44,7 @@ const digitOf = (char: string): number =>
       ? char.charCodeAt(0) - 22
       : BASE;
 
-/** The part of a label after "xn--" in Unicode; undefined when it is no Punycode. */
+/** Der Teil eines Labels nach „xn--“ in Unicode; undefined, wenn er kein Punycode ist. */
 const decodeLabel = (encoded: string): string | undefined => {
   const delimiter = Math.max(0, encoded.lastIndexOf("-"));
   const output = [...encoded.slice(0, delimiter)].map((char) => char.charCodeAt(0));
@@ -68,7 +68,7 @@ const decodeLabel = (encoded: string): string | undefined => {
   return output.length ? String.fromCodePoint(...output) : undefined;
 };
 
-/** A domain in Unicode (RFC 5890), lower case: "xn--mller-kva.de" is "müller.de". */
+/** Eine Domain in Unicode (RFC 5890), klein geschrieben: „xn--mller-kva.de“ ist „müller.de“. */
 export const unicodeDomain = (domain: string): string =>
   normalDomain(domain)
     .split(".")
@@ -77,12 +77,12 @@ export const unicodeDomain = (domain: string): string =>
     .normalize("NFC");
 
 /**
- * Second levels under which a name is registered one level further down ("firma.co.uk"). A
- * guess without the Public Suffix List, enough for the endings mail mostly comes from.
+ * Zweite Ebenen, unter denen ein Name eine Ebene tiefer registriert ist („firma.co.uk“). Eine
+ * Schätzung ohne Public Suffix List, genug für die Endungen, von denen Mail meist kommt.
  */
 const SECOND_LEVEL = new Set(["ac", "co", "com", "edu", "gov", "gv", "ne", "net", "or", "org"]);
 
-/** The name a domain is registered under and that name with its ending. */
+/** Der Name, unter dem eine Domain registriert ist, und dieser Name mit Endung. */
 const registered = (domain: string): { name: string; domain: string } | undefined => {
   const labels = domain.split(".");
   if (labels.length < 2) return undefined;
@@ -90,7 +90,7 @@ const registered = (domain: string): { name: string; domain: string } | undefine
   return { name: labels[at]!, domain: labels.slice(at).join(".") };
 };
 
-/** Edits (insert, delete, replace, swap two neighbours) between two texts (Damerau-Levenshtein, OSA). */
+/** Änderungen (einfügen, löschen, ersetzen, Nachbarn tauschen) zwischen zwei Texten (Damerau-Levenshtein, OSA). */
 const editDistance = (a: string[], b: string[]): number => {
   const rows = a.map(() => Array<number>(b.length + 1).fill(0));
   const at = (i: number, j: number): number => (i < 0 ? j + 1 : j < 0 ? i + 1 : rows[i]![j]!);
@@ -108,10 +108,10 @@ const editDistance = (a: string[], b: string[]): number => {
   return a.length && b.length ? at(a.length - 1, b.length - 1) : a.length + b.length;
 };
 
-/** Shorter names are too alike by chance ("web" and "weber"). */
+/** Kürzere Namen ähneln sich zu oft zufällig („web“ und „weber“). */
 const MIN_NAME = 5;
 
-/** A domain's registered name and that name with its ending as skeletons, and its length. */
+/** Registrierter Name einer Domain und Name mit Endung als Skeleton, dazu die Länge des Namens. */
 const lookOf = (domain: string) => {
   const found = registered(domain);
   return (
@@ -125,10 +125,10 @@ const lookOf = (domain: string) => {
 };
 
 /**
- * Whether a foreign domain looks like a shielded one, compared as skeletons: the same, or the
- * shielded one inside it ("weber-haustechnik.de.example.com"), or, from five characters of the
- * name on, a name at most one edit away (two from nine on), without hyphens, or with a word
- * before or after it, under any ending.
+ * Ob eine fremde Domain einer geschützten ähnelt, als Skeleton verglichen: gleich, oder die
+ * geschützte steckt in ihr („weber-haustechnik.de.example.com“), oder, ab fünf Zeichen Name, ein
+ * Name höchstens eine Änderung entfernt (ab neun zwei), ohne Bindestriche oder mit einem Wort
+ * davor oder dahinter, unter jeder Endung.
  */
 const resembles = (foreign: string, shielded: string): boolean => {
   const [mine, theirs] = [lookOf(foreign), lookOf(shielded)];
@@ -145,8 +145,8 @@ const resembles = (foreign: string, shielded: string): boolean => {
 };
 
 /**
- * The shielded domain (own or partner, in Unicode) a foreign domain looks like, or undefined. A
- * shielded domain itself, one below it and one under the same registered name are no lookalikes.
+ * Die geschützte Domain (eigene oder Partner, in Unicode), der eine fremde ähnelt, sonst undefined.
+ * Eine geschützte Domain selbst, eine darunter und eine mit demselben registrierten Namen ähneln nicht.
  */
 export const lookalikeOf = (domain: string, shielded: readonly string[]): string | undefined => {
   const foreign = unicodeDomain(domain);

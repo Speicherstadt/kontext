@@ -121,8 +121,8 @@ export type SenderWarning =
   | { kind: "replyTo"; replyTo: string; from: string };
 
 /**
- * Sender and answer addresses under a domain that only looks like a shielded one (lib/lookalike.ts),
- * each domain once and in its ASCII form, where a homoglyph shows ("xn--…").
+ * Absender- und Antwortadressen unter einer Domain, die einer geschützten nur ähnelt
+ * (lib/lookalike.ts), je Domain einmal und in ASCII-Form, in der ein Homoglyph auffällt („xn--…“).
  */
 const lookalikeWarnings = (addresses: EmailAddress[], shielded: string[]): SenderWarning[] =>
   [...new Set(addresses.flatMap((address) => domainOf(address.email) ?? []))].flatMap((domain) => {
@@ -131,11 +131,12 @@ const lookalikeWarnings = (addresses: EmailAddress[], shielded: string[]): Sende
   });
 
 /**
- * What the check of a mail from outside says, each only when something is off:
- * - it claims to come from the own company but was not confirmed for it;
- * - DMARC failed, or SPF failed hard without a DKIM signature that passed (a soft fail alone is
- *   common with forwarded mail and says too little);
- * - answers would go to another domain than the sender's (Reply-To), a pattern of invoice fraud.
+ * Was die Prüfung einer Mail von außen sagt, jeweils nur, wenn etwas nicht stimmt:
+ * - sie gibt sich als die eigene Firma aus, wurde dafür aber nicht bestätigt;
+ * - DMARC schlug fehl, oder SPF hart ohne bestandene DKIM-Signatur (ein Softfail allein ist bei
+ *   weitergeleiteter Mail häufig und sagt zu wenig);
+ * - Antworten gingen an eine andere Domain als die des Absenders (Reply-To), ein Muster des
+ *   Rechnungsbetrugs.
  */
 const checkWarnings = (
   check: SenderCheck,
@@ -161,9 +162,9 @@ const checkWarnings = (
 };
 
 /**
- * Warnings for a mail: a sender or Reply-To under a domain that looks like an own or a partner's
- * (`shielded`), for any mail, since the domain alone gives it away; and what the check of a mail
- * from outside says (`checkWarnings`), only for mail that came in from outside.
+ * Warnungen zu einer Mail: Absender oder Reply-To unter einer Domain, die einer eigenen oder einer
+ * Partnerdomain ähnelt (`shielded`), bei jeder Mail, weil die Domain allein es verrät; und was die
+ * Prüfung sagt (`checkWarnings`), nur bei Mail, die von außen kam.
  */
 export const senderWarnings = ({
   check,
@@ -176,7 +177,7 @@ export const senderWarnings = ({
   from: EmailAddress | undefined;
   replyTo: EmailAddress[] | null;
   ownDomains: string[];
-  /** Own and partner domains (mail-core/external-hint.ts `shieldedDomains`). */
+  /** Eigene und Partnerdomains (mail-core/external-hint.ts `shieldedDomains`). */
   shielded: string[];
 }): SenderWarning[] => {
   const domain = domainOf(from?.email);

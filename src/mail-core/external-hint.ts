@@ -56,16 +56,16 @@ export const useInsideDomains = (): string[] | null => {
 };
 
 /**
- * The domains a lookalike is checked against (src/lib/lookalike.ts): those of the accounts in the
- * JMAP session (all on the own server), and the company's own and partner domains, whether the
- * hint is switched on or not. Each once.
+ * Die Domains, gegen die ähnliche geprüft werden (src/lib/lookalike.ts): die der Konten in der
+ * JMAP-Sitzung (alle auf dem eigenen Server) und die eigenen und Partnerdomains der Firma, ob der
+ * Hinweis eingeschaltet ist oder nicht. Jede einmal.
  */
 export const shieldedDomains = (
   hint: Pick<ExternalHint, "domains" | "partners"> | null | undefined,
   own: string[],
 ): string[] => [...new Set([...own, ...(hint?.domains ?? []), ...(hint?.partners ?? [])])];
 
-/** Cheap enough for every line of the list: two cached queries, computed once per change. */
+/** Billig genug für jede Zeile der Liste: zwei gecachte Abfragen, einmal je Änderung gerechnet. */
 export const useShieldedDomains = (): string[] => {
   const { data } = useExternalHint();
   const { data: session } = useSession();
