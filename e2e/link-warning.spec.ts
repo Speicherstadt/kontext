@@ -87,7 +87,7 @@ test.describe("Linkziel und täuschende Links", () => {
       for (const [name, reason] of [
         ["Server", "IP-Adresse"],
         ["Bank", "Vor der Adresse steht ein Name"],
-        ["PayPal", "mischt Schriften"],
+        ["PayPal", "wie andere aussehen"],
       ] as const) {
         await frame.getByRole("link", { name }).click();
         await expect(dialog(page)).toContainText(reason);

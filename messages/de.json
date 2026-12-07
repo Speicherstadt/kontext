@@ -686,7 +686,7 @@
   "mail_link_mismatch": "Der Linktext zeigt {shown}, der Link führt aber woanders hin.",
   "mail_link_credentials": "Vor der Adresse steht ein Name, der eine andere Seite vortäuschen kann.",
   "mail_link_ip": "Der Link führt zu einer IP-Adresse statt zu einem Namen.",
-  "mail_link_script": "Die Adresse mischt Schriften und kann so wie eine andere aussehen.",
+  "mail_link_script": "Die Adresse enthält Buchstaben, die wie andere aussehen, und kann so eine andere vortäuschen.",
   "mail_link_leads_to": "Der Link führt zu",
   "mail_link_cancel": "Abbrechen",
   "mail_link_open_anyway": "Trotzdem öffnen",

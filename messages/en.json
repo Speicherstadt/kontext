@@ -686,7 +686,7 @@
   "mail_link_mismatch": "The link text shows {shown}, but the link leads somewhere else.",
   "mail_link_credentials": "A name before the address can make it look like another site.",
   "mail_link_ip": "The link leads to an IP address instead of a name.",
-  "mail_link_script": "The address mixes scripts and can look like another one.",
+  "mail_link_script": "The address uses letters that look like others and can pass for a different one.",
   "mail_link_leads_to": "The link leads to",
   "mail_link_cancel": "Cancel",
   "mail_link_open_anyway": "Open anyway",
