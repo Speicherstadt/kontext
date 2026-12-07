@@ -603,8 +603,8 @@ license since Stalwart 1.1.1. What Kontext additionally offers with Enterprise (
 the [setup command](#einrichtungsbefehl) has run once more, which gives the role
 `Kontext-Server` the rights for it):
 
-- **Restoring deleted items:** Stalwart keeps what was deleted for good for as many days
-  as Company admin sets under *Backup* (`archiveDeletedItemsFor` in
+- **Restoring deleted items:** Stalwart keeps mails deleted for good for as many days
+  as Company admin sets under *Backup* (`archiveDeletedEmailsFor` in
   Stalwart's *DataRetention*; nothing at the start). Each person gets back their own mails and those of their
   shared mailboxes under *Settings → Deleted items*, Company admin
   those of every employee ([Company admin](company.md#mitarbeiter-und-postfacher)).
@@ -1039,6 +1039,13 @@ docker compose -f deploy/compose.yaml up -d
 Before a Stalwart update to a new major version, read Stalwart's `UPGRADING` notes and
 make a backup first. After every update, run the [setup command](#einrichtungsbefehl) once
 more; it only adds what a new version needs and is still missing.
+
+### Stalwart 1.2.3 { #stalwart-123 }
+
+Raise `STALWART_VERSION=1.2.3` in `deploy/.env` (Quadlet: `Image=…/stalwart:v1.2.3`) together with the
+new Kontext version, not before: Stalwart 1.2.3 renames the setting for how long deleted mails are kept
+(*Backup* in Company admin) from `archiveDeletedItemsFor` to `archiveDeletedEmailsFor`, and only this
+Kontext version uses the new name. Stalwart keeps the stored value; there is nothing else to do.
 
 ### Stalwart 1.2.2 { #stalwart-122 }
 

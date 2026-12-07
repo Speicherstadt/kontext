@@ -7,9 +7,13 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 
 ## Unreleased
 
-- **Upgrade** Stalwart 1.2.1: raise `STALWART_VERSION=1.2.1` in `deploy/.env` (Quadlet:
-  `Image=…/stalwart:v1.2.1`) with this release, then run the setup command once more
-  (installation guide, "Stalwart 1.2.1"). This release needs Stalwart 1.2:
+- **Upgrade** Stalwart 1.2.3: raise `STALWART_VERSION=1.2.3` in `deploy/.env` (Quadlet:
+  `Image=…/stalwart:v1.2.3`) with this release, then run the setup command once more
+  (installation guide, "Stalwart 1.2.1" to "Stalwart 1.2.3"). This release needs Stalwart 1.2:
+  - Storage ring and deleted items follow Stalwart 1.2.3: `Quota/get` asks with the mail
+    capability (without it 1.2.3 lists no quota and the ring stayed empty), and the retention of
+    deleted mails under *Backup* is `archiveDeletedEmailsFor`, as 1.2.3 renamed
+    `archiveDeletedItemsFor`.
   - Rules with an out-of-office reply: Stalwart 1.2 keeps the reply in a script named `managed`
     instead of `vacation` and writes a reply that is off as `if false`; the rules script now
     includes `managed`, and VacationResponse keeps whether the reply is on. A reply switched on

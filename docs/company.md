@@ -144,7 +144,7 @@ Stalwart's admin interface and without IT skills.
   sample event before it applies; “Use Stalwart's template” deletes your own again. With
   Community the entry is missing ([how it works](architecture.md#logo-und-vorlagen)).
 - **Deleted items** (only with Stalwart Enterprise): under *Backup* the
-  company admin sets how many days Stalwart keeps permanently deleted items – 0 (as it is at
+  company admin sets how many days Stalwart keeps permanently deleted mails – 0 (as it is at
   first) keeps nothing; the duration applies to what is deleted from then on. For that long each
   person gets their mails back themselves under *Settings → Deleted items*
   ([Mail](mail.md#ordnen-und-finden)). On an employee's entry and on every shared

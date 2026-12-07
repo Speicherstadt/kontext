@@ -449,10 +449,12 @@ with its own API key and allows only what the company admin needs.
   sends a mail every time the condition holds (`crates/common/src/enterprise/alerts.rs`).
 - **Deleted items** (Enterprise only): Stalwart keeps permanently deleted items as
   `x:ArchivedItem` (variants Email, FileNode, CalendarEvent, ContactCard, SieveScript;
-  `crates/registry/src/schema/structs.rs`), for as long as `archiveDeletedItemsFor` of the singleton
-  `x:DataRetention` says (milliseconds, nothing without a value; `crates/common/src/enterprise/config.rs`).
-  In 1.1 Stalwart only archives mails (`crates/services/src/index_queue/index.rs`) and only restores
-  mails, into the inbox (`crates/services/src/task_manager/tasks/restore_item.rs`).
+  `crates/registry/src/schema/structs.rs`). Mails are kept for as long as `archiveDeletedEmailsFor` of the
+  singleton `x:DataRetention` says (milliseconds, nothing without a value;
+  `crates/common/src/enterprise/config.rs`; until Stalwart 1.2.2 `archiveDeletedItemsFor`) and are restored
+  into the inbox. Since 1.2.3 Stalwart also archives and restores the other kinds, each with its own setting
+  (`archiveDeletedEventsFor` and so on, `crates/services/src/task_manager/tasks/restore_item.rs`); Kontext
+  only sets the one for mails.
   Restoring is `x:ArchivedItem/set` with `status: "requestRestore"`: Stalwart removes the
   entry and schedules the task; `destroy` deletes permanently
   (`crates/jmap/src/registry/mapping/archived_item.rs`). Users' OAuth scopes do not include
@@ -1897,7 +1899,8 @@ This is remembered in the browser, per device.
 ## Storage { #speicherplatz }
 
 The ring around your own picture (sidebar, on the phone the tab bar) shows the storage of your own mailbox
-from `Quota/get` (RFC 9425, `octets`): yellow from 80 %, red from 95 % (`src/lib/storage.ts`); the tooltip
+from `Quota/get` (RFC 9425, `octets`; with the mail capability in `using`, without which Stalwart 1.2.3 lists
+no quota): yellow from 80 %, red from 95 % (`src/lib/storage.ts`); the tooltip
 and the user menu give the numbers. Shared mailboxes have their own quota; it is shown as a bar at the bottom
 of their folder list. The test data gives every user 5 GB.
 
