@@ -49,6 +49,12 @@ describe("impersonatedColleague", () => {
       expect(check(name, "jw.chef@freemail.example")).toEqual(JONAS);
   });
 
+  it("sees through invisible characters in the name (zero-width space, soft hyphen, word joiner)", () => {
+    // Die Liste zeigt jeden dieser Namen als „Jonas Weber“.
+    for (const name of ["Jo\u200Bnas Weber", "Jo\u00ADnas Weber", "Jonas We\u2060ber"])
+      expect(check(name, "jw.chef@freemail.example")).toEqual(JONAS);
+  });
+
   it("finds a colleague's address used as the name", () => {
     expect(check("jonas@weber-haustechnik.test", "x@example.net")).toEqual(JONAS);
     expect(check("Jonas Weber (JONAS@weber-haustechnik.test)", "x@example.net")).toEqual(JONAS);
