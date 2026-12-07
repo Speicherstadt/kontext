@@ -205,6 +205,123 @@ test.describe("Linkziel und täuschende Links", () => {
     }
   });
 
+  test("fragt auch bei Text, den Schriftgröße 0 oder SVG versteckt", async ({ page, context }) => {
+    const subject = unique("Ihr Konto");
+    const opened = await answerLinks(context);
+    try {
+      // Seen is only "https://www.rheinbank.example"; the hidden rest makes it evil.example's own.
+      const frame = await openMail(
+        page,
+        subject,
+        `<p><a href="https://evil.example/">https://www.rheinbank.example<span style="font-size:0">.evil.example</span></a></p>` +
+          `<svg width="320" height="40"><a href="https://evil.example/"><text x="0" y="24">https://www.rheinbank.example</text>` +
+          `<text style="display:none">.evil.example</text></a></svg>`,
+      );
+      for (const link of [
+        frame.getByRole("paragraph").getByRole("link"),
+        frame.locator("svg text").first(),
+      ]) {
+        await link.click();
+        await expect(dialog(page)).toContainText("Der Linktext zeigt www.rheinbank.example");
+        await dialog(page).getByRole("button", { name: "Abbrechen" }).click();
+        await expect(dialog(page)).toBeHidden();
+      }
+      expect(opened).toEqual([]);
+    } finally {
+      await removeMails("jonas", "jonas", [subject]);
+    }
+  });
+
+  test("markiert auch einen Link, der beim Laden zugeklappt ist", async ({ page }) => {
+    const subject = unique("Ihr Konto");
+    try {
+      const frame = await openMail(
+        page,
+        subject,
+        `<details><summary>Details</summary><p><a href="https://b.example/login">https://a.example</a></p></details>`,
+      );
+      await frame.getByText("Details").click();
+      const link = frame.getByRole("link", { name: "https://a.example" });
+      await expect(link).toBeVisible();
+      await expect(link).toHaveCSS("text-decoration-style", "dashed");
+    } finally {
+      await removeMails("jonas", "jonas", [subject]);
+    }
+  });
+
+  test("zeigt die Markierung auch auf einem Knopf aus inline-block", async ({ page }) => {
+    const subject = unique("Ihr Konto");
+    try {
+      // The usual button of a mail; text-decoration does not reach into an inline-block.
+      const frame = await openMail(
+        page,
+        subject,
+        `<p><a href="http://192.0.2.10/"><span style="display:inline-block;padding:8px 16px;background:#1d4ed8;color:#ffffff;font-size:16px">Jetzt anmelden</span></a></p>`,
+      );
+      const button = frame.getByText("Jetzt anmelden");
+      await expect(button).toBeVisible();
+      const shot = (await button.screenshot()).toString("base64");
+      // Pixels in --danger (#b91c1c, light theme): the dashed line under the text.
+      const red = await page.evaluate(async (png) => {
+        const image = new Image();
+        image.src = `data:image/png;base64,${png}`;
+        await image.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = image.width;
+        canvas.height = image.height;
+        const context = canvas.getContext("2d");
+        if (!context) return -1;
+        context.drawImage(image, 0, 0);
+        const { data } = context.getImageData(0, 0, image.width, image.height);
+        let count = 0;
+        for (let index = 0; index < data.length; index += 4)
+          if (
+            (data[index] ?? 0) > 150 &&
+            (data[index + 1] ?? 0) < 80 &&
+            (data[index + 2] ?? 0) < 80
+          )
+            count++;
+        return count;
+      }, shot);
+      expect(red).toBeGreaterThan(10);
+    } finally {
+      await removeMails("jonas", "jonas", [subject]);
+    }
+  });
+
+  test("zeigt in der Statuszeile das Ende eines langen Hosts auch mit Warnzeichen", async ({
+    page,
+  }) => {
+    const subject = unique("Ihr Konto");
+    const longHost =
+      "www.rheinbank.example.sicherheit-und-kundenservice-verifizierung.konto-pruefung.example";
+    try {
+      const frame = await openMail(
+        page,
+        subject,
+        `<p><a href="https://${longHost}/login">https://www.rheinbank.example</a></p>`,
+      );
+      await page.setViewportSize({ width: 900, height: 800 });
+      await frame.getByRole("link", { name: "https://www.rheinbank.example" }).hover();
+      const host = page.getByText(longHost, { exact: true });
+      await expect(host).toBeVisible();
+      const end = await host.evaluate((element) => {
+        // The last letter of the host lies within the line's visible box.
+        const text = element.firstChild as Text;
+        const range = document.createRange();
+        range.setStart(text, text.length - 1);
+        range.setEnd(text, text.length);
+        const letter = range.getBoundingClientRect();
+        const line = element.closest("[aria-hidden]") as HTMLElement;
+        const box = line.getBoundingClientRect();
+        return letter.right <= box.left + line.clientLeft + line.clientWidth + 0.5;
+      });
+      expect(end).toBe(true);
+    } finally {
+      await removeMails("jonas", "jonas", [subject]);
+    }
+  });
+
   test("lässt die Mail beim Weiterleiten unverändert", async ({ page }) => {
     const subject = unique("Kontoauszug");
     try {

@@ -68,6 +68,12 @@ describe("displayHost", () => {
     expect(displayHost("xn--80aunf.com")).toEqual({ host: "парк.com", safe: true });
   });
 
+  it("allows no TLD for a script whose list has none, not even the empty one of a trailing dot", () => {
+    // Malayalam "ടഠ" looks Latin; Chromium allowlists no ccTLD for the Indic scripts.
+    expect(displayHost("xn--lwcc.com").safe).toBe(false);
+    expect(displayHost("xn--lwcc.com.").safe).toBe(false);
+  });
+
   it("keeps the ASCII form for a Katakana middle dot outside Japanese (Chromium)", () => {
     // "www・paypal.com": U+30FB is XID_Continue, but reads as a dot between Latin letters.
     expect(displayHost("xn--wwwpaypal-dl5h.com").safe).toBe(false);
