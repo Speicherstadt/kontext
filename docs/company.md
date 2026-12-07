@@ -75,7 +75,8 @@ Stalwart's admin interface and without IT skills.
 - **External recipients** (“External” notice, off until turned on): mails from outside carry
   the “External” tag, and before sending or inviting outside Kontext asks once
   ([Mail](mail.md#schreiben)). Your own domains count as internal, and so do the **Partner domains**
-  entered here (one per line, for example the tax advisor's office).
+  entered here (one per line, for example the tax advisor's office). Mails from domains that only look like one of
+  these warn even while the notice is off ([Lookalike domains](mail.md#sicherheit)).
 - **Report phishing** under *Settings → Company → Email security*: an address, for example that
   of your own IT or the IT service provider. Once it is entered, every mail has **Report as phishing** under
   “More actions”: Kontext sends the mail as an attachment (.eml, with all
