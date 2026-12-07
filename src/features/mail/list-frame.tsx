@@ -14,8 +14,10 @@ import { DeviceOffer } from "@/features/notifications/device-offer";
 import { usePhotoOf } from "@/features/photos/queries";
 import type { EmailSummary } from "@/jmap/types";
 import { cn } from "@/lib/cn";
+import { listedMail } from "@/lib/first-contact";
 import { addressBadge } from "@/lib/own-addresses";
 import { pickKey } from "@/lib/selection";
+import { useFirstContacts } from "@/mail-core/first-contact";
 import { useOwnAddresses } from "@/mail-core/own-addresses";
 import { useThreadView } from "@/mail-core/thread-view";
 import { m } from "@/paraglide/messages";
@@ -231,7 +233,7 @@ type RowsProps = {
 
 /**
  * What each row shows besides its mail: answers, conversations, photos, shared, the own address it
- * went to; and swiping.
+ * went to, a first contact; and swiping.
  */
 const useRowInfo = (rows: Row[], accountOf: (row: Row) => string, folderId?: string) => {
   const grouped = useThreadView();
@@ -245,13 +247,14 @@ const useRowInfo = (rows: Row[], accountOf: (row: Row) => string, folderId?: str
       .filter((account) => account.isPersonal)
       .map((account) => account.id),
   );
-  return { swipe, answers, groups, photoOf, personal, addressesOf: ownAddresses.of };
+  const firstContacts = useFirstContacts(rows.map((row) => listedMail(accountOf(row), row.email)));
+  return { swipe, answers, groups, photoOf, personal, addressesOf: ownAddresses.of, firstContacts };
 };
 
 /** The rows the virtualizer shows, each with its heading where a part of the list begins. */
 const ListRows = ({ props, picks, showBar, virtualizer, accountOf, info, menuFor }: RowsProps) => {
   const { rows, title, search, dragMail } = props;
-  const { swipe, answers, groups, photoOf, personal, addressesOf } = info;
+  const { swipe, answers, groups, photoOf, personal, addressesOf, firstContacts } = info;
   return (
     <ul
       aria-label={title}
@@ -289,6 +292,7 @@ const ListRows = ({ props, picks, showBar, virtualizer, accountOf, info, menuFor
               addressedTo={
                 props.showRecipient ? null : addressBadge(row.email, addressesOf(accountOf(row)))
               }
+              firstContact={firstContacts.has(key)}
               photoOf={photoOf}
               onSwipe={(action) => swipe(accountOf(row), row.email, action, groups.get(key))}
               menu={menuFor(row)}

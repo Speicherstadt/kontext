@@ -371,6 +371,16 @@ A sender is verified if DMARC passed or SPF or DKIM passed for its domain (also
 subdomain, RFC 7489 §3.1). An SPF “softfail” alone does not warn, because forwarded mails
 often have it; “not set up” is common for small companies and only appears in the details.
 
+“First contact” (`src/lib/first-contact.ts`) uses the same header: only a mail with
+`Authentication-Results` on top, from no colleague (principal), own address or contact, can be
+one. For each such sender on a page of the list the app asks once whether the account has an
+older mail from or to the address: an `Email/query` with `from`/`to`/`cc`/`bcc` and `before`,
+`limit: 1` (RFC 8621 §4.4), about the sender's oldest mail on the page. The rows ask together
+(`src/lib/batched.ts`), so a page costs one request (more only past Stalwart's 16 calls per
+request), and the answers are cached per account, address and date; the reading pane reuses them.
+Stalwart answers `from` and `to` from its full-text index, which it fills in the background: a
+reply sent seconds ago may not count yet.
+
 “Mark as spam” (`!`) moves the mail to the spam folder and sets `$junk`, “Not spam”
 brings it back to the inbox and sets `$notjunk` (IANA keywords, RFC 8621 §2). Stalwart learns
 from both, from the move and from the keyword (`crates/jmap/src/email/set.rs`).

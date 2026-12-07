@@ -24,6 +24,7 @@ import { m } from "@/paraglide/messages";
 import { CategoryChips } from "../categories/category-chips";
 import { AssignmentChip } from "./assignment";
 import { ExternalMark } from "./external-mark";
+import { FirstContactMark } from "./first-contact-mark";
 import type { Row } from "./list-frame";
 import type { Answer, Group } from "./use-thread-info";
 
@@ -214,12 +215,13 @@ const Preview = ({ row, openedPreview }: { row: Row; openedPreview?: string | nu
   );
 };
 
-/** The third line: place, timing, answered, task, categories and the preview. */
+/** The third line: place, the sender's marks, timing, answered, task, categories and the preview. */
 export const MarksLine = ({
   row,
   answer,
   shared,
   addressedTo,
+  firstContact,
   hasTask,
   categories,
   openedPreview,
@@ -228,6 +230,7 @@ export const MarksLine = ({
   answer?: Answer;
   shared: boolean;
   addressedTo?: string | null;
+  firstContact?: boolean;
   hasTask: boolean;
   categories: Category[];
   openedPreview?: string | null;
@@ -236,6 +239,7 @@ export const MarksLine = ({
   <span className="flex min-w-0 items-center gap-1.5 overflow-hidden text-[13px] text-muted">
     {/* Zuerst: Eine Warnung zum Absender darf nicht das sein, was abgeschnitten wird. */}
     <ExternalMark address={row.email.from?.[0]?.email} />
+    {firstContact ? <FirstContactMark /> : null}
     <Place row={row} />
     {addressedTo ? <AddressedBadge address={addressedTo} /> : null}
     <Timing sendAt={row.sendAt} snoozedUntil={row.snoozedUntil} />

@@ -1587,6 +1587,8 @@
   "mail_quote_hide": "Hide quoted text",
   "mail_answered": "Replied",
   "mail_answered_by": "Replied by {name}, {when}",
+  "mail_first_contact": "First contact",
+  "mail_first_contact_title": "No mails with this address so far",
   "mail_thread_count": "{count} emails in this conversation",
   "settings_mail_list": "Mail",
   "settings_threads": "Group emails into conversations",
