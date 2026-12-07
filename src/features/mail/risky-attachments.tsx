@@ -5,15 +5,22 @@
  * neither. A ZIP file is fetched to read its table of contents.
  */
 import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
-import { TriangleAlert } from "lucide-react";
+import { ShieldAlert } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useClient } from "@/auth/auth";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
 import type { JmapClient } from "@/jmap/client";
 import type { BodyPart } from "@/jmap/types";
-import { fileRisk, needsZipCheck, type RiskReason, zipRisk } from "@/lib/risky-attachment";
+import {
+  fileRisk,
+  needsZipCheck,
+  type RiskReason,
+  shownName,
+  zipRisk,
+} from "@/lib/risky-attachment";
 import { m } from "@/paraglide/messages";
+import { attachmentBlobQuery } from "./attachment-blob";
 
 const REASON: Record<RiskReason, () => string> = {
   program: m.mail_risky_program,
@@ -29,12 +36,18 @@ const REASON: Record<RiskReason, () => string> = {
   unreadableArchive: m.mail_risky_unreadable_archive,
 };
 
-const riskQuery = (client: JmapClient, accountId: string, part: BodyPart) => ({
+const riskQuery = (
+  queryClient: QueryClient,
+  client: JmapClient,
+  accountId: string,
+  part: BodyPart,
+) => ({
   queryKey: [accountId, "attachment-risk", part.blobId],
   queryFn: async (): Promise<RiskReason | null> => {
     const risk = fileRisk(part.type, part.name);
     if (risk || !part.blobId || !needsZipCheck(part.type, part.name, part.size)) return risk;
-    const file = await client.download(accountId, part.blobId, part.name ?? "anhang", part.type);
+    // The same cache as the download: the ZIP file is fetched once.
+    const file = await queryClient.fetchQuery(attachmentBlobQuery(client, accountId, part));
     return zipRisk(new Uint8Array(await file.arrayBuffer()));
   },
   staleTime: Number.POSITIVE_INFINITY,
@@ -48,7 +61,11 @@ export const useAttachmentRisk = (
   fromOutside: boolean,
 ): RiskReason | null => {
   const client = useClient();
-  const query = useQuery({ ...riskQuery(client, accountId, part), enabled: fromOutside });
+  const queryClient = useQueryClient();
+  const query = useQuery({
+    ...riskQuery(queryClient, client, accountId, part),
+    enabled: fromOutside,
+  });
   return (fromOutside && query.data) || null;
 };
 
@@ -62,21 +79,21 @@ const riskyFiles = async (
   parts: BodyPart[],
 ): Promise<RiskyFile[]> => {
   const reasons = await Promise.all(
-    parts.map((part) => queryClient.fetchQuery(riskQuery(client, accountId, part))),
+    parts.map((part) => queryClient.fetchQuery(riskQuery(queryClient, client, accountId, part))),
   );
   return parts.flatMap((part, index) => {
     const reason = reasons[index];
-    return reason ? [{ name: part.name ?? part.type, reason }] : [];
+    return reason ? [{ name: shownName(part.name ?? part.type), reason }] : [];
   });
 };
 
 /** Below name and size, across the card: the reason wraps instead of being cut off. */
-export const RiskyHint = ({ reason }: { reason: RiskReason }) => (
+export const RiskyHint = ({ id, reason }: { id: string; reason: RiskReason }) => (
   <p
-    title={m.mail_risky_title()}
+    id={id}
     className="m-0 flex items-start gap-1.5 border-t border-border bg-danger/10 px-2.5 py-1.5 text-[11px] leading-snug font-medium text-danger"
   >
-    <TriangleAlert size={12} className="mt-px shrink-0" aria-hidden="true" />
+    <ShieldAlert size={12} className="mt-px shrink-0" aria-hidden="true" />
     {m.mail_risky_hint({ reason: REASON[reason]() })}
   </p>
 );
@@ -109,13 +126,14 @@ export const useRiskyDownloads = (
     <Dialog
       open={asking !== null}
       onOpenChange={(open) => (open ? undefined : close(false))}
-      title={m.mail_risky_ask()}
+      title={(asking?.files.length ?? 0) > 1 ? m.mail_risky_ask_many() : m.mail_risky_ask()}
       description={m.mail_risky_ask_hint()}
     >
       <ul className="m-0 flex list-none flex-col gap-1 p-0 text-[13px]">
         {asking?.files.map((file) => (
           <li key={`${file.name}:${file.reason}`} className="flex min-w-0 flex-col">
-            <span className="truncate font-medium">{file.name}</span>
+            {/* Wrapped, not cut off: the end of the name is what matters. */}
+            <span className="font-medium break-all">{file.name}</span>
             <span className="text-danger">{REASON[file.reason]()}</span>
           </li>
         ))}

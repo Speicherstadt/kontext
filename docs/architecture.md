@@ -1761,9 +1761,13 @@ extension (`rechnung.pdf.exe`); characters that change the direction of text (U+
 controls of UAX #9); a declared type that does not fit `pdf` or `txt`, as Stalwart's
 `MIME_BAD_ATTACHMENT` does. A ZIP file up to 25 MB is fetched and only its central directory is read
 (`src/lib/zip-listing.ts`, APPNOTE.TXT 4.3.12 and 4.3.16): every offset is checked against the file's
-length, at most 10,000 entries, no ZIP64. It is risky when an entry is encrypted (general purpose
+length, the entries must fill the directory exactly, at most 10,000 entries, no ZIP64. Names are
+read as unpackers and Windows save them: up to a NUL byte, with dots and spaces at the end dropped,
+and an Info-ZIP Unicode Path (APPNOTE 4.6.9) counts as a name of its own. A name with direction
+controls is shown with them spelled out (`⟨U+202E⟩`). It is risky when an entry is encrypted (general purpose
 bit 0), risky by its name or another archive, or when the directory cannot be read. Larger ZIP
-files and other archives are not opened.
+files and other archives are not opened, nor are the attachments of encrypted or S/MIME-wrapped
+mails, which the cards of `src/features/pgp/` show.
 
 Stalwart has no built-in virus scanner; one can be attached through a milter or an MTA hook
 ([data.rs](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/smtp/src/inbound/data.rs#L665-L683)).

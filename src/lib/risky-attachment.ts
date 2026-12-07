@@ -60,6 +60,16 @@ const KNOWN_TYPES: Record<string, string[]> = {
  */
 const DIRECTION_CONTROLS = /[؜‎‏‪-‮⁦-⁩]/;
 
+/**
+ * A name to show: each direction control as "⟨U+202E⟩", so the name reads as it is stored and
+ * not as the sender wants it seen ("Rechnung⟨U+202E⟩fdp.exe", not "Rechnungexe.pdf").
+ */
+export const shownName = (name: string): string =>
+  name.replace(
+    new RegExp(DIRECTION_CONTROLS.source, "g"),
+    (char) => `⟨U+${char.charCodeAt(0).toString(16).toUpperCase().padStart(4, "0")}⟩`,
+  );
+
 const OCTETS = "application/octet-stream";
 
 const baseType = (type: string) => (type.split(";")[0] ?? "").trim().toLowerCase();

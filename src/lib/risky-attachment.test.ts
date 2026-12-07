@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { fileRisk, needsZipCheck, ZIP_CHECK_LIMIT, zipRisk } from "./risky-attachment";
+import { fileRisk, needsZipCheck, shownName, ZIP_CHECK_LIMIT, zipRisk } from "./risky-attachment";
 import { zipStored } from "./zip";
 
 const fixture = (name: string) =>
@@ -96,5 +96,13 @@ describe("zipRisk", () => {
   it("leaves an archive of documents alone", () => {
     expect(zipRisk(fixture("pdfs.zip"))).toBeNull();
     expect(zipRisk(zipOf("Fotos/", "Fotos/Bad.jpg", "Aufmaß.v2/Liste.xlsx"))).toBeNull();
+  });
+});
+
+describe("shownName", () => {
+  it("shows direction controls instead of letting them turn the name around", () => {
+    expect(shownName("Rechnung\u202Efdp.exe")).toBe("Rechnung⟨U+202E⟩fdp.exe");
+    expect(shownName("a\u2066b\u200Fc")).toBe("a⟨U+2066⟩b⟨U+200F⟩c");
+    expect(shownName("Angebot.pdf")).toBe("Angebot.pdf");
   });
 });

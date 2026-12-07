@@ -347,7 +347,8 @@ IMAP and SMTP.
   a ZIP file that is encrypted, holds such a file or another archive, or cannot be read. Before the
   download Kontext asks once, with “Cancel” as the default; “Download all” asks once for all of
   them. Nothing is blocked: an installer from a supplier still arrives. Mails from colleagues get no
-  warning. Kontext scans for no viruses; that is set up on the mail server. What Stalwart checks:
+  warning, and neither do attachments of encrypted or S/MIME-wrapped mails. Kontext scans for no
+  viruses; that is set up on the mail server. What Stalwart checks:
   [Architecture → Attachments](architecture.md#riskante-anhange).
 
   ![Red line “Risky: Program with disguised extension” on the card of Rechnung.pdf.exe](screenshots/risky-attachment.png)

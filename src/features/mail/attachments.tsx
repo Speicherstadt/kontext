@@ -5,7 +5,7 @@
  * app's rights as a blob: page) is only downloaded. In a mail from outside, risky files carry a
  * warning and ask before the download (risky-attachments.tsx).
  */
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CalendarDays,
   Contact,
@@ -18,7 +18,7 @@ import {
   type LucideIcon,
   Presentation,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useClient } from "@/auth/auth";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
@@ -34,9 +34,11 @@ import { cn } from "@/lib/cn";
 import { safeFileName, subjectFileName } from "@/lib/compose";
 import { downloadBlob } from "@/lib/download";
 import { formatSize } from "@/lib/format";
+import { shownName } from "@/lib/risky-attachment";
 import { asViewable, imageUrl, releaseImageUrl } from "@/lib/safe-blob";
 import { uniqueNames, zipStored } from "@/lib/zip";
 import { m } from "@/paraglide/messages";
+import { attachmentBlobQuery } from "./attachment-blob";
 import { renderPdfThumbnail } from "./pdf-thumbnail";
 import { RiskyHint, useAttachmentRisk, useRiskyDownloads } from "./risky-attachments";
 import { useUnpackedAttachments } from "./winmail";
@@ -85,13 +87,9 @@ const useImageUrl = (blob: Blob | undefined): string | undefined => {
 
 const useAttachment = (accountId: string, part: BodyPart, kind: AttachmentKind) => {
   const client = useClient();
+  const queryClient = useQueryClient();
   const preview = Boolean(part.blobId) && hasThumbnail(kind, part.size);
-  const file = useQuery({
-    queryKey: [accountId, "blob", part.blobId],
-    queryFn: () => client.download(accountId, part.blobId!, part.name ?? "anhang", part.type),
-    enabled: preview,
-    staleTime: Number.POSITIVE_INFINITY,
-  });
+  const file = useQuery({ ...attachmentBlobQuery(client, accountId, part), enabled: preview });
   const thumbnail = useQuery({
     queryKey: [accountId, "thumbnail", part.blobId],
     queryFn: () =>
@@ -102,9 +100,8 @@ const useAttachment = (accountId: string, part: BodyPart, kind: AttachmentKind) 
     staleTime: Number.POSITIVE_INFINITY,
     retry: false,
   });
-  /** The whole file: from the cache if the thumbnail already fetched it. */
-  const fetchFile = () =>
-    file.data ?? client.download(accountId, part.blobId!, part.name ?? "anhang", part.type);
+  /** The whole file: from the cache if the thumbnail or the look into a ZIP fetched it. */
+  const fetchFile = () => queryClient.fetchQuery(attachmentBlobQuery(client, accountId, part));
   return {
     thumbnailUrl: useImageUrl(thumbnail.data),
     loading: preview && !thumbnail.isError && !thumbnail.data,
@@ -125,10 +122,13 @@ const AttachmentCard = ({ accountId, part, fromOutside, allow }: CardProps) => {
   const toast = useToast();
   const kind = attachmentKind(part.type, part.name);
   const { icon: Icon, tone } = LOOK[kind];
-  const name = part.name ?? part.type;
+  // Direction controls shown as such: the name as it is, not as the sender wants it read.
+  const name = shownName(part.name ?? part.type);
   const extension = extensionOf(part.name) || part.type.split("/").pop() || "";
   const { thumbnailUrl, loading, cached, fetchFile } = useAttachment(accountId, part, kind);
   const risk = useAttachmentRisk(accountId, part, fromOutside);
+  const hintId = useId();
+  const describedBy = risk ? hintId : undefined;
 
   const download = async () => {
     try {
@@ -156,6 +156,7 @@ const AttachmentCard = ({ accountId, part, fromOutside, allow }: CardProps) => {
         type="button"
         onClick={view}
         aria-label={m.mail_attachment_view({ name })}
+        aria-describedby={describedBy}
         className="relative block aspect-[4/3] w-full overflow-hidden border-b border-border bg-subtle"
       >
         {thumbnailUrl ? (
@@ -205,7 +206,7 @@ const AttachmentCard = ({ accountId, part, fromOutside, allow }: CardProps) => {
         {part.blobId ? (
           <SaveToDocuments
             accountId={accountId}
-            attachment={{ blobId: part.blobId, name, type: part.type }}
+            attachment={{ blobId: part.blobId, name: part.name ?? part.type, type: part.type }}
           />
         ) : null}
         <Button
@@ -213,12 +214,13 @@ const AttachmentCard = ({ accountId, part, fromOutside, allow }: CardProps) => {
           size="iconSm"
           onClick={() => void download()}
           aria-label={m.mail_download({ name })}
+          aria-describedby={describedBy}
           title={m.mail_download({ name })}
         >
           <Download size={16} />
         </Button>
       </div>
-      {risk ? <RiskyHint reason={risk} /> : null}
+      {risk ? <RiskyHint id={hintId} reason={risk} /> : null}
     </li>
   );
 };
