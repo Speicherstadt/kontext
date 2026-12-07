@@ -79,10 +79,19 @@ const ALLOWED_MIXES = [
   ["Latin", "Han", "Hangul"],
 ];
 
+/**
+ * The identifier profile every restriction level presupposes (UTS #39, 5.2: a character outside
+ * it makes a string "Unrestricted"), here UAX #31's XID_Continue and the hyphen of host names.
+ * Keeps out symbols UTS #46 lets into a host (NV8) that read as something else: U+2215 DIVISION
+ * SLASH would show "sparkasse.de∕login.evil.net" as a path on sparkasse.de.
+ */
+const IDENTIFIER = /^[\p{XID_Continue}-]*$/u;
+
 const scriptsOf = (char: string): string[] =>
   SCRIPTS.filter(({ pattern }) => pattern.test(char)).map(({ name }) => name);
 
 const highlyRestrictive = (label: string): boolean => {
+  if (!IDENTIFIER.test(label)) return false;
   const chars = [...label].filter((char) => !ANY_SCRIPT.test(char)).map(scriptsOf);
   if (chars.some((scripts) => scripts.length === 0)) return false;
   const covered = (allowed: string[]) =>
