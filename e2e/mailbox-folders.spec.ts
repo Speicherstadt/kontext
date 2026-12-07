@@ -4,8 +4,8 @@
  */
 import { expect, type Page, test } from "@playwright/test";
 import {
-  address,
   addMail,
+  address,
   jmapAs,
   login,
   mailboxAccountId,
@@ -17,8 +17,7 @@ import {
 const INFO = address("info");
 
 const mailboxes = (page: Page) => page.getByRole("navigation", { name: "Postfächer" });
-const fold = (page: Page) =>
-  mailboxes(page).getByRole("button", { name: INFO, exact: true });
+const fold = (page: Page) => mailboxes(page).getByRole("button", { name: INFO, exact: true });
 
 /** Deletes a folder of info@ made by a test. */
 const removeInfoFolder = async (name: string) => {
@@ -83,7 +82,13 @@ test.describe("Ordner aller Postfächer in der Seitenleiste", () => {
     const folder = unique("Ausschreibungen");
     try {
       await fold(page).click();
-      await mailboxes(page).getByRole("button", { name: `Ordner anlegen in ${INFO}` }).click();
+      // On a desktop the "+" shows while the row is hovered.
+      await mailboxes(page)
+        .getByRole("link", { name: /^info@/ })
+        .hover();
+      await mailboxes(page)
+        .getByRole("button", { name: `Ordner anlegen in ${INFO}` })
+        .click();
       await page.getByLabel("Name des Ordners").fill(folder);
       await page.getByRole("dialog").getByRole("button", { name: "Ordner anlegen" }).click();
       await expect(mailboxes(page).getByRole("link", { name: folder })).toBeVisible();

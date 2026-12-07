@@ -242,13 +242,24 @@ export const FolderNav = ({
 );
 
 /** The "+" for a new folder, in the own folders' heading and on an unfolded shared mailbox. */
-export const NewFolderButton = ({ label, onClick }: { label: string; onClick: () => void }) => (
+export const NewFolderButton = ({
+  label,
+  onClick,
+  className,
+}: {
+  label: string;
+  onClick: () => void;
+  className?: string;
+}) => (
   <Tooltip label={label}>
     <button
       type="button"
       aria-label={label}
       onClick={onClick}
-      className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg"
+      className={cn(
+        "flex size-6 shrink-0 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg",
+        className,
+      )}
     >
       <Plus size={16} />
     </button>

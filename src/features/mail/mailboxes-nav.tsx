@@ -127,7 +127,7 @@ export const SharedMailboxNav = ({
   const folders = { accountId: account.id, mailbox, mailboxes, dropTarget, indent: 1 };
   return (
     <div className="flex flex-col gap-px">
-      <div className="flex items-center">
+      <div className="group/mailbox flex items-center">
         <Tooltip label={mailboxNotice(account)} side="right">
           <Link
             to="/mail/$accountId/$mailboxId"
@@ -143,7 +143,12 @@ export const SharedMailboxNav = ({
           </Link>
         </Tooltip>
         {open ? (
-          <NewFolderButton label={m.mail_new_folder_in({ name: label })} onClick={onNewFolder} />
+          <NewFolderButton
+            label={m.mail_new_folder_in({ name: label })}
+            onClick={onNewFolder}
+            // On a desktop only on hover or focus, so the address keeps its room; on a phone always.
+            className="md:hidden md:group-focus-within/mailbox:flex md:group-hover/mailbox:flex"
+          />
         ) : null}
         <FoldButton open={open} label={label} onClick={() => unfolded.set(account.id, !open)} />
       </div>
