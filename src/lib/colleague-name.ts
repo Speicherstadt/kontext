@@ -43,8 +43,8 @@ const ADDRESS = /[^\s<>()[\]"',;:]+@[^\s<>()[\]"',;:]+/g;
 
 /**
  * Der Kollege, dessen Name (mindestens zwei Wörter, „Max“ allein passt auf zu viele) oder Adresse
- * im Anzeigenamen steht, während die Adresse fremd ist: weder seine noch eine unter den eigenen
- * Domains, unter denen auch die Aliase liegen, die JMAP nicht nennt.
+ * im Anzeigenamen steht, beides auch aus Homoglyphen, während die Adresse fremd ist: weder seine
+ * noch eine unter den eigenen Domains, unter denen auch die Aliase liegen, die JMAP nicht nennt.
  */
 export const impersonatedColleague = (
   from: EmailAddress | undefined,
@@ -59,7 +59,7 @@ export const impersonatedColleague = (
   return colleagues.find(
     (colleague) =>
       !sameAddress(colleague.email, from.email) &&
-      (named.some((address) => sameAddress(address, colleague.email)) ||
+      (named.some((address) => skeleton(address) === skeleton(colleague.email)) ||
         (nameKey(colleague.name).includes(" ") && nameKey(colleague.name) === key)),
   );
 };
