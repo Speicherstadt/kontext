@@ -23,7 +23,6 @@ export const MailBody = ({ accountId, email }: { accountId: string; email: Email
   const { sender, state, loadNow, allowRemote, load } = useRemoteImages(email);
   const cidUrls = useInlineImages(accountId, email);
   const [frame, height] = useFittedFrame(120);
-  const links = useLinkGuard(frame);
 
   // The quoted original below a reply is folded; the earlier mails stand above (conversation.tsx).
   const [showQuote, setShowQuote] = useState(false);
@@ -48,6 +47,7 @@ export const MailBody = ({ accountId, email }: { accountId: string; email: Email
   }, [email, allowRemote, cidUrls, showQuote, dark]);
 
   const document = useMemo(() => mailDocument(html, dark, allowRemote), [html, dark, allowRemote]);
+  const links = useLinkGuard(frame, document);
 
   return (
     <div className="flex flex-col gap-3">

@@ -23,9 +23,7 @@ const linkOf = (event: Event): Element | null =>
  */
 const hrefOf = (link: Element): string => {
   const href =
-    link.getAttribute("href") ??
-    link.getAttributeNS("http://www.w3.org/1999/xlink", "href") ??
-    "";
+    link.getAttribute("href") ?? link.getAttributeNS("http://www.w3.org/1999/xlink", "href") ?? "";
   try {
     return new URL(href, link.baseURI).href;
   } catch {
@@ -43,8 +41,12 @@ const watchLinks = (
   show: (target: LinkTarget | null) => void,
   ask: (pending: Pending) => void,
 ) => {
-  for (const link of document.querySelectorAll(LINKS))
-    link.toggleAttribute(LINK_WARNING, Boolean(targetOf(link)?.warning));
+  const mark = () => {
+    for (const link of document.querySelectorAll(LINKS))
+      link.toggleAttribute(LINK_WARNING, Boolean(targetOf(link)?.warning));
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mark);
+  else mark();
   // A finger has no hover; a tap on a link would leave the line standing.
   document.addEventListener("pointerover", (event) => {
     if (event.pointerType === "touch") return;
@@ -77,18 +79,23 @@ const watchLinks = (
 /** What the status line shows, and where: below the frame's left edge, no wider than it. */
 export type Hovered = { target: LinkTarget; left: number; width: number };
 
-/** The status line's target and the link waiting for an answer, for the frame `frame`. */
-export const useLinkGuard = (frame: RefObject<HTMLIFrameElement | null>) => {
+/** The frame's documents already watched; every new `srcDoc` brings a new one. */
+const watched = new WeakSet<Document>();
+
+/**
+ * The status line's target and the link waiting for an answer, for the frame `frame` showing
+ * `source` (its `srcDoc`).
+ */
+export const useLinkGuard = (frame: RefObject<HTMLIFrameElement | null>, source: string) => {
   const [hovered, setHovered] = useState<Hovered | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
 
   useEffect(() => {
     const element = frame.current;
-    if (!element) return;
-    const watched = new WeakSet<Document>();
+    if (!element || !source) return;
     const watch = () => {
       const document = element.contentDocument;
-      if (!document?.body || document.URL !== "about:srcdoc" || watched.has(document)) return;
+      if (!document || document.URL !== "about:srcdoc" || watched.has(document)) return;
       watched.add(document);
       setHovered(null);
       const show = (target: LinkTarget | null) => {
@@ -97,11 +104,21 @@ export const useLinkGuard = (frame: RefObject<HTMLIFrameElement | null>) => {
       };
       watchLinks(document, show, setPending);
     };
-    element.addEventListener("load", watch);
-    // The frame may have loaded before this effect ran.
-    if (element.contentDocument?.readyState === "complete") watch();
-    return () => element.removeEventListener("load", watch);
-  }, [frame]);
+    // Not on the frame's `load`: it waits for every image, and one that never arrives would
+    // leave the links unguarded. The new document is looked for in each frame until it is
+    // there; its listeners work while it still loads.
+    const before = element.contentDocument;
+    const stale = before && watched.has(before) ? before : null;
+    let request = 0;
+    const look = () => {
+      watch();
+      const document = element.contentDocument;
+      if (!document || document === stale || !watched.has(document))
+        request = requestAnimationFrame(look);
+    };
+    look();
+    return () => cancelAnimationFrame(request);
+  }, [frame, source]);
 
   return { hovered, pending, close: () => setPending(null) };
 };
