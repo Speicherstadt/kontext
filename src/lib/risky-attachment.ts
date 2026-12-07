@@ -74,10 +74,16 @@ const badExtension = (extension: string): RiskReason | null => {
   return PROGRAMS.has(extension) ? "program" : null;
 };
 
+/**
+ * The name as Windows saves it: dots and spaces at the end are dropped (Win32 naming rules), so
+ * "setup.exe." lands as "setup.exe".
+ */
+const savedName = (name: string) => name.replace(/[. ]+$/, "");
+
 /** What a file's name alone gives away. */
 const nameRisk = (name: string): RiskReason | null => {
   if (DIRECTION_CONTROLS.test(name)) return "hiddenDirection";
-  const base = name.split("/").pop() ?? "";
+  const base = savedName(name.split("/").pop() ?? "");
   const reason = badExtension(extensionOf(base));
   if (!reason) return null;
   const inner = extensionOf(base.slice(0, base.lastIndexOf(".")));
@@ -87,7 +93,7 @@ const nameRisk = (name: string): RiskReason | null => {
 /** The risk an attachment's name and type show, without reading it. */
 export const fileRisk = (type: string, name: string | null): RiskReason | null => {
   if (!name) return null;
-  const known = KNOWN_TYPES[extensionOf(name)];
+  const known = KNOWN_TYPES[extensionOf(savedName(name))];
   const base = baseType(type);
   if (known && base !== OCTETS && !known.includes(base)) return "typeMismatch";
   return nameRisk(name);

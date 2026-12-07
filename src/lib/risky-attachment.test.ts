@@ -29,6 +29,12 @@ describe("fileRisk", () => {
     expect(fileRisk(OCTETS, "setup.v2.exe")).toBe("program");
   });
 
+  it("sees a program whose name ends in dots or spaces, which Windows drops", () => {
+    expect(fileRisk(OCTETS, "setup.exe.")).toBe("program");
+    expect(fileRisk(OCTETS, "setup.exe . ")).toBe("program");
+    expect(fileRisk(OCTETS, "rechnung.pdf.exe ")).toBe("disguised");
+  });
+
   it("sees characters that turn the name around (U+202E)", () => {
     // Shown as "Rechnungexe.pdf", but ends in .pdf only to the eye.
     expect(fileRisk(OCTETS, "Rechnung‮fdp.exe")).toBe("hiddenDirection");
@@ -71,6 +77,7 @@ describe("zipRisk", () => {
   it("finds a risky file inside", () => {
     expect(zipRisk(fixture("script.zip"))).toBe("riskyInArchive");
     expect(zipRisk(zipOf("Belege/rechnung.pdf.exe"))).toBe("riskyInArchive");
+    expect(zipRisk(zipOf("Belege/setup.exe."))).toBe("riskyInArchive");
   });
 
   it("finds an encrypted archive", () => {
