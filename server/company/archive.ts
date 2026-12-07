@@ -1,12 +1,13 @@
 /**
- * Gelöschte Elemente wiederherstellen: Stalwart Enterprise keeps what was deleted for good (a mail
- * leaving the trash) for `archiveDeletedItemsFor` of the singleton `x:DataRetention`
- * (crates/registry/src/schema/structs.rs of stalwartlabs/stalwart v1.1.0; read into
- * `deleted_items_retention`, crates/common/src/enterprise/config.rs). Without that setting it
- * keeps nothing. Each kept item is an `x:ArchivedItem` (Email, FileNode, CalendarEvent,
- * ContactCard, SieveScript); in 1.1.0 only mails are archived (crates/services/src/index_queue/
- * index.rs) and only mails can be restored, into the inbox (Task RestoreArchivedItem,
- * crates/services/src/task_manager/tasks/restore_item.rs: the other kinds end "Not implemented").
+ * Gelöschte Elemente wiederherstellen: Stalwart Enterprise keeps a mail deleted for good (leaving
+ * the trash) for `archiveDeletedEmailsFor` of the singleton `x:DataRetention`
+ * (crates/registry/src/schema/structs.rs of stalwartlabs/stalwart v1.2.3, read into
+ * `deleted_items_retention.email`, crates/common/src/enterprise/config.rs; until 1.2.2
+ * `archiveDeletedItemsFor`). Without that setting it keeps nothing. Each kept item is an
+ * `x:ArchivedItem` (Email, FileNode, CalendarEvent, ContactCard, SieveScript). Since 1.2.3 Stalwart
+ * also archives and restores the other kinds, each with its own setting (`archiveDeletedEventsFor`
+ * and so on, crates/services/src/task_manager/tasks/restore_item.rs); Kontext only sets the one for
+ * mails, which come back into the inbox.
  * Restoring is an update to `status: "requestRestore"`, which takes the item out of the list and
  * schedules the task; destroying removes it for good (crates/jmap/src/registry/mapping/
  * archived_item.rs). The objects are Enterprise-only (assert_enterprise_object,
@@ -151,11 +152,11 @@ export const createArchive = (request: Request) => {
 
   const retention = async (): Promise<Retention> => {
     const read = await attempt(async () => {
-      const { list } = await call<{ list: { archiveDeletedItemsFor?: number | null }[] }>(
+      const { list } = await call<{ list: { archiveDeletedEmailsFor?: number | null }[] }>(
         "x:DataRetention/get",
-        { ids: ["singleton"], properties: ["archiveDeletedItemsFor"] },
+        { ids: ["singleton"], properties: ["archiveDeletedEmailsFor"] },
       );
-      return { ok: true, value: list[0]?.archiveDeletedItemsFor ?? null };
+      return { ok: true, value: list[0]?.archiveDeletedEmailsFor ?? null };
     });
     return read.ok ? { known: true, ms: read.value } : { known: false, ms: null };
   };
@@ -165,7 +166,7 @@ export const createArchive = (request: Request) => {
     attempt(async () => {
       const changed = resultOf(
         await call<SetResult>("x:DataRetention/set", {
-          update: { singleton: { archiveDeletedItemsFor: ms } },
+          update: { singleton: { archiveDeletedEmailsFor: ms } },
         }),
       );
       if (!changed.ok) return changed;

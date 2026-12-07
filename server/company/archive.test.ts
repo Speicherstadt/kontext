@@ -119,9 +119,9 @@ describe("createArchive", () => {
     expect(await archive.restore(["a1"])).toEqual({ ok: false, error: "Weg" });
   });
 
-  it("reads and sets how long Stalwart keeps deleted items, then reloads the settings", async () => {
+  it("reads and sets how long Stalwart keeps deleted mails, then reloads the settings", async () => {
     const { archive, calls } = stalwart({
-      "x:DataRetention/get": { list: [{ archiveDeletedItemsFor: 30 * DAY_MS }] },
+      "x:DataRetention/get": { list: [{ archiveDeletedEmailsFor: 30 * DAY_MS }] },
       "x:DataRetention/set": { updated: { singleton: null } },
       "x:Action/set": { created: { r: { id: "x" } } },
     });
@@ -132,7 +132,7 @@ describe("createArchive", () => {
       "x:DataRetention/set",
       "x:Action/set",
     ]);
-    expect(calls[1]![1]).toEqual({ update: { singleton: { archiveDeletedItemsFor: null } } });
+    expect(calls[1]![1]).toEqual({ update: { singleton: { archiveDeletedEmailsFor: null } } });
   });
 
   it("does not know the retention when the key may not read it", async () => {
