@@ -19,15 +19,23 @@ const fromHex = (codes: string): string =>
   );
 
 /** Each line "0435 ;\t0065 ;\tMA\t# …": source, prototype, type (only MA is left since Unicode 6.3). */
-export const parseConfusables = (text: string): Map<string, string> => {
-  const byPrototype = new Map<string, string>();
-  for (const line of text.split("\n")) {
+const parseLines = (text: string): [string, string][] =>
+  text.split("\n").flatMap((line) => {
     const [source, prototype] = line.split("#")[0]!.split(";");
-    if (!source?.trim() || !prototype) continue;
-    const char = fromHex(source);
-    const target = fromHex(prototype);
+    return source?.trim() && prototype ? [[fromHex(source), fromHex(prototype)]] : [];
+  });
+
+export const parseConfusables = (text: string): Map<string, string> => {
+  const pairs = parseLines(text);
+  // Klein geschrieben wird der Prototyp „M“ zu „m“, und das sieht selbst aus wie „rn“: Damit „ꓟ“
+  // (Prototyp „M“) und „m“ dasselbe Skeleton haben, auch dessen Prototyp nehmen.
+  const prototypeOf = new Map(pairs);
+  const byPrototype = new Map<string, string>();
+  for (const [char, target] of pairs) {
     if (!/^[A-Za-z0-9]+$/.test(target) || char.toLowerCase() !== char) continue;
-    const key = target.toLowerCase();
+    const key = [...target.toLowerCase()]
+      .map((letter) => (prototypeOf.get(letter) ?? letter).toLowerCase())
+      .join("");
     byPrototype.set(key, (byPrototype.get(key) ?? "") + char);
   }
   return byPrototype;
