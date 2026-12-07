@@ -8,12 +8,15 @@ type RawSource = Pick<EmailDetail, "id" | "blobId">;
 
 /**
  * The hull says Stalwart encrypted it, and nothing inside says otherwise. The preamble stands
- * outside the cipher text, so anyone on the way could add it; a signature inside cannot be added on
- * the way, and Stalwart never signs (crates/crypto/src/pgp/encrypt.rs writes one literal packet).
- * Content the sender signed was encrypted by the sender, whatever the preamble says.
+ * outside the cipher text, so anyone on the way could add it; what lies inside cannot be changed on
+ * the way. Stalwart never signs and always writes the same literal packet
+ * (crates/crypto/src/pgp/encrypt.rs, LITERAL_FIELDS; lib/pgp-mail.ts `sealedLikeStalwart`), so
+ * content that is signed or sealed otherwise was encrypted by the sender, whatever the preamble says.
  */
-export const onlyStalwartEncrypted = (hull: boolean, opened: { signed?: boolean } | undefined) =>
-  hull && !opened?.signed;
+export const onlyStalwartEncrypted = (
+  hull: boolean,
+  opened: { signed?: boolean; sealedLikeStalwart?: boolean } | undefined,
+) => hull && (!opened || (!opened.signed && opened.sealedLikeStalwart === true));
 
 export const useRaw = (accountId: string, email: RawSource | undefined, enabled: boolean) => {
   const client = useClient();

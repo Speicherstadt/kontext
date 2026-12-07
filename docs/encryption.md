@@ -141,10 +141,13 @@ outside (`src/jmap/encryption-at-rest.ts`).
   the preamble (`encryptedByStalwart`, `src/lib/pgp-mail.ts`): such a mail says "Encrypted on the
   server" instead of "Encrypted", and replying to or forwarding it starts without the lock, as the
   sender sent a normal mail. The quoted text then lies unencrypted in Drafts and Sent, like any reply.
-- **Signed content wins:** The preamble stands outside the cipher text, so a sender or anyone on the
-  way could add it. Stalwart never signs, so once the mail is opened and its content carries a
-  signature, Kontext takes it as encrypted by the sender: "Encrypted", and the answer with the lock
-  (`onlyStalwartEncrypted`, `src/features/pgp/raw-mail.ts`). A mail not opened yet is not quoted, so an
+- **The content decides:** The preamble stands outside the cipher text, so a sender or anyone on the
+  way could add it. Stalwart never signs and always writes the same literal packet inside (binary,
+  no file name, time 0; `LITERAL_FIELDS` in `crates/crypto/src/pgp/encrypt.rs`), which no one on the
+  way can change. So once the mail is opened and its content carries a signature or another literal
+  packet, Kontext takes it as encrypted by the sender: "Encrypted", and the answer with the lock
+  (`onlyStalwartEncrypted`, `src/features/pgp/raw-mail.ts`; `sealedLikeStalwart`,
+  `src/lib/pgp-mail.ts`). A mail not opened yet is not quoted, so an
   added preamble can only make the answer start without the lock, which can be switched on by hand.
   Stalwart also wraps an S/MIME mail that was encrypted and then signed, and inline PGP with
   attachments (`crates/crypto/src/mime/protection.rs`); their answer starts without the lock too,

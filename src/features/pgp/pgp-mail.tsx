@@ -191,7 +191,7 @@ export const EncryptedMail = ({ accountId, email }: { accountId: string; email: 
   });
   const byServer = onlyStalwartEncrypted(
     hull,
-    read ? { signed: read.signature.state !== "none" } : undefined,
+    read ? { ...read, signed: read.signature.state !== "none" } : undefined,
   );
   useEffect(() => {
     if (read) rememberOpened(email.id, { ...read, signed: read.signature.state !== "none" });

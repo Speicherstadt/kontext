@@ -72,14 +72,19 @@ describe("useEncryptedByStalwart", () => {
 });
 
 describe("onlyStalwartEncrypted", () => {
-  it("trusts the hull while the content was not opened, or carried no signature", () => {
+  it("trusts the hull while the content was not opened, or was sealed as Stalwart seals it", () => {
     expect(onlyStalwartEncrypted(true, undefined)).toBe(true);
-    expect(onlyStalwartEncrypted(true, { signed: false })).toBe(true);
+    expect(onlyStalwartEncrypted(true, { signed: false, sealedLikeStalwart: true })).toBe(true);
+  });
+
+  it("does not trust a hull around content sealed otherwise: the preamble is set on the way", () => {
+    expect(onlyStalwartEncrypted(true, { signed: false, sealedLikeStalwart: false })).toBe(false);
+    expect(onlyStalwartEncrypted(true, { signed: false })).toBe(false);
   });
 
   it("does not trust a hull around content the sender signed: Stalwart never signs", () => {
     // The preamble is outside the cipher text; anyone on the way could add it.
-    expect(onlyStalwartEncrypted(true, { signed: true })).toBe(false);
+    expect(onlyStalwartEncrypted(true, { signed: true, sealedLikeStalwart: true })).toBe(false);
   });
 
   it("is false without the hull", () => {
