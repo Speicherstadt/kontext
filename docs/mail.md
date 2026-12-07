@@ -243,15 +243,18 @@ IMAP and SMTP.
 
   ![“Forward as attachment”: new mail with “Fwd: Angebot Wartungsvertrag 2027” and the file “Angebot Wartungsvertrag 2027.eml”](screenshots/forward-eml.png)
 
-- **“External” hint** (turned on by the [company administration](company.md#mitarbeiter-und-postfacher)):
-  mails from outside the company carry the “External” label in the list and when reading. If
-  a mail goes to recipients outside, Kontext asks once before sending – “Send to external
-  recipients?” with these addresses, “Back” or “Send anyway”. If “Forgot the
-  attachment?” comes first, this question follows after it. The same applies to calendar invitations that new
-  attendees from outside receive. Internal are the company's own domains and the
-  registered partner domains, each with their subdomains.
+- **“External” hint** (turned on by the
+  [company administration](company.md#mitarbeiter-und-postfacher)): mails from outside the company
+  carry the “External” label in the list and when reading. While writing, a recipient outside is
+  tinted in the colour of that label and carries the globe (“Outside the company”), as a chip in To,
+  Cc and Bcc and among the suggestions; so a wrongly picked suggestion shows before sending. The
+  same goes for the attendees of an appointment. If a mail goes to recipients outside, Kontext still
+  asks once before sending – “Send to external recipients?” with these addresses, “Back” or “Send
+  anyway”. If “Forgot the attachment?” comes first, this question follows after it. The same applies
+  to calendar invitations that new attendees from outside receive. Internal are the company's own
+  domains and the registered partner domains, each with their subdomains.
 
-  ![“Send to external recipients?” prompt before a reply to Petra Keller, the “External” label in the list](screenshots/external-hint.png)
+  ![“Send to external recipients?” prompt before a reply to Petra Keller, her chip marked with the globe, the “External” label in the list](screenshots/external-hint.png)
 
 - **Mandatory company information:** If the company administration has entered it ([Company admin](company.md)),
   it appears in gray below the text while writing – visible, but not editable. Kontext only appends

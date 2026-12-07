@@ -22,6 +22,8 @@
   --accent-ink: #1d58d4;
   --danger: #b91c1c;
   --warn: #b45309;
+  /* The mark „Extern“ (warn text on bg-warn/10, also over a highlighted suggestion): warn gives only 4.0:1 there. */
+  --warn-ink: #92400e;
   --ok: #15803d;
   --note: #fefce8;
   --noteborder: #fde68a;
@@ -51,6 +53,7 @@
   --accent-ink: #4f8ff7;
   --danger: #f87171;
   --warn: #f59e0b;
+  --warn-ink: #f59e0b;
   --ok: #22c55e;
   --note: #1c1a10;
   --noteborder: #3f3a1d;
@@ -77,6 +80,7 @@
   --color-accent-ink: var(--accent-ink);
   --color-danger: var(--danger);
   --color-warn: var(--warn);
+  --color-warn-ink: var(--warn-ink);
   --color-ok: var(--ok);
   --color-note: var(--note);
   --color-noteborder: var(--noteborder);
