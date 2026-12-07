@@ -458,6 +458,40 @@ test.describe("Screenshots @screenshots", () => {
     await shot(page, "external-hint");
   });
 
+  test("Täuschender Link", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const subject = "Ihr Konto wurde eingeschränkt";
+    await addMail(
+      "jonas",
+      "jonas",
+      subject,
+      { name: "Rheinbank Kundenservice", email: "service@rheinbank-kunden.example" },
+      [
+        "<p>Sehr geehrter Kunde,</p>",
+        "<p>wegen ungewöhnlicher Anmeldungen haben wir Ihr Konto eingeschränkt. Bitte bestätigen",
+        " Sie Ihre Daten innerhalb von 24 Stunden unter",
+        ' <a href="https://konto-pruefung.example/login">https://www.rheinbank.example</a>.</p>',
+        "<p>Viele Grüße<br>Ihr Kundenservice</p>",
+      ].join(""),
+    );
+    try {
+      await login(page);
+      await page
+        .getByRole("list", { name: en("mail_inbox") })
+        .getByText(subject)
+        .click();
+      await mailShown(page);
+      await page
+        .frameLocator("iframe")
+        .getByRole("link", { name: "https://www.rheinbank.example" })
+        .click();
+      await expect(page.getByRole("dialog", { name: en("mail_link_open") })).toBeVisible();
+      await shot(page, "link-warning");
+    } finally {
+      await removeMails("jonas", "jonas", [subject]);
+    }
+  });
+
   test("Abmelden nach Inaktivität", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     // Set for this page only, and its clock runs the 15 minutes at once (e2e/idle-logout.spec.ts).

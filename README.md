@@ -217,8 +217,9 @@ We check automatically, and so can you: the code is open. There is no independen
   `/security-review` from Claude Code. Feel free to run your own agent over this repository.
 - **Hardened:** the browser holds only an httpOnly cookie, the Stalwart tokens are stored encrypted
   on the server; Stalwart's storage is encrypted, backups go encrypted and immutable
-  (Object Lock) to S3 storage; a mail loads images from the internet only on request; AI agents
-  never send anything outside and delete nothing.
+  (Object Lock) to S3 storage; a mail loads images from the internet only on request, and a link
+  that hides its target asks before it opens; AI agents never send anything outside and delete
+  nothing.
 - **Kept up to date:** Renovate brings dependency updates as pull requests through CI; known vulnerabilities
   (Dependabot alerts and the OSV database) it fixes outside the schedule, see
   [SECURITY.md](SECURITY.md#keeping-dependencies-up-to-date).

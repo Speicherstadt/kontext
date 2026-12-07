@@ -346,6 +346,13 @@ IMAP and SMTP.
   domain (including subdomains like `news.…`, but not `….net`). The mail and all future ones from there land in spam (nothing is deleted). That is
   a rule “Blocked: …” at the very top of the [rules](#ordnen-und-finden); deleting it there
   lifts the block. Colleagues and your own domains are not offered.
+- **Where a link leads:** pointing at a link or reaching it with the keyboard shows its target at the
+  bottom, the domain highlighted. A link whose text is a web address on another domain (`www.` and
+  subdomains aside), that leads to an IP address, carries a name before the address
+  (`https://bank.de@example.net`) or whose domain mixes scripts (UTS #39, shown as `xn--…`) is
+  underlined red and dashed and asks “Open link?” with the reason and the real domain; “Cancel” is
+  the default. Other links open at once. The mail itself, its source and a forward stay unchanged.
+  ![“Open link?” over a mail whose link text shows https://www.rheinbank.example, with the reason and the real domain konto-pruefung.example](screenshots/link-warning.png)
 - **Images from the internet** only load on request, or immediately for senders you trust
   (including all contacts) – but only if the mail really comes from them.
 - **Unsubscribe from newsletters** with one click right on the mail.
