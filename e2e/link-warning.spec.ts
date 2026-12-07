@@ -261,7 +261,8 @@ test.describe("Linkziel und täuschende Links", () => {
       const button = frame.getByText("Jetzt anmelden");
       await expect(button).toBeVisible();
       const shot = (await button.screenshot()).toString("base64");
-      // Pixels in --danger (#b91c1c, light theme): the dashed line under the text.
+      // Reddish pixels (--danger, #b91c1c, light theme) on the blue button and its white text:
+      // the dashed line under the text, blended into the blue where it is thin.
       const red = await page.evaluate(async (png) => {
         const image = new Image();
         image.src = `data:image/png;base64,${png}`;
@@ -275,12 +276,7 @@ test.describe("Linkziel und täuschende Links", () => {
         const { data } = context.getImageData(0, 0, image.width, image.height);
         let count = 0;
         for (let index = 0; index < data.length; index += 4)
-          if (
-            (data[index] ?? 0) > 150 &&
-            (data[index + 1] ?? 0) < 80 &&
-            (data[index + 2] ?? 0) < 80
-          )
-            count++;
+          if ((data[index] ?? 0) > (data[index + 2] ?? 0) + 40) count++;
         return count;
       }, shot);
       expect(red).toBeGreaterThan(10);
