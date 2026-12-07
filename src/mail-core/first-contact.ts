@@ -11,7 +11,12 @@ import { usePrincipals } from "@/directory/queries";
 import type { JmapClient } from "@/jmap/client";
 import { haveEarlierMails } from "@/jmap/first-contact";
 import { batched } from "@/lib/batched";
-import { type FirstContactAsk, type FirstContactMail, firstContactAsks } from "@/lib/first-contact";
+import {
+  type FirstContactAsk,
+  type FirstContactMail,
+  firstContactAsks,
+  listedMail,
+} from "@/lib/first-contact";
 import { pickKey } from "@/lib/selection";
 import { useMailAccounts } from "./accounts";
 import { useOwnAddresses } from "./own-addresses";
@@ -70,6 +75,10 @@ export const useFirstContacts = (mails: FirstContactMail[]): Set<string> => {
       .map((ask) => pickKey(ask.accountId, ask.emailId)),
   );
 };
+
+/** The mails of the list (account and mail) that are a first contact, by `pickKey`. */
+export const useListFirstContacts = (mails: [string, Parameters<typeof listedMail>[1]][]) =>
+  useFirstContacts(mails.map(([accountId, email]) => listedMail(accountId, email)));
 
 /** Whether the open mail is a first contact. */
 export const useFirstContact = (accountId: string, mail: Omit<FirstContactMail, "accountId">) =>

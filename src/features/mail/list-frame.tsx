@@ -14,10 +14,9 @@ import { DeviceOffer } from "@/features/notifications/device-offer";
 import { usePhotoOf } from "@/features/photos/queries";
 import type { EmailSummary } from "@/jmap/types";
 import { cn } from "@/lib/cn";
-import { listedMail } from "@/lib/first-contact";
 import { addressBadge } from "@/lib/own-addresses";
 import { pickKey } from "@/lib/selection";
-import { useFirstContacts } from "@/mail-core/first-contact";
+import { useListFirstContacts } from "@/mail-core/first-contact";
 import { useOwnAddresses } from "@/mail-core/own-addresses";
 import { useThreadView } from "@/mail-core/thread-view";
 import { m } from "@/paraglide/messages";
@@ -247,7 +246,7 @@ const useRowInfo = (rows: Row[], accountOf: (row: Row) => string, folderId?: str
       .filter((account) => account.isPersonal)
       .map((account) => account.id),
   );
-  const firstContacts = useFirstContacts(rows.map((row) => listedMail(accountOf(row), row.email)));
+  const firstContacts = useListFirstContacts(rows.map((row) => [accountOf(row), row.email]));
   return { swipe, answers, groups, photoOf, personal, addressesOf: ownAddresses.of, firstContacts };
 };
 
