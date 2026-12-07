@@ -68,6 +68,8 @@ test.describe("Vertraulich senden", () => {
       .getByRole("textbox", { name: "Ihre Nachricht …" })
       .fill("Ihre Abrechnung: 2.340 € netto.");
     await page.getByRole("button", { name: "Vertraulich senden" }).click();
+    // Without a key, the link is a choice of its own (#402).
+    await page.getByRole("button", { name: "Per Link mit Code senden" }).click();
     await expect(page.getByRole("status").filter({ hasText: "per Link mit Code" })).toBeVisible();
     // A week is enough here (30 days are the usual).
     const days = page.getByRole("combobox", { name: "Wie lange der Link gilt" });
@@ -126,6 +128,39 @@ test.describe("Vertraulich senden", () => {
 const RED_PNG =
   "iVBORw0KGgoAAAANSUhEUgAAADwAAAAoCAIAAAAt2Q6oAAAAO0lEQVR42u3OQQkAAAgEsEtz/QMZxhQ+hMECLNO+E2lpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlp6UsL/qHXl2FUdv0AAAAASUVORK5CYII=";
 
+test.describe("Vertraulich senden ohne Schlüssel", () => {
+  test("fragt, statt still einen Link mit Code zu schicken (#402)", async ({ page }) => {
+    const customer = `ohne-schluessel-${Date.now()}@example.test`;
+    await login(page);
+    await giveKey(page, "jonas");
+    await page.goto("/mail");
+    await page.getByRole("link", { name: "Neue Mail" }).first().click();
+    await page.getByRole("combobox", { name: "An" }).fill(customer);
+    await page.keyboard.press(",");
+    await page.getByLabel("Betreff").fill(unique("Rückfrage"));
+    const lock = page.getByRole("button", { name: "Vertraulich senden" });
+    await lock.click();
+    await expect(
+      page.getByRole("status").filter({ hasText: `Für ${customer} ist kein Schlüssel bekannt` }),
+    ).toBeVisible();
+    // Nothing goes out before a choice, not even as a link.
+    await expect(page.getByRole("button", { name: "Senden", exact: true })).toBeDisabled();
+    await expect(page.getByRole("combobox", { name: "Wie lange der Link gilt" })).toHaveCount(0);
+    // "Ohne Schloss senden" takes the lock off; the mail goes as a normal one.
+    await page.getByRole("button", { name: "Ohne Schloss senden" }).click();
+    await expect(lock).toHaveAttribute("aria-pressed", "false");
+    await expect(page.getByRole("button", { name: "Senden", exact: true })).toBeEnabled();
+    // Switched on again, it asks again; the link explains what happens.
+    await lock.click();
+    await page.getByRole("button", { name: "Per Link mit Code senden" }).click();
+    await expect(
+      page.getByRole("status").filter({ hasText: "den Code gibst du selbst weiter" }),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Senden", exact: true })).toBeEnabled();
+    await page.getByRole("button", { name: "Verwerfen" }).click();
+  });
+});
+
 test.describe("Vertraulich senden mit Bild", () => {
   test("ein Bild im Text geht nur verschlüsselt mit, nicht in die Mail mit dem Link", async ({
     page,
@@ -141,6 +176,8 @@ test.describe("Vertraulich senden mit Bild", () => {
     await page.keyboard.press(",");
     await page.getByLabel("Betreff").fill(subject);
     await page.getByRole("button", { name: "Vertraulich senden" }).click();
+    // Without a key, the link is a choice of its own (#402).
+    await page.getByRole("button", { name: "Per Link mit Code senden" }).click();
     await expect(page.getByRole("status").filter({ hasText: "per Link mit Code" })).toBeVisible();
     const body = page.getByRole("textbox", { name: "Ihre Nachricht …" });
     await body.click();
@@ -181,6 +218,8 @@ test.describe("Vertraulich senden: Dateien im Browser", () => {
     await page.keyboard.press(",");
     await page.getByLabel("Betreff").fill(unique("Pläne"));
     await page.getByRole("button", { name: "Vertraulich senden" }).click();
+    // Without a key, the link is a choice of its own (#402).
+    await page.getByRole("button", { name: "Per Link mit Code senden" }).click();
     await expect(page.getByRole("status").filter({ hasText: "per Link mit Code" })).toBeVisible();
     // Two files of 15 MB, chosen together: each fits, both together do not (25 MB).
     const big = Buffer.alloc(15 * 1024 * 1024, 1);
@@ -193,7 +232,9 @@ test.describe("Vertraulich senden: Dateien im Browser", () => {
     await expect(page.getByText("plan-og.pdf")).toHaveCount(0);
   });
 
-  test("„Als Entwurf speichern“ meldet bei Vertraulich nichts Gespeichertes", async ({ page }) => {
+  test("bei Vertraulich gibt es kein „Als Entwurf speichern“, und nichts meldet Gespeichertes", async ({
+    page,
+  }) => {
     test.setTimeout(90_000);
     const subject = unique("Vertrag Entwurf");
     await login(page);
@@ -209,9 +250,12 @@ test.describe("Vertraulich senden: Dateien im Browser", () => {
     await expect(page.getByText(/Entwurf gespeichert um/)).toBeVisible({ timeout: 10_000 });
     // On: the plain draft goes; an encrypted mail is kept nowhere on the server.
     await page.getByRole("button", { name: "Vertraulich senden" }).click();
+    // Without a key, the link is a choice of its own (#402).
+    await page.getByRole("button", { name: "Per Link mit Code senden" }).click();
     await expect(page.getByRole("status").filter({ hasText: "per Link mit Code" })).toBeVisible();
-    await page.getByRole("button", { name: "Als Entwurf speichern" }).click();
-    // Nothing was saved, so it must not say so and close the mail: it would be lost.
+    // Nothing would be saved, so the button is gone (its room goes to sending, #402); nothing
+    // says a draft was saved, and the mail stays open.
+    await expect(page.getByRole("button", { name: "Als Entwurf speichern" })).toHaveCount(0);
     await page.waitForTimeout(1000);
     await expect(page.getByRole("status").filter({ hasText: "Entwurf gespeichert" })).toHaveCount(
       0,

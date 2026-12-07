@@ -187,7 +187,8 @@ IMAP and SMTP.
   sender* the mail from your own mailbox goes through your own account (your own drafts and
   Sent, sender name without the mailbox). [More](architecture.md#gemeinsame-postfacher)
 - **The bar below the mail:** on the left, attach and the toggles (read and delivery receipt,
-  send confidentially, sign), on the right discard, “Save as draft” and on the far right
+  send confidentially, sign), on the right discard, “Save as draft” (not while “Send
+  confidentially” is on) and on the far right
   “Send” with “Schedule send”, where your eye lands after writing.
 - **Spell check:** The spell checker of the browser or the operating system checks text and subject,
   in the language of the interface (*Settings → Language*); misspelled

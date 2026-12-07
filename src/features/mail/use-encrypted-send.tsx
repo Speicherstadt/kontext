@@ -40,6 +40,7 @@ import {
 } from "@/lib/secure";
 import { type OwnSmime, openP12, smimeMail, smimeSignedMail } from "@/lib/smime";
 import { m } from "@/paraglide/messages";
+import { useLinkChoice } from "./link-choice";
 
 /** Long header lines folded for the raw mail. */
 const foldHeader = (name: string, value: string) =>
@@ -86,6 +87,8 @@ export const useEncryptedSend = (
   const viaPgp = others.filter(hasKey);
   const viaSmime = others.filter((address) => !hasKey(address) && hasCert(address));
   const viaLink = others.filter((address) => !hasKey(address) && !hasCert(address));
+  // The link with a code only for those it was chosen for (link-choice.ts).
+  const linkChoice = useLinkChoice(viaLink);
   const forSender = Boolean(own && sender && own.email === sender);
   // S/MIME alone needs no PGP key; links and PGP do (the link's key is kept locked with it).
   const needsPgp = viaPgp.length > 0 || viaLink.length > 0 || !viaSmime.length;
@@ -102,7 +105,7 @@ export const useEncryptedSend = (
       : !viaLink.length && !viaPgp.length
         ? m.smime_send_on()
         : !viaPgp.length && !viaSmime.length
-          ? m.secure_note_link()
+          ? `${m.secure_note_link()} ${m.secure_link_explain()}`
           : m.secure_note_parts({
               parts: [
                 viaPgp.length ? m.secure_part_pgp({ count: viaPgp.length }) : null,
@@ -111,7 +114,7 @@ export const useEncryptedSend = (
               ]
                 .filter(Boolean)
                 .join(", "),
-            });
+            }) + (viaLink.length ? ` ${m.secure_link_explain()}` : "");
 
   /** The unlocked key; asks for the passphrase first if needed. */
   const ensureUnlocked = () =>
@@ -250,6 +253,7 @@ export const useEncryptedSend = (
     hold?: Hold,
   ) => {
     if (reason) throw new Error(reason);
+    if (linkChoice.missing.length) throw new Error(m.secure_choose_first());
     const key = viaPgp.length ? await ensureUnlocked() : null;
     const cert = viaSmime.length ? await ensureCert() : null;
     const id = crypto.randomUUID();
@@ -370,6 +374,7 @@ export const useEncryptedSend = (
     viaPgp,
     viaSmime,
     viaLink,
+    linkChoice,
     linkDays,
     setLinkDays,
     signWith,

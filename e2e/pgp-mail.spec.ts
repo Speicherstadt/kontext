@@ -121,6 +121,8 @@ test.describe("Verschlüsselung: PGP in Mails", () => {
     await page.getByRole("combobox", { name: "An" }).fill("niemand@example.test");
     await page.keyboard.press(",");
     await page.getByRole("button", { name: "Vertraulich senden" }).click();
+    // Without a key, the link is a choice of its own (#402).
+    await page.getByRole("button", { name: "Per Link mit Code senden" }).click();
     await expect(page.getByRole("status").filter({ hasText: "per Link mit Code" })).toBeVisible();
   });
 

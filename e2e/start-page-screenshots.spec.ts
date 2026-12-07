@@ -88,6 +88,7 @@ const confidential = async (page: Page) => {
   await page.getByRole("menuitemcheckbox", { name: en("pgp_send_toggle") }).click();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu")).toHaveCount(0);
+  await form.getByRole("button", { name: en("secure_choose_link") }).click();
   // Escape gives the focus back to "More actions", whose hint shows on keyboard focus.
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await expect(form.getByRole("status").filter({ hasText: en("secure_note_link") })).toBeVisible();

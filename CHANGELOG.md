@@ -27,6 +27,10 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   - Stalwart's new default-role rights (`sysCalendarSettingsGet`, `sysCalendarSettingsUpdate`)
     are needed for working hours in Settings; run Stalwart once with
     `STALWART_UPDATE_ROLE_PERMISSIONS=true` on servers upgraded from before 1.2.
+- "Send confidentially" no longer sends a link with a code silently: for recipients without a key,
+  the line below the bar names them and offers "Find key", "Send via link with code" and "Send
+  without the lock"; "Send" waits for the choice. The lock's tooltip says what it does, and "Save as
+  draft" is hidden while it is on (#402).
 - Working hours (`x:CalendarSettings.workingHours`): each person can configure their working days,
   multiple time blocks per day, and time zone in Settings → Appearance → Working hours. Colleagues
   see time outside as "Outside working hours" in availability planning, suggestions skip those

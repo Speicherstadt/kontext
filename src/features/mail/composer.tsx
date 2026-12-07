@@ -3,13 +3,14 @@ import { EditorContent } from "@tiptap/react";
 import { ChevronLeft, X } from "lucide-react";
 import type { KeyboardEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/ui/toast";
 import { usePrincipals } from "@/directory/queries";
 import { AttachFromDocuments } from "@/features/documents/document-actions";
 import { sameAddress } from "@/lib/addresses";
 import { EditorToolbar } from "@/mail-core/editor-toolbar";
 import { m } from "@/paraglide/messages";
 import { SnippetMenu } from "../snippets/snippet-menu";
-import { ComposerActions } from "./composer-actions";
+import { ComposerActions, type LinkChoice } from "./composer-actions";
 import { AttachmentList, ComposerFields } from "./composer-fields";
 import { InsertImageButton } from "./composer-images";
 import { ForgottenAttachment } from "./forgotten-attachment";
@@ -155,9 +156,32 @@ const ComposerText = ({ c }: { c: Composing }) => {
   );
 };
 
+/** Recipients without a key: what the bar offers until it is chosen how they get the mail (#402). */
+const useLinkChoiceProps = ({ pgp, files }: Composing): LinkChoice | null => {
+  const toast = useToast();
+  if (!pgp.linkChoice.missing.length) return null;
+  /** Looks for the keys still missing; the line says what is left. */
+  const find = async () => {
+    try {
+      const { none } = await pgp.linkChoice.find();
+      if (none.length) toast.show(m.secure_find_key_none({ names: none.join(", ") }));
+    } catch (error) {
+      toast.show(m.common_error({ message: (error as Error).message }), "error");
+    }
+  };
+  return {
+    missing: pgp.linkChoice.missing,
+    finding: pgp.linkChoice.finding,
+    onFind: () => void find(),
+    onLink: pgp.linkChoice.chooseLink,
+    onPlain: () => void files.switchEncrypt(false),
+  };
+};
+
 /** Sending, saving, attaching and the options of the mail. */
 const ComposerFooter = ({ c }: { c: Composing }) => {
   const { state, pgp, files } = c;
+  const linkChoice = useLinkChoiceProps(c);
   return (
     <ComposerActions
       sending={state.sending}
@@ -183,6 +207,7 @@ const ComposerFooter = ({ c }: { c: Composing }) => {
       onEncrypt={(on) => void files.switchEncrypt(on)}
       encryptBlocked={pgp.reason}
       encryptNote={pgp.note}
+      linkChoice={linkChoice}
       sign={state.sign}
       onSign={state.setSign}
       signWith={pgp.signWith}

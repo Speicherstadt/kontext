@@ -813,6 +813,7 @@ test.describe("Screenshots @screenshots", () => {
       .getByRole("textbox", { name: en("mail_body_placeholder") })
       .fill("Guten Tag Herr Hoffmann,\n\nanbei Ihre Rechnung über die Badsanierung.");
     await page.getByRole("button", { name: en("pgp_send_toggle") }).click();
+    await page.getByRole("button", { name: en("secure_choose_link") }).click();
     await expect(
       page.getByRole("status").filter({ hasText: en("secure_note_link") }),
     ).toBeVisible();
