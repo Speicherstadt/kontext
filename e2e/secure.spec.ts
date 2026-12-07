@@ -256,6 +256,10 @@ test.describe("Vertraulich senden: Dateien im Browser", () => {
     // Nothing would be saved, so the button is gone (its room goes to sending, #402); nothing
     // says a draft was saved, and the mail stays open.
     await expect(page.getByRole("button", { name: "Als Entwurf speichern" })).toHaveCount(0);
+    // On a phone it stays in the menu; there it must not say saved or close the mail either.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole("button", { name: "Weitere Aktionen" }).click();
+    await page.getByRole("menuitem", { name: "Als Entwurf speichern" }).click();
     await page.waitForTimeout(1000);
     await expect(page.getByRole("status").filter({ hasText: "Entwurf gespeichert" })).toHaveCount(
       0,
