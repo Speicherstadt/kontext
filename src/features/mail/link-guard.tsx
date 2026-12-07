@@ -74,6 +74,19 @@ const markLink = (link: Element, target: LinkTarget, style: Style) => {
   link.setAttribute(LINK_WARNING, "");
   link.setAttribute("aria-description", `${m.mail_link_leads_to()} ${target.host}`);
   setImportant(link, style.link);
+  // The line does not reach into an inline-block (a mail's usual button), a float or what is
+  // positioned (CSS Text Decoration 3, 2.1.2): these get it themselves.
+  const view = link.ownerDocument.defaultView;
+  for (const element of link.querySelectorAll("*")) {
+    const computed = view?.getComputedStyle(element);
+    if (
+      computed &&
+      (/^inline-/.test(computed.display) ||
+        computed.float !== "none" ||
+        ["absolute", "fixed"].includes(computed.position))
+    )
+      setImportant(element, style.link);
+  }
   for (const image of link.querySelectorAll("img")) setImportant(image, style.image);
 };
 
