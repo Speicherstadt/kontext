@@ -2,6 +2,7 @@
 import { createMessage, encrypt, generateKey, readKey, sign } from "openpgp";
 import PostalMime from "postal-mime";
 import { describe, expect, it } from "vitest";
+import { onlyStalwartEncrypted } from "@/features/pgp/raw-mail";
 import {
   checkSigned,
   encryptedByStalwart,
@@ -223,4 +224,70 @@ describe("encryptedByStalwart", () => {
     );
     expect(encryptedByStalwart(plain)).toBe(false);
   });
+});
+
+describe("Stalwart's preamble added on the way", () => {
+  /** A PGP/MIME mail around the armored message, with the given preamble. */
+  const pgpMime = (preamble: string, armored: string) =>
+    [
+      "From: petra@k.test",
+      "To: jonas@w.test",
+      "Subject: Befund",
+      "MIME-Version: 1.0",
+      'Content-Type: multipart/encrypted;\r\n\tprotocol="application/pgp-encrypted";\r\n\tboundary="s1"',
+      "",
+      preamble,
+      "",
+      "--s1",
+      "Content-Type: application/pgp-encrypted",
+      "",
+      "Version: 1",
+      "",
+      "--s1",
+      'Content-Type: application/octet-stream; name="encrypted.asc"',
+      'Content-Disposition: inline; filename="encrypted.asc"',
+      "",
+      armored,
+      "--s1--",
+      "",
+    ].join("\r\n");
+  const inner =
+    "Content-Type: text/plain; charset=utf-8\r\n\r\nVertraulich: Befund 4711 liegt bei.\r\n";
+  const decide = async (raw: string, key: Awaited<ReturnType<typeof person>>["privateKey"]) => {
+    const read = await readEncrypted(raw, key, []);
+    expect(read.text).toContain("Befund 4711");
+    return onlyStalwartEncrypted(encryptedByStalwart(raw), {
+      ...read,
+      signed: read.signature.state !== "none",
+    });
+  };
+
+  it("does not take an unsigned mail the sender encrypted for one only Stalwart encrypted", async () => {
+    // A station on the way swaps the preamble (it stands outside the cipher text); the cipher text
+    // is the sender's, as OpenPGP.js and Kontext write it (a literal packet with the time sent).
+    const jonas = await person("jonas@w.test");
+    const armored = await encrypt({
+      message: await createMessage({ text: inner }),
+      encryptionKeys: await readKey({ armoredKey: jonas.publicKey }),
+    });
+    const raw = pgpMime(
+      "OpenPGP/MIME message (Automatically encrypted by Stalwart)",
+      armored as string,
+    );
+    expect(await decide(raw, jonas.privateKey)).toBe(false);
+  }, 30_000);
+
+  it("still knows the cipher text Stalwart writes: binary, no file name, time 0", async () => {
+    // crates/crypto/src/pgp/encrypt.rs (v1.2.3), LITERAL_FIELDS.
+    const jonas = await person("jonas@w.test");
+    const armored = await encrypt({
+      message: await createMessage({ binary: new TextEncoder().encode(inner), date: new Date(0) }),
+      encryptionKeys: await readKey({ armoredKey: jonas.publicKey }),
+    });
+    const raw = pgpMime(
+      "OpenPGP/MIME message (Automatically encrypted by Stalwart)",
+      armored as string,
+    );
+    expect(await decide(raw, jonas.privateKey)).toBe(true);
+  }, 30_000);
 });
