@@ -101,8 +101,14 @@ export const ContextMenu = ({ menu, label, children }: Props) => {
                 onFocus={opened.fromKeyboard ? focusFirstItem : undefined}
                 onCloseAutoFocus={(event) => {
                   event.preventDefault();
+                  // Only a focus gone with the menu comes back; a dialog an item opened keeps its.
+                  const now = document.activeElement;
+                  if (now && now !== document.body) return;
                   owner.current?.focus({ preventScroll: true });
                 }}
+                // The menu has the keyboard: a key typed to find an item is no shortcut of the
+                // page, which would act on the open mail, not on this row (use-shortcuts.ts).
+                onKeyDown={(event) => event.stopPropagation()}
                 // Inside the menu, a right-click is no request for the browser's menu.
                 onContextMenu={(event) => event.preventDefault()}
               >
