@@ -373,7 +373,8 @@ A colleague's name from a foreign address (`src/lib/colleague-name.ts`) compares
 without case, accents, punctuation and with umlauts as `ae`, `oe`, `ue`, `ss` and lookalike characters resolved
 (the skeleton above). Names of one word don't count. An address under the company's own domains (the session's
 accounts and `x:Domain`, without partners) never counts as foreign: JMAP lists no aliases, and a forged own address
-from outside already gets the warning “claims to be from”. The list shows “Impostor” in red next to the sender.
+from outside already gets the warning “claims to be from”. The list and the mail's header show it as a red “Impostor”
+instead of “External”; “Lookalike domain” comes first.
 
 A sender is verified if DMARC passed or SPF or DKIM passed for its domain (also
 subdomain, RFC 7489 §3.1). An SPF “softfail” alone does not warn, because forwarded mails

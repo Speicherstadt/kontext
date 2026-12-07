@@ -350,8 +350,8 @@ IMAP and SMTP.
 - **Colleague's name from a foreign address:** if the sender's name is that of a colleague (“Jonas Weber”, also
   “Weber, Jonas” or with other accents, umlauts or lookalike characters) or one of their addresses, but the mail comes
   from an address outside the company's own domains (`jw.chef@freemail.example`), the mail warns above the text and
-  the list shows “Impostor” in red. Names of only one word (“Max”) don't count. Addresses under your own domains, aliases
-  included, never get this warning. [More](architecture.md#prufung-des-absenders)
+  the list and the mail show “Impostor” in red instead of “External”. Names of only one word (“Max”) don't count.
+  Addresses under your own domains, aliases included, never get this warning. [More](architecture.md#prufung-des-absenders)
 
   ![Warning above a mail from “Jonas Weber” at a private address, “Impostor” in red in the list](screenshots/colleague-name.png)
 - **Mark as spam** (`!`) and “Not spam” – the filter learns from both.
