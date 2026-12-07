@@ -10,7 +10,6 @@ import { parseAddresses } from "@/lib/addresses";
 import { cn } from "@/lib/cn";
 import { displayName } from "@/lib/format";
 import type { Suggestion } from "@/lib/groups";
-import { ExternalPill } from "@/mail-core/external-pill";
 import { useIsExternal } from "@/mail-core/use-is-external";
 import { m } from "@/paraglide/messages";
 
@@ -112,6 +111,17 @@ const useRecipientInput = ({
 type Outside = (address: string) => boolean;
 
 /**
+ * The globe of the hint „Extern“, with "Extern" for screen readers; on chips and suggestions,
+ * where the name needs the room more than the word.
+ */
+const ExternalGlobe = () => (
+  <span title={m.mail_recipient_external_title()} className="flex shrink-0 text-warn-ink">
+    <Globe size={12} aria-hidden="true" />
+    <span className="sr-only">{m.mail_external()}</span>
+  </span>
+);
+
+/**
  * The addresses as chips, each with its "entfernen". One going outside the company is tinted in
  * the colour of the hint and carries the globe, so a wrongly picked suggestion shows while writing.
  */
@@ -132,11 +142,7 @@ const Chips = ({
             external ? "border-warn/40 bg-warn/10" : "border-border",
           )}
         >
-          {external ? (
-            <span title={m.mail_recipient_external_title()} className="flex shrink-0 text-warn-ink">
-              <Globe size={12} aria-hidden="true" />
-            </span>
-          ) : null}
+          {external ? <ExternalGlobe /> : null}
           {/* One line: a long address is cut short (the whole one is in the title), not wrapped
               out of the chip. */}
           <span className="min-w-0 truncate">{displayName(address)}</span>
@@ -196,9 +202,7 @@ const SuggestionList = ({
         <span className="flex min-w-0 items-center gap-1.5">
           <span className="min-w-0 truncate text-[14px]">{address.name ?? address.email}</span>
           {/* A group stands for several addresses; its members are marked once they are chips. */}
-          {!address.members && outside(address.email) ? (
-            <ExternalPill title={m.mail_recipient_external_title()} />
-          ) : null}
+          {!address.members && outside(address.email) ? <ExternalGlobe /> : null}
         </span>
         {address.members ? (
           <span className="text-[12px] text-muted">

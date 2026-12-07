@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import { contrast, over, rgb, themesOf } from "@/lib/contrast";
 
 /**
- * The mark „Extern“ (external-pill.tsx) and the external recipient chip keep WCAG AA in both
- * themes: the text in `warn-ink` on `bg-warn/10`, over the page and over a highlighted suggestion
- * (`bg-hover`), 4.5:1.
+ * The mark „Extern“ (external-mark.tsx) and the globe on an external recipient chip
+ * (mail-core/recipient-field.tsx) keep WCAG AA in both themes: `warn-ink` on `bg-warn/10`, over
+ * the page and over a hovered or highlighted row (`bg-hover`), 4.5:1.
  */
 const themes = themesOf(readFileSync("src/styles.css", "utf8"));
 
