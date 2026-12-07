@@ -68,6 +68,10 @@ describe("impersonatedColleague", () => {
     expect(check("Jonas Weber (JONAS@weber-haustechnik.test)", "x@example.net")).toEqual(JONAS);
   });
 
+  it("finds a colleague's address in the name with an invisible character in it", () => {
+    expect(check("jo\u200Bnas@weber-haustechnik.test", "x@example.net")).toEqual(JONAS);
+  });
+
   it("says nothing about the colleague's own address or one of the company's (an alias)", () => {
     expect(check("Jonas Weber", "jonas@weber-haustechnik.test")).toBeUndefined();
     expect(check("Jonas Weber", "JONAS@Weber-Haustechnik.test")).toBeUndefined();
