@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { useEncryptedByStalwart } from "./raw-mail";
+import { onlyStalwartEncrypted, useEncryptedByStalwart } from "./raw-mail";
 
 const download = vi.hoisted(() => vi.fn());
 vi.mock("@/auth/auth", () => ({ useClient: () => ({ download }) }));
@@ -68,5 +68,21 @@ describe("useEncryptedByStalwart", () => {
     );
     expect(result.current).toEqual({ done: true, value: false });
     expect(download).not.toHaveBeenCalled();
+  });
+});
+
+describe("onlyStalwartEncrypted", () => {
+  it("trusts the hull while the content was not opened, or carried no signature", () => {
+    expect(onlyStalwartEncrypted(true, undefined)).toBe(true);
+    expect(onlyStalwartEncrypted(true, { signed: false })).toBe(true);
+  });
+
+  it("does not trust a hull around content the sender signed: Stalwart never signs", () => {
+    // The preamble is outside the cipher text; anyone on the way could add it.
+    expect(onlyStalwartEncrypted(true, { signed: true })).toBe(false);
+  });
+
+  it("is false without the hull", () => {
+    expect(onlyStalwartEncrypted(false, { signed: false })).toBe(false);
   });
 });
