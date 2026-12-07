@@ -9,14 +9,15 @@ import { sameAddress } from "./addresses";
 import { isExternal } from "./external-hint";
 import { skeleton } from "./lookalike";
 
-/** A person of the company (JMAP principal `individual`) with the full name and the address. */
+/** Eine Person der Firma (JMAP-Principal `individual`) mit vollem Namen und Adresse. */
 export type Colleague = { name: string; email: string };
 
 const UMLAUTS: Record<string, string> = { ä: "ae", ö: "oe", ü: "ue", ß: "ss" };
 
 /**
- * A name as its words, so that spellings of the same name compare alike: case, accents, umlauts
- * (ü/ue), punctuation, order („Weber, Jonas“) and homoglyphs (lib/lookalike.ts) do not count.
+ * Ein Name als seine Wörter, damit Schreibweisen desselben Namens gleich sind: Groß- und
+ * Kleinschreibung, Akzente, Umlaute (ü/ue), Satzzeichen, Reihenfolge („Weber, Jonas“) und
+ * Homoglyphen (lib/lookalike.ts) zählen nicht.
  */
 export const nameKey = (text: string): string =>
   text
@@ -31,13 +32,13 @@ export const nameKey = (text: string): string =>
     .sort()
     .join(" ");
 
-/** Addresses written into a display name ("jonas@firma.de" <x@example.net>). */
+/** Adressen im Anzeigenamen („jonas@firma.de“ <x@example.net>). */
 const ADDRESS = /[^\s<>()[\]"',;:]+@[^\s<>()[\]"',;:]+/g;
 
 /**
- * The colleague whose name (two words at least, „Max“ alone fits too many) or address the
- * sender's display name carries while the address is a foreign one: neither the colleague's nor
- * one under the company's own domains, which also holds the aliases JMAP does not list.
+ * Der Kollege, dessen Name (mindestens zwei Wörter, „Max“ allein passt auf zu viele) oder Adresse
+ * im Anzeigenamen steht, während die Adresse fremd ist: weder seine noch eine unter den eigenen
+ * Domains, unter denen auch die Aliase liegen, die JMAP nicht nennt.
  */
 export const impersonatedColleague = (
   from: EmailAddress | undefined,
