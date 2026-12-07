@@ -246,7 +246,7 @@ IMAP and SMTP.
 - **“External” hint** (turned on by the
   [company administration](company.md#mitarbeiter-und-postfacher)): mails from outside the company
   carry the “External” label in the list and when reading. While writing, a recipient outside is
-  tinted in the colour of that label and carries the globe (“Outside the company”), as a chip in To,
+  tinted in the color of that label and carries the globe (“Outside the company”), as a chip in To,
   Cc, Bcc and Reply to, and among the suggestions with the “External” label; so a wrongly picked
   suggestion shows before sending. The same goes for the attendees of an appointment. If a mail goes
   to recipients outside, Kontext still asks once before sending – “Send to external recipients?”

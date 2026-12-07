@@ -8,11 +8,10 @@ import { type KeyboardEvent, useId, useMemo, useState } from "react";
 import type { EmailAddress } from "@/jmap/types";
 import { parseAddresses } from "@/lib/addresses";
 import { cn } from "@/lib/cn";
-import { isExternal } from "@/lib/external-hint";
 import { displayName } from "@/lib/format";
 import type { Suggestion } from "@/lib/groups";
-import { useInsideDomains } from "@/mail-core/external-hint";
 import { ExternalPill } from "@/mail-core/external-pill";
+import { useIsExternal } from "@/mail-core/use-is-external";
 import { m } from "@/paraglide/messages";
 
 type Props = {
@@ -223,8 +222,7 @@ export const RecipientField = ({
   placeholder,
 }: Props) => {
   const input = useRecipientInput({ value, onChange, suggestions });
-  const inside = useInsideDomains();
-  const outside: Outside = (address) => inside !== null && isExternal(address, inside);
+  const outside: Outside = useIsExternal();
   const listId = useId();
   const open = input.matches.length > 0;
   const entry = (
