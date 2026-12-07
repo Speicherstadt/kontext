@@ -196,7 +196,7 @@ describe("MessageRow from outside the company", () => {
     hint.shielded = ["weber-haustechnik.test"];
     render(<Row email={lookalike} />);
     expect(screen.getByText("Ähnliche Domain").title).toBe(
-      "Die Domain ähnelt weber-haustechnik.test, ist es aber nicht",
+      "Sieht aus wie weber-haustechnik.test, gehört aber jemand anderem",
     );
     cleanup();
     hint.inside = ["weber-haustechnik.test"];

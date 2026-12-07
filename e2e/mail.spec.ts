@@ -550,7 +550,7 @@ test.describe("Prüfung des Absenders", () => {
       await expect(lineOf(page, fake.subject)).toContainText("Ähnliche Domain");
       await open(page, fake.subject);
       await expect(page.getByRole("alert")).toContainText(
-        "Die Domain weber-haustechnlk.test ähnelt weber-haustechnik.test, ist es aber nicht",
+        "Die Domain weber-haustechnlk.test sieht aus wie weber-haustechnik.test, gehört aber jemand anderem",
       );
     } finally {
       await fake.remove();
@@ -581,7 +581,7 @@ test.describe("Prüfung des Absenders", () => {
     await expect(lineOf(page, subject)).not.toContainText("Extern");
     await open(page, subject);
     await expect(page.getByRole("alert")).toContainText(
-      "Die Domain keller-elektro-gmbh.test ähnelt keller-elektro.test, ist es aber nicht",
+      "Die Domain keller-elektro-gmbh.test sieht aus wie keller-elektro.test, gehört aber jemand anderem",
     );
   });
 
