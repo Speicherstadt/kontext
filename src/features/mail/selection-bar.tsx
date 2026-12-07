@@ -10,6 +10,7 @@ import {
   ListChecks,
   Mail,
   MailOpen,
+  MoreHorizontal,
   Paperclip,
   ShieldAlert,
   ShieldCheck,
@@ -37,6 +38,7 @@ import { m } from "@/paraglide/messages";
 import { useCategories } from "../categories/queries";
 import { SnoozeMenu } from "../snooze/snooze-menu";
 import { TaskDialog } from "../tasks/task-dialog";
+import { AnswerItems } from "./answer-items";
 import { useSelectionActions } from "./selection-actions";
 
 const IconButton = ({
@@ -189,17 +191,37 @@ const MoveMenu = ({ a, disabled }: { a: Actions; disabled: boolean }) => (
   </MenuRoot>
 );
 
+/**
+ * "…" with answering, while one mail is picked: on a phone, where no right-click opens the row's
+ * menu, the way to answer from the list.
+ */
+const AnswerMenu = ({ mail, onClear }: { mail: Picked; onClear: () => void }) => (
+  <MenuRoot>
+    <MenuTrigger asChild>
+      <Button variant="ghost" size="iconSm" aria-label={m.mail_more()} title={m.mail_more()}>
+        <MoreHorizontal size={16} />
+      </Button>
+    </MenuTrigger>
+    <MenuContent>
+      <AnswerItems mail={mail} onDone={onClear} />
+    </MenuContent>
+  </MenuRoot>
+);
+
 /** The actions for all picked mails at once. */
 const SelectionActions = ({
   a,
   picked,
   inJunk,
   onClear,
+  answer,
 }: {
   a: Actions;
   picked: Picked[];
   inJunk: boolean;
   onClear: () => void;
+  /** The one picked mail, where it can be answered. */
+  answer?: Picked;
 }) => {
   const none = picked.length === 0;
   const { accountId, read, flag } = a;
@@ -249,6 +271,7 @@ const SelectionActions = ({
         <CategoryMenu accountId={accountId} picked={picked} a={a} disabled={none} />
       ) : null}
       {a.targets.length ? <MoveMenu a={a} disabled={none} /> : null}
+      {answer ? <AnswerMenu mail={answer} onClear={onClear} /> : null}
     </div>
   );
 };
@@ -261,15 +284,23 @@ type Props = {
   /** The open folder, where mails are taken out of; none in combined lists. */
   folderId?: string;
   inJunk: boolean;
+  /** Drafts are finished, not answered. */
+  isDraft: boolean;
 };
 
 export const SelectionBar = (props: Props) => {
-  const { picked, folderId, inJunk, onClear } = props;
+  const { picked, folderId, inJunk, isDraft, onClear } = props;
   const a = useSelectionActions({ picked, folderId, inJunk, onClear });
   return (
     <div className="flex flex-col gap-1">
       <PickHeader {...props} />
-      <SelectionActions a={a} picked={picked} inJunk={inJunk} onClear={onClear} />
+      <SelectionActions
+        a={a}
+        picked={picked}
+        inJunk={inJunk}
+        onClear={onClear}
+        answer={picked.length === 1 && !isDraft ? picked[0] : undefined}
+      />
       {a.tasks ? (
         <TaskDialog
           starts={a.tasks}

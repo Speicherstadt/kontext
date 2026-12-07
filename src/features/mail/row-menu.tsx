@@ -3,16 +3,12 @@
  * works on all picked mails, otherwise on this one: what the selection bar does, and for one mail
  * also answering. The task dialog lives with the list, since the menu goes away when it closes.
  */
-import { useNavigate } from "@tanstack/react-router";
 import {
   Archive,
-  Forward,
   ListChecks,
   Mail,
   MailOpen,
   Paperclip,
-  Reply,
-  ReplyAll,
   ShieldAlert,
   ShieldCheck,
   Star,
@@ -31,37 +27,14 @@ import { type Picked, pickKey } from "@/lib/selection";
 import { m } from "@/paraglide/messages";
 import { useCategories } from "../categories/queries";
 import { TaskDialog, type TaskStart } from "../tasks/task-dialog";
+import { AnswerItems } from "./answer-items";
 import type { Row } from "./list-frame";
 import type { useListPicks } from "./list-picks";
-import { type ComposeMode, MoveSubmenu } from "./message-more-menu";
+import { MoveSubmenu } from "./message-more-menu";
 import { useSelectionActions } from "./selection-actions";
 import { type Actions, CategoryChecks } from "./selection-bar";
 
 type Where = { folderId?: string; inJunk: boolean; isDraft: boolean };
-
-/** "Antworten", "Allen antworten", "Weiterleiten": the mail opens with its answer. */
-const AnswerItems = ({ row }: { row: Row }) => {
-  const navigate = useNavigate();
-  const compose = (mode: ComposeMode) =>
-    void navigate({
-      to: ".",
-      search: (prev) => ({ ...prev, email: row.email.id, account: row.account?.id, compose: mode }),
-    });
-  return (
-    <>
-      <MenuItem onSelect={() => compose("reply")}>
-        <Reply size={16} /> {m.mail_reply()}
-      </MenuItem>
-      <MenuItem onSelect={() => compose("replyAll")}>
-        <ReplyAll size={16} /> {m.mail_reply_all()}
-      </MenuItem>
-      <MenuItem onSelect={() => compose("forward")}>
-        <Forward size={16} /> {m.mail_forward()}
-      </MenuItem>
-      <MenuSeparator />
-    </>
-  );
-};
 
 /** The categories of the one mailbox the mails are in, where it has any. */
 const CategorySubmenu = ({
@@ -112,18 +85,22 @@ const MarkItems = ({ a, inJunk }: { a: Actions; inJunk: boolean }) => (
 );
 
 type MenuProps = Where & {
-  row: Row;
   picked: Picked[];
   onClear: () => void;
   onTasks: (starts: TaskStart[]) => void;
 };
 
-const RowMenu = ({ row, picked, folderId, inJunk, isDraft, onClear, onTasks }: MenuProps) => {
+const RowMenu = ({ picked, folderId, inJunk, isDraft, onClear, onTasks }: MenuProps) => {
   const a = useSelectionActions({ picked, folderId, inJunk, onClear });
   const { accountId } = a;
   return (
     <>
-      {picked.length === 1 && !isDraft ? <AnswerItems row={row} /> : null}
+      {picked.length === 1 && !isDraft ? (
+        <>
+          <AnswerItems mail={picked[0]!} onDone={onClear} />
+          <MenuSeparator />
+        </>
+      ) : null}
       <MarkItems a={a} inJunk={inJunk} />
       {a.targets.length || accountId ? <MenuSeparator /> : null}
       {a.targets.length ? <MoveSubmenu groups={a.targets} onPick={a.moveTo} /> : null}
@@ -152,7 +129,6 @@ export const useRowMenu = (picks: Picks, accountOf: (row: Row) => string, where:
     return (
       <RowMenu
         {...where}
-        row={row}
         picked={inPicks ? picks.picked : [{ accountId: accountOf(row), email: row.email }]}
         onClear={inPicks ? picks.clear : () => undefined}
         onTasks={setTasks}

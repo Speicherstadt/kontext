@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { addMail, findMail, login, unique } from "./helpers";
+import { addMail, findMail, login, longPress, unique } from "./helpers";
 
 /** The line of a mail in the list. */
 const line = (page: Page, subject: string) =>
@@ -61,5 +61,20 @@ test.describe("Rechtsklick auf eine Mail", () => {
     await login(page);
     await line(page, subject).click({ button: "right", modifiers: ["Shift"] });
     await expect(page.getByRole("menu")).toHaveCount(0);
+  });
+});
+
+test.describe("Antworten aus der Auswahl am Handy @phone", () => {
+  test("eine ausgewählte Mail: „…“ bietet Antworten @phone", async ({ page }) => {
+    const subject = unique("Handy Antwort");
+    await addMail("max", "max", subject);
+    await login(page, "max");
+    await longPress(page.getByRole("link", { name: new RegExp(subject) }));
+    await expect(page.getByText("1 ausgewählt")).toBeVisible();
+
+    await page.getByRole("button", { name: "Weitere Aktionen" }).click();
+    await page.getByRole("menuitem", { name: "Antworten", exact: true }).click();
+    await expect(page.getByRole("textbox", { name: "Betreff" })).toHaveValue(`Re: ${subject}`);
+    await expect(page.getByText(/ausgewählt$/)).toHaveCount(0);
   });
 });

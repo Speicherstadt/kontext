@@ -126,6 +126,7 @@ const ListTitle = ({ props, picks, showBar }: { props: Props; picks: Picks; show
         onClear={picks.clear}
         folderId={props.folderId}
         inJunk={props.inJunk ?? false}
+        isDraft={props.isDraft}
       />
     );
   return (

@@ -133,8 +133,9 @@ IMAP and SMTP.
 - **Right-click on a mail** in the list opens its menu, also with the context-menu key or
   Shift+F10: reply, reply all and forward; archive, delete, read/unread, flag, spam; move,
   category, create a task and forward as attachment. On a selected mail it acts on the whole
-  selection (then without replying). Shift+right-click shows the browser's own menu; on the phone
-  a long press selects instead.
+  selection (then without replying). Shift+right-click shows the browser's own menu. On the phone
+  a long press selects instead; with one mail selected, “More actions” (the three dots) in the bar
+  above offers reply, reply all and forward.
 - **Swiping on the phone:** swiping a mail to the left archives it, to the right marks it read/unread;
   configurable per direction ([On the phone](app.md#am-handy)).
 - **Undo:** After archiving, deleting (to the trash), spam and moving – whether one
