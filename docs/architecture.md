@@ -356,8 +356,9 @@ A domain that is one of them, lies below one or has the same registered name wit
 `firma.de` or `mail.firma.de`) is never a lookalike. Otherwise it is one when, compared as skeletons of UTS #39 §4
 (characters that look alike count as the same, IDN labels decoded first, RFC 3492):
 
-- the registered name with its ending is the same as a protected one's, or contains it (`firma.de.example.com`);
-- or, for names of five characters or more, the name is at most one edit away (two from nine characters on,
+- the registered name with its ending is the same as a protected one's, or the whole domain contains that as labels
+  (`firma.de.example.com`);
+- or, if the protected name has five characters or more, the name is at most one edit away (two from nine on,
   Damerau-Levenshtein), the same without hyphens, or the same with a word before or after it
   (`firma-rechnung.de`), under any ending.
 
