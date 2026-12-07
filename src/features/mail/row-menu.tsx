@@ -90,6 +90,32 @@ type MenuProps = Where & {
   onTasks: (starts: TaskStart[]) => void;
 };
 
+/** The mails a task is made from, and what ends their selection. */
+type TaskRequest = { starts: TaskStart[]; picked: Picked[]; onClear: () => void };
+
+/**
+ * The task dialog, which outlives the menu; like from the selection bar it may archive the mails
+ * after (task-dialog.tsx).
+ */
+const RowTasks = ({
+  request,
+  where,
+  onClose,
+}: {
+  request: TaskRequest;
+  where: Where;
+  onClose: () => void;
+}) => {
+  const { picked, onClear } = request;
+  const a = useSelectionActions({
+    picked,
+    folderId: where.folderId,
+    inJunk: where.inJunk,
+    onClear,
+  });
+  return <TaskDialog starts={request.starts} onClose={onClose} onArchive={a.archiveAndClear} />;
+};
+
 const RowMenu = ({ picked, folderId, inJunk, isDraft, onClear, onTasks }: MenuProps) => {
   const a = useSelectionActions({ picked, folderId, inJunk, onClear });
   const { accountId } = a;
@@ -123,18 +149,22 @@ type Picks = ReturnType<typeof useListPicks>;
 
 /** Each row's menu, and the task dialog one of them may open. */
 export const useRowMenu = (picks: Picks, accountOf: (row: Row) => string, where: Where) => {
-  const [tasks, setTasks] = useState<TaskStart[] | null>(null);
+  const [tasks, setTasks] = useState<TaskRequest | null>(null);
   const menuFor = (row: Row): ReactNode => {
     const inPicks = picks.selected.has(pickKey(accountOf(row), row.email.id));
+    const picked = inPicks ? picks.picked : [{ accountId: accountOf(row), email: row.email }];
+    const onClear = inPicks ? picks.clear : () => undefined;
     return (
       <RowMenu
         {...where}
-        picked={inPicks ? picks.picked : [{ accountId: accountOf(row), email: row.email }]}
-        onClear={inPicks ? picks.clear : () => undefined}
-        onTasks={setTasks}
+        picked={picked}
+        onClear={onClear}
+        onTasks={(starts) => setTasks({ starts, picked, onClear })}
       />
     );
   };
-  const dialog = tasks ? <TaskDialog starts={tasks} onClose={() => setTasks(null)} /> : null;
+  const dialog = tasks ? (
+    <RowTasks request={tasks} where={where} onClose={() => setTasks(null)} />
+  ) : null;
   return { menuFor, dialog };
 };
