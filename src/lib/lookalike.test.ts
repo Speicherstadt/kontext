@@ -22,6 +22,10 @@ describe("skeleton", () => {
     expect(skeleton("WEBER")).toBe(skeleton("weber"));
   });
 
+  it("takes a letter that looks like a capital M for m, too (Lisu ꓟ, confusables.txt: M)", () => {
+    expect(skeleton("ꓟayer")).toBe(skeleton("mayer"));
+  });
+
   it("keeps letters apart that only differ by an accent", () => {
     expect(skeleton("wéber")).not.toBe(skeleton("weber"));
   });
@@ -72,6 +76,7 @@ describe("lookalikeOf", () => {
     expect(lookalikeOf("wеber-haustechnik.test", SHIELDED)).toBe(OWN);
     expect(lookalikeOf("weber-haustechn1k.test", SHIELDED)).toBe(OWN);
     expect(lookalikeOf("rnueller.de", ["mueller.de"])).toBe("mueller.de");
+    expect(lookalikeOf("ꓟayer.de", ["mayer.de"])).toBe("mayer.de");
   });
 
   it("allows two changes from nine letters on, one below", () => {
