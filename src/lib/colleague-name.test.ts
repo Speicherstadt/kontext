@@ -55,6 +55,14 @@ describe("impersonatedColleague", () => {
       expect(check(name, "jw.chef@freemail.example")).toEqual(JONAS);
   });
 
+  it("finds a colleague's name whose umlaut is a homoglyph (Greek ϋ)", () => {
+    const juergen = { name: "Jürgen Müller", email: "juergen@weber-haustechnik.test" };
+    // U+03CB ist υ mit Trema, υ in confusables.txt ein u: „Jϋrgen Mϋller“ sieht aus wie „Jürgen Müller“.
+    expect(
+      impersonatedColleague(from("Jϋrgen Mϋller", "x@freemail.example"), [juergen], OWN),
+    ).toEqual(juergen);
+  });
+
   it("finds a colleague's address used as the name", () => {
     expect(check("jonas@weber-haustechnik.test", "x@example.net")).toEqual(JONAS);
     expect(check("Jonas Weber (JONAS@weber-haustechnik.test)", "x@example.net")).toEqual(JONAS);
