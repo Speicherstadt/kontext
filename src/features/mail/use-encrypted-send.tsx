@@ -42,6 +42,22 @@ import { type OwnSmime, openP12, smimeMail, smimeSignedMail } from "@/lib/smime"
 import { m } from "@/paraglide/messages";
 import { useLinkChoice } from "./link-choice";
 
+/** The line under the composer: which way the mail goes, and how a link with a code works. */
+const secureNote = (pgp: number, smime: number, link: number) => {
+  if (!link && !smime) return m.pgp_send_on();
+  if (!link && !pgp) return m.smime_send_on();
+  const parts = [
+    pgp ? m.secure_part_pgp({ count: pgp }) : null,
+    smime ? m.secure_part_smime({ count: smime }) : null,
+    link ? m.secure_part_link({ count: link }) : null,
+  ];
+  const ways =
+    !pgp && !smime
+      ? m.secure_note_link()
+      : m.secure_note_parts({ parts: parts.filter(Boolean).join(", ") });
+  return link ? `${ways} ${m.secure_link_explain()}` : ways;
+};
+
 /** Long header lines folded for the raw mail. */
 const foldHeader = (name: string, value: string) =>
   `${name}: ${value.replace(/(.{76})(?=.)/g, "$1\r\n ")}`;
@@ -99,22 +115,7 @@ export const useEncryptedSend = (
       : !forSender
         ? m.pgp_send_other_sender()
         : null;
-  const note =
-    !viaLink.length && !viaSmime.length
-      ? m.pgp_send_on()
-      : !viaLink.length && !viaPgp.length
-        ? m.smime_send_on()
-        : !viaPgp.length && !viaSmime.length
-          ? `${m.secure_note_link()} ${m.secure_link_explain()}`
-          : m.secure_note_parts({
-              parts: [
-                viaPgp.length ? m.secure_part_pgp({ count: viaPgp.length }) : null,
-                viaSmime.length ? m.secure_part_smime({ count: viaSmime.length }) : null,
-                viaLink.length ? m.secure_part_link({ count: viaLink.length }) : null,
-              ]
-                .filter(Boolean)
-                .join(", "),
-            }) + (viaLink.length ? ` ${m.secure_link_explain()}` : "");
+  const note = secureNote(viaPgp.length, viaSmime.length, viaLink.length);
 
   /** The unlocked key; asks for the passphrase first if needed. */
   const ensureUnlocked = () =>
