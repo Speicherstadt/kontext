@@ -196,9 +196,7 @@ const MoveMenu = ({ a, disabled }: { a: Actions; disabled: boolean }) => (
  * menu, the way to answer from the list.
  */
 const AnswerMenu = ({ mail, onClear }: { mail: Picked; onClear: () => void }) => (
-  // Not modal, like the row's right-click menu: a modal one hides the page with aria-hidden while
-  // its links stay focusable, which axe reports (aria-hidden-focus).
-  <MenuRoot modal={false}>
+  <MenuRoot>
     <MenuTrigger asChild>
       <Button variant="ghost" size="iconSm" aria-label={m.mail_more()} title={m.mail_more()}>
         <MoreHorizontal size={16} />

@@ -3,7 +3,14 @@ import { Check, ChevronRight } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
-export const MenuRoot = Menu.Root;
+/**
+ * Not modal: a modal menu hides the rest of the page with aria-hidden while its links stay
+ * focusable (axe: aria-hidden-focus), and it blocks the page while it is open. A click outside
+ * still closes the menu, Escape too, and focus goes back to the button.
+ */
+export const MenuRoot = ({ modal = false, ...props }: ComponentProps<typeof Menu.Root>) => (
+  <Menu.Root modal={modal} {...props} />
+);
 export const MenuTrigger = Menu.Trigger;
 
 const contentClass =
