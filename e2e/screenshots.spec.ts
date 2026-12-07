@@ -453,6 +453,18 @@ test.describe("Screenshots @screenshots", () => {
     await shot(page, "lookalike-domain");
   });
 
+  test("Kollegenname von fremder Adresse", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await login(page, "anna");
+    await page
+      .getByRole("list", { name: en("mail_inbox") })
+      .getByText("Eilt: Überweisung heute noch")
+      .click();
+    await mailShown(page);
+    await expect(page.getByRole("alert")).toBeVisible();
+    await shot(page, "colleague-name");
+  });
+
   // Switched on for this page only (externalHintOn): the setting at the server stays as it is.
   test("Hinweis Extern", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });

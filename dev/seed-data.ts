@@ -267,6 +267,17 @@ export const mails: SeedMail[] = [
     hoursAgo: 26,
   },
   {
+    /** A colleague's name from a private address (CEO fraud): warns in list and reading pane (e2e). */
+    id: "ueberweisung@freemail.test",
+    owner: "anna",
+    folder: "Posteingang",
+    from: ["Jonas Weber", "jonas.weber.privat@freemail.test"],
+    to: [anna],
+    subject: "Eilt: Überweisung heute noch",
+    body: "Hallo Anna,\n\nich sitze gerade beim Kunden und komme nicht ins Banking. Bitte überweise heute noch 18.400 Euro an den neuen Lieferanten, die Rechnung reiche ich nach. Ruf mich bitte nicht an, ich bin im Termin.\n\nViele Grüße\nJonas",
+    hoursAgo: 3,
+  },
+  {
     id: "urlaub-anna@weber-haustechnik.test",
     owner: "anna",
     folder: "Posteingang",

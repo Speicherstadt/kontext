@@ -585,6 +585,38 @@ test.describe("Prüfung des Absenders", () => {
     );
   });
 
+  test("warnt, wenn der Name eines Kollegen von einer fremden Adresse kommt", async ({ page }) => {
+    const fake = await copySeedMail("jonas", "ueberweisung@freemail.test");
+    try {
+      await page.reload();
+      await expect(lineOf(page, fake.subject)).toContainText("Fremdadresse");
+      await open(page, fake.subject);
+      await expect(page.getByRole("alert")).toContainText(
+        "Der Name gehört zu Jonas Weber, die Adresse jonas.weber.privat@freemail.test aber nicht",
+      );
+    } finally {
+      await fake.remove();
+    }
+  });
+
+  test("warnt vor dem Namen einer Kollegin von außen, nicht vor ihrer Adresse @phone", async ({
+    page,
+  }) => {
+    const subject = unique("Kurze Frage");
+    await deliverMail({
+      from: "anna.weber@freemail.test",
+      fromName: "Weber, Anna",
+      to: address("jonas"),
+      subject,
+      body: "Kannst du mir kurz deine Handynummer schicken?",
+    });
+    await expect(lineOf(page, subject)).toContainText("Fremdadresse");
+    await open(page, subject);
+    await expect(page.getByRole("alert")).toContainText(
+      "Der Name gehört zu Anna Weber, die Adresse anna.weber@freemail.test aber nicht",
+    );
+  });
+
   test("zeigt bei einer internen Mail Details, aber keine Warnung", async ({ page }) => {
     const dinner = await copySeedMail("jonas", "teamessen@weber-haustechnik.test");
     try {
