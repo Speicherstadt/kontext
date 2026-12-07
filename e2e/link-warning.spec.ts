@@ -25,13 +25,13 @@ const answerLinks = async (context: BrowserContext) => {
   return opened;
 };
 
-const openMail = async (page: Page, subject: string) => {
+const openMail = async (page: Page, subject: string, html = MAIL) => {
   await addMail(
     "jonas",
     "jonas",
     subject,
     { name: "Bank Service", email: "service@bank.example" },
-    MAIL,
+    html,
   );
   await login(page);
   await page.getByRole("list", { name: "Posteingang" }).getByText(subject).click();
@@ -102,6 +102,55 @@ test.describe("Linkziel und täuschende Links", () => {
       await frame.getByRole("link", { name: "Rechnung ansehen" }).click();
       await expect(await ordinary).toHaveURL("https://portal.example/rechnung");
       await expect(dialog(page)).toBeHidden();
+    } finally {
+      await removeMails("jonas", "jonas", [subject]);
+    }
+  });
+
+  test("fragt auch vor einem täuschenden Link in einer SVG-Grafik", async ({ page, context }) => {
+    const subject = unique("Ihr Konto");
+    const opened = await answerLinks(context);
+    try {
+      // SVG's <a> has `href` or `xlink:href`; its `.href` is no string but an SVGAnimatedString.
+      const frame = await openMail(
+        page,
+        subject,
+        `<svg width="320" height="80" xmlns:xlink="http://www.w3.org/1999/xlink">` +
+          `<a href="https://b.example/login"><text x="0" y="24">https://a.example</text></a>` +
+          `<a xlink:href="https://b.example/login"><text x="0" y="64">https://c.example</text></a>` +
+          `</svg>`,
+      );
+      for (const shown of ["a.example", "c.example"]) {
+        await frame.getByText(`https://${shown}`).click();
+        await expect(dialog(page)).toContainText(`Der Linktext zeigt ${shown}`);
+        await dialog(page).getByRole("button", { name: "Abbrechen" }).click();
+        await expect(dialog(page)).toBeHidden();
+      }
+      // Nothing opened, not even in the frame itself.
+      await expect(frame.getByText("https://a.example")).toBeVisible();
+      expect(opened).toEqual([]);
+    } finally {
+      await removeMails("jonas", "jonas", [subject]);
+    }
+  });
+
+  test("prüft die Links schon, solange ein Bild noch lädt", async ({ page, context }) => {
+    const subject = unique("Ihr Konto");
+    const opened = await answerLinks(context);
+    // An image that never arrives: the frame's `load` waits for it.
+    await context.route("https://pixel.example/**", () => undefined);
+    try {
+      const frame = await openMail(
+        page,
+        subject,
+        `<img src="https://pixel.example/p.png" width="1" height="1" alt="">${MAIL}`,
+      );
+      await page.getByRole("button", { name: "Laden", exact: true }).click();
+      await expect(frame.locator('img[src^="https://pixel.example/"]')).toHaveCount(1);
+      await frame.getByRole("link", { name: "https://a.example" }).click();
+      await expect(dialog(page)).toContainText("Der Linktext zeigt a.example");
+      await dialog(page).getByRole("button", { name: "Abbrechen" }).click();
+      expect(opened).toEqual([]);
     } finally {
       await removeMails("jonas", "jonas", [subject]);
     }
