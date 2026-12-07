@@ -78,6 +78,18 @@ describe("inspectLink", () => {
     });
   });
 
+  it("warns about a host with a character outside the identifier profile (UTS #39, 5.2)", () => {
+    // U+2215 DIVISION SLASH and U+2044 FRACTION SLASH are valid in UTS #46 (NV8), so the URL
+    // parser takes them; in Unicode the host would read as "www.sparkasse.de" with a path.
+    expect(inspectLink("https://www.sparkasse.de∕login.evil.net/", "Anmelden")).toEqual({
+      before: "https://",
+      host: "www.sparkasse.xn--delogin-df0d.evil.net",
+      after: "/",
+      warning: { kind: "script" },
+    });
+    expect(warning("https://example.com⁄evil.net/")).toEqual({ kind: "script" });
+  });
+
   it("shows a safe IDN in Unicode", () => {
     expect(inspectLink("https://xn--mller-kva.de/", "Müller")).toMatchObject({
       host: "müller.de",
