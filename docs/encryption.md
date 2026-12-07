@@ -101,7 +101,8 @@ mail – and that later also carries confidential chats (building block 5).
   `src/jmap/send-raw.ts`) – the server only sees encrypted data. “Undo” and “Schedule
   send” apply here too. Drafts are not saved in the process.
 - **Replying and forwarding:** A reply to an encrypted mail is also
-  encrypted. If the mail was opened here, its text is quoted, and when forwarding, content
+  encrypted, unless only Stalwart encrypted it ([below](#auf-dem-server-verschlusselt-ablegen)).
+  If the mail was opened here, its text is quoted, and when forwarding, content
   and attachments go along (never the encrypted parts); otherwise Kontext says you have to open it
   first. Opened mails show the beginning of their text in the list and conversation instead of
   “Encrypted” (`src/mail-core/opened-mails.ts`, only in memory).
@@ -134,6 +135,14 @@ outside (`src/jmap/encryption-at-rest.ts`).
   are never encrypted by Stalwart (`crates/email/src/message/ingest.rs`, Stalwart 1.0.1).
 - **Subject:** stays visible. Stalwart rejects the hidden subject for this encryption
   (`validate_encryption_at_rest` in `crates/jmap/src/registry/mapping/public_key.rs`).
+- **Telling it apart:** Stalwart's hull says "OpenPGP/MIME message (Automatically encrypted by
+  Stalwart)" in its preamble (`crates/crypto/src/pgp/encrypt.rs`), and Stalwart never wraps a mail
+  that arrived encrypted (`crates/email/src/message/ingest.rs`). Kontext reads the preamble
+  (`encryptedByStalwart`, `src/lib/pgp-mail.ts`): such a mail says "Encrypted on the server" instead of
+  "Encrypted", and replying to or forwarding it starts without the lock, as the sender sent a normal
+  mail. A mail the sender encrypted gets the lock as before. A sender who copies the preamble into a
+  mail they encrypted themselves only makes the answer to them start without the lock, which can be
+  switched on by hand.
 - **Limits:** Search, rules, the assistant and the agents can't see into these mails,
   as with any encrypted mail. Without the secret key (or the
   recovery code) they are lost. If you delete the key (also to create a new one),

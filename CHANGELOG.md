@@ -27,6 +27,10 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   - Stalwart's new default-role rights (`sysCalendarSettingsGet`, `sysCalendarSettingsUpdate`)
     are needed for working hours in Settings; run Stalwart once with
     `STALWART_UPDATE_ROLE_PERMISSIONS=true` on servers upgraded from before 1.2.
+- Encryption: a mail that only Stalwart encrypted to keep it on the server ("Store emails encrypted
+  on the server") says "Encrypted on the server", and replying to or forwarding it no longer
+  switches on "Vertraulich senden": the sender sent a normal mail, and the answer used to go out as
+  a link with a code (#401).
 - Working hours (`x:CalendarSettings.workingHours`): each person can configure their working days,
   multiple time blocks per day, and time zone in Settings → Appearance → Working hours. Colleagues
   see time outside as "Outside working hours" in availability planning, suggestions skip those
