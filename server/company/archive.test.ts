@@ -135,6 +135,22 @@ describe("createArchive", () => {
     expect(calls[1]![1]).toEqual({ update: { singleton: { archiveDeletedEmailsFor: null } } });
   });
 
+  it("asks Stalwart for the retention of mails by name, as a get returns only what it is asked", async () => {
+    // RFC 8620 §5.1: only the listed properties come back; the stored setting is
+    // archiveDeletedEmailsFor (crates/registry/src/schema/structs.rs of Stalwart v1.2.3).
+    const stored: Record<string, number> = { archiveDeletedEmailsFor: 14 * DAY_MS };
+    const request = vi.fn(async (methodCalls: Invocation[]) =>
+      methodCalls.map(([name, args, id]): Invocation => {
+        const asked = (args as { properties: string[] }).properties;
+        const item = Object.fromEntries(
+          asked.filter((key) => key in stored).map((key) => [key, stored[key]]),
+        );
+        return [name, { list: [item] }, id];
+      }),
+    );
+    expect(await createArchive(request).retention()).toEqual({ known: true, ms: 14 * DAY_MS });
+  });
+
   it("does not know the retention when the key may not read it", async () => {
     const { archive } = stalwart({ "x:DataRetention/get": new Error("forbidden") });
     expect(await archive.retention()).toEqual({ known: false, ms: null });
