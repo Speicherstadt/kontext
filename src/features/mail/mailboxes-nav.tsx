@@ -112,7 +112,7 @@ type SharedProps = Pick<Folders, "dropTarget" | "mailbox"> & {
  * own folders follow, one level in. The row is marked while its inbox is open, and while folded
  * in, whenever a folder of it is.
  */
-export const SharedMailboxNav = ({
+const SharedMailboxNav = ({
   account,
   label,
   mailboxes,
@@ -146,8 +146,9 @@ export const SharedMailboxNav = ({
           <NewFolderButton
             label={m.mail_new_folder_in({ name: label })}
             onClick={onNewFolder}
-            // On a desktop only on hover or focus, so the address keeps its room; on a phone always.
-            className="md:hidden md:group-focus-within/mailbox:flex md:group-hover/mailbox:flex"
+            // On a desktop only on hover or focus, so the address keeps its room; on a phone always,
+            // and on a touch tablet too: Tailwind's hover only applies where the device can hover.
+            className="md:hidden md:group-focus-within/mailbox:flex md:group-hover/mailbox:flex pointer-coarse:flex"
           />
         ) : null}
         <FoldButton open={open} label={label} onClick={() => unfolded.set(account.id, !open)} />

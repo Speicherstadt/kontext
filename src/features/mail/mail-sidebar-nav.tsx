@@ -66,7 +66,7 @@ export type Folders = {
 };
 
 /** Left padding of a row on the given level, so the icons line up under the parent's. */
-export const rowPadding = (level: number) => ({ paddingLeft: 10 + level * 18 });
+const rowPadding = (level: number) => ({ paddingLeft: 10 + level * 18 });
 
 /** A standard folder; drafts, flagged and Wiedervorlage take no dropped mails. */
 export const SystemFolder = ({
