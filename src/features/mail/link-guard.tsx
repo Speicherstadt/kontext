@@ -33,10 +33,32 @@ const hrefOf = (link: Element): string => {
   }
 };
 
-/** The text one sees: `innerText` leaves out what the mail hid (`display: none`); SVG has none. */
-const textOf = (link: Element): string =>
-  // biome-ignore lint/performance/useDomNodeTextContent: the rendered text is the point here.
-  "innerText" in link ? (link as HTMLElement).innerText : (link.textContent ?? "");
+/** A box that starts a line of its own, where `innerText` breaks the text. */
+const breaksLine = (display: string) => !display.startsWith("inline") && display !== "contents";
+
+/**
+ * The text one sees, in HTML and in SVG (which has no `innerText`): without what the mail hid
+ * with `display: none`, `visibility: hidden`, `opacity: 0` or `font-size: 0`, a text that would
+ * otherwise carry the shown host on to the real one. A link not laid out yet (in a closed
+ * `<details>`) counts with all its text, which `innerText` would give as empty.
+ */
+const textOf = (link: Element): string => {
+  const view = link.ownerDocument.defaultView;
+  if (!view || !link.checkVisibility()) return link.textContent ?? "";
+  const shows = (element: Element | null) =>
+    element?.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
+    Number.parseFloat(view.getComputedStyle(element).fontSize) > 0;
+  const read = (node: Node): string => {
+    if (node.nodeType === Node.TEXT_NODE)
+      return shows(node.parentElement) ? (node.nodeValue ?? "") : "";
+    if (node.nodeType !== Node.ELEMENT_NODE) return "";
+    const element = node as Element;
+    if (element.localName === "br") return "\n";
+    const inner = [...element.childNodes].map(read).join("");
+    return breaksLine(view.getComputedStyle(element).display) ? `\n${inner}\n` : inner;
+  };
+  return read(link);
+};
 
 const targetOf = (link: Element) => inspectLink(hrefOf(link), textOf(link));
 
