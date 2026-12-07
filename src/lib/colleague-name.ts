@@ -12,8 +12,6 @@ import { skeleton } from "./lookalike";
 /** Eine Person der Firma (JMAP-Principal `individual`) mit vollem Namen und Adresse. */
 export type Colleague = { name: string; email: string };
 
-const UMLAUTS: Record<string, string> = { ä: "ae", ö: "oe", ü: "ue", ß: "ss" };
-
 /**
  * Ein Name als seine Wörter, damit Schreibweisen desselben Namens gleich sind: Groß- und
  * Kleinschreibung, Akzente, Umlaute (ü/ue), Satzzeichen, Reihenfolge („Weber, Jonas“) und
@@ -25,13 +23,15 @@ export const nameKey = (text: string): string =>
   text
     .replace(/\p{Default_Ignorable_Code_Point}/gu, "")
     .toLowerCase()
-    .normalize("NFC")
-    .replace(/[äöüß]/g, (char) => UMLAUTS[char]!)
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .split(/[^\p{L}\p{N}]+/u)
+    .split(/[^\p{L}\p{M}\p{N}]+/u)
+    // Umlaute erst nach dem Skeleton (NFD): auch ein ü aus einem Homoglyphen (ϋ) wird ue.
+    .map((word) =>
+      skeleton(word)
+        .replace(/([aou])\u0308/g, "$1e")
+        .replace(/ß/g, "ss")
+        .replace(/\p{M}/gu, ""),
+    )
     .filter(Boolean)
-    .map((word) => skeleton(word).replace(/\p{M}/gu, ""))
     .sort()
     .join(" ");
 
