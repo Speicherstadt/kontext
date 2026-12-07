@@ -17,10 +17,13 @@ const UMLAUTS: Record<string, string> = { ä: "ae", ö: "oe", ü: "ue", ß: "ss"
 /**
  * Ein Name als seine Wörter, damit Schreibweisen desselben Namens gleich sind: Groß- und
  * Kleinschreibung, Akzente, Umlaute (ü/ue), Satzzeichen, Reihenfolge („Weber, Jonas“) und
- * Homoglyphen (lib/lookalike.ts) zählen nicht.
+ * Homoglyphen (lib/lookalike.ts) zählen nicht. Unsichtbare Zeichen (Default_Ignorable_Code_Point,
+ * etwa Zero-Width-Space oder weiches Trennzeichen) fallen zuerst weg: Sie teilten sonst ein Wort,
+ * das die Liste ungeteilt zeigt.
  */
 export const nameKey = (text: string): string =>
   text
+    .replace(/\p{Default_Ignorable_Code_Point}/gu, "")
     .toLowerCase()
     .normalize("NFC")
     .replace(/[äöüß]/g, (char) => UMLAUTS[char]!)
