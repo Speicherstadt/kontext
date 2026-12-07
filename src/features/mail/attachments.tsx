@@ -2,7 +2,8 @@
  * The attachments of a mail as cards: a thumbnail on top (images, and the first page of a PDF),
  * a coloured tile for everything else, name, type and size below. Clicking the thumbnail of a
  * photo or a PDF opens it in a new tab; anything else (also SVG and HTML, which would run with the
- * app's rights as a blob: page) is only downloaded.
+ * app's rights as a blob: page) is only downloaded. In a mail from outside, risky files carry a
+ * warning and ask before the download (risky-attachments.tsx).
  */
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -37,6 +38,7 @@ import { asViewable, imageUrl, releaseImageUrl } from "@/lib/safe-blob";
 import { uniqueNames, zipStored } from "@/lib/zip";
 import { m } from "@/paraglide/messages";
 import { renderPdfThumbnail } from "./pdf-thumbnail";
+import { RiskyHint, useAttachmentRisk, useRiskyDownloads } from "./risky-attachments";
 import { useUnpackedAttachments } from "./winmail";
 
 const LOOK: Record<AttachmentKind, { icon: LucideIcon; tone: string }> = {
@@ -111,16 +113,26 @@ const useAttachment = (accountId: string, part: BodyPart, kind: AttachmentKind) 
   };
 };
 
-const AttachmentCard = ({ accountId, part }: { accountId: string; part: BodyPart }) => {
+type CardProps = {
+  accountId: string;
+  part: BodyPart;
+  fromOutside: boolean;
+  /** Resolves false when the person decided against downloading a risky file. */
+  allow: (parts: BodyPart[]) => Promise<boolean>;
+};
+
+const AttachmentCard = ({ accountId, part, fromOutside, allow }: CardProps) => {
   const toast = useToast();
   const kind = attachmentKind(part.type, part.name);
   const { icon: Icon, tone } = LOOK[kind];
   const name = part.name ?? part.type;
   const extension = extensionOf(part.name) || part.type.split("/").pop() || "";
   const { thumbnailUrl, loading, cached, fetchFile } = useAttachment(accountId, part, kind);
+  const risk = useAttachmentRisk(accountId, part, fromOutside);
 
   const download = async () => {
     try {
+      if (!(await allow([part]))) return;
       downloadBlob(await fetchFile(), part.name ?? "anhang");
     } catch (error) {
       toast.show(m.common_error({ message: (error as Error).message }), "error");
@@ -206,6 +218,7 @@ const AttachmentCard = ({ accountId, part }: { accountId: string; part: BodyPart
           <Download size={16} />
         </Button>
       </div>
+      {risk ? <RiskyHint reason={risk} /> : null}
     </li>
   );
 };
@@ -215,10 +228,12 @@ const DownloadAll = ({
   accountId,
   parts,
   subject,
+  allow,
 }: {
   accountId: string;
   parts: BodyPart[];
   subject: string | null;
+  allow: (parts: BodyPart[]) => Promise<boolean>;
 }) => {
   const client = useClient();
   const toast = useToast();
@@ -226,6 +241,7 @@ const DownloadAll = ({
   const run = async () => {
     setBusy(true);
     try {
+      if (!(await allow(parts))) return;
       const files = await Promise.all(
         parts.map((part) => client.download(accountId, part.blobId!, "anhang", part.type)),
       );
@@ -250,17 +266,23 @@ const DownloadAll = ({
   );
 };
 
-/** A winmail.dat shows as the files it holds (winmail.ts). */
+/**
+ * A winmail.dat shows as the files it holds (winmail.ts). `fromOutside`: the mail came in from
+ * the internet, the only mails whose attachments are checked for risks.
+ */
 export const Attachments = ({
   accountId,
   parts,
   subject,
+  fromOutside,
 }: {
   accountId: string;
   parts: BodyPart[];
   subject: string | null;
+  fromOutside: boolean;
 }) => {
   const shown = useUnpackedAttachments(accountId, parts);
+  const { allow, dialog } = useRiskyDownloads(accountId, fromOutside);
   if (shown.length === 0) return null;
   const downloadable = shown.filter((part) => part.blobId);
   return (
@@ -270,12 +292,19 @@ export const Attachments = ({
         className="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:flex sm:flex-wrap"
       >
         {shown.map((part) => (
-          <AttachmentCard key={part.blobId ?? part.partId} accountId={accountId} part={part} />
+          <AttachmentCard
+            key={part.blobId ?? part.partId}
+            accountId={accountId}
+            part={part}
+            fromOutside={fromOutside}
+            allow={allow}
+          />
         ))}
       </ul>
       {downloadable.length > 1 ? (
-        <DownloadAll accountId={accountId} parts={downloadable} subject={subject} />
+        <DownloadAll accountId={accountId} parts={downloadable} subject={subject} allow={allow} />
       ) : null}
+      {dialog}
     </div>
   );
 };

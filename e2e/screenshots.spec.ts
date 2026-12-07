@@ -24,6 +24,7 @@ import { pairBox } from "./paired-box";
 import { giveKey } from "./pgp-key";
 import { buildingSitePng } from "./picture";
 import { printed, recordPrints } from "./printed";
+import { deliverRiskyMail, RISKY_EXE } from "./risky-mail";
 import { desktopContext, mailShown, phoneContext, shot, today } from "./screenshot-tools";
 import { en, enMatch } from "./ui-text";
 
@@ -456,6 +457,29 @@ test.describe("Screenshots @screenshots", () => {
     await page.getByRole("button", { name: en("mail_send"), exact: true }).click();
     await expect(page.getByRole("dialog", { name: en("mail_external_ask") })).toBeVisible();
     await shot(page, "external-hint");
+  });
+
+  test("Riskanter Anhang", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const subject = "Rechnung 2026-1187";
+    await deliverRiskyMail("jonas", subject);
+    try {
+      await login(page);
+      await page
+        .getByRole("list", { name: en("mail_inbox") })
+        .getByText(subject)
+        .click();
+      const attachments = page.getByRole("list", { name: en("mail_attachments") });
+      await expect(attachments).toContainText(en("mail_risky_disguised"));
+      await shot(page, "risky-attachment");
+      await attachments
+        .getByRole("button", { name: en("mail_download", { name: RISKY_EXE }) })
+        .click();
+      await expect(page.getByRole("dialog", { name: en("mail_risky_ask") })).toBeVisible();
+      await shot(page, "risky-attachment-ask");
+    } finally {
+      await removeMails("jonas", "jonas", [subject]);
+    }
   });
 
   test("Abmelden nach Inaktivität", async ({ page }) => {
