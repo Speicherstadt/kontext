@@ -1,6 +1,9 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { useShortcuts } from "../use-shortcuts";
 import { ContextMenu } from "./context-menu";
+import { Dialog } from "./dialog";
 import { MenuItem } from "./menu";
 
 afterEach(cleanup);
@@ -10,6 +13,31 @@ const Row = ({ onArchive }: { onArchive: () => void }) => (
     <a href="#mail">Angebot Heizung</a>
   </ContextMenu>
 );
+
+/** "e" archives the mail open on the right, whichever row the menu belongs to. */
+const PageWithShortcut = ({ onKey }: { onKey: () => void }) => {
+  useShortcuts({ e: onKey });
+  return <Row onArchive={vi.fn()} />;
+};
+
+/** As "Aufgabe aus dieser Mail": the dialog lives with the list, the menu goes away. */
+const ListWithTask = () => {
+  const [task, setTask] = useState(false);
+  return (
+    <>
+      <ContextMenu
+        label="Angebot Heizung"
+        menu={<MenuItem onSelect={() => setTask(true)}>Aufgabe aus dieser Mail</MenuItem>}
+      >
+        <a href="#mail">Angebot Heizung</a>
+      </ContextMenu>
+      <Dialog open={task} onOpenChange={setTask} title="Aufgabe aus dieser Mail">
+        {/* The task dialog's title takes the focus as it mounts. */}
+        <input aria-label="Titel" autoFocus />
+      </Dialog>
+    </>
+  );
+};
 
 const menu = () => screen.queryByRole("menu", { name: "Angebot Heizung" });
 const anchor = () => document.querySelector<HTMLElement>("span[aria-hidden='true'].fixed");
@@ -75,5 +103,26 @@ describe("ContextMenu", () => {
     });
     expect(shown).toBe(true);
     expect(menu()).toBeNull();
+  });
+
+  it("keeps the keys inside the menu from the page's shortcuts", () => {
+    // "e" archives the mail open on the right; the menu belongs to another row.
+    const archiveOpenMail = vi.fn();
+    render(<PageWithShortcut onKey={archiveOpenMail} />);
+    fireEvent.contextMenu(screen.getByText("Angebot Heizung"), { clientX: 120, clientY: 80 });
+    fireEvent.keyDown(screen.getByRole("menuitem", { name: "Archivieren" }), { key: "e" });
+
+    expect(archiveOpenMail).not.toHaveBeenCalled();
+    expect(menu()).not.toBeNull();
+  });
+
+  it("leaves the focus in a dialog an item opened", async () => {
+    render(<ListWithTask />);
+    fireEvent.contextMenu(screen.getByText("Angebot Heizung"), { clientX: 120, clientY: 80 });
+    fireEvent.click(screen.getByRole("menuitem", { name: "Aufgabe aus dieser Mail" }));
+    const dialog = screen.getByRole("dialog", { name: "Aufgabe aus dieser Mail" });
+
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(dialog.contains(document.activeElement)).toBe(true);
   });
 });
