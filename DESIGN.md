@@ -63,7 +63,7 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   `TimeInput`, `Tooltip`, `Toast`, `Kbd`, `Avatar`.
 - **Menüs (`src/components/ui/menu.tsx`):** nicht modal (`MenuRoot`): Ein modales Menü versteckt die Seite per
   `aria-hidden`, deren Links aber fokussierbar bleiben (axe: `aria-hidden-focus`). Klick daneben und `Escape` schließen
-  es, der Fokus kehrt zum Knopf zurück.
+  es; nach `Escape` kehrt der Fokus zum Knopf zurück, ein Klick daneben wirkt zugleich auf das, was dort liegt.
 - **Dialoge (`src/components/ui/dialog.tsx`):** zentriert auf dem Desktop, Bottom-Sheet über der Tastatur auf dem Handy.
   `DialogActions` setzt die Hauptaktion ganz rechts, Abbrechen links daneben, zerstörerische Aktionen über `leading`
   ganz links. Fokus kehrt auch bei URL-geöffneten Dialogen zum Auslöser zurück; `Escape` schließt bei offener
