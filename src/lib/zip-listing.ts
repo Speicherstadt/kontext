@@ -69,7 +69,9 @@ export const listZip = (bytes: Uint8Array): ZipListing => {
   const count = view.getUint16(end + 10, true);
   const size = view.getUint32(end + 12, true);
   const start = view.getUint32(end + 16, true);
-  if (count > MAX_ZIP_ENTRIES || start + size > end) return UNREADABLE;
+  // The directory ends where the end record begins: unzip and Python read it back from there, so
+  // bytes in between would show them other entries than these.
+  if (count > MAX_ZIP_ENTRIES || start + size !== end) return UNREADABLE;
   const entries: { name: string; encrypted: boolean }[] = [];
   let at = start;
   for (let index = 0; index < count; index++) {

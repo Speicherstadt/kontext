@@ -74,9 +74,6 @@ const OCTETS = "application/octet-stream";
 
 const baseType = (type: string) => (type.split(";")[0] ?? "").trim().toLowerCase();
 
-/** The extension of the last part of a path inside an archive. */
-const extensionOfPath = (path: string) => extensionOf(path.split("/").pop() ?? "");
-
 const badExtension = (extension: string): RiskReason | null => {
   if (MACROS.has(extension)) return "macro";
   if (WEBPAGES.has(extension)) return "webpage";
@@ -89,6 +86,9 @@ const badExtension = (extension: string): RiskReason | null => {
  * "setup.exe." lands as "setup.exe".
  */
 const savedName = (name: string) => name.replace(/[. ]+$/, "");
+
+/** The extension of the last part of a path inside an archive, as Windows saves it. */
+const extensionOfPath = (path: string) => extensionOf(savedName(path.split("/").pop() ?? ""));
 
 /** What a file's name alone gives away. */
 const nameRisk = (name: string): RiskReason | null => {
@@ -115,7 +115,8 @@ export const ZIP_CHECK_LIMIT = 25 * 1024 * 1024;
 const ZIP_TYPES = new Set(["application/zip", "application/x-zip-compressed"]);
 
 export const needsZipCheck = (type: string, name: string | null, size: number): boolean =>
-  (ZIP_TYPES.has(baseType(type)) || extensionOf(name) === "zip") && size <= ZIP_CHECK_LIMIT;
+  (ZIP_TYPES.has(baseType(type)) || extensionOf(savedName(name ?? "")) === "zip") &&
+  size <= ZIP_CHECK_LIMIT;
 
 /** The risk of what a ZIP file holds: a password, a risky file, another archive. */
 export const zipRisk = (bytes: Uint8Array): RiskReason | null => {
