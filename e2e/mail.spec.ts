@@ -603,8 +603,10 @@ test.describe("Prüfung des Absenders", () => {
     page,
   }) => {
     const subject = unique("Kurze Frage");
+    // Lang und ohne Bindestrich: Die Warnung muss sie umbrechen, statt aus dem Bild zu laufen.
+    const foreign = "annaweberbuchhaltungzahlungsverkehr@privatpostfachfreemail.test";
     await deliverMail({
-      from: "anna.weber@freemail.test",
+      from: foreign,
       fromName: "Weber, Anna",
       to: address("jonas"),
       subject,
@@ -612,9 +614,12 @@ test.describe("Prüfung des Absenders", () => {
     });
     await expect(lineOf(page, subject)).toContainText("Fremdadresse");
     await open(page, subject);
-    await expect(page.getByRole("alert")).toContainText(
-      "Der Name gehört zu Anna Weber, die Adresse anna.weber@freemail.test aber nicht",
+    const alert = page.getByRole("alert");
+    await expect(alert).toContainText(
+      `Der Name gehört zu Anna Weber, die Adresse ${foreign} aber nicht`,
     );
+    const line = alert.locator("p").first();
+    expect(await line.evaluate((p) => p.scrollWidth <= p.clientWidth)).toBe(true);
   });
 
   test("zeigt bei einer internen Mail Details, aber keine Warnung", async ({ page }) => {
