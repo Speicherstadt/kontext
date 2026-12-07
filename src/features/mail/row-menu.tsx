@@ -1,9 +1,10 @@
 /**
  * The right-click menu of a mail in the list (ui/context-menu.tsx). On a mail that is picked it
  * works on all picked mails, otherwise on this one: what the selection bar does, and for one mail
- * also answering. The task dialog lives with the list, since the menu goes away when it closes.
+ * also answering. Its dialogs (task, snooze time) live with the list, since the menu goes away.
  */
 import {
+  AlarmClock,
   Archive,
   ListChecks,
   Mail,
@@ -26,6 +27,7 @@ import {
 import { type Picked, pickKey } from "@/lib/selection";
 import { m } from "@/paraglide/messages";
 import { useCategories } from "../categories/queries";
+import { SnoozeItems, type SnoozeTarget, SnoozeTimeDialog, useSnooze } from "../snooze/snooze-menu";
 import { TaskDialog, type TaskStart } from "../tasks/task-dialog";
 import { AnswerItems } from "./answer-items";
 import type { Row } from "./list-frame";
@@ -84,14 +86,50 @@ const MarkItems = ({ a, inJunk }: { a: Actions; inJunk: boolean }) => (
   </>
 );
 
+/**
+ * A dialog an item opens; it lives with the list, since the menu goes away when it closes. Each
+ * keeps the mails it is for and what ends their selection.
+ */
+type RowDialog =
+  | { kind: "tasks"; starts: TaskStart[]; picked: Picked[]; onClear: () => void }
+  | { kind: "snooze"; targets: SnoozeTarget[]; onClear: () => void };
+
+type TaskRequest = Extract<RowDialog, { kind: "tasks" }>;
+
 type MenuProps = Where & {
   picked: Picked[];
   onClear: () => void;
-  onTasks: (starts: TaskStart[]) => void;
+  onDialog: (dialog: RowDialog) => void;
 };
 
-/** The mails a task is made from, and what ends their selection. */
-type TaskRequest = { starts: TaskStart[]; picked: Picked[]; onClear: () => void };
+/** "Wiedervorlage" with its times, where the mails' folders allow it. */
+const SnoozeSubmenu = ({
+  targets,
+  onClear,
+  onDialog,
+}: {
+  targets: SnoozeTarget[];
+  onClear: () => void;
+  onDialog: MenuProps["onDialog"];
+}) => {
+  const snooze = useSnooze();
+  return (
+    <MenuSub>
+      <MenuSubTrigger>
+        <AlarmClock size={16} /> {m.mail_snooze()}
+      </MenuSubTrigger>
+      <MenuSubContent aria-label={m.mail_snooze()}>
+        <SnoozeItems
+          onPick={(until) => {
+            onClear();
+            void snooze(targets, until);
+          }}
+          onPickTime={() => onDialog({ kind: "snooze", targets, onClear })}
+        />
+      </MenuSubContent>
+    </MenuSub>
+  );
+};
 
 /**
  * The task dialog, which outlives the menu; like from the selection bar it may archive the mails
@@ -116,7 +154,7 @@ const RowTasks = ({
   return <TaskDialog starts={request.starts} onClose={onClose} onArchive={a.archiveAndClear} />;
 };
 
-const RowMenu = ({ picked, folderId, inJunk, isDraft, onClear, onTasks }: MenuProps) => {
+const RowMenu = ({ picked, folderId, inJunk, isDraft, onClear, onDialog }: MenuProps) => {
   const a = useSelectionActions({ picked, folderId, inJunk, onClear });
   const { accountId } = a;
   return (
@@ -128,11 +166,16 @@ const RowMenu = ({ picked, folderId, inJunk, isDraft, onClear, onTasks }: MenuPr
         </>
       ) : null}
       <MarkItems a={a} inJunk={inJunk} />
+      {a.toSnooze ? (
+        <SnoozeSubmenu targets={a.toSnooze} onClear={onClear} onDialog={onDialog} />
+      ) : null}
       {a.targets.length || accountId ? <MenuSeparator /> : null}
       {a.targets.length ? <MoveSubmenu groups={a.targets} onPick={a.moveTo} /> : null}
       {accountId ? <CategorySubmenu accountId={accountId} picked={picked} a={a} /> : null}
       <MenuSeparator />
-      <MenuItem onSelect={() => onTasks(a.taskStarts())}>
+      <MenuItem
+        onSelect={() => onDialog({ kind: "tasks", starts: a.taskStarts(), picked, onClear })}
+      >
         <ListChecks size={16} />
         {picked.length === 1 ? m.tasks_from_mail_title() : m.mail_tasks_action()}
       </MenuItem>
@@ -147,24 +190,26 @@ const RowMenu = ({ picked, folderId, inJunk, isDraft, onClear, onTasks }: MenuPr
 
 type Picks = ReturnType<typeof useListPicks>;
 
-/** Each row's menu, and the task dialog one of them may open. */
+/** Each row's menu, and the dialog one of its items may open. */
 export const useRowMenu = (picks: Picks, accountOf: (row: Row) => string, where: Where) => {
-  const [tasks, setTasks] = useState<TaskRequest | null>(null);
+  const [dialog, setDialog] = useState<RowDialog | null>(null);
   const menuFor = (row: Row): ReactNode => {
     const inPicks = picks.selected.has(pickKey(accountOf(row), row.email.id));
-    const picked = inPicks ? picks.picked : [{ accountId: accountOf(row), email: row.email }];
-    const onClear = inPicks ? picks.clear : () => undefined;
     return (
       <RowMenu
         {...where}
-        picked={picked}
-        onClear={onClear}
-        onTasks={(starts) => setTasks({ starts, picked, onClear })}
+        picked={inPicks ? picks.picked : [{ accountId: accountOf(row), email: row.email }]}
+        onClear={inPicks ? picks.clear : () => undefined}
+        onDialog={setDialog}
       />
     );
   };
-  const dialog = tasks ? (
-    <RowTasks request={tasks} where={where} onClose={() => setTasks(null)} />
-  ) : null;
-  return { menuFor, dialog };
+  const close = () => setDialog(null);
+  const shown =
+    dialog?.kind === "tasks" ? (
+      <RowTasks request={dialog} where={where} onClose={close} />
+    ) : dialog?.kind === "snooze" ? (
+      <SnoozeTimeDialog targets={dialog.targets} onLeave={dialog.onClear} onClose={close} />
+    ) : null;
+  return { menuFor, dialog: shown };
 };

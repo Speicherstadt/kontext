@@ -14,6 +14,7 @@ vi.mock("./selection-actions", () => ({
     read: true,
     flag: true,
     targets: [],
+    toSnooze: [{ accountId: "a1", ids: picked.map(({ email }) => email.id), from: "inbox" }],
     taskStarts: () => picked.map(({ email }) => ({ title: email.subject ?? "", accountId: "a1" })),
     archiveAndClear: folderId
       ? async () => archived(picked.map(({ email }) => email.id))
@@ -33,6 +34,8 @@ vi.mock("../tasks/task-dialog", () => ({
   ),
 }));
 vi.mock("../categories/queries", () => ({ useCategories: () => [] }));
+const snoozed = vi.hoisted(() => vi.fn(async () => async () => undefined));
+vi.mock("../snooze/queries", () => ({ useSnoozeActions: () => ({ snooze: snoozed }) }));
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => vi.fn() }));
 
 afterEach(cleanup);
@@ -81,5 +84,29 @@ describe("the task from a row's menu", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Mail danach archivieren" }));
 
     expect(archived).toHaveBeenCalledWith(["e1"]);
+  });
+});
+
+describe("Wiedervorlage from a row's menu", () => {
+  const openSnooze = () => {
+    render(<List />);
+    fireEvent.contextMenu(screen.getByText("Angebot Bad"), { clientX: 120, clientY: 80 });
+    fireEvent.click(screen.getByRole("menuitem", { name: "Wiedervorlage" }));
+    return screen.getByRole("menu", { name: "Wiedervorlage" });
+  };
+
+  it("puts the mail away until a time from the list", () => {
+    const times = openSnooze();
+    fireEvent.click(within(times).getAllByRole("menuitem")[0]!);
+
+    expect(snoozed).toHaveBeenCalledWith("a1", ["e1"], "inbox", expect.any(Date));
+  });
+
+  it("keeps the dialog for a time picked by hand after the menu is gone", () => {
+    const times = openSnooze();
+    fireEvent.click(within(times).getByRole("menuitem", { name: "Zeitpunkt wählen …" }));
+
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(screen.getByRole("dialog", { name: "Wieder vorlegen" })).not.toBeNull();
   });
 });

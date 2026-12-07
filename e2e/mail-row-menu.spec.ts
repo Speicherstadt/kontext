@@ -55,6 +55,20 @@ test.describe("Rechtsklick auf eine Mail", () => {
     expect((await findMail("jonas", other))?.folder).toBe("inbox");
   });
 
+  test("legt die Mail über das Untermenü auf Wiedervorlage", async ({ page }) => {
+    const subject = unique("Rechtsklick Wiedervorlage");
+    await addMail("jonas", "jonas", subject);
+    await login(page);
+
+    await line(page, subject).click({ button: "right" });
+    await page.getByRole("menuitem", { name: "Wiedervorlage" }).click();
+    await page.getByRole("menuitem", { name: /^Morgen 08:00/ }).click();
+    await expect(
+      page.getByRole("status").filter({ hasText: /^Kommt .* 08:00 wieder/ }),
+    ).toBeVisible();
+    await expect(line(page, subject)).toHaveCount(0);
+  });
+
   test("Umschalt+Rechtsklick lässt das Menü des Browsers", async ({ page }) => {
     const subject = unique("Rechtsklick Umschalt");
     await addMail("jonas", "jonas", subject);
