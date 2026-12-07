@@ -11,13 +11,29 @@ import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { inspectLink, LINK_WARNING, type LinkTarget, type LinkWarning } from "@/lib/link-check";
 import { m } from "@/paraglide/messages";
 
-const linkOf = (event: Event): HTMLAnchorElement | HTMLAreaElement | null =>
-  (event.target as Element | null)?.closest?.<HTMLAnchorElement | HTMLAreaElement>(
-    "a[href], area[href]",
-  ) ?? null;
+/** Links in HTML and in SVG, whose `<a>` may carry its target in `xlink:href` (SVG 1.1). */
+const LINKS = "a[*|href], area[href]";
 
-const targetOf = (link: HTMLAnchorElement | HTMLAreaElement) =>
-  inspectLink(link.href, link.textContent ?? "");
+const linkOf = (event: Event): Element | null =>
+  (event.target as Element | null)?.closest?.(LINKS) ?? null;
+
+/**
+ * The link's absolute target. Not `.href`: in SVG that is an SVGAnimatedString, no URL. `href`
+ * goes before `xlink:href`, as in SVG 2.
+ */
+const hrefOf = (link: Element): string => {
+  const href =
+    link.getAttribute("href") ??
+    link.getAttributeNS("http://www.w3.org/1999/xlink", "href") ??
+    "";
+  try {
+    return new URL(href, link.baseURI).href;
+  } catch {
+    return href;
+  }
+};
+
+const targetOf = (link: Element) => inspectLink(hrefOf(link), link.textContent ?? "");
 
 type Pending = { href: string; target: LinkTarget };
 
@@ -27,7 +43,7 @@ const watchLinks = (
   show: (target: LinkTarget | null) => void,
   ask: (pending: Pending) => void,
 ) => {
-  for (const link of document.querySelectorAll<HTMLAnchorElement>("a[href], area[href]"))
+  for (const link of document.querySelectorAll(LINKS))
     link.toggleAttribute(LINK_WARNING, Boolean(targetOf(link)?.warning));
   // A finger has no hover; a tap on a link would leave the line standing.
   document.addEventListener("pointerover", (event) => {
@@ -50,7 +66,7 @@ const watchLinks = (
     const target = link && targetOf(link);
     if (!link || !target?.warning) return;
     event.preventDefault();
-    if (event.type !== "dragstart") ask({ href: link.href, target });
+    if (event.type !== "dragstart") ask({ href: hrefOf(link), target });
   };
   document.addEventListener("click", stop);
   document.addEventListener("auxclick", stop);
