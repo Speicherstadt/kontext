@@ -84,8 +84,10 @@ export const firstContactAsks = (
  * Mails from or to `address` received before `before` (RFC 8621 §4.4.1). In quotes Stalwart
  * looks for the address as one phrase, not for each of its words anywhere in the field
  * (crates/store/src/search/document.rs, `SearchFilter::has_text`): "info@kunde.example" does not
- * find "Info <post@kunde.example>". A longer address that contains it still counts as earlier
- * mail; the hint then stays away, the quiet side.
+ * find "Info <post@kunde.example>". An address that holds it at word boundaries
+ * ("max.anna@x.de" for "anna@x.de", Stalwart splits at every character that is no letter or
+ * digit, crates/nlp/src/tokenizers/space.rs) still counts as earlier mail; the hint then stays
+ * away, the quiet side.
  */
 export const earlierMailsFilter = (address: string, before: string) => ({
   operator: "AND",

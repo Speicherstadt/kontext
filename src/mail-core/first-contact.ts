@@ -57,9 +57,10 @@ export const useFirstContacts = (mails: FirstContactMail[]): Set<string> => {
   const asks = known ? firstContactAsks(mails, known) : [];
   const answers = useQueries({
     queries: asks.map((ask) => ({
-      queryKey: [ask.accountId, "first-contact", ask.address, ask.before],
+      // Not under [accountId]: what every mail action refreshes. Mail before a date stays as it
+      // was; a reply or a new contact changes what is asked.
+      queryKey: ["first-contact", ask.accountId, ask.address, ask.before],
       queryFn: () => askerOf(client)(ask),
-      // Mail before a date stays as it was; a reply or a new contact changes what is asked.
       staleTime: 10 * 60_000,
     })),
   });

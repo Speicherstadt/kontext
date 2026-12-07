@@ -1,10 +1,11 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { assertSetOk } from "../src/jmap/client";
 import { address, jmapAs, login, mailboxWithRole, personalAccountId, unique } from "./helpers";
 import { deliverMail } from "./protocols";
 
-const MARK = "Bisher keine Mails mit dieser Adresse";
+/** The visible mark; its explanation is a tooltip and read out with it. */
+const mark = (scope: Locator) => scope.getByText("Erster Kontakt", { exact: true });
 
 /** An address nobody in the test data had mail with. */
 const newAddress = (name: string) =>
@@ -95,14 +96,15 @@ test.describe("Hinweis „Erster Kontakt“", () => {
   test("nur an der ersten Mail einer neuen Adresse, in Liste und Leseansicht", async ({ page }) => {
     const { first, second } = await twoFromNewSender();
     await login(page, "max");
-    await expect(row(page, first).getByTitle(MARK)).toHaveText("Erster Kontakt");
+    await expect(mark(row(page, first))).toBeVisible();
+    await expect(row(page, first)).toContainText("Bisher keine Mails mit dieser Adresse");
     await expect(row(page, second)).toBeVisible();
-    await expect(row(page, second).getByTitle(MARK)).toHaveCount(0);
+    await expect(mark(row(page, second))).toHaveCount(0);
 
     await open(page, first);
-    await expect(page.locator("article header").getByTitle(MARK)).toBeVisible();
+    await expect(mark(page.locator("article header"))).toBeVisible();
     await open(page, second);
-    await expect(page.locator("article header").getByTitle(MARK)).toHaveCount(0);
+    await expect(mark(page.locator("article header"))).toHaveCount(0);
   });
 
   test("nicht nach einer Mail an die Adresse und nicht ohne Prüfung von außen", async ({
@@ -138,17 +140,17 @@ test.describe("Hinweis „Erster Kontakt“", () => {
     await login(page, "max");
     await expect(row(page, answered)).toBeVisible();
     await expect(row(page, inside)).toBeVisible();
-    await expect(row(page, answered).getByTitle(MARK)).toHaveCount(0);
-    await expect(row(page, inside).getByTitle(MARK)).toHaveCount(0);
+    await expect(mark(row(page, answered))).toHaveCount(0);
+    await expect(mark(row(page, inside))).toHaveCount(0);
   });
 
   test("am Handy in Liste und Leseansicht @phone", async ({ page }) => {
     const { first, second } = await twoFromNewSender();
     await login(page, "max");
-    await expect(row(page, first).getByTitle(MARK)).toBeVisible();
-    await expect(row(page, second).getByTitle(MARK)).toHaveCount(0);
+    await expect(mark(row(page, first))).toBeVisible();
+    await expect(mark(row(page, second))).toHaveCount(0);
     await open(page, first);
-    await expect(page.locator("article header").getByTitle(MARK)).toBeVisible();
+    await expect(mark(page.locator("article header"))).toBeVisible();
   });
 
   for (const theme of ["light", "dark"] as const) {
@@ -157,10 +159,11 @@ test.describe("Hinweis „Erster Kontakt“", () => {
       await page.emulateMedia({ colorScheme: theme });
       await login(page, "max");
       await open(page, first);
-      await expect(row(page, first).getByTitle(MARK)).toBeVisible();
-      await expect(page.locator("article header").getByTitle(MARK)).toBeVisible();
+      await expect(mark(row(page, first))).toBeVisible();
+      await expect(mark(page.locator("article header"))).toBeVisible();
       const { violations } = await new AxeBuilder({ page })
-        .include(`[title="${MARK}"]`)
+        .include("article header")
+        .include('ul[aria-label="Posteingang"]')
         .withRules(["color-contrast"])
         .analyze();
       expect(violations).toEqual([]);
