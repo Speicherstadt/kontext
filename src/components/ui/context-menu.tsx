@@ -36,7 +36,7 @@ const isFromKeyboard = (event: MouseEvent) => {
 };
 
 /** At the pointer, or, from the keyboard, at the bottom left corner of the element it is for. */
-export const menuPlace = (event: MouseEvent, element: HTMLElement): Opened => {
+const menuPlace = (event: MouseEvent, element: HTMLElement): Opened => {
   if (!isFromKeyboard(event)) return { x: event.clientX, y: event.clientY, fromKeyboard: false };
   const box = element.getBoundingClientRect();
   return { x: box.left, y: box.bottom, fromKeyboard: true };
