@@ -156,6 +156,53 @@ test.describe("Linkziel und täuschende Links", () => {
     }
   });
 
+  test("lässt sich von der Mail nicht täuschen: CSS, versteckter Text, langer Host", async ({
+    page,
+    context,
+  }) => {
+    const subject = unique("Ihr Konto");
+    const opened = await answerLinks(context);
+    const longHost =
+      "www.rheinbank.example.sicherheit-und-kundenservice-verifizierung.konto-pruefung.example";
+    try {
+      const frame = await openMail(
+        page,
+        subject,
+        // The mail's own style would take the mark away; a hidden letter would change the text.
+        `<style>a[data-kontext-warning] { text-decoration: none !important; }</style>${MAIL}` +
+          `<p><a href="https://evil.example/">https://www.rheinbank.example<span style="display:none">.evil.example</span></a></p>` +
+          `<p><a href="https://${longHost}/login">Jetzt bestätigen</a></p>`,
+      );
+      await expect(frame.getByRole("link", { name: "https://a.example" })).toHaveCSS(
+        "text-decoration-style",
+        "dashed",
+      );
+
+      await frame.getByRole("link", { name: /^https:\/\/www\.rheinbank\.example/ }).click();
+      await expect(dialog(page)).toContainText("Der Linktext zeigt www.rheinbank.example");
+      await dialog(page).getByRole("button", { name: "Abbrechen" }).click();
+      expect(opened).toEqual([]);
+
+      // In a narrow reading pane the line keeps the end of the host, where the domain is.
+      await page.setViewportSize({ width: 900, height: 800 });
+      await frame.getByRole("link", { name: "Jetzt bestätigen" }).hover();
+      const host = page.getByText(longHost, { exact: true });
+      await expect(host).toBeVisible();
+      const shown = await host.evaluate((element) => {
+        const line = element.closest("[aria-hidden]")?.getBoundingClientRect();
+        const box = element.getBoundingClientRect();
+        const style = getComputedStyle(element);
+        return {
+          inside: Boolean(line && box.right <= line.right + 1 && box.left >= line.left - 1),
+          end: element.scrollWidth <= element.clientWidth || style.direction === "rtl",
+        };
+      });
+      expect(shown).toEqual({ inside: true, end: true });
+    } finally {
+      await removeMails("jonas", "jonas", [subject]);
+    }
+  });
+
   test("lässt die Mail beim Weiterleiten unverändert", async ({ page }) => {
     const subject = unique("Kontoauszug");
     try {
