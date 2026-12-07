@@ -125,7 +125,8 @@ const LOOKALIKES = [
 ].map(([script, latinLike, tlds]) => ({
   letters: new RegExp(`\\p{Script=${script}}`, "u"),
   latinLike: latinLike ?? "",
-  tlds: (tlds ?? "").split(" "),
+  // No list is no TLD, not the empty one after a trailing dot ("ടഠ.com.").
+  tlds: tlds ? tlds.split(" ") : [],
 }));
 
 /** Words made of such letters that are no spoof (Chromium's `kAllowedWholeScriptConfusableWords`). */
