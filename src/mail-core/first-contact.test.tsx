@@ -9,7 +9,12 @@ import { useFirstContacts } from "./first-contact";
 /** The only sender the account already had mail with. */
 const SUPPLIER = "alt@lieferant.example";
 
-const server = vi.hoisted(() => ({ requests: [] as Invocation[][] }));
+const server = vi.hoisted(() => ({
+  requests: [] as Invocation[][],
+  /** Accounts that had mail with neu@kunde.example before. */
+  knowsNew: new Set<string>(),
+  contactsPending: false,
+}));
 
 vi.mock("@/auth/auth", () => {
   const client = {
@@ -17,7 +22,10 @@ vi.mock("@/auth/auth", () => {
       server.requests.push(calls);
       return calls.map(([name, args, id]) => {
         const text = JSON.stringify(args.filter);
-        return [name, { ids: text.includes(SUPPLIER) ? ["earlier"] : [] }, id];
+        const earlier =
+          text.includes(SUPPLIER) ||
+          (text.includes("neu@kunde.example") && server.knowsNew.has(String(args.accountId)));
+        return [name, { ids: earlier ? ["earlier"] : [] }, id];
       });
     },
   };
@@ -31,11 +39,14 @@ vi.mock("@/directory/queries", () => ({
 }));
 vi.mock("@/contacts-core/queries", () => ({
   useContacts: () => ({
-    data: [{ id: "c1", emails: { e: { address: "petra@keller-elektro.test" } } }],
-    isPending: false,
+    // While the books load, no cards yet (contacts-core/queries.ts `useContacts`).
+    data: server.contactsPending
+      ? []
+      : [{ id: "c1", emails: { e: { address: "petra@keller-elektro.test" } } }],
+    isPending: server.contactsPending,
   }),
 }));
-vi.mock("./accounts", () => ({ useMailAccounts: () => [{ id: "a" }] }));
+vi.mock("./accounts", () => ({ useMailAccounts: () => [{ id: "a" }, { id: "info" }] }));
 vi.mock("./own-addresses", () => ({
   useOwnAddresses: () => ({ of: () => ["jonas@weber-haustechnik.test"] }),
 }));
@@ -75,5 +86,40 @@ describe("useFirstContacts", () => {
     expect(server.requests).toHaveLength(1);
     // Once per sender: neu@, the supplier and anfrage@; nobody known, nothing from inside.
     expect(server.requests[0]).toHaveLength(3);
+  });
+});
+
+describe("useFirstContacts with several accounts and while loading", () => {
+  afterEach(() => {
+    cleanup();
+    server.knowsNew = new Set();
+    server.contactsPending = false;
+  });
+
+  it("answers per account: the same mail to the own and the shared mailbox", async () => {
+    server.requests = [];
+    server.knowsNew = new Set(["a"]);
+    const client = new QueryClient();
+    const shared = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    );
+    // Delivered to both at once: the same sender and the same receivedAt.
+    const own = mail("own-copy", "neu@kunde.example", "2026-12-04T09:00:00Z");
+    const info = { ...own, accountId: "info", id: "info-copy" };
+    const first = renderHook(() => useFirstContacts([own]), { wrapper: shared });
+    await waitFor(() => expect(server.requests).toHaveLength(1));
+    await waitFor(() => expect(first.result.current).toEqual(new Set()));
+    const second = renderHook(() => useFirstContacts([info]), { wrapper: shared });
+    await waitFor(() => expect(second.result.current).toEqual(new Set(["info/info-copy"])));
+  });
+
+  it("asks nothing and marks nothing while the address books load", async () => {
+    server.requests = [];
+    server.contactsPending = true;
+    const contact = [mail("contact", "petra@keller-elektro.test", "2026-12-01T06:00:00Z")];
+    const { result } = renderHook(() => useFirstContacts(contact), { wrapper });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(server.requests).toEqual([]);
+    expect(result.current).toEqual(new Set());
   });
 });
