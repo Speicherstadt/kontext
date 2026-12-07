@@ -6,6 +6,7 @@
  * on, all of them stand in the row.
  */
 import {
+  KeyRound,
   LockKeyhole,
   LockKeyholeOpen,
   MailCheck,
@@ -13,6 +14,7 @@ import {
   PackageCheck,
   Paperclip,
   Save,
+  Search,
   Send,
   Signature,
   Trash2,
@@ -94,23 +96,36 @@ export type LinkChoice = {
 
 /** No key for some recipients: what to do is asked, never decided for one (#402). */
 const LinkChoiceNote = ({ choice }: { choice: LinkChoice }) => (
-  <div role="status" className="flex flex-col gap-1.5 text-[12px] text-warn">
-    <p className="m-0">{m.secure_missing_key({ names: choice.missing.join(", ") })}</p>
-    <div className="flex flex-wrap gap-1.5">
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        disabled={choice.finding}
-        onClick={choice.onFind}
-      >
-        {choice.finding ? m.secure_finding_key() : m.secure_find_key()}
-      </Button>
+  <div
+    role="status"
+    className="flex flex-col gap-2.5 rounded-[10px] border border-border bg-subtle p-3"
+  >
+    <div className="flex items-start gap-2.5">
+      <KeyRound size={18} className="mt-px shrink-0 text-muted" aria-hidden="true" />
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <span className="break-words text-[13px] font-medium">
+          {m.secure_missing_key({ names: choice.missing.join(", ") })}
+        </span>
+        <span className="text-[12px] text-muted">{m.secure_missing_key_hint()}</span>
+      </div>
+    </div>
+    <div className="flex flex-wrap items-center gap-2 pl-7">
       <Button type="button" variant="outline" size="sm" onClick={choice.onLink}>
         {m.secure_choose_link()}
       </Button>
-      <Button type="button" variant="ghost" size="sm" onClick={choice.onPlain}>
+      <Button type="button" variant="outline" size="sm" onClick={choice.onPlain}>
         {m.secure_choose_plain()}
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="text-accent"
+        disabled={choice.finding}
+        onClick={choice.onFind}
+      >
+        <Search size={14} aria-hidden="true" />
+        {choice.finding ? m.secure_finding_key() : m.secure_find_key()}
       </Button>
     </div>
   </div>
