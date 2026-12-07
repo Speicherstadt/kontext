@@ -91,7 +91,7 @@ export const parseSpamScore = (
 };
 
 /** Relaxed alignment (RFC 7489 §3.1): the same domain, or one a subdomain of the other. */
-const aligned = (a: string | undefined, b: string | undefined): boolean =>
+export const aligned = (a: string | undefined, b: string | undefined): boolean =>
   Boolean(a && b && (a === b || a.endsWith(`.${b}`) || b.endsWith(`.${a}`)));
 
 /** The sender's domain is confirmed: DMARC passed, or SPF or DKIM passed for that domain. */

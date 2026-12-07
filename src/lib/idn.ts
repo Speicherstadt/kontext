@@ -104,22 +104,41 @@ const highlyRestrictive = (label: string): boolean => {
  * is at home; from Chromium's `kWholeScriptConfusables` (idn_spoof_checker.cc).
  */
 const LOOKALIKES = [
-  {
-    letters: /\p{Script=Cyrillic}/u,
-    latinLike: "аысԁеԍһіюкјӏморԗԛѕтџԝхуъьҽпгѵѡ",
-    tlds: ["bg", "by", "kz", "ru", "su", "ua", "uz"],
-  },
-  { letters: /\p{Script=Greek}/u, latinLike: "αικνρυωηοτ", tlds: ["gr"] },
-  { letters: /\p{Script=Armenian}/u, latinLike: "ագզէլհյոսւօՙ", tlds: ["am"] },
-  { letters: /\p{Script=Georgian}/u, latinLike: "იოყძხჽჿ", tlds: ["ge"] },
-  { letters: /\p{Script=Hebrew}/u, latinLike: "דוחיןסװײ׳ﬦ", tlds: ["il"] },
-];
+  ["Cyrillic", "аысԁеԍһіюкјӏморԗԛѕтџԝхуъьҽпгѵѡ", "bg by kz ru su ua uz"],
+  ["Armenian", "ագզէլհյոսւօՙ", "am"],
+  ["Ethiopic", "ሀሠሰስበነተከዐዕዘጠፐꬅ", "er et"],
+  ["Georgian", "იოყძხჽჿ", "ge"],
+  ["Greek", "αικνρυωηοτ", "gr"],
+  ["Hebrew", "דוחיןסװײ׳ﬦ", "il"],
+  ["Bengali", "০৭", ""],
+  ["Devanagari", "ऽ०ॱ", ""],
+  ["Gujarati", "ડટ૦૧", ""],
+  ["Gurmukhi", "੦੧", ""],
+  ["Kannada", "ಽ೦೧", ""],
+  ["Malayalam", "ടഠധനറ൦", ""],
+  ["Oriya", "ଠ୦୮", ""],
+  ["Tamil", "டப௦", ""],
+  ["Telugu", "౦౧", ""],
+  ["Myanmar", "ခဂငထပဝ၀၂ၔၜ\u1090\u1091\u1095\u1096\u1097", "mm"],
+  // Chromium's list outside Linux, where these look alike in every font.
+  ["Thai", "บพเแ๐", "th"],
+].map(([script, latinLike, tlds]) => ({
+  letters: new RegExp(`\\p{Script=${script}}`, "u"),
+  latinLike: latinLike ?? "",
+  tlds: (tlds ?? "").split(" "),
+}));
+
+/** Words made of such letters that are no spoof (Chromium's `kAllowedWholeScriptConfusableWords`). */
+const ALLOWED_WORDS = new Set(
+  "секс как коса курс парк такий укроп сахарок покраска театр астро пхукет мотокар".split(" "),
+);
 
 /**
  * A label whose letters of one script all look Latin ("аррӏе" in Cyrillic), outside a TLD of
  * that script (Chromium's `IsLabelWholeScriptConfusableForScript`).
  */
 const wholeScriptConfusable = (label: string, tld: string, asciiTld: string): boolean =>
+  !ALLOWED_WORDS.has(label) &&
   LOOKALIKES.some(({ letters, latinLike, tlds }) => {
     const own = [...label].filter((char) => letters.test(char));
     return (
@@ -129,6 +148,13 @@ const wholeScriptConfusable = (label: string, tld: string, asciiTld: string): bo
       !tlds.includes(asciiTld)
     );
   });
+
+/**
+ * The Katakana middle dot (U+30FB) reads as a dot; Chromium allows it only between Japanese
+ * characters (its `dangerous_pattern` in idn_spoof_checker.cc).
+ */
+const LOOSE_MIDDLE_DOT =
+  /[^\p{scx=Katakana}\p{scx=Hiragana}\p{scx=Han}]\u30fb|\u30fb[^\p{scx=Katakana}\p{scx=Hiragana}\p{scx=Han}]|^\u30fb|\u30fb$/u;
 
 /**
  * A host for display: in Unicode if every label is safe to show so, else as the browser gave it
@@ -144,6 +170,7 @@ export const displayHost = (asciiHost: string): { host: string; safe: boolean } 
     (label) =>
       label !== null &&
       highlyRestrictive(label) &&
+      !LOOSE_MIDDLE_DOT.test(label) &&
       !wholeScriptConfusable(label, tld ?? "", ascii.at(-1) ?? ""),
   );
   return safe ? { host: labels.join("."), safe } : { host: asciiHost, safe };

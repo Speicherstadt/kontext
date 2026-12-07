@@ -4,6 +4,7 @@
  * browser's URL parser (WHATWG URL), which also writes `0x7f.1` as `127.0.0.1`. Pure.
  */
 import { displayHost } from "./idn";
+import { aligned } from "./sender-check";
 
 /** Why a link is suspicious; one sentence each in the dialog before it opens. */
 export type LinkWarning =
@@ -47,30 +48,31 @@ const FILE_ENDINGS = new Set([
 /** A text that is a whole web address or domain, with or without scheme and path. */
 const ADDRESS = /^[\p{L}\p{N}.-]+\.(\p{L}{2,63})\.?(?:[:/?#]\S*)?$/u;
 
-/** The host a link's text shows, if the text is nothing but an address. */
-const shownHost = (text: string): string | null => {
-  const trimmed = text.trim();
-  if (/^https?:\/\//i.test(trimmed)) return parse(trimmed)?.hostname || null;
-  const ending = ADDRESS.exec(trimmed)?.[1];
+/** Format characters change how text looks, not what it says: U+200B, U+202E (RTL override). */
+const visible = (text: string) => text.replace(/\p{Cf}/gu, "").trim();
+
+/** The address a link's text shows, if the text is nothing but one. */
+const shownAddress = (text: string): URL | null => {
+  const shown = visible(text);
+  if (/^https?:\/\//i.test(shown)) return parse(shown);
+  const ending = ADDRESS.exec(shown)?.[1];
   if (!ending || FILE_ENDINGS.has(ending.toLowerCase())) return null;
-  return parse(`http://${trimmed}`)?.hostname || null;
+  return parse(`http://${shown}`);
 };
 
 const bare = (host: string) => host.replace(/\.$/, "").replace(/^www\./, "");
 
 /** The same host, with or without "www.", or one below the other ("banking.sparkasse.de"). */
-const sameSite = (a: string, b: string): boolean => {
-  const [x, y] = [bare(a), bare(b)];
-  return x === y || x.endsWith(`.${y}`) || y.endsWith(`.${x}`);
-};
+const sameSite = (a: string, b: string): boolean => aligned(bare(a), bare(b));
 
 const isIp = (host: string) => host.startsWith("[") || /^\d+\.\d+\.\d+\.\d+$/.test(host);
 
 const warningFor = (url: URL, text: string, safe: boolean): LinkWarning | null => {
-  const shown = shownHost(text);
-  if (shown && !sameSite(shown, url.hostname))
-    return { kind: "mismatch", shown: displayHost(shown.replace(/\.$/, "")).host };
-  if (url.username || url.password) return { kind: "credentials" };
+  const shown = shownAddress(text);
+  if (shown && !sameSite(shown.hostname, url.hostname))
+    return { kind: "mismatch", shown: displayHost(shown.hostname.replace(/\.$/, "")).host };
+  if (url.username || url.password || shown?.username || shown?.password)
+    return { kind: "credentials" };
   if (isIp(url.hostname)) return { kind: "ip" };
   if (!safe) return { kind: "script" };
   return null;
@@ -81,11 +83,9 @@ export const inspectLink = (href: string, text: string): LinkTarget | null => {
   const url = parse(href);
   if (!url || !["http:", "https:"].includes(url.protocol)) return null;
   const { host, safe } = displayHost(url.hostname);
-  const userinfo = url.username
-    ? `${url.username}${url.password ? `:${url.password}` : ""}@`
-    : url.password
-      ? `:${url.password}@`
-      : "";
+  // "Applications should not render as clear text any data after the first colon" (3.2.1).
+  const password = url.password ? ":•••" : "";
+  const userinfo = url.username || url.password ? `${url.username}${password}@` : "";
   return {
     before: `${url.protocol}//${userinfo}`,
     host,
