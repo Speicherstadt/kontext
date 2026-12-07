@@ -140,9 +140,8 @@ outside (`src/jmap/encryption-at-rest.ts`).
   that arrived encrypted (`crates/email/src/message/ingest.rs`). Kontext reads the preamble
   (`encryptedByStalwart`, `src/lib/pgp-mail.ts`): such a mail says "Encrypted on the server" instead of
   "Encrypted", and replying to or forwarding it starts without the lock, as the sender sent a normal
-  mail. A mail the sender encrypted gets the lock as before. A sender who copies the preamble into a
-  mail they encrypted themselves only makes the answer to them start without the lock, which can be
-  switched on by hand.
+  mail. A sender who copies the preamble into a mail they encrypted themselves only makes the answer
+  to them start without the lock, which can be switched on by hand.
 - **Limits:** Search, rules, the assistant and the agents can't see into these mails,
   as with any encrypted mail. Without the secret key (or the
   recovery code) they are lost. If you delete the key (also to create a new one),
