@@ -6,6 +6,15 @@ import { encryptedByStalwart, pgpKind } from "@/lib/pgp-mail";
 
 type RawSource = Pick<EmailDetail, "id" | "blobId">;
 
+/**
+ * The hull says Stalwart encrypted it, and nothing inside says otherwise. The preamble stands
+ * outside the cipher text, so anyone on the way could add it; a signature inside cannot be added on
+ * the way, and Stalwart never signs (crates/crypto/src/pgp/encrypt.rs writes one literal packet).
+ * Content the sender signed was encrypted by the sender, whatever the preamble says.
+ */
+export const onlyStalwartEncrypted = (hull: boolean, opened: { signed?: boolean } | undefined) =>
+  hull && !opened?.signed;
+
 export const useRaw = (accountId: string, email: RawSource | undefined, enabled: boolean) => {
   const client = useClient();
   return useQuery({

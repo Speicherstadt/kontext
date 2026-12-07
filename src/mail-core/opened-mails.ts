@@ -12,6 +12,8 @@ export type OpenedMail = {
   text: string;
   html: string | null;
   attachments: MimeAttachment[];
+  /** Whether the content carried a signature, valid or not (features/pgp/raw-mail.ts). */
+  signed?: boolean;
 };
 
 const opened = new Map<string, OpenedMail>();

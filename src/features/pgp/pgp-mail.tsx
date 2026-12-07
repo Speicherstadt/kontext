@@ -27,7 +27,7 @@ import { asDownload } from "@/lib/safe-blob";
 import { rememberOpened } from "@/mail-core/opened-mails";
 import { m } from "@/paraglide/messages";
 import { keepUnlocked, useKnownKeys, useOwnKey, useUnlockedKey } from "./queries";
-import { useEncryptedByStalwart, useRaw } from "./raw-mail";
+import { onlyStalwartEncrypted, useEncryptedByStalwart, useRaw } from "./raw-mail";
 
 /** The sender's keys one knows, to check their signature. */
 const useSenderKeys = (email: EmailDetail) => {
@@ -181,7 +181,7 @@ export const EncryptedMail = ({ accountId, email }: { accountId: string; email: 
   const keys = useSenderKeys(email);
   const raw = useRaw(accountId, email, Boolean(key));
   // Only Stalwart encrypted it (encryption at rest): the sender sent a normal mail.
-  const byServer = useEncryptedByStalwart(accountId, email).value;
+  const hull = useEncryptedByStalwart(accountId, email).value;
   const { data: read, error } = useQuery({
     queryKey: [accountId, "decrypted", email.id, key?.getFingerprint(), keys.length],
     queryFn: () => readEncrypted(raw.data!, key!, keys),
@@ -189,8 +189,12 @@ export const EncryptedMail = ({ accountId, email }: { accountId: string; email: 
     staleTime: Number.POSITIVE_INFINITY,
     retry: false,
   });
+  const byServer = onlyStalwartEncrypted(
+    hull,
+    read ? { signed: read.signature.state !== "none" } : undefined,
+  );
   useEffect(() => {
-    if (read) rememberOpened(email.id, read);
+    if (read) rememberOpened(email.id, { ...read, signed: read.signature.state !== "none" });
   }, [email.id, read]);
   return (
     <div className="flex flex-col gap-3">

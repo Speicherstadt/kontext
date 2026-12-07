@@ -2,6 +2,7 @@
 import type { Editor } from "@tiptap/react";
 import { useEffect } from "react";
 import { replyingExternal } from "@/external-accounts/api";
+import { onlyStalwartEncrypted } from "@/features/pgp/raw-mail";
 import { displayBody, type OutgoingAttachment } from "@/jmap/mail";
 import type { EmailAddress, EmailDetail, Identity } from "@/jmap/types";
 import { parseAddresses } from "@/lib/addresses";
@@ -200,7 +201,9 @@ const fill = (input: FillInput) => {
     : null;
   // Encrypted by the sender, the answer goes encrypted too; encrypted only by Stalwart on the way
   // into the mailbox, it was a normal mail and the answer starts as one.
-  if (quoted?.encrypted && !input.serverEncrypted.value) state.setEncrypt(true);
+  if (quoted?.encrypted && !onlyStalwartEncrypted(input.serverEncrypted.value, quoted.opened)) {
+    state.setEncrypt(true);
+  }
   if (quoted?.closedForward) input.onClosedForward();
   // An encrypted original: "Re:" to its real subject, where it was opened (not to the stand-in).
   const original = source ? { ...source, subject: shownSubject(source) } : source;
