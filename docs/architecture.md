@@ -190,8 +190,10 @@ sidebar (`src/features/mail/mail-drag.ts`, HTML drag and drop). Only mails from 
 
 So you can see where a mail lives, “Shared mailbox info@…” appears above the subject (for
 handed-over mailboxes and those released via [deputy](#vertretung), “Mailbox of …”), the label in “All inboxes” carries the
-group icon, and the sidebar calls the folders of a shared mailbox “info@'s
-folders”.
+group icon, and in the sidebar the folders of a shared mailbox unfold under its row, below
+“Mailboxes” (`src/features/mail/mailboxes-nav.tsx`), while your own mailbox's folders stay at the
+top. All mailboxes start folded in; which are unfolded is kept per device (`localStorage`). The
+folder lists are the ones “All inboxes” loads anyway, so unfolding costs no request.
 
 ## Images from the internet { #bilder-aus-dem-internet }
 

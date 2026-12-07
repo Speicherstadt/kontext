@@ -1,4 +1,7 @@
-/** Left column: new mail, standard folders, shared mailboxes, own folders, storage. */
+/**
+ * Left column: new mail, the own mailbox's standard folders, the mailboxes (each other one unfolds
+ * into its folders), the own folders, storage. The open folder may be in any of them.
+ */
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronLeft, SquarePen } from "lucide-react";
 import { type FormEvent, useState } from "react";
@@ -16,10 +19,18 @@ import { m } from "@/paraglide/messages";
 import { CategoryNav } from "../categories/category-nav";
 import { ParentSelect } from "./folder-menu";
 import { useMailDrop } from "./mail-drag";
-import { FolderNav, InboxNav, MailboxesNav, navClass } from "./mail-sidebar-nav";
-import { useCreateMailbox, useMailAccounts, useMailboxes, useQuota } from "./queries";
+import { FolderNav, InboxNav, navClass } from "./mail-sidebar-nav";
+import { MailboxesNav } from "./mailboxes-nav";
+import {
+  useAllMailboxes,
+  useCreateMailbox,
+  useMailAccounts,
+  useMailboxes,
+  useQuota,
+} from "./queries";
 
 type Props = {
+  /** The account of the open folder. */
   accountId: string;
   mailbox: Mailbox | undefined;
   /** A list over all accounts is open: "Alle Posteingänge" or the search. */
@@ -30,15 +41,25 @@ type Props = {
 
 export const MailSidebar = ({ accountId, mailbox, view, query }: Props) => {
   const unified = view !== undefined;
-  const { data: mailboxes = [], isPending } = useMailboxes(accountId);
   const accounts = useMailAccounts();
   const account = accounts.find((candidate) => candidate.id === accountId);
+  // The top is always the own mailbox; until the accounts are known, the open one.
+  const ownId = accounts.find((candidate) => candidate.isPersonal)?.id ?? accountId;
+  const { data: mailboxes = [], isPending } = useMailboxes(ownId);
+  const allMailboxes = useAllMailboxes();
   const own = useOwnAddresses();
   const dropTarget = useMailDrop();
-  const [creating, setCreating] = useState(false);
-  const tree = folderTree(mailboxes);
-  const folders = { accountId, mailbox, mailboxes, dropTarget };
+  // The account a new folder is made in, while the dialog is open.
+  const [creatingIn, setCreatingIn] = useState<string | null>(null);
+  const folders = {
+    accountId: ownId,
+    mailbox: ownId === accountId ? mailbox : undefined,
+    mailboxes,
+    dropTarget,
+  };
   const shared = account && !account.isPersonal && !unified;
+  const createIn = creatingIn ?? ownId;
+  const createTree = folderTree(createIn === ownId ? mailboxes : (allMailboxes[createIn] ?? []));
   return (
     <div className="flex h-full flex-col gap-5 overflow-y-auto px-3 py-4">
       <div className="flex items-center gap-2">
@@ -69,11 +90,16 @@ export const MailSidebar = ({ accountId, mailbox, view, query }: Props) => {
         </Button>
       </div>
       <InboxNav view={view} isPending={isPending} {...folders} />
-      <MailboxesNav accountId={accountId} unified={unified} dropTarget={dropTarget} />
+      <MailboxesNav
+        accountId={accountId}
+        mailbox={mailbox}
+        unified={unified}
+        dropTarget={dropTarget}
+        onNewFolder={setCreatingIn}
+      />
       <FolderNav
-        tree={tree}
-        heading={shared ? m.mail_folders_of({ name: account.name }) : m.mail_folders()}
-        onNewFolder={() => setCreating(true)}
+        tree={folderTree(mailboxes)}
+        onNewFolder={() => setCreatingIn(ownId)}
         {...folders}
       />
       {account ? (
@@ -89,11 +115,15 @@ export const MailSidebar = ({ accountId, mailbox, view, query }: Props) => {
       {/* The own mailbox's storage is the ring around the avatar (account-avatar.tsx). */}
       {shared ? <StorageBar accountId={accountId} /> : null}
       <NewFolderDialog
-        open={creating}
-        onOpenChange={setCreating}
-        accountId={accountId}
-        parents={flattenTree(tree)}
-        defaultParentId={mailbox && !mailbox.role ? mailbox.id : null}
+        // Anew per account: a parent picked in one account means nothing in another.
+        key={createIn}
+        open={creatingIn !== null}
+        onOpenChange={(open) => {
+          if (!open) setCreatingIn(null);
+        }}
+        accountId={createIn}
+        parents={flattenTree(createTree)}
+        defaultParentId={createIn === accountId && mailbox && !mailbox.role ? mailbox.id : null}
       />
     </div>
   );
