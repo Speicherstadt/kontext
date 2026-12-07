@@ -136,13 +136,19 @@ outside (`src/jmap/encryption-at-rest.ts`).
 - **Subject:** stays visible. Stalwart rejects the hidden subject for this encryption
   (`validate_encryption_at_rest` in `crates/jmap/src/registry/mapping/public_key.rs`).
 - **Telling it apart:** Stalwart's hull says "OpenPGP/MIME message (Automatically encrypted by
-  Stalwart)" in its preamble (`crates/crypto/src/pgp/encrypt.rs`), and Stalwart never wraps a mail
-  that arrived encrypted (`crates/email/src/message/ingest.rs`). Kontext reads the preamble
-  (`encryptedByStalwart`, `src/lib/pgp-mail.ts`): such a mail says "Encrypted on the server" instead of
-  "Encrypted", and replying to or forwarding it starts without the lock, as the sender sent a normal
-  mail. A sender who copies the preamble into a mail they encrypted themselves only makes it say
-  "Encrypted on the server" and the answer to them start without the lock, which can be switched on
-  by hand.
+  Stalwart)" in its preamble (`crates/crypto/src/pgp/encrypt.rs`), and Stalwart does not wrap a
+  PGP/MIME or S/MIME mail that arrived encrypted (`crates/email/src/message/ingest.rs`). Kontext reads
+  the preamble (`encryptedByStalwart`, `src/lib/pgp-mail.ts`): such a mail says "Encrypted on the
+  server" instead of "Encrypted", and replying to or forwarding it starts without the lock, as the
+  sender sent a normal mail. The quoted text then lies unencrypted in Drafts and Sent, like any reply.
+- **Signed content wins:** The preamble stands outside the cipher text, so a sender or anyone on the
+  way could add it. Stalwart never signs, so once the mail is opened and its content carries a
+  signature, Kontext takes it as encrypted by the sender: "Encrypted", and the answer with the lock
+  (`onlyStalwartEncrypted`, `src/features/pgp/raw-mail.ts`). A mail not opened yet is not quoted, so an
+  added preamble can only make the answer start without the lock, which can be switched on by hand.
+  Stalwart also wraps an S/MIME mail that was encrypted and then signed, and inline PGP with
+  attachments (`crates/crypto/src/mime/protection.rs`); their answer starts without the lock too,
+  and quotes nothing readable.
 - **Limits:** Search, rules, the assistant and the agents can't see into these mails,
   as with any encrypted mail. Without the secret key (or the
   recovery code) they are lost. If you delete the key (also to create a new one),
