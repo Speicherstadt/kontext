@@ -206,7 +206,8 @@ export const LinkStatus = ({ hovered }: { hovered: Hovered | null }) => {
       <span className="min-w-0 truncate">{before}</span>
       <span
         dir="rtl"
-        className={`max-w-full min-w-0 shrink-0 truncate font-semibold ${warning ? "text-danger" : "text-fg"}`}
+        // Beside the warning sign (12px and its 4px margin) the host has that much less room.
+        className={`min-w-0 shrink-0 truncate font-semibold ${warning ? "max-w-[calc(100%-16px)] text-danger" : "max-w-full text-fg"}`}
       >
         <bdi dir="ltr">{host}</bdi>
       </span>
