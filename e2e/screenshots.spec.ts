@@ -439,6 +439,19 @@ test.describe("Screenshots @screenshots", () => {
     await page.getByRole("button", { name: en("mail_discard") }).click();
   });
 
+  test("Ähnliche Domain", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await login(page);
+    await page.getByRole("link", { name: "rechnung@" }).click();
+    await page
+      .getByRole("list", { name: en("mail_inbox") })
+      .getByText("Neue Bankverbindung ab Dezember")
+      .click();
+    await mailShown(page);
+    await expect(page.getByRole("alert")).toBeVisible();
+    await shot(page, "lookalike-domain");
+  });
+
   // Switched on for this page only (externalHintOn): the setting at the server stays as it is.
   test("Hinweis Extern", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });

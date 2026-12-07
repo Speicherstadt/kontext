@@ -263,7 +263,7 @@ export const mails: SeedMail[] = [
     from: ["Weber Haustechnik Buchhaltung", "buchhaltung@weber-haustechnlk.test"],
     to: [["Rechnung Weber", `rechnung@${DEV_DOMAIN}`]],
     subject: "Neue Bankverbindung ab Dezember",
-    body: "Guten Tag,\n\nbitte überweisen Sie offene Rechnungen ab sofort nur noch auf unser neues Konto bei der Volksbank. Die alte Verbindung wird zum Monatsende aufgelöst.\n\nIhre Buchhaltung",
+    body: "Guten Tag,\n\nbitte überweisen Sie offene Rechnungen ab sofort nur noch auf unser neues Konto bei der Volksbank. Die alte Verbindung wird zum Monatsende aufgelöst.\n\nViele Grüße\nIhre Buchhaltung",
     hoursAgo: 26,
   },
   {

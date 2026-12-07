@@ -334,6 +334,8 @@ IMAP and SMTP.
   warns above the text and the list shows “Lookalike domain” in red instead of “External”. There is nothing to
   switch on: the partner domains from the [company administration](company.md#mitarbeiter-und-postfacher) count even while the hint “External”
   is off. [More](architecture.md#prufung-des-absenders)
+
+  ![Warning above a mail from weber-haustechnlk.test, “Lookalike domain” in red in the list](screenshots/lookalike-domain.png)
 - **Mark as spam** (`!`) and “Not spam” – the filter learns from both.
 - **Verdict of the AI spam filter** (only with Stalwart Enterprise, turned on by the company
   administration): If the language model considers a mail phishing or malware, the
