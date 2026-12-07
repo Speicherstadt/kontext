@@ -329,6 +329,11 @@ IMAP and SMTP.
   outside pretends to be your own company, or replies go to a different address (a pattern in
   invoice fraud); “Show details” shows SPF, DKIM, DMARC and the spam score.
   [More](architecture.md#prufung-des-absenders)
+- **Lookalike domains:** if the sender or the reply address uses a domain that only looks like your own or a partner's
+  (`weber-haustechnlk.de`, `weberhaustechnik.de`, `weber-haustechnik-de.com`, or with a Cyrillic “е”), the mail
+  warns above the text and the list shows “Lookalike domain” in red instead of “External”. There is nothing to
+  switch on: the partner domains from the [company administration](company.md#mitarbeiter-und-postfacher) count even while the hint “External”
+  is off. [More](architecture.md#prufung-des-absenders)
 - **Mark as spam** (`!`) and “Not spam” – the filter learns from both.
 - **Verdict of the AI spam filter** (only with Stalwart Enterprise, turned on by the company
   administration): If the language model considers a mail phishing or malware, the
