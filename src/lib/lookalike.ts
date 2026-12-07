@@ -13,15 +13,15 @@ const PROTOTYPE = new Map(
   ),
 );
 
+/** Die Zeichen des klein geschriebenen Texts (NFD), jedes als sein Prototyp („m“ als „rn“). */
+const glyphs = (text: string): string[] =>
+  [...text.toLowerCase().normalize("NFD")].map((char) => PROTOTYPE.get(char) ?? char);
+
 /**
  * Das Skeleton nach UTS #39 §4 (NFD, jedes Zeichen auf seinen Prototyp, wieder NFD) des klein
  * geschriebenen Texts: Texte mit gleichem Skeleton sehen gleich aus („wеber“ mit kyrillischem е, „weber“).
  */
-export const skeleton = (text: string): string =>
-  [...text.toLowerCase().normalize("NFD")]
-    .map((char) => PROTOTYPE.get(char) ?? char)
-    .join("")
-    .normalize("NFD");
+export const skeleton = (text: string): string => glyphs(text).join("").normalize("NFD");
 
 // Punycode (RFC 3492 §5, §6.2): die Parameter für IDNA und der Decoder eines Labels.
 const BASE = 36;
@@ -118,6 +118,7 @@ const lookOf = (domain: string) => {
     found && {
       whole: skeleton(domain),
       name: skeleton(found.name),
+      glyphs: glyphs(found.name),
       domain: skeleton(found.domain),
       length: [...found.name].length,
     }
@@ -137,8 +138,13 @@ const resembles = (foreign: string, shielded: string): boolean => {
     return true;
   if (theirs.length < MIN_NAME) return false;
   const plain = (text: string) => text.replaceAll("-", "");
+  // Zeichenweise verglichen zählt ein gestrichenes „m“ einmal, im Skeleton als „rn“ zweimal.
+  const changes = Math.min(
+    editDistance([...mine.name], [...theirs.name]),
+    editDistance(mine.glyphs, theirs.glyphs),
+  );
   return (
-    editDistance([...mine.name], [...theirs.name]) <= (theirs.length >= 9 ? 2 : 1) ||
+    changes <= (theirs.length >= 9 ? 2 : 1) ||
     plain(mine.name) === plain(theirs.name) ||
     `-${mine.name}-`.includes(`-${theirs.name}-`)
   );
