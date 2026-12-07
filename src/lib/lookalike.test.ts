@@ -86,6 +86,15 @@ describe("lookalikeOf", () => {
     expect(lookalikeOf("wbeer-haustechnlkk.test", SHIELDED)).toBeUndefined();
   });
 
+  it("finds a name that only differs by its hyphens, however many", () => {
+    // Drei Bindestriche weniger sind drei Änderungen, mehr als die Grenze von zwei.
+    const shielded = ["sanitaer-meier-und-soehne.de"];
+    expect(lookalikeOf("sanitaermeierundsoehne.de", shielded)).toBe(shielded[0]);
+    expect(lookalikeOf("sanitaer-meier-und-soehne.de", ["sanitaermeierundsoehne.de"])).toBe(
+      "sanitaermeierundsoehne.de",
+    );
+  });
+
   it("counts a changed m as one change, though its skeleton is rn", () => {
     // Ein m gestrichen, eingefügt oder ersetzt ist eine Änderung (Damerau-Levenshtein von Hand),
     // wie das f in „hofmann.de“.
