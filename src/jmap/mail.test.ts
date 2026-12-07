@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { type JmapClient, jmapError } from "./client";
-import { queryEmails } from "./mail";
+import { getQuota, queryEmails } from "./mail";
 
 type Call = [string, Record<string, unknown>, string];
 
@@ -36,5 +36,19 @@ describe("queryEmails in a search", () => {
     await queryEmails(client, "a", { search: { text: "kranich" } }, 0);
     const get = sent[0]!.find(([name]) => name === "Email/get")!;
     expect(get[1].properties).toEqual(expect.arrayContaining(["cc", "bcc"]));
+  });
+});
+
+describe("getQuota", () => {
+  it("asks with the mail capability, without which Stalwart 1.2.3 lists no quota", async () => {
+    // crates/jmap/src/quota/mod.rs (`quota_types`): only quotas of the data types in `using`.
+    const client = {
+      call: async (_method: string, _args: unknown, using: string[]) => ({
+        list: using.includes("urn:ietf:params:jmap:mail")
+          ? [{ used: 1024, hardLimit: 5_000_000_000, resourceType: "octets" }]
+          : [],
+      }),
+    } as unknown as JmapClient;
+    expect(await getQuota(client, "a")).toEqual({ used: 1024, limit: 5_000_000_000 });
   });
 });

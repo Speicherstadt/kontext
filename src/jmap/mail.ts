@@ -275,11 +275,19 @@ export const listIdentities = async (
 
 export type Quota = { used: number; limit: number | null };
 
+/**
+ * The mail capability belongs in `using`: since 1.2.3 Stalwart lists only the quotas of the data
+ * types whose capabilities the request names (`quota_types`, crates/jmap/src/quota/mod.rs).
+ */
 export const getQuota = async (client: JmapClient, accountId: string): Promise<Quota | null> => {
   try {
     const { list } = await client.call<{
       list: { used: number; hardLimit: number; resourceType: string }[];
-    }>("Quota/get", { accountId }, [CAPABILITIES.core, "urn:ietf:params:jmap:quota"]);
+    }>("Quota/get", { accountId }, [
+      CAPABILITIES.core,
+      CAPABILITIES.mail,
+      "urn:ietf:params:jmap:quota",
+    ]);
     const octets = list.find((quota) => quota.resourceType === "octets");
     return octets ? { used: octets.used, limit: octets.hardLimit || null } : null;
   } catch {
