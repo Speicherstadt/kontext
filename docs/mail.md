@@ -331,9 +331,10 @@ IMAP and SMTP.
   [More](architecture.md#prufung-des-absenders)
 - **Lookalike domains:** if the sender or the reply address uses a domain that only looks like your own or a partner's
   (`weber-haustechnlk.de`, `weberhaustechnik.de`, `weber-haustechnik-de.com`, or with a Cyrillic “е”), the mail
-  warns above the text and the list shows “Lookalike domain” in red instead of “External”. There is nothing to
-  switch on: the partner domains from the [company administration](company.md#mitarbeiter-und-postfacher) count even while the hint “External”
-  is off. [More](architecture.md#prufung-des-absenders)
+  warns above the text; for the sender, the list and the mail also show “Lookalike domain” in red instead of
+  “External”. There is nothing to switch on: the partner domains from the
+  [company administration](company.md#mitarbeiter-und-postfacher) count even while the hint “External” is off.
+  [More](architecture.md#prufung-des-absenders)
 
   ![Warning above a mail from weber-haustechnlk.test, “Lookalike domain” in red in the list](screenshots/lookalike-domain.png)
 - **Mark as spam** (`!`) and “Not spam” – the filter learns from both.
