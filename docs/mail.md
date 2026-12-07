@@ -343,21 +343,15 @@ IMAP and SMTP.
 - **Risky attachments** in mails from outside carry a red line on their card with the reason: a program
   file (`.exe`, `.js`, `.lnk` …), Office with macros (`.docm`, `.xlsm`, `.pptm`), an HTML file, a disk
   image (`.iso`), a program with a disguised extension (`rechnung.pdf.exe`), a misleading file name
-  (characters that turn the text around), a type that does not match the extension, or a ZIP file
-  that is encrypted, holds such a file or another archive, or cannot be read. Before the download
-  Kontext asks once, “Cancel” first; “Download all” asks once for all of them. Nothing is blocked:
-  an installer from a supplier still arrives. Mails from colleagues get no warning.
+  (characters that turn the text around), a PDF or text file whose declared type says otherwise, or
+  a ZIP file that is encrypted, holds such a file or another archive, or cannot be read. Before the
+  download Kontext asks once, with “Cancel” as the default; “Download all” asks once for all of
+  them. Nothing is blocked: an installer from a supplier still arrives. Mails from colleagues get no
+  warning. Kontext scans for no viruses; that is set up on the mail server. What Stalwart checks:
+  [Architecture → Attachments](architecture.md#riskante-anhange).
 
   ![Red line “Risky: Program with disguised extension” on the card of Rechnung.pdf.exe](screenshots/risky-attachment.png)
-  ![“Download risky attachment?” prompt for the same file, “Cancel” first](screenshots/risky-attachment-ask.png)
-
-  What the mail server checks: Stalwart has no virus scanner. Its spam filter judges attachments
-  by name and type only, without looking into archives, and a dangerous extension adds just 2 of
-  the 5 points from which a mail counts as spam, so a mail with an `.exe` still lands in the
-  inbox. Kontext uses the same list of extensions and also reads the table of contents of ZIP
-  files up to 25 MB (larger ones and other archives such as RAR or 7z are not checked). Blocking
-  attachments or scanning them for viruses (for example ClamAV through a milter) is set up on the
-  server, not in Kontext.
+  ![“Download risky attachment?” prompt for the same file, with “Cancel” as the default](screenshots/risky-attachment-ask.png)
 - **Images from the internet** only load on request, or immediately for senders you trust
   (including all contacts) – but only if the mail really comes from them.
 - **Unsubscribe from newsletters** with one click right on the mail.

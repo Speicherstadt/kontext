@@ -1748,6 +1748,32 @@ Policy itself; Caddy only adds it where a response has none of its own. It does 
 in the console on Zod's probe with `new Function`. The test data has real PDFs (`dev/pdf.ts`) and a
 floor plan as SVG.
 
+### Risky attachments { #riskante-anhange }
+
+In a mail from outside, recognized by Stalwart's `Authentication-Results` on top (mails from
+colleagues have none, see [Sender check](#prufung-des-absenders)), the cards warn about
+attachments that malware usually comes as, and ask once before the download
+(`src/features/mail/risky-attachments.tsx`). The check is a pure function
+(`src/lib/risky-attachment.ts`): the extensions marked BAD in Stalwart's spam filter
+([file_extensions.txt](https://github.com/stalwartlabs/spam-filter/blob/v3.0.5/lists/file_extensions.txt)),
+grouped into programs, Office with macros, HTML and disk images; a BAD extension behind a document
+extension (`rechnung.pdf.exe`); characters that change the direction of text (U+202E and the other
+controls of UAX #9); a declared type that does not fit `pdf` or `txt`, as Stalwart's
+`MIME_BAD_ATTACHMENT` does. A ZIP file up to 25 MB is fetched and only its central directory is read
+(`src/lib/zip-listing.ts`, APPNOTE.TXT 4.3.12 and 4.3.16): every offset is checked against the file's
+length, at most 10,000 entries, no ZIP64. It is risky when an entry is encrypted (general purpose
+bit 0), risky by its name or another archive, or when the directory cannot be read. Larger ZIP
+files and other archives are not opened.
+
+Stalwart has no built-in virus scanner; one can be attached through a milter or an MTA hook
+([data.rs](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/smtp/src/inbound/data.rs#L665-L683)).
+Its spam filter judges attachments by name, type and first bytes, without looking into archives
+([mime.rs](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/spam-filter/src/analysis/mime.rs#L366-L403)),
+and a BAD extension adds 2 points (`MIME_BAD_EXTENSION`,
+[scores.txt](https://github.com/stalwartlabs/spam-filter/blob/v3.0.5/lists/scores.txt#L195-L209)), far below
+the usual spam threshold, so a mail with an `.exe` can still land in the inbox. Blocking
+attachments or scanning them is set up on the server, not in Kontext.
+
 ## Appearance and keyboard shortcuts { #darstellung-und-tastaturkurzel }
 
 Light or dark is a class on `<html>`: `public/theme.js` sets it before the first paint from the
