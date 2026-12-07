@@ -189,12 +189,14 @@ test.describe("Linkziel und täuschende Links", () => {
       const host = page.getByText(longHost, { exact: true });
       await expect(host).toBeVisible();
       const shown = await host.evaluate((element) => {
-        const line = element.closest("[aria-hidden]")?.getBoundingClientRect();
-        const box = element.getBoundingClientRect();
-        const style = getComputedStyle(element);
+        // The box that clips the host: it overflows to the left, so its end stays in view.
+        const holder = element.closest<HTMLElement>("[dir='rtl']") ?? element;
+        const line = holder.closest("[aria-hidden]")?.getBoundingClientRect();
+        const box = holder.getBoundingClientRect();
+        const style = getComputedStyle(holder);
         return {
           inside: Boolean(line && box.right <= line.right + 1 && box.left >= line.left - 1),
-          end: element.scrollWidth <= element.clientWidth || style.direction === "rtl",
+          end: holder.scrollWidth <= holder.clientWidth || style.direction === "rtl",
         };
       });
       expect(shown).toEqual({ inside: true, end: true });

@@ -26,8 +26,8 @@ export type LinkTarget = {
 };
 
 /**
- * Marks a suspicious link in the frame's document, for its style in `mailDocument` (html.ts); set
- * there by features/mail/link-guard.tsx, so the mail itself stays as it is.
+ * Marks a suspicious link in the frame's document; set there by features/mail/link-guard.tsx, so
+ * the mail itself stays as it is.
  */
 export const LINK_WARNING = "data-kontext-warning";
 

@@ -47,7 +47,7 @@ export const MailBody = ({ accountId, email }: { accountId: string; email: Email
   }, [email, allowRemote, cidUrls, showQuote, dark]);
 
   const document = useMemo(() => mailDocument(html, dark, allowRemote), [html, dark, allowRemote]);
-  const links = useLinkGuard(frame, document);
+  const links = useLinkGuard(frame, document, dark);
 
   return (
     <div className="flex flex-col gap-3">

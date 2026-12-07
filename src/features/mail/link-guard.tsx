@@ -5,9 +5,11 @@
  * the app and are set again on every load of the frame. A click, Enter on a focused link, a tap
  * and Ctrl-, Shift- or middle-click all arrive as `click` or `auxclick`, which stops the link.
  */
+import { AlertTriangle } from "lucide-react";
 import { type RefObject, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { linkWarningStyle } from "@/lib/html";
 import { inspectLink, LINK_WARNING, type LinkTarget, type LinkWarning } from "@/lib/link-check";
 import { m } from "@/paraglide/messages";
 
@@ -31,7 +33,27 @@ const hrefOf = (link: Element): string => {
   }
 };
 
-const targetOf = (link: Element) => inspectLink(hrefOf(link), link.textContent ?? "");
+/** The text one sees: `innerText` leaves out what the mail hid (`display: none`); SVG has none. */
+const textOf = (link: Element): string =>
+  // biome-ignore lint/performance/useDomNodeTextContent: the rendered text is the point here.
+  "innerText" in link ? (link as HTMLElement).innerText : (link.textContent ?? "");
+
+const targetOf = (link: Element) => inspectLink(hrefOf(link), textOf(link));
+
+type Style = ReturnType<typeof linkWarningStyle>;
+
+const setImportant = (element: Element, style: Record<string, string>) => {
+  for (const [name, value] of Object.entries(style))
+    (element as HTMLElement).style?.setProperty(name, value, "important");
+};
+
+/** Marks a suspicious link, for the eye and for a screen reader; the mail itself stays as it is. */
+const markLink = (link: Element, target: LinkTarget, style: Style) => {
+  link.setAttribute(LINK_WARNING, "");
+  link.setAttribute("aria-description", `${m.mail_link_leads_to()} ${target.host}`);
+  setImportant(link, style.link);
+  for (const image of link.querySelectorAll("img")) setImportant(image, style.image);
+};
 
 type Pending = { href: string; target: LinkTarget };
 
@@ -40,10 +62,13 @@ const watchLinks = (
   document: Document,
   show: (target: LinkTarget | null) => void,
   ask: (pending: Pending) => void,
+  style: Style,
 ) => {
   const mark = () => {
-    for (const link of document.querySelectorAll(LINKS))
-      link.toggleAttribute(LINK_WARNING, Boolean(targetOf(link)?.warning));
+    for (const link of document.querySelectorAll(LINKS)) {
+      const target = targetOf(link);
+      if (target?.warning) markLink(link, target, style);
+    }
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mark);
   else mark();
@@ -86,7 +111,11 @@ const watched = new WeakSet<Document>();
  * The status line's target and the link waiting for an answer, for the frame `frame` showing
  * `source` (its `srcDoc`).
  */
-export const useLinkGuard = (frame: RefObject<HTMLIFrameElement | null>, source: string) => {
+export const useLinkGuard = (
+  frame: RefObject<HTMLIFrameElement | null>,
+  source: string,
+  dark: boolean,
+) => {
   const [hovered, setHovered] = useState<Hovered | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
 
@@ -95,14 +124,14 @@ export const useLinkGuard = (frame: RefObject<HTMLIFrameElement | null>, source:
     if (!element || !source) return;
     const watch = () => {
       const document = element.contentDocument;
-      if (!document || document.URL !== "about:srcdoc" || watched.has(document)) return;
+      if (document?.URL !== "about:srcdoc" || watched.has(document)) return;
       watched.add(document);
       setHovered(null);
       const show = (target: LinkTarget | null) => {
         const { left, width } = element.getBoundingClientRect();
         setHovered(target && { target, left, width });
       };
-      watchLinks(document, show, setPending);
+      watchLinks(document, show, setPending, linkWarningStyle(dark));
     };
     // Not on the frame's `load`: it waits for every image, and one that never arrives would
     // leave the links unguarded. The new document is looked for in each frame until it is
@@ -118,31 +147,38 @@ export const useLinkGuard = (frame: RefObject<HTMLIFrameElement | null>, source:
     };
     look();
     return () => cancelAnimationFrame(request);
-  }, [frame, source]);
+  }, [frame, source, dark]);
 
   return { hovered, pending, close: () => setPending(null) };
 };
 
 /**
  * At the bottom of the window, under the mail, like a browser's status bubble: under the frame's
- * end it would cover a short mail's last line. Seen, not read out (the link says it itself).
+ * end it would cover a short mail's last line. The host never gives way: path and scheme shrink
+ * first, and a host too long for the line keeps its end, where the domain is (as Chromium's
+ * `ElideUrl` does). Seen, not read out: a suspicious link says so itself (`aria-description`).
  */
-export const LinkStatus = ({ hovered }: { hovered: Hovered | null }) =>
-  hovered ? (
+export const LinkStatus = ({ hovered }: { hovered: Hovered | null }) => {
+  if (!hovered) return null;
+  const { before, host, after, warning } = hovered.target;
+  return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed bottom-2 z-30 truncate rounded-md border border-border bg-bg px-2 py-1 font-mono text-[12px] text-muted shadow-sm"
+      className="pointer-events-none fixed bottom-[calc(8px+env(safe-area-inset-bottom))] z-30 flex items-center overflow-hidden rounded-md border border-border bg-bg px-2 py-1 font-mono text-[12px] whitespace-nowrap text-muted shadow-sm"
       style={{ left: hovered.left, maxWidth: hovered.width }}
     >
-      {hovered.target.before}
+      {warning ? <AlertTriangle size={12} className="mr-1 shrink-0 text-danger" /> : null}
+      <span className="min-w-0 truncate">{before}</span>
       <span
-        className={hovered.target.warning ? "font-semibold text-danger" : "font-semibold text-fg"}
+        dir="rtl"
+        className={`max-w-full min-w-0 shrink-0 truncate font-semibold ${warning ? "text-danger" : "text-fg"}`}
       >
-        {hovered.target.host}
+        <bdi dir="ltr">{host}</bdi>
       </span>
-      {hovered.target.after}
+      <span className="min-w-0 shrink-[100] truncate">{after}</span>
     </div>
-  ) : null;
+  );
+};
 
 const reason = (warning: LinkWarning): string => {
   switch (warning.kind) {
@@ -176,7 +212,7 @@ export const LinkDialog = ({
       {target ? (
         <div className="flex flex-col gap-1">
           <span className="text-[13px] text-muted">{m.mail_link_leads_to()}</span>
-          <span className="text-[22px] font-semibold break-all">{target.host}</span>
+          <span className="text-[22px] font-semibold break-all text-danger">{target.host}</span>
           <span className="font-mono text-[12px] break-all text-muted">
             {target.before}
             {target.host}
