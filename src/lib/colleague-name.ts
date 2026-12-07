@@ -12,6 +12,9 @@ import { skeleton } from "./lookalike";
 /** Eine Person der Firma (JMAP-Principal `individual`) mit vollem Namen und Adresse. */
 export type Colleague = { name: string; email: string };
 
+/** Unsichtbare Zeichen (Zero-Width-Space, weiches Trennzeichen, Word Joiner …). */
+const INVISIBLE = /\p{Default_Ignorable_Code_Point}/gu;
+
 /**
  * Ein Name als seine Wörter, damit Schreibweisen desselben Namens gleich sind: Groß- und
  * Kleinschreibung, Akzente, Umlaute (ü/ue), Satzzeichen, Reihenfolge („Weber, Jonas“) und
@@ -21,7 +24,7 @@ export type Colleague = { name: string; email: string };
  */
 export const nameKey = (text: string): string =>
   text
-    .replace(/\p{Default_Ignorable_Code_Point}/gu, "")
+    .replace(INVISIBLE, "")
     .toLowerCase()
     .split(/[^\p{L}\p{M}\p{N}]+/u)
     // Umlaute erst nach dem Skeleton (NFD): auch ein ü aus einem Homoglyphen (ϋ) wird ue.
@@ -49,8 +52,10 @@ export const impersonatedColleague = (
   ownDomains: readonly string[],
 ): Colleague | undefined => {
   if (!from?.name || !ownDomains.length || !isExternal(from.email, ownDomains)) return undefined;
-  const named = from.name.match(ADDRESS) ?? [];
-  const key = nameKey(from.name.replace(ADDRESS, " "));
+  // Ohne unsichtbare Zeichen, sonst gliche „jo<ZWSP>nas@firma.de“ der Adresse nur fürs Auge.
+  const name = from.name.replace(INVISIBLE, "");
+  const named = name.match(ADDRESS) ?? [];
+  const key = nameKey(name.replace(ADDRESS, " "));
   return colleagues.find(
     (colleague) =>
       !sameAddress(colleague.email, from.email) &&
