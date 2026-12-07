@@ -1,0 +1,65 @@
+import { describe, expect, it } from "vitest";
+import { decodePunycode, displayHost } from "./idn";
+
+describe("decodePunycode", () => {
+  it("decodes the samples of RFC 3492, section 7.1", () => {
+    // (B) Chinese (simplified)
+    expect(decodePunycode("ihqwcrb4cv8a8dqg056pqjye")).toBe("他们为什么不说中文");
+    // (D) Czech, with basic code points before the last "-"
+    expect(decodePunycode("Proprostnemluvesky-uyb24dma41a")).toBe("Pročprostěnemluvíčesky");
+    // (I) Russian, with an upper-case digit ("D"): digits are case-insensitive (section 5)
+    expect(decodePunycode("b1abfaaepdrnnbgefbaDotcwatmq2g4l")).toBe("почемужеонинеговорятпорусски");
+    // (J) Spanish
+    expect(decodePunycode("PorqunopuedensimplementehablarenEspaol-fmd56a")).toBe(
+      "PorquénopuedensimplementehablarenEspañol",
+    );
+  });
+
+  it("returns null for what is no Punycode", () => {
+    expect(decodePunycode("ab!c")).toBeNull();
+    expect(decodePunycode("99999999999")).toBeNull();
+  });
+});
+
+describe("displayHost", () => {
+  it("leaves an ASCII host as it is", () => {
+    expect(displayHost("www.sparkasse.de")).toEqual({ host: "www.sparkasse.de", safe: true });
+  });
+
+  it("shows a label of one script in Unicode", () => {
+    expect(displayHost("xn--mller-kva.de")).toEqual({ host: "müller.de", safe: true });
+    expect(displayHost("xn--80abap1arsf.xn--p1ai")).toEqual({ host: "сбербанк.рф", safe: true });
+    expect(displayHost("xn--wgv71a119e.jp")).toEqual({ host: "日本語.jp", safe: true });
+  });
+
+  it("allows Latin with Japanese or Korean (UTS #39, Highly Restrictive)", () => {
+    expect(displayHost("xn--abc-o73b4fvb9j.jp").safe).toBe(true);
+    expect(displayHost("xn--abc-lt8l948gbwt.kr").safe).toBe(true);
+  });
+
+  it("keeps the ASCII form for a label that mixes Latin with Cyrillic or Greek", () => {
+    // "pаypal" with a Cyrillic "а"; "παypal" with Greek letters.
+    expect(displayHost("xn--pypal-4ve.com")).toEqual({ host: "xn--pypal-4ve.com", safe: false });
+    expect(displayHost("xn--ypal-zld3g.com").safe).toBe(false);
+  });
+
+  it("keeps the ASCII form for a label of Cyrillic letters that all look Latin", () => {
+    // "аррӏе.com" (Zheng 2017), whole-script confusable after Chromium's idn_spoof_checker.cc.
+    expect(displayHost("xn--80ak6aa92e.com")).toEqual({
+      host: "xn--80ak6aa92e.com",
+      safe: false,
+    });
+    expect(displayHost("xn--80aaijx7azlfa.de").safe).toBe(false);
+  });
+
+  it("allows such a label under a TLD of its script or one listed for it", () => {
+    expect(displayHost("xn--80ak6aa92e.ru").safe).toBe(true);
+    expect(displayHost("xn--80ak6aa92e.xn--p1ai").safe).toBe(true);
+    // Greek letters that look Latin, but not all of them do: "αβγ".
+    expect(displayHost("xn--mxacd.com").safe).toBe(true);
+  });
+
+  it("keeps the ASCII form for broken Punycode", () => {
+    expect(displayHost("xn--ab!c.de")).toEqual({ host: "xn--ab!c.de", safe: false });
+  });
+});
