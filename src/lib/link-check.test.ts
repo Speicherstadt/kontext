@@ -46,6 +46,23 @@ describe("inspectLink", () => {
       expect(warning("https://evilsparkasse.de/", "sparkasse.de")?.kind).toBe("mismatch");
     });
 
+    it("reads the text as shown, without invisible characters", () => {
+      // A zero-width space (U+200B) or a right-to-left override (U+202E) is format, no text.
+      expect(warning("https://evil.example/", "www.rheinbank.example\u200b")?.kind).toBe(
+        "mismatch",
+      );
+      expect(warning("https://evil.example/", "\u202eelpmaxe.knabniehr")?.kind).toBe("mismatch");
+    });
+
+    it("warns about text that shows credentials before the real host", () => {
+      expect(
+        warning(
+          "https://konto-pruefung.example/",
+          "https://www.rheinbank.example@konto-pruefung.example/",
+        ),
+      ).toEqual({ kind: "credentials" });
+    });
+
     it("does not read ordinary text, a mail address or a file name as an address", () => {
       expect(warning("https://evil.example/", "Jetzt ansehen")).toBeNull();
       expect(warning("https://evil.example/", "info@sparkasse.de")).toBeNull();
@@ -67,6 +84,12 @@ describe("inspectLink", () => {
       after: "/",
       warning: { kind: "credentials" },
     });
+  });
+
+  it("does not show a password in clear text (RFC 3986, 3.2.1)", () => {
+    expect(inspectLink("https://kunde:geheim@evil.example/", "Login")?.before).toBe(
+      "https://kunde:•••@",
+    );
   });
 
   it("warns about a host that mixes scripts and shows its ASCII form", () => {

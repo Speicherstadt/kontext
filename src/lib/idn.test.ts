@@ -59,6 +59,20 @@ describe("displayHost", () => {
     expect(displayHost("xn--mxacd.com").safe).toBe(true);
   });
 
+  it("knows the other scripts and the words Chromium lists", () => {
+    // kWholeScriptConfusables: Thai "บพเแ" and Ethiopic "ሀሠሰ" look Latin, outside .th and .et.
+    expect(displayHost("xn--r3ci6he.com").safe).toBe(false);
+    expect(displayHost("xn--r3ci6he.th").safe).toBe(true);
+    expect(displayHost("xn--9wd8d2b.com").safe).toBe(false);
+    // kAllowedWholeScriptConfusableWords: "парк" is a word, not a spoof.
+    expect(displayHost("xn--80aunf.com")).toEqual({ host: "парк.com", safe: true });
+  });
+
+  it("keeps the ASCII form for a Katakana middle dot outside Japanese (Chromium)", () => {
+    // "www・paypal.com": U+30FB is XID_Continue, but reads as a dot between Latin letters.
+    expect(displayHost("xn--wwwpaypal-dl5h.com").safe).toBe(false);
+  });
+
   it("keeps the ASCII form for broken Punycode", () => {
     expect(displayHost("xn--ab!c.de")).toEqual({ host: "xn--ab!c.de", safe: false });
   });
