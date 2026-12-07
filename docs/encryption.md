@@ -229,8 +229,9 @@ One switch for mail going out; Kontext picks the best way per recipient:
    - The page and the mail to outside recipients address them formally (German “Sie”).
 
 In the “New mail” window the lock is called “Send confidentially”; its tooltip says that it encrypts
-end to end, and that a mail without it still goes encrypted in transit (TLS). The line below the bar
-says how many recipients get PGP, S/MIME and a link. With links there is no “Undo” period.
+end to end, on top of the TLS in transit that every mail gets where the other server allows it
+([building block 1](#baustein-1-grundschutz-unsichtbar-fur-alles)). The line below the bar says how
+many recipients get PGP, S/MIME and a link. With links there is no “Undo” period.
 
 The link is never picked silently: if a recipient has no key and no certificate, the line names them
 (“No key is known for …”) and offers **Find key** (WKD and keys.openpgp.org, as in Settings),
