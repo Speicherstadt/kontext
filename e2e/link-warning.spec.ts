@@ -1,0 +1,158 @@
+/**
+ * Links in a mail: the target shows in a status line, a suspicious link asks before it opens
+ * (lib/link-check.ts, features/mail/link-guard.tsx). The targets are answered by the test itself,
+ * so nothing goes to the internet.
+ */
+import { type BrowserContext, expect, type Page, test } from "@playwright/test";
+import { addMail, login, removeMails, unique } from "./helpers";
+
+const MAIL = [
+  `<p><a href="https://b.example/login">https://a.example</a></p>`,
+  `<p><a href="https://portal.example/rechnung">Rechnung ansehen</a></p>`,
+  `<p><a href="http://192.0.2.10/">Server</a></p>`,
+  `<p><a href="https://bank.example@evil.example/">Bank</a></p>`,
+  `<p><a href="https://pаypal.com/">PayPal</a></p>`,
+].join("");
+
+/** Every page the mail links to, answered here; the pages opened are counted. */
+const answerLinks = async (context: BrowserContext) => {
+  const opened: string[] = [];
+  await context.route(
+    /^https?:\/\/(b\.example|portal\.example|192\.0\.2\.10|evil\.example|xn--pypal-4ve\.com)\//,
+    (route) => route.fulfill({ contentType: "text/html", body: "<p>Ziel</p>" }),
+  );
+  context.on("page", (page) => opened.push(page.url()));
+  return opened;
+};
+
+const openMail = async (page: Page, subject: string) => {
+  await addMail(
+    "jonas",
+    "jonas",
+    subject,
+    { name: "Bank Service", email: "service@bank.example" },
+    MAIL,
+  );
+  await login(page);
+  await page.getByRole("list", { name: "Posteingang" }).getByText(subject).click();
+  await expect(page.getByRole("heading", { name: subject })).toBeVisible();
+  return page.frameLocator("iframe[title='Inhalt der Mail']");
+};
+
+const dialog = (page: Page) => page.getByRole("dialog", { name: "Link öffnen?" });
+
+test.describe("Linkziel und täuschende Links", () => {
+  test("zeigt das Ziel und fragt vor einem täuschenden Link", async ({ page, context }) => {
+    const subject = unique("Ihr Konto");
+    const opened = await answerLinks(context);
+    try {
+      const frame = await openMail(page, subject);
+      const spoofed = frame.getByRole("link", { name: "https://a.example" });
+
+      // Hover shows the real target; the link is marked in the mail's own page.
+      await spoofed.hover();
+      await expect(page.getByText("https://b.example/login", { exact: true })).toBeVisible();
+      await expect(spoofed).toHaveCSS("text-decoration-style", "dashed");
+
+      // "Abbrechen" is the default and opens nothing.
+      await spoofed.click();
+      await expect(dialog(page)).toContainText("Der Linktext zeigt a.example");
+      await expect(dialog(page).getByText("b.example", { exact: true })).toBeVisible();
+      await expect(dialog(page).getByRole("button", { name: "Abbrechen" })).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(dialog(page)).toBeHidden();
+
+      // Middle click and Enter on the focused link ask as well.
+      await spoofed.click({ button: "middle" });
+      await expect(dialog(page)).toBeVisible();
+      await dialog(page).getByRole("button", { name: "Abbrechen" }).click();
+      // With the keyboard, from the next link back.
+      await frame.getByRole("link", { name: "Rechnung ansehen" }).focus();
+      await page.keyboard.press("Shift+Tab");
+      await expect(spoofed).toBeFocused();
+      await expect(page.getByText("https://b.example/login", { exact: true })).toBeVisible();
+      await page.keyboard.press("Enter");
+      await expect(dialog(page)).toBeVisible();
+      await dialog(page).getByRole("button", { name: "Abbrechen" }).click();
+      expect(opened).toEqual([]);
+
+      // "Trotzdem öffnen" opens the real target.
+      await spoofed.click();
+      const popup = context.waitForEvent("page");
+      await dialog(page).getByRole("button", { name: "Trotzdem öffnen" }).click();
+      await expect(await popup).toHaveURL("https://b.example/login");
+      await page.bringToFront();
+
+      // An IP address, credentials and a host of mixed scripts ask too.
+      for (const [name, reason] of [
+        ["Server", "IP-Adresse"],
+        ["Bank", "Vor der Adresse steht ein Name"],
+        ["PayPal", "mischt Schriften"],
+      ] as const) {
+        await frame.getByRole("link", { name }).click();
+        await expect(dialog(page)).toContainText(reason);
+        await dialog(page).getByRole("button", { name: "Abbrechen" }).click();
+      }
+      await expect(dialog(page)).toBeHidden();
+      await frame.getByRole("link", { name: "PayPal" }).hover();
+      await expect(page.getByText("https://xn--pypal-4ve.com/", { exact: true })).toBeVisible();
+
+      // A button on an ordinary domain opens at once.
+      const ordinary = context.waitForEvent("page");
+      await frame.getByRole("link", { name: "Rechnung ansehen" }).click();
+      await expect(await ordinary).toHaveURL("https://portal.example/rechnung");
+      await expect(dialog(page)).toBeHidden();
+    } finally {
+      await removeMails("jonas", "jonas", [subject]);
+    }
+  });
+
+  test("lässt die Mail beim Weiterleiten unverändert", async ({ page }) => {
+    const subject = unique("Kontoauszug");
+    try {
+      const frame = await openMail(page, subject);
+      await frame.getByRole("link", { name: "https://a.example" }).hover();
+      await page.getByRole("link", { name: "Weiterleiten" }).first().click();
+      const quoted = page
+        .getByRole("textbox", { name: "Ihre Nachricht …" })
+        .locator('a[href="https://b.example/login"]');
+      await expect(quoted).toHaveText("https://a.example");
+      await expect(quoted).not.toHaveAttribute("data-kontext-warning");
+    } finally {
+      await removeMails("jonas", "jonas", [subject]);
+    }
+  });
+
+  test("fragt am Handy beim Tippen auf einen täuschenden Link @phone", async ({
+    page,
+    context,
+  }) => {
+    const subject = unique("Ihr Paket");
+    const opened = await answerLinks(context);
+    try {
+      const frame = await openMail(page, subject);
+      const spoofed = frame.getByRole("link", { name: "https://a.example" });
+
+      await spoofed.tap();
+      await expect(dialog(page)).toContainText("Der Linktext zeigt a.example");
+      await dialog(page).getByRole("button", { name: "Abbrechen" }).tap();
+      await expect(dialog(page)).toBeHidden();
+      // A finger has no hover: no status line stays behind.
+      await expect(page.getByText("https://b.example/login", { exact: true })).toBeHidden();
+      expect(opened).toEqual([]);
+
+      await spoofed.tap();
+      const popup = context.waitForEvent("page");
+      await dialog(page).getByRole("button", { name: "Trotzdem öffnen" }).tap();
+      await expect(await popup).toHaveURL("https://b.example/login");
+      await page.bringToFront();
+
+      const ordinary = context.waitForEvent("page");
+      await frame.getByRole("link", { name: "Rechnung ansehen" }).tap();
+      await expect(await ordinary).toHaveURL("https://portal.example/rechnung");
+      await expect(dialog(page)).toBeHidden();
+    } finally {
+      await removeMails("jonas", "jonas", [subject]);
+    }
+  });
+});

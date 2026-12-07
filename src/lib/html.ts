@@ -4,6 +4,7 @@
  */
 import DOMPurify from "dompurify";
 import { cidOfUrl } from "./inline-images";
+import { LINK_WARNING } from "./link-check";
 import { darkBackgroundColor, darkStylesheet, darkTextColor, parseColor } from "./mail-colors";
 import { cleanCss } from "./mail-css";
 
@@ -250,6 +251,8 @@ export const mailDocument = (
   .MsoNormal { margin: 0; }
   img { max-width: 100%; height: auto; }
   a { color: ${dark ? "#60a5fa" : "#2563eb"}; }
+  /* A suspicious link (link-check.ts), in --danger; no long-press preview on iOS. */
+  a[${LINK_WARNING}] { text-decoration: underline dashed ${dark ? "#f87171" : "#b91c1c"} !important; text-underline-offset: 2px; -webkit-touch-callout: none; }
   blockquote { margin: 0.5em 0; padding-left: 12px; border-left: 2px solid ${dark ? "#3f3f46" : "#e4e4e7"}; color: ${dark ? "#a1a1aa" : "#52525b"}; }
   table { max-width: 100%; }
   pre { white-space: pre-wrap; }
