@@ -68,6 +68,11 @@ describe("impersonatedColleague", () => {
     expect(check("Jonas Weber (JONAS@weber-haustechnik.test)", "x@example.net")).toEqual(JONAS);
   });
 
+  it("finds a colleague's address in the name written with homoglyphs", () => {
+    // Kyrillisches о (U+043E) in „jonas“.
+    expect(check("j\u043Enas@weber-haustechnik.test", "x@example.net")).toEqual(JONAS);
+  });
+
   it("finds a colleague's address in the name with an invisible character in it", () => {
     expect(check("jo\u200Bnas@weber-haustechnik.test", "x@example.net")).toEqual(JONAS);
   });
