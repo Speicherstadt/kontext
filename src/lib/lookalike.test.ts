@@ -86,6 +86,15 @@ describe("lookalikeOf", () => {
     expect(lookalikeOf("wbeer-haustechnlkk.test", SHIELDED)).toBeUndefined();
   });
 
+  it("counts a changed m as one change, though its skeleton is rn", () => {
+    // Ein m gestrichen, eingefügt oder ersetzt ist eine Änderung (Damerau-Levenshtein von Hand),
+    // wie das f in „hofmann.de“.
+    expect(lookalikeOf("hamer.de", ["hammer.de"])).toBe("hammer.de");
+    expect(lookalikeOf("sommmer.de", ["sommer.de"])).toBe("sommer.de");
+    expect(lookalikeOf("haxmer.de", ["hammer.de"])).toBe("hammer.de");
+    expect(lookalikeOf("hamer.de", ["hammmer.de"])).toBeUndefined();
+  });
+
   it("says nothing about the shielded domains themselves and their subdomains", () => {
     expect(lookalikeOf(OWN, SHIELDED)).toBeUndefined();
     expect(lookalikeOf("mail.weber-haustechnik.test", SHIELDED)).toBeUndefined();
