@@ -4,6 +4,7 @@ import PostalMime from "postal-mime";
 import { describe, expect, it } from "vitest";
 import {
   checkSigned,
+  encryptedByStalwart,
   encryptedPreview,
   encryptMail,
   pgpKind,
@@ -176,4 +177,50 @@ describe("PGP in mails", () => {
     expect(read.text.trim()).toBe("Die Pumpe läuft wieder.");
     expect(read.signature.state).toBe("none");
   }, 30_000);
+});
+
+describe("encryptedByStalwart", () => {
+  /** A PGP/MIME mail with the given preamble and first part, the cipher text left out. */
+  const hull = (preamble: string, part = "Version: 1") =>
+    [
+      "From: thomas@baumeister.test",
+      "Subject: Re: Angebot",
+      'Content-Type: multipart/encrypted;\r\n\tprotocol="application/pgp-encrypted";\r\n\tboundary="b1"',
+      "",
+      preamble,
+      "",
+      "--b1",
+      "Content-Type: application/pgp-encrypted",
+      "",
+      part,
+      "--b1--",
+      "",
+    ].join("\r\n");
+
+  it("knows the hull Stalwart puts around a mail it keeps encrypted", () => {
+    // crates/crypto/src/pgp/encrypt.rs (v1.2.3), MIME_HEADER_END.
+    expect(
+      encryptedByStalwart(hull("OpenPGP/MIME message (Automatically encrypted by Stalwart)")),
+    ).toBe(true);
+  });
+
+  it("takes a mail the sender encrypted for one the sender encrypted", () => {
+    expect(
+      encryptedByStalwart(hull("This is an OpenPGP/MIME encrypted message (RFC 4880 and 3156)")),
+    ).toBe(false);
+  });
+
+  it("looks only at the preamble, not at a part that quotes the words", () => {
+    expect(
+      encryptedByStalwart(hull("", "OpenPGP/MIME message (Automatically encrypted by Stalwart)")),
+    ).toBe(false);
+  });
+
+  it("is false for a mail that is not PGP/MIME", () => {
+    const plain = hull("OpenPGP/MIME message (Automatically encrypted by Stalwart)").replace(
+      "multipart/encrypted",
+      "multipart/mixed",
+    );
+    expect(encryptedByStalwart(plain)).toBe(false);
+  });
 });

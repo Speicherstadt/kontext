@@ -39,6 +39,29 @@ export const pgpKind = (contentType: string | null | undefined, text: string): P
   return null;
 };
 
+/** The preamble of the hull Stalwart writes (crates/crypto/src/pgp/encrypt.rs, MIME_HEADER_END). */
+const STALWART_PREAMBLE = "OpenPGP/MIME message (Automatically encrypted by Stalwart)";
+
+/**
+ * A mail that only Stalwart encrypted, to keep it encrypted on the server (encryptionAtRest): its
+ * hull says so in the preamble. Stalwart never wraps a mail that arrived encrypted
+ * (crates/email/src/message/ingest.rs, `protection(message) != Protection::Encrypted`), so the
+ * sender sent it as a normal mail.
+ */
+export const encryptedByStalwart = (raw: string): boolean => {
+  const end = raw.search(/\r?\n\r?\n/);
+  if (end < 0) return false;
+  const headers = raw.slice(0, end).replace(/\r?\n[ \t]+/g, " ");
+  const type = /^content-type:(.*)$/im.exec(headers)?.[1] ?? "";
+  if (pgpKind(type, "") !== "encrypted") return false;
+  const boundary = /boundary="?([^";\s]+)"?/i.exec(type)?.[1];
+  if (!boundary) return false;
+  const body = raw.slice(end);
+  const first = body.indexOf(`\n--${boundary}`);
+  const preamble = first < 0 ? body : body.slice(0, first);
+  return preamble.split(/\r?\n/).some((line) => line.trim() === STALWART_PREAMBLE);
+};
+
 /** Whose signature, and whether it holds. */
 export type Signature =
   | { state: "valid"; fingerprint: string }
