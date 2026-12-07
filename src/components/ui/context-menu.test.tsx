@@ -136,6 +136,29 @@ describe("ContextMenu", () => {
     await waitFor(() => expect(document.activeElement).toBe(link));
   });
 
+  it("opened by keys on a button of the row, opens below it and gives the focus back to it", async () => {
+    render(
+      <ContextMenu label="Angebot Heizung" menu={<MenuItem>Umbenennen</MenuItem>}>
+        <div>
+          <a href="#folder">Angebot Heizung</a>
+          <button type="button" aria-label="Unterordner">
+            <svg aria-hidden="true" />
+          </button>
+        </div>
+      </ContextMenu>,
+    );
+    const toggle = screen.getByRole("button", { name: "Unterordner" });
+    toggle.getBoundingClientRect = () => ({ left: 180, bottom: 36 }) as DOMRect;
+    toggle.focus();
+    // Shift+F10 on the folder's fold-out button, as the "…" next to it.
+    fireEvent.contextMenu(toggle, { clientX: 190, clientY: 26, button: -1 });
+
+    expect(anchor()?.style.left).toBe("180px");
+    expect(anchor()?.style.top).toBe("36px");
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    await waitFor(() => expect(document.activeElement).toBe(toggle));
+  });
+
   it("leaves a right-click in a dialog the element opened to the browser", () => {
     render(
       <ContextMenu label="Angebot Heizung" menu={<MenuItem>Umbenennen</MenuItem>}>
