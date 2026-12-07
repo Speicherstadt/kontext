@@ -373,13 +373,14 @@ often have it; “not set up” is common for small companies and only appears i
 
 “First contact” (`src/lib/first-contact.ts`) uses the same header: only a mail with
 `Authentication-Results` on top, from no colleague (principal), own address or contact, can be
-one. For each such sender on a page of the list the app asks once whether the account has an
-older mail from or to the address: an `Email/query` with `from`/`to`/`cc`/`bcc` and `before`,
-`limit: 1` (RFC 8621 §4.4), about the sender's oldest mail on the page. The rows ask together
-(`src/lib/batched.ts`), so a page costs one request (more only past Stalwart's 16 calls per
-request), and the answers are cached per account, address and date; the reading pane reuses them.
-Stalwart answers `from` and `to` from its full-text index, which it fills in the background: a
-reply sent seconds ago may not count yet.
+one. For each such sender among the loaded mails of the list the app asks once whether the account
+has an older mail from or to the address: an `Email/query` with `from`/`to`/`cc`/`bcc` and
+`before`, `limit: 1` (RFC 8621 §4.4), about the sender's oldest loaded mail. The rows ask together
+(`src/lib/batched.ts`), so loading a page costs one request (more only past Stalwart's default of
+16 calls per request, `maxMethodCalls`), and the answers are cached per account, address and date;
+the reading pane reuses them. Stalwart answers these filters from its full-text index
+(`crates/email/src/message/query/filter.rs`), which it fills in the background: a reply sent
+seconds ago may not count yet.
 
 “Mark as spam” (`!`) moves the mail to the spam folder and sets `$junk`, “Not spam”
 brings it back to the inbox and sets `$notjunk` (IANA keywords, RFC 8621 §2). Stalwart learns
