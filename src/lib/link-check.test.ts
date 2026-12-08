@@ -47,6 +47,14 @@ describe("inspectLink", () => {
       expect(warning("https://login.firma.co.uk/", "www.firma.co.uk")).toBeNull();
     });
 
+    it("keeps letting pass what passed by host, also where the estimate stops one level too deep", () => {
+      // "gov" counts as a second level, so "www.gov.uk" is taken as registered under "www";
+      // the British government writes its site "GOV.UK" and links to https://www.gov.uk/.
+      expect(warning("https://www.gov.uk/", "GOV.UK")).toBeNull();
+      expect(warning("https://gov.uk/", "www.gov.uk")).toBeNull();
+      expect(warning("https://service.gov.uk/", "www.gov.uk")).toBeNull();
+    });
+
     it("does not take a domain that only ends alike for a subdomain", () => {
       expect(warning("https://evilsparkasse.de/", "sparkasse.de")?.kind).toBe("mismatch");
     });
