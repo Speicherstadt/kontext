@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lookalikeOf, skeleton, unicodeDomain } from "./lookalike";
+import { lookalikeOf, registeredDomain, skeleton, unicodeDomain } from "./lookalike";
 
 const OWN = "weber-haustechnik.test";
 const PARTNER = "keller-elektro.de";
@@ -111,6 +111,21 @@ describe("lookalikeOf", () => {
     expect(lookalikeOf("hamer.de", ["hammmer.de"])).toBeUndefined();
   });
 
+  it("says nothing about a trusted domain and its subdomains, warns for another one", () => {
+    // weber-shandwick.com is a real agency, not Weber Haustechnik (#448).
+    const shielded = ["weber.de"];
+    const trusted = ["weber-shandwick.com"];
+    expect(lookalikeOf("weber-shandwick.com", shielded)).toBe("weber.de");
+    expect(lookalikeOf("weber-shandwick.com", shielded, trusted)).toBeUndefined();
+    expect(lookalikeOf("news.weber-shandwick.com", shielded, trusted)).toBeUndefined();
+    expect(lookalikeOf("weber-shandwick.de", shielded, trusted)).toBe("weber.de");
+    expect(lookalikeOf("weber-rechnung.com", shielded, trusted)).toBe("weber.de");
+    // In ASCII and in Unicode alike.
+    const ascii = new URL("http://müller-bau.de").hostname;
+    expect(lookalikeOf(ascii, ["mueller-bau.de"])).toBe("mueller-bau.de");
+    expect(lookalikeOf(ascii, ["mueller-bau.de"], ["müller-bau.de"])).toBeUndefined();
+  });
+
   it("says nothing about the shielded domains themselves and their subdomains", () => {
     expect(lookalikeOf(OWN, SHIELDED)).toBeUndefined();
     expect(lookalikeOf("mail.weber-haustechnik.test", SHIELDED)).toBeUndefined();
@@ -144,5 +159,13 @@ describe("lookalikeOf", () => {
     expect(lookalikeOf("", SHIELDED)).toBeUndefined();
     expect(lookalikeOf("localhost", SHIELDED)).toBeUndefined();
     expect(lookalikeOf("weber-haustechnlk.test", [])).toBeUndefined();
+  });
+});
+
+describe("registeredDomain", () => {
+  it("is the name with its ending, one level deeper under a second level", () => {
+    expect(registeredDomain("news.weber-shandwick.com")).toBe("weber-shandwick.com");
+    expect(registeredDomain("Mail.Firma.co.uk.")).toBe("firma.co.uk");
+    expect(registeredDomain("firma.de")).toBe("firma.de");
   });
 });

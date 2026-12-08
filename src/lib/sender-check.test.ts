@@ -5,6 +5,8 @@ import {
   parseSenderCheck,
   parseSpamScore,
   senderWarnings,
+  trustableDomain,
+  trustedFor,
 } from "./sender-check";
 
 // As Stalwart writes them (seen on a local instance, see dev/stalwart.ts).
@@ -194,5 +196,90 @@ describe("senderWarnings", () => {
         from: "petra@keller-elektro.de",
       },
     ]);
+  });
+});
+
+describe("trusted domains (#448)", () => {
+  const ownDomains = ["weber.de"];
+  const shielded = ownDomains;
+  const trusted = ["weber-shandwick.com"];
+  const from = (email: string) => ({ name: null, email });
+  const passed = (domain: string) =>
+    parseSenderCheck([
+      `mx.weber.de; dkim=pass header.d=${domain}; spf=pass smtp.mailfrom=news@${domain}; dmarc=pass header.from=${domain}`,
+    ]);
+  const failed = (domain: string) =>
+    parseSenderCheck([
+      `mx.weber.de; spf=fail smtp.mailfrom=news@${domain}; dmarc=fail header.from=${domain}`,
+    ]);
+  const lookalike = (domain: string) => ({ kind: "lookalike", domain, resembles: "weber.de" });
+
+  it("count only for a confirmed sender", () => {
+    expect(
+      trustedFor(passed("news.weber-shandwick.com"), "news.weber-shandwick.com", trusted),
+    ).toEqual(trusted);
+    expect(trustedFor(failed("weber-shandwick.com"), "weber-shandwick.com", trusted)).toEqual([]);
+    expect(trustedFor(undefined, "weber-shandwick.com", trusted)).toEqual([]);
+  });
+
+  it("take the lookalike warning away from a confirmed sender, and only that one", () => {
+    const args = { replyTo: null, ownDomains, shielded, trusted };
+    for (const domain of ["weber-shandwick.com", "news.weber-shandwick.com"])
+      expect(
+        senderWarnings({ ...args, check: passed(domain), from: from(`info@${domain}`) }),
+      ).toEqual([]);
+    // Not confirmed: anybody could write under the trusted domain.
+    expect(
+      senderWarnings({
+        ...args,
+        check: failed("weber-shandwick.com"),
+        from: from("info@weber-shandwick.com"),
+      }),
+    ).toEqual([
+      lookalike("weber-shandwick.com"),
+      { kind: "notConfirmed", domain: "weber-shandwick.com" },
+    ]);
+    // Imported or from inside: nobody checked it.
+    expect(
+      senderWarnings({ ...args, check: undefined, from: from("info@weber-shandwick.com") }),
+    ).toEqual([lookalike("weber-shandwick.com")]);
+    // Another domain that resembles weber.de still warns, confirmed or not.
+    expect(
+      senderWarnings({
+        ...args,
+        check: passed("weber-rechnung.com"),
+        from: from("x@weber-rechnung.com"),
+      }),
+    ).toEqual([lookalike("weber-rechnung.com")]);
+  });
+
+  it("leave the other warnings as they are", () => {
+    expect(
+      senderWarnings({
+        check: passed("weber-shandwick.com"),
+        from: from("info@weber-shandwick.com"),
+        replyTo: [from("konto@weber-rechnung.com")],
+        ownDomains,
+        shielded,
+        trusted,
+      }),
+    ).toEqual([
+      lookalike("weber-rechnung.com"),
+      { kind: "replyTo", replyTo: "konto@weber-rechnung.com", from: "info@weber-shandwick.com" },
+    ]);
+  });
+
+  it("can be entered from the warning about the confirmed sender's domain, as registered", () => {
+    const sender = from("info@news.weber-shandwick.com");
+    const warning = { domain: "news.weber-shandwick.com", resembles: "weber.de" };
+    expect(trustableDomain(passed("news.weber-shandwick.com"), sender, warning)).toBe(
+      "weber-shandwick.com",
+    );
+    // Not confirmed: the entry would not help.
+    expect(trustableDomain(failed("news.weber-shandwick.com"), sender, warning)).toBeUndefined();
+    expect(trustableDomain(undefined, sender, warning)).toBeUndefined();
+    // A warning about the Reply-To: its domain is not the one confirmed.
+    const replyTo = { domain: "weber-rechnung.com", resembles: "weber.de" };
+    expect(trustableDomain(passed("news.weber-shandwick.com"), sender, replyTo)).toBeUndefined();
   });
 });

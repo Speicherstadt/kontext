@@ -9,7 +9,7 @@
  */
 import type { EmailAddress } from "@/model/jmap";
 import { asciiDomain } from "./external-hint";
-import { lookalikeOf } from "./lookalike";
+import { lookalikeOf, registeredDomain } from "./lookalike";
 
 export type MethodResult = {
   /** "pass", "fail", "softfail", "neutral", "none", "temperror", "permerror", … */
@@ -114,6 +114,32 @@ export const fromSender = (
   return !check || isConfirmed(check, domainOf(sender));
 };
 
+/**
+ * Die vertrauenswürdigen Domains (Firmenverwaltung, #448), die bei einer Mail gelten: alle, wenn
+ * ihr Absender bestätigt ist, sonst keine, denn unter einer unbestätigten Domain kann jeder
+ * auftreten. Nur die Verwechslungs-Warnung fragt danach; alle anderen Prüfungen bleiben.
+ */
+export const trustedFor = (
+  check: SenderCheck | undefined,
+  fromDomain: string | undefined,
+  trusted: string[],
+): string[] => (check && fromDomain && isConfirmed(check, fromDomain) ? trusted : []);
+
+/**
+ * Die Domain, die man aus einer Warnung „Ähnliche Domain“ als vertrauenswürdig eintragen kann: die
+ * registrierte des Absenders, wenn die Warnung ihm gilt und er bestätigt ist (sonst hülfe der
+ * Eintrag nicht, `trustedFor`); sonst undefined.
+ */
+export const trustableDomain = (
+  check: SenderCheck | undefined,
+  from: EmailAddress | undefined,
+  warning: { domain: string },
+): string | undefined => {
+  const domain = domainOf(from?.email);
+  if (!check || !domain || !isConfirmed(check, domain)) return undefined;
+  return asciiDomain(domain) === warning.domain ? registeredDomain(asciiDomain(domain)) : undefined;
+};
+
 export type SenderWarning =
   | { kind: "lookalike"; domain: string; resembles: string }
   | { kind: "ownDomain"; domain: string }
@@ -124,9 +150,13 @@ export type SenderWarning =
  * Absender- und Antwortadressen unter einer Domain, die einer geschützten nur ähnelt
  * (lib/lookalike.ts), je Domain einmal und in ASCII-Form, in der ein Homoglyph auffällt („xn--…“).
  */
-const lookalikeWarnings = (addresses: EmailAddress[], shielded: string[]): SenderWarning[] =>
+const lookalikeWarnings = (
+  addresses: EmailAddress[],
+  shielded: string[],
+  trusted: string[],
+): SenderWarning[] =>
   [...new Set(addresses.flatMap((address) => domainOf(address.email) ?? []))].flatMap((domain) => {
-    const resembles = lookalikeOf(domain, shielded);
+    const resembles = lookalikeOf(domain, shielded, trusted);
     return resembles ? [{ kind: "lookalike", domain: asciiDomain(domain), resembles }] : [];
   });
 
@@ -172,6 +202,7 @@ export const senderWarnings = ({
   replyTo,
   ownDomains,
   shielded,
+  trusted = [],
 }: {
   check: SenderCheck | undefined;
   from: EmailAddress | undefined;
@@ -179,11 +210,13 @@ export const senderWarnings = ({
   ownDomains: string[];
   /** Eigene und Partnerdomains (mail-core/external-hint.ts `shieldedDomains`). */
   shielded: string[];
+  /** Vertrauenswürdige Domains (mail-core/external-hint.ts `useTrustedDomains`). */
+  trusted?: string[];
 }): SenderWarning[] => {
   const domain = domainOf(from?.email);
   if (!from || !domain) return [];
   return [
-    ...lookalikeWarnings([from, ...(replyTo ?? [])], shielded),
+    ...lookalikeWarnings([from, ...(replyTo ?? [])], shielded, trustedFor(check, domain, trusted)),
     ...(check ? checkWarnings(check, from, domain, replyTo, ownDomains) : []),
   ];
 };
