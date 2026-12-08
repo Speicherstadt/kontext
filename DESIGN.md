@@ -12,6 +12,10 @@ Regel kommt im selben Pull Request hierher wie die Änderung, die sie braucht.
   Keine Verläufe.
 - **Eine Hauptaktion je Ansicht** (`primary`); sekundäre Aktionen sind `outline`, `ghost` oder `subtle`, Löschen ist
   `danger`.
+- **Maßstab shadcn/ui (new-york-v4):** Maße, Größenstufen, Abstände und Varianten der Bausteine folgen shadcn/ui,
+  damit neue Bausteine ohne eigene Gestaltungsentscheidung passen. Bewusst eigen sind Geist, die Zinc-Töne, Icons mit
+  1,25 px Strich, der Fokusring (2 px in `--fg` mit Abstand) und „Abbrechen“ als `ghost`. Eine neue Abweichung kommt
+  mit Grund hierher.
 - **Geprüfte Skalen:** Schriftgrößen, Icon-Größen, 4-px-Raster, Satzschreibung und Bewegungsregeln prüft
   `src/design-rules.test.ts` automatisiert.
 
