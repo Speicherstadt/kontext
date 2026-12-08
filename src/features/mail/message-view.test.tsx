@@ -1,0 +1,128 @@
+import { cleanup, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Mailbox } from "@/jmap/types";
+import { MessageView } from "./message-view";
+
+// Only MailContent is real: it decides from the outer mail whether it came from outside, and the
+// encrypted views get that decision (#456).
+const stub = vi.hoisted(() => {
+  const origin = (fromOutside: boolean) => (fromOutside ? "von außen" : "von innen");
+  return {
+    email: null as unknown,
+    none: () => null,
+    children: ({ children }: { children?: ReactNode }) => children ?? null,
+    origin,
+  };
+});
+
+vi.mock("@tanstack/react-router", () => ({ Link: stub.children }));
+vi.mock("@/components/ui/avatar", () => ({ Avatar: stub.none }));
+vi.mock("@/components/ui/button", () => ({ Button: stub.children }));
+vi.mock("@/components/use-media-query", () => ({ useMediaQuery: () => false }));
+vi.mock("@/components/use-shortcuts", () => ({ useShortcuts: () => undefined }));
+vi.mock("@/mail-core/actions", () => ({
+  useEmailActions: () => ({ setSeen: vi.fn(), setCategory: vi.fn() }),
+}));
+vi.mock("@/mail-core/own-addresses", () => ({ useOwnAddresses: () => ({ of: () => [] }) }));
+vi.mock("../categories/category-chips", () => ({ CategoryChips: stub.none }));
+vi.mock("../categories/queries", () => ({ useCategories: () => [] }));
+vi.mock("../chat/discussed-notice", () => ({ DiscussedNotice: stub.none }));
+vi.mock("../pgp/autocrypt", () => ({ AutocryptCollector: stub.none }));
+vi.mock("../pgp/pgp-mail", () => ({
+  EncryptedMail: ({ fromOutside }: { fromOutside: boolean }) => (
+    <p>PGP {stub.origin(fromOutside)}</p>
+  ),
+  SignedNote: stub.none,
+}));
+vi.mock("../smime/smime-mail", () => ({
+  SmimeMail: ({ fromOutside }: { fromOutside: boolean }) => (
+    <p>S/MIME {stub.origin(fromOutside)}</p>
+  ),
+  SmimeSignedNote: stub.none,
+}));
+vi.mock("../photos/queries", () => ({ usePhotoOf: () => () => undefined }));
+vi.mock("../snooze/queries", () => ({ RESURFACED: "$resurfaced" }));
+vi.mock("../snooze/snooze-notice", () => ({ SnoozeNotice: stub.none }));
+vi.mock("../tasks/queries", () => ({
+  useTasks: () => ({ tasks: [] }),
+  useStatusLabel: () => () => "",
+}));
+vi.mock("./assignment", () => ({ AssignmentChip: stub.none }));
+vi.mock("./attachments", () => ({ Attachments: stub.none }));
+vi.mock("./conversation", () => ({ EarlierMails: stub.none, LaterMails: stub.none }));
+vi.mock("./delivery-reports", () => ({
+  DeliveryReportCard: stub.none,
+  DeliveryReportsReceived: stub.none,
+}));
+vi.mock("./external-mark", () => ({ ExternalMark: stub.none }));
+vi.mock("./invitation-bar", () => ({ InvitationBar: stub.none }));
+vi.mock("./mail-body", () => ({ MailBody: stub.none }));
+vi.mock("./message-details", () => ({ MessageDetails: stub.none, SenderWarnings: stub.none }));
+vi.mock("./message-row-parts", () => ({ AddressedBadge: stub.none }));
+vi.mock("./message-toolbar", () => ({ Toolbar: stub.none, useCloseMail: () => vi.fn() }));
+vi.mock("./queries", () => ({
+  useEmail: () => ({ data: stub.email, isPending: false }),
+  useMailAccounts: () => [],
+}));
+vi.mock("./receipts", () => ({ ReceiptRequest: stub.none, ReceiptsReceived: stub.none }));
+vi.mock("./scheduled-notice", () => ({ ScheduledNotice: stub.none }));
+vi.mock("./sender-panel", () => ({ SenderPanel: stub.none }));
+vi.mock("./spam-ai-note", () => ({ SpamAiNote: stub.none }));
+vi.mock("./transport-note", () => ({ TransportNote: stub.none }));
+vi.mock("./unsubscribe", () => ({ UnsubscribeButton: stub.none }));
+
+const RESULTS = ["mx.weber-haustechnik.test; spf=pass smtp.mailfrom=lieferant.example"];
+const PGP = 'multipart/encrypted; protocol="application/pgp-encrypted"; boundary="=_b"';
+const SMIME = 'application/pkcs7-mime; smime-type="enveloped-data"; name="smime.p7m"';
+
+const show = (contentType: string, authenticationResults: string[] | null) => {
+  stub.email = {
+    id: "m1",
+    threadId: "t1",
+    blobId: "b1",
+    subject: "Rechnung",
+    from: [{ name: "Buchhaltung", email: "buchhaltung@lieferant.example" }],
+    to: [{ name: "Sandra", email: "sandra@weber-haustechnik.test" }],
+    cc: null,
+    receivedAt: "2026-12-01T09:00:00Z",
+    keywords: { $seen: true },
+    contentType,
+    bodyStructure: null,
+    authenticationResults,
+    attachments: [],
+    htmlBody: [],
+    textBody: [],
+    bodyValues: {},
+    headers: [],
+  };
+  render(
+    <MessageView
+      accountId="acc"
+      mailbox={{ id: "inbox", role: "inbox" } as Mailbox}
+      emailId="m1"
+    />,
+  );
+};
+
+describe("MessageView: Herkunft für die Anhänge verschlüsselter Mails (#456)", () => {
+  afterEach(cleanup);
+
+  it("gibt einer PGP-verschlüsselten Mail von außen „von außen“ mit", () => {
+    show(PGP, RESULTS);
+    expect(screen.getByText("PGP von außen")).toBeTruthy();
+  });
+
+  it("gibt einer S/MIME-verschlüsselten Mail von außen „von außen“ mit", () => {
+    show(SMIME, RESULTS);
+    expect(screen.getByText("S/MIME von außen")).toBeTruthy();
+  });
+
+  it("gibt verschlüsselten Mails von Kollegen (ohne Authentication-Results) „von innen“ mit", () => {
+    show(PGP, null);
+    expect(screen.getByText("PGP von innen")).toBeTruthy();
+    cleanup();
+    show(SMIME, null);
+    expect(screen.getByText("S/MIME von innen")).toBeTruthy();
+  });
+});
