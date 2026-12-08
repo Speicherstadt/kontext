@@ -10,11 +10,18 @@ import {
   shareAddressBook,
 } from "../src/jmap/contacts";
 import { addMail, choose, jmapAs, login, personalAccountId, unique } from "./helpers";
+import { atSeedDay, dayAfter, inBerlin, seedDay } from "./seed-day";
+
+/** The contacts as Jonas sees them on the day of the test data. */
+const openContacts = async (page: Page) => {
+  await login(page);
+  await atSeedDay(page);
+  await page.getByRole("link", { name: "Kontakte" }).first().click();
+};
 
 test.describe("Kontakte", () => {
   test.beforeEach(async ({ page }) => {
-    await login(page);
-    await page.getByRole("link", { name: "Kontakte" }).first().click();
+    await openContacts(page);
   });
 
   test("zeigt einen Kontakt mit Mails und Termin und schreibt ihm", async ({ page }) => {
@@ -68,6 +75,16 @@ test.describe("Kontakte", () => {
     await page.getByRole("link", { name: "Neue Mail" }).first().click();
     await page.getByRole("combobox", { name: "An" }).fill("kel");
     await expect(page.getByRole("option", { name: /Petra Keller/ })).toBeVisible();
+  });
+});
+
+test.describe("Kontakte nach Mitternacht", () => {
+  test("zeigt den Termin aus den Testdaten auch am Tag nach dem Seed", async ({ page }) => {
+    // The seed ran before midnight, the test runs at 0:01 Berlin time (#452).
+    await page.clock.setFixedTime(inBerlin(dayAfter(await seedDay()), "00:01"));
+    await openContacts(page);
+    await page.getByRole("link", { name: /Markus Hoffmann/ }).click();
+    await expect(page.getByRole("link", { name: /Baubesprechung Hoffmann/ })).toBeVisible();
   });
 });
 

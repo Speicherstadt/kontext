@@ -266,6 +266,10 @@ behind. Therefore:
   moving seed mails – other tests count on them.
 - **A test starts clean.** What an earlier attempt may have created (own key,
   certificate, folder in the “old provider”), it clears away at the start via the API.
+- **The seed's day, not the clock's.** The seed places its events relative to the day it runs
+  in Berlin; a test that runs after midnight is a day later. A test that looks for a seeded event
+  takes the day from `seedDay()` and sets the browser's clock to it with `atSeedDay(page)`
+  (`e2e/seed-day.ts`), not from `new Date()`.
 - **Wait for states, not for time.** For background work (Autocrypt, sync,
   delivery) use `expect.poll` on the API instead of fixed pauses; `waitForTimeout` only to show
   that *nothing* happens within a time.
