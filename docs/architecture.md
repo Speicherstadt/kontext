@@ -1781,8 +1781,9 @@ controls of UAX #9); a declared type that does not fit `pdf` or `txt`, as Stalwa
 
 A generic type (`application/octet-stream`, `application/x-download`, `application/download`,
 `application/force-download`, `binary/octet-stream`) says nothing about the file, so for a document
-(by its extension) the first 1,024 bytes decide instead (`src/lib/file-signature.ts`), as Stalwart
-compares type and first bytes (`MIME_GOOD`/`MIME_BAD`,
+(by its extension) the first 1,024 bytes decide instead (`src/lib/file-signature.ts`). Stalwart
+compares type and first bytes only for other types and skips `application/octet-stream`
+(`MIME_GOOD`/`MIME_BAD`,
 [mime.rs](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/spam-filter/src/analysis/mime.rs#L345-L362)).
 A Windows program (`MZ` and `PE\0\0` at the offset stored at 0x3c,
 [PE Format](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format#ms-dos-stub-image-only))
