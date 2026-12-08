@@ -57,7 +57,7 @@ describe("parseSenderCheck", () => {
   });
 
   it("splits words only at white space of RFC 5322, not at other Unicode spaces", () => {
-    const header = "mx.weber.de; dkim=pass header.i=a@lieferant.test\u00a0.x.test header.d=x.test";
+    const header = "mx.weber.de; dkim=pass header.i=a@lieferant.test\u00a0.x.test";
     expect(parseSenderCheck([header])?.dkim?.domain).toBe("lieferant.test\u00a0.x.test");
   });
 

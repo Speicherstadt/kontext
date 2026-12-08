@@ -25,6 +25,9 @@ export type SenderCheck = {
   iprev?: MethodResult;
 };
 
+/** White space as RFC 5322 §3.2.2 has it; other Unicode spaces belong to the word. */
+const WHITE_SPACE = new Set([" ", "\t", "\r", "\n"]);
+
 /**
  * The header as its resinfos (split on ";"), each as its words (split on white space), outside
  * comments in parentheses and quoted strings (RFC 8601 §2.2). Comments are left out; a quoted
@@ -59,7 +62,7 @@ const splitResinfo = (header: string): string[][] => {
       endWord();
       resinfos.push(words);
       words = [];
-    } else if (/\s/.test(char)) endWord();
+    } else if (WHITE_SPACE.has(char)) endWord();
     else word += char;
   }
   endWord();
