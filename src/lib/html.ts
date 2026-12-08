@@ -255,6 +255,23 @@ export const mailDocument = (
   pre { white-space: pre-wrap; }
 </style></head><body style="height: auto !important; min-height: 0 !important">${body}</body></html>`;
 
+/**
+ * How a suspicious link (link-check.ts) looks in the reading pane: underlined dashed in --danger,
+ * an image in it outlined, no long-press preview on iOS. features/mail/link-guard.tsx sets it
+ * inline with `!important`, which no style of the mail outranks.
+ */
+export const linkWarningStyle = (dark: boolean) => {
+  const danger = dark ? "#f87171" : "#b91c1c";
+  return {
+    link: {
+      "text-decoration": `underline dashed ${danger}`,
+      "text-underline-offset": "2px",
+      "-webkit-touch-callout": "none",
+    },
+    image: { outline: `2px dashed ${danger}`, "outline-offset": "2px" },
+  };
+};
+
 /** Visible text of an HTML fragment, for the text/plain part of a sent mail. */
 export const htmlToText = (html: string): string => {
   if (typeof DOMParser === "undefined") return html.replace(/<[^>]+>/g, "");

@@ -23,7 +23,7 @@ const FormatMenu = ({
   on?: boolean;
   children: ReactNode;
 }) => (
-  <MenuRoot modal={false}>
+  <MenuRoot>
     <MenuTrigger asChild>
       <Tooltip label={label}>
         <button

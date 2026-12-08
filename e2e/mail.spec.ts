@@ -540,6 +540,51 @@ test.describe("Prüfung des Absenders", () => {
     await expect(page.getByRole("region", { name: "Details der Mail" })).toHaveCount(0);
   });
 
+  const lineOf = (page: Page, subject: string) =>
+    page.getByRole("list", { name: "Posteingang" }).getByRole("link").filter({ hasText: subject });
+
+  test("warnt vor einer Domain, die der eigenen ähnelt", async ({ page }) => {
+    const fake = await copySeedMail("jonas", "bankverbindung@weber-haustechnlk.test");
+    try {
+      await page.reload();
+      await expect(lineOf(page, fake.subject)).toContainText("Ähnliche Domain");
+      await open(page, fake.subject);
+      await expect(page.getByRole("alert")).toContainText(
+        "Die Domain weber-haustechnlk.test sieht aus wie weber-haustechnik.test, gehört aber jemand anderem",
+      );
+    } finally {
+      await fake.remove();
+    }
+  });
+
+  test("warnt vor einer Domain, die einem Partner ähnelt, auch ohne Hinweis „Extern“ @phone", async ({
+    page,
+  }) => {
+    // Keller Elektro as a partner, the hint switched off: for this page only (helpers.ts).
+    await page.route("**/api/company/external-hint", async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      const real = (await (await route.fetch()).json()) as { domains: string[] };
+      await route.fulfill({
+        json: { ...real, enabled: false, partners: ["keller-elektro.test"] },
+      });
+    });
+    await page.reload();
+    const subject = unique("Rechnung 2026-131");
+    await deliverMail({
+      from: "buchhaltung@keller-elektro-gmbh.test",
+      fromName: "Keller Elektro Buchhaltung",
+      to: address("jonas"),
+      subject,
+      body: "Anbei die Rechnung, zahlbar an unsere neue Bankverbindung.",
+    });
+    await expect(lineOf(page, subject)).toContainText("Ähnliche Domain");
+    await expect(lineOf(page, subject)).not.toContainText("Extern");
+    await open(page, subject);
+    await expect(page.getByRole("alert")).toContainText(
+      "Die Domain keller-elektro-gmbh.test sieht aus wie keller-elektro.test, gehört aber jemand anderem",
+    );
+  });
+
   test("zeigt bei einer internen Mail Details, aber keine Warnung", async ({ page }) => {
     const dinner = await copySeedMail("jonas", "teamessen@weber-haustechnik.test");
     try {

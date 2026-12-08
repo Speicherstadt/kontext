@@ -1,0 +1,200 @@
+// @vitest-environment node
+// Angriffe auf die Warnung: präparierte ZIP-Dateien und Namen, die Entpacker anders lesen.
+import { describe, expect, it } from "vitest";
+import { fileRisk, needsZipCheck, zipRisk } from "./risky-attachment";
+import { crc32 } from "./zip";
+
+type Entry = { name: Uint8Array; data: Uint8Array; extra?: Uint8Array };
+const enc = (s: string) => new TextEncoder().encode(s);
+
+/** Ein gespeicherter (nicht komprimierter) ZIP nach APPNOTE 4.3; `count` überschreibt die Zahl im End-Record. */
+const build = (entries: Entry[], count = entries.length): Uint8Array => {
+  const locals: Uint8Array[] = [];
+  const centrals: Uint8Array[] = [];
+  let offset = 0;
+  for (const e of entries) {
+    const extra = e.extra ?? new Uint8Array();
+    const crc = crc32(e.data);
+    const l = new Uint8Array(30 + e.name.length + extra.length + e.data.length);
+    const lv = new DataView(l.buffer);
+    lv.setUint32(0, 0x04034b50, true);
+    lv.setUint16(4, 10, true);
+    lv.setUint32(14, crc, true);
+    lv.setUint32(18, e.data.length, true);
+    lv.setUint32(22, e.data.length, true);
+    lv.setUint16(26, e.name.length, true);
+    lv.setUint16(28, extra.length, true);
+    l.set(e.name, 30);
+    l.set(extra, 30 + e.name.length);
+    l.set(e.data, 30 + e.name.length + extra.length);
+    const c = new Uint8Array(46 + e.name.length + extra.length);
+    const cv = new DataView(c.buffer);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 10, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, e.data.length, true);
+    cv.setUint32(24, e.data.length, true);
+    cv.setUint16(28, e.name.length, true);
+    cv.setUint16(30, extra.length, true);
+    cv.setUint32(42, offset, true);
+    c.set(e.name, 46);
+    c.set(extra, 46 + e.name.length);
+    locals.push(l);
+    centrals.push(c);
+    offset += l.length;
+  }
+  const cdSize = centrals.reduce((n, c) => n + c.length, 0);
+  const out = new Uint8Array(offset + cdSize + 22);
+  let at = 0;
+  for (const p of [...locals, ...centrals]) {
+    out.set(p, at);
+    at += p.length;
+  }
+  const ev = new DataView(out.buffer, at);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(8, count, true);
+  ev.setUint16(10, count, true);
+  ev.setUint32(12, cdSize, true);
+  ev.setUint32(16, offset, true);
+  return out;
+};
+
+/** Info-ZIP Unicode Path Extra Field 0x7075 (APPNOTE 4.6.9): Version 1, CRC des Kopf-Namens, UTF-8-Name. */
+const unicodePath = (headerName: Uint8Array, realName: string): Uint8Array => {
+  const name = enc(realName);
+  const f = new Uint8Array(4 + 5 + name.length);
+  const v = new DataView(f.buffer);
+  v.setUint16(0, 0x7075, true);
+  v.setUint16(2, 5 + name.length, true);
+  f[4] = 1;
+  v.setUint32(5, crc32(headerName), true);
+  f.set(name, 9);
+  return f;
+};
+
+const pdf = { name: enc("Rechnung.pdf"), data: enc("%PDF-1.4") };
+const exe = { name: enc("Rechnung.exe"), data: enc("MZ evil") };
+
+describe("Angriff: riskante Datei im ZIP unbemerkt", () => {
+  it("Zahl der Einträge im End-Record kleiner als das Central Directory", () => {
+    const zip = build([pdf, exe], 1);
+    expect(zipRisk(zip)).not.toBeNull();
+  });
+
+  it("Name im Unicode-Path-Feld 0x7075 statt im Kopf", () => {
+    const shown = enc("Rechnung.pdf");
+    const zip = build([
+      { name: shown, data: enc("MZ evil"), extra: unicodePath(shown, "Rechnung.exe") },
+    ]);
+    expect(zipRisk(zip)).not.toBeNull();
+  });
+
+  it("Name mit NUL-Byte: Rechnung.exe\\0.pdf", () => {
+    const zip = build([{ name: enc("Rechnung.exe\0.pdf"), data: enc("MZ evil") }]);
+    expect(zipRisk(zip)).not.toBeNull();
+  });
+
+  it("Name mit Punkt oder Leerzeichen am Ende im ZIP: Rechnung.exe.", () => {
+    const zip = build([{ name: enc("Rechnung.exe."), data: enc("MZ evil") }]);
+    expect(zipRisk(zip)).not.toBeNull();
+  });
+
+  it("lässt ein ordentliches Archiv mit Unicode-Path-Feld in Ruhe", () => {
+    const shown = enc("Aufma\xdf.pdf");
+    const zip = build([
+      { name: shown, data: enc("%PDF"), extra: unicodePath(shown, "Aufmaß.pdf") },
+      pdf,
+    ]);
+    expect(zipRisk(zip)).toBeNull();
+  });
+});
+
+describe("Angriff: Anhangsname umgeht die Erkennung", () => {
+  it.each(["Rechnung.exe.", "Rechnung.exe ", "Rechnung.pdf.exe. . "])("%j", (name) => {
+    expect(fileRisk("application/octet-stream", name)).not.toBeNull();
+  });
+});
+
+const u16 = (v: DataView, o: number, x: number) => v.setUint16(o, x, true);
+const u32 = (v: DataView, o: number, x: number) => v.setUint32(o, x, true);
+const local = (name: Uint8Array, data: Uint8Array) => {
+  const b = new Uint8Array(30 + name.length + data.length);
+  const v = new DataView(b.buffer);
+  u32(v, 0, 0x04034b50);
+  u16(v, 4, 20);
+  u32(v, 14, crc32(data));
+  u32(v, 18, data.length);
+  u32(v, 22, data.length);
+  u16(v, 26, name.length);
+  b.set(name, 30);
+  b.set(data, 30 + name.length);
+  return b;
+};
+const central = (name: Uint8Array, data: Uint8Array, offset: number) => {
+  const b = new Uint8Array(46 + name.length);
+  const v = new DataView(b.buffer);
+  u32(v, 0, 0x02014b50);
+  u16(v, 4, 20);
+  u16(v, 6, 20);
+  u32(v, 16, crc32(data));
+  u32(v, 20, data.length);
+  u32(v, 24, data.length);
+  u16(v, 28, name.length);
+  u32(v, 42, offset);
+  b.set(name, 46);
+  return b;
+};
+const endRecord = (count: number, size: number, start: number) => {
+  const b = new Uint8Array(22);
+  const v = new DataView(b.buffer);
+  u32(v, 0, 0x06054b50);
+  u16(v, 8, count);
+  u16(v, 10, count);
+  u32(v, 12, size);
+  u32(v, 16, start);
+  return b;
+};
+const concat = (...parts: Uint8Array[]) => {
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let at = 0;
+  for (const p of parts) {
+    out.set(p, at);
+    at += p.length;
+  }
+  return out;
+};
+const single = (name: string) => {
+  const n = enc(name),
+    d = enc("x");
+  const l = local(n, d),
+    c = central(n, d, 0);
+  return concat(l, c, endRecord(1, c.length, l.length));
+};
+
+describe("Angriff: Einträge, die Entpacker anders finden", () => {
+  // unzip 6.0 und Python zipfile lesen das Verzeichnis ab Ende-Record minus Größe, wenn zwischen
+  // Verzeichnis und End-Record Bytes liegen ("51 extra bytes ... attempting to process anyway"),
+  // und listen dann nur b.exe.
+  it("Lücke vor dem End-Record: unzip sieht ein zweites Verzeichnis mit b.exe", () => {
+    const a = enc("a.txt"),
+      b = enc("b.exe");
+    const da = enc("x".repeat(40)),
+      db = enc("MZ");
+    const la = local(a, da),
+      lb = local(b, db);
+    const cda = central(a, da, 0);
+    const cdb = central(b, db, la.length - cda.length);
+    const zip = concat(la, lb, cda, cdb, endRecord(1, cda.length, la.length + lb.length));
+    expect(zipRisk(zip)).not.toBeNull();
+  });
+
+  // Windows speichert "rechnung.zip." als "rechnung.zip" (savedName), die ZIP-Prüfung greift nicht.
+  it("ZIP mit Punkt am Ende wird geprüft", () => {
+    expect(needsZipCheck("application/octet-stream", "rechnung.zip.", 200)).toBe(true);
+  });
+
+  it("ZIP im ZIP mit Punkt am Ende", () => {
+    expect(zipRisk(single("innen.zip."))).toBe("archiveInArchive");
+  });
+});

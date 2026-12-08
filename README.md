@@ -63,7 +63,7 @@ In brief per area; the details are on the linked page of the [documentation](htt
 
 | Area | What Kontext does |
 |---|---|
-| ✉️ [Mail](https://kontext.email/mail.html) | Shared mailboxes like info@, assigning mails, deputies, rules and categories, search inside attachments, masked addresses |
+| ✉️ [Mail](https://kontext.email/mail.html) | Shared mailboxes like info@, assigning mails, deputies, rules and categories, search inside attachments, warnings about risky attachments, masked addresses |
 | 📅 [Calendar](https://kontext.email/calendar-contacts.html) | Team calendars, answering invitations with one click, “Who's free?”, booking rooms and equipment, a video meeting per appointment |
 | 👥 [Contacts](https://kontext.email/calendar-contacts.html#kontakte) | The customer at a glance: latest mails, next appointments, open tasks and calls |
 | ✅ [Tasks](https://kontext.email/tasks.html) | List or Kanban board per mailbox, with priorities, from a mail, chat, appointment or missed call |
@@ -217,8 +217,9 @@ We check automatically, and so can you: the code is open. There is no independen
   `/security-review` from Claude Code. Feel free to run your own agent over this repository.
 - **Hardened:** the browser holds only an httpOnly cookie, the Stalwart tokens are stored encrypted
   on the server; Stalwart's storage is encrypted, backups go encrypted and immutable
-  (Object Lock) to S3 storage; a mail loads images from the internet only on request; AI agents
-  never send anything outside and delete nothing.
+  (Object Lock) to S3 storage; a mail loads images from the internet only on request, and a link
+  that hides its target asks before it opens; AI agents never send anything outside and delete
+  nothing.
 - **Kept up to date:** Renovate brings dependency updates as pull requests through CI; known vulnerabilities
   (Dependabot alerts and the OSV database) it fixes outside the schedule, see
   [SECURITY.md](SECURITY.md#keeping-dependencies-up-to-date).
