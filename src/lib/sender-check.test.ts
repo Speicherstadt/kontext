@@ -50,6 +50,23 @@ describe("parseSenderCheck", () => {
     expect(parseSenderCheck([header])?.dmarc).toEqual({ result: "none", domain: "lieferant.test" });
   });
 
+  it("reads a quoted value as one, with spaces, parentheses and quoted-pairs in it", () => {
+    const header =
+      'mx.weber.de; spf=pass smtp.mailfrom="\\"a smtp.mailfrom=b@x.test (c)\\"@lieferant.test"; dmarc=none header.from=lieferant.test';
+    expect(parseSenderCheck([header])?.spf).toEqual({ result: "pass", domain: "lieferant.test" });
+  });
+
+  it("keeps the first of a property named twice", () => {
+    const header = "mx.weber.de; spf=pass smtp.mailfrom=a@lieferant.test smtp.mailfrom=b@x.test";
+    expect(parseSenderCheck([header])?.spf).toEqual({ result: "pass", domain: "lieferant.test" });
+  });
+
+  it("confirms DMARC for an IDN sender in either spelling", () => {
+    const ascii = new URL("http://müller.test").hostname;
+    const check = parseSenderCheck([`mx.weber.de; dmarc=pass header.from=${ascii}`]);
+    expect(trustedFor(check, "müller.test", ["müller.test"])).toEqual(["müller.test"]);
+  });
+
   it("has nothing for a mail that did not come in from outside", () => {
     expect(parseSenderCheck(null)).toBeUndefined();
     expect(parseSenderCheck([])).toBeUndefined();
