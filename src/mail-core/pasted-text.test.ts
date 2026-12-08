@@ -63,4 +63,14 @@ describe("pastedTextHtml", () => {
       "<p>-5 Grad - kalt<br>2026.12.08</p>",
     );
   });
+
+  it("leaves the lines of a fenced code block as they are", () => {
+    expect(pastedTextHtml("So geht es:\n\n```bash\n# Abhängigkeiten\n- bun install\n```")).toBe(
+      "<p>So geht es:</p><p>```bash<br># Abhängigkeiten<br>- bun install<br>```</p>",
+    );
+  });
+
+  it("keeps a tab as the room it takes", () => {
+    expect(pastedTextHtml("Name\tBetrag")).toBe("<p>Name\u00a0\u00a0\u00a0\u00a0Betrag</p>");
+  });
 });

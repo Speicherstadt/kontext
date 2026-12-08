@@ -104,6 +104,14 @@ describe("richText indenting", () => {
     expect(e.getHTML()).toContain("<ul><li><p>a</p></li><li><p>b</p></li></ul>");
   });
 
+  it("indents the paragraph of a selection across a list but not the list's items", () => {
+    const e = write("<p>p</p><ul><li><p>a</p></li></ul>");
+    e.chain().selectAll().indent().run();
+    expect(e.getHTML()).toMatch(
+      /^<p style="margin-left: 40px;?">p<\/p><ul><li><p>a<\/p><\/li><\/ul>/,
+    );
+  });
+
   it("keeps the indent of a paragraph from a mail, in Outlook's points too", () => {
     expect(write('<p style="margin-left: 36pt">x</p>').getHTML()).toContain("margin-left: 40px");
   });
@@ -133,6 +141,25 @@ describe("richText pasting plain text", () => {
     e.commands.setTextSelection(7);
     paste(e, { "text/plain": "Stefan" });
     expect(e.getHTML()).toBe("<p>Hallo Stefan!</p>");
+  });
+
+  it("keeps a pasted line that starts like a list or heading as text in the sentence", () => {
+    for (const [line, expected] of [
+      ["1. FC Köln ", "<p>Fan vom 1. FC Köln seit 1990</p>"],
+      ["- 5 % ", "<p>Fan vom - 5 % seit 1990</p>"],
+      ["## 7 ", "<p>Fan vom ## 7 seit 1990</p>"],
+    ]) {
+      const e = write("<p>Fan vom seit 1990</p>");
+      e.commands.setTextSelection(9);
+      paste(e, { "text/plain": line! });
+      expect(e.getHTML()).toBe(expected);
+    }
+  });
+
+  it("leaves plain text pasted into a code block to ProseMirror", () => {
+    const e = write("<pre><code>x</code></pre>");
+    e.commands.setTextSelection(2);
+    expect(paste(e, { "text/plain": "- a\n- b" })).toBeFalsy();
   });
 
   it("leaves text with HTML beside it to the HTML", () => {
