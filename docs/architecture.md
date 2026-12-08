@@ -1793,7 +1793,7 @@ central one, the archive is risky by itself (“Names in the archive contradict 
 `zipfile` refuses such an entry too
 ([zipfile/\_\_init\_\_.py](https://github.com/python/cpython/blob/v3.13.1/Lib/zipfile/__init__.py#L1676-L1679)).
 It is risky when an entry is encrypted (general purpose bit 0), risky by its name or another
-archive, or when the directory cannot be read. Larger ZIP
+archive, or when it cannot be read. Larger ZIP
 files and other archives are not opened, nor are the attachments of encrypted or S/MIME-wrapped
 mails, which the cards of `src/features/pgp/` show.
 
