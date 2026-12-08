@@ -9,7 +9,7 @@ import { aligned } from "./sender-check";
 
 /** Why a link is suspicious; one sentence each in the dialog before it opens. */
 export type LinkWarning =
-  /** Its text is an address under another registered domain (Stalwart's spam tag `PHISHING`). */
+  /** Sein Text ist eine Adresse unter einer anderen registrierten Domain (Stalwarts Spam-Tag `PHISHING`). */
   | { kind: "mismatch"; shown: string }
   /** Credentials before the host (RFC 3986, 3.2.1): "https://bank.de@example.net". */
   | { kind: "credentials" }
@@ -81,12 +81,12 @@ const bare = (host: string) => host.replace(/\.$/, "").replace(/^www\./, "");
 const isIp = (host: string) => host.startsWith("[") || /^\d+\.\d+\.\d+\.\d+$/.test(host);
 
 /**
- * The same host, with or without "www.", one below the other ("banking.sparkasse.de"), or the
- * same registered domain ("news.firma.de" and "shop.firma.de"), estimated as for lookalike
- * domains, so both checks mean the same by "the same domain"; Stalwart tags `PHISHING` only then
- * as well (`sld_or_default` in crates/spam-filter/src/analysis/html.rs). The host comparison
- * stays, as the estimate takes "www.gov.uk" for a name of its own under "gov.uk". IP addresses
- * have no registered domain, so "10.0.3.4" is not "192.168.3.4".
+ * Derselbe Host, mit oder ohne „www.“, einer unter dem anderen („banking.sparkasse.de“), oder
+ * dieselbe registrierte Domain („news.firma.de“ und „shop.firma.de“), geschätzt wie bei ähnlichen
+ * Domains (lookalike.ts), damit beide Prüfungen mit „dieselbe Domain“ dasselbe meinen; Stalwart
+ * vergibt `PHISHING` auch nur dann (`sld_or_default` in crates/spam-filter/src/analysis/html.rs).
+ * Der Vergleich der Hosts bleibt, weil die Schätzung „www.gov.uk“ für einen eigenen Namen unter
+ * „gov.uk“ hält. IP-Adressen haben keine registrierte Domain: „10.0.3.4“ ist nicht „192.168.3.4“.
  */
 const sameSite = (a: string, b: string): boolean => {
   const [first, second] = [bare(a), bare(b)];
