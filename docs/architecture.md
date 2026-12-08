@@ -374,7 +374,8 @@ without case, accents, punctuation and with umlauts as `ae`, `oe`, `ue`, `ss` an
 (the skeleton above). Names of one word don't count. An address under the company's own domains (the session's
 accounts and `x:Domain`, without partners) never counts as foreign: JMAP lists no aliases, and a forged own address
 from outside already gets the warning “claims to be from”. The list and the mail's header show it as a red “Name mismatch”
-instead of “External”; “Lookalike domain” comes first.
+instead of “External”; “Lookalike domain” comes first. A known limit: services that send in a colleague's name from
+their own address (GitHub's `notifications@github.com` with “Jonas Weber”) match too, and nothing exempts them.
 
 A sender is verified if DMARC passed or SPF or DKIM passed for its domain (also
 subdomain, RFC 7489 §3.1). An SPF “softfail” alone does not warn, because forwarded mails

@@ -351,6 +351,8 @@ IMAP and SMTP.
   “Weber, Jonas” or with other accents, umlauts or lookalike characters) or their address, but the mail comes
   from an address outside the company's own domains (`jw.chef@freemail.example`), the mail warns above the text and
   the list and the mail show “Name mismatch” in red instead of “External”. Names of only one word (“Max”) don't count.
+  Notification services that send with a colleague's name from their own address (“Jonas Weber” via
+  `notifications@github.com`) get the warning too; there is no setting to exempt them.
   [More](architecture.md#prufung-des-absenders)
 
   ![Warning above a mail from “Jonas Weber” at a private address, “Name mismatch” in red in the list](screenshots/colleague-name.png)
