@@ -56,6 +56,11 @@ describe("parseSenderCheck", () => {
     expect(parseSenderCheck([header])?.spf).toEqual({ result: "pass", domain: "lieferant.test" });
   });
 
+  it("splits words only at white space of RFC 5322, not at other Unicode spaces", () => {
+    const header = "mx.weber.de; dkim=pass header.i=a@lieferant.test\u00a0.x.test header.d=x.test";
+    expect(parseSenderCheck([header])?.dkim?.domain).toBe("lieferant.test\u00a0.x.test");
+  });
+
   it("keeps the first of a property named twice", () => {
     const header = "mx.weber.de; spf=pass smtp.mailfrom=a@lieferant.test smtp.mailfrom=b@x.test";
     expect(parseSenderCheck([header])?.spf).toEqual({ result: "pass", domain: "lieferant.test" });
