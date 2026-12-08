@@ -329,7 +329,10 @@ IMAP and SMTP.
 
 - **Warning about forged senders:** if the sender is not verified, someone from
   outside pretends to be your own company, or replies go to a different address (a pattern in
-  invoice fraud); “Show details” shows SPF, DKIM, DMARC and the spam score.
+  invoice fraud); “Show details” shows SPF, DKIM, DMARC and the spam score. Under such a warning, the
+  “Reply to …” button below the mail names the address the reply really goes to (the reply address,
+  if there is one) in red instead of the sender's name; without a warning it names whom the reply
+  goes to by first name.
   [More](architecture.md#prufung-des-absenders)
 - **Lookalike domains:** if the sender or the reply address uses a domain that only looks like your own or a partner's
   (`weber-haustechnlk.de`, `weberhaustechnik.de`, `weber-haustechnik-de.com`, or with a Cyrillic “е”), the mail

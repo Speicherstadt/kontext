@@ -9,14 +9,16 @@ import { useShortcuts } from "@/components/use-shortcuts";
 import { displayBody, isUnread } from "@/jmap/mail";
 import type { Mailbox } from "@/jmap/types";
 import { categoriesOn } from "@/lib/categories";
+import { cn } from "@/lib/cn";
 import { isStatusPart } from "@/lib/dsn";
-import { displayName, firstName, formatAddressList, readingDate } from "@/lib/format";
+import { displayName, formatAddressList, readingDate } from "@/lib/format";
 import { mailboxNotice } from "@/lib/mail-accounts";
 import { isInlineInvitation } from "@/lib/mail-invitation";
 import { mailboxRights } from "@/lib/mailboxes";
 import { addressBadge } from "@/lib/own-addresses";
 import { pgpKind } from "@/lib/pgp-mail";
 import { mailSenderKey } from "@/lib/photo";
+import { replyTarget, shortAddress } from "@/lib/reply-target";
 import { signedOverEncrypted, smimeKind } from "@/lib/smime";
 import { tasksOfMail } from "@/lib/tasks";
 import { useEmailActions } from "@/mail-core/actions";
@@ -40,7 +42,7 @@ import { DeliveryReportCard, DeliveryReportsReceived } from "./delivery-reports"
 import { ExternalMark } from "./external-mark";
 import { InvitationBar } from "./invitation-bar";
 import { MailBody } from "./mail-body";
-import { MessageDetails, SenderWarnings } from "./message-details";
+import { MessageDetails, SenderWarnings, useSenderWarnings } from "./message-details";
 import { AddressedBadge } from "./message-row-parts";
 import { Toolbar, useCloseMail } from "./message-toolbar";
 import { useEmail, useMailAccounts } from "./queries";
@@ -265,20 +267,42 @@ const MailNotices = ({ accountId, mailbox, email }: View) => (
   </>
 );
 
-/** Antworten, Allen antworten, Weiterleiten below the mail. */
-const ReplyButtons = ({ email }: { email: Detail }) => (
-  <div className="flex flex-wrap gap-2">
+/** So lang darf die Adresse im Knopf sein, damit „Antworten an … …“ auf ein Handy (360 px) passt. */
+const REPLY_ADDRESS_MAX = 28;
+
+/**
+ * „Antworten an …“ nennt, wohin die Antwort geht (lib/reply-target.ts); bei einer Absender-Warnung
+ * die Adresse in Warnfarbe, ganz im Tooltip.
+ */
+const QuickReply = ({ accountId, email }: { accountId: string; email: Detail }) => {
+  const target = replyTarget(email, useOwnAddresses().of(accountId), useSenderWarnings(email));
+  const warned = target.kind === "address";
+  return (
     <Button
       asChild
       variant="outline"
-      className="h-10 basis-full justify-start rounded-[10px] font-normal text-muted sm:min-w-[200px] sm:flex-1 sm:basis-auto"
-      title={m.mail_reply()}
+      className={cn(
+        "h-10 min-w-0 basis-full justify-start rounded-[10px] font-normal sm:min-w-[200px] sm:flex-1 sm:basis-auto",
+        warned ? "border-danger/40 text-danger" : "text-muted",
+      )}
+      title={warned ? m.mail_reply_to({ name: target.address }) : m.mail_reply()}
       shortcut="reply"
     >
       <Link to="." search={(prev) => ({ ...prev, compose: "reply" })}>
-        {m.mail_reply_to({ name: firstName(email.from?.[0]) })}
+        <span className="truncate">
+          {m.mail_reply_to({
+            name: warned ? shortAddress(target.address, REPLY_ADDRESS_MAX) : target.name,
+          })}
+        </span>
       </Link>
     </Button>
+  );
+};
+
+/** Antworten, Allen antworten, Weiterleiten below the mail. */
+const ReplyButtons = ({ accountId, email }: { accountId: string; email: Detail }) => (
+  <div className="flex flex-wrap gap-2">
+    <QuickReply accountId={accountId} email={email} />
     <Button
       asChild
       variant="outline"
@@ -341,7 +365,7 @@ export const MessageView = ({ accountId, mailbox, emailId }: Props) => {
             {showDetails ? <MessageDetails email={email} attachments={attachments} /> : null}
             <MailContent accountId={accountId} email={email} attachments={attachments} />
             <LaterMails accountId={accountId} email={email} />
-            <ReplyButtons email={email} />
+            <ReplyButtons accountId={accountId} email={email} />
           </div>
         </article>
         {/* Only mounted when there is room (2xl), so smaller screens load nothing for it. */}

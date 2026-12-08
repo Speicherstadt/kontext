@@ -540,6 +540,30 @@ test.describe("Prüfung des Absenders", () => {
     await expect(page.getByRole("region", { name: "Details der Mail" })).toHaveCount(0);
   });
 
+  test("nennt in der Schnellantwort die Reply-To-Adresse statt des Namens @phone", async ({
+    page,
+  }) => {
+    const subject = unique("Zahlungsavis");
+    await deliverMail({
+      from: "petra@keller-elektro.test",
+      fromName: "Petra Keller",
+      to: address("jonas"),
+      replyTo: "buchhaltung.rechnungseingang@konto-wechsel.example",
+      subject,
+      body: "Bitte bestätigen Sie die neue Bankverbindung per Antwort.",
+    });
+    await open(page, subject);
+    await expect(page.getByRole("alert")).toBeVisible();
+    const reply = page.getByRole("link", { name: /^Antworten an / });
+    // Gekürzt vor dem @, die Domain ganz (lib/reply-target.ts); kein Name des Absenders.
+    await expect(reply).toHaveText("Antworten an buchh…@konto-wechsel.example …");
+    await expect(reply).not.toContainText("Petra");
+    // Die lange Adresse sprengt den Knopf nicht: Er bleibt im Fenster, sein Text in ihm.
+    const box = await reply.boundingBox();
+    expect(box!.x + box!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+    expect(await reply.evaluate((link) => link.scrollWidth <= link.clientWidth)).toBe(true);
+  });
+
   const lineOf = (page: Page, subject: string) =>
     page.getByRole("list", { name: "Posteingang" }).getByRole("link").filter({ hasText: subject });
 
