@@ -4,6 +4,8 @@
  * and keeps the ASCII form where the Unicode one could pass for another domain. Pure.
  */
 
+import { ALLOWED_IN_IDENTIFIERS } from "./identifier-status";
+
 /** The parameters of Punycode for IDNA (RFC 3492, section 5). */
 const BASE = 36;
 const TMIN = 1;
@@ -79,19 +81,18 @@ const ALLOWED_MIXES = [
   ["Latin", "Han", "Hangul"],
 ];
 
-/**
- * The identifier profile every restriction level presupposes (UTS #39, 5.2: a character outside
- * it makes a string "Unrestricted"), here UAX #31's XID_Continue and the hyphen of host names.
- * Keeps out symbols UTS #46 lets into a host (NV8) that read as something else: U+2215 DIVISION
- * SLASH would show "sparkasse.de∕login.evil.net" as a path on sparkasse.de.
- */
-const IDENTIFIER = /^[\p{XID_Continue}-]*$/u;
-
 const scriptsOf = (char: string): string[] =>
   SCRIPTS.filter(({ pattern }) => pattern.test(char)).map(({ name }) => name);
 
+/**
+ * The identifier profile every restriction level presupposes (UTS #39, 5.2: a character outside
+ * it makes a string "Unrestricted"): Identifier_Status=Allowed (3.1), as in Chromium
+ * (identifier-status.ts). Keeps out symbols UTS #46 lets into a host (NV8) that read as something
+ * else, such as U+2215 DIVISION SLASH in "sparkasse.de∕login.evil.net", and letters that pass
+ * for Latin ones, such as U+0251 in "pɑypal.com" or the small capitals of "ᴘᴀʏᴘᴀʟ.com".
+ */
 const highlyRestrictive = (label: string): boolean => {
-  if (!IDENTIFIER.test(label)) return false;
+  if (!ALLOWED_IN_IDENTIFIERS.test(label)) return false;
   const chars = [...label].filter((char) => !ANY_SCRIPT.test(char)).map(scriptsOf);
   if (chars.some((scripts) => scripts.length === 0)) return false;
   const covered = (allowed: string[]) =>
@@ -158,6 +159,14 @@ const LOOSE_MIDDLE_DOT =
   /[^\p{scx=Katakana}\p{scx=Hiragana}\p{scx=Han}]\u30fb|\u30fb[^\p{scx=Katakana}\p{scx=Hiragana}\p{scx=Han}]|^\u30fb|\u30fb$/u;
 
 /**
+ * Katakana and CJK ideographs that read as a slash ("ノ", "ソ", "ゾ", "ン", "丶", "乀", "乁", "丿"):
+ * Chromium allows them only next to Japanese or Chinese on at least one side (its
+ * `dangerous_pattern` in idn_spoof_checker.cc); "sparkasse.deノlogin" reads as a path.
+ */
+const SLASH_LOOKALIKE =
+  /[^\p{scx=Katakana}\p{scx=Hiragana}\p{scx=Han}][\u30ce\u30f3\u30bd\u30be\u4e36\u4e40\u4e41\u4e3f][^\p{scx=Katakana}\p{scx=Hiragana}\p{scx=Han}]/u;
+
+/**
  * A host for display: in Unicode if every label is safe to show so, else as the browser gave it
  * (ASCII, "xn--…"). `safe` is false when a label mixes scripts or could pass for Latin.
  */
@@ -172,6 +181,7 @@ export const displayHost = (asciiHost: string): { host: string; safe: boolean } 
       label !== null &&
       highlyRestrictive(label) &&
       !LOOSE_MIDDLE_DOT.test(label) &&
+      !SLASH_LOOKALIKE.test(label) &&
       !wholeScriptConfusable(label, tld ?? "", ascii.at(-1) ?? ""),
   );
   return safe ? { host: labels.join("."), safe } : { host: asciiHost, safe };
