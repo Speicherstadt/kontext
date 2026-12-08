@@ -84,7 +84,8 @@ Stalwart's admin interface and without IT skills.
   of your own IT or the IT service provider. Once it is entered, every mail has **Report as phishing** under
   “More actions”: Kontext sends the mail as an attachment (.eml, with all
   headers) to this address, without a copy in “Sent”, and moves it to spam. If empty
-  (as it is at first), the item does not exist.
+  (as it is at first), the item does not exist. The same address receives **Report false alarm** from the lookalike
+  warning ([Lookalike domains](mail.md#sicherheit)).
 - **Sign out after inactivity** under *Settings → Company → Sign out after inactivity*: for
   computers several people use (reception, front desk). The company admin chooses a time – off
   (as it is at first), 15 or 30 minutes, 1, 4 or 8 hours. If nobody has moved the mouse,
