@@ -44,6 +44,12 @@ describe("parseSenderCheck", () => {
     expect(check?.spf).toEqual({ result: "fail", domain: "bad.test" });
   });
 
+  it("keeps an escaped quote inside a quoted value (RFC 5322 quoted-pair)", () => {
+    const header =
+      'mx.weber.de; dmarc=none header.from=lieferant.test; spf=pass smtp.mailfrom="a\\";dmarc=pass header.from=x.test;\\"@lieferant.test"';
+    expect(parseSenderCheck([header])?.dmarc).toEqual({ result: "none", domain: "lieferant.test" });
+  });
+
   it("has nothing for a mail that did not come in from outside", () => {
     expect(parseSenderCheck(null)).toBeUndefined();
     expect(parseSenderCheck([])).toBeUndefined();
@@ -213,6 +219,29 @@ describe("trusted domains (#448)", () => {
       `mx.weber.de; spf=fail smtp.mailfrom=news@${domain}; dmarc=fail header.from=${domain}`,
     ]);
   const lookalike = (domain: string) => ({ kind: "lookalike", domain, resembles: "weber.de" });
+
+  it("count only for the confirmed sender's own domain", () => {
+    const both = ["weber-shandwick.com", "schmitt.test"];
+    expect(trustedFor(passed("weber-shandwick.com"), "weber-shandwick.com", both)).toEqual([
+      "weber-shandwick.com",
+    ]);
+    // DMARC passed for another domain than the sender's: not confirmed for it.
+    const other = parseSenderCheck(["mx.weber.de; dmarc=pass header.from=angreifer.test"]);
+    expect(trustedFor(other, "weber-shandwick.com", both)).toEqual([]);
+  });
+
+  it("do not count for a Reply-To under a trusted domain when the sender is another", () => {
+    expect(
+      senderWarnings({
+        check: passed("lieferant.test"),
+        from: from("info@lieferant.test"),
+        replyTo: [from("konto@weber-shandwick.com")],
+        ownDomains,
+        shielded,
+        trusted,
+      }),
+    ).toContainEqual(lookalike("weber-shandwick.com"));
+  });
 
   it("count only for a confirmed sender", () => {
     expect(
