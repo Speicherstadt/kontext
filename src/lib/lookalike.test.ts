@@ -86,6 +86,13 @@ describe("lookalikeOf", () => {
     expect(lookalikeOf("wbeer-haustechnlkk.test", SHIELDED)).toBeUndefined();
   });
 
+  it("allows two changes at exactly nine letters", () => {
+    // „schreiner“ hat neun Zeichen; „shreinr“ ist zwei Löschungen entfernt (c und e), von Hand gezählt.
+    expect(lookalikeOf("shreinr.de", ["schreiner.de"])).toBe("schreiner.de");
+    // „schreine“ hat acht Zeichen: dieselben zwei Löschungen sind eine zu viel.
+    expect(lookalikeOf("shrein.de", ["schreine.de"])).toBeUndefined();
+  });
+
   it("finds a name that only differs by its hyphens, however many", () => {
     // Drei Bindestriche weniger sind drei Änderungen, mehr als die Grenze von zwei.
     const shielded = ["sanitaer-meier-und-soehne.de"];
