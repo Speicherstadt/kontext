@@ -45,6 +45,24 @@ const spellings = (word: string): string[] => {
   ];
 };
 
+/** Die Schlüssel eines Namens ohne unsichtbare Zeichen (`nameKeys`). */
+const wordKeys = (text: string): string[] => {
+  const words = text
+    .toLowerCase()
+    .split(/[^\p{L}\p{M}\p{N}]+/u)
+    .filter(Boolean);
+  const first = words.findIndex((word) => !TITLES.has(skeleton(word)));
+  const name = words.slice(first < 0 ? words.length : first);
+  if (name.length > MAX_WORDS) return [];
+  return name
+    .reduce<string[][]>(
+      (sofar, word) =>
+        sofar.flatMap((key) => spellings(word).map((spelling) => [...key, spelling])),
+      [[]],
+    )
+    .map((key) => key.filter(Boolean).sort().join(" "));
+};
+
 /**
  * Ein Name als seine Wörter in allen Schreibweisen, damit Schreibweisen desselben Namens gleich
  * sind: Groß- und Kleinschreibung, Akzente, Umlaute (ü als ue und als u), Satzzeichen,
@@ -53,23 +71,9 @@ const spellings = (word: string): string[] => {
  * weiches Trennzeichen) fallen zuerst weg: Sie teilten sonst ein Wort, das die Liste ungeteilt zeigt.
  */
 const nameKeys = (text: string): string[] => {
-  const words = text
-    .replace(INVISIBLE, "")
-    .replace(ADDITION, " ")
-    .toLowerCase()
-    .split(/[^\p{L}\p{M}\p{N}]+/u)
-    .filter(Boolean);
-  const first = words.findIndex((word) => !TITLES.has(skeleton(word)));
-  const name = words.slice(first < 0 ? words.length : first);
-  if (name.length > MAX_WORDS) return [];
-  const keys = name
-    .reduce<string[][]>(
-      (sofar, word) =>
-        sofar.flatMap((key) => spellings(word).map((spelling) => [...key, spelling])),
-      [[]],
-    )
-    .map((key) => key.filter(Boolean).sort().join(" "));
-  return [...new Set(keys)];
+  const visible = text.replace(INVISIBLE, "");
+  // Steht der Name selbst in Klammern („(Jonas Weber)“), sind sie nur Satzzeichen.
+  return [...new Set([visible.replace(ADDITION, " "), visible].flatMap(wordKeys))];
 };
 
 /**
