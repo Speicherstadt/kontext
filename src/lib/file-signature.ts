@@ -1,7 +1,8 @@
 /**
  * What the first bytes of a file show, for attachments whose declared type says nothing
- * (application/octet-stream and the like, see risky-attachment.ts). Stalwart compares type and
- * first bytes the same way (MIME_GOOD/MIME_BAD, crates/spam-filter/src/analysis/mime.rs).
+ * (application/octet-stream and the like, see risky-attachment.ts). Stalwart compares the first
+ * bytes only with a concrete declared type and skips octet-stream (MIME_GOOD/MIME_BAD,
+ * crates/spam-filter/src/analysis/mime.rs); here they stand in for the missing type.
  */
 import { sniffRaster } from "./safe-blob";
 
