@@ -4,8 +4,9 @@
  * serve a "…" button and the right-click. The items render only while the menu is open: a list
  * of hundreds of rows pays nothing for them.
  *
- * The browser's own menu stays reachable with Shift (open the link in a new tab), and after a long
- * press on a phone (`use-long-press.ts` prevents the event) nothing opens: there it picks.
+ * The browser's own menu stays reachable with Shift (open the link in a new tab). A finger's long
+ * press opens nothing either: on a phone the menu's actions are on the screen ("…", the selection
+ * bar), and where the press picks (`use-long-press.ts` prevents the event), it keeps doing so.
  */
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import { Slot } from "@radix-ui/react-slot";
@@ -34,11 +35,22 @@ const isFromKeyboard = (event: MouseEvent) => {
   );
 };
 
-/** At the pointer, or, from the keyboard, at the element's bottom left corner. */
-export const menuPlace = (event: MouseEvent<HTMLElement>): Opened => {
+/** At the pointer, or, from the keyboard, at the bottom left corner of the element it is for. */
+const menuPlace = (event: MouseEvent, element: HTMLElement): Opened => {
   if (!isFromKeyboard(event)) return { x: event.clientX, y: event.clientY, fromKeyboard: false };
-  const box = event.currentTarget.getBoundingClientRect();
+  const box = element.getBoundingClientRect();
   return { x: box.left, y: box.bottom, fromKeyboard: true };
+};
+
+const FOCUSABLE = "a[href], button, input, select, textarea, [tabindex]";
+
+/**
+ * What the menu is for and gets the focus back: the link or button clicked or focused inside the
+ * element (a folder's row holds its link and "…"), else the element itself.
+ */
+const ownerOf = (event: MouseEvent<HTMLElement>): HTMLElement => {
+  const inner = (event.target as HTMLElement).closest<HTMLElement>(FOCUSABLE);
+  return inner && event.currentTarget.contains(inner) ? inner : event.currentTarget;
 };
 
 /**
@@ -58,7 +70,11 @@ type Props = {
   menu: ReactNode;
   /** Names the menu for screen readers, e.g. the mail's subject. */
   label: string;
-  /** The one element the menu belongs to; it gets `onContextMenu`. */
+  /**
+   * The one element the menu belongs to; it gets `onContextMenu`. It may hold several controls
+   * (a row with its link and "…"); the menu then opens below, and gives the focus back to, the one
+   * the event came from.
+   */
   children: ReactElement;
 };
 
@@ -66,10 +82,13 @@ export const ContextMenu = ({ menu, label, children }: Props) => {
   const [opened, setOpened] = useState<Opened | null>(null);
   const owner = useRef<HTMLElement | null>(null);
   const open = (event: MouseEvent<HTMLElement>) => {
-    if (event.defaultPrevented || event.shiftKey) return;
+    const finger = (event.nativeEvent as Partial<PointerEvent>).pointerType === "touch";
+    // React lets the event bubble out of a portal: a dialog or "…" menu the row opened is not it.
+    const outside = !event.currentTarget.contains(event.target as Node);
+    if (event.defaultPrevented || event.shiftKey || finger || outside) return;
     event.preventDefault();
-    owner.current = event.currentTarget;
-    setOpened(menuPlace(event));
+    owner.current = ownerOf(event);
+    setOpened(menuPlace(event, owner.current));
   };
   return (
     <>
