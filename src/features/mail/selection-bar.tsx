@@ -10,6 +10,7 @@ import {
   ListChecks,
   Mail,
   MailOpen,
+  MoreHorizontal,
   Paperclip,
   ShieldAlert,
   ShieldCheck,
@@ -30,13 +31,14 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "@/components/ui/menu";
-import { COLOR_STYLES } from "@/lib/categories";
+import { type Category, COLOR_STYLES } from "@/lib/categories";
 import { cn } from "@/lib/cn";
 import { categoryState, type Picked } from "@/lib/selection";
 import { m } from "@/paraglide/messages";
 import { useCategories } from "../categories/queries";
 import { SnoozeMenu } from "../snooze/snooze-menu";
 import { TaskDialog } from "../tasks/task-dialog";
+import { AnswerItems } from "./answer-items";
 import { useSelectionActions } from "./selection-actions";
 
 const IconButton = ({
@@ -62,7 +64,7 @@ const IconButton = ({
   </Button>
 );
 
-type Actions = ReturnType<typeof useSelectionActions>;
+export type Actions = ReturnType<typeof useSelectionActions>;
 
 /** The tick box for all, how many are picked, and "Auswahl aufheben". */
 const PickHeader = ({
@@ -91,7 +93,36 @@ const PickHeader = ({
   </div>
 );
 
-/** The categories of the one mailbox the picked mails are in, ticked where all or some have them. */
+/** The categories of a mailbox, ticked where all or some of the picked mails have them. */
+export const CategoryChecks = ({
+  accountId,
+  categories,
+  picked,
+  a,
+}: {
+  accountId: string;
+  categories: Category[];
+  picked: Picked[];
+  a: Actions;
+}) =>
+  categories.map((category) => {
+    const state = categoryState(picked, category);
+    return (
+      <MenuCheckboxItem
+        key={category.keyword}
+        checked={state === "all" ? true : state === "some" ? "indeterminate" : false}
+        onCheckedChange={() => a.setCategory(accountId, category.keyword, state !== "all")}
+      >
+        <span
+          aria-hidden="true"
+          className={cn("size-2.5 rounded-full", COLOR_STYLES[category.color].dot)}
+        />
+        {category.name}
+      </MenuCheckboxItem>
+    );
+  });
+
+/** The categories of the one mailbox the picked mails are in. */
 const CategoryMenu = ({
   accountId,
   picked,
@@ -119,22 +150,7 @@ const CategoryMenu = ({
         </Button>
       </MenuTrigger>
       <MenuContent>
-        {categories.map((category) => {
-          const state = categoryState(picked, category);
-          return (
-            <MenuCheckboxItem
-              key={category.keyword}
-              checked={state === "all" ? true : state === "some" ? "indeterminate" : false}
-              onCheckedChange={() => a.setCategory(accountId, category.keyword, state !== "all")}
-            >
-              <span
-                aria-hidden="true"
-                className={cn("size-2.5 rounded-full", COLOR_STYLES[category.color].dot)}
-              />
-              {category.name}
-            </MenuCheckboxItem>
-          );
-        })}
+        <CategoryChecks accountId={accountId} categories={categories} picked={picked} a={a} />
       </MenuContent>
     </MenuRoot>
   );
@@ -175,17 +191,39 @@ const MoveMenu = ({ a, disabled }: { a: Actions; disabled: boolean }) => (
   </MenuRoot>
 );
 
+/**
+ * "…" with answering, while one mail is picked: on a phone, where no right-click opens the row's
+ * menu, the way to answer from the list.
+ */
+const AnswerMenu = ({ mail, onClear }: { mail: Picked; onClear: () => void }) => (
+  // Not modal, like the row's right-click menu: a modal one hides the page with aria-hidden while
+  // its links stay focusable, which axe reports (aria-hidden-focus).
+  <MenuRoot modal={false}>
+    <MenuTrigger asChild>
+      <Button variant="ghost" size="iconSm" aria-label={m.mail_more()} title={m.mail_more()}>
+        <MoreHorizontal size={16} />
+      </Button>
+    </MenuTrigger>
+    <MenuContent>
+      <AnswerItems mail={mail} onDone={onClear} />
+    </MenuContent>
+  </MenuRoot>
+);
+
 /** The actions for all picked mails at once. */
 const SelectionActions = ({
   a,
   picked,
   inJunk,
   onClear,
+  answer,
 }: {
   a: Actions;
   picked: Picked[];
   inJunk: boolean;
   onClear: () => void;
+  /** The one picked mail, where it can be answered. */
+  answer?: Picked;
 }) => {
   const none = picked.length === 0;
   const { accountId, read, flag } = a;
@@ -235,6 +273,7 @@ const SelectionActions = ({
         <CategoryMenu accountId={accountId} picked={picked} a={a} disabled={none} />
       ) : null}
       {a.targets.length ? <MoveMenu a={a} disabled={none} /> : null}
+      {answer ? <AnswerMenu mail={answer} onClear={onClear} /> : null}
     </div>
   );
 };
@@ -247,15 +286,23 @@ type Props = {
   /** The open folder, where mails are taken out of; none in combined lists. */
   folderId?: string;
   inJunk: boolean;
+  /** Drafts are finished, not answered. */
+  isDraft: boolean;
 };
 
 export const SelectionBar = (props: Props) => {
-  const { picked, folderId, inJunk, onClear } = props;
+  const { picked, folderId, inJunk, isDraft, onClear } = props;
   const a = useSelectionActions({ picked, folderId, inJunk, onClear });
   return (
     <div className="flex flex-col gap-1">
       <PickHeader {...props} />
-      <SelectionActions a={a} picked={picked} inJunk={inJunk} onClear={onClear} />
+      <SelectionActions
+        a={a}
+        picked={picked}
+        inJunk={inJunk}
+        onClear={onClear}
+        answer={picked.length === 1 && !isDraft ? picked[0] : undefined}
+      />
       {a.tasks ? (
         <TaskDialog
           starts={a.tasks}

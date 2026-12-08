@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { login } from "./helpers";
+import { addMail, login, unique } from "./helpers";
 
 /**
  * WCAG 2.2 AA as far as a machine can check it (axe-core): every page in light and dark, on the
@@ -63,5 +63,27 @@ for (const theme of ["light", "dark"] as const) {
   }) => {
     test.setTimeout(120_000);
     await checkPages(page, theme);
+  });
+}
+
+/** The right-click menu of a mail with a submenu open, and the "…" of the selection bar. */
+for (const theme of ["light", "dark"] as const) {
+  test(`Das Rechtsklick-Menü einer Mail hält WCAG 2.2 AA ein (${theme})`, async ({ page }) => {
+    const subject = unique("Barrierefrei Menü");
+    await addMail("jonas", "jonas", subject);
+    await page.emulateMedia({ colorScheme: theme });
+    await login(page);
+    const line = page.getByRole("link", { name: new RegExp(subject) });
+    await line.click({ button: "right" });
+    await page.getByRole("menuitem", { name: "Kategorie" }).click();
+    await expect(page.getByRole("menu", { name: "Kategorie" })).toBeVisible();
+    expect(await violations(page), "Rechtsklick-Menü").toEqual([]);
+
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await line.click({ modifiers: ["ControlOrMeta"] });
+    await page.getByRole("button", { name: "Weitere Aktionen" }).click();
+    await expect(page.getByRole("menuitem", { name: "Antworten", exact: true })).toBeVisible();
+    expect(await violations(page), "„…“ der Auswahlleiste").toEqual([]);
   });
 }

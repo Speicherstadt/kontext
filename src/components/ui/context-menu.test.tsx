@@ -1,0 +1,128 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useState } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { useShortcuts } from "../use-shortcuts";
+import { ContextMenu } from "./context-menu";
+import { Dialog } from "./dialog";
+import { MenuItem } from "./menu";
+
+afterEach(cleanup);
+
+const Row = ({ onArchive }: { onArchive: () => void }) => (
+  <ContextMenu label="Angebot Heizung" menu={<MenuItem onSelect={onArchive}>Archivieren</MenuItem>}>
+    <a href="#mail">Angebot Heizung</a>
+  </ContextMenu>
+);
+
+/** "e" archives the mail open on the right, whichever row the menu belongs to. */
+const PageWithShortcut = ({ onKey }: { onKey: () => void }) => {
+  useShortcuts({ e: onKey });
+  return <Row onArchive={vi.fn()} />;
+};
+
+/** As "Aufgabe aus dieser Mail": the dialog lives with the list, the menu goes away. */
+const ListWithTask = () => {
+  const [task, setTask] = useState(false);
+  return (
+    <>
+      <ContextMenu
+        label="Angebot Heizung"
+        menu={<MenuItem onSelect={() => setTask(true)}>Aufgabe aus dieser Mail</MenuItem>}
+      >
+        <a href="#mail">Angebot Heizung</a>
+      </ContextMenu>
+      <Dialog open={task} onOpenChange={setTask} title="Aufgabe aus dieser Mail">
+        {/* The task dialog's title takes the focus as it mounts. */}
+        <input aria-label="Titel" autoFocus />
+      </Dialog>
+    </>
+  );
+};
+
+const menu = () => screen.queryByRole("menu", { name: "Angebot Heizung" });
+const anchor = () => document.querySelector<HTMLElement>("span[aria-hidden='true'].fixed");
+
+describe("ContextMenu", () => {
+  it("opens at the pointer on right-click and runs the item", () => {
+    const onArchive = vi.fn();
+    render(<Row onArchive={onArchive} />);
+    const shown = fireEvent.contextMenu(screen.getByText("Angebot Heizung"), {
+      clientX: 120,
+      clientY: 80,
+    });
+
+    expect(shown).toBe(false); // the browser's own menu stays away
+    expect(menu()).not.toBeNull();
+    expect(anchor()?.style.left).toBe("120px");
+    expect(anchor()?.style.top).toBe("80px");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Archivieren" }));
+    expect(onArchive).toHaveBeenCalledOnce();
+    expect(menu()).toBeNull();
+  });
+
+  it("opens below the element from the keyboard, with the first item focused", () => {
+    render(<Row onArchive={vi.fn()} />);
+    const link = screen.getByText("Angebot Heizung");
+    link.getBoundingClientRect = () => ({ left: 16, bottom: 60 }) as DOMRect;
+    // As Chromium sends it for the context-menu key and Shift+F10.
+    fireEvent.contextMenu(link, { clientX: 208, clientY: 80, button: -1 });
+
+    expect(anchor()?.style.left).toBe("16px");
+    expect(anchor()?.style.top).toBe("60px");
+    expect(document.activeElement).toBe(screen.getByRole("menuitem", { name: "Archivieren" }));
+  });
+
+  it("closes with Escape and gives the focus back to the element", async () => {
+    render(<Row onArchive={vi.fn()} />);
+    const link = screen.getByText("Angebot Heizung");
+    fireEvent.contextMenu(link, { clientX: 120, clientY: 80 });
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+
+    expect(menu()).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(link));
+  });
+
+  it("leaves the browser's menu with Shift and after a long press", () => {
+    render(
+      <ContextMenu label="Angebot Heizung" menu={<MenuItem>Archivieren</MenuItem>}>
+        <a href="#mail" onContextMenu={(event) => event.preventDefault()}>
+          Angebot Heizung
+        </a>
+      </ContextMenu>,
+    );
+    const link = screen.getByText("Angebot Heizung");
+    fireEvent.contextMenu(link, { clientX: 120, clientY: 80 });
+    expect(menu()).toBeNull();
+
+    cleanup();
+    render(<Row onArchive={vi.fn()} />);
+    const shown = fireEvent.contextMenu(screen.getByText("Angebot Heizung"), {
+      clientX: 120,
+      clientY: 80,
+      shiftKey: true,
+    });
+    expect(shown).toBe(true);
+    expect(menu()).toBeNull();
+  });
+
+  it("keeps the keys inside the menu from the page's shortcuts", () => {
+    // "e" archives the mail open on the right; the menu belongs to another row.
+    const archiveOpenMail = vi.fn();
+    render(<PageWithShortcut onKey={archiveOpenMail} />);
+    fireEvent.contextMenu(screen.getByText("Angebot Heizung"), { clientX: 120, clientY: 80 });
+    fireEvent.keyDown(screen.getByRole("menuitem", { name: "Archivieren" }), { key: "e" });
+
+    expect(archiveOpenMail).not.toHaveBeenCalled();
+    expect(menu()).not.toBeNull();
+  });
+
+  it("leaves the focus in a dialog an item opened", async () => {
+    render(<ListWithTask />);
+    fireEvent.contextMenu(screen.getByText("Angebot Heizung"), { clientX: 120, clientY: 80 });
+    fireEvent.click(screen.getByRole("menuitem", { name: "Aufgabe aus dieser Mail" }));
+    const dialog = screen.getByRole("dialog", { name: "Aufgabe aus dieser Mail" });
+
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(dialog.contains(document.activeElement)).toBe(true);
+  });
+});

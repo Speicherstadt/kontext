@@ -130,6 +130,12 @@ IMAP and SMTP.
   long press): archive, delete, read, category, move, create tasks, forward as
   attachment. The checkbox sits in place of the picture and appears as soon as the mouse
   is over it, the keyboard focus is there or mails are selected.
+- **Right-click on a mail** in the list opens its menu, also with the context-menu key or
+  Shift+F10: reply, reply all and forward (not on drafts); archive, delete, read/unread, flag,
+  spam, snooze; move, category, create a task and forward as attachment. On a selected mail it
+  acts on the whole selection (with several, without replying). Shift+right-click shows the
+  browser's own menu. On the phone a long press selects instead; with one mail selected (not a
+  draft), “More actions” (the three dots) in the bar above offers reply, reply all and forward.
 - **Swiping on the phone:** swiping a mail to the left archives it, to the right marks it read/unread;
   configurable per direction ([On the phone](app.md#am-handy)).
 - **Undo:** After archiving, deleting (to the trash), spam and moving – whether one
