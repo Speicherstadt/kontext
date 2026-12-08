@@ -310,6 +310,28 @@ describe("ContextMenu", () => {
     window.getSelection()?.removeAllRanges();
   });
 
+  it("opens on a message where a marking only starts, after its last letter", () => {
+    render(
+      ["Bin im Bad oben", "Aufmaß dazu"].map((text) => (
+        <ContextMenu key={text} label={text} menu={<MenuItem>Löschen</MenuItem>}>
+          <div>
+            <p>{text}</p>
+          </div>
+        </ContextMenu>
+      )),
+    );
+    const first = screen.getByText("Bin im Bad oben");
+    const second = screen.getByText("Aufmaß dazu");
+    // A drag begun right of the first message's last line, down into the second.
+    window
+      .getSelection()
+      ?.setBaseAndExtent(first.firstChild!, "Bin im Bad oben".length, second.firstChild!, 6);
+
+    expect(fireEvent.contextMenu(first, { clientX: 40, clientY: 40 })).toBe(false);
+    expect(screen.getByRole("menu", { name: "Bin im Bad oben" })).toBeTruthy();
+    window.getSelection()?.removeAllRanges();
+  });
+
   it("opens on a Mac, where the right button marks the word under the pointer first", () => {
     render(<Row onArchive={vi.fn()} />);
     const text = screen.getByText("Angebot Heizung");
