@@ -149,6 +149,22 @@ describe("ContextMenu", () => {
     expect(menu()).not.toBeNull();
   });
 
+  it("opens from the keyboard after a finger's tap", () => {
+    render(<Row onArchive={vi.fn()} />);
+    const link = screen.getByText("Angebot Heizung");
+    link.getBoundingClientRect = () => ({ left: 16, bottom: 60 }) as DOMRect;
+    // A laptop with a touch screen: a tap on the row, then Shift+F10 or the context-menu key.
+    const tap = new MouseEvent("pointerdown", { bubbles: true, clientX: 30, clientY: 12 });
+    Object.defineProperty(tap, "pointerType", { value: "touch" });
+    fireEvent(link, tap);
+    const shown = fireEvent.contextMenu(link, { clientX: 208, clientY: 80, button: -1 });
+
+    expect(shown).toBe(false);
+    expect(menu()).not.toBeNull();
+    expect(anchor()?.style.left).toBe("16px");
+    expect(anchor()?.style.top).toBe("60px");
+  });
+
   it("in a row of several controls, opens below and returns to the one it came from", async () => {
     render(
       <ContextMenu label="Angebot Heizung" menu={<MenuItem>Umbenennen</MenuItem>}>
