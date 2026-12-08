@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { assertSetOk } from "../src/jmap/client";
 import { address, jmapAs, login, personalAccountId, unique } from "./helpers";
 
@@ -150,5 +150,43 @@ test.describe("Mailliste sortieren am Handy @phone", () => {
     } finally {
       await folder.remove();
     }
+  });
+});
+
+/**
+ * A click or tap beside the open menu only closes it: the mail under it does not open. The
+ * subject's start lies left of the menu, which opens to the left from the button's right edge.
+ */
+const besideTheMenu = async (page: Page, press: (subject: Locator) => Promise<void>) => {
+  const name = unique("Daneben");
+  const folder = await folderWithMails(name);
+  try {
+    await login(page, USER);
+    await page.goto(folder.url);
+    const subject = page.getByRole("list", { name }).getByText("Anton fragt nach");
+    await page.getByRole("button", { name: /^Sortierung:/ }).click();
+    await expect(page.getByRole("menu")).toBeVisible();
+
+    await press(subject);
+    await expect(page.getByRole("menu")).toHaveCount(0);
+    await expect(page).not.toHaveURL(/email=/);
+
+    // The next one opens the mail as always.
+    await press(subject);
+    await expect(page).toHaveURL(/email=/);
+  } finally {
+    await folder.remove();
+  }
+};
+
+test.describe("Menü der Sortierung", () => {
+  test("ein Klick neben das offene Menü schließt es nur", async ({ page }) => {
+    await besideTheMenu(page, (subject) => subject.click({ position: { x: 4, y: 4 } }));
+  });
+});
+
+test.describe("Menü der Sortierung am Handy @phone", () => {
+  test("ein Tipp neben das offene Menü schließt es nur @phone", async ({ page }) => {
+    await besideTheMenu(page, (subject) => subject.tap({ position: { x: 4, y: 4 } }));
   });
 });

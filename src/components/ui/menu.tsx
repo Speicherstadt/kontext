@@ -1,12 +1,12 @@
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import { Check, ChevronRight } from "lucide-react";
-import type { ComponentProps, ReactNode } from "react";
+import { type ComponentProps, type ReactNode, useEffect } from "react";
 import { cn } from "@/lib/cn";
 
 /**
  * Not modal: a modal menu hides the rest of the page with aria-hidden while its links stay
  * focusable (axe: aria-hidden-focus). Escape closes it and puts the focus back on the button; a
- * click outside closes it too and also reaches whatever it lands on.
+ * click or tap outside only closes it (`OnlyClose`).
  */
 export const MenuRoot = ({ modal = false, ...props }: ComponentProps<typeof Menu.Root>) => (
   <Menu.Root modal={modal} {...props} />
@@ -18,6 +18,43 @@ const contentClass =
 const itemClass =
   "flex h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 outline-none data-[highlighted]:bg-hover";
 
+/**
+ * While a menu is open, a click or tap beside it only closes it, as a modal menu would: the mail
+ * under the finger does not open. Radix closes a menu that is not modal on the press and lets the
+ * click through; the click after a press outside every menu is dropped here, before the page sees
+ * it. A press that ends without a click (a swipe) leaves nothing behind: the next press or key
+ * clears it.
+ */
+const OnlyClose = () => {
+  useEffect(() => {
+    const drop = (event: MouseEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+      clear();
+    };
+    const clear = () => {
+      window.removeEventListener("click", drop, true);
+      window.removeEventListener("pointerdown", clear, true);
+      window.removeEventListener("pointercancel", clear, true);
+      window.removeEventListener("keydown", clear, true);
+    };
+    const press = (event: PointerEvent) => {
+      if (event.button > 0) return; // a right-click on the next row opens its own menu
+      if (event.target instanceof Element && event.target.closest('[role="menu"]')) return;
+      clear();
+      // Added while this press is dispatched, the listeners wait for what comes after it.
+      window.addEventListener("click", drop, true);
+      window.addEventListener("pointerdown", clear, true);
+      window.addEventListener("pointercancel", clear, true);
+      window.addEventListener("keydown", clear, true);
+    };
+    window.addEventListener("pointerdown", press, true);
+    // The menu is gone with the press; what the press set up stays until its click.
+    return () => window.removeEventListener("pointerdown", press, true);
+  }, []);
+  return null;
+};
+
 export const MenuContent = ({
   className,
   children,
@@ -25,6 +62,7 @@ export const MenuContent = ({
 }: ComponentProps<typeof Menu.Content>) => (
   <Menu.Portal>
     <Menu.Content sideOffset={6} align="end" className={cn(contentClass, className)} {...props}>
+      <OnlyClose />
       {children}
     </Menu.Content>
   </Menu.Portal>
