@@ -2,7 +2,8 @@
 import { and, eq } from "drizzle-orm";
 import type { Db } from "../db";
 import * as schema from "../db/schema";
-import type { FolderState, SyncCounts } from "../migration/syncs";
+import type { SyncCounts } from "../migration/syncs";
+import { type FolderStates, statesOf } from "./folders";
 
 export type ExternalStatus = "active" | "running" | "login-failed";
 export type ExternalTarget = "inbox" | "folder";
@@ -20,9 +21,12 @@ export type ExternalAccount = {
   login: string;
   secret: string;
   target: ExternalTarget;
+  /** Every folder of the provider, not only the inbox. */
+  allFolders: boolean;
   folderId: string | null;
   status: ExternalStatus;
-  state: FolderState | null;
+  /** Per folder at the provider: its UIDVALIDITY and the last UID fetched. */
+  state: FolderStates;
   counts: SyncCounts;
   lastRunAt: Date | null;
   lastError: string | null;
@@ -33,7 +37,7 @@ export type ExternalAccount = {
 type Row = typeof schema.externalAccount.$inferSelect;
 const toAccount = (row: Row): ExternalAccount => ({
   ...row,
-  state: JSON.parse(row.state) as FolderState | null,
+  state: statesOf(JSON.parse(row.state)),
   counts: JSON.parse(row.counts) as SyncCounts,
 });
 
@@ -50,6 +54,7 @@ export type NewExternalAccount = Pick<
   | "login"
   | "secret"
   | "target"
+  | "allFolders"
   | "state"
 >;
 

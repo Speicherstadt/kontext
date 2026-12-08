@@ -1,18 +1,20 @@
 /**
  * Fetches new mail of external accounts (Gmail, GMX, …) into the person's Stalwart account: every
- * two minutes, or on demand, the provider's inbox over IMAP, read-only. Only mail newer than the
- * connection comes over (unless the person asked for the old inbox too); Kontext leads afterwards:
- * read, moved or deleted in Kontext stays in Kontext, the provider keeps its copy untouched.
+ * two minutes, or on demand, the provider's inbox – or, when asked for, all its folders – over
+ * IMAP, read-only. Only mail newer than the connection comes over (unless the person asked for
+ * the old mail too); Kontext leads afterwards: read, moved or deleted in Kontext stays in Kontext,
+ * the provider keeps its copy untouched.
  */
 import type { Sealer } from "../crypto";
 import { syncFolder } from "../migration/folder-sync";
-import { type MailHead, openImap } from "../migration/imap-source";
-import type { Importer } from "../migration/importer";
+import { type ImapSource, type MailHead, openImap } from "../migration/imap-source";
+import type { Folder, Importer } from "../migration/importer";
+import { folderResolver } from "../migration/resolve";
 import type { FolderState } from "../migration/syncs";
+import { earliest, type FetchedFolder, fetchedFolders } from "./folders";
 import type { ExternalAccount, ExternalStore } from "./store";
 
 export const FETCH_EVERY_MS = 2 * 60 * 1000;
-const INBOX = "INBOX";
 
 export type FetcherDeps = {
   store: ExternalStore;
@@ -57,20 +59,44 @@ export const createFetcher = ({
   allowPlain = false,
   now = Date.now,
 }: FetcherDeps) => {
-  /** The folder the mails go into: the inbox, or one named after the address (made once). */
-  const targetOf = async (account: ExternalAccount): Promise<string> => {
-    const folders = await importer.folders(account.accountId);
-    if (account.target === "inbox") {
-      const inbox = folders.find((folder) => folder.role === "inbox");
-      if (!inbox) throw new Error("Das Konto hat keinen Posteingang.");
-      return inbox.id;
-    }
+  /** The account's own folder, named after the address (made once). */
+  const addressFolder = async (account: ExternalAccount, folders: Folder[]): Promise<string> => {
     const kept = folders.find((folder) => folder.id === account.folderId);
     if (kept) return kept.id;
     const named = folders.find((f) => f.name === account.email && f.parentId === null);
     const id = named?.id ?? (await importer.createFolder(account.accountId, account.email, null));
     await store.update(account.id, { folderId: id });
     return id;
+  };
+
+  /** Where the mails go: the person's own folders, or below the account's own folder. */
+  const resolverOf = async (account: ExternalAccount) => {
+    const folders = await importer.folders(account.accountId);
+    if (account.target === "inbox") {
+      if (!folders.some((folder) => folder.role === "inbox"))
+        throw new Error("Das Konto hat keinen Posteingang.");
+      return folderResolver(importer, account.accountId, folders);
+    }
+    const root = await addressFolder(account, folders);
+    return folderResolver(importer, account.accountId, folders, root);
+  };
+
+  type Pending = FetchedFolder & { since: Date | null };
+
+  /** The folders with new mail, each with how far back to look for duplicates. */
+  const pendingOf = async (source: ImapSource, account: ExternalAccount): Promise<Pending[]> => {
+    const listed = account.allFolders ? await source.folders() : [];
+    const pending: Pending[] = [];
+    for (const folder of fetchedFolders(listed, account.allFolders, account.target)) {
+      const previous = account.state[folder.path];
+      const peek = await source.newUids(folder.path, previous?.lastUid ?? 0);
+      const incremental = previous?.uidValidity === peek.uidValidity;
+      if (incremental && !peek.uids.length) continue;
+      const heads = incremental ? await source.heads(folder.path, peek.uids) : [];
+      const since = checkSince(previous, peek.uidValidity, heads, new Date(now()));
+      pending.push({ ...folder, since });
+    }
+    return pending;
   };
 
   /** One run; null, or "login-failed" when the provider refused the password. */
@@ -86,26 +112,30 @@ export const createFetcher = ({
     }
     const source = opened.value;
     try {
-      const previous = account.state ?? undefined;
-      const peek = await source.newUids(INBOX, previous?.lastUid ?? 0);
-      if (previous && peek.uidValidity === previous.uidValidity && !peek.uids.length) return null;
-      const incremental = previous?.uidValidity === peek.uidValidity;
-      const heads = incremental ? await source.heads(INBOX, peek.uids) : [];
-      const since = checkSince(previous, peek.uidValidity, heads, new Date(now()));
+      const pending = await pendingOf(source, account);
+      if (!pending.length) return null;
+      const since = earliest(pending.map((folder) => folder.since));
       const known = await importer.knownMessageIds(account.accountId, since ?? undefined);
+      const resolve = await resolverOf(account);
+      const states = { ...account.state };
       const counts = { ...account.counts };
-      const state = await syncFolder({
-        importer,
-        source,
-        accountId: account.accountId,
-        path: INBOX,
-        mailboxId: await targetOf(account),
-        known,
-        counts,
-        previous,
-        save: (state) => store.update(account.id, { state, counts }),
-      });
-      await store.update(account.id, { state, counts });
+      for (const folder of pending) {
+        states[folder.path] = await syncFolder({
+          importer,
+          source,
+          accountId: account.accountId,
+          path: folder.path,
+          mailboxId: await resolve(folder.target),
+          known,
+          counts,
+          previous: account.state[folder.path],
+          save: async (state) => {
+            states[folder.path] = state;
+            await store.update(account.id, { state: states, counts });
+          },
+        });
+      }
+      await store.update(account.id, { state: states, counts });
       return null;
     } finally {
       await source.close();

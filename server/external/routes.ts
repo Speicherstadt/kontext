@@ -11,6 +11,7 @@ import { NOT_ON_INTERNET } from "../internet-host";
 import { openImap } from "../migration/imap-source";
 import type { SessionInfo } from "../session-info";
 import type { Fetcher } from "./fetcher";
+import { type FolderStates, fetchedFolders } from "./folders";
 import { type MailProviderId, serversFor } from "./providers";
 import { sendThrough } from "./send";
 import type { Smtp } from "./smtp";
@@ -54,7 +55,9 @@ const newAccount = z.object({
   smtpHost: z.string().max(255).optional(),
   smtpPort: port,
   target: z.enum(["inbox", "folder"]).default("inbox"),
-  /** Also take over what is in the provider's inbox now, not only what comes from now on. */
+  /** Every folder of the provider, not only the inbox. */
+  allFolders: z.boolean().default(false),
+  /** Also take over what is at the provider now, not only what comes from now on. */
   importExisting: z.boolean().default(false),
 });
 const changes = z.object({
@@ -73,10 +76,11 @@ const publicAccount = ({ secret: _, state: __, ...account }: ExternalAccount) =>
 const bad = (error: string) => Response.json({ error }, { status: 400 });
 
 type Servers = { imap: { host: string; port: number }; smtp: { host: string; port: number } };
-/** A login at both servers: the reason in words (`refused`: the password), or the inbox's state. */
-type Checked =
-  | { problem: string; refused?: boolean }
-  | { problem: null; inbox: { uidValidity: string; lastUid: number } | null };
+/**
+ * A login at both servers: the reason in words (`refused`: the password), or the state of the
+ * folders to fetch as they are now.
+ */
+type Checked = { problem: string; refused?: boolean } | { problem: null; states: FolderStates };
 
 export const createExternalRoutes = ({
   store,
@@ -94,6 +98,7 @@ export const createExternalRoutes = ({
     login: string,
     password: string,
     who: string,
+    allFolders = false,
   ): Promise<Checked> => {
     // The form logs in anywhere on the internet, the company's own Stalwart included, where
     // Kontext is an allowed address: so it must be no way to guess a colleague's password.
@@ -101,18 +106,19 @@ export const createExternalRoutes = ({
     if (failures.blocked(key)) {
       return { problem: "Zu viele Fehlversuche. Bitte in einer Viertelstunde erneut versuchen." };
     }
-    const result = await tryServers(servers, login, password);
+    const result = await tryServers(servers, login, password, allFolders);
     if (result.problem !== null && result.refused) {
       failures.failed(key, await attemptOf(servers.imap.host, login, password));
     }
     return result;
   };
 
-  /** Logs in at both servers; null or the reason in words; the inbox's state for a fresh start. */
+  /** Logs in at both servers; null or the reason in words; the folders' state for a fresh start. */
   const tryServers = async (
     servers: Servers,
     login: string,
     password: string,
+    allFolders: boolean,
   ): Promise<Checked> => {
     // Only servers on the internet (openImap and smtp check it): the form must not reach Stalwart
     // or anything else inside.
@@ -128,10 +134,15 @@ export const createExternalRoutes = ({
               : `Der Posteingangsserver antwortet nicht (${opened.error.message}).`,
       };
     }
-    let inbox: { uidValidity: string; lastUid: number } | null = null;
+    const states: FolderStates = {};
     try {
-      const listed = await opened.value.newUids("INBOX", 0);
-      inbox = { uidValidity: listed.uidValidity, lastUid: listed.uids.at(-1) ?? 0 };
+      const source = opened.value;
+      const listed = allFolders ? await source.folders() : [];
+      // The target does not change which folders are fetched, only where they land.
+      for (const { path } of fetchedFolders(listed, allFolders, "inbox")) {
+        const now = await source.newUids(path, 0);
+        states[path] = { uidValidity: now.uidValidity, lastUid: now.uids.at(-1) ?? 0 };
+      }
     } finally {
       await opened.value.close();
     }
@@ -147,7 +158,7 @@ export const createExternalRoutes = ({
               : `Der Postausgangsserver antwortet nicht (${sending.error.message}).`,
       };
     }
-    return { problem: null, inbox };
+    return { problem: null, states };
   };
 
   const app = new Hono();
@@ -191,7 +202,7 @@ export const createExternalRoutes = ({
     );
     if (!servers) return bad("Server oder Port ungültig (IMAP: 993 oder 143, SMTP: 465 oder 587).");
     const login = body.login || email;
-    const checked = await check(servers, login, body.password, owner.accountId);
+    const checked = await check(servers, login, body.password, owner.accountId, body.allFolders);
     if (checked.problem !== null) return bad(checked.problem);
     const account = await store.create({
       accountId: owner.accountId,
@@ -205,8 +216,9 @@ export const createExternalRoutes = ({
       login,
       secret: await sealer.seal(body.password),
       target: body.target,
-      // Without the old inbox: start after what is there now.
-      state: body.importExisting ? null : (checked.inbox ?? null),
+      allFolders: body.allFolders,
+      // Without the old mail: start after what is there now.
+      state: body.importExisting ? {} : checked.states,
     });
     void fetcher.enqueue(account.id);
     return c.json(publicAccount(account), 201);

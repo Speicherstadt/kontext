@@ -758,13 +758,18 @@ Stalwart is a mail server, not a mail client: it does not fetch other mailboxes,
 recipient. So the Kontext server does both:
 
 - **Receiving** (`fetcher.ts`): every two minutes (or “Fetch now”), the provider's inbox via
-  IMAP, read-only, with the same folder matching as the migration. Only what arrives after
-  connecting is fetched – on request also the current inbox. The mails land via
-  `Email/import` (server key) in the inbox or in a folder of their own named after the address;
-  duplicates drop out by Message-ID. The comparison is against the mails from one day before
+  IMAP, read-only, with the same folder matching as the migration. With “Also fetch the other
+  folders” (`all_folders`) every real folder comes over, the inbox first; views, spam and trash
+  stay out as in the migration (`folders.ts`). Only what arrives after connecting is fetched – on
+  request also what is there now; a folder created later at the provider comes over completely.
+  The state is kept per folder path (`state`, older accounts kept only the inbox's). The mails
+  land via `Email/import` (server key) in the person's own folders – the provider's special
+  folders on their role, so its Sent goes to Sent – or in a folder of their own named after the
+  address, with the provider's folders below it by name. A mail in several folders (Gmail's
+  labels) is imported once and put into each; duplicates drop out by Message-ID. The comparison is against the mails from one day before
   the oldest new one, not against the whole account (`Email/query` with `after`; a search by
   Message-ID would need Stalwart's header index, which is off by default). On the first run and
-  when the provider has rebuilt the inbox (new `UIDVALIDITY`, all mails show up again), Kontext
+  when the provider has rebuilt a folder (new `UIDVALIDITY`, all mails show up again), Kontext
   compares against the whole account. Mails and push appear like any
   other mail, also on the phone and in the mail client.
 - **Kontext leads**: read status, moving and deleting stay in Kontext; nothing is changed or

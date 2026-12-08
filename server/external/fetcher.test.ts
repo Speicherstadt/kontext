@@ -1,6 +1,168 @@
-import { describe, expect, it } from "vitest";
-import { checkSince, FETCH_EVERY_MS, isDue } from "./fetcher";
-import type { ExternalAccount } from "./store";
+import { describe, expect, it, vi } from "vitest";
+import type { ImapFolder } from "../migration/imap-folders";
+import type { Folder, Importer, MailToImport } from "../migration/importer";
+import { checkSince, createFetcher, FETCH_EVERY_MS, isDue } from "./fetcher";
+import type { ExternalAccount, ExternalStore } from "./store";
+
+type FakeMail = { uid: number; messageId: string };
+
+/** The provider's mailbox: its folders and the mails in each (UIDVALIDITY 1 everywhere). */
+const provider = vi.hoisted(() => ({
+  folders: [] as ImapFolder[],
+  mails: {} as Record<string, FakeMail[]>,
+  listed: 0,
+}));
+
+vi.mock("../migration/imap-source", async (original) => ({
+  ...(await original<typeof import("../migration/imap-source")>()),
+  openImap: async () => ({
+    ok: true,
+    value: {
+      folders: async () => {
+        provider.listed++;
+        return provider.folders;
+      },
+      newUids: async (path: string, after: number) => ({
+        uidValidity: "1",
+        uids: (provider.mails[path] ?? []).map((mail) => mail.uid).filter((uid) => uid > after),
+      }),
+      heads: async (path: string, uids: number[]) =>
+        (provider.mails[path] ?? [])
+          .filter((mail) => uids.includes(mail.uid))
+          .map((mail) => ({ ...mail, flags: new Set<string>(), internalDate: null, size: 10 })),
+      sources: async (_path: string, uids: number[]) =>
+        new Map(uids.map((uid) => [uid, new TextEncoder().encode(`mail ${uid}`)])),
+      close: async () => {},
+    },
+  }),
+}));
+
+/** The person's Stalwart account: what was imported where, which mail got one more folder. */
+const fakeImporter = () => {
+  const folders: Folder[] = [
+    { id: "inbox", name: "Posteingang", parentId: null, role: "inbox" },
+    { id: "sent", name: "Gesendet", parentId: null, role: "sent" },
+  ];
+  const imported: MailToImport[] = [];
+  const added: Record<string, string>[] = [];
+  const importer = {
+    folders: async () => folders,
+    createFolder: async (_account: string, name: string, parentId: string | null) => {
+      const id = `new-${name}`;
+      folders.push({ id, name, parentId, role: null });
+      return id;
+    },
+    knownMessageIds: async () => new Map<string, string>(),
+    addToFolders: async (_account: string, folderOf: Record<string, string>) => {
+      if (Object.keys(folderOf).length) added.push(folderOf);
+    },
+    importMails: async (_account: string, mails: MailToImport[]) => {
+      imported.push(...mails);
+      return {
+        imported: mails.length,
+        failed: [],
+        ids: mails.map((_, i) => `e${imported.length - mails.length + i}`),
+      };
+    },
+  } as unknown as Importer;
+  return { importer, imported, added };
+};
+
+const fetchOnce = async (patch: Partial<ExternalAccount>) => {
+  let account = {
+    id: "x",
+    accountId: "anna",
+    email: "anna@gmail.test",
+    status: "active",
+    target: "inbox",
+    allFolders: false,
+    folderId: null,
+    state: {},
+    counts: { imported: 0, added: 0, failed: 0 },
+    lastRunAt: null,
+    lastError: null,
+    ...patch,
+  } as unknown as ExternalAccount;
+  const store = {
+    get: async () => account,
+    update: async (_id: string, change: Partial<ExternalAccount>) => {
+      account = { ...account, ...change };
+    },
+  } as unknown as ExternalStore;
+  const fake = fakeImporter();
+  const fetcher = createFetcher({
+    store,
+    importer: fake.importer,
+    sealer: { seal: async (text) => text, open: async (text) => text },
+  });
+  await fetcher.enqueue("x");
+  return { ...fake, account: () => account };
+};
+
+const gmailFolder = (path: string, specialUse?: string): ImapFolder => ({
+  path,
+  delimiter: "/",
+  specialUse,
+  flags: [],
+});
+
+describe("fetching all folders", () => {
+  provider.folders = [
+    gmailFolder("[Gmail]/Gesendet", "\\Sent"),
+    gmailFolder("Kunden"),
+    gmailFolder("[Gmail]/Spam", "\\Junk"),
+    gmailFolder("INBOX"),
+  ];
+  provider.mails = {
+    INBOX: [
+      { uid: 1, messageId: "<alt@x>" },
+      { uid: 2, messageId: "<neu@x>" },
+    ],
+    "[Gmail]/Gesendet": [{ uid: 5, messageId: "<antwort@x>" }],
+    // Gmail shows the inbox mail under the label "Kunden" too.
+    Kunden: [{ uid: 3, messageId: "<neu@x>" }],
+    "[Gmail]/Spam": [{ uid: 9, messageId: "<spam@x>" }],
+  };
+
+  it("takes over every real folder once, the inbox first, and keeps a state per folder", async () => {
+    const { imported, added, account } = await fetchOnce({
+      allFolders: true,
+      // An account from before: only the inbox's state, the first mail already fetched.
+      state: { INBOX: { uidValidity: "1", lastUid: 1 } },
+    });
+
+    expect(account().lastError).toBeNull();
+    expect(imported.map((mail) => [mail.mailboxId, new TextDecoder().decode(mail.raw)])).toEqual([
+      ["inbox", "mail 2"],
+      ["sent", "mail 5"],
+    ]);
+    expect(added).toEqual([{ e0: "new-Kunden" }]);
+    expect(account().state).toEqual({
+      INBOX: { uidValidity: "1", lastUid: 2 },
+      "[Gmail]/Gesendet": { uidValidity: "1", lastUid: 5 },
+      Kunden: { uidValidity: "1", lastUid: 3 },
+    });
+  });
+
+  it("puts the folders below the account's own folder when the mails go there", async () => {
+    const { imported, added } = await fetchOnce({
+      allFolders: true,
+      target: "folder",
+      state: { INBOX: { uidValidity: "1", lastUid: 1 } },
+    });
+
+    expect(imported.map((mail) => mail.mailboxId)).toEqual(["new-anna@gmail.test", "new-Gesendet"]);
+    expect(added).toEqual([{ e0: "new-Kunden" }]);
+  });
+
+  it("fetches only the inbox, without listing folders, unless asked for all", async () => {
+    provider.listed = 0;
+    const { imported } = await fetchOnce({ state: { INBOX: { uidValidity: "1", lastUid: 1 } } });
+
+    expect(provider.listed).toBe(0);
+    expect(imported.map((mail) => mail.mailboxId)).toEqual(["inbox"]);
+  });
+});
 
 const account = (patch: Partial<ExternalAccount>) =>
   ({ status: "active", lastRunAt: null, ...patch }) as ExternalAccount;
