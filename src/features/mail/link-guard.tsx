@@ -6,7 +6,7 @@
  * and Ctrl-, Shift- or middle-click all arrive as `click` or `auxclick`, which stops the link.
  */
 import { AlertTriangle } from "lucide-react";
-import { type RefObject, useEffect, useState } from "react";
+import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { linkWarningStyle } from "@/lib/html";
@@ -95,7 +95,7 @@ type Pending = { href: string; target: LinkTarget };
 /** Watches the links of the frame's document: what to show in the status line, what to ask. */
 const watchLinks = (
   document: Document,
-  show: (target: LinkTarget | null) => void,
+  show: (link: Element | null, target: LinkTarget | null) => void,
   ask: (pending: Pending) => void,
   style: Style,
 ) => {
@@ -107,20 +107,26 @@ const watchLinks = (
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mark);
   else mark();
+  // Leaving a link under the pointer brings back the one with the keyboard's focus: scrolling
+  // moves the page under a resting pointer, which then passes over the mail's text.
+  const focused = () => {
+    const active = document.activeElement;
+    return active?.matches(LINKS) && active.matches(":focus-visible") ? active : null;
+  };
+  const showLink = (link: Element | null) => show(link, link && targetOf(link));
   // A finger has no hover; a tap on a link would leave the line standing.
   document.addEventListener("pointerover", (event) => {
     if (event.pointerType === "touch") return;
-    const link = linkOf(event);
-    show(link ? targetOf(link) : null);
+    showLink(linkOf(event) ?? focused());
   });
   document.addEventListener("pointerout", (event) => {
-    if (!event.relatedTarget) show(null);
+    if (!event.relatedTarget) showLink(focused());
   });
   document.addEventListener("focusin", (event) => {
     const link = linkOf(event);
-    if (link?.matches(":focus-visible")) show(targetOf(link));
+    if (link?.matches(":focus-visible")) showLink(link);
   });
-  document.addEventListener("focusout", () => show(null));
+  document.addEventListener("focusout", () => show(null, null));
   const stop = (event: MouseEvent) => {
     // auxclick also comes for the right button, which opens the menu, not the link.
     if (event.type === "auxclick" && event.button !== 1) return;
@@ -136,8 +142,32 @@ const watchLinks = (
   document.addEventListener("dragstart", stop);
 };
 
-/** What the status line shows, and where: below the frame's left edge, no wider than it. */
-export type Hovered = { target: LinkTarget; left: number; width: number };
+/** Ein Rechteck im Fenster. */
+export type Box = { left: number; top: number; right: number; bottom: number };
+
+/**
+ * Was die Statuszeile zeigt und wo: unter dem Rahmen der Mail (`left`, `width`), nicht über dem
+ * Link (`link`, im Fenster).
+ */
+export type Hovered = { target: LinkTarget; left: number; width: number; link: Box };
+
+const overlaps = (a: Box, b: Box) =>
+  a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+/**
+ * Ob die Zeile (`line`, links unter der Mail) nach rechts ausweicht: wenn sie links den Link
+ * verdeckt und rechts nicht (WCAG 2.2, SC 2.4.11), wie Chromiums Statusblase vor dem Mauszeiger
+ * (`AvoidMouse` in status_bubble_views.cc). Einem Link so breit wie die Mail weicht sie nicht
+ * aus; den scrollt der Browser beim Tabben über sie (`scroll-padding-bottom` der Leseansicht).
+ */
+export const movesRight = ({ left, width, link }: Hovered, line: Box): boolean => {
+  // Keine Kopie mit `...`: Die Seiten eines DOMRect sind Getter, die sie nicht mitnimmt.
+  const { top, bottom } = line;
+  const size = line.right - line.left;
+  const atLeft = { top, bottom, left, right: left + size };
+  const atRight = { top, bottom, left: left + width - size, right: left + width };
+  return overlaps(atLeft, link) && !overlaps(atRight, link);
+};
 
 /** The frame's documents already watched; every new `srcDoc` brings a new one. */
 const watched = new WeakSet<Document>();
@@ -162,9 +192,24 @@ export const useLinkGuard = (
       if (document?.URL !== "about:srcdoc" || watched.has(document)) return;
       watched.add(document);
       setHovered(null);
-      const show = (target: LinkTarget | null) => {
-        const { left, width } = element.getBoundingClientRect();
-        setHovered(target && { target, left, width });
+      const show = (link: Element | null, target: LinkTarget | null) => {
+        const { left, top, width } = element.getBoundingClientRect();
+        const box = link?.getBoundingClientRect();
+        setHovered(
+          target && box
+            ? {
+                target,
+                left,
+                width,
+                link: {
+                  left: left + box.left,
+                  top: top + box.top,
+                  right: left + box.right,
+                  bottom: top + box.bottom,
+                },
+              }
+            : null,
+        );
       };
       watchLinks(document, show, setPending, linkWarningStyle(dark));
     };
@@ -189,18 +234,33 @@ export const useLinkGuard = (
 
 /**
  * At the bottom of the window, under the mail, like a browser's status bubble: under the frame's
- * end it would cover a short mail's last line. The host never gives way: path and scheme shrink
+ * end it would cover a short mail's last line. Over the link itself it moves to the mail's right
+ * edge (`movesRight`). The host never gives way: path and scheme shrink
  * first, and a host too long for the line keeps its end, where the domain is (as Chromium's
  * `ElideUrl` does). Seen, not read out: a suspicious link says so itself (`aria-description`).
  */
 export const LinkStatus = ({ hovered }: { hovered: Hovered | null }) => {
+  const line = useRef<HTMLDivElement>(null);
+  const [right, setRight] = useState(false);
+  // Gemessen vor dem Zeichnen: Die Breite der Zeile hängt am Ziel.
+  useLayoutEffect(() => {
+    if (hovered && line.current)
+      setRight(movesRight(hovered, line.current.getBoundingClientRect()));
+  }, [hovered]);
   if (!hovered) return null;
   const { before, host, after, warning } = hovered.target;
   return (
     <div
+      ref={line}
       aria-hidden="true"
       className="pointer-events-none fixed bottom-[calc(8px+env(safe-area-inset-bottom))] z-30 flex items-center overflow-hidden rounded-md border border-border bg-bg px-2 py-1 font-mono text-[12px] whitespace-nowrap text-muted shadow-sm"
-      style={{ left: hovered.left, maxWidth: hovered.width }}
+      style={{
+        // `right` zählt wie `fixed` vom Rand des Fensters ohne Scrollbalken.
+        ...(right
+          ? { right: document.documentElement.clientWidth - hovered.left - hovered.width }
+          : { left: hovered.left }),
+        maxWidth: hovered.width,
+      }}
     >
       {warning ? <AlertTriangle size={12} className="mr-1 shrink-0 text-danger" /> : null}
       <span className="min-w-0 truncate">{before}</span>

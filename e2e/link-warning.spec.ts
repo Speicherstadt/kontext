@@ -3,7 +3,7 @@
  * (lib/link-check.ts, features/mail/link-guard.tsx). The targets are answered by the test itself,
  * so nothing goes to the internet.
  */
-import { type BrowserContext, expect, type Page, test } from "@playwright/test";
+import { type BrowserContext, expect, type Locator, type Page, test } from "@playwright/test";
 import { addMail, login, removeMails, unique } from "./helpers";
 
 const MAIL = [
@@ -40,6 +40,94 @@ const openMail = async (page: Page, subject: string, html = MAIL) => {
 };
 
 const dialog = (page: Page) => page.getByRole("dialog", { name: "Link öffnen?" });
+
+type Box = { x: number; y: number; width: number; height: number };
+
+const overlap = (a: Box, b: Box) =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+/** Long enough that the reading pane scrolls. */
+const FILLER = Array.from(
+  { length: 30 },
+  (_, index) => `<p>Absatz ${index + 1}: Sehr geehrte Damen und Herren, anbei Ihre Unterlagen.</p>`,
+).join("");
+
+/**
+ * WCAG 2.2, SC 2.4.11: a link reached with Tab is not hidden by the status line, whether it
+ * already stands in the last visible line or comes in from below the edge; a short link on the
+ * left as well as a button as wide as the mail. In the middle the line stays on the left.
+ */
+const statusLineAvoidsFocus = async (page: Page, pointer: boolean) => {
+  const subject = unique("Ihre Unterlagen");
+  const button = "display:block;padding:12px;background:#1d4ed8;color:#ffffff;text-align:center";
+  try {
+    const frame = await openMail(
+      page,
+      subject,
+      `${FILLER}<p><a href="https://portal.example/anfang">Anfang</a> <a href="https://portal.example/start">Start</a></p>${FILLER}` +
+        `<p>Mehr dazu <a href="https://portal.example/hier">hier</a></p>` +
+        `<p><a href="https://portal.example/knopf" style="${button}">Rechnung bezahlen</a></p>` +
+        `${FILLER}<p><a href="https://portal.example/weiter">weiter</a></p>${FILLER}`,
+    );
+    const mail = await page.locator("iframe[title='Inhalt der Mail']").boundingBox();
+    const pane = page.locator("article").filter({ has: page.locator("iframe") });
+    const line = (path: string) =>
+      page.getByText(`https://portal.example/${path}`, { exact: true });
+    const box = async (locator: Locator) => {
+      const found = await locator.boundingBox();
+      if (!found) throw new Error("not laid out");
+      return found;
+    };
+    /** Focus the link before with Tab, then Tab to `path`; its line must not cover it. */
+    const tabTo = async (path: string, name: string) => {
+      await page.keyboard.press("Tab");
+      const link = frame.getByRole("link", { name });
+      await expect(link).toBeFocused();
+      await expect(line(path)).toBeVisible();
+      await expect.poll(async () => overlap(await box(line(path)), await box(link))).toBe(false);
+    };
+    /** Scroll the pane so that the link `name` stands in its last visible line. */
+    const toBottom = async (name: string) => {
+      const link = await box(frame.getByRole("link", { name }));
+      const bottom = (await box(pane)).y + (await box(pane)).height;
+      await pane.evaluate(
+        (element, by) => element.scrollBy(0, by),
+        link.y + link.height - bottom + 4,
+      );
+    };
+
+    // In the middle: the line stays below the mail's left edge.
+    // Focus from code is centred in the view (if needed); Tab then makes it visible focus.
+    await frame.getByRole("link", { name: "Anfang" }).focus();
+    await page.keyboard.press("Tab");
+    await expect(frame.getByRole("link", { name: "Start" })).toBeFocused();
+    await expect(line("start")).toBeVisible();
+    expect(Math.abs((await box(line("start"))).x - (mail?.x ?? 0))).toBeLessThan(1);
+
+    // A short link and a wide button in the last visible line.
+    await toBottom("hier");
+    await tabTo("hier", "hier");
+    await toBottom("Rechnung bezahlen");
+    await tabTo("knopf", "Rechnung bezahlen");
+    // A link below the edge, scrolled in by the browser.
+    await tabTo("weiter", "weiter");
+
+    // The same for the pointer: in the last visible line the line moves to the right.
+    if (!pointer) return;
+    await toBottom("hier");
+    const short = frame.getByRole("link", { name: "hier" });
+    // Not hover(): it scrolls the link out of the pane's scroll-padding first.
+    const at = await box(short);
+    await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+    await expect(line("hier")).toBeVisible();
+    await expect.poll(async () => overlap(await box(line("hier")), await box(short))).toBe(false);
+    const right = (mail?.x ?? 0) + (mail?.width ?? 0);
+    const shown = await box(line("hier"));
+    expect(Math.abs(shown.x + shown.width - right)).toBeLessThan(1);
+  } finally {
+    await removeMails("jonas", "jonas", [subject]);
+  }
+};
 
 test.describe("Linkziel und täuschende Links", () => {
   test("zeigt das Ziel und fragt vor einem täuschenden Link", async ({ page, context }) => {
@@ -316,6 +404,16 @@ test.describe("Linkziel und täuschende Links", () => {
     } finally {
       await removeMails("jonas", "jonas", [subject]);
     }
+  });
+
+  test("verdeckt den fokussierten Link nicht mit der Statuszeile", async ({ page }) => {
+    await statusLineAvoidsFocus(page, true);
+  });
+
+  test("verdeckt den fokussierten Link auch am Handy mit Tastatur nicht @phone", async ({
+    page,
+  }) => {
+    await statusLineAvoidsFocus(page, false);
   });
 
   test("lässt die Mail beim Weiterleiten unverändert", async ({ page }) => {

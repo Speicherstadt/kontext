@@ -357,7 +357,8 @@ IMAP and SMTP.
   a rule “Blocked: …” at the very top of the [rules](#ordnen-und-finden); deleting it there
   lifts the block. Colleagues and your own domains are not offered.
 - **Where a link leads:** pointing at a web link or reaching it with the keyboard shows its target at
-  the bottom, the domain highlighted. A link whose text is a web address on another domain (`www.`
+  the bottom, the domain highlighted. The line never covers the link: over a link in the last visible
+  line it moves to the right, and a link reached with Tab scrolls up above it. A link whose text is a web address on another domain (`www.`
   and subdomains aside), that leads to an IP address, carries a name before the address
   (`https://bank.de@example.net`) or whose domain could pass for another one (mixed scripts,
   characters Unicode does not allow in identifiers, or letters that all look Latin, after UTS #39
