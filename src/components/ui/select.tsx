@@ -53,7 +53,7 @@ const triggerVariants = cva(
         ghost: "rounded-md bg-transparent hover:bg-hover focus-visible:bg-hover",
       },
       size: {
-        md: "h-10 px-3 text-[14px]",
+        md: "h-9 px-3 text-[14px]",
         sm: "h-8 px-2.5 text-[13px]",
       },
     },

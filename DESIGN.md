@@ -61,12 +61,16 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   `class-variance-authority`: `Button` (`primary`, `outline`, `ghost`, `subtle`, `danger`; Größen `sm`, `md`, `lg`,
   `icon`, `iconSm`, `iconLg`), `Dialog` + `DialogActions`, `Menu`, `Select`, `Checkbox`, `Switch`, `Input`, `DateInput`,
   `TimeInput`, `Tooltip`, `Toast`, `Kbd`, `Avatar`.
+- **Höhen der Bedienelemente:** Buttons und Felder derselben Größe sind gleich hoch und gleich groß beschriftet, wie
+  bei shadcn/ui: `md` 36 px (`h-9`) mit 14 px für `Button`, `Input`, `Select`, `DateInput` und `TimeInput`, `sm`
+  32 px (`h-8`) mit 13 px. Ein Auslöser, der ein Feld öffnet (z. B. „+ Aufgabe“ im Board), ist so hoch wie das Feld,
+  damit nichts springt. Geprüft in `src/design-rules.test.ts`.
 - **Menüs (`src/components/ui/menu.tsx`):** nicht modal (`MenuRoot`): Ein modales Menü versteckt die Seite per
   `aria-hidden`, deren Links aber fokussierbar bleiben (axe: `aria-hidden-focus`). Klick daneben und `Escape` schließen
   es; nach `Escape` kehrt der Fokus zum Knopf zurück, ein Klick daneben wirkt zugleich auf das, was dort liegt.
 - **Dialoge (`src/components/ui/dialog.tsx`):** zentriert auf dem Desktop, Bottom-Sheet über der Tastatur auf dem Handy.
-  `DialogActions` setzt die Hauptaktion ganz rechts, Abbrechen links daneben, zerstörerische Aktionen über `leading`
-  ganz links. Fokus kehrt auch bei URL-geöffneten Dialogen zum Auslöser zurück; `Escape` schließt bei offener
+  `DialogActions` setzt die Hauptaktion ganz rechts, Abbrechen links daneben (`ghost`), zerstörerische Aktionen über
+  `leading` ganz links. Fokus kehrt auch bei URL-geöffneten Dialogen zum Auslöser zurück; `Escape` schließt bei offener
   Combobox-Liste zuerst die Liste.
 - **Tooltips & Kürzel:** `Button` zeigt `title` über die eigene `Tooltip`-Komponente statt Browser-Tooltip, optional mit
   Tastenkürzel (`shortcut`). Kürzel-Hilfe über `ShortcutsDialog`.
