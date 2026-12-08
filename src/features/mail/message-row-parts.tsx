@@ -235,7 +235,10 @@ export const MarksLine = ({
   // Never wider than the row: what does not fit is cut here, not drawn over the date's column.
   <span className="flex min-w-0 items-center gap-1.5 overflow-hidden text-[13px] text-muted">
     {/* Zuerst: Eine Warnung zum Absender darf nicht das sein, was abgeschnitten wird. */}
-    <ExternalMark address={row.email.from?.[0]?.email} />
+    <ExternalMark
+      address={row.email.from?.[0]?.email}
+      authenticationResults={row.email["header:Authentication-Results:asText:all"]}
+    />
     <Place row={row} />
     {addressedTo ? <AddressedBadge address={addressedTo} /> : null}
     <Timing sendAt={row.sendAt} snoozedUntil={row.snoozedUntil} />

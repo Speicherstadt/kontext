@@ -125,7 +125,10 @@ const SenderLine = ({
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="flex min-w-0 items-center gap-2">
           <span className="truncate font-medium">{displayName(email.from?.[0])}</span>
-          <ExternalMark address={email.from?.[0]?.email} />
+          <ExternalMark
+            address={email.from?.[0]?.email}
+            authenticationResults={email.authenticationResults}
+          />
         </span>
         <span className="truncate text-[13px] text-muted">
           {email.from?.[0]?.email} → {formatAddressList(email.to)}
@@ -250,7 +253,7 @@ const MailNotices = ({ accountId, mailbox, email }: View) => (
         canChange={mailboxRights(mailbox).canRemove}
       />
     ) : null}
-    <SenderWarnings email={email} />
+    <SenderWarnings accountId={accountId} email={email} />
     <InvitationBar accountId={accountId} email={email} />
     <AutocryptCollector email={email} />
     {mailbox.role === "sent" ? (
