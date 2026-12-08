@@ -4,9 +4,10 @@
  * serve a "…" button and the right-click. The items render only while the menu is open: a list
  * of hundreds of rows pays nothing for them.
  *
- * The browser's own menu stays reachable with Shift (open the link in a new tab). A finger's long
- * press opens nothing either: on a phone the menu's actions are on the screen ("…", the selection
- * bar), and where the press picks (`use-long-press.ts` prevents the event), it keeps doing so.
+ * The browser's own menu stays reachable with Shift (open the link in a new tab), and stays in
+ * fields and on marked text (paste, copy). A finger's long press opens nothing either: on a phone
+ * the menu's actions are on the screen ("…", the selection bar), and where the press picks
+ * (`use-long-press.ts` prevents the event), it keeps doing so.
  */
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import { Slot } from "@radix-ui/react-slot";
@@ -65,8 +66,35 @@ const focusFirstItem = (event: FocusEvent<HTMLElement>) => {
     ?.focus();
 };
 
+/** Where one types: the browser's menu pastes and corrects the spelling. */
+const EDITABLE = "input, textarea, select, [contenteditable]:not([contenteditable='false'])";
+
+/** Text marked inside the element: the browser's menu copies just that. */
+const marksText = (element: HTMLElement) => {
+  const marked = window.getSelection();
+  return Boolean(marked && !marked.isCollapsed && element.contains(marked.anchorNode));
+};
+
+/**
+ * Whether the browser's own menu stays: with Shift; after a finger's long press; for an event from
+ * a portal (React lets it bubble out of a dialog or "…" menu the row opened); in a field, on marked
+ * text, and on what `keep` names.
+ */
+const leftToBrowser = (event: MouseEvent<HTMLElement>, keep?: string) => {
+  const target = event.target as HTMLElement;
+  const row = event.currentTarget;
+  if (event.defaultPrevented || event.shiftKey || !row.contains(target)) return true;
+  if ((event.nativeEvent as Partial<PointerEvent>).pointerType === "touch") return true;
+  if (target.closest(EDITABLE) || marksText(row)) return true;
+  const kept = keep ? target.closest(keep) : null;
+  return Boolean(kept && row.contains(kept) && kept !== row);
+};
+
 type Props = {
-  /** The items, e.g. a component of `MenuItem`s; rendered only while the menu is open. */
+  /**
+   * The items, e.g. a component of `MenuItem`s; rendered only while the menu is open. Without any
+   * (none apply right now), the browser's menu shows.
+   */
   menu: ReactNode;
   /** Names the menu for screen readers, e.g. the mail's subject. */
   label: string;
@@ -76,16 +104,18 @@ type Props = {
    * the event came from.
    */
   children: ReactElement;
+  /**
+   * Elements inside that keep the browser's menu (open a link in a new tab, save a picture), as a
+   * selector; fields and marked text always do.
+   */
+  keep?: string;
 };
 
-export const ContextMenu = ({ menu, label, children }: Props) => {
+export const ContextMenu = ({ menu, label, children, keep }: Props) => {
   const [opened, setOpened] = useState<Opened | null>(null);
   const owner = useRef<HTMLElement | null>(null);
   const open = (event: MouseEvent<HTMLElement>) => {
-    const finger = (event.nativeEvent as Partial<PointerEvent>).pointerType === "touch";
-    // React lets the event bubble out of a portal: a dialog or "…" menu the row opened is not it.
-    const outside = !event.currentTarget.contains(event.target as Node);
-    if (event.defaultPrevented || event.shiftKey || finger || outside) return;
+    if (!menu || leftToBrowser(event, keep)) return;
     event.preventDefault();
     owner.current = ownerOf(event);
     setOpened(menuPlace(event, owner.current));

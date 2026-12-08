@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useShortcuts } from "../use-shortcuts";
 import { ContextMenu } from "./context-menu";
@@ -178,6 +178,40 @@ describe("ContextMenu", () => {
 
     expect(shown).toBe(true);
     expect(menu()).toBeNull();
+  });
+
+  it("leaves the browser's menu in a field, on marked text, on what it keeps and without items", () => {
+    const bubble = (menu: ReactNode) => (
+      <ContextMenu label="Nachricht" menu={menu} keep="a[href], img">
+        <div>
+          <p>Angebot ist raus</p>
+          <a href="https://example.test">Angebot als PDF</a>
+          <img alt="Foto" src="data:," />
+          <textarea aria-label="Bearbeiten" />
+        </div>
+      </ContextMenu>
+    );
+    render(bubble(<MenuItem>Löschen</MenuItem>));
+    const at = { clientX: 40, clientY: 40 };
+    for (const target of [
+      screen.getByRole("textbox", { name: "Bearbeiten" }),
+      screen.getByRole("link", { name: "Angebot als PDF" }),
+      screen.getByRole("img", { name: "Foto" }),
+    ])
+      expect(fireEvent.contextMenu(target, at)).toBe(true);
+    expect(screen.queryByRole("menu")).toBeNull();
+
+    const text = screen.getByText("Angebot ist raus");
+    window.getSelection()?.selectAllChildren(text);
+    expect(fireEvent.contextMenu(text, at)).toBe(true);
+    window.getSelection()?.removeAllRanges();
+    expect(fireEvent.contextMenu(text, at)).toBe(false);
+    expect(screen.getByRole("menu", { name: "Nachricht" })).toBeTruthy();
+
+    cleanup();
+    render(bubble(null));
+    expect(fireEvent.contextMenu(screen.getByText("Angebot ist raus"), at)).toBe(true);
+    expect(screen.queryByRole("menu")).toBeNull();
   });
 
   it("keeps the keys inside the menu from the page's shortcuts", () => {
