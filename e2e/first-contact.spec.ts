@@ -93,6 +93,17 @@ const sentTo = async (to: string) => {
 };
 
 test.describe("Hinweis „Erster Kontakt“", () => {
+  test("an der Anfrage der Hausverwaltung aus den Testdaten", async ({ page }) => {
+    const subject = "Anfrage Wartung für drei Mehrfamilienhäuser";
+    await login(page);
+    await expect(mark(row(page, subject))).toBeVisible();
+    await open(page, subject);
+    await expect(mark(page.locator("article header"))).toBeVisible();
+    // Kam wie von außen: die Prüfung des Absenders hat etwas zu zeigen.
+    await page.getByRole("button", { name: "Details anzeigen" }).click();
+    await expect(page.getByRole("region", { name: "Details der Mail" })).toContainText("DMARC");
+  });
+
   test("nur an der ersten Mail einer neuen Adresse, in Liste und Leseansicht", async ({ page }) => {
     const { first, second } = await twoFromNewSender();
     await login(page, "max");
