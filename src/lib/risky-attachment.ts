@@ -22,7 +22,8 @@ export type RiskReason =
   | "encryptedArchive"
   | "riskyInArchive"
   | "archiveInArchive"
-  | "unreadableArchive";
+  | "unreadableArchive"
+  | "namesDiffer";
 
 const words = (list: string) => new Set(list.trim().split(/\s+/));
 
@@ -118,10 +119,14 @@ export const needsZipCheck = (type: string, name: string | null, size: number): 
   (ZIP_TYPES.has(baseType(type)) || extensionOf(savedName(name ?? "")) === "zip") &&
   size <= ZIP_CHECK_LIMIT;
 
-/** The risk of what a ZIP file holds: a password, a risky file, another archive. */
+/**
+ * The risk of what a ZIP file holds: names that differ between directory and local header, a
+ * password, a risky file, another archive.
+ */
 export const zipRisk = (bytes: Uint8Array): RiskReason | null => {
   const listing = listZip(bytes);
   if (!listing.ok) return "unreadableArchive";
+  if (listing.namesDiffer) return "namesDiffer";
   const files = listing.entries.filter((entry) => !entry.name.endsWith("/"));
   if (files.some((entry) => entry.encrypted)) return "encryptedArchive";
   if (files.some((entry) => nameRisk(entry.name))) return "riskyInArchive";

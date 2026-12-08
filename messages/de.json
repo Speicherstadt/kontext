@@ -210,6 +210,7 @@
   "mail_risky_risky_in_archive": "Archiv mit riskanter Datei",
   "mail_risky_archive_in_archive": "Archiv im Archiv",
   "mail_risky_unreadable_archive": "Archiv nicht lesbar",
+  "mail_risky_names_differ": "Namen im Archiv widersprechen sich",
   "mail_no_subject": "(kein Betreff)",
   "mail_quote_header": "Am {date} schrieb {name}:",
   "mail_recipients_missing": "Bitte mindestens einen Empfänger angeben",

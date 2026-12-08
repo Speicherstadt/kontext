@@ -4,6 +4,11 @@ import { describe, expect, it } from "vitest";
 import { fileRisk, needsZipCheck, shownName, ZIP_CHECK_LIMIT, zipRisk } from "./risky-attachment";
 import { zipStored } from "./zip";
 
+/**
+ * Small ZIP files in fixtures/zip: umlauts-infozip.zip from Info-ZIP's zip 3.0 (zip -r, UTF-8
+ * locale), umlauts-python.zip from Python's zipfile; names-differ.zip and local-unicode-path.zip
+ * written byte by byte with struct.pack after APPNOTE 4.3.7 and 4.3.12.
+ */
 const fixture = (name: string) =>
   new Uint8Array(readFileSync(new URL(`./fixtures/zip/${name}`, import.meta.url)));
 
@@ -87,6 +92,22 @@ describe("zipRisk", () => {
   it("finds an archive in the archive", () => {
     expect(zipRisk(fixture("nested.zip"))).toBe("archiveInArchive");
     expect(zipRisk(zipOf("a.pdf", "mehr.rar"))).toBe("archiveInArchive");
+  });
+
+  it("finds names that differ between central directory and local header", () => {
+    // a.pdf in the central directory, a.exe in the local header (python -I: "File name in
+    // directory 'a.pdf' and header b'a.exe' differ").
+    expect(zipRisk(fixture("names-differ.zip"))).toBe("namesDiffer");
+  });
+
+  it("finds a risky name only in the local Unicode Path field", () => {
+    expect(zipRisk(fixture("local-unicode-path.zip"))).toBe("riskyInArchive");
+  });
+
+  it("leaves archives with umlauts from Info-ZIP and Python alone", () => {
+    // zip 3.0 (raw UTF-8, no bit 11, UT/ux extra fields) and zipfile (bit 11).
+    expect(zipRisk(fixture("umlauts-infozip.zip"))).toBeNull();
+    expect(zipRisk(fixture("umlauts-python.zip"))).toBeNull();
   });
 
   it("warns about an archive it cannot read", () => {

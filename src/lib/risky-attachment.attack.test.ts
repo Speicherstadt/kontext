@@ -198,3 +198,50 @@ describe("Angriff: Einträge, die Entpacker anders finden", () => {
     expect(zipRisk(single("innen.zip."))).toBe("archiveInArchive");
   });
 });
+
+describe("Angriff: Local Header, auf den das Verzeichnis zeigt (APPNOTE 4.3.7, 4.4.16)", () => {
+  /** Ein ZIP mit einem Eintrag, dessen Central-Directory-Eintrag `patch` verändert. */
+  const patched = (patch: (zip: Uint8Array, view: DataView, centralAt: number) => void) => {
+    const zip = single("Rechnung.pdf");
+    const view = new DataView(zip.buffer);
+    const centralAt = view.getUint32(zip.length - 22 + 16, true);
+    patch(zip, view, centralAt);
+    return zip;
+  };
+
+  it("Offset des Local Header hinter dem Dateiende", () => {
+    const zip = patched((_z, v, c) => v.setUint32(c + 42, 0xffff_fff0, true));
+    expect(() => zipRisk(zip)).not.toThrow();
+    expect(zipRisk(zip)).toBe("unreadableArchive");
+  });
+
+  it("falsche Signatur im Local Header", () => {
+    const zip = patched((z) => z.set([0x50, 0x4b, 0x07, 0x08], 0));
+    expect(zipRisk(zip)).toBe("unreadableArchive");
+  });
+
+  it("Namenslänge im Local Header über das Dateiende hinaus", () => {
+    const zip = patched((_z, v) => v.setUint16(26, 0xffff, true));
+    expect(() => zipRisk(zip)).not.toThrow();
+    expect(zipRisk(zip)).toBe("unreadableArchive");
+  });
+
+  it("Länge des Extra-Felds im Local Header über das Dateiende hinaus", () => {
+    const zip = patched((_z, v) => v.setUint16(28, 0xffff, true));
+    expect(zipRisk(zip)).toBe("unreadableArchive");
+  });
+
+  it("Local Header so weit hinten, dass sein Kopf nicht mehr in die Datei passt", () => {
+    const zip = patched((z, v, c) => v.setUint32(c + 42, z.length - 10, true));
+    expect(() => zipRisk(zip)).not.toThrow();
+    expect(zipRisk(zip)).toBe("unreadableArchive");
+  });
+
+  it("Name lokal mit NUL-Byte: Rechnung.exe\\0.pdf, zentral Rechnung.pdf", () => {
+    const n = enc("Rechnung.exe\0.pdf");
+    const c = enc("Rechnung.pdfxxxxx");
+    const l = local(n, enc("MZ"));
+    const cd = central(c, enc("MZ"), 0);
+    expect(zipRisk(concat(l, cd, endRecord(1, cd.length, l.length)))).not.toBeNull();
+  });
+});

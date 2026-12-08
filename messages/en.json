@@ -210,6 +210,7 @@
   "mail_risky_risky_in_archive": "Archive with risky file",
   "mail_risky_archive_in_archive": "Archive within archive",
   "mail_risky_unreadable_archive": "Unreadable archive",
+  "mail_risky_names_differ": "Names in the archive contradict each other",
   "mail_no_subject": "(no subject)",
   "mail_quote_header": "On {date}, {name} wrote:",
   "mail_recipients_missing": "Please add at least one recipient",

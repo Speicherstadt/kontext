@@ -34,6 +34,7 @@ const REASON: Record<RiskReason, () => string> = {
   riskyInArchive: m.mail_risky_risky_in_archive,
   archiveInArchive: m.mail_risky_archive_in_archive,
   unreadableArchive: m.mail_risky_unreadable_archive,
+  namesDiffer: m.mail_risky_names_differ,
 };
 
 const riskQuery = (

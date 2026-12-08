@@ -1782,8 +1782,17 @@ controls of UAX #9); a declared type that does not fit `pdf` or `txt`, as Stalwa
 length, the directory must end where the end record begins and its entries must fill it exactly, at most 10,000 entries, no ZIP64. Names are
 read as unpackers and Windows save them: up to a NUL byte, with dots and spaces at the end dropped,
 and an Info-ZIP Unicode Path (APPNOTE 4.6.9) counts as a name of its own. A name with direction
-controls is shown with them spelled out (`⟨U+202E⟩`). It is risky when an entry is encrypted (general purpose
-bit 0), risky by its name or another archive, or when the directory cannot be read. Larger ZIP
+controls is shown with them spelled out (`⟨U+202E⟩`). Each entry's local file header (APPNOTE 4.3.7), found
+through its “relative offset of local header” (4.4.16), is read as well, because unpackers that
+read the archive as a stream from the front take the name from there: it must lie before the
+central directory, carry its signature and fit its name and extra field in; otherwise the archive
+is unreadable. Its name is read like the central one (up to a NUL byte, encoding by its own bit 11,
+a Unicode Path in its own extra field) and checked as well. If the local name differs from the
+central one, the archive is risky by itself (“Names in the archive contradict each other”); Python's
+`zipfile` refuses such an entry too
+([zipfile/\_\_init\_\_.py](https://github.com/python/cpython/blob/v3.13.1/Lib/zipfile/__init__.py#L1676-L1679)).
+It is risky when an entry is encrypted (general purpose bit 0), risky by its name or another
+archive, or when the directory cannot be read. Larger ZIP
 files and other archives are not opened, nor are the attachments of encrypted or S/MIME-wrapped
 mails, which the cards of `src/features/pgp/` show.
 
