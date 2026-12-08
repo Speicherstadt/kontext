@@ -1796,7 +1796,8 @@ Acrobat accepts the header anywhere there,
 Appendix H, note 13), the signatures of [PNG §5.2](https://www.w3.org/TR/png-3/#5PNG-file-signature)
 and [MIME Sniffing §6.1](https://mimesniff.spec.whatwg.org/#matching-an-image-type-pattern) for
 `png`, `jpg`/`jpeg` and `gif`, a local file header `PK\3\4` (APPNOTE 4.3.7) for `zip`, `docx`,
-`xlsx` and `pptx`; if not, the reason is “Content does not match extension”. Extensions without a
+`xlsx` and `pptx`, for the last three also the header of a compound file (MS-CFB §2.2), in which
+Office keeps them with a password (MS-OFFCRYPTO §2.3.4); if not, the reason is “Content does not match extension”. Extensions without a
 signature (`txt`, `csv`, `doc` …) pass. The bytes come from the file in the cache (thumbnail, ZIP
 check); otherwise only they are fetched, with `Range: bytes=0-1023`, which the server passes on
 to Stalwart ([request.rs](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/http/src/request.rs#L207-L262)),
