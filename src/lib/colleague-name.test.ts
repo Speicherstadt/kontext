@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { impersonatedColleague, nameKey } from "./colleague-name";
+import { impersonatedColleague, sameName } from "./colleague-name";
 
 const JONAS = { name: "Jonas Weber", email: "jonas@weber-haustechnik.test" };
 const MAX = { name: "Max Becker", email: "max@weber-haustechnik.test" };
@@ -11,9 +11,8 @@ const from = (name: string | null, email: string) => ({ name, email });
 const check = (name: string | null, email: string) =>
   impersonatedColleague(from(name, email), COLLEAGUES, OWN);
 
-describe("nameKey", () => {
+describe("sameName", () => {
   it("ignores case, accents, umlauts, punctuation and order", () => {
-    const key = nameKey("Jonas Weber");
     for (const name of [
       "Weber, Jonas",
       "JONAS WEBER",
@@ -21,19 +20,57 @@ describe("nameKey", () => {
       "  jonas   weber. ",
       "Wéber Jonas",
     ])
-      expect(nameKey(name)).toBe(key);
-    expect(nameKey("Jürgen Müller")).toBe(nameKey("Juergen Mueller"));
-    expect(nameKey("Jürgen Strauß")).toBe(nameKey("JUERGEN STRAUSS"));
+      expect(sameName(name, "Jonas Weber")).toBe(true);
+    expect(sameName("Jürgen Müller", "Juergen Mueller")).toBe(true);
+    expect(sameName("Jürgen Strauß", "JUERGEN STRAUSS")).toBe(true);
   });
 
   it("resolves homoglyphs (confusables.txt)", () => {
     // Cyrillic о and е.
-    expect(nameKey("Jоnas Wеber")).toBe(nameKey("Jonas Weber"));
+    expect(sameName("Jоnas Wеber", "Jonas Weber")).toBe(true);
+  });
+
+  it("drops common titles and salutations at the start", () => {
+    for (const name of [
+      "Dr. Jonas Weber",
+      "Prof. Dr. Jonas Weber",
+      "Dipl.-Ing. Jonas Weber",
+      "Herr Jonas Weber",
+      "Frau Anna Weber",
+      "Mr. Jonas Weber",
+      "Mrs Jonas Weber",
+      "Ms. Jonas Weber",
+    ])
+      expect(sameName(name, name.includes("Anna") ? "Anna Weber" : "Jonas Weber")).toBe(true);
+    expect(sameName("Jonas Weber", "Dr. Jonas Weber")).toBe(true);
+  });
+
+  it("drops additions in brackets", () => {
+    expect(sameName("Jonas Weber (CEO)", "Jonas Weber")).toBe(true);
+    expect(sameName("[extern] Jonas Weber", "Jonas Weber")).toBe(true);
+    expect(sameName("Jonas (privat) Weber [extern]", "Jonas Weber")).toBe(true);
+  });
+
+  it("takes an umlaut as the letter with e and as the plain letter", () => {
+    for (const name of ["Juergen Mueller", "Jurgen Muller", "Jürgen Mueller", "JURGEN MÜLLER"])
+      expect(sameName(name, "Jürgen Müller")).toBe(true);
+    expect(sameName("Jürgen Müller", "Jurgen Muller")).toBe(true);
+    expect(sameName("Björn Öztürk", "Bjoern Oeztuerk")).toBe(true);
+    expect(sameName("Björn Öztürk", "Bjorn Ozturk")).toBe(true);
+  });
+
+  it("does no more than that: no typos, no I for l, no nicknames", () => {
+    expect(sameName("Ingo Weber", "Inga Weber")).toBe(false);
+    expect(sameName("Jonas Webre", "Jonas Weber")).toBe(false);
+    expect(sameName("PauI Becker", "Paul Becker")).toBe(false);
+    expect(sameName("Max Becker", "Maximilian Becker")).toBe(false);
+    expect(sameName("Dr. Weber", "Jonas Weber")).toBe(false);
+    expect(sameName("Jonas Weber CEO", "Jonas Weber")).toBe(false);
   });
 
   it("keeps other names apart", () => {
-    expect(nameKey("Jonas Webers")).not.toBe(nameKey("Jonas Weber"));
-    expect(nameKey("Jonas")).not.toBe(nameKey("Jonas Weber"));
+    expect(sameName("Jonas Webers", "Jonas Weber")).toBe(false);
+    expect(sameName("Jonas", "Jonas Weber")).toBe(false);
   });
 });
 
@@ -83,6 +120,20 @@ describe("impersonatedColleague", () => {
     expect(check("Jonas Weber", "jonas.weber@weber-haustechnik.test")).toBeUndefined();
     expect(check("Jonas Weber", "jonas@weber-solar.test")).toBeUndefined();
     expect(check("Jonas Weber", "jonas@mail.weber-haustechnik.test")).toBeUndefined();
+  });
+
+  it("finds a colleague's name with a title, an addition or another umlaut spelling", () => {
+    const colleagues = [
+      ...COLLEAGUES,
+      { name: "Jürgen Müller", email: "jm@weber-haustechnik.test" },
+    ];
+    const find = (name: string) =>
+      impersonatedColleague(from(name, "x@freemail.example"), colleagues, OWN)?.name;
+    expect(find("Dr. Jonas Weber")).toBe("Jonas Weber");
+    expect(find("Jonas Weber (CEO)")).toBe("Jonas Weber");
+    expect(find("Jurgen Muller")).toBe("Jürgen Müller");
+    expect(find("Herr Weber")).toBeUndefined();
+    expect(find("Jonas")).toBeUndefined();
   });
 
   it("leaves single names, other names and nameless senders alone", () => {
