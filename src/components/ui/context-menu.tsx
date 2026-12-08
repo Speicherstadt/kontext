@@ -86,11 +86,15 @@ const marksText = (element: HTMLElement) => {
  * a portal (React lets it bubble out of a dialog or "…" menu the row opened); in a field, on marked
  * text, and on what `keep` names.
  */
-const leftToBrowser = (event: MouseEvent<HTMLElement>, marked: boolean, keep?: string) => {
+const leftToBrowser = (
+  event: MouseEvent<HTMLElement>,
+  { marked, finger }: { marked: boolean; finger: boolean },
+  keep?: string,
+) => {
   const target = event.target as HTMLElement;
   const row = event.currentTarget;
   if (event.defaultPrevented || event.shiftKey || !row.contains(target)) return true;
-  if ((event.nativeEvent as Partial<PointerEvent>).pointerType === "touch") return true;
+  if (finger || (event.nativeEvent as Partial<PointerEvent>).pointerType === "touch") return true;
   if (target.closest(EDITABLE) || marked) return true;
   const kept = keep ? target.closest(keep) : null;
   return Boolean(kept && row.contains(kept) && kept !== row);
@@ -125,6 +129,8 @@ export const ContextMenu = ({ menu, label, children, keep }: Props) => {
    * under the pointer before the menu's event, which is no marking of one's own.
    */
   const markedBefore = useRef<boolean | null>(null);
+  /** Whether a finger pressed last: Safari on an iPad sends the menu's event as from no finger. */
+  const finger = useRef(false);
   const press = (event: MouseEvent<HTMLElement>) => {
     const right = event.button === 2 || (event.button === 0 && event.ctrlKey);
     markedBefore.current = right ? marksText(event.currentTarget) : null;
@@ -133,7 +139,12 @@ export const ContextMenu = ({ menu, label, children, keep }: Props) => {
     // Keys press no button: what a Ctrl+click without a menu (a new tab off the Mac) left is old.
     const before = isFromKeyboard(event) ? null : markedBefore.current;
     markedBefore.current = null;
-    if (!menu || leftToBrowser(event, before ?? marksText(event.currentTarget), keep)) return;
+    const marked = before ?? marksText(event.currentTarget);
+    if (
+      !menu ||
+      leftToBrowser(event, { marked, finger: finger.current && !isFromKeyboard(event) }, keep)
+    )
+      return;
     event.preventDefault();
     // The word the Mac marked goes with it, or the next right-click here would find it marked.
     if (before === false && marksText(event.currentTarget))
@@ -143,7 +154,13 @@ export const ContextMenu = ({ menu, label, children, keep }: Props) => {
   };
   return (
     <>
-      <Slot onMouseDown={press} onContextMenu={open}>
+      <Slot
+        onPointerDown={(event) => {
+          finger.current = event.pointerType === "touch";
+        }}
+        onMouseDown={press}
+        onContextMenu={open}
+      >
         {children}
       </Slot>
       {opened

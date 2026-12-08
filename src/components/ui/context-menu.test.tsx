@@ -116,6 +116,39 @@ describe("ContextMenu", () => {
     expect(menu()).toBeNull();
   });
 
+  it("opens nothing on a long press whose menu event names no finger", () => {
+    render(<Row onArchive={vi.fn()} />);
+    const text = screen.getByText("Angebot Heizung");
+    // Safari on an iPad and older browsers: only the press says it is a finger.
+    const down = new MouseEvent("pointerdown", { bubbles: true, clientX: 10, clientY: 10 });
+    Object.defineProperty(down, "pointerType", { value: "touch" });
+    fireEvent(text, down);
+    const press = new MouseEvent("contextmenu", {
+      bubbles: true,
+      cancelable: true,
+      clientX: 10,
+      clientY: 10,
+    });
+    fireEvent(text, press);
+
+    expect(press.defaultPrevented).toBe(false);
+    expect(menu()).toBeNull();
+  });
+
+  it("opens with the mouse after a finger's press", () => {
+    render(<Row onArchive={vi.fn()} />);
+    const text = screen.getByText("Angebot Heizung");
+    const down = new MouseEvent("pointerdown", { bubbles: true });
+    Object.defineProperty(down, "pointerType", { value: "touch" });
+    fireEvent(text, down);
+    const mouse = new MouseEvent("pointerdown", { bubbles: true, button: 2 });
+    Object.defineProperty(mouse, "pointerType", { value: "mouse" });
+    fireEvent(text, mouse);
+    fireEvent.contextMenu(text, { clientX: 10, clientY: 10, button: 2 });
+
+    expect(menu()).not.toBeNull();
+  });
+
   it("in a row of several controls, opens below and returns to the one it came from", async () => {
     render(
       <ContextMenu label="Angebot Heizung" menu={<MenuItem>Umbenennen</MenuItem>}>

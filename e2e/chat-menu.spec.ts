@@ -29,11 +29,13 @@ test.describe("Rechtsklick im Chat", () => {
     // In the field the browser's menu stays (paste, spelling).
     await field.click({ button: "right" });
     await expect(page.getByRole("menu")).toHaveCount(0);
-    await field.fill(typo.replace("Angebt", "Angebot"));
+    const fixed = typo.replace("Angebt", "Angebot");
+    await field.fill(fixed);
     await field.press("Enter");
-    await expect(message).toContainText("(bearbeitet)");
+    const edited = messageIn(page, fixed);
+    await expect(edited).toContainText("(bearbeitet)");
 
-    await message.getByText(/Angebot Rechtsklick/).click(rightAtStart);
+    await edited.getByText(fixed).click(rightAtStart);
     await menu.getByRole("menuitem", { name: "Löschen" }).click();
     await expect(page.getByRole("list", { name: "Nachrichten" }).first()).toContainText(
       "Nachricht gelöscht",
