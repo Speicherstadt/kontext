@@ -116,4 +116,24 @@ describe("design rules", () => {
       controls.join("\n"),
     ).toBe(1);
   });
+
+  it("label a control as tall as a md button in the button's 14px", () => {
+    // 36px is the md size, and md is labelled in 14px: a file picker styled as a button stands
+    // beside real buttons.
+    expect(
+      offenders(/(?<![\w:-])h-9\b[^"]*text-\[13px\]|text-\[13px\][^"]*(?<![\w:-])h-9\b/),
+    ).toEqual([]);
+  });
+
+  it("make the boxed recipient field as tall as an Input", () => {
+    // The attendees of an appointment stand under their label like the other fields of the form.
+    const height = (file: string, pattern: RegExp) =>
+      readFileSync(file, "utf8").match(pattern)?.[1];
+    expect(
+      height(
+        "src/mail-core/recipient-field.tsx",
+        /boxed \? \(\s*<div className="[^"]*\bmin-h-(\d+)/,
+      ),
+    ).toBe(height("src/components/ui/input.tsx", /<input[\s\S]*?"h-(\d+) /));
+  });
 });
