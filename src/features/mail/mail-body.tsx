@@ -2,7 +2,8 @@
  * Shows a mail body in a sandboxed iframe: no scripts, its own styles, fitted to the content
  * (use-fitted-frame.ts). Inline images (cid:) are loaded as blobs, remote images only on request – or at once
  * for a sender one trusts (image-senders.tsx), when the sender check confirms them. Links show their
- * target and ask before a suspicious one opens (link-guard.tsx).
+ * target and ask before a suspicious one opens (link-guard.tsx); a right-click on one brings
+ * Kontext's menu for it (link-menu.tsx).
  */
 import { Ellipsis } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -16,6 +17,7 @@ import { ImagesLine } from "@/mail-core/image-senders";
 import { m } from "@/paraglide/messages";
 import { useInlineImages } from "./inline-image-urls";
 import { LinkDialog, LinkStatus, useLinkGuard } from "./link-guard";
+import { LinkMenu } from "./link-menu";
 import { useRemoteImages } from "./remote-images";
 
 export const MailBody = ({ accountId, email }: { accountId: string; email: EmailDetail }) => {
@@ -70,6 +72,7 @@ export const MailBody = ({ accountId, email }: { accountId: string; email: Email
       />
       <LinkStatus hovered={links.hovered} />
       <LinkDialog pending={links.pending} onClose={links.close} />
+      <LinkMenu state={links.menu} onAsk={links.ask} onClose={links.closeMenu} />
       {folded ? (
         <button
           type="button"
