@@ -410,6 +410,43 @@ test.describe("Linkziel und täuschende Links", () => {
     await statusLineAvoidsFocus(page, true);
   });
 
+  test("verdeckt einen kurzen Link mit langem Ziel unter dem Mauszeiger nicht", async ({
+    page,
+  }) => {
+    // Ein Link „hier“ mit langem Ziel (Tracking-Parameter, wie in Newslettern üblich): Die Zeile
+    // wird so breit wie die Mail und fand rechts keinen Platz mehr, also blieb sie über dem Link.
+    const subject = unique("Ihr Newsletter");
+    const path = `newsletter?utm_source=mail&utm_medium=newsletter&id=${"a1b2c3d4".repeat(20)}`;
+    try {
+      const frame = await openMail(
+        page,
+        subject,
+        `${FILLER}<p>Mehr dazu <a href="https://portal.example/${path}">hier</a></p>${FILLER}`,
+      );
+      const pane = page.locator("article").filter({ has: page.locator("iframe") });
+      const short = frame.getByRole("link", { name: "hier" });
+      const at = await short.boundingBox();
+      const view = await pane.boundingBox();
+      if (!at || !view) throw new Error("not laid out");
+      // Den Link in die unterste sichtbare Zeile scrollen.
+      await pane.evaluate(
+        (element, by) => element.scrollBy(0, by),
+        at.y + at.height - (view.y + view.height) + 4,
+      );
+      const link = await short.boundingBox();
+      if (!link) throw new Error("not laid out");
+      await page.mouse.move(link.x + link.width / 2, link.y + link.height / 2);
+      const line = page.getByText("portal.example", { exact: true }).locator("..");
+      await expect(line).toBeVisible();
+      const shown = await line.boundingBox();
+      const now = await short.boundingBox();
+      if (!shown || !now) throw new Error("not laid out");
+      expect(overlap(shown, now)).toBe(false);
+    } finally {
+      await removeMails("jonas", "jonas", [subject]);
+    }
+  });
+
   test("verdeckt den fokussierten Link auch am Handy mit Tastatur nicht @phone", async ({
     page,
   }) => {
