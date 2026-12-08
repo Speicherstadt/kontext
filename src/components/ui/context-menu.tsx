@@ -69,10 +69,16 @@ const focusFirstItem = (event: FocusEvent<HTMLElement>) => {
 /** Where one types: the browser's menu pastes and corrects the spelling. */
 const EDITABLE = "input, textarea, select, [contenteditable]:not([contenteditable='false'])";
 
-/** Text marked inside the element: the browser's menu copies just that. */
+/**
+ * Text marked in the element, also by a drag from or into the next one (then only one end lies
+ * inside): the browser's menu copies just that.
+ */
 const marksText = (element: HTMLElement) => {
   const marked = window.getSelection();
-  return Boolean(marked && !marked.isCollapsed && element.contains(marked.anchorNode));
+  if (!marked || marked.isCollapsed) return false;
+  return Array.from({ length: marked.rangeCount }, (_, at) => marked.getRangeAt(at)).some((range) =>
+    range.intersectsNode(element),
+  );
 };
 
 /**
