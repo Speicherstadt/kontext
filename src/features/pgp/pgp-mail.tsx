@@ -12,7 +12,7 @@ import {
   ShieldCheck,
   ShieldQuestion,
 } from "lucide-react";
-import { type FormEvent, type MouseEvent, useEffect, useId, useMemo, useState } from "react";
+import { type FormEvent, useEffect, useId, useMemo, useState } from "react";
 import { type RiskyFile, RiskyHint, useRiskQuestion } from "@/components/risky-files";
 import { useTheme } from "@/components/theme/use-theme";
 import { Button } from "@/components/ui/button";
@@ -142,7 +142,14 @@ export const Body = ({ read }: { read: Pick<ReadMail, "html" | "text"> }) => {
 
 type DecryptedFile = ReadMail["attachments"][number];
 
-/** A decrypted file as a link that saves it; a risky one asks first (risky-attachments.tsx). */
+// The ring inside the edge: the card's overflow-hidden would cut it off (DESIGN.md, focus ring).
+const FILE_ROW =
+  "flex w-full items-center gap-2.5 px-3 py-2 text-left text-fg no-underline hover:bg-hover focus-visible:-outline-offset-2";
+
+/**
+ * A decrypted file. A harmless one is a link that saves it; a risky one is a button that asks
+ * first (components/risky-files.tsx), with no address a middle click or "Save link as" could take.
+ */
 const FileLink = ({
   file,
   url,
@@ -157,29 +164,37 @@ const FileLink = ({
   const hintId = useId();
   // Direction controls shown as such: the name as it is, not as the sender wants it read.
   const name = shownName(file.name);
-  const askFirst = (event: MouseEvent) => {
-    if (!risk) return;
-    event.preventDefault();
-    void ask([{ name, reason: risk }]).then((download) => {
-      if (download) downloadBlob(file.bytes as Uint8Array<ArrayBuffer>, file.name);
-    });
+  const content = (
+    <>
+      <FileText size={16} className="shrink-0 text-muted" aria-hidden="true" />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="text-[13px] font-medium break-all">{name}</span>
+        <span className="text-[11px] text-muted">{formatSize(file.bytes.length)}</span>
+      </span>
+      <Download size={14} className="shrink-0 text-muted" aria-hidden="true" />
+    </>
+  );
+  const askFirst = async (reason: RiskReason) => {
+    if (await ask([{ name, reason }])) {
+      downloadBlob(file.bytes as Uint8Array<ArrayBuffer>, file.name);
+    }
   };
   return (
     <li className="flex max-w-full flex-col overflow-hidden rounded-lg border border-border">
-      <a
-        href={url}
-        download={file.name}
-        onClick={askFirst}
-        aria-describedby={risk ? hintId : undefined}
-        className="flex items-center gap-2.5 px-3 py-2 text-fg no-underline hover:bg-hover"
-      >
-        <FileText size={16} className="text-muted" aria-hidden="true" />
-        <span className="flex min-w-0 flex-col">
-          <span className="text-[13px] font-medium break-all">{name}</span>
-          <span className="text-[11px] text-muted">{formatSize(file.bytes.length)}</span>
-        </span>
-        <Download size={14} className="text-muted" aria-hidden="true" />
-      </a>
+      {risk ? (
+        <button
+          type="button"
+          onClick={() => void askFirst(risk)}
+          aria-describedby={hintId}
+          className={FILE_ROW}
+        >
+          {content}
+        </button>
+      ) : (
+        <a href={url} download={file.name} className={FILE_ROW}>
+          {content}
+        </a>
+      )}
       {risk ? <RiskyHint id={hintId} reason={risk} /> : null}
     </li>
   );
@@ -219,7 +234,10 @@ export const Files = ({
   if (!files.length) return null;
   return (
     <>
-      <ul aria-label={m.mail_attachments()} className="m-0 flex list-none flex-wrap gap-2 p-0">
+      <ul
+        aria-label={m.mail_attachments()}
+        className="m-0 flex list-none flex-wrap items-start gap-2 p-0"
+      >
         {files.map((file, index) => (
           <FileLink
             key={urls[index]}

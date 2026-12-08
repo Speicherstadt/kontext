@@ -30,16 +30,21 @@ const warnsAndAsks = async (page: Page, subject: string) => {
   );
   await expect(files.getByRole("listitem").filter({ hasText: PDF })).not.toContainText("Riskant");
 
+  // A button, not a link: a middle click or "Save link as" would skip the question.
+  const risky = files.getByRole("button", { name: EXE });
+  await expect(files.getByRole("link", { name: EXE })).toHaveCount(0);
+  await expect(files.getByRole("link", { name: PDF })).toBeVisible();
+
   const saved: string[] = [];
   page.on("download", (download) => saved.push(download.suggestedFilename()));
-  await files.getByRole("link", { name: EXE }).click();
+  await risky.click();
   const dialog = page.getByRole("dialog", { name: "Riskanten Anhang herunterladen?" });
   await expect(dialog).toContainText(EXE);
   await expect(dialog.getByRole("button", { name: "Abbrechen" })).toBeFocused();
   await dialog.getByRole("button", { name: "Abbrechen" }).click();
   await expect(dialog).toBeHidden();
 
-  await files.getByRole("link", { name: EXE }).click();
+  await risky.click();
   const download = page.waitForEvent("download");
   await dialog.getByRole("button", { name: "Herunterladen" }).click();
   expect((await download).suggestedFilename()).toBe(EXE);

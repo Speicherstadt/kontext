@@ -70,6 +70,8 @@ const show = (authenticationResults: string[] | null) => {
 };
 
 const link = (name: string) => screen.findByRole("link", { name: new RegExp(name) });
+/** A risky file is a button, not a link: a middle click or "Save link as" would skip the question. */
+const button = (name: string) => screen.findByRole("button", { name: new RegExp(name) });
 
 describe("EncryptedMail: Anhänge einer Mail, die Stalwart im Ruhezustand verschlüsselt hat", () => {
   afterEach(() => {
@@ -80,10 +82,11 @@ describe("EncryptedMail: Anhänge einer Mail, die Stalwart im Ruhezustand versch
   it("warnt bei einem Programm und einem ZIP mit Skript, wenn die Mail von außen kommt", async () => {
     readEncrypted.mockResolvedValue(read(FILES));
     show(["mx.weber-haustechnik.test; spf=pass smtp.mailfrom=lieferant.example"]);
-    const exe = await link(EXE);
+    const exe = await button(EXE);
+    expect(exe.getAttribute("href")).toBeNull();
     const hint = screen.getByText("Riskant: Programm mit getarnter Endung");
     expect(exe.getAttribute("aria-describedby")).toBe(hint.id);
-    const zip = await link(ZIP);
+    const zip = await button(ZIP);
     const zipHint = screen.getByText("Riskant: Archiv mit riskanter Datei");
     expect(zip.getAttribute("aria-describedby")).toBe(zipHint.id);
   });
@@ -91,7 +94,7 @@ describe("EncryptedMail: Anhänge einer Mail, die Stalwart im Ruhezustand versch
   it("fragt vor dem Download; „Abbrechen“ lädt nichts herunter", async () => {
     readEncrypted.mockResolvedValue(read(FILES));
     show(["mx.weber-haustechnik.test; spf=pass smtp.mailfrom=lieferant.example"]);
-    fireEvent.click(await link(EXE));
+    fireEvent.click(await button(EXE));
     const cancel = await screen.findByRole("button", { name: "Abbrechen" });
     expect(screen.getByRole("dialog", { name: "Riskanten Anhang herunterladen?" })).toBeTruthy();
     expect(document.activeElement).toBe(cancel);
@@ -99,7 +102,7 @@ describe("EncryptedMail: Anhänge einer Mail, die Stalwart im Ruhezustand versch
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(saved).not.toHaveBeenCalled();
 
-    fireEvent.click(await link(EXE));
+    fireEvent.click(await button(EXE));
     fireEvent.click(await screen.findByRole("button", { name: "Herunterladen" }));
     await vi.waitFor(() => expect(saved).toHaveBeenCalledWith(FILES[0]!.bytes, EXE));
   });

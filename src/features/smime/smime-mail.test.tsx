@@ -57,7 +57,8 @@ describe("SmimeMail: Anhänge einer S/MIME-verschlüsselten Mail", () => {
       encrypted: true,
     });
     show(true);
-    const link = await screen.findByRole("link", { name: new RegExp(EXE) });
+    // A button, not a link: a middle click or "Save link as" would skip the question.
+    const link = await screen.findByRole("button", { name: new RegExp(EXE) });
     expect(screen.getByText("Riskant: Programm mit getarnter Endung")).toBeTruthy();
     fireEvent.click(link);
     fireEvent.click(await screen.findByRole("button", { name: "Abbrechen" }));
