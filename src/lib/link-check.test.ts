@@ -86,6 +86,17 @@ describe("inspectLink", () => {
       expect(warning("https://evil.example/", "Rechnung.pdf")).toBeNull();
       expect(warning("https://evil.example/", "Version 1.2")).toBeNull();
     });
+
+    it("does not read Japanese or Chinese sentences as an address", () => {
+      // Between Japanese or Chinese characters "。" (and "．" in technical writing) ends a
+      // sentence; the text has no spaces, but it is no domain.
+      for (const text of [
+        "ご購入ありがとうございます。注文内容はこちら",
+        "感谢您的订阅。点击查看详情",
+        "お申し込みを受け付けました．詳細はこちら",
+      ])
+        expect(warning("https://shop.example/bestellung", text)).toBeNull();
+    });
   });
 
   it("warns about an IP address as host, however it is written (WHATWG URL)", () => {
