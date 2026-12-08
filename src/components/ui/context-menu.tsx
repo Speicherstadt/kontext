@@ -130,10 +130,13 @@ export const ContextMenu = ({ menu, label, children, keep }: Props) => {
     markedBefore.current = right ? marksText(event.currentTarget) : null;
   };
   const open = (event: MouseEvent<HTMLElement>) => {
-    const marked = markedBefore.current ?? marksText(event.currentTarget);
+    const before = markedBefore.current;
     markedBefore.current = null;
-    if (!menu || leftToBrowser(event, marked, keep)) return;
+    if (!menu || leftToBrowser(event, before ?? marksText(event.currentTarget), keep)) return;
     event.preventDefault();
+    // The word the Mac marked goes with it, or the next right-click here would find it marked.
+    if (before === false && marksText(event.currentTarget))
+      window.getSelection()?.removeAllRanges();
     owner.current = ownerOf(event);
     setOpened(menuPlace(event, owner.current));
   };
