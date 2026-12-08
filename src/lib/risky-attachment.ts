@@ -37,9 +37,9 @@ const PROGRAMS = words(`
   vsmacros vsw webpnp website ws xbap xll xnk
 `);
 /**
- * Office with macros: all the extensions Microsoft names as macro-enabled ("Security notes for
- * Office solution developers", learn.microsoft.com). Stalwart's BAD list has only docm, xlsm
- * and pptm, so Kontext warns about templates and add-ins Stalwart lets pass.
+ * Office with macros: the extensions Microsoft's "Security notes for Office solution developers"
+ * (learn.microsoft.com) name as macro-enabled. Stalwart's BAD list has only docm, xlsm and pptm,
+ * so Kontext also warns about templates, add-ins and slide shows Stalwart lets pass.
  */
 const MACROS = words("docm dotm xlsm xltm xlam pptm potm ppam ppsm");
 const WEBPAGES = words("htm html shtm shtml");
