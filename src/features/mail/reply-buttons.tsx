@@ -17,6 +17,8 @@ import { useSenderWarnings } from "./message-details";
 const ReplyToAddress = ({ address }: { address: string }) => {
   const [before, after] = m.mail_reply_to_address({ address: "\u0000" }).split("\u0000");
   const at = address.lastIndexOf("@");
+  // Ohne @ (kaputter Kopf) gibt es nichts zu teilen: dann die Adresse, wie sie ist.
+  if (at < 0) return <span className="truncate">{before + address + after}</span>;
   return (
     <span className="flex min-w-0 whitespace-pre">
       <span className="shrink-0">{before}</span>
@@ -47,7 +49,7 @@ const QuickReply = ({ accountId, email }: { accountId: string; email: EmailDetai
         // Unter einer Warnung die ganze Reihe, damit die Adresse ganz zu lesen ist.
         warned
           ? "border-danger/40 text-danger"
-          : "text-muted sm:min-w-[200px] sm:flex-1 sm:basis-0",
+          : "text-muted sm:min-w-[200px] sm:flex-1 sm:basis-auto",
       )}
       title={m.mail_reply()}
       shortcut="reply"
