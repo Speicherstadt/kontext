@@ -6,7 +6,8 @@
  *
  * The extensions are those marked BAD in Stalwart's spam filter, so that both mean the same:
  * stalwartlabs/spam-filter v3.0.5, lists/file_extensions.txt. Stalwart only adds 2 points for
- * one (MIME_BAD_EXTENSION, lists/scores.txt), so such a mail still lands in the inbox.
+ * one (MIME_BAD_EXTENSION, lists/scores.txt), so such a mail still lands in the inbox. Only
+ * Office with macros goes further, see MACROS.
  */
 import { extensionOf } from "./attachment-kind";
 import { listZip } from "./zip-listing";
@@ -35,7 +36,12 @@ const PROGRAMS = words(`
   printerexport ps1 ps1xml ps2 ps2xml psc1 psc2 psd1 psdm1 pst reg scf shs theme url vbp
   vsmacros vsw webpnp website ws xbap xll xnk
 `);
-const MACROS = words("docm xlsm pptm");
+/**
+ * Office with macros: all the extensions Microsoft names as macro-enabled ("Security notes for
+ * Office solution developers", learn.microsoft.com). Stalwart's BAD list has only docm, xlsm
+ * and pptm, so Kontext warns about templates and add-ins Stalwart lets pass.
+ */
+const MACROS = words("docm dotm xlsm xltm xlam pptm potm ppam ppsm");
 const WEBPAGES = words("htm html shtm shtml");
 const DISK_IMAGES = words("iso");
 

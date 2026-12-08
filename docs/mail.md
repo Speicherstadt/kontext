@@ -368,7 +368,7 @@ IMAP and SMTP.
 
   ![“Open link?” over a mail whose link text shows https://www.rheinbank.example, with the reason and the real domain konto-pruefung.example](screenshots/link-warning.png)
 - **Risky attachments** in mails from outside carry a red line on their card with the reason: a program
-  file (`.exe`, `.js`, `.lnk` …), Office with macros (`.docm`, `.xlsm`, `.pptm`), an HTML file, a disk
+  file (`.exe`, `.js`, `.lnk` …), Office with macros (`.docm`, `.xlsm`, `.pptm`, and, beyond what Stalwart flags, templates and add-ins such as `.dotm` or `.xlam`), an HTML file, a disk
   image (`.iso`), a program with a disguised extension (`rechnung.pdf.exe`), a misleading file name
   (characters that turn the text around), a PDF or text file whose declared type says otherwise, or
   a ZIP file that is encrypted, holds such a file or another archive, or cannot be read. ZIP files
