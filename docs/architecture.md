@@ -1797,7 +1797,7 @@ The header stays outside, as Stalwart counts it as unprotected
 ([entity.rs](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/crypto/src/mime/entity.rs#L39-L66),
 [#L170-L180](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/crypto/src/mime/entity.rs#L170-L180)).
 Headers in the decrypted part are the sender's and do not count. The red line and the question
-(`src/components/risky-files.tsx`) are the same as on the cards.
+(`src/mail-core/risky-files.tsx`) are the same as on the cards.
 
 Stalwart has no built-in virus scanner; one can be attached through a milter or an MTA hook
 ([data.rs](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/smtp/src/inbound/data.rs#L665-L683)).

@@ -13,7 +13,6 @@ import {
   ShieldQuestion,
 } from "lucide-react";
 import { type FormEvent, useEffect, useId, useMemo, useState } from "react";
-import { type RiskyFile, RiskyHint, useRiskQuestion } from "@/components/risky-files";
 import { useTheme } from "@/components/theme/use-theme";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,6 +27,7 @@ import { checkSigned, type ReadMail, readEncrypted, type Signature } from "@/lib
 import { loadedFileRisk, type RiskReason, shownName } from "@/lib/risky-attachment";
 import { asDownload } from "@/lib/safe-blob";
 import { rememberOpened } from "@/mail-core/opened-mails";
+import { type RiskyFile, RiskyHint, useRiskQuestion } from "@/mail-core/risky-files";
 import { m } from "@/paraglide/messages";
 import { keepUnlocked, useKnownKeys, useOwnKey, useUnlockedKey } from "./queries";
 import { onlyStalwartEncrypted, useEncryptedByStalwart, useRaw } from "./raw-mail";
@@ -148,7 +148,7 @@ const FILE_ROW =
 
 /**
  * A decrypted file. A harmless one is a link that saves it; a risky one is a button that asks
- * first (components/risky-files.tsx), with no address a middle click or "Save link as" could take.
+ * first (mail-core/risky-files.tsx), with no address a middle click or "Save link as" could take.
  */
 const FileLink = ({
   file,

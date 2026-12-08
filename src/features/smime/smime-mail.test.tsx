@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EmailDetail } from "@/jmap/types";
 import { SmimeMail } from "./smime-mail";
 
@@ -47,7 +47,7 @@ describe("SmimeMail: Anhänge einer S/MIME-verschlüsselten Mail", () => {
     saved.mockReset();
   });
 
-  it("warnt und fragt bei einer Mail von außen; „Abbrechen“ lädt nichts herunter", async () => {
+  beforeEach(() => {
     readSmime.mockResolvedValue({
       subject: null,
       text: "Anbei die Rechnung.",
@@ -56,6 +56,9 @@ describe("SmimeMail: Anhänge einer S/MIME-verschlüsselten Mail", () => {
       signature: { state: "none" },
       encrypted: true,
     });
+  });
+
+  it("warnt und fragt bei einer Mail von außen; „Abbrechen“ lädt nichts herunter", async () => {
     show(true);
     // A button, not a link: a middle click or "Save link as" would skip the question.
     const link = await screen.findByRole("button", { name: new RegExp(EXE) });

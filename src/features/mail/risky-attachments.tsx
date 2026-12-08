@@ -3,12 +3,11 @@
  * a red line on the card with the reason, and one question before the download, „Abbrechen“
  * first. Mails from colleagues carry no Authentication-Results (sender-check.ts) and get
  * neither. A ZIP file is fetched to read its table of contents. The line and the question are
- * shared with the decrypted attachments of encrypted mails (components/risky-files.tsx).
+ * shared with the decrypted attachments of encrypted mails (mail-core/risky-files.tsx).
  */
 import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useClient } from "@/auth/auth";
-import { type RiskyFile, useRiskQuestion } from "@/components/risky-files";
 import type { JmapClient } from "@/jmap/client";
 import type { BodyPart } from "@/jmap/types";
 import {
@@ -18,6 +17,7 @@ import {
   shownName,
   zipRisk,
 } from "@/lib/risky-attachment";
+import { type RiskyFile, useRiskQuestion } from "@/mail-core/risky-files";
 import { attachmentBlobQuery } from "./attachment-blob";
 
 const riskQuery = (

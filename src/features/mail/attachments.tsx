@@ -20,7 +20,6 @@ import {
 } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { useClient } from "@/auth/auth";
-import { RiskyHint } from "@/components/risky-files";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { SaveToDocuments } from "@/features/documents/document-actions";
@@ -38,6 +37,7 @@ import { formatSize } from "@/lib/format";
 import { shownName } from "@/lib/risky-attachment";
 import { asViewable, imageUrl, releaseImageUrl } from "@/lib/safe-blob";
 import { uniqueNames, zipStored } from "@/lib/zip";
+import { RiskyHint } from "@/mail-core/risky-files";
 import { m } from "@/paraglide/messages";
 import { attachmentBlobQuery } from "./attachment-blob";
 import { renderPdfThumbnail } from "./pdf-thumbnail";
