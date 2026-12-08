@@ -142,6 +142,12 @@ describe("impersonatedColleague", () => {
     expect(find("Jonas")).toBeUndefined();
   });
 
+  it("finds a colleague's name that stands in brackets itself", () => {
+    // Die Liste zeigt die Klammern mit, der Name bleibt „Jonas Weber“; vor den Klammerzusätzen traf das.
+    for (const name of ["(Jonas Weber)", "[Jonas Weber]", "Jonas (Weber)", "(Jonas) Weber"])
+      expect(check(name, "jw.chef@freemail.example")).toEqual(JONAS);
+  });
+
   it("leaves single names, other names and nameless senders alone", () => {
     expect(check("Max", "max@example.net")).toBeUndefined();
     expect(check("Sandra", "sandra@example.net")).toBeUndefined();
