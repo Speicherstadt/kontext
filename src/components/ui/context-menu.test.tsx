@@ -217,15 +217,13 @@ describe("ContextMenu", () => {
   it("leaves the browser's menu on text marked across several rows, whichever end the click hits", () => {
     const at = { clientX: 40, clientY: 40 };
     render(
-      <>
-        {["Bin im Bad oben", "Aufmaß dazu", "Freitag gibt es Kuchen"].map((text) => (
-          <ContextMenu key={text} label={text} menu={<MenuItem>Löschen</MenuItem>}>
-            <div>
-              <p>{text}</p>
-            </div>
-          </ContextMenu>
-        ))}
-      </>,
+      ["Bin im Bad oben", "Aufmaß dazu", "Freitag gibt es Kuchen"].map((text) => (
+        <ContextMenu key={text} label={text} menu={<MenuItem>Löschen</MenuItem>}>
+          <div>
+            <p>{text}</p>
+          </div>
+        </ContextMenu>
+      )),
     );
     const first = screen.getByText("Bin im Bad oben");
     const second = screen.getByText("Aufmaß dazu");
@@ -240,6 +238,28 @@ describe("ContextMenu", () => {
     // A message outside what is marked still has its menu.
     expect(fireEvent.contextMenu(third, at)).toBe(false);
     expect(screen.getByRole("menu", { name: "Freitag gibt es Kuchen" })).toBeTruthy();
+    window.getSelection()?.removeAllRanges();
+  });
+
+  it("opens on a Mac, where the right button marks the word under the pointer first", () => {
+    render(<Row onArchive={vi.fn()} />);
+    const text = screen.getByText("Angebot Heizung");
+    fireEvent.mouseDown(text, { button: 2 });
+    window.getSelection()?.selectAllChildren(text); // what Chrome and Safari on a Mac do
+
+    expect(fireEvent.contextMenu(text, { clientX: 40, clientY: 20 })).toBe(false);
+    expect(menu()).not.toBeNull();
+    window.getSelection()?.removeAllRanges();
+  });
+
+  it("keeps the browser's menu for text marked before the right button went down", () => {
+    render(<Row onArchive={vi.fn()} />);
+    const text = screen.getByText("Angebot Heizung");
+    window.getSelection()?.selectAllChildren(text);
+    fireEvent.mouseDown(text, { button: 2 });
+
+    expect(fireEvent.contextMenu(text, { clientX: 40, clientY: 20 })).toBe(true);
+    expect(menu()).toBeNull();
     window.getSelection()?.removeAllRanges();
   });
 

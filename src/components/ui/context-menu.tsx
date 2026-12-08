@@ -86,12 +86,12 @@ const marksText = (element: HTMLElement) => {
  * a portal (React lets it bubble out of a dialog or "…" menu the row opened); in a field, on marked
  * text, and on what `keep` names.
  */
-const leftToBrowser = (event: MouseEvent<HTMLElement>, keep?: string) => {
+const leftToBrowser = (event: MouseEvent<HTMLElement>, marked: boolean, keep?: string) => {
   const target = event.target as HTMLElement;
   const row = event.currentTarget;
   if (event.defaultPrevented || event.shiftKey || !row.contains(target)) return true;
   if ((event.nativeEvent as Partial<PointerEvent>).pointerType === "touch") return true;
-  if (target.closest(EDITABLE) || marksText(row)) return true;
+  if (target.closest(EDITABLE) || marked) return true;
   const kept = keep ? target.closest(keep) : null;
   return Boolean(kept && row.contains(kept) && kept !== row);
 };
@@ -120,15 +120,28 @@ type Props = {
 export const ContextMenu = ({ menu, label, children, keep }: Props) => {
   const [opened, setOpened] = useState<Opened | null>(null);
   const owner = useRef<HTMLElement | null>(null);
+  /**
+   * Whether text was marked as the right button went down: on a Mac the browser marks the word
+   * under the pointer before the menu's event, which is no marking of one's own.
+   */
+  const markedBefore = useRef<boolean | null>(null);
+  const press = (event: MouseEvent<HTMLElement>) => {
+    const right = event.button === 2 || (event.button === 0 && event.ctrlKey);
+    markedBefore.current = right ? marksText(event.currentTarget) : null;
+  };
   const open = (event: MouseEvent<HTMLElement>) => {
-    if (!menu || leftToBrowser(event, keep)) return;
+    const marked = markedBefore.current ?? marksText(event.currentTarget);
+    markedBefore.current = null;
+    if (!menu || leftToBrowser(event, marked, keep)) return;
     event.preventDefault();
     owner.current = ownerOf(event);
     setOpened(menuPlace(event, owner.current));
   };
   return (
     <>
-      <Slot onContextMenu={open}>{children}</Slot>
+      <Slot onMouseDown={press} onContextMenu={open}>
+        {children}
+      </Slot>
       {opened
         ? createPortal(
             // Not modal: a right-click on the next row closes this menu and opens that one.
