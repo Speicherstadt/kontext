@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   MenuContent,
@@ -58,5 +58,60 @@ describe("MenuSub", () => {
     fireEvent.pointerMove(screen.getByRole("menuitem", { name: "Antworten" }), mouse);
 
     expect(screen.queryByRole("menu", { name: "Verschieben nach …" })).toBeNull();
+  });
+});
+
+const MailList = ({ onOpen }: { onOpen: () => void }) => (
+  <>
+    <MenuRoot>
+      <MenuTrigger>Sortieren</MenuTrigger>
+      <MenuContent>
+        <MenuItem onSelect={() => undefined}>Neueste zuerst</MenuItem>
+      </MenuContent>
+    </MenuRoot>
+    <button type="button" onClick={onOpen}>
+      Angebot Heizung
+    </button>
+  </>
+);
+
+/** Radix listens for a press outside from the next task on. */
+const opened = async () => {
+  fireEvent.pointerDown(screen.getByText("Sortieren"), mouse);
+  await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+  expect(screen.queryByRole("menu")).not.toBeNull();
+};
+
+describe("MenuContent", () => {
+  it("only closes on a tap beside it: what lies there does not act", async () => {
+    const onOpen = vi.fn();
+    render(<MailList onOpen={onOpen} />);
+    await opened();
+    const mail = screen.getByText("Angebot Heizung");
+
+    fireEvent.pointerDown(mail, { pointerType: "touch", button: 0 });
+    fireEvent.click(mail);
+
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(onOpen).not.toHaveBeenCalled();
+    // The next tap is an ordinary one again.
+    fireEvent.pointerDown(mail, { pointerType: "touch", button: 0 });
+    fireEvent.click(mail);
+    expect(onOpen).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the click that follows a press beside it without a click (a swipe)", async () => {
+    const onOpen = vi.fn();
+    render(<MailList onOpen={onOpen} />);
+    await opened();
+    const mail = screen.getByText("Angebot Heizung");
+
+    fireEvent.pointerDown(mail, { pointerType: "touch", button: 0 });
+    fireEvent.pointerCancel(mail, { pointerType: "touch" });
+    // Enter on the focused row clicks without a pointer.
+    fireEvent.keyDown(mail, { key: "Enter" });
+    fireEvent.click(mail);
+
+    expect(onOpen).toHaveBeenCalledOnce();
   });
 });
