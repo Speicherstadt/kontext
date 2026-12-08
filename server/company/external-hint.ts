@@ -121,7 +121,8 @@ export const externalHintRoutes = ({ externalHint }: CompanyDeps) => {
   /** One domain more, from the warning about a lookalike domain. */
   app.post("/trusted", async (c) => {
     const body = await bodyOf(c, trustSchema);
-    const domain = normalDomain(body?.domain ?? "");
+    if (!body) return bad("Angaben unvollständig.");
+    const domain = normalDomain(body.domain);
     if (!isDomain(domain)) return bad(`Keine Domain: ${domain}`);
     await externalHint.trust(domain);
     return c.json({ trusted: (await externalHint.read()).trusted });

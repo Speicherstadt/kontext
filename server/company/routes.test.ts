@@ -550,6 +550,8 @@ describe("Firmenverwaltung", () => {
     expect((await chef.send("POST", "/external-hint/trusted", { domain: "kein" })).status).toBe(
       400,
     );
+    const empty = await chef.send("POST", "/external-hint/trusted", {});
+    expect(await empty.json()).toEqual({ error: "Angaben unvollständig." });
     expect(
       (await chef.send("PUT", "/external-hint/trusted", { domains: ["a.de", "kein"] })).status,
     ).toBe(400);
