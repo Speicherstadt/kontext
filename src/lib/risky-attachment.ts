@@ -1,0 +1,130 @@
+/**
+ * Whether an attachment is the kind malware comes as: a program, a disk image, an HTML form,
+ * Office with macros, a name that lies about what the file is, or a ZIP file with any of that
+ * inside or a password on it. Only a warning: Kontext blocks nothing (a supplier's installer
+ * must still arrive); blocking and virus scanning belong on the mail server.
+ *
+ * The extensions are those marked BAD in Stalwart's spam filter, so that both mean the same:
+ * stalwartlabs/spam-filter v3.0.5, lists/file_extensions.txt. Stalwart only adds 2 points for
+ * one (MIME_BAD_EXTENSION, lists/scores.txt), so such a mail still lands in the inbox.
+ */
+import { extensionOf } from "./attachment-kind";
+import { listZip } from "./zip-listing";
+
+export type RiskReason =
+  | "program"
+  | "macro"
+  | "webpage"
+  | "diskImage"
+  | "disguised"
+  | "hiddenDirection"
+  | "typeMismatch"
+  | "encryptedArchive"
+  | "riskyInArchive"
+  | "archiveInArchive"
+  | "unreadableArchive";
+
+const words = (list: string) => new Set(list.trim().split(/\s+/));
+
+/** Stalwart's BAD list without the groups below: programs, scripts, shortcuts, installers. */
+const PROGRAMS = words(`
+  bat chm com exe hta jar lnk scr ace arj asx cab sfx vst vss ade adp cmd cpl ins isp js jse
+  lib mde msc msi msp mst nsh pif sct shb sys vb vbe vbs vxd wsc wsh app asp bas cnt csh
+  diagcab fxp gadget grp hlp hpj inf its jnlp ksh mad maf mag mam maq mar mas mat mau mav maw
+  mcf mda mdb mdt mdw mdz msh msh1 msh2 mshxml msh1xml msh2xml msu ops osd pcd pl plg prf prg
+  printerexport ps1 ps1xml ps2 ps2xml psc1 psc2 psd1 psdm1 pst reg scf shs theme url vbp
+  vsmacros vsw webpnp website ws xbap xll xnk
+`);
+const MACROS = words("docm xlsm pptm");
+const WEBPAGES = words("htm html shtm shtml");
+const DISK_IMAGES = words("iso");
+
+/** Archives (Stalwart's AR, plus 7z, gz and tar): one inside a ZIP hides what it holds. */
+const ARCHIVES = words("ace arj cab 7x alz bz2 egg lz rar xz zip 7z gz tgz tar");
+
+/** What a disguised program pretends to be: "rechnung.pdf.exe". */
+const DOCUMENTS = words(`
+  pdf doc docx xls xlsx ppt pptx odt ods odp rtf txt csv jpg jpeg png gif tif tiff heic mp3
+  mp4 mov wav zip
+`);
+
+/** The types Stalwart expects for these extensions (file_extensions.txt). */
+const KNOWN_TYPES: Record<string, string[]> = {
+  pdf: ["application/pdf", "application/x-pdf"],
+  txt: ["text/plain", "message/disposition-notification", "text/rfc822-headers"],
+};
+
+/**
+ * Controls that change the direction of text: "Rechnung‮fdp.exe" shows as
+ * "Rechnungexe.pdf". U+061C, U+200E/F, U+202A–U+202E, U+2066–U+2069 (Unicode UAX #9).
+ */
+const DIRECTION_CONTROLS = /[؜‎‏‪-‮⁦-⁩]/;
+
+/**
+ * A name to show: each direction control as "⟨U+202E⟩", so the name reads as it is stored and
+ * not as the sender wants it seen ("Rechnung⟨U+202E⟩fdp.exe", not "Rechnungexe.pdf").
+ */
+export const shownName = (name: string): string =>
+  name.replace(
+    new RegExp(DIRECTION_CONTROLS.source, "g"),
+    (char) => `⟨U+${char.charCodeAt(0).toString(16).toUpperCase().padStart(4, "0")}⟩`,
+  );
+
+const OCTETS = "application/octet-stream";
+
+const baseType = (type: string) => (type.split(";")[0] ?? "").trim().toLowerCase();
+
+const badExtension = (extension: string): RiskReason | null => {
+  if (MACROS.has(extension)) return "macro";
+  if (WEBPAGES.has(extension)) return "webpage";
+  if (DISK_IMAGES.has(extension)) return "diskImage";
+  return PROGRAMS.has(extension) ? "program" : null;
+};
+
+/**
+ * The name as Windows saves it: dots and spaces at the end are dropped (Win32 naming rules), so
+ * "setup.exe." lands as "setup.exe".
+ */
+const savedName = (name: string) => name.replace(/[. ]+$/, "");
+
+/** The extension of the last part of a path inside an archive, as Windows saves it. */
+const extensionOfPath = (path: string) => extensionOf(savedName(path.split("/").pop() ?? ""));
+
+/** What a file's name alone gives away. */
+const nameRisk = (name: string): RiskReason | null => {
+  if (DIRECTION_CONTROLS.test(name)) return "hiddenDirection";
+  const base = savedName(name.split("/").pop() ?? "");
+  const reason = badExtension(extensionOf(base));
+  if (!reason) return null;
+  const inner = extensionOf(base.slice(0, base.lastIndexOf(".")));
+  return DOCUMENTS.has(inner) ? "disguised" : reason;
+};
+
+/** The risk an attachment's name and type show, without reading it. */
+export const fileRisk = (type: string, name: string | null): RiskReason | null => {
+  if (!name) return null;
+  const known = KNOWN_TYPES[extensionOf(savedName(name))];
+  const base = baseType(type);
+  if (known && base !== OCTETS && !known.includes(base)) return "typeMismatch";
+  return nameRisk(name);
+};
+
+/** Larger archives are not fetched just to look inside; they get no warning. */
+export const ZIP_CHECK_LIMIT = 25 * 1024 * 1024;
+
+const ZIP_TYPES = new Set(["application/zip", "application/x-zip-compressed"]);
+
+export const needsZipCheck = (type: string, name: string | null, size: number): boolean =>
+  (ZIP_TYPES.has(baseType(type)) || extensionOf(savedName(name ?? "")) === "zip") &&
+  size <= ZIP_CHECK_LIMIT;
+
+/** The risk of what a ZIP file holds: a password, a risky file, another archive. */
+export const zipRisk = (bytes: Uint8Array): RiskReason | null => {
+  const listing = listZip(bytes);
+  if (!listing.ok) return "unreadableArchive";
+  const files = listing.entries.filter((entry) => !entry.name.endsWith("/"));
+  if (files.some((entry) => entry.encrypted)) return "encryptedArchive";
+  if (files.some((entry) => nameRisk(entry.name))) return "riskyInArchive";
+  if (files.some((entry) => ARCHIVES.has(extensionOfPath(entry.name)))) return "archiveInArchive";
+  return null;
+};

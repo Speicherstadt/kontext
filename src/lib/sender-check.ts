@@ -8,6 +8,8 @@
  * without one did not come in from outside: sent by a colleague, or brought over by a move.
  */
 import type { EmailAddress } from "@/model/jmap";
+import { asciiDomain } from "./external-hint";
+import { lookalikeOf } from "./lookalike";
 
 export type MethodResult = {
   /** "pass", "fail", "softfail", "neutral", "none", "temperror", "permerror", … */
@@ -113,31 +115,36 @@ export const fromSender = (
 };
 
 export type SenderWarning =
+  | { kind: "lookalike"; domain: string; resembles: string }
   | { kind: "ownDomain"; domain: string }
   | { kind: "notConfirmed"; domain: string }
   | { kind: "replyTo"; replyTo: string; from: string };
 
 /**
- * Warnings for a mail from outside, each only when something is off:
- * - it claims to come from the own company but was not confirmed for it;
- * - DMARC failed, or SPF failed hard without a DKIM signature that passed (a soft fail alone is
- *   common with forwarded mail and says too little);
- * - answers would go to another domain than the sender's (Reply-To), a pattern of invoice fraud.
+ * Absender- und Antwortadressen unter einer Domain, die einer geschützten nur ähnelt
+ * (lib/lookalike.ts), je Domain einmal und in ASCII-Form, in der ein Homoglyph auffällt („xn--…“).
  */
-export const senderWarnings = ({
-  check,
-  from,
-  replyTo,
-  ownDomains,
-}: {
-  check: SenderCheck | undefined;
-  from: EmailAddress | undefined;
-  replyTo: EmailAddress[] | null;
-  ownDomains: string[];
-}): SenderWarning[] => {
-  if (!check || !from) return [];
-  const domain = domainOf(from.email);
-  if (!domain) return [];
+const lookalikeWarnings = (addresses: EmailAddress[], shielded: string[]): SenderWarning[] =>
+  [...new Set(addresses.flatMap((address) => domainOf(address.email) ?? []))].flatMap((domain) => {
+    const resembles = lookalikeOf(domain, shielded);
+    return resembles ? [{ kind: "lookalike", domain: asciiDomain(domain), resembles }] : [];
+  });
+
+/**
+ * Was die Prüfung einer Mail von außen sagt, jeweils nur, wenn etwas nicht stimmt:
+ * - sie gibt sich als die eigene Firma aus, wurde dafür aber nicht bestätigt;
+ * - DMARC schlug fehl, oder SPF hart ohne bestandene DKIM-Signatur (ein Softfail allein ist bei
+ *   weitergeleiteter Mail häufig und sagt zu wenig);
+ * - Antworten gingen an eine andere Domain als die des Absenders (Reply-To), ein Muster des
+ *   Rechnungsbetrugs.
+ */
+const checkWarnings = (
+  check: SenderCheck,
+  from: EmailAddress,
+  domain: string,
+  replyTo: EmailAddress[] | null,
+  ownDomains: string[],
+): SenderWarning[] => {
   const warnings: SenderWarning[] = [];
   if (ownDomains.includes(domain)) {
     if (!isConfirmed(check, domain)) warnings.push({ kind: "ownDomain", domain });
@@ -152,4 +159,31 @@ export const senderWarnings = ({
   const other = replyTo?.find((address) => !aligned(domainOf(address.email), domain));
   if (other) warnings.push({ kind: "replyTo", replyTo: other.email, from: from.email });
   return warnings;
+};
+
+/**
+ * Warnungen zu einer Mail: Absender oder Reply-To unter einer Domain, die einer eigenen oder einer
+ * Partnerdomain ähnelt (`shielded`), bei jeder Mail, weil die Domain allein es verrät; und was die
+ * Prüfung sagt (`checkWarnings`), nur bei Mail, die von außen kam.
+ */
+export const senderWarnings = ({
+  check,
+  from,
+  replyTo,
+  ownDomains,
+  shielded,
+}: {
+  check: SenderCheck | undefined;
+  from: EmailAddress | undefined;
+  replyTo: EmailAddress[] | null;
+  ownDomains: string[];
+  /** Eigene und Partnerdomains (mail-core/external-hint.ts `shieldedDomains`). */
+  shielded: string[];
+}): SenderWarning[] => {
+  const domain = domainOf(from?.email);
+  if (!from || !domain) return [];
+  return [
+    ...lookalikeWarnings([from, ...(replyTo ?? [])], shielded),
+    ...(check ? checkWarnings(check, from, domain, replyTo, ownDomains) : []),
+  ];
 };

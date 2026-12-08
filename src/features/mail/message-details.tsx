@@ -20,6 +20,7 @@ import {
   senderWarnings,
 } from "@/lib/sender-check";
 import { parseSpamAi, stalwartSpamAi } from "@/lib/spam-ai";
+import { useShieldedDomains } from "@/mail-core/external-hint";
 import { m } from "@/paraglide/messages";
 import { useMailAccounts } from "./queries";
 import { spamAiDetails } from "./spam-ai-note";
@@ -30,27 +31,35 @@ const useOwnDomains = (): string[] => {
   return [...new Set(accounts.flatMap((account) => domainOf(account.name) ?? []))];
 };
 
-const warningText = (warning: SenderWarning): string =>
-  warning.kind === "ownDomain"
-    ? m.mail_warn_own_domain({ domain: warning.domain })
-    : warning.kind === "notConfirmed"
-      ? m.mail_warn_not_confirmed({ domain: warning.domain })
-      : m.mail_warn_reply_to({ replyTo: warning.replyTo, from: warning.from });
+const warningText = (warning: SenderWarning): string => {
+  switch (warning.kind) {
+    case "lookalike":
+      return m.mail_warn_lookalike({ domain: warning.domain, resembles: warning.resembles });
+    case "ownDomain":
+      return m.mail_warn_own_domain({ domain: warning.domain });
+    case "notConfirmed":
+      return m.mail_warn_not_confirmed({ domain: warning.domain });
+    case "replyTo":
+      return m.mail_warn_reply_to({ replyTo: warning.replyTo, from: warning.from });
+  }
+};
 
 export const SenderWarnings = ({ email }: { email: EmailDetail }) => {
   const ownDomains = useOwnDomains();
+  const shielded = useShieldedDomains();
   const warnings = senderWarnings({
     check: parseSenderCheck(email.authenticationResults),
     from: email.from?.[0],
     replyTo: email.replyTo,
     ownDomains,
+    shielded,
   });
   if (warnings.length === 0) return null;
   return (
     <div role="alert" className="flex flex-col gap-2">
       {warnings.map((warning) => (
         <p
-          key={warning.kind}
+          key={`${warning.kind}-${"domain" in warning ? warning.domain : ""}`}
           className="m-0 flex gap-2.5 rounded-lg border border-danger/40 bg-danger/10 px-3 py-2.5 text-[13px] leading-snug"
         >
           <ShieldAlert size={16} className="mt-px shrink-0 text-danger" aria-hidden="true" />

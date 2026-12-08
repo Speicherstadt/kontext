@@ -24,6 +24,7 @@ import { pairBox } from "./paired-box";
 import { giveKey } from "./pgp-key";
 import { buildingSitePng } from "./picture";
 import { printed, recordPrints } from "./printed";
+import { deliverRiskyMail, RISKY_EXE } from "./risky-mail";
 import { desktopContext, mailShown, phoneContext, shot, today } from "./screenshot-tools";
 import { en, enMatch } from "./ui-text";
 
@@ -439,6 +440,19 @@ test.describe("Screenshots @screenshots", () => {
     await page.getByRole("button", { name: en("mail_discard") }).click();
   });
 
+  test("Ähnliche Domain", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await login(page);
+    await page.getByRole("link", { name: "rechnung@" }).click();
+    await page
+      .getByRole("list", { name: en("mail_inbox") })
+      .getByText("Neue Bankverbindung ab Dezember")
+      .click();
+    await mailShown(page);
+    await expect(page.getByRole("alert")).toBeVisible();
+    await shot(page, "lookalike-domain");
+  });
+
   // Switched on for this page only (externalHintOn): the setting at the server stays as it is.
   test("Hinweis Extern", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -487,6 +501,29 @@ test.describe("Screenshots @screenshots", () => {
         .click();
       await expect(page.getByRole("dialog", { name: en("mail_link_open") })).toBeVisible();
       await shot(page, "link-warning");
+    } finally {
+      await removeMails("jonas", "jonas", [subject]);
+    }
+  });
+
+  test("Riskanter Anhang", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const subject = "Rechnung 2026-1187";
+    await deliverRiskyMail("jonas", subject);
+    try {
+      await login(page);
+      await page
+        .getByRole("list", { name: en("mail_inbox") })
+        .getByText(subject)
+        .click();
+      const attachments = page.getByRole("list", { name: en("mail_attachments") });
+      await expect(attachments).toContainText(en("mail_risky_disguised"));
+      await shot(page, "risky-attachment");
+      await attachments
+        .getByRole("button", { name: en("mail_download", { name: RISKY_EXE }) })
+        .click();
+      await expect(page.getByRole("dialog", { name: en("mail_risky_ask") })).toBeVisible();
+      await shot(page, "risky-attachment-ask");
     } finally {
       await removeMails("jonas", "jonas", [subject]);
     }

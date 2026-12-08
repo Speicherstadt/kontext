@@ -228,7 +228,13 @@ const MailContent = ({
       {pgp === "signed" ? <SignedNote accountId={accountId} email={email} /> : null}
       {smime === "signed" ? <SmimeSignedNote accountId={accountId} email={email} /> : null}
       <MailBody accountId={accountId} email={email} />
-      <Attachments accountId={accountId} parts={attachments} subject={email.subject} />
+      <Attachments
+        accountId={accountId}
+        parts={attachments}
+        subject={email.subject}
+        // Stalwart writes Authentication-Results only for mail from the internet (sender-check.ts).
+        fromOutside={Boolean(email.authenticationResults?.[0])}
+      />
     </>
   );
 };

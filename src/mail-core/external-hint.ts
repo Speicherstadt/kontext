@@ -3,6 +3,9 @@
  * per few minutes by every signed-in user, and changed by the Firmenverwaltung.
  */
 import { useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
+import { useSession } from "@/auth/session";
+import { domainOf } from "@/lib/sender-check";
 
 export type ExternalHint = {
   enabled: boolean;
@@ -50,4 +53,28 @@ export const useExternalHint = () =>
 export const useInsideDomains = (): string[] | null => {
   const { data } = useExternalHint();
   return data?.enabled ? [...data.domains, ...data.partners] : null;
+};
+
+/**
+ * Die Domains, gegen die ähnliche geprüft werden (src/lib/lookalike.ts): die der Konten in der
+ * JMAP-Sitzung (alle auf dem eigenen Server) und die eigenen und Partnerdomains der Firma, ob der
+ * Hinweis eingeschaltet ist oder nicht. Jede einmal.
+ */
+export const shieldedDomains = (
+  hint: Pick<ExternalHint, "domains" | "partners"> | null | undefined,
+  own: string[],
+): string[] => [...new Set([...own, ...(hint?.domains ?? []), ...(hint?.partners ?? [])])];
+
+/** Billig genug für jede Zeile der Liste: zwei gecachte Abfragen, einmal je Änderung gerechnet. */
+export const useShieldedDomains = (): string[] => {
+  const { data } = useExternalHint();
+  const { data: session } = useSession();
+  return useMemo(
+    () =>
+      shieldedDomains(
+        data,
+        Object.values(session?.accounts ?? {}).flatMap((account) => domainOf(account.name) ?? []),
+      ),
+    [data, session],
+  );
 };

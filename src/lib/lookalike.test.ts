@@ -1,0 +1,148 @@
+import { describe, expect, it } from "vitest";
+import { lookalikeOf, skeleton, unicodeDomain } from "./lookalike";
+
+const OWN = "weber-haustechnik.test";
+const PARTNER = "keller-elektro.de";
+const SHIELDED = [OWN, PARTNER];
+
+describe("skeleton", () => {
+  it("maps characters that look alike to the same letters (confusables.txt)", () => {
+    // Cyrillic е and о, Greek ο, digit 1 and |, fullwidth ａ, mathematical 𝐛.
+    expect(skeleton("wеber")).toBe(skeleton("weber"));
+    expect(skeleton("gооgle")).toBe(skeleton("google"));
+    expect(skeleton("micrοsoft")).toBe(skeleton("microsoft"));
+    expect(skeleton("paypa1")).toBe(skeleton("paypal"));
+    expect(skeleton("paypa|")).toBe(skeleton("paypal"));
+    expect(skeleton("ａmazon")).toBe(skeleton("amazon"));
+    expect(skeleton("𝐛ank")).toBe(skeleton("bank"));
+  });
+
+  it("takes rn for m and ignores case", () => {
+    expect(skeleton("rnüller")).toBe(skeleton("müller"));
+    expect(skeleton("WEBER")).toBe(skeleton("weber"));
+  });
+
+  it("takes a letter that looks like a capital M for m, too (Lisu ꓟ, confusables.txt: M)", () => {
+    expect(skeleton("ꓟayer")).toBe(skeleton("mayer"));
+  });
+
+  it("keeps letters apart that only differ by an accent", () => {
+    expect(skeleton("wéber")).not.toBe(skeleton("weber"));
+  });
+});
+
+describe("unicodeDomain", () => {
+  it("decodes IDN labels (RFC 3492)", () => {
+    expect(unicodeDomain("xn--mller-kva.de")).toBe("müller.de");
+    expect(unicodeDomain("XN--MLLER-KVA.DE")).toBe("müller.de");
+    expect(unicodeDomain("mail.xn--bcher-kva.example")).toBe("mail.bücher.example");
+  });
+
+  it("decodes what the browser encodes", () => {
+    for (const domain of ["wеber-haustechnik.test", "bäckerei-öztürk.de", "例え.jp"])
+      expect(unicodeDomain(new URL(`http://${domain}`).hostname)).toBe(domain);
+  });
+
+  it("leaves a broken label as it is", () => {
+    expect(unicodeDomain("xn--mller-kva!.de")).toBe("xn--mller-kva!.de");
+    expect(unicodeDomain("xn--.de")).toBe("xn--.de");
+  });
+});
+
+describe("lookalikeOf", () => {
+  it.each([
+    ["weber-haustechnlk.test", OWN],
+    ["weberhaustechnik.test", OWN],
+    ["weber-haustechnik-de.com", OWN],
+    ["weber-haustechnik.com", OWN],
+    ["weber-haustechnik-rechnung.de", OWN],
+    ["rechnung-weber-haustechnik.de", OWN],
+    ["weber-haustechnik.test.example.com", OWN],
+    ["wbeer-haustechnik.test", OWN],
+    ["weber-haustechnick.test", OWN],
+    ["keller-elektrо.de", PARTNER],
+    ["keller-elektro.com", PARTNER],
+    ["keler-elektro.de", PARTNER],
+    ["kellerelektro.de", PARTNER],
+  ])("%s resembles %s", (domain, shielded) => {
+    expect(lookalikeOf(domain, SHIELDED)).toBe(shielded);
+  });
+
+  it("finds homoglyphs, also in their ASCII form", () => {
+    // Cyrillic е (U+0435), as it arrives in a header: xn--wber-haustechnik-….
+    const cyrillic = new URL("http://wеber-haustechnik.test").hostname;
+    expect(cyrillic).toMatch(/^xn--/);
+    expect(lookalikeOf(cyrillic, SHIELDED)).toBe(OWN);
+    expect(lookalikeOf("wеber-haustechnik.test", SHIELDED)).toBe(OWN);
+    expect(lookalikeOf("weber-haustechn1k.test", SHIELDED)).toBe(OWN);
+    expect(lookalikeOf("rnueller.de", ["mueller.de"])).toBe("mueller.de");
+    expect(lookalikeOf("ꓟayer.de", ["mayer.de"])).toBe("mayer.de");
+  });
+
+  it("allows two changes from nine letters on, one below", () => {
+    expect(lookalikeOf("wbeer-haustechnlk.test", SHIELDED)).toBe(OWN);
+    expect(lookalikeOf("hofmann.de", ["hoffmann.de"])).toBe("hoffmann.de");
+    expect(lookalikeOf("hofman.de", ["hoffmann.de"])).toBeUndefined();
+    expect(lookalikeOf("wbeer-haustechnlkk.test", SHIELDED)).toBeUndefined();
+  });
+
+  it("allows two changes at exactly nine letters", () => {
+    // „schreiner“ hat neun Zeichen; „shreinr“ ist zwei Löschungen entfernt (c und e), von Hand gezählt.
+    expect(lookalikeOf("shreinr.de", ["schreiner.de"])).toBe("schreiner.de");
+    // „schreine“ hat acht Zeichen: dieselben zwei Löschungen sind eine zu viel.
+    expect(lookalikeOf("shrein.de", ["schreine.de"])).toBeUndefined();
+  });
+
+  it("finds a name that only differs by its hyphens, however many", () => {
+    // Drei Bindestriche weniger sind drei Änderungen, mehr als die Grenze von zwei.
+    const shielded = ["sanitaer-meier-und-soehne.de"];
+    expect(lookalikeOf("sanitaermeierundsoehne.de", shielded)).toBe(shielded[0]);
+    expect(lookalikeOf("sanitaer-meier-und-soehne.de", ["sanitaermeierundsoehne.de"])).toBe(
+      "sanitaermeierundsoehne.de",
+    );
+  });
+
+  it("counts a changed m as one change, though its skeleton is rn", () => {
+    // Ein m gestrichen, eingefügt oder ersetzt ist eine Änderung (Damerau-Levenshtein von Hand),
+    // wie das f in „hofmann.de“.
+    expect(lookalikeOf("hamer.de", ["hammer.de"])).toBe("hammer.de");
+    expect(lookalikeOf("sommmer.de", ["sommer.de"])).toBe("sommer.de");
+    expect(lookalikeOf("haxmer.de", ["hammer.de"])).toBe("hammer.de");
+    expect(lookalikeOf("hamer.de", ["hammmer.de"])).toBeUndefined();
+  });
+
+  it("says nothing about the shielded domains themselves and their subdomains", () => {
+    expect(lookalikeOf(OWN, SHIELDED)).toBeUndefined();
+    expect(lookalikeOf("mail.weber-haustechnik.test", SHIELDED)).toBeUndefined();
+    expect(lookalikeOf("WEBER-HAUSTECHNIK.TEST.", SHIELDED)).toBeUndefined();
+    expect(lookalikeOf("weber-haustechnik.test", ["mail.weber-haustechnik.test"])).toBeUndefined();
+  });
+
+  it("knows a shielded domain in its ASCII and its Unicode form", () => {
+    const ascii = new URL("http://müller-haustechnik.de").hostname;
+    expect(lookalikeOf(ascii, ["müller-haustechnik.de"])).toBeUndefined();
+    expect(lookalikeOf("müller-haustechnik.de", [ascii])).toBeUndefined();
+    expect(lookalikeOf("muller-haustechnik.de", [ascii])).toBe("müller-haustechnik.de");
+  });
+
+  it("leaves short names alone, and other names", () => {
+    expect(lookalikeOf("web.de", ["weber.de"])).toBeUndefined();
+    expect(lookalikeOf("weber.de", ["web.de"])).toBeUndefined();
+    expect(lookalikeOf("gmx.net", ["gmx.de"])).toBeUndefined();
+    expect(lookalikeOf("keller-bau.de", SHIELDED)).toBeUndefined();
+    expect(lookalikeOf("richter-sanitaer.test", SHIELDED)).toBeUndefined();
+    expect(lookalikeOf("gmail.com", SHIELDED)).toBeUndefined();
+    expect(lookalikeOf("weberhaus.de", SHIELDED)).toBeUndefined();
+  });
+
+  it("takes the name before a two-part ending", () => {
+    expect(lookalikeOf("weber-haustechnik.co.uk", SHIELDED)).toBe(OWN);
+    expect(lookalikeOf("shop.co.uk", ["shop.de"])).toBeUndefined();
+  });
+
+  it("says nothing without a domain or without shielded ones", () => {
+    expect(lookalikeOf("", SHIELDED)).toBeUndefined();
+    expect(lookalikeOf("localhost", SHIELDED)).toBeUndefined();
+    expect(lookalikeOf("weber-haustechnlk.test", [])).toBeUndefined();
+  });
+});

@@ -21,7 +21,9 @@
   /* Blue text on a blue tint (bg-accent/10, /15): the accent gives only 3.8:1 there. */
   --accent-ink: #1d58d4;
   --danger: #b91c1c;
-  --warn: #b45309;
+  /* Amber 800: "Extern" (text-warn on bg-warn/10, 15) keeps 4.5:1 even on a hovered or active row;
+     amber 700 gave 4.4:1 on white and 4.0:1 on hover. */
+  --warn: #92400e;
   --ok: #15803d;
   --note: #fefce8;
   --noteborder: #fde68a;

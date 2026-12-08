@@ -83,6 +83,7 @@ describe("fromSender", () => {
 
 describe("senderWarnings", () => {
   const ownDomains = ["weber-haustechnik.test"];
+  const shielded = [...ownDomains, "braun-steuer.de"];
   const from = (email: string) => ({ name: null, email });
 
   it("says nothing about an ordinary mail", () => {
@@ -92,6 +93,7 @@ describe("senderWarnings", () => {
         from: from("petra@keller-elektro.test"),
         replyTo: null,
         ownDomains,
+        shielded,
       }),
     ).toEqual([]);
   });
@@ -103,13 +105,14 @@ describe("senderWarnings", () => {
         from: from("no-reply@gmail.com"),
         replyTo: null,
         ownDomains,
+        shielded,
       }),
     ).toEqual([{ kind: "notConfirmed", domain: "gmail.com" }]);
   });
 
   it("warns on a hard SPF fail only without a passing DKIM signature", () => {
     const spfFail = { spf: { result: "fail", domain: "bank.test" } };
-    const args = { from: from("info@bank.test"), replyTo: null, ownDomains };
+    const args = { from: from("info@bank.test"), replyTo: null, ownDomains, shielded };
     expect(senderWarnings({ ...args, check: spfFail })).toHaveLength(1);
     expect(
       senderWarnings({
@@ -129,12 +132,17 @@ describe("senderWarnings", () => {
         from: from("jonas@weber-haustechnik.test"),
         replyTo: null,
         ownDomains,
+        shielded,
       }),
     ).toEqual([{ kind: "ownDomain", domain: "weber-haustechnik.test" }]);
   });
 
   it("warns when answers go to another domain, not to a sibling address", () => {
-    const args = { check: parseSenderCheck([allPass]), from: from("petra@keller-elektro.de") };
+    const args = {
+      check: parseSenderCheck([allPass]),
+      from: from("petra@keller-elektro.de"),
+      shielded,
+    };
     expect(
       senderWarnings({ ...args, replyTo: [from("buchhaltung@keller-elektro.de")], ownDomains }),
     ).toEqual([]);
@@ -152,7 +160,39 @@ describe("senderWarnings", () => {
         from: from("jonas@weber-haustechnik.test"),
         replyTo: [from("x@other.test")],
         ownDomains,
+        shielded,
       }),
     ).toEqual([]);
+  });
+
+  it("warns about a sender from a domain that looks like an own or a partner's", () => {
+    const fake = "kanzlei@braun-steuег.de"; // Cyrillic е and г
+    const ascii = `rechnung@${new URL("http://braun-steuег.de").hostname}`;
+    for (const check of [parseSenderCheck([allPass]), undefined])
+      expect(
+        senderWarnings({ check, from: from(ascii), replyTo: null, ownDomains, shielded }),
+      ).toEqual([{ kind: "lookalike", domain: ascii.split("@")[1], resembles: "braun-steuer.de" }]);
+    expect(
+      senderWarnings({ check: undefined, from: from(fake), replyTo: null, ownDomains, shielded }),
+    ).toEqual([{ kind: "lookalike", domain: ascii.split("@")[1], resembles: "braun-steuer.de" }]);
+  });
+
+  it("warns about answers to a lookalike domain, once per domain", () => {
+    expect(
+      senderWarnings({
+        check: parseSenderCheck([allPass]),
+        from: from("petra@keller-elektro.de"),
+        replyTo: [from("petra@braun-steuer-de.com"), from("kanzlei@braun-steuer-de.com")],
+        ownDomains,
+        shielded,
+      }),
+    ).toEqual([
+      { kind: "lookalike", domain: "braun-steuer-de.com", resembles: "braun-steuer.de" },
+      {
+        kind: "replyTo",
+        replyTo: "petra@braun-steuer-de.com",
+        from: "petra@keller-elektro.de",
+      },
+    ]);
   });
 });

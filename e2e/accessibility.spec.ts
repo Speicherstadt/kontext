@@ -98,3 +98,22 @@ for (const theme of ["light", "dark"] as const) {
     expect(await violations(page), "Rechtsklick-Menü eines Ordners").toEqual([]);
   });
 }
+
+/** A menu opened by a button ("Sortieren", the folder's "…") leaves the page as it was for axe. */
+for (const theme of ["light", "dark"] as const) {
+  test(`Ein Menü hinter einem Knopf hält WCAG 2.2 AA ein (${theme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await login(page);
+    await page.getByRole("button", { name: /^Sortierung:/ }).click();
+    await expect(page.getByRole("menuitemradio").first()).toBeVisible();
+    expect(await violations(page), "Sortieren").toEqual([]);
+
+    await page.keyboard.press("Escape");
+    await page
+      .getByRole("button", { name: /^Ordnermenü/ })
+      .first()
+      .click();
+    await expect(page.getByRole("menu")).toBeVisible();
+    expect(await violations(page), "Ordnermenü").toEqual([]);
+  });
+}

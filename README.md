@@ -63,7 +63,7 @@ In brief per area; the details are on the linked page of the [documentation](htt
 
 | Area | What Kontext does |
 |---|---|
-| ✉️ [Mail](https://kontext.email/mail.html) | Shared mailboxes like info@, assigning mails, deputies, rules and categories, search inside attachments, masked addresses |
+| ✉️ [Mail](https://kontext.email/mail.html) | Shared mailboxes like info@, assigning mails, deputies, rules and categories, search inside attachments, warnings about risky attachments, masked addresses |
 | 📅 [Calendar](https://kontext.email/calendar-contacts.html) | Team calendars, answering invitations with one click, “Who's free?”, booking rooms and equipment, a video meeting per appointment |
 | 👥 [Contacts](https://kontext.email/calendar-contacts.html#kontakte) | The customer at a glance: latest mails, next appointments, open tasks and calls |
 | ✅ [Tasks](https://kontext.email/tasks.html) | List or Kanban board per mailbox, with priorities, from a mail, chat, appointment or missed call |

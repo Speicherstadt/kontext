@@ -27,8 +27,11 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 vi.mock("@/components/use-media-query", () => ({ useMediaQuery: () => false }));
 vi.mock("../categories/queries", () => ({ useCategoryMap: () => ({}) }));
-const hint = vi.hoisted(() => ({ inside: null as string[] | null }));
-vi.mock("@/mail-core/external-hint", () => ({ useInsideDomains: () => hint.inside }));
+const hint = vi.hoisted(() => ({ inside: null as string[] | null, shielded: [] as string[] }));
+vi.mock("@/mail-core/external-hint", () => ({
+  useInsideDomains: () => hint.inside,
+  useShieldedDomains: () => hint.shielded,
+}));
 vi.mock("../tasks/queries", () => ({ useTasks: () => ({ tasks: [] }) }));
 vi.mock("@/mail-core/opened-mails", () => ({
   useShownSubject: (email: { subject: string | null }) => email.subject,
@@ -165,8 +168,13 @@ describe("MessageRow swiped on the phone", () => {
 describe("MessageRow from outside the company", () => {
   afterEach(() => {
     hint.inside = null;
+    hint.shielded = [];
   });
   const outside = { ...mail(), from: [{ name: "Kunde", email: "kunde@example.test" }] };
+  const lookalike = {
+    ...mail(),
+    from: [{ name: "Buchhaltung", email: "b@weber-haustechnlk.test" }],
+  };
 
   it("carries the mark „Extern“ while the hint is on", () => {
     hint.inside = ["weber-haustechnik.test"];
@@ -182,6 +190,22 @@ describe("MessageRow from outside the company", () => {
     hint.inside = null;
     render(<Row email={outside} />);
     expect(screen.queryByText("Extern")).toBeNull();
+  });
+
+  it("carries the red mark „Ähnliche Domain“ instead, also while the hint is off", () => {
+    hint.shielded = ["weber-haustechnik.test"];
+    render(<Row email={lookalike} />);
+    expect(screen.getByText("Ähnliche Domain").title).toBe(
+      "Sieht aus wie weber-haustechnik.test, gehört aber jemand anderem",
+    );
+    cleanup();
+    hint.inside = ["weber-haustechnik.test"];
+    render(<Row email={lookalike} />);
+    expect(screen.getByText("Ähnliche Domain")).toBeTruthy();
+    expect(screen.queryByText("Extern")).toBeNull();
+    cleanup();
+    render(<Row email={outside} />);
+    expect(screen.queryByText("Ähnliche Domain")).toBeNull();
   });
 });
 
