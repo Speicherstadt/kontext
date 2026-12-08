@@ -76,21 +76,23 @@ const shownAddress = (text: string): URL | null => {
   return parse(`http://${shown}`);
 };
 
-const bare = (host: string) => host.replace(/\.$/, "");
+const bare = (host: string) => host.replace(/\.$/, "").replace(/^www\./, "");
 
 const isIp = (host: string) => host.startsWith("[") || /^\d+\.\d+\.\d+\.\d+$/.test(host);
 
 /**
- * The same registered domain ("news.firma.de" and "shop.firma.de"), estimated as for lookalike
+ * The same host, with or without "www.", one below the other ("banking.sparkasse.de"), or the
+ * same registered domain ("news.firma.de" and "shop.firma.de"), estimated as for lookalike
  * domains, so both checks mean the same by "the same domain"; Stalwart tags `PHISHING` only then
- * as well (`sld_or_default` in crates/spam-filter/src/analysis/html.rs). IP addresses and hosts
- * of one label: the same, or one below the other.
+ * as well (`sld_or_default` in crates/spam-filter/src/analysis/html.rs). The host comparison
+ * stays, as the estimate takes "www.gov.uk" for a name of its own under "gov.uk". IP addresses
+ * have no registered domain, so "10.0.3.4" is not "192.168.3.4".
  */
 const sameSite = (a: string, b: string): boolean => {
   const [first, second] = [bare(a), bare(b)];
   const domainOf = (host: string) => (isIp(host) ? undefined : registered(host)?.domain);
-  const [mine, theirs] = [domainOf(first), domainOf(second)];
-  return mine && theirs ? mine === theirs : aligned(first, second);
+  const mine = domainOf(first);
+  return aligned(first, second) || (mine !== undefined && mine === domainOf(second));
 };
 
 const warningFor = (url: URL, text: string, safe: boolean): LinkWarning | null => {
