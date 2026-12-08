@@ -540,9 +540,11 @@ test.describe("Prüfung des Absenders", () => {
     await expect(page.getByRole("region", { name: "Details der Mail" })).toHaveCount(0);
   });
 
-  test("nennt in der Schnellantwort die Reply-To-Adresse statt des Namens @phone", async ({
-    page,
-  }) => {
+  /**
+   * Die Schnellantwort unter der Warnung nennt die lange Reply-To-Adresse statt des Namens. Sie
+   * sprengt den Knopf nicht.
+   */
+  const quickReplyNamesReplyTo = async (page: Page) => {
     const subject = unique("Zahlungsavis");
     await deliverMail({
       from: "petra@keller-elektro.test",
@@ -556,13 +558,29 @@ test.describe("Prüfung des Absenders", () => {
     await expect(page.getByRole("alert")).toBeVisible();
     const reply = page.getByRole("link", { name: /^Antworten an / });
     await expect(reply).toHaveText(
-      "Antworten an buchhaltung.rechnungseingang@konto-wechsel.example …",
+      "Antworten an buchhaltung.rechnungseingang@konto-wechsel.example",
     );
-    // Die lange Adresse sprengt den Knopf nicht; wird es eng, kürzt nur der Teil vor dem @.
     const box = (await reply.boundingBox())!;
     expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
-    const domain = (await reply.getByText("@konto-wechsel.example").boundingBox())!;
-    expect(domain.x + domain.width).toBeLessThanOrEqual(box.x + box.width);
+    // Der Knopf hat die ganze Reihe: Die Domain steht ganz, gekürzt wird höchstens vor dem @.
+    const domain = reply.getByText("konto-wechsel.example").locator("..");
+    expect(await domain.evaluate((part) => part.scrollWidth <= part.clientWidth)).toBe(true);
+    return reply;
+  };
+
+  test("nennt in der Schnellantwort die Reply-To-Adresse statt des Namens", async ({ page }) => {
+    const reply = await quickReplyNamesReplyTo(page);
+    // „Allen antworten“ und „Weiterleiten“ stehen zusammen in der Reihe darunter.
+    const row = reply.locator("xpath=ancestor::div[1]");
+    const all = (await row.getByRole("link", { name: "Allen antworten" }).boundingBox())!;
+    const forward = (await row.getByRole("link", { name: "Weiterleiten" }).boundingBox())!;
+    expect(forward.y).toBe(all.y);
+  });
+
+  test("nennt in der Schnellantwort die Reply-To-Adresse, auch am Handy @phone", async ({
+    page,
+  }) => {
+    await quickReplyNamesReplyTo(page);
   });
 
   const lineOf = (page: Page, subject: string) =>

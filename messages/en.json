@@ -156,6 +156,7 @@
   "mail_warn_reply_to": "Replies go to {replyTo}, not to the sender {from}. Check this before sharing invoices or bank details.",
   "mail_reply": "Reply",
   "mail_reply_to": "Reply to {name} …",
+  "mail_reply_to_address": "Reply to {address}",
   "mail_reply_all": "Reply all",
   "mail_forward": "Forward",
   "mail_forward_eml": "Forward as attachment",

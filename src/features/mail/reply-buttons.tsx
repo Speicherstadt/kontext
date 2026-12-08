@@ -9,20 +9,22 @@ import { m } from "@/paraglide/messages";
 import { useSenderWarnings } from "./message-details";
 
 /**
- * Die Adresse im Text von „Antworten an {name} …“. Wird es eng (Handy), kürzt zuerst der Teil vor
- * dem @ bis auf den ersten Buchstaben, dann die Domain von vorn: Ihr Ende, die registrierte Domain,
- * an der man das Ziel erkennt, bleibt stehen. Im DOM steht die volle Adresse, auch für Screenreader.
+ * „Antworten an {address}“ mit der Adresse in eigenen Teilen, denn Paraglide liefert nur Text: Der
+ * Platzhalter teilt ihn. Wird es eng (Handy), kürzt zuerst der Teil vor dem @ bis auf den ersten
+ * Buchstaben, dann die Domain von vorn; ihr Ende, die registrierte Domain, und das @ bleiben stehen.
+ * Im DOM steht die volle Adresse, auch für Screenreader.
  */
 const ReplyToAddress = ({ address }: { address: string }) => {
-  const [before, after] = m.mail_reply_to({ name: "\u0000" }).split("\u0000");
+  const [before, after] = m.mail_reply_to_address({ address: "\u0000" }).split("\u0000");
   const at = address.lastIndexOf("@");
   return (
     <span className="flex min-w-0 whitespace-pre">
       <span className="shrink-0">{before}</span>
       <span className="min-w-[2ch] shrink-[1000] truncate">{address.slice(0, at)}</span>
-      {/* rtl: Gekürzt wird links; bdi hält die Adresse selbst in ihrer Reihenfolge. */}
+      <span className="shrink-0">@</span>
+      {/* rtl: Gekürzt wird links; bdi hält die Domain selbst in ihrer Reihenfolge. */}
       <span dir="rtl" className="min-w-0 truncate">
-        <bdi dir="ltr">{address.slice(at)}</bdi>
+        <bdi dir="ltr">{address.slice(at + 1)}</bdi>
       </span>
       <span className="shrink-0">{after}</span>
     </span>
@@ -41,8 +43,11 @@ const QuickReply = ({ accountId, email }: { accountId: string; email: EmailDetai
       asChild
       variant="outline"
       className={cn(
-        "h-10 min-w-0 basis-full justify-start rounded-[10px] font-normal sm:min-w-[200px] sm:flex-1 sm:basis-auto",
-        warned ? "border-danger/40 text-danger" : "text-muted",
+        "h-10 min-w-0 basis-full justify-start rounded-[10px] font-normal",
+        // Unter einer Warnung die ganze Reihe, damit die Adresse ganz zu lesen ist.
+        warned
+          ? "border-danger/40 text-danger"
+          : "text-muted sm:min-w-[200px] sm:flex-1 sm:basis-0",
       )}
       title={m.mail_reply()}
       shortcut="reply"
