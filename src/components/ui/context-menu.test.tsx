@@ -214,6 +214,35 @@ describe("ContextMenu", () => {
     expect(screen.queryByRole("menu")).toBeNull();
   });
 
+  it("leaves the browser's menu on text marked across several rows, whichever end the click hits", () => {
+    const at = { clientX: 40, clientY: 40 };
+    render(
+      <>
+        {["Bin im Bad oben", "Aufmaß dazu", "Freitag gibt es Kuchen"].map((text) => (
+          <ContextMenu key={text} label={text} menu={<MenuItem>Löschen</MenuItem>}>
+            <div>
+              <p>{text}</p>
+            </div>
+          </ContextMenu>
+        ))}
+      </>,
+    );
+    const first = screen.getByText("Bin im Bad oben");
+    const second = screen.getByText("Aufmaß dazu");
+    const third = screen.getByText("Freitag gibt es Kuchen");
+    // Dragged downwards from the first message into the second: the click on the second copies.
+    window.getSelection()?.setBaseAndExtent(first, 0, second, 1);
+    expect(fireEvent.contextMenu(second, at)).toBe(true);
+    // Dragged upwards from the second into the first: the click on the first copies.
+    window.getSelection()?.setBaseAndExtent(second, 1, first, 0);
+    expect(fireEvent.contextMenu(first, at)).toBe(true);
+    expect(screen.queryByRole("menu")).toBeNull();
+    // A message outside what is marked still has its menu.
+    expect(fireEvent.contextMenu(third, at)).toBe(false);
+    expect(screen.getByRole("menu", { name: "Freitag gibt es Kuchen" })).toBeTruthy();
+    window.getSelection()?.removeAllRanges();
+  });
+
   it("keeps the keys inside the menu from the page's shortcuts", () => {
     // "e" archives the mail open on the right; the menu belongs to another row.
     const archiveOpenMail = vi.fn();
