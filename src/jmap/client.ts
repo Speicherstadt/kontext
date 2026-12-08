@@ -84,22 +84,6 @@ export const basicAuth = ({ username, password }: Credentials): string =>
  * crates/jmap-proto/src/error/request.rs `RequestLimitError::ConcurrentRequest`). Nothing was
  * done, so asking again a moment later is safe - also for a method that changes something.
  */
-/** Up to `length` bytes from the start of a response's body; the rest is not read. */
-const readHead = async (response: Response, length: number): Promise<Uint8Array> => {
-  const head = new Uint8Array(length);
-  let filled = 0;
-  const reader = response.body?.getReader();
-  while (reader && filled < length) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    const take = value.subarray(0, length - filled);
-    head.set(take, filled);
-    filled += take.length;
-  }
-  await reader?.cancel();
-  return head.subarray(0, filled);
-};
-
 export const isConcurrencyLimit = async (response: Response): Promise<boolean> => {
   if (response.status !== 400) return false;
   const body = (await response
@@ -124,6 +108,22 @@ type ClientOptions = {
   onUnauthorized?: () => void;
   fetch?: typeof fetch;
   wait?: (ms: number) => Promise<unknown>;
+};
+
+/** Up to `length` bytes from the start of a response's body; the rest is not read. */
+const readHead = async (response: Response, length: number): Promise<Uint8Array> => {
+  const head = new Uint8Array(length);
+  let filled = 0;
+  const reader = response.body?.getReader();
+  while (reader && filled < length) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    const take = value.subarray(0, length - filled);
+    head.set(take, filled);
+    filled += take.length;
+  }
+  await reader?.cancel();
+  return head.subarray(0, filled);
 };
 
 /** Downloads of blobs (RFC 8620 §6.2) for one client. */
