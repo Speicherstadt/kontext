@@ -130,7 +130,8 @@ export const ContextMenu = ({ menu, label, children, keep }: Props) => {
     markedBefore.current = right ? marksText(event.currentTarget) : null;
   };
   const open = (event: MouseEvent<HTMLElement>) => {
-    const before = markedBefore.current;
+    // Keys press no button: what a Ctrl+click without a menu (a new tab off the Mac) left is old.
+    const before = isFromKeyboard(event) ? null : markedBefore.current;
     markedBefore.current = null;
     if (!menu || leftToBrowser(event, before ?? marksText(event.currentTarget), keep)) return;
     event.preventDefault();
