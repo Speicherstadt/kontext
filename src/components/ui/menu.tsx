@@ -4,9 +4,9 @@ import { type ComponentProps, type ReactNode, useEffect } from "react";
 import { cn } from "@/lib/cn";
 
 /**
- * Not modal: a modal menu hides the rest of the page with aria-hidden while its links stay
- * focusable (axe: aria-hidden-focus). Escape closes it and puts the focus back on the button; a
- * click or tap outside only closes it (`OnlyClose`).
+ * Nicht modal: Ein modales Menü versteckt den Rest der Seite mit aria-hidden, deren Links aber
+ * fokussierbar bleiben (axe: aria-hidden-focus). Escape schließt es und gibt den Fokus an den
+ * Knopf zurück; ein Klick oder Tipp daneben schließt es nur (`OnlyClose`).
  */
 export const MenuRoot = ({ modal = false, ...props }: ComponentProps<typeof Menu.Root>) => (
   <Menu.Root modal={modal} {...props} />
@@ -19,11 +19,11 @@ const itemClass =
   "flex h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 outline-none data-[highlighted]:bg-hover";
 
 /**
- * While a menu is open, a click or tap beside it only closes it, as a modal menu would: the mail
- * under the finger does not open. Radix closes a menu that is not modal on the press and lets the
- * click through; the click after a press outside every menu is dropped here, before the page sees
- * it. A press that ends without a click (a swipe) leaves nothing behind: the next press or key
- * clears it.
+ * Solange ein Menü offen ist, schließt ein Klick oder Tipp daneben es nur, wie bei einem
+ * modalen Menü: Die Mail unter dem Finger öffnet nicht. Radix schließt ein nicht modales Menü
+ * beim Drücken und lässt den Klick durch; den Klick nach einem Druck außerhalb jedes Menüs
+ * verwirft dies hier, bevor die Seite ihn sieht. Ein Druck ohne Klick (ein Wischen) lässt
+ * nichts zurück: Der nächste Druck oder die nächste Taste räumt auf.
  */
 const OnlyClose = () => {
   useEffect(() => {
@@ -39,17 +39,17 @@ const OnlyClose = () => {
       window.removeEventListener("keydown", clear, true);
     };
     const press = (event: PointerEvent) => {
-      if (event.button > 0) return; // a right-click on the next row opens its own menu
+      if (event.button > 0) return; // ein Rechtsklick auf die nächste Zeile öffnet deren Menü
       if (event.target instanceof Element && event.target.closest('[role="menu"]')) return;
       clear();
-      // Added while this press is dispatched, the listeners wait for what comes after it.
+      // Während dieser Druck läuft angemeldet, warten die Listener auf das, was danach kommt.
       window.addEventListener("click", drop, true);
       window.addEventListener("pointerdown", clear, true);
       window.addEventListener("pointercancel", clear, true);
       window.addEventListener("keydown", clear, true);
     };
     window.addEventListener("pointerdown", press, true);
-    // The menu is gone with the press; what the press set up stays until its click.
+    // Das Menü geht mit dem Druck; was der Druck angelegt hat, bleibt bis zu seinem Klick.
     return () => window.removeEventListener("pointerdown", press, true);
   }, []);
   return null;

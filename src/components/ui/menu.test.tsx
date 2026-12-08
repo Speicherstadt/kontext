@@ -75,7 +75,7 @@ const MailList = ({ onOpen, onPick }: { onOpen: () => void; onPick?: () => void 
   </>
 );
 
-/** Radix listens for a press outside from the next task on. */
+/** Radix hört erst ab der nächsten Task auf einen Druck daneben. */
 const opened = async () => {
   fireEvent.pointerDown(screen.getByText("Sortieren"), mouse);
   await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
@@ -94,7 +94,7 @@ describe("MenuContent", () => {
 
     expect(screen.queryByRole("menu")).toBeNull();
     expect(onOpen).not.toHaveBeenCalled();
-    // The next tap is an ordinary one again.
+    // Der nächste Tipp ist wieder ein gewöhnlicher.
     fireEvent.pointerDown(mail, { pointerType: "touch", button: 0 });
     fireEvent.click(mail);
     expect(onOpen).toHaveBeenCalledOnce();
@@ -108,7 +108,7 @@ describe("MenuContent", () => {
 
     fireEvent.pointerDown(mail, { pointerType: "touch", button: 0 });
     fireEvent.pointerCancel(mail, { pointerType: "touch" });
-    // Enter on the focused row clicks without a pointer.
+    // Enter auf der fokussierten Zeile klickt ohne Zeiger.
     fireEvent.keyDown(mail, { key: "Enter" });
     fireEvent.click(mail);
 
@@ -133,7 +133,8 @@ describe("MenuContent", () => {
     await opened();
     const mail = screen.getByText("Angebot Heizung");
 
-    // The mouse went down beside the menu and up outside the window: no click, no pointercancel.
+    // Die Maus ging neben dem Menü runter und außerhalb des Fensters hoch:
+    // kein Klick, kein pointercancel.
     fireEvent.pointerDown(mail, mouse);
     expect(screen.queryByRole("menu")).toBeNull();
     fireEvent.pointerDown(mail, mouse);
@@ -148,7 +149,8 @@ describe("MenuContent", () => {
     await opened();
     const mail = screen.getByText("Angebot Heizung");
 
-    // The mouse went down beside the menu and up outside the window: no click, no pointercancel.
+    // Die Maus ging neben dem Menü runter und außerhalb des Fensters hoch:
+    // kein Klick, kein pointercancel.
     fireEvent.pointerDown(mail, mouse);
     fireEvent.keyDown(mail, { key: "Enter" });
     fireEvent.click(mail);

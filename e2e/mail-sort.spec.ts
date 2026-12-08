@@ -154,8 +154,9 @@ test.describe("Mailliste sortieren am Handy @phone", () => {
 });
 
 /**
- * A click or tap beside the open menu only closes it: the mail under it does not open. The
- * subject's start lies left of the menu, which opens to the left from the button's right edge.
+ * Ein Klick oder Tipp neben das offene Menü schließt es nur: Die Mail darunter öffnet nicht.
+ * Der Anfang des Betreffs liegt links vom Menü, das von der rechten Kante des Knopfs nach links
+ * aufgeht.
  */
 const besideTheMenu = async (page: Page, press: (subject: Locator) => Promise<void>) => {
   const name = unique("Daneben");
@@ -171,7 +172,7 @@ const besideTheMenu = async (page: Page, press: (subject: Locator) => Promise<vo
     await expect(page.getByRole("menu")).toHaveCount(0);
     await expect(page).not.toHaveURL(/email=/);
 
-    // The next one opens the mail as always.
+    // Der nächste öffnet die Mail wie immer.
     await press(subject);
     await expect(page).toHaveURL(/email=/);
   } finally {

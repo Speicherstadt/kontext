@@ -126,8 +126,8 @@ for (const theme of ["light", "dark"] as const) {
 }
 
 /**
- * A menu opened by a button ("Sortieren", the folder's "…", the account menu, "Wiedervorlage" and
- * "…" of the open mail) leaves the page as it was for axe.
+ * Ein Menü hinter einem Knopf („Sortieren“, „…“ des Ordners, das Benutzermenü, „Wiedervorlage“ und
+ * „…“ der offenen Mail) lässt die Seite für axe, wie sie war.
  */
 for (const theme of ["light", "dark"] as const) {
   test(`Ein Menü hinter einem Knopf hält WCAG 2.2 AA ein (${theme})`, async ({ page }) => {
