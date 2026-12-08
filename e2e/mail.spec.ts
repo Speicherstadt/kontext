@@ -583,6 +583,27 @@ test.describe("Prüfung des Absenders", () => {
     await quickReplyNamesReplyTo(page);
   });
 
+  test("lässt einen langen Namen ohne Warnung nicht aus der Schnellantwort laufen", async ({
+    page,
+  }) => {
+    // Bei 1024 px bleiben dem Knopf neben „Allen antworten“ und „Weiterleiten“ rund 220 px.
+    await page.setViewportSize({ width: 1024, height: 900 });
+    const subject = unique("Entwurf Jahresabschluss");
+    await deliverMail({
+      from: "kanzlei@braun-steuer.test",
+      fromName: "Steuerberatungsgesellschaft Braun mbH",
+      to: address("jonas"),
+      subject,
+      body: "Anbei der Entwurf des Jahresabschlusses.",
+    });
+    await open(page, subject);
+    await expect(page.getByRole("alert")).toHaveCount(0);
+    const reply = page.getByRole("link", { name: "Antworten an Steuerberatungsgesellschaft …" });
+    await expect(reply).toBeVisible();
+    // Der Text bleibt im Knopf und läuft nicht über „Allen antworten“.
+    expect(await reply.evaluate((button) => button.scrollWidth <= button.clientWidth)).toBe(true);
+  });
+
   const lineOf = (page: Page, subject: string) =>
     page.getByRole("list", { name: "Posteingang" }).getByRole("link").filter({ hasText: subject });
 
