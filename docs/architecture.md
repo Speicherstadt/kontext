@@ -1786,7 +1786,7 @@ controls is shown with them spelled out (`⟨U+202E⟩`). It is risky when an en
 bit 0), risky by its name or another archive, or when the directory cannot be read. Larger ZIP
 files and other archives are not opened.
 
-The attachments of encrypted and S/MIME-wrapped mails are decrypted in the browser and listed by
+The attachments of encrypted and S/MIME-wrapped mails are decrypted or unwrapped in the browser and listed by
 `Files` (`src/features/pgp/pgp-mail.tsx`). `loadedFileRisk` checks them by the same rules, and a
 ZIP file of any size, as its bytes are already there. Whether such a mail is from outside is told by
 the `Authentication-Results` of the outer mail. Stalwart writes it on receipt
