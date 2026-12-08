@@ -15,28 +15,71 @@ export type Colleague = { name: string; email: string };
 /** Unsichtbare Zeichen (Zero-Width-Space, weiches Trennzeichen, Word Joiner …). */
 const INVISIBLE = /\p{Default_Ignorable_Code_Point}/gu;
 
+/** Gängige Titel und Anreden, die am Anfang eines Namens nicht zählen („Dipl.-Ing.“ sind zwei Wörter). */
+const TITLES = new Set(
+  ["dr", "prof", "dipl", "ing", "herr", "frau", "mr", "mrs", "ms"].map((title) => skeleton(title)),
+);
+
 /**
- * Ein Name als seine Wörter, damit Schreibweisen desselben Namens gleich sind: Groß- und
- * Kleinschreibung, Akzente, Umlaute (ü/ue), Satzzeichen, Reihenfolge („Weber, Jonas“) und
- * Homoglyphen (lib/lookalike.ts) zählen nicht. Unsichtbare Zeichen (Default_Ignorable_Code_Point,
- * etwa Zero-Width-Space oder weiches Trennzeichen) fallen zuerst weg: Sie teilten sonst ein Wort,
- * das die Liste ungeteilt zeigt.
+ * Mehr Wörter hat kein Name einer Person; die Schreibweisen verdoppeln sich je Wort mit Umlaut,
+ * und den Anzeigenamen wählt der Absender.
  */
-export const nameKey = (text: string): string =>
-  text
+const MAX_WORDS = 6;
+
+/** Zusätze in Klammern („Jonas Weber (CEO)“, „[extern]“). */
+const ADDITION = /\([^()]*\)|\[[^[\]]*\]/g;
+
+/**
+ * Die Schreibweisen eines Worts als Skeleton (lib/lookalike.ts), ohne Akzente: ein Umlaut als
+ * Buchstabe mit e und als Buchstabe allein („müller“: „mueller“, „muller“), ß als ss. Umlaute erst
+ * nach dem Skeleton (NFD): Auch ein ü aus einem Homoglyphen (ϋ) zählt.
+ */
+const spellings = (word: string): string[] => {
+  const look = skeleton(word);
+  const plain = (text: string) => text.replace(/ß/g, "ss").replace(/\p{M}/gu, "");
+  return [
+    ...new Set([
+      plain(look.replace(/([aou])\u0308/g, "$1e")),
+      plain(look.replace(/([aou])\u0308/g, "$1")),
+    ]),
+  ];
+};
+
+/**
+ * Ein Name als seine Wörter in allen Schreibweisen, damit Schreibweisen desselben Namens gleich
+ * sind: Groß- und Kleinschreibung, Akzente, Umlaute (ü als ue und als u), Satzzeichen,
+ * Reihenfolge („Weber, Jonas“), Homoglyphen, Zusätze in Klammern und Titel oder Anreden am Anfang
+ * zählen nicht. Unsichtbare Zeichen (Default_Ignorable_Code_Point, etwa Zero-Width-Space oder
+ * weiches Trennzeichen) fallen zuerst weg: Sie teilten sonst ein Wort, das die Liste ungeteilt zeigt.
+ */
+const nameKeys = (text: string): string[] => {
+  const words = text
     .replace(INVISIBLE, "")
+    .replace(ADDITION, " ")
     .toLowerCase()
     .split(/[^\p{L}\p{M}\p{N}]+/u)
-    // Umlaute erst nach dem Skeleton (NFD): auch ein ü aus einem Homoglyphen (ϋ) wird ue.
-    .map((word) =>
-      skeleton(word)
-        .replace(/([aou])\u0308/g, "$1e")
-        .replace(/ß/g, "ss")
-        .replace(/\p{M}/gu, ""),
+    .filter(Boolean);
+  const first = words.findIndex((word) => !TITLES.has(skeleton(word)));
+  const name = words.slice(first < 0 ? words.length : first);
+  if (name.length > MAX_WORDS) return [];
+  const keys = name
+    .reduce<string[][]>(
+      (sofar, word) =>
+        sofar.flatMap((key) => spellings(word).map((spelling) => [...key, spelling])),
+      [[]],
     )
-    .filter(Boolean)
-    .sort()
-    .join(" ");
+    .map((key) => key.filter(Boolean).sort().join(" "));
+  return [...new Set(keys)];
+};
+
+/**
+ * Ob zwei Namen derselbe sind (`nameKeys`); ein Name aus einem Wort ist es nie („Max“), einer aus
+ * mehr als sechs auch nicht.
+ */
+export const sameName = (a: string, b: string): boolean => {
+  const theirs = nameKeys(b);
+  return nameKeys(a).some((key) => key.includes(" ") && theirs.includes(key));
+};
 
 /** Adressen im Anzeigenamen („jonas@firma.de“ <x@example.net>). */
 const ADDRESS = /[^\s<>()[\]"',;:]+@[^\s<>()[\]"',;:]+/g;
@@ -55,11 +98,11 @@ export const impersonatedColleague = (
   // Ohne unsichtbare Zeichen, sonst gliche „jo<ZWSP>nas@firma.de“ der Adresse nur fürs Auge.
   const name = from.name.replace(INVISIBLE, "");
   const named = name.match(ADDRESS) ?? [];
-  const key = nameKey(name.replace(ADDRESS, " "));
+  const shown = name.replace(ADDRESS, " ");
   return colleagues.find(
     (colleague) =>
       !sameAddress(colleague.email, from.email) &&
       (named.some((address) => skeleton(address) === skeleton(colleague.email)) ||
-        (nameKey(colleague.name).includes(" ") && nameKey(colleague.name) === key)),
+        sameName(shown, colleague.name)),
   );
 };
