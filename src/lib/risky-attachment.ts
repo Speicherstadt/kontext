@@ -9,6 +9,7 @@
  * one (MIME_BAD_EXTENSION, lists/scores.txt), so such a mail still lands in the inbox.
  */
 import { extensionOf } from "./attachment-kind";
+import { dangerousContent, fitsExtension } from "./file-signature";
 import { listZip } from "./zip-listing";
 
 export type RiskReason =
@@ -19,6 +20,7 @@ export type RiskReason =
   | "disguised"
   | "hiddenDirection"
   | "typeMismatch"
+  | "contentMismatch"
   | "encryptedArchive"
   | "riskyInArchive"
   | "archiveInArchive"
@@ -72,6 +74,19 @@ export const shownName = (name: string): string =>
 
 const OCTETS = "application/octet-stream";
 
+/**
+ * Types that say nothing about the file, as mailers and web servers send them for "just save
+ * it": octet-stream (RFC 2046 §4.5.1) and the non-standard download types. For these the first
+ * bytes decide instead of the type.
+ */
+const GENERIC_TYPES = new Set([
+  OCTETS,
+  "application/x-download",
+  "application/download",
+  "application/force-download",
+  "binary/octet-stream",
+]);
+
 const baseType = (type: string) => (type.split(";")[0] ?? "").trim().toLowerCase();
 
 const badExtension = (extension: string): RiskReason | null => {
@@ -100,14 +115,34 @@ const nameRisk = (name: string): RiskReason | null => {
   return DOCUMENTS.has(inner) ? "disguised" : reason;
 };
 
-/** The risk an attachment's name and type show, without reading it. */
-export const fileRisk = (type: string, name: string | null): RiskReason | null => {
+/** What the first bytes of a file with a generic type show against its extension. */
+const contentRisk = (extension: string, head: Uint8Array): RiskReason | null =>
+  dangerousContent(head) ?? (fitsExtension(extension, head) === false ? "contentMismatch" : null);
+
+/**
+ * The risk an attachment's name and type show. With `head`, the first bytes (HEAD_LENGTH), they
+ * decide for a generic type instead; without them, or for any other type, the type does.
+ */
+export const fileRisk = (
+  type: string,
+  name: string | null,
+  head?: Uint8Array,
+): RiskReason | null => {
   if (!name) return null;
-  const known = KNOWN_TYPES[extensionOf(savedName(name))];
+  const extension = extensionOf(savedName(name));
   const base = baseType(type);
+  if (head && GENERIC_TYPES.has(base)) return nameRisk(name) ?? contentRisk(extension, head);
+  const known = KNOWN_TYPES[extension];
   if (known && base !== OCTETS && !known.includes(base)) return "typeMismatch";
   return nameRisk(name);
 };
+
+/** Whether the first bytes are worth reading: a document (by its name) with a generic type. */
+export const needsHead = (type: string, name: string | null): boolean =>
+  !!name &&
+  GENERIC_TYPES.has(baseType(type)) &&
+  DOCUMENTS.has(extensionOf(savedName(name))) &&
+  !nameRisk(name);
 
 /** Larger archives are not fetched just to look inside; they get no warning. */
 export const ZIP_CHECK_LIMIT = 25 * 1024 * 1024;

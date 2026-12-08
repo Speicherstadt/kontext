@@ -1777,7 +1777,30 @@ attachments that malware usually comes as, and ask once before the download
 grouped into programs, Office with macros, HTML and disk images; a BAD extension behind a document
 extension (`rechnung.pdf.exe`); characters that change the direction of text (U+202E and the other
 controls of UAX #9); a declared type that does not fit `pdf` or `txt`, as Stalwart's
-`MIME_BAD_ATTACHMENT` does. A ZIP file up to 25 MB is fetched and only its central directory is read
+`MIME_BAD_ATTACHMENT` does.
+
+A generic type (`application/octet-stream`, `application/x-download`, `application/download`,
+`application/force-download`, `binary/octet-stream`) says nothing about the file, so for a document
+(by its extension) the first 1,024 bytes decide instead (`src/lib/file-signature.ts`), as Stalwart
+compares type and first bytes (`MIME_GOOD`/`MIME_BAD`,
+[mime.rs](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/spam-filter/src/analysis/mime.rs#L345-L362)).
+A Windows program (`MZ` and `PE\0\0` at the offset stored at 0x3c,
+[PE Format](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format#ms-dos-stub-image-only))
+or HTML (the patterns of [MIME Sniffing §7.1](https://mimesniff.spec.whatwg.org/#identifying-a-resource-with-an-unknown-mime-type),
+such as `<!DOCTYPE HTML`, `<html` or `<script` after leading whitespace) is risky under any name,
+also as `.txt` or `.csv`. Otherwise the start has to fit the extension: `%PDF-` within the first
+1,024 bytes for `pdf` ([ISO 32000-1 §7.5.2](https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf);
+Acrobat accepts the header anywhere there,
+[PDF Reference 1.7](https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/pdfreference1.7old.pdf),
+Appendix H, note 13), the signatures of [PNG §5.2](https://www.w3.org/TR/png-3/#5PNG-file-signature)
+and [MIME Sniffing §6.1](https://mimesniff.spec.whatwg.org/#matching-an-image-type-pattern) for
+`png`, `jpg`/`jpeg` and `gif`, a local file header `PK\3\4` (APPNOTE 4.3.7) for `zip`, `docx`,
+`xlsx` and `pptx`; if not, the reason is “Content does not match extension”. Extensions without a
+signature (`txt`, `csv`, `doc` …) pass. The bytes come from the file in the cache (thumbnail, ZIP
+check); otherwise only they are fetched, with `Range: bytes=0-1023`, which the server passes on
+to Stalwart ([request.rs](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/http/src/request.rs#L207-L262)),
+and the stream is dropped after them. If they cannot be read, the type decides as before. A
+concrete type (`application/pdf` with a program inside) is not checked against the content. A ZIP file up to 25 MB is fetched and only its central directory is read
 (`src/lib/zip-listing.ts`, APPNOTE.TXT 4.3.12 and 4.3.16): every offset is checked against the file's
 length, the directory must end where the end record begins and its entries must fill it exactly, at most 10,000 entries, no ZIP64. Names are
 read as unpackers and Windows save them: up to a NUL byte, with dots and spaces at the end dropped,

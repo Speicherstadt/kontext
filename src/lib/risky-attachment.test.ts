@@ -1,7 +1,14 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { fileRisk, needsZipCheck, shownName, ZIP_CHECK_LIMIT, zipRisk } from "./risky-attachment";
+import {
+  fileRisk,
+  needsHead,
+  needsZipCheck,
+  shownName,
+  ZIP_CHECK_LIMIT,
+  zipRisk,
+} from "./risky-attachment";
 import { zipStored } from "./zip";
 
 const fixture = (name: string) =>
@@ -11,6 +18,18 @@ const zipOf = (...names: string[]) =>
   zipStored(names.map((name) => ({ name, data: new Uint8Array([1]) })));
 
 const OCTETS = "application/octet-stream";
+const DOWNLOAD = "application/x-download";
+
+const ascii = (text: string) => new Uint8Array([...text].map((c) => c.charCodeAt(0)));
+const PDF = ascii("%PDF-1.7\n%âãÏÓ\n1 0 obj");
+const HTML = ascii("<html><body><form>");
+const PROGRAM = (() => {
+  const head = new Uint8Array(0x100);
+  head.set(ascii("MZ"));
+  new DataView(head.buffer).setUint32(0x3c, 0x80, true);
+  head.set(ascii("PE\0\0"), 0x80);
+  return head;
+})();
 
 describe("fileRisk", () => {
   it("knows programs, disk images, HTML and Office with macros (Stalwart's BAD list)", () => {
@@ -60,6 +79,65 @@ describe("fileRisk", () => {
     expect(fileRisk("application/zip", "Fotos.zip")).toBeNull();
     expect(fileRisk(OCTETS, null)).toBeNull();
     expect(fileRisk(OCTETS, "README")).toBeNull();
+  });
+});
+
+describe("fileRisk with the first bytes, for a generic type", () => {
+  it("leaves a real PDF alone, also as x-download", () => {
+    expect(fileRisk(DOWNLOAD, "Rechnung.pdf", PDF)).toBeNull();
+    expect(fileRisk(OCTETS, "Rechnung.pdf", PDF)).toBeNull();
+    expect(fileRisk("Application/X-Download; name=x", "Rechnung.pdf", PDF)).toBeNull();
+    expect(fileRisk(DOWNLOAD, "Rechnung.pdf", ascii(`${"\n".repeat(200)}%PDF-1.4`))).toBeNull();
+  });
+
+  it("sees a program or HTML behind a harmless name", () => {
+    expect(fileRisk(OCTETS, "rechnung.pdf", PROGRAM)).toBe("program");
+    expect(fileRisk(OCTETS, "rechnung.pdf", HTML)).toBe("webpage");
+    expect(fileRisk(DOWNLOAD, "liste.txt", HTML)).toBe("webpage");
+    expect(fileRisk(OCTETS, "liste.csv", PROGRAM)).toBe("program");
+    expect(fileRisk(OCTETS, "Foto.jpg", HTML)).toBe("webpage");
+  });
+
+  it("sees content that does not fit the extension", () => {
+    expect(fileRisk(OCTETS, "Brief.docx", ascii("Hallo"))).toBe("contentMismatch");
+    expect(fileRisk(DOWNLOAD, "Rechnung.pdf", ascii("Hallo"))).toBe("contentMismatch");
+    expect(fileRisk(OCTETS, "Foto.png", PDF)).toBe("contentMismatch");
+  });
+
+  it("leaves text without a signature and a fitting Office file alone", () => {
+    expect(fileRisk(DOWNLOAD, "liste.txt", ascii("Name;Betrag"))).toBeNull();
+    expect(fileRisk(OCTETS, "Brief.docx", ascii("PK\x03\x04\x14\0"))).toBeNull();
+  });
+
+  it("keeps what the name says first", () => {
+    expect(fileRisk(OCTETS, "setup.exe", PDF)).toBe("program");
+    expect(fileRisk(OCTETS, "rechnung.pdf.exe", PDF)).toBe("disguised");
+  });
+
+  it("ignores the bytes for a type that is not generic", () => {
+    expect(fileRisk("application/pdf", "Rechnung.pdf", HTML)).toBeNull();
+    expect(fileRisk("text/html", "Rechnung.pdf", PDF)).toBe("typeMismatch");
+  });
+
+  it("keeps today's answer without the bytes", () => {
+    expect(fileRisk(DOWNLOAD, "Rechnung.pdf")).toBe("typeMismatch");
+    expect(fileRisk(OCTETS, "Rechnung.pdf")).toBeNull();
+  });
+});
+
+describe("needsHead", () => {
+  it("reads the start of documents with a generic type", () => {
+    expect(needsHead(OCTETS, "Rechnung.pdf")).toBe(true);
+    expect(needsHead(DOWNLOAD, "liste.TXT")).toBe(true);
+    expect(needsHead("binary/octet-stream", "Brief.docx")).toBe(true);
+    expect(needsHead("application/force-download", "Foto.jpg")).toBe(true);
+  });
+
+  it("does not read what the type or the name already decide", () => {
+    expect(needsHead("application/pdf", "Rechnung.pdf")).toBe(false);
+    expect(needsHead(OCTETS, "setup.exe")).toBe(false);
+    expect(needsHead(OCTETS, "README")).toBe(false);
+    expect(needsHead(OCTETS, null)).toBe(false);
   });
 });
 
