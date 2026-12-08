@@ -1777,7 +1777,8 @@ attachments that malware usually comes as, and ask once before the download
 grouped into programs, Office with macros, HTML and disk images; a BAD extension behind a document
 extension (`rechnung.pdf.exe`); characters that change the direction of text (U+202E and the other
 controls of UAX #9); a declared type that does not fit `pdf` or `txt`, as Stalwart's
-`MIME_BAD_ATTACHMENT` does. A ZIP file up to 25 MB is fetched and only its central directory is read
+`MIME_BAD_ATTACHMENT` does. A ZIP file up to 25 MB is fetched and only its central directory and
+the local file headers it points to are read
 (`src/lib/zip-listing.ts`, APPNOTE.TXT 4.3.12 and 4.3.16): every offset is checked against the file's
 length, the directory must end where the end record begins and its entries must fill it exactly, at most 10,000 entries, no ZIP64. Names are
 read as unpackers and Windows save them: up to a NUL byte, with dots and spaces at the end dropped,
@@ -1792,7 +1793,7 @@ central one, the archive is risky by itself (“Names in the archive contradict 
 `zipfile` refuses such an entry too
 ([zipfile/\_\_init\_\_.py](https://github.com/python/cpython/blob/v3.13.1/Lib/zipfile/__init__.py#L1676-L1679)).
 It is risky when an entry is encrypted (general purpose bit 0), risky by its name or another
-archive, or when the directory cannot be read. Larger ZIP
+archive, or when it cannot be read. Larger ZIP
 files and other archives are not opened, nor are the attachments of encrypted or S/MIME-wrapped
 mails, which the cards of `src/features/pgp/` show.
 
