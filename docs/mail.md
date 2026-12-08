@@ -81,7 +81,9 @@ IMAP and SMTP.
   read** is available for every folder with unread mails, including the inbox, and applies
   to all mails in the folder, not just the loaded ones. The standard folders (Inbox, Sent,
   Drafts, Archive, Spam, Trash) cannot be renamed, moved or deleted; in
-  shared mailboxes the menu only shows what your own permissions allow.
+  shared mailboxes the menu only shows what your own permissions allow. On the desktop, a
+  right-click on the folder (or the context-menu key, Shift+F10) opens the same menu;
+  Shift+right-click shows the browser's own menu.
 - **Importing .eml files:** individual mails saved as a file (from Thunderbird,
   Apple Mail or Kontext's “Forward as attachment”), brought into the open folder with the button to the right of “All / Unread”
   – also several at once – or dragged onto the list or onto a folder in
@@ -354,6 +356,20 @@ IMAP and SMTP.
   domain (including subdomains like `news.…`, but not `….net`). The mail and all future ones from there land in spam (nothing is deleted). That is
   a rule “Blocked: …” at the very top of the [rules](#ordnen-und-finden); deleting it there
   lifts the block. Colleagues and your own domains are not offered.
+- **Risky attachments** in mails from outside carry a red line on their card with the reason: a program
+  file (`.exe`, `.js`, `.lnk` …), Office with macros (`.docm`, `.xlsm`, `.pptm`), an HTML file, a disk
+  image (`.iso`), a program with a disguised extension (`rechnung.pdf.exe`), a misleading file name
+  (characters that turn the text around), a PDF or text file whose declared type says otherwise, or
+  a ZIP file that is encrypted, holds such a file or another archive, or cannot be read. ZIP files
+  over 25 MB and other archives (`.rar`, `.7z` …) are not opened and get no warning. Before the
+  download Kontext asks once, with “Cancel” as the default; “Download all” asks once for all of
+  them. Nothing is blocked: an installer from a supplier still arrives. Mails from colleagues get no
+  warning, and neither do attachments of encrypted or S/MIME-wrapped mails. Kontext scans for no
+  viruses; that is set up on the mail server. What Stalwart checks:
+  [Architecture → Attachments](architecture.md#riskante-anhange).
+
+  ![Red line “Risky: Program with disguised extension” on the card of Rechnung.pdf.exe](screenshots/risky-attachment.png)
+  ![“Download risky attachment?” prompt for the same file, with “Cancel” as the default](screenshots/risky-attachment-ask.png)
 - **Images from the internet** only load on request, or immediately for senders you trust
   (including all contacts) – but only if the mail really comes from them.
 - **Unsubscribe from newsletters** with one click right on the mail.

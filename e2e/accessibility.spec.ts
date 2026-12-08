@@ -66,7 +66,10 @@ for (const theme of ["light", "dark"] as const) {
   });
 }
 
-/** The right-click menu of a mail with a submenu open, and the "…" of the selection bar. */
+/**
+ * The right-click menu of a mail with a submenu open, the "…" of the selection bar and the
+ * right-click menu of a folder.
+ */
 for (const theme of ["light", "dark"] as const) {
   test(`Das Rechtsklick-Menü einer Mail hält WCAG 2.2 AA ein (${theme})`, async ({ page }) => {
     const subject = unique("Barrierefrei Menü");
@@ -85,5 +88,32 @@ for (const theme of ["light", "dark"] as const) {
     await page.getByRole("button", { name: "Weitere Aktionen" }).click();
     await expect(page.getByRole("menuitem", { name: "Antworten", exact: true })).toBeVisible();
     expect(await violations(page), "„…“ der Auswahlleiste").toEqual([]);
+
+    await page.keyboard.press("Escape");
+    await page
+      .getByRole("link", { name: /^Posteingang/ })
+      .first()
+      .click({ button: "right" });
+    await expect(page.getByRole("menu", { name: "Ordnermenü „Posteingang“" })).toBeVisible();
+    expect(await violations(page), "Rechtsklick-Menü eines Ordners").toEqual([]);
+  });
+}
+
+/** A menu opened by a button ("Sortieren", the folder's "…") leaves the page as it was for axe. */
+for (const theme of ["light", "dark"] as const) {
+  test(`Ein Menü hinter einem Knopf hält WCAG 2.2 AA ein (${theme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await login(page);
+    await page.getByRole("button", { name: /^Sortierung:/ }).click();
+    await expect(page.getByRole("menuitemradio").first()).toBeVisible();
+    expect(await violations(page), "Sortieren").toEqual([]);
+
+    await page.keyboard.press("Escape");
+    await page
+      .getByRole("button", { name: /^Ordnermenü/ })
+      .first()
+      .click();
+    await expect(page.getByRole("menu")).toBeVisible();
+    expect(await violations(page), "Ordnermenü").toEqual([]);
   });
 }
