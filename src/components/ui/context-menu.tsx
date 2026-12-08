@@ -71,13 +71,25 @@ const EDITABLE = "input, textarea, select, [contenteditable]:not([contenteditabl
 
 /**
  * Text marked in the element, also by a drag from or into the next one (then only one end lies
- * inside): the browser's menu copies just that.
+ * inside): the browser's menu copies just that. A marking that only touches it, such as a triple
+ * click's up to the start of the next paragraph, marks nothing of it.
  */
 const marksText = (element: HTMLElement) => {
   const marked = window.getSelection();
   if (!marked || marked.isCollapsed) return false;
-  return Array.from({ length: marked.rangeCount }, (_, at) => marked.getRangeAt(at)).some((range) =>
-    range.intersectsNode(element),
+  return Array.from({ length: marked.rangeCount }, (_, at) => marked.getRangeAt(at)).some(
+    (range) => {
+      if (!range.intersectsNode(element)) return false;
+      // Only the part inside the element: does it hold a letter?
+      const part = range.cloneRange();
+      const inside = document.createRange();
+      inside.selectNodeContents(element);
+      if (part.compareBoundaryPoints(Range.START_TO_START, inside) < 0)
+        part.setStart(inside.startContainer, inside.startOffset);
+      if (part.compareBoundaryPoints(Range.END_TO_END, inside) > 0)
+        part.setEnd(inside.endContainer, inside.endOffset);
+      return part.toString() !== "";
+    },
   );
 };
 
