@@ -48,17 +48,22 @@ const FILE_ENDINGS = new Set([
 /** A text that is a whole web address or domain, with or without scheme and path. */
 const ADDRESS = /^[\p{L}\p{N}.-]+\.(\p{L}{2,63})\.?(?:[:/?#]\S*)?$/u;
 
+/** "。", "｡" and "．": a sentence end between Japanese or Chinese characters, else a dot. */
+const STOP =
+  /((?<=[\p{scx=Katakana}\p{scx=Hiragana}\p{scx=Han}])[。｡．](?=[\p{scx=Katakana}\p{scx=Hiragana}\p{scx=Han}]))|[。｡．]/gu;
+
 /**
  * The text as one reads it. Format characters change how it looks, not what it says: U+200B,
  * U+202E (RTL override). A dot or colon that only looks like one counts as one: NFKC (UAX #15)
  * makes U+2024 ONE DOT LEADER, U+FF0E and U+FF1A plain, and U+3002 and U+FF61 separate labels
- * like the dot (UTS #46, 2.3).
+ * like the dot (UTS #46, 2.3). Between Japanese or Chinese characters they end a sentence, as
+ * Chromium reads U+30FB there as a letter (`dangerous_pattern` in idn_spoof_checker.cc).
  */
 const visible = (text: string) =>
   text
-    .normalize("NFKC")
     .replace(/\p{Cf}/gu, "")
-    .replace(/[。｡]/g, ".")
+    .replace(STOP, (_stop, sentenceEnd) => (sentenceEnd ? "。" : "."))
+    .normalize("NFKC")
     .trim();
 
 /** The address a link's text shows, if the text is nothing but one. */
