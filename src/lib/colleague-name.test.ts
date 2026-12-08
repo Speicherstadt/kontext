@@ -155,6 +155,20 @@ describe("impersonatedColleague", () => {
     ).toEqual(JONAS);
   });
 
+  it("stays cheap for a long display name with umlauts and many colleagues", {
+    timeout: 1000,
+  }, () => {
+    // Den Anzeigenamen wählt der Absender; die Prüfung läuft für jede fremde Zeile der Liste.
+    const colleagues = Array.from({ length: 500 }, (_, i) => ({
+      name: `Jürgen${i} Müller${i}`,
+      email: `p${i}@weber-haustechnik.test`,
+    }));
+    const name = Array.from({ length: 6 }, () => "ü".repeat(1000)).join(" ");
+    expect(
+      impersonatedColleague(from(name, "x@freemail.example"), colleagues, OWN),
+    ).toBeUndefined();
+  });
+
   it("leaves single names, other names and nameless senders alone", () => {
     expect(check("Max", "max@example.net")).toBeUndefined();
     expect(check("Sandra", "sandra@example.net")).toBeUndefined();
