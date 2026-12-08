@@ -1786,8 +1786,9 @@ and an Info-ZIP Unicode Path (APPNOTE 4.6.9) counts as a name of its own. A name
 controls is shown with them spelled out (`⟨U+202E⟩`). Each entry's local file header (APPNOTE 4.3.7), found
 through its “relative offset of local header” (4.4.16), is read as well, because unpackers that
 read the archive as a stream from the front take the name from there: it must lie before the
-central directory, carry its signature and fit its name and extra field in; otherwise the archive
-is unreadable. Its name is read like the central one (up to a NUL byte, encoding by its own bit 11,
+central directory, carry its signature and fit its name and extra field in, and all local headers
+together must fit before the directory, so entries that share one cannot have it read again and
+again; otherwise the archive is unreadable. Its name is read like the central one (up to a NUL byte, encoding by its own bit 11,
 a Unicode Path in its own extra field) and checked as well. If the local name differs from the
 central one, the archive is risky by itself (“Names in the archive contradict each other”); Python's
 `zipfile` refuses such an entry too
