@@ -9,7 +9,7 @@
  */
 import type { EmailAddress } from "@/model/jmap";
 import { asciiDomain } from "./external-hint";
-import { lookalikeOf, registeredDomain } from "./lookalike";
+import { lookalikeOf, registeredDomain, withinAny } from "./lookalike";
 
 export type MethodResult = {
   /** "pass", "fail", "softfail", "neutral", "none", "temperror", "permerror", … */
@@ -25,14 +25,20 @@ export type SenderCheck = {
   iprev?: MethodResult;
 };
 
-/** Splits on ";" outside comments in parentheses and quoted strings. */
+/**
+ * Splits on ";" outside comments in parentheses and quoted strings. Inside quotes a backslash
+ * takes the next character as it is (quoted-pair, RFC 5322 §3.2.1), so `\"` does not end them.
+ */
 const splitResinfo = (header: string): string[] => {
   const parts: string[] = [];
   let depth = 0;
   let quoted = false;
+  let escaped = false;
   let current = "";
   for (const char of header) {
-    if (char === '"' && depth === 0) quoted = !quoted;
+    if (escaped) escaped = false;
+    else if (quoted && char === "\\") escaped = true;
+    else if (char === '"' && depth === 0) quoted = !quoted;
     else if (!quoted && char === "(") depth++;
     else if (!quoted && char === ")") depth = Math.max(0, depth - 1);
     if (char === ";" && depth === 0 && !quoted) {
@@ -114,16 +120,28 @@ export const fromSender = (
   return !check || isConfirmed(check, domainOf(sender));
 };
 
+/** `isConfirmed`, but DMARC only for the sender's own domain (RFC 7489 §3.1). */
+const confirmedFor = (check: SenderCheck, fromDomain: string): boolean =>
+  isConfirmed(
+    check.dmarc?.result === "pass" && !aligned(check.dmarc.domain, fromDomain)
+      ? { ...check, dmarc: undefined }
+      : check,
+    fromDomain,
+  );
+
 /**
- * Die vertrauenswürdigen Domains (Firmenverwaltung, #448), die bei einer Mail gelten: alle, wenn
- * ihr Absender bestätigt ist, sonst keine, denn unter einer unbestätigten Domain kann jeder
- * auftreten. Nur die Verwechslungs-Warnung fragt danach; alle anderen Prüfungen bleiben.
+ * Die vertrauenswürdigen Domains (Firmenverwaltung, #448), die bei einer Mail gelten: die, unter
+ * denen ihr Absender liegt, wenn er bestätigt ist, sonst keine, denn unter einer unbestätigten
+ * Domain kann jeder auftreten. Nur die Verwechslungs-Warnung fragt danach; alle anderen Prüfungen bleiben.
  */
 export const trustedFor = (
   check: SenderCheck | undefined,
   fromDomain: string | undefined,
   trusted: string[],
-): string[] => (check && fromDomain && isConfirmed(check, fromDomain) ? trusted : []);
+): string[] =>
+  check && fromDomain && confirmedFor(check, fromDomain)
+    ? trusted.filter((domain) => withinAny(fromDomain, [domain]))
+    : [];
 
 /**
  * Die Domain, die man aus einer Warnung „Ähnliche Domain“ als vertrauenswürdig eintragen kann: die
@@ -136,7 +154,7 @@ export const trustableDomain = (
   warning: { domain: string },
 ): string | undefined => {
   const domain = domainOf(from?.email);
-  if (!check || !domain || !isConfirmed(check, domain)) return undefined;
+  if (!check || !domain || !confirmedFor(check, domain)) return undefined;
   return asciiDomain(domain) === warning.domain ? registeredDomain(asciiDomain(domain)) : undefined;
 };
 
