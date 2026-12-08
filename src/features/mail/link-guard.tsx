@@ -154,8 +154,11 @@ export type Hovered = { target: LinkTarget; left: number; width: number; link: B
 const overlaps = (a: Box, b: Box) =>
   a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
-/** Der Platz rechts neben dem Link bis zum rechten Rand der Mail. */
-export const roomRight = ({ left, width, link }: Hovered) => left + width - link.right;
+/** Abstand zwischen Link und ausgewichener Zeile, damit sie nicht am Link klebt. */
+const GAP = 8;
+
+/** Der Platz rechts neben dem Link (mit `GAP`) bis zum rechten Rand der Mail. */
+export const roomRight = ({ left, width, link }: Hovered) => left + width - link.right - GAP;
 
 /**
  * Ob die Zeile (`line`, links unter der Mail) nach rechts ausweicht: wenn sie links den Link

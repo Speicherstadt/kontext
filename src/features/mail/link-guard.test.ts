@@ -25,14 +25,14 @@ describe("movesRight", () => {
     const long = { left: 100, right: 800, top: 860, bottom: 888 };
     const hier = at({ left: 120, right: 160, top: 870, bottom: 889 });
     expect(movesRight(hier, long)).toBe(true);
-    expect(roomRight(hier)).toBe(640);
+    expect(roomRight(hier)).toBe(632);
   });
 
   it("bleibt links, wenn rechts weniger als ein Drittel der Mail frei ist", () => {
     const long = { left: 100, right: 800, top: 860, bottom: 888 };
-    // 700 / 3 ≈ 233; rechts frei sind 200 und 240.
+    // 700 / 3 ≈ 233; rechts frei sind, ohne die 8 px Abstand zum Link, 192 und 242.
     expect(movesRight(at({ left: 120, right: 600, top: 870, bottom: 889 }), long)).toBe(false);
-    expect(movesRight(at({ left: 120, right: 560, top: 870, bottom: 889 }), long)).toBe(true);
+    expect(movesRight(at({ left: 120, right: 550, top: 870, bottom: 889 }), long)).toBe(true);
   });
 
   it("weicht wie bisher aus, wenn die ganze Zeile rechts Platz hat", () => {
