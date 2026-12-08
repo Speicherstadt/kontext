@@ -80,7 +80,7 @@ test.describe("Drucken", () => {
   });
 
   test("druckt die Woche und den Monat des Kalenders", async ({ page, browser }) => {
-    // The seed's day, not the clock's: after midnight its events are yesterday's (#452).
+    // Der Tag des Seeds, nicht der Uhr: Nach Mitternacht sind seine Termine von gestern (#452).
     const seeded = await seedDay();
     await login(page);
     await page.goto(`/calendar?view=week&date=${seeded}`);

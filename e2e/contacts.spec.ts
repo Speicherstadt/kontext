@@ -12,8 +12,8 @@ import {
 import { addMail, choose, jmapAs, login, personalAccountId, unique } from "./helpers";
 import { atSeedDay, dayAfter, inBerlin, seedDay } from "./seed-day";
 
-/** The contacts as Jonas sees them on the day of the test data. */
-const openContacts = async (page: Page) => {
+/** Die Kontakte, wie Jonas sie am Tag der Testdaten sieht. */
+const contactsOnSeedDay = async (page: Page) => {
   await login(page);
   await atSeedDay(page);
   await page.getByRole("link", { name: "Kontakte" }).first().click();
@@ -21,7 +21,7 @@ const openContacts = async (page: Page) => {
 
 test.describe("Kontakte", () => {
   test.beforeEach(async ({ page }) => {
-    await openContacts(page);
+    await contactsOnSeedDay(page);
   });
 
   test("zeigt einen Kontakt mit Mails und Termin und schreibt ihm", async ({ page }) => {
@@ -80,9 +80,9 @@ test.describe("Kontakte", () => {
 
 test.describe("Kontakte nach Mitternacht", () => {
   test("zeigt den Termin aus den Testdaten auch am Tag nach dem Seed", async ({ page }) => {
-    // The seed ran before midnight, the test runs at 0:01 Berlin time (#452).
+    // Der Seed lief vor Mitternacht, der Test läuft um 0:01 Berliner Zeit (#452).
     await page.clock.setFixedTime(inBerlin(dayAfter(await seedDay()), "00:01"));
-    await openContacts(page);
+    await contactsOnSeedDay(page);
     await page.getByRole("link", { name: /Markus Hoffmann/ }).click();
     await expect(page.getByRole("link", { name: /Baubesprechung Hoffmann/ })).toBeVisible();
   });

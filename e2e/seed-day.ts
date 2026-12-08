@@ -1,15 +1,15 @@
 /**
- * The day of the test data. The seed places its events relative to the day it runs in Berlin
- * (dev/seed-objects.ts `localStart`); a test that ran after midnight saw the next day, so the
- * events of "today" were yesterday's for it (#452). Tests that look for them ask the seed's day
- * instead of the clock, and set the browser's clock to it.
+ * Der Tag der Testdaten. Der Seed legt seine Termine relativ zu dem Tag, an dem er in Berlin
+ * läuft (dev/seed-objects.ts `localStart`); ein Test nach Mitternacht sah den nächsten Tag, die
+ * Termine von „heute“ waren für ihn die von gestern (#452). Tests, die sie suchen, fragen den
+ * Tag des Seeds statt der Uhr und stellen die Uhr des Browsers darauf.
  */
 import type { Page } from "@playwright/test";
 import { jmapAs, personalAccountId } from "./helpers";
 
 const CALENDARS = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:calendars"];
 
-/** The seed puts this event on its own day ("day: 0", dev/seed-pim.ts). */
+/** Diesen Termin legt der Seed auf seinen eigenen Tag („day: 0“, dev/seed-pim.ts). */
 const ANCHOR = "baubesprechung-hoffmann";
 
 let known: Promise<string> | undefined;
@@ -22,34 +22,46 @@ const readSeedDay = async () => {
   );
   const anchor = list.find((event) => event.uid === ANCHOR);
   if (!anchor) throw new Error(`Termin ${ANCHOR} fehlt in den Testdaten`);
-  // A LocalDateTime in Europe/Berlin (RFC 8984 §1.4.4): its date is the seed's day.
+  // Eine LocalDateTime in Europe/Berlin (RFC 8984 §1.4.5): ihr Datum ist der Tag des Seeds.
   return anchor.start.slice(0, 10);
 };
 
-/** The seed's day in Berlin as "YYYY-MM-DD"; read once per test worker. */
+/** Der Tag des Seeds in Berlin als „YYYY-MM-DD“; einmal je Test-Worker gelesen. */
 export const seedDay = () => {
   known ??= readSeedDay();
   return known;
 };
 
-/** The day after a day, both as "YYYY-MM-DD". */
+/** Der Tag nach einem Tag, beide als „YYYY-MM-DD“. */
 export const dayAfter = (day: string) =>
   new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
 
-/** Berlin's offset from UTC on a day, as "+01:00" or "+02:00". */
-const berlinOffset = (day: string) =>
-  new Intl.DateTimeFormat("en", { timeZone: "Europe/Berlin", timeZoneName: "longOffset" })
-    .formatToParts(new Date(`${day}T12:00:00Z`))
-    .find((part) => part.type === "timeZoneName")!
-    .value.slice(3);
-
-/** A moment on a day in Berlin, `time` as "HH:MM". */
-export const inBerlin = (day: string, time: string) =>
-  new Date(`${day}T${time}:00${berlinOffset(day)}`);
+/** Berlins Abstand zu UTC in Minuten in einem Augenblick (60 oder 120). */
+const berlinOffsetAt = (instant: number) => {
+  const name = new Intl.DateTimeFormat("en", {
+    timeZone: "Europe/Berlin",
+    timeZoneName: "longOffset",
+  })
+    .formatToParts(instant)
+    .find((part) => part.type === "timeZoneName")!.value; // "GMT+01:00"
+  const [hours, minutes] = name.slice(4).split(":").map(Number);
+  return (name[3] === "-" ? -1 : 1) * (hours! * 60 + minutes!);
+};
 
 /**
- * The browser's clock stands on the seed's day at 9:00 (Berlin), before its first event; its
- * timers keep running. After the sign-in and before the view that shows the events.
+ * Ein Augenblick an einem Tag um `time` („HH:MM“) Berliner Zeit. Der Abstand zu UTC gilt für den
+ * Augenblick selbst, nicht für den Tag: In der Nacht der Zeitumstellung ist er um 0:01 ein
+ * anderer als mittags. Der zweite Schritt korrigiert die erste Schätzung.
+ */
+export const inBerlin = (day: string, time: string) => {
+  const asUtc = Date.parse(`${day}T${time}:00Z`);
+  const guess = asUtc - berlinOffsetAt(asUtc) * 60_000;
+  return new Date(asUtc - berlinOffsetAt(guess) * 60_000);
+};
+
+/**
+ * Die Uhr des Browsers steht am Tag des Seeds auf 9:00 (Berlin), vor seinem ersten Termin; ihre
+ * Timer laufen weiter. Nach der Anmeldung und vor der Ansicht, die die Termine zeigt.
  */
 export const atSeedDay = async (page: Page) => {
   await page.clock.setFixedTime(inBerlin(await seedDay(), "09:00"));

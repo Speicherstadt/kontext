@@ -827,7 +827,7 @@ test.describe("Screenshots @screenshots", () => {
     await page.getByText("Angebot Wartungsvertrag 2027").click();
     await mailShown(page);
     await shot(page, "phone-read");
-    await page.goto("/calendar");
+    await page.goto(`/calendar?date=${await seedDay()}`);
     await expect(page.getByText("Baubesprechung Hoffmann")).toBeVisible();
     await shot(page, "phone-calendar");
     await context.close();
