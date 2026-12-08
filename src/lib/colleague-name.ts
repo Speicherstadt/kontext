@@ -45,7 +45,7 @@ const spellings = (word: string): string[] => {
   ];
 };
 
-/** Die Schlüssel eines Namens ohne unsichtbare Zeichen (`nameKeys`). */
+/** Die Schlüssel eines Namens ohne unsichtbare Zeichen (`nameKeys`), nur die aus mehr als einem Wort. */
 const wordKeys = (text: string): string[] => {
   const words = text
     .toLowerCase()
@@ -61,7 +61,8 @@ const wordKeys = (text: string): string[] => {
         sofar.flatMap((key) => spellings(word).map((spelling) => [...key, spelling])),
       [[]],
     )
-    .map((key) => key.filter(Boolean).sort().join(" "));
+    .map((key) => key.filter(Boolean).sort().join(" "))
+    .filter((key) => key.includes(" "));
 };
 
 /**
@@ -77,14 +78,17 @@ const nameKeys = (text: string): string[] => {
   return [...new Set([visible.replace(ADDITION, " "), visible].flatMap(wordKeys))];
 };
 
+/** Ob einer der Schlüssel (`nameKeys`) einer des Namens ist. */
+const sharesKey = (keys: readonly string[], name: string): boolean => {
+  const theirs = nameKeys(name);
+  return keys.some((key) => theirs.includes(key));
+};
+
 /**
  * Ob zwei Namen derselbe sind (`nameKeys`); ein Name aus einem Wort ist es nie („Max“), einer aus
  * mehr als sechs auch nicht.
  */
-export const sameName = (a: string, b: string): boolean => {
-  const theirs = nameKeys(b);
-  return nameKeys(a).some((key) => key.includes(" ") && theirs.includes(key));
-};
+export const sameName = (a: string, b: string): boolean => sharesKey(nameKeys(a), b);
 
 /** Adressen im Anzeigenamen („jonas@firma.de“ <x@example.net>). */
 const ADDRESS = /[^\s<>()[\]"',;:]+@[^\s<>()[\]"',;:]+/g;
@@ -103,11 +107,12 @@ export const impersonatedColleague = (
   // Ohne unsichtbare Zeichen, sonst gliche „jo<ZWSP>nas@firma.de“ der Adresse nur fürs Auge.
   const name = from.name.replace(INVISIBLE, "");
   const named = name.match(ADDRESS) ?? [];
-  const shown = name.replace(ADDRESS, " ");
+  // Einmal, nicht je Kollege: Den Anzeigenamen wählt der Absender, er kann lang sein.
+  const keys = nameKeys(name.replace(ADDRESS, " "));
   return colleagues.find(
     (colleague) =>
       !sameAddress(colleague.email, from.email) &&
       (named.some((address) => skeleton(address) === skeleton(colleague.email)) ||
-        sameName(shown, colleague.name)),
+        sharesKey(keys, colleague.name)),
   );
 };
