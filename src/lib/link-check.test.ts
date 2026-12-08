@@ -54,6 +54,23 @@ describe("inspectLink", () => {
       expect(warning("https://evil.example/", "\u202eelpmaxe.knabniehr")?.kind).toBe("mismatch");
     });
 
+    it("reads a dot or colon that only looks like one as such", () => {
+      // NFKC (UAX #15) makes U+2024 ONE DOT LEADER, U+FF0E and U+FF1A plain "." and ":"; U+3002
+      // and U+FF61 are label separators in UTS #46 (2.3). The text reads "paypal.com" all the same.
+      for (const text of [
+        "paypal․com",
+        "https://paypal․com",
+        "paypal．com",
+        "paypal。com",
+        "paypal｡com",
+        "https：//paypal.com",
+      ])
+        expect(warning("https://evil.example/", text)).toEqual({
+          kind: "mismatch",
+          shown: "paypal.com",
+        });
+    });
+
     it("warns about text that shows credentials before the real host", () => {
       expect(
         warning(
