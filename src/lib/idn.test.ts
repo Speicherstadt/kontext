@@ -79,6 +79,23 @@ describe("displayHost", () => {
     expect(displayHost("xn--wwwpaypal-dl5h.com").safe).toBe(false);
   });
 
+  it("keeps the ASCII form for a character Unicode does not allow in identifiers (UTS #39, 3.1)", () => {
+    // Chromium's profile is Identifier_Status=Allowed (SetAllowedUnicodeSet in
+    // idn_spoof_checker.cc). "pɑypal" (U+0251 LATIN SMALL LETTER ALPHA), "ᴘᴀʏᴘᴀʟ" (small
+    // capitals) and "paypaǀ" (U+01C0 LATIN LETTER DENTAL CLICK) are all Latin and XID_Continue,
+    // but none of them is Allowed.
+    expect(displayHost("xn--pypal-0jc.com")).toEqual({ host: "xn--pypal-0jc.com", safe: false });
+    expect(displayHost("xn--cpa6a307mba1jc.com").safe).toBe(false);
+    expect(displayHost("xn--paypa-9tb.com").safe).toBe(false);
+  });
+
+  it("keeps the ASCII form for a Katakana that reads as a slash outside Japanese (Chromium)", () => {
+    // "www.sparkasse.deノlogin.evil.net" would read as a path on www.sparkasse.de.
+    expect(displayHost("www.sparkasse.xn--delogin-u04f.evil.net").safe).toBe(false);
+    // Between Japanese characters "ノ" is a letter: "アノハ.jp".
+    expect(displayHost("xn--cckued.jp")).toEqual({ host: "アノハ.jp", safe: true });
+  });
+
   it("keeps the ASCII form for broken Punycode", () => {
     expect(displayHost("xn--ab!c.de")).toEqual({ host: "xn--ab!c.de", safe: false });
   });
