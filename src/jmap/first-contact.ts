@@ -22,7 +22,7 @@ export const haveEarlierMails = async (
             "Email/query",
             {
               accountId: ask.accountId,
-              filter: earlierMailsFilter(ask.address, ask.before),
+              filter: earlierMailsFilter(ask.address, ask.before, ask.junkId),
               limit: 1,
             },
             String(index),

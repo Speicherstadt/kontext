@@ -17,8 +17,9 @@ import {
   firstContactAsks,
   listedMail,
 } from "@/lib/first-contact";
+import { findRole } from "@/lib/mailboxes";
 import { pickKey } from "@/lib/selection";
-import { useMailAccounts } from "./accounts";
+import { useAllMailboxes, useMailAccounts } from "./accounts";
 import { useOwnAddresses } from "./own-addresses";
 
 const askers = new WeakMap<JmapClient, (ask: FirstContactAsk) => Promise<boolean>>();
@@ -59,7 +60,12 @@ const useKnown = (): ((address: string) => boolean) | undefined => {
 export const useFirstContacts = (mails: FirstContactMail[]): Set<string> => {
   const client = useClient();
   const known = useKnown();
-  const asks = known ? firstContactAsks(mails, known) : [];
+  const mailboxes = useAllMailboxes();
+  // Only once the account's folders are known: without its spam folder a mail there would count.
+  const asks = (known ? firstContactAsks(mails, known) : []).flatMap((ask) => {
+    const folders = mailboxes[ask.accountId];
+    return folders ? [{ ...ask, junkId: findRole(folders, "junk")?.id }] : [];
+  });
   const answers = useQueries({
     queries: asks.map((ask) => ({
       // Not under [accountId]: what every mail action refreshes. Mail before a date stays as it

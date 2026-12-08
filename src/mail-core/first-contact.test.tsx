@@ -8,6 +8,8 @@ import { useFirstContacts } from "./first-contact";
 
 /** The only sender the account already had mail with. */
 const SUPPLIER = "alt@lieferant.example";
+/** A sender whose earlier mail lies only in spam. */
+const SPAMMER = "angebot@werbung.example";
 
 const server = vi.hoisted(() => ({
   requests: [] as Invocation[][],
@@ -24,7 +26,8 @@ vi.mock("@/auth/auth", () => {
         const text = JSON.stringify(args.filter);
         const earlier =
           text.includes(SUPPLIER) ||
-          (text.includes("neu@kunde.example") && server.knowsNew.has(String(args.accountId)));
+          (text.includes("neu@kunde.example") && server.knowsNew.has(String(args.accountId))) ||
+          (text.includes(SPAMMER) && !text.includes('"inMailboxOtherThan":["a-junk"]'));
         return [name, { ids: earlier ? ["earlier"] : [] }, id];
       });
     },
@@ -46,7 +49,16 @@ vi.mock("@/contacts-core/queries", () => ({
     isPending: server.contactsPending,
   }),
 }));
-vi.mock("./accounts", () => ({ useMailAccounts: () => [{ id: "a" }, { id: "info" }] }));
+vi.mock("./accounts", () => ({
+  useMailAccounts: () => [{ id: "a" }, { id: "info" }],
+  useAllMailboxes: () => ({
+    a: [
+      { id: "a-inbox", role: "inbox" },
+      { id: "a-junk", role: "junk" },
+    ],
+    info: [{ id: "info-inbox", role: "inbox" }],
+  }),
+}));
 vi.mock("./own-addresses", () => ({
   useOwnAddresses: () => ({ of: () => ["jonas@weber-haustechnik.test"] }),
 }));
@@ -70,6 +82,7 @@ const page: FirstContactMail[] = [
   mail("contact", "petra@keller-elektro.test", "2026-12-01T06:00:00Z"),
   mail("own", "jonas@weber-haustechnik.test", "2026-12-01T05:00:00Z"),
   mail("inside", "neu2@kunde.example", "2026-12-01T04:00:00Z", false),
+  mail("spam-before", SPAMMER, "2026-12-01T03:00:00Z"),
 ];
 
 const wrapper = ({ children }: { children: ReactNode }) => (
@@ -82,10 +95,14 @@ describe("useFirstContacts", () => {
   it("marks only each new sender's first mail and asks with one request for the page", async () => {
     server.requests = [];
     const { result } = renderHook(() => useFirstContacts(page), { wrapper });
-    await waitFor(() => expect(result.current).toEqual(new Set(["a/first", "a/other"])));
+    // The spammer's earlier mail lies only in spam: it does not count as a contact.
+    await waitFor(() =>
+      expect(result.current).toEqual(new Set(["a/first", "a/other", "a/spam-before"])),
+    );
     expect(server.requests).toHaveLength(1);
-    // Once per sender: neu@, the supplier and anfrage@; nobody known, nothing from inside.
-    expect(server.requests[0]).toHaveLength(3);
+    // Once per sender: neu@, the supplier, anfrage@ and the spammer; nobody known, nothing from
+    // inside.
+    expect(server.requests[0]).toHaveLength(4);
   });
 });
 

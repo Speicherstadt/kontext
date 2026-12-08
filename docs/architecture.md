@@ -375,9 +375,10 @@ often have it; “not set up” is common for small companies and only appears i
 `Authentication-Results` on top, from no colleague (principal), own address or contact, can be
 one. For each such sender among the loaded mails of the list the app asks once whether the account
 has an older mail from or to the address: an `Email/query` with `from`/`to`/`cc`/`bcc` and
-`before`, `limit: 1` (RFC 8621 §4.4), about the sender's oldest loaded mail. The rows ask together
-(`src/lib/batched.ts`), so loading a page costs one request (more only past Stalwart's default of
-16 calls per request, `maxMethodCalls`), and the answers are cached per account, address and date;
+`before`, `limit: 1` (RFC 8621 §4.4), about the sender's oldest loaded mail; with
+`inMailboxOtherThan` the spam folder, so a mail that lies only there is no contact (the trash still
+is one). The rows ask together (`src/lib/batched.ts`), so loading a page costs one request, one more
+for every further 16 senders (Stalwart's default `maxMethodCalls`), and the answers are cached per account, address and date;
 the reading pane reuses them. Stalwart answers these filters from its full-text index
 (`crates/email/src/message/query/filter.rs`), which it fills in the background: a reply sent
 seconds ago may not count yet.

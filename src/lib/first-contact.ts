@@ -36,6 +36,8 @@ export type FirstContactAsk = {
   emailId: string;
   address: string;
   before: string;
+  /** The account's spam folder: a mail that lies only there is no contact. */
+  junkId?: string;
 };
 
 /**
@@ -87,12 +89,14 @@ export const firstContactAsks = (
  * find "Info <post@kunde.example>". An address that holds it at word boundaries
  * ("max.anna@x.de" for "anna@x.de", Stalwart splits at every character that is no letter or
  * digit, crates/nlp/src/tokenizers/space.rs) still counts as earlier mail; the hint then stays
- * away, the quiet side.
+ * away, the quiet side. With `junkId`, a mail only in spam does not count: `inMailboxOtherThan`
+ * wants a mail in at least one other folder (RFC 8621 §4.4.1); the trash still counts.
  */
-export const earlierMailsFilter = (address: string, before: string) => ({
+export const earlierMailsFilter = (address: string, before: string, junkId?: string) => ({
   operator: "AND",
   conditions: [
     { before },
+    ...(junkId ? [{ inMailboxOtherThan: [junkId] }] : []),
     {
       operator: "OR",
       conditions: ["from", "to", "cc", "bcc"].map((field) => ({ [field]: `"${address}"` })),

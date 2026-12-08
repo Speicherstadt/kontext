@@ -98,4 +98,9 @@ describe("earlierMailsFilter", () => {
       ],
     });
   });
+
+  it("leaves out mails that lie only in spam", () => {
+    const filter = earlierMailsFilter("neu@kunde.example", "2026-12-01T10:00:00Z", "junk");
+    expect(filter.conditions).toContainEqual({ inMailboxOtherThan: ["junk"] });
+  });
 });
