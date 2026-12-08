@@ -101,6 +101,8 @@ describe("design rules", () => {
     // A form puts them side by side: a 36px button under 40px fields looked lighter than the rest.
     const standard = (file: string, pattern: RegExp) => {
       const match = readFileSync(`src/components/ui/${file}`, "utf8").match(pattern);
+      // Without this a pattern that no longer matches would make every control "h-undefined".
+      expect(match, file).not.toBeNull();
       return `${file}: h-${match?.[1]} text-[${match?.[2] ?? "14"}px]`;
     };
     const controls = [
