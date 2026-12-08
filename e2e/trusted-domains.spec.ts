@@ -105,6 +105,10 @@ test.describe("Vertrauenswürdige Domains", () => {
         await page.goto("/mail");
         await expect(line(page, forged)).toContainText("Ähnliche Domain");
         await expect(line(page, subject)).not.toContainText("Ähnliche Domain");
+
+        // The list in the Firmenverwaltung has it.
+        await page.goto("/settings?section=company-external");
+        await expect(page.getByLabel("Vertrauenswürdige Domains")).toHaveValue(new RegExp(domain));
       } finally {
         await untrust(page, domain);
       }

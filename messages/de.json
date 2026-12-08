@@ -2588,7 +2588,6 @@
   "mail_false_alarm_reported": "Fehlalarm an {address} gemeldet",
   "mail_check_trusted": "{domain} ist als vertrauenswürdig eingetragen.",
   "company_trusted": "Vertrauenswürdige Domains",
-  "company_trusted_domains": "Domains",
   "company_trusted_placeholder": "schmitt-bau.de",
   "company_trusted_hint": "Eine Domain pro Zeile. Eine Domain hier (und ihre Subdomains) gilt nicht mehr als Verwechslung einer eigenen oder einer Partner-Domain, wenn der Absender bestätigt ist. Sie bleibt extern, und alle anderen Prüfungen bleiben: nicht bestätigter Absender, abweichende Antwortadresse, Links, Anhänge, Spamfilter und KI.",
   "emoji_faces": "Smileys",

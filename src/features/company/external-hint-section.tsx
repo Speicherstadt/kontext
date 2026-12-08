@@ -21,12 +21,19 @@ import { m } from "@/paraglide/messages";
 
 export const ExternalHintSection = () => {
   const { data } = useExternalHint();
-  return data ? (
-    <div className="flex flex-col gap-8">
-      <ExternalHintForm hint={data} />
-      <TrustedDomainsForm trusted={data.trusted} />
-    </div>
-  ) : null;
+  return data ? <ExternalHintForm hint={data} /> : null;
+};
+
+const same = (a: string[], b: string[]) => a.join("\n") === b.join("\n");
+
+/** Saves what changed: the switch with the partners, and the trusted domains. */
+const saveChanges = async (
+  hint: ExternalHint,
+  change: Pick<ExternalHint, "enabled" | "partners" | "trusted">,
+) => {
+  if (change.enabled !== hint.enabled || !same(change.partners, hint.partners))
+    await saveExternalHint({ enabled: change.enabled, partners: change.partners });
+  if (!same(change.trusted, hint.trusted)) await saveTrustedDomains(change.trusted);
 };
 
 /** A list of domains to type, one per line, with what is no domain named back. */
@@ -66,57 +73,25 @@ const DomainsField = ({
   );
 };
 
-const TrustedDomainsForm = ({ trusted }: { trusted: string[] }) => {
-  const toast = useToast();
-  const queryClient = useQueryClient();
-  const [text, setText] = useState(trusted.join("\n"));
-  const parsed = parseDomains(text);
-  const save = useMutation({
-    mutationFn: saveTrustedDomains,
-    onSuccess: () => toast.show(m.company_saved()),
-    onError: (error) => toast.show(m.common_error({ message: error.message }), "error"),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: EXTERNAL_HINT_KEY }),
-  });
-  const changed = parsed.domains.join("\n") !== trusted.join("\n");
-  return (
-    <section aria-labelledby="trusted-domains" className="flex max-w-[520px] flex-col gap-4">
-      <h3 id="trusted-domains" className="m-0 text-[14px] font-medium">
-        {m.company_trusted()}
-      </h3>
-      <DomainsField
-        label={m.company_trusted_domains()}
-        value={text}
-        onChange={setText}
-        placeholder={m.company_trusted_placeholder()}
-        hint={m.company_trusted_hint()}
-      />
-      <div>
-        <Button
-          variant="primary"
-          disabled={save.isPending || !changed || parsed.invalid.length > 0}
-          onClick={() => save.mutate(parsed.domains)}
-        >
-          {m.company_save()}
-        </Button>
-      </div>
-    </section>
-  );
-};
-
 const ExternalHintForm = ({ hint }: { hint: ExternalHint }) => {
   const toast = useToast();
   const queryClient = useQueryClient();
   const [enabled, setEnabled] = useState(hint.enabled);
   const [partners, setPartners] = useState(hint.partners.join("\n"));
-  const parsed = parseDomains(partners);
+  const [trusted, setTrusted] = useState(hint.trusted.join("\n"));
+  const [parsedPartners, parsedTrusted] = [parseDomains(partners), parseDomains(trusted)];
+  const change = { enabled, partners: parsedPartners.domains, trusted: parsedTrusted.domains };
   const save = useMutation({
-    mutationFn: saveExternalHint,
+    mutationFn: () => saveChanges(hint, change),
     onSuccess: () => toast.show(m.company_saved()),
     onError: (error) => toast.show(m.common_error({ message: error.message }), "error"),
     onSettled: () => queryClient.invalidateQueries({ queryKey: EXTERNAL_HINT_KEY }),
   });
   const changed =
-    enabled !== hint.enabled || parsed.domains.join("\n") !== hint.partners.join("\n");
+    enabled !== hint.enabled ||
+    !same(change.partners, hint.partners) ||
+    !same(change.trusted, hint.trusted);
+  const invalid = parsedPartners.invalid.length + parsedTrusted.invalid.length > 0;
 
   return (
     <div className="flex max-w-[520px] flex-col gap-4">
@@ -136,11 +111,18 @@ const ExternalHintForm = ({ hint }: { hint: ExternalHint }) => {
         placeholder={m.company_external_partners_placeholder()}
         hint={m.company_external_partners_hint()}
       />
+      <DomainsField
+        label={m.company_trusted()}
+        value={trusted}
+        onChange={setTrusted}
+        placeholder={m.company_trusted_placeholder()}
+        hint={m.company_trusted_hint()}
+      />
       <div>
         <Button
           variant="primary"
-          disabled={save.isPending || !changed || parsed.invalid.length > 0}
-          onClick={() => save.mutate({ enabled, partners: parsed.domains })}
+          disabled={save.isPending || !changed || invalid}
+          onClick={() => save.mutate()}
         >
           {m.company_save()}
         </Button>
