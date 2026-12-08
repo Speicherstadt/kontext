@@ -81,7 +81,9 @@ IMAP and SMTP.
   read** is available for every folder with unread mails, including the inbox, and applies
   to all mails in the folder, not just the loaded ones. The standard folders (Inbox, Sent,
   Drafts, Archive, Spam, Trash) cannot be renamed, moved or deleted; in
-  shared mailboxes the menu only shows what your own permissions allow.
+  shared mailboxes the menu only shows what your own permissions allow. On the desktop, a
+  right-click on the folder (or the context-menu key, Shift+F10) opens the same menu;
+  Shift+right-click shows the browser's own menu.
 - **Importing .eml files:** individual mails saved as a file (from Thunderbird,
   Apple Mail or Kontext's “Forward as attachment”), brought into the open folder with the button to the right of “All / Unread”
   – also several at once – or dragged onto the list or onto a folder in
