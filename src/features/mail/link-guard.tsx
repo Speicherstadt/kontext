@@ -103,15 +103,17 @@ export const openLink = (href: string) => window.open(href, "_blank", "noopener,
  * before a suspicious link by. A click into the mail closes it; that click never reaches the page
  * the menu lies in.
  */
-const watchMenu = (
+export const watchMenu = (
   document: Document,
   frame: HTMLIFrameElement,
   setMenu: (menu: LinkMenuState | null) => void,
 ) => {
+  // Safari on an iPad sends the menu's event of a long press as from no finger; the press says it.
+  let fingerPressed = false;
   document.addEventListener("contextmenu", (event) => {
     const link = linkOf(event);
     const target = link && targetOf(link);
-    if (!link || !target || !isMenuRequest(event)) return;
+    if (!link || !target || !isMenuRequest(event, fingerPressed)) return;
     event.preventDefault();
     const { left, top } = frame.getBoundingClientRect();
     setMenu({
@@ -121,7 +123,10 @@ const watchMenu = (
       target,
     });
   });
-  document.addEventListener("pointerdown", () => setMenu(null));
+  document.addEventListener("pointerdown", (event) => {
+    fingerPressed = event.pointerType === "touch";
+    setMenu(null);
+  });
 };
 
 /** Watches the links of the frame's document: what to show in the status line, what to ask. */
