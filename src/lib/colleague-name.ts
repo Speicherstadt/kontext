@@ -50,7 +50,8 @@ const wordKeys = (text: string): string[] => {
   const words = text
     .toLowerCase()
     .split(/[^\p{L}\p{M}\p{N}]+/u)
-    .filter(Boolean);
+    // Ein Wort braucht einen Buchstaben oder eine Ziffer; einzelne Akzente zählten sonst zu MAX_WORDS.
+    .filter((word) => /[\p{L}\p{N}]/u.test(word));
   const first = words.findIndex((word) => !TITLES.has(skeleton(word)));
   const name = words.slice(first < 0 ? words.length : first);
   if (name.length > MAX_WORDS) return [];
