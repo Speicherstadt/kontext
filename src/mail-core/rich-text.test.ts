@@ -83,3 +83,60 @@ describe("richText with images", () => {
     expect(editor.getHTML()).not.toContain("<img");
   });
 });
+
+describe("richText indenting", () => {
+  it("indents a paragraph with an inline margin and takes it back", () => {
+    const e = write("<p>Absatz</p>");
+    e.chain().selectAll().indent().indent().run();
+    expect(e.getHTML()).toMatch(/^<p style="margin-left: 80px;?">Absatz<\/p>$/);
+    e.chain().selectAll().outdent().run();
+    expect(e.getHTML()).toMatch(/^<p style="margin-left: 40px;?">Absatz<\/p>$/);
+    e.chain().selectAll().outdent().run();
+    expect(e.getHTML()).toBe("<p>Absatz</p>");
+    expect(e.can().outdent()).toBe(false);
+  });
+
+  it("moves a list item a level in and out instead", () => {
+    const e = write("<ul><li><p>a</p></li><li><p>b</p></li></ul>");
+    e.chain().setTextSelection(8).indent().run();
+    expect(e.getHTML()).toContain("<ul><li><p>a</p><ul><li><p>b</p></li></ul></li></ul>");
+    e.chain().outdent().run();
+    expect(e.getHTML()).toContain("<ul><li><p>a</p></li><li><p>b</p></li></ul>");
+  });
+
+  it("keeps the indent of a paragraph from a mail, in Outlook's points too", () => {
+    expect(write('<p style="margin-left: 36pt">x</p>').getHTML()).toContain("margin-left: 40px");
+  });
+});
+
+describe("richText pasting plain text", () => {
+  const paste = (e: Editor, data: Record<string, string>) =>
+    e.view.someProp("handlePaste", (handle) =>
+      handle(
+        e.view,
+        { clipboardData: { getData: (type: string) => data[type] ?? "" } } as never,
+        null as never,
+      ),
+    );
+
+  it("makes a pasted Markdown list a list", () => {
+    const e = write("<p></p>");
+    expect(paste(e, { "text/plain": "Geplant:\n\n- Szenarien\n- Budget" })).toBe(true);
+    // The empty paragraph after it is StarterKit's, to go on writing below a list.
+    expect(e.getHTML()).toBe(
+      "<p>Geplant:</p><ul><li><p>Szenarien</p></li><li><p>Budget</p></li></ul><p></p>",
+    );
+  });
+
+  it("puts a single pasted line into the paragraph it lands in", () => {
+    const e = write("<p>Hallo !</p>");
+    e.commands.setTextSelection(7);
+    paste(e, { "text/plain": "Stefan" });
+    expect(e.getHTML()).toBe("<p>Hallo Stefan!</p>");
+  });
+
+  it("leaves text with HTML beside it to the HTML", () => {
+    const e = write("<p></p>");
+    expect(paste(e, { "text/plain": "- a", "text/html": "<ul><li>a</li></ul>" })).toBeFalsy();
+  });
+});
