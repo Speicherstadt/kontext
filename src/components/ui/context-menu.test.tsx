@@ -283,6 +283,20 @@ describe("ContextMenu", () => {
     window.getSelection()?.removeAllRanges();
   });
 
+  it("keeps the browser's menu for marked text from the keyboard after a Ctrl+click elsewhere than a Mac", () => {
+    render(<Row onArchive={vi.fn()} />);
+    const text = screen.getByText("Angebot Heizung");
+    // Ctrl+click on Windows and Linux opens the link in a new tab; no menu event follows.
+    fireEvent.mouseDown(text, { button: 0, ctrlKey: true });
+    fireEvent.mouseUp(text, { button: 0, ctrlKey: true });
+    window.getSelection()?.selectAllChildren(document.body); // Ctrl+A
+    // As Chromium sends it for the context-menu key and Shift+F10.
+    expect(fireEvent.contextMenu(text, { clientX: 208, clientY: 80, button: -1 })).toBe(true);
+    expect(menu()).toBeNull();
+    expect(window.getSelection()?.toString()).toContain("Angebot Heizung");
+    window.getSelection()?.removeAllRanges();
+  });
+
   it("keeps the keys inside the menu from the page's shortcuts", () => {
     // "e" archives the mail open on the right; the menu belongs to another row.
     const archiveOpenMail = vi.fn();
