@@ -250,6 +250,8 @@ test.describe("Auswählen am Handy @phone", () => {
     await page.waitForTimeout(500);
     await expect(page).not.toHaveURL(/email=/);
     await expect(box(page, subject)).toBeChecked();
+    // The press picks; the right-click menu (row-menu.tsx) stays away.
+    await expect(page.getByRole("menu")).toHaveCount(0);
   });
 
   test("zwei Finger auf einer Zeile (Zoomen) wählen nichts @phone", async ({ page }) => {

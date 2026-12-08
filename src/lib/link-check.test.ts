@@ -1,0 +1,150 @@
+import { describe, expect, it } from "vitest";
+import { inspectLink } from "./link-check";
+
+const warning = (href: string, text = "Rechnung ansehen") => inspectLink(href, text)?.warning;
+
+describe("inspectLink", () => {
+  it("shows the target with its host apart, for the status line", () => {
+    expect(inspectLink("https://www.sparkasse.de/login?x=1#top", "Anmelden")).toEqual({
+      before: "https://",
+      host: "www.sparkasse.de",
+      after: "/login?x=1#top",
+      warning: null,
+    });
+  });
+
+  it("checks only links to web pages", () => {
+    expect(inspectLink("mailto:info@sparkasse.de", "https://evil.example")).toBeNull();
+    expect(inspectLink("not a url", "x")).toBeNull();
+  });
+
+  it("lets a button on an ordinary domain pass", () => {
+    expect(warning("https://portal.weber-haustechnik.test/rechnung/4711")).toBeNull();
+  });
+
+  describe("text that shows another address", () => {
+    it("warns when the text is an address on another host", () => {
+      expect(warning("https://b.example/", "https://a.example")).toEqual({
+        kind: "mismatch",
+        shown: "a.example",
+      });
+      expect(warning("https://login.evil.example/", "www.sparkasse.de")).toEqual({
+        kind: "mismatch",
+        shown: "www.sparkasse.de",
+      });
+      expect(warning("https://evil.example/", " sparkasse.de/login ")?.kind).toBe("mismatch");
+    });
+
+    it("lets the same domain pass, with or without www. and as a subdomain", () => {
+      expect(warning("https://sparkasse.de/", "https://www.sparkasse.de")).toBeNull();
+      expect(warning("https://banking.sparkasse.de/x", "www.sparkasse.de")).toBeNull();
+      expect(warning("http://SPARKASSE.de./", "https://Sparkasse.DE")).toBeNull();
+      expect(warning("https://xn--mller-kva.de/", "müller.de")).toBeNull();
+    });
+
+    it("does not take a domain that only ends alike for a subdomain", () => {
+      expect(warning("https://evilsparkasse.de/", "sparkasse.de")?.kind).toBe("mismatch");
+    });
+
+    it("reads the text as shown, without invisible characters", () => {
+      // A zero-width space (U+200B) or a right-to-left override (U+202E) is format, no text.
+      expect(warning("https://evil.example/", "www.rheinbank.example\u200b")?.kind).toBe(
+        "mismatch",
+      );
+      expect(warning("https://evil.example/", "\u202eelpmaxe.knabniehr")?.kind).toBe("mismatch");
+    });
+
+    it("reads a dot or colon that only looks like one as such", () => {
+      // NFKC (UAX #15) makes U+2024 ONE DOT LEADER, U+FF0E and U+FF1A plain "." and ":"; U+3002
+      // and U+FF61 are label separators in UTS #46 (2.3). The text reads "paypal.com" all the same.
+      for (const text of [
+        "paypal․com",
+        "https://paypal․com",
+        "paypal．com",
+        "paypal。com",
+        "paypal｡com",
+        "https：//paypal.com",
+      ])
+        expect(warning("https://evil.example/", text)).toEqual({
+          kind: "mismatch",
+          shown: "paypal.com",
+        });
+    });
+
+    it("warns about text that shows credentials before the real host", () => {
+      expect(
+        warning(
+          "https://konto-pruefung.example/",
+          "https://www.rheinbank.example@konto-pruefung.example/",
+        ),
+      ).toEqual({ kind: "credentials" });
+    });
+
+    it("does not read ordinary text, a mail address or a file name as an address", () => {
+      expect(warning("https://evil.example/", "Jetzt ansehen")).toBeNull();
+      expect(warning("https://evil.example/", "info@sparkasse.de")).toBeNull();
+      expect(warning("https://evil.example/", "Rechnung.pdf")).toBeNull();
+      expect(warning("https://evil.example/", "Version 1.2")).toBeNull();
+    });
+
+    it("does not read Japanese or Chinese sentences as an address", () => {
+      // Between Japanese or Chinese characters "。" (and "．" in technical writing) ends a
+      // sentence; the text has no spaces, but it is no domain.
+      for (const text of [
+        "ご購入ありがとうございます。注文内容はこちら",
+        "感谢您的订阅。点击查看详情",
+        "お申し込みを受け付けました．詳細はこちら",
+      ])
+        expect(warning("https://shop.example/bestellung", text)).toBeNull();
+    });
+  });
+
+  it("warns about an IP address as host, however it is written (WHATWG URL)", () => {
+    expect(warning("http://192.168.1.20/login")).toEqual({ kind: "ip" });
+    expect(warning("http://0x7f.1/")).toEqual({ kind: "ip" });
+    expect(warning("http://[2001:db8::1]/")).toEqual({ kind: "ip" });
+  });
+
+  it("warns about credentials before the host (RFC 3986, 3.2.1) and shows them", () => {
+    expect(inspectLink("https://www.sparkasse.de@example.net/", "Anmelden")).toEqual({
+      before: "https://www.sparkasse.de@",
+      host: "example.net",
+      after: "/",
+      warning: { kind: "credentials" },
+    });
+  });
+
+  it("does not show a password in clear text (RFC 3986, 3.2.1)", () => {
+    expect(inspectLink("https://kunde:geheim@evil.example/", "Login")?.before).toBe(
+      "https://kunde:•••@",
+    );
+  });
+
+  it("warns about a host that mixes scripts and shows its ASCII form", () => {
+    expect(inspectLink("https://pаypal.com/", "PayPal")).toEqual({
+      before: "https://",
+      host: "xn--pypal-4ve.com",
+      after: "/",
+      warning: { kind: "script" },
+    });
+  });
+
+  it("warns about a host with a character outside the identifier profile (UTS #39, 5.2)", () => {
+    // U+2215 DIVISION SLASH and U+2044 FRACTION SLASH are valid in UTS #46 (NV8), so the URL
+    // parser takes them; in Unicode the host would read as "www.sparkasse.de" with a path.
+    expect(inspectLink("https://www.sparkasse.de∕login.evil.net/", "Anmelden")).toEqual({
+      before: "https://",
+      host: "www.sparkasse.xn--delogin-df0d.evil.net",
+      after: "/",
+      warning: { kind: "script" },
+    });
+    expect(warning("https://example.com⁄evil.net/")).toEqual({ kind: "script" });
+  });
+
+  it("shows a safe IDN in Unicode", () => {
+    expect(inspectLink("https://xn--mller-kva.de/", "Müller")).toMatchObject({
+      host: "müller.de",
+      warning: null,
+    });
+  });
+});

@@ -81,7 +81,9 @@ IMAP and SMTP.
   read** is available for every folder with unread mails, including the inbox, and applies
   to all mails in the folder, not just the loaded ones. The standard folders (Inbox, Sent,
   Drafts, Archive, Spam, Trash) cannot be renamed, moved or deleted; in
-  shared mailboxes the menu only shows what your own permissions allow.
+  shared mailboxes the menu only shows what your own permissions allow. On the desktop, a
+  right-click on the folder (or the context-menu key, Shift+F10) opens the same menu;
+  Shift+right-click shows the browser's own menu.
 - **Importing .eml files:** individual mails saved as a file (from Thunderbird,
   Apple Mail or Kontext's “Forward as attachment”), brought into the open folder with the button to the right of “All / Unread”
   – also several at once – or dragged onto the list or onto a folder in
@@ -130,6 +132,12 @@ IMAP and SMTP.
   long press): archive, delete, read, category, move, create tasks, forward as
   attachment. The checkbox sits in place of the picture and appears as soon as the mouse
   is over it, the keyboard focus is there or mails are selected.
+- **Right-click on a mail** in the list opens its menu, also with the context-menu key or
+  Shift+F10: reply, reply all and forward (not on drafts); archive, delete, read/unread, flag,
+  spam, snooze; move, category, create a task and forward as attachment. On a selected mail it
+  acts on the whole selection (with several, without replying). Shift+right-click shows the
+  browser's own menu. On the phone a long press selects instead; with one mail selected (not a
+  draft), “More actions” (the three dots) in the bar above offers reply, reply all and forward.
 - **Swiping on the phone:** swiping a mail to the left archives it, to the right marks it read/unread;
   configurable per direction ([On the phone](app.md#am-handy)).
 - **Undo:** After archiving, deleting (to the trash), spam and moving – whether one
@@ -254,6 +262,8 @@ IMAP and SMTP.
   The same applies to calendar invitations that new attendees from outside receive. Internal are the
   company's own domains and the registered partner domains, each with their subdomains.
 
+  ![New mail to Anna Weber and Petra Keller, Petra’s chip with the globe; among the suggestions for “Ma” Max Becker without and two external contacts with the globe](screenshots/external-recipients.png)
+
   ![“Send to external recipients?” prompt before a reply to Petra Keller, her chip marked with the globe, the “External” label in the list](screenshots/external-hint.png)
 
 - **Mandatory company information:** If the company administration has entered it ([Company admin](company.md)),
@@ -326,6 +336,14 @@ IMAP and SMTP.
   outside pretends to be your own company, or replies go to a different address (a pattern in
   invoice fraud); “Show details” shows SPF, DKIM, DMARC and the spam score.
   [More](architecture.md#prufung-des-absenders)
+- **Lookalike domains:** if the sender or the reply address uses a domain that only looks like your own or a partner's
+  (`weber-haustechnlk.de`, `weberhaustechnik.de`, `weber-haustechnik-de.com`, or with a Cyrillic “е”), the mail
+  warns above the text; for the sender, the list and the mail also show “Lookalike domain” in red instead of
+  “External”. There is nothing to switch on: the partner domains from the
+  [company administration](company.md#mitarbeiter-und-postfacher) count even while the hint “External” is off.
+  [More](architecture.md#prufung-des-absenders)
+
+  ![Warning above a mail from weber-haustechnlk.test, “Lookalike domain” in red in the list](screenshots/lookalike-domain.png)
 - **Mark as spam** (`!`) and “Not spam” – the filter learns from both.
 - **Verdict of the AI spam filter** (only with Stalwart Enterprise, turned on by the company
   administration): If the language model considers a mail phishing or malware, the
@@ -343,6 +361,31 @@ IMAP and SMTP.
   domain (including subdomains like `news.…`, but not `….net`). The mail and all future ones from there land in spam (nothing is deleted). That is
   a rule “Blocked: …” at the very top of the [rules](#ordnen-und-finden); deleting it there
   lifts the block. Colleagues and your own domains are not offered.
+- **Where a link leads:** pointing at a web link or reaching it with the keyboard shows its target at
+  the bottom, the domain highlighted. A link whose text is a web address on another domain (`www.`
+  and subdomains aside), that leads to an IP address, carries a name before the address
+  (`https://bank.de@example.net`) or whose domain could pass for another one (mixed scripts,
+  characters Unicode does not allow in identifiers, or letters that all look Latin, after UTS #39
+  and Chromium; shown as `xn--…`) is underlined red and dashed and asks “Open link?” with the
+  reason and the real domain; “Cancel” is the default. Other links open at once. The mail itself,
+  its source and a forward stay unchanged. The allowed characters (`src/lib/identifier-status.ts`)
+  are generated by `dev/identifier-status.ts` from Unicode's `IdentifierStatus.txt`.
+
+  ![“Open link?” over a mail whose link text shows https://www.rheinbank.example, with the reason and the real domain konto-pruefung.example](screenshots/link-warning.png)
+- **Risky attachments** in mails from outside carry a red line on their card with the reason: a program
+  file (`.exe`, `.js`, `.lnk` …), Office with macros (`.docm`, `.xlsm`, `.pptm`), an HTML file, a disk
+  image (`.iso`), a program with a disguised extension (`rechnung.pdf.exe`), a misleading file name
+  (characters that turn the text around), a PDF or text file whose declared type says otherwise, or
+  a ZIP file that is encrypted, holds such a file or another archive, or cannot be read. ZIP files
+  over 25 MB and other archives (`.rar`, `.7z` …) are not opened and get no warning. Before the
+  download Kontext asks once, with “Cancel” as the default; “Download all” asks once for all of
+  them. Nothing is blocked: an installer from a supplier still arrives. Mails from colleagues get no
+  warning, and neither do attachments of encrypted or S/MIME-wrapped mails. Kontext scans for no
+  viruses; that is set up on the mail server. What Stalwart checks:
+  [Architecture → Attachments](architecture.md#riskante-anhange).
+
+  ![Red line “Risky: Program with disguised extension” on the card of Rechnung.pdf.exe](screenshots/risky-attachment.png)
+  ![“Download risky attachment?” prompt for the same file, with “Cancel” as the default](screenshots/risky-attachment-ask.png)
 - **Images from the internet** only load on request, or immediately for senders you trust
   (including all contacts) – but only if the mail really comes from them.
 - **Unsubscribe from newsletters** with one click right on the mail.

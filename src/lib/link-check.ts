@@ -1,0 +1,110 @@
+/**
+ * Where a link in a mail really leads, and whether it hides that: the target for the status line
+ * of the reading pane, and a warning for a link one should not open unasked. Hosts come from the
+ * browser's URL parser (WHATWG URL), which also writes `0x7f.1` as `127.0.0.1`. Pure.
+ */
+import { displayHost } from "./idn";
+import { aligned } from "./sender-check";
+
+/** Why a link is suspicious; one sentence each in the dialog before it opens. */
+export type LinkWarning =
+  /** Its text is an address on another host (Stalwart's spam tag `PHISHING`). */
+  | { kind: "mismatch"; shown: string }
+  /** Credentials before the host (RFC 3986, 3.2.1): "https://bank.de@example.net". */
+  | { kind: "credentials" }
+  /** An IP address instead of a domain. */
+  | { kind: "ip" }
+  /** A host not safe to show in Unicode (idn.ts); its ASCII form is shown. */
+  | { kind: "script" };
+
+/** The target split for display, the host apart so it can stand out. */
+export type LinkTarget = {
+  before: string;
+  host: string;
+  after: string;
+  warning: LinkWarning | null;
+};
+
+/**
+ * Marks a suspicious link in the frame's document; set there by features/mail/link-guard.tsx, so
+ * the mail itself stays as it is.
+ */
+export const LINK_WARNING = "data-kontext-warning";
+
+const parse = (text: string): URL | null => {
+  try {
+    return new URL(text);
+  } catch {
+    return null;
+  }
+};
+
+/** Endings of file names that are no top-level domain: "Rechnung.pdf" is a file, not a site. */
+const FILE_ENDINGS = new Set([
+  ...["pdf", "html", "htm", "php", "jpg", "jpeg", "png", "gif", "txt", "csv", "xml", "json"],
+  ...["doc", "docx", "xls", "xlsx", "ppt", "pptx", "ics", "eml"],
+]);
+
+/** A text that is a whole web address or domain, with or without scheme and path. */
+const ADDRESS = /^[\p{L}\p{N}.-]+\.(\p{L}{2,63})\.?(?:[:/?#]\S*)?$/u;
+
+/** "。", "｡" and "．": a sentence end between Japanese or Chinese characters, else a dot. */
+const STOP =
+  /((?<=[\p{scx=Katakana}\p{scx=Hiragana}\p{scx=Han}])[。｡．](?=[\p{scx=Katakana}\p{scx=Hiragana}\p{scx=Han}]))|[。｡．]/gu;
+
+/**
+ * The text as one reads it. Format characters change how it looks, not what it says: U+200B,
+ * U+202E (RTL override). A dot or colon that only looks like one counts as one: NFKC (UAX #15)
+ * makes U+2024 ONE DOT LEADER, U+FF0E and U+FF1A plain, and U+3002 and U+FF61 separate labels
+ * like the dot (UTS #46, 2.3). Between Japanese or Chinese characters they end a sentence, as
+ * Chromium reads U+30FB there as a letter (`dangerous_pattern` in idn_spoof_checker.cc).
+ */
+const visible = (text: string) =>
+  text
+    .replace(/\p{Cf}/gu, "")
+    .replace(STOP, (_stop, sentenceEnd) => (sentenceEnd ? "。" : "."))
+    .normalize("NFKC")
+    .trim();
+
+/** The address a link's text shows, if the text is nothing but one. */
+const shownAddress = (text: string): URL | null => {
+  const shown = visible(text);
+  if (/^https?:\/\//i.test(shown)) return parse(shown);
+  const ending = ADDRESS.exec(shown)?.[1];
+  if (!ending || FILE_ENDINGS.has(ending.toLowerCase())) return null;
+  return parse(`http://${shown}`);
+};
+
+const bare = (host: string) => host.replace(/\.$/, "").replace(/^www\./, "");
+
+/** The same host, with or without "www.", or one below the other ("banking.sparkasse.de"). */
+const sameSite = (a: string, b: string): boolean => aligned(bare(a), bare(b));
+
+const isIp = (host: string) => host.startsWith("[") || /^\d+\.\d+\.\d+\.\d+$/.test(host);
+
+const warningFor = (url: URL, text: string, safe: boolean): LinkWarning | null => {
+  const shown = shownAddress(text);
+  if (shown && !sameSite(shown.hostname, url.hostname))
+    return { kind: "mismatch", shown: displayHost(shown.hostname.replace(/\.$/, "")).host };
+  if (url.username || url.password || shown?.username || shown?.password)
+    return { kind: "credentials" };
+  if (isIp(url.hostname)) return { kind: "ip" };
+  if (!safe) return { kind: "script" };
+  return null;
+};
+
+/** The target of a link to a web page and what is wrong with it; null for any other link. */
+export const inspectLink = (href: string, text: string): LinkTarget | null => {
+  const url = parse(href);
+  if (!url || !["http:", "https:"].includes(url.protocol)) return null;
+  const { host, safe } = displayHost(url.hostname);
+  // "Applications should not render as clear text any data after the first colon" (3.2.1).
+  const password = url.password ? ":•••" : "";
+  const userinfo = url.username || url.password ? `${url.username}${password}@` : "";
+  return {
+    before: `${url.protocol}//${userinfo}`,
+    host,
+    after: `${url.port ? `:${url.port}` : ""}${url.pathname}${url.search}${url.hash}`,
+    warning: warningFor(url, text, safe),
+  };
+};

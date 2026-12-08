@@ -24,6 +24,7 @@ import { pairBox } from "./paired-box";
 import { giveKey } from "./pgp-key";
 import { buildingSitePng } from "./picture";
 import { printed, recordPrints } from "./printed";
+import { deliverRiskyMail, RISKY_EXE } from "./risky-mail";
 import { desktopContext, mailShown, phoneContext, shot, today } from "./screenshot-tools";
 import { en, enMatch } from "./ui-text";
 
@@ -439,6 +440,19 @@ test.describe("Screenshots @screenshots", () => {
     await page.getByRole("button", { name: en("mail_discard") }).click();
   });
 
+  test("Ähnliche Domain", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await login(page);
+    await page.getByRole("link", { name: "rechnung@" }).click();
+    await page
+      .getByRole("list", { name: en("mail_inbox") })
+      .getByText("Neue Bankverbindung ab Dezember")
+      .click();
+    await mailShown(page);
+    await expect(page.getByRole("alert")).toBeVisible();
+    await shot(page, "lookalike-domain");
+  });
+
   // Switched on for this page only (externalHintOn): the setting at the server stays as it is.
   test("Hinweis Extern", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -456,6 +470,87 @@ test.describe("Screenshots @screenshots", () => {
     await page.getByRole("button", { name: en("mail_send"), exact: true }).click();
     await expect(page.getByRole("dialog", { name: en("mail_external_ask") })).toBeVisible();
     await shot(page, "external-hint");
+  });
+
+  // Switched on for this page only, like above: while writing, before anything is sent.
+  test("Empfänger Extern", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await externalHintOn(page, { partners: ["braun-steuer.test"] });
+    await login(page);
+    await page
+      .getByRole("link", { name: en("mail_compose") })
+      .first()
+      .click();
+    const to = page.getByRole("combobox", { name: en("mail_to") });
+    for (const [typed, picked] of [
+      ["Anna", /Anna Weber/],
+      ["Keller", /Petra Keller/],
+    ] as const) {
+      await to.fill(typed);
+      await page.getByRole("option", { name: picked }).first().click();
+    }
+    await to.fill("Ma");
+    await expect(page.getByRole("listbox")).toBeVisible();
+    await shot(page, "external-recipients");
+    // No draft left behind.
+    await page.getByRole("button", { name: en("mail_discard") }).click();
+  });
+
+  test("Täuschender Link", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const subject = "Ihr Konto wurde eingeschränkt";
+    await addMail(
+      "jonas",
+      "jonas",
+      subject,
+      { name: "Rheinbank Kundenservice", email: "service@rheinbank-kunden.example" },
+      [
+        "<p>Sehr geehrter Kunde,</p>",
+        "<p>wegen ungewöhnlicher Anmeldungen haben wir Ihr Konto eingeschränkt. Bitte bestätigen",
+        " Sie Ihre Daten innerhalb von 24 Stunden unter",
+        ' <a href="https://konto-pruefung.example/login">https://www.rheinbank.example</a>.</p>',
+        "<p>Viele Grüße<br>Ihr Kundenservice</p>",
+      ].join(""),
+    );
+    try {
+      await login(page);
+      await page
+        .getByRole("list", { name: en("mail_inbox") })
+        .getByText(subject)
+        .click();
+      await mailShown(page);
+      await page
+        .frameLocator("iframe")
+        .getByRole("link", { name: "https://www.rheinbank.example" })
+        .click();
+      await expect(page.getByRole("dialog", { name: en("mail_link_open") })).toBeVisible();
+      await shot(page, "link-warning");
+    } finally {
+      await removeMails("jonas", "jonas", [subject]);
+    }
+  });
+
+  test("Riskanter Anhang", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const subject = "Rechnung 2026-1187";
+    await deliverRiskyMail("jonas", subject);
+    try {
+      await login(page);
+      await page
+        .getByRole("list", { name: en("mail_inbox") })
+        .getByText(subject)
+        .click();
+      const attachments = page.getByRole("list", { name: en("mail_attachments") });
+      await expect(attachments).toContainText(en("mail_risky_disguised"));
+      await shot(page, "risky-attachment");
+      await attachments
+        .getByRole("button", { name: en("mail_download", { name: RISKY_EXE }) })
+        .click();
+      await expect(page.getByRole("dialog", { name: en("mail_risky_ask") })).toBeVisible();
+      await shot(page, "risky-attachment-ask");
+    } finally {
+      await removeMails("jonas", "jonas", [subject]);
+    }
   });
 
   test("Abmelden nach Inaktivität", async ({ page }) => {

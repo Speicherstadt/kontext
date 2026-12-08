@@ -32,7 +32,7 @@ const box = (id: string, name: string, role: string | null, parentId: string | n
   unreadEmails: 0,
 });
 
-const openMove = (mailbox: Mailbox, mailboxes: Mailbox[]) => {
+const renderRow = (mailbox: Mailbox, mailboxes: Mailbox[]) =>
   render(
     <QueryClientProvider client={new QueryClient()}>
       <FolderRow accountId="acc" mailbox={mailbox} mailboxes={mailboxes} activeId={undefined}>
@@ -40,6 +40,9 @@ const openMove = (mailbox: Mailbox, mailboxes: Mailbox[]) => {
       </FolderRow>
     </QueryClientProvider>,
   );
+
+const openMove = (mailbox: Mailbox, mailboxes: Mailbox[]) => {
+  renderRow(mailbox, mailboxes);
   fireEvent.pointerDown(screen.getByRole("button", { name: `Ordnermenü „${mailbox.name}“` }), {
     pointerType: "mouse",
     button: 0,
@@ -62,5 +65,36 @@ describe("moving a folder", () => {
     fireEvent.click(screen.getByRole("option", { name: "—" }));
     fireEvent.click(screen.getByRole("button", { name: "Verschieben" }));
     expect(updateMailbox).toHaveBeenCalledWith({}, "acc", "p", { parentId: null });
+  });
+});
+
+describe("right-click on a folder", () => {
+  it("offers what „…“ offers and opens the dialog of the entry", () => {
+    const projects = { ...box("p", "Projekte", null, null), totalEmails: 3, unreadEmails: 1 };
+    renderRow(projects, [box("i", "Inbox", "inbox", null), projects]);
+    fireEvent.contextMenu(screen.getByText("Projekte"), { clientX: 40, clientY: 200 });
+
+    const menu = screen.getByRole("menu", { name: "Ordnermenü „Projekte“" });
+    const entries = Array.from(menu.querySelectorAll('[role="menuitem"]'), (item) =>
+      item.textContent?.trim(),
+    );
+    expect(entries).toEqual([
+      "Alle als gelesen markieren",
+      "Als .mbox exportieren",
+      "Umbenennen",
+      "Verschieben",
+      "Löschen",
+    ]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Umbenennen" }));
+    expect(screen.getByRole("dialog", { name: "Projekte: Umbenennen" })).toBeTruthy();
+  });
+
+  it("leaves a standard folder without entries to the browser's menu", () => {
+    const sent = box("s", "Sent", "sent", null);
+    renderRow(sent, [sent]);
+    expect(fireEvent.contextMenu(screen.getByText("Sent"), { clientX: 40, clientY: 200 })).toBe(
+      true,
+    );
+    expect(screen.queryByRole("menu")).toBeNull();
   });
 });

@@ -64,16 +64,15 @@ const useTakeElsewhere = (picked: Picked[], onClear: () => void) => {
   };
   const names = accounts.map((candidate) => candidate.name);
   /** One task per picked mail, linked to it and to its sender's card. */
-  const makeTasks = () =>
-    setTasks(
-      picked.map(({ accountId: account, email }) => ({
-        title: plainSubject(email.subject ?? ""),
-        accountId: account,
-        link: mailLink(account, email),
-        person: correspondent(email, names)?.email,
-      })),
-    );
-  return { tasks, setTasks, forwardAsFiles, makeTasks };
+  const taskStarts = (): TaskStart[] =>
+    picked.map(({ accountId: account, email }) => ({
+      title: plainSubject(email.subject ?? ""),
+      accountId: account,
+      link: mailLink(account, email),
+      person: correspondent(email, names)?.email,
+    }));
+  const makeTasks = () => setTasks(taskStarts());
+  return { tasks, setTasks, forwardAsFiles, taskStarts, makeTasks };
 };
 
 export const useSelectionActions = ({ picked, folderId, inJunk, onClear }: Input) => {

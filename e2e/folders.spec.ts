@@ -128,6 +128,40 @@ test.describe("Eigene Ordner verwalten", () => {
     }
   });
 
+  test("Rechtsklick auf einen Ordner bietet dasselbe wie „…“, auch über die Tastatur", async ({
+    page,
+  }) => {
+    const folder = unique("Rechtsklick Ordner");
+    const subject = unique("Aufmaß");
+    await newFolder(folder);
+    try {
+      await unreadMailIn((await byName(folder))!.id, subject);
+      await login(page, USER);
+      const link = page.getByRole("link", { name: folder });
+      const menu = page.getByRole("menu", { name: `Ordnermenü „${folder}“` });
+
+      await link.click({ button: "right" });
+      await menu.getByRole("menuitem", { name: "Alle als gelesen markieren" }).click();
+      await expect.poll(async () => (await mailState(subject)).seen).toBe(true);
+
+      // Shift+F10 on the focused folder: the first entry has the focus, Escape gives it back.
+      await link.focus();
+      await page.keyboard.press("Shift+F10");
+      await expect(menu.getByRole("menuitem").first()).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(link).toBeFocused();
+
+      await link.click({ button: "right" });
+      await menu.getByRole("menuitem", { name: "Umbenennen" }).click();
+      await page.getByLabel("Name des Ordners").fill(`${folder} neu`);
+      await page.getByRole("dialog").getByRole("button", { name: "Umbenennen" }).click();
+      await expect(page.getByRole("link", { name: `${folder} neu` })).toBeVisible();
+    } finally {
+      await removeFolder(folder);
+      await removeFolder(`${folder} neu`);
+    }
+  });
+
   test("dasselbe am Handy, im Ordner-Bildschirm @phone", async ({ page }) => {
     const folder = unique("Baustelle");
     const parent = unique("Kunden");

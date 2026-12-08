@@ -24,6 +24,7 @@ import { isOpen, useListKeys, useListPicks } from "./list-picks";
 import type { DraggedMail } from "./mail-drag";
 import { MessageRow } from "./message-row";
 import { useMailAccounts } from "./queries";
+import { useRowMenu } from "./row-menu";
 import { SearchBox, type SearchBoxHandle } from "./search-box";
 import { SelectionBar } from "./selection-bar";
 import { SortMenu } from "./sort-menu";
@@ -125,6 +126,7 @@ const ListTitle = ({ props, picks, showBar }: { props: Props; picks: Picks; show
         onClear={picks.clear}
         folderId={props.folderId}
         inJunk={props.inJunk ?? false}
+        isDraft={props.isDraft}
       />
     );
   return (
@@ -224,6 +226,7 @@ type RowsProps = {
   virtualizer: Virtualizer<HTMLDivElement, Element>;
   accountOf: (row: Row) => string;
   info: ReturnType<typeof useRowInfo>;
+  menuFor: (row: Row) => ReactNode;
 };
 
 /**
@@ -246,7 +249,7 @@ const useRowInfo = (rows: Row[], accountOf: (row: Row) => string, folderId?: str
 };
 
 /** The rows the virtualizer shows, each with its heading where a part of the list begins. */
-const ListRows = ({ props, picks, showBar, virtualizer, accountOf, info }: RowsProps) => {
+const ListRows = ({ props, picks, showBar, virtualizer, accountOf, info, menuFor }: RowsProps) => {
   const { rows, title, search, dragMail } = props;
   const { swipe, answers, groups, photoOf, personal, addressesOf } = info;
   return (
@@ -288,6 +291,7 @@ const ListRows = ({ props, picks, showBar, virtualizer, accountOf, info }: RowsP
               }
               photoOf={photoOf}
               onSwipe={(action) => swipe(accountOf(row), row.email, action, groups.get(key))}
+              menu={menuFor(row)}
             />
           </li>
         );
@@ -350,6 +354,11 @@ export const ListFrame = (props: Props) => {
   const { scrollRef, virtualizer } = useRowsVirtualizer(rows, props.onNearEnd);
   const info = useRowInfo(rows, accountOf, props.folderId);
   const pickOpen = (row: Row) => picks.pick(pickKey(accountOf(row), row.email.id), false);
+  const rowMenu = useRowMenu(picks, accountOf, {
+    folderId: props.folderId,
+    inJunk: props.inJunk ?? false,
+    isDraft: props.isDraft,
+  });
   useListKeys({ rows, search, isDraft: props.isDraft, virtualizer, searchRef, pickOpen });
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -374,12 +383,14 @@ export const ListFrame = (props: Props) => {
             virtualizer={virtualizer}
             accountOf={accountOf}
             info={info}
+            menuFor={rowMenu.menuFor}
           />
         )}
         {props.isFetchingMore ? (
           <p className="px-3 py-2 text-[13px] text-muted">{m.common_loading()}</p>
         ) : null}
       </div>
+      {rowMenu.dialog}
       <TabBar />
     </div>
   );

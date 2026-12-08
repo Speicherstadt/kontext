@@ -1,21 +1,19 @@
 /**
- * WCAG contrast of the colour tokens in src/styles.css, for tests that keep text on a tinted
- * surface at AA (DESIGN.md). Pure.
+ * WCAG contrast of the design tokens in src/styles.css, for the tests that keep text readable
+ * (4.5:1) on the surfaces and tints it sits on.
  */
+type Rgb = [number, number, number];
 
-export type Rgb = [number, number, number];
-
-/** The `--name: #rrggbb` tokens of one block of a stylesheet (comments dropped). */
-export const tokensOf = (css: string, selector: string): Record<string, string> => {
-  const plain = css.replace(/\/\*[\s\S]*?\*\//g, "");
-  const block = plain.split(`${selector} {`)[1]?.split("}")[0] ?? "";
+const tokensOf = (css: string, selector: string) => {
+  const block = css.split(`${selector} {`)[1]?.split("}")[0] ?? "";
   return Object.fromEntries(
     [...block.matchAll(/--([\w-]+):\s*(#[0-9a-f]{6})/gi)].map((match) => [match[1]!, match[2]!]),
   );
 };
 
-/** The light tokens and the dark ones on top of them, as the app applies them. */
-export const themesOf = (css: string) => {
+/** The colour tokens of both themes; dark falls back to light where it sets none. */
+export const themeTokens = (styles: string) => {
+  const css = styles.replace(/\/\*[\s\S]*?\*\//g, "");
   const light = tokensOf(css, ":root");
   return { light, dark: { ...light, ...tokensOf(css, ":root.dark") } };
 };
@@ -23,7 +21,7 @@ export const themesOf = (css: string) => {
 export const rgb = (hex: string): Rgb =>
   [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as Rgb;
 
-/** `top` at `alpha` over `below`, like `bg-warn/10` over the page. */
+/** `top` with `alpha` over `below`, like Tailwind's `bg-x/10`. */
 export const over = (top: Rgb, below: Rgb, alpha: number): Rgb =>
   top.map((value, i) => value * alpha + below[i]! * (1 - alpha)) as Rgb;
 

@@ -1,13 +1,13 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { contrast, over, rgb, themesOf } from "@/lib/contrast";
+import { contrast, over, rgb, themeTokens } from "@/lib/contrast";
 
 /**
  * The ink in a chat bubble (message-text.tsx) must keep WCAG AA (4.5:1) on both bubbles in both
  * themes: links in `accent-ink`, mentions of others in `accent-ink` on `bg-accent/10`, the
  * "edited" note in `muted`.
  */
-const themes = themesOf(readFileSync("src/styles.css", "utf8"));
+const themes = themeTokens(readFileSync("src/styles.css", "utf8"));
 
 describe("chat bubble contrast", () => {
   for (const [theme, t] of Object.entries(themes)) {

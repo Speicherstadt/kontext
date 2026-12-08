@@ -8,9 +8,10 @@ import { type KeyboardEvent, useId, useMemo, useState } from "react";
 import type { EmailAddress } from "@/jmap/types";
 import { parseAddresses } from "@/lib/addresses";
 import { cn } from "@/lib/cn";
+import { isExternal } from "@/lib/external-hint";
 import { displayName } from "@/lib/format";
 import type { Suggestion } from "@/lib/groups";
-import { useIsExternal } from "@/mail-core/use-is-external";
+import { useInsideDomains } from "@/mail-core/external-hint";
 import { m } from "@/paraglide/messages";
 
 type Props = {
@@ -115,7 +116,7 @@ type Outside = (address: string) => boolean;
  * where the name needs the room more than the word.
  */
 const ExternalGlobe = () => (
-  <span title={m.mail_recipient_external_title()} className="flex shrink-0 text-warn-ink">
+  <span title={m.mail_recipient_external_title()} className="flex shrink-0 text-warn">
     <Globe size={12} aria-hidden="true" />
     <span className="sr-only">{m.mail_external()}</span>
   </span>
@@ -226,7 +227,8 @@ export const RecipientField = ({
   placeholder,
 }: Props) => {
   const input = useRecipientInput({ value, onChange, suggestions });
-  const outside: Outside = useIsExternal();
+  const inside = useInsideDomains();
+  const outside: Outside = (address) => inside !== null && isExternal(address, inside);
   const listId = useId();
   const open = input.matches.length > 0;
   const entry = (
