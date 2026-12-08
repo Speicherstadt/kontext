@@ -14,6 +14,7 @@ type List = { ordered: boolean; start: number; indent: number; items: Item[] };
 type Block = { kind: "paragraph"; lines: string[] } | { kind: "heading"; text: string } | List;
 
 const LIST_ITEM = /^([ \t]*)(?:([-*+•–])|(\d{1,9})[.)])[ \t]+(.*)$/;
+const FENCE = /^[ \t]*(```|~~~)/;
 const HEADING = /^#{1,6}[ \t]+(.+?)[ \t#]*$/;
 /** Two levels apart: Markdown nests by two to four spaces, a tab counts as four. */
 const NESTED = 2;
@@ -25,6 +26,7 @@ const parse = (text: string): Block[] => {
   let paragraph: string[] | null = null;
   let lists: List[] = [];
   let afterBlank = false;
+  let fenced = false;
 
   const addItem = (indent: number, ordered: boolean, start: number, line: string) => {
     while (lists.length && lists.at(-1)!.indent > indent) lists.pop();
@@ -43,6 +45,19 @@ const parse = (text: string): Block[] => {
   };
 
   for (const line of text.replace(/\r\n?/g, "\n").split("\n")) {
+    // Code between ``` stays line by line as it is (CommonMark 0.31, 4.5 Fenced code blocks).
+    const fence = FENCE.test(line);
+    if (fenced || fence) {
+      if (fence) fenced = !fenced;
+      if (!paragraph) {
+        lists = [];
+        paragraph = [];
+        blocks.push({ kind: "paragraph", lines: paragraph });
+      }
+      paragraph.push(line);
+      afterBlank = false;
+      continue;
+    }
     const blank = line.trim() === "";
     const item = blank ? null : LIST_ITEM.exec(line);
     const heading = blank || item ? null : HEADING.exec(line);
@@ -78,6 +93,7 @@ const inline = (line: string) =>
   escapeHtml(line.trimEnd())
     .replace(/\*\*(?=\S)(.+?)\*\*/g, "<strong>$1</strong>")
     .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2">$1</a>')
+    .replace(/\t/g, "    ")
     .replace(/^ +| {2,}/g, (spaces) => "\u00a0".repeat(spaces.length));
 
 const lines = (all: string[]) => all.map(inline).join("<br>");

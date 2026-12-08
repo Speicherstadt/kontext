@@ -214,8 +214,9 @@ IMAP and SMTP.
 - **Pasting plain text** (such as an answer copied from an AI assistant or a text editor): a blank
   line starts a new paragraph, a single line break stays one. Lines starting with `-`, `*`, `•` or
   `1.` become a real list, nested by their indentation; Markdown headings, `**bold**` and
-  `[links](https://…)` are read too. Text copied together with its formatting (from a web page or
-  a mail) keeps that formatting instead.
+  `[links](https://…)` are read too; lines between ```` ``` ```` stay as they are. A single line
+  goes into the sentence where it lands unchanged, and text copied together with its formatting
+  (from a web page or a mail) keeps that formatting.
 - **Images in the text:** via “Insert picture” in the bar, by pasting from the clipboard
   (such as a screenshot) or by dragging into the text; photos (JPEG), PNG, GIF and WebP. By
   the corners you can drag an image larger or smaller; the aspect ratio stays. It goes

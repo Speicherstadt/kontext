@@ -89,8 +89,8 @@ export const spellChecked = () => ({ spellcheck: "true", lang: getLocale() });
 
 /**
  * Plain text from the clipboard read as paragraphs and lists (pasted-text.ts) and then pasted like
- * HTML, so it fits where it lands as copied HTML does. Text with HTML beside it (a web page, a
- * mail) and text in a code block are left to ProseMirror.
+ * HTML, so it fits where it lands as copied HTML does. A single line, text with HTML beside it (a
+ * web page, a mail) and text in a code block are left to ProseMirror.
  */
 const PlainTextPaste = Extension.create({
   name: "plainTextPaste",
@@ -104,7 +104,10 @@ const PlainTextPaste = Extension.create({
             if (!text || data?.getData("text/html")) return false;
             if (view.state.selection.$from.parent.type.spec.code) return false;
             // With an empty event: this one's text would land here again.
-            return view.pasteHTML(pastedTextHtml(text), new Event("paste") as ClipboardEvent);
+            const again = new Event("paste") as ClipboardEvent;
+            // A single line belongs to the sentence it lands in: "1. FC Köln" is no list.
+            if (!text.trim().includes("\n")) return view.pasteText(text, again);
+            return view.pasteHTML(pastedTextHtml(text), again);
           },
         },
       }),
