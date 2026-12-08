@@ -1800,7 +1800,7 @@ and [MIME Sniffing §6.1](https://mimesniff.spec.whatwg.org/#matching-an-image-t
 signature (`txt`, `csv`, `doc` …) pass. The bytes come from the file in the cache (thumbnail, ZIP
 check); otherwise only they are fetched, with `Range: bytes=0-1023`, which the server passes on
 to Stalwart ([request.rs](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/http/src/request.rs#L207-L262)),
-and the stream is dropped after them. If they cannot be read, the type decides as before. A
+and the stream is dropped after them. If they cannot be read, the declared type decides. A
 concrete type (`application/pdf` with a program inside) is not checked against the content. A ZIP file up to 25 MB is fetched and only its central directory is read
 (`src/lib/zip-listing.ts`, APPNOTE.TXT 4.3.12 and 4.3.16): every offset is checked against the file's
 length, the directory must end where the end record begins and its entries must fill it exactly, at most 10,000 entries, no ZIP64. Names are
