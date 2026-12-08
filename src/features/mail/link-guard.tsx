@@ -154,19 +154,24 @@ export type Hovered = { target: LinkTarget; left: number; width: number; link: B
 const overlaps = (a: Box, b: Box) =>
   a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
+/** Der Platz rechts neben dem Link bis zum rechten Rand der Mail. */
+export const roomRight = ({ left, width, link }: Hovered) => left + width - link.right;
+
 /**
  * Ob die Zeile (`line`, links unter der Mail) nach rechts ausweicht: wenn sie links den Link
- * verdeckt und rechts nicht (WCAG 2.2, SC 2.4.11), wie Chromiums Statusblase vor dem Mauszeiger
+ * verdeckt und rechts Platz hat (WCAG 2.2, SC 2.4.11), wie Chromiums Statusblase vor dem Mauszeiger
  * (`AvoidMouse` in status_bubble_views.cc). Einem Link so breit wie die Mail weicht sie nicht
  * aus; den scrollt der Browser beim Tabben über sie (`scroll-padding-bottom` der Leseansicht).
+ * Rechts wird sie höchstens so breit wie der Platz neben dem Link (`roomRight`): Ein langes Ziel
+ * machte sie sonst so breit wie die Mail. Schmaler als ein Drittel der Mail wird sie dafür nicht,
+ * so breit wie Chromiums Statusblase (`GetStandardStatusBubbleWidth`).
  */
-export const movesRight = ({ left, width, link }: Hovered, line: Box): boolean => {
+export const movesRight = (hovered: Hovered, line: Box): boolean => {
   // Keine Kopie mit `...`: Die Seiten eines DOMRect sind Getter, die sie nicht mitnimmt.
   const { top, bottom } = line;
   const size = line.right - line.left;
-  const atLeft = { top, bottom, left, right: left + size };
-  const atRight = { top, bottom, left: left + width - size, right: left + width };
-  return overlaps(atLeft, link) && !overlaps(atRight, link);
+  const atLeft = { top, bottom, left: hovered.left, right: hovered.left + size };
+  return overlaps(atLeft, hovered.link) && roomRight(hovered) >= Math.min(size, hovered.width / 3);
 };
 
 /** The frame's documents already watched; every new `srcDoc` brings a new one. */
@@ -241,13 +246,16 @@ export const useLinkGuard = (
  */
 export const LinkStatus = ({ hovered }: { hovered: Hovered | null }) => {
   const line = useRef<HTMLDivElement>(null);
-  const [right, setRight] = useState(false);
+  // Das Ziel, für das die Zeile rechts steht. Ein neues misst sie erst links in voller Breite,
+  // nicht in der schmaleren rechts für das vorige.
+  const [right, setRight] = useState<Hovered | null>(null);
   // Gemessen vor dem Zeichnen: Die Breite der Zeile hängt am Ziel.
   useLayoutEffect(() => {
-    if (hovered && line.current)
-      setRight(movesRight(hovered, line.current.getBoundingClientRect()));
+    if (hovered && line.current && movesRight(hovered, line.current.getBoundingClientRect()))
+      setRight(hovered);
   }, [hovered]);
   if (!hovered) return null;
+  const moved = right === hovered;
   const { before, host, after, warning } = hovered.target;
   return (
     <div
@@ -256,10 +264,12 @@ export const LinkStatus = ({ hovered }: { hovered: Hovered | null }) => {
       className="pointer-events-none fixed bottom-[calc(8px+env(safe-area-inset-bottom))] z-30 flex items-center overflow-hidden rounded-md border border-border bg-bg px-2 py-1 font-mono text-[12px] whitespace-nowrap text-muted shadow-sm"
       style={{
         // `right` zählt wie `fixed` vom Rand des Fensters ohne Scrollbalken.
-        ...(right
-          ? { right: document.documentElement.clientWidth - hovered.left - hovered.width }
-          : { left: hovered.left }),
-        maxWidth: hovered.width,
+        ...(moved
+          ? {
+              right: document.documentElement.clientWidth - hovered.left - hovered.width,
+              maxWidth: roomRight(hovered),
+            }
+          : { left: hovered.left, maxWidth: hovered.width }),
       }}
     >
       {warning ? <AlertTriangle size={12} className="mr-1 shrink-0 text-danger" /> : null}

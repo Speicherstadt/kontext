@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Hovered, movesRight } from "./link-guard";
+import { type Hovered, movesRight, roomRight } from "./link-guard";
 
 const target = { before: "https://", host: "portal.example", after: "/", warning: null };
 
@@ -19,6 +19,25 @@ describe("movesRight", () => {
 
   it("bleibt links, wenn der Link auch rechts darunter läge", () => {
     expect(movesRight(at({ left: 100, right: 800, top: 870, bottom: 910 }), line)).toBe(false);
+  });
+
+  it("weicht mit einem langen Ziel nach rechts aus und wird so schmal wie der Platz dort", () => {
+    const long = { left: 100, right: 800, top: 860, bottom: 888 };
+    const hier = at({ left: 120, right: 160, top: 870, bottom: 889 });
+    expect(movesRight(hier, long)).toBe(true);
+    expect(roomRight(hier)).toBe(640);
+  });
+
+  it("bleibt links, wenn rechts weniger als ein Drittel der Mail frei ist", () => {
+    const long = { left: 100, right: 800, top: 860, bottom: 888 };
+    // 700 / 3 ≈ 233; rechts frei sind 200 und 240.
+    expect(movesRight(at({ left: 120, right: 600, top: 870, bottom: 889 }), long)).toBe(false);
+    expect(movesRight(at({ left: 120, right: 560, top: 870, bottom: 889 }), long)).toBe(true);
+  });
+
+  it("weicht wie bisher aus, wenn die ganze Zeile rechts Platz hat", () => {
+    // Frei rechts 220: weniger als ein Drittel, aber genug für die Zeile (200).
+    expect(movesRight(at({ left: 250, right: 580, top: 870, bottom: 889 }), line)).toBe(true);
   });
 
   it("liest die Seiten eines DOMRect, das sich nicht mit ... kopieren lässt", () => {
