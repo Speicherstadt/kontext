@@ -1781,8 +1781,9 @@ controls of UAX #9); a declared type that does not fit `pdf` or `txt`, as Stalwa
 
 A generic type (`application/octet-stream`, `application/x-download`, `application/download`,
 `application/force-download`, `binary/octet-stream`) says nothing about the file, so for a document
-(by its extension) the first 1,024 bytes decide instead (`src/lib/file-signature.ts`), as Stalwart
-compares type and first bytes (`MIME_GOOD`/`MIME_BAD`,
+(by its extension) the first 1,024 bytes decide instead (`src/lib/file-signature.ts`). Stalwart
+compares type and first bytes only for other types and skips `application/octet-stream`
+(`MIME_GOOD`/`MIME_BAD`,
 [mime.rs](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/spam-filter/src/analysis/mime.rs#L345-L362)).
 A Windows program (`MZ` and `PE\0\0` at the offset stored at 0x3c,
 [PE Format](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format#ms-dos-stub-image-only))
@@ -1795,11 +1796,12 @@ Acrobat accepts the header anywhere there,
 Appendix H, note 13), the signatures of [PNG §5.2](https://www.w3.org/TR/png-3/#5PNG-file-signature)
 and [MIME Sniffing §6.1](https://mimesniff.spec.whatwg.org/#matching-an-image-type-pattern) for
 `png`, `jpg`/`jpeg` and `gif`, a local file header `PK\3\4` (APPNOTE 4.3.7) for `zip`, `docx`,
-`xlsx` and `pptx`; if not, the reason is “Content does not match extension”. Extensions without a
+`xlsx` and `pptx`, for the last three also the header of a compound file (MS-CFB §2.2), in which
+Office keeps them with a password (MS-OFFCRYPTO §2.3.4); if not, the reason is “Content does not match extension”. Extensions without a
 signature (`txt`, `csv`, `doc` …) pass. The bytes come from the file in the cache (thumbnail, ZIP
 check); otherwise only they are fetched, with `Range: bytes=0-1023`, which the server passes on
 to Stalwart ([request.rs](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/http/src/request.rs#L207-L262)),
-and the stream is dropped after them. If they cannot be read, the type decides as before. A
+and the stream is dropped after them. If they cannot be read, the declared type decides. A
 concrete type (`application/pdf` with a program inside) is not checked against the content.
 
 A ZIP file up to 25 MB is fetched and only its central directory is read
