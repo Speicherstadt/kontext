@@ -64,7 +64,7 @@ describe("the way out of a lookalike warning (#448)", () => {
     const dialog = screen.getByRole("dialog", { name: "Domain als vertrauenswürdig eintragen?" });
     expect(within(dialog).getByText("weber-shandwick.test")).toBeTruthy();
     expect(state.calls).toEqual([]);
-    fireEvent.click(within(dialog).getByRole("button", { name: "Eintragen" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Als vertrauenswürdig eintragen" }));
     await waitFor(() => expect(state.calls).toEqual(["trust weber-shandwick.test"]));
     expect(show).toHaveBeenCalledWith("weber-shandwick.test ist als vertrauenswürdig eingetragen");
   });

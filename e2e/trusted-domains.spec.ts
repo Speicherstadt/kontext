@@ -87,7 +87,7 @@ for (const tag of ["", " @phone"])
             name: "Domain als vertrauenswürdig eintragen?",
           });
           await expect(dialog.getByText(domain, { exact: true })).toBeVisible();
-          await dialog.getByRole("button", { name: "Eintragen" }).click();
+          await dialog.getByRole("button", { name: "Als vertrauenswürdig eintragen" }).click();
           await expect(dialog).toHaveCount(0);
 
           // Only the lookalike warning is gone: Reply-To and the attachment warn as before.
