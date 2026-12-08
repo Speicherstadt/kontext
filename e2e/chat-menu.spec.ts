@@ -36,6 +36,8 @@ test.describe("Rechtsklick im Chat", () => {
     await expect(edited).toContainText("(bearbeitet)");
 
     await edited.getByText(fixed).click(rightAtStart);
+    // Deleting asks first (window.confirm).
+    page.once("dialog", (dialog) => void dialog.accept());
     await menu.getByRole("menuitem", { name: "Löschen" }).click();
     await expect(page.getByRole("list", { name: "Nachrichten" }).first()).toContainText(
       "Nachricht gelöscht",
