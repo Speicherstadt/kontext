@@ -244,4 +244,25 @@ describe("Angriff: Local Header, auf den das Verzeichnis zeigt (APPNOTE 4.3.7, 4
     const cd = central(c, enc("MZ"), 0);
     expect(zipRisk(concat(l, cd, endRecord(1, cd.length, l.length)))).not.toBeNull();
   });
+
+  // Ein Anhang von gut 100 KB: 1000 Einträge im Verzeichnis zeigen auf denselben Local Header,
+  // dessen Extra-Feld (64 KB) voller Unicode-Path-Felder mit je eigenem Namen steckt. Jeder
+  // Eintrag liest es erneut; der Tab rechnet Sekunden und belegt Hunderte MB (10 000 Einträge:
+  // 47 s, 6 GB). Kein Entpacker legt Einträge übereinander (Python: "Overlapped entries").
+  it("alle Einträge zeigen auf denselben Local Header mit großem Extra-Feld", () => {
+    const fields: number[] = [];
+    for (let i = 0; fields.length + 12 <= 0xffff; i++)
+      fields.push(0x75, 0x70, 8, 0, 1, 0, 0, 0, 0, ...enc(i.toString(36).padStart(3, "0")));
+    const extra = Uint8Array.from(fields);
+    const name = enc("a.pdf");
+    const l = local(name, new Uint8Array());
+    const header = concat(l.subarray(0, 30 + name.length), extra);
+    new DataView(header.buffer).setUint16(28, extra.length, true);
+    const entries = Array.from({ length: 1000 }, () => central(name, new Uint8Array(), 0));
+    const cd = concat(...entries);
+    const zip = concat(header, cd, endRecord(entries.length, cd.length, header.length));
+    const started = performance.now();
+    expect(zipRisk(zip)).toBe("unreadableArchive");
+    expect(performance.now() - started).toBeLessThan(500);
+  });
 });
