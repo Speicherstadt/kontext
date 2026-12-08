@@ -28,7 +28,7 @@ import { m } from "@/paraglide/messages";
 import { useCategoryMap } from "../categories/queries";
 import { useTasks } from "../tasks/queries";
 import type { Row } from "./list-frame";
-import { type DraggedMail, startMailDrag } from "./mail-drag";
+import { type DraggedMail, useStartMailDrag } from "./mail-drag";
 import { MarksLine, PickColumn, TopLine } from "./message-row-parts";
 import { SwipeBackdrop } from "./swipe-backdrop";
 import type { Answer, Group } from "./use-thread-info";
@@ -159,6 +159,7 @@ export const MessageRow = ({
   const face = rowFace(email, { showRecipient, latest: group?.latest });
   const boxShown = selecting || selected;
   const { phone, swipes, offset, handlers } = useRowGestures(selecting, onPick, onSwipe);
+  const startMailDrag = useStartMailDrag();
   return (
     <div className="relative overflow-hidden rounded-[10px]">
       {offset ? (

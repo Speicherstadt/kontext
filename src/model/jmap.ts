@@ -38,6 +38,8 @@ export type EmailSummary = {
   preview: string;
   hasAttachment: boolean;
   size: number;
+  /** The mail as a file, where loaded: dragged out of the list as .eml (features/mail/mail-drag.ts). */
+  blobId?: string;
   /** The raw Content-Type, where loaded: an encrypted mail in the list. */
   "header:Content-Type"?: string | null;
   /** The raw Authentication-Results, topmost first, where loaded (jmap/mail.ts). */

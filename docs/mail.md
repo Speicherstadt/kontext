@@ -428,6 +428,10 @@ comes into Kontext every two minutes, sending happens as this address through th
 - **Save as .eml** in the “More actions” menu downloads the whole mail as a file
   `<Betreff>.eml`, just as it arrived: with all headers and attachments, for example for
   filing or for the tax advisor. Thunderbird, Outlook and Apple Mail open it.
+- **Dragging a mail out as a file:** in Chrome, Edge and the installed app on the desktop, drag
+  a mail from the list onto the desktop or into a folder of the file manager, and it lands there
+  as `<Betreff>.eml`, one mail at a time. Firefox and Safari give a web page no way to do this;
+  there “Save as .eml” does the same.
 - **winmail.dat:** Older Outlook versions pack their attachments into a file “winmail.dat”
   (TNEF). Kontext unpacks it in the browser and shows the files in it as normal attachments, with
   preview, download and “Save to Documents”. For that Kontext uploads them as blobs to the mailbox

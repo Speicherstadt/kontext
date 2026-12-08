@@ -44,6 +44,7 @@ const actions = vi.hoisted(() => ({
   remove: vi.fn(async () => undefined),
 }));
 vi.mock("@/mail-core/actions", () => ({ useMailActions: () => actions }));
+vi.mock("@/auth/session", () => ({ useSession: () => ({ data: undefined }) }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ show: vi.fn() }) }));
 
 const mail = (keywords: Record<string, boolean> = {}): EmailSummary => ({
