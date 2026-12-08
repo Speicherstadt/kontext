@@ -61,12 +61,12 @@ describe("MenuSub", () => {
   });
 });
 
-const MailList = ({ onOpen }: { onOpen: () => void }) => (
+const MailList = ({ onOpen, onPick }: { onOpen: () => void; onPick?: () => void }) => (
   <>
     <MenuRoot>
       <MenuTrigger>Sortieren</MenuTrigger>
       <MenuContent>
-        <MenuItem onSelect={() => undefined}>Neueste zuerst</MenuItem>
+        <MenuItem onSelect={onPick ?? (() => undefined)}>Neueste zuerst</MenuItem>
       </MenuContent>
     </MenuRoot>
     <button type="button" onClick={onOpen}>
@@ -109,6 +109,47 @@ describe("MenuContent", () => {
     fireEvent.pointerDown(mail, { pointerType: "touch", button: 0 });
     fireEvent.pointerCancel(mail, { pointerType: "touch" });
     // Enter on the focused row clicks without a pointer.
+    fireEvent.keyDown(mail, { key: "Enter" });
+    fireEvent.click(mail);
+
+    expect(onOpen).toHaveBeenCalledOnce();
+  });
+
+  it("lets a press on one of its items through: the item is chosen", async () => {
+    const onPick = vi.fn();
+    render(<MailList onOpen={vi.fn()} onPick={onPick} />);
+    await opened();
+    const item = screen.getByRole("menuitem", { name: "Neueste zuerst" });
+
+    fireEvent.pointerDown(item, { pointerType: "touch", button: 0 });
+    fireEvent.click(item);
+
+    expect(onPick).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the next click after a press beside it without a click", async () => {
+    const onOpen = vi.fn();
+    render(<MailList onOpen={onOpen} />);
+    await opened();
+    const mail = screen.getByText("Angebot Heizung");
+
+    // The mouse went down beside the menu and up outside the window: no click, no pointercancel.
+    fireEvent.pointerDown(mail, mouse);
+    expect(screen.queryByRole("menu")).toBeNull();
+    fireEvent.pointerDown(mail, mouse);
+    fireEvent.click(mail);
+
+    expect(onOpen).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the click of a key after a press beside it without a click", async () => {
+    const onOpen = vi.fn();
+    render(<MailList onOpen={onOpen} />);
+    await opened();
+    const mail = screen.getByText("Angebot Heizung");
+
+    // The mouse went down beside the menu and up outside the window: no click, no pointercancel.
+    fireEvent.pointerDown(mail, mouse);
     fireEvent.keyDown(mail, { key: "Enter" });
     fireEvent.click(mail);
 
