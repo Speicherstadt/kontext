@@ -26,43 +26,58 @@ export type SenderCheck = {
 };
 
 /**
- * Splits on ";" outside comments in parentheses and quoted strings. Inside quotes a backslash
- * takes the next character as it is (quoted-pair, RFC 5322 §3.2.1), so `\"` does not end them.
+ * The header as its resinfos (split on ";"), each as its words (split on white space), outside
+ * comments in parentheses and quoted strings (RFC 8601 §2.2). Comments are left out; a quoted
+ * string stays one word without its quotes, and a backslash in it takes the next character as it is
+ * (quoted-pair, RFC 5322 §3.2.1).
  */
-const splitResinfo = (header: string): string[] => {
-  const parts: string[] = [];
+const splitResinfo = (header: string): string[][] => {
+  const resinfos: string[][] = [];
+  let words: string[] = [];
+  let word = "";
   let depth = 0;
   let quoted = false;
   let escaped = false;
-  let current = "";
+  const endWord = () => {
+    if (word) words.push(word);
+    word = "";
+  };
   for (const char of header) {
-    if (escaped) escaped = false;
-    else if (quoted && char === "\\") escaped = true;
-    else if (char === '"' && depth === 0) quoted = !quoted;
-    else if (!quoted && char === "(") depth++;
-    else if (!quoted && char === ")") depth = Math.max(0, depth - 1);
-    if (char === ";" && depth === 0 && !quoted) {
-      parts.push(current);
-      current = "";
-    } else current += char;
+    if (escaped) {
+      escaped = false;
+      if (depth === 0) word += char;
+    } else if (char === "\\" && (quoted || depth > 0)) escaped = true;
+    else if (quoted) {
+      if (char === '"') quoted = false;
+      else word += char;
+    } else if (char === "(") {
+      if (depth++ === 0) endWord();
+    } else if (depth > 0) {
+      if (char === ")") depth--;
+    } else if (char === '"') quoted = true;
+    else if (char === ";") {
+      endWord();
+      resinfos.push(words);
+      words = [];
+    } else if (/\s/.test(char)) endWord();
+    else word += char;
   }
-  return [...parts, current].map((part) => part.trim()).filter(Boolean);
+  endWord();
+  return [...resinfos, words].filter((resinfo) => resinfo.length > 0);
 };
-
-const withoutComments = (text: string): string => text.replace(/\([^()]*\)/g, " ");
 
 export const domainOf = (value: string | undefined): string | undefined =>
   value?.replace(/^"|"$/g, "").split("@").pop()?.toLowerCase() || undefined;
 
-const parseResinfo = (resinfo: string) => {
-  const [head, ...props] = withoutComments(resinfo).trim().split(/\s+/);
+/** A resinfo's method, result and properties; a property named twice keeps its first value. */
+const parseResinfo = ([head, ...props]: string[]) => {
   const [method, result] = (head ?? "").toLowerCase().split("=");
-  const properties = Object.fromEntries(
-    props.flatMap((prop) => {
-      const at = prop.indexOf("=");
-      return at > 0 ? [[prop.slice(0, at).toLowerCase(), prop.slice(at + 1)]] : [];
-    }),
-  );
+  const properties: Record<string, string> = {};
+  for (const prop of props) {
+    const at = prop.indexOf("=");
+    const key = prop.slice(0, at).toLowerCase();
+    if (at > 0 && !(key in properties)) properties[key] = prop.slice(at + 1);
+  }
   return { method: method ?? "", result: result ?? "", properties };
 };
 
@@ -123,7 +138,8 @@ export const fromSender = (
 /** `isConfirmed`, but DMARC only for the sender's own domain (RFC 7489 §3.1). */
 const confirmedFor = (check: SenderCheck, fromDomain: string): boolean =>
   isConfirmed(
-    check.dmarc?.result === "pass" && !aligned(check.dmarc.domain, fromDomain)
+    check.dmarc?.result === "pass" &&
+      !aligned(asciiDomain(check.dmarc.domain ?? ""), asciiDomain(fromDomain))
       ? { ...check, dmarc: undefined }
       : check,
     fromDomain,
