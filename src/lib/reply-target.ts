@@ -23,19 +23,3 @@ export const replyTarget = (
     ? { kind: "address", address: target?.email ?? "" }
     : { kind: "name", name: firstName(target) };
 };
-
-/**
- * Kürzt eine Adresse auf `max` Zeichen, damit sie in den Knopf passt. Die Domain bleibt ganz, denn
- * an ihr erkennt man, wohin die Antwort geht; gekürzt wird der Teil vor dem @. Ist schon die
- * Domain zu lang, bleibt ihr Ende, wo die registrierte Domain steht („…st.konto-wechsel.example“).
- */
-export const shortAddress = (address: string, max: number): string => {
-  if (address.length <= max) return address;
-  const at = address.lastIndexOf("@");
-  const local = address.slice(0, at);
-  const domain = address.slice(at + 1);
-  const room = max - domain.length - 2;
-  return room >= 1
-    ? `${local.slice(0, room)}…@${domain}`
-    : `${local.slice(0, 1)}…@…${domain.slice(-(max - 4))}`;
-};

@@ -3,13 +3,11 @@ import { Link } from "@tanstack/react-router";
 import { ChevronDown, ListChecks, Users } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
 import { useMediaQuery } from "@/components/use-media-query";
 import { useShortcuts } from "@/components/use-shortcuts";
 import { displayBody, isUnread } from "@/jmap/mail";
 import type { Mailbox } from "@/jmap/types";
 import { categoriesOn } from "@/lib/categories";
-import { cn } from "@/lib/cn";
 import { isStatusPart } from "@/lib/dsn";
 import { displayName, formatAddressList, readingDate } from "@/lib/format";
 import { mailboxNotice } from "@/lib/mail-accounts";
@@ -18,7 +16,6 @@ import { mailboxRights } from "@/lib/mailboxes";
 import { addressBadge } from "@/lib/own-addresses";
 import { pgpKind } from "@/lib/pgp-mail";
 import { mailSenderKey } from "@/lib/photo";
-import { replyTarget, shortAddress } from "@/lib/reply-target";
 import { signedOverEncrypted, smimeKind } from "@/lib/smime";
 import { tasksOfMail } from "@/lib/tasks";
 import { useEmailActions } from "@/mail-core/actions";
@@ -42,11 +39,12 @@ import { DeliveryReportCard, DeliveryReportsReceived } from "./delivery-reports"
 import { ExternalMark } from "./external-mark";
 import { InvitationBar } from "./invitation-bar";
 import { MailBody } from "./mail-body";
-import { MessageDetails, SenderWarnings, useSenderWarnings } from "./message-details";
+import { MessageDetails, SenderWarnings } from "./message-details";
 import { AddressedBadge } from "./message-row-parts";
 import { Toolbar, useCloseMail } from "./message-toolbar";
 import { useEmail, useMailAccounts } from "./queries";
 import { ReceiptRequest, ReceiptsReceived } from "./receipts";
+import { ReplyButtons } from "./reply-buttons";
 import { ScheduledNotice } from "./scheduled-notice";
 import { SenderPanel } from "./sender-panel";
 import { SpamAiNote } from "./spam-ai-note";
@@ -265,67 +263,6 @@ const MailNotices = ({ accountId, mailbox, email }: View) => (
     )}
     <DeliveryReportCard accountId={accountId} email={email} />
   </>
-);
-
-/** So lang darf die Adresse im Knopf sein, damit „Antworten an … …“ auf ein Handy (360 px) passt. */
-const REPLY_ADDRESS_MAX = 28;
-
-/**
- * „Antworten an …“ nennt, wohin die Antwort geht (lib/reply-target.ts); bei einer Absender-Warnung
- * die Adresse in Warnfarbe, ganz im Tooltip.
- */
-const QuickReply = ({ accountId, email }: { accountId: string; email: Detail }) => {
-  const target = replyTarget(email, useOwnAddresses().of(accountId), useSenderWarnings(email));
-  const warned = target.kind === "address";
-  return (
-    <Button
-      asChild
-      variant="outline"
-      className={cn(
-        "h-10 min-w-0 basis-full justify-start rounded-[10px] font-normal sm:min-w-[200px] sm:flex-1 sm:basis-auto",
-        warned ? "border-danger/40 text-danger" : "text-muted",
-      )}
-      title={warned ? m.mail_reply_to({ name: target.address }) : m.mail_reply()}
-      shortcut="reply"
-    >
-      <Link to="." search={(prev) => ({ ...prev, compose: "reply" })}>
-        <span className="truncate">
-          {m.mail_reply_to({
-            name: warned ? shortAddress(target.address, REPLY_ADDRESS_MAX) : target.name,
-          })}
-        </span>
-      </Link>
-    </Button>
-  );
-};
-
-/** Antworten, Allen antworten, Weiterleiten below the mail. */
-const ReplyButtons = ({ accountId, email }: { accountId: string; email: Detail }) => (
-  <div className="flex flex-wrap gap-2">
-    <QuickReply accountId={accountId} email={email} />
-    <Button
-      asChild
-      variant="outline"
-      className="h-10 flex-1 rounded-[10px] sm:flex-none"
-      title={m.mail_reply_all()}
-      shortcut="replyAll"
-    >
-      <Link to="." search={(prev) => ({ ...prev, compose: "replyAll" })}>
-        {m.mail_reply_all()}
-      </Link>
-    </Button>
-    <Button
-      asChild
-      variant="outline"
-      className="h-10 flex-1 rounded-[10px] sm:flex-none"
-      title={m.mail_forward()}
-      shortcut="forward"
-    >
-      <Link to="." search={(prev) => ({ ...prev, compose: "forward" })}>
-        {m.mail_forward()}
-      </Link>
-    </Button>
-  </div>
 );
 
 export const MessageView = ({ accountId, mailbox, emailId }: Props) => {

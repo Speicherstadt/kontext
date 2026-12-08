@@ -1,0 +1,88 @@
+/** Antworten, Allen antworten, Weiterleiten unter der Mail in der Leseansicht (message-view.tsx). */
+import { Link } from "@tanstack/react-router";
+import { Button } from "@/components/ui/button";
+import type { EmailDetail } from "@/jmap/types";
+import { cn } from "@/lib/cn";
+import { replyTarget } from "@/lib/reply-target";
+import { useOwnAddresses } from "@/mail-core/own-addresses";
+import { m } from "@/paraglide/messages";
+import { useSenderWarnings } from "./message-details";
+
+/**
+ * Die Adresse im Text von „Antworten an {name} …“. Wird es eng (Handy), kürzt zuerst der Teil vor
+ * dem @ bis auf den ersten Buchstaben, dann die Domain von vorn: Ihr Ende, die registrierte Domain,
+ * an der man das Ziel erkennt, bleibt stehen. Im DOM steht die volle Adresse, auch für Screenreader.
+ */
+const ReplyToAddress = ({ address }: { address: string }) => {
+  const [before, after] = m.mail_reply_to({ name: "\u0000" }).split("\u0000");
+  const at = address.lastIndexOf("@");
+  return (
+    <span className="flex min-w-0 whitespace-pre">
+      <span className="shrink-0">{before}</span>
+      <span className="min-w-[2ch] shrink-[1000] truncate">{address.slice(0, at)}</span>
+      {/* rtl: Gekürzt wird links; bdi hält die Adresse selbst in ihrer Reihenfolge. */}
+      <span dir="rtl" className="min-w-0 truncate">
+        <bdi dir="ltr">{address.slice(at)}</bdi>
+      </span>
+      <span className="shrink-0">{after}</span>
+    </span>
+  );
+};
+
+/**
+ * „Antworten an …“ nennt, wohin die Antwort geht (lib/reply-target.ts); bei einer Absender-Warnung
+ * die Adresse in Warnfarbe statt des Namens.
+ */
+const QuickReply = ({ accountId, email }: { accountId: string; email: EmailDetail }) => {
+  const target = replyTarget(email, useOwnAddresses().of(accountId), useSenderWarnings(email));
+  const warned = target.kind === "address";
+  return (
+    <Button
+      asChild
+      variant="outline"
+      className={cn(
+        "h-10 min-w-0 basis-full justify-start rounded-[10px] font-normal sm:min-w-[200px] sm:flex-1 sm:basis-auto",
+        warned ? "border-danger/40 text-danger" : "text-muted",
+      )}
+      title={m.mail_reply()}
+      shortcut="reply"
+    >
+      <Link to="." search={(prev) => ({ ...prev, compose: "reply" })}>
+        {warned ? (
+          <ReplyToAddress address={target.address} />
+        ) : (
+          m.mail_reply_to({ name: target.name })
+        )}
+      </Link>
+    </Button>
+  );
+};
+
+/** Die drei Knöpfe; „Antworten“ nimmt die ganze Breite, wenn es eng wird. */
+export const ReplyButtons = ({ accountId, email }: { accountId: string; email: EmailDetail }) => (
+  <div className="flex flex-wrap gap-2">
+    <QuickReply accountId={accountId} email={email} />
+    <Button
+      asChild
+      variant="outline"
+      className="h-10 flex-1 rounded-[10px] sm:flex-none"
+      title={m.mail_reply_all()}
+      shortcut="replyAll"
+    >
+      <Link to="." search={(prev) => ({ ...prev, compose: "replyAll" })}>
+        {m.mail_reply_all()}
+      </Link>
+    </Button>
+    <Button
+      asChild
+      variant="outline"
+      className="h-10 flex-1 rounded-[10px] sm:flex-none"
+      title={m.mail_forward()}
+      shortcut="forward"
+    >
+      <Link to="." search={(prev) => ({ ...prev, compose: "forward" })}>
+        {m.mail_forward()}
+      </Link>
+    </Button>
+  </div>
+);

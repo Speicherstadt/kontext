@@ -555,13 +555,14 @@ test.describe("Prüfung des Absenders", () => {
     await open(page, subject);
     await expect(page.getByRole("alert")).toBeVisible();
     const reply = page.getByRole("link", { name: /^Antworten an / });
-    // Gekürzt vor dem @, die Domain ganz (lib/reply-target.ts); kein Name des Absenders.
-    await expect(reply).toHaveText("Antworten an buchh…@konto-wechsel.example …");
-    await expect(reply).not.toContainText("Petra");
-    // Die lange Adresse sprengt den Knopf nicht: Er bleibt im Fenster, sein Text in ihm.
-    const box = await reply.boundingBox();
-    expect(box!.x + box!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
-    expect(await reply.evaluate((link) => link.scrollWidth <= link.clientWidth)).toBe(true);
+    await expect(reply).toHaveText(
+      "Antworten an buchhaltung.rechnungseingang@konto-wechsel.example …",
+    );
+    // Die lange Adresse sprengt den Knopf nicht; wird es eng, kürzt nur der Teil vor dem @.
+    const box = (await reply.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+    const domain = (await reply.getByText("@konto-wechsel.example").boundingBox())!;
+    expect(domain.x + domain.width).toBeLessThanOrEqual(box.x + box.width);
   });
 
   const lineOf = (page: Page, subject: string) =>

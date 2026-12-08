@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { EmailAddress } from "@/model/jmap";
-import { replyTarget, shortAddress } from "./reply-target";
+import { replyTarget } from "./reply-target";
 import { parseSenderCheck, type SenderWarning, senderWarnings } from "./sender-check";
 
 const jonas = { name: "Jonas Weber", email: "jonas@weber-haustechnik.test" };
@@ -113,23 +113,5 @@ describe("replyTarget bei einer Absender-Warnung", () => {
       kind: "address",
       address: "petra@keller-elektro.test",
     });
-  });
-});
-
-describe("shortAddress", () => {
-  it("lässt eine kurze Adresse, wie sie ist", () => {
-    expect(shortAddress("jw.chef@freemail.example", 28)).toBe("jw.chef@freemail.example");
-  });
-
-  it("kürzt den Teil vor dem @ und lässt die Domain ganz", () => {
-    expect(shortAddress("buchhaltung.rechnungseingang@konto-wechsel.example", 28)).toBe(
-      "buchh…@konto-wechsel.example",
-    );
-  });
-
-  it("zeigt bei einer zu langen Domain deren Ende, wo die eigentliche Domain steht", () => {
-    expect(
-      shortAddress("petra@login.rechnungen.weber-haustechnik.test.konto-wechsel.example", 28),
-    ).toBe("p…@…st.konto-wechsel.example");
   });
 });

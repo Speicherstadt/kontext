@@ -4,7 +4,7 @@ import { contrast, rgb, themeTokens } from "@/lib/contrast";
 
 /**
  * Die Schnellantwort nennt bei einer Absender-Warnung die Adresse in `text-danger` auf dem
- * Hintergrund der Ansicht, unter der Maus auf `bg-hover` (message-view.tsx `QuickReply`): WCAG AA
+ * Hintergrund der Ansicht, unter der Maus auf `bg-hover` (reply-buttons.tsx `QuickReply`): WCAG AA
  * (4.5:1) in beiden Themen.
  */
 const themes = themeTokens(readFileSync("src/styles.css", "utf8"));
