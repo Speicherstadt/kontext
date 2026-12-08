@@ -709,6 +709,7 @@
   "mail_link_cancel": "Cancel",
   "mail_link_open_anyway": "Open anyway",
   "mail_link_menu": "Link to {host}",
+  "mail_link_menu_suspicious": "Suspicious link to {host}",
   "mail_link_menu_open": "Open link",
   "mail_link_menu_copy": "Copy link",
   "mail_link_copied": "Link copied",

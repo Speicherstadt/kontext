@@ -345,11 +345,15 @@ test.describe("Linkziel und täuschende Links", () => {
     try {
       const frame = await openMail(page, subject);
       const spoofed = frame.getByRole("link", { name: "https://a.example" });
-      const menu = page.getByRole("menu", { name: "Link zu b.example" });
+      const menu = page.getByRole("menu", { name: "Verdächtiger Link zu b.example" });
 
-      // The real domain on top, then the two entries.
-      await spoofed.click({ button: "right" });
+      // The real domain on top, then the two entries; at the pointer, though the link is in a frame.
+      await spoofed.click({ button: "right", position: { x: 5, y: 5 } });
       await expect(menu).toBeVisible();
+      const link = await spoofed.boundingBox();
+      const atPointer = await menu.boundingBox();
+      expect(Math.abs((atPointer?.x ?? 0) - ((link?.x ?? 0) + 5))).toBeLessThan(8);
+      expect(Math.abs((atPointer?.y ?? 0) - ((link?.y ?? 0) + 5))).toBeLessThan(8);
       await expect(menu.getByText("b.example", { exact: true })).toBeVisible();
       await expect(menu.getByRole("menuitem")).toHaveText(["Link öffnen", "Link kopieren"]);
 
@@ -372,6 +376,10 @@ test.describe("Linkziel und täuschende Links", () => {
       await spoofed.focus();
       await page.keyboard.press("Shift+F10");
       await expect(menu.getByRole("menuitem").first()).toBeFocused();
+      // Below the link's bottom left corner.
+      const below = await menu.boundingBox();
+      expect(Math.abs((below?.x ?? 0) - (link?.x ?? 0))).toBeLessThan(8);
+      expect(Math.abs((below?.y ?? 0) - ((link?.y ?? 0) + (link?.height ?? 0)))).toBeLessThan(8);
       await page.keyboard.press("Escape");
       await expect(menu).toBeHidden();
       await expect(spoofed).toBeFocused();
@@ -383,6 +391,11 @@ test.describe("Linkziel und täuschende Links", () => {
         .getByRole("paragraph")
         .first()
         .click({ position: { x: 300, y: 5 } });
+      await expect(menu).toBeHidden();
+      // So does a change of the window, which would leave it beside another text.
+      await spoofed.click({ button: "right" });
+      await expect(menu).toBeVisible();
+      await page.setViewportSize({ width: 1100, height: 760 });
       await expect(menu).toBeHidden();
       expect(opened).toEqual([]);
 

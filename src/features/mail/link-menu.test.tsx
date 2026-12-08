@@ -101,4 +101,17 @@ describe("LinkMenu", () => {
     await waitFor(() => expect(document.activeElement).toBe(link));
     link.remove();
   });
+
+  it("says a suspicious link is one, also to a screen reader", () => {
+    show(stateFor("https://b.example/login", "https://a.example"));
+    expect(screen.getByRole("menu", { name: "Verdächtiger Link zu b.example" })).not.toBeNull();
+  });
+
+  it("closes when the page scrolls, which would leave it beside another link", () => {
+    const { onClose } = show(stateFor("https://portal.example/", "Portal"));
+    fireEvent.scroll(document.body);
+
+    expect(onClose).toHaveBeenCalled();
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
 });

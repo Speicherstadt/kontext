@@ -235,9 +235,28 @@ export const useLinkGuard = (
  * first, and a host too long for the line keeps its end, where the domain is (as Chromium's
  * `ElideUrl` does). Seen, not read out: a suspicious link says so itself (`aria-description`).
  */
+/**
+ * The host as it stands out in the status line and atop the link's menu: red when suspicious, and
+ * a host too long for its room keeps its end, where the domain is.
+ */
+export const LinkHost = ({
+  target,
+  className = "",
+}: {
+  target: LinkTarget;
+  className?: string;
+}) => (
+  <span
+    dir="rtl"
+    className={`min-w-0 truncate font-semibold ${target.warning ? "text-danger" : "text-fg"} ${className}`}
+  >
+    <bdi dir="ltr">{target.host}</bdi>
+  </span>
+);
+
 export const LinkStatus = ({ hovered }: { hovered: Hovered | null }) => {
   if (!hovered) return null;
-  const { before, host, after, warning } = hovered.target;
+  const { before, after, warning } = hovered.target;
   return (
     <div
       aria-hidden="true"
@@ -246,13 +265,11 @@ export const LinkStatus = ({ hovered }: { hovered: Hovered | null }) => {
     >
       {warning ? <AlertTriangle size={12} className="mr-1 shrink-0 text-danger" /> : null}
       <span className="min-w-0 truncate">{before}</span>
-      <span
-        dir="rtl"
+      <LinkHost
+        target={hovered.target}
         // Beside the warning sign (12px and its 4px margin) the host has that much less room.
-        className={`min-w-0 shrink-0 truncate font-semibold ${warning ? "max-w-[calc(100%-16px)] text-danger" : "max-w-full text-fg"}`}
-      >
-        <bdi dir="ltr">{host}</bdi>
-      </span>
+        className={`shrink-0 ${warning ? "max-w-[calc(100%-16px)]" : "max-w-full"}`}
+      />
       <span className="min-w-0 shrink-[100] truncate">{after}</span>
     </div>
   );

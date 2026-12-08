@@ -6,12 +6,13 @@
  * browser's own menu and a finger's long press the system's (context-menu.tsx).
  */
 import { AlertTriangle } from "lucide-react";
+import { useEffect } from "react";
 import { MenuAt, type MenuPlace } from "@/components/ui/context-menu";
 import { MenuItem, MenuLabel, MenuSeparator } from "@/components/ui/menu";
 import { useToast } from "@/components/ui/toast";
 import type { LinkTarget } from "@/lib/link-check";
 import { m } from "@/paraglide/messages";
-import { openLink, type Pending } from "./link-guard";
+import { LinkHost, openLink, type Pending } from "./link-guard";
 
 /** The link the menu is open for, and where. */
 export type LinkMenuState = {
@@ -36,14 +37,28 @@ const useCopyLink = () => {
 const Domain = ({ target }: { target: LinkTarget }) => (
   <span className="flex max-w-72 items-center font-mono">
     {target.warning ? <AlertTriangle size={12} className="mr-1 shrink-0 text-danger" /> : null}
-    <span
-      dir="rtl"
-      className={`min-w-0 truncate font-semibold ${target.warning ? "text-danger" : "text-fg"}`}
-    >
-      <bdi dir="ltr">{target.host}</bdi>
-    </span>
+    <LinkHost target={target} />
   </span>
 );
+
+/**
+ * Closes the menu when the page scrolls or the window changes size: it stays where it opened, the
+ * link moves on, and its domain would stand beside another text. A scroll inside the menu is its own.
+ */
+const useCloseOnMove = (open: boolean, onClose: () => void) => {
+  useEffect(() => {
+    if (!open) return;
+    const scrolled = (event: Event) => {
+      if (!(event.target instanceof Element && event.target.closest('[role="menu"]'))) onClose();
+    };
+    window.addEventListener("scroll", scrolled, { capture: true, passive: true });
+    window.addEventListener("resize", onClose);
+    return () => {
+      window.removeEventListener("scroll", scrolled, { capture: true });
+      window.removeEventListener("resize", onClose);
+    };
+  }, [open, onClose]);
+};
 
 export const LinkMenu = ({
   state,
@@ -56,6 +71,7 @@ export const LinkMenu = ({
   onClose: () => void;
 }) => {
   const copy = useCopyLink();
+  useCloseOnMove(state !== null, onClose);
   const items = state ? (
     <>
       <MenuLabel>
@@ -77,7 +93,13 @@ export const LinkMenu = ({
   return (
     <MenuAt
       place={state?.place ?? null}
-      label={state ? m.mail_link_menu({ host: state.target.host }) : ""}
+      label={
+        !state
+          ? ""
+          : state.target.warning
+            ? m.mail_link_menu_suspicious({ host: state.target.host })
+            : m.mail_link_menu({ host: state.target.host })
+      }
       menu={items}
       owner={state?.link ?? null}
       onClose={onClose}

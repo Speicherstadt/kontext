@@ -153,6 +153,8 @@ export const MenuAt = ({ place, menu, label, owner, onClose }: MenuAtProps) =>
           <MenuContent
             align="start"
             sideOffset={2}
+            // Off the window's edge, as tooltips and selects keep it.
+            collisionPadding={8}
             aria-label={label}
             // Radix names the menu by its trigger, which here is an empty point.
             aria-labelledby={undefined}
