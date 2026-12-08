@@ -1161,7 +1161,11 @@ principal ID); the app fetches the names via the principals, as with tasks.
   with the reactions in a row and below them Reply in thread, Copy text, Task,
   Edit and Delete, as in messengers. Text in bubbles cannot be selected there
   (the long press belongs to the message); “Copy text” is there instead. A screen reader
-  reaches the sheet via an invisible “Message actions” button.
+  reaches the sheet via an invisible “Message actions” button. A right-click on the message
+  (`ui/context-menu.tsx`) opens the sheet's actions as a menu (`MessageItems`, also behind the
+  bar's “…”); links, photos and files in it (not voice messages), marked text and a message
+  being edited keep the browser's menu. A channel in the sidebar has the same right-click menu as “…” above the
+  conversation (`ChannelItems` in `channel-menu.tsx`).
 - **Reactions:** 👍 ❤️ 😂 🎉 👀 ✅ 🙏 via the smiley on every message (on the phone in the sheet), each
   emoji once per person (`chat_reactions`); a click on a reaction sets or removes your own, and the tooltip
   says who. Arrives for everyone immediately, without a notification.
