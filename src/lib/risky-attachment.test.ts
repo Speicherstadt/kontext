@@ -109,6 +109,15 @@ describe("fileRisk with the first bytes, for a generic type", () => {
     expect(fileRisk(OCTETS, "Brief.docx", ascii("PK\x03\x04\x14\0"))).toBeNull();
   });
 
+  it("leaves an Office file with a password alone: Office keeps it in a compound file", () => {
+    // MS-OFFCRYPTO §2.3.4 (ECMA-376 Document Encryption): the encrypted package is stored in a
+    // compound file, whose header begins D0 CF 11 E0 A1 B1 1A E1 (MS-CFB §2.2).
+    const encrypted = new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 0, 0]);
+    expect(fileRisk(OCTETS, "Lohnabrechnung.xlsx", encrypted)).toBeNull();
+    expect(fileRisk(OCTETS, "Vertrag.docx", encrypted)).toBeNull();
+    expect(fileRisk(OCTETS, "Angebot.pptx", encrypted)).toBeNull();
+  });
+
   it("keeps what the name says first", () => {
     expect(fileRisk(OCTETS, "setup.exe", PDF)).toBe("program");
     expect(fileRisk(OCTETS, "rechnung.pdf.exe", PDF)).toBe("disguised");
