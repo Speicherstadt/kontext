@@ -370,8 +370,10 @@ mail's header show the same check as a red “Lookalike domain” instead of “
 
 A colleague's name from a foreign address (`src/lib/colleague-name.ts`) compares the sender's display name (RFC 5322
 §3.4) with the full names of the JMAP principals of type `individual` (Stalwart's `description`), as sorted words
-without case, accents, punctuation and with umlauts as `ae`, `oe`, `ue`, `ss` and lookalike characters resolved
-(the skeleton above). Names of one word don't count. An address under the company's own domains (the session's
+without case, accents and punctuation, with lookalike characters resolved (the skeleton above), umlauts as both `ae`,
+`oe`, `ue` and `a`, `o`, `u`, `ß` as `ss`, without additions in round or square brackets and without common titles and
+salutations at the start (Dr., Prof., Dipl.-Ing., Herr, Frau, Mr., Mrs., Ms.). Nothing beyond that: no typo distance,
+no `I` for `l`, no nicknames. Names of one word, or of more than six, don't count. An address under the company's own domains (the session's
 accounts and `x:Domain`, without partners) never counts as foreign: JMAP lists no aliases, and a forged own address
 from outside already gets the warning “claims to be from”. The list and the mail's header show it as a red “Name mismatch”
 instead of “External”; “Lookalike domain” comes first. A known limit: services that send in a colleague's name from

@@ -348,7 +348,8 @@ IMAP and SMTP.
 
   ![Warning above a mail from weber-haustechnlk.test, “Lookalike domain” in red in the list](screenshots/lookalike-domain.png)
 - **Colleague's name from a foreign address:** if the sender's name is that of a colleague (“Jonas Weber”, also
-  “Weber, Jonas” or with other accents, umlauts or lookalike characters) or their address, but the mail comes
+  “Weber, Jonas”, “Dr. Jonas Weber”, “Jonas Weber (CEO)”, “Jurgen Muller” for “Jürgen Müller”, or with other accents
+  or lookalike characters) or their address, but the mail comes
   from an address outside the company's own domains (`jw.chef@freemail.example`), the mail warns above the text and
   the list and the mail show “Name mismatch” in red instead of “External”. Names of only one word (“Max”) don't count.
   Notification services that send with a colleague's name from their own address (“Jonas Weber” via
