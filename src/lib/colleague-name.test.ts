@@ -148,6 +148,13 @@ describe("impersonatedColleague", () => {
       expect(check(name, "jw.chef@freemail.example")).toEqual(JONAS);
   });
 
+  it("counts no lone combining marks as words of the name", () => {
+    // Fünf Punkte (U+0307) hinter Leerzeichen, ohne Buchstaben: Der Name bleibt zwei Wörter lang.
+    expect(
+      check("Jonas Weber \u0307 \u0307 \u0307 \u0307 \u0307", "jw.chef@freemail.example"),
+    ).toEqual(JONAS);
+  });
+
   it("leaves single names, other names and nameless senders alone", () => {
     expect(check("Max", "max@example.net")).toBeUndefined();
     expect(check("Sandra", "sandra@example.net")).toBeUndefined();
