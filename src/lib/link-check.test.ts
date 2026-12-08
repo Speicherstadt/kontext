@@ -42,8 +42,24 @@ describe("inspectLink", () => {
       expect(warning("https://xn--mller-kva.de/", "müller.de")).toBeNull();
     });
 
+    it("lets two subdomains of the same registered domain pass", () => {
+      expect(warning("https://shop.firma.de/", "news.firma.de")).toBeNull();
+      expect(warning("https://login.firma.co.uk/", "www.firma.co.uk")).toBeNull();
+    });
+
     it("does not take a domain that only ends alike for a subdomain", () => {
       expect(warning("https://evilsparkasse.de/", "sparkasse.de")?.kind).toBe("mismatch");
+    });
+
+    it("warns about another registered domain that looks related", () => {
+      for (const [href, text] of [
+        ["https://firma.de.evil.example/", "firma.de"],
+        ["https://evilfirma.de/", "firma.de"],
+        ["https://firma.com/", "firma.de"],
+        ["https://evil.co.uk/", "firma.co.uk"],
+        ["http://10.0.3.4/", "http://192.168.3.4"],
+      ])
+        expect(warning(href!, text)?.kind).toBe("mismatch");
     });
 
     it("reads the text as shown, without invisible characters", () => {

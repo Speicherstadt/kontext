@@ -83,7 +83,7 @@ export const unicodeDomain = (domain: string): string =>
 const SECOND_LEVEL = new Set(["ac", "co", "com", "edu", "gov", "gv", "ne", "net", "or", "org"]);
 
 /** Der Name, unter dem eine Domain registriert ist, und dieser Name mit Endung. */
-const registered = (domain: string): { name: string; domain: string } | undefined => {
+export const registered = (domain: string): { name: string; domain: string } | undefined => {
   const labels = domain.split(".");
   if (labels.length < 2) return undefined;
   const at = labels.length - (labels.length > 2 && SECOND_LEVEL.has(labels.at(-2)!) ? 3 : 2);

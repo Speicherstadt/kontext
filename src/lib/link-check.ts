@@ -4,11 +4,12 @@
  * browser's URL parser (WHATWG URL), which also writes `0x7f.1` as `127.0.0.1`. Pure.
  */
 import { displayHost } from "./idn";
+import { registered } from "./lookalike";
 import { aligned } from "./sender-check";
 
 /** Why a link is suspicious; one sentence each in the dialog before it opens. */
 export type LinkWarning =
-  /** Its text is an address on another host (Stalwart's spam tag `PHISHING`). */
+  /** Its text is an address under another registered domain (Stalwart's spam tag `PHISHING`). */
   | { kind: "mismatch"; shown: string }
   /** Credentials before the host (RFC 3986, 3.2.1): "https://bank.de@example.net". */
   | { kind: "credentials" }
@@ -75,12 +76,22 @@ const shownAddress = (text: string): URL | null => {
   return parse(`http://${shown}`);
 };
 
-const bare = (host: string) => host.replace(/\.$/, "").replace(/^www\./, "");
-
-/** The same host, with or without "www.", or one below the other ("banking.sparkasse.de"). */
-const sameSite = (a: string, b: string): boolean => aligned(bare(a), bare(b));
+const bare = (host: string) => host.replace(/\.$/, "");
 
 const isIp = (host: string) => host.startsWith("[") || /^\d+\.\d+\.\d+\.\d+$/.test(host);
+
+/**
+ * The same registered domain ("news.firma.de" and "shop.firma.de"), estimated as for lookalike
+ * domains, so both checks mean the same by "the same domain"; Stalwart tags `PHISHING` only then
+ * as well (`sld_or_default` in crates/spam-filter/src/analysis/html.rs). IP addresses and hosts
+ * of one label: the same, or one below the other.
+ */
+const sameSite = (a: string, b: string): boolean => {
+  const [first, second] = [bare(a), bare(b)];
+  const domainOf = (host: string) => (isIp(host) ? undefined : registered(host)?.domain);
+  const [mine, theirs] = [domainOf(first), domainOf(second)];
+  return mine && theirs ? mine === theirs : aligned(first, second);
+};
 
 const warningFor = (url: URL, text: string, safe: boolean): LinkWarning | null => {
   const shown = shownAddress(text);
