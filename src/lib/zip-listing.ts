@@ -76,20 +76,21 @@ const namesOf = (flags: number, name: Uint8Array, extra: Uint8Array) => {
 };
 
 /**
- * The local file header at `at` (APPNOTE 4.3.7): signature, then the name's length at byte 26,
- * the extra field's at 28 and the name from 30. It lies before the central directory (`limit`);
- * null when it does not.
+ * The local file header at `at` (APPNOTE 4.3.7): signature, flags at byte 6, then the name's
+ * length at byte 26, the extra field's at 28 and the name from 30. It lies before the central
+ * directory (`limit`); null when it does not.
  */
 const readLocal = (bytes: Uint8Array, view: DataView, at: number, limit: number) => {
   if (at + LOCAL_SIZE > limit || view.getUint32(at, true) !== LOCAL_SIGNATURE) return null;
   const nameEnd = at + LOCAL_SIZE + view.getUint16(at + 26, true);
   const extraEnd = nameEnd + view.getUint16(at + 28, true);
   if (extraEnd > limit) return null;
-  return namesOf(
-    view.getUint16(at + 6, true),
-    bytes.subarray(at + LOCAL_SIZE, nameEnd),
-    bytes.subarray(nameEnd, extraEnd),
-  );
+  return {
+    length: extraEnd - at,
+    flags: view.getUint16(at + 6, true),
+    name: bytes.subarray(at + LOCAL_SIZE, nameEnd),
+    extra: bytes.subarray(nameEnd, extraEnd),
+  };
 };
 
 export const listZip = (bytes: Uint8Array): ZipListing => {
@@ -104,6 +105,10 @@ export const listZip = (bytes: Uint8Array): ZipListing => {
   if (count > MAX_ZIP_ENTRIES || start + size !== end) return UNREADABLE;
   const entries: { name: string; encrypted: boolean }[] = [];
   let namesDiffer = false;
+  // Each entry has a local header of its own before the directory, so together they fit there.
+  // Entries that share or overlap one would have it read again and again: a small file with many
+  // entries on one header of 64 KB costs seconds and gigabytes.
+  let localBytes = 0;
   let at = start;
   for (let index = 0; index < count; index++) {
     if (at + ENTRY_SIZE > end || view.getUint32(at, true) !== ENTRY_SIGNATURE) return UNREADABLE;
@@ -119,8 +124,11 @@ export const listZip = (bytes: Uint8Array): ZipListing => {
       bytes.subarray(at + ENTRY_SIZE, nameEnd),
       bytes.subarray(nameEnd, nameEnd + extraLength),
     );
-    const local = readLocal(bytes, view, view.getUint32(at + 42, true), start);
-    if (!local) return UNREADABLE;
+    const header = readLocal(bytes, view, view.getUint32(at + 42, true), start);
+    if (!header) return UNREADABLE;
+    localBytes += header.length;
+    if (localBytes > start) return UNREADABLE;
+    const local = namesOf(header.flags, header.name, header.extra);
     namesDiffer ||= local.raw !== central.raw;
     const encrypted = (flags & ENCRYPTED) !== 0;
     for (const name of new Set([...central.names, ...local.names]))
