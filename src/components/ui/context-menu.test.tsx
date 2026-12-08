@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { type ReactNode, useState } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { useShortcuts } from "../use-shortcuts";
 import { ContextMenu } from "./context-menu";
 import { Dialog } from "./dialog";
@@ -248,6 +248,26 @@ describe("ContextMenu", () => {
     window.getSelection()?.selectAllChildren(text); // what Chrome and Safari on a Mac do
 
     expect(fireEvent.contextMenu(text, { clientX: 40, clientY: 20 })).toBe(false);
+    expect(menu()).not.toBeNull();
+    window.getSelection()?.removeAllRanges();
+  });
+
+  it("opens again on a Mac, though the word the last right-click marked would still be marked", () => {
+    // Chrome and Safari keep a marking as the focus moves into the menu and back; jsdom drops it.
+    const focus = vi.spyOn(HTMLElement.prototype, "focus").mockImplementation(() => undefined);
+    onTestFinished(() => focus.mockRestore());
+    render(<Row onArchive={vi.fn()} />);
+    const text = screen.getByText("Angebot Heizung");
+    const rightClick = () => {
+      fireEvent.mouseDown(text, { button: 2 });
+      window.getSelection()?.selectAllChildren(text); // what Chrome and Safari on a Mac do
+      return fireEvent.contextMenu(text, { clientX: 40, clientY: 20 });
+    };
+    expect(rightClick()).toBe(false);
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    expect(menu()).toBeNull();
+
+    expect(rightClick()).toBe(false);
     expect(menu()).not.toBeNull();
     window.getSelection()?.removeAllRanges();
   });
