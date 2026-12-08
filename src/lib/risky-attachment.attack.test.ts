@@ -237,6 +237,25 @@ describe("Angriff: Local Header, auf den das Verzeichnis zeigt (APPNOTE 4.3.7, 4
     expect(zipRisk(zip)).toBe("unreadableArchive");
   });
 
+  it("Extra-Feld des Local Header ragt ins Central Directory", () => {
+    // Local Header 30 + 12 (Name) Bytes, dann 1 Byte Daten: das Verzeichnis beginnt bei 43.
+    // Ein Extra-Feld von 5 Bytes endet bei 47, im Verzeichnis, aber vor dem Dateiende.
+    const zip = patched((_z, v) => v.setUint16(28, 5, true));
+    expect(zipRisk(zip)).toBe("unreadableArchive");
+  });
+
+  it("abweichender Name im ersten von zwei Einträgen", () => {
+    const d = enc("%PDF-1.4");
+    const l1 = local(enc("Angebot.pdf"), d);
+    const l2 = local(enc("Rechnung.pdf"), d);
+    const cd = concat(
+      central(enc("Aufmass.pdf"), d, 0),
+      central(enc("Rechnung.pdf"), d, l1.length),
+    );
+    const zip = concat(l1, l2, cd, endRecord(2, cd.length, l1.length + l2.length));
+    expect(zipRisk(zip)).toBe("namesDiffer");
+  });
+
   it("Name lokal mit NUL-Byte: Rechnung.exe\\0.pdf, zentral Rechnung.pdf", () => {
     const n = enc("Rechnung.exe\0.pdf");
     const c = enc("Rechnung.pdfxxxxx");
