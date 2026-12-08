@@ -115,3 +115,40 @@ describe("replyTarget bei einer Absender-Warnung", () => {
     });
   });
 });
+
+describe("replyTarget bei mehreren Zielen und einer Warnung", () => {
+  // Reply-To mit der echten Adresse vorn und der fremden dahinter: Die Antwort geht an beide,
+  // gewarnt wird vor der zweiten. Der Knopf darf nicht die harmlose nennen.
+  it("nennt die Reply-To-Adresse auf der fremden Domain, auch wenn sie nicht vorn steht", () => {
+    const replyTo = [petra, { name: "Petra Keller", email: "petra@konto-wechsel.example" }];
+    const warnings = senderWarnings({
+      check: parseSenderCheck([pass]),
+      from: petra,
+      replyTo,
+      ownDomains: ["weber-haustechnik.test"],
+      shielded: ["weber-haustechnik.test", "keller-elektro.test"],
+    });
+    expect(warnings.map((warning) => warning.kind)).toEqual(["replyTo"]);
+    expect(replyTarget(mail(petra, { replyTo }), mine, warnings)).toEqual({
+      kind: "address",
+      address: "petra@konto-wechsel.example",
+    });
+  });
+
+  it("nennt die Reply-To-Adresse unter der ähnlichen Domain, auch wenn sie nicht vorn steht", () => {
+    const from = { name: "Anna Weber", email: "anna@weber-haustechnik.test" };
+    const replyTo = [from, { name: "Anna Weber", email: "anna@weber-haustechnlk.test" }];
+    const warnings = senderWarnings({
+      check: undefined,
+      from,
+      replyTo,
+      ownDomains: ["weber-haustechnik.test"],
+      shielded: ["weber-haustechnik.test"],
+    });
+    expect(warnings.map((warning) => warning.kind)).toEqual(["lookalike"]);
+    expect(replyTarget(mail(from, { replyTo }), mine, warnings)).toEqual({
+      kind: "address",
+      address: "anna@weber-haustechnlk.test",
+    });
+  });
+});
