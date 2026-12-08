@@ -68,6 +68,12 @@ describe("sameName", () => {
     expect(sameName("Jonas Weber CEO", "Jonas Weber")).toBe(false);
   });
 
+  it("stays cheap for a long name full of umlauts, which the sender chooses", {
+    timeout: 1000,
+  }, () => {
+    expect(sameName("Jürgen Müller ".repeat(20), "Jürgen Müller")).toBe(false);
+  });
+
   it("keeps other names apart", () => {
     expect(sameName("Jonas Webers", "Jonas Weber")).toBe(false);
     expect(sameName("Jonas", "Jonas Weber")).toBe(false);
