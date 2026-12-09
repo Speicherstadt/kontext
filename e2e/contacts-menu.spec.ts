@@ -81,7 +81,10 @@ test.describe("Rechtsklick in den Kontakten", () => {
         .getByRole("menu", { name: "Zu Gruppe hinzufügen" })
         .getByRole("menuitem", { name: group })
         .click();
-      await expect(page.getByRole("status")).toHaveText(`2 zu „${group}“ hinzugefügt`);
+      // Die Meldung zu Cem kann noch stehen: die zur Gruppe suchen.
+      await expect(
+        page.getByRole("status").filter({ hasText: `2 zu „${group}“ hinzugefügt` }),
+      ).toBeVisible();
       await expect
         .poll(async () => {
           const card = (await jonasCards()).cards.find((c) => c.name?.full === group);
@@ -95,9 +98,9 @@ test.describe("Rechtsklick in den Kontakten", () => {
       });
       await bea.click({ button: "right" });
       await menu.getByRole("menuitem", { name: "Löschen" }).click();
-      await expect(page.getByRole("status").filter({ hasText: "gelöscht" })).toHaveText(
-        "2 Kontakte gelöscht",
-      );
+      await expect(
+        page.getByRole("status").filter({ hasText: "2 Kontakte gelöscht" }),
+      ).toBeVisible();
       await expect(page.getByRole("link", { name: new RegExp(surname) })).toHaveCount(0);
       await expect(page.getByText("ausgewählt")).toHaveCount(0);
     } finally {
