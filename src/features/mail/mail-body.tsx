@@ -16,8 +16,9 @@ import { mailDocument, sanitizeMailHtml, textToHtml } from "@/lib/html";
 import { ImagesLine } from "@/mail-core/image-senders";
 import { m } from "@/paraglide/messages";
 import { useInlineImages } from "./inline-image-urls";
-import { LinkDialog, LinkStatus, useLinkGuard } from "./link-guard";
+import { LinkDialog, useLinkGuard } from "./link-guard";
 import { LinkMenu } from "./link-menu";
+import { LinkStatus } from "./link-status";
 import { useRemoteImages } from "./remote-images";
 
 export const MailBody = ({ accountId, email }: { accountId: string; email: EmailDetail }) => {

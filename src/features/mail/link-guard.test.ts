@@ -1,7 +1,8 @@
 import { cleanup, render } from "@testing-library/react";
 import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { type Hovered, LinkStatus, movesRight, roomRight, watchMenu } from "./link-guard";
+import { watchMenu } from "./link-guard";
+import { type Hovered, LinkStatus, movesRight, roomRight } from "./link-status";
 
 const target = { before: "https://", host: "portal.example", after: "/", warning: null };
 
