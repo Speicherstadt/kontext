@@ -372,10 +372,11 @@ A colleague's name from a foreign address (`src/lib/colleague-name.ts`) compares
 §3.4) with the full names of the JMAP principals of type `individual` (Stalwart's `description`), as sorted words
 without case, accents and punctuation, with lookalike characters resolved (the skeleton above) and the name read as it
 is drawn: compatibility forms such as a fullwidth `＠` in their base form (NFKC; a symbol it would turn into letters,
-such as `™`, still separates words), invisible characters dropped, Hangul fillers as spaces, and text under a
-right-to-left override reversed. Which text that is follows the explicit rules of UAX #9 (X1–X8) on a stack: an
-embedding, another override or an isolate inside the override suspends it, a PDF closes only the innermost embedding,
-and a PDI closes the innermost isolate and does nothing without one. Umlauts count as both `ae`, `oe`, `ue` and `a`,
+such as `™`, still separates words), invisible characters dropped and Hangul fillers as spaces. Bidi controls (LRE, RLE,
+PDF, LRO, RLO, LRI, RLI, FSI, PDI, LRM, RLM, ALM) are neither drawn nor compared: wherever the app shows the name of a
+sender or recipient (`displayName` and `fullAddress` in `src/lib/format.ts`, printing, push notifications), it leaves
+them out (`withoutBidiControls` in `src/lib/bidi.ts`), so `‹RLO›rebew sanoj` appears and is compared as `rebew sanoj`
+instead of being drawn as `jonas weber`. Umlauts count as both `ae`, `oe`, `ue` and `a`,
 `o`, `u`, `ß` as `ss`; additions in round or square brackets and common titles and salutations at the start (Dr., Prof.,
 Dipl.-Ing., Herr, Frau, Mr., Mrs., Ms.) don't count. Nothing beyond that: no typo distance, no `I` for `l`, no
 nicknames. Names of one word, or of more than six, don't count. An address under the company's own domains (the
