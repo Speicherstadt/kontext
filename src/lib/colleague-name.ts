@@ -78,12 +78,24 @@ const drawnOrder = (text: string): string => {
   return drawn.join("");
 };
 
+/** Zeichen, die keine Buchstaben, Ziffern oder Akzente sind. */
+const NOT_IN_WORD = /[^\p{L}\p{M}\p{N}]/gu;
+
+/**
+ * Ein Zeichen zwischen Wörtern, aus dem NFKC Buchstaben oder Ziffern macht (™ als „TM“, ㎡ als „m2“),
+ * als Leerzeichen: Gezeichnet trennt es den Namen davor, nach NFKC klebte es an ihm.
+ */
+const breakWord = (char: string): string =>
+  /[\p{L}\p{N}]/u.test(char.normalize("NFKC")) ? " " : char;
+
 /**
  * Der Text, wie man ihn sieht: Zeichen in ihrer Grundform (NFKC: „＠“ als „@“), nach einem RLO in
  * gezeichneter Reihenfolge, Füllzeichen als Leerzeichen, andere unsichtbare Zeichen weg.
  */
 const visibleText = (text: string): string =>
-  drawnOrder(text.normalize("NFKC")).replace(BLANK_FILLER, " ").replace(INVISIBLE, "");
+  drawnOrder(text.replace(NOT_IN_WORD, breakWord).normalize("NFKC"))
+    .replace(BLANK_FILLER, " ")
+    .replace(INVISIBLE, "");
 
 /** Gängige Titel und Anreden, die am Anfang eines Namens nicht zählen („Dipl.-Ing.“ sind zwei Wörter). */
 const TITLES = new Set(
