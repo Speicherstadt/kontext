@@ -235,12 +235,6 @@ export const useLinkGuard = (
 };
 
 /**
- * At the bottom of the window, under the mail, like a browser's status bubble: under the frame's
- * end it would cover a short mail's last line. The host never gives way: path and scheme shrink
- * first, and a host too long for the line keeps its end, where the domain is (as Chromium's
- * `ElideUrl` does). Seen, not read out: a suspicious link says so itself (`aria-description`).
- */
-/**
  * The host as it stands out in the status line and atop the link's menu: red when suspicious, and
  * a host too long for its room keeps its end, where the domain is.
  */
@@ -259,6 +253,12 @@ export const LinkHost = ({
   </span>
 );
 
+/**
+ * At the bottom of the window, under the mail, like a browser's status bubble: under the frame's
+ * end it would cover a short mail's last line. The host never gives way: path and scheme shrink
+ * first, and a host too long for the line keeps its end, where the domain is (as Chromium's
+ * `ElideUrl` does). Seen, not read out: a suspicious link says so itself (`aria-description`).
+ */
 export const LinkStatus = ({ hovered }: { hovered: Hovered | null }) => {
   if (!hovered) return null;
   const { before, after, warning } = hovered.target;
