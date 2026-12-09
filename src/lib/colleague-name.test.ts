@@ -169,6 +169,18 @@ describe("impersonatedColleague", () => {
     ).toBeUndefined();
   });
 
+  it("stays cheap for a list of foreign senders and many colleagues", { timeout: 1000 }, () => {
+    // Die Marke prüft jede fremde Zeile der Liste bei jedem Render, gegen dieselbe Liste der Kollegen.
+    const colleagues = Array.from({ length: 2000 }, (_, i) => ({
+      name: `Vorname${i} Müller-Lüdenscheid`,
+      email: `p${i}@weber-haustechnik.test`,
+    }));
+    for (let row = 0; row < 50; row++)
+      expect(
+        impersonatedColleague(from(`Händler ${row} GmbH`, `r${row}@shop.test`), colleagues, OWN),
+      ).toBeUndefined();
+  });
+
   it("stays cheap for a long display name without spaces (search for addresses)", {
     timeout: 1000,
   }, () => {
