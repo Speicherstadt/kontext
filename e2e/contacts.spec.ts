@@ -331,7 +331,6 @@ test.describe("Kontakte am Handy @phone", () => {
   });
 });
 
-/** Cards straight into Jonas' default address book, behind the UI's back. */
 test.describe("Weitere Kontakte", () => {
   test("zeigt, mit wem man Mails hatte, und nimmt ihn in die Kontakte auf", async ({ page }) => {
     const id = Date.now().toString(36);

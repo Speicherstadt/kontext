@@ -71,7 +71,12 @@ export const useContactActions = ({ cards, all, books, onDeleted }: Options) => 
     removing: removeMany.isPending,
     remove,
     addTo,
+    // Ein Kontakt heißt wie im Fenster des Kontakts (contact-detail.tsx), mehrere „Kontakte.vcf“.
     exportAll: () =>
-      downloadText(toVCardFile(cards), `${m.contacts_bulk_file()}.vcf`, "text/vcard"),
+      downloadText(
+        toVCardFile(cards),
+        `${cards.length === 1 && cards[0] ? fullName(cards[0]) : m.contacts_bulk_file()}.vcf`,
+        "text/vcard",
+      ),
   };
 };
