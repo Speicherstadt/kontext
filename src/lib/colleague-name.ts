@@ -15,6 +15,16 @@ export type Colleague = { name: string; email: string };
 /** Unsichtbare Zeichen (Zero-Width-Space, weiches Trennzeichen, Word Joiner …). */
 const INVISIBLE = /\p{Default_Ignorable_Code_Point}/gu;
 
+/**
+ * Die Hangul-Füllzeichen (U+115F, U+1160, U+3164, U+FFA0) sind Default_Ignorable, werden aber als
+ * Lücke gezeichnet: „Jonas‹U+3164›Weber“ sieht aus wie „Jonas Weber“.
+ */
+const BLANK_FILLER = /[\u115F\u1160\u3164\uFFA0]/gu;
+
+/** Der Text, wie man ihn sieht: Füllzeichen als Leerzeichen, andere unsichtbare Zeichen weg. */
+const visibleText = (text: string): string =>
+  text.replace(BLANK_FILLER, " ").replace(INVISIBLE, "");
+
 /** Gängige Titel und Anreden, die am Anfang eines Namens nicht zählen („Dipl.-Ing.“ sind zwei Wörter). */
 const TITLES = new Set(
   ["dr", "prof", "dipl", "ing", "herr", "frau", "mr", "mrs", "ms"].map((title) => skeleton(title)),
@@ -73,7 +83,7 @@ const wordKeys = (text: string): string[] => {
  * weiches Trennzeichen) fallen zuerst weg: Sie teilten sonst ein Wort, das die Liste ungeteilt zeigt.
  */
 const nameKeys = (text: string): string[] => {
-  const visible = text.replace(INVISIBLE, "");
+  const visible = visibleText(text);
   // Steht der Name selbst in Klammern („(Jonas Weber)“), sind sie nur Satzzeichen.
   return [...new Set([visible.replace(ADDITION, " "), visible].flatMap(wordKeys))];
 };
@@ -125,7 +135,7 @@ export const impersonatedColleague = (
 ): Colleague | undefined => {
   if (!from?.name || !ownDomains.length || !isExternal(from.email, ownDomains)) return undefined;
   // Ohne unsichtbare Zeichen, sonst gliche „jo<ZWSP>nas@firma.de“ der Adresse nur fürs Auge.
-  const name = from.name.replace(INVISIBLE, "");
+  const name = visibleText(from.name);
   const parts = name.split(BETWEEN_ADDRESSES);
   const named = parts.filter(isAddress);
   // Einmal, nicht je Kollege: Den Anzeigenamen wählt der Absender, er kann lang sein.
