@@ -20,6 +20,7 @@ import { mailSenderKey } from "@/lib/photo";
 import { signedOverEncrypted, smimeKind } from "@/lib/smime";
 import { tasksOfMail } from "@/lib/tasks";
 import { useEmailActions } from "@/mail-core/actions";
+import { useFirstContact } from "@/mail-core/first-contact";
 import { useShownSubject } from "@/mail-core/opened-mails";
 import { useOwnAddresses } from "@/mail-core/own-addresses";
 import { m } from "@/paraglide/messages";
@@ -38,6 +39,7 @@ import { Attachments } from "./attachments";
 import { EarlierMails, LaterMails } from "./conversation";
 import { DeliveryReportCard, DeliveryReportsReceived } from "./delivery-reports";
 import { ExternalMark } from "./external-mark";
+import { FirstContactMark } from "./first-contact-mark";
 import { InvitationBar } from "./invitation-bar";
 import { MailBody } from "./mail-body";
 import { MessageDetails, SenderWarnings } from "./message-details";
@@ -115,6 +117,7 @@ const SenderLine = ({
   toggleDetails,
 }: View & DetailsToggle) => {
   const photoOf = usePhotoOf();
+  const firstContact = useFirstContact(accountId, email);
   return (
     <div className="flex items-center gap-3">
       <Avatar
@@ -126,6 +129,7 @@ const SenderLine = ({
         <span className="flex min-w-0 items-center gap-2">
           <span className="truncate font-medium">{displayName(email.from?.[0])}</span>
           <ExternalMark address={email.from?.[0]?.email} />
+          {firstContact ? <FirstContactMark /> : null}
         </span>
         <span className="truncate text-[13px] text-muted">
           {email.from?.[0]?.email} → {formatAddressList(email.to)}
