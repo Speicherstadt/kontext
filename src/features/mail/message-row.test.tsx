@@ -27,11 +27,17 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 vi.mock("@/components/use-media-query", () => ({ useMediaQuery: () => false }));
 vi.mock("../categories/queries", () => ({ useCategoryMap: () => ({}) }));
-const hint = vi.hoisted(() => ({ inside: null as string[] | null, shielded: [] as string[] }));
+const hint = vi.hoisted(() => ({
+  inside: null as string[] | null,
+  shielded: [] as string[],
+  colleagues: [] as { name: string; email: string }[],
+}));
 vi.mock("@/mail-core/external-hint", () => ({
   useInsideDomains: () => hint.inside,
   useShieldedDomains: () => hint.shielded,
+  useCompanyDomains: () => hint.shielded,
 }));
+vi.mock("@/directory/queries", () => ({ useColleagueNames: () => hint.colleagues }));
 vi.mock("../tasks/queries", () => ({ useTasks: () => ({ tasks: [] }) }));
 vi.mock("@/mail-core/opened-mails", () => ({
   useShownSubject: (email: { subject: string | null }) => email.subject,
@@ -169,6 +175,7 @@ describe("MessageRow from outside the company", () => {
   afterEach(() => {
     hint.inside = null;
     hint.shielded = [];
+    hint.colleagues = [];
   });
   const outside = { ...mail(), from: [{ name: "Kunde", email: "kunde@example.test" }] };
   const lookalike = {
@@ -206,6 +213,46 @@ describe("MessageRow from outside the company", () => {
     cleanup();
     render(<Row email={outside} />);
     expect(screen.queryByText("Ähnliche Domain")).toBeNull();
+  });
+
+  it("carries the red mark „Name passt nicht“ for a colleague's name from a foreign address", () => {
+    hint.shielded = ["weber-haustechnik.test"];
+    hint.colleagues = [{ name: "Jonas Weber", email: "jonas@weber-haustechnik.test" }];
+    hint.inside = ["weber-haustechnik.test"];
+    render(
+      <Row email={{ ...mail(), from: [{ name: "Weber, Jonas", email: "jw@example.test" }] }} />,
+    );
+    expect(screen.getByText("Name passt nicht").title).toBe(
+      "Der Name gehört zu Jonas Weber, die Adresse aber nicht",
+    );
+    expect(screen.queryByText("Extern")).toBeNull();
+    cleanup();
+    render(
+      <Row
+        email={{
+          ...mail(),
+          from: [{ name: "Jonas Weber", email: "jonas@weber-haustechnik.test" }],
+        }}
+      />,
+    );
+    expect(screen.queryByText("Name passt nicht")).toBeNull();
+  });
+});
+
+describe("MessageRow's sender", () => {
+  it("shows a name with bidi controls without them, in the order it is written", () => {
+    // Mit dem RLO zeichnete der Browser „‹RLO›rebew sanoj“ als „jonas weber“.
+    render(
+      <Row
+        email={{
+          ...mail(),
+          from: [{ name: "\u202Erebew sanoj\u202C", email: "jw.chef@freemail.example" }],
+        }}
+      />,
+    );
+    const text = line().textContent ?? "";
+    expect(text).toContain("rebew sanoj");
+    expect(text).not.toMatch(/[\u202A-\u202E\u2066-\u2069\u200E\u200F\u061C]/u);
   });
 });
 

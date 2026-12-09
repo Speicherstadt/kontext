@@ -1,14 +1,17 @@
 /**
  * Addresses as chips, with suggestions while typing: To/Cc/Bcc/Reply-To in the composer (label in the
  * line) and the attendees of an appointment (a boxed field under its label, like the others).
+ * While the hint „Extern“ is on, addresses outside the company are marked as chips and as suggestions.
  */
-import { X } from "lucide-react";
+import { Globe, X } from "lucide-react";
 import { type KeyboardEvent, useId, useMemo, useState } from "react";
 import type { EmailAddress } from "@/jmap/types";
 import { parseAddresses } from "@/lib/addresses";
 import { cn } from "@/lib/cn";
+import { isExternal } from "@/lib/external-hint";
 import { displayName } from "@/lib/format";
 import type { Suggestion } from "@/lib/groups";
+import { useInsideDomains } from "@/mail-core/external-hint";
 import { m } from "@/paraglide/messages";
 
 type Props = {
@@ -105,28 +108,60 @@ const useRecipientInput = ({
   return { text, type, highlight, matches, pick, commit, onKeyDown };
 };
 
-/** The addresses as chips, each with its "entfernen". */
-const Chips = ({ value, onChange }: Pick<Props, "value" | "onChange">) => (
+/** Whether an address goes outside the company; never while the hint „Extern“ is off. */
+type Outside = (address: string) => boolean;
+
+/**
+ * The globe of the hint „Extern“, with "Extern" for screen readers; on chips and suggestions,
+ * where the name needs the room more than the word.
+ */
+const ExternalGlobe = () => (
+  <span title={m.mail_recipient_external_title()} className="flex shrink-0 text-warn">
+    <Globe size={12} aria-hidden="true" />
+    <span className="sr-only">{m.mail_external()}</span>
+  </span>
+);
+
+/**
+ * The addresses as chips, each with its "entfernen". One going outside the company is tinted in
+ * the colour of the hint and carries the globe, so a wrongly picked suggestion shows while writing.
+ */
+const Chips = ({
+  value,
+  onChange,
+  outside,
+}: Pick<Props, "value" | "onChange"> & { outside: Outside }) => (
   <>
-    {value.map((address) => (
-      <span
-        key={address.email}
-        title={address.email}
-        className="inline-flex h-6 max-w-full min-w-0 items-center gap-1 rounded-full border border-border pr-1 pl-2.5 text-[13px]"
-      >
-        {/* One line: a long address is cut short (the whole one is in the title), not wrapped
-            out of the chip. */}
-        <span className="min-w-0 truncate">{displayName(address)}</span>
-        <button
-          type="button"
-          aria-label={`${address.email} entfernen`}
-          onClick={() => onChange(value.filter((a) => a !== address))}
-          className="flex size-4 shrink-0 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-fg"
+    {value.map((address) => {
+      const external = outside(address.email);
+      return (
+        <span
+          key={address.email}
+          title={address.email}
+          className={cn(
+            "inline-flex h-6 max-w-full min-w-0 items-center gap-1 rounded-full border pr-1 pl-2.5 text-[13px]",
+            external ? "border-warn/40 bg-warn/10" : "border-border",
+          )}
         >
-          <X size={12} />
-        </button>
-      </span>
-    ))}
+          {external ? <ExternalGlobe /> : null}
+          {/* One line: a long address is cut short (the whole one is in the title), not wrapped
+              out of the chip. */}
+          <span className="min-w-0 truncate">{displayName(address)}</span>
+          <button
+            type="button"
+            aria-label={
+              external
+                ? m.mail_recipient_remove_external({ address: address.email })
+                : m.mail_recipient_remove({ address: address.email })
+            }
+            onClick={() => onChange(value.filter((a) => a !== address))}
+            className="flex size-4 shrink-0 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-fg"
+          >
+            <X size={12} />
+          </button>
+        </span>
+      );
+    })}
   </>
 );
 
@@ -135,10 +170,12 @@ const SuggestionList = ({
   id,
   boxed,
   input,
+  outside,
 }: {
   id: string;
   boxed?: boolean;
   input: ReturnType<typeof useRecipientInput>;
+  outside: Outside;
 }) => (
   <div
     id={id}
@@ -163,7 +200,11 @@ const SuggestionList = ({
           index === input.highlight && "bg-hover",
         )}
       >
-        <span className="text-[14px]">{address.name ?? address.email}</span>
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span className="min-w-0 truncate text-[14px]">{address.name ?? address.email}</span>
+          {/* A group stands for several addresses; its members are marked once they are chips. */}
+          {!address.members && outside(address.email) ? <ExternalGlobe /> : null}
+        </span>
         {address.members ? (
           <span className="text-[12px] text-muted">
             {m.contacts_group_count({ count: address.members.length })}
@@ -186,11 +227,13 @@ export const RecipientField = ({
   placeholder,
 }: Props) => {
   const input = useRecipientInput({ value, onChange, suggestions });
+  const inside = useInsideDomains();
+  const outside: Outside = (address) => inside !== null && isExternal(address, inside);
   const listId = useId();
   const open = input.matches.length > 0;
   const entry = (
     <>
-      <Chips value={value} onChange={onChange} />
+      <Chips value={value} onChange={onChange} outside={outside} />
       <input
         aria-label={label}
         role="combobox"
@@ -209,7 +252,7 @@ export const RecipientField = ({
           boxed && "px-1",
         )}
       />
-      {open ? <SuggestionList id={listId} boxed={boxed} input={input} /> : null}
+      {open ? <SuggestionList id={listId} boxed={boxed} input={input} outside={outside} /> : null}
     </>
   );
   // The label keeps its place on the left; only the chips and the input wrap beside it.

@@ -259,15 +259,20 @@ IMAP and SMTP.
 
   ![“Forward as attachment”: new mail with “Fwd: Angebot Wartungsvertrag 2027” and the file “Angebot Wartungsvertrag 2027.eml”](screenshots/forward-eml.png)
 
-- **“External” hint** (turned on by the [company administration](company.md#mitarbeiter-und-postfacher)):
-  mails from outside the company carry the “External” label in the list and when reading. If
-  a mail goes to recipients outside, Kontext asks once before sending – “Send to external
-  recipients?” with these addresses, “Back” or “Send anyway”. If “Forgot the
-  attachment?” comes first, this question follows after it. The same applies to calendar invitations that new
-  attendees from outside receive. Internal are the company's own domains and the
-  registered partner domains, each with their subdomains.
+- **“External” hint** (turned on by the
+  [company administration](company.md#mitarbeiter-und-postfacher)): mails from outside the company
+  carry the “External” label in the list and when reading. While writing, a recipient outside is
+  tinted in the color of that label and carries the globe (“Outside the company”), as a chip in To,
+  Cc, Bcc and Reply to, and among the suggestions; so a wrongly picked suggestion shows before
+  sending. The same goes for the attendees of an appointment. If a mail goes to recipients outside,
+  Kontext still asks once before sending – “Send to external recipients?” with these addresses, “Go
+  back” or “Send anyway”. If “Forgot the attachment?” comes first, this question follows after it.
+  The same applies to calendar invitations that new attendees from outside receive. Internal are the
+  company's own domains and the registered partner domains, each with their subdomains.
 
-  ![“Send to external recipients?” prompt before a reply to Petra Keller, the “External” label in the list](screenshots/external-hint.png)
+  ![New mail to Anna Weber and Petra Keller, Petra’s chip with the globe; among the suggestions for “Ma” Max Becker without and two external contacts with the globe](screenshots/external-recipients.png)
+
+  ![“Send to external recipients?” prompt before a reply to Petra Keller, her chip marked with the globe, the “External” label in the list](screenshots/external-hint.png)
 
 - **Mandatory company information:** If the company administration has entered it ([Company admin](company.md)),
   it appears in gray below the text while writing – visible, but not editable. Kontext only appends
@@ -347,6 +352,16 @@ IMAP and SMTP.
   [More](architecture.md#prufung-des-absenders)
 
   ![Warning above a mail from weber-haustechnlk.test, “Lookalike domain” in red in the list](screenshots/lookalike-domain.png)
+- **Colleague's name from a foreign address:** if the sender's name is that of a colleague (“Jonas Weber”, also
+  “Weber, Jonas”, “Dr. Jonas Weber”, “Jonas Weber (CEO)”, “Jurgen Muller” for “Jürgen Müller”, or with other accents
+  or lookalike characters) or their address, but the mail comes
+  from an address outside the company's own domains (`jw.chef@freemail.example`), the mail warns above the text and
+  the list and the mail show “Name mismatch” in red instead of “External”. Names of only one word (“Max”) don't count.
+  Notification services that send with a colleague's name from their own address (“Jonas Weber” via
+  `notifications@github.com`) get the warning too; there is no setting to exempt them.
+  [More](architecture.md#prufung-des-absenders)
+
+  ![Warning above a mail from “Jonas Weber” at a private address, “Name mismatch” in red in the list](screenshots/colleague-name.png)
 - **“First contact”:** the first mail from an address the mailbox has never exchanged mail with
   carries this neutral label beside the sender, in the list and when reading; hovering says “No
   mails with this address so far”. New customers stand out, and so do fraudsters writing from a
@@ -374,8 +389,19 @@ IMAP and SMTP.
 - **Where a link leads:** pointing at a web link or reaching it with the keyboard shows its target at
   the bottom, the domain highlighted. Where that line would cover the link and there is room beside
   it, the line moves to the mail's right edge; a link reached with Tab scrolls so that it stays
-  above the line. A link whose text is a web address on another domain (`www.` and subdomains
-  aside), that leads to an IP address, carries a name before the address
+  above the line. A link whose text is a web address on another domain
+  (`news.firma.de` and `shop.firma.de` count as one, as do `www.firma.co.uk` and `login.firma.co.uk`:
+  the domain is the last two labels, three after `co`, `com`, `org` and the like, and three under
+  endings where anyone gets their own address: `github.io`, `pages.dev`, `workers.dev`, `web.app`,
+  `firebaseapp.com`, `netlify.app`, `vercel.app`, `herokuapp.com`, `blogspot.com`,
+  `azurewebsites.net`, `myshopify.com`, `sharepoint.com`, `me.uk`, `ltd.uk`, `plc.uk` and `sch.uk`,
+  so `bank.github.io` and `evil.github.io` are two domains; under `sch.uk` a school sits one level
+  deeper (`school.county.sch.uk`), and a tenant's OneDrive `firma-my.sharepoint.com` counts as
+  `firma.sharepoint.com`; a text that is only such an ending, like `github.io`, shows no owner and
+  matches no site under it; without the Public Suffix List, two names under such an ending that is
+  not on this list, such as `de.com`, still count as one, as do sites on one host like
+  `sites.google.com` and `accounts.google.com`), that leads
+  to an IP address, carries a name before the address
   (`https://bank.de@example.net`) or whose domain could pass for another one (mixed scripts,
   characters Unicode does not allow in identifiers, or letters that all look Latin, after UTS #39
   and Chromium; shown as `xn--…`) is underlined red and dashed and asks “Open link?” with the
