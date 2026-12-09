@@ -25,7 +25,9 @@ describe("batchesOf", () => {
 });
 
 describe("syncFolder", () => {
-  const stand = (heads: ReturnType<typeof head>[], arrives: number[]) => {
+  /** `quotaAfter`: how many mails Stalwart takes before its upload quota is used up. */
+  const stand = (heads: ReturnType<typeof head>[], arrives: number[], quotaAfter = Infinity) => {
+    let uploaded = 0;
     const fetched: number[][] = [];
     const sent: Uint8Array[][] = [];
     const source = {
@@ -42,7 +44,12 @@ describe("syncFolder", () => {
       addToFolders: async () => undefined,
       importMails: async (_account: string, mails: { raw: Uint8Array }[]) => {
         sent.push(mails.map((mail) => mail.raw));
-        return { imported: mails.length, ids: mails.map((mail) => `email-${mail.raw[0]}`) };
+        const taken = mails.map(() => uploaded++ < quotaAfter);
+        return {
+          imported: taken.filter(Boolean).length,
+          ids: mails.map((mail, i) => (taken[i] ? `email-${mail.raw[0]}` : null)),
+          deferred: taken.flatMap((ok, i) => (ok ? [] : [i])),
+        };
       },
     } as unknown as Importer;
     return { source, importer, fetched, sent };
@@ -81,5 +88,28 @@ describe("syncFolder", () => {
       save: async () => undefined,
     });
     expect(Object.fromEntries(known)).toEqual({ "1@x": "email-1", "3@x": "email-3" });
+  });
+
+  it("stops at Stalwart's upload quota and keeps the state before the first mail not taken", async () => {
+    const { source, importer } = stand([head(1), head(2), head(3), head(4)], [1, 2, 3, 4], 2);
+    const counts = { imported: 0, added: 0, failed: 0 } as SyncCounts;
+    const saved: unknown[] = [];
+    const result = await syncFolder({
+      importer,
+      source,
+      accountId: "a",
+      path: "INBOX",
+      mailboxId: "m",
+      known: new Map(),
+      counts,
+      previous: { uidValidity: "1", lastUid: 0 },
+      save: async (state) => {
+        saved.push(state);
+      },
+    });
+    expect(result).toEqual({ state: { uidValidity: "1", lastUid: 2 }, stopped: true });
+    expect(saved.at(-1)).toEqual({ uidValidity: "1", lastUid: 2 });
+    // Neither imported nor failed: mails 3 and 4 come again in the next run.
+    expect(counts).toMatchObject({ imported: 2, failed: 0 });
   });
 });

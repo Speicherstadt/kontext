@@ -46,7 +46,13 @@ export type FolderSync = {
   keywordsFor?: (head: MailHead) => Record<string, true>;
 };
 
-/** Syncs one folder; returns its state after the run. */
+/**
+ * The folder's state after the run; `stopped` when Stalwart's upload quota was reached: the state
+ * ends before the first mail it did not take, so the next run starts there.
+ */
+export type FolderSyncResult = { state: FolderState; stopped: boolean };
+
+/** Syncs one folder. */
 export const syncFolder = async ({
   importer,
   source,
@@ -58,7 +64,7 @@ export const syncFolder = async ({
   previous,
   save,
   keywordsFor = (head) => keywordsOf(head.flags),
-}: FolderSync): Promise<FolderState> => {
+}: FolderSync): Promise<FolderSyncResult> => {
   let listed = await source.newUids(path, previous?.lastUid ?? 0);
   // A new UIDVALIDITY means the folder was rebuilt: start over (duplicates are skipped).
   if (previous && listed.uidValidity !== previous.uidValidity)
@@ -101,15 +107,22 @@ export const syncFolder = async ({
         taken.map(({ mail }) => mail),
       );
       counts.imported += outcome.imported;
-      counts.failed += batch.length - outcome.imported;
+      counts.failed += batch.length - outcome.imported - outcome.deferred.length;
       // The ids follow the mails sent, not the batch: one that did not come leaves a gap there.
       taken.forEach(({ head }, i) => {
         const id = outcome.ids[i];
         if (head.messageId && id) known.set(head.messageId, id);
       });
+      const first = outcome.deferred[0];
+      if (first !== undefined) {
+        const uid = taken[first]!.head.uid - 1;
+        state = { uidValidity: listed.uidValidity, lastUid: Math.max(state.lastUid ?? 0, uid) };
+        await save(state);
+        return { state, stopped: true };
+      }
     }
     state = { uidValidity: listed.uidValidity, lastUid: heads.at(-1)?.uid ?? after };
     await save(state);
   }
-  return state;
+  return { state, stopped: false };
 };

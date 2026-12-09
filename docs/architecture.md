@@ -766,7 +766,11 @@ recipient. So the Kontext server does both:
   land via `Email/import` (server key) in the person's own folders – the provider's special
   folders on their role, so its Sent goes to Sent – or in a folder of their own named after the
   address, with the provider's folders below it by name. A mail in several folders (Gmail's
-  labels) is imported once and put into each; duplicates drop out by Message-ID. The comparison is against the mails from one day before
+  labels) is imported once and put into each; duplicates drop out by Message-ID. Stalwart keeps
+  uploaded mails for an hour and allows 50 MB or 1000 of them per account (`x:Jmap`
+  `uploadQuota`, `maxUploadCount`, `uploadTtl`); a big first run stops there, saves where it is
+  and continues in the next runs (the account shows a note). Raising the two limits and
+  restarting Stalwart makes such a run go through in one go. The comparison is against the mails from one day before
   the oldest new one, not against the whole account (`Email/query` with `after`; a search by
   Message-ID would need Stalwart's header index, which is off by default). On the first run and
   when the provider has rebuilt a folder (new `UIDVALIDITY`, all mails show up again), Kontext

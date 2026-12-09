@@ -8,7 +8,7 @@ import { mkdir, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { mailFacts } from "./eml";
 import { targetFolder } from "./folders";
-import { type Importer, INLINE_LIMIT, type MailToImport } from "./importer";
+import { type Importer, INLINE_LIMIT, type MailToImport, UPLOAD_QUOTA_REACHED } from "./importer";
 import { eventUid, splitVCards } from "./items";
 import { emptyProgress, type Job, type Jobs, type Progress } from "./jobs";
 import { addCards, addEvents } from "./pim";
@@ -57,6 +57,7 @@ export const createRunner = ({ jobs, importer, workDir, extract = extractPst }: 
     const flush = async () => {
       if (!batch.length) return;
       const outcome = await importer.importMails(job.accountId, batch);
+      if (outcome.deferred.length) throw new Error(UPLOAD_QUOTA_REACHED);
       progress.mails.imported += outcome.imported;
       progress.mails.failed += batch.length - outcome.imported;
       batch = [];

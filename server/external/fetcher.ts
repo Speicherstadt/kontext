@@ -8,13 +8,19 @@
 import type { Sealer } from "../crypto";
 import { syncFolder } from "../migration/folder-sync";
 import { type ImapSource, type MailHead, openImap } from "../migration/imap-source";
-import type { Folder, Importer } from "../migration/importer";
+import { type Folder, type Importer, UPLOAD_QUOTA_REACHED } from "../migration/importer";
 import { folderResolver } from "../migration/resolve";
 import type { FolderState } from "../migration/syncs";
 import { earliest, type FetchedFolder, fetchedFolders } from "./folders";
 import type { ExternalAccount, ExternalStore } from "./store";
 
 export const FETCH_EVERY_MS = 2 * 60 * 1000;
+
+const RUN_NOTICE = {
+  "login-failed":
+    "Die Anmeldung wurde abgelehnt. Wurde das (App-)Passwort geändert? Bitte neu eintragen.",
+  quota: UPLOAD_QUOTA_REACHED,
+};
 
 export type FetcherDeps = {
   store: ExternalStore;
@@ -99,8 +105,11 @@ export const createFetcher = ({
     return pending;
   };
 
-  /** One run; null, or "login-failed" when the provider refused the password. */
-  const fetchOne = async (account: ExternalAccount): Promise<string | null> => {
+  /**
+   * One run; null, "login-failed" when the provider refused the password, or "quota" when it
+   * stopped at Stalwart's upload quota (the rest follows in the next runs).
+   */
+  const fetchOne = async (account: ExternalAccount): Promise<"login-failed" | "quota" | null> => {
     const opened = await openImap(
       { host: account.imapHost, port: account.imapPort },
       { user: account.login, password: await sealer.open(account.secret) },
@@ -119,8 +128,9 @@ export const createFetcher = ({
       const resolve = await resolverOf(account);
       const states = { ...account.state };
       const counts = { ...account.counts };
+      let stopped = false;
       for (const folder of pending) {
-        states[folder.path] = await syncFolder({
+        const synced = await syncFolder({
           importer,
           source,
           accountId: account.accountId,
@@ -134,9 +144,12 @@ export const createFetcher = ({
             await store.update(account.id, { state: states, counts });
           },
         });
+        states[folder.path] = synced.state;
+        stopped = synced.stopped;
+        if (stopped) break;
       }
       await store.update(account.id, { state: states, counts });
-      return null;
+      return stopped ? "quota" : null;
     } finally {
       await source.close();
     }
@@ -147,13 +160,11 @@ export const createFetcher = ({
     if (account?.status !== "active") return;
     await store.update(id, { status: "running", lastError: null });
     try {
-      const failed = await fetchOne(account);
+      const outcome = await fetchOne(account);
       await store.update(id, {
-        status: failed ? "login-failed" : "active",
+        status: outcome === "login-failed" ? "login-failed" : "active",
         lastRunAt: new Date(now()),
-        lastError: failed
-          ? "Die Anmeldung wurde abgelehnt. Wurde das (App-)Passwort geändert? Bitte neu eintragen."
-          : null,
+        lastError: outcome ? RUN_NOTICE[outcome] : null,
       });
     } catch (error) {
       await store.update(id, {

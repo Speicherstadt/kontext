@@ -13,7 +13,7 @@
 
 import { outlookColor } from "../categories";
 import type { TargetFolder } from "../folders";
-import { type Importer, INLINE_LIMIT, type MailToImport } from "../importer";
+import { type Importer, INLINE_LIMIT, type MailToImport, UPLOAD_QUOTA_REACHED } from "../importer";
 import { addCards, addEvents } from "../pim";
 import { folderResolver } from "../resolve";
 import type { FolderState, SyncCounts } from "../syncs";
@@ -124,6 +124,9 @@ const syncMails = async (run: M365Run, base: string) => {
     const flush = async () => {
       if (!batch.length) return;
       const outcome = await importer.importMails(accountId, batch);
+      // Not taken for now: stop before the folder's delta link is saved, so the next run
+      // asks for these mails again.
+      if (outcome.deferred.length) throw new Error(UPLOAD_QUOTA_REACHED);
       counts.imported += outcome.imported;
       counts.failed += batch.length - outcome.imported;
       batch = [];

@@ -48,8 +48,20 @@ export type MailToImport = {
   categories?: SourceCategory[];
 };
 export type Outcome = { imported: number; failed: string[] };
-/** Per mail of a batch the new email id, or null when Stalwart refused it. */
-export type MailOutcome = Outcome & { ids: (string | null)[] };
+/**
+ * Per mail of a batch the new email id, or null when Stalwart refused it; `deferred`: the mails
+ * (by index) Stalwart did not take because its upload quota is used up – neither imported nor
+ * failed, they come again in a later run.
+ */
+export type MailOutcome = Outcome & { ids: (string | null)[]; deferred: number[] };
+
+/**
+ * Stalwart keeps uploaded blobs for a while and allows each account only so many of them at once
+ * (1000 files or 50 MB by default, then `overQuota`; crates/jmap/src/blob/upload.rs). A big
+ * first run reaches it after some batches; the space comes back as the blobs expire.
+ */
+export const UPLOAD_QUOTA_REACHED =
+  "Stalwarts Grenze für Uploads ist für den Moment erreicht (50 MB oder 1000 Mails); es geht im nächsten Lauf weiter.";
 
 type Response = Record<string, unknown>;
 
@@ -205,7 +217,8 @@ export const createImporter = (
     if (mails.length === 1 && mails[0]!.raw.length > INLINE_LIMIT) {
       const mail = mails[0]!;
       const blobId = await upload(accountId, mail.raw, "message/rfc822").catch(() => null);
-      if (!blobId) return { imported: 0, failed: ["Mail zu groß zum Hochladen"], ids: [null] };
+      if (!blobId)
+        return { imported: 0, failed: ["Mail zu groß zum Hochladen"], ids: [null], deferred: [] };
       const [[, result]] = (await request(
         [["Email/import", { accountId, emails: { e: importArgs(mail, blobId) } }, "0"]],
         MAIL,
@@ -215,9 +228,12 @@ export const createImporter = (
         imported: created?.e ? 1 : 0,
         failed: failures(result, "notCreated"),
         ids: [created?.e?.id ?? null],
+        deferred: [],
       };
     }
-    const [, imported] = await request(
+    // Upload and import apart: a blob Stalwart did not take would fail the whole Email/import
+    // through its reference ("blobId reference … not found"), the mails before it included.
+    const [[, uploaded]] = (await request(
       [
         [
           "Blob/upload",
@@ -232,25 +248,35 @@ export const createImporter = (
           },
           "u",
         ],
-        [
-          "Email/import",
-          {
-            accountId,
-            emails: Object.fromEntries(
-              mails.map((mail, i) => [`e${i}`, importArgs(mail, `#b${i}`)]),
-            ),
-          },
-          "i",
-        ],
       ],
       MAIL,
+    )) as [[string, Response, string]];
+    const blobs = (uploaded.created ?? {}) as Record<string, { id: string }>;
+    const notUploaded = (uploaded.notCreated ?? {}) as Record<string, { type: string }>;
+    const deferred = mails.flatMap((_, i) =>
+      notUploaded[`b${i}`]?.type === "overQuota" ? [i] : [],
     );
-    const result = imported![1];
+    const ready = mails.flatMap((mail, i) => {
+      const blob = blobs[`b${i}`];
+      return blob ? [[`e${i}`, importArgs(mail, blob.id)] as const] : [];
+    });
+    const [[, result]] = ready.length
+      ? ((await request(
+          [["Email/import", { accountId, emails: Object.fromEntries(ready) }, "i"]],
+          MAIL,
+        )) as [[string, Response, string]])
+      : [["", {} as Response, ""]];
     const created = (result.created ?? {}) as Record<string, { id: string }>;
     return {
       imported: Object.keys(created).length,
-      failed: failures(result, "notCreated"),
+      failed: [
+        ...Object.entries(notUploaded)
+          .filter(([, error]) => error.type !== "overQuota")
+          .map(([, error]) => (error as { description?: string }).description ?? error.type),
+        ...failures(result, "notCreated"),
+      ],
       ids: mails.map((_, i) => created[`e${i}`]?.id ?? null),
+      deferred,
     };
   };
 

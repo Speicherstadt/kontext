@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { ImapFolder } from "../migration/imap-folders";
 import type { Folder, Importer, MailToImport } from "../migration/importer";
+import { UPLOAD_QUOTA_REACHED } from "../migration/importer";
 import { checkSince, createFetcher, FETCH_EVERY_MS, isDue } from "./fetcher";
 import type { ExternalAccount, ExternalStore } from "./store";
 
@@ -38,7 +39,7 @@ vi.mock("../migration/imap-source", async (original) => ({
 }));
 
 /** The person's Stalwart account: what was imported where, which mail got one more folder. */
-const fakeImporter = () => {
+const fakeImporter = (quotaAfter = Infinity) => {
   const folders: Folder[] = [
     { id: "inbox", name: "Posteingang", parentId: null, role: "inbox" },
     { id: "sent", name: "Gesendet", parentId: null, role: "sent" },
@@ -57,18 +58,21 @@ const fakeImporter = () => {
       if (Object.keys(folderOf).length) added.push(folderOf);
     },
     importMails: async (_account: string, mails: MailToImport[]) => {
-      imported.push(...mails);
+      const room = Math.max(0, quotaAfter - imported.length);
+      const taken = mails.slice(0, room);
+      imported.push(...taken);
       return {
-        imported: mails.length,
+        imported: taken.length,
         failed: [],
-        ids: mails.map((_, i) => `e${imported.length - mails.length + i}`),
+        ids: mails.map((_, i) => (i < room ? `e${imported.length - taken.length + i}` : null)),
+        deferred: mails.flatMap((_, i) => (i < room ? [] : [i])),
       };
     },
   } as unknown as Importer;
   return { importer, imported, added };
 };
 
-const fetchOnce = async (patch: Partial<ExternalAccount>) => {
+const fetchOnce = async (patch: Partial<ExternalAccount>, quotaAfter = Infinity) => {
   let account = {
     id: "x",
     accountId: "anna",
@@ -89,7 +93,7 @@ const fetchOnce = async (patch: Partial<ExternalAccount>) => {
       account = { ...account, ...change };
     },
   } as unknown as ExternalStore;
-  const fake = fakeImporter();
+  const fake = fakeImporter(quotaAfter);
   const fetcher = createFetcher({
     store,
     importer: fake.importer,
@@ -153,6 +157,21 @@ describe("fetching all folders", () => {
 
     expect(imported.map((mail) => mail.mailboxId)).toEqual(["new-anna@gmail.test", "new-Gesendet"]);
     expect(added).toEqual([{ e0: "new-Kunden" }]);
+  });
+
+  it("stops at Stalwart's upload quota, says so and goes on from there next time", async () => {
+    const { imported, account } = await fetchOnce(
+      { allFolders: true, state: { INBOX: { uidValidity: "1", lastUid: 1 } } },
+      1,
+    );
+
+    expect(imported.map((mail) => mail.mailboxId)).toEqual(["inbox"]);
+    expect(account().status).toBe("active");
+    expect(account().lastError).toBe(UPLOAD_QUOTA_REACHED);
+    expect(account().state).toEqual({
+      INBOX: { uidValidity: "1", lastUid: 2 },
+      "[Gmail]/Gesendet": { uidValidity: "1", lastUid: 4 },
+    });
   });
 
   it("fetches only the inbox, without listing folders, unless asked for all", async () => {
