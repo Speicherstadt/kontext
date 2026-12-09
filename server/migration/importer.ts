@@ -60,8 +60,9 @@ export type MailOutcome = Outcome & { ids: (string | null)[]; deferred: number[]
  * (1000 files or 50 MB by default, then `overQuota`; crates/jmap/src/blob/upload.rs). A big
  * first run reaches it after some batches; the space comes back as the blobs expire.
  */
-export const UPLOAD_QUOTA_REACHED =
-  "Stalwarts Grenze für Uploads ist für den Moment erreicht (50 MB oder 1000 Mails); es geht im nächsten Lauf weiter.";
+export const uploadQuotaNotice = (next: string): string =>
+  "Stalwarts Grenze für Uploads ist für den Moment erreicht. Platz wird frei, sobald die " +
+  `hochgeladenen Mails bei Stalwart verfallen, in der Regel nach einer Stunde. ${next}`;
 
 type Response = Record<string, unknown>;
 

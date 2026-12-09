@@ -8,7 +8,7 @@
 import type { Sealer } from "../crypto";
 import { syncFolder } from "../migration/folder-sync";
 import { type ImapSource, imapErrorText, type MailHead, openImap } from "../migration/imap-source";
-import { type Folder, type Importer, UPLOAD_QUOTA_REACHED } from "../migration/importer";
+import { type Folder, type Importer, uploadQuotaNotice } from "../migration/importer";
 import { folderResolver } from "../migration/resolve";
 import type { FolderState } from "../migration/syncs";
 import { earliest, type FetchedFolder, fetchedFolders } from "./folders";
@@ -16,10 +16,14 @@ import type { ExternalAccount, ExternalStore } from "./store";
 
 export const FETCH_EVERY_MS = 2 * 60 * 1000;
 
+export const QUOTA_NOTICE = uploadQuotaNotice(
+  `Kontext versucht es alle ${FETCH_EVERY_MS / 60_000} Minuten erneut und holt den Rest dann von selbst ab.`,
+);
+
 const RUN_NOTICE = {
   "login-failed":
     "Die Anmeldung wurde abgelehnt. Wurde das (App-)Passwort geändert? Bitte neu eintragen.",
-  quota: UPLOAD_QUOTA_REACHED,
+  quota: QUOTA_NOTICE,
 };
 
 export type FetcherDeps = {

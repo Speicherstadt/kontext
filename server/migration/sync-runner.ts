@@ -8,20 +8,18 @@ import type { Sealer } from "../crypto";
 import { syncFolder } from "./folder-sync";
 import { folderOrder, imapTarget } from "./imap-folders";
 import { imapErrorText, openImap } from "./imap-source";
-import { type Importer, UPLOAD_QUOTA_REACHED } from "./importer";
+import type { Importer } from "./importer";
 import type { Graph } from "./m365/graph";
 import { runM365 } from "./m365/sync";
 import { folderResolver } from "./resolve";
-import type { Sync, SyncCounts, Syncs } from "./syncs";
-
-export const SYNC_EVERY_MS = 15 * 60 * 1000;
+import { MOVE_QUOTA_NOTICE, SYNC_EVERY_MS, type Sync, type SyncCounts, type Syncs } from "./syncs";
 
 type RunOutcome = "login-failed" | "quota" | null;
 
 const RUN_NOTICE = {
   "login-failed":
     "Die Anmeldung wurde abgelehnt. Wurde das (App-)Passwort geändert? Bitte neu eintragen.",
-  quota: UPLOAD_QUOTA_REACHED,
+  quota: MOVE_QUOTA_NOTICE,
 };
 
 export type SyncRunnerDeps = {

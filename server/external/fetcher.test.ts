@@ -1,8 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { ImapFolder } from "../migration/imap-folders";
 import type { Folder, Importer, MailToImport } from "../migration/importer";
-import { UPLOAD_QUOTA_REACHED } from "../migration/importer";
-import { checkSince, createFetcher, FETCH_EVERY_MS, isDue } from "./fetcher";
+import { checkSince, createFetcher, FETCH_EVERY_MS, isDue, QUOTA_NOTICE } from "./fetcher";
 import type { ExternalAccount, ExternalStore } from "./store";
 
 type FakeMail = { uid: number; messageId: string };
@@ -176,7 +175,8 @@ describe("fetching all folders", () => {
 
     expect(imported.map((mail) => mail.mailboxId)).toEqual(["inbox"]);
     expect(account().status).toBe("active");
-    expect(account().lastError).toBe(UPLOAD_QUOTA_REACHED);
+    expect(account().lastError).toBe(QUOTA_NOTICE);
+    expect(QUOTA_NOTICE).toContain("alle 2 Minuten");
     expect(account().state).toEqual({
       INBOX: { uidValidity: "1", lastUid: 2 },
       "[Gmail]/Gesendet": { uidValidity: "1", lastUid: 4 },
