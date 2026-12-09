@@ -259,15 +259,20 @@ IMAP and SMTP.
 
   ![“Forward as attachment”: new mail with “Fwd: Angebot Wartungsvertrag 2027” and the file “Angebot Wartungsvertrag 2027.eml”](screenshots/forward-eml.png)
 
-- **“External” hint** (turned on by the [company administration](company.md#mitarbeiter-und-postfacher)):
-  mails from outside the company carry the “External” label in the list and when reading. If
-  a mail goes to recipients outside, Kontext asks once before sending – “Send to external
-  recipients?” with these addresses, “Back” or “Send anyway”. If “Forgot the
-  attachment?” comes first, this question follows after it. The same applies to calendar invitations that new
-  attendees from outside receive. Internal are the company's own domains and the
-  registered partner domains, each with their subdomains.
+- **“External” hint** (turned on by the
+  [company administration](company.md#mitarbeiter-und-postfacher)): mails from outside the company
+  carry the “External” label in the list and when reading. While writing, a recipient outside is
+  tinted in the color of that label and carries the globe (“Outside the company”), as a chip in To,
+  Cc, Bcc and Reply to, and among the suggestions; so a wrongly picked suggestion shows before
+  sending. The same goes for the attendees of an appointment. If a mail goes to recipients outside,
+  Kontext still asks once before sending – “Send to external recipients?” with these addresses, “Go
+  back” or “Send anyway”. If “Forgot the attachment?” comes first, this question follows after it.
+  The same applies to calendar invitations that new attendees from outside receive. Internal are the
+  company's own domains and the registered partner domains, each with their subdomains.
 
-  ![“Send to external recipients?” prompt before a reply to Petra Keller, the “External” label in the list](screenshots/external-hint.png)
+  ![New mail to Anna Weber and Petra Keller, Petra’s chip with the globe; among the suggestions for “Ma” Max Becker without and two external contacts with the globe](screenshots/external-recipients.png)
+
+  ![“Send to external recipients?” prompt before a reply to Petra Keller, her chip marked with the globe, the “External” label in the list](screenshots/external-hint.png)
 
 - **Mandatory company information:** If the company administration has entered it ([Company admin](company.md)),
   it appears in gray below the text while writing – visible, but not editable. Kontext only appends
@@ -347,6 +352,16 @@ IMAP and SMTP.
   [More](architecture.md#prufung-des-absenders)
 
   ![Warning above a mail from weber-haustechnlk.test, “Lookalike domain” in red in the list](screenshots/lookalike-domain.png)
+- **Colleague's name from a foreign address:** if the sender's name is that of a colleague (“Jonas Weber”, also
+  “Weber, Jonas”, “Dr. Jonas Weber”, “Jonas Weber (CEO)”, “Jurgen Muller” for “Jürgen Müller”, or with other accents
+  or lookalike characters) or their address, but the mail comes
+  from an address outside the company's own domains (`jw.chef@freemail.example`), the mail warns above the text and
+  the list and the mail show “Name mismatch” in red instead of “External”. Names of only one word (“Max”) don't count.
+  Notification services that send with a colleague's name from their own address (“Jonas Weber” via
+  `notifications@github.com`) get the warning too; there is no setting to exempt them.
+  [More](architecture.md#prufung-des-absenders)
+
+  ![Warning above a mail from “Jonas Weber” at a private address, “Name mismatch” in red in the list](screenshots/colleague-name.png)
 - **“First contact”:** the first mail from an address the mailbox has never exchanged mail with
   carries this neutral label beside the sender, in the list and when reading; hovering says “No
   mails with this address so far”. New customers stand out, and so do fraudsters writing from a

@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
 import { useClient } from "@/auth/auth";
 import { useSession } from "@/auth/session";
 import { CAPABILITIES } from "@/jmap/client";
@@ -46,5 +47,22 @@ export const usePeople = (): { id: string; name: string; email: string }[] => {
         email: principal.email ?? "",
       }))
       .sort((a, b) => a.name.localeCompare(b.name, "de"))
+  );
+};
+
+/**
+ * Die Personen der Firma mit vollem Namen (Stalwarts `description`), für die Warnung vor einem
+ * Kollegennamen von fremder Adresse (lib/colleague-name.ts); nur wer einen vollen Namen hat.
+ */
+export const useColleagueNames = (): { name: string; email: string }[] => {
+  const { data } = usePrincipals();
+  return useMemo(
+    () =>
+      (data ?? []).flatMap((principal) =>
+        principal.type === "individual" && principal.description && principal.email
+          ? [{ name: principal.description, email: principal.email }]
+          : [],
+      ),
+    [data],
   );
 };

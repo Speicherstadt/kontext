@@ -65,16 +65,29 @@ export const shieldedDomains = (
   own: string[],
 ): string[] => [...new Set([...own, ...(hint?.domains ?? []), ...(hint?.partners ?? [])])];
 
+/** Die Domains der Konten in der JMAP-Sitzung (alle auf dem eigenen Server); gecacht, billig. */
+const useSessionDomains = (): string[] => {
+  const { data: session } = useSession();
+  return useMemo(
+    () => Object.values(session?.accounts ?? {}).flatMap((account) => domainOf(account.name) ?? []),
+    [session],
+  );
+};
+
 /** Billig genug für jede Zeile der Liste: zwei gecachte Abfragen, einmal je Änderung gerechnet. */
 export const useShieldedDomains = (): string[] => {
   const { data } = useExternalHint();
-  const { data: session } = useSession();
-  return useMemo(
-    () =>
-      shieldedDomains(
-        data,
-        Object.values(session?.accounts ?? {}).flatMap((account) => domainOf(account.name) ?? []),
-      ),
-    [data, session],
-  );
+  const own = useSessionDomains();
+  return useMemo(() => shieldedDomains(data, own), [data, own]);
+};
+
+/**
+ * Die eigenen Domains der Firma, ohne Partner: die der Konten in der Sitzung und Stalwarts Domains
+ * (`x:Domain`), ob der Hinweis an ist oder nicht. Eine Adresse darunter gehört einem Kollegen oder
+ * ist ein Alias (lib/colleague-name.ts).
+ */
+export const useCompanyDomains = (): string[] => {
+  const { data } = useExternalHint();
+  const own = useSessionDomains();
+  return useMemo(() => shieldedDomains(data && { ...data, partners: [] }, own), [data, own]);
 };

@@ -128,7 +128,7 @@ const SenderLine = ({
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="flex min-w-0 items-center gap-2">
           <span className="truncate font-medium">{displayName(email.from?.[0])}</span>
-          <ExternalMark address={email.from?.[0]?.email} />
+          <ExternalMark from={email.from?.[0]} />
           {firstContact ? <FirstContactMark /> : null}
         </span>
         <span className="truncate text-[13px] text-muted">
