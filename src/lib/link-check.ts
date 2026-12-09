@@ -4,7 +4,7 @@
  * browser's URL parser (WHATWG URL), which also writes `0x7f.1` as `127.0.0.1`. Pure.
  */
 import { displayHost } from "./idn";
-import { registered } from "./lookalike";
+import { isOpenEnding, registered } from "./lookalike";
 import { aligned } from "./sender-check";
 
 /** Why a link is suspicious; one sentence each in the dialog before it opens. */
@@ -87,9 +87,12 @@ const isIp = (host: string) => host.startsWith("[") || /^\d+\.\d+\.\d+\.\d+$/.te
  * vergibt `PHISHING` auch nur dann (`sld_or_default` in crates/spam-filter/src/analysis/html.rs).
  * Der Vergleich der Hosts bleibt, weil die Schätzung „www.gov.uk“ für einen eigenen Namen unter
  * „gov.uk“ hält. IP-Adressen haben keine registrierte Domain: „10.0.3.4“ ist nicht „192.168.3.4“.
+ * Eine Endung, unter der jeder eine Adresse anlegt („github.io“), zeigt keinen Besitzer: Ein Host
+ * darunter ist nicht dieselbe Seite.
  */
 const sameSite = (a: string, b: string): boolean => {
   const [first, second] = [bare(a), bare(b)];
+  if (first !== second && (isOpenEnding(first) || isOpenEnding(second))) return false;
   const domainOf = (host: string) => (isIp(host) ? undefined : registered(host)?.domain);
   const mine = domainOf(first);
   return aligned(first, second) || (mine !== undefined && mine === domainOf(second));
