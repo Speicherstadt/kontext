@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
-import { type Hovered, movesRight, roomRight } from "./link-guard";
+import { cleanup, render } from "@testing-library/react";
+import { createElement } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { type Hovered, LinkStatus, movesRight, roomRight } from "./link-guard";
 
 const target = { before: "https://", host: "portal.example", after: "/", warning: null };
 
@@ -47,5 +49,35 @@ describe("movesRight", () => {
         new DOMRect(100, 860, 200, 28),
       ),
     ).toBe(true);
+  });
+});
+
+describe("LinkStatus", () => {
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  /** Wo die Zeile steht: links ihre linke Kante, rechts ihr Abstand zum rechten Fensterrand. */
+  const place = (element: HTMLElement) => ({
+    left: element.style.left,
+    right: element.style.right,
+    maxWidth: element.style.maxWidth,
+  });
+
+  it("misst ein neues Ziel links, nachdem sie für das vorige rechts stand", () => {
+    // jsdom zeichnet nicht: Die Zeile steht links unter der Mail, wie in `line` oben.
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(100, 860, 200, 28),
+    );
+    const bottom = at({ left: 120, right: 160, top: 870, bottom: 889 });
+    const { container, rerender } = render(createElement(LinkStatus, { hovered: bottom }));
+    const status = () => container.firstElementChild as HTMLElement;
+    expect(place(status()).maxWidth).toBe("632px");
+
+    rerender(
+      createElement(LinkStatus, { hovered: at({ left: 120, right: 160, top: 400, bottom: 420 }) }),
+    );
+    expect(place(status())).toEqual({ left: "100px", right: "", maxWidth: "700px" });
   });
 });
