@@ -94,6 +94,8 @@ describe("inspectLink", () => {
       ])
         expect(warning(`https://evil.${ending}/`, ending)?.kind, ending).toBe("mismatch");
       expect(warning("https://evil.github.io/", "https://www.github.io/")?.kind).toBe("mismatch");
+      // „sch.uk“ allein zeigt auch keine Schule eine Ebene tiefer.
+      expect(warning("https://evil.kent.sch.uk/", "sch.uk")?.kind).toBe("mismatch");
     });
 
     it("lets a site under such an ending pass as itself, with www. and its subdomains", () => {
