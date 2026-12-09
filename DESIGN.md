@@ -15,8 +15,8 @@ Regel kommt im selben Pull Request hierher wie die Änderung, die sie braucht.
 - **Maßstab shadcn/ui (new-york-v4):** Die Höhen der Bausteine (`md` 36 px, `sm` 32 px, Icon-Buttons 36/32 px)
   folgen shadcn/ui; ein neuer Baustein nimmt dort seine Maße, wo diese Datei nichts anderes sagt. Bewusst eigen sind
   Geist, die Zinc-Töne, `rounded-lg`, keine Schatten an Buttons und Feldern, die Varianten (`danger` als rote Schrift
-  auf Rahmen statt gefüllt), `sm` mit 13 px, `lg` 44 px mit 16 px, Icons mit 1,25 px Strich, der Fokusring (2 px in
-  `--fg` mit Abstand) und „Abbrechen“ als `ghost`. Eine neue Abweichung kommt mit Grund hierher.
+  auf Rahmen statt gefüllt), `sm` mit 13 px, `lg` 44 px mit 16 px, `iconLg` 44 px, Icons mit 1,25 px Strich, der
+  Fokusring (2 px in `--fg` mit Abstand) und „Abbrechen“ als `ghost`. Eine neue Abweichung kommt mit Grund hierher.
 - **Geprüfte Skalen:** Schriftgrößen, Icon-Größen, 4-px-Raster, Satzschreibung und Bewegungsregeln prüft
   `src/design-rules.test.ts` automatisiert.
 
