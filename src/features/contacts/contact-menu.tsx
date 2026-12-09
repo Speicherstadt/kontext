@@ -96,15 +96,7 @@ const OneContactItems = ({
   );
 };
 
-const ContactItems = ({
-  cards,
-  all,
-  books,
-  ownAccount,
-  book,
-  onMoved,
-  onDeleted,
-}: Props) => {
+const ContactItems = ({ cards, all, books, ownAccount, book, onMoved, onDeleted }: Props) => {
   const actions = useContactActions({ cards, all, books, onDeleted });
   const moving = useMove(cards, books, onMoved);
   const [one] = cards;
