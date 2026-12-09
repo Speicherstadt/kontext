@@ -70,6 +70,29 @@ describe("inspectLink", () => {
         expect(warning(href!, text)?.kind).toBe("mismatch");
     });
 
+    it("warns about another site under an ending where everyone gets an own address", () => {
+      // Unter diesen Endungen legt jeder selbst eine Adresse an (wie im privaten Teil der Public
+      // Suffix List); zwei Namen darunter gehören verschiedenen Leuten.
+      for (const ending of [
+        ...["github.io", "pages.dev", "workers.dev", "web.app", "firebaseapp.com", "netlify.app"],
+        ...["vercel.app", "herokuapp.com", "blogspot.com", "azurewebsites.net", "myshopify.com"],
+        ...["sharepoint.com", "me.uk", "ltd.uk", "plc.uk", "sch.uk"],
+      ])
+        expect(warning(`https://evil.${ending}/`, `bank.${ending}`)?.kind, ending).toBe("mismatch");
+      expect(warning("https://evil-my.sharepoint.com/", "firma-my.sharepoint.com")?.kind).toBe(
+        "mismatch",
+      );
+    });
+
+    it("lets a site under such an ending pass as itself, with www. and its subdomains", () => {
+      expect(warning("https://firma.github.io/", "www.firma.github.io")).toBeNull();
+      expect(warning("https://www.firma.github.io/", "firma.github.io")).toBeNull();
+      expect(warning("https://docs.firma.github.io/", "www.firma.github.io")).toBeNull();
+      expect(warning("https://firma.sharepoint.com/sites/x", "firma.sharepoint.com")).toBeNull();
+      expect(warning("https://login.bank.me.uk/", "www.bank.me.uk")).toBeNull();
+      expect(warning("https://github.io/", "www.github.io")).toBeNull();
+    });
+
     it("reads the text as shown, without invisible characters", () => {
       // A zero-width space (U+200B) or a right-to-left override (U+202E) is format, no text.
       expect(warning("https://evil.example/", "www.rheinbank.example\u200b")?.kind).toBe(
