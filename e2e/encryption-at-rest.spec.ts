@@ -1,10 +1,13 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { CAPABILITIES } from "../src/jmap/client";
 import { getEncryptionAtRest, setEncryptionAtRest } from "../src/jmap/encryption-at-rest";
 import { address, jmapAs, login, rawInboxMail, unique } from "./helpers";
-import { giveKey, PASSPHRASE } from "./pgp-key";
-
-const SWITCH = "Mails auf dem Server verschlüsselt ablegen";
+import {
+  giveKey,
+  PASSPHRASE,
+  AT_REST_SWITCH as SWITCH,
+  switchOnAtRest as switchOn,
+} from "./pgp-key";
 
 /** The ids of Sandra's public keys at Stalwart. */
 const registeredKeyIds = async () =>
@@ -15,17 +18,6 @@ const registeredKeyIds = async () =>
       [CAPABILITIES.core, CAPABILITIES.stalwart],
     )
   ).list.map(({ id }) => id);
-
-const switchOn = async (page: Page) => {
-  await page.goto("/settings?section=encryption");
-  const on = page.getByRole("switch", { name: SWITCH });
-  await on.click();
-  await expect(on).toHaveAttribute("aria-checked", "true");
-  await expect(
-    page.getByRole("status").filter({ hasText: "verschlüsselt abgelegt" }),
-  ).toBeVisible();
-  return on;
-};
 
 test.describe("Verschlüsselung: Mails auf dem Server verschlüsselt", () => {
   // Off again, whatever happened: other tests read Sandra's mails.

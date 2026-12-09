@@ -382,8 +382,10 @@ IMAP and SMTP.
   a rule “Blocked: …” at the very top of the [rules](#ordnen-und-finden); deleting it there
   lifts the block. Colleagues and your own domains are not offered.
 - **Where a link leads:** pointing at a web link or reaching it with the keyboard shows its target at
-  the bottom, the domain highlighted. A link whose text is a web address on another domain (`www.`
-  and subdomains aside), that leads to an IP address, carries a name before the address
+  the bottom, the domain highlighted. Where that line would cover the link and there is room beside
+  it, the line moves to the mail's right edge; a link reached with Tab scrolls so that it stays
+  above the line. A link whose text is a web address on another domain (`www.` and subdomains
+  aside), that leads to an IP address, carries a name before the address
   (`https://bank.de@example.net`) or whose domain could pass for another one (mixed scripts,
   characters Unicode does not allow in identifiers, or letters that all look Latin, after UTS #39
   and Chromium; shown as `xn--…`) is underlined red and dashed and asks “Open link?” with the
@@ -407,8 +409,10 @@ IMAP and SMTP.
   over 25 MB and other archives (`.rar`, `.7z` …) are not opened and get no warning. Before the
   download Kontext asks once, with “Cancel” as the default; “Download all” asks once for all of
   them. Nothing is blocked: an installer from a supplier still arrives. Mails from colleagues get no
-  warning, and neither do attachments of encrypted or S/MIME-wrapped mails. Kontext scans for no
-  viruses; that is set up on the mail server. What Stalwart checks:
+  warning. Encrypted and S/MIME-wrapped mails from outside, also those Stalwart
+  [stores encrypted](encryption.md#auf-dem-server-verschlusselt-ablegen), are checked the same way
+  once opened; there a ZIP file of any size is looked into, as it is already in the browser.
+  Kontext scans for no viruses; that is set up on the mail server. What Stalwart checks:
   [Architecture → Attachments](architecture.md#riskante-anhange).
 
   ![Red line “Risky: Program with disguised extension” on the card of Rechnung.pdf.exe](screenshots/risky-attachment.png)

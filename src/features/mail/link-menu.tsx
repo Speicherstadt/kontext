@@ -12,7 +12,8 @@ import { MenuItem, MenuLabel, MenuSeparator } from "@/components/ui/menu";
 import { useToast } from "@/components/ui/toast";
 import type { LinkTarget } from "@/lib/link-check";
 import { m } from "@/paraglide/messages";
-import { LinkHost, openLink, type Pending } from "./link-guard";
+import { openLink, type Pending } from "./link-guard";
+import { LinkHost } from "./link-status";
 
 /** The link the menu is open for, and where. */
 export type LinkMenuState = {
