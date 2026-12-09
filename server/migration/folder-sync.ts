@@ -52,6 +52,35 @@ export type FolderSync = {
  */
 export type FolderSyncResult = { state: FolderState; stopped: boolean };
 
+type Head = { uid: number };
+
+/**
+ * A run that stops at Stalwart's upload quota has counted the whole page ahead; what lies from the
+ * stop on comes again in the next run and is counted there.
+ */
+const uncountFrom = (
+  stop: number,
+  counts: SyncCounts,
+  page: {
+    again: Head[];
+    tooLarge: Head[];
+    batch: Head[];
+    taken: { head: Head }[];
+    outcome: { ids: (string | null)[]; deferred: number[] };
+  },
+) => {
+  const later = (list: Head[]) => list.filter((head) => head.uid >= stop).length;
+  const sent = new Set(page.taken.map(({ head }) => head));
+  const failed = [
+    ...page.batch.filter((head) => !sent.has(head)),
+    ...page.taken
+      .filter((_, i) => !page.outcome.ids[i] && !page.outcome.deferred.includes(i))
+      .map(({ head }) => head),
+  ];
+  counts.added -= later(page.again);
+  counts.failed -= later(page.tooLarge) + later(failed);
+};
+
 /** Syncs one folder. */
 export const syncFolder = async ({
   importer,
@@ -115,8 +144,13 @@ export const syncFolder = async ({
       });
       const first = outcome.deferred[0];
       if (first !== undefined) {
-        const uid = taken[first]!.head.uid - 1;
-        state = { uidValidity: listed.uidValidity, lastUid: Math.max(state.lastUid ?? 0, uid) };
+        const stop = taken[first]!.head.uid;
+        const tooLarge = fresh.filter((head) => !fitting.includes(head));
+        uncountFrom(stop, counts, { again, tooLarge, batch, taken, outcome });
+        state = {
+          uidValidity: listed.uidValidity,
+          lastUid: Math.max(state.lastUid ?? 0, stop - 1),
+        };
         await save(state);
         return { state, stopped: true };
       }
