@@ -169,6 +169,13 @@ describe("impersonatedColleague", () => {
     ).toBeUndefined();
   });
 
+  it("stays cheap for a long display name without spaces (search for addresses)", {
+    timeout: 1000,
+  }, () => {
+    // 50 000 Zeichen ohne @ und ohne Trennzeichen: Die Suche nach Adressen darf nicht quadratisch sein.
+    expect(check("a".repeat(50_000), "x@freemail.example")).toBeUndefined();
+  });
+
   it("leaves single names, other names and nameless senders alone", () => {
     expect(check("Max", "max@example.net")).toBeUndefined();
     expect(check("Sandra", "sandra@example.net")).toBeUndefined();
