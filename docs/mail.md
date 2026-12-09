@@ -363,9 +363,12 @@ IMAP and SMTP.
   endings where anyone gets their own address: `github.io`, `pages.dev`, `workers.dev`, `web.app`,
   `firebaseapp.com`, `netlify.app`, `vercel.app`, `herokuapp.com`, `blogspot.com`,
   `azurewebsites.net`, `myshopify.com`, `sharepoint.com`, `me.uk`, `ltd.uk`, `plc.uk` and `sch.uk`,
-  so `bank.github.io` and `evil.github.io` are two domains; without the Public Suffix List, two
-  names under such an ending that is not on this list, such as `de.com` or a service like
-  SharePoint, still count as one, as do `sites.google.com` and `accounts.google.com`), that leads
+  so `bank.github.io` and `evil.github.io` are two domains; under `sch.uk` a school sits one level
+  deeper (`school.county.sch.uk`), and a tenant's OneDrive `firma-my.sharepoint.com` counts as
+  `firma.sharepoint.com`; a text that is only such an ending, like `github.io`, shows no owner and
+  matches no site under it; without the Public Suffix List, two names under such an ending that is
+  not on this list, such as `de.com`, still count as one, as do sites on one host like
+  `sites.google.com` and `accounts.google.com`), that leads
   to an IP address, carries a name before the address
   (`https://bank.de@example.net`) or whose domain could pass for another one (mixed scripts,
   characters Unicode does not allow in identifiers, or letters that all look Latin, after UTS #39
