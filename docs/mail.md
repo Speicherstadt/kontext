@@ -209,6 +209,14 @@ IMAP and SMTP.
   the cells separated by tabs. The signatures have the same bar.
 
   ![New mail with a table, blue text and the “Background color” menu](screenshots/compose-formatting.png)
+- **Indent and outdent:** in a list the item moves a level in or out; any other paragraph moves
+  in or out in steps of 40 px, sent as an inline margin as Gmail and Outlook do.
+- **Pasting plain text** (such as an answer copied from an AI assistant or a text editor): a blank
+  line starts a new paragraph, a single line break stays one. Lines starting with `-`, `*`, `•` or
+  `1.` become a real list, nested by their indentation; Markdown headings, `**bold**` and
+  `[links](https://…)` are read too; lines between ```` ``` ```` stay as they are. A single line
+  goes into the sentence where it lands unchanged, and text copied together with its formatting
+  (from a web page or a mail) keeps that formatting.
 - **Images in the text:** via “Insert picture” in the bar, by pasting from the clipboard
   (such as a screenshot) or by dragging into the text; photos (JPEG), PNG, GIF and WebP. By
   the corners you can drag an image larger or smaller; the aspect ratio stays. It goes
@@ -344,6 +352,13 @@ IMAP and SMTP.
   [More](architecture.md#prufung-des-absenders)
 
   ![Warning above a mail from weber-haustechnlk.test, “Lookalike domain” in red in the list](screenshots/lookalike-domain.png)
+- **“First contact”:** the first mail from an address the mailbox has never exchanged mail with
+  carries this neutral label beside the sender, in the list and when reading; hovering says “No
+  mails with this address so far”. New customers stand out, and so do fraudsters writing from a
+  new address. Only mail from outside gets it, never one from colleagues, your own addresses or
+  anyone in an address book, and later mails from the same address don't. Mail in Spam does not
+  count as having had mail with someone.
+  [More](architecture.md#prufung-des-absenders)
 - **Mark as spam** (`!`) and “Not spam” – the filter learns from both.
 - **Verdict of the AI spam filter** (only with Stalwart Enterprise, turned on by the company
   administration): If the language model considers a mail phishing or malware, the

@@ -149,7 +149,9 @@ applies the migrations on start.
 
 `bun run seed` (or `--seed`) creates the company “Weber Haustechnik”: four employees, the
 shared mailboxes info@ and rechnung@, folders, mails with attachments, an HTML newsletter with
-images from the internet, a test mail full of XSS tricks, contacts with the groups “Lieferanten” (suppliers)
+images from the internet, a test mail full of XSS tricks, an inquiry from a new sender that looks
+as if it came in from the internet (`fromOutside`: `Authentication-Results` on top, as Stalwart
+writes them; the other mails are imported without them), contacts with the groups “Lieferanten” (suppliers)
 and “Team” (three with a birthday in the coming weeks), events in the current week, a weekly team meeting and open invitations. Anna has
 her own event today from 1:30 to 3 pm so that the screenshot shows a
 busy colleague at any time of day: Stalwart sends no invitation for an event that is already over at seed time.

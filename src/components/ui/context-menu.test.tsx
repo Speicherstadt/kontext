@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { useState } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { type ReactNode, useState } from "react";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { useShortcuts } from "../use-shortcuts";
 import { ContextMenu } from "./context-menu";
 import { Dialog } from "./dialog";
@@ -116,6 +116,55 @@ describe("ContextMenu", () => {
     expect(menu()).toBeNull();
   });
 
+  it("opens nothing on a long press whose menu event names no finger", () => {
+    render(<Row onArchive={vi.fn()} />);
+    const text = screen.getByText("Angebot Heizung");
+    // Safari on an iPad and older browsers: only the press says it is a finger.
+    const down = new MouseEvent("pointerdown", { bubbles: true, clientX: 10, clientY: 10 });
+    Object.defineProperty(down, "pointerType", { value: "touch" });
+    fireEvent(text, down);
+    const press = new MouseEvent("contextmenu", {
+      bubbles: true,
+      cancelable: true,
+      clientX: 10,
+      clientY: 10,
+    });
+    fireEvent(text, press);
+
+    expect(press.defaultPrevented).toBe(false);
+    expect(menu()).toBeNull();
+  });
+
+  it("opens with the mouse after a finger's press", () => {
+    render(<Row onArchive={vi.fn()} />);
+    const text = screen.getByText("Angebot Heizung");
+    const down = new MouseEvent("pointerdown", { bubbles: true });
+    Object.defineProperty(down, "pointerType", { value: "touch" });
+    fireEvent(text, down);
+    const mouse = new MouseEvent("pointerdown", { bubbles: true, button: 2 });
+    Object.defineProperty(mouse, "pointerType", { value: "mouse" });
+    fireEvent(text, mouse);
+    fireEvent.contextMenu(text, { clientX: 10, clientY: 10, button: 2 });
+
+    expect(menu()).not.toBeNull();
+  });
+
+  it("opens from the keyboard after a finger's tap", () => {
+    render(<Row onArchive={vi.fn()} />);
+    const link = screen.getByText("Angebot Heizung");
+    link.getBoundingClientRect = () => ({ left: 16, bottom: 60 }) as DOMRect;
+    // A laptop with a touch screen: a tap on the row, then Shift+F10 or the context-menu key.
+    const tap = new MouseEvent("pointerdown", { bubbles: true, clientX: 30, clientY: 12 });
+    Object.defineProperty(tap, "pointerType", { value: "touch" });
+    fireEvent(link, tap);
+    const shown = fireEvent.contextMenu(link, { clientX: 208, clientY: 80, button: -1 });
+
+    expect(shown).toBe(false);
+    expect(menu()).not.toBeNull();
+    expect(anchor()?.style.left).toBe("16px");
+    expect(anchor()?.style.top).toBe("60px");
+  });
+
   it("in a row of several controls, opens below and returns to the one it came from", async () => {
     render(
       <ContextMenu label="Angebot Heizung" menu={<MenuItem>Umbenennen</MenuItem>}>
@@ -178,6 +227,165 @@ describe("ContextMenu", () => {
 
     expect(shown).toBe(true);
     expect(menu()).toBeNull();
+  });
+
+  it("leaves the browser's menu in a field, on marked text, on what it keeps and without items", () => {
+    const bubble = (menu: ReactNode) => (
+      <ContextMenu label="Nachricht" menu={menu} keep="a[href], img">
+        <div>
+          <p>Angebot ist raus</p>
+          <a href="https://example.test">Angebot als PDF</a>
+          <img alt="Foto" src="data:," />
+          <textarea aria-label="Bearbeiten" />
+        </div>
+      </ContextMenu>
+    );
+    render(bubble(<MenuItem>Löschen</MenuItem>));
+    const at = { clientX: 40, clientY: 40 };
+    for (const target of [
+      screen.getByRole("textbox", { name: "Bearbeiten" }),
+      screen.getByRole("link", { name: "Angebot als PDF" }),
+      screen.getByRole("img", { name: "Foto" }),
+    ])
+      expect(fireEvent.contextMenu(target, at)).toBe(true);
+    expect(screen.queryByRole("menu")).toBeNull();
+
+    const text = screen.getByText("Angebot ist raus");
+    window.getSelection()?.selectAllChildren(text);
+    expect(fireEvent.contextMenu(text, at)).toBe(true);
+    window.getSelection()?.removeAllRanges();
+    expect(fireEvent.contextMenu(text, at)).toBe(false);
+    expect(screen.getByRole("menu", { name: "Nachricht" })).toBeTruthy();
+
+    cleanup();
+    render(bubble(null));
+    expect(fireEvent.contextMenu(screen.getByText("Angebot ist raus"), at)).toBe(true);
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("leaves the browser's menu on text marked across several rows, whichever end the click hits", () => {
+    const at = { clientX: 40, clientY: 40 };
+    render(
+      ["Bin im Bad oben", "Aufmaß dazu", "Freitag gibt es Kuchen"].map((text) => (
+        <ContextMenu key={text} label={text} menu={<MenuItem>Löschen</MenuItem>}>
+          <div>
+            <p>{text}</p>
+          </div>
+        </ContextMenu>
+      )),
+    );
+    const first = screen.getByText("Bin im Bad oben");
+    const second = screen.getByText("Aufmaß dazu");
+    const third = screen.getByText("Freitag gibt es Kuchen");
+    // Dragged downwards from the first message into the second: the click on the second copies.
+    window.getSelection()?.setBaseAndExtent(first, 0, second, 1);
+    expect(fireEvent.contextMenu(second, at)).toBe(true);
+    // Dragged upwards from the second into the first: the click on the first copies.
+    window.getSelection()?.setBaseAndExtent(second, 1, first, 0);
+    expect(fireEvent.contextMenu(first, at)).toBe(true);
+    expect(screen.queryByRole("menu")).toBeNull();
+    // A message outside what is marked still has its menu.
+    expect(fireEvent.contextMenu(third, at)).toBe(false);
+    expect(screen.getByRole("menu", { name: "Freitag gibt es Kuchen" })).toBeTruthy();
+    window.getSelection()?.removeAllRanges();
+  });
+
+  it("opens on a message where a marking only ends, before its first letter", () => {
+    render(
+      ["Bin im Bad oben", "Aufmaß dazu"].map((text) => (
+        <ContextMenu key={text} label={text} menu={<MenuItem>Löschen</MenuItem>}>
+          <div>
+            <p>{text}</p>
+          </div>
+        </ContextMenu>
+      )),
+    );
+    const first = screen.getByText("Bin im Bad oben");
+    const second = screen.getByText("Aufmaß dazu");
+    // As a triple click in Chrome marks a paragraph: up to the start of the next one.
+    window.getSelection()?.setBaseAndExtent(first.firstChild!, 0, second.firstChild!, 0);
+
+    expect(fireEvent.contextMenu(second, { clientX: 40, clientY: 40 })).toBe(false);
+    expect(screen.getByRole("menu", { name: "Aufmaß dazu" })).toBeTruthy();
+    window.getSelection()?.removeAllRanges();
+  });
+
+  it("opens on a message where a marking only starts, after its last letter", () => {
+    render(
+      ["Bin im Bad oben", "Aufmaß dazu"].map((text) => (
+        <ContextMenu key={text} label={text} menu={<MenuItem>Löschen</MenuItem>}>
+          <div>
+            <p>{text}</p>
+          </div>
+        </ContextMenu>
+      )),
+    );
+    const first = screen.getByText("Bin im Bad oben");
+    const second = screen.getByText("Aufmaß dazu");
+    // A drag begun right of the first message's last line, down into the second.
+    window
+      .getSelection()
+      ?.setBaseAndExtent(first.firstChild!, "Bin im Bad oben".length, second.firstChild!, 6);
+
+    expect(fireEvent.contextMenu(first, { clientX: 40, clientY: 40 })).toBe(false);
+    expect(screen.getByRole("menu", { name: "Bin im Bad oben" })).toBeTruthy();
+    window.getSelection()?.removeAllRanges();
+  });
+
+  it("opens on a Mac, where the right button marks the word under the pointer first", () => {
+    render(<Row onArchive={vi.fn()} />);
+    const text = screen.getByText("Angebot Heizung");
+    fireEvent.mouseDown(text, { button: 2 });
+    window.getSelection()?.selectAllChildren(text); // what Chrome and Safari on a Mac do
+
+    expect(fireEvent.contextMenu(text, { clientX: 40, clientY: 20 })).toBe(false);
+    expect(menu()).not.toBeNull();
+    window.getSelection()?.removeAllRanges();
+  });
+
+  it("opens again on a Mac, though the word the last right-click marked would still be marked", () => {
+    // Chrome and Safari keep a marking as the focus moves into the menu and back; jsdom drops it.
+    const focus = vi.spyOn(HTMLElement.prototype, "focus").mockImplementation(() => undefined);
+    onTestFinished(() => focus.mockRestore());
+    render(<Row onArchive={vi.fn()} />);
+    const text = screen.getByText("Angebot Heizung");
+    const rightClick = () => {
+      fireEvent.mouseDown(text, { button: 2 });
+      window.getSelection()?.selectAllChildren(text); // what Chrome and Safari on a Mac do
+      return fireEvent.contextMenu(text, { clientX: 40, clientY: 20 });
+    };
+    expect(rightClick()).toBe(false);
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    expect(menu()).toBeNull();
+
+    expect(rightClick()).toBe(false);
+    expect(menu()).not.toBeNull();
+    window.getSelection()?.removeAllRanges();
+  });
+
+  it("keeps the browser's menu for text marked before the right button went down", () => {
+    render(<Row onArchive={vi.fn()} />);
+    const text = screen.getByText("Angebot Heizung");
+    window.getSelection()?.selectAllChildren(text);
+    fireEvent.mouseDown(text, { button: 2 });
+
+    expect(fireEvent.contextMenu(text, { clientX: 40, clientY: 20 })).toBe(true);
+    expect(menu()).toBeNull();
+    window.getSelection()?.removeAllRanges();
+  });
+
+  it("keeps the browser's menu for marked text from the keyboard after a Ctrl+click elsewhere than a Mac", () => {
+    render(<Row onArchive={vi.fn()} />);
+    const text = screen.getByText("Angebot Heizung");
+    // Ctrl+click on Windows and Linux opens the link in a new tab; no menu event follows.
+    fireEvent.mouseDown(text, { button: 0, ctrlKey: true });
+    fireEvent.mouseUp(text, { button: 0, ctrlKey: true });
+    window.getSelection()?.selectAllChildren(document.body); // Ctrl+A
+    // As Chromium sends it for the context-menu key and Shift+F10.
+    expect(fireEvent.contextMenu(text, { clientX: 208, clientY: 80, button: -1 })).toBe(true);
+    expect(menu()).toBeNull();
+    expect(window.getSelection()?.toString()).toContain("Angebot Heizung");
+    window.getSelection()?.removeAllRanges();
   });
 
   it("keeps the keys inside the menu from the page's shortcuts", () => {

@@ -1,0 +1,71 @@
+import { expect, test } from "@playwright/test";
+import { colleague, messageIn, newChannel, openChannel, write } from "./chat-helpers";
+import { login, unique } from "./helpers";
+
+/** At the start of the text: the bar over the message's corner may lie over its middle. */
+const rightAtStart = { button: "right", position: { x: 4, y: 8 } } as const;
+
+test.describe("Rechtsklick im Chat", () => {
+  test("auf eine Nachricht: dieselben Aktionen wie „…“, im Bearbeiten-Feld das Menü des Browsers", async ({
+    page,
+  }) => {
+    await login(page);
+    await newChannel(page, ["Max Becker"]);
+    const typo = unique("Angebt Rechtsklick");
+    await write(page, typo);
+    const message = messageIn(page, typo);
+    const menu = page.getByRole("menu", { name: "Aktionen zur Nachricht" });
+
+    await message.getByText(typo).click(rightAtStart);
+    await expect(menu.getByRole("menuitem")).toHaveText([
+      "Im Thread antworten",
+      "Text kopieren",
+      "Aufgabe daraus machen",
+      "Bearbeiten",
+      "Löschen",
+    ]);
+    await menu.getByRole("menuitem", { name: "Bearbeiten" }).click();
+    const field = page.getByRole("textbox", { name: "Bearbeiten" });
+    // In the field the browser's menu stays (paste, spelling).
+    await field.click({ button: "right" });
+    await expect(page.getByRole("menu")).toHaveCount(0);
+    const fixed = typo.replace("Angebt", "Angebot");
+    await field.fill(fixed);
+    await field.press("Enter");
+    const edited = messageIn(page, fixed);
+    await expect(edited).toContainText("(bearbeitet)");
+
+    await edited.getByText(fixed).click(rightAtStart);
+    // Deleting asks first (window.confirm).
+    page.once("dialog", (dialog) => void dialog.accept());
+    await menu.getByRole("menuitem", { name: "Löschen" }).click();
+    await expect(page.getByRole("list", { name: "Nachrichten" }).first()).toContainText(
+      "Nachricht gelöscht",
+    );
+  });
+
+  test("auf einen Kanal in der Liste: stummschalten und verlassen, der offene Kanal bleibt offen", async ({
+    page,
+    browser,
+  }) => {
+    page.on("dialog", (dialog) => void dialog.accept());
+    await login(page);
+    const slug = await newChannel(page, ["Max Becker"]);
+    const max = await colleague(browser, "max");
+    max.on("dialog", (dialog) => void dialog.accept());
+    await openChannel(max, "allgemein");
+    const channels = max.getByRole("navigation", { name: "Kanäle" }).first();
+    const row = channels.getByRole("link", { name: slug });
+    const menu = max.getByRole("menu", { name: slug });
+
+    await row.click({ button: "right" });
+    await menu.getByRole("menuitem", { name: "Stummschalten" }).click();
+    await expect(row.getByRole("img", { name: "Stummgeschaltet" })).toBeVisible();
+
+    await row.click({ button: "right" });
+    await menu.getByRole("menuitem", { name: "Kanal verlassen" }).click();
+    await expect(row).toHaveCount(0);
+    // Max was in #allgemein, not in the channel he left: that stays open.
+    await expect(max.getByRole("heading", { name: "# allgemein" })).toBeVisible();
+  });
+});

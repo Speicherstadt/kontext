@@ -1587,6 +1587,8 @@
   "mail_quote_hide": "Zitierten Text ausblenden",
   "mail_answered": "Beantwortet",
   "mail_answered_by": "Beantwortet von {name}, {when}",
+  "mail_first_contact": "Erster Kontakt",
+  "mail_first_contact_title": "Bisher keine Mails mit dieser Adresse",
   "mail_thread_count": "{count} Mails in dieser Unterhaltung",
   "settings_mail_list": "Mail",
   "settings_threads": "Mails als Unterhaltungen gruppieren",
