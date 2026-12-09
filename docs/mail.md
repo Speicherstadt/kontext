@@ -380,8 +380,8 @@ IMAP and SMTP.
   Kontext's menu instead of the browser's, the same for every web link: the real domain on top,
   “Open link” (a suspicious one asks first, as above) and “Copy link”, which copies the real
   target, not the text. Shift+right-click still shows the browser's own menu, as everywhere in
-  Kontext, and there “Open link in new tab” opens without asking; on the phone a long press stays
-  with the system.
+  Kontext, and there “Open link in new tab” opens without asking; a long press with a finger (phone,
+  tablet) stays with the system.
 - **Risky attachments** in mails from outside carry a red line on their card with the reason: a program
   file (`.exe`, `.js`, `.lnk` …), Office with macros (`.docm`, `.xlsm`, `.pptm`), an HTML file, a disk
   image (`.iso`), a program with a disguised extension (`rechnung.pdf.exe`), a misleading file name
