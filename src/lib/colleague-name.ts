@@ -21,22 +21,69 @@ const INVISIBLE = /\p{Default_Ignorable_Code_Point}/gu;
  */
 const BLANK_FILLER = /[\u115F\u1160\u3164\uFFA0]/gu;
 
+/** Eine Einbettung, ein Override oder ein Isolat (UAX #9 X2–X5c), und ob es Text rückwärts zeichnet. */
+type Embedding = { isolate: boolean; reversed: boolean };
+
 /**
- * Was hinter einem Rechts-nach-links-Override (RLO, U+202E) bis zu seinem Ende (PDF U+202C oder PDI
- * U+2069) steht, zeichnet der Browser rückwärts (UAX #9, X4 und X7): „‹RLO›rebew sanoj“ als „jonas weber“.
+ * Was die Steuerzeichen öffnen: LRE, RLE, LRO, RLO (U+202A, U+202B, U+202D, U+202E), LRI, RLI, FSI
+ * (U+2066–U+2068). Rückwärts zeichnet nur der RLO; die anderen heben ihn innen auf.
  */
-const OVERRIDE = /\u202E([^\u202C\u2069]*)/gu;
+const OPENS = new Map<string, Embedding>([
+  ["\u202A", { isolate: false, reversed: false }],
+  ["\u202B", { isolate: false, reversed: false }],
+  ["\u202D", { isolate: false, reversed: false }],
+  ["\u202E", { isolate: false, reversed: true }],
+  ["\u2066", { isolate: true, reversed: false }],
+  ["\u2067", { isolate: true, reversed: false }],
+  ["\u2068", { isolate: true, reversed: false }],
+]);
+const PDF = "\u202C";
+const PDI = "\u2069";
+
+/**
+ * Der Text mit seinen RLO-Spannen in gezeichneter Reihenfolge: „‹RLO›rebew sanoj“ als „jonas weber“.
+ * Ein Stapel nach UAX #9 X1–X8: PDF schließt die innerste Einbettung, aber kein Isolat (X7), PDI das
+ * innerste Isolat mit allem darin und ohne offenes Isolat nichts (X6a). Umgedreht wird jeder Lauf
+ * von Zeichen, die innen unter einem RLO stehen; die Steuerzeichen fallen weg. Linear, den Text
+ * wählt der Absender.
+ */
+const drawnOrder = (text: string): string => {
+  const open: Embedding[] = [];
+  let isolates = 0;
+  const drawn: string[] = [];
+  let run: string[] = [];
+  const endRun = () => {
+    if (!run.length) return;
+    drawn.push(run.reverse().join(""));
+    run = [];
+  };
+  for (const char of text) {
+    const opens = OPENS.get(char);
+    if (opens) {
+      open.push(opens);
+      if (opens.isolate) isolates++;
+    } else if (char === PDF) {
+      if (open.length && !open.at(-1)?.isolate) open.pop();
+    } else if (char === PDI) {
+      if (!isolates) continue;
+      while (!open.pop()?.isolate);
+      isolates--;
+    } else if (open.at(-1)?.reversed) run.push(char);
+    else {
+      endRun();
+      drawn.push(char);
+    }
+  }
+  endRun();
+  return drawn.join("");
+};
 
 /**
  * Der Text, wie man ihn sieht: Zeichen in ihrer Grundform (NFKC: „＠“ als „@“), nach einem RLO in
  * gezeichneter Reihenfolge, Füllzeichen als Leerzeichen, andere unsichtbare Zeichen weg.
  */
 const visibleText = (text: string): string =>
-  text
-    .normalize("NFKC")
-    .replace(OVERRIDE, (_, run: string) => [...run].reverse().join(""))
-    .replace(BLANK_FILLER, " ")
-    .replace(INVISIBLE, "");
+  drawnOrder(text.normalize("NFKC")).replace(BLANK_FILLER, " ").replace(INVISIBLE, "");
 
 /** Gängige Titel und Anreden, die am Anfang eines Namens nicht zählen („Dipl.-Ing.“ sind zwei Wörter). */
 const TITLES = new Set(
