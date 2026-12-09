@@ -222,6 +222,12 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
   if all selected contacts are in the same account as the group and
   you may change it: a group names its members by the `uid` of the card, and that only applies
   within one account (RFC 9553).
+- **Right-click on a contact** in the list opens its menu, also with the context-menu key or
+  Shift+F10: write a mail, call and edit (as in the contact's pane), then add to group, move,
+  export as vCard and delete (as in the bar above). On a selected contact it acts on the whole
+  selection, with only the actions of the bar. Groups have no menu, nor do the lines while a
+  contact or group is being edited. Shift+right-click shows the browser's own menu; on the
+  phone a long press selects instead.
 
 ![Contact Markus Hoffmann with upcoming events and recent mails](screenshots/contacts.png)
 

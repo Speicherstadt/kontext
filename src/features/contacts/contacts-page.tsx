@@ -25,6 +25,7 @@ import { Cleanup } from "./cleanup";
 import { ContactDetail } from "./contact-detail";
 import { ContactEditor } from "./contact-editor";
 import { ContactList } from "./contact-list";
+import { contactMenu } from "./contact-menu";
 import { ContactSelectionBar } from "./contact-selection-bar";
 import { ContactViews } from "./contact-views";
 import { GroupDetail } from "./group-detail";
@@ -67,6 +68,20 @@ export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
     `${search.book ?? ""}/${text}/${pickable}`,
   );
   const picked = people.filter((card) => picking.selected.has(contactKey(card)));
+  // Ist der offene Kontakt gelöscht, zeigt das Fenster wieder die Liste.
+  const leaveDeleted = (keys: Set<string>) => {
+    if (selected && keys.has(contactKey(selected)))
+      void navigate({ to: "/contacts", search: { book: search.book } });
+  };
+  const menuFor = contactMenu({
+    picked,
+    all: contacts,
+    books,
+    ownAccount,
+    book: search.book,
+    onPickedDone: picking.clear,
+    onDeleted: leaveDeleted,
+  });
 
   return (
     <>
@@ -87,10 +102,7 @@ export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
               onClear={picking.clear}
               cards={contacts}
               books={books}
-              onDeleted={(keys) => {
-                if (selected && keys.has(contactKey(selected)))
-                  void navigate({ to: "/contacts", search: { book: search.book } });
-              }}
+              onDeleted={leaveDeleted}
             />
           ) : (
             <div className="flex items-center justify-between">
@@ -167,6 +179,7 @@ export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
                 picking={picking.showBar}
                 onPick={picking.pick}
                 pickable={pickable}
+                menuFor={menuFor}
               />
             </>
           )}
