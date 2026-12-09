@@ -151,6 +151,10 @@ describe("lookalikeOf", () => {
     expect(
       lookalikeOf("weber-haustechnik.sharepoint.com", ["weber-haustechnlk.sharepoint.com"]),
     ).toBe("weber-haustechnlk.sharepoint.com");
+    // Unter „sch.uk“ liegt erst der Kreis, die Schule eine Ebene tiefer.
+    expect(lookalikeOf("stmarys-login.kent.sch.uk", ["stmarys.kent.sch.uk"])).toBe(
+      "stmarys.kent.sch.uk",
+    );
   });
 
   it("does not take two names under such an ending for one owner", () => {
@@ -159,6 +163,9 @@ describe("lookalikeOf", () => {
     ).toBeUndefined();
     expect(lookalikeOf("keller-bau.github.io", ["keller-elektro.github.io"])).toBeUndefined();
     expect(lookalikeOf("weber-haustechnik.github.io", ["github.io"])).toBeUndefined();
+    // OneDrive eines Mandanten („firma-my.sharepoint.com“) gehört zu „firma.sharepoint.com“.
+    expect(lookalikeOf("firma-my.sharepoint.com", ["firma.sharepoint.com"])).toBeUndefined();
+    expect(lookalikeOf("firma.sharepoint.com", ["firma-my.sharepoint.com"])).toBeUndefined();
   });
 
   it("says nothing without a domain or without shielded ones", () => {

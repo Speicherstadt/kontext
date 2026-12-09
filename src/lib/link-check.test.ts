@@ -82,6 +82,18 @@ describe("inspectLink", () => {
       expect(warning("https://evil-my.sharepoint.com/", "firma-my.sharepoint.com")?.kind).toBe(
         "mismatch",
       );
+      // Unter „sch.uk“ liegt erst der Kreis, die Schule eine Ebene tiefer („*.sch.uk“ in der PSL).
+      expect(warning("https://evil.kent.sch.uk/", "stmarys.kent.sch.uk")?.kind).toBe("mismatch");
+    });
+
+    it("warns when the text is only such an ending: it shows no owner", () => {
+      for (const ending of [
+        ...["github.io", "pages.dev", "workers.dev", "web.app", "firebaseapp.com", "netlify.app"],
+        ...["vercel.app", "herokuapp.com", "blogspot.com", "azurewebsites.net", "myshopify.com"],
+        ...["sharepoint.com", "me.uk", "ltd.uk", "plc.uk", "sch.uk", "kent.sch.uk"],
+      ])
+        expect(warning(`https://evil.${ending}/`, ending)?.kind, ending).toBe("mismatch");
+      expect(warning("https://evil.github.io/", "https://www.github.io/")?.kind).toBe("mismatch");
     });
 
     it("lets a site under such an ending pass as itself, with www. and its subdomains", () => {
@@ -91,6 +103,13 @@ describe("inspectLink", () => {
       expect(warning("https://firma.sharepoint.com/sites/x", "firma.sharepoint.com")).toBeNull();
       expect(warning("https://login.bank.me.uk/", "www.bank.me.uk")).toBeNull();
       expect(warning("https://github.io/", "www.github.io")).toBeNull();
+      expect(warning("https://www.github.io/", "github.io")).toBeNull();
+      // OneDrive eines Mandanten liegt unter „<mandant>-my.sharepoint.com“.
+      expect(
+        warning("https://firma-my.sharepoint.com/personal/a", "firma.sharepoint.com"),
+      ).toBeNull();
+      expect(warning("https://firma.sharepoint.com/sites/x", "firma-my.sharepoint.com")).toBeNull();
+      expect(warning("https://www.stmarys.kent.sch.uk/", "stmarys.kent.sch.uk")).toBeNull();
     });
 
     it("reads the text as shown, without invisible characters", () => {
