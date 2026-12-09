@@ -90,8 +90,15 @@ const sharesKey = (keys: readonly string[], name: string): boolean => {
  */
 export const sameName = (a: string, b: string): boolean => sharesKey(nameKeys(a), b);
 
-/** Adressen im Anzeigenamen („jonas@firma.de“ <x@example.net>). */
-const ADDRESS = /[^\s<>()[\]"',;:]+@[^\s<>()[\]"',;:]+/g;
+/** Was im Anzeigenamen Adressen trennt („jonas@firma.de“ <x@example.net>), als Gruppe für `split`. */
+const BETWEEN_ADDRESSES = /([\s<>()[\]"',;:]+)/;
+
+/**
+ * Ob ein Stück zwischen den Trennzeichen eine Adresse ist: ein @ mit etwas davor und dahinter.
+ * Je Stück statt eines Musters über den ganzen Namen: Das suchte von jeder Stelle aus nach dem @
+ * und wüchse quadratisch mit dem Namen, den der Absender wählt.
+ */
+const isAddress = (part: string): boolean => /.@./s.test(part);
 
 /**
  * Der Kollege, dessen Name (mindestens zwei Wörter, „Max“ allein passt auf zu viele) oder Adresse
@@ -106,9 +113,10 @@ export const impersonatedColleague = (
   if (!from?.name || !ownDomains.length || !isExternal(from.email, ownDomains)) return undefined;
   // Ohne unsichtbare Zeichen, sonst gliche „jo<ZWSP>nas@firma.de“ der Adresse nur fürs Auge.
   const name = from.name.replace(INVISIBLE, "");
-  const named = name.match(ADDRESS) ?? [];
+  const parts = name.split(BETWEEN_ADDRESSES);
+  const named = parts.filter(isAddress);
   // Einmal, nicht je Kollege: Den Anzeigenamen wählt der Absender, er kann lang sein.
-  const keys = nameKeys(name.replace(ADDRESS, " "));
+  const keys = nameKeys(parts.map((part) => (isAddress(part) ? " " : part)).join(""));
   return colleagues.find(
     (colleague) =>
       !sameAddress(colleague.email, from.email) &&
