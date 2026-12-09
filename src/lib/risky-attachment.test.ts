@@ -1,7 +1,14 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { fileRisk, needsZipCheck, shownName, ZIP_CHECK_LIMIT, zipRisk } from "./risky-attachment";
+import {
+  fileRisk,
+  loadedFileRisk,
+  needsZipCheck,
+  shownName,
+  ZIP_CHECK_LIMIT,
+  zipRisk,
+} from "./risky-attachment";
 import { zipStored } from "./zip";
 
 const fixture = (name: string) =>
@@ -96,6 +103,32 @@ describe("zipRisk", () => {
   it("leaves an archive of documents alone", () => {
     expect(zipRisk(fixture("pdfs.zip"))).toBeNull();
     expect(zipRisk(zipOf("Fotos/", "Fotos/Bad.jpg", "Aufmaß.v2/Liste.xlsx"))).toBeNull();
+  });
+});
+
+describe("loadedFileRisk", () => {
+  const file = (name: string, type: string, bytes = new Uint8Array([1])) => ({ name, type, bytes });
+
+  it("judges name and type as fileRisk does", () => {
+    expect(loadedFileRisk(file("rechnung.pdf.exe", OCTETS))).toBe("disguised");
+    expect(loadedFileRisk(file("Angebot.pdf", "text/html"))).toBe("typeMismatch");
+    expect(loadedFileRisk(file("Angebot.pdf", "application/pdf"))).toBeNull();
+  });
+
+  it("looks into a ZIP file by type or name, whatever its size, as its bytes are at hand", () => {
+    const big = zipStored([{ name: "rechnung.js", data: new Uint8Array(ZIP_CHECK_LIMIT + 1) }]);
+    expect(loadedFileRisk(file("Belege.zip", "application/zip", zipOf("rechnung.js")))).toBe(
+      "riskyInArchive",
+    );
+    expect(loadedFileRisk(file("Belege", "application/x-zip-compressed", zipOf("a.rar")))).toBe(
+      "archiveInArchive",
+    );
+    expect(loadedFileRisk(file("Belege.zip", OCTETS, big))).toBe("riskyInArchive");
+    expect(loadedFileRisk(file("Belege.zip", OCTETS, zipOf("Bad.jpg")))).toBeNull();
+  });
+
+  it("does not open other files", () => {
+    expect(loadedFileRisk(file("Liste.csv", "text/csv", zipOf("rechnung.js")))).toBeNull();
   });
 });
 

@@ -1800,8 +1800,20 @@ read as unpackers and Windows save them: up to a NUL byte, with dots and spaces 
 and an Info-ZIP Unicode Path (APPNOTE 4.6.9) counts as a name of its own. A name with direction
 controls is shown with them spelled out (`⟨U+202E⟩`). It is risky when an entry is encrypted (general purpose
 bit 0), risky by its name or another archive, or when the directory cannot be read. Larger ZIP
-files and other archives are not opened, nor are the attachments of encrypted or S/MIME-wrapped
-mails, which the cards of `src/features/pgp/` show.
+files and other archives are not opened.
+
+The attachments of encrypted and S/MIME-wrapped mails are decrypted or unwrapped in the browser and listed by
+`Files` (`src/features/pgp/pgp-mail.tsx`). `loadedFileRisk` checks them by the same rules, and a
+ZIP file of any size, as its bytes are already there. Whether such a mail is from outside is told by
+the `Authentication-Results` of the outer mail. Stalwart writes it on receipt
+([data.rs](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/smtp/src/inbound/data.rs#L580-L583))
+and encrypts at rest only when it stores the mail
+([ingest.rs](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/email/src/message/ingest.rs#L683-L695)).
+The header stays outside, as Stalwart counts it as unprotected
+([entity.rs](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/crypto/src/mime/entity.rs#L39-L66),
+[#L170-L180](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/crypto/src/mime/entity.rs#L170-L180)).
+Headers in the decrypted part are the sender's and do not count. The red line and the question
+(`src/mail-core/risky-files.tsx`) are the same as on the cards.
 
 Stalwart has no built-in virus scanner; one can be attached through a milter or an MTA hook
 ([data.rs](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/smtp/src/inbound/data.rs#L665-L683)).

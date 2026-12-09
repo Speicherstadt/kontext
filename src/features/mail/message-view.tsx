@@ -224,9 +224,20 @@ const MailContent = ({
   const smimeWrapped =
     smime === "encrypted" ||
     (smime === "signed" && !/multipart\/signed/i.test(email.contentType ?? ""));
-  if (pgp === "encrypted") return <EncryptedMail accountId={accountId} email={email} />;
+  // Stalwart writes Authentication-Results only for mail from the internet (sender-check.ts), on
+  // the outside, also of a mail it encrypts at rest; headers inside count not.
+  const fromOutside = Boolean(email.authenticationResults?.[0]);
+  if (pgp === "encrypted")
+    return <EncryptedMail accountId={accountId} email={email} fromOutside={fromOutside} />;
   if (smimeWrapped)
-    return <SmimeMail accountId={accountId} email={email} encrypted={smime === "encrypted"} />;
+    return (
+      <SmimeMail
+        accountId={accountId}
+        email={email}
+        encrypted={smime === "encrypted"}
+        fromOutside={fromOutside}
+      />
+    );
   return (
     <>
       {pgp === "signed" ? <SignedNote accountId={accountId} email={email} /> : null}
@@ -236,8 +247,7 @@ const MailContent = ({
         accountId={accountId}
         parts={attachments}
         subject={email.subject}
-        // Stalwart writes Authentication-Results only for mail from the internet (sender-check.ts).
-        fromOutside={Boolean(email.authenticationResults?.[0])}
+        fromOutside={fromOutside}
       />
     </>
   );
@@ -336,9 +346,11 @@ export const MessageView = ({ accountId, mailbox, emailId }: Props) => {
       <div className="flex min-h-0 flex-1">
         {/*
           The column stays narrow enough to read (about 80 characters) and stands in the middle:
-          on a wide pane, left-aligned, it left an empty half beside it.
+          on a wide pane, left-aligned, it left an empty half beside it. scroll-pb: Wer mit Tab
+          einen Link erreicht, sieht ihn über der Statuszeile der Links (link-guard.tsx, über der
+          Safe Area), nicht darunter (WCAG 2.2, SC 2.4.11).
         */}
-        <article className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+        <article className="min-h-0 min-w-0 flex-1 scroll-pb-[calc(48px+env(safe-area-inset-bottom))] overflow-y-auto">
           <div className="mx-auto flex w-full max-w-[780px] flex-col gap-[18px] px-5 pt-5 pb-8 md:px-6 xl:px-8">
             <MailHeader {...view} showDetails={showDetails} toggleDetails={toggleDetails} />
             <MailNotices {...view} />

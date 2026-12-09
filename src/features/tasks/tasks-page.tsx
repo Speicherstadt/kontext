@@ -252,7 +252,7 @@ export const TasksPage = ({ search }: { search: TasksSearch }) => {
                       label={m.tasks_search()}
                       value={words}
                       onChange={setWords}
-                      className="h-10"
+                      className="h-9"
                     />
                     {found ? null : phoneChips}
                   </>

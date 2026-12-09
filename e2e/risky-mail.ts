@@ -1,7 +1,9 @@
 /**
  * A mail with a program disguised as a PDF and a real PDF, for the warning about risky
- * attachments (risky-attachments.spec.ts, the screenshot in screenshots.spec.ts).
+ * attachments (risky-attachments.spec.ts, encrypted-risky-attachments.spec.ts, the screenshot in
+ * screenshots.spec.ts).
  */
+import { createMessage, encrypt, readKey } from "openpgp";
 import { address } from "./helpers";
 import { deliverMail } from "./protocols";
 
@@ -38,13 +40,48 @@ export const RISKY_BODY = [
 
 export const RISKY_CONTENT_TYPE = `multipart/mixed; boundary="${BOUNDARY}"`;
 
+const SENDER = { from: "buchhaltung@lieferant.example", fromName: "Buchhaltung Lieferant" };
+
 /** From outside over SMTP: Stalwart writes Authentication-Results on top. */
 export const deliverRiskyMail = (user: string, subject: string) =>
   deliverMail({
-    from: "buchhaltung@lieferant.example",
-    fromName: "Buchhaltung Lieferant",
+    ...SENDER,
     to: address(user),
     subject,
     body: RISKY_BODY,
     contentType: RISKY_CONTENT_TYPE,
   });
+
+/** The same mail, encrypted by the sender to `publicKey` as PGP/MIME (RFC 3156), over SMTP. */
+export const deliverEncryptedRiskyMail = async (
+  user: string,
+  subject: string,
+  publicKey: string,
+) => {
+  const armored = await encrypt({
+    message: await createMessage({
+      text: `Content-Type: ${RISKY_CONTENT_TYPE}\r\n\r\n${RISKY_BODY}`,
+    }),
+    encryptionKeys: await readKey({ armoredKey: publicKey }),
+  });
+  const body = [
+    "--pgp",
+    "Content-Type: application/pgp-encrypted",
+    "",
+    "Version: 1",
+    "",
+    "--pgp",
+    'Content-Type: application/octet-stream; name="encrypted.asc"',
+    "",
+    armored,
+    "--pgp--",
+    "",
+  ].join("\r\n");
+  await deliverMail({
+    ...SENDER,
+    to: address(user),
+    subject,
+    body,
+    contentType: 'multipart/encrypted; protocol="application/pgp-encrypted"; boundary="pgp"',
+  });
+};

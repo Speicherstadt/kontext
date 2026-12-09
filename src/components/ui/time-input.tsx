@@ -139,7 +139,7 @@ const TimeField = ({ value, onChange, className, disabled, ...input }: TimeInput
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Anchor asChild>
-        <div ref={anchor} className={cn("relative h-10 w-full", className)}>
+        <div ref={anchor} className={cn("relative h-9 w-full", className)}>
           <Input
             {...input}
             role="combobox"
