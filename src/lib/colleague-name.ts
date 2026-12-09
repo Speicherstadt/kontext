@@ -13,8 +13,11 @@ import { skeleton } from "./lookalike";
 /** Eine Person der Firma (JMAP-Principal `individual`) mit vollem Namen und Adresse. */
 export type Colleague = { name: string; email: string };
 
-/** Unsichtbare Zeichen (Zero-Width-Space, weiches Trennzeichen, Word Joiner …). */
-const INVISIBLE = /\p{Default_Ignorable_Code_Point}/gu;
+/**
+ * Unsichtbare Zeichen (Zero-Width-Space, weiches Trennzeichen, Word Joiner …), dazu die
+ * Anmerkungszeichen U+FFF9–U+FFFB: nicht Default_Ignorable, aber ohne Breite gezeichnet.
+ */
+const INVISIBLE = /[\p{Default_Ignorable_Code_Point}\uFFF9-\uFFFB]/gu;
 
 /**
  * Die Hangul-Füllzeichen (U+115F, U+1160, U+3164, U+FFA0) sind Default_Ignorable, werden aber als
