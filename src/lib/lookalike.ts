@@ -103,11 +103,14 @@ const endingLength = (labels: readonly string[]): number => {
   return Math.min(labels.length - 1, last === "sch.uk" ? 3 : deeper ? 2 : 1);
 };
 
-/** Ob eine Domain selbst eine Endung ist, unter der jeder eine Adresse anlegt („github.io“, „kent.sch.uk“). */
+/** Ob eine Domain selbst eine Endung ist, unter der jeder eine Adresse anlegt („github.io“, „sch.uk“, „kent.sch.uk“). */
 export const isOpenEnding = (domain: string): boolean => {
   const labels = domain.split(".");
   const ending = labels.slice(-2).join(".");
-  return OPEN_ENDINGS.has(ending) && labels.length === (ending === "sch.uk" ? 3 : 2);
+  return (
+    OPEN_ENDINGS.has(ending) &&
+    (labels.length === 2 || (ending === "sch.uk" && labels.length === 3))
+  );
 };
 
 /** Der Name, unter dem eine Domain registriert ist, und dieser Name mit Endung. */
