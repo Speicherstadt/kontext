@@ -225,7 +225,7 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
 - **Right-click on a contact** in the list opens its menu, also with the context-menu key or
   Shift+F10: write a mail, call and edit (as in the contact's pane), then add to group, move,
   export as vCard and delete (as in the bar above). On a selected contact it acts on the whole
-  selection, with only the actions of the bar. Groups have no menu, nor do the lines while a
+  selection (with several, only the actions of the bar). Groups have no menu, nor do the lines while a
   contact or group is being edited. Shift+right-click shows the browser's own menu; on the
   phone a long press selects instead.
 
