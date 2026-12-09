@@ -19,6 +19,9 @@ vi.mock("@/auth/session", async () => {
   const { CAPABILITIES } = await import("@/jmap/client");
   return { useSession: () => ({ data: { primaryAccounts: { [CAPABILITIES.mail]: "m1" } } }) };
 });
+// Was gespeichert wird: Inhalt, Dateiname, Typ.
+const saved = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/download", () => ({ downloadText: saved }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ show: vi.fn() }) }));
 vi.mock("../phone/phone-page", () => ({
   usePhoneDial: () => ({ available: false, busy: false, dial: vi.fn() }),
@@ -179,5 +182,15 @@ describe("a contact's menu", () => {
 
     await waitFor(() => expect(moved).toHaveBeenCalledWith({ cards: [cem], book: archive }));
     expect(onPickedDone).not.toHaveBeenCalled();
+  });
+
+  it("saves one contact under its name, as its pane does, several as Kontakte.vcf", () => {
+    render(<List picked={[ada, bea]} />);
+    openOn("Cem Celik");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Als vCard exportieren" }));
+    openOn("Ada Arnold");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Als vCard exportieren" }));
+
+    expect(saved.mock.calls.map(([, name]) => name)).toEqual(["Cem Celik.vcf", "Kontakte.vcf"]);
   });
 });
