@@ -111,12 +111,50 @@ describe("impersonatedColleague", () => {
     expect(check("\u202Etset.kinhcetsuah-rebew@sanoj", "x@example.net")).toEqual(JONAS);
   });
 
+  it("keeps text left to right after an LRO, LRI or LRE inside a right-to-left override", () => {
+    // Das innere LRO (U+202D), LRI (U+2066) oder LRE (U+202A) hebt den RLO auf: „Jonas Weber“.
+    for (const name of [
+      "\u202E\u202DJonas Weber",
+      "\u202E\u2066Jonas Weber",
+      "\u202E\u202AJonas Weber",
+    ])
+      expect(check(name, "jw.chef@freemail.example"), JSON.stringify(name)).toEqual(JONAS);
+  });
+
+  it("ends a right-to-left override only at its own PDF or PDI", () => {
+    // Ein inneres Paar LRI/PDI oder LRO/PDF und ein PDI ohne Isolat (UAX #9 X6a) beenden den RLO
+    // nicht: Alle drei sehen aus wie „jonas weber“.
+    for (const name of [
+      "\u202E\u2066\u2069rebew sanoj",
+      "\u202E\u202D\u202Crebew sanoj",
+      "\u202Erebew\u2069 sanoj",
+    ])
+      expect(check(name, "jw.chef@freemail.example"), JSON.stringify(name)).toEqual(JONAS);
+  });
+
+  it("does not reverse an isolate inside a right-to-left override", () => {
+    // Gezeichnet als „rebew sanoj“: Das LRI (U+2066) bis zum PDI setzt den RLO aus.
+    expect(check("\u202E\u2066rebew sanoj\u2069", "jw.chef@freemail.example")).toBeUndefined();
+  });
+
   it("finds a colleague's name whose umlaut is a homoglyph (Greek ϋ)", () => {
     const juergen = { name: "Jürgen Müller", email: "juergen@weber-haustechnik.test" };
     // U+03CB ist υ mit Trema, υ in confusables.txt ein u: „Jϋrgen Mϋller“ sieht aus wie „Jürgen Müller“.
     expect(
       impersonatedColleague(from("Jϋrgen Mϋller", "x@freemail.example"), [juergen], OWN),
     ).toEqual(juergen);
+  });
+
+  it("takes a symbol after the name as a break, even if NFKC makes letters of it", () => {
+    // ™, ℠, № und ㎡ werden nach NFKC zu „TM“, „SM“, „No“ und „m2“; gezeichnet bleiben sie
+    // Zeichen hinter dem Namen.
+    for (const name of [
+      "Jonas Weber\u2122",
+      "Jonas Weber\u2120",
+      "Jonas Weber\u2116",
+      "Jonas Weber\u33A1",
+    ])
+      expect(check(name, "jw.chef@freemail.example"), JSON.stringify(name)).toEqual(JONAS);
   });
 
   it("finds a colleague's address used as the name", () => {
@@ -205,6 +243,20 @@ describe("impersonatedColleague", () => {
   }, () => {
     // 50 000 Zeichen ohne @ und ohne Trennzeichen: Die Suche nach Adressen darf nicht quadratisch sein.
     expect(check("a".repeat(50_000), "x@freemail.example")).toBeUndefined();
+  });
+
+  it("stays cheap for a long display name of addresses and many colleagues", {
+    timeout: 1000,
+  }, () => {
+    // 50 000 Zeichen, die als eine Adresse gelten, gegen 2000 Kollegen: das Skeleton einmal,
+    // nicht je Kollege.
+    const colleagues = Array.from({ length: 2000 }, (_, i) => ({
+      name: `Vorname${i} Müller-Lüdenscheid`,
+      email: `p${i}@weber-haustechnik.test`,
+    }));
+    expect(
+      impersonatedColleague(from("a@".repeat(25_000), "x@freemail.example"), colleagues, OWN),
+    ).toBeUndefined();
   });
 
   it("leaves single names, other names and nameless senders alone", () => {
