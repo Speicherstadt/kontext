@@ -69,8 +69,7 @@ export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
     `${search.book ?? ""}/${text}/${pickable}`,
   );
   const picked = people.filter((card) => picking.selected.has(contactKey(card)));
-  const list = { contacts, books, ownAccount, selected, picked };
-  const { leaveDeleted, menuFor } = useListMenu(search.book, picking.clear, list);
+  const listMenu = useListMenu(search.book, picking.clear, { contacts, books, selected, picked });
 
   return (
     <>
@@ -91,7 +90,7 @@ export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
               onClear={picking.clear}
               cards={contacts}
               books={books}
-              onDeleted={leaveDeleted}
+              onDeleted={listMenu.leaveDeleted}
             />
           ) : (
             <div className="flex items-center justify-between">
@@ -168,7 +167,7 @@ export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
                 picking={picking.showBar}
                 onPick={picking.pick}
                 pickable={pickable}
-                menuFor={menuFor}
+                menuFor={listMenu.menuFor}
               />
             </>
           )}
@@ -229,12 +228,12 @@ const useListMenu = (
   list: {
     contacts: Contact[];
     books: BookRef[];
-    ownAccount: string | undefined;
     selected: Contact | undefined;
     picked: Contact[];
   },
 ) => {
   const navigate = useNavigate();
+  const ownAccount = useContactsAccountId();
   const leaveDeleted = (keys: Set<string>) => {
     if (list.selected && keys.has(contactKey(list.selected)))
       void navigate({ to: "/contacts", search: { book } });
@@ -243,7 +242,7 @@ const useListMenu = (
     picked: list.picked,
     all: list.contacts,
     books: list.books,
-    ownAccount: list.ownAccount,
+    ownAccount,
     book,
     onPickedDone: clearPicked,
     onDeleted: leaveDeleted,
