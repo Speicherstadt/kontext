@@ -239,6 +239,23 @@ describe("MessageRow from outside the company", () => {
   });
 });
 
+describe("MessageRow's sender", () => {
+  it("shows a name with bidi controls without them, in the order it is written", () => {
+    // Mit dem RLO zeichnete der Browser „‹RLO›rebew sanoj“ als „jonas weber“.
+    render(
+      <Row
+        email={{
+          ...mail(),
+          from: [{ name: "\u202Erebew sanoj\u202C", email: "jw.chef@freemail.example" }],
+        }}
+      />,
+    );
+    const text = line().textContent ?? "";
+    expect(text).toContain("rebew sanoj");
+    expect(text).not.toMatch(/[\u202A-\u202E\u2066-\u2069\u200E\u200F\u061C]/u);
+  });
+});
+
 describe("MessageRow's picture", () => {
   const PHOTO = "data:image/png;base64,iVBORw0KGgo=";
   const photos = (email: string) => (person: PhotoKey) =>

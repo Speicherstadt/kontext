@@ -104,37 +104,31 @@ describe("impersonatedColleague", () => {
       expect(check(name, "jw.chef@freemail.example")).toEqual(JONAS);
   });
 
-  it("reads text after a right-to-left override (U+202E) as it is drawn", () => {
-    // RLO zeichnet die Zeichen dahinter rückwärts, bis PDF (U+202C): Beides sieht aus wie „Jonas Weber“.
-    for (const name of ["\u202Erebew sanoj", "Jonas \u202Erebew\u202C"])
-      expect(check(name, "jw.chef@freemail.example")).toEqual(JONAS);
-    expect(check("\u202Etset.kinhcetsuah-rebew@sanoj", "x@example.net")).toEqual(JONAS);
+  it("compares a name with bidi controls as it is shown: without them, in the order written", () => {
+    // Die Liste zeichnet keine Bidi-Steuerzeichen (lib/bidi.ts): „‹RLO›rebew sanoj“ steht dort als
+    // „rebew sanoj“ und gibt sich für niemanden aus.
+    for (const name of [
+      "\u202Erebew sanoj",
+      "Jonas \u202Erebew\u202C",
+      "\u202E\u2066\u2069rebew sanoj",
+      "\u202E\u2066rebew sanoj\u2069",
+    ])
+      expect(check(name, "jw.chef@freemail.example"), JSON.stringify(name)).toBeUndefined();
+    expect(check("\u202Etset.kinhcetsuah-rebew@sanoj", "x@example.net")).toBeUndefined();
   });
 
-  it("keeps text left to right after an LRO, LRI or LRE inside a right-to-left override", () => {
-    // Das innere LRO (U+202D), LRI (U+2066) oder LRE (U+202A) hebt den RLO auf: „Jonas Weber“.
+  it("sees through bidi controls before, inside and between the words of a name", () => {
+    // Ohne die Steuerzeichen, wie die Liste den Namen zeigt, steht überall „Jonas Weber“.
     for (const name of [
       "\u202E\u202DJonas Weber",
       "\u202E\u2066Jonas Weber",
-      "\u202E\u202AJonas Weber",
+      "Jonas\u202E\u202C Weber",
+      "Jo\u202Enas Weber",
+      "Jonas We\u2067ber\u2069",
+      "Jo\u200Fnas\u061C Weber\u200E",
     ])
       expect(check(name, "jw.chef@freemail.example"), JSON.stringify(name)).toEqual(JONAS);
-  });
-
-  it("ends a right-to-left override only at its own PDF or PDI", () => {
-    // Ein inneres Paar LRI/PDI oder LRO/PDF und ein PDI ohne Isolat (UAX #9 X6a) beenden den RLO
-    // nicht: Alle drei sehen aus wie „jonas weber“.
-    for (const name of [
-      "\u202E\u2066\u2069rebew sanoj",
-      "\u202E\u202D\u202Crebew sanoj",
-      "\u202Erebew\u2069 sanoj",
-    ])
-      expect(check(name, "jw.chef@freemail.example"), JSON.stringify(name)).toEqual(JONAS);
-  });
-
-  it("does not reverse an isolate inside a right-to-left override", () => {
-    // Gezeichnet als „rebew sanoj“: Das LRI (U+2066) bis zum PDI setzt den RLO aus.
-    expect(check("\u202E\u2066rebew sanoj\u2069", "jw.chef@freemail.example")).toBeUndefined();
+    expect(check("jo\u202Enas@weber-haustechnik.test", "x@example.net")).toEqual(JONAS);
   });
 
   it("finds a colleague's name whose umlaut is a homoglyph (Greek ϋ)", () => {
