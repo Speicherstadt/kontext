@@ -98,6 +98,12 @@ describe("impersonatedColleague", () => {
       expect(check(name, "jw.chef@freemail.example")).toEqual(JONAS);
   });
 
+  it("sees through an interlinear annotation character (U+FFF9–U+FFFB), drawn without width", () => {
+    // Nicht Default_Ignorable, aber Chromium zeichnet „Jo‹FFF9›nas Weber“ so breit wie „Jonas Weber“.
+    for (const name of ["Jo\uFFF9nas Weber", "Jonas We\uFFFAber", "Jonas We\uFFFBber"])
+      expect(check(name, "jw.chef@freemail.example")).toEqual(JONAS);
+  });
+
   it("takes an invisible character that is drawn as a blank (Hangul filler) as a space", () => {
     // U+3164 und U+FFA0 sind Default_Ignorable, werden aber als Lücke gezeichnet: „Jonas Weber“.
     for (const name of ["Jonas\u3164Weber", "Jonas\uFFA0Weber"])
