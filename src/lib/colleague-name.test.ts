@@ -104,6 +104,13 @@ describe("impersonatedColleague", () => {
       expect(check(name, "jw.chef@freemail.example")).toEqual(JONAS);
   });
 
+  it("reads text after a right-to-left override (U+202E) as it is drawn", () => {
+    // RLO zeichnet die Zeichen dahinter rückwärts, bis PDF (U+202C): Beides sieht aus wie „Jonas Weber“.
+    for (const name of ["\u202Erebew sanoj", "Jonas \u202Erebew\u202C"])
+      expect(check(name, "jw.chef@freemail.example")).toEqual(JONAS);
+    expect(check("\u202Etset.kinhcetsuah-rebew@sanoj", "x@example.net")).toEqual(JONAS);
+  });
+
   it("finds a colleague's name whose umlaut is a homoglyph (Greek ϋ)", () => {
     const juergen = { name: "Jürgen Müller", email: "juergen@weber-haustechnik.test" };
     // U+03CB ist υ mit Trema, υ in confusables.txt ein u: „Jϋrgen Mϋller“ sieht aus wie „Jürgen Müller“.
