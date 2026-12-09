@@ -45,7 +45,7 @@ export const folderProblem = (path: string, error: unknown): string =>
 /**
  * How far back to look for mails the account already has (against duplicates): for new mail only
  * the day before the oldest of it – a copy that also came straight to Stalwart arrived about then;
- * on a first run or after the provider rebuilt the inbox (new UIDVALIDITY, every mail listed
+ * on a first run or after the provider rebuilt a folder (new UIDVALIDITY, every mail listed
  * again) the whole account (null).
  */
 export const checkSince = (

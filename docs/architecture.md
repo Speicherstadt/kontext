@@ -690,6 +690,13 @@ to this size, no matter what the server says about it.
 - **Limits**: Gmail hands out about 2.5 GB a day via IMAP; a large mailbox takes
   several days, the sync continues on its own. With “Other server” only the IMAP ports
   993 (TLS) and 143 (STARTTLS) are allowed.
+- **Stalwart's upload quota**: Stalwart keeps uploaded mails for an hour and allows 1000 of them
+  or 50 MB per account at a time (`x:Jmap` `maxUploadCount`, `uploadQuota`, `uploadTtl`;
+  `crates/jmap/src/blob/upload.rs`). A big first run stops there and saves where it is
+  (`server/migration/upload-quota.ts`): IMAP and Microsoft 365 go on in the next runs, an Outlook
+  file is started again (mails already there are skipped); a note says so. Raising the two
+  limits and reloading the settings (`ReloadSettings`, or restarting Stalwart) lets such a run
+  go through in one go.
 - **Not included**: sending as the old address and two-way sync. Anyone who wants to keep the old
   address permanently connects it themselves as an [additional mailbox](#weitere-postfacher).
   For Gmail, contacts and calendars come via the Google export (see below).
@@ -757,25 +764,28 @@ Stalwart is a mail server, not a mail client: it does not fetch other mailboxes,
 “from @gmail.com” must not leave through your own server, or it fails SPF and DMARC at the
 recipient. So the Kontext server does both:
 
-- **Receiving** (`fetcher.ts`): every two minutes (or “Fetch now”), the provider's inbox via
-  IMAP, read-only, with the same folder matching as the migration. With “Also fetch the other
-  folders” (`all_folders`) every real folder comes over, the inbox first; views, spam and trash
-  stay out as in the migration (`folders.ts`). Only what arrives after connecting is fetched – on
-  request also what is there now; a folder created later at the provider comes over completely.
-  The state is kept per folder path (`state`, older accounts kept only the inbox's). The mails
-  land via `Email/import` (server key) in the person's own folders – the provider's special
-  folders on their role, so its Sent goes to Sent – or in a folder of their own named after the
-  address, with the provider's folders below it by name. A mail in several folders (Gmail's
-  labels) is imported once and put into each; duplicates drop out by Message-ID. Stalwart keeps
-  uploaded mails for an hour and allows 50 MB or 1000 of them per account (`x:Jmap`
-  `uploadQuota`, `maxUploadCount`, `uploadTtl`); a big first run stops there, saves where it is
-  and continues in the next runs (the account shows a note). Raising the two limits and
-  restarting Stalwart makes such a run go through in one go. The comparison is against the mails from one day before
-  the oldest new one, not against the whole account (`Email/query` with `after`; a search by
-  Message-ID would need Stalwart's header index, which is off by default). On the first run and
-  when the provider has rebuilt a folder (new `UIDVALIDITY`, all mails show up again), Kontext
-  compares against the whole account. Mails and push appear like any
-  other mail, also on the phone and in the mail client.
+- **Receiving** (`fetcher.ts`): every two minutes (or “Fetch now”), via IMAP, read-only, with the
+  same folder matching as the migration. Mails and push appear like any other mail, also on the
+  phone and in the mail client.
+  - *Which folders*: the provider's inbox; with “Also fetch the other folders” (`all_folders`,
+    chosen when connecting) every real folder, the inbox first. Views, spam and trash stay out as
+    in the migration (`folders.ts`). A folder the provider refuses to open is skipped and named
+    in the account's note.
+  - *From when*: only what arrives after connecting, on request also what is there now; a folder
+    created later at the provider comes over completely. The state is kept per folder path
+    (`state`; older accounts kept only the inbox's).
+  - *Where to*: via `Email/import` (server key) into the person's own folders – the provider's
+    special folders on their role, so its Sent goes to Sent – or into a folder of their own named
+    after the address, with the provider's folders below it by name.
+  - *Duplicates*: they drop out by Message-ID, and a mail in several folders comes in once, as in
+    the migration. The comparison is against the mails from one day before the oldest new one,
+    not against the whole account (`Email/query` with `after`; a search by Message-ID would need
+    Stalwart's header index, which is off by default). On a folder's first run (also one created
+    later at the provider) and when the provider has rebuilt a folder (new `UIDVALIDITY`, all
+    mails show up again), Kontext compares against the whole account.
+  - *Upload quota*: a big first run stops at
+    [Stalwart's upload quota](#postfach-verbinden-per-imap-gmail-gmx-webde-telekom-ionos-strato-eigener-server)
+    and continues in the next runs (the account shows a note).
 - **Kontext leads**: read status, moving and deleting stay in Kontext; nothing is changed or
   deleted at the provider. That removes the need for two-way sync; anyone who wants to go back
   takes everything with them from the provider.
