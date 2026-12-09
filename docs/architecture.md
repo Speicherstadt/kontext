@@ -353,7 +353,8 @@ The rules are in `src/lib/sender-check.ts`:
 Lookalike domains (`src/lib/lookalike.ts`) are checked against the domains of the accounts in the JMAP session and,
 from `/api/company/external-hint`, the company's own and partner domains, whether the hint “External” is on or not.
 A domain that is one of them, lies below one or has the same registered name with ending (`shop.firma.de` for
-`firma.de` or `mail.firma.de`) is never a lookalike. Otherwise it is one when, compared as skeletons of UTS #39 §4
+`firma.de` or `mail.firma.de`; estimated as for links, see “Where a link leads” in [Mail](mail.md#sicherheit), so
+`evil.github.io` is not `firma.github.io`) is never a lookalike. Otherwise it is one when, compared as skeletons of UTS #39 §4
 (characters that look alike count as the same, IDN labels decoded first, RFC 3492):
 
 - the registered name with its ending is the same as a protected one's, or the whole domain contains that as labels
