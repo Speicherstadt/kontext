@@ -34,6 +34,12 @@ info@ – whoever may open the mailbox opens the mail, nothing is copied.
   “ok”. On the PC via the small bar that appears above the message when you hover over it; on the
   phone you press and hold the message, then the reactions and replies come up from the bottom,
   along with copy text, task, edit and delete.
+- **Right-click on the PC:** on a message it offers reply in the thread, copy text, task, edit and
+  delete (what applies to it); on a channel in the list on the left, what “…” above the
+  conversation offers: mute, continue confidentially, leave, delete. Leaving or deleting a channel
+  that is not open leaves the open one where it is. On a link, a photo, a file (not a voice
+  message), marked text and on a message being edited, the browser's own menu stays, as with
+  Shift+right-click.
 - **Every emoji:** “+” next to the seven quick reactions shows all of them, by category, with
   search in German or English (“daumen”, “werkzeug”, “thumbs”).
 

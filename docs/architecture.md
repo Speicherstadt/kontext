@@ -372,6 +372,18 @@ A sender is verified if DMARC passed or SPF or DKIM passed for its domain (also
 subdomain, RFC 7489 §3.1). An SPF “softfail” alone does not warn, because forwarded mails
 often have it; “not set up” is common for small companies and only appears in the details.
 
+“First contact” (`src/lib/first-contact.ts`) uses the same header: only a mail with
+`Authentication-Results` on top, from no colleague (principal), own address or contact, can be
+one. For each such sender among the loaded mails of the list the app asks once whether the account
+has an older mail from or to the address: an `Email/query` with `from`/`to`/`cc`/`bcc` and
+`before`, `limit: 1` (RFC 8621 §4.4), about the sender's oldest loaded mail; with
+`inMailboxOtherThan` the spam folder, so a mail that lies only there is no contact (the trash still
+is one). The rows ask together (`src/lib/batched.ts`), so loading a page costs one request, one more
+for every further 16 senders (Stalwart's default `maxMethodCalls`), and the answers are cached per account, address and date;
+the reading pane reuses them. Stalwart answers these filters from its full-text index
+(`crates/email/src/message/query/filter.rs`), which it fills in the background: a reply sent
+seconds ago may not count yet.
+
 “Mark as spam” (`!`) moves the mail to the spam folder and sets `$junk`, “Not spam”
 brings it back to the inbox and sets `$notjunk` (IANA keywords, RFC 8621 §2). Stalwart learns
 from both, from the move and from the keyword (`crates/jmap/src/email/set.rs`).
@@ -1162,7 +1174,11 @@ principal ID); the app fetches the names via the principals, as with tasks.
   with the reactions in a row and below them Reply in thread, Copy text, Task,
   Edit and Delete, as in messengers. Text in bubbles cannot be selected there
   (the long press belongs to the message); “Copy text” is there instead. A screen reader
-  reaches the sheet via an invisible “Message actions” button.
+  reaches the sheet via an invisible “Message actions” button. A right-click on the message
+  (`ui/context-menu.tsx`) opens the sheet's actions as a menu (`MessageItems`, also behind the
+  bar's “…”); links, photos and files in it (not voice messages), marked text and a message
+  being edited keep the browser's menu. A channel in the sidebar has the same right-click menu as “…” above the
+  conversation (`ChannelItems` in `channel-menu.tsx`).
 - **Reactions:** 👍 ❤️ 😂 🎉 👀 ✅ 🙏 via the smiley on every message (on the phone in the sheet), each
   emoji once per person (`chat_reactions`); a click on a reaction sets or removes your own, and the tooltip
   says who. Arrives for everyone immediately, without a notification.
@@ -1785,8 +1801,20 @@ read as unpackers and Windows save them: up to a NUL byte, with dots and spaces 
 and an Info-ZIP Unicode Path (APPNOTE 4.6.9) counts as a name of its own. A name with direction
 controls is shown with them spelled out (`⟨U+202E⟩`). It is risky when an entry is encrypted (general purpose
 bit 0), risky by its name or another archive, or when the directory cannot be read. Larger ZIP
-files and other archives are not opened, nor are the attachments of encrypted or S/MIME-wrapped
-mails, which the cards of `src/features/pgp/` show.
+files and other archives are not opened.
+
+The attachments of encrypted and S/MIME-wrapped mails are decrypted or unwrapped in the browser and listed by
+`Files` (`src/features/pgp/pgp-mail.tsx`). `loadedFileRisk` checks them by the same rules, and a
+ZIP file of any size, as its bytes are already there. Whether such a mail is from outside is told by
+the `Authentication-Results` of the outer mail. Stalwart writes it on receipt
+([data.rs](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/smtp/src/inbound/data.rs#L580-L583))
+and encrypts at rest only when it stores the mail
+([ingest.rs](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/email/src/message/ingest.rs#L683-L695)).
+The header stays outside, as Stalwart counts it as unprotected
+([entity.rs](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/crypto/src/mime/entity.rs#L39-L66),
+[#L170-L180](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/crypto/src/mime/entity.rs#L170-L180)).
+Headers in the decrypted part are the sender's and do not count. The red line and the question
+(`src/mail-core/risky-files.tsx`) are the same as on the cards.
 
 Stalwart has no built-in virus scanner; one can be attached through a milter or an MTA hook
 ([data.rs](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/smtp/src/inbound/data.rs#L665-L683)).

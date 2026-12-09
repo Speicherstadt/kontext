@@ -48,7 +48,7 @@ export const BrandingLogoCard = ({ logo }: { logo: string | null }) => {
         )}
       </div>
       <div className="flex flex-wrap gap-2">
-        <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-border px-3.5 text-[13px] hover:bg-hover">
+        <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-border px-3.5 text-[14px] hover:bg-hover">
           <Upload size={16} aria-hidden="true" /> {m.company_branding_logo_upload()}
           <input
             type="file"
