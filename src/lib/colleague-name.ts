@@ -170,19 +170,25 @@ const sharesKey = (keys: readonly string[], theirs: readonly string[]): boolean 
  */
 export const sameName = (a: string, b: string): boolean => sharesKey(nameKeys(a), nameKeys(b));
 
-/** Die Schlüssel der Kollegen je Liste (`colleagueKeys`). */
-const COLLEAGUE_KEYS = new WeakMap<readonly Colleague[], readonly (readonly string[])[]>();
+/** Was von einem Kollegen verglichen wird: Schlüssel des Namens (`nameKeys`), Skeleton der Adresse. */
+type Known = { keys: readonly string[]; address: string };
+
+/** Was von den Kollegen verglichen wird, je Liste (`known`). */
+const KNOWN = new WeakMap<readonly Colleague[], readonly Known[]>();
 
 /**
- * Die Schlüssel jedes Kollegen, einmal je Liste: Die Liste kommt gemerkt aus `useColleagueNames`,
- * geprüft wird aber jede fremde Zeile der Liste bei jedem Render.
+ * Schlüssel und Skeleton jedes Kollegen, einmal je Liste: Die Liste kommt gemerkt aus
+ * `useColleagueNames`, geprüft wird aber jede fremde Zeile der Liste bei jedem Render.
  */
-const colleagueKeys = (colleagues: readonly Colleague[]): readonly (readonly string[])[] => {
-  const known = COLLEAGUE_KEYS.get(colleagues);
-  if (known) return known;
-  const keys = colleagues.map((colleague) => nameKeys(colleague.name));
-  COLLEAGUE_KEYS.set(colleagues, keys);
-  return keys;
+const known = (colleagues: readonly Colleague[]): readonly Known[] => {
+  const cached = KNOWN.get(colleagues);
+  if (cached) return cached;
+  const all = colleagues.map((colleague) => ({
+    keys: nameKeys(colleague.name),
+    address: skeleton(colleague.email),
+  }));
+  KNOWN.set(colleagues, all);
+  return all;
 };
 
 /** Was im Anzeigenamen Adressen trennt („jonas@firma.de“ <x@example.net>), als Gruppe für `split`. */
@@ -209,14 +215,16 @@ export const impersonatedColleague = (
   // Ohne unsichtbare Zeichen, sonst gliche „jo<ZWSP>nas@firma.de“ der Adresse nur fürs Auge.
   const name = visibleText(from.name);
   const parts = name.split(BETWEEN_ADDRESSES);
-  const named = parts.filter(isAddress);
   // Einmal, nicht je Kollege: Den Anzeigenamen wählt der Absender, er kann lang sein.
+  const named = new Set(parts.filter(isAddress).map(skeleton));
   const keys = nameKeys(parts.map((part) => (isAddress(part) ? " " : part)).join(""));
-  const theirs = colleagueKeys(colleagues);
-  return colleagues.find(
-    (colleague, at) =>
+  const theirs = known(colleagues);
+  return colleagues.find((colleague, at) => {
+    const their = theirs[at];
+    return (
+      !!their &&
       !sameAddress(colleague.email, from.email) &&
-      (named.some((address) => skeleton(address) === skeleton(colleague.email)) ||
-        sharesKey(keys, theirs[at] ?? [])),
-  );
+      (named.has(their.address) || sharesKey(keys, their.keys))
+    );
+  });
 };
