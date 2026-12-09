@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { messageIn, newChannel, write } from "./chat-helpers";
 import { addMail, login, unique } from "./helpers";
 
 /**
@@ -96,6 +97,31 @@ for (const theme of ["light", "dark"] as const) {
       .click({ button: "right" });
     await expect(page.getByRole("menu", { name: "Ordnermenü „Posteingang“" })).toBeVisible();
     expect(await violations(page), "Rechtsklick-Menü eines Ordners").toEqual([]);
+  });
+}
+
+/** The chat's right-click menus: on a message and on a channel in the list. */
+for (const theme of ["light", "dark"] as const) {
+  test(`Die Rechtsklick-Menüs im Chat halten WCAG 2.2 AA ein (${theme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await login(page);
+    const slug = await newChannel(page, ["Max Becker"]);
+    const text = unique("Barrierefrei Chat");
+    await write(page, text);
+    await messageIn(page, text)
+      .getByText(text)
+      .click({ button: "right", position: { x: 4, y: 8 } });
+    await expect(page.getByRole("menu", { name: "Aktionen zur Nachricht" })).toBeVisible();
+    expect(await violations(page), "Rechtsklick auf eine Nachricht").toEqual([]);
+
+    await page.keyboard.press("Escape");
+    await page
+      .getByRole("navigation", { name: "Kanäle" })
+      .first()
+      .getByRole("link", { name: slug })
+      .click({ button: "right" });
+    await expect(page.getByRole("menu", { name: slug })).toBeVisible();
+    expect(await violations(page), "Rechtsklick auf einen Kanal").toEqual([]);
   });
 }
 

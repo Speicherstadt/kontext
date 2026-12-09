@@ -347,6 +347,13 @@ IMAP and SMTP.
   [More](architecture.md#prufung-des-absenders)
 
   ![Warning above a mail from weber-haustechnlk.test, “Lookalike domain” in red in the list](screenshots/lookalike-domain.png)
+- **“First contact”:** the first mail from an address the mailbox has never exchanged mail with
+  carries this neutral label beside the sender, in the list and when reading; hovering says “No
+  mails with this address so far”. New customers stand out, and so do fraudsters writing from a
+  new address. Only mail from outside gets it, never one from colleagues, your own addresses or
+  anyone in an address book, and later mails from the same address don't. Mail in Spam does not
+  count as having had mail with someone.
+  [More](architecture.md#prufung-des-absenders)
 - **Mark as spam** (`!`) and “Not spam” – the filter learns from both.
 - **Verdict of the AI spam filter** (only with Stalwart Enterprise, turned on by the company
   administration): If the language model considers a mail phishing or malware, the
