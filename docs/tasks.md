@@ -53,7 +53,7 @@ her own board you can edit, but not delete.
 - **Quick entry:** a German word at the end sets the due date: “Rückruf Hoffmann morgen” (call back Hoffmann
   tomorrow) is due tomorrow; `heute`, `übermorgen`, German weekday names and dates like “30.10.” work too. English
   words are not recognized yet. A shortcut anywhere in the text sets the priority and is removed from the title:
-  `!hoch` (high), `!mittel` (medium) or `!niedrig` (low), in any order with the day: “Rohrbruch Keller !hoch
+  `!hoch` (high), `!mittel` (medium) or `!niedrig` (low). The day stays the last word: “Rohrbruch Keller !hoch
   heute” is a task “Rohrbruch Keller” with high priority, due today. A word without the `!` (“Regal hoch
   hängen”) stays in the title.
 - **From a mail:** “Task” (`t`) takes the subject, links the mail and the contact

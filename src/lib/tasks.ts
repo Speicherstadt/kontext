@@ -246,8 +246,9 @@ const PRIORITY_WORDS: Record<string, TaskPriority> = {
 };
 
 /**
- * Takes the shortcuts "!hoch", "!mittel", "!niedrig" (any case) out of the text, wherever they
- * stand; the last one wins. Without a shortcut, or if nothing else is left, the text stays as typed.
+ * Nimmt die Kürzel "!hoch", "!mittel", "!niedrig" (Groß-/Kleinschreibung egal) aus dem Text, wo
+ * sie auch stehen; das letzte gilt. Ohne Kürzel oder wenn sonst nichts bleibt, bleibt der Text
+ * wie getippt.
  */
 const takePriority = (text: string): { rest: string; priority: TaskPriority | null } => {
   const words = text.trim().split(/\s+/);
@@ -258,9 +259,9 @@ const takePriority = (text: string): { rest: string; priority: TaskPriority | nu
 };
 
 /**
- * "Rückruf Hoffmann !hoch morgen" → the title, the priority and the day: a shortcut "!hoch",
- * "!mittel" or "!niedrig" anywhere, and a last word "heute", "morgen", "übermorgen", a weekday
- * (the next one) or a date "30.10." / "30.10.2026".
+ * "Rückruf Hoffmann !hoch morgen" → Titel, Priorität und Tag: ein Kürzel "!hoch", "!mittel" oder
+ * "!niedrig" irgendwo, dazu als letztes Wort "heute", "morgen", "übermorgen", ein Wochentag (der
+ * nächste) oder ein Datum "30.10." / "30.10.2026".
  */
 export const parseQuickAdd = (
   text: string,
