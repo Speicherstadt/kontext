@@ -28,12 +28,13 @@ const BLANK_FILLER = /[\u115F\u1160\u3164\uFFA0]/gu;
 const OVERRIDE = /\u202E([^\u202C\u2069]*)/gu;
 
 /**
- * Der Text, wie man ihn sieht: nach einem RLO in gezeichneter Reihenfolge, Füllzeichen als
- * Leerzeichen, andere unsichtbare Zeichen weg.
+ * Der Text, wie man ihn sieht: Zeichen in ihrer Grundform (NFKC: „＠“ als „@“), nach einem RLO in
+ * gezeichneter Reihenfolge, Füllzeichen als Leerzeichen, andere unsichtbare Zeichen weg.
  */
 const visibleText = (text: string): string =>
   text
-    .replace(OVERRIDE, (_, run: string) => [...run.normalize("NFC")].reverse().join(""))
+    .normalize("NFKC")
+    .replace(OVERRIDE, (_, run: string) => [...run].reverse().join(""))
     .replace(BLANK_FILLER, " ")
     .replace(INVISIBLE, "");
 
