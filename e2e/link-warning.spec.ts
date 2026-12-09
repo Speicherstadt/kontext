@@ -1,6 +1,7 @@
 /**
  * Links in a mail: the target shows in a status line, a suspicious link asks before it opens
- * (lib/link-check.ts, features/mail/link-guard.tsx). The targets are answered by the test itself,
+ * (lib/link-check.ts, features/mail/link-guard.tsx), a right-click brings Kontext's menu for it
+ * (features/mail/link-menu.tsx). The targets are answered by the test itself,
  * so nothing goes to the internet.
  */
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
@@ -329,6 +330,85 @@ test.describe("Linkziel und täuschende Links", () => {
         .locator('a[href="https://b.example/login"]');
       await expect(quoted).toHaveText("https://a.example");
       await expect(quoted).not.toHaveAttribute("data-kontext-warning");
+    } finally {
+      await removeMails("jonas", "jonas", [subject]);
+    }
+  });
+
+  test("öffnet mit Rechtsklick und Tastatur das eigene Menü des Links", async ({
+    page,
+    context,
+  }) => {
+    const subject = unique("Ihr Konto");
+    const opened = await answerLinks(context);
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    try {
+      const frame = await openMail(page, subject);
+      const spoofed = frame.getByRole("link", { name: "https://a.example" });
+      const menu = page.getByRole("menu", { name: "Verdächtiger Link zu b.example" });
+
+      // The real domain on top, then the two entries; at the pointer, though the link is in a frame.
+      await spoofed.click({ button: "right", position: { x: 5, y: 5 } });
+      await expect(menu).toBeVisible();
+      const link = await spoofed.boundingBox();
+      const atPointer = await menu.boundingBox();
+      expect(Math.abs((atPointer?.x ?? 0) - ((link?.x ?? 0) + 5))).toBeLessThan(8);
+      expect(Math.abs((atPointer?.y ?? 0) - ((link?.y ?? 0) + 5))).toBeLessThan(8);
+      await expect(menu.getByText("b.example", { exact: true })).toBeVisible();
+      await expect(menu.getByRole("menuitem")).toHaveText(["Link öffnen", "Link kopieren"]);
+
+      // "Link öffnen" asks first, as a click does.
+      await menu.getByRole("menuitem", { name: "Link öffnen" }).click();
+      await expect(menu).toBeHidden();
+      await expect(dialog(page)).toContainText("Der Linktext zeigt a.example");
+      await dialog(page).getByRole("button", { name: "Abbrechen" }).click();
+      expect(opened).toEqual([]);
+
+      // "Link kopieren" copies the real target, not the text.
+      await spoofed.click({ button: "right" });
+      await menu.getByRole("menuitem", { name: "Link kopieren" }).click();
+      await expect(page.getByText("Link kopiert")).toBeVisible();
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+        "https://b.example/login",
+      );
+
+      // Shift+F10 on the focused link: the first entry has the focus, Escape gives it back.
+      await spoofed.focus();
+      await page.keyboard.press("Shift+F10");
+      await expect(menu.getByRole("menuitem").first()).toBeFocused();
+      // Below the link's bottom left corner.
+      const below = await menu.boundingBox();
+      expect(Math.abs((below?.x ?? 0) - (link?.x ?? 0))).toBeLessThan(8);
+      expect(Math.abs((below?.y ?? 0) - ((link?.y ?? 0) + (link?.height ?? 0)))).toBeLessThan(8);
+      await page.keyboard.press("Escape");
+      await expect(menu).toBeHidden();
+      await expect(spoofed).toBeFocused();
+
+      // A click into the mail closes the menu.
+      await spoofed.click({ button: "right" });
+      await expect(menu).toBeVisible();
+      await frame
+        .getByRole("paragraph")
+        .first()
+        .click({ position: { x: 300, y: 5 } });
+      await expect(menu).toBeHidden();
+      // So does a change of the window, which would leave it beside another text.
+      await spoofed.click({ button: "right" });
+      await expect(menu).toBeVisible();
+      await page.setViewportSize({ width: 1100, height: 760 });
+      await expect(menu).toBeHidden();
+      expect(opened).toEqual([]);
+
+      // An ordinary link has the same menu and opens at once.
+      const ordinary = frame.getByRole("link", { name: "Rechnung ansehen" });
+      await ordinary.click({ button: "right" });
+      const popup = context.waitForEvent("page");
+      await page
+        .getByRole("menu", { name: "Link zu portal.example" })
+        .getByRole("menuitem", { name: "Link öffnen" })
+        .click();
+      await expect(await popup).toHaveURL("https://portal.example/rechnung");
+      await expect(dialog(page)).toBeHidden();
     } finally {
       await removeMails("jonas", "jonas", [subject]);
     }

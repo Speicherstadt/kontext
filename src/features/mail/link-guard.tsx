@@ -3,15 +3,18 @@
  * keyboard is on one, and a suspicious one (lib/link-check.ts) asks before it opens. The frame
  * runs no scripts; its document is the app's own (`allow-same-origin`), so the listeners sit in
  * the app and are set again on every load of the frame. A click, Enter on a focused link, a tap
- * and Ctrl-, Shift- or middle-click all arrive as `click` or `auxclick`, which stops the link.
+ * and Ctrl-, Shift- or middle-click all arrive as `click` or `auxclick`, which stops the link. A
+ * right-click or the context-menu key opens Kontext's own menu for the link (link-menu.tsx).
  */
 import { AlertTriangle } from "lucide-react";
 import { type RefObject, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { isMenuRequest, menuPlace } from "@/components/ui/context-menu";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { linkWarningStyle } from "@/lib/html";
 import { inspectLink, LINK_WARNING, type LinkTarget, type LinkWarning } from "@/lib/link-check";
 import { m } from "@/paraglide/messages";
+import type { LinkMenuState } from "./link-menu";
 
 /** Links in HTML and in SVG, whose `<a>` may carry its target in `xlink:href` (SVG 1.1). */
 const LINKS = "a[*|href], area[href]";
@@ -90,7 +93,41 @@ const markLink = (link: Element, target: LinkTarget, style: Style) => {
   for (const image of link.querySelectorAll("img")) setImportant(image, style.image);
 };
 
-type Pending = { href: string; target: LinkTarget };
+export type Pending = { href: string; target: LinkTarget };
+
+/** Opens a link's target in a new tab, the mail's page kept out of its reach. */
+export const openLink = (href: string) => window.open(href, "_blank", "noopener,noreferrer");
+
+/**
+ * The menu for a link, instead of the browser's: there "Open in new tab" would pass the question
+ * before a suspicious link by. A click into the mail closes it; that click never reaches the page
+ * the menu lies in.
+ */
+export const watchMenu = (
+  document: Document,
+  frame: HTMLIFrameElement,
+  setMenu: (menu: LinkMenuState | null) => void,
+) => {
+  // Safari on an iPad sends the menu's event of a long press as from no finger; the press says it.
+  let fingerPressed = false;
+  document.addEventListener("contextmenu", (event) => {
+    const link = linkOf(event);
+    const target = link && targetOf(link);
+    if (!link || !target || !isMenuRequest(event, fingerPressed)) return;
+    event.preventDefault();
+    const { left, top } = frame.getBoundingClientRect();
+    setMenu({
+      place: menuPlace(event, link, { x: left, y: top }),
+      link: link as HTMLElement | SVGElement,
+      href: hrefOf(link),
+      target,
+    });
+  });
+  document.addEventListener("pointerdown", (event) => {
+    fingerPressed = event.pointerType === "touch";
+    setMenu(null);
+  });
+};
 
 /** Watches the links of the frame's document: what to show in the status line, what to ask. */
 const watchLinks = (
@@ -153,6 +190,7 @@ export const useLinkGuard = (
 ) => {
   const [hovered, setHovered] = useState<Hovered | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
+  const [menu, setMenu] = useState<LinkMenuState | null>(null);
 
   useEffect(() => {
     const element = frame.current;
@@ -162,11 +200,13 @@ export const useLinkGuard = (
       if (document?.URL !== "about:srcdoc" || watched.has(document)) return;
       watched.add(document);
       setHovered(null);
+      setMenu(null);
       const show = (target: LinkTarget | null) => {
         const { left, width } = element.getBoundingClientRect();
         setHovered(target && { target, left, width });
       };
       watchLinks(document, show, setPending, linkWarningStyle(dark));
+      watchMenu(document, element, setMenu);
     };
     // Not on the frame's `load`: it waits for every image, and one that never arrives would
     // leave the links unguarded. The new document is looked for in each frame until it is
@@ -184,8 +224,34 @@ export const useLinkGuard = (
     return () => cancelAnimationFrame(request);
   }, [frame, source, dark]);
 
-  return { hovered, pending, close: () => setPending(null) };
+  return {
+    hovered,
+    pending,
+    ask: setPending,
+    close: () => setPending(null),
+    menu,
+    closeMenu: () => setMenu(null),
+  };
 };
+
+/**
+ * The host as it stands out in the status line and atop the link's menu: red when suspicious, and
+ * a host too long for its room keeps its end, where the domain is.
+ */
+export const LinkHost = ({
+  target,
+  className = "",
+}: {
+  target: LinkTarget;
+  className?: string;
+}) => (
+  <span
+    dir="rtl"
+    className={`min-w-0 truncate font-semibold ${target.warning ? "text-danger" : "text-fg"} ${className}`}
+  >
+    <bdi dir="ltr">{target.host}</bdi>
+  </span>
+);
 
 /**
  * At the bottom of the window, under the mail, like a browser's status bubble: under the frame's
@@ -195,7 +261,7 @@ export const useLinkGuard = (
  */
 export const LinkStatus = ({ hovered }: { hovered: Hovered | null }) => {
   if (!hovered) return null;
-  const { before, host, after, warning } = hovered.target;
+  const { before, after, warning } = hovered.target;
   return (
     <div
       aria-hidden="true"
@@ -204,13 +270,11 @@ export const LinkStatus = ({ hovered }: { hovered: Hovered | null }) => {
     >
       {warning ? <AlertTriangle size={12} className="mr-1 shrink-0 text-danger" /> : null}
       <span className="min-w-0 truncate">{before}</span>
-      <span
-        dir="rtl"
+      <LinkHost
+        target={hovered.target}
         // Beside the warning sign (12px and its 4px margin) the host has that much less room.
-        className={`min-w-0 shrink-0 truncate font-semibold ${warning ? "max-w-[calc(100%-16px)] text-danger" : "max-w-full text-fg"}`}
-      >
-        <bdi dir="ltr">{host}</bdi>
-      </span>
+        className={`shrink-0 ${warning ? "max-w-[calc(100%-16px)]" : "max-w-full"}`}
+      />
       <span className="min-w-0 shrink-[100] truncate">{after}</span>
     </div>
   );
@@ -260,7 +324,7 @@ export const LinkDialog = ({
         <Button
           variant="ghost"
           onClick={() => {
-            if (pending) window.open(pending.href, "_blank", "noopener,noreferrer");
+            if (pending) openLink(pending.href);
             onClose();
           }}
         >
