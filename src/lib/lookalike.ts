@@ -82,11 +82,26 @@ export const unicodeDomain = (domain: string): string =>
  */
 const SECOND_LEVEL = new Set(["ac", "co", "com", "edu", "gov", "gv", "ne", "net", "or", "org"]);
 
+/**
+ * Endungen, unter denen jeder selbst eine Adresse anlegt, wie im privaten Teil der Public Suffix
+ * List: Hoster, SharePoint und britische zweite Ebenen, die SECOND_LEVEL nicht kennt. Darunter ist
+ * jeder Name eine eigene Domain („bank.github.io“ und „evil.github.io“ gehören verschiedenen Leuten).
+ * Nur eine Auswahl; unter anderen solchen Endungen gelten zwei Namen weiter als eine Domain.
+ */
+const OPEN_ENDINGS = new Set([
+  ...["github.io", "pages.dev", "workers.dev", "web.app", "firebaseapp.com", "netlify.app"],
+  ...["vercel.app", "herokuapp.com", "blogspot.com", "azurewebsites.net", "myshopify.com"],
+  ...["sharepoint.com", "me.uk", "ltd.uk", "plc.uk", "sch.uk"],
+]);
+
 /** Der Name, unter dem eine Domain registriert ist, und dieser Name mit Endung. */
 export const registered = (domain: string): { name: string; domain: string } | undefined => {
   const labels = domain.split(".");
   if (labels.length < 2) return undefined;
-  const at = labels.length - (labels.length > 2 && SECOND_LEVEL.has(labels.at(-2)!) ? 3 : 2);
+  const deeper =
+    labels.length > 2 &&
+    (SECOND_LEVEL.has(labels.at(-2)!) || OPEN_ENDINGS.has(labels.slice(-2).join(".")));
+  const at = labels.length - (deeper ? 3 : 2);
   return { name: labels[at]!, domain: labels.slice(at).join(".") };
 };
 
