@@ -121,5 +121,14 @@ describe("RecipientField", () => {
         "Extern",
       );
     });
+
+    it("gives a group no globe, even when its id reads like an address outside", () => {
+      hint.inside = ["weber.test"];
+      // A card's uid is free text (RFC 9553 §2.1.9, vCard RFC 6350 §6.7.6) and may carry an "@".
+      const team = { name: "Team Nord", email: "gruppe:7f3a@icloud.com", members: [petra] };
+      render(<RecipientField label="An" value={[]} onChange={vi.fn()} suggestions={[team]} />);
+      fireEvent.change(screen.getByRole("combobox", { name: "An" }), { target: { value: "Team" } });
+      expect(screen.getByRole("option", { name: /Team Nord/ }).textContent).not.toContain("Extern");
+    });
   });
 });
