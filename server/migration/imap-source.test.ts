@@ -1,6 +1,15 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
-import { openImap } from "./imap-source";
+import { openImap, uidSet } from "./imap-source";
+
+describe("uidSet", () => {
+  it("sends runs of UIDs as ranges, so thousands of mails stay a short line", () => {
+    expect(uidSet([5, 2, 3, 4, 9, 11, 12])).toBe("2:5,9,11:12");
+    expect(uidSet(Array.from({ length: 5000 }, (_, i) => i + 2))).toBe("2:5001");
+    expect(uidSet([7])).toBe("7");
+    expect(uidSet([])).toBe("");
+  });
+});
 
 describe("opening a mailbox", () => {
   it("never connects to a server inside the network", async () => {
