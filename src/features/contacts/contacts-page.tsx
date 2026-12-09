@@ -10,6 +10,7 @@ import { useShortcuts } from "@/components/use-shortcuts";
 import {
   type BookRef,
   bookLabel,
+  type Contact,
   contactKey,
   useContacts,
   useContactsAccountId,
@@ -68,20 +69,8 @@ export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
     `${search.book ?? ""}/${text}/${pickable}`,
   );
   const picked = people.filter((card) => picking.selected.has(contactKey(card)));
-  // Ist der offene Kontakt gelöscht, zeigt das Fenster wieder die Liste.
-  const leaveDeleted = (keys: Set<string>) => {
-    if (selected && keys.has(contactKey(selected)))
-      void navigate({ to: "/contacts", search: { book: search.book } });
-  };
-  const menuFor = contactMenu({
-    picked,
-    all: contacts,
-    books,
-    ownAccount,
-    book: search.book,
-    onPickedDone: picking.clear,
-    onDeleted: leaveDeleted,
-  });
+  const list = { contacts, books, ownAccount, selected, picked };
+  const { leaveDeleted, menuFor } = useListMenu(search.book, picking.clear, list);
 
   return (
     <>
@@ -228,6 +217,38 @@ export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
       <BooksDialog open={managing} onOpenChange={setManaging} />
     </>
   );
+};
+
+/**
+ * Das Rechtsklick-Menü der Liste (contact-menu.tsx) und was nach dem Löschen geschieht, auch aus der
+ * Auswahlleiste: Ist der offene Kontakt gelöscht, zeigt das Fenster wieder die Liste.
+ */
+const useListMenu = (
+  book: string | undefined,
+  clearPicked: () => void,
+  list: {
+    contacts: Contact[];
+    books: BookRef[];
+    ownAccount: string | undefined;
+    selected: Contact | undefined;
+    picked: Contact[];
+  },
+) => {
+  const navigate = useNavigate();
+  const leaveDeleted = (keys: Set<string>) => {
+    if (list.selected && keys.has(contactKey(list.selected)))
+      void navigate({ to: "/contacts", search: { book } });
+  };
+  const menuFor = contactMenu({
+    picked: list.picked,
+    all: list.contacts,
+    books: list.books,
+    ownAccount: list.ownAccount,
+    book,
+    onPickedDone: clearPicked,
+    onDeleted: leaveDeleted,
+  });
+  return { leaveDeleted, menuFor };
 };
 
 /**
