@@ -16,6 +16,8 @@ const server = vi.hoisted(() => ({
   /** Accounts that had mail with neu@kunde.example before. */
   knowsNew: new Set<string>(),
   contactsPending: false,
+  /** The folders of account a are still loading. */
+  foldersPending: false,
 }));
 
 vi.mock("@/auth/auth", () => {
@@ -52,10 +54,14 @@ vi.mock("@/contacts-core/queries", () => ({
 vi.mock("./accounts", () => ({
   useMailAccounts: () => [{ id: "a" }, { id: "info" }],
   useAllMailboxes: () => ({
-    a: [
-      { id: "a-inbox", role: "inbox" },
-      { id: "a-junk", role: "junk" },
-    ],
+    ...(server.foldersPending
+      ? {}
+      : {
+          a: [
+            { id: "a-inbox", role: "inbox" },
+            { id: "a-junk", role: "junk" },
+          ],
+        }),
     info: [{ id: "info-inbox", role: "inbox" }],
   }),
 }));
@@ -111,6 +117,7 @@ describe("useFirstContacts with several accounts and while loading", () => {
     cleanup();
     server.knowsNew = new Set();
     server.contactsPending = false;
+    server.foldersPending = false;
   });
 
   it("answers per account: the same mail to the own and the shared mailbox", async () => {
@@ -138,5 +145,17 @@ describe("useFirstContacts with several accounts and while loading", () => {
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(server.requests).toEqual([]);
     expect(result.current).toEqual(new Set());
+  });
+
+  it("asks only once the account's folders are known, so an earlier mail in spam never counts", async () => {
+    server.requests = [];
+    server.foldersPending = true;
+    const spam = [mail("spam-before", SPAMMER, "2026-12-01T03:00:00Z")];
+    const { result, rerender } = renderHook(() => useFirstContacts(spam), { wrapper });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(server.requests).toEqual([]);
+    server.foldersPending = false;
+    rerender();
+    await waitFor(() => expect(result.current).toEqual(new Set(["a/spam-before"])));
   });
 });
