@@ -55,15 +55,6 @@ export type Outcome = { imported: number; failed: string[] };
  */
 export type MailOutcome = Outcome & { ids: (string | null)[]; deferred: number[] };
 
-/**
- * Stalwart keeps uploaded blobs for a while and allows each account only so many of them at once
- * (1000 files or 50 MB by default, then `overQuota`; crates/jmap/src/blob/upload.rs). A big
- * first run reaches it after some batches; the space comes back as the blobs expire.
- */
-export const uploadQuotaNotice = (next: string): string =>
-  "Stalwarts Grenze für Uploads ist für den Moment erreicht. Platz wird frei, sobald die " +
-  `hochgeladenen Mails bei Stalwart verfallen, in der Regel nach einer Stunde. ${next}`;
-
 type Response = Record<string, unknown>;
 
 const failures = (result: Response, key: string): string[] =>
@@ -73,6 +64,68 @@ const failures = (result: Response, key: string): string[] =>
 
 const base64 = (data: Uint8Array | string) =>
   Buffer.from(typeof data === "string" ? new TextEncoder().encode(data) : data).toString("base64");
+
+const importArgs = (mail: MailToImport, blobId: string) => ({
+  blobId,
+  mailboxIds: { [mail.mailboxId]: true },
+  keywords: mail.keywords,
+  ...(mail.receivedAt ? { receivedAt: mail.receivedAt } : {}),
+});
+
+/**
+ * Small mails in one go. Upload and import apart: a blob Stalwart did not take would fail the
+ * whole Email/import through its reference ("blobId reference … not found"), the mails before
+ * it included.
+ */
+const importBatch = async (
+  request: StalwartRequest,
+  accountId: string,
+  mails: MailToImport[],
+): Promise<MailOutcome> => {
+  const [[, uploaded]] = (await request(
+    [
+      [
+        "Blob/upload",
+        {
+          accountId,
+          create: Object.fromEntries(
+            mails.map((mail, i) => [
+              `b${i}`,
+              { data: [{ "data:asBase64": base64(mail.raw) }], type: "message/rfc822" },
+            ]),
+          ),
+        },
+        "u",
+      ],
+    ],
+    MAIL,
+  )) as [[string, Response, string]];
+  const blobs = (uploaded.created ?? {}) as Record<string, { id: string }>;
+  const notUploaded = (uploaded.notCreated ?? {}) as Record<string, { type: string }>;
+  const deferred = mails.flatMap((_, i) => (notUploaded[`b${i}`]?.type === "overQuota" ? [i] : []));
+  const ready = mails.flatMap((mail, i) => {
+    const blob = blobs[`b${i}`];
+    return blob ? [[`e${i}`, importArgs(mail, blob.id)] as const] : [];
+  });
+  const [[, result]] = ready.length
+    ? ((await request(
+        [["Email/import", { accountId, emails: Object.fromEntries(ready) }, "i"]],
+        MAIL,
+      )) as [[string, Response, string]])
+    : [["", {} as Response, ""]];
+  const created = (result.created ?? {}) as Record<string, { id: string }>;
+  return {
+    imported: Object.keys(created).length,
+    failed: [
+      ...Object.entries(notUploaded)
+        .filter(([, error]) => error.type !== "overQuota")
+        .map(([, error]) => (error as { description?: string }).description ?? error.type),
+      ...failures(result, "notCreated"),
+    ],
+    ids: mails.map((_, i) => created[`e${i}`]?.id ?? null),
+    deferred,
+  };
+};
 
 export const createImporter = (
   request: StalwartRequest,
@@ -205,13 +258,6 @@ export const createImporter = (
     return id;
   };
 
-  const importArgs = (mail: MailToImport, blobId: string) => ({
-    blobId,
-    mailboxIds: { [mail.mailboxId]: true },
-    keywords: mail.keywords,
-    ...(mail.receivedAt ? { receivedAt: mail.receivedAt } : {}),
-  });
-
   /** One batch of small mails in one request; a large mail alone through the upload. */
   const importMails = async (accountId: string, given: MailToImport[]): Promise<MailOutcome> => {
     const mails = await withCategories(accountId, given);
@@ -232,53 +278,7 @@ export const createImporter = (
         deferred: [],
       };
     }
-    // Upload and import apart: a blob Stalwart did not take would fail the whole Email/import
-    // through its reference ("blobId reference … not found"), the mails before it included.
-    const [[, uploaded]] = (await request(
-      [
-        [
-          "Blob/upload",
-          {
-            accountId,
-            create: Object.fromEntries(
-              mails.map((mail, i) => [
-                `b${i}`,
-                { data: [{ "data:asBase64": base64(mail.raw) }], type: "message/rfc822" },
-              ]),
-            ),
-          },
-          "u",
-        ],
-      ],
-      MAIL,
-    )) as [[string, Response, string]];
-    const blobs = (uploaded.created ?? {}) as Record<string, { id: string }>;
-    const notUploaded = (uploaded.notCreated ?? {}) as Record<string, { type: string }>;
-    const deferred = mails.flatMap((_, i) =>
-      notUploaded[`b${i}`]?.type === "overQuota" ? [i] : [],
-    );
-    const ready = mails.flatMap((mail, i) => {
-      const blob = blobs[`b${i}`];
-      return blob ? [[`e${i}`, importArgs(mail, blob.id)] as const] : [];
-    });
-    const [[, result]] = ready.length
-      ? ((await request(
-          [["Email/import", { accountId, emails: Object.fromEntries(ready) }, "i"]],
-          MAIL,
-        )) as [[string, Response, string]])
-      : [["", {} as Response, ""]];
-    const created = (result.created ?? {}) as Record<string, { id: string }>;
-    return {
-      imported: Object.keys(created).length,
-      failed: [
-        ...Object.entries(notUploaded)
-          .filter(([, error]) => error.type !== "overQuota")
-          .map(([, error]) => (error as { description?: string }).description ?? error.type),
-        ...failures(result, "notCreated"),
-      ],
-      ids: mails.map((_, i) => created[`e${i}`]?.id ?? null),
-      deferred,
-    };
+    return importBatch(request, accountId, mails);
   };
 
   /** Parses files (vCard or iCalendar) in Stalwart; per file the parsed objects. */

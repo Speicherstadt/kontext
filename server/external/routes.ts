@@ -8,7 +8,7 @@ import { z } from "zod";
 import type { Sealer } from "../crypto";
 import { attemptOf, createLoginFailures, type FailureLimit } from "../failures";
 import { NOT_ON_INTERNET } from "../internet-host";
-import { openImap } from "../migration/imap-source";
+import { type ImapSource, type OpenFailure, openImap } from "../migration/imap-source";
 import type { SessionInfo } from "../session-info";
 import type { Fetcher } from "./fetcher";
 import { type FolderStates, fetchedFolders } from "./folders";
@@ -82,6 +82,29 @@ type Servers = { imap: { host: string; port: number }; smtp: { host: string; por
  */
 type Checked = { problem: string; refused?: boolean } | { problem: null; states: FolderStates };
 
+/** Why the incoming server did not let the person in, in words. */
+const incomingProblem = (error: OpenFailure): Checked => ({
+  refused: error.reason === "login",
+  problem:
+    error.reason === "login"
+      ? "Anmeldung abgelehnt: Adresse oder (App-)Passwort stimmen nicht, oder IMAP ist beim Anbieter nicht eingeschaltet."
+      : error.reason === "outside"
+        ? NOT_ON_INTERNET
+        : `Der Posteingangsserver antwortet nicht (${error.message}).`,
+});
+
+/** The folders to fetch as they are now: a fresh start takes only what arrives after it. */
+const statesNow = async (source: ImapSource, allFolders: boolean): Promise<FolderStates> => {
+  const listed = allFolders ? await source.folders() : [];
+  const states: FolderStates = {};
+  // The target does not change which folders are fetched, only where they land.
+  for (const { path } of fetchedFolders(listed, allFolders, "inbox")) {
+    const now = await source.newUids(path, 0);
+    states[path] = { uidValidity: now.uidValidity, lastUid: now.uids.at(-1) ?? 0 };
+  }
+  return states;
+};
+
 export const createExternalRoutes = ({
   store,
   fetcher,
@@ -123,26 +146,10 @@ export const createExternalRoutes = ({
     // Only servers on the internet (openImap and smtp check it): the form must not reach Stalwart
     // or anything else inside.
     const opened = await openImap(servers.imap, { user: login, password }, allowPlain);
-    if (!opened.ok) {
-      return {
-        refused: opened.error.reason === "login",
-        problem:
-          opened.error.reason === "login"
-            ? "Anmeldung abgelehnt: Adresse oder (App-)Passwort stimmen nicht, oder IMAP ist beim Anbieter nicht eingeschaltet."
-            : opened.error.reason === "outside"
-              ? NOT_ON_INTERNET
-              : `Der Posteingangsserver antwortet nicht (${opened.error.message}).`,
-      };
-    }
-    const states: FolderStates = {};
+    if (!opened.ok) return incomingProblem(opened.error);
+    let states: FolderStates;
     try {
-      const source = opened.value;
-      const listed = allFolders ? await source.folders() : [];
-      // The target does not change which folders are fetched, only where they land.
-      for (const { path } of fetchedFolders(listed, allFolders, "inbox")) {
-        const now = await source.newUids(path, 0);
-        states[path] = { uidValidity: now.uidValidity, lastUid: now.uids.at(-1) ?? 0 };
-      }
+      states = await statesNow(opened.value, allFolders);
     } finally {
       await opened.value.close();
     }

@@ -2,7 +2,7 @@
 import { desc, eq } from "drizzle-orm";
 import type { Db } from "../db";
 import * as schema from "../db/schema";
-import { uploadQuotaNotice } from "./importer";
+import { uploadQuotaNotice } from "./upload-quota";
 
 /** How often an active move runs (sync-runner.ts). */
 export const SYNC_EVERY_MS = 15 * 60 * 1000;

@@ -8,9 +8,10 @@
 import type { Sealer } from "../crypto";
 import { syncFolder } from "../migration/folder-sync";
 import { type ImapSource, imapErrorText, type MailHead, openImap } from "../migration/imap-source";
-import { type Folder, type Importer, uploadQuotaNotice } from "../migration/importer";
+import type { Folder, Importer } from "../migration/importer";
 import { folderResolver } from "../migration/resolve";
 import type { FolderState } from "../migration/syncs";
+import { uploadQuotaNotice } from "../migration/upload-quota";
 import { earliest, type FetchedFolder, fetchedFolders } from "./folders";
 import type { ExternalAccount, ExternalStore } from "./store";
 
@@ -66,6 +67,65 @@ export const isDue = (account: ExternalAccount, now: number): boolean =>
   account.status === "active" &&
   (!account.lastRunAt || now - account.lastRunAt.getTime() >= FETCH_EVERY_MS);
 
+type Places = Pick<FetcherDeps, "importer" | "store">;
+
+/** The account's own folder, named after the address (made once). */
+const addressFolder = async (
+  { importer, store }: Places,
+  account: ExternalAccount,
+  folders: Folder[],
+): Promise<string> => {
+  const kept = folders.find((folder) => folder.id === account.folderId);
+  if (kept) return kept.id;
+  const named = folders.find((f) => f.name === account.email && f.parentId === null);
+  const id = named?.id ?? (await importer.createFolder(account.accountId, account.email, null));
+  await store.update(account.id, { folderId: id });
+  return id;
+};
+
+/** Where the mails go: the person's own folders, or below the account's own folder. */
+const resolverOf = async (places: Places, account: ExternalAccount) => {
+  const { importer } = places;
+  const folders = await importer.folders(account.accountId);
+  if (account.target === "inbox") {
+    if (!folders.some((folder) => folder.role === "inbox"))
+      throw new Error("Das Konto hat keinen Posteingang.");
+    return folderResolver(importer, account.accountId, folders);
+  }
+  const root = await addressFolder(places, account, folders);
+  return folderResolver(importer, account.accountId, folders, root);
+};
+
+type Pending = FetchedFolder & { since: Date | null };
+
+/**
+ * The folders with new mail, each with how far back to look for duplicates; a folder the
+ * provider refuses goes into `skipped` with its answer, the others are fetched anyway.
+ */
+const pendingOf = async (
+  source: ImapSource,
+  account: ExternalAccount,
+  skipped: string[],
+  now: Date,
+): Promise<Pending[]> => {
+  const listed = account.allFolders ? await source.folders() : [];
+  const pending: Pending[] = [];
+  for (const folder of fetchedFolders(listed, account.allFolders, account.target)) {
+    try {
+      const previous = account.state[folder.path];
+      const peek = await source.newUids(folder.path, previous?.lastUid ?? 0);
+      const incremental = previous?.uidValidity === peek.uidValidity;
+      if (incremental && !peek.uids.length) continue;
+      const heads = incremental ? await source.heads(folder.path, peek.uids) : [];
+      const since = checkSince(previous, peek.uidValidity, heads, now);
+      pending.push({ ...folder, since });
+    } catch (error) {
+      skipped.push(folderProblem(folder.path, error));
+    }
+  }
+  return pending;
+};
+
 export const createFetcher = ({
   store,
   importer,
@@ -73,57 +133,6 @@ export const createFetcher = ({
   allowPlain = false,
   now = Date.now,
 }: FetcherDeps) => {
-  /** The account's own folder, named after the address (made once). */
-  const addressFolder = async (account: ExternalAccount, folders: Folder[]): Promise<string> => {
-    const kept = folders.find((folder) => folder.id === account.folderId);
-    if (kept) return kept.id;
-    const named = folders.find((f) => f.name === account.email && f.parentId === null);
-    const id = named?.id ?? (await importer.createFolder(account.accountId, account.email, null));
-    await store.update(account.id, { folderId: id });
-    return id;
-  };
-
-  /** Where the mails go: the person's own folders, or below the account's own folder. */
-  const resolverOf = async (account: ExternalAccount) => {
-    const folders = await importer.folders(account.accountId);
-    if (account.target === "inbox") {
-      if (!folders.some((folder) => folder.role === "inbox"))
-        throw new Error("Das Konto hat keinen Posteingang.");
-      return folderResolver(importer, account.accountId, folders);
-    }
-    const root = await addressFolder(account, folders);
-    return folderResolver(importer, account.accountId, folders, root);
-  };
-
-  type Pending = FetchedFolder & { since: Date | null };
-
-  /**
-   * The folders with new mail, each with how far back to look for duplicates; a folder the
-   * provider refuses goes into `skipped` with its answer, the others are fetched anyway.
-   */
-  const pendingOf = async (
-    source: ImapSource,
-    account: ExternalAccount,
-    skipped: string[],
-  ): Promise<Pending[]> => {
-    const listed = account.allFolders ? await source.folders() : [];
-    const pending: Pending[] = [];
-    for (const folder of fetchedFolders(listed, account.allFolders, account.target)) {
-      try {
-        const previous = account.state[folder.path];
-        const peek = await source.newUids(folder.path, previous?.lastUid ?? 0);
-        const incremental = previous?.uidValidity === peek.uidValidity;
-        if (incremental && !peek.uids.length) continue;
-        const heads = incremental ? await source.heads(folder.path, peek.uids) : [];
-        const since = checkSince(previous, peek.uidValidity, heads, new Date(now()));
-        pending.push({ ...folder, since });
-      } catch (error) {
-        skipped.push(folderProblem(folder.path, error));
-      }
-    }
-    return pending;
-  };
-
   type RunOutcome = { result: "login-failed" | "quota" | null; skipped: string[] };
 
   /**
@@ -143,11 +152,11 @@ export const createFetcher = ({
     }
     const source = opened.value;
     try {
-      const pending = await pendingOf(source, account, skipped);
+      const pending = await pendingOf(source, account, skipped, new Date(now()));
       if (!pending.length) return { result: null, skipped };
       const since = earliest(pending.map((folder) => folder.since));
       const known = await importer.knownMessageIds(account.accountId, since ?? undefined);
-      const resolve = await resolverOf(account);
+      const resolve = await resolverOf({ importer, store }, account);
       const states = { ...account.state };
       const counts = { ...account.counts };
       let stopped = false;

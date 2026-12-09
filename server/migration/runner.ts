@@ -8,7 +8,8 @@ import { mkdir, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { mailFacts } from "./eml";
 import { targetFolder } from "./folders";
-import { type Importer, INLINE_LIMIT, type MailToImport, uploadQuotaNotice } from "./importer";
+import { type Importer, INLINE_LIMIT, type MailToImport } from "./importer";
+import { importOrStop, uploadQuotaNotice } from "./upload-quota";
 
 /** A file import does not resume: it is started again, mails already there are skipped. */
 const IMPORT_QUOTA_NOTICE = uploadQuotaNotice(
@@ -62,8 +63,7 @@ export const createRunner = ({ jobs, importer, workDir, extract = extractPst }: 
     let bytes = 0;
     const flush = async () => {
       if (!batch.length) return;
-      const outcome = await importer.importMails(job.accountId, batch);
-      if (outcome.deferred.length) throw new Error(IMPORT_QUOTA_NOTICE);
+      const outcome = await importOrStop(importer, job.accountId, batch, IMPORT_QUOTA_NOTICE);
       progress.mails.imported += outcome.imported;
       progress.mails.failed += batch.length - outcome.imported;
       batch = [];
