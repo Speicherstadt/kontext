@@ -6,7 +6,6 @@
  * and Ctrl-, Shift- or middle-click all arrive as `click` or `auxclick`, which stops the link. A
  * right-click or the context-menu key opens Kontext's own menu for the link (link-menu.tsx).
  */
-import { AlertTriangle } from "lucide-react";
 import { type RefObject, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { isMenuRequest, menuPlace } from "@/components/ui/context-menu";
@@ -15,6 +14,7 @@ import { linkWarningStyle } from "@/lib/html";
 import { inspectLink, LINK_WARNING, type LinkTarget, type LinkWarning } from "@/lib/link-check";
 import { m } from "@/paraglide/messages";
 import type { LinkMenuState } from "./link-menu";
+import type { Hovered } from "./link-status";
 
 /** Links in HTML and in SVG, whose `<a>` may carry its target in `xlink:href` (SVG 1.1). */
 const LINKS = "a[*|href], area[href]";
@@ -132,7 +132,7 @@ export const watchMenu = (
 /** Watches the links of the frame's document: what to show in the status line, what to ask. */
 const watchLinks = (
   document: Document,
-  show: (target: LinkTarget | null) => void,
+  show: (link: Element | null, target: LinkTarget | null) => void,
   ask: (pending: Pending) => void,
   style: Style,
 ) => {
@@ -144,20 +144,26 @@ const watchLinks = (
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mark);
   else mark();
+  // Leaving a link under the pointer brings back the one with the keyboard's focus: scrolling
+  // moves the page under a resting pointer, which then passes over the mail's text.
+  const focused = () => {
+    const active = document.activeElement;
+    return active?.matches(LINKS) && active.matches(":focus-visible") ? active : null;
+  };
+  const showLink = (link: Element | null) => show(link, link && targetOf(link));
   // A finger has no hover; a tap on a link would leave the line standing.
   document.addEventListener("pointerover", (event) => {
     if (event.pointerType === "touch") return;
-    const link = linkOf(event);
-    show(link ? targetOf(link) : null);
+    showLink(linkOf(event) ?? focused());
   });
   document.addEventListener("pointerout", (event) => {
-    if (!event.relatedTarget) show(null);
+    if (!event.relatedTarget) showLink(focused());
   });
   document.addEventListener("focusin", (event) => {
     const link = linkOf(event);
-    if (link?.matches(":focus-visible")) show(targetOf(link));
+    if (link?.matches(":focus-visible")) showLink(link);
   });
-  document.addEventListener("focusout", () => show(null));
+  document.addEventListener("focusout", () => show(null, null));
   const stop = (event: MouseEvent) => {
     // auxclick also comes for the right button, which opens the menu, not the link.
     if (event.type === "auxclick" && event.button !== 1) return;
@@ -172,9 +178,6 @@ const watchLinks = (
   // Dragged into the tab bar, a link would open without a click.
   document.addEventListener("dragstart", stop);
 };
-
-/** What the status line shows, and where: below the frame's left edge, no wider than it. */
-export type Hovered = { target: LinkTarget; left: number; width: number };
 
 /** The frame's documents already watched; every new `srcDoc` brings a new one. */
 const watched = new WeakSet<Document>();
@@ -201,9 +204,24 @@ export const useLinkGuard = (
       watched.add(document);
       setHovered(null);
       setMenu(null);
-      const show = (target: LinkTarget | null) => {
-        const { left, width } = element.getBoundingClientRect();
-        setHovered(target && { target, left, width });
+      const show = (link: Element | null, target: LinkTarget | null) => {
+        const { left, top, width } = element.getBoundingClientRect();
+        const box = link?.getBoundingClientRect();
+        setHovered(
+          target && box
+            ? {
+                target,
+                left,
+                width,
+                link: {
+                  left: left + box.left,
+                  top: top + box.top,
+                  right: left + box.right,
+                  bottom: top + box.bottom,
+                },
+              }
+            : null,
+        );
       };
       watchLinks(document, show, setPending, linkWarningStyle(dark));
       watchMenu(document, element, setMenu);
@@ -232,52 +250,6 @@ export const useLinkGuard = (
     menu,
     closeMenu: () => setMenu(null),
   };
-};
-
-/**
- * The host as it stands out in the status line and atop the link's menu: red when suspicious, and
- * a host too long for its room keeps its end, where the domain is.
- */
-export const LinkHost = ({
-  target,
-  className = "",
-}: {
-  target: LinkTarget;
-  className?: string;
-}) => (
-  <span
-    dir="rtl"
-    className={`min-w-0 truncate font-semibold ${target.warning ? "text-danger" : "text-fg"} ${className}`}
-  >
-    <bdi dir="ltr">{target.host}</bdi>
-  </span>
-);
-
-/**
- * At the bottom of the window, under the mail, like a browser's status bubble: under the frame's
- * end it would cover a short mail's last line. The host never gives way: path and scheme shrink
- * first, and a host too long for the line keeps its end, where the domain is (as Chromium's
- * `ElideUrl` does). Seen, not read out: a suspicious link says so itself (`aria-description`).
- */
-export const LinkStatus = ({ hovered }: { hovered: Hovered | null }) => {
-  if (!hovered) return null;
-  const { before, after, warning } = hovered.target;
-  return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none fixed bottom-[calc(8px+env(safe-area-inset-bottom))] z-30 flex items-center overflow-hidden rounded-md border border-border bg-bg px-2 py-1 font-mono text-[12px] whitespace-nowrap text-muted shadow-sm"
-      style={{ left: hovered.left, maxWidth: hovered.width }}
-    >
-      {warning ? <AlertTriangle size={12} className="mr-1 shrink-0 text-danger" /> : null}
-      <span className="min-w-0 truncate">{before}</span>
-      <LinkHost
-        target={hovered.target}
-        // Beside the warning sign (12px and its 4px margin) the host has that much less room.
-        className={`shrink-0 ${warning ? "max-w-[calc(100%-16px)]" : "max-w-full"}`}
-      />
-      <span className="min-w-0 shrink-[100] truncate">{after}</span>
-    </div>
-  );
 };
 
 const reason = (warning: LinkWarning): string => {

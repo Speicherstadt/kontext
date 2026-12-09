@@ -12,6 +12,11 @@ Regel kommt im selben Pull Request hierher wie die Änderung, die sie braucht.
   Keine Verläufe.
 - **Eine Hauptaktion je Ansicht** (`primary`); sekundäre Aktionen sind `outline`, `ghost` oder `subtle`, Löschen ist
   `danger`.
+- **Maßstab shadcn/ui (new-york-v4):** Die Höhen der Bausteine (`md` 36 px, `sm` 32 px, Icon-Buttons 36/32 px)
+  folgen shadcn/ui; ein neuer Baustein nimmt dort seine Maße, wo diese Datei nichts anderes sagt. Bewusst eigen sind
+  Geist, die Zinc-Töne, `rounded-lg`, keine Schatten an Buttons und Feldern, die Varianten (`danger` als rote Schrift
+  auf Rahmen statt gefüllt), `sm` mit 13 px, `lg` 44 px mit 16 px, `iconLg` 44 px, Icons mit 1,25 px Strich, der
+  Fokusring (2 px in `--fg` mit Abstand) und „Abbrechen“ als `ghost`. Eine neue Abweichung kommt mit Grund hierher.
 - **Geprüfte Skalen:** Schriftgrößen, Icon-Größen, 4-px-Raster, Satzschreibung und Bewegungsregeln prüft
   `src/design-rules.test.ts` automatisiert.
 
@@ -61,14 +66,20 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   `class-variance-authority`: `Button` (`primary`, `outline`, `ghost`, `subtle`, `danger`; Größen `sm`, `md`, `lg`,
   `icon`, `iconSm`, `iconLg`), `Dialog` + `DialogActions`, `Menu`, `Select`, `Checkbox`, `Switch`, `Input`, `DateInput`,
   `TimeInput`, `Tooltip`, `Toast`, `Kbd`, `Avatar`.
+- **Höhen der Bedienelemente:** Buttons und Felder derselben Größe sind gleich hoch und gleich groß beschriftet (auf
+  iOS haben Felder 16 px, siehe „Handy“): `md` 36 px (`h-9`) mit 14 px für `Button`, `Input`, `Select`, `DateInput`
+  und `TimeInput`, `sm` 32 px (`h-8`) mit 13 px für `Button` und `Select`. Ein Auslöser, der ein Feld öffnet (z. B.
+  „+ Aufgabe“ im Board), ist so hoch wie das Feld, damit nichts springt. `src/design-rules.test.ts` prüft, dass `md`
+  bei allen fünf übereinstimmt und dass nichts mit `h-9` in 13 px beschriftet ist.
 - **Menüs (`src/components/ui/menu.tsx`):** nicht modal (`MenuRoot`): Ein modales Menü versteckt die Seite per
   `aria-hidden`, deren Links aber fokussierbar bleiben (axe: `aria-hidden-focus`). `Escape` schließt es und gibt den
   Fokus an den Knopf zurück. Ein Klick oder Tipp daneben schließt es nur: Der Klick erreicht nicht, was dort liegt (am
   Handy öffnet keine Mail). Was schon auf das Drücken reagiert, wirkt weiter, etwa ein anderer Menüknopf; ein
   Rechtsklick auf die nächste Zeile öffnet deren Menü.
 - **Dialoge (`src/components/ui/dialog.tsx`):** zentriert auf dem Desktop, Bottom-Sheet über der Tastatur auf dem Handy.
-  `DialogActions` setzt die Hauptaktion ganz rechts, Abbrechen links daneben, zerstörerische Aktionen über `leading`
-  ganz links. Fokus kehrt auch bei URL-geöffneten Dialogen zum Auslöser zurück; `Escape` schließt bei offener
+  `DialogActions` setzt die Hauptaktion ganz rechts, Abbrechen links daneben (`ghost`; ist Abbrechen der sichere Ausweg
+  einer Warnung wie bei Link-Warnung und riskantem Anhang, ist es selbst die Hauptaktion), zerstörerische Aktionen über
+  `leading` ganz links. Fokus kehrt auch bei URL-geöffneten Dialogen zum Auslöser zurück; `Escape` schließt bei offener
   Combobox-Liste zuerst die Liste.
 - **Tooltips & Kürzel:** `Button` zeigt `title` über die eigene `Tooltip`-Komponente statt Browser-Tooltip, optional mit
   Tastenkürzel (`shortcut`). Kürzel-Hilfe über `ShortcutsDialog`.
