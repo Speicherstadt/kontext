@@ -20,6 +20,19 @@ export const MAX_MAIL_BYTES = 50 * 1024 * 1024;
  * Why a connection failed: the login (wrong or revoked app password), the server, or a server
  * that is not on the internet.
  */
+/**
+ * An IMAP error in words, with the server's own answer where there is one: imapflow says only
+ * "Command failed" and keeps the answer apart (`responseStatus`, `responseText`).
+ */
+export const imapErrorText = (error: unknown): string => {
+  const { responseStatus, responseText } = (error ?? {}) as {
+    responseStatus?: string;
+    responseText?: string;
+  };
+  const answer = [responseStatus, responseText].filter(Boolean).join(" ");
+  return answer ? `${errorText(error)} (${answer})` : errorText(error);
+};
+
 export type OpenFailure = { reason: "login" | "server" | "outside"; message: string };
 
 export type MailHead = {
@@ -64,7 +77,7 @@ export const openImap = async (
       ok: false,
       error: {
         reason: refused ? "login" : "server",
-        message: refused ? "Anmeldung abgelehnt" : errorText(error),
+        message: refused ? "Anmeldung abgelehnt" : imapErrorText(error),
       },
     };
   }

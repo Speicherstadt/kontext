@@ -12,6 +12,8 @@ const provider = vi.hoisted(() => ({
   folders: [] as ImapFolder[],
   mails: {} as Record<string, FakeMail[]>,
   listed: 0,
+  /** Folders the provider refuses to open, as imapflow reports it. */
+  refused: new Set<string>(),
 }));
 
 vi.mock("../migration/imap-source", async (original) => ({
@@ -23,10 +25,17 @@ vi.mock("../migration/imap-source", async (original) => ({
         provider.listed++;
         return provider.folders;
       },
-      newUids: async (path: string, after: number) => ({
-        uidValidity: "1",
-        uids: (provider.mails[path] ?? []).map((mail) => mail.uid).filter((uid) => uid > after),
-      }),
+      newUids: async (path: string, after: number) => {
+        if (provider.refused.has(path))
+          throw Object.assign(new Error("Command failed"), {
+            responseStatus: "NO",
+            responseText: "[NONEXISTENT] Unknown Mailbox",
+          });
+        return {
+          uidValidity: "1",
+          uids: (provider.mails[path] ?? []).map((mail) => mail.uid).filter((uid) => uid > after),
+        };
+      },
       heads: async (path: string, uids: number[]) =>
         (provider.mails[path] ?? [])
           .filter((mail) => uids.includes(mail.uid))
@@ -172,6 +181,25 @@ describe("fetching all folders", () => {
       INBOX: { uidValidity: "1", lastUid: 2 },
       "[Gmail]/Gesendet": { uidValidity: "1", lastUid: 4 },
     });
+  });
+
+  it("leaves out a folder the provider refuses, names it with its answer, fetches the rest", async () => {
+    provider.refused = new Set(["Kunden"]);
+    try {
+      const { imported, account } = await fetchOnce({
+        allFolders: true,
+        state: { INBOX: { uidValidity: "1", lastUid: 1 } },
+      });
+
+      expect(imported.map((mail) => mail.mailboxId)).toEqual(["inbox", "sent"]);
+      expect(account().status).toBe("active");
+      expect(account().lastError).toBe(
+        "Ordner „Kunden“ übersprungen: Command failed (NO [NONEXISTENT] Unknown Mailbox).",
+      );
+      expect(account().state.Kunden).toBeUndefined();
+    } finally {
+      provider.refused = new Set();
+    }
   });
 
   it("fetches only the inbox, without listing folders, unless asked for all", async () => {

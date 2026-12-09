@@ -7,7 +7,7 @@
  */
 import type { Sealer } from "../crypto";
 import { syncFolder } from "../migration/folder-sync";
-import { type ImapSource, type MailHead, openImap } from "../migration/imap-source";
+import { type ImapSource, imapErrorText, type MailHead, openImap } from "../migration/imap-source";
 import { type Folder, type Importer, UPLOAD_QUOTA_REACHED } from "../migration/importer";
 import { folderResolver } from "../migration/resolve";
 import type { FolderState } from "../migration/syncs";
@@ -32,6 +32,10 @@ export type FetcherDeps = {
 };
 
 const DAY_MS = 86_400_000;
+
+/** A folder left out of a run, for the person: which one and the provider's answer. */
+export const folderProblem = (path: string, error: unknown): string =>
+  `Ordner „${path}“ übersprungen: ${imapErrorText(error)}.`;
 
 /**
  * How far back to look for mails the account already has (against duplicates): for new mail only
@@ -89,27 +93,41 @@ export const createFetcher = ({
 
   type Pending = FetchedFolder & { since: Date | null };
 
-  /** The folders with new mail, each with how far back to look for duplicates. */
-  const pendingOf = async (source: ImapSource, account: ExternalAccount): Promise<Pending[]> => {
+  /**
+   * The folders with new mail, each with how far back to look for duplicates; a folder the
+   * provider refuses goes into `skipped` with its answer, the others are fetched anyway.
+   */
+  const pendingOf = async (
+    source: ImapSource,
+    account: ExternalAccount,
+    skipped: string[],
+  ): Promise<Pending[]> => {
     const listed = account.allFolders ? await source.folders() : [];
     const pending: Pending[] = [];
     for (const folder of fetchedFolders(listed, account.allFolders, account.target)) {
-      const previous = account.state[folder.path];
-      const peek = await source.newUids(folder.path, previous?.lastUid ?? 0);
-      const incremental = previous?.uidValidity === peek.uidValidity;
-      if (incremental && !peek.uids.length) continue;
-      const heads = incremental ? await source.heads(folder.path, peek.uids) : [];
-      const since = checkSince(previous, peek.uidValidity, heads, new Date(now()));
-      pending.push({ ...folder, since });
+      try {
+        const previous = account.state[folder.path];
+        const peek = await source.newUids(folder.path, previous?.lastUid ?? 0);
+        const incremental = previous?.uidValidity === peek.uidValidity;
+        if (incremental && !peek.uids.length) continue;
+        const heads = incremental ? await source.heads(folder.path, peek.uids) : [];
+        const since = checkSince(previous, peek.uidValidity, heads, new Date(now()));
+        pending.push({ ...folder, since });
+      } catch (error) {
+        skipped.push(folderProblem(folder.path, error));
+      }
     }
     return pending;
   };
 
+  type RunOutcome = { result: "login-failed" | "quota" | null; skipped: string[] };
+
   /**
-   * One run; null, "login-failed" when the provider refused the password, or "quota" when it
-   * stopped at Stalwart's upload quota (the rest follows in the next runs).
+   * One run: "login-failed" when the provider refused the password, "quota" when it stopped at
+   * Stalwart's upload quota (the rest follows in the next runs); the folders left out and why.
    */
-  const fetchOne = async (account: ExternalAccount): Promise<"login-failed" | "quota" | null> => {
+  const fetchOne = async (account: ExternalAccount): Promise<RunOutcome> => {
+    const skipped: string[] = [];
     const opened = await openImap(
       { host: account.imapHost, port: account.imapPort },
       { user: account.login, password: await sealer.open(account.secret) },
@@ -117,12 +135,12 @@ export const createFetcher = ({
     );
     if (!opened.ok) {
       if (opened.error.reason !== "login") throw new Error(opened.error.message);
-      return "login-failed";
+      return { result: "login-failed", skipped };
     }
     const source = opened.value;
     try {
-      const pending = await pendingOf(source, account);
-      if (!pending.length) return null;
+      const pending = await pendingOf(source, account, skipped);
+      if (!pending.length) return { result: null, skipped };
       const since = earliest(pending.map((folder) => folder.since));
       const known = await importer.knownMessageIds(account.accountId, since ?? undefined);
       const resolve = await resolverOf(account);
@@ -130,26 +148,31 @@ export const createFetcher = ({
       const counts = { ...account.counts };
       let stopped = false;
       for (const folder of pending) {
-        const synced = await syncFolder({
-          importer,
-          source,
-          accountId: account.accountId,
-          path: folder.path,
-          mailboxId: await resolve(folder.target),
-          known,
-          counts,
-          previous: account.state[folder.path],
-          save: async (state) => {
-            states[folder.path] = state;
-            await store.update(account.id, { state: states, counts });
-          },
-        });
-        states[folder.path] = synced.state;
-        stopped = synced.stopped;
+        try {
+          const synced = await syncFolder({
+            importer,
+            source,
+            accountId: account.accountId,
+            path: folder.path,
+            mailboxId: await resolve(folder.target),
+            known,
+            counts,
+            previous: account.state[folder.path],
+            save: async (state) => {
+              states[folder.path] = state;
+              await store.update(account.id, { state: states, counts });
+            },
+          });
+          states[folder.path] = synced.state;
+          stopped = synced.stopped;
+        } catch (error) {
+          // What came over before the error is saved page by page; the folder tries again next run.
+          skipped.push(folderProblem(folder.path, error));
+        }
         if (stopped) break;
       }
       await store.update(account.id, { state: states, counts });
-      return stopped ? "quota" : null;
+      return { result: stopped ? "quota" : null, skipped };
     } finally {
       await source.close();
     }
@@ -160,17 +183,18 @@ export const createFetcher = ({
     if (account?.status !== "active") return;
     await store.update(id, { status: "running", lastError: null });
     try {
-      const outcome = await fetchOne(account);
+      const { result, skipped } = await fetchOne(account);
+      const notes = [...(result ? [RUN_NOTICE[result]] : []), ...skipped];
       await store.update(id, {
-        status: outcome === "login-failed" ? "login-failed" : "active",
+        status: result === "login-failed" ? "login-failed" : "active",
         lastRunAt: new Date(now()),
-        lastError: outcome ? RUN_NOTICE[outcome] : null,
+        lastError: notes.length ? notes.join(" ") : null,
       });
     } catch (error) {
       await store.update(id, {
         status: "active",
         lastRunAt: new Date(now()),
-        lastError: (error as Error).message,
+        lastError: imapErrorText(error),
       });
     }
   };

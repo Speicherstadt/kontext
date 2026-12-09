@@ -7,7 +7,7 @@
 import type { Sealer } from "../crypto";
 import { syncFolder } from "./folder-sync";
 import { folderOrder, imapTarget } from "./imap-folders";
-import { openImap } from "./imap-source";
+import { imapErrorText, openImap } from "./imap-source";
 import { type Importer, UPLOAD_QUOTA_REACHED } from "./importer";
 import type { Graph } from "./m365/graph";
 import { runM365 } from "./m365/sync";
@@ -126,7 +126,7 @@ export const createSyncRunner = ({
         status: "active",
         counts,
         lastRunAt: new Date(),
-        lastError: (error as Error).message,
+        lastError: imapErrorText(error),
       });
     }
   };
