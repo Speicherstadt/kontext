@@ -80,6 +80,30 @@ describe("statesOf", () => {
   });
 });
 
+describe("statesOf with folders named like a state's fields", () => {
+  it("keeps per-folder states when a folder is called lastUid or uidValidity", () => {
+    const stored = {
+      INBOX: { uidValidity: "1", lastUid: 10 },
+      lastUid: { uidValidity: "2", lastUid: 5 },
+      uidValidity: { uidValidity: "3", lastUid: 7 },
+    };
+    expect(statesOf(JSON.parse(JSON.stringify(stored)))).toEqual(stored);
+  });
+
+  it("keeps a folder called __proto__ as a folder, also when its state is set", () => {
+    const states = statesOf(JSON.parse('{"__proto__":{"uidValidity":"4","lastUid":9}}'));
+    expect(states["__proto__"]).toEqual({ uidValidity: "4", lastUid: 9 });
+    states["__proto__"] = { uidValidity: "4", lastUid: 12 };
+    expect(JSON.parse(JSON.stringify(states))).toEqual(
+      JSON.parse('{"__proto__":{"uidValidity":"4","lastUid":12}}'),
+    );
+    expect(Object.keys(statesOf({}))).toEqual([]);
+    const fresh = statesOf({});
+    fresh["__proto__"] = { uidValidity: "1", lastUid: 1 };
+    expect(Object.keys(fresh)).toEqual(["__proto__"]);
+  });
+});
+
 describe("earliest", () => {
   it("looks back as far as the folder that needs it most", () => {
     const a = new Date("2026-10-23T00:00:00Z");
