@@ -224,9 +224,20 @@ const MailContent = ({
   const smimeWrapped =
     smime === "encrypted" ||
     (smime === "signed" && !/multipart\/signed/i.test(email.contentType ?? ""));
-  if (pgp === "encrypted") return <EncryptedMail accountId={accountId} email={email} />;
+  // Stalwart writes Authentication-Results only for mail from the internet (sender-check.ts), on
+  // the outside, also of a mail it encrypts at rest; headers inside count not.
+  const fromOutside = Boolean(email.authenticationResults?.[0]);
+  if (pgp === "encrypted")
+    return <EncryptedMail accountId={accountId} email={email} fromOutside={fromOutside} />;
   if (smimeWrapped)
-    return <SmimeMail accountId={accountId} email={email} encrypted={smime === "encrypted"} />;
+    return (
+      <SmimeMail
+        accountId={accountId}
+        email={email}
+        encrypted={smime === "encrypted"}
+        fromOutside={fromOutside}
+      />
+    );
   return (
     <>
       {pgp === "signed" ? <SignedNote accountId={accountId} email={email} /> : null}
@@ -236,8 +247,7 @@ const MailContent = ({
         accountId={accountId}
         parts={attachments}
         subject={email.subject}
-        // Stalwart writes Authentication-Results only for mail from the internet (sender-check.ts).
-        fromOutside={Boolean(email.authenticationResults?.[0])}
+        fromOutside={fromOutside}
       />
     </>
   );

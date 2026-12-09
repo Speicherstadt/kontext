@@ -397,8 +397,10 @@ IMAP and SMTP.
   over 25 MB and other archives (`.rar`, `.7z` …) are not opened and get no warning. Before the
   download Kontext asks once, with “Cancel” as the default; “Download all” asks once for all of
   them. Nothing is blocked: an installer from a supplier still arrives. Mails from colleagues get no
-  warning, and neither do attachments of encrypted or S/MIME-wrapped mails. Kontext scans for no
-  viruses; that is set up on the mail server. What Stalwart checks:
+  warning. Encrypted and S/MIME-wrapped mails from outside, also those Stalwart
+  [stores encrypted](encryption.md#auf-dem-server-verschlusselt-ablegen), are checked the same way
+  once opened; there a ZIP file of any size is looked into, as it is already in the browser.
+  Kontext scans for no viruses; that is set up on the mail server. What Stalwart checks:
   [Architecture → Attachments](architecture.md#riskante-anhange).
 
   ![Red line “Risky: Program with disguised extension” on the card of Rechnung.pdf.exe](screenshots/risky-attachment.png)
