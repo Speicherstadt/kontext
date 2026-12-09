@@ -6,6 +6,7 @@
 
 import type { EmailAddress } from "@/model/jmap";
 import { sameAddress } from "./addresses";
+import { withoutBidiControls } from "./bidi";
 import { isExternal } from "./external-hint";
 import { skeleton } from "./lookalike";
 
@@ -21,63 +22,6 @@ const INVISIBLE = /\p{Default_Ignorable_Code_Point}/gu;
  */
 const BLANK_FILLER = /[\u115F\u1160\u3164\uFFA0]/gu;
 
-/** Eine Einbettung, ein Override oder ein Isolat (UAX #9 X2–X5c), und ob es Text rückwärts zeichnet. */
-type Embedding = { isolate: boolean; reversed: boolean };
-
-/**
- * Was die Steuerzeichen öffnen: LRE, RLE, LRO, RLO (U+202A, U+202B, U+202D, U+202E), LRI, RLI, FSI
- * (U+2066–U+2068). Rückwärts zeichnet nur der RLO; die anderen heben ihn innen auf.
- */
-const OPENS = new Map<string, Embedding>([
-  ["\u202A", { isolate: false, reversed: false }],
-  ["\u202B", { isolate: false, reversed: false }],
-  ["\u202D", { isolate: false, reversed: false }],
-  ["\u202E", { isolate: false, reversed: true }],
-  ["\u2066", { isolate: true, reversed: false }],
-  ["\u2067", { isolate: true, reversed: false }],
-  ["\u2068", { isolate: true, reversed: false }],
-]);
-const PDF = "\u202C";
-const PDI = "\u2069";
-
-/**
- * Der Text mit seinen RLO-Spannen in gezeichneter Reihenfolge: „‹RLO›rebew sanoj“ als „jonas weber“.
- * Ein Stapel nach UAX #9 X1–X8: PDF schließt die innerste Einbettung, aber kein Isolat (X7), PDI das
- * innerste Isolat mit allem darin und ohne offenes Isolat nichts (X6a). Umgedreht wird jeder Lauf
- * von Zeichen, die innen unter einem RLO stehen; die Steuerzeichen fallen weg. Linear, den Text
- * wählt der Absender.
- */
-const drawnOrder = (text: string): string => {
-  const open: Embedding[] = [];
-  let isolates = 0;
-  const drawn: string[] = [];
-  let run: string[] = [];
-  const endRun = () => {
-    if (!run.length) return;
-    drawn.push(run.reverse().join(""));
-    run = [];
-  };
-  for (const char of text) {
-    const opens = OPENS.get(char);
-    if (opens) {
-      open.push(opens);
-      if (opens.isolate) isolates++;
-    } else if (char === PDF) {
-      if (open.length && !open.at(-1)?.isolate) open.pop();
-    } else if (char === PDI) {
-      if (!isolates) continue;
-      while (!open.pop()?.isolate);
-      isolates--;
-    } else if (open.at(-1)?.reversed) run.push(char);
-    else {
-      endRun();
-      drawn.push(char);
-    }
-  }
-  endRun();
-  return drawn.join("");
-};
-
 /** Zeichen, die keine Buchstaben, Ziffern oder Akzente sind. */
 const NOT_IN_WORD = /[^\p{L}\p{M}\p{N}]/gu;
 
@@ -89,11 +33,14 @@ const breakWord = (char: string): string =>
   /[\p{L}\p{N}]/u.test(char.normalize("NFKC")) ? " " : char;
 
 /**
- * Der Text, wie man ihn sieht: Zeichen in ihrer Grundform (NFKC: „＠“ als „@“), nach einem RLO in
- * gezeichneter Reihenfolge, Füllzeichen als Leerzeichen, andere unsichtbare Zeichen weg.
+ * Der Text, wie man ihn sieht: ohne Bidi-Steuerzeichen, die die App nicht zeichnet (lib/bidi.ts,
+ * `displayName`), Zeichen in ihrer Grundform (NFKC: „＠“ als „@“), Füllzeichen als Leerzeichen,
+ * andere unsichtbare Zeichen weg.
  */
 const visibleText = (text: string): string =>
-  drawnOrder(text.replace(NOT_IN_WORD, breakWord).normalize("NFKC"))
+  withoutBidiControls(text)
+    .replace(NOT_IN_WORD, breakWord)
+    .normalize("NFKC")
     .replace(BLANK_FILLER, " ")
     .replace(INVISIBLE, "");
 
