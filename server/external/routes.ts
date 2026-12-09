@@ -8,10 +8,15 @@ import { z } from "zod";
 import type { Sealer } from "../crypto";
 import { attemptOf, createLoginFailures, type FailureLimit } from "../failures";
 import { NOT_ON_INTERNET } from "../internet-host";
-import { type ImapSource, type OpenFailure, openImap } from "../migration/imap-source";
+import {
+  type ImapSource,
+  imapErrorText,
+  type OpenFailure,
+  openImap,
+} from "../migration/imap-source";
 import type { SessionInfo } from "../session-info";
 import type { Fetcher } from "./fetcher";
-import { type FolderStates, fetchedFolders } from "./folders";
+import { type FolderStates, fetchedFolders, INBOX } from "./folders";
 import { type MailProviderId, serversFor } from "./providers";
 import { sendThrough } from "./send";
 import type { Smtp } from "./smtp";
@@ -93,14 +98,27 @@ const incomingProblem = (error: OpenFailure): Checked => ({
         : `Der Posteingangsserver antwortet nicht (${error.message}).`,
 });
 
-/** The folders to fetch as they are now: a fresh start takes only what arrives after it. */
+/**
+ * The folders to fetch as they are now: a fresh start takes only what arrives after it. A folder
+ * the provider refuses gets no state: the fetcher skips it and names it with the provider's
+ * answer, and should it open later, it comes over as a new folder.
+ */
 const statesNow = async (source: ImapSource, allFolders: boolean): Promise<FolderStates> => {
   const listed = allFolders ? await source.folders() : [];
-  const states: FolderStates = {};
+  let states: FolderStates = {};
   // The target does not change which folders are fetched, only where they land.
   for (const { path } of fetchedFolders(listed, allFolders, "inbox")) {
-    const now = await source.newUids(path, 0);
-    states[path] = { uidValidity: now.uidValidity, lastUid: now.uids.at(-1) ?? 0 };
+    // Without the inbox nothing works: that one still stops the connecting.
+    const now = await source.newUids(path, 0).catch((error: unknown) => {
+      if (path === INBOX) throw error;
+      return null;
+    });
+    // A computed key, so that a folder called "__proto__" is a key like any other.
+    if (now)
+      states = {
+        ...states,
+        [path]: { uidValidity: now.uidValidity, lastUid: now.uids.at(-1) ?? 0 },
+      };
   }
   return states;
 };
@@ -150,6 +168,8 @@ export const createExternalRoutes = ({
     let states: FolderStates;
     try {
       states = await statesNow(opened.value, allFolders);
+    } catch (error) {
+      return { problem: `Der Posteingang lässt sich nicht öffnen: ${imapErrorText(error)}.` };
     } finally {
       await opened.value.close();
     }
