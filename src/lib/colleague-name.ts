@@ -21,9 +21,21 @@ const INVISIBLE = /\p{Default_Ignorable_Code_Point}/gu;
  */
 const BLANK_FILLER = /[\u115F\u1160\u3164\uFFA0]/gu;
 
-/** Der Text, wie man ihn sieht: Füllzeichen als Leerzeichen, andere unsichtbare Zeichen weg. */
+/**
+ * Was hinter einem Rechts-nach-links-Override (RLO, U+202E) bis zu seinem Ende (PDF U+202C oder PDI
+ * U+2069) steht, zeichnet der Browser rückwärts (UAX #9, X4 und X7): „‹RLO›rebew sanoj“ als „jonas weber“.
+ */
+const OVERRIDE = /\u202E([^\u202C\u2069]*)/gu;
+
+/**
+ * Der Text, wie man ihn sieht: nach einem RLO in gezeichneter Reihenfolge, Füllzeichen als
+ * Leerzeichen, andere unsichtbare Zeichen weg.
+ */
 const visibleText = (text: string): string =>
-  text.replace(BLANK_FILLER, " ").replace(INVISIBLE, "");
+  text
+    .replace(OVERRIDE, (_, run: string) => [...run.normalize("NFC")].reverse().join(""))
+    .replace(BLANK_FILLER, " ")
+    .replace(INVISIBLE, "");
 
 /** Gängige Titel und Anreden, die am Anfang eines Namens nicht zählen („Dipl.-Ing.“ sind zwei Wörter). */
 const TITLES = new Set(
