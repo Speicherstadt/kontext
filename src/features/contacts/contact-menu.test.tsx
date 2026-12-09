@@ -4,14 +4,15 @@ import { ContextMenu } from "@/components/ui/context-menu";
 import type { BookRef, Contact } from "@/contacts-core/queries";
 import { contactMenu } from "./contact-menu";
 
-// Die Mutationen des Servers: Löschen gelingt.
+// Die Mutationen des Servers: Löschen und Verschieben gelingen.
 const removed = vi.hoisted(() => vi.fn(async () => undefined));
+const moved = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock("@/contacts-core/queries", async (actual) => ({
   ...(await actual<object>()),
   useContactMutations: () => ({
     update: { mutateAsync: vi.fn() },
     removeMany: { mutateAsync: removed, isPending: false },
-    moveMany: { mutateAsync: vi.fn(), isPending: false },
+    moveMany: { mutateAsync: moved, isPending: false },
   }),
 }));
 vi.mock("@/auth/session", async () => {
@@ -41,6 +42,14 @@ const book = {
   mayWrite: true,
 } as BookRef;
 
+// Ein zweites Buch im selben Konto: Ziel für „Verschieben nach …“.
+const archive = {
+  ...book,
+  key: "a:b2",
+  name: "Archiv",
+  book: { id: "b2", name: "Archiv" },
+} as BookRef;
+
 const person = (id: string, name: string, more: Partial<Contact> = {}): Contact =>
   ({
     id,
@@ -62,15 +71,17 @@ const List = ({
   picked,
   onPickedDone = vi.fn(),
   onDeleted = vi.fn(),
+  books = [book],
 }: {
   picked: Contact[];
   onPickedDone?: () => void;
   onDeleted?: (keys: Set<string>) => void;
+  books?: BookRef[];
 }) => {
   const menuFor = contactMenu({
     picked,
     all: [ada, bea, cem],
-    books: [book],
+    books,
     ownAccount: "a",
     book: undefined,
     onPickedDone,
@@ -144,6 +155,29 @@ describe("a contact's menu", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "Löschen" }));
 
     await waitFor(() => expect(onDeleted).toHaveBeenCalledWith(new Set(["a/3"])));
+    expect(onPickedDone).not.toHaveBeenCalled();
+  });
+
+  // Wie nach „Verschieben“ in der Auswahlleiste (onMoved={onClear}): Die Auswahl ist erledigt.
+  it("moves the picked ones and ends the selection", async () => {
+    const onPickedDone = vi.fn();
+    render(<List picked={[ada, bea]} onPickedDone={onPickedDone} books={[book, archive]} />);
+    openOn("Bea Brandt");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Verschieben nach …" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Archiv" }));
+
+    await waitFor(() => expect(moved).toHaveBeenCalledWith({ cards: [ada, bea], book: archive }));
+    await waitFor(() => expect(onPickedDone).toHaveBeenCalled());
+  });
+
+  it("moves only the one off the selection and keeps the selection", async () => {
+    const onPickedDone = vi.fn();
+    render(<List picked={[ada, bea]} onPickedDone={onPickedDone} books={[book, archive]} />);
+    openOn("Cem Celik");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Verschieben nach …" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Archiv" }));
+
+    await waitFor(() => expect(moved).toHaveBeenCalledWith({ cards: [cem], book: archive }));
     expect(onPickedDone).not.toHaveBeenCalled();
   });
 });
