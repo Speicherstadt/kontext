@@ -96,7 +96,7 @@ const OneContactItems = ({
   );
 };
 
-export const ContactItems = ({
+const ContactItems = ({
   cards,
   all,
   books,
