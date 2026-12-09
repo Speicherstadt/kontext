@@ -1,6 +1,6 @@
 /**
  * Tasks as the app shows them: the views (mine, today, upcoming, done), groups by due date, the
- * order on the board, the quick entry ("Rückruf Hoffmann morgen") and a task from a mail. Pure;
+ * order on the board, the quick entry ("Rückruf Hoffmann !hoch morgen") and a task from a mail. Pure;
  * what a task is: server/model/tasks.ts. Days are "YYYY-MM-DD" in the company's time zone.
  */
 import type { EmailSummary } from "@/model/jmap";
@@ -239,14 +239,38 @@ const SHORT_DAYS = ["so", "mo", "di", "mi", "do", "fr", "sa"];
 
 const weekdayOf = (day: string) => new Date(`${day}T12:00:00Z`).getUTCDay();
 
+const PRIORITY_WORDS: Record<string, TaskPriority> = {
+  "!hoch": "high",
+  "!mittel": "medium",
+  "!niedrig": "low",
+};
+
 /**
- * "Rückruf Hoffmann morgen" → the title and the day: a last word "heute", "morgen",
- * "übermorgen", a weekday (the next one) or a date "30.10." / "30.10.2026".
+ * Takes the shortcuts "!hoch", "!mittel", "!niedrig" (any case) out of the text, wherever they
+ * stand; the last one wins. Without a shortcut, or if nothing else is left, the text stays as typed.
+ */
+const takePriority = (text: string): { rest: string; priority: TaskPriority | null } => {
+  const words = text.trim().split(/\s+/);
+  const kept = words.filter((word) => !(word.toLowerCase() in PRIORITY_WORDS));
+  if (kept.length === words.length || kept.length === 0) return { rest: text, priority: null };
+  const last = words.findLast((word) => word.toLowerCase() in PRIORITY_WORDS)!;
+  return { rest: kept.join(" "), priority: PRIORITY_WORDS[last.toLowerCase()]! };
+};
+
+/**
+ * "Rückruf Hoffmann !hoch morgen" → the title, the priority and the day: a shortcut "!hoch",
+ * "!mittel" or "!niedrig" anywhere, and a last word "heute", "morgen", "übermorgen", a weekday
+ * (the next one) or a date "30.10." / "30.10.2026".
  */
 export const parseQuickAdd = (
   text: string,
   today: string,
-): { title: string; dueDate: string | null } => {
+): { title: string; dueDate: string | null; priority: TaskPriority | null } => {
+  const { rest: withoutPriority, priority } = takePriority(text);
+  return { ...parseDueDate(withoutPriority, today), priority };
+};
+
+const parseDueDate = (text: string, today: string): { title: string; dueDate: string | null } => {
   const trimmed = text.trim();
   const match = trimmed.match(/^(.*\S)\s+(\S+)$/);
   if (!match) return { title: trimmed, dueDate: null };

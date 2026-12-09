@@ -177,7 +177,7 @@ export const TaskBoard = ({
   const add = (event: FormEvent, status: TaskStatus) => {
     event.preventDefault();
     if (!entry.trim()) return;
-    const { title, dueDate } = parseQuickAdd(entry, today);
+    const { title, dueDate, priority } = parseQuickAdd(entry, today);
     setEntry("");
     void run(() =>
       actions.create({
@@ -185,6 +185,7 @@ export const TaskBoard = ({
         projectId: board.projectId,
         title,
         dueDate,
+        priority,
         status,
       }),
     );

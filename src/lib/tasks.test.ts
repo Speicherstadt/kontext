@@ -206,30 +206,43 @@ describe("parseQuickAdd", () => {
     expect(parseQuickAdd("Rückruf Hoffmann morgen", today)).toEqual({
       title: "Rückruf Hoffmann",
       dueDate: "2026-10-25",
+      priority: null,
     });
     expect(parseQuickAdd("Angebot Lang Freitag", today)).toEqual({
       title: "Angebot Lang",
       dueDate: "2026-10-30",
+      priority: null,
     });
     expect(parseQuickAdd("Bauamt anrufen sa", today).dueDate).toBe("2026-10-31");
     expect(parseQuickAdd("Rechnung 30.10.", today)).toEqual({
       title: "Rechnung",
       dueDate: "2026-10-30",
+      priority: null,
     });
     expect(parseQuickAdd("Zertifikat 5.1.", today).dueDate).toBe("2027-01-05");
     expect(parseQuickAdd("Heizung prüfen", today)).toEqual({
       title: "Heizung prüfen",
       dueDate: null,
+      priority: null,
     });
-    expect(parseQuickAdd("morgen", today)).toEqual({ title: "morgen", dueDate: null });
+    expect(parseQuickAdd("morgen", today)).toEqual({
+      title: "morgen",
+      dueDate: null,
+      priority: null,
+    });
   });
 
   it("leaves a date that does not exist in the title", () => {
     expect(parseQuickAdd("Rechnung prüfen 31.4.", today)).toEqual({
       title: "Rechnung prüfen 31.4.",
       dueDate: null,
+      priority: null,
     });
-    expect(parseQuickAdd("Anruf 5.13.", today)).toEqual({ title: "Anruf 5.13.", dueDate: null });
+    expect(parseQuickAdd("Anruf 5.13.", today)).toEqual({
+      title: "Anruf 5.13.",
+      dueDate: null,
+      priority: null,
+    });
     expect(parseQuickAdd("Anruf 0.5.", today).dueDate).toBeNull();
   });
 
@@ -237,6 +250,70 @@ describe("parseQuickAdd", () => {
     expect(parseQuickAdd("Wartung 29.2.2028", today).dueDate).toBe("2028-02-29");
     expect(parseQuickAdd("Wartung 29.2.2027", today).dueDate).toBeNull();
     expect(parseQuickAdd("Wartung 29.2.", "2027-03-10").dueDate).toBe("2028-02-29");
+  });
+
+  it.each([
+    ["!hoch Rohrbruch Keller heute"],
+    ["Rohrbruch Keller !hoch heute"],
+    ["Rohrbruch Keller heute !hoch"],
+  ])("takes the priority from %s, wherever it stands", (text) => {
+    expect(parseQuickAdd(text, today)).toEqual({
+      title: "Rohrbruch Keller",
+      dueDate: today,
+      priority: "high",
+    });
+  });
+
+  it("knows medium and low", () => {
+    expect(parseQuickAdd("Rohrbruch Keller !mittel heute", today)).toEqual({
+      title: "Rohrbruch Keller",
+      dueDate: today,
+      priority: "medium",
+    });
+    expect(parseQuickAdd("Rohrbruch Keller !niedrig heute", today)).toEqual({
+      title: "Rohrbruch Keller",
+      dueDate: today,
+      priority: "low",
+    });
+  });
+
+  it("takes a priority without a day", () => {
+    expect(parseQuickAdd("Rohrbruch Keller !hoch", today)).toEqual({
+      title: "Rohrbruch Keller",
+      dueDate: null,
+      priority: "high",
+    });
+  });
+
+  it("leaves a word without exclamation mark and an unknown one in the title", () => {
+    expect(parseQuickAdd("Regal hoch hängen", today)).toEqual({
+      title: "Regal hoch hängen",
+      dueDate: null,
+      priority: null,
+    });
+    expect(parseQuickAdd("Anruf !dringend", today)).toEqual({
+      title: "Anruf !dringend",
+      dueDate: null,
+      priority: null,
+    });
+    expect(parseQuickAdd("Regal  hoch  hängen", today).title).toBe("Regal  hoch  hängen");
+  });
+
+  it("ignores case and keeps the whole text as title when only the shortcut is typed", () => {
+    expect(parseQuickAdd("Rohrbruch !Hoch", today).priority).toBe("high");
+    expect(parseQuickAdd("!hoch", today)).toEqual({
+      title: "!hoch",
+      dueDate: null,
+      priority: null,
+    });
+  });
+
+  it("lets the last of several shortcuts win and removes all", () => {
+    expect(parseQuickAdd("Rohrbruch !niedrig !hoch", today)).toEqual({
+      title: "Rohrbruch",
+      dueDate: null,
+      priority: "high",
+    });
   });
 });
 
