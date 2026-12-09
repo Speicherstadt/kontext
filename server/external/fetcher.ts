@@ -12,7 +12,7 @@ import type { Folder, Importer } from "../migration/importer";
 import { folderResolver } from "../migration/resolve";
 import type { FolderState } from "../migration/syncs";
 import { uploadQuotaNotice } from "../migration/upload-quota";
-import { earliest, type FetchedFolder, fetchedFolders } from "./folders";
+import { earliest, type FetchedFolder, fetchedFolders, statesOf } from "./folders";
 import type { ExternalAccount, ExternalStore } from "./store";
 
 export const FETCH_EVERY_MS = 2 * 60 * 1000;
@@ -157,7 +157,8 @@ export const createFetcher = ({
       const since = earliest(pending.map((folder) => folder.since));
       const known = await importer.knownMessageIds(account.accountId, since ?? undefined);
       const resolve = await resolverOf({ importer, store }, account);
-      const states = { ...account.state };
+      // A copy: the account keeps the state the run started from.
+      const states = statesOf(account.state);
       const counts = { ...account.counts };
       let stopped = false;
       for (const folder of pending) {

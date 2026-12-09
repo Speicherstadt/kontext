@@ -48,9 +48,14 @@ export type FolderStates = Record<string, FolderState>;
  * state ({ uidValidity, lastUid }); it becomes the state of INBOX.
  */
 export const statesOf = (stored: unknown): FolderStates => {
-  if (!stored || typeof stored !== "object") return {};
-  if ("uidValidity" in stored || "lastUid" in stored) return { [INBOX]: stored as FolderState };
-  return stored as FolderStates;
+  // Without a prototype: a folder at the provider may be called "__proto__" too.
+  const states: FolderStates = Object.create(null);
+  if (!stored || typeof stored !== "object") return states;
+  // The old shape has plain values; a folder may be called "lastUid", but its state is an object.
+  const { uidValidity, lastUid } = stored as Record<string, unknown>;
+  if (typeof uidValidity === "string" || typeof lastUid === "number")
+    return Object.assign(states, { [INBOX]: stored as FolderState });
+  return Object.assign(states, stored as FolderStates);
 };
 
 /** The earliest of the runs' look-backs; null (the whole account) when one of them needs it. */
