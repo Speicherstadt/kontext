@@ -98,6 +98,12 @@ describe("impersonatedColleague", () => {
       expect(check(name, "jw.chef@freemail.example")).toEqual(JONAS);
   });
 
+  it("takes an invisible character that is drawn as a blank (Hangul filler) as a space", () => {
+    // U+3164 und U+FFA0 sind Default_Ignorable, werden aber als Lücke gezeichnet: „Jonas Weber“.
+    for (const name of ["Jonas\u3164Weber", "Jonas\uFFA0Weber"])
+      expect(check(name, "jw.chef@freemail.example")).toEqual(JONAS);
+  });
+
   it("finds a colleague's name whose umlaut is a homoglyph (Greek ϋ)", () => {
     const juergen = { name: "Jürgen Müller", email: "juergen@weber-haustechnik.test" };
     // U+03CB ist υ mit Trema, υ in confusables.txt ein u: „Jϋrgen Mϋller“ sieht aus wie „Jürgen Müller“.
