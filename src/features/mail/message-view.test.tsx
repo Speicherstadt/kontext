@@ -25,6 +25,7 @@ vi.mock("@/mail-core/actions", () => ({
   useEmailActions: () => ({ setSeen: vi.fn(), setCategory: vi.fn() }),
 }));
 vi.mock("@/mail-core/own-addresses", () => ({ useOwnAddresses: () => ({ of: () => [] }) }));
+vi.mock("@/mail-core/first-contact", () => ({ useFirstContact: () => false }));
 vi.mock("../categories/category-chips", () => ({ CategoryChips: stub.none }));
 vi.mock("../categories/queries", () => ({ useCategories: () => [] }));
 vi.mock("../chat/discussed-notice", () => ({ DiscussedNotice: stub.none }));
