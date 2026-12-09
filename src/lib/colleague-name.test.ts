@@ -129,6 +129,12 @@ describe("impersonatedColleague", () => {
     expect(check("j\u043Enas@weber-haustechnik.test", "x@example.net")).toEqual(JONAS);
   });
 
+  it("finds a colleague's address in the name with a fullwidth or small @", () => {
+    // U+FF20 und U+FE6B sehen aus wie @ (NFKC: @).
+    for (const name of ["jonas\uFF20weber-haustechnik.test", "jonas\uFE6Bweber-haustechnik.test"])
+      expect(check(name, "x@example.net")).toEqual(JONAS);
+  });
+
   it("finds a colleague's address in the name with an invisible character in it", () => {
     expect(check("jo\u200Bnas@weber-haustechnik.test", "x@example.net")).toEqual(JONAS);
   });
