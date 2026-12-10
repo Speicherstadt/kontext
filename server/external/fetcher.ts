@@ -96,11 +96,11 @@ const resolverOf = async (places: Places, account: ExternalAccount) => {
   return folderResolver(importer, account.accountId, folders, root);
 };
 
-type Pending = FetchedFolder & { since: Date | null };
+type Pending = FetchedFolder & { since: Date | null; count: number };
 
 /**
- * The folders with new mail, each with how far back to look for duplicates; a folder the
- * provider refuses goes into `skipped` with its answer, the others are fetched anyway.
+ * The folders with new mail, the fewest first, each with how far back to look for duplicates; a
+ * folder the provider refuses goes into `skipped` with its answer, the others are fetched anyway.
  */
 const pendingOf = async (
   source: ImapSource,
@@ -118,12 +118,14 @@ const pendingOf = async (
       if (incremental && !peek.uids.length) continue;
       const heads = incremental ? await source.heads(folder.path, peek.uids) : [];
       const since = checkSince(previous, peek.uidValidity, heads, now);
-      pending.push({ ...folder, since });
+      pending.push({ ...folder, since, count: peek.uids.length });
     } catch (error) {
       skipped.push(folderProblem(folder.path, error));
     }
   }
-  return pending;
+  // Little new first: a folder still bringing over its old mail uses up Stalwart's upload quota
+  // run after run, and what was sent or arrived since would otherwise wait behind all of it.
+  return pending.sort((a, b) => a.count - b.count);
 };
 
 export const createFetcher = ({
