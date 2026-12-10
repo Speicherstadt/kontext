@@ -46,6 +46,11 @@ describe("externalTarget", () => {
     expect(externalTarget(folder("[Gmail]/Spam", "\\Junk"), "folder")).toBeNull();
     expect(externalTarget(folder("[Gmail]/Papierkorb", "\\Trash"), "inbox")).toBeNull();
   });
+
+  it("leaves out the drafts: a draft has the Message-ID of the mail sent from it later", () => {
+    expect(externalTarget(folder("Drafts", "\\Drafts"), "inbox")).toBeNull();
+    expect(externalTarget(folder("[Gmail]/Entwürfe", "\\Drafts"), "folder")).toBeNull();
+  });
 });
 
 describe("fetchedFolders", () => {

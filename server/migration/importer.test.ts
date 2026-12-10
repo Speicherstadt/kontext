@@ -52,3 +52,25 @@ describe("importMails", () => {
     });
   });
 });
+
+describe("knownMessageIds", () => {
+  it("leaves out drafts, so a mail sent from one is not taken for the draft", async () => {
+    const filters: unknown[] = [];
+    const request = async (methodCalls: Call[]): Promise<Call[]> => {
+      filters.push(methodCalls[0]![1].filter);
+      return [
+        ["Email/query", { ids: [] }, "q"],
+        ["Email/get", { list: [] }, "g"],
+      ];
+    };
+    const importer = createImporter(request, async () => "unused");
+
+    await importer.knownMessageIds("anna");
+    await importer.knownMessageIds("anna", new Date("2026-12-09T07:00:00.000Z"));
+
+    expect(filters).toEqual([
+      { notKeyword: "$draft" },
+      { notKeyword: "$draft", after: "2026-12-09T07:00:00Z" },
+    ]);
+  });
+});
