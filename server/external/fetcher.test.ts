@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ImapFolder } from "../migration/imap-folders";
 import type { Folder, Importer, MailToImport } from "../migration/importer";
 import { checkSince, createFetcher, FETCH_EVERY_MS, isDue, QUOTA_NOTICE } from "./fetcher";
@@ -213,6 +213,51 @@ describe("fetching all folders", () => {
 
 const account = (patch: Partial<ExternalAccount>) =>
   ({ status: "active", lastRunAt: null, ...patch }) as ExternalAccount;
+
+describe("new mail while a big folder is still coming over", () => {
+  let saved: Pick<typeof provider, "folders" | "mails">;
+  beforeEach(() => {
+    saved = { folders: provider.folders, mails: provider.mails };
+    provider.folders = [gmailFolder("INBOX"), gmailFolder("Archiv"), gmailFolder("Sent", "\\Sent")];
+    provider.mails = {
+      INBOX: [{ uid: 7, messageId: "<eingang@x>" }],
+      // Taken over with "also what is there now": its old mails still come, a few per run.
+      Archiv: [1, 2, 3, 4, 5].map((uid) => ({ uid, messageId: `<alt-${uid}@x>` })),
+      // Sent later from the phone, after the folder was fetched completely.
+      Sent: [
+        { uid: 1, messageId: "<frueher@x>" },
+        { uid: 2, messageId: "<gerade-gesendet@x>" },
+      ],
+    };
+  });
+  afterEach(() => Object.assign(provider, saved));
+
+  it("fetches the folders with little new first, so a backlog does not hold them up", async () => {
+    const { imported, account } = await fetchOnce(
+      {
+        allFolders: true,
+        state: {
+          INBOX: { uidValidity: "1", lastUid: 6 },
+          Archiv: { uidValidity: "1", lastUid: 0 },
+          Sent: { uidValidity: "1", lastUid: 1 },
+        },
+      },
+      3,
+    );
+
+    const where = imported.map((mail) => [mail.mailboxId, new TextDecoder().decode(mail.raw)]);
+    expect(where).toEqual([
+      ["inbox", "mail 7"],
+      ["sent", "mail 2"],
+      ["new-Archiv", "mail 1"],
+    ]);
+    expect(account().lastError).toBe(QUOTA_NOTICE);
+    expect(account().state).toMatchObject({
+      Sent: { lastUid: 2 },
+      Archiv: { lastUid: 1 },
+    });
+  });
+});
 
 describe("isDue", () => {
   const now = 1_000_000_000;
