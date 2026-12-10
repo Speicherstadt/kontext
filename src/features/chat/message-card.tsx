@@ -1,9 +1,10 @@
 /**
  * A mail, task, contact or document shared in a message. Whoever may open it gets a link (a task shows its
  * current status); everyone else sees what it is about and where it lives, but not the content –
- * unless a mail was shared as a copy, which they read from the card.
+ * unless a mail was shared as a copy, which they read from the card. A card one cannot open says
+ * so at a glance: a lock, a dashed frame, "Kein Zugriff".
  */
-import { X } from "lucide-react";
+import { Lock, X } from "lucide-react";
 import { useState } from "react";
 import { useContacts } from "@/contacts-core/queries";
 import { usePrincipals } from "@/directory/queries";
@@ -55,6 +56,8 @@ const frame =
 
 export const MessageCard = ({ card, onRemove }: { card: Card; onRemove?: () => void }) => {
   const { open, task } = useCardAccess(card);
+  // Neither a link nor a copy to read: only what it is about.
+  const locked = !open && !onRemove && !card.copyId;
   const [reading, setReading] = useState(false);
   const owner = useOwner(card.accountId);
   const statusLabel = useStatusLabel();
@@ -70,7 +73,7 @@ export const MessageCard = ({ card, onRemove }: { card: Card; onRemove?: () => v
           card.kind === "task" ? "bg-accent/10 text-accent-ink" : "bg-subtle text-muted",
         )}
       >
-        <LinkIcon kind={card.kind} />
+        {locked ? <Lock size={16} aria-hidden="true" /> : <LinkIcon kind={card.kind} />}
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-[12px] text-muted">
@@ -87,8 +90,8 @@ export const MessageCard = ({ card, onRemove }: { card: Card; onRemove?: () => v
         </span>
         {card.copyId && (!open || onRemove) ? (
           <span className="truncate text-[12px] text-accent">{m.chat_card_copy()}</span>
-        ) : !open && !onRemove ? (
-          <span className="truncate text-[12px] text-muted">
+        ) : locked ? (
+          <span className="truncate text-[12px] font-medium text-muted">
             {owner ? m.chat_card_elsewhere({ owner }) : m.chat_card_not_shared()}
           </span>
         ) : null}
@@ -129,7 +132,7 @@ export const MessageCard = ({ card, onRemove }: { card: Card; onRemove?: () => v
       </>
     );
   }
-  if (!open) return <div className={cn(frame, "border-border")}>{body}</div>;
+  if (!open) return <div className={cn(frame, "border-dashed border-border")}>{body}</div>;
   return (
     <ItemLink
       item={card}
