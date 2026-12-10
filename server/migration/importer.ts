@@ -199,7 +199,11 @@ export const createImporter = (
    */
   const knownMessageIds = async (accountId: string, after?: Date): Promise<Map<string, string>> => {
     const known = new Map<string, string>();
-    const filter = after ? { after: after.toISOString().replace(/\.\d{3}Z$/, "Z") } : undefined;
+    // Not drafts: a draft carries the Message-ID of the mail later sent from it, which is another mail.
+    const filter = {
+      notKeyword: "$draft",
+      ...(after ? { after: after.toISOString().replace(/\.\d{3}Z$/, "Z") } : {}),
+    };
     for (const email of await collect(accountId, "Email", ["messageId"], MAIL, filter)) {
       for (const messageId of (email.messageId as string[] | null) ?? []) {
         known.set(messageId, email.id as string);

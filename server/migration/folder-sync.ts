@@ -138,9 +138,10 @@ export const syncFolder = async ({
       counts.imported += outcome.imported;
       counts.failed += batch.length - outcome.imported - outcome.deferred.length;
       // The ids follow the mails sent, not the batch: one that did not come leaves a gap there.
-      taken.forEach(({ head }, i) => {
+      taken.forEach(({ head, mail }, i) => {
         const id = outcome.ids[i];
-        if (head.messageId && id) known.set(head.messageId, id);
+        // A draft is not the mail later sent from it (knownMessageIds leaves them out too).
+        if (head.messageId && id && !mail.keywords.$draft) known.set(head.messageId, id);
       });
       const first = outcome.deferred[0];
       if (first !== undefined) {

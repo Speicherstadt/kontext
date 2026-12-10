@@ -768,8 +768,8 @@ recipient. So the Kontext server does both:
   same folder matching as the migration. Mails and push appear like any other mail, also on the
   phone and in the mail client.
   - *Which folders*: the provider's inbox; with “Also fetch the other folders” (`all_folders`,
-    chosen when connecting) every real folder. Views, spam and trash stay out as in the migration
-    (`folders.ts`). A folder the provider refuses to open is skipped and named in the account's
+    chosen when connecting) every real folder. Views, spam and trash stay out as in the migration,
+    and so do drafts: one carries the Message-ID of the mail later sent from it (`folders.ts`). A folder the provider refuses to open is skipped and named in the account's
     note. A run takes the folders with the least new mail first (the inbox first among equals):
     a folder still bringing over its old mail would otherwise use up the upload quota run after
     run, and what was sent or arrived elsewhere since would wait behind it.

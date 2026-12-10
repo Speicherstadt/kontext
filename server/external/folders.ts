@@ -1,7 +1,7 @@
 /**
  * Which folders of an external account are fetched and where each lands. Without "all folders"
  * only the inbox, as before; with it every real folder (no views, spam or trash, as in a move:
- * server/migration/imap-folders.ts). Into the person's own folders the provider's special folders
+ * server/migration/imap-folders.ts; no drafts either, see externalTarget). Into the person's own folders the provider's special folders
  * keep their role (sent to sent); into the account's own folder everything lands below it under
  * its name at the provider ("Gesendet", "Kunden/Hoffmann"). Pure functions.
  */
@@ -16,6 +16,9 @@ const INBOX_FOLDER: ImapFolder = { path: INBOX, delimiter: "/", flags: [] };
 /** Where one folder of the provider lands, or null when it is not fetched. */
 export const externalTarget = (folder: ImapFolder, into: ExternalTarget): TargetFolder | null => {
   const target = imapTarget(folder);
+  // Drafts are work in progress, and one carries the Message-ID of the mail later sent from it:
+  // fetched, it would be taken for that mail, and deleting it would take the sent mail along.
+  if (target?.role === "drafts") return null;
   if (!target || into === "inbox") return target;
   if (target.role === "inbox") return { role: null, path: [] };
   return { role: null, path: target.role ? folderPath(folder) : target.path };
