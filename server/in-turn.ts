@@ -4,7 +4,9 @@
  * wandert als Wert von Schritt zu Schritt, statt in einer Variablen daneben zu stehen.
  */
 
-/** So viele Schritte stehen höchstens zugleich bereit; darüber wüchse der Speicher mit der Liste. */
+/**
+ * So viele Schritte stehen höchstens zugleich bereit; darüber wüchse der Speicher mit der Liste.
+ */
 const BLOCK = 1000;
 
 const foldBlock = <T, S>(
@@ -33,16 +35,25 @@ export const foldInTurn = <T, S>(
 
 /**
  * Alle Seiten ab `cursor`: `load` liest eine Seite und sagt, wo die nächste beginnt (`next`
- * fehlt nach der letzten). Der nächste Aufruf steht hinter einem `await`, der Stack wächst also
- * nicht mit der Zahl der Seiten, die ein fremder Server vorgibt. Kopiert wird je Seite nur die
- * Liste der Seiten, nicht ihr Inhalt.
+ * fehlt nach der letzten). Wie viele Seiten es sind, gibt ein fremder Server vor, deshalb stößt
+ * jede Seite die nächste nur an, statt auf sie zu warten: kein Aufruf je Seite bleibt bis zum Ende
+ * offen, der Stack wächst nicht, und die Seiten sammeln sich in einer Liste, die nicht je Seite
+ * kopiert wird.
  */
-export const pagesInTurn = async <C, P>(
+export const pagesInTurn = <C, P>(
   load: (cursor: C) => Promise<{ page: P; next?: C | undefined }>,
   cursor: C,
-  before: readonly P[] = [],
-): Promise<P[]> => {
-  const { page, next } = await load(cursor);
-  const pages = [...before, page];
-  return next === undefined ? pages : pagesInTurn(load, next, pages);
-};
+): Promise<P[]> =>
+  new Promise<P[]>((resolve, reject) => {
+    const pages: P[] = [];
+    const read = (from: C): void => {
+      load(from)
+        .then(({ page, next }) => {
+          pages.push(page);
+          if (next === undefined) resolve(pages);
+          else read(next);
+        })
+        .catch(reject);
+    };
+    read(cursor);
+  });
