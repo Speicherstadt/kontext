@@ -173,7 +173,7 @@ export const EventDetails = ({ event, series, onEdit, onDuplicate, onDone }: Pro
         </ul>
       ) : null}
       {invited ? (
-        <fieldset aria-label="Antwort" className="m-0 flex gap-2 border-0 p-0">
+        <fieldset aria-label={m.calendar_answer()} className="m-0 flex gap-2 border-0 p-0">
           {(
             [
               ["accepted", m.calendar_accept()],
