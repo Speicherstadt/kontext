@@ -32,11 +32,7 @@ const infoAccess = () =>
     ),
   );
 
-type Made = {
-  cert: forge.pki.Certificate;
-  key: forge.pki.rsa.PrivateKey;
-  x509: X509Certificate;
-};
+type Made = { cert: forge.pki.Certificate; key: forge.pki.rsa.PrivateKey; x509: X509Certificate };
 
 const make = (
   name: string,
@@ -80,14 +76,7 @@ const make = (
                   value: binary(encode(TAG.SEQUENCE, encodeOid("1.3.6.1.5.5.7.3.9"))),
                 }
               : { name: "extKeyUsage", serverAuth: true },
-          ...(email
-            ? [
-                {
-                  name: "subjectAltName",
-                  altNames: [{ type: 1, value: email }],
-                },
-              ]
-            : []),
+          ...(email ? [{ name: "subjectAltName", altNames: [{ type: 1, value: email }] }] : []),
           { id: "1.3.6.1.5.5.7.1.1", value: infoAccess() },
         ],
   );
@@ -216,9 +205,7 @@ describe("S/MIME trust", () => {
       (
         await checkTrust(input, {
           ...deps,
-          post: answering("good", middle, {
-            next: new Date(now.getTime() - DAY),
-          }),
+          post: answering("good", middle, { next: new Date(now.getTime() - DAY) }),
         })
       )?.revocation,
     ).toBe("unknown");

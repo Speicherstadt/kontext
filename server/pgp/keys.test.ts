@@ -18,10 +18,7 @@ describe("OpenPGP keys", () => {
     expect(await publicKeyInfo(privateKey)).toBeNull();
     expect(await lockedPrivateKey(privateKey)).toBe(info?.fingerprint);
     expect(await publicKeyInfo("kein Schlüssel")).toBeNull();
-    const open = await generateKey({
-      userIDs: [{ email: "x@y.test" }],
-      format: "armored",
-    });
+    const open = await generateKey({ userIDs: [{ email: "x@y.test" }], format: "armored" });
     expect(await lockedPrivateKey(open.privateKey)).toBeNull();
   });
 
