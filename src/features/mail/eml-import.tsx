@@ -72,8 +72,10 @@ const importAll = async (
   ready: EmlFile[],
   mboxes: File[],
   progress: (count: number) => void,
-): Promise<EmlOutcome> =>
-  mboxes.reduce(
+): Promise<EmlOutcome> => {
+  // Die Fehler je Datei wachsen mit push und werden am Ende einmal flach: Die ganze Liste je Datei
+  // zu kopieren wäre bei vielen .mbox-Dateien quadratisch.
+  const { imported, failed } = await mboxes.reduce(
     async (before, file) => {
       const sofar = await before;
       const box = await importMbox(client, accountId, mailboxId, file, (count) =>
@@ -82,13 +84,16 @@ const importAll = async (
       const empty = box.found
         ? []
         : [{ name: file.name, reason: m.mail_import_problem_no_mails() }];
-      return {
-        imported: sofar.imported + box.imported,
-        failed: [...sofar.failed, ...box.failed, ...empty],
-      };
+      sofar.failed.push(box.failed, empty);
+      return { imported: sofar.imported + box.imported, failed: sofar.failed };
     },
-    importEmlFiles(client, accountId, mailboxId, ready),
+    importEmlFiles(client, accountId, mailboxId, ready).then((eml) => ({
+      imported: eml.imported,
+      failed: [eml.failed],
+    })),
   );
+  return { imported, failed: failed.flat() };
+};
 
 /** Imports files into a folder and says how many went in and which did not, and why. */
 export const useEmlImport = () => {
