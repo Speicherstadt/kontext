@@ -151,8 +151,8 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
   Shift+F10 on its checkmark: *Show*, then what *Manage calendars* offers for it – *Name and
   color*, *Share* and *Delete calendar* for your own (not for the default calendar), *Reminder*
   where you may edit, *Export as .ics* for every calendar. On *Tasks due* and *Birthdays* the menu
-  only has *Show*. Shift+right-click shows the browser's own menu; the phone has no sidebar, its
-  calendars are in *Manage calendars*.
+  only has *Show*. Shift+right-click shows the browser's own menu. Narrow windows and the phone
+  have no sidebar; there the calendars are in *Manage calendars*.
 - **Suggest locations:** In the “Location” field Kontext suggests addresses and businesses from three letters on
   (from OpenStreetMap), for example “Bäckerei Müller, Hauptstraße 5, 79098 Freiburg”; free text like
   “Besprechungsraum 2” (meeting room 2) still works. What you type there is sent by the Kontext server to the
@@ -178,6 +178,13 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
 
 - **Documents on the event:** attach a file from [Documents](documents.md); the invitees
   may open it.
+- **Right-click on an appointment** in the day, week, month or list opens its menu, also with the
+  context-menu key or Shift+F10: what the event itself offers, under the same conditions – open,
+  edit, duplicate, answer an invitation (the answer given has a checkmark), task for the
+  appointment and delete. Deleting asks no question, as on the event; for an event of a series
+  “Delete” leads to “Delete this event only”, “Delete this and all following” and “Delete series”.
+  A colleague's private event only offers “Open”; birthdays have no menu. Shift+right-click shows
+  the browser's own menu; on the phone a long press opens no menu.
 - **On the phone:** day view with week bar, month and list.
 
 ## Contacts { #kontakte }

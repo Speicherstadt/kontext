@@ -153,6 +153,23 @@ for (const theme of ["light", "dark"] as const) {
   });
 }
 
+/** The right-click menu of an appointment in the list, with the submenu of deleting open. */
+for (const theme of ["light", "dark"] as const) {
+  test(`Das Rechtsklick-Menü eines Termins hält WCAG 2.2 AA ein (${theme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await login(page);
+    // The list holds the weekly team meeting of the test data (dev/seed-pim.ts).
+    await page.goto("/calendar?view=agenda");
+    await page.getByText("Teambesprechung").first().click({ button: "right" });
+    await page
+      .getByRole("menu", { name: "Teambesprechung" })
+      .getByRole("menuitem", { name: "Löschen" })
+      .click();
+    await expect(page.getByRole("menu", { name: "Löschen" })).toBeVisible();
+    expect(await violations(page), "Rechtsklick auf einen Termin").toEqual([]);
+  });
+}
+
 /**
  * Ein Menü hinter einem Knopf („Sortieren“, „…“ des Ordners, das Benutzermenü, „Wiedervorlage“ und
  * „…“ der offenen Mail) lässt die Seite für axe, wie sie war.

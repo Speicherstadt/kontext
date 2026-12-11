@@ -12,13 +12,17 @@ type Props = {
   eventId: string;
   event: CalendarEvent | undefined;
   start?: string;
+  /** Opens in the editor or with a copy, as the event's right-click menu asks (event-menu.tsx). */
+  editor?: "edit" | "copy";
   onClose?: () => void;
 };
 
-export const EventDialog = ({ eventId, event, start, onClose }: Props) => {
+export const EventDialog = ({ eventId, event, start, editor: startMode, onClose }: Props) => {
   const navigate = useNavigate();
   const isNew = eventId === "new";
-  const [mode, setMode] = useState<"show" | "edit" | "copy">(isNew ? "edit" : "show");
+  const [mode, setMode] = useState<"show" | "edit" | "copy">(
+    isNew ? "edit" : (startMode ?? "show"),
+  );
   const editing = mode !== "show";
   const copying = mode === "copy";
   // An instance shows and edits the rule of its series.
@@ -34,8 +38,16 @@ export const EventDialog = ({ eventId, event, start, onClose }: Props) => {
       navigate({
         to: "/calendar",
         search: (prev) =>
-          prev.event === eventId ? { ...prev, event: undefined, start: undefined } : prev,
+          prev.event === eventId
+            ? { ...prev, event: undefined, start: undefined, editor: undefined }
+            : prev,
       }));
+  // Back to the event; the address no longer asks for the editor, so a reload shows the event.
+  const show = () => {
+    setMode("show");
+    if (startMode)
+      void navigate({ to: "/calendar", search: (prev) => ({ ...prev, editor: undefined }) });
+  };
   if (!isNew && !event) return null;
   const waiting = event && isInstance(event) && seriesPending;
 
@@ -67,7 +79,7 @@ export const EventDialog = ({ eventId, event, start, onClose }: Props) => {
           copyOf={copying ? event : undefined}
           start={start}
           onDone={close}
-          onCancel={() => (isNew ? close() : setMode("show"))}
+          onCancel={() => (isNew ? close() : show())}
         />
       ) : (
         <EventDetails
