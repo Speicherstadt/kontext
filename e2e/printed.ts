@@ -1,8 +1,9 @@
 import type { Page } from "@playwright/test";
 
 /**
- * The page handed to the browser's print dialog. Headless Chromium prints at once and the hidden
- * frame is gone right after, so its content is recorded when it is added.
+ * The page handed to the browser's print dialog. Chromium in the tests prints at once (without
+ * print preview, playwright.config.ts) and the hidden frame is gone right after, so its content is
+ * recorded when it is added.
  */
 export const recordPrints = (page: Page) =>
   page.evaluate(() => {
