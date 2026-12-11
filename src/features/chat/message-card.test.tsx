@@ -6,7 +6,6 @@ import { MessageCard } from "./message-card";
 
 // What this person (Jonas, account "jonas") sees; each test sets it.
 const world = vi.hoisted(() => ({
-  sessionAccounts: ["jonas"] as string[],
   sessionPending: false,
   accounts: [] as { id: string }[],
   tasks: [] as { id: string; accountId: string; status: string }[],
@@ -16,14 +15,9 @@ const world = vi.hoisted(() => ({
   principals: [] as { id: string; type: string; name: string; email?: string }[],
 }));
 
-vi.mock("@/mail-core/accounts", () => ({ useMailAccounts: () => world.accounts }));
-// The JMAP session: every account one may open (mailboxes, boards, address books).
-vi.mock("@/auth/session", () => ({
-  useSession: () => ({
-    data: world.sessionPending
-      ? undefined
-      : { accounts: Object.fromEntries(world.sessionAccounts.map((id) => [id, {}])) },
-  }),
+// One's mailboxes (own, shared, handed over), known once the session and their folders are there.
+vi.mock("@/mail-core/accounts", () => ({
+  useMailAccountState: () => ({ accounts: world.accounts, ready: !world.sessionPending }),
 }));
 vi.mock("@/features/tasks/queries", () => ({
   useTasks: () => ({ tasks: world.tasks, isPending: world.tasksPending }),
@@ -60,7 +54,6 @@ const card = (over: Partial<Card>): Card => ({
 afterEach(() => {
   cleanup();
   Object.assign(world, {
-    sessionAccounts: ["jonas"],
     sessionPending: false,
     accounts: [],
     tasks: [],
@@ -157,7 +150,6 @@ describe("MessageCard: »Kein Zugriff« nur, wenn es stimmt", () => {
   // Stalwart listet in der JMAP-Sitzung jedes Konto, das einem etwas freigegeben hat, ein
   // Adressbuch etwa (server/account-rights.ts); ein Postfach wird es dadurch nicht.
   it("sperrt die Mail einer Kollegin, die nur ihr Adressbuch freigegeben hat", () => {
-    world.sessionAccounts = ["jonas", "max"];
     world.accounts = [{ id: "jonas" }];
     world.principals = [JONAS, MAX];
     const { container } = render(<MessageCard card={card({})} />);
@@ -168,7 +160,6 @@ describe("MessageCard: »Kein Zugriff« nur, wenn es stimmt", () => {
 
   it("sperrt die Aufgabe einer Kollegin, die nur ihr Adressbuch freigegeben hat", () => {
     // GET /api/tasks liefert nur Aufgaben auf Boards der eigenen Postfächer (server/tasks/routes.ts).
-    world.sessionAccounts = ["jonas", "max"];
     world.accounts = [{ id: "jonas" }];
     world.principals = [JONAS, MAX];
     const { container } = render(

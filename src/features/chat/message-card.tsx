@@ -6,7 +6,6 @@
  */
 import { Lock, X } from "lucide-react";
 import { useState } from "react";
-import { useSession } from "@/auth/session";
 import { useContacts } from "@/contacts-core/queries";
 import { usePrincipals } from "@/directory/queries";
 import { ItemLink, LinkIcon } from "@/features/links/item-link";
@@ -16,7 +15,7 @@ import type { Card } from "@/lib/chat-cards";
 import { cn } from "@/lib/cn";
 import { dateKey } from "@/lib/jscalendar";
 import { dueLabel, type Task } from "@/lib/tasks";
-import { useMailAccounts } from "@/mail-core/accounts";
+import { useMailAccountState } from "@/mail-core/accounts";
 import { m } from "@/paraglide/messages";
 import { MailCopyDialog } from "./mail-copy";
 
@@ -29,21 +28,20 @@ const KIND_LABEL = {
 
 /**
  * Whether this person can open the card, whether they surely cannot (`locked`: the account is not
- * one of theirs), and the live task behind a task card. While the lists load, and for a task or
- * contact of their own that the list no longer has (done long ago, deleted), it is neither.
+ * one of their mailboxes, whose boards and address books they see too), and the live task behind a
+ * task card. While the lists load, and for a task or contact of their own that the list no longer
+ * has (done long ago, deleted), it is neither. The JMAP session alone does not say: it also lists
+ * colleagues who shared just an address book or calendar (server/account-rights.ts).
  */
 const useCardAccess = (card: Card): { open: boolean; locked: boolean; task?: Task } => {
-  const { data: session } = useSession();
-  const accounts = useMailAccounts();
+  const { accounts, ready } = useMailAccountState();
   const { tasks, isPending: tasksPending } = useTasks();
   const { data: contacts = [], isPending: contactsPending } = useContacts();
-  const notMine = Boolean(session) && !session?.accounts[card.accountId];
+  const mine = accounts.some((a) => a.id === card.accountId);
+  const notMine = ready && !mine;
   // Dokumente decides when it opens: who may not see the file is told there.
   if (card.kind === "document") return { open: true, locked: false };
-  if (card.kind === "mail") {
-    const open = accounts.some((a) => a.id === card.accountId);
-    return { open, locked: !open && notMine };
-  }
+  if (card.kind === "mail") return { open: mine, locked: notMine };
   if (card.kind === "task") {
     const task = tasks.find((candidate) => candidate.id === card.ref);
     return { open: Boolean(task), locked: !task && !tasksPending && notMine, task };
