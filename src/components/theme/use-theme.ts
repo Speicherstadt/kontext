@@ -12,6 +12,8 @@ const readChoice = (): ThemeChoice => {
   }
 };
 
+// Zustand des Stores über alle Aufrufe: die Wahl gilt für die ganze App und bleibt ohne Speicher
+// bis zum Neuladen.
 let choice = readChoice();
 const listeners = new Set<() => void>();
 const notify = () => {

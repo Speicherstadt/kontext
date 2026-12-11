@@ -19,8 +19,8 @@ const read = (): string[] | null => {
   }
 };
 
-// Read once and kept here, so every reader sees the same list (and a choice lasts until the
-// page is reloaded where storage is refused).
+// Zustand des Stores über alle Aufrufe: einmal gelesen und hier gehalten, damit jeder Leser
+// dieselbe Liste sieht und eine Wahl ohne Speicher bis zum Neuladen bleibt.
 let current: string[] | null = typeof window === "undefined" ? null : read();
 
 /** Keeps the choice; null goes back to the default. */

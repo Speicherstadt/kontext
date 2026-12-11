@@ -28,6 +28,8 @@ export const subscribeToChanges = (
   onConnected: () => void = () => undefined,
 ): (() => void) => {
   const controller = new AbortController();
+  // Lebt über die Verbindungen des Abos hinweg: wächst mit jedem Fehlschlag, zurück auf 1 s, sobald
+  // eine Verbindung steht.
   let delay = 1000;
 
   const connect = async (): Promise<void> => {
@@ -48,6 +50,8 @@ export const subscribeToChanges = (
     const again = setTimeout(onConnected, CATCH_UP_AGAIN_MS);
     controller.signal.addEventListener("abort", () => clearTimeout(again), { once: true });
     const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+    // Ein angefangenes Ereignis zwischen zwei Stücken des Stroms. Bleibt als let in der Schleife:
+    // eine Aufrufkette je Stück hielte bei einem langen Abo immer mehr Speicher.
     let buffer = "";
     for (;;) {
       const { value, done } = await reader.read();
