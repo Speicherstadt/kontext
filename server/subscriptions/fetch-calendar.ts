@@ -40,59 +40,81 @@ const connection = async (url: URL, deps: FetchDeps): Promise<Get | null> => {
   return deps.fetch ?? pinnedGet(pinned.address);
 };
 
+type Reader = ReadableStreamDefaultReader<Uint8Array>;
+
+/**
+ * Liest weiter, bis der Körper endet (true) oder mit `size` Bytes davor das Limit überschreitet
+ * (false, der Rest wird nicht mehr gelesen). Der nächste Aufruf steht hinter einem `await`: der
+ * Stack wächst nicht mit der Zahl der Stücke, in denen ein fremder Server den Körper schickt.
+ */
+const readInto = async (reader: Reader, chunks: Uint8Array[], size: number): Promise<boolean> => {
+  const { value, done } = await reader.read();
+  if (done) return true;
+  const read = size + value.length;
+  if (read > MAX_BYTES) {
+    await reader.cancel();
+    return false;
+  }
+  chunks.push(value);
+  return readInto(reader, chunks, read);
+};
+
 /** Reads the body up to the limit; null if it is longer. */
 const readLimited = async (response: Response): Promise<string | null> => {
   const reader = response.body?.getReader();
   if (!reader) return "";
   const chunks: Uint8Array[] = [];
-  let size = 0;
-  for (;;) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    size += value.length;
-    if (size > MAX_BYTES) {
-      await reader.cancel();
-      return null;
-    }
-    chunks.push(value);
+  const whole = await readInto(reader, chunks, 0);
+  return whole ? new TextDecoder().decode(Buffer.concat(chunks)) : null;
+};
+
+/** The answer of this address; null when it cannot be reached (in time). */
+const answerOf = async (get: Get, url: URL): Promise<Response | null> => {
+  try {
+    return await get(url, {
+      redirect: "manual",
+      headers: { accept: "text/calendar, */*;q=0.5" },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  } catch {
+    return null;
   }
-  return new TextDecoder().decode(Buffer.concat(chunks));
+};
+
+/** The calendar in an answer that is no redirect. */
+const calendarIn = async (response: Response): Promise<Fetched> => {
+  if (!response.ok) return { ok: false, error: `Der Kalender antwortet mit ${response.status}.` };
+  // The body can break off too, also when the time is up while it arrives.
+  const text = await readLimited(response).catch(() => undefined);
+  if (text === undefined) return { ok: false, error: "Der Kalender ist nicht erreichbar." };
+  if (text === null) return { ok: false, error: "Der Kalender ist größer als 5 MB." };
+  if (!/^\s*BEGIN:VCALENDAR/i.test(text)) {
+    return { ok: false, error: "Unter dieser Adresse liegt kein Kalender (iCal)." };
+  }
+  return { ok: true, text };
+};
+
+/**
+ * Fetches `url`, which was reached over `hop` redirects. Every target is checked like the first
+ * address before anything connects to it; after MAX_REDIRECTS none is followed any more.
+ */
+const follow = async (url: URL, deps: FetchDeps, hop: number): Promise<Fetched> => {
+  if (hop > MAX_REDIRECTS) return { ok: false, error: "Zu viele Weiterleitungen." };
+  const get = await connection(url, deps);
+  if (!get) {
+    return { ok: false, error: "Diese Adresse ruft Kontext nicht ab: nur https im Internet." };
+  }
+  const response = await answerOf(get, url);
+  if (!response) return { ok: false, error: "Der Kalender ist nicht erreichbar." };
+  const next = response.headers.get("location");
+  if (!(response.status >= 300 && response.status < 400 && next)) return calendarIn(response);
+  const target = URL.parse(next, url);
+  if (!target) return { ok: false, error: "Der Kalender leitet auf keine gültige Adresse." };
+  return follow(target, deps, hop + 1);
 };
 
 export const fetchCalendar = async (input: string, deps: FetchDeps = {}): Promise<Fetched> => {
-  let url = calendarUrl(input);
+  const url = calendarUrl(input);
   if (!url) return { ok: false, error: "Das ist keine Kalender-Adresse." };
-  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-    const get = await connection(url, deps);
-    if (!get) {
-      return { ok: false, error: "Diese Adresse ruft Kontext nicht ab: nur https im Internet." };
-    }
-    let response: Response;
-    try {
-      response = await get(url, {
-        redirect: "manual",
-        headers: { accept: "text/calendar, */*;q=0.5" },
-        signal: AbortSignal.timeout(TIMEOUT_MS),
-      });
-    } catch {
-      return { ok: false, error: "Der Kalender ist nicht erreichbar." };
-    }
-    const next = response.headers.get("location");
-    if (response.status >= 300 && response.status < 400 && next) {
-      const target = URL.parse(next, url);
-      if (!target) return { ok: false, error: "Der Kalender leitet auf keine gültige Adresse." };
-      url = target;
-      continue;
-    }
-    if (!response.ok) return { ok: false, error: `Der Kalender antwortet mit ${response.status}.` };
-    // The body can break off too, also when the time is up while it arrives.
-    const text = await readLimited(response).catch(() => undefined);
-    if (text === undefined) return { ok: false, error: "Der Kalender ist nicht erreichbar." };
-    if (text === null) return { ok: false, error: "Der Kalender ist größer als 5 MB." };
-    if (!/^\s*BEGIN:VCALENDAR/i.test(text)) {
-      return { ok: false, error: "Unter dieser Adresse liegt kein Kalender (iCal)." };
-    }
-    return { ok: true, text };
-  }
-  return { ok: false, error: "Zu viele Weiterleitungen." };
+  return follow(url, deps, 0);
 };
