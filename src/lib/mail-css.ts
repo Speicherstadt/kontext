@@ -115,7 +115,7 @@ const openAfter = (open: Open, token: CssToken): Open => {
 type State = { out: string[]; blocked: number; open: Open; custom: number; region: Region | null };
 type Input = { tokens: CssToken[]; options: Required<Options> };
 
-/** What stands for `url(address)`: itself, the local URL of an inline image, or `none`. */
+/** Was für `url(address)` steht: sie selbst, die lokale URL eines Inline-Bilds oder `none`. */
 const image = (address: string, whole: string, { allowRemote, cidUrls }: Options) => {
   const url = parsedUrl(address);
   if (url.startsWith("cid:")) {

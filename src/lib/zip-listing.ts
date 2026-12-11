@@ -34,7 +34,7 @@ const ENTRY_SIZE = 46;
 const MAX_COMMENT = 0xffff;
 const ENCRYPTED = 0x0001;
 const UNICODE_PATH = 0x7075;
-/** An extra field begins with its header ID and its size, two bytes each (APPNOTE 4.5.1). */
+/** Ein Extra-Feld beginnt mit seiner Header-ID und seiner Größe, je zwei Bytes (APPNOTE 4.5.1). */
 const FIELD_HEAD = 4;
 const UTF8_NAMES = 0x0800;
 

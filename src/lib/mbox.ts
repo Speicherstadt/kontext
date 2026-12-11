@@ -56,7 +56,7 @@ const joined = (lines: Uint8Array[]) =>
  */
 const latin1 = new TextDecoder("latin1");
 
-/** The lines of `data` that end in LF, each with its line end. */
+/** Die Zeilen von `data`, die mit LF enden, jede mit ihrem Zeilenende. */
 function* completeLines(data: Uint8Array): Generator<Uint8Array> {
   for (const { index, 0: line } of latin1.decode(data).matchAll(/[^\n]*\n/g)) {
     yield data.subarray(index, index + line.length);
@@ -166,14 +166,14 @@ const isContinued = (line: string) => line.startsWith(" ") || line.startsWith("\
 type Edit = { at: number; drop: number };
 
 /**
- * Where the header ends: at its first blank line, or with the mail. A line begins only after LF.
+ * Wo der Kopf endet: an seiner ersten Leerzeile oder mit der Mail. Eine Zeile beginnt erst nach LF.
  */
 const headEnd = (text: string) => {
   const blank = /(?:^|\n)(\r?\n)/.exec(text);
   return blank ? blank.index + blank[0].length - (blank[1]?.length ?? 0) : text.length;
 };
 
-/** The lines of the header that go: the flag fields, each with the lines that continue it. */
+/** Die Zeilen des Kopfs, die wegfallen: die Felder der Markierungen samt ihren Folgezeilen. */
 const droppedFields = (head: string): Edit[] =>
   Array.from(head.matchAll(/[^\n]*\n|[^\n]+/g)).reduce<{ dropping: boolean; edits: Edit[] }>(
     ({ dropping, edits }, { index, 0: line }) => {
@@ -184,7 +184,7 @@ const droppedFields = (head: string): Edit[] =>
     { dropping: false, edits: [] },
   ).edits;
 
-/** Every line of ">"s and "From ", in header and body: it gets one ">" more (mboxrd). */
+/** Jede Zeile aus ">" und "From ", in Kopf und Text: sie bekommt ein ">" mehr (mboxrd). */
 const quotedLines = (text: string): Edit[] =>
   Array.from(text.matchAll(/(?:^|\n)(>*From )/g), ({ index, 0: all, 1: line }) => ({
     at: index + all.length - (line?.length ?? 0),

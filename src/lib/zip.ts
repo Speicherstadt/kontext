@@ -56,11 +56,12 @@ const concat = (parts: Uint8Array[]): Uint8Array<ArrayBuffer> => {
   return out;
 };
 
-/** What both headers of a file share, and its local header. */
+/** Was beide Köpfe einer Datei gemeinsam haben, und ihr lokaler Kopf. */
 const localOf = ({ name, data }: ZipEntry, time: number, date: number) => {
   const encoded = new TextEncoder().encode(name);
   const size = data.length;
-  // Both headers share these, from "version needed" to the extra field's length (APPNOTE 4.3.7).
+  // Beide Köpfe teilen diese Felder, von "version needed" bis zur Länge des Extra-Felds
+  // (APPNOTE 4.3.7).
   const common: Field[] = [
     ...([VERSION, UTF8_NAMES, 0, time, date].map((value) => [2, value]) as Field[]),
     [4, crc32(data)],
