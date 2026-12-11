@@ -24,4 +24,22 @@ describe("simplePdf", () => {
     expect(text).toContain("(Angebot \\(Wartung\\) für Halle 2)");
     expect(pdf.includes(0xfc)).toBe(true);
   });
+
+  it("sets each line below the last: first its gap, then 1.55 times its size", () => {
+    const layout = Buffer.from(
+      simplePdf({
+        letterhead: "Weber Haustechnik",
+        colour: [0, 0, 0],
+        lines: [
+          { text: "Eins", size: 20 },
+          { text: "Zwei", size: 10, gap: 6 },
+          { text: "Drei", size: 10, bold: true },
+        ],
+      }),
+    ).toString("latin1");
+    // Von Hand: 740; 740 − 20 · 1,55 − 6 = 703; 703 − 10 · 1,55 = 687,5.
+    expect(layout).toContain("BT /F1 20 Tf 56 740 Td (Eins) Tj ET");
+    expect(layout).toContain("BT /F1 10 Tf 56 703 Td (Zwei) Tj ET");
+    expect(layout).toContain("BT /F2 10 Tf 56 687.5 Td (Drei) Tj ET");
+  });
 });
