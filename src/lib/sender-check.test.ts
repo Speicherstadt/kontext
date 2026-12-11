@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  aligned,
   fromSender,
   isConfirmed,
   parseSenderCheck,
@@ -141,6 +142,41 @@ describe("isConfirmed", () => {
   });
 });
 
+describe("aligned (relaxed, RFC 7489 §3.1.1, §3.1.2)", () => {
+  it("takes two domains under the same registered domain", () => {
+    expect(
+      isConfirmed({ spf: { result: "pass", domain: "bounce.firma.de" } }, "news.firma.de"),
+    ).toBe(true);
+    expect(
+      isConfirmed({ dkim: { result: "pass", domain: "mail.firma.co.uk" } }, "firma.co.uk"),
+    ).toBe(true);
+    expect(aligned("FIRMA.de", "news.firma.de")).toBe(true);
+  });
+
+  it("keeps other registered domains apart", () => {
+    expect(aligned("firma.de", "firma-de.com")).toBe(false);
+    expect(aligned("firma.co.uk", "andere.co.uk")).toBe(false);
+    expect(aligned("bank.github.io", "evil.github.io")).toBe(false);
+    // Eine Endung ist keine Organisation: „co.uk“ richtet „firma.co.uk“ nicht aus.
+    expect(aligned("co.uk", "firma.co.uk")).toBe(false);
+    expect(aligned("de", "firma.de")).toBe(false);
+  });
+
+  it("takes no address literal or overlong text for a domain", () => {
+    expect(aligned("[10.0.3.4]", "[192.168.3.4]")).toBe(false);
+    const long = `${"a.".repeat(200)}firma.de`;
+    expect(aligned(long, "firma.de")).toBe(false);
+    expect(aligned(undefined, "firma.de")).toBe(false);
+  });
+
+  it("stays linear for a header of a megabyte", () => {
+    const huge = `${"x.".repeat(500_000)}firma.de`;
+    const start = performance.now();
+    expect(aligned(huge, huge.slice(2))).toBe(false);
+    expect(performance.now() - start).toBeLessThan(200);
+  });
+});
+
 describe("fromSender", () => {
   it("takes a confirmed mail and one nobody checked, never a failed check", () => {
     expect(fromSender("petra@keller-elektro.de", [allPass])).toBe(true);
@@ -237,6 +273,26 @@ describe("senderWarnings", () => {
     ).toEqual([
       { kind: "replyTo", replyTo: "petra@konto-neu.example", from: "petra@keller-elektro.de" },
     ]);
+  });
+
+  it("takes Reply-To under the sender's registered domain as the same organization", () => {
+    const args = { check: parseSenderCheck([allPass]), shielded, colleagues, companyDomains };
+    expect(
+      senderWarnings({
+        ...args,
+        from: from("news@news.keller-elektro.de"),
+        replyTo: [from("buchhaltung@rechnung.keller-elektro.de")],
+        ownDomains,
+      }),
+    ).toEqual([]);
+    expect(
+      senderWarnings({
+        ...args,
+        from: from("info@keller.co.uk"),
+        replyTo: [from("konto@andere.co.uk")],
+        ownDomains,
+      }),
+    ).toEqual([{ kind: "replyTo", replyTo: "konto@andere.co.uk", from: "info@keller.co.uk" }]);
   });
 
   it("does not judge mail that did not come in from outside", () => {
