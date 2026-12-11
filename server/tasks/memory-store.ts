@@ -31,6 +31,7 @@ export const memoryTaskStore = (start = Date.parse("2026-10-25T08:00:00Z")) => {
   const projects: TaskProject[] = [];
   const onBoard = (task: Task, board: Board) => boardKey(task) === boardKey(board);
   const dav = new Map<string, { name: string; uid: string }>();
+  // Die Uhr des Speichers, über alle Aufrufe hinweg: jede Änderung eine Sekunde später.
   let clock = start;
   const stamp = () => {
     clock += 1000;

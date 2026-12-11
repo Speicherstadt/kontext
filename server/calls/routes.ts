@@ -46,6 +46,7 @@ export type CallDeps = {
 
 /** The calls as they stand, changed only through `apply`. */
 export const createCallState = () => {
+  // Der Stand der laufenden Anrufe über alle Raum-Ereignisse hinweg; nur `apply` setzt ihn neu.
   let calls: Calls = {};
   return {
     all: () => calls,

@@ -20,6 +20,7 @@ export const createCompanyMailboxes = ({
   mailstore: Pick<Mailstore, "listFolders">;
   now?: () => number;
 }) => {
+  // Zwischenspeicher über die Anfragen hinweg, eine halbe Minute frisch; `forget` leert ihn.
   let cached: { mailboxes: MailboxPeople[]; until: number } | null = null;
 
   const read = async (): Promise<MailboxPeople[]> => {
@@ -46,7 +47,8 @@ export const createCompanyMailboxes = ({
     }));
   };
 
-  // Counts the changes: a read that began before one never fills the cache with what it saw.
+  // Zählt die Änderungen über die Anfragen hinweg: Ein Lesen, das vor einer begann, füllt den
+  // Zwischenspeicher nie mit dem, was es sah.
   let generation = 0;
 
   return {
