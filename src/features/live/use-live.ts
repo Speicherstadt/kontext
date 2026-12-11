@@ -116,6 +116,8 @@ export const useLive = (me: string, onMessage?: (message: Message) => void) => {
 
   useEffect(() => {
     if (!me || typeof EventSource === "undefined") return;
+    // Zustand der Verbindung über ihre Ereignisse hinweg bis zum Aufräumen: die offene Quelle, der
+    // geplante neue Versuch und ob die Verbindung zwischendurch weg war.
     let source: EventSource | null = null;
     let retry: ReturnType<typeof setTimeout> | undefined;
     let lost = false;
