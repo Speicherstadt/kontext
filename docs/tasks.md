@@ -48,6 +48,23 @@ delete?”, only the second one deletes. Whoever may write on the board can dele
 the shared mailboxes you are a member of. A task that a colleague assigned to you on
 her own board you can edit, but not delete.
 
+## Right-click on a task { #rechtsklick-auf-eine-aufgabe }
+
+On the computer, a right-click on a task opens its menu, also with the context-menu key or
+Shift+F10 – in the list, on a card of the board, on the contact and as a chip in the calendar:
+
+- **Done**, or **Reopen** for a completed one.
+- **Status:** the columns of its board, the current one checked; on the board this moves a card
+  without dragging it.
+- **Priority:** None, High, Medium or Low.
+- **Due:** Today, Tomorrow or Next week (the next Monday), keeping the time; the reminder moves
+  along as in the task. “No date” takes the date and time away.
+- **Delete**, after a question; not on a colleague's board, as above.
+
+Tasks cannot be selected, so the menu always acts on the one task. Shift+right-click shows the
+browser's own menu; on the phone a long press opens no menu, and the task offers the same in its
+view.
+
 ## Creating tasks { #aufgaben-anlegen }
 
 - **Quick entry:** a German word at the end sets the due date: “Rückruf Hoffmann morgen” (call back Hoffmann
