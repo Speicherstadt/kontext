@@ -113,6 +113,8 @@ const start = async (): Promise<void> => {
     stdio: ["ignore", "inherit", "inherit"],
     env: { ...process.env, LIVEKIT_CONFIG: devConfig(port, Number(args.server)) },
   });
+  // Lebt bis zum Ende des Prozesses: Die Signal-Handler setzen es, der exit-Handler von LiveKit
+  // liest es später, um ein gewolltes Beenden von einem Absturz zu unterscheiden.
   let stopping = false;
   const shutdown = () => {
     stopping = true;
