@@ -75,7 +75,7 @@ describe("availability", () => {
   });
 
   it("looks only as many days ahead as asked", () => {
-    // Friday 17:10: the rest of Friday, Saturday and Sunday hold no working hours.
+    // Freitag 17:10: Der Rest des Freitags, Samstag und Sonntag haben keine Arbeitszeit.
     expect(freeSlots([], at("17:10", "2026-10-30"), 60, { days: 3 })).toEqual([]);
     expect(freeSlots([], at("17:10", "2026-10-30"), 60, { days: 4, limit: 1 })).toEqual([
       { start: at("07:00", "2026-11-02"), end: at("08:00", "2026-11-02") },

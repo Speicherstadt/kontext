@@ -104,8 +104,8 @@ describe("fileEvents", () => {
 });
 
 /**
- * cyrb53 as published by bryc (github.com/bryc/code, jshash/experimental/cyrb53.js), seed 0,
- * written out here so the test does not check the hash against itself.
+ * cyrb53, wie bryc es veröffentlicht hat (github.com/bryc/code, jshash/experimental/cyrb53.js),
+ * Seed 0, hier ausgeschrieben, damit der Test den Hash nicht gegen sich selbst prüft.
  */
 const referenceCyrb53 = (text: string): number => {
   let h1 = 0xdeadbeef;

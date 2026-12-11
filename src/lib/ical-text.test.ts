@@ -15,7 +15,7 @@ describe("fold (RFC 5545 §3.1)", () => {
   });
 
   it("does not cut inside a character", () => {
-    // "ä" takes two octets: 2 + 36 × 2 = 74, one more would be 76.
+    // „ä“ braucht zwei Oktette: 2 + 36 × 2 = 74, eines mehr wären 76.
     expect(fold(`X:${"ä".repeat(40)}`)).toBe(`X:${"ä".repeat(36)}\r\n ${"ä".repeat(4)}`);
   });
 });

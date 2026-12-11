@@ -1,7 +1,8 @@
 /**
- * The text layer of iCalendar (RFC 5545 §3.1–3.3): escaped TEXT values, quoted parameters, folded
- * lines and UTC stamps. Shared by the tasks for CalDAV (server/dav/ical.ts), the invitations
- * (itip.ts) and the vCard export (vcard.ts), which folds the same way. Pure.
+ * Die Textebene von iCalendar (RFC 5545 §3.1–3.3): maskierte TEXT-Werte, Parameter in
+ * Anführungszeichen, gefaltete Zeilen und UTC-Zeitstempel. Gemeinsam genutzt von den Aufgaben für
+ * CalDAV (server/dav/ical.ts), den Einladungen (itip.ts) und dem vCard-Export (vcard.ts), der
+ * genauso faltet. Rein.
  */
 
 /** A TEXT value: "\\", ";", "," escaped, line breaks as "\n" (§3.3.11). */

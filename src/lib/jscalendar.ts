@@ -277,8 +277,8 @@ const withColumns = <T>(group: Span<T>[]): (Span<T> & { column: number })[] =>
   }, []);
 
 /**
- * Overlapping spans share the width in columns, like in every calendar app; events and the tasks
- * due at a time alike.
+ * Spannen, die sich überschneiden, teilen sich die Breite in Spalten wie in jeder Kalender-App;
+ * Termine und zu einer Uhrzeit fällige Aufgaben gleichermaßen.
  */
 export const placeInColumns = <T>(spans: Span<T>[]): Placed<T>[] =>
   overlapGroups([...spans].sort((a, b) => a.top - b.top || b.bottom - a.bottom)).flatMap(

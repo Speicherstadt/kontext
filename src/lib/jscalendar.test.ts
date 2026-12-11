@@ -44,7 +44,7 @@ describe("time zones", () => {
     expect(fromLocal("2026-10-25T12:00:00").toISOString()).toBe("2026-10-25T11:00:00.000Z");
   });
   it("finds the instant in the hour before the clocks go forward", () => {
-    // 29 March 2026, 01:30 in Berlin is still winter time (+01:00); summer time starts at 01:00 UTC.
+    // 29. März 2026, 01:30 in Berlin ist noch Winterzeit (+01:00); die Sommerzeit beginnt um 01:00 UTC.
     expect(fromLocal("2026-03-29T01:30:00").toISOString()).toBe("2026-03-29T00:30:00.000Z");
   });
   it("reads other zones", () => {

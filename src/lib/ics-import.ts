@@ -59,7 +59,10 @@ export const prepareEvent = (
   };
 };
 
-/** cyrb53 (bryc, github.com/bryc/code): a short, stable hash, so an appointment without UID is found again next time. */
+/**
+ * cyrb53 (bryc, github.com/bryc/code): ein kurzer, stabiler Hash, damit ein Termin ohne UID beim
+ * nächsten Mal wiedergefunden wird.
+ */
 const hash = (text: string): string => {
   const [a, b] = Array.from({ length: text.length }, (_, i) => text.charCodeAt(i)).reduce<
     [number, number]
