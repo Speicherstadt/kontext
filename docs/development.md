@@ -274,7 +274,8 @@ behind. Therefore:
   takes the day from `seedDay()` (`e2e/seed-day.ts`), not from `new Date()`, and opens the view
   on it (`?date=`) or, where the view takes its day from the clock, sets the browser's clock to
   it with `atSeedDay(page)`.
-- **Berlin days from one file.** The runner runs in UTC, the browser and the test data in Berlin.
+- **Berlin days from one file.** In CI the runner runs in UTC (locally in the machine's time zone),
+  the browser and the test data in Berlin.
   A test that needs a day or a time in Berlin takes it from `e2e/berlin.ts` (`berlinDay(1)` for
   tomorrow, `addDays()`, `inBerlin()`, `berlinClock()`) instead of formatting its own: days there
   are calendar days, right across midnight, the turn of the year and the changes of the clocks
