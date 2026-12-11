@@ -1823,7 +1823,9 @@ read as unpackers and Windows save them: up to a NUL byte, with dots and spaces 
 and an Info-ZIP Unicode Path (APPNOTE 4.6.9) counts as a name of its own. A name with direction
 controls is shown with them spelled out (`⟨U+202E⟩`). Each entry's local file header (APPNOTE 4.3.7), found
 through its “relative offset of local header” (4.4.16), is read as well, because unpackers that
-read the archive as a stream from the front take the name from there: it must lie before the
+read the archive as a stream from the front, such as libarchive's streaming reader
+([libarchive-formats(5)](https://github.com/libarchive/libarchive/blob/v3.7.7/libarchive/libarchive-formats.5#L341-L351)),
+take the name from there: it must lie before the
 central directory, carry its signature and fit its name and extra field in, and all local headers
 together must fit before the directory, so entries that share one cannot have it read again and
 again; otherwise the archive is unreadable. Its name is read like the central one (up to a NUL byte, encoding by its own bit 11,
