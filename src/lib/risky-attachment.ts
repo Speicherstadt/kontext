@@ -6,9 +6,11 @@
  *
  * The extensions are those marked BAD in Stalwart's spam filter, so that both mean the same:
  * stalwartlabs/spam-filter v3.0.5, lists/file_extensions.txt. Stalwart only adds 2 points for
- * one (MIME_BAD_EXTENSION, lists/scores.txt), so such a mail still lands in the inbox.
+ * one (MIME_BAD_EXTENSION, lists/scores.txt), so such a mail still lands in the inbox. Only
+ * Office with macros goes further, see MACROS.
  */
 import { extensionOf } from "./attachment-kind";
+import { dangerousContent, fitsExtension, HEAD_LENGTH } from "./file-signature";
 import { listZip } from "./zip-listing";
 
 export type RiskReason =
@@ -19,10 +21,12 @@ export type RiskReason =
   | "disguised"
   | "hiddenDirection"
   | "typeMismatch"
+  | "contentMismatch"
   | "encryptedArchive"
   | "riskyInArchive"
   | "archiveInArchive"
-  | "unreadableArchive";
+  | "unreadableArchive"
+  | "namesDiffer";
 
 const words = (list: string) => new Set(list.trim().split(/\s+/));
 
@@ -35,7 +39,12 @@ const PROGRAMS = words(`
   printerexport ps1 ps1xml ps2 ps2xml psc1 psc2 psd1 psdm1 pst reg scf shs theme url vbp
   vsmacros vsw webpnp website ws xbap xll xnk
 `);
-const MACROS = words("docm xlsm pptm");
+/**
+ * Office with macros: the extensions Microsoft's "Security notes for Office solution developers"
+ * (learn.microsoft.com) name as macro-enabled. Stalwart's BAD list has only docm, xlsm and pptm,
+ * so Kontext also warns about templates, add-ins and slide shows Stalwart lets pass.
+ */
+const MACROS = words("docm dotm xlsm xltm xlam pptm potm ppam ppsm");
 const WEBPAGES = words("htm html shtm shtml");
 const DISK_IMAGES = words("iso");
 
@@ -72,6 +81,19 @@ export const shownName = (name: string): string =>
 
 const OCTETS = "application/octet-stream";
 
+/**
+ * Types that say nothing about the file, as mailers and web servers send them for "just save
+ * it": octet-stream (RFC 2046 §4.5.1) and the non-standard download types. For these the first
+ * bytes decide instead of the type.
+ */
+const GENERIC_TYPES = new Set([
+  OCTETS,
+  "application/x-download",
+  "application/download",
+  "application/force-download",
+  "binary/octet-stream",
+]);
+
 const baseType = (type: string) => (type.split(";")[0] ?? "").trim().toLowerCase();
 
 const badExtension = (extension: string): RiskReason | null => {
@@ -100,10 +122,33 @@ const nameRisk = (name: string): RiskReason | null => {
   return DOCUMENTS.has(inner) ? "disguised" : reason;
 };
 
-/** The risk an attachment's name and type show, without reading it. */
-export const fileRisk = (type: string, name: string | null): RiskReason | null => {
+/** What the first bytes of a file with a generic type show against its extension. */
+const contentRisk = (extension: string, head: Uint8Array): RiskReason | null =>
+  dangerousContent(head) ?? (fitsExtension(extension, head) === false ? "contentMismatch" : null);
+
+/**
+ * Whether the first bytes decide instead of the type, and so are worth reading: a document (by
+ * its name) with a generic type.
+ */
+export const needsHead = (type: string, name: string | null): boolean =>
+  !!name &&
+  GENERIC_TYPES.has(baseType(type)) &&
+  DOCUMENTS.has(extensionOf(savedName(name))) &&
+  !nameRisk(name);
+
+/**
+ * The risk an attachment's name and type show. With `head`, the first bytes (HEAD_LENGTH), they
+ * decide where `needsHead` says so; without them, or for anything else, the type does.
+ */
+export const fileRisk = (
+  type: string,
+  name: string | null,
+  head?: Uint8Array,
+): RiskReason | null => {
   if (!name) return null;
-  const known = KNOWN_TYPES[extensionOf(savedName(name))];
+  const extension = extensionOf(savedName(name));
+  if (head && needsHead(type, name)) return contentRisk(extension, head);
+  const known = KNOWN_TYPES[extension];
   const base = baseType(type);
   if (known && base !== OCTETS && !known.includes(base)) return "typeMismatch";
   return nameRisk(name);
@@ -120,10 +165,14 @@ const isZip = (type: string, name: string | null) =>
 export const needsZipCheck = (type: string, name: string | null, size: number): boolean =>
   isZip(type, name) && size <= ZIP_CHECK_LIMIT;
 
-/** The risk of what a ZIP file holds: a password, a risky file, another archive. */
+/**
+ * The risk of what a ZIP file holds: names that differ between directory and local header, a
+ * password, a risky file, another archive.
+ */
 export const zipRisk = (bytes: Uint8Array): RiskReason | null => {
   const listing = listZip(bytes);
   if (!listing.ok) return "unreadableArchive";
+  if (listing.namesDiffer) return "namesDiffer";
   const files = listing.entries.filter((entry) => !entry.name.endsWith("/"));
   if (files.some((entry) => entry.encrypted)) return "encryptedArchive";
   if (files.some((entry) => nameRisk(entry.name))) return "riskyInArchive";
@@ -133,12 +182,13 @@ export const zipRisk = (bytes: Uint8Array): RiskReason | null => {
 
 /**
  * The risk of a file whose bytes are already at hand, such as one decrypted in the browser: what
- * its name and type show, and for a ZIP file what it holds. Nothing has to be fetched, so a ZIP
- * file of any size is opened.
+ * its name and type show (for a document with a generic type, its first bytes, as on the cards),
+ * and for a ZIP file what it holds. Nothing has to be fetched, so a ZIP file of any size is opened.
  */
 export const loadedFileRisk = (file: {
   type: string;
   name: string | null;
   bytes: Uint8Array;
 }): RiskReason | null =>
-  fileRisk(file.type, file.name) ?? (isZip(file.type, file.name) ? zipRisk(file.bytes) : null);
+  fileRisk(file.type, file.name, file.bytes.subarray(0, HEAD_LENGTH)) ??
+  (isZip(file.type, file.name) ? zipRisk(file.bytes) : null);

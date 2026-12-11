@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { addSnippet, login, removeSnippet, unique } from "./helpers";
+import { berlinDay } from "./berlin";
+import { addSnippet, login, removeSnippet, shownDate, unique } from "./helpers";
 
 test.describe("Textbausteine", () => {
   test("legt einen für info@ an, das Team setzt ihn mit dem Namen ein", async ({
@@ -70,12 +71,8 @@ test.describe("Textbausteine", () => {
       await dialog.getByRole("button", { name: "Einfügen" }).click();
       await expect(dialog).toBeHidden();
 
-      // The browser runs in Europe/Berlin (playwright.config.ts), the runner in UTC: between
-      // midnight and 1 am in Berlin they are a day apart.
-      const today = new Intl.DateTimeFormat("de-DE", {
-        dateStyle: "medium",
-        timeZone: "Europe/Berlin",
-      }).format(new Date());
+      // Der Browser läuft in Berlin, der Runner in UTC: der Berliner Tag, wie die App ihn zeigt.
+      const today = shownDate(berlinDay());
       const body = page.getByRole("textbox", { name: "Ihre Nachricht …" });
       await expect(body).toContainText("Guten Tag Markus Hoffmann,");
       await expect(body).toContainText(

@@ -135,10 +135,15 @@ export const useDragEvents = (hourHeight: number, onMove: (moved: Moved) => void
     };
   }, [hourHeight]);
 
-  /** Props for the block of an event that may be moved. */
+  /**
+   * Props for the block of an event that may be moved. Only what happens on the block itself
+   * counts: React passes events up from a portal too, such as from the task dialog of the block's
+   * right-click menu (event-menu.tsx), which a drag would take out of the grid.
+   */
   const handlers = (event: CalendarEvent, day: string) => ({
     onPointerDown: (e: ReactPointerEvent<HTMLElement>) => {
       if (e.pointerType === "touch" || e.button !== 0) return;
+      if (!e.currentTarget.contains(e.target as Node)) return;
       const { start, end } = eventTimes(event);
       const top = minutesInDay(start, day);
       const length = Math.max(STEP, Math.round((end.getTime() - start.getTime()) / 60_000));
@@ -158,7 +163,7 @@ export const useDragEvents = (hourHeight: number, onMove: (moved: Moved) => void
       e.preventDefault();
     },
     onClickCapture: (e: ReactMouseEvent) => {
-      if (suppressClick.current) {
+      if (suppressClick.current && e.currentTarget.contains(e.target as Node)) {
         e.preventDefault();
         e.stopPropagation();
       }

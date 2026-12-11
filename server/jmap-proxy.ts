@@ -9,13 +9,17 @@ import type { Env } from "./env";
 import { hardenDownload, isDownload } from "./headers";
 import { tokenOrUnavailable, unavailable } from "./stalwart-away";
 
-/** Request headers that go on to Stalwart; cookies and the browser's own auth stay here. */
+/**
+ * Request headers that go on to Stalwart; cookies and the browser's own auth stay here. Range lets
+ * the attachment check fetch only the first bytes of a download (Stalwart answers 206).
+ */
 const FORWARDED_REQUEST_HEADERS = [
   "accept",
   "content-type",
   "content-length",
   "last-event-id",
   "accept-language",
+  "range",
 ];
 /** Response headers that come back; hop-by-hop headers are dropped. */
 const DROPPED_RESPONSE_HEADERS = [

@@ -19,6 +19,7 @@ import {
   columnLabel,
   dropPatch,
   dueLabel,
+  type NewTask,
   parseQuickAdd,
   type Task,
   type TaskStatus,
@@ -143,6 +144,30 @@ const useBoardDrag = (
   };
 };
 
+/**
+ * „+ Aufgabe“ einer Spalte: welche Spalte gerade tippt, der Text und das Anlegen aus der
+ * Schnelleingabe (Titel, Fälligkeit, Priorität) in dieser Spalte.
+ */
+const useColumnEntry = (board: Board, today: string, create: (task: NewTask) => void) => {
+  const [adding, setAdding] = useState<TaskStatus | null>(null);
+  const [entry, setEntry] = useState("");
+  const add = (event: FormEvent, status: TaskStatus) => {
+    event.preventDefault();
+    if (!entry.trim()) return;
+    const { title, dueDate, priority } = parseQuickAdd(entry, today);
+    setEntry("");
+    create({
+      accountId: board.accountId,
+      projectId: board.projectId,
+      title,
+      dueDate,
+      priority,
+      status,
+    });
+  };
+  return { adding, setAdding, entry, setEntry, add };
+};
+
 export const TaskBoard = ({
   board,
   tasks,
@@ -161,8 +186,6 @@ export const TaskBoard = ({
   const people = usePeople();
   const columns = useColumns(board.id);
   const sort = useSort(board.id);
-  const [adding, setAdding] = useState<TaskStatus | null>(null);
-  const [entry, setEntry] = useState("");
 
   const run = async (action: () => Promise<unknown>) => {
     try {
@@ -174,21 +197,11 @@ export const TaskBoard = ({
 
   const drag = useBoardDrag(tasks, sort, (id, patch) => void run(() => actions.update(id, patch)));
 
-  const add = (event: FormEvent, status: TaskStatus) => {
-    event.preventDefault();
-    if (!entry.trim()) return;
-    const { title, dueDate } = parseQuickAdd(entry, today);
-    setEntry("");
-    void run(() =>
-      actions.create({
-        accountId: board.accountId,
-        projectId: board.projectId,
-        title,
-        dueDate,
-        status,
-      }),
-    );
-  };
+  const { adding, setAdding, entry, setEntry, add } = useColumnEntry(
+    board,
+    today,
+    (task) => void run(() => actions.create(task)),
+  );
 
   return (
     <div
