@@ -38,6 +38,65 @@ const run = async (files: File[]) => {
   await act(() => result.current(target, files));
 };
 
+/** Methoden, die ein neues Array füllen; jedes Element darin ist kopiert. */
+const COPYING = [
+  "concat",
+  "slice",
+  "flat",
+  "flatMap",
+  "map",
+  "filter",
+  "toSpliced",
+  "toSorted",
+  "toReversed",
+  "with",
+] as const;
+
+/** Wie die eingebauten Methoden (ECMA-262, Abschnitt 18): schreibbar, nicht aufzählbar. */
+const method = (value: unknown) => ({
+  value,
+  writable: true,
+  enumerable: false,
+  configurable: true,
+});
+
+/**
+ * Wie viele Elemente Arrays kopieren, während `action` läuft: jeder Schritt eines Array-Iterators
+ * (Spread, Array.from, for…of, Destrukturierung) und jedes Element eines Arrays, das eine der
+ * Methoden in COPYING neu anlegt.
+ */
+const copiedDuring = async (action: () => Promise<void>) => {
+  let copied = 0;
+  const iterator = Object.getPrototypeOf([][Symbol.iterator]()) as Iterator<unknown>;
+  const step = iterator.next;
+  const originals = COPYING.map((name) => [name, Array.prototype[name]] as const);
+  iterator.next = function (this: Iterator<unknown>) {
+    const result = step.call(this);
+    if (!result.done) copied += 1;
+    return result;
+  };
+  for (const [name, original] of originals) {
+    const copy = original as (...args: unknown[]) => unknown[];
+    Object.defineProperty(
+      Array.prototype,
+      name,
+      method(function (this: unknown[], ...args: unknown[]) {
+        const result = copy.apply(this, args);
+        copied += result.length;
+        return result;
+      }),
+    );
+  }
+  try {
+    await action();
+  } finally {
+    iterator.next = step;
+    for (const [name, original] of originals)
+      Object.defineProperty(Array.prototype, name, method(original));
+  }
+  return copied;
+};
+
 describe("useEmlImport", () => {
   beforeEach(() => {
     fake.show.mockReset();
@@ -85,21 +144,19 @@ describe("useEmlImport", () => {
     expect(fake.show.mock.calls).toEqual([["Mails werden importiert …"], ["1 Mail importiert"]]);
   });
 
-  it("bleibt bei vielen .mbox-Dateien ohne Mails schnell", async () => {
-    // Eine Fehlerliste, die je Datei kopiert wird, kostet hier 20 000² / 2 Kopien: Sekunden statt
-    // Millisekunden.
+  it("kopiert bei vielen .mbox-Dateien ohne Mails die Fehlerliste nicht je Datei", async () => {
+    // Wird die Fehlerliste je Datei ganz kopiert, sind das hier 2000² / 2 Kopien statt einiger
+    // je Datei. Gezählt statt gestoppt: Eine Grenze in Millisekunden wackelt auf einer vollen CI.
     fake.importEmlFiles.mockResolvedValue({ imported: 0, failed: [] });
     fake.importMbox.mockResolvedValue({ imported: 0, failed: [], found: 0 });
-    const files = Array.from({ length: 20_000 }, (_, index) => file(`${index}.mbox`));
-    const started = performance.now();
-    await run(files);
-    expect(performance.now() - started).toBeLessThan(1000);
+    const files = Array.from({ length: 2000 }, (_, index) => file(`${index}.mbox`));
+    expect(await copiedDuring(() => run(files))).toBeLessThan(20 * files.length);
     expect(fake.show).toHaveBeenLastCalledWith(
       "Nicht importiert: 0.mbox (keine Mails darin gefunden), 1.mbox (keine Mails darin gefunden), " +
         "2.mbox (keine Mails darin gefunden), 3.mbox (keine Mails darin gefunden), " +
         "4.mbox (keine Mails darin gefunden), 5.mbox (keine Mails darin gefunden), " +
         "6.mbox (keine Mails darin gefunden), 7.mbox (keine Mails darin gefunden), " +
-        "8.mbox (keine Mails darin gefunden), 9.mbox (keine Mails darin gefunden), … +19990",
+        "8.mbox (keine Mails darin gefunden), 9.mbox (keine Mails darin gefunden), … +1990",
       "error",
       { duration: 12_000 },
     );
