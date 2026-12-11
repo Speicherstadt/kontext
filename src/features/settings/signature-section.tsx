@@ -6,6 +6,7 @@ import { useClient } from "@/auth/auth";
 import { useSession } from "@/auth/session";
 import { SettingsCard } from "@/components/settings-card";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
 import { Input, Label } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { updateIdentity } from "@/jmap/settings";
@@ -92,19 +93,15 @@ const IdentityCard = ({ identity }: { identity: Identity }) => {
           {m.settings_sender_name()}
           <Input value={name} onChange={(e) => setName(e.target.value)} />
         </Label>
-        <div className="flex flex-col gap-1">
-          <Label>
-            {m.settings_reply_to()}
-            <Input
-              type="text"
-              inputMode="email"
-              value={replyTo}
-              onChange={(e) => setReplyTo(e.target.value)}
-              placeholder={identity.email}
-            />
-          </Label>
-          <p className="m-0 text-[12px] text-muted">{m.settings_reply_to_hint()}</p>
-        </div>
+        <Field label={m.settings_reply_to()} hint={m.settings_reply_to_hint()}>
+          <Input
+            type="text"
+            inputMode="email"
+            value={replyTo}
+            onChange={(e) => setReplyTo(e.target.value)}
+            placeholder={identity.email}
+          />
+        </Field>
         <div className="flex flex-col gap-1.5">
           <span className="text-[13px] text-muted">{m.settings_signature()}</span>
           <div className="overflow-hidden rounded-lg border border-border">
