@@ -62,8 +62,8 @@ info@ – whoever may open the mailbox opens the mail, nothing is copied.
 ## Mails, tasks, contacts and documents as cards { #mails-aufgaben-kontakte-und-dokumente-als-karten }
 
 - **“Discuss” on a mail** (`b`) sends it as a card to a channel; the mail then shows
-  where it was discussed. Everyone in the channel sees its subject, sender and time; only those
-  who may see the mailbox anyway can open it. For everyone else the card shows a lock, a dashed
+  where it was discussed. Everyone who reads the message sees its subject, sender and time; only
+  those who may see the mailbox anyway can open it. For everyone else the card shows a lock, a dashed
   frame and “No access”.
 - **Share a mail as a copy** with attachments – for colleagues who can't open the mailbox.
 - **Task from a message**, linked in both directions.
