@@ -22,6 +22,15 @@ export const partnerDomain = sqliteTable("partner_domain", {
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
 });
 
+/**
+ * A trusted domain: outside the company, but no lookalike of an own or a partner domain once its
+ * sender is confirmed (#448, server/company/external-hint.ts). One row per domain.
+ */
+export const trustedDomain = sqliteTable("trusted_domain", {
+  domain: text("domain").primaryKey(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+});
+
 /** What a person entered for the company signature: [Telefon], [Mobil] … (server/company/signature.ts). */
 export const signatureDetail = sqliteTable("signature_detail", {
   memberId: text("member_id").primaryKey(),

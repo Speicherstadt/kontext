@@ -355,7 +355,10 @@ Lookalike domains (`src/lib/lookalike.ts`) are checked against the domains of th
 from `/api/company/external-hint`, the company's own and partner domains, whether the hint “External” is on or not.
 A domain that is one of them, lies below one or has the same registered name with ending (`shop.firma.de` for
 `firma.de` or `mail.firma.de`; estimated as for links, see “Where a link leads” in [Mail](mail.md#sicherheit), so
-`evil.github.io` is not `firma.github.io`) is never a lookalike. Otherwise it is one when, compared as skeletons of UTS #39 §4
+`evil.github.io` is not `firma.github.io`) is never a lookalike, nor is a trusted domain or one below it, but only on
+a mail whose verified sender lies under it (`trustedFor` in `src/lib/sender-check.ts`), so that nobody else can use it:
+a `Reply-To` under a trusted domain still warns when the sender is under another. Otherwise it is
+one when, compared as skeletons of UTS #39 §4
 (characters that look alike count as the same, IDN labels decoded first, RFC 3492):
 
 - the registered name with its ending is the same as a protected one's, or the whole domain contains that as labels
@@ -559,9 +562,11 @@ with its own API key and allows only what the company admin needs.
   including its label (and the table if no row remains); intentional blank lines of the
   template stay.
 - **“External” hint:** The switch is in `company_setting`, the partner domains in the
-  table `partner_domain` (`server/company/external-hint.ts`). `GET /api/company/external-hint`
-  may be read by every signed-in user – the app needs your own domains for it (`x:Domain`, read with
-  Kontext's Stalwart key) –, changed (`PUT`) only by the company admin. Whether an address is
+  table `partner_domain`, the trusted domains in `trusted_domain` (`server/company/external-hint.ts`).
+  `GET /api/company/external-hint` may be read by every signed-in user – the app needs your own domains for it
+  (`x:Domain`, read with Kontext's Stalwart key) –, changed only by the company admin: `PUT` for the switch and
+  the partners, `PUT …/trusted` for the whole list of trusted domains, `POST …/trusted` for one more from the
+  warning in the reading pane (exactly the sender's domain, `trustableDomain` in `src/lib/sender-check.ts`). Whether an address is
   outside is decided by the app itself (`src/lib/external-hint.ts`: domain including
   subdomains); the confirmation before sending follows “Forgot the attachment?”, for events only for
   attendees who were not invited before.

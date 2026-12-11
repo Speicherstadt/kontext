@@ -77,12 +77,16 @@ Stalwart's admin interface and without IT skills.
   inviting outside Kontext asks once
   ([Mail](mail.md#schreiben)). Your own domains count as internal, and so do the **Partner domains**
   entered here (one per line, for example the tax advisor's office). Mails from domains that only look like one of
-  these warn even while the notice is off ([Lookalike domains](mail.md#sicherheit)).
+  these warn even while the notice is off ([Lookalike domains](mail.md#sicherheit)). A real customer whose
+  domain only resembles one of yours (`schmitt.de` beside `schmidt.de`) goes under **Trusted domains**, not under
+  partners: it stays external, but no longer counts as a lookalike once its sender is verified. Every other
+  check stays (unverified sender, different reply address, “Name mismatch”, links, attachments, spam filter and AI).
 - **Report phishing** under *Settings → Company → Email security*: an address, for example that
   of your own IT or the IT service provider. Once it is entered, every mail has **Report as phishing** under
   “More actions”: Kontext sends the mail as an attachment (.eml, with all
   headers) to this address, without a copy in “Sent”, and moves it to spam. If empty
-  (as it is at first), the item does not exist.
+  (as it is at first), the item does not exist. The same address receives **Report false alarm** from the lookalike
+  warning ([Lookalike domains](mail.md#sicherheit)).
 - **Sign out after inactivity** under *Settings → Company → Sign out after inactivity*: for
   computers several people use (reception, front desk). The company admin chooses a time – off
   (as it is at first), 15 or 30 minutes, 1, 4 or 8 hours. If nobody has moved the mouse,
