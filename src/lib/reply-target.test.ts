@@ -6,6 +6,13 @@ import { parseSenderCheck, type SenderWarning, senderWarnings } from "./sender-c
 const jonas = { name: "Jonas Weber", email: "jonas@weber-haustechnik.test" };
 const petra = { name: "Petra Keller", email: "petra@keller-elektro.test" };
 const mine = ["jonas@weber-haustechnik.test"];
+// Was senderWarnings außer Kopf und Prüfung braucht (sender-check.ts), wie in den Testdaten.
+const company = {
+  ownDomains: ["weber-haustechnik.test"],
+  shielded: ["weber-haustechnik.test", "keller-elektro.test"],
+  colleagues: [jonas],
+  companyDomains: ["weber-haustechnik.test"],
+};
 
 const mail = (
   from: EmailAddress,
@@ -67,6 +74,12 @@ const cases: {
     target: "jonas@weber-haustechnlk.test",
   },
   {
+    kind: "colleagueName",
+    from: { name: "Jonas Weber", email: "jw.chef@freemail.example" },
+    check: undefined,
+    target: "jw.chef@freemail.example",
+  },
+  {
     kind: "ownDomain",
     from: { name: "Jonas Weber", email: "jonas@weber-haustechnik.test" },
     check: noCheck,
@@ -95,8 +108,7 @@ describe("replyTarget bei einer Absender-Warnung", () => {
         check: parseSenderCheck(check ? [check] : null),
         from,
         replyTo: original.replyTo,
-        ownDomains: ["weber-haustechnik.test"],
-        shielded: ["weber-haustechnik.test", "keller-elektro.test"],
+        ...company,
       });
       expect(warnings.map((warning) => warning.kind)).toContain(kind);
       // Die eigene Domain gilt hier als fremd: jonas@ von außen ist nicht „ich“.
@@ -106,14 +118,6 @@ describe("replyTarget bei einer Absender-Warnung", () => {
       });
     });
   }
-
-  it("nennt die Adresse auch bei einer Art, die erst später dazukommt", () => {
-    const warning = { kind: "colleagueName" } as unknown as SenderWarning;
-    expect(replyTarget(mail(petra), mine, [warning])).toEqual({
-      kind: "address",
-      address: "petra@keller-elektro.test",
-    });
-  });
 });
 
 describe("replyTarget bei mehreren Zielen und einer Warnung", () => {
@@ -125,8 +129,7 @@ describe("replyTarget bei mehreren Zielen und einer Warnung", () => {
       check: parseSenderCheck([pass]),
       from: petra,
       replyTo,
-      ownDomains: ["weber-haustechnik.test"],
-      shielded: ["weber-haustechnik.test", "keller-elektro.test"],
+      ...company,
     });
     expect(warnings.map((warning) => warning.kind)).toEqual(["replyTo"]);
     expect(replyTarget(mail(petra, { replyTo }), mine, warnings)).toEqual({
@@ -142,7 +145,7 @@ describe("replyTarget bei mehreren Zielen und einer Warnung", () => {
       check: undefined,
       from,
       replyTo,
-      ownDomains: ["weber-haustechnik.test"],
+      ...company,
       shielded: ["weber-haustechnik.test"],
     });
     expect(warnings.map((warning) => warning.kind)).toEqual(["lookalike"]);
