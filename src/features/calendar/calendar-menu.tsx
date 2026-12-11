@@ -10,10 +10,19 @@ import { MenuCheckboxItem, MenuItem, MenuSeparator } from "@/components/ui/menu"
 import { m } from "@/paraglide/messages";
 import type { CalendarActions } from "./calendar-actions";
 
-type Shown = { shown: boolean; onShown: (shown: boolean) => void };
+type Shown = { shown: boolean; onShown: (shown: boolean) => void; color?: string };
 
-const ShowItem = ({ shown, onShown }: Shown) => (
+/**
+ * The menu lies over its row: a dot in the calendar's colour says which one it is for, in the
+ * place the other entries have their icon.
+ */
+const ShowItem = ({ shown, onShown, color }: Shown) => (
   <MenuCheckboxItem checked={shown} onCheckedChange={onShown}>
+    {color ? (
+      <span className="flex size-4 items-center justify-center">
+        <span data-color-dot className="size-2.5 rounded-full" style={{ backgroundColor: color }} />
+      </span>
+    ) : null}
     {m.calendar_menu_show()}
   </MenuCheckboxItem>
 );

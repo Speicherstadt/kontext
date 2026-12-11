@@ -111,7 +111,13 @@ const Row = ({ calendar, manage }: { calendar: CalendarRef; manage: boolean }) =
   );
   if (manage) return line;
   return (
-    <CalendarMenu name={calendar.name} actions={actions} shown={visible} onShown={show}>
+    <CalendarMenu
+      name={calendar.name}
+      actions={actions}
+      shown={visible}
+      onShown={show}
+      color={calendar.color}
+    >
       {line}
     </CalendarMenu>
   );

@@ -52,7 +52,7 @@ export const BirthdaysToggle = ({ menu = false }: { menu?: boolean }) => {
     </label>
   );
   return menu ? (
-    <ShowMenu name={m.calendar_birthdays()} shown={shown} onShown={show}>
+    <ShowMenu name={m.calendar_birthdays()} shown={shown} onShown={show} color={BIRTHDAY_COLOR}>
       {row}
     </ShowMenu>
   ) : (
