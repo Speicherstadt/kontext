@@ -305,6 +305,16 @@ describe("the role on a Stalwart updated from before 1.0.2", () => {
     expect(result).toMatchObject({ ok: true, value: { id: "f" } });
     expect(result.ok && result.value.message).toContain("1.0.2");
   });
+
+  it("asks with fewer rights only after a refusal and stops at the first that works", async () => {
+    const { request, sets } = adminWithoutEncryptionRights([]);
+    await ensureRole(request);
+    const refused = (args: unknown) =>
+      /sysEncryption|sysExternalPublicKey/.test(JSON.stringify(args));
+    expect(sets.length).toBeGreaterThan(1);
+    expect(sets.slice(0, -1).every(refused)).toBe(true);
+    expect(refused(sets.at(-1))).toBe(false);
+  });
 });
 
 describe("the role when the admin may not grant the rights for deleted items", () => {
@@ -557,10 +567,16 @@ describe("the role on a Stalwart older than the version Kontext asks for", () =>
       description: "Invalid key for object property",
       properties: ["roleIds"],
     };
-    const result = await ensureRole(olderStalwart([], refusal));
+    const request = olderStalwart([], refusal);
+    const result = await ensureRole(request);
     expect(result).toEqual({
       ok: false,
       error: "Rolle „Kontext-Server“: Invalid key for object property",
     });
+    // Keine Weigerung wegen Rechten: kein zweiter Versuch mit weniger Rechten.
+    const roleSets = vi
+      .mocked(request)
+      .mock.calls.filter(([calls]) => calls[0]?.[0] === "x:Role/set");
+    expect(roleSets).toHaveLength(1);
   });
 });

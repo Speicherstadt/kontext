@@ -65,6 +65,16 @@ describe("repeating tasks", () => {
     expect(nextDue(null, "weekly", "2026-10-25")).toBe("2026-11-01");
   });
 
+  it("steps on from an old due day one step at a time, up to the day after today", () => {
+    // 2026: 31. Jan. → 28. Feb. → 28. März → 28. Apr.; jeder Monat vom Tag davor aus.
+    expect(nextDue("2026-01-31", "monthly", "2026-04-15")).toBe("2026-04-28");
+    // Ein Jahr lang täglich: 365 Schritte bis zum Tag nach heute.
+    expect(nextDue("2025-10-25", "daily", "2026-10-25")).toBe("2026-10-26");
+    // Sa. 24. Okt. 2026 → Mo. 26.; Do. 22. → Fr. 23.
+    expect(nextDue("2026-10-24", "weekdays", "2026-10-24")).toBe("2026-10-26");
+    expect(nextDue("2026-10-22", "weekdays", "2026-10-22")).toBe("2026-10-23");
+  });
+
   it("the next one: open, steps unticked, reminder moved along", () => {
     const next = nextOccurrence(
       sampleTask({
