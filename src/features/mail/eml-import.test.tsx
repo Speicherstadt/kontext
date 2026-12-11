@@ -85,6 +85,26 @@ describe("useEmlImport", () => {
     expect(fake.show.mock.calls).toEqual([["Mails werden importiert …"], ["1 Mail importiert"]]);
   });
 
+  it("bleibt bei vielen .mbox-Dateien ohne Mails schnell", async () => {
+    // Eine Fehlerliste, die je Datei kopiert wird, kostet hier 20 000² / 2 Kopien: Sekunden statt
+    // Millisekunden.
+    fake.importEmlFiles.mockResolvedValue({ imported: 0, failed: [] });
+    fake.importMbox.mockResolvedValue({ imported: 0, failed: [], found: 0 });
+    const files = Array.from({ length: 20_000 }, (_, index) => file(`${index}.mbox`));
+    const started = performance.now();
+    await run(files);
+    expect(performance.now() - started).toBeLessThan(1000);
+    expect(fake.show).toHaveBeenLastCalledWith(
+      "Nicht importiert: 0.mbox (keine Mails darin gefunden), 1.mbox (keine Mails darin gefunden), " +
+        "2.mbox (keine Mails darin gefunden), 3.mbox (keine Mails darin gefunden), " +
+        "4.mbox (keine Mails darin gefunden), 5.mbox (keine Mails darin gefunden), " +
+        "6.mbox (keine Mails darin gefunden), 7.mbox (keine Mails darin gefunden), " +
+        "8.mbox (keine Mails darin gefunden), 9.mbox (keine Mails darin gefunden), … +19990",
+      "error",
+      { duration: 12_000 },
+    );
+  });
+
   it("meldet einen Abbruch als Fehler und sonst nichts mehr", async () => {
     fake.importEmlFiles.mockResolvedValue({ imported: 2, failed: [] });
     fake.importMbox.mockRejectedValue(new Error("offline"));
