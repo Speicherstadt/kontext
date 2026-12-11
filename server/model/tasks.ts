@@ -230,10 +230,11 @@ const step = (day: string, repeat: Repeat): string => {
   if (repeat === "weekly") return plusDays(day, 7);
   if (repeat === "monthly") return plusMonths(day, 1);
   if (repeat === "yearly") return plusMonths(day, 12);
-  // Weekdays: the next Monday to Friday.
-  let next = plusDays(day, 1);
-  while ([0, 6].includes(new Date(`${next}T12:00:00Z`).getUTCDay())) next = plusDays(next, 1);
-  return next;
+  // Werktags: der nächste Montag bis Freitag, spätestens drei Tage weiter (vom Freitag aus).
+  const workday = [1, 2, 3]
+    .map((days) => plusDays(day, days))
+    .find((next) => ![0, 6].includes(new Date(`${next}T12:00:00Z`).getUTCDay()));
+  return workday ?? plusDays(day, 1);
 };
 
 /**
@@ -242,9 +243,14 @@ const step = (day: string, repeat: Repeat): string => {
  * yesterday.
  */
 export const nextDue = (dueDate: string | null, repeat: Repeat, today: string): string => {
-  let next = step(dueDate ?? today, repeat);
-  while (next <= today) next = step(next, repeat);
-  return next;
+  const first = step(dueDate ?? today, repeat);
+  // Jeder Schritt geht mindestens einen Tag weiter: so viele, wie Tage bis heute fehlen, und einer
+  // mehr reichen. Schritt für Schritt, weil ein Monat vom gekürzten Tag davor aus weitergeht.
+  const days = Math.round((Date.parse(today) - Date.parse(first)) / DAY) + 1;
+  return Array.from({ length: Math.max(0, days) }).reduce<string>(
+    (next) => (next <= today ? step(next, repeat) : next),
+    first,
+  );
 };
 
 /** The task that follows a repeating one: the same, open, due on its next day. */
