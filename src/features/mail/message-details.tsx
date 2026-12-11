@@ -6,6 +6,7 @@
  */
 import { Check, Minus, ShieldAlert, X } from "lucide-react";
 import type { ReactNode } from "react";
+import { useColleagueNames } from "@/directory/queries";
 import type { EmailDetail } from "@/jmap/types";
 import { cn } from "@/lib/cn";
 import { formatSize, fullAddress, readingDate } from "@/lib/format";
@@ -22,7 +23,11 @@ import {
   trustedFor,
 } from "@/lib/sender-check";
 import { parseSpamAi, stalwartSpamAi } from "@/lib/spam-ai";
-import { useShieldedDomains, useTrustedDomains } from "@/mail-core/external-hint";
+import {
+  useCompanyDomains,
+  useShieldedDomains,
+  useTrustedDomains,
+} from "@/mail-core/external-hint";
 import { m } from "@/paraglide/messages";
 import { LookalikeWayOut } from "./lookalike-way-out";
 import { useMailAccounts } from "./queries";
@@ -38,6 +43,8 @@ const warningText = (warning: SenderWarning): string => {
   switch (warning.kind) {
     case "lookalike":
       return m.mail_warn_lookalike({ domain: warning.domain, resembles: warning.resembles });
+    case "colleagueName":
+      return m.mail_warn_colleague_name({ colleague: warning.colleague, address: warning.address });
     case "ownDomain":
       return m.mail_warn_own_domain({ domain: warning.domain });
     case "notConfirmed":
@@ -51,6 +58,8 @@ export const SenderWarnings = ({ accountId, email }: { accountId: string; email:
   const ownDomains = useOwnDomains();
   const shielded = useShieldedDomains();
   const trusted = useTrustedDomains();
+  const colleagues = useColleagueNames();
+  const companyDomains = useCompanyDomains();
   const warnings = senderWarnings({
     check: parseSenderCheck(email.authenticationResults),
     from: email.from?.[0],
@@ -58,6 +67,8 @@ export const SenderWarnings = ({ accountId, email }: { accountId: string; email:
     ownDomains,
     shielded,
     trusted,
+    colleagues,
+    companyDomains,
   });
   if (warnings.length === 0) return null;
   return (
@@ -69,7 +80,8 @@ export const SenderWarnings = ({ accountId, email }: { accountId: string; email:
         >
           <ShieldAlert size={16} className="mt-px shrink-0 text-danger" aria-hidden="true" />
           <span className="flex min-w-0 flex-col gap-2">
-            {warningText(warning)}
+            {/* Adressen wählt der Absender: Auch lange ohne Bindestrich brechen hier um. */}
+            <span className="[overflow-wrap:anywhere]">{warningText(warning)}</span>
             {warning.kind === "lookalike" ? (
               <LookalikeWayOut accountId={accountId} email={email} warning={warning} />
             ) : null}

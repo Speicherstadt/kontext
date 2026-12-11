@@ -114,9 +114,11 @@ export const ZIP_CHECK_LIMIT = 25 * 1024 * 1024;
 
 const ZIP_TYPES = new Set(["application/zip", "application/x-zip-compressed"]);
 
+const isZip = (type: string, name: string | null) =>
+  ZIP_TYPES.has(baseType(type)) || extensionOf(savedName(name ?? "")) === "zip";
+
 export const needsZipCheck = (type: string, name: string | null, size: number): boolean =>
-  (ZIP_TYPES.has(baseType(type)) || extensionOf(savedName(name ?? "")) === "zip") &&
-  size <= ZIP_CHECK_LIMIT;
+  isZip(type, name) && size <= ZIP_CHECK_LIMIT;
 
 /** The risk of what a ZIP file holds: a password, a risky file, another archive. */
 export const zipRisk = (bytes: Uint8Array): RiskReason | null => {
@@ -128,3 +130,15 @@ export const zipRisk = (bytes: Uint8Array): RiskReason | null => {
   if (files.some((entry) => ARCHIVES.has(extensionOfPath(entry.name)))) return "archiveInArchive";
   return null;
 };
+
+/**
+ * The risk of a file whose bytes are already at hand, such as one decrypted in the browser: what
+ * its name and type show, and for a ZIP file what it holds. Nothing has to be fetched, so a ZIP
+ * file of any size is opened.
+ */
+export const loadedFileRisk = (file: {
+  type: string;
+  name: string | null;
+  bytes: Uint8Array;
+}): RiskReason | null =>
+  fileRisk(file.type, file.name) ?? (isZip(file.type, file.name) ? zipRisk(file.bytes) : null);

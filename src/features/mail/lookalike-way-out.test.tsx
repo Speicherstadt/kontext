@@ -14,6 +14,7 @@ vi.mock("@/company-core/queries", () => ({ useIsCompanyAdmin: () => state.admin 
 vi.mock("@/mail-core/external-hint", () => ({
   EXTERNAL_HINT_KEY: ["company", "external-hint"],
   useShieldedDomains: () => ["weber.test"],
+  useCompanyDomains: () => ["weber.test"],
   useTrustedDomains: () => state.trusted,
   trustDomain: async (domain: string) => {
     state.calls.push(`trust ${domain}`);
@@ -21,6 +22,7 @@ vi.mock("@/mail-core/external-hint", () => ({
     return state.trusted;
   },
 }));
+vi.mock("@/directory/queries", () => ({ useColleagueNames: () => [] }));
 vi.mock("./queries", () => ({ useMailAccounts: () => [{ name: "jonas@weber.test" }] }));
 vi.mock("./report-phishing", () => ({
   useReportFalseAlarm: () =>

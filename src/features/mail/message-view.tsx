@@ -20,6 +20,7 @@ import { mailSenderKey } from "@/lib/photo";
 import { signedOverEncrypted, smimeKind } from "@/lib/smime";
 import { tasksOfMail } from "@/lib/tasks";
 import { useEmailActions } from "@/mail-core/actions";
+import { useFirstContact } from "@/mail-core/first-contact";
 import { useShownSubject } from "@/mail-core/opened-mails";
 import { useOwnAddresses } from "@/mail-core/own-addresses";
 import { m } from "@/paraglide/messages";
@@ -38,6 +39,7 @@ import { Attachments } from "./attachments";
 import { EarlierMails, LaterMails } from "./conversation";
 import { DeliveryReportCard, DeliveryReportsReceived } from "./delivery-reports";
 import { ExternalMark } from "./external-mark";
+import { FirstContactMark } from "./first-contact-mark";
 import { InvitationBar } from "./invitation-bar";
 import { MailBody } from "./mail-body";
 import { MessageDetails, SenderWarnings } from "./message-details";
@@ -115,6 +117,7 @@ const SenderLine = ({
   toggleDetails,
 }: View & DetailsToggle) => {
   const photoOf = usePhotoOf();
+  const firstContact = useFirstContact(accountId, email);
   return (
     <div className="flex items-center gap-3">
       <Avatar
@@ -126,9 +129,10 @@ const SenderLine = ({
         <span className="flex min-w-0 items-center gap-2">
           <span className="truncate font-medium">{displayName(email.from?.[0])}</span>
           <ExternalMark
-            address={email.from?.[0]?.email}
+            from={email.from?.[0]}
             authenticationResults={email.authenticationResults}
           />
+          {firstContact ? <FirstContactMark /> : null}
         </span>
         <span className="truncate text-[13px] text-muted">
           {email.from?.[0]?.email} → {formatAddressList(email.to)}
@@ -223,9 +227,20 @@ const MailContent = ({
   const smimeWrapped =
     smime === "encrypted" ||
     (smime === "signed" && !/multipart\/signed/i.test(email.contentType ?? ""));
-  if (pgp === "encrypted") return <EncryptedMail accountId={accountId} email={email} />;
+  // Stalwart writes Authentication-Results only for mail from the internet (sender-check.ts), on
+  // the outside, also of a mail it encrypts at rest; headers inside count not.
+  const fromOutside = Boolean(email.authenticationResults?.[0]);
+  if (pgp === "encrypted")
+    return <EncryptedMail accountId={accountId} email={email} fromOutside={fromOutside} />;
   if (smimeWrapped)
-    return <SmimeMail accountId={accountId} email={email} encrypted={smime === "encrypted"} />;
+    return (
+      <SmimeMail
+        accountId={accountId}
+        email={email}
+        encrypted={smime === "encrypted"}
+        fromOutside={fromOutside}
+      />
+    );
   return (
     <>
       {pgp === "signed" ? <SignedNote accountId={accountId} email={email} /> : null}
@@ -235,8 +250,7 @@ const MailContent = ({
         accountId={accountId}
         parts={attachments}
         subject={email.subject}
-        // Stalwart writes Authentication-Results only for mail from the internet (sender-check.ts).
-        fromOutside={Boolean(email.authenticationResults?.[0])}
+        fromOutside={fromOutside}
       />
     </>
   );
@@ -335,9 +349,11 @@ export const MessageView = ({ accountId, mailbox, emailId }: Props) => {
       <div className="flex min-h-0 flex-1">
         {/*
           The column stays narrow enough to read (about 80 characters) and stands in the middle:
-          on a wide pane, left-aligned, it left an empty half beside it.
+          on a wide pane, left-aligned, it left an empty half beside it. scroll-pb: Wer mit Tab
+          einen Link erreicht, sieht ihn über der Statuszeile der Links (link-guard.tsx, über der
+          Safe Area), nicht darunter (WCAG 2.2, SC 2.4.11).
         */}
-        <article className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+        <article className="min-h-0 min-w-0 flex-1 scroll-pb-[calc(48px+env(safe-area-inset-bottom))] overflow-y-auto">
           <div className="mx-auto flex w-full max-w-[780px] flex-col gap-[18px] px-5 pt-5 pb-8 md:px-6 xl:px-8">
             <MailHeader {...view} showDetails={showDetails} toggleDetails={toggleDetails} />
             <MailNotices {...view} />

@@ -2,7 +2,8 @@
  * A menu on right-click, at the pointer; from the keyboard (context-menu key, Shift+F10) below the
  * element. Built on the dropdown menu of `menu.tsx`, so the same items (`MenuItem`, `MenuSub`, …)
  * serve a "…" button and the right-click. The items render only while the menu is open: a list
- * of hundreds of rows pays nothing for them.
+ * of hundreds of rows pays nothing for them. `MenuAt` is the menu alone, for an element React does
+ * not reach: a link in a mail's frame (link-menu.tsx).
  *
  * The browser's own menu stays reachable with Shift (open the link in a new tab), and stays in
  * fields and on marked text (paste, copy). A finger's long press opens nothing either: on a phone
@@ -22,25 +23,43 @@ import {
 import { createPortal } from "react-dom";
 import { MenuContent } from "./menu";
 
-type Opened = { x: number; y: number; fromKeyboard: boolean };
+/** Where the menu opens, in the window's coordinates, and whether keys opened it. */
+export type MenuPlace = { x: number; y: number; fromKeyboard: boolean };
 
 /**
  * Opened by a key, not a mouse: Chromium sends the event with button -1 (a mouse sends 2, Ctrl+click
  * on a Mac 0), at the middle of the element; the Pointer Events spec gives it the pointer type "";
  * a browser that knows no place for it sends 0/0.
  */
-const isFromKeyboard = (event: MouseEvent) => {
-  const native = event.nativeEvent as Partial<PointerEvent>;
-  return (
-    event.button === -1 || native.pointerType === "" || (event.clientX === 0 && event.clientY === 0)
-  );
+const isFromKeyboard = (event: globalThis.MouseEvent) => {
+  const { pointerType } = event as Partial<PointerEvent>;
+  return event.button === -1 || pointerType === "" || (event.clientX === 0 && event.clientY === 0);
 };
 
-/** At the pointer, or, from the keyboard, at the bottom left corner of the element it is for. */
-const menuPlace = (event: MouseEvent, element: HTMLElement): Opened => {
-  if (!isFromKeyboard(event)) return { x: event.clientX, y: event.clientY, fromKeyboard: false };
+/**
+ * A right-click or key for this menu: not with Shift (the browser's own menu), not a finger's long
+ * press (the system's), not one something else already took. `fingerPressed`: a finger pressed
+ * last, as Safari on an iPad sends the menu's event as from no finger; a key still opens it.
+ */
+export const isMenuRequest = (event: globalThis.MouseEvent, fingerPressed = false) =>
+  !event.defaultPrevented &&
+  !event.shiftKey &&
+  (event as Partial<PointerEvent>).pointerType !== "touch" &&
+  !(fingerPressed && !isFromKeyboard(event));
+
+/**
+ * At the pointer, or, from the keyboard, at the bottom left corner of the element it is for.
+ * `frame` is the top left corner of the frame the element lies in (a mail's body), if any.
+ */
+export const menuPlace = (
+  event: globalThis.MouseEvent,
+  element: Element,
+  frame = { x: 0, y: 0 },
+): MenuPlace => {
+  if (!isFromKeyboard(event))
+    return { x: frame.x + event.clientX, y: frame.y + event.clientY, fromKeyboard: false };
   const box = element.getBoundingClientRect();
-  return { x: box.left, y: box.bottom, fromKeyboard: true };
+  return { x: frame.x + box.left, y: frame.y + box.bottom, fromKeyboard: true };
 };
 
 const FOCUSABLE = "a[href], button, input, select, textarea, [tabindex]";
@@ -105,8 +124,7 @@ const leftToBrowser = (
 ) => {
   const target = event.target as HTMLElement;
   const row = event.currentTarget;
-  if (event.defaultPrevented || event.shiftKey || !row.contains(target)) return true;
-  if (finger || (event.nativeEvent as Partial<PointerEvent>).pointerType === "touch") return true;
+  if (!isMenuRequest(event.nativeEvent, finger) || !row.contains(target)) return true;
   if (target.closest(EDITABLE) || marked) return true;
   const kept = keep ? target.closest(keep) : null;
   return Boolean(kept && row.contains(kept) && kept !== row);
@@ -134,8 +152,7 @@ type Props = {
 };
 
 export const ContextMenu = ({ menu, label, children, keep }: Props) => {
-  const [opened, setOpened] = useState<Opened | null>(null);
-  const owner = useRef<HTMLElement | null>(null);
+  const [opened, setOpened] = useState<{ place: MenuPlace; owner: HTMLElement } | null>(null);
   /**
    * Whether text was marked as the right button went down: on a Mac the browser marks the word
    * under the pointer before the menu's event, which is no marking of one's own.
@@ -149,20 +166,16 @@ export const ContextMenu = ({ menu, label, children, keep }: Props) => {
   };
   const open = (event: MouseEvent<HTMLElement>) => {
     // Keys press no button: what a Ctrl+click without a menu (a new tab off the Mac) left is old.
-    const before = isFromKeyboard(event) ? null : markedBefore.current;
+    const before = isFromKeyboard(event.nativeEvent) ? null : markedBefore.current;
     markedBefore.current = null;
     const marked = before ?? marksText(event.currentTarget);
-    if (
-      !menu ||
-      leftToBrowser(event, { marked, finger: finger.current && !isFromKeyboard(event) }, keep)
-    )
-      return;
+    if (!menu || leftToBrowser(event, { marked, finger: finger.current }, keep)) return;
     event.preventDefault();
     // The word the Mac marked goes with it, or the next right-click here would find it marked.
     if (before === false && marksText(event.currentTarget))
       window.getSelection()?.removeAllRanges();
-    owner.current = ownerOf(event);
-    setOpened(menuPlace(event, owner.current));
+    const owner = ownerOf(event);
+    setOpened({ place: menuPlace(event.nativeEvent, owner), owner });
   };
   return (
     <>
@@ -175,50 +188,74 @@ export const ContextMenu = ({ menu, label, children, keep }: Props) => {
       >
         {children}
       </Slot>
-      {opened
-        ? createPortal(
-            // Not modal: a right-click on the next row closes this menu and opens that one.
-            <Menu.Root
-              open
-              modal={false}
-              onOpenChange={(stays) => {
-                if (!stays) setOpened(null);
-              }}
-            >
-              <Menu.Trigger asChild>
-                {/* The point it opens from; fixed to the window, so in the body (a row may be moved by a transform). */}
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none fixed size-0"
-                  style={{ left: opened.x, top: opened.y }}
-                />
-              </Menu.Trigger>
-              <MenuContent
-                align="start"
-                sideOffset={2}
-                aria-label={label}
-                // Radix names the menu by its trigger, which here is an empty point.
-                aria-labelledby={undefined}
-                onFocus={opened.fromKeyboard ? focusFirstItem : undefined}
-                onCloseAutoFocus={(event) => {
-                  event.preventDefault();
-                  // Only a focus gone with the menu comes back; a dialog an item opened keeps its.
-                  const now = document.activeElement;
-                  if (now && now !== document.body) return;
-                  owner.current?.focus({ preventScroll: true });
-                }}
-                // The menu has the keyboard: a key typed to find an item is no shortcut of the
-                // page, which would act on the open mail, not on this row (use-shortcuts.ts).
-                onKeyDown={(event) => event.stopPropagation()}
-                // Inside the menu, a right-click is no request for the browser's menu.
-                onContextMenu={(event) => event.preventDefault()}
-              >
-                {menu}
-              </MenuContent>
-            </Menu.Root>,
-            document.body,
-          )
-        : null}
+      <MenuAt
+        place={opened?.place ?? null}
+        label={label}
+        menu={menu}
+        owner={opened?.owner ?? null}
+        onClose={() => setOpened(null)}
+      />
     </>
   );
 };
+
+type MenuAtProps = {
+  /** Where it is open; closed while null. */
+  place: MenuPlace | null;
+  menu: ReactNode;
+  label: string;
+  /** What gets the focus back when the menu closes; may lie in a frame (a link in a mail). */
+  owner: HTMLOrSVGElement | null;
+  onClose: () => void;
+};
+
+/** The menu itself, open at `place`: for `ContextMenu` and for an element in a frame. */
+export const MenuAt = ({ place, menu, label, owner, onClose }: MenuAtProps) =>
+  place
+    ? createPortal(
+        // Not modal: a right-click on the next row closes this menu and opens that one. Opened
+        // anew at another place (the next link in a mail), it starts there afresh.
+        <Menu.Root
+          key={`${place.x},${place.y}`}
+          open
+          modal={false}
+          onOpenChange={(stays) => {
+            if (!stays) onClose();
+          }}
+        >
+          <Menu.Trigger asChild>
+            {/* The point it opens from; fixed to the window, so in the body (a row may be moved by a transform). */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none fixed size-0"
+              style={{ left: place.x, top: place.y }}
+            />
+          </Menu.Trigger>
+          <MenuContent
+            align="start"
+            sideOffset={2}
+            // Off the window's edge, as tooltips and selects keep it.
+            collisionPadding={8}
+            aria-label={label}
+            // Radix names the menu by its trigger, which here is an empty point.
+            aria-labelledby={undefined}
+            onFocus={place.fromKeyboard ? focusFirstItem : undefined}
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              // Only a focus gone with the menu comes back; a dialog an item opened keeps its.
+              const now = document.activeElement;
+              if (now && now !== document.body) return;
+              owner?.focus({ preventScroll: true });
+            }}
+            // The menu has the keyboard: a key typed to find an item is no shortcut of the
+            // page, which would act on the open mail, not on this row (use-shortcuts.ts).
+            onKeyDown={(event) => event.stopPropagation()}
+            // Inside the menu, a right-click is no request for the browser's menu.
+            onContextMenu={(event) => event.preventDefault()}
+          >
+            {menu}
+          </MenuContent>
+        </Menu.Root>,
+        document.body,
+      )
+    : null;

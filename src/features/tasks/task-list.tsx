@@ -87,7 +87,7 @@ export const TaskList = ({
         {below}
         {addTo ? (
           <form onSubmit={(event) => void add(event)}>
-            <label className="flex h-10 items-center gap-2.5 rounded-[10px] border border-border px-3 text-muted focus-within:border-muted">
+            <label className="flex h-9 items-center gap-2.5 rounded-lg border border-border px-3 text-muted focus-within:border-muted">
               <Plus size={16} aria-hidden="true" />
               <input
                 aria-label={m.tasks_new()}

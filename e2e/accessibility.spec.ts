@@ -125,9 +125,30 @@ for (const theme of ["light", "dark"] as const) {
   });
 }
 
-/** A menu opened by a button ("Sortieren", the folder's "…") leaves the page as it was for axe. */
+/** The right-click menu of a contact in the list, with the submenu of the groups open. */
+for (const theme of ["light", "dark"] as const) {
+  test(`Das Rechtsklick-Menü eines Kontakts hält WCAG 2.2 AA ein (${theme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await login(page);
+    await page.goto("/contacts");
+    await page.getByRole("link", { name: /Markus Hoffmann/ }).click({ button: "right" });
+    await page
+      .getByRole("menu", { name: "Markus Hoffmann" })
+      .getByRole("menuitem", { name: "Zu Gruppe hinzufügen" })
+      .click();
+    await expect(page.getByRole("menu", { name: "Zu Gruppe hinzufügen" })).toBeVisible();
+    expect(await violations(page), "Rechtsklick auf einen Kontakt").toEqual([]);
+  });
+}
+
+/**
+ * Ein Menü hinter einem Knopf („Sortieren“, „…“ des Ordners, das Benutzermenü, „Wiedervorlage“ und
+ * „…“ der offenen Mail) lässt die Seite für axe, wie sie war.
+ */
 for (const theme of ["light", "dark"] as const) {
   test(`Ein Menü hinter einem Knopf hält WCAG 2.2 AA ein (${theme})`, async ({ page }) => {
+    const subject = unique("Barrierefrei Knopf");
+    await addMail("jonas", "jonas", subject);
     await page.emulateMedia({ colorScheme: theme });
     await login(page);
     await page.getByRole("button", { name: /^Sortierung:/ }).click();
@@ -141,5 +162,21 @@ for (const theme of ["light", "dark"] as const) {
       .click();
     await expect(page.getByRole("menu")).toBeVisible();
     expect(await violations(page), "Ordnermenü").toEqual([]);
+
+    await page.keyboard.press("Escape");
+    await page.getByRole("navigation", { name: "Apps" }).getByRole("button", { name: /@/ }).click();
+    await expect(page.getByRole("menu")).toBeVisible();
+    expect(await violations(page), "Benutzermenü").toEqual([]);
+
+    await page.keyboard.press("Escape");
+    await page.getByRole("link", { name: new RegExp(subject) }).click();
+    await page.getByRole("button", { name: "Wiedervorlage" }).click();
+    await expect(page.getByRole("menu")).toBeVisible();
+    expect(await violations(page), "Wiedervorlage der offenen Mail").toEqual([]);
+
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Weitere Aktionen" }).click();
+    await expect(page.getByRole("menu")).toBeVisible();
+    expect(await violations(page), "„…“ der offenen Mail").toEqual([]);
   });
 }

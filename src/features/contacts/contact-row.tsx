@@ -4,9 +4,10 @@
  */
 import { Link } from "@tanstack/react-router";
 import { Users } from "lucide-react";
-import type { MouseEvent } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { Checkbox } from "@/components/ui/checkbox";
+import { ContextMenu } from "@/components/ui/context-menu";
 import { useLongPress } from "@/components/use-long-press";
 import { useMediaQuery } from "@/components/use-media-query";
 import type { Contact } from "@/contacts-core/queries";
@@ -33,9 +34,11 @@ type Props = {
   group: boolean;
   /** Absent for groups and while an editor is open. */
   picking?: Picking;
+  /** Die Einträge des Rechtsklick-Menüs (contact-menu.tsx); ohne sie bleibt das des Browsers. */
+  menu?: ReactNode;
 };
 
-export const ContactRow = ({ card, active, ownAccount, book, group, picking }: Props) => {
+export const ContactRow = ({ card, active, ownAccount, book, group, picking, menu }: Props) => {
   const phone = !useMediaQuery("(min-width: 768px)");
   const press = useLongPress(() => picking?.onPick(false));
   const boxShown = Boolean(picking && (picking.on || picking.selected));
@@ -84,35 +87,37 @@ export const ContactRow = ({ card, active, ownAccount, book, group, picking }: P
           />
         </div>
       ) : null}
-      <Link
-        to="/contacts"
-        search={{
-          id: card.id,
-          account: card.accountId === ownAccount ? undefined : card.accountId,
-          book,
-        }}
-        aria-current={active ? "true" : undefined}
-        onClick={onClick}
-        {...(picking ? press.handlers : {})}
-        className={cn(
-          "flex min-w-0 flex-1 touch-pan-y items-center gap-3 py-2.5 pr-3 text-fg no-underline [-webkit-touch-callout:none]",
-          picking && boxShown ? "pl-2" : picking ? "pl-3 md:pl-2" : "pl-3",
-        )}
-      >
-        {group ? (
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-subtle text-muted">
-            <Users size={16} />
+      <ContextMenu label={fullName(card)} menu={menu}>
+        <Link
+          to="/contacts"
+          search={{
+            id: card.id,
+            account: card.accountId === ownAccount ? undefined : card.accountId,
+            book,
+          }}
+          aria-current={active ? "true" : undefined}
+          onClick={onClick}
+          {...(picking ? press.handlers : {})}
+          className={cn(
+            "flex min-w-0 flex-1 touch-pan-y items-center gap-3 py-2.5 pr-3 text-fg no-underline [-webkit-touch-callout:none]",
+            picking && boxShown ? "pl-2" : picking ? "pl-3 md:pl-2" : "pl-3",
+          )}
+        >
+          {group ? (
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-subtle text-muted">
+              <Users size={16} />
+            </span>
+          ) : (
+            <Avatar name={fullName(card)} photo={contactPhoto(card)} size={36} />
+          )}
+          <span className="flex min-w-0 flex-col">
+            <span className="truncate font-medium">{fullName(card)}</span>
+            <span className="truncate text-[13px] text-muted">
+              {group ? m.contacts_group_count({ count: memberUids(card).length }) : company(card)}
+            </span>
           </span>
-        ) : (
-          <Avatar name={fullName(card)} photo={contactPhoto(card)} size={36} />
-        )}
-        <span className="flex min-w-0 flex-col">
-          <span className="truncate font-medium">{fullName(card)}</span>
-          <span className="truncate text-[13px] text-muted">
-            {group ? m.contacts_group_count({ count: memberUids(card).length }) : company(card)}
-          </span>
-        </span>
-      </Link>
+        </Link>
+      </ContextMenu>
     </li>
   );
 };

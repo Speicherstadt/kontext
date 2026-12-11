@@ -4,6 +4,10 @@ import type { EmailAddress } from "@/jmap/types";
 import type { Suggestion } from "@/lib/groups";
 import { RecipientField } from "@/mail-core/recipient-field";
 
+/** The domains inside while the hint "Extern" is on; null while it is off. */
+const hint = vi.hoisted(() => ({ inside: null as string[] | null }));
+vi.mock("@/mail-core/external-hint", () => ({ useInsideDomains: () => hint.inside }));
+
 const petra = { name: "Petra Keller", email: "petra@keller.test" };
 const richter = { name: "Bestellannahme Richter", email: "bestellung@richter.test" };
 const suggestions: Suggestion[] = [
@@ -18,7 +22,10 @@ const setup = (value: EmailAddress[] = []) => {
   return { onChange, input: screen.getByRole("combobox", { name: "An" }) };
 };
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  hint.inside = null;
+});
 
 describe("RecipientField", () => {
   it("suggests contacts while typing and adds the picked one", () => {
@@ -78,5 +85,50 @@ describe("RecipientField", () => {
     const enter = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
     input.dispatchEvent(enter);
     expect(enter.defaultPrevented).toBe(true);
+  });
+
+  describe("with the hint „Extern“", () => {
+    const anna = { name: "Anna Weber", email: "anna@weber.test" };
+    const steuer = { name: "Kanzlei Braun", email: "info@braun-steuer.test" };
+
+    it("marks external chips, not colleagues or partners", () => {
+      hint.inside = ["weber.test", "braun-steuer.test"];
+      setup([petra, anna, steuer]);
+      expect(
+        screen.getByRole("button", { name: "petra@keller.test (extern) entfernen" }),
+      ).toBeTruthy();
+      expect(screen.getByRole("button", { name: "anna@weber.test entfernen" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "info@braun-steuer.test entfernen" })).toBeTruthy();
+      expect(screen.getAllByTitle("Außerhalb der Firma")).toHaveLength(1);
+    });
+
+    it("marks nothing while the hint is off", () => {
+      setup([petra, anna]);
+      expect(screen.getByRole("button", { name: "petra@keller.test entfernen" })).toBeTruthy();
+      expect(screen.queryByTitle("Außerhalb der Firma")).toBeNull();
+    });
+
+    it("marks external suggestions", () => {
+      hint.inside = ["richter.test"];
+      const { input } = setup();
+      fireEvent.change(input, { target: { value: "e" } });
+      expect(screen.getByRole("option", { name: /Petra Keller/ }).textContent).toContain("Extern");
+      expect(
+        screen.getByRole("option", { name: /Bestellannahme Richter/ }).textContent,
+      ).not.toContain("Extern");
+      // A group stands for several addresses, so it carries no mark of its own.
+      expect(screen.getByRole("option", { name: /Lieferanten/ }).textContent).not.toContain(
+        "Extern",
+      );
+    });
+
+    it("gives a group no globe, even when its id reads like an address outside", () => {
+      hint.inside = ["weber.test"];
+      // A card's uid is free text (RFC 9553 §2.1.9, vCard RFC 6350 §6.7.6) and may carry an "@".
+      const team = { name: "Team Nord", email: "gruppe:7f3a@icloud.com", members: [petra] };
+      render(<RecipientField label="An" value={[]} onChange={vi.fn()} suggestions={[team]} />);
+      fireEvent.change(screen.getByRole("combobox", { name: "An" }), { target: { value: "Team" } });
+      expect(screen.getByRole("option", { name: /Team Nord/ }).textContent).not.toContain("Extern");
+    });
   });
 });
