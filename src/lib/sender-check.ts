@@ -29,6 +29,39 @@ export type SenderCheck = {
 /** White space as RFC 5322 §3.2.2 has it; other Unicode spaces belong to the word. */
 const WHITE_SPACE = new Set([" ", "\t", "\r", "\n"]);
 
+/** Where splitting the header has got to, one character at a time. */
+type Scan = {
+  resinfos: string[][];
+  words: string[];
+  word: string;
+  /** How deep inside comments in parentheses. */
+  depth: number;
+  quoted: boolean;
+  /** The character before was a backslash (quoted-pair). */
+  escaped: boolean;
+};
+
+const endWord = (scan: Scan): Scan =>
+  scan.word ? { ...scan, words: [...scan.words, scan.word], word: "" } : scan;
+
+const scanChar = (scan: Scan, char: string): Scan => {
+  if (scan.escaped)
+    return { ...scan, escaped: false, word: scan.depth === 0 ? scan.word + char : scan.word };
+  if (char === "\\" && (scan.quoted || scan.depth > 0)) return { ...scan, escaped: true };
+  if (scan.quoted)
+    return char === '"' ? { ...scan, quoted: false } : { ...scan, word: scan.word + char };
+  if (char === "(")
+    return scan.depth === 0 ? { ...endWord(scan), depth: 1 } : { ...scan, depth: scan.depth + 1 };
+  if (scan.depth > 0) return char === ")" ? { ...scan, depth: scan.depth - 1 } : scan;
+  if (char === '"') return { ...scan, quoted: true };
+  if (char === ";") {
+    const ended = endWord(scan);
+    return { ...ended, resinfos: [...ended.resinfos, ended.words], words: [] };
+  }
+  if (WHITE_SPACE.has(char)) return endWord(scan);
+  return { ...scan, word: scan.word + char };
+};
+
 /**
  * The header as its resinfos (split on ";"), each as its words (split on white space), outside
  * comments in parentheses and quoted strings (RFC 8601 §2.2). Comments are left out; a quoted
@@ -36,37 +69,16 @@ const WHITE_SPACE = new Set([" ", "\t", "\r", "\n"]);
  * (quoted-pair, RFC 5322 §3.2.1).
  */
 const splitResinfo = (header: string): string[][] => {
-  const resinfos: string[][] = [];
-  let words: string[] = [];
-  let word = "";
-  let depth = 0;
-  let quoted = false;
-  let escaped = false;
-  const endWord = () => {
-    if (word) words.push(word);
-    word = "";
-  };
-  for (const char of header) {
-    if (escaped) {
-      escaped = false;
-      if (depth === 0) word += char;
-    } else if (char === "\\" && (quoted || depth > 0)) escaped = true;
-    else if (quoted) {
-      if (char === '"') quoted = false;
-      else word += char;
-    } else if (char === "(") {
-      if (depth++ === 0) endWord();
-    } else if (depth > 0) {
-      if (char === ")") depth--;
-    } else if (char === '"') quoted = true;
-    else if (char === ";") {
-      endWord();
-      resinfos.push(words);
-      words = [];
-    } else if (WHITE_SPACE.has(char)) endWord();
-    else word += char;
-  }
-  endWord();
+  const { resinfos, words } = endWord(
+    Array.from(header).reduce(scanChar, {
+      resinfos: [],
+      words: [],
+      word: "",
+      depth: 0,
+      quoted: false,
+      escaped: false,
+    }),
+  );
   return [...resinfos, words].filter((resinfo) => resinfo.length > 0);
 };
 
