@@ -220,6 +220,8 @@ describe("parseQuickAdd", () => {
       priority: null,
     });
     expect(parseQuickAdd("Zertifikat 5.1.", today).dueDate).toBe("2027-01-05");
+    // With the year written out, a past day stays in that year.
+    expect(parseQuickAdd("Nachtrag 5.1.2026", today).dueDate).toBe("2026-01-05");
     expect(parseQuickAdd("Heizung prüfen", today)).toEqual({
       title: "Heizung prüfen",
       dueDate: null,

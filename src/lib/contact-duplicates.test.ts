@@ -192,6 +192,16 @@ describe("relinkGroups and mergePlan", () => {
     expect(Object.keys(plan.update).sort()).toEqual(["1", "3", "g"]);
   });
 
+  it("keeps a group change of the first set when a later set does not touch the group", () => {
+    const sets = [
+      [person("1", "Petra", "Keller"), person("2", "Petra", "Keller")],
+      [person("5", "Lena", "Wolf"), person("6", "Lena", "Wolf")],
+      [person("3", "Markus", "Hoffmann"), person("4", "Markus", "Hoffmann")],
+    ];
+    const plan = mergePlan(sets, [group("g", ["uid-2", "uid-4"])]);
+    expect(plan.update.g).toEqual({ members: { "uid-1": true, "uid-3": true } });
+  });
+
   it("names a set the same way in any order", () => {
     expect(duplicateSetKey([person("2", "", ""), person("1", "", "")])).toBe("a/1+a/2");
   });

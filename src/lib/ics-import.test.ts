@@ -103,6 +103,33 @@ describe("fileEvents", () => {
   });
 });
 
+/**
+ * cyrb53 as published by bryc (github.com/bryc/code, jshash/experimental/cyrb53.js), seed 0,
+ * written out here so the test does not check the hash against itself.
+ */
+const referenceCyrb53 = (text: string): number => {
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507);
+  h1 ^= Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507);
+  h2 ^= Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return 4294967296 * (2097151 & h2) + (h1 >>> 0);
+};
+
+describe("UID from the content", () => {
+  it("is cyrb53 of the entry as JSON with sorted keys, in base 36", () => {
+    const entry = { title: "Betriebsausflug 😀", start: "2026-11-20T00:00:00" };
+    const json = '{"start":"2026-11-20T00:00:00","title":"Betriebsausflug 😀"}';
+    expect(fileEvents([entry])[0]!.uid).toBe(`import-${referenceCyrb53(json).toString(36)}`);
+  });
+});
+
 describe("importPlan", () => {
   it("splits into new and already there, each by start", () => {
     const later = { ...allDay, uid: "later", start: "2026-12-01T00:00:00" };

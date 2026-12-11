@@ -34,6 +34,17 @@ describe("detectSeparator", () => {
     expect(detectSeparator('"Last; Name",First Name,E-mail Address\n')).toBe(",");
     expect(detectSeparator("a\tb\tc")).toBe("\t");
   });
+  it("skips separators in quotes, even across a line break", () => {
+    expect(detectSeparator('"a;b\nc;d",e\nf;g;h')).toBe(",");
+  });
+  it("ends the first line at a lone carriage return", () => {
+    expect(detectSeparator("a,b\rc;d;e")).toBe(",");
+  });
+  it("prefers the earlier separator on a tie: ';', then ',', then tab", () => {
+    expect(detectSeparator("a,b;c")).toBe(";");
+    expect(detectSeparator("a\tb,c")).toBe(",");
+    expect(detectSeparator("abc")).toBe(";");
+  });
 });
 
 describe("parseCsv", () => {
@@ -51,6 +62,12 @@ describe("parseCsv", () => {
       ["a", "b"],
       ["1", "2"],
     ]);
+  });
+
+  it("reads quotes in the middle of a field and an unclosed quote up to the end", () => {
+    expect(parseCsv('ab"c,d"e,f\rg', ",")).toEqual([["abc,de", "f"], ["g"]]);
+    expect(parseCsv('a,"b\nc ""x""', ",")).toEqual([["a", 'b\nc "x"']]);
+    expect(parseCsv('a,"x""', ",")).toEqual([["a", 'x"']]);
   });
 
   it("leaves out empty rows, also those of separators only", () => {

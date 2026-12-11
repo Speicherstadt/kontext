@@ -46,6 +46,25 @@ describe("vCard", () => {
     ]);
     expect(splitVCards("no cards")).toEqual([]);
   });
+  it("keeps a card nested in a card (vCard 2.1 AGENT) inside it and skips a stray END", () => {
+    const file = [
+      "END:VCARD",
+      "BEGIN:VCARD",
+      "FN:A",
+      "AGENT:",
+      "BEGIN:VCARD",
+      "FN:B",
+      "END:VCARD",
+      "END:VCARD",
+      "BEGIN:VCARD",
+      "FN:C",
+      "END:VCARD",
+    ].join("\n");
+    expect(splitVCards(file)).toEqual([
+      "BEGIN:VCARD\r\nFN:A\r\nAGENT:\r\nBEGIN:VCARD\r\nFN:B\r\nEND:VCARD\r\nEND:VCARD\r\n",
+      "BEGIN:VCARD\r\nFN:C\r\nEND:VCARD\r\n",
+    ]);
+  });
   it("writes vCard 4.0 with escaped values", () => {
     const text = toVCard(petra);
     expect(text).toContain("BEGIN:VCARD\r\nVERSION:4.0\r\nUID:petra-keller\r\nFN:Petra Keller\r\n");
@@ -93,6 +112,11 @@ describe("vCard", () => {
     for (const line of folded.split("\r\n"))
       expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(75);
     expect(folded.replace(/\r\n /g, "")).toBe(`NOTE:${"ä".repeat(60)}`);
+  });
+  it("folds after 75 octets, then after 74 plus the leading space (RFC 6350 §3.2)", () => {
+    expect(foldLine(`NOTE:${"a".repeat(195)}`)).toBe(
+      [`NOTE:${"a".repeat(70)}`, "a".repeat(74), "a".repeat(51)].join("\r\n "),
+    );
   });
   it("finds duplicates by uid or by name and mail", () => {
     const copy = { ...petra, id: "x", uid: "other" };

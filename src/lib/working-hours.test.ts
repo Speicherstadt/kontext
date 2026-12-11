@@ -150,6 +150,21 @@ describe("calendarWorkHours", () => {
     ).toEqual({ startHour: 8, endHour: 17 });
   });
 
+  it("übergeht Blöcke ohne Tage und ohne Dauer, auch beim Ende", () => {
+    expect(
+      calendarWorkHours({
+        enable: true,
+        timeZone: "Europe/Berlin",
+        slots: [
+          { days: [], start: "06:00", end: "22:00" },
+          { days: ["monday"], start: "09:00", end: "18:00" },
+          { days: ["monday"], start: "10:00", end: "12:00" },
+          { days: ["friday"], start: "20:00", end: "20:00" },
+        ],
+      }),
+    ).toEqual({ startHour: 9, endHour: 18 });
+  });
+
   it("fällt auf den Standard zurück, wenn Arbeitszeiten aus oder leer sind", () => {
     expect(calendarWorkHours(undefined)).toEqual(DEFAULT_WORK_HOURS);
     expect(

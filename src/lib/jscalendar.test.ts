@@ -43,6 +43,10 @@ describe("time zones", () => {
   it("handles the night the clocks go back", () => {
     expect(fromLocal("2026-10-25T12:00:00").toISOString()).toBe("2026-10-25T11:00:00.000Z");
   });
+  it("finds the instant in the hour before the clocks go forward", () => {
+    // 29 March 2026, 01:30 in Berlin is still winter time (+01:00); summer time starts at 01:00 UTC.
+    expect(fromLocal("2026-03-29T01:30:00").toISOString()).toBe("2026-03-29T00:30:00.000Z");
+  });
   it("reads other zones", () => {
     expect(fromLocal("2026-07-01T10:00:00", "America/New_York").toISOString()).toBe(
       "2026-07-01T14:00:00.000Z",
@@ -112,6 +116,30 @@ describe("placeInColumns", () => {
     expect(placed).toEqual([
       { item: "event", top: 540, height: 60, column: 0, columns: 2 },
       { item: "task", top: 570, height: 30, column: 1, columns: 2 },
+    ]);
+  });
+  it("gives a third overlapping span the third column", () => {
+    const placed = placeInColumns([
+      { item: "a", top: 0, bottom: 100 },
+      { item: "b", top: 10, bottom: 100 },
+      { item: "c", top: 20, bottom: 100 },
+    ]);
+    expect(placed.map((p) => [p.item, p.column, p.columns])).toEqual([
+      ["a", 0, 3],
+      ["b", 1, 3],
+      ["c", 2, 3],
+    ]);
+  });
+  it("keeps a span in the group of a long one it overlaps, after a short one has ended", () => {
+    const placed = placeInColumns([
+      { item: "long", top: 0, bottom: 100 },
+      { item: "short", top: 10, bottom: 20 },
+      { item: "later", top: 30, bottom: 40 },
+    ]);
+    expect(placed.map((p) => [p.item, p.column, p.columns])).toEqual([
+      ["long", 0, 2],
+      ["short", 1, 2],
+      ["later", 1, 2],
     ]);
   });
   it("cuts events that run past midnight", () => {
