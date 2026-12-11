@@ -127,9 +127,13 @@ afterEach(() => {
 });
 
 /** A mail's page with one link, watched as the frame's document is; the frame sits at 100/50. */
-const watched = () => {
+const ORDINARY = `<a href="https://portal.example/rechnung">Rechnung ansehen</a>`;
+/** Its text shows another domain than it leads to. */
+const SUSPICIOUS = `<a href="https://b.example/login">https://a.example</a>`;
+
+const watched = (html = ORDINARY) => {
   const page = document.implementation.createHTMLDocument("Mail");
-  page.body.innerHTML = `<p><a href="https://portal.example/rechnung">Rechnung ansehen</a></p>`;
+  page.body.innerHTML = `<p>${html}</p>`;
   const setMenu = vi.fn();
   const frame = { getBoundingClientRect: () => ({ left: 100, top: 50 }) } as HTMLIFrameElement;
   watchMenu(page, frame, setMenu);
@@ -166,6 +170,33 @@ describe("watchMenu", () => {
 
     expect(press.defaultPrevented).toBe(false);
     expect(setMenu).not.toHaveBeenCalledWith(expect.objectContaining({ href: expect.any(String) }));
+  });
+
+  it("keeps the system's menu from a long press on a suspicious link, and opens none", () => {
+    for (const pointerType of ["touch", "mouse"]) {
+      // "mouse": Safari on an iPad, after a finger pressed.
+      const { link, setMenu } = watched(SUSPICIOUS);
+      link.dispatchEvent(pointer("pointerdown", "touch", { clientX: 20, clientY: 10 }));
+      const press = pointer("contextmenu", pointerType, { clientX: 20, clientY: 10 });
+      link.dispatchEvent(press);
+
+      expect(press.defaultPrevented).toBe(true);
+      expect(setMenu).not.toHaveBeenCalledWith(
+        expect.objectContaining({ href: expect.any(String) }),
+      );
+    }
+  });
+
+  it("opens the menu of a suspicious link from the keyboard after a finger's tap", () => {
+    const { link, setMenu } = watched(SUSPICIOUS);
+    link.dispatchEvent(pointer("pointerdown", "touch", { clientX: 20, clientY: 10 }));
+    const key = pointer("contextmenu", "", { clientX: 20, clientY: 10, button: -1 });
+    link.dispatchEvent(key);
+
+    expect(key.defaultPrevented).toBe(true);
+    expect(setMenu).toHaveBeenLastCalledWith(
+      expect.objectContaining({ href: "https://b.example/login" }),
+    );
   });
 
   it("opens from the keyboard after a finger's tap", () => {

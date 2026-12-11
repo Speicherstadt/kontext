@@ -4,11 +4,12 @@
  * runs no scripts; its document is the app's own (`allow-same-origin`), so the listeners sit in
  * the app and are set again on every load of the frame. A click, Enter on a focused link, a tap
  * and Ctrl-, Shift- or middle-click all arrive as `click` or `auxclick`, which stops the link. A
- * right-click or the context-menu key opens Kontext's own menu for the link (link-menu.tsx).
+ * right-click or the context-menu key opens Kontext's own menu for the link (link-menu.tsx); a
+ * finger's long press on a suspicious link opens none.
  */
 import { type RefObject, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { isMenuRequest, menuPlace } from "@/components/ui/context-menu";
+import { isFingerPress, isMenuRequest, menuPlace } from "@/components/ui/context-menu";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { linkWarningStyle } from "@/lib/html";
 import { inspectLink, LINK_WARNING, type LinkTarget, type LinkWarning } from "@/lib/link-check";
@@ -113,7 +114,14 @@ export const watchMenu = (
   document.addEventListener("contextmenu", (event) => {
     const link = linkOf(event);
     const target = link && targetOf(link);
-    if (!link || !target || !isMenuRequest(event, fingerPressed)) return;
+    if (!link || !target) return;
+    // A finger's long press keeps the system's menu, except on a suspicious link: there its "Open
+    // in new tab" (Chrome on Android, Windows with touch) would pass the question by as well.
+    if (target.warning && isFingerPress(event, fingerPressed)) {
+      event.preventDefault();
+      return;
+    }
+    if (!isMenuRequest(event, fingerPressed)) return;
     event.preventDefault();
     const { left, top } = frame.getBoundingClientRect();
     setMenu({

@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { type ReactNode, useState } from "react";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { useShortcuts } from "../use-shortcuts";
-import { ContextMenu, isMenuRequest, menuPlace } from "./context-menu";
+import { ContextMenu, isFingerPress, isMenuRequest, menuPlace } from "./context-menu";
 import { Dialog } from "./dialog";
 import { MenuItem } from "./menu";
 
@@ -429,5 +429,19 @@ describe("ContextMenu", () => {
     expect(isMenuRequest(event({ button: 2 }))).toBe(true);
     expect(isMenuRequest(event({ button: 2, shiftKey: true }))).toBe(false);
     expect(isMenuRequest(event({}, "touch"))).toBe(false);
+  });
+
+  it("knows a finger's long press, also as Safari on an iPad sends it", () => {
+    const event = (init: MouseEventInit, pointerType?: string) => {
+      const request = new MouseEvent("contextmenu", { cancelable: true, ...init });
+      if (pointerType) Object.defineProperty(request, "pointerType", { value: pointerType });
+      return request;
+    };
+    expect(isFingerPress(event({ clientX: 20, clientY: 30 }, "touch"))).toBe(true);
+    // Safari: no finger in the event, but a finger pressed last.
+    expect(isFingerPress(event({ button: 2, clientX: 20, clientY: 30 }), true)).toBe(true);
+    expect(isFingerPress(event({ button: 2, clientX: 20, clientY: 30 }, "mouse"))).toBe(false);
+    // A key after a finger: the context-menu key on an iPad's keyboard.
+    expect(isFingerPress(event({ button: -1 }), true)).toBe(false);
   });
 });
