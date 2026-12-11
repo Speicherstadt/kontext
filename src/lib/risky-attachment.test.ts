@@ -13,7 +13,9 @@ import { zipStored } from "./zip";
 
 /**
  * Small ZIP files in fixtures/zip: umlauts-infozip.zip from Info-ZIP's zip 3.0 (zip -r, UTF-8
- * locale), umlauts-python.zip from Python's zipfile; names-differ.zip and local-unicode-path.zip
+ * locale), umlauts-python.zip from Python's zipfile, umlauts-7zip.zip from 7-Zip 23.01
+ * (7z a -tzip) and umlauts-libarchive.zip from libarchive 3.7.2 (bsdtar --format zip);
+ * names-differ.zip and local-unicode-path.zip
  * written byte by byte with struct.pack after APPNOTE 4.3.7 and 4.3.12.
  */
 const fixture = (name: string) =>
@@ -124,10 +126,13 @@ describe("zipRisk", () => {
     expect(zipRisk(fixture("local-unicode-path.zip"))).toBe("riskyInArchive");
   });
 
-  it("leaves archives with umlauts from Info-ZIP and Python alone", () => {
+  it("leaves archives with umlauts from Info-ZIP, Python, 7-Zip and libarchive alone", () => {
     // zip 3.0 (raw UTF-8, no bit 11, UT/ux extra fields) and zipfile (bit 11).
     expect(zipRisk(fixture("umlauts-infozip.zip"))).toBeNull();
     expect(zipRisk(fixture("umlauts-python.zip"))).toBeNull();
+    // 7-Zip and libarchive (bsdtar) set bit 11, local and central alike.
+    expect(zipRisk(fixture("umlauts-7zip.zip"))).toBeNull();
+    expect(zipRisk(fixture("umlauts-libarchive.zip"))).toBeNull();
   });
 
   it("warns about an archive it cannot read", () => {
