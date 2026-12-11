@@ -77,6 +77,42 @@ describe("uploadInPieces", () => {
     expect(ticks).toBeLessThan(20);
   });
 
+  it("reports what the server has before it sends the next piece", async () => {
+    const file = new Blob([new Uint8Array(PIECE_SIZE + 5)]);
+    const events: string[] = [];
+    await uploadInPieces(
+      file,
+      async (offset, piece) => {
+        events.push(`send ${offset}`);
+        return { received: offset + piece.size };
+      },
+      (received) => events.push(`progress ${received}`),
+    );
+    expect(events).toEqual([
+      "send 0",
+      `progress ${PIECE_SIZE}`,
+      `send ${PIECE_SIZE}`,
+      `progress ${PIECE_SIZE + 5}`,
+    ]);
+  });
+
+  it("ends without another piece when the server answers with no number, as the loop on main did", async () => {
+    const file = new Blob([new Uint8Array(10)]);
+    const offsets: number[] = [];
+    const progress: number[] = [];
+    await uploadInPieces(
+      file,
+      async (offset) => {
+        offsets.push(offset);
+        if (offsets.length > 3) throw new Error("sendet immer weiter");
+        return { received: Number.NaN };
+      },
+      (received) => progress.push(received),
+    );
+    expect(offsets).toEqual([0]);
+    expect(progress).toEqual([Number.NaN]);
+  });
+
   it("stops when nothing arrives", async () => {
     await expect(uploadInPieces(new Blob(["abc"]), async () => ({ received: 0 }))).rejects.toThrow(
       "hängt",
