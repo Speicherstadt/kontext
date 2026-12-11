@@ -1852,8 +1852,9 @@ bit 0), risky by its name or another archive, or when the directory cannot be re
 files and other archives are not opened.
 
 The attachments of encrypted and S/MIME-wrapped mails are decrypted or unwrapped in the browser and listed by
-`Files` (`src/features/pgp/pgp-mail.tsx`). `loadedFileRisk` checks them by the same rules, and a
-ZIP file of any size, as its bytes are already there. Whether such a mail is from outside is told by
+`Files` (`src/features/pgp/pgp-mail.tsx`). `loadedFileRisk` checks them by the same rules, with
+the first bytes of a document with a generic type and a ZIP file of any size, as their bytes are
+already there. Whether such a mail is from outside is told by
 the `Authentication-Results` of the outer mail. Stalwart writes it on receipt
 ([data.rs](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/smtp/src/inbound/data.rs#L580-L583))
 and encrypts at rest only when it stores the mail

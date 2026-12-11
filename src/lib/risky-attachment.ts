@@ -10,7 +10,7 @@
  * Office with macros goes further, see MACROS.
  */
 import { extensionOf } from "./attachment-kind";
-import { dangerousContent, fitsExtension } from "./file-signature";
+import { dangerousContent, fitsExtension, HEAD_LENGTH } from "./file-signature";
 import { listZip } from "./zip-listing";
 
 export type RiskReason =
@@ -174,12 +174,17 @@ export const zipRisk = (bytes: Uint8Array): RiskReason | null => {
 
 /**
  * The risk of a file whose bytes are already at hand, such as one decrypted in the browser: what
- * its name and type show, and for a ZIP file what it holds. Nothing has to be fetched, so a ZIP
- * file of any size is opened.
+ * its name and type show (for a document with a generic type, its first bytes, as on the cards),
+ * and for a ZIP file what it holds. Nothing has to be fetched, so a ZIP file of any size is opened.
  */
 export const loadedFileRisk = (file: {
   type: string;
   name: string | null;
   bytes: Uint8Array;
-}): RiskReason | null =>
-  fileRisk(file.type, file.name) ?? (isZip(file.type, file.name) ? zipRisk(file.bytes) : null);
+}): RiskReason | null => {
+  const head = needsHead(file.type, file.name) ? file.bytes.subarray(0, HEAD_LENGTH) : undefined;
+  return (
+    fileRisk(file.type, file.name, head) ??
+    (isZip(file.type, file.name) ? zipRisk(file.bytes) : null)
+  );
+};
