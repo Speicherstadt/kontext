@@ -128,4 +128,14 @@ describe("EventDialog", () => {
 
     expect(editor.props).toBeUndefined();
   });
+
+  // Zurück im Browser führt dann nicht wieder in den Editor, den der Nutzer gerade verlassen hat.
+  it("replaces the address with the editor in it when the editor is left", async () => {
+    const event = { id: "first", title: "Wochenrunde" } as CalendarEvent;
+    render(<EventDialog eventId="first" event={event} editor="edit" />);
+
+    await act(async () => editor.props?.onCancel());
+    expect(navigate).toHaveBeenCalledOnce();
+    expect(navigate.mock.calls[0]![0]).toMatchObject({ to: "/calendar", replace: true });
+  });
 });
