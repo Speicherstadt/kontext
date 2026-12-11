@@ -47,7 +47,8 @@ describe("detectSeparator", () => {
   });
   it("reads a first line with millions of doubled quotes", () => {
     expect(detectSeparator(`"${'""'.repeat(10_000_000)}",x\ny;z;w`)).toBe(",");
-  });
+    // 20 Mio. Zeichen brauchen allein etwa 2 s; auf einem ausgelasteten Runner mehr als die 5 s von Vitest.
+  }, 30_000);
 });
 
 describe("parseCsv", () => {
@@ -100,5 +101,6 @@ describe("parseCsv", () => {
 
   it("reads a field with millions of doubled quotes", () => {
     expect(parseCsv(`"${'""'.repeat(10_000_000)}"`, ",")).toEqual([['"'.repeat(10_000_000)]]);
-  });
+    // Wie oben: großes Feld, Zeitlimit für ausgelastete Runner.
+  }, 30_000);
 });
