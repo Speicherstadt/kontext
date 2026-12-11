@@ -529,11 +529,14 @@ test.describe("Linkziel und täuschende Links", () => {
       await page.mouse.wheel(0, 200);
       await expect
         .poll(async () => {
-          // boundingBox() wartet auf die Zeile; ist sie weg, verdeckt sie nichts.
-          if ((await line.count()) === 0) return true;
-          const after = await line.boundingBox();
+          // Ohne Warten gemessen: Die Zeile verschwindet kurz nach dem Scrollen, wenn der Zeiger
+          // nicht mehr auf dem Link steht. Ging sie zwischen count() und boundingBox() weg,
+          // wartete boundingBox() auf sie bis zum Timeout.
+          const after = await line.evaluateAll((lines) =>
+            lines.map((element) => element.getBoundingClientRect().toJSON() as Box),
+          );
           const now = await wide.boundingBox();
-          return !after || !now || !overlap(after, now);
+          return !now || after.every((shown) => !overlap(shown, now));
         })
         .toBe(true);
     } finally {
