@@ -147,7 +147,7 @@ test.describe("Chat: Fotos, Dateien und Karten", () => {
     await openChannel(max, slug);
     const messages = max.getByRole("list", { name: "Nachrichten" });
     await expect(messages).toContainText(subject);
-    await expect(messages).toContainText("Liegt bei Jonas Weber – nur dort zu öffnen");
+    await expect(messages).toContainText("Kein Zugriff · liegt bei Jonas Weber");
     await expect(messages.getByRole("link", { name: new RegExp(subject) })).toHaveCount(0);
   });
 
