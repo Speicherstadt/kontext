@@ -209,6 +209,13 @@ describe("loadedFileRisk", () => {
     expect(loadedFileRisk(file("Angebot.pdf", "application/pdf"))).toBeNull();
   });
 
+  it("lets the first bytes decide for a document with a generic type, as on the cards", () => {
+    expect(loadedFileRisk(file("Rechnung.pdf", DOWNLOAD, PDF))).toBeNull();
+    expect(loadedFileRisk(file("rechnung.pdf", OCTETS, PROGRAM))).toBe("program");
+    expect(loadedFileRisk(file("liste.txt", OCTETS, HTML))).toBe("webpage");
+    expect(loadedFileRisk(file("Angebot.docx", OCTETS, PDF))).toBe("contentMismatch");
+  });
+
   it("looks into a ZIP file by type or name, whatever its size, as its bytes are at hand", () => {
     const big = zipStored([{ name: "rechnung.js", data: new Uint8Array(ZIP_CHECK_LIMIT + 1) }]);
     expect(loadedFileRisk(file("Belege.zip", "application/zip", zipOf("rechnung.js")))).toBe(
