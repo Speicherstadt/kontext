@@ -355,8 +355,9 @@ Lookalike domains (`src/lib/lookalike.ts`) are checked against the domains of th
 from `/api/company/external-hint`, the company's own and partner domains, whether the hint “External” is on or not.
 A domain that is one of them, lies below one or has the same registered name with ending (`shop.firma.de` for
 `firma.de` or `mail.firma.de`; estimated as for links, see “Where a link leads” in [Mail](mail.md#sicherheit), so
-`evil.github.io` is not `firma.github.io`) is never a lookalike, nor is a trusted domain or one below it, but only if
-the sender is verified (`trustedFor` in `src/lib/sender-check.ts`), so that nobody else can use it. Otherwise it is
+`evil.github.io` is not `firma.github.io`) is never a lookalike, nor is a trusted domain or one below it, but only on
+a mail whose verified sender lies under it (`trustedFor` in `src/lib/sender-check.ts`), so that nobody else can use it:
+a `Reply-To` under a trusted domain still warns when the sender is under another. Otherwise it is
 one when, compared as skeletons of UTS #39 §4
 (characters that look alike count as the same, IDN labels decoded first, RFC 3492):
 
