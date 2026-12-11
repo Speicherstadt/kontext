@@ -9,11 +9,34 @@ import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { ensureCaddy } from "./caddy-binary";
 
 type Port = { host_ip?: string; published?: string; target: number; protocol?: string };
 type Service = { ports?: Port[]; command?: string[]; environment?: Record<string, string> };
 
 const deploy = import.meta.dirname;
+
+/**
+ * Führt den Befehl des Verteilers mit seiner Umgebung aus; statt `caddy` läuft `stub` (ein
+ * Shell-Skript). `config` schreibt "$" wieder als "$$", damit die Ausgabe eine Compose-Datei bleibt;
+ * der Container bekommt "$".
+ */
+const runDistributorCommand = (stub: string) => {
+  const { command = [], environment = {} } = services("proxy,documents")["caddy-http"] ?? {};
+  const bin = mkdtempSync(join(tmpdir(), "caddy-command-"));
+  try {
+    writeFileSync(join(bin, "caddy"), `#!/bin/sh\n${stub}\n`);
+    chmodSync(join(bin, "caddy"), 0o755);
+    const [shell = "", ...args] = command.map((part) => part.replaceAll("$$", "$"));
+    const result = spawnSync(shell === "/bin/sh" ? "sh" : shell, args, {
+      encoding: "utf8",
+      env: { PATH: `${bin}:${process.env.PATH}`, HOME: bin, ...environment },
+    });
+    return { ...result, environment };
+  } finally {
+    rmSync(bin, { recursive: true, force: true });
+  }
+};
 
 const services = (profiles: string): Record<string, Service> => {
   const json = execFileSync(
@@ -49,25 +72,21 @@ describe("deploy/compose.yaml", () => {
   });
 
   it("the distributor hands Caddy Schreibzeug's name without https://", () => {
-    const { command = [], environment = {} } = services("proxy,documents")["caddy-http"] ?? {};
-    const bin = mkdtempSync(join(tmpdir(), "caddy-command-"));
-    try {
-      // Statt Caddy zeigt ein Platzhalter, womit der Befehl ihn startet.
-      writeFileSync(join(bin, "caddy"), '#!/bin/sh\necho "$SCHREIBZEUG_URL $*"\n');
-      chmodSync(join(bin, "caddy"), 0o755);
-      // `config` schreibt "$" wieder als "$$", damit die Ausgabe eine Compose-Datei bleibt; der
-      // Container bekommt "$".
-      const [shell = "", ...args] = command.map((part) => part.replaceAll("$$", "$"));
-      const result = spawnSync(shell === "/bin/sh" ? "sh" : shell, args, {
-        encoding: "utf8",
-        env: { PATH: `${bin}:${process.env.PATH}`, ...environment },
-      });
-      expect(result.stdout.trim()).toBe(
-        "dokumente.weber-haustechnik.de run --config /etc/caddy/Caddyfile --adapter caddyfile",
-      );
-      expect(environment.SITE_SCHEME).toBe("http://");
-    } finally {
-      rmSync(bin, { recursive: true, force: true });
-    }
+    // Statt Caddy zeigt ein Platzhalter, womit der Befehl ihn startet.
+    const { stdout, environment } = runDistributorCommand('echo "$SCHREIBZEUG_URL $*"');
+    expect(stdout.trim()).toBe(
+      "dokumente.weber-haustechnik.de run --config /etc/caddy/Caddyfile --adapter caddyfile",
+    );
+    expect(environment.SITE_SCHEME).toBe("http://");
+  });
+
+  it("the distributor's command and settings make a valid Caddyfile", () => {
+    // Der echte Caddy liest deploy/Caddyfile mit genau der Umgebung, die der Befehl ihm gibt.
+    const caddy = ensureCaddy();
+    const { status, stderr } = runDistributorCommand(
+      `exec "${caddy}" adapt --config "${join(deploy, "Caddyfile")}" --adapter caddyfile`,
+    );
+    expect(stderr).not.toContain("error");
+    expect(status).toBe(0);
   });
 });

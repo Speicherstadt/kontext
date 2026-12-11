@@ -12,11 +12,19 @@
 #   docker compose -f deploy/compose.yaml up -d
 name: kontext
 
-# Was beide Caddy-Dienste teilen: ein Caddyfile, dieselben Wege, dieselben vertrauten Proxys.
+# Was beide Caddy-Dienste teilen: ein Caddyfile, dieselben Wege, dieselben vertrauten Proxys, und
+# was das Caddyfile liest.
 x-caddy: &caddy
   image: docker.io/library/caddy:2.11.9-alpine
   restart: unless-stopped
   depends_on: [kontext]
+  environment: &caddy-environment
+    KONTEXT_DOMAIN: ${KONTEXT_DOMAIN}
+    MAIL_DOMAIN: ${MAIL_DOMAIN:-}
+    ACME_EMAIL: ${ACME_EMAIL}
+    SCHREIBZEUG_URL: ${SCHREIBZEUG_URL:-https://schreibzeug.internal}
+    # Der vorgeschaltete Proxy (docs/installation.md); ohne ihn vertraut Caddy niemandem.
+    KONTEXT_TRUSTED_PROXIES: ${KONTEXT_TRUSTED_PROXIES:-}
 
 services:
   # Stalwart's own DNS resolver (full recursion, DNSSEC). Spamhaus and other block lists refuse
@@ -197,12 +205,6 @@ services:
       - "80:80"
       - "443:443"
       - "443:443/udp"
-    environment:
-      KONTEXT_DOMAIN: ${KONTEXT_DOMAIN}
-      MAIL_DOMAIN: ${MAIL_DOMAIN:-}
-      ACME_EMAIL: ${ACME_EMAIL}
-      SCHREIBZEUG_URL: ${SCHREIBZEUG_URL:-https://schreibzeug.internal}
-      KONTEXT_TRUSTED_PROXIES: ${KONTEXT_TRUSTED_PROXIES:-}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
@@ -216,12 +218,10 @@ services:
     ports:
       - "127.0.0.1:${KONTEXT_HTTP_PORT:-8081}:80"
     environment:
+      <<: *caddy-environment
       SITE_SCHEME: "http://"
-      KONTEXT_DOMAIN: ${KONTEXT_DOMAIN}
-      MAIL_DOMAIN: ${MAIL_DOMAIN:-}
-      SCHREIBZEUG_URL: ${SCHREIBZEUG_URL:-https://schreibzeug.internal}
-      # Der vorgeschaltete Proxy (docs/installation.md); ohne ihn gilt seine Adresse für alle.
-      KONTEXT_TRUSTED_PROXIES: ${KONTEXT_TRUSTED_PROXIES:-}
+      # Über HTTP holt Caddy kein Zertifikat; "email" im Caddyfile braucht trotzdem einen Wert.
+      ACME_EMAIL: kontext@localhost.invalid
     # Die Site für Schreibzeug braucht seinen Namen ohne "https://", Compose kann das nicht kürzen.
     command:
       - /bin/sh

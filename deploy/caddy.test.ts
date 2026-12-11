@@ -82,7 +82,7 @@ const startDistributor = async (trustedProxies?: string): Promise<number> => {
     SITE_SCHEME: "http://",
     KONTEXT_DOMAIN: "kontext.firma.test",
     MAIL_DOMAIN: "firma.test",
-    ACME_EMAIL: "admin@firma.test",
+    ACME_EMAIL: "kontext@localhost.invalid",
     // so, wie es der Befehl von caddy-http aus https://dokumente.firma.test macht
     SCHREIBZEUG_URL: "dokumente.firma.test",
   };

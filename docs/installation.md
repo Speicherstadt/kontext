@@ -155,8 +155,9 @@ KONTEXT_TRUSTED_PROXIES=10.89.250.0/24   # where Traefik comes from, as Caddy se
 ```
 
 `KONTEXT_TRUSTED_PROXIES` is needed: only from there does Caddy take the client's address and scheme
-(`X-Forwarded-For`, `X-Forwarded-Proto`). Without it, everyone shares Traefik's address, and the limits
-for failed sign-ins in Kontext and Stalwart hit all users at once. Caddy takes the rightmost address
+(`X-Forwarded-For`, `X-Forwarded-Proto`). Without it, everyone shares Traefik's address: Kontext's limit
+for failed sign-ins hits all users at once, and Stalwart bans nobody, because that address is among the
+allowed IPs of step 3. Caddy takes the rightmost address
 that is not a trusted proxy, so an address a client sends along itself does not count, and hands
 Kontext, Stalwart and Schreibzeug exactly that one; they need no setting of their own. Several
 addresses or networks go in quotes, separated by spaces (`backup.sh` reads `.env` as a shell script).
@@ -172,7 +173,8 @@ Traefik reaches Caddy in one of two ways:
   `127.0.0.1:8081` (`KONTEXT_HTTP_PORT`). With Docker, these connections reach Caddy from the network's
   gateway `10.89.250.1`, which `10.89.250.0/24` includes.
 
-Stalwart's admin keeps `127.0.0.1:8080`; if Traefik publishes its dashboard on 8080, move one of them.
+Stalwart's admin keeps port 8080 on `127.0.0.1` (or `TAILSCALE_IP`); if Traefik publishes its dashboard
+on 8080, move one of them.
 The mail ports and the ports for calls stay published as before.
 
 An example for Traefik's file provider (with Coolify, as a dynamic configuration in the *Proxy* tab;
@@ -1469,8 +1471,8 @@ The logs: `docker compose -f deploy/compose.yaml logs <dienst>` (Compose) or
   doesn't buffer. It doesn't work through the Cloudflare proxy (see [Server and DNS](#1-server-und-dns));
   a proxy of your own in front of Caddy must pass `/api/live` and `/jmap/eventsource` through unbuffered and
   uncompressed, as `deploy/Caddyfile` itself does ([Behind an existing reverse proxy](#hinter-einem-reverse-proxy)).
-- **Behind a reverse proxy, one person's failed sign-ins lock out everyone:** `KONTEXT_TRUSTED_PROXIES` is
-  missing or doesn't contain the address Traefik comes from
+- **Behind a reverse proxy, one person's failed sign-ins lock out everyone, or Stalwart bans nobody:**
+  `KONTEXT_TRUSTED_PROXIES` is missing or doesn't contain the address Traefik comes from
   ([Behind an existing reverse proxy](#hinter-einem-reverse-proxy)).
 - **Calls without sound or video:** TCP 7881 and UDP 7882 open, behind NAT set `node_ip`
   ([Calls](#anrufe)).
