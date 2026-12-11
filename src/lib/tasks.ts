@@ -79,9 +79,10 @@ export const newColumnId = (name: string, taken: string[]): string => {
       .replace(/[^a-z0-9]/g, "")
       .slice(0, 16) || "spalte"
   }`.padEnd(6, "x");
-  let id = base;
-  for (let n = 2; taken.includes(id); n++) id = `${base}${n}`;
-  return id;
+  // Unter so vielen Nummern, wie Ids vergeben sind, und einer mehr ist immer eine frei.
+  return [base, ...Array.from({ length: taken.length + 1 }, (_, i) => `${base}${i + 2}`)].find(
+    (id) => !taken.includes(id),
+  )!;
 };
 
 /** Assigned to me, or in my own mailbox with nobody assigned. */
@@ -292,9 +293,10 @@ const parseDueDate = (text: string, today: string): { title: string; dueDate: st
   const date = word.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})?$/);
   if (date) {
     const [, d, mo, y] = date as unknown as [string, string, string, string | undefined];
-    let day = `${y ?? today.slice(0, 4)}-${mo.padStart(2, "0")}-${d.padStart(2, "0")}`;
+    const monthDay = `${mo.padStart(2, "0")}-${d.padStart(2, "0")}`;
+    const thisYear = `${y ?? today.slice(0, 4)}-${monthDay}`;
     // "5.1." in December means next January.
-    if (!y && day < today) day = `${Number(today.slice(0, 4)) + 1}${day.slice(4)}`;
+    const day = !y && thisYear < today ? `${Number(today.slice(0, 4)) + 1}-${monthDay}` : thisYear;
     // "31.4." or "5.13." is no day: it stays part of the title, like any other last word.
     if (isCalendarDay(day)) return { title: rest, dueDate: day };
   }

@@ -144,17 +144,15 @@ export const validateWorkingHours = (form: WorkingHoursForm): WorkingHoursValida
  */
 export const calendarWorkHours = (form: WorkingHoursForm | undefined): WorkHours => {
   if (!form?.enable || form.slots.length === 0) return DEFAULT_WORK_HOURS;
-  let earliest = Number.POSITIVE_INFINITY;
-  let latest = Number.NEGATIVE_INFINITY;
-  for (const slot of form.slots) {
-    if (slot.days.length === 0) continue;
+  const ranges = form.slots.flatMap((slot) => {
+    if (slot.days.length === 0) return [];
     const start = parseLocalTime(slot.start);
     const end = parseLocalTime(slot.end);
-    if (start === null || end === null || start >= end) continue;
-    earliest = Math.min(earliest, start);
-    latest = Math.max(latest, end);
-  }
-  if (!Number.isFinite(earliest) || !Number.isFinite(latest)) return DEFAULT_WORK_HOURS;
+    return start === null || end === null || start >= end ? [] : [{ start, end }];
+  });
+  if (ranges.length === 0) return DEFAULT_WORK_HOURS;
+  const earliest = Math.min(...ranges.map((range) => range.start));
+  const latest = Math.max(...ranges.map((range) => range.end));
   const startHour = Math.max(0, Math.floor(earliest / 60));
   const endHour = Math.min(24, Math.ceil(latest / 60));
   return startHour < endHour ? { startHour, endHour } : DEFAULT_WORK_HOURS;
