@@ -48,7 +48,7 @@ export const isFingerPress = (event: globalThis.MouseEvent, fingerPressed = fals
  * A right-click or key for this menu: not with Shift (the browser's own menu), not a finger's long
  * press (the system's), not one something else already took. Shift+F10 still opens it: Firefox
  * takes the Shift off before the page sees the event (widget/gtk/nsGtkKeyUtils.cpp,
- * `MaybeDispatchContextMenuEvent`; widget/windows/nsWindow.cpp), Chromium sends none.
+ * `MaybeDispatchContextMenuEvent`; widget/windows/nsWindow.cpp), Chromium sends it without Shift.
  */
 export const isMenuRequest = (event: globalThis.MouseEvent, fingerPressed = false) =>
   !event.defaultPrevented && !event.shiftKey && !isFingerPress(event, fingerPressed);

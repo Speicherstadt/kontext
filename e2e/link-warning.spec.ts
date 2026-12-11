@@ -562,7 +562,7 @@ test.describe("Linkziel und täuschende Links", () => {
     const opened = await answerLinks(context);
     try {
       const frame = await openMail(page, subject);
-      const longPress = (link: Locator, safari: boolean) =>
+      const pressBlocksSystemMenu = (link: Locator, safari: boolean) =>
         link.evaluate((element, safari) => {
           const view = element.ownerDocument.defaultView as Window & typeof globalThis;
           const { left, top } = element.getBoundingClientRect();
@@ -581,9 +581,9 @@ test.describe("Linkziel und täuschende Links", () => {
 
       for (const safari of [false, true]) {
         // Verdächtig: kein Systemmenü und auch keins von Kontext.
-        expect(await longPress(spoofed, safari)).toBe(true);
+        expect(await pressBlocksSystemMenu(spoofed, safari)).toBe(true);
         // Ein gewöhnlicher Link behält das Systemmenü.
-        expect(await longPress(ordinary, safari)).toBe(false);
+        expect(await pressBlocksSystemMenu(ordinary, safari)).toBe(false);
       }
       await expect(page.getByRole("menu")).toHaveCount(0);
 
