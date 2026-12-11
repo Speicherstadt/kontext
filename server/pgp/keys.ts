@@ -41,13 +41,12 @@ export const lockedPrivateKey = async (armored: string): Promise<string | null> 
 const ZBASE32 = "ybndrfg8ejkmcpqxot1uwisza345h769";
 
 export const zbase32 = (bytes: Uint8Array): string => {
-  let bits = "";
-  for (const byte of bytes) bits += byte.toString(2).padStart(8, "0");
-  let out = "";
-  for (let i = 0; i < bits.length; i += 5) {
-    out += ZBASE32[Number.parseInt(bits.slice(i, i + 5).padEnd(5, "0"), 2)];
-  }
-  return out;
+  const bits = Array.from(bytes, (byte) => byte.toString(2).padStart(8, "0")).join("");
+  // Je fünf Bit ein Buchstabe; die letzte Gruppe wird rechts mit Nullen gefüllt.
+  return Array.from({ length: Math.ceil(bits.length / 5) }, (_, group) => {
+    const five = bits.slice(group * 5, group * 5 + 5).padEnd(5, "0");
+    return ZBASE32[Number.parseInt(five, 2)];
+  }).join("");
 };
 
 /** The WKD name of an address's local part. */
