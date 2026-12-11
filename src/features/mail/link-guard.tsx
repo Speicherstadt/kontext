@@ -211,22 +211,14 @@ export const useLinkGuard = (
     const show = (link: Element | null, target: LinkTarget | null) => {
       shown = link && target ? { link, target } : null;
       const { left, top, width } = element.getBoundingClientRect();
-      const box = link?.getBoundingClientRect();
-      setHovered(
-        target && box
-          ? {
-              target,
-              left,
-              width,
-              link: {
-                left: left + box.left,
-                top: top + box.top,
-                right: left + box.right,
-                bottom: top + box.bottom,
-              },
-            }
-          : null,
-      );
+      // Ein Stück je Zeile: Die Hülle eines umbrochenen Links reicht über fast die ganze Mail (#505).
+      const pieces = [...(link?.getClientRects() ?? [])].map((piece) => ({
+        left: left + piece.left,
+        top: top + piece.top,
+        right: left + piece.right,
+        bottom: top + piece.bottom,
+      }));
+      setHovered(link && target ? { target, left, width, pieces } : null);
     };
     // Mausrad oder Scrollbalken bewegen den Link ohne pointerover oder focusin (#479).
     const measureAgain = () => {
