@@ -17,12 +17,13 @@ export const withoutBcc = (raw: Uint8Array): Uint8Array => {
   // "binary" maps every byte to one character and back, so nothing else changes.
   const text = Buffer.from(raw).toString("binary");
   const end = headerEnd(text);
-  const kept: string[] = [];
-  let dropping = false;
-  for (const line of text.slice(0, end).split(/(?<=\n)/)) {
-    if (!/^[ \t]/.test(line)) dropping = /^bcc\s*:/i.test(line);
-    if (!dropping) kept.push(line);
-  }
+  // Je Kopfzeile ein Stück samt ihrer Fortsetzungszeilen, die mit Leerzeichen oder Tab beginnen
+  // (RFC 5322 §2.2.3). Der Name steht in der ersten Zeile: der Leerraum vor dem Doppelpunkt
+  // reicht deshalb nicht über ein Zeilenende.
+  const kept = text
+    .slice(0, end)
+    .split(/(?<=\n)(?![ \t])/)
+    .filter((field) => !/^bcc[^\S\n]*:/i.test(field));
   return new Uint8Array(Buffer.from(kept.join("") + text.slice(end), "binary"));
 };
 
