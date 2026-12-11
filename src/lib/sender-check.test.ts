@@ -76,6 +76,22 @@ describe("parseSenderCheck", () => {
     expect(parseSenderCheck(null)).toBeUndefined();
     expect(parseSenderCheck([])).toBeUndefined();
   });
+
+  // Angriff: Die Länge des obersten Headers bestimmt der Absender. Stalwart schreibt ein „dkim=…“ je
+  // DKIM-Signature der Mail, auch je kaputter (mail-auth, src/dkim/verify.rs `verify_dkim_` und
+  // src/auth_results.rs `set_dkim_results`); eine Mail ohne Header von Stalwart (von innen, aus
+  // einem Umzug) bringt den obersten ganz mit. Die Liste liest ihn in jeder Zeile: Braucht er
+  // Sekunden, steht das Postfach.
+  it.each([
+    ["results", "\r\n\tdkim=permerror (signature syntax error);"],
+    ["words in one result", " x=y"],
+  ])("reads a header with 50,000 %s without stalling the mail list", (_, part) => {
+    const header = `mx.weber.de;${part.repeat(50_000)};\r\n\tdmarc=fail header.from=bank.test`;
+    const started = performance.now();
+    const check = parseSenderCheck([header]);
+    expect(performance.now() - started).toBeLessThan(1000);
+    expect(check?.dmarc).toEqual({ result: "fail", domain: "bank.test" });
+  });
 });
 
 describe("parseSpamScore", () => {
