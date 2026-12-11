@@ -52,6 +52,31 @@ describe("uploadInPieces", () => {
     expect(offsets).toEqual([PIECE_SIZE]);
   });
 
+  it("keeps no waiting call per piece: done a few ticks after the last piece, however many", async () => {
+    // Der Server darf weniger annehmen als gesendet; hier je Stück ein Byte, also 2 000 Stücke.
+    // Hält jedes Stück einen wartenden Aufruf fest, löst sich die Kette am Ende Takt für Takt
+    // auf (mindestens einer je Stück) und belegt bis dahin Speicher je Stück.
+    const file = new Blob([new Uint8Array(2_000)]);
+    let lastPiece = false;
+    let finished = false;
+    const upload = uploadInPieces(
+      file,
+      async (offset) => ({ received: offset + 1 }),
+      (received) => {
+        lastPiece = received === file.size;
+      },
+    ).then(() => {
+      finished = true;
+    });
+    let ticks = 0;
+    while (!finished && ticks < 10_000) {
+      await Promise.resolve();
+      if (lastPiece) ticks += 1;
+    }
+    await upload;
+    expect(ticks).toBeLessThan(20);
+  });
+
   it("stops when nothing arrives", async () => {
     await expect(uploadInPieces(new Blob(["abc"]), async () => ({ received: 0 }))).rejects.toThrow(
       "hängt",
