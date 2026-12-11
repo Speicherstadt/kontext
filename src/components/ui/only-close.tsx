@@ -17,6 +17,19 @@ const LAYER = "[data-radix-popper-content-wrapper]";
  * bis zum Dokument kommt (react-dismissable-layer, `deferPointerDownOutside`). Den verworfenen
  * Klick sieht es nicht; `onClose` schließt das Popover dann selbst.
  */
+/**
+ * Eine Ebene, die ihr Schließen auf den Klick verschoben hat (der Dialog unter dem Popover nach
+ * einem Tipp auf seine Fläche), wartet sonst weiter auf ihn, und der nächste Klick ohne Zeiger
+ * (Enter auf „Speichern“) schlösse sie. Ein Klick, der am Wurzelelement hängen bleibt, zählt für
+ * Radix als abgefangen: Die Ebene räumt auf, ohne zu schließen. Die App darunter sieht ihn nicht.
+ */
+const settle = () => {
+  const root = document.documentElement;
+  const stop = (event: Event) => event.stopPropagation();
+  root.addEventListener("click", stop, { once: true });
+  root.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+};
+
 export const OnlyClose = ({ onClose }: { onClose?: () => void }) => {
   const close = useRef(onClose);
   close.current = onClose;
@@ -26,6 +39,7 @@ export const OnlyClose = ({ onClose }: { onClose?: () => void }) => {
       event.stopPropagation();
       clear();
       close.current?.();
+      settle();
     };
     const clear = () => {
       window.removeEventListener("click", drop, true);
