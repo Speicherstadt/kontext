@@ -12,6 +12,39 @@ const pdfString = (text: string) => text.replace(/[\\()]/g, "\\$&");
 /** Latin-1: one character is one byte. */
 const latin1 = (text: string) => Uint8Array.from(text, (char) => char.charCodeAt(0));
 
+/**
+ * Die Textoperatoren von oben nach unten: erst der Abstand vor der Zeile, dann 1,55 · Schriftgröße
+ * bis zur nächsten. Eine Seite hat wenige Zeilen, das Kopieren der Liste je Zeile bleibt billig.
+ */
+const textOperators = (lines: PdfLine[], top: number): string[] =>
+  lines.reduce<{ y: number; ops: string[] }>(
+    (state, { text, size = 11, bold = false, gap = 0 }) => {
+      const y = state.y - gap;
+      const op = `BT /${bold ? "F2" : "F1"} ${size} Tf 56 ${y} Td (${pdfString(text)}) Tj ET`;
+      return { y: y - size * 1.55, ops: [...state.ops, op] };
+    },
+    { y: top, ops: [] },
+  ).ops;
+
+const HEADER = "%PDF-1.4\n";
+
+/** Kopf, nummerierte Objekte, Querverweistabelle und Trailer (ISO 32000-1 §7.5). */
+const pdfFile = (objects: string[]): string => {
+  const numbered = objects.map((body, index) => `${index + 1} 0 obj\n${body}\nendobj\n`);
+  // Latin-1: ein Zeichen ist ein Byte, die Längen der Zeichenketten sind also Byte-Offsets.
+  const offsets = numbered.map(
+    (_, index) => HEADER.length + numbered.slice(0, index).join("").length,
+  );
+  const body = HEADER + numbered.join("");
+  const entries = offsets.map((offset) => `${String(offset).padStart(10, "0")} 00000 n \n`);
+  return [
+    body,
+    `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`,
+    ...entries,
+    `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${body.length}\n%%EOF\n`,
+  ].join("");
+};
+
 export const simplePdf = ({
   letterhead,
   colour,
@@ -22,38 +55,21 @@ export const simplePdf = ({
   colour: [number, number, number];
   lines: PdfLine[];
 }): Uint8Array => {
-  let y = 740;
-  const text = lines.map(({ text, size = 11, bold = false, gap = 0 }) => {
-    y -= gap;
-    const op = `BT /${bold ? "F2" : "F1"} ${size} Tf 56 ${y} Td (${pdfString(text)}) Tj ET`;
-    y -= size * 1.55;
-    return op;
-  });
   const content = [
     `${colour.join(" ")} rg 0 782 595 60 re f`,
     `1 1 1 rg BT /F2 18 Tf 56 805 Td (${pdfString(letterhead)}) Tj ET`,
     "0.1 0.1 0.12 rg",
-    ...text,
+    ...textOperators(lines, 740),
     "0.85 0.85 0.87 RG 56 90 m 539 90 l S",
   ].join("\n");
-  const objects = [
-    "<< /Type /Catalog /Pages 2 0 R >>",
-    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>",
-    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
-    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>",
-    `<< /Length ${latin1(content).length} >>\nstream\n${content}\nendstream`,
-  ];
-  // Latin-1: one character is one byte, so string lengths are byte offsets.
-  let pdf = "%PDF-1.4\n";
-  const offsets = objects.map((body, index) => {
-    const offset = pdf.length;
-    pdf += `${index + 1} 0 obj\n${body}\nendobj\n`;
-    return offset;
-  });
-  const xref = pdf.length;
-  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
-  pdf += offsets.map((offset) => `${String(offset).padStart(10, "0")} 00000 n \n`).join("");
-  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
-  return latin1(pdf);
+  return latin1(
+    pdfFile([
+      "<< /Type /Catalog /Pages 2 0 R >>",
+      "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+      "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>",
+      "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+      "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>",
+      `<< /Length ${latin1(content).length} >>\nstream\n${content}\nendstream`,
+    ]),
+  );
 };
