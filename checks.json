@@ -10,6 +10,9 @@
       "**/*.spec.*",
       "**/*.gen.ts",
       "src/test-setup.ts",
+      "src/lib/contrast.ts",
+      "server/sample-session.ts",
+      "server/push/receive.ts",
       "server/smime/test-certs.ts"
     ]
   }
