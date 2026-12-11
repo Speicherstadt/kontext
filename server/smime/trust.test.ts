@@ -3,6 +3,7 @@ import { createPrivateKey, sign, X509Certificate } from "node:crypto";
 import forge from "node-forge";
 import { describe, expect, it } from "vitest";
 import { children, encode, encodeOid, read, TAG, whole } from "./der";
+import { type Made as MadeCert, makeCert } from "./test-certs";
 import {
   buildChain,
   certFromSmimea,
@@ -31,7 +32,11 @@ const infoAccess = () =>
     ),
   );
 
-type Made = { cert: forge.pki.Certificate; key: forge.pki.rsa.PrivateKey; x509: X509Certificate };
+type Made = {
+  cert: forge.pki.Certificate;
+  key: forge.pki.rsa.PrivateKey;
+  x509: X509Certificate;
+};
 
 const make = (
   name: string,
@@ -75,7 +80,14 @@ const make = (
                   value: binary(encode(TAG.SEQUENCE, encodeOid("1.3.6.1.5.5.7.3.9"))),
                 }
               : { name: "extKeyUsage", serverAuth: true },
-          ...(email ? [{ name: "subjectAltName", altNames: [{ type: 1, value: email }] }] : []),
+          ...(email
+            ? [
+                {
+                  name: "subjectAltName",
+                  altNames: [{ type: 1, value: email }],
+                },
+              ]
+            : []),
           { id: "1.3.6.1.5.5.7.1.1", value: infoAccess() },
         ],
   );
@@ -204,7 +216,9 @@ describe("S/MIME trust", () => {
       (
         await checkTrust(input, {
           ...deps,
-          post: answering("good", middle, { next: new Date(now.getTime() - DAY) }),
+          post: answering("good", middle, {
+            next: new Date(now.getTime() - DAY),
+          }),
         })
       )?.revocation,
     ).toBe("unknown");
@@ -229,5 +243,142 @@ describe("S/MIME trust", () => {
     expect(certFromSmimea(`\\# ${bytes.length / 2} ${bytes}`)).toBe(pem(leaf));
     expect(certFromSmimea(`3 1 1 ${"ab".repeat(32)}`)).toBeNull();
     expect(certFromSmimea("3 0 0 kaputt")).toBeNull();
+  });
+
+  // RFC 6698 §2.1: Usage, Selector, Matching Type, dann die Daten; RFC 8162 §2 übernimmt sie.
+  it("takes an SMIMEA record only for the end entity (usage 1 or 3), in full, unhashed", () => {
+    const hex = Buffer.from(leaf.x509.raw).toString("hex");
+    expect(certFromSmimea(`1 0 0 ${hex}`)).toBe(pem(leaf));
+    expect(certFromSmimea(`0 0 0 ${hex}`)).toBeNull();
+    expect(certFromSmimea(`2 0 0 ${hex}`)).toBeNull();
+    expect(certFromSmimea(`3 1 0 ${hex}`)).toBeNull();
+    expect(certFromSmimea(`3 0 1 ${hex}`)).toBeNull();
+    // In der Zonendatei darf das Hex in Stücken stehen.
+    expect(
+      certFromSmimea(`  3 0 0 ${hex.slice(0, 10)} ${hex.slice(10, 50)}\t${hex.slice(50)} `),
+    ).toBe(pem(leaf));
+    expect(certFromSmimea("3 0 0")).toBeNull();
+    expect(certFromSmimea("")).toBeNull();
+  });
+
+  // RFC 3597 §5: "\# <Länge> <Hex>", das Hex darf Leerraum enthalten.
+  it("reads the same fields from the generic form of a record", () => {
+    const hex = Buffer.from(leaf.x509.raw).toString("hex");
+    const generic = (fields: string) => `\\# ${hex.length / 2 + 3} ${fields}${hex}`;
+    expect(certFromSmimea(generic("010000"))).toBe(pem(leaf));
+    expect(certFromSmimea(generic("03 00 00 "))).toBe(pem(leaf));
+    expect(certFromSmimea(`\\# 9 0300 00${hex.slice(0, 9)} ${hex.slice(9)}`)).toBe(pem(leaf));
+    expect(certFromSmimea(generic("000000"))).toBeNull();
+    expect(certFromSmimea(generic("020000"))).toBeNull();
+    expect(certFromSmimea(generic("030100"))).toBeNull();
+    expect(certFromSmimea(generic("030001"))).toBeNull();
+    expect(certFromSmimea("\\# 3 030000")).toBeNull();
+    expect(certFromSmimea("\\# 2 0300")).toBeNull();
+  });
+});
+
+describe("buildChain, its limits", () => {
+  /** `count` Zwischenstellen unter `top`, jede von der vorigen ausgestellt; die letzte zuerst. */
+  const ladder = (top: MadeCert, count: number): MadeCert[] => {
+    const made: MadeCert[] = [];
+    for (const index of Array(count).keys()) {
+      made.unshift(
+        makeCert({
+          organization: `Stufe ${index + 1}`,
+          serial: `1${index}`,
+          issuer: made[0] ?? top,
+          kind: "p256",
+          ca: true,
+          now,
+        }),
+      );
+    }
+    return made;
+  };
+  const top = makeCert({
+    organization: "Leiter-Wurzel",
+    serial: "01",
+    kind: "p256",
+    ca: true,
+    now,
+  });
+  const person = (issuer: MadeCert) =>
+    makeCert({
+      organization: "Person",
+      serial: "77",
+      issuer,
+      kind: "p256",
+      now,
+    });
+  const x509 = (made: MadeCert[]) => made.map((one) => one.x509);
+
+  it("follows seven intermediates to the root, whatever their order", () => {
+    const steps = ladder(top, 7);
+    const end = person(steps[0]!);
+    const built = buildChain(end.x509, x509([...steps].reverse()), [top.x509], now);
+    expect(built.state).toBe("trusted");
+    expect(built.root).toBe(top.x509);
+    expect(built.chain).toEqual([end.x509, ...x509(steps), top.x509]);
+  });
+
+  it("gives up after eight intermediates", () => {
+    const steps = ladder(top, 8);
+    const end = person(steps[0]!);
+    const built = buildChain(end.x509, x509(steps), [top.x509], now);
+    expect(built.state).toBe("untrusted");
+    expect(built.root).toBeNull();
+    expect(built.chain).toEqual([end.x509, ...x509(steps)]);
+    // Die Wurzel der letzten Stufe selbst wäre noch in Reichweite.
+    expect(buildChain(end.x509, x509(steps), [steps.at(-1)!.x509], now).state).toBe("trusted");
+  });
+
+  it("takes each certificate once, and only an authority's", () => {
+    const own = makeCert({
+      organization: "Eigene",
+      serial: "05",
+      kind: "p256",
+      ca: true,
+      now,
+    });
+    const end = person(own);
+    const looped = buildChain(end.x509, [own.x509], [top.x509], now);
+    expect(looped).toEqual({
+      state: "untrusted",
+      chain: [end.x509, own.x509],
+      root: null,
+    });
+    const below = person(end);
+    expect(buildChain(below.x509, [end.x509, own.x509], [own.x509], now).chain).toEqual([
+      below.x509,
+    ]);
+  });
+
+  it("calls a chain with an authority out of date expired, the root named", () => {
+    const old = makeCert({
+      organization: "Alt",
+      serial: "06",
+      issuer: top,
+      kind: "p256",
+      ca: true,
+      now: new Date(now.getTime() - 400 * DAY),
+    });
+    const end = person(old);
+    expect(buildChain(end.x509, [old.x509], [top.x509], now)).toEqual({
+      state: "expired",
+      chain: [end.x509, old.x509, top.x509],
+      root: top.x509,
+    });
+    const gone = makeCert({
+      organization: "Vorbei",
+      serial: "78",
+      issuer: top,
+      kind: "p256",
+      now: new Date(now.getTime() - 400 * DAY),
+    });
+    expect(buildChain(gone.x509, [], [], now)).toEqual({
+      state: "expired",
+      chain: [gone.x509],
+      root: null,
+    });
   });
 });
