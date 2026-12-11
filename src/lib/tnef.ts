@@ -222,7 +222,7 @@ const ATTRIBUTE_FRAME = 11;
 const HEADER = 6;
 
 /**
- * Wo der nächste Attribut beginnt und was bisher gefunden ist: `finished` wächst nur, `current`
+ * Wo das nächste Attribut beginnt und was bisher gefunden ist: `finished` wächst nur, `current`
  * ist der Anhang, zu dem die folgenden Attribute gehören.
  */
 type Scan = { at: number; ansi: TextDecoder; finished: Found[]; current: Found | undefined };
