@@ -58,7 +58,7 @@ Shift+F10 – in the list, on a card of the board, on the contact and as a chip 
   without dragging it.
 - **Priority:** None, High, Medium or Low.
 - **Due:** Today, Tomorrow or Next week (the next Monday), keeping the time; the reminder moves
-  along as in the task. “No date” takes the date and time away.
+  along as in the task. With a date set, “No date” takes the date and time away.
 - **Delete**, after a question; not on a colleague's board, as above.
 
 Tasks cannot be selected, so the menu always acts on the one task. Shift+right-click shows the
