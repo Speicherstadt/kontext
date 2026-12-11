@@ -145,6 +145,19 @@ describe("applyToInbox", () => {
     expect(none.asked).toHaveLength(1);
   });
 
+  it("keeps the count of the first hundred when nothing matches after them", async () => {
+    const { request, asked } = account(150);
+    const quietAfter100 = async (calls: Invocation[]): Promise<Invocation[]> => {
+      const [method, args, id] = calls[0]!;
+      if (method !== "Email/get" || !(args.ids as string[]).includes("e101")) return request(calls);
+      const list = (args.ids as string[]).map((one) => ({ ...mail, id: one, subject: "Hallo" }));
+      return [[method, { list }, id]];
+    };
+    // e1, e4, … e100 match: 34 mails, e4 is refused.
+    expect(await applyToInbox(quietAfter100, "a", [rule()])).toBe(33);
+    expect(sizes(asked, "Email/set", "update")).toEqual([34]);
+  });
+
   it("counts nothing when Stalwart says nothing was changed", async () => {
     const { request } = account(1);
     const silent = async (calls: Invocation[]) =>

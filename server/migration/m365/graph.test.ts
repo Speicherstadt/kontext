@@ -66,6 +66,31 @@ describe("createGraph", () => {
     expect(requests.filter((url) => url.includes("oauth2"))).toHaveLength(1);
   });
 
+  it("keeps the later of two delta links", async () => {
+    const { fn } = fakeFetch([
+      token(),
+      Response.json({ value: [1], "@odata.deltaLink": "a", "@odata.nextLink": "/zwei" }),
+      Response.json({ value: [2], "@odata.deltaLink": "b" }),
+    ]);
+    expect(await createGraph(credentials, urls, fn).all<number>("/eins")).toEqual({
+      items: [1, 2],
+      deltaLink: "b",
+    });
+  });
+
+  it("ends at an empty link to the next page, and asks nothing for an empty address", async () => {
+    const { fn, requests } = fakeFetch([
+      token(),
+      Response.json({ value: [1], "@odata.nextLink": "" }),
+      Response.json({ value: [2] }),
+    ]);
+    const graph = createGraph(credentials, urls, fn);
+    expect(await graph.all<number>("/eins")).toEqual({ items: [1], deltaLink: undefined });
+    expect(requests).toHaveLength(2);
+    expect(await graph.all<number>("")).toEqual({ items: [], deltaLink: undefined });
+    expect(requests).toHaveLength(2);
+  });
+
   it("follows thousands of pages", async () => {
     const pages = 3000;
     const fn = (async (input: string | URL | Request) => {

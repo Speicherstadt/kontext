@@ -42,4 +42,10 @@ describe("addToBatch", () => {
     expect(next.waiting).toEqual([]);
     expect(sizes(addToBatch([], mail(INLINE_LIMIT + 1)).send)).toEqual([[], [INLINE_LIMIT + 1]]);
   });
+
+  it("lets a mail of exactly 6 MB wait: it still fits into one request", () => {
+    const next = addToBatch([], mail(INLINE_LIMIT));
+    expect(next.send).toEqual([]);
+    expect(sizes([next.waiting])).toEqual([[INLINE_LIMIT]]);
+  });
 });

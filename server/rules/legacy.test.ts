@@ -47,6 +47,13 @@ describe("readLegacyReply", () => {
     expect(reply?.textBody).toBe('Sagt "Hallo" und C:\\Pfad.');
   });
 
+  it("takes a line break after a backslash as it is (RFC 5228 §2.4.2)", async () => {
+    const body = "Content-Type: text/plain; charset=utf-8\r\n\r\nWeg.\r\n";
+    const reply = await readLegacyReply(script(body, ':subject "oben\\\nunten" '));
+    expect(reply?.subject).toBe("oben\nunten");
+    expect(reply?.textBody).toBe("Weg.");
+  });
+
   it("is null for a text or subject that never ends, or no text at all", async () => {
     expect(await readLegacyReply('vacation :mime :subject "Urlaub')).toBeNull();
     expect(await readLegacyReply('vacation :mime :subject "Urlaub" "Text ohne Ende\\"')).toBeNull();
