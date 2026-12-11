@@ -47,6 +47,13 @@ type Box = { x: number; y: number; width: number; height: number };
 const overlap = (a: Box, b: Box) =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
+/** The status line as a whole, not only its host (the line's text spans several elements). */
+const statusLine = (page: Page, host: string) =>
+  page
+    .getByText(host, { exact: true })
+    .first()
+    .locator("xpath=ancestor::div[@aria-hidden='true'][1]");
+
 /** Long enough that the reading pane scrolls. */
 const FILLER = Array.from(
   { length: 30 },
@@ -437,12 +444,87 @@ test.describe("Linkziel und täuschende Links", () => {
       const link = await short.boundingBox();
       if (!link) throw new Error("not laid out");
       await page.mouse.move(link.x + link.width / 2, link.y + link.height / 2);
-      const line = page.getByText("portal.example", { exact: true }).locator("..");
+      const line = statusLine(page, "portal.example");
       await expect(line).toBeVisible();
       const shown = await line.boundingBox();
       const now = await short.boundingBox();
       if (!shown || !now) throw new Error("not laid out");
       expect(overlap(shown, now)).toBe(false);
+    } finally {
+      await removeMails("jonas", "jonas", [subject]);
+    }
+  });
+
+  test("verdeckt einen kurzen Link rechts mit langem Ziel unter dem Mauszeiger nicht", async ({
+    page,
+  }) => {
+    // Rechts neben dem Link ist kein Platz: Die Zeile kürzt sich links auf den Platz davor.
+    const subject = unique("Ihr Newsletter");
+    const path = `newsletter?utm_source=mail&utm_medium=newsletter&id=${"a1b2c3d4".repeat(20)}`;
+    try {
+      const frame = await openMail(
+        page,
+        subject,
+        `${FILLER}<p style="text-align:right">Mehr dazu <a href="https://portal.example/${path}">hier</a></p>${FILLER}`,
+      );
+      const pane = page.locator("article").filter({ has: page.locator("iframe") });
+      const short = frame.getByRole("link", { name: "hier" });
+      const at = await short.boundingBox();
+      const view = await pane.boundingBox();
+      if (!at || !view) throw new Error("not laid out");
+      await pane.evaluate(
+        (element, by) => element.scrollBy(0, by),
+        at.y + at.height - (view.y + view.height) + 4,
+      );
+      const link = await short.boundingBox();
+      if (!link) throw new Error("not laid out");
+      await page.mouse.move(link.x + link.width / 2, link.y + link.height / 2);
+      const line = statusLine(page, "portal.example");
+      await expect(line).toBeVisible();
+      const shown = await line.boundingBox();
+      if (!shown) throw new Error("not laid out");
+      expect(overlap(shown, link)).toBe(false);
+      // Links unter der Mail, gekürzt, nicht rechts.
+      const mail = await page.locator("iframe[title='Inhalt der Mail']").boundingBox();
+      expect(Math.abs(shown.x - (mail?.x ?? 0))).toBeLessThan(1);
+    } finally {
+      await removeMails("jonas", "jonas", [subject]);
+    }
+  });
+
+  test("misst die Statuszeile nach dem Scrollen neu", async ({ page }) => {
+    // Der fokussierte Link wandert beim Scrollen in die unterste Zeile; die Zeile weicht dann aus.
+    const subject = unique("Ihre Unterlagen");
+    try {
+      const frame = await openMail(
+        page,
+        subject,
+        `${FILLER}<p><a href="https://portal.example/anfang">Anfang</a> <a href="https://portal.example/hier">hier</a></p>${FILLER}`,
+      );
+      const pane = page.locator("article").filter({ has: page.locator("iframe") });
+      const link = frame.getByRole("link", { name: "hier" });
+      // Fokus aus dem Code steht in der Mitte der Ansicht; Tab macht ihn sichtbar.
+      await frame.getByRole("link", { name: "Anfang" }).focus();
+      await page.keyboard.press("Tab");
+      await expect(link).toBeFocused();
+      const line = page.getByText("https://portal.example/hier", { exact: true });
+      await expect(line).toBeVisible();
+
+      const at = await link.boundingBox();
+      const view = await pane.boundingBox();
+      if (!at || !view) throw new Error("not laid out");
+      // Zurückscrollen, bis der Link in der untersten sichtbaren Zeile steht.
+      await pane.evaluate(
+        (element, by) => element.scrollBy(0, by),
+        at.y + at.height - (view.y + view.height) + 4,
+      );
+      await expect
+        .poll(async () => {
+          const shown = await line.boundingBox();
+          const now = await link.boundingBox();
+          return shown && now ? overlap(shown, now) : null;
+        })
+        .toBe(false);
     } finally {
       await removeMails("jonas", "jonas", [subject]);
     }

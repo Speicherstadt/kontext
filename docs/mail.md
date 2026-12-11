@@ -387,9 +387,11 @@ IMAP and SMTP.
   a rule “Blocked: …” at the very top of the [rules](#ordnen-und-finden); deleting it there
   lifts the block. Colleagues and your own domains are not offered.
 - **Where a link leads:** pointing at a web link or reaching it with the keyboard shows its target at
-  the bottom, the domain highlighted. Where that line would cover the link and there is room beside
-  it, the line moves to the mail's right edge; a link reached with Tab scrolls so that it stays
-  above the line. A link whose text is a web address on another domain
+  the bottom, the domain highlighted. Where that line would cover the link, it moves to the mail's
+  right edge or, if there is no room there, shortens to the space before the link, also while the
+  mail scrolls. A link as wide as the mail stays partly covered under the pointer; a link reached
+  with Tab scrolls so that it stays above the line. A link whose text is a web address on another
+  domain
   (`news.firma.de` and `shop.firma.de` count as one, as do `www.firma.co.uk` and `login.firma.co.uk`:
   the domain is the last two labels, three after `co`, `com`, `org` and the like, and three under
   endings where anyone gets their own address: `github.io`, `pages.dev`, `workers.dev`, `web.app`,

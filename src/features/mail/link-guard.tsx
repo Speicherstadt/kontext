@@ -198,31 +198,39 @@ export const useLinkGuard = (
   useEffect(() => {
     const element = frame.current;
     if (!element || !source) return;
+    // The link the status line is for, measured again when the reading pane scrolls under it.
+    let shown: { link: Element; target: LinkTarget } | null = null;
+    const show = (link: Element | null, target: LinkTarget | null) => {
+      shown = link && target ? { link, target } : null;
+      const { left, top, width } = element.getBoundingClientRect();
+      const box = link?.getBoundingClientRect();
+      setHovered(
+        target && box
+          ? {
+              target,
+              left,
+              width,
+              link: {
+                left: left + box.left,
+                top: top + box.top,
+                right: left + box.right,
+                bottom: top + box.bottom,
+              },
+            }
+          : null,
+      );
+    };
+    // A wheel or a scrollbar moves the link without pointerover or focusin (#479).
+    const measureAgain = () => {
+      if (shown) show(shown.link, shown.target);
+    };
     const watch = () => {
       const document = element.contentDocument;
       if (document?.URL !== "about:srcdoc" || watched.has(document)) return;
       watched.add(document);
+      shown = null;
       setHovered(null);
       setMenu(null);
-      const show = (link: Element | null, target: LinkTarget | null) => {
-        const { left, top, width } = element.getBoundingClientRect();
-        const box = link?.getBoundingClientRect();
-        setHovered(
-          target && box
-            ? {
-                target,
-                left,
-                width,
-                link: {
-                  left: left + box.left,
-                  top: top + box.top,
-                  right: left + box.right,
-                  bottom: top + box.bottom,
-                },
-              }
-            : null,
-        );
-      };
       watchLinks(document, show, setPending, linkWarningStyle(dark));
       watchMenu(document, element, setMenu);
     };
@@ -239,7 +247,12 @@ export const useLinkGuard = (
         request = requestAnimationFrame(look);
     };
     look();
-    return () => cancelAnimationFrame(request);
+    // Capture: the reading pane scrolls, not the window, and `scroll` does not bubble.
+    window.addEventListener("scroll", measureAgain, { capture: true, passive: true });
+    return () => {
+      cancelAnimationFrame(request);
+      window.removeEventListener("scroll", measureAgain, { capture: true });
+    };
   }, [frame, source, dark]);
 
   return {
