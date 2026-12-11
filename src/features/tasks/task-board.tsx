@@ -278,7 +278,7 @@ export const TaskBoard = ({
                   value={entry}
                   onChange={(e) => setEntry(e.target.value)}
                   onBlur={() => !entry.trim() && setAdding(null)}
-                  className="h-10 w-full rounded-[10px] border border-border bg-bg px-3 text-[14px] outline-none focus:border-muted"
+                  className="h-9 w-full rounded-lg border border-border bg-bg px-3 text-[14px] outline-none focus:border-muted"
                 />
               </form>
             ) : (
@@ -286,7 +286,9 @@ export const TaskBoard = ({
                 type="button"
                 aria-label={m.tasks_add_to_column({ column: label })}
                 onClick={() => setAdding(status)}
-                className="flex h-8 items-center gap-1.5 rounded-lg px-1.5 text-[13px] text-muted hover:bg-hover hover:text-fg"
+                // As tall as the field it opens and with its text in the same place: the column
+                // does not grow or shift when one clicks it.
+                className="flex h-9 w-full items-center gap-1.5 rounded-lg border border-transparent px-3 text-[14px] text-muted hover:bg-hover hover:text-fg"
               >
                 <Plus size={14} /> {m.tasks_from_mail()}
               </button>

@@ -1,6 +1,7 @@
 /** German formatting of dates, sizes and names. `now` is passed in so the functions stay pure. */
 import type { EmailAddress } from "@/model/jmap";
 import { m } from "@/paraglide/messages";
+import { withoutBidiControls } from "./bidi";
 import { LOCALE } from "./locale";
 
 export const TIME_ZONE = "Europe/Berlin";
@@ -72,8 +73,12 @@ export const readingDate = (iso: string): string => longDateTime.format(new Date
 /** For a note at a mail (a receipt, a delivery report): "29. Okt., 17:24". */
 export const noteDate = (iso: string): string => noteDateTime.format(new Date(iso));
 
+/** The name of an address as shown, without bidi controls (lib/bidi.ts); empty for none. */
+const shownName = (address: EmailAddress): string => withoutBidiControls(address.name ?? "").trim();
+
+/** The name of a sender or recipient, else the address. */
 export const displayName = (address: EmailAddress | undefined | null): string =>
-  address ? address.name?.trim() || address.email : "";
+  address ? shownName(address) || address.email : "";
 
 export const firstName = (address: EmailAddress | undefined | null): string =>
   displayName(address).split(/[\s@]/)[0] ?? "";
@@ -92,8 +97,10 @@ export const formatAddressList = (addresses: EmailAddress[] | null | undefined):
   (addresses ?? []).map(displayName).join(", ");
 
 /** "Petra Keller <petra@keller-elektro.de>", or the bare address without a name. */
-export const fullAddress = (address: EmailAddress): string =>
-  address.name?.trim() ? `${address.name.trim()} <${address.email}>` : address.email;
+export const fullAddress = (address: EmailAddress): string => {
+  const name = shownName(address);
+  return name ? `${name} <${address.email}>` : address.email;
+};
 
 const units = ["B", "KB", "MB", "GB", "TB"];
 

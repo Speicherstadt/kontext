@@ -37,10 +37,11 @@ import { formatSize } from "@/lib/format";
 import { shownName } from "@/lib/risky-attachment";
 import { asViewable, imageUrl, releaseImageUrl } from "@/lib/safe-blob";
 import { uniqueNames, zipStored } from "@/lib/zip";
+import { RiskyHint } from "@/mail-core/risky-files";
 import { m } from "@/paraglide/messages";
 import { attachmentBlobQuery } from "./attachment-blob";
 import { renderPdfThumbnail } from "./pdf-thumbnail";
-import { RiskyHint, useAttachmentRisk, useRiskyDownloads } from "./risky-attachments";
+import { useAttachmentRisk, useRiskyDownloads } from "./risky-attachments";
 import { useUnpackedAttachments } from "./winmail";
 
 const LOOK: Record<AttachmentKind, { icon: LucideIcon; tone: string }> = {

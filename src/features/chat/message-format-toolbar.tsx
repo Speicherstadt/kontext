@@ -8,6 +8,7 @@ import { Bold, Italic, Link2, List } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { Input, Label } from "@/components/ui/input";
 import { safeChatHref } from "@/lib/chat-format";
 import { m } from "@/paraglide/messages";
 import type { FormatKind } from "./use-format-selection";
@@ -62,9 +63,9 @@ const LinkDialog = ({
         onClosed();
       }}
     >
-      <label className="flex flex-col gap-1.5 text-[14px] font-medium">
+      <Label className="text-[14px] font-medium text-fg">
         {m.chat_format_link_url()}
-        <input
+        <Input
           autoFocus
           type="url"
           inputMode="url"
@@ -79,14 +80,14 @@ const LinkDialog = ({
             event.preventDefault();
             add();
           }}
-          className="h-10 rounded-lg border border-border bg-bg px-3 text-[16px] font-normal outline-none focus:border-muted"
+          className="font-normal"
         />
         {invalid ? (
           <span role="alert" className="text-[13px] font-normal text-danger">
             {m.chat_format_link_invalid()}
           </span>
         ) : null}
-      </label>
+      </Label>
       <DialogActions>
         <Button variant="ghost" onClick={() => onOpenChange(false)}>
           {m.chat_cancel()}

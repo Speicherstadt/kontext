@@ -62,6 +62,9 @@ const send = async (seconds: number) => {
 const annasInbox = (store: ReturnType<typeof createStore>) =>
   [...store.emails.values()].filter((email) => email.mailboxIds["anna-inbox"]);
 
+/** Was Anna aus den Testdaten schon im Posteingang hat (dev/seed-data.ts), ohne die neue Mail. */
+const seeded = annasInbox(createStore()).length;
+
 describe("EmailSubmission/set", () => {
   it("files the mail under Sent and delivers it to a colleague when the hold is over", async () => {
     const { store, methodResponses } = await send(10);
@@ -72,7 +75,7 @@ describe("EmailSubmission/set", () => {
     ]);
     const sent = [...store.emails.values()].find((email) => email.mailboxIds["jonas-sent"]);
     expect(sent?.subject).toBe("Urlaub");
-    expect(annasInbox(store)).toHaveLength(1);
+    expect(annasInbox(store)).toHaveLength(seeded);
 
     expect(releaseDue(store, new Date(Date.now() + 11_000))).toBe(true);
     const delivered = annasInbox(store).find((email) => email.subject === "Urlaub");
@@ -94,7 +97,7 @@ describe("EmailSubmission/set", () => {
     });
     expect(cancel.methodResponses[0]![1].updated).toEqual({ [submissionId]: null });
     expect(releaseDue(store, new Date(Date.now() + 11_000))).toBe(false);
-    expect(annasInbox(store)).toHaveLength(1);
+    expect(annasInbox(store)).toHaveLength(seeded);
   });
 
   it("delivers no Bcc line: Anna does not see that Max got the mail too", async () => {

@@ -77,7 +77,7 @@ const DateField = ({
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Anchor asChild>
-        <div className={cn("relative h-10 w-full min-w-[9.5rem]", className)}>
+        <div className={cn("relative h-9 w-full min-w-[9.5rem]", className)}>
           <Input
             ref={inputRef}
             {...input}

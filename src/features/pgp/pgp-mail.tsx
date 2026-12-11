@@ -12,19 +12,22 @@ import {
   ShieldCheck,
   ShieldQuestion,
 } from "lucide-react";
-import { type FormEvent, useEffect, useMemo, useState } from "react";
+import { type FormEvent, useEffect, useId, useMemo, useState } from "react";
 import { useTheme } from "@/components/theme/use-theme";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useFittedFrame } from "@/components/use-fitted-frame";
 import type { EmailDetail } from "@/jmap/types";
 import { cn } from "@/lib/cn";
+import { downloadBlob } from "@/lib/download";
 import { formatSize } from "@/lib/format";
 import { mailDocument, sanitizeMailHtml, textToHtml } from "@/lib/html";
 import { unlockKey } from "@/lib/pgp";
 import { checkSigned, type ReadMail, readEncrypted, type Signature } from "@/lib/pgp-mail";
+import { loadedFileRisk, type RiskReason, shownName } from "@/lib/risky-attachment";
 import { asDownload } from "@/lib/safe-blob";
 import { rememberOpened } from "@/mail-core/opened-mails";
+import { type RiskyFile, RiskyHint, useRiskQuestion } from "@/mail-core/risky-files";
 import { m } from "@/paraglide/messages";
 import { keepUnlocked, useKnownKeys, useOwnKey, useUnlockedKey } from "./queries";
 import { onlyStalwartEncrypted, useEncryptedByStalwart, useRaw } from "./raw-mail";
@@ -137,7 +140,78 @@ export const Body = ({ read }: { read: Pick<ReadMail, "html" | "text"> }) => {
   );
 };
 
-export const Files = ({ files }: { files: ReadMail["attachments"] }) => {
+type DecryptedFile = ReadMail["attachments"][number];
+
+// The ring inside the edge: the card's overflow-hidden would cut it off (DESIGN.md, focus ring).
+const FILE_ROW =
+  "flex w-full items-center gap-2.5 px-3 py-2 text-left text-fg no-underline hover:bg-hover focus-visible:-outline-offset-2";
+
+/**
+ * A decrypted file. A harmless one is a link that saves it; a risky one is a button that asks
+ * first (mail-core/risky-files.tsx), with no address a middle click or "Save link as" could take.
+ */
+const FileLink = ({
+  file,
+  url,
+  risk,
+  ask,
+}: {
+  file: DecryptedFile;
+  url: string;
+  risk: RiskReason | null;
+  ask: (files: RiskyFile[]) => Promise<boolean>;
+}) => {
+  const hintId = useId();
+  // Direction controls shown as such: the name as it is, not as the sender wants it read.
+  const name = shownName(file.name);
+  const content = (
+    <>
+      <FileText size={16} className="shrink-0 text-muted" aria-hidden="true" />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="text-[13px] font-medium break-all">{name}</span>
+        <span className="text-[11px] text-muted">{formatSize(file.bytes.length)}</span>
+      </span>
+      <Download size={14} className="shrink-0 text-muted" aria-hidden="true" />
+    </>
+  );
+  const askFirst = async (reason: RiskReason) => {
+    if (await ask([{ name, reason }])) {
+      downloadBlob(file.bytes as Uint8Array<ArrayBuffer>, file.name);
+    }
+  };
+  return (
+    <li className="flex max-w-full flex-col overflow-hidden rounded-lg border border-border">
+      {risk ? (
+        <button
+          type="button"
+          onClick={() => void askFirst(risk)}
+          aria-describedby={hintId}
+          className={FILE_ROW}
+        >
+          {content}
+        </button>
+      ) : (
+        <a href={url} download={file.name} className={FILE_ROW}>
+          {content}
+        </a>
+      )}
+      {risk ? <RiskyHint id={hintId} reason={risk} /> : null}
+    </li>
+  );
+};
+
+/**
+ * The attachments of a decrypted mail. `fromOutside`: the outer mail carries
+ * Authentication-Results, which Stalwart writes before it encrypts at rest and leaves outside
+ * (crates/crypto/src/mime/entity.rs, Unprotected); headers inside are the sender's and count not.
+ */
+export const Files = ({
+  files,
+  fromOutside,
+}: {
+  files: ReadMail["attachments"];
+  fromOutside: boolean;
+}) => {
   const urls = useMemo(
     () =>
       files.map((file) =>
@@ -152,31 +226,43 @@ export const Files = ({ files }: { files: ReadMail["attachments"] }) => {
     },
     [urls],
   );
+  const risks = useMemo(
+    () => files.map((file) => (fromOutside ? loadedFileRisk(file) : null)),
+    [files, fromOutside],
+  );
+  const { ask, dialog } = useRiskQuestion();
   if (!files.length) return null;
   return (
-    <ul aria-label={m.mail_attachments()} className="m-0 flex list-none flex-wrap gap-2 p-0">
-      {files.map((file, index) => (
-        <li key={urls[index]}>
-          <a
-            href={urls[index]}
-            download={file.name}
-            className="flex items-center gap-2.5 rounded-lg border border-border px-3 py-2 text-fg no-underline hover:bg-hover"
-          >
-            <FileText size={16} className="text-muted" aria-hidden="true" />
-            <span className="flex flex-col">
-              <span className="text-[13px] font-medium">{file.name}</span>
-              <span className="text-[11px] text-muted">{formatSize(file.bytes.length)}</span>
-            </span>
-            <Download size={14} className="text-muted" aria-hidden="true" />
-          </a>
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul
+        aria-label={m.mail_attachments()}
+        className="m-0 flex list-none flex-wrap items-start gap-2 p-0"
+      >
+        {files.map((file, index) => (
+          <FileLink
+            key={urls[index]}
+            file={file}
+            url={urls[index]!}
+            risk={risks[index] ?? null}
+            ask={ask}
+          />
+        ))}
+      </ul>
+      {dialog}
+    </>
   );
 };
 
 /** In place of the body of an encrypted mail. */
-export const EncryptedMail = ({ accountId, email }: { accountId: string; email: EmailDetail }) => {
+export const EncryptedMail = ({
+  accountId,
+  email,
+  fromOutside,
+}: {
+  accountId: string;
+  email: EmailDetail;
+  fromOutside: boolean;
+}) => {
   const key = useUnlockedKey();
   const keys = useSenderKeys(email);
   const raw = useRaw(accountId, email, Boolean(key));
@@ -219,7 +305,7 @@ export const EncryptedMail = ({ accountId, email }: { accountId: string; email: 
       {read ? (
         <>
           <Body read={read} />
-          <Files files={read.attachments} />
+          <Files files={read.attachments} fromOutside={fromOutside} />
         </>
       ) : key && !error ? (
         <p className="m-0 text-[14px] text-muted">{m.pgp_decrypting()}</p>

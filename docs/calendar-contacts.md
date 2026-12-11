@@ -217,11 +217,17 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
 - **Several contacts at once:** The checkbox in front of a contact selects it, with Shift
   all up to there, with Ctrl/⌘ individual ones in addition; on the phone “Select” or a long press starts
   the selection, then a tap selects (not while a contact or a group is being edited). Above the list you then see “Add to group”, “Move to …”, “Export as
-  vCard” (one file `Kontakte.vcf`) and “Delete” (a question with the count; not if
+  vCard” (one file `Kontakte.vcf`; a single contact under its name) and “Delete” (a question with the count; not if
   a contact from an address book shared read-only is among them). Kontext offers groups
   if all selected contacts are in the same account as the group and
   you may change it: a group names its members by the `uid` of the card, and that only applies
   within one account (RFC 9553).
+- **Right-click on a contact** in the list opens its menu, also with the context-menu key or
+  Shift+F10: write a mail, call and edit (as in the contact's pane), then add to group, move,
+  export as vCard and delete (as in the bar above). On a selected contact it acts on the whole
+  selection (with several, only the actions of the bar). Groups have no menu, nor do the lines while a
+  contact or group is being edited. Shift+right-click shows the browser's own menu; on the
+  phone a long press selects instead.
 
 ![Contact Markus Hoffmann with upcoming events and recent mails](screenshots/contacts.png)
 

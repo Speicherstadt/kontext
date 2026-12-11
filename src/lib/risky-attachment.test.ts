@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   fileRisk,
+  loadedFileRisk,
   needsHead,
   needsZipCheck,
   shownName,
@@ -40,6 +41,17 @@ describe("fileRisk", () => {
     expect(fileRisk("text/html", "Anmeldung.html")).toBe("webpage");
     expect(fileRisk(OCTETS, "Angebot.docm")).toBe("macro");
     expect(fileRisk(OCTETS, "Preise.xlsm")).toBe("macro");
+  });
+
+  it("knows every Office format Microsoft names as macro-enabled, beyond Stalwart's list", () => {
+    for (const extension of ["dotm", "xltm", "xlam", "potm", "ppsm", "ppam"]) {
+      expect(fileRisk(OCTETS, `Vorlage.${extension}`)).toBe("macro");
+      expect(fileRisk(OCTETS, `Vorlage.${extension.toUpperCase()}`)).toBe("macro");
+    }
+    expect(fileRisk(OCTETS, "rechnung.pdf.xlam")).toBe("disguised");
+    for (const extension of ["docx", "dotx", "xltx", "potx"]) {
+      expect(fileRisk(OCTETS, `Vorlage.${extension}`)).toBeNull();
+    }
   });
 
   it("sees a program dressed up as a document", () => {
@@ -165,6 +177,8 @@ describe("zipRisk", () => {
     expect(zipRisk(fixture("script.zip"))).toBe("riskyInArchive");
     expect(zipRisk(zipOf("Belege/rechnung.pdf.exe"))).toBe("riskyInArchive");
     expect(zipRisk(zipOf("Belege/setup.exe."))).toBe("riskyInArchive");
+    expect(zipRisk(zipOf("Vorlagen/Angebot.dotm"))).toBe("riskyInArchive");
+    expect(zipRisk(zipOf("Vorlagen/Brief.dotx"))).toBeNull();
   });
 
   it("finds an encrypted archive", () => {
@@ -183,6 +197,32 @@ describe("zipRisk", () => {
   it("leaves an archive of documents alone", () => {
     expect(zipRisk(fixture("pdfs.zip"))).toBeNull();
     expect(zipRisk(zipOf("Fotos/", "Fotos/Bad.jpg", "Aufmaß.v2/Liste.xlsx"))).toBeNull();
+  });
+});
+
+describe("loadedFileRisk", () => {
+  const file = (name: string, type: string, bytes = new Uint8Array([1])) => ({ name, type, bytes });
+
+  it("judges name and type as fileRisk does", () => {
+    expect(loadedFileRisk(file("rechnung.pdf.exe", OCTETS))).toBe("disguised");
+    expect(loadedFileRisk(file("Angebot.pdf", "text/html"))).toBe("typeMismatch");
+    expect(loadedFileRisk(file("Angebot.pdf", "application/pdf"))).toBeNull();
+  });
+
+  it("looks into a ZIP file by type or name, whatever its size, as its bytes are at hand", () => {
+    const big = zipStored([{ name: "rechnung.js", data: new Uint8Array(ZIP_CHECK_LIMIT + 1) }]);
+    expect(loadedFileRisk(file("Belege.zip", "application/zip", zipOf("rechnung.js")))).toBe(
+      "riskyInArchive",
+    );
+    expect(loadedFileRisk(file("Belege", "application/x-zip-compressed", zipOf("a.rar")))).toBe(
+      "archiveInArchive",
+    );
+    expect(loadedFileRisk(file("Belege.zip", OCTETS, big))).toBe("riskyInArchive");
+    expect(loadedFileRisk(file("Belege.zip", OCTETS, zipOf("Bad.jpg")))).toBeNull();
+  });
+
+  it("does not open other files", () => {
+    expect(loadedFileRisk(file("Liste.csv", "text/csv", zipOf("rechnung.js")))).toBeNull();
   });
 });
 

@@ -417,7 +417,9 @@ test.describe("Mail", () => {
     const list = page.getByRole("list", { name: "Posteingang" });
     await list.getByText("Anfrage Wärmepumpe Neubau").click();
     await page.getByRole("link", { name: /Antworten an Thomas/ }).click();
-    await expect(page.getByLabel("Von")).toContainText(/info@weber-haustechnik\.test/);
+    await expect(page.getByLabel("Von", { exact: true })).toContainText(
+      /info@weber-haustechnik\.test/,
+    );
   });
 });
 
@@ -585,6 +587,43 @@ test.describe("Prüfung des Absenders", () => {
     );
   });
 
+  test("warnt, wenn der Name eines Kollegen von einer fremden Adresse kommt", async ({ page }) => {
+    const fake = await copySeedMail("jonas", "ueberweisung@freemail.test");
+    try {
+      await page.reload();
+      await expect(lineOf(page, fake.subject)).toContainText("Name passt nicht");
+      await open(page, fake.subject);
+      await expect(page.getByRole("alert")).toContainText(
+        "Der Name gehört zu Jonas Weber, die Adresse jonas.weber.privat@freemail.test aber nicht",
+      );
+    } finally {
+      await fake.remove();
+    }
+  });
+
+  test("warnt vor dem Namen einer Kollegin von außen, nicht vor ihrer Adresse @phone", async ({
+    page,
+  }) => {
+    const subject = unique("Kurze Frage");
+    // Lang und ohne Bindestrich: Die Warnung muss sie umbrechen, statt aus dem Bild zu laufen.
+    const foreign = "annaweberbuchhaltungzahlungsverkehr@privatpostfachfreemail.test";
+    await deliverMail({
+      from: foreign,
+      fromName: "Weber, Anna",
+      to: address("jonas"),
+      subject,
+      body: "Kannst du mir kurz deine Handynummer schicken?",
+    });
+    await expect(lineOf(page, subject)).toContainText("Name passt nicht");
+    await open(page, subject);
+    const alert = page.getByRole("alert");
+    await expect(alert).toContainText(
+      `Der Name gehört zu Anna Weber, die Adresse ${foreign} aber nicht`,
+    );
+    const line = alert.locator("p").first();
+    expect(await line.evaluate((p) => p.scrollWidth <= p.clientWidth)).toBe(true);
+  });
+
   test("zeigt bei einer internen Mail Details, aber keine Warnung", async ({ page }) => {
     const dinner = await copySeedMail("jonas", "teamessen@weber-haustechnik.test");
     try {
@@ -606,7 +645,7 @@ test("sendet aus dem gemeinsamen Postfach als info@", async ({ page }) => {
   await login(page);
   await page.getByRole("link", { name: "info@" }).click();
   await page.getByRole("link", { name: "Neue Mail" }).first().click();
-  await expect(page.getByLabel("Von")).toContainText(/info@/);
+  await expect(page.getByLabel("Von", { exact: true })).toContainText(/info@/);
   await page.getByRole("combobox", { name: "An" }).fill("anna@weber-haustechnik.test");
   await page.keyboard.press("Enter");
   await page.getByLabel("Betreff").fill(subject);
@@ -659,7 +698,7 @@ test.describe("Postfach nur zum Lesen", () => {
     await expect(page.getByRole("button", { name: "Archivieren" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Löschen" })).toHaveCount(0);
     await page.getByRole("link", { name: "Antworten" }).first().click();
-    await expect(page.getByLabel("Von")).toContainText(/max@/);
+    await expect(page.getByLabel("Von", { exact: true })).toContainText(/max@/);
   });
 });
 
@@ -855,7 +894,7 @@ test.describe("Mail am Handy @phone", () => {
     await page.getByRole("link", { name: "Neue Mail" }).first().click();
     const form = page.getByRole("form", { name: "Neue Mail" });
     // From info@ there is never an own key for the sender, so encrypting is blocked.
-    const from = form.getByLabel("Von");
+    const from = form.getByLabel("Von", { exact: true });
     await from.click();
     await page.getByRole("option").filter({ hasText: "info@" }).first().click();
     await form.getByLabel("Betreff").fill(unique("Vertraulich am Handy"));
@@ -1167,7 +1206,7 @@ test.describe("Alle Posteingänge", () => {
       await shared.click();
       await expect(page.getByRole("heading", { name: request.subject })).toBeVisible();
       await page.getByRole("link", { name: "Antworten" }).first().click();
-      await expect(page.getByLabel("Von")).toContainText("info@");
+      await expect(page.getByLabel("Von", { exact: true })).toContainText("info@");
     } finally {
       await offer.remove();
       await request.remove();

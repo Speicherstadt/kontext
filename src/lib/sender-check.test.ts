@@ -84,6 +84,8 @@ describe("fromSender", () => {
 describe("senderWarnings", () => {
   const ownDomains = ["weber-haustechnik.test"];
   const shielded = [...ownDomains, "braun-steuer.de"];
+  const colleagues = [{ name: "Jonas Weber", email: "jonas@weber-haustechnik.test" }];
+  const companyDomains = ownDomains;
   const from = (email: string) => ({ name: null, email });
 
   it("says nothing about an ordinary mail", () => {
@@ -94,6 +96,8 @@ describe("senderWarnings", () => {
         replyTo: null,
         ownDomains,
         shielded,
+        colleagues,
+        companyDomains,
       }),
     ).toEqual([]);
   });
@@ -106,13 +110,22 @@ describe("senderWarnings", () => {
         replyTo: null,
         ownDomains,
         shielded,
+        colleagues,
+        companyDomains,
       }),
     ).toEqual([{ kind: "notConfirmed", domain: "gmail.com" }]);
   });
 
   it("warns on a hard SPF fail only without a passing DKIM signature", () => {
     const spfFail = { spf: { result: "fail", domain: "bank.test" } };
-    const args = { from: from("info@bank.test"), replyTo: null, ownDomains, shielded };
+    const args = {
+      from: from("info@bank.test"),
+      replyTo: null,
+      ownDomains,
+      shielded,
+      colleagues,
+      companyDomains,
+    };
     expect(senderWarnings({ ...args, check: spfFail })).toHaveLength(1);
     expect(
       senderWarnings({
@@ -133,6 +146,8 @@ describe("senderWarnings", () => {
         replyTo: null,
         ownDomains,
         shielded,
+        colleagues,
+        companyDomains,
       }),
     ).toEqual([{ kind: "ownDomain", domain: "weber-haustechnik.test" }]);
   });
@@ -142,6 +157,8 @@ describe("senderWarnings", () => {
       check: parseSenderCheck([allPass]),
       from: from("petra@keller-elektro.de"),
       shielded,
+      colleagues,
+      companyDomains,
     };
     expect(
       senderWarnings({ ...args, replyTo: [from("buchhaltung@keller-elektro.de")], ownDomains }),
@@ -161,6 +178,8 @@ describe("senderWarnings", () => {
         replyTo: [from("x@other.test")],
         ownDomains,
         shielded,
+        colleagues,
+        companyDomains,
       }),
     ).toEqual([]);
   });
@@ -170,10 +189,26 @@ describe("senderWarnings", () => {
     const ascii = `rechnung@${new URL("http://braun-steuег.de").hostname}`;
     for (const check of [parseSenderCheck([allPass]), undefined])
       expect(
-        senderWarnings({ check, from: from(ascii), replyTo: null, ownDomains, shielded }),
+        senderWarnings({
+          check,
+          from: from(ascii),
+          replyTo: null,
+          ownDomains,
+          shielded,
+          colleagues,
+          companyDomains,
+        }),
       ).toEqual([{ kind: "lookalike", domain: ascii.split("@")[1], resembles: "braun-steuer.de" }]);
     expect(
-      senderWarnings({ check: undefined, from: from(fake), replyTo: null, ownDomains, shielded }),
+      senderWarnings({
+        check: undefined,
+        from: from(fake),
+        replyTo: null,
+        ownDomains,
+        shielded,
+        colleagues,
+        companyDomains,
+      }),
     ).toEqual([{ kind: "lookalike", domain: ascii.split("@")[1], resembles: "braun-steuer.de" }]);
   });
 
@@ -185,6 +220,8 @@ describe("senderWarnings", () => {
         replyTo: [from("petra@braun-steuer-de.com"), from("kanzlei@braun-steuer-de.com")],
         ownDomains,
         shielded,
+        colleagues,
+        companyDomains,
       }),
     ).toEqual([
       { kind: "lookalike", domain: "braun-steuer-de.com", resembles: "braun-steuer.de" },
@@ -194,5 +231,21 @@ describe("senderWarnings", () => {
         from: "petra@keller-elektro.de",
       },
     ]);
+  });
+
+  it("warns when a colleague's name comes from a foreign address, checked or not", () => {
+    const args = { replyTo: null, ownDomains, shielded, colleagues, companyDomains };
+    const ceo = from("jw.chef@freemail.example");
+    for (const check of [parseSenderCheck([allPass]), undefined])
+      expect(senderWarnings({ ...args, check, from: { ...ceo, name: "Weber, Jonas" } })).toEqual([
+        { kind: "colleagueName", colleague: "Jonas Weber", address: "jw.chef@freemail.example" },
+      ]);
+    expect(
+      senderWarnings({
+        ...args,
+        check: undefined,
+        from: { name: "Jonas Weber", email: "jonas@weber-haustechnik.test" },
+      }),
+    ).toEqual([]);
   });
 });

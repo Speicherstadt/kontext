@@ -212,6 +212,14 @@
 .editor-content .ProseMirror blockquote p {
   margin: 0;
 }
+/* A list item's paragraph and nested list without the gap too, so items sit line under line as in Gmail; the
+   mail goes out the same way (unspacedParagraphs in lib/html.ts). */
+.editor-content .ProseMirror li > p,
+.editor-content .ProseMirror li > ul,
+.editor-content .ProseMirror li > ol {
+  margin-top: 0;
+  margin-bottom: 0;
+}
 .editor-content .ProseMirror a {
   color: var(--accent);
   text-decoration: underline;
