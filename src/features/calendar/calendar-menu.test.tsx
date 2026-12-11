@@ -162,6 +162,20 @@ describe("a calendar's menu in the sidebar", () => {
     expect(await screen.findByRole("dialog", { name: "„Baustellen“ bearbeiten" })).toBeTruthy();
   });
 
+  // Die Tastatur erreicht nur die Box: Nach dem Dialog, den das Menü geöffnet hat, steht sie wieder dort.
+  it("gives the focus back to the box after a dialog the menu opened from the keyboard", async () => {
+    render(<CalendarList onManage={vi.fn()} />);
+    const box = screen.getByRole("checkbox", { name: "Baustellen anzeigen" });
+    box.focus();
+    fireEvent.contextMenu(box, { clientX: 20, clientY: 20, button: -1 });
+    fireEvent.click(screen.getByRole("menuitem", { name: "Name und Farbe" }));
+    const dialog = await screen.findByRole("dialog", { name: "„Baustellen“ bearbeiten" });
+    fireEvent.keyDown(dialog, { key: "Escape" });
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(box));
+  });
+
   it("deletes after asking, as in Kalender verwalten", () => {
     const ask = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
     render(<CalendarList onManage={vi.fn()} />);
