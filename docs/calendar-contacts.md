@@ -147,6 +147,12 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
   together with mailbox and contacts at once: [Deputy](mail.md#abwesenheit-und-signaturen).
 - **Show and hide calendars** with the checkmark in the sidebar: applies on all devices, also
   for colleagues' calendars; for the others the calendar stays as it is.
+- **Right-click on a calendar** in the sidebar opens its menu, also with the context-menu key or
+  Shift+F10 on its checkmark: *Show*, then what *Manage calendars* offers for it – *Name and
+  color*, *Share* and *Delete calendar* for your own (not for the standard calendar), *Reminder*
+  where you may edit, *Export as .ics* for every calendar. On *Tasks due* and *Birthdays* the menu
+  only has *Show*. Shift+right-click shows the browser's own menu; the phone has no sidebar, its
+  calendars are in *Manage calendars*.
 - **Suggest locations:** In the “Location” field Kontext suggests addresses and businesses from three letters on
   (from OpenStreetMap), for example “Bäckerei Müller, Hauptstraße 5, 79098 Freiburg”; free text like
   “Besprechungsraum 2” (meeting room 2) still works. What you type there is sent by the Kontext server to the

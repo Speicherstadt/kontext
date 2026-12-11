@@ -141,6 +141,18 @@ for (const theme of ["light", "dark"] as const) {
   });
 }
 
+/** The right-click menu of a calendar in the sidebar, with its check mark for showing it. */
+for (const theme of ["light", "dark"] as const) {
+  test(`Das Rechtsklick-Menü eines Kalenders hält WCAG 2.2 AA ein (${theme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await login(page);
+    await page.goto("/calendar");
+    await page.getByText("Mein Kalender", { exact: true }).click({ button: "right" });
+    await expect(page.getByRole("menu", { name: "Kalendermenü „Mein Kalender“" })).toBeVisible();
+    expect(await violations(page), "Rechtsklick auf einen Kalender").toEqual([]);
+  });
+}
+
 /**
  * Ein Menü hinter einem Knopf („Sortieren“, „…“ des Ordners, das Benutzermenü, „Wiedervorlage“ und
  * „…“ der offenen Mail) lässt die Seite für axe, wie sie war.
