@@ -362,6 +362,9 @@ IMAP and SMTP.
   [More](architecture.md#prufung-des-absenders)
 
   ![Warning above a mail from “Jonas Weber” at a private address, “Name mismatch” in red in the list](screenshots/colleague-name.png)
+- **Reply button under a warning:** under any of these warnings, the “Reply to …” button below the mail names
+  the address the reply really goes to (the reply address, if there is one) in red instead of a name; without a
+  warning it names whom the reply goes to by first name.
 - **“First contact”:** the first mail from an address the mailbox has never exchanged mail with
   carries this neutral label beside the sender, in the list and when reading; hovering says “No
   mails with this address so far”. New customers stand out, and so do fraudsters writing from a

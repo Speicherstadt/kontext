@@ -157,6 +157,7 @@
   "mail_warn_reply_to": "Antworten gehen an {replyTo}, nicht an den Absender {from}. Prüfen Sie das, bevor Sie Rechnungen oder Bankdaten weitergeben.",
   "mail_reply": "Antworten",
   "mail_reply_to": "Antworten an {name} …",
+  "mail_reply_to_address": "Antworten an {address}",
   "mail_reply_all": "Allen antworten",
   "mail_forward": "Weiterleiten",
   "mail_forward_eml": "Als Anhang weiterleiten",

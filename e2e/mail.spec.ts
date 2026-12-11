@@ -542,6 +542,70 @@ test.describe("Prüfung des Absenders", () => {
     await expect(page.getByRole("region", { name: "Details der Mail" })).toHaveCount(0);
   });
 
+  /**
+   * Die Schnellantwort unter der Warnung nennt die lange Reply-To-Adresse statt des Namens. Sie
+   * sprengt den Knopf nicht.
+   */
+  const quickReplyNamesReplyTo = async (page: Page) => {
+    const subject = unique("Zahlungsavis");
+    await deliverMail({
+      from: "petra@keller-elektro.test",
+      fromName: "Petra Keller",
+      to: address("jonas"),
+      replyTo: "buchhaltung.rechnungseingang@konto-wechsel.example",
+      subject,
+      body: "Bitte bestätigen Sie die neue Bankverbindung per Antwort.",
+    });
+    await open(page, subject);
+    await expect(page.getByRole("alert")).toBeVisible();
+    const reply = page.getByRole("link", { name: /^Antworten an / });
+    await expect(reply).toHaveText(
+      "Antworten an buchhaltung.rechnungseingang@konto-wechsel.example",
+    );
+    const box = (await reply.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+    // Der Knopf hat die ganze Reihe: Die Domain steht ganz, gekürzt wird höchstens vor dem @.
+    const domain = reply.getByText("konto-wechsel.example").locator("..");
+    expect(await domain.evaluate((part) => part.scrollWidth <= part.clientWidth)).toBe(true);
+    return reply;
+  };
+
+  test("nennt in der Schnellantwort die Reply-To-Adresse statt des Namens", async ({ page }) => {
+    const reply = await quickReplyNamesReplyTo(page);
+    // „Allen antworten“ und „Weiterleiten“ stehen zusammen in der Reihe darunter.
+    const row = reply.locator("xpath=ancestor::div[1]");
+    const all = (await row.getByRole("link", { name: "Allen antworten" }).boundingBox())!;
+    const forward = (await row.getByRole("link", { name: "Weiterleiten" }).boundingBox())!;
+    expect(forward.y).toBe(all.y);
+  });
+
+  test("nennt in der Schnellantwort die Reply-To-Adresse, auch am Handy @phone", async ({
+    page,
+  }) => {
+    await quickReplyNamesReplyTo(page);
+  });
+
+  test("lässt einen langen Namen ohne Warnung nicht aus der Schnellantwort laufen", async ({
+    page,
+  }) => {
+    // Bei 1024 px bleiben dem Knopf neben „Allen antworten“ und „Weiterleiten“ rund 220 px.
+    await page.setViewportSize({ width: 1024, height: 900 });
+    const subject = unique("Entwurf Jahresabschluss");
+    await deliverMail({
+      from: "kanzlei@braun-steuer.test",
+      fromName: "Steuerberatungsgesellschaft Braun mbH",
+      to: address("jonas"),
+      subject,
+      body: "Anbei der Entwurf des Jahresabschlusses.",
+    });
+    await open(page, subject);
+    await expect(page.getByRole("alert")).toHaveCount(0);
+    const reply = page.getByRole("link", { name: "Antworten an Steuerberatungsgesellschaft …" });
+    await expect(reply).toBeVisible();
+    // Der Text bleibt im Knopf und läuft nicht über „Allen antworten“.
+    expect(await reply.evaluate((button) => button.scrollWidth <= button.clientWidth)).toBe(true);
+  });
+
   const lineOf = (page: Page, subject: string) =>
     page.getByRole("list", { name: "Posteingang" }).getByRole("link").filter({ hasText: subject });
 
