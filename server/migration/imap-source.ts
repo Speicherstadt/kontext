@@ -33,7 +33,11 @@ export const uidSet = (uids: number[]): string =>
     .map(([from, to]) => (from === to ? String(from) : `${from}:${to}`))
     .join(",");
 
-/** Höchstens so viele UIDs je FETCH, damit auch eine Menge mit vielen Lücken eine kurze Zeile bleibt. */
+/**
+ * Höchstens so viele UIDs je FETCH, damit auch eine Menge mit vielen Lücken eine kurze Zeile bleibt:
+ * RFC 7162 §4 rät Clients, Befehlszeilen auf etwa 8192 Oktette zu begrenzen; 500 zehnstellige UIDs
+ * ohne Folge sind mit Kommas rund 5500.
+ */
 const FETCH_CHUNK = 500;
 
 const chunksOf = (uids: number[]): number[][] =>
