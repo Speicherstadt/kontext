@@ -549,6 +549,54 @@ test.describe("Linkziel und täuschende Links", () => {
     }
   });
 
+  test("lässt am Handy kein Systemmenü an einem täuschenden Link zu @phone", async ({
+    page,
+    context,
+  }) => {
+    // Sein „In neuem Tab öffnen“ (Android-Chrome, Windows mit Touch) ginge an der Rückfrage
+    // vorbei. Headless-Chromium macht aus einem langen Druck kein `contextmenu` (weder
+    // Input.dispatchTouchEvent noch synthesizeTapGesture); das Ereignis kommt daher so, wie
+    // Chromium es nach dem Druck schickt: ein Finger drückt, dann `contextmenu` als PointerEvent
+    // des Fingers. Safari auf dem iPad schickt es als MouseEvent ohne Finger.
+    const subject = unique("Ihr Paket");
+    const opened = await answerLinks(context);
+    try {
+      const frame = await openMail(page, subject);
+      const longPress = (link: Locator, safari: boolean) =>
+        link.evaluate((element, safari) => {
+          const view = element.ownerDocument.defaultView as Window & typeof globalThis;
+          const { left, top } = element.getBoundingClientRect();
+          const at = { bubbles: true, cancelable: true, clientX: left + 4, clientY: top + 4 };
+          element.dispatchEvent(
+            new view.PointerEvent("pointerdown", { ...at, pointerType: "touch" }),
+          );
+          const menu = safari
+            ? new view.MouseEvent("contextmenu", { ...at, button: 2 })
+            : new view.PointerEvent("contextmenu", { ...at, pointerType: "touch" });
+          element.dispatchEvent(menu);
+          return menu.defaultPrevented;
+        }, safari);
+      const spoofed = frame.getByRole("link", { name: "https://a.example" });
+      const ordinary = frame.getByRole("link", { name: "Rechnung ansehen" });
+
+      for (const safari of [false, true]) {
+        // Verdächtig: kein Systemmenü und auch keins von Kontext.
+        expect(await longPress(spoofed, safari)).toBe(true);
+        // Ein gewöhnlicher Link behält das Systemmenü.
+        expect(await longPress(ordinary, safari)).toBe(false);
+      }
+      await expect(page.getByRole("menu")).toHaveCount(0);
+
+      // Tippen fragt weiter.
+      await spoofed.tap();
+      await expect(dialog(page)).toContainText("Der Linktext zeigt a.example");
+      await dialog(page).getByRole("button", { name: "Abbrechen" }).tap();
+      expect(opened).toEqual([]);
+    } finally {
+      await removeMails("jonas", "jonas", [subject]);
+    }
+  });
+
   test("fragt am Handy beim Tippen auf einen täuschenden Link @phone", async ({
     page,
     context,

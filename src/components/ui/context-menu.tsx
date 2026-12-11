@@ -37,15 +37,21 @@ const isFromKeyboard = (event: globalThis.MouseEvent) => {
 };
 
 /**
+ * A finger's long press. `fingerPressed`: a finger pressed last, as Safari on an iPad sends the
+ * menu's event as from no finger; a key is never one.
+ */
+export const isFingerPress = (event: globalThis.MouseEvent, fingerPressed = false) =>
+  (event as Partial<PointerEvent>).pointerType === "touch" ||
+  (fingerPressed && !isFromKeyboard(event));
+
+/**
  * A right-click or key for this menu: not with Shift (the browser's own menu), not a finger's long
- * press (the system's), not one something else already took. `fingerPressed`: a finger pressed
- * last, as Safari on an iPad sends the menu's event as from no finger; a key still opens it.
+ * press (the system's), not one something else already took. Shift+F10 still opens it: Firefox
+ * takes the Shift off before the page sees the event (widget/gtk/nsGtkKeyUtils.cpp,
+ * `MaybeDispatchContextMenuEvent`; widget/windows/nsWindow.cpp), Chromium sends none.
  */
 export const isMenuRequest = (event: globalThis.MouseEvent, fingerPressed = false) =>
-  !event.defaultPrevented &&
-  !event.shiftKey &&
-  (event as Partial<PointerEvent>).pointerType !== "touch" &&
-  !(fingerPressed && !isFromKeyboard(event));
+  !event.defaultPrevented && !event.shiftKey && !isFingerPress(event, fingerPressed);
 
 /**
  * At the pointer, or, from the keyboard, at the bottom left corner of the element it is for.
