@@ -349,7 +349,7 @@ The rules are in `src/lib/sender-check.ts`:
 | “The name belongs to …”                           | The sender's name (or an address in it) is a colleague's, the address is not under an own domain; any mail |
 | “claims to be from weber-haustechnik.de”          | Sender from your own company (domain of one of your own mailboxes), but from outside and not verified |
 | “Sender not verified”                             | DMARC failed, or SPF hard-failed without a valid DKIM signature                                        |
-| “Replies go to …”                                 | `Reply-To` points to a different domain than the sender – a pattern in invoice fraud                   |
+| “Replies go to …”                                 | `Reply-To` is under a different registered domain than the sender – a pattern in invoice fraud         |
 
 Lookalike domains (`src/lib/lookalike.ts`) are checked against the domains of the accounts in the JMAP session and,
 from `/api/company/external-hint`, the company's own and partner domains, whether the hint “External” is on or not.
@@ -389,9 +389,12 @@ address from outside already gets the warning “claims to be from”. The list 
 mismatch” instead of “External”; “Lookalike domain” comes first. A known limit: services that send in a colleague's name
 from their own address (GitHub's `notifications@github.com` with “Jonas Weber”) match too, and nothing exempts them.
 
-A sender is verified if DMARC passed or SPF or DKIM passed for its domain (also
-subdomain, RFC 7489 §3.1). An SPF “softfail” alone does not warn, because forwarded mails
-often have it; “not set up” is common for small companies and only appears in the details.
+A sender is verified if DMARC passed or SPF or DKIM passed for a domain aligned with its own: relaxed alignment
+(RFC 9989 §4.4, formerly RFC 7489 §3.1), the same organizational domain. Stalwart finds it for DMARC by the DNS tree
+walk; without DNS, Kontext estimates it as the registered domain, as for lookalike domains above
+(`bounce.firma.de` verifies `news.firma.de`, `andere.co.uk` does not verify `firma.co.uk`, nor `evil.github.io`
+`bank.github.io`). Text longer than 253 characters or an address literal is no domain and aligns with nothing. An SPF
+“softfail” alone does not warn, because forwarded mails often have it; “not set up” is common for small companies and only appears in the details.
 
 “First contact” (`src/lib/first-contact.ts`) uses the same header: only a mail with
 `Authentication-Results` on top, from no colleague (principal), own address or contact, can be

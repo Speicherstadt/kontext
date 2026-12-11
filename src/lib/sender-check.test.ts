@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  aligned,
   fromSender,
   isConfirmed,
   parseSenderCheck,
@@ -141,6 +142,57 @@ describe("isConfirmed", () => {
   });
 });
 
+describe("aligned (relaxed, RFC 9989 §4.4.1, §4.4.2)", () => {
+  it("takes two domains under the same registered domain", () => {
+    expect(
+      isConfirmed({ spf: { result: "pass", domain: "bounce.firma.de" } }, "news.firma.de"),
+    ).toBe(true);
+    expect(
+      isConfirmed({ dkim: { result: "pass", domain: "mail.firma.co.uk" } }, "firma.co.uk"),
+    ).toBe(true);
+    expect(aligned("FIRMA.de", "news.firma.de")).toBe(true);
+  });
+
+  it("keeps other registered domains apart", () => {
+    expect(aligned("firma.de", "firma-de.com")).toBe(false);
+    expect(aligned("firma.co.uk", "andere.co.uk")).toBe(false);
+    expect(aligned("bank.github.io", "evil.github.io")).toBe(false);
+    // Eine Endung ist keine Organisation: „co.uk“ richtet „firma.co.uk“ nicht aus.
+    expect(aligned("co.uk", "firma.co.uk")).toBe(false);
+    expect(aligned("de", "firma.de")).toBe(false);
+  });
+
+  it("takes no address literal or overlong text for a domain", () => {
+    expect(aligned("[10.0.3.4]", "[192.168.3.4]")).toBe(false);
+    const long = `${"a.".repeat(200)}firma.de`;
+    expect(aligned(long, "firma.de")).toBe(false);
+    expect(aligned(undefined, "firma.de")).toBe(false);
+  });
+
+  it("takes nothing that only becomes a domain when cut once more for one", () => {
+    // Angriff: Der Absender schreibt die Domain im From selbst. Nach einem zweiten Punkt am Ende
+    // bliebe „bank.de.“ stehen, und alles unter „de.“ gälte als eine Organisation.
+    expect(aligned("evil.de..", "bank.de..")).toBe(false);
+    expect(aligned("evil.de.\t.", "bank.de.\t.")).toBe(false);
+    expect(isConfirmed({ spf: { result: "pass", domain: "evil.de.." } }, "bank.de..")).toBe(false);
+    // Ein Punkt am Ende ist dieselbe Domain (RFC 1034 §3.1).
+    expect(aligned("bounce.firma.de.", "news.firma.de")).toBe(true);
+  });
+
+  it("takes no IPv4 address without brackets for a domain", () => {
+    // Keine Endung besteht nur aus Ziffern (RFC 3696 §2); „3.44“ ist keine registrierte Domain.
+    expect(aligned("192.168.3.44", "10.0.3.44")).toBe(false);
+    expect(aligned("firma.12", "bounce.firma.12")).toBe(false);
+  });
+
+  it("stays linear for a header of a megabyte", () => {
+    const huge = `${"x.".repeat(500_000)}firma.de`;
+    const start = performance.now();
+    expect(aligned(huge, huge.slice(2))).toBe(false);
+    expect(performance.now() - start).toBeLessThan(200);
+  });
+});
+
 describe("fromSender", () => {
   it("takes a confirmed mail and one nobody checked, never a failed check", () => {
     expect(fromSender("petra@keller-elektro.de", [allPass])).toBe(true);
@@ -237,6 +289,34 @@ describe("senderWarnings", () => {
     ).toEqual([
       { kind: "replyTo", replyTo: "petra@konto-neu.example", from: "petra@keller-elektro.de" },
     ]);
+  });
+
+  it("takes Reply-To under the sender's registered domain as the same organization", () => {
+    const args = { check: parseSenderCheck([allPass]), shielded, colleagues, companyDomains };
+    expect(
+      senderWarnings({
+        ...args,
+        from: from("news@news.keller-elektro.de"),
+        replyTo: [from("buchhaltung@rechnung.keller-elektro.de")],
+        ownDomains,
+      }),
+    ).toEqual([]);
+    expect(
+      senderWarnings({
+        ...args,
+        from: from("info@keller.co.uk"),
+        replyTo: [from("konto@andere.co.uk")],
+        ownDomains,
+      }),
+    ).toEqual([{ kind: "replyTo", replyTo: "konto@andere.co.uk", from: "info@keller.co.uk" }]);
+  });
+
+  it("does not warn about a Reply-To to the sender's own domain, also when it is no domain", () => {
+    const args = { check: parseSenderCheck([allPass]), shielded, colleagues, companyDomains };
+    for (const email of ["root@localhost", "a@[10.0.0.1]"])
+      expect(
+        senderWarnings({ ...args, from: from(email), replyTo: [from(email)], ownDomains }),
+      ).toEqual([]);
   });
 
   it("does not judge mail that did not come in from outside", () => {

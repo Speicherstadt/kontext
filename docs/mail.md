@@ -341,8 +341,8 @@ IMAP and SMTP.
 ## Security { #sicherheit }
 
 - **Warning about forged senders:** if the sender is not verified, someone from
-  outside pretends to be your own company, or replies go to a different address (a pattern in
-  invoice fraud); “Show details” shows SPF, DKIM, DMARC and the spam score.
+  outside pretends to be your own company, or replies go to a different domain than the sender's (a
+  pattern in invoice fraud); “Show details” shows SPF, DKIM, DMARC and the spam score.
   [More](architecture.md#prufung-des-absenders)
 - **Lookalike domains:** if the sender or the reply address uses a domain that only looks like your own or a partner's
   (`weber-haustechnlk.de`, `weberhaustechnik.de`, `weber-haustechnik-de.com`, or with a Cyrillic “е”), the mail

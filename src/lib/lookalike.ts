@@ -126,6 +126,15 @@ export const registered = (domain: string): { name: string; domain: string } | u
   return { name, domain: [name, ...labels.slice(at + 1)].join(".") };
 };
 
+/**
+ * Ob zwei Domains dieselbe registrierte Domain haben („news.firma.de“ und „bounce.firma.de“); die
+ * eine Stelle für „dieselbe Domain“ bei ähnlichen Domains, Links und der Absenderprüfung.
+ */
+export const sameRegistered = (a: string, b: string): boolean => {
+  const mine = registered(a)?.domain;
+  return mine !== undefined && mine === registered(b)?.domain;
+};
+
 /** Änderungen (einfügen, löschen, ersetzen, Nachbarn tauschen) zwischen zwei Texten (Damerau-Levenshtein, OSA). */
 const editDistance = (a: string[], b: string[]): number => {
   const rows = a.map(() => Array<number>(b.length + 1).fill(0));
@@ -186,10 +195,14 @@ const resembles = (foreign: string, shielded: string): boolean => {
   );
 };
 
+/** Ob eine Domain eine andere ist oder darunter liegt, wie geschrieben verglichen. */
+export const within = (domain: string, other: string): boolean =>
+  domain === other || domain.endsWith(`.${other}`);
+
 /** Ob eine Domain eine der Liste ist oder darunter liegt, in ASCII- wie in Unicode-Form. */
 export const withinAny = (domain: string, list: readonly string[]): boolean => {
   const name = unicodeDomain(domain);
-  return list.map(unicodeDomain).some((other) => name === other || name.endsWith(`.${other}`));
+  return list.map(unicodeDomain).some((other) => within(name, other));
 };
 
 /**
@@ -205,7 +218,7 @@ export const lookalikeOf = (
   const foreign = unicodeDomain(domain);
   const own = shielded.map(unicodeDomain);
   const sameOwner = (other: string) =>
-    withinAny(foreign, [other]) || registered(foreign)?.domain === registered(other)?.domain;
+    withinAny(foreign, [other]) || sameRegistered(foreign, other);
   if (!registered(foreign) || own.some(sameOwner) || withinAny(foreign, trusted)) return undefined;
   return own.find((other) => resembles(foreign, other));
 };

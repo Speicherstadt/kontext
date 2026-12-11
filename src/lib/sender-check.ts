@@ -9,8 +9,8 @@
  */
 import type { EmailAddress } from "@/model/jmap";
 import { type Colleague, impersonatedColleague } from "./colleague-name";
-import { asciiDomain } from "./external-hint";
-import { lookalikeOf, withinAny } from "./lookalike";
+import { asciiDomain, isDomain, normalDomain } from "./external-hint";
+import { lookalikeOf, sameRegistered, withinAny } from "./lookalike";
 
 export type MethodResult = {
   /** "pass", "fail", "softfail", "neutral", "none", "temperror", "permerror", … */
@@ -137,11 +137,36 @@ export const parseSpamScore = (
   return match ? { isSpam: match[1] === "spam", score: Number(match[2]) } : undefined;
 };
 
-/** Relaxed alignment (RFC 7489 §3.1): the same domain, or one a subdomain of the other. */
-export const aligned = (a: string | undefined, b: string | undefined): boolean =>
-  Boolean(a && b && (a === b || a.endsWith(`.${b}`) || b.endsWith(`.${a}`)));
+/** Länger ist ein Domainname nicht (RFC 1035 §2.3.4, ohne den Punkt am Ende). */
+const MAX_DOMAIN = 253;
 
-/** The sender's domain is confirmed: DMARC passed, or SPF or DKIM passed for that domain. */
+/**
+ * Eine Domain aus einem Header in ASCII-Form (Header tragen meist sie, ein From mit SMTPUTF8 die
+ * Unicode-Form), sonst undefined: Längeres als ein Domainname, Adressliterale („[10.0.3.4]“) und
+ * einzelne Labels sind keine. Die Länge zuerst, weil der Absender sie wählt. `isDomain` kürzt selbst
+ * noch einmal: Was dabei erst zur Domain würde („bank.de..“), bliebe mit Punkt am Ende stehen und
+ * hieße unter „de.“ registriert. Eine Endung nur aus Ziffern gibt es nicht (RFC 3696 §2), das ist
+ * eine IPv4-Adresse ohne Klammern.
+ */
+const headerDomain = (value: string | undefined): string | undefined => {
+  if (!value || value.length > MAX_DOMAIN) return undefined;
+  const domain = asciiDomain(normalDomain(value));
+  const plain = domain === normalDomain(domain) && !/\.\d+$/.test(domain);
+  return plain && isDomain(domain) ? domain : undefined;
+};
+
+/**
+ * Relaxed alignment (RFC 9989 §4.4.1, §4.4.2, früher RFC 7489 §3.1): beide Domains haben dieselbe
+ * Organizational Domain. Stalwart findet sie für DMARC über den DNS Tree Walk (§4.10); ohne DNS
+ * schätzt Kontext sie als registrierte Domain wie bei ähnlichen Domains und Links (`sameRegistered`): „bounce.firma.de“ richtet „news.firma.de“ aus, „andere.co.uk“ nicht
+ * „firma.co.uk“, eine Endung („co.uk“, „github.io“) keinen Namen darunter.
+ */
+export const aligned = (a: string | undefined, b: string | undefined): boolean => {
+  const [first, second] = [headerDomain(a), headerDomain(b)];
+  return Boolean(first && second && sameRegistered(first, second));
+};
+
+/** The sender's domain is confirmed: DMARC passed, or SPF or DKIM passed for a domain aligned with it. */
 export const isConfirmed = (check: SenderCheck, fromDomain: string | undefined): boolean =>
   check.dmarc?.result === "pass" ||
   (check.dkim?.result === "pass" && aligned(check.dkim.domain, fromDomain)) ||
@@ -159,11 +184,10 @@ export const fromSender = (
   return !check || isConfirmed(check, domainOf(sender));
 };
 
-/** `isConfirmed`, but DMARC only for the sender's own domain (RFC 7489 §3.1). */
+/** `isConfirmed`, but DMARC only for a domain aligned with the sender's (RFC 9989 §4.4). */
 const confirmedFor = (check: SenderCheck, fromDomain: string): boolean =>
   isConfirmed(
-    check.dmarc?.result === "pass" &&
-      !aligned(asciiDomain(check.dmarc.domain ?? ""), asciiDomain(fromDomain))
+    check.dmarc?.result === "pass" && !aligned(check.dmarc.domain, fromDomain)
       ? { ...check, dmarc: undefined }
       : check,
     fromDomain,
@@ -225,8 +249,9 @@ const lookalikeWarnings = (
  * - sie gibt sich als die eigene Firma aus, wurde dafür aber nicht bestätigt;
  * - DMARC schlug fehl, oder SPF hart ohne bestandene DKIM-Signatur (ein Softfail allein ist bei
  *   weitergeleiteter Mail häufig und sagt zu wenig);
- * - Antworten gingen an eine andere Domain als die des Absenders (Reply-To), ein Muster des
- *   Rechnungsbetrugs.
+ * - Antworten gingen an eine andere Organisation als die des Absenders (Reply-To unter einer anderen
+ *   registrierten Domain), ein Muster des Rechnungsbetrugs. Das ist keine DMARC-Ausrichtung, aber
+ *   dieselbe Frage („gehört beides demselben?“), darum dieselbe Regel (`aligned`).
  */
 const checkWarnings = (
   check: SenderCheck,
@@ -246,7 +271,10 @@ const checkWarnings = (
   ) {
     warnings.push({ kind: "notConfirmed", domain });
   }
-  const other = replyTo?.find((address) => !aligned(domainOf(address.email), domain));
+  const other = replyTo?.find((address) => {
+    const replyDomain = domainOf(address.email);
+    return replyDomain !== domain && !aligned(replyDomain, domain);
+  });
   if (other) warnings.push({ kind: "replyTo", replyTo: other.email, from: from.email });
   return warnings;
 };

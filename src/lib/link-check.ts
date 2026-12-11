@@ -4,8 +4,7 @@
  * browser's URL parser (WHATWG URL), which also writes `0x7f.1` as `127.0.0.1`. Pure.
  */
 import { displayHost } from "./idn";
-import { isOpenEnding, registered } from "./lookalike";
-import { aligned } from "./sender-check";
+import { isOpenEnding, sameRegistered, within } from "./lookalike";
 
 /** Why a link is suspicious; one sentence each in the dialog before it opens. */
 export type LinkWarning =
@@ -92,10 +91,14 @@ const isIp = (host: string) => host.startsWith("[") || /^\d+\.\d+\.\d+\.\d+$/.te
  */
 const sameSite = (a: string, b: string): boolean => {
   const [first, second] = [bare(a), bare(b)];
+  // „http://./“ hat nach dem Punkt am Ende keinen Host; ein leerer läge sonst über jedem.
+  if (!first || !second) return false;
   if (first !== second && (isOpenEnding(first) || isOpenEnding(second))) return false;
-  const domainOf = (host: string) => (isIp(host) ? undefined : registered(host)?.domain);
-  const mine = domainOf(first);
-  return aligned(first, second) || (mine !== undefined && mine === domainOf(second));
+  return (
+    within(first, second) ||
+    within(second, first) ||
+    (!isIp(first) && !isIp(second) && sameRegistered(first, second))
+  );
 };
 
 const warningFor = (url: URL, text: string, safe: boolean): LinkWarning | null => {
