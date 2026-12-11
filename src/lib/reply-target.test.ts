@@ -44,6 +44,12 @@ describe("replyTarget ohne Warnung", () => {
     });
   });
 
+  // Eine Rundmail nur an Bcc hat kein To (RFC 5322 §3.6: To ist optional, §3.6.3: Bcc): Die
+  // Antwort darauf hat kein Ziel, und der Knopf darf keinen leeren Namen nennen.
+  it("nennt bei einer eigenen Mail nur an Bcc (Gesendet) keinen leeren Namen", () => {
+    expect(replyTarget({ ...mail(jonas), to: null }, mine, [])).toEqual({ kind: "none" });
+  });
+
   it("nimmt ohne Namen den Teil der Adresse vor dem @", () => {
     expect(replyTarget(mail({ name: null, email: "info@keller-elektro.test" }), mine, [])).toEqual({
       kind: "name",
