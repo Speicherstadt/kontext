@@ -20,10 +20,9 @@ type Format = Omit<WavInfo, "seconds">;
 /** Gang durch die Chunks: wo der nächste beginnt, das Format; `info`, sobald es feststeht. */
 type Walk = { at: number; format: Format | null; info?: WavInfo | null };
 
-/** Ein Chunk weiter; nach "data" oder einem Fehler bleibt der Stand, wie er ist. */
+/** Ein Chunk weiter; nach "data" oder einem Fehler steht `info` fest. */
 const nextChunk = (bytes: Uint8Array, view: DataView, walk: Walk): Walk => {
   const { at, format } = walk;
-  if (walk.info !== undefined || at + 8 > bytes.length) return walk;
   const id = text(bytes, at, 4);
   const size = view.getUint32(at + 4, true);
   if (id === "fmt " && view.getUint16(at + 8, true) !== 1) return { ...walk, info: null };
@@ -46,6 +45,18 @@ const nextChunk = (bytes: Uint8Array, view: DataView, walk: Walk): Walk => {
 };
 
 /**
+ * Höchstens `count` Chunks weiter, keinen mehr, sobald `info` feststeht oder die Datei zu Ende ist:
+ * Die Daten hinter "data" geht niemand durch. Halbiert statt eines Aufrufs je Chunk, so ist die
+ * Tiefe log2(count) und hängt nicht an der Zahl der Chunks in der Datei.
+ */
+const walkChunks = (bytes: Uint8Array, view: DataView, walk: Walk, count: number): Walk => {
+  if (walk.info !== undefined || walk.at + 8 > bytes.length) return walk;
+  if (count <= 1) return nextChunk(bytes, view, walk);
+  const half = Math.ceil(count / 2);
+  return walkChunks(bytes, view, walkChunks(bytes, view, walk, half), count - half);
+};
+
+/**
  * What a RIFF/WAVE file holds (PCM only), from its "fmt " and "data" chunks; null for anything
  * else. Asterisk writes the data length only at the end, so an unfinished size counts to the end.
  */
@@ -55,13 +66,9 @@ export const wavInfo = (bytes: Uint8Array): WavInfo | null => {
   }
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   // Jeder Chunk hat einen Kopf von acht Bytes: mehr Chunks, als ab Byte 12 Köpfe hineinpassen,
-  // gibt es nicht. Ein Fold statt Rekursion, deren Tiefe sonst an der Datei hinge.
-  const steps = Array.from({ length: Math.floor((bytes.length - 12) / 8) });
-  const walked = steps.reduce<Walk>((walk) => nextChunk(bytes, view, walk), {
-    at: 12,
-    format: null,
-  });
-  return walked.info ?? null;
+  // gibt es nicht.
+  const most = Math.floor((bytes.length - 12) / 8);
+  return walkChunks(bytes, view, { at: 12, format: null }, most).info ?? null;
 };
 
 /** Whether the box can play it as it is. */

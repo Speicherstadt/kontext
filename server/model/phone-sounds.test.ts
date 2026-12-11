@@ -76,6 +76,17 @@ describe("WAV for the telephone", () => {
     expect(performance.now() - started).toBeLessThan(10);
   });
 
+  it("walks through a million empty chunks before fmt and data without running out of stack", () => {
+    const empty = 1_000_000;
+    const head = riff(chunk("fmt ", fmt(1)), chunk("data", new Array(16000).fill(0)));
+    const wav = new Uint8Array(head.length + empty * 8);
+    wav.set(head.subarray(0, 12));
+    // Je acht Bytes ein Chunk "JUNK" der Länge null, danach "fmt " und "data".
+    Array.from({ length: empty }, (_, index) => wav.set(chunk("JUNK", []), 12 + index * 8));
+    wav.set(head.subarray(12), 12 + empty * 8);
+    expect(wavInfo(wav)).toEqual({ sampleRate: 8000, channels: 1, bits: 16, seconds: 1 });
+  });
+
   it("names a sound by its content and shows its length", async () => {
     const id = await soundId(encodeWav(new Int16Array(10)));
     expect(id).toMatch(/^[a-f0-9]{24}$/);
