@@ -33,9 +33,14 @@ export const imapTarget = (folder: ImapFolder): TargetFolder | null => {
   if (folder.path.toUpperCase() === "INBOX") return { role: "inbox", path: [] };
   const role = use ? ROLE_BY_USE[use] : undefined;
   if (role) return { role, path: [] };
+  return { role: null, path: folderPath(folder) };
+};
+
+/** The folder's names from the top, without Gmail's container. */
+export const folderPath = (folder: Pick<ImapFolder, "path" | "delimiter">): string[] => {
   const path = folder.delimiter ? folder.path.split(folder.delimiter) : [folder.path];
   // Gmail keeps its own folders under "[Gmail]" or, in Germany, "[Google Mail]".
-  return { role: null, path: path.filter((part, i) => !(i === 0 && /^\[.+\]$/.test(part))) };
+  return path.filter((part, i) => !(i === 0 && /^\[.+\]$/.test(part)));
 };
 
 /** The inbox first, so a mail in the inbox and under a label is imported there. */

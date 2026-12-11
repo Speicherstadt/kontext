@@ -16,7 +16,8 @@ import type { TargetFolder } from "../folders";
 import { type Importer, INLINE_LIMIT, type MailToImport } from "../importer";
 import { addCards, addEvents } from "../pim";
 import { folderResolver } from "../resolve";
-import type { FolderState, SyncCounts } from "../syncs";
+import { type FolderState, MOVE_QUOTA_NOTICE, type SyncCounts } from "../syncs";
+import { importOrStop } from "../upload-quota";
 import { GERMAN_TIME, type Graph } from "./graph";
 import {
   contactToCard,
@@ -123,7 +124,9 @@ const syncMails = async (run: M365Run, base: string) => {
     let bytes = 0;
     const flush = async () => {
       if (!batch.length) return;
-      const outcome = await importer.importMails(accountId, batch);
+      // At the upload quota it stops before the folder's delta link is saved: the next run asks
+      // for these mails again.
+      const outcome = await importOrStop(importer, accountId, batch, MOVE_QUOTA_NOTICE);
       counts.imported += outcome.imported;
       counts.failed += batch.length - outcome.imported;
       batch = [];

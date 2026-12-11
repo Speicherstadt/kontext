@@ -68,6 +68,22 @@ const ServerFields = ({
   </div>
 );
 
+/** A checkbox with its text, as the connect dialog's options look. */
+const Option = ({
+  checked,
+  onChange,
+  children,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  children: ReactNode;
+}) => (
+  <label className="flex items-start gap-2 text-[13px]">
+    <Checkbox checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5" />
+    {children}
+  </label>
+);
+
 export const ConnectDialog = ({ onClose }: { onClose: () => void }) => {
   const [provider, setProvider] = useState<MailProviderId>("gmail");
   const [email, setEmail] = useState("");
@@ -76,6 +92,7 @@ export const ConnectDialog = ({ onClose }: { onClose: () => void }) => {
   const [imap, setImap] = useState({ host: "", port: "993" });
   const [smtp, setSmtp] = useState({ host: "", port: "465" });
   const [target, setTarget] = useState<"inbox" | "folder">("inbox");
+  const [allFolders, setAllFolders] = useState(false);
   const [importExisting, setImportExisting] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const connect = useExternalChange(createExternalAccount);
@@ -92,6 +109,7 @@ export const ConnectDialog = ({ onClose }: { onClose: () => void }) => {
         name,
         password,
         target,
+        allFolders,
         importExisting,
         ...(other
           ? {
@@ -177,14 +195,12 @@ export const ConnectDialog = ({ onClose }: { onClose: () => void }) => {
             ]}
           />
         </Label>
-        <label className="flex items-start gap-2 text-[13px]">
-          <Checkbox
-            checked={importExisting}
-            onChange={(e) => setImportExisting(e.target.checked)}
-            className="mt-0.5"
-          />
-          {m.external_import_existing()}
-        </label>
+        <Option checked={allFolders} onChange={setAllFolders}>
+          {m.external_all_folders()}
+        </Option>
+        <Option checked={importExisting} onChange={setImportExisting}>
+          {allFolders ? m.external_import_existing_all() : m.external_import_existing()}
+        </Option>
         <Checking busy={connect.isPending}>{m.company_sync_checking()}</Checking>
         <Problem text={problem} />
         <Button type="submit" variant="primary" className="self-end" disabled={connect.isPending}>

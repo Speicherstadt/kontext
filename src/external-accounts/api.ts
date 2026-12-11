@@ -23,6 +23,7 @@ export type NewExternalAccount = {
   smtpHost?: string;
   smtpPort?: number;
   target: "inbox" | "folder";
+  allFolders: boolean;
   importExisting: boolean;
 };
 

@@ -9,6 +9,13 @@ import { join } from "node:path";
 import { mailFacts } from "./eml";
 import { targetFolder } from "./folders";
 import { type Importer, INLINE_LIMIT, type MailToImport } from "./importer";
+import { importOrStop, uploadQuotaNotice } from "./upload-quota";
+
+/** A file import does not resume: it is started again, mails already there are skipped. */
+const IMPORT_QUOTA_NOTICE = uploadQuotaNotice(
+  "Den Import bitte danach erneut starten; schon übernommene Mails werden übersprungen.",
+);
+
 import { eventUid, splitVCards } from "./items";
 import { emptyProgress, type Job, type Jobs, type Progress } from "./jobs";
 import { addCards, addEvents } from "./pim";
@@ -56,7 +63,7 @@ export const createRunner = ({ jobs, importer, workDir, extract = extractPst }: 
     let bytes = 0;
     const flush = async () => {
       if (!batch.length) return;
-      const outcome = await importer.importMails(job.accountId, batch);
+      const outcome = await importOrStop(importer, job.accountId, batch, IMPORT_QUOTA_NOTICE);
       progress.mails.imported += outcome.imported;
       progress.mails.failed += batch.length - outcome.imported;
       batch = [];

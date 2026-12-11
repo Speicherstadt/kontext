@@ -123,9 +123,14 @@ export const externalAccount = sqliteTable(
     secret: text("secret").notNull(),
     /** Into the inbox, or into a folder of its own (`folderId`, named after the address). */
     target: text("target", { enum: ["inbox", "folder"] }).notNull(),
+    /** Every folder of the provider, not only the inbox. */
+    allFolders: integer("all_folders", { mode: "boolean" }).notNull().default(false),
     folderId: text("folder_id"),
     status: text("status", { enum: ["active", "running", "login-failed"] }).notNull(),
-    /** JSON: the provider's inbox, its UIDVALIDITY and the last UID fetched. */
+    /**
+     * JSON: per folder path at the provider its UIDVALIDITY and the last UID fetched (older rows:
+     * the inbox's alone, read by statesOf in server/external/folders.ts).
+     */
     state: text("state").notNull(),
     /** JSON: fetched, already there, failed. */
     counts: text("counts").notNull(),
