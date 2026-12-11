@@ -2,7 +2,7 @@ import { cleanup, render } from "@testing-library/react";
 import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { watchMenu } from "./link-guard";
-import { type Hovered, LinkStatus, movesRight, roomRight } from "./link-status";
+import { type Box, type Hovered, LinkStatus, placeLine, roomRight } from "./link-status";
 
 const target = { before: "https://", host: "portal.example", after: "/", warning: null };
 
@@ -10,46 +10,85 @@ const target = { before: "https://", host: "portal.example", after: "/", warning
 const at = (link: Hovered["link"]): Hovered => ({ target, left: 100, width: 700, link });
 const line = { left: 100, right: 300, top: 860, bottom: 888 };
 
-describe("movesRight", () => {
+/** Die Seite, auf der die Zeile steht. */
+const side = (hovered: Hovered, at: Box) => placeLine(hovered, at).side;
+
+describe("placeLine: nach rechts", () => {
   it("bleibt links, solange sie den Link nicht verdeckt", () => {
-    expect(movesRight(at({ left: 120, right: 160, top: 400, bottom: 420 }), line)).toBe(false);
-    expect(movesRight(at({ left: 400, right: 440, top: 870, bottom: 889 }), line)).toBe(false);
+    expect(side(at({ left: 120, right: 160, top: 400, bottom: 420 }), line)).toBe("left");
+    expect(side(at({ left: 400, right: 440, top: 870, bottom: 889 }), line)).toBe("left");
   });
 
   it("weicht nach rechts aus, wenn sie links einen Link in der untersten Zeile verdeckt", () => {
-    expect(movesRight(at({ left: 120, right: 160, top: 870, bottom: 889 }), line)).toBe(true);
+    expect(side(at({ left: 120, right: 160, top: 870, bottom: 889 }), line)).toBe("right");
   });
 
   it("bleibt links, wenn der Link auch rechts darunter läge", () => {
-    expect(movesRight(at({ left: 100, right: 800, top: 870, bottom: 910 }), line)).toBe(false);
+    expect(side(at({ left: 100, right: 800, top: 870, bottom: 910 }), line)).toBe("left");
   });
 
   it("weicht mit einem langen Ziel nach rechts aus und wird so schmal wie der Platz dort", () => {
     const long = { left: 100, right: 800, top: 860, bottom: 888 };
     const hier = at({ left: 120, right: 160, top: 870, bottom: 889 });
-    expect(movesRight(hier, long)).toBe(true);
+    expect(side(hier, long)).toBe("right");
     expect(roomRight(hier)).toBe(632);
   });
 
   it("bleibt links, wenn rechts weniger als ein Drittel der Mail frei ist", () => {
     const long = { left: 100, right: 800, top: 860, bottom: 888 };
     // 700 / 3 ≈ 233; rechts frei sind, ohne die 8 px Abstand zum Link, 192 und 242.
-    expect(movesRight(at({ left: 120, right: 600, top: 870, bottom: 889 }), long)).toBe(false);
-    expect(movesRight(at({ left: 120, right: 550, top: 870, bottom: 889 }), long)).toBe(true);
+    expect(side(at({ left: 120, right: 600, top: 870, bottom: 889 }), long)).toBe("left");
+    expect(side(at({ left: 120, right: 550, top: 870, bottom: 889 }), long)).toBe("right");
   });
 
   it("weicht wie bisher aus, wenn die ganze Zeile rechts Platz hat", () => {
     // Frei rechts 220: weniger als ein Drittel, aber genug für die Zeile (200).
-    expect(movesRight(at({ left: 250, right: 580, top: 870, bottom: 889 }), line)).toBe(true);
+    expect(side(at({ left: 250, right: 580, top: 870, bottom: 889 }), line)).toBe("right");
   });
 
   it("liest die Seiten eines DOMRect, das sich nicht mit ... kopieren lässt", () => {
     expect(
-      movesRight(
-        at({ left: 120, right: 160, top: 870, bottom: 889 }),
-        new DOMRect(100, 860, 200, 28),
-      ),
-    ).toBe(true);
+      side(at({ left: 120, right: 160, top: 870, bottom: 889 }), new DOMRect(100, 860, 200, 28)),
+    ).toBe("right");
+  });
+});
+
+describe("placeLine", () => {
+  const long = { left: 100, right: 800, top: 860, bottom: 888 };
+
+  it("steht links in voller Breite, solange sie den Link nicht verdeckt", () => {
+    expect(placeLine(at({ left: 120, right: 160, top: 400, bottom: 420 }), long)).toEqual({
+      side: "left",
+      maxWidth: 700,
+    });
+  });
+
+  it("weicht nach rechts aus und wird so schmal wie der Platz dort", () => {
+    expect(placeLine(at({ left: 120, right: 160, top: 870, bottom: 889 }), long)).toEqual({
+      side: "right",
+      maxWidth: 632,
+    });
+  });
+
+  it("kürzt sich links auf den Platz vor einem kurzen Link rechts in der untersten Zeile", () => {
+    // Rechts frei: 800 - 780 - 8 = 12; links frei: 740 - 100 - 8 = 632.
+    expect(placeLine(at({ left: 740, right: 780, top: 870, bottom: 889 }), long)).toEqual({
+      side: "left",
+      maxWidth: 632,
+    });
+  });
+
+  it("bleibt links in voller Breite, wenn weder links noch rechts ein Drittel frei ist", () => {
+    // Entscheidung in #479: teilweise Überdeckung statt Sprung an den oberen Rand.
+    // 700 / 3 ≈ 233; links frei 192, rechts frei 192.
+    expect(placeLine(at({ left: 300, right: 600, top: 870, bottom: 889 }), long)).toEqual({
+      side: "left",
+      maxWidth: 700,
+    });
+    expect(placeLine(at({ left: 100, right: 800, top: 870, bottom: 910 }), long)).toEqual({
+      side: "left",
+      maxWidth: 700,
+    });
   });
 });
 
