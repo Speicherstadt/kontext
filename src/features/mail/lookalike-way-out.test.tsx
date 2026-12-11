@@ -56,7 +56,7 @@ describe("the way out of a lookalike warning (#448)", () => {
     Object.assign(state, { admin: false, address: "", trusted: [], calls: [] });
   });
 
-  it("lets the Firmenverwaltung trust the registered domain after a confirmation", async () => {
+  it("lets the Firmenverwaltung trust the exact domain after a confirmation", async () => {
     state.admin = true;
     renderWarnings(mail("pass"));
     expect(within(alert()).queryByRole("button", { name: "Fehlalarm melden" })).toBeNull();
@@ -64,11 +64,13 @@ describe("the way out of a lookalike warning (#448)", () => {
       within(alert()).getByRole("button", { name: "Als vertrauenswürdig eintragen" }),
     );
     const dialog = screen.getByRole("dialog", { name: "Domain als vertrauenswürdig eintragen?" });
-    expect(within(dialog).getByText("weber-shandwick.test")).toBeTruthy();
+    expect(within(dialog).getByText("news.weber-shandwick.test")).toBeTruthy();
     expect(state.calls).toEqual([]);
     fireEvent.click(within(dialog).getByRole("button", { name: "Als vertrauenswürdig eintragen" }));
-    await waitFor(() => expect(state.calls).toEqual(["trust weber-shandwick.test"]));
-    expect(show).toHaveBeenCalledWith("weber-shandwick.test ist als vertrauenswürdig eingetragen");
+    await waitFor(() => expect(state.calls).toEqual(["trust news.weber-shandwick.test"]));
+    expect(show).toHaveBeenCalledWith(
+      "news.weber-shandwick.test ist als vertrauenswürdig eingetragen",
+    );
   });
 
   it("lets everyone else only report a false alarm, and only with a report address", async () => {

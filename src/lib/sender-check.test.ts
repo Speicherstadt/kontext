@@ -396,11 +396,12 @@ describe("trusted domains (#448)", () => {
     ]);
   });
 
-  it("can be entered from the warning about the confirmed sender's domain, as registered", () => {
+  it("can be entered from the warning about the confirmed sender's domain, exactly as it is", () => {
     const sender = from("info@news.weber-shandwick.com");
     const warning = { domain: "news.weber-shandwick.com", resembles: "weber.de" };
+    // Die genaue Domain, nicht die registrierte (Entscheidung des Maintainers in #475).
     expect(trustableDomain(passed("news.weber-shandwick.com"), sender, warning)).toBe(
-      "weber-shandwick.com",
+      "news.weber-shandwick.com",
     );
     // Not confirmed: the entry would not help.
     expect(trustableDomain(failed("news.weber-shandwick.com"), sender, warning)).toBeUndefined();
