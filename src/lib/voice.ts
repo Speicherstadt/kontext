@@ -44,19 +44,28 @@ export const formatDuration = (seconds: number): string => {
 /** The quietest bar still shows as a dot. */
 const FLOOR = 0.08;
 
+/** Das größte `measure` der Proben von `from` bis vor `to`, 0 für keine. */
+const peakOf = (
+  samples: ArrayLike<number>,
+  from: number,
+  to: number,
+  measure: (sample: number | undefined) => number,
+): number =>
+  Array.from({ length: Math.max(0, to - from) }, (_, offset) =>
+    measure(samples[from + offset]),
+  ).reduce((peak, value) => Math.max(peak, value), 0);
+
 /**
  * `bars` heights between FLOOR and 1: the loudest sample of each stretch, against the loudest of
  * all, so a quiet recording fills the height as a loud one does.
  */
 export const waveform = (samples: ArrayLike<number>, bars: number): number[] => {
   const size = Math.max(1, Math.floor(samples.length / bars));
-  const peaks = Array.from({ length: bars }, (_, bar) => {
-    let peak = 0;
-    for (let i = bar * size; i < Math.min(samples.length, (bar + 1) * size); i++) {
-      peak = Math.max(peak, Math.abs(samples[i] ?? 0));
-    }
-    return peak;
-  });
+  const peaks = Array.from({ length: bars }, (_, bar) =>
+    peakOf(samples, bar * size, Math.min(samples.length, (bar + 1) * size), (sample) =>
+      Math.abs(sample ?? 0),
+    ),
+  );
   const loudest = Math.max(...peaks);
   return peaks.map((peak) => (loudest > 0 ? Math.max(FLOOR, peak / loudest) : FLOOR));
 };
@@ -66,10 +75,12 @@ export const waveform = (samples: ArrayLike<number>, bars: number): number[] => 
  * analyser's time domain bytes (128 is silence), lifted a little so speaking fills the bar.
  */
 export const liveLevel = (samples: ArrayLike<number>): number => {
-  let peak = 0;
-  for (let i = 0; i < samples.length; i++) {
-    peak = Math.max(peak, Math.abs((samples[i] ?? 128) - 128) / 128);
-  }
+  const peak = peakOf(
+    samples,
+    0,
+    samples.length,
+    (sample) => Math.abs((sample ?? 128) - 128) / 128,
+  );
   return Math.max(FLOOR, Math.min(1, Math.sqrt(peak)));
 };
 
