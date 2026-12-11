@@ -3,6 +3,7 @@ import { login, unique } from "./helpers";
 import { copySeedMail } from "./own-mails";
 import { printed, recordPrints } from "./printed";
 import { newsletter, pictureServer, removeNewsletter } from "./remote-pictures";
+import { seedDay } from "./seed-day";
 
 test.describe("Drucken", () => {
   test("druckt die offene Mail ohne die App drumherum", async ({ page, browser }) => {
@@ -79,13 +80,12 @@ test.describe("Drucken", () => {
   });
 
   test("druckt die Woche und den Monat des Kalenders", async ({ page, browser }) => {
-    const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(
-      new Date(),
-    );
+    // Der Tag des Seeds, nicht der Uhr: Nach Mitternacht sind seine Termine von gestern (#452).
+    const seeded = await seedDay();
     await login(page);
-    await page.goto(`/calendar?view=week&date=${today}`);
+    await page.goto(`/calendar?view=week&date=${seeded}`);
     await expect(
-      page.locator(`[data-day="${today}"]`).getByText("Baubesprechung Hoffmann"),
+      page.locator(`[data-day="${seeded}"]`).getByText("Baubesprechung Hoffmann"),
     ).toBeVisible();
     await recordPrints(page);
     await page.getByRole("button", { name: "Drucken" }).click();
@@ -96,7 +96,7 @@ test.describe("Drucken", () => {
     await sheet.setContent((await printed(page))[0]!);
     await expect(sheet.locator("h1")).toBeVisible();
     await expect(sheet.locator(".day")).toHaveCount(7);
-    const day = sheet.locator(`[data-day="${today}"]`);
+    const day = sheet.locator(`[data-day="${seeded}"]`);
     await expect(day).toContainText("10:00–11:00 Baubesprechung Hoffmann");
     await expect(day).toContainText("Hauptstraße 41, Bühl");
     await expect(sheet.locator("body")).not.toContainText("Neuer Termin");
@@ -104,13 +104,13 @@ test.describe("Drucken", () => {
       await sheet.pdf({ path: process.env.PRINT_PDF, preferCSSPageSize: true });
 
     // The month by Ctrl+P: the title on the day, without the place.
-    await page.goto(`/calendar?view=month&date=${today}`);
-    await expect(page.locator(`[data-month-day="${today}"]`)).toContainText("Baubesprechung");
+    await page.goto(`/calendar?view=month&date=${seeded}`);
+    await expect(page.locator(`[data-month-day="${seeded}"]`)).toContainText("Baubesprechung");
     await recordPrints(page);
     await page.keyboard.press("Control+p");
     await expect.poll(async () => (await printed(page)).length).toBe(1);
     await sheet.setContent((await printed(page))[0]!);
-    await expect(sheet.locator(`[data-day="${today}"]`)).toContainText(
+    await expect(sheet.locator(`[data-day="${seeded}"]`)).toContainText(
       "10:00 Baubesprechung Hoffmann",
     );
     await expect(sheet.locator("body")).not.toContainText("Hauptstraße 41");

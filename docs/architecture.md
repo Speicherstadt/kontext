@@ -1249,8 +1249,12 @@ principal ID); the app fetches the names via the principals, as with tasks.
   confidential channel the recording is encrypted like any file.
 - **Cards:** mails, tasks and contacts are attached to a message as a card (`chat_cards`).
   The card records what it is about (subject, sender, time; title; name, company) – only
-  someone who may see the mail, task or contact anyway can open it. Everyone else sees
-  “Belongs to …; can only be opened there”; nothing is copied. A task card shows its
+  someone who may see the mail, task or contact anyway can open it. Everyone else sees that
+  snapshot with a lock, a dashed frame and “No access · belongs to …”, so the card cannot be
+  mistaken for one they can open; nothing is copied. “No access” only shows when the account is
+  not one of the person's own: while the lists load, and for an own task or contact the list no
+  longer has (done long ago, deleted), the card stays plain. The “Discuss” dialog says that
+  everyone who reads the message sees the subject, sender and time. A task card shows its
   current status.
 - **Mail as a copy:** when discussing an open mail, it can be shared with “Share as a copy”:
   the app uploads sender, recipients, date and text as a file (type
@@ -1809,7 +1813,10 @@ attachments that malware usually comes as, and ask once before the download
 (`src/features/mail/risky-attachments.tsx`). The check is a pure function
 (`src/lib/risky-attachment.ts`): the extensions marked BAD in Stalwart's spam filter
 ([file_extensions.txt](https://github.com/stalwartlabs/spam-filter/blob/v3.0.5/lists/file_extensions.txt)),
-grouped into programs, Office with macros, HTML and disk images; a BAD extension behind a document
+grouped into programs, Office with macros, HTML and disk images. Office with macros goes beyond
+Stalwart: besides `docm`, `xlsm` and `pptm` it counts the other extensions that Microsoft's
+[Security notes for Office solution developers](https://learn.microsoft.com/en-us/office/vba/library-reference/concepts/security-notes-for-microsoft-office-solution-developers)
+name as macro-enabled (`dotm`, `xltm`, `xlam`, `potm`, `ppam`, `ppsm`). Also risky: a BAD extension behind a document
 extension (`rechnung.pdf.exe`); characters that change the direction of text (U+202E and the other
 controls of UAX #9); a declared type that does not fit `pdf` or `txt`, as Stalwart's
 `MIME_BAD_ATTACHMENT` does. A ZIP file up to 25 MB is fetched and only its central directory is read

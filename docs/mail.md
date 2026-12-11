@@ -421,7 +421,7 @@ IMAP and SMTP.
   Kontext, and there “Open link in new tab” opens without asking; a long press with a finger (phone,
   tablet) stays with the system.
 - **Risky attachments** in mails from outside carry a red line on their card with the reason: a program
-  file (`.exe`, `.js`, `.lnk` …), Office with macros (`.docm`, `.xlsm`, `.pptm`), an HTML file, a disk
+  file (`.exe`, `.js`, `.lnk` …), Office with macros (`.docm`, `.xlsm`, `.pptm`, and, beyond what Stalwart flags, templates, add-ins and slide shows such as `.dotm`, `.xlam` or `.ppsm`), an HTML file, a disk
   image (`.iso`), a program with a disguised extension (`rechnung.pdf.exe`), a misleading file name
   (characters that turn the text around), a PDF or text file whose declared type says otherwise, or
   a ZIP file that is encrypted, holds such a file or another archive, or cannot be read. ZIP files
