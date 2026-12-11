@@ -73,6 +73,25 @@ const workingHours = (day: string, workday: Workday): Slot | null => {
 };
 
 /**
+ * Die freien Zeiten eines Arbeitstags ab `start`, höchstens `max`. Rekursiv: Jeder Schritt geht
+ * mindestens zur nächsten halben Stunde oder hinter einen Vorschlag, die Tiefe bleibt im Tag.
+ */
+const slotsInDay = (
+  busy: Slot[],
+  hours: Slot,
+  length: number,
+  start: number,
+  max: number,
+): Slot[] => {
+  if (max <= 0 || start + length > hours.end) return [];
+  const end = start + length;
+  const blocking = busy.find((b) => b.start < end && b.end > start);
+  if (blocking) return slotsInDay(busy, hours, length, ceilToStep(blocking.end), max);
+  // Der nächste Vorschlag direkt danach, nicht eine halbe Stunde später.
+  return [{ start, end }, ...slotsInDay(busy, hours, length, end, max - 1)];
+};
+
+/**
  * The next times of `minutes` length, from `from` on, in which every attendee whose times are
  * known is free: on the half hour, inside the working day, at most `limit`, looking `days` ahead.
  */
@@ -88,25 +107,17 @@ export const freeSlots = (
 ): Slot[] => {
   const busy = mergeBusy(schedules);
   const length = minutes * 60_000;
-  const slots: Slot[] = [];
   const firstDay = dateKey(new Date(from));
-  for (let offset = 0; offset < days && slots.length < limit; offset++) {
+  // Rekursiv über die Tage, die Tiefe ist `days`.
+  const fromDay = (offset: number, max: number): Slot[] => {
+    if (!(offset < days) || max <= 0) return [];
     const hours = workingHours(addDays(firstDay, offset), workday);
-    if (!hours) continue;
-    let start = ceilToStep(Math.max(hours.start, from));
-    while (start + length <= hours.end && slots.length < limit) {
-      const end = start + length;
-      const blocking = busy.find((b) => b.start < end && b.end > start);
-      if (blocking) {
-        start = ceilToStep(blocking.end);
-        continue;
-      }
-      slots.push({ start, end });
-      // The next suggestion after this one, not half an hour later.
-      start = end;
-    }
-  }
-  return slots;
+    const found = hours
+      ? slotsInDay(busy, hours, length, ceilToStep(Math.max(hours.start, from)), max)
+      : [];
+    return [...found, ...fromDay(offset + 1, max - found.length)];
+  };
+  return fromDay(0, limit);
 };
 
 /**
