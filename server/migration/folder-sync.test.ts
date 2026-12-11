@@ -22,6 +22,12 @@ describe("batchesOf", () => {
     const batches = batchesOf([head(1, 4_000_000), head(2, 3_000_000), head(3, INLINE_LIMIT + 1)]);
     expect(batches.map((b) => b.map((h) => h.uid))).toEqual([[1], [2], [3]]);
   });
+
+  it("gives no empty batch when a large mail comes first or right after another", () => {
+    const large = INLINE_LIMIT + 1;
+    const batches = batchesOf([head(1, large), head(2, large), head(3), head(4, large)]);
+    expect(batches.map((b) => b.map((h) => h.uid))).toEqual([[1], [2], [3], [4]]);
+  });
 });
 
 describe("syncFolder", () => {
