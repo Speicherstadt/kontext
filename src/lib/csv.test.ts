@@ -80,6 +80,24 @@ describe("parseCsv", () => {
     ]);
   });
 
+  it("lets a line break as separator take precedence, CRLF still ending the row", () => {
+    expect(parseCsv("a\nb\r\nc", "\n")).toEqual([["a", "b"], ["c"]]);
+    expect(parseCsv("a\rb\r\nc", "\r")).toEqual([["a", "b", ""], ["c"]]);
+  });
+
+  it("never splits at a separator of more or less than one character, or at a quote", () => {
+    expect(parseCsv("a;;b;c\nd", ";;")).toEqual([["a;;b;c"], ["d"]]);
+    expect(parseCsv("a,b\nc", "")).toEqual([["a,b"], ["c"]]);
+    expect(parseCsv('a"b"c,d', '"')).toEqual([["abc,d"]]);
+  });
+
+  it("leaves out rows of whitespace only", () => {
+    expect(parseCsv("a;b\n ;\t\n1;2", ";")).toEqual([
+      ["a", "b"],
+      ["1", "2"],
+    ]);
+  });
+
   it("reads a field with millions of doubled quotes", () => {
     expect(parseCsv(`"${'""'.repeat(10_000_000)}"`, ",")).toEqual([['"'.repeat(10_000_000)]]);
   });
