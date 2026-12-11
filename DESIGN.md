@@ -77,8 +77,9 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   Klick oder Tipp neben ein offenes Menü oder Popover (Glocke, Reaktionen, Farbwahl) schließt es nur: Der Klick erreicht
   nicht, was dort liegt (am Handy öffnet keine Mail), der Fokus bleibt, wo der Druck ihn hingesetzt hat. Was schon auf
   das Drücken reagiert, wirkt weiter, etwa ein anderer Menüknopf; ein Rechtsklick auf die nächste Zeile öffnet deren
-  Menü. Ausnahme sind die Popover von `DateInput` und `TimeInput`: Sie hängen an einem Feld, ein Klick daneben wirkt
-  gleich.
+  Menü. Ausnahme sind die Popover von `DateInput` und `TimeInput`: Sie hängen an einem Feld und bleiben beim Tippen
+  offen, ein Klick daneben wirkt gleich. Die Farbwahl im Kategorien-Dialog dagegen öffnet ein eigener Knopf wie ein
+  Menü; sie folgt der Regel wie Menüs in Dialogen.
 - **Dialoge (`src/components/ui/dialog.tsx`):** zentriert auf dem Desktop, Bottom-Sheet über der Tastatur auf dem Handy.
   `DialogActions` setzt die Hauptaktion ganz rechts, Abbrechen links daneben (`ghost`; ist Abbrechen der sichere Ausweg
   einer Warnung wie bei Link-Warnung und riskantem Anhang, ist es selbst die Hauptaktion), zerstörerische Aktionen über
