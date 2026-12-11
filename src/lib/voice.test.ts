@@ -34,6 +34,8 @@ describe("voice messages", () => {
     expect(liveLevel(new Uint8Array(64).fill(128))).toBe(0.08);
     expect(liveLevel(Uint8Array.from([128, 255, 0, 128]))).toBeCloseTo(1);
     expect(liveLevel(Uint8Array.from([128, 160, 96]))).toBeCloseTo(0.5);
+    // Nur das letzte Byte weicht ab: √(127/128) ≈ 0,996.
+    expect(liveLevel(Uint8Array.from([128, 128, 255]))).toBeCloseTo(0.996);
   });
 
   it("keep only the latest levels, the newest last", () => {
