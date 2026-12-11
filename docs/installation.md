@@ -248,7 +248,9 @@ in Stalwart on the account `kontext-server@` and run the command again. If
 Stalwart has several domains, `--domain firma.de` picks the one for the account the first time; after that
 it sticks to the account's domain. Without a terminal (for example in
 a script), it takes the credentials from the environment variable `STALWART_ADMIN` (`name:passwort`).
-What exactly it does is in `server/stalwart-setup.ts`.
+What exactly it does is in `server/stalwart-setup.ts`. If Stalwart is older than this Kontext version
+needs, Stalwart refuses rights it does not know yet and the command says so: first raise
+`STALWART_VERSION` to the version from `deploy/.env.example` ([Updates](#6-updates)), then run it again.
 
 Stalwart lets the admin pass on only rights it has itself. If Stalwart was updated from a
 version before 1.0.2, its admin role lacks the rights for encryption
