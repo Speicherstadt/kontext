@@ -53,4 +53,56 @@ describe("createGraph", () => {
       error: "AADSTS7000215: Invalid client secret.",
     });
   });
+
+  it("keeps the last delta link a page named and uses one token for all pages", async () => {
+    const { fn, requests } = fakeFetch([
+      token(),
+      Response.json({ value: [1], "@odata.deltaLink": "a", "@odata.nextLink": "/zwei" }),
+      Response.json({ value: [2, 3], "@odata.nextLink": "/drei" }),
+      Response.json({ value: [] }),
+    ]);
+    const graph = createGraph(credentials, urls, fn);
+    expect(await graph.all<number>("/eins")).toEqual({ items: [1, 2, 3], deltaLink: "a" });
+    expect(requests.filter((url) => url.includes("oauth2"))).toHaveLength(1);
+  });
+
+  it("follows thousands of pages", async () => {
+    const pages = 3000;
+    const fn = (async (input: string | URL | Request) => {
+      const url = String(input);
+      if (url.includes("oauth2")) return token();
+      const page = Number(url.split("/").pop());
+      return Response.json({
+        value: [page],
+        ...(page < pages ? { "@odata.nextLink": `https://graph.test/v1.0/${page + 1}` } : {}),
+      });
+    }) as typeof fetch;
+    const { items, deltaLink } = await createGraph(credentials, urls, fn).all<number>("/1");
+    expect(items).toHaveLength(pages);
+    expect(items.at(-1)).toBe(pages);
+    expect(deltaLink).toBeUndefined();
+  });
+
+  it("tries a throttled request six times, then gives Graph's answer as the error", async () => {
+    const throttled = () => new Response("{}", { status: 429, headers: { "retry-after": "0" } });
+    const five = fakeFetch([token(), ...Array.from({ length: 5 }, throttled), Response.json(7)]);
+    expect(await createGraph(credentials, urls, five.fn).get("/x")).toBe(7);
+    const six = fakeFetch([
+      token(),
+      ...Array.from({ length: 5 }, throttled),
+      Response.json({ error: { message: "Zu viele Anfragen" } }, { status: 503 }),
+      Response.json(7),
+    ]);
+    await expect(createGraph(credentials, urls, six.fn).get("/x")).rejects.toThrow(
+      "Microsoft Graph 503: Zu viele Anfragen",
+    );
+    expect(six.requests).toHaveLength(7);
+  });
+
+  it("names the address when Graph gives no reason", async () => {
+    const { fn } = fakeFetch([token(), new Response("nichts", { status: 404 })]);
+    await expect(createGraph(credentials, urls, fn).get("/fehlt")).rejects.toThrow(
+      "Microsoft Graph 404: /fehlt",
+    );
+  });
 });

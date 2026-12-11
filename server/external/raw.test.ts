@@ -17,6 +17,18 @@ describe("withoutBcc", () => {
     const mail = bytes("Subject: x\n\n\xe4\x80\xff");
     expect(withoutBcc(mail)).toEqual(mail);
   });
+
+  it("cuts every Bcc, in any case, and no line that only looks like one", () => {
+    const mail =
+      " folded: first\nBCC : a@x.de\n\tb@x.de\nX-Bcc: bleibt\nbcc:c@x.de\nBcc\n : kein Kopf\nTo: d@x.de\n\nText";
+    expect(text(withoutBcc(bytes(mail)))).toBe(
+      " folded: first\nX-Bcc: bleibt\nBcc\n : kein Kopf\nTo: d@x.de\n\nText",
+    );
+  });
+
+  it("cuts a Bcc at the end of a mail that is all header", () => {
+    expect(text(withoutBcc(bytes("To: d@x.de\r\nBcc: a@x.de\r\n b@x.de")))).toBe("To: d@x.de\r\n");
+  });
 });
 
 describe("recipientsOf", () => {

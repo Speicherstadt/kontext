@@ -295,4 +295,46 @@ describe("CalDAV", () => {
     expect((await call("PUT", "/dav/tasks/chef/x.ics", vtodo("Nein"))).status).toBe(403);
     expect((await call("PUT", "/dav/tasks/fremd/x.ics", vtodo("Nein"))).status).toBe(404);
   });
+
+  it("a repeating task done in a client comes again, as in Kontext", async () => {
+    const { tasks, store: memory } = memoryTaskStore();
+    // As the database does, and the memory store does not: what was read stays as it was read.
+    const store: typeof memory = {
+      ...memory,
+      davGet: async (board, name) => {
+        const found = await memory.davGet(board, name);
+        return found && { ...found, task: { ...found.task } };
+      },
+    };
+    const dav = createDavRoutes({
+      auth: async () => jonas,
+      store,
+      now: () => new Date("2026-10-28T10:00:00Z"),
+    });
+    const put = (lines: string[]) =>
+      dav.request("/tasks/jonas/zaehler.ics", {
+        method: "PUT",
+        headers: { authorization: "Basic good" },
+        body: vtodo("Zählerstand", ["DUE;VALUE=DATE:20261030", "RRULE:FREQ=WEEKLY", ...lines]),
+      });
+    expect((await put([])).status).toBe(201);
+    expect(tasks).toHaveLength(1);
+
+    const done = await put(["STATUS:COMPLETED"]);
+    expect(done.status).toBe(204);
+    // The finished one no longer repeats; the next is open, a week later.
+    expect(tasks.map((task) => [task.status, task.dueDate, task.repeat])).toEqual([
+      ["done", "2026-10-30", null],
+      ["open", "2026-11-06", "weekly"],
+    ]);
+    // The ETag is that of the task as it is stored in the end.
+    const got = await dav.request("/tasks/jonas/zaehler.ics", {
+      headers: { authorization: "Basic good" },
+    });
+    expect(done.headers.get("etag")).toBe(got.headers.get("etag"));
+
+    // Saved once more as done, it does not come a third time.
+    expect((await put(["STATUS:COMPLETED"])).status).toBe(204);
+    expect(tasks).toHaveLength(2);
+  });
 });
