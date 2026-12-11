@@ -497,3 +497,70 @@ describe("Arbeitszeiten-Rechte der Standardrolle", () => {
     expect(calendarSettingsRightsMessage(roles, ["b"])).toBe(CALENDAR_SETTINGS_RIGHTS_HINT);
   });
 });
+
+/**
+ * A Stalwart older than STALWART_VERSION does not know every right Kontext asks for and refuses
+ * it as invalidPatch on `enabledPermissions` (Map::patch in crates/registry/src/types/map.rs,
+ * From<PatchError> in crates/jmap-proto/src/error/set.rs of stalwartlabs/stalwart v1.2.3): on
+ * create the whole map ("Invalid key …"), on update the one right ("Invalid value …").
+ */
+const olderStalwart = (roles: unknown[], refusal: Record<string, unknown>) =>
+  vi.fn(async (calls: Invocation[]) =>
+    calls.map(([name, args, id]): Invocation => {
+      if (name === "x:Authentication/get")
+        return [name, { list: [{ defaultUserRoleIds: { b: true } }] }, id];
+      if (name === "x:Role/get") return [name, { list: roles }, id];
+      if (name !== "x:Role/set") return [name, {}, id];
+      return [
+        name,
+        args.create ? { notCreated: { role: refusal } } : { notUpdated: { f: refusal } },
+        id,
+      ];
+    }),
+  ) as Request;
+
+describe("the role on a Stalwart older than the version Kontext asks for", () => {
+  const says = (message: string) => {
+    expect(message).toContain("Rolle „Kontext-Server“");
+    expect(message).toContain("STALWART_VERSION");
+    expect(message).toContain("deploy/.env.example");
+    expect(message).toContain("docs/installation.md");
+    expect(message).not.toContain("Invalid");
+  };
+
+  it("says to update Stalwart first when it refuses to create the role", async () => {
+    const refusal = {
+      type: "invalidPatch",
+      description: "Invalid key for object property",
+      properties: ["enabledPermissions"],
+    };
+    const result = await ensureRole(olderStalwart([], refusal));
+    expect(result.ok).toBe(false);
+    says(result.ok ? "" : result.error);
+  });
+
+  it("says the same when it refuses a new right for the existing role", async () => {
+    const role = { id: "f", description: "Kontext-Server", roleIds: { b: true } };
+    const refusal = {
+      type: "invalidPatch",
+      description: "Invalid value for object property",
+      properties: ["enabledPermissions/sysBrandingGet"],
+    };
+    const result = await ensureRole(olderStalwart([role], refusal));
+    expect(result.ok).toBe(false);
+    says(result.ok ? "" : result.error);
+  });
+
+  it("passes on any other refusal in Stalwart's words", async () => {
+    const refusal = {
+      type: "invalidPatch",
+      description: "Invalid key for object property",
+      properties: ["roleIds"],
+    };
+    const result = await ensureRole(olderStalwart([], refusal));
+    expect(result).toEqual({
+      ok: false,
+      error: "Rolle „Kontext-Server“: Invalid key for object property",
+    });
+  });
+});
