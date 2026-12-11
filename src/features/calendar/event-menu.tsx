@@ -5,7 +5,16 @@
  * das nach der Auswahl abgebaut ist.
  */
 import { Link } from "@tanstack/react-router";
-import { Copy, ExternalLink, ListChecks, Pencil, Trash2 } from "lucide-react";
+import {
+  CircleCheck,
+  CircleHelp,
+  CircleX,
+  Copy,
+  Eye,
+  ListChecks,
+  Pencil,
+  Trash2,
+} from "lucide-react";
 import { type ReactElement, useState } from "react";
 import { ContextMenu } from "@/components/ui/context-menu";
 import {
@@ -26,9 +35,9 @@ import { eventSearch, useSeries } from "./queries";
 type Actions = ReturnType<typeof useEventActions>;
 
 const ANSWERS = [
-  ["accepted", m.calendar_accept],
-  ["tentative", m.calendar_tentative],
-  ["declined", m.calendar_decline],
+  ["accepted", m.calendar_accept, CircleCheck],
+  ["tentative", m.calendar_tentative, CircleHelp],
+  ["declined", m.calendar_decline, CircleX],
 ] as const;
 
 /** Zusagen, Vielleicht, Absagen; die gegebene Antwort hat ein Häkchen. */
@@ -37,12 +46,13 @@ const AnswerItems = ({ actions }: { actions: Actions }) =>
     <>
       <MenuSeparator />
       <MenuRadioGroup
+        aria-label={m.calendar_answer()}
         value={actions.invited[1].participationStatus ?? "needs-action"}
         onValueChange={(status) => void actions.answer(status as Answer)}
       >
-        {ANSWERS.map(([status, label]) => (
+        {ANSWERS.map(([status, label, Icon]) => (
           <MenuRadioItem key={status} value={status}>
-            {label()}
+            <Icon size={16} /> {label()}
           </MenuRadioItem>
         ))}
       </MenuRadioGroup>
@@ -89,7 +99,7 @@ const EventItems = ({
     <>
       <MenuItem asChild>
         <Link to="/calendar" search={(prev) => ({ ...prev, ...search })}>
-          <ExternalLink size={16} /> {m.calendar_event_open()}
+          <Eye size={16} /> {m.calendar_event_open()}
         </Link>
       </MenuItem>
       {actions.editable ? (
@@ -107,12 +117,16 @@ const EventItems = ({
         </MenuItem>
       ) : null}
       <AnswerItems actions={actions} />
-      {actions.taskStart || actions.deletion ? <MenuSeparator /> : null}
       {actions.taskStart ? (
-        <MenuItem onSelect={() => onTask(actions.taskStart!)}>
-          <ListChecks size={16} /> {m.calendar_task_for_event()}
-        </MenuItem>
+        <>
+          <MenuSeparator />
+          <MenuItem onSelect={() => onTask(actions.taskStart!)}>
+            <ListChecks size={16} /> {m.calendar_task_for_event()}
+          </MenuItem>
+        </>
       ) : null}
+      {/* Löschen für sich, damit kein Griff daneben es trifft: es fragt nicht nach. */}
+      {actions.deletion ? <MenuSeparator /> : null}
       <DeleteItems actions={actions} />
     </>
   );

@@ -483,6 +483,7 @@
   "calendar_accept": "Accept",
   "calendar_tentative": "Maybe",
   "calendar_decline": "Decline",
+  "calendar_answer": "Response",
   "calendar_status_accepted": "accepted",
   "calendar_status_declined": "declined",
   "calendar_status_tentative": "maybe",

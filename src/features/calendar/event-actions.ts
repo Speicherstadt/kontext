@@ -16,6 +16,27 @@ import { useSplitSeries } from "./split-series";
 export type Answer = "accepted" | "declined" | "tentative";
 
 /**
+ * Was der Nutzer mit dem Termin darf, ohne etwas zu tun: auch für die Adresse, die das Fenster gleich
+ * im Editor öffnet (event-dialog.tsx). Ohne Termin (noch nicht geladen) darf er nichts.
+ */
+export const useEventPermissions = (event: CalendarEvent | undefined) => {
+  const mine = useMyAddresses();
+  const { calendars } = useCalendarRefs();
+  const calendar = event ? calendarOf(calendars, event) : undefined;
+  // A colleague's private event: only its time came, so there is nothing to act on.
+  const locked = event ? isOthersPrivate(calendar, event) : true;
+  return {
+    mine,
+    calendar,
+    calendars,
+    locked,
+    editable: event ? mayEdit(calendar, event, mine) : false,
+    /** Eine Kopie geht auch von einem Termin, den der Nutzer nur lesen darf. */
+    mayDuplicate: !locked && calendars.some((ref) => ref.mayWrite),
+  };
+};
+
+/**
  * `series`: die Serie eines Termins daraus, sobald geladen; ohne sie gibt es kein „Diesen und
  * folgende löschen“. `onDone`: nach dem Löschen (das Fenster schließt sich).
  */
@@ -24,16 +45,13 @@ export const useEventActions = (
   series: CalendarEvent | undefined,
   onDone?: () => void,
 ) => {
-  const mine = useMyAddresses();
+  const permissions = useEventPermissions(event);
+  const { mine, calendar, locked } = permissions;
   const { respond, remove } = useEventMutations();
   const split = useSplitSeries();
   const toast = useToast();
-  const { calendars } = useCalendarRefs();
-  const calendar = calendarOf(calendars, event);
   // Answering is for the user's own calendar; in a colleague's it would answer for them.
   const me = calendar?.isPersonal ? myParticipation(event, mine) : undefined;
-  // A colleague's private event: only its time came, so there is nothing to act on.
-  const locked = isOthersPrivate(calendar, event);
   const { accountId } = event;
 
   const run = async (action: () => Promise<unknown>, done?: () => void) => {
@@ -50,15 +68,11 @@ export const useEventActions = (
   const removeOne = () => run(() => remove.mutateAsync({ event }), onDone);
 
   return {
-    calendar,
-    calendars,
+    ...permissions,
     /** Die eigene Teilnahme, wenn der Nutzer auf eine Einladung antworten kann. */
     invited: me && !isOrganizer(event, mine) ? me : undefined,
     answer: (status: Answer) =>
       me ? run(() => respond.mutateAsync({ event, participantId: me[0], status })) : undefined,
-    editable: mayEdit(calendar, event, mine),
-    /** Eine Kopie geht auch von einem Termin, den der Nutzer nur lesen darf. */
-    mayDuplicate: !locked && calendars.some((ref) => ref.mayWrite),
     taskStart:
       accountId && !locked
         ? ({
