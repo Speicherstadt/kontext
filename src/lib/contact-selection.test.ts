@@ -3,6 +3,7 @@ import {
   byLetter,
   groupTargets,
   idsByAccount,
+  menuCards,
   moveTargets,
   withMembers,
 } from "./contact-selection";
@@ -21,6 +22,19 @@ const group = (id: string, name: string, members: string[], accountId = "a") =>
   }) as ContactCard & { accountId: string };
 
 describe("contact selection", () => {
+  it("lets a right-click on a picked contact act on all picked, on another on that one", () => {
+    const ada = person("1", "Ada");
+    const bea = person("2", "Bea");
+    const cem = person("3", "Cem");
+    // The same contact in another account is another card.
+    const adaElsewhere = person("1", "Ada", "b");
+
+    expect(menuCards(bea, [ada, bea])).toEqual([ada, bea]);
+    expect(menuCards(cem, [ada, bea])).toEqual([cem]);
+    expect(menuCards(adaElsewhere, [ada, bea])).toEqual([adaElsewhere]);
+    expect(menuCards(ada, [])).toEqual([ada]);
+  });
+
   it("lists the people by letter, sorted", () => {
     const letters = byLetter([
       person("1", "Zora Zink"),

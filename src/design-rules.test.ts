@@ -96,4 +96,46 @@ describe("design rules", () => {
   it("animate no layout and don't grow on hover", () => {
     expect(offenders(/transition-all|hover:scale/)).toEqual([]);
   });
+
+  it("give a button and a field of the standard size one height and one font size", () => {
+    // A form puts them side by side: a 36px button under 40px fields looked lighter than the rest.
+    const standard = (file: string, pattern: RegExp) => {
+      const match = readFileSync(`src/components/ui/${file}`, "utf8").match(pattern);
+      // Without this a pattern that no longer matches would make every control "h-undefined".
+      expect(match, file).not.toBeNull();
+      return `${file}: h-${match?.[1]} text-[${match?.[2] ?? "14"}px]`;
+    };
+    const controls = [
+      standard("button.tsx", /md: "h-(\d+) [^"]*text-\[(\d+)px\]/),
+      standard("input.tsx", /<input[\s\S]*?"h-(\d+) [^"]*text-\[(\d+)px\]/),
+      standard("select.tsx", /md: "h-(\d+) [^"]*text-\[(\d+)px\]/),
+      // Date and time take the input's font from the field inside the box.
+      standard("date-input.tsx", /"relative h-(\d+) w-full/),
+      standard("time-input.tsx", /"relative h-(\d+) w-full/),
+    ];
+    expect(
+      new Set(controls.map((control) => control.split(": ")[1])).size,
+      controls.join("\n"),
+    ).toBe(1);
+  });
+
+  it("label a control as tall as a md button in the button's 14px", () => {
+    // 36px is the md size, and md is labelled in 14px: a file picker styled as a button stands
+    // beside real buttons.
+    expect(
+      offenders(/(?<![\w:-])h-9\b[^"]*text-\[13px\]|text-\[13px\][^"]*(?<![\w:-])h-9\b/),
+    ).toEqual([]);
+  });
+
+  it("make the boxed recipient field as tall as an Input", () => {
+    // The attendees of an appointment stand under their label like the other fields of the form.
+    const height = (file: string, pattern: RegExp) =>
+      readFileSync(file, "utf8").match(pattern)?.[1];
+    expect(
+      height(
+        "src/mail-core/recipient-field.tsx",
+        /boxed \? \(\s*<div className="[^"]*\bmin-h-(\d+)/,
+      ),
+    ).toBe(height("src/components/ui/input.tsx", /<input[\s\S]*?"h-(\d+) /));
+  });
 });

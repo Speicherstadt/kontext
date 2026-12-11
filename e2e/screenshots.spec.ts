@@ -456,6 +456,18 @@ test.describe("Screenshots @screenshots", () => {
     await shot(page, "lookalike-domain");
   });
 
+  test("Kollegenname von fremder Adresse", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await login(page, "anna");
+    await page
+      .getByRole("list", { name: en("mail_inbox") })
+      .getByText("Eilt: Überweisung heute noch")
+      .click();
+    await mailShown(page);
+    await expect(page.getByRole("alert")).toBeVisible();
+    await shot(page, "colleague-name");
+  });
+
   // Switched on for this page only (externalHintOn): the setting at the server stays as it is.
   test("Hinweis Extern", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -473,6 +485,30 @@ test.describe("Screenshots @screenshots", () => {
     await page.getByRole("button", { name: en("mail_send"), exact: true }).click();
     await expect(page.getByRole("dialog", { name: en("mail_external_ask") })).toBeVisible();
     await shot(page, "external-hint");
+  });
+
+  // Switched on for this page only, like above: while writing, before anything is sent.
+  test("Empfänger Extern", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await externalHintOn(page, { partners: ["braun-steuer.test"] });
+    await login(page);
+    await page
+      .getByRole("link", { name: en("mail_compose") })
+      .first()
+      .click();
+    const to = page.getByRole("combobox", { name: en("mail_to") });
+    for (const [typed, picked] of [
+      ["Anna", /Anna Weber/],
+      ["Keller", /Petra Keller/],
+    ] as const) {
+      await to.fill(typed);
+      await page.getByRole("option", { name: picked }).first().click();
+    }
+    await to.fill("Ma");
+    await expect(page.getByRole("listbox")).toBeVisible();
+    await shot(page, "external-recipients");
+    // No draft left behind.
+    await page.getByRole("button", { name: en("mail_discard") }).click();
   });
 
   test("Täuschender Link", async ({ page }) => {

@@ -298,13 +298,16 @@ export const quoteHtml = (header: string, originalHtml: string): string =>
   `<p></p><p>${escapeHtml(header)}</p><blockquote>${originalHtml}</blockquote>`;
 
 /**
- * The quote's paragraphs go out without a gap of their own (`margin:0`), as the composer shows
- * them: the quoted mail brings its blank lines along, and the reader's default gap below each
- * paragraph would double every line break.
+ * The paragraphs of a quote and of a list go out without a gap above and below, as the composer
+ * shows them: the quoted mail brings its blank lines along, and the reader's default gap would
+ * double every line break and set every list item a line apart. A paragraph's indent stays.
  */
-export const unspacedQuotes = (html: string): string => {
-  if (typeof DOMParser === "undefined" || !html.includes("<blockquote")) return html;
+export const unspacedParagraphs = (html: string): string => {
+  if (typeof DOMParser === "undefined" || !/<blockquote|<li/.test(html)) return html;
   const parsed = new DOMParser().parseFromString(html, "text/html");
-  for (const p of parsed.body.querySelectorAll<HTMLElement>("blockquote p")) p.style.margin = "0";
+  for (const p of parsed.body.querySelectorAll<HTMLElement>("blockquote p, li > p")) {
+    p.style.marginTop = "0";
+    p.style.marginBottom = "0";
+  }
   return parsed.body.innerHTML;
 };

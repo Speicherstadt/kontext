@@ -12,7 +12,7 @@ import { createCalendars } from "../server/company/calendars";
 import { createManagement, createRequest } from "../server/company/management";
 import { assertSetOk, CAPABILITIES, createJmapClient, type JmapClient } from "../src/jmap/client";
 import { DEV_DOMAIN, DEV_PASSWORD, STALWART_ADMIN } from "./config";
-import { buildMessage } from "./mime";
+import { arrivalTrace, buildMessage } from "./mime";
 import { folders, groups, mails, type SeedMail, users } from "./seed-data";
 import { calendarEvent, contactCard, groupCard } from "./seed-objects";
 import { contactGroups, contacts, events } from "./seed-pim";
@@ -224,6 +224,7 @@ const importMail = async (
 
   const date = new Date(Date.now() - mail.hoursAgo * 3_600_000);
   const raw = buildMessage({
+    trace: mail.fromOutside ? arrivalTrace(mail.from[1], DEV_DOMAIN, date) : undefined,
     messageId: mail.id,
     inReplyTo: mail.inReplyTo,
     from: mail.from,

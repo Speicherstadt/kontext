@@ -42,8 +42,76 @@ describe("inspectLink", () => {
       expect(warning("https://xn--mller-kva.de/", "müller.de")).toBeNull();
     });
 
+    it("lets two subdomains of the same registered domain pass", () => {
+      expect(warning("https://shop.firma.de/", "news.firma.de")).toBeNull();
+      expect(warning("https://login.firma.co.uk/", "www.firma.co.uk")).toBeNull();
+    });
+
+    it("keeps letting pass what passed by host, also where the estimate stops one level too deep", () => {
+      // "gov" counts as a second level, so "www.gov.uk" is taken as registered under "www";
+      // the British government writes its site "GOV.UK" and links to https://www.gov.uk/.
+      expect(warning("https://www.gov.uk/", "GOV.UK")).toBeNull();
+      expect(warning("https://gov.uk/", "www.gov.uk")).toBeNull();
+      expect(warning("https://service.gov.uk/", "www.gov.uk")).toBeNull();
+    });
+
     it("does not take a domain that only ends alike for a subdomain", () => {
       expect(warning("https://evilsparkasse.de/", "sparkasse.de")?.kind).toBe("mismatch");
+    });
+
+    it("warns about another registered domain that looks related", () => {
+      for (const [href, text] of [
+        ["https://firma.de.evil.example/", "firma.de"],
+        ["https://evilfirma.de/", "firma.de"],
+        ["https://firma.com/", "firma.de"],
+        ["https://evil.co.uk/", "firma.co.uk"],
+        ["http://10.0.3.4/", "http://192.168.3.4"],
+      ])
+        expect(warning(href!, text)?.kind).toBe("mismatch");
+    });
+
+    it("warns about another site under an ending where everyone gets an own address", () => {
+      // Unter diesen Endungen legt jeder selbst eine Adresse an (wie im privaten Teil der Public
+      // Suffix List); zwei Namen darunter gehören verschiedenen Leuten.
+      for (const ending of [
+        ...["github.io", "pages.dev", "workers.dev", "web.app", "firebaseapp.com", "netlify.app"],
+        ...["vercel.app", "herokuapp.com", "blogspot.com", "azurewebsites.net", "myshopify.com"],
+        ...["sharepoint.com", "me.uk", "ltd.uk", "plc.uk", "sch.uk"],
+      ])
+        expect(warning(`https://evil.${ending}/`, `bank.${ending}`)?.kind, ending).toBe("mismatch");
+      expect(warning("https://evil-my.sharepoint.com/", "firma-my.sharepoint.com")?.kind).toBe(
+        "mismatch",
+      );
+      // Unter „sch.uk“ liegt erst der Kreis, die Schule eine Ebene tiefer („*.sch.uk“ in der PSL).
+      expect(warning("https://evil.kent.sch.uk/", "stmarys.kent.sch.uk")?.kind).toBe("mismatch");
+    });
+
+    it("warns when the text is only such an ending: it shows no owner", () => {
+      for (const ending of [
+        ...["github.io", "pages.dev", "workers.dev", "web.app", "firebaseapp.com", "netlify.app"],
+        ...["vercel.app", "herokuapp.com", "blogspot.com", "azurewebsites.net", "myshopify.com"],
+        ...["sharepoint.com", "me.uk", "ltd.uk", "plc.uk", "sch.uk", "kent.sch.uk"],
+      ])
+        expect(warning(`https://evil.${ending}/`, ending)?.kind, ending).toBe("mismatch");
+      expect(warning("https://evil.github.io/", "https://www.github.io/")?.kind).toBe("mismatch");
+      // „sch.uk“ allein zeigt auch keine Schule eine Ebene tiefer.
+      expect(warning("https://evil.kent.sch.uk/", "sch.uk")?.kind).toBe("mismatch");
+    });
+
+    it("lets a site under such an ending pass as itself, with www. and its subdomains", () => {
+      expect(warning("https://firma.github.io/", "www.firma.github.io")).toBeNull();
+      expect(warning("https://www.firma.github.io/", "firma.github.io")).toBeNull();
+      expect(warning("https://docs.firma.github.io/", "www.firma.github.io")).toBeNull();
+      expect(warning("https://firma.sharepoint.com/sites/x", "firma.sharepoint.com")).toBeNull();
+      expect(warning("https://login.bank.me.uk/", "www.bank.me.uk")).toBeNull();
+      expect(warning("https://github.io/", "www.github.io")).toBeNull();
+      expect(warning("https://www.github.io/", "github.io")).toBeNull();
+      // OneDrive eines Mandanten liegt unter „<mandant>-my.sharepoint.com“.
+      expect(
+        warning("https://firma-my.sharepoint.com/personal/a", "firma.sharepoint.com"),
+      ).toBeNull();
+      expect(warning("https://firma.sharepoint.com/sites/x", "firma-my.sharepoint.com")).toBeNull();
+      expect(warning("https://www.stmarys.kent.sch.uk/", "stmarys.kent.sch.uk")).toBeNull();
     });
 
     it("reads the text as shown, without invisible characters", () => {

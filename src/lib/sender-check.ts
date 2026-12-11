@@ -8,6 +8,7 @@
  * without one did not come in from outside: sent by a colleague, or brought over by a move.
  */
 import type { EmailAddress } from "@/model/jmap";
+import { type Colleague, impersonatedColleague } from "./colleague-name";
 import { asciiDomain } from "./external-hint";
 import { lookalikeOf } from "./lookalike";
 
@@ -116,6 +117,7 @@ export const fromSender = (
 
 export type SenderWarning =
   | { kind: "lookalike"; domain: string; resembles: string }
+  | { kind: "colleagueName"; colleague: string; address: string }
   | { kind: "ownDomain"; domain: string }
   | { kind: "notConfirmed"; domain: string }
   | { kind: "replyTo"; replyTo: string; from: string };
@@ -161,10 +163,23 @@ const checkWarnings = (
   return warnings;
 };
 
+/** Name (oder Adresse) eines Kollegen als Anzeigename einer fremden Adresse (lib/colleague-name.ts). */
+const colleagueWarnings = (
+  from: EmailAddress,
+  colleagues: Colleague[],
+  companyDomains: string[],
+): SenderWarning[] => {
+  const colleague = impersonatedColleague(from, colleagues, companyDomains);
+  return colleague
+    ? [{ kind: "colleagueName", colleague: colleague.name, address: from.email }]
+    : [];
+};
+
 /**
  * Warnungen zu einer Mail: Absender oder Reply-To unter einer Domain, die einer eigenen oder einer
- * Partnerdomain ähnelt (`shielded`), bei jeder Mail, weil die Domain allein es verrät; und was die
- * Prüfung sagt (`checkWarnings`), nur bei Mail, die von außen kam.
+ * Partnerdomain ähnelt (`shielded`), und der Name eines Kollegen von fremder Adresse, bei jeder
+ * Mail, weil der Kopf allein es verrät; und was die Prüfung sagt (`checkWarnings`), nur bei Mail,
+ * die von außen kam.
  */
 export const senderWarnings = ({
   check,
@@ -172,6 +187,8 @@ export const senderWarnings = ({
   replyTo,
   ownDomains,
   shielded,
+  colleagues,
+  companyDomains,
 }: {
   check: SenderCheck | undefined;
   from: EmailAddress | undefined;
@@ -179,11 +196,16 @@ export const senderWarnings = ({
   ownDomains: string[];
   /** Eigene und Partnerdomains (mail-core/external-hint.ts `shieldedDomains`). */
   shielded: string[];
+  /** Die Personen der Firma (directory/queries.ts `useColleagueNames`). */
+  colleagues: Colleague[];
+  /** Die eigenen Domains der Firma, ohne Partner (mail-core/external-hint.ts `useCompanyDomains`). */
+  companyDomains: string[];
 }): SenderWarning[] => {
   const domain = domainOf(from?.email);
   if (!from || !domain) return [];
   return [
     ...lookalikeWarnings([from, ...(replyTo ?? [])], shielded),
+    ...colleagueWarnings(from, colleagues, companyDomains),
     ...(check ? checkWarnings(check, from, domain, replyTo, ownDomains) : []),
   ];
 };
