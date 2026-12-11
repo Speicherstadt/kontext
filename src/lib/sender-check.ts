@@ -152,9 +152,9 @@ const headerDomain = (value: string | undefined): string | undefined => {
 };
 
 /**
- * Relaxed alignment (RFC 7489 §3.1.1, §3.1.2): beide Domains haben dieselbe Organizational Domain
- * (§3.2), hier die registrierte Domain, geschätzt wie bei ähnlichen Domains und Links
- * (`sameRegistered`): „bounce.firma.de“ richtet „news.firma.de“ aus, „andere.co.uk“ nicht
+ * Relaxed alignment (RFC 9989 §4.4.1, §4.4.2, früher RFC 7489 §3.1): beide Domains haben dieselbe
+ * Organizational Domain. Stalwart findet sie für DMARC über den DNS Tree Walk (§4.10); ohne DNS
+ * schätzt Kontext sie als registrierte Domain wie bei ähnlichen Domains und Links (`sameRegistered`): „bounce.firma.de“ richtet „news.firma.de“ aus, „andere.co.uk“ nicht
  * „firma.co.uk“, eine Endung („co.uk“, „github.io“) keinen Namen darunter.
  */
 export const aligned = (a: string | undefined, b: string | undefined): boolean => {
@@ -162,7 +162,7 @@ export const aligned = (a: string | undefined, b: string | undefined): boolean =
   return Boolean(first && second && sameRegistered(first, second));
 };
 
-/** The sender's domain is confirmed: DMARC passed, or SPF or DKIM passed for that domain. */
+/** The sender's domain is confirmed: DMARC passed, or SPF or DKIM passed for a domain aligned with it. */
 export const isConfirmed = (check: SenderCheck, fromDomain: string | undefined): boolean =>
   check.dmarc?.result === "pass" ||
   (check.dkim?.result === "pass" && aligned(check.dkim.domain, fromDomain)) ||
@@ -180,7 +180,7 @@ export const fromSender = (
   return !check || isConfirmed(check, domainOf(sender));
 };
 
-/** `isConfirmed`, but DMARC only for the sender's own domain (RFC 7489 §3.1). */
+/** `isConfirmed`, but DMARC only for a domain aligned with the sender's (RFC 9989 §4.4). */
 const confirmedFor = (check: SenderCheck, fromDomain: string): boolean =>
   isConfirmed(
     check.dmarc?.result === "pass" && !aligned(check.dmarc.domain, fromDomain)
@@ -267,7 +267,10 @@ const checkWarnings = (
   ) {
     warnings.push({ kind: "notConfirmed", domain });
   }
-  const other = replyTo?.find((address) => !aligned(domainOf(address.email), domain));
+  const other = replyTo?.find((address) => {
+    const replyDomain = domainOf(address.email);
+    return replyDomain !== domain && !aligned(replyDomain, domain);
+  });
   if (other) warnings.push({ kind: "replyTo", replyTo: other.email, from: from.email });
   return warnings;
 };

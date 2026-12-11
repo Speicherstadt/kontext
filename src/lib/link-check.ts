@@ -91,6 +91,8 @@ const isIp = (host: string) => host.startsWith("[") || /^\d+\.\d+\.\d+\.\d+$/.te
  */
 const sameSite = (a: string, b: string): boolean => {
   const [first, second] = [bare(a), bare(b)];
+  // „http://./“ hat nach dem Punkt am Ende keinen Host; ein leerer läge sonst über jedem.
+  if (!first || !second) return false;
   if (first !== second && (isOpenEnding(first) || isOpenEnding(second))) return false;
   return (
     within(first, second) ||

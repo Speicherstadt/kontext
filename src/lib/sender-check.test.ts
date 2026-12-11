@@ -142,7 +142,7 @@ describe("isConfirmed", () => {
   });
 });
 
-describe("aligned (relaxed, RFC 7489 §3.1.1, §3.1.2)", () => {
+describe("aligned (relaxed, RFC 9989 §4.4.1, §4.4.2)", () => {
   it("takes two domains under the same registered domain", () => {
     expect(
       isConfirmed({ spf: { result: "pass", domain: "bounce.firma.de" } }, "news.firma.de"),
