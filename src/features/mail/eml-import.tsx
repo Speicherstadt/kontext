@@ -10,7 +10,14 @@ import { type DragEvent, useRef, useState } from "react";
 import { useClient } from "@/auth/auth";
 import { useToast } from "@/components/ui/toast";
 import { Tooltip } from "@/components/ui/tooltip";
-import { type EmlFailure, type EmlFile, importEmlFiles, importMbox } from "@/jmap/eml-import";
+import type { JmapClient } from "@/jmap/client";
+import {
+  type EmlFailure,
+  type EmlFile,
+  type EmlOutcome,
+  importEmlFiles,
+  importMbox,
+} from "@/jmap/eml-import";
 import type { Mailbox } from "@/jmap/types";
 import { acceptsImport, checkFile, type FileProblem, receivedAtOf } from "@/lib/eml-import";
 import { m } from "@/paraglide/messages";
@@ -55,46 +62,75 @@ const failureList = (failed: EmlFailure[]) => {
 
 export type ImportTarget = { accountId: string; mailboxId: string };
 
+/**
+ * Importiert erst die .eml-Dateien, dann eine .mbox nach der anderen; `progress` hört die Zahl
+ * über alle hinweg. Die Kette ist so lang wie die Zahl der gewählten .mbox-Dateien.
+ */
+const importAll = async (
+  client: JmapClient,
+  { accountId, mailboxId }: ImportTarget,
+  ready: EmlFile[],
+  mboxes: File[],
+  progress: (count: number) => void,
+): Promise<EmlOutcome> =>
+  mboxes.reduce(
+    async (before, file) => {
+      const sofar = await before;
+      const box = await importMbox(client, accountId, mailboxId, file, (count) =>
+        progress(sofar.imported + count),
+      );
+      const empty = box.found
+        ? []
+        : [{ name: file.name, reason: m.mail_import_problem_no_mails() }];
+      return {
+        imported: sofar.imported + box.imported,
+        failed: [...sofar.failed, ...box.failed, ...empty],
+      };
+    },
+    importEmlFiles(client, accountId, mailboxId, ready),
+  );
+
 /** Imports files into a folder and says how many went in and which did not, and why. */
 export const useEmlImport = () => {
   const client = useClient();
   const queryClient = useQueryClient();
   const toast = useToast();
 
+  /** Das Ergebnis, oder null nach einem Abbruch (dann schon gemeldet). */
+  const run = async (
+    target: ImportTarget,
+    ready: EmlFile[],
+    mboxes: File[],
+    progress: (count: number) => void,
+  ): Promise<EmlOutcome | null> => {
+    toast.show(m.mail_import_running());
+    try {
+      return await importAll(client, target, ready, mboxes, progress);
+    } catch (error) {
+      toast.show(m.common_error({ message: (error as Error).message }), "error");
+      return null;
+    } finally {
+      await queryClient.invalidateQueries({ queryKey: [target.accountId] });
+    }
+  };
+
   return async (target: ImportTarget, files: File[]) => {
     if (!files.length) return;
     const { ready, mboxes, refused } = await prepare(files);
-    let imported = 0;
-    const failed = refused;
+    // Zustand über die Rückrufe von importMbox hinweg: bei welcher Zahl zuletzt gemeldet wurde.
     let shown = 0;
     const progress = (count: number) => {
       if (count - shown < PROGRESS_EVERY) return;
       shown = count;
       toast.show(m.mail_import_progress({ count }));
     };
-    if (ready.length || mboxes.length) {
-      toast.show(m.mail_import_running());
-      try {
-        const outcome = await importEmlFiles(client, target.accountId, target.mailboxId, ready);
-        imported = outcome.imported;
-        failed.push(...outcome.failed);
-        for (const file of mboxes) {
-          const { accountId, mailboxId } = target;
-          const box = await importMbox(client, accountId, mailboxId, file, (count) =>
-            progress(imported + count),
-          );
-          imported += box.imported;
-          failed.push(...box.failed);
-          if (!box.found)
-            failed.push({ name: file.name, reason: m.mail_import_problem_no_mails() });
-        }
-      } catch (error) {
-        toast.show(m.common_error({ message: (error as Error).message }), "error");
-        return;
-      } finally {
-        await queryClient.invalidateQueries({ queryKey: [target.accountId] });
-      }
-    }
+    const outcome =
+      ready.length || mboxes.length
+        ? await run(target, ready, mboxes, progress)
+        : { imported: 0, failed: [] };
+    if (!outcome) return;
+    const { imported } = outcome;
+    const failed = [...refused, ...outcome.failed];
     if (imported) {
       toast.show(
         imported === 1 ? m.mail_import_done_one() : m.mail_import_done({ count: imported }),
