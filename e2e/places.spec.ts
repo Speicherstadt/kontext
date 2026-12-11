@@ -3,18 +3,15 @@
  * for Photon (dev/fake-places.ts, PLACES_URL in playwright.config.ts), not the internet.
  */
 import { expect, type Page, test } from "@playwright/test";
+import { berlinDay } from "./berlin";
 import { login, unique } from "./helpers";
 
-const tomorrow = () =>
-  new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(
-    new Date(Date.now() + 86_400_000),
-  );
 const PLACE = "Bäckerei Müller, Bahnhofstraße 2, 79312 Emmendingen";
 
 const pickPlaceAndOpenIt = async (page: Page) => {
   const title = unique("Brötchen holen");
   await login(page);
-  await page.goto(`/calendar?date=${tomorrow()}&event=new&start=${tomorrow()}T07:00`);
+  await page.goto(`/calendar?date=${berlinDay(1)}&event=new&start=${berlinDay(1)}T07:00`);
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Titel").fill(title);
   const place = dialog.getByRole("combobox", { name: "Ort", exact: true });
@@ -33,7 +30,10 @@ const pickPlaceAndOpenIt = async (page: Page) => {
   await expect(suggestions).toBeHidden();
   await dialog.getByRole("button", { name: "Speichern" }).click();
 
-  await page.locator(`[data-day="${tomorrow()}"]`).getByText(title).click();
+  await page
+    .locator(`[data-day="${berlinDay(1)}"]`)
+    .getByText(title)
+    .click();
   const details = page.getByRole("dialog");
   await expect(details.getByText(PLACE)).toBeVisible();
   // Chrome on Linux and Android: Google Maps, which opens the maps app on a phone.
@@ -51,7 +51,7 @@ test.describe("Ort eines Termins", () => {
 
   test("lässt freien Text ohne Vorschläge stehen", async ({ page }) => {
     await login(page);
-    await page.goto(`/calendar?date=${tomorrow()}&event=new&start=${tomorrow()}T07:00`);
+    await page.goto(`/calendar?date=${berlinDay(1)}&event=new&start=${berlinDay(1)}T07:00`);
     const place = page.getByRole("dialog").getByRole("combobox", { name: "Ort", exact: true });
     await place.fill("Besprechungsraum 2");
     await expect(page.getByRole("listbox", { name: "Vorschläge für den Ort" })).toHaveCount(0);

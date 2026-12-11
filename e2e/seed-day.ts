@@ -5,6 +5,7 @@
  * Tag des Seeds statt der Uhr und stellen die Uhr des Browsers darauf.
  */
 import type { Page } from "@playwright/test";
+import { inBerlin } from "./berlin";
 import { jmapAs, personalAccountId } from "./helpers";
 
 const CALENDARS = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:calendars"];
@@ -30,33 +31,6 @@ const readSeedDay = async () => {
 export const seedDay = () => {
   known ??= readSeedDay();
   return known;
-};
-
-/** Der Tag nach einem Tag, beide als „YYYY-MM-DD“. */
-export const dayAfter = (day: string) =>
-  new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
-
-/** Berlins Abstand zu UTC in Minuten in einem Augenblick (60 oder 120). */
-const berlinOffsetAt = (instant: number) => {
-  const name = new Intl.DateTimeFormat("en", {
-    timeZone: "Europe/Berlin",
-    timeZoneName: "longOffset",
-  })
-    .formatToParts(instant)
-    .find((part) => part.type === "timeZoneName")!.value; // "GMT+01:00"
-  const [hours, minutes] = name.slice(4).split(":").map(Number);
-  return (name[3] === "-" ? -1 : 1) * (hours! * 60 + minutes!);
-};
-
-/**
- * Ein Augenblick an einem Tag um `time` („HH:MM“) Berliner Zeit. Der Abstand zu UTC gilt für den
- * Augenblick selbst, nicht für den Tag: In der Nacht der Zeitumstellung ist er um 0:01 ein
- * anderer als mittags. Der zweite Schritt korrigiert die erste Schätzung.
- */
-export const inBerlin = (day: string, time: string) => {
-  const asUtc = Date.parse(`${day}T${time}:00Z`);
-  const guess = asUtc - berlinOffsetAt(asUtc) * 60_000;
-  return new Date(asUtc - berlinOffsetAt(guess) * 60_000);
 };
 
 /**

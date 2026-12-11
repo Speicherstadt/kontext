@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { browserKeys, decryptPayload } from "../server/push/receive";
+import { berlinClock } from "./berlin";
 import { fakePushService } from "./fake-push";
 import { address, jmapAs, login, personalAccountId, unique } from "./helpers";
 import { deliverMail } from "./protocols";
@@ -109,13 +110,7 @@ test.describe("Benachrichtigungen bei geschlossener App (Web Push)", () => {
       using,
     );
     const calendar = list.find((c) => c.isDefault) ?? list[0]!;
-    const start = new Intl.DateTimeFormat("sv-SE", {
-      timeZone: "Europe/Berlin",
-      dateStyle: "short",
-      timeStyle: "medium",
-    })
-      .format(new Date(Date.now() + 90_000))
-      .replace(" ", "T");
+    const start = berlinClock(Date.now() + 90_000).replace(" ", "T");
     const title = unique("Heizungscheck");
     const { created } = await client.call<{ created: Record<string, { id: string }> }>(
       "CalendarEvent/set",

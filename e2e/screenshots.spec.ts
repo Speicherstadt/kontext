@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { DEV_PASSWORD } from "../dev/config";
+import { berlinDay } from "./berlin";
 import { deliverReport } from "./delivery-report";
 import { fillDemo } from "./demo-data";
 import {
@@ -25,7 +26,7 @@ import { giveKey } from "./pgp-key";
 import { buildingSitePng } from "./picture";
 import { printed, recordPrints } from "./printed";
 import { deliverRiskyMail, RISKY_EXE } from "./risky-mail";
-import { desktopContext, mailShown, phoneContext, shot, today } from "./screenshot-tools";
+import { desktopContext, mailShown, phoneContext, shot } from "./screenshot-tools";
 import { seedDay } from "./seed-day";
 import { en, enMatch } from "./ui-text";
 
@@ -622,7 +623,7 @@ test.describe("Screenshots @screenshots", () => {
 
   test("Geburtstage im Kalender", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    const month = today().slice(0, 7);
+    const month = berlinDay().slice(0, 7);
     const people: [string, string, string, number?][] = [
       ["Helga", "Brandt", "04", 61],
       ["Jens", "Krüger", "12"],
@@ -636,7 +637,7 @@ test.describe("Screenshots @screenshots", () => {
     );
     try {
       await login(page);
-      await page.goto(`/calendar?view=month&date=${today()}`);
+      await page.goto(`/calendar?view=month&date=${berlinDay()}`);
       await expect(page.getByRole("link", { name: "Helga Brandt (61)" })).toBeVisible();
       await expect(
         page.getByRole("checkbox", {
@@ -701,7 +702,7 @@ test.describe("Screenshots @screenshots", () => {
   test("Erinnerung am Termin", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await login(page);
-    await page.goto(`/calendar?event=new&start=${today()}T14:00`);
+    await page.goto(`/calendar?event=new&start=${berlinDay()}T14:00`);
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel(en("calendar_event_title")).fill("Wartung Heizung Becker");
     await dialog.getByLabel(en("calendar_event_location")).fill("Lindenweg 12, Bühl");
@@ -751,10 +752,7 @@ test.describe("Screenshots @screenshots", () => {
 
   test("Termine aus Datei", async ({ page }) => {
     // A supplier's dates as a file, a few weeks ahead; one is already in Jonas' calendar.
-    const day = (offset: number) =>
-      new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" })
-        .format(new Date(Date.now() + offset * 86_400_000))
-        .replaceAll("-", "");
+    const day = (offset: number) => berlinDay(offset).replaceAll("-", "");
     const client = jmapAs("jonas");
     const { list } = await client.call<{ list: { uid: string; title: string }[] }>(
       "CalendarEvent/get",
@@ -819,7 +817,7 @@ test.describe("Screenshots @screenshots", () => {
   test("Serie ab einem Termin ändern", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await login(page);
-    await page.goto(`/calendar?date=${today()}&view=agenda`);
+    await page.goto(`/calendar?date=${berlinDay()}&view=agenda`);
     await page
       .getByRole("list", { name: en("calendar_agenda"), exact: true })
       .getByText("Teambesprechung")
@@ -899,7 +897,7 @@ test.describe("Screenshots @screenshots", () => {
     const page = await context.newPage();
     await login(page);
 
-    await page.goto(`/calendar?date=${today()}&event=new&start=${today()}T14:00`);
+    await page.goto(`/calendar?date=${berlinDay()}&event=new&start=${berlinDay()}T14:00`);
     const meeting = page.getByRole("dialog");
     await meeting.getByLabel(en("calendar_event_title")).fill("Abnahme Badsanierung Hoffmann");
     await addAttendees(meeting, "anna@weber-haustechnik.test, sandra@weber-haustechnik.test");

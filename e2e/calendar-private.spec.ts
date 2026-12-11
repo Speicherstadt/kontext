@@ -1,12 +1,8 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
+import { berlinDay } from "./berlin";
 import { choose, jmapAs, login, personalAccountId, unique } from "./helpers";
 
 const USING = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:calendars"];
-
-const tomorrow = () =>
-  new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(
-    new Date(Date.now() + 86_400_000),
-  );
 
 /** A calendar of Jonas's that Anna may read; its name and id. */
 const sharedWithAnna = async () => {
@@ -38,7 +34,7 @@ const privateEvent = async (page: Page, browser: Browser) => {
   test.setTimeout(90_000);
   const { name, accountId, calendarId } = await sharedWithAnna();
   const title = unique("Arzttermin");
-  const day = tomorrow();
+  const day = berlinDay(1);
 
   // Jonas makes a private appointment in the calendar he shares with Anna.
   await login(page);

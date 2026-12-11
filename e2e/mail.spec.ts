@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { berlinDay } from "./berlin";
 import {
   addAttendees,
   addMail,
@@ -1622,9 +1623,7 @@ test.describe("Benachrichtigungen", () => {
   test("zeigt Anna die Einladung, die auf ihre Antwort wartet", async ({ page, browser }) => {
     test.setTimeout(90_000);
     const title = unique("Aufmaß Bad");
-    const day = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(
-      new Date(Date.now() + 2 * 86_400_000),
-    );
+    const day = berlinDay(2);
     await login(page);
     await page.goto(`/calendar?date=${day}&event=new&start=${day}T09:00`);
     const dialog = page.getByRole("dialog");
