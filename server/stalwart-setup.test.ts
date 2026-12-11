@@ -367,6 +367,37 @@ describe("the role when the admin may not grant the Exchange rights (before Stal
   });
 });
 
+describe("the role when the admin may not grant the branding rights (before Stalwart 1.2.4)", () => {
+  it("keeps every other right and says what is missing", async () => {
+    const sets: Record<string, unknown>[] = [];
+    const refusal = {
+      type: "forbidden",
+      description: "You are not authorized to grant permissions: sysBrandingGet, sysBrandingUpdate",
+    };
+    const request: Request = vi.fn(async (calls: Invocation[]) =>
+      calls.map(([name, args, id]): Invocation => {
+        if (name === "x:Authentication/get")
+          return [name, { list: [{ defaultUserRoleIds: { b: true } }] }, id];
+        if (name === "x:Role/get") return [name, { list: [] }, id];
+        if (name !== "x:Role/set") return [name, {}, id];
+        sets.push(args);
+        const refused = /sysBranding/.test(JSON.stringify(args));
+        return [
+          name,
+          refused ? { notCreated: { role: refusal } } : { created: { role: { id: "f" } } },
+          id,
+        ];
+      }),
+    );
+    const result = await ensureRole(request);
+    expect(result).toMatchObject({ ok: true, value: { id: "f" } });
+    expect(result.ok && result.value.message).toContain("sysBrandingGet");
+    const granted = JSON.stringify(sets.at(-1));
+    for (const right of ["sysEncryptionGet", "sysArchivedItemGet", "sysExchangeGet"])
+      expect(granted).toContain(right);
+  });
+});
+
 describe("the passkey rights of new users", () => {
   const all = Object.fromEntries(PASSKEY_RIGHTS.map((right) => [right, true]));
 
