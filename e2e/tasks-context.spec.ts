@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { browserKeys, decryptPayload } from "../server/push/receive";
 import { createContact, deleteContact, listAddressBooks } from "../src/jmap/contacts";
+import { berlinDay, inBerlin } from "./berlin";
 import { fakePushService } from "./fake-push";
 import {
   addMail,
@@ -36,23 +37,6 @@ const personalId = (page: Page) =>
       ] as string,
   );
 
-/** A day in the company's time zone, days from today. */
-const day = (offset = 0) =>
-  new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }).format(
-    new Date(Date.now() + offset * 86_400_000),
-  );
-
-/** "+01:00" or "+02:00": Berlin's offset on that day, at noon. */
-const berlinOffset = (date: string) => {
-  const noon = new Date(`${date}T12:00:00Z`);
-  const local = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/Berlin",
-    hour: "2-digit",
-    hourCycle: "h23",
-  }).format(noon);
-  return `+0${Number(local) - 12}:00`;
-};
-
 const createTask = async (page: Page, task: Record<string, unknown>) => {
   const response = await page.request.post("/api/tasks", {
     data: { accountId: await personalId(page), ...task },
@@ -73,7 +57,7 @@ const addEvent = async (title: string) => {
     CALENDARS,
   );
   const calendar = list.find((c) => c.isDefault) ?? list[0]!;
-  const date = day(8);
+  const date = berlinDay(8);
   const { created } = await client.call<{ created: Record<string, { id: string }> }>(
     "CalendarEvent/set",
     {
@@ -252,8 +236,8 @@ test.describe("Aufgaben im Kontext", () => {
     const due = unique("Abnahme Hoffmann");
     const late = unique("Rückruf Lang");
     await login(page);
-    await createTask(page, { title: due, dueDate: day(), dueTime: "15:30" });
-    await createTask(page, { title: late, dueDate: day(-3) });
+    await createTask(page, { title: due, dueDate: berlinDay(), dueTime: "15:30" });
+    await createTask(page, { title: late, dueDate: berlinDay(-3) });
     await page.getByRole("link", { name: "Kalender" }).first().click();
     await page.getByRole("link", { name: "Woche", exact: true }).click();
     const chip = page.getByRole("link", { name: new RegExp(due) });
@@ -286,7 +270,7 @@ test.describe("Aufgaben im Kontext", () => {
   }) => {
     const title = unique("Zählerstand melden");
     await login(page);
-    const task = await createTask(page, { title, dueDate: day(2), dueTime: "14:00" });
+    const task = await createTask(page, { title, dueDate: berlinDay(2), dueTime: "14:00" });
     await page.goto(`/tasks?task=${task.id}`);
     const detail = page.getByRole("article", { name: title });
     const remind = detail.getByRole("combobox", { name: /^Erinnern/ });
@@ -318,7 +302,7 @@ test.describe("Aufgaben im Kontext", () => {
       await dialog.getByRole("button", { name: "Morgen" }).click();
       await choose(remind, "Am Morgen um 08:00");
       // Another day: the reminder goes along.
-      await dialog.getByLabel("Fällig", { exact: true }).fill(day(3));
+      await dialog.getByLabel("Fällig", { exact: true }).fill(berlinDay(3));
       await expect(dialog.getByRole("combobox", { name: /^Erinnern/ })).toContainText(
         "Am Morgen um 08:00",
       );
@@ -326,7 +310,7 @@ test.describe("Aufgaben im Kontext", () => {
       await expect(dialog).toHaveCount(0);
       await expect
         .poll(async () => (await taskOf(page, title))?.remindAt)
-        .toBe(new Date(`${day(3)}T08:00:00${berlinOffset(day(3))}`).toISOString());
+        .toBe(inBerlin(berlinDay(3), "08:00").toISOString());
     } finally {
       const task = await taskOf(page, title);
       if (task) await page.request.delete(`/api/tasks/${task.id}`);
@@ -354,7 +338,7 @@ test.describe("Aufgaben im Kontext", () => {
     const remind = unique("Lieferung annehmen");
     await login(page);
     const maxId = await personalId(max);
-    await createTask(page, { title: given, assigneeId: maxId, dueDate: day(1) });
+    await createTask(page, { title: given, assigneeId: maxId, dueDate: berlinDay(1) });
     await expect.poll(pushes).toContainEqual(
       expect.objectContaining({
         title: "Jonas Weber hat dir eine Aufgabe gegeben",
@@ -365,7 +349,7 @@ test.describe("Aufgaben im Kontext", () => {
     const task = await createTask(page, {
       title: remind,
       assigneeId: maxId,
-      dueDate: day(),
+      dueDate: berlinDay(),
       remindAt: new Date(Date.now() + 1500).toISOString(),
     });
     await expect.poll(pushes, { timeout: 15_000 }).toContainEqual({
@@ -398,7 +382,7 @@ test.describe("Aufgaben im Kontext", () => {
   test("am Handy: fällige Aufgaben in der Liste des Kalenders @phone", async ({ page }) => {
     const title = unique("Material abholen");
     await login(page);
-    await createTask(page, { title, dueDate: day(1) });
+    await createTask(page, { title, dueDate: berlinDay(1) });
     await page.goto("/calendar?view=agenda");
     const agenda = page.getByRole("list", { name: "Liste" });
     await expect(agenda.getByRole("link", { name: new RegExp(title) })).toBeVisible();

@@ -43,19 +43,12 @@ export const TELEMETRY_RIGHTS = [
 ] as const;
 
 /**
- * Firmenlogo und Vorlagen (company/branding.ts, Stalwart Enterprise): the logo in x:Enterprise,
- * the calendar mail templates in x:CalendarAlarm and x:CalendarScheduling, and the caches Stalwart
- * keeps its logos in. The objects exist in Community too, so the rights can always be granted.
+ * Firmenlogo (company/branding.ts, Stalwart Enterprise): the logo in x:Branding, new in Stalwart
+ * 1.2.4 (Permission::SysBrandingGet/SysBrandingUpdate in crates/registry/src/schema/enums.rs).
+ * Optional like the Exchange rights: an admin role from before 1.2.4 lacks them and may not grant
+ * them until Stalwart starts once with STALWART_UPDATE_ROLE_PERMISSIONS=true (CHANGELOG.md, 1.2.4).
  */
-export const BRANDING_RIGHTS = [
-  "sysEnterpriseGet",
-  "sysEnterpriseUpdate",
-  "sysCalendarAlarmGet",
-  "sysCalendarAlarmUpdate",
-  "sysCalendarSchedulingGet",
-  "sysCalendarSchedulingUpdate",
-  "actionInvalidateCaches",
-] as const;
+export const BRANDING_RIGHTS = ["sysBrandingGet", "sysBrandingUpdate"] as const;
 
 /**
  * Gelöschte Elemente wiederherstellen (company/archive.ts), used only with Stalwart Enterprise.
@@ -132,6 +125,8 @@ export const KONTEXT_SERVER_RIGHTS = [
   "sysIndexQueueStatusGet",
   ...TELEMETRY_RIGHTS,
   ...GATEWAY_RIGHTS,
+  // The license key in x:Enterprise (company/license.ts).
+  "sysEnterpriseGet",
   ...BRANDING_RIGHTS,
   ...ARCHIVE_RIGHTS,
   ...SPAM_AI_RIGHTS,
@@ -143,11 +138,6 @@ export const KONTEXT_SERVER_RIGHTS = [
 
 const without = (rights: readonly string[], left: readonly string[]): readonly string[] =>
   rights.filter((right) => !left.includes(right));
-
-const withoutArchiveRights = without(KONTEXT_SERVER_RIGHTS, ARCHIVE_RIGHTS);
-const withoutExchangeRights = without(KONTEXT_SERVER_RIGHTS, EXCHANGE_RIGHTS);
-const withoutArchiveAndExchange = without(withoutArchiveRights, EXCHANGE_RIGHTS);
-const withoutOptionalRights = without(withoutArchiveAndExchange, GATEWAY_RIGHTS);
 
 /** What the admin reads when its role may not grant the gateway rights. */
 export const GATEWAY_RIGHTS_HINT =
@@ -167,6 +157,13 @@ export const EXCHANGE_RIGHTS_HINT =
   "Hinweis: Stalwarts Admin-Rolle fehlen die Rechte für Exchange (sysExchangeGet, " +
   "sysExchangeUpdate; Stalwart wurde von einer Version vor 1.2 aktualisiert); ohne sie lässt sich " +
   "Exchange in der Firmenverwaltung nicht einschalten. Stalwart einmal mit " +
+  "STALWART_UPDATE_ROLE_PERMISSIONS=true starten, dann den Befehl erneut ausführen.";
+
+/** Hinweis, wenn der Admin-Rolle die Rechte für das Firmenlogo (Stalwart 1.2.4) fehlen. */
+export const BRANDING_RIGHTS_HINT =
+  "Hinweis: Stalwarts Admin-Rolle fehlen die Rechte für das Firmenlogo (sysBrandingGet, " +
+  "sysBrandingUpdate; Stalwart wurde von einer Version vor 1.2.4 aktualisiert); ohne sie lässt " +
+  "sich das Logo in der Firmenverwaltung nicht ändern. Stalwart einmal mit " +
   "STALWART_UPDATE_ROLE_PERMISSIONS=true starten, dann den Befehl erneut ausführen.";
 
 /**
@@ -250,13 +247,32 @@ export const userRightsMessage = (roles: Role[], userRoleIds: string[]): string 
 export const isGrantRefusal = (error: string): boolean =>
   error.includes("You are not authorized to grant permissions");
 
-/** The rights to try when the admin may not grant all of them, each with what the admin reads. */
-export const ROLE_FALLBACKS: [readonly string[], string][] = [
-  [withoutArchiveRights, ARCHIVE_RIGHTS_HINT],
-  [withoutExchangeRights, EXCHANGE_RIGHTS_HINT],
-  [withoutArchiveAndExchange, `${ARCHIVE_RIGHTS_HINT}\n${EXCHANGE_RIGHTS_HINT}`],
-  [
-    withoutOptionalRights,
-    `${GATEWAY_RIGHTS_HINT}\n${ARCHIVE_RIGHTS_HINT}\n${EXCHANGE_RIGHTS_HINT}`,
-  ],
+/** The rights an older admin role may lack, each group with what the admin reads then. */
+const OPTIONAL_RIGHTS: [readonly string[], string][] = [
+  [ARCHIVE_RIGHTS, ARCHIVE_RIGHTS_HINT],
+  [EXCHANGE_RIGHTS, EXCHANGE_RIGHTS_HINT],
+  [BRANDING_RIGHTS, BRANDING_RIGHTS_HINT],
+  [GATEWAY_RIGHTS, GATEWAY_RIGHTS_HINT],
 ];
+
+/** Every non-empty choice of the groups, the fewest first, in the order above. */
+const choices = <T>(items: T[]): T[][] =>
+  items
+    .reduce<T[][]>((all, item) => all.concat(all.map((choice) => [...choice, item])), [[]])
+    .filter((choice) => choice.length)
+    .sort((a, b) => a.length - b.length);
+
+/**
+ * The rights to try when the admin may not grant all of them, each with what the admin reads:
+ * first without one optional group, then without two …, so the role keeps every right the admin
+ * may grant.
+ */
+export const ROLE_FALLBACKS: [readonly string[], string][] = choices(OPTIONAL_RIGHTS).map(
+  (left) => [
+    without(
+      KONTEXT_SERVER_RIGHTS,
+      left.flatMap(([rights]) => rights),
+    ),
+    left.map(([, hint]) => hint).join("\n"),
+  ],
+);

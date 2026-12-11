@@ -1,8 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
+import { berlinDay } from "./berlin";
 import { login } from "./helpers";
-
-const today = () =>
-  new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(new Date());
 
 /** The brightness (0–255) of one pixel on the screen, read through a canvas in the page. */
 const brightness = async (page: Page, x: number, y: number) => {
@@ -21,7 +19,7 @@ const brightness = async (page: Page, x: number, y: number) => {
 test("Der Tastaturfokus auf einem Tag der Kopfzeile ist ganz zu sehen", async ({ page }) => {
   await login(page);
   await page.getByRole("link", { name: "Kalender" }).first().click();
-  const header = page.locator(`[data-day-header="${today()}"]`);
+  const header = page.locator(`[data-day-header="${berlinDay()}"]`);
   await expect(header).toBeVisible();
   // Reached with the keyboard, so the ring of :focus-visible shows.
   await header.focus();

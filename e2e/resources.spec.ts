@@ -1,11 +1,12 @@
 import { expect, test } from "@playwright/test";
+import { addDays, berlinDay } from "./berlin";
 import { login, unique } from "./helpers";
 
 /** Ein Donnerstag in der nächsten Woche, fernab der Testdaten. */
 const thursday = () => {
-  const date = new Date(Date.now() + 8 * 86_400_000);
-  while (date.getUTCDay() !== 4) date.setUTCDate(date.getUTCDate() + 1);
-  return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(date);
+  let day = berlinDay(8);
+  while (new Date(day).getUTCDay() !== 4) day = addDays(day, 1);
+  return day;
 };
 
 test.describe("Räume und Geräte", () => {

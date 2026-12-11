@@ -1,6 +1,6 @@
 /** The time grid for one, five or seven days: all-day row, hours, events side by side, now line. */
 import { Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { type DOMAttributes, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import {
   type CalendarEvent,
@@ -20,6 +20,7 @@ import { type DayTask, dueMinutes, tasksOnDay } from "@/lib/task-context";
 import { DEFAULT_WORK_HOURS, offHours, type WorkHours } from "@/lib/work-hours";
 import { m } from "@/paraglide/messages";
 import { EventLink } from "./event-link";
+import { EventMenu } from "./event-menu";
 import { calendarColor, eventClass } from "./event-style";
 import { EventTitle } from "./event-title";
 import { eventSearch } from "./queries";
@@ -242,7 +243,9 @@ export const WeekGrid = ({
                       style={box}
                       {...(movable ? handlers(event, day) : {})}
                     >
-                      <EventBlock event={event} invitation={isInvitation(event)} />
+                      <EventMenu event={event}>
+                        <EventBlock event={event} invitation={isInvitation(event)} />
+                      </EventMenu>
                       {movable ? (
                         <div
                           data-resize
@@ -325,12 +328,13 @@ const EventBlock = ({
   event,
   invitation,
   times,
+  ...menu
 }: {
   event: CalendarEvent;
   invitation: boolean;
   /** Minutes from–to while it is dragged. */
   times?: [number, number];
-}) => {
+} & DOMAttributes<HTMLAnchorElement>) => {
   const { start, end } = eventTimes(event);
   const where = locationName(event);
   const from = times?.[0] ?? minutesInDay(start, dateKey(start));
@@ -340,6 +344,8 @@ const EventBlock = ({
       to="/calendar"
       search={(prev) => ({ ...prev, ...eventSearch(event) })}
       draggable={false}
+      // What its right-click menu needs (EventMenu); the preview while dragging has none.
+      {...menu}
       style={calendarColor(event)}
       className={cn(
         "flex h-full flex-col gap-px overflow-hidden rounded-lg px-2 py-1.5 text-fg no-underline",

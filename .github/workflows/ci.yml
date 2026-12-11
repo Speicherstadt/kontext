@@ -92,7 +92,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run typecheck
       - run: bunx biome ci .
-      # File size, pages in the accessibility test, translations (@firsttris/checks, checks.json)
+      # File size, pages in the accessibility test, translations, import cycles, `let` (@firsttris/checks, checks.json)
       - run: bun checks
       - run: bun run test
       - run: bun run build

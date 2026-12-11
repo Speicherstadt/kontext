@@ -6,9 +6,10 @@ import {
   deleteAddressBook,
   shareAddressBook,
 } from "../src/jmap/contacts";
+import { addDays, inBerlin } from "./berlin";
 import { addContacts, jonasCards, named, removeCards } from "./contacts-helpers";
 import { addMail, choose, jmapAs, login, personalAccountId, unique } from "./helpers";
-import { atSeedDay, dayAfter, inBerlin, seedDay } from "./seed-day";
+import { atSeedDay, seedDay } from "./seed-day";
 
 /** Die Kontakte, wie Jonas sie am Tag der Testdaten sieht. */
 const contactsOnSeedDay = async (page: Page) => {
@@ -79,7 +80,7 @@ test.describe("Kontakte", () => {
 test.describe("Kontakte nach Mitternacht", () => {
   test("zeigt den Termin aus den Testdaten auch am Tag nach dem Seed", async ({ page }) => {
     // Der Seed lief vor Mitternacht, der Test läuft um 0:01 Berliner Zeit (#452).
-    await page.clock.setFixedTime(inBerlin(dayAfter(await seedDay()), "00:01"));
+    await page.clock.setFixedTime(inBerlin(addDays(await seedDay(), 1), "00:01"));
     await contactsOnSeedDay(page);
     await page.getByRole("link", { name: /Markus Hoffmann/ }).click();
     await expect(page.getByRole("link", { name: /Baubesprechung Hoffmann/ })).toBeVisible();
