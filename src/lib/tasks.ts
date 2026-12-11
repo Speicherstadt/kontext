@@ -254,10 +254,12 @@ const takeShortcut = <T>(
   text: string,
   shortcuts: Record<string, T>,
 ): { rest: string; value: T | null } => {
+  // hasOwn statt `in`: `in` fände auch geerbte Schlüssel wie „constructor“.
+  const isShortcut = (word: string) => Object.hasOwn(shortcuts, word.toLowerCase());
   const words = text.trim().split(/\s+/);
-  const kept = words.filter((word) => !(word.toLowerCase() in shortcuts));
+  const kept = words.filter((word) => !isShortcut(word));
   if (kept.length === words.length || kept.length === 0) return { rest: text, value: null };
-  const last = words.findLast((word) => word.toLowerCase() in shortcuts)!;
+  const last = words.findLast(isShortcut)!;
   return { rest: kept.join(" "), value: shortcuts[last.toLowerCase()]! };
 };
 
@@ -281,7 +283,7 @@ const parseDueDate = (text: string, today: string): { title: string; dueDate: st
   const [, rest, word] = match as unknown as [string, string, string];
   const key = word.toLowerCase().replace(/[.,]$/, "");
   const relative: Record<string, number> = { heute: 0, morgen: 1, übermorgen: 2 };
-  if (key in relative) return { title: rest, dueDate: addDays(today, relative[key]!) };
+  if (Object.hasOwn(relative, key)) return { title: rest, dueDate: addDays(today, relative[key]!) };
   const weekday = WEEKDAYS.indexOf(key) >= 0 ? WEEKDAYS.indexOf(key) : SHORT_DAYS.indexOf(key);
   if (weekday >= 0) {
     const ahead = (weekday - weekdayOf(today) + 7) % 7 || 7;
