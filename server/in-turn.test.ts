@@ -71,6 +71,32 @@ describe("pagesInTurn", () => {
     expect(pages.at(-1)).toBe(20_000);
   });
 
+  it("reads a hundred thousand pages without copying the list for each", async () => {
+    const pages = await pagesInTurn(
+      async (n: number) => ({ page: n, next: n < 100_000 ? n + 1 : undefined }),
+      1,
+    );
+    expect(pages).toHaveLength(100_000);
+    expect(pages.at(-1)).toBe(100_000);
+  });
+
+  it("is done right after the last page: no call per page waits for the end", async () => {
+    const last = Promise.withResolvers<void>();
+    const done = { yes: false };
+    const run = pagesInTurn(async (n: number) => {
+      if (n === 5000) last.resolve();
+      return { page: n, next: n < 5000 ? n + 1 : undefined };
+    }, 1).then((pages) => {
+      done.yes = true;
+      return pages;
+    });
+    await last.promise;
+    // Eine Kette wartender Aufrufe bräuchte nach der letzten Seite mehrere Schritte je Seite.
+    for (const _ of Array.from({ length: 50 })) await Promise.resolve();
+    expect(done.yes).toBe(true);
+    expect(await run).toHaveLength(5000);
+  });
+
   it("hands on the error of a page that cannot be read", async () => {
     const run = pagesInTurn(async (n: number) => {
       if (n === 2) throw new Error("Seite 2");

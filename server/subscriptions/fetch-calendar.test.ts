@@ -239,4 +239,39 @@ describe("fetchCalendar at its limits", () => {
     });
     expect(fetched.ok && fetched.text.length).toBe(480_000);
   });
+
+  it("is done right after the last piece: no call per piece waits for the end", async () => {
+    const last = Promise.withResolvers<void>();
+    const sent = { pieces: 0 };
+    const reader = {
+      read: async () => {
+        if (sent.pieces < 5000) {
+          sent.pieces += 1;
+          return { done: false, value: new TextEncoder().encode("BEGIN:VCALENDAR\r\n") };
+        }
+        last.resolve();
+        return { done: true, value: undefined };
+      },
+      cancel: async () => {},
+    };
+    const response = {
+      ok: true,
+      status: 200,
+      headers: new Headers(),
+      body: { getReader: () => reader },
+    };
+    const fetch = (async () => response) as unknown as typeof globalThis.fetch;
+    const done = { yes: false };
+    const run = fetchCalendar("https://kal.example/kette.ics", { fetch, resolve: publicDns }).then(
+      (fetched) => {
+        done.yes = true;
+        return fetched;
+      },
+    );
+    await last.promise;
+    // Eine Kette wartender Aufrufe bräuchte nach dem letzten Stück mehrere Schritte je Stück.
+    for (const _ of Array.from({ length: 50 })) await Promise.resolve();
+    expect(done.yes).toBe(true);
+    expect((await run).ok).toBe(true);
+  });
 });
