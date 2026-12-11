@@ -49,9 +49,9 @@ export type MailToImport = {
 };
 export type Outcome = { imported: number; failed: string[] };
 /**
- * Per mail of a batch the new email id, or null when Stalwart refused it; `deferred`: the mails
- * (by index) Stalwart did not take because its upload quota is used up – neither imported nor
- * failed, they come again in a later run.
+ * Je Mail eines Stapels die neue Email-Id, oder null, wenn Stalwart sie abgelehnt hat; `deferred`:
+ * die Mails (als Index), die Stalwart wegen seiner Upload-Grenze nicht angenommen hat – weder
+ * importiert noch fehlgeschlagen, sie kommen in einem späteren Lauf wieder.
  */
 export type MailOutcome = Outcome & { ids: (string | null)[]; deferred: number[] };
 
@@ -79,9 +79,9 @@ const importArgs = (mail: MailToImport, blobId: string) => ({
 });
 
 /**
- * Small mails in one go. Upload and import apart: a blob Stalwart did not take would fail the
- * whole Email/import through its reference ("blobId reference … not found"), the mails before
- * it included.
+ * Kleine Mails in einem Rutsch. Hochladen und Importieren getrennt: Ein Blob, den Stalwart nicht
+ * angenommen hat, ließe über seine Referenz das ganze Email/import scheitern („blobId reference …
+ * not found“), die Mails davor eingeschlossen.
  */
 const importBatch = async (
   request: StalwartRequest,

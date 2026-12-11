@@ -124,14 +124,14 @@ const syncMails = async (run: M365Run, base: string) => {
     let bytes = 0;
     // Erst mit dem Delta-Link gezählt: Hält der Lauf vorher an der Upload-Grenze an, liest der
     // nächste den Ordner noch einmal und bekäme dieselben Fehlschläge wieder.
-    let failed = 0;
+    const failed = { count: 0 };
     const flush = async () => {
       if (!batch.length) return;
       // An der Upload-Grenze hält es an, bevor der Delta-Link des Ordners gespeichert ist: Der
       // nächste Lauf fragt diese Mails wieder ab.
       await importOrStop(importer, accountId, batch, MOVE_QUOTA_NOTICE, (outcome) => {
         counts.imported += outcome.imported;
-        failed += batch.length - outcome.imported - outcome.deferred.length;
+        failed.count += batch.length - outcome.imported - outcome.deferred.length;
       });
       batch = [];
       bytes = 0;
@@ -158,7 +158,7 @@ const syncMails = async (run: M365Run, base: string) => {
       if (raw.length > INLINE_LIMIT) await flush();
     }
     await flush();
-    counts.failed += failed;
+    counts.failed += failed.count;
     if (deltaLink) state[id] = { deltaLink };
     await save();
   }

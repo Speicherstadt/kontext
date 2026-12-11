@@ -47,16 +47,16 @@ export type FolderSync = {
 };
 
 /**
- * The folder's state after the run; `stopped` when Stalwart's upload quota was reached: the state
- * ends before the first mail it did not take, so the next run starts there.
+ * Der Stand des Ordners nach dem Lauf; `stopped`, wenn Stalwarts Upload-Grenze erreicht war: Der
+ * Stand endet vor der ersten Mail, die Stalwart nicht angenommen hat, dort beginnt der nächste Lauf.
  */
 export type FolderSyncResult = { state: FolderState; stopped: boolean };
 
 type Head = { uid: number };
 
 /**
- * A run that stops at Stalwart's upload quota has counted the whole page ahead; what lies from the
- * stop on comes again in the next run and is counted there.
+ * Ein Lauf, der an Stalwarts Upload-Grenze anhält, hat die ganze Seite im Voraus gezählt; was ab
+ * dem Stopp liegt, kommt im nächsten Lauf wieder und wird dort gezählt.
  */
 const uncountFrom = (
   stop: number,
@@ -81,7 +81,7 @@ const uncountFrom = (
   counts.failed -= later(page.tooLarge) + later(failed);
 };
 
-/** Syncs one folder. */
+/** Gleicht einen Ordner ab. */
 export const syncFolder = async ({
   importer,
   source,

@@ -85,8 +85,8 @@ export const createFetcher = ({
   };
 
   /**
-   * One run: "login-failed" when the provider refused the password, "quota" when it stopped at
-   * Stalwart's upload quota (the rest follows in the next runs).
+   * Ein Lauf: "login-failed", wenn der Anbieter das Passwort abgelehnt hat, "quota", wenn er an
+   * Stalwarts Upload-Grenze angehalten hat (der Rest folgt in den nächsten Läufen).
    */
   const fetchOne = async (account: ExternalAccount): Promise<"login-failed" | "quota" | null> => {
     const opened = await openImap(

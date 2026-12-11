@@ -671,14 +671,23 @@ categories, with the color from `masterCategories` (for this the app additionall
 new mailbox, it is created. Not from Outlook files (PST): `readpst` writes out categories
 only for contacts and events, not for mails.
 
-**Stalwart's upload quota**: Stalwart keeps uploaded mails for an hour and allows 1000 of them or
-50 MB per account at a time (`x:Jmap` `maxUploadCount`, `uploadQuota`, `uploadTtl`;
-`crates/jmap/src/blob/upload.rs`). A big first run reaches it after some batches; Kontext imports
-only the mails Stalwart took and stops there (`server/migration/upload-quota.ts`), instead of
-failing the whole batch. A migration via IMAP or from Microsoft 365 saves where it is and goes on
-in the next runs, an Outlook file is started again (mails already there are skipped); a note says
-so. Raising the two limits and reloading the settings (`ReloadSettings`, or restarting Stalwart)
-lets such a run go through in one go.
+**Stalwart's upload quota**: Stalwart counts uploads per account in fixed windows of `uploadTtl`
+(one hour by default) and takes 1000 files or 50 MB per window (`x:Jmap` `maxUploadCount`,
+`uploadQuota`; defaults in `crates/registry/src/schema/structs_impl.rs`, enforced in
+`crates/jmap/src/blob/upload.rs`). Refused uploads count too, so there is room again in the next
+window, at the latest after an hour. A big first run reaches the quota after some batches; Kontext
+imports the mails Stalwart took and stops there instead of failing the whole batch
+(`server/migration/importer.ts`, `folder-sync.ts`, `upload-quota.ts`), also for a large mail
+uploaded on its own (HTTP 429). A note says so, and:
+
+- a migration via IMAP goes on in the next runs from the mail where it stopped;
+- one from Microsoft 365 reads the interrupted folder again in the next run (mails already there
+  are skipped), contacts and events follow;
+- an Outlook file import ends as failed and must be started again (mails already there are
+  skipped).
+
+Raising `maxUploadCount` and `uploadQuota` and reloading the settings (`ReloadSettings`, or
+restarting Stalwart) lets such a run go through in one go.
 
 ### Connect a mailbox via IMAP (Gmail, GMX, WEB.DE, Telekom, IONOS, STRATO, your own server) { #postfach-verbinden-per-imap-gmail-gmx-webde-telekom-ionos-strato-eigener-server }
 

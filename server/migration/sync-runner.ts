@@ -80,7 +80,7 @@ export const createSyncRunner = ({
           },
         });
         sync.state[folder.path] = synced.state;
-        // Stalwart's upload quota: the rest in the next run, from where this one stopped.
+        // Stalwarts Upload-Grenze: der Rest im nächsten Lauf, ab der Stelle des Stopps.
         if (synced.stopped) return "quota";
       }
       return null;

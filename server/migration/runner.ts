@@ -21,7 +21,7 @@ const BATCH = 25;
 // and does not say so in the session; more ends the import with "exceeds the maximum".
 const PARSE_BATCH = 10;
 
-/** A file import does not resume: it is started again, mails already there are skipped. */
+/** Ein Datei-Import macht nicht mittendrin weiter: Er wird neu gestartet, vorhandene Mails übersprungen. */
 const IMPORT_QUOTA_NOTICE = uploadQuotaNotice(
   "Den Import bitte danach erneut starten; schon übernommene Mails werden übersprungen.",
 );

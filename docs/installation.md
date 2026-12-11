@@ -539,6 +539,13 @@ A large migration takes several hours, with Gmail several days because of its da
 Microsoft 365, Graph throttles when there are many requests; the
 progress is shown on the same page, even after a restart.
 
+Stalwart also takes only so many uploaded mails per account and hour (1000 or 50 MB by default).
+A large first run stops there with a note: a migration via IMAP or from Microsoft 365 goes on by
+itself in a later run, an Outlook file import has to be started again (mails already there are
+skipped). To bring a large mailbox over in one go, raise `maxUploadCount` and `uploadQuota` in
+Stalwart's JMAP settings and reload the settings (or restart Stalwart).
+[More](architecture.md#umzug)
+
 ### If someone loses their phone with the authenticator app { #wenn-jemand-sein-handy-mit-der-authenticator-app-verliert }
 
 Employees turn on sign-in with a code themselves under *Settings → Password and security*.
