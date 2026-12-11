@@ -113,15 +113,16 @@ type ClientOptions = {
 /** Up to `length` bytes from the start of a response's body; the rest is not read. */
 const readHead = async (response: Response, length: number): Promise<Uint8Array> => {
   const head = new Uint8Array(length);
-  let filled = 0;
   const reader = response.body?.getReader();
-  while (reader && filled < length) {
+  const fill = async (filled: number): Promise<number> => {
+    if (!reader || filled >= length) return filled;
     const { done, value } = await reader.read();
-    if (done) break;
+    if (done) return filled;
     const take = value.subarray(0, length - filled);
     head.set(take, filled);
-    filled += take.length;
-  }
+    return fill(filled + take.length);
+  };
+  const filled = await fill(0);
   await reader?.cancel();
   return head.subarray(0, filled);
 };

@@ -50,8 +50,8 @@ const WHITESPACE = new Set([0x09, 0x0a, 0x0c, 0x0d, 0x20]);
 const TAG_END = new Set([0x20, 0x3e]);
 
 const isHtml = (bytes: Uint8Array) => {
-  let at = 0;
-  while (at < bytes.length && WHITESPACE.has(bytes[at]!)) at++;
+  const first = bytes.findIndex((byte) => !WHITESPACE.has(byte));
+  const at = first === -1 ? bytes.length : first;
   const upper = (from: number, length: number) =>
     String.fromCharCode(...bytes.subarray(from, from + length)).toUpperCase();
   return HTML_TAGS.some(
@@ -68,10 +68,8 @@ export const dangerousContent = (bytes: Uint8Array): "program" | "webpage" | nul
 /** "%PDF-" (ISO 32000-1 §7.5.2), anywhere in the first 1024 bytes as Acrobat accepts it
  * (PDF Reference 1.7, Appendix H, note 13). */
 const isPdf = (bytes: Uint8Array) => {
-  for (let at = 0; at + 5 <= Math.min(bytes.length, HEAD_LENGTH); at++) {
-    if (startsWith(bytes, at, "%PDF-")) return true;
-  }
-  return false;
+  const starts = Math.max(0, Math.min(bytes.length, HEAD_LENGTH) - 4);
+  return Array.from({ length: starts }, (_, at) => at).some((at) => startsWith(bytes, at, "%PDF-"));
 };
 
 /** A local file header, "PK\3\4" (APPNOTE.TXT 4.3.7); DOCX, XLSX and PPTX are ZIP files. */
