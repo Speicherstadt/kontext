@@ -362,6 +362,9 @@ IMAP and SMTP.
   [More](architecture.md#prufung-des-absenders)
 
   ![Warning above a mail from “Jonas Weber” at a private address, “Name mismatch” in red in the list](screenshots/colleague-name.png)
+- **Reply button under a warning:** under any of these warnings, the “Reply to …” button below the mail names
+  the address the reply really goes to (the reply address, if there is one) in red instead of a name; without a
+  warning it names whom the reply goes to by first name.
 - **“First contact”:** the first mail from an address the mailbox has never exchanged mail with
   carries this neutral label beside the sender, in the list and when reading; hovering says “No
   mails with this address so far”. New customers stand out, and so do fraudsters writing from a
@@ -387,10 +390,13 @@ IMAP and SMTP.
   a rule “Blocked: …” at the very top of the [rules](#ordnen-und-finden); deleting it there
   lifts the block. Colleagues and your own domains are not offered.
 - **Where a link leads:** pointing at a web link or reaching it with the keyboard shows its target at
-  the bottom, the domain highlighted. Where that line would cover the link and there is room beside
-  it, the line moves to the mail's right edge; a link reached with Tab scrolls so that it stays
-  above the line. A link whose text is a web address on another domain
-  (`news.firma.de` and `shop.firma.de` count as one, as do `www.firma.co.uk` and `login.firma.co.uk`:
+  the bottom, the domain highlighted. Where that line would cover the link, it moves to the mail's
+  right edge or, if there is no room there, shortens to the space before the link, also while the
+  mail scrolls. A link that wraps counts only with its parts at the line's height, so the line can
+  also sit between them. With too little room anywhere, as beside a wide button, a link under the
+  pointer stays partly covered; a link reached with Tab scrolls so that it stays above the line. A
+  link whose text is a web address on another
+  domain (`news.firma.de` and `shop.firma.de` count as one, as do `www.firma.co.uk` and `login.firma.co.uk`:
   the domain is the last two labels, three after `co`, `com`, `org` and the like, and three under
   endings where anyone gets their own address: `github.io`, `pages.dev`, `workers.dev`, `web.app`,
   `firebaseapp.com`, `netlify.app`, `vercel.app`, `herokuapp.com`, `blogspot.com`,
@@ -415,8 +421,10 @@ IMAP and SMTP.
   Kontext's menu instead of the browser's, the same for every web link: the real domain on top,
   “Open link” (a suspicious one asks first, as above) and “Copy link”, which copies the real
   target, not the text. Shift+right-click still shows the browser's own menu, as everywhere in
-  Kontext, and there “Open link in new tab” opens without asking; a long press with a finger (phone,
-  tablet) stays with the system.
+  Kontext, and there “Open link in new tab” opens without asking. A long press with a finger (phone,
+  tablet) keeps the system's menu on an ordinary link and opens none on a suspicious one; a tap asks
+  as above. Links without a web target (`mailto:` and the like) keep the browser's menu: they are
+  never suspicious.
 - **Risky attachments** in mails from outside carry a red line on their card with the reason: a program
   file (`.exe`, `.js`, `.lnk` …), Office with macros (`.docm`, `.xlsm`, `.pptm`, and, beyond what Stalwart flags, templates, add-ins and slide shows such as `.dotm`, `.xlam` or `.ppsm`), an HTML file, a disk
   image (`.iso`), a program with a disguised extension (`rechnung.pdf.exe`), a misleading file name

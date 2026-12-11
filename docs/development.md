@@ -152,7 +152,7 @@ shared mailboxes info@ and rechnung@, folders, mails with attachments, an HTML n
 images from the internet, a test mail full of XSS tricks, an inquiry from a new sender that looks
 as if it came in from the internet (`fromOutside`: `Authentication-Results` on top, as Stalwart
 writes them; the other mails are imported without them), contacts with the groups “Lieferanten” (suppliers)
-and “Team” (three with a birthday in the coming weeks), events in the current week, a weekly team meeting and open invitations. Anna has
+and “Team” (three with a birthday in the coming weeks), events from yesterday to four days ahead, a weekly team meeting and open invitations. Anna has
 her own event today from 1:30 to 3 pm so that the screenshot shows a
 busy colleague at any time of day: Stalwart sends no invitation for an event that is already over at seed time.
 The script is idempotent – it only adds what is missing.
@@ -229,7 +229,7 @@ over. You sign in with one click as Jonas, Anna, Sandra or Max.
 |                 | Command               |                                                                                                             |
 | --------------- | --------------------- | ----------------------------------------------------------------------------------------------------------- |
 | Types           | `bun run typecheck`   | TypeScript strict                                                                                           |
-| Format and lint | `bun run lint`        | Biome and `checks` ([firsttris/workflows](https://github.com/firsttris/workflows#checks)): files up to 400 lines, every page in `e2e/accessibility.spec.ts`, texts in both languages, all used, none in the code, no import cycles between modules; existing deviations are recorded in `.checks/` (`checks <prüfung> --init`, `--clean`) |
+| Format and lint | `bun run lint`        | Biome and `checks` ([firsttris/workflows](https://github.com/firsttris/workflows#checks)): files up to 400 lines, every page in `e2e/accessibility.spec.ts`, texts in both languages, all used, none in the code, no import cycles between modules, no `let` outside tests; existing deviations are recorded in `.checks/` (`checks <prüfung> --init`, `--clean`) |
 | Unit            | `bun run test`        | Vitest, for everything in `src/lib/` and the protocol helpers                                               |
 | Components      | `bun run test`        | Vitest with Testing Library for UI building blocks without a server (recipient field, keyboard shortcuts)   |
 | Integration     | `bun run e2e`         | `e2e/integration.spec.ts`: JMAP functions, IMAP (shared mailboxes), CalDAV and CardDAV against Stalwart     |
@@ -243,8 +243,9 @@ over. You sign in with one click as Jonas, Anna, Sandra or Max.
 
 Before the first `bun run e2e` (or `bun run screenshots`), download Playwright's Chromium once:
 `bunx playwright install chromium`. If you already have a Chromium, point to it instead with
-`PW_CHROMIUM_PATH=/pfad/zu/chromium` (`playwright.config.ts`). In CI the tests run in the
-official Playwright image, which includes the browser.
+`PW_CHROMIUM_PATH=/pfad/zu/chromium` (`playwright.config.ts`); a full Chromium works too, started
+without its print preview, which would otherwise hold the keyboard for a moment after printing. In
+CI the tests run in the official Playwright image, which includes the browser.
 
 `bun run check` does types, lint, unit and component tests and the build. `bun run e2e` builds
 the app first (`bun run build`: `vite build`, then Brotli and gzip in advance, `dev/precompress.ts`), because the PWA tests need the service worker, which only exists in the build;
@@ -268,6 +269,17 @@ behind. Therefore:
   moving seed mails – other tests count on them.
 - **A test starts clean.** What an earlier attempt may have created (own key,
   certificate, folder in the “old provider”), it clears away at the start via the API.
+- **The seed's day, not the clock's.** The seed places its events relative to the day it runs
+  in Berlin; a test that runs after midnight is a day later. A test that looks for a seeded event
+  takes the day from `seedDay()` (`e2e/seed-day.ts`), not from `new Date()`, and opens the view
+  on it (`?date=`) or, where the view takes its day from the clock, sets the browser's clock to
+  it with `atSeedDay(page)`.
+- **Berlin days from one file.** In CI the runner runs in UTC (locally in the machine's time zone),
+  the browser and the test data in Berlin.
+  A test that needs a day or a time in Berlin takes it from `e2e/berlin.ts` (`berlinDay(1)` for
+  tomorrow, `addDays()`, `inBerlin()`, `berlinClock()`) instead of formatting its own: days there
+  are calendar days, right across midnight, the turn of the year and the changes of the clocks
+  (`e2e/berlin.spec.ts`).
 - **Wait for states, not for time.** For background work (Autocrypt, sync,
   delivery) use `expect.poll` on the API instead of fixed pauses; `waitForTimeout` only to show
   that *nothing* happens within a time.

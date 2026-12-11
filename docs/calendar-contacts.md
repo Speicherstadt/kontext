@@ -172,6 +172,14 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
 
 - **Documents on the event:** attach a file from [Documents](documents.md); the invitees
   may open it.
+- **Right-click on an appointment** in the day, week, month or list opens its menu, also with the
+  context-menu key or Shift+F10: what the event itself offers, under the same conditions – open,
+  edit, duplicate, answer an invitation (the answer given has a checkmark), task for the
+  appointment and delete. Deleting asks no question, as on the event; for an event of a series
+  “Delete” leads to “Delete this event only”, “Delete this and all following” (not on the first
+  date) and “Delete series”.
+  A colleague's private event only offers “Open”; birthdays have no menu. Shift+right-click shows
+  the browser's own menu; on the phone a long press opens no menu.
 - **On the phone:** day view with week bar, month and list.
 
 ## Contacts { #kontakte }

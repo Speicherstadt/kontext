@@ -1115,7 +1115,8 @@ or order.
   Stalwart, which does not know it. Revoking deletes the session along with the tokens; the check runs on
   every request, so a revoked password fails immediately. A wrong or revoked one goes
   to Stalwart like any other password and counts toward the failed attempts.
-- **Quick entry** (`src/lib/tasks.ts`): a last word “heute” (today), “morgen” (tomorrow), “übermorgen” (the day after tomorrow), a
+- **Quick entry** (`src/lib/tasks.ts`): a shortcut `!hoch`, `!mittel` or `!niedrig` anywhere sets the priority and
+  is removed from the title. A last word “heute” (today), “morgen” (tomorrow), “übermorgen” (the day after tomorrow), a
   weekday or a date like “30.10.” becomes the due date. A date that does not exist (“31.4.”,
   “29.2.” outside a leap year) stays part of the title; the server only accepts
   real calendar days as due dates.
@@ -1249,8 +1250,12 @@ principal ID); the app fetches the names via the principals, as with tasks.
   confidential channel the recording is encrypted like any file.
 - **Cards:** mails, tasks and contacts are attached to a message as a card (`chat_cards`).
   The card records what it is about (subject, sender, time; title; name, company) – only
-  someone who may see the mail, task or contact anyway can open it. Everyone else sees
-  “Belongs to …; can only be opened there”; nothing is copied. A task card shows its
+  someone who may see the mail, task or contact anyway can open it. Everyone else sees that
+  snapshot with a lock, a dashed frame and “No access · belongs to …”, so the card cannot be
+  mistaken for one they can open; nothing is copied. “No access” only shows when the account is
+  not one of the person's own: while the lists load, and for an own task or contact the list no
+  longer has (done long ago, deleted), the card stays plain. The “Discuss” dialog says that
+  everyone who reads the message sees the subject, sender and time. A task card shows its
   current status.
 - **Mail as a copy:** when discussing an open mail, it can be shared with “Share as a copy”:
   the app uploads sender, recipients, date and text as a file (type
