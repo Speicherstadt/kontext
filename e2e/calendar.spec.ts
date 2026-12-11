@@ -10,6 +10,7 @@ import {
   shownDate,
   unique,
 } from "./helpers";
+import { atSeedDay, seedDay } from "./seed-day";
 
 const CALENDARS = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:calendars"];
 
@@ -94,10 +95,11 @@ const tomorrow = () => day(1);
 test.describe("Kalender", () => {
   test("zeigt die Woche mit den Terminen", async ({ page }) => {
     await login(page);
+    await atSeedDay(page);
     await page.getByRole("link", { name: "Kalender" }).first().click();
     await expect(page.getByText(/KW \d+/)).toBeVisible();
     await expect(
-      page.locator(`[data-day="${today()}"]`).getByText("Baubesprechung Hoffmann"),
+      page.locator(`[data-day="${await seedDay()}"]`).getByText("Baubesprechung Hoffmann"),
     ).toBeVisible();
   });
 
@@ -422,13 +424,15 @@ test.describe("Kalender", () => {
   });
 
   test("zeigt den Monat", async ({ page }) => {
+    const day = await seedDay();
     await login(page);
+    await atSeedDay(page);
     await page.goto("/calendar");
     await page.getByRole("link", { name: "Monat" }).click();
     await expect(
-      page.locator(`[data-month-day="${today()}"]`).getByText("Baubesprechung Hoffmann"),
+      page.locator(`[data-month-day="${day}"]`).getByText("Baubesprechung Hoffmann"),
     ).toBeVisible();
-    await page.getByRole("link", { name: today(), exact: true }).click();
+    await page.getByRole("link", { name: day, exact: true }).click();
     await expect(page.getByRole("link", { name: "Tag", exact: true })).toHaveAttribute(
       "aria-current",
       "page",
@@ -735,6 +739,7 @@ test.describe("Termine aus Datei", () => {
 test.describe("Kalender am Handy @phone", () => {
   test("Tagesansicht mit Wochenleiste und neuem Termin", async ({ page }) => {
     await login(page);
+    await atSeedDay(page);
     await page.getByRole("link", { name: "Kalender" }).click();
     await expect(page.getByRole("navigation", { name: "Woche" })).toBeVisible();
     await expect(page.getByText("Baubesprechung Hoffmann")).toBeVisible();
@@ -854,6 +859,7 @@ test.describe("Kalender am Handy @phone", () => {
 
   test("Liste der nächsten Termine", async ({ page }) => {
     await login(page);
+    await atSeedDay(page);
     await page.goto("/calendar");
     await page.getByRole("link", { name: "Liste" }).click();
     await expect(

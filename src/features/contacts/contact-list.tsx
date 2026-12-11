@@ -1,6 +1,7 @@
 /** The list of the contacts column: groups first, then the contacts by letter. */
 import { Link } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
+import type { ReactNode } from "react";
 import { Tooltip } from "@/components/ui/tooltip";
 import { type Contact, contactKey } from "@/contacts-core/queries";
 import { byLetter } from "@/lib/contact-selection";
@@ -22,6 +23,8 @@ type Props = {
   onPick: (key: string, shift: boolean) => void;
   /** No boxes while a contact or group is edited: the editor's member boxes carry the names too. */
   pickable: boolean;
+  /** Das Rechtsklick-Menü einer Person; Gruppen und Zeilen beim Bearbeiten haben keins. */
+  menuFor?: (card: Contact) => ReactNode;
 };
 
 export const ContactList = ({
@@ -35,6 +38,7 @@ export const ContactList = ({
   picking,
   onPick,
   pickable,
+  menuFor,
 }: Props) => {
   const row = (card: Contact, group: boolean) => (
     <ContactRow
@@ -44,6 +48,7 @@ export const ContactList = ({
       ownAccount={ownAccount}
       book={book}
       group={group}
+      menu={group || !pickable ? undefined : menuFor?.(card)}
       picking={
         group || !pickable
           ? undefined

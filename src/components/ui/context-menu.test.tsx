@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { type ReactNode, useState } from "react";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { useShortcuts } from "../use-shortcuts";
-import { ContextMenu } from "./context-menu";
+import { ContextMenu, isMenuRequest, menuPlace } from "./context-menu";
 import { Dialog } from "./dialog";
 import { MenuItem } from "./menu";
 
@@ -407,5 +407,27 @@ describe("ContextMenu", () => {
 
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(dialog.contains(document.activeElement)).toBe(true);
+  });
+
+  it("places the menu of an element in a frame by the frame's corner", () => {
+    const link = document.createElement("a");
+    link.getBoundingClientRect = () => ({ left: 16, bottom: 60 }) as DOMRect;
+    const frame = { x: 300, y: 100 };
+    const click = new MouseEvent("contextmenu", { clientX: 30, clientY: 20, button: 2 });
+    const key = new MouseEvent("contextmenu", { clientX: 30, clientY: 20, button: -1 });
+
+    expect(menuPlace(click, link, frame)).toEqual({ x: 330, y: 120, fromKeyboard: false });
+    expect(menuPlace(key, link, frame)).toEqual({ x: 316, y: 160, fromKeyboard: true });
+  });
+
+  it("knows a request for its menu from one for the browser's or the system's", () => {
+    const event = (init: MouseEventInit, pointerType = "mouse") => {
+      const request = new MouseEvent("contextmenu", { cancelable: true, ...init });
+      Object.defineProperty(request, "pointerType", { value: pointerType });
+      return request;
+    };
+    expect(isMenuRequest(event({ button: 2 }))).toBe(true);
+    expect(isMenuRequest(event({ button: 2, shiftKey: true }))).toBe(false);
+    expect(isMenuRequest(event({}, "touch"))).toBe(false);
   });
 });

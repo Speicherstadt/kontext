@@ -13,6 +13,8 @@ const base64Lines = (data: string | Uint8Array): string =>
     .replace(/.{1,76}/g, "$&\r\n");
 
 export type MessageInput = {
+  /** Header lines above all others, as a receiving server writes them (`arrivalTrace`). */
+  trace?: string[];
   messageId: string;
   inReplyTo?: string;
   from: Address;
@@ -27,8 +29,21 @@ export type MessageInput = {
   attachment?: { name: string; type: string; content: string | Uint8Array };
 };
 
+/**
+ * What Stalwart puts on top of a mail that comes in from the internet, in its order: `Received`,
+ * then `Authentication-Results` (crates/smtp/src/inbound/data.rs); here with every check passed.
+ */
+export const arrivalTrace = (from: string, receiver: string, date: Date): string[] => {
+  const domain = from.split("@")[1];
+  return [
+    `Received: from mail.${domain} (mail.${domain} [192.0.2.25])\r\n\tby mx.${receiver} (Stalwart SMTP) with ESMTPS; ${date.toUTCString().replace("GMT", "+0000")}`,
+    `Authentication-Results: mx.${receiver}; dkim=pass header.d=${domain}; spf=pass smtp.mailfrom=${from}; dmarc=pass header.from=${domain}`,
+  ];
+};
+
 export const buildMessage = (input: MessageInput): string => {
   const headers = [
+    ...(input.trace ?? []),
     `Message-ID: <${input.messageId}>`,
     input.inReplyTo ? `In-Reply-To: <${input.inReplyTo}>` : "",
     `Date: ${input.date.toUTCString().replace("GMT", "+0000")}`,

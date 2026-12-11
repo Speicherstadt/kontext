@@ -3,14 +3,13 @@ import { Link } from "@tanstack/react-router";
 import { ChevronDown, ListChecks, Users } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
 import { useMediaQuery } from "@/components/use-media-query";
 import { useShortcuts } from "@/components/use-shortcuts";
 import { displayBody, isUnread } from "@/jmap/mail";
 import type { Mailbox } from "@/jmap/types";
 import { categoriesOn } from "@/lib/categories";
 import { isStatusPart } from "@/lib/dsn";
-import { displayName, firstName, formatAddressList, readingDate } from "@/lib/format";
+import { displayName, formatAddressList, readingDate } from "@/lib/format";
 import { mailboxNotice } from "@/lib/mail-accounts";
 import { isInlineInvitation } from "@/lib/mail-invitation";
 import { mailboxRights } from "@/lib/mailboxes";
@@ -20,6 +19,7 @@ import { mailSenderKey } from "@/lib/photo";
 import { signedOverEncrypted, smimeKind } from "@/lib/smime";
 import { tasksOfMail } from "@/lib/tasks";
 import { useEmailActions } from "@/mail-core/actions";
+import { useFirstContact } from "@/mail-core/first-contact";
 import { useShownSubject } from "@/mail-core/opened-mails";
 import { useOwnAddresses } from "@/mail-core/own-addresses";
 import { m } from "@/paraglide/messages";
@@ -38,6 +38,7 @@ import { Attachments } from "./attachments";
 import { EarlierMails, LaterMails } from "./conversation";
 import { DeliveryReportCard, DeliveryReportsReceived } from "./delivery-reports";
 import { ExternalMark } from "./external-mark";
+import { FirstContactMark } from "./first-contact-mark";
 import { InvitationBar } from "./invitation-bar";
 import { MailBody } from "./mail-body";
 import { MessageDetails, SenderWarnings } from "./message-details";
@@ -45,6 +46,7 @@ import { AddressedBadge } from "./message-row-parts";
 import { Toolbar, useCloseMail } from "./message-toolbar";
 import { useEmail, useMailAccounts } from "./queries";
 import { ReceiptRequest, ReceiptsReceived } from "./receipts";
+import { ReplyButtons } from "./reply-buttons";
 import { ScheduledNotice } from "./scheduled-notice";
 import { SenderPanel } from "./sender-panel";
 import { SpamAiNote } from "./spam-ai-note";
@@ -115,6 +117,7 @@ const SenderLine = ({
   toggleDetails,
 }: View & DetailsToggle) => {
   const photoOf = usePhotoOf();
+  const firstContact = useFirstContact(accountId, email);
   return (
     <div className="flex items-center gap-3">
       <Avatar
@@ -125,7 +128,8 @@ const SenderLine = ({
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="flex min-w-0 items-center gap-2">
           <span className="truncate font-medium">{displayName(email.from?.[0])}</span>
-          <ExternalMark address={email.from?.[0]?.email} />
+          <ExternalMark from={email.from?.[0]} />
+          {firstContact ? <FirstContactMark /> : null}
         </span>
         <span className="truncate text-[13px] text-muted">
           {email.from?.[0]?.email} → {formatAddressList(email.to)}
@@ -220,9 +224,20 @@ const MailContent = ({
   const smimeWrapped =
     smime === "encrypted" ||
     (smime === "signed" && !/multipart\/signed/i.test(email.contentType ?? ""));
-  if (pgp === "encrypted") return <EncryptedMail accountId={accountId} email={email} />;
+  // Stalwart writes Authentication-Results only for mail from the internet (sender-check.ts), on
+  // the outside, also of a mail it encrypts at rest; headers inside count not.
+  const fromOutside = Boolean(email.authenticationResults?.[0]);
+  if (pgp === "encrypted")
+    return <EncryptedMail accountId={accountId} email={email} fromOutside={fromOutside} />;
   if (smimeWrapped)
-    return <SmimeMail accountId={accountId} email={email} encrypted={smime === "encrypted"} />;
+    return (
+      <SmimeMail
+        accountId={accountId}
+        email={email}
+        encrypted={smime === "encrypted"}
+        fromOutside={fromOutside}
+      />
+    );
   return (
     <>
       {pgp === "signed" ? <SignedNote accountId={accountId} email={email} /> : null}
@@ -232,8 +247,7 @@ const MailContent = ({
         accountId={accountId}
         parts={attachments}
         subject={email.subject}
-        // Stalwart writes Authentication-Results only for mail from the internet (sender-check.ts).
-        fromOutside={Boolean(email.authenticationResults?.[0])}
+        fromOutside={fromOutside}
       />
     </>
   );
@@ -265,45 +279,6 @@ const MailNotices = ({ accountId, mailbox, email }: View) => (
   </>
 );
 
-/** Antworten, Allen antworten, Weiterleiten below the mail. */
-const ReplyButtons = ({ email }: { email: Detail }) => (
-  <div className="flex flex-wrap gap-2">
-    <Button
-      asChild
-      variant="outline"
-      className="h-10 basis-full justify-start rounded-[10px] font-normal text-muted sm:min-w-[200px] sm:flex-1 sm:basis-auto"
-      title={m.mail_reply()}
-      shortcut="reply"
-    >
-      <Link to="." search={(prev) => ({ ...prev, compose: "reply" })}>
-        {m.mail_reply_to({ name: firstName(email.from?.[0]) })}
-      </Link>
-    </Button>
-    <Button
-      asChild
-      variant="outline"
-      className="h-10 flex-1 rounded-[10px] sm:flex-none"
-      title={m.mail_reply_all()}
-      shortcut="replyAll"
-    >
-      <Link to="." search={(prev) => ({ ...prev, compose: "replyAll" })}>
-        {m.mail_reply_all()}
-      </Link>
-    </Button>
-    <Button
-      asChild
-      variant="outline"
-      className="h-10 flex-1 rounded-[10px] sm:flex-none"
-      title={m.mail_forward()}
-      shortcut="forward"
-    >
-      <Link to="." search={(prev) => ({ ...prev, compose: "forward" })}>
-        {m.mail_forward()}
-      </Link>
-    </Button>
-  </div>
-);
-
 export const MessageView = ({ accountId, mailbox, emailId }: Props) => {
   const { data: email, isPending } = useEmail(accountId, emailId);
   // Open for one mail; the next mail starts folded again.
@@ -332,16 +307,18 @@ export const MessageView = ({ accountId, mailbox, emailId }: Props) => {
       <div className="flex min-h-0 flex-1">
         {/*
           The column stays narrow enough to read (about 80 characters) and stands in the middle:
-          on a wide pane, left-aligned, it left an empty half beside it.
+          on a wide pane, left-aligned, it left an empty half beside it. scroll-pb: Wer mit Tab
+          einen Link erreicht, sieht ihn über der Statuszeile der Links (link-guard.tsx, über der
+          Safe Area), nicht darunter (WCAG 2.2, SC 2.4.11).
         */}
-        <article className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+        <article className="min-h-0 min-w-0 flex-1 scroll-pb-[calc(48px+env(safe-area-inset-bottom))] overflow-y-auto">
           <div className="mx-auto flex w-full max-w-[780px] flex-col gap-[18px] px-5 pt-5 pb-8 md:px-6 xl:px-8">
             <MailHeader {...view} showDetails={showDetails} toggleDetails={toggleDetails} />
             <MailNotices {...view} />
             {showDetails ? <MessageDetails email={email} attachments={attachments} /> : null}
             <MailContent accountId={accountId} email={email} attachments={attachments} />
             <LaterMails accountId={accountId} email={email} />
-            <ReplyButtons email={email} />
+            <ReplyButtons accountId={accountId} email={email} />
           </div>
         </article>
         {/* Only mounted when there is room (2xl), so smaller screens load nothing for it. */}

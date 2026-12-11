@@ -4,17 +4,22 @@ import {
   createAddressBook,
   createContact,
   deleteAddressBook,
-  deleteContact,
-  listAddressBooks,
-  listContacts,
   shareAddressBook,
 } from "../src/jmap/contacts";
+import { addContacts, jonasCards, named, removeCards } from "./contacts-helpers";
 import { addMail, choose, jmapAs, login, personalAccountId, unique } from "./helpers";
+import { atSeedDay, dayAfter, inBerlin, seedDay } from "./seed-day";
+
+/** Die Kontakte, wie Jonas sie am Tag der Testdaten sieht. */
+const contactsOnSeedDay = async (page: Page) => {
+  await login(page);
+  await atSeedDay(page);
+  await page.getByRole("link", { name: "Kontakte" }).first().click();
+};
 
 test.describe("Kontakte", () => {
   test.beforeEach(async ({ page }) => {
-    await login(page);
-    await page.getByRole("link", { name: "Kontakte" }).first().click();
+    await contactsOnSeedDay(page);
   });
 
   test("zeigt einen Kontakt mit Mails und Termin und schreibt ihm", async ({ page }) => {
@@ -68,6 +73,16 @@ test.describe("Kontakte", () => {
     await page.getByRole("link", { name: "Neue Mail" }).first().click();
     await page.getByRole("combobox", { name: "An" }).fill("kel");
     await expect(page.getByRole("option", { name: /Petra Keller/ })).toBeVisible();
+  });
+});
+
+test.describe("Kontakte nach Mitternacht", () => {
+  test("zeigt den Termin aus den Testdaten auch am Tag nach dem Seed", async ({ page }) => {
+    // Der Seed lief vor Mitternacht, der Test läuft um 0:01 Berliner Zeit (#452).
+    await page.clock.setFixedTime(inBerlin(dayAfter(await seedDay()), "00:01"));
+    await contactsOnSeedDay(page);
+    await page.getByRole("link", { name: /Markus Hoffmann/ }).click();
+    await expect(page.getByRole("link", { name: /Baubesprechung Hoffmann/ })).toBeVisible();
   });
 });
 
@@ -333,24 +348,6 @@ test.describe("Kontakte am Handy @phone", () => {
   });
 });
 
-/** Cards straight into Jonas' default address book, behind the UI's back. */
-const addContacts = async (cards: Record<string, unknown>[]) => {
-  const client = jmapAs("jonas");
-  const accountId = await personalAccountId("jonas");
-  const book = (await listAddressBooks(client, accountId)).find((b) => b.isDefault)!;
-  for (const card of cards) await createContact(client, accountId, book.id, card);
-};
-
-const named = (given: string, surname: string) => ({
-  name: {
-    components: [
-      { kind: "given", value: given },
-      { kind: "surname", value: surname },
-    ],
-    isOrdered: true,
-  },
-});
-
 test.describe("Weitere Kontakte", () => {
   test("zeigt, mit wem man Mails hatte, und nimmt ihn in die Kontakte auf", async ({ page }) => {
     const id = Date.now().toString(36);
@@ -446,21 +443,6 @@ test.describe("Zusammenführen und korrigieren", () => {
     await expect(udo).toHaveCount(0);
   });
 });
-
-/** The cards of Jonas' default address book, as the server has them. */
-const jonasCards = async () => {
-  const client = jmapAs("jonas");
-  const accountId = await personalAccountId("jonas");
-  const book = (await listAddressBooks(client, accountId)).find((b) => b.isDefault)!;
-  return { client, accountId, cards: await listContacts(client, accountId, book.id) };
-};
-
-/** Takes away what a test left behind, so parallel tests see the seed's contacts. */
-const removeCards = async (match: string) => {
-  const { client, accountId, cards } = await jonasCards();
-  for (const card of cards.filter((c) => JSON.stringify(c.name).includes(match)))
-    await deleteContact(client, accountId, card.id);
-};
 
 test.describe("Mehrere Kontakte", () => {
   test("wählt drei, nimmt sie in eine Gruppe, exportiert und löscht sie", async ({ page }) => {

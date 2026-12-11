@@ -149,7 +149,9 @@ applies the migrations on start.
 
 `bun run seed` (or `--seed`) creates the company “Weber Haustechnik”: four employees, the
 shared mailboxes info@ and rechnung@, folders, mails with attachments, an HTML newsletter with
-images from the internet, a test mail full of XSS tricks, contacts with the groups “Lieferanten” (suppliers)
+images from the internet, a test mail full of XSS tricks, an inquiry from a new sender that looks
+as if it came in from the internet (`fromOutside`: `Authentication-Results` on top, as Stalwart
+writes them; the other mails are imported without them), contacts with the groups “Lieferanten” (suppliers)
 and “Team” (three with a birthday in the coming weeks), events in the current week, a weekly team meeting and open invitations. Anna has
 her own event today from 1:30 to 3 pm so that the screenshot shows a
 busy colleague at any time of day: Stalwart sends no invitation for an event that is already over at seed time.
@@ -266,6 +268,11 @@ behind. Therefore:
   moving seed mails – other tests count on them.
 - **A test starts clean.** What an earlier attempt may have created (own key,
   certificate, folder in the “old provider”), it clears away at the start via the API.
+- **The seed's day, not the clock's.** The seed places its events relative to the day it runs
+  in Berlin; a test that runs after midnight is a day later. A test that looks for a seeded event
+  takes the day from `seedDay()` (`e2e/seed-day.ts`), not from `new Date()`, and opens the view
+  on it (`?date=`) or, where the view takes its day from the clock, sets the browser's clock to
+  it with `atSeedDay(page)`.
 - **Wait for states, not for time.** For background work (Autocrypt, sync,
   delivery) use `expect.poll` on the API instead of fixed pauses; `waitForTimeout` only to show
   that *nothing* happens within a time.
