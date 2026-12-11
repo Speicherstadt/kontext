@@ -173,6 +173,7 @@
 1 src/features/mail/link-guard.tsx let fingerPressed
 1 src/features/mail/link-guard.tsx let request
 1 src/features/mail/link-guard.tsx let shown
+1 src/features/mail/link-status.tsx let from
 1 src/features/mail/sort-setting.ts let current
 1 src/features/mail/use-encrypted-send.tsx let held
 1 src/features/pgp/queries.ts let unlocked
