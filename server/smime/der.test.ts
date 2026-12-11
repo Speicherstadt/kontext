@@ -142,7 +142,7 @@ describe("DER lesen: Inhalt und Kinder", () => {
 });
 
 // Bekannte Kodierungen: sha256WithRSAEncryption (RFC 4055), ecdsa-with-SHA256 (RFC 5758),
-// keyUsage (RFC 5280 §4.2.1.3), SHA-1 (RFC 3279), das Beispiel aus X.690 §8.19.5 ({2 100 3}).
+// keyUsage (RFC 5280 §4.2.1.3), SHA-1 (RFC 3279), dazu ein erdachter mit 128, 0 und 16384.
 const OIDS: [string, number[]][] = [
   ["1.2.840.113549.1.1.11", [0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x0b]],
   ["1.2.840.10045.4.3.2", [0x2a, 0x86, 0x48, 0xce, 0x3d, 0x04, 0x03, 0x02]],

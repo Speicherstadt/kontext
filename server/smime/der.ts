@@ -56,8 +56,10 @@ export const children = (node: Node): Node[] => {
 export const inner = (node: Node): Node => read(node.bytes, node.contentStart);
 
 /**
- * X.690 §8.19: Das erste Oktett trägt die ersten zwei Teile, jeder weitere Teil steht zur Basis 128
- * in Oktetten, von denen nur das letzte das hohe Bit nicht hat.
+ * X.690 §8.19: Der erste Subidentifier trägt die ersten zwei Teile (X * 40 + Y, §8.19.4), jeder
+ * weitere Teil steht zur Basis 128 in Oktetten, von denen nur das letzte das hohe Bit nicht hat.
+ * Den ersten nimmt Kontext als ein Oktett, lesend wie schreibend: Das trifft alle OIDs unter 0 und
+ * 1 und unter 2 bis 2.47; darüber (wie im Beispiel {2 100 3} der Norm) wäre er länger.
  */
 export const oidOf = (node: Node): string => {
   const bytes = content(node);
