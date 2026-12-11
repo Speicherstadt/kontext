@@ -29,6 +29,20 @@ const riff = (...chunks: number[][]) => {
   return new Uint8Array([...ascii("RIFF"), ...u32(4 + body.length), ...ascii("WAVE"), ...body]);
 };
 
+/**
+ * CPU-Zeit eines Aufrufs, die kleinste aus drei Läufen: Anders als die Wanduhr zählt sie andere
+ * Prozesse auf der CI nicht mit, und das Minimum glättet Pausen für GC und JIT.
+ */
+const cpuTime = (run: () => unknown): number =>
+  Math.min(
+    ...Array.from({ length: 3 }, () => {
+      const started = process.cpuUsage();
+      run();
+      const { user, system } = process.cpuUsage(started);
+      return user + system;
+    }),
+  );
+
 describe("WAV for the telephone", () => {
   it("reads back what it encodes", () => {
     const wav = encodeWav(new Int16Array(8000 * 3));
@@ -67,13 +81,19 @@ describe("WAV for the telephone", () => {
   it("reads a recording of an hour from its chunk heads, without walking through its data", () => {
     // Eine Stunde Telefon-Audio: 8000 Samples je Sekunde zu zwei Bytes, knapp 58 MB.
     const length = 8000 * 2 * 3600;
-    const wav = new Uint8Array(44 + length);
-    wav.set(encodeWav(new Int16Array(0)));
-    new DataView(wav.buffer).setUint32(40, length, true);
-    const started = performance.now();
-    expect(wavInfo(wav)?.seconds).toBe(3600);
-    // Zwei Chunks bis "data": auf main weit unter einer Millisekunde, gleich wie groß die Datei ist.
-    expect(performance.now() - started).toBeLessThan(10);
+    const hour = new Uint8Array(44 + length);
+    hour.set(encodeWav(new Int16Array(0)));
+    new DataView(hour.buffer).setUint32(40, length, true);
+    // Zum Vergleich 80 KB mit zehntausend leeren Chunks vor "fmt " und "data".
+    const heads = riff(
+      ...Array.from({ length: 10_000 }, () => chunk("JUNK", [])),
+      chunk("fmt ", fmt(1)),
+      chunk("data", []),
+    );
+    expect(wavInfo(heads)?.seconds).toBe(0);
+    expect(wavInfo(hour)?.seconds).toBe(3600);
+    // Zwei Köpfe bis "data" kosten weniger als zehntausend, gleich wie groß die Datei dahinter ist.
+    expect(cpuTime(() => wavInfo(hour))).toBeLessThan(cpuTime(() => wavInfo(heads)));
   });
 
   it("walks through a million empty chunks before fmt and data without running out of stack", () => {
