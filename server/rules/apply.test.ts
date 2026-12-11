@@ -76,7 +76,10 @@ describe("patchFor", () => {
 });
 
 describe("applyToInbox", () => {
-  /** An inbox of `count` mails; every third is a delivery note. Stalwart refuses to change e4. */
+  /**
+   * Ein Posteingang mit `count` Mails; jede dritte ist ein Lieferschein. Stalwart lehnt die
+   * Änderung an e4 ab.
+   */
   const account = (
     count: number,
     boxes = [
@@ -112,7 +115,7 @@ describe("applyToInbox", () => {
 
   it("goes through the inbox a hundred mails at a time and counts what Stalwart changed", async () => {
     const { request, asked } = account(250);
-    // e1, e4, … e250 match: 34 + 33 + 17 mails in the three pages, e4 is refused.
+    // e1, e4, … e250 passen: 34 + 33 + 17 Mails auf den drei Seiten, e4 wird abgelehnt.
     expect(await applyToInbox(request, "a", [rule()])).toBe(83);
     expect(sizes(asked, "Email/get", "ids")).toEqual([100, 100, 50]);
     expect(sizes(asked, "Email/set", "update")).toEqual([34, 33, 17]);
@@ -153,7 +156,7 @@ describe("applyToInbox", () => {
       const list = (args.ids as string[]).map((one) => ({ ...mail, id: one, subject: "Hallo" }));
       return [[method, { list }, id]];
     };
-    // e1, e4, … e100 match: 34 mails, e4 is refused.
+    // e1, e4, … e100 passen: 34 Mails, e4 wird abgelehnt.
     expect(await applyToInbox(quietAfter100, "a", [rule()])).toBe(33);
     expect(sizes(asked, "Email/set", "update")).toEqual([34]);
   });

@@ -110,7 +110,7 @@ const todoFields = (todo: IncomingTodo) => ({
   priority: todo.priority,
 });
 
-/** The task as it is stored in the end: done in the client, a repeating one comes again here as in Kontext. */
+/** Was am Ende gespeichert ist: im Client erledigt, kommt eine wiederkehrende Aufgabe wieder. */
 const repeated = async (
   store: TaskStore,
   today: string,

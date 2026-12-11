@@ -60,7 +60,8 @@ describe("createSubscribedCalendars in pages of 250", () => {
       ["destroy 250"],
       ["destroy 1"],
     ]);
-    // The keys start anew on every page; the event keeps its uid and gets the calendar.
+    // Die Schlüssel beginnen auf jeder Seite neu; der Termin behält seine uid und bekommt den
+    // Kalender.
     expect((asked[1]![1].create as Record<string, unknown>).e0).toEqual({
       "@type": "Event",
       title: "Termin 250",

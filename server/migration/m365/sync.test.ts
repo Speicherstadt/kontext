@@ -6,7 +6,7 @@ import { runM365 } from "./sync";
 
 type Message = { id: string; size: number; internetMessageId?: string; "@removed"?: object };
 
-/** A mailbox with one folder "Projekte" and these messages; `mime` gives `size` bytes. */
+/** Ein Postfach mit einem Ordner "Projekte" und diesen Nachrichten; `mime` liefert `size` Bytes. */
 const mailbox = (messages: Message[]) => {
   const fetched: string[] = [];
   const log: string[] = [];
@@ -47,7 +47,7 @@ const mailbox = (messages: Message[]) => {
     importMails: async (_account: string, mails: MailToImport[]) => {
       batches.push([...mails]);
       log.push(`import ${mails.length}`);
-      // One mail of every batch of three is refused.
+      // Aus jedem Stapel von drei Mails wird eine abgelehnt.
       const imported = mails.length === 3 ? 2 : mails.length;
       return { imported, failed: [], ids: [] };
     },
@@ -87,7 +87,7 @@ describe("runM365, the mails of a folder", () => {
       raw: new Uint8Array(10),
       mailboxId: "box",
       keywords: { $seen: true },
-      // Outlook's preset 7 is blue; a category without a master entry has no colour.
+      // Outlooks preset 7 ist blau; eine Kategorie ohne Eintrag in der Hauptliste hat keine Farbe.
       categories: [
         { name: "kunde", color: "blue" },
         { name: "Neu", color: undefined },
@@ -104,7 +104,7 @@ describe("runM365, the mails of a folder", () => {
     await run();
     expect(batches.map((batch) => batch.length)).toEqual([25, 25, 3]);
     expect(counts).toMatchObject({ imported: 52, failed: 1 });
-    // Three batches, the folder, the end of the run.
+    // Drei Stapel, der Ordner, das Ende des Laufs.
     expect(saves.count).toBe(5);
   });
 
@@ -141,7 +141,7 @@ describe("runM365, the mails of a folder", () => {
       "import 1",
       "import 1",
     ]);
-    // Three batches, the folder, the end of the run: an empty batch would save once more.
+    // Drei Stapel, der Ordner, das Ende des Laufs: ein leerer Stapel würde einmal mehr speichern.
     expect(saves.count).toBe(5);
   });
 });

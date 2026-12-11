@@ -31,7 +31,7 @@ export const folderResolver = (importer: Importer, accountId: string, existing: 
     known.push({ id, name, parentId: null, role });
     return id;
   };
-  /** The folder of that name under a parent, created when it is missing. */
+  /** Der Ordner dieses Namens unter einem Elternordner, angelegt, wenn er fehlt. */
   const below = async (parentId: string | null, name: string): Promise<string | null> => {
     const found = child(parentId, name);
     const id = found?.id ?? (await importer.createFolder(accountId, name, parentId));

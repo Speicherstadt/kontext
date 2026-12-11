@@ -132,7 +132,7 @@ describe("fetchCalendar", () => {
 describe("fetchCalendar at its limits", () => {
   const redirect = (to: string) => () =>
     new Response(null, { status: 302, headers: { location: to } });
-  /** A body that arrives in pieces, and whether the reader gave it up. */
+  /** Ein Körper, der in Stücken ankommt, und ob der Leser ihn aufgegeben hat. */
   const pieces = (sizes: number[]) => {
     const state = { cancelled: false, pulled: 0 };
     const body = new ReadableStream<Uint8Array>({

@@ -221,7 +221,7 @@ describe("tasks as VTODO", () => {
         "UID:x",
         "SUMMARY:A",
         "DUE:20261102T080000Z",
-        // Begun and never ended: the next BEGIN starts over.
+        // Begonnen und nie beendet: das nächste BEGIN fängt neu an.
         "BEGIN:VALARM",
         "TRIGGER:-PT1H",
         "BEGIN:VALARM",

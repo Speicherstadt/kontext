@@ -17,9 +17,9 @@ import type { Vacation } from "./filters";
 export const LEGACY_VACATION_SCRIPT = "vacation";
 
 /**
- * A Sieve quoted string from `start` (its opening quote): the text and where it ends. Ein
- * Backslash nimmt das nächste Zeichen mit, was es auch ist (RFC 5228 §2.4.2); das erste
- * Anführungszeichen ohne Backslash davor schließt. Stück für Stück statt mit einem einzigen
+ * Eine Sieve-Zeichenkette in Anführungszeichen ab `start` (dem öffnenden Zeichen): der Text und wo
+ * sie endet. Ein Backslash nimmt das nächste Zeichen mit, was es auch ist (RFC 5228 §2.4.2); das
+ * erste Anführungszeichen ohne Backslash davor schließt. Stück für Stück statt mit einem einzigen
  * Muster: eine Wiederholung über den ganzen Text bricht bei sehr langen Texten an der Grenze der
  * Regex-Maschine ab.
  */
@@ -33,7 +33,10 @@ const quoted = (script: string, start: number): { text: string; end: number } | 
   return null;
 };
 
-/** What follows `vacation :mime `: the subject, if the script has one, and where the text begins. */
+/**
+ * Was auf `vacation :mime ` folgt: der Betreff, falls das Skript einen hat, und wo der Text
+ * beginnt.
+ */
 const subjectAt = (
   script: string,
   position: number,

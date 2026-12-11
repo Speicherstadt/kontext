@@ -3,11 +3,14 @@ import { describe, expect, it, vi } from "vitest";
 import { createFailureLimit } from "../failures";
 import { createExternalRoutes, type ExternalDeps } from "./routes";
 
-/** The inbox of the one server that takes the login, and whether its connection was closed. */
+/**
+ * Der Posteingang des einen Servers, der die Anmeldung annimmt, und ob seine Verbindung geschlossen
+ * wurde.
+ */
 const inbox = vi.hoisted(() => ({ uids: [3, 9] as number[] | null, closed: 0 }));
 
-// Every other login is refused (the company's own Stalwart, a colleague's address, guessed
-// passwords).
+// Jede andere Anmeldung wird abgelehnt (der eigene Stalwart der Firma, die Adresse einer
+// Kollegin, geratene Passwörter).
 vi.mock("../migration/imap-source", () => ({
   openImap: vi.fn(async (endpoint: { host: string }) => {
     if (endpoint.host === "imap.gut.test") {

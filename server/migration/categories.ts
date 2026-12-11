@@ -69,7 +69,10 @@ export const imapCategories = (flags: Iterable<string>): SourceCategory[] =>
     return [{ name: flag }];
   });
 
-/** A category the account lacks: a keyword none has yet, and the first colour still free. */
+/**
+ * Eine Kategorie, die dem Konto fehlt: ein Schlüsselwort, das noch keine hat, und die erste freie
+ * Farbe.
+ */
 const newCategory = (
   categories: Category[],
   name: string,

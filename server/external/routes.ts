@@ -78,7 +78,9 @@ type Checked =
   | { problem: string; refused?: boolean }
   | { problem: null; inbox: { uidValidity: string; lastUid: number } | null };
 
-/** Where the inbox stands now; the connection is closed afterwards, also when that fails. */
+/**
+ * Wo der Posteingang jetzt steht; die Verbindung wird danach geschlossen, auch wenn das scheitert.
+ */
 const inboxState = async (
   source: ImapSource,
 ): Promise<{ uidValidity: string; lastUid: number }> => {

@@ -14,7 +14,7 @@ afterEach(async () => {
   for (const dir of dirs.splice(0)) await rm(dir, { recursive: true, force: true });
 });
 
-/** A move of a data file that readpst "opens" into these mails. */
+/** Ein Umzug einer Datendatei, die readpst in diese Mails "öffnet". */
 const move = async (files: File[]) => {
   const workDir = await mkdtemp(join(tmpdir(), "kontext-runner-"));
   dirs.push(workDir);
@@ -33,7 +33,7 @@ const move = async (files: File[]) => {
     createFolder: async () => "new",
     importMails: async (_account: string, mails: MailToImport[]) => {
       batches.push([...mails]);
-      // One mail of every batch of three is refused.
+      // Aus jedem Stapel von drei Mails wird eine abgelehnt.
       return { imported: mails.length === 3 ? 2 : mails.length, failed: [], ids: [] };
     },
   } as unknown as Importer;
@@ -72,7 +72,7 @@ describe("moving the mails of a data file", () => {
       status: "done",
       progress: { mails: { total: 4, imported: 2, skipped: 2, failed: 0 } },
     });
-    // The upload is gone once the move is done.
+    // Der Upload ist weg, sobald der Umzug fertig ist.
     await expect(stat(uploadFileOf(workDir, "j1"))).rejects.toThrow();
   });
 
@@ -117,7 +117,7 @@ describe("moving the mails of a data file", () => {
       [100],
       [INLINE_LIMIT + 2],
     ]);
-    // Started, counted, three batches, done: an empty batch would save once more.
+    // Gestartet, gezählt, drei Stapel, fertig: ein leerer Stapel würde einmal mehr speichern.
     expect(updates).toHaveLength(6);
   });
 });

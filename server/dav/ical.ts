@@ -18,8 +18,8 @@ import {
 export type Prop = { name: string; params: Record<string, string>; value: string };
 
 /**
- * Where the value begins: the index of the first colon outside of quotes, -1 without one
- * (RFC 5545 §3.2: ein Parameterwert in Anführungszeichen darf ":" enthalten). Stück für Stück
+ * Wo der Wert beginnt: die Stelle des ersten Doppelpunkts außerhalb von Anführungszeichen, -1 ohne
+ * einen (RFC 5545 §3.2: ein Parameterwert in Anführungszeichen darf ":" enthalten). Stück für Stück
  * statt mit einem einzigen Muster: eine Wiederholung über alle Parameter bricht bei sehr langen
  * Zeilen an der Grenze der Regex-Maschine ab.
  */
@@ -202,10 +202,10 @@ export type IncomingTodo = {
 };
 
 /**
- * The properties of the task itself and those of its first alarm. BEGIN:VALARM and END:VALARM
- * cut the lines into stretches: one after a BEGIN belongs to an alarm, every other to the task.
- * An alarm counts when its END follows; a BEGIN that meets another BEGIN or the end is dropped
- * with its lines.
+ * Die Eigenschaften der Aufgabe selbst und die ihrer ersten Erinnerung. BEGIN:VALARM und
+ * END:VALARM teilen die Zeilen in Abschnitte: einer nach einem BEGIN gehört zu einer Erinnerung,
+ * jeder andere zur Aufgabe. Eine Erinnerung zählt, wenn ihr END folgt; ein BEGIN, auf das ein
+ * weiteres BEGIN oder das Ende folgt, fällt samt seinen Zeilen weg.
  */
 const splitAlarms = (todo: Prop[]): { own: Prop[]; alarm: Prop[] | undefined } => {
   const marks = todo.flatMap((prop, index) =>

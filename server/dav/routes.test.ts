@@ -298,7 +298,8 @@ describe("CalDAV", () => {
 
   it("a repeating task done in a client comes again, as in Kontext", async () => {
     const { tasks, store: memory } = memoryTaskStore();
-    // As the database does, and the memory store does not: what was read stays as it was read.
+    // Wie die Datenbank und anders als der Speicher im Arbeitsspeicher: Gelesenes bleibt, wie es
+    // gelesen wurde.
     const store: typeof memory = {
       ...memory,
       davGet: async (board, name) => {
@@ -322,18 +323,18 @@ describe("CalDAV", () => {
 
     const done = await put(["STATUS:COMPLETED"]);
     expect(done.status).toBe(204);
-    // The finished one no longer repeats; the next is open, a week later.
+    // Die erledigte wiederholt sich nicht mehr; die nächste ist offen, eine Woche später.
     expect(tasks.map((task) => [task.status, task.dueDate, task.repeat])).toEqual([
       ["done", "2026-10-30", null],
       ["open", "2026-11-06", "weekly"],
     ]);
-    // The ETag is that of the task as it is stored in the end.
+    // Das ETag ist das der Aufgabe, wie sie am Ende gespeichert ist.
     const got = await dav.request("/tasks/jonas/zaehler.ics", {
       headers: { authorization: "Basic good" },
     });
     expect(done.headers.get("etag")).toBe(got.headers.get("etag"));
 
-    // Saved once more as done, it does not come a third time.
+    // Noch einmal als erledigt gespeichert, kommt sie kein drittes Mal.
     expect((await put(["STATUS:COMPLETED"])).status).toBe(204);
     expect(tasks).toHaveLength(2);
   });

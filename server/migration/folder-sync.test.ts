@@ -85,7 +85,7 @@ describe("syncFolder", () => {
 });
 
 describe("syncFolder, page by page", () => {
-  /** A folder with the UIDs 1…`count`; a head exists for every UID but those in `gone`. */
+  /** Ein Ordner mit den UIDs 1…`count`; Kopfdaten gibt es zu jeder UID außer denen in `gone`. */
   const folder = (count: number, uidValidity = "1", gone: number[] = []) => {
     const listedAfter: number[] = [];
     const pages: number[][] = [];

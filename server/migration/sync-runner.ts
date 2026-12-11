@@ -146,7 +146,8 @@ export const createSyncRunner = ({
     if (!queued) return true;
     const late = new Promise<false>((resolve) => {
       const timer = setTimeout(() => resolve(false), ms);
-      // A run never rejects (enqueue catches); once it is over, the timer has nothing to say.
+      // Ein Lauf scheitert nie (enqueue fängt ab); ist er vorbei, hat der Timer nichts mehr zu
+      // sagen.
       void queued.then(() => clearTimeout(timer));
     });
     return Promise.race([queued.then(() => true as const), late]);

@@ -27,7 +27,8 @@ export const createGraph = (
   urls: GraphUrls = MICROSOFT,
   fetchFn: typeof fetch = fetch,
 ) => {
-  // Der App-Token lebt über die Aufrufe hinweg, bis er abläuft: authorize() setzt ihn, jedes send() liest ihn.
+  // Der App-Token lebt über die Aufrufe hinweg, bis er abläuft: authorize() setzt ihn, jedes send()
+  // liest ihn.
   let token: { value: string; until: number } | null = null;
 
   /** A token for the app; null or Microsoft's reason when the credentials are wrong. */
@@ -60,7 +61,7 @@ export const createGraph = (
     return { ok: true };
   };
 
-  /** One GET; `attempt` counts the tries before it, of which there are at most five. */
+  /** Ein GET; `attempt` zählt die Versuche davor, höchstens fünf. */
   const send = async (url: string, prefer?: string, attempt = 0): Promise<Response> => {
     if (!token || token.until < Date.now()) {
       const authorized = await authorize();
@@ -97,7 +98,8 @@ export const createGraph = (
     const pages = url ? await pagesInTurn(read, url) : [];
     return {
       items: pages.flatMap((page) => page.items),
-      // The last link a page named: Graph gives it on the last page of a delta query.
+      // Der letzte Link, den eine Seite nennt: Graph gibt ihn auf der letzten Seite einer Delta-
+      // Abfrage.
       deltaLink: pages.findLast((page) => page.deltaLink != null)?.deltaLink,
     };
   };

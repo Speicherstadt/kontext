@@ -3,7 +3,7 @@ import { createImporter } from "./importer";
 
 type Call = [string, Record<string, unknown>, string];
 
-/** A Stalwart with `count` mails e1…; answers Email/query + Email/get in one request. */
+/** Ein Stalwart mit `count` Mails e1…; beantwortet Email/query + Email/get in einer Anfrage. */
 const account = (count: number) => {
   const queries: Record<string, unknown>[] = [];
   const request = async (calls: Call[]): Promise<Call[]> => {
@@ -33,7 +33,7 @@ describe("knownMessageIds", () => {
       { accountId: "a", position: 500, limit: 500 },
       { accountId: "a", position: 1000, limit: 500 },
     ]);
-    // Every mail but e2 under both of its ids.
+    // Jede Mail außer e2 unter ihren beiden IDs.
     expect(known.size).toBe(2404);
     expect(known.get("e1203@y")).toBe("e1203");
     expect(known.has("e2@x")).toBe(false);
