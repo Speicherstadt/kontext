@@ -30,6 +30,17 @@ describe("fileRisk", () => {
     expect(fileRisk(OCTETS, "Preise.xlsm")).toBe("macro");
   });
 
+  it("knows every Office format Microsoft names as macro-enabled, beyond Stalwart's list", () => {
+    for (const extension of ["dotm", "xltm", "xlam", "potm", "ppsm", "ppam"]) {
+      expect(fileRisk(OCTETS, `Vorlage.${extension}`)).toBe("macro");
+      expect(fileRisk(OCTETS, `Vorlage.${extension.toUpperCase()}`)).toBe("macro");
+    }
+    expect(fileRisk(OCTETS, "rechnung.pdf.xlam")).toBe("disguised");
+    for (const extension of ["docx", "dotx", "xltx", "potx"]) {
+      expect(fileRisk(OCTETS, `Vorlage.${extension}`)).toBeNull();
+    }
+  });
+
   it("sees a program dressed up as a document", () => {
     expect(fileRisk(OCTETS, "rechnung.pdf.exe")).toBe("disguised");
     expect(fileRisk(OCTETS, "Foto.JPG.scr")).toBe("disguised");
@@ -85,6 +96,8 @@ describe("zipRisk", () => {
     expect(zipRisk(fixture("script.zip"))).toBe("riskyInArchive");
     expect(zipRisk(zipOf("Belege/rechnung.pdf.exe"))).toBe("riskyInArchive");
     expect(zipRisk(zipOf("Belege/setup.exe."))).toBe("riskyInArchive");
+    expect(zipRisk(zipOf("Vorlagen/Angebot.dotm"))).toBe("riskyInArchive");
+    expect(zipRisk(zipOf("Vorlagen/Brief.dotx"))).toBeNull();
   });
 
   it("finds an encrypted archive", () => {
