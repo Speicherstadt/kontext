@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createImporter, type MailToImport } from "./importer";
+import { createImporter, INLINE_LIMIT, type MailToImport } from "./importer";
 
 type Call = [string, Record<string, unknown>, string];
 
@@ -49,6 +49,34 @@ describe("importMails", () => {
     // The import names only the blob that exists, by its id: no reference that cannot resolve.
     expect(calls[1]![0]![1].emails).toEqual({
       e0: { blobId: "blob-0", mailboxIds: { inbox: true }, keywords: {} },
+    });
+  });
+
+  const large = (): MailToImport => ({ ...mail(""), raw: new Uint8Array(INLINE_LIMIT + 1) });
+  const uploadFailing = (status: number) => async () => {
+    throw Object.assign(new Error(`Stalwart-Upload: ${status}`), { status });
+  };
+
+  it("defers a large mail when Stalwart refuses its upload for the quota (HTTP 429)", async () => {
+    // crates/jmap/src/blob/upload.rs: LimitEvent::BlobQuota → RequestError::over_blob_quota (429)
+    const importer = createImporter(async () => [], uploadFailing(429));
+
+    expect(await importer.importMails("a", [large()])).toEqual({
+      imported: 0,
+      failed: [],
+      ids: [null],
+      deferred: [0],
+    });
+  });
+
+  it("counts a large mail as failed when its upload fails otherwise", async () => {
+    const importer = createImporter(async () => [], uploadFailing(413));
+
+    expect(await importer.importMails("a", [large()])).toEqual({
+      imported: 0,
+      failed: ["Mail zu groß zum Hochladen"],
+      ids: [null],
+      deferred: [],
     });
   });
 });

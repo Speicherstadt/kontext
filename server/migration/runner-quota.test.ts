@@ -49,5 +49,7 @@ describe("a PST import at Stalwart's upload quota", () => {
 
     expect(job.status).toBe("failed");
     expect(job.error).toContain("Grenze für Uploads");
+    // Die erste Mail ist importiert und zählt; die beiden anderen weder importiert noch fehlgeschlagen.
+    expect(job.progress.mails).toMatchObject({ imported: 1, failed: 0 });
   });
 });
