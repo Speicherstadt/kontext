@@ -169,6 +169,22 @@ describe("aligned (relaxed, RFC 9989 §4.4.1, §4.4.2)", () => {
     expect(aligned(undefined, "firma.de")).toBe(false);
   });
 
+  it("takes nothing that only becomes a domain when cut once more for one", () => {
+    // Angriff: Der Absender schreibt die Domain im From selbst. Nach einem zweiten Punkt am Ende
+    // bliebe „bank.de.“ stehen, und alles unter „de.“ gälte als eine Organisation.
+    expect(aligned("evil.de..", "bank.de..")).toBe(false);
+    expect(aligned("evil.de.\t.", "bank.de.\t.")).toBe(false);
+    expect(isConfirmed({ spf: { result: "pass", domain: "evil.de.." } }, "bank.de..")).toBe(false);
+    // Ein Punkt am Ende ist dieselbe Domain (RFC 1034 §3.1).
+    expect(aligned("bounce.firma.de.", "news.firma.de")).toBe(true);
+  });
+
+  it("takes no IPv4 address without brackets for a domain", () => {
+    // Keine Endung besteht nur aus Ziffern (RFC 3696 §2); „3.44“ ist keine registrierte Domain.
+    expect(aligned("192.168.3.44", "10.0.3.44")).toBe(false);
+    expect(aligned("firma.12", "bounce.firma.12")).toBe(false);
+  });
+
   it("stays linear for a header of a megabyte", () => {
     const huge = `${"x.".repeat(500_000)}firma.de`;
     const start = performance.now();
