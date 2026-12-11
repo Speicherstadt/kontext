@@ -6,7 +6,8 @@
  *
  * The extensions are those marked BAD in Stalwart's spam filter, so that both mean the same:
  * stalwartlabs/spam-filter v3.0.5, lists/file_extensions.txt. Stalwart only adds 2 points for
- * one (MIME_BAD_EXTENSION, lists/scores.txt), so such a mail still lands in the inbox.
+ * one (MIME_BAD_EXTENSION, lists/scores.txt), so such a mail still lands in the inbox. Only
+ * Office with macros goes further, see MACROS.
  */
 import { extensionOf } from "./attachment-kind";
 import { listZip } from "./zip-listing";
@@ -36,7 +37,12 @@ const PROGRAMS = words(`
   printerexport ps1 ps1xml ps2 ps2xml psc1 psc2 psd1 psdm1 pst reg scf shs theme url vbp
   vsmacros vsw webpnp website ws xbap xll xnk
 `);
-const MACROS = words("docm xlsm pptm");
+/**
+ * Office with macros: the extensions Microsoft's "Security notes for Office solution developers"
+ * (learn.microsoft.com) name as macro-enabled. Stalwart's BAD list has only docm, xlsm and pptm,
+ * so Kontext also warns about templates, add-ins and slide shows Stalwart lets pass.
+ */
+const MACROS = words("docm dotm xlsm xltm xlam pptm potm ppam ppsm");
 const WEBPAGES = words("htm html shtm shtml");
 const DISK_IMAGES = words("iso");
 
@@ -115,9 +121,11 @@ export const ZIP_CHECK_LIMIT = 25 * 1024 * 1024;
 
 const ZIP_TYPES = new Set(["application/zip", "application/x-zip-compressed"]);
 
+const isZip = (type: string, name: string | null) =>
+  ZIP_TYPES.has(baseType(type)) || extensionOf(savedName(name ?? "")) === "zip";
+
 export const needsZipCheck = (type: string, name: string | null, size: number): boolean =>
-  (ZIP_TYPES.has(baseType(type)) || extensionOf(savedName(name ?? "")) === "zip") &&
-  size <= ZIP_CHECK_LIMIT;
+  isZip(type, name) && size <= ZIP_CHECK_LIMIT;
 
 /**
  * The risk of what a ZIP file holds: names that differ between directory and local header, a
@@ -133,3 +141,15 @@ export const zipRisk = (bytes: Uint8Array): RiskReason | null => {
   if (files.some((entry) => ARCHIVES.has(extensionOfPath(entry.name)))) return "archiveInArchive";
   return null;
 };
+
+/**
+ * The risk of a file whose bytes are already at hand, such as one decrypted in the browser: what
+ * its name and type show, and for a ZIP file what it holds. Nothing has to be fetched, so a ZIP
+ * file of any size is opened.
+ */
+export const loadedFileRisk = (file: {
+  type: string;
+  name: string | null;
+  bytes: Uint8Array;
+}): RiskReason | null =>
+  fileRisk(file.type, file.name) ?? (isZip(file.type, file.name) ? zipRisk(file.bytes) : null);

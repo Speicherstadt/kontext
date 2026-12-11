@@ -82,12 +82,48 @@ export const unicodeDomain = (domain: string): string =>
  */
 const SECOND_LEVEL = new Set(["ac", "co", "com", "edu", "gov", "gv", "ne", "net", "or", "org"]);
 
+/**
+ * Endungen, unter denen jeder selbst eine Adresse anlegt: Hoster wie im privaten Teil der Public
+ * Suffix List, britische zweite Ebenen, die SECOND_LEVEL nicht kennt, und als eigene Ergänzung
+ * SharePoint (nicht in der Liste). Darunter ist jeder Name eine eigene Domain („bank.github.io“
+ * und „evil.github.io“ gehören verschiedenen Leuten); unter „sch.uk“ erst eine Ebene tiefer
+ * („*.sch.uk“: „schule.kreis.sch.uk“). Nur eine Auswahl; unter anderen solchen Endungen gelten
+ * zwei Namen weiter als eine Domain.
+ */
+const OPEN_ENDINGS = new Set([
+  ...["github.io", "pages.dev", "workers.dev", "web.app", "firebaseapp.com", "netlify.app"],
+  ...["vercel.app", "herokuapp.com", "blogspot.com", "azurewebsites.net", "myshopify.com"],
+  ...["sharepoint.com", "me.uk", "ltd.uk", "plc.uk", "sch.uk"],
+]);
+
+/** Labels der Endung einer Domain, die kein Name ist: 1 („de“), 2 („co.uk“, „github.io“), 3 („kent.sch.uk“). */
+const endingLength = (labels: readonly string[]): number => {
+  const last = labels.slice(-2).join(".");
+  const deeper = SECOND_LEVEL.has(labels.at(-2)!) || OPEN_ENDINGS.has(last);
+  return Math.min(labels.length - 1, last === "sch.uk" ? 3 : deeper ? 2 : 1);
+};
+
+/** Ob eine Domain selbst eine Endung ist, unter der jeder eine Adresse anlegt („github.io“, „sch.uk“, „kent.sch.uk“). */
+export const isOpenEnding = (domain: string): boolean => {
+  const labels = domain.split(".");
+  const ending = labels.slice(-2).join(".");
+  return (
+    OPEN_ENDINGS.has(ending) &&
+    (labels.length === 2 || (ending === "sch.uk" && labels.length === 3))
+  );
+};
+
 /** Der Name, unter dem eine Domain registriert ist, und dieser Name mit Endung. */
-const registered = (domain: string): { name: string; domain: string } | undefined => {
+export const registered = (domain: string): { name: string; domain: string } | undefined => {
   const labels = domain.split(".");
   if (labels.length < 2) return undefined;
-  const at = labels.length - (labels.length > 2 && SECOND_LEVEL.has(labels.at(-2)!) ? 3 : 2);
-  return { name: labels[at]!, domain: labels.slice(at).join(".") };
+  const at = labels.length - 1 - endingLength(labels);
+  // OneDrive eines Mandanten liegt unter „firma-my.sharepoint.com“, SharePoint unter „firma.sharepoint.com“.
+  const name =
+    labels.slice(-2).join(".") === "sharepoint.com" && /.-my$/.test(labels[at]!)
+      ? labels[at]!.slice(0, -3)
+      : labels[at]!;
+  return { name, domain: [name, ...labels.slice(at + 1)].join(".") };
 };
 
 /** Änderungen (einfügen, löschen, ersetzen, Nachbarn tauschen) zwischen zwei Texten (Damerau-Levenshtein, OSA). */

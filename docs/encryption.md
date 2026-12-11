@@ -89,7 +89,9 @@ mail – and that later also carries confidential chats (building block 5).
   PGP shows “Encrypted” – in the list with a lock instead of a preview. After unlocking your
   own key (it stays in the tab's memory until reload), the app loads the whole mail,
   decrypts it in the browser and parses the inner part (postal-mime): text or HTML
-  (sanitized, without images from the internet) and attachments to download.
+  (sanitized, without images from the internet) and attachments to download. In a mail from
+  outside, risky attachments carry the same warning as in any other mail
+  ([Risky attachments](architecture.md#riskante-anhange)).
 - **Signatures:** Verified with the sender's known key – “Signed by …
   – verified”; if it doesn't match, a red warning; if their key is missing, a notice. Mails that are only
   signed (`multipart/signed`) are verified the same way.
