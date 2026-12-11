@@ -40,12 +40,12 @@ it("saves the trusted domains the Firmenverwaltung types, and only those (#448)"
   );
 });
 
-/** The message an invalid field points to with aria-errormessage (WAI-ARIA 1.2). */
+/** Die Meldung, auf die ein ungültiges Feld mit aria-errormessage zeigt (WAI-ARIA 1.2). */
 const errorMessageOf = (field: HTMLElement) =>
   document.getElementById(field.getAttribute("aria-errormessage") ?? "")?.textContent;
 
-// Testing Library computes the description like a screen reader (dom-accessibility-api), as
-// jest-dom's toHaveAccessibleDescription does.
+// Testing Library berechnet die Beschreibung wie ein Screenreader (dom-accessibility-api), so wie
+// toHaveAccessibleDescription von jest-dom.
 it("reads each field's hint as its description and names what is no domain (#500)", async () => {
   vi.stubGlobal(
     "fetch",

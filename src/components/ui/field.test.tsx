@@ -1,12 +1,27 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { Field } from "./field";
+import { Checkbox } from "./checkbox";
+import { Field, useHint } from "./field";
 import { Input } from "./input";
 import { Select } from "./select";
 
 afterEach(cleanup);
 
-// Testing Library computes name and description like a screen reader (dom-accessibility-api).
+/** Eine Checkbox vor ihrem Label, wie im Dialog der Mitarbeiter. */
+const Admin = () => {
+  const { describedBy, hint } = useHint("Das eigene Recht können Sie nicht abgeben.");
+  return (
+    <>
+      <label>
+        <Checkbox aria-describedby={describedBy} />
+        Administrator
+      </label>
+      {hint}
+    </>
+  );
+};
+
+// Testing Library berechnet Name und Beschreibung wie ein Screenreader (dom-accessibility-api).
 describe("Field", () => {
   it("names a text field by its label and describes it by the hint, not the other way round", () => {
     render(
@@ -48,5 +63,13 @@ describe("Field", () => {
     const error = document.getElementById(field.getAttribute("aria-errormessage") ?? "");
     expect(error).toBe(screen.getByRole("alert"));
     expect(error?.textContent).toBe("Nur Kleinbuchstaben, Ziffern und _");
+  });
+
+  it("gives a field laid out by hand the same hint, here a checkbox before its label", () => {
+    render(<Admin />);
+    screen.getByRole("checkbox", {
+      name: "Administrator",
+      description: "Das eigene Recht können Sie nicht abgeben.",
+    });
   });
 });
