@@ -37,6 +37,20 @@ const CALENDARS = [
 export const INLINE_LIMIT = 6_000_000;
 const PAGE = 500;
 
+/**
+ * Schlüssel für den Dublettenabgleich, wenn Entwürfe getrennt zählen: Ein Entwurf trägt die
+ * Message-ID der Mail, die später daraus gesendet wird, ist aber eine andere Mail. Eine
+ * Message-ID enthält kein Leerzeichen (RFC 5322 §3.6.4), der Schlüssel trifft also keine andere.
+ */
+export const draftKey = (messageId: string) => `$draft ${messageId}`;
+
+/** Die Schlüssel einer Mail für `knownMessageIds`: ihre Message-IDs, Entwürfe auf Wunsch getrennt. */
+const keysOf = (email: Record<string, unknown>, draftsApart: boolean): string[] => {
+  const ids = (email.messageId as string[] | null) ?? [];
+  const draft = draftsApart && Boolean((email.keywords as Record<string, true> | null)?.$draft);
+  return draft ? ids.map(draftKey) : ids;
+};
+
 export type Folder = { id: string; name: string; parentId: string | null; role: string | null };
 export type MailToImport = {
   raw: Uint8Array;
@@ -130,14 +144,14 @@ export const createImporter = (
    * Message-ID → email id of the mails already in the account, against duplicates; with `after`
    * only those received since then (RFC 8621 §4.4.1), for a few new mails instead of the whole
    * account. A Message-ID search would need Stalwart's header index, which is off by default.
+   * `draftsApart`: Entwürfe unter `draftKey`, damit eine gesendete Mail nicht als ihr Entwurf gilt.
    */
-  const knownMessageIds = async (accountId: string, after?: Date): Promise<Map<string, string>> => {
+  const knownMessageIds = async (accountId: string, after?: Date, draftsApart = false) => {
     const known = new Map<string, string>();
     const filter = after ? { after: after.toISOString().replace(/\.\d{3}Z$/, "Z") } : undefined;
-    for (const email of await collect(accountId, "Email", ["messageId"], MAIL, filter)) {
-      for (const messageId of (email.messageId as string[] | null) ?? []) {
-        known.set(messageId, email.id as string);
-      }
+    const properties = draftsApart ? ["messageId", "keywords"] : ["messageId"];
+    for (const email of await collect(accountId, "Email", properties, MAIL, filter)) {
+      for (const key of keysOf(email, draftsApart)) known.set(key, email.id as string);
     }
     return known;
   };
