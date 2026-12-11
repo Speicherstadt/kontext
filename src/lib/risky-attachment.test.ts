@@ -133,6 +133,11 @@ describe("fileRisk with the first bytes, for a generic type", () => {
   it("keeps what the name says first", () => {
     expect(fileRisk(OCTETS, "setup.exe", PDF)).toBe("program");
     expect(fileRisk(OCTETS, "rechnung.pdf.exe", PDF)).toBe("disguised");
+    // Ein Dokument dem Namen nach, mit versteckter Schreibrichtung: Die Bytes passen, der Name nicht.
+    expect(fileRisk(OCTETS, "Rechnung\u2067.pdf", PDF)).toBe("hiddenDirection");
+    expect(loadedFileRisk({ name: "Rechnung\u202Efdp.pdf", type: OCTETS, bytes: PDF })).toBe(
+      "hiddenDirection",
+    );
   });
 
   it("ignores the bytes for a type that is not generic", () => {
@@ -157,6 +162,7 @@ describe("needsHead", () => {
   it("does not read what the type or the name already decide", () => {
     expect(needsHead("application/pdf", "Rechnung.pdf")).toBe(false);
     expect(needsHead(OCTETS, "setup.exe")).toBe(false);
+    expect(needsHead(OCTETS, "Rechnung\u2067.pdf")).toBe(false);
     expect(needsHead(OCTETS, "README")).toBe(false);
     expect(needsHead(OCTETS, null)).toBe(false);
   });
