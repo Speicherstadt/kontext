@@ -12,7 +12,8 @@ const PIECE = 4 * 1024 * 1024;
 
 /** The file in pieces, by `slice`, which every browser and Bun know. */
 export async function* blobPieces(blob: Blob, size = PIECE): AsyncGenerator<Uint8Array> {
-  for (let start = 0; start < blob.size; start += size) {
+  const starts = Array.from({ length: Math.ceil(blob.size / size) }, (_, index) => index * size);
+  for (const start of starts) {
     yield new Uint8Array(await blob.slice(start, start + size).arrayBuffer());
   }
 }
@@ -27,8 +28,7 @@ const isFrom = (line: Uint8Array, quotes: number) =>
   FROM_LINE.every((byte, index) => line[quotes + index] === byte);
 
 const isEscapedFrom = (line: Uint8Array) => {
-  let quotes = 0;
-  while (line[quotes] === 0x3e) quotes += 1;
+  const quotes = line.findIndex((byte) => byte !== 0x3e);
   return quotes > 0 && isFrom(line, quotes);
 };
 
@@ -37,11 +37,11 @@ const isBlank = (line: Uint8Array) =>
 
 const concat = (parts: Uint8Array[]): Uint8Array<ArrayBuffer> => {
   const all = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
-  let offset = 0;
-  for (const part of parts) {
+  // Der Fold trägt, wo der nächste Teil beginnt; geschrieben wird nur in den neuen Puffer.
+  parts.reduce((offset, part) => {
     all.set(part, offset);
-    offset += part.length;
-  }
+    return offset + part.length;
+  }, 0);
   return all;
 };
 
@@ -49,17 +49,30 @@ const concat = (parts: Uint8Array[]): Uint8Array<ArrayBuffer> => {
 const joined = (lines: Uint8Array[]) =>
   concat(lines.length && isBlank(lines[lines.length - 1]!) ? lines.slice(0, -1) : lines);
 
+/**
+ * Jedes Byte als ein Zeichen (windows-1252, Encoding Standard: keine Lücke, nichts wird
+ * zusammengefasst), sodass eine Stelle im Text dieselbe in den Bytes ist. So finden reguläre
+ * Ausdrücke Zeilen in Bytes.
+ */
+const latin1 = new TextDecoder("latin1");
+
+/** The lines of `data` that end in LF, each with its line end. */
+function* completeLines(data: Uint8Array): Generator<Uint8Array> {
+  for (const { index, 0: line } of latin1.decode(data).matchAll(/[^\n]*\n/g)) {
+    yield data.subarray(index, index + line.length);
+  }
+}
+
 /** The file's lines, each with its line end. */
 async function* linesOf(pieces: AsyncIterable<Uint8Array>): AsyncGenerator<Uint8Array> {
+  // Bleibt `let`: der Anfang einer Zeile, deren Ende erst das nächste Stück bringt, lebt über die
+  // Schritte von `for await` hinweg, und über einen asynchronen Strom gibt es keinen Fold.
   let rest = new Uint8Array(0);
   for await (const piece of pieces) {
     const data = rest.length ? concat([rest, piece]) : piece;
-    let start = 0;
-    for (let end = data.indexOf(LF); end !== -1; end = data.indexOf(LF, start)) {
-      yield data.subarray(start, end + 1);
-      start = end + 1;
-    }
-    rest = data.slice(start);
+    const complete = data.lastIndexOf(LF) + 1;
+    yield* completeLines(data.subarray(0, complete));
+    rest = data.slice(complete);
   }
   if (rest.length) yield rest;
 }
@@ -68,6 +81,8 @@ async function* linesOf(pieces: AsyncIterable<Uint8Array>): AsyncGenerator<Uint8
 export async function* splitMbox(
   pieces: AsyncIterable<Uint8Array>,
 ): AsyncGenerator<Uint8Array<ArrayBuffer>> {
+  // Bleibt `let`: die Zeilen der Mail, die gerade gelesen wird, über die Schritte von `for await`
+  // hinweg; undefined vor der ersten "From "-Zeile.
   let lines: Uint8Array[] | undefined;
   for await (const line of linesOf(pieces)) {
     if (isFrom(line, 0)) {
@@ -145,8 +160,36 @@ const QUOTE = new Uint8Array([0x3e]);
  * them as they were then; Gmail's and Thunderbird's win over the Status written now, so they go.
  */
 const FLAG_FIELD = /^(status|x-status|x-mozilla-status2?|x-gmail-labels)[ \t]*:/i;
-const latin1 = new TextDecoder("latin1");
-const isContinued = (line: Uint8Array) => line[0] === 0x20 || line[0] === 0x09;
+const isContinued = (line: string) => line.startsWith(" ") || line.startsWith("\t");
+
+/** Was aus der Mail herausfällt (`drop` Bytes ab `at`) oder davor ein ">" bekommt (`drop` 0). */
+type Edit = { at: number; drop: number };
+
+/**
+ * Where the header ends: at its first blank line, or with the mail. A line begins only after LF.
+ */
+const headEnd = (text: string) => {
+  const blank = /(?:^|\n)(\r?\n)/.exec(text);
+  return blank ? blank.index + blank[0].length - (blank[1]?.length ?? 0) : text.length;
+};
+
+/** The lines of the header that go: the flag fields, each with the lines that continue it. */
+const droppedFields = (head: string): Edit[] =>
+  Array.from(head.matchAll(/[^\n]*\n|[^\n]+/g)).reduce<{ dropping: boolean; edits: Edit[] }>(
+    ({ dropping, edits }, { index, 0: line }) => {
+      const drops = (dropping && isContinued(line)) || FLAG_FIELD.test(line);
+      if (drops) edits.push({ at: index, drop: line.length });
+      return { dropping: drops, edits };
+    },
+    { dropping: false, edits: [] },
+  ).edits;
+
+/** Every line of ">"s and "From ", in header and body: it gets one ">" more (mboxrd). */
+const quotedLines = (text: string): Edit[] =>
+  Array.from(text.matchAll(/(?:^|\n)(>*From )/g), ({ index, 0: all, 1: line }) => ({
+    at: index + all.length - (line?.length ?? 0),
+    drop: 0,
+  }));
 
 /**
  * One mail as it goes into an mbox, the inverse of `splitMbox`: the "From " line and the status
@@ -159,27 +202,18 @@ export const mboxEntry = (raw: Uint8Array, { sender, receivedAt, keywords }: Mbo
   const eol = firstEnd > 0 && raw[firstEnd - 1] === 13 ? "\r\n" : "\n";
   const from = `From ${sender.replace(/\s/g, "") || "MAILER-DAEMON"} ${asctime(receivedAt)}`;
   const encoder = new TextEncoder();
-  const parts: Uint8Array[] = [encoder.encode([from, ...statusLines(keywords), ""].join(eol))];
+  const head: Uint8Array[] = [encoder.encode([from, ...statusLines(keywords), ""].join(eol))];
   // The message goes in in runs between the lines that need a ">" or are left out.
-  let run = 0;
-  let inHead = true;
-  let dropping = false;
-  for (let start = 0; start < raw.length; ) {
-    const end = raw.indexOf(LF, start);
-    const line = raw.subarray(start, end === -1 ? raw.length : end + 1);
-    if (inHead && isBlank(line)) inHead = false;
-    dropping = inHead && ((dropping && isContinued(line)) || FLAG_FIELD.test(latin1.decode(line)));
-    if (dropping) {
-      parts.push(raw.subarray(run, start));
-      run = start + line.length;
-    } else if (isFrom(line, 0) || isEscapedFrom(line)) {
-      parts.push(raw.subarray(run, start), QUOTE);
-      run = start;
-    }
-    start += line.length;
-  }
-  parts.push(raw.subarray(run));
+  const text = latin1.decode(raw);
+  const edits = [...droppedFields(text.slice(0, headEnd(text))), ...quotedLines(text)].sort(
+    (a, b) => a.at - b.at,
+  );
+  const resumes = (edit: Edit | undefined) => (edit ? edit.at + edit.drop : 0);
+  const runs = edits.flatMap((edit, index) => [
+    raw.subarray(resumes(edits[index - 1]), edit.at),
+    ...(edit.drop ? [] : [QUOTE]),
+  ]);
   const endsInLine = raw[raw.length - 1] === LF;
-  parts.push(encoder.encode(endsInLine ? eol : eol + eol));
-  return parts;
+  const tail = [raw.subarray(resumes(edits.at(-1))), encoder.encode(endsInLine ? eol : eol + eol)];
+  return [...head, ...runs, ...tail];
 };
