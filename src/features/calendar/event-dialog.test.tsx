@@ -7,6 +7,9 @@ type Search = Record<string, string | undefined>;
 const navigate = vi.fn((_options: { search: (prev: Search) => Search }) => Promise.resolve());
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
 vi.mock("./queries", () => ({ useSeries: () => ({ data: undefined, isPending: false }) }));
+// What the user may do with the appointment, as its pane decides (event-actions.ts).
+const may = vi.hoisted(() => ({ editable: true, mayDuplicate: true }));
+vi.mock("./event-actions", () => ({ useEventPermissions: () => may }));
 const details = vi.hoisted(() => ({ onDone: undefined as (() => void) | undefined }));
 vi.mock("./event-details", () => ({
   EventDetails: (props: { onDone: () => void }) => {
@@ -36,6 +39,9 @@ afterEach(() => {
   cleanup();
   editor.props = undefined;
   navigate.mockClear();
+  may.editable = true;
+  may.mayDuplicate = true;
+  details.onDone = undefined;
 });
 
 describe("EventDialog", () => {
@@ -103,5 +109,23 @@ describe("EventDialog", () => {
       start: undefined,
       editor: undefined,
     });
+  });
+
+  // The address may come from a link saved earlier: the editor only where the pane offers it.
+  it("shows an invitation from others instead of editing it when the address asks", () => {
+    may.editable = false;
+    const event = { id: "first", title: "Wochenrunde" } as CalendarEvent;
+    render(<EventDialog eventId="first" event={event} editor="edit" />);
+
+    expect(editor.props).toBeUndefined();
+    expect(details.onDone).toBeDefined();
+  });
+
+  it("copies nothing the pane would not copy when the address asks", () => {
+    may.mayDuplicate = false;
+    const event = { id: "first", title: "Privat" } as CalendarEvent;
+    render(<EventDialog eventId="first" event={event} editor="copy" />);
+
+    expect(editor.props).toBeUndefined();
   });
 });
