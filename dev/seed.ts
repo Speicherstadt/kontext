@@ -19,16 +19,14 @@ import { contactGroups, contacts, events } from "./seed-pim";
 
 const ADMIN_USING = [CAPABILITIES.core, CAPABILITIES.stalwart];
 
-/** The server being seeded; set once by `seed()` before anything else runs. */
-let origin = "http://127.0.0.1:18080";
-
-const admin = () =>
+// `origin` ist der Stalwart, den `seed()` füllt; jede Funktion hier bekommt ihn übergeben.
+const admin = (origin: string) =>
   createJmapClient({
     origin,
     credentials: { username: STALWART_ADMIN.user, password: STALWART_ADMIN.password },
   });
 
-const userClient = (name: string): JmapClient =>
+const userClient = (origin: string, name: string): JmapClient =>
   createJmapClient({
     origin,
     credentials: { username: `${name}@${DEV_DOMAIN}`, password: DEV_PASSWORD },
@@ -36,15 +34,15 @@ const userClient = (name: string): JmapClient =>
 
 type Named = { id: string; name: string };
 
-const ensureDomain = async (): Promise<string> => {
-  const { list } = await admin().call<{ list: Named[] }>(
+const ensureDomain = async (origin: string): Promise<string> => {
+  const { list } = await admin(origin).call<{ list: Named[] }>(
     "x:Domain/get",
     { ids: null, properties: ["name"] },
     ADMIN_USING,
   );
   const existing = list.find((domain) => domain.name === DEV_DOMAIN);
   if (existing) return existing.id;
-  const result = await admin().call<{ created: Record<string, { id: string }> }>(
+  const result = await admin(origin).call<{ created: Record<string, { id: string }> }>(
     "x:Domain/set",
     { create: { d: { name: DEV_DOMAIN, description: "Weber Haustechnik (Testdaten)" } } },
     ADMIN_USING,
@@ -53,10 +51,10 @@ const ensureDomain = async (): Promise<string> => {
   return result.created.d!.id;
 };
 
-const ensureAccounts = async (domainId: string): Promise<void> => {
+const ensureAccounts = async (origin: string, domainId: string): Promise<void> => {
   const existing = async () =>
     (
-      await admin().call<{ list: Named[] }>(
+      await admin(origin).call<{ list: Named[] }>(
         "x:Account/get",
         { ids: null, properties: ["name"] },
         ADMIN_USING,
@@ -74,7 +72,7 @@ const ensureAccounts = async (domainId: string): Promise<void> => {
   );
   if (Object.keys(groupCreates).length > 0) {
     assertSetOk(
-      await admin().call("x:Account/set", { create: groupCreates }, ADMIN_USING),
+      await admin(origin).call("x:Account/set", { create: groupCreates }, ADMIN_USING),
       "Gruppen",
     );
   }
@@ -100,14 +98,14 @@ const ensureAccounts = async (domainId: string): Promise<void> => {
   );
   if (Object.keys(userCreates).length > 0) {
     assertSetOk(
-      await admin().call("x:Account/set", { create: userCreates }, ADMIN_USING),
+      await admin(origin).call("x:Account/set", { create: userCreates }, ADMIN_USING),
       "Benutzer",
     );
   }
 };
 
 /** The boss may use the Firmenverwaltung (the role is Kontext's, see server/company). */
-const ensureCompanyAdmins = async (): Promise<void> => {
+const ensureCompanyAdmins = async (origin: string): Promise<void> => {
   const management = createManagement(
     createRequest(origin, `${STALWART_ADMIN.user}:${STALWART_ADMIN.password}`),
   );
@@ -126,7 +124,7 @@ const ensureCompanyAdmins = async (): Promise<void> => {
 };
 
 /** Colleagues see each other's free and busy times, as the Firmenverwaltung sets it up. */
-const ensureAvailability = async (): Promise<void> => {
+const ensureAvailability = async (origin: string): Promise<void> => {
   const request = createRequest(origin, `${STALWART_ADMIN.user}:${STALWART_ADMIN.password}`);
   const accounts = await createManagement(request).listAccounts();
   const ids = users.flatMap((user) => accounts.find((a) => a.name === user.name)?.id ?? []);
@@ -145,19 +143,46 @@ const accountIdOf = async (client: JmapClient, owner: string): Promise<string> =
 };
 
 /** A user who can open the owner's mailbox: the owner, or for groups their first member. */
-const clientFor = (owner: string): JmapClient => {
-  if (users.some((user) => user.name === owner)) return userClient(owner);
+const clientFor = (origin: string, owner: string): JmapClient => {
+  if (users.some((user) => user.name === owner)) return userClient(origin, owner);
   const member = users.find((user) => user.groups.includes(owner));
   if (!member) throw new Error(`Niemand ist Mitglied von ${owner}`);
-  return userClient(member.name);
+  return userClient(origin, member.name);
 };
 
 type Mailbox = { id: string; name: string; role: string | null; parentId: string | null };
 
 const ROLE_BY_FOLDER: Record<string, string> = { Posteingang: "inbox", Archiv: "archive" };
 
-const ensureFolders = async (owner: string): Promise<Map<string, string>> => {
-  const client = clientFor(owner);
+/**
+ * Die Id des Ordners `path` in `mailboxes`, sonst neu angelegt (`created`: die Liste ist dann neu
+ * zu laden, bevor der nächste Ordner gesucht wird).
+ */
+const ensureFolder = async (
+  client: JmapClient,
+  accountId: string,
+  paths: Map<string, string>,
+  mailboxes: Mailbox[],
+  path: string,
+): Promise<{ id: string; created: boolean }> => {
+  const parts = path.split("/");
+  const name = parts.at(-1)!;
+  const parentId = parts.length > 1 ? (paths.get(parts.slice(0, -1).join("/")) ?? null) : null;
+  const role = ROLE_BY_FOLDER[path];
+  const found = mailboxes.find(
+    (m) => (role && m.role === role) || (m.name === name && m.parentId === parentId),
+  );
+  if (found) return { id: found.id, created: false };
+  const result = await client.call<{ created: Record<string, { id: string }> }>("Mailbox/set", {
+    accountId,
+    create: { m: { name, parentId, ...(role ? { role } : {}) } },
+  });
+  assertSetOk(result, `Ordner ${path}`);
+  return { id: result.created.m!.id, created: true };
+};
+
+const ensureFolders = async (origin: string, owner: string): Promise<Map<string, string>> => {
+  const client = clientFor(origin, owner);
   const accountId = await accountIdOf(client, owner);
   const load = async () =>
     (
@@ -167,31 +192,22 @@ const ensureFolders = async (owner: string): Promise<Map<string, string>> => {
       })
     ).list;
 
-  let mailboxes = await load();
+  const mailboxes = await load();
   const paths = new Map<string, string>();
   for (const mailbox of mailboxes)
     if (mailbox.role === "inbox") paths.set("Posteingang", mailbox.id);
 
-  for (const path of folders[owner] ?? []) {
-    const parts = path.split("/");
-    const name = parts.at(-1)!;
-    const parentId = parts.length > 1 ? (paths.get(parts.slice(0, -1).join("/")) ?? null) : null;
-    const role = ROLE_BY_FOLDER[path];
-    const found = mailboxes.find(
-      (m) => (role && m.role === role) || (m.name === name && m.parentId === parentId),
-    );
-    if (found) {
-      paths.set(path, found.id);
-      continue;
-    }
-    const result = await client.call<{ created: Record<string, { id: string }> }>("Mailbox/set", {
-      accountId,
-      create: { m: { name, parentId, ...(role ? { role } : {}) } },
-    });
-    assertSetOk(result, `Ordner ${path}`);
-    paths.set(path, result.created.m!.id);
-    mailboxes = await load();
-  }
+  // Nacheinander, denn ein Unterordner braucht die Id seines Elternordners aus `paths`; die
+  // Rekursion ist so tief, wie die Testdaten Ordner haben.
+  const wanted = folders[owner] ?? [];
+  const ensureFrom = async (index: number, current: Mailbox[]): Promise<void> => {
+    const path = wanted[index];
+    if (path === undefined) return;
+    const { id, created } = await ensureFolder(client, accountId, paths, current, path);
+    paths.set(path, id);
+    return ensureFrom(index + 1, created ? await load() : current);
+  };
+  await ensureFrom(0, mailboxes);
   return paths;
 };
 
@@ -214,12 +230,13 @@ const knownMessageIds = async (client: JmapClient, accountId: string): Promise<S
 };
 
 const importMail = async (
+  origin: string,
   mail: SeedMail,
   folderIds: Map<string, string>,
   known: Set<string>,
 ): Promise<boolean> => {
   if (known.has(mail.id)) return false;
-  const client = clientFor(mail.owner);
+  const client = clientFor(origin, mail.owner);
   const accountId = await accountIdOf(client, mail.owner);
 
   const date = new Date(Date.now() - mail.hoursAgo * 3_600_000);
@@ -268,10 +285,22 @@ const defaultCollectionId = async (
   return found.id;
 };
 
-const ensureContacts = async (): Promise<number> => {
-  let created = 0;
-  for (const owner of new Set(contacts.map((c) => c.owner))) {
-    const client = clientFor(owner);
+/**
+ * Ruft `step` für ein Element nach dem anderen auf (Stalwart bekommt eine Anfrage nach der
+ * anderen) und zählt die Ergebnisse zusammen; das lokale Array sammelt nur die Zwischenstände.
+ */
+const sumInSequence = async <T>(
+  items: Iterable<T>,
+  step: (item: T) => Promise<number>,
+): Promise<number> => {
+  const counts: number[] = [];
+  for (const item of items) counts.push(await step(item));
+  return counts.reduce((sum, count) => sum + count, 0);
+};
+
+const ensureContacts = (origin: string): Promise<number> =>
+  sumInSequence(new Set(contacts.map((c) => c.owner)), async (owner) => {
+    const client = clientFor(origin, owner);
     const accountId = await accountIdOf(client, owner);
     const addressBookId = await defaultCollectionId(client, accountId, "AddressBook");
     const { list } = await client.call<{ list: { uid: string }[] }>("ContactCard/get", {
@@ -287,17 +316,14 @@ const ensureContacts = async (): Promise<number> => {
         .filter((g) => g.owner === owner && !known.has(g.uid))
         .map((g) => [g.uid, groupCard(g, addressBookId)]),
     ]);
-    if (Object.keys(create).length === 0) continue;
+    if (Object.keys(create).length === 0) return 0;
     assertSetOk(await client.call("ContactCard/set", { accountId, create }), "Kontakte");
-    created += Object.keys(create).length;
-  }
-  return created;
-};
+    return Object.keys(create).length;
+  });
 
-const ensureEvents = async (): Promise<number> => {
-  let created = 0;
-  for (const owner of new Set(events.map((e) => e.owner))) {
-    const client = clientFor(owner);
+const ensureEvents = (origin: string): Promise<number> =>
+  sumInSequence(new Set(events.map((e) => e.owner)), async (owner) => {
+    const client = clientFor(origin, owner);
     const accountId = await accountIdOf(client, owner);
     const calendarId = await defaultCollectionId(client, accountId, "Calendar");
     const { list } = await client.call<{ list: { uid: string }[] }>("CalendarEvent/get", {
@@ -310,39 +336,37 @@ const ensureEvents = async (): Promise<number> => {
         .filter((e) => e.owner === owner && !known.has(e.uid))
         .map((e) => [e.uid, calendarEvent(e, calendarId)]),
     );
-    if (Object.keys(create).length === 0) continue;
+    if (Object.keys(create).length === 0) return 0;
     assertSetOk(
       await client.call("CalendarEvent/set", { accountId, create, sendSchedulingMessages: true }),
       "Termine",
     );
-    created += Object.keys(create).length;
-  }
-  return created;
-};
+    return Object.keys(create).length;
+  });
 
 /** Seeds the server at `serverOrigin`; returns a one-line summary. */
 export const seed = async (serverOrigin: string): Promise<string> => {
-  origin = serverOrigin;
-  const domainId = await ensureDomain();
-  await ensureAccounts(domainId);
-  await ensureCompanyAdmins();
+  const domainId = await ensureDomain(serverOrigin);
+  await ensureAccounts(serverOrigin, domainId);
+  await ensureCompanyAdmins(serverOrigin);
 
   const folderIds = new Map<string, Map<string, string>>();
   for (const owner of new Set([...Object.keys(folders), ...mails.map((m) => m.owner)])) {
-    folderIds.set(owner, await ensureFolders(owner));
+    folderIds.set(owner, await ensureFolders(serverOrigin, owner));
   }
 
-  let imported = 0;
-  for (const owner of new Set(mails.map((m) => m.owner))) {
-    const client = clientFor(owner);
+  const imported = await sumInSequence(new Set(mails.map((m) => m.owner)), async (owner) => {
+    const client = clientFor(serverOrigin, owner);
     const known = await knownMessageIds(client, await accountIdOf(client, owner));
-    for (const mail of mails.filter((m) => m.owner === owner)) {
-      if (await importMail(mail, folderIds.get(owner)!, known)) imported++;
-    }
-  }
-  const createdContacts = await ensureContacts();
-  const createdEvents = await ensureEvents();
-  await ensureAvailability();
+    return sumInSequence(
+      mails.filter((m) => m.owner === owner),
+      async (mail) =>
+        (await importMail(serverOrigin, mail, folderIds.get(owner)!, known)) ? 1 : 0,
+    );
+  });
+  const createdContacts = await ensureContacts(serverOrigin);
+  const createdEvents = await ensureEvents(serverOrigin);
+  await ensureAvailability(serverOrigin);
 
   return `Testdaten bereit: ${users.length} Benutzer, ${groups.length} gemeinsame Postfächer, ${imported} neue Mails, ${createdContacts} neue Kontakte, ${createdEvents} neue Termine.`;
 };

@@ -33,11 +33,26 @@ const { values: args } = parseArgs({
 });
 if (!args.code) throw new Error("--code fehlt (Einstellungen → Telefonie → Box koppeln)");
 
+type PbxCallEvent = Parameters<PbxEvents["onCall"]>[0];
+
 const commands: ToBox[] = [];
+// Zustand der laufenden Attrappe über alle Anfragen: die letzte Konfiguration von Kontext für
+// /state, der Rückkanal der PBX, sobald runBox ihn übergibt, und der Zähler für neue Anruf-Ids.
 let config: BoxConfig | null = null;
 let events: PbxEvents | null = null;
 let counter = 0;
 const now = () => new Date().toISOString();
+
+/** Ein eingehender Anruf, der mit Ursache 16 (normales Auflegen, Q.850) endet. */
+const hungUp = (call: string): PbxCallEvent => ({
+  call,
+  state: "ended",
+  direction: "in",
+  remote: "",
+  local: "",
+  cause: 16,
+  at: now(),
+});
 
 /**
  * Sends a fax or a message up once Kontext knows the call. The fake box reports the call over the
@@ -45,12 +60,14 @@ const now = () => new Date().toISOString();
  * an upload that overtakes the report is refused as an unknown call (404) and never tried again
  * (box/agent/files.ts). So here it is asked again a few times.
  */
-const uploadOnceKnown = async (upload: () => Promise<boolean>) => {
-  for (let attempt = 0; attempt < 30; attempt++) {
-    if (await upload()) return true;
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
-  return false;
+const uploadOnceKnown = async (
+  upload: () => Promise<boolean>,
+  attemptsLeft = 30,
+): Promise<boolean> => {
+  if (attemptsLeft === 0) return false;
+  if (await upload()) return true;
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  return uploadOnceKnown(upload, attemptsLeft - 1);
 };
 
 const credentials = await pair(args.url, args.code);
@@ -109,15 +126,7 @@ const box = await runBox({
           local: "",
           at: now(),
         });
-        pbxEvents.onCall({
-          call,
-          state: "ended",
-          direction: "in",
-          remote: "",
-          local: "",
-          cause: 16,
-          at: now(),
-        });
+        pbxEvents.onCall(hungUp(call));
       },
       record: async (call, room) => {
         commands.push({ type: "record", call, room });
@@ -138,15 +147,7 @@ const box = await runBox({
       },
       hangup: async (call) => {
         commands.push({ type: "hangup", call });
-        pbxEvents.onCall({
-          call,
-          state: "ended",
-          direction: "in",
-          remote: "",
-          local: "",
-          cause: 16,
-          at: now(),
-        });
+        pbxEvents.onCall(hungUp(call));
       },
     };
   },
@@ -213,15 +214,7 @@ Bun.serve({
       const pdf = new TextEncoder().encode("%PDF-1.4\n% Kontext test fax\n%%EOF\n");
       const files = createBoxFiles({ credentials, soundDir: "/tmp" });
       const sent = await uploadOnceKnown(() => files.uploadFax(call, pdf));
-      events?.onCall({
-        call,
-        state: "ended",
-        direction: "in",
-        remote: "",
-        local: "",
-        cause: 16,
-        at: now(),
-      });
+      events?.onCall(hungUp(call));
       return Response.json({ call, sent });
     }
     if (path === "/closed") {
@@ -245,15 +238,7 @@ Bun.serve({
       const files = createBoxFiles({ credentials, soundDir: "/tmp" });
       const wav = encodeWav(new Int16Array(8000 * seconds));
       const sent = await uploadOnceKnown(() => files.uploadVoicemail(call, wav));
-      events?.onCall({
-        call,
-        state: "ended",
-        direction: "in",
-        remote: "",
-        local: "",
-        cause: 16,
-        at: now(),
-      });
+      events?.onCall(hungUp(call));
       return Response.json({ sent });
     }
     if (path === "/state")
