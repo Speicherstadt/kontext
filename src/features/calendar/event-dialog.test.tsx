@@ -62,7 +62,7 @@ describe("EventDialog", () => {
   // "Bearbeiten" and "Duplizieren" in an appointment's right-click menu open it so (event-menu.tsx).
   it("starts editing the appointment when the address asks for it", () => {
     const event = { id: "first", title: "Wochenrunde" } as CalendarEvent;
-    render(<EventDialog eventId="first" event={event} mode="edit" />);
+    render(<EventDialog eventId="first" event={event} editor="edit" />);
 
     expect(editor.props?.event).toBe(event);
     expect(editor.props?.copyOf).toBeUndefined();
@@ -70,38 +70,38 @@ describe("EventDialog", () => {
 
   it("starts with a copy of the appointment when the address asks for it", () => {
     const event = { id: "first", title: "Wochenrunde" } as CalendarEvent;
-    render(<EventDialog eventId="first" event={event} mode="copy" />);
+    render(<EventDialog eventId="first" event={event} editor="copy" />);
 
     expect(editor.props?.event).toBeUndefined();
     expect(editor.props?.copyOf).toBe(event);
   });
 
-  it("drops the mode from the address when the editor is left", async () => {
+  it("drops the editor from the address when the editor is left", async () => {
     const event = { id: "first", title: "Wochenrunde" } as CalendarEvent;
-    render(<EventDialog eventId="first" event={event} mode="copy" />);
+    render(<EventDialog eventId="first" event={event} editor="copy" />);
 
     // Back to the appointment: a reload shows it, not the editor again.
     await act(async () => editor.props?.onCancel());
     const { search } = navigate.mock.calls.at(-1)![0];
-    expect(search({ event: "first", account: "a", mode: "copy" })).toEqual({
+    expect(search({ event: "first", account: "a", editor: "copy" })).toEqual({
       event: "first",
       account: "a",
-      mode: undefined,
+      editor: undefined,
     });
   });
 
-  it("drops the mode from the address when it closes", async () => {
+  it("drops the editor from the address when it closes", async () => {
     const event = { id: "first", title: "Wochenrunde" } as CalendarEvent;
-    render(<EventDialog eventId="first" event={event} mode="edit" />);
+    render(<EventDialog eventId="first" event={event} editor="edit" />);
 
     // Saved: the editor closes the dialog.
     await act(async () => editor.props?.onDone());
     const { search } = navigate.mock.calls.at(-1)![0];
-    expect(search({ event: "first", account: "a", mode: "edit" })).toEqual({
+    expect(search({ event: "first", account: "a", editor: "edit" })).toEqual({
       event: undefined,
       account: "a",
       start: undefined,
-      mode: undefined,
+      editor: undefined,
     });
   });
 });

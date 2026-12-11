@@ -474,6 +474,8 @@
   "calendar_event_notes": "Notes",
   "calendar_event_save": "Save",
   "calendar_event_delete": "Delete event",
+  "calendar_event_open": "Open",
+  "calendar_delete_menu": "Delete",
   "calendar_event_cancel": "Cancel",
   "calendar_event_title_missing": "Please enter a title.",
   "calendar_event_end_before_start": "The end is before the start.",

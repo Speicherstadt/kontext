@@ -141,8 +141,8 @@ describe("an appointment's menu", () => {
       "Termin löschen",
     ]);
     expect(searchOf("Öffnen")).toEqual({ event: "e1", account: "a" });
-    expect(searchOf("Bearbeiten")).toEqual({ event: "e1", account: "a", mode: "edit" });
-    expect(searchOf("Duplizieren")).toEqual({ event: "e1", account: "a", mode: "copy" });
+    expect(searchOf("Bearbeiten")).toEqual({ event: "e1", account: "a", editor: "edit" });
+    expect(searchOf("Duplizieren")).toEqual({ event: "e1", account: "a", editor: "copy" });
   });
 
   it("deletes a single appointment without asking", async () => {
