@@ -1254,14 +1254,13 @@ principal ID); the app fetches the names via the principals, as with tasks.
   session stays with the browser, and a new recording pauses playback first. In a
   confidential channel the recording is encrypted like any file.
 - **Cards:** mails, tasks and contacts are attached to a message as a card (`chat_cards`).
-  The card records what it is about (subject, sender, time; title; name, company) – only
+  The card records what it is about (subject, sender, time; title; name, company, email) – only
   someone who may see the mail, task or contact anyway can open it. Everyone else sees that
-  snapshot with a lock, a dashed frame and “No access · belongs to …”, so the card cannot be
-  mistaken for one they can open; nothing is copied. “No access” only shows when the account is
-  not one of the person's own: while the lists load, and for an own task or contact the list no
-  longer has (done long ago, deleted), the card stays plain. The “Discuss” dialog says that
-  everyone who reads the message sees the subject, sender and time. A task card shows its
-  current status.
+  snapshot marked “No access · belongs to …”; nothing is copied. “No access” only shows when the
+  account is not one of the person's mailboxes (own, shared, handed over), whose boards they see
+  too; the JMAP session would not do, it also lists colleagues who shared just an address book or
+  calendar. While the lists load, and for an own task or contact the list no longer has (done
+  over 30 days ago, deleted), the card stays plain. A task card shows its current status.
 - **Mail as a copy:** when discussing an open mail, it can be shared with “Share as a copy”:
   the app uploads sender, recipients, date and text as a file (type
   `application/vnd.kontext.mail+json`, not shown among the files), and the attachments as
