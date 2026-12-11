@@ -12,23 +12,32 @@ import { cn } from "@/lib/cn";
 import type { DayTask } from "@/lib/task-context";
 import { m } from "@/paraglide/messages";
 import { useTaskActions } from "../tasks/queries";
+import { ShowMenu } from "./calendar-menu";
 import { setCalendarHidden, useHiddenCalendars } from "./hidden-calendars";
 
 const TASKS_KEY = "tasks";
 
 export const useTasksShown = (): boolean => !useHiddenCalendars().has(TASKS_KEY);
 
-/** The box to show or hide tasks, below the calendars. */
-export const TasksToggle = () => {
+/** The box to show or hide tasks, below the calendars; in the sidebar also on right-click. */
+export const TasksToggle = ({ menu = false }: { menu?: boolean }) => {
   const shown = useTasksShown();
-  return (
+  const show = (next: boolean) => setCalendarHidden(TASKS_KEY, !next);
+  const row = (
     <label className="flex min-h-8 cursor-pointer items-center gap-2.5">
-      <Checkbox checked={shown} onChange={(e) => setCalendarHidden(TASKS_KEY, !e.target.checked)} />
+      <Checkbox checked={shown} onChange={(e) => show(e.target.checked)} />
       <span className="flex min-w-0 flex-col leading-tight">
         <span className="truncate">{m.calendar_tasks()}</span>
         <span className="truncate text-[12px] text-muted">{m.calendar_tasks_hint()}</span>
       </span>
     </label>
+  );
+  return menu ? (
+    <ShowMenu name={m.calendar_tasks()} shown={shown} onShown={show}>
+      {row}
+    </ShowMenu>
+  ) : (
+    row
   );
 };
 

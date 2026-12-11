@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CalendarRef } from "./queries";
 
@@ -74,10 +74,11 @@ const readOnly = calendar({
 
 const openOn = (name: string) => {
   fireEvent.contextMenu(screen.getByText(name), { clientX: 120, clientY: 80 });
-  const menu = screen.getByRole("menu");
-  return within(menu)
-    .getAllByRole(/menuitem/)
-    .map((item) => item.textContent?.trim());
+  // Die Einträge in ihrer Reihenfolge, Anzeigen (ein Häkchen) eingeschlossen.
+  return Array.from(
+    screen.getByRole("menu").querySelectorAll('[role="menuitem"], [role="menuitemcheckbox"]'),
+    (item) => item.textContent?.trim(),
+  );
 };
 
 describe("a calendar's menu in the sidebar", () => {
