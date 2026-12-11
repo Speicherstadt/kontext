@@ -14,17 +14,18 @@ const latin1 = (text: string) => Uint8Array.from(text, (char) => char.charCodeAt
 
 /**
  * Die Textoperatoren von oben nach unten: erst der Abstand vor der Zeile, dann 1,55 · Schriftgröße
- * bis zur nächsten. Eine Seite hat wenige Zeilen, das Kopieren der Liste je Zeile bleibt billig.
+ * bis zur nächsten. Der Fold trägt nur die Grundlinie; die Operatoren kommen an eine Liste, statt
+ * sie je Zeile zu kopieren (das wäre quadratisch in der Zahl der Zeilen).
  */
-const textOperators = (lines: PdfLine[], top: number): string[] =>
-  lines.reduce<{ y: number; ops: string[] }>(
-    (state, { text, size = 11, bold = false, gap = 0 }) => {
-      const y = state.y - gap;
-      const op = `BT /${bold ? "F2" : "F1"} ${size} Tf 56 ${y} Td (${pdfString(text)}) Tj ET`;
-      return { y: y - size * 1.55, ops: [...state.ops, op] };
-    },
-    { y: top, ops: [] },
-  ).ops;
+const textOperators = (lines: PdfLine[], top: number): string[] => {
+  const ops: string[] = [];
+  lines.reduce((y, { text, size = 11, bold = false, gap = 0 }) => {
+    const baseline = y - gap;
+    ops.push(`BT /${bold ? "F2" : "F1"} ${size} Tf 56 ${baseline} Td (${pdfString(text)}) Tj ET`);
+    return baseline - size * 1.55;
+  }, top);
+  return ops;
+};
 
 const HEADER = "%PDF-1.4\n";
 
