@@ -70,8 +70,8 @@ human.
 
 - **Manual testing:** A complete pass with NVDA, VoiceOver and TalkBack is still pending,
   as is a test following the BITV test procedure by an independent body.
-- **Hints under *Settings → Appearance*:** The hints below “Group emails into conversations” and “Undo send” are
-  not yet read with their setting.
+- **Hints below fields:** Not every hint is read with its field yet, for example under *Settings → Appearance*
+  (“Group emails into conversations”, “Undo send”, “Notify me on this device”) and in *Settings → Rules*.
 - **Mails from outside:** How accessible a received HTML mail is depends on its sender.
 - **Zooming on the phone:** Pinch-to-zoom is not possible (see above); a strict reading of WCAG
   1.4.4 requires it.
