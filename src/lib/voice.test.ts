@@ -30,6 +30,16 @@ describe("voice messages", () => {
     expect(waveform([0.5], 3)).toEqual([1, 0.08, 0.08]);
   });
 
+  it("draw the waveform of a long message without holding up the page", () => {
+    // Fünf Minuten, wie voice-message.tsx sie mit 44,1 kHz dekodiert: 13,2 Millionen Proben. Die
+    // Schleife von main braucht dafür um 50 ms; das Bild entsteht im Hauptthread.
+    const samples = new Float32Array(44_100 * 60 * 5).map((_, index) => Math.sin(index / 7));
+    const start = performance.now();
+    const bars = waveform(samples, 48);
+    expect(performance.now() - start).toBeLessThan(500);
+    expect(bars).toHaveLength(48);
+  });
+
   it("show the microphone's level while recording, silence as a dot", () => {
     expect(liveLevel(new Uint8Array(64).fill(128))).toBe(0.08);
     expect(liveLevel(Uint8Array.from([128, 255, 0, 128]))).toBeCloseTo(1);
