@@ -16,7 +16,6 @@ import {
   MenuSubContent,
   MenuSubTrigger,
 } from "@/components/ui/menu";
-import { useToast } from "@/components/ui/toast";
 import { dateKey } from "@/lib/jscalendar";
 import { duePatch } from "@/lib/task-reminders";
 import {
@@ -31,20 +30,8 @@ import {
 import { m } from "@/paraglide/messages";
 import type { TaskPatch } from "../../../server/model/tasks";
 import { useDeleteTask } from "./delete-task";
-import { useColumns, useOnMyBoards, useTaskActions } from "./queries";
-
-/** Ändern mit Meldung bei einem Fehler, wie im Fenster der Aufgabe. */
-const useSave = (task: Task) => {
-  const actions = useTaskActions();
-  const toast = useToast();
-  return async (patch: TaskPatch) => {
-    try {
-      await actions.update(task.id, patch);
-    } catch (error) {
-      toast.show(m.common_error({ message: (error as Error).message }), "error");
-    }
-  };
-};
+import { useColumns, useOnMyBoards } from "./queries";
+import { useSaveTask } from "./save-task";
 
 /** Die Spalten ihres Boards, die gewählte mit Haken. */
 const StatusSub = ({ task, save }: { task: Task; save: (patch: TaskPatch) => void }) => {
@@ -120,7 +107,7 @@ const DueSub = ({ task, save }: { task: Task; save: (patch: TaskPatch) => void }
 
 /** Die Einträge; nur bei offenem Menü gerendert. */
 const TaskItems = ({ task }: { task: Task }) => {
-  const save = useSave(task);
+  const save = useSaveTask(task.id);
   const deleteTask = useDeleteTask();
   const mayDelete = useOnMyBoards()(task);
   const done = task.status === "done";

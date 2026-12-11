@@ -62,7 +62,7 @@ Shift+F10 – in the list, on a card of the board, on the contact and as a chip 
 - **Delete**, after a question; not on a colleague's board, as above.
 
 Tasks cannot be selected, so the menu always acts on the one task. Shift+right-click shows the
-browser's own menu; on the phone a long press opens no menu, and the task offers the same in its
+browser's own menu; on the phone a long press opens no menu of its own, and the task offers the same in its
 view.
 
 ## Creating tasks { #aufgaben-anlegen }

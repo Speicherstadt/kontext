@@ -11,7 +11,6 @@ import { DateInput } from "@/components/ui/date-input";
 import { Label, Textarea } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { TimeInput } from "@/components/ui/time-input";
-import { useToast } from "@/components/ui/toast";
 import { useMe, usePeople } from "@/directory/queries";
 import { LinkDocument } from "@/features/documents/document-actions";
 import { useDocumentsConnected } from "@/features/documents/queries";
@@ -31,11 +30,11 @@ import {
   type Task,
 } from "@/lib/tasks";
 import { m } from "@/paraglide/messages";
-import type { TaskPatch } from "../../../server/model/tasks";
 import { companyDay, nextDue } from "../../../server/model/tasks";
 import { DeleteTaskButton, useDeleteTask } from "./delete-task";
 import { PriorityField } from "./priority-mark";
-import { useBoards, useColumns, useOnMyBoards, useTaskActions } from "./queries";
+import { useBoards, useColumns, useOnMyBoards } from "./queries";
+import { useSaveTask } from "./save-task";
 import { TaskChecklist } from "./task-checklist";
 import { TaskReminder } from "./task-reminder";
 
@@ -48,11 +47,9 @@ const createdFormat = new Intl.DateTimeFormat(LOCALE, {
 });
 
 export const TaskDetail = ({ task, onClose }: { task: Task; onClose?: () => void }) => {
-  const actions = useTaskActions();
   const deleteTask = useDeleteTask();
   const documentsConnected = useDocumentsConnected();
   const shareWith = useShareWith();
-  const toast = useToast();
   const navigate = useNavigate();
   const people = usePeople();
   const boards = useBoards();
@@ -66,13 +63,7 @@ export const TaskDetail = ({ task, onClose }: { task: Task; onClose?: () => void
   const saveDue = (dueDate: string | null, dueTime: string | null) =>
     void save(duePatch(task, dueDate, dueTime, new Date()));
 
-  const save = async (patch: TaskPatch) => {
-    try {
-      await actions.update(task.id, patch);
-    } catch (error) {
-      toast.show(m.common_error({ message: (error as Error).message }), "error");
-    }
-  };
+  const save = useSaveTask(task.id);
 
   const close = () =>
     onClose
