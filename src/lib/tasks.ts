@@ -239,23 +239,26 @@ const SHORT_DAYS = ["so", "mo", "di", "mi", "do", "fr", "sa"];
 
 const weekdayOf = (day: string) => new Date(`${day}T12:00:00Z`).getUTCDay();
 
-const PRIORITY_WORDS: Record<string, TaskPriority> = {
+/** Kürzel der Schnelleingabe je Feld; ein weiteres Kürzel ist ein Eintrag hier. */
+const PRIORITY_SHORTCUTS: Record<string, TaskPriority> = {
   "!hoch": "high",
   "!mittel": "medium",
   "!niedrig": "low",
 };
 
 /**
- * Nimmt die Kürzel "!hoch", "!mittel", "!niedrig" (Groß-/Kleinschreibung egal) aus dem Text, wo
- * sie auch stehen; das letzte gilt. Ohne Kürzel oder wenn sonst nichts bleibt, bleibt der Text
- * wie getippt.
+ * Nimmt die Kürzel einer Tabelle (Groß-/Kleinschreibung egal) aus dem Text, wo sie auch stehen;
+ * das letzte gilt. Ohne Kürzel oder wenn sonst nichts bleibt, bleibt der Text wie getippt.
  */
-const takePriority = (text: string): { rest: string; priority: TaskPriority | null } => {
+const takeShortcut = <T>(
+  text: string,
+  shortcuts: Record<string, T>,
+): { rest: string; value: T | null } => {
   const words = text.trim().split(/\s+/);
-  const kept = words.filter((word) => !(word.toLowerCase() in PRIORITY_WORDS));
-  if (kept.length === words.length || kept.length === 0) return { rest: text, priority: null };
-  const last = words.findLast((word) => word.toLowerCase() in PRIORITY_WORDS)!;
-  return { rest: kept.join(" "), priority: PRIORITY_WORDS[last.toLowerCase()]! };
+  const kept = words.filter((word) => !(word.toLowerCase() in shortcuts));
+  if (kept.length === words.length || kept.length === 0) return { rest: text, value: null };
+  const last = words.findLast((word) => word.toLowerCase() in shortcuts)!;
+  return { rest: kept.join(" "), value: shortcuts[last.toLowerCase()]! };
 };
 
 /**
@@ -267,7 +270,7 @@ export const parseQuickAdd = (
   text: string,
   today: string,
 ): { title: string; dueDate: string | null; priority: TaskPriority | null } => {
-  const { rest: withoutPriority, priority } = takePriority(text);
+  const { rest: withoutPriority, value: priority } = takeShortcut(text, PRIORITY_SHORTCUTS);
   return { ...parseDueDate(withoutPriority, today), priority };
 };
 
