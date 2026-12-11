@@ -2,7 +2,9 @@
  * Ein Feld mit Label, Hinweis und Fehler an einer Stelle. Das Label um das Feld gibt ihm den
  * Namen; der Hinweis darunter beschreibt es (`aria-describedby`), damit ein Screenreader ihn beim
  * Fokus vorliest und nicht nur das Label (WCAG 1.3.1, 3.3.2). Ein Fehler macht das Feld ungültig
- * und ist seine Fehlermeldung (`aria-invalid`, `aria-errormessage`, WAI-ARIA 1.2). Hinweis und
+ * und ist seine Fehlermeldung (`aria-invalid`, `aria-errormessage`, WAI-ARIA 1.2); er beschreibt
+ * es zugleich, denn `aria-errormessage` allein lesen NVDA, VoiceOver (macOS) und TalkBack beim
+ * Fokus nicht vor (https://adrianroselli.com/2023/04/exposing-field-errors.html). Hinweis und
  * Fehler stehen außerhalb des Labels, sonst wären sie Teil des Namens.
  */
 import { Slot } from "@radix-ui/react-slot";
@@ -48,7 +50,10 @@ export const Field = ({
       <Label className={className}>
         {label}
         <Slot
-          aria-describedby={described.describedBy}
+          aria-describedby={
+            [described.describedBy, error ? errorId : undefined].filter(Boolean).join(" ") ||
+            undefined
+          }
           aria-invalid={error ? true : undefined}
           aria-errormessage={error ? errorId : undefined}
         >

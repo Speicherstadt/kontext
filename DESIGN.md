@@ -68,8 +68,8 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   `TimeInput`, `Tooltip`, `Toast`, `Kbd`, `Avatar`.
 - **Felder mit Hinweis oder Fehler (`src/components/ui/field.tsx`):** `Field` hält Label, Feld, Hinweis und Fehler
   zusammen. Der Hinweis steht unter dem Feld (12 px, `--muted`) und beschreibt es (`aria-describedby`), der Fehler
-  darunter in `--danger` mit `role="alert"` (`aria-invalid`, `aria-errormessage`). Beide stehen außerhalb des Labels,
-  sonst wären sie Teil des Namens.
+  darunter in `--danger` mit `role="alert"` (`aria-invalid`, `aria-errormessage`) beschreibt es ebenfalls, weil viele
+  Screenreader `aria-errormessage` nicht vorlesen. Beide stehen außerhalb des Labels, sonst wären sie Teil des Namens.
 - **Höhen der Bedienelemente:** Buttons und Felder derselben Größe sind gleich hoch und gleich groß beschriftet (auf
   iOS haben Felder 16 px, siehe „Handy“): `md` 36 px (`h-9`) mit 14 px für `Button`, `Input`, `Select`, `DateInput`
   und `TimeInput`, `sm` 32 px (`h-8`) mit 13 px für `Button` und `Select`. Ein Auslöser, der ein Feld öffnet (z. B.
