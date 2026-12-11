@@ -130,6 +130,17 @@ describe("placeLine: umbrochener Link (#505)", () => {
       ),
     ).toEqual({ side: "left", left: 100, maxWidth: 700 });
   });
+
+  it("weicht bei einem Link über drei Zeilen nicht über das breite Mittelstück aus", () => {
+    // Mitte und Ende beginnen beide am linken Rand; die Mitte reicht bis 797 und liegt wie das
+    // Ende in der Höhe der Zeile. Rechts von ihr bleibt nichts frei: Die Zeile bleibt links (#479).
+    const pieces = [
+      { left: 520, right: 798, top: 820, bottom: 837 },
+      { left: 100, right: 797, top: 845, bottom: 862 },
+      { left: 100, right: 240, top: 870, bottom: 887 },
+    ];
+    expect(placeLine(at(...pieces), long)).toEqual({ side: "left", left: 100, maxWidth: 700 });
+  });
 });
 
 describe("LinkStatus", () => {
