@@ -18,7 +18,9 @@ IMAP and SMTP.
 
 - **Shared mailboxes** (info@, rechnung@) appear in every member's sidebar,
   with the full address – that is what they are called everywhere, also in the lists, in tasks,
-  in chat, in the calendar and in contacts.
+  in chat, in the calendar and in contacts. Each one is a row for its inbox with the unread
+  count; the arrow unfolds its folders below it, so the folders of all mailboxes are there at once
+  and your own stay at the top. The sidebar remembers on each device which mailboxes are unfolded.
   Replies go out as info@, with the name of the person who replied; the list
   shows who has already replied (“Jonas · 14:02”). Permissions per person: no access, read only,
   read and send. [More](architecture.md#gemeinsame-postfacher)

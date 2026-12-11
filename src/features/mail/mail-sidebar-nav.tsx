@@ -1,4 +1,7 @@
-/** The left column's lists (mail-sidebar.tsx): the inbox and standard folders, the mailboxes, own folders. */
+/**
+ * The left column's lists (mail-sidebar.tsx): the own mailbox's inbox and standard folders and its
+ * own folders; the mailboxes are in mailboxes-nav.tsx.
+ */
 import { Link } from "@tanstack/react-router";
 import {
   AlarmClock,
@@ -16,21 +19,18 @@ import {
   ShieldAlert,
   Star,
   Trash2,
-  Users,
 } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import { PlaceholderNav } from "@/components/ui/placeholder";
 import { Tooltip } from "@/components/ui/tooltip";
 import type { Mailbox } from "@/jmap/types";
 import { cn } from "@/lib/cn";
-import { type MailAccount, mailboxNotice } from "@/lib/mail-accounts";
 import { type FolderNode, mailboxName, systemMailboxes } from "@/lib/mailboxes";
-import { useOwnAddresses } from "@/mail-core/own-addresses";
 import { m } from "@/paraglide/messages";
 import { useSecureMessages } from "../secure/queries";
 import { FolderRow } from "./folder-menu";
 import type { useMailDrop } from "./mail-drag";
-import { useInboxes, useMailAccounts } from "./queries";
+import { useInboxes } from "./queries";
 
 const ROLE_ICONS: Record<string, LucideIcon> = {
   inbox: Inbox,
@@ -51,24 +51,31 @@ export const navClass = (active: boolean) =>
     active ? "bg-subtle font-medium text-fg" : "text-muted",
   );
 
-const Count = ({ value }: { value: number }) =>
+export const Count = ({ value }: { value: number }) =>
   value > 0 ? <span className="ml-auto font-mono text-[12px] text-muted">{value}</span> : null;
 
-type Folders = {
+export type Folders = {
   accountId: string;
+  /** The open folder, if it is in this account; mailbox ids repeat across accounts. */
   mailbox: Mailbox | undefined;
   mailboxes: Mailbox[];
   /** One for the whole column: it knows which entry a mail is dragged over. */
   dropTarget: ReturnType<typeof useMailDrop>;
+  /** Levels the rows move in, for the folders under a shared mailbox. */
+  indent?: number;
 };
 
+/** Left padding of a row on the given level, so the icons line up under the parent's. */
+const rowPadding = (level: number) => ({ paddingLeft: 10 + level * 18 });
+
 /** A standard folder; drafts, flagged and Wiedervorlage take no dropped mails. */
-const SystemFolder = ({
+export const SystemFolder = ({
   box,
   accountId,
   mailbox,
   mailboxes,
   dropTarget,
+  indent = 0,
 }: Folders & { box: Mailbox }) => {
   const Icon = ROLE_ICONS[box.role ?? ""] ?? Folder;
   const takesNoMails = box.role === "drafts" || box.role === "flagged" || box.role === "snoozed";
@@ -79,6 +86,7 @@ const SystemFolder = ({
         params={{ accountId, mailboxId: box.id }}
         {...(takesNoMails ? {} : dropTarget({ accountId, mailboxId: box.id }, mailboxName(box)))}
         className={cn(navClass(box.id === mailbox?.id), "flex-1")}
+        style={indent ? rowPadding(indent) : undefined}
       >
         <Icon size={16} />
         <span>{mailboxName(box)}</span>
@@ -128,65 +136,11 @@ export const InboxNav = ({
   );
 };
 
-/** Whose mailbox it is; for the own one with several addresses, all of them; else nothing. */
-const mailboxHint = (account: MailAccount, addresses: string[]): ReactNode =>
-  account.isPersonal && addresses.length > 1 ? (
-    <span className="flex flex-col">
-      <span className="font-medium">{m.mail_own_addresses()}</span>
-      {addresses.map((address) => (
-        <span key={address}>{address}</span>
-      ))}
-    </span>
-  ) : (
-    mailboxNotice(account)
-  );
-
-/** The own and the shared mailboxes, each to its inbox; a mail dropped on one goes to its inbox. */
-export const MailboxesNav = ({
-  accountId,
-  unified,
-  dropTarget,
-}: Pick<Folders, "accountId" | "dropTarget"> & { unified: boolean }) => {
-  const accounts = useMailAccounts();
-  const inboxes = useInboxes();
-  const own = useOwnAddresses();
-  if (accounts.length <= 1) return null;
-  return (
-    <nav aria-label={m.mail_mailboxes()} className="flex flex-col gap-px">
-      <div className="px-2.5 pb-1.5 text-[12px] font-medium text-muted">{m.mail_mailboxes()}</div>
-      {accounts.map((entry) => {
-        const inbox = inboxes.find((candidate) => candidate.account.id === entry.id)?.mailbox;
-        // The full address, like everywhere else: a bare "info@" means nothing to most people.
-        // The own mailbox with several addresses goes by the person's name (lib/own-addresses.ts).
-        const label = own.label(entry);
-        return (
-          <Tooltip key={entry.id} label={mailboxHint(entry, own.of(entry.id))} side="right">
-            <Link
-              to="/mail/$accountId/$mailboxId"
-              params={{ accountId: entry.id, mailboxId: "inbox" }}
-              data-tour={entry.kind === "shared" ? "shared" : undefined}
-              {...(inbox ? dropTarget({ accountId: entry.id, mailboxId: inbox.id }, label) : {})}
-              className={navClass(!unified && entry.id === accountId)}
-            >
-              {entry.isPersonal ? (
-                <span aria-hidden="true" className="size-2 rounded-full bg-accent" />
-              ) : (
-                <Users size={16} />
-              )}
-              <span className="truncate">{label}</span>
-            </Link>
-          </Tooltip>
-        );
-      })}
-    </nav>
-  );
-};
-
-type Tree = Folders & { collapsed: Set<string>; toggle: (id: string) => void };
+type Tree = Folders & { collapsed: ReadonlySet<string>; toggle: (id: string) => void };
 
 /** An own folder with its subfolders, which fold in and out. */
 const FolderItem = ({ node, ...tree }: Tree & { node: FolderNode }) => {
-  const { accountId, mailbox, mailboxes, collapsed, toggle, dropTarget } = tree;
+  const { accountId, mailbox, mailboxes, collapsed, toggle, dropTarget, indent = 0 } = tree;
   const hasChildren = node.children.length > 0;
   const open = !collapsed.has(node.mailbox.id);
   return (
@@ -202,22 +156,18 @@ const FolderItem = ({ node, ...tree }: Tree & { node: FolderNode }) => {
           params={{ accountId, mailboxId: node.mailbox.id }}
           {...dropTarget({ accountId, mailboxId: node.mailbox.id }, node.mailbox.name)}
           className={cn(navClass(node.mailbox.id === mailbox?.id), "h-8 flex-1")}
-          style={{ paddingLeft: 10 + node.depth * 18 }}
+          style={rowPadding(indent + node.depth)}
         >
           <Folder size={16} />
           <span className="truncate">{node.mailbox.name}</span>
           <Count value={node.mailbox.unreadEmails} />
         </Link>
         {hasChildren ? (
-          <button
-            type="button"
-            aria-expanded={open}
-            aria-label={node.mailbox.name}
+          <FoldButton
+            open={open}
+            label={node.mailbox.name}
             onClick={() => toggle(node.mailbox.id)}
-            className="flex size-7 items-center justify-center rounded-md text-muted hover:bg-hover"
-          >
-            {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-          </button>
+          />
         ) : null}
       </FolderRow>
       {hasChildren && open ? (
@@ -231,14 +181,30 @@ const FolderItem = ({ node, ...tree }: Tree & { node: FolderNode }) => {
   );
 };
 
-/** The own folders as a tree, with "Neuer Ordner". */
-export const FolderNav = ({
-  tree,
-  heading,
-  onNewFolder,
-  ...folders
-}: Folders & { tree: FolderNode[]; heading: string; onNewFolder: () => void }) => {
-  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+/** The chevron that folds a folder or a mailbox in and out. */
+export const FoldButton = ({
+  open,
+  label,
+  onClick,
+}: {
+  open: boolean;
+  label: string;
+  onClick: () => void;
+}) => (
+  <button
+    type="button"
+    aria-expanded={open}
+    aria-label={label}
+    onClick={onClick}
+    className="flex size-7 shrink-0 items-center justify-center rounded-md text-muted hover:bg-hover"
+  >
+    {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+  </button>
+);
+
+/** An account's own folders as a tree; folded-in folders last until the page is left. */
+export const FolderTree = ({ tree, ...folders }: Folders & { tree: FolderNode[] }) => {
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const toggle = (id: string) =>
     setCollapsed((current) => {
       const next = new Set(current);
@@ -247,31 +213,55 @@ export const FolderNav = ({
       return next;
     });
   return (
-    <nav aria-label={m.mail_folders()} className="flex flex-col gap-px">
-      <div className="flex items-center pr-1 pb-1.5 pl-2.5">
-        <span className="flex-1 truncate text-[12px] font-medium text-muted">{heading}</span>
-        <Tooltip label={m.mail_new_folder()}>
-          <button
-            type="button"
-            aria-label={m.mail_new_folder()}
-            onClick={onNewFolder}
-            className="flex size-6 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg"
-          >
-            <Plus size={16} />
-          </button>
-        </Tooltip>
-      </div>
-      <ul className="m-0 list-none p-0">
-        {tree.map((node) => (
-          <FolderItem
-            key={node.mailbox.id}
-            node={node}
-            collapsed={collapsed}
-            toggle={toggle}
-            {...folders}
-          />
-        ))}
-      </ul>
-    </nav>
+    <ul className="m-0 list-none p-0">
+      {tree.map((node) => (
+        <FolderItem
+          key={node.mailbox.id}
+          node={node}
+          collapsed={collapsed}
+          toggle={toggle}
+          {...folders}
+        />
+      ))}
+    </ul>
   );
 };
+
+/** The own mailbox's folders, with "Neuer Ordner". */
+export const FolderNav = ({
+  onNewFolder,
+  ...folders
+}: Folders & { tree: FolderNode[]; onNewFolder: () => void }) => (
+  <nav aria-label={m.mail_folders()} className="flex flex-col gap-px">
+    <div className="flex items-center pr-1 pb-1.5 pl-2.5">
+      <span className="flex-1 truncate text-[12px] font-medium text-muted">{m.mail_folders()}</span>
+      <NewFolderButton label={m.mail_new_folder()} onClick={onNewFolder} />
+    </div>
+    <FolderTree {...folders} />
+  </nav>
+);
+
+/** The "+" for a new folder, in the own folders' heading and on an unfolded shared mailbox. */
+export const NewFolderButton = ({
+  label,
+  onClick,
+  className,
+}: {
+  label: string;
+  onClick: () => void;
+  className?: string;
+}) => (
+  <Tooltip label={label}>
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      className={cn(
+        "flex size-6 shrink-0 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg",
+        className,
+      )}
+    >
+      <Plus size={16} />
+    </button>
+  </Tooltip>
+);
