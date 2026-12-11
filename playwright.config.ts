@@ -21,7 +21,8 @@ const launchOptions = {
     "--use-fake-device-for-media-stream",
     // Drucken: Ein volles Chromium (PW_CHROMIUM_PATH) öffnet bei print() eine unsichtbare
     // Druckvorschau, die kurz die Tastatur hält; eine Taste gleich danach geht verloren (#491).
-    // Ohne Vorschau druckt es sofort, wie Playwrights Headless-Shell in der CI.
+    // Ohne Vorschau druckt es sofort, wie Playwrights Headless-Shell in der CI (Schalter
+    // kDisablePrintPreview, chrome/common/chrome_switches.cc).
     "--disable-print-preview",
   ],
 };

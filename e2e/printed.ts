@@ -1,9 +1,9 @@
 import type { Page } from "@playwright/test";
 
 /**
- * The page handed to the browser's print dialog. Chromium in the tests prints at once (without
- * print preview, playwright.config.ts) and the hidden frame is gone right after, so its content is
- * recorded when it is added.
+ * Die Seite, die der Druckdialog des Browsers bekommt. Chromium druckt in den Tests sofort (ohne
+ * Druckvorschau, playwright.config.ts), und der versteckte Rahmen ist gleich danach weg; sein Inhalt
+ * wird daher beim Einfügen festgehalten.
  */
 export const recordPrints = (page: Page) =>
   page.evaluate(() => {
