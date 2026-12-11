@@ -154,6 +154,30 @@ describe("MessageCard: »Kein Zugriff« nur, wenn es stimmt", () => {
     expect(container.querySelector("svg.lucide-lock")).toBeNull();
   });
 
+  // Stalwart listet in der JMAP-Sitzung jedes Konto, das einem etwas freigegeben hat, ein
+  // Adressbuch etwa (server/account-rights.ts); ein Postfach wird es dadurch nicht.
+  it("sperrt die Mail einer Kollegin, die nur ihr Adressbuch freigegeben hat", () => {
+    world.sessionAccounts = ["jonas", "max"];
+    world.accounts = [{ id: "jonas" }];
+    world.principals = [JONAS, MAX];
+    const { container } = render(<MessageCard card={card({})} />);
+    expect(container.textContent).toContain("Kein Zugriff · liegt bei Max Becker");
+    expect(container.querySelector("svg.lucide-lock")).not.toBeNull();
+    expect(container.firstElementChild?.className).toContain("border-dashed");
+  });
+
+  it("sperrt die Aufgabe einer Kollegin, die nur ihr Adressbuch freigegeben hat", () => {
+    // GET /api/tasks liefert nur Aufgaben auf Boards der eigenen Postfächer (server/tasks/routes.ts).
+    world.sessionAccounts = ["jonas", "max"];
+    world.accounts = [{ id: "jonas" }];
+    world.principals = [JONAS, MAX];
+    const { container } = render(
+      <MessageCard card={card({ kind: "task", accountId: "max", ref: "t9", label: "Lager" })} />,
+    );
+    expect(container.textContent).toContain("Kein Zugriff · liegt bei Max Becker");
+    expect(container.querySelector("svg.lucide-lock")).not.toBeNull();
+  });
+
   it("sperrt die Aufgabe auf einem fremden Board, ohne Akzentfarbe", () => {
     world.principals = [JONAS, MAX];
     const { container } = render(
