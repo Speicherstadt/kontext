@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import type { EmailDetail } from "@/jmap/types";
 import { cn } from "@/lib/cn";
-import { replyTarget } from "@/lib/reply-target";
+import { type ReplyTarget, replyTarget } from "@/lib/reply-target";
 import { useOwnAddresses } from "@/mail-core/own-addresses";
 import { m } from "@/paraglide/messages";
 import { useSenderWarnings } from "./message-details";
@@ -33,6 +33,18 @@ const ReplyToAddress = ({ address }: { address: string }) => {
   );
 };
 
+/** Ohne Ziel (eigene Mail nur an Bcc) bloß „Antworten“, statt „Antworten an  …“. */
+const QuickReplyLabel = ({ target }: { target: ReplyTarget }) => {
+  switch (target.kind) {
+    case "none":
+      return m.mail_reply();
+    case "name":
+      return m.mail_reply_to({ name: target.name });
+    case "address":
+      return <ReplyToAddress address={target.address} />;
+  }
+};
+
 /**
  * „Antworten an …“ nennt, wohin die Antwort geht (lib/reply-target.ts); bei einer Absender-Warnung
  * die Adresse in Warnfarbe statt des Namens.
@@ -55,11 +67,7 @@ const QuickReply = ({ accountId, email }: { accountId: string; email: EmailDetai
       shortcut="reply"
     >
       <Link to="." search={(prev) => ({ ...prev, compose: "reply" })}>
-        {warned ? (
-          <ReplyToAddress address={target.address} />
-        ) : (
-          m.mail_reply_to({ name: target.name })
-        )}
+        <QuickReplyLabel target={target} />
       </Link>
     </Button>
   );
