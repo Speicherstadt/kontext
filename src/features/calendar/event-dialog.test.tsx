@@ -14,9 +14,29 @@ vi.mock("./event-details", () => ({
     return null;
   },
 }));
-vi.mock("./event-editor", () => ({ EventEditor: () => null }));
+// What the editor got: the event to change, or the one to copy.
+const editor = vi.hoisted(() => ({
+  props: undefined as
+    | {
+        event?: CalendarEvent;
+        copyOf?: CalendarEvent;
+        onCancel: () => void;
+        onDone: () => void;
+      }
+    | undefined,
+}));
+vi.mock("./event-editor", () => ({
+  EventEditor: (props: NonNullable<typeof editor.props>) => {
+    editor.props = props;
+    return null;
+  },
+}));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  editor.props = undefined;
+  navigate.mockClear();
+});
 
 describe("EventDialog", () => {
   it("leaves an appointment opened meanwhile open when a deletion finishes late", async () => {
@@ -36,6 +56,52 @@ describe("EventDialog", () => {
       event: undefined,
       account: "d",
       start: undefined,
+    });
+  });
+
+  // "Bearbeiten" and "Duplizieren" in an appointment's right-click menu open it so (event-menu.tsx).
+  it("starts editing the appointment when the address asks for it", () => {
+    const event = { id: "first", title: "Wochenrunde" } as CalendarEvent;
+    render(<EventDialog eventId="first" event={event} mode="edit" />);
+
+    expect(editor.props?.event).toBe(event);
+    expect(editor.props?.copyOf).toBeUndefined();
+  });
+
+  it("starts with a copy of the appointment when the address asks for it", () => {
+    const event = { id: "first", title: "Wochenrunde" } as CalendarEvent;
+    render(<EventDialog eventId="first" event={event} mode="copy" />);
+
+    expect(editor.props?.event).toBeUndefined();
+    expect(editor.props?.copyOf).toBe(event);
+  });
+
+  it("drops the mode from the address when the editor is left", async () => {
+    const event = { id: "first", title: "Wochenrunde" } as CalendarEvent;
+    render(<EventDialog eventId="first" event={event} mode="copy" />);
+
+    // Back to the appointment: a reload shows it, not the editor again.
+    await act(async () => editor.props?.onCancel());
+    const { search } = navigate.mock.calls.at(-1)![0];
+    expect(search({ event: "first", account: "a", mode: "copy" })).toEqual({
+      event: "first",
+      account: "a",
+      mode: undefined,
+    });
+  });
+
+  it("drops the mode from the address when it closes", async () => {
+    const event = { id: "first", title: "Wochenrunde" } as CalendarEvent;
+    render(<EventDialog eventId="first" event={event} mode="edit" />);
+
+    // Saved: the editor closes the dialog.
+    await act(async () => editor.props?.onDone());
+    const { search } = navigate.mock.calls.at(-1)![0];
+    expect(search({ event: "first", account: "a", mode: "edit" })).toEqual({
+      event: undefined,
+      account: "a",
+      start: undefined,
+      mode: undefined,
     });
   });
 });
