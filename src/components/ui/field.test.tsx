@@ -52,13 +52,18 @@ describe("Field", () => {
     });
   });
 
-  it("marks the field invalid and points to the error, which is announced", () => {
+  // aria-errormessage allein lesen NVDA, VoiceOver (macOS) und TalkBack beim Fokus nicht vor
+  // (https://adrianroselli.com/2023/04/exposing-field-errors.html); als Beschreibung schon.
+  it("marks the field invalid and reads the error with it, after the hint", () => {
     render(
-      <Field label="Präfix" error="Nur Kleinbuchstaben, Ziffern und _">
+      <Field label="Präfix" hint="Leer: zufällig." error="Nur Kleinbuchstaben, Ziffern und _">
         <Input />
       </Field>,
     );
-    const field = screen.getByRole("textbox", { name: "Präfix", description: "" });
+    const field = screen.getByRole("textbox", {
+      name: "Präfix",
+      description: "Leer: zufällig. Nur Kleinbuchstaben, Ziffern und _",
+    });
     expect(field.getAttribute("aria-invalid")).toBe("true");
     const error = document.getElementById(field.getAttribute("aria-errormessage") ?? "");
     expect(error).toBe(screen.getByRole("alert"));
