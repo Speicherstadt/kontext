@@ -81,7 +81,7 @@ const fencedLine = (state: State, line: string, fence: boolean): State => {
 const textLine = (state: State, line: string): State => {
   const { lists, paragraph, afterBlank } = state;
   if (lists.length && (!afterBlank || width(/^\s*/.exec(line)![0]) >= NESTED)) {
-    // More of the item above: a long line broken in two, or a second paragraph indented below.
+    // Mehr vom Punkt darüber: eine umbrochene lange Zeile oder ein eingerückter zweiter Absatz.
     lists.at(-1)!.items.at(-1)!.lines.push(line.trim());
     return { ...state, afterBlank: false };
   }
@@ -93,7 +93,7 @@ const textLine = (state: State, line: string): State => {
 };
 
 const readLine = (state: State, line: string): State => {
-  // Code between ``` stays line by line as it is (CommonMark 0.31, 4.5 Fenced code blocks).
+  // Code zwischen ``` bleibt Zeile für Zeile unverändert (CommonMark 0.31, 4.5 Fenced code blocks).
   const fence = FENCE.test(line);
   if (state.fenced || fence) return fencedLine(state, line, fence);
   if (line.trim() === "") return { ...state, paragraph: null, afterBlank: true };
