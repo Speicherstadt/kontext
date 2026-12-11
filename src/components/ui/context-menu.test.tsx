@@ -409,6 +409,19 @@ describe("ContextMenu", () => {
     expect(dialog.contains(document.activeElement)).toBe(true);
   });
 
+  // DESIGN.md, Dialoge: Der Fokus kehrt zum Auslöser zurück; das Menü ist dann schon fort.
+  it("gives the focus back to the element when a dialog an item opened closes", async () => {
+    render(<ListWithTask />);
+    const row = screen.getByText("Angebot Heizung");
+    fireEvent.contextMenu(row, { clientX: 120, clientY: 80 });
+    fireEvent.click(screen.getByRole("menuitem", { name: "Aufgabe aus dieser Mail" }));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(row));
+  });
+
   it("places the menu of an element in a frame by the frame's corner", () => {
     const link = document.createElement("a");
     link.getBoundingClientRect = () => ({ left: 16, bottom: 60 }) as DOMRect;

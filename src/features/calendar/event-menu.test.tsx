@@ -214,6 +214,9 @@ describe("an appointment's menu", () => {
       screen.getByRole("menuitemradio", { name: "Vielleicht" }).getAttribute("aria-checked"),
     ).toBe("true");
 
+    // Die Antworten sind eine Gruppe mit Namen, wie im Fenster.
+    expect(screen.getByRole("group", { name: "Antwort" })).not.toBeNull();
+
     fireEvent.click(screen.getByRole("menuitemradio", { name: "Zusagen" }));
 
     await waitFor(() =>
