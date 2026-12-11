@@ -264,6 +264,24 @@ describe("Angriff: Local Header, auf den das Verzeichnis zeigt (APPNOTE 4.3.7, 4
     expect(zipRisk(concat(l, cd, endRecord(1, cd.length, l.length)))).not.toBeNull();
   });
 
+  it("Name lokal hinter dem NUL-Byte länger: Rechnung.pdf\\0.exe, zentral Rechnung.pdf", () => {
+    // Bis zum NUL-Byte gleich; ein Entpacker, der dort nicht aufhört, liest lokal mehr.
+    const d = enc("MZ");
+    const l = local(enc("Rechnung.pdf\0.exe"), d);
+    const cd = central(enc("Rechnung.pdf"), d, 0);
+    expect(zipRisk(concat(l, cd, endRecord(1, cd.length, l.length)))).toBe("namesDiffer");
+  });
+
+  it("Richtungszeichen nur mit Bit 11 des Local Header lesbar (APPNOTE 4.4.4)", () => {
+    // Dieselben Bytes lokal und zentral: E2 80 AE ist als UTF-8 U+202E, ohne Bit 11 nicht.
+    const name = enc("Rechnung‮gpj.pdf");
+    const d = enc("%PDF-1.4");
+    const l = local(name, d);
+    u16(new DataView(l.buffer), 6, 0x0800);
+    const cd = central(name, d, 0);
+    expect(zipRisk(concat(l, cd, endRecord(1, cd.length, l.length)))).not.toBeNull();
+  });
+
   // Ein Anhang von gut 100 KB: 1000 Einträge im Verzeichnis zeigen auf denselben Local Header,
   // dessen Extra-Feld (64 KB) voller Unicode-Path-Felder mit je eigenem Namen steckt. Jeder
   // Eintrag liest es erneut; der Tab rechnet Sekunden und belegt Hunderte MB (10 000 Einträge:
