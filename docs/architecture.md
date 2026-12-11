@@ -1115,7 +1115,8 @@ or order.
   Stalwart, which does not know it. Revoking deletes the session along with the tokens; the check runs on
   every request, so a revoked password fails immediately. A wrong or revoked one goes
   to Stalwart like any other password and counts toward the failed attempts.
-- **Quick entry** (`src/lib/tasks.ts`): a last word “heute” (today), “morgen” (tomorrow), “übermorgen” (the day after tomorrow), a
+- **Quick entry** (`src/lib/tasks.ts`): a shortcut `!hoch`, `!mittel` or `!niedrig` anywhere sets the priority and
+  is removed from the title. A last word “heute” (today), “morgen” (tomorrow), “übermorgen” (the day after tomorrow), a
   weekday or a date like “30.10.” becomes the due date. A date that does not exist (“31.4.”,
   “29.2.” outside a leap year) stays part of the title; the server only accepts
   real calendar days as due dates.

@@ -282,7 +282,38 @@ const sortByPriority = async (page: Page, who: "jonas" | "max", phone: boolean) 
   await expect.poll(() => cardOrder(page, titles)).toEqual([none, low, high, medium]);
 };
 
+/** "+ Aufgabe" of a column: the shortcut sets the priority and leaves the title. */
+const quickAddInBoard = async (page: Page, who: "jonas" | "max", phone: boolean) => {
+  const board = unique("Schnelleingabe");
+  const title = unique("Rohrbruch Keller");
+  await login(page, who);
+  if (phone) await page.getByRole("link", { name: "Aufgaben" }).click();
+  else await page.goto("/tasks");
+  await page.getByRole("button", { name: "Neues Board" }).click();
+  const dialog = page.getByRole("dialog", { name: "Neues Board" });
+  await dialog.getByLabel("Name").fill(board);
+  await dialog.getByRole("button", { name: "Anlegen" }).click();
+  await expect(page.getByRole("heading", { name: board, level: 1 })).toBeVisible();
+  const open = page.getByRole("region", { name: "Offen" });
+  await open.getByRole("button", { name: "Aufgabe in „Offen“" }).click();
+  await open.getByRole("textbox", { name: "Aufgabe in „Offen“" }).fill(`${title} !hoch heute`);
+  await page.keyboard.press("Enter");
+  await expect(open).toContainText(title);
+  await expect(open).not.toContainText("!hoch");
+  await expect
+    .poll(async () => (await serverTasks(page)).find((t) => t.title === title)?.priority)
+    .toBe("high");
+};
+
 test.describe("Aufgaben: Priorität", () => {
+  test("Schnelleingabe im Board setzt die Priorität", async ({ page }) => {
+    await quickAddInBoard(page, "jonas", false);
+  });
+
+  test("Schnelleingabe im Board setzt die Priorität @phone", async ({ page }) => {
+    await quickAddInBoard(page, "max", true);
+  });
+
   test("Priorität setzen und das Board danach ordnen", async ({ page }) => {
     await sortByPriority(page, "jonas", false);
   });
