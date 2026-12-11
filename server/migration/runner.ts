@@ -62,9 +62,10 @@ export const createRunner = ({ jobs, importer, workDir, extract = extractPst }: 
     let bytes = 0;
     const flush = async () => {
       if (!batch.length) return;
-      const outcome = await importOrStop(importer, job.accountId, batch, IMPORT_QUOTA_NOTICE);
-      progress.mails.imported += outcome.imported;
-      progress.mails.failed += batch.length - outcome.imported;
+      await importOrStop(importer, job.accountId, batch, IMPORT_QUOTA_NOTICE, (outcome) => {
+        progress.mails.imported += outcome.imported;
+        progress.mails.failed += batch.length - outcome.imported - outcome.deferred.length;
+      });
       batch = [];
       bytes = 0;
       await save();

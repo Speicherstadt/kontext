@@ -146,8 +146,9 @@ describe("a large mail at Stalwart's upload quota", () => {
   it("is not skipped: the run stops before it and the next one starts there", async () => {
     // Mail 1 klein, Mail 2 größer als INLINE_LIMIT (eigener Upload), Mail 3 klein; Platz für eine.
     let used = 0;
-    const request = async (calls: [string, Record<string, unknown>, string][]) => {
-      const [[method, args, tag]] = calls as [[string, Record<string, unknown>, string]];
+    type Call = [string, Record<string, unknown>, string];
+    const request = async (calls: Call[]): Promise<Call[]> => {
+      const [[method, args, tag]] = calls as [Call];
       if (method === "Blob/upload") {
         const created: Record<string, { id: string }> = {};
         const notCreated: Record<string, { type: string }> = {};

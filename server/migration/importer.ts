@@ -65,6 +65,12 @@ const failures = (result: Response, key: string): string[] =>
 const base64 = (data: Uint8Array | string) =>
   Buffer.from(typeof data === "string" ? new TextEncoder().encode(data) : data).toString("base64");
 
+/**
+ * Stalwart lehnt einen Upload an der Grenze mit 429 ab (crates/jmap/src/blob/upload.rs,
+ * `LimitEvent::BlobQuota` → `RequestError::over_blob_quota`); createUpload behält den Status.
+ */
+const overQuota = (error: unknown) => (error as { status?: number }).status === 429;
+
 const importArgs = (mail: MailToImport, blobId: string) => ({
   blobId,
   mailboxIds: { [mail.mailboxId]: true },
@@ -124,6 +130,33 @@ const importBatch = async (
     ],
     ids: mails.map((_, i) => created[`e${i}`]?.id ?? null),
     deferred,
+  };
+};
+
+/** Eine große Mail allein über den Upload; an der Upload-Grenze zurückgestellt. */
+const importLarge = async (
+  request: StalwartRequest,
+  upload: StalwartUpload,
+  accountId: string,
+  mail: MailToImport,
+): Promise<MailOutcome> => {
+  const blobId = await upload(accountId, mail.raw, "message/rfc822").catch((error: unknown) => ({
+    error,
+  }));
+  if (typeof blobId !== "string")
+    return overQuota(blobId.error)
+      ? { imported: 0, failed: [], ids: [null], deferred: [0] }
+      : { imported: 0, failed: ["Mail zu groß zum Hochladen"], ids: [null], deferred: [] };
+  const [[, result]] = (await request(
+    [["Email/import", { accountId, emails: { e: importArgs(mail, blobId) } }, "0"]],
+    MAIL,
+  )) as [[string, Response, string]];
+  const created = result.created as Record<string, { id: string }> | undefined;
+  return {
+    imported: created?.e ? 1 : 0,
+    failed: failures(result, "notCreated"),
+    ids: [created?.e?.id ?? null],
+    deferred: [],
   };
 };
 
@@ -261,23 +294,8 @@ export const createImporter = (
   /** One batch of small mails in one request; a large mail alone through the upload. */
   const importMails = async (accountId: string, given: MailToImport[]): Promise<MailOutcome> => {
     const mails = await withCategories(accountId, given);
-    if (mails.length === 1 && mails[0]!.raw.length > INLINE_LIMIT) {
-      const mail = mails[0]!;
-      const blobId = await upload(accountId, mail.raw, "message/rfc822").catch(() => null);
-      if (!blobId)
-        return { imported: 0, failed: ["Mail zu groß zum Hochladen"], ids: [null], deferred: [] };
-      const [[, result]] = (await request(
-        [["Email/import", { accountId, emails: { e: importArgs(mail, blobId) } }, "0"]],
-        MAIL,
-      )) as [[string, Response, string]];
-      const created = result.created as Record<string, { id: string }> | undefined;
-      return {
-        imported: created?.e ? 1 : 0,
-        failed: failures(result, "notCreated"),
-        ids: [created?.e?.id ?? null],
-        deferred: [],
-      };
-    }
+    if (mails.length === 1 && mails[0]!.raw.length > INLINE_LIMIT)
+      return importLarge(request, upload, accountId, mails[0]!);
     return importBatch(request, accountId, mails);
   };
 

@@ -10,14 +10,19 @@ export const uploadQuotaNotice = (next: string): string =>
   "Stalwarts Grenze für Uploads ist für den Moment erreicht. Platz wird frei, sobald die " +
   `hochgeladenen Mails bei Stalwart verfallen, in der Regel nach einer Stunde. ${next}`;
 
-/** Imports a batch and stops the run when Stalwart's upload quota is used up (no resuming). */
+/**
+ * Importiert einen Stapel und hält den Lauf an, wenn Stalwarts Upload-Grenze erreicht ist (für
+ * Läufe, die nicht mittendrin weitermachen). `count` zählt vorher, was der Stapel gebracht hat:
+ * Was Stalwart schon importiert hat, zählt auch bei einem Stopp.
+ */
 export const importOrStop = async (
   importer: Pick<Importer, "importMails">,
   accountId: string,
   mails: MailToImport[],
   notice: string,
-): Promise<MailOutcome> => {
+  count: (outcome: MailOutcome) => void,
+): Promise<void> => {
   const outcome = await importer.importMails(accountId, mails);
+  count(outcome);
   if (outcome.deferred.length) throw new Error(notice);
-  return outcome;
 };
