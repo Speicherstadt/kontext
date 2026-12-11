@@ -17,6 +17,7 @@ import {
   type MouseEvent,
   type ReactElement,
   type ReactNode,
+  useEffect,
   useRef,
   useState,
 } from "react";
@@ -215,9 +216,28 @@ type MenuAtProps = {
   onClose: () => void;
 };
 
+/**
+ * A dialog an item opens remembers what had the focus as its opener and gives it back on closing
+ * (dialog.tsx); that would be the item, gone with the menu. So the element the menu belongs to takes
+ * the focus as an item is chosen, before the item acts (Radix sends `menu.itemSelect` to it, also
+ * from a submenu, which lies in a portal of its own). Not for a check item: its menu stays open.
+ */
+const useFocusOwnerOnSelect = (open: boolean, owner: HTMLOrSVGElement | null) => {
+  useEffect(() => {
+    if (!open || !owner) return;
+    const chosen = (event: Event) => {
+      if ((event.target as Element).getAttribute("role") === "menuitemcheckbox") return;
+      owner.focus({ preventScroll: true });
+    };
+    document.addEventListener("menu.itemSelect", chosen, true);
+    return () => document.removeEventListener("menu.itemSelect", chosen, true);
+  }, [open, owner]);
+};
+
 /** The menu itself, open at `place`: for `ContextMenu` and for an element in a frame. */
-export const MenuAt = ({ place, menu, label, owner, onClose }: MenuAtProps) =>
-  place
+export const MenuAt = ({ place, menu, label, owner, onClose }: MenuAtProps) => {
+  useFocusOwnerOnSelect(Boolean(place), owner);
+  return place
     ? createPortal(
         // Not modal: a right-click on the next row closes this menu and opens that one. Opened
         // anew at another place (the next link in a mail), it starts there afresh.
@@ -265,3 +285,4 @@ export const MenuAt = ({ place, menu, label, owner, onClose }: MenuAtProps) =>
         document.body,
       )
     : null;
+};
