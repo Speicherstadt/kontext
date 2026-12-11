@@ -40,35 +40,29 @@ const connection = async (url: URL, deps: FetchDeps): Promise<Get | null> => {
   return deps.fetch ?? pinnedGet(pinned.address);
 };
 
-type Reader = ReadableStreamDefaultReader<Uint8Array>;
-
-/**
- * Liest weiter, bis der Körper endet (true) oder mit `size` Bytes davor das Limit überschreitet
- * (false, der Rest wird nicht mehr gelesen). Der nächste Aufruf steht hinter einem `await`: der
- * Stack wächst nicht mit der Zahl der Stücke, in denen ein fremder Server den Körper schickt.
- */
-const readInto = async (reader: Reader, chunks: Uint8Array[], size: number): Promise<boolean> => {
-  const { value, done } = await reader.read();
-  if (done) return true;
-  const read = size + value.length;
-  if (read > MAX_BYTES) {
-    await reader.cancel();
-    return false;
-  }
-  chunks.push(value);
-  return readInto(reader, chunks, read);
-};
-
 /** Reads the body up to the limit; null if it is longer. */
 const readLimited = async (response: Response): Promise<string | null> => {
   const reader = response.body?.getReader();
   if (!reader) return "";
   const chunks: Uint8Array[] = [];
-  const whole = await readInto(reader, chunks, 0);
-  return whole ? new TextDecoder().decode(Buffer.concat(chunks)) : null;
+  // Der Stand über den Strom hinweg: wie viel schon gelesen ist. Eine Schleife mit Zähler statt
+  // eines Aufrufs je Stück, weil ein fremder Server die Zahl der Stücke vorgibt und jeder
+  // wartende Aufruf bis zum Ende des Körpers im Speicher bliebe.
+  let size = 0;
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > MAX_BYTES) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  return new TextDecoder().decode(Buffer.concat(chunks));
 };
 
-/** The answer of this address; null when it cannot be reached (in time). */
+/** Die Antwort dieser Adresse; null, wenn sie nicht (rechtzeitig) erreichbar ist. */
 const answerOf = async (get: Get, url: URL): Promise<Response | null> => {
   try {
     return await get(url, {
@@ -81,7 +75,7 @@ const answerOf = async (get: Get, url: URL): Promise<Response | null> => {
   }
 };
 
-/** The calendar in an answer that is no redirect. */
+/** Der Kalender in einer Antwort, die keine Weiterleitung ist. */
 const calendarIn = async (response: Response): Promise<Fetched> => {
   if (!response.ok) return { ok: false, error: `Der Kalender antwortet mit ${response.status}.` };
   // The body can break off too, also when the time is up while it arrives.
@@ -95,8 +89,8 @@ const calendarIn = async (response: Response): Promise<Fetched> => {
 };
 
 /**
- * Fetches `url`, which was reached over `hop` redirects. Every target is checked like the first
- * address before anything connects to it; after MAX_REDIRECTS none is followed any more.
+ * Ruft `url` ab, erreicht über `hop` Weiterleitungen. Jedes Ziel wird wie die erste Adresse
+ * geprüft, bevor sich etwas dorthin verbindet; nach MAX_REDIRECTS wird keiner mehr gefolgt.
  */
 const follow = async (url: URL, deps: FetchDeps, hop: number): Promise<Fetched> => {
   if (hop > MAX_REDIRECTS) return { ok: false, error: "Zu viele Weiterleitungen." };

@@ -100,6 +100,7 @@
 1 server/smime/trust.ts let usage
 1 server/snooze/waker.ts let running
 1 server/stalwart-setup.ts let outcome
+1 server/subscriptions/fetch-calendar.ts let size
 2 server/tasks/from-rules.ts let made
 1 server/tasks/from-rules.ts let running
 1 server/tasks/memory-store.ts let clock
