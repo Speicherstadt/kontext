@@ -1,7 +1,7 @@
 /**
  * The company logo in Stalwart (Enterprise): shown in Stalwart's calendar mails instead of
  * Stalwart's logo. Uploaded as a file; the server checks it as Stalwart would
- * (src/lib/company-logo.ts) and puts it into `x:Enterprise`.
+ * (src/lib/company-logo.ts) and puts it into `x:Branding`.
  */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Upload } from "lucide-react";

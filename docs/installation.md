@@ -469,10 +469,9 @@ by hand in Stalwart's admin interface, it goes like this:
    `sysIndexQueueStatusGet`, `sysMetricGet`, `sysMetricQuery`, `sysTraceGet`, `sysTraceQuery`,
    `sysMetricsStoreGet`, `sysTracingStoreGet`, `sysEncryptionGet`, `sysEncryptionUpdate`,
    `sysExternalPublicKeyGet`, `sysExternalPublicKeyCreate`, `sysExternalPublicKeyDestroy`,
-   `sysActionCreate`, `actionReloadSettings`, `sysEnterpriseGet`, `sysEnterpriseUpdate`,
-   `sysCalendarAlarmGet`, `sysCalendarAlarmUpdate`, `sysCalendarSchedulingGet`,
-   `sysCalendarSchedulingUpdate`, `actionInvalidateCaches`, `sysArchivedItemGet`,
-   `sysArchivedItemQuery`, `sysArchivedItemUpdate`, `sysArchivedItemDestroy`,
+   `sysActionCreate`, `actionReloadSettings`, `sysEnterpriseGet`, `sysBrandingGet`,
+   `sysBrandingUpdate`, `sysArchivedItemGet`, `sysArchivedItemQuery`, `sysArchivedItemUpdate`,
+   `sysArchivedItemDestroy`,
    `sysDataRetentionGet`, `sysDataRetentionUpdate`, `sysAiModelGet`, `sysAiModelCreate`,
    `sysAiModelUpdate`, `sysAiModelDestroy`, `sysSpamAiGet`, `sysSpamAiUpdate`, `sysAccountDestroy`,
    `sysTaskGet`, `sysTaskQuery`, `sysTaskDestroy`, `taskDestroyAccount`, `sysDirectoryGet`,
@@ -485,10 +484,9 @@ by hand in Stalwart's admin interface, it goes like this:
    `actionReloadSettings` lets it have Stalwart reload the settings afterwards. Only needed with [Stalwart
    Enterprise](#stalwart-enterprise) are:
    the `sysMetric…`, `sysTrace…` and `…StoreGet` rights, which only read what
-   [Server health](#serverzustand) shows; the `sysEnterprise…`, `sysCalendarAlarm…` and
-   `sysCalendarScheduling…` rights with `actionInvalidateCaches` for the
-   [company logo and the templates](company.md#mitarbeiter-und-postfacher) of Stalwart's
-   calendar mails; the `sysArchivedItem…` and `sysDataRetention…` rights for
+   [Server health](#serverzustand) shows; `sysEnterpriseGet` for the license and the
+   `sysBranding…` rights for the [company logo](company.md#mitarbeiter-und-postfacher) in
+   Stalwart's calendar mails; the `sysArchivedItem…` and `sysDataRetention…` rights for
    restoring deleted items; the `sysAiModel…` and `sysSpamAi…` rights for the
    [AI spam filter](#ki-spamfilter); `sysAccountDestroy` with the `sysTask…` rights and
    `taskDestroyAccount`, to delete employees and restore [deleted accounts](company.md#geloschte-konten);
@@ -610,8 +608,8 @@ the [setup command](#einrichtungsbefehl) has run once more, which gives the role
   those of every employee ([Company admin](company.md#mitarbeiter-und-postfacher)).
 - **Deleted accounts:** delete employees, who stay restorable for a while
   ([Deleted accounts](company.md#geloschte-konten)).
-- **Logo and templates** in Company admin: the company logo and your own templates for Stalwart's
-  calendar mails ([Company admin](company.md#mitarbeiter-und-postfacher)).
+- **Company logo** in Company admin: the logo in Stalwart's calendar mails
+  ([Company admin](company.md#mitarbeiter-und-postfacher)).
 - **Sign-in with company account (SSO) and SCIM** ([Company admin](company.md#sso)).
 - **Server health**, **AI spam filter** and **sign-in with company account with Entra ID**, see
   the following sections.
@@ -1039,6 +1037,30 @@ docker compose -f deploy/compose.yaml up -d
 Before a Stalwart update to a new major version, read Stalwart's `UPGRADING` notes and
 make a backup first. After every update, run the [setup command](#einrichtungsbefehl) once
 more; it only adds what a new version needs and is still missing.
+
+### Stalwart 1.2.4 { #stalwart-124 }
+
+Raise `STALWART_VERSION=1.2.4` in `deploy/.env` (Quadlet: `Image=…/stalwart:v1.2.4`) together with the
+new Kontext version, not before: Stalwart 1.2.4 moves the company logo (Enterprise) from its
+*Enterprise* settings to the new *Branding* settings, and only this Kontext version reads it there.
+
+1. **Default roles:** On a server set up before 1.2.4, Stalwart's admin role lacks the new rights
+   `sysBrandingGet` and `sysBrandingUpdate` (and `sysMessagingGateway*`, which Kontext does not use).
+   Start Stalwart once with `STALWART_UPDATE_ROLE_PERMISSIONS=true` as under
+   [Stalwart 1.1.0](#stalwart-110) and remove the variable again afterwards.
+2. Run the [setup command](#einrichtungsbefehl): it gives the role `Kontext-Server` the two rights. If
+   step 1 is missing, it says so (“Hinweis: Stalwarts Admin-Rolle fehlen die Rechte für das
+   Firmenlogo”, i.e. the admin role lacks the rights for the company logo) and sets up everything else.
+
+On its first start, Stalwart 1.2.4 moves an existing logo by itself. It also deletes your own HTML
+templates for its calendar mails, which it no longer supports; the mails then use Stalwart's
+built-in templates with the logo, and Company admin no longer offers templates. A logo is now PNG,
+JPEG, WebP or SVG up to 256 KB (before 1 MB, also GIF and ICO); a logo already stored stays as it is.
+
+Stalwart's changelog also asks for its own web interface (*WebUI*) 2.2.0, which shows the new
+branding settings. Kontext does not need it. Stalwart fetches new versions of it by itself
+(`autoUpdateInterval`, 90 days by default); to get it at once, run the action `UpdateApps` in
+Stalwart.
 
 ### Stalwart 1.2.3 { #stalwart-123 }
 
