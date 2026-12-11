@@ -199,4 +199,29 @@ describe("fetching another mailbox with drafts around", () => {
     expect(emails).toHaveLength(1);
     expect(account.counts).toMatchObject({ imported: 0, added: 1 });
   });
+
+  it("keeps a sent mail apart from a draft imported earlier in the same run", async () => {
+    // Erstabruf mit altem Posteingang: Der Entwurf steht auf der ersten Seite (200 Köpfe), die
+    // daraus gesendete Mail mit derselben Message-ID erst auf der zweiten.
+    const emails: StoredEmail[] = [];
+    provider.inbox = [
+      { uid: 1, messageId: "angebot@x", flags: ["\\Draft"] },
+      ...Array.from({ length: 199 }, (_, i) => ({ uid: i + 2, messageId: `f${i}@x`, flags: [] })),
+      { uid: 201, messageId: "angebot@x", flags: [] },
+    ];
+
+    const account = await fetchInbox(emails, null);
+
+    expect(account.lastError).toBeNull();
+    expect(account.counts).toMatchObject({ imported: 201, added: 0 });
+    expect(emails.filter((email) => email.messageId[0] === "angebot@x")).toEqual([
+      {
+        id: "e1",
+        messageId: ["angebot@x"],
+        keywords: { $draft: true },
+        mailboxIds: { inbox: true },
+      },
+      { id: "e201", messageId: ["angebot@x"], keywords: {}, mailboxIds: { inbox: true } },
+    ]);
+  });
 });
