@@ -39,23 +39,25 @@ const CLOSING = new Set([")", "]", "}"]);
 const opens = ({ type, text }: CssToken) => type === "function" || OPENING.has(text);
 
 /**
- * The index of the last token of what starts at `start`: of a function, up to its `)`; of an
- * at-rule (§5.4.2), up to its `;` or the end of its `{}` block, or before the `}` around it.
- * The end of input ends both.
+ * Was von einem Token an übersprungen wird: eine Funktion bis zu ihrem `)`, eine @-Regel
+ * (§5.4.2) bis zu ihrem `;` oder dem Ende ihres `{}`-Blocks, oder bis vor die `}` um sie herum.
+ * Das Ende der Eingabe beendet beide. `depth` zählt die offenen Klammern darin, `address` ist
+ * die erste nicht leere Zeichenkette.
  */
-const endOf = (tokens: CssToken[], start: number, rule: boolean) => {
-  let depth = rule ? 0 : 1;
-  for (let index = start + 1; index < tokens.length; index++) {
-    const token = tokens[index];
-    if (!token) break;
-    if (opens(token)) depth++;
-    else if (CLOSING.has(token.text)) {
-      if (depth === 0) return index - 1;
-      depth--;
-      if (depth === 0 && (!rule || token.text === "}")) return index;
-    } else if (rule && depth === 0 && token.text === ";") return index;
+type Region = { rule: boolean; start: number; depth: number; address: string };
+
+/** Der Bereich nach einem weiteren Token; "last" endet mit ihm, "before" endete vor ihm. */
+const extended = (region: Region, token: CssToken): Region | "last" | "before" => {
+  const address = region.address || (token.type === "string" ? token.value : "");
+  if (opens(token)) return { ...region, address, depth: region.depth + 1 };
+  if (CLOSING.has(token.text)) {
+    if (region.depth === 0) return "before";
+    const depth = region.depth - 1;
+    if (depth === 0 && (!region.rule || token.text === "}")) return "last";
+    return { ...region, address, depth };
   }
-  return tokens.length - 1;
+  if (region.rule && region.depth === 0 && token.text === ";") return "last";
+  return { ...region, address };
 };
 
 const isImport = (tokens: CssToken[], index: number) => {
@@ -82,6 +84,103 @@ const joined = (tokens: CssToken[], start: number, end: number) =>
     .join("");
 
 /**
+ * Die offenen Funktionen und Klammern um das aktuelle Token als verkettete Liste, die innerste
+ * zuerst: so kostet jedes Token gleich viel, wie tief die Klammern auch reichen. `fetching`,
+ * wenn eine davon eine bloße Zeichenkette lädt.
+ */
+type Open = { size: number; fetching: boolean; below: Open } | null;
+const sizeOf = (open: Open) => open?.size ?? 0;
+const opened = (open: Open, name: string): Open => ({
+  size: sizeOf(open) + 1,
+  fetching: (open?.fetching ?? false) || FETCHING_FUNCTIONS.has(name),
+  below: open,
+});
+
+const isUrlFunction = (token: CssToken) =>
+  token.type === "function" && token.name.toLowerCase() === "url";
+
+/** `url(` gilt sofort wieder als geschlossen: ihr Inhalt wird als Bereich übersprungen. */
+const openAfter = (open: Open, token: CssToken): Open => {
+  if (token.type === "function") {
+    return isUrlFunction(token) ? open : opened(open, token.name.toLowerCase());
+  }
+  if (token.text === "(") return opened(open, "(");
+  return token.text === ")" ? (open?.below ?? null) : open;
+};
+
+/**
+ * Der Stand zwischen zwei Tokens. `out` wächst nur und gehört dem einen Durchlauf; `custom`
+ * sagt, wie tief der Wert einer Custom Property begann, oder -1 außerhalb davon.
+ */
+type State = { out: string[]; blocked: number; open: Open; custom: number; region: Region | null };
+type Input = { tokens: CssToken[]; options: Required<Options> };
+
+/** What stands for `url(address)`: itself, the local URL of an inline image, or `none`. */
+const image = (address: string, whole: string, { allowRemote, cidUrls }: Options) => {
+  const url = parsedUrl(address);
+  if (url.startsWith("cid:")) {
+    const local = cidUrls[url.slice(4).replace(/^<|>$/g, "")];
+    return { text: local ? `url("${local}")` : "none", blocked: 0 };
+  }
+  if (isInline(url) || (allowRemote && /^https?:/i.test(url))) return { text: whole, blocked: 0 };
+  return { text: "none", blocked: !allowRemote && isFetched(url) ? 1 : 0 };
+};
+
+const emitted = (state: State, { text, blocked }: { text: string; blocked: number }): State => {
+  state.out.push(text);
+  return { ...state, blocked: state.blocked + blocked };
+};
+
+/** Eine übersprungene `url("…")`-Funktion wird an ihrem Ende ersetzt, ein `@import` fällt weg. */
+const closed = (state: State, region: Region, end: number, { tokens, options }: Input): State =>
+  region.rule
+    ? { ...state, region: null }
+    : emitted(
+        { ...state, region: null },
+        image(region.address, joined(tokens, region.start, end), options),
+      );
+
+/** Ein Token außerhalb eines übersprungenen Bereichs. */
+const read = (state: State, token: CssToken, index: number, input: Input): State => {
+  const { tokens, options } = input;
+  const open = openAfter(state.open, token);
+  const endsValue = (token.text === ";" || token.text === "}") && sizeOf(open) <= state.custom;
+  const startsValue = state.custom < 0 && isCustomProperty(tokens, index);
+  const custom = startsValue ? sizeOf(open) : endsValue ? -1 : state.custom;
+  const next = { ...state, open, custom };
+  if (options.rules && !options.allowRemote && isImport(tokens, index)) {
+    const region = { rule: true, start: index, depth: 0, address: "" };
+    return { ...next, region, blocked: state.blocked + 1 };
+  }
+  if (token.type === "url") {
+    return emitted(
+      next,
+      token.bad ? { text: "none", blocked: 0 } : image(token.value, token.text, options),
+    );
+  }
+  if (isUrlFunction(token)) {
+    return { ...next, region: { rule: false, start: index, depth: 1, address: "" } };
+  }
+  const fetched =
+    token.type === "string" &&
+    !options.allowRemote &&
+    (custom >= 0 || (open?.fetching ?? false)) &&
+    isRemote(parsedUrl(token.value));
+  return emitted(next, fetched ? { text: '""', blocked: 1 } : { text: token.text, blocked: 0 });
+};
+
+const step = (state: State, token: CssToken, index: number, input: Input): State => {
+  if (!state.region) return read(state, token, index, input);
+  const region = extended(state.region, token);
+  if (region === "last") return closed(state, state.region, index, input);
+  // Die schließende Klammer um eine @-Regel gehört nicht mehr zu ihr und wird selbst gelesen.
+  if (region === "before") {
+    return read(closed(state, state.region, index - 1, input), token, index, input);
+  }
+  return { ...state, region };
+};
+
+/**
  * `url()` keeps what is inside the mail, and http(s) only when remote content is allowed. While
  * blocked, a remote address as a string in a fetching function (`image-set("https://…")`) or
  * in a custom property (`--u: "https://…"`, used as `image-set(var(--u))`) is emptied and
@@ -91,54 +190,11 @@ export const cleanCss = (
   css: string,
   { allowRemote, cidUrls, rules = false }: Options,
 ): { css: string; blocked: number } => {
-  let blocked = 0;
-  /** What stands for `url(address)`: itself, the local URL of an inline image, or `none`. */
-  const image = (address: string, whole: string) => {
-    const url = parsedUrl(address);
-    if (url.startsWith("cid:")) {
-      const local = cidUrls[url.slice(4).replace(/^<|>$/g, "")];
-      return local ? `url("${local}")` : "none";
-    }
-    if (isInline(url) || (allowRemote && /^https?:/i.test(url))) return whole;
-    if (!allowRemote && isFetched(url)) blocked++;
-    return "none";
-  };
   const tokens = tokenizeCss(css);
-  const out: string[] = [];
-  /** The open functions and parentheses around the current token, innermost last. */
-  const open: string[] = [];
-  /** How deep the value of a custom property started, or -1 outside one. */
-  let custom = -1;
-  let skipTo = -1;
-  for (const [index, token] of tokens.entries()) {
-    if (index <= skipTo) continue;
-    if (token.type === "function") open.push(token.name.toLowerCase());
-    else if (token.text === "(") open.push("(");
-    else if (token.text === ")") open.pop();
-    if (custom < 0 && isCustomProperty(tokens, index)) custom = open.length;
-    else if ((token.text === ";" || token.text === "}") && open.length <= custom) custom = -1;
-    if (rules && !allowRemote && isImport(tokens, index)) {
-      skipTo = endOf(tokens, index, true);
-      blocked++;
-    } else if (token.type === "url") out.push(token.bad ? "none" : image(token.value, token.text));
-    else if (token.type === "function" && token.name.toLowerCase() === "url") {
-      open.pop();
-      skipTo = endOf(tokens, index, false);
-      let address = "";
-      for (let part = index + 1; part <= skipTo && !address; part++) {
-        const candidate = tokens[part];
-        if (candidate?.type === "string") address = candidate.value;
-      }
-      out.push(image(address, joined(tokens, index, skipTo)));
-    } else if (
-      token.type === "string" &&
-      !allowRemote &&
-      (custom >= 0 || open.some((name) => FETCHING_FUNCTIONS.has(name))) &&
-      isRemote(parsedUrl(token.value))
-    ) {
-      blocked++;
-      out.push('""');
-    } else out.push(token.text);
-  }
-  return { css: out.join(""), blocked };
+  const input: Input = { tokens, options: { allowRemote, cidUrls, rules } };
+  const start: State = { out: [], blocked: 0, open: null, custom: -1, region: null };
+  const last = tokens.reduce((state, token, index) => step(state, token, index, input), start);
+  // Das Ende der Eingabe schließt, was noch offen ist.
+  const end = last.region ? closed(last, last.region, tokens.length - 1, input) : last;
+  return { css: end.out.join(""), blocked: end.blocked };
 };
