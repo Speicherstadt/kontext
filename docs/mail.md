@@ -389,8 +389,8 @@ IMAP and SMTP.
 - **Where a link leads:** pointing at a web link or reaching it with the keyboard shows its target at
   the bottom, the domain highlighted. Where that line would cover the link, it moves to the mail's
   right edge or, if there is no room there, shortens to the space before the link, also while the
-  mail scrolls. A link as wide as the mail stays partly covered under the pointer; a link reached
-  with Tab scrolls so that it stays above the line. A link whose text is a web address on another
+  mail scrolls. With too little room on both sides, as beside a wide button, a link under the
+  pointer stays partly covered; a link reached with Tab scrolls so that it stays above the line. A link whose text is a web address on another
   domain (`news.firma.de` and `shop.firma.de` count as one, as do `www.firma.co.uk` and `login.firma.co.uk`:
   the domain is the last two labels, three after `co`, `com`, `org` and the like, and three under
   endings where anyone gets their own address: `github.io`, `pages.dev`, `workers.dev`, `web.app`,
