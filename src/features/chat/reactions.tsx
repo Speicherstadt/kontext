@@ -3,9 +3,9 @@
  * takes away one's own) and the button with the quick choices, and "+" for any other emoji
  * (emoji-picker.tsx).
  */
-import * as Popover from "@radix-ui/react-popover";
 import { Plus, SmilePlus } from "lucide-react";
 import { useState } from "react";
+import { PopoverContent, PopoverRoot, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip } from "@/components/ui/tooltip";
 import type { Message } from "@/lib/chat";
 import { QUICK_REACTIONS, reactionNames } from "@/lib/chat-threads";
@@ -27,62 +27,60 @@ export const ReactionPicker = ({
     setOpen(false);
   };
   return (
-    <Popover.Root
+    <PopoverRoot
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
         setAll(false);
       }}
     >
-      <Popover.Trigger asChild>
+      <PopoverTrigger asChild>
         <Tooltip label={m.chat_react()} side="top">
           <button type="button" aria-label={m.chat_react()} className={className}>
             <SmilePlus size={16} />
           </button>
         </Tooltip>
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Content
-          side="top"
-          align="end"
-          sideOffset={6}
-          aria-label={m.chat_react()}
-          collisionPadding={8}
-          className={cn(
-            "z-50 border border-border bg-bg shadow-lg",
-            all ? "h-[360px] w-[340px] rounded-xl p-2" : "flex gap-0.5 rounded-full p-1",
-          )}
-        >
-          {all ? (
-            <EmojiPicker onPick={pick} className="h-full" />
-          ) : (
-            <>
-              {QUICK_REACTIONS.map((emoji) => (
-                <button
-                  key={emoji}
-                  type="button"
-                  aria-label={m.chat_react_with({ emoji })}
-                  onClick={() => pick(emoji)}
-                  className="flex size-9 items-center justify-center rounded-full text-[22px] transition-[transform,background-color] hover:bg-hover active:scale-[0.97]"
-                >
-                  {emoji}
-                </button>
-              ))}
-              <Tooltip label={m.emoji_more()} side="top">
-                <button
-                  type="button"
-                  aria-label={m.emoji_more()}
-                  onClick={() => setAll(true)}
-                  className="flex size-9 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-fg"
-                >
-                  <Plus size={20} />
-                </button>
-              </Tooltip>
-            </>
-          )}
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
+      </PopoverTrigger>
+      <PopoverContent
+        side="top"
+        align="end"
+        sideOffset={6}
+        aria-label={m.chat_react()}
+        collisionPadding={8}
+        className={cn(
+          "z-50 border border-border bg-bg shadow-lg",
+          all ? "h-[360px] w-[340px] rounded-xl p-2" : "flex gap-0.5 rounded-full p-1",
+        )}
+      >
+        {all ? (
+          <EmojiPicker onPick={pick} className="h-full" />
+        ) : (
+          <>
+            {QUICK_REACTIONS.map((emoji) => (
+              <button
+                key={emoji}
+                type="button"
+                aria-label={m.chat_react_with({ emoji })}
+                onClick={() => pick(emoji)}
+                className="flex size-9 items-center justify-center rounded-full text-[22px] transition-[transform,background-color] hover:bg-hover active:scale-[0.97]"
+              >
+                {emoji}
+              </button>
+            ))}
+            <Tooltip label={m.emoji_more()} side="top">
+              <button
+                type="button"
+                aria-label={m.emoji_more()}
+                onClick={() => setAll(true)}
+                className="flex size-9 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-fg"
+              >
+                <Plus size={20} />
+              </button>
+            </Tooltip>
+          </>
+        )}
+      </PopoverContent>
+    </PopoverRoot>
   );
 };
 
