@@ -16,15 +16,31 @@ import type { Vacation } from "./filters";
 
 export const LEGACY_VACATION_SCRIPT = "vacation";
 
-/** A Sieve quoted string from `start` (its opening quote): the text and where it ends. */
+/**
+ * A Sieve quoted string from `start` (its opening quote): the text and where it ends. Ein
+ * Backslash nimmt das nächste Zeichen mit, was es auch ist (RFC 5228 §2.4.2); das erste
+ * Anführungszeichen ohne Backslash davor schließt. Stück für Stück statt mit einem einzigen
+ * Muster: eine Wiederholung über den ganzen Text bricht bei sehr langen Texten an der Grenze der
+ * Regex-Maschine ab.
+ */
 const quoted = (script: string, start: number): { text: string; end: number } | null => {
-  let text = "";
-  for (let i = start + 1; i < script.length; i++) {
-    const ch = script[i]!;
-    if (ch === '"') return { text, end: i + 1 };
-    text += ch === "\\" ? (script[++i] ?? "") : ch;
+  const rest = script.slice(start + 1);
+  for (const mark of rest.matchAll(/\\[\s\S]?|"/g)) {
+    if (mark[0] !== '"') continue;
+    const text = rest.slice(0, mark.index).replace(/\\([\s\S])/g, "$1");
+    return { text, end: start + 2 + mark.index };
   }
   return null;
+};
+
+/** What follows `vacation :mime `: the subject, if the script has one, and where the text begins. */
+const subjectAt = (
+  script: string,
+  position: number,
+): { subject: string | null; position: number } | null => {
+  if (!script.startsWith(":subject ", position)) return { subject: null, position };
+  const value = quoted(script, position + ":subject ".length);
+  return value && { subject: value.text, position: value.end + 1 };
 };
 
 const dateAfter = (script: string, relation: "ge" | "le"): string | null =>
@@ -36,19 +52,13 @@ export const readLegacyReply = async (
 ): Promise<Omit<Vacation, "isEnabled"> | null> => {
   const command = script.indexOf("vacation :mime ");
   if (command < 0) return null;
-  let position = command + "vacation :mime ".length;
-  let subject: string | null = null;
-  if (script.startsWith(":subject ", position)) {
-    const value = quoted(script, position + ":subject ".length);
-    if (!value) return null;
-    subject = value.text;
-    position = value.end + 1;
-  }
-  const body = script[position] === '"' ? quoted(script, position) : null;
+  const head = subjectAt(script, command + "vacation :mime ".length);
+  if (!head) return null;
+  const body = script[head.position] === '"' ? quoted(script, head.position) : null;
   if (!body) return null;
   const mail = await PostalMime.parse(body.text);
   return {
-    subject,
+    subject: head.subject,
     fromDate: dateAfter(script, "ge"),
     toDate: dateAfter(script, "le"),
     textBody: mail.text?.replace(/\r?\n$/, "") ?? null,
