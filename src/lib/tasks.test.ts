@@ -15,6 +15,7 @@ import {
   plainSubject,
   positionBetween,
   priorityRank,
+  quickDays,
   type Task,
   taskMatches,
   tasksOfMail,
@@ -89,6 +90,17 @@ describe("due dates", () => {
     expect(dueLabel("2026-10-25", "14:00", today)).toBe("Morgen, 14:00");
     expect(dueLabel("2026-10-30", null, today)).toBe("Fr., 30. Okt.");
     expect(dueLabel(null, null, today)).toBe("");
+  });
+
+  // Im Dialog „Neue Aufgabe“ und im Menü der Aufgabe.
+  it("offers today, tomorrow and next Monday in one go", () => {
+    expect(quickDays(today)).toEqual([
+      { label: "Heute", day: today },
+      { label: "Morgen", day: "2026-10-25" },
+      { label: "Nächste Woche", day: "2026-10-26" },
+    ]);
+    // On a Monday the next one is a week away.
+    expect(quickDays("2026-10-26")[2]?.day).toBe("2026-11-02");
   });
 });
 

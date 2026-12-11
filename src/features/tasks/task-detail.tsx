@@ -20,7 +20,7 @@ import { ItemLink, LinkIcon } from "@/features/links/item-link";
 import { cn } from "@/lib/cn";
 import { documentLink } from "@/lib/document-links";
 import { LOCALE } from "@/lib/locale";
-import { shiftedReminder } from "@/lib/task-reminders";
+import { duePatch } from "@/lib/task-reminders";
 import {
   boardKey,
   columnLabel,
@@ -63,10 +63,8 @@ export const TaskDetail = ({ task, onClose }: { task: Task; onClose?: () => void
   const done = task.status === "done";
 
   /** A new due day or time; the reminder moves along, the same distance before. */
-  const saveDue = (dueDate: string | null, dueTime: string | null) => {
-    const remindAt = shiftedReminder(task, { dueDate, dueTime }, new Date());
-    void save({ dueDate, dueTime, ...(remindAt === undefined ? {} : { remindAt }) });
-  };
+  const saveDue = (dueDate: string | null, dueTime: string | null) =>
+    void save(duePatch(task, dueDate, dueTime, new Date()));
 
   const save = async (patch: TaskPatch) => {
     try {
@@ -142,7 +140,7 @@ export const TaskDetail = ({ task, onClose }: { task: Task; onClose?: () => void
             )}
           />
           <fieldset className="m-0 flex flex-wrap gap-0.5 self-start rounded-[10px] border-0 bg-subtle p-1">
-            <legend className="sr-only">Status</legend>
+            <legend className="sr-only">{m.tasks_status()}</legend>
             {columns.map((column) => (
               <button
                 key={column.id}
