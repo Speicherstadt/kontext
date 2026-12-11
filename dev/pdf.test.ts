@@ -42,4 +42,13 @@ describe("simplePdf", () => {
     expect(layout).toContain("BT /F1 10 Tf 56 703 Td (Zwei) Tj ET");
     expect(layout).toContain("BT /F2 10 Tf 56 687.5 Td (Drei) Tj ET");
   });
+
+  it("setzt auch sehr viele Zeilen in linearer Zeit", () => {
+    // Ein Fold, der die Liste der Operatoren je Zeile kopiert, braucht hier über zehn Sekunden.
+    const lines = Array.from({ length: 50_000 }, (_, index) => ({ text: `Zeile ${index}` }));
+    const started = performance.now();
+    const layout = simplePdf({ letterhead: "Weber Haustechnik", colour: [0, 0, 0], lines });
+    expect(performance.now() - started).toBeLessThan(5000);
+    expect(Buffer.from(layout).toString("latin1")).toContain("(Zeile 49999) Tj ET");
+  });
 });
