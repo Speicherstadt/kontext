@@ -143,12 +143,16 @@ const MAX_DOMAIN = 253;
 /**
  * Eine Domain aus einem Header in ASCII-Form (Header tragen meist sie, ein From mit SMTPUTF8 die
  * Unicode-Form), sonst undefined: Längeres als ein Domainname, Adressliterale („[10.0.3.4]“) und
- * einzelne Labels sind keine. Die Länge zuerst, weil der Absender sie wählt.
+ * einzelne Labels sind keine. Die Länge zuerst, weil der Absender sie wählt. `isDomain` kürzt selbst
+ * noch einmal: Was dabei erst zur Domain würde („bank.de..“), bliebe mit Punkt am Ende stehen und
+ * hieße unter „de.“ registriert. Eine Endung nur aus Ziffern gibt es nicht (RFC 3696 §2), das ist
+ * eine IPv4-Adresse ohne Klammern.
  */
 const headerDomain = (value: string | undefined): string | undefined => {
   if (!value || value.length > MAX_DOMAIN) return undefined;
   const domain = asciiDomain(normalDomain(value));
-  return isDomain(domain) ? domain : undefined;
+  const plain = domain === normalDomain(domain) && !/\.\d+$/.test(domain);
+  return plain && isDomain(domain) ? domain : undefined;
 };
 
 /**
