@@ -41,8 +41,15 @@ type Scan = {
   escaped: boolean;
 };
 
-const endWord = (scan: Scan): Scan =>
-  scan.word ? { ...scan, words: [...scan.words, scan.word], word: "" } : scan;
+/**
+ * Ends the word. The lists grow in place: they belong to this one scan (`splitResinfo` makes them),
+ * and a copy per word or result is quadratic, seconds for a header whose length the sender chooses.
+ */
+const endWord = (scan: Scan): Scan => {
+  if (!scan.word) return scan;
+  scan.words.push(scan.word);
+  return { ...scan, word: "" };
+};
 
 const scanChar = (scan: Scan, char: string): Scan => {
   if (scan.escaped)
@@ -56,7 +63,8 @@ const scanChar = (scan: Scan, char: string): Scan => {
   if (char === '"') return { ...scan, quoted: true };
   if (char === ";") {
     const ended = endWord(scan);
-    return { ...ended, resinfos: [...ended.resinfos, ended.words], words: [] };
+    ended.resinfos.push(ended.words);
+    return { ...ended, words: [] };
   }
   if (WHITE_SPACE.has(char)) return endWord(scan);
   return { ...scan, word: scan.word + char };
