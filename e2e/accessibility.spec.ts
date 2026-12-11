@@ -180,3 +180,19 @@ for (const theme of ["light", "dark"] as const) {
     expect(await violations(page), "„…“ der offenen Mail").toEqual([]);
   });
 }
+
+/** The right-click menu of a task in the list, with the submenu of the priorities open. */
+for (const theme of ["light", "dark"] as const) {
+  test(`Das Rechtsklick-Menü einer Aufgabe hält WCAG 2.2 AA ein (${theme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await login(page);
+    await page.goto("/tasks");
+    const name = unique("Barrierefrei Aufgabe");
+    await page.getByRole("textbox", { name: "Neue Aufgabe" }).fill(name);
+    await page.keyboard.press("Enter");
+    await page.getByRole("link", { name: new RegExp(name) }).click({ button: "right" });
+    await page.getByRole("menu", { name }).getByRole("menuitem", { name: "Priorität" }).click();
+    await expect(page.getByRole("menu", { name: "Priorität" })).toBeVisible();
+    expect(await violations(page), "Rechtsklick auf eine Aufgabe").toEqual([]);
+  });
+}
