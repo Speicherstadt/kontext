@@ -12,7 +12,15 @@ const remove = vi.hoisted(() => vi.fn(async () => undefined));
 const mine = vi.hoisted(() => ({ value: true }));
 vi.mock("./queries", () => ({
   useTaskActions: () => ({ update, remove }),
-  useColumns: () => DEFAULT_COLUMNS,
+  // Ein Projekt hat eigene Spalten; die anderen Boards die vorgegebenen.
+  useColumns: (key: string) =>
+    key === "p1"
+      ? [
+          { id: "open", name: "" },
+          { id: "c-bestellt", name: "Bestellt" },
+          { id: "done", name: "" },
+        ]
+      : DEFAULT_COLUMNS,
   useOnMyBoards: () => () => mine.value,
 }));
 const shown = vi.hoisted(() => vi.fn());
@@ -89,6 +97,13 @@ describe("a task's menu", () => {
     await pick("Status", "In Arbeit");
 
     await waitFor(() => expect(update).toHaveBeenCalledWith("t1", { status: "doing" }));
+  });
+
+  it("offers the columns of its own board, a project's own ones too", async () => {
+    openOn(task({ projectId: "p1" }));
+    await pick("Status", "Bestellt");
+
+    await waitFor(() => expect(update).toHaveBeenCalledWith("t1", { status: "c-bestellt" }));
   });
 
   it("marks the priority it has and sets another", async () => {
