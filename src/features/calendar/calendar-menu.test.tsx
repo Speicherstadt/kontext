@@ -112,6 +112,23 @@ describe("a calendar's menu in the sidebar", () => {
     expect(openOn("Urlaub")).toEqual(["Anzeigen", "Als .ics exportieren"]);
   });
 
+  it("offers the reminder on a shared calendar one may write to, as Kalender verwalten does", () => {
+    refs.calendars = [
+      calendar({
+        id: "c5",
+        name: "Info Termine",
+        accountId: "g",
+        key: "g:c5",
+        isPersonal: false,
+        owner: "info@weber-haustechnik.test",
+        mayWrite: true,
+      }),
+    ];
+    render(<CalendarList onManage={vi.fn()} />);
+
+    expect(openOn("Info Termine")).toEqual(["Anzeigen", "Erinnerung", "Als .ics exportieren"]);
+  });
+
   it("hides the calendar like its box", () => {
     render(<CalendarList onManage={vi.fn()} />);
     openOn("Baustellen");
