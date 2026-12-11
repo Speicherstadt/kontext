@@ -8,16 +8,6 @@ import { useEffect, useRef } from "react";
 const LAYER = "[data-radix-popper-content-wrapper]";
 
 /**
- * Solange ein Menü oder Popover offen ist, schließt ein Klick oder Tipp daneben es nur, wie bei
- * einem modalen: Die Mail unter dem Finger öffnet nicht. Den Klick nach einem Druck außerhalb
- * jeder schwebenden Ebene verwirft dies hier, bevor die Seite ihn sieht. Ein Druck ohne Klick (ein
- * Wischen) lässt nichts zurück: Der nächste Druck oder die nächste Taste räumt auf.
- *
- * Radix schließt ein Menü schon beim Drücken, ein Popover erst beim Klick, und nur, wenn der Klick
- * bis zum Dokument kommt (react-dismissable-layer, `deferPointerDownOutside`). Den verworfenen
- * Klick sieht es nicht; `onClose` schließt das Popover dann selbst.
- */
-/**
  * Eine Ebene, die ihr Schließen auf den Klick verschoben hat (der Dialog unter dem Popover nach
  * einem Tipp auf seine Fläche), wartet sonst weiter auf ihn, und der nächste Klick ohne Zeiger
  * (Enter auf „Speichern“) schlösse sie. Ein Klick, der am Wurzelelement hängen bleibt, zählt für
@@ -30,6 +20,16 @@ const settle = () => {
   root.dispatchEvent(new MouseEvent("click", { bubbles: true }));
 };
 
+/**
+ * Solange ein Menü oder Popover offen ist, schließt ein Klick oder Tipp daneben es nur, wie bei
+ * einem modalen: Die Mail unter dem Finger öffnet nicht. Den Klick nach einem Druck außerhalb
+ * jeder schwebenden Ebene verwirft dies hier, bevor die Seite ihn sieht. Ein Druck ohne Klick (ein
+ * Wischen) lässt nichts zurück: Der nächste Druck oder die nächste Taste räumt auf.
+ *
+ * Radix schließt ein Menü schon beim Drücken, ein Popover erst beim Klick, und nur, wenn der Klick
+ * bis zum Dokument kommt (react-dismissable-layer, `deferPointerDownOutside`). Den verworfenen
+ * Klick sieht es nicht; `onClose` schließt das Popover dann selbst.
+ */
 export const OnlyClose = ({ onClose }: { onClose?: () => void }) => {
   const close = useRef(onClose);
   close.current = onClose;

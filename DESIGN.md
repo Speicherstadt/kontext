@@ -64,8 +64,8 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
 
 - **Grundbausteine in `src/components/ui/`** im Stil von shadcn/ui auf Radix (`@radix-ui/*`) mit Varianten über
   `class-variance-authority`: `Button` (`primary`, `outline`, `ghost`, `subtle`, `danger`; Größen `sm`, `md`, `lg`,
-  `icon`, `iconSm`, `iconLg`), `Dialog` + `DialogActions`, `Menu`, `Select`, `Checkbox`, `Switch`, `Input`, `DateInput`,
-  `TimeInput`, `Tooltip`, `Toast`, `Kbd`, `Avatar`.
+  `icon`, `iconSm`, `iconLg`), `Dialog` + `DialogActions`, `Menu`, `Popover`, `Select`, `Checkbox`, `Switch`, `Input`,
+  `DateInput`, `TimeInput`, `Tooltip`, `Toast`, `Kbd`, `Avatar`.
 - **Höhen der Bedienelemente:** Buttons und Felder derselben Größe sind gleich hoch und gleich groß beschriftet (auf
   iOS haben Felder 16 px, siehe „Handy“): `md` 36 px (`h-9`) mit 14 px für `Button`, `Input`, `Select`, `DateInput`
   und `TimeInput`, `sm` 32 px (`h-8`) mit 13 px für `Button` und `Select`. Ein Auslöser, der ein Feld öffnet (z. B.
