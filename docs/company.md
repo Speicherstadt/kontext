@@ -80,7 +80,7 @@ Stalwart's admin interface and without IT skills.
   these warn even while the notice is off ([Lookalike domains](mail.md#sicherheit)). A real customer whose
   domain only resembles one of yours (`schmitt.de` beside `schmidt.de`) goes under **Trusted domains**, not under
   partners: it stays external, but no longer counts as a lookalike once its sender is verified. Every other
-  check stays (unverified sender, different reply address, links, attachments, spam filter and AI).
+  check stays (unverified sender, different reply address, “Name mismatch”, links, attachments, spam filter and AI).
 - **Report phishing** under *Settings → Company → Email security*: an address, for example that
   of your own IT or the IT service provider. Once it is entered, every mail has **Report as phishing** under
   “More actions”: Kontext sends the mail as an attachment (.eml, with all

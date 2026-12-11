@@ -379,6 +379,23 @@ describe("trusted domains (#448)", () => {
     ]);
   });
 
+  it("leave „Name passt nicht“ for a colleague's name from a trusted domain (#431)", () => {
+    expect(
+      senderWarnings({
+        check: passed("weber-shandwick.com"),
+        from: { name: "Jonas Weber", email: "info@weber-shandwick.com" },
+        replyTo: null,
+        ownDomains,
+        shielded,
+        trusted,
+        colleagues,
+        companyDomains,
+      }),
+    ).toEqual([
+      { kind: "colleagueName", colleague: "Jonas Weber", address: "info@weber-shandwick.com" },
+    ]);
+  });
+
   it("can be entered from the warning about the confirmed sender's domain, as registered", () => {
     const sender = from("info@news.weber-shandwick.com");
     const warning = { domain: "news.weber-shandwick.com", resembles: "weber.de" };
