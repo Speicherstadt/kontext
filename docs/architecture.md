@@ -2452,8 +2452,8 @@ before).
 Kontext sends invitations itself, not Stalwart. Stalwart's own mail (iMIP,
 `crates/services/src/task_manager/imip.rs`) carries its logo and buttons pointing to
 `https://<STALWART_HOSTNAME>/calendar/rsvp` (`crates/common/src/config/groupware.rs`); Caddy answers there,
-not Stalwart, and only the Enterprise Edition supports custom templates and logos
-(`crates/common/src/enterprise/config.rs`). That is why in Stalwart under
+not Stalwart, and only the Enterprise Edition supports a custom logo
+([Company logo](#firmenlogo)). That is why in Stalwart under
 `x:CalendarScheduling` **`httpRsvpEnable` stays off**, but scheduling itself (`enable`) stays on: it reads
 the replies (REPLY) that come back.
 
@@ -2559,57 +2559,40 @@ ORGANIZER and your own ATTENDEE with PARTSTAT, RFC 5546 §3.2.3), subject as wit
 (“Accepted: …”). The copy is in “Sent”. If the organizer has set `RSVP=FALSE`, no reply goes out. This also
 applies to events Stalwart entered itself: it then does not send a second reply.
 
-## Logo and templates { #logo-und-vorlagen }
+## Company logo { #firmenlogo }
 
 Only with Stalwart Enterprise (`server/company/branding.ts`, in the company admin
 `src/features/company/branding-section.tsx`; without a license the entry is missing, and the routes under
 `/api/company/branding` answer 403). Stalwart itself sends the email reminder and
-its emails about invitations (CalDAV, replies from the calendar, see [Invitations](#einladungen)).
-Both carry a logo (as a `cid:` image in the email) and follow an HTML template; custom ones exist
-only with Enterprise (`template_calendar_alarm`, `template_scheduling_email` and `logo` in
-`crates/common/src/enterprise/mod.rs` of stalwartlabs/stalwart v1.1.0). Kontext keeps none of this
-itself; everything lives in Stalwart:
+its emails about invitations (CalDAV, replies from the calendar, see [Invitations](#einladungen)),
+with its built-in templates and a logo (as a `cid:` image in the email). Kontext does not keep the
+logo itself; it lives in Stalwart's singleton `x:Branding`, property `logo` (Enterprise only; struct
+`Branding` in `crates/registry/src/schema/structs.rs` of stalwartlabs/stalwart v1.2.4). Null means
+Stalwart's own.
 
-| What                      | Object                  | Property        |
-| ------------------------- | ----------------------- | --------------- |
-| Company logo              | `x:Enterprise`          | `logo`          |
-| Email reminder            | `x:CalendarAlarm`       | `template`      |
-| Emails about invitations  | `x:CalendarScheduling`  | `emailTemplate` |
+Until 1.2.3 the logo was in `x:Enterprise`, and custom HTML templates for both emails existed
+(`x:CalendarAlarm.template`, `x:CalendarScheduling.emailTemplate`). Stalwart 1.2.4 moves the logo
+and deletes the templates on its first start (`server_logo()` and `templates()` in
+`crates/common/src/manager/migrate/v1.rs`); since then the emails are styled only by the branding.
+A logo whose stored value is longer than 350,000 characters (a file of about 256 KB as a `data:`
+URI) is not moved but dropped: it fails `Branding::validate`
+(`crates/registry/src/schema/structs_impl.rs`), and `server_logo()` then goes on without it.
+Kontext offers the logo only, not the rest of `x:Branding` (accent color, footer text, dark logo).
 
-Null means Stalwart's own. Stalwart reads the values when it loads its settings
-(`crates/common/src/enterprise/config.rs`); so after every change the server sends
-`ReloadSettings`, for the logo also `InvalidateCaches` (Stalwart keeps logos per domain in memory,
-`crates/common/src/cache/invalidate.rs`). For this the role `Kontext-Server` needs the permissions
-`sysEnterprise…`, `sysCalendarAlarm…`, `sysCalendarScheduling…` and `actionInvalidateCaches`
-([Installation](installation.md#firmenverwaltung-einschalten)); if they are missing, the company admin says
-to run the setup command again. From the `x:Enterprise` object Kontext reads only `logo`,
-never license or API keys.
+Stalwart reads the branding when it needs it and forgets its cached copy itself when `x:Branding`
+changes (`CacheInvalidation::Branding` in `crates/common/src/cache/invalidate.rs`), so Kontext
+neither reloads the settings nor clears caches. For this the role `Kontext-Server` needs the
+permissions `sysBrandingGet` and `sysBrandingUpdate`
+([Installation](installation.md#firmenverwaltung-einschalten)); if they are missing, the company
+admin says to run the setup command again.
 
-- **Logo** (`src/lib/company-logo.ts`): Stalwart takes a `data:` URI, Base64 or an
-  http(s) address, at most 1 MB, PNG, JPEG, GIF, WebP, ICO or SVG (`LogoSource::parse`,
-  `sniff_media_type` in `crates/common/src/enterprise/logo.rs`). Kontext uploads the file as a
-  `data:` URI and checks it beforehand the way Stalwart does, the type by its content; Stalwart itself only notices a
-  bad logo when sending and then uses its own. A domain with its own logo
-  (`x:Domain`, `logo`) keeps it.
-- **Templates** (`src/lib/calendar-template.ts`): Stalwart's syntax – `{{name}}` (HTML-escaped),
-  `{{!name}}`, `{{#if name}}…{{/if name}}`, `{{#each name}}…{{/each name}}` with the 21 names of
-  `CalendarTemplateVariable` (`crates/common/src/config/groupware.rs`) –, parsed and filled in
-  as in `crates/utils/src/template.rs`, with its error messages. Stalwart does not check a template
-  when saving; it reports a broken one only when loading (“Invalid template”) and sticks with
-  its built-in one. That is why the server only accepts templates that parse this way. The preview
-  fills the template with a sample event and the values Stalwart inserts (`alarm.rs`,
-  `imip.rs` in `crates/services/src/task_manager/tasks/`), with Stalwart's German or English
-  texts (`resources/locales/i18n.yml`), in an `<iframe sandbox>` without scripts.
-- **Kontext's template** (`src/lib/calendar-template-defaults.ts`): the same parts as Stalwart's
-  built-in ones (`resources/html-templates/calendar-alarm.html`, `calendar-invite.html`), in the
-  Kontext look and for light and dark. Stalwart inserts the texts in the account's language
-  (Kontext creates accounts with `de-DE`); only the note under the
-  reminder is fixed in the template, in German or English, because Stalwart's own refers to a “self-service portal”
-  that Kontext does not have.
-
-Kontext does not offer Stalwart's reply page (`x:CalendarScheduling`, `httpRsvpTemplate`, Enterprise):
-it stays off (`httpRsvpEnable`), because Kontext answers invitations with its own page;
-a custom version would never be shown.
+**Logo** (`src/lib/company-logo.ts`): Stalwart takes a `data:` URI, Base64 or an http(s) address
+(`LogoSource::parse` in `crates/common/src/enterprise/logo.rs`) and checks it when it is saved: at
+most 256 KB, PNG, JPEG, WebP or SVG, an SVG without scripts, event handlers or external references
+(`validate_inline_image`, `validate_svg` in `crates/common/src/enterprise/brand/image.rs`). For the
+emails it turns SVG and WebP into PNG. Kontext uploads the file as a `data:` URI and checks size and
+type beforehand the way Stalwart does, the type by its content; a refused SVG comes back with
+Stalwart's reason. A domain with its own logo (`x:Domain`, `branding`) keeps it.
 
 ## Sign-in { #anmeldung }
 

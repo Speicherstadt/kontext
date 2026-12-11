@@ -254,7 +254,7 @@ export const SettingsPage = ({ section }: { section: Section | undefined }) => {
   const company = COMPANY.filter(
     (entry) =>
       (entry.id !== "phone" || phone) &&
-      // Serverzustand, logo and templates and sign-in with the company account are Stalwart
+      // Serverzustand, the company logo and sign-in with the company account are Stalwart
       // Enterprise's.
       (!["company-health", "company-branding", "company-sso"].includes(entry.id) || enterprise),
   );
