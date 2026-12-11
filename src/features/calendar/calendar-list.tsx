@@ -2,12 +2,11 @@
  * The calendars the user can see, each with a box to show or hide it: in the sidebar, and in the
  * "Kalender verwalten" dialog with renaming, recolouring, sharing, deleting and creating own
  * calendars, adding the public holidays, taking appointments over from an .ics file and saving a
- * calendar as one.
+ * calendar as one. The actions on one calendar are in calendar-actions.tsx, for the buttons here
+ * and for its menu on right-click in the sidebar (calendar-menu.tsx).
  */
-import { Download, Pencil, Settings2, Share2, Trash2 } from "lucide-react";
+import { Bell, Download, Pencil, Settings2, Share2, Trash2 } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
-import { useClient } from "@/auth/auth";
-import { NameDialog } from "@/components/name-dialog";
 import { StateSelect } from "@/components/state-select";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -16,17 +15,13 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { Tooltip } from "@/components/ui/tooltip";
 import { useColleagues, usePrincipals } from "@/directory/queries";
-import { getCalendarEvents } from "@/jmap/calendar";
 import { principalName } from "@/jmap/principals";
-import { downloadText } from "@/lib/download";
 import type { State } from "@/lib/holidays";
-import { toCalendarFile } from "@/lib/itip";
 import { everyoneAccess, sharedWith } from "@/lib/sharing";
 import { m } from "@/paraglide/messages";
-import { ShareDialog } from "../sharing/share-dialog";
 import { BirthdaysToggle } from "./birthdays";
-import { CALENDAR_COLORS, calendarChanges } from "./calendar-colors";
-import { DefaultReminderButton } from "./default-reminder";
+import { type CalendarActions, CalendarDialogs, useCalendarActions } from "./calendar-actions";
+import { CalendarMenu } from "./calendar-menu";
 import { useAddHolidays } from "./holiday-queries";
 import { IcsImport } from "./ics-import";
 import { useCalendarMutations } from "./mutations";
@@ -37,7 +32,7 @@ import { TasksToggle } from "./task-chip";
 const fail = (toast: ReturnType<typeof useToast>) => (error: Error) =>
   toast.show(m.common_error({ message: error.message }), "error");
 
-/** Sidebar: show/hide, plus the button to manage. */
+/** Sidebar: show/hide, plus the button to manage; a right-click on a row opens its menu. */
 export const CalendarList = ({ onManage }: { onManage: () => void }) => {
   const { calendars } = useCalendarRefs();
   if (calendars.length === 0) return null;
@@ -59,8 +54,8 @@ export const CalendarList = ({ onManage }: { onManage: () => void }) => {
         </Tooltip>
       </div>
       <Rows calendars={calendars.filter((c) => c.isPersonal)} />
-      <TasksToggle />
-      <BirthdaysToggle />
+      <TasksToggle menu />
+      <BirthdaysToggle menu />
       {calendars.some((c) => !c.isPersonal) ? (
         <>
           <span className="text-[12px] font-medium text-muted">{m.calendar_shared()}</span>
@@ -81,19 +76,21 @@ const Rows = ({ calendars, manage = false }: { calendars: CalendarRef[]; manage?
 
 const Row = ({ calendar, manage }: { calendar: CalendarRef; manage: boolean }) => {
   const setVisible = useSetCalendarVisible();
+  const actions = useCalendarActions(calendar);
   // The box follows the click at once; the server's answer arrives a moment later.
   const [visible, setShown] = useState(calendar.visible);
   useEffect(() => setShown(calendar.visible), [calendar.visible]);
-  return (
+  const show = (shown: boolean) => {
+    setShown(shown);
+    setVisible.mutate({ calendar, visible: shown });
+  };
+  const line = (
     <li className="flex min-h-8 items-center gap-2.5">
       <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5">
         <Checkbox
           checked={visible}
           aria-label={m.calendar_show({ name: calendar.name })}
-          onChange={(e) => {
-            setShown(e.target.checked);
-            setVisible.mutate({ calendar, visible: e.target.checked });
-          }}
+          onChange={(e) => show(e.target.checked)}
           color={calendar.color}
         />
         <span className="flex min-w-0 flex-col leading-tight">
@@ -108,43 +105,84 @@ const Row = ({ calendar, manage }: { calendar: CalendarRef; manage: boolean }) =
           ) : null}
         </span>
       </label>
-      {manage ? <ExportButton calendar={calendar} /> : null}
-      {manage && calendar.mayWrite ? <DefaultReminderButton calendar={calendar} /> : null}
-      {manage && calendar.isPersonal ? <OwnActions calendar={calendar} /> : null}
+      {manage ? <ManageButtons name={calendar.name} actions={actions} /> : null}
+      <CalendarDialogs calendar={calendar} dialog={actions.dialog} onClose={actions.close} />
     </li>
+  );
+  if (manage) return line;
+  return (
+    <CalendarMenu
+      name={calendar.name}
+      actions={actions}
+      shown={visible}
+      onShown={show}
+      color={calendar.color}
+    >
+      {line}
+    </CalendarMenu>
   );
 };
 
-/** The calendar's events as an .ics file, made in the browser (itip.ts `toCalendarFile`). */
-const ExportButton = ({ calendar }: { calendar: CalendarRef }) => {
-  const client = useClient();
-  const toast = useToast();
-  const [busy, setBusy] = useState(false);
-  const label = `${m.calendar_export()}: ${calendar.name}`;
-
-  const save = async () => {
-    setBusy(true);
-    try {
-      const events = await getCalendarEvents(client, calendar.accountId, calendar.calendar.id);
-      downloadText(toCalendarFile(events, new Date()), `${calendar.name}.ics`, "text/calendar");
-    } catch (error) {
-      fail(toast)(error as Error);
-    } finally {
-      setBusy(false);
-    }
-  };
-
+/** In Kalender verwalten: the calendar's actions as buttons, as its menu in the sidebar has them. */
+const ManageButtons = ({ name, actions }: { name: string; actions: CalendarActions }) => {
+  const { can, open } = actions;
+  const exportLabel = `${m.calendar_export()}: ${name}`;
   return (
-    <Button
-      variant="ghost"
-      size="iconSm"
-      onClick={() => void save()}
-      disabled={busy}
-      aria-label={label}
-      title={label}
-    >
-      <Download size={16} />
-    </Button>
+    <>
+      <Button
+        variant="ghost"
+        size="iconSm"
+        onClick={actions.exportIcs}
+        disabled={actions.exporting}
+        aria-label={exportLabel}
+        title={exportLabel}
+      >
+        <Download size={16} />
+      </Button>
+      {can.reminder ? (
+        <Button
+          variant="ghost"
+          size="iconSm"
+          onClick={() => open("reminder")}
+          aria-label={`${m.calendar_default_reminder()}: ${name}`}
+          title={m.calendar_default_reminder()}
+        >
+          <Bell size={16} />
+        </Button>
+      ) : null}
+      {can.edit ? (
+        <Button
+          variant="ghost"
+          size="iconSm"
+          onClick={() => open("edit")}
+          aria-label={`${m.calendar_edit()}: ${name}`}
+          title={m.calendar_edit()}
+        >
+          <Pencil size={16} />
+        </Button>
+      ) : null}
+      {can.share ? (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => open("share")}
+          aria-label={`${m.calendar_share()}: ${name}`}
+        >
+          <Share2 size={14} /> {m.calendar_share()}
+        </Button>
+      ) : null}
+      {can.remove ? (
+        <Button
+          variant="ghost"
+          size="iconSm"
+          onClick={actions.remove}
+          aria-label={`${m.calendar_delete()}: ${name}`}
+          title={m.calendar_delete()}
+        >
+          <Trash2 size={16} />
+        </Button>
+      ) : null}
+    </>
   );
 };
 
@@ -169,79 +207,6 @@ const SharedWith = ({ calendar }: { calendar: CalendarRef }) => {
     <span className="truncate text-[12px] text-muted">
       {parts.length ? parts.join(" · ") : m.calendar_private()}
     </span>
-  );
-};
-
-const OwnActions = ({ calendar }: { calendar: CalendarRef }) => {
-  const { deleteOne, share, edit } = useCalendarMutations();
-  const toast = useToast();
-  const [sharing, setSharing] = useState(false);
-  const [editing, setEditing] = useState(false);
-
-  const destroy = () => {
-    if (!window.confirm(m.calendar_delete_confirm({ name: calendar.name }))) return;
-    deleteOne.mutate(calendar, { onError: fail(toast) });
-  };
-
-  return (
-    <>
-      <Button
-        variant="ghost"
-        size="iconSm"
-        onClick={() => setEditing(true)}
-        aria-label={`${m.calendar_edit()}: ${calendar.name}`}
-        title={m.calendar_edit()}
-      >
-        <Pencil size={16} />
-      </Button>
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={() => setSharing(true)}
-        aria-label={`${m.calendar_share()}: ${calendar.name}`}
-      >
-        <Share2 size={14} /> {m.calendar_share()}
-      </Button>
-      {!calendar.calendar.isDefault ? (
-        <Button
-          variant="ghost"
-          size="iconSm"
-          onClick={destroy}
-          aria-label={`${m.calendar_delete()}: ${calendar.name}`}
-          title={m.calendar_delete()}
-        >
-          <Trash2 size={16} />
-        </Button>
-      ) : null}
-      {editing ? (
-        <NameDialog
-          title={m.calendar_edit_title({ name: calendar.name })}
-          nameLabel={m.calendar_calendar_name()}
-          name={calendar.name}
-          color={calendar.color}
-          colors={CALENDAR_COLORS}
-          onSave={(name, color) =>
-            edit.mutateAsync({ calendar, patch: calendarChanges(calendar, name, color) })
-          }
-          onClose={() => setEditing(false)}
-        />
-      ) : null}
-      {sharing ? (
-        <ShareDialog
-          open
-          onOpenChange={setSharing}
-          title={calendar.name}
-          kind="calendar"
-          hint={m.sharing_hint_calendar()}
-          shareWith={calendar.calendar.shareWith}
-          includeInAvailability={calendar.calendar.includeInAvailability !== "none"}
-          onSave={async (shareWith, { includeInAvailability }) => {
-            await share.mutateAsync({ calendar, shareWith, includeInAvailability });
-            toast.show(m.sharing_saved());
-          }}
-        />
-      ) : null}
-    </>
   );
 };
 

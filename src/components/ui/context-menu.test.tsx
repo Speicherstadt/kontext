@@ -208,6 +208,24 @@ describe("ContextMenu", () => {
     await waitFor(() => expect(document.activeElement).toBe(toggle));
   });
 
+  // Ein Kalender in der Seitenleiste ist nur seine Box: Shift+F10 auf ihr öffnet sein Menü.
+  it("opens on a checkbox, where nothing is typed, and gives the focus back to it", async () => {
+    render(
+      <ContextMenu label="Baustellen" menu={<MenuItem>Teilen</MenuItem>}>
+        <label>
+          <input type="checkbox" aria-label="Baustellen anzeigen" />
+          Baustellen
+        </label>
+      </ContextMenu>,
+    );
+    const box = screen.getByRole("checkbox", { name: "Baustellen anzeigen" });
+    box.focus();
+
+    expect(fireEvent.contextMenu(box, { clientX: 20, clientY: 20, button: -1 })).toBe(false);
+    fireEvent.keyDown(screen.getByRole("menu", { name: "Baustellen" }), { key: "Escape" });
+    await waitFor(() => expect(document.activeElement).toBe(box));
+  });
+
   it("leaves a right-click in a dialog the element opened to the browser", () => {
     render(
       <ContextMenu label="Angebot Heizung" menu={<MenuItem>Umbenennen</MenuItem>}>

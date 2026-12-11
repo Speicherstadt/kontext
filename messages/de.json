@@ -639,6 +639,8 @@
   "calendar_of": "{calendar} · {owner}",
   "calendar_shared_by": "geteilt von {owner}",
   "calendar_show": "{name} anzeigen",
+  "calendar_menu": "Kalendermenü „{name}“",
+  "calendar_menu_show": "Anzeigen",
   "calendar_in": "Kalender: {name}",
   "calendar_read_only": "Von {owner} geteilt, nur zum Lesen.",
   "contacts_groups": "Gruppen",

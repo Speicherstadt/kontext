@@ -141,6 +141,18 @@ for (const theme of ["light", "dark"] as const) {
   });
 }
 
+/** The right-click menu of a calendar in the sidebar, with its check mark for showing it. */
+for (const theme of ["light", "dark"] as const) {
+  test(`Das Rechtsklick-Menü eines Kalenders hält WCAG 2.2 AA ein (${theme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await login(page);
+    await page.goto("/calendar");
+    await page.getByText("Mein Kalender", { exact: true }).click({ button: "right" });
+    await expect(page.getByRole("menu", { name: "Kalendermenü „Mein Kalender“" })).toBeVisible();
+    expect(await violations(page), "Rechtsklick auf einen Kalender").toEqual([]);
+  });
+}
+
 /** The right-click menu of an appointment in the list, with the submenu of deleting open. */
 for (const theme of ["light", "dark"] as const) {
   test(`Das Rechtsklick-Menü eines Termins hält WCAG 2.2 AA ein (${theme})`, async ({ page }) => {

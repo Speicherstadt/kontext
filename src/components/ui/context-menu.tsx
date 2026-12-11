@@ -86,8 +86,12 @@ const focusFirstItem = (event: FocusEvent<HTMLElement>) => {
     ?.focus();
 };
 
-/** Where one types: the browser's menu pastes and corrects the spelling. */
-const EDITABLE = "input, textarea, select, [contenteditable]:not([contenteditable='false'])";
+/**
+ * Where one types: the browser's menu pastes and corrects the spelling. A box or a round button
+ * takes no text; on a calendar in the sidebar it is all the keyboard reaches (calendar-list.tsx).
+ */
+const EDITABLE =
+  "input:not([type='checkbox'], [type='radio']), textarea, select, [contenteditable]:not([contenteditable='false'])";
 
 /**
  * Text marked in the element, also by a drag from or into the next one (then only one end lies
