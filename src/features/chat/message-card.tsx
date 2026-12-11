@@ -6,6 +6,7 @@
  */
 import { Lock, X } from "lucide-react";
 import { useState } from "react";
+import { useSession } from "@/auth/session";
 import { useContacts } from "@/contacts-core/queries";
 import { usePrincipals } from "@/directory/queries";
 import { ItemLink, LinkIcon } from "@/features/links/item-link";
@@ -26,24 +27,32 @@ const KIND_LABEL = {
   document: m.chat_card_document,
 };
 
-/** Whether this person can open the card, and the live task behind a task card. */
-const useCardAccess = (card: Card): { open: boolean; task?: Task } => {
+/**
+ * Whether this person can open the card, whether they surely cannot (`locked`: the account is not
+ * one of theirs), and the live task behind a task card. While the lists load, and for a task or
+ * contact of their own that the list no longer has (done long ago, deleted), it is neither.
+ */
+const useCardAccess = (card: Card): { open: boolean; locked: boolean; task?: Task } => {
+  const { data: session } = useSession();
   const accounts = useMailAccounts();
-  const { tasks } = useTasks();
-  const { data: contacts = [] } = useContacts();
-  if (card.kind === "mail") return { open: accounts.some((a) => a.id === card.accountId) };
+  const { tasks, isPending: tasksPending } = useTasks();
+  const { data: contacts = [], isPending: contactsPending } = useContacts();
+  const notMine = Boolean(session) && !session?.accounts[card.accountId];
   // Dokumente decides when it opens: who may not see the file is told there.
-  if (card.kind === "document") return { open: true };
+  if (card.kind === "document") return { open: true, locked: false };
+  if (card.kind === "mail") {
+    const open = accounts.some((a) => a.id === card.accountId);
+    return { open, locked: !open && notMine };
+  }
   if (card.kind === "task") {
     const task = tasks.find((candidate) => candidate.id === card.ref);
-    return { open: Boolean(task), task };
+    return { open: Boolean(task), locked: !task && !tasksPending && notMine, task };
   }
-  return {
-    open: contacts.some((c) => c.id === card.ref && c.accountId === card.accountId),
-  };
+  const open = contacts.some((c) => c.id === card.ref && c.accountId === card.accountId);
+  return { open, locked: !open && !contactsPending && notMine };
 };
 
-/** "Liegt im Postfach von Jonas Weber" / "… von info@weber-haustechnik.test". */
+/** "Jonas Weber" / "info@weber-haustechnik.test": whose mailbox, board or address book it is. */
 const useOwner = (accountId: string): string => {
   const { data: principals = [] } = usePrincipals();
   const owner = principals.find((principal) => principal.id === accountId);
@@ -55,9 +64,10 @@ const frame =
   "flex w-full max-w-[460px] items-center gap-3 rounded-xl border bg-bg px-3 py-2.5 text-left text-fg no-underline";
 
 export const MessageCard = ({ card, onRemove }: { card: Card; onRemove?: () => void }) => {
-  const { open, task } = useCardAccess(card);
-  // Neither a link nor a copy to read: only what it is about.
-  const locked = !open && !onRemove && !card.copyId;
+  const access = useCardAccess(card);
+  const { open, task } = access;
+  // Neither a link nor a copy to read, and surely not one's own: only what it is about.
+  const locked = access.locked && !onRemove && !card.copyId;
   const [reading, setReading] = useState(false);
   const owner = useOwner(card.accountId);
   const statusLabel = useStatusLabel();
@@ -70,7 +80,7 @@ export const MessageCard = ({ card, onRemove }: { card: Card; onRemove?: () => v
       <span
         className={cn(
           "flex size-8 shrink-0 items-center justify-center rounded-lg",
-          card.kind === "task" ? "bg-accent/10 text-accent-ink" : "bg-subtle text-muted",
+          card.kind === "task" && !locked ? "bg-accent/10 text-accent-ink" : "bg-subtle text-muted",
         )}
       >
         {locked ? <Lock size={16} aria-hidden="true" /> : <LinkIcon kind={card.kind} />}
@@ -132,7 +142,9 @@ export const MessageCard = ({ card, onRemove }: { card: Card; onRemove?: () => v
       </>
     );
   }
-  if (!open) return <div className={cn(frame, "border-dashed border-border")}>{body}</div>;
+  if (!open) {
+    return <div className={cn(frame, "border-border", locked && "border-dashed")}>{body}</div>;
+  }
   return (
     <ItemLink
       item={card}

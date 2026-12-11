@@ -1259,7 +1259,7 @@
   "chat_discuss_title": "Über diese Mail sprechen",
   "chat_discuss_to": "An Kanal oder Person",
   "chat_discuss_placeholder": "Was ist zu klären? @ für Personen",
-  "chat_discuss_hint": "Die Mail bleibt, wo sie ist. Im Chat erscheint sie als Karte: Betreff, Absender und Zeit sehen alle im Kanal, öffnen kann sie nur, wer dieses Postfach sehen darf.",
+  "chat_discuss_hint": "Die Mail bleibt, wo sie ist. Im Chat erscheint sie als Karte: Betreff, Absender und Zeit sehen alle, die die Nachricht lesen; öffnen kann sie nur, wer dieses Postfach sehen darf.",
   "chat_discuss_sent": "An {name} geschickt",
   "chat_discussed_in": "Besprochen in {name}",
   "chat_replies": "{count} Antworten",

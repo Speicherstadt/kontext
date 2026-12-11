@@ -1259,7 +1259,7 @@
   "chat_discuss_title": "Discuss this email",
   "chat_discuss_to": "To channel or person",
   "chat_discuss_placeholder": "What needs to be sorted out? @ to mention people",
-  "chat_discuss_hint": "The email stays where it is. In the chat it appears as a card: everyone in the channel sees its subject, sender and time; only those who can see this mailbox can open it.",
+  "chat_discuss_hint": "The email stays where it is. In the chat it appears as a card: everyone who reads the message sees its subject, sender and time; only those who can see this mailbox can open it.",
   "chat_discuss_sent": "Sent to {name}",
   "chat_discussed_in": "Discussed in {name}",
   "chat_replies": "{count} replies",
