@@ -45,12 +45,14 @@ const now = () => new Date().toISOString();
  * an upload that overtakes the report is refused as an unknown call (404) and never tried again
  * (box/agent/files.ts). So here it is asked again a few times.
  */
-const uploadOnceKnown = async (upload: () => Promise<boolean>) => {
-  for (let attempt = 0; attempt < 30; attempt++) {
-    if (await upload()) return true;
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
-  return false;
+const uploadOnceKnown = async (
+  upload: () => Promise<boolean>,
+  attemptsLeft = 30,
+): Promise<boolean> => {
+  if (attemptsLeft === 0) return false;
+  if (await upload()) return true;
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  return uploadOnceKnown(upload, attemptsLeft - 1);
 };
 
 const credentials = await pair(args.url, args.code);

@@ -94,16 +94,11 @@ const binaryOrSkip = async (): Promise<string | null> => {
   }
 };
 
-const waitForHttp = async (): Promise<void> => {
-  for (let attempt = 0; attempt < 100; attempt++) {
-    try {
-      await fetch(`http://127.0.0.1:${port}/`);
-      return;
-    } catch {
-      await Bun.sleep(200);
-    }
-  }
-  throw new Error(`LiveKit did not answer on port ${port}`);
+const waitForHttp = async (attemptsLeft = 100): Promise<void> => {
+  if (attemptsLeft === 0) throw new Error(`LiveKit did not answer on port ${port}`);
+  if (await answers()) return;
+  await Bun.sleep(200);
+  return waitForHttp(attemptsLeft - 1);
 };
 
 const start = async (): Promise<void> => {
