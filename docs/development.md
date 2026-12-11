@@ -243,8 +243,9 @@ over. You sign in with one click as Jonas, Anna, Sandra or Max.
 
 Before the first `bun run e2e` (or `bun run screenshots`), download Playwright's Chromium once:
 `bunx playwright install chromium`. If you already have a Chromium, point to it instead with
-`PW_CHROMIUM_PATH=/pfad/zu/chromium` (`playwright.config.ts`). In CI the tests run in the
-official Playwright image, which includes the browser.
+`PW_CHROMIUM_PATH=/pfad/zu/chromium` (`playwright.config.ts`); a full Chromium works too, started
+without its print preview, which would otherwise hold the keyboard for a moment after printing. In
+CI the tests run in the official Playwright image, which includes the browser.
 
 `bun run check` does types, lint, unit and component tests and the build. `bun run e2e` builds
 the app first (`bun run build`: `vite build`, then Brotli and gzip in advance, `dev/precompress.ts`), because the PWA tests need the service worker, which only exists in the build;
