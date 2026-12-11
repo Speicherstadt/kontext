@@ -671,6 +671,15 @@ categories, with the color from `masterCategories` (for this the app additionall
 new mailbox, it is created. Not from Outlook files (PST): `readpst` writes out categories
 only for contacts and events, not for mails.
 
+**Stalwart's upload quota**: Stalwart keeps uploaded mails for an hour and allows 1000 of them or
+50 MB per account at a time (`x:Jmap` `maxUploadCount`, `uploadQuota`, `uploadTtl`;
+`crates/jmap/src/blob/upload.rs`). A big first run reaches it after some batches; Kontext imports
+only the mails Stalwart took and stops there (`server/migration/upload-quota.ts`), instead of
+failing the whole batch. A migration via IMAP or from Microsoft 365 saves where it is and goes on
+in the next runs, an Outlook file is started again (mails already there are skipped); a note says
+so. Raising the two limits and reloading the settings (`ReloadSettings`, or restarting Stalwart)
+lets such a run go through in one go.
+
 ### Connect a mailbox via IMAP (Gmail, GMX, WEB.DE, Telekom, IONOS, STRATO, your own server) { #postfach-verbinden-per-imap-gmail-gmx-webde-telekom-ionos-strato-eigener-server }
 
 Kontext reads the old mailbox via IMAP (`imapflow` with mandatory TLS via `@speicherstadt/mail`), read-only, and syncs it in one direction:
@@ -770,8 +779,9 @@ recipient. So the Kontext server does both:
   the oldest new one, not against the whole account (`Email/query` with `after`; a search by
   Message-ID would need Stalwart's header index, which is off by default). On the first run and
   when the provider has rebuilt the inbox (new `UIDVALIDITY`, all mails show up again), Kontext
-  compares against the whole account. Mails and push appear like any
-  other mail, also on the phone and in the mail client.
+  compares against the whole account. A big first run stops at
+  [Stalwart's upload quota](#umzug) and continues in the next runs (the account shows a note).
+  Mails and push appear like any other mail, also on the phone and in the mail client.
 - **Kontext leads**: read status, moving and deleting stay in Kontext; nothing is changed or
   deleted at the provider. That removes the need for two-way sync; anyone who wants to go back
   takes everything with them from the provider.
