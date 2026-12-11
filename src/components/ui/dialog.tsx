@@ -73,7 +73,7 @@ export const Dialog = ({
         <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-black/30" />
         <DialogPrimitive.Content
           className={cn(
-            "fixed z-50 flex max-h-[min(92dvh,calc(var(--app-height,100dvh)-var(--safe-top)-8px))] flex-col gap-4 overflow-y-auto border border-border bg-bg p-5 shadow-xl outline-none",
+            "fixed z-50 flex max-h-[min(92dvh,calc(var(--app-height,100dvh)-var(--safe-top)-8px))] flex-col gap-4 scroll-py-2 overflow-y-auto border border-border bg-bg p-5 shadow-xl outline-none",
             // Above the keyboard on a phone: fixed sits on the page, which iOS doesn't shorten.
             "inset-x-0 bottom-[var(--keyboard-height,0px)] rounded-t-2xl safe-bottom",
             // Centered in what one sees: a keyboard over the page (tablet) covers its lower part.

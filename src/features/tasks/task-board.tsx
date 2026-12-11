@@ -291,7 +291,7 @@ export const TaskBoard = ({
                   value={entry}
                   onChange={(e) => setEntry(e.target.value)}
                   onBlur={() => !entry.trim() && setAdding(null)}
-                  className="h-9 w-full rounded-lg border border-border bg-bg px-3 text-[14px] outline-none focus:border-muted"
+                  className="h-9 w-full rounded-lg border border-border bg-bg px-3 text-[14px] focus:border-muted"
                 />
               </form>
             ) : (

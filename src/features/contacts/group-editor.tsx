@@ -50,7 +50,7 @@ const MemberPicker = ({
   onToggle: (uid: string) => void;
 }) => (
   <>
-    <label className="flex h-9 items-center gap-2 rounded-lg border border-border px-3 text-muted">
+    <label className="flex h-9 items-center gap-2 rounded-lg border border-border px-3 text-muted focus-ring-within">
       <Search size={16} />
       <input
         type="search"

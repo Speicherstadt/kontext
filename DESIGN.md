@@ -94,7 +94,23 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
 ## Barrierefreiheit und Bewegung
 
 - Fokusring `2px solid var(--fg)` mit `outline-offset: 2px` (`:focus-visible`).
-- Kontrast nach WCAG AA (4,5:1 für Text, 3:1 für Bedienelemente) in Hell und Dunkel.
+- **Eingabefelder:** Sie zeigen den Fokus mit demselben Ring wie Buttons und Links. `Input`, `Textarea` und das Feld von `Select`
+  (Variante `field`) behalten dafür den globalen `:focus-visible`-Ring. Ein Feld aus Rahmen und blankem Feld darin
+  (Icon, Chips, Composer: Pille am Handy, Rahmen ab `md`) trägt `focus-ring-within` (`src/styles.css`, gleiche Werte
+  über `--focus-ring` und `--focus-offset`); das innere Feld behält `outline-none`, damit kein zweiter Ring entsteht,
+  und der Rahmen zeigt ihn nur beim Textfeld: Ein Button darin (Chip, Werkzeug des Composers) trägt den Ring selbst.
+  Der Rahmen wechselt beim Fokus weiter auf `--muted`, der Ring kommt dazu. Grund: Ein einheitliches Fokuszeichen ist
+  leichter zu lernen und zu prüfen als ein 1 px dünner Rahmenwechsel (`--muted` auf `--bg`: 5,5:1 hell, 7,8:1 dunkel;
+  der Ring `--fg` auf `--bg`: 19,9:1 und 19,1:1). Textfelder treffen `:focus-visible` auch bei Klick und Tipp, der
+  Ring erscheint also auch mit Maus und Finger; das ist gewollt. Der Ring steht 2 px außerhalb; ein Container mit
+  `overflow` braucht dort Innenabstand, ein scrollender (Dialog, Bottom-Sheet) `scroll-py-2`, damit ein Feld nahe am
+  Rand beim Fokus ganz mit Ring zu sehen ist. `e2e/field-focus.spec.ts` prüft das.
+- **Rahmen ohne Fokus:** bleibt `--border` (auf `--bg` rund 1,3:1). Grund: Ein Feld ist über Beschriftung und Lage zu
+  erkennen; WCAG 1.4.11 (3:1) verlangt den Rahmenkontrast nur, wo das Feld ohne Rahmen nicht zu erkennen wäre.
+  Dunklere Rahmen würden das ruhige Bild ohne Nutzen ändern. Felder ohne Rahmen (Titel in der Aufgabe, Zeilen im
+  Verfasser) sind davon nicht berührt.
+- Kontrast nach WCAG AA (4,5:1 für Text, 3:1 für Bedienelemente) in Hell und Dunkel. Ausnahme: der Rahmen eines Eingabefelds
+  ohne Fokus (siehe „Rahmen ohne Fokus“); der Fokusring hält die 3:1 ein.
 - `prefers-reduced-motion: reduce` schaltet Animationen, Übergänge und Smooth-Scroll sofort ab (`src/styles.css`).
 - Keine Layout-Animationen (`transition-all`) und kein Wachsen bei Hover (`hover:scale*`, geprüft in
   `src/design-rules.test.ts`).

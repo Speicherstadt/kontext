@@ -57,7 +57,7 @@ export const EmojiPicker = ({
   const sections = useRef<Record<string, HTMLElement | null>>({});
   return (
     <div className={cn("flex min-h-0 flex-col gap-2", className)}>
-      <label className="flex h-10 items-center gap-2 rounded-lg border border-border px-2.5 focus-within:border-muted md:h-9">
+      <label className="flex h-10 items-center gap-2 rounded-lg border border-border px-2.5 focus-within:border-muted focus-ring-within md:h-9">
         <Search size={16} aria-hidden="true" className="shrink-0 text-muted" />
         <input
           type="search"

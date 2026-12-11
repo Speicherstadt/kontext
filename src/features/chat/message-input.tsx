@@ -233,7 +233,7 @@ export const MessageInput = ({
           ) : null}
         </>
       ) : null}
-      <div className="md:rounded-xl md:border md:border-border md:focus-within:border-muted">
+      <div className="md:rounded-xl md:border md:border-border md:focus-within:border-muted md:focus-ring-within">
         {attachments ? <InputTray attachments={attachments} /> : null}
         {voiceBar ? (
           <VoiceRecorderBar
@@ -274,7 +274,7 @@ export const MessageInput = ({
               </MenuContent>
             </MenuRoot>
           ) : null}
-          <label className="flex min-w-0 flex-1 rounded-3xl border border-border md:rounded-none md:border-0">
+          <label className="flex min-w-0 flex-1 rounded-3xl border border-border max-md:focus-ring-within md:rounded-none md:border-0">
             <span className="sr-only">{m.chat_message()}</span>
             <textarea
               ref={field}

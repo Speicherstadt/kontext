@@ -44,7 +44,7 @@ const PersonPicker = ({
   );
   return (
     <div className="flex flex-col gap-2">
-      <label className="flex h-9 items-center gap-2 rounded-lg border border-border px-3 text-muted focus-within:border-muted">
+      <label className="flex h-9 items-center gap-2 rounded-lg border border-border px-3 text-muted focus-within:border-muted focus-ring-within">
         <Search size={16} aria-hidden="true" />
         <span className="sr-only">{m.chat_find_people()}</span>
         <input
