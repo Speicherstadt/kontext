@@ -5,7 +5,7 @@ import {
   mailDocument,
   sanitizeMailHtml,
   textToHtml,
-  unspacedQuotes,
+  unspacedParagraphs,
 } from "./html";
 import { parseColor } from "./mail-colors";
 
@@ -304,14 +304,28 @@ describe("text and HTML", () => {
   });
 });
 
-describe("unspacedQuotes", () => {
+describe("unspacedParagraphs", () => {
+  const unspaced = 'style="margin-top: 0px; margin-bottom: 0px;"';
+
   it("sets the quote's paragraphs without a gap and leaves the own text alone", () => {
     expect(
-      unspacedQuotes(
+      unspacedParagraphs(
         "<p>Hallo</p><blockquote><p>Zitat</p><blockquote><p>Alt</p></blockquote></blockquote>",
       ),
     ).toBe(
-      '<p>Hallo</p><blockquote><p style="margin: 0px;">Zitat</p><blockquote><p style="margin: 0px;">Alt</p></blockquote></blockquote>',
+      `<p>Hallo</p><blockquote><p ${unspaced}>Zitat</p><blockquote><p ${unspaced}>Alt</p></blockquote></blockquote>`,
+    );
+  });
+
+  it("sets a list's items without a line between them", () => {
+    expect(unspacedParagraphs("<ul><li><p>a</p></li><li><p>b</p></li></ul>")).toBe(
+      `<ul><li><p ${unspaced}>a</p></li><li><p ${unspaced}>b</p></li></ul>`,
+    );
+  });
+
+  it("keeps the indent of a quoted paragraph", () => {
+    expect(unspacedParagraphs('<blockquote><p style="margin-left: 40px;">x</p></blockquote>')).toBe(
+      '<blockquote><p style="margin-left: 40px; margin-top: 0px; margin-bottom: 0px;">x</p></blockquote>',
     );
   });
 });

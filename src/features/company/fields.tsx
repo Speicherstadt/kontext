@@ -198,7 +198,7 @@ export const AliasesField = ({
           onKeyDown={onKeyDown}
           className="min-w-0 flex-1"
         />
-        <Button size="icon" onClick={add} aria-label={m.company_alias_add()} className="h-10 w-10">
+        <Button size="icon" onClick={add} aria-label={m.company_alias_add()}>
           <Plus size={16} />
         </Button>
       </div>

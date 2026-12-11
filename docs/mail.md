@@ -209,6 +209,14 @@ IMAP and SMTP.
   the cells separated by tabs. The signatures have the same bar.
 
   ![New mail with a table, blue text and the “Background color” menu](screenshots/compose-formatting.png)
+- **Indent and outdent:** in a list the item moves a level in or out; any other paragraph moves
+  in or out in steps of 40 px, sent as an inline margin as Gmail and Outlook do.
+- **Pasting plain text** (such as an answer copied from an AI assistant or a text editor): a blank
+  line starts a new paragraph, a single line break stays one. Lines starting with `-`, `*`, `•` or
+  `1.` become a real list, nested by their indentation; Markdown headings, `**bold**` and
+  `[links](https://…)` are read too; lines between ```` ``` ```` stay as they are. A single line
+  goes into the sentence where it lands unchanged, and text copied together with its formatting
+  (from a web page or a mail) keeps that formatting.
 - **Images in the text:** via “Insert picture” in the bar, by pasting from the clipboard
   (such as a screenshot) or by dragging into the text; photos (JPEG), PNG, GIF and WebP. By
   the corners you can drag an image larger or smaller; the aspect ratio stays. It goes
@@ -251,15 +259,20 @@ IMAP and SMTP.
 
   ![“Forward as attachment”: new mail with “Fwd: Angebot Wartungsvertrag 2027” and the file “Angebot Wartungsvertrag 2027.eml”](screenshots/forward-eml.png)
 
-- **“External” hint** (turned on by the [company administration](company.md#mitarbeiter-und-postfacher)):
-  mails from outside the company carry the “External” label in the list and when reading. If
-  a mail goes to recipients outside, Kontext asks once before sending – “Send to external
-  recipients?” with these addresses, “Back” or “Send anyway”. If “Forgot the
-  attachment?” comes first, this question follows after it. The same applies to calendar invitations that new
-  attendees from outside receive. Internal are the company's own domains and the
-  registered partner domains, each with their subdomains.
+- **“External” hint** (turned on by the
+  [company administration](company.md#mitarbeiter-und-postfacher)): mails from outside the company
+  carry the “External” label in the list and when reading. While writing, a recipient outside is
+  tinted in the color of that label and carries the globe (“Outside the company”), as a chip in To,
+  Cc, Bcc and Reply to, and among the suggestions; so a wrongly picked suggestion shows before
+  sending. The same goes for the attendees of an appointment. If a mail goes to recipients outside,
+  Kontext still asks once before sending – “Send to external recipients?” with these addresses, “Go
+  back” or “Send anyway”. If “Forgot the attachment?” comes first, this question follows after it.
+  The same applies to calendar invitations that new attendees from outside receive. Internal are the
+  company's own domains and the registered partner domains, each with their subdomains.
 
-  ![“Send to external recipients?” prompt before a reply to Petra Keller, the “External” label in the list](screenshots/external-hint.png)
+  ![New mail to Anna Weber and Petra Keller, Petra’s chip with the globe; among the suggestions for “Ma” Max Becker without and two external contacts with the globe](screenshots/external-recipients.png)
+
+  ![“Send to external recipients?” prompt before a reply to Petra Keller, her chip marked with the globe, the “External” label in the list](screenshots/external-hint.png)
 
 - **Mandatory company information:** If the company administration has entered it ([Company admin](company.md)),
   it appears in gray below the text while writing – visible, but not editable. Kontext only appends
@@ -339,9 +352,26 @@ IMAP and SMTP.
   [More](architecture.md#prufung-des-absenders)
 
   ![Warning above a mail from weber-haustechnlk.test, “Lookalike domain” in red in the list](screenshots/lookalike-domain.png)
+- **Colleague's name from a foreign address:** if the sender's name is that of a colleague (“Jonas Weber”, also
+  “Weber, Jonas”, “Dr. Jonas Weber”, “Jonas Weber (CEO)”, “Jurgen Muller” for “Jürgen Müller”, or with other accents
+  or lookalike characters) or their address, but the mail comes
+  from an address outside the company's own domains (`jw.chef@freemail.example`), the mail warns above the text and
+  the list and the mail show “Name mismatch” in red instead of “External”. Names of only one word (“Max”) don't count.
+  Notification services that send with a colleague's name from their own address (“Jonas Weber” via
+  `notifications@github.com`) get the warning too; there is no setting to exempt them.
+  [More](architecture.md#prufung-des-absenders)
+
+  ![Warning above a mail from “Jonas Weber” at a private address, “Name mismatch” in red in the list](screenshots/colleague-name.png)
 - **Reply button under a warning:** under any of these warnings, the “Reply to …” button below the mail names
   the address the reply really goes to (the reply address, if there is one) in red instead of a name; without a
   warning it names whom the reply goes to by first name.
+- **“First contact”:** the first mail from an address the mailbox has never exchanged mail with
+  carries this neutral label beside the sender, in the list and when reading; hovering says “No
+  mails with this address so far”. New customers stand out, and so do fraudsters writing from a
+  new address. Only mail from outside gets it, never one from colleagues, your own addresses or
+  anyone in an address book, and later mails from the same address don't. Mail in Spam does not
+  count as having had mail with someone.
+  [More](architecture.md#prufung-des-absenders)
 - **Mark as spam** (`!`) and “Not spam” – the filter learns from both.
 - **Verdict of the AI spam filter** (only with Stalwart Enterprise, turned on by the company
   administration): If the language model considers a mail phishing or malware, the
@@ -360,8 +390,21 @@ IMAP and SMTP.
   a rule “Blocked: …” at the very top of the [rules](#ordnen-und-finden); deleting it there
   lifts the block. Colleagues and your own domains are not offered.
 - **Where a link leads:** pointing at a web link or reaching it with the keyboard shows its target at
-  the bottom, the domain highlighted. A link whose text is a web address on another domain (`www.`
-  and subdomains aside), that leads to an IP address, carries a name before the address
+  the bottom, the domain highlighted. Where that line would cover the link and there is room beside
+  it, the line moves to the mail's right edge; a link reached with Tab scrolls so that it stays
+  above the line. A link whose text is a web address on another domain
+  (`news.firma.de` and `shop.firma.de` count as one, as do `www.firma.co.uk` and `login.firma.co.uk`:
+  the domain is the last two labels, three after `co`, `com`, `org` and the like, and three under
+  endings where anyone gets their own address: `github.io`, `pages.dev`, `workers.dev`, `web.app`,
+  `firebaseapp.com`, `netlify.app`, `vercel.app`, `herokuapp.com`, `blogspot.com`,
+  `azurewebsites.net`, `myshopify.com`, `sharepoint.com`, `me.uk`, `ltd.uk`, `plc.uk` and `sch.uk`,
+  so `bank.github.io` and `evil.github.io` are two domains; under `sch.uk` a school sits one level
+  deeper (`school.county.sch.uk`), and a tenant's OneDrive `firma-my.sharepoint.com` counts as
+  `firma.sharepoint.com`; a text that is only such an ending, like `github.io`, shows no owner and
+  matches no site under it; without the Public Suffix List, two names under such an ending that is
+  not on this list, such as `de.com`, still count as one, as do sites on one host like
+  `sites.google.com` and `accounts.google.com`), that leads
+  to an IP address, carries a name before the address
   (`https://bank.de@example.net`) or whose domain could pass for another one (mixed scripts,
   characters Unicode does not allow in identifiers, or letters that all look Latin, after UTS #39
   and Chromium; shown as `xn--…`) is underlined red and dashed and asks “Open link?” with the
@@ -370,6 +413,13 @@ IMAP and SMTP.
   are generated by `dev/identifier-status.ts` from Unicode's `IdentifierStatus.txt`.
 
   ![“Open link?” over a mail whose link text shows https://www.rheinbank.example, with the reason and the real domain konto-pruefung.example](screenshots/link-warning.png)
+
+  A right-click on a web link (or the context-menu key, Shift+F10, on a focused one) opens
+  Kontext's menu instead of the browser's, the same for every web link: the real domain on top,
+  “Open link” (a suspicious one asks first, as above) and “Copy link”, which copies the real
+  target, not the text. Shift+right-click still shows the browser's own menu, as everywhere in
+  Kontext, and there “Open link in new tab” opens without asking; a long press with a finger (phone,
+  tablet) stays with the system.
 - **Risky attachments** in mails from outside carry a red line on their card with the reason: a program
   file (`.exe`, `.js`, `.lnk` …), Office with macros (`.docm`, `.xlsm`, `.pptm`), an HTML file, a disk
   image (`.iso`), a program with a disguised extension (`rechnung.pdf.exe`), a misleading file name
@@ -378,8 +428,10 @@ IMAP and SMTP.
   over 25 MB and other archives (`.rar`, `.7z` …) are not opened and get no warning. Before the
   download Kontext asks once, with “Cancel” as the default; “Download all” asks once for all of
   them. Nothing is blocked: an installer from a supplier still arrives. Mails from colleagues get no
-  warning, and neither do attachments of encrypted or S/MIME-wrapped mails. Kontext scans for no
-  viruses; that is set up on the mail server. What Stalwart checks:
+  warning. Encrypted and S/MIME-wrapped mails from outside, also those Stalwart
+  [stores encrypted](encryption.md#auf-dem-server-verschlusselt-ablegen), are checked the same way
+  once opened; there a ZIP file of any size is looked into, as it is already in the browser.
+  Kontext scans for no viruses; that is set up on the mail server. What Stalwart checks:
   [Architecture → Attachments](architecture.md#riskante-anhange).
 
   ![Red line “Risky: Program with disguised extension” on the card of Rechnung.pdf.exe](screenshots/risky-attachment.png)

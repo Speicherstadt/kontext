@@ -13,6 +13,7 @@ import {
   info,
   jonas,
   lang,
+  lindner,
   petra,
   richter,
   sommer,
@@ -68,6 +69,12 @@ export type SeedMail = {
   /** An HTML version next to `body`. */
   html?: string;
   attachment?: { name: string; type: string; content: string | Uint8Array };
+  /**
+   * Came in from the internet: on top the lines Stalwart writes on delivery (dev/mime.ts
+   * `arrivalTrace`), so the sender check, „Erster Kontakt“ and the like see a mail from outside.
+   * Other seed mails are imported without them, like a mail brought over by a move.
+   */
+  fromOutside?: boolean;
 };
 
 export const mails: SeedMail[] = [
@@ -267,6 +274,17 @@ export const mails: SeedMail[] = [
     hoursAgo: 26,
   },
   {
+    /** Kollegenname von privater Adresse (CEO-Betrug): warnt in Liste und Leseansicht (E2E). */
+    id: "ueberweisung@freemail.test",
+    owner: "anna",
+    folder: "Posteingang",
+    from: ["Jonas Weber", "jonas.weber.privat@freemail.test"],
+    to: [anna],
+    subject: "Eilt: Überweisung heute noch",
+    body: "Hallo Anna,\n\nich sitze gerade beim Kunden und komme nicht ins Banking. Bitte überweise heute noch 18.400 Euro an den neuen Lieferanten, die Rechnung reiche ich nach. Ruf mich bitte nicht an, ich bin im Termin.\n\nViele Grüße\nJonas",
+    hoursAgo: 3,
+  },
+  {
     id: "urlaub-anna@weber-haustechnik.test",
     owner: "anna",
     folder: "Posteingang",
@@ -352,5 +370,17 @@ export const mails: SeedMail[] = [
 </div></div>`,
     hoursAgo: 60,
     seen: true,
+  },
+  {
+    id: "anfrage-wartung@hv-lindner.test",
+    owner: "jonas",
+    folder: "Posteingang",
+    from: lindner,
+    to: [jonas],
+    subject: "Anfrage Wartung für drei Mehrfamilienhäuser",
+    body: "Sehr geehrter Herr Weber,\n\nwir verwalten drei Mehrfamilienhäuser in Bühl und suchen ab Januar einen Betrieb für die jährliche Wartung der Gasheizungen. Die Objekte finden Sie unter https://www.hv-lindner.test/objekte.\n\nKönnten Sie uns ein Angebot schicken?\n\nFreundliche Grüße\nSusanne Lindner\nHausverwaltung Lindner",
+    hoursAgo: 28,
+    seen: true,
+    fromOutside: true,
   },
 ];
