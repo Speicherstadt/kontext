@@ -5,16 +5,21 @@
 const RING_MS = 1200;
 const PAUSE_MS = 2800;
 
+/** Ein AudioContext, oder null, wo der Browser kein Web Audio hat oder es verweigert. */
+const openContext = (): AudioContext | null => {
+  const AudioContextClass = window.AudioContext;
+  if (!AudioContextClass) return null;
+  try {
+    return new AudioContextClass();
+  } catch {
+    return null;
+  }
+};
+
 /** Starts ringing; the function it returns stops it. */
 export const startRinging = (volume = 0.08): (() => void) => {
-  const AudioContextClass = window.AudioContext;
-  if (!AudioContextClass) return () => undefined;
-  let context: AudioContext;
-  try {
-    context = new AudioContextClass();
-  } catch {
-    return () => undefined;
-  }
+  const context = openContext();
+  if (!context) return () => undefined;
   const ring = () => {
     const now = context.currentTime;
     const gain = context.createGain();
