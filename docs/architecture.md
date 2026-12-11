@@ -672,22 +672,22 @@ new mailbox, it is created. Not from Outlook files (PST): `readpst` writes out c
 only for contacts and events, not for mails.
 
 **Stalwart's upload quota**: Stalwart counts uploads per account in fixed windows of `uploadTtl`
-(one hour by default) and takes 1000 files or 50 MB per window (`x:Jmap` `maxUploadCount`,
-`uploadQuota`; defaults in `crates/registry/src/schema/structs_impl.rs`, enforced in
-`crates/jmap/src/blob/upload.rs`). Refused uploads count too, so there is room again in the next
-window, at the latest after an hour. A big first run reaches the quota after some batches; Kontext
+(one hour by default) and takes 1000 files or 50 MB per window (`x:Jmap.maxUploadCount`,
+`x:Jmap.uploadQuota`; defaults in `crates/registry/src/schema/structs_impl.rs`, counted in
+`crates/common/src/storage/blob.rs`, enforced in `crates/jmap/src/blob/upload.rs`). Refused uploads
+count too, so retrying within the window does not help; there is room again in the next window,
+with the default `uploadTtl` at the latest after an hour. A big first run reaches the quota after some batches; Kontext
 imports the mails Stalwart took and stops there instead of failing the whole batch
 (`server/migration/importer.ts`, `folder-sync.ts`, `upload-quota.ts`), also for a large mail
 uploaded on its own (HTTP 429). A note says so, and:
 
 - a migration via IMAP goes on in the next runs from the mail where it stopped;
-- one from Microsoft 365 reads the interrupted folder again in the next run (mails already there
-  are skipped), contacts and events follow;
-- an Outlook file import ends as failed and must be started again (mails already there are
-  skipped).
+- one from Microsoft 365 reads the interrupted folder again in the next run, contacts and events
+  follow;
+- an Outlook file import ends as failed and must be started again.
 
-Raising `maxUploadCount` and `uploadQuota` and reloading the settings (`ReloadSettings`, or
-restarting Stalwart) lets such a run go through in one go.
+Raising the two limits and reloading the settings (`ReloadSettings`) lets such a run go through in
+one go ([Installation](installation.md#umzug)).
 
 ### Connect a mailbox via IMAP (Gmail, GMX, WEB.DE, Telekom, IONOS, STRATO, your own server) { #postfach-verbinden-per-imap-gmail-gmx-webde-telekom-ionos-strato-eigener-server }
 
