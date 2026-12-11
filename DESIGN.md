@@ -71,11 +71,13 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   und `TimeInput`, `sm` 32 px (`h-8`) mit 13 px für `Button` und `Select`. Ein Auslöser, der ein Feld öffnet (z. B.
   „+ Aufgabe“ im Board), ist so hoch wie das Feld, damit nichts springt. `src/design-rules.test.ts` prüft, dass `md`
   bei allen fünf übereinstimmt und dass nichts mit `h-9` in 13 px beschriftet ist.
-- **Menüs (`src/components/ui/menu.tsx`):** nicht modal (`MenuRoot`): Ein modales Menü versteckt die Seite per
-  `aria-hidden`, deren Links aber fokussierbar bleiben (axe: `aria-hidden-focus`). `Escape` schließt es und gibt den
-  Fokus an den Knopf zurück. Ein Klick oder Tipp daneben schließt es nur: Der Klick erreicht nicht, was dort liegt (am
-  Handy öffnet keine Mail). Was schon auf das Drücken reagiert, wirkt weiter, etwa ein anderer Menüknopf; ein
-  Rechtsklick auf die nächste Zeile öffnet deren Menü.
+- **Menüs (`src/components/ui/menu.tsx`) und Popover (`src/components/ui/popover.tsx`):** nicht modal (`MenuRoot`):
+  Ein modales Menü versteckt die Seite per `aria-hidden`, deren Links aber fokussierbar bleiben (axe:
+  `aria-hidden-focus`). `Escape` schließt es und gibt den Fokus an den Knopf zurück. Ein Klick oder Tipp neben ein
+  offenes Menü oder Popover (Glocke, Reaktionen, Farbwahl) schließt es nur: Der Klick erreicht nicht, was dort liegt
+  (am Handy öffnet keine Mail), der Fokus bleibt, wo der Druck ihn hingesetzt hat. Was schon auf das Drücken reagiert,
+  wirkt weiter, etwa ein anderer Menüknopf; ein Rechtsklick auf die nächste Zeile öffnet deren Menü. Ausnahme sind die
+  Popover von `DateInput` und `TimeInput`: Sie hängen an einem Feld, ein Klick daneben wirkt gleich.
 - **Dialoge (`src/components/ui/dialog.tsx`):** zentriert auf dem Desktop, Bottom-Sheet über der Tastatur auf dem Handy.
   `DialogActions` setzt die Hauptaktion ganz rechts, Abbrechen links daneben (`ghost`; ist Abbrechen der sichere Ausweg
   einer Warnung wie bei Link-Warnung und riskantem Anhang, ist es selbst die Hauptaktion), zerstörerische Aktionen über
