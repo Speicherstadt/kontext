@@ -315,6 +315,21 @@ describe("parseQuickAdd", () => {
       priority: "high",
     });
   });
+
+  // „Constructor“ ist ein gewöhnliches Wort (z. B. ein Firmenname), aber auch ein Schlüssel, den
+  // jedes Objekt erbt: Es bleibt im Titel wie jedes andere Wort, ob in der Mitte oder am Ende.
+  it("keeps a word that every object inherits as a key in the title", () => {
+    expect(parseQuickAdd("Angebot Constructor GmbH", today)).toEqual({
+      title: "Angebot Constructor GmbH",
+      dueDate: null,
+      priority: null,
+    });
+    expect(parseQuickAdd("Regale bestellen constructor", today)).toEqual({
+      title: "Regale bestellen constructor",
+      dueDate: null,
+      priority: null,
+    });
+  });
 });
 
 describe("tasks and mails", () => {
