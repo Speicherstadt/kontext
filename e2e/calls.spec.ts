@@ -1,4 +1,5 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
+import { berlinDay } from "./berlin";
 import { login } from "./helpers";
 
 /**
@@ -201,7 +202,7 @@ test.describe("Videobesprechung per Link", () => {
     browser,
   }) => {
     test.setTimeout(90_000);
-    const day = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(new Date());
+    const day = berlinDay();
     const title = `Abnahme online ${Date.now()}`;
     await login(page);
     await page.goto(`/calendar?date=${day}&event=new&start=${day}T16:00`);

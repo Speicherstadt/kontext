@@ -1,11 +1,12 @@
 import { expect, test } from "@playwright/test";
-import { addBirthday, dayFromToday, login } from "./helpers";
+import { berlinDay } from "./berlin";
+import { addBirthday, login } from "./helpers";
 
 test.describe("Geburtstage im Kalender", () => {
   test("zeigt den Geburtstag im Monat, führt zum Kontakt und lässt sich ausblenden", async ({
     page,
   }) => {
-    const day = dayFromToday(5);
+    const day = berlinDay(5);
     const birthday = await addBirthday("Birte", day, 40);
     try {
       await login(page);
@@ -33,7 +34,7 @@ test.describe("Geburtstage im Kalender", () => {
   });
 
   test("am Handy: in der Liste, ohne Alter, wenn das Jahr fehlt @phone", async ({ page }) => {
-    const day = dayFromToday(3);
+    const day = berlinDay(3);
     const birthday = await addBirthday("Bodo", day);
     try {
       await login(page);

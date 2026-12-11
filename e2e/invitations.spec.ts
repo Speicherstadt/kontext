@@ -1,4 +1,5 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
+import { berlinDay } from "./berlin";
 import {
   addAttendees,
   address,
@@ -9,11 +10,7 @@ import {
   unique,
 } from "./helpers";
 
-/** Invitations go out only for events to come. */
-const tomorrow = () =>
-  new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(
-    new Date(Date.now() + 86_400_000),
-  );
+// Invitations go out only for events to come: the tests plan for tomorrow, `berlinDay(1)`.
 
 const CUSTOMER = "markus.hoffmann@hoffmann-bau.test";
 
@@ -95,7 +92,7 @@ const createWithAttendees = async (
   attendees: string,
   calendarOf?: string,
 ) => {
-  await page.goto(`/calendar?date=${tomorrow()}&event=new&start=${tomorrow()}T14:00`);
+  await page.goto(`/calendar?date=${berlinDay(1)}&event=new&start=${berlinDay(1)}T14:00`);
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Titel").fill(title);
   if (calendarOf) {
@@ -154,8 +151,8 @@ test.describe("Einladungen", () => {
     await expect(body.getByText("Jonas Weber lädt dich ein")).toBeVisible();
     await expect(body.getByRole("link", { name: "Ja", exact: true })).toBeVisible();
     await expect(body.getByRole("link", { name: "Vielleicht" })).toBeVisible();
-    await anna.goto(`/calendar?date=${tomorrow()}`);
-    await expect(anna.locator(`[data-day="${tomorrow()}"]`).getByText(title)).toBeVisible();
+    await anna.goto(`/calendar?date=${berlinDay(1)}`);
+    await expect(anna.locator(`[data-day="${berlinDay(1)}"]`).getByText(title)).toBeVisible();
 
     // The customer clicks "Ja": no account, the answer goes into Jonas's event.
     const customer = await outsider(browser);
@@ -166,8 +163,11 @@ test.describe("Einladungen", () => {
     await expect
       .poll(
         async () => {
-          await page.goto(`/calendar?date=${tomorrow()}`);
-          await page.locator(`[data-day="${tomorrow()}"]`).getByText(title).click();
+          await page.goto(`/calendar?date=${berlinDay(1)}`);
+          await page
+            .locator(`[data-day="${berlinDay(1)}"]`)
+            .getByText(title)
+            .click();
           const text = (await page.getByRole("list", { name: "Teilnehmer" }).textContent()) ?? "";
           await page.keyboard.press("Escape");
           return text;
@@ -177,7 +177,10 @@ test.describe("Einladungen", () => {
       .toMatch(new RegExp(`${CUSTOMER.replace(/\./g, "\\.")}\\s*zugesagt`));
 
     // Jonas calls it off: a CANCEL to both.
-    await page.locator(`[data-day="${tomorrow()}"]`).getByText(title).click();
+    await page
+      .locator(`[data-day="${berlinDay(1)}"]`)
+      .getByText(title)
+      .click();
     await page
       .getByRole("dialog")
       .getByRole("button", { name: "Termin löschen", exact: true })
@@ -204,7 +207,10 @@ test.describe("Einladungen", () => {
     const first = await sentTo(`Einladung: ${title}`, CUSTOMER);
     expect(first.calendar).toContain("SEQUENCE:0");
 
-    await page.locator(`[data-day="${tomorrow()}"]`).getByText(title).click();
+    await page
+      .locator(`[data-day="${berlinDay(1)}"]`)
+      .getByText(title)
+      .click();
     const dialog = page.getByRole("dialog");
     await dialog.getByRole("button", { name: "Bearbeiten" }).click();
     await dialog.getByLabel("Ort").fill("Baustelle Weingarten");
