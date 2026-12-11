@@ -1,5 +1,5 @@
 import { cleanup, render } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Message } from "@/lib/chat";
 import { MessageText } from "./message-text";
 
@@ -102,5 +102,20 @@ describe("MessageText of a message marked markdown", () => {
     const edited = { ...message("**neu**", "markdown"), editedAt: "2026-10-24T09:00:00Z" };
     const { container } = render(<MessageText message={edited} people={[anna]} me="jonas" />);
     expect(container.textContent).toContain("(bearbeitet)");
+  });
+
+  it("gibt gleichen Zeilen, Absätzen und Teilen je einen eigenen Schlüssel", () => {
+    // React meldet doppelte Schlüssel über console.error und kann dann Teile doppelt oder gar
+    // nicht zeigen.
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const text = "**a** b **a** b\n**a** b\n\n- a\n- a\n\n**a** b **a** b\n**a** b";
+    const view = show(text, "markdown");
+    const keyWarnings = errors.mock.calls.filter((call) => String(call[0]).includes("same key"));
+    errors.mockRestore();
+    expect(keyWarnings).toEqual([]);
+    expect(view.querySelectorAll("p")).toHaveLength(2);
+    expect(view.querySelectorAll("li")).toHaveLength(2);
+    expect(view.querySelectorAll("strong")).toHaveLength(6);
+    expect(view.textContent).toBe("a b a ba baaa b a ba b");
   });
 });
