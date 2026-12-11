@@ -1826,19 +1826,28 @@ compares type and first bytes only for other types and skips `application/octet-
 A Windows program (`MZ` and `PE\0\0` at the offset stored at 0x3c,
 [PE Format](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format#ms-dos-stub-image-only))
 or HTML (the patterns of [MIME Sniffing §7.1](https://mimesniff.spec.whatwg.org/#identifying-a-resource-with-an-unknown-mime-type),
-such as `<!DOCTYPE HTML`, `<html` or `<script` after leading whitespace) is risky under any name,
-also as `.txt` or `.csv`. Otherwise the start has to fit the extension: `%PDF-` within the first
-1,024 bytes for `pdf` ([ISO 32000-1 §7.5.2](https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf);
-Acrobat accepts the header anywhere there,
-[PDF Reference 1.7](https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/pdfreference1.7old.pdf),
-Appendix H, note 13), the signatures of [PNG §5.2](https://www.w3.org/TR/png-3/#5PNG-file-signature)
-and [MIME Sniffing §6.1](https://mimesniff.spec.whatwg.org/#matching-an-image-type-pattern) for
-`png`, `jpg`/`jpeg` and `gif`, a local file header `PK\3\4` (APPNOTE 4.3.7) for `zip`, `docx`,
-`xlsx` and `pptx`, for the last three also the header of a compound file (MS-CFB §2.2), in which
-Office keeps them with a password (MS-OFFCRYPTO §2.3.4); if not, the reason is “Content does not match extension”. Extensions without a
-signature (`txt`, `csv`, `doc` …) pass. The bytes come from the file in the cache (thumbnail, ZIP
-check); otherwise only they are fetched, with `Range: bytes=0-1023`, which the server passes on
-to Stalwart ([request.rs](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/http/src/request.rs#L207-L262)),
+such as `<!DOCTYPE HTML`, `<html` or `<script` after leading whitespace) is risky under any of
+these extensions, also as `.txt` or `.csv`; a program whose `PE\0\0` lies behind the bytes read is
+not recognised. Otherwise the start has to fit the extension, or the reason is “Content does not
+match extension”:
+
+- `pdf`: `%PDF-` within the first 1,024 bytes
+  ([ISO 32000-1 §7.5.2](https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf);
+  Acrobat accepts the header anywhere there,
+  [PDF Reference 1.7](https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/pdfreference1.7old.pdf),
+  Appendix H, note 13);
+- `png`, `jpg`/`jpeg`, `gif`: the start of the signatures of
+  [PNG §5.2](https://www.w3.org/TR/png-3/#5PNG-file-signature) and
+  [MIME Sniffing §6.1](https://mimesniff.spec.whatwg.org/#matching-an-image-type-pattern)
+  (`\x89PNG`, `FF D8 FF`, `GIF8`; `sniffRaster` in `src/lib/safe-blob.ts`);
+- `zip`, `docx`, `xlsx`, `pptx`: a local file header `PK\3\4` (APPNOTE 4.3.7); for the last three
+  also the header of a compound file (MS-CFB §2.2), in which Office keeps them with a password
+  (MS-OFFCRYPTO §2.3.4);
+- extensions without a signature (`txt`, `csv`, `doc` …) pass.
+
+The bytes come from the file in the cache (thumbnail, ZIP check); otherwise only they are fetched,
+with `Range: bytes=0-1023`, which the server passes on to Stalwart
+([request.rs](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/http/src/request.rs#L207-L262)),
 and the stream is dropped after them. If they cannot be read, the declared type decides. A
 concrete type (`application/pdf` with a program inside) is not checked against the content.
 
