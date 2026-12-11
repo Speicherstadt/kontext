@@ -9,8 +9,8 @@
  */
 import type { EmailAddress } from "@/model/jmap";
 import { type Colleague, impersonatedColleague } from "./colleague-name";
-import { asciiDomain } from "./external-hint";
-import { lookalikeOf, withinAny } from "./lookalike";
+import { asciiDomain, isDomain, normalDomain } from "./external-hint";
+import { lookalikeOf, sameRegistered, withinAny } from "./lookalike";
 
 export type MethodResult = {
   /** "pass", "fail", "softfail", "neutral", "none", "temperror", "permerror", … */
@@ -137,9 +137,30 @@ export const parseSpamScore = (
   return match ? { isSpam: match[1] === "spam", score: Number(match[2]) } : undefined;
 };
 
-/** Relaxed alignment (RFC 7489 §3.1): the same domain, or one a subdomain of the other. */
-export const aligned = (a: string | undefined, b: string | undefined): boolean =>
-  Boolean(a && b && (a === b || a.endsWith(`.${b}`) || b.endsWith(`.${a}`)));
+/** Länger ist ein Domainname nicht (RFC 1035 §2.3.4, ohne den Punkt am Ende). */
+const MAX_DOMAIN = 253;
+
+/**
+ * Eine Domain aus einem Header in ASCII-Form (Header tragen meist sie, ein From mit SMTPUTF8 die
+ * Unicode-Form), sonst undefined: Längeres als ein Domainname, Adressliterale („[10.0.3.4]“) und
+ * einzelne Labels sind keine. Die Länge zuerst, weil der Absender sie wählt.
+ */
+const headerDomain = (value: string | undefined): string | undefined => {
+  if (!value || value.length > MAX_DOMAIN) return undefined;
+  const domain = asciiDomain(normalDomain(value));
+  return isDomain(domain) ? domain : undefined;
+};
+
+/**
+ * Relaxed alignment (RFC 7489 §3.1.1, §3.1.2): beide Domains haben dieselbe Organizational Domain
+ * (§3.2), hier die registrierte Domain, geschätzt wie bei ähnlichen Domains und Links
+ * (`sameRegistered`): „bounce.firma.de“ richtet „news.firma.de“ aus, „andere.co.uk“ nicht
+ * „firma.co.uk“, eine Endung („co.uk“, „github.io“) keinen Namen darunter.
+ */
+export const aligned = (a: string | undefined, b: string | undefined): boolean => {
+  const [first, second] = [headerDomain(a), headerDomain(b)];
+  return Boolean(first && second && sameRegistered(first, second));
+};
 
 /** The sender's domain is confirmed: DMARC passed, or SPF or DKIM passed for that domain. */
 export const isConfirmed = (check: SenderCheck, fromDomain: string | undefined): boolean =>
@@ -162,8 +183,7 @@ export const fromSender = (
 /** `isConfirmed`, but DMARC only for the sender's own domain (RFC 7489 §3.1). */
 const confirmedFor = (check: SenderCheck, fromDomain: string): boolean =>
   isConfirmed(
-    check.dmarc?.result === "pass" &&
-      !aligned(asciiDomain(check.dmarc.domain ?? ""), asciiDomain(fromDomain))
+    check.dmarc?.result === "pass" && !aligned(check.dmarc.domain, fromDomain)
       ? { ...check, dmarc: undefined }
       : check,
     fromDomain,
@@ -225,8 +245,9 @@ const lookalikeWarnings = (
  * - sie gibt sich als die eigene Firma aus, wurde dafür aber nicht bestätigt;
  * - DMARC schlug fehl, oder SPF hart ohne bestandene DKIM-Signatur (ein Softfail allein ist bei
  *   weitergeleiteter Mail häufig und sagt zu wenig);
- * - Antworten gingen an eine andere Domain als die des Absenders (Reply-To), ein Muster des
- *   Rechnungsbetrugs.
+ * - Antworten gingen an eine andere Organisation als die des Absenders (Reply-To unter einer anderen
+ *   registrierten Domain), ein Muster des Rechnungsbetrugs. Das ist keine DMARC-Ausrichtung, aber
+ *   dieselbe Frage („gehört beides demselben?“), darum dieselbe Regel (`aligned`).
  */
 const checkWarnings = (
   check: SenderCheck,
