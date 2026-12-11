@@ -315,13 +315,13 @@ export const ensureRole = async (
     "0",
   ]);
   const userRoleIds = Object.keys(auth?.defaultUserRoleIds ?? {});
-  // All rights first; on a refusal of rights the admin lacks, without the optional ones.
-  let outcome = await applyRole(request, rolePlan(roles, userRoleIds));
-  for (const [wanted, hint] of ROLE_FALLBACKS) {
-    if (outcome.result.ok || !isGrantRefusal(outcome.result.error)) break;
-    outcome = await applyRole(request, rolePlan(roles, userRoleIds, wanted), hint);
-  }
-  const { result, message } = outcome;
+  // Erst alle Rechte; weigert sich Stalwart, weil dem Admin Rechte fehlen, ohne verzichtbare.
+  const all = applyRole(request, rolePlan(roles, userRoleIds));
+  const { result, message } = await ROLE_FALLBACKS.reduce(async (tried, [wanted, hint]) => {
+    const outcome = await tried;
+    const refused = !outcome.result.ok && isGrantRefusal(outcome.result.error);
+    return refused ? applyRole(request, rolePlan(roles, userRoleIds, wanted), hint) : outcome;
+  }, all);
   if (!result.ok) return fail(`Rolle „${ROLE_NAME}“: ${result.error}`);
   const id = result.value.created?.role?.id ?? roles.find((r) => r.description === ROLE_NAME)?.id;
   return id ? ok({ id, message }) : fail(`Rolle „${ROLE_NAME}“ nicht angelegt.`);
