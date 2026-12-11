@@ -47,7 +47,7 @@ type Box = { x: number; y: number; width: number; height: number };
 const overlap = (a: Box, b: Box) =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
-/** The status line as a whole, not only its host (the line's text spans several elements). */
+/** Die ganze Statuszeile, nicht nur ihr Host (ihr Text verteilt sich auf mehrere Elemente). */
 const statusLine = (page: Page, host: string) =>
   page
     .getByText(host, { exact: true })
@@ -487,6 +487,55 @@ test.describe("Linkziel und täuschende Links", () => {
       // Links unter der Mail, gekürzt, nicht rechts.
       const mail = await page.locator("iframe[title='Inhalt der Mail']").boundingBox();
       expect(Math.abs(shown.x - (mail?.x ?? 0))).toBeLessThan(1);
+    } finally {
+      await removeMails("jonas", "jonas", [subject]);
+    }
+  });
+
+  test("bleibt bei einem Knopf so breit wie die Mail links, auch nach dem Mausrad", async ({
+    page,
+  }) => {
+    // Entscheidung in #479: Ist auf keiner Seite Platz, verdeckt die Zeile den Link teilweise,
+    // statt an den oberen Rand zu springen.
+    const subject = unique("Ihre Rechnung");
+    const button = "display:block;padding:12px;background:#1d4ed8;color:#ffffff;text-align:center";
+    try {
+      const frame = await openMail(
+        page,
+        subject,
+        `${FILLER}<p><a href="https://portal.example/knopf" style="${button}">Rechnung bezahlen</a></p>${FILLER}`,
+      );
+      const pane = page.locator("article").filter({ has: page.locator("iframe") });
+      const wide = frame.getByRole("link", { name: "Rechnung bezahlen" });
+      const at = await wide.boundingBox();
+      const view = await pane.boundingBox();
+      if (!at || !view) throw new Error("not laid out");
+      await pane.evaluate(
+        (element, by) => element.scrollBy(0, by),
+        at.y + at.height - (view.y + view.height) + 4,
+      );
+      const link = await wide.boundingBox();
+      if (!link) throw new Error("not laid out");
+      await page.mouse.move(link.x + link.width / 2, link.y + link.height - 6);
+      const line = statusLine(page, "portal.example");
+      await expect(line).toBeVisible();
+      const shown = await line.boundingBox();
+      const mail = await page.locator("iframe[title='Inhalt der Mail']").boundingBox();
+      if (!shown || !mail) throw new Error("not laid out");
+      expect(Math.abs(shown.x - mail.x)).toBeLessThan(1);
+      expect(overlap(shown, link)).toBe(true);
+
+      // Mit dem Rad weiter: Die Zeile verdeckt danach nichts mehr, oder sie ist weg.
+      await page.mouse.wheel(0, 200);
+      await expect
+        .poll(async () => {
+          // boundingBox() wartet auf die Zeile; ist sie weg, verdeckt sie nichts.
+          if ((await line.count()) === 0) return true;
+          const after = await line.boundingBox();
+          const now = await wide.boundingBox();
+          return !after || !now || !overlap(after, now);
+        })
+        .toBe(true);
     } finally {
       await removeMails("jonas", "jonas", [subject]);
     }

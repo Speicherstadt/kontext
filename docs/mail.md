@@ -391,8 +391,7 @@ IMAP and SMTP.
   right edge or, if there is no room there, shortens to the space before the link, also while the
   mail scrolls. A link as wide as the mail stays partly covered under the pointer; a link reached
   with Tab scrolls so that it stays above the line. A link whose text is a web address on another
-  domain
-  (`news.firma.de` and `shop.firma.de` count as one, as do `www.firma.co.uk` and `login.firma.co.uk`:
+  domain (`news.firma.de` and `shop.firma.de` count as one, as do `www.firma.co.uk` and `login.firma.co.uk`:
   the domain is the last two labels, three after `co`, `com`, `org` and the like, and three under
   endings where anyone gets their own address: `github.io`, `pages.dev`, `workers.dev`, `web.app`,
   `firebaseapp.com`, `netlify.app`, `vercel.app`, `herokuapp.com`, `blogspot.com`,

@@ -198,7 +198,7 @@ export const useLinkGuard = (
   useEffect(() => {
     const element = frame.current;
     if (!element || !source) return;
-    // The link the status line is for, measured again when the reading pane scrolls under it.
+    // Der Link, für den die Zeile steht; neu gemessen, wenn die Leseansicht unter ihm scrollt.
     let shown: { link: Element; target: LinkTarget } | null = null;
     const show = (link: Element | null, target: LinkTarget | null) => {
       shown = link && target ? { link, target } : null;
@@ -220,7 +220,7 @@ export const useLinkGuard = (
           : null,
       );
     };
-    // A wheel or a scrollbar moves the link without pointerover or focusin (#479).
+    // Mausrad oder Scrollbalken bewegen den Link ohne pointerover oder focusin (#479).
     const measureAgain = () => {
       if (shown) show(shown.link, shown.target);
     };
@@ -247,7 +247,7 @@ export const useLinkGuard = (
         request = requestAnimationFrame(look);
     };
     look();
-    // Capture: the reading pane scrolls, not the window, and `scroll` does not bubble.
+    // Capture: Es scrollt die Leseansicht, nicht das Fenster, und `scroll` steigt nicht auf.
     window.addEventListener("scroll", measureAgain, { capture: true, passive: true });
     return () => {
       cancelAnimationFrame(request);
