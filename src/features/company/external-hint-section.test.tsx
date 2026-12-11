@@ -39,3 +39,39 @@ it("saves the trusted domains the Firmenverwaltung types, and only those (#448)"
     ]),
   );
 });
+
+/** Die Meldung, auf die ein ungültiges Feld mit aria-errormessage zeigt (WAI-ARIA 1.2). */
+const errorMessageOf = (field: HTMLElement) =>
+  document.getElementById(field.getAttribute("aria-errormessage") ?? "")?.textContent;
+
+// Testing Library berechnet die Beschreibung wie ein Screenreader (dom-accessibility-api), so wie
+// toHaveAccessibleDescription von jest-dom.
+it("reads each field's hint as its description and names what is no domain (#500)", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({ enabled: true, partners: [], trusted: [], domains: ["firma.de"] }),
+          { status: 200 },
+        ),
+    ),
+  );
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ExternalHintSection />
+    </QueryClientProvider>,
+  );
+  const partners = await screen.findByRole("textbox", {
+    name: "Partner-Domains",
+    description: /^Eine Domain pro Zeile, z\. B\. steuerbuero-schmidt\.de\./,
+  });
+  screen.getByRole("textbox", {
+    name: "Vertrauenswürdige Domains",
+    description: /^Eine Domain pro Zeile\. Eine Domain hier/,
+  });
+  expect(partners.getAttribute("aria-invalid")).toBeNull();
+  fireEvent.change(partners, { target: { value: "firma" } });
+  expect(partners.getAttribute("aria-invalid")).toBe("true");
+  expect(errorMessageOf(partners)).toBe("Keine gültige Domain: firma");
+});
