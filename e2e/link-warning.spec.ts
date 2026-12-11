@@ -492,6 +492,47 @@ test.describe("Linkziel und täuschende Links", () => {
     }
   });
 
+  test("verdeckt einen umbrochenen Link mit dem Ende links in der untersten Zeile nicht", async ({
+    page,
+  }) => {
+    // Der Anfang steht rechts, das Ende links eine Zeile tiefer: Die Hülle des Links reicht über
+    // fast die ganze Mail, Platz ist neben oder zwischen den Stücken (#505).
+    const subject = unique("Ihre Rechnung");
+    const spacer = `<span style="display:inline-block;width:75%"></span>`;
+    try {
+      const frame = await openMail(
+        page,
+        subject,
+        `${FILLER}<p>${spacer}<a href="https://portal.example/rechnung.pdf"><span>Rechnung</span><br><span>als PDF herunterladen</span></a></p>${FILLER}`,
+      );
+      const pane = page.locator("article").filter({ has: page.locator("iframe") });
+      const start = frame.getByText("Rechnung", { exact: true });
+      const end = frame.getByText("als PDF herunterladen");
+      const at = await end.boundingBox();
+      const view = await pane.boundingBox();
+      if (!at || !view) throw new Error("not laid out");
+      await pane.evaluate(
+        (element, by) => element.scrollBy(0, by),
+        at.y + at.height - (view.y + view.height) + 4,
+      );
+      const first = await start.boundingBox();
+      const last = await end.boundingBox();
+      if (!first || !last) throw new Error("not laid out");
+      // Umbrochen: der Anfang rechts eine Zeile höher, das Ende links.
+      expect(first.y).toBeLessThan(last.y);
+      expect(first.x).toBeGreaterThan(last.x + last.width);
+      await page.mouse.move(last.x + last.width / 2, last.y + last.height / 2);
+      const line = statusLine(page, "portal.example");
+      await expect(line).toBeVisible();
+      const shown = await line.boundingBox();
+      if (!shown) throw new Error("not laid out");
+      expect(overlap(shown, last)).toBe(false);
+      expect(overlap(shown, first)).toBe(false);
+    } finally {
+      await removeMails("jonas", "jonas", [subject]);
+    }
+  });
+
   test("bleibt bei einem Knopf so breit wie die Mail links, auch nach dem Mausrad", async ({
     page,
   }) => {
