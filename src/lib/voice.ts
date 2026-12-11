@@ -44,16 +44,22 @@ export const formatDuration = (seconds: number): string => {
 /** The quietest bar still shows as a dot. */
 const FLOOR = 0.08;
 
-/** Das größte `measure` der Proben von `from` bis vor `to`, 0 für keine. */
+/**
+ * Das größte `measure` der Proben von `from` bis vor `to`, 0 für keine. Typed Arrays (die Proben
+ * aus dem Dekodieren und vom Mikrofon) ohne Kopie: Eine Sprachnachricht hat Millionen Proben, und
+ * das Bild entsteht im Hauptthread.
+ */
 const peakOf = (
   samples: ArrayLike<number>,
   from: number,
   to: number,
   measure: (sample: number | undefined) => number,
-): number =>
-  Array.from({ length: Math.max(0, to - from) }, (_, offset) =>
-    measure(samples[from + offset]),
-  ).reduce((peak, value) => Math.max(peak, value), 0);
+): number => {
+  const higher = (peak: number, sample: number) => Math.max(peak, measure(sample));
+  return ArrayBuffer.isView(samples)
+    ? (samples as Float32Array).subarray(from, to).reduce(higher, 0)
+    : (Array.prototype.slice.call(samples, from, to) as number[]).reduce(higher, 0);
+};
 
 /**
  * `bars` heights between FLOOR and 1: the loudest sample of each stretch, against the loudest of
