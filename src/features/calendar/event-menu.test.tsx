@@ -228,6 +228,44 @@ describe("an appointment's menu", () => {
     );
   });
 
+  it("answers nothing for a colleague and deletes nothing in a calendar one may only read", () => {
+    // Anna hat Jonas eingeladen; der Termin liegt in ihrem Kalender, den Jonas nur lesen darf.
+    shown(
+      meeting({
+        accountId: "b",
+        calendarIds: { c2: true },
+        organizerCalendarAddress: "mailto:anna@weber.test",
+        participants: {
+          anna: { email: "anna@weber.test", participationStatus: "accepted" },
+          jonas: { email: "jonas@weber.test", participationStatus: "needs-action" },
+        },
+      } as Partial<CalendarEvent>),
+      [own, annas],
+    );
+
+    expect(openOn("Baubesprechung")).toEqual(["Öffnen", "Duplizieren", "Aufgabe zum Termin"]);
+  });
+
+  it("offers the organizer no answer to his own invitation", () => {
+    shown(
+      meeting({
+        organizerCalendarAddress: "mailto:jonas@weber.test",
+        participants: {
+          jonas: { email: "jonas@weber.test", participationStatus: "accepted" },
+          anna: { email: "anna@weber.test", participationStatus: "needs-action" },
+        },
+      } as Partial<CalendarEvent>),
+    );
+
+    expect(openOn("Baubesprechung")).toEqual([
+      "Öffnen",
+      "Bearbeiten",
+      "Duplizieren",
+      "Aufgabe zum Termin",
+      "Termin löschen",
+    ]);
+  });
+
   it("only opens a colleague's private appointment", () => {
     shown(meeting({ accountId: "b", calendarIds: { c2: true }, title: "", privacy: "private" }), [
       own,
