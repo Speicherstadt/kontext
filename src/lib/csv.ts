@@ -28,50 +28,90 @@ export const decodeText = (bytes: Uint8Array): string => {
 const SEPARATORS = [";", ",", "\t"] as const;
 
 /**
- * A quoted part of a field up to the closing quote, or to the end of the text when it has none
- * (RFC 4180 §2: "" inside stands for one quote).
+ * Der Text zwischen den Anführungszeichen: Stücke mit geradem Index stehen außerhalb, mit
+ * ungeradem innerhalb. `""` in Anführungszeichen ist so ein leeres Stück außerhalb.
  */
-const QUOTED = '"[^"]*"?';
+const quoteParts = (text: string) => text.split('"');
 
-/** The separator found most often in the first line, outside quotes. */
-export const detectSeparator = (text: string): string => {
-  const firstLine = text.match(new RegExp(`^(?:${QUOTED}|[^"\\r\\n]+)*`))?.[0] ?? "";
-  const outside = firstLine.replace(new RegExp(QUOTED, "g"), "");
-  return SEPARATORS.map((s) => [s, outside.split(s).length - 1] as const).reduce((best, next) =>
+/** Das Trennzeichen, das in der ersten Zeile außerhalb von Anführungszeichen am häufigsten steht. */
+const separatorOf = (parts: string[]): string => {
+  const end = parts.findIndex(
+    (part, index) => index % 2 === 0 && (part.includes("\n") || part.includes("\r")),
+  );
+  const head = end === -1 ? parts : [...parts.slice(0, end), parts[end]!.split(/[\r\n]/)[0]!];
+  const firstLine = head.filter((_, index) => index % 2 === 0).join("");
+  return SEPARATORS.map((s) => [s, firstLine.split(s).length - 1] as const).reduce((best, next) =>
     next[1] > best[1] ? next : best,
   )[0];
 };
 
-/** One UTF-16 unit as an escape, the same inside and outside a character class. */
+/** Das Trennzeichen eines Texts, siehe `separatorOf`. */
+export const detectSeparator = (text: string): string => separatorOf(quoteParts(text));
+
+/** Ein UTF-16-Zeichen als Escape für einen regulären Ausdruck. */
 const escaped = (char: string) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`;
 
 /**
- * The parts of a CSV text: a quoted part (group 1, with its "" doubled), a separator (2), a line
- * break (3) or plain text (4), in that order of precedence. Ein Trennzeichen aus mehr oder
- * weniger als einem Zeichen trennt nie.
+ * Trennzeichen und Zeilenumbrüche als eigene Stücke von `split`. Das Trennzeichen geht dem
+ * Zeilenumbruch vor; eines aus mehr oder weniger als einem Zeichen trennt nie.
  */
-const csvTokens = (separator: string) => {
-  const sep = separator.length === 1 ? escaped(separator) : null;
-  return new RegExp(
-    `"((?:[^"]+|"")*)"?|(${sep ?? "(?!)"})|(\\r\\n|\\r|\\n)|([^"\\r\\n${sep ?? ""}]+)`,
-    "g",
+const breaks = (separator: string) =>
+  new RegExp(
+    `(${[...(separator.length === 1 ? [escaped(separator)] : []), "\\r\\n?", "\\n"].join("|")})`,
   );
+
+/**
+ * Stand beim Lesen: die Stücke des Felds, die Felder der Zeile und die Zeilen. Alle drei wachsen
+ * per push; ein neues Array je Stück wäre bei großen Dateien quadratisch. Ein neuer Stand entsteht
+ * nur an Trennzeichen und Zeilenumbrüchen.
+ */
+type Cursor = { readonly field: string[]; readonly row: string[]; readonly rows: string[][] };
+
+/** Hängt ein Stück an das Feld. */
+const append = (cursor: Cursor, piece: string): Cursor => {
+  cursor.field.push(piece);
+  return cursor;
 };
 
-/** The items between the breaks, also before the first and after the last one. */
-const splitWhere = <T>(items: T[], isBreak: (item: T) => boolean): T[][] => {
-  const breaks = items.flatMap((item, index) => (isBreak(item) ? [index] : []));
-  return [-1, ...breaks].map((from, k) => items.slice(from + 1, breaks[k] ?? items.length));
+/** Schließt das Feld ab; nach einem Zeilenumbruch auch die Zeile, außer sie ist leer. */
+const endField = (cursor: Cursor, newRow: boolean): Cursor => {
+  cursor.row.push(cursor.field.join(""));
+  if (!newRow) return { ...cursor, field: [] };
+  if (cursor.row.some((value) => value.trim())) cursor.rows.push(cursor.row);
+  return { ...cursor, field: [], row: [] };
 };
 
-/** The rows of the file; a quoted field may hold the separator, `""` and line breaks. */
-export const parseCsv = (text: string, separator = detectSeparator(text)): string[][] =>
-  splitWhere(Array.from(text.matchAll(csvTokens(separator))), (token) => token[3] !== undefined)
-    .map((line) =>
-      splitWhere(line, (token) => token[2] !== undefined).map((field) =>
-        field
-          .map((token) => (token[1] !== undefined ? token[1].replace(/""/g, '"') : token[0]))
-          .join(""),
-      ),
-    )
-    .filter((row) => row.some((value) => value.trim()));
+/**
+ * Ein Stück außerhalb von Anführungszeichen: Text, Trennzeichen und Zeilenumbrüche. Ein Stück nur
+ * aus dem Trennzeichen (`"a","b"`) kommt ohne `split` aus; das macht Exporte aus Outlook und Google
+ * deutlich schneller.
+ */
+const readOutside = (cursor: Cursor, part: string, separator: RegExp, sep: string): Cursor =>
+  sep.length === 1 && part === sep
+    ? endField(cursor, false)
+    : part
+        .split(separator)
+        .reduce(
+          (next, token, index) =>
+            index % 2 === 0 ? append(next, token) : endField(next, token !== sep),
+          cursor,
+        );
+
+/**
+ * Die Zeilen der Datei; ein Feld in Anführungszeichen darf Trennzeichen, `""` und Zeilenumbrüche
+ * enthalten (RFC 4180). Ein Anführungszeichen mitten im Feld öffnet ebenfalls, eines ohne
+ * Gegenstück liest bis zum Ende.
+ */
+export const parseCsv = (text: string, separator?: string): string[][] => {
+  const parts = quoteParts(text);
+  const sep = separator ?? separatorOf(parts);
+  const split = breaks(sep);
+  const start: Cursor = { field: [], row: [], rows: [] };
+  const end = parts.reduce((cursor, part, index) => {
+    if (index % 2 === 1) return append(cursor, part);
+    // Ein leeres Stück außerhalb, auf das noch ein Anführungszeichen folgt, war `""` innerhalb.
+    if (part === "" && index > 0 && index < parts.length - 1) return append(cursor, '"');
+    return readOutside(cursor, part, split, sep);
+  }, start);
+  return endField(end, true).rows;
+};
