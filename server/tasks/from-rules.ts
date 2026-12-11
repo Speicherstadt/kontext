@@ -110,7 +110,8 @@ export const createRuleTasks = ({
     accountId: string,
     personal: boolean,
   ): Promise<boolean> => {
-    // The mark goes first: should that fail, no task is made twice next minute.
+    // Erst die Markierung weg: Scheitert das, entsteht die Aufgabe in der nächsten Minute nicht
+    // doppelt.
     const [set] = await call<{ updated?: Record<string, unknown> | null }>([
       [
         "Email/set",
