@@ -126,8 +126,18 @@ const contentRisk = (extension: string, head: Uint8Array): RiskReason | null =>
   dangerousContent(head) ?? (fitsExtension(extension, head) === false ? "contentMismatch" : null);
 
 /**
+ * Whether the first bytes decide instead of the type, and so are worth reading: a document (by
+ * its name) with a generic type.
+ */
+export const needsHead = (type: string, name: string | null): boolean =>
+  !!name &&
+  GENERIC_TYPES.has(baseType(type)) &&
+  DOCUMENTS.has(extensionOf(savedName(name))) &&
+  !nameRisk(name);
+
+/**
  * The risk an attachment's name and type show. With `head`, the first bytes (HEAD_LENGTH), they
- * decide for a generic type instead; without them, or for any other type, the type does.
+ * decide where `needsHead` says so; without them, or for anything else, the type does.
  */
 export const fileRisk = (
   type: string,
@@ -136,19 +146,12 @@ export const fileRisk = (
 ): RiskReason | null => {
   if (!name) return null;
   const extension = extensionOf(savedName(name));
-  const base = baseType(type);
-  if (head && GENERIC_TYPES.has(base)) return nameRisk(name) ?? contentRisk(extension, head);
+  if (head && needsHead(type, name)) return contentRisk(extension, head);
   const known = KNOWN_TYPES[extension];
+  const base = baseType(type);
   if (known && base !== OCTETS && !known.includes(base)) return "typeMismatch";
   return nameRisk(name);
 };
-
-/** Whether the first bytes are worth reading: a document (by its name) with a generic type. */
-export const needsHead = (type: string, name: string | null): boolean =>
-  !!name &&
-  GENERIC_TYPES.has(baseType(type)) &&
-  DOCUMENTS.has(extensionOf(savedName(name))) &&
-  !nameRisk(name);
 
 /** Larger archives are not fetched just to look inside; they get no warning. */
 export const ZIP_CHECK_LIMIT = 25 * 1024 * 1024;
@@ -181,10 +184,6 @@ export const loadedFileRisk = (file: {
   type: string;
   name: string | null;
   bytes: Uint8Array;
-}): RiskReason | null => {
-  const head = needsHead(file.type, file.name) ? file.bytes.subarray(0, HEAD_LENGTH) : undefined;
-  return (
-    fileRisk(file.type, file.name, head) ??
-    (isZip(file.type, file.name) ? zipRisk(file.bytes) : null)
-  );
-};
+}): RiskReason | null =>
+  fileRisk(file.type, file.name, file.bytes.subarray(0, HEAD_LENGTH)) ??
+  (isZip(file.type, file.name) ? zipRisk(file.bytes) : null);

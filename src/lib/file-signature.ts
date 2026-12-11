@@ -75,14 +75,14 @@ const isPdf = (bytes: Uint8Array) => {
 };
 
 /** A local file header, "PK\3\4" (APPNOTE.TXT 4.3.7); DOCX, XLSX and PPTX are ZIP files. */
-const isZip = (bytes: Uint8Array) => startsWith(bytes, 0, "PK\x03\x04");
+const hasLocalFileHeader = (bytes: Uint8Array) => startsWith(bytes, 0, "PK\x03\x04");
 
 /** The header of a compound file (MS-CFB §2.2). */
 const CFB = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1];
 const isCompoundFile = (bytes: Uint8Array) => CFB.every((byte, i) => bytes[i] === byte);
 
 /** DOCX, XLSX or PPTX: a ZIP file, or with a password a compound file (MS-OFFCRYPTO §2.3.4). */
-const isOfficeOpenXml = (bytes: Uint8Array) => isZip(bytes) || isCompoundFile(bytes);
+const isOfficeOpenXml = (bytes: Uint8Array) => hasLocalFileHeader(bytes) || isCompoundFile(bytes);
 
 const raster = (type: string) => (bytes: Uint8Array) => sniffRaster(bytes) === type;
 
@@ -92,7 +92,7 @@ const SIGNATURES: Record<string, (bytes: Uint8Array) => boolean> = {
   jpg: raster("image/jpeg"),
   jpeg: raster("image/jpeg"),
   gif: raster("image/gif"),
-  zip: isZip,
+  zip: hasLocalFileHeader,
   docx: isOfficeOpenXml,
   xlsx: isOfficeOpenXml,
   pptx: isOfficeOpenXml,
