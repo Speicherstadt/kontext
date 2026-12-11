@@ -93,6 +93,9 @@ const readLocal = (bytes: Uint8Array, view: DataView, at: number, limit: number)
   };
 };
 
+/** Where the next entry of the directory starts, and what the entries so far added up to. */
+type EntryState = { at: number; localBytes: number; namesDiffer: boolean };
+
 export const listZip = (bytes: Uint8Array): ZipListing => {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const end = findEnd(view);
@@ -104,20 +107,19 @@ export const listZip = (bytes: Uint8Array): ZipListing => {
   // bytes in between would show them other entries than these.
   if (count > MAX_ZIP_ENTRIES || start + size !== end) return UNREADABLE;
   const entries: { name: string; encrypted: boolean }[] = [];
-  let namesDiffer = false;
   // Each entry has a local header of its own before the directory, so together they fit there.
   // Entries that share or overlap one would have it read again and again: a small file with many
   // entries on one header of 64 KB costs seconds and gigabytes.
-  let localBytes = 0;
-  let at = start;
-  for (let index = 0; index < count; index++) {
-    if (at + ENTRY_SIZE > end || view.getUint32(at, true) !== ENTRY_SIGNATURE) return UNREADABLE;
+  const read = (state: EntryState | null): EntryState | null => {
+    if (!state) return null;
+    const { at, localBytes, namesDiffer } = state;
+    if (at + ENTRY_SIZE > end || view.getUint32(at, true) !== ENTRY_SIGNATURE) return null;
     const flags = view.getUint16(at + 8, true);
     const nameLength = view.getUint16(at + 28, true);
     const extraLength = view.getUint16(at + 30, true);
     const commentLength = view.getUint16(at + 32, true);
     const next = at + ENTRY_SIZE + nameLength + extraLength + commentLength;
-    if (next > end) return UNREADABLE;
+    if (next > end) return null;
     const nameEnd = at + ENTRY_SIZE + nameLength;
     const central = namesOf(
       flags,
@@ -125,16 +127,24 @@ export const listZip = (bytes: Uint8Array): ZipListing => {
       bytes.subarray(nameEnd, nameEnd + extraLength),
     );
     const header = readLocal(bytes, view, view.getUint32(at + 42, true), start);
-    if (!header) return UNREADABLE;
-    localBytes += header.length;
-    if (localBytes > start) return UNREADABLE;
+    if (!header || localBytes + header.length > start) return null;
     const local = namesOf(header.flags, header.name, header.extra);
-    namesDiffer ||= local.raw !== central.raw;
     const encrypted = (flags & ENCRYPTED) !== 0;
     for (const name of new Set([...central.names, ...local.names]))
       entries.push({ name, encrypted });
-    at = next;
-  }
+    return {
+      at: next,
+      localBytes: localBytes + header.length,
+      namesDiffer: namesDiffer || local.raw !== central.raw,
+    };
+  };
+  const last = Array.from({ length: count }).reduce<EntryState | null>((state) => read(state), {
+    at: start,
+    localBytes: 0,
+    namesDiffer: false,
+  });
   // Fewer entries claimed than the directory holds would hide the rest; unzip lists them all.
-  return at === start + size ? { ok: true, entries, namesDiffer } : UNREADABLE;
+  return last && last.at === start + size
+    ? { ok: true, entries, namesDiffer: last.namesDiffer }
+    : UNREADABLE;
 };
