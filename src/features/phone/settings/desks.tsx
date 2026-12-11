@@ -20,9 +20,9 @@ type Draft = Omit<Desk, "id"> & { id?: string };
 /** The next free short number from 21 on. Pure. */
 export const nextExtension = (desks: Pick<Desk, "extension">[]) => {
   const taken = new Set(desks.map((desk) => desk.extension));
-  let next = 21;
-  while (taken.has(String(next))) next++;
-  return String(next);
+  // Unter so vielen Nummern, wie vergeben sind, und einer mehr ist immer eine frei.
+  const candidates = Array.from({ length: taken.size + 1 }, (_, index) => String(21 + index));
+  return candidates.find((extension) => !taken.has(extension))!;
 };
 
 export const DesksForm = ({ desks }: { desks: Admin["deskPhones"] }) => {
