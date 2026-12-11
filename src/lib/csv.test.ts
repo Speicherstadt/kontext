@@ -45,6 +45,9 @@ describe("detectSeparator", () => {
     expect(detectSeparator("a\tb,c")).toBe(",");
     expect(detectSeparator("abc")).toBe(";");
   });
+  it("reads a first line with millions of doubled quotes", () => {
+    expect(detectSeparator(`"${'""'.repeat(10_000_000)}",x\ny;z;w`)).toBe(",");
+  });
 });
 
 describe("parseCsv", () => {
@@ -75,5 +78,9 @@ describe("parseCsv", () => {
       ["a", "b"],
       ["1", "2"],
     ]);
+  });
+
+  it("reads a field with millions of doubled quotes", () => {
+    expect(parseCsv(`"${'""'.repeat(10_000_000)}"`, ",")).toEqual([['"'.repeat(10_000_000)]]);
   });
 });
