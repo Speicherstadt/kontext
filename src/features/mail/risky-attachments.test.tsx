@@ -62,6 +62,16 @@ describe("useAttachmentRisk", () => {
     expect(download).not.toHaveBeenCalled();
   });
 
+  it("fetches a ZIP file with a generic type once, whole, and no start on top", async () => {
+    download.mockClear();
+    downloadHead.mockClear();
+    const zipPart = { ...part, blobId: "b-zip-octets", type: "application/octet-stream" };
+    const { result } = renderHook(() => useAttachmentRisk("acc", zipPart, true), { wrapper });
+    await waitFor(() => expect(result.current).toBe("riskyInArchive"));
+    expect(download).toHaveBeenCalledTimes(1);
+    expect(downloadHead).not.toHaveBeenCalled();
+  });
+
   it("takes the start from the cache when the file is already there", async () => {
     downloadHead.mockClear();
     const queryClient = new QueryClient();
