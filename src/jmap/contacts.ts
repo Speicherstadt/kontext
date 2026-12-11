@@ -151,37 +151,47 @@ export const parseVCards = async (
   return results;
 };
 
+/** Legt eine Seite Karten in einem Buch an; wie viele angelegt wurden. */
+const createContactPage = async (
+  client: JmapClient,
+  accountId: string,
+  addressBookId: string,
+  page: Record<string, unknown>[],
+): Promise<number> => {
+  const create = Object.fromEntries(
+    page.map((card, i) => [
+      `c${i}`,
+      {
+        ...card,
+        "@type": "Card",
+        version: "1.0",
+        uid: (card.uid as string | undefined) ?? crypto.randomUUID(),
+        addressBookIds: { [addressBookId]: true },
+      },
+    ]),
+  );
+  const result = await client.call<{ created?: Record<string, unknown> }>(
+    "ContactCard/set",
+    { accountId, create },
+    USING,
+  );
+  assertSetOk(result, "Kontakt");
+  return Object.keys(result.created ?? {}).length;
+};
+
 /** Creates many cards in one book, 500 per call. Returns how many were created. */
 export const createContacts = async (
   client: JmapClient,
   accountId: string,
   addressBookId: string,
   cards: Record<string, unknown>[],
-): Promise<number> => {
-  let created = 0;
-  for (const page of chunk(cards, 500)) {
-    const create = Object.fromEntries(
-      page.map((card, i) => [
-        `c${i}`,
-        {
-          ...card,
-          "@type": "Card",
-          version: "1.0",
-          uid: (card.uid as string | undefined) ?? crypto.randomUUID(),
-          addressBookIds: { [addressBookId]: true },
-        },
-      ]),
-    );
-    const result = await client.call<{ created?: Record<string, unknown> }>(
-      "ContactCard/set",
-      { accountId, create },
-      USING,
-    );
-    assertSetOk(result, "Kontakt");
-    created += Object.keys(result.created ?? {}).length;
-  }
-  return created;
-};
+): Promise<number> =>
+  // Seite für Seite: jede Seite wartet erst auf die vorige, bevor sie anlegt.
+  chunk(cards, 500).reduce(
+    async (created, page) =>
+      (await created) + (await createContactPage(client, accountId, addressBookId, page)),
+    Promise.resolve(0),
+  );
 
 export const createAddressBook = async (
   client: JmapClient,
