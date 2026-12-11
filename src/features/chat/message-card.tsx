@@ -28,10 +28,10 @@ const KIND_LABEL = {
 
 /**
  * Whether this person can open the card, whether they surely cannot (`locked`: the account is not
- * one of their mailboxes, whose boards and address books they see too), and the live task behind a
- * task card. While the lists load, and for a task or contact of their own that the list no longer
- * has (done long ago, deleted), it is neither. The JMAP session alone does not say: it also lists
- * colleagues who shared just an address book or calendar (server/account-rights.ts).
+ * one of their mailboxes, whose boards they see too), and the live task behind a task card. While
+ * the lists load, and for a task or contact of their own that the list no longer has (done long
+ * ago, deleted), it is neither. The JMAP session alone does not say: it also lists colleagues who
+ * shared just an address book or calendar (server/account-rights.ts).
  */
 const useCardAccess = (card: Card): { open: boolean; locked: boolean; task?: Task } => {
   const { accounts, ready } = useMailAccountState();

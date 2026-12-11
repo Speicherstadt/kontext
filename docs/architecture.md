@@ -1257,11 +1257,10 @@ principal ID); the app fetches the names via the principals, as with tasks.
   The card records what it is about (subject, sender, time; title; name, company, email) – only
   someone who may see the mail, task or contact anyway can open it. Everyone else sees that
   snapshot marked “No access · belongs to …”; nothing is copied. “No access” only shows when the
-  account is not one of the person's mailboxes (own, shared, handed over), whose boards and
-  address books they see too; the JMAP session would not do, it also lists colleagues who shared
-  just an address book or calendar. While the lists load, and for an own task or contact the list
-  no longer has (done over 30 days ago, deleted), the card stays plain. A task card shows its
-  current status.
+  account is not one of the person's mailboxes (own, shared, handed over), whose boards they see
+  too; the JMAP session would not do, it also lists colleagues who shared just an address book or
+  calendar. While the lists load, and for an own task or contact the list no longer has (done
+  over 30 days ago, deleted), the card stays plain. A task card shows its current status.
 - **Mail as a copy:** when discussing an open mail, it can be shared with “Share as a copy”:
   the app uploads sender, recipients, date and text as a file (type
   `application/vnd.kontext.mail+json`, not shown among the files), and the attachments as
