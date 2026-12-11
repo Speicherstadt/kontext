@@ -27,6 +27,7 @@ export const createGraph = (
   urls: GraphUrls = MICROSOFT,
   fetchFn: typeof fetch = fetch,
 ) => {
+  // Der App-Token lebt über die Aufrufe hinweg, bis er abläuft: authorize() setzt ihn, jedes send() liest ihn.
   let token: { value: string; until: number } | null = null;
 
   /** A token for the app; null or Microsoft's reason when the credentials are wrong. */
