@@ -14,11 +14,12 @@ export const uploadInPieces = async (
   onProgress: (received: number) => void = () => {},
   start = 0,
 ): Promise<void> => {
-  let offset = start;
-  while (offset < file.size) {
-    const { received } = await send(offset, file.slice(offset, offset + PIECE_SIZE));
-    if (received === offset) throw new Error("Hochladen hängt");
-    offset = received;
-    onProgress(offset);
-  }
+  // So herum endet auch ein NaN vom Server, wie zuvor die Schleife.
+  if (!(start < file.size)) return;
+  const { received } = await send(start, file.slice(start, start + PIECE_SIZE));
+  if (received === start) throw new Error("Hochladen hängt");
+  onProgress(received);
+  // Nach jedem await beginnt der Aufruf auf leerem Stack; die Kette der wartenden Aufrufe wächst
+  // nur um einen je Stück (20 GB: 2 560).
+  return uploadInPieces(file, send, onProgress, received);
 };
