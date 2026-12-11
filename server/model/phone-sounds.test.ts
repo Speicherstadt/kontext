@@ -64,6 +64,18 @@ describe("WAV for the telephone", () => {
     expect(wavInfo(riff(chunk("fmt ", fmt(1)), chunk("LIST", new Array(20).fill(0))))).toBe(null);
   });
 
+  it("reads a recording of an hour from its chunk heads, without walking through its data", () => {
+    // Eine Stunde Telefon-Audio: 8000 Samples je Sekunde zu zwei Bytes, knapp 58 MB.
+    const length = 8000 * 2 * 3600;
+    const wav = new Uint8Array(44 + length);
+    wav.set(encodeWav(new Int16Array(0)));
+    new DataView(wav.buffer).setUint32(40, length, true);
+    const started = performance.now();
+    expect(wavInfo(wav)?.seconds).toBe(3600);
+    // Zwei Chunks bis "data": auf main weit unter einer Millisekunde, gleich wie groß die Datei ist.
+    expect(performance.now() - started).toBeLessThan(10);
+  });
+
   it("names a sound by its content and shows its length", async () => {
     const id = await soundId(encodeWav(new Int16Array(10)));
     expect(id).toMatch(/^[a-f0-9]{24}$/);
