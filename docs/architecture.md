@@ -2574,6 +2574,9 @@ Until 1.2.3 the logo was in `x:Enterprise`, and custom HTML templates for both e
 (`x:CalendarAlarm.template`, `x:CalendarScheduling.emailTemplate`). Stalwart 1.2.4 moves the logo
 and deletes the templates on its first start (`server_logo()` and `templates()` in
 `crates/common/src/manager/migrate/v1.rs`); since then the emails are styled only by the branding.
+A logo whose stored value is longer than 350,000 characters (a file of about 256 KB as a `data:`
+URI) is not moved but dropped: it fails `Branding::validate`
+(`crates/registry/src/schema/structs_impl.rs`), and `server_logo()` then goes on without it.
 Kontext offers the logo only, not the rest of `x:Branding` (accent color, footer text, dark logo).
 
 Stalwart reads the branding when it needs it and forgets its cached copy itself when `x:Branding`
