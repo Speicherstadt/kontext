@@ -49,6 +49,16 @@ const meterOf = (stream: MediaStream): Meter | null => {
   }
 };
 
+/** Das Mikrofon; null, wenn der Browser oder die Person es verweigert, nach `onDenied`. */
+const askMicrophone = async (onDenied: () => void): Promise<MediaStream | null> => {
+  try {
+    return await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch {
+    onDenied();
+    return null;
+  }
+};
+
 const release = ({ stream, timer, meter, letGo }: Session) => {
   clearInterval(timer);
   meter?.close();
@@ -84,19 +94,16 @@ export const useVoiceRecorder = ({ onError }: { onError: (message: string) => vo
       onError(m.chat_voice_unsupported());
       return;
     }
-    let stream: MediaStream;
     asking.current = true;
     stopVoiceMessage();
     const letGo = holdMicrophone();
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    } catch {
+    const stream = await askMicrophone(() => {
       letGo();
       if (mounted.current) onError(m.chat_voice_denied());
-      return;
-    } finally {
+    }).finally(() => {
       asking.current = false;
-    }
+    });
+    if (!stream) return;
     if (!mounted.current) {
       for (const track of stream.getTracks()) track.stop();
       letGo();
