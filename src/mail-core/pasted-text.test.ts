@@ -73,4 +73,41 @@ describe("pastedTextHtml", () => {
   it("keeps a tab as the room it takes", () => {
     expect(pastedTextHtml("Name\tBetrag")).toBe("<p>Name\u00a0\u00a0\u00a0\u00a0Betrag</p>");
   });
+
+  it("starts a new list where a list of the other kind follows at the same level", () => {
+    expect(pastedTextHtml("- a\n1. b")).toBe(
+      "<ul><li><p>a</p></li></ul><ol><li><p>b</p></li></ol>",
+    );
+    expect(pastedTextHtml("- a\n  - b\n  1. c")).toBe(
+      "<ul><li><p>a</p><ul><li><p>b</p></li></ul><ol><li><p>c</p></li></ol></li></ul>",
+    );
+  });
+
+  it("ends the list at a heading, at a paragraph after a blank line and at a code block", () => {
+    expect(pastedTextHtml("- a\n## Titel\nText")).toBe(
+      "<ul><li><p>a</p></li></ul><p><strong>Titel</strong></p><p>Text</p>",
+    );
+    expect(pastedTextHtml("- a\n\nText\nmehr")).toBe(
+      "<ul><li><p>a</p></li></ul><p>Text<br>mehr</p>",
+    );
+    expect(pastedTextHtml("- a\n```\nx\n```\nText")).toBe(
+      "<ul><li><p>a</p></li></ul><p>```<br>x<br>```<br>Text</p>",
+    );
+  });
+
+  it("starts a new paragraph after a heading", () => {
+    expect(pastedTextHtml("Text\n## Titel\nmehr")).toBe(
+      "<p>Text</p><p><strong>Titel</strong></p><p>mehr</p>",
+    );
+  });
+
+  it("puts a code block after a list in a paragraph of its own", () => {
+    expect(pastedTextHtml("Text\n- a\n```\ncode\n```")).toBe(
+      "<p>Text</p><ul><li><p>a</p></li></ul><p>```<br>code<br>```</p>",
+    );
+  });
+
+  it("keeps a line right under an indented second paragraph in the item", () => {
+    expect(pastedTextHtml("- a\n\n  b\nc")).toBe("<ul><li><p>a<br>b<br>c</p></li></ul>");
+  });
 });
