@@ -129,6 +129,17 @@ describe("a calendar's menu in the sidebar", () => {
     expect(openOn("Info Termine")).toEqual(["Anzeigen", "Erinnerung", "Als .ics exportieren"]);
   });
 
+  // Das Menü verdeckt seine Zeile: der Punkt in der Farbe des Kalenders sagt, wem es gilt.
+  it("marks Anzeigen with the calendar's colour", () => {
+    render(<CalendarList onManage={vi.fn()} />);
+    openOn("Baustellen");
+    const dot = screen
+      .getByRole("menuitemcheckbox", { name: "Anzeigen" })
+      .querySelector<HTMLElement>("[data-color-dot]");
+
+    expect(dot?.style.backgroundColor).toBe("rgb(37, 99, 235)");
+  });
+
   it("hides the calendar like its box", () => {
     render(<CalendarList onManage={vi.fn()} />);
     openOn("Baustellen");
