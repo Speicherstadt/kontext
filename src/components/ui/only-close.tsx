@@ -1,0 +1,51 @@
+import { useEffect, useRef } from "react";
+
+/**
+ * Jede schwebende Ebene von Radix (Menü, Untermenü, Popover) steckt in diesem Rahmen. Ein Druck
+ * darin ist kein Druck daneben: auch nicht in einem Untermenü, das in einem eigenen Portal neben
+ * seinem Menü hängt.
+ */
+const LAYER = "[data-radix-popper-content-wrapper]";
+
+/**
+ * Solange ein Menü oder Popover offen ist, schließt ein Klick oder Tipp daneben es nur, wie bei
+ * einem modalen: Die Mail unter dem Finger öffnet nicht. Den Klick nach einem Druck außerhalb
+ * jeder schwebenden Ebene verwirft dies hier, bevor die Seite ihn sieht. Ein Druck ohne Klick (ein
+ * Wischen) lässt nichts zurück: Der nächste Druck oder die nächste Taste räumt auf.
+ *
+ * Radix schließt ein Menü schon beim Drücken, ein Popover erst beim Klick, und nur, wenn der Klick
+ * bis zum Dokument kommt (react-dismissable-layer, `deferPointerDownOutside`). Den verworfenen
+ * Klick sieht es nicht; `onClose` schließt das Popover dann selbst.
+ */
+export const OnlyClose = ({ onClose }: { onClose?: () => void }) => {
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    const drop = (event: MouseEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+      clear();
+      close.current?.();
+    };
+    const clear = () => {
+      window.removeEventListener("click", drop, true);
+      window.removeEventListener("pointerdown", clear, true);
+      window.removeEventListener("pointercancel", clear, true);
+      window.removeEventListener("keydown", clear, true);
+    };
+    const press = (event: PointerEvent) => {
+      if (event.button > 0) return; // ein Rechtsklick auf die nächste Zeile öffnet deren Menü
+      if (event.target instanceof Element && event.target.closest(LAYER)) return;
+      clear();
+      // Während dieser Druck läuft angemeldet, warten die Listener auf das, was danach kommt.
+      window.addEventListener("click", drop, true);
+      window.addEventListener("pointerdown", clear, true);
+      window.addEventListener("pointercancel", clear, true);
+      window.addEventListener("keydown", clear, true);
+    };
+    window.addEventListener("pointerdown", press, true);
+    // Das Menü geht mit dem Druck; was der Druck angelegt hat, bleibt bis zu seinem Klick.
+    return () => window.removeEventListener("pointerdown", press, true);
+  }, []);
+  return null;
+};

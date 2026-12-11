@@ -112,4 +112,19 @@ describe("PopoverContent", () => {
     expect(screen.queryByRole("menu")).not.toBeNull();
     expect(popover()).toBeNull();
   });
+
+  it("leaves the focus where the press beside it put it", async () => {
+    render(<Chat onOpen={vi.fn()} />);
+    await opened();
+    const reply = screen.getByText("Antworten");
+
+    // Der Browser fokussiert den Knopf schon beim Drücken; jsdom tut das nicht.
+    fireEvent.pointerDown(reply, mouse);
+    reply.focus();
+    fireEvent.click(reply);
+    await settled();
+
+    expect(popover()).toBeNull();
+    expect(document.activeElement).toBe(reply);
+  });
 });
