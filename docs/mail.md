@@ -428,9 +428,11 @@ IMAP and SMTP.
 - **Risky attachments** in mails from outside carry a red line on their card with the reason: a program
   file (`.exe`, `.js`, `.lnk` …), Office with macros (`.docm`, `.xlsm`, `.pptm`, and, beyond what Stalwart flags, templates, add-ins and slide shows such as `.dotm`, `.xlam` or `.ppsm`), an HTML file, a disk
   image (`.iso`), a program with a disguised extension (`rechnung.pdf.exe`), a misleading file name
-  (characters that turn the text around), a PDF or text file whose declared type says otherwise, or
-  a ZIP file that is encrypted, holds such a file or another archive, or cannot be read. ZIP files
-  over 25 MB and other archives (`.rar`, `.7z` …) are not opened and get no warning. Before the
+  (characters that turn the text around), a PDF or text file whose declared type says otherwise, a
+  document (`.pdf`, `.docx`, `.txt` …) sent as `application/octet-stream` or a similar generic type
+  whose first bytes show a program, HTML or something other than its extension, or a ZIP file that
+  is encrypted, holds such a file or another archive, or cannot be read. ZIP files over 25 MB and
+  other archives (`.rar`, `.7z` …) are not opened and get no warning. Before the
   download Kontext asks once, with “Cancel” as the default; “Download all” asks once for all of
   them. Nothing is blocked: an installer from a supplier still arrives. Mails from colleagues get no
   warning. Encrypted and S/MIME-wrapped mails from outside, also those Stalwart

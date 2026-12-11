@@ -19,6 +19,7 @@ const REASON: Record<RiskReason, () => string> = {
   disguised: m.mail_risky_disguised,
   hiddenDirection: m.mail_risky_hidden_direction,
   typeMismatch: m.mail_risky_type_mismatch,
+  contentMismatch: m.mail_risky_content_mismatch,
   encryptedArchive: m.mail_risky_encrypted_archive,
   riskyInArchive: m.mail_risky_risky_in_archive,
   archiveInArchive: m.mail_risky_archive_in_archive,

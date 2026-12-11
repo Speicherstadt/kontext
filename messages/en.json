@@ -208,6 +208,7 @@
   "mail_risky_disguised": "Program with disguised extension",
   "mail_risky_hidden_direction": "Misleading file name",
   "mail_risky_type_mismatch": "Type does not match extension",
+  "mail_risky_content_mismatch": "Content does not match extension",
   "mail_risky_encrypted_archive": "Encrypted archive",
   "mail_risky_risky_in_archive": "Archive with risky file",
   "mail_risky_archive_in_archive": "Archive within archive",

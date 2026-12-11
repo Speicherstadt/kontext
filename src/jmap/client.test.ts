@@ -73,3 +73,55 @@ describe("a busy server", () => {
     expect(server.apiCalls()).toBe(5);
   });
 });
+
+describe("downloadHead", () => {
+  /** A server with a file of `size` bytes; it counts what it sends and may ignore Range. */
+  const fileServer = (size: number, honorsRange: boolean) => {
+    const seen: { range: string | null; sent: number } = { range: null, sent: 0 };
+    const fetch = (async (input: string, init: RequestInit = {}) => {
+      if (input.endsWith("/jmap/session")) return Response.json(SESSION);
+      seen.range = new Headers(init.headers).get("range");
+      const length = honorsRange ? 1024 : size;
+      let at = 0;
+      const body = new ReadableStream<Uint8Array>({
+        pull(controller) {
+          if (at >= length) return controller.close();
+          const chunk = new Uint8Array(Math.min(256, length - at)).fill(0x41);
+          at += chunk.length;
+          seen.sent = at;
+          controller.enqueue(chunk);
+        },
+      });
+      return new Response(body, { status: honorsRange ? 206 : 200 });
+    }) as typeof globalThis.fetch;
+    return { fetch, seen };
+  };
+
+  it("asks only for the first bytes", async () => {
+    const server = fileServer(10_000_000, true);
+    const head = await clientOf(server.fetch).downloadHead("acc", "b1", "a.pdf", "x/y", 1024);
+    expect(head.length).toBe(1024);
+    expect(server.seen.range).toBe("bytes=0-1023");
+  });
+
+  it("stops reading when the server sends the whole file", async () => {
+    const server = fileServer(10_000_000, false);
+    const head = await clientOf(server.fetch).downloadHead("acc", "b1", "a.pdf", "x/y", 1024);
+    expect(head.length).toBe(1024);
+    expect(server.seen.sent).toBeLessThan(4096);
+  });
+
+  it("gives what there is of a short file", async () => {
+    const server = fileServer(10, false);
+    const head = await clientOf(server.fetch).downloadHead("acc", "b1", "a.txt", "x/y", 1024);
+    expect(head.length).toBe(10);
+  });
+
+  it("fails on an error", async () => {
+    const fetch = (async (input: string) =>
+      input.endsWith("/jmap/session")
+        ? Response.json(SESSION)
+        : new Response("weg", { status: 404 })) as typeof globalThis.fetch;
+    await expect(clientOf(fetch).downloadHead("acc", "b1", "a", "x/y", 1024)).rejects.toThrow();
+  });
+});
