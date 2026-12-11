@@ -51,7 +51,7 @@ const sourceOf = (bytes: Uint8Array): Source => ({
   view: new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength),
 });
 
-/** Where `size` bytes from `at` end; throws when that is past the end of the bytes. */
+/** Wo `size` Bytes ab `at` enden; wirft, wenn das hinter dem Ende der Bytes liegt. */
 const endOf = ({ bytes }: Source, at: number, size: number) => {
   if (size < 0 || at + size > bytes.length) throw new RangeError("TNEF ends early");
   return at + size;
@@ -63,11 +63,16 @@ const slice = (source: Source, at: number, size: number) =>
   source.bytes.subarray(at, endOf(source, at, size));
 
 /**
- * Ein Fold braucht etwas, worüber er läuft: ein Byte je Schritt, für Schleifen, deren Länge erst
- * beim Lesen feststeht. Die Zahl ist immer durch die Länge der Daten begrenzt, nie nur durch
- * eine Angabe darin.
+ * Wendet `step` genau `count` Mal nacheinander auf den Stand an, für Schleifen, deren Länge erst
+ * beim Lesen feststeht. Halbiert statt einzeln zu zählen: so reicht die Rekursion nur
+ * log2(count) tief, und keine Folge dieser Länge wird angelegt. `count` ist immer durch die
+ * Länge der Daten begrenzt, nie nur durch eine Angabe darin.
  */
-const steps = (count: number) => new Uint8Array(count);
+const repeat = <T>(count: number, start: T, step: (state: T) => T): T => {
+  if (count <= 1) return count === 1 ? step(start) : start;
+  const half = Math.floor(count / 2);
+  return repeat(count - half, repeat(half, start, step), step);
+};
 
 const WINDOWS_1252 = 1252;
 /** Code pages the Encoding Standard knows under another name than windows-<number>. */
@@ -108,7 +113,10 @@ const MIN_VALUE = 4;
 const fits = (source: Source, at: number, count: number, size: number) =>
   endOf(source, at, count * size);
 
-/** Where a named property's name ends: its GUID, then a number or a name of padded length. */
+/**
+ * Wo der Name einer benannten Eigenschaft endet: ihre GUID, dann eine Zahl oder ein Name, dessen
+ * Länge auf vier Bytes aufgefüllt ist.
+ */
 const afterName = (source: Source, at: number) =>
   u32(source, at + 16) === 0
     ? endOf(source, at + 20, 4)
@@ -126,17 +134,14 @@ const fixedValues = (source: Source, at: number, times: number, type: number): V
   return { values, next };
 };
 
-/** Each value with its size before it, padded to four bytes. */
+/** Jeder Wert mit seiner Größe davor, auf vier Bytes aufgefüllt. */
 const variableValues = (source: Source, at: number, times: number): Values => {
   fits(source, at, times, MIN_VALUE);
-  return steps(times).reduce<Values>(
-    ({ values, next }) => {
-      const size = u32(source, next);
-      values.push(slice(source, next + 4, size));
-      return { values, next: endOf(source, next + 4, padded(size)) };
-    },
-    { values: [], next: at },
-  );
+  return repeat<Values>(times, { values: [], next: at }, ({ values, next }) => {
+    const size = u32(source, next);
+    values.push(slice(source, next + 4, size));
+    return { values, next: endOf(source, next + 4, padded(size)) };
+  });
 };
 
 const propertyAt = (source: Source, at: number): { property: Property; next: number } => {
@@ -158,13 +163,14 @@ const mapiProperties = (data: Uint8Array): Property[] => {
   const source = sourceOf(data);
   const count = u32(source, 0);
   fits(source, 4, count, MIN_PROPERTY);
-  return steps(count).reduce<{ at: number; properties: Property[] }>(
+  return repeat<{ at: number; properties: Property[] }>(
+    count,
+    { at: 4, properties: [] },
     ({ at, properties }) => {
       const { property, next } = propertyAt(source, at);
       properties.push(property);
       return { at: next, properties };
     },
-    { at: 4, properties: [] },
   ).properties;
 };
 
@@ -203,7 +209,7 @@ const withProperty = (found: Found, { id, type, values }: Property, ansi: TextDe
   return found;
 };
 
-/** The attachment after one more of its attributes. */
+/** Der Anhang nach einem weiteren seiner Attribute. */
 const withAttribute = (
   found: Found,
   attribute: number,
@@ -216,9 +222,9 @@ const withAttribute = (
   return mapiProperties(data).reduce((next, property) => withProperty(next, property, ansi), found);
 };
 
-/** Level, id, length, data and checksum of an attribute ([MS-OXTNEF] 2.1.3.2). */
+/** Ebene, Id, Länge, Daten und Prüfsumme eines Attributs ([MS-OXTNEF] 2.1.3.2). */
 const ATTRIBUTE_FRAME = 11;
-/** The signature and the legacy key before the first attribute. */
+/** Die Signatur und der Legacy-Schlüssel vor dem ersten Attribut. */
 const HEADER = 6;
 
 /**
@@ -233,7 +239,7 @@ const scanned = (source: Source, scan: Scan): Scan => {
   const level = u8(source, at);
   const attribute = u32(source, at + 1);
   const data = slice(source, at + 9, u32(source, at + 5));
-  const next = endOf(source, at + 9 + data.length, 2); // the checksum
+  const next = endOf(source, at + 9 + data.length, 2); // die Prüfsumme
   const ansi = attribute === ATT_OEM_CODEPAGE ? decoderFor(u32(sourceOf(data), 0)) : scan.ansi;
   if (level !== LEVEL_ATTACHMENT) return { ...scan, at: next, ansi };
   if (attribute === ATT_ATTACH_REND_DATA) {
@@ -252,7 +258,7 @@ export const tnefFiles = (bytes: Uint8Array): TnefFile[] | null => {
   try {
     const source = sourceOf(bytes);
     if (u32(source, 0) !== SIGNATURE) return null;
-    u16(source, 4); // the legacy key
+    u16(source, 4); // der Legacy-Schlüssel
     const start: Scan = {
       at: HEADER,
       ansi: decoderFor(WINDOWS_1252),
@@ -260,9 +266,11 @@ export const tnefFiles = (bytes: Uint8Array): TnefFile[] | null => {
       current: undefined,
     };
     // Kein Attribut ist kürzer als sein Rahmen; ein Schritt mehr trifft auf einen abgebrochenen.
-    const { finished, current } = steps(
+    const { finished, current } = repeat(
       Math.floor(bytes.length / ATTRIBUTE_FRAME) + 1,
-    ).reduce<Scan>((scan) => scanned(source, scan), start);
+      start,
+      (scan) => scanned(source, scan),
+    );
     return finished
       .concat(current ?? [])
       .map(fileOf)
