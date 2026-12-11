@@ -10,7 +10,7 @@
 import type { EmailAddress } from "@/model/jmap";
 import { type Colleague, impersonatedColleague } from "./colleague-name";
 import { asciiDomain } from "./external-hint";
-import { lookalikeOf, registeredDomain, withinAny } from "./lookalike";
+import { lookalikeOf, withinAny } from "./lookalike";
 
 export type MethodResult = {
   /** "pass", "fail", "softfail", "neutral", "none", "temperror", "permerror", … */
@@ -165,8 +165,9 @@ export const trustedFor = (
 
 /**
  * Die Domain, die man aus einer Warnung „Ähnliche Domain“ als vertrauenswürdig eintragen kann: die
- * registrierte des Absenders, wenn die Warnung ihm gilt und er bestätigt ist (sonst hülfe der
- * Eintrag nicht, `trustedFor`); sonst undefined.
+ * genaue des Absenders (nicht die registrierte, so entschieden in #475; eine weitere Subdomain trägt
+ * man eigens ein), wenn die Warnung ihm gilt und er bestätigt ist (sonst hülfe der Eintrag nicht,
+ * `trustedFor`); sonst undefined.
  */
 export const trustableDomain = (
   check: SenderCheck | undefined,
@@ -175,7 +176,7 @@ export const trustableDomain = (
 ): string | undefined => {
   const domain = domainOf(from?.email);
   if (!check || !domain || !confirmedFor(check, domain)) return undefined;
-  return asciiDomain(domain) === warning.domain ? registeredDomain(asciiDomain(domain)) : undefined;
+  return asciiDomain(domain) === warning.domain ? warning.domain : undefined;
 };
 
 export type SenderWarning =

@@ -566,7 +566,7 @@ with its own API key and allows only what the company admin needs.
   `GET /api/company/external-hint` may be read by every signed-in user – the app needs your own domains for it
   (`x:Domain`, read with Kontext's Stalwart key) –, changed only by the company admin: `PUT` for the switch and
   the partners, `PUT …/trusted` for the whole list of trusted domains, `POST …/trusted` for one more from the
-  warning in the reading pane. Whether an address is
+  warning in the reading pane (exactly the sender's domain, `trustableDomain` in `src/lib/sender-check.ts`). Whether an address is
   outside is decided by the app itself (`src/lib/external-hint.ts`: domain including
   subdomains); the confirmation before sending follows “Forgot the attachment?”, for events only for
   attendees who were not invited before.

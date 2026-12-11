@@ -351,8 +351,8 @@ IMAP and SMTP.
   [company administration](company.md#mitarbeiter-und-postfacher) count even while the hint “External” is off.
   A false alarm (a real customer at `schmitt.de` beside your `schmidt.de`): if the warning is about the sender's
   domain and the sender is verified, company
-  admins choose **Mark as trusted** under the warning (it enters the registered domain, `schmitt.de` for
-  `mail.schmitt.de`), everyone else **Report false alarm**, which sends the mail to the address for **Report as
+  admins choose **Mark as trusted** under the warning (it enters exactly the sender's domain, `mail.schmitt.de`
+  rather than `schmitt.de`; another subdomain is entered on its own if needed), everyone else **Report false alarm**, which sends the mail to the address for **Report as
   phishing** (below; without one, the button is missing). Nobody can hide the warning just for themselves. A trusted
   domain then gets no red mark, only “External” while that hint is on, and only while its sender is verified;
   “Show details” says it is marked as trusted. [More](architecture.md#prufung-des-absenders)

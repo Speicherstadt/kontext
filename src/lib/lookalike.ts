@@ -209,7 +209,3 @@ export const lookalikeOf = (
   if (!registered(foreign) || own.some(sameOwner) || withinAny(foreign, trusted)) return undefined;
   return own.find((other) => resembles(foreign, other));
 };
-
-/** Die Domain, unter der eine Domain registriert ist („mail.firma.de“: „firma.de“). */
-export const registeredDomain = (domain: string): string =>
-  registered(normalDomain(domain))?.domain ?? normalDomain(domain);

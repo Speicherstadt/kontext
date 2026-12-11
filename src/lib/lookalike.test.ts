@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lookalikeOf, registeredDomain, skeleton, unicodeDomain } from "./lookalike";
+import { lookalikeOf, skeleton, unicodeDomain } from "./lookalike";
 
 const OWN = "weber-haustechnik.test";
 const PARTNER = "keller-elektro.de";
@@ -187,13 +187,5 @@ describe("lookalikeOf", () => {
     expect(lookalikeOf("", SHIELDED)).toBeUndefined();
     expect(lookalikeOf("localhost", SHIELDED)).toBeUndefined();
     expect(lookalikeOf("weber-haustechnlk.test", [])).toBeUndefined();
-  });
-});
-
-describe("registeredDomain", () => {
-  it("is the name with its ending, one level deeper under a second level", () => {
-    expect(registeredDomain("news.weber-shandwick.com")).toBe("weber-shandwick.com");
-    expect(registeredDomain("Mail.Firma.co.uk.")).toBe("firma.co.uk");
-    expect(registeredDomain("firma.de")).toBe("firma.de");
   });
 });
