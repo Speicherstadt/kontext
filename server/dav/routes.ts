@@ -110,6 +110,20 @@ const todoFields = (todo: IncomingTodo) => ({
   priority: todo.priority,
 });
 
+/** The task as it is stored in the end: done in the client, a repeating one comes again here as in Kontext. */
+const repeated = async (
+  store: TaskStore,
+  today: string,
+  task: Task | null,
+  before: Task,
+  me: string,
+): Promise<Task | null> => {
+  if (!(task && task.status === "done" && before.status !== "done" && task.repeat)) return task;
+  const next = nextOccurrence(task, today);
+  if (next) await store.create(next, task.createdBy);
+  return store.update(task.id, { repeat: null }, me);
+};
+
 export const createDavRoutes = ({
   auth,
   store,
@@ -327,14 +341,6 @@ export const createDavRoutes = ({
     });
   });
 
-  /** The task as it is stored in the end: done in the client, a repeating one comes again here as in Kontext. */
-  const repeated = async (task: Task | null, before: Task, me: string): Promise<Task | null> => {
-    if (!(task && task.status === "done" && before.status !== "done" && task.repeat)) return task;
-    const next = nextOccurrence(task, companyDay(now()));
-    if (next) await store.create(next, task.createdBy);
-    return store.update(task.id, { repeat: null }, me);
-  };
-
   app.put("/tasks/:board/:file", async (c) => {
     const user = c.get("user");
     const at = await located(user, c.req.param("board"), c.req.param("file"));
@@ -373,7 +379,7 @@ export const createDavRoutes = ({
       status: statusFor(todo.state, found.task.status, columns),
     };
     const updated = await store.update(found.task.id, patch, user.me);
-    const task = await repeated(updated, found.task, user.me);
+    const task = await repeated(store, companyDay(now()), updated, found.task, user.me);
     changed(at.board.accountId);
     return c.body(null, 204, { etag: etag(task!) });
   });
