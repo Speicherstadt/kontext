@@ -5,26 +5,31 @@
  */
 
 import { foldInTurn } from "../in-turn";
+import { addBySize } from "./batch";
 import { imapCategories } from "./categories";
 import { keywordsOf } from "./imap-folders";
 import { type ImapSource, MAX_MAIL_BYTES, type MailHead } from "./imap-source";
-import { type Importer, INLINE_LIMIT, type MailToImport } from "./importer";
+import type { Importer, MailToImport } from "./importer";
 import type { FolderState, SyncCounts } from "./syncs";
 
 const HEADS_PAGE = 200;
-const BATCH = 25;
 
-/** Mails of one page split into batches of at most 25 mails or 6 MB. */
-export const batchesOf = (heads: MailHead[]): MailHead[][] =>
-  heads.reduce<{ batches: MailHead[][]; bytes: number }>(
-    ({ batches, bytes }, head) => {
-      const current = batches.at(-1);
-      return !current || current.length >= BATCH || bytes + head.size > INLINE_LIMIT
-        ? { batches: [...batches, [head]], bytes: head.size }
-        : { batches: [...batches.slice(0, -1), [...current, head]], bytes: bytes + head.size };
-    },
-    { batches: [], bytes: 0 },
-  ).batches;
+const addHead = addBySize<MailHead>((head) => head.size);
+
+/**
+ * Die Mails einer Seite in Stapeln zu höchstens 25 Mails oder 6 MB, nach der Größe, die der
+ * Server nennt (die Regel steht in batch.ts). Die Stapel sammeln sich in einer lokalen Liste,
+ * statt je Mail kopiert zu werden.
+ */
+export const batchesOf = (heads: MailHead[]): MailHead[][] => {
+  const batches: MailHead[][] = [];
+  const left = heads.reduce<MailHead[]>((waiting, head) => {
+    const next = addHead(waiting, head);
+    batches.push(...next.send.filter((batch) => batch.length > 0));
+    return next.waiting;
+  }, []);
+  return left.length > 0 ? [...batches, left] : batches;
+};
 
 export type FolderSync = {
   importer: Importer;
@@ -42,7 +47,7 @@ export type FolderSync = {
   keywordsFor?: (head: MailHead) => Record<string, true>;
 };
 
-/** What is new in the folder since the last run. */
+/** Was seit dem letzten Lauf im Ordner neu ist. */
 const listNew = async (source: ImapSource, path: string, previous: FolderState | undefined) => {
   const listed = await source.newUids(path, previous?.lastUid ?? 0);
   // A new UIDVALIDITY means the folder was rebuilt: start over (duplicates are skipped).
@@ -51,7 +56,7 @@ const listNew = async (source: ImapSource, path: string, previous: FolderState |
 
 type Taking = Required<Omit<FolderSync, "previous" | "save">>;
 
-/** Imports one batch of mails the account does not have yet. */
+/** Importiert einen Stapel Mails, die das Konto noch nicht hat. */
 const importBatch = async (
   { importer, source, accountId, path, mailboxId, known, counts, keywordsFor }: Taking,
   batch: MailHead[],
@@ -86,7 +91,7 @@ const importBatch = async (
   });
 };
 
-/** One page of heads: known mails only get the folder, new ones are imported. */
+/** Eine Seite Kopfdaten: bekannte Mails bekommen nur den Ordner, neue werden importiert. */
 const takePage = async (taking: Taking, heads: MailHead[]) => {
   const { importer, accountId, mailboxId, known, counts } = taking;
   const fresh = heads.filter((head) => !head.messageId || !known.has(head.messageId));
@@ -112,14 +117,16 @@ export const syncFolder = async ({
   const { source, path } = rest;
   const listed = await listNew(source, path, previous);
   const after = previous?.uidValidity === listed.uidValidity ? (previous.lastUid ?? 0) : 0;
-  const pages = Array.from({ length: Math.ceil(listed.uids.length / HEADS_PAGE) }, (_, page) =>
-    listed.uids.slice(page * HEADS_PAGE, (page + 1) * HEADS_PAGE),
+  // Nur die Anfänge der Seiten stehen bereit; ihre UIDs schneidet erst der Schritt heraus.
+  const starts = Array.from(
+    { length: Math.ceil(listed.uids.length / HEADS_PAGE) },
+    (_, page) => page * HEADS_PAGE,
   );
-  return foldInTurn<number[], FolderState>(
-    pages,
+  return foldInTurn<number, FolderState>(
+    starts,
     { uidValidity: listed.uidValidity, lastUid: after },
-    async (_state, uids) => {
-      const heads = await source.heads(path, uids);
+    async (_state, start) => {
+      const heads = await source.heads(path, listed.uids.slice(start, start + HEADS_PAGE));
       await takePage({ ...rest, keywordsFor }, heads);
       const state = { uidValidity: listed.uidValidity, lastUid: heads.at(-1)?.uid ?? after };
       await save(state);
