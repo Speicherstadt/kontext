@@ -26,6 +26,7 @@ import { buildingSitePng } from "./picture";
 import { printed, recordPrints } from "./printed";
 import { deliverRiskyMail, RISKY_EXE } from "./risky-mail";
 import { desktopContext, mailShown, phoneContext, shot, today } from "./screenshot-tools";
+import { seedDay } from "./seed-day";
 import { en, enMatch } from "./ui-text";
 
 /**
@@ -56,9 +57,10 @@ test.describe("Screenshots @screenshots", () => {
     await mailShown(page);
     await shot(page, "shared-mailbox");
 
-    await page.goto("/calendar");
+    const seeded = await seedDay();
+    await page.goto(`/calendar?date=${seeded}`);
     await expect(
-      page.locator(`[data-day="${today()}"]`).getByText("Baubesprechung Hoffmann"),
+      page.locator(`[data-day="${seeded}"]`).getByText("Baubesprechung Hoffmann"),
     ).toBeVisible();
     await shot(page, "calendar");
 
@@ -78,9 +80,10 @@ test.describe("Screenshots @screenshots", () => {
       .click();
     await mailShown(page);
     await shot(page, "mail-dark");
-    await page.goto("/calendar");
+    const seeded = await seedDay();
+    await page.goto(`/calendar?date=${seeded}`);
     await expect(
-      page.locator(`[data-day="${today()}"]`).getByText("Baubesprechung Hoffmann"),
+      page.locator(`[data-day="${seeded}"]`).getByText("Baubesprechung Hoffmann"),
     ).toBeVisible();
     await shot(page, "calendar-dark");
     await context.close();
@@ -711,8 +714,9 @@ test.describe("Screenshots @screenshots", () => {
   test("Termin duplizieren", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await login(page);
-    await page.goto(`/calendar?date=${today()}`);
-    await page.locator(`[data-day="${today()}"]`).getByText("Baubesprechung Hoffmann").click();
+    const seeded = await seedDay();
+    await page.goto(`/calendar?date=${seeded}`);
+    await page.locator(`[data-day="${seeded}"]`).getByText("Baubesprechung Hoffmann").click();
     const dialog = page.getByRole("dialog");
     await dialog.getByRole("button", { name: en("calendar_duplicate") }).click();
     await expect(dialog.getByLabel(en("calendar_event_title"))).toHaveValue(
@@ -832,9 +836,10 @@ test.describe("Screenshots @screenshots", () => {
   test("Kalender gedruckt", async ({ page, browser }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await login(page);
-    await page.goto(`/calendar?view=week&date=${today()}`);
+    const seeded = await seedDay();
+    await page.goto(`/calendar?view=week&date=${seeded}`);
     await expect(
-      page.locator(`[data-day="${today()}"]`).getByText("Baubesprechung Hoffmann"),
+      page.locator(`[data-day="${seeded}"]`).getByText("Baubesprechung Hoffmann"),
     ).toBeVisible();
     await recordPrints(page);
     await page.getByRole("button", { name: en("calendar_print") }).click();
@@ -858,7 +863,7 @@ test.describe("Screenshots @screenshots", () => {
     await page.getByText("Angebot Wartungsvertrag 2027").click();
     await mailShown(page);
     await shot(page, "phone-read");
-    await page.goto("/calendar");
+    await page.goto(`/calendar?date=${await seedDay()}`);
     await expect(page.getByText("Baubesprechung Hoffmann")).toBeVisible();
     await shot(page, "phone-calendar");
     await context.close();
