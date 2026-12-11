@@ -1055,7 +1055,8 @@ new Kontext version, not before: Stalwart 1.2.4 moves the company logo (Enterpri
 On its first start, Stalwart 1.2.4 moves an existing logo by itself. It also deletes your own HTML
 templates for its calendar mails, which it no longer supports; the mails then use Stalwart's
 built-in templates with the logo, and Company admin no longer offers templates. A logo is now PNG,
-JPEG, WebP or SVG up to 256 KB (before 1 MB, also GIF and ICO); a logo already stored stays as it is.
+JPEG, WebP or SVG up to 256 KB (before 1 MB, also GIF and ICO). A logo already stored stays, but
+Stalwart no longer shows an ICO logo in its mails: upload it again as PNG.
 
 Stalwart's changelog also asks for its own web interface (*WebUI*) 2.2.0, which shows the new
 branding settings. Kontext does not need it. Stalwart fetches new versions of it by itself

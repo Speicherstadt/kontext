@@ -12,7 +12,8 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   (installation guide, "Stalwart 1.2.1" to "Stalwart 1.2.4"). This release needs Stalwart 1.2.4:
   - Company logo (Enterprise) in Stalwart's new `x:Branding` instead of `x:Enterprise`, with the
     new rights `sysBrandingGet` and `sysBrandingUpdate`; Stalwart moves an existing logo on its
-    first start. A logo is now PNG, JPEG, WebP or SVG up to 256 KB, as Stalwart 1.2.4 checks it.
+    first start. A logo is now PNG, JPEG, WebP or SVG up to 256 KB, as Stalwart 1.2.4 checks it;
+    an ICO logo no longer shows in Stalwart's mails and has to be uploaded again as PNG.
     On servers upgraded from before 1.2.4, run Stalwart once with
     `STALWART_UPDATE_ROLE_PERMISSIONS=true` before the setup command.
   - The templates for Stalwart's calendar mails are gone from Company admin (the entry is now
