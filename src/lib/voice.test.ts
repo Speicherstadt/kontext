@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { formatDuration, keepLatest, liveLevel, recordingType, voiceFile, waveform } from "./voice";
 
 describe("voice messages", () => {
@@ -30,14 +30,39 @@ describe("voice messages", () => {
     expect(waveform([0.5], 3)).toEqual([1, 0.08, 0.08]);
   });
 
-  it("draw the waveform of a long message without holding up the page", () => {
-    // Fünf Minuten, wie voice-message.tsx sie mit 44,1 kHz dekodiert: 13,2 Millionen Proben. Die
-    // Schleife von main braucht dafür um 50 ms; das Bild entsteht im Hauptthread.
+  it("draw the waveform of a long message from the samples in place, without a copy per bar", () => {
+    // Fünf Minuten, wie voice-message.tsx sie mit 44,1 kHz dekodiert: 13,2 Millionen Proben, und
+    // das Bild entsteht im Hauptthread. Eine Kopie je Balken (Array.from) kostete dort ein
+    // Vielfaches der Schleife von main. Belegt ohne Wanduhr, die in der CI schwankt: Während des
+    // Zeichnens entsteht keine Folge so lang wie eine Strecke, weder Array noch Typed Array.
     const samples = new Float32Array(44_100 * 60 * 5).map((_, index) => Math.sin(index / 7));
-    const start = performance.now();
-    const bars = waveform(samples, 48);
-    expect(performance.now() - start).toBeLessThan(500);
+    const typedArray = Object.getPrototypeOf(Float32Array);
+    const copies = [
+      vi.spyOn(Array, "from"),
+      vi.spyOn(Array.prototype, "slice"),
+      vi.spyOn(Array.prototype, "map"),
+      vi.spyOn(typedArray, "from"),
+      vi.spyOn(typedArray.prototype, "slice"),
+      vi.spyOn(typedArray.prototype, "map"),
+      vi.spyOn(typedArray.prototype, "filter"),
+    ];
+    // Die Länge jeder Folge, die eine dieser Funktionen anlegt, vor mockRestore gesammelt (das
+    // leert die Aufzeichnung) und ohne die belauschten Funktionen selbst.
+    const lengths: number[] = [];
+    let bars: number[] = [];
+    try {
+      bars = waveform(samples, 48);
+    } finally {
+      for (const spy of copies) {
+        for (const { value } of spy.mock.results) {
+          lengths.push((value as { length?: number } | undefined)?.length ?? 0);
+        }
+        spy.mockRestore();
+      }
+    }
+    expect(Math.max(0, ...lengths)).toBeLessThan(samples.length / 48);
     expect(bars).toHaveLength(48);
+    expect(bars.every((bar) => bar > 0.99)).toBe(true);
   });
 
   it("show the microphone's level while recording, silence as a dot", () => {
