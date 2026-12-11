@@ -3,6 +3,7 @@
  * https://learn.microsoft.com/entra/identity-platform/v2-oauth2-client-creds-grant-flow), paged
  * GETs (@odata.nextLink) and waiting when Graph throttles (429 with Retry-After).
  */
+import { pagesInTurn } from "../../in-turn";
 
 export type M365Credentials = { tenantId: string; clientId: string; clientSecret: string };
 export type GraphUrls = { login: string; graph: string };
@@ -16,6 +17,8 @@ export const MICROSOFT: GraphUrls = {
 export const GERMAN_TIME = 'outlook.timezone="W. Europe Standard Time"';
 
 type Page<T> = { value: T[]; "@odata.nextLink"?: string; "@odata.deltaLink"?: string };
+
+const MAX_RETRIES = 5;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -56,27 +59,26 @@ export const createGraph = (
     return { ok: true };
   };
 
-  const send = async (url: string, prefer?: string): Promise<Response> => {
-    for (let attempt = 0; ; attempt++) {
-      if (!token || token.until < Date.now()) {
-        const authorized = await authorize();
-        if (!authorized.ok) throw new Error(`Microsoft-Anmeldung: ${authorized.error}`);
-      }
-      const response = await fetchFn(url.startsWith("http") ? url : `${urls.graph}${url}`, {
-        headers: { authorization: `Bearer ${token!.value}`, ...(prefer ? { prefer } : {}) },
-      });
-      // Graph throttles busy tenants; it says how long to wait (at most a few minutes here).
-      if ((response.status === 429 || response.status === 503) && attempt < 5) {
-        const wait = Number(response.headers.get("retry-after") ?? "10");
-        await sleep(Math.min(wait, 300) * 1000);
-        continue;
-      }
-      if (!response.ok) {
-        const body = (await response.json().catch(() => ({}))) as { error?: { message?: string } };
-        throw new Error(`Microsoft Graph ${response.status}: ${body.error?.message ?? url}`);
-      }
-      return response;
+  /** One GET; `attempt` counts the tries before it, of which there are at most five. */
+  const send = async (url: string, prefer?: string, attempt = 0): Promise<Response> => {
+    if (!token || token.until < Date.now()) {
+      const authorized = await authorize();
+      if (!authorized.ok) throw new Error(`Microsoft-Anmeldung: ${authorized.error}`);
     }
+    const response = await fetchFn(url.startsWith("http") ? url : `${urls.graph}${url}`, {
+      headers: { authorization: `Bearer ${token!.value}`, ...(prefer ? { prefer } : {}) },
+    });
+    // Graph throttles busy tenants; it says how long to wait (at most a few minutes here).
+    if ((response.status === 429 || response.status === 503) && attempt < MAX_RETRIES) {
+      const wait = Number(response.headers.get("retry-after") ?? "10");
+      await sleep(Math.min(wait, 300) * 1000);
+      return send(url, prefer, attempt + 1);
+    }
+    if (!response.ok) {
+      const body = (await response.json().catch(() => ({}))) as { error?: { message?: string } };
+      throw new Error(`Microsoft Graph ${response.status}: ${body.error?.message ?? url}`);
+    }
+    return response;
   };
 
   const get = async <T>(url: string, prefer?: string): Promise<T> =>
@@ -84,16 +86,19 @@ export const createGraph = (
 
   /** All pages of a list; for a delta query also the link for the next run. */
   const all = async <T>(url: string, prefer?: string) => {
-    const items: T[] = [];
-    let next: string | undefined = url;
-    let deltaLink: string | undefined;
-    while (next) {
-      const page: Page<T> = await get<Page<T>>(next, prefer);
-      items.push(...page.value);
-      next = page["@odata.nextLink"];
-      deltaLink = page["@odata.deltaLink"] ?? deltaLink;
-    }
-    return { items, deltaLink };
+    const read = async (link: string) => {
+      const page = await get<Page<T>>(link, prefer);
+      return {
+        page: { items: [...page.value], deltaLink: page["@odata.deltaLink"] },
+        next: page["@odata.nextLink"] || undefined,
+      };
+    };
+    const pages = url ? await pagesInTurn(read, url) : [];
+    return {
+      items: pages.flatMap((page) => page.items),
+      // The last link a page named: Graph gives it on the last page of a delta query.
+      deltaLink: pages.findLast((page) => page.deltaLink != null)?.deltaLink,
+    };
   };
 
   /** The raw message (MIME), for Email/import. */
