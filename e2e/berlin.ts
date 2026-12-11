@@ -1,8 +1,8 @@
 /**
  * Tage und Uhrzeiten in Berlin, der Zeitzone der Testdaten und des Browsers (playwright.config.ts);
  * der Runner läuft in UTC. Jede Spec rechnet ihre Berliner Tage hier, damit Mitternacht,
- * Jahreswechsel und Zeitumstellung an einer Stelle richtig sind (#452, #503). Ohne Imports aus
- * helpers.ts, damit helpers.ts und seed-day.ts sie nutzen können.
+ * Jahreswechsel und Zeitumstellung an einer Stelle richtig sind (#452, #503). Ohne Imports, damit
+ * jede Datei in e2e/ sie nutzen kann, auch helpers.ts, ohne Importzyklus.
  */
 
 const DAY = 86_400_000;

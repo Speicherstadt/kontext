@@ -10,7 +10,7 @@ import {
   unique,
 } from "./helpers";
 
-// Invitations go out only for events to come: the tests plan for tomorrow, `berlinDay(1)`.
+// Einladungen gehen nur für kommende Termine raus; die Tests planen für morgen, `berlinDay(1)`.
 
 const CUSTOMER = "markus.hoffmann@hoffmann-bau.test";
 

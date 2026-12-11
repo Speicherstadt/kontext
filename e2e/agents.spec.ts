@@ -139,8 +139,8 @@ test.describe("KI-Agenten (MCP)", () => {
     await login(page);
     const key = await createKey(page, unique("Claude plant"), true);
 
-    // Someone outside the company is refused, and nothing is written. Tomorrow, because
-    // invitations go out only for events to come.
+    // Jemand außerhalb der Firma wird abgelehnt, und nichts wird geschrieben. Morgen, weil
+    // Einladungen nur für kommende Termine rausgehen.
     const refused = await callTool(page, key, "create_event", {
       title,
       start: `${berlinDay(1)} 10:00`,

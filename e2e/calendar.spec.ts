@@ -81,7 +81,8 @@ const details = ({ title, duration, description, locations, participants }: Stor
     .sort(),
 });
 
-// Invitations are only sent for future events, so those tests plan for tomorrow, `berlinDay(1)`.
+// Einladungen gehen nur für kommende Termine raus; Tests mit Einladungen planen für morgen,
+// `berlinDay(1)`.
 
 test.describe("Kalender", () => {
   test("zeigt die Woche mit den Terminen", async ({ page }) => {
