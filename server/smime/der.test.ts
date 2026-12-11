@@ -169,6 +169,11 @@ describe("OBJECT IDENTIFIER (X.690 §8.19)", () => {
     expect(encodeOid("1.2.4294967296")).toEqual(
       bytes(TAG.OID, 0x06, 0x2a, 0x90, 0x80, 0x80, 0x80, 0x00),
     );
+    // Die größte ganze Zahl, die JavaScript genau hält: 2^53 - 1 sind 53 Einsen, zur Basis 128 also
+    // erst vier (0x0f), dann sieben Mal sieben; nur das letzte Oktett ohne das hohe Bit.
+    expect(encodeOid("1.2.9007199254740991")).toEqual(
+      bytes(TAG.OID, 0x09, 0x2a, 0x8f, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x7f),
+    );
   });
 });
 
