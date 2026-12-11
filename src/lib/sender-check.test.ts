@@ -295,6 +295,14 @@ describe("senderWarnings", () => {
     ).toEqual([{ kind: "replyTo", replyTo: "konto@andere.co.uk", from: "info@keller.co.uk" }]);
   });
 
+  it("does not warn about a Reply-To to the sender's own domain, also when it is no domain", () => {
+    const args = { check: parseSenderCheck([allPass]), shielded, colleagues, companyDomains };
+    for (const email of ["root@localhost", "a@[10.0.0.1]"])
+      expect(
+        senderWarnings({ ...args, from: from(email), replyTo: [from(email)], ownDomains }),
+      ).toEqual([]);
+  });
+
   it("does not judge mail that did not come in from outside", () => {
     expect(
       senderWarnings({
