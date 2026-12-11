@@ -17,6 +17,8 @@ type Listeners = Set<(state: string) => void>;
 /** A push stream that stays open and sends a StateChange after every change. */
 const eventSource = (store: Store, listeners: Listeners, signal: AbortSignal | null) => {
   const encoder = new TextEncoder();
+  // Lebt so lange wie der Strom: `start` legt ihn mit dem Controller an, Abbruch und `cancel`
+  // nehmen genau ihn wieder aus `listeners`.
   let listener: ((state: string) => void) | null = null;
   const stream = new ReadableStream<Uint8Array>({
     start: (controller) => {
