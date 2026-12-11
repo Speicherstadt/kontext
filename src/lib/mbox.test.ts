@@ -209,3 +209,23 @@ describe("mboxEntry over flag headers the mail already carries", () => {
     expect(mail).toBe("Status: RO\nX-Status: A\nSubject: B\n\nStatus: im Text bleibt\n");
   });
 });
+
+describe("mboxEntry at the edges of the header", () => {
+  const receivedAt = new Date("2026-11-05T09:04:00Z");
+  const entry = (raw: string) =>
+    decoder.decode(
+      concatAll(mboxEntry(encoder.encode(raw), { sender: "", receivedAt, keywords: {} })),
+    );
+  const concatAll = (parts: Uint8Array[]) => Uint8Array.from(parts.flatMap((part) => [...part]));
+  // Ungelesen und nicht neu: die Status-Zeile, die mboxEntry selbst schreibt.
+  const FROM = "From MAILER-DAEMON Thu Nov  5 09:04:00 2026\nStatus: O\n";
+
+  it("has no header when the mail begins with a blank line: a Status line after it stays", () => {
+    expect(entry("\nStatus: RO\nText\n")).toBe(`${FROM}\nStatus: RO\nText\n\n`);
+  });
+
+  it("drops the lines that continue a flag field, after a tab as after a space", () => {
+    const raw = "X-Gmail-Labels: Posteingang,\n\tUnread\n Starred\nSubject: A\n\nText\n";
+    expect(entry(raw)).toBe(`${FROM}Subject: A\n\nText\n\n`);
+  });
+});

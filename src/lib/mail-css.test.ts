@@ -66,6 +66,13 @@ describe("cleanCss", () => {
       blocked: 1,
     });
   });
+  it("empties a remote string in a function inside a fetching one", () => {
+    expect(blocked(`a{b:image-set(calc("https://x.test/a.png") 1x)}`)).toEqual({
+      css: `a{b:image-set(calc("") 1x)}`,
+      blocked: 1,
+    });
+  });
+
   it("gives back unchanged text exactly as written", () => {
     const css = "a{b:c}\r\n\f\0d{e:'f\\\r\ng'}";
     expect(blocked(css).css).toBe(css);

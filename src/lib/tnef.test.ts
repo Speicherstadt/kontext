@@ -157,3 +157,22 @@ describe("isTnef", () => {
     expect(isTnef("application/pdf", "winmail.pdf")).toBe(false);
   });
 });
+
+describe("tnefFiles at the edges of a stream written by hand", () => {
+  it("is null when bytes too few for an attribute follow the last one", () => {
+    // Elf Bytes je Attribut ohne Daten: die drei danach sind ein abgebrochenes Attribut.
+    const dat = new Uint8Array([...stream(attribute(1, 0x00069006, [])), 1, 2, 3]);
+    expect(tnefFiles(dat)).toBeNull();
+  });
+
+  it("reads past a multi-valued property without values, whatever its type", () => {
+    // Typ 0x0063 kennt [MS-OXCDATA] 2.11.1 nicht; ohne Werte ist auch keine Größe nötig.
+    const empty = [...u16(0x1063), ...u16(0x1234), ...u32(0)];
+    const dat = stream(
+      REND_DATA,
+      attachData(2, "abc"),
+      properties(empty, stringProperty(LONG_NAME, "lang.txt\0")),
+    );
+    expect(names(dat)).toEqual(["lang.txt=abc"]);
+  });
+});
