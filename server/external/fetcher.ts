@@ -5,7 +5,7 @@
  * read, moved or deleted in Kontext stays in Kontext, the provider keeps its copy untouched.
  */
 import type { Sealer } from "../crypto";
-import { draftsApart, syncFolder } from "../migration/folder-sync";
+import { draftAwareKey, syncFolder } from "../migration/folder-sync";
 import { type MailHead, openImap } from "../migration/imap-source";
 import type { Importer } from "../migration/importer";
 import type { FolderState } from "../migration/syncs";
@@ -106,7 +106,7 @@ export const createFetcher = ({
         counts,
         previous,
         save: (state) => store.update(account.id, { state, counts }),
-        keyOf: draftsApart,
+        keyOf: draftAwareKey,
       });
       await store.update(account.id, { state, counts });
       return null;

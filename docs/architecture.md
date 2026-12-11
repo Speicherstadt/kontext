@@ -766,14 +766,14 @@ recipient. So the Kontext server does both:
   IMAP, read-only, with the same folder matching as the migration. Only what arrives after
   connecting is fetched – on request also the current inbox. The mails land via
   `Email/import` (server key) in the inbox or in a folder of their own named after the address;
-  duplicates drop out by Message-ID. Drafts are compared apart: a draft carries the Message-ID
-  of the mail later sent from it, so that mail comes in as a mail of its own instead of being
-  taken for the draft (a draft that is already there still drops out). The comparison is against the mails from one day before
+  duplicates drop out by Message-ID. The comparison is against the mails from one day before
   the oldest new one, not against the whole account (`Email/query` with `after`; a search by
   Message-ID would need Stalwart's header index, which is off by default). On the first run and
   when the provider has rebuilt the inbox (new `UIDVALIDITY`, all mails show up again), Kontext
-  compares against the whole account. Mails and push appear like any
-  other mail, also on the phone and in the mail client.
+  compares against the whole account. Drafts are matched separately: a draft carries the
+  Message-ID of the mail later sent from it, so that mail comes in as a mail of its own instead
+  of being taken for the draft (a draft that is already there still drops out). Mails and push
+  appear like any other mail, also on the phone and in the mail client.
 - **Kontext leads**: read status, moving and deleting stay in Kontext; nothing is changed or
   deleted at the provider. That removes the need for two-way sync; anyone who wants to go back
   takes everything with them from the provider.

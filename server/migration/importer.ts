@@ -38,9 +38,12 @@ export const INLINE_LIMIT = 6_000_000;
 const PAGE = 500;
 
 /**
- * Schlüssel für den Dublettenabgleich, wenn Entwürfe getrennt zählen: Ein Entwurf trägt die
- * Message-ID der Mail, die später daraus gesendet wird, ist aber eine andere Mail. Eine
- * Message-ID enthält kein Leerzeichen (RFC 5322 §3.6.4), der Schlüssel trifft also keine andere.
+ * Schlüssel für den Dublettenabgleich, wenn Entwürfe getrennt zählen: Ein Entwurf (`$draft`, das
+ * JMAP-Gegenstück zu IMAPs `\Draft`, RFC 8621 §10.4.1) trägt die Message-ID der Mail, die später
+ * daraus gesendet wird, ist aber eine andere Mail. In der Form aus RFC 5322 §3.6.4
+ * (`dot-atom-text`) hat eine Message-ID kein Leerzeichen; in der alten Form (§4.5.4) nur in
+ * Anführungszeichen, außerhalb ist es CFWS und gehört nicht zur ID. Kein Schlüssel einer anderen
+ * Mail beginnt also mit `$draft `.
  */
 export const draftKey = (messageId: string) => `$draft ${messageId}`;
 

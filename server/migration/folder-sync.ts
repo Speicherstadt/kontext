@@ -37,7 +37,7 @@ const byMessageId = (head: MailHead): string | null => head.messageId;
  * Entwürfe getrennt (zu `knownMessageIds` mit `draftsApart`): Eine gesendete Mail gilt nicht als
  * der Entwurf, aus dem sie stammt, ein Entwurf aber als derselbe Entwurf.
  */
-export const draftsApart = (head: MailHead): string | null =>
+export const draftAwareKey = (head: MailHead): string | null =>
   head.messageId && keywordsOf(head.flags).$draft ? draftKey(head.messageId) : head.messageId;
 
 export type FolderSync = {
