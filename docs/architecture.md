@@ -1856,13 +1856,26 @@ with `Range: bytes=0-1023`, which the server passes on to Stalwart
 and the stream is dropped after them. If they cannot be read, the declared type decides. A
 concrete type (`application/pdf` with a program inside) is not checked against the content.
 
-A ZIP file up to 25 MB is fetched and only its central directory is read
+A ZIP file up to 25 MB is fetched and only its central directory and
+the local file headers it points to are read
 (`src/lib/zip-listing.ts`, APPNOTE.TXT 4.3.12 and 4.3.16): every offset is checked against the file's
 length, the directory must end where the end record begins and its entries must fill it exactly, at most 10,000 entries, no ZIP64. Names are
 read as unpackers and Windows save them: up to a NUL byte, with dots and spaces at the end dropped,
 and an Info-ZIP Unicode Path (APPNOTE 4.6.9) counts as a name of its own. A name with direction
-controls is shown with them spelled out (`⟨U+202E⟩`). It is risky when an entry is encrypted (general purpose
-bit 0), risky by its name or another archive, or when the directory cannot be read. Larger ZIP
+controls is shown with them spelled out (`⟨U+202E⟩`). Each entry's local file header (APPNOTE 4.3.7), found
+through its “relative offset of local header” (4.4.16), is read as well, because unpackers that
+read the archive as a stream from the front, such as libarchive's streaming reader
+([libarchive-formats(5)](https://github.com/libarchive/libarchive/blob/v3.7.7/libarchive/libarchive-formats.5#L341-L351)),
+take the name from there: it must lie before the
+central directory, carry its signature and fit its name and extra field in, and all local headers
+together must fit before the directory, so entries that share one cannot have it read again and
+again; otherwise the archive is unreadable. Its name is read like the central one (up to a NUL byte, encoding by its own bit 11,
+a Unicode Path in its own extra field) and checked as well. If the local name differs from the
+central one, the archive is risky by itself (“Names in the archive contradict each other”); Python's
+`zipfile` refuses such an entry too
+([zipfile/\_\_init\_\_.py](https://github.com/python/cpython/blob/v3.13.1/Lib/zipfile/__init__.py#L1676-L1679)).
+It is risky when an entry is encrypted (general purpose bit 0), risky by its name or another
+archive, or when it cannot be read. Larger ZIP
 files and other archives are not opened.
 
 The attachments of encrypted and S/MIME-wrapped mails are decrypted or unwrapped in the browser and listed by

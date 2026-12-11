@@ -431,7 +431,7 @@ IMAP and SMTP.
   (characters that turn the text around), a PDF or text file whose declared type says otherwise, a
   document (`.pdf`, `.docx`, `.txt` …) sent as `application/octet-stream` or a similar generic type
   whose first bytes show a program, HTML or something other than its extension, or a ZIP file that
-  is encrypted, holds such a file or another archive, or cannot be read. ZIP files over 25 MB and
+  is encrypted, holds such a file or another archive, names a file differently in its directory and in the file's own header, or cannot be read. ZIP files over 25 MB and
   other archives (`.rar`, `.7z` …) are not opened and get no warning. Before the
   download Kontext asks once, with “Cancel” as the default; “Download all” asks once for all of
   them. Nothing is blocked: an installer from a supplier still arrives. Mails from colleagues get no
