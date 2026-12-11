@@ -57,7 +57,10 @@ const describeAuthority = (cert: X509Certificate, addedBy: string, createdAt: Da
 export type AuthorityStore = ReturnType<typeof createAuthorityStore>;
 
 export const createAuthorityStore = (db: Db) => {
+  // Lebt über die Aufrufe hinweg, je Store: die gelesene Liste, damit nicht jede Prüfung die
+  // Datenbank fragt; null heißt, sie muss neu gelesen werden.
   let certs: X509Certificate[] | null = null;
+  // Zählt die Änderungen, solange der Server läuft; routes.ts erkennt daran veraltete Antworten.
   let version = 0;
   const rows = () =>
     db.select().from(schema.smimeAuthorities).orderBy(desc(schema.smimeAuthorities.createdAt));
