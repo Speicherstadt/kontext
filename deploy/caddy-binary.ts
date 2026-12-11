@@ -32,7 +32,8 @@ const releaseTarget = (): string => {
   return `${os}_${arch}`;
 };
 
-const curl = (url: string, path: string) => execFileSync("curl", ["-fsSL", "-o", path, url]);
+const curl = (url: string, path: string) =>
+  execFileSync("curl", ["-fsSL", "--proto", "=https", "--proto-redir", "=https", "-o", path, url]);
 
 export const ensureCaddy = (): string => {
   const version = caddyVersion(readFileSync(join(repo, "deploy", "compose.yaml"), "utf8"));

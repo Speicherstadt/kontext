@@ -175,7 +175,7 @@ Traefik reaches Caddy in one of two ways:
 
 Stalwart's admin keeps port 8080 on `127.0.0.1` (or `TAILSCALE_IP`); if Traefik publishes its dashboard
 on 8080, move one of them.
-The mail ports and the ports for calls stay published as before.
+The mail ports and the ports for calls stay published.
 
 An example for Traefik's file provider (with Coolify, as a dynamic configuration in the *Proxy* tab;
 the names of the entry points and the certificate resolver as in your Traefik):
@@ -345,7 +345,7 @@ in the browser: Kontext then starts like an app and stays signed in.
 ### Calls { #anrufe }
 
 Calls and meetings in the chat run over LiveKit, which `compose.yaml` starts with the profile `calls`
-(`COMPOSE_PROFILES=calls` in `.env`; `.env.example` has `calls,documents`). This needs:
+(`calls` in `COMPOSE_PROFILES` in `.env`; `.env.example` has `https,calls,documents`). This needs:
 
 - `LIVEKIT_SECRET` in `.env`: at least 32 characters (`openssl rand -base64 48`). Kontext and
   LiveKit use the same one.
@@ -480,7 +480,7 @@ the system's.
 
 The “Documents” module is [Schreibzeug](https://github.com/Speicherstadt/schreibzeug), a separate
 service with its own data and versions. `compose.yaml` starts it with the profile `documents`
-(`COMPOSE_PROFILES=calls,documents` in `.env`, as in `.env.example`). This needs:
+(`documents` in `COMPOSE_PROFILES` in `.env`, as in `.env.example`). This needs:
 
 - an address of its own under the same domain, such as `dokumente.firma.de` (A record like Kontext),
   as `SCHREIBZEUG_URL=https://dokumente.firma.de` in `.env`. Caddy gets the certificate for it
