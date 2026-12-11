@@ -4,7 +4,7 @@
  * (task-detail.tsx) auch kann: abhaken oder wieder öffnen, Status, Priorität, Fälligkeit und
  * Löschen. Eine Auswahl gibt es bei Aufgaben nicht; das Menü wirkt immer auf die eine.
  */
-import { Check, RotateCcw, Trash2 } from "lucide-react";
+import { CalendarClock, Check, Columns3, Flag, RotateCcw, Trash2 } from "lucide-react";
 import type { ReactElement } from "react";
 import { ContextMenu } from "@/components/ui/context-menu";
 import {
@@ -51,7 +51,9 @@ const StatusSub = ({ task, save }: { task: Task; save: (patch: TaskPatch) => voi
   const columns = useColumns(boardKey(task));
   return (
     <MenuSub>
-      <MenuSubTrigger>{m.tasks_status()}</MenuSubTrigger>
+      <MenuSubTrigger>
+        <Columns3 size={16} /> {m.tasks_status()}
+      </MenuSubTrigger>
       <MenuSubContent aria-label={m.tasks_status()}>
         <MenuRadioGroup value={task.status} onValueChange={(status) => save({ status })}>
           {columns.map((column) => (
@@ -68,7 +70,9 @@ const StatusSub = ({ task, save }: { task: Task; save: (patch: TaskPatch) => voi
 /** Wie das Feld „Priorität“: zuerst ohne, dann von hoch nach niedrig. */
 const PrioritySub = ({ task, save }: { task: Task; save: (patch: TaskPatch) => void }) => (
   <MenuSub>
-    <MenuSubTrigger>{m.tasks_priority()}</MenuSubTrigger>
+    <MenuSubTrigger>
+      <Flag size={16} /> {m.tasks_priority()}
+    </MenuSubTrigger>
     <MenuSubContent aria-label={m.tasks_priority()}>
       <MenuRadioGroup
         value={task.priority ?? ""}
@@ -94,7 +98,9 @@ const DueSub = ({ task, save }: { task: Task; save: (patch: TaskPatch) => void }
     save(duePatch(task, day, day ? task.dueTime : null, new Date()));
   return (
     <MenuSub>
-      <MenuSubTrigger>{m.tasks_due()}</MenuSubTrigger>
+      <MenuSubTrigger>
+        <CalendarClock size={16} /> {m.tasks_due()}
+      </MenuSubTrigger>
       <MenuSubContent aria-label={m.tasks_due()}>
         {quickDays(dateKey(new Date())).map(({ label, day }) => (
           <MenuItem key={label} onSelect={() => due(day)}>
