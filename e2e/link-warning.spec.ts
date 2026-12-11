@@ -579,6 +579,58 @@ test.describe("Linkziel und täuschende Links", () => {
     }
   });
 
+  test("misst die Statuszeile neu, wenn das Mausrad den Link unter dem Zeiger verschiebt", async ({
+    page,
+  }) => {
+    // Der Zeiger bleibt auf dem hohen Link: Es kommt kein pointerover, nur `scroll` (#479).
+    const subject = unique("Ihre Unterlagen");
+    try {
+      const frame = await openMail(
+        page,
+        subject,
+        `${FILLER}<p><a href="https://portal.example/hoch" style="display:block;width:40%;height:200px">Hoher Link</a></p>${FILLER}`,
+      );
+      const pane = page.locator("article").filter({ has: page.locator("iframe") });
+      const tall = frame.getByRole("link", { name: "Hoher Link" });
+      const at = await tall.boundingBox();
+      const view = await pane.boundingBox();
+      if (!at || !view) throw new Error("not laid out");
+      // Die Unterkante des Links 80 px über dem Rand der Leseansicht: Die Zeile steht links.
+      await pane.evaluate(
+        (element, by) => element.scrollBy(0, by),
+        at.y + at.height - (view.y + view.height) + 80,
+      );
+      const link = await tall.boundingBox();
+      if (!link) throw new Error("not laid out");
+      await page.mouse.move(link.x + link.width / 2, link.y + link.height - 60);
+      const line = page.getByText("https://portal.example/hoch", { exact: true });
+      await expect(line).toBeVisible();
+      const before = await line.boundingBox();
+      if (!before) throw new Error("not laid out");
+      expect(overlap(before, link)).toBe(false);
+
+      // Das Rad schiebt den Link 70 px tiefer in die unterste Zeile; der Zeiger bleibt auf ihm.
+      await page.mouse.wheel(0, -70);
+      await expect
+        .poll(async () => (await tall.boundingBox())?.y ?? 0)
+        .toBeGreaterThan(link.y + 60);
+      await expect
+        .poll(async () => {
+          const shown = await line.boundingBox();
+          const now = await tall.boundingBox();
+          return shown && now ? overlap(shown, now) : null;
+        })
+        .toBe(false);
+      // Nach rechts ausgewichen, nicht verschwunden.
+      const after = await line.boundingBox();
+      const now = await tall.boundingBox();
+      if (!after || !now) throw new Error("not laid out");
+      expect(after.x).toBeGreaterThan(now.x + now.width);
+    } finally {
+      await removeMails("jonas", "jonas", [subject]);
+    }
+  });
+
   test("verdeckt den fokussierten Link auch am Handy mit Tastatur nicht @phone", async ({
     page,
   }) => {
