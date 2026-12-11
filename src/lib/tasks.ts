@@ -184,6 +184,19 @@ const dayFormat = new Intl.DateTimeFormat(LOCALE, {
   timeZone: "UTC",
 });
 
+/** Next Monday. */
+const nextWeek = (today: string) => {
+  const weekday = new Date(`${today}T12:00:00Z`).getUTCDay();
+  return addDays(today, (8 - weekday) % 7 || 7);
+};
+
+/** The days to pick a due date in one go: today, tomorrow, next Monday. */
+export const quickDays = (today: string): { label: string; day: string }[] => [
+  { label: m.tasks_quick_today(), day: today },
+  { label: m.tasks_quick_tomorrow(), day: addDays(today, 1) },
+  { label: m.tasks_quick_next_week(), day: nextWeek(today) },
+];
+
 /** "Heute", "Morgen, 14:00", "Fr., 30. Okt.". */
 export const dueLabel = (dueDate: string | null, dueTime: string | null, today: string): string => {
   if (!dueDate) return "";

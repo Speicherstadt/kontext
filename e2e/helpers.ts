@@ -411,6 +411,30 @@ export const longPress = async (target: Locator) => {
   await element.dispose();
 };
 
+/**
+ * A finger's long press as a phone ends it: after the press the system's menu (`contextmenu` from a
+ * finger), then the finger lifts. Resolves to whether the page took that menu (`preventDefault`),
+ * as where the press picks (use-long-press.ts); otherwise the system's stays.
+ */
+export const longPressMenu = (target: Locator): Promise<boolean> =>
+  target.evaluate(async (element) => {
+    const box = element.getBoundingClientRect();
+    const finger = {
+      pointerType: "touch",
+      isPrimary: true,
+      bubbles: true,
+      cancelable: true,
+      clientX: box.x + Math.min(20, box.width / 2),
+      clientY: box.y + Math.min(12, box.height / 2),
+    };
+    element.dispatchEvent(new PointerEvent("pointerdown", finger));
+    await new Promise((done) => setTimeout(done, 550));
+    const menu = new PointerEvent("contextmenu", finger);
+    element.dispatchEvent(menu);
+    element.dispatchEvent(new PointerEvent("pointerup", finger));
+    return menu.defaultPrevented;
+  });
+
 /** Saves a snippet in Einstellungen → Meine Textbausteine, as one would. */
 export const addSnippet = async (page: Page, title: string, body: string) => {
   await page.goto("/settings?section=snippets");

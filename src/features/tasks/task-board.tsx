@@ -2,7 +2,8 @@
  * One board – an account's own or a project: its columns (built-in or its own), cards in their
  * order. Cards are dragged between and within columns (the new place is set between its
  * neighbours); on a board by priority the order is given, and dragging only changes the column.
- * On a phone the columns scroll sideways and the status is changed in the task.
+ * On a phone the columns scroll sideways and the status is changed in the task. A right-click on a
+ * card opens its menu (task-menu.tsx), also to move it by keyboard.
  */
 
 import { Link } from "@tanstack/react-router";
@@ -28,6 +29,7 @@ import { m } from "@/paraglide/messages";
 import { PriorityMark } from "./priority-mark";
 import { type Board, useColumns, useSort, useTaskActions } from "./queries";
 import { ShowDone } from "./task-list";
+import { TaskContextMenu } from "./task-menu";
 import { dueTone } from "./task-row";
 
 const DOTS: Record<string, string> = {
@@ -248,32 +250,34 @@ export const TaskBoard = ({
                     {drag.drop?.status === status && drag.drop.index === index ? (
                       <DropMark />
                     ) : null}
-                    <Link
-                      to="/tasks"
-                      from="/tasks"
-                      search={(prev) => ({ ...prev, task: task.id })}
-                      draggable
-                      onDragStart={(event) => {
-                        event.dataTransfer.setData("text/plain", task.id);
-                        event.dataTransfer.effectAllowed = "move";
-                        drag.start(task.id);
-                      }}
-                      onDragEnd={drag.end}
-                      onDragOver={(event) => drag.overCard(event, status, index, cards.length)}
-                      className={cn(
-                        "flex flex-col gap-2 rounded-[10px] border border-border bg-bg p-3 text-fg no-underline shadow-sm hover:border-muted",
-                        task.id === openId && "ring-2 ring-accent",
-                        task.id === drag.dragged && "opacity-40",
-                        status === "done" && "opacity-70",
-                      )}
-                    >
-                      <CardBody
-                        task={task}
-                        done={status === "done"}
-                        assignee={assignee}
-                        today={today}
-                      />
-                    </Link>
+                    <TaskContextMenu task={task}>
+                      <Link
+                        to="/tasks"
+                        from="/tasks"
+                        search={(prev) => ({ ...prev, task: task.id })}
+                        draggable
+                        onDragStart={(event) => {
+                          event.dataTransfer.setData("text/plain", task.id);
+                          event.dataTransfer.effectAllowed = "move";
+                          drag.start(task.id);
+                        }}
+                        onDragEnd={drag.end}
+                        onDragOver={(event) => drag.overCard(event, status, index, cards.length)}
+                        className={cn(
+                          "flex flex-col gap-2 rounded-[10px] border border-border bg-bg p-3 text-fg no-underline shadow-sm hover:border-muted",
+                          task.id === openId && "ring-2 ring-accent",
+                          task.id === drag.dragged && "opacity-40",
+                          status === "done" && "opacity-70",
+                        )}
+                      >
+                        <CardBody
+                          task={task}
+                          done={status === "done"}
+                          assignee={assignee}
+                          today={today}
+                        />
+                      </Link>
+                    </TaskContextMenu>
                   </li>
                 );
               })}

@@ -1,7 +1,8 @@
 /**
  * A task due on a day, among the appointments: a ring to tick it off (with "Rückgängig"), its
  * title opening it in the tasks app; overdue ones on today, in red. Shown unless switched off
- * under "Meine Kalender" ("tasks" in the hidden calendars).
+ * under "Meine Kalender" ("tasks" in the hidden calendars). A right-click opens the task's menu, as
+ * in the tasks app (task-menu.tsx).
  */
 import { Link } from "@tanstack/react-router";
 import { Check } from "lucide-react";
@@ -12,6 +13,7 @@ import { cn } from "@/lib/cn";
 import type { DayTask } from "@/lib/task-context";
 import { m } from "@/paraglide/messages";
 import { useTaskActions } from "../tasks/queries";
+import { TaskContextMenu } from "../tasks/task-menu";
 import { setCalendarHidden, useHiddenCalendars } from "./hidden-calendars";
 
 const TASKS_KEY = "tasks";
@@ -64,63 +66,65 @@ export const TaskChip = ({
     }
   };
   return (
-    <span
-      className={cn(
-        "group flex min-w-0 items-center gap-1.5 rounded-md text-fg",
-        size === "sm" ? "px-1 py-px text-[12px]" : "-ml-[5px] flex-1 text-[14px] font-medium",
-        touch && "max-md:min-h-7",
-      )}
-    >
-      {/* The ring is small in the grids; the button around it is larger to hit, so a click
-          just beside it ticks off rather than opens the task. */}
-      <Tooltip label={m.tasks_complete()}>
-        <button
-          type="button"
-          onClick={() => void complete()}
-          aria-label={m.tasks_toggle_done({ title: task.title })}
-          className={cn(
-            "group/done flex shrink-0 items-center justify-center",
-            size === "sm" ? "-mx-1.5 -my-1 px-1.5 py-1" : "-m-2 p-2",
-            touch && "max-md:my-0 max-md:self-stretch max-md:py-0",
-          )}
-        >
-          <span
-            className={cn(
-              "flex items-center justify-center rounded-full border-[1.5px] text-transparent group-hover/done:border-ok group-hover/done:bg-ok/10 group-hover/done:text-ok",
-              size === "sm" ? "size-3.5" : "size-[18px]",
-              overdue ? "border-danger" : "border-muted",
-            )}
-          >
-            <Check size={size === "sm" ? 10 : 12} />
-          </span>
-        </button>
-      </Tooltip>
-      <Link
-        to="/tasks"
-        search={{ task: task.id }}
+    <TaskContextMenu task={task}>
+      <span
         className={cn(
-          "flex min-w-0 flex-1 items-baseline gap-1 text-inherit no-underline hover:underline",
-          touch && "max-md:self-stretch max-md:items-center",
+          "group flex min-w-0 items-center gap-1.5 rounded-md text-fg",
+          size === "sm" ? "px-1 py-px text-[12px]" : "-ml-[5px] flex-1 text-[14px] font-medium",
+          touch && "max-md:min-h-7",
         )}
       >
-        {task.dueTime && !overdue && size === "sm" ? (
-          <span className="shrink-0 font-mono text-[11px] text-muted">{task.dueTime}</span>
-        ) : null}
-        <span className={cn("truncate", overdue && size === "sm" && "text-danger")}>
-          {task.title}
-        </span>
-        {/* In the narrow grids red says it; the word is for screen readers there. */}
-        {overdue ? (
-          <span
+        {/* The ring is small in the grids; the button around it is larger to hit, so a click
+          just beside it ticks off rather than opens the task. */}
+        <Tooltip label={m.tasks_complete()}>
+          <button
+            type="button"
+            onClick={() => void complete()}
+            aria-label={m.tasks_toggle_done({ title: task.title })}
             className={cn(
-              "shrink-0 text-[11px] font-medium text-danger",
-              size === "sm" && "sr-only",
+              "group/done flex shrink-0 items-center justify-center",
+              size === "sm" ? "-mx-1.5 -my-1 px-1.5 py-1" : "-m-2 p-2",
+              touch && "max-md:my-0 max-md:self-stretch max-md:py-0",
             )}
           >
-            {m.calendar_task_overdue()}
+            <span
+              className={cn(
+                "flex items-center justify-center rounded-full border-[1.5px] text-transparent group-hover/done:border-ok group-hover/done:bg-ok/10 group-hover/done:text-ok",
+                size === "sm" ? "size-3.5" : "size-[18px]",
+                overdue ? "border-danger" : "border-muted",
+              )}
+            >
+              <Check size={size === "sm" ? 10 : 12} />
+            </span>
+          </button>
+        </Tooltip>
+        <Link
+          to="/tasks"
+          search={{ task: task.id }}
+          className={cn(
+            "flex min-w-0 flex-1 items-baseline gap-1 text-inherit no-underline hover:underline",
+            touch && "max-md:self-stretch max-md:items-center",
+          )}
+        >
+          {task.dueTime && !overdue && size === "sm" ? (
+            <span className="shrink-0 font-mono text-[11px] text-muted">{task.dueTime}</span>
+          ) : null}
+          <span className={cn("truncate", overdue && size === "sm" && "text-danger")}>
+            {task.title}
           </span>
-        ) : null}
-      </Link>
-    </span>
+          {/* In the narrow grids red says it; the word is for screen readers there. */}
+          {overdue ? (
+            <span
+              className={cn(
+                "shrink-0 text-[11px] font-medium text-danger",
+                size === "sm" && "sr-only",
+              )}
+            >
+              {m.calendar_task_overdue()}
+            </span>
+          ) : null}
+        </Link>
+      </span>
+    </TaskContextMenu>
   );
 };

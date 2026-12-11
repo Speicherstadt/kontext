@@ -17,11 +17,11 @@ import { type Contact, useContacts } from "@/contacts-core/queries";
 import { useMe, usePeople } from "@/directory/queries";
 import { cn } from "@/lib/cn";
 import { findContact } from "@/lib/correspondent";
-import { addDays, dateKey } from "@/lib/jscalendar";
+import { dateKey } from "@/lib/jscalendar";
 import { fullName } from "@/lib/jscontact";
 import { contactLink } from "@/lib/task-context";
 import { reminderOnDueChange } from "@/lib/task-reminders";
-import type { TaskLink, TaskPriority } from "@/lib/tasks";
+import { quickDays, type TaskLink, type TaskPriority } from "@/lib/tasks";
 import { m } from "@/paraglide/messages";
 import { PriorityField } from "./priority-mark";
 import { useBoards, useTaskActions } from "./queries";
@@ -43,12 +43,6 @@ const remember = (on: boolean) => {
   } catch {
     // not kept; the box starts empty next time
   }
-};
-
-/** Next Monday. */
-const nextWeek = (today: string) => {
-  const weekday = new Date(`${today}T12:00:00Z`).getUTCDay();
-  return addDays(today, (8 - weekday) % 7 || 7);
 };
 
 export type TaskStart = {
@@ -208,11 +202,7 @@ export const TaskDialog = ({
   const [archive, setArchive] = useState(remembered);
   const [busy, setBusy] = useState(false);
 
-  const quick = [
-    { label: m.tasks_quick_today(), day: today },
-    { label: m.tasks_quick_tomorrow(), day: addDays(today, 1) },
-    { label: m.tasks_quick_next_week(), day: nextWeek(today) },
-  ];
+  const quick = quickDays(today);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();

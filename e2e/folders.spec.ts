@@ -4,6 +4,7 @@ import {
   choose,
   jmapAs,
   login,
+  longPressMenu,
   mailsWithSubject,
   personalAccountId,
   unique,
@@ -177,6 +178,24 @@ test.describe("Eigene Ordner verwalten", () => {
     } finally {
       await removeFolder(`${folder} neu`);
       await removeFolder(parent);
+    }
+  });
+
+  // Am Handy hat der Ordner „…“; der lange Druck bleibt beim System (#390).
+  test("am Handy öffnet der lange Druck auf einen Ordner kein eigenes Menü @phone", async ({
+    page,
+  }) => {
+    const folder = unique("Lieferanten");
+    await newFolder(folder);
+    try {
+      await login(page, USER);
+      await page.goto(`/mail/${await personalAccountId(USER)}/inbox?folders=true`);
+      const link = page.getByRole("link", { name: folder });
+      await expect(link).toBeVisible();
+      expect(await longPressMenu(link)).toBe(false);
+      await expect(page.getByRole("menu")).toHaveCount(0);
+    } finally {
+      await removeFolder(folder);
     }
   });
 });

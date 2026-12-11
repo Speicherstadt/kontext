@@ -62,6 +62,17 @@ export const shiftedReminder = (
   return at.getTime() > now.getTime() ? at.toISOString() : null;
 };
 
+/** What a new due day or time changes: those, and the reminder moved along (`shiftedReminder`). */
+export const duePatch = (
+  task: Pick<Task, "dueDate" | "dueTime" | "remindAt">,
+  dueDate: string | null,
+  dueTime: string | null,
+  now: Date,
+): { dueDate: string | null; dueTime: string | null; remindAt?: string | null } => {
+  const remindAt = shiftedReminder(task, { dueDate, dueTime }, now);
+  return { dueDate, dueTime, ...(remindAt === undefined ? {} : { remindAt }) };
+};
+
 /**
  * The reminder of a task being made, after its due day changed: moved along like an existing
  * one's, otherwise kept as it was (none, or a time picked by hand without a due day).
