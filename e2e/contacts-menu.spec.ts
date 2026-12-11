@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { addContacts, jonasCards, named, removeCards } from "./contacts-helpers";
-import { login } from "./helpers";
+import { login, longPressMenu } from "./helpers";
 
 test.describe("Rechtsklick in den Kontakten", () => {
   test("auf einen Kontakt: Mail schreiben und Bearbeiten wie in seinem Fenster", async ({
@@ -106,5 +106,17 @@ test.describe("Rechtsklick in den Kontakten", () => {
     } finally {
       await removeCards(id);
     }
+  });
+});
+
+test.describe("Kontakte am Handy @phone", () => {
+  test("der lange Druck wählt aus, statt ein Menü zu öffnen @phone", async ({ page }) => {
+    await login(page);
+    await page.goto("/contacts");
+    const row = page.getByRole("link", { name: /Markus Hoffmann/ });
+    // Die Auswahl nimmt den Druck; das Menü des Systems kommt nicht.
+    expect(await longPressMenu(row)).toBe(true);
+    await expect(page.getByText("1 ausgewählt")).toBeVisible();
+    await expect(page.getByRole("menu")).toHaveCount(0);
   });
 });

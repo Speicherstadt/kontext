@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { colleague, messageIn, newChannel, openChannel, write } from "./chat-helpers";
-import { login, unique } from "./helpers";
+import { login, longPressMenu, unique } from "./helpers";
 
 /** At the start of the text: the bar over the message's corner may lie over its middle. */
 const rightAtStart = { button: "right", position: { x: 4, y: 8 } } as const;
@@ -67,5 +67,21 @@ test.describe("Rechtsklick im Chat", () => {
     await expect(row).toHaveCount(0);
     // Max was in #allgemein, not in the channel he left: that stays open.
     await expect(max.getByRole("heading", { name: "# allgemein" })).toBeVisible();
+  });
+});
+
+test.describe("Chat am Handy @phone", () => {
+  // Auf einer Nachricht öffnet der lange Druck ihre Aktionen (chat-threads.spec.ts); auf einem
+  // Kanal in der Liste bleibt er beim System.
+  test("der lange Druck auf einen Kanal öffnet kein eigenes Menü @phone", async ({ page }) => {
+    await login(page);
+    await page.goto("/chat");
+    const channel = page
+      .getByRole("navigation", { name: "Kanäle" })
+      .first()
+      .getByRole("link", { name: "allgemein" });
+    await expect(channel).toBeVisible();
+    expect(await longPressMenu(channel)).toBe(false);
+    await expect(page.getByRole("menu")).toHaveCount(0);
   });
 });
