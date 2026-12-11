@@ -17,6 +17,21 @@ const dmarcFail =
 const allPass =
   "mail.weber.test; dkim=pass header.d=keller-elektro.de header.s=mail header.b=abc; spf=pass (mail.weber.test: domain of petra@keller-elektro.de designates 1.2.3.4 as permitted sender) smtp.mailfrom=petra@keller-elektro.de; dmarc=pass header.from=keller-elektro.de";
 
+/**
+ * Die CPU-Zeit dieses Prozesses für `run` in µs, die kleinste aus drei Läufen. Nicht die Uhr: Auf
+ * einem ausgelasteten CI-Runner zählt sie die Arbeit aller anderen mit, und eine Grenze in
+ * Sekunden wird auf richtigem Code rot.
+ */
+const cpuTime = (run: () => unknown): number =>
+  Math.min(
+    ...Array.from({ length: 3 }, () => {
+      const started = process.cpuUsage();
+      run();
+      const { user, system } = process.cpuUsage(started);
+      return user + system;
+    }),
+  );
+
 describe("parseSenderCheck", () => {
   it("reads SPF of the envelope sender, not of the HELO name", () => {
     expect(parseSenderCheck([unknownDomain])).toEqual({
@@ -82,16 +97,24 @@ describe("parseSenderCheck", () => {
   // src/auth_results.rs `set_dkim_results`); eine Mail ohne Header von Stalwart (von innen, aus
   // einem Umzug) bringt den obersten ganz mit. Die Liste liest ihn in jeder Zeile: Braucht er
   // Sekunden, steht das Postfach.
+  // Geprüft wird das Wachstum, nicht die Dauer: Achtmal so viele Einträge kosten linear das Acht-
+  // bis Sechzehnfache (gemessen), quadratisch über das Hundertfache.
   it.each([
     ["results", "\r\n\tdkim=permerror (signature syntax error);"],
     ["words in one result", " x=y"],
-  ])("reads a header with 50,000 %s without stalling the mail list", (_, part) => {
-    const header = `mx.weber.de;${part.repeat(50_000)};\r\n\tdmarc=fail header.from=bank.test`;
-    const started = performance.now();
-    const check = parseSenderCheck([header]);
-    expect(performance.now() - started).toBeLessThan(1000);
-    expect(check?.dmarc).toEqual({ result: "fail", domain: "bank.test" });
-  });
+  ])(
+    "reads a header with 24,000 %s in linear time, without stalling the mail list",
+    (_, part) => {
+      const header = (count: number) =>
+        `mx.weber.de;${part.repeat(count)};\r\n\tdmarc=fail header.from=bank.test`;
+      const [small, large] = [header(3_000), header(24_000)];
+      expect(parseSenderCheck([large])?.dmarc).toEqual({ result: "fail", domain: "bank.test" });
+      const growth =
+        cpuTime(() => parseSenderCheck([large])) / cpuTime(() => parseSenderCheck([small]));
+      expect(growth).toBeLessThan(40);
+    },
+    30_000,
+  );
 });
 
 describe("parseSpamScore", () => {
