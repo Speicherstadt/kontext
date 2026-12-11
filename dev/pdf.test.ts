@@ -8,6 +8,21 @@ const pdf = simplePdf({
 });
 const text = Buffer.from(pdf).toString("latin1");
 
+/**
+ * Die CPU-Zeit dieses Prozesses für `run` in µs, die kleinste aus drei Läufen. Nicht die Uhr: Auf
+ * einem ausgelasteten CI-Runner zählt sie die Arbeit aller anderen mit, und eine Grenze in
+ * Sekunden wird auf richtigem Code rot (wie in src/lib/sender-check.test.ts).
+ */
+const cpuTime = (run: () => unknown): number =>
+  Math.min(
+    ...Array.from({ length: 3 }, () => {
+      const started = process.cpuUsage();
+      run();
+      const { user, system } = process.cpuUsage(started);
+      return user + system;
+    }),
+  );
+
 describe("simplePdf", () => {
   it("is a PDF whose cross-reference table points at each object", () => {
     expect(text.startsWith("%PDF-1.4\n")).toBe(true);
@@ -44,11 +59,17 @@ describe("simplePdf", () => {
   });
 
   it("setzt auch sehr viele Zeilen in linearer Zeit", () => {
-    // Ein Fold, der die Liste der Operatoren je Zeile kopiert, braucht hier über zehn Sekunden.
-    const lines = Array.from({ length: 50_000 }, (_, index) => ({ text: `Zeile ${index}` }));
-    const started = performance.now();
-    const layout = simplePdf({ letterhead: "Weber Haustechnik", colour: [0, 0, 0], lines });
-    expect(performance.now() - started).toBeLessThan(5000);
-    expect(Buffer.from(layout).toString("latin1")).toContain("(Zeile 49999) Tj ET");
-  });
+    // Geprüft wird das Wachstum, nicht die Dauer: Achtmal so viele Zeilen kosten linear etwa das
+    // Zehnfache (gemessen), ein Fold, der die Liste der Operatoren je Zeile kopiert, über das
+    // Hundertfache.
+    const page = (count: number) => ({
+      letterhead: "Weber Haustechnik",
+      colour: [0, 0, 0] as [number, number, number],
+      lines: Array.from({ length: count }, (_, index) => ({ text: `Zeile ${index}` })),
+    });
+    const [small, large] = [page(5_000), page(40_000)];
+    expect(Buffer.from(simplePdf(large)).toString("latin1")).toContain("(Zeile 39999) Tj ET");
+    const growth = cpuTime(() => simplePdf(large)) / cpuTime(() => simplePdf(small));
+    expect(growth).toBeLessThan(40);
+  }, 60_000);
 });
