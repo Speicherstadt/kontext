@@ -27,46 +27,51 @@ export const decodeText = (bytes: Uint8Array): string => {
 
 const SEPARATORS = [";", ",", "\t"] as const;
 
+/**
+ * A quoted part of a field up to the closing quote, or to the end of the text when it has none
+ * (RFC 4180 §2: "" inside stands for one quote).
+ */
+const QUOTED = '"[^"]*"?';
+
 /** The separator found most often in the first line, outside quotes. */
 export const detectSeparator = (text: string): string => {
-  const counts = new Map<string, number>(SEPARATORS.map((s) => [s, 0]));
-  let quoted = false;
-  for (const char of text) {
-    if (char === '"') quoted = !quoted;
-    else if (!quoted && (char === "\n" || char === "\r")) break;
-    else if (!quoted && counts.has(char)) counts.set(char, counts.get(char)! + 1);
-  }
-  return [...counts].reduce((best, next) => (next[1] > best[1] ? next : best))[0];
+  const firstLine = text.match(new RegExp(`^(?:${QUOTED}|[^"\\r\\n]+)*`))?.[0] ?? "";
+  const outside = firstLine.replace(new RegExp(QUOTED, "g"), "");
+  return SEPARATORS.map((s) => [s, outside.split(s).length - 1] as const).reduce((best, next) =>
+    next[1] > best[1] ? next : best,
+  )[0];
+};
+
+/** One UTF-16 unit as an escape, the same inside and outside a character class. */
+const escaped = (char: string) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`;
+
+/**
+ * The parts of a CSV text: a quoted part (group 1, with its "" doubled), a separator (2), a line
+ * break (3) or plain text (4), in that order of precedence. Ein Trennzeichen aus mehr oder
+ * weniger als einem Zeichen trennt nie.
+ */
+const csvTokens = (separator: string) => {
+  const sep = separator.length === 1 ? escaped(separator) : null;
+  return new RegExp(
+    `"((?:[^"]+|"")*)"?|(${sep ?? "(?!)"})|(\\r\\n|\\r|\\n)|([^"\\r\\n${sep ?? ""}]+)`,
+    "g",
+  );
+};
+
+/** The items between the breaks, also before the first and after the last one. */
+const splitWhere = <T>(items: T[], isBreak: (item: T) => boolean): T[][] => {
+  const breaks = items.flatMap((item, index) => (isBreak(item) ? [index] : []));
+  return [-1, ...breaks].map((from, k) => items.slice(from + 1, breaks[k] ?? items.length));
 };
 
 /** The rows of the file; a quoted field may hold the separator, `""` and line breaks. */
-export const parseCsv = (text: string, separator = detectSeparator(text)): string[][] => {
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let field = "";
-  let quoted = false;
-  const endField = () => {
-    row.push(field);
-    field = "";
-  };
-  const endRow = () => {
-    endField();
-    if (row.some((value) => value.trim())) rows.push(row);
-    row = [];
-  };
-  for (let i = 0; i < text.length; i++) {
-    const char = text[i]!;
-    if (quoted) {
-      if (char !== '"') field += char;
-      else if (text[i + 1] === '"') field += text[++i];
-      else quoted = false;
-    } else if (char === '"') quoted = true;
-    else if (char === separator) endField();
-    else if (char === "\n" || char === "\r") {
-      if (char === "\r" && text[i + 1] === "\n") i++;
-      endRow();
-    } else field += char;
-  }
-  if (field || row.length) endRow();
-  return rows;
-};
+export const parseCsv = (text: string, separator = detectSeparator(text)): string[][] =>
+  splitWhere(Array.from(text.matchAll(csvTokens(separator))), (token) => token[3] !== undefined)
+    .map((line) =>
+      splitWhere(line, (token) => token[2] !== undefined).map((field) =>
+        field
+          .map((token) => (token[1] !== undefined ? token[1].replace(/""/g, '"') : token[0]))
+          .join(""),
+      ),
+    )
+    .filter((row) => row.some((value) => value.trim()));
