@@ -80,3 +80,45 @@ describe("importMails", () => {
     });
   });
 });
+
+describe("importMails, a mail Stalwart refuses for another reason", () => {
+  it("counts it as failed, not deferred", async () => {
+    // crates/jmap/src/blob/upload.rs: eine leere Mail lehnt Blob/upload mit invalidProperties ab,
+    // vor der Prüfung der Upload-Grenze; sie kommt auch im nächsten Lauf nicht durch.
+    const request = async (methodCalls: Call[]): Promise<Call[]> => {
+      const [[method, args]] = methodCalls as [Call];
+      if (method === "Blob/upload")
+        return [
+          [
+            method,
+            {
+              created: { b0: { id: "blob-0" } },
+              notCreated: {
+                b1: {
+                  type: "invalidProperties",
+                  description: "Must specify at least one valid DataSourceObject.",
+                },
+              },
+            },
+            "u",
+          ],
+        ];
+      const emails = args.emails as Record<string, unknown>;
+      return [
+        [
+          method,
+          { created: Object.fromEntries(Object.keys(emails).map((k) => [k, { id: `mail-${k}` }])) },
+          "i",
+        ],
+      ];
+    };
+    const importer = createImporter(request, async () => "unused");
+
+    expect(await importer.importMails("a", [mail("1"), mail("")])).toEqual({
+      imported: 1,
+      failed: ["Must specify at least one valid DataSourceObject."],
+      ids: ["mail-e0", null],
+      deferred: [],
+    });
+  });
+});

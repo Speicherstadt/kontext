@@ -176,3 +176,33 @@ describe("a large mail at Stalwart's upload quota", () => {
     expect(counts).toMatchObject({ imported: 1, failed: 0 });
   });
 });
+
+describe("a mail Stalwart refuses after the stop at its upload quota", () => {
+  it("counts as failed once, not once per run", async () => {
+    // Platz für eine Mail; Mail 3 lehnt Stalwart in jedem Lauf ab (nicht wegen der Grenze).
+    const quota = { room: 1 };
+    const importer = {
+      addToFolders: async () => undefined,
+      importMails: async (_account: string, mails: { raw: Uint8Array }[]) => {
+        const results = mails.map((mail) =>
+          mail.raw[0] === 3 ? "refused" : quota.room-- > 0 ? "taken" : "deferred",
+        );
+        return {
+          imported: results.filter((r) => r === "taken").length,
+          failed: results.filter((r) => r === "refused").map(() => "invalidProperties"),
+          ids: mails.map((mail, i) => (results[i] === "taken" ? `email-${mail.raw[0]}` : null)),
+          deferred: results.flatMap((r, i) => (r === "deferred" ? [i] : [])),
+        };
+      },
+    } as unknown as Importer;
+    const { counts, run } = runsOf(importer, sourceOf([1, 2, 3, 4].map((uid) => head(uid))));
+
+    const first = await run({ uidValidity: "1", lastUid: 0 });
+    expect(first).toEqual({ state: { uidValidity: "1", lastUid: 1 }, stopped: true });
+    quota.room = Infinity; // Stalwarts Zeitfenster ist vorbei
+    expect((await run(first.state)).stopped).toBe(false);
+
+    // Mails 1, 2 und 4 importiert, Mail 3 einmal fehlgeschlagen.
+    expect(counts).toMatchObject({ imported: 3, failed: 1 });
+  });
+});
