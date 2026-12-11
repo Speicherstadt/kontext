@@ -47,12 +47,13 @@ const warningText = (warning: SenderWarning): string => {
   }
 };
 
-export const SenderWarnings = ({ email }: { email: EmailDetail }) => {
+/** Die Warnungen zu einer Mail, für die Box über der Mail und die Schnellantwort darunter. */
+export const useSenderWarnings = (email: EmailDetail): SenderWarning[] => {
   const ownDomains = useOwnDomains();
   const shielded = useShieldedDomains();
   const colleagues = useColleagueNames();
   const companyDomains = useCompanyDomains();
-  const warnings = senderWarnings({
+  return senderWarnings({
     check: parseSenderCheck(email.authenticationResults),
     from: email.from?.[0],
     replyTo: email.replyTo,
@@ -61,6 +62,10 @@ export const SenderWarnings = ({ email }: { email: EmailDetail }) => {
     colleagues,
     companyDomains,
   });
+};
+
+export const SenderWarnings = ({ email }: { email: EmailDetail }) => {
+  const warnings = useSenderWarnings(email);
   if (warnings.length === 0) return null;
   return (
     <div role="alert" className="flex flex-col gap-2">

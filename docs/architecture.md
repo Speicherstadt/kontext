@@ -1115,7 +1115,8 @@ or order.
   Stalwart, which does not know it. Revoking deletes the session along with the tokens; the check runs on
   every request, so a revoked password fails immediately. A wrong or revoked one goes
   to Stalwart like any other password and counts toward the failed attempts.
-- **Quick entry** (`src/lib/tasks.ts`): a last word “heute” (today), “morgen” (tomorrow), “übermorgen” (the day after tomorrow), a
+- **Quick entry** (`src/lib/tasks.ts`): a shortcut `!hoch`, `!mittel` or `!niedrig` anywhere sets the priority and
+  is removed from the title. A last word “heute” (today), “morgen” (tomorrow), “übermorgen” (the day after tomorrow), a
   weekday or a date like “30.10.” becomes the due date. A date that does not exist (“31.4.”,
   “29.2.” outside a leap year) stays part of the title; the server only accepts
   real calendar days as due dates.
@@ -1249,8 +1250,12 @@ principal ID); the app fetches the names via the principals, as with tasks.
   confidential channel the recording is encrypted like any file.
 - **Cards:** mails, tasks and contacts are attached to a message as a card (`chat_cards`).
   The card records what it is about (subject, sender, time; title; name, company) – only
-  someone who may see the mail, task or contact anyway can open it. Everyone else sees
-  “Belongs to …; can only be opened there”; nothing is copied. A task card shows its
+  someone who may see the mail, task or contact anyway can open it. Everyone else sees that
+  snapshot with a lock, a dashed frame and “No access · belongs to …”, so the card cannot be
+  mistaken for one they can open; nothing is copied. “No access” only shows when the account is
+  not one of the person's own: while the lists load, and for an own task or contact the list no
+  longer has (done long ago, deleted), the card stays plain. The “Discuss” dialog says that
+  everyone who reads the message sees the subject, sender and time. A task card shows its
   current status.
 - **Mail as a copy:** when discussing an open mail, it can be shared with “Share as a copy”:
   the app uploads sender, recipients, date and text as a file (type
@@ -1815,7 +1820,43 @@ Stalwart: besides `docm`, `xlsm` and `pptm` it counts the other extensions that 
 name as macro-enabled (`dotm`, `xltm`, `xlam`, `potm`, `ppam`, `ppsm`). Also risky: a BAD extension behind a document
 extension (`rechnung.pdf.exe`); characters that change the direction of text (U+202E and the other
 controls of UAX #9); a declared type that does not fit `pdf` or `txt`, as Stalwart's
-`MIME_BAD_ATTACHMENT` does. A ZIP file up to 25 MB is fetched and only its central directory and
+`MIME_BAD_ATTACHMENT` does.
+
+A generic type (`application/octet-stream`, `application/x-download`, `application/download`,
+`application/force-download`, `binary/octet-stream`) says nothing about the file, so for a document
+(by its extension) the first 1,024 bytes decide instead (`src/lib/file-signature.ts`). Stalwart
+compares type and first bytes only for other types and skips `application/octet-stream`
+(`MIME_GOOD`/`MIME_BAD`,
+[mime.rs](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/spam-filter/src/analysis/mime.rs#L345-L362)).
+A Windows program (`MZ` and `PE\0\0` at the offset stored at 0x3c,
+[PE Format](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format#ms-dos-stub-image-only))
+or HTML (the patterns of [MIME Sniffing §7.1](https://mimesniff.spec.whatwg.org/#identifying-a-resource-with-an-unknown-mime-type),
+such as `<!DOCTYPE HTML`, `<html` or `<script` after leading whitespace) is risky under any of
+these extensions, also as `.txt` or `.csv`; a program whose `PE\0\0` lies behind the bytes read is
+not recognised. Otherwise the start has to fit the extension, or the reason is “Content does not
+match extension”:
+
+- `pdf`: `%PDF-` within the first 1,024 bytes
+  ([ISO 32000-1 §7.5.2](https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf);
+  Acrobat accepts the header anywhere there,
+  [PDF Reference 1.7](https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/pdfreference1.7old.pdf),
+  Appendix H, note 13);
+- `png`, `jpg`/`jpeg`, `gif`: the start of the signatures of
+  [PNG §5.2](https://www.w3.org/TR/png-3/#5PNG-file-signature) and
+  [MIME Sniffing §6.1](https://mimesniff.spec.whatwg.org/#matching-an-image-type-pattern)
+  (`\x89PNG`, `FF D8 FF`, `GIF8`; `sniffRaster` in `src/lib/safe-blob.ts`);
+- `zip`, `docx`, `xlsx`, `pptx`: a local file header `PK\3\4` (APPNOTE 4.3.7); for the last three
+  also the header of a compound file (MS-CFB §2.2), in which Office keeps them with a password
+  (MS-OFFCRYPTO §2.3.4);
+- extensions without a signature (`txt`, `csv`, `doc` …) pass.
+
+The bytes come from the file in the cache (thumbnail, ZIP check); otherwise only they are fetched,
+with `Range: bytes=0-1023`, which the server passes on to Stalwart
+([request.rs](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/http/src/request.rs#L207-L262)),
+and the stream is dropped after them. If they cannot be read, the declared type decides. A
+concrete type (`application/pdf` with a program inside) is not checked against the content.
+
+A ZIP file up to 25 MB is fetched and only its central directory and
 the local file headers it points to are read
 (`src/lib/zip-listing.ts`, APPNOTE.TXT 4.3.12 and 4.3.16): every offset is checked against the file's
 length, the directory must end where the end record begins and its entries must fill it exactly, at most 10,000 entries, no ZIP64. Names are
@@ -1838,8 +1879,9 @@ archive, or when it cannot be read. Larger ZIP
 files and other archives are not opened.
 
 The attachments of encrypted and S/MIME-wrapped mails are decrypted or unwrapped in the browser and listed by
-`Files` (`src/features/pgp/pgp-mail.tsx`). `loadedFileRisk` checks them by the same rules, and a
-ZIP file of any size, as its bytes are already there. Whether such a mail is from outside is told by
+`Files` (`src/features/pgp/pgp-mail.tsx`). `loadedFileRisk` checks them by the same rules, with
+the first bytes of a document with a generic type and a ZIP file of any size, as their bytes are
+already there. Whether such a mail is from outside is told by
 the `Authentication-Results` of the outer mail. Stalwart writes it on receipt
 ([data.rs](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/smtp/src/inbound/data.rs#L580-L583))
 and encrypts at rest only when it stores the mail

@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   fileRisk,
   loadedFileRisk,
+  needsHead,
   needsZipCheck,
   shownName,
   ZIP_CHECK_LIMIT,
@@ -25,6 +26,18 @@ const zipOf = (...names: string[]) =>
   zipStored(names.map((name) => ({ name, data: new Uint8Array([1]) })));
 
 const OCTETS = "application/octet-stream";
+const DOWNLOAD = "application/x-download";
+
+const ascii = (text: string) => new Uint8Array([...text].map((c) => c.charCodeAt(0)));
+const PDF = ascii("%PDF-1.7\n%âãÏÓ\n1 0 obj");
+const HTML = ascii("<html><body><form>");
+const PROGRAM = (() => {
+  const head = new Uint8Array(0x100);
+  head.set(ascii("MZ"));
+  new DataView(head.buffer).setUint32(0x3c, 0x80, true);
+  head.set(ascii("PE\0\0"), 0x80);
+  return head;
+})();
 
 describe("fileRisk", () => {
   it("knows programs, disk images, HTML and Office with macros (Stalwart's BAD list)", () => {
@@ -85,6 +98,80 @@ describe("fileRisk", () => {
     expect(fileRisk("application/zip", "Fotos.zip")).toBeNull();
     expect(fileRisk(OCTETS, null)).toBeNull();
     expect(fileRisk(OCTETS, "README")).toBeNull();
+  });
+});
+
+describe("fileRisk with the first bytes, for a generic type", () => {
+  it("leaves a real PDF alone, also as x-download", () => {
+    expect(fileRisk(DOWNLOAD, "Rechnung.pdf", PDF)).toBeNull();
+    expect(fileRisk(OCTETS, "Rechnung.pdf", PDF)).toBeNull();
+    expect(fileRisk("Application/X-Download; name=x", "Rechnung.pdf", PDF)).toBeNull();
+    expect(fileRisk(DOWNLOAD, "Rechnung.pdf", ascii(`${"\n".repeat(200)}%PDF-1.4`))).toBeNull();
+  });
+
+  it("sees a program or HTML behind a harmless name", () => {
+    expect(fileRisk(OCTETS, "rechnung.pdf", PROGRAM)).toBe("program");
+    expect(fileRisk(OCTETS, "rechnung.pdf", HTML)).toBe("webpage");
+    expect(fileRisk(DOWNLOAD, "liste.txt", HTML)).toBe("webpage");
+    expect(fileRisk(OCTETS, "liste.csv", PROGRAM)).toBe("program");
+    expect(fileRisk(OCTETS, "Foto.jpg", HTML)).toBe("webpage");
+  });
+
+  it("sees content that does not fit the extension", () => {
+    expect(fileRisk(OCTETS, "Brief.docx", ascii("Hallo"))).toBe("contentMismatch");
+    expect(fileRisk(DOWNLOAD, "Rechnung.pdf", ascii("Hallo"))).toBe("contentMismatch");
+    expect(fileRisk(OCTETS, "Foto.png", PDF)).toBe("contentMismatch");
+  });
+
+  it("leaves text without a signature and a fitting Office file alone", () => {
+    expect(fileRisk(DOWNLOAD, "liste.txt", ascii("Name;Betrag"))).toBeNull();
+    expect(fileRisk(OCTETS, "Brief.docx", ascii("PK\x03\x04\x14\0"))).toBeNull();
+  });
+
+  it("leaves an Office file with a password alone: Office keeps it in a compound file", () => {
+    // MS-OFFCRYPTO §2.3.4 (ECMA-376 Document Encryption): the encrypted package is stored in a
+    // compound file, whose header begins D0 CF 11 E0 A1 B1 1A E1 (MS-CFB §2.2).
+    const encrypted = new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 0, 0]);
+    expect(fileRisk(OCTETS, "Lohnabrechnung.xlsx", encrypted)).toBeNull();
+    expect(fileRisk(OCTETS, "Vertrag.docx", encrypted)).toBeNull();
+    expect(fileRisk(OCTETS, "Angebot.pptx", encrypted)).toBeNull();
+  });
+
+  it("keeps what the name says first", () => {
+    expect(fileRisk(OCTETS, "setup.exe", PDF)).toBe("program");
+    expect(fileRisk(OCTETS, "rechnung.pdf.exe", PDF)).toBe("disguised");
+    // Ein Dokument dem Namen nach, mit versteckter Schreibrichtung: Die Bytes passen, der Name nicht.
+    expect(fileRisk(OCTETS, "Rechnung\u2067.pdf", PDF)).toBe("hiddenDirection");
+    expect(loadedFileRisk({ name: "Rechnung\u202Efdp.pdf", type: OCTETS, bytes: PDF })).toBe(
+      "hiddenDirection",
+    );
+  });
+
+  it("ignores the bytes for a type that is not generic", () => {
+    expect(fileRisk("application/pdf", "Rechnung.pdf", HTML)).toBeNull();
+    expect(fileRisk("text/html", "Rechnung.pdf", PDF)).toBe("typeMismatch");
+  });
+
+  it("keeps today's answer without the bytes", () => {
+    expect(fileRisk(DOWNLOAD, "Rechnung.pdf")).toBe("typeMismatch");
+    expect(fileRisk(OCTETS, "Rechnung.pdf")).toBeNull();
+  });
+});
+
+describe("needsHead", () => {
+  it("reads the start of documents with a generic type", () => {
+    expect(needsHead(OCTETS, "Rechnung.pdf")).toBe(true);
+    expect(needsHead(DOWNLOAD, "liste.TXT")).toBe(true);
+    expect(needsHead("binary/octet-stream", "Brief.docx")).toBe(true);
+    expect(needsHead("application/force-download", "Foto.jpg")).toBe(true);
+  });
+
+  it("does not read what the type or the name already decide", () => {
+    expect(needsHead("application/pdf", "Rechnung.pdf")).toBe(false);
+    expect(needsHead(OCTETS, "setup.exe")).toBe(false);
+    expect(needsHead(OCTETS, "Rechnung\u2067.pdf")).toBe(false);
+    expect(needsHead(OCTETS, "README")).toBe(false);
+    expect(needsHead(OCTETS, null)).toBe(false);
   });
 });
 
@@ -152,6 +239,13 @@ describe("loadedFileRisk", () => {
     expect(loadedFileRisk(file("rechnung.pdf.exe", OCTETS))).toBe("disguised");
     expect(loadedFileRisk(file("Angebot.pdf", "text/html"))).toBe("typeMismatch");
     expect(loadedFileRisk(file("Angebot.pdf", "application/pdf"))).toBeNull();
+  });
+
+  it("lets the first bytes decide for a document with a generic type, as on the cards", () => {
+    expect(loadedFileRisk(file("Rechnung.pdf", DOWNLOAD, PDF))).toBeNull();
+    expect(loadedFileRisk(file("rechnung.pdf", OCTETS, PROGRAM))).toBe("program");
+    expect(loadedFileRisk(file("liste.txt", OCTETS, HTML))).toBe("webpage");
+    expect(loadedFileRisk(file("Angebot.docx", OCTETS, PDF))).toBe("contentMismatch");
   });
 
   it("looks into a ZIP file by type or name, whatever its size, as its bytes are at hand", () => {

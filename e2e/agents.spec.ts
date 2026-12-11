@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { DEV_PASSWORD } from "../dev/config";
+import { berlinDay } from "./berlin";
 import {
   addMail,
   address,
@@ -38,12 +39,6 @@ const createKey = async (page: Page, name: string, write = false) => {
   await expect(page.getByText("Der Schlüssel ist nur jetzt zu sehen.")).toBeVisible();
   return (await page.getByTestId("mcp-key").textContent()) ?? "";
 };
-
-/** Invitations go out only for events to come. */
-const tomorrow = () =>
-  new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(
-    new Date(Date.now() + 86_400_000),
-  );
 
 /** The titles in a person's calendars, read behind the UI's back. */
 const eventTitles = async (user: string): Promise<string[]> => {
@@ -144,10 +139,11 @@ test.describe("KI-Agenten (MCP)", () => {
     await login(page);
     const key = await createKey(page, unique("Claude plant"), true);
 
-    // Someone outside the company is refused, and nothing is written.
+    // Jemand außerhalb der Firma wird abgelehnt, und nichts wird geschrieben. Morgen, weil
+    // Einladungen nur für kommende Termine rausgehen.
     const refused = await callTool(page, key, "create_event", {
       title,
-      start: `${tomorrow()} 10:00`,
+      start: `${berlinDay(1)} 10:00`,
       attendees: [address("anna"), "markus.hoffmann@hoffmann-bau.test"],
     });
     expect(await answer(refused)).toContain("Nur Kollegen der Firma");
@@ -156,7 +152,7 @@ test.describe("KI-Agenten (MCP)", () => {
     const done = await answer(
       await callTool(page, key, "create_event", {
         title,
-        start: `${tomorrow()} 10:00`,
+        start: `${berlinDay(1)} 10:00`,
         attendees: [address("anna")],
       }),
     );
