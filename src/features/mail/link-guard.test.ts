@@ -2,12 +2,15 @@ import { cleanup, render } from "@testing-library/react";
 import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { watchMenu } from "./link-guard";
-import { type Box, type Hovered, LinkStatus, placeLine, roomRight } from "./link-status";
+import { type Box, type Hovered, LinkStatus, placeLine } from "./link-status";
 
 const target = { before: "https://", host: "portal.example", after: "/", warning: null };
 
-/** Die Mail von x 100 bis 800; die Zeile, 200 breit, unten im Fenster von y 860 bis 888. */
-const at = (link: Hovered["link"]): Hovered => ({ target, left: 100, width: 700, link });
+/**
+ * Die Mail von x 100 bis 800; die Zeile, 200 breit, unten im Fenster von y 860 bis 888. Ein Link
+ * hat ein Stück je Zeile, über die er umbricht.
+ */
+const at = (...pieces: Box[]): Hovered => ({ target, left: 100, width: 700, pieces });
 const line = { left: 100, right: 300, top: 860, bottom: 888 };
 
 /** Die Seite, auf der die Zeile steht. */
@@ -30,8 +33,7 @@ describe("placeLine: nach rechts", () => {
   it("weicht mit einem langen Ziel nach rechts aus und wird so schmal wie der Platz dort", () => {
     const long = { left: 100, right: 800, top: 860, bottom: 888 };
     const hier = at({ left: 120, right: 160, top: 870, bottom: 889 });
-    expect(side(hier, long)).toBe("right");
-    expect(roomRight(hier)).toBe(632);
+    expect(placeLine(hier, long)).toEqual({ side: "right", maxWidth: 632 });
   });
 
   it("bleibt links, wenn rechts weniger als ein Drittel der Mail frei ist", () => {
@@ -59,6 +61,7 @@ describe("placeLine", () => {
   it("steht links in voller Breite, solange sie den Link nicht verdeckt", () => {
     expect(placeLine(at({ left: 120, right: 160, top: 400, bottom: 420 }), long)).toEqual({
       side: "left",
+      left: 100,
       maxWidth: 700,
     });
   });
@@ -74,6 +77,7 @@ describe("placeLine", () => {
     // Rechts frei: 800 - 780 - 8 = 12; links frei: 740 - 100 - 8 = 632.
     expect(placeLine(at({ left: 740, right: 780, top: 870, bottom: 889 }), long)).toEqual({
       side: "left",
+      left: 100,
       maxWidth: 632,
     });
   });
@@ -83,12 +87,48 @@ describe("placeLine", () => {
     // 700 / 3 ≈ 233; links frei 192, rechts frei 192.
     expect(placeLine(at({ left: 300, right: 600, top: 870, bottom: 889 }), long)).toEqual({
       side: "left",
+      left: 100,
       maxWidth: 700,
     });
     expect(placeLine(at({ left: 100, right: 800, top: 870, bottom: 910 }), long)).toEqual({
       side: "left",
+      left: 100,
       maxWidth: 700,
     });
+  });
+});
+
+describe("placeLine: umbrochener Link (#505)", () => {
+  const long = { left: 100, right: 800, top: 860, bottom: 888 };
+  // Das Ende links in der untersten Zeile, der Anfang rechts in der Zeile darüber.
+  const end = { left: 100, right: 414, top: 870, bottom: 889 };
+
+  it("zählt nur die Stücke in der Höhe der Zeile und weicht nach rechts aus", () => {
+    // Der Anfang liegt über der Zeile; rechts neben dem Ende frei: 800 - 414 - 8 = 378.
+    expect(placeLine(at({ left: 769, right: 786, top: 830, bottom: 849 }, end), long)).toEqual({
+      side: "right",
+      maxWidth: 378,
+    });
+  });
+
+  it("steht zwischen den Stücken, wenn beide in der Höhe der Zeile liegen", () => {
+    // Rechts frei 6, links 0; dazwischen 769 - 414 - 2 × 8 = 339, mehr als ein Drittel.
+    expect(placeLine(at({ left: 769, right: 786, top: 851, bottom: 870 }, end), long)).toEqual({
+      side: "left",
+      left: 422,
+      maxWidth: 339,
+    });
+  });
+
+  it("bleibt links in voller Breite, wenn kein Stück unter ihr liegt", () => {
+    // Nur der Anfang rechts reicht in die Höhe der Zeile, die links 200 breit bleibt.
+    const short = { left: 100, right: 300, top: 860, bottom: 888 };
+    expect(
+      placeLine(
+        at({ left: 769, right: 786, top: 851, bottom: 870 }, { ...end, top: 890, bottom: 909 }),
+        short,
+      ),
+    ).toEqual({ side: "left", left: 100, maxWidth: 700 });
   });
 });
 
@@ -119,6 +159,22 @@ describe("LinkStatus", () => {
       createElement(LinkStatus, { hovered: at({ left: 120, right: 160, top: 400, bottom: 420 }) }),
     );
     expect(place(status())).toEqual({ left: "100px", right: "", maxWidth: "700px" });
+  });
+
+  it("steht zwischen den Stücken eines umbrochenen Links (#505)", () => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(100, 860, 700, 28),
+    );
+    const wrapped = at(
+      { left: 769, right: 786, top: 851, bottom: 870 },
+      { left: 100, right: 414, top: 870, bottom: 889 },
+    );
+    const { container } = render(createElement(LinkStatus, { hovered: wrapped }));
+    expect(place(container.firstElementChild as HTMLElement)).toEqual({
+      left: "422px",
+      right: "",
+      maxWidth: "339px",
+    });
   });
 });
 
