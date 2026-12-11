@@ -349,7 +349,8 @@ IMAP and SMTP.
   warns above the text; for the sender, the list and the mail also show “Lookalike domain” in red instead of
   “External”. There is nothing to switch on: the partner domains from the
   [company administration](company.md#mitarbeiter-und-postfacher) count even while the hint “External” is off.
-  A false alarm (a real customer at `schmitt.de` beside your `schmidt.de`): if the sender is verified, company
+  A false alarm (a real customer at `schmitt.de` beside your `schmidt.de`): if the warning is about the sender's
+  domain and the sender is verified, company
   admins choose **Mark as trusted** under the warning (it enters the registered domain, `schmitt.de` for
   `mail.schmitt.de`), everyone else **Report false alarm**, which sends the mail to the address for **Report as
   phishing** (below; without one, the button is missing). Nobody can hide the warning just for themselves. A trusted
