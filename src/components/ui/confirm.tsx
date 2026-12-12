@@ -44,8 +44,9 @@ export const useConfirm = (): Confirm => useContext(ConfirmContext);
  * title would be too heavy.
  */
 export const splitQuestion = (question: string): { title: string; text?: string } => {
-  const end = question.indexOf("? ");
-  return end < 0
+  // The last "? " with no question after it: a "? " in a name (a snippet "Rückruf? Gern") stays.
+  const end = question.lastIndexOf("? ");
+  return end < 0 || question.slice(end + 2).includes("?")
     ? { title: question }
     : { title: question.slice(0, end + 1), text: question.slice(end + 2).trim() };
 };
@@ -99,6 +100,13 @@ export const ConfirmProvider = ({ children }: { children: ReactNode }) => {
 const ConfirmDialog = ({ question }: { question: Question }) => {
   const { action, destructive, answer, returnTo } = question;
   const { title, text } = question.text ? question : splitQuestion(question.title);
+  const cancel = useRef<HTMLButtonElement>(null);
+  // Through Radix, not `autoFocus`: asked from inside another dialog, that one's focus trap would
+  // still pull the focus back before this dialog's own trap takes over.
+  const focusCancel = (event: Event) => {
+    event.preventDefault();
+    cancel.current?.focus();
+  };
   const giveFocusBack = (event: Event) => {
     if (!returnTo?.isConnected) return;
     event.preventDefault();
@@ -112,11 +120,12 @@ const ConfirmDialog = ({ question }: { question: Question }) => {
       }}
       title={title}
       description={text}
+      onOpenAutoFocus={focusCancel}
       onCloseAutoFocus={giveFocusBack}
     >
       <DialogActions>
         {/* Focused first: Enter right after the question does not run the action by mistake. */}
-        <Button variant="ghost" autoFocus onClick={() => answer(false)}>
+        <Button variant="ghost" ref={cancel} onClick={() => answer(false)}>
           {m.common_cancel()}
         </Button>
         <Button variant={destructive ? "danger" : "primary"} onClick={() => answer(true)}>

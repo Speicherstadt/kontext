@@ -11,6 +11,8 @@ type DialogProps = {
   description?: string;
   children: ReactNode;
   className?: string;
+  /** Where focus goes on opening; by default the first field or button. */
+  onOpenAutoFocus?: (event: Event) => void;
   /** Where focus goes on closing; by default back to what opened the dialog. */
   onCloseAutoFocus?: (event: Event) => void;
 };
@@ -50,6 +52,7 @@ export const Dialog = ({
   description,
   children,
   className,
+  onOpenAutoFocus,
   onCloseAutoFocus,
 }: DialogProps) => {
   // What had the focus when the dialog opened. Radix returns the focus there itself, but many
@@ -81,6 +84,7 @@ export const Dialog = ({
             className,
           )}
           aria-describedby={description ? undefined : undefined}
+          onOpenAutoFocus={onOpenAutoFocus}
           onCloseAutoFocus={returnFocus}
           onEscapeKeyDown={keepOpenForList}
         >
