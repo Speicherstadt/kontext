@@ -108,7 +108,7 @@ const List = ({
 
 /** Answers the question „… löschen?“ that follows the item. */
 const answer = async (title: RegExp, button: string) => {
-  const question = await screen.findByRole("dialog", { name: title });
+  const question = await screen.findByRole("alertdialog", { name: title });
   fireEvent.click(within(question).getByRole("button", { name: button }));
 };
 
@@ -164,7 +164,7 @@ describe("a contact's menu", () => {
     render(<List picked={[ada, bea]} onPickedDone={onPickedDone} onDeleted={onDeleted} />);
     openOn("Cem Celik");
     fireEvent.click(screen.getByRole("menuitem", { name: "Löschen" }));
-    await answer(/1 Kontakt löschen/, "Löschen");
+    await answer(/Cem Celik wirklich löschen/, "Löschen");
 
     await waitFor(() => expect(onDeleted).toHaveBeenCalledWith(new Set(["a/3"])));
     expect(onPickedDone).not.toHaveBeenCalled();
@@ -177,9 +177,9 @@ describe("a contact's menu", () => {
     openOn("Cem Celik");
     fireEvent.click(screen.getByRole("menuitem", { name: "Löschen" }));
     expect(screen.queryByRole("menu")).toBeNull();
-    await answer(/1 Kontakt löschen/, "Abbrechen");
+    await answer(/Cem Celik wirklich löschen/, "Abbrechen");
 
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     expect(removed).not.toHaveBeenCalled();
     expect(onDeleted).not.toHaveBeenCalled();
   });

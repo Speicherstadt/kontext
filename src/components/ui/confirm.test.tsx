@@ -77,15 +77,20 @@ const ask = () => {
 describe("useConfirm", () => {
   it("shows title, text, the action and „Abbrechen“ in a dialog of the app", async () => {
     ask();
-    const dialog = await screen.findByRole("dialog", { name: "Kontakt löschen?" });
+    const dialog = await screen.findByRole("alertdialog", { name: "Kontakt löschen?" });
     expect(dialog.textContent).toContain("Das lässt sich nicht rückgängig machen.");
     expect(screen.getByRole("button", { name: "Löschen" }).className).toContain("text-danger");
     expect(screen.getByRole("button", { name: "Abbrechen" })).toBeTruthy();
   });
 
+  it("is an alertdialog, so screen readers announce it as a warning", async () => {
+    ask();
+    expect(await screen.findByRole("alertdialog", { name: "Kontakt löschen?" })).toBeTruthy();
+  });
+
   it("puts the focus on „Abbrechen“, so Enter does not run the action by mistake", async () => {
     ask();
-    await screen.findByRole("dialog");
+    await screen.findByRole("alertdialog");
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Abbrechen" }));
   });
 
@@ -98,7 +103,7 @@ describe("useConfirm", () => {
     const opener = await screen.findByRole("button", { name: "Adressbuch löschen: Test" });
     opener.focus();
     fireEvent.click(opener);
-    await screen.findByRole("dialog", { name: "Kontakt löschen?" });
+    await screen.findByRole("alertdialog", { name: "Kontakt löschen?" });
     await waitFor(() =>
       expect(document.activeElement).toBe(screen.getByRole("button", { name: "Abbrechen" })),
     );
@@ -108,7 +113,7 @@ describe("useConfirm", () => {
     const { answers, opener } = ask();
     fireEvent.click(await screen.findByRole("button", { name: "Löschen" }));
     await waitFor(() => expect(answers).toEqual([true]));
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
     await waitFor(() => expect(document.activeElement).toBe(opener));
   });
 
@@ -120,9 +125,9 @@ describe("useConfirm", () => {
 
   it("answers no with Escape and gives the focus back", async () => {
     const { answers, opener } = ask();
-    fireEvent.keyDown(await screen.findByRole("dialog"), { key: "Escape" });
+    fireEvent.keyDown(await screen.findByRole("alertdialog"), { key: "Escape" });
     await waitFor(() => expect(answers).toEqual([false]));
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
     await waitFor(() => expect(document.activeElement).toBe(opener));
   });
 
@@ -146,10 +151,10 @@ describe("useConfirm", () => {
 
   it("answers an open question no when the next one comes", async () => {
     const { answers, opener } = ask();
-    await screen.findByRole("dialog");
+    await screen.findByRole("alertdialog");
     fireEvent.click(opener);
     await waitFor(() => expect(answers).toEqual([false]));
-    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    expect(screen.getAllByRole("alertdialog")).toHaveLength(1);
   });
 
   it("fails loudly without the provider instead of answering for the person", async () => {

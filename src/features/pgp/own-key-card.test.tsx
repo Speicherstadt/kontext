@@ -45,7 +45,7 @@ const renderCard = () =>
 /** „Schlüssel löschen“ at the card, then the same in the question that follows. */
 const deleteKey = async (answer = "Schlüssel löschen") => {
   fireEvent.click(screen.getByRole("button", { name: "Schlüssel löschen" }));
-  const question = await screen.findByRole("dialog", { name: /Schlüssel wirklich löschen/ });
+  const question = await screen.findByRole("alertdialog", { name: /Schlüssel wirklich löschen/ });
   fireEvent.click(within(question).getByRole("button", { name: answer }));
 };
 
@@ -92,7 +92,7 @@ describe("deleting one's own key", () => {
     atRest.state = { "@type": "Enabled", publicKey: "k1" };
     renderCard();
     await deleteKey("Abbrechen");
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     expect(calls).toEqual([]);
   });
 });
