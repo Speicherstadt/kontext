@@ -1,0 +1,131 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from "./menu";
+import { ConfirmProvider, type ConfirmOptions, useConfirm } from "./confirm";
+
+afterEach(cleanup);
+
+const question: ConfirmOptions = {
+  title: "Kontakt löschen?",
+  text: "Das lässt sich nicht rückgängig machen.",
+  action: "Löschen",
+  destructive: true,
+};
+
+/** A button that asks and writes down the answer. */
+const Asker = ({ answers }: { answers: boolean[] }) => {
+  const confirm = useConfirm();
+  return (
+    <button type="button" onClick={async () => answers.push(await confirm(question))}>
+      Fragen
+    </button>
+  );
+};
+
+const ask = () => {
+  const answers: boolean[] = [];
+  render(
+    <ConfirmProvider>
+      <Asker answers={answers} />
+    </ConfirmProvider>,
+  );
+  const opener = screen.getByRole("button", { name: "Fragen" });
+  opener.focus();
+  fireEvent.click(opener);
+  return { answers, opener };
+};
+
+describe("useConfirm", () => {
+  it("shows title, text, the action and „Abbrechen“ in a dialog of the app", async () => {
+    ask();
+    const dialog = await screen.findByRole("dialog", { name: "Kontakt löschen?" });
+    expect(dialog.textContent).toContain("Das lässt sich nicht rückgängig machen.");
+    expect(screen.getByRole("button", { name: "Löschen" }).className).toContain("text-danger");
+    expect(screen.getByRole("button", { name: "Abbrechen" })).toBeTruthy();
+  });
+
+  it("puts the focus on „Abbrechen“, so Enter does not run the action by mistake", async () => {
+    ask();
+    await screen.findByRole("dialog");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Abbrechen" }));
+  });
+
+  it("answers yes with the action and gives the focus back", async () => {
+    const { answers, opener } = ask();
+    fireEvent.click(await screen.findByRole("button", { name: "Löschen" }));
+    await waitFor(() => expect(answers).toEqual([true]));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(opener));
+  });
+
+  it("answers no with „Abbrechen“", async () => {
+    const { answers } = ask();
+    fireEvent.click(await screen.findByRole("button", { name: "Abbrechen" }));
+    await waitFor(() => expect(answers).toEqual([false]));
+  });
+
+  it("answers no with Escape and gives the focus back", async () => {
+    const { answers, opener } = ask();
+    fireEvent.keyDown(await screen.findByRole("dialog"), { key: "Escape" });
+    await waitFor(() => expect(answers).toEqual([false]));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(opener));
+  });
+
+  it("keeps the question when it came from a menu item that is gone, and focuses the menu's button", async () => {
+    const answers: boolean[] = [];
+    const Menu = () => {
+      const confirm = useConfirm();
+      return (
+        <MenuRoot>
+          <MenuTrigger>Menü</MenuTrigger>
+          <MenuContent>
+            <MenuItem onSelect={async () => answers.push(await confirm(question))}>
+              Löschen …
+            </MenuItem>
+          </MenuContent>
+        </MenuRoot>
+      );
+    };
+    render(
+      <ConfirmProvider>
+        <Menu />
+      </ConfirmProvider>,
+    );
+    const trigger = screen.getByRole("button", { name: "Menü" });
+    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
+    const item = await screen.findByRole("menuitem", { name: "Löschen …" });
+    item.focus();
+    fireEvent.click(item);
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    fireEvent.click(await screen.findByRole("button", { name: "Löschen" }));
+    await waitFor(() => expect(answers).toEqual([true]));
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
+  });
+
+  it("answers an open question no when the next one comes", async () => {
+    const { answers, opener } = ask();
+    await screen.findByRole("dialog");
+    fireEvent.click(opener);
+    await waitFor(() => expect(answers).toEqual([false]));
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+  });
+
+  it("fails loudly without the provider instead of answering for the person", async () => {
+    let failure: unknown;
+    const Lonely = () => {
+      const confirm = useConfirm();
+      return (
+        <button
+          type="button"
+          onClick={() => confirm(question).catch((error: unknown) => (failure = error))}
+        >
+          Fragen
+        </button>
+      );
+    };
+    render(<Lonely />);
+    fireEvent.click(screen.getByRole("button", { name: "Fragen" }));
+    await waitFor(() => expect(String(failure)).toContain("ConfirmProvider"));
+  });
+});
