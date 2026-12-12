@@ -99,6 +99,24 @@ describe("parseCsv", () => {
     ]);
   });
 
+  // Angriff: eine Datei nur aus Zeilenumbrüchen. Ein `split` über die ganze Datei gibt je
+  // Zeilenumbruch zwei Einträge, und ab 2^27 Einträgen in einem Array beendet V8 den Prozess.
+  it("reads seventy million line breaks", () => {
+    expect(parseCsv("\n".repeat(70_000_000), ";")).toEqual([]);
+  }, 60_000);
+
+  // Die Muster sind 11 und 13 Zeichen lang: Wird die Datei in Blöcken gelesen, fällt deren Grenze
+  // so nach und nach auf jede Stelle, auch in `""`, zwischen `\r` und `\n` und neben
+  // Anführungs- und Trennzeichen.
+  it("reads the same wherever a block of a long file ends", () => {
+    const quoted = parseCsv('"a""b",c\r\n'.repeat(200_000));
+    expect(quoted.length).toBe(200_000);
+    expect(quoted.filter((row) => row.join("|") !== 'a"b|c')).toEqual([]);
+    const mixed = parseCsv('xx;"y;\n""";z\r'.repeat(100_000));
+    expect(mixed.length).toBe(100_000);
+    expect(mixed.filter((row) => row.join("|") !== 'xx|y;\n"|z')).toEqual([]);
+  });
+
   it("reads a field with millions of doubled quotes", () => {
     expect(parseCsv(`"${'""'.repeat(10_000_000)}"`, ",")).toEqual([['"'.repeat(10_000_000)]]);
     // Wie oben: großes Feld, Zeitlimit für ausgelastete Runner.
