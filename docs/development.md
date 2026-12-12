@@ -313,8 +313,9 @@ behind. Therefore:
   `getByRole("tooltip")`.
 - **Answer questions in the app's dialog.** Kontext asks before deleting in a dialog of its own
   (`src/components/ui/confirm.tsx`), never with `window.confirm`. A test clicks the action in it,
-  for example `page.getByRole("dialog").getByRole("button", { name: "Delete" })`, instead of
-  `page.on("dialog", …)`; a Vitest test renders the component inside `ConfirmProvider`.
+  for example `page.getByRole("dialog").getByRole("button", { name: "Löschen", exact: true })`
+  (the tests run in German), instead of `page.on("dialog", …)`; a Vitest test renders the
+  component inside `ConfirmProvider`.
 - **Lists only show what fits on the screen.** The mail list only renders the visible
   rows. An old mail from the test data sits below everything other tests wrote before;
   a test that looks for it among many results sorts by “Oldest first”.
