@@ -30,11 +30,13 @@ vi.mock("../categories/queries", () => ({ useCategoryMap: () => ({}) }));
 const hint = vi.hoisted(() => ({
   inside: null as string[] | null,
   shielded: [] as string[],
+  trusted: [] as string[],
   colleagues: [] as { name: string; email: string }[],
 }));
 vi.mock("@/mail-core/external-hint", () => ({
   useInsideDomains: () => hint.inside,
   useShieldedDomains: () => hint.shielded,
+  useTrustedDomains: () => hint.trusted,
   useCompanyDomains: () => hint.shielded,
 }));
 vi.mock("@/directory/queries", () => ({ useColleagueNames: () => hint.colleagues }));
@@ -175,6 +177,7 @@ describe("MessageRow from outside the company", () => {
   afterEach(() => {
     hint.inside = null;
     hint.shielded = [];
+    hint.trusted = [];
     hint.colleagues = [];
   });
   const outside = { ...mail(), from: [{ name: "Kunde", email: "kunde@example.test" }] };
@@ -253,6 +256,34 @@ describe("MessageRow's sender", () => {
     const text = line().textContent ?? "";
     expect(text).toContain("rebew sanoj");
     expect(text).not.toMatch(/[\u202A-\u202E\u2066-\u2069\u200E\u200F\u061C]/u);
+  });
+});
+
+describe("MessageRow from a trusted domain (#448)", () => {
+  afterEach(() => {
+    hint.inside = null;
+    hint.shielded = [];
+    hint.trusted = [];
+  });
+  const from = (results: string[] | null) => ({
+    ...mail(),
+    from: [{ name: "Agentur", email: "pr@weber-shandwick.test" }],
+    "header:Authentication-Results:asText:all": results,
+  });
+
+  it("is only „Extern“ when its sender is confirmed, else still „Ähnliche Domain“", () => {
+    hint.inside = ["weber.test"];
+    hint.shielded = ["weber.test"];
+    hint.trusted = ["weber-shandwick.test"];
+    render(<Row email={from(["mx.weber.test; dmarc=pass header.from=weber-shandwick.test"])} />);
+    expect(screen.getByText("Extern")).toBeTruthy();
+    expect(screen.queryByText("Ähnliche Domain")).toBeNull();
+    cleanup();
+    render(<Row email={from(["mx.weber.test; dmarc=fail header.from=weber-shandwick.test"])} />);
+    expect(screen.getByText("Ähnliche Domain")).toBeTruthy();
+    cleanup();
+    render(<Row email={from(null)} />);
+    expect(screen.getByText("Ähnliche Domain")).toBeTruthy();
   });
 });
 

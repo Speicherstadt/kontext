@@ -14,6 +14,7 @@ import { useCompanyChange } from "@/company-core/queries";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog } from "@/components/ui/dialog";
+import { useHint } from "@/components/ui/field";
 import { Input, Label } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { DeletedItemsButton } from "@/features/deleted-items/deleted-items-admin";
@@ -47,19 +48,23 @@ const AdminCheckbox = ({
   checked: boolean;
   onChange: (checked: boolean) => void;
   disabled?: boolean;
-}) => (
-  <div className="flex flex-col gap-1">
-    <label className="flex min-h-9 items-center gap-2.5 text-[14px]">
-      <Checkbox
-        checked={checked}
-        disabled={disabled}
-        onChange={(e) => onChange(e.target.checked)}
-      />
-      {m.company_admin_label()}
-    </label>
-    {disabled ? <p className="m-0 text-[12px] text-muted">{m.company_admin_self()}</p> : null}
-  </div>
-);
+}) => {
+  const { describedBy, hint } = useHint(disabled ? m.company_admin_self() : undefined);
+  return (
+    <div className="flex flex-col gap-1">
+      <label className="flex min-h-9 items-center gap-2.5 text-[14px]">
+        <Checkbox
+          checked={checked}
+          disabled={disabled}
+          onChange={(e) => onChange(e.target.checked)}
+          aria-describedby={describedBy}
+        />
+        {m.company_admin_label()}
+      </label>
+      {hint}
+    </div>
+  );
+};
 
 const Problem = ({ text }: { text: string | null }) =>
   text ? (

@@ -11,6 +11,7 @@ import type { EmailDetail } from "@/jmap/types";
 import { cn } from "@/lib/cn";
 import { formatSize, fullAddress, readingDate } from "@/lib/format";
 import { LOCALE } from "@/lib/locale";
+import { withinAny } from "@/lib/lookalike";
 import {
   domainOf,
   isConfirmed,
@@ -19,10 +20,16 @@ import {
   parseSpamScore,
   type SenderWarning,
   senderWarnings,
+  trustedFor,
 } from "@/lib/sender-check";
 import { parseSpamAi, stalwartSpamAi } from "@/lib/spam-ai";
-import { useCompanyDomains, useShieldedDomains } from "@/mail-core/external-hint";
+import {
+  useCompanyDomains,
+  useShieldedDomains,
+  useTrustedDomains,
+} from "@/mail-core/external-hint";
 import { m } from "@/paraglide/messages";
+import { LookalikeWayOut } from "./lookalike-way-out";
 import { useMailAccounts } from "./queries";
 import { spamAiDetails } from "./spam-ai-note";
 
@@ -47,20 +54,27 @@ const warningText = (warning: SenderWarning): string => {
   }
 };
 
-export const SenderWarnings = ({ email }: { email: EmailDetail }) => {
+/** Die Warnungen zu einer Mail, für die Box über der Mail und die Schnellantwort darunter. */
+export const useSenderWarnings = (email: EmailDetail): SenderWarning[] => {
   const ownDomains = useOwnDomains();
   const shielded = useShieldedDomains();
+  const trusted = useTrustedDomains();
   const colleagues = useColleagueNames();
   const companyDomains = useCompanyDomains();
-  const warnings = senderWarnings({
+  return senderWarnings({
     check: parseSenderCheck(email.authenticationResults),
     from: email.from?.[0],
     replyTo: email.replyTo,
     ownDomains,
     shielded,
+    trusted,
     colleagues,
     companyDomains,
   });
+};
+
+export const SenderWarnings = ({ accountId, email }: { accountId: string; email: EmailDetail }) => {
+  const warnings = useSenderWarnings(email);
   if (warnings.length === 0) return null;
   return (
     <div role="alert" className="flex flex-col gap-2">
@@ -70,8 +84,13 @@ export const SenderWarnings = ({ email }: { email: EmailDetail }) => {
           className="m-0 flex gap-2.5 rounded-lg border border-danger/40 bg-danger/10 px-3 py-2.5 text-[13px] leading-snug"
         >
           <ShieldAlert size={16} className="mt-px shrink-0 text-danger" aria-hidden="true" />
-          {/* Adressen wählt der Absender: Auch lange ohne Bindestrich brechen hier um. */}
-          <span className="min-w-0 [overflow-wrap:anywhere]">{warningText(warning)}</span>
+          <span className="flex min-w-0 flex-col gap-2">
+            {/* Adressen wählt der Absender: Auch lange ohne Bindestrich brechen hier um. */}
+            <span className="[overflow-wrap:anywhere]">{warningText(warning)}</span>
+            {warning.kind === "lookalike" ? (
+              <LookalikeWayOut accountId={accountId} email={email} warning={warning} />
+            ) : null}
+          </span>
         </p>
       ))}
     </div>
@@ -127,6 +146,7 @@ const addresses = (list: EmailDetail["to"]) => list?.map(fullAddress).join(", ")
 
 const CheckSummary = ({ email }: { email: EmailDetail }) => {
   const check = parseSenderCheck(email.authenticationResults);
+  const trusted = trustedFor(check, domainOf(email.from?.[0]?.email), useTrustedDomains());
   const spam = parseSpamScore(email.spamScore?.[0]);
   const ai = parseSpamAi(stalwartSpamAi(email.headers));
   const domain = domainOf(email.from?.[0]?.email) ?? "";
@@ -146,6 +166,9 @@ const CheckSummary = ({ email }: { email: EmailDetail }) => {
   return (
     <>
       <p className="m-0 text-[13px]">{summary}</p>
+      {withinAny(domain, trusted) ? (
+        <p className="m-0 text-[13px] text-muted">{m.mail_check_trusted({ domain })}</p>
+      ) : null}
       <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
         {chips.map(([label, result]) =>
           result ? <ResultChip key={label} label={label} result={result} /> : null,

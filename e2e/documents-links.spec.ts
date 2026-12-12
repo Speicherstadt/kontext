@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { berlinDay } from "./berlin";
 import { addAttendees, address, choose, login, unique } from "./helpers";
 
 /**
@@ -31,11 +32,6 @@ const foldersOf = async (page: Page, owner: string) =>
   (await page.request.get(`${SCHREIBZEUG}/e2e/folders/${address(owner)}`)).json() as Promise<
     { id: string; name: string }[]
   >;
-
-const tomorrow = () =>
-  new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(
-    new Date(Date.now() + 86_400_000),
-  );
 
 test.describe("Dokumente in Chat, Aufgaben, Terminen und Kontakten", () => {
   test("teilt ein Dokument im Chat; die Mitglieder dürfen es ansehen", async ({ page }) => {
@@ -112,7 +108,7 @@ test.describe("Dokumente in Chat, Aufgaben, Terminen und Kontakten", () => {
     const name = `${unique("Tagesordnung")}.docx`;
     await login(page);
     const id = await fileOf(page, "jonas", name);
-    await page.goto(`/calendar?date=${tomorrow()}&event=new&start=${tomorrow()}T10:00`);
+    await page.goto(`/calendar?date=${berlinDay(1)}&event=new&start=${berlinDay(1)}T10:00`);
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Titel").fill(title);
     await addAttendees(dialog, `${address("anna")}, kunde@example.org`);
@@ -127,7 +123,10 @@ test.describe("Dokumente in Chat, Aufgaben, Terminen und Kontakten", () => {
     await expect.poll(() => sharesOf(page, id)).toEqual({ [address("anna")]: "view" });
 
     // Stalwart keeps it as the appointment's link; the details open it in Dokumente.
-    await page.locator(`[data-day="${tomorrow()}"]`).getByText(title).click();
+    await page
+      .locator(`[data-day="${berlinDay(1)}"]`)
+      .getByText(title)
+      .click();
     const documents = page.getByRole("list", { name: "Dokumente" });
     await documents.getByRole("link", { name }).click();
     await expect(page).toHaveURL(new RegExp(`/documents/edit/${id}$`));

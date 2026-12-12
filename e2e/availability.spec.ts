@@ -1,5 +1,6 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { createJmapClient } from "../src/jmap/client";
+import { addDays, berlinDay } from "./berlin";
 import { newEmployee, stamp } from "./company-helpers";
 import {
   addAttendees,
@@ -16,9 +17,9 @@ const CALENDARS = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:calendars"
 
 /** A Wednesday at least a week ahead, away from the seeded appointments of this week. */
 const wednesday = () => {
-  const date = new Date(Date.now() + 7 * 86_400_000);
-  while (date.getUTCDay() !== 3) date.setUTCDate(date.getUTCDate() + 1);
-  return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(date);
+  let day = berlinDay(7);
+  while (new Date(day).getUTCDay() !== 3) day = addDays(day, 1);
+  return day;
 };
 
 /** An appointment in a colleague's own calendar, made behind the UI's back; removes itself. */

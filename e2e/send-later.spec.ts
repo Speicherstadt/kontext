@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { berlinDay } from "./berlin";
 import {
   inboxSubjects,
   jmapAs,
@@ -48,8 +49,7 @@ test.describe("Senden rückgängig und später senden", () => {
     await page.getByRole("button", { name: "Später senden" }).click();
     await page.getByRole("menuitem", { name: "Zeitpunkt wählen …" }).click();
     const dialog = page.getByRole("dialog", { name: "Später senden" });
-    const tomorrow = new Date(Date.now() + 86_400_000);
-    const day = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(tomorrow);
+    const day = berlinDay(1);
     const when = dialog.getByRole("group", { name: "Senden am" });
     await when.getByLabel("Datum").fill(day);
     await when.getByLabel("Uhrzeit").fill("08:00");

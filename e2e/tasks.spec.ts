@@ -6,6 +6,8 @@ type ApiTask = {
   status: string;
   accountId: string;
   assigneeId: string | null;
+  priority: string | null;
+  dueDate: string | null;
   links: { kind: string }[];
 };
 
@@ -16,7 +18,32 @@ const serverTasks = (page: Page): Promise<ApiTask[]> =>
 const taskOf = async (page: Page, title: string) =>
   (await serverTasks(page)).find((task) => task.title === title);
 
+/** A quick entry with a priority shortcut in the middle and a day: title, priority and day arrive separately. */
+const quickAddWithPriority = async (page: Page) => {
+  const name = unique("Rohrbruch Keller");
+  const plain = unique("Regal hoch hängen");
+  const field = page.getByRole("textbox", { name: "Neue Aufgabe" });
+  await field.fill(`${name} !hoch morgen`);
+  await page.keyboard.press("Enter");
+  await expect.poll(async () => (await taskOf(page, name))?.priority).toBe("high");
+  expect((await taskOf(page, name))?.dueDate).not.toBeNull();
+  // A word without "!" stays in the title, and no priority is set.
+  await field.fill(plain);
+  await page.keyboard.press("Enter");
+  await expect.poll(async () => (await taskOf(page, plain))?.title).toBe(plain);
+  expect((await taskOf(page, plain))?.priority).toBeNull();
+};
+
 test.describe("Aufgaben", () => {
+  test("Schnelleingabe mit Priorität", async ({ page }) => {
+    await login(page);
+    await page
+      .getByRole("link", { name: /^Aufgaben($|, )/ })
+      .first()
+      .click();
+    await quickAddWithPriority(page);
+  });
+
   test("Schnelleingabe mit Datum, Details und abhaken", async ({ page }) => {
     const name = unique("Heizlast Lang rechnen");
     await login(page);
@@ -142,6 +169,12 @@ test.describe("Aufgaben", () => {
 });
 
 test.describe("Aufgaben am Handy @phone", () => {
+  test("Schnelleingabe mit Priorität @phone", async ({ page }) => {
+    await login(page, "max");
+    await page.getByRole("link", { name: "Aufgaben" }).click();
+    await quickAddWithPriority(page);
+  });
+
   test("legt eine Aufgabe für heute an und öffnet sie @phone", async ({ page }) => {
     const name = unique("Rückruf Bauamt");
     await login(page, "max");

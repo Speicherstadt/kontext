@@ -61,7 +61,12 @@ const FIXED: Record<string, (store: Store) => unknown> = {
   // No assistant without a server and a key (server/assistant/).
   "GET /api/assistant": () => ({ enabled: false }),
   "GET /api/company/assistant": () => ({ assistant: null }),
-  "GET /api/company/external-hint": () => ({ enabled: true, partners: [], domains: [DEV_DOMAIN] }),
+  "GET /api/company/external-hint": () => ({
+    enabled: true,
+    partners: [],
+    trusted: [],
+    domains: [DEV_DOMAIN],
+  }),
   "GET /api/company/legal-footer": () => ({ text: "" }),
   "GET /api/company/vacation-templates": () => ({ templates: [] }),
   // Every shared mailbox keeps its sent mails itself, the default (src/lib/sent-copy.ts).
