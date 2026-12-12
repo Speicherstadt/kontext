@@ -174,8 +174,10 @@ Traefik reaches Caddy in one of two ways:
   `127.0.0.1:8081` (`KONTEXT_HTTP_PORT`). With Docker, these connections reach Caddy from the network's
   gateway `10.89.250.1`, which `10.89.250.0/24` includes.
 
-Stalwart's admin keeps port 8080 on `127.0.0.1` (or `TAILSCALE_IP`); if Traefik publishes its dashboard
-on 8080, move one of them.
+Stalwart's admin keeps port 8080 on `127.0.0.1` (or `TAILSCALE_IP`); Kontext has no setting for the
+port. If Traefik publishes 8080 too, Stalwart does not start: Coolify's proxy does by default
+(`8080:8080` under `ports:` in its configuration, the *Proxy* tab), so remove that line there and
+restart the proxy.
 The mail ports and the ports for calls stay published.
 
 An example for Traefik's file provider (with Coolify, as a dynamic configuration in the *Proxy* tab;
