@@ -38,9 +38,9 @@ export const gridColumns = (count: number, width: number, height: number): numbe
     const pictureWidth = Math.min(width / columns, (height / rows) * PICTURE_ASPECT);
     return pictureWidth * (pictureWidth / PICTURE_ASPECT);
   };
-  let best = 1;
-  for (let columns = 2; columns <= count; columns++) {
-    if (pictureArea(columns) > pictureArea(best)) best = columns;
-  }
-  return best;
+  // Bei gleicher Größe bleibt die kleinere Spaltenzahl.
+  return Array.from({ length: count - 1 }, (_, index) => index + 2).reduce(
+    (best, columns) => (pictureArea(columns) > pictureArea(best) ? columns : best),
+    1,
+  );
 };

@@ -78,6 +78,11 @@ describe("mailboxPath", () => {
   it("joins the names from the top", () => {
     expect(mailboxPath(mailboxes.find((m) => m.id === "h")!, mailboxes)).toBe("Kunden / Hoffmann");
   });
+
+  it("stops at a folder already passed when the parents run in a circle", () => {
+    const circle = [box("a", "A", null, "b"), box("b", "B", null, "a")];
+    expect(mailboxPath(circle[0]!, circle)).toBe("B / A");
+  });
 });
 
 describe("folderPaths", () => {

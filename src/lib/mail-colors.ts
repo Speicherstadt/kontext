@@ -151,16 +151,18 @@ const DARK_PAPER = 0.02;
  */
 const READABLE = 0.27;
 
+/** Heller in Schritten von 0,05, bis lesbar; höchstens 20 Schritte tief, dann ist es Weiß. */
+const lightened = (hsl: Hsl): Hsl =>
+  luminance(toRgb(hsl)) < READABLE && hsl.l < 1
+    ? lightened({ ...hsl, l: Math.min(1, hsl.l + 0.05) })
+    : hsl;
+
 /** The text colour for the dark theme, or null if it can stay. */
 export const darkTextColor = (value: string): string | null => {
   const color = parseColor(value);
   if (!color || luminance(color) >= READABLE) return null;
   const hsl = toHsl(color);
-  let turned: Hsl = { ...hsl, l: Math.max(1 - hsl.l, hsl.l) };
-  while (luminance(toRgb(turned)) < READABLE && turned.l < 1) {
-    turned = { ...turned, l: Math.min(1, turned.l + 0.05) };
-  }
-  return css(toRgb(turned));
+  return css(toRgb(lightened({ ...hsl, l: Math.max(1 - hsl.l, hsl.l) })));
 };
 
 /**
@@ -169,16 +171,24 @@ export const darkTextColor = (value: string): string | null => {
  */
 const LIGHT_PAPER = 0.18;
 
+/**
+ * Dunkler in Schritten von 0,02, bis dunkel genug. Die Tiefe hängt nur an `l`: von höchstens 1
+ * (darkBackgroundColor) sind es rund 50 Schritte, dann ist es Schwarz.
+ */
+const darkened = (hsl: Hsl): Hsl =>
+  luminance(toRgb(hsl)) > DARK_PAPER && hsl.l > 0
+    ? darkened({ ...hsl, l: Math.max(0, hsl.l - 0.02) })
+    : hsl;
+
 /** The background colour for the dark theme, or null if it can stay. */
 export const darkBackgroundColor = (value: string): string | null => {
   const color = parseColor(value);
   if (!color || luminance(color) < LIGHT_PAPER) return null;
   const hsl = toHsl(color);
-  let turned: Hsl = { ...hsl, l: 1 - hsl.l };
-  while (luminance(toRgb(turned)) > DARK_PAPER && turned.l > 0) {
-    turned = { ...turned, l: Math.max(0, turned.l - 0.02) };
-  }
-  return css(toRgb(turned));
+  // Die Kanäle in rgb() wählt die Mail frei, auch weit unter 0: Dann läge das umgedrehte `l` weit
+  // über 1, und die Tiefe von `darkened` hinge an der Mail. Für Farben von 0 bis 255 ändert das
+  // Minimum nichts.
+  return css(toRgb(darkened({ ...hsl, l: Math.min(1, 1 - hsl.l) })));
 };
 
 /**

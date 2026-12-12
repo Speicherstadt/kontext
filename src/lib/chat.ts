@@ -84,6 +84,20 @@ export const dayLabel = (day: string, today: string, yesterday: string): string 
 };
 
 /**
+ * Wo die Linie für neue Nachrichten steht: vor der ersten Nachricht anderer nach `readUpTo`;
+ * -1, wenn der Kanal nie gelesen wurde oder nichts Neues kam.
+ */
+const firstNew = (messages: Message[], unread?: { me: string; readUpTo: string | null }) => {
+  const readUpTo = unread?.readUpTo;
+  if (!readUpTo) return -1;
+  return messages.findIndex(
+    (message) =>
+      message.authorId !== unread.me &&
+      new Date(message.createdAt).getTime() > Date.parse(readUpTo),
+  );
+};
+
+/**
  * Oldest first: a line per day, runs of one person's messages, and a line where the messages
  * of others begin that came after `readUpTo` (none when the channel was never read).
  */
@@ -94,46 +108,38 @@ export const timeline = (
 ): TimelineItem[] => {
   const today = dateKey(now);
   const yesterday = dateKey(new Date(now.getTime() - 86_400_000));
-  const items: TimelineItem[] = [];
-  let day = "";
-  let run: ({ kind: "run" } & MessageRun) | null = null;
-  let newShown = !unread?.readUpTo;
-  for (const message of messages) {
-    const at = new Date(message.createdAt);
-    const key = dateKey(at);
-    if (key !== day) {
-      day = key;
-      run = null;
-      items.push({ kind: "day", key, label: dayLabel(key, today, yesterday) });
-    }
-    if (
-      !newShown &&
-      message.authorId !== unread?.me &&
-      at.getTime() > Date.parse(unread?.readUpTo ?? "")
-    ) {
-      newShown = true;
-      run = null;
-      items.push({ kind: "new", key: `new-${message.id}` });
-    }
-    const last = run?.messages.at(-1);
-    if (
-      run &&
-      last &&
-      run.authorId === message.authorId &&
-      at.getTime() - Date.parse(last.createdAt) <= RUN_MINUTES * 60_000
-    ) {
-      run.messages.push(message);
-      continue;
-    }
-    run = {
-      kind: "run",
-      authorId: message.authorId,
-      createdAt: message.createdAt,
-      messages: [message],
-    };
-    items.push(run);
-  }
-  return items;
+  const days = messages.map((message) => dateKey(new Date(message.createdAt)));
+  const newAt = firstNew(messages, unread);
+  const newDay = (index: number) => index === 0 || days[index] !== days[index - 1];
+  const continuesRun = (index: number) => {
+    const previous = messages[index - 1];
+    const message = messages[index];
+    return (
+      !!previous &&
+      !!message &&
+      !newDay(index) &&
+      index !== newAt &&
+      previous.authorId === message.authorId &&
+      Date.parse(message.createdAt) - Date.parse(previous.createdAt) <= RUN_MINUTES * 60_000
+    );
+  };
+  const starts = messages.flatMap((_, index) => (continuesRun(index) ? [] : [index]));
+  return starts.flatMap((start, order): TimelineItem[] => {
+    const message = messages[start]!;
+    const key = days[start]!;
+    return [
+      ...(newDay(start)
+        ? [{ kind: "day" as const, key, label: dayLabel(key, today, yesterday) }]
+        : []),
+      ...(start === newAt ? [{ kind: "new" as const, key: `new-${message.id}` }] : []),
+      {
+        kind: "run",
+        authorId: message.authorId,
+        createdAt: message.createdAt,
+        messages: messages.slice(start, starts[order + 1]),
+      },
+    ];
+  });
 };
 
 export type Segment =
@@ -145,19 +151,41 @@ const URL_PATTERN = /https?:\/\/[^\s<>"]+/g;
 /** Punctuation that ends a sentence, not the link. */
 const TRAILING = /[.,;:!?)\]]+$/;
 
-const links = (text: string): Segment[] => {
-  const parts: Segment[] = [];
-  let index = 0;
-  for (const match of text.matchAll(URL_PATTERN)) {
-    const href = match[0].replace(TRAILING, "");
-    const start = match.index ?? 0;
-    if (start > index) parts.push({ kind: "text", text: text.slice(index, start) });
-    parts.push({ kind: "link", text: href, href });
-    index = start + href.length;
-  }
-  if (index < text.length) parts.push({ kind: "text", text: text.slice(index) });
-  return parts;
+/**
+ * Der Text um die Fundstellen herum als `between`, die Fundstellen als `found`, in der Reihenfolge
+ * des Textes. Die Fundstellen überlappen nicht und stehen aufsteigend.
+ */
+const around = <T extends { start: number; end: number }>(
+  text: string,
+  matches: T[],
+  between: (part: string) => Segment[],
+  found: (match: T) => Segment,
+): Segment[] => {
+  const ends = [0, ...matches.map(({ end }) => end)];
+  return [
+    ...matches.flatMap((match, index) => [
+      ...between(text.slice(ends[index], match.start)),
+      found(match),
+    ]),
+    ...between(text.slice(ends.at(-1))),
+  ];
 };
+
+const plain = (text: string): Segment[] => (text ? [{ kind: "text", text }] : []);
+
+const links = (text: string): Segment[] =>
+  around(
+    text,
+    [...text.matchAll(URL_PATTERN)].map((match) => {
+      const href = match[0].replace(TRAILING, "");
+      const start = match.index ?? 0;
+      return { href, start, end: start + href.length };
+    }),
+    plain,
+    ({ href }) => ({ kind: "link", text: href, href }),
+  );
+
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** "@Anna Weber" and "@Anna" for each person, the longest first so "@Anna Weber" is not cut to "@Anna". */
 export const mentionTokens = (mentioned: Person[]): MentionToken[] =>
@@ -174,23 +202,23 @@ export const mentionTokens = (mentioned: Person[]): MentionToken[] =>
  */
 export const segments = (text: string, mentioned: Person[]): Segment[] => {
   const names = mentionTokens(mentioned);
-  const parts: Segment[] = [];
-  let rest = text;
-  while (rest) {
-    let found: { at: number; id: string; token: string } | null = null;
-    for (const name of names) {
-      const at = rest.indexOf(name.token);
-      if (at >= 0 && (!found || at < found.at)) found = { at, ...name };
-    }
-    if (!found) {
-      parts.push(...links(rest));
-      break;
-    }
-    if (found.at > 0) parts.push(...links(rest.slice(0, found.at)));
-    parts.push({ kind: "mention", text: found.token, id: found.id });
-    rest = rest.slice(found.at + found.token.length);
-  }
-  return parts;
+  if (!names.length) return links(text);
+  // Die Alternation probiert an jeder Stelle die Namen in der Reihenfolge von `names`: die
+  // früheste Stelle gewinnt, bei gleicher Stelle der längere Name.
+  const pattern = new RegExp(names.map(({ token }) => escapeRegExp(token)).join("|"), "g");
+  return around(
+    text,
+    [...text.matchAll(pattern)].map((match) => {
+      const start = match.index ?? 0;
+      return { token: match[0], start, end: start + match[0].length };
+    }),
+    links,
+    ({ token }) => ({
+      kind: "mention",
+      text: token,
+      id: names.find((name) => name.token === token)?.id ?? "",
+    }),
+  );
 };
 
 /** What is being typed after an "@" just before the cursor, or null when no mention is. */

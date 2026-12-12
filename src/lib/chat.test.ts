@@ -142,6 +142,51 @@ describe("timeline", () => {
     });
     expect(never.some((item) => item.kind === "new")).toBe(false);
   });
+
+  it("keeps five minutes apart in one run, not a second more", () => {
+    const items = timeline(
+      [
+        message("1", "max", "2026-10-24T08:00:00+02:00"),
+        message("2", "max", "2026-10-24T08:05:00+02:00"),
+        message("3", "max", "2026-10-24T08:10:01+02:00"),
+      ],
+      now,
+    );
+    expect(items.map((item) => (item.kind === "run" ? item.messages.length : item.kind))).toEqual([
+      "day",
+      2,
+      1,
+    ]);
+  });
+
+  it("starts a new run with another person, after midnight and after the line for new messages", () => {
+    const kinds = (items: ReturnType<typeof timeline>) =>
+      items.map((item) => (item.kind === "run" ? item.messages.map(({ id }) => id) : item.kind));
+    expect(
+      kinds(
+        timeline(
+          [
+            message("1", "max", "2026-10-23T23:58:00+02:00"),
+            message("2", "max", "2026-10-24T00:01:00+02:00"),
+            message("3", "sandra", "2026-10-24T00:02:00+02:00"),
+          ],
+          now,
+        ),
+      ),
+    ).toEqual(["day", ["1"], "day", ["2"], ["3"]]);
+    expect(
+      kinds(
+        timeline(
+          [
+            message("1", "max", "2026-10-24T08:28:00+02:00"),
+            message("2", "max", "2026-10-24T08:31:00+02:00"),
+          ],
+          now,
+          { me: "jonas", readUpTo: "2026-10-24T06:30:00.000Z" },
+        ),
+      ),
+    ).toEqual(["day", ["1"], "new", ["2"]]);
+  });
 });
 
 describe("segments", () => {
@@ -161,6 +206,14 @@ describe("segments", () => {
       },
       { kind: "text", text: ". Danke " },
       { kind: "mention", text: "@Anna Weber", id: "anna" },
+    ]);
+  });
+
+  it("finds links after the last mention too", () => {
+    expect(segments("@Jonas https://example.test/a", [people[0]!])).toEqual([
+      { kind: "mention", text: "@Jonas", id: "jonas" },
+      { kind: "text", text: " " },
+      { kind: "link", text: "https://example.test/a", href: "https://example.test/a" },
     ]);
   });
 

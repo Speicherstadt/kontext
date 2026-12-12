@@ -7,7 +7,14 @@ import type { Mailbox } from "@/model/jmap";
 import { m } from "@/paraglide/messages";
 import type { Rule, RuleCondition, RuleField, RuleOperator } from "../../server/rules/script";
 import { domainOf } from "./external-hint";
-import { flattenTree, folderPaths, folderTree, mailboxPath, systemMailboxes } from "./mailboxes";
+import {
+  flattenTree,
+  folderPaths,
+  folderTree,
+  mailboxAncestry,
+  mailboxPath,
+  systemMailboxes,
+} from "./mailboxes";
 
 export type { Rule, RuleCondition, RuleField, RuleOperator };
 
@@ -93,18 +100,10 @@ export const blockRule = (
 };
 
 /** How Stalwart finds a folder by name: the names from the top, joined by "/". */
-export const sievePath = (mailbox: Mailbox, mailboxes: Mailbox[]): string => {
-  const parts: string[] = [];
-  let current: Mailbox | undefined = mailbox;
-  const seen = new Set<string>();
-  while (current && !seen.has(current.id)) {
-    seen.add(current.id);
-    parts.unshift(current.role === "inbox" ? "INBOX" : current.name);
-    const parentId: string | null = current.parentId;
-    current = parentId ? mailboxes.find((candidate) => candidate.id === parentId) : undefined;
-  }
-  return parts.join("/");
-};
+export const sievePath = (mailbox: Mailbox, mailboxes: Mailbox[]): string =>
+  mailboxAncestry(mailbox, mailboxes)
+    .map((folder) => (folder.role === "inbox" ? "INBOX" : folder.name))
+    .join("/");
 
 export type RuleFolder = {
   id: string;

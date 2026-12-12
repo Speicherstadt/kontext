@@ -105,6 +105,12 @@ describe("compareMails", () => {
     const working = mail("working", 2, { keywords: { "in-bearbeitung": true } });
     expect(order("category", [read, done, working])).toEqual(["working", "done", "read"]);
   });
+  it("compares the categories of accounts with fewer categories too", () => {
+    const none = { ...mail("none", 4), categories: [] };
+    const marked = { ...mail("marked", 2, { keywords: { eilt: true } }), categories: ["eilt"] };
+    expect(order("category", [none, marked])).toEqual(["marked", "none"]);
+    expect(order("category", [marked, none])).toEqual(["marked", "none"]);
+  });
   it("sorts by sender name or address, by subject and by size", () => {
     const anna = mail("anna", 1, { from: [{ name: "anna Weber", email: "a@x" }], size: 10 });
     const bea = mail("bea", 2, { from: [{ name: null, email: "Bea@x" }], size: 30 });

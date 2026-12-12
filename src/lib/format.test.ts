@@ -98,6 +98,12 @@ describe("formatSize", () => {
     expect(formatSize(1536)).toBe("1,5 KB");
     expect(formatSize(4.6 * 1024 ** 3)).toBe("4,6 GB");
   });
+
+  it("changes the unit at exactly 1024 and stops at TB", () => {
+    expect(formatSize(1023)).toBe("1.023 B");
+    expect(formatSize(1024)).toBe("1 KB");
+    expect(formatSize(1024 ** 5)).toBe("1.024 TB");
+  });
 });
 
 describe("fullAddress", () => {

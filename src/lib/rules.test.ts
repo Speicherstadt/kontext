@@ -31,6 +31,11 @@ describe("sievePath", () => {
     expect(sievePath(boxes[2]!, boxes)).toBe("Kunden/Hoffmann");
     expect(sievePath(mailbox("x", "Projekte", "a"), boxes)).toBe("INBOX/Projekte");
   });
+
+  it("stops at a folder already passed when the parents run in a circle", () => {
+    const circle = [mailbox("a", "A", "b"), mailbox("b", "B", "a")];
+    expect(sievePath(circle[0]!, circle)).toBe("B/A");
+  });
 });
 
 describe("ruleFolders", () => {

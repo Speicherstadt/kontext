@@ -92,16 +92,16 @@ const flag = (email: EmailSummary, keyword: string) => (email.keywords[keyword] 
  * does (RFC 8620 §5.5): having the first decides, then the second, and so on; none last.
  */
 const byCategories = (a: SortItem, b: SortItem) => {
+  const has = (item: SortItem, index: number) => {
+    const keyword = item.categories[index];
+    return keyword === undefined ? 0 : flag(item.email, keyword);
+  };
   const length = Math.max(a.categories.length, b.categories.length);
-  for (let index = 0; index < length; index++) {
-    const has = (item: SortItem) => {
-      const keyword = item.categories[index];
-      return keyword === undefined ? 0 : flag(item.email, keyword);
-    };
-    const difference = has(b) - has(a);
-    if (difference) return difference;
-  }
-  return 0;
+  return (
+    Array.from({ length }, (_, index) => has(b, index) - has(a, index)).find(
+      (difference) => difference !== 0,
+    ) ?? 0
+  );
 };
 
 const PRIMARY: Record<MailSort, (a: SortItem, b: SortItem) => number> = {
