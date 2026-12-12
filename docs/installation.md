@@ -1404,7 +1404,7 @@ a warning to the log.
 | `KONTEXT_VERSION` | – | required: version of the `tristanteu/kontext` image |
 | `STALWART_VERSION` | – | required: version of the `stalwartlabs/stalwart` image (without “v”), raised together with `KONTEXT_VERSION` |
 | `COMPOSE_PROFILES` | – | `https` (Caddy on ports 80 and 443 with its certificates) or `proxy` ([behind a reverse proxy](#hinter-einem-reverse-proxy)), plus `calls` (LiveKit, LiveKit SIP, Redis) and `documents` (Schreibzeug) |
-| `KONTEXT_TRUSTED_PROXIES` | empty | the reverse proxy in front, as Caddy sees it (address or network, several in quotes); only from there does Caddy take the client's address. Empty: nobody |
+| `KONTEXT_TRUSTED_PROXIES` | empty | only with `proxy`: the reverse proxy in front, as Caddy sees it (address or network, several in quotes); only from there does Caddy take the client's address. Empty, as with `https`: nobody |
 | `KONTEXT_HTTP_PORT` | `8081` | with `proxy`: Caddy's port on `127.0.0.1` |
 | `LIVEKIT_SECRET` | empty | secret for LiveKit and LiveKit SIP; empty: no calls |
 | `SCHREIBZEUG_URL` | empty | address of Documents; empty: no module |
