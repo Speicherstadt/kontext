@@ -16,9 +16,14 @@ export const Route = createFileRoute("/_app/calendar")({
     account: z.string().optional().catch(undefined),
     /**
      * Beginn eines neuen Termins (YYYY-MM-DDTHH:MM, Minuten ohne Sekunden: `precision: -1`); aus
-     * einem anderen Wert konnte der Editor kein Formular bauen.
+     * einem anderen Wert konnte der Editor kein Formular bauen. `z.iso.datetime` nimmt immer auch
+     * ein „Z“ am Ende an, das Muster schließt es aus.
      */
-    start: z.iso.datetime({ local: true, precision: -1 }).optional().catch(undefined),
+    start: z.iso
+      .datetime({ local: true, precision: -1 })
+      .regex(/:\d{2}$/)
+      .optional()
+      .catch(undefined),
     /** The open event straight in the editor, or as a copy (its right-click menu). */
     editor: z.enum(["edit", "copy"]).optional().catch(undefined),
   }),
