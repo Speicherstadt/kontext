@@ -1,6 +1,9 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
+import { m } from "@/paraglide/messages";
 import { type ConfirmOptions, ConfirmProvider, splitQuestion, useConfirm } from "./confirm";
+import { Dialog } from "./dialog";
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from "./menu";
 
 afterEach(cleanup);
@@ -45,6 +48,19 @@ const Lonely = ({ failures }: { failures: unknown[] }) => {
   );
 };
 
+/** Like books-dialog.tsx: a dialog that is open and asks from inside. */
+const InDialog = ({ answers }: { answers: boolean[] }) => {
+  const confirm = useConfirm();
+  const [open, setOpen] = useState(true);
+  return (
+    <Dialog open={open} onOpenChange={setOpen} title="Adressbücher">
+      <button type="button" onClick={async () => answers.push(await confirm(question))}>
+        Adressbuch löschen: Test
+      </button>
+    </Dialog>
+  );
+};
+
 const ask = () => {
   const answers: boolean[] = [];
   render(
@@ -71,6 +87,21 @@ describe("useConfirm", () => {
     ask();
     await screen.findByRole("dialog");
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Abbrechen" }));
+  });
+
+  it("puts the focus on „Abbrechen“ also when it asks from inside another dialog", async () => {
+    render(
+      <ConfirmProvider>
+        <InDialog answers={[]} />
+      </ConfirmProvider>,
+    );
+    const opener = await screen.findByRole("button", { name: "Adressbuch löschen: Test" });
+    opener.focus();
+    fireEvent.click(opener);
+    await screen.findByRole("dialog", { name: "Kontakt löschen?" });
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Abbrechen" })),
+    );
   });
 
   it("answers yes with the action and gives the focus back", async () => {
@@ -141,5 +172,15 @@ describe("splitQuestion", () => {
 
   it("keeps a question without a second sentence whole", () => {
     expect(splitQuestion("2 Kontakte löschen?")).toEqual({ title: "2 Kontakte löschen?" });
+  });
+
+  it("does not split inside a name someone gave", () => {
+    expect(splitQuestion(m.snippets_delete_confirm({ title: "Rückruf? Gern" }))).toEqual({
+      title: "Textbaustein „Rückruf? Gern“ löschen?",
+    });
+    expect(splitQuestion(m.chat_leave_confirm({ name: "Was? Nun" }))).toEqual({
+      title: "Was? Nun verlassen?",
+      text: "Du siehst den Verlauf dann nicht mehr.",
+    });
   });
 });
