@@ -41,6 +41,30 @@ export const parseCert = (pem: string): X509Certificate | null => {
   }
 };
 
+/** So viele Aussteller sucht die Prüfung über dem Zertifikat; eine längere Kette gilt nicht. */
+const MAX_CHAIN_STEPS = 8;
+
+/**
+ * Sucht den Aussteller des letzten Zertifikats der Kette: zuerst unter den Wurzeln, dann unter
+ * den mitgebrachten Stellen, jede nur einmal. Die Rekursion endet nach MAX_CHAIN_STEPS Schritten,
+ * wie lang die mitgebrachte Liste auch ist.
+ */
+const climb = (
+  chain: X509Certificate[],
+  along: X509Certificate[],
+  roots: X509Certificate[],
+  steps: number,
+): { chain: X509Certificate[]; root: X509Certificate | null } => {
+  if (steps === 0) return { chain, root: null };
+  const current = chain.at(-1)!;
+  const root = roots.find((candidate) => issued(current, candidate));
+  if (root) return { chain, root };
+  const next = along.find(
+    (candidate) => candidate.ca && !chain.includes(candidate) && issued(current, candidate),
+  );
+  return next ? climb([...chain, next], along, roots, steps - 1) : { chain, root: null };
+};
+
 /**
  * The chain from the certificate up to a trusted authority, with the certificates that came along
  * (a signed mail carries its intermediates); the issuer of each found in turn.
@@ -52,26 +76,10 @@ export const buildChain = (
   now: Date,
 ): { state: ChainState; chain: X509Certificate[]; root: X509Certificate | null } => {
   if (!forMail(leaf)) return { state: "not-for-mail", chain: [leaf], root: null };
-  const chain = [leaf];
-  let current = leaf;
-  for (let depth = 0; depth < 8; depth++) {
-    const root = roots.find((candidate) => issued(current, candidate));
-    if (root) {
-      const all = [...chain, root];
-      return {
-        state: all.every((cert) => valid(cert, now)) ? "trusted" : "expired",
-        chain: all,
-        root,
-      };
-    }
-    const next = along.find(
-      (candidate) => candidate.ca && !chain.includes(candidate) && issued(current, candidate),
-    );
-    if (!next) break;
-    chain.push(next);
-    current = next;
-  }
-  return { state: valid(leaf, now) ? "untrusted" : "expired", chain, root: null };
+  const { chain, root } = climb([leaf], along, roots, MAX_CHAIN_STEPS);
+  if (!root) return { state: valid(leaf, now) ? "untrusted" : "expired", chain, root: null };
+  const all = [...chain, root];
+  return { state: all.every((cert) => valid(cert, now)) ? "trusted" : "expired", chain: all, root };
 };
 
 /** Where to ask whether the certificate was revoked (its AIA extension), http or https. */
@@ -224,29 +232,34 @@ export const smimeaName = (email: string) => {
   return `${hash}._smimecert.${email.slice(at + 1)}`;
 };
 
+type SmimeaFields = { usage: number; selector: number; type: number; cert: string };
+
+/**
+ * Die Felder eines SMIMEA-Eintrags (RFC 6698 §2.1: Usage, Selector, Matching Type je ein Oktett,
+ * dann die Daten), wie der Resolver sie als Text gibt: ausgeschrieben ("3 0 0 <hex>") oder in der
+ * allgemeinen Form von RFC 3597 §5 ("\# <Länge> <hex>"). Ein Feld, das fehlt, ist keine Zahl und
+ * fällt damit durch.
+ */
+const smimeaFields = (data: string): SmimeaFields => {
+  const generic = data.match(/^\\#\s+\d+\s+([0-9a-f\s]+)$/i);
+  const hex = generic ? generic[1]!.replace(/\s+/g, "") : null;
+  if (hex) {
+    const [usage, selector, type] = [0, 2, 4].map((at) =>
+      Number.parseInt(hex.slice(at, at + 2), 16),
+    ) as [number, number, number];
+    return { usage, selector, type, cert: hex.slice(6) };
+  }
+  const parts = data.trim().split(/\s+/);
+  const [usage, selector, type] = parts.slice(0, 3).map(Number) as [number, number, number];
+  return { usage, selector, type, cert: parts.slice(3).join("") };
+};
+
 /**
  * The full certificate in an SMIMEA record ("3 0 0 <hex>": the certificate itself, for the end
  * entity); hashes only (selector or matching type not 0) cannot be used to encrypt.
  */
 export const certFromSmimea = (data: string): string | null => {
-  const generic = data.match(/^\\#\s+\d+\s+([0-9a-f\s]+)$/i);
-  const hex = generic ? generic[1]!.replace(/\s+/g, "") : null;
-  let usage: number;
-  let selector: number;
-  let type: number;
-  let cert: string;
-  if (hex) {
-    [usage, selector, type] = [0, 2, 4].map((at) => Number.parseInt(hex.slice(at, at + 2), 16)) as [
-      number,
-      number,
-      number,
-    ];
-    cert = hex.slice(6);
-  } else {
-    const parts = data.trim().split(/\s+/);
-    [usage, selector, type] = parts.slice(0, 3).map(Number) as [number, number, number];
-    cert = parts.slice(3).join("");
-  }
+  const { usage, selector, type, cert } = smimeaFields(data);
   if (![1, 3].includes(usage) || selector !== 0 || type !== 0 || !/^[0-9a-f]+$/i.test(cert)) {
     return null;
   }
