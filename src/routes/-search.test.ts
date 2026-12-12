@@ -27,6 +27,14 @@ describe("calendar", () => {
     ).toEqual({});
   });
 
+  // Das Muster allein lässt Tage durch, die es nicht gibt; die Tagesansicht warf dann beim
+  // Formatieren des Titels (RangeError) und zeigte die Fehlerseite.
+  it("leaves out a date that does not exist", () => {
+    expect(parse(Calendar, "?date=2026-13-45&view=day")).toEqual({ view: "day" });
+    expect(parse(Calendar, "?date=2026-02-30")).toEqual({});
+    expect(parse(Calendar, "?date=2028-02-29")).toEqual({ date: "2028-02-29" });
+  });
+
   it("keeps the valid values", () => {
     expect(parse(Calendar, "?date=2026-12-12&view=list&event=e1")).toEqual({
       date: "2026-12-12",
