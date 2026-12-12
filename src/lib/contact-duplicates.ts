@@ -106,14 +106,20 @@ const richness = (card: ContactCard): number =>
     .reduce((sum, count) => sum + count, 0) + (card.uid ? 1 : 0);
 
 /**
- * Der Schlüssel, wenn er frei ist, sonst der erste freie aus `prefix` und 2, 3 …: Unter so vielen
- * Nummern, wie es Einträge gibt, und einer mehr ist immer eine frei.
+ * Der erste freie Schlüssel aus `prefix` und `from`, `from` + 1 …, gesucht in Blöcken, die sich
+ * verdoppeln: so viele Versuche wie belegte Nummern, die Tiefe ist deren Logarithmus.
+ */
+const numberedKey = (result: Record<string, unknown>, prefix: string, from = 2, size = 8): string =>
+  Array.from({ length: size }, (_, i) => `${prefix}${from + i}`).find(
+    (candidate) => !(candidate in result),
+  ) ?? numberedKey(result, prefix, from + size, size * 2);
+
+/**
+ * Der Schlüssel, wenn er frei ist, sonst der erste freie aus `prefix` und 2, 3 … Ein freier
+ * Schlüssel kostet einen Blick: Eine Karte kann Tausende Einträge haben.
  */
 const freeKey = (result: Record<string, unknown>, key: string, prefix: string): string =>
-  [
-    key,
-    ...Array.from({ length: Object.keys(result).length + 1 }, (_, i) => `${prefix}${i + 2}`),
-  ].find((candidate) => !(candidate in result))!;
+  key in result ? numberedKey(result, prefix) : key;
 
 /**
  * The entries of several records in one, the first record's first; an entry whose identity is
@@ -283,14 +289,18 @@ export type MergePlan = {
  * through set after set, so a group holding people of two sets keeps both kept cards.
  */
 export const mergePlan = (sets: ContactCard[][], groups: ContactCard[]): MergePlan => {
+  // `update` und `destroy` wachsen an Ort und Stelle: Je Satz kopiert, wäre der Plan bei einem
+  // Adressbuch mit vielen Dubletten quadratisch. Neu entstehen je Satz nur die Gruppen.
   const { update, destroy } = sets.reduce<MergePlan & { groups: ContactCard[] }>(
     (plan, cards) => {
       const { keep, patch, remove } = mergeCards(cards);
       const relinked = relinkGroups(plan.groups, remove, keep);
+      Object.assign(plan.update, relinked, { [keep.id]: patch });
+      for (const card of remove) plan.destroy.push(card.id);
       return {
+        update: plan.update,
+        destroy: plan.destroy,
         groups: plan.groups.map((group) => ({ ...group, ...relinked[group.id] })),
-        update: { ...plan.update, ...relinked, [keep.id]: patch },
-        destroy: [...plan.destroy, ...remove.map((card) => card.id)],
       };
     },
     { groups, update: {}, destroy: [] },
