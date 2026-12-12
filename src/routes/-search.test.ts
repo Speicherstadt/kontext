@@ -41,6 +41,9 @@ describe("calendar", () => {
   it("leaves out a start that is not a time", () => {
     expect(parse(Calendar, "?event=new&start=morgen")).toEqual({ event: "new" });
     expect(parse(Calendar, "?event=new&start=2026-12-12T25:00")).toEqual({ event: "new" });
+    // `z.iso.datetime` nimmt immer auch ein „Z“ an; der Editor hängt „:00“ an und las daraus
+    // „09:30Z:0“, also keine Zeit (RangeError in newEventForm).
+    expect(parse(Calendar, "?event=new&start=2026-12-12T09:30Z")).toEqual({ event: "new" });
     expect(parse(Calendar, "?event=new&start=2026-12-12T09:30")).toEqual({
       event: "new",
       start: "2026-12-12T09:30",
