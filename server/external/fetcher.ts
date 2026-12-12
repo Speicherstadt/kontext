@@ -5,7 +5,7 @@
  * read, moved or deleted in Kontext stays in Kontext, the provider keeps its copy untouched.
  */
 import type { Sealer } from "../crypto";
-import { syncFolder } from "../migration/folder-sync";
+import { draftAwareKey, syncFolder } from "../migration/folder-sync";
 import { type MailHead, openImap } from "../migration/imap-source";
 import type { Importer } from "../migration/importer";
 import type { FolderState } from "../migration/syncs";
@@ -92,7 +92,9 @@ export const createFetcher = ({
       const incremental = previous?.uidValidity === peek.uidValidity;
       const heads = incremental ? await source.heads(INBOX, peek.uids) : [];
       const since = checkSince(previous, peek.uidValidity, heads, new Date(now()));
-      const known = await importer.knownMessageIds(account.accountId, since ?? undefined);
+      // Entwürfe getrennt: Eine gesendete Mail, deren Entwurf schon im Konto liegt, ist eine eigene
+      // Mail. Nur hier, beim Umzug bleibt der Abgleich, wie er ist (Beschluss in #484).
+      const known = await importer.knownMessageIds(account.accountId, since ?? undefined, true);
       const counts = { ...account.counts };
       const state = await syncFolder({
         importer,
@@ -104,6 +106,7 @@ export const createFetcher = ({
         counts,
         previous,
         save: (state) => store.update(account.id, { state, counts }),
+        keyOf: draftAwareKey,
       });
       await store.update(account.id, { state, counts });
       return null;
