@@ -27,8 +27,8 @@ const keepWheel = (node: HTMLDivElement | null) => {
 
 /**
  * Der Inhalt im Aussehen der Menüs, über einem Portal oberhalb der Dialoge. Ohne `OnlyClose`
- * (`popover.tsx`): Die Liste hängt am Feld und bleibt beim Tippen offen; ein Klick daneben, etwa
- * auf „Speichern“ oder das nächste Feld, wirkt gleich. Am Handy kommt der Picker des Systems.
+ * (`popover.tsx`): Die Liste hängt am Feld, meist in einem Dialog; ein Klick daneben, etwa auf
+ * „Speichern“ oder das nächste Feld, wirkt gleich. Am Handy kommt der Picker des Systems.
  */
 export const FieldPopoverContent = ({
   className,
