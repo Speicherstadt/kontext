@@ -85,6 +85,7 @@ export const createSnoozeWaker = ({
     // Nobody signed in who may write there: it stays due and is tried again next time.
   };
 
+  // Sperre über die Takte hinweg: Ein Durchgang, der noch läuft, lässt den nächsten aus.
   let running = false;
   return {
     /** Everything due; a tick still at work skips the next. */

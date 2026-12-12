@@ -62,21 +62,21 @@ const shareSchema = z.object({
   mailboxes: z.array(z.string().min(1).max(128)).max(50).default([]),
 });
 
-/** Tries each in turn until one works; the first one's error otherwise. */
+/** Versucht eins nach dem anderen, bis eins gelingt; sonst mit dem ersten Fehler. */
 const firstThat = async <T>(
   each: T[],
   attempt: (item: T) => Promise<void>,
+  at = 0,
+  first: unknown = null,
 ): Promise<{ ok: true } | { ok: false; error: unknown }> => {
-  let first: unknown = null;
-  for (const item of each) {
-    try {
-      await attempt(item);
-      return { ok: true };
-    } catch (error) {
-      first ??= error;
-    }
+  // Tiefe: die Person und ihre gemeinsamen Postfächer, also wenige.
+  if (at >= each.length) return { ok: false, error: first };
+  try {
+    await attempt(each[at] as T);
+    return { ok: true };
+  } catch (error) {
+    return firstThat(each, attempt, at + 1, first ?? error);
   }
-  return { ok: false, error: first };
 };
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));

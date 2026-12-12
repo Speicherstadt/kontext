@@ -86,12 +86,14 @@ export const createPhoneService = (deps: PhoneDeps) => {
     publish(call);
   };
 
+  // Der Timer lebt über die Konfigurationen hinweg: jede neue ersetzt ihn.
+  let statusTimer: ReturnType<typeof setTimeout> | null = null;
+
   /**
    * When the next "Abwesend bis" runs out, the boxes get a new config (the desk phone rings
    * again) and everyone sees the person back. Looked at anew with every config, so a restart or a
    * long away is covered; long waits are cut into steps, as timers do not reach that far.
    */
-  let statusTimer: ReturnType<typeof setTimeout> | null = null;
   const watchStatuses = async () => {
     if (statusTimer) clearTimeout(statusTimer);
     statusTimer = null;

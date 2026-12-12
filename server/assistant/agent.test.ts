@@ -118,6 +118,31 @@ describe("the assistant", () => {
     expect(answer.done).toEqual(["Entwurf an petra@keller.test liegt in „Entwürfe“."]);
   });
 
+  it("keeps the whole conversation and everything done over several rounds", async () => {
+    const model = scripted(
+      reply("tool_use", call("t1", "create_draft", { to: "petra@keller.test" })),
+      reply("tool_use", call("t2", "create_draft", { to: "max@weber-haustechnik.test" })),
+      reply("end_turn", { type: "text", text: "Zwei Entwürfe liegen bereit." }),
+    );
+    const answer = await askAssistant(deps(model.create), [{ role: "user", text: "Antworte" }]);
+    expect(answer.done).toEqual([
+      "Entwurf an petra@keller.test liegt in „Entwürfe“.",
+      "Entwurf an max@weber-haustechnik.test liegt in „Entwürfe“.",
+    ]);
+    // Die dritte Runde sieht die Frage und beide Runden davor: je Antwort und Ergebnisse.
+    const third = model.asked[2]!;
+    expect(third.messages.map(({ role }) => role)).toEqual([
+      "user",
+      "assistant",
+      "user",
+      "assistant",
+      "user",
+    ]);
+    expect(third.messages[0]).toEqual({ role: "user", content: "Antworte" });
+    const first = third.messages[2]?.content as Anthropic.ToolResultBlockParam[] | undefined;
+    expect(first?.[0]?.tool_use_id).toBe("t1");
+  });
+
   it("tells the model about an input that does not fit, without running the tool", async () => {
     const model = scripted(
       reply("tool_use", call("t1", "search_mail", { query: 42 })),

@@ -10,6 +10,7 @@ describe("keywordFor", () => {
   });
 
   it("is unique within the account", () => {
+    expect(keywordFor("Erledigt", ["erledigt"])).toBe("erledigt-2");
     expect(keywordFor("Erledigt", ["erledigt", "erledigt-2"])).toBe("erledigt-3");
   });
 });

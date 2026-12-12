@@ -79,6 +79,20 @@ const visible = (accounts: SessionAccount[], task: Task) =>
 const told = (task: Task, ...more: (string | null)[]) =>
   [task.assigneeId, ...more].filter((id): id is string => Boolean(id));
 
+/** Eben erledigt und wiederkehrend: die nächste ist gleich da, diese kehrt nicht wieder. */
+const repeated = async (
+  store: TaskStore,
+  today: string,
+  updated: Task | null,
+  wasDone: boolean,
+  me: string,
+): Promise<Task | null> => {
+  if (updated?.status !== "done" || wasDone || !updated.repeat) return updated;
+  const next = nextOccurrence(updated, today);
+  if (next) await store.create(next, updated.createdBy);
+  return store.update(updated.id, { repeat: null }, me);
+};
+
 export const createTaskRoutes = ({
   store,
   accountsOf,
@@ -255,19 +269,13 @@ export const createTaskRoutes = ({
       return c.json({ error: "Diese Spalte gibt es nicht." }, 400);
     }
     // Onto a board without its column: into "open" there.
-    if (!patch.status && moved && !(await hasColumn(board, task.status))) {
-      patch.status = "open";
-    }
+    const intoOpen = !patch.status && moved && !(await hasColumn(board, task.status));
+    const changes = intoOpen ? { ...patch, status: "open" } : patch;
     const me = personal(accounts) ?? task.accountId;
     const before = task.assigneeId;
     const wasDone = task.status === "done";
-    let updated = await store.update(task.id, patch, me);
-    // A repeating task done: the next one is there at once, this one repeats no more.
-    if (updated && updated.status === "done" && !wasDone && updated.repeat) {
-      const next = nextOccurrence(updated, companyDay(now()));
-      if (next) await store.create(next, updated.createdBy);
-      updated = await store.update(updated.id, { repeat: null }, me);
-    }
+    const stored = await store.update(task.id, changes, me);
+    const updated = await repeated(store, companyDay(now()), stored, wasDone, me);
     const assignees = told(task, updated?.assigneeId ?? null);
     changed(task.accountId, assignees);
     if (target !== task.accountId) changed(target, assignees);

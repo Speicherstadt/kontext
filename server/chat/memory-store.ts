@@ -30,7 +30,8 @@ const createFiles = () => {
   const blobs = new Map<string, Blob>();
   /** The channels whose files went with them. */
   const removedChannels: string[] = [];
-  // A counter, not the number kept: removed files would give their ids out again.
+  // Zähler für die IDs über alle Aufrufe des Speichers hinweg, nicht die Zahl der Dateien:
+  // gelöschte Dateien gäben ihre IDs sonst noch einmal aus.
   let count = 0;
   const removeWhere = (gone: (file: StoredFile) => boolean) => {
     for (const file of stored.filter(gone)) {
@@ -104,7 +105,8 @@ const createMessages = (files: ChatFiles, now: Clock) => {
       : message;
   };
   const find = (id: string) => messages.find((m) => m.id === id);
-  // Messages never share a millisecond, so "before" pages cleanly (messages.ts).
+  // Die letzte vergebene Zeit, über alle Nachrichten hinweg: keine zwei teilen sich eine
+  // Millisekunde, so blättert „before“ sauber (messages.ts).
   let lastStamp = 0;
   const stamp = () => {
     lastStamp = Math.max(now().getTime(), lastStamp + 1);
@@ -225,6 +227,7 @@ const createChannels = (messages: Message[], now: Clock): ChatStore => {
   const channels: Channel[] = [];
   const reads: Record<string, Record<string, string>> = {};
   const muted = new Set<string>();
+  // Zähler für die IDs der Kanäle, über alle Aufrufe des Speichers hinweg.
   let count = 0;
   const add = (channel: Omit<Channel, "createdAt" | "lastMessageAt">) => {
     const created = { ...channel, createdAt: now().toISOString(), lastMessageAt: null };
