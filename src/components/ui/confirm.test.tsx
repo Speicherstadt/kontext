@@ -128,3 +128,18 @@ describe("useConfirm", () => {
     await waitFor(() => expect(String(failures[0])).toContain("ConfirmProvider"));
   });
 });
+
+describe("splitQuestion", () => {
+  it("puts the question in the title and what follows in the text", () => {
+    expect(
+      splitQuestion("Diese Nachricht löschen? Fotos und Dateien darin werden mitgelöscht."),
+    ).toEqual({
+      title: "Diese Nachricht löschen?",
+      text: "Fotos und Dateien darin werden mitgelöscht.",
+    });
+  });
+
+  it("keeps a question without a second sentence whole", () => {
+    expect(splitQuestion("2 Kontakte löschen?")).toEqual({ title: "2 Kontakte löschen?" });
+  });
+});
