@@ -111,8 +111,8 @@ describe("parseCsv", () => {
     expect(parseCsv("\n".repeat(68_000_000), ";")).toEqual([]);
   }, 60_000);
 
-  // Die Muster sind 11 und 13 Zeichen lang: Wird die Datei in Blöcken gelesen, fällt deren Grenze
-  // so nach und nach auf jede Stelle, auch in `""`, zwischen `\r` und `\n` und neben
+  // Die Muster sind 11, 13 und 3 Zeichen lang: Wird die Datei in Blöcken gelesen, fällt deren
+  // Grenze so nach und nach auf jede Stelle, auch in `""`, zwischen `\r` und `\n` und neben
   // Anführungs- und Trennzeichen.
   it("reads the same wherever a block of a long file ends", () => {
     const quoted = parseCsv('"a""b",c\r\n'.repeat(200_000));
@@ -121,6 +121,10 @@ describe("parseCsv", () => {
     const mixed = parseCsv('xx;"y;\n""";z\r'.repeat(100_000));
     expect(mixed.length).toBe(100_000);
     expect(mixed.filter((row) => row.join("|") !== 'xx|y;\n"|z')).toEqual([]);
+    // Mit dem Zeilenumbruch als Trennzeichen ist ein geteiltes `\r\n` ein Feld mehr.
+    const lines = parseCsv("a\r\n".repeat(100_000), "\n");
+    expect(lines.length).toBe(100_000);
+    expect(lines.filter((row) => row.join("|") !== "a")).toEqual([]);
   });
 
   it("reads a field with millions of doubled quotes", () => {
