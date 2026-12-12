@@ -3,6 +3,7 @@
  * Anzahl), in eine Gruppe aufnehmen, als eine vCard-Datei sichern. Gruppen gibt es nur im einen
  * Konto, in dem alle Kontakte liegen, denn Mitglieder heißen dort nach ihrer uid.
  */
+import { useConfirm } from "@/components/ui/confirm";
 import { useToast } from "@/components/ui/toast";
 import {
   type BookRef,
@@ -30,6 +31,7 @@ type Options = {
 export const useContactActions = ({ cards, all, books, onDeleted }: Options) => {
   const { update, removeMany } = useContactMutations();
   const toast = useToast();
+  const confirm = useConfirm();
   const writable = (card: Contact) => Boolean(bookOf(books, card)?.mayWrite);
   const failed = (error: unknown) =>
     toast.show(m.common_error({ message: (error as Error).message }), "error");
@@ -39,7 +41,12 @@ export const useContactActions = ({ cards, all, books, onDeleted }: Options) => 
     const question = one
       ? m.contacts_bulk_delete_confirm_one()
       : m.contacts_bulk_delete_confirm({ count: cards.length });
-    if (!window.confirm(question)) return;
+    const yes = await confirm({
+      title: question,
+      action: m.contacts_bulk_delete(),
+      destructive: true,
+    });
+    if (!yes) return;
     try {
       await removeMany.mutateAsync(cards);
       onDeleted(new Set(cards.map(contactKey)));
@@ -79,4 +86,15 @@ export const useContactActions = ({ cards, all, books, onDeleted }: Options) => 
         "text/vcard",
       ),
   };
+};
+
+/** Asks before one contact or group is deleted, from its editor. */
+export const useConfirmDelete = () => {
+  const confirm = useConfirm();
+  return (name: string) =>
+    confirm({
+      title: m.contacts_delete_confirm({ name }),
+      action: m.common_delete(),
+      destructive: true,
+    });
 };

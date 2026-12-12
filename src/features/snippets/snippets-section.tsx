@@ -7,6 +7,7 @@ import { Pencil, Plus, Trash2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { SettingsCard } from "@/components/settings-card";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { KNOWN_PLACEHOLDERS } from "@/lib/snippet-fill";
@@ -78,6 +79,7 @@ const SnippetForm = ({
 const Row = ({ snippet }: { snippet: Snippet }) => {
   const actions = useSnippetActions();
   const toast = useToast();
+  const confirm = useConfirm();
   const [editing, setEditing] = useState(false);
   if (editing) {
     return (
@@ -113,8 +115,13 @@ const Row = ({ snippet }: { snippet: Snippet }) => {
         variant="ghost"
         size="iconSm"
         aria-label={m.snippets_delete({ title: snippet.title })}
-        onClick={() => {
-          if (!window.confirm(m.snippets_delete_confirm({ title: snippet.title }))) return;
+        onClick={async () => {
+          const yes = await confirm({
+            title: m.snippets_delete_confirm({ title: snippet.title }),
+            action: m.common_delete(),
+            destructive: true,
+          });
+          if (!yes) return;
           actions.remove.mutate(snippet.id, {
             onError: (error) => toast.show(m.common_error({ message: error.message }), "error"),
           });

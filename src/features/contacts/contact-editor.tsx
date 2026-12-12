@@ -20,6 +20,7 @@ import { PhotoPicker } from "@/features/photos/photo-picker";
 import { type ContactForm, emptyContactForm, formToCard, toForm } from "@/lib/contact-form";
 import { contactPhoto, fullName, mediaWithPhoto } from "@/lib/jscontact";
 import { m } from "@/paraglide/messages";
+import { useConfirmDelete } from "./contact-actions";
 import { EmailRows, PhoneRows } from "./contact-rows";
 
 type Props = {
@@ -50,6 +51,7 @@ export const ContactEditor = ({ card, books, preferredBook }: Props) => {
   const { create, update, remove } = useContactMutations();
   const navigate = useNavigate();
   const toast = useToast();
+  const confirmDelete = useConfirmDelete();
   type TextField = Exclude<keyof ContactForm, "emails" | "phones">;
   const set = (key: TextField) => (event: { target: { value: string } }) =>
     setForm((current) => ({ ...current, [key]: event.target.value }));
@@ -98,7 +100,7 @@ export const ContactEditor = ({ card, books, preferredBook }: Props) => {
   };
 
   const destroy = async () => {
-    if (!card || !window.confirm(m.contacts_delete_confirm({ name: fullName(card) }))) return;
+    if (!card || !(await confirmDelete(fullName(card)))) return;
     try {
       await remove.mutateAsync(card);
       await navigate({ to: "/contacts", search: (prev) => ({ book: prev.book }) });

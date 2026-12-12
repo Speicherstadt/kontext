@@ -32,8 +32,7 @@ type Question = ConfirmOptions & {
   id: number;
 };
 
-const missing: Confirm = () =>
-  Promise.reject(new Error("useConfirm braucht den ConfirmProvider an der Wurzel (main.tsx)"));
+const missing: Confirm = () => Promise.reject(new Error("useConfirm outside ConfirmProvider"));
 
 const ConfirmContext = createContext<Confirm>(missing);
 

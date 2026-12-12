@@ -11,6 +11,7 @@ import { NameDialog } from "@/components/name-dialog";
 import { StateSelect } from "@/components/state-select";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useConfirm } from "@/components/ui/confirm";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
@@ -177,9 +178,15 @@ const OwnActions = ({ calendar }: { calendar: CalendarRef }) => {
   const toast = useToast();
   const [sharing, setSharing] = useState(false);
   const [editing, setEditing] = useState(false);
+  const confirm = useConfirm();
 
-  const destroy = () => {
-    if (!window.confirm(m.calendar_delete_confirm({ name: calendar.name }))) return;
+  const destroy = async () => {
+    const yes = await confirm({
+      title: m.calendar_delete_confirm({ name: calendar.name }),
+      action: m.calendar_delete(),
+      destructive: true,
+    });
+    if (!yes) return;
     deleteOne.mutate(calendar, { onError: fail(toast) });
   };
 

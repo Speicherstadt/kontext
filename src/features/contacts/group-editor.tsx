@@ -19,6 +19,7 @@ import {
 import { groupToCard, isGroup, memberUids } from "@/lib/groups";
 import { company, fullName, matchesSearch, sortKey } from "@/lib/jscontact";
 import { m } from "@/paraglide/messages";
+import { useConfirmDelete } from "./contact-actions";
 
 type Props = {
   group?: Contact;
@@ -89,6 +90,7 @@ export const GroupEditor = ({ group, contacts, books, preferredBook }: Props) =>
   const { create, update, remove } = useContactMutations();
   const navigate = useNavigate();
   const toast = useToast();
+  const confirmDelete = useConfirmDelete();
   const ownAccount = useContactsAccountId();
   const target = writable.find((book) => book.key === bookKey);
   // Members are referenced by uid, which is only unique within one account.
@@ -132,7 +134,7 @@ export const GroupEditor = ({ group, contacts, books, preferredBook }: Props) =>
   };
 
   const destroy = async () => {
-    if (!group || !window.confirm(m.contacts_delete_confirm({ name: fullName(group) }))) return;
+    if (!group || !(await confirmDelete(fullName(group)))) return;
     try {
       await remove.mutateAsync(group);
       await navigate({ to: "/contacts", search: (prev) => ({ book: prev.book }) });
