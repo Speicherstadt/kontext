@@ -10,7 +10,7 @@
 import type { EmailAddress } from "@/model/jmap";
 import { type Colleague, impersonatedColleague } from "./colleague-name";
 import { asciiDomain } from "./external-hint";
-import { lookalikeOf } from "./lookalike";
+import { lookalikeOf, withinAny } from "./lookalike";
 
 export type MethodResult = {
   /** "pass", "fail", "softfail", "neutral", "none", "temperror", "permerror", … */
@@ -26,38 +26,82 @@ export type SenderCheck = {
   iprev?: MethodResult;
 };
 
-/** Splits on ";" outside comments in parentheses and quoted strings. */
-const splitResinfo = (header: string): string[] => {
-  const parts: string[] = [];
-  let depth = 0;
-  let quoted = false;
-  let current = "";
-  for (const char of header) {
-    if (char === '"' && depth === 0) quoted = !quoted;
-    else if (!quoted && char === "(") depth++;
-    else if (!quoted && char === ")") depth = Math.max(0, depth - 1);
-    if (char === ";" && depth === 0 && !quoted) {
-      parts.push(current);
-      current = "";
-    } else current += char;
-  }
-  return [...parts, current].map((part) => part.trim()).filter(Boolean);
+/** White space as RFC 5322 §3.2.2 has it; other Unicode spaces belong to the word. */
+const WHITE_SPACE = new Set([" ", "\t", "\r", "\n"]);
+
+/** Where splitting the header has got to, one character at a time. */
+type Scan = {
+  resinfos: string[][];
+  words: string[];
+  word: string;
+  /** How deep inside comments in parentheses. */
+  depth: number;
+  quoted: boolean;
+  /** The character before was a backslash (quoted-pair). */
+  escaped: boolean;
 };
 
-const withoutComments = (text: string): string => text.replace(/\([^()]*\)/g, " ");
+/**
+ * Ends the word. The lists grow in place: they belong to this one scan (`splitResinfo` makes them),
+ * and a copy per word or result is quadratic, seconds for a header whose length the sender chooses.
+ */
+const endWord = (scan: Scan): Scan => {
+  if (!scan.word) return scan;
+  scan.words.push(scan.word);
+  return { ...scan, word: "" };
+};
+
+const scanChar = (scan: Scan, char: string): Scan => {
+  if (scan.escaped)
+    return { ...scan, escaped: false, word: scan.depth === 0 ? scan.word + char : scan.word };
+  if (char === "\\" && (scan.quoted || scan.depth > 0)) return { ...scan, escaped: true };
+  if (scan.quoted)
+    return char === '"' ? { ...scan, quoted: false } : { ...scan, word: scan.word + char };
+  if (char === "(")
+    return scan.depth === 0 ? { ...endWord(scan), depth: 1 } : { ...scan, depth: scan.depth + 1 };
+  if (scan.depth > 0) return char === ")" ? { ...scan, depth: scan.depth - 1 } : scan;
+  if (char === '"') return { ...scan, quoted: true };
+  if (char === ";") {
+    const ended = endWord(scan);
+    ended.resinfos.push(ended.words);
+    return { ...ended, words: [] };
+  }
+  if (WHITE_SPACE.has(char)) return endWord(scan);
+  return { ...scan, word: scan.word + char };
+};
+
+/**
+ * The header as its resinfos (split on ";"), each as its words (split on white space), outside
+ * comments in parentheses and quoted strings (RFC 8601 §2.2). Comments are left out; a quoted
+ * string stays one word without its quotes, and a backslash in it takes the next character as it is
+ * (quoted-pair, RFC 5322 §3.2.1).
+ */
+const splitResinfo = (header: string): string[][] => {
+  const { resinfos, words } = endWord(
+    Array.from(header).reduce(scanChar, {
+      resinfos: [],
+      words: [],
+      word: "",
+      depth: 0,
+      quoted: false,
+      escaped: false,
+    }),
+  );
+  return [...resinfos, words].filter((resinfo) => resinfo.length > 0);
+};
 
 export const domainOf = (value: string | undefined): string | undefined =>
   value?.replace(/^"|"$/g, "").split("@").pop()?.toLowerCase() || undefined;
 
-const parseResinfo = (resinfo: string) => {
-  const [head, ...props] = withoutComments(resinfo).trim().split(/\s+/);
+/** A resinfo's method, result and properties; a property named twice keeps its first value. */
+const parseResinfo = ([head, ...props]: string[]) => {
   const [method, result] = (head ?? "").toLowerCase().split("=");
-  const properties = Object.fromEntries(
-    props.flatMap((prop) => {
-      const at = prop.indexOf("=");
-      return at > 0 ? [[prop.slice(0, at).toLowerCase(), prop.slice(at + 1)]] : [];
-    }),
-  );
+  const properties: Record<string, string> = {};
+  for (const prop of props) {
+    const at = prop.indexOf("=");
+    const key = prop.slice(0, at).toLowerCase();
+    if (at > 0 && !(key in properties)) properties[key] = prop.slice(at + 1);
+  }
   return { method: method ?? "", result: result ?? "", properties };
 };
 
@@ -115,6 +159,46 @@ export const fromSender = (
   return !check || isConfirmed(check, domainOf(sender));
 };
 
+/** `isConfirmed`, but DMARC only for the sender's own domain (RFC 7489 §3.1). */
+const confirmedFor = (check: SenderCheck, fromDomain: string): boolean =>
+  isConfirmed(
+    check.dmarc?.result === "pass" &&
+      !aligned(asciiDomain(check.dmarc.domain ?? ""), asciiDomain(fromDomain))
+      ? { ...check, dmarc: undefined }
+      : check,
+    fromDomain,
+  );
+
+/**
+ * Die vertrauenswürdigen Domains (Firmenverwaltung, #448), die bei einer Mail gelten: die, unter
+ * denen ihr Absender liegt, wenn er bestätigt ist, sonst keine, denn unter einer unbestätigten
+ * Domain kann jeder auftreten. Nur die Verwechslungs-Warnung fragt danach; alle anderen Prüfungen bleiben.
+ */
+export const trustedFor = (
+  check: SenderCheck | undefined,
+  fromDomain: string | undefined,
+  trusted: string[],
+): string[] =>
+  check && fromDomain && confirmedFor(check, fromDomain)
+    ? trusted.filter((domain) => withinAny(fromDomain, [domain]))
+    : [];
+
+/**
+ * Die Domain, die man aus einer Warnung „Ähnliche Domain“ als vertrauenswürdig eintragen kann: die
+ * genaue des Absenders (nicht die registrierte, so entschieden in #475; eine weitere Subdomain trägt
+ * man eigens ein), wenn die Warnung ihm gilt und er bestätigt ist (sonst hülfe der Eintrag nicht,
+ * `trustedFor`); sonst undefined.
+ */
+export const trustableDomain = (
+  check: SenderCheck | undefined,
+  from: EmailAddress | undefined,
+  warning: { domain: string },
+): string | undefined => {
+  const domain = domainOf(from?.email);
+  if (!check || !domain || !confirmedFor(check, domain)) return undefined;
+  return asciiDomain(domain) === warning.domain ? warning.domain : undefined;
+};
+
 export type SenderWarning =
   | { kind: "lookalike"; domain: string; resembles: string }
   | { kind: "colleagueName"; colleague: string; address: string }
@@ -126,9 +210,13 @@ export type SenderWarning =
  * Absender- und Antwortadressen unter einer Domain, die einer geschützten nur ähnelt
  * (lib/lookalike.ts), je Domain einmal und in ASCII-Form, in der ein Homoglyph auffällt („xn--…“).
  */
-const lookalikeWarnings = (addresses: EmailAddress[], shielded: string[]): SenderWarning[] =>
+const lookalikeWarnings = (
+  addresses: EmailAddress[],
+  shielded: string[],
+  trusted: string[],
+): SenderWarning[] =>
   [...new Set(addresses.flatMap((address) => domainOf(address.email) ?? []))].flatMap((domain) => {
-    const resembles = lookalikeOf(domain, shielded);
+    const resembles = lookalikeOf(domain, shielded, trusted);
     return resembles ? [{ kind: "lookalike", domain: asciiDomain(domain), resembles }] : [];
   });
 
@@ -187,6 +275,7 @@ export const senderWarnings = ({
   replyTo,
   ownDomains,
   shielded,
+  trusted = [],
   colleagues,
   companyDomains,
 }: {
@@ -196,6 +285,8 @@ export const senderWarnings = ({
   ownDomains: string[];
   /** Eigene und Partnerdomains (mail-core/external-hint.ts `shieldedDomains`). */
   shielded: string[];
+  /** Vertrauenswürdige Domains (mail-core/external-hint.ts `useTrustedDomains`). */
+  trusted?: string[];
   /** Die Personen der Firma (directory/queries.ts `useColleagueNames`). */
   colleagues: Colleague[];
   /** Die eigenen Domains der Firma, ohne Partner (mail-core/external-hint.ts `useCompanyDomains`). */
@@ -204,7 +295,7 @@ export const senderWarnings = ({
   const domain = domainOf(from?.email);
   if (!from || !domain) return [];
   return [
-    ...lookalikeWarnings([from, ...(replyTo ?? [])], shielded),
+    ...lookalikeWarnings([from, ...(replyTo ?? [])], shielded, trustedFor(check, domain, trusted)),
     ...colleagueWarnings(from, colleagues, companyDomains),
     ...(check ? checkWarnings(check, from, domain, replyTo, ownDomains) : []),
   ];

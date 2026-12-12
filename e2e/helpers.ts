@@ -469,12 +469,6 @@ export const externalHintOn = (
  */
 export const shownDate = (iso: string) => iso.split("-").reverse().join(".");
 
-/** A day (Berlin) some days from today. */
-export const dayFromToday = (days: number) =>
-  new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(
-    new Date(Date.now() + days * 86_400_000),
-  );
-
 /**
  * A card with a birthday on `day` in Jonas' address book, behind the UI's back; `age` is what the
  * person turns this year, without it the card knows only the day (calendar-birthdays.spec.ts, the

@@ -4,11 +4,12 @@
  * runs no scripts; its document is the app's own (`allow-same-origin`), so the listeners sit in
  * the app and are set again on every load of the frame. A click, Enter on a focused link, a tap
  * and Ctrl-, Shift- or middle-click all arrive as `click` or `auxclick`, which stops the link. A
- * right-click or the context-menu key opens Kontext's own menu for the link (link-menu.tsx).
+ * right-click or the context-menu key opens Kontext's own menu for the link (link-menu.tsx); a
+ * finger's long press on a suspicious link opens none.
  */
 import { type RefObject, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { isMenuRequest, menuPlace } from "@/components/ui/context-menu";
+import { isFingerPress, isMenuRequest, menuPlace } from "@/components/ui/context-menu";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { linkWarningStyle } from "@/lib/html";
 import { inspectLink, LINK_WARNING, type LinkTarget, type LinkWarning } from "@/lib/link-check";
@@ -113,7 +114,14 @@ export const watchMenu = (
   document.addEventListener("contextmenu", (event) => {
     const link = linkOf(event);
     const target = link && targetOf(link);
-    if (!link || !target || !isMenuRequest(event, fingerPressed)) return;
+    if (!link || !target) return;
+    // A finger's long press keeps the system's menu, except on a suspicious link: there its "Open
+    // in new tab" (Chrome on Android, Windows with touch) would pass the question by as well.
+    if (target.warning && isFingerPress(event, fingerPressed)) {
+      event.preventDefault();
+      return;
+    }
+    if (!isMenuRequest(event, fingerPressed)) return;
     event.preventDefault();
     const { left, top } = frame.getBoundingClientRect();
     setMenu({
@@ -198,31 +206,31 @@ export const useLinkGuard = (
   useEffect(() => {
     const element = frame.current;
     if (!element || !source) return;
+    // Der Link, für den die Zeile steht; neu gemessen, wenn die Leseansicht unter ihm scrollt.
+    let shown: { link: Element; target: LinkTarget } | null = null;
+    const show = (link: Element | null, target: LinkTarget | null) => {
+      shown = link && target ? { link, target } : null;
+      const { left, top, width } = element.getBoundingClientRect();
+      // Ein Stück je Zeile: Die Hülle eines umbrochenen Links reicht über fast die ganze Mail (#505).
+      const pieces = [...(link?.getClientRects() ?? [])].map((piece) => ({
+        left: left + piece.left,
+        top: top + piece.top,
+        right: left + piece.right,
+        bottom: top + piece.bottom,
+      }));
+      setHovered(link && target ? { target, left, width, pieces } : null);
+    };
+    // Mausrad oder Scrollbalken bewegen den Link ohne pointerover oder focusin (#479).
+    const measureAgain = () => {
+      if (shown) show(shown.link, shown.target);
+    };
     const watch = () => {
       const document = element.contentDocument;
       if (document?.URL !== "about:srcdoc" || watched.has(document)) return;
       watched.add(document);
+      shown = null;
       setHovered(null);
       setMenu(null);
-      const show = (link: Element | null, target: LinkTarget | null) => {
-        const { left, top, width } = element.getBoundingClientRect();
-        const box = link?.getBoundingClientRect();
-        setHovered(
-          target && box
-            ? {
-                target,
-                left,
-                width,
-                link: {
-                  left: left + box.left,
-                  top: top + box.top,
-                  right: left + box.right,
-                  bottom: top + box.bottom,
-                },
-              }
-            : null,
-        );
-      };
       watchLinks(document, show, setPending, linkWarningStyle(dark));
       watchMenu(document, element, setMenu);
     };
@@ -239,7 +247,12 @@ export const useLinkGuard = (
         request = requestAnimationFrame(look);
     };
     look();
-    return () => cancelAnimationFrame(request);
+    // Capture: Es scrollt die Leseansicht, nicht das Fenster, und `scroll` steigt nicht auf.
+    window.addEventListener("scroll", measureAgain, { capture: true, passive: true });
+    return () => {
+      cancelAnimationFrame(request);
+      window.removeEventListener("scroll", measureAgain, { capture: true });
+    };
   }, [frame, source, dark]);
 
   return {

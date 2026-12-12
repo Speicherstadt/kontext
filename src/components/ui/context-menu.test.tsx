@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { type ReactNode, useState } from "react";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { useShortcuts } from "../use-shortcuts";
-import { ContextMenu, isMenuRequest, menuPlace } from "./context-menu";
+import { ContextMenu, isFingerPress, isMenuRequest, menuPlace } from "./context-menu";
 import { Dialog } from "./dialog";
 import { MenuCheckboxItem, MenuItem } from "./menu";
 
@@ -460,6 +460,52 @@ describe("ContextMenu", () => {
     expect(isMenuRequest(event({ button: 2 }))).toBe(true);
     expect(isMenuRequest(event({ button: 2, shiftKey: true }))).toBe(false);
     expect(isMenuRequest(event({}, "touch"))).toBe(false);
+  });
+
+  it("knows a finger's long press, also as Safari on an iPad sends it", () => {
+    const event = (init: MouseEventInit, pointerType?: string) => {
+      const request = new MouseEvent("contextmenu", { cancelable: true, ...init });
+      if (pointerType) Object.defineProperty(request, "pointerType", { value: pointerType });
+      return request;
+    };
+    expect(isFingerPress(event({ clientX: 20, clientY: 30 }, "touch"))).toBe(true);
+    // Safari: no finger in the event, but a finger pressed last.
+    expect(isFingerPress(event({ button: 2, clientX: 20, clientY: 30 }), true)).toBe(true);
+    expect(isFingerPress(event({ button: 2, clientX: 20, clientY: 30 }, "mouse"))).toBe(false);
+    // A key after a finger: the context-menu key on an iPad's keyboard.
+    expect(isFingerPress(event({ button: -1 }), true)).toBe(false);
+  });
+});
+
+describe("ContextMenu, a check item", () => {
+  // menu.tsx: ein Häkchen-Eintrag lässt das Menü offen, damit mehrere nacheinander gehen.
+  it("keeps the menu open and the focus in it when a check item is switched", async () => {
+    const onChecked = vi.fn();
+    render(
+      <ContextMenu
+        label="Angebot Heizung"
+        menu={
+          <>
+            <MenuCheckboxItem checked={false} onCheckedChange={onChecked}>
+              Wichtig
+            </MenuCheckboxItem>
+            <MenuCheckboxItem checked={false}>Privat</MenuCheckboxItem>
+          </>
+        }
+      >
+        <a href="#mail">Angebot Heizung</a>
+      </ContextMenu>,
+    );
+    const row = screen.getByText("Angebot Heizung");
+    fireEvent.contextMenu(row, { clientX: 120, clientY: 80 });
+    const item = screen.getByRole("menuitemcheckbox", { name: "Wichtig" });
+    item.focus();
+    fireEvent.click(item);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(onChecked).toHaveBeenCalledWith(true);
+    expect(screen.queryByRole("menu", { name: "Angebot Heizung" })).not.toBeNull();
+    expect(document.activeElement).not.toBe(row);
   });
 });
 

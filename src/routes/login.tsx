@@ -5,6 +5,7 @@ import { type SignInResult, useAuth } from "@/auth/auth";
 import { signedOAuthQuery } from "@/auth/oauth-query";
 import { checkSso, type SsoOutcome, ssoOutcomeOf, ssoStartUrl } from "@/auth/sso";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
 import { Input, Label } from "@/components/ui/input";
 import { passkeysSupported } from "@/lib/webauthn";
 import { z } from "@/lib/zod";
@@ -162,8 +163,7 @@ function LoginPage() {
               </Label>
             )}
             {needsCode ? (
-              <Label>
-                {m.login_code()}
+              <Field label={m.login_code()} hint={m.login_code_hint()}>
                 <Input
                   inputMode="numeric"
                   autoComplete="one-time-code"
@@ -173,8 +173,7 @@ function LoginPage() {
                   value={code}
                   onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
                 />
-                <span className="text-[12px]">{m.login_code_hint()}</span>
-              </Label>
+              </Field>
             ) : null}
             {error ? (
               <p role="alert" className="m-0 text-[13px] text-danger">

@@ -198,3 +198,108 @@ describe("Angriff: Einträge, die Entpacker anders finden", () => {
     expect(zipRisk(single("innen.zip."))).toBe("archiveInArchive");
   });
 });
+
+describe("Angriff: Local Header, auf den das Verzeichnis zeigt (APPNOTE 4.3.7, 4.4.16)", () => {
+  /** Ein ZIP mit einem Eintrag, dessen Central-Directory-Eintrag `patch` verändert. */
+  const patched = (patch: (zip: Uint8Array, view: DataView, centralAt: number) => void) => {
+    const zip = single("Rechnung.pdf");
+    const view = new DataView(zip.buffer);
+    const centralAt = view.getUint32(zip.length - 22 + 16, true);
+    patch(zip, view, centralAt);
+    return zip;
+  };
+
+  it("Offset des Local Header hinter dem Dateiende", () => {
+    const zip = patched((_z, v, c) => v.setUint32(c + 42, 0xffff_fff0, true));
+    expect(() => zipRisk(zip)).not.toThrow();
+    expect(zipRisk(zip)).toBe("unreadableArchive");
+  });
+
+  it("falsche Signatur im Local Header", () => {
+    const zip = patched((z) => z.set([0x50, 0x4b, 0x07, 0x08], 0));
+    expect(zipRisk(zip)).toBe("unreadableArchive");
+  });
+
+  it("Namenslänge im Local Header über das Dateiende hinaus", () => {
+    const zip = patched((_z, v) => v.setUint16(26, 0xffff, true));
+    expect(() => zipRisk(zip)).not.toThrow();
+    expect(zipRisk(zip)).toBe("unreadableArchive");
+  });
+
+  it("Länge des Extra-Felds im Local Header über das Dateiende hinaus", () => {
+    const zip = patched((_z, v) => v.setUint16(28, 0xffff, true));
+    expect(zipRisk(zip)).toBe("unreadableArchive");
+  });
+
+  it("Local Header so weit hinten, dass sein Kopf nicht mehr in die Datei passt", () => {
+    const zip = patched((z, v, c) => v.setUint32(c + 42, z.length - 10, true));
+    expect(() => zipRisk(zip)).not.toThrow();
+    expect(zipRisk(zip)).toBe("unreadableArchive");
+  });
+
+  it("Extra-Feld des Local Header ragt ins Central Directory", () => {
+    // Local Header 30 + 12 (Name) Bytes, dann 1 Byte Daten: das Verzeichnis beginnt bei 43.
+    // Ein Extra-Feld von 5 Bytes endet bei 47, im Verzeichnis, aber vor dem Dateiende.
+    const zip = patched((_z, v) => v.setUint16(28, 5, true));
+    expect(zipRisk(zip)).toBe("unreadableArchive");
+  });
+
+  it("abweichender Name im ersten von zwei Einträgen", () => {
+    const d = enc("%PDF-1.4");
+    const l1 = local(enc("Angebot.pdf"), d);
+    const l2 = local(enc("Rechnung.pdf"), d);
+    const cd = concat(
+      central(enc("Aufmass.pdf"), d, 0),
+      central(enc("Rechnung.pdf"), d, l1.length),
+    );
+    const zip = concat(l1, l2, cd, endRecord(2, cd.length, l1.length + l2.length));
+    expect(zipRisk(zip)).toBe("namesDiffer");
+  });
+
+  it("Name lokal mit NUL-Byte: Rechnung.exe\\0.pdf, zentral Rechnung.pdf", () => {
+    const n = enc("Rechnung.exe\0.pdf");
+    const c = enc("Rechnung.pdfxxxxx");
+    const l = local(n, enc("MZ"));
+    const cd = central(c, enc("MZ"), 0);
+    expect(zipRisk(concat(l, cd, endRecord(1, cd.length, l.length)))).not.toBeNull();
+  });
+
+  it("Name lokal hinter dem NUL-Byte länger: Rechnung.pdf\\0.exe, zentral Rechnung.pdf", () => {
+    // Bis zum NUL-Byte gleich; ein Entpacker, der dort nicht aufhört, liest lokal mehr.
+    const d = enc("MZ");
+    const l = local(enc("Rechnung.pdf\0.exe"), d);
+    const cd = central(enc("Rechnung.pdf"), d, 0);
+    expect(zipRisk(concat(l, cd, endRecord(1, cd.length, l.length)))).toBe("namesDiffer");
+  });
+
+  it("Richtungszeichen nur mit Bit 11 des Local Header lesbar (APPNOTE 4.4.4)", () => {
+    // Dieselben Bytes lokal und zentral: E2 80 AE ist als UTF-8 U+202E, ohne Bit 11 nicht.
+    const name = enc("Rechnung‮gpj.pdf");
+    const d = enc("%PDF-1.4");
+    const l = local(name, d);
+    u16(new DataView(l.buffer), 6, 0x0800);
+    const cd = central(name, d, 0);
+    expect(zipRisk(concat(l, cd, endRecord(1, cd.length, l.length)))).not.toBeNull();
+  });
+
+  // Ein Anhang von gut 100 KB: 1000 Einträge im Verzeichnis zeigen auf denselben Local Header,
+  // dessen Extra-Feld (64 KB) voller Unicode-Path-Felder mit je eigenem Namen steckt. Jeder
+  // Eintrag liest es erneut; der Tab rechnet Sekunden und belegt Hunderte MB (10 000 Einträge:
+  // 47 s, 6 GB). Kein Entpacker legt Einträge übereinander (Python: "Overlapped entries").
+  it("alle Einträge zeigen auf denselben Local Header mit großem Extra-Feld", () => {
+    const fields: number[] = [];
+    for (let i = 0; fields.length + 12 <= 0xffff; i++)
+      fields.push(0x75, 0x70, 8, 0, 1, 0, 0, 0, 0, ...enc(i.toString(36).padStart(3, "0")));
+    const extra = Uint8Array.from(fields);
+    const name = enc("a.pdf");
+    const l = local(name, new Uint8Array());
+    const header = concat(l.subarray(0, 30 + name.length), extra);
+    new DataView(header.buffer).setUint16(28, extra.length, true);
+    const entries = Array.from({ length: 1000 }, () => central(name, new Uint8Array(), 0));
+    const cd = concat(...entries);
+    const zip = concat(header, cd, endRecord(entries.length, cd.length, header.length));
+    const started = performance.now();
+    expect(zipRisk(zip)).toBe("unreadableArchive");
+    expect(performance.now() - started).toBeLessThan(500);
+  });
+});

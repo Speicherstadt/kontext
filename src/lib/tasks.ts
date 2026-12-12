@@ -1,6 +1,6 @@
 /**
  * Tasks as the app shows them: the views (mine, today, upcoming, done), groups by due date, the
- * order on the board, the quick entry ("Rückruf Hoffmann morgen") and a task from a mail. Pure;
+ * order on the board, the quick entry ("Rückruf Hoffmann !hoch morgen") and a task from a mail. Pure;
  * what a task is: server/model/tasks.ts. Days are "YYYY-MM-DD" in the company's time zone.
  */
 import type { EmailSummary } from "@/model/jmap";
@@ -239,21 +239,51 @@ const SHORT_DAYS = ["so", "mo", "di", "mi", "do", "fr", "sa"];
 
 const weekdayOf = (day: string) => new Date(`${day}T12:00:00Z`).getUTCDay();
 
+/** Kürzel der Schnelleingabe je Feld; ein weiteres Kürzel ist ein Eintrag hier. */
+const PRIORITY_SHORTCUTS: Record<string, TaskPriority> = {
+  "!hoch": "high",
+  "!mittel": "medium",
+  "!niedrig": "low",
+};
+
 /**
- * "Rückruf Hoffmann morgen" → the title and the day: a last word "heute", "morgen",
- * "übermorgen", a weekday (the next one) or a date "30.10." / "30.10.2026".
+ * Nimmt die Kürzel einer Tabelle (Groß-/Kleinschreibung egal) aus dem Text, wo sie auch stehen;
+ * das letzte gilt. Ohne Kürzel oder wenn sonst nichts bleibt, bleibt der Text wie getippt.
+ */
+const takeShortcut = <T>(
+  text: string,
+  shortcuts: Record<string, T>,
+): { rest: string; value: T | null } => {
+  // hasOwn statt `in`: `in` fände auch geerbte Schlüssel wie „constructor“.
+  const isShortcut = (word: string) => Object.hasOwn(shortcuts, word.toLowerCase());
+  const words = text.trim().split(/\s+/);
+  const kept = words.filter((word) => !isShortcut(word));
+  if (kept.length === words.length || kept.length === 0) return { rest: text, value: null };
+  const last = words.findLast(isShortcut)!;
+  return { rest: kept.join(" "), value: shortcuts[last.toLowerCase()]! };
+};
+
+/**
+ * "Rückruf Hoffmann !hoch morgen" → Titel, Priorität und Tag: ein Kürzel "!hoch", "!mittel" oder
+ * "!niedrig" irgendwo, dazu als letztes Wort "heute", "morgen", "übermorgen", ein Wochentag (der
+ * nächste) oder ein Datum "30.10." / "30.10.2026".
  */
 export const parseQuickAdd = (
   text: string,
   today: string,
-): { title: string; dueDate: string | null } => {
+): { title: string; dueDate: string | null; priority: TaskPriority | null } => {
+  const { rest: withoutPriority, value: priority } = takeShortcut(text, PRIORITY_SHORTCUTS);
+  return { ...parseDueDate(withoutPriority, today), priority };
+};
+
+const parseDueDate = (text: string, today: string): { title: string; dueDate: string | null } => {
   const trimmed = text.trim();
   const match = trimmed.match(/^(.*\S)\s+(\S+)$/);
   if (!match) return { title: trimmed, dueDate: null };
   const [, rest, word] = match as unknown as [string, string, string];
   const key = word.toLowerCase().replace(/[.,]$/, "");
   const relative: Record<string, number> = { heute: 0, morgen: 1, übermorgen: 2 };
-  if (key in relative) return { title: rest, dueDate: addDays(today, relative[key]!) };
+  if (Object.hasOwn(relative, key)) return { title: rest, dueDate: addDays(today, relative[key]!) };
   const weekday = WEEKDAYS.indexOf(key) >= 0 ? WEEKDAYS.indexOf(key) : SHORT_DAYS.indexOf(key);
   if (weekday >= 0) {
     const ahead = (weekday - weekdayOf(today) + 7) % 7 || 7;

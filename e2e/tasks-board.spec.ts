@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { berlinDay } from "./berlin";
 import { address, choose, login, unique } from "./helpers";
 import { deliverMail } from "./protocols";
 
@@ -21,11 +22,6 @@ const personalId = (page: Page) =>
       (await (await fetch("/jmap/session")).json()).primaryAccounts[
         "urn:ietf:params:jmap:mail"
       ] as string,
-  );
-
-const day = (offset = 0) =>
-  new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }).format(
-    new Date(Date.now() + offset * 86_400_000),
   );
 
 test.describe("Aufgaben: eigene Spalten und Wiederholung", () => {
@@ -128,7 +124,7 @@ test.describe("Aufgaben: eigene Spalten und Wiederholung", () => {
     const title = unique("Zählerstand ablesen");
     await login(page);
     const response = await page.request.post("/api/tasks", {
-      data: { accountId: await personalId(page), title, dueDate: day(), repeat: "weekly" },
+      data: { accountId: await personalId(page), title, dueDate: berlinDay(), repeat: "weekly" },
     });
     const { task } = (await response.json()) as { task: ApiTask };
     await page.goto(`/tasks?task=${task.id}`);
@@ -142,7 +138,7 @@ test.describe("Aufgaben: eigene Spalten und Wiederholung", () => {
       .poll(async () => (await serverTasks(page)).filter((t) => t.title === title).length)
       .toBe(2);
     const next = (await serverTasks(page)).find((t) => t.title === title && t.status === "open");
-    expect(next).toMatchObject({ dueDate: day(7), repeat: "weekly" });
+    expect(next).toMatchObject({ dueDate: berlinDay(7), repeat: "weekly" });
     await page.getByRole("link", { name: "Demnächst" }).first().click();
     await expect(page.getByRole("link", { name: new RegExp(title) })).toBeVisible();
   });
@@ -282,7 +278,38 @@ const sortByPriority = async (page: Page, who: "jonas" | "max", phone: boolean) 
   await expect.poll(() => cardOrder(page, titles)).toEqual([none, low, high, medium]);
 };
 
+/** "+ Aufgabe" of a column: the shortcut sets the priority and leaves the title. */
+const quickAddInBoard = async (page: Page, who: "jonas" | "max", phone: boolean) => {
+  const board = unique("Schnelleingabe");
+  const title = unique("Rohrbruch Keller");
+  await login(page, who);
+  if (phone) await page.getByRole("link", { name: "Aufgaben" }).click();
+  else await page.goto("/tasks");
+  await page.getByRole("button", { name: "Neues Board" }).click();
+  const dialog = page.getByRole("dialog", { name: "Neues Board" });
+  await dialog.getByLabel("Name").fill(board);
+  await dialog.getByRole("button", { name: "Anlegen" }).click();
+  await expect(page.getByRole("heading", { name: board, level: 1 })).toBeVisible();
+  const open = page.getByRole("region", { name: "Offen" });
+  await open.getByRole("button", { name: "Aufgabe in „Offen“" }).click();
+  await open.getByRole("textbox", { name: "Aufgabe in „Offen“" }).fill(`${title} !hoch heute`);
+  await page.keyboard.press("Enter");
+  await expect(open).toContainText(title);
+  await expect(open).not.toContainText("!hoch");
+  await expect
+    .poll(async () => (await serverTasks(page)).find((t) => t.title === title)?.priority)
+    .toBe("high");
+};
+
 test.describe("Aufgaben: Priorität", () => {
+  test("Schnelleingabe im Board setzt die Priorität", async ({ page }) => {
+    await quickAddInBoard(page, "jonas", false);
+  });
+
+  test("Schnelleingabe im Board setzt die Priorität @phone", async ({ page }) => {
+    await quickAddInBoard(page, "max", true);
+  });
+
   test("Priorität setzen und das Board danach ordnen", async ({ page }) => {
     await sortByPriority(page, "jonas", false);
   });
