@@ -15,8 +15,16 @@ const PLACES_PORT = 28099;
 
 const launchOptions = {
   ...(process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {}),
-  // Calls: a test pattern as camera and a tone as microphone, without asking.
-  args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"],
+  args: [
+    // Calls: a test pattern as camera and a tone as microphone, without asking.
+    "--use-fake-ui-for-media-stream",
+    "--use-fake-device-for-media-stream",
+    // Drucken: Ein volles Chromium (PW_CHROMIUM_PATH) öffnet bei print() eine unsichtbare
+    // Druckvorschau, die kurz die Tastatur hält; eine Taste gleich danach geht verloren (#491).
+    // Ohne Vorschau druckt es sofort, wie Playwrights Headless-Shell in der CI (Schalter
+    // kDisablePrintPreview, chrome/common/chrome_switches.cc).
+    "--disable-print-preview",
+  ],
 };
 
 export default defineConfig({

@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
-import { dayFromToday, jmapAs, login, personalAccountId, unique } from "./helpers";
+import { berlinDay } from "./berlin";
+import { jmapAs, login, personalAccountId, unique } from "./helpers";
 
 const USING = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:calendars"];
 const PRINCIPALS = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:principals"];
@@ -45,7 +46,7 @@ const sandraMoves = async (title: string) => {
   const event = {
     calendarIds: { [list[0]!.id]: true },
     title,
-    start: `${dayFromToday(3)}T09:00:00`,
+    start: `${berlinDay(3)}T09:00:00`,
     timeZone: "Europe/Berlin",
     duration: "PT1H",
   };
@@ -57,7 +58,7 @@ const sandraMoves = async (title: string) => {
   const id = created.created.e!.id;
   await sandra.call(
     "CalendarEvent/set",
-    { accountId: infoId, update: { [id]: { start: `${dayFromToday(4)}T10:00:00` } } },
+    { accountId: infoId, update: { [id]: { start: `${berlinDay(4)}T10:00:00` } } },
     USING,
   );
   return () => sandra.call("CalendarEvent/set", { accountId: infoId, destroy: [id] }, USING);
@@ -92,7 +93,7 @@ const sandraPlansMany = async (count: number, moved: string) => {
   const event = (title: string) => ({
     calendarIds: { [calendarId]: true },
     title,
-    start: `${dayFromToday(5)}T08:00:00`,
+    start: `${berlinDay(5)}T08:00:00`,
     timeZone: "Europe/Berlin",
     duration: "PT1H",
   });
@@ -113,7 +114,7 @@ const sandraPlansMany = async (count: number, moved: string) => {
     "CalendarEvent/set",
     {
       accountId: infoId,
-      update: { [created.created.e!.id]: { start: `${dayFromToday(6)}T10:00:00` } },
+      update: { [created.created.e!.id]: { start: `${berlinDay(6)}T10:00:00` } },
     },
     USING,
   );

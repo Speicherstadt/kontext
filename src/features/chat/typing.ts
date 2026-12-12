@@ -6,6 +6,8 @@ import { useSyncExternalStore } from "react";
 
 const HOLD_MS = 6000;
 
+// Zustand des Stores über alle Aufrufe: wer gerade schreibt, gelesen über useSyncExternalStore;
+// set ersetzt ihn als Ganzes, damit React die Änderung sieht.
 let typing: Record<string, Record<string, number>> = {};
 const listeners = new Set<() => void>();
 const emit = () => {

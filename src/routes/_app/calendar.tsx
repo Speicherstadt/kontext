@@ -16,6 +16,8 @@ export const Route = createFileRoute("/_app/calendar")({
     account: z.string().optional(),
     /** Start of a new event (YYYY-MM-DDTHH:MM). */
     start: z.string().optional(),
+    /** The open event straight in the editor, or as a copy (its right-click menu). */
+    editor: z.enum(["edit", "copy"]).optional(),
   }),
   component: CalendarRoute,
 });

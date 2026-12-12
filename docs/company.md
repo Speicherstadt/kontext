@@ -77,12 +77,16 @@ Stalwart's admin interface and without IT skills.
   inviting outside Kontext asks once
   ([Mail](mail.md#schreiben)). Your own domains count as internal, and so do the **Partner domains**
   entered here (one per line, for example the tax advisor's office). Mails from domains that only look like one of
-  these warn even while the notice is off ([Lookalike domains](mail.md#sicherheit)).
+  these warn even while the notice is off ([Lookalike domains](mail.md#sicherheit)). A real customer whose
+  domain only resembles one of yours (`schmitt.de` beside `schmidt.de`) goes under **Trusted domains**, not under
+  partners: it stays external, but no longer counts as a lookalike once its sender is verified. Every other
+  check stays (unverified sender, different reply address, “Name mismatch”, links, attachments, spam filter and AI).
 - **Report phishing** under *Settings → Company → Email security*: an address, for example that
   of your own IT or the IT service provider. Once it is entered, every mail has **Report as phishing** under
   “More actions”: Kontext sends the mail as an attachment (.eml, with all
   headers) to this address, without a copy in “Sent”, and moves it to spam. If empty
-  (as it is at first), the item does not exist.
+  (as it is at first), the item does not exist. The same address receives **Report false alarm** from the lookalike
+  warning ([Lookalike domains](mail.md#sicherheit)).
 - **Sign out after inactivity** under *Settings → Company → Sign out after inactivity*: for
   computers several people use (reception, front desk). The company admin chooses a time – off
   (as it is at first), 15 or 30 minutes, 1, 4 or 8 hours. If nobody has moved the mouse,
@@ -134,17 +138,13 @@ Stalwart's admin interface and without IT skills.
   other server (“550 5.1.1 User unknown”) and whether Stalwart has given up or will try
   again. For this Stalwart must record metrics and deliveries
   ([Installation](installation.md#serverzustand)); with Community the entry is missing.
-- **Logo and templates** (only with Stalwart Enterprise) under *Settings → Company → Logo and
-  templates*: Stalwart sends some mails itself – the **reminder by mail** for an event
-  and mails about invitations when someone invites from the phone or a calendar program (CalDAV) or replies in the calendar. There
-  the **company logo** then appears instead of Stalwart's logo (PNG, JPEG, GIF, WebP, ICO or SVG up to 1 MB; PNG
-  is shown by all mail programs), and both mails can be designed with **your own HTML template**.
-  Without your own template Stalwart uses its built-in one; the editor then starts with
-  Kontext's template in the style of the app, in German or English (this only affects fixed texts such as the
-  note under the reminder – Stalwart fills in the other texts in the recipient's
-  language). Kontext checks the template the way Stalwart reads it and shows it with a
-  sample event before it applies; “Use Stalwart's template” deletes your own again. With
-  Community the entry is missing ([how it works](architecture.md#logo-und-vorlagen)).
+- **Company logo** (only with Stalwart Enterprise) under *Settings → Company → Company logo*:
+  Stalwart sends some mails itself – the **reminder by mail** for an event and mails about
+  invitations when someone invites from the phone or a calendar program (CalDAV) or replies in the
+  calendar. There the company logo then appears instead of Stalwart's logo (PNG, JPEG, WebP or SVG
+  up to 256 KB; PNG is shown by all mail programs, Stalwart turns SVG and WebP into PNG for the
+  mails). The mails themselves follow Stalwart's built-in templates. With Community the entry is
+  missing ([how it works](architecture.md#firmenlogo)).
 - **Deleted items** (only with Stalwart Enterprise): under *Backup* the
   company admin sets how many days Stalwart keeps permanently deleted mails – 0 (as it is at
   first) keeps nothing; the duration applies to what is deleted from then on. For that long each

@@ -1,18 +1,23 @@
 /**
- * The company logo in Stalwart (Enterprise, `x:Enterprise`, `logo`): Stalwart puts it into its
- * calendar mails and serves it at /logo, for every domain without a logo of its own. It takes a
- * `data:` URI with base64, a bare base64 image or an http(s) address, at most 1 MiB, PNG, JPEG,
- * GIF, WebP, ICO or SVG (LogoSource::parse, allowed_media_type, sniff_media_type in
- * crates/common/src/enterprise/logo.rs of stalwartlabs/stalwart v1.1.0). Kontext uploads the file
- * as a `data:` URI, so Stalwart needs no download, and checks it the same way beforehand: Stalwart
- * itself only notices a bad logo when it sends a mail, and then sends its own.
+ * The company logo in Stalwart (Enterprise, `x:Branding`, `logo`): Stalwart puts it into its
+ * calendar mails, for every domain without a logo of its own. It takes a `data:` URI with base64,
+ * a bare base64 image or an http(s) address (LogoSource::parse, sniff_media_type in
+ * crates/common/src/enterprise/logo.rs of stalwartlabs/stalwart v1.2.4) and, since 1.2.4, checks
+ * it when it is saved: at most 256 KiB, PNG, JPEG, WebP or SVG, an SVG without scripts or external
+ * references (validate_inline_image, validate_svg in crates/common/src/enterprise/brand/image.rs).
+ * Kontext uploads the file as a `data:` URI, so Stalwart needs no download, and checks size and
+ * type beforehand to say what is wrong in the user's words; a refused SVG comes back with
+ * Stalwart's reason.
  */
 
-/** MAX_LOGO_SIZE in logo.rs. */
-export const LOGO_MAX_BYTES = 1024 * 1024;
+/** MAX_LOGO_BYTES in brand/image.rs. */
+export const LOGO_MAX_BYTES = 256 * 1024;
 
-/** What the file picker offers; PNG reads best in mail programs (many show no SVG). */
-export const LOGO_ACCEPT = "image/png,image/jpeg,image/gif,image/webp,image/svg+xml,image/x-icon";
+/** The types validate_inline_image takes as a logo. */
+const LOGO_TYPES = ["image/png", "image/jpeg", "image/webp", "image/svg+xml"];
+
+/** What the file picker offers; PNG reads best in mail programs. */
+export const LOGO_ACCEPT = LOGO_TYPES.join(",");
 
 const startsWith = (bytes: Uint8Array, prefix: number[], at = 0) =>
   prefix.every((byte, index) => bytes[at + index] === byte);
@@ -24,7 +29,10 @@ const isSvg = (bytes: Uint8Array) => {
   return head.slice(0, 4).toLowerCase() === "<svg" || head.startsWith("<?xml");
 };
 
-/** The image type by its first bytes, as sniff_media_type does it; null for anything else. */
+/**
+ * The image type by its first bytes, as sniff_media_type does it; null for anything else. GIF and
+ * ICO are still recognised, so that an older logo can be shown, but no longer taken.
+ */
 export const sniffLogo = (bytes: Uint8Array): string | null => {
   if (startsWith(bytes, [0x89, ...ascii("PNG\r\n\x1a\n")])) return "image/png";
   if (startsWith(bytes, [0xff, 0xd8, 0xff])) return "image/jpeg";
@@ -62,7 +70,7 @@ export const checkLogo = (
   if (!bytes) return { ok: false, problem: "format" };
   if (bytes.length > LOGO_MAX_BYTES) return { ok: false, problem: "size" };
   const type = sniffLogo(bytes);
-  if (!type) return { ok: false, problem: "type" };
+  if (!type || !LOGO_TYPES.includes(type)) return { ok: false, problem: "type" };
   return { ok: true, uri: `data:${type};base64,${match[2]!.replace(/\s+/g, "")}`, type };
 };
 

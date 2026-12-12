@@ -18,7 +18,8 @@ workplaces of employees with disabilities (SGB IX § 164), that is the benchmark
   icons next to it are hidden. Messages like “Sent” or errors are read aloud
   (`role="status"` and `role="alert"`). Lists, select fields and the recipient field carry the
   matching roles; the open mail, the selected day and the selected view are marked as
-  current. The page is marked up in the selected language (`lang`).
+  current. The hint below a field is read with the field; a wrong entry marks the field as
+  invalid, and its message is read aloud. The page is marked up in the selected language (`lang`).
 - **Keyboard:** Everything can be reached with the keyboard, and the focus is always visible as a frame.
   The first tab stop is “Skip to content” (visible as soon as it has focus): past the app bar
   and sidebar to the mail list, the contact list or the content of the page. Dialogs and
@@ -69,6 +70,8 @@ human.
 
 - **Manual testing:** A complete pass with NVDA, VoiceOver and TalkBack is still pending,
   as is a test following the BITV test procedure by an independent body.
+- **Hints below fields:** Not every hint is read with its field yet, for example under *Settings → Appearance*
+  (“Group emails into conversations”, “Undo send”, “Notify me on this device”) and in *Settings → Rules*.
 - **Mails from outside:** How accessible a received HTML mail is depends on its sender.
 - **Zooming on the phone:** Pinch-to-zoom is not possible (see above); a strict reading of WCAG
   1.4.4 requires it.

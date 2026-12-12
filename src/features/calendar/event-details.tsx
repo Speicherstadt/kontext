@@ -5,39 +5,25 @@
 import { CalendarDays, Copy, ListChecks, Lock, MapPin, Repeat, Users, Video } from "lucide-react";
 import { useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { useToast } from "@/components/ui/toast";
 import { ItemLink, LinkIcon } from "@/features/links/item-link";
 import { DOCUMENTS_ACCOUNT, documentsOfLinks } from "@/lib/document-links";
 import {
   attendees,
   type CalendarEvent,
   eventTimes,
-  isInstance,
-  isOrganizer,
   isPrivate,
   locationName,
   meetingLink,
-  myParticipation,
   participantEmail,
   toLocal,
 } from "@/lib/jscalendar";
 import { LOCALE } from "@/lib/locale";
 import { mapsUrl } from "@/lib/maps";
 import { describeRecurrence } from "@/lib/recurrence";
-import { isFirstDate } from "@/lib/series-split";
-import { eventLink } from "@/lib/task-context";
 import { m } from "@/paraglide/messages";
 import { TaskDialog, type TaskStart } from "../tasks/task-dialog";
-import { useEventMutations } from "./mutations";
-import {
-  calendarLabel,
-  calendarOf,
-  isOthersPrivate,
-  mayEdit,
-  useCalendarRefs,
-  useMyAddresses,
-} from "./queries";
-import { useSplitSeries } from "./split-series";
+import { useEventActions } from "./event-actions";
+import { calendarLabel } from "./queries";
 
 const longDay = new Intl.DateTimeFormat(LOCALE, {
   timeZone: "Europe/Berlin",
@@ -65,37 +51,14 @@ type Props = {
 
 export const EventDetails = ({ event, series, onEdit, onDuplicate, onDone }: Props) => {
   const documents = documentsOfLinks(event.links);
-  const mine = useMyAddresses();
-  const { respond, remove } = useEventMutations();
-  const split = useSplitSeries();
-  const toast = useToast();
+  const actions = useEventActions(event, series, onDone);
+  const { calendar, calendars, invited } = actions;
   const { start, end, allDay } = eventTimes(event);
-  const { calendars } = useCalendarRefs();
-  const calendar = calendarOf(calendars, event);
-  // Answering is for the user's own calendar; in a colleague's it would answer for them.
-  const me = calendar?.isPersonal ? myParticipation(event, mine) : undefined;
-  const organizer = isOrganizer(event, mine);
-  const editable = mayEdit(calendar, event, mine);
-  // A colleague's private event: only its time came, so there is nothing to act on.
-  const locked = isOthersPrivate(calendar, event);
   const people = attendees(event);
   const repeats = describeRecurrence((series ?? event).recurrenceRule);
   const place = locationName(event);
   const inMaps = mapsUrl(place, navigator.userAgent);
   const [task, setTask] = useState<TaskStart | null>(null);
-  const { accountId } = event;
-
-  const run = async (action: () => Promise<unknown>, done?: () => void) => {
-    try {
-      await action();
-      done?.();
-    } catch (error) {
-      toast.show(m.common_error({ message: (error as Error).message }), "error");
-    }
-  };
-
-  const answer = (status: "accepted" | "declined" | "tentative") =>
-    me && run(() => respond.mutateAsync({ event, participantId: me[0], status }));
 
   return (
     <div className="flex flex-col gap-4">
@@ -209,8 +172,8 @@ export const EventDetails = ({ event, series, onEdit, onDuplicate, onDone }: Pro
           ))}
         </ul>
       ) : null}
-      {me && !organizer ? (
-        <fieldset aria-label="Antwort" className="m-0 flex gap-2 border-0 p-0">
+      {invited ? (
+        <fieldset aria-label={m.calendar_answer()} className="m-0 flex gap-2 border-0 p-0">
           {(
             [
               ["accepted", m.calendar_accept()],
@@ -220,10 +183,10 @@ export const EventDetails = ({ event, series, onEdit, onDuplicate, onDone }: Pro
           ).map(([status, label]) => (
             <Button
               key={status}
-              variant={me[1].participationStatus === status ? "primary" : "outline"}
-              aria-pressed={me[1].participationStatus === status}
+              variant={invited[1].participationStatus === status ? "primary" : "outline"}
+              aria-pressed={invited[1].participationStatus === status}
               className="flex-1"
-              onClick={() => void answer(status)}
+              onClick={() => void actions.answer(status)}
             >
               {label}
             </Button>
@@ -231,68 +194,49 @@ export const EventDetails = ({ event, series, onEdit, onDuplicate, onDone }: Pro
         </fieldset>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        {editable ? (
+        {actions.editable ? (
           <Button variant="primary" onClick={onEdit}>
             {m.contacts_edit()}
           </Button>
         ) : null}
-        {!locked && calendars.some((ref) => ref.mayWrite) ? (
+        {actions.mayDuplicate ? (
           <Button variant="outline" onClick={onDuplicate}>
             <Copy size={14} />
             {m.calendar_duplicate()}
           </Button>
         ) : null}
-        {accountId && !locked ? (
-          <Button
-            variant="outline"
-            onClick={() =>
-              setTask({
-                title: event.title ?? "",
-                accountId,
-                link: eventLink({ ...event, accountId }, m.notifications_untitled()),
-              })
-            }
-          >
+        {actions.taskStart ? (
+          <Button variant="outline" onClick={() => setTask(actions.taskStart!)}>
             <ListChecks size={14} />
             {m.calendar_task_for_event()}
           </Button>
         ) : null}
         <div className="flex-1" />
-        {!calendar?.mayWrite || locked ? null : isInstance(event) ? (
-          <>
-            <Button
-              variant="outline"
-              onClick={() => void run(() => remove.mutateAsync({ event }), onDone)}
-            >
-              {m.calendar_delete_this()}
-            </Button>
-            {series && !isFirstDate(series, event.recurrenceId!) ? (
-              <Button
-                variant="outline"
-                onClick={() => void run(() => split.endBeforeDate(event, series), onDone)}
-              >
-                {m.calendar_delete_following()}
-              </Button>
-            ) : null}
-            <Button
-              variant="danger"
-              onClick={() =>
-                void run(() => remove.mutateAsync({ event, id: event.baseEventId! }), onDone)
-              }
-            >
-              {m.calendar_delete_series()}
-            </Button>
-          </>
-        ) : (
-          <Button
-            variant="danger"
-            onClick={() => void run(() => remove.mutateAsync({ event }), onDone)}
-          >
-            {m.calendar_event_delete()}
-          </Button>
-        )}
+        <DeleteButtons actions={actions} />
       </div>
       {task ? <TaskDialog starts={[task]} onClose={() => setTask(null)} /> : null}
     </div>
   );
 };
+
+/** Löschen wie im Menü (event-menu.tsx), ohne Rückfrage: einen Termin, eine Serie oder ab hier. */
+const DeleteButtons = ({ actions }: { actions: ReturnType<typeof useEventActions> }) =>
+  actions.deletion === "series" ? (
+    <>
+      <Button variant="outline" onClick={() => void actions.removeOne()}>
+        {m.calendar_delete_this()}
+      </Button>
+      {actions.removeFollowing ? (
+        <Button variant="outline" onClick={() => void actions.removeFollowing?.()}>
+          {m.calendar_delete_following()}
+        </Button>
+      ) : null}
+      <Button variant="danger" onClick={() => void actions.removeSeries()}>
+        {m.calendar_delete_series()}
+      </Button>
+    </>
+  ) : actions.deletion === "single" ? (
+    <Button variant="danger" onClick={() => void actions.removeOne()}>
+      {m.calendar_event_delete()}
+    </Button>
+  ) : null;

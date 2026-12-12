@@ -186,17 +186,26 @@ const resembles = (foreign: string, shielded: string): boolean => {
   );
 };
 
+/** Ob eine Domain eine der Liste ist oder darunter liegt, in ASCII- wie in Unicode-Form. */
+export const withinAny = (domain: string, list: readonly string[]): boolean => {
+  const name = unicodeDomain(domain);
+  return list.map(unicodeDomain).some((other) => name === other || name.endsWith(`.${other}`));
+};
+
 /**
  * Die geschützte Domain (eigene oder Partner, in Unicode), der eine fremde ähnelt, sonst undefined.
- * Eine geschützte Domain selbst, eine darunter und eine mit demselben registrierten Namen ähneln nicht.
+ * Eine geschützte Domain selbst, eine darunter und eine mit demselben registrierten Namen ähneln
+ * nicht, ebenso wenig eine vertrauenswürdige (`trusted`, #448) und eine darunter.
  */
-export const lookalikeOf = (domain: string, shielded: readonly string[]): string | undefined => {
+export const lookalikeOf = (
+  domain: string,
+  shielded: readonly string[],
+  trusted: readonly string[] = [],
+): string | undefined => {
   const foreign = unicodeDomain(domain);
   const own = shielded.map(unicodeDomain);
   const sameOwner = (other: string) =>
-    foreign === other ||
-    foreign.endsWith(`.${other}`) ||
-    registered(foreign)?.domain === registered(other)?.domain;
-  if (!registered(foreign) || own.some(sameOwner)) return undefined;
+    withinAny(foreign, [other]) || registered(foreign)?.domain === registered(other)?.domain;
+  if (!registered(foreign) || own.some(sameOwner) || withinAny(foreign, trusted)) return undefined;
   return own.find((other) => resembles(foreign, other));
 };

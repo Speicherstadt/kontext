@@ -81,8 +81,11 @@ daran ändert; vor dem Merge ein unabhängiges Review durch einen eigenen Agente
 - Technik nach `tech-stack.md` in firsttris/workflows; Bun ist Laufzeit und Paketmanager (Node nur im Playwright-Image).
 - Clean Code, funktional: klare Namen, kleine Funktionen, die eine Sache tun, Abhängigkeiten werden übergeben, keine
   Doppelungen, kein toter Code, Kommentare sagen warum. SOLID und Entwurfsmuster als Funktionen, Daten und Closures,
-  nie als Klassen oder Vererbung. Reine Funktionen, Seiteneffekte am Rand, Fehler als Werte. Eine Datei über ~400
-  Zeilen und eine Funktion über ~80 werden geteilt; ein Refactor ändert kein Verhalten.
+  nie als Klassen oder Vererbung. Reine Funktionen, Seiteneffekte am Rand, Fehler als Werte. Kein `let` im
+  Produktionscode (Tests ausgenommen): zuerst eine Funktion herausziehen, die den Wert zurückgibt, sonst `const` mit
+  Ausdrücken, map/filter/reduce oder Array.from; Mutation über Umwege, etwa ein leeres `{} as …`, das später
+  `Object.assign` oder Zuweisungen füllen, ersetzt `const` nicht. Eine Datei über ~400 Zeilen und eine Funktion über
+  ~80 werden geteilt; ein Refactor ändert kein Verhalten.
 - Fremde, nicht committete Änderungen gehören jemand anderem (oft einem anderen Agenten): beim eigenen Umfang bleiben.
 
 ## Besonderheiten

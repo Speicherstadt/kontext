@@ -1,13 +1,12 @@
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
+import { berlinDay } from "./berlin";
 
 /** A calendar on the web, as a school or a waste collector has it; its content can change. */
 export const calendarOnTheWeb = async () => {
   let titles: string[] = [];
   const server = createServer((_request, response) => {
-    const day = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" })
-      .format(new Date(Date.now() + 86_400_000))
-      .replace(/-/g, "");
+    const day = berlinDay(1).replace(/-/g, "");
     const events = titles.map((title, index) =>
       [
         "BEGIN:VEVENT",
