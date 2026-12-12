@@ -119,6 +119,44 @@ describe("mergeCards", () => {
       addressBookIds: { b: true, other: true },
     });
   });
+
+  // Angriff: eine Karte mit sehr vielen Einträgen, etwa aus einer fremden vCard, als Dublette. Das
+  // Zeitlimit gehört zum Test: Die Arbeit je Eintrag darf nicht mit der Zahl der Einträge wachsen.
+  it("merges cards with ten thousand mail addresses each under keys of their own", () => {
+    const many = (id: string) =>
+      person(id, "Petra", "Keller", {
+        emails: Object.fromEntries(
+          Array.from({ length: 10_000 }, (_, n) => [
+            `${id}-${n}`,
+            { address: `${id}.${n}@keller.test` },
+          ]),
+        ),
+      });
+    const { patch } = mergeCards([many("a"), many("b")]);
+    const keys = Object.keys(patch.emails ?? {});
+    expect(keys.length).toBe(20_000);
+    expect([keys[0], keys[10_000], keys[19_999]]).toEqual(["a-0", "b-0", "b-9999"]);
+  }, 5_000);
+
+  it("gives an entry whose key is taken the first free number", () => {
+    const card = (id: string, emails: Record<string, { address: string }>) =>
+      person(id, "Petra", "Keller", { emails });
+    const taken = Object.fromEntries(
+      Array.from({ length: 40 }, (_, n) => [`e${n + 2}`, { address: `first.${n}@keller.test` }]),
+    );
+    const { patch } = mergeCards([
+      card("1", {
+        e: { address: "petra@keller.test" },
+        ...taken,
+        e43: { address: "x@keller.test" },
+      }),
+      card("2", { e: { address: "info@keller.test" }, e2: { address: "buero@keller.test" } }),
+    ]);
+    const emails = (patch.emails ?? {}) as Record<string, unknown>;
+    expect(emails.e42).toEqual({ address: "info@keller.test" });
+    expect(emails.e44).toEqual({ address: "buero@keller.test" });
+    expect(Object.keys(emails).length).toBe(44);
+  });
 });
 
 describe("mergeCards with more than the app edits", () => {
@@ -191,6 +229,30 @@ describe("relinkGroups and mergePlan", () => {
     expect(plan.update.g).toEqual({ members: { "uid-1": true, "uid-3": true } });
     expect(Object.keys(plan.update).sort()).toEqual(["1", "3", "g"]);
   });
+
+  it("keeps a group change of the first set when a later set does not touch the group", () => {
+    const sets = [
+      [person("1", "Petra", "Keller"), person("2", "Petra", "Keller")],
+      [person("5", "Lena", "Wolf"), person("6", "Lena", "Wolf")],
+      [person("3", "Markus", "Hoffmann"), person("4", "Markus", "Hoffmann")],
+    ];
+    const plan = mergePlan(sets, [group("g", ["uid-2", "uid-4"])]);
+    expect(plan.update.g).toEqual({ members: { "uid-1": true, "uid-3": true } });
+  });
+
+  // Angriff: ein Adressbuch mit sehr vielen Dubletten, etwa nach einem doppelten Import. Das
+  // Zeitlimit gehört zum Test: Der Plan darf nicht je Satz alles Bisherige kopieren.
+  it("plans twenty thousand sets in one go", () => {
+    const sets = Array.from({ length: 20_000 }, (_, n) => [
+      person(`a${n}`, "Petra", `Keller ${n}`),
+      person(`b${n}`, "Petra", `Keller ${n}`),
+    ]);
+    const plan = mergePlan(sets, [group("g", ["uid-b7", "uid-b19999"])]);
+    expect(plan.destroy.length).toBe(20_000);
+    expect([plan.destroy[0], plan.destroy[19_999]]).toEqual(["b0", "b19999"]);
+    expect(Object.keys(plan.update).length).toBe(20_001);
+    expect(plan.update.g).toEqual({ members: { "uid-a7": true, "uid-a19999": true } });
+  }, 5_000);
 
   it("names a set the same way in any order", () => {
     expect(duplicateSetKey([person("2", "", ""), person("1", "", "")])).toBe("a/1+a/2");

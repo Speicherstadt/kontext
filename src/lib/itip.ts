@@ -180,12 +180,11 @@ export const applyPatch = <T extends object>(base: T, patch: Record<string, unkn
   const result = structuredClone(base) as Record<string, unknown>;
   for (const [pointer, value] of Object.entries(patch)) {
     const path = pathOf(pointer);
-    let target = result;
-    for (const key of path.slice(0, -1)) {
-      const next = target[key];
-      target[key] = next && typeof next === "object" ? { ...(next as object) } : {};
-      target = target[key] as Record<string, unknown>;
-    }
+    const target = path.slice(0, -1).reduce((parent, key) => {
+      const next = parent[key];
+      parent[key] = next && typeof next === "object" ? { ...(next as object) } : {};
+      return parent[key] as Record<string, unknown>;
+    }, result);
     const last = path[path.length - 1]!;
     if (value === null) delete target[last];
     else target[last] = value;

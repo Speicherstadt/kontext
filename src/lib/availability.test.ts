@@ -64,6 +64,32 @@ describe("availability", () => {
     expect(slots).toEqual([{ start: at("07:00", "2026-11-02"), end: at("08:00", "2026-11-02") }]);
   });
 
+  it("rounds the start and the end of a busy period up to the half hour", () => {
+    expect(freeSlots([], at("09:10"), 30, { limit: 1 })).toEqual([
+      { start: at("09:30"), end: at("10:00") },
+    ]);
+    const short: Schedule = { email: "s", busy: [busy("09:30", "10:10")] };
+    expect(freeSlots([short], at("09:30"), 30, { limit: 1 })).toEqual([
+      { start: at("10:30"), end: at("11:00") },
+    ]);
+  });
+
+  it("looks only as many days ahead as asked", () => {
+    // Freitag 17:10: Der Rest des Freitags, Samstag und Sonntag haben keine Arbeitszeit.
+    expect(freeSlots([], at("17:10", "2026-10-30"), 60, { days: 3 })).toEqual([]);
+    expect(freeSlots([], at("17:10", "2026-10-30"), 60, { days: 4, limit: 1 })).toEqual([
+      { start: at("07:00", "2026-11-02"), end: at("08:00", "2026-11-02") },
+    ]);
+  });
+
+  // Abweichung des Umbaus von main bei ungültiger Eingabe: Eine Dauer oder eine Zahl, die keine
+  // Zahl ist, ergab Vorschläge mit NaN statt keiner.
+  it("suggests nothing for a length or a limit that is not a number", () => {
+    expect(freeSlots([], at("10:00"), Number.NaN)).toEqual([]);
+    expect(freeSlots([], at("10:00"), 60, { limit: Number.NaN })).toEqual([]);
+    expect(freeSlots([], at("10:00"), 0, { limit: Number.NaN })).toEqual([]);
+  });
+
   it("places the busy periods of a day as parts of the hours shown", () => {
     const bars = dayBars(anna.busy!, "2026-10-27", { startHour: 7, endHour: 18 });
     expect(bars).toHaveLength(2);

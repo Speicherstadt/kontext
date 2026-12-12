@@ -150,6 +150,35 @@ describe("calendarWorkHours", () => {
     ).toEqual({ startHour: 8, endHour: 17 });
   });
 
+  it("übergeht Blöcke ohne Tage und ohne Dauer, auch beim Ende", () => {
+    expect(
+      calendarWorkHours({
+        enable: true,
+        timeZone: "Europe/Berlin",
+        slots: [
+          { days: [], start: "06:00", end: "22:00" },
+          { days: ["monday"], start: "09:00", end: "18:00" },
+          { days: ["monday"], start: "10:00", end: "12:00" },
+          { days: ["friday"], start: "20:00", end: "20:00" },
+        ],
+      }),
+    ).toEqual({ startHour: 9, endHour: 18 });
+  });
+
+  // Angriff: Arbeitszeiten vom Server mit sehr vielen Blöcken. Die Zahl der Blöcke darf nicht als
+  // Zahl von Argumenten auf dem Stack landen.
+  it("liest eine Million Blöcke, ohne am Stack zu scheitern", () => {
+    const slots = Array.from({ length: 1_000_000 }, (_, n) => ({
+      days: ["monday" as const],
+      start: n === 500_000 ? "06:15" : "09:00",
+      end: n === 700_000 ? "19:45" : "17:00",
+    }));
+    expect(calendarWorkHours({ enable: true, timeZone: "Europe/Berlin", slots })).toEqual({
+      startHour: 6,
+      endHour: 20,
+    });
+  });
+
   it("fällt auf den Standard zurück, wenn Arbeitszeiten aus oder leer sind", () => {
     expect(calendarWorkHours(undefined)).toEqual(DEFAULT_WORK_HOURS);
     expect(

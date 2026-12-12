@@ -104,13 +104,11 @@ export const fromLocal = (local: string, zone: string | null | undefined = ZONE)
   const asUtc = Date.UTC(y!, mo! - 1, d!, h, mi, s);
   if (!zone || zone === "Etc/UTC" || zone === "UTC") return new Date(asUtc);
   // Two passes: the offset at the guessed instant, then at the corrected one.
-  let guess = asUtc;
-  for (let i = 0; i < 2; i++) {
+  const corrected = (guess: number) => {
     const p = zonedParts(new Date(guess), zone);
-    const shown = Date.UTC(p.y, p.mo - 1, p.d, p.h, p.mi, p.s);
-    guess += asUtc - shown;
-  }
-  return new Date(guess);
+    return guess + asUtc - Date.UTC(p.y, p.mo - 1, p.d, p.h, p.mi, p.s);
+  };
+  return new Date(corrected(corrected(asUtc)));
 };
 
 /** ISO 8601 duration ("PT1H30M", "P1D", "P1W") in minutes. */
@@ -253,39 +251,49 @@ export type Span<T> = { item: T; top: number; bottom: number };
 export type Placed<T> = { item: T; top: number; height: number; column: number; columns: number };
 
 /**
- * Overlapping spans share the width in columns, like in every calendar app; events and the tasks
- * due at a time alike.
+ * Die sortierten Spannen in Gruppen, die sich über Ketten überschneiden: Eine Gruppe endet erst,
+ * wenn eine Spanne nach dem spätesten Ende aller bisherigen beginnt.
  */
-export const placeInColumns = <T>(spans: Span<T>[]): Placed<T>[] => {
-  const items = [...spans].sort((a, b) => a.top - b.top || b.bottom - a.bottom);
-  const placed: Placed<T>[] = [];
-  let group: (Span<T> & { column: number })[] = [];
-  let groupEnd = -1;
+const overlapGroups = <T>(sorted: Span<T>[]): Span<T>[][] =>
+  sorted.reduce<{ groups: Span<T>[][]; end: number }>(
+    ({ groups, end }, span) => {
+      const last = groups.at(-1);
+      return !last || span.top >= end
+        ? { groups: [...groups, [span]], end: Math.max(-1, span.bottom) }
+        : { groups: [...groups.slice(0, -1), [...last, span]], end: Math.max(end, span.bottom) };
+    },
+    { groups: [], end: -1 },
+  ).groups;
 
-  const flush = () => {
-    const columns = Math.max(1, ...group.map((item) => item.column + 1));
-    for (const { item, top, bottom, column } of group) {
-      placed.push({ item, top, height: bottom - top, column, columns });
-    }
-    group = [];
-  };
-
-  for (const span of items) {
-    if (span.top >= groupEnd) {
-      flush();
-      groupEnd = -1;
-    }
+/** Jede Spanne der Gruppe in der ersten Spalte, die keine noch laufende belegt. */
+const withColumns = <T>(group: Span<T>[]): (Span<T> & { column: number })[] =>
+  group.reduce<(Span<T> & { column: number })[]>((placed, span) => {
     const used = new Set(
-      group.filter((other) => other.bottom > span.top).map((other) => other.column),
+      placed.filter((other) => other.bottom > span.top).map((other) => other.column),
     );
-    let column = 0;
-    while (used.has(column)) column++;
-    group.push({ ...span, column });
-    groupEnd = Math.max(groupEnd, span.bottom);
-  }
-  flush();
-  return placed;
-};
+    const column = Array.from({ length: used.size + 1 }, (_, n) => n).find((n) => !used.has(n))!;
+    // biome-ignore lint/performance/noAccumulatingSpread: eine Gruppe hält nur die Termine eines Tages, die sich überschneiden
+    return [...placed, { ...span, column }];
+  }, []);
+
+/**
+ * Spannen, die sich überschneiden, teilen sich die Breite in Spalten wie in jeder Kalender-App;
+ * Termine und zu einer Uhrzeit fällige Aufgaben gleichermaßen.
+ */
+export const placeInColumns = <T>(spans: Span<T>[]): Placed<T>[] =>
+  overlapGroups([...spans].sort((a, b) => a.top - b.top || b.bottom - a.bottom)).flatMap(
+    (group) => {
+      const placed = withColumns(group);
+      const columns = Math.max(1, ...placed.map((span) => span.column + 1));
+      return placed.map(({ item, top, bottom, column }) => ({
+        item,
+        top,
+        height: bottom - top,
+        column,
+        columns,
+      }));
+    },
+  );
 
 /** The span of a timed event on the given day, at least `minHeight` minutes tall. */
 export const eventSpan = (

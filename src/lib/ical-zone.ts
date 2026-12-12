@@ -13,14 +13,21 @@ const WEEKDAYS = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
 
+/** Der Formatierer der Zone, einmal je Zone gebaut: Intl.DateTimeFormat anzulegen ist teuer. */
+const formatterOf = (zone: string): Intl.DateTimeFormat => {
+  const known = formatters.get(zone);
+  if (known) return known;
+  const format = new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: "longOffset" });
+  formatters.set(zone, format);
+  return format;
+};
+
 /** Minutes east of UTC in the zone at the instant ("GMT+01:00" → 60). */
 export const offsetAt = (zone: string, at: Date): number => {
-  let format = formatters.get(zone);
-  if (!format) {
-    format = new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: "longOffset" });
-    formatters.set(zone, format);
-  }
-  const name = format.formatToParts(at).find((part) => part.type === "timeZoneName")?.value ?? "";
+  const name =
+    formatterOf(zone)
+      .formatToParts(at)
+      .find((part) => part.type === "timeZoneName")?.value ?? "";
   const match = name.match(/GMT([+-])(\d{2}):?(\d{2})?/);
   if (!match) return 0;
   const minutes = Number(match[2]) * 60 + Number(match[3] ?? 0);
@@ -29,31 +36,37 @@ export const offsetAt = (zone: string, at: Date): number => {
 
 type Change = { at: number; from: number; to: number };
 
-/** The first minute in (low, high] with the new offset. */
-const changeMinute = (zone: string, low: number, high: number): number => {
-  const before = offsetAt(zone, new Date(low));
-  let [lo, hi] = [low, high];
-  while (hi - lo > MINUTE) {
-    const mid = lo + Math.floor((hi - lo) / 2 / MINUTE) * MINUTE;
-    if (offsetAt(zone, new Date(mid)) === before) lo = mid;
-    else hi = mid;
-  }
-  return hi;
+/**
+ * Die erste Minute in (low, high] mit dem neuen Offset, durch Halbieren; rekursiv, die Tiefe ist
+ * der Logarithmus der Minuten dazwischen (für einen Tag 11).
+ */
+const changeMinute = (
+  zone: string,
+  low: number,
+  high: number,
+  before = offsetAt(zone, new Date(low)),
+): number => {
+  if (high - low <= MINUTE) return high;
+  const mid = low + Math.floor((high - low) / 2 / MINUTE) * MINUTE;
+  return offsetAt(zone, new Date(mid)) === before
+    ? changeMinute(zone, mid, high, before)
+    : changeMinute(zone, low, mid, before);
 };
 
 /** The offset changes of the zone in the years, found day by day, then to the minute. */
 export const changesIn = (zone: string, fromYear: number, toYear: number): Change[] => {
-  const changes: Change[] = [];
-  const end = Date.UTC(toYear + 1, 0, 1);
-  let at = Date.UTC(fromYear, 0, 1);
-  let offset = offsetAt(zone, new Date(at));
-  for (; at < end; at += DAY) {
-    const next = offsetAt(zone, new Date(at + DAY));
-    if (next === offset) continue;
-    changes.push({ at: changeMinute(zone, at, at + DAY), from: offset, to: next });
-    offset = next;
-  }
-  return changes;
+  const first = Date.UTC(fromYear, 0, 1);
+  const days = Math.max(0, Math.ceil((Date.UTC(toYear + 1, 0, 1) - first) / DAY)) || 0;
+  // Der Offset zu Beginn jedes Tages und des Tages nach dem letzten; der erste auch ohne Tage,
+  // so wirft ein ungültiges Jahr wie bisher.
+  const offsets = Array.from({ length: days + 1 }, (_, day) =>
+    offsetAt(zone, new Date(first + day * DAY)),
+  );
+  return offsets.slice(1).flatMap((to, day) => {
+    const from = offsets[day]!;
+    const at = first + day * DAY;
+    return to === from ? [] : [{ at: changeMinute(zone, at, at + DAY), from, to }];
+  });
 };
 
 const pad = (n: number, width = 2) => String(Math.abs(n)).padStart(width, "0");

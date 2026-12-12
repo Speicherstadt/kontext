@@ -103,6 +103,42 @@ describe("fileEvents", () => {
   });
 });
 
+/**
+ * cyrb53, wie bryc es veröffentlicht hat (github.com/bryc/code, jshash/experimental/cyrb53.js),
+ * Seed 0, hier ausgeschrieben, damit der Test den Hash nicht gegen sich selbst prüft.
+ */
+const referenceCyrb53 = (text: string): number => {
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507);
+  h1 ^= Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507);
+  h2 ^= Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return 4294967296 * (2097151 & h2) + (h1 >>> 0);
+};
+
+describe("UID from the content", () => {
+  it("is cyrb53 of the entry as JSON with sorted keys, in base 36", () => {
+    const entry = { title: "Betriebsausflug 😀", start: "2026-11-20T00:00:00" };
+    const json = '{"start":"2026-11-20T00:00:00","title":"Betriebsausflug 😀"}';
+    expect(fileEvents([entry])[0]!.uid).toBe(`import-${referenceCyrb53(json).toString(36)}`);
+  });
+
+  // Angriff: ein Termin ohne UID, dessen Inhalt länger ist als das längste Array (2^27 Einträge in
+  // V8). Der Hash darf den Text nicht als Array seiner Zeichen anlegen.
+  it("hashes an appointment with more characters than an array can hold", () => {
+    const description = "a".repeat(2 ** 27);
+    const json = `{"description":"${description}","start":"2026-11-20T00:00:00"}`;
+    const [event] = fileEvents([{ start: "2026-11-20T00:00:00", description }]);
+    expect(event?.uid).toBe(`import-${referenceCyrb53(json).toString(36)}`);
+  }, 60_000);
+});
+
 describe("importPlan", () => {
   it("splits into new and already there, each by start", () => {
     const later = { ...allDay, uid: "later", start: "2026-12-01T00:00:00" };

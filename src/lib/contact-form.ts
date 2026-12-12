@@ -155,11 +155,16 @@ const cleaned = (form: ContactForm): ContactForm => {
   };
 };
 
+/**
+ * Der erste freie Schlüssel `base` 1, 2 …, gleich als vergeben vermerkt. Unter so vielen Nummern,
+ * wie vergeben sind, und einer mehr ist immer eine frei.
+ */
 const freshKey = (taken: Set<string>, base: string): string => {
-  let n = 1;
-  while (taken.has(`${base}${n}`)) n++;
-  taken.add(`${base}${n}`);
-  return `${base}${n}`;
+  const key = Array.from({ length: taken.size + 1 }, (_, i) => `${base}${i + 1}`).find(
+    (candidate) => !taken.has(candidate),
+  )!;
+  taken.add(key);
+  return key;
 };
 
 /**

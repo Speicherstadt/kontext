@@ -34,6 +34,27 @@ describe("detectSeparator", () => {
     expect(detectSeparator('"Last; Name",First Name,E-mail Address\n')).toBe(",");
     expect(detectSeparator("a\tb\tc")).toBe("\t");
   });
+  it("skips separators in quotes, even across a line break", () => {
+    expect(detectSeparator('"a;b\nc;d",e\nf;g;h')).toBe(",");
+  });
+  it("ends the first line at a lone carriage return", () => {
+    expect(detectSeparator("a,b\rc;d;e")).toBe(",");
+  });
+  it("prefers the earlier separator on a tie: ';', then ',', then tab", () => {
+    expect(detectSeparator("a,b;c")).toBe(";");
+    expect(detectSeparator("a\tb,c")).toBe(",");
+    expect(detectSeparator("abc")).toBe(";");
+  });
+  // Angriff: eine erste Zeile mit mehr Trennzeichen, als ein Array Einträge fasst (2^27 in V8).
+  // Zählen über `split` beendet dort den Prozess.
+  it("counts more separators in the first line than an array can hold", () => {
+    expect(detectSeparator(`${";".repeat(2 ** 27 + 1)}\na,b`)).toBe(";");
+  }, 60_000);
+
+  it("reads a first line with millions of doubled quotes", () => {
+    expect(detectSeparator(`"${'""'.repeat(10_000_000)}",x\ny;z;w`)).toBe(",");
+    // 20 Mio. Zeichen brauchen allein etwa 2 s; auf einem ausgelasteten Runner mehr als die 5 s von Vitest.
+  }, 30_000);
 });
 
 describe("parseCsv", () => {
@@ -53,10 +74,61 @@ describe("parseCsv", () => {
     ]);
   });
 
+  it("reads quotes in the middle of a field and an unclosed quote up to the end", () => {
+    expect(parseCsv('ab"c,d"e,f\rg', ",")).toEqual([["abc,de", "f"], ["g"]]);
+    expect(parseCsv('a,"b\nc ""x""', ",")).toEqual([["a", 'b\nc "x"']]);
+    expect(parseCsv('a,"x""', ",")).toEqual([["a", 'x"']]);
+  });
+
   it("leaves out empty rows, also those of separators only", () => {
     expect(parseCsv("a;b\n;\n1;2\n")).toEqual([
       ["a", "b"],
       ["1", "2"],
     ]);
   });
+
+  it("lets a line break as separator take precedence, CRLF still ending the row", () => {
+    expect(parseCsv("a\nb\r\nc", "\n")).toEqual([["a", "b"], ["c"]]);
+    expect(parseCsv("a\rb\r\nc", "\r")).toEqual([["a", "b", ""], ["c"]]);
+  });
+
+  it("never splits at a separator of more or less than one character, or at a quote", () => {
+    expect(parseCsv("a;;b;c\nd", ";;")).toEqual([["a;;b;c"], ["d"]]);
+    expect(parseCsv("a,b\nc", "")).toEqual([["a,b"], ["c"]]);
+    expect(parseCsv('a"b"c,d', '"')).toEqual([["abc,d"]]);
+  });
+
+  it("leaves out rows of whitespace only", () => {
+    expect(parseCsv("a;b\n ;\t\n1;2", ";")).toEqual([
+      ["a", "b"],
+      ["1", "2"],
+    ]);
+  });
+
+  // Angriff: eine Datei nur aus Zeilenumbrüchen. Ein `split` über die ganze Datei gibt je
+  // Zeilenumbruch zwei Einträge, und ab 2^27 Einträgen in einem Array beendet V8 den Prozess.
+  it("reads a file of 68 million line breaks", () => {
+    expect(parseCsv("\n".repeat(68_000_000), ";")).toEqual([]);
+  }, 60_000);
+
+  // Die Muster sind 11, 13 und 3 Zeichen lang: Wird die Datei in Blöcken gelesen, fällt deren
+  // Grenze so nach und nach auf jede Stelle, auch in `""`, zwischen `\r` und `\n` und neben
+  // Anführungs- und Trennzeichen.
+  it("reads the same wherever a block of a long file ends", () => {
+    const quoted = parseCsv('"a""b",c\r\n'.repeat(200_000));
+    expect(quoted.length).toBe(200_000);
+    expect(quoted.filter((row) => row.join("|") !== 'a"b|c')).toEqual([]);
+    const mixed = parseCsv('xx;"y;\n""";z\r'.repeat(100_000));
+    expect(mixed.length).toBe(100_000);
+    expect(mixed.filter((row) => row.join("|") !== 'xx|y;\n"|z')).toEqual([]);
+    // Mit dem Zeilenumbruch als Trennzeichen ist ein geteiltes `\r\n` ein Feld mehr.
+    const lines = parseCsv("a\r\n".repeat(100_000), "\n");
+    expect(lines.length).toBe(100_000);
+    expect(lines.filter((row) => row.join("|") !== "a")).toEqual([]);
+  });
+
+  it("reads a field with millions of doubled quotes", () => {
+    expect(parseCsv(`"${'""'.repeat(10_000_000)}"`, ",")).toEqual([['"'.repeat(10_000_000)]]);
+    // Wie oben: großes Feld, Zeitlimit für ausgelastete Runner.
+  }, 30_000);
 });
