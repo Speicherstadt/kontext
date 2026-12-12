@@ -4,12 +4,11 @@ import { z } from "@/lib/zod";
 
 export const Route = createFileRoute("/_app/calendar")({
   validateSearch: z.object({
-    /** The shown day (YYYY-MM-DD); the week around it on desktop. */
-    date: z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}$/)
-      .optional()
-      .catch(undefined),
+    /**
+     * The shown day (YYYY-MM-DD); the week around it on desktop. `z.iso.date()` also refuses days
+     * that do not exist (2026-13-45), which the day view could not format as its title.
+     */
+    date: z.iso.date().optional().catch(undefined),
     view: z.enum(["day", "week", "workweek", "month", "agenda"]).optional().catch(undefined),
     /** The open event, or "new". */
     event: z.string().optional().catch(undefined),
