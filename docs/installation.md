@@ -223,7 +223,8 @@ point with a longer rule now takes the challenges for its names too, and Traefik
 certificates over HTTP-01. Coolify writes such a route on `http` for each application
 (``Host(`…`) && PathPrefix(`/`)``, longer from 16 characters in the name). With Coolify, or if you
 cannot change the static configuration, or Traefik redirects all of port 80 to HTTPS at the entry
-point, use DNS-01 for the mail server.
+point (`http.redirections`; from Traefik 3.6.10 that redirect leaves the challenges out), use DNS-01
+for the mail server.
 
 The route lists every name Caddy serves: `KONTEXT_DOMAIN`, `mta-sts.` and `openpgpkey.` of
 `MAIL_DOMAIN`, and the name of `SCHREIBZEUG_URL` (only with Documents). Give it no `compress` or
