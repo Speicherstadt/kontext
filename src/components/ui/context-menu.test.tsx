@@ -226,6 +226,22 @@ describe("ContextMenu", () => {
     await waitFor(() => expect(document.activeElement).toBe(box));
   });
 
+  it("opens on a radio button too, but leaves a text field beside it to the browser", () => {
+    render(
+      <ContextMenu label="Erinnerung" menu={<MenuItem>Zurücksetzen</MenuItem>}>
+        <fieldset>
+          <input type="radio" name="vorlauf" aria-label="15 Minuten vorher" />
+          <input type="text" aria-label="Eigene Zeit" />
+        </fieldset>
+      </ContextMenu>,
+    );
+
+    expect(fireEvent.contextMenu(screen.getByLabelText("Eigene Zeit"))).toBe(true);
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(fireEvent.contextMenu(screen.getByLabelText("15 Minuten vorher"))).toBe(false);
+    expect(screen.getByRole("menu", { name: "Erinnerung" })).toBeTruthy();
+  });
+
   it("leaves a right-click in a dialog the element opened to the browser", () => {
     render(
       <ContextMenu label="Angebot Heizung" menu={<MenuItem>Umbenennen</MenuItem>}>
