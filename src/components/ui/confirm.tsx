@@ -13,7 +13,7 @@ import { Button } from "./button";
 import { Dialog, DialogActions } from "./dialog";
 
 export type ConfirmOptions = {
-  /** The question, e.g. "Delete contact?". */
+  /** The question, e.g. "Delete contact?"; a sentence after it goes below as the text. */
   title: string;
   /** What follows from it, if the title does not say it. */
   text?: string;
@@ -37,6 +37,18 @@ const missing: Confirm = () => Promise.reject(new Error("useConfirm outside Conf
 const ConfirmContext = createContext<Confirm>(missing);
 
 export const useConfirm = (): Confirm => useContext(ConfirmContext);
+
+/**
+ * The question of a text such as „Diese Nachricht löschen? Fotos … werden mitgelöscht.“ as the
+ * title, the rest as the text: the texts of the app say both in one, and a whole paragraph as the
+ * title would be too heavy.
+ */
+export const splitQuestion = (question: string): { title: string; text?: string } => {
+  const end = question.indexOf("? ");
+  return end < 0
+    ? { title: question }
+    : { title: question.slice(0, end + 1), text: question.slice(end + 2).trim() };
+};
 
 /**
  * Where the focus goes back to: what had it when the question came, or, for an item of a "…"
@@ -85,7 +97,8 @@ export const ConfirmProvider = ({ children }: { children: ReactNode }) => {
 };
 
 const ConfirmDialog = ({ question }: { question: Question }) => {
-  const { title, text, action, destructive, answer, returnTo } = question;
+  const { action, destructive, answer, returnTo } = question;
+  const { title, text } = question.text ? question : splitQuestion(question.title);
   const giveFocusBack = (event: Event) => {
     if (!returnTo?.isConnected) return;
     event.preventDefault();

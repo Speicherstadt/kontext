@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { type ConfirmOptions, ConfirmProvider, useConfirm } from "./confirm";
+import { type ConfirmOptions, ConfirmProvider, splitQuestion, useConfirm } from "./confirm";
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from "./menu";
 
 afterEach(cleanup);
