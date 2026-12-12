@@ -6,7 +6,7 @@
 import { useEffect } from "react";
 import { useToast } from "@/components/ui/toast";
 import { useShortcuts } from "@/components/use-shortcuts";
-import { isTyping } from "@/lib/shortcuts";
+import { dialogOpen, isTyping } from "@/lib/shortcuts";
 import { createUndoSlot, type MailMove } from "@/lib/undo-move";
 import { useMailActions } from "@/mail-core/actions";
 import { m } from "@/paraglide/messages";
@@ -58,7 +58,7 @@ export const useUndoShortcut = () => {
       if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
       if (event.key.toLowerCase() !== "z" || event.defaultPrevented || isTyping(event.target))
         return;
-      if (document.querySelector('[role="dialog"]')) return;
+      if (dialogOpen()) return;
       event.preventDefault();
       takeBackLast(toast);
     };
