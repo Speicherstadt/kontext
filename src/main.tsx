@@ -5,6 +5,7 @@ import { createHashHistory, createRouter, RouterProvider } from "@tanstack/react
 import { StrictMode, useCallback } from "react";
 import { createRoot } from "react-dom/client";
 import { AuthProvider, createAppClient, hasSession } from "@/auth/auth";
+import { ConfirmProvider } from "@/components/ui/confirm";
 import { ToastProvider } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { signOutFrame } from "@/features/documents/frame-store";
@@ -79,7 +80,9 @@ const App = () => {
       <QueryClientProvider client={queryClient}>
         <ToastProvider>
           <TooltipProvider>
-            <RouterProvider router={router} />
+            <ConfirmProvider>
+              <RouterProvider router={router} />
+            </ConfirmProvider>
           </TooltipProvider>
         </ToastProvider>
       </QueryClientProvider>

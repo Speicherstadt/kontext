@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { type ConfirmOptions, ConfirmProvider, useConfirm } from "./confirm";
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from "./menu";
-import { ConfirmProvider, type ConfirmOptions, useConfirm } from "./confirm";
 
 afterEach(cleanup);
 
@@ -17,6 +17,29 @@ const Asker = ({ answers }: { answers: boolean[] }) => {
   const confirm = useConfirm();
   return (
     <button type="button" onClick={async () => answers.push(await confirm(question))}>
+      Fragen
+    </button>
+  );
+};
+
+/** The same from an item of a "…" menu, which is gone once chosen. */
+const MenuAsker = ({ answers }: { answers: boolean[] }) => {
+  const confirm = useConfirm();
+  return (
+    <MenuRoot>
+      <MenuTrigger>Menü</MenuTrigger>
+      <MenuContent>
+        <MenuItem onSelect={async () => answers.push(await confirm(question))}>Löschen …</MenuItem>
+      </MenuContent>
+    </MenuRoot>
+  );
+};
+
+/** Asks without a provider around it. */
+const Lonely = ({ failures }: { failures: unknown[] }) => {
+  const confirm = useConfirm();
+  return (
+    <button type="button" onClick={() => confirm(question).catch((error) => failures.push(error))}>
       Fragen
     </button>
   );
@@ -74,22 +97,9 @@ describe("useConfirm", () => {
 
   it("keeps the question when it came from a menu item that is gone, and focuses the menu's button", async () => {
     const answers: boolean[] = [];
-    const Menu = () => {
-      const confirm = useConfirm();
-      return (
-        <MenuRoot>
-          <MenuTrigger>Menü</MenuTrigger>
-          <MenuContent>
-            <MenuItem onSelect={async () => answers.push(await confirm(question))}>
-              Löschen …
-            </MenuItem>
-          </MenuContent>
-        </MenuRoot>
-      );
-    };
     render(
       <ConfirmProvider>
-        <Menu />
+        <MenuAsker answers={answers} />
       </ConfirmProvider>,
     );
     const trigger = screen.getByRole("button", { name: "Menü" });
@@ -112,20 +122,9 @@ describe("useConfirm", () => {
   });
 
   it("fails loudly without the provider instead of answering for the person", async () => {
-    let failure: unknown;
-    const Lonely = () => {
-      const confirm = useConfirm();
-      return (
-        <button
-          type="button"
-          onClick={() => confirm(question).catch((error: unknown) => (failure = error))}
-        >
-          Fragen
-        </button>
-      );
-    };
-    render(<Lonely />);
+    const failures: unknown[] = [];
+    render(<Lonely failures={failures} />);
     fireEvent.click(screen.getByRole("button", { name: "Fragen" }));
-    await waitFor(() => expect(String(failure)).toContain("ConfirmProvider"));
+    await waitFor(() => expect(String(failures[0])).toContain("ConfirmProvider"));
   });
 });

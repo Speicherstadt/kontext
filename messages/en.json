@@ -494,6 +494,7 @@
   "calendar_my_calendars": "My calendars",
   "calendar_mine": "My calendar",
   "calendar_all_day": "all day",
+  "common_cancel": "Cancel",
   "common_close": "Close",
   "common_error": "That didn't work: {message}",
   "common_loading": "Loading …",
