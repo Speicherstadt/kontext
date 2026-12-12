@@ -171,7 +171,10 @@ export const darkTextColor = (value: string): string | null => {
  */
 const LIGHT_PAPER = 0.18;
 
-/** Dunkler in Schritten von 0,02, bis dunkel genug; höchstens 50 Schritte tief, dann ist es Schwarz. */
+/**
+ * Dunkler in Schritten von 0,02, bis dunkel genug. Die Tiefe hängt nur an `l`: von höchstens 1
+ * (darkBackgroundColor) sind es rund 50 Schritte, dann ist es Schwarz.
+ */
 const darkened = (hsl: Hsl): Hsl =>
   luminance(toRgb(hsl)) > DARK_PAPER && hsl.l > 0
     ? darkened({ ...hsl, l: Math.max(0, hsl.l - 0.02) })
@@ -182,7 +185,10 @@ export const darkBackgroundColor = (value: string): string | null => {
   const color = parseColor(value);
   if (!color || luminance(color) < LIGHT_PAPER) return null;
   const hsl = toHsl(color);
-  return css(toRgb(darkened({ ...hsl, l: 1 - hsl.l })));
+  // Die Kanäle in rgb() wählt die Mail frei, auch weit unter 0: Dann läge das umgedrehte `l` weit
+  // über 1, und die Tiefe von `darkened` hinge an der Mail. Für Farben von 0 bis 255 ändert das
+  // Minimum nichts.
+  return css(toRgb(darkened({ ...hsl, l: Math.min(1, 1 - hsl.l) })));
 };
 
 /**
