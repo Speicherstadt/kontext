@@ -82,6 +82,14 @@ describe("availability", () => {
     ]);
   });
 
+  // Abweichung des Umbaus von main bei ungültiger Eingabe: Eine Dauer oder eine Zahl, die keine
+  // Zahl ist, ergab Vorschläge mit NaN statt keiner.
+  it("suggests nothing for a length or a limit that is not a number", () => {
+    expect(freeSlots([], at("10:00"), Number.NaN)).toEqual([]);
+    expect(freeSlots([], at("10:00"), 60, { limit: Number.NaN })).toEqual([]);
+    expect(freeSlots([], at("10:00"), 0, { limit: Number.NaN })).toEqual([]);
+  });
+
   it("places the busy periods of a day as parts of the hours shown", () => {
     const bars = dayBars(anna.busy!, "2026-10-27", { startHour: 7, endHour: 18 });
     expect(bars).toHaveLength(2);
