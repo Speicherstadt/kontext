@@ -209,8 +209,7 @@ The route `mail-acme` only gets the request if Traefik lets it. A certificate re
 `httpChallenge` (Coolify uses one on the entry point `http`) answers every
 `/.well-known/acme-challenge/` on that entry point itself, ahead of all other routes, and returns 404
 for tokens it does not know, so Stalwart's challenge never arrives. Allow other routes there in
-Traefik's static configuration (from Traefik 2.11.9 and 3.1.3; with Coolify, add the line to the
-command of the proxy in the *Proxy* tab and restart it):
+Traefik's static configuration (from Traefik 2.11.9 and 3.1.3):
 
 ```yaml
 entryPoints:
@@ -218,9 +217,13 @@ entryPoints:
     allowACMEByPass: true   # CLI: --entrypoints.http.allowACMEByPass=true
 ```
 
-Traefik's own challenges keep working: its route then has the normal priority, and the longer rule of
-`mail-acme` only takes `mail.firma.de`. If you cannot change the static configuration, or Traefik
-redirects all of port 80 to HTTPS at the entry point, use DNS-01 for the mail server.
+Traefik's own challenge route then only has the normal priority, the length of its rule (42
+characters). `mail-acme` is longer and only takes `mail.firma.de`. But every other route on that entry
+point with a longer rule now takes the challenges for its names too, and Traefik no longer renews their
+certificates over HTTP-01. Coolify writes such a route on `http` for each application
+(``Host(`…`) && PathPrefix(`/`)``, longer from 16 characters in the name). With Coolify, or if you
+cannot change the static configuration, or Traefik redirects all of port 80 to HTTPS at the entry
+point, use DNS-01 for the mail server.
 
 The route lists every name Caddy serves: `KONTEXT_DOMAIN`, `mta-sts.` and `openpgpkey.` of
 `MAIL_DOMAIN`, and the name of `SCHREIBZEUG_URL` (only with Documents). Give it no `compress` or
