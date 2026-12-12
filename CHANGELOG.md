@@ -17,8 +17,8 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   every way (`/dav`, autoconfig, Exchange, `/rtc`, MTA-STS, WKD, Schreibzeug, live streams), so the
   proxy needs one route. `KONTEXT_TRUSTED_PROXIES` names the proxy; only from there does Caddy take
   the client's address, so failed sign-ins and bans stay per person. The mail server's certificate
-  comes via DNS-01 or HTTP-01 through the proxy (installation guide, "Behind an existing reverse
-  proxy") (#477).
+  comes via DNS-01 or HTTP-01 through the proxy (Traefik needs `allowACMEByPass` on the entry point
+  for that; installation guide, "Behind an existing reverse proxy") (#477).
 - Caddy passes on the client address it checked (`{client_ip}`) and no longer accepts HTTP/3 0-RTT,
   whose sender address is not yet verified; without `KONTEXT_TRUSTED_PROXIES` that is the address
   Caddy sees, as before.

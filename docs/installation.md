@@ -205,8 +205,22 @@ http:
           - url: http://kontext-stalwart-1:8080   # port on 127.0.0.1: http://127.0.0.1:8080
 ```
 
-If Traefik redirects all of port 80 to HTTPS at the entry point, the route `mail-acme` never gets the
-request; then use DNS-01 for the mail server.
+The route `mail-acme` only gets the request if Traefik lets it. A certificate resolver with
+`httpChallenge` (Coolify uses one on the entry point `http`) answers every
+`/.well-known/acme-challenge/` on that entry point itself, ahead of all other routes, and returns 404
+for tokens it does not know, so Stalwart's challenge never arrives. Allow other routes there in
+Traefik's static configuration (from Traefik 2.11.9 and 3.1.3; with Coolify, add the line to the
+command of the proxy in the *Proxy* tab and restart it):
+
+```yaml
+entryPoints:
+  http:
+    allowACMEByPass: true   # CLI: --entrypoints.http.allowACMEByPass=true
+```
+
+Traefik's own challenges keep working: its route then has the normal priority, and the longer rule of
+`mail-acme` only takes `mail.firma.de`. If you cannot change the static configuration, or Traefik
+redirects all of port 80 to HTTPS at the entry point, use DNS-01 for the mail server.
 
 The route lists every name Caddy serves: `KONTEXT_DOMAIN`, `mta-sts.` and `openpgpkey.` of
 `MAIL_DOMAIN`, and the name of `SCHREIBZEUG_URL` (only with Documents). Give it no `compress` or
@@ -234,8 +248,9 @@ every restart before setup, there is a new one.
    with an API token of the DNS provider (Cloudflare, Hetzner, INWX, IONOS, netcup and others, or RFC 2136),
    because port 443 belongs to Caddy. [Behind a reverse proxy](#hinter-einem-reverse-proxy), HTTP-01 works
    too: the proxy hands `http://mail.firma.de/.well-known/acme-challenge/` to Stalwart's port 8080 (the
-   route `mail-acme` in the example there), and the ACME provider in Stalwart gets the challenge type
-   *HTTP-01* (`challengeType`; Stalwart answers it on that port, `crates/http/src/request.rs`).
+   route `mail-acme` in the example there, with Traefik's `allowACMEByPass`), and the ACME provider in
+   Stalwart gets the challenge type *HTTP-01* (`challengeType`; Stalwart answers it on that port,
+   `crates/http/src/request.rs`).
    Careful: with DNS management, Stalwart itself publishes the
    records that are checked under *Publish DNS records* – after the initial setup with a
    token, that includes **MX, SPF and DMARC `p=reject`**. If the domain's mail still runs elsewhere, it is
