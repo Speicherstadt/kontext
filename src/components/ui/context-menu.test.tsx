@@ -508,35 +508,3 @@ describe("ContextMenu, a check item", () => {
     expect(document.activeElement).not.toBe(row);
   });
 });
-
-describe("ContextMenu, a check item", () => {
-  // menu.tsx: ein Häkchen-Eintrag lässt das Menü offen, damit mehrere nacheinander gehen.
-  it("keeps the menu open and the focus in it when a check item is switched", async () => {
-    const onChecked = vi.fn();
-    render(
-      <ContextMenu
-        label="Angebot Heizung"
-        menu={
-          <>
-            <MenuCheckboxItem checked={false} onCheckedChange={onChecked}>
-              Wichtig
-            </MenuCheckboxItem>
-            <MenuCheckboxItem checked={false}>Privat</MenuCheckboxItem>
-          </>
-        }
-      >
-        <a href="#mail">Angebot Heizung</a>
-      </ContextMenu>,
-    );
-    const row = screen.getByText("Angebot Heizung");
-    fireEvent.contextMenu(row, { clientX: 120, clientY: 80 });
-    const item = screen.getByRole("menuitemcheckbox", { name: "Wichtig" });
-    item.focus();
-    fireEvent.click(item);
-    await new Promise((resolve) => setTimeout(resolve, 50));
-
-    expect(onChecked).toHaveBeenCalledWith(true);
-    expect(screen.queryByRole("menu", { name: "Angebot Heizung" })).not.toBeNull();
-    expect(document.activeElement).not.toBe(row);
-  });
-});
