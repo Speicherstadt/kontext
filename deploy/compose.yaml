@@ -1,12 +1,30 @@
-# Kontext for one customer: Stalwart (mail, calendar, contacts), the Kontext server (app,
-# sign-in, JMAP pass-through), Caddy (HTTPS), with the profile "calls" LiveKit for calls in the
-# chat plus LiveKit SIP and Redis for telephony through the telephone box, and with the profile
-# "documents" Schreibzeug for documents (COMPOSE_PROFILES in .env).
-# Works with Docker Compose and Podman Compose; Quadlet files are in deploy/quadlet/.
+# Kontext für einen Kunden: Stalwart (Mail, Kalender, Kontakte), der Kontext-Server (App,
+# Anmeldung, JMAP-Durchreiche) und Caddy, der die Wege auf die Dienste verteilt. Die Profile
+# (COMPOSE_PROFILES in .env) schalten dazu:
+#   https      Caddy auf den Ports 80 und 443 mit eigenen Zertifikaten (die Standardinstallation)
+#   proxy      Caddy nur als Verteiler über HTTP hinter einem vorhandenen Reverse Proxy wie Traefik,
+#              statt "https" (docs/installation.md, hinter einem Reverse Proxy)
+#   calls      LiveKit für Anrufe im Chat, dazu LiveKit SIP und Redis für die Telefonbox
+#   documents  Schreibzeug für Dokumente
+# Läuft mit Docker Compose und Podman Compose; die Quadlet-Dateien liegen in deploy/quadlet/.
 #
-#   cp deploy/.env.example deploy/.env   # fill in domain and mail
+#   cp deploy/.env.example deploy/.env   # Domain und Mail eintragen
 #   docker compose -f deploy/compose.yaml up -d
 name: kontext
+
+# Was beide Caddy-Dienste teilen: ein Caddyfile, dieselben Wege, dieselben vertrauten Proxys, und
+# was das Caddyfile liest.
+x-caddy: &caddy
+  image: docker.io/library/caddy:2.11.9-alpine
+  restart: unless-stopped
+  depends_on: [kontext]
+  environment: &caddy-environment
+    KONTEXT_DOMAIN: ${KONTEXT_DOMAIN}
+    MAIL_DOMAIN: ${MAIL_DOMAIN:-}
+    ACME_EMAIL: ${ACME_EMAIL}
+    SCHREIBZEUG_URL: ${SCHREIBZEUG_URL:-https://schreibzeug.internal}
+    # Der vorgeschaltete Proxy (docs/installation.md); ohne ihn vertraut Caddy niemandem.
+    KONTEXT_TRUSTED_PROXIES: ${KONTEXT_TRUSTED_PROXIES:-}
 
 services:
   # Stalwart's own DNS resolver (full recursion, DNSSEC). Spamhaus and other block lists refuse
@@ -181,22 +199,36 @@ services:
     command: ["redis-server", "--save", "", "--appendonly", "no"]
 
   caddy:
-    image: docker.io/library/caddy:2.11.9-alpine
-    restart: unless-stopped
-    depends_on: [kontext]
+    <<: *caddy
+    profiles: [https]
     ports:
       - "80:80"
       - "443:443"
       - "443:443/udp"
-    environment:
-      KONTEXT_DOMAIN: ${KONTEXT_DOMAIN}
-      MAIL_DOMAIN: ${MAIL_DOMAIN:-}
-      ACME_EMAIL: ${ACME_EMAIL}
-      SCHREIBZEUG_URL: ${SCHREIBZEUG_URL:-https://schreibzeug.internal}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
       - caddy-config:/config
+
+  # Hinter einem vorhandenen Reverse Proxy, der 80 und 443 und die Zertifikate hat: dasselbe
+  # Caddyfile über HTTP, erreichbar im Container-Netz und auf dem Server nur über 127.0.0.1.
+  caddy-http:
+    <<: *caddy
+    profiles: [proxy]
+    ports:
+      - "127.0.0.1:${KONTEXT_HTTP_PORT:-8081}:80"
+    environment:
+      <<: *caddy-environment
+      SITE_SCHEME: "http://"
+      # Über HTTP holt Caddy kein Zertifikat; "email" im Caddyfile braucht trotzdem einen Wert.
+      ACME_EMAIL: kontext@localhost.invalid
+    # Die Site für Schreibzeug braucht seinen Namen ohne "https://", Compose kann das nicht kürzen.
+    command:
+      - /bin/sh
+      - -c
+      - 'export SCHREIBZEUG_URL="$${SCHREIBZEUG_URL#https://}"; exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
 
 volumes:
   unbound-data:

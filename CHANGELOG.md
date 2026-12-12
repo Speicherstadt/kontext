@@ -7,6 +7,21 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 
 ## Unreleased
 
+- **Upgrade** Compose: Caddy now starts only with the profile `https`. `deploy/.env` made from an
+  earlier `.env.example` says `COMPOSE_PROFILES=calls,documents`; **without `https` in it, Kontext is
+  no longer reachable after the update.** Before `up -d`, add it, e.g.
+  `COMPOSE_PROFILES=https,calls,documents` (installation guide, "6. Updates"). Quadlet is not
+  affected.
+- Kontext runs behind an existing reverse proxy such as Traefik or Coolify without taking ports 80
+  and 443: with the profile `proxy` instead of `https`, Caddy only distributes over HTTP and keeps
+  every way (`/dav`, autoconfig, Exchange, `/rtc`, MTA-STS, WKD, Schreibzeug, live streams), so the
+  proxy needs one route. `KONTEXT_TRUSTED_PROXIES` names the proxy; only from there does Caddy take
+  the client's address, so failed sign-ins and bans stay per person. The mail server's certificate
+  comes via DNS-01 or HTTP-01 through the proxy (Traefik needs `allowACMEByPass` on the entry point
+  for that; installation guide, "Behind an existing reverse proxy") (#477).
+- Caddy passes on the client address it checked (`{client_ip}`) and no longer accepts HTTP/3 0-RTT,
+  whose sender address is not yet verified; without `KONTEXT_TRUSTED_PROXIES` that is the address
+  Caddy sees, as before.
 - **Upgrade** Stalwart 1.2.4: raise `STALWART_VERSION=1.2.4` in `deploy/.env` (Quadlet:
   `Image=…/stalwart:v1.2.4`) with this release, then run the setup command once more
   (installation guide, "Stalwart 1.2.1" to "Stalwart 1.2.4"). This release needs Stalwart 1.2.4:

@@ -62,8 +62,9 @@ empty for now; it is added in step 3 ([Turning on Company admin](#firmenverwaltu
 ([Encrypting and compressing storage](#speicher-verschlusseln)).
 All settings are listed under [Settings at a glance](#einstellungen-im-uberblick). For calls in the chat, also
 set `LIVEKIT_SECRET` and open **TCP 7881 and UDP 7882** in the firewall (see
-[Calls](#anrufe)). Caddy gets the certificate for
-`KONTEXT_DOMAIN` by itself. With Podman, the Quadlet files are in
+[Calls](#anrufe)). With `https` in `COMPOSE_PROFILES` (as in `.env.example`), Caddy takes ports 80 and 443
+and gets the certificate for `KONTEXT_DOMAIN` by itself; if another reverse proxy already has them, see
+[Behind an existing reverse proxy](#hinter-einem-reverse-proxy). With Podman, the Quadlet files are in
 `deploy/quadlet/` (copy them to `/etc/containers/systemd/`, `systemctl daemon-reload`); domain
 and addresses are written in each file itself, and each service gets only its own
 settings (`kontext.env`, `livekit.env` … with `chmod 600`), none of them `deploy/.env`.
@@ -138,6 +139,102 @@ formerly Data Query Service) is no solution for commercial use: it is only for s
 non-commercial organizations and private individuals, up to 100,000 queries a day
 ([terms](https://www.spamhaus.com/terms-of-use-fair-use-policy-for-free-data-query-service/)).
 
+### Behind an existing reverse proxy (Traefik, Coolify) { #hinter-einem-reverse-proxy }
+
+If Traefik already holds ports 80 and 443 on the server, as with Coolify, Kontext's Caddy runs only as
+the distributor over HTTP: no ports 80 and 443 of its own, no certificates. It keeps every way of
+`deploy/Caddyfile` (`/dav`, autoconfig, Exchange, `/rtc`, MTA-STS, WKD, Schreibzeug, the live streams), so
+Traefik needs one route for all of Kontext's names and gets their certificates. This is described for
+Compose; the Quadlet files always bring Caddy with ports 80 and 443.
+
+In `deploy/.env`:
+
+```bash
+COMPOSE_PROFILES=proxy,calls,documents   # "proxy" instead of "https"
+KONTEXT_TRUSTED_PROXIES=10.89.250.0/24   # where Traefik comes from, as Caddy sees it
+```
+
+`KONTEXT_TRUSTED_PROXIES` is needed: only from there does Caddy take the client's address and scheme
+(`X-Forwarded-For`, `X-Forwarded-Proto`). Without it, everyone shares Traefik's address: Kontext's limit
+for failed sign-ins hits all users at once, and Stalwart bans nobody, because that address is among the
+allowed IPs of step 3. Caddy takes the rightmost address
+that is not a trusted proxy, so an address a client sends along itself does not count, and hands
+Kontext, Stalwart and Schreibzeug exactly that one; they need no setting of their own. Several
+addresses or networks go in quotes, separated by spaces (`backup.sh` reads `.env` as a shell script).
+
+Traefik reaches Caddy in one of two ways:
+
+- **Shared network** (Traefik in a container, as with Coolify): Traefik joins Kontext's network
+  `kontext_default` (`10.89.250.0/24`, the value above). With Coolify, add it to the proxy's
+  configuration (the server's *Proxy* tab) in both places, in the service's `networks:` list and under
+  the top-level `networks:` with `external: true`, so it survives a restart of the proxy; otherwise
+  `docker network connect kontext_default <traefik-container>`.
+  Traefik then sends to `http://kontext-caddy-http-1:80`.
+- **Port on 127.0.0.1** (a proxy running directly on the server): Caddy listens on
+  `127.0.0.1:8081` (`KONTEXT_HTTP_PORT`). With Docker, these connections reach Caddy from the network's
+  gateway `10.89.250.1`, which `10.89.250.0/24` includes.
+
+Stalwart's admin keeps port 8080 on `127.0.0.1` (or `TAILSCALE_IP`); Kontext has no setting for the
+port. If Traefik publishes 8080 too, Stalwart does not start: Coolify's proxy does by default
+(`8080:8080` under `ports:` in its configuration, the *Proxy* tab), so remove that line there and
+restart the proxy.
+The mail ports and the ports for calls stay published.
+
+An example for Traefik's file provider (with Coolify, as a dynamic configuration in the *Proxy* tab;
+the names of the entry points and the certificate resolver as in your Traefik):
+
+```yaml
+http:
+  routers:
+    kontext:
+      rule: Host(`kontext.firma.de`) || Host(`dokumente.firma.de`) || Host(`mta-sts.firma.de`) || Host(`openpgpkey.firma.de`)
+      entryPoints: [https]
+      service: kontext
+      tls:
+        certResolver: letsencrypt
+    # Only for the mail server's certificate via HTTP-01 (step 3)
+    mail-acme:
+      rule: Host(`mail.firma.de`) && PathPrefix(`/.well-known/acme-challenge/`)
+      entryPoints: [http]
+      service: stalwart-acme
+  services:
+    kontext:
+      loadBalancer:
+        servers:
+          - url: http://kontext-caddy-http-1:80   # port on 127.0.0.1: http://127.0.0.1:8081
+    stalwart-acme:
+      loadBalancer:
+        servers:
+          - url: http://kontext-stalwart-1:8080   # port on 127.0.0.1: http://127.0.0.1:8080
+```
+
+The route `mail-acme` only gets the request if Traefik lets it. A certificate resolver with
+`httpChallenge` (Coolify uses one on the entry point `http`) answers every
+`/.well-known/acme-challenge/` on that entry point itself, ahead of all other routes, and returns 404
+for tokens it does not know, so Stalwart's challenge never arrives. Allow other routes there in
+Traefik's static configuration (from Traefik 2.11.9 and 3.1.3):
+
+```yaml
+entryPoints:
+  http:
+    allowACMEByPass: true   # CLI: --entrypoints.http.allowACMEByPass=true
+```
+
+Traefik's own challenge route then only has the normal priority, the length of its rule (42
+characters). `mail-acme` is longer and only takes `mail.firma.de`. But every other route on that entry
+point with a longer rule now takes the challenges for its names too, and Traefik no longer renews their
+certificates over HTTP-01. Coolify writes such a route on `http` for each application
+(``Host(`…`) && PathPrefix(`/`)``, longer from 16 characters in the name). With Coolify, or if you
+cannot change the static configuration, or Traefik redirects all of port 80 to HTTPS at the entry
+point (`http.redirections`; from Traefik 3.6.10 that redirect leaves the challenges out), use DNS-01
+for the mail server.
+
+The route lists every name Caddy serves: `KONTEXT_DOMAIN`, `mta-sts.` and `openpgpkey.` of
+`MAIL_DOMAIN`, and the name of `SCHREIBZEUG_URL` (only with Documents). Give it no `compress` or
+`buffering` middleware: `/api/live` and `/jmap/eventsource` must arrive unbuffered and uncompressed, and
+ActiveSync keeps a request open for minutes, so leave the entry point's `writeTimeout` at 0 (Traefik's
+default). Backups and restoring work as described below; the volumes keep their names.
+
 ## 3. Setting up Stalwart { #3-stalwart-einrichten }
 
 Stalwart's own admin interface listens only on the server itself (`127.0.0.1:8080`), never on the
@@ -154,8 +251,14 @@ If you use Tailscale, enter the server's Tailscale address instead (`TAILSCALE_I
 every restart before setup, there is a new one.
 
 1. Create the **domain** `firma.de`, generate a DKIM key and put it into DNS as a TXT record.
-2. **TLS** for `mail.firma.de` via ACME, easiest with DNS-01 (Cloudflare API token), because
-   port 443 belongs to Caddy. Careful: with DNS management, Stalwart itself publishes the
+2. **TLS** for `mail.firma.de` via ACME, so it has a valid certificate on 465 and 993. Easiest is DNS-01
+   with an API token of the DNS provider (Cloudflare, Hetzner, INWX, IONOS, netcup and others, or RFC 2136),
+   because port 443 belongs to Caddy. [Behind a reverse proxy](#hinter-einem-reverse-proxy), HTTP-01 works
+   too: the proxy hands `http://mail.firma.de/.well-known/acme-challenge/` to Stalwart's port 8080 (the
+   route `mail-acme` in the example there, with Traefik's `allowACMEByPass`), and the ACME provider in
+   Stalwart gets the challenge type *HTTP-01* (`challengeType`; Stalwart answers it on that port,
+   `crates/http/src/request.rs`).
+   Careful: with DNS management, Stalwart itself publishes the
    records that are checked under *Publish DNS records* – after the initial setup with a
    token, that includes **MX, SPF and DMARC `p=reject`**. If the domain's mail still runs elsewhere, it is
    switched over immediately. Until the migration, check only *DKIM*
@@ -266,7 +369,7 @@ in the browser: Kontext then starts like an app and stays signed in.
 ### Calls { #anrufe }
 
 Calls and meetings in the chat run over LiveKit, which `compose.yaml` starts with the profile `calls`
-(`COMPOSE_PROFILES=calls` in `.env`; `.env.example` has `calls,documents`). This needs:
+(`calls` in `COMPOSE_PROFILES` in `.env`; `.env.example` has `https,calls,documents`). This needs:
 
 - `LIVEKIT_SECRET` in `.env`: at least 32 characters (`openssl rand -base64 48`). Kontext and
   LiveKit use the same one.
@@ -401,7 +504,7 @@ the system's.
 
 The “Documents” module is [Schreibzeug](https://github.com/Speicherstadt/schreibzeug), a separate
 service with its own data and versions. `compose.yaml` starts it with the profile `documents`
-(`COMPOSE_PROFILES=calls,documents` in `.env`, as in `.env.example`). This needs:
+(`documents` in `COMPOSE_PROFILES` in `.env`, as in `.env.example`). This needs:
 
 - an address of its own under the same domain, such as `dokumente.firma.de` (A record like Kontext),
   as `SCHREIBZEUG_URL=https://dokumente.firma.de` in `.env`. Caddy gets the certificate for it
@@ -973,6 +1076,13 @@ again, the company signature template has to be entered again; tasks and chat ar
 
 ## 6. Updates { #6-updates }
 
+!!! danger "First: add `https` to `COMPOSE_PROFILES` (Compose, updating from 0.1.48 or earlier)"
+    Caddy now starts only with the profile `https`. `deploy/.env` made from an earlier
+    `.env.example` says `COMPOSE_PROFILES=calls,documents`; **without `https` in it, Kontext is no longer
+    reachable after the update.** Before `up -d`, add it in front of your profiles, e.g.
+    `COMPOSE_PROFILES=https,calls,documents`. Behind a reverse proxy, `proxy` instead
+    ([Behind an existing reverse proxy](#hinter-einem-reverse-proxy)). Quadlet is not affected.
+
 What changed in each version and which versions need an extra step is in the
 [changelog](https://github.com/Speicherstadt/kontext/blob/main/CHANGELOG.md). Make a backup first
 (`systemctl start kontext-backup.service` or “Back up now” in Company admin).
@@ -1000,7 +1110,7 @@ docker compose -f deploy/compose.yaml pull && docker compose -f deploy/compose.y
 - Unbound, LiveKit, LiveKit SIP, Redis and Caddy are pinned to fixed versions in `deploy/compose.yaml`;
   new ones come with `git pull`, and `pull` fetches them.
 - If `deploy/Caddyfile` has changed, reload Caddy:
-  `docker compose -f deploy/compose.yaml restart caddy`.
+  `docker compose -f deploy/compose.yaml restart caddy` (with the profile `proxy`: `caddy-http`).
 - If the units in `deploy/systemd/` have changed, run `./backup-control.sh install` in `deploy/`
   again.
 
@@ -1286,14 +1396,16 @@ a warning to the log.
 | `KONTEXT_DOMAIN` | – | address of Kontext in the browser; Caddy fetches the certificate, Kontext gets `https://<…>` as `BETTER_AUTH_URL`, Stalwart as its public address |
 | `STALWART_HOSTNAME` | – | name of the mail server (MX, reverse DNS) |
 | `MAIL_DOMAIN` | empty | the mail domain: Caddy serves `mta-sts.<…>` (MTA-STS) and `openpgpkey.<…>` (WKD) |
-| `ACME_EMAIL` | – | address for Let's Encrypt |
+| `ACME_EMAIL` | – | address for Let's Encrypt (with the profile `https`) |
 | `TAILSCALE_IP` | `127.0.0.1` | where Stalwart's admin (port 8080) listens; with Tailscale, the server's Tailscale address |
 | `KONTEXT_SECRET` | – | required, at least 32 characters; becomes `BETTER_AUTH_SECRET` |
 | `STALWART_ADMIN_KEY` | empty | API key for [Company admin](#firmenverwaltung-einschalten) |
 | `STALWART_BLOB_KEY` | empty | key with which Stalwart encrypts mail and files (`openssl rand -base64 32`); once set, never change it ([Encrypt storage](#speicher-verschlusseln)) |
 | `KONTEXT_VERSION` | – | required: version of the `tristanteu/kontext` image |
 | `STALWART_VERSION` | – | required: version of the `stalwartlabs/stalwart` image (without “v”), raised together with `KONTEXT_VERSION` |
-| `COMPOSE_PROFILES` | – | `calls` (LiveKit, LiveKit SIP, Redis) and `documents` (Schreibzeug) |
+| `COMPOSE_PROFILES` | – | `https` (Caddy on ports 80 and 443 with its certificates) or `proxy` ([behind a reverse proxy](#hinter-einem-reverse-proxy)), plus `calls` (LiveKit, LiveKit SIP, Redis) and `documents` (Schreibzeug) |
+| `KONTEXT_TRUSTED_PROXIES` | empty | only with `proxy`: the reverse proxy in front, as Caddy sees it (address or network, several in quotes); only from there does Caddy take the client's address. Empty, as with `https`: nobody |
+| `KONTEXT_HTTP_PORT` | `8081` | with `proxy`: Caddy's port on `127.0.0.1` |
 | `LIVEKIT_SECRET` | empty | secret for LiveKit and LiveKit SIP; empty: no calls |
 | `SCHREIBZEUG_URL` | empty | address of Documents; empty: no module |
 | `SCHREIBZEUG_CLIENT_SECRET` | empty | secret with which Schreibzeug signs in to Kontext |
@@ -1407,7 +1519,10 @@ The logs: `docker compose -f deploy/compose.yaml logs <dienst>` (Compose) or
 - **New mail only appears after reloading:** push needs a connection that a proxy
   doesn't buffer. It doesn't work through the Cloudflare proxy (see [Server and DNS](#1-server-und-dns));
   a proxy of your own in front of Caddy must pass `/api/live` and `/jmap/eventsource` through unbuffered and
-  uncompressed, as `deploy/Caddyfile` itself does.
+  uncompressed, as `deploy/Caddyfile` itself does ([Behind an existing reverse proxy](#hinter-einem-reverse-proxy)).
+- **Behind a reverse proxy, one person's failed sign-ins lock out everyone, or Stalwart bans nobody:**
+  `KONTEXT_TRUSTED_PROXIES` is missing or doesn't contain the address Traefik comes from
+  ([Behind an existing reverse proxy](#hinter-einem-reverse-proxy)).
 - **Calls without sound or video:** TCP 7881 and UDP 7882 open, behind NAT set `node_ip`
   ([Calls](#anrufe)).
 - **The phone box doesn't register with the phone system:** see [Telephony](#telefonie), “If the

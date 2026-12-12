@@ -232,6 +232,7 @@ over. You sign in with one click as Jonas, Anna, Sandra or Max.
 | Format and lint | `bun run lint`        | Biome and `checks` ([firsttris/workflows](https://github.com/firsttris/workflows#checks)): files up to 400 lines, every page in `e2e/accessibility.spec.ts`, texts in both languages, all used, none in the code, no import cycles between modules, no `let` outside tests; existing deviations are recorded in `.checks/` (`checks <prüfung> --init`, `--clean`) |
 | Unit            | `bun run test`        | Vitest, for everything in `src/lib/` and the protocol helpers                                               |
 | Components      | `bun run test`        | Vitest with Testing Library for UI building blocks without a server (recipient field, keyboard shortcuts)   |
+| Deployment      | `bun run test`        | Vitest for `deploy/`: `compose.yaml` through `docker compose config` (needs the Docker CLI, no daemon), the Caddyfile with the real Caddy of `compose.yaml`, downloaded once from its GitHub releases into `.dev/bin/` and checked against the fixed SHA-512 in `deploy/caddy-binary.ts` |
 | Integration     | `bun run e2e`         | `e2e/integration.spec.ts`: JMAP functions, IMAP (shared mailboxes), CalDAV and CardDAV against Stalwart     |
 | End-to-end      | `bun run e2e`         | Playwright, desktop and phone (Pixel 7), against a freshly created Stalwart on 28080, LiveKit on 27880 and Vite on 5174; Chromium with fake camera and microphone |
 | Documents       | `bun run e2e`         | `e2e/documents.spec.ts` and `e2e/documents-links.spec.ts` against `dev/fake-schreibzeug.ts` (28097): sign-in through Kontext's provider, frame, saving and attaching attachments, sign-out, documents in chat, tasks, events and on contacts with their sharing, info@'s folder |
@@ -355,7 +356,11 @@ integration tests can connect.
   together in `deploy/.env.example`, `deploy/quadlet/` and `dev/config.ts`, LiveKit in
   `deploy/compose.yaml`, `deploy/quadlet/` and `dev/config.ts`, so that its E2E tests already run against the new release. Before merging a
   Stalwart update, read its changelog and `UPGRADING/` and check the workarounds that are marked in the code
-  with the Stalwart version (`git grep -n 'Stalwart [01]\.'`). A new
+  with the Stalwart version (`git grep -n 'Stalwart [01]\.'`). A Caddy update also needs the SHA-512 of
+  its release archives in `deploy/caddy-binary.ts`, otherwise `deploy/caddy-binary.test.ts` fails: download
+  `caddy_<version>_checksums.txt` with `.sig` and `.pem` from the release, check them with
+  `cosign verify-blob --certificate caddy_<version>_checksums.txt.pem --signature caddy_<version>_checksums.txt.sig --certificate-identity https://github.com/caddyserver/caddy/.github/workflows/release.yml@refs/tags/v<version> --certificate-oidc-issuer https://token.actions.githubusercontent.com caddy_<version>_checksums.txt`
+  and copy the values for `linux_amd64`, `linux_arm64`, `mac_amd64` and `mac_arm64`. A new
   major version may need a data migration at the customers (like
   [0.16 to 1.0](installation.md#stalwart-016-auf-10-heben)). Renovate does not touch the own images (`tristanteu/*`).
   All other packages, the actions and the images come with the
