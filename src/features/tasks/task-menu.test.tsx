@@ -1,5 +1,6 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ConfirmProvider } from "@/components/ui/confirm";
 import { addDays, dateKey } from "@/lib/jscalendar";
 import { shiftedReminder } from "@/lib/task-reminders";
 import { DEFAULT_COLUMNS, type Task } from "@/lib/tasks";
@@ -62,7 +63,11 @@ const Row = ({ of }: { of: Task }) => (
 );
 
 const openOn = (of: Task) => {
-  render(<Row of={of} />);
+  render(
+    <ConfirmProvider>
+      <Row of={of} />
+    </ConfirmProvider>,
+  );
   fireEvent.contextMenu(screen.getByText(of.title), { clientX: 120, clientY: 80 });
   return screen.getAllByRole("menuitem").map((item) => item.textContent?.trim());
 };
@@ -157,14 +162,20 @@ describe("a task's menu", () => {
   });
 
   it("deletes after asking, and not when the question is turned down", async () => {
-    const ask = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    const answer = async (button: string) => {
+      fireEvent.click(screen.getByRole("menuitem", { name: "Löschen" }));
+      const question = await screen.findByRole("alertdialog", {
+        name: "„Angebot Hoffmann“ löschen?",
+      });
+      fireEvent.click(within(question).getByRole("button", { name: button }));
+      await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    };
     openOn(task());
-    fireEvent.click(screen.getByRole("menuitem", { name: "Löschen" }));
-    expect(ask).toHaveBeenCalledWith("„Angebot Hoffmann“ löschen?");
+    await answer("Abbrechen");
     expect(remove).not.toHaveBeenCalled();
 
     fireEvent.contextMenu(screen.getByText("Angebot Hoffmann"), { clientX: 120, clientY: 80 });
-    fireEvent.click(screen.getByRole("menuitem", { name: "Löschen" }));
+    await answer("Aufgabe löschen");
     await waitFor(() => expect(remove).toHaveBeenCalledWith("t1"));
   });
 

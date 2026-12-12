@@ -75,11 +75,11 @@ test.describe("Rechtsklick auf eine Aufgabe", () => {
     // Done, it offers to reopen; deleting asks first.
     await row.click({ button: "right" });
     await expect(menu.getByRole("menuitem").first()).toHaveText("Wieder öffnen");
-    page.once("dialog", (dialog) => {
-      expect(dialog.message()).toBe(`„${name}“ löschen?`);
-      void dialog.accept();
-    });
     await menu.getByRole("menuitem", { name: "Löschen" }).click();
+    await page
+      .getByRole("alertdialog", { name: `„${name}“ löschen?` })
+      .getByRole("button", { name: "Aufgabe löschen" })
+      .click();
     await expect(page.getByRole("status").filter({ hasText: "Aufgabe gelöscht" })).toBeVisible();
     await expect(row).toHaveCount(0);
     await expect.poll(() => serverTask(page, name)).toBeUndefined();
