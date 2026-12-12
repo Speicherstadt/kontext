@@ -671,6 +671,24 @@ categories, with the color from `masterCategories` (for this the app additionall
 new mailbox, it is created. Not from Outlook files (PST): `readpst` writes out categories
 only for contacts and events, not for mails.
 
+**Stalwart's upload quota**: Stalwart counts uploads per account in fixed windows of `uploadTtl`
+(one hour by default) and takes 1000 files or 50 MB per window (`x:Jmap.maxUploadCount`,
+`x:Jmap.uploadQuota`; defaults in `crates/registry/src/schema/structs_impl.rs`, counted in
+`crates/common/src/storage/blob.rs`, enforced in `crates/jmap/src/blob/upload.rs`). Refused uploads
+count too, so retrying within the window does not help; there is room again in the next window,
+with the default `uploadTtl` at the latest after an hour. A big first run reaches the quota after some batches; Kontext
+imports the mails Stalwart took and stops there instead of failing the whole batch
+(`server/migration/importer.ts`, `folder-sync.ts`, `upload-quota.ts`), also for a large mail
+uploaded on its own (HTTP 429). A note says so, and:
+
+- a migration via IMAP goes on in the next runs from the mail where it stopped;
+- one from Microsoft 365 reads the interrupted folder again in the next run, contacts and events
+  follow;
+- an Outlook file import ends as failed and must be started again.
+
+Raising the two limits and reloading the settings (`ReloadSettings`) lets such a run go through in
+one go ([Installation](installation.md#umzug)).
+
 ### Connect a mailbox via IMAP (Gmail, GMX, WEB.DE, Telekom, IONOS, STRATO, your own server) { #postfach-verbinden-per-imap-gmail-gmx-webde-telekom-ionos-strato-eigener-server }
 
 Kontext reads the old mailbox via IMAP (`imapflow` with mandatory TLS via `@speicherstadt/mail`), read-only, and syncs it in one direction:
@@ -770,8 +788,9 @@ recipient. So the Kontext server does both:
   the oldest new one, not against the whole account (`Email/query` with `after`; a search by
   Message-ID would need Stalwart's header index, which is off by default). On the first run and
   when the provider has rebuilt the inbox (new `UIDVALIDITY`, all mails show up again), Kontext
-  compares against the whole account. Mails and push appear like any
-  other mail, also on the phone and in the mail client.
+  compares against the whole account. A big first run stops at
+  [Stalwart's upload quota](#umzug) and continues in the next runs (the account shows a note).
+  Mails and push appear like any other mail, also on the phone and in the mail client.
 - **Kontext leads**: read status, moving and deleting stay in Kontext; nothing is changed or
   deleted at the provider. That removes the need for two-way sync; anyone who wants to go back
   takes everything with them from the provider.

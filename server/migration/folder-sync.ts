@@ -46,7 +46,42 @@ export type FolderSync = {
   keywordsFor?: (head: MailHead) => Record<string, true>;
 };
 
-/** Syncs one folder; returns its state after the run. */
+/**
+ * Der Stand des Ordners nach dem Lauf; `stopped`, wenn Stalwarts Upload-Grenze erreicht war: Der
+ * Stand endet vor der ersten Mail, die Stalwart nicht angenommen hat, dort beginnt der nächste Lauf.
+ */
+export type FolderSyncResult = { state: FolderState; stopped: boolean };
+
+type Head = { uid: number };
+
+/**
+ * Ein Lauf, der an Stalwarts Upload-Grenze anhält, hat die ganze Seite im Voraus gezählt; was ab
+ * dem Stopp liegt, kommt im nächsten Lauf wieder und wird dort gezählt.
+ */
+const uncountFrom = (
+  stop: number,
+  counts: SyncCounts,
+  page: {
+    again: Head[];
+    tooLarge: Head[];
+    batch: Head[];
+    taken: { head: Head }[];
+    outcome: { ids: (string | null)[]; deferred: number[] };
+  },
+) => {
+  const later = (list: Head[]) => list.filter((head) => head.uid >= stop).length;
+  const sent = new Set(page.taken.map(({ head }) => head));
+  const failed = [
+    ...page.batch.filter((head) => !sent.has(head)),
+    ...page.taken
+      .filter((_, i) => !page.outcome.ids[i] && !page.outcome.deferred.includes(i))
+      .map(({ head }) => head),
+  ];
+  counts.added -= later(page.again);
+  counts.failed -= later(page.tooLarge) + later(failed);
+};
+
+/** Gleicht einen Ordner ab. */
 export const syncFolder = async ({
   importer,
   source,
@@ -58,7 +93,7 @@ export const syncFolder = async ({
   previous,
   save,
   keywordsFor = (head) => keywordsOf(head.flags),
-}: FolderSync): Promise<FolderState> => {
+}: FolderSync): Promise<FolderSyncResult> => {
   let listed = await source.newUids(path, previous?.lastUid ?? 0);
   // A new UIDVALIDITY means the folder was rebuilt: start over (duplicates are skipped).
   if (previous && listed.uidValidity !== previous.uidValidity)
@@ -101,15 +136,27 @@ export const syncFolder = async ({
         taken.map(({ mail }) => mail),
       );
       counts.imported += outcome.imported;
-      counts.failed += batch.length - outcome.imported;
+      counts.failed += batch.length - outcome.imported - outcome.deferred.length;
       // The ids follow the mails sent, not the batch: one that did not come leaves a gap there.
       taken.forEach(({ head }, i) => {
         const id = outcome.ids[i];
         if (head.messageId && id) known.set(head.messageId, id);
       });
+      const first = outcome.deferred[0];
+      if (first !== undefined) {
+        const stop = taken[first]!.head.uid;
+        const tooLarge = fresh.filter((head) => !fitting.includes(head));
+        uncountFrom(stop, counts, { again, tooLarge, batch, taken, outcome });
+        state = {
+          uidValidity: listed.uidValidity,
+          lastUid: Math.max(state.lastUid ?? 0, stop - 1),
+        };
+        await save(state);
+        return { state, stopped: true };
+      }
     }
     state = { uidValidity: listed.uidValidity, lastUid: heads.at(-1)?.uid ?? after };
     await save(state);
   }
-  return state;
+  return { state, stopped: false };
 };

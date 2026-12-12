@@ -16,7 +16,8 @@ import type { TargetFolder } from "../folders";
 import { type Importer, INLINE_LIMIT, type MailToImport } from "../importer";
 import { addCards, addEvents } from "../pim";
 import { folderResolver } from "../resolve";
-import type { FolderState, SyncCounts } from "../syncs";
+import { type FolderState, MOVE_QUOTA_NOTICE, type SyncCounts } from "../syncs";
+import { importOrStop } from "../upload-quota";
 import { GERMAN_TIME, type Graph } from "./graph";
 import {
   contactToCard,
@@ -121,11 +122,17 @@ const syncMails = async (run: M365Run, base: string) => {
     const mailboxId = await resolve(target);
     let batch: MailToImport[] = [];
     let bytes = 0;
+    // Erst mit dem Delta-Link gezählt: Hält der Lauf vorher an der Upload-Grenze an, liest der
+    // nächste den Ordner noch einmal und bekäme dieselben Fehlschläge wieder.
+    const failed = { count: 0 };
     const flush = async () => {
       if (!batch.length) return;
-      const outcome = await importer.importMails(accountId, batch);
-      counts.imported += outcome.imported;
-      counts.failed += batch.length - outcome.imported;
+      // An der Upload-Grenze hält es an, bevor der Delta-Link des Ordners gespeichert ist: Der
+      // nächste Lauf fragt diese Mails wieder ab.
+      await importOrStop(importer, accountId, batch, MOVE_QUOTA_NOTICE, (outcome) => {
+        counts.imported += outcome.imported;
+        failed.count += batch.length - outcome.imported - outcome.deferred.length;
+      });
       batch = [];
       bytes = 0;
       await save();
@@ -151,6 +158,7 @@ const syncMails = async (run: M365Run, base: string) => {
       if (raw.length > INLINE_LIMIT) await flush();
     }
     await flush();
+    counts.failed += failed.count;
     if (deltaLink) state[id] = { deltaLink };
     await save();
   }
