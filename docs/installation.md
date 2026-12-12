@@ -166,8 +166,9 @@ Traefik reaches Caddy in one of two ways:
 
 - **Shared network** (Traefik in a container, as with Coolify): Traefik joins Kontext's network
   `kontext_default` (`10.89.250.0/24`, the value above). With Coolify, add it to the proxy's
-  configuration (the server's *Proxy* tab) under `networks:` as an `external` network, so it survives a
-  restart of the proxy; otherwise `docker network connect kontext_default <traefik-container>`.
+  configuration (the server's *Proxy* tab) in both places, in the service's `networks:` list and under
+  the top-level `networks:` with `external: true`, so it survives a restart of the proxy; otherwise
+  `docker network connect kontext_default <traefik-container>`.
   Traefik then sends to `http://kontext-caddy-http-1:80`.
 - **Port on 127.0.0.1** (a proxy running directly on the server): Caddy listens on
   `127.0.0.1:8081` (`KONTEXT_HTTP_PORT`). With Docker, these connections reach Caddy from the network's
