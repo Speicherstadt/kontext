@@ -151,8 +151,10 @@ export const calendarWorkHours = (form: WorkingHoursForm | undefined): WorkHours
     return start === null || end === null || start >= end ? [] : [{ start, end }];
   });
   if (ranges.length === 0) return DEFAULT_WORK_HOURS;
-  const earliest = Math.min(...ranges.map((range) => range.start));
-  const latest = Math.max(...ranges.map((range) => range.end));
+  // Gefaltet statt Math.min(...ranges): Jedes Argument läge auf dem Stack, und die Blöcke kommen
+  // vom Server.
+  const earliest = ranges.reduce((min, range) => Math.min(min, range.start), ranges[0]!.start);
+  const latest = ranges.reduce((max, range) => Math.max(max, range.end), ranges[0]!.end);
   const startHour = Math.max(0, Math.floor(earliest / 60));
   const endHour = Math.min(24, Math.ceil(latest / 60));
   return startHour < endHour ? { startHour, endHour } : DEFAULT_WORK_HOURS;
