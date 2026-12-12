@@ -6,6 +6,7 @@
  */
 import { CalendarClock, Check, Columns3, Flag, RotateCcw, Trash2 } from "lucide-react";
 import type { ReactElement } from "react";
+import { useConfirm } from "@/components/ui/confirm";
 import { ContextMenu } from "@/components/ui/context-menu";
 import {
   MenuItem,
@@ -109,6 +110,7 @@ const DueSub = ({ task, save }: { task: Task; save: (patch: TaskPatch) => void }
 const TaskItems = ({ task }: { task: Task }) => {
   const save = useSaveTask(task.id);
   const deleteTask = useDeleteTask();
+  const confirm = useConfirm();
   const mayDelete = useOnMyBoards()(task);
   const done = task.status === "done";
   const change = (patch: TaskPatch) => void save(patch);
@@ -126,10 +128,14 @@ const TaskItems = ({ task }: { task: Task }) => {
         <>
           <MenuSeparator />
           <MenuItem
-            onSelect={() => {
+            onSelect={async () => {
               // Statt der zweiten Frage am Mülleimer: das Menü ist nach dem Klick zu.
-              if (window.confirm(m.tasks_delete_confirm({ title: task.title })))
-                void deleteTask(task.id);
+              const yes = await confirm({
+                title: m.tasks_delete_confirm({ title: task.title }),
+                action: m.tasks_delete(),
+                destructive: true,
+              });
+              if (yes) void deleteTask(task.id);
             }}
             className="text-danger"
           >
