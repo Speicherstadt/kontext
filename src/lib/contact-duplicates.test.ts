@@ -152,9 +152,10 @@ describe("mergeCards", () => {
       }),
       card("2", { e: { address: "info@keller.test" }, e2: { address: "buero@keller.test" } }),
     ]);
-    expect(patch.emails?.e42).toEqual({ address: "info@keller.test" });
-    expect(patch.emails?.e44).toEqual({ address: "buero@keller.test" });
-    expect(Object.keys(patch.emails ?? {}).length).toBe(44);
+    const emails = (patch.emails ?? {}) as Record<string, unknown>;
+    expect(emails.e42).toEqual({ address: "info@keller.test" });
+    expect(emails.e44).toEqual({ address: "buero@keller.test" });
+    expect(Object.keys(emails).length).toBe(44);
   });
 });
 
