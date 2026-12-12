@@ -2981,7 +2981,7 @@ costs low.
 | `src/jmap/`     | JMAP client (session, methods, upload/download, push) and the calls for mail, calendar, contacts                           |
 | `src/lib/`      | pure functions: folder tree, addresses, replies, search, HTML sanitizing, JSCalendar and JSContact conversion, PGP and S/MIME – with unit tests |
 | `src/features/` | the views, each with its data hooks (`queries.ts`): mail, calendar, contacts, tasks, chat, calls (`calls/`), telephony (`phone/`), documents, agents, company admin, settings, encryption (`pgp/`, `smime/`, `secure/`) |
-| `src/routes/`   | TanStack Router routes; a view's state is in the URL (open email, folder, event)                                           |
+| `src/routes/`   | TanStack Router routes; a view's state is in the URL (open email, folder, event); a value a route cannot read (an old bookmark, a typo) counts as not set, so the view opens with its default |
 | `src/sw/`       | service worker: app cache, Web Push, sharing into Kontext                                                                  |
 | `server/`       | Kontext server: sign-in and JMAP forwarding, one folder per feature – company admin (`company/`), migration (`migration/`), other mailboxes (`external/`), rules, categories, tasks and CalDAV (`tasks/`, `dav/`), chat, calls (`calls/`), telephony (`phone/`), push, live connection, follow-up, snippets, encryption (`pgp/`, `smime/`, `secure/`), provider for Schreibzeug (`oidc/`, `documents/`), agents via MCP (`mcp/`) |
 | `box/`          | the phone box: Asterisk and the box agent, which writes configuration and dialplan                                         |
