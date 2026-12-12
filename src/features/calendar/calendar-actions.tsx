@@ -7,6 +7,7 @@
 import { useState } from "react";
 import { useClient } from "@/auth/auth";
 import { NameDialog } from "@/components/name-dialog";
+import { useConfirm } from "@/components/ui/confirm";
 import { useToast } from "@/components/ui/toast";
 import { getCalendarEvents } from "@/jmap/calendar";
 import { downloadText } from "@/lib/download";
@@ -35,6 +36,7 @@ export const useCalendarActions = (calendar: CalendarRef) => {
   const client = useClient();
   const toast = useToast();
   const { deleteOne } = useCalendarMutations();
+  const confirm = useConfirm();
   const [dialog, setDialog] = useState<CalendarDialog | null>(null);
   const [exporting, setExporting] = useState(false);
   const fail = (error: Error) => toast.show(m.common_error({ message: error.message }), "error");
@@ -52,9 +54,13 @@ export const useCalendarActions = (calendar: CalendarRef) => {
     }
   };
 
-  const remove = () => {
-    if (!window.confirm(m.calendar_delete_confirm({ name: calendar.name }))) return;
-    deleteOne.mutate(calendar, { onError: fail });
+  const remove = async () => {
+    const yes = await confirm({
+      title: m.calendar_delete_confirm({ name: calendar.name }),
+      action: m.calendar_delete(),
+      destructive: true,
+    });
+    if (yes) deleteOne.mutate(calendar, { onError: fail });
   };
 
   return {
