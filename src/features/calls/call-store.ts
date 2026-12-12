@@ -24,6 +24,8 @@ type State = {
   declined: string[];
 };
 
+// Zustand des Stores über alle Aufrufe: ein Anruf für die ganze App, gelesen über
+// useSyncExternalStore; set ersetzt ihn als Ganzes und benachrichtigt.
 let state: State = { active: null, declinedBy: {}, declined: [] };
 const listeners = new Set<() => void>();
 const set = (next: Partial<State>) => {

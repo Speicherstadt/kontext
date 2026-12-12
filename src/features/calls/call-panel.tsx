@@ -150,6 +150,8 @@ const useEncryptedRoom = (key: string | undefined) => {
   const [encrypted, setEncrypted] = useState(false);
   useEffect(() => {
     if (!key) return;
+    // Lebt über den Effekt hinaus bis zum Aufräumen: Ein Raum, der erst danach bereit ist, wird
+    // nicht mehr gesetzt.
     let gone = false;
     const keyProvider = new ExternalE2EEKeyProvider();
     const worker = new Worker(new URL("livekit-client/e2ee-worker", import.meta.url), {

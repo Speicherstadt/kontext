@@ -492,6 +492,47 @@ test.describe("Linkziel und täuschende Links", () => {
     }
   });
 
+  test("verdeckt einen umbrochenen Link mit dem Ende links in der untersten Zeile nicht", async ({
+    page,
+  }) => {
+    // Der Anfang steht rechts, das Ende links eine Zeile tiefer: Die Hülle des Links reicht über
+    // fast die ganze Mail, Platz ist neben oder zwischen den Stücken (#505).
+    const subject = unique("Ihre Rechnung");
+    const spacer = `<span style="display:inline-block;width:75%"></span>`;
+    try {
+      const frame = await openMail(
+        page,
+        subject,
+        `${FILLER}<p>${spacer}<a href="https://portal.example/rechnung.pdf"><span>Rechnung</span><br><span>als PDF herunterladen</span></a></p>${FILLER}`,
+      );
+      const pane = page.locator("article").filter({ has: page.locator("iframe") });
+      const start = frame.getByText("Rechnung", { exact: true });
+      const end = frame.getByText("als PDF herunterladen");
+      const at = await end.boundingBox();
+      const view = await pane.boundingBox();
+      if (!at || !view) throw new Error("not laid out");
+      await pane.evaluate(
+        (element, by) => element.scrollBy(0, by),
+        at.y + at.height - (view.y + view.height) + 4,
+      );
+      const first = await start.boundingBox();
+      const last = await end.boundingBox();
+      if (!first || !last) throw new Error("not laid out");
+      // Umbrochen: der Anfang rechts eine Zeile höher, das Ende links.
+      expect(first.y).toBeLessThan(last.y);
+      expect(first.x).toBeGreaterThan(last.x + last.width);
+      await page.mouse.move(last.x + last.width / 2, last.y + last.height / 2);
+      const line = statusLine(page, "portal.example");
+      await expect(line).toBeVisible();
+      const shown = await line.boundingBox();
+      if (!shown) throw new Error("not laid out");
+      expect(overlap(shown, last)).toBe(false);
+      expect(overlap(shown, first)).toBe(false);
+    } finally {
+      await removeMails("jonas", "jonas", [subject]);
+    }
+  });
+
   test("bleibt bei einem Knopf so breit wie die Mail links, auch nach dem Mausrad", async ({
     page,
   }) => {
@@ -529,11 +570,14 @@ test.describe("Linkziel und täuschende Links", () => {
       await page.mouse.wheel(0, 200);
       await expect
         .poll(async () => {
-          // boundingBox() wartet auf die Zeile; ist sie weg, verdeckt sie nichts.
-          if ((await line.count()) === 0) return true;
-          const after = await line.boundingBox();
+          // Ohne Warten gemessen: Die Zeile verschwindet kurz nach dem Scrollen, wenn der Zeiger
+          // nicht mehr auf dem Link steht. Ging sie zwischen count() und boundingBox() weg,
+          // wartete boundingBox() auf sie bis zum Timeout.
+          const after = await line.evaluateAll((lines) =>
+            lines.map((element) => element.getBoundingClientRect().toJSON() as Box),
+          );
           const now = await wide.boundingBox();
-          return !after || !now || !overlap(after, now);
+          return !now || after.every((shown) => !overlap(shown, now));
         })
         .toBe(true);
     } finally {
@@ -727,6 +771,54 @@ test.describe("Linkziel und täuschende Links", () => {
         .click();
       await expect(await popup).toHaveURL("https://portal.example/rechnung");
       await expect(dialog(page)).toBeHidden();
+    } finally {
+      await removeMails("jonas", "jonas", [subject]);
+    }
+  });
+
+  test("lässt am Handy kein Systemmenü an einem täuschenden Link zu @phone", async ({
+    page,
+    context,
+  }) => {
+    // Sein „In neuem Tab öffnen“ (Android-Chrome, Windows mit Touch) ginge an der Rückfrage
+    // vorbei. Headless-Chromium macht aus einem langen Druck kein `contextmenu` (weder
+    // Input.dispatchTouchEvent noch synthesizeTapGesture); das Ereignis kommt daher so, wie
+    // Chromium es nach dem Druck schickt: ein Finger drückt, dann `contextmenu` als PointerEvent
+    // des Fingers. Safari auf dem iPad schickt es als MouseEvent ohne Finger.
+    const subject = unique("Ihr Paket");
+    const opened = await answerLinks(context);
+    try {
+      const frame = await openMail(page, subject);
+      const pressBlocksSystemMenu = (link: Locator, safari: boolean) =>
+        link.evaluate((element, safari) => {
+          const view = element.ownerDocument.defaultView as Window & typeof globalThis;
+          const { left, top } = element.getBoundingClientRect();
+          const at = { bubbles: true, cancelable: true, clientX: left + 4, clientY: top + 4 };
+          element.dispatchEvent(
+            new view.PointerEvent("pointerdown", { ...at, pointerType: "touch" }),
+          );
+          const menu = safari
+            ? new view.MouseEvent("contextmenu", { ...at, button: 2 })
+            : new view.PointerEvent("contextmenu", { ...at, pointerType: "touch" });
+          element.dispatchEvent(menu);
+          return menu.defaultPrevented;
+        }, safari);
+      const spoofed = frame.getByRole("link", { name: "https://a.example" });
+      const ordinary = frame.getByRole("link", { name: "Rechnung ansehen" });
+
+      for (const safari of [false, true]) {
+        // Verdächtig: kein Systemmenü und auch keins von Kontext.
+        expect(await pressBlocksSystemMenu(spoofed, safari)).toBe(true);
+        // Ein gewöhnlicher Link behält das Systemmenü.
+        expect(await pressBlocksSystemMenu(ordinary, safari)).toBe(false);
+      }
+      await expect(page.getByRole("menu")).toHaveCount(0);
+
+      // Tippen fragt weiter.
+      await spoofed.tap();
+      await expect(dialog(page)).toContainText("Der Linktext zeigt a.example");
+      await dialog(page).getByRole("button", { name: "Abbrechen" }).tap();
+      expect(opened).toEqual([]);
     } finally {
       await removeMails("jonas", "jonas", [subject]);
     }

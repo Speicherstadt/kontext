@@ -4,6 +4,7 @@ import { type Company, type Employee, offboard } from "@/company-core/api";
 import { useCompanyChange } from "@/company-core/queries";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog } from "@/components/ui/dialog";
+import { Field } from "@/components/ui/field";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
@@ -24,8 +25,7 @@ const PersonSelect = ({
   value: string;
   onValueChange: (id: string) => void;
 }) => (
-  <Label>
-    {label}
+  <Field label={label} hint={hint}>
     <Select
       value={value}
       onValueChange={onValueChange}
@@ -38,8 +38,7 @@ const PersonSelect = ({
         })),
       ]}
     />
-    {hint ? <span className="text-[12px]">{hint}</span> : null}
-  </Label>
+  </Field>
 );
 
 export const OffboardingDialog = ({

@@ -106,6 +106,7 @@ const setup = (
   const shownToAll: string[][] = [];
   const changedMailboxes: string[] = [];
   let externalHint = { enabled: false, partners: [] as string[] };
+  let trusted: string[] = [];
   const app = createCompanyRoutes({
     categories: {
       list: async (ids) => Object.fromEntries(ids.map((id) => [id, []])),
@@ -154,9 +155,15 @@ const setup = (
       },
     },
     externalHint: {
-      read: async () => externalHint,
+      read: async () => ({ ...externalHint, trusted }),
       save: async (settings) => {
         externalHint = settings;
+      },
+      saveTrusted: async (domains) => {
+        trusted = domains;
+      },
+      trust: async (domain) => {
+        trusted = [...new Set([...trusted, domain])].sort();
       },
     },
     signatureDetails: {
@@ -201,12 +208,14 @@ const setup = (
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   const hint = () => externalHint;
+  const trustedDomains = () => trusted;
   return {
     ...fake,
     ended,
     welcomed,
     shownToAll,
     changedMailboxes,
+    trustedDomains,
     footer,
     idle,
     vacation,
@@ -480,6 +489,7 @@ describe("Firmenverwaltung", () => {
     expect(await (await anna.send("GET", "/external-hint")).json()).toEqual({
       enabled: false,
       partners: [],
+      trusted: [],
       domains: ["firma.de"],
     });
     expect((await setup(null).send("GET", "/external-hint")).status).toBe(401);
@@ -513,6 +523,39 @@ describe("Firmenverwaltung", () => {
     const wrong = await chef.send("PUT", "/external-hint", { enabled: true, partners: ["kein"] });
     expect(wrong.status).toBe(400);
     expect(chef.hint().partners).toEqual(["partner-bau.de", "steuer.de"]);
+  });
+
+  it("lets everyone signed in read the trusted domains, only the Firmenverwaltung change them", async () => {
+    const anna = setup("anna@firma.de");
+    expect(
+      (await anna.send("POST", "/external-hint/trusted", { domain: "weber-pr.de" })).status,
+    ).toBe(403);
+    expect((await anna.send("PUT", "/external-hint/trusted", { domains: ["x.de"] })).status).toBe(
+      403,
+    );
+    expect(anna.trustedDomains()).toEqual([]);
+
+    const chef = setup("chef@firma.de");
+    const added = await chef.send("POST", "/external-hint/trusted", { domain: " @Weber-PR.de. " });
+    expect(await added.json()).toEqual({ trusted: ["weber-pr.de"] });
+    const listed = await chef.send("PUT", "/external-hint/trusted", {
+      domains: ["schmitt.de", "weber-pr.de", "Schmitt.de"],
+    });
+    expect(await listed.json()).toEqual({ trusted: ["schmitt.de", "weber-pr.de"] });
+    expect(chef.trustedDomains()).toEqual(["schmitt.de", "weber-pr.de"]);
+    expect((await (await chef.send("GET", "/external-hint")).json()).trusted).toEqual([
+      "schmitt.de",
+      "weber-pr.de",
+    ]);
+    expect((await chef.send("POST", "/external-hint/trusted", { domain: "kein" })).status).toBe(
+      400,
+    );
+    const empty = await chef.send("POST", "/external-hint/trusted", {});
+    expect(await empty.json()).toEqual({ error: "Angaben unvollständig." });
+    expect(
+      (await chef.send("PUT", "/external-hint/trusted", { domains: ["a.de", "kein"] })).status,
+    ).toBe(400);
+    expect(chef.trustedDomains()).toEqual(["schmitt.de", "weber-pr.de"]);
   });
 
   it("lets everyone signed in read the Pflichtangaben, only the admin change them", async () => {

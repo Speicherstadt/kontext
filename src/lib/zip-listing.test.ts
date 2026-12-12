@@ -11,6 +11,18 @@ const fixture = (name: string) =>
 const file = (name: string) => ({ name, data: new TextEncoder().encode(name) });
 
 describe("listZip", () => {
+  it("also reads the name in each local file header and sees when it differs", () => {
+    // Central directory a.pdf, local header a.exe (src/lib/fixtures/zip/names-differ.zip).
+    expect(listZip(fixture("names-differ.zip"))).toEqual({
+      ok: true,
+      entries: [
+        { name: "a.pdf", encrypted: false },
+        { name: "a.exe", encrypted: false },
+      ],
+      namesDiffer: true,
+    });
+  });
+
   it("reads the names in the central directory", () => {
     expect(listZip(fixture("pdfs.zip"))).toEqual({
       ok: true,
@@ -18,6 +30,7 @@ describe("listZip", () => {
         { name: "Rechnung.pdf", encrypted: false },
         { name: "Angebot.pdf", encrypted: false },
       ],
+      namesDiffer: false,
     });
   });
 
@@ -25,6 +38,7 @@ describe("listZip", () => {
     expect(listZip(fixture("encrypted.zip"))).toEqual({
       ok: true,
       entries: [{ name: "Rechnung.pdf", encrypted: true }],
+      namesDiffer: false,
     });
   });
 
@@ -39,6 +53,7 @@ describe("listZip", () => {
     expect(listZip(withComment)).toEqual({
       ok: true,
       entries: [{ name: "Aufmaß Küche.pdf", encrypted: false }],
+      namesDiffer: false,
     });
   });
 

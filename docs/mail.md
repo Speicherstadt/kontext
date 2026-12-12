@@ -349,7 +349,13 @@ IMAP and SMTP.
   warns above the text; for the sender, the list and the mail also show “Lookalike domain” in red instead of
   “External”. There is nothing to switch on: the partner domains from the
   [company administration](company.md#mitarbeiter-und-postfacher) count even while the hint “External” is off.
-  [More](architecture.md#prufung-des-absenders)
+  A false alarm (a real customer at `schmitt.de` beside your `schmidt.de`): if the warning is about the sender's
+  domain and the sender is verified, company
+  admins choose **Mark as trusted** under the warning (it enters exactly the sender's domain, `mail.schmitt.de`
+  rather than `schmitt.de`; another subdomain is entered on its own if needed), everyone else **Report false alarm**, which sends the mail to the address for **Report as
+  phishing** (below; without one, the button is missing). Nobody can hide the warning just for themselves. A trusted
+  domain then gets no red mark, only “External” while that hint is on, and only while its sender is verified;
+  “Show details” says it is marked as trusted. [More](architecture.md#prufung-des-absenders)
 
   ![Warning above a mail from weber-haustechnlk.test, “Lookalike domain” in red in the list](screenshots/lookalike-domain.png)
 - **Colleague's name from a foreign address:** if the sender's name is that of a colleague (“Jonas Weber”, also
@@ -392,8 +398,10 @@ IMAP and SMTP.
 - **Where a link leads:** pointing at a web link or reaching it with the keyboard shows its target at
   the bottom, the domain highlighted. Where that line would cover the link, it moves to the mail's
   right edge or, if there is no room there, shortens to the space before the link, also while the
-  mail scrolls. With too little room on both sides, as beside a wide button, a link under the
-  pointer stays partly covered; a link reached with Tab scrolls so that it stays above the line. A link whose text is a web address on another
+  mail scrolls. A link that wraps counts only with its parts at the line's height, so the line can
+  also sit between them. With too little room anywhere, as beside a wide button, a link under the
+  pointer stays partly covered; a link reached with Tab scrolls so that it stays above the line. A
+  link whose text is a web address on another
   domain (`news.firma.de` and `shop.firma.de` count as one, as do `www.firma.co.uk` and `login.firma.co.uk`:
   the domain is the last two labels, three after `co`, `com`, `org` and the like, and three under
   endings where anyone gets their own address: `github.io`, `pages.dev`, `workers.dev`, `web.app`,
@@ -419,14 +427,18 @@ IMAP and SMTP.
   Kontext's menu instead of the browser's, the same for every web link: the real domain on top,
   “Open link” (a suspicious one asks first, as above) and “Copy link”, which copies the real
   target, not the text. Shift+right-click still shows the browser's own menu, as everywhere in
-  Kontext, and there “Open link in new tab” opens without asking; a long press with a finger (phone,
-  tablet) stays with the system.
+  Kontext, and there “Open link in new tab” opens without asking. A long press with a finger (phone,
+  tablet) keeps the system's menu on an ordinary link and opens none on a suspicious one; a tap asks
+  as above. Links without a web target (`mailto:` and the like) keep the browser's menu: they are
+  never suspicious.
 - **Risky attachments** in mails from outside carry a red line on their card with the reason: a program
   file (`.exe`, `.js`, `.lnk` …), Office with macros (`.docm`, `.xlsm`, `.pptm`, and, beyond what Stalwart flags, templates, add-ins and slide shows such as `.dotm`, `.xlam` or `.ppsm`), an HTML file, a disk
   image (`.iso`), a program with a disguised extension (`rechnung.pdf.exe`), a misleading file name
-  (characters that turn the text around), a PDF or text file whose declared type says otherwise, or
-  a ZIP file that is encrypted, holds such a file or another archive, or cannot be read. ZIP files
-  over 25 MB and other archives (`.rar`, `.7z` …) are not opened and get no warning. Before the
+  (characters that turn the text around), a PDF or text file whose declared type says otherwise, a
+  document (`.pdf`, `.docx`, `.txt` …) sent as `application/octet-stream` or a similar generic type
+  whose first bytes show a program, HTML or something other than its extension, or a ZIP file that
+  is encrypted, holds such a file or another archive, names a file differently in its directory and in the file's own header, or cannot be read. ZIP files over 25 MB and
+  other archives (`.rar`, `.7z` …) are not opened and get no warning. Before the
   download Kontext asks once, with “Cancel” as the default; “Download all” asks once for all of
   them. Nothing is blocked: an installer from a supplier still arrives. Mails from colleagues get no
   warning. Encrypted and S/MIME-wrapped mails from outside, also those Stalwart
