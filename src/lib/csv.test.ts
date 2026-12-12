@@ -45,6 +45,12 @@ describe("detectSeparator", () => {
     expect(detectSeparator("a\tb,c")).toBe(",");
     expect(detectSeparator("abc")).toBe(";");
   });
+  // Angriff: eine erste Zeile mit mehr Trennzeichen, als ein Array Einträge fasst (2^27 in V8).
+  // Zählen über `split` beendet dort den Prozess.
+  it("counts more separators in the first line than an array can hold", () => {
+    expect(detectSeparator(`${";".repeat(2 ** 27 + 1)}\na,b`)).toBe(";");
+  }, 60_000);
+
   it("reads a first line with millions of doubled quotes", () => {
     expect(detectSeparator(`"${'""'.repeat(10_000_000)}",x\ny;z;w`)).toBe(",");
     // 20 Mio. Zeichen brauchen allein etwa 2 s; auf einem ausgelasteten Runner mehr als die 5 s von Vitest.
@@ -101,8 +107,8 @@ describe("parseCsv", () => {
 
   // Angriff: eine Datei nur aus Zeilenumbrüchen. Ein `split` über die ganze Datei gibt je
   // Zeilenumbruch zwei Einträge, und ab 2^27 Einträgen in einem Array beendet V8 den Prozess.
-  it("reads seventy million line breaks", () => {
-    expect(parseCsv("\n".repeat(70_000_000), ";")).toEqual([]);
+  it("reads a file of 68 million line breaks", () => {
+    expect(parseCsv("\n".repeat(68_000_000), ";")).toEqual([]);
   }, 60_000);
 
   // Die Muster sind 11 und 13 Zeichen lang: Wird die Datei in Blöcken gelesen, fällt deren Grenze
