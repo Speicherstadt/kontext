@@ -8,7 +8,7 @@ import { z } from "zod";
 import type { Sealer } from "../crypto";
 import { attemptOf, createLoginFailures, type FailureLimit } from "../failures";
 import { NOT_ON_INTERNET } from "../internet-host";
-import { openImap } from "../migration/imap-source";
+import { type ImapSource, openImap } from "../migration/imap-source";
 import type { SessionInfo } from "../session-info";
 import type { Fetcher } from "./fetcher";
 import { type MailProviderId, serversFor } from "./providers";
@@ -78,6 +78,20 @@ type Checked =
   | { problem: string; refused?: boolean }
   | { problem: null; inbox: { uidValidity: string; lastUid: number } | null };
 
+/**
+ * Wo der Posteingang jetzt steht; die Verbindung wird danach geschlossen, auch wenn das scheitert.
+ */
+const inboxState = async (
+  source: ImapSource,
+): Promise<{ uidValidity: string; lastUid: number }> => {
+  try {
+    const listed = await source.newUids("INBOX", 0);
+    return { uidValidity: listed.uidValidity, lastUid: listed.uids.at(-1) ?? 0 };
+  } finally {
+    await source.close();
+  }
+};
+
 export const createExternalRoutes = ({
   store,
   fetcher,
@@ -128,13 +142,7 @@ export const createExternalRoutes = ({
               : `Der Posteingangsserver antwortet nicht (${opened.error.message}).`,
       };
     }
-    let inbox: { uidValidity: string; lastUid: number } | null = null;
-    try {
-      const listed = await opened.value.newUids("INBOX", 0);
-      inbox = { uidValidity: listed.uidValidity, lastUid: listed.uids.at(-1) ?? 0 };
-    } finally {
-      await opened.value.close();
-    }
+    const inbox = await inboxState(opened.value);
     const sending = await smtp.check(servers.smtp, { user: login, password });
     if (!sending.ok) {
       return {

@@ -5,6 +5,7 @@
  * nobody is invited to a subscribed event.
  */
 import type { StalwartRequest } from "../company/management";
+import { chunks } from "../migration/pim";
 import { KEPT, type ParsedEntry, type StoredEvent, type SyncPlan } from "./sync-plan";
 
 const CORE = "urn:ietf:params:jmap:core";
@@ -73,10 +74,10 @@ export const createSubscribedCalendars = (request: StalwartRequest) => {
       filter: { inCalendar: calendarId },
     })) as { ids: string[] };
     const found: StoredEvent[] = [];
-    for (let at = 0; at < ids.length; at += PAGE) {
+    for (const page of chunks(ids, PAGE)) {
       const { list } = (await call("CalendarEvent/get", {
         accountId,
-        ids: ids.slice(at, at + PAGE),
+        ids: page,
         properties: ["uid"],
       })) as { list: StoredEvent[] };
       found.push(...list);
@@ -109,8 +110,7 @@ export const createSubscribedCalendars = (request: StalwartRequest) => {
       );
       if (failed) throw new Error(failed);
     };
-    for (let at = 0; at < plan.create.length; at += PAGE) {
-      const page = plan.create.slice(at, at + PAGE);
+    for (const page of chunks(plan.create, PAGE)) {
       await set({
         create: Object.fromEntries(
           page.map(({ uid, event }, index) => [
@@ -120,15 +120,12 @@ export const createSubscribedCalendars = (request: StalwartRequest) => {
         ),
       });
     }
-    for (let at = 0; at < plan.update.length; at += PAGE) {
-      const page = plan.update.slice(at, at + PAGE);
+    for (const page of chunks(plan.update, PAGE)) {
       await set({
         update: Object.fromEntries(page.map(({ id, event }) => [id, { ...CLEARED, ...event }])),
       });
     }
-    for (let at = 0; at < plan.destroy.length; at += PAGE) {
-      await set({ destroy: plan.destroy.slice(at, at + PAGE) });
-    }
+    for (const destroy of chunks(plan.destroy, PAGE)) await set({ destroy });
   };
 
   return { create, exists, remove, events, parse, apply };

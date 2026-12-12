@@ -34,3 +34,78 @@ describe("createSubscribedCalendars.apply", () => {
     });
   });
 });
+
+describe("createSubscribedCalendars in pages of 250", () => {
+  const event = (n: number) => ({ uid: `u${n}`, event: { title: `Termin ${n}` } });
+
+  it("writes what is new, then what changed, then what is gone", async () => {
+    const { request, asked } = recording();
+    await createSubscribedCalendars(request).apply("d", "cal", {
+      create: Array.from({ length: 251 }, (_, n) => event(n)),
+      update: Array.from({ length: 500 }, (_, n) => ({ id: `i${n}`, ...event(n) })),
+      destroy: Array.from({ length: 501 }, (_, n) => `x${n}`),
+      written: {},
+    });
+    const sizes = asked.map(([, args]) =>
+      (["create", "update", "destroy"] as const).flatMap((key) =>
+        args[key] ? [`${key} ${Object.keys(args[key] as object).length}`] : [],
+      ),
+    );
+    expect(sizes).toEqual([
+      ["create 250"],
+      ["create 1"],
+      ["update 250"],
+      ["update 250"],
+      ["destroy 250"],
+      ["destroy 250"],
+      ["destroy 1"],
+    ]);
+    // Die Schlüssel beginnen auf jeder Seite neu; der Termin behält seine uid und bekommt den
+    // Kalender.
+    expect((asked[1]![1].create as Record<string, unknown>).e0).toEqual({
+      "@type": "Event",
+      title: "Termin 250",
+      uid: "u250",
+      calendarIds: { cal: true },
+    });
+    expect((asked[6]![1].destroy as string[])[0]).toBe("x500");
+    expect(asked.every(([, args]) => args.sendSchedulingMessages === false)).toBe(true);
+  });
+
+  it("stops at the first refusal with its reason", async () => {
+    const asked: unknown[] = [];
+    const request = (async (calls: [string, Record<string, unknown>, string][]) => {
+      asked.push(calls);
+      return [["CalendarEvent/set", { notCreated: { e3: { type: "invalidProperties" } } }, "0"]];
+    }) as unknown as StalwartRequest;
+    await expect(
+      createSubscribedCalendars(request).apply("d", "cal", {
+        create: Array.from({ length: 300 }, (_, n) => event(n)),
+        update: [],
+        destroy: ["x"],
+        written: {},
+      }),
+    ).rejects.toThrow("invalidProperties");
+    expect(asked).toHaveLength(1);
+  });
+
+  it("reads the events of a calendar, 250 ids at a time", async () => {
+    const got: string[][] = [];
+    const request = (async (calls: [[string, { ids?: string[] }, string]]) => {
+      const [[method, args, id]] = calls;
+      if (method === "CalendarEvent/query") {
+        return [[method, { ids: Array.from({ length: 501 }, (_, n) => `i${n}`) }, id]];
+      }
+      got.push(args.ids!);
+      return [[method, { list: args.ids!.map((one) => ({ id: one, uid: `u-${one}` })) }, id]];
+    }) as unknown as StalwartRequest;
+    const events = await createSubscribedCalendars(request).events("d", "cal");
+    expect(got.map((ids) => [ids.length, ids[0]])).toEqual([
+      [250, "i0"],
+      [250, "i250"],
+      [1, "i500"],
+    ]);
+    expect(events).toHaveLength(501);
+    expect(events[500]).toEqual({ id: "i500", uid: "u-i500" });
+  });
+});

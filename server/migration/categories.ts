@@ -70,6 +70,26 @@ export const imapCategories = (flags: Iterable<string>): SourceCategory[] =>
   });
 
 /**
+ * Eine Kategorie, die dem Konto fehlt: ein Schlüsselwort, das noch keine hat, und die erste freie
+ * Farbe.
+ */
+const newCategory = (
+  categories: Category[],
+  name: string,
+  color: CategoryColor | undefined,
+): Category => {
+  const used = new Set(categories.map((category) => category.color));
+  return {
+    keyword: keywordFor(
+      name,
+      categories.map((category) => category.keyword),
+    ),
+    name,
+    color: color ?? CATEGORY_COLORS.find((candidate) => !used.has(candidate)) ?? "gray",
+  };
+};
+
+/**
  * The account's categories with the wanted ones added where missing (found by name, without
  * regard to case), and each wanted name's keyword.
  */
@@ -82,20 +102,12 @@ export const resolveCategories = (
   for (const { name, color } of wanted) {
     const clean = name.trim().slice(0, 40);
     if (!clean || keywords.has(clean.toLowerCase())) continue;
-    let found = categories.find((category) => category.name.toLowerCase() === clean.toLowerCase());
-    if (!found) {
-      const used = new Set(categories.map((category) => category.color));
-      found = {
-        keyword: keywordFor(
-          clean,
-          categories.map((category) => category.keyword),
-        ),
-        name: clean,
-        color: color ?? CATEGORY_COLORS.find((candidate) => !used.has(candidate)) ?? "gray",
-      };
-      categories.push(found);
-    }
-    keywords.set(clean.toLowerCase(), found.keyword);
+    const found = categories.find(
+      (category) => category.name.toLowerCase() === clean.toLowerCase(),
+    );
+    const category = found ?? newCategory(categories, clean, color);
+    if (!found) categories.push(category);
+    keywords.set(clean.toLowerCase(), category.keyword);
   }
   return { categories, keywords };
 };
