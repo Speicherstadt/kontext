@@ -83,7 +83,8 @@ const slotsInDay = (
   start: number,
   max: number,
 ): Slot[] => {
-  if (max <= 0 || start + length > hours.end) return [];
+  // Verneint wie die Schleifen zuvor: Mit NaN als Dauer oder Zahl gibt es keinen Vorschlag.
+  if (!(max > 0) || !(start + length <= hours.end)) return [];
   const end = start + length;
   const blocking = busy.find((b) => b.start < end && b.end > start);
   if (blocking) return slotsInDay(busy, hours, length, ceilToStep(blocking.end), max);
@@ -110,7 +111,7 @@ export const freeSlots = (
   const firstDay = dateKey(new Date(from));
   // Rekursiv über die Tage, die Tiefe ist `days`.
   const fromDay = (offset: number, max: number): Slot[] => {
-    if (!(offset < days) || max <= 0) return [];
+    if (!(offset < days) || !(max > 0)) return [];
     const hours = workingHours(addDays(firstDay, offset), workday);
     const found = hours
       ? slotsInDay(busy, hours, length, ceilToStep(Math.max(hours.start, from)), max)
