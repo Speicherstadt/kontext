@@ -1,10 +1,11 @@
 /**
- * The search of the routes: an invalid value in the address (an old bookmark, a typo) leaves the
- * field out, so the page opens with its default instead of the router's error page.
- * The leading "-" keeps this file out of the route tree (TanStack Router's routeFileIgnorePrefix).
+ * Die Suchparameter der Routen: Ein ungültiger Wert in der Adresse (altes Lesezeichen, Tippfehler)
+ * fällt weg, die Ansicht öffnet mit ihrem Standard statt der Fehlerseite des Routers.
+ * Das „-“ am Anfang hält die Datei aus dem Routenbaum (routeFileIgnorePrefix von TanStack Router).
  */
 import { describe, expect, it } from "vitest";
 import { parseSearch } from "@/lib/search-params";
+import { routeTree } from "@/routeTree.gen";
 import { Route as Calendar } from "./_app/calendar";
 import { chatSearchSchema } from "./_app/chat";
 import { Route as Compose } from "./_app/compose";
@@ -35,6 +36,17 @@ describe("calendar", () => {
     expect(parse(Calendar, "?date=2028-02-29")).toEqual({ date: "2028-02-29" });
   });
 
+  // Der Editor baut aus `start` das Formular eines neuen Termins und warf bei einem Wert, der kein
+  // Zeitpunkt ist (RangeError in newEventForm).
+  it("leaves out a start that is not a time", () => {
+    expect(parse(Calendar, "?event=new&start=morgen")).toEqual({ event: "new" });
+    expect(parse(Calendar, "?event=new&start=2026-12-12T25:00")).toEqual({ event: "new" });
+    expect(parse(Calendar, "?event=new&start=2026-12-12T09:30")).toEqual({
+      event: "new",
+      start: "2026-12-12T09:30",
+    });
+  });
+
   it("keeps the valid values", () => {
     expect(parse(Calendar, "?date=2026-12-12&view=list&event=e1")).toEqual({
       date: "2026-12-12",
@@ -48,6 +60,13 @@ describe("chat", () => {
     expect(chatSearchSchema.parse(parseSearch("?channel=true&message=false&thread=true"))).toEqual(
       {},
     );
+  });
+
+  it("keeps the valid values", () => {
+    expect(chatSearchSchema.parse(parseSearch("?channel=c1&message=true&thread=m1"))).toEqual({
+      channel: "c1",
+      thread: "m1",
+    });
   });
 });
 
@@ -81,4 +100,47 @@ describe("the other routes", () => {
     expect(parse(Login, "?redirect=true&sso=false")).toEqual({});
     expect(parse(Rsvp, "?t=abc&r=vielleicht")).toEqual({ t: "abc" });
   });
+
+  it("keep the valid values", () => {
+    expect(parse(Compose, "?mailto=mailto%3Aa%40b.test&shared=true")).toEqual({
+      mailto: "mailto:a@b.test",
+    });
+    expect(parse(Login, "?redirect=%2Fcalendar&sso=false")).toEqual({ redirect: "/calendar" });
+  });
+});
+
+type AnyRoute = {
+  id: string;
+  options: { validateSearch?: unknown };
+  children?: Record<string, AnyRoute> | AnyRoute[];
+};
+
+const allRoutes = (route: AnyRoute): AnyRoute[] => [
+  route,
+  ...Object.values(route.children ?? {}).flatMap(allRoutes),
+];
+
+// Auch ein Suchfeld, das später dazukommt, darf mit einem Wert, den es nicht lesen kann, nicht
+// werfen; sonst zeigt der Router wieder die Fehlerseite.
+describe("every route", () => {
+  const withSearch = allRoutes(routeTree as unknown as AnyRoute).filter(
+    (route) => route.options.validateSearch,
+  );
+
+  it("finds the routes with search", () => {
+    expect(withSearch.length).toBeGreaterThanOrEqual(11);
+  });
+
+  it.each(withSearch.map((route) => [route.id, route] as const))(
+    "%s reads any value without failing",
+    (_, route) => {
+      const schema = route.options.validateSearch as {
+        shape: Record<string, unknown>;
+        parse: (value: unknown) => unknown;
+      };
+      for (const key of Object.keys(schema.shape)) {
+        expect(() => schema.parse({ [key]: { kein: "Wert" } }), key).not.toThrow();
+      }
+    },
+  );
 });
