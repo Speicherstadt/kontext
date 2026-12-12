@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CalendarRef } from "./queries";
@@ -27,6 +28,14 @@ vi.mock("@/directory/queries", () => ({
 }));
 vi.mock("@/contacts-core/queries", () => ({ useContacts: () => ({ data: [] }) }));
 vi.mock("../tasks/queries", () => ({ useTaskActions: () => ({}) }));
+// Der Export holt die Termine und reicht die Datei dem Browser.
+const fetched = vi.hoisted(() => vi.fn(async () => []));
+const downloaded = vi.hoisted(() => vi.fn());
+vi.mock("@/jmap/calendar", async (original) => ({
+  ...(await original<typeof import("@/jmap/calendar")>()),
+  getCalendarEvents: fetched,
+}));
+vi.mock("@/lib/download", () => ({ downloadText: downloaded, downloadBlob: vi.fn() }));
 
 const { CalendarList } = await import("./calendar-list");
 
@@ -196,5 +205,55 @@ describe("a calendar's menu in the sidebar", () => {
     fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Anzeigen" }));
     expect(localStorage.getItem("kontext.hiddenCalendars")).toContain("tasks");
     expect(openOn("Geburtstage")).toEqual(["Anzeigen"]);
+  });
+});
+
+describe("a calendar's menu in the sidebar, each entry does its own thing", () => {
+  beforeEach(() => {
+    refs.calendars = [standard, own, readOnly];
+    fetched.mockClear();
+    downloaded.mockClear();
+  });
+
+  it("opens Teilen for the calendar, not another dialog", async () => {
+    render(<CalendarList onManage={vi.fn()} />);
+    openOn("Baustellen");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Teilen" }));
+
+    expect(await screen.findByRole("dialog", { name: "„Baustellen“ teilen" })).toBeTruthy();
+  });
+
+  it("opens Erinnerung for the calendar, not another dialog", async () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <CalendarList onManage={vi.fn()} />
+      </QueryClientProvider>,
+    );
+    openOn("Baustellen");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Erinnerung" }));
+
+    expect(await screen.findByRole("dialog", { name: "Erinnerung für „Baustellen“" })).toBeTruthy();
+  });
+
+  it("saves the calendar as Urlaub.ics", async () => {
+    render(<CalendarList onManage={vi.fn()} />);
+    openOn("Urlaub");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Als .ics exportieren" }));
+
+    await waitFor(() =>
+      expect(downloaded).toHaveBeenCalledWith(expect.any(String), "Urlaub.ics", "text/calendar"),
+    );
+    expect(fetched).toHaveBeenCalledWith(expect.anything(), "b", "c9");
+  });
+
+  it("hides the birthdays from their menu, like their box", () => {
+    render(<CalendarList onManage={vi.fn()} />);
+    openOn("Geburtstage");
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Anzeigen" }));
+
+    expect(localStorage.getItem("kontext.hiddenCalendars")).toContain("birthdays");
+    expect(
+      (screen.getByRole("checkbox", { name: "Geburtstage anzeigen" }) as HTMLInputElement).checked,
+    ).toBe(false);
   });
 });
