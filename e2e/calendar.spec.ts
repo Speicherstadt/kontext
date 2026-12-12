@@ -221,7 +221,7 @@ test.describe("Kalender", () => {
     await expect(day.getByText(`${title} verschoben`)).toBeVisible();
     await day.getByText(`${title} verschoben`).click();
     await page
-      .getByRole("alertdialog")
+      .getByRole("dialog")
       .getByRole("button", { name: "Termin löschen", exact: true })
       .click();
     await expect(day.getByText(`${title} verschoben`)).toHaveCount(0);
@@ -332,7 +332,7 @@ test.describe("Kalender", () => {
     // The first date is skipped, then the whole series goes.
     await list.getByText(title, { exact: true }).first().click();
     await page
-      .getByRole("alertdialog")
+      .getByRole("dialog")
       .getByRole("button", { name: "Nur diesen Termin löschen" })
       .click();
     await expect(list.getByText(title, { exact: true })).toHaveCount(1);
@@ -370,7 +370,7 @@ test.describe("Kalender", () => {
     // From the new series' second date on, gone; its first stays.
     await list.getByText(`${title} Baustelle`).nth(1).click();
     await page
-      .getByRole("alertdialog")
+      .getByRole("dialog")
       .getByRole("button", { name: "Diesen und alle folgenden löschen" })
       .click();
     await expect(list.getByText(`${title} Baustelle`)).toHaveCount(1);
@@ -824,7 +824,7 @@ test.describe("Kalender am Handy @phone", () => {
     await expect(list.getByText(title)).toHaveCount(3);
     await list.getByText(title).nth(1).click();
     await page
-      .getByRole("alertdialog")
+      .getByRole("dialog")
       .getByRole("button", { name: "Diesen und alle folgenden löschen" })
       .click();
     await expect(list.getByText(title)).toHaveCount(1);

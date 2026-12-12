@@ -11,7 +11,10 @@ type DialogProps = {
   description?: string;
   children: ReactNode;
   className?: string;
-  /** `alertdialog` for a question that interrupts (confirm.tsx): read out as a warning. */
+  /**
+   * `alertdialog` for a question that interrupts (confirm.tsx), read out as a warning (WAI-ARIA APG,
+   * Alert Dialog Pattern: https://www.w3.org/WAI/ARIA/apg/patterns/alertdialog/).
+   */
   role?: "dialog" | "alertdialog";
   /** Where focus goes on opening; by default the first field or button. */
   onOpenAutoFocus?: (event: Event) => void;
