@@ -64,7 +64,10 @@ test.describe("Chat: bearbeiten, löschen, suchen, stummschalten", () => {
 
     await mine.getByRole("button", { name: "Aktionen zur Nachricht" }).click();
     await page.getByRole("menuitem", { name: "Löschen" }).click();
-    await page.getByRole("dialog").getByRole("button", { name: "Löschen", exact: true }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Löschen", exact: true })
+      .click();
     await expect(theirs).toContainText("Nachricht gelöscht");
     await expect(theirs).not.toContainText("Angebot");
   });
@@ -122,7 +125,7 @@ test.describe("Chat: bearbeiten, löschen, suchen, stummschalten", () => {
     await max.getByRole("button", { name: "Mehr zum Kanal" }).click();
     await max.getByRole("menuitem", { name: "Kanal verlassen" }).click();
     await max
-      .getByRole("dialog")
+      .getByRole("alertdialog")
       .getByRole("button", { name: "Kanal verlassen", exact: true })
       .click();
     await expect(
@@ -131,7 +134,7 @@ test.describe("Chat: bearbeiten, löschen, suchen, stummschalten", () => {
     await page.getByRole("button", { name: "Mehr zum Kanal" }).click();
     await page.getByRole("menuitem", { name: "Kanal löschen" }).click();
     await page
-      .getByRole("dialog")
+      .getByRole("alertdialog")
       .getByRole("button", { name: "Kanal löschen", exact: true })
       .click();
     await expect(

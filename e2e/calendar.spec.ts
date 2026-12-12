@@ -221,7 +221,7 @@ test.describe("Kalender", () => {
     await expect(day.getByText(`${title} verschoben`)).toBeVisible();
     await day.getByText(`${title} verschoben`).click();
     await page
-      .getByRole("dialog")
+      .getByRole("alertdialog")
       .getByRole("button", { name: "Termin löschen", exact: true })
       .click();
     await expect(day.getByText(`${title} verschoben`)).toHaveCount(0);
@@ -296,7 +296,7 @@ test.describe("Kalender", () => {
     await page.getByRole("button", { name: "Kalender verwalten" }).first().click();
     await manage.getByRole("button", { name: `Kalender löschen: ${calendar}` }).click();
     await page
-      .getByRole("dialog")
+      .getByRole("alertdialog")
       .getByRole("button", { name: "Kalender löschen", exact: true })
       .click();
     await expect(manage.getByText(calendar)).toHaveCount(0);
@@ -332,7 +332,7 @@ test.describe("Kalender", () => {
     // The first date is skipped, then the whole series goes.
     await list.getByText(title, { exact: true }).first().click();
     await page
-      .getByRole("dialog")
+      .getByRole("alertdialog")
       .getByRole("button", { name: "Nur diesen Termin löschen" })
       .click();
     await expect(list.getByText(title, { exact: true })).toHaveCount(1);
@@ -370,7 +370,7 @@ test.describe("Kalender", () => {
     // From the new series' second date on, gone; its first stays.
     await list.getByText(`${title} Baustelle`).nth(1).click();
     await page
-      .getByRole("dialog")
+      .getByRole("alertdialog")
       .getByRole("button", { name: "Diesen und alle folgenden löschen" })
       .click();
     await expect(list.getByText(`${title} Baustelle`)).toHaveCount(1);
@@ -569,7 +569,7 @@ test.describe("Kalender teilen", () => {
     // Deleting the calendar removes it for both.
     await manage.getByRole("button", { name: `Kalender löschen: ${calendar}` }).click();
     await page
-      .getByRole("dialog")
+      .getByRole("alertdialog")
       .getByRole("button", { name: "Kalender löschen", exact: true })
       .click();
     await expect(manage.getByText(calendar)).toHaveCount(0);
@@ -609,7 +609,7 @@ test.describe("Feiertage", () => {
     await page.getByRole("button", { name: "Kalender verwalten" }).first().click();
     await manage.getByRole("button", { name: "Kalender löschen: Feiertage Saarland" }).click();
     await page
-      .getByRole("dialog")
+      .getByRole("alertdialog")
       .getByRole("button", { name: "Kalender löschen", exact: true })
       .click();
     await expect(manage.getByText("Feiertage Saarland")).toHaveCount(0);
@@ -737,7 +737,7 @@ test.describe("Termine aus Datei", () => {
     await page.getByRole("button", { name: "Kalender verwalten" }).first().click();
     await manage.getByRole("button", { name: `Kalender löschen: ${calendar}` }).click();
     await page
-      .getByRole("dialog")
+      .getByRole("alertdialog")
       .getByRole("button", { name: "Kalender löschen", exact: true })
       .click();
     await expect(row).toHaveCount(0);
@@ -824,7 +824,7 @@ test.describe("Kalender am Handy @phone", () => {
     await expect(list.getByText(title)).toHaveCount(3);
     await list.getByText(title).nth(1).click();
     await page
-      .getByRole("dialog")
+      .getByRole("alertdialog")
       .getByRole("button", { name: "Diesen und alle folgenden löschen" })
       .click();
     await expect(list.getByText(title)).toHaveCount(1);

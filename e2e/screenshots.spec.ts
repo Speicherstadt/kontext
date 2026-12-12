@@ -999,7 +999,7 @@ test.describe("Screenshots @screenshots", () => {
       if (await remove.count()) {
         await remove.click();
         await page
-          .getByRole("dialog")
+          .getByRole("alertdialog")
           .getByRole("button", { name: en("common_remove"), exact: true })
           .click();
         await expect(remove).toHaveCount(0);

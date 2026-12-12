@@ -59,7 +59,10 @@ test.describe("Kontakte", () => {
 
     await page.getByRole("link", { name: "Bearbeiten" }).click();
     await page.getByRole("button", { name: "Kontakt löschen" }).click();
-    await page.getByRole("dialog").getByRole("button", { name: "Löschen", exact: true }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Löschen", exact: true })
+      .click();
     await expect(page.getByRole("link", { name: new RegExp(surname) })).toHaveCount(0);
   });
 
@@ -130,7 +133,10 @@ test.describe("Kontaktgruppen", () => {
     await expect(page.getByRole("list", { name: "Mitglieder" }).getByRole("link")).toHaveCount(1);
     await page.getByRole("link", { name: "Bearbeiten" }).click();
     await page.getByRole("button", { name: "Gruppe löschen" }).click();
-    await page.getByRole("dialog").getByRole("button", { name: "Löschen", exact: true }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Löschen", exact: true })
+      .click();
     await expect(page.getByRole("link", { name: new RegExp(name) })).toHaveCount(0);
   });
 
@@ -218,7 +224,7 @@ test.describe("vCard", () => {
     await dialog.getByRole("button", { name: `Adressbuch löschen: ${book}` }).click();
     // The question lies over the dialog of the address books.
     await page
-      .getByRole("dialog", { name: `Adressbuch „${book}“ mit allen Kontakten löschen?` })
+      .getByRole("alertdialog", { name: `Adressbuch „${book}“ mit allen Kontakten löschen?` })
       .getByRole("button", { name: "Adressbuch löschen" })
       .click();
     await expect(dialog.getByText(book)).toHaveCount(0);
@@ -300,7 +306,7 @@ test.describe("Adressbücher teilen", () => {
     // Deleting the book removes it for both.
     await books.getByRole("button", { name: `Adressbuch löschen: ${book}` }).click();
     await page
-      .getByRole("dialog", { name: `Adressbuch „${book}“ mit allen Kontakten löschen?` })
+      .getByRole("alertdialog", { name: `Adressbuch „${book}“ mit allen Kontakten löschen?` })
       .getByRole("button", { name: "Adressbuch löschen" })
       .click();
     await expect(books.getByText(book)).toHaveCount(0);
@@ -499,7 +505,7 @@ test.describe("Mehrere Kontakte", () => {
 
       await page.getByRole("button", { name: "Löschen", exact: true }).click();
       await page
-        .getByRole("dialog", { name: "3 Kontakte löschen?" })
+        .getByRole("alertdialog", { name: "3 Kontakte löschen?" })
         .getByRole("button", { name: "Löschen", exact: true })
         .click();
       await expect(page.getByRole("status").filter({ hasText: "gelöscht" })).toHaveText(
@@ -533,7 +539,10 @@ test.describe("Mehrere Kontakte", () => {
       await expect(page).not.toHaveURL(/id=/);
 
       await page.getByRole("button", { name: "Löschen", exact: true }).click();
-      await page.getByRole("dialog").getByRole("button", { name: "Löschen", exact: true }).click();
+      await page
+        .getByRole("alertdialog")
+        .getByRole("button", { name: "Löschen", exact: true })
+        .click();
       await expect(page.getByRole("status")).toHaveText("2 Kontakte gelöscht");
       await expect(page.getByRole("link", { name: new RegExp(surname) })).toHaveCount(0);
     } finally {

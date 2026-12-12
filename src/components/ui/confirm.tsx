@@ -120,6 +120,7 @@ const ConfirmDialog = ({ question }: { question: Question }) => {
       }}
       title={title}
       description={text}
+      role="alertdialog"
       onOpenAutoFocus={focusCancel}
       onCloseAutoFocus={giveFocusBack}
     >

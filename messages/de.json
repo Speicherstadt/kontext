@@ -698,7 +698,6 @@
   "contacts_select": "{name} auswählen",
   "contacts_bulk_delete": "Löschen",
   "contacts_bulk_delete_confirm": "{count} Kontakte löschen?",
-  "contacts_bulk_delete_confirm_one": "1 Kontakt löschen?",
   "contacts_bulk_deleted": "{count} Kontakte gelöscht",
   "contacts_bulk_deleted_one": "1 Kontakt gelöscht",
   "contacts_bulk_group": "Zu Gruppe hinzufügen",

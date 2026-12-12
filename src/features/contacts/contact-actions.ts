@@ -39,9 +39,11 @@ export const useContactActions = ({ cards, all, books, onDeleted }: Options) => 
 
   const remove = async () => {
     const one = cards.length === 1;
-    const question = one
-      ? m.contacts_bulk_delete_confirm_one()
-      : m.contacts_bulk_delete_confirm({ count: cards.length });
+    // One by its name, as in its editor: the menu that asked is gone by then.
+    const question =
+      one && cards[0]
+        ? m.contacts_delete_confirm({ name: fullName(cards[0]) })
+        : m.contacts_bulk_delete_confirm({ count: cards.length });
     const yes = await confirm({
       title: question,
       action: m.contacts_bulk_delete(),

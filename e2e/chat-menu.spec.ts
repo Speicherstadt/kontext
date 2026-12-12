@@ -38,7 +38,10 @@ test.describe("Rechtsklick im Chat", () => {
     await edited.getByText(fixed).click(rightAtStart);
     // Deleting asks first, in the app's dialog; the menu is gone by then.
     await menu.getByRole("menuitem", { name: "Löschen" }).click();
-    await page.getByRole("dialog").getByRole("button", { name: "Löschen", exact: true }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Löschen", exact: true })
+      .click();
     await expect(page.getByRole("list", { name: "Nachrichten" }).first()).toContainText(
       "Nachricht gelöscht",
     );
@@ -63,7 +66,7 @@ test.describe("Rechtsklick im Chat", () => {
     await row.click({ button: "right" });
     await menu.getByRole("menuitem", { name: "Kanal verlassen" }).click();
     await max
-      .getByRole("dialog")
+      .getByRole("alertdialog")
       .getByRole("button", { name: "Kanal verlassen", exact: true })
       .click();
     await expect(row).toHaveCount(0);

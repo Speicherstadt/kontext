@@ -68,7 +68,7 @@ test.describe("Firmenverwaltung: S/MIME-Stellen", () => {
 
       await row.getByRole("button", { name: `${organization} entfernen` }).click();
       await page
-        .getByRole("dialog")
+        .getByRole("alertdialog")
         .getByRole("button", { name: "Entfernen", exact: true })
         .click();
       await expect(page.getByRole("status").filter({ hasText: "Stelle entfernt" })).toBeVisible();

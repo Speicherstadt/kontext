@@ -66,7 +66,7 @@ test.describe("Rechtsklick in den Kontakten", () => {
         .click();
       // The question outlives the menu, which is gone once the item is chosen.
       await page
-        .getByRole("dialog", { name: "1 Kontakt löschen?" })
+        .getByRole("alertdialog", { name: `Cem ${surname} wirklich löschen?` })
         .getByRole("button", { name: "Löschen", exact: true })
         .click();
       await expect(page.getByRole("link", { name: new RegExp(`Cem ${surname}`) })).toHaveCount(0);
@@ -96,7 +96,7 @@ test.describe("Rechtsklick in den Kontakten", () => {
       await bea.click({ button: "right" });
       await menu.getByRole("menuitem", { name: "Löschen" }).click();
       await page
-        .getByRole("dialog", { name: "2 Kontakte löschen?" })
+        .getByRole("alertdialog", { name: "2 Kontakte löschen?" })
         .getByRole("button", { name: "Löschen", exact: true })
         .click();
       await expect(

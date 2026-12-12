@@ -85,7 +85,7 @@ test.describe("Verschlüsselung: Mails auf dem Server verschlüsselt", () => {
     expect(before["@type"]).toBe("Enabled");
     await page.getByRole("button", { name: "Schlüssel löschen" }).click();
     await page
-      .getByRole("dialog")
+      .getByRole("alertdialog")
       .getByRole("button", { name: "Schlüssel löschen", exact: true })
       .click();
     await expect(page.getByRole("button", { name: "Schlüssel anlegen" })).toBeVisible();

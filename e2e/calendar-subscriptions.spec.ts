@@ -44,7 +44,7 @@ test.describe("Kalender abonnieren", () => {
     const last = await manage(page);
     await last.getByRole("button", { name: `Abo beenden: ${name}` }).click();
     await page
-      .getByRole("dialog", { name: /^Abo .* beenden\?/ })
+      .getByRole("alertdialog", { name: /^Abo .* beenden\?/ })
       .getByRole("button", { name: "Abo beenden", exact: true })
       .click();
     await expect(last.getByText(name)).toHaveCount(0);
