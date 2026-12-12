@@ -35,9 +35,12 @@ export const OnlyClose = ({ onClose }: { onClose?: () => void }) => {
   close.current = onClose;
   useEffect(() => {
     const drop = (event: MouseEvent) => {
+      clear();
+      // Gedrückt auf einem Menüknopf, losgelassen auf dessen Eintrag: Radix wählt ihn mit einem
+      // Klick darauf (react-menu, MenuItem `onPointerUp`). Der wirkt.
+      if (event.target instanceof Element && event.target.closest(LAYER)) return;
       event.preventDefault();
       event.stopPropagation();
-      clear();
       close.current?.();
       settle();
     };
