@@ -5,15 +5,15 @@ import { z } from "@/lib/zod";
 export const Route = createFileRoute("/_app/contacts")({
   validateSearch: z.object({
     /** The open contact, or "new". */
-    id: z.string().optional(),
+    id: z.string().optional().catch(undefined),
     /** The account of the open contact when it is not the user's own (a shared address book). */
-    account: z.string().optional(),
+    account: z.string().optional().catch(undefined),
     /** Only this address book (`accountId:bookId`). */
-    book: z.string().optional(),
-    edit: z.boolean().optional(),
-    q: z.string().optional(),
+    book: z.string().optional().catch(undefined),
+    edit: z.boolean().optional().catch(undefined),
+    q: z.string().optional().catch(undefined),
     /** "Weitere Kontakte" or "Zusammenführen und korrigieren" instead of a contact. */
-    manage: z.enum(["other", "cleanup"]).optional(),
+    manage: z.enum(["other", "cleanup"]).optional().catch(undefined),
   }),
   component: ContactsRoute,
 });

@@ -8,16 +8,17 @@ export const Route = createFileRoute("/_app/calendar")({
     date: z
       .string()
       .regex(/^\d{4}-\d{2}-\d{2}$/)
-      .optional(),
-    view: z.enum(["day", "week", "workweek", "month", "agenda"]).optional(),
+      .optional()
+      .catch(undefined),
+    view: z.enum(["day", "week", "workweek", "month", "agenda"]).optional().catch(undefined),
     /** The open event, or "new". */
-    event: z.string().optional(),
+    event: z.string().optional().catch(undefined),
     /** The account of the open event when it is not the user's own (a shared calendar). */
-    account: z.string().optional(),
+    account: z.string().optional().catch(undefined),
     /** Start of a new event (YYYY-MM-DDTHH:MM). */
-    start: z.string().optional(),
+    start: z.string().optional().catch(undefined),
     /** The open event straight in the editor, or as a copy (its right-click menu). */
-    editor: z.enum(["edit", "copy"]).optional(),
+    editor: z.enum(["edit", "copy"]).optional().catch(undefined),
   }),
   component: CalendarRoute,
 });

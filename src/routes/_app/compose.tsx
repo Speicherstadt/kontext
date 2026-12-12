@@ -9,7 +9,10 @@ import { z } from "@/lib/zod";
  * the composer filled in.
  */
 export const Route = createFileRoute("/_app/compose")({
-  validateSearch: z.object({ mailto: z.string().optional(), shared: z.string().optional() }),
+  validateSearch: z.object({
+    mailto: z.string().optional().catch(undefined),
+    shared: z.string().optional().catch(undefined),
+  }),
   beforeLoad: async ({ context, search }) => {
     const session = await context.client!.getSession();
     const accountId =

@@ -8,6 +8,10 @@
  * them plainly. The search of the app's routes holds only text and flags, so values stay text,
  * "true" and "false" become flags, and a quoted value is text (as the default writes "0", so
  * links from before keep working).
+ *
+ * The routes' schemas give every optional field `.catch(undefined)`: a value they cannot read (an
+ * old bookmark, a typo, "true" where text belongs) counts as not set, and the page opens with its
+ * default instead of the router's error page (src/routes/-search.test.ts).
  */
 
 type Search = Record<string, unknown>;
