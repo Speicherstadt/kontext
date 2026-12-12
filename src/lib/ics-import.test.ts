@@ -128,6 +128,15 @@ describe("UID from the content", () => {
     const json = '{"start":"2026-11-20T00:00:00","title":"Betriebsausflug 😀"}';
     expect(fileEvents([entry])[0]!.uid).toBe(`import-${referenceCyrb53(json).toString(36)}`);
   });
+
+  // Angriff: ein Termin ohne UID, dessen Inhalt länger ist als das längste Array (2^27 Einträge in
+  // V8). Der Hash darf den Text nicht als Array seiner Zeichen anlegen.
+  it("hashes an appointment with more characters than an array can hold", () => {
+    const description = "a".repeat(2 ** 27);
+    const json = `{"description":"${description}","start":"2026-11-20T00:00:00"}`;
+    const [event] = fileEvents([{ start: "2026-11-20T00:00:00", description }]);
+    expect(event?.uid).toBe(`import-${referenceCyrb53(json).toString(36)}`);
+  }, 60_000);
 });
 
 describe("importPlan", () => {
