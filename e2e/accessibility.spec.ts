@@ -197,3 +197,26 @@ for (const theme of ["light", "dark"] as const) {
     expect(await violations(page), "„…“ der offenen Mail").toEqual([]);
   });
 }
+
+/**
+ * A question before an action is a dialog of the app (confirm.tsx), here from the "…" menu of a
+ * channel: axe with it open, the focus on „Abbrechen“, and after Escape back on the menu's button.
+ */
+for (const theme of ["light", "dark"] as const) {
+  test(`Eine Rückfrage hält WCAG 2.2 AA ein (${theme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await login(page);
+    const slug = await newChannel(page, ["Max Becker"]);
+    const more = page.getByRole("button", { name: "Mehr zum Kanal" });
+    await more.click();
+    await page.getByRole("menuitem", { name: "Kanal löschen" }).click();
+    const question = page.getByRole("dialog", { name: new RegExp(`${slug} mit allen`) });
+    await expect(question.getByRole("button", { name: "Abbrechen" })).toBeFocused();
+    expect(await violations(page), "Rückfrage").toEqual([]);
+
+    await page.keyboard.press("Escape");
+    await expect(question).toHaveCount(0);
+    await expect(more).toBeFocused();
+    await expect(page.getByRole("heading", { name: `# ${slug}` })).toBeVisible();
+  });
+}

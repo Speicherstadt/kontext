@@ -42,8 +42,11 @@ test.describe("Kalender abonnieren", () => {
 
     // Ending it takes the calendar with it.
     const last = await manage(page);
-    page.once("dialog", (confirm) => void confirm.accept());
     await last.getByRole("button", { name: `Abo beenden: ${name}` }).click();
+    await page
+      .getByRole("dialog", { name: /^Abo .* beenden\?/ })
+      .getByRole("button", { name: "Abo beenden", exact: true })
+      .click();
     await expect(last.getByText(name)).toHaveCount(0);
     web.close();
   });

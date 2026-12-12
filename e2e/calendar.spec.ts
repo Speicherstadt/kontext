@@ -294,8 +294,11 @@ test.describe("Kalender", () => {
 
     await page.goto("/calendar");
     await page.getByRole("button", { name: "Kalender verwalten" }).first().click();
-    page.once("dialog", (confirm) => void confirm.accept());
     await manage.getByRole("button", { name: `Kalender löschen: ${calendar}` }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Kalender löschen", exact: true })
+      .click();
     await expect(manage.getByText(calendar)).toHaveCount(0);
   });
 
@@ -564,8 +567,11 @@ test.describe("Kalender teilen", () => {
     await anna.keyboard.press("Escape");
 
     // Deleting the calendar removes it for both.
-    page.once("dialog", (confirm) => confirm.accept());
     await manage.getByRole("button", { name: `Kalender löschen: ${calendar}` }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Kalender löschen", exact: true })
+      .click();
     await expect(manage.getByText(calendar)).toHaveCount(0);
     await anna.reload();
     await expect(annaDay.getByText(title)).toHaveCount(0);
@@ -601,8 +607,11 @@ test.describe("Feiertage", () => {
     await expect(page.getByText("1. Weihnachtstag")).toBeVisible();
 
     await page.getByRole("button", { name: "Kalender verwalten" }).first().click();
-    page.once("dialog", (confirm) => confirm.accept());
     await manage.getByRole("button", { name: "Kalender löschen: Feiertage Saarland" }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Kalender löschen", exact: true })
+      .click();
     await expect(manage.getByText("Feiertage Saarland")).toHaveCount(0);
   });
 });
@@ -726,8 +735,11 @@ test.describe("Termine aus Datei", () => {
     ).toBeVisible();
 
     await page.getByRole("button", { name: "Kalender verwalten" }).first().click();
-    page.once("dialog", (confirm) => confirm.accept());
     await manage.getByRole("button", { name: `Kalender löschen: ${calendar}` }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Kalender löschen", exact: true })
+      .click();
     await expect(row).toHaveCount(0);
     await client.call(
       "CalendarEvent/set",

@@ -44,6 +44,11 @@ workplaces of employees with disabilities (SGB IX § 164), that is the benchmark
   the button's name; the hint adds at most the keys. A disabled button
   shows no hint; where the reason matters, it is shown visibly next to it, for example why
   “Send confidentially” is not possible right now (`src/components/ui/tooltip.tsx`).
+- **Questions before an action:** Before deleting, removing or leaving, Kontext asks in a dialog
+  of its own, in light and dark, not in the browser's window. Its button names the action, such as
+  “Delete calendar”, next to “Cancel”. The focus starts on “Cancel”, so Enter right after the question
+  does not run the action; Escape cancels, and the focus then goes back to the button that asked, or
+  to the “…” button when the question came from a menu (`src/components/ui/confirm.tsx`).
 - **On the phone:** What a long press opens there, for example the actions for a chat message,
   a screen reader reaches through its own invisible button. Pinch-to-zoom
   is blocked as in an installed app, including in a mail; larger text comes from the

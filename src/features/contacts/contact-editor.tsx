@@ -20,7 +20,7 @@ import { PhotoPicker } from "@/features/photos/photo-picker";
 import { type ContactForm, emptyContactForm, formToCard, toForm } from "@/lib/contact-form";
 import { contactPhoto, fullName, mediaWithPhoto } from "@/lib/jscontact";
 import { m } from "@/paraglide/messages";
-import { useConfirmDelete } from "./contact-actions";
+import { useDeleteFromEditor } from "./contact-actions";
 import { EmailRows, PhoneRows } from "./contact-rows";
 
 type Props = {
@@ -48,10 +48,10 @@ export const ContactEditor = ({ card, books, preferredBook }: Props) => {
   const [photo, setPhoto] = useState<string | undefined>(card ? contactPhoto(card) : undefined);
   const writable = books.filter((book) => book.mayWrite);
   const [bookKey, setBookKey] = useState(() => startBook(writable, preferredBook));
-  const { create, update, remove } = useContactMutations();
+  const { create, update } = useContactMutations();
   const navigate = useNavigate();
   const toast = useToast();
-  const confirmDelete = useConfirmDelete();
+  const destroy = useDeleteFromEditor();
   type TextField = Exclude<keyof ContactForm, "emails" | "phones">;
   const set = (key: TextField) => (event: { target: { value: string } }) =>
     setForm((current) => ({ ...current, [key]: event.target.value }));
@@ -94,16 +94,6 @@ export const ContactEditor = ({ card, books, preferredBook }: Props) => {
           }),
         });
       }
-    } catch (error) {
-      toast.show(m.common_error({ message: (error as Error).message }), "error");
-    }
-  };
-
-  const destroy = async () => {
-    if (!card || !(await confirmDelete(fullName(card)))) return;
-    try {
-      await remove.mutateAsync(card);
-      await navigate({ to: "/contacts", search: (prev) => ({ book: prev.book }) });
     } catch (error) {
       toast.show(m.common_error({ message: (error as Error).message }), "error");
     }
@@ -189,7 +179,7 @@ export const ContactEditor = ({ card, books, preferredBook }: Props) => {
       <DialogActions
         leading={
           card ? (
-            <Button variant="danger" onClick={() => void destroy()}>
+            <Button variant="danger" onClick={() => void destroy(card)}>
               {m.contacts_delete()}
             </Button>
           ) : null

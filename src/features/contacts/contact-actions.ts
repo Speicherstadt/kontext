@@ -3,6 +3,7 @@
  * Anzahl), in eine Gruppe aufnehmen, als eine vCard-Datei sichern. Gruppen gibt es nur im einen
  * Konto, in dem alle Kontakte liegen, denn Mitglieder heißen dort nach ihrer uid.
  */
+import { useNavigate } from "@tanstack/react-router";
 import { useConfirm } from "@/components/ui/confirm";
 import { useToast } from "@/components/ui/toast";
 import {
@@ -88,13 +89,27 @@ export const useContactActions = ({ cards, all, books, onDeleted }: Options) => 
   };
 };
 
-/** Asks before one contact or group is deleted, from its editor. */
-export const useConfirmDelete = () => {
+/**
+ * Deletes the contact or group open in its editor after asking, and goes back to the list; the
+ * same for both editors (contact-editor.tsx, group-editor.tsx).
+ */
+export const useDeleteFromEditor = () => {
+  const { remove } = useContactMutations();
   const confirm = useConfirm();
-  return (name: string) =>
-    confirm({
-      title: m.contacts_delete_confirm({ name }),
+  const navigate = useNavigate();
+  const toast = useToast();
+  return async (contact: Contact) => {
+    const yes = await confirm({
+      title: m.contacts_delete_confirm({ name: fullName(contact) }),
       action: m.common_delete(),
       destructive: true,
     });
+    if (!yes) return;
+    try {
+      await remove.mutateAsync(contact);
+      await navigate({ to: "/contacts", search: (prev) => ({ book: prev.book }) });
+    } catch (error) {
+      toast.show(m.common_error({ message: (error as Error).message }), "error");
+    }
+  };
 };

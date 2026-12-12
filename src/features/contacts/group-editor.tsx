@@ -19,7 +19,7 @@ import {
 import { groupToCard, isGroup, memberUids } from "@/lib/groups";
 import { company, fullName, matchesSearch, sortKey } from "@/lib/jscontact";
 import { m } from "@/paraglide/messages";
-import { useConfirmDelete } from "./contact-actions";
+import { useDeleteFromEditor } from "./contact-actions";
 
 type Props = {
   group?: Contact;
@@ -87,10 +87,10 @@ export const GroupEditor = ({ group, contacts, books, preferredBook }: Props) =>
   const [members, setMembers] = useState(() => new Set(group ? memberUids(group) : []));
   const [filter, setFilter] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
-  const { create, update, remove } = useContactMutations();
+  const { create, update } = useContactMutations();
   const navigate = useNavigate();
   const toast = useToast();
-  const confirmDelete = useConfirmDelete();
+  const destroy = useDeleteFromEditor();
   const ownAccount = useContactsAccountId();
   const target = writable.find((book) => book.key === bookKey);
   // Members are referenced by uid, which is only unique within one account.
@@ -128,16 +128,6 @@ export const GroupEditor = ({ group, contacts, books, preferredBook }: Props) =>
         const id = await create.mutateAsync({ card, book: target });
         await show({ id, accountId: target.accountId });
       }
-    } catch (error) {
-      toast.show(m.common_error({ message: (error as Error).message }), "error");
-    }
-  };
-
-  const destroy = async () => {
-    if (!group || !(await confirmDelete(fullName(group)))) return;
-    try {
-      await remove.mutateAsync(group);
-      await navigate({ to: "/contacts", search: (prev) => ({ book: prev.book }) });
     } catch (error) {
       toast.show(m.common_error({ message: (error as Error).message }), "error");
     }
@@ -202,7 +192,7 @@ export const GroupEditor = ({ group, contacts, books, preferredBook }: Props) =>
       <DialogActions
         leading={
           group ? (
-            <Button variant="danger" onClick={() => void destroy()}>
+            <Button variant="danger" onClick={() => void destroy(group)}>
               {m.contacts_group_delete()}
             </Button>
           ) : null

@@ -66,8 +66,11 @@ test.describe("Firmenverwaltung: S/MIME-Stellen", () => {
       await expect(row).toContainText(/gültig .+ bis .+/);
       expect(await trust()).toBe("trusted");
 
-      page.once("dialog", (dialog) => void dialog.accept());
       await row.getByRole("button", { name: `${organization} entfernen` }).click();
+      await page
+        .getByRole("dialog")
+        .getByRole("button", { name: "Entfernen", exact: true })
+        .click();
       await expect(page.getByRole("status").filter({ hasText: "Stelle entfernt" })).toBeVisible();
       await expect(list.getByRole("listitem").filter({ hasText: organization })).toHaveCount(0);
       expect(await trust()).toBe("untrusted");

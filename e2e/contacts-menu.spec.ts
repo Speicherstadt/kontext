@@ -57,16 +57,17 @@ test.describe("Rechtsklick in den Kontakten", () => {
       await expect(page.getByText("2 ausgewählt")).toBeVisible();
 
       // Neben der Auswahl: nur Cem, die Auswahl bleibt.
-      page.once("dialog", (dialog) => {
-        expect(dialog.message()).toBe("1 Kontakt löschen?");
-        void dialog.accept();
-      });
       await page.getByRole("link", { name: new RegExp(`Cem ${surname}`) }).click({
         button: "right",
       });
       await page
         .getByRole("menu", { name: `Cem ${surname}` })
         .getByRole("menuitem", { name: "Löschen" })
+        .click();
+      // The question outlives the menu, which is gone once the item is chosen.
+      await page
+        .getByRole("dialog", { name: "1 Kontakt löschen?" })
+        .getByRole("button", { name: "Löschen", exact: true })
         .click();
       await expect(page.getByRole("link", { name: new RegExp(`Cem ${surname}`) })).toHaveCount(0);
       await expect(page.getByText("2 ausgewählt")).toBeVisible();
@@ -92,12 +93,12 @@ test.describe("Rechtsklick in den Kontakten", () => {
         })
         .toBe(2);
 
-      page.once("dialog", (dialog) => {
-        expect(dialog.message()).toBe("2 Kontakte löschen?");
-        void dialog.accept();
-      });
       await bea.click({ button: "right" });
       await menu.getByRole("menuitem", { name: "Löschen" }).click();
+      await page
+        .getByRole("dialog", { name: "2 Kontakte löschen?" })
+        .getByRole("button", { name: "Löschen", exact: true })
+        .click();
       await expect(
         page.getByRole("status").filter({ hasText: "2 Kontakte gelöscht" }),
       ).toBeVisible();
