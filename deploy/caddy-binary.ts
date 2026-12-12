@@ -14,7 +14,7 @@ import {
   renameSync,
   rmSync,
 } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 const repo = join(import.meta.dirname, "..");
 
@@ -63,21 +63,28 @@ const releaseTarget = (): string => {
   return `${os}_${arch}`;
 };
 
-const curl = (url: string, path: string) =>
+type Download = (url: string, path: string) => void;
+
+const curl: Download = (url, path) => {
   execFileSync("curl", ["-fsSL", "--proto", "=https", "--proto-redir", "=https", "-o", path, url]);
+};
 
-export const ensureCaddy = (): string => {
-  const version = caddyVersion(readFileSync(join(repo, "deploy", "compose.yaml"), "utf8"));
-  const binary = join(repo, ".dev", "bin", `caddy-${version}`);
-  if (existsSync(binary)) return binary;
-
-  mkdirSync(join(repo, ".dev", "bin"), { recursive: true });
-  const dir = mkdtempSync(join(repo, ".dev", "caddy-"));
+/**
+ * Lädt das Release-Archiv, prüft es gegen die feste SHA-512 und legt erst danach das Binary unter
+ * `binary` ab. `download` wird übergeben, damit der Test ein manipuliertes Archiv liefern kann.
+ */
+export const installCaddy = (
+  version: string,
+  binary: string,
+  download: Download = curl,
+): string => {
+  mkdirSync(dirname(binary), { recursive: true });
+  const dir = mkdtempSync(join(dirname(binary), "caddy-"));
   try {
     const target = releaseTarget();
     const expected = expectedSha512(version, target);
     const archive = `caddy_${version}_${target}.tar.gz`;
-    curl(
+    download(
       `https://github.com/caddyserver/caddy/releases/download/v${version}/${archive}`,
       join(dir, archive),
     );
@@ -92,4 +99,10 @@ export const ensureCaddy = (): string => {
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+};
+
+export const ensureCaddy = (): string => {
+  const version = caddyVersion(readFileSync(join(repo, "deploy", "compose.yaml"), "utf8"));
+  const binary = join(repo, ".dev", "bin", `caddy-${version}`);
+  return existsSync(binary) ? binary : installCaddy(version, binary);
 };
