@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ConfirmProvider } from "@/components/ui/confirm";
 import type { CalendarRef } from "./queries";
 
 // Die Kalender der Seitenleiste und was ihre Einträge am Server ändern.
@@ -185,17 +186,26 @@ describe("a calendar's menu in the sidebar", () => {
     await waitFor(() => expect(document.activeElement).toBe(box));
   });
 
-  it("deletes after asking, as in Kalender verwalten", () => {
-    const ask = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
-    render(<CalendarList onManage={vi.fn()} />);
-    openOn("Baustellen");
-    fireEvent.click(screen.getByRole("menuitem", { name: "Kalender löschen" }));
+  it("deletes after asking, as in Kalender verwalten", async () => {
+    render(
+      <ConfirmProvider>
+        <CalendarList onManage={vi.fn()} />
+      </ConfirmProvider>,
+    );
+    const answer = async (button: string) => {
+      openOn("Baustellen");
+      fireEvent.click(screen.getByRole("menuitem", { name: "Kalender löschen" }));
+      const question = await screen.findByRole("alertdialog", {
+        name: "Kalender „Baustellen“ mit allen Terminen löschen?",
+      });
+      fireEvent.click(within(question).getByRole("button", { name: button }));
+      await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    };
+    await answer("Abbrechen");
     expect(deleted).not.toHaveBeenCalled();
-    openOn("Baustellen");
-    fireEvent.click(screen.getByRole("menuitem", { name: "Kalender löschen" }));
+    await answer("Kalender löschen");
 
-    expect(ask).toHaveBeenCalledWith("Kalender „Baustellen“ mit allen Terminen löschen?");
-    expect(deleted).toHaveBeenCalledWith(own, expect.anything());
+    await waitFor(() => expect(deleted).toHaveBeenCalledWith(own, expect.anything()));
   });
 
   it("shows or hides tasks and birthdays, the one thing their rows do", () => {

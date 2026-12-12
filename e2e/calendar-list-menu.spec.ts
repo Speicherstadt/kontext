@@ -65,14 +65,14 @@ test.describe("Rechtsklick auf einen Kalender in der Seitenleiste", () => {
       await expect(page.getByText(renamed, { exact: true })).toBeVisible();
       await expect.poll(async () => (await calendarOf(accountId, id))?.name).toBe(renamed);
 
-      page.once("dialog", (ask) => {
-        expect(ask.message()).toBe(`Kalender „${renamed}“ mit allen Terminen löschen?`);
-        void ask.accept();
-      });
       await page.getByText(renamed, { exact: true }).click({ button: "right" });
       await page
         .getByRole("menu", { name: `Kalendermenü „${renamed}“` })
         .getByRole("menuitem", { name: "Kalender löschen" })
+        .click();
+      await page
+        .getByRole("alertdialog", { name: `Kalender „${renamed}“ mit allen Terminen löschen?` })
+        .getByRole("button", { name: "Kalender löschen" })
         .click();
       await expect(page.getByText(renamed, { exact: true })).toHaveCount(0);
       await expect.poll(() => calendarOf(accountId, id)).toBeUndefined();
