@@ -2,6 +2,7 @@
 import PostalMime from "postal-mime";
 import { describe, expect, it } from "vitest";
 import {
+  base64,
   contentPart,
   encodeWord,
   encryptedMail,
@@ -10,6 +11,14 @@ import {
   protectHeaders,
   withHeaders,
 } from "./mime";
+
+describe("base64", () => {
+  it("encodes more bytes than one call of String.fromCharCode takes", () => {
+    const bytes = Uint8Array.from({ length: 2 * 0x8000 + 5 }, (_, index) => (index * 7 + 3) % 256);
+    expect(base64(bytes)).toBe(Buffer.from(bytes).toString("base64"));
+    expect(base64(new Uint8Array(0))).toBe("");
+  });
+});
 
 describe("MIME built in the app", () => {
   it("a content part a mail program reads back: text, HTML, an attachment with umlauts", async () => {

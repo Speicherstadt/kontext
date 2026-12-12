@@ -13,19 +13,22 @@ export type ZipEntry = { name: string; data: Uint8Array };
 const UTF8_NAMES = 0x0800;
 const VERSION = 20;
 
-let table: Uint32Array | undefined;
+const BITS = Array.from({ length: 8 });
+
+/** Der Rest jedes Bytes nach acht Schritten durch das Polynom: 256 Zahlen, einmal gerechnet. */
+const CRC_TABLE = Uint32Array.from(
+  { length: 256 },
+  (_, n) => BITS.reduce<number>((c) => (c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1), n) >>> 0,
+);
 
 /** CRC-32 as ZIP uses it (polynomial 0xEDB88320, APPNOTE 4.4.7). */
-export const crc32 = (data: Uint8Array): number => {
-  table ??= Uint32Array.from({ length: 256 }, (_, n) => {
-    let c = n;
-    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    return c >>> 0;
-  });
-  let crc = 0xffffffff;
-  for (const byte of data) crc = (table[(crc ^ byte) & 0xff] as number) ^ (crc >>> 8);
-  return (crc ^ 0xffffffff) >>> 0;
-};
+export const crc32 = (data: Uint8Array): number =>
+  (data.reduce(
+    (crc, byte) => (CRC_TABLE[(crc ^ byte) & 0xff] as number) ^ (crc >>> 8),
+    0xffffffff,
+  ) ^
+    0xffffffff) >>>
+  0;
 
 /** MS-DOS date and time, as ZIP stores them (two-second steps, from 1980). */
 const dosDateTime = (now: Date) => ({
@@ -36,59 +39,69 @@ const dosDateTime = (now: Date) => ({
 type Field = [size: 2 | 4, value: number];
 
 /** Little-endian fields of 2 or 4 bytes. */
-const record = (fields: Field[]): Uint8Array => {
-  const bytes = new Uint8Array(fields.reduce((sum, [size]) => sum + size, 0));
-  const view = new DataView(bytes.buffer);
-  let at = 0;
-  for (const [size, value] of fields) {
-    if (size === 2) view.setUint16(at, value, true);
-    else view.setUint32(at, value, true);
-    at += size;
-  }
-  return bytes;
-};
+const record = (fields: Field[]): Uint8Array =>
+  Uint8Array.from(
+    fields.flatMap(([size, value]) =>
+      Array.from({ length: size }, (_, index) => (value >>> (8 * index)) & 0xff),
+    ),
+  );
 
 const concat = (parts: Uint8Array[]): Uint8Array<ArrayBuffer> => {
   const out = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
-  let at = 0;
-  for (const part of parts) {
+  // Der Fold trägt, wo der nächste Teil beginnt; geschrieben wird nur in den neuen Puffer.
+  parts.reduce((at, part) => {
     out.set(part, at);
-    at += part.length;
-  }
+    return at + part.length;
+  }, 0);
   return out;
 };
+
+/** Was beide Köpfe einer Datei gemeinsam haben, und ihr lokaler Kopf. */
+const localOf = ({ name, data }: ZipEntry, time: number, date: number) => {
+  const encoded = new TextEncoder().encode(name);
+  const size = data.length;
+  // Beide Köpfe teilen diese Felder, von "version needed" bis zur Länge des Extra-Felds
+  // (APPNOTE 4.3.7).
+  const common: Field[] = [
+    ...([VERSION, UTF8_NAMES, 0, time, date].map((value) => [2, value]) as Field[]),
+    [4, crc32(data)],
+    [4, size],
+    [4, size],
+    [2, encoded.length],
+    [2, 0],
+  ];
+  const header = record([[4, 0x04034b50], ...common]);
+  return { encoded, data, common, header, length: header.length + encoded.length + size };
+};
+
+/** Wo jedes Stück beginnt, wenn sie hintereinander liegen, und zuletzt, wo alle enden. */
+const offsets = (lengths: number[]): number[] =>
+  lengths.reduce<number[]>(
+    (starts, length) => {
+      starts.push((starts.at(-1) ?? 0) + length);
+      return starts;
+    },
+    [0],
+  );
 
 /** The ZIP file holding these entries, stored as they are, dated `now`. */
 export const zipStored = (entries: ZipEntry[], now = new Date()): Uint8Array<ArrayBuffer> => {
   const { time, date } = dosDateTime(now);
-  const local: Uint8Array[] = [];
-  const central: Uint8Array[] = [];
-  let offset = 0;
-  for (const { name, data } of entries) {
-    const encoded = new TextEncoder().encode(name);
-    const size = data.length;
-    // Both headers share these, from "version needed" to the extra field's length (APPNOTE 4.3.7).
-    const common: Field[] = [
-      ...([VERSION, UTF8_NAMES, 0, time, date].map((value) => [2, value]) as Field[]),
-      [4, crc32(data)],
-      [4, size],
-      [4, size],
-      [2, encoded.length],
-      [2, 0],
-    ];
-    const header = record([[4, 0x04034b50], ...common]);
-    local.push(header, encoded, data);
+  const files = entries.map((entry) => localOf(entry, time, date));
+  const starts = offsets(files.map(({ length }) => length));
+  const offset = starts.at(-1) ?? 0;
+  const central = files.flatMap(({ encoded, common }, index) => {
     // Then comment length, disk, internal and external attributes, and where the header is.
     const tail: Field[] = [
       [2, 0],
       [2, 0],
       [2, 0],
       [4, 0],
-      [4, offset],
+      [4, starts[index] ?? 0],
     ];
-    central.push(record([[4, 0x02014b50], [2, VERSION], ...common, ...tail]), encoded);
-    offset += header.length + encoded.length + size;
-  }
+    return [record([[4, 0x02014b50], [2, VERSION], ...common, ...tail]), encoded];
+  });
+  const local = files.flatMap(({ header, encoded, data }) => [header, encoded, data]);
   const directory = concat(central);
   const count = entries.length;
   const end = record([
@@ -132,10 +145,15 @@ export const uniqueNames = (names: string[]): string[] => {
       dot > 0 && byteLength(name.slice(dot)) <= MAX_EXTENSION_BYTES
         ? [name.slice(0, dot), name.slice(dot)]
         : [name, ""];
-    let candidate = fitted(stem, extension);
-    for (let n = 2; taken.has(candidate.toLowerCase()); n++) {
-      candidate = fitted(stem, ` (${n})${extension}`);
-    }
+    const numbered = (n: number) => fitted(stem, ` (${n})${extension}`);
+    const isFree = (candidate: string) => !taken.has(candidate.toLowerCase());
+    // Unter so vielen Nummern, wie Namen vergeben sind, und einer mehr ist immer eine frei.
+    const firstFree = () =>
+      Array.from({ length: taken.size }, (_, index) => index + 2).find((n) =>
+        isFree(numbered(n)),
+      ) ?? taken.size + 2;
+    const plain = fitted(stem, extension);
+    const candidate = isFree(plain) ? plain : numbered(firstFree());
     taken.add(candidate.toLowerCase());
     return candidate;
   });

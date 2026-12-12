@@ -11,13 +11,15 @@ export type MimeAttachment = { name: string; type: string; bytes: Uint8Array; ci
 
 const encoder = new TextEncoder();
 
-export const base64 = (bytes: Uint8Array): string => {
-  let binary = "";
-  for (let i = 0; i < bytes.length; i += 0x8000) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  }
-  return btoa(binary);
-};
+/** So viele Bytes nimmt ein Aufruf von String.fromCharCode, ohne den Stack zu sprengen. */
+const CHUNK = 0x8000;
+
+export const base64 = (bytes: Uint8Array): string =>
+  btoa(
+    Array.from({ length: Math.ceil(bytes.length / CHUNK) }, (_, index) =>
+      String.fromCharCode(...bytes.subarray(index * CHUNK, (index + 1) * CHUNK)),
+    ).join(""),
+  );
 
 const lines = (text: string) => (text.match(/.{1,76}/g) ?? []).join("\r\n");
 

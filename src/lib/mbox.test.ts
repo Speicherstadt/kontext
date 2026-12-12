@@ -157,6 +157,32 @@ describe("mboxEntry", () => {
   });
 });
 
+describe("mbox lines of bytes that are no text", () => {
+  // Bytes no code page maps (0x81, 0x8d, 0x8f, 0x90, 0x9d), NEL (0x85) and a CR alone, which
+  // end no line; then two real lines, one of which wants a ">".
+  const BODY = [0x81, 0x8d, 0x8f, 0x90, 0x9d, 0x85, ...encoder.encode("a\rFrom b\nFrom c\n"), 0xff];
+  const RAW = new Uint8Array([...encoder.encode("Subject: x\n\n"), ...BODY]);
+  const written = () =>
+    new Blob(
+      mboxEntry(RAW, { sender: "a@b.test", receivedAt: new Date(0), keywords: {} }) as BlobPart[],
+    );
+
+  it("writes them as they are, a line begins only after LF", async () => {
+    const out = new Uint8Array(await written().arrayBuffer());
+    const head = encoder.encode(
+      "From a@b.test Thu Jan  1 00:00:00 1970\nStatus: O\nSubject: x\n\n",
+    );
+    const body = [...BODY.slice(0, 15), 0x3e, ...BODY.slice(15), ...encoder.encode("\n\n")];
+    expect([...out]).toEqual([...head, ...body]);
+  });
+
+  it("reads them back byte for byte", async () => {
+    const found: number[][] = [];
+    for await (const mail of splitMbox(blobPieces(written(), 5))) found.push([...mail]);
+    expect(found).toEqual([[...encoder.encode("Status: O\n"), ...RAW, 0x0a]]);
+  });
+});
+
 describe("mboxEntry over flag headers the mail already carries", () => {
   const receivedAt = new Date("2026-11-05T09:04:00Z");
   const readBack = async (raw: string, keywords: Record<string, boolean>) => {
@@ -181,5 +207,25 @@ describe("mboxEntry over flag headers the mail already carries", () => {
     const { mail, flags } = await readBack(raw, { $seen: true, $answered: true });
     expect(flags).toEqual({ deleted: false, keywords: { $seen: true, $answered: true } });
     expect(mail).toBe("Status: RO\nX-Status: A\nSubject: B\n\nStatus: im Text bleibt\n");
+  });
+});
+
+describe("mboxEntry at the edges of the header", () => {
+  const receivedAt = new Date("2026-11-05T09:04:00Z");
+  const entry = (raw: string) =>
+    decoder.decode(
+      concatAll(mboxEntry(encoder.encode(raw), { sender: "", receivedAt, keywords: {} })),
+    );
+  const concatAll = (parts: Uint8Array[]) => Uint8Array.from(parts.flatMap((part) => [...part]));
+  // Ungelesen und nicht neu: die Status-Zeile, die mboxEntry selbst schreibt.
+  const FROM = "From MAILER-DAEMON Thu Nov  5 09:04:00 2026\nStatus: O\n";
+
+  it("has no header when the mail begins with a blank line: a Status line after it stays", () => {
+    expect(entry("\nStatus: RO\nText\n")).toBe(`${FROM}\nStatus: RO\nText\n\n`);
+  });
+
+  it("drops the lines that continue a flag field, after a tab as after a space", () => {
+    const raw = "X-Gmail-Labels: Posteingang,\n\tUnread\n Starred\nSubject: A\n\nText\n";
+    expect(entry(raw)).toBe(`${FROM}Subject: A\n\nText\n\n`);
   });
 });
