@@ -9,9 +9,10 @@
  * "true" and "false" become flags, and a quoted value is text (as the default writes "0", so
  * links from before keep working).
  *
- * The routes' schemas give every optional field `.catch(undefined)`: a value they cannot read (an
- * old bookmark, a typo, "true" where text belongs) counts as not set, and the page opens with its
- * default instead of the router's error page (src/routes/-search.test.ts).
+ * Die Schemas der Routen geben jedem optionalen Feld `.catch(undefined)`: Ein Wert, den sie nicht
+ * lesen können (altes Lesezeichen, Tippfehler, "true", wo Text hingehört), gilt als nicht gesetzt,
+ * und die Ansicht öffnet mit ihrem Standard statt der Fehlerseite des Routers
+ * (src/routes/-search.test.ts prüft das für jede Route).
  */
 
 type Search = Record<string, unknown>;
