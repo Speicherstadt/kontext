@@ -7,6 +7,7 @@
 import { chunk } from "@/lib/chunk";
 import { type MboxMail, mboxEntry } from "@/lib/mbox";
 import type { JmapClient } from "./client";
+import { queryPages } from "./query-pages";
 
 /** Ids per query, below Stalwart's maxQueryResults (5000, registry schema `Jmap`). */
 const QUERY_PAGE = 1000;
@@ -32,18 +33,16 @@ const mboxMailOf = (mail: ExportMail): MboxMail => ({
  * downloads run would skip a mail whenever one before it leaves the folder in the meantime.
  */
 const folderIds = async (client: JmapClient, accountId: string, mailboxId: string) => {
-  const ids: string[] = [];
-  for (let position = 0; ; position += QUERY_PAGE) {
-    const answer = await client.call<{ ids: string[] }>("Email/query", {
+  const pages = await queryPages(QUERY_PAGE, (position) =>
+    client.call<{ ids: string[] }>("Email/query", {
       accountId,
       filter: { inMailbox: mailboxId },
       sort: [{ property: "receivedAt", isAscending: true }],
       position,
       limit: QUERY_PAGE,
-    });
-    ids.push(...answer.ids);
-    if (answer.ids.length < QUERY_PAGE) return ids;
-  }
+    }),
+  );
+  return pages.flatMap((page) => page.ids);
 };
 
 export const exportMailbox = async (

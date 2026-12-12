@@ -14,7 +14,10 @@ import { m } from "@/paraglide/messages";
 const BARS = 36;
 const SPEEDS = [1, 1.5, 2];
 
-/** The voice message playing now, paused when another starts. */
+/**
+ * Zustand des Moduls über alle Sprachnachrichten: die gerade spielende, damit eine neue sie
+ * anhält und eine Aufnahme sie stoppen kann.
+ */
 let playing: HTMLAudioElement | null = null;
 
 /** Stops the voice message playing now, as a recording starts. */
@@ -80,6 +83,8 @@ const useFollowPosition = (
 ) =>
   useEffect(() => {
     if (paused) return;
+    // Lebt über die Bilder hinweg: jedes fordert das nächste an, das Aufräumen bricht das
+    // letzte ab.
     let frame = 0;
     const follow = () => {
       if (audio.current) setPosition(audio.current.currentTime);

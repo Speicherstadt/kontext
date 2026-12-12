@@ -11,7 +11,7 @@
 import type { AnswerLinks } from "@/lib/invitation-mail";
 import { invitationMessage } from "@/lib/invitation-mail";
 import { planInvitations, raisesSequence } from "@/lib/invitation-plan";
-import { type Participant, participantEmail } from "@/lib/jscalendar";
+import { type CalendarEvent, type Participant, participantEmail } from "@/lib/jscalendar";
 import { findRole } from "@/lib/mailboxes";
 import { createEvent, deleteEvent, getStoredEvent, updateEvent } from "./calendar";
 import type { JmapClient } from "./client";
@@ -91,6 +91,23 @@ const organizerAfter = (
 };
 
 /**
+ * Das gespeicherte Ereignis nach der Änderung. Nach einer wesentlichen Änderung zählt es SEQUENCE
+ * um eins hoch (RFC 5546 §2.1.4), speichert das ohne Nachrichten und gibt es so zurück.
+ */
+const storedAfter = async (
+  client: JmapClient,
+  accountId: string,
+  storedId: string,
+  before: CalendarEvent | null,
+): Promise<CalendarEvent | null> => {
+  const after = await getStoredEvent(client, accountId, storedId);
+  if (!before || !after || !raisesSequence(before, after)) return after;
+  const sequence = (before.sequence ?? 0) + 1;
+  await updateEvent(client, accountId, after.id, { sequence }, { sendSchedulingMessages: false });
+  return { ...after, sequence };
+};
+
+/**
  * Writes the change and sends what it calls for; the id of the event. A failed sending throws
  * after the event is saved, so the user hears of it.
  */
@@ -112,12 +129,7 @@ export const saveEvent = async (
   // A deleted date leaves the series; a deleted series or single event is gone.
   const storedId = before?.id ?? id;
   const goneWhole = change.kind === "destroy" && storedId === change.id;
-  let after = goneWhole ? null : await getStoredEvent(client, accountId, storedId);
-  if (before && after && raisesSequence(before, after)) {
-    const sequence = (before.sequence ?? 0) + 1;
-    await updateEvent(client, accountId, after.id, { sequence }, { sendSchedulingMessages: false });
-    after = { ...after, sequence };
-  }
+  const after = goneWhole ? null : await storedAfter(client, accountId, storedId, before);
   const planned = planInvitations({ before, after, mine: [sender.email], now: now() });
   if (!planned.length) return id;
 

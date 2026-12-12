@@ -6,6 +6,7 @@
 import { chunk } from "@/lib/chunk";
 import { type FileEvent, type ParsedEntry, prepareEvent } from "@/lib/ics-import";
 import { CAPABILITIES, type JmapClient, jmapError } from "./client";
+import { queryPages } from "./query-pages";
 
 const USING = [CAPABILITIES.core, CAPABILITIES.calendars, CAPABILITIES.calendarsParse];
 /** Below Stalwart's maxObjectsInGet and maxObjectsInSet. */
@@ -36,8 +37,7 @@ export const parseCalendarFile = async (
  * not per calendar (crates/jmap/src/calendar_event/mod.rs, `assert_is_unique_uid`).
  */
 export const accountUids = async (client: JmapClient, accountId: string): Promise<Set<string>> => {
-  const uids = new Set<string>();
-  for (let position = 0; ; position += PAGE) {
+  const pages = await queryPages(PAGE, async (position) => {
     const [query, get] = await client.request(
       [
         ["CalendarEvent/query", { accountId, position, limit: PAGE }, "q"],
@@ -53,11 +53,13 @@ export const accountUids = async (client: JmapClient, accountId: string): Promis
       ],
       USING,
     );
-    for (const event of (get![1].list ?? []) as { uid?: string }[]) {
-      if (event.uid) uids.add(event.uid);
-    }
-    if ((query![1].ids as string[]).length < PAGE) return uids;
-  }
+    const events = (get![1].list ?? []) as { uid?: string }[];
+    return {
+      ids: query![1].ids as string[],
+      uids: events.flatMap((event) => (event.uid ? [event.uid] : [])),
+    };
+  });
+  return new Set(pages.flatMap((page) => page.uids));
 };
 
 export type ImportOutcome = { imported: number; skipped: number; failed: string[] };

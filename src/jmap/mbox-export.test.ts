@@ -74,4 +74,9 @@ describe("exportMailbox", () => {
     expect(written).toContain("m100");
     expect(written).toHaveLength(150);
   });
+
+  it("reads the ids of a folder of more than 1000 mails, each once and oldest first", async () => {
+    const mbox = await exportMailbox(folderOf(1001), "a", "f");
+    expect(await subjects(mbox)).toEqual(Array.from({ length: 1001 }, (_, index) => `m${index}`));
+  });
 });
