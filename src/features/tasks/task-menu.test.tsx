@@ -170,6 +170,18 @@ describe("a task's menu", () => {
 
   // Wie in Zeile und Fenster: Eine Aufgabe, die mir eine Kollegin auf ihrem Board gab, ändere ich,
   // lösche sie aber nicht.
+  // Wie im Fenster: Lehnt der Server die Änderung ab, sagt eine Meldung es, statt dass das Menü
+  // still nichts tut.
+  it("says so when the server turns a change down", async () => {
+    update.mockRejectedValueOnce(new Error("Keine Rechte"));
+    openOn(task());
+    fireEvent.click(screen.getByRole("menuitem", { name: "Erledigt" }));
+
+    await waitFor(() =>
+      expect(shown).toHaveBeenCalledWith("Das hat nicht geklappt: Keine Rechte", "error"),
+    );
+  });
+
   it("leaves delete out on a colleague's board", () => {
     mine.value = false;
     expect(openOn(task())).toEqual(["Erledigt", "Status", "Priorität", "Fällig"]);
