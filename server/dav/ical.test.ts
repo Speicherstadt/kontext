@@ -204,4 +204,56 @@ describe("tasks as VTODO", () => {
       value: "mailto:j@w.test",
     });
   });
+
+  it("a line without a colon outside of quotes has no value", () => {
+    expect(parseLines('X-A;CN="b:c')[0]).toEqual({ name: "X-A", params: { CN: "b:c" }, value: "" });
+    expect(parseLines("x-b")[0]).toEqual({ name: "X-B", params: {}, value: "" });
+    expect(parseLines('X-C;A="1";B="2:3":4:"5')[0]).toEqual({
+      name: "X-C",
+      params: { A: "1", B: "2:3" },
+      value: '4:"5',
+    });
+  });
+
+  it("takes the first finished alarm and keeps an alarm's lines out of the task", () => {
+    const parsed = readVtodo(
+      todo([
+        "UID:x",
+        "SUMMARY:A",
+        "DUE:20261102T080000Z",
+        // Begonnen und nie beendet: das nächste BEGIN fängt neu an.
+        "BEGIN:VALARM",
+        "TRIGGER:-PT1H",
+        "BEGIN:VALARM",
+        "DESCRIPTION:Alarmtext",
+        "TRIGGER:-PT15M",
+        "END:VALARM",
+        "DESCRIPTION:Eigene Notiz",
+        "BEGIN:VALARM",
+        "TRIGGER:-PT5M",
+        "END:VALARM",
+        "END:VALARM",
+        "PRIORITY:1",
+      ]),
+    );
+    expect(parsed).toMatchObject({
+      notes: "Eigene Notiz",
+      remindAt: "2026-11-02T07:45:00.000Z",
+      priority: "high",
+    });
+  });
+
+  it("an alarm that never ends takes its lines with it and reminds of nothing", () => {
+    const parsed = readVtodo(
+      todo([
+        "UID:x",
+        "SUMMARY:A",
+        "DUE:20261102T080000Z",
+        "BEGIN:VALARM",
+        "TRIGGER:-PT1H",
+        "PRIORITY:1",
+      ]),
+    );
+    expect(parsed).toMatchObject({ remindAt: null, priority: null });
+  });
 });

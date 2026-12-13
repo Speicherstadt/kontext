@@ -90,4 +90,19 @@ describe("folderResolver", () => {
     expect(created).toEqual([{ id: "new-1", name: "Kunden", parentId: "inbox", role: null }]);
     expect(sub).toBe("new-1");
   });
+
+  it("creates a new parent once for two folders below it", async () => {
+    const { importer, created } = fakeImporter();
+    const resolve = folderResolver(importer, "acc", inboxOnly);
+
+    const first = await resolve({ role: null, path: ["Kunden", "Weber"] });
+    const second = await resolve({ role: null, path: ["Kunden", "Hoffmann"] });
+
+    expect(created).toEqual([
+      { id: "new-1", name: "Kunden", parentId: null, role: null },
+      { id: "new-2", name: "Weber", parentId: "new-1", role: null },
+      { id: "new-3", name: "Hoffmann", parentId: "new-1", role: null },
+    ]);
+    expect([first, second]).toEqual(["new-2", "new-3"]);
+  });
 });

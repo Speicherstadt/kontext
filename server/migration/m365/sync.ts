@@ -11,9 +11,11 @@
  * Read only: nothing changes at Microsoft.
  */
 
+import { foldInTurn } from "../../in-turn";
+import { addToBatch } from "../batch";
 import { outlookColor } from "../categories";
 import type { TargetFolder } from "../folders";
-import { type Importer, INLINE_LIMIT, type MailToImport } from "../importer";
+import type { Importer, MailToImport } from "../importer";
 import { addCards, addEvents } from "../pim";
 import { folderResolver } from "../resolve";
 import type { FolderState, SyncCounts } from "../syncs";
@@ -37,7 +39,6 @@ type GraphMessage = {
   "@removed"?: unknown;
 };
 
-const BATCH = 25;
 const MESSAGE_FIELDS = "internetMessageId,isRead,flag,categories,receivedDateTime";
 const EVENT_FIELDS =
   "iCalUId,subject,body,bodyPreview,start,end,isAllDay,showAs,location,recurrence,type";
@@ -114,43 +115,42 @@ const syncMails = async (run: M365Run, base: string) => {
   const colors = await categoryColors(graph, base);
   const known = await importer.knownMessageIds(accountId);
   const resolve = folderResolver(importer, accountId, await importer.folders(accountId));
+  const flush = async (batch: MailToImport[]) => {
+    if (!batch.length) return;
+    const outcome = await importer.importMails(accountId, batch);
+    counts.imported += outcome.imported;
+    counts.failed += batch.length - outcome.imported;
+    await save();
+  };
   for (const { id, target } of await foldersOf(graph, base)) {
     const start =
       state[id]?.deltaLink ?? `${base}/mailFolders/${id}/messages/delta?$select=${MESSAGE_FIELDS}`;
     const { items, deltaLink } = await graph.all<GraphMessage>(start, "odata.maxpagesize=100");
     const mailboxId = await resolve(target);
-    let batch: MailToImport[] = [];
-    let bytes = 0;
-    const flush = async () => {
-      if (!batch.length) return;
-      const outcome = await importer.importMails(accountId, batch);
-      counts.imported += outcome.imported;
-      counts.failed += batch.length - outcome.imported;
-      batch = [];
-      bytes = 0;
-      await save();
-    };
-    for (const message of items) {
-      if (message["@removed"]) continue;
-      const messageId = message.internetMessageId?.replace(/^<|>$/g, "") || null;
-      if (messageId && known.has(messageId)) continue;
-      const raw = await graph.mime(run.user, message.id);
-      if (messageId) known.set(messageId, "");
-      if (batch.length >= BATCH || bytes + raw.length > INLINE_LIMIT) await flush();
-      batch.push({
-        raw,
-        mailboxId,
-        keywords: toKeywords(message),
-        categories: (message.categories ?? []).map((name) => ({
-          name,
-          color: colors.get(name.toLowerCase()),
-        })),
-        receivedAt: message.receivedDateTime?.replace(/\.\d+Z$/, "Z") ?? null,
-      });
-      bytes += raw.length;
-      if (raw.length > INLINE_LIMIT) await flush();
-    }
-    await flush();
+    const left = await foldInTurn<GraphMessage, MailToImport[]>(
+      items,
+      [],
+      async (held, message) => {
+        if (message["@removed"]) return held;
+        const messageId = message.internetMessageId?.replace(/^<|>$/g, "") || null;
+        if (messageId && known.has(messageId)) return held;
+        const raw = await graph.mime(run.user, message.id);
+        if (messageId) known.set(messageId, "");
+        const { send, waiting } = addToBatch(held, {
+          raw,
+          mailboxId,
+          keywords: toKeywords(message),
+          categories: (message.categories ?? []).map((name) => ({
+            name,
+            color: colors.get(name.toLowerCase()),
+          })),
+          receivedAt: message.receivedDateTime?.replace(/\.\d+Z$/, "Z") ?? null,
+        });
+        for (const batch of send) await flush(batch);
+        return waiting;
+      },
+    );
+    await flush(left);
     if (deltaLink) state[id] = { deltaLink };
     await save();
   }

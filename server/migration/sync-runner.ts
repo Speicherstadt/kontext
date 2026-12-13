@@ -144,13 +144,13 @@ export const createSyncRunner = ({
   const settled = async (id: string, ms: number): Promise<boolean> => {
     const queued = pending.get(id);
     if (!queued) return true;
-    let timer: ReturnType<typeof setTimeout> | undefined;
     const late = new Promise<false>((resolve) => {
-      timer = setTimeout(() => resolve(false), ms);
+      const timer = setTimeout(() => resolve(false), ms);
+      // Ein Lauf scheitert nie (enqueue fängt ab); ist er vorbei, hat der Timer nichts mehr zu
+      // sagen.
+      void queued.then(() => clearTimeout(timer));
     });
-    const over = await Promise.race([queued.then(() => true as const), late]);
-    clearTimeout(timer);
-    return over;
+    return Promise.race([queued.then(() => true as const), late]);
   };
 
   /** Every minute: the active moves whose last run is older than 15 minutes. */

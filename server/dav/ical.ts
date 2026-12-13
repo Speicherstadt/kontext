@@ -17,6 +17,18 @@ import {
 
 export type Prop = { name: string; params: Record<string, string>; value: string };
 
+/**
+ * Wo der Wert beginnt: die Stelle des ersten Doppelpunkts außerhalb von Anführungszeichen, -1 ohne
+ * einen (RFC 5545 §3.2: ein Parameterwert in Anführungszeichen darf ":" enthalten). Stück für Stück
+ * statt mit einem einzigen Muster: eine Wiederholung über alle Parameter bricht bei sehr langen
+ * Zeilen an der Grenze der Regex-Maschine ab.
+ */
+const colonOf = (line: string): number => {
+  // Ein Stück in Anführungszeichen (auch ein offenes bis zum Zeilenende) oder ein Doppelpunkt.
+  for (const mark of line.matchAll(/"[^"]*"?|:/g)) if (mark[0] === ":") return mark.index;
+  return -1;
+};
+
 /** Lines unfolded (RFC 5545 §3.1), each split into name, parameters and value. */
 export const parseLines = (text: string): Prop[] =>
   text
@@ -25,16 +37,7 @@ export const parseLines = (text: string): Prop[] =>
     .split(/\r?\n/)
     .filter(Boolean)
     .map((line) => {
-      // The value begins after the first colon outside of quotes.
-      let quoted = false;
-      let colon = -1;
-      for (let i = 0; i < line.length; i++) {
-        if (line[i] === '"') quoted = !quoted;
-        else if (line[i] === ":" && !quoted) {
-          colon = i;
-          break;
-        }
-      }
+      const colon = colonOf(line);
       const head = colon < 0 ? line : line.slice(0, colon);
       const [name = "", ...rest] = head.split(";");
       const params = Object.fromEntries(
@@ -198,6 +201,24 @@ export type IncomingTodo = {
   priority: TaskPriority | null;
 };
 
+/**
+ * Die Eigenschaften der Aufgabe selbst und die ihrer ersten Erinnerung. BEGIN:VALARM und
+ * END:VALARM teilen die Zeilen in Abschnitte: einer nach einem BEGIN gehört zu einer Erinnerung,
+ * jeder andere zur Aufgabe. Eine Erinnerung zählt, wenn ihr END folgt; ein BEGIN, auf das ein
+ * weiteres BEGIN oder das Ende folgt, fällt samt seinen Zeilen weg.
+ */
+const splitAlarms = (todo: Prop[]): { own: Prop[]; alarm: Prop[] | undefined } => {
+  const marks = todo.flatMap((prop, index) =>
+    (prop.name === "BEGIN" || prop.name === "END") && prop.value.toUpperCase() === "VALARM"
+      ? [{ index, begins: prop.name === "BEGIN" }]
+      : [],
+  );
+  const stretch = (at: number) => todo.slice((marks[at]?.index ?? -1) + 1, marks[at + 1]?.index);
+  const own = [stretch(-1), ...marks.map((mark, at) => (mark.begins ? [] : stretch(at)))].flat();
+  const first = marks.findIndex((mark, at) => mark.begins && marks[at + 1]?.begins === false);
+  return { own, alarm: first < 0 ? undefined : stretch(first) };
+};
+
 export const readVtodo = (text: string): IncomingTodo | null => {
   const props = parseLines(text);
   const start = props.findIndex((p) => p.name === "BEGIN" && p.value.toUpperCase() === "VTODO");
@@ -205,23 +226,11 @@ export const readVtodo = (text: string): IncomingTodo | null => {
   const end = props.findIndex(
     (p, i) => i > start && p.name === "END" && p.value.toUpperCase() === "VTODO",
   );
-  const todo = props.slice(start + 1, end < 0 ? undefined : end);
-  // The properties of the task itself, not of an alarm inside it.
-  const own: Prop[] = [];
-  const alarms: Prop[][] = [];
-  let alarm: Prop[] | null = null;
-  for (const prop of todo) {
-    if (prop.name === "BEGIN" && prop.value.toUpperCase() === "VALARM") alarm = [];
-    else if (prop.name === "END" && prop.value.toUpperCase() === "VALARM") {
-      if (alarm) alarms.push(alarm);
-      alarm = null;
-    } else if (alarm) alarm.push(prop);
-    else own.push(prop);
-  }
+  const { own, alarm } = splitAlarms(props.slice(start + 1, end < 0 ? undefined : end));
   const get = (name: string) => own.find((prop) => prop.name === name);
   const status = get("STATUS")?.value.toUpperCase();
   const due = get("DUE") ? readDate(get("DUE")!) : null;
-  const trigger = alarms[0]?.find((prop) => prop.name === "TRIGGER");
+  const trigger = alarm?.find((prop) => prop.name === "TRIGGER");
   const remindAt = trigger ? triggerAt(trigger, due?.at ?? null) : null;
   return {
     uid: get("UID")?.value ?? "",

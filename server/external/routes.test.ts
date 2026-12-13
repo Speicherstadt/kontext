@@ -3,20 +3,46 @@ import { describe, expect, it, vi } from "vitest";
 import { createFailureLimit } from "../failures";
 import { createExternalRoutes, type ExternalDeps } from "./routes";
 
-// Every login is refused (the company's own Stalwart, a colleague's address, guessed passwords).
+/**
+ * Der Posteingang des einen Servers, der die Anmeldung annimmt, und ob seine Verbindung geschlossen
+ * wurde.
+ */
+const inbox = vi.hoisted(() => ({ uids: [3, 9] as number[] | null, closed: 0 }));
+
+// Jede andere Anmeldung wird abgelehnt (der eigene Stalwart der Firma, die Adresse einer
+// Kollegin, geratene Passwörter).
 vi.mock("../migration/imap-source", () => ({
-  openImap: vi.fn(async (endpoint: { host: string }) =>
-    endpoint.host.startsWith("10.")
+  openImap: vi.fn(async (endpoint: { host: string }) => {
+    if (endpoint.host === "imap.gut.test") {
+      const newUids = async () => {
+        if (!inbox.uids) throw new Error("INBOX fehlt");
+        return { uidValidity: "7", uids: inbox.uids };
+      };
+      const close = async () => {
+        inbox.closed += 1;
+      };
+      return { ok: true, value: { newUids, close } };
+    }
+    return endpoint.host.startsWith("10.")
       ? { ok: false, error: { reason: "outside", message: "Er liegt nicht im Internet." } }
-      : { ok: false, error: { reason: "login", message: "Anmeldung abgelehnt" } },
-  ),
+      : { ok: false, error: { reason: "login", message: "Anmeldung abgelehnt" } };
+  }),
 }));
 
 const setup = () => {
-  const smtp = { check: vi.fn() };
+  const smtp = { check: vi.fn(async () => ({ ok: true })) };
   const failures = createFailureLimit(3, 60_000);
+  const created: { state: unknown }[] = [];
   const app = createExternalRoutes({
-    store: { listFor: async () => [] },
+    store: {
+      listFor: async () => [],
+      create: async (account: { state: unknown }) => {
+        created.push(account);
+        return { ...account, id: `x${created.length}` };
+      },
+    },
+    fetcher: { enqueue: async () => undefined },
+    sealer: { seal: async (text: string) => text },
     infoOf: async () => ({
       sessionId: "s",
       name: "Jonas",
@@ -25,7 +51,7 @@ const setup = () => {
     smtp,
     failures,
   } as unknown as ExternalDeps);
-  const add = (imapHost: string, password = "geheim") =>
+  const add = (imapHost: string, password = "geheim", more: object = {}) =>
     app.request("/", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -35,9 +61,10 @@ const setup = () => {
         password,
         imapHost,
         smtpHost: imapHost,
+        ...more,
       }),
     });
-  return { add, smtp };
+  return { add, smtp, created };
 };
 
 describe("adding a mailbox of another provider", () => {
@@ -61,5 +88,38 @@ describe("guessing a password through the form", () => {
     expect(((await (await add("mail.firma.de", "d")).json()) as { error: string }).error).toContain(
       "Zu viele Fehlversuche",
     );
+  });
+});
+
+describe("a mailbox that takes the login", () => {
+  it("starts after the last mail that is in the inbox now, and closes the connection", async () => {
+    inbox.uids = [3, 9];
+    inbox.closed = 0;
+    const { add, created } = setup();
+    expect((await add("imap.gut.test")).status).toBe(201);
+    expect(created[0]!.state).toEqual({ uidValidity: "7", lastUid: 9 });
+    expect(inbox.closed).toBe(1);
+  });
+
+  it("starts at the beginning in an empty inbox, or when the old mail is wanted too", async () => {
+    inbox.uids = [];
+    const { add, created } = setup();
+    await add("imap.gut.test");
+    inbox.uids = [3, 9];
+    await add("imap.gut.test", "geheim", { email: "zwei@privat.test", importExisting: true });
+    expect(created.map((account) => account.state)).toEqual([
+      { uidValidity: "7", lastUid: 0 },
+      null,
+    ]);
+  });
+
+  it("closes the connection also when the inbox cannot be read", async () => {
+    inbox.uids = null;
+    inbox.closed = 0;
+    const { add, smtp, created } = setup();
+    expect((await add("imap.gut.test")).status).toBe(500);
+    expect(inbox.closed).toBe(1);
+    expect(smtp.check).not.toHaveBeenCalled();
+    expect(created).toEqual([]);
   });
 });
