@@ -158,19 +158,25 @@ const headerDomain = (value: string | undefined): string | undefined => {
 /**
  * Relaxed alignment (RFC 9989 §4.4.1, §4.4.2, früher RFC 7489 §3.1): beide Domains haben dieselbe
  * Organizational Domain. Stalwart findet sie für DMARC über den DNS Tree Walk (§4.10); ohne DNS
- * schätzt Kontext sie als registrierte Domain wie bei ähnlichen Domains und Links (`sameRegistered`): „bounce.firma.de“ richtet „news.firma.de“ aus, „andere.co.uk“ nicht
- * „firma.co.uk“, eine Endung („co.uk“, „github.io“) keinen Namen darunter.
+ * bestimmt Kontext sie über die Public Suffix List (`sameRegistered`, ICANN- und privater Teil):
+ * „bounce.firma.de“ richtet „news.firma.de“ aus, „andere.co.uk“ nicht „firma.co.uk“, „evil.waw.pl“
+ * nicht „firma.waw.pl“, eine Endung („co.uk“, „github.io“) keinen Namen darunter.
  */
 export const aligned = (a: string | undefined, b: string | undefined): boolean => {
   const [first, second] = [headerDomain(a), headerDomain(b)];
   return Boolean(first && second && sameRegistered(first, second));
 };
 
-/** The sender's domain is confirmed: DMARC passed, or SPF or DKIM passed for a domain aligned with it. */
+/**
+ * Die Absenderdomain ist bestätigt: DMARC hat bestanden, oder SPF bzw. DKIM hat für eine
+ * ausgerichtete Domain bestanden – aber nie bei `dmarc=fail` (ein fehlgeschlagenes DMARC hebt die
+ * eigene Bestätigung über SPF/DKIM auf).
+ */
 export const isConfirmed = (check: SenderCheck, fromDomain: string | undefined): boolean =>
-  check.dmarc?.result === "pass" ||
-  (check.dkim?.result === "pass" && aligned(check.dkim.domain, fromDomain)) ||
-  (check.spf?.result === "pass" && aligned(check.spf.domain, fromDomain));
+  check.dmarc?.result !== "fail" &&
+  (check.dmarc?.result === "pass" ||
+    (check.dkim?.result === "pass" && aligned(check.dkim.domain, fromDomain)) ||
+    (check.spf?.result === "pass" && aligned(check.spf.domain, fromDomain)));
 
 /**
  * Whether a mail may be taken as coming from its sender: confirmed for the sender's domain, or

@@ -530,3 +530,53 @@ describe("trusted domains (#448)", () => {
     expect(trustableDomain(passed("news.weber-shandwick.com"), sender, replyTo)).toBeUndefined();
   });
 });
+
+describe("Public Suffix List und dmarc=fail-Veto (Sicherheitsreview #519)", () => {
+  const header = (dmarc: string, fromDomain: string, mailfrom: string) =>
+    `mx.weber.test; spf=pass (mx.weber.test: domain of a@${mailfrom} designates 203.0.113.7 as permitted sender) smtp.mailfrom=a@${mailfrom}; dmarc=${dmarc} header.from=${fromDomain} policy.dmarc=none`;
+
+  // Aus der Public Suffix List: uk.com, eu.org, duckdns.org, dedyn.io (privater Teil), asso.fr, waw.pl (ICANN-Teil).
+  const siblings = [
+    ["zahlung.uk.com", "lieferant.uk.com"],
+    ["evil.asso.fr", "verein.asso.fr"],
+    ["evil.waw.pl", "firma.waw.pl"],
+    ["evil.eu.org", "bank.eu.org"],
+    ["evil.duckdns.org", "bank.duckdns.org"],
+    ["evil.dedyn.io", "bank.dedyn.io"],
+  ] as const;
+
+  it.each(siblings)("%s bestätigt %s nicht, wenn DMARC fehlschlug", (mine, theirs) => {
+    const failedDmarc = header("fail (policy not aligned)", theirs, mine);
+    expect(fromSender(`chef@${theirs}`, [failedDmarc])).toBe(false);
+  });
+
+  it.each(siblings)("%s bestätigt %s nicht ohne DMARC-Record", (mine, theirs) => {
+    expect(fromSender(`chef@${theirs}`, [header("none", theirs, mine)])).toBe(false);
+  });
+
+  it.each(siblings)("Reply-To unter %s warnt bei Absender unter %s", (mine, theirs) => {
+    const warnings = senderWarnings({
+      check: parseSenderCheck([header("pass", theirs, theirs)]),
+      from: { name: null, email: `rechnung@${theirs}` },
+      replyTo: [{ name: null, email: `rechnung@${mine}` }],
+      ownDomains: [],
+      shielded: [],
+      colleagues: [],
+      companyDomains: [],
+    });
+    expect(warnings).toEqual([
+      { kind: "replyTo", replyTo: `rechnung@${mine}`, from: `rechnung@${theirs}` },
+    ]);
+  });
+
+  it("dmarc=fail hebt auch bei Geschwister-Subdomains derselben Firma die Bestätigung auf", () => {
+    expect(
+      fromSender("news@news.firma.de", [header("fail", "news.firma.de", "bounce.firma.de")]),
+    ).toBe(false);
+  });
+
+  it("beachtet PSL-Ausnahmen (!www.ck unter *.ck)", () => {
+    expect(aligned("mail.www.ck", "www.ck")).toBe(true);
+    expect(aligned("evil.ck", "other.ck")).toBe(false);
+  });
+});
