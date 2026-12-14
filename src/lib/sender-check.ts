@@ -107,7 +107,10 @@ const parseResinfo = ([head, ...props]: string[]) => {
 
 /**
  * Reads the topmost Authentication-Results header (JMAP `header:…:asText:all` lists them top
- * first). For SPF the check of the envelope sender counts, not the one of the HELO name.
+ * first). SPF zählt nur für die MAIL-FROM-Identität (`smtp.mailfrom`), wie bei DMARC (RFC 9989
+ * §4.4.2, schon RFC 7489): Den HELO-Namen wählt der Client frei, ein Ergebnis nur für ihn
+ * (`smtp.helo`) fällt weg. Bei leerem MAIL FROM prüft Stalwart postmaster@<HELO>, schreibt aber
+ * `smtp.mailfrom=<>` (mail-auth src/auth_results.rs `set_spf_result`); das ist keine Domain.
  */
 export const parseSenderCheck = (headers: string[] | null | undefined): SenderCheck | undefined => {
   const top = headers?.[0];
@@ -115,11 +118,8 @@ export const parseSenderCheck = (headers: string[] | null | undefined): SenderCh
   const [, ...resinfos] = splitResinfo(top);
   const check: SenderCheck = {};
   for (const { method, result, properties } of resinfos.map(parseResinfo)) {
-    if (method === "spf" && (properties["smtp.mailfrom"] || !check.spf))
-      check.spf = {
-        result,
-        domain: domainOf(properties["smtp.mailfrom"] ?? properties["smtp.helo"]),
-      };
+    if (method === "spf" && properties["smtp.mailfrom"])
+      check.spf = { result, domain: domainOf(properties["smtp.mailfrom"]) };
     else if (method === "dkim" && (!check.dkim || result === "pass"))
       check.dkim = { result, domain: domainOf(properties["header.d"] ?? properties["header.i"]) };
     else if (method === "dmarc")

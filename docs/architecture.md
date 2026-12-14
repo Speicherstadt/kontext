@@ -351,6 +351,12 @@ The rules are in `src/lib/sender-check.ts`:
 | “Sender not verified”                             | DMARC failed, or SPF hard-failed without a valid DKIM signature                                        |
 | “Replies go to …”                                 | `Reply-To` is under a different registered domain than the sender – a pattern in invoice fraud         |
 
+A sender is verified (`isConfirmed`) when DMARC passed, or SPF or DKIM passed for a domain with the same registered
+domain as the sender's, and never when DMARC failed. As in DMARC (RFC 9989 §4.4.2), SPF counts only for the MAIL FROM
+identity (`smtp.mailfrom`): a result for the HELO name alone (`smtp.helo`) is ignored, because the client chooses that
+name freely. For an empty MAIL FROM (a bounce) Stalwart checks `postmaster@<HELO>` but writes `smtp.mailfrom=<>`
+(mail-auth, `src/auth_results.rs`), which names no domain; only Stalwart's DMARC result can verify such a mail.
+
 Lookalike domains (`src/lib/lookalike.ts`) are checked against the domains of the accounts in the JMAP session and,
 from `/api/company/external-hint`, the company's own and partner domains, whether the hint “External” is on or not.
 A domain that is one of them, lies below one or has the same registered name with ending (`shop.firma.de` for
