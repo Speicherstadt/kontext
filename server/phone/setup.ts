@@ -2,7 +2,6 @@
  * Telephony wired into the server: its store, the service, the routes for people and boxes, and
  * the Firmenverwaltung's part. Only with LiveKit (the calls run in its rooms through LiveKit SIP).
  */
-import { createBunWebSocket } from "hono/bun";
 import type { RoomEvent } from "../calls/calls";
 import type { LiveKitConfig } from "../calls/livekit";
 import type { Publisher, Viewer } from "../chat/chat";
@@ -13,6 +12,7 @@ import { type PhoneEvent, type phoneNotice, roomOfPhoneRoom } from "../model/pho
 import { createPhoneAdminRoutes } from "./admin-routes";
 import { createPhoneSoundRoutes } from "./admin-sounds";
 import { createBoxFileRoutes } from "./box-routes";
+import { upgradeWebSocket, websocket } from "./bun-ws";
 import { createFaxes } from "./fax";
 import { createPhoneFiles } from "./files";
 import { ensureSipRouting } from "./livekit-sip";
@@ -41,8 +41,6 @@ export type PhoneSetup = {
 };
 
 /** Bun's WebSocket for the boxes; Bun.serve needs `websocket` (server/main.ts). */
-const { websocket, upgradeWebSocket } = createBunWebSocket();
-
 export { websocket };
 
 export const createPhone = (setup: PhoneSetup) => {
