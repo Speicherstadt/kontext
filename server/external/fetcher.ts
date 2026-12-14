@@ -5,14 +5,25 @@
  * read, moved or deleted in Kontext stays in Kontext, the provider keeps its copy untouched.
  */
 import type { Sealer } from "../crypto";
-import { syncFolder } from "../migration/folder-sync";
+import { draftAwareKey, syncFolder } from "../migration/folder-sync";
 import { type MailHead, openImap } from "../migration/imap-source";
 import type { Importer } from "../migration/importer";
 import type { FolderState } from "../migration/syncs";
+import { uploadQuotaNotice } from "../migration/upload-quota";
 import type { ExternalAccount, ExternalStore } from "./store";
 
 export const FETCH_EVERY_MS = 2 * 60 * 1000;
 const INBOX = "INBOX";
+
+export const QUOTA_NOTICE = uploadQuotaNotice(
+  `Kontext versucht es alle ${FETCH_EVERY_MS / 60_000} Minuten erneut und holt den Rest dann von selbst ab.`,
+);
+
+const RUN_NOTICE = {
+  "login-failed":
+    "Die Anmeldung wurde abgelehnt. Wurde das (App-)Passwort geändert? Bitte neu eintragen.",
+  quota: QUOTA_NOTICE,
+};
 
 export type FetcherDeps = {
   store: ExternalStore;
@@ -73,8 +84,11 @@ export const createFetcher = ({
     return id;
   };
 
-  /** One run; null, or "login-failed" when the provider refused the password. */
-  const fetchOne = async (account: ExternalAccount): Promise<string | null> => {
+  /**
+   * Ein Lauf: "login-failed", wenn der Anbieter das Passwort abgelehnt hat, "quota", wenn er an
+   * Stalwarts Upload-Grenze angehalten hat (der Rest folgt in den nächsten Läufen).
+   */
+  const fetchOne = async (account: ExternalAccount): Promise<"login-failed" | "quota" | null> => {
     const opened = await openImap(
       { host: account.imapHost, port: account.imapPort },
       { user: account.login, password: await sealer.open(account.secret) },
@@ -92,9 +106,11 @@ export const createFetcher = ({
       const incremental = previous?.uidValidity === peek.uidValidity;
       const heads = incremental ? await source.heads(INBOX, peek.uids) : [];
       const since = checkSince(previous, peek.uidValidity, heads, new Date(now()));
-      const known = await importer.knownMessageIds(account.accountId, since ?? undefined);
+      // Entwürfe getrennt: Eine gesendete Mail, deren Entwurf schon im Konto liegt, ist eine eigene
+      // Mail. Nur hier, beim Umzug bleibt der Abgleich, wie er ist (Beschluss in #484).
+      const known = await importer.knownMessageIds(account.accountId, since ?? undefined, true);
       const counts = { ...account.counts };
-      const state = await syncFolder({
+      const synced = await syncFolder({
         importer,
         source,
         accountId: account.accountId,
@@ -104,9 +120,10 @@ export const createFetcher = ({
         counts,
         previous,
         save: (state) => store.update(account.id, { state, counts }),
+        keyOf: draftAwareKey,
       });
-      await store.update(account.id, { state, counts });
-      return null;
+      await store.update(account.id, { state: synced.state, counts });
+      return synced.stopped ? "quota" : null;
     } finally {
       await source.close();
     }
@@ -117,13 +134,11 @@ export const createFetcher = ({
     if (account?.status !== "active") return;
     await store.update(id, { status: "running", lastError: null });
     try {
-      const failed = await fetchOne(account);
+      const result = await fetchOne(account);
       await store.update(id, {
-        status: failed ? "login-failed" : "active",
+        status: result === "login-failed" ? "login-failed" : "active",
         lastRunAt: new Date(now()),
-        lastError: failed
-          ? "Die Anmeldung wurde abgelehnt. Wurde das (App-)Passwort geändert? Bitte neu eintragen."
-          : null,
+        lastError: result ? RUN_NOTICE[result] : null,
       });
     } catch (error) {
       await store.update(id, {

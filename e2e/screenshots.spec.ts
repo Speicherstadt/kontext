@@ -997,8 +997,11 @@ test.describe("Screenshots @screenshots", () => {
     } finally {
       // The test authority stays in SMIME_ROOTS only, not in the company's list.
       if (await remove.count()) {
-        page.once("dialog", (dialog) => void dialog.accept());
         await remove.click();
+        await page
+          .getByRole("alertdialog")
+          .getByRole("button", { name: en("common_remove"), exact: true })
+          .click();
         await expect(remove).toHaveCount(0);
       }
     }
