@@ -33,7 +33,9 @@ const contextOf = (ws: BunSocket): WSContext<BunSocket> =>
       ws.send(source, options?.compress);
     },
     raw: ws,
-    readyState: ws.readyState as WSReadyState,
+    get readyState() {
+      return ws.readyState as WSReadyState;
+    },
     url: ws.data.url,
     protocol: ws.data.protocol,
     close: (code, reason) => {
@@ -82,7 +84,10 @@ export const websocket: WebSocketHandler<SocketData> = {
   message(ws, message) {
     const onMessage = ws.data.events.onMessage;
     if (!onMessage) return;
-    const data = typeof message === "string" ? message : message.buffer;
+    const data =
+      typeof message === "string"
+        ? message
+        : message.buffer.slice(message.byteOffset, message.byteOffset + message.byteLength);
     runHandler(ws, () => onMessage(createWSMessageEvent(data), contextOf(ws)));
   },
 };
