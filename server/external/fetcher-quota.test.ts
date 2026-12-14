@@ -80,14 +80,14 @@ describe("fetching at Stalwart's upload quota", () => {
     expect(account.status).toBe("active");
     expect(account.lastError).toBe(QUOTA_NOTICE);
     expect(QUOTA_NOTICE).toContain("alle 2 Minuten");
-    expect(account.state).toEqual({ uidValidity: "1", lastUid: 1 });
+    expect(account.state).toEqual({ INBOX: { uidValidity: "1", lastUid: 1 } });
     expect(account.counts).toMatchObject({ imported: 1, failed: 0 });
 
     room = Infinity; // the blobs expired
     await fetcher.enqueue("x");
     expect(imported).toEqual(["mail 1", "mail 2", "mail 3"]);
     expect(account.lastError).toBeNull();
-    expect(account.state).toEqual({ uidValidity: "1", lastUid: 3 });
+    expect(account.state).toEqual({ INBOX: { uidValidity: "1", lastUid: 3 } });
     expect(account.counts).toMatchObject({ imported: 3, failed: 0 });
   });
 });

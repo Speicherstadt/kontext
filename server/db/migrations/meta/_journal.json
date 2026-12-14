@@ -330,6 +330,13 @@
       "when": 1796767486274,
       "tag": "0046_trusted_domains",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "6",
+      "when": 1797231291590,
+      "tag": "0047_external_all_folders",
+      "breakpoints": true
     }
   ]
 }

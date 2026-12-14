@@ -105,7 +105,7 @@ const incomingProblem = (error: OpenFailure): Checked => ({
  */
 const statesNow = async (source: ImapSource, allFolders: boolean): Promise<FolderStates> => {
   const listed = allFolders ? await source.folders() : [];
-  let states: FolderStates = {};
+  const entries: [string, FolderStates[string]][] = [];
   // The target does not change which folders are fetched, only where they land.
   for (const { path } of fetchedFolders(listed, allFolders, "inbox")) {
     // Without the inbox nothing works: that one still stops the connecting.
@@ -113,14 +113,26 @@ const statesNow = async (source: ImapSource, allFolders: boolean): Promise<Folde
       if (path === INBOX) throw error;
       return null;
     });
-    // A computed key, so that a folder called "__proto__" is a key like any other.
-    if (now)
-      states = {
-        ...states,
-        [path]: { uidValidity: now.uidValidity, lastUid: now.uids.at(-1) ?? 0 },
-      };
+    if (now) entries.push([path, { uidValidity: now.uidValidity, lastUid: now.uids.at(-1) ?? 0 }]);
   }
-  return states;
+  // Object.fromEntries definiert jeden Schlüssel (auch "__proto__") als normale eigene Eigenschaft.
+  return Object.fromEntries(entries);
+};
+
+const readStates = async (
+  source: ImapSource,
+  allFolders: boolean,
+): Promise<{ ok: true; states: FolderStates } | { ok: false; problem: string }> => {
+  try {
+    return { ok: true, states: await statesNow(source, allFolders) };
+  } catch (error) {
+    return {
+      ok: false,
+      problem: `Der Posteingang lässt sich nicht öffnen: ${imapErrorText(error)}.`,
+    };
+  } finally {
+    await source.close();
+  }
 };
 
 export const createExternalRoutes = ({
@@ -165,14 +177,8 @@ export const createExternalRoutes = ({
     // or anything else inside.
     const opened = await openImap(servers.imap, { user: login, password }, allowPlain);
     if (!opened.ok) return incomingProblem(opened.error);
-    let states: FolderStates;
-    try {
-      states = await statesNow(opened.value, allFolders);
-    } catch (error) {
-      return { problem: `Der Posteingang lässt sich nicht öffnen: ${imapErrorText(error)}.` };
-    } finally {
-      await opened.value.close();
-    }
+    const read = await readStates(opened.value, allFolders);
+    if (!read.ok) return { problem: read.problem };
     const sending = await smtp.check(servers.smtp, { user: login, password });
     if (!sending.ok) {
       return {
@@ -185,7 +191,7 @@ export const createExternalRoutes = ({
               : `Der Postausgangsserver antwortet nicht (${sending.error.message}).`,
       };
     }
-    return { problem: null, states };
+    return { problem: null, states: read.states };
   };
 
   const app = new Hono();

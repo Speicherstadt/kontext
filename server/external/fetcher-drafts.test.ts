@@ -139,6 +139,7 @@ const fetchInbox = async (emails: StoredEmail[], state: ExternalAccount["state"]
     email: "anna@gmail.test",
     status: "active",
     target: "inbox",
+    allFolders: false,
     folderId: null,
     state,
     counts: { imported: 0, added: 0, failed: 0 },
@@ -177,7 +178,7 @@ describe("fetching another mailbox with drafts around", () => {
     const emails = [draft("e1", "brief@x")];
     provider.inbox = [{ uid: 5, messageId: "brief@x", flags: [] }];
 
-    const account = await fetchInbox(emails, { uidValidity: "1", lastUid: 4 });
+    const account = await fetchInbox(emails, { INBOX: { uidValidity: "1", lastUid: 4 } });
 
     expect(account.lastError).toBeNull();
     expect(emails).toEqual([
@@ -193,7 +194,7 @@ describe("fetching another mailbox with drafts around", () => {
     const emails = [draft("e1", "notiz@x")];
     provider.inbox = [{ uid: 1, messageId: "notiz@x", flags: ["\\Draft"] }];
 
-    const account = await fetchInbox(emails, { uidValidity: "0", lastUid: 9 });
+    const account = await fetchInbox(emails, { INBOX: { uidValidity: "0", lastUid: 9 } });
 
     expect(account.lastError).toBeNull();
     expect(emails).toHaveLength(1);
@@ -210,7 +211,7 @@ describe("fetching another mailbox with drafts around", () => {
       { uid: 201, messageId: "angebot@x", flags: [] },
     ];
 
-    const account = await fetchInbox(emails, null);
+    const account = await fetchInbox(emails, {});
 
     expect(account.lastError).toBeNull();
     expect(account.counts).toMatchObject({ imported: 201, added: 0 });
