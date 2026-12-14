@@ -17,6 +17,35 @@ export type Login = { user: string; password: string };
 export const MAX_MAIL_BYTES = 50 * 1024 * 1024;
 
 /**
+ * UIDs als IMAP-Sequenzmenge (RFC 9051 §9, `sequence-set`), lückenlose Folgen als Bereich:
+ * „2:5000,5003“ statt jeder Zahl. Server begrenzen die Länge einer Befehlszeile (Dovecot: „Too
+ * long argument“), und die UIDs eines großen ersten Laufs gehen in die Tausende.
+ */
+export const uidSet = (uids: number[]): string =>
+  [...new Set(uids)]
+    .sort((a, b) => a - b)
+    .reduce<[number, number][]>((runs, uid) => {
+      const last = runs.at(-1);
+      if (last && uid === last[1] + 1) last[1] = uid;
+      else runs.push([uid, uid]);
+      return runs;
+    }, [])
+    .map(([from, to]) => (from === to ? String(from) : `${from}:${to}`))
+    .join(",");
+
+/**
+ * Höchstens so viele UIDs je FETCH, damit auch eine Menge mit vielen Lücken eine kurze Zeile bleibt:
+ * RFC 7162 §4 rät Clients, Befehlszeilen auf etwa 8192 Oktette zu begrenzen; 500 zehnstellige UIDs
+ * ohne Folge sind mit Kommas rund 5500.
+ */
+const FETCH_CHUNK = 500;
+
+const chunksOf = (uids: number[]): number[][] =>
+  Array.from({ length: Math.ceil(uids.length / FETCH_CHUNK) }, (_, i) =>
+    uids.slice(i * FETCH_CHUNK, (i + 1) * FETCH_CHUNK),
+  );
+
+/**
  * Why a connection failed: the login (wrong or revoked app password), the server, or a server
  * that is not on the internet.
  */
@@ -71,7 +100,8 @@ export const openImap = async (
   return { ok: true, value: sourceOf(client) };
 };
 
-const sourceOf = (client: ImapFlow) => {
+/** Liest aus einem geöffneten Postfach (exportiert für die Tests). */
+export const sourceOf = (client: ImapFlow) => {
   const folders = async (): Promise<ImapFolder[]> =>
     (await client.list()).map((box) => ({
       path: box.path,
@@ -100,20 +130,24 @@ const sourceOf = (client: ImapFlow) => {
     const lock = await client.getMailboxLock(path, { readOnly: true });
     try {
       const result: MailHead[] = [];
-      for await (const message of client.fetch(
-        uids.join(","),
-        { uid: true, flags: true, internalDate: true, size: true, envelope: true },
-        { uid: true },
-      )) {
-        result.push({
-          uid: message.uid,
-          messageId: message.envelope?.messageId?.replace(/^<|>$/g, "") || null,
-          flags: message.flags ?? new Set(),
-          internalDate: message.internalDate ? new Date(message.internalDate) : null,
-          size: message.size ?? 0,
-        });
+      for (const chunk of chunksOf([...uids].sort((a, b) => a - b))) {
+        for await (const message of client.fetch(
+          uidSet(chunk),
+          { uid: true, flags: true, internalDate: true, size: true, envelope: true },
+          { uid: true },
+        )) {
+          result.push({
+            uid: message.uid,
+            messageId: message.envelope?.messageId?.replace(/^<|>$/g, "") || null,
+            flags: message.flags ?? new Set(),
+            internalDate: message.internalDate ? new Date(message.internalDate) : null,
+            size: message.size ?? 0,
+          });
+        }
       }
-      return result;
+      // Ein Server beantwortet einen Bereich in eigener Reihenfolge; die Aufrufer zählen auf
+      // aufsteigende UIDs (folder-sync.ts: der Stand endet vor der ersten nicht übernommenen Mail).
+      return result.sort((a, b) => a.uid - b.uid);
     } finally {
       lock.release();
     }
@@ -124,7 +158,7 @@ const sourceOf = (client: ImapFlow) => {
     try {
       const result = new Map<number, Uint8Array>();
       for await (const message of client.fetch(
-        uids.join(","),
+        uidSet(uids),
         { uid: true, source: { maxLength: MAX_MAIL_BYTES + 1 } },
         { uid: true },
       )) {

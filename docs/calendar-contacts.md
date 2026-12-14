@@ -147,6 +147,12 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
   together with mailbox and contacts at once: [Deputy](mail.md#abwesenheit-und-signaturen).
 - **Show and hide calendars** with the checkmark in the sidebar: applies on all devices, also
   for colleagues' calendars; for the others the calendar stays as it is.
+- **Right-click on a calendar** in the sidebar opens its menu, also with the context-menu key or
+  Shift+F10 on its checkmark: *Show*, then what *Manage calendars* offers for it – *Name and
+  color*, *Share* and *Delete calendar* for your own (not for the default calendar), *Reminder*
+  where you may edit, *Export as .ics* for every calendar. On *Tasks due* and *Birthdays* the menu
+  only has *Show*. Shift+right-click shows the browser's own menu. Narrow windows and the phone
+  have no sidebar; there the calendars are in *Manage calendars*.
 - **Suggest locations:** In the “Location” field Kontext suggests addresses and businesses from three letters on
   (from OpenStreetMap), for example “Bäckerei Müller, Hauptstraße 5, 79098 Freiburg”; free text like
   “Besprechungsraum 2” (meeting room 2) still works. What you type there is sent by the Kontext server to the
@@ -159,7 +165,8 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
   account as soon as someone from the company is there. See [Team chat and video calls](chat.md#videocalls-und-besprechungen).
 - **Tasks in the calendar:** your own open tasks on the day they are due. In week and
   day, tasks with a time are at that time in the grid; tasks without a time and
-  overdue ones (on today) are with the all-day events.
+  overdue ones (on today) are with the all-day events. A right-click on a task opens its
+  menu, as in the tasks ([Right-click on a task](tasks.md#rechtsklick-auf-eine-aufgabe)).
 - **Birthdays:** The birthdays from the contacts (from all address books you can see)
   appear as all-day events in the calendar, with the age if the year of birth is known
   (“Petra Keller (52)”), otherwise only with the name. A click opens the contact. Anyone born on 29 February
@@ -185,7 +192,8 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
 ## Contacts { #kontakte }
 
 - **The customer at a glance:** the latest mails with them (also from info@), the next
-  events, open tasks (linked to them or to a mail with them, from any mailbox),
+  events, open tasks (linked to them or to a mail with them, from any mailbox; a right-click
+  opens the [task's menu](tasks.md#rechtsklick-auf-eine-aufgabe)),
   linked documents, recent calls and “Call” through [telephony](telephony.md#was-man-damit-tut).
 - **Create and edit**, also “Save as contact” right next to a mail: several
   numbers with their type (Mobile, Work, Home, Fax) and several mail addresses (“+ Number”,

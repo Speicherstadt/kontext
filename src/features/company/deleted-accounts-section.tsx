@@ -12,6 +12,7 @@ import {
 import { useCompanyChange } from "@/company-core/queries";
 import { SettingsCard } from "@/components/settings-card";
 import { Button } from "@/components/ui/button";
+import { useHint } from "@/components/ui/field";
 import { Input, Label } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { m } from "@/paraglide/messages";
@@ -40,6 +41,7 @@ const RetentionForm = ({ days }: { days: number }) => {
   const [chosen, setChosen] = useState(String(days));
   const value = Number(chosen);
   const valid = Number.isInteger(value) && value >= 0 && value <= 3650;
+  const retention = useHint(m.company_deleted_retention_hint());
 
   const submit = async () => {
     try {
@@ -62,6 +64,7 @@ const RetentionForm = ({ days }: { days: number }) => {
             max={3650}
             value={chosen}
             onChange={(event) => setChosen(event.target.value)}
+            aria-describedby={retention.describedBy}
           />
         </Label>
         <Button
@@ -72,7 +75,7 @@ const RetentionForm = ({ days }: { days: number }) => {
           {m.company_save()}
         </Button>
       </div>
-      <p className="m-0 text-[12px] text-muted">{m.company_deleted_retention_hint()}</p>
+      {retention.hint}
     </div>
   );
 };

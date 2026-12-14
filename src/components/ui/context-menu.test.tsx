@@ -208,6 +208,40 @@ describe("ContextMenu", () => {
     await waitFor(() => expect(document.activeElement).toBe(toggle));
   });
 
+  // Ein Kalender in der Seitenleiste ist nur seine Box: Shift+F10 auf ihr öffnet sein Menü.
+  it("opens on a checkbox, where nothing is typed, and gives the focus back to it", async () => {
+    render(
+      <ContextMenu label="Baustellen" menu={<MenuItem>Teilen</MenuItem>}>
+        <label>
+          <input type="checkbox" aria-label="Baustellen anzeigen" />
+          Baustellen
+        </label>
+      </ContextMenu>,
+    );
+    const box = screen.getByRole("checkbox", { name: "Baustellen anzeigen" });
+    box.focus();
+
+    expect(fireEvent.contextMenu(box, { clientX: 20, clientY: 20, button: -1 })).toBe(false);
+    fireEvent.keyDown(screen.getByRole("menu", { name: "Baustellen" }), { key: "Escape" });
+    await waitFor(() => expect(document.activeElement).toBe(box));
+  });
+
+  it("opens on a radio button too, but leaves a text field beside it to the browser", () => {
+    render(
+      <ContextMenu label="Erinnerung" menu={<MenuItem>Zurücksetzen</MenuItem>}>
+        <fieldset>
+          <input type="radio" name="vorlauf" aria-label="15 Minuten vorher" />
+          <input type="text" aria-label="Eigene Zeit" />
+        </fieldset>
+      </ContextMenu>,
+    );
+
+    expect(fireEvent.contextMenu(screen.getByLabelText("Eigene Zeit"))).toBe(true);
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(fireEvent.contextMenu(screen.getByLabelText("15 Minuten vorher"))).toBe(false);
+    expect(screen.getByRole("menu", { name: "Erinnerung" })).toBeTruthy();
+  });
+
   it("leaves a right-click in a dialog the element opened to the browser", () => {
     render(
       <ContextMenu label="Angebot Heizung" menu={<MenuItem>Umbenennen</MenuItem>}>

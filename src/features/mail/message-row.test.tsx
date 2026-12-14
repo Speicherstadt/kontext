@@ -100,6 +100,7 @@ const Row = ({
   showRecipient = false,
   selected = false,
   photoOf = () => undefined,
+  menu = null,
 }: {
   email: EmailSummary;
   group?: Group;
@@ -108,6 +109,7 @@ const Row = ({
   showRecipient?: boolean;
   selected?: boolean;
   photoOf?: (person: PhotoKey) => string | undefined;
+  menu?: ReactNode;
 }) => {
   // Wired as list-frame.tsx wires it.
   const swipe = useSwipeAction("inbox");
@@ -124,7 +126,7 @@ const Row = ({
       group={group}
       photoOf={photoOf}
       onSwipe={onSwipe ?? ((action) => swipe("a1", email, action, group))}
-      menu={null}
+      menu={menu}
     />
   );
 };
@@ -348,5 +350,22 @@ describe("MessageRow's picture", () => {
     );
     expect(picture(container)).toBeNull();
     expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(true);
+  });
+});
+
+describe("MessageRow's box to pick it (#390)", () => {
+  // Die Box liegt neben dem Menü der Zeile, nicht darin: Klick wählt aus, Rechtsklick bleibt beim Browser.
+  it("picks with a click and leaves the right-click to the browser, while the line opens its menu", () => {
+    const onPick = vi.fn();
+    render(<Row email={mail()} onPick={onPick} menu={<span>Eintrag</span>} />);
+
+    fireEvent.click(screen.getByRole("checkbox"));
+    expect(onPick).toHaveBeenCalledOnce();
+
+    expect(fireEvent.contextMenu(screen.getByRole("checkbox"))).toBe(true);
+    expect(screen.queryByRole("menu")).toBeNull();
+
+    expect(fireEvent.contextMenu(line())).toBe(false);
+    expect(screen.getByRole("menu")).toBeTruthy();
   });
 });

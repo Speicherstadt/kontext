@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ConfirmProvider } from "@/components/ui/confirm";
 import type { EncryptionAtRest } from "@/jmap/encryption-at-rest";
 import { OwnKeyCard } from "./own-key-card";
 
@@ -35,18 +36,24 @@ vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ show }) }));
 const renderCard = () =>
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <OwnKeyCard />
+      <ConfirmProvider>
+        <OwnKeyCard />
+      </ConfirmProvider>
     </QueryClientProvider>,
   );
 
-const deleteKey = () => fireEvent.click(screen.getByRole("button", { name: "Schlüssel löschen" }));
+/** „Schlüssel löschen“ at the card, then the same in the question that follows. */
+const deleteKey = async (answer = "Schlüssel löschen") => {
+  fireEvent.click(screen.getByRole("button", { name: "Schlüssel löschen" }));
+  const question = await screen.findByRole("alertdialog", { name: /Schlüssel wirklich löschen/ });
+  fireEvent.click(within(question).getByRole("button", { name: answer }));
+};
 
 describe("deleting one's own key", () => {
   beforeEach(() => {
     calls.length = 0;
     refuse.off = false;
     show.mockClear();
-    vi.spyOn(window, "confirm").mockReturnValue(true);
   });
   afterEach(() => {
     cleanup();
@@ -57,7 +64,7 @@ describe("deleting one's own key", () => {
     // Otherwise Stalwart goes on encrypting every new mail for a key nobody holds any more.
     atRest.state = { "@type": "Enabled", publicKey: "k1" };
     renderCard();
-    deleteKey();
+    await deleteKey();
     await waitFor(() => expect(calls).toEqual(["at-rest Disabled", "forget abcd", "remove key"]));
   });
 
@@ -65,7 +72,7 @@ describe("deleting one's own key", () => {
     atRest.state = { "@type": "Enabled", publicKey: "k1" };
     refuse.off = true;
     renderCard();
-    deleteKey();
+    await deleteKey();
     await waitFor(() =>
       expect(show).toHaveBeenCalledWith(expect.stringContaining("Stalwart sagt nein"), "error"),
     );
@@ -77,7 +84,15 @@ describe("deleting one's own key", () => {
     // `max_public_keys: Some(5u64)`): without this, the sixth new key could not be switched on.
     atRest.state = { "@type": "Disabled" };
     renderCard();
-    deleteKey();
+    await deleteKey();
     await waitFor(() => expect(calls).toEqual(["forget abcd", "remove key"]));
+  });
+
+  it("keeps the key and the server's encryption with „Abbrechen“", async () => {
+    atRest.state = { "@type": "Enabled", publicKey: "k1" };
+    renderCard();
+    await deleteKey("Abbrechen");
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(calls).toEqual([]);
   });
 });

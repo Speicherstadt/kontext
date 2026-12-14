@@ -13,8 +13,10 @@ import {
   setRead,
   threadKey,
 } from "@/chat-core/queries";
+import { useConfirm } from "@/components/ui/confirm";
 import type { Channel, ChannelSummary, Message } from "@/lib/chat";
 import type { ChatFile } from "@/lib/chat-cards";
+import { m } from "@/paraglide/messages";
 
 const patchChannel = (
   queryClient: QueryClient,
@@ -234,5 +236,18 @@ export const useChatActions = (me: string) => {
     mute,
     leave,
     removeChannel,
+  };
+};
+
+/** Deletes a message after asking, in the channel and in a thread alike; its files go with it. */
+export const useDeleteMessage = (remove: ReturnType<typeof useChatActions>["remove"]) => {
+  const confirm = useConfirm();
+  return async (message: Message) => {
+    const yes = await confirm({
+      title: m.chat_delete_message_confirm(),
+      action: m.chat_delete_message(),
+      destructive: true,
+    });
+    if (yes) remove.mutate(message.id);
   };
 };

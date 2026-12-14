@@ -24,6 +24,8 @@ export const useInlineImageUrls = (
       setState({ email, urls: {} });
       return;
     }
+    // Lebt über den Effekt hinaus bis zum Aufräumen: Bilder, die erst danach fertig sind, werden
+    // freigegeben statt gezeigt.
     let cancelled = false;
     const created: string[] = [];
     void Promise.all(

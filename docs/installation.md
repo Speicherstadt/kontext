@@ -248,7 +248,9 @@ in Stalwart on the account `kontext-server@` and run the command again. If
 Stalwart has several domains, `--domain firma.de` picks the one for the account the first time; after that
 it sticks to the account's domain. Without a terminal (for example in
 a script), it takes the credentials from the environment variable `STALWART_ADMIN` (`name:passwort`).
-What exactly it does is in `server/stalwart-setup.ts`.
+What exactly it does is in `server/stalwart-setup.ts`. If Stalwart is older than this Kontext version
+needs, Stalwart refuses rights it does not know yet and the command says so: first raise
+`STALWART_VERSION` to the version from `deploy/.env.example` ([Updates](#6-updates)), then run it again.
 
 Stalwart lets the admin pass on only rights it has itself. If Stalwart was updated from a
 version before 1.0.2, its admin role lacks the rights for encryption
@@ -538,6 +540,13 @@ Under *Settings → Company → Migration*, the boss brings over the employees' 
 A large migration takes several hours, with Gmail several days because of its daily limit, and with
 Microsoft 365, Graph throttles when there are many requests; the
 progress is shown on the same page, even after a restart.
+
+Stalwart also takes only so many uploaded mails per account and hour (1000 or 50 MB by default).
+A large first run stops there with a note: a migration via IMAP or from Microsoft 365 goes on by
+itself in a later run, an Outlook file import has to be started again (mails already there are
+skipped). To bring a large mailbox over in one go, raise `maxUploadCount` and `uploadQuota` in
+Stalwart's JMAP settings and reload the settings (or restart Stalwart).
+[More](architecture.md#umzug)
 
 ### If someone loses their phone with the authenticator app { #wenn-jemand-sein-handy-mit-der-authenticator-app-verliert }
 

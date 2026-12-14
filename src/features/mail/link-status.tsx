@@ -31,16 +31,18 @@ export type Place =
  * und nach den Stücken des Links dort, mit `GAP` Abstand zu ihnen.
  */
 const freeRoom = ({ left, width, pieces }: Hovered, { top, bottom }: Box) => {
-  const room: { left: number; width: number }[] = [];
-  let from = left;
-  for (const piece of pieces
+  // Ein Link hat ein Stück je umbrochener Zeile, also wenige: Kopieren je Schritt kostet nichts.
+  const { from, room } = pieces
     .filter((piece) => piece.top < bottom && top < piece.bottom)
-    .sort((a, b) => a.left - b.left)) {
-    room.push({ left: from, width: piece.left - GAP - from });
-    from = Math.max(from, piece.right + GAP);
-  }
-  room.push({ left: from, width: left + width - from });
-  return room;
+    .sort((a, b) => a.left - b.left)
+    .reduce<{ from: number; room: { left: number; width: number }[] }>(
+      (state, piece) => ({
+        from: Math.max(state.from, piece.right + GAP),
+        room: [...state.room, { left: state.from, width: piece.left - GAP - state.from }],
+      }),
+      { from: left, room: [] },
+    );
+  return [...room, { left: from, width: left + width - from }];
 };
 
 /**

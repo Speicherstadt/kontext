@@ -6,6 +6,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { useClient } from "@/auth/auth";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
 import { Input, Label } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import {
@@ -76,20 +77,19 @@ export const NewMaskedEmailForm = ({ onCreated }: { onCreated: (email: string) =
           maxLength={255}
         />
       </Label>
-      <Label>
-        {m.masked_prefix()}
+      <Field
+        label={m.masked_prefix()}
+        hint={prefixOk ? m.masked_prefix_hint() : undefined}
+        error={prefixOk ? undefined : m.masked_prefix_invalid()}
+      >
         <Input
           value={input.prefix}
           onChange={(e) => change("prefix")(e.target.value)}
-          aria-invalid={!prefixOk}
           maxLength={64}
           autoCapitalize="none"
           spellCheck={false}
         />
-        <span className={prefixOk ? "text-[12px]" : "text-[12px] text-danger"}>
-          {prefixOk ? m.masked_prefix_hint() : m.masked_prefix_invalid()}
-        </span>
-      </Label>
+      </Field>
       <Label>
         {m.masked_expiry()}
         <Select
