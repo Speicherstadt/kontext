@@ -351,14 +351,6 @@ The rules are in `src/lib/sender-check.ts`:
 | “Sender not verified”                             | DMARC failed, or SPF hard-failed without a valid DKIM signature                                        |
 | “Replies go to …”                                 | `Reply-To` is under a different registered domain than the sender – a pattern in invoice fraud         |
 
-A sender is verified (`isConfirmed`) when DMARC passed, or SPF or DKIM passed for a domain with the same registered
-domain as the sender's, and never when DMARC failed. As in DMARC (RFC 9989 §4.4.2), SPF counts only for the MAIL FROM
-identity (`smtp.mailfrom`); a result for the HELO name alone (`smtp.helo`) is ignored. Stalwart checks both by default
-and then always writes `smtp.mailfrom` too, so a HELO result alone only appears with the MAIL FROM check turned off.
-For an empty MAIL FROM (a bounce) Stalwart checks `postmaster@<HELO>` but writes `smtp.mailfrom=<>` (mail-auth,
-`src/auth_results.rs`), which names no domain: such a mail is verified only by DMARC or an aligned DKIM signature, not
-by SPF.
-
 Lookalike domains (`src/lib/lookalike.ts`) are checked against the domains of the accounts in the JMAP session and,
 from `/api/company/external-hint`, the company's own and partner domains, whether the hint “External” is on or not.
 A domain that is one of them, lies below one or has the same registered name with ending (`shop.firma.de` for
@@ -406,6 +398,12 @@ ICANN and private sections), as for lookalike domains above (`bounce.firma.de` v
 does not verify `firma.co.uk`, nor `evil.waw.pl` `firma.waw.pl`, nor `evil.duckdns.org` `bank.duckdns.org`). Text longer
 than 253 characters or an address literal is no domain and aligns with nothing. An SPF “softfail” alone does not warn,
 because forwarded mails often have it; “not set up” is common for small companies and only appears in the details.
+
+As in DMARC (RFC 9989 §4.4.2), SPF counts only for the MAIL FROM identity (`smtp.mailfrom`); a result for the HELO
+name alone (`smtp.helo`) is ignored. Stalwart checks both by default and then always writes `smtp.mailfrom` too, so a
+HELO result alone only appears with the MAIL FROM check turned off. For an empty MAIL FROM (a bounce) Stalwart checks
+`postmaster@<HELO>` but writes `smtp.mailfrom=<>` (mail-auth, `src/auth_results.rs`), which names no domain: such a
+mail is verified only by DMARC or an aligned DKIM signature, not by SPF.
 
 “First contact” (`src/lib/first-contact.ts`) uses the same header: only a mail with
 `Authentication-Results` on top, from no colleague (principal), own address or contact, can be
