@@ -106,12 +106,12 @@ describe("deploy/compose.yaml", () => {
     expect(webPorts(all).sort()).toEqual(["caddy 443/tcp", "caddy 443/udp", "caddy 80/tcp"]);
   });
 
-  it("KONTEXT_TRUSTED_PROXIES from .env reaches both Caddy services", () => {
+  it("KONTEXT_TRUSTED_PROXIES from .env reaches only caddy-http, not caddy in profile https", () => {
     const extra = 'KONTEXT_TRUSTED_PROXIES="10.89.250.0/24 192.0.2.1"';
     const trusted = (profiles: string, service: string) =>
       services(profiles, { extra })[service]?.environment?.KONTEXT_TRUSTED_PROXIES;
     expect(trusted("proxy", "caddy-http")).toBe("10.89.250.0/24 192.0.2.1");
-    expect(trusted("https", "caddy")).toBe("10.89.250.0/24 192.0.2.1");
+    expect(trusted("https", "caddy")).toBeUndefined();
   });
 
   it("KONTEXT_HTTP_PORT sets the distributor's port on 127.0.0.1", () => {

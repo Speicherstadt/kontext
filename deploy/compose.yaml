@@ -12,8 +12,7 @@
 #   docker compose -f deploy/compose.yaml up -d
 name: kontext
 
-# Was beide Caddy-Dienste teilen: ein Caddyfile, dieselben Wege, dieselben vertrauten Proxys, und
-# was das Caddyfile liest.
+# Was beide Caddy-Dienste teilen: ein Caddyfile, dieselben Wege, und was das Caddyfile liest.
 x-caddy: &caddy
   image: docker.io/library/caddy:2.11.9-alpine
   restart: unless-stopped
@@ -23,8 +22,6 @@ x-caddy: &caddy
     MAIL_DOMAIN: ${MAIL_DOMAIN:-}
     ACME_EMAIL: ${ACME_EMAIL}
     SCHREIBZEUG_URL: ${SCHREIBZEUG_URL:-https://schreibzeug.internal}
-    # Der vorgeschaltete Proxy (docs/installation.md); ohne ihn vertraut Caddy niemandem.
-    KONTEXT_TRUSTED_PROXIES: ${KONTEXT_TRUSTED_PROXIES:-}
 
 services:
   # Stalwart's own DNS resolver (full recursion, DNSSEC). Spamhaus and other block lists refuse
@@ -222,6 +219,8 @@ services:
       SITE_SCHEME: "http://"
       # Über HTTP holt Caddy kein Zertifikat; "email" im Caddyfile braucht trotzdem einen Wert.
       ACME_EMAIL: kontext@localhost.invalid
+      # Der vorgeschaltete Proxy (docs/installation.md); ohne ihn vertraut Caddy niemandem.
+      KONTEXT_TRUSTED_PROXIES: ${KONTEXT_TRUSTED_PROXIES:-}
     # Die Site für Schreibzeug braucht seinen Namen ohne "https://", Compose kann das nicht kürzen.
     command:
       - /bin/sh
