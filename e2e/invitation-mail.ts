@@ -1,14 +1,10 @@
+import { berlinDay } from "./berlin";
 import { deliverMail } from "./protocols";
 
 export const PETRA = "petra@keller-elektro.test";
 
 /** A week ahead, at 10:00 in Berlin, as iCalendar's local form. */
-const nextWeek = () => {
-  const day = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(
-    new Date(Date.now() + 7 * 86_400_000),
-  );
-  return day.replace(/-/g, "");
-};
+const nextWeek = () => berlinDay(7).replace(/-/g, "");
 
 /** An invitation as Outlook sends it from outside: text and the iCalendar part with its method. */
 export const deliverInvitation = (

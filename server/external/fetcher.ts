@@ -6,7 +6,7 @@
  * the provider keeps its copy untouched.
  */
 import type { Sealer } from "../crypto";
-import { syncFolder } from "../migration/folder-sync";
+import { draftAwareKey, syncFolder } from "../migration/folder-sync";
 import { type ImapSource, imapErrorText, type MailHead, openImap } from "../migration/imap-source";
 import type { Folder, Importer } from "../migration/importer";
 import { folderResolver } from "../migration/resolve";
@@ -138,8 +138,9 @@ export const createFetcher = ({
   type RunOutcome = { result: "login-failed" | "quota" | null; skipped: string[] };
 
   /**
-   * One run: "login-failed" when the provider refused the password, "quota" when it stopped at
-   * Stalwart's upload quota (the rest follows in the next runs); the folders left out and why.
+   * Ein Lauf: "login-failed", wenn der Anbieter das Passwort abgelehnt hat, "quota", wenn er an
+   * Stalwarts Upload-Grenze angehalten hat (der Rest folgt in den nächsten Läufen); dazu die
+   * übersprungenen Ordner mit Grund.
    */
   const fetchOne = async (account: ExternalAccount): Promise<RunOutcome> => {
     const skipped: string[] = [];
@@ -157,12 +158,13 @@ export const createFetcher = ({
       const pending = await pendingOf(source, account, skipped, new Date(now()));
       if (!pending.length) return { result: null, skipped };
       const since = earliest(pending.map((folder) => folder.since));
-      const known = await importer.knownMessageIds(account.accountId, since ?? undefined);
+      // Entwürfe getrennt: Eine gesendete Mail, deren Entwurf schon im Konto liegt, ist eine eigene
+      // Mail. Nur hier, beim Umzug bleibt der Abgleich, wie er ist (Beschluss in #484).
+      const known = await importer.knownMessageIds(account.accountId, since ?? undefined, true);
       const resolve = await resolverOf({ importer, store }, account);
-      // A copy: the account keeps the state the run started from.
+      // Kopie: Das Konto behält den Stand, mit dem der Lauf begonnen hat.
       const states = statesOf(account.state);
       const counts = { ...account.counts };
-      let stopped = false;
       for (const folder of pending) {
         try {
           const synced = await syncFolder({
@@ -178,17 +180,20 @@ export const createFetcher = ({
               states[folder.path] = state;
               await store.update(account.id, { state: states, counts });
             },
+            keyOf: draftAwareKey,
           });
           states[folder.path] = synced.state;
-          stopped = synced.stopped;
+          if (synced.stopped) {
+            await store.update(account.id, { state: states, counts });
+            return { result: "quota", skipped };
+          }
         } catch (error) {
-          // What came over before the error is saved page by page; the folder tries again next run.
+          // Was vor dem Fehler ankam, ist seitenweise gespeichert; der nächste Lauf versucht es erneut.
           skipped.push(folderProblem(folder.path, error));
         }
-        if (stopped) break;
       }
       await store.update(account.id, { state: states, counts });
-      return { result: stopped ? "quota" : null, skipped };
+      return { result: null, skipped };
     } finally {
       await source.close();
     }

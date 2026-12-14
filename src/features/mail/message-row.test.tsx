@@ -30,11 +30,13 @@ vi.mock("../categories/queries", () => ({ useCategoryMap: () => ({}) }));
 const hint = vi.hoisted(() => ({
   inside: null as string[] | null,
   shielded: [] as string[],
+  trusted: [] as string[],
   colleagues: [] as { name: string; email: string }[],
 }));
 vi.mock("@/mail-core/external-hint", () => ({
   useInsideDomains: () => hint.inside,
   useShieldedDomains: () => hint.shielded,
+  useTrustedDomains: () => hint.trusted,
   useCompanyDomains: () => hint.shielded,
 }));
 vi.mock("@/directory/queries", () => ({ useColleagueNames: () => hint.colleagues }));
@@ -98,6 +100,7 @@ const Row = ({
   showRecipient = false,
   selected = false,
   photoOf = () => undefined,
+  menu = null,
 }: {
   email: EmailSummary;
   group?: Group;
@@ -106,6 +109,7 @@ const Row = ({
   showRecipient?: boolean;
   selected?: boolean;
   photoOf?: (person: PhotoKey) => string | undefined;
+  menu?: ReactNode;
 }) => {
   // Wired as list-frame.tsx wires it.
   const swipe = useSwipeAction("inbox");
@@ -122,7 +126,7 @@ const Row = ({
       group={group}
       photoOf={photoOf}
       onSwipe={onSwipe ?? ((action) => swipe("a1", email, action, group))}
-      menu={null}
+      menu={menu}
     />
   );
 };
@@ -175,6 +179,7 @@ describe("MessageRow from outside the company", () => {
   afterEach(() => {
     hint.inside = null;
     hint.shielded = [];
+    hint.trusted = [];
     hint.colleagues = [];
   });
   const outside = { ...mail(), from: [{ name: "Kunde", email: "kunde@example.test" }] };
@@ -256,6 +261,34 @@ describe("MessageRow's sender", () => {
   });
 });
 
+describe("MessageRow from a trusted domain (#448)", () => {
+  afterEach(() => {
+    hint.inside = null;
+    hint.shielded = [];
+    hint.trusted = [];
+  });
+  const from = (results: string[] | null) => ({
+    ...mail(),
+    from: [{ name: "Agentur", email: "pr@weber-shandwick.test" }],
+    "header:Authentication-Results:asText:all": results,
+  });
+
+  it("is only „Extern“ when its sender is confirmed, else still „Ähnliche Domain“", () => {
+    hint.inside = ["weber.test"];
+    hint.shielded = ["weber.test"];
+    hint.trusted = ["weber-shandwick.test"];
+    render(<Row email={from(["mx.weber.test; dmarc=pass header.from=weber-shandwick.test"])} />);
+    expect(screen.getByText("Extern")).toBeTruthy();
+    expect(screen.queryByText("Ähnliche Domain")).toBeNull();
+    cleanup();
+    render(<Row email={from(["mx.weber.test; dmarc=fail header.from=weber-shandwick.test"])} />);
+    expect(screen.getByText("Ähnliche Domain")).toBeTruthy();
+    cleanup();
+    render(<Row email={from(null)} />);
+    expect(screen.getByText("Ähnliche Domain")).toBeTruthy();
+  });
+});
+
 describe("MessageRow's picture", () => {
   const PHOTO = "data:image/png;base64,iVBORw0KGgo=";
   const photos = (email: string) => (person: PhotoKey) =>
@@ -317,5 +350,22 @@ describe("MessageRow's picture", () => {
     );
     expect(picture(container)).toBeNull();
     expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(true);
+  });
+});
+
+describe("MessageRow's box to pick it (#390)", () => {
+  // Die Box liegt neben dem Menü der Zeile, nicht darin: Klick wählt aus, Rechtsklick bleibt beim Browser.
+  it("picks with a click and leaves the right-click to the browser, while the line opens its menu", () => {
+    const onPick = vi.fn();
+    render(<Row email={mail()} onPick={onPick} menu={<span>Eintrag</span>} />);
+
+    fireEvent.click(screen.getByRole("checkbox"));
+    expect(onPick).toHaveBeenCalledOnce();
+
+    expect(fireEvent.contextMenu(screen.getByRole("checkbox"))).toBe(true);
+    expect(screen.queryByRole("menu")).toBeNull();
+
+    expect(fireEvent.contextMenu(line())).toBe(false);
+    expect(screen.getByRole("menu")).toBeTruthy();
   });
 });

@@ -7,7 +7,7 @@
 import type { Sealer } from "../crypto";
 import { syncFolder } from "./folder-sync";
 import { folderOrder, imapTarget } from "./imap-folders";
-import { imapErrorText, openImap } from "./imap-source";
+import { openImap } from "./imap-source";
 import type { Importer } from "./importer";
 import type { Graph } from "./m365/graph";
 import { runM365 } from "./m365/sync";
@@ -80,7 +80,7 @@ export const createSyncRunner = ({
           },
         });
         sync.state[folder.path] = synced.state;
-        // Stalwart's upload quota: the rest in the next run, from where this one stopped.
+        // Stalwarts Upload-Grenze: der Rest im nächsten Lauf, ab der Stelle des Stopps.
         if (synced.stopped) return "quota";
       }
       return null;
@@ -124,7 +124,7 @@ export const createSyncRunner = ({
         status: "active",
         counts,
         lastRunAt: new Date(),
-        lastError: imapErrorText(error),
+        lastError: (error as Error).message,
       });
     }
   };

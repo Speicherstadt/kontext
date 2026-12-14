@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createImporter, type MailToImport } from "./importer";
+import { createImporter, INLINE_LIMIT, type MailToImport } from "./importer";
 
 type Call = [string, Record<string, unknown>, string];
 
@@ -51,26 +51,74 @@ describe("importMails", () => {
       e0: { blobId: "blob-0", mailboxIds: { inbox: true }, keywords: {} },
     });
   });
+
+  const large = (): MailToImport => ({ ...mail(""), raw: new Uint8Array(INLINE_LIMIT + 1) });
+  const uploadFailing = (status: number) => async () => {
+    throw Object.assign(new Error(`Stalwart-Upload: ${status}`), { status });
+  };
+
+  it("defers a large mail when Stalwart refuses its upload for the quota (HTTP 429)", async () => {
+    // crates/jmap/src/blob/upload.rs: LimitEvent::BlobQuota → RequestError::over_blob_quota (429)
+    const importer = createImporter(async () => [], uploadFailing(429));
+
+    expect(await importer.importMails("a", [large()])).toEqual({
+      imported: 0,
+      failed: [],
+      ids: [null],
+      deferred: [0],
+    });
+  });
+
+  it("counts a large mail as failed when its upload fails otherwise", async () => {
+    const importer = createImporter(async () => [], uploadFailing(413));
+
+    expect(await importer.importMails("a", [large()])).toEqual({
+      imported: 0,
+      failed: ["Mail zu groß zum Hochladen"],
+      ids: [null],
+      deferred: [],
+    });
+  });
 });
 
-describe("knownMessageIds", () => {
-  it("leaves out drafts, so a mail sent from one is not taken for the draft", async () => {
-    const filters: unknown[] = [];
+describe("importMails, a mail Stalwart refuses for another reason", () => {
+  it("counts it as failed, not deferred", async () => {
+    // crates/jmap/src/blob/upload.rs: eine leere Mail lehnt Blob/upload mit invalidProperties ab,
+    // vor der Prüfung der Upload-Grenze; sie kommt auch im nächsten Lauf nicht durch.
     const request = async (methodCalls: Call[]): Promise<Call[]> => {
-      filters.push(methodCalls[0]![1].filter);
+      const [[method, args]] = methodCalls as [Call];
+      if (method === "Blob/upload")
+        return [
+          [
+            method,
+            {
+              created: { b0: { id: "blob-0" } },
+              notCreated: {
+                b1: {
+                  type: "invalidProperties",
+                  description: "Must specify at least one valid DataSourceObject.",
+                },
+              },
+            },
+            "u",
+          ],
+        ];
+      const emails = args.emails as Record<string, unknown>;
       return [
-        ["Email/query", { ids: [] }, "q"],
-        ["Email/get", { list: [] }, "g"],
+        [
+          method,
+          { created: Object.fromEntries(Object.keys(emails).map((k) => [k, { id: `mail-${k}` }])) },
+          "i",
+        ],
       ];
     };
     const importer = createImporter(request, async () => "unused");
 
-    await importer.knownMessageIds("anna");
-    await importer.knownMessageIds("anna", new Date("2026-12-09T07:00:00.000Z"));
-
-    expect(filters).toEqual([
-      { notKeyword: "$draft" },
-      { notKeyword: "$draft", after: "2026-12-09T07:00:00Z" },
-    ]);
+    expect(await importer.importMails("a", [mail("1"), mail("")])).toEqual({
+      imported: 1,
+      failed: ["Must specify at least one valid DataSourceObject."],
+      ids: ["mail-e0", null],
+      deferred: [],
+    });
   });
 });

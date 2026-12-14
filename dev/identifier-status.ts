@@ -40,6 +40,13 @@ const REMOVED: [number, number][] = [
   [0xa720, 0xa7ff],
 ];
 
+/**
+ * Die Code Points von `first` bis einschließlich `last`; leer, wenn `last` davor liegt oder eine
+ * Grenze NaN ist.
+ */
+const codePoints = (first: number, last: number): number[] =>
+  Array.from({ length: Math.max(last - first + 1, 0) }, (_, offset) => first + offset);
+
 /** Each line "00C0..00D6    ; Allowed    # …": a code point or a range. */
 export const parseAllowed = (text: string): Set<number> => {
   const allowed = new Set<number>();
@@ -50,10 +57,10 @@ export const parseAllowed = (text: string): Set<number> => {
       .map((part) => part.trim());
     if (!range || status !== "Allowed") continue;
     const [first, last = first] = range.split("..").map((code) => Number.parseInt(code, 16));
-    for (let code = first!; code <= last!; code++) allowed.add(code);
+    for (const code of codePoints(first!, last!)) allowed.add(code);
   }
   for (const [first, last] of REMOVED)
-    for (let code = first; code <= last; code++) allowed.delete(code);
+    for (const code of codePoints(first, last)) allowed.delete(code);
   return allowed;
 };
 

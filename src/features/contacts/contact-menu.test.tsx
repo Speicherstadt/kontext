@@ -1,5 +1,6 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { ConfirmProvider } from "@/components/ui/confirm";
 import { ContextMenu } from "@/components/ui/context-menu";
 import type { BookRef, Contact } from "@/contacts-core/queries";
 import { contactMenu } from "./contact-menu";
@@ -91,16 +92,24 @@ const List = ({
     onDeleted,
   });
   return (
-    <ul>
-      {[ada, bea, cem].map((card) => (
-        <li key={card.id}>
-          <ContextMenu label={card.name?.full ?? ""} menu={menuFor(card)}>
-            <a href={`#${card.id}`}>{card.name?.full}</a>
-          </ContextMenu>
-        </li>
-      ))}
-    </ul>
+    <ConfirmProvider>
+      <ul>
+        {[ada, bea, cem].map((card) => (
+          <li key={card.id}>
+            <ContextMenu label={card.name?.full ?? ""} menu={menuFor(card)}>
+              <a href={`#${card.id}`}>{card.name?.full}</a>
+            </ContextMenu>
+          </li>
+        ))}
+      </ul>
+    </ConfirmProvider>
   );
+};
+
+/** Answers the question „… löschen?“ that follows the item. */
+const answer = async (title: RegExp, button: string) => {
+  const question = await screen.findByRole("alertdialog", { name: title });
+  fireEvent.click(within(question).getByRole("button", { name: button }));
 };
 
 const openOn = (name: string) => {
@@ -139,10 +148,10 @@ describe("a contact's menu", () => {
   it("deletes the picked ones and ends the selection", async () => {
     const onPickedDone = vi.fn();
     const onDeleted = vi.fn();
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     render(<List picked={[ada, bea]} onPickedDone={onPickedDone} onDeleted={onDeleted} />);
     openOn("Bea Brandt");
     fireEvent.click(screen.getByRole("menuitem", { name: "Löschen" }));
+    await answer(/2 Kontakte löschen/, "Löschen");
 
     await waitFor(() => expect(onDeleted).toHaveBeenCalledWith(new Set(["a/1", "a/2"])));
     expect(removed).toHaveBeenCalledWith([ada, bea]);
@@ -152,13 +161,27 @@ describe("a contact's menu", () => {
   it("deletes only the one off the selection and keeps the selection", async () => {
     const onPickedDone = vi.fn();
     const onDeleted = vi.fn();
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     render(<List picked={[ada, bea]} onPickedDone={onPickedDone} onDeleted={onDeleted} />);
     openOn("Cem Celik");
     fireEvent.click(screen.getByRole("menuitem", { name: "Löschen" }));
+    await answer(/Cem Celik wirklich löschen/, "Löschen");
 
     await waitFor(() => expect(onDeleted).toHaveBeenCalledWith(new Set(["a/3"])));
     expect(onPickedDone).not.toHaveBeenCalled();
+  });
+
+  it("deletes nothing with „Abbrechen“, although the menu is gone by then", async () => {
+    const onDeleted = vi.fn();
+    removed.mockClear();
+    render(<List picked={[]} onDeleted={onDeleted} />);
+    openOn("Cem Celik");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Löschen" }));
+    expect(screen.queryByRole("menu")).toBeNull();
+    await answer(/Cem Celik wirklich löschen/, "Abbrechen");
+
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(removed).not.toHaveBeenCalled();
+    expect(onDeleted).not.toHaveBeenCalled();
   });
 
   // Wie nach „Verschieben“ in der Auswahlleiste (onMoved={onClear}): Die Auswahl ist erledigt.

@@ -1,1 +1,0 @@
-ALTER TABLE `external_account` ADD `all_folders` integer DEFAULT false NOT NULL;

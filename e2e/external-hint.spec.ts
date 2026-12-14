@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { berlinDay } from "./berlin";
 import { addAttendees, address, externalHintOn, inboxSubjects, login, unique } from "./helpers";
 import { copySeedMail } from "./own-mails";
 
@@ -121,7 +122,7 @@ test.describe("Hinweis „Extern“", () => {
     await expect(page.getByRole("status")).toHaveText("Mail gesendet");
     await expect.poll(() => inboxSubjects("max")).toContain(subject);
 
-    const day = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+    const day = berlinDay(1);
     await page.goto(`/calendar?date=${day}&event=new&start=${day}T10:00`);
     const editor = page.getByRole("dialog", { name: "Neuer Termin" });
     await editor.getByLabel("Titel").fill(unique("Baubesprechung"));

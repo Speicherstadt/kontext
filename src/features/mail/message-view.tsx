@@ -3,14 +3,13 @@ import { Link } from "@tanstack/react-router";
 import { ChevronDown, ListChecks, Users } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
 import { useMediaQuery } from "@/components/use-media-query";
 import { useShortcuts } from "@/components/use-shortcuts";
 import { displayBody, isUnread } from "@/jmap/mail";
 import type { Mailbox } from "@/jmap/types";
 import { categoriesOn } from "@/lib/categories";
 import { isStatusPart } from "@/lib/dsn";
-import { displayName, firstName, formatAddressList, readingDate } from "@/lib/format";
+import { displayName, formatAddressList, readingDate } from "@/lib/format";
 import { mailboxNotice } from "@/lib/mail-accounts";
 import { isInlineInvitation } from "@/lib/mail-invitation";
 import { mailboxRights } from "@/lib/mailboxes";
@@ -47,6 +46,7 @@ import { AddressedBadge } from "./message-row-parts";
 import { Toolbar, useCloseMail } from "./message-toolbar";
 import { useEmail, useMailAccounts } from "./queries";
 import { ReceiptRequest, ReceiptsReceived } from "./receipts";
+import { ReplyButtons } from "./reply-buttons";
 import { ScheduledNotice } from "./scheduled-notice";
 import { SenderPanel } from "./sender-panel";
 import { SpamAiNote } from "./spam-ai-note";
@@ -128,7 +128,10 @@ const SenderLine = ({
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="flex min-w-0 items-center gap-2">
           <span className="truncate font-medium">{displayName(email.from?.[0])}</span>
-          <ExternalMark from={email.from?.[0]} />
+          <ExternalMark
+            from={email.from?.[0]}
+            authenticationResults={email.authenticationResults}
+          />
           {firstContact ? <FirstContactMark /> : null}
         </span>
         <span className="truncate text-[13px] text-muted">
@@ -264,7 +267,7 @@ const MailNotices = ({ accountId, mailbox, email }: View) => (
         canChange={mailboxRights(mailbox).canRemove}
       />
     ) : null}
-    <SenderWarnings email={email} />
+    <SenderWarnings accountId={accountId} email={email} />
     <InvitationBar accountId={accountId} email={email} />
     <AutocryptCollector email={email} />
     {mailbox.role === "sent" ? (
@@ -277,45 +280,6 @@ const MailNotices = ({ accountId, mailbox, email }: View) => (
     )}
     <DeliveryReportCard accountId={accountId} email={email} />
   </>
-);
-
-/** Antworten, Allen antworten, Weiterleiten below the mail. */
-const ReplyButtons = ({ email }: { email: Detail }) => (
-  <div className="flex flex-wrap gap-2">
-    <Button
-      asChild
-      variant="outline"
-      className="h-10 basis-full justify-start rounded-[10px] font-normal text-muted sm:min-w-[200px] sm:flex-1 sm:basis-auto"
-      title={m.mail_reply()}
-      shortcut="reply"
-    >
-      <Link to="." search={(prev) => ({ ...prev, compose: "reply" })}>
-        {m.mail_reply_to({ name: firstName(email.from?.[0]) })}
-      </Link>
-    </Button>
-    <Button
-      asChild
-      variant="outline"
-      className="h-10 flex-1 rounded-[10px] sm:flex-none"
-      title={m.mail_reply_all()}
-      shortcut="replyAll"
-    >
-      <Link to="." search={(prev) => ({ ...prev, compose: "replyAll" })}>
-        {m.mail_reply_all()}
-      </Link>
-    </Button>
-    <Button
-      asChild
-      variant="outline"
-      className="h-10 flex-1 rounded-[10px] sm:flex-none"
-      title={m.mail_forward()}
-      shortcut="forward"
-    >
-      <Link to="." search={(prev) => ({ ...prev, compose: "forward" })}>
-        {m.mail_forward()}
-      </Link>
-    </Button>
-  </div>
 );
 
 export const MessageView = ({ accountId, mailbox, emailId }: Props) => {
@@ -357,7 +321,7 @@ export const MessageView = ({ accountId, mailbox, emailId }: Props) => {
             {showDetails ? <MessageDetails email={email} attachments={attachments} /> : null}
             <MailContent accountId={accountId} email={email} attachments={attachments} />
             <LaterMails accountId={accountId} email={email} />
-            <ReplyButtons email={email} />
+            <ReplyButtons accountId={accountId} email={email} />
           </div>
         </article>
         {/* Only mounted when there is room (2xl), so smaller screens load nothing for it. */}

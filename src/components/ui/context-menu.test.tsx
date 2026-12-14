@@ -2,9 +2,9 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { type ReactNode, useState } from "react";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { useShortcuts } from "../use-shortcuts";
-import { ContextMenu, isMenuRequest, menuPlace } from "./context-menu";
+import { ContextMenu, isFingerPress, isMenuRequest, menuPlace } from "./context-menu";
 import { Dialog } from "./dialog";
-import { MenuItem } from "./menu";
+import { MenuCheckboxItem, MenuItem } from "./menu";
 
 afterEach(cleanup);
 
@@ -208,6 +208,40 @@ describe("ContextMenu", () => {
     await waitFor(() => expect(document.activeElement).toBe(toggle));
   });
 
+  // Ein Kalender in der Seitenleiste ist nur seine Box: Shift+F10 auf ihr öffnet sein Menü.
+  it("opens on a checkbox, where nothing is typed, and gives the focus back to it", async () => {
+    render(
+      <ContextMenu label="Baustellen" menu={<MenuItem>Teilen</MenuItem>}>
+        <label>
+          <input type="checkbox" aria-label="Baustellen anzeigen" />
+          Baustellen
+        </label>
+      </ContextMenu>,
+    );
+    const box = screen.getByRole("checkbox", { name: "Baustellen anzeigen" });
+    box.focus();
+
+    expect(fireEvent.contextMenu(box, { clientX: 20, clientY: 20, button: -1 })).toBe(false);
+    fireEvent.keyDown(screen.getByRole("menu", { name: "Baustellen" }), { key: "Escape" });
+    await waitFor(() => expect(document.activeElement).toBe(box));
+  });
+
+  it("opens on a radio button too, but leaves a text field beside it to the browser", () => {
+    render(
+      <ContextMenu label="Erinnerung" menu={<MenuItem>Zurücksetzen</MenuItem>}>
+        <fieldset>
+          <input type="radio" name="vorlauf" aria-label="15 Minuten vorher" />
+          <input type="text" aria-label="Eigene Zeit" />
+        </fieldset>
+      </ContextMenu>,
+    );
+
+    expect(fireEvent.contextMenu(screen.getByLabelText("Eigene Zeit"))).toBe(true);
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(fireEvent.contextMenu(screen.getByLabelText("15 Minuten vorher"))).toBe(false);
+    expect(screen.getByRole("menu", { name: "Erinnerung" })).toBeTruthy();
+  });
+
   it("leaves a right-click in a dialog the element opened to the browser", () => {
     render(
       <ContextMenu label="Angebot Heizung" menu={<MenuItem>Umbenennen</MenuItem>}>
@@ -409,6 +443,19 @@ describe("ContextMenu", () => {
     expect(dialog.contains(document.activeElement)).toBe(true);
   });
 
+  // DESIGN.md, Dialoge: Der Fokus kehrt zum Auslöser zurück; das Menü ist dann schon fort.
+  it("gives the focus back to the element when a dialog an item opened closes", async () => {
+    render(<ListWithTask />);
+    const row = screen.getByText("Angebot Heizung");
+    fireEvent.contextMenu(row, { clientX: 120, clientY: 80 });
+    fireEvent.click(screen.getByRole("menuitem", { name: "Aufgabe aus dieser Mail" }));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(row));
+  });
+
   it("places the menu of an element in a frame by the frame's corner", () => {
     const link = document.createElement("a");
     link.getBoundingClientRect = () => ({ left: 16, bottom: 60 }) as DOMRect;
@@ -429,5 +476,51 @@ describe("ContextMenu", () => {
     expect(isMenuRequest(event({ button: 2 }))).toBe(true);
     expect(isMenuRequest(event({ button: 2, shiftKey: true }))).toBe(false);
     expect(isMenuRequest(event({}, "touch"))).toBe(false);
+  });
+
+  it("knows a finger's long press, also as Safari on an iPad sends it", () => {
+    const event = (init: MouseEventInit, pointerType?: string) => {
+      const request = new MouseEvent("contextmenu", { cancelable: true, ...init });
+      if (pointerType) Object.defineProperty(request, "pointerType", { value: pointerType });
+      return request;
+    };
+    expect(isFingerPress(event({ clientX: 20, clientY: 30 }, "touch"))).toBe(true);
+    // Safari: no finger in the event, but a finger pressed last.
+    expect(isFingerPress(event({ button: 2, clientX: 20, clientY: 30 }), true)).toBe(true);
+    expect(isFingerPress(event({ button: 2, clientX: 20, clientY: 30 }, "mouse"))).toBe(false);
+    // A key after a finger: the context-menu key on an iPad's keyboard.
+    expect(isFingerPress(event({ button: -1 }), true)).toBe(false);
+  });
+});
+
+describe("ContextMenu, a check item", () => {
+  // menu.tsx: ein Häkchen-Eintrag lässt das Menü offen, damit mehrere nacheinander gehen.
+  it("keeps the menu open and the focus in it when a check item is switched", async () => {
+    const onChecked = vi.fn();
+    render(
+      <ContextMenu
+        label="Angebot Heizung"
+        menu={
+          <>
+            <MenuCheckboxItem checked={false} onCheckedChange={onChecked}>
+              Wichtig
+            </MenuCheckboxItem>
+            <MenuCheckboxItem checked={false}>Privat</MenuCheckboxItem>
+          </>
+        }
+      >
+        <a href="#mail">Angebot Heizung</a>
+      </ContextMenu>,
+    );
+    const row = screen.getByText("Angebot Heizung");
+    fireEvent.contextMenu(row, { clientX: 120, clientY: 80 });
+    const item = screen.getByRole("menuitemcheckbox", { name: "Wichtig" });
+    item.focus();
+    fireEvent.click(item);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(onChecked).toHaveBeenCalledWith(true);
+    expect(screen.queryByRole("menu", { name: "Angebot Heizung" })).not.toBeNull();
+    expect(document.activeElement).not.toBe(row);
   });
 });

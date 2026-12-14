@@ -65,10 +65,15 @@ export const TaskList = ({
   const add = async (event: FormEvent) => {
     event.preventDefault();
     if (!addTo || !entry.trim()) return;
-    const { title: name, dueDate } = parseQuickAdd(entry, today);
+    const { title: name, dueDate, priority } = parseQuickAdd(entry, today);
     setEntry("");
     try {
-      await actions.create({ ...addTo, title: name, dueDate: dueDate ?? addTo.dueDate ?? null });
+      await actions.create({
+        ...addTo,
+        title: name,
+        dueDate: dueDate ?? addTo.dueDate ?? null,
+        priority,
+      });
     } catch (error) {
       toast.show(m.common_error({ message: (error as Error).message }), "error");
     }

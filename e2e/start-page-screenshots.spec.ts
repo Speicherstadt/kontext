@@ -1,9 +1,10 @@
 import { expect, type Page, test } from "@playwright/test";
+import { berlinDay } from "./berlin";
 import { fillDemo } from "./demo-data";
 import { addAttendees, login, mailboxAccountId } from "./helpers";
 import { pairBox } from "./paired-box";
 import { giveKey } from "./pgp-key";
-import { mailShown, phoneContext, shot, today } from "./screenshot-tools";
+import { mailShown, phoneContext, shot } from "./screenshot-tools";
 import { en, enMatch } from "./ui-text";
 
 /**
@@ -41,7 +42,7 @@ const reply = async (page: Page) => {
 };
 
 const availability = async (page: Page) => {
-  await page.goto(`/calendar?date=${today()}&event=new&start=${today()}T14:00`);
+  await page.goto(`/calendar?date=${berlinDay()}&event=new&start=${berlinDay()}T14:00`);
   const meeting = page.getByRole("dialog");
   await meeting.getByLabel(en("calendar_event_title")).fill("Abnahme Badsanierung Hoffmann");
   await addAttendees(meeting, "anna@weber-haustechnik.test, sandra@weber-haustechnik.test");
@@ -117,7 +118,7 @@ const incomingCall = async (page: Page) => {
       (response) => new URL(response.url()).pathname === "/api/phone" && response.ok(),
     );
     // Over the calendar: the inbox has the other pictures' mails in it by now.
-    await page.goto(`/calendar?date=${today()}`);
+    await page.goto(`/calendar?date=${berlinDay()}`);
     await phone;
     // Petra Keller calls: the card shows her contact, company, last mail and next appointment.
     const call = await box.ring("07223 81234");

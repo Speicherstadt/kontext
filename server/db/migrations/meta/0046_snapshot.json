@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "bcae691e-a53c-48be-a72c-31a45281bcf1",
+  "id": "7bb7b2dc-b036-4633-9f70-5e9786b002e0",
   "prevId": "d7e45ef8-faa9-4aee-90fd-016de8f92275",
   "tables": {
     "mcp_key": {
@@ -1687,6 +1687,30 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
+    "trusted_domain": {
+      "name": "trusted_domain",
+      "columns": {
+        "domain": {
+          "name": "domain",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
     "pgp_keys": {
       "name": "pgp_keys",
       "columns": {
@@ -2284,14 +2308,6 @@
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
-        },
-        "all_folders": {
-          "name": "all_folders",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": false
         },
         "folder_id": {
           "name": "folder_id",

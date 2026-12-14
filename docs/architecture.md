@@ -355,7 +355,10 @@ Lookalike domains (`src/lib/lookalike.ts`) are checked against the domains of th
 from `/api/company/external-hint`, the company's own and partner domains, whether the hint “External” is on or not.
 A domain that is one of them, lies below one or has the same registered name with ending (`shop.firma.de` for
 `firma.de` or `mail.firma.de`; estimated as for links, see “Where a link leads” in [Mail](mail.md#sicherheit), so
-`evil.github.io` is not `firma.github.io`) is never a lookalike. Otherwise it is one when, compared as skeletons of UTS #39 §4
+`evil.github.io` is not `firma.github.io`) is never a lookalike, nor is a trusted domain or one below it, but only on
+a mail whose verified sender lies under it (`trustedFor` in `src/lib/sender-check.ts`), so that nobody else can use it:
+a `Reply-To` under a trusted domain still warns when the sender is under another. Otherwise it is
+one when, compared as skeletons of UTS #39 §4
 (characters that look alike count as the same, IDN labels decoded first, RFC 3492):
 
 - the registered name with its ending is the same as a protected one's, or the whole domain contains that as labels
@@ -559,9 +562,11 @@ with its own API key and allows only what the company admin needs.
   including its label (and the table if no row remains); intentional blank lines of the
   template stay.
 - **“External” hint:** The switch is in `company_setting`, the partner domains in the
-  table `partner_domain` (`server/company/external-hint.ts`). `GET /api/company/external-hint`
-  may be read by every signed-in user – the app needs your own domains for it (`x:Domain`, read with
-  Kontext's Stalwart key) –, changed (`PUT`) only by the company admin. Whether an address is
+  table `partner_domain`, the trusted domains in `trusted_domain` (`server/company/external-hint.ts`).
+  `GET /api/company/external-hint` may be read by every signed-in user – the app needs your own domains for it
+  (`x:Domain`, read with Kontext's Stalwart key) –, changed only by the company admin: `PUT` for the switch and
+  the partners, `PUT …/trusted` for the whole list of trusted domains, `POST …/trusted` for one more from the
+  warning in the reading pane (exactly the sender's domain, `trustableDomain` in `src/lib/sender-check.ts`). Whether an address is
   outside is decided by the app itself (`src/lib/external-hint.ts`: domain including
   subdomains); the confirmation before sending follows “Forgot the attachment?”, for events only for
   attendees who were not invited before.
@@ -666,6 +671,24 @@ categories, with the color from `masterCategories` (for this the app additionall
 new mailbox, it is created. Not from Outlook files (PST): `readpst` writes out categories
 only for contacts and events, not for mails.
 
+**Stalwart's upload quota**: Stalwart counts uploads per account in fixed windows of `uploadTtl`
+(one hour by default) and takes 1000 files or 50 MB per window (`x:Jmap.maxUploadCount`,
+`x:Jmap.uploadQuota`; defaults in `crates/registry/src/schema/structs_impl.rs`, counted in
+`crates/common/src/storage/blob.rs`, enforced in `crates/jmap/src/blob/upload.rs`). Refused uploads
+count too, so retrying within the window does not help; there is room again in the next window,
+with the default `uploadTtl` at the latest after an hour. A big first run reaches the quota after some batches; Kontext
+imports the mails Stalwart took and stops there instead of failing the whole batch
+(`server/migration/importer.ts`, `folder-sync.ts`, `upload-quota.ts`), also for a large mail
+uploaded on its own (HTTP 429). A note says so, and:
+
+- a migration via IMAP goes on in the next runs from the mail where it stopped;
+- one from Microsoft 365 reads the interrupted folder again in the next run, contacts and events
+  follow;
+- an Outlook file import ends as failed and must be started again.
+
+Raising the two limits and reloading the settings (`ReloadSettings`) lets such a run go through in
+one go ([Installation](installation.md#umzug)).
+
 ### Connect a mailbox via IMAP (Gmail, GMX, WEB.DE, Telekom, IONOS, STRATO, your own server) { #postfach-verbinden-per-imap-gmail-gmx-webde-telekom-ionos-strato-eigener-server }
 
 Kontext reads the old mailbox via IMAP (`imapflow` with mandatory TLS via `@speicherstadt/mail`), read-only, and syncs it in one direction:
@@ -769,10 +792,11 @@ recipient. So the Kontext server does both:
   phone and in the mail client.
   - *Which folders*: the provider's inbox; with “Also fetch the other folders” (`all_folders`,
     chosen when connecting) every real folder. Views, spam and trash stay out as in the migration,
-    and so do drafts: one carries the Message-ID of the mail later sent from it (`folders.ts`). A folder the provider refuses to open is skipped and named in the account's
-    note. A run takes the folders with the least new mail first (the inbox first among equals):
-    a folder still bringing over its old mail would otherwise use up the upload quota run after
-    run, and what was sent or arrived elsewhere since would wait behind it.
+    and so do drafts: one carries the Message-ID of the mail later sent from it (`folders.ts`). A
+    folder the provider refuses to open is skipped and named in the account's note. A run takes
+    the folders with the least new mail first (the inbox first among equals): a folder still
+    bringing over its old mail would otherwise use up the upload quota run after run, and what was
+    sent or arrived elsewhere since would wait behind it.
   - *From when*: only what arrives after connecting, on request also what is there now; a folder
     created later at the provider comes over completely. The state is kept per folder path
     (`state`; older accounts kept only the inbox's).
@@ -784,10 +808,12 @@ recipient. So the Kontext server does both:
     not against the whole account (`Email/query` with `after`; a search by Message-ID would need
     Stalwart's header index, which is off by default). On a folder's first run (also one created
     later at the provider) and when the provider has rebuilt a folder (new `UIDVALIDITY`, all
-    mails show up again), Kontext compares against the whole account.
-  - *Upload quota*: a big first run stops at
-    [Stalwart's upload quota](#postfach-verbinden-per-imap-gmail-gmx-webde-telekom-ionos-strato-eigener-server)
-    and continues in the next runs (the account shows a note).
+    mails show up again), Kontext compares against the whole account. Drafts are matched
+    separately: a draft carries the Message-ID of the mail later sent from it, so that mail comes
+    in as a mail of its own instead of being taken for the draft (a draft that is already there
+    still drops out).
+  - *Upload quota*: a big first run stops at [Stalwart's upload quota](#umzug) and continues in
+    the next runs (the account shows a note).
 - **Kontext leads**: read status, moving and deleting stay in Kontext; nothing is changed or
   deleted at the provider. That removes the need for two-way sync; anyone who wants to go back
   takes everything with them from the provider.
@@ -1136,7 +1162,8 @@ or order.
   Stalwart, which does not know it. Revoking deletes the session along with the tokens; the check runs on
   every request, so a revoked password fails immediately. A wrong or revoked one goes
   to Stalwart like any other password and counts toward the failed attempts.
-- **Quick entry** (`src/lib/tasks.ts`): a last word “heute” (today), “morgen” (tomorrow), “übermorgen” (the day after tomorrow), a
+- **Quick entry** (`src/lib/tasks.ts`): a shortcut `!hoch`, `!mittel` or `!niedrig` anywhere sets the priority and
+  is removed from the title. A last word “heute” (today), “morgen” (tomorrow), “übermorgen” (the day after tomorrow), a
   weekday or a date like “30.10.” becomes the due date. A date that does not exist (“31.4.”,
   “29.2.” outside a leap year) stays part of the title; the server only accepts
   real calendar days as due dates.
@@ -1269,10 +1296,13 @@ principal ID); the app fetches the names via the principals, as with tasks.
   session stays with the browser, and a new recording pauses playback first. In a
   confidential channel the recording is encrypted like any file.
 - **Cards:** mails, tasks and contacts are attached to a message as a card (`chat_cards`).
-  The card records what it is about (subject, sender, time; title; name, company) – only
-  someone who may see the mail, task or contact anyway can open it. Everyone else sees
-  “Belongs to …; can only be opened there”; nothing is copied. A task card shows its
-  current status.
+  The card records what it is about (subject, sender, time; title; name, company, email) – only
+  someone who may see the mail, task or contact anyway can open it. Everyone else sees that
+  snapshot marked “No access · belongs to …”; nothing is copied. “No access” only shows when the
+  account is not one of the person's mailboxes (own, shared, handed over), whose boards they see
+  too; the JMAP session would not do, it also lists colleagues who shared just an address book or
+  calendar. While the lists load, and for an own task or contact the list no longer has (done
+  over 30 days ago, deleted), the card stays plain. A task card shows its current status.
 - **Mail as a copy:** when discussing an open mail, it can be shared with “Share as a copy”:
   the app uploads sender, recipients, date and text as a file (type
   `application/vnd.kontext.mail+json`, not shown among the files), and the attachments as
@@ -1830,21 +1860,74 @@ attachments that malware usually comes as, and ask once before the download
 (`src/features/mail/risky-attachments.tsx`). The check is a pure function
 (`src/lib/risky-attachment.ts`): the extensions marked BAD in Stalwart's spam filter
 ([file_extensions.txt](https://github.com/stalwartlabs/spam-filter/blob/v3.0.5/lists/file_extensions.txt)),
-grouped into programs, Office with macros, HTML and disk images; a BAD extension behind a document
+grouped into programs, Office with macros, HTML and disk images. Office with macros goes beyond
+Stalwart: besides `docm`, `xlsm` and `pptm` it counts the other extensions that Microsoft's
+[Security notes for Office solution developers](https://learn.microsoft.com/en-us/office/vba/library-reference/concepts/security-notes-for-microsoft-office-solution-developers)
+name as macro-enabled (`dotm`, `xltm`, `xlam`, `potm`, `ppam`, `ppsm`). Also risky: a BAD extension behind a document
 extension (`rechnung.pdf.exe`); characters that change the direction of text (U+202E and the other
 controls of UAX #9); a declared type that does not fit `pdf` or `txt`, as Stalwart's
-`MIME_BAD_ATTACHMENT` does. A ZIP file up to 25 MB is fetched and only its central directory is read
+`MIME_BAD_ATTACHMENT` does.
+
+A generic type (`application/octet-stream`, `application/x-download`, `application/download`,
+`application/force-download`, `binary/octet-stream`) says nothing about the file, so for a document
+(by its extension) the first 1,024 bytes decide instead (`src/lib/file-signature.ts`). Stalwart
+compares type and first bytes only for other types and skips `application/octet-stream`
+(`MIME_GOOD`/`MIME_BAD`,
+[mime.rs](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/spam-filter/src/analysis/mime.rs#L345-L362)).
+A Windows program (`MZ` and `PE\0\0` at the offset stored at 0x3c,
+[PE Format](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format#ms-dos-stub-image-only))
+or HTML (the patterns of [MIME Sniffing §7.1](https://mimesniff.spec.whatwg.org/#identifying-a-resource-with-an-unknown-mime-type),
+such as `<!DOCTYPE HTML`, `<html` or `<script` after leading whitespace) is risky under any of
+these extensions, also as `.txt` or `.csv`; a program whose `PE\0\0` lies behind the bytes read is
+not recognised. Otherwise the start has to fit the extension, or the reason is “Content does not
+match extension”:
+
+- `pdf`: `%PDF-` within the first 1,024 bytes
+  ([ISO 32000-1 §7.5.2](https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf);
+  Acrobat accepts the header anywhere there,
+  [PDF Reference 1.7](https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/pdfreference1.7old.pdf),
+  Appendix H, note 13);
+- `png`, `jpg`/`jpeg`, `gif`: the start of the signatures of
+  [PNG §5.2](https://www.w3.org/TR/png-3/#5PNG-file-signature) and
+  [MIME Sniffing §6.1](https://mimesniff.spec.whatwg.org/#matching-an-image-type-pattern)
+  (`\x89PNG`, `FF D8 FF`, `GIF8`; `sniffRaster` in `src/lib/safe-blob.ts`);
+- `zip`, `docx`, `xlsx`, `pptx`: a local file header `PK\3\4` (APPNOTE 4.3.7); for the last three
+  also the header of a compound file (MS-CFB §2.2), in which Office keeps them with a password
+  (MS-OFFCRYPTO §2.3.4);
+- extensions without a signature (`txt`, `csv`, `doc` …) pass.
+
+The bytes come from the file in the cache (thumbnail, ZIP check); otherwise only they are fetched,
+with `Range: bytes=0-1023`, which the server passes on to Stalwart
+([request.rs](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/http/src/request.rs#L207-L262)),
+and the stream is dropped after them. If they cannot be read, the declared type decides. A
+concrete type (`application/pdf` with a program inside) is not checked against the content.
+
+A ZIP file up to 25 MB is fetched and only its central directory and
+the local file headers it points to are read
 (`src/lib/zip-listing.ts`, APPNOTE.TXT 4.3.12 and 4.3.16): every offset is checked against the file's
 length, the directory must end where the end record begins and its entries must fill it exactly, at most 10,000 entries, no ZIP64. Names are
 read as unpackers and Windows save them: up to a NUL byte, with dots and spaces at the end dropped,
 and an Info-ZIP Unicode Path (APPNOTE 4.6.9) counts as a name of its own. A name with direction
-controls is shown with them spelled out (`⟨U+202E⟩`). It is risky when an entry is encrypted (general purpose
-bit 0), risky by its name or another archive, or when the directory cannot be read. Larger ZIP
+controls is shown with them spelled out (`⟨U+202E⟩`). Each entry's local file header (APPNOTE 4.3.7), found
+through its “relative offset of local header” (4.4.16), is read as well, because unpackers that
+read the archive as a stream from the front, such as libarchive's streaming reader
+([libarchive-formats(5)](https://github.com/libarchive/libarchive/blob/v3.7.7/libarchive/libarchive-formats.5#L341-L351)),
+take the name from there: it must lie before the
+central directory, carry its signature and fit its name and extra field in, and all local headers
+together must fit before the directory, so entries that share one cannot have it read again and
+again; otherwise the archive is unreadable. Its name is read like the central one (up to a NUL byte, encoding by its own bit 11,
+a Unicode Path in its own extra field) and checked as well. If the local name differs from the
+central one, the archive is risky by itself (“Names in the archive contradict each other”); Python's
+`zipfile` refuses such an entry too
+([zipfile/\_\_init\_\_.py](https://github.com/python/cpython/blob/v3.13.1/Lib/zipfile/__init__.py#L1676-L1679)).
+It is risky when an entry is encrypted (general purpose bit 0), risky by its name or another
+archive, or when it cannot be read. Larger ZIP
 files and other archives are not opened.
 
 The attachments of encrypted and S/MIME-wrapped mails are decrypted or unwrapped in the browser and listed by
-`Files` (`src/features/pgp/pgp-mail.tsx`). `loadedFileRisk` checks them by the same rules, and a
-ZIP file of any size, as its bytes are already there. Whether such a mail is from outside is told by
+`Files` (`src/features/pgp/pgp-mail.tsx`). `loadedFileRisk` checks them by the same rules, with
+the first bytes of a document with a generic type and a ZIP file of any size, as their bytes are
+already there. Whether such a mail is from outside is told by
 the `Authentication-Results` of the outer mail. Stalwart writes it on receipt
 ([data.rs](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/smtp/src/inbound/data.rs#L580-L583))
 and encrypts at rest only when it stores the mail
@@ -2415,8 +2498,8 @@ before).
 Kontext sends invitations itself, not Stalwart. Stalwart's own mail (iMIP,
 `crates/services/src/task_manager/imip.rs`) carries its logo and buttons pointing to
 `https://<STALWART_HOSTNAME>/calendar/rsvp` (`crates/common/src/config/groupware.rs`); Caddy answers there,
-not Stalwart, and only the Enterprise Edition supports custom templates and logos
-(`crates/common/src/enterprise/config.rs`). That is why in Stalwart under
+not Stalwart, and only the Enterprise Edition supports a custom logo
+([Company logo](#firmenlogo)). That is why in Stalwart under
 `x:CalendarScheduling` **`httpRsvpEnable` stays off**, but scheduling itself (`enable`) stays on: it reads
 the replies (REPLY) that come back.
 
@@ -2522,57 +2605,40 @@ ORGANIZER and your own ATTENDEE with PARTSTAT, RFC 5546 §3.2.3), subject as wit
 (“Accepted: …”). The copy is in “Sent”. If the organizer has set `RSVP=FALSE`, no reply goes out. This also
 applies to events Stalwart entered itself: it then does not send a second reply.
 
-## Logo and templates { #logo-und-vorlagen }
+## Company logo { #firmenlogo }
 
 Only with Stalwart Enterprise (`server/company/branding.ts`, in the company admin
 `src/features/company/branding-section.tsx`; without a license the entry is missing, and the routes under
 `/api/company/branding` answer 403). Stalwart itself sends the email reminder and
-its emails about invitations (CalDAV, replies from the calendar, see [Invitations](#einladungen)).
-Both carry a logo (as a `cid:` image in the email) and follow an HTML template; custom ones exist
-only with Enterprise (`template_calendar_alarm`, `template_scheduling_email` and `logo` in
-`crates/common/src/enterprise/mod.rs` of stalwartlabs/stalwart v1.1.0). Kontext keeps none of this
-itself; everything lives in Stalwart:
+its emails about invitations (CalDAV, replies from the calendar, see [Invitations](#einladungen)),
+with its built-in templates and a logo (as a `cid:` image in the email). Kontext does not keep the
+logo itself; it lives in Stalwart's singleton `x:Branding`, property `logo` (Enterprise only; struct
+`Branding` in `crates/registry/src/schema/structs.rs` of stalwartlabs/stalwart v1.2.4). Null means
+Stalwart's own.
 
-| What                      | Object                  | Property        |
-| ------------------------- | ----------------------- | --------------- |
-| Company logo              | `x:Enterprise`          | `logo`          |
-| Email reminder            | `x:CalendarAlarm`       | `template`      |
-| Emails about invitations  | `x:CalendarScheduling`  | `emailTemplate` |
+Until 1.2.3 the logo was in `x:Enterprise`, and custom HTML templates for both emails existed
+(`x:CalendarAlarm.template`, `x:CalendarScheduling.emailTemplate`). Stalwart 1.2.4 moves the logo
+and deletes the templates on its first start (`server_logo()` and `templates()` in
+`crates/common/src/manager/migrate/v1.rs`); since then the emails are styled only by the branding.
+A logo whose stored value is longer than 350,000 characters (a file of about 256 KB as a `data:`
+URI) is not moved but dropped: it fails `Branding::validate`
+(`crates/registry/src/schema/structs_impl.rs`), and `server_logo()` then goes on without it.
+Kontext offers the logo only, not the rest of `x:Branding` (accent color, footer text, dark logo).
 
-Null means Stalwart's own. Stalwart reads the values when it loads its settings
-(`crates/common/src/enterprise/config.rs`); so after every change the server sends
-`ReloadSettings`, for the logo also `InvalidateCaches` (Stalwart keeps logos per domain in memory,
-`crates/common/src/cache/invalidate.rs`). For this the role `Kontext-Server` needs the permissions
-`sysEnterprise…`, `sysCalendarAlarm…`, `sysCalendarScheduling…` and `actionInvalidateCaches`
-([Installation](installation.md#firmenverwaltung-einschalten)); if they are missing, the company admin says
-to run the setup command again. From the `x:Enterprise` object Kontext reads only `logo`,
-never license or API keys.
+Stalwart reads the branding when it needs it and forgets its cached copy itself when `x:Branding`
+changes (`CacheInvalidation::Branding` in `crates/common/src/cache/invalidate.rs`), so Kontext
+neither reloads the settings nor clears caches. For this the role `Kontext-Server` needs the
+permissions `sysBrandingGet` and `sysBrandingUpdate`
+([Installation](installation.md#firmenverwaltung-einschalten)); if they are missing, the company
+admin says to run the setup command again.
 
-- **Logo** (`src/lib/company-logo.ts`): Stalwart takes a `data:` URI, Base64 or an
-  http(s) address, at most 1 MB, PNG, JPEG, GIF, WebP, ICO or SVG (`LogoSource::parse`,
-  `sniff_media_type` in `crates/common/src/enterprise/logo.rs`). Kontext uploads the file as a
-  `data:` URI and checks it beforehand the way Stalwart does, the type by its content; Stalwart itself only notices a
-  bad logo when sending and then uses its own. A domain with its own logo
-  (`x:Domain`, `logo`) keeps it.
-- **Templates** (`src/lib/calendar-template.ts`): Stalwart's syntax – `{{name}}` (HTML-escaped),
-  `{{!name}}`, `{{#if name}}…{{/if name}}`, `{{#each name}}…{{/each name}}` with the 21 names of
-  `CalendarTemplateVariable` (`crates/common/src/config/groupware.rs`) –, parsed and filled in
-  as in `crates/utils/src/template.rs`, with its error messages. Stalwart does not check a template
-  when saving; it reports a broken one only when loading (“Invalid template”) and sticks with
-  its built-in one. That is why the server only accepts templates that parse this way. The preview
-  fills the template with a sample event and the values Stalwart inserts (`alarm.rs`,
-  `imip.rs` in `crates/services/src/task_manager/tasks/`), with Stalwart's German or English
-  texts (`resources/locales/i18n.yml`), in an `<iframe sandbox>` without scripts.
-- **Kontext's template** (`src/lib/calendar-template-defaults.ts`): the same parts as Stalwart's
-  built-in ones (`resources/html-templates/calendar-alarm.html`, `calendar-invite.html`), in the
-  Kontext look and for light and dark. Stalwart inserts the texts in the account's language
-  (Kontext creates accounts with `de-DE`); only the note under the
-  reminder is fixed in the template, in German or English, because Stalwart's own refers to a “self-service portal”
-  that Kontext does not have.
-
-Kontext does not offer Stalwart's reply page (`x:CalendarScheduling`, `httpRsvpTemplate`, Enterprise):
-it stays off (`httpRsvpEnable`), because Kontext answers invitations with its own page;
-a custom version would never be shown.
+**Logo** (`src/lib/company-logo.ts`): Stalwart takes a `data:` URI, Base64 or an http(s) address
+(`LogoSource::parse` in `crates/common/src/enterprise/logo.rs`) and checks it when it is saved: at
+most 256 KB, PNG, JPEG, WebP or SVG, an SVG without scripts, event handlers or external references
+(`validate_inline_image`, `validate_svg` in `crates/common/src/enterprise/brand/image.rs`). For the
+emails it turns SVG and WebP into PNG. Kontext uploads the file as a `data:` URI and checks size and
+type beforehand the way Stalwart does, the type by its content; a refused SVG comes back with
+Stalwart's reason. A domain with its own logo (`x:Domain`, `branding`) keeps it.
 
 ## Sign-in { #anmeldung }
 
@@ -2957,7 +3023,7 @@ costs low.
 | `src/jmap/`     | JMAP client (session, methods, upload/download, push) and the calls for mail, calendar, contacts                           |
 | `src/lib/`      | pure functions: folder tree, addresses, replies, search, HTML sanitizing, JSCalendar and JSContact conversion, PGP and S/MIME – with unit tests |
 | `src/features/` | the views, each with its data hooks (`queries.ts`): mail, calendar, contacts, tasks, chat, calls (`calls/`), telephony (`phone/`), documents, agents, company admin, settings, encryption (`pgp/`, `smime/`, `secure/`) |
-| `src/routes/`   | TanStack Router routes; a view's state is in the URL (open email, folder, event)                                           |
+| `src/routes/`   | TanStack Router routes; a view's state is in the URL (open email, folder, event); a value a route cannot read (an old bookmark, a typo) counts as not set, so the view opens with its default |
 | `src/sw/`       | service worker: app cache, Web Push, sharing into Kontext                                                                  |
 | `server/`       | Kontext server: sign-in and JMAP forwarding, one folder per feature – company admin (`company/`), migration (`migration/`), other mailboxes (`external/`), rules, categories, tasks and CalDAV (`tasks/`, `dav/`), chat, calls (`calls/`), telephony (`phone/`), push, live connection, follow-up, snippets, encryption (`pgp/`, `smime/`, `secure/`), provider for Schreibzeug (`oidc/`, `documents/`), agents via MCP (`mcp/`) |
 | `box/`          | the phone box: Asterisk and the box agent, which writes configuration and dialplan                                         |

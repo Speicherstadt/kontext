@@ -67,6 +67,7 @@ vi.mock("./queries", () => ({
   useMailAccounts: () => [],
 }));
 vi.mock("./receipts", () => ({ ReceiptRequest: stub.none, ReceiptsReceived: stub.none }));
+vi.mock("./reply-buttons", () => ({ ReplyButtons: stub.none }));
 vi.mock("./scheduled-notice", () => ({ ScheduledNotice: stub.none }));
 vi.mock("./sender-panel", () => ({ SenderPanel: stub.none }));
 vi.mock("./spam-ai-note", () => ({ SpamAiNote: stub.none }));

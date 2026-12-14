@@ -6,7 +6,7 @@
 import { imapCategories } from "./categories";
 import { keywordsOf } from "./imap-folders";
 import { type ImapSource, MAX_MAIL_BYTES, type MailHead } from "./imap-source";
-import { type Importer, INLINE_LIMIT, type MailToImport } from "./importer";
+import { draftKey, type Importer, INLINE_LIMIT, type MailToImport } from "./importer";
 import type { FolderState, SyncCounts } from "./syncs";
 
 const HEADS_PAGE = 200;
@@ -30,6 +30,16 @@ export const batchesOf = (heads: MailHead[]): MailHead[][] => {
   return batches;
 };
 
+/** Der Schlüssel einer Mail in `known`: ihre Message-ID. */
+const byMessageId = (head: MailHead): string | null => head.messageId;
+
+/**
+ * Entwürfe getrennt (zu `knownMessageIds` mit `draftsApart`): Eine gesendete Mail gilt nicht als
+ * der Entwurf, aus dem sie stammt, ein Entwurf aber als derselbe Entwurf.
+ */
+export const draftAwareKey = (head: MailHead): string | null =>
+  head.messageId && keywordsOf(head.flags).$draft ? draftKey(head.messageId) : head.messageId;
+
 export type FolderSync = {
   importer: Importer;
   source: ImapSource;
@@ -44,19 +54,21 @@ export type FolderSync = {
   save: (state: FolderState) => Promise<void>;
   /** Extra keywords for every imported mail (e.g. none of the old flags: the mail is new). */
   keywordsFor?: (head: MailHead) => Record<string, true>;
+  /** Unter welchem Schlüssel eine Mail in `known` steht; ohne Angabe ihre Message-ID. */
+  keyOf?: (head: MailHead) => string | null;
 };
 
 /**
- * The folder's state after the run; `stopped` when Stalwart's upload quota was reached: the state
- * ends before the first mail it did not take, so the next run starts there.
+ * Der Stand des Ordners nach dem Lauf; `stopped`, wenn Stalwarts Upload-Grenze erreicht war: Der
+ * Stand endet vor der ersten Mail, die Stalwart nicht angenommen hat, dort beginnt der nächste Lauf.
  */
 export type FolderSyncResult = { state: FolderState; stopped: boolean };
 
 type Head = { uid: number };
 
 /**
- * A run that stops at Stalwart's upload quota has counted the whole page ahead; what lies from the
- * stop on comes again in the next run and is counted there.
+ * Ein Lauf, der an Stalwarts Upload-Grenze anhält, hat die ganze Seite im Voraus gezählt; was ab
+ * dem Stopp liegt, kommt im nächsten Lauf wieder und wird dort gezählt.
  */
 const uncountFrom = (
   stop: number,
@@ -81,7 +93,7 @@ const uncountFrom = (
   counts.failed -= later(page.tooLarge) + later(failed);
 };
 
-/** Syncs one folder. */
+/** Gleicht einen Ordner ab. */
 export const syncFolder = async ({
   importer,
   source,
@@ -93,6 +105,7 @@ export const syncFolder = async ({
   previous,
   save,
   keywordsFor = (head) => keywordsOf(head.flags),
+  keyOf = byMessageId,
 }: FolderSync): Promise<FolderSyncResult> => {
   let listed = await source.newUids(path, previous?.lastUid ?? 0);
   // A new UIDVALIDITY means the folder was rebuilt: start over (duplicates are skipped).
@@ -101,13 +114,17 @@ export const syncFolder = async ({
   const after = previous?.uidValidity === listed.uidValidity ? (previous.lastUid ?? 0) : 0;
   let state: FolderState = { uidValidity: listed.uidValidity, lastUid: after };
   const uids = listed.uids;
+  const knownId = (head: MailHead) => {
+    const key = keyOf(head);
+    return key ? known.get(key) : undefined;
+  };
   for (let start = 0; start < uids.length; start += HEADS_PAGE) {
     const heads = await source.heads(path, uids.slice(start, start + HEADS_PAGE));
-    const fresh = heads.filter((head) => !head.messageId || !known.has(head.messageId));
-    const again = heads.filter((head) => head.messageId && known.get(head.messageId));
+    const fresh = heads.filter((head) => !keyOf(head) || !known.has(keyOf(head)!));
+    const again = heads.filter((head) => knownId(head));
     await importer.addToFolders(
       accountId,
-      Object.fromEntries(again.map((head) => [known.get(head.messageId!)!, mailboxId])),
+      Object.fromEntries(again.map((head) => [knownId(head)!, mailboxId])),
     );
     counts.added += again.length;
     // Larger than the limit by the server's own word: not even fetched.
@@ -138,10 +155,10 @@ export const syncFolder = async ({
       counts.imported += outcome.imported;
       counts.failed += batch.length - outcome.imported - outcome.deferred.length;
       // The ids follow the mails sent, not the batch: one that did not come leaves a gap there.
-      taken.forEach(({ head, mail }, i) => {
+      taken.forEach(({ head }, i) => {
         const id = outcome.ids[i];
-        // A draft is not the mail later sent from it (knownMessageIds leaves them out too).
-        if (head.messageId && id && !mail.keywords.$draft) known.set(head.messageId, id);
+        const key = keyOf(head);
+        if (key && id) known.set(key, id);
       });
       const first = outcome.deferred[0];
       if (first !== undefined) {

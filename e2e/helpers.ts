@@ -411,6 +411,30 @@ export const longPress = async (target: Locator) => {
   await element.dispose();
 };
 
+/**
+ * A finger's long press as a phone ends it: after the press the system's menu (`contextmenu` from a
+ * finger), then the finger lifts. Resolves to whether the page took that menu (`preventDefault`),
+ * as where the press picks (use-long-press.ts); otherwise the system's stays.
+ */
+export const longPressMenu = (target: Locator): Promise<boolean> =>
+  target.evaluate(async (element) => {
+    const box = element.getBoundingClientRect();
+    const finger = {
+      pointerType: "touch",
+      isPrimary: true,
+      bubbles: true,
+      cancelable: true,
+      clientX: box.x + Math.min(20, box.width / 2),
+      clientY: box.y + Math.min(12, box.height / 2),
+    };
+    element.dispatchEvent(new PointerEvent("pointerdown", finger));
+    await new Promise((done) => setTimeout(done, 550));
+    const menu = new PointerEvent("contextmenu", finger);
+    element.dispatchEvent(menu);
+    element.dispatchEvent(new PointerEvent("pointerup", finger));
+    return menu.defaultPrevented;
+  });
+
 /** Saves a snippet in Einstellungen → Meine Textbausteine, as one would. */
 export const addSnippet = async (page: Page, title: string, body: string) => {
   await page.goto("/settings?section=snippets");
@@ -468,12 +492,6 @@ export const externalHintOn = (
  * system's own field, which shows the ISO value.
  */
 export const shownDate = (iso: string) => iso.split("-").reverse().join(".");
-
-/** A day (Berlin) some days from today. */
-export const dayFromToday = (days: number) =>
-  new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(
-    new Date(Date.now() + days * 86_400_000),
-  );
 
 /**
  * A card with a birthday on `day` in Jonas' address book, behind the UI's back; `age` is what the

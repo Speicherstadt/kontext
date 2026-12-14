@@ -4,10 +4,10 @@ import type { Db } from "../db";
 import * as schema from "../db/schema";
 import { uploadQuotaNotice } from "./upload-quota";
 
-/** How often an active move runs (sync-runner.ts). */
+/** Wie oft ein aktiver Umzug läuft (sync-runner.ts). */
 export const SYNC_EVERY_MS = 15 * 60 * 1000;
 
-/** The upload quota reached in a move: it goes on by itself (sync-runner.ts, m365/sync.ts). */
+/** Upload-Grenze im Umzug erreicht: Er geht von selbst weiter (sync-runner.ts, m365/sync.ts). */
 export const MOVE_QUOTA_NOTICE = uploadQuotaNotice(
   `Der Umzug versucht es alle ${SYNC_EVERY_MS / 60_000} Minuten erneut und macht dann von selbst weiter.`,
 );

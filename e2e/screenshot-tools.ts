@@ -23,9 +23,6 @@ export const mailShown = async (page: Page) => {
   if (await attachments.count()) await expect(attachments.locator("img").first()).toBeVisible();
 };
 
-export const today = () =>
-  new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(new Date());
-
 /** The English app in a desktop browser of its own (dark, or beside another context). */
 export const desktopContext = (browser: Browser, options: { colorScheme?: "dark" } = {}) =>
   browser.newContext({
