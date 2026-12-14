@@ -713,13 +713,6 @@ to this size, no matter what the server says about it.
 - **Limits**: Gmail hands out about 2.5 GB a day via IMAP; a large mailbox takes
   several days, the sync continues on its own. With “Other server” only the IMAP ports
   993 (TLS) and 143 (STARTTLS) are allowed.
-- **Stalwart's upload quota**: Stalwart keeps uploaded mails for an hour and allows 1000 of them
-  or 50 MB per account at a time (`x:Jmap` `maxUploadCount`, `uploadQuota`, `uploadTtl`;
-  `crates/jmap/src/blob/upload.rs`). A big first run stops there and saves where it is
-  (`server/migration/upload-quota.ts`): IMAP and Microsoft 365 go on in the next runs, an Outlook
-  file is started again (mails already there are skipped); a note says so. Raising the two
-  limits and reloading the settings (`ReloadSettings`, or restarting Stalwart) lets such a run
-  go through in one go.
 - **Not included**: sending as the old address and two-way sync. Anyone who wants to keep the old
   address permanently connects it themselves as an [additional mailbox](#weitere-postfacher).
   For Gmail, contacts and calendars come via the Google export (see below).
