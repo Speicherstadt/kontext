@@ -353,9 +353,11 @@ The rules are in `src/lib/sender-check.ts`:
 
 A sender is verified (`isConfirmed`) when DMARC passed, or SPF or DKIM passed for a domain with the same registered
 domain as the sender's, and never when DMARC failed. As in DMARC (RFC 9989 §4.4.2), SPF counts only for the MAIL FROM
-identity (`smtp.mailfrom`): a result for the HELO name alone (`smtp.helo`) is ignored, because the client chooses that
-name freely. For an empty MAIL FROM (a bounce) Stalwart checks `postmaster@<HELO>` but writes `smtp.mailfrom=<>`
-(mail-auth, `src/auth_results.rs`), which names no domain; only Stalwart's DMARC result can verify such a mail.
+identity (`smtp.mailfrom`); a result for the HELO name alone (`smtp.helo`) is ignored. Stalwart checks both by default
+and then always writes `smtp.mailfrom` too, so a HELO result alone only appears with the MAIL FROM check turned off.
+For an empty MAIL FROM (a bounce) Stalwart checks `postmaster@<HELO>` but writes `smtp.mailfrom=<>` (mail-auth,
+`src/auth_results.rs`), which names no domain: such a mail is verified only by DMARC or an aligned DKIM signature, not
+by SPF.
 
 Lookalike domains (`src/lib/lookalike.ts`) are checked against the domains of the accounts in the JMAP session and,
 from `/api/company/external-hint`, the company's own and partner domains, whether the hint “External” is on or not.

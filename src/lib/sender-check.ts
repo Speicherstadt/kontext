@@ -106,10 +106,9 @@ const parseResinfo = ([head, ...props]: string[]) => {
 };
 
 /**
- * Reads the topmost Authentication-Results header (JMAP `header:…:asText:all` lists them top
- * first). SPF zählt nur für die MAIL-FROM-Identität (`smtp.mailfrom`), wie bei DMARC (RFC 9989
- * §4.4.2, schon RFC 7489): Den HELO-Namen wählt der Client frei, ein Ergebnis nur für ihn
- * (`smtp.helo`) fällt weg. Bei leerem MAIL FROM prüft Stalwart postmaster@<HELO>, schreibt aber
+ * Liest den obersten Header Authentication-Results (JMAP `header:…:asText:all` liefert ihn zuerst).
+ * SPF zählt nur für die MAIL-FROM-Identität (`smtp.mailfrom`), wie bei DMARC (RFC 9989 §4.4.2,
+ * schon RFC 7489); ein Ergebnis nur für den HELO-Namen (`smtp.helo`) fällt weg. Bei leerem MAIL FROM prüft Stalwart postmaster@<HELO>, schreibt aber
  * `smtp.mailfrom=<>` (mail-auth src/auth_results.rs `set_spf_result`); das ist keine Domain.
  */
 export const parseSenderCheck = (headers: string[] | null | undefined): SenderCheck | undefined => {

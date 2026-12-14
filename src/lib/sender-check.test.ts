@@ -201,11 +201,10 @@ describe("fromSender", () => {
     expect(fromSender("petra@keller-elektro.test", [unknownDomain])).toBe(false);
   });
 
-  // Angriff: Den HELO-Namen wählt der Client frei. Wer von seinem Rechner mit „EHLO bank.de“
-  // einliefert und dessen SPF-Eintrag ihn deckt (etwa „+all“ oder ein geteilter Hoster), bekäme ein
-  // spf=pass für bank.de. DMARC zählt aber nur SPF der MAIL-FROM-Identität (RFC 9989 §4.4.2, wie
-  // schon RFC 7489); bestätigt wäre sonst ein Absender, dessen Mail nichts mit bank.de zu tun hat, und
-  // es kämen Bilder, Autocrypt und S/MIME von ihm an.
+  // DMARC zählt nur SPF der MAIL-FROM-Identität (RFC 9989 §4.4.2, wie schon RFC 7489). Nur ein
+  // Ergebnis für HELO steht im Kopf, wenn bei Stalwart die Prüfung von MAIL FROM abgeschaltet ist
+  // (`spfFromVerify`); dann bestätigte ein „EHLO bank.de“ von einem Rechner, den der SPF-Eintrag von
+  // bank.de deckt, den Absender, und Bilder, Autocrypt und S/MIME kämen frei.
   it("is not confirmed by SPF for the HELO name alone", () => {
     const helo =
       "mx.weber.de; spf=pass (mx.weber.de: domain of postmaster@bank.de designates 203.0.113.7 as permitted sender) smtp.helo=bank.de; dmarc=none header.from=bank.de";
