@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { addContacts, jonasCards, named, removeCards } from "./contacts-helpers";
-import { login } from "./helpers";
+import { login, longPressMenu } from "./helpers";
 
 test.describe("Rechtsklick in den Kontakten", () => {
   test("auf einen Kontakt: Mail schreiben und Bearbeiten wie in seinem Fenster", async ({
@@ -57,16 +57,17 @@ test.describe("Rechtsklick in den Kontakten", () => {
       await expect(page.getByText("2 ausgewählt")).toBeVisible();
 
       // Neben der Auswahl: nur Cem, die Auswahl bleibt.
-      page.once("dialog", (dialog) => {
-        expect(dialog.message()).toBe("1 Kontakt löschen?");
-        void dialog.accept();
-      });
       await page.getByRole("link", { name: new RegExp(`Cem ${surname}`) }).click({
         button: "right",
       });
       await page
         .getByRole("menu", { name: `Cem ${surname}` })
         .getByRole("menuitem", { name: "Löschen" })
+        .click();
+      // The question outlives the menu, which is gone once the item is chosen.
+      await page
+        .getByRole("alertdialog", { name: `Cem ${surname} wirklich löschen?` })
+        .getByRole("button", { name: "Löschen", exact: true })
         .click();
       await expect(page.getByRole("link", { name: new RegExp(`Cem ${surname}`) })).toHaveCount(0);
       await expect(page.getByText("2 ausgewählt")).toBeVisible();
@@ -92,12 +93,12 @@ test.describe("Rechtsklick in den Kontakten", () => {
         })
         .toBe(2);
 
-      page.once("dialog", (dialog) => {
-        expect(dialog.message()).toBe("2 Kontakte löschen?");
-        void dialog.accept();
-      });
       await bea.click({ button: "right" });
       await menu.getByRole("menuitem", { name: "Löschen" }).click();
+      await page
+        .getByRole("alertdialog", { name: "2 Kontakte löschen?" })
+        .getByRole("button", { name: "Löschen", exact: true })
+        .click();
       await expect(
         page.getByRole("status").filter({ hasText: "2 Kontakte gelöscht" }),
       ).toBeVisible();
@@ -106,5 +107,17 @@ test.describe("Rechtsklick in den Kontakten", () => {
     } finally {
       await removeCards(id);
     }
+  });
+});
+
+test.describe("Kontakte am Handy @phone", () => {
+  test("der lange Druck wählt aus, statt ein Menü zu öffnen @phone", async ({ page }) => {
+    await login(page);
+    await page.goto("/contacts");
+    const row = page.getByRole("link", { name: /Markus Hoffmann/ });
+    // Die Auswahl nimmt den Druck; das Menü des Systems kommt nicht.
+    expect(await longPressMenu(row)).toBe(true);
+    await expect(page.getByText("1 ausgewählt")).toBeVisible();
+    await expect(page.getByRole("menu")).toHaveCount(0);
   });
 });

@@ -11,6 +11,13 @@ type DialogProps = {
   description?: string;
   children: ReactNode;
   className?: string;
+  /**
+   * `alertdialog` for a question that interrupts (confirm.tsx), read out as a warning (WAI-ARIA APG,
+   * Alert Dialog Pattern: https://www.w3.org/WAI/ARIA/apg/patterns/alertdialog/).
+   */
+  role?: "dialog" | "alertdialog";
+  /** Where focus goes on opening; by default the first field or button. */
+  onOpenAutoFocus?: (event: Event) => void;
   /** Where focus goes on closing; by default back to what opened the dialog. */
   onCloseAutoFocus?: (event: Event) => void;
 };
@@ -50,6 +57,8 @@ export const Dialog = ({
   description,
   children,
   className,
+  role = "dialog",
+  onOpenAutoFocus,
   onCloseAutoFocus,
 }: DialogProps) => {
   // What had the focus when the dialog opened. Radix returns the focus there itself, but many
@@ -80,7 +89,8 @@ export const Dialog = ({
             "md:inset-auto md:top-[calc(var(--app-height,100dvh)/2)] md:left-1/2 md:w-[min(520px,calc(100vw-32px))] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-2xl",
             className,
           )}
-          aria-describedby={description ? undefined : undefined}
+          role={role}
+          onOpenAutoFocus={onOpenAutoFocus}
           onCloseAutoFocus={returnFocus}
           onEscapeKeyDown={keepOpenForList}
         >

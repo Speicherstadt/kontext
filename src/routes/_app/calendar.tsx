@@ -4,20 +4,28 @@ import { z } from "@/lib/zod";
 
 export const Route = createFileRoute("/_app/calendar")({
   validateSearch: z.object({
-    /** The shown day (YYYY-MM-DD); the week around it on desktop. */
-    date: z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}$/)
-      .optional(),
-    view: z.enum(["day", "week", "workweek", "month", "agenda"]).optional(),
+    /**
+     * Der gezeigte Tag (YYYY-MM-DD), auf dem Desktop die Woche darum. `z.iso.date()` lehnt auch
+     * Tage ab, die es nicht gibt (2026-13-45); deren Titel konnte die Tagesansicht nicht formatieren.
+     */
+    date: z.iso.date().optional().catch(undefined),
+    view: z.enum(["day", "week", "workweek", "month", "agenda"]).optional().catch(undefined),
     /** The open event, or "new". */
-    event: z.string().optional(),
+    event: z.string().optional().catch(undefined),
     /** The account of the open event when it is not the user's own (a shared calendar). */
-    account: z.string().optional(),
-    /** Start of a new event (YYYY-MM-DDTHH:MM). */
-    start: z.string().optional(),
+    account: z.string().optional().catch(undefined),
+    /**
+     * Beginn eines neuen Termins (YYYY-MM-DDTHH:MM, Minuten ohne Sekunden: `precision: -1`); aus
+     * einem anderen Wert konnte der Editor kein Formular bauen. `z.iso.datetime` nimmt immer auch
+     * ein „Z“ am Ende an, das Muster schließt es aus.
+     */
+    start: z.iso
+      .datetime({ local: true, precision: -1 })
+      .regex(/:\d{2}$/)
+      .optional()
+      .catch(undefined),
     /** The open event straight in the editor, or as a copy (its right-click menu). */
-    editor: z.enum(["edit", "copy"]).optional(),
+    editor: z.enum(["edit", "copy"]).optional().catch(undefined),
   }),
   component: CalendarRoute,
 });

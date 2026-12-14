@@ -6,7 +6,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Label, Textarea } from "@/components/ui/input";
+import { Field } from "@/components/ui/field";
+import { Textarea } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/components/ui/toast";
 import { parseDomains } from "@/lib/external-hint";
@@ -52,24 +53,21 @@ const DomainsField = ({
 }) => {
   const { invalid } = parseDomains(value);
   return (
-    <>
-      <Label>
-        {label}
-        <Textarea
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          placeholder={placeholder}
-          spellCheck={false}
-          className="font-mono text-[13px]"
-        />
-      </Label>
-      <p className="-mt-2 mb-0 text-[13px] text-muted">{hint}</p>
-      {invalid.length ? (
-        <p role="alert" className="m-0 text-[13px] text-danger">
-          {m.company_external_invalid({ domains: invalid.join(", ") })}
-        </p>
-      ) : null}
-    </>
+    <Field
+      label={label}
+      hint={hint}
+      error={
+        invalid.length ? m.company_external_invalid({ domains: invalid.join(", ") }) : undefined
+      }
+    >
+      <Textarea
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={placeholder}
+        spellCheck={false}
+        className="font-mono text-[13px]"
+      />
+    </Field>
   );
 };
 

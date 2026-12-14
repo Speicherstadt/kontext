@@ -2,10 +2,10 @@
  * Stalwart's notifications in the bell (notices.ts): shares with me and others' changes to events
  * in calendars I see. Opening one dismisses it.
  */
-import * as Popover from "@radix-ui/react-popover";
 import { Link } from "@tanstack/react-router";
 import { CalendarClock, CalendarX, Share2 } from "lucide-react";
 import type { ReactNode } from "react";
+import { PopoverClose } from "@/components/ui/popover";
 import { listDate } from "@/lib/format";
 import { dateKey, eventTimes, toLocal } from "@/lib/jscalendar";
 import { type EventChange, eventNow, isGranted } from "@/lib/stalwart-notices";
@@ -65,11 +65,11 @@ export const StalwartNotices = ({
         const detail = [object?.name, listDate(notice.created, now)].filter(Boolean).join(" · ");
         const open = () => dismiss("ShareNotification", accountId, notice.id);
         return (
-          <Popover.Close asChild key={notice.id}>
+          <PopoverClose asChild key={notice.id}>
             <Link to={calendar ? "/calendar" : "/contacts"} className={row} onClick={open}>
               <NoticeContent icon={<Share2 size={16} />} heading={heading} detail={detail} />
             </Link>
-          </Popover.Close>
+          </PopoverClose>
         );
       })}
       {changed.map(({ accountId, notice, change }) => {
@@ -82,7 +82,7 @@ export const StalwartNotices = ({
         const detail = `${dayFormat.format(start)}, ${toLocal(start).slice(11, 16)}`;
         const cancelled = change === "cancelled";
         return (
-          <Popover.Close asChild key={`${accountId}/${notice.id}`}>
+          <PopoverClose asChild key={`${accountId}/${notice.id}`}>
             <Link
               to="/calendar"
               search={{
@@ -99,7 +99,7 @@ export const StalwartNotices = ({
                 detail={detail}
               />
             </Link>
-          </Popover.Close>
+          </PopoverClose>
         );
       })}
     </Section>

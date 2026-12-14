@@ -64,6 +64,8 @@ incoming calls, **even when Kontext is fully closed**.
   calendar with you” or “Sandra Klein moved “Wartung”” (also changed, cancelled) –
   for events someone else changed in a calendar you can see. A click opens
   it and removes the entry from the bell, on all devices. More on this in the [architecture](architecture.md#benachrichtigungen).
+- A click or tap beside the open bell only closes it: what lies there reacts only to the next
+  click.
 
 ## On the phone { #am-handy }
 

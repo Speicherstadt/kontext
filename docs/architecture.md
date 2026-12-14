@@ -788,9 +788,11 @@ recipient. So the Kontext server does both:
   the oldest new one, not against the whole account (`Email/query` with `after`; a search by
   Message-ID would need Stalwart's header index, which is off by default). On the first run and
   when the provider has rebuilt the inbox (new `UIDVALIDITY`, all mails show up again), Kontext
-  compares against the whole account. A big first run stops at
-  [Stalwart's upload quota](#umzug) and continues in the next runs (the account shows a note).
-  Mails and push appear like any other mail, also on the phone and in the mail client.
+  compares against the whole account. Drafts are matched separately: a draft carries the
+  Message-ID of the mail later sent from it, so that mail comes in as a mail of its own instead
+  of being taken for the draft (a draft that is already there still drops out). A big first run
+  stops at [Stalwart's upload quota](#umzug) and continues in the next runs (the account shows a
+  note). Mails and push appear like any other mail, also on the phone and in the mail client.
 - **Kontext leads**: read status, moving and deleting stay in Kontext; nothing is changed or
   deleted at the provider. That removes the need for two-way sync; anyone who wants to go back
   takes everything with them from the provider.
@@ -1273,14 +1275,13 @@ principal ID); the app fetches the names via the principals, as with tasks.
   session stays with the browser, and a new recording pauses playback first. In a
   confidential channel the recording is encrypted like any file.
 - **Cards:** mails, tasks and contacts are attached to a message as a card (`chat_cards`).
-  The card records what it is about (subject, sender, time; title; name, company) – only
+  The card records what it is about (subject, sender, time; title; name, company, email) – only
   someone who may see the mail, task or contact anyway can open it. Everyone else sees that
-  snapshot with a lock, a dashed frame and “No access · belongs to …”, so the card cannot be
-  mistaken for one they can open; nothing is copied. “No access” only shows when the account is
-  not one of the person's own: while the lists load, and for an own task or contact the list no
-  longer has (done long ago, deleted), the card stays plain. The “Discuss” dialog says that
-  everyone who reads the message sees the subject, sender and time. A task card shows its
-  current status.
+  snapshot marked “No access · belongs to …”; nothing is copied. “No access” only shows when the
+  account is not one of the person's mailboxes (own, shared, handed over), whose boards they see
+  too; the JMAP session would not do, it also lists colleagues who shared just an address book or
+  calendar. While the lists load, and for an own task or contact the list no longer has (done
+  over 30 days ago, deleted), the card stays plain. A task card shows its current status.
 - **Mail as a copy:** when discussing an open mail, it can be shared with “Share as a copy”:
   the app uploads sender, recipients, date and text as a file (type
   `application/vnd.kontext.mail+json`, not shown among the files), and the attachments as
@@ -3001,7 +3002,7 @@ costs low.
 | `src/jmap/`     | JMAP client (session, methods, upload/download, push) and the calls for mail, calendar, contacts                           |
 | `src/lib/`      | pure functions: folder tree, addresses, replies, search, HTML sanitizing, JSCalendar and JSContact conversion, PGP and S/MIME – with unit tests |
 | `src/features/` | the views, each with its data hooks (`queries.ts`): mail, calendar, contacts, tasks, chat, calls (`calls/`), telephony (`phone/`), documents, agents, company admin, settings, encryption (`pgp/`, `smime/`, `secure/`) |
-| `src/routes/`   | TanStack Router routes; a view's state is in the URL (open email, folder, event)                                           |
+| `src/routes/`   | TanStack Router routes; a view's state is in the URL (open email, folder, event); a value a route cannot read (an old bookmark, a typo) counts as not set, so the view opens with its default |
 | `src/sw/`       | service worker: app cache, Web Push, sharing into Kontext                                                                  |
 | `server/`       | Kontext server: sign-in and JMAP forwarding, one folder per feature – company admin (`company/`), migration (`migration/`), other mailboxes (`external/`), rules, categories, tasks and CalDAV (`tasks/`, `dav/`), chat, calls (`calls/`), telephony (`phone/`), push, live connection, follow-up, snippets, encryption (`pgp/`, `smime/`, `secure/`), provider for Schreibzeug (`oidc/`, `documents/`), agents via MCP (`mcp/`) |
 | `box/`          | the phone box: Asterisk and the box agent, which writes configuration and dialplan                                         |

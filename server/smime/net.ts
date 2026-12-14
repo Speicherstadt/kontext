@@ -20,6 +20,9 @@ export const readLimited = async (response: Response, max: number): Promise<Uint
   const declared = Number(response.headers.get("content-length") ?? 0);
   if (declared > max || !response.body) return null;
   const pieces: Uint8Array[] = [];
+  // Bleibt ein let: Die Summe muss nach jedem Stück stehen, um früh abzubrechen. Sie je Stück neu
+  // aus `pieces` zu rechnen wäre bei vielen kleinen Stücken quadratisch, eine Rekursion je Stück so
+  // tief, wie die Gegenseite Stücke schickt.
   let size = 0;
   const reader = response.body.getReader();
   for (;;) {

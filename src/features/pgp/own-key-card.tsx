@@ -9,6 +9,7 @@ import { useSession } from "@/auth/session";
 import { SettingsCard } from "@/components/settings-card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useConfirm } from "@/components/ui/confirm";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
@@ -289,9 +290,15 @@ export const OwnKeyCard = () => {
   const stopAtRest = useStopAtRest();
   const toast = useToast();
   const [dialog, setDialog] = useState<"create" | "import" | "change" | "forgotten" | null>(null);
+  const confirm = useConfirm();
 
   const remove = async (fingerprint: string) => {
-    if (!window.confirm(m.pgp_delete_confirm())) return;
+    const yes = await confirm({
+      title: m.pgp_delete_confirm(),
+      action: m.pgp_delete(),
+      destructive: true,
+    });
+    if (!yes) return;
     await stopAtRest(fingerprint)
       .then(() => actions.removeOwn())
       .catch((error: Error) => toast.show(m.common_error({ message: error.message }), "error"));

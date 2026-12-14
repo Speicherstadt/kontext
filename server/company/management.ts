@@ -25,9 +25,26 @@ export type SetResult = {
   notDestroyed?: Record<string, SetError>;
 };
 
-/** Stalwart's reasons in words for the Firmenverwaltung. */
+/**
+ * A right this Stalwart does not know, so it is older than Kontext asks for: Stalwart refuses it
+ * as invalidPatch on `enabledPermissions`, on create with "Invalid key for object property", on
+ * update with "Invalid value for object property" (Map::patch in crates/registry/src/types/map.rs,
+ * From<PatchError> in crates/jmap-proto/src/error/set.rs of stalwartlabs/stalwart v1.2.3).
+ */
+const isUnknownRight = (error: SetError): boolean =>
+  error.type === "invalidPatch" &&
+  (error.properties ?? []).some((path) => path.startsWith("enabledPermissions"));
+
+const UNKNOWN_RIGHT_MESSAGE =
+  "Stalwart kennt ein Recht nicht, das Kontext verlangt, und ist damit älter als für diese " +
+  "Kontext-Version nötig. Zuerst Stalwart auf die Version heben, die deploy/.env.example als " +
+  "STALWART_VERSION nennt (in deploy/.env; Quadlet: Image= in stalwart.container), dann den " +
+  "Befehl erneut ausführen (docs/installation.md, „6. Updates“).";
+
+/** Stalwart's reasons in words for the Firmenverwaltung and the setup command. */
 export const describeSetError = (error: SetError): string => {
   if (error.type === "primaryKeyViolation") return "Diese Adresse ist schon vergeben.";
+  if (isUnknownRight(error)) return UNKNOWN_RIGHT_MESSAGE;
   if (error.description) return error.description;
   return `Stalwart lehnt die Änderung ab (${error.type}).`;
 };
