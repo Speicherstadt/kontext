@@ -402,17 +402,13 @@ IMAP and SMTP.
   also sit between them. With too little room anywhere, as beside a wide button, a link under the
   pointer stays partly covered; a link reached with Tab scrolls so that it stays above the line. A
   link whose text is a web address on another
-  domain (`news.firma.de` and `shop.firma.de` count as one, as do `www.firma.co.uk` and `login.firma.co.uk`:
-  the domain is the last two labels, three after `co`, `com`, `org` and the like, and three under
-  endings where anyone gets their own address: `github.io`, `pages.dev`, `workers.dev`, `web.app`,
-  `firebaseapp.com`, `netlify.app`, `vercel.app`, `herokuapp.com`, `blogspot.com`,
-  `azurewebsites.net`, `myshopify.com`, `sharepoint.com`, `me.uk`, `ltd.uk`, `plc.uk` and `sch.uk`,
-  so `bank.github.io` and `evil.github.io` are two domains; under `sch.uk` a school sits one level
-  deeper (`school.county.sch.uk`), and a tenant's OneDrive `firma-my.sharepoint.com` counts as
-  `firma.sharepoint.com`; a text that is only such an ending, like `github.io`, shows no owner and
-  matches no site under it; without the Public Suffix List, two names under such an ending that is
-  not on this list, such as `de.com`, still count as one, as do sites on one host like
-  `sites.google.com` and `accounts.google.com`), that leads
+  domain (`news.firma.de` and `shop.firma.de` count as one, as do `www.firma.co.uk` and
+  `login.firma.co.uk`, determined from the Public Suffix List's ICANN and private sections plus
+  `sharepoint.com`, so `bank.github.io` and `evil.github.io`, `firma.waw.pl` and `evil.waw.pl`, or
+  `firma.de.com` and `evil.de.com` are two domains; a tenant's OneDrive `firma-my.sharepoint.com`
+  counts as `firma.sharepoint.com`; a text that is only an open ending like `github.io` or
+  `sch.uk` shows no owner and matches no site under it; sites on one host like `sites.google.com`
+  and `accounts.google.com` still count as one), that leads
   to an IP address, carries a name before the address
   (`https://bank.de@example.net`) or whose domain could pass for another one (mixed scripts,
   characters Unicode does not allow in identifiers, or letters that all look Latin, after UTS #39
