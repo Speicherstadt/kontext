@@ -209,6 +209,16 @@ test.describe("Ordner aller Postfächer in der Seitenleiste", () => {
     );
   });
 
+  test("nennt das Menü der Zeile von info@ nach info@", async ({ page }) => {
+    // Sonst hieße es wie das Menü des eigenen Posteingangs darüber.
+    await expect(
+      mailboxes(page).getByRole("button", { name: `Ordnermenü „${INFO}“`, exact: true }),
+    ).toHaveCount(1);
+    await expect(
+      page.getByRole("button", { name: "Ordnermenü „Posteingang“", exact: true }),
+    ).toHaveCount(1);
+  });
+
   test("klappt info@ am Handy im Ordner-Bildschirm auf und merkt sich das @phone", async ({
     page,
   }) => {
