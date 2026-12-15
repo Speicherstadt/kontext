@@ -74,6 +74,11 @@ type Props = {
    * eigenen Zeile nicht wie ihr Link, am eigenen Postfach nicht wie das Konto-Menü der App-Leiste.
    */
   foldLabel?: string;
+  /**
+   * Der Kopf ist ein Postfach, kein Gruppenkopf: so groß wie die Zeilen und halbfett, wie ein Konto
+   * in Outlook oder Thunderbird; „Eigene Ordner“ und „Postfächer“ bleiben klein und grau.
+   */
+  mailbox?: boolean;
   children: ReactNode;
 };
 
@@ -87,6 +92,7 @@ export const SidebarSection = ({
   actions,
   row,
   foldLabel,
+  mailbox = false,
   children,
 }: Props) => {
   const open = isOpen(id, startsOpen, toggled.useSet());
@@ -125,8 +131,9 @@ export const SidebarSection = ({
               aria-labelledby={foldLabel ? `${nameId} ${foldedId}` : undefined}
               onClick={toggle}
               className={cn(
-                "flex h-7 min-w-0 flex-1 items-center gap-2.5 rounded-md px-2.5 text-left text-[12px] font-medium hover:bg-hover",
-                marked ? "bg-subtle text-fg" : "text-muted",
+                "flex min-w-0 flex-1 items-center gap-2.5 rounded-md px-2.5 text-left hover:bg-hover",
+                mailbox ? "h-8 text-[14px] font-semibold" : "h-7 text-[12px] font-medium",
+                marked ? "bg-subtle text-fg" : mailbox ? "text-fg" : "text-muted",
               )}
             >
               {/* In der Symbolspalte der Zeilen darunter. */}

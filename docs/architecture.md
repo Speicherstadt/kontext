@@ -201,6 +201,10 @@ mailbox, “Your folders”, “Mailboxes” and each mailbox in it fold in and 
 someone set differently from how they start, so one list covers those that start unfolded and
 those that start folded in. The folder lists are the ones “All inboxes” loads anyway, so
 unfolding costs no request.
+Hairlines separate the combined folders, your mailbox, “Mailboxes” and the categories; a thin
+vertical line under the arrow of an unfolded mailbox shows where its folders end. Your mailbox's
+heading is a mailbox, not a group: as large as the rows and semibold, as an account in Outlook or
+Thunderbird, while “Your folders” and “Mailboxes” stay small and grey.
 
 ## Images from the internet { #bilder-aus-dem-internet }
 
