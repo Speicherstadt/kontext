@@ -133,7 +133,7 @@ export const ColumnsDialog = ({
                 required={column.id.startsWith("c-")}
                 maxLength={40}
                 onChange={(event) => rename(column.id, event.target.value)}
-                className="h-9 flex-1"
+                className="flex-1"
               />
               <Button
                 variant="ghost"

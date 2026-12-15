@@ -1,26 +1,17 @@
 /**
- * Above the contacts list while contacts are picked: delete them (one question with the count),
- * add them to a group, move them to another address book, or save them as one vCard file. Groups are offered only within the one
- * account all picked contacts are in, as members are named by uid there.
+ * Above the contacts list while contacts are picked: delete them, add them to a group, move them
+ * to another address book, or save them as one vCard file (contact-actions.ts, as the right-click
+ * menu does).
  */
 import { Download, Trash2, UserPlus, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from "@/components/ui/menu";
-import { useToast } from "@/components/ui/toast";
-import {
-  type BookRef,
-  bookOf,
-  type Contact,
-  contactKey,
-  useContactMutations,
-} from "@/contacts-core/queries";
-import { groupTargets, withMembers } from "@/lib/contact-selection";
-import { downloadText } from "@/lib/download";
+import { type BookRef, type Contact, contactKey } from "@/contacts-core/queries";
 import { fullName } from "@/lib/jscontact";
-import { toVCardFile } from "@/lib/vcard";
 import { m } from "@/paraglide/messages";
+import { useContactActions } from "./contact-actions";
 import { MoveMenu } from "./move-menu";
 
 const IconButton = ({
@@ -67,48 +58,16 @@ export const ContactSelectionBar = ({
   books,
   onDeleted,
 }: Props) => {
-  const { update, removeMany } = useContactMutations();
-  const toast = useToast();
   const none = picked.length === 0;
-  const writable = (card: Contact) => Boolean(bookOf(books, card)?.mayWrite);
-  const targets = groupTargets(picked, cards, writable);
-  // As in the contact's pane (contact-detail.tsx): nothing is deleted from a read-only book.
-  const mayDelete = picked.every(writable);
-  const failed = (error: unknown) =>
-    toast.show(m.common_error({ message: (error as Error).message }), "error");
-
-  const remove = async () => {
-    const one = picked.length === 1;
-    const question = one
-      ? m.contacts_bulk_delete_confirm_one()
-      : m.contacts_bulk_delete_confirm({ count: picked.length });
-    if (!window.confirm(question)) return;
-    try {
-      await removeMany.mutateAsync(picked);
+  const actions = useContactActions({
+    cards: picked,
+    all: cards,
+    books,
+    onDeleted: (keys) => {
       onClear();
-      onDeleted(new Set(picked.map(contactKey)));
-      toast.show(
-        one ? m.contacts_bulk_deleted_one() : m.contacts_bulk_deleted({ count: picked.length }),
-      );
-    } catch (error) {
-      failed(error);
-    }
-  };
-
-  const addTo = async (group: Contact) => {
-    const { members, added } = withMembers(group, picked);
-    const name = fullName(group);
-    if (added === 0) return toast.show(m.contacts_bulk_grouped_none({ group: name }));
-    try {
-      await update.mutateAsync({ contact: group, card: { members } });
-      toast.show(m.contacts_bulk_grouped({ count: added, group: name }));
-    } catch (error) {
-      failed(error);
-    }
-  };
-
-  const exportAll = () =>
-    downloadText(toVCardFile(picked), `${m.contacts_bulk_file()}.vcf`, "text/vcard");
+      onDeleted(keys);
+    },
+  });
 
   return (
     <div className="flex items-center gap-1">
@@ -138,9 +97,9 @@ export const ContactSelectionBar = ({
           </Button>
         </MenuTrigger>
         <MenuContent>
-          {targets.length ? (
-            targets.map((group) => (
-              <MenuItem key={contactKey(group)} onSelect={() => void addTo(group)}>
+          {actions.groups.length ? (
+            actions.groups.map((group) => (
+              <MenuItem key={contactKey(group)} onSelect={() => void actions.addTo(group)}>
                 {fullName(group)}
               </MenuItem>
             ))
@@ -150,13 +109,13 @@ export const ContactSelectionBar = ({
         </MenuContent>
       </MenuRoot>
       <MoveMenu cards={picked} books={books} compact onMoved={onClear} />
-      <IconButton label={m.contacts_bulk_export()} disabled={none} onClick={exportAll}>
+      <IconButton label={m.contacts_bulk_export()} disabled={none} onClick={actions.exportAll}>
         <Download size={16} />
       </IconButton>
       <IconButton
         label={m.contacts_bulk_delete()}
-        disabled={none || !mayDelete || removeMany.isPending}
-        onClick={() => void remove()}
+        disabled={!actions.mayDelete || actions.removing}
+        onClick={() => void actions.remove()}
       >
         <Trash2 size={16} />
       </IconButton>

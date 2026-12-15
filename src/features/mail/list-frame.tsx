@@ -16,6 +16,7 @@ import type { EmailSummary } from "@/jmap/types";
 import { cn } from "@/lib/cn";
 import { addressBadge } from "@/lib/own-addresses";
 import { pickKey } from "@/lib/selection";
+import { useListFirstContacts } from "@/mail-core/first-contact";
 import { useOwnAddresses } from "@/mail-core/own-addresses";
 import { useThreadView } from "@/mail-core/thread-view";
 import { m } from "@/paraglide/messages";
@@ -24,6 +25,7 @@ import { isOpen, useListKeys, useListPicks } from "./list-picks";
 import type { DraggedMail } from "./mail-drag";
 import { MessageRow } from "./message-row";
 import { useMailAccounts } from "./queries";
+import { useRowMenu } from "./row-menu";
 import { SearchBox, type SearchBoxHandle } from "./search-box";
 import { SelectionBar } from "./selection-bar";
 import { SortMenu } from "./sort-menu";
@@ -125,6 +127,7 @@ const ListTitle = ({ props, picks, showBar }: { props: Props; picks: Picks; show
         onClear={picks.clear}
         folderId={props.folderId}
         inJunk={props.inJunk ?? false}
+        isDraft={props.isDraft}
       />
     );
   return (
@@ -224,11 +227,12 @@ type RowsProps = {
   virtualizer: Virtualizer<HTMLDivElement, Element>;
   accountOf: (row: Row) => string;
   info: ReturnType<typeof useRowInfo>;
+  menuFor: (row: Row) => ReactNode;
 };
 
 /**
  * What each row shows besides its mail: answers, conversations, photos, shared, the own address it
- * went to; and swiping.
+ * went to, a first contact; and swiping.
  */
 const useRowInfo = (rows: Row[], accountOf: (row: Row) => string, folderId?: string) => {
   const grouped = useThreadView();
@@ -242,13 +246,14 @@ const useRowInfo = (rows: Row[], accountOf: (row: Row) => string, folderId?: str
       .filter((account) => account.isPersonal)
       .map((account) => account.id),
   );
-  return { swipe, answers, groups, photoOf, personal, addressesOf: ownAddresses.of };
+  const firstContacts = useListFirstContacts(rows.map((row) => [accountOf(row), row.email]));
+  return { swipe, answers, groups, photoOf, personal, addressesOf: ownAddresses.of, firstContacts };
 };
 
 /** The rows the virtualizer shows, each with its heading where a part of the list begins. */
-const ListRows = ({ props, picks, showBar, virtualizer, accountOf, info }: RowsProps) => {
+const ListRows = ({ props, picks, showBar, virtualizer, accountOf, info, menuFor }: RowsProps) => {
   const { rows, title, search, dragMail } = props;
-  const { swipe, answers, groups, photoOf, personal, addressesOf } = info;
+  const { swipe, answers, groups, photoOf, personal, addressesOf, firstContacts } = info;
   return (
     <ul
       aria-label={title}
@@ -286,8 +291,10 @@ const ListRows = ({ props, picks, showBar, virtualizer, accountOf, info }: RowsP
               addressedTo={
                 props.showRecipient ? null : addressBadge(row.email, addressesOf(accountOf(row)))
               }
+              firstContact={firstContacts.has(key)}
               photoOf={photoOf}
               onSwipe={(action) => swipe(accountOf(row), row.email, action, groups.get(key))}
+              menu={menuFor(row)}
             />
           </li>
         );
@@ -350,6 +357,11 @@ export const ListFrame = (props: Props) => {
   const { scrollRef, virtualizer } = useRowsVirtualizer(rows, props.onNearEnd);
   const info = useRowInfo(rows, accountOf, props.folderId);
   const pickOpen = (row: Row) => picks.pick(pickKey(accountOf(row), row.email.id), false);
+  const rowMenu = useRowMenu(picks, accountOf, {
+    folderId: props.folderId,
+    inJunk: props.inJunk ?? false,
+    isDraft: props.isDraft,
+  });
   useListKeys({ rows, search, isDraft: props.isDraft, virtualizer, searchRef, pickOpen });
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -374,12 +386,14 @@ export const ListFrame = (props: Props) => {
             virtualizer={virtualizer}
             accountOf={accountOf}
             info={info}
+            menuFor={rowMenu.menuFor}
           />
         )}
         {props.isFetchingMore ? (
           <p className="px-3 py-2 text-[13px] text-muted">{m.common_loading()}</p>
         ) : null}
       </div>
+      {rowMenu.dialog}
       <TabBar />
     </div>
   );

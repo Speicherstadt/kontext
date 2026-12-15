@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { login } from "./helpers";
+import { messageIn, newChannel, write } from "./chat-helpers";
+import { addMail, login, unique } from "./helpers";
 
 /**
  * WCAG 2.2 AA as far as a machine can check it (axe-core): every page in light and dark, on the
@@ -63,5 +64,187 @@ for (const theme of ["light", "dark"] as const) {
   }) => {
     test.setTimeout(120_000);
     await checkPages(page, theme);
+  });
+}
+
+/**
+ * The right-click menu of a mail with a submenu open, the "…" of the selection bar and the
+ * right-click menu of a folder.
+ */
+for (const theme of ["light", "dark"] as const) {
+  test(`Das Rechtsklick-Menü einer Mail hält WCAG 2.2 AA ein (${theme})`, async ({ page }) => {
+    const subject = unique("Barrierefrei Menü");
+    await addMail("jonas", "jonas", subject);
+    await page.emulateMedia({ colorScheme: theme });
+    await login(page);
+    const line = page.getByRole("link", { name: new RegExp(subject) });
+    await line.click({ button: "right" });
+    await page.getByRole("menuitem", { name: "Kategorie" }).click();
+    await expect(page.getByRole("menu", { name: "Kategorie" })).toBeVisible();
+    expect(await violations(page), "Rechtsklick-Menü").toEqual([]);
+
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await line.click({ modifiers: ["ControlOrMeta"] });
+    await page.getByRole("button", { name: "Weitere Aktionen" }).click();
+    await expect(page.getByRole("menuitem", { name: "Antworten", exact: true })).toBeVisible();
+    expect(await violations(page), "„…“ der Auswahlleiste").toEqual([]);
+
+    await page.keyboard.press("Escape");
+    await page
+      .getByRole("link", { name: /^Posteingang/ })
+      .first()
+      .click({ button: "right" });
+    await expect(page.getByRole("menu", { name: "Ordnermenü „Posteingang“" })).toBeVisible();
+    expect(await violations(page), "Rechtsklick-Menü eines Ordners").toEqual([]);
+  });
+}
+
+/** The chat's right-click menus: on a message and on a channel in the list. */
+for (const theme of ["light", "dark"] as const) {
+  test(`Die Rechtsklick-Menüs im Chat halten WCAG 2.2 AA ein (${theme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await login(page);
+    const slug = await newChannel(page, ["Max Becker"]);
+    const text = unique("Barrierefrei Chat");
+    await write(page, text);
+    await messageIn(page, text)
+      .getByText(text)
+      .click({ button: "right", position: { x: 4, y: 8 } });
+    await expect(page.getByRole("menu", { name: "Aktionen zur Nachricht" })).toBeVisible();
+    expect(await violations(page), "Rechtsklick auf eine Nachricht").toEqual([]);
+
+    await page.keyboard.press("Escape");
+    await page
+      .getByRole("navigation", { name: "Kanäle" })
+      .first()
+      .getByRole("link", { name: slug })
+      .click({ button: "right" });
+    await expect(page.getByRole("menu", { name: slug })).toBeVisible();
+    expect(await violations(page), "Rechtsklick auf einen Kanal").toEqual([]);
+  });
+}
+
+/** The right-click menu of a contact in the list, with the submenu of the groups open. */
+for (const theme of ["light", "dark"] as const) {
+  test(`Das Rechtsklick-Menü eines Kontakts hält WCAG 2.2 AA ein (${theme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await login(page);
+    await page.goto("/contacts");
+    await page.getByRole("link", { name: /Markus Hoffmann/ }).click({ button: "right" });
+    await page
+      .getByRole("menu", { name: "Markus Hoffmann" })
+      .getByRole("menuitem", { name: "Zu Gruppe hinzufügen" })
+      .click();
+    await expect(page.getByRole("menu", { name: "Zu Gruppe hinzufügen" })).toBeVisible();
+    expect(await violations(page), "Rechtsklick auf einen Kontakt").toEqual([]);
+  });
+}
+
+/** The right-click menu of a calendar in the sidebar, with its check mark for showing it. */
+for (const theme of ["light", "dark"] as const) {
+  test(`Das Rechtsklick-Menü eines Kalenders hält WCAG 2.2 AA ein (${theme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await login(page);
+    await page.goto("/calendar");
+    await page.getByText("Mein Kalender", { exact: true }).click({ button: "right" });
+    await expect(page.getByRole("menu", { name: "Kalendermenü „Mein Kalender“" })).toBeVisible();
+    expect(await violations(page), "Rechtsklick auf einen Kalender").toEqual([]);
+  });
+}
+
+/** The right-click menu of an appointment in the list, with the submenu of deleting open. */
+for (const theme of ["light", "dark"] as const) {
+  test(`Das Rechtsklick-Menü eines Termins hält WCAG 2.2 AA ein (${theme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await login(page);
+    // The list holds the weekly team meeting of the test data (dev/seed-pim.ts).
+    await page.goto("/calendar?view=agenda");
+    await page.getByText("Teambesprechung").first().click({ button: "right" });
+    await page
+      .getByRole("menu", { name: "Teambesprechung" })
+      .getByRole("menuitem", { name: "Löschen" })
+      .click();
+    await expect(page.getByRole("menu", { name: "Löschen" })).toBeVisible();
+    expect(await violations(page), "Rechtsklick auf einen Termin").toEqual([]);
+  });
+}
+
+/**
+ * Ein Menü hinter einem Knopf („Sortieren“, „…“ des Ordners, das Benutzermenü, „Wiedervorlage“ und
+ * „…“ der offenen Mail) lässt die Seite für axe, wie sie war.
+ */
+for (const theme of ["light", "dark"] as const) {
+  test(`Ein Menü hinter einem Knopf hält WCAG 2.2 AA ein (${theme})`, async ({ page }) => {
+    const subject = unique("Barrierefrei Knopf");
+    await addMail("jonas", "jonas", subject);
+    await page.emulateMedia({ colorScheme: theme });
+    await login(page);
+    await page.getByRole("button", { name: /^Sortierung:/ }).click();
+    await expect(page.getByRole("menuitemradio").first()).toBeVisible();
+    expect(await violations(page), "Sortieren").toEqual([]);
+
+    await page.keyboard.press("Escape");
+    await page
+      .getByRole("button", { name: /^Ordnermenü/ })
+      .first()
+      .click();
+    await expect(page.getByRole("menu")).toBeVisible();
+    expect(await violations(page), "Ordnermenü").toEqual([]);
+
+    await page.keyboard.press("Escape");
+    await page.getByRole("navigation", { name: "Apps" }).getByRole("button", { name: /@/ }).click();
+    await expect(page.getByRole("menu")).toBeVisible();
+    expect(await violations(page), "Benutzermenü").toEqual([]);
+
+    await page.keyboard.press("Escape");
+    await page.getByRole("link", { name: new RegExp(subject) }).click();
+    await page.getByRole("button", { name: "Wiedervorlage" }).click();
+    await expect(page.getByRole("menu")).toBeVisible();
+    expect(await violations(page), "Wiedervorlage der offenen Mail").toEqual([]);
+
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Weitere Aktionen" }).click();
+    await expect(page.getByRole("menu")).toBeVisible();
+    expect(await violations(page), "„…“ der offenen Mail").toEqual([]);
+  });
+}
+
+/**
+ * A question before an action is a dialog of the app (confirm.tsx), here from the "…" menu of a
+ * channel: axe with it open, the focus on „Abbrechen“, and after Escape back on the menu's button.
+ */
+for (const theme of ["light", "dark"] as const) {
+  test(`Eine Rückfrage hält WCAG 2.2 AA ein (${theme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await login(page);
+    const slug = await newChannel(page, ["Max Becker"]);
+    const more = page.getByRole("button", { name: "Mehr zum Kanal" });
+    await more.click();
+    await page.getByRole("menuitem", { name: "Kanal löschen" }).click();
+    const question = page.getByRole("alertdialog", { name: new RegExp(`${slug} mit allen`) });
+    await expect(question.getByRole("button", { name: "Abbrechen" })).toBeFocused();
+    expect(await violations(page), "Rückfrage").toEqual([]);
+
+    await page.keyboard.press("Escape");
+    await expect(question).toHaveCount(0);
+    await expect(more).toBeFocused();
+    await expect(page.getByRole("heading", { name: `# ${slug}` })).toBeVisible();
+  });
+}
+
+/** The right-click menu of a task in the list, with the submenu of the priorities open. */
+for (const theme of ["light", "dark"] as const) {
+  test(`Das Rechtsklick-Menü einer Aufgabe hält WCAG 2.2 AA ein (${theme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await login(page);
+    await page.goto("/tasks");
+    const name = unique("Barrierefrei Aufgabe");
+    await page.getByRole("textbox", { name: "Neue Aufgabe" }).fill(name);
+    await page.keyboard.press("Enter");
+    await page.getByRole("link", { name: new RegExp(name) }).click({ button: "right" });
+    await page.getByRole("menu", { name }).getByRole("menuitem", { name: "Priorität" }).click();
+    await expect(page.getByRole("menu", { name: "Priorität" })).toBeVisible();
+    expect(await violations(page), "Rechtsklick auf eine Aufgabe").toEqual([]);
   });
 }

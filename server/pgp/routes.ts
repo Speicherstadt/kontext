@@ -139,9 +139,9 @@ export const createPgpRoutes = ({
   });
 
   app.post("/keys/remove", async (c) => {
-    const parsed = email.safeParse((await c.req.json().catch(() => null))?.email);
+    const parsed = z.object({ email }).safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return c.json({ error: "Angaben unvollständig." }, 400);
-    await store.forget(c.get("me"), parsed.data);
+    await store.forget(c.get("me"), parsed.data.email);
     return c.json({ keys: await store.known(c.get("me")) });
   });
 

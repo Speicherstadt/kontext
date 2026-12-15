@@ -42,14 +42,18 @@ const Part = ({ part, me }: { part: InlinePart; me: string }) => {
 
 const textLength = (parts: InlinePart[]) => parts.reduce((sum, part) => sum + part.text.length, 0);
 
-/** A key for each item: where it begins in the text, which never repeats (unlike a position). */
+/** Ein Schlüssel je Eintrag: wo er im Text beginnt; der kehrt nie wieder, eine Position schon. */
 const keyed = <T,>(items: T[], size: (item: T) => number) => {
-  let at = 0;
-  return items.map((item) => {
-    const key = at;
-    at += size(item) + 1;
-    return { key, item };
-  });
+  // Laufende Summe in einem Durchgang: Die Anfänge wachsen mit push, ein Kopieren je Schritt wäre
+  // bei langen Nachrichten quadratisch.
+  const starts = items.reduce(
+    (sums, item) => {
+      sums.push(sums.at(-1)! + size(item) + 1);
+      return sums;
+    },
+    [0],
+  );
+  return items.map((item, index) => ({ key: starts[index]!, item }));
 };
 
 /** Neighbours with the same value of `by` together, so a bold stretch is one <strong>. */

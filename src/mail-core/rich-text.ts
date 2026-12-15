@@ -1,13 +1,16 @@
 /**
- * What the mail and signature editors can write: StarterKit (with links), font size, text and
- * highlight colour, and tables. Everything goes out as inline styles, since mail programs drop a
+ * What the mail and signature editors can write: StarterKit (with links), indents, font size, text
+ * and highlight colour, and tables. Everything goes out as inline styles, since mail programs drop a
  * <style> block or ignore classes (Outlook, Gmail); a table brings its lines and spacing along.
  */
-import type { Extensions } from "@tiptap/core";
+import { Extension, type Extensions } from "@tiptap/core";
 import { Image } from "@tiptap/extension-image";
 import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
 import { BackgroundColor, Color, FontSize, TextStyle } from "@tiptap/extension-text-style";
+import { Plugin } from "@tiptap/pm/state";
 import StarterKit from "@tiptap/starter-kit";
+import { Indent } from "@/mail-core/indent";
+import { pastedTextHtml } from "@/mail-core/pasted-text";
 import { m } from "@/paraglide/messages";
 import { getLocale } from "@/paraglide/runtime";
 
@@ -84,10 +87,40 @@ const MailImage = Image.extend({
  */
 export const spellChecked = () => ({ spellcheck: "true", lang: getLocale() });
 
+/**
+ * Plain text from the clipboard read as paragraphs and lists (pasted-text.ts) and then pasted like
+ * HTML, so it fits where it lands as copied HTML does. A single line, text with HTML beside it (a
+ * web page, a mail) and text in a code block are left to ProseMirror.
+ */
+const PlainTextPaste = Extension.create({
+  name: "plainTextPaste",
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        props: {
+          handlePaste: (view, event) => {
+            const data = event.clipboardData;
+            const text = data?.getData("text/plain");
+            if (!text || data?.getData("text/html")) return false;
+            if (view.state.selection.$from.parent.type.spec.code) return false;
+            // With an empty event: this one's text would land here again.
+            const again = new Event("paste") as ClipboardEvent;
+            // A single line belongs to the sentence it lands in: "1. FC Köln" is no list.
+            if (!text.trim().includes("\n")) return view.pasteText(text, again);
+            return view.pasteHTML(pastedTextHtml(text), again);
+          },
+        },
+      }),
+    ];
+  },
+});
+
 /** `images`: pictures in the text (the composer; a signature's would need a home of their own). */
 export const richText = ({ autolink = false, images = false } = {}): Extensions => [
   ...(images ? [MailImage] : []),
   StarterKit.configure({ link: { openOnClick: false, autolink } }),
+  Indent,
+  PlainTextPaste,
   TextStyle,
   FontSize,
   Color,

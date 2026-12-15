@@ -7,9 +7,33 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 
 ## Unreleased
 
-- **Upgrade** Stalwart 1.2.3: raise `STALWART_VERSION=1.2.3` in `deploy/.env` (Quadlet:
-  `Image=…/stalwart:v1.2.3`) with this release, then run the setup command once more
-  (installation guide, "Stalwart 1.2.1" to "Stalwart 1.2.3"). This release needs Stalwart 1.2.3:
+- **Upgrade** Compose: Caddy now starts only with the profile `https`. `deploy/.env` made from an
+  earlier `.env.example` says `COMPOSE_PROFILES=calls,documents`; **without `https` in it, Kontext is
+  no longer reachable after the update.** Before `up -d`, add it, e.g.
+  `COMPOSE_PROFILES=https,calls,documents` (installation guide, "6. Updates"). Quadlet is not
+  affected.
+- Kontext runs behind an existing reverse proxy such as Traefik or Coolify without taking ports 80
+  and 443: with the profile `proxy` instead of `https`, Caddy only distributes over HTTP and keeps
+  every way (`/dav`, autoconfig, Exchange, `/rtc`, MTA-STS, WKD, Schreibzeug, live streams), so the
+  proxy needs one route. `KONTEXT_TRUSTED_PROXIES` names the proxy; only from there does Caddy take
+  the client's address, so failed sign-ins and bans stay per person. The mail server's certificate
+  comes via DNS-01 or HTTP-01 through the proxy (Traefik needs `allowACMEByPass` on the entry point
+  for that; installation guide, "Behind an existing reverse proxy") (#477).
+- Caddy passes on the client address it checked (`{client_ip}`) and no longer accepts HTTP/3 0-RTT,
+  whose sender address is not yet verified; without `KONTEXT_TRUSTED_PROXIES` that is the address
+  Caddy sees, as before.
+- **Upgrade** Stalwart 1.2.4: raise `STALWART_VERSION=1.2.4` in `deploy/.env` (Quadlet:
+  `Image=…/stalwart:v1.2.4`) with this release, then run the setup command once more
+  (installation guide, "Stalwart 1.2.1" to "Stalwart 1.2.4"). This release needs Stalwart 1.2.4:
+  - Company logo (Enterprise) in Stalwart's new `x:Branding` instead of `x:Enterprise`, with the
+    new rights `sysBrandingGet` and `sysBrandingUpdate`; Stalwart moves an existing logo on its
+    first start, but drops one larger than 256 KB, which has to be uploaded again smaller. A logo
+    is now PNG, JPEG, WebP or SVG up to 256 KB, as Stalwart 1.2.4 checks it; an ICO logo no longer
+    shows in Stalwart's mails and has to be uploaded again as PNG.
+    On servers upgraded from before 1.2.4, run Stalwart once with
+    `STALWART_UPDATE_ROLE_PERMISSIONS=true` before the setup command.
+  - The templates for Stalwart's calendar mails are gone from Company admin (the entry is now
+    *Company logo*): Stalwart 1.2.4 removed them and deletes stored ones on its first start.
   - Storage ring and deleted items follow Stalwart 1.2.3: `Quota/get` asks with the mail
     capability (without it 1.2.3 lists no quota and the ring stayed empty), and the retention of
     deleted mails under *Backup* is `archiveDeletedEmailsFor`, as 1.2.3 renamed

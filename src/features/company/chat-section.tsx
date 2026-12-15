@@ -7,6 +7,7 @@ import { useState } from "react";
 import { getChatRetention, saveChatRetention } from "@/company-core/api";
 import { useCompanyChange } from "@/company-core/queries";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm";
 import { Label } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
@@ -24,9 +25,15 @@ const RetentionForm = ({ days }: { days: number }) => {
   const save = useCompanyChange(saveChatRetention);
   const [chosen, setChosen] = useState(days);
   const shorter = chosen > 0 && (days === 0 || chosen < days);
+  const confirm = useConfirm();
 
   const submit = async () => {
-    if (shorter && !window.confirm(m.company_chat_confirm({ time: retentionText(chosen) }))) return;
+    const ask = {
+      title: m.company_chat_confirm({ time: retentionText(chosen) }),
+      action: m.common_delete(),
+      destructive: true,
+    };
+    if (shorter && !(await confirm(ask))) return;
     try {
       const { removed } = await save.mutateAsync(chosen);
       toast.show(removed ? m.company_chat_removed({ count: removed }) : m.company_saved());

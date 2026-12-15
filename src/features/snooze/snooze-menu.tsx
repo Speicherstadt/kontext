@@ -62,6 +62,54 @@ export const useSnooze = () => {
   };
 };
 
+/** The times to choose from and "pick by hand", for a menu or a submenu (e.g. the row's, row-menu.tsx). */
+export const SnoozeItems = ({
+  onPick,
+  onPickTime,
+}: {
+  onPick: (until: Date) => void;
+  onPickTime: () => void;
+}) => (
+  <>
+    {snoozeChoices(new Date()).map((choice) => (
+      <MenuItem key={choice.label} onSelect={() => onPick(choice.at)}>
+        {choice.label}
+        <span className="ml-auto pl-4 text-[12px] text-muted">{sendTimeLabel(choice.at)}</span>
+      </MenuItem>
+    ))}
+    <MenuSeparator />
+    <MenuItem onSelect={onPickTime}>{m.mail_later_pick()}</MenuItem>
+  </>
+);
+
+/** A time picked by hand; it lives with the caller, since the menu goes away when it closes. */
+export const SnoozeTimeDialog = ({
+  targets,
+  onLeave,
+  onClose,
+}: {
+  targets: SnoozeTarget[];
+  onLeave?: () => unknown;
+  onClose: () => void;
+}) => {
+  const snooze = useSnooze();
+  const pick = async (until: Date) => {
+    await onLeave?.();
+    await snooze(targets, until);
+  };
+  return (
+    <TimeDialog
+      title={m.mail_snooze_title()}
+      label={m.mail_snooze_when()}
+      submit={m.mail_snooze_confirm()}
+      invalid={m.mail_snooze_invalid()}
+      valid={validUntil}
+      onPick={(until) => void pick(until)}
+      onClose={onClose}
+    />
+  );
+};
+
 export const SnoozeMenu = ({
   targets,
   onLeave,
@@ -112,28 +160,11 @@ export const SnoozeMenu = ({
           )}
         </MenuTrigger>
         <MenuContent align="start" aria-label={m.mail_snooze_title()}>
-          {snoozeChoices(new Date()).map((choice) => (
-            <MenuItem key={choice.label} onSelect={() => void pick(choice.at)}>
-              {choice.label}
-              <span className="ml-auto pl-4 text-[12px] text-muted">
-                {sendTimeLabel(choice.at)}
-              </span>
-            </MenuItem>
-          ))}
-          <MenuSeparator />
-          <MenuItem onSelect={() => setPicking(true)}>{m.mail_later_pick()}</MenuItem>
+          <SnoozeItems onPick={(until) => void pick(until)} onPickTime={() => setPicking(true)} />
         </MenuContent>
       </MenuRoot>
       {picking ? (
-        <TimeDialog
-          title={m.mail_snooze_title()}
-          label={m.mail_snooze_when()}
-          submit={m.mail_snooze_confirm()}
-          invalid={m.mail_snooze_invalid()}
-          valid={validUntil}
-          onPick={(until) => void pick(until)}
-          onClose={() => setPicking(false)}
-        />
+        <SnoozeTimeDialog targets={targets} onLeave={onLeave} onClose={() => setPicking(false)} />
       ) : null}
     </>
   );

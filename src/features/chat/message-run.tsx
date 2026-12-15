@@ -8,6 +8,7 @@ import { ListChecks } from "lucide-react";
 import { type KeyboardEvent, useState } from "react";
 import { isPending, shownKey } from "@/chat-core/queries";
 import { Button } from "@/components/ui/button";
+import { ContextMenu } from "@/components/ui/context-menu";
 import { useLongPress } from "@/components/use-long-press";
 import { useMediaQuery } from "@/components/use-media-query";
 import { CallLine } from "@/features/calls/call-line";
@@ -21,7 +22,13 @@ import { cn } from "@/lib/cn";
 import { LOCALE } from "@/lib/locale";
 import { m } from "@/paraglide/messages";
 import { ForgedNote, SealedLine, type Shown, useOpened, useSealedUrls } from "./confidential";
-import { ActionSheet, HoverBar, type MessageActions, useCopyText } from "./message-actions";
+import {
+  ActionSheet,
+  HoverBar,
+  type MessageActions,
+  MessageItems,
+  useCopyText,
+} from "./message-actions";
 import { MessageCard } from "./message-card";
 import { MessageFiles } from "./message-files";
 import { MessageText } from "./message-text";
@@ -210,6 +217,22 @@ const useActions = (
   };
 };
 
+/** The tasks made from a message, each a link to it with its status. */
+const MadeTasks = ({ messageId }: { messageId: string }) => {
+  const { tasks } = useTasks();
+  const statusLabel = useStatusLabel();
+  return tasksOfMessage(tasks, messageId).map((task) => (
+    <ItemLink
+      key={task.id}
+      item={{ kind: "task", accountId: task.accountId, ref: task.id }}
+      className="flex items-center gap-1.5 text-[12px] text-muted no-underline hover:text-fg"
+    >
+      <ListChecks size={14} aria-hidden="true" />
+      {m.chat_task_made({ title: task.title, status: statusLabel(task) })}
+    </ItemLink>
+  ));
+};
+
 const Item = ({
   message: stored,
   own,
@@ -226,9 +249,6 @@ const Item = ({
   // only that there was a message.
   const message = useOpened(stored);
   const sealedUrls = useSealedUrls(message.files, Boolean(message.sealed));
-  const { tasks } = useTasks();
-  const statusLabel = useStatusLabel();
-  const made = tasksOfMessage(tasks, message.id);
   const [editing, setEditing] = useState(false);
   const [sheet, setSheet] = useState(false);
   const phone = useMediaQuery("(max-width: 767px)");
@@ -247,88 +267,86 @@ const Item = ({
   const pressable = phone && !editing && hasActions;
   return (
     <>
-      <div
-        data-message={message.id}
-        {...(pressable ? press.handlers : {})}
-        // The click that ends a long press would also follow a link or play a voice message.
-        onClickCapture={(event) => {
-          if (!press.consumeClick()) return;
-          event.preventDefault();
-          event.stopPropagation();
-        }}
-        className={cn(
-          // Not wider than a comfortable line: a long text wraps instead of spanning the screen.
-          "group relative flex max-w-[85%] flex-col gap-1.5 rounded-xl transition-colors duration-700 hover:duration-100 md:max-w-[min(42rem,80%)]",
-          // A long press picks the message, not a word of it (copying is in the sheet).
-          "max-md:select-none max-md:[-webkit-touch-callout:none]",
-          own ? "items-end" : "items-start",
-          editing && "w-full",
-          highlight === message.id && "bg-accent/10",
-          sheet && "bg-hover",
-          isPending(message) && "opacity-60",
-        )}
+      <ContextMenu
+        label={m.chat_message_actions()}
+        menu={editing || !hasActions ? null : <MessageItems actions={actions} />}
+        // A link, a file or a photo in it keeps the browser's menu (copy the address, save).
+        keep="a[href], img"
       >
-        {message.parentId && onReply ? (
-          <ThreadNote parent={parentOf?.(message.parentId)} onOpen={() => onReply(message)} />
-        ) : null}
-        {editing ? (
-          <EditField
-            message={message}
-            people={people}
-            onCancel={() => setEditing(false)}
-            onSave={(text, mentions) => {
-              handlers.onEdit(message, text, mentions);
-              setEditing(false);
-            }}
-          />
-        ) : (
-          <Body message={message} own={own} me={me} people={people} />
-        )}
-        {message.alsoInChannel && !onReply ? (
-          <span className="text-[12px] text-muted">{m.chat_also_in_channel_note()}</span>
-        ) : null}
-        {message.sealed === "invalid" ? <ForgedNote /> : null}
-        <MessageFiles files={message.files} urls={message.sealed ? sealedUrls : undefined} />
-        {message.cards.map((card) => (
-          <MessageCard key={`${card.kind}-${card.ref}`} card={card} />
-        ))}
-        <ReactionBar
-          message={message}
-          me={me}
-          nameOf={nameOf}
-          onReact={(emoji) => handlers.onReact(message, emoji)}
-        />
-        {message.replies && onReply ? (
-          <RepliesLine
-            message={message}
-            nameOf={nameOf}
-            fresh={hasNewReplies(message, me, readUpTo)}
-            onOpen={() => onReply(message)}
-          />
-        ) : null}
-        {made.map((task) => (
-          <ItemLink
-            key={task.id}
-            item={{ kind: "task", accountId: task.accountId, ref: task.id }}
-            className="flex items-center gap-1.5 text-[12px] text-muted no-underline hover:text-fg"
-          >
-            <ListChecks size={14} aria-hidden="true" />
-            {m.chat_task_made({ title: task.title, status: statusLabel(task) })}
-          </ItemLink>
-        ))}
-        {editing || !hasActions ? null : (
-          <>
-            <HoverBar actions={actions} side={own ? "end" : "start"} />
-            {/* A screen reader on a phone reaches the sheet without the long press. */}
-            <button
-              type="button"
-              aria-label={m.chat_message_actions()}
-              onClick={() => setSheet(true)}
-              className="sr-only md:hidden"
+        <div
+          data-message={message.id}
+          {...(pressable ? press.handlers : {})}
+          // The click that ends a long press would also follow a link or play a voice message.
+          onClickCapture={(event) => {
+            if (!press.consumeClick()) return;
+            event.preventDefault();
+            event.stopPropagation();
+          }}
+          className={cn(
+            // Not wider than a comfortable line: a long text wraps instead of spanning the screen.
+            "group relative flex max-w-[85%] flex-col gap-1.5 rounded-xl transition-colors duration-700 hover:duration-100 md:max-w-[min(42rem,80%)]",
+            // A long press picks the message, not a word of it (copying is in the sheet).
+            "max-md:select-none max-md:[-webkit-touch-callout:none]",
+            own ? "items-end" : "items-start",
+            editing && "w-full",
+            highlight === message.id && "bg-accent/10",
+            sheet && "bg-hover",
+            isPending(message) && "opacity-60",
+          )}
+        >
+          {message.parentId && onReply ? (
+            <ThreadNote parent={parentOf?.(message.parentId)} onOpen={() => onReply(message)} />
+          ) : null}
+          {editing ? (
+            <EditField
+              message={message}
+              people={people}
+              onCancel={() => setEditing(false)}
+              onSave={(text, mentions) => {
+                handlers.onEdit(message, text, mentions);
+                setEditing(false);
+              }}
             />
-          </>
-        )}
-      </div>
+          ) : (
+            <Body message={message} own={own} me={me} people={people} />
+          )}
+          {message.alsoInChannel && !onReply ? (
+            <span className="text-[12px] text-muted">{m.chat_also_in_channel_note()}</span>
+          ) : null}
+          {message.sealed === "invalid" ? <ForgedNote /> : null}
+          <MessageFiles files={message.files} urls={message.sealed ? sealedUrls : undefined} />
+          {message.cards.map((card) => (
+            <MessageCard key={`${card.kind}-${card.ref}`} card={card} />
+          ))}
+          <ReactionBar
+            message={message}
+            me={me}
+            nameOf={nameOf}
+            onReact={(emoji) => handlers.onReact(message, emoji)}
+          />
+          {message.replies && onReply ? (
+            <RepliesLine
+              message={message}
+              nameOf={nameOf}
+              fresh={hasNewReplies(message, me, readUpTo)}
+              onOpen={() => onReply(message)}
+            />
+          ) : null}
+          <MadeTasks messageId={message.id} />
+          {editing || !hasActions ? null : (
+            <>
+              <HoverBar actions={actions} side={own ? "end" : "start"} />
+              {/* A screen reader on a phone reaches the sheet without the long press. */}
+              <button
+                type="button"
+                aria-label={m.chat_message_actions()}
+                onClick={() => setSheet(true)}
+                className="sr-only md:hidden"
+              />
+            </>
+          )}
+        </div>
+      </ContextMenu>
       {/* Beside the message, not in it: React passes the sheet's events up to its parents, and a
         slow tap on a choice would be the message's long press. */}
       {pressable ? <ActionSheet open={sheet} onOpenChange={setSheet} actions={actions} /> : null}

@@ -22,6 +22,14 @@ describe("printDocument", () => {
     expect(page).toContain("@page { size: A4;");
   });
 
+  it("prints the sender's name without bidi controls, as the app shows it", () => {
+    const page = printDocument({
+      ...mail,
+      from: [{ name: "\u202Erebew sanoj\u202C", email: "jw.chef@freemail.example" }],
+    });
+    expect(page).toContain("<td>rebew sanoj &lt;jw.chef@freemail.example&gt;</td>");
+  });
+
   it("fetches nothing from outside", () => {
     expect(printDocument(mail)).toContain("img-src data: blob:;");
   });

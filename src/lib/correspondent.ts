@@ -1,5 +1,6 @@
 /** Who the open mail is with, for the panel beside it: the person, their contact card, a new card. */
 import type { EmailAddress } from "@/model/jmap";
+import { withoutBidiControls } from "./bidi";
 import { type ContactForm, emptyContactForm } from "./contact-form";
 import type { ContactCard } from "./jscontact";
 
@@ -60,6 +61,6 @@ const nameParts = (name: string): NameParts => {
 /** A new card from a mail address, its name split into given name and surname. */
 export const contactFormFor = (address: EmailAddress): ContactForm => ({
   ...emptyContactForm,
-  ...nameParts(address.name ?? ""),
+  ...nameParts(withoutBidiControls(address.name ?? "")),
   emails: [{ address: address.email }],
 });

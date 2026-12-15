@@ -83,12 +83,12 @@ const groups: Tool[][] = [
     {
       label: m.fmt_outdent(),
       icon: IndentDecrease,
-      run: (e) => e.chain().focus().liftListItem("listItem").run(),
+      run: (e) => e.chain().focus().outdent().run(),
     },
     {
       label: m.fmt_indent(),
       icon: IndentIncrease,
-      run: (e) => e.chain().focus().sinkListItem("listItem").run(),
+      run: (e) => e.chain().focus().indent().run(),
     },
   ],
   [

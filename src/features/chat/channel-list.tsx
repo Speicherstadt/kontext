@@ -13,10 +13,11 @@ import {
   Phone,
   Plus,
 } from "lucide-react";
-import { useState } from "react";
+import { type ReactElement, useState } from "react";
 import { useChatNames } from "@/chat-core/use-chat-names";
 import { SearchField } from "@/components/search-field";
 import { Button } from "@/components/ui/button";
+import { ContextMenu } from "@/components/ui/context-menu";
 import { FROM_PARENT } from "@/components/use-back";
 import { ASSISTANT_ID, useAssistantEnabled } from "@/features/assistant/assistant";
 import { usePhone } from "@/features/phone/queries";
@@ -24,6 +25,7 @@ import { ColleagueAvatar } from "@/features/photos/colleague-avatar";
 import { type ChannelSummary, firstName, shortTime, sortChannels, sortDirect } from "@/lib/chat";
 import { cn } from "@/lib/cn";
 import { m } from "@/paraglide/messages";
+import { ChannelItems } from "./channel-menu";
 import { ChatSearchResults } from "./chat-search";
 
 type Props = {
@@ -130,6 +132,7 @@ const useRows = (channels: ChannelSummary[], online: string[]) => {
     };
   };
   return {
+    me,
     named: sortChannels(channels, titleOf).map(row),
     direct: sortDirect(channels).map(row),
   };
@@ -176,8 +179,25 @@ const AssistantRow = () =>
 
 /** Beside the conversation, from `md`. */
 export const ChannelSidebar = ({ channels, online, activeId, onNew }: Props) => {
-  const { named, direct } = useRows(channels, online);
+  const { me, named, direct } = useRows(channels, online);
   const [words, setWords] = useState("");
+  /** Right-click on a channel: what "…" over the open conversation offers. */
+  const withMenu = (channel: ChannelSummary, title: string, row: ReactElement) => (
+    <ContextMenu
+      key={channel.id}
+      label={title}
+      menu={
+        <ChannelItems
+          channel={channel}
+          me={me}
+          title={channel.kind === "channel" ? `# ${title}` : title}
+          isOpen={channel.id === activeId}
+        />
+      }
+    >
+      {row}
+    </ContextMenu>
+  );
   return (
     <div className="flex h-full flex-col gap-5 overflow-y-auto px-3 py-4">
       <div className="flex flex-col gap-2.5">
@@ -195,22 +215,28 @@ export const ChannelSidebar = ({ channels, online, activeId, onNew }: Props) => 
             <span className="px-2.5 pb-1.5 text-[12px] font-medium text-muted">
               {m.chat_channels()}
             </span>
-            {named.map(({ channel, title }) => (
-              <Link
-                key={channel.id}
-                to="/chat"
-                search={{ channel: channel.id }}
-                aria-current={channel.id === activeId ? "page" : undefined}
-                className={sideItem(channel.id === activeId, channel.unread > 0 && !channel.muted)}
-              >
-                <span className="flex w-3.5 text-muted">
-                  <ChannelIcon channel={channel} size={14} />
-                </span>
-                <span className="flex-1 truncate">{title}</span>
-                <Sealed channel={channel} />
-                <Badge channel={channel} />
-              </Link>
-            ))}
+            {named.map(({ channel, title }) =>
+              withMenu(
+                channel,
+                title,
+                <Link
+                  to="/chat"
+                  search={{ channel: channel.id }}
+                  aria-current={channel.id === activeId ? "page" : undefined}
+                  className={sideItem(
+                    channel.id === activeId,
+                    channel.unread > 0 && !channel.muted,
+                  )}
+                >
+                  <span className="flex w-3.5 text-muted">
+                    <ChannelIcon channel={channel} size={14} />
+                  </span>
+                  <span className="flex-1 truncate">{title}</span>
+                  <Sealed channel={channel} />
+                  <Badge channel={channel} />
+                </Link>,
+              ),
+            )}
           </nav>
           <nav aria-label={m.chat_direct()} className="flex flex-col gap-px">
             <span className="px-2.5 pb-1.5 text-[12px] font-medium text-muted">
@@ -219,26 +245,32 @@ export const ChannelSidebar = ({ channels, online, activeId, onNew }: Props) => 
             {direct.length === 0 ? (
               <span className="px-2.5 text-[13px] text-muted">{m.chat_direct_none()}</span>
             ) : null}
-            {direct.map(({ channel, title, person }) => (
-              <Link
-                key={channel.id}
-                to="/chat"
-                search={{ channel: channel.id }}
-                aria-current={channel.id === activeId ? "page" : undefined}
-                className={sideItem(channel.id === activeId, channel.unread > 0 && !channel.muted)}
-              >
-                <PersonIcon
-                  id={person?.id ?? ""}
-                  name={person?.name ?? title}
-                  online={Boolean(person?.online)}
-                  onPhone={Boolean(person?.onPhone)}
-                  size={22}
-                />
-                <span className="flex-1 truncate">{title}</span>
-                <Sealed channel={channel} />
-                <Badge channel={channel} />
-              </Link>
-            ))}
+            {direct.map(({ channel, title, person }) =>
+              withMenu(
+                channel,
+                title,
+                <Link
+                  to="/chat"
+                  search={{ channel: channel.id }}
+                  aria-current={channel.id === activeId ? "page" : undefined}
+                  className={sideItem(
+                    channel.id === activeId,
+                    channel.unread > 0 && !channel.muted,
+                  )}
+                >
+                  <PersonIcon
+                    id={person?.id ?? ""}
+                    name={person?.name ?? title}
+                    online={Boolean(person?.online)}
+                    onPhone={Boolean(person?.onPhone)}
+                    size={22}
+                  />
+                  <span className="flex-1 truncate">{title}</span>
+                  <Sealed channel={channel} />
+                  <Badge channel={channel} />
+                </Link>,
+              ),
+            )}
           </nav>
         </>
       )}

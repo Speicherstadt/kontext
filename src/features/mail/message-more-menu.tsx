@@ -58,7 +58,7 @@ const Item = ({
 );
 
 /** "Verschieben nach …": the folders, grouped by mailbox when there are several. */
-const MoveSubmenu = ({
+export const MoveSubmenu = ({
   groups,
   onPick,
 }: {

@@ -69,4 +69,12 @@ describe("otherContacts", () => {
       ),
     ).toEqual([]);
   });
+
+  it("lists a name without bidi controls, as the app shows it", () => {
+    const [person] = otherContacts(
+      [mail(["\u202Erebew sanoj\u202C", "jw.chef@freemail.example"], [], "2026-10-24T10:00:00Z")],
+      { own: [], known: [] },
+    );
+    expect(person?.name).toBe("rebew sanoj");
+  });
 });

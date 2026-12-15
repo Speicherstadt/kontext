@@ -255,6 +255,23 @@ export const mailDocument = (
   pre { white-space: pre-wrap; }
 </style></head><body style="height: auto !important; min-height: 0 !important">${body}</body></html>`;
 
+/**
+ * How a suspicious link (link-check.ts) looks in the reading pane: underlined dashed in --danger,
+ * an image in it outlined, no long-press preview on iOS. features/mail/link-guard.tsx sets it
+ * inline with `!important`, which no style of the mail outranks.
+ */
+export const linkWarningStyle = (dark: boolean) => {
+  const danger = dark ? "#f87171" : "#b91c1c";
+  return {
+    link: {
+      "text-decoration": `underline dashed ${danger}`,
+      "text-underline-offset": "2px",
+      "-webkit-touch-callout": "none",
+    },
+    image: { outline: `2px dashed ${danger}`, "outline-offset": "2px" },
+  };
+};
+
 /** Visible text of an HTML fragment, for the text/plain part of a sent mail. */
 export const htmlToText = (html: string): string => {
   if (typeof DOMParser === "undefined") return html.replace(/<[^>]+>/g, "");
@@ -281,13 +298,16 @@ export const quoteHtml = (header: string, originalHtml: string): string =>
   `<p></p><p>${escapeHtml(header)}</p><blockquote>${originalHtml}</blockquote>`;
 
 /**
- * The quote's paragraphs go out without a gap of their own (`margin:0`), as the composer shows
- * them: the quoted mail brings its blank lines along, and the reader's default gap below each
- * paragraph would double every line break.
+ * The paragraphs of a quote and of a list go out without a gap above and below, as the composer
+ * shows them: the quoted mail brings its blank lines along, and the reader's default gap would
+ * double every line break and set every list item a line apart. A paragraph's indent stays.
  */
-export const unspacedQuotes = (html: string): string => {
-  if (typeof DOMParser === "undefined" || !html.includes("<blockquote")) return html;
+export const unspacedParagraphs = (html: string): string => {
+  if (typeof DOMParser === "undefined" || !/<blockquote|<li/.test(html)) return html;
   const parsed = new DOMParser().parseFromString(html, "text/html");
-  for (const p of parsed.body.querySelectorAll<HTMLElement>("blockquote p")) p.style.margin = "0";
+  for (const p of parsed.body.querySelectorAll<HTMLElement>("blockquote p, li > p")) {
+    p.style.marginTop = "0";
+    p.style.marginBottom = "0";
+  }
   return parsed.body.innerHTML;
 };

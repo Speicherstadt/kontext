@@ -6,6 +6,7 @@ import { Pencil, Share2, Trash2, Users } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { NameDialog } from "@/components/name-dialog";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
@@ -121,13 +122,19 @@ const OwnBook = ({ book, onShare, onRename }: OwnBookProps) => {
   const { data: principals = [] } = usePrincipals();
   const { deleteBook } = useBookMutations();
   const toast = useToast();
+  const confirm = useConfirm();
   const names = sharedWith(book.book.shareWith).map((id) => {
     const principal = principals.find((p) => p.id === id);
     return principal ? principalName(principal) : id;
   });
 
   const destroy = async () => {
-    if (!window.confirm(m.contacts_book_delete_confirm({ name: book.name }))) return;
+    const yes = await confirm({
+      title: m.contacts_book_delete_confirm({ name: book.name }),
+      action: m.contacts_book_delete(),
+      destructive: true,
+    });
+    if (!yes) return;
     try {
       await deleteBook.mutateAsync(book);
     } catch (error) {

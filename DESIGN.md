@@ -12,6 +12,11 @@ Regel kommt im selben Pull Request hierher wie die Änderung, die sie braucht.
   Keine Verläufe.
 - **Eine Hauptaktion je Ansicht** (`primary`); sekundäre Aktionen sind `outline`, `ghost` oder `subtle`, Löschen ist
   `danger`.
+- **Maßstab shadcn/ui (new-york-v4):** Die Höhen der Bausteine (`md` 36 px, `sm` 32 px, Icon-Buttons 36/32 px)
+  folgen shadcn/ui; ein neuer Baustein nimmt dort seine Maße, wo diese Datei nichts anderes sagt. Bewusst eigen sind
+  Geist, die Zinc-Töne, `rounded-lg`, keine Schatten an Buttons und Feldern, die Varianten (`danger` als rote Schrift
+  auf Rahmen statt gefüllt), `sm` mit 13 px, `lg` 44 px mit 16 px, `iconLg` 44 px, Icons mit 1,25 px Strich, der
+  Fokusring (2 px in `--fg` mit Abstand) und „Abbrechen“ als `ghost`. Eine neue Abweichung kommt mit Grund hierher.
 - **Geprüfte Skalen:** Schriftgrößen, Icon-Größen, 4-px-Raster, Satzschreibung und Bewegungsregeln prüft
   `src/design-rules.test.ts` automatisiert.
 
@@ -27,7 +32,7 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
 | `--border` | Linien und Rahmen |
 | `--primary`, `--onprimary` | Hauptaktion und Text darauf |
 | `--accent`, `--accent-fill`, `--accent-ink` | Akzent (Blau); `--accent-fill` hinter weißem Text und `--accent-ink` auf blauer Fläche für WCAG-AA (4,5:1) |
-| `--ok`, `--warn`, `--danger` | Erfolg, Warnung, Fehler/Löschen |
+| `--ok`, `--warn`, `--danger` | Erfolg, Warnung, Fehler/Löschen; `--warn` hell so dunkel, dass Text auf seiner Tönung (`bg-warn/10`, `/15`) 4,5:1 hält |
 | `--note`, `--noteborder` | Hinweise und Notizen |
 | `--bubble`, `--bubble-own` | Chat-Blasen (fremde grau, eigene leicht im Akzent, mit 4,5:1 auch für Erwähnungen) |
 
@@ -59,12 +64,40 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
 
 - **Grundbausteine in `src/components/ui/`** im Stil von shadcn/ui auf Radix (`@radix-ui/*`) mit Varianten über
   `class-variance-authority`: `Button` (`primary`, `outline`, `ghost`, `subtle`, `danger`; Größen `sm`, `md`, `lg`,
-  `icon`, `iconSm`, `iconLg`), `Dialog` + `DialogActions`, `Menu`, `Select`, `Checkbox`, `Switch`, `Input`, `DateInput`,
-  `TimeInput`, `Tooltip`, `Toast`, `Kbd`, `Avatar`.
+  `icon`, `iconSm`, `iconLg`), `Dialog` + `DialogActions`, `Menu`, `Popover`, `Select`, `Checkbox`, `Switch`, `Input`,
+  `DateInput`, `TimeInput`, `Tooltip`, `Toast`, `Kbd`, `Avatar`.
+- **Felder mit Hinweis oder Fehler (`src/components/ui/field.tsx`):** `Field` hält Label, Feld, Hinweis und Fehler
+  zusammen. Der Hinweis steht unter dem Feld (12 px, `--muted`) und beschreibt es (`aria-describedby`), der Fehler
+  darunter in `--danger` mit `role="alert"` (`aria-invalid`, `aria-errormessage`) beschreibt es ebenfalls, weil viele
+  Screenreader `aria-errormessage` nicht vorlesen. Beide stehen außerhalb des Labels, sonst wären sie Teil des Namens.
+- **Höhen der Bedienelemente:** Buttons und Felder derselben Größe sind gleich hoch und gleich groß beschriftet (auf
+  iOS haben Felder 16 px, siehe „Handy“): `md` 36 px (`h-9`) mit 14 px für `Button`, `Input`, `Select`, `DateInput`
+  und `TimeInput`, `sm` 32 px (`h-8`) mit 13 px für `Button` und `Select`. Ein Auslöser, der ein Feld öffnet (z. B.
+  „+ Aufgabe“ im Board), ist so hoch wie das Feld, damit nichts springt. `src/design-rules.test.ts` prüft, dass `md`
+  bei allen fünf übereinstimmt und dass nichts mit `h-9` in 13 px beschriftet ist.
+- **Menüs (`src/components/ui/menu.tsx`) und Popover (`src/components/ui/popover.tsx`):** nicht modal (`MenuRoot`;
+  `PopoverRoot` behält den Standard von Radix): Ein modales Menü versteckt die Seite per `aria-hidden`, deren Links aber
+  fokussierbar bleiben (axe: `aria-hidden-focus`). `Escape` schließt es und gibt den Fokus an den Knopf zurück. Ein
+  Klick oder Tipp neben ein offenes Menü oder Popover (Glocke, Reaktionen, Farbwahl) schließt es nur: Der Klick erreicht
+  nicht, was dort liegt (am Handy öffnet keine Mail), der Fokus bleibt, wo der Druck ihn hingesetzt hat. Was schon auf
+  das Drücken reagiert, wirkt weiter, etwa ein anderer Menüknopf; ein Rechtsklick auf die nächste Zeile öffnet deren
+  Menü. Ausnahme sind die Popover von `DateInput` und `TimeInput` (`FieldPopoverContent`): Sie hängen an einem Feld,
+  meist in einem Dialog; ein Klick daneben, etwa auf „Speichern“ oder das nächste Feld, wirkt gleich. Die Farbwahl im
+  Kategorien-Dialog hängt an einem eigenen Knopf und folgt der Regel: Bei offener Farbwahl schließt der erste Klick auf
+  „Speichern“ nur sie.
 - **Dialoge (`src/components/ui/dialog.tsx`):** zentriert auf dem Desktop, Bottom-Sheet über der Tastatur auf dem Handy.
-  `DialogActions` setzt die Hauptaktion ganz rechts, Abbrechen links daneben, zerstörerische Aktionen über `leading`
-  ganz links. Fokus kehrt auch bei URL-geöffneten Dialogen zum Auslöser zurück; `Escape` schließt bei offener
+  `DialogActions` setzt die Hauptaktion ganz rechts, Abbrechen links daneben (`ghost`; ist Abbrechen der sichere Ausweg
+  einer Warnung wie bei Link-Warnung und riskantem Anhang, ist es selbst die Hauptaktion), zerstörerische Aktionen über
+  `leading` ganz links. Fokus kehrt auch bei URL-geöffneten Dialogen zum Auslöser zurück; `Escape` schließt bei offener
   Combobox-Liste zuerst die Liste.
+- **Rückfragen (`src/components/ui/confirm.tsx`):** Rückfragen sind ein Dialog der App, nie `window.confirm`: Das Fenster
+  des Browsers passt nicht zum Aussehen, zur Sprache der Knöpfe und zum Dunkelmodus, und manche Umgebungen unterdrücken
+  es. `const confirm = useConfirm()` in der Komponente, im Handler `await confirm({ title, text?, action, destructive? })`
+  (true für die Aktion). Der Titel ist die Frage (ein Satz danach steht als Text darunter), der Knopf nennt die Aktion
+  („Kalender löschen“ statt „OK“, bei Löschen und Entfernen `danger`), daneben „Abbrechen“. Der Fokus steht beim
+  Öffnen auf „Abbrechen“, `Escape` bricht ab, danach kehrt der Fokus zum Auslöser zurück, bei einem Menüeintrag zum
+  Knopf des Menüs. Die Rolle ist `alertdialog`, damit Screenreader sie als Warnung ansagen. Eine Frage an Ort und
+  Stelle, die den Knopf ersetzt, bis man antwortet, bleibt `ConfirmButton` (`src/features/company/fields.tsx`).
 - **Tooltips & Kürzel:** `Button` zeigt `title` über die eigene `Tooltip`-Komponente statt Browser-Tooltip, optional mit
   Tastenkürzel (`shortcut`). Kürzel-Hilfe über `ShortcutsDialog`.
 - **Einstellungen:** Abschnitte in Karten (`src/components/settings-card.tsx`).

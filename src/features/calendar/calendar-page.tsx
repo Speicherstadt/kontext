@@ -13,7 +13,6 @@ import {
   Settings2,
 } from "lucide-react";
 import { useState } from "react";
-import { useSession } from "@/auth/session";
 import { SearchField } from "@/components/search-field";
 import { TabBar } from "@/components/shell/tab-bar-slot";
 import { Button } from "@/components/ui/button";
@@ -50,7 +49,7 @@ import { MiniMonth } from "./mini-month";
 import { MonthView, monthDays } from "./month-view";
 import { useEventMutations } from "./mutations";
 import { printCalendar } from "./print-calendar";
-import { calendarOf, isInvitation, mayEdit, useEvents } from "./queries";
+import { calendarOf, isInvitation, mayEdit, useEvents, useMyAddresses } from "./queries";
 import { useTasksShown } from "./task-chip";
 import type { Moved } from "./use-drag";
 import { WeekGrid } from "./week-grid";
@@ -63,6 +62,7 @@ type Search = {
   event?: string;
   account?: string;
   start?: string;
+  editor?: "edit" | "copy";
 };
 
 const VIEWS: [View, () => string][] = [
@@ -148,8 +148,7 @@ export const CalendarPage = ({ search }: { search: Search }) => {
   const me = useMe();
   const { tasks: allTasks } = useTasks();
   const tasks = useTasksShown() ? calendarTasks(allTasks, me, today) : [];
-  const { data: session } = useSession();
-  const mine = session ? [session.username] : [];
+  const mine = useMyAddresses();
   const { move: moveEvent } = useEventMutations();
   const toast = useToast();
   const navigate = useNavigate();
@@ -390,6 +389,7 @@ export const CalendarPage = ({ search }: { search: Search }) => {
           eventId={search.event}
           event={open}
           start={search.start}
+          editor={search.editor}
         />
       ) : null}
       <CalendarsDialog open={managing} onOpenChange={setManaging} />

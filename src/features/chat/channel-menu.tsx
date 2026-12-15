@@ -1,34 +1,37 @@
 /**
  * A channel's menu: mute it for oneself, go on confidentially (a new end-to-end encrypted
  * conversation with the same people; what was written stays where it is), leave a named channel,
- * delete one's own.
+ * delete one's own. Behind "…" over the conversation and on right-click in the list of channels.
  */
 import { useNavigate } from "@tanstack/react-router";
 import { Bell, BellOff, Ellipsis, LockKeyhole, LogOut, Trash2 } from "lucide-react";
+import { useConfirm } from "@/components/ui/confirm";
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from "@/components/ui/menu";
 import { useToast } from "@/components/ui/toast";
 import type { ChannelSummary } from "@/lib/chat";
 import { m } from "@/paraglide/messages";
 import { useChatActions } from "./actions";
 
-export const ChannelMenu = ({
-  channel,
-  me,
-  title,
-}: {
+type Props = {
   channel: ChannelSummary;
   me: string;
   title: string;
-}) => {
+};
+
+/**
+ * The entries, rendered while the menu is open. What they start runs on after it closes; leaving
+ * or deleting the open channel goes back to the list, another one stays open.
+ */
+export const ChannelItems = ({ channel, me, title, isOpen }: Props & { isOpen: boolean }) => {
   const actions = useChatActions(me);
   const navigate = useNavigate();
   const toast = useToast();
-  const away = () => void navigate({ to: "/chat", search: {} });
+  const confirm = useConfirm();
   const run = async (work: () => Promise<unknown>, done: string) => {
     try {
       await work();
       toast.show(done);
-      away();
+      if (isOpen) void navigate({ to: "/chat", search: {} });
     } catch (error) {
       toast.show(m.common_error({ message: (error as Error).message }), "error");
     }
@@ -37,7 +40,11 @@ export const ChannelMenu = ({
     !channel.confidential && (channel.kind === "channel" || channel.kind === "direct");
   /** The confidential one, and a line here that leads there (only the members can open it). */
   const goConfidential = async () => {
-    if (!window.confirm(m.chat_go_confidential_confirm())) return;
+    const yes = await confirm({
+      title: m.chat_go_confidential_confirm(),
+      action: m.chat_go_confidential(),
+    });
+    if (!yes) return;
     try {
       const others = channel.members.filter((member) => member !== me);
       const next =
@@ -62,50 +69,66 @@ export const ChannelMenu = ({
     }
   };
   return (
-    <MenuRoot>
-      <MenuTrigger
-        aria-label={m.chat_channel_menu()}
-        className="flex size-8 items-center justify-center rounded-lg text-muted hover:bg-hover hover:text-fg"
+    <>
+      <MenuItem
+        onSelect={() => actions.mute.mutate({ channelId: channel.id, muted: !channel.muted })}
       >
-        <Ellipsis size={16} />
-      </MenuTrigger>
-      <MenuContent align="end">
-        <MenuItem
-          onSelect={() => actions.mute.mutate({ channelId: channel.id, muted: !channel.muted })}
-        >
-          {channel.muted ? <Bell size={16} /> : <BellOff size={16} />}
-          {channel.muted ? m.chat_unmute() : m.chat_mute()}
+        {channel.muted ? <Bell size={16} /> : <BellOff size={16} />}
+        {channel.muted ? m.chat_unmute() : m.chat_mute()}
+      </MenuItem>
+      {canGoConfidential ? (
+        <MenuItem onSelect={() => void goConfidential()}>
+          <LockKeyhole size={16} /> {m.chat_go_confidential()}
         </MenuItem>
-        {canGoConfidential ? (
-          <MenuItem onSelect={() => void goConfidential()}>
-            <LockKeyhole size={16} /> {m.chat_go_confidential()}
-          </MenuItem>
-        ) : null}
-        {channel.kind === "channel" ? (
-          <MenuItem
-            onSelect={() => {
-              if (!window.confirm(m.chat_leave_confirm({ name: title }))) return;
+      ) : null}
+      {channel.kind === "channel" ? (
+        <MenuItem
+          onSelect={async () => {
+            const yes = await confirm({
+              title: m.chat_leave_confirm({ name: title }),
+              action: m.chat_leave(),
+            });
+            if (yes)
               void run(() => actions.leave.mutateAsync(channel.id), m.chat_left({ name: title }));
-            }}
-          >
-            <LogOut size={16} /> {m.chat_leave()}
-          </MenuItem>
-        ) : null}
-        {channel.kind === "channel" && channel.createdBy === me ? (
-          <MenuItem
-            className="text-danger"
-            onSelect={() => {
-              if (!window.confirm(m.chat_delete_channel_confirm({ name: title }))) return;
-              void run(
-                () => actions.removeChannel.mutateAsync(channel.id),
-                m.chat_channel_deleted({ name: title }),
-              );
-            }}
-          >
-            <Trash2 size={16} /> {m.chat_delete_channel()}
-          </MenuItem>
-        ) : null}
-      </MenuContent>
-    </MenuRoot>
+          }}
+        >
+          <LogOut size={16} /> {m.chat_leave()}
+        </MenuItem>
+      ) : null}
+      {channel.kind === "channel" && channel.createdBy === me ? (
+        <MenuItem
+          className="text-danger"
+          onSelect={async () => {
+            const yes = await confirm({
+              title: m.chat_delete_channel_confirm({ name: title }),
+              action: m.chat_delete_channel(),
+              destructive: true,
+            });
+            if (!yes) return;
+            void run(
+              () => actions.removeChannel.mutateAsync(channel.id),
+              m.chat_channel_deleted({ name: title }),
+            );
+          }}
+        >
+          <Trash2 size={16} /> {m.chat_delete_channel()}
+        </MenuItem>
+      ) : null}
+    </>
   );
 };
+
+/** "…" over the open conversation. */
+export const ChannelMenu = (props: Props) => (
+  <MenuRoot>
+    <MenuTrigger
+      aria-label={m.chat_channel_menu()}
+      className="flex size-8 items-center justify-center rounded-lg text-muted hover:bg-hover hover:text-fg"
+    >
+      <Ellipsis size={16} />
+    </MenuTrigger>
+    <MenuContent align="end">
+      <ChannelItems {...props} isOpen />
+    </MenuContent>
+  </MenuRoot>
+);

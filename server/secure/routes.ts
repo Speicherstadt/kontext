@@ -123,7 +123,9 @@ export const createSecureRoutes = ({
   app.post("/:id/code", async (c) => {
     const row = await own(c.req.param("id"), c.get("me"));
     if (!row) return c.json({ error: "Unbekannt" }, 404);
-    const parsed = codeSchema.safeParse((await c.req.json().catch(() => null))?.code);
+    const parsed = codeSchema.safeParse(
+      (await c.req.json<{ code?: unknown }>().catch(() => null))?.code,
+    );
     if (!parsed.success) return c.json({ error: "Angaben unvollständig." }, 400);
     const { hash, salt } = hashCode(parsed.data);
     await store.newCode(row.id, hash, salt);

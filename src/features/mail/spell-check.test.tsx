@@ -1,10 +1,13 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { Editor } from "@tiptap/core";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { richText, spellChecked } from "@/mail-core/rich-text";
 import { m } from "@/paraglide/messages";
 import { type Locale, overwriteGetLocale } from "@/paraglide/runtime";
 import { ComposerFields } from "./composer-fields";
+
+// The recipient fields ask whether the hint „Extern“ is on; here it is off.
+vi.mock("@/mail-core/external-hint", () => ({ useInsideDomains: () => null }));
 
 const none = () => {};
 

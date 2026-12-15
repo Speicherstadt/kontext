@@ -41,7 +41,7 @@ export const domainOf = (address: string): string => {
  * compare alike: headers mostly carry the ASCII form, people type the Unicode one. Only plain
  * labels are converted; anything else stays as it is (and so stays outside).
  */
-const asciiDomain = (domain: string): string => {
+export const asciiDomain = (domain: string): string => {
   if (!/^[\p{L}\p{N}.-]+$/u.test(domain)) return domain;
   try {
     return new URL(`http://${domain}`).hostname;

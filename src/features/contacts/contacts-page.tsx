@@ -10,6 +10,7 @@ import { useShortcuts } from "@/components/use-shortcuts";
 import {
   type BookRef,
   bookLabel,
+  type Contact,
   contactKey,
   useContacts,
   useContactsAccountId,
@@ -25,6 +26,7 @@ import { Cleanup } from "./cleanup";
 import { ContactDetail } from "./contact-detail";
 import { ContactEditor } from "./contact-editor";
 import { ContactList } from "./contact-list";
+import { contactMenu } from "./contact-menu";
 import { ContactSelectionBar } from "./contact-selection-bar";
 import { ContactViews } from "./contact-views";
 import { GroupDetail } from "./group-detail";
@@ -67,6 +69,7 @@ export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
     `${search.book ?? ""}/${text}/${pickable}`,
   );
   const picked = people.filter((card) => picking.selected.has(contactKey(card)));
+  const listMenu = useListMenu(search.book, picking.clear, { contacts, books, selected, picked });
 
   return (
     <>
@@ -87,10 +90,7 @@ export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
               onClear={picking.clear}
               cards={contacts}
               books={books}
-              onDeleted={(keys) => {
-                if (selected && keys.has(contactKey(selected)))
-                  void navigate({ to: "/contacts", search: { book: search.book } });
-              }}
+              onDeleted={listMenu.leaveDeleted}
             />
           ) : (
             <div className="flex items-center justify-between">
@@ -167,6 +167,7 @@ export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
                 picking={picking.showBar}
                 onPick={picking.pick}
                 pickable={pickable}
+                menuFor={listMenu.menuFor}
               />
             </>
           )}
@@ -215,6 +216,38 @@ export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
       <BooksDialog open={managing} onOpenChange={setManaging} />
     </>
   );
+};
+
+/**
+ * Das Rechtsklick-Menü der Liste (contact-menu.tsx) und was nach dem Löschen geschieht, auch aus der
+ * Auswahlleiste: Ist der offene Kontakt gelöscht, zeigt das Fenster wieder die Liste.
+ */
+const useListMenu = (
+  book: string | undefined,
+  clearPicked: () => void,
+  list: {
+    contacts: Contact[];
+    books: BookRef[];
+    selected: Contact | undefined;
+    picked: Contact[];
+  },
+) => {
+  const navigate = useNavigate();
+  const ownAccount = useContactsAccountId();
+  const leaveDeleted = (keys: Set<string>) => {
+    if (list.selected && keys.has(contactKey(list.selected)))
+      void navigate({ to: "/contacts", search: { book } });
+  };
+  const menuFor = contactMenu({
+    picked: list.picked,
+    all: list.contacts,
+    books: list.books,
+    ownAccount,
+    book,
+    onPickedDone: clearPicked,
+    onDeleted: leaveDeleted,
+  });
+  return { leaveDeleted, menuFor };
 };
 
 /**

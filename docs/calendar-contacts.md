@@ -147,6 +147,12 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
   together with mailbox and contacts at once: [Deputy](mail.md#abwesenheit-und-signaturen).
 - **Show and hide calendars** with the checkmark in the sidebar: applies on all devices, also
   for colleagues' calendars; for the others the calendar stays as it is.
+- **Right-click on a calendar** in the sidebar opens its menu, also with the context-menu key or
+  Shift+F10 on its checkmark: *Show*, then what *Manage calendars* offers for it – *Name and
+  color*, *Share* and *Delete calendar* for your own (not for the default calendar), *Reminder*
+  where you may edit, *Export as .ics* for every calendar. On *Tasks due* and *Birthdays* the menu
+  only has *Show*. Shift+right-click shows the browser's own menu. Narrow windows and the phone
+  have no sidebar; there the calendars are in *Manage calendars*.
 - **Suggest locations:** In the “Location” field Kontext suggests addresses and businesses from three letters on
   (from OpenStreetMap), for example “Bäckerei Müller, Hauptstraße 5, 79098 Freiburg”; free text like
   “Besprechungsraum 2” (meeting room 2) still works. What you type there is sent by the Kontext server to the
@@ -159,7 +165,8 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
   account as soon as someone from the company is there. See [Team chat and video calls](chat.md#videocalls-und-besprechungen).
 - **Tasks in the calendar:** your own open tasks on the day they are due. In week and
   day, tasks with a time are at that time in the grid; tasks without a time and
-  overdue ones (on today) are with the all-day events.
+  overdue ones (on today) are with the all-day events. A right-click on a task opens its
+  menu, as in the tasks ([Right-click on a task](tasks.md#rechtsklick-auf-eine-aufgabe)).
 - **Birthdays:** The birthdays from the contacts (from all address books you can see)
   appear as all-day events in the calendar, with the age if the year of birth is known
   (“Petra Keller (52)”), otherwise only with the name. A click opens the contact. Anyone born on 29 February
@@ -172,12 +179,21 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
 
 - **Documents on the event:** attach a file from [Documents](documents.md); the invitees
   may open it.
+- **Right-click on an appointment** in the day, week, month or list opens its menu, also with the
+  context-menu key or Shift+F10: what the event itself offers, under the same conditions – open,
+  edit, duplicate, answer an invitation (the answer given has a checkmark), task for the
+  appointment and delete. Deleting asks no question, as on the event; for an event of a series
+  “Delete” leads to “Delete this event only”, “Delete this and all following” (not on the first
+  date) and “Delete series”.
+  A colleague's private event only offers “Open”; birthdays have no menu. Shift+right-click shows
+  the browser's own menu; on the phone a long press opens no menu.
 - **On the phone:** day view with week bar, month and list.
 
 ## Contacts { #kontakte }
 
 - **The customer at a glance:** the latest mails with them (also from info@), the next
-  events, open tasks (linked to them or to a mail with them, from any mailbox),
+  events, open tasks (linked to them or to a mail with them, from any mailbox; a right-click
+  opens the [task's menu](tasks.md#rechtsklick-auf-eine-aufgabe)),
   linked documents, recent calls and “Call” through [telephony](telephony.md#was-man-damit-tut).
 - **Create and edit**, also “Save as contact” right next to a mail: several
   numbers with their type (Mobile, Work, Home, Fax) and several mail addresses (“+ Number”,
@@ -217,11 +233,17 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
 - **Several contacts at once:** The checkbox in front of a contact selects it, with Shift
   all up to there, with Ctrl/⌘ individual ones in addition; on the phone “Select” or a long press starts
   the selection, then a tap selects (not while a contact or a group is being edited). Above the list you then see “Add to group”, “Move to …”, “Export as
-  vCard” (one file `Kontakte.vcf`) and “Delete” (a question with the count; not if
+  vCard” (one file `Kontakte.vcf`; a single contact under its name) and “Delete” (a question with the count; not if
   a contact from an address book shared read-only is among them). Kontext offers groups
   if all selected contacts are in the same account as the group and
   you may change it: a group names its members by the `uid` of the card, and that only applies
   within one account (RFC 9553).
+- **Right-click on a contact** in the list opens its menu, also with the context-menu key or
+  Shift+F10: write a mail, call and edit (as in the contact's pane), then add to group, move,
+  export as vCard and delete (as in the bar above). On a selected contact it acts on the whole
+  selection (with several, only the actions of the bar). Groups have no menu, nor do the lines while a
+  contact or group is being edited. Shift+right-click shows the browser's own menu; on the
+  phone a long press selects instead.
 
 ![Contact Markus Hoffmann with upcoming events and recent mails](screenshots/contacts.png)
 

@@ -1,7 +1,7 @@
 /**
  * What one can do with a message. On a desktop a small bar floats over the message's top right
  * corner while the pointer is on it (react, answer in the thread, more); it takes no room, so
- * nothing moves when it shows. On a phone nothing sits next to the bubbles: a long press opens a
+ * nothing moves when it shows. A right-click on the message offers the actions as a menu. On a phone nothing sits next to the bubbles: a long press opens a
  * sheet with the quick reactions and the actions, as messengers do; "+" there shows every emoji.
  */
 import * as DialogPrimitive from "@radix-ui/react-dialog";
@@ -33,6 +33,43 @@ export type MessageActions = {
   onMakeTask?: () => void;
   onEdit?: () => void;
   onDelete?: () => void;
+};
+
+/**
+ * The actions as menu items: behind the bar's "…" (without what the bar shows as buttons) and on
+ * right-click, in the order of the phone's sheet.
+ */
+export const MessageItems = ({ actions }: { actions: MessageActions }) => {
+  const { onReply, onCopy, onMakeTask, onEdit, onDelete } = actions;
+  return (
+    <>
+      {onReply ? (
+        <MenuItem onSelect={onReply}>
+          <MessageSquareReply size={16} /> {m.chat_reply_in_thread()}
+        </MenuItem>
+      ) : null}
+      {onCopy ? (
+        <MenuItem onSelect={onCopy}>
+          <Copy size={16} /> {m.chat_copy_text()}
+        </MenuItem>
+      ) : null}
+      {onMakeTask ? (
+        <MenuItem onSelect={onMakeTask}>
+          <ListChecks size={16} /> {m.chat_make_task()}
+        </MenuItem>
+      ) : null}
+      {onEdit ? (
+        <MenuItem onSelect={onEdit}>
+          <Pencil size={16} /> {m.chat_edit_message()}
+        </MenuItem>
+      ) : null}
+      {onDelete ? (
+        <MenuItem onSelect={onDelete} className="text-danger">
+          <Trash2 size={16} /> {m.chat_delete_message()}
+        </MenuItem>
+      ) : null}
+    </>
+  );
 };
 
 const barButton =
@@ -71,21 +108,7 @@ export const HoverBar = ({ actions, side }: { actions: MessageActions; side: "st
             </Tooltip>
           </MenuTrigger>
           <MenuContent align="end">
-            {onMakeTask ? (
-              <MenuItem onSelect={onMakeTask}>
-                <ListChecks size={16} /> {m.chat_make_task()}
-              </MenuItem>
-            ) : null}
-            {onEdit ? (
-              <MenuItem onSelect={onEdit}>
-                <Pencil size={16} /> {m.chat_edit_message()}
-              </MenuItem>
-            ) : null}
-            {onDelete ? (
-              <MenuItem onSelect={onDelete} className="text-danger">
-                <Trash2 size={16} /> {m.chat_delete_message()}
-              </MenuItem>
-            ) : null}
+            <MessageItems actions={{ onMakeTask, onEdit, onDelete }} />
           </MenuContent>
         </MenuRoot>
       ) : null}

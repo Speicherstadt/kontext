@@ -1,6 +1,6 @@
 /**
  * A folder's row in the sidebar with its menu behind "…" (on hover on a desktop, always on a
- * phone, where the sidebar is the folder screen). Own folders can be renamed, moved and deleted; every folder with unread
+ * phone, where the sidebar is the folder screen) and on right-click. Own folders can be renamed, moved and deleted; every folder with unread
  * mails can be marked read, every folder with mails saved as an .mbox file. What is offered
  * follows `folderActions` (src/lib/mailboxes.ts).
  */
@@ -10,6 +10,7 @@ import { CheckCheck, Download, Ellipsis, FolderInput, Pencil, Trash2 } from "luc
 import { type FormEvent, type ReactNode, useState } from "react";
 import { useClient } from "@/auth/auth";
 import { Button } from "@/components/ui/button";
+import { ContextMenu } from "@/components/ui/context-menu";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { Input, Label } from "@/components/ui/input";
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from "@/components/ui/menu";
@@ -44,7 +45,7 @@ export const FolderRow = ({ accountId, mailbox, mailboxes, activeId, children }:
   const queryClient = useQueryClient();
   const toast = useToast();
   const navigate = useNavigate();
-  const [dialog, setDialog] = useState<"rename" | "move" | "delete" | null>(null);
+  const [dialog, setDialog] = useState<Dialogs | null>(null);
   const [busy, setBusy] = useState(false);
   const actions = folderActions(mailbox, mailboxes);
   const name = mailboxName(mailbox);
@@ -81,76 +82,102 @@ export const FolderRow = ({ accountId, mailbox, mailboxes, activeId, children }:
     downloadBlob(await exportMailbox(client, accountId, mailbox.id), `${name}.mbox`);
   };
 
+  const label = m.mail_folder_menu({ name });
+  const items = (
+    <FolderItems
+      actions={actions}
+      onMarkRead={() => void run(() => markMailboxRead(client, accountId, mailbox.id))}
+      onExport={() => void run(exportFolder)}
+      onDialog={setDialog}
+    />
+  );
   return (
-    <div className="group flex items-center">
-      {children}
-      <MenuRoot>
-        <MenuTrigger
-          aria-label={m.mail_folder_menu({ name })}
-          className="flex size-7 shrink-0 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg focus-visible:opacity-100 data-[state=open]:opacity-100 md:opacity-0 md:group-hover:opacity-100"
-        >
-          <Ellipsis size={16} />
-        </MenuTrigger>
-        <MenuContent aria-label={m.mail_folder_menu({ name })}>
-          {actions.markRead ? (
-            <MenuItem
-              onSelect={() => void run(() => markMailboxRead(client, accountId, mailbox.id))}
-            >
-              <CheckCheck size={16} /> {m.mail_mark_all_read()}
-            </MenuItem>
-          ) : null}
-          {actions.exportMbox ? (
-            <MenuItem onSelect={() => void run(exportFolder)}>
-              <Download size={16} /> {m.mail_folder_export()}
-            </MenuItem>
-          ) : null}
-          {actions.rename ? (
-            <>
-              <MenuItem onSelect={() => setDialog("rename")}>
-                <Pencil size={16} /> {m.mail_folder_rename()}
-              </MenuItem>
-              <MenuItem onSelect={() => setDialog("move")}>
-                <FolderInput size={16} /> {m.mail_folder_move()}
-              </MenuItem>
-            </>
-          ) : null}
-          {actions.remove ? (
-            <MenuItem onSelect={() => setDialog("delete")} className="text-danger">
-              <Trash2 size={16} /> {m.mail_folder_delete()}
-            </MenuItem>
-          ) : null}
-        </MenuContent>
-      </MenuRoot>
-      {dialog === "rename" || dialog === "move" ? (
-        <EditFolderDialog
-          kind={dialog}
-          mailbox={mailbox}
-          targets={dialog === "move" ? moveTargets(mailbox, mailboxes) : []}
-          busy={busy}
-          onClose={() => setDialog(null)}
-          onSave={(patch) => run(() => updateMailbox(client, accountId, mailbox.id, patch))}
-        />
-      ) : null}
-      {dialog === "delete" ? (
-        <Dialog
-          open
-          onOpenChange={() => setDialog(null)}
-          title={m.mail_folder_delete_title({ name })}
-          description={deleteHint(mailbox, mailboxes)}
-        >
-          <DialogActions>
-            <Button variant="ghost" onClick={() => setDialog(null)}>
-              {m.contacts_cancel()}
-            </Button>
-            <Button variant="danger" disabled={busy} onClick={() => void run(remove)}>
-              {m.mail_folder_delete()}
-            </Button>
-          </DialogActions>
-        </Dialog>
-      ) : null}
-    </div>
+    <ContextMenu label={label} menu={items}>
+      <div className="group flex items-center">
+        {children}
+        <MenuRoot>
+          <MenuTrigger
+            aria-label={label}
+            className="flex size-7 shrink-0 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg focus-visible:opacity-100 data-[state=open]:opacity-100 md:opacity-0 md:group-hover:opacity-100"
+          >
+            <Ellipsis size={16} />
+          </MenuTrigger>
+          <MenuContent aria-label={label}>{items}</MenuContent>
+        </MenuRoot>
+        {dialog === "rename" || dialog === "move" ? (
+          <EditFolderDialog
+            kind={dialog}
+            mailbox={mailbox}
+            targets={dialog === "move" ? moveTargets(mailbox, mailboxes) : []}
+            busy={busy}
+            onClose={() => setDialog(null)}
+            onSave={(patch) => run(() => updateMailbox(client, accountId, mailbox.id, patch))}
+          />
+        ) : null}
+        {dialog === "delete" ? (
+          <Dialog
+            open
+            onOpenChange={() => setDialog(null)}
+            title={m.mail_folder_delete_title({ name })}
+            description={deleteHint(mailbox, mailboxes)}
+          >
+            <DialogActions>
+              <Button variant="ghost" onClick={() => setDialog(null)}>
+                {m.contacts_cancel()}
+              </Button>
+              <Button variant="danger" disabled={busy} onClick={() => void run(remove)}>
+                {m.mail_folder_delete()}
+              </Button>
+            </DialogActions>
+          </Dialog>
+        ) : null}
+      </div>
+    </ContextMenu>
   );
 };
+
+type Dialogs = "rename" | "move" | "delete";
+
+/** The entries, the same behind "…" and on right-click. */
+const FolderItems = ({
+  actions,
+  onMarkRead,
+  onExport,
+  onDialog,
+}: {
+  actions: ReturnType<typeof folderActions>;
+  onMarkRead: () => void;
+  onExport: () => void;
+  onDialog: (dialog: Dialogs) => void;
+}) => (
+  <>
+    {actions.markRead ? (
+      <MenuItem onSelect={onMarkRead}>
+        <CheckCheck size={16} /> {m.mail_mark_all_read()}
+      </MenuItem>
+    ) : null}
+    {actions.exportMbox ? (
+      <MenuItem onSelect={onExport}>
+        <Download size={16} /> {m.mail_folder_export()}
+      </MenuItem>
+    ) : null}
+    {actions.rename ? (
+      <>
+        <MenuItem onSelect={() => onDialog("rename")}>
+          <Pencil size={16} /> {m.mail_folder_rename()}
+        </MenuItem>
+        <MenuItem onSelect={() => onDialog("move")}>
+          <FolderInput size={16} /> {m.mail_folder_move()}
+        </MenuItem>
+      </>
+    ) : null}
+    {actions.remove ? (
+      <MenuItem onSelect={() => onDialog("delete")} className="text-danger">
+        <Trash2 size={16} /> {m.mail_folder_delete()}
+      </MenuItem>
+    ) : null}
+  </>
+);
 
 /** What deleting takes along: the mails (to the Papierkorb) and the subfolders. */
 const deleteHint = (mailbox: Mailbox, mailboxes: Mailbox[]): string | undefined => {

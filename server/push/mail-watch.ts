@@ -5,6 +5,7 @@
  * reminder is due, the appointment (reminders.ts). The same `tag` as the app's own notifications
  * (features/notifications) keeps one mail or reminder from showing twice.
  */
+import { withoutBidiControls } from "../../src/lib/bidi";
 import type { Grants } from "../auth";
 import type { Env } from "../env";
 import { fillTemplate, parseEvents } from "../jmap";
@@ -12,10 +13,12 @@ import type { Notice, Pusher } from "./pusher";
 import { type CalendarAlertPush, EVENT_PROPERTIES, reminderNotice } from "./reminders";
 import type { PushStore } from "./store";
 
+type Sender = { name: string | null; email: string };
+
 export type NewMail = {
   id: string;
   subject: string | null;
-  from: { name: string | null; email: string }[] | null;
+  from: Sender[] | null;
   receivedAt: string;
   keywords: Record<string, boolean>;
 };
@@ -28,6 +31,13 @@ const MAIL_TTL_SECONDS = 3600;
 
 /** More new mails at once than this become one notification. */
 const SINGLE_NOTICES = 3;
+
+/**
+ * Der Absender wie in der App (lib/format.ts `displayName`): der Name ohne Bidi-Steuerzeichen,
+ * sonst die Adresse.
+ */
+const senderName = (from: Sender | undefined): string =>
+  withoutBidiControls(from?.name ?? "").trim() || from?.email || "Unbekannt";
 
 /** The notifications for the mails of one inbox that came after `since` and are unread. */
 export const mailNotices = (mails: NewMail[], accountId: string, since: string): Notice[] => {
@@ -42,7 +52,7 @@ export const mailNotices = (mails: NewMail[], accountId: string, since: string):
     ];
   }
   return fresh.map((mail) => ({
-    title: `Neue Mail von ${mail.from?.[0]?.name || mail.from?.[0]?.email || "Unbekannt"}`,
+    title: `Neue Mail von ${senderName(mail.from?.[0])}`,
     body: mail.subject ?? "",
     url: url(mail.id),
     tag: `mail-${mail.id}`,

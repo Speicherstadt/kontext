@@ -192,10 +192,12 @@ export const SmimeMail = ({
   accountId,
   email,
   encrypted,
+  fromOutside,
 }: {
   accountId: string;
   email: EmailDetail;
   encrypted: boolean;
+  fromOutside: boolean;
 }) => {
   const own = useOpenSmime();
   const ready = !encrypted || Boolean(own);
@@ -235,7 +237,7 @@ export const SmimeMail = ({
       {read ? (
         <>
           <Body read={read} />
-          <Files files={read.attachments} />
+          <Files files={read.attachments} fromOutside={fromOutside} />
         </>
       ) : ready && !error ? (
         <p className="m-0 text-[14px] text-muted">{m.pgp_decrypting()}</p>

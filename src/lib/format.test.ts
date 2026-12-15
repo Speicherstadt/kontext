@@ -53,6 +53,45 @@ describe("names", () => {
   });
 });
 
+describe("bidi controls in a name", () => {
+  // LRE, RLE, PDF, LRO, RLO, LRI, RLI, FSI, PDI, LRM, RLM, ALM: Gezeichnet drehten sie den Namen
+  // um („‹RLO›rebew sanoj“ als „jonas weber“), angezeigt wird er ohne sie, wie er im Text steht.
+  const CONTROLS = [
+    "\u202A",
+    "\u202B",
+    "\u202C",
+    "\u202D",
+    "\u202E",
+    "\u2066",
+    "\u2067",
+    "\u2068",
+    "\u2069",
+    "\u200E",
+    "\u200F",
+    "\u061C",
+  ];
+
+  it("leaves them out of the name shown", () => {
+    for (const control of CONTROLS)
+      expect(
+        displayName({ name: `${control}rebew ${control}sanoj${control}`, email: "x@example.net" }),
+        JSON.stringify(control),
+      ).toBe("rebew sanoj");
+  });
+
+  it("leaves them out of the full address, and falls back to the address for nothing else", () => {
+    expect(fullAddress({ name: "\u202Erebew sanoj\u202C", email: "x@example.net" })).toBe(
+      "rebew sanoj <x@example.net>",
+    );
+    expect(displayName({ name: "\u202E\u2066", email: "x@example.net" })).toBe("x@example.net");
+    expect(fullAddress({ name: "\u202E \u202C", email: "x@example.net" })).toBe("x@example.net");
+  });
+
+  it("keeps letters of right-to-left scripts", () => {
+    expect(displayName({ name: "\u202Bשרה כהן\u202C", email: "s@example.net" })).toBe("שרה כהן");
+  });
+});
+
 describe("formatSize", () => {
   it("uses German decimals", () => {
     expect(formatSize(512)).toBe("512 B");

@@ -1,7 +1,24 @@
 /** The app's built files, when the server serves them itself (STATIC_DIR). */
 
+import { stat } from "node:fs/promises";
+import { join } from "node:path";
 import type { Hono } from "hono";
-import { serveStatic } from "hono/bun";
+import { serveStatic as honoServeStatic, type ServeStaticOptions } from "hono/serve-static";
+
+/** Bun-Wrapper auf `hono/serve-static` (`hono/bun` entfiel in Hono v5). */
+const serveStatic = (options: ServeStaticOptions) =>
+  honoServeStatic({
+    ...options,
+    getContent: async (path) => {
+      const file = Bun.file(path);
+      return (await file.exists()) ? file : null;
+    },
+    join,
+    isDir: (path) =>
+      stat(path)
+        .then((entry) => entry.isDirectory())
+        .catch(() => undefined),
+  });
 
 /** Registered last: every path no route took belongs to the app's router. */
 export const mountStatic = (app: Hono, root: string) => {

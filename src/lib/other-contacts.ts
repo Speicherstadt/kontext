@@ -4,6 +4,7 @@
  * person disappears from it as soon as they are saved as a contact.
  */
 import type { EmailAddress } from "@/model/jmap";
+import { withoutBidiControls } from "./bidi";
 
 /** The part of a mail this needs. */
 export type Correspondence = {
@@ -46,7 +47,7 @@ export const otherContacts = (
       const key = lower(person.email);
       if (!key.includes("@") || skip.has(key) || AUTOMATED.test(key)) continue;
       const seen = people.get(key);
-      const name = person.name?.trim() ?? "";
+      const name = withoutBidiControls(person.name ?? "").trim();
       if (!seen) {
         people.set(key, { name, email: person.email.trim(), count: 1, lastAt: mail.receivedAt });
         continue;

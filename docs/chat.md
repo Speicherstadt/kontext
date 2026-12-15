@@ -34,6 +34,12 @@ info@ – whoever may open the mailbox opens the mail, nothing is copied.
   “ok”. On the PC via the small bar that appears above the message when you hover over it; on the
   phone you press and hold the message, then the reactions and replies come up from the bottom,
   along with copy text, task, edit and delete.
+- **Right-click on the PC:** on a message it offers reply in the thread, copy text, task, edit and
+  delete (what applies to it); on a channel in the list on the left, what “…” above the
+  conversation offers: mute, continue confidentially, leave, delete. Leaving or deleting a channel
+  that is not open leaves the open one where it is. On a link, a photo, a file (not a voice
+  message), marked text and on a message being edited, the browser's own menu stays, as with
+  Shift+right-click.
 - **Every emoji:** “+” next to the seven quick reactions shows all of them, by category, with
   search in German or English (“daumen”, “werkzeug”, “thumbs”).
 
@@ -55,8 +61,10 @@ info@ – whoever may open the mailbox opens the mail, nothing is copied.
 
 ## Mails, tasks, contacts and documents as cards { #mails-aufgaben-kontakte-und-dokumente-als-karten }
 
-- **“Discuss” on a mail** (`b`) sends it as a card to a channel; the mail then shows
-  where it was discussed. Only those who may see the mailbox anyway can open the card.
+- **“Discuss” on a mail** (`b`) sends it as a card to a channel or person; the mail then shows
+  where it was discussed. Everyone who reads the message sees its subject, sender and time; only
+  those who may see the mailbox anyway can open it. For everyone else the card shows a lock, a dashed
+  frame and “No access”.
 - **Share a mail as a copy** with attachments – for colleagues who can't open the mailbox.
 - **Task from a message**, linked in both directions.
 - **Documents** from [Documents](documents.md) can be shared; the members may open them.
