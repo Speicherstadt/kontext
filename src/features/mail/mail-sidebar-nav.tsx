@@ -78,6 +78,7 @@ export const SystemFolder = ({
   indent = 0,
 }: Folders & { box: Mailbox }) => {
   const Icon = ROLE_ICONS[box.role ?? ""] ?? Folder;
+  const active = box.id === mailbox?.id;
   const takesNoMails = box.role === "drafts" || box.role === "flagged" || box.role === "snoozed";
   return (
     <FolderRow accountId={accountId} mailbox={box} mailboxes={mailboxes} activeId={mailbox?.id}>
@@ -85,7 +86,9 @@ export const SystemFolder = ({
         to="/mail/$accountId/$mailboxId"
         params={{ accountId, mailboxId: box.id }}
         {...(takesNoMails ? {} : dropTarget({ accountId, mailboxId: box.id }, mailboxName(box)))}
-        className={cn(navClass(box.id === mailbox?.id), "flex-1")}
+        // Selbst gesetzt: Der Router markiert den Link nicht, wenn die Adresse nur „inbox“ sagt.
+        aria-current={active ? "page" : undefined}
+        className={cn(navClass(active), "flex-1")}
         style={indent ? rowPadding(indent) : undefined}
       >
         <Icon size={16} />
