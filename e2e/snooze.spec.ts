@@ -190,6 +190,16 @@ test.describe("Wiedervorlage für mehrere Mails", () => {
       const row = list.getByRole("listitem").filter({ hasText: sooner });
       await expect(row).toContainText("info@weber-haustechnik.test");
       await expect(row).toContainText(/Morgen|08:00/);
+      // Die Zeit der Rückkehr, nach der die Liste ordnet, steht ganz in der Zeile: Die
+      // Kennzeichnung des Postfachs davor wird gekürzt, statt die Zeit am Rand abzuschneiden.
+      const until = row.getByText(/^Kommt .* wieder$/);
+      expect(
+        await until.evaluate(
+          (pill) =>
+            pill.getBoundingClientRect().right <=
+            pill.parentElement!.getBoundingClientRect().right + 0.5,
+        ),
+      ).toBe(true);
       // Was morgen zurückkommt, steht über dem, was in einer Woche kommt.
       const order = async () => {
         const items = await list.getByRole("listitem").allInnerTexts();
