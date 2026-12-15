@@ -1,6 +1,7 @@
 /**
  * Die Postfächer in der Seitenleiste der Mail: Jedes hat eine Kopfzeile „Ordner von <Adresse>“,
  * die nur auf- und zuklappt, und darunter seine Ordner (src/features/mail/mailboxes-nav.tsx).
+ * Deutsch und Englisch: Die Bilder (screenshots.spec.ts) zeigen die englische App.
  */
 import type { Page } from "@playwright/test";
 
@@ -10,7 +11,9 @@ export const mailboxNav = (page: Page, local: string) =>
 
 /** Die Kopfzeile eines Postfachs; ihr Name endet mit den Ungelesenen im Posteingang. */
 export const mailboxHeading = (page: Page, local: string) =>
-  mailboxNav(page, local).getByRole("button", { name: new RegExp(`^Ordner von ${local}@`) });
+  mailboxNav(page, local).getByRole("button", {
+    name: new RegExp(`^(Ordner von|Folders of) ${local}@`),
+  });
 
 /** Klappt ein Postfach auf, wenn es zu ist, und öffnet seinen Posteingang. */
 export const openMailbox = async (page: Page, local: string) => {
@@ -18,7 +21,7 @@ export const openMailbox = async (page: Page, local: string) => {
   if ((await heading.getAttribute("aria-expanded")) === "false") await heading.click();
   await mailboxNav(page, local)
     .first()
-    .getByRole("link", { name: /^Posteingang/ })
+    .getByRole("link", { name: /^(Posteingang|Inbox)/ })
     .click();
 };
 
@@ -26,6 +29,6 @@ export const openMailbox = async (page: Page, local: string) => {
 export const startNewFolder = async (page: Page, local: string) => {
   await mailboxHeading(page, local).hover();
   await mailboxNav(page, local)
-    .getByRole("button", { name: new RegExp(`^Ordner anlegen in ${local}@`) })
+    .getByRole("button", { name: new RegExp(`^(Ordner anlegen in|Create folder in) ${local}@`) })
     .click();
 };
