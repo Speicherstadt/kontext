@@ -200,6 +200,7 @@ const OtherMailboxNav = ({
             mailbox={inbox}
             mailboxes={mailboxes}
             activeId={mailbox?.id}
+            menuName={label}
           >
             {row(active, current)}
           </FolderRow>
