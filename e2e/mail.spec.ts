@@ -1296,7 +1296,10 @@ test.describe("Alle Gesendet", () => {
       await expect(link).toHaveAttribute("aria-current", "page");
       const list = page.getByRole("list", { name: "Alle Gesendet" });
       const row = list.getByRole("link", { name: new RegExp(sent.subject) });
-      await expect(row.getByText("info@weber-haustechnik.test", { exact: true })).toBeVisible();
+      const badge = row.getByText("info@weber-haustechnik.test", { exact: true });
+      await expect(badge).toBeVisible();
+      // Die Kennzeichnung steht vor der Vorschau und wird nicht zu „inf…“ gekürzt.
+      expect(await badge.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
       await row.click();
       await expect(page.getByRole("heading", { name: sent.subject })).toBeVisible();
       await expect(page).toHaveURL(/account=/);
