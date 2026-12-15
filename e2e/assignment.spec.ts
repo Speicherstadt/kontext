@@ -45,6 +45,21 @@ const assignmentOn = async (user: string, mailbox: string, subject: string) => {
   return email?.metadata?.[NAMESPACE] ?? null;
 };
 
+/** Gives the mail with this subject to `assignee` (a principal id), as „Zuweisen“ stores it. */
+const assign = async (user: string, mailbox: string, subject: string, assignee: string) => {
+  const { accountId } = await sharedInbox(user, mailbox);
+  const client = jmapAs(user);
+  const [email] = await mailsWithSubject(client, accountId, [subject], []);
+  await client.call(
+    "Email/set",
+    { accountId, update: { [email!.id]: { [`metadata/${NAMESPACE}`]: { assignee } } } },
+    ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail", "urn:ietf:params:jmap:metadata"],
+  );
+};
+
+/** „Mir zugewiesen“ über alle Postfächer in der Seitenleiste (nicht der Filter im Ordner). */
+const allAssigned = (page: Page) => page.locator('a[href$="/mail/all/assigned"]');
+
 const inbox = (page: Page) => page.getByRole("list", { name: "Posteingang" });
 const filters = (page: Page) => page.getByRole("navigation", { name: "Filter" });
 
@@ -202,5 +217,70 @@ test.describe("Mails zuweisen am Handy @phone", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       width,
     );
+  });
+
+  test("„Mir zugewiesen“ über alle Postfächer am Handy @phone", async ({ page }) => {
+    const subject = unique("Zugewiesen Handy");
+    await addMail("sandra", "info", subject);
+    await assign("sandra", "info", subject, await personalAccountId("sandra"));
+    await login(page, "sandra");
+    await page
+      .getByRole("link", { name: /sandra@/ })
+      .first()
+      .click();
+    await allAssigned(page).click();
+    const row = page
+      .getByRole("list", { name: "Mir zugewiesen" })
+      .getByRole("link", { name: new RegExp(subject) });
+    await expect(row.getByText("info@weber-haustechnik.test", { exact: true })).toBeVisible();
+    await row.click();
+    await expect(page.getByRole("heading", { name: subject })).toBeVisible();
+  });
+});
+
+test.describe("Mir zugewiesen über alle Postfächer", () => {
+  test("„Mir zugewiesen“ über alle Postfächer: aus info@ und rechnung@, geöffnet im Postfach", async ({
+    page,
+  }) => {
+    const fromInfo = unique("Zugewiesen info");
+    const fromInvoices = unique("Zugewiesen rechnung");
+    const toAnna = unique("Zugewiesen Anna");
+    await addMail("jonas", "info", fromInfo);
+    await addMail("jonas", "rechnung", fromInvoices);
+    await addMail("jonas", "info", toAnna);
+    const jonas = await personalAccountId("jonas");
+    await assign("jonas", "info", fromInfo, jonas);
+    await assign("jonas", "rechnung", fromInvoices, jonas);
+    await assign("jonas", "info", toAnna, await personalAccountId("anna"));
+    await login(page, "jonas");
+    // Der Zähler nennt die offenen Zuweisungen (andere Tests geben Jonas weitere).
+    await expect(allAssigned(page)).toHaveText(/Mir zugewiesen\s*[1-9]\d*$/);
+    await allAssigned(page).click();
+    await expect(allAssigned(page)).toHaveAttribute("aria-current", "page");
+    const list = page.getByRole("list", { name: "Mir zugewiesen" });
+    const row = list.getByRole("link", { name: new RegExp(fromInfo) });
+    await expect(row.getByText("info@weber-haustechnik.test", { exact: true })).toBeVisible();
+    await expect(
+      list
+        .getByRole("link", { name: new RegExp(fromInvoices) })
+        .getByText("rechnung@weber-haustechnik.test", { exact: true }),
+    ).toBeVisible();
+    await expect(list.getByText(toAnna)).toHaveCount(0);
+    await row.click();
+    await expect(page.getByRole("heading", { name: fromInfo })).toBeVisible();
+    await expect(page.getByRole("article")).toContainText("Zugewiesen an Jonas Weber");
+
+    // Erledigt fällt sie heraus, wie im Filter des Ordners.
+    await page.getByRole("button", { name: "Zuweisen", exact: true }).click();
+    await page.getByRole("menuitemcheckbox", { name: "Erledigt" }).click();
+    await page.keyboard.press("Escape");
+    await expect
+      .poll(() => assignmentOn("jonas", "info", fromInfo))
+      .toMatchObject({
+        state: "done",
+      });
+    await page.reload();
+    await expect(list.getByText(fromInvoices)).toBeVisible();
+    await expect(list.getByText(fromInfo)).toHaveCount(0);
   });
 });

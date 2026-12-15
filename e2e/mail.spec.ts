@@ -1337,6 +1337,7 @@ test.describe("Alle Gesendet am Handy @phone", () => {
         .getByRole("link", { name: /jonas@/ })
         .first()
         .click();
+      await expect(page.getByRole("link", { name: /^Alle Markierten/ })).toBeVisible();
       await page.getByRole("link", { name: "Alle Gesendet" }).click();
       const row = page
         .getByRole("list", { name: "Alle Gesendet" })
@@ -1347,6 +1348,35 @@ test.describe("Alle Gesendet am Handy @phone", () => {
       await expect(page).toHaveURL(/\/mail\/all\/sent\?.*account=/);
     } finally {
       await sent.remove();
+    }
+  });
+});
+
+test.describe("Alle Markierten", () => {
+  test("zeigt markierte Mails aus info@ und dem eigenen Postfach, mit Postfach und Ordner", async ({
+    page,
+  }) => {
+    const shared = await copySeedMail("jonas", OFFER, { mailbox: "info", flagged: true });
+    const mine = await copySeedMail("jonas", OFFER, { flagged: true });
+    try {
+      await login(page);
+      const link = page.getByRole("link", { name: /^Alle Markierten/ });
+      // Der Zähler nennt die markierten Mails (andere Tests markieren weitere).
+      await expect(link).toHaveText(/Alle Markierten\s*([2-9]|\d{2,})$/);
+      await link.click();
+      await expect(page).toHaveURL(/\/mail\/all\/flagged/);
+      const list = page.getByRole("list", { name: "Alle Markierten" });
+      await expect(list.getByText(mine.subject)).toBeVisible();
+      const row = list.getByRole("link", { name: new RegExp(shared.subject) });
+      await expect(row.getByText("info@weber-haustechnik.test", { exact: true })).toBeVisible();
+      await expect(row.getByText("Posteingang", { exact: true })).toBeVisible();
+      await row.click();
+      await expect(page.getByRole("heading", { name: shared.subject })).toBeVisible();
+      await page.getByRole("link", { name: "Antworten" }).first().click();
+      await expect(page.getByLabel("Von", { exact: true })).toContainText("info@");
+    } finally {
+      await shared.remove();
+      await mine.remove();
     }
   });
 });

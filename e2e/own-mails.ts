@@ -16,7 +16,8 @@ export const copySeedMail = async (
     mailbox = user,
     seen,
     role = "inbox",
-  }: { mailbox?: string; seen?: boolean; role?: "inbox" | "sent" } = {},
+    flagged = false,
+  }: { mailbox?: string; seen?: boolean; role?: "inbox" | "sent"; flagged?: boolean } = {},
 ) => {
   const seed = mails.find((mail) => mail.id === seedId);
   if (!seed) throw new Error(`Keine Mail ${seedId} in den Testdaten`);
@@ -51,7 +52,10 @@ export const copySeedMail = async (
       e: {
         blobId,
         mailboxIds: { [folder]: true },
-        keywords: (seen ?? seed.seen) ? { $seen: true } : {},
+        keywords: {
+          ...((seen ?? seed.seen) ? { $seen: true } : {}),
+          ...(flagged ? { $flagged: true } : {}),
+        },
         receivedAt: date.toISOString(),
       },
     },

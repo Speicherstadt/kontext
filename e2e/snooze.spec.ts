@@ -161,6 +161,48 @@ test.describe("Wiedervorlage für mehrere Mails", () => {
     }
   });
 
+  test("„Alle Wiedervorlagen“ zeigt beide Postfächer, was zuerst zurückkommt oben", async ({
+    page,
+  }) => {
+    const later = unique("Später eigen");
+    const sooner = unique("Früher info");
+    await addMail("jonas", "jonas", later);
+    await addMail("jonas", "info", sooner);
+    try {
+      await login(page);
+      await page.getByRole("link", { name: "Alle Posteingänge" }).click();
+      const snooze = async (subject: string, when: RegExp) => {
+        await pick(page, subject).click();
+        // Exakt: Nach dem ersten Zurücklegen hat der Ordner „Wiedervorlage“ ein Menü gleichen Namens.
+        await page.getByRole("button", { name: "Wiedervorlage", exact: true }).click();
+        await page.getByRole("menuitem", { name: when }).click();
+        await expect(
+          page.getByRole("list", { name: "Alle Posteingänge" }).getByText(subject),
+        ).toHaveCount(0);
+      };
+      await snooze(later, /^In einer Woche 08:00/);
+      await snooze(sooner, /^Morgen 08:00/);
+
+      const link = page.getByRole("link", { name: /^Alle Wiedervorlagen/ });
+      await expect(link).toHaveText(/Alle Wiedervorlagen\s*([2-9]|\d{2,})$/);
+      await link.click();
+      const list = page.getByRole("list", { name: "Alle Wiedervorlagen" });
+      const row = list.getByRole("listitem").filter({ hasText: sooner });
+      await expect(row).toContainText("info@weber-haustechnik.test");
+      await expect(row).toContainText(/Morgen|08:00/);
+      // Was morgen zurückkommt, steht über dem, was in einer Woche kommt.
+      const order = async () => {
+        const items = await list.getByRole("listitem").allInnerTexts();
+        const at = (subject: string) => items.findIndex((text) => text.includes(subject));
+        return at(sooner) >= 0 && at(sooner) < at(later);
+      };
+      await expect.poll(order).toBe(true);
+    } finally {
+      await removeMails("jonas", "jonas", [later]);
+      await removeMails("jonas", "info", [sooner]);
+    }
+  });
+
   test("am Handy zwei ausgewählte Mails zurücklegen @phone", async ({ page }) => {
     const subjects = [unique("Handy später 1"), unique("Handy später 2")];
     for (const subject of subjects) await addMail("max", "max", subject);
