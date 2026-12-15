@@ -48,7 +48,7 @@ test.describe("Ordner aller Postfächer in der Seitenleiste", () => {
     await mailboxes(page).getByRole("link", { name: "Erledigt" }).click();
     await expect(page.getByRole("heading", { level: 1, name: /^Erledigt/ })).toContainText(INFO);
     const own = page.getByRole("navigation", { name: "Eigene Ordner" });
-    await expect(own.getByRole("link", { name: "Lieferanten" })).toBeVisible();
+    await expect(own.getByRole("link", { name: "Lieferanten", exact: true })).toBeVisible();
     await expect(own).not.toContainText("info@");
 
     await page.reload();
@@ -64,12 +64,12 @@ test.describe("Ordner aller Postfächer in der Seitenleiste", () => {
   test("klappt das eigene Postfach und „Eigene Ordner“ zu, markiert sie und merkt sich das", async ({
     page,
   }) => {
-    await page.getByRole("link", { name: "Lieferanten" }).click();
+    await page.getByRole("link", { name: "Lieferanten", exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: /^Lieferanten/ })).toBeVisible();
 
     await ownFolders(page).click();
     await expect(ownFolders(page)).toHaveAttribute("aria-expanded", "false");
-    await expect(page.getByRole("link", { name: "Lieferanten" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Lieferanten", exact: true })).toHaveCount(0);
     // Der offene Ordner liegt im zugeklappten Abschnitt: Seine Kopfzeile ist markiert.
     await expect(ownFolders(page)).toHaveAttribute("aria-current", "true");
 
@@ -84,7 +84,7 @@ test.describe("Ordner aller Postfächer in der Seitenleiste", () => {
     await expect(page.getByRole("link", { name: /^Posteingang/ })).toBeVisible();
     await expect(ownFolders(page)).toHaveAttribute("aria-expanded", "false");
     await ownFolders(page).click();
-    await expect(page.getByRole("link", { name: "Lieferanten" })).toHaveAttribute(
+    await expect(page.getByRole("link", { name: "Lieferanten", exact: true })).toHaveAttribute(
       "aria-current",
       "page",
     );
@@ -157,7 +157,7 @@ test.describe("Ordner aller Postfächer in der Seitenleiste", () => {
   }) => {
     const folder = unique("Angebote");
     try {
-      await page.getByRole("link", { name: "Lieferanten" }).click();
+      await page.getByRole("link", { name: "Lieferanten", exact: true }).click();
       await expect(page.getByRole("heading", { level: 1, name: /^Lieferanten/ })).toBeVisible();
       await fold(page).click();
       await mailboxes(page)
@@ -242,6 +242,6 @@ test.describe("Ordner aller Postfächer in der Seitenleiste", () => {
     await page.goto(folders);
     await expect(fold(page)).toHaveAttribute("aria-expanded", "true");
     await expect(ownFolders(page)).toHaveAttribute("aria-expanded", "false");
-    await expect(page.getByRole("link", { name: "Lieferanten" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Lieferanten", exact: true })).toHaveCount(0);
   });
 });
