@@ -1,5 +1,5 @@
 /**
- * Linke Spalte: neue Mail, die Sammelordner („Alle Posteingänge“, „Alle Gesendet“), das eigene Postfach, die anderen Postfächer (jedes
+ * Linke Spalte: neue Mail, die Sammelordner („Alle Posteingänge“, „Mir zugewiesen“ …), das eigene Postfach, die anderen Postfächer (jedes
  * klappt in seine Ordner auf), Kategorien, Speicher. Der offene Ordner kann in jedem davon liegen.
  */
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -12,14 +12,15 @@ import { useToast } from "@/components/ui/toast";
 import type { Mailbox } from "@/jmap/types";
 import { cn } from "@/lib/cn";
 import { formatSize } from "@/lib/format";
-import { type FolderNode, flattenTree, folderTree, type MailboxRole } from "@/lib/mailboxes";
+import { type FolderNode, flattenTree, folderTree } from "@/lib/mailboxes";
 import { storageLevel } from "@/lib/storage";
 import { useOwnAddresses } from "@/mail-core/own-addresses";
 import { m } from "@/paraglide/messages";
 import { CategoryNav } from "../categories/category-nav";
+import { CombinedFolderLinks } from "./combined-folder-links";
 import { ParentSelect } from "./folder-menu";
 import { useMailDrop } from "./mail-drag";
-import { CombinedFolderLinks, navClass } from "./mail-sidebar-nav";
+import { navClass } from "./mail-sidebar-nav";
 import { MailboxesNav, OwnMailboxNav } from "./mailboxes-nav";
 import {
   useAllMailboxes,
@@ -33,8 +34,8 @@ type Props = {
   /** Das Postfach des offenen Ordners. */
   accountId: string;
   mailbox: Mailbox | undefined;
-  /** Eine Liste über alle Postfächer ist offen: ein Sammelordner (nach Rolle) oder die Suche. */
-  view?: MailboxRole | "search";
+  /** Eine Liste über alle Postfächer ist offen: ein Sammelordner (seine ID) oder die Suche. */
+  view?: string;
   /** Der Text der offenen Suche, um die Kategorie mit dieser Suche zu markieren. */
   query?: string;
 };

@@ -1,17 +1,19 @@
 /**
- * Ein Sammelordner wie „Alle Posteingänge“ (`/mail/all/inbox`) oder „Alle Gesendet“
- * (`/mail/all/sent`, combined-folders.ts): die gemeinsame Liste, und die offene Mail gelesen und
- * beantwortet im Postfach, zu dem sie gehört (`account` in der Adresse), damit eine Antwort aus
- * info@ als info@ rausgeht.
+ * Ein Sammelordner wie „Alle Posteingänge“ (`/mail/all/inbox`) oder „Alle Markierten“
+ * (`/mail/all/flagged`, combined-folders.ts): die gemeinsame Liste, und die offene Mail gelesen
+ * und beantwortet im Postfach, zu dem sie gehört (`account` in der Adresse), damit eine Antwort
+ * aus info@ als info@ rausgeht.
  */
+import { useMemo } from "react";
+import { usePersonalAccountId } from "@/account/queries";
 import type { MailSearch } from "@/features/mail/search-params";
-import type { CombinedFolder } from "./combined-folders";
+import { type CombinedFolder, combinedSources } from "./combined-folders";
 import { CombinedList } from "./combined-list";
 import { Composer } from "./lazy-composer";
 import { MailLayout } from "./mail-layout";
+import { MailReader } from "./mail-reader";
 import { MailSidebar } from "./mail-sidebar";
-import { MessageView } from "./message-view";
-import { useFoldersWithRole, useMailAccounts } from "./queries";
+import { useAllMailboxes, useMailAccounts } from "./queries";
 
 export const CombinedPage = ({
   folder,
@@ -22,20 +24,28 @@ export const CombinedPage = ({
 }) => {
   const accounts = useMailAccounts();
   const own = accounts.find((account) => account.isPersonal);
-  const boxes = useFoldersWithRole(folder.role);
+  const mailboxes = useAllMailboxes();
+  const me = usePersonalAccountId();
+  const sources = useMemo(
+    () => combinedSources(folder, accounts, mailboxes, me),
+    [folder, accounts, mailboxes, me],
+  );
   const readerAccount = search.account ?? own?.id;
-  const reader = boxes.find(({ account }) => account.id === readerAccount);
   const composeAccount = search.compose === "new" ? own?.id : readerAccount;
 
   return (
     <MailLayout
       search={search}
-      sidebar={
-        own ? <MailSidebar accountId={own.id} mailbox={undefined} view={folder.role} /> : null
-      }
+      sidebar={own ? <MailSidebar accountId={own.id} mailbox={undefined} view={folder.id} /> : null}
       list={
-        boxes.length ? (
-          <CombinedList key={folder.role} folder={folder} boxes={boxes} search={search} />
+        sources.length ? (
+          <CombinedList
+            key={folder.id}
+            folder={folder}
+            sources={sources}
+            mailboxes={mailboxes}
+            search={search}
+          />
         ) : null
       }
       main={
@@ -48,11 +58,11 @@ export const CombinedPage = ({
             forwardIds={search.emails?.split(",")}
             prefill={{ to: search.to }}
           />
-        ) : reader ? (
-          <MessageView
-            accountId={reader.account.id}
-            mailbox={reader.mailbox}
+        ) : readerAccount ? (
+          <MailReader
+            accountId={readerAccount}
             emailId={search.email}
+            mailboxes={mailboxes[readerAccount] ?? []}
           />
         ) : null
       }

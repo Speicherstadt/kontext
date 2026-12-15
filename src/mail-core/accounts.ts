@@ -17,7 +17,6 @@ import { type EmailPage, listIdentities, listMailboxes } from "@/jmap/mail";
 import type { Account, EmailSummary, Mailbox } from "@/jmap/types";
 import { type AccountFolder, foldersWithRole } from "@/lib/inboxes";
 import type { MailAccount } from "@/lib/mail-accounts";
-import type { MailboxRole } from "@/lib/mailboxes";
 
 export const mailboxesKey = (accountId: string) => [accountId, "mailboxes"] as const;
 
@@ -72,12 +71,9 @@ export const useAllMailboxes = (): Record<string, Mailbox[] | undefined> => {
   return Object.fromEntries(accounts.map((account, index) => [account.id, results[index]?.data]));
 };
 
-/** Der Ordner mit dieser Rolle in jedem Postfach (das eigene zuerst), etwa für „Alle Gesendet“. */
-export const useFoldersWithRole = (role: MailboxRole): AccountFolder[] =>
-  foldersWithRole(useMailAccounts(), useAllMailboxes(), role);
-
-/** The inbox of every mail account (own first), for "Alle Posteingänge". */
-export const useInboxes = (): AccountFolder[] => useFoldersWithRole("inbox");
+/** The inbox of every mail account (own first), for the badges and notifications. */
+export const useInboxes = (): AccountFolder[] =>
+  foldersWithRole(useMailAccounts(), useAllMailboxes(), "inbox");
 
 export const useMailboxes = (accountId: string) => {
   const client = useClient();

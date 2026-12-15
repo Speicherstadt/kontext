@@ -1,64 +1,97 @@
 /**
- * Die Liste eines Sammelordners (combined-folders.ts): der Ordner dieser Rolle aus dem eigenen und
- * den anderen Postfächern in einer Liste, in der gewählten Reihenfolge.
+ * Die Liste eines Sammelordners (combined-folders.ts): was jedes Postfach beiträgt, in einer Liste,
+ * in der gewählten Reihenfolge; bei „Alle Wiedervorlagen“ danach, wann jede Mail zurückkommt.
  */
 import { useCallback, useMemo } from "react";
 import type { MailSearch } from "@/features/mail/search-params";
-import { type AccountFolder, resurfacedFilter } from "@/lib/inboxes";
-import { mailboxRights } from "@/lib/mailboxes";
+import type { Mailbox } from "@/jmap/types";
+import { resurfacedFilter } from "@/lib/inboxes";
+import { mailboxName, mailboxRights } from "@/lib/mailboxes";
 import { m } from "@/paraglide/messages";
-import { RESURFACED } from "../snooze/queries";
-import type { CombinedFolder } from "./combined-folders";
+import { RESURFACED, useSnoozesOf } from "../snooze/queries";
+import { type CombinedFolder, type CombinedSource, folderCount } from "./combined-folders";
 import type { Row } from "./list-frame";
 import { MergedList } from "./merged-list";
 
-type Props = { folder: CombinedFolder; boxes: AccountFolder[]; search: MailSearch };
+type Props = {
+  folder: CombinedFolder;
+  sources: CombinedSource[];
+  /** Die Ordner jedes Postfachs, um den Ordner einer Mail zu finden. */
+  mailboxes: Record<string, Mailbox[] | undefined>;
+  search: MailSearch;
+};
 
-export const CombinedList = ({ folder, boxes, search }: Props) => {
-  const unreadOnly = folder.countsUnread ? search.unread : undefined;
-  const sources = useMemo(
+/** Was aus der Wiedervorlage in einem der Posteingänge zurück ist: oben, wie in einem Posteingang. */
+const resurfaced = (sources: CombinedSource[]) => ({
+  sources: sources.flatMap(({ account, box }) =>
+    box ? [{ account, filter: resurfacedFilter(box.id, RESURFACED) }] : [],
+  ),
+  headings: { back: m.mail_resurfaced(), rest: m.mail_resurfaced_rest() },
+});
+
+/** Zuerst, was am frühesten zurückkommt; ohne bekannten Zeitpunkt am Ende. */
+const bySnooze = (rows: Row[]): Row[] => {
+  const until = (row: Row) => row.snoozedUntil ?? "￿";
+  return [...rows].sort((a, b) => until(a).localeCompare(until(b)));
+};
+
+export const CombinedList = ({ folder, sources, mailboxes, search }: Props) => {
+  const unreadOnly = folder.unreadFilter ? search.unread : undefined;
+  const feeds = useMemo(
     () =>
-      boxes.map(({ account, mailbox }) => ({
+      sources.map(({ account, filter }) => ({
         account,
-        filter: { mailboxId: mailbox.id, unreadOnly },
+        filter: unreadOnly && "mailboxId" in filter ? { ...filter, unreadOnly } : filter,
       })),
-    [boxes, unreadOnly],
+    [sources, unreadOnly],
   );
-  // Was in einem der Posteingänge aus der Wiedervorlage zurück ist: oben, wie in einem Posteingang.
   const pinned = useMemo(
-    () =>
-      folder.pinsResurfaced
-        ? {
-            sources: boxes.map(({ account, mailbox }) => ({
-              account,
-              filter: resurfacedFilter(mailbox.id, RESURFACED),
-            })),
-            headings: { back: m.mail_resurfaced(), rest: m.mail_resurfaced_rest() },
-          }
-        : undefined,
-    [boxes, folder.pinsResurfaced],
+    () => (folder.pinsResurfaced ? resurfaced(sources) : undefined),
+    [sources, folder.pinsResurfaced],
   );
-  /** Eine Mail wird aus dem Ordner ihres Postfachs gezogen, wenn er das Verschieben erlaubt. */
+  const snoozes = useSnoozesOf(folder.bySnooze ? sources.map(({ account }) => account.id) : []);
+  /** Der Ordner, in dem die Mail einer Zeile liegt. */
+  const folderOf = useCallback(
+    (row: Row) =>
+      (mailboxes[row.account?.id ?? ""] ?? []).find((box) => row.email.mailboxIds[box.id]),
+    [mailboxes],
+  );
+  const decorate = useCallback(
+    (row: Row): Row => {
+      const box = folder.showsFolder ? folderOf(row) : undefined;
+      return {
+        ...row,
+        ...(box ? { folder: mailboxName(box) } : {}),
+        ...(folder.bySnooze
+          ? { snoozedUntil: snoozes.get(`${row.account?.id}/${row.email.id}`) }
+          : {}),
+      };
+    },
+    [folder.showsFolder, folder.bySnooze, folderOf, snoozes],
+  );
+  /** Eine Mail wird aus ihrem Ordner gezogen, wenn er das Verschieben erlaubt. */
   const dragMail = useCallback(
     (row: Row) => {
-      const box = boxes.find(({ account }) => account.id === row.account?.id)?.mailbox;
+      const box = folderOf(row);
       return box && mailboxRights(box).canRemove
         ? { accountId: row.account!.id, from: box.id, email: row.email }
         : undefined;
     },
-    [boxes],
+    [folderOf],
   );
   return (
     <MergedList
-      sources={sources}
+      sources={feeds}
       search={search}
       title={folder.title()}
-      unread={
-        folder.countsUnread ? boxes.reduce((sum, { mailbox }) => sum + mailbox.unreadEmails, 0) : 0
-      }
+      unread={folder.unreadFilter ? folderCount(folder, sources) : 0}
       // Ohne Ungelesene keine Wahl „Alle / Ungelesen“, wie im einzelnen Gesendet.
-      filters={folder.countsUnread ? undefined : []}
+      filters={folder.unreadFilter ? undefined : []}
       showRecipient={folder.showsRecipient}
+      empty={folder.empty?.()}
+      decorate={decorate}
+      arrange={folder.bySnooze ? bySnooze : undefined}
+      sortable={!folder.bySnooze}
       dragMail={dragMail}
       pinned={pinned}
     />

@@ -29,6 +29,10 @@ type Props = {
   empty?: string;
   /** Adds to each row, e.g. the folder and the words to mark in search results. */
   decorate?: (row: Row) => Row;
+  /** Puts the merged rows in another order, e.g. by when they come back from Wiedervorlage. */
+  arrange?: (rows: Row[]) => Row[];
+  /** Offers the sort menu; off where `arrange` decides the order. */
+  sortable?: boolean;
   dragMail?: (row: Row) => DraggedMail | undefined;
   /** Listed on top under their own heading, e.g. what came back from Wiedervorlage. */
   pinned?: { sources: Source[]; headings: { back: string; rest: string } };
@@ -44,6 +48,8 @@ export const MergedList = ({
   filters,
   empty,
   decorate,
+  arrange,
+  sortable,
   dragMail,
   pinned,
 }: Props) => {
@@ -67,8 +73,9 @@ export const MergedList = ({
     const merged = pinned
       ? pinResurfaced(mergeFeeds(pinned.sources, pinnedFeeds), listed, pinned.headings)
       : listed;
-    return decorate ? merged.map(decorate) : merged;
-  }, [sources, feeds, decorate, sort, categoryMap, pinned, pinnedFeeds]);
+    const decorated = decorate ? merged.map(decorate) : merged;
+    return arrange ? arrange(decorated) : decorated;
+  }, [sources, feeds, decorate, arrange, sort, categoryMap, pinned, pinnedFeeds]);
   const loaded = sources.map(({ account }) => feeds[account.id]);
   const onNearEnd = useCallback(() => {
     for (const feed of Object.values(feeds)) if (feed?.hasMore && !feed.fetching) feed.fetchMore();
@@ -103,6 +110,7 @@ export const MergedList = ({
         filters={filters}
         empty={empty}
         dragMail={dragMail}
+        sortable={sortable}
       />
     </>
   );

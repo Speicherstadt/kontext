@@ -105,7 +105,10 @@ export const listMailboxes = async (client: JmapClient, accountId: string): Prom
   return list;
 };
 
-/** One folder (optionally only unread), or a prepared search filter (src/lib/mail-search.ts). */
+/**
+ * One folder (optionally only unread), a prepared search filter (src/lib/mail-search.ts), or a
+ * condition over the whole account, as a combined folder needs it ("Markiert", "Mir zugewiesen").
+ */
 export type EmailFilter =
   | {
       mailboxId: string;
@@ -113,10 +116,12 @@ export type EmailFilter =
       /** In a shared mailbox: the open mails of `me`, or all open ones (lib/assignment.ts). */
       assignment?: { view: AssignmentView; me: string };
     }
-  | { search: Record<string, unknown> };
+  | { search: Record<string, unknown> }
+  | { where: Record<string, unknown> };
 
 export const emailQueryFilter = (filter: EmailFilter): Record<string, unknown> => {
   if ("search" in filter) return filter.search;
+  if ("where" in filter) return filter.where;
   const conditions: Record<string, unknown>[] = [{ inMailbox: filter.mailboxId }];
   if (filter.unreadOnly) conditions.push({ notKeyword: "$seen" });
   if (filter.assignment)
@@ -125,6 +130,22 @@ export const emailQueryFilter = (filter: EmailFilter): Record<string, unknown> =
 };
 
 export type EmailPage = { emails: EmailSummary[]; total: number; position: number };
+
+/** How many mails match, without loading any (RFC 8620 §5.5, `calculateTotal`). */
+export const countEmails = async (
+  client: JmapClient,
+  accountId: string,
+  filter: EmailFilter,
+): Promise<number> => {
+  const [query] = await client.request([
+    [
+      "Email/query",
+      { accountId, filter: emailQueryFilter(filter), limit: 0, calculateTotal: true },
+      "q",
+    ],
+  ]);
+  return (query![1].total as number | undefined) ?? 0;
+};
 
 export const queryEmails = async (
   client: JmapClient,
