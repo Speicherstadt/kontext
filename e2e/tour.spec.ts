@@ -65,11 +65,7 @@ test.describe("Einführung", () => {
     await expect(page.getByRole("heading", { name: "Posteingang" })).toBeVisible();
     await expect(tour).toBeHidden();
 
-    // Das Konto-Menü in der App-Leiste; die Überschrift des eigenen Postfachs heißt genauso.
-    await page
-      .getByRole("navigation", { name: "Apps" })
-      .getByRole("button", { name: address("jonas") })
-      .click();
+    await page.getByRole("button", { name: address("jonas"), exact: true }).click();
     await page.getByRole("menuitem", { name: "Einführung" }).click();
     await expect(tour).toBeVisible();
     await expect(tour).toContainText("Schritt 1 von 6");

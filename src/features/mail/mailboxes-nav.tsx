@@ -60,6 +60,8 @@ export const OwnMailboxNav = ({
       <SidebarSection
         id="own"
         label={label}
+        // Wie der Pfeil der anderen Postfächer; die Adresse allein trägt das Konto-Menü der App-Leiste.
+        foldLabel={m.mail_folders_of({ name: label })}
         hint={ownMailboxHint(own.of(account.id))}
         folded={<Count value={inboxUnread(folders.mailboxes)} />}
         startsOpen

@@ -6,7 +6,7 @@
  * bleibt pro Gerät gespeichert.
  */
 import { ChevronDown, ChevronRight } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 import { storedSet } from "@/components/stored-set";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/cn";
@@ -69,7 +69,10 @@ type Props = {
    * sich selbst; `marked` sagt, ob sie es zugeklappt muss. Der Pfeil liegt über ihrer Symbolspalte.
    */
   row?: (marked: boolean) => ReactNode;
-  /** Name des Pfeils neben einer eigenen Zeile, damit er nicht wie ihr Link heißt. */
+  /**
+   * Name des Pfeils oder der Überschrift, wenn er nicht wie die Überschrift heißen darf: neben einer
+   * eigenen Zeile nicht wie ihr Link, am eigenen Postfach nicht wie das Konto-Menü der App-Leiste.
+   */
   foldLabel?: string;
   children: ReactNode;
 };
@@ -83,12 +86,14 @@ export const SidebarSection = ({
   folded,
   actions,
   row,
-  foldLabel = label,
+  foldLabel,
   children,
 }: Props) => {
   const open = isOpen(id, startsOpen, toggled.useSet());
   const toggle = () => toggled.set(id, open === startsOpen);
   const marked = !open && holdsOpenFolder;
+  const nameId = useId();
+  const foldedId = useId();
   return (
     <div className="flex flex-col gap-px">
       {row ? (
@@ -97,7 +102,7 @@ export const SidebarSection = ({
               vorn, damit die Tab-Reihenfolge der sichtbaren folgt. */}
           <FoldButton
             open={open}
-            label={foldLabel}
+            label={foldLabel ?? label}
             onClick={toggle}
             className="absolute top-0.5 left-1 z-10 pointer-coarse:top-0 pointer-coarse:size-8"
           />
@@ -105,11 +110,19 @@ export const SidebarSection = ({
         </div>
       ) : (
         <div className="flex items-center">
+          {foldLabel ? (
+            <span id={nameId} hidden>
+              {foldLabel}
+            </span>
+          ) : null}
           <Tooltip label={hint} side="right">
             <button
               type="button"
               aria-expanded={open}
               aria-current={marked ? "true" : undefined}
+              // Ein eigener Name ersetzt die Überschrift; zugeklappt bleibt dahinter, was dort wartet.
+              // Nicht aria-describedby: Das setzt der Tooltip für seinen Hinweis.
+              aria-labelledby={foldLabel ? `${nameId} ${foldedId}` : undefined}
               onClick={toggle}
               className={cn(
                 "flex h-7 min-w-0 flex-1 items-center gap-2.5 rounded-md px-2.5 text-left text-[12px] font-medium hover:bg-hover",
@@ -121,7 +134,11 @@ export const SidebarSection = ({
                 <Chevron open={open} />
               </span>
               <span className="truncate">{label}</span>
-              {open ? null : folded}
+              {open ? null : (
+                <span id={foldedId} className="ml-auto">
+                  {folded}
+                </span>
+              )}
             </button>
           </Tooltip>
           {actions}

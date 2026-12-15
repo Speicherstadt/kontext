@@ -20,7 +20,9 @@ const mailboxes = (page: Page) => page.getByRole("navigation", { name: "Postfäc
 const fold = (page: Page) =>
   mailboxes(page).getByRole("button", { name: `Ordner von ${INFO}`, exact: true });
 const ownHeading = (page: Page) =>
-  page.getByRole("navigation", { name: /^jonas@/ }).getByRole("button", { name: /^jonas@/ });
+  page
+    .getByRole("navigation", { name: /^jonas@/ })
+    .getByRole("button", { name: /^Ordner von jonas@/ });
 const ownFolders = (page: Page) => page.getByRole("button", { name: "Eigene Ordner", exact: true });
 
 /** Löscht einen Ordner von info@, den ein Test angelegt hat. */
