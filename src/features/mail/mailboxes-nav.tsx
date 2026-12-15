@@ -39,6 +39,11 @@ const ownMailboxHint = (addresses: string[]): ReactNode =>
     </span>
   ) : undefined;
 
+/** Ungelesene im Posteingang eines Postfachs, 0 solange seine Ordner nicht geladen sind. */
+const inboxUnread = (mailboxes: Mailbox[] = []) => findRole(mailboxes, "inbox")?.unreadEmails ?? 0;
+
+const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
+
 /** Das eigene Postfach: Standardordner und darin „Eigene Ordner“, beide am Anfang offen. */
 export const OwnMailboxNav = ({
   account,
@@ -56,7 +61,7 @@ export const OwnMailboxNav = ({
         id="own"
         label={label}
         hint={ownMailboxHint(own.of(account.id))}
-        folded={<Count value={findRole(folders.mailboxes, "inbox")?.unreadEmails ?? 0} />}
+        folded={<Count value={inboxUnread(folders.mailboxes)} />}
         startsOpen
         holdsOpenFolder={mailbox !== undefined}
       >
@@ -100,6 +105,7 @@ export const MailboxesNav = ({
         label={m.mail_mailboxes()}
         startsOpen
         holdsOpenFolder={others.some((account) => account.id === openIn)}
+        folded={<Count value={sum(others.map((account) => inboxUnread(folders[account.id])))} />}
       >
         {others.map((account) => (
           <OtherMailboxNav

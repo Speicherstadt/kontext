@@ -30,12 +30,12 @@ import {
 } from "./queries";
 
 type Props = {
-  /** The account of the open folder. */
+  /** Das Postfach des offenen Ordners. */
   accountId: string;
   mailbox: Mailbox | undefined;
-  /** A list over all accounts is open: "Alle Posteingänge" or the search. */
+  /** Eine Liste über alle Postfächer ist offen: „Alle Posteingänge“ oder die Suche. */
   view?: "unified" | "search";
-  /** The open search's text, to mark a category whose search it is. */
+  /** Der Text der offenen Suche, um die Kategorie mit dieser Suche zu markieren. */
   query?: string;
 };
 

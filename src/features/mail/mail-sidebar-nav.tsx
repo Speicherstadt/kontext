@@ -46,7 +46,7 @@ const ROLE_ICONS: Record<string, LucideIcon> = {
 export const navClass = (active: boolean) =>
   cn(
     "flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-left text-[14px] no-underline hover:bg-hover",
-    // A mail dragged over it (mail-drag.ts).
+    // Eine Mail wird darüber gezogen (mail-drag.ts).
     "data-[drop-over]:bg-hover data-[drop-over]:text-fg data-[drop-over]:ring-1 data-[drop-over]:ring-accent",
     active ? "bg-subtle font-medium text-fg" : "text-muted",
   );
@@ -56,19 +56,19 @@ export const Count = ({ value }: { value: number }) =>
 
 export type Folders = {
   accountId: string;
-  /** The open folder, if it is in this account; mailbox ids repeat across accounts. */
+  /** Der offene Ordner, wenn er in diesem Postfach liegt; Ordner-IDs wiederholen sich über Postfächer. */
   mailbox: Mailbox | undefined;
   mailboxes: Mailbox[];
-  /** One for the whole column: it knows which entry a mail is dragged over. */
+  /** Eins für die ganze Spalte: Es weiß, über welchem Eintrag eine Mail gezogen wird. */
   dropTarget: ReturnType<typeof useMailDrop>;
-  /** Levels the rows move in, for the folders under a shared mailbox. */
+  /** Ebenen, um die die Zeilen eingerückt sind, für die Ordner unter einem anderen Postfach. */
   indent?: number;
 };
 
-/** Left padding of a row on the given level, so the icons line up under the parent's. */
+/** Abstand links für eine Zeile auf dieser Ebene, damit die Symbole unter denen der Elternzeile stehen. */
 const rowPadding = (level: number) => ({ paddingLeft: 10 + level * 18 });
 
-/** A standard folder; drafts, flagged and Wiedervorlage take no dropped mails. */
+/** Ein Standardordner; Entwürfe, Markiert und Wiedervorlage nehmen keine abgelegten Mails. */
 export const SystemFolder = ({
   box,
   accountId,
@@ -139,7 +139,7 @@ export const StandardFolders = ({ isPending, ...folders }: Folders & { isPending
 
 type Tree = Folders & { collapsed: ReadonlySet<string>; toggle: (id: string) => void };
 
-/** An own folder with its subfolders, which fold in and out. */
+/** Ein eigener Ordner mit seinen Unterordnern, die auf- und zuklappen. */
 const FolderItem = ({ node, ...tree }: Tree & { node: FolderNode }) => {
   const { accountId, mailbox, mailboxes, collapsed, toggle, dropTarget, indent = 0 } = tree;
   const hasChildren = node.children.length > 0;
@@ -182,7 +182,7 @@ const FolderItem = ({ node, ...tree }: Tree & { node: FolderNode }) => {
   );
 };
 
-/** An account's own folders as a tree; folded-in folders last until the page is left. */
+/** Die eigenen Ordner eines Postfachs als Baum; zugeklappte Ordner bleiben es, bis die Seite verlassen wird. */
 export const FolderTree = ({ tree, ...folders }: Folders & { tree: FolderNode[] }) => {
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const toggle = (id: string) =>

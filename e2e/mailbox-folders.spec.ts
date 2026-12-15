@@ -94,8 +94,12 @@ test.describe("Ordner aller Postfächer in der Seitenleiste", () => {
     await fold(page).click();
     await mailboxes(page).getByRole("link", { name: "Erledigt" }).click();
     const heading = page.getByRole("button", { name: /^Postfächer/ });
+    // Zugeklappt nennt die Überschrift die Ungelesenen aller Zeilen darunter.
+    const rows = await mailboxes(page).getByRole("link", { name: /@/ }).allTextContents();
+    const unread = rows.reduce((sum, text) => sum + Number(text.match(/(\d+)$/)?.[1] ?? 0), 0);
     await heading.click();
     await expect(fold(page)).toHaveCount(0);
+    await expect(heading).toHaveText(unread ? `Postfächer${unread}` : "Postfächer");
     await expect(heading).toHaveAttribute("aria-current", "true");
     await page.reload();
     await expect(heading).toHaveAttribute("aria-expanded", "false");
