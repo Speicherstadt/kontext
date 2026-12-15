@@ -1281,6 +1281,70 @@ test.describe("Alle Posteingänge", () => {
   });
 });
 
+test.describe("Alle Gesendet", () => {
+  test("zeigt eine aus info@ gesendete Mail mit dem Postfach und öffnet sie in info@", async ({
+    page,
+  }) => {
+    const sent = await copySeedMail("jonas", OFFER, { mailbox: "info", role: "sent", seen: true });
+    try {
+      await login(page);
+      const link = page.getByRole("link", { name: "Alle Gesendet" });
+      // Gesendetes hat keine Ungelesenen, wie der einzelne Ordner.
+      await expect(link).toHaveText("Alle Gesendet");
+      await link.click();
+      await expect(page).toHaveURL(/\/mail\/all\/sent/);
+      await expect(link).toHaveAttribute("aria-current", "page");
+      const list = page.getByRole("list", { name: "Alle Gesendet" });
+      const row = list.getByRole("link", { name: new RegExp(sent.subject) });
+      await expect(row.getByText("info@weber-haustechnik.test", { exact: true })).toBeVisible();
+      await row.click();
+      await expect(page.getByRole("heading", { name: sent.subject })).toBeVisible();
+      await expect(page).toHaveURL(/account=/);
+      await page.getByRole("link", { name: "Antworten" }).first().click();
+      await expect(page.getByLabel("Von", { exact: true })).toContainText("info@");
+    } finally {
+      await sent.remove();
+    }
+  });
+
+  test("die alte Adresse von Alle Posteingänge geht noch", async ({ page }) => {
+    await login(page);
+    await page.goto("/mail/all/inbox");
+    await expect(page.getByRole("list", { name: "Alle Posteingänge" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Alle Posteingänge/ })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await expect(page.getByRole("link", { name: "Alle Gesendet" })).not.toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+});
+
+test.describe("Alle Gesendet am Handy @phone", () => {
+  test("über die Ordnerliste, geöffnet in info@", async ({ page }) => {
+    const sent = await copySeedMail("jonas", OFFER, { mailbox: "info", role: "sent", seen: true });
+    try {
+      await login(page);
+      await page
+        .getByRole("link", { name: /jonas@/ })
+        .first()
+        .click();
+      await page.getByRole("link", { name: "Alle Gesendet" }).click();
+      const row = page
+        .getByRole("list", { name: "Alle Gesendet" })
+        .getByRole("link", { name: new RegExp(sent.subject) });
+      await expect(row.getByText("info@weber-haustechnik.test", { exact: true })).toBeVisible();
+      await row.click();
+      await expect(page.getByRole("heading", { name: sent.subject })).toBeVisible();
+      await expect(page).toHaveURL(/\/mail\/all\/sent\?.*account=/);
+    } finally {
+      await sent.remove();
+    }
+  });
+});
+
 test.describe("Alle Posteingänge am Handy @phone", () => {
   test("über die Ordnerliste", async ({ page }) => {
     await login(page);

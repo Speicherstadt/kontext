@@ -5,14 +5,18 @@ import { address, jmapAs } from "./helpers";
 
 /**
  * A copy of one of the seed's mails (dev/seed-data.ts) with a subject of its own, newest in a
- * mailbox's inbox: for tests that open a mail from the list. The seed's own mails slide out of the
+ * mailbox's inbox (or its Sent folder, with `role`): for tests that open a mail from the list. The seed's own mails slide out of the
  * list's rendered rows once other tests have filled the inbox; a fresh copy is on top. `remove`
  * takes it away again (in `finally`).
  */
 export const copySeedMail = async (
   user: string,
   seedId: string,
-  { mailbox = user, seen }: { mailbox?: string; seen?: boolean } = {},
+  {
+    mailbox = user,
+    seen,
+    role = "inbox",
+  }: { mailbox?: string; seen?: boolean; role?: "inbox" | "sent" } = {},
 ) => {
   const seed = mails.find((mail) => mail.id === seedId);
   if (!seed) throw new Error(`Keine Mail ${seedId} in den Testdaten`);
@@ -27,7 +31,7 @@ export const copySeedMail = async (
     "Mailbox/get",
     { accountId, properties: ["role"] },
   );
-  const inbox = list.find((box) => box.role === "inbox")!.id;
+  const folder = list.find((box) => box.role === role)!.id;
   const date = new Date();
   const raw = buildMessage({
     messageId: `${tag}-${seed.id}`,
@@ -46,7 +50,7 @@ export const copySeedMail = async (
     emails: {
       e: {
         blobId,
-        mailboxIds: { [inbox]: true },
+        mailboxIds: { [folder]: true },
         keywords: (seen ?? seed.seen) ? { $seen: true } : {},
         receivedAt: date.toISOString(),
       },
