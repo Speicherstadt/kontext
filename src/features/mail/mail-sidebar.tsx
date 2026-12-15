@@ -68,7 +68,7 @@ export const MailSidebar = ({ accountId, mailbox, view, query }: Props) => {
           </Link>
         </Button>
       </div>
-      <InboxNav view={view} isPending={isPending} {...folders} />
+      <InboxNav view={view} query={query} isPending={isPending} {...folders} />
       <MailboxesNav accountId={accountId} unified={unified} dropTarget={dropTarget} />
       <FolderNav
         tree={tree}

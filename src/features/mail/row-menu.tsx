@@ -6,13 +6,13 @@
 import {
   AlarmClock,
   Archive,
+  Flag,
   ListChecks,
   Mail,
   MailOpen,
   Paperclip,
   ShieldAlert,
   ShieldCheck,
-  Star,
   Tag,
   Trash2,
 } from "lucide-react";
@@ -76,7 +76,7 @@ const MarkItems = ({ a, inJunk }: { a: Actions; inJunk: boolean }) => (
       {a.read ? m.mail_mark_read() : m.mail_mark_unread()}
     </MenuItem>
     <MenuItem onSelect={a.markFlag}>
-      <Star size={16} className={a.flag ? undefined : "fill-warn text-warn"} />
+      <Flag size={16} className={a.flag ? undefined : "fill-warn text-warn"} />
       {a.flag ? m.mail_flag() : m.mail_unflag()}
     </MenuItem>
     <MenuItem onSelect={a.toggleSpam}>

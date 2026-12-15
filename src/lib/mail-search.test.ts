@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Mailbox } from "@/model/jmap";
 import {
+  flaggedSearch,
   highlightTerms,
   isEmptySearch,
   parseDay,
@@ -140,6 +141,13 @@ describe("toEmailFilter", () => {
       conditions: [{ inMailboxOtherThan: ["tr", "ju"] }, { text: "angebot" }],
     });
     expect(toEmailFilter(parseSearch("in:jonas@", today), own)).not.toBeNull();
+  });
+  it("finds a mailbox's flagged mails in all its folders but trash and spam (Markiert)", () => {
+    expect(toEmailFilter(parseSearch(flaggedSearch("info@"), today), info)).toEqual({
+      operator: "AND",
+      conditions: [{ inMailboxOtherThan: ["tr", "ju"] }, { hasKeyword: "$flagged" }],
+    });
+    expect(toEmailFilter(parseSearch(flaggedSearch("info@"), today), own)).toBeNull();
   });
 });
 

@@ -151,6 +151,7 @@ export const MessageRow = ({
 }: Props) => {
   const { email, account } = row;
   const unread = group ? group.unread : isUnread(email);
+  const flagged = isFlagged(email);
   const subject = useShownSubject(email);
   const openedPreview = useOpenedPreview(email.id);
   const { categories, hasTask } = useRowExtras(email, account?.id);
@@ -169,14 +170,16 @@ export const MessageRow = ({
           action={swipes[directionOf(offset)]}
           side={directionOf(offset)}
           unread={unread}
-          flagged={isFlagged(email)}
+          flagged={flagged}
         />
       ) : null}
       <div
         className={cn(
-          "group relative flex rounded-[10px] hover:bg-hover",
-          active && "bg-subtle",
-          selected && "bg-accent/8",
+          "group relative flex rounded-[10px]",
+          // Markiert: die ganze Zeile gelb, offen, ausgewählt oder unter der Maus dunkler.
+          flagged
+            ? cn("bg-flag hover:bg-flag-strong", (active || selected) && "bg-flag-strong")
+            : cn("hover:bg-hover", active && "bg-subtle", selected && "bg-accent/8"),
           offset !== 0 && "bg-bg",
         )}
         style={offset ? { transform: `translateX(${offset}px)` } : undefined}

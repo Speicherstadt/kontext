@@ -55,6 +55,12 @@ IMAP and SMTP.
   `betreff:`, `hat:anhang`, `ist:ungelesen`, `kategorie:`, `in:info@`, `nach:`/`vor:` (also
   in English: `from:`, `has:attachment` …) and suggestions as you type. It also finds words
   that only appear in a PDF, Word or Excel attachment; such results are marked “in attachment”.
+- **Flagging for follow-up:** “Flag” (`s`, in the toolbar, the menu of a line or by swiping)
+  marks a mail with a flag, and its whole line turns yellow, darker while it is open, picked or
+  under the mouse. “Flagged” under the inbox counts the mailbox's flagged mails and lists them
+  from all folders except trash and spam (the search `in:<mailbox> ist:markiert`). The flag is
+  the standard IMAP/JMAP flag (`$flagged`), so Outlook, Apple Mail and Thunderbird show the same
+  mails as flagged; in a shared mailbox like info@ all members see it.
 - **Rules** (“if sender, recipient, subject or text … then move to folder, flag, set
   category, forward, create task”) run on the server on arrival, even when Kontext is
   closed; created from a mail, optionally also applied to existing mails.

@@ -124,6 +124,22 @@ export const emailQueryFilter = (filter: EmailFilter): Record<string, unknown> =
   return conditions.length === 1 ? conditions[0]! : { operator: "AND", conditions };
 };
 
+/** How many mails match, without loading them (RFC 8620 §5.5, `calculateTotal`). */
+export const countEmails = async (
+  client: JmapClient,
+  accountId: string,
+  filter: EmailFilter,
+): Promise<number> => {
+  const { total } = await client.call<{ total: number }>("Email/query", {
+    accountId,
+    filter: emailQueryFilter(filter),
+    // One id is enough: `total` counts all of them.
+    limit: 1,
+    calculateTotal: true,
+  });
+  return total;
+};
+
 export type EmailPage = { emails: EmailSummary[]; total: number; position: number };
 
 export const queryEmails = async (

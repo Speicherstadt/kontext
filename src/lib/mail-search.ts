@@ -288,3 +288,6 @@ export const toggleToken = (input: string, token: string): string => {
 
 /** "nach:2026-09-23" for "the last 30 days". */
 export const sinceDays = (days: number, today: string): string => `nach:${addDays(today, -days)}`;
+
+/** The mailbox's flagged mails across its folders, trash and spam left out ("in:info@ ist:markiert"). */
+export const flaggedSearch = (mailbox: string): string => `in:${mailbox} ist:markiert`; // i18n-ignore
