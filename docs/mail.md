@@ -38,7 +38,8 @@ IMAP and SMTP.
   same over all mailboxes: **Assigned to me** (your open mails from info@, rechnung@ and the
   like, with their number), **All flagged** (with their number), **All snoozed** (what comes
   back first on top) and **All sent** (also what went out from info@; no unread count). Each
-  row names its mailbox; a mail opened there is read and answered in its own mailbox.
+  row from another mailbox than your own names it; a mail opened there is read and answered in
+  its own mailbox.
   [More](architecture.md#alle-posteingange)
 - **Several addresses** (aliases in Stalwart, for example in a second domain of the company):
   - Your own mailbox is named after the person instead of the main address; the tooltip in the
@@ -76,11 +77,11 @@ IMAP and SMTP.
 - **Sorting the mail list:** the icon with the two arrows at the top of the list (also on the phone) –
   newest or oldest first, unread, flagged or mails with a category first (in the
   order of the categories), by sender or subject (A–Z), or largest first. Within
-  a group, the newest are at the top. The choice applies to all folders, “All inboxes” and
-  search and stays saved on the device. In conversation view the whole
+  a group, the newest are at the top. The choice applies to all folders, the lists over all
+  mailboxes such as “All inboxes”, and search and stays saved on the device. In conversation view the whole
   conversation counts: if one of its mails is flagged or unread, it is at the top, shown with
-  its newest mail. Snoozed (by the time of return) and “Scheduled” keep
-  their own order. Sorting happens on the server (JMAP `Email/query`, RFC 8621), also
+  its newest mail. Snoozed and “All snoozed” (by the time of return) and “Scheduled”
+  keep their own order. Sorting happens on the server (JMAP `Email/query`, RFC 8621), also
   when loading more.
 
   ![Inbox with the open “Sort by” menu, “Unread first” selected](screenshots/mail-sort.png)
