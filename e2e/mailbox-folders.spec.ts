@@ -165,6 +165,15 @@ test.describe("Ordner aller Postfächer in der Seitenleiste", () => {
     await expect(add).toBeFocused();
   });
 
+  test("nennt die Kopfzeile des eigenen Postfachs nicht wie das Konto-Menü", async ({ page }) => {
+    // Screenreader und Sprachsteuerung unterscheiden Knöpfe am Namen: Einer öffnet das
+    // Konto-Menü der App-Leiste, der andere klappt die Ordner zu.
+    await expect(page.getByRole("button", { name: address("jonas"), exact: true })).toHaveCount(1);
+    await expect(
+      page.getByRole("button", { name: `Ordner von ${address("jonas")}`, exact: true }),
+    ).toHaveAttribute("aria-expanded", "true");
+  });
+
   test("klappt info@ am Handy im Ordner-Bildschirm auf und merkt sich das @phone", async ({
     page,
   }) => {

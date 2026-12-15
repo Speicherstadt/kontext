@@ -89,4 +89,27 @@ describe("SidebarSection", () => {
     fireEvent.click(screen.getByRole("button", { name: "Jonas Weber" }));
     expect(screen.getByText("4 ungelesen")).toBeTruthy();
   });
+
+  it("heißt mit eigenem Namen anders als die Überschrift und nennt zugeklappt die Ungelesenen", async () => {
+    const { SidebarSection } = await load();
+    render(
+      <SidebarSection
+        id="own"
+        label="jonas@weber-haustechnik.test"
+        foldLabel="Ordner von jonas@weber-haustechnik.test"
+        startsOpen
+        holdsOpenFolder={false}
+        folded={<span>4</span>}
+      >
+        <a href="/mail/a/inbox">Posteingang</a>
+      </SidebarSection>,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Ordner von jonas@weber-haustechnik.test" }),
+    );
+    expect(
+      screen.getByRole("button", { name: "Ordner von jonas@weber-haustechnik.test 4" }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^jonas@/ })).toBeNull();
+  });
 });
