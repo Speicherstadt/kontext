@@ -107,7 +107,7 @@ export const listMailboxes = async (client: JmapClient, accountId: string): Prom
 
 /**
  * One folder (optionally only unread), a prepared search filter (src/lib/mail-search.ts), or a
- * condition over the whole account, as a combined folder needs it ("Markiert", "Mir zugewiesen").
+ * condition over the whole account, as a combined folder needs it ("Alle Markierten", "Alle mir zugewiesenen").
  */
 export type EmailFilter =
   | {

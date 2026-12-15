@@ -34,7 +34,7 @@ describe("combinedFolder", () => {
     expect(combinedFolder("sent").title()).toBe("Alle Gesendet");
     expect(combinedFolder("flagged").title()).toBe("Alle Markierten");
     expect(combinedFolder("snoozed").title()).toBe("Alle Wiedervorlagen");
-    expect(combinedFolder("assigned").title()).toBe("Mir zugewiesen");
+    expect(combinedFolder("assigned").title()).toBe("Alle mir zugewiesenen");
   });
 
   it("keeps old and unknown addresses on Alle Posteingänge", () => {
@@ -103,7 +103,7 @@ describe("folderCount", () => {
     expect(folderCount(combinedFolder("sent"), sources("sent"))).toBe(0);
   });
 
-  it("shows Mir zugewiesen with one shared mailbox, the others from two mailboxes", () => {
+  it("shows Alle mir zugewiesenen with one shared mailbox, the others from two mailboxes", () => {
     const shownFrom = Object.fromEntries(COMBINED_FOLDERS.map((f) => [f.id, f.shownFrom]));
     expect(shownFrom).toEqual({ inbox: 2, assigned: 1, flagged: 2, snoozed: 2, sent: 2 });
   });

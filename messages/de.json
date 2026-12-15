@@ -725,6 +725,7 @@
   "mail_link_menu_open": "Link öffnen",
   "mail_link_menu_copy": "Link kopieren",
   "mail_link_copied": "Link kopiert",
+  "mail_all_assigned": "Alle mir zugewiesenen",
   "mail_all_flagged": "Alle Markierten",
   "mail_all_inboxes": "Alle Posteingänge",
   "mail_all_sent": "Alle Gesendet",

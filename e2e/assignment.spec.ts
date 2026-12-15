@@ -57,7 +57,7 @@ const assign = async (user: string, mailbox: string, subject: string, assignee: 
   );
 };
 
-/** „Mir zugewiesen“ über alle Postfächer in der Seitenleiste (nicht der Filter im Ordner). */
+/** „Alle mir zugewiesenen“ in der Seitenleiste (nicht der Filter „Mir zugewiesen“ im Ordner). */
 const allAssigned = (page: Page) => page.locator('a[href$="/mail/all/assigned"]');
 
 const inbox = (page: Page) => page.getByRole("list", { name: "Posteingang" });
@@ -219,7 +219,7 @@ test.describe("Mails zuweisen am Handy @phone", () => {
     );
   });
 
-  test("„Mir zugewiesen“ über alle Postfächer am Handy @phone", async ({ page }) => {
+  test("„Alle mir zugewiesenen“ am Handy @phone", async ({ page }) => {
     const subject = unique("Zugewiesen Handy");
     await addMail("sandra", "info", subject);
     await assign("sandra", "info", subject, await personalAccountId("sandra"));
@@ -230,7 +230,7 @@ test.describe("Mails zuweisen am Handy @phone", () => {
       .click();
     await allAssigned(page).click();
     const row = page
-      .getByRole("list", { name: "Mir zugewiesen" })
+      .getByRole("list", { name: "Alle mir zugewiesenen" })
       .getByRole("link", { name: new RegExp(subject) });
     await expect(row.getByText("info@weber-haustechnik.test", { exact: true })).toBeVisible();
     await row.click();
@@ -238,8 +238,8 @@ test.describe("Mails zuweisen am Handy @phone", () => {
   });
 });
 
-test.describe("Mir zugewiesen über alle Postfächer", () => {
-  test("„Mir zugewiesen“ über alle Postfächer: aus info@ und rechnung@, geöffnet im Postfach", async ({
+test.describe("Alle mir zugewiesenen", () => {
+  test("„Alle mir zugewiesenen“: aus info@ und rechnung@, geöffnet im Postfach", async ({
     page,
   }) => {
     const fromInfo = unique("Zugewiesen info");
@@ -254,10 +254,10 @@ test.describe("Mir zugewiesen über alle Postfächer", () => {
     await assign("jonas", "info", toAnna, await personalAccountId("anna"));
     await login(page, "jonas");
     // Der Zähler nennt die offenen Zuweisungen (andere Tests geben Jonas weitere).
-    await expect(allAssigned(page)).toHaveText(/Mir zugewiesen\s*[1-9]\d*$/);
+    await expect(allAssigned(page)).toHaveText(/Alle mir zugewiesenen\s*[1-9]\d*$/);
     await allAssigned(page).click();
     await expect(allAssigned(page)).toHaveAttribute("aria-current", "page");
-    const list = page.getByRole("list", { name: "Mir zugewiesen" });
+    const list = page.getByRole("list", { name: "Alle mir zugewiesenen" });
     const row = list.getByRole("link", { name: new RegExp(fromInfo) });
     await expect(row.getByText("info@weber-haustechnik.test", { exact: true })).toBeVisible();
     await expect(
@@ -284,7 +284,7 @@ test.describe("Mir zugewiesen über alle Postfächer", () => {
     await expect(list.getByText(fromInfo)).toHaveCount(0);
   });
 
-  test("„Mir zugewiesen“ über alle Postfächer heißt anders als der Filter im Ordner", async ({
+  test("„Alle mir zugewiesenen“ heißt anders als der Filter „Mir zugewiesen“ im Ordner", async ({
     page,
   }) => {
     await login(page, "jonas");

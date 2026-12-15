@@ -35,7 +35,7 @@ IMAP and SMTP.
   in the list (“Anna”, “Done · Anna”); the filters “Assigned to me” and “Open” show what
   is still waiting for you or for the team. [More](architecture.md#mails-zuweisen)
 - **All inboxes** in one list: your own mailbox and the shared ones together. Next to it, the
-  same over all mailboxes: **Assigned to me** (your open mails from info@, rechnung@ and the
+  same over all mailboxes: **All assigned to me** (your open mails from info@, rechnung@ and the
   like, with their number), **All flagged** (with their number), **All snoozed** (what comes
   back first on top) and **All sent** (also what went out from info@; no unread count). Each
   row from another mailbox than your own names it; a mail opened there is read and answered in

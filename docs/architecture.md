@@ -1801,8 +1801,8 @@ A mail “out of the way until …”: the button with the alarm clock above the
 
 ## Combined folders { #alle-posteingange }
 
-At the top of the sidebar, lists over all mailboxes: All inboxes (`/mail/all/inbox`), Assigned to
-me (`/mail/all/assigned`), All flagged (`/mail/all/flagged`), All snoozed (`/mail/all/snoozed`)
+At the top of the sidebar, lists over all mailboxes: All inboxes (`/mail/all/inbox`), All assigned
+to me (`/mail/all/assigned`), All flagged (`/mail/all/flagged`), All snoozed (`/mail/all/snoozed`)
 and All sent (`/mail/all/sent`). They are one table of filters, `COMBINED_FOLDERS` in
 `src/features/mail/combined-folders.ts`; the sidebar, the route and the list read only that table.
 Each entry says:
@@ -1813,7 +1813,7 @@ Each entry says:
   (`assignmentConditions` in `src/lib/assignment.ts`, only in shared mailboxes);
 - how the sidebar counts: unread mails of the inboxes, all mails on Snoozed, the matches of the
   condition (one `Email/query` per mailbox with `calculateTotal`), or nothing for Sent;
-- from how many contributing mailboxes it shows: two, Assigned to me from one shared mailbox.
+- from how many contributing mailboxes it shows: two, All assigned to me from one shared mailbox.
 
 Rows from another mailbox than your own name it, and in the lists by condition every row also
 names its folder; All snoozed is in the order the mails come back, as the single Snoozed folder.

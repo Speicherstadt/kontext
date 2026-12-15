@@ -18,7 +18,7 @@ import { m } from "@/paraglide/messages";
 export type FolderContext = {
   account: MailAccount;
   mailboxes: Mailbox[];
-  /** Die angemeldete Person (ihre Konto-ID), für „Mir zugewiesen“. */
+  /** Die angemeldete Person (ihre Konto-ID), für „Alle mir zugewiesenen“. */
   me: string | undefined;
 };
 
@@ -82,7 +82,7 @@ export const COMBINED_FOLDERS: readonly CombinedFolder[] = [
   },
   {
     id: "assigned",
-    title: m.mail_filter_mine,
+    title: m.mail_all_assigned,
     icon: UserCheck,
     // Dieselbe Regel wie der Filter „Mir zugewiesen“ im einzelnen Ordner; zugewiesen wird nur in
     // gemeinsamen Postfächern, darum genügt eins.

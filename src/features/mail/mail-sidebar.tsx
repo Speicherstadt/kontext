@@ -1,5 +1,5 @@
 /**
- * Linke Spalte: neue Mail, die Sammelordner („Alle Posteingänge“, „Mir zugewiesen“ …), das eigene Postfach, die anderen Postfächer (jedes
+ * Linke Spalte: neue Mail, die Sammelordner („Alle Posteingänge“, „Alle mir zugewiesenen“ …), das eigene Postfach, die anderen Postfächer (jedes
  * klappt in seine Ordner auf), Kategorien, Speicher. Der offene Ordner kann in jedem davon liegen.
  */
 import { Link, useNavigate } from "@tanstack/react-router";
