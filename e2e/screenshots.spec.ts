@@ -28,6 +28,7 @@ import { printed, recordPrints } from "./printed";
 import { deliverRiskyMail, RISKY_EXE } from "./risky-mail";
 import { desktopContext, mailShown, phoneContext, shot } from "./screenshot-tools";
 import { seedDay } from "./seed-day";
+import { openMailbox } from "./sidebar";
 import { en, enMatch } from "./ui-text";
 
 /**
@@ -50,7 +51,7 @@ test.describe("Screenshots @screenshots", () => {
     await expect(page.getByLabel(en("mail_subject"), { exact: true })).toHaveValue(/Re:/);
     await shot(page, "compose");
 
-    await page.getByRole("link", { name: "info@" }).click();
+    await openMailbox(page, "info");
     await page
       .getByRole("list", { name: en("mail_inbox") })
       .getByText("Anfrage Wärmepumpe Neubau")
@@ -447,7 +448,7 @@ test.describe("Screenshots @screenshots", () => {
   test("Ähnliche Domain", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await login(page);
-    await page.getByRole("link", { name: "rechnung@" }).click();
+    await openMailbox(page, "rechnung");
     await page
       .getByRole("list", { name: en("mail_inbox") })
       .getByText("Neue Bankverbindung ab Dezember")

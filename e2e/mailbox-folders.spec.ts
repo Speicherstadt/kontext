@@ -1,6 +1,6 @@
 /**
- * Die Ordner aller Postfächer gleichzeitig in der Seitenleiste (#428): Jeder Abschnitt klappt auf
- * und zu, ein gemeinsames Postfach wie info@ klappt in seine Ordner auf, das eigene bleibt oben.
+ * Die Ordner aller Postfächer gleichzeitig in der Seitenleiste (#428): Jedes Postfach ist gleich
+ * aufgebaut und klappt an seiner Kopfzeile auf und zu; das eigene bleibt oben.
  */
 import { expect, type Page, test } from "@playwright/test";
 import {
@@ -13,17 +13,14 @@ import {
   removeMails,
   unique,
 } from "./helpers";
+import { mailboxHeading, mailboxNav, startNewFolder } from "./sidebar";
 
 const INFO = address("info");
 
 const mailboxes = (page: Page) => page.getByRole("navigation", { name: "Postfächer" });
-const fold = (page: Page) =>
-  mailboxes(page).getByRole("button", { name: `Ordner von ${INFO}`, exact: true });
-const ownHeading = (page: Page) =>
-  page
-    .getByRole("navigation", { name: /^jonas@/ })
-    .getByRole("button", { name: /^Ordner von jonas@/ });
-const ownFolders = (page: Page) => page.getByRole("button", { name: "Eigene Ordner", exact: true });
+const fold = (page: Page) => mailboxHeading(page, "info");
+const ownHeading = (page: Page) => mailboxHeading(page, "jonas");
+const own = (page: Page) => mailboxNav(page, "jonas");
 
 /** Löscht einen Ordner von info@, den ein Test angelegt hat. */
 const removeInfoFolder = async (name: string) => {
@@ -47,43 +44,49 @@ test.describe("Ordner aller Postfächer in der Seitenleiste", () => {
     await fold(page).click();
     await mailboxes(page).getByRole("link", { name: "Erledigt" }).click();
     await expect(page.getByRole("heading", { level: 1, name: /^Erledigt/ })).toContainText(INFO);
-    const own = page.getByRole("navigation", { name: "Eigene Ordner" });
-    await expect(own.getByRole("link", { name: "Lieferanten", exact: true })).toBeVisible();
-    await expect(own).not.toContainText("info@");
+    await expect(own(page).getByRole("link", { name: "Lieferanten", exact: true })).toBeVisible();
+    await expect(own(page)).not.toContainText("info@");
 
     await page.reload();
     await expect(fold(page)).toHaveAttribute("aria-expanded", "true");
-    // Zugeklappt steht die Zeile des Postfachs für den offenen Ordner.
+    // Zugeklappt steht die Kopfzeile des Postfachs für den offenen Ordner.
     await fold(page).click();
-    await expect(mailboxes(page).getByRole("link", { name: /^info@/ })).toHaveAttribute(
-      "aria-current",
-      "true",
-    );
+    await expect(fold(page)).toHaveAttribute("aria-current", "true");
   });
 
-  test("klappt das eigene Postfach und „Eigene Ordner“ zu, markiert sie und merkt sich das", async ({
-    page,
-  }) => {
+  test("baut info@ auf wie das eigene Postfach; die Kopfzeile klappt nur", async ({ page }) => {
+    const url = page.url();
+    await fold(page).click();
+    await expect(fold(page)).toHaveAttribute("aria-expanded", "true");
+    // Die Kopfzeile öffnet nicht den Posteingang.
+    await expect(page).toHaveURL(url);
+    const info = mailboxNav(page, "info");
+    // Erst die Standardordner, dann eine Linie, dann die eigenen Ordner, ohne Überschrift dazwischen.
+    const rows = await info.getByRole("link").allTextContents();
+    expect(rows[0]).toMatch(/^Posteingang/);
+    expect(rows.indexOf("Erledigt")).toBeGreaterThan(
+      rows.findIndex((row) => /^Gesendet/.test(row)),
+    );
+    await expect(info.getByRole("separator")).toHaveCount(1);
+    await expect(page.getByRole("button", { name: "Eigene Ordner" })).toHaveCount(0);
+    // Jede Kopfzeile nennt die Ungelesenen im Posteingang, offen wie zu.
+    const unread = await info.getByRole("link", { name: /^Posteingang/ }).textContent();
+    await expect(fold(page)).toHaveText(`${INFO} ${unread?.replace("Posteingang", "") ?? ""}`);
+  });
+
+  test("klappt das eigene Postfach zu, markiert es und merkt sich das", async ({ page }) => {
     await page.getByRole("link", { name: "Lieferanten", exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: /^Lieferanten/ })).toBeVisible();
 
-    await ownFolders(page).click();
-    await expect(ownFolders(page)).toHaveAttribute("aria-expanded", "false");
-    await expect(page.getByRole("link", { name: "Lieferanten", exact: true })).toHaveCount(0);
-    // Der offene Ordner liegt im zugeklappten Abschnitt: Seine Kopfzeile ist markiert.
-    await expect(ownFolders(page)).toHaveAttribute("aria-current", "true");
-
     await ownHeading(page).click();
+    // Der offene Ordner liegt im zugeklappten Postfach: Seine Kopfzeile ist markiert.
     await expect(ownHeading(page)).toHaveAttribute("aria-current", "true");
     await expect(page.getByRole("link", { name: /^Posteingang/ })).toHaveCount(0);
-    await expect(ownFolders(page)).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Lieferanten", exact: true })).toHaveCount(0);
 
     await page.reload();
     await expect(ownHeading(page)).toHaveAttribute("aria-expanded", "false");
     await ownHeading(page).click();
-    await expect(page.getByRole("link", { name: /^Posteingang/ })).toBeVisible();
-    await expect(ownFolders(page)).toHaveAttribute("aria-expanded", "false");
-    await ownFolders(page).click();
     await expect(page.getByRole("link", { name: "Lieferanten", exact: true })).toHaveAttribute(
       "aria-current",
       "page",
@@ -97,11 +100,13 @@ test.describe("Ordner aller Postfächer in der Seitenleiste", () => {
     await mailboxes(page).getByRole("link", { name: "Erledigt" }).click();
     const heading = page.getByRole("button", { name: /^Postfächer/ });
     // Zugeklappt nennt die Überschrift die Ungelesenen aller Zeilen darunter.
-    const rows = await mailboxes(page).getByRole("link", { name: /@/ }).allTextContents();
+    const rows = await mailboxes(page)
+      .getByRole("button", { name: /^Ordner von / })
+      .allTextContents();
     const unread = rows.reduce((sum, text) => sum + Number(text.match(/(\d+)$/)?.[1] ?? 0), 0);
     await heading.click();
     await expect(fold(page)).toHaveCount(0);
-    await expect(heading).toHaveText(unread ? `Postfächer${unread}` : "Postfächer");
+    await expect(heading).toHaveText(unread ? `Postfächer ${unread}` : "Postfächer");
     await expect(heading).toHaveAttribute("aria-current", "true");
     await page.reload();
     await expect(heading).toHaveAttribute("aria-expanded", "false");
@@ -134,19 +139,12 @@ test.describe("Ordner aller Postfächer in der Seitenleiste", () => {
     const folder = unique("Ausschreibungen");
     try {
       await fold(page).click();
-      // Am Desktop zeigt sich „+“, solange die Zeile überfahren wird.
-      await mailboxes(page)
-        .getByRole("link", { name: /^info@/ })
-        .hover();
-      await mailboxes(page)
-        .getByRole("button", { name: `Ordner anlegen in ${INFO}` })
-        .click();
+      // Am Desktop zeigt sich „+“, solange die Kopfzeile überfahren wird.
+      await startNewFolder(page, "info");
       await page.getByLabel("Name des Ordners").fill(folder);
       await page.getByRole("dialog").getByRole("button", { name: "Ordner anlegen" }).click();
       await expect(mailboxes(page).getByRole("link", { name: folder })).toBeVisible();
-      await expect(page.getByRole("navigation", { name: "Eigene Ordner" })).not.toContainText(
-        folder,
-      );
+      await expect(own(page)).not.toContainText(folder);
     } finally {
       await removeInfoFolder(folder);
     }
@@ -160,12 +158,7 @@ test.describe("Ordner aller Postfächer in der Seitenleiste", () => {
       await page.getByRole("link", { name: "Lieferanten", exact: true }).click();
       await expect(page.getByRole("heading", { level: 1, name: /^Lieferanten/ })).toBeVisible();
       await fold(page).click();
-      await mailboxes(page)
-        .getByRole("link", { name: /^info@/ })
-        .hover();
-      await mailboxes(page)
-        .getByRole("button", { name: `Ordner anlegen in ${INFO}` })
-        .click();
+      await startNewFolder(page, "info");
       await page.getByLabel("Name des Ordners").fill(folder);
       await page.getByRole("dialog").getByRole("button", { name: "Ordner anlegen" }).click();
       await expect(mailboxes(page).getByRole("link", { name: folder })).toBeVisible();
@@ -175,9 +168,7 @@ test.describe("Ordner aller Postfächer in der Seitenleiste", () => {
   });
 
   test("gibt den Fokus nach „Ordner anlegen in …“ an „+“ zurück", async ({ page }) => {
-    await mailboxes(page)
-      .getByRole("link", { name: /^info@/ })
-      .focus();
+    await fold(page).focus();
     await page.keyboard.press("Tab");
     const add = mailboxes(page).getByRole("button", { name: `Ordner anlegen in ${INFO}` });
     await expect(add).toBeFocused();
@@ -193,9 +184,7 @@ test.describe("Ordner aller Postfächer in der Seitenleiste", () => {
     // Screenreader und Sprachsteuerung unterscheiden Knöpfe am Namen: Einer öffnet das
     // Konto-Menü der App-Leiste, der andere klappt die Ordner zu.
     await expect(page.getByRole("button", { name: address("jonas"), exact: true })).toHaveCount(1);
-    await expect(
-      page.getByRole("button", { name: `Ordner von ${address("jonas")}`, exact: true }),
-    ).toHaveAttribute("aria-expanded", "true");
+    await expect(ownHeading(page)).toHaveAttribute("aria-expanded", "true");
   });
 
   test("markiert nach der Anmeldung den offenen Posteingang auch für Screenreader", async ({
@@ -209,23 +198,17 @@ test.describe("Ordner aller Postfächer in der Seitenleiste", () => {
     );
   });
 
-  test("nennt das Menü der Zeile von info@ nach info@", async ({ page }) => {
-    // Sonst hieße es wie das Menü des eigenen Posteingangs darüber.
+  test("hat an jeder Kopfzeile „+“ für einen neuen Ordner", async ({ page }) => {
     await expect(
-      mailboxes(page).getByRole("button", { name: `Ordnermenü „${INFO}“`, exact: true }),
+      own(page).getByRole("button", { name: `Ordner anlegen in ${address("jonas")}` }),
     ).toHaveCount(1);
     await expect(
-      page.getByRole("button", { name: "Ordnermenü „Posteingang“", exact: true }),
+      mailboxNav(page, "info").getByRole("button", { name: `Ordner anlegen in ${INFO}` }),
     ).toHaveCount(1);
   });
 
   test("nennt im Dialog das Postfach, in dem der Ordner entsteht", async ({ page }) => {
-    await mailboxes(page)
-      .getByRole("link", { name: /^info@/ })
-      .hover();
-    await mailboxes(page)
-      .getByRole("button", { name: `Ordner anlegen in ${INFO}` })
-      .click();
+    await startNewFolder(page, "info");
     await expect(page.getByRole("dialog", { name: `Ordner anlegen in ${INFO}` })).toBeVisible();
   });
 
@@ -235,13 +218,13 @@ test.describe("Ordner aller Postfächer in der Seitenleiste", () => {
     const folders = `/mail/${await personalAccountId("jonas")}/inbox?folders=true`;
     await page.goto(folders);
     await fold(page).click();
-    await ownFolders(page).click();
+    await ownHeading(page).click();
     await mailboxes(page).getByRole("link", { name: "Erledigt" }).click();
     await expect(page.getByRole("heading", { level: 1, name: /^Erledigt/ })).toContainText(INFO);
 
     await page.goto(folders);
     await expect(fold(page)).toHaveAttribute("aria-expanded", "true");
-    await expect(ownFolders(page)).toHaveAttribute("aria-expanded", "false");
+    await expect(ownHeading(page)).toHaveAttribute("aria-expanded", "false");
     await expect(page.getByRole("link", { name: "Lieferanten", exact: true })).toHaveCount(0);
   });
 });

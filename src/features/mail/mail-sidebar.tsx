@@ -1,6 +1,7 @@
 /**
- * Linke Spalte: neue Mail, die Sammelordner („Alle Posteingänge“, „Alle mir zugewiesenen“ …), das eigene Postfach, die anderen Postfächer (jedes
- * klappt in seine Ordner auf), Kategorien, Speicher. Der offene Ordner kann in jedem davon liegen.
+ * Linke Spalte: neue Mail, die Sammelordner („Alle Posteingänge“, „Alle mir zugewiesenen“ …), das
+ * eigene Postfach, die anderen Postfächer (alle gleich aufgebaut, mailboxes-nav.tsx), Kategorien,
+ * Speicher. Der offene Ordner kann in jedem Postfach liegen.
  */
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronLeft, SquarePen } from "lucide-react";
@@ -21,7 +22,7 @@ import { CombinedFolderLinks } from "./combined-folder-links";
 import { ParentSelect } from "./folder-menu";
 import { useMailDrop } from "./mail-drag";
 import { navClass } from "./mail-sidebar-nav";
-import { MailboxesNav, OwnMailboxNav } from "./mailboxes-nav";
+import { MailboxesNav, MailboxTree } from "./mailboxes-nav";
 import {
   useAllMailboxes,
   useCreateMailbox,
@@ -53,21 +54,14 @@ export const MailSidebar = ({ accountId, mailbox, view, query }: Props) => {
   const dropTarget = useMailDrop();
   // Das Postfach, in dem der Dialog einen neuen Ordner anlegt, solange er offen ist.
   const [creatingIn, setCreatingIn] = useState<string | null>(null);
-  const folders = {
-    accountId: ownId,
-    mailbox: ownId === accountId ? mailbox : undefined,
-    mailboxes,
-    dropTarget,
-  };
   const shared = account && !account.isPersonal && !unified;
   const createIn = creatingIn ?? ownId;
   const createTree = folderTree(createIn === ownId ? mailboxes : (allMailboxes[createIn] ?? []));
-  // Aus einem anderen Postfach nennt der Dialog es: Sein „+“ steht nur neben einer gekürzten Adresse.
+  // Der Dialog nennt das Postfach: Sein „+“ steht neben einer oft gekürzten Adresse.
   const createAccount = accounts.find((candidate) => candidate.id === createIn);
-  const createTitle =
-    createAccount && !createAccount.isPersonal
-      ? m.mail_new_folder_in({ name: own.label(createAccount) })
-      : m.mail_new_folder();
+  const createTitle = createAccount
+    ? m.mail_new_folder_in({ name: own.label(createAccount) })
+    : m.mail_new_folder();
   return (
     <div className="flex h-full flex-col gap-5 overflow-y-auto px-3 py-4">
       <div className="flex items-center gap-2">
@@ -101,11 +95,14 @@ export const MailSidebar = ({ accountId, mailbox, view, query }: Props) => {
       <div className="flex flex-col gap-4 [&>*+*]:border-t [&>*+*]:border-border [&>*+*]:pt-4">
         <CombinedFolderLinks active={view} />
         {ownAccount ? (
-          <OwnMailboxNav
+          <MailboxTree
             account={ownAccount}
             isPending={isPending}
+            mailboxes={mailboxes}
+            mailbox={ownId === accountId && !unified ? mailbox : undefined}
+            openHere={ownId === accountId && !unified}
+            dropTarget={dropTarget}
             onNewFolder={() => setCreatingIn(ownId)}
-            {...folders}
           />
         ) : null}
         <MailboxesNav

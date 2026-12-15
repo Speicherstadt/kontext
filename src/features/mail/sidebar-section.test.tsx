@@ -90,6 +90,29 @@ describe("SidebarSection", () => {
     expect(screen.getByText("4 ungelesen")).toBeTruthy();
   });
 
+  it("zeigt den Zähler eines Postfachs offen wie zugeklappt und nennt ihn im Namen", async () => {
+    const { SidebarSection } = await load();
+    render(
+      <SidebarSection
+        id="mailbox:b"
+        label="info@weber-haustechnik.test"
+        foldLabel="Ordner von info@weber-haustechnik.test"
+        mailbox
+        startsOpen={false}
+        holdsOpenFolder={false}
+        count={<span>12</span>}
+      >
+        <a href="/mail/b/inbox">Posteingang</a>
+      </SidebarSection>,
+    );
+    const heading = screen.getByRole("button", {
+      name: "Ordner von info@weber-haustechnik.test 12",
+    });
+    fireEvent.click(heading);
+    expect(heading.getAttribute("aria-expanded")).toBe("true");
+    expect(heading.textContent).toBe("info@weber-haustechnik.test 12");
+  });
+
   it("heißt mit eigenem Namen anders als die Überschrift und nennt zugeklappt die Ungelesenen", async () => {
     const { SidebarSection } = await load();
     render(

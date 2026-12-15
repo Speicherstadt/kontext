@@ -9,6 +9,7 @@ import {
   personalAccountId,
   unique,
 } from "./helpers";
+import { openMailbox } from "./sidebar";
 
 const NAMESPACE = "kontext.firsttris.github.io";
 
@@ -78,7 +79,7 @@ test.describe("Mails zuweisen", () => {
     const subject = unique("Heizung tropft");
     await addMail("jonas", "info", subject);
     await login(page, "jonas");
-    await page.getByRole("link", { name: "info@" }).click();
+    await openMailbox(page, "info");
     // Every filter on one line ("Mir zugewiesen" broke in two in the list's width).
     for (const chip of await filters(page).getByRole("link").all()) {
       expect(await chip.evaluate(lines)).toBe(1);
@@ -98,7 +99,7 @@ test.describe("Mails zuweisen", () => {
     // Anna sees it among her open mails, marks it done; then it is in neither filter.
     const annaPage = await (await browser.newContext()).newPage();
     await login(annaPage, "anna");
-    await annaPage.getByRole("link", { name: "info@" }).click();
+    await openMailbox(annaPage, "info");
     await filters(annaPage).getByRole("link", { name: "Mir zugewiesen" }).click();
     await expect(inbox(annaPage).getByText(subject)).toBeVisible();
     await inbox(annaPage).getByText(subject).click();
@@ -139,7 +140,7 @@ test.describe("Mails zuweisen", () => {
       update: { [id]: { "keywords/$seen": null, "keywords/kontext.resurfaced": true } },
     });
     await login(page, "jonas");
-    await page.getByRole("link", { name: "info@" }).click();
+    await openMailbox(page, "info");
     await expect(inbox(page).getByText(subject)).toBeVisible();
     await filters(page).getByRole("link", { name: "Mir zugewiesen" }).click();
     await expect(page).toHaveURL(/assigned=mine/);
@@ -151,7 +152,7 @@ test.describe("Mails zuweisen", () => {
     const subject = unique("Rechnung offen");
     await addMail("jonas", "rechnung", subject);
     await login(page, "jonas");
-    await page.getByRole("link", { name: "rechnung@" }).click();
+    await openMailbox(page, "rechnung");
     await inbox(page).getByText(subject).click();
     await expect(page.getByRole("heading", { name: subject })).toBeVisible();
     await page.getByRole("button", { name: "Zuweisen", exact: true }).click();
@@ -288,7 +289,7 @@ test.describe("Alle mir zugewiesenen", () => {
     page,
   }) => {
     await login(page, "jonas");
-    await page.getByRole("link", { name: "info@" }).click();
+    await openMailbox(page, "info");
     await expect(filters(page).getByRole("link", { name: "Mir zugewiesen" })).toBeVisible();
     await expect(allAssigned(page)).toBeVisible();
     await expect(page.getByRole("link", { name: /^Mir zugewiesen\s*\d*$/ })).toHaveCount(1);

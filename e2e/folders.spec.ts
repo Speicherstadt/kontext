@@ -9,6 +9,7 @@ import {
   personalAccountId,
   unique,
 } from "./helpers";
+import { startNewFolder } from "./sidebar";
 
 /** Max's own folders: made for each test and deleted by it. */
 const USER = "max";
@@ -117,7 +118,7 @@ test.describe("Eigene Ordner verwalten", () => {
     await newFolder(parent);
     try {
       await login(page, USER);
-      await page.getByRole("button", { name: "Ordner anlegen" }).click();
+      await startNewFolder(page, USER);
       await page.getByLabel("Name des Ordners").fill(folder);
       await page.getByRole("dialog").getByRole("button", { name: "Ordner anlegen" }).click();
       await expect(page.getByRole("link", { name: folder })).toBeVisible();

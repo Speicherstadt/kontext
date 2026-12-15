@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { address, login, unique } from "./helpers";
 import { deliverMail } from "./protocols";
+import { mailboxHeading, mailboxNav, openMailbox } from "./sidebar";
 
 test.describe("Unterhaltungen", () => {
   test("zeigt frühere und neuere Mails, wer geantwortet hat, und faltet das Zitat", async ({
@@ -20,7 +21,7 @@ test.describe("Unterhaltungen", () => {
 
     // Jonas answers as info@.
     await login(page);
-    await page.getByRole("link", { name: "info@" }).click();
+    await openMailbox(page, "info");
     await page.getByRole("list", { name: "Posteingang" }).getByText(subject).click();
     await page.getByRole("link", { name: /Antworten an Lisa/ }).click();
     await page.getByRole("textbox", { name: "Ihre Nachricht …" }).click();
@@ -41,7 +42,7 @@ test.describe("Unterhaltungen", () => {
     // Anna sees in the list who answered, and the conversation in the mail.
     const anna = await (await browser.newContext()).newPage();
     await login(anna, "anna");
-    await anna.getByRole("link", { name: "info@" }).click();
+    await openMailbox(anna, "info");
     const list = anna.getByRole("list", { name: "Posteingang" });
     const original = list.getByRole("link", { name: new RegExp(`^(?!.*Re: ).*${subject}`) });
     await expect(original.getByTitle(/^Beantwortet von Jonas Weber/)).toBeVisible();
@@ -89,7 +90,7 @@ test.describe("Unterhaltungen", () => {
       .getByRole("link", { name: /^Mail($|, )/ })
       .first()
       .click();
-    await page.getByRole("link", { name: "info@" }).click();
+    await openMailbox(page, "info");
     const list = page.getByRole("list", { name: "Posteingang" });
     const line = list.getByRole("link", { name: new RegExp(subject) });
     await expect(line).toHaveCount(1);
@@ -104,12 +105,9 @@ test.describe("Unterhaltungen", () => {
       .getByRole("link", { name: /^Mail($|, )/ })
       .first()
       .click();
-    // Die Ordner von info@ klappen unter seiner Zeile auf; oben bleibt das eigene Postfach.
-    const mailboxes = page.getByRole("navigation", { name: "Postfächer" });
-    await mailboxes
-      .getByRole("button", { name: `Ordner von ${address("info")}`, exact: true })
-      .click();
-    await mailboxes.getByRole("link", { name: "Archiv" }).click();
+    // info@ ist von oben noch aufgeklappt (pro Gerät gespeichert); oben bleibt das eigene Postfach.
+    await expect(mailboxHeading(page, "info")).toHaveAttribute("aria-expanded", "true");
+    await mailboxNav(page, "info").getByRole("link", { name: "Archiv" }).click();
     await expect(page.getByRole("list", { name: "Archiv" }).getByText(subject)).toHaveCount(2);
   });
 });

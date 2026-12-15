@@ -1,7 +1,6 @@
 /**
- * Die Zeilen der linken Spalte (mail-sidebar.tsx): Standardordner, der
- * Ordnerbaum und „+“ für einen neuen Ordner. Die Abschnitte, in denen sie stehen, baut
- * mailboxes-nav.tsx.
+ * Die Zeilen der linken Spalte (mail-sidebar.tsx): Standardordner, der Ordnerbaum und „+“ für
+ * einen neuen Ordner. Die Postfächer, in denen sie stehen, baut mailboxes-nav.tsx.
  */
 import { Link } from "@tanstack/react-router";
 import {
@@ -23,7 +22,7 @@ import { PlaceholderNav } from "@/components/ui/placeholder";
 import { Tooltip } from "@/components/ui/tooltip";
 import type { Mailbox } from "@/jmap/types";
 import { cn } from "@/lib/cn";
-import { type FolderNode, mailboxName, systemMailboxes } from "@/lib/mailboxes";
+import { type FolderNode, mailboxName } from "@/lib/mailboxes";
 import { m } from "@/paraglide/messages";
 import { useSecureMessages } from "../secure/queries";
 import { FolderRow } from "./folder-menu";
@@ -59,8 +58,6 @@ export type Folders = {
   mailboxes: Mailbox[];
   /** Eins für die ganze Spalte: Es weiß, über welchem Eintrag eine Mail gezogen wird. */
   dropTarget: ReturnType<typeof useMailDrop>;
-  /** Ebenen, um die die Zeilen eingerückt sind, für die Ordner unter einem anderen Postfach. */
-  indent?: number;
 };
 
 /** Abstand links für eine Zeile auf dieser Ebene, damit die Symbole unter denen der Elternzeile stehen. */
@@ -73,7 +70,6 @@ export const SystemFolder = ({
   mailbox,
   mailboxes,
   dropTarget,
-  indent = 0,
 }: Folders & { box: Mailbox }) => {
   const Icon = ROLE_ICONS[box.role ?? ""] ?? Folder;
   const active = box.id === mailbox?.id;
@@ -87,7 +83,6 @@ export const SystemFolder = ({
         // Selbst gesetzt: Der Router markiert den Link nicht, wenn die Adresse nur „inbox“ sagt.
         aria-current={active ? "page" : undefined}
         className={cn(navClass(active), "flex-1")}
-        style={indent ? rowPadding(indent) : undefined}
       >
         <Icon size={16} />
         <span>{mailboxName(box)}</span>
@@ -98,17 +93,22 @@ export const SystemFolder = ({
   );
 };
 
-/** Die Standardordner des eigenen Postfachs und die verschlüsselten Nachrichten. */
-export const StandardFolders = ({ isPending, ...folders }: Folders & { isPending: boolean }) => {
+/** Die Standardordner eines Postfachs; im eigenen dahinter die verschlüsselten Nachrichten. */
+export const StandardFolders = ({
+  isPending,
+  standard,
+  secure: withSecure,
+  ...folders
+}: Folders & { isPending: boolean; standard: Mailbox[]; secure: boolean }) => {
   const secure = useSecureMessages();
   return (
     <>
       {/* Nur Balken: „Lädt …“ sagt der Platzhalter der Liste einmal für die Seite. */}
       {isPending ? <PlaceholderNav count={7} /> : null}
-      {systemMailboxes(folders.mailboxes).map((box) => (
+      {standard.map((box) => (
         <SystemFolder key={box.id} box={box} {...folders} />
       ))}
-      {secure.length ? (
+      {withSecure && secure.length ? (
         <Link to="/secure" search={{}} className={navClass(false)}>
           <LockKeyhole size={16} />
           <span>{m.secure_list_link()}</span>
@@ -123,7 +123,7 @@ type Tree = Folders & { collapsed: ReadonlySet<string>; toggle: (id: string) => 
 
 /** Ein eigener Ordner mit seinen Unterordnern, die auf- und zuklappen. */
 const FolderItem = ({ node, ...tree }: Tree & { node: FolderNode }) => {
-  const { accountId, mailbox, mailboxes, collapsed, toggle, dropTarget, indent = 0 } = tree;
+  const { accountId, mailbox, mailboxes, collapsed, toggle, dropTarget } = tree;
   const hasChildren = node.children.length > 0;
   const open = !collapsed.has(node.mailbox.id);
   return (
@@ -139,7 +139,7 @@ const FolderItem = ({ node, ...tree }: Tree & { node: FolderNode }) => {
           params={{ accountId, mailboxId: node.mailbox.id }}
           {...dropTarget({ accountId, mailboxId: node.mailbox.id }, node.mailbox.name)}
           className={cn(navClass(node.mailbox.id === mailbox?.id), "h-8 flex-1")}
-          style={rowPadding(indent + node.depth)}
+          style={rowPadding(node.depth)}
         >
           <Folder size={16} />
           <span className="truncate">{node.mailbox.name}</span>
@@ -189,7 +189,7 @@ export const FolderTree = ({ tree, ...folders }: Folders & { tree: FolderNode[] 
   );
 };
 
-/** „+“ für einen neuen Ordner, an „Eigene Ordner“ und an der Zeile eines anderen Postfachs. */
+/** „+“ für einen neuen Ordner an der Kopfzeile eines Postfachs. */
 export const NewFolderButton = ({
   label,
   onClick,

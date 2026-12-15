@@ -190,21 +190,22 @@ sidebar (`src/features/mail/mail-drag.ts`, HTML drag and drop). Only mails from 
 
 So you can see where a mail lives, “Shared mailbox info@…” appears above the subject (for
 handed-over mailboxes and those released via [deputy](#vertretung), “Mailbox of …”), the label in “All inboxes” carries the
-group icon, and in the sidebar the folders of a shared mailbox unfold under its row, below
-“Mailboxes” (`src/features/mail/mailboxes-nav.tsx`), while your own mailbox's folders stay at the
-top. As in Bulwark
+group icon, and in the sidebar the folders of a shared mailbox unfold under its heading, below
+“Mailboxes”, while your own mailbox's folders stay at the top. Every mailbox is one component,
+`MailboxTree` in `src/features/mail/mailboxes-nav.tsx`, your own like the others; which folders it
+shows and in which order ([Mail](mail.md#im-team)) is decided in `src/lib/mailbox-folders.ts`.
+As in Bulwark
 ([`lib/compact-shared-mailbox.ts`](https://github.com/bulwarkmail/webmail/blob/e7657496eed6cff3e1d0b6a428143932594b0e44/lib/compact-shared-mailbox.ts)),
-the row is the mailbox's inbox; which folders it unfolds into ([Mail](mail.md#im-team)) is
-decided in `src/lib/compact-mailbox.ts`, with Snoozed in place of Bulwark's Scheduled. Your
-mailbox, “Your folders”, “Mailboxes” and each mailbox in it fold in and out through one component
-(`src/features/mail/sidebar-section.tsx`); it keeps per device (`localStorage`) only the parts
+the inbox's subfolders come first and the other mailboxes show Drafts, Snoozed (in place of
+Bulwark's Scheduled), Spam and Trash only with mails. Each mailbox and “Mailboxes” fold in and
+out through one component (`src/features/mail/sidebar-section.tsx`); it keeps per device (`localStorage`) only the parts
 someone set differently from how they start, so one list covers those that start unfolded and
 those that start folded in. The folder lists are the ones “All inboxes” loads anyway, so
 unfolding costs no request.
-Hairlines separate the combined folders, your mailbox, “Mailboxes” and the categories; a thin
-vertical line under the arrow of an unfolded mailbox under “Mailboxes” shows where its folders end. Your mailbox's
-heading is a mailbox, not a group: as large as the rows and semibold, as an account in Outlook or
-Thunderbird, while “Your folders” and “Mailboxes” stay small and grey.
+Hairlines separate the combined folders, your mailbox, “Mailboxes” and the categories; inside a
+mailbox, a thinner line separates the standard folders from its own folders. A mailbox's heading
+is not a group: as large as the rows, in the text colour, as an account in Outlook or
+Thunderbird, and the same for every mailbox; “Mailboxes” stays small and grey.
 
 ## Images from the internet { #bilder-aus-dem-internet }
 
