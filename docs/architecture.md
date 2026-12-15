@@ -1795,18 +1795,25 @@ A mail “out of the way until …”: the button with the alarm clock above the
   mail sits in its place. For this, “All inboxes” queries each inbox separately (`resurfacedFilter`,
   `pinResurfaced` in `src/lib/inboxes.ts`) and shows the mails of all accounts together at the top.
 
-## All inboxes and All sent { #alle-posteingange }
+## Combined folders { #alle-posteingange }
 
-`/mail/all/inbox` shows the inboxes of your own account and of the shared mailboxes in one list,
-`/mail/all/sent` their Sent folders. Both are combined folders: one per JMAP role (RFC 8621,
-`Mailbox/role`), listed once in `src/features/mail/combined-folders.ts` with what sets them apart
-– title, icon, whether they count unread mails (Sent does not, like the single Sent folder),
-whether what comes back from Snoozed is pinned on top, whether rows name the recipient. The
-sidebar, the route and the list read that table, and `foldersWithRole` (`src/lib/inboxes.ts`)
-picks the folder with the role from every account; another combined folder, such as Drafts, is
-one more entry. A combined folder appears in the sidebar only if more than one account has a
-folder with its role. An address under `/mail/all/` that names no combined folder (and is not
-the search) opens All inboxes, as it always did. Each account loads its pages as in the folder view (the same cache, so that read, move and delete
+At the top of the sidebar, lists over all mailboxes: All inboxes (`/mail/all/inbox`), Assigned to
+me (`/mail/all/assigned`), All flagged (`/mail/all/flagged`), All snoozed (`/mail/all/snoozed`)
+and All sent (`/mail/all/sent`). They are one table of filters,
+`COMBINED_FOLDERS` in `src/features/mail/combined-folders.ts`. Each entry says which mails of a
+mailbox belong to it – the folder with a JMAP role (RFC 8621, `Mailbox/role`) such as `inbox`,
+`snoozed` or `sent`, or a condition over the whole mailbox without Trash and Spam:
+`hasKeyword: $flagged`, or the same conditions as the filter “Assigned to me” in a folder
+(`assignmentConditions` in `src/lib/assignment.ts`, only in shared mailboxes) –, how the sidebar
+counts (unread mails of the inboxes, all mails on Snoozed, the matches of the condition with one
+`Email/query` per mailbox and `calculateTotal`, or nothing for Sent) and from how many contributing
+mailboxes it shows (two; Assigned to me from one shared mailbox). The sidebar, the route and the
+list read only that table; another combined folder, such as Drafts, is one more entry. Rows name
+their mailbox, and in the lists by condition also their folder; All snoozed is in the order the
+mails come back, as the single Snoozed folder. An opened mail is shown with the toolbar of the
+folder it lies in (`src/features/mail/mail-reader.tsx`, as in search). An address under
+`/mail/all/` that names no combined folder (and is not the search) opens All inboxes, as it
+always did. Each account loads its pages as in the folder view (the same cache, so that read, move and delete
 arrive the same everywhere); the app merges the already sorted lists in the chosen order
 (`mergeFeeds`, `src/lib/inboxes.ts`) without changing any account's order. As long as an account
 can still load more mails, the list ends where that account's loaded mails end, so that the order
