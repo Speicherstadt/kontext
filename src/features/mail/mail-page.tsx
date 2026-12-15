@@ -11,6 +11,8 @@ import type { MailSearch } from "@/features/mail/search-params";
 import type { Mailbox } from "@/jmap/types";
 import { shareStart } from "@/lib/mailto";
 import { takeShared } from "@/pwa/share-cache";
+import { combinedFolder } from "./combined-folders";
+import { CombinedPage } from "./combined-page";
 import { Composer } from "./lazy-composer";
 import { MailLayout } from "./mail-layout";
 import { MailSidebar } from "./mail-sidebar";
@@ -19,10 +21,9 @@ import { MessageView } from "./message-view";
 import { useMailboxes } from "./queries";
 import { SearchPage } from "./search-page";
 import { SharedOffer } from "./shared-offer";
-import { UnifiedPage } from "./unified-page";
 
-/** The URL's account for "Alle Posteingänge". */
-export const ALL_INBOXES = "all";
+/** The URL's account for the lists over all mailboxes: search and the combined folders. */
+export const ALL_ACCOUNTS = "all";
 
 /** The URL names a mailbox by id or, for the standard folders, by role ("inbox"). */
 export const resolveMailbox = (
@@ -35,12 +36,12 @@ export const resolveMailbox = (
 type Props = { accountId: string; mailboxParam: string; search: MailSearch };
 
 export const MailPage = (props: Props) =>
-  props.accountId !== ALL_INBOXES ? (
+  props.accountId !== ALL_ACCOUNTS ? (
     <FolderPage {...props} />
   ) : props.mailboxParam === "search" ? (
     <SearchPage search={props.search} />
   ) : (
-    <UnifiedPage search={props.search} />
+    <CombinedPage folder={combinedFolder(props.mailboxParam)} search={props.search} />
   );
 
 /**

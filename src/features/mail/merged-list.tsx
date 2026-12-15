@@ -23,6 +23,8 @@ type Props = {
   title: string;
   subtitle?: (total: number) => ReactNode;
   unread: number;
+  /** Die Zeilen nennen den Empfänger statt des Absenders (Gesendet). */
+  showRecipient?: boolean;
   filters?: ReactNode;
   empty?: string;
   /** Adds to each row, e.g. the folder and the words to mark in search results. */
@@ -38,6 +40,7 @@ export const MergedList = ({
   title,
   subtitle,
   unread,
+  showRecipient = false,
   filters,
   empty,
   decorate,
@@ -95,7 +98,7 @@ export const MergedList = ({
         isFetchingMore={loaded.some((feed) => feed?.fetching)}
         onNearEnd={onNearEnd}
         search={search}
-        showRecipient={false}
+        showRecipient={showRecipient}
         isDraft={false}
         filters={filters}
         empty={empty}
@@ -115,7 +118,7 @@ const FeedSource = ({
   filter: EmailFilter;
   report: (accountId: string, feed: Feed) => void;
 }) => {
-  // Search hits stay single mails; the combined inbox follows the list setting.
+  // Search hits stay single mails; the combined folders follow the list setting.
   const grouped = useThreadView() && !("search" in filter);
   const list = useEmailList(accountId, filter, { collapse: grouped, sort: useMailSort() });
   const { data, isPending, hasNextPage, isFetchingNextPage, fetchNextPage } = list;

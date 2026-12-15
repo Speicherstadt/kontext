@@ -24,6 +24,7 @@ export {
   patchCachedEmails,
   patchListData,
   useAllMailboxes,
+  useFoldersWithRole,
   useIdentities,
   useInboxes,
   useMailAccounts,

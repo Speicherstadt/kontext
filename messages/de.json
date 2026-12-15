@@ -726,6 +726,7 @@
   "mail_link_menu_copy": "Link kopieren",
   "mail_link_copied": "Link kopiert",
   "mail_all_inboxes": "Alle Posteingänge",
+  "mail_all_sent": "Alle Gesendet",
   "mail_attachment_remove": "{name} entfernen",
   "mail_encrypted_no_draft": "Eine verschlüsselte Mail wird nicht als Entwurf gespeichert – senden Sie sie, oder schalten Sie „Vertraulich senden“ aus.",
   "mail_encrypted_too_large": "Eine verschlüsselte Mail nimmt Anhänge und Bilder bis zusammen {size} mit.",

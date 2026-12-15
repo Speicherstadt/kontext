@@ -1,5 +1,5 @@
 /**
- * Die Zeilen der linken Spalte (mail-sidebar.tsx): „Alle Posteingänge“, Standardordner, der
+ * Die Zeilen der linken Spalte (mail-sidebar.tsx): die Sammelordner, Standardordner, der
  * Ordnerbaum und „+“ für einen neuen Ordner. Die Abschnitte, in denen sie stehen, baut
  * mailboxes-nav.tsx.
  */
@@ -10,7 +10,6 @@ import {
   File,
   Folder,
   Inbox,
-  Layers,
   LockKeyhole,
   type LucideIcon,
   Plus,
@@ -24,12 +23,14 @@ import { PlaceholderNav } from "@/components/ui/placeholder";
 import { Tooltip } from "@/components/ui/tooltip";
 import type { Mailbox } from "@/jmap/types";
 import { cn } from "@/lib/cn";
+import { type AccountFolder, foldersWithRole } from "@/lib/inboxes";
 import { type FolderNode, mailboxName, systemMailboxes } from "@/lib/mailboxes";
 import { m } from "@/paraglide/messages";
 import { useSecureMessages } from "../secure/queries";
+import { COMBINED_FOLDERS, type CombinedFolder } from "./combined-folders";
 import { FolderRow } from "./folder-menu";
 import type { useMailDrop } from "./mail-drag";
-import { useInboxes } from "./queries";
+import { useAllMailboxes, useMailAccounts } from "./queries";
 import { FoldButton } from "./sidebar-section";
 
 const ROLE_ICONS: Record<string, LucideIcon> = {
@@ -100,21 +101,49 @@ export const SystemFolder = ({
   );
 };
 
-/** „Alle Posteingänge“, nur wenn es mehr als einen Posteingang gibt. */
-export const AllInboxesLink = ({ active }: { active: boolean }) => {
-  const inboxes = useInboxes();
-  if (inboxes.length <= 1) return null;
+/**
+ * Die Sammelordner (combined-folders.ts), jeder nur, wenn mehr als ein Postfach einen Ordner
+ * seiner Rolle hat; die offene Liste über alle Postfächer ist markiert.
+ */
+export const CombinedFolderLinks = ({ active }: { active: string | undefined }) => {
+  const accounts = useMailAccounts();
+  const mailboxes = useAllMailboxes();
+  const shown = COMBINED_FOLDERS.map((folder) => ({
+    folder,
+    boxes: foldersWithRole(accounts, mailboxes, folder.role),
+  })).filter(({ boxes }) => boxes.length > 1);
+  if (!shown.length) return null;
+  return (
+    <div className="flex flex-col">
+      {shown.map(({ folder, boxes }) => (
+        <CombinedFolderLink
+          key={folder.role}
+          folder={folder}
+          boxes={boxes}
+          active={folder.role === active}
+        />
+      ))}
+    </div>
+  );
+};
+
+type LinkProps = { folder: CombinedFolder; boxes: AccountFolder[]; active: boolean };
+
+const CombinedFolderLink = ({ folder, boxes, active }: LinkProps) => {
+  const Icon = folder.icon;
   return (
     <Link
       to="/mail/$accountId/$mailboxId"
-      params={{ accountId: "all", mailboxId: "inbox" }}
+      params={{ accountId: "all", mailboxId: folder.role }}
       search={{}}
       aria-current={active ? "page" : undefined}
       className={navClass(active)}
     >
-      <Layers size={16} />
-      <span>{m.mail_all_inboxes()}</span>
-      <Count value={inboxes.reduce((sum, inbox) => sum + inbox.mailbox.unreadEmails, 0)} />
+      <Icon size={16} />
+      <span>{folder.title()}</span>
+      {folder.countsUnread ? (
+        <Count value={boxes.reduce((sum, { mailbox }) => sum + mailbox.unreadEmails, 0)} />
+      ) : null}
     </Link>
   );
 };

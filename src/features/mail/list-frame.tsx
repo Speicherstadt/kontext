@@ -1,6 +1,6 @@
 /**
  * The middle column's frame: title, search, filter and the virtualized rows. The data comes from
- * one folder (`MessageList`) or from the inboxes of all accounts (`UnifiedList`).
+ * one folder (`MessageList`) or from a folder of all accounts (`CombinedList`).
  */
 import { Link, useParams } from "@tanstack/react-router";
 import { measureElement, useVirtualizer, type Virtualizer } from "@tanstack/react-virtual";

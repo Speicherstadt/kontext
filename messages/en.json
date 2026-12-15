@@ -726,6 +726,7 @@
   "mail_link_menu_copy": "Copy link",
   "mail_link_copied": "Link copied",
   "mail_all_inboxes": "All inboxes",
+  "mail_all_sent": "All sent",
   "mail_attachment_remove": "Remove {name}",
   "mail_encrypted_no_draft": "An encrypted mail is not saved as a draft – send it, or switch off “Send confidentially”.",
   "mail_encrypted_too_large": "An encrypted mail takes attachments and pictures up to {size} together.",

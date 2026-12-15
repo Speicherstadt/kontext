@@ -4,7 +4,7 @@ import { z } from "@/lib/zod";
 export const mailSearchSchema = z.object({
   /** The open mail. */
   email: z.string().optional().catch(undefined),
-  /** "Alle Posteingänge" (`/mail/all/inbox`): the account of the open mail. */
+  /** A combined folder such as "Alle Posteingänge" (`/mail/all/inbox`): the account of the open mail. */
   account: z.string().optional().catch(undefined),
   /**
    * Composer: a new mail, an answer to / forward of the open mail (also as an .eml file), or the

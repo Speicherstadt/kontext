@@ -1,28 +1,43 @@
 /**
- * "Alle Posteingänge" (`/mail/all/inbox`): the combined list, and the open mail read and answered
- * in the account it belongs to (`account` in the URL), so a reply from info@ goes out as info@.
+ * Ein Sammelordner wie „Alle Posteingänge“ (`/mail/all/inbox`) oder „Alle Gesendet“
+ * (`/mail/all/sent`, combined-folders.ts): die gemeinsame Liste, und die offene Mail gelesen und
+ * beantwortet im Postfach, zu dem sie gehört (`account` in der Adresse), damit eine Antwort aus
+ * info@ als info@ rausgeht.
  */
 import type { MailSearch } from "@/features/mail/search-params";
+import type { CombinedFolder } from "./combined-folders";
+import { CombinedList } from "./combined-list";
 import { Composer } from "./lazy-composer";
 import { MailLayout } from "./mail-layout";
 import { MailSidebar } from "./mail-sidebar";
 import { MessageView } from "./message-view";
-import { useInboxes, useMailAccounts } from "./queries";
-import { UnifiedList } from "./unified-list";
+import { useFoldersWithRole, useMailAccounts } from "./queries";
 
-export const UnifiedPage = ({ search }: { search: MailSearch }) => {
+export const CombinedPage = ({
+  folder,
+  search,
+}: {
+  folder: CombinedFolder;
+  search: MailSearch;
+}) => {
   const accounts = useMailAccounts();
   const own = accounts.find((account) => account.isPersonal);
-  const inboxes = useInboxes();
+  const boxes = useFoldersWithRole(folder.role);
   const readerAccount = search.account ?? own?.id;
-  const reader = inboxes.find(({ account }) => account.id === readerAccount);
+  const reader = boxes.find(({ account }) => account.id === readerAccount);
   const composeAccount = search.compose === "new" ? own?.id : readerAccount;
 
   return (
     <MailLayout
       search={search}
-      sidebar={own ? <MailSidebar accountId={own.id} mailbox={undefined} view="unified" /> : null}
-      list={inboxes.length ? <UnifiedList inboxes={inboxes} search={search} /> : null}
+      sidebar={
+        own ? <MailSidebar accountId={own.id} mailbox={undefined} view={folder.role} /> : null
+      }
+      list={
+        boxes.length ? (
+          <CombinedList key={folder.role} folder={folder} boxes={boxes} search={search} />
+        ) : null
+      }
       main={
         search.compose && composeAccount ? (
           <Composer
