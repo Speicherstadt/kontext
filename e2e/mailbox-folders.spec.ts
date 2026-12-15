@@ -1,6 +1,6 @@
 /**
- * The folders of every mailbox in the sidebar at once (#428): a shared mailbox like info@ unfolds
- * into its folders, the own mailbox stays at the top.
+ * Die Ordner aller Postfächer gleichzeitig in der Seitenleiste (#428): Jeder Abschnitt klappt auf
+ * und zu, ein gemeinsames Postfach wie info@ klappt in seine Ordner auf, das eigene bleibt oben.
  */
 import { expect, type Page, test } from "@playwright/test";
 import {
@@ -17,9 +17,13 @@ import {
 const INFO = address("info");
 
 const mailboxes = (page: Page) => page.getByRole("navigation", { name: "Postfächer" });
-const fold = (page: Page) => mailboxes(page).getByRole("button", { name: INFO, exact: true });
+const fold = (page: Page) =>
+  mailboxes(page).getByRole("button", { name: `Ordner von ${INFO}`, exact: true });
+const ownHeading = (page: Page) =>
+  page.getByRole("navigation", { name: /^jonas@/ }).getByRole("button", { name: /^jonas@/ });
+const ownFolders = (page: Page) => page.getByRole("button", { name: "Eigene Ordner", exact: true });
 
-/** Deletes a folder of info@ made by a test. */
+/** Löscht einen Ordner von info@, den ein Test angelegt hat. */
 const removeInfoFolder = async (name: string) => {
   const client = jmapAs("jonas");
   const accountId = await mailboxAccountId("jonas", "info");
@@ -47,12 +51,54 @@ test.describe("Ordner aller Postfächer in der Seitenleiste", () => {
 
     await page.reload();
     await expect(fold(page)).toHaveAttribute("aria-expanded", "true");
-    // Folded in, the mailbox's row stands for the open folder.
+    // Zugeklappt steht die Zeile des Postfachs für den offenen Ordner.
     await fold(page).click();
     await expect(mailboxes(page).getByRole("link", { name: /^info@/ })).toHaveAttribute(
       "aria-current",
+      "true",
+    );
+  });
+
+  test("klappt das eigene Postfach und „Eigene Ordner“ zu, markiert sie und merkt sich das", async ({
+    page,
+  }) => {
+    await page.getByRole("link", { name: "Lieferanten" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: /^Lieferanten/ })).toBeVisible();
+
+    await ownFolders(page).click();
+    await expect(ownFolders(page)).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByRole("link", { name: "Lieferanten" })).toHaveCount(0);
+    // Der offene Ordner liegt im zugeklappten Abschnitt: Seine Kopfzeile ist markiert.
+    await expect(ownFolders(page)).toHaveAttribute("aria-current", "true");
+
+    await ownHeading(page).click();
+    await expect(ownHeading(page)).toHaveAttribute("aria-current", "true");
+    await expect(page.getByRole("link", { name: /^Posteingang/ })).toHaveCount(0);
+    await expect(ownFolders(page)).toHaveCount(0);
+
+    await page.reload();
+    await expect(ownHeading(page)).toHaveAttribute("aria-expanded", "false");
+    await ownHeading(page).click();
+    await expect(page.getByRole("link", { name: /^Posteingang/ })).toBeVisible();
+    await expect(ownFolders(page)).toHaveAttribute("aria-expanded", "false");
+    await ownFolders(page).click();
+    await expect(page.getByRole("link", { name: "Lieferanten" })).toHaveAttribute(
+      "aria-current",
       "page",
     );
+  });
+
+  test("klappt „Postfächer“ zu und markiert es, solange ein Ordner von info@ offen ist", async ({
+    page,
+  }) => {
+    await fold(page).click();
+    await mailboxes(page).getByRole("link", { name: "Erledigt" }).click();
+    const heading = page.getByRole("button", { name: /^Postfächer/ });
+    await heading.click();
+    await expect(fold(page)).toHaveCount(0);
+    await expect(heading).toHaveAttribute("aria-current", "true");
+    await page.reload();
+    await expect(heading).toHaveAttribute("aria-expanded", "false");
   });
 
   test("zieht eine Mail aus dem eigenen Posteingang in einen Ordner von info@", async ({
@@ -82,7 +128,7 @@ test.describe("Ordner aller Postfächer in der Seitenleiste", () => {
     const folder = unique("Ausschreibungen");
     try {
       await fold(page).click();
-      // On a desktop the "+" shows while the row is hovered.
+      // Am Desktop zeigt sich „+“, solange die Zeile überfahren wird.
       await mailboxes(page)
         .getByRole("link", { name: /^info@/ })
         .hover();
@@ -100,10 +146,19 @@ test.describe("Ordner aller Postfächer in der Seitenleiste", () => {
     }
   });
 
-  test("klappt info@ am Handy im Ordner-Bildschirm auf @phone", async ({ page }) => {
-    await page.goto(`/mail/${await personalAccountId("jonas")}/inbox?folders=true`);
+  test("klappt info@ am Handy im Ordner-Bildschirm auf und merkt sich das @phone", async ({
+    page,
+  }) => {
+    const folders = `/mail/${await personalAccountId("jonas")}/inbox?folders=true`;
+    await page.goto(folders);
     await fold(page).click();
+    await ownFolders(page).click();
     await mailboxes(page).getByRole("link", { name: "Erledigt" }).click();
     await expect(page.getByRole("heading", { level: 1, name: /^Erledigt/ })).toContainText(INFO);
+
+    await page.goto(folders);
+    await expect(fold(page)).toHaveAttribute("aria-expanded", "true");
+    await expect(ownFolders(page)).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByRole("link", { name: "Lieferanten" })).toHaveCount(0);
   });
 });

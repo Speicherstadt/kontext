@@ -104,9 +104,11 @@ test.describe("Unterhaltungen", () => {
       .getByRole("link", { name: /^Mail($|, )/ })
       .first()
       .click();
-    // info@'s folders unfold under its row; the top stays the own mailbox.
+    // Die Ordner von info@ klappen unter seiner Zeile auf; oben bleibt das eigene Postfach.
     const mailboxes = page.getByRole("navigation", { name: "Postfächer" });
-    await mailboxes.getByRole("button", { name: address("info"), exact: true }).click();
+    await mailboxes
+      .getByRole("button", { name: `Ordner von ${address("info")}`, exact: true })
+      .click();
     await mailboxes.getByRole("link", { name: "Archiv" }).click();
     await expect(page.getByRole("list", { name: "Archiv" }).getByText(subject)).toHaveCount(2);
   });

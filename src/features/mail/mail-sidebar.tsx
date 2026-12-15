@@ -1,6 +1,6 @@
 /**
- * Left column: new mail, the own mailbox's standard folders, the mailboxes (each other one unfolds
- * into its folders), the own folders, storage. The open folder may be in any of them.
+ * Linke Spalte: neue Mail, „Alle Posteingänge“, das eigene Postfach, die anderen Postfächer (jedes
+ * klappt in seine Ordner auf), Kategorien, Speicher. Der offene Ordner kann in jedem davon liegen.
  */
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronLeft, SquarePen } from "lucide-react";
@@ -19,8 +19,8 @@ import { m } from "@/paraglide/messages";
 import { CategoryNav } from "../categories/category-nav";
 import { ParentSelect } from "./folder-menu";
 import { useMailDrop } from "./mail-drag";
-import { FolderNav, InboxNav, navClass } from "./mail-sidebar-nav";
-import { MailboxesNav } from "./mailboxes-nav";
+import { AllInboxesLink, navClass } from "./mail-sidebar-nav";
+import { MailboxesNav, OwnMailboxNav } from "./mailboxes-nav";
 import {
   useAllMailboxes,
   useCreateMailbox,
@@ -43,13 +43,14 @@ export const MailSidebar = ({ accountId, mailbox, view, query }: Props) => {
   const unified = view !== undefined;
   const accounts = useMailAccounts();
   const account = accounts.find((candidate) => candidate.id === accountId);
-  // The top is always the own mailbox; until the accounts are known, the open one.
-  const ownId = accounts.find((candidate) => candidate.isPersonal)?.id ?? accountId;
+  // Oben steht immer das eigene Postfach; bis die Konten bekannt sind, das offene.
+  const ownAccount = accounts.find((candidate) => candidate.isPersonal);
+  const ownId = ownAccount?.id ?? accountId;
   const { data: mailboxes = [], isPending } = useMailboxes(ownId);
   const allMailboxes = useAllMailboxes();
   const own = useOwnAddresses();
   const dropTarget = useMailDrop();
-  // The account a new folder is made in, while the dialog is open.
+  // Das Postfach, in dem der Dialog einen neuen Ordner anlegt, solange er offen ist.
   const [creatingIn, setCreatingIn] = useState<string | null>(null);
   const folders = {
     accountId: ownId,
@@ -89,19 +90,24 @@ export const MailSidebar = ({ accountId, mailbox, view, query }: Props) => {
           </Link>
         </Button>
       </div>
-      <InboxNav view={view} isPending={isPending} {...folders} />
-      <MailboxesNav
-        accountId={accountId}
-        mailbox={mailbox}
-        unified={unified}
-        dropTarget={dropTarget}
-        onNewFolder={setCreatingIn}
-      />
-      <FolderNav
-        tree={folderTree(mailboxes)}
-        onNewFolder={() => setCreatingIn(ownId)}
-        {...folders}
-      />
+      <div className="flex flex-col gap-4">
+        <AllInboxesLink active={view === "unified"} />
+        {ownAccount ? (
+          <OwnMailboxNav
+            account={ownAccount}
+            isPending={isPending}
+            onNewFolder={() => setCreatingIn(ownId)}
+            {...folders}
+          />
+        ) : null}
+        <MailboxesNav
+          accountId={accountId}
+          mailbox={mailbox}
+          unified={unified}
+          dropTarget={dropTarget}
+          onNewFolder={setCreatingIn}
+        />
+      </div>
       {account ? (
         <CategoryNav
           accountId={account.id}
@@ -115,7 +121,7 @@ export const MailSidebar = ({ accountId, mailbox, view, query }: Props) => {
       {/* The own mailbox's storage is the ring around the avatar (account-avatar.tsx). */}
       {shared ? <StorageBar accountId={accountId} /> : null}
       <NewFolderDialog
-        // Anew per account: a parent picked in one account means nothing in another.
+        // Je Postfach neu: Ein übergeordneter Ordner aus einem Postfach gilt in keinem anderen.
         key={createIn}
         open={creatingIn !== null}
         onOpenChange={(open) => {

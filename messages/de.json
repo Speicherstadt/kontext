@@ -37,6 +37,7 @@
   "mail_mailboxes": "Postfächer",
   "mail_folders": "Eigene Ordner",
   "mail_new_folder_in": "Ordner anlegen in {name}",
+  "mail_folders_of": "Ordner von {name}",
   "mail_new_folder": "Ordner anlegen",
   "mail_new_folder_name": "Name des Ordners",
   "mail_folder_menu": "Ordnermenü „{name}“",

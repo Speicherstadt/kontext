@@ -1,35 +1,34 @@
 /**
- * The mailboxes in the left column (mail-sidebar.tsx): the own one as a link to its inbox, every
- * other one (shared like info@, handed over, released by a deputy) as its inbox, which unfolds
- * into the account's standard and own folders. Like Outlook, Thunderbird and Bulwark
- * (bulwarkmail/webmail, lib/compact-shared-mailbox.ts), all of them at once, without switching.
+ * Die Postfächer in der linken Spalte (mail-sidebar.tsx), jedes als einklappbarer Abschnitt
+ * (sidebar-section.tsx): oben das eigene mit Standardordnern und „Eigene Ordner“, darunter
+ * „Postfächer“ mit jedem anderen (gemeinsam wie info@, übergeben, per Vertretung freigegeben).
+ * Wie Outlook, Thunderbird und Bulwark (bulwarkmail/webmail, components/layout/sidebar.tsx) alle
+ * gleichzeitig, ohne das Postfach zu wechseln.
  */
 import { Link } from "@tanstack/react-router";
-import { Users } from "lucide-react";
 import type { ReactNode } from "react";
-import { storedSet } from "@/components/stored-set";
 import { Tooltip } from "@/components/ui/tooltip";
 import type { Mailbox } from "@/jmap/types";
 import { cn } from "@/lib/cn";
+import { compactMailbox } from "@/lib/compact-mailbox";
 import { type MailAccount, mailboxNotice } from "@/lib/mail-accounts";
-import { findRole, folderTree, systemMailboxes } from "@/lib/mailboxes";
+import { findRole, folderTree, isSystemMailbox } from "@/lib/mailboxes";
 import { useOwnAddresses } from "@/mail-core/own-addresses";
 import { m } from "@/paraglide/messages";
+import { FolderRow } from "./folder-menu";
 import {
   Count,
-  FoldButton,
   type Folders,
   FolderTree,
   NewFolderButton,
   navClass,
+  StandardFolders,
   SystemFolder,
 } from "./mail-sidebar-nav";
 import { useAllMailboxes, useMailAccounts } from "./queries";
+import { SidebarSection } from "./sidebar-section";
 
-/** The mailboxes shown unfolded, per device; all start folded in (#428). */
-const unfolded = storedSet("kontext.mail.unfoldedMailboxes");
-
-/** The own mailbox's addresses, when it has several; else nothing. */
+/** Die Adressen des eigenen Postfachs, wenn es mehrere hat; sonst nichts. */
 const ownMailboxHint = (addresses: string[]): ReactNode =>
   addresses.length > 1 ? (
     <span className="flex flex-col">
@@ -40,10 +39,45 @@ const ownMailboxHint = (addresses: string[]): ReactNode =>
     </span>
   ) : undefined;
 
-/**
- * The own mailbox, to its inbox (its folders are the column's top), and every other mailbox,
- * folded in or out; a mail dropped on a mailbox goes to its inbox.
- */
+/** Das eigene Postfach: Standardordner und darin „Eigene Ordner“, beide am Anfang offen. */
+export const OwnMailboxNav = ({
+  account,
+  isPending,
+  onNewFolder,
+  ...folders
+}: Folders & { account: MailAccount; isPending: boolean; onNewFolder: () => void }) => {
+  const own = useOwnAddresses();
+  const { mailbox } = folders;
+  // Die volle Adresse, mit mehreren Adressen der Name der Person (lib/own-addresses.ts).
+  const label = own.label(account);
+  return (
+    <nav aria-label={label} className="flex flex-col">
+      <SidebarSection
+        id="own"
+        label={label}
+        hint={ownMailboxHint(own.of(account.id))}
+        folded={<Count value={findRole(folders.mailboxes, "inbox")?.unreadEmails ?? 0} />}
+        startsOpen
+        holdsOpenFolder={mailbox !== undefined}
+      >
+        <StandardFolders isPending={isPending} {...folders} />
+        <nav aria-label={m.mail_folders()} className="mt-3 flex flex-col">
+          <SidebarSection
+            id="own-folders"
+            label={m.mail_folders()}
+            startsOpen
+            holdsOpenFolder={mailbox !== undefined && !isSystemMailbox(mailbox)}
+            actions={<NewFolderButton label={m.mail_new_folder()} onClick={onNewFolder} />}
+          >
+            <FolderTree tree={folderTree(folders.mailboxes)} {...folders} />
+          </SidebarSection>
+        </nav>
+      </SidebarSection>
+    </nav>
+  );
+};
+
+/** „Postfächer“ mit jedem anderen Postfach, zugeklappt je eine Zeile; ohne andere nichts. */
 export const MailboxesNav = ({
   accountId,
   mailbox,
@@ -54,65 +88,53 @@ export const MailboxesNav = ({
   unified: boolean;
   onNewFolder: (accountId: string) => void;
 }) => {
-  const accounts = useMailAccounts();
+  const others = useMailAccounts().filter((account) => !account.isPersonal);
   const folders = useAllMailboxes();
   const own = useOwnAddresses();
-  if (accounts.length <= 1) return null;
+  if (others.length === 0) return null;
+  const openIn = unified ? undefined : accountId;
   return (
-    <nav aria-label={m.mail_mailboxes()} className="flex flex-col gap-px">
-      <div className="px-2.5 pb-1.5 text-[12px] font-medium text-muted">{m.mail_mailboxes()}</div>
-      {accounts.map((entry) => {
-        const mailboxes = folders[entry.id] ?? [];
-        // The full address, like everywhere else: a bare "info@" means nothing to most people.
-        // The own mailbox with several addresses goes by the person's name (lib/own-addresses.ts).
-        const label = own.label(entry);
-        if (!entry.isPersonal)
-          return (
-            <SharedMailboxNav
-              key={entry.id}
-              account={entry}
-              label={label}
-              mailboxes={mailboxes}
-              mailbox={!unified && entry.id === accountId ? mailbox : undefined}
-              openHere={!unified && entry.id === accountId}
-              dropTarget={dropTarget}
-              onNewFolder={() => onNewFolder(entry.id)}
-            />
-          );
-        const inbox = findRole(mailboxes, "inbox");
-        return (
-          <Tooltip key={entry.id} label={ownMailboxHint(own.of(entry.id))} side="right">
-            <Link
-              to="/mail/$accountId/$mailboxId"
-              params={{ accountId: entry.id, mailboxId: "inbox" }}
-              {...(inbox ? dropTarget({ accountId: entry.id, mailboxId: inbox.id }, label) : {})}
-              className={navClass(false)}
-            >
-              <span aria-hidden="true" className="size-2 rounded-full bg-accent" />
-              <span className="truncate">{label}</span>
-            </Link>
-          </Tooltip>
-        );
-      })}
+    <nav aria-label={m.mail_mailboxes()} className="flex flex-col">
+      <SidebarSection
+        id="mailboxes"
+        label={m.mail_mailboxes()}
+        startsOpen
+        holdsOpenFolder={others.some((account) => account.id === openIn)}
+      >
+        {others.map((account) => (
+          <OtherMailboxNav
+            key={account.id}
+            account={account}
+            // Die volle Adresse wie überall: ein nacktes „info@“ sagt den meisten nichts.
+            label={own.label(account)}
+            mailboxes={folders[account.id] ?? []}
+            mailbox={account.id === openIn ? mailbox : undefined}
+            openHere={account.id === openIn}
+            dropTarget={dropTarget}
+            onNewFolder={() => onNewFolder(account.id)}
+          />
+        ))}
+      </SidebarSection>
     </nav>
   );
 };
 
-type SharedProps = Pick<Folders, "dropTarget" | "mailbox"> & {
+type OtherProps = Pick<Folders, "dropTarget" | "mailbox"> & {
   account: MailAccount;
   label: string;
   mailboxes: Mailbox[];
-  /** The open folder is in this mailbox. */
+  /** Der offene Ordner liegt in diesem Postfach. */
   openHere: boolean;
   onNewFolder: () => void;
 };
 
 /**
- * A mailbox other than the own: its row opens the inbox; unfolded, its standard folders and its
- * own folders follow, one level in. The row is marked while its inbox is open, and while folded
- * in, whenever a folder of it is.
+ * Ein anderes Postfach, kompakt wie bei Bulwark (lib/compact-mailbox.ts): Die Zeile öffnet den
+ * Posteingang, aufgeklappt folgen seine Ordner eine Ebene eingerückt. Eine abgelegte Mail kommt in
+ * den Posteingang. Markiert ist die Zeile, solange der Posteingang offen ist, und zugeklappt,
+ * solange irgendein Ordner des Postfachs offen ist.
  */
-const SharedMailboxNav = ({
+const OtherMailboxNav = ({
   account,
   label,
   mailboxes,
@@ -120,49 +142,70 @@ const SharedMailboxNav = ({
   openHere,
   dropTarget,
   onNewFolder,
-}: SharedProps) => {
-  const open = unfolded.useSet().has(account.id);
-  const inbox = findRole(mailboxes, "inbox");
-  const active = openHere && (!open || !mailbox || mailbox.id === inbox?.id);
+}: OtherProps) => {
+  const compact = compactMailbox(mailboxes);
+  const inbox = compact?.inbox;
   const folders = { accountId: account.id, mailbox, mailboxes, dropTarget, indent: 1 };
+  const row = (active: boolean, current: "page" | "true" | undefined) => (
+    <div className="group/mailbox flex min-w-0 flex-1 items-center">
+      <Tooltip label={mailboxNotice(account) ?? label} side="right">
+        <Link
+          to="/mail/$accountId/$mailboxId"
+          params={{ accountId: account.id, mailboxId: "inbox" }}
+          data-tour={account.kind === "shared" ? "shared" : undefined}
+          aria-current={current}
+          {...(inbox ? dropTarget({ accountId: account.id, mailboxId: inbox.id }, label) : {})}
+          className={cn(navClass(active), "min-w-0 flex-1")}
+        >
+          {/* Platz für den Pfeil, den SidebarSection darüberlegt. */}
+          <span aria-hidden="true" className="size-4 shrink-0" />
+          <span className="truncate">{label}</span>
+          {inbox ? <Count value={inbox.unreadEmails} /> : null}
+        </Link>
+      </Tooltip>
+      <NewFolderButton
+        label={m.mail_new_folder_in({ name: label })}
+        onClick={onNewFolder}
+        // Am Desktop nur beim Überfahren oder mit der Tastatur, damit die Adresse Platz behält; am
+        // Handy immer, auf Tablets mit Touch auch: Tailwinds hover gilt nur, wo das Gerät hovern kann.
+        className="md:hidden md:group-focus-within/mailbox:flex md:group-hover/mailbox:flex pointer-coarse:flex"
+      />
+    </div>
+  );
   return (
-    <div className="flex flex-col gap-px">
-      <div className="group/mailbox flex items-center">
-        <Tooltip label={mailboxNotice(account)} side="right">
-          <Link
-            to="/mail/$accountId/$mailboxId"
-            params={{ accountId: account.id, mailboxId: "inbox" }}
-            data-tour={account.kind === "shared" ? "shared" : undefined}
-            aria-current={active ? "page" : undefined}
-            {...(inbox ? dropTarget({ accountId: account.id, mailboxId: inbox.id }, label) : {})}
-            className={cn(navClass(active), "min-w-0 flex-1")}
+    <SidebarSection
+      id={`mailbox:${account.id}`}
+      label={label}
+      startsOpen={false}
+      holdsOpenFolder={openHere}
+      foldLabel={m.mail_folders_of({ name: label })}
+      row={(marked) => {
+        const inboxOpen = openHere && mailbox?.id === inbox?.id;
+        // „page“ nur für den offenen Posteingang; zugeklappt steht die Zeile für einen anderen Ordner.
+        const current = inboxOpen ? "page" : marked ? "true" : undefined;
+        const active = marked || inboxOpen;
+        return inbox ? (
+          <FolderRow
+            accountId={account.id}
+            mailbox={inbox}
+            mailboxes={mailboxes}
+            activeId={mailbox?.id}
           >
-            <Users size={16} className="shrink-0" />
-            <span className="truncate">{label}</span>
-            {inbox ? <Count value={inbox.unreadEmails} /> : null}
-          </Link>
-        </Tooltip>
-        {open ? (
-          <NewFolderButton
-            label={m.mail_new_folder_in({ name: label })}
-            onClick={onNewFolder}
-            // On a desktop only on hover or focus, so the address keeps its room; on a phone always,
-            // and on a touch tablet too: Tailwind's hover only applies where the device can hover.
-            className="md:hidden md:group-focus-within/mailbox:flex md:group-hover/mailbox:flex pointer-coarse:flex"
-          />
-        ) : null}
-        <FoldButton open={open} label={label} onClick={() => unfolded.set(account.id, !open)} />
-      </div>
-      {open ? (
+            {row(active, current)}
+          </FolderRow>
+        ) : (
+          row(active, current)
+        );
+      }}
+    >
+      {compact ? (
         <>
-          {systemMailboxes(mailboxes)
-            .filter((box) => box.role !== "inbox")
-            .map((box) => (
-              <SystemFolder key={box.id} box={box} {...folders} />
-            ))}
-          <FolderTree tree={folderTree(mailboxes)} {...folders} />
+          <FolderTree tree={compact.folders} {...folders} />
+          {compact.standard.map((box) => (
+            <SystemFolder key={box.id} box={box} {...folders} />
+          ))}
         </>
       ) : null}
-    </div>
+    </SidebarSection>
   );
 };

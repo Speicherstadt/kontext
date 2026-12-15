@@ -439,13 +439,13 @@ test.describe("Gemeinsames Postfach erkennen und verschieben", () => {
       await expect(
         page.getByText("Gemeinsames Postfach info@weber-haustechnik.test", { exact: true }),
       ).toBeVisible();
-      // The row of info@ is marked; the own folders stay at the top.
+      // Die Zeile von info@ ist markiert; oben bleiben die Ordner des eigenen Postfachs.
       await expect(page.getByRole("link", { name: /^info@/ })).toHaveAttribute(
         "aria-current",
         "page",
       );
-      // The own mailbox has no such note.
-      await page.getByRole("link", { name: /^jonas@/ }).click();
+      // Das eigene Postfach hat keinen solchen Hinweis.
+      await page.getByRole("link", { name: /^Posteingang/ }).click();
       await page.getByRole("list", { name: "Posteingang" }).getByText(offer.subject).click();
       await expect(page.getByRole("heading", { name: offer.subject })).toBeVisible();
       await expect(page.getByText(/^Gemeinsames Postfach/)).toHaveCount(0);
@@ -469,7 +469,7 @@ test.describe("Gemeinsames Postfach erkennen und verschieben", () => {
     await menu.getByRole("menuitem", { name: "Steuerberater" }).click();
     await expect(page.getByRole("list", { name: "Posteingang" }).getByText(subject)).toHaveCount(0);
 
-    await page.getByRole("link", { name: /^jonas@/ }).click();
+    // Die eigenen Ordner stehen oben, auch während info@ offen ist.
     await page.getByRole("link", { name: "Steuerberater" }).click();
     await page.getByRole("list", { name: "Steuerberater" }).getByText(subject).click();
     await expect(page.getByRole("heading", { name: subject })).toBeVisible();

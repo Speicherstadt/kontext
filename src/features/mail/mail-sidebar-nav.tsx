@@ -1,13 +1,12 @@
 /**
- * The left column's lists (mail-sidebar.tsx): the own mailbox's inbox and standard folders and its
- * own folders; the mailboxes are in mailboxes-nav.tsx.
+ * Die Zeilen der linken Spalte (mail-sidebar.tsx): „Alle Posteingänge“, Standardordner, der
+ * Ordnerbaum und „+“ für einen neuen Ordner. Die Abschnitte, in denen sie stehen, baut
+ * mailboxes-nav.tsx.
  */
 import { Link } from "@tanstack/react-router";
 import {
   AlarmClock,
   Archive,
-  ChevronDown,
-  ChevronRight,
   File,
   Folder,
   Inbox,
@@ -31,6 +30,7 @@ import { useSecureMessages } from "../secure/queries";
 import { FolderRow } from "./folder-menu";
 import type { useMailDrop } from "./mail-drag";
 import { useInboxes } from "./queries";
+import { FoldButton } from "./sidebar-section";
 
 const ROLE_ICONS: Record<string, LucideIcon> = {
   inbox: Inbox,
@@ -97,30 +97,31 @@ export const SystemFolder = ({
   );
 };
 
-/** "Alle Posteingänge", the standard folders and the encrypted messages. */
-export const InboxNav = ({
-  view,
-  isPending,
-  ...folders
-}: Folders & { view?: string; isPending: boolean }) => {
-  const secure = useSecureMessages();
+/** „Alle Posteingänge“, nur wenn es mehr als einen Posteingang gibt. */
+export const AllInboxesLink = ({ active }: { active: boolean }) => {
   const inboxes = useInboxes();
+  if (inboxes.length <= 1) return null;
   return (
-    <nav aria-label={m.mail_inbox()} className="flex flex-col gap-px">
-      {inboxes.length > 1 ? (
-        <Link
-          to="/mail/$accountId/$mailboxId"
-          params={{ accountId: "all", mailboxId: "inbox" }}
-          search={{}}
-          aria-current={view === "unified" ? "page" : undefined}
-          className={navClass(view === "unified")}
-        >
-          <Layers size={16} />
-          <span>{m.mail_all_inboxes()}</span>
-          <Count value={inboxes.reduce((sum, inbox) => sum + inbox.mailbox.unreadEmails, 0)} />
-        </Link>
-      ) : null}
-      {/* Bars only: the list's placeholder says "Lädt …" once for the page. */}
+    <Link
+      to="/mail/$accountId/$mailboxId"
+      params={{ accountId: "all", mailboxId: "inbox" }}
+      search={{}}
+      aria-current={active ? "page" : undefined}
+      className={navClass(active)}
+    >
+      <Layers size={16} />
+      <span>{m.mail_all_inboxes()}</span>
+      <Count value={inboxes.reduce((sum, inbox) => sum + inbox.mailbox.unreadEmails, 0)} />
+    </Link>
+  );
+};
+
+/** Die Standardordner des eigenen Postfachs und die verschlüsselten Nachrichten. */
+export const StandardFolders = ({ isPending, ...folders }: Folders & { isPending: boolean }) => {
+  const secure = useSecureMessages();
+  return (
+    <>
+      {/* Nur Balken: „Lädt …“ sagt der Platzhalter der Liste einmal für die Seite. */}
       {isPending ? <PlaceholderNav count={7} /> : null}
       {systemMailboxes(folders.mailboxes).map((box) => (
         <SystemFolder key={box.id} box={box} {...folders} />
@@ -132,7 +133,7 @@ export const InboxNav = ({
           <Count value={secure.reduce((sum, message) => sum + message.unreadReplies, 0)} />
         </Link>
       ) : null}
-    </nav>
+    </>
   );
 };
 
@@ -181,27 +182,6 @@ const FolderItem = ({ node, ...tree }: Tree & { node: FolderNode }) => {
   );
 };
 
-/** The chevron that folds a folder or a mailbox in and out. */
-export const FoldButton = ({
-  open,
-  label,
-  onClick,
-}: {
-  open: boolean;
-  label: string;
-  onClick: () => void;
-}) => (
-  <button
-    type="button"
-    aria-expanded={open}
-    aria-label={label}
-    onClick={onClick}
-    className="flex size-7 shrink-0 items-center justify-center rounded-md text-muted hover:bg-hover"
-  >
-    {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-  </button>
-);
-
 /** An account's own folders as a tree; folded-in folders last until the page is left. */
 export const FolderTree = ({ tree, ...folders }: Folders & { tree: FolderNode[] }) => {
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
@@ -227,21 +207,7 @@ export const FolderTree = ({ tree, ...folders }: Folders & { tree: FolderNode[] 
   );
 };
 
-/** The own mailbox's folders, with "Neuer Ordner". */
-export const FolderNav = ({
-  onNewFolder,
-  ...folders
-}: Folders & { tree: FolderNode[]; onNewFolder: () => void }) => (
-  <nav aria-label={m.mail_folders()} className="flex flex-col gap-px">
-    <div className="flex items-center pr-1 pb-1.5 pl-2.5">
-      <span className="flex-1 truncate text-[12px] font-medium text-muted">{m.mail_folders()}</span>
-      <NewFolderButton label={m.mail_new_folder()} onClick={onNewFolder} />
-    </div>
-    <FolderTree {...folders} />
-  </nav>
-);
-
-/** The "+" for a new folder, in the own folders' heading and on an unfolded shared mailbox. */
+/** „+“ für einen neuen Ordner, an „Eigene Ordner“ und an der Zeile eines anderen Postfachs. */
 export const NewFolderButton = ({
   label,
   onClick,

@@ -18,12 +18,18 @@ IMAP and SMTP.
 
 - **Shared mailboxes** (info@, rechnung@) appear in every member's sidebar,
   with the full address – that is what they are called everywhere, also in the lists, in tasks,
-  in chat, in the calendar and in contacts. Each one is a row for its inbox with the unread
-  count; the arrow unfolds its folders below it, so the folders of all mailboxes are there at once
-  and your own stay at the top. The sidebar remembers on each device which mailboxes are unfolded.
+  in chat, in the calendar and in contacts. They are listed under “Mailboxes”, below your own
+  mailbox, which stays at the top. Each one is a row for its inbox with the unread count; its
+  arrow unfolds the folders below it: the inbox's subfolders, the mailbox's own folders, then
+  Sent, Archive and the other standard folders (Drafts, Snoozed, Spam and Trash only while they
+  hold mails). So the folders of all mailboxes are there at once.
   Replies go out as info@, with the name of the person who replied; the list
   shows who has already replied (“Jonas · 14:02”). Permissions per person: no access, read only,
   read and send. [More](architecture.md#gemeinsame-postfacher)
+- **Folding the sidebar:** your mailbox, “Your folders”, “Mailboxes” and each mailbox in it fold
+  in and out at their heading, as in Outlook or Thunderbird. Your own start unfolded, the other
+  mailboxes folded in; the sidebar remembers your choice on each device. While the open folder is
+  in a folded-in part, its heading is marked.
 - **Assigning mails:** In info@, “Assign” gives a mail to a person (“Assign to me”, a
   colleague from the mailbox, nobody) and ticks it off as “Done”. Everyone in the mailbox sees it on the mail and
   in the list (“Anna”, “Done · Anna”); the filters “Assigned to me” and “Open” show what
@@ -75,7 +81,7 @@ IMAP and SMTP.
   ![Inbox with the open “Sort by” menu, “Unread first” selected](screenshots/mail-sort.png)
 
 - **Folders and subfolders**, move by menu or by dragging, also between info@ and your
-  own folders.
+  own folders. “+” next to “Your folders” or next to a mailbox's row creates a folder there.
 - **Managing folders:** “…” next to a folder in the sidebar (on desktop when hovering,
   on the phone always, in the folder screen) offers **Rename**, **Move** (under another
   of your own folders or all the way to the top) and **Delete**. When deleting, the mails in it go to the

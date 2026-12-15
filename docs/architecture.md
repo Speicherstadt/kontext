@@ -192,8 +192,13 @@ So you can see where a mail lives, “Shared mailbox info@…” appears above t
 handed-over mailboxes and those released via [deputy](#vertretung), “Mailbox of …”), the label in “All inboxes” carries the
 group icon, and in the sidebar the folders of a shared mailbox unfold under its row, below
 “Mailboxes” (`src/features/mail/mailboxes-nav.tsx`), while your own mailbox's folders stay at the
-top. All mailboxes start folded in; which are unfolded is kept per device (`localStorage`). The
-folder lists are the ones “All inboxes” loads anyway, so unfolding costs no request.
+top. As in Bulwark (`lib/compact-shared-mailbox.ts`), the row is the mailbox's inbox and unfolds
+into the inbox's subfolders, the mailbox's own folders and the standard folders; Drafts,
+Snoozed, Spam and Trash only while they hold mails (`src/lib/compact-mailbox.ts`). Every part of
+the sidebar folds in and out through one component (`src/features/mail/sidebar-section.tsx`); it
+keeps per device (`localStorage`) only the parts someone set differently from how they start, so
+one list covers those that start unfolded and those that start folded in. The folder lists are
+the ones “All inboxes” loads anyway, so unfolding costs no request.
 
 ## Images from the internet { #bilder-aus-dem-internet }
 

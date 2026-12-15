@@ -1,0 +1,92 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const KEY = "kontext.mail.sidebar.toggled";
+
+/** Lädt den Baustein frisch, wie nach einem Neuladen der Seite: storedSet liest beim Laden. */
+const load = async () => {
+  vi.resetModules();
+  return import("./sidebar-section");
+};
+
+beforeEach(() => localStorage.clear());
+afterEach(cleanup);
+
+describe("isOpen", () => {
+  it("folgt dem Startzustand, bis der Abschnitt umgestellt ist", async () => {
+    const { isOpen } = await load();
+    expect(isOpen("own", true, new Set())).toBe(true);
+    expect(isOpen("own", true, new Set(["own"]))).toBe(false);
+    expect(isOpen("mailbox:b", false, new Set())).toBe(false);
+    expect(isOpen("mailbox:b", false, new Set(["mailbox:b"]))).toBe(true);
+  });
+});
+
+describe("SidebarSection", () => {
+  const section = async (startsOpen: boolean, holdsOpenFolder = false) => {
+    const { SidebarSection } = await load();
+    return render(
+      <SidebarSection
+        id="mailboxes"
+        label="Postfächer"
+        startsOpen={startsOpen}
+        holdsOpenFolder={holdsOpenFolder}
+      >
+        <a href="/mail/b/inbox">info@</a>
+      </SidebarSection>,
+    );
+  };
+
+  it("klappt mit der Kopfzeile zu und merkt sich das über ein Neuladen", async () => {
+    await section(true);
+    const heading = screen.getByRole("button", { name: "Postfächer" });
+    expect(heading.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("link", { name: "info@" })).toBeTruthy();
+
+    fireEvent.click(heading);
+    expect(heading.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("link", { name: "info@" })).toBeNull();
+    expect(JSON.parse(localStorage.getItem(KEY) ?? "[]")).toEqual(["mailboxes"]);
+
+    cleanup();
+    await section(true);
+    expect(screen.getByRole("button", { name: "Postfächer" }).getAttribute("aria-expanded")).toBe(
+      "false",
+    );
+  });
+
+  it("vergisst nichts, wenn ein Abschnitt wieder im Startzustand ist", async () => {
+    await section(false);
+    const heading = screen.getByRole("button", { name: "Postfächer" });
+    fireEvent.click(heading);
+    expect(heading.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(heading);
+    expect(JSON.parse(localStorage.getItem(KEY) ?? "[]")).toEqual([]);
+  });
+
+  it("markiert die Kopfzeile nur zugeklappt, wenn der offene Ordner darin liegt", async () => {
+    await section(true, true);
+    const heading = screen.getByRole("button", { name: "Postfächer" });
+    expect(heading.getAttribute("aria-current")).toBeNull();
+    fireEvent.click(heading);
+    expect(heading.getAttribute("aria-current")).toBe("true");
+  });
+
+  it("zeigt zugeklappt, was sonst im Abschnitt zu sehen wäre", async () => {
+    const { SidebarSection } = await load();
+    render(
+      <SidebarSection
+        id="own"
+        label="Jonas Weber"
+        startsOpen
+        holdsOpenFolder={false}
+        folded={<span>4 ungelesen</span>}
+      >
+        <a href="/mail/a/inbox">Posteingang</a>
+      </SidebarSection>,
+    );
+    expect(screen.queryByText("4 ungelesen")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Jonas Weber" }));
+    expect(screen.getByText("4 ungelesen")).toBeTruthy();
+  });
+});

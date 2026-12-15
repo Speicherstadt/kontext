@@ -37,6 +37,7 @@
   "mail_mailboxes": "Mailboxes",
   "mail_folders": "Your folders",
   "mail_new_folder_in": "Create folder in {name}",
+  "mail_folders_of": "Folders of {name}",
   "mail_new_folder": "Create folder",
   "mail_new_folder_name": "Folder name",
   "mail_folder_menu": "Folder menu “{name}”",
