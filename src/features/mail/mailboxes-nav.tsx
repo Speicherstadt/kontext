@@ -174,7 +174,9 @@ const OtherMailboxNav = ({
         onClick={onNewFolder}
         // Am Desktop nur beim Überfahren oder mit der Tastatur, damit die Adresse Platz behält; am
         // Handy immer, auf Tablets mit Touch auch: Tailwinds hover gilt nur, wo das Gerät hovern kann.
-        className="md:hidden md:group-focus-within/mailbox:flex md:group-hover/mailbox:flex pointer-coarse:flex"
+        // Schmal statt versteckt: So bleibt er fokussierbar, und der Dialog kann den Fokus beim
+        // Schließen an ihn zurückgeben (DESIGN.md, „Dialoge“).
+        className="md:w-0 md:overflow-hidden md:group-focus-within/mailbox:w-6 md:group-hover/mailbox:w-6 pointer-coarse:w-6"
       />
     </div>
   );
