@@ -198,6 +198,17 @@ test.describe("Ordner aller Postfächer in der Seitenleiste", () => {
     ).toHaveAttribute("aria-expanded", "true");
   });
 
+  test("markiert nach der Anmeldung den offenen Posteingang auch für Screenreader", async ({
+    page,
+  }) => {
+    // Die Adresse sagt nur „inbox“, der Link nennt die ID des Ordners.
+    await expect(page).toHaveURL(/\/mail\/[^/]+\/inbox/);
+    await expect(page.getByRole("link", { name: /^Posteingang/ })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+
   test("klappt info@ am Handy im Ordner-Bildschirm auf und merkt sich das @phone", async ({
     page,
   }) => {
