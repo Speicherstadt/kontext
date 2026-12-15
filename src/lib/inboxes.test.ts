@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { EmailSummary, Mailbox } from "@/model/jmap";
 import {
+  bySnooze,
   type Feed,
   foldersWithRole,
   type Inbox,
@@ -173,5 +174,19 @@ describe("foldersWithRole", () => {
 
   it("leaves out mailboxes whose folders are not loaded yet", () => {
     expect(foldersWithRole([own, info], { d: mailboxes.d }, "inbox")).toHaveLength(1);
+  });
+});
+
+describe("bySnooze", () => {
+  it("puts what comes back first on top and mails without a known time last", () => {
+    const rows = [
+      { id: "week", snoozedUntil: "2026-12-22T07:00:00Z" },
+      { id: "unknown" },
+      { id: "tomorrow", snoozedUntil: "2026-12-16T07:00:00Z" },
+      { id: "evening", snoozedUntil: "2026-12-15T17:00:00Z" },
+    ];
+    expect(bySnooze(rows).map(({ id }) => id)).toEqual(["evening", "tomorrow", "week", "unknown"]);
+    // Die Liste selbst bleibt, wie sie war.
+    expect(rows[0]!.id).toBe("week");
   });
 });

@@ -5,7 +5,7 @@
 import { useCallback, useMemo } from "react";
 import type { MailSearch } from "@/features/mail/search-params";
 import type { Mailbox } from "@/jmap/types";
-import { resurfacedFilter } from "@/lib/inboxes";
+import { bySnooze, resurfacedFilter } from "@/lib/inboxes";
 import { mailboxName, mailboxRights } from "@/lib/mailboxes";
 import { m } from "@/paraglide/messages";
 import { RESURFACED, useSnoozesOf } from "../snooze/queries";
@@ -28,12 +28,6 @@ const resurfaced = (sources: CombinedSource[]) => ({
   ),
   headings: { back: m.mail_resurfaced(), rest: m.mail_resurfaced_rest() },
 });
-
-/** Zuerst, was am frühesten zurückkommt; ohne bekannten Zeitpunkt am Ende. */
-const bySnooze = (rows: Row[]): Row[] => {
-  const until = (row: Row) => row.snoozedUntil ?? "￿";
-  return [...rows].sort((a, b) => until(a).localeCompare(until(b)));
-};
 
 export const CombinedList = ({ folder, sources, mailboxes, search }: Props) => {
   const unreadOnly = folder.unreadFilter ? search.unread : undefined;

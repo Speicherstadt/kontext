@@ -99,6 +99,15 @@ type Sectioned = { email: EmailSummary; section?: string; account?: { id: string
 const rowKey = (row: Sectioned) => `${row.account?.id ?? ""}/${row.email.id}`;
 
 /**
+ * Die Reihenfolge der Wiedervorlage, im einzelnen Ordner wie in „Alle Wiedervorlagen“: zuerst, was
+ * am frühesten zurückkommt (ISO-Zeiten in UTC sortieren als Text); ohne bekannten Zeitpunkt am Ende.
+ */
+export const bySnooze = <R extends { snoozedUntil?: string }>(rows: R[]): R[] => {
+  const until = (row: R) => row.snoozedUntil ?? "\uffff";
+  return [...rows].sort((a, b) => until(a).localeCompare(until(b)));
+};
+
+/**
  * The mails back from Wiedervorlage on top, under their own heading, and the rest below under
  * another; a mail on top is not listed twice. Without any back, the list stays as it is.
  */

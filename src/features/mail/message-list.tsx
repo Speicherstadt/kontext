@@ -5,7 +5,7 @@ import { usePersonalAccountId } from "@/account/queries";
 import type { MailSearch } from "@/features/mail/search-params";
 import type { Mailbox } from "@/jmap/types";
 import { acceptsImport } from "@/lib/eml-import";
-import { pinResurfaced, resurfacedFilter } from "@/lib/inboxes";
+import { bySnooze, pinResurfaced, resurfacedFilter } from "@/lib/inboxes";
 import { mailboxNotice } from "@/lib/mail-accounts";
 import { mailboxName, mailboxRights } from "@/lib/mailboxes";
 import { useOwnAddresses } from "@/mail-core/own-addresses";
@@ -61,12 +61,8 @@ const useFolderRows = (
       list.data?.pages.flatMap((page) =>
         page.emails.map((email) => ({ email, sendAt: sendAt.get(email.id) })),
       ) ?? [];
-    if (isSnoozed) {
-      const until = (row: Row) => row.snoozedUntil ?? "\uffff";
-      return listed
-        .map((row) => ({ ...row, snoozedUntil: snoozes.get(row.email.id) }))
-        .sort((a, b) => until(a).localeCompare(until(b)));
-    }
+    if (isSnoozed)
+      return bySnooze(listed.map((row) => ({ ...row, snoozedUntil: snoozes.get(row.email.id) })));
     const backRows: Row[] = isInbox
       ? (back.data?.pages.flatMap((page) => page.emails.map((email) => ({ email }))) ?? [])
       : [];
