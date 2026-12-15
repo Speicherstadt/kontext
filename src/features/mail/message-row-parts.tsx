@@ -148,8 +148,9 @@ const Place = ({ row }: { row: Row }) => (
       </span>
     ) : null}
     {row.account?.label ? (
-      <span title={row.account.title} className={cn(BADGE, "text-muted")}>
-        <Users size={12} aria-hidden="true" />
+      // Wie die Adresse: vor der Vorschau, gekürzt erst über 60 % der Zeile.
+      <span title={row.account.title} className={cn(BADGE, "max-w-[60%] shrink-0 text-muted")}>
+        <Users size={12} aria-hidden="true" className="shrink-0" />
         <span className="truncate">{row.account.label}</span>
       </span>
     ) : null}
