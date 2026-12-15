@@ -64,7 +64,7 @@ test("Weiteres Postfach: abrufen, als diese Adresse antworten, ohne Bcc versende
     await page.goto("/mail");
     await page.getByRole("list", { name: "Posteingang" }).getByText(fresh).click();
     await page.getByRole("link", { name: "Antworten" }).first().click();
-    const sender = page.getByLabel("Von");
+    const sender = page.getByLabel("Von", { exact: true });
     await expect(sender).toContainText("Anna (privat)");
     await expect(sender).toContainText(address("max"));
     const replyUrl = page.url();
