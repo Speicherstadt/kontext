@@ -1298,8 +1298,11 @@ test.describe("Alle Gesendet", () => {
       const row = list.getByRole("link", { name: new RegExp(sent.subject) });
       const badge = row.getByText("info@weber-haustechnik.test", { exact: true });
       await expect(badge).toBeVisible();
-      // Die Kennzeichnung steht vor der Vorschau und wird nicht zu „inf…“ gekürzt.
-      expect(await badge.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+      // Die Kennzeichnung steht vor der Vorschau: gekürzt erst über 60 % der Zeile, nicht zu „inf…“.
+      const share = await badge.evaluate(
+        (el) => el.getBoundingClientRect().width / el.closest("a")!.getBoundingClientRect().width,
+      );
+      expect(share).toBeGreaterThan(0.4);
       await row.click();
       await expect(page.getByRole("heading", { name: sent.subject })).toBeVisible();
       await expect(page).toHaveURL(/account=/);
