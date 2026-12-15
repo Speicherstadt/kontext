@@ -202,7 +202,7 @@ someone set differently from how they start, so one list covers those that start
 those that start folded in. The folder lists are the ones “All inboxes” loads anyway, so
 unfolding costs no request.
 Hairlines separate the combined folders, your mailbox, “Mailboxes” and the categories; a thin
-vertical line under the arrow of an unfolded mailbox shows where its folders end. Your mailbox's
+vertical line under the arrow of an unfolded mailbox under “Mailboxes” shows where its folders end. Your mailbox's
 heading is a mailbox, not a group: as large as the rows and semibold, as an account in Outlook or
 Thunderbird, while “Your folders” and “Mailboxes” stay small and grey.
 
@@ -1803,22 +1803,24 @@ A mail “out of the way until …”: the button with the alarm clock above the
 
 At the top of the sidebar, lists over all mailboxes: All inboxes (`/mail/all/inbox`), Assigned to
 me (`/mail/all/assigned`), All flagged (`/mail/all/flagged`), All snoozed (`/mail/all/snoozed`)
-and All sent (`/mail/all/sent`). They are one table of filters,
-`COMBINED_FOLDERS` in `src/features/mail/combined-folders.ts`. Each entry says which mails of a
-mailbox belong to it – the folder with a JMAP role (RFC 8621, `Mailbox/role`) such as `inbox`,
-`snoozed` or `sent`, or a condition over the whole mailbox without Trash and Spam:
-`hasKeyword: $flagged`, or the same conditions as the filter “Assigned to me” in a folder
-(`assignmentConditions` in `src/lib/assignment.ts`, only in shared mailboxes) –, how the sidebar
-counts (unread mails of the inboxes, all mails on Snoozed, the matches of the condition with one
-`Email/query` per mailbox and `calculateTotal`, or nothing for Sent) and from how many contributing
-mailboxes it shows (two; Assigned to me from one shared mailbox). The sidebar, the route and the
-list read only that table; another combined folder, such as Drafts, is one more entry. Rows name
-their mailbox, and in the lists by condition also their folder; All snoozed is in the order the
-mails come back, as the single Snoozed folder. An opened mail is shown with the toolbar of the
-folder it lies in (`src/features/mail/mail-reader.tsx`, as in search). An address under
-`/mail/all/` that names no combined folder (and is not the search) opens All inboxes, as it
-always did. Each account loads its pages as in the folder view (the same cache, so that read, move and delete
-arrive the same everywhere); the app merges the already sorted lists in the chosen order
+and All sent (`/mail/all/sent`). They are one table of filters, `COMBINED_FOLDERS` in
+`src/features/mail/combined-folders.ts`; the sidebar, the route and the list read only that table.
+Each entry says:
+
+- which mails of a mailbox belong to it: the folder with a JMAP role (RFC 8621, `Mailbox/role`)
+  such as `inbox`, `snoozed` or `sent`, or a condition over the whole mailbox without Trash and
+  Spam – `hasKeyword: $flagged`, or the conditions of the filter “Assigned to me” in a folder
+  (`assignmentConditions` in `src/lib/assignment.ts`, only in shared mailboxes);
+- how the sidebar counts: unread mails of the inboxes, all mails on Snoozed, the matches of the
+  condition (one `Email/query` per mailbox with `calculateTotal`), or nothing for Sent;
+- from how many contributing mailboxes it shows: two, Assigned to me from one shared mailbox.
+
+Rows from another mailbox than your own name it, and in the lists by condition every row also
+names its folder; All snoozed is in the order the mails come back, as the single Snoozed folder.
+An opened mail is shown with the toolbar of the folder it lies in
+(`src/features/mail/mail-reader.tsx`, as in search). An address under `/mail/all/` that names no
+combined folder (and is not the search) opens All inboxes. Each account loads its pages as in the
+folder view (the same cache, so that read, move and delete arrive the same everywhere); the app merges the already sorted lists in the chosen order
 (`mergeFeeds`, `src/lib/inboxes.ts`) without changing any account's order. As long as an account
 can still load more mails, the list ends where that account's loaded mails end, so that the order
 is right. An opened mail carries its account in the URL (`account`); replies therefore go out from
