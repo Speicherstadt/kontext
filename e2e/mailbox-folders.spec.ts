@@ -150,6 +150,21 @@ test.describe("Ordner aller Postfächer in der Seitenleiste", () => {
     }
   });
 
+  test("gibt den Fokus nach „Ordner anlegen in …“ an „+“ zurück", async ({ page }) => {
+    await mailboxes(page)
+      .getByRole("link", { name: /^info@/ })
+      .focus();
+    await page.keyboard.press("Tab");
+    const add = mailboxes(page).getByRole("button", { name: `Ordner anlegen in ${INFO}` });
+    await expect(add).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    // DESIGN.md, „Dialoge“: Der Fokus kehrt zum Auslöser zurück.
+    await expect(add).toBeFocused();
+  });
+
   test("klappt info@ am Handy im Ordner-Bildschirm auf und merkt sich das @phone", async ({
     page,
   }) => {
