@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { EmailSummary, Mailbox } from "@/model/jmap";
-import { type Feed, type Inbox, mergeFeeds, pinResurfaced, resurfacedFilter } from "./inboxes";
+import {
+  type Feed,
+  foldersWithRole,
+  type Inbox,
+  mergeFeeds,
+  pinResurfaced,
+  resurfacedFilter,
+} from "./inboxes";
 import type { MailAccount } from "./mail-accounts";
 
 const account = (id: string, name: string, isPersonal: boolean): MailAccount => ({
@@ -143,5 +150,28 @@ describe("pinResurfaced over several accounts", () => {
       ["b", "a"],
       ["d", "a"],
     ]);
+  });
+});
+
+describe("foldersWithRole", () => {
+  const box = (id: string, role: string | null) => ({ id, role }) as Mailbox;
+  const handed = account("h", "max@weber.test", false);
+  const mailboxes = {
+    d: [box("d-in", "inbox"), box("d-sent", "sent")],
+    b: [box("b-in", "inbox"), box("b-sent", "sent"), box("b-x", null)],
+    // Ohne Gesendet, etwa ein übergebenes Postfach, das nie gesendet hat.
+    h: [box("h-in", "inbox")],
+  };
+
+  it("takes the folder with the role from every mailbox, in their order", () => {
+    const sent = foldersWithRole([own, info, handed], mailboxes, "sent");
+    expect(sent.map(({ account, mailbox }) => [account.id, mailbox.id])).toEqual([
+      ["d", "d-sent"],
+      ["b", "b-sent"],
+    ]);
+  });
+
+  it("leaves out mailboxes whose folders are not loaded yet", () => {
+    expect(foldersWithRole([own, info], { d: mailboxes.d }, "inbox")).toHaveLength(1);
   });
 });
