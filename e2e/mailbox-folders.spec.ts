@@ -219,6 +219,16 @@ test.describe("Ordner aller Postfächer in der Seitenleiste", () => {
     ).toHaveCount(1);
   });
 
+  test("nennt im Dialog das Postfach, in dem der Ordner entsteht", async ({ page }) => {
+    await mailboxes(page)
+      .getByRole("link", { name: /^info@/ })
+      .hover();
+    await mailboxes(page)
+      .getByRole("button", { name: `Ordner anlegen in ${INFO}` })
+      .click();
+    await expect(page.getByRole("dialog", { name: `Ordner anlegen in ${INFO}` })).toBeVisible();
+  });
+
   test("klappt info@ am Handy im Ordner-Bildschirm auf und merkt sich das @phone", async ({
     page,
   }) => {
