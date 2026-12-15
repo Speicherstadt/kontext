@@ -152,6 +152,28 @@ test.describe("Ordner aller Postfächer in der Seitenleiste", () => {
     }
   });
 
+  test("legt einen Ordner oben in info@ an, während ein eigener Ordner offen ist", async ({
+    page,
+  }) => {
+    const folder = unique("Angebote");
+    try {
+      await page.getByRole("link", { name: "Lieferanten" }).click();
+      await expect(page.getByRole("heading", { level: 1, name: /^Lieferanten/ })).toBeVisible();
+      await fold(page).click();
+      await mailboxes(page)
+        .getByRole("link", { name: /^info@/ })
+        .hover();
+      await mailboxes(page)
+        .getByRole("button", { name: `Ordner anlegen in ${INFO}` })
+        .click();
+      await page.getByLabel("Name des Ordners").fill(folder);
+      await page.getByRole("dialog").getByRole("button", { name: "Ordner anlegen" }).click();
+      await expect(mailboxes(page).getByRole("link", { name: folder })).toBeVisible();
+    } finally {
+      await removeInfoFolder(folder);
+    }
+  });
+
   test("gibt den Fokus nach „Ordner anlegen in …“ an „+“ zurück", async ({ page }) => {
     await mailboxes(page)
       .getByRole("link", { name: /^info@/ })
