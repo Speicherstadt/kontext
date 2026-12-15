@@ -34,7 +34,9 @@ IMAP and SMTP.
   colleague from the mailbox, nobody) and ticks it off as “Done”. Everyone in the mailbox sees it on the mail and
   in the list (“Anna”, “Done · Anna”); the filters “Assigned to me” and “Open” show what
   is still waiting for you or for the team. [More](architecture.md#mails-zuweisen)
-- **All inboxes** in one list: your own mailbox and the shared ones together.
+- **All inboxes** in one list: your own mailbox and the shared ones together. **All sent**
+  next to it does the same for the Sent folders, so you also see what went out from info@; it
+  counts no unread mails. A mail opened there is read and answered in its own mailbox.
 - **Several addresses** (aliases in Stalwart, for example in a second domain of the company):
   - Your own mailbox is named after the person instead of the main address; the tooltip in the
     sidebar shows all addresses.

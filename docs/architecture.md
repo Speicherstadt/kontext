@@ -1795,10 +1795,18 @@ A mail “out of the way until …”: the button with the alarm clock above the
   mail sits in its place. For this, “All inboxes” queries each inbox separately (`resurfacedFilter`,
   `pinResurfaced` in `src/lib/inboxes.ts`) and shows the mails of all accounts together at the top.
 
-## All inboxes { #alle-posteingange }
+## All inboxes and All sent { #alle-posteingange }
 
-`/mail/all/inbox` shows the inboxes of your own account and of the shared mailboxes in one list.
-Each account loads its pages as in the folder view (the same cache, so that read, move and delete
+`/mail/all/inbox` shows the inboxes of your own account and of the shared mailboxes in one list,
+`/mail/all/sent` their Sent folders. Both are combined folders: one per JMAP role (RFC 8621,
+`Mailbox/role`), listed once in `src/features/mail/combined-folders.ts` with what sets them apart
+– title, icon, whether they count unread mails (Sent does not, like the single Sent folder),
+whether what comes back from Snoozed is pinned on top, whether rows name the recipient. The
+sidebar, the route and the list read that table, and `foldersWithRole` (`src/lib/inboxes.ts`)
+picks the folder with the role from every account; another combined folder, such as Drafts, is
+one more entry. A combined folder appears in the sidebar only if more than one account has a
+folder with its role. An address under `/mail/all/` that names no combined folder (and is not
+the search) opens All inboxes, as it always did. Each account loads its pages as in the folder view (the same cache, so that read, move and delete
 arrive the same everywhere); the app merges the already sorted lists in the chosen order
 (`mergeFeeds`, `src/lib/inboxes.ts`) without changing any account's order. As long as an account
 can still load more mails, the list ends where that account's loaded mails end, so that the order
