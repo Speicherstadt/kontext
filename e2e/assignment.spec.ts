@@ -283,4 +283,14 @@ test.describe("Mir zugewiesen über alle Postfächer", () => {
     await expect(list.getByText(fromInvoices)).toBeVisible();
     await expect(list.getByText(fromInfo)).toHaveCount(0);
   });
+
+  test("„Mir zugewiesen“ über alle Postfächer heißt anders als der Filter im Ordner", async ({
+    page,
+  }) => {
+    await login(page, "jonas");
+    await page.getByRole("link", { name: "info@" }).click();
+    await expect(filters(page).getByRole("link", { name: "Mir zugewiesen" })).toBeVisible();
+    await expect(allAssigned(page)).toBeVisible();
+    await expect(page.getByRole("link", { name: /^Mir zugewiesen\s*\d*$/ })).toHaveCount(1);
+  });
 });
