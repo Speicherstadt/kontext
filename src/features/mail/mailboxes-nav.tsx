@@ -210,12 +210,13 @@ const OtherMailboxNav = ({
       }}
     >
       {compact ? (
-        <>
+        // Führungslinie unter dem Pfeil: Sie zeigt, wo die Ordner dieses Postfachs enden.
+        <div className="relative before:absolute before:inset-y-1 before:left-[17px] before:w-px before:bg-border">
           <FolderTree tree={compact.folders} {...folders} />
           {compact.standard.map((box) => (
             <SystemFolder key={box.id} box={box} {...folders} />
           ))}
-        </>
+        </div>
       ) : null}
     </SidebarSection>
   );

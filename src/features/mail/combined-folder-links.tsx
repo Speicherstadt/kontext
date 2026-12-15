@@ -34,13 +34,12 @@ const useMatchCounts = (shown: Shown[]): Record<string, number> => {
       queryFn: () => countEmails(client, account.id, filter),
     })),
   });
-  return asked.reduce<Record<string, number>>(
-    (counts, { id }, index) => ({
-      ...counts,
-      [id]: (counts[id] ?? 0) + (results[index]?.data ?? 0),
-    }),
-    {},
-  );
+  const total = (id: string) =>
+    asked.reduce(
+      (sum, source, index) => (source.id === id ? sum + (results[index]?.data ?? 0) : sum),
+      0,
+    );
+  return Object.fromEntries([...new Set(asked.map(({ id }) => id))].map((id) => [id, total(id)]));
 };
 
 export const CombinedFolderLinks = ({ active }: { active: string | undefined }) => {

@@ -97,7 +97,8 @@ export const MailSidebar = ({ accountId, mailbox, view, query }: Props) => {
           </Link>
         </Button>
       </div>
-      <div className="flex flex-col gap-4">
+      {/* Haarlinien zwischen den Blöcken: Sammelordner, eigenes Postfach, Postfächer, Kategorien. */}
+      <div className="flex flex-col gap-4 [&>*+*]:border-t [&>*+*]:border-border [&>*+*]:pt-4">
         <CombinedFolderLinks active={view} />
         {ownAccount ? (
           <OwnMailboxNav
@@ -116,13 +117,15 @@ export const MailSidebar = ({ accountId, mailbox, view, query }: Props) => {
         />
       </div>
       {account ? (
-        <CategoryNav
-          accountId={account.id}
-          mailbox={account.name}
-          mailboxLabel={own.label(account)}
-          activeQuery={view === "search" ? query : undefined}
-          navClass={navClass}
-        />
+        <div className="border-t border-border pt-4">
+          <CategoryNav
+            accountId={account.id}
+            mailbox={account.name}
+            mailboxLabel={own.label(account)}
+            activeQuery={view === "search" ? query : undefined}
+            navClass={navClass}
+          />
+        </div>
       ) : null}
       <div className="flex-1" />
       {/* The own mailbox's storage is the ring around the avatar (account-avatar.tsx). */}
