@@ -100,7 +100,7 @@ export const MailboxTree = ({ account, isPending, openHere, onNewFolder, ...rest
         />
         {tree.length > 0 ? (
           <>
-            {/* Dünner als die Haarlinien zwischen den Blöcken: Sie trennt nur innerhalb des Postfachs. */}
+            {/* Blasser als die Haarlinien zwischen den Blöcken: Sie trennt nur innerhalb des Postfachs. */}
             <hr className="mx-2.5 my-1.5 border-0 border-t border-border/60" />
             <FolderTree tree={tree} {...folders} />
           </>

@@ -20,8 +20,9 @@ IMAP and SMTP.
   with the full address – that is what they are called everywhere, also in the lists, in tasks,
   in chat, in the calendar and in contacts. They are listed under “Mailboxes”, below your own
   mailbox, which stays at the top. Every mailbox, your own included, is built the same: a
-  heading with the address, the unread mails in its inbox and “+” for a new folder; below it the
-  standard folders, a thin line and the mailbox's own folders, the inbox's subfolders first. In
+  heading with its address (your own, with several addresses, with your name), the unread
+  mails in its inbox and “+” for a new folder; below it the standard folders, a thin line and
+  the mailbox's own folders, the inbox's subfolders first. In
   the other mailboxes, Drafts, Snoozed, Spam and Trash only show while they hold mails.
   Replies go out as info@, with the name of the person who replied; the list
   shows who has already replied (“Jonas · 14:02”). Permissions per person: no access, read only,

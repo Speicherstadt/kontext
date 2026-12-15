@@ -74,6 +74,14 @@ test.describe("Ordner aller Postfächer in der Seitenleiste", () => {
     await expect(fold(page)).toHaveText(`${INFO} ${unread?.replace("Posteingang", "") ?? ""}`);
   });
 
+  test("zeigt leeres Spam nur im eigenen Postfach, nicht in info@", async ({ page }) => {
+    await fold(page).click();
+    const info = mailboxNav(page, "info");
+    await expect(info.getByRole("link", { name: /^Posteingang/ })).toBeVisible();
+    await expect(own(page).getByRole("link", { name: /^Spam/ })).toBeVisible();
+    await expect(info.getByRole("link", { name: /^Spam/ })).toHaveCount(0);
+  });
+
   test("klappt das eigene Postfach zu, markiert es und merkt sich das", async ({ page }) => {
     await page.getByRole("link", { name: "Lieferanten", exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: /^Lieferanten/ })).toBeVisible();
