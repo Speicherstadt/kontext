@@ -4,10 +4,10 @@ import {
   AtSign,
   CalendarClock,
   CornerUpLeft,
+  Flag,
   ListChecks,
   LockKeyhole,
   Paperclip,
-  Star,
   Users,
 } from "lucide-react";
 import { Highlighted } from "@/components/highlighted";
@@ -107,7 +107,7 @@ export const TopLine = ({
       ) : null}
     </span>
     {isFlagged(row.email) ? (
-      <Star size={12} className="shrink-0 fill-warn text-warn" aria-label={m.mail_flagged()} />
+      <Flag size={12} className="shrink-0 fill-warn text-warn" aria-label={m.mail_flagged()} />
     ) : null}
     <span className="shrink-0 font-mono text-[12px] text-muted">
       {listDate(row.email.receivedAt, new Date())}

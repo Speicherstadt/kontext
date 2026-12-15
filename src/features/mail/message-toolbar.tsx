@@ -4,7 +4,7 @@
  * "Weitere Aktionen" (message-more-menu.tsx); the shortcuts for all of them.
  */
 import { Link } from "@tanstack/react-router";
-import { Archive, ChevronLeft, Reply, ShieldAlert, ShieldCheck, Star, Trash2 } from "lucide-react";
+import { Archive, ChevronLeft, Flag, Reply, ShieldAlert, ShieldCheck, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { usePersonalAccountId } from "@/account/queries";
 import { Button } from "@/components/ui/button";
@@ -83,7 +83,7 @@ const QuickActions = ({
         shortcut="flag"
         aria-pressed={mail.flagged}
         onClick={mail.toggleFlag}
-        icon={<Star size={16} className={mail.flagged ? "fill-warn text-warn" : undefined} />}
+        icon={<Flag size={16} className={mail.flagged ? "fill-warn text-warn" : undefined} />}
       />
     ) : null}
     {assign ? <AssignMenu accountId={accountId} email={email} /> : null}

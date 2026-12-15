@@ -2,7 +2,7 @@
  * What shows under a line while it is swiped: the colour and sign of what letting go does, on the
  * side the line moves away from.
  */
-import { Archive, Mail, MailOpen, Star, StarOff, Trash2 } from "lucide-react";
+import { Archive, Flag, FlagOff, Mail, MailOpen, Trash2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { SwipeAction, SwipeDirection } from "@/lib/swipe";
 import { m } from "@/paraglide/messages";
@@ -19,8 +19,8 @@ const look = (action: SwipeAction, unread: boolean, flagged: boolean) => {
         : { Icon: Mail, label: m.mail_mark_unread(), color: "bg-accent" };
     case "flag":
       return flagged
-        ? { Icon: StarOff, label: m.mail_unflag(), color: "bg-warn" }
-        : { Icon: Star, label: m.mail_flag(), color: "bg-warn" };
+        ? { Icon: FlagOff, label: m.mail_unflag(), color: "bg-warn" }
+        : { Icon: Flag, label: m.mail_flag(), color: "bg-warn" };
     case "none":
       return null;
   }

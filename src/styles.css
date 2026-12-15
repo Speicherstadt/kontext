@@ -27,6 +27,10 @@
   --ok: #15803d;
   --note: #fefce8;
   --noteborder: #fde68a;
+  /* A flagged mail's row (message-row.tsx), darker when open, picked or hovered; text, "Extern"
+     and the blue pills on it keep 4.5:1 (flag-row-contrast.test.ts). */
+  --flag: #fff4ce;
+  --flag-strong: #fcecaa;
   /* Chat bubbles: the others' grey, one's own a light accent tint, both with the normal text. */
   --bubble: #f4f4f5;
   --bubble-own: #e3ecfd;
@@ -56,6 +60,8 @@
   --ok: #22c55e;
   --note: #1c1a10;
   --noteborder: #3f3a1d;
+  --flag: #1f1a0b;
+  --flag-strong: #27200f;
   --bubble: #1f1f23;
   /* Dark enough that a mention (accent-ink on accent/10) keeps 4.5:1 in it. */
   --bubble-own: #111e36;
@@ -82,6 +88,8 @@
   --color-ok: var(--ok);
   --color-note: var(--note);
   --color-noteborder: var(--noteborder);
+  --color-flag: var(--flag);
+  --color-flag-strong: var(--flag-strong);
   --color-bubble: var(--bubble);
   --color-bubble-own: var(--bubble-own);
   --font-sans: "Geist Variable", system-ui, sans-serif;

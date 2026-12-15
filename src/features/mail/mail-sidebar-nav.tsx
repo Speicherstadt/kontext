@@ -6,6 +6,7 @@ import {
   ChevronDown,
   ChevronRight,
   File,
+  Flag,
   Folder,
   Inbox,
   Layers,
@@ -14,11 +15,10 @@ import {
   Plus,
   Send,
   ShieldAlert,
-  Star,
   Trash2,
   Users,
 } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { Fragment, type ReactNode, useState } from "react";
 import { PlaceholderNav } from "@/components/ui/placeholder";
 import { Tooltip } from "@/components/ui/tooltip";
 import type { Mailbox } from "@/jmap/types";
@@ -28,13 +28,13 @@ import { type FolderNode, mailboxName, systemMailboxes } from "@/lib/mailboxes";
 import { useOwnAddresses } from "@/mail-core/own-addresses";
 import { m } from "@/paraglide/messages";
 import { useSecureMessages } from "../secure/queries";
+import { useFlagged } from "./flagged-nav";
 import { FolderRow } from "./folder-menu";
 import type { useMailDrop } from "./mail-drag";
 import { useInboxes, useMailAccounts } from "./queries";
 
 const ROLE_ICONS: Record<string, LucideIcon> = {
   inbox: Inbox,
-  flagged: Star,
   snoozed: AlarmClock,
   drafts: File,
   sent: Send,
@@ -62,7 +62,7 @@ type Folders = {
   dropTarget: ReturnType<typeof useMailDrop>;
 };
 
-/** A standard folder; drafts, flagged and Wiedervorlage take no dropped mails. */
+/** A standard folder; drafts and Wiedervorlage take no dropped mails. */
 const SystemFolder = ({
   box,
   accountId,
@@ -71,7 +71,7 @@ const SystemFolder = ({
   dropTarget,
 }: Folders & { box: Mailbox }) => {
   const Icon = ROLE_ICONS[box.role ?? ""] ?? Folder;
-  const takesNoMails = box.role === "drafts" || box.role === "flagged" || box.role === "snoozed";
+  const takesNoMails = box.role === "drafts" || box.role === "snoozed";
   return (
     <FolderRow accountId={accountId} mailbox={box} mailboxes={mailboxes} activeId={mailbox?.id}>
       <Link
@@ -89,14 +89,45 @@ const SystemFolder = ({
   );
 };
 
-/** "Alle Posteingänge", the standard folders and the encrypted messages. */
+/** „Markiert“ after the inbox, with how many there are (flagged-nav.ts). */
+const FlaggedLink = ({
+  accountId,
+  mailboxes,
+  query,
+}: {
+  accountId: string;
+  mailboxes: Mailbox[];
+  query: string | undefined;
+}) => {
+  const flagged = useFlagged(accountId, mailboxes);
+  if (!flagged) return null;
+  const active = query === flagged.query;
+  return (
+    <Link
+      to="/mail/$accountId/$mailboxId"
+      params={{ accountId: "all", mailboxId: "search" }}
+      search={{ q: flagged.query }}
+      aria-current={active ? "page" : undefined}
+      className={navClass(active)}
+    >
+      <Flag size={16} />
+      <span>{m.mail_flagged()}</span>
+      <Count value={flagged.count} />
+    </Link>
+  );
+};
+
+/** "Alle Posteingänge", the standard folders, „Markiert“ and the encrypted messages. */
 export const InboxNav = ({
   view,
+  query,
   isPending,
   ...folders
-}: Folders & { view?: string; isPending: boolean }) => {
+}: Folders & { view?: string; query?: string; isPending: boolean }) => {
   const secure = useSecureMessages();
   const inboxes = useInboxes();
+  // A server's own folder for flagged mails gives way to „Markiert“, which counts them.
+  const boxes = systemMailboxes(folders.mailboxes).filter((box) => box.role !== "flagged");
   return (
     <nav aria-label={m.mail_inbox()} className="flex flex-col gap-px">
       {inboxes.length > 1 ? (
@@ -114,8 +145,17 @@ export const InboxNav = ({
       ) : null}
       {/* Bars only: the list's placeholder says "Lädt …" once for the page. */}
       {isPending ? <PlaceholderNav count={7} /> : null}
-      {systemMailboxes(folders.mailboxes).map((box) => (
-        <SystemFolder key={box.id} box={box} {...folders} />
+      {boxes.map((box) => (
+        <Fragment key={box.id}>
+          <SystemFolder box={box} {...folders} />
+          {box.role === "inbox" ? (
+            <FlaggedLink
+              accountId={folders.accountId}
+              mailboxes={folders.mailboxes}
+              query={view === "search" ? query : undefined}
+            />
+          ) : null}
+        </Fragment>
       ))}
       {secure.length ? (
         <Link to="/secure" search={{}} className={navClass(false)}>
