@@ -61,6 +61,12 @@ export const MailSidebar = ({ accountId, mailbox, view, query }: Props) => {
   const shared = account && !account.isPersonal && !unified;
   const createIn = creatingIn ?? ownId;
   const createTree = folderTree(createIn === ownId ? mailboxes : (allMailboxes[createIn] ?? []));
+  // Aus einem anderen Postfach nennt der Dialog es: Sein „+“ steht nur neben einer gekürzten Adresse.
+  const createAccount = accounts.find((candidate) => candidate.id === createIn);
+  const createTitle =
+    createAccount && !createAccount.isPersonal
+      ? m.mail_new_folder_in({ name: own.label(createAccount) })
+      : m.mail_new_folder();
   return (
     <div className="flex h-full flex-col gap-5 overflow-y-auto px-3 py-4">
       <div className="flex items-center gap-2">
@@ -128,6 +134,7 @@ export const MailSidebar = ({ accountId, mailbox, view, query }: Props) => {
           if (!open) setCreatingIn(null);
         }}
         accountId={createIn}
+        title={createTitle}
         parents={flattenTree(createTree)}
         defaultParentId={createIn === accountId && mailbox && !mailbox.role ? mailbox.id : null}
       />
@@ -165,6 +172,7 @@ type DialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   accountId: string;
+  title: string;
   parents: FolderNode[];
   defaultParentId: string | null;
 };
@@ -173,6 +181,7 @@ const NewFolderDialog = ({
   open,
   onOpenChange,
   accountId,
+  title,
   parents,
   defaultParentId,
 }: DialogProps) => {
@@ -202,7 +211,7 @@ const NewFolderDialog = ({
         if (next) setParentId(defaultParentId ?? "");
         onOpenChange(next);
       }}
-      title={m.mail_new_folder()}
+      title={title}
     >
       <form onSubmit={submit} className="flex flex-col gap-4">
         <Label>
