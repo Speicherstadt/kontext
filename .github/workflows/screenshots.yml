@@ -12,6 +12,11 @@ on:
 
 jobs:
   screenshots:
+    # workflow_run geht nach dem Namen, den auch ein Workflow aus einem Fork tragen kann: nur nach
+    # einem Release von einem Tag oder vom Knopf, nie nach einem Pull Request
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.event != 'pull_request' && github.event.workflow_run.event != 'pull_request_target')
     uses: firsttris/workflows/.github/workflows/screenshots.yml@v1
     with:
       command: bun run screenshots
