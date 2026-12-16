@@ -1620,7 +1620,7 @@
   "mail_card_folded": "{count} weitere Nachrichten",
   "mail_card_folded_one": "1 weitere Nachricht",
   "mail_card_collapse": "Einklappen",
-  "mail_card_more": "Weitere Aktionen für diese Mail",
+  "mail_card_more": "Mehr zu dieser Mail",
   "mail_card_delete": "Diese Mail löschen",
   "mail_conversation_label": "Unterhaltung",
   "mail_conversation_summary": "{count} Nachrichten · {people}",

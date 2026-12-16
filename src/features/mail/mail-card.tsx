@@ -119,21 +119,23 @@ const OpenCard = ({ accountId, mailbox, card, selected, onToggle, onJump }: Card
   const attachments = listedAttachments(email);
   return (
     <div className="flex flex-col gap-3 px-4 pt-3.5 pb-4">
-      <SenderLine
-        {...view}
-        showDetails={showDetails}
-        toggleDetails={() => setShowDetails(!showDetails)}
-        marks={<Marks card={card} />}
-        actions={
-          <CardActions
-            accountId={accountId}
-            mailbox={cardMailbox}
-            mail={card.mail}
-            selected={selected}
-            onCollapse={onToggle}
-          />
-        }
-      />
+      <header>
+        <SenderLine
+          {...view}
+          showDetails={showDetails}
+          toggleDetails={() => setShowDetails(!showDetails)}
+          marks={<Marks card={card} />}
+          actions={
+            <CardActions
+              accountId={accountId}
+              mailbox={cardMailbox}
+              mail={card.mail}
+              selected={selected}
+              onCollapse={onToggle}
+            />
+          }
+        />
+      </header>
       {card.answers ? <AnswersLine answers={card.answers} onJump={onJump} /> : null}
       <MailNotices {...view} />
       {showDetails ? <MessageDetails email={email} attachments={attachments} /> : null}
@@ -143,7 +145,7 @@ const OpenCard = ({ accountId, mailbox, card, selected, onToggle, onJump }: Card
 };
 
 export const MailCard = (props: CardProps) => (
-  <article
+  <li
     id={cardElementId(props.card.mail.id)}
     aria-current={props.selected ? "true" : undefined}
     // Below the conversation's head, which stays at the top, when a card is scrolled to.
@@ -153,5 +155,5 @@ export const MailCard = (props: CardProps) => (
     )}
   >
     {props.open ? <OpenCard {...props} /> : <ClosedCard {...props} />}
-  </article>
+  </li>
 );

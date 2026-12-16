@@ -132,7 +132,7 @@ test.describe("Unterhaltungen", () => {
     await openMailbox(page, "info");
     const list = page.getByRole("list", { name: "Posteingang" });
     await list.getByText(subject).click();
-    const cards = page.locator("main article[id^='mail-card-']");
+    const cards = page.locator("main li[id^='mail-card-']");
     await expect(cards).toHaveCount(1);
     await page.getByRole("link", { name: /Antworten an Tom/ }).click();
     await page.getByRole("textbox", { name: "Ihre Nachricht …" }).click();
@@ -202,7 +202,7 @@ test.describe("Unterhaltungen", () => {
       .click();
     await openMailbox(page, "info");
     await page.getByRole("list", { name: "Posteingang" }).getByText(`Re: ${subject}`).click();
-    const cards = page.locator("main article[id^='mail-card-']");
+    const cards = page.locator("main li[id^='mail-card-']");
     await expect(cards).toHaveCount(2);
     // The text is in the card's frame (mail-body.tsx).
     await expect(cards.nth(0).frameLocator("iframe").getByText("Erste Frage.")).toBeVisible();
@@ -223,7 +223,7 @@ test.describe("Unterhaltungen", () => {
     });
     await login(page);
     await page.getByRole("list", { name: "Posteingang" }).getByText(`Re: ${subject}`).click();
-    await expect(page.locator("main article[id^='mail-card-']")).toHaveCount(2);
+    await expect(page.locator("main li[id^='mail-card-']")).toHaveCount(2);
     const reply = page.getByRole("link", { name: /Antworten an Ben/ });
     await expect(reply).toBeInViewport();
     await reply.click();

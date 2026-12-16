@@ -80,7 +80,7 @@ const FoldedRow = ({ count, onUnfold }: { count: number; onUnfold: () => void })
   <button
     type="button"
     onClick={onUnfold}
-    className="h-8 rounded-xl border border-dashed border-border text-[13px] text-muted hover:bg-hover hover:text-fg"
+    className="h-8 w-full rounded-xl border border-dashed border-border text-[13px] text-muted hover:bg-hover hover:text-fg"
   >
     {count === 1 ? m.mail_card_folded_one() : m.mail_card_folded({ count })}
   </button>
@@ -111,22 +111,27 @@ export const ConversationView = ({ accountId, mailbox, email }: Props) => {
     >
       <Head accountId={accountId} email={email} cards={cards} />
       <MailMeta accountId={accountId} email={email} />
-      {rows.map((row) =>
-        row.kind === "folded" ? (
-          <FoldedRow key={`folded-${row.id}`} count={row.count} onUnfold={state.unfold} />
-        ) : (
-          <MailCard
-            key={row.card.mail.id}
-            accountId={accountId}
-            mailbox={mailbox}
-            card={row.card}
-            open={!state.closed.has(row.card.mail.id)}
-            selected={row.card.mail.id === email.id}
-            onToggle={() => state.toggle(row.card.mail.id)}
-            onJump={state.jump}
-          />
-        ),
-      )}
+      {/* The mails as a list: the cards are its items, folded ones a row between them. */}
+      <ol className="flex flex-col gap-3">
+        {rows.map((row) =>
+          row.kind === "folded" ? (
+            <li key={`folded-${row.id}`}>
+              <FoldedRow count={row.count} onUnfold={state.unfold} />
+            </li>
+          ) : (
+            <MailCard
+              key={row.card.mail.id}
+              accountId={accountId}
+              mailbox={mailbox}
+              card={row.card}
+              open={!state.closed.has(row.card.mail.id)}
+              selected={row.card.mail.id === email.id}
+              onToggle={() => state.toggle(row.card.mail.id)}
+              onJump={state.jump}
+            />
+          ),
+        )}
+      </ol>
       {/* On a phone the answer stays at the bottom, where the thumb is. */}
       <div className="sticky bottom-0 -mx-1 border-t border-border bg-bg px-1 py-2 md:hidden">
         <NewestReply accountId={accountId} id={newest} />
