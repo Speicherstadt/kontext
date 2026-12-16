@@ -178,8 +178,13 @@ IMAP and SMTP.
   contacts, filter rules), but Stalwart 1.1 only restores mails. With
   the Community Edition the entry does not exist.
 
-- **Conversations while reading:** earlier mails and the replies since, quotes collapsed;
-  grouped like Gmail if you want.
+- **Conversations while reading:** every mail of the conversation as a card, the newest on top,
+  quotes collapsed. “Last received” and “Last sent” mark the newest mail in each direction, and a
+  mail that answers an older one than the mail before it says so (“Reply to …”). The head with the
+  subject and “Reply to …” for the newest mail stays at the top while you scroll (on the phone the
+  answer sits at the bottom); each card has its own reply, forward and “More”. In *Settings →
+  Appearance* you choose the oldest on top or one mail at a time, as before. The list is grouped
+  like Gmail if you want.
 - **Snooze:** a mail out of the way until tomorrow, Monday or a set time – then it is
   back at the top of the inbox, unread, even with the app closed. Also for several
   selected mails at once (the alarm clock in the bar above the selection), in “All

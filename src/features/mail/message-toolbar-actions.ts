@@ -10,6 +10,7 @@ import { domainOf, isExternal } from "@/lib/external-hint";
 import { mailboxRights } from "@/lib/mailboxes";
 import type { BlockScope } from "@/lib/rules";
 import { useEmailActions } from "@/mail-core/actions";
+import { useConversationLayout } from "@/mail-core/conversation-settings";
 import { useExternalHint } from "@/mail-core/external-hint";
 import { useThreadView } from "@/mail-core/thread-view";
 import { m } from "@/paraglide/messages";
@@ -45,9 +46,13 @@ const useRun = (): Run => {
   };
 };
 
-/** Grouped as conversations: what one does to the line, one does to all of it in this folder. */
+/**
+ * Grouped as conversations, or read as cards: what one does to the line or the conversation, one
+ * does to all of it in this folder.
+ */
 const useTargets = (accountId: string, mailbox: Mailbox, email: EmailDetail) => {
-  const grouped = useThreadView();
+  const cards = useConversationLayout() === "cards";
+  const grouped = useThreadView() || cards;
   const thread = useThread(accountId, grouped ? email.threadId : undefined);
   const inFolder = (thread ?? []).filter((mail) => mail.mailboxIds[mailbox.id]);
   const targets: EmailSummary[] = grouped && inFolder.length ? inFolder : [email];

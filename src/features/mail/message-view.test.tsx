@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Mailbox } from "@/jmap/types";
 import { MessageView } from "./message-view";
 
@@ -10,6 +10,7 @@ const stub = vi.hoisted(() => {
   const origin = (fromOutside: boolean) => (fromOutside ? "von außen" : "von innen");
   return {
     email: null as unknown,
+    layout: "single" as "single" | "cards",
     none: () => null,
     children: ({ children }: { children?: ReactNode }) => children ?? null,
     origin,
@@ -51,7 +52,17 @@ vi.mock("../tasks/queries", () => ({
 }));
 vi.mock("./assignment", () => ({ AssignmentChip: stub.none }));
 vi.mock("./attachments", () => ({ Attachments: stub.none }));
-vi.mock("./conversation", () => ({ EarlierMails: stub.none, LaterMails: stub.none }));
+vi.mock("./conversation", () => ({
+  EarlierMails: stub.none,
+  LaterMails: stub.none,
+  useThread: () => undefined,
+}));
+vi.mock("@/mail-core/conversation-settings", () => ({
+  useConversationLayout: () => stub.layout,
+  useConversationOrder: () => "newest",
+}));
+vi.mock("./undo", () => ({ useOfferUndo: () => vi.fn() }));
+vi.mock("./message-toolbar-actions", () => ({ useCloseMail: () => vi.fn() }));
 vi.mock("./delivery-reports", () => ({
   DeliveryReportCard: stub.none,
   DeliveryReportsReceived: stub.none,
@@ -65,6 +76,7 @@ vi.mock("./message-toolbar", () => ({ Toolbar: stub.none, useCloseMail: () => vi
 vi.mock("./queries", () => ({
   useEmail: () => ({ data: stub.email, isPending: false }),
   useMailAccounts: () => [],
+  useMailboxes: () => ({ data: [] }),
 }));
 vi.mock("./receipts", () => ({ ReceiptRequest: stub.none, ReceiptsReceived: stub.none }));
 vi.mock("./reply-buttons", () => ({ ReplyButtons: stub.none }));
@@ -89,6 +101,7 @@ const show = (contentType: string, authenticationResults: string[] | null) => {
     cc: null,
     receivedAt: "2026-12-01T09:00:00Z",
     keywords: { $seen: true },
+    mailboxIds: { inbox: true },
     contentType,
     bodyStructure: null,
     authenticationResults,
@@ -107,24 +120,30 @@ const show = (contentType: string, authenticationResults: string[] | null) => {
   );
 };
 
-describe("MessageView: Herkunft für die Anhänge verschlüsselter Mails (#456)", () => {
-  afterEach(cleanup);
+describe.each(["single", "cards"] as const)(
+  "MessageView (%s): Herkunft für die Anhänge verschlüsselter Mails (#456)",
+  (layout) => {
+    beforeEach(() => {
+      stub.layout = layout;
+    });
+    afterEach(cleanup);
 
-  it("gibt einer PGP-verschlüsselten Mail von außen „von außen“ mit", () => {
-    show(PGP, RESULTS);
-    expect(screen.getByText("PGP von außen")).toBeTruthy();
-  });
+    it("gibt einer PGP-verschlüsselten Mail von außen „von außen“ mit", () => {
+      show(PGP, RESULTS);
+      expect(screen.getByText("PGP von außen")).toBeTruthy();
+    });
 
-  it("gibt einer S/MIME-verschlüsselten Mail von außen „von außen“ mit", () => {
-    show(SMIME, RESULTS);
-    expect(screen.getByText("S/MIME von außen")).toBeTruthy();
-  });
+    it("gibt einer S/MIME-verschlüsselten Mail von außen „von außen“ mit", () => {
+      show(SMIME, RESULTS);
+      expect(screen.getByText("S/MIME von außen")).toBeTruthy();
+    });
 
-  it("gibt verschlüsselten Mails von Kollegen (ohne Authentication-Results) „von innen“ mit", () => {
-    show(PGP, null);
-    expect(screen.getByText("PGP von innen")).toBeTruthy();
-    cleanup();
-    show(SMIME, null);
-    expect(screen.getByText("S/MIME von innen")).toBeTruthy();
-  });
-});
+    it("gibt verschlüsselten Mails von Kollegen (ohne Authentication-Results) „von innen“ mit", () => {
+      show(PGP, null);
+      expect(screen.getByText("PGP von innen")).toBeTruthy();
+      cleanup();
+      show(SMIME, null);
+      expect(screen.getByText("S/MIME von innen")).toBeTruthy();
+    });
+  },
+);

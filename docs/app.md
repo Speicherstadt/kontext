@@ -100,6 +100,9 @@ incoming calls, **even when Kontext is fully closed**.
   day before month and 24-hour clock).
 - **Mail:** “Group emails into conversations” and how long “Undo send” holds a
   mail back (see [Mail](mail.md#schreiben)).
+- **Conversation when reading:** “Cards” (every mail of the conversation, the default) or “Single
+  email” (the others as lines above and below it), and for the cards whether the newest or the
+  oldest is on top.
 - **Swiping in the mail list:** what swiping left and right does on the phone
   (see [On the phone](#am-handy)).
 - **Keyboard shortcuts** are at the bottom of the same page; on the PC `?` shows them everywhere.

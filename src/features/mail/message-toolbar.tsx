@@ -11,11 +11,13 @@ import { Button } from "@/components/ui/button";
 import { usePrintKey } from "@/components/use-print-key";
 import { useShortcuts } from "@/components/use-shortcuts";
 import type { EmailDetail, Mailbox } from "@/jmap/types";
+import { cn } from "@/lib/cn";
 import { correspondent } from "@/lib/correspondent";
 import { canAssignIn } from "@/lib/mailboxes";
 import { moveTargets } from "@/lib/move-targets";
 import { type Rule, ruleFromSender } from "@/lib/rules";
 import { mailLink, plainSubject } from "@/lib/tasks";
+import { useConversationLayout } from "@/mail-core/conversation-settings";
 import { useOwnAddresses } from "@/mail-core/own-addresses";
 import { ToolbarButton } from "@/mail-core/toolbar-button";
 import { m } from "@/paraglide/messages";
@@ -176,6 +178,7 @@ const useToolbarKeys = (
 
 export const Toolbar = ({ accountId, mailbox, email }: Props) => {
   const accounts = useMailAccounts();
+  const cards = useConversationLayout() === "cards";
   const own = useOwnAddresses();
   const mailboxes = useAllMailboxes();
   // Rules run on the own mailbox only, so they are offered for its mails.
@@ -222,7 +225,8 @@ export const Toolbar = ({ accountId, mailbox, email }: Props) => {
         asChild
         variant="outline"
         size="sm"
-        className="hidden shrink-0 sm:inline-flex"
+        // As cards, the conversation's head answers its newest mail (conversation-view.tsx).
+        className={cn("hidden shrink-0", !cards && "sm:inline-flex")}
         title={m.mail_reply()}
         shortcut="reply"
       >

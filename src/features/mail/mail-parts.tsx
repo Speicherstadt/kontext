@@ -1,0 +1,295 @@
+/**
+ * What the reading pane shows of one mail, alone (message-view.tsx) or as a card of its conversation
+ * (mail-card.tsx): the sender line, what the team did with it, the notes above the body, the body
+ * itself; and marking it read.
+ */
+import { Link } from "@tanstack/react-router";
+import { ChevronDown, ListChecks, Users } from "lucide-react";
+import { type ReactNode, useEffect, useRef } from "react";
+import { Avatar } from "@/components/ui/avatar";
+import { displayBody, isUnread } from "@/jmap/mail";
+import type { Mailbox } from "@/jmap/types";
+import { categoriesOn } from "@/lib/categories";
+import { isStatusPart } from "@/lib/dsn";
+import { displayName, formatAddressList, readingDate } from "@/lib/format";
+import { mailboxNotice } from "@/lib/mail-accounts";
+import { isInlineInvitation } from "@/lib/mail-invitation";
+import { mailboxRights } from "@/lib/mailboxes";
+import { addressBadge } from "@/lib/own-addresses";
+import { pgpKind } from "@/lib/pgp-mail";
+import { mailSenderKey } from "@/lib/photo";
+import { signedOverEncrypted, smimeKind } from "@/lib/smime";
+import { tasksOfMail } from "@/lib/tasks";
+import { useEmailActions } from "@/mail-core/actions";
+import { useFirstContact } from "@/mail-core/first-contact";
+import { useOwnAddresses } from "@/mail-core/own-addresses";
+import { m } from "@/paraglide/messages";
+import { CategoryChips } from "../categories/category-chips";
+import { useCategories } from "../categories/queries";
+import { DiscussedNotice } from "../chat/discussed-notice";
+import { AutocryptCollector } from "../pgp/autocrypt";
+import { EncryptedMail, SignedNote } from "../pgp/pgp-mail";
+import { usePhotoOf } from "../photos/queries";
+import { SmimeMail, SmimeSignedNote } from "../smime/smime-mail";
+import { RESURFACED } from "../snooze/queries";
+import { SnoozeNotice } from "../snooze/snooze-notice";
+import { useStatusLabel, useTasks } from "../tasks/queries";
+import { AssignmentChip } from "./assignment";
+import { Attachments } from "./attachments";
+import { DeliveryReportCard, DeliveryReportsReceived } from "./delivery-reports";
+import { ExternalMark } from "./external-mark";
+import { FirstContactMark } from "./first-contact-mark";
+import { InvitationBar } from "./invitation-bar";
+import { MailBody } from "./mail-body";
+import { SenderWarnings } from "./message-details";
+import { AddressedBadge } from "./message-row-parts";
+import { type useEmail, useMailAccounts } from "./queries";
+import { ReceiptRequest, ReceiptsReceived } from "./receipts";
+import { ScheduledNotice } from "./scheduled-notice";
+import { SpamAiNote } from "./spam-ai-note";
+import { TransportNote } from "./transport-note";
+import { UnsubscribeButton } from "./unsubscribe";
+
+export type Detail = NonNullable<ReturnType<typeof useEmail>["data"]>;
+
+/** Opening a mail marks it read, once per mail (if the mailbox allows it). */
+export const useMarkRead = (
+  accountId: string,
+  mailbox: Mailbox,
+  email: Detail | null | undefined,
+) => {
+  const actions = useEmailActions(accountId);
+  const markedFor = useRef<string | null>(null);
+  const { canMarkSeen } = mailboxRights(mailbox);
+  useEffect(() => {
+    if (canMarkSeen && email && isUnread(email) && markedFor.current !== email.id) {
+      markedFor.current = email.id;
+      void actions.setSeen([email.id], true);
+      // Read, a mail back from Wiedervorlage takes its place by date again.
+      if (email.keywords[RESURFACED]) {
+        void actions.setCategory([email.id], RESURFACED, false).catch(() => undefined);
+      }
+    }
+  }, [canMarkSeen, email, actions]);
+};
+
+export type View = { accountId: string; mailbox: Mailbox; email: Detail };
+export type DetailsToggle = { showDetails: boolean; toggleDetails: () => void };
+
+/**
+ * The own address the mail went to, as in the list: only another than the main one, also one that
+ * only Delivered-To names (Bcc, a list).
+ */
+const OwnAddressBadge = ({ accountId, email }: { accountId: string; email: Detail }) => {
+  const address = addressBadge(email, useOwnAddresses().of(accountId));
+  return address ? <AddressedBadge address={address} /> : null;
+};
+
+/**
+ * The sender with picture, the recipients, "Details", and the notes about how it came. A card
+ * (mail-card.tsx) adds its marks behind the name and its actions above the date.
+ */
+export const SenderLine = ({
+  accountId,
+  mailbox,
+  email,
+  showDetails,
+  toggleDetails,
+  marks,
+  actions,
+}: View & DetailsToggle & { marks?: ReactNode; actions?: ReactNode }) => {
+  const photoOf = usePhotoOf();
+  const firstContact = useFirstContact(accountId, email);
+  return (
+    <div className="flex items-center gap-3">
+      <Avatar
+        name={displayName(email.from?.[0])}
+        photo={photoOf(mailSenderKey(email.from?.[0], email.authenticationResults))}
+        size={38}
+      />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+          <span className="truncate font-medium">{displayName(email.from?.[0])}</span>
+          <ExternalMark
+            from={email.from?.[0]}
+            authenticationResults={email.authenticationResults}
+          />
+          {firstContact ? <FirstContactMark /> : null}
+          {marks}
+        </span>
+        <span className="truncate text-[13px] text-muted">
+          {email.from?.[0]?.email} → {formatAddressList(email.to)}
+          {email.cc?.length ? `, Cc: ${formatAddressList(email.cc)}` : ""}
+        </span>
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-3">
+          {/* Its own place in the row that wraps: beside the recipients it squeezed the sender. */}
+          <OwnAddressBadge accountId={accountId} email={email} />
+          <button
+            type="button"
+            aria-expanded={showDetails}
+            onClick={toggleDetails}
+            className="flex items-center gap-1 text-[12px] text-muted hover:text-fg"
+          >
+            <ChevronDown
+              size={14}
+              aria-hidden="true"
+              className={showDetails ? "rotate-180" : undefined}
+            />
+            {showDetails ? m.mail_details_hide() : m.mail_details_show()}
+          </button>
+          <TransportNote received={email.received} />
+          <SpamAiNote headers={email.headers} />
+          <UnsubscribeButton accountId={accountId} mailboxId={mailbox.id} email={email} />
+        </div>
+      </div>
+      {actions ? (
+        <div className="flex shrink-0 flex-col items-end gap-1 self-start">
+          {actions}
+          <span className="hidden text-[12px] text-muted sm:block">
+            {readingDate(email.receivedAt)}
+          </span>
+        </div>
+      ) : (
+        <span className="hidden shrink-0 text-[13px] text-muted sm:block">
+          {readingDate(email.receivedAt)}
+        </span>
+      )}
+    </div>
+  );
+};
+
+/** The attachments to list: not pictures in the text, invitations or a delivery report's status. */
+export const listedAttachments = (email: Detail) =>
+  email.attachments.filter(
+    (part) =>
+      (!part.cid || part.disposition === "attachment") &&
+      !isInlineInvitation(part) &&
+      // A delivery report's status is shown as the report (DeliveryReportCard).
+      !isStatusPart(part),
+  );
+
+/** The body: decrypted, an S/MIME wrapper, or the text with its signature notes and attachments. */
+export const MailContent = ({
+  accountId,
+  email,
+  attachments,
+}: {
+  accountId: string;
+  email: Detail;
+  attachments: ReturnType<typeof listedAttachments>;
+}) => {
+  const pgp = pgpKind(email.contentType, displayBody(email).value);
+  const smime = signedOverEncrypted(email) ? "encrypted" : smimeKind(email.contentType);
+  // Signed with the content inside (not beside) the signature: no body of its own.
+  const smimeWrapped =
+    smime === "encrypted" ||
+    (smime === "signed" && !/multipart\/signed/i.test(email.contentType ?? ""));
+  // Stalwart writes Authentication-Results only for mail from the internet (sender-check.ts), on
+  // the outside, also of a mail it encrypts at rest; headers inside count not.
+  const fromOutside = Boolean(email.authenticationResults?.[0]);
+  if (pgp === "encrypted")
+    return <EncryptedMail accountId={accountId} email={email} fromOutside={fromOutside} />;
+  if (smimeWrapped)
+    return (
+      <SmimeMail
+        accountId={accountId}
+        email={email}
+        encrypted={smime === "encrypted"}
+        fromOutside={fromOutside}
+      />
+    );
+  return (
+    <>
+      {pgp === "signed" ? <SignedNote accountId={accountId} email={email} /> : null}
+      {smime === "signed" ? <SmimeSignedNote accountId={accountId} email={email} /> : null}
+      <MailBody accountId={accountId} email={email} />
+      <Attachments
+        accountId={accountId}
+        parts={attachments}
+        subject={email.subject}
+        fromOutside={fromOutside}
+      />
+    </>
+  );
+};
+
+/** Notes above the body: scheduled, Wiedervorlage, warnings, invitation, receipts and reports. */
+export const MailNotices = ({ accountId, mailbox, email }: View) => (
+  <>
+    <ScheduledNotice accountId={accountId} emailId={email.id} />
+    {mailbox.role === "snoozed" ? (
+      <SnoozeNotice
+        accountId={accountId}
+        emailId={email.id}
+        canChange={mailboxRights(mailbox).canRemove}
+      />
+    ) : null}
+    <SenderWarnings accountId={accountId} email={email} />
+    <InvitationBar accountId={accountId} email={email} />
+    <AutocryptCollector email={email} />
+    {mailbox.role === "sent" ? (
+      <>
+        <ReceiptsReceived accountId={accountId} email={email} />
+        <DeliveryReportsReceived accountId={accountId} email={email} />
+      </>
+    ) : (
+      <ReceiptRequest accountId={accountId} email={email} />
+    )}
+    <DeliveryReportCard accountId={accountId} email={email} />
+  </>
+);
+
+/** The tasks made from the mail, each linking to it, with its status. */
+const MailTasks = ({ email }: { email: Detail }) => {
+  const { tasks } = useTasks();
+  const statusLabel = useStatusLabel();
+  return tasksOfMail(tasks, email.id, email.threadId).map((task) => (
+    <Link
+      key={task.id}
+      to="/tasks"
+      search={{ task: task.id }}
+      className="-mt-1 flex items-center gap-2 self-start rounded-lg border border-border px-2.5 py-1.5 text-[13px] text-fg no-underline hover:bg-hover"
+    >
+      <ListChecks size={14} className="text-accent" aria-hidden="true" />
+      <span className={task.status === "done" ? "text-muted line-through" : undefined}>
+        {m.tasks_on_mail_open({ title: task.title })}
+      </span>
+      <span className="rounded-md bg-subtle px-1.5 text-[11px] font-medium text-muted">
+        {statusLabel(task)}
+      </span>
+    </Link>
+  ));
+};
+
+/** In a shared mailbox, which one it is: the mails here are the team's. */
+export const SharedMailboxNote = ({ accountId }: { accountId: string }) => {
+  const account = useMailAccounts().find((candidate) => candidate.id === accountId);
+  const notice = account ? mailboxNotice(account) : undefined;
+  return notice && account ? (
+    <p
+      title={m.mail_shared_mailbox_hint({ address: account.name })}
+      className="m-0 flex max-w-full items-center gap-1.5 self-start rounded-md bg-subtle px-2 py-1 text-[12px] text-muted"
+    >
+      <Users size={14} aria-hidden="true" className="shrink-0" />
+      <span className="truncate">{notice}</span>
+    </p>
+  ) : null;
+};
+
+/** What the team did with the mail: assigned, tasks, discussed in the chat, categories. */
+export const MailMeta = ({ accountId, email }: { accountId: string; email: Detail }) => {
+  const account = useMailAccounts().find((candidate) => candidate.id === accountId);
+  const categories = categoriesOn(email.keywords, useCategories(accountId));
+  return (
+    <>
+      {account && !account.isPersonal ? <AssignmentChip email={email} /> : null}
+      <MailTasks email={email} />
+      <DiscussedNotice emailId={email.id} threadId={email.threadId ?? null} />
+      {categories.length ? (
+        <div className="-mt-1 flex flex-wrap gap-1">
+          <CategoryChips categories={categories} />
+        </div>
+      ) : null}
+    </>
+  );
+};

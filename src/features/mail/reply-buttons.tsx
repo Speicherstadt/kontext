@@ -1,4 +1,7 @@
-/** Antworten, Allen antworten, Weiterleiten unter der Mail in der Leseansicht (message-view.tsx). */
+/**
+ * Antworten, Allen antworten, Weiterleiten unter der Mail in der Leseansicht (message-view.tsx); in der
+ * Ansicht als Karten im Kopf der Unterhaltung, für ihre neueste Mail (conversation-view.tsx).
+ */
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import type { EmailDetail } from "@/jmap/types";
@@ -66,7 +69,7 @@ const QuickReply = ({ accountId, email }: { accountId: string; email: EmailDetai
       title={m.mail_reply()}
       shortcut="reply"
     >
-      <Link to="." search={(prev) => ({ ...prev, compose: "reply" })}>
+      <Link to="." search={(prev) => ({ ...prev, email: email.id, compose: "reply" })}>
         <QuickReplyLabel target={target} />
       </Link>
     </Button>
@@ -84,7 +87,7 @@ export const ReplyButtons = ({ accountId, email }: { accountId: string; email: E
       title={m.mail_reply_all()}
       shortcut="replyAll"
     >
-      <Link to="." search={(prev) => ({ ...prev, compose: "replyAll" })}>
+      <Link to="." search={(prev) => ({ ...prev, email: email.id, compose: "replyAll" })}>
         {m.mail_reply_all()}
       </Link>
     </Button>
@@ -95,7 +98,7 @@ export const ReplyButtons = ({ accountId, email }: { accountId: string; email: E
       title={m.mail_forward()}
       shortcut="forward"
     >
-      <Link to="." search={(prev) => ({ ...prev, compose: "forward" })}>
+      <Link to="." search={(prev) => ({ ...prev, email: email.id, compose: "forward" })}>
         {m.mail_forward()}
       </Link>
     </Button>
