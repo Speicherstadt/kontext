@@ -375,8 +375,11 @@ integration tests can connect.
   when CI is green; majors only when they are ticked in the Dependency Dashboard; security updates immediately.
   Check: `bunx --package renovate renovate-config-validator
   .github/renovate.json5`.
-- **Screenshots**: Actions → _Update screenshots_ → Run workflow (or `bun run screenshots`, locally with
-  `PW_CHROMIUM_PATH` if Playwright's own browser is missing).
+- **Screenshots**: after each successful release on their own, if something that shapes the look
+  (`src/`, `public/`, `messages/`, the seed data, the screenshot specs) changed since the last
+  pictures; then _Docs_ publishes the site with them. In between: Actions → _Update screenshots_ →
+  Run workflow (or `bun run screenshots`, locally with `PW_CHROMIUM_PATH` if Playwright's own browser
+  is missing).
 - **Release**: Actions → _Bump version_ → Run workflow on `main` and choose `patch`, `minor` or `major`
   (for a release candidate `preminor`, then `prerelease`, at the end `patch`). The run bumps
   the version in `package.json`, commits it as “Release vX.Y.Z”, sets the tag and starts

@@ -62,8 +62,8 @@ Mitziehen, was die Änderung berührt, im selben Pull Request, und nur das:
   `@phone`); ein Fehler beginnt mit einem roten Test;
 - die Seiten in `docs/`, die es beschreiben (nur Englisch);
 - `README.md` (nur Englisch), wenn eine Funktion, die Nutzer sehen, dazukommt, sich ändert oder wegfällt;
-- nach einer Änderung am Aussehen die Screenshots: **Actions → Update screenshots → Run workflow** (oder
-  `bun run screenshots`), dann die neuen Bilder ansehen.
+- nach einer Änderung am Aussehen die Screenshots: Sie laufen nach dem nächsten Release von selbst; früher
+  **Actions → Update screenshots → Run workflow** (oder `bun run screenshots`), dann die neuen Bilder ansehen.
 
 Dazu: jede berührte Datei sauberer hinterlassen und unter „Aufgeräumt“ nennen; Issues mit `Umgesetzt #…` oder
 `Refs #…`, nie `Closes`/`Fixes`; Prüfungen grün vor jedem Push (Skill `checks`), übersprungene nennen, danach die CI
