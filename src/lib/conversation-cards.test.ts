@@ -125,3 +125,38 @@ describe("cardRows", () => {
     ]);
   });
 });
+
+describe("conversationCards: zwei Kopien derselben Mail", () => {
+  // Jonas schreibt b mit sich selbst in Cc: eine Kopie in „Gesendet“ (b1), eine im Posteingang (b2),
+  // beide mit derselben Message-ID. Tom antwortet auf b (c), also auf die Mail direkt davor.
+  const thread = [
+    mail("a", 3, { inbox: true }),
+    mail("b1", 4, { sent: true }, { messageId: ["b@test"], inReplyTo: ["a@test"] }),
+    mail(
+      "b2",
+      4,
+      { inbox: true },
+      { messageId: ["b@test"], inReplyTo: ["a@test"], receivedAt: "2026-12-04T09:00:02Z" },
+    ),
+    mail("c", 5, { inbox: true }, { inReplyTo: ["b@test"] }),
+  ];
+
+  it("zeigt sie als eine Karte, die aus „Gesendet“", () => {
+    expect(ids(conversationCards(thread, thread[0]!, [], "sent"))).toEqual(["a", "b1", "c"]);
+  });
+
+  it("zeigt die gelesene Kopie, wenn man sie liest", () => {
+    expect(ids(conversationCards(thread, thread[2]!, [], "sent"))).toEqual(["a", "b2", "c"]);
+  });
+
+  it("zeigt kein „Antwort auf …“, wenn die Mail davor dieselbe Message-ID trägt", () => {
+    const c = conversationCards(thread, thread[0]!, [], "sent").find((x) => x.mail.id === "c")!;
+    expect(c.answers).toBeNull();
+  });
+
+  it("gibt „Zuletzt erhalten“ nicht der eigenen Kopie im Posteingang", () => {
+    const own = thread.slice(0, 3);
+    const cards = conversationCards(own, own[0]!, [], "sent");
+    expect(cards.filter((x) => x.latestReceived).map((x) => x.mail.id)).toEqual(["a"]);
+  });
+});

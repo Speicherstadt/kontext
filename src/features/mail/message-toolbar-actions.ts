@@ -22,6 +22,7 @@ import { useMailAccounts } from "./queries";
 import { useRemoteImages } from "./remote-images";
 import { useReportPhishing } from "./report-phishing";
 import { useOfferUndo } from "./undo";
+import { useAnswerTarget } from "./use-conversation-cards";
 
 /** Closes the open mail (and its composer): back to the list. */
 export const useCloseMail = () => {
@@ -167,8 +168,10 @@ export const useMoreActions = (
   const report = useReportPhishing(accountId, email, mailbox.id);
   const reportPhishing =
     report && mail.toggleSpam && !mail.inJunk ? () => void mail.run(report, true) : undefined;
+  // As cards, like the conversation's head: an answer goes to its newest mail.
+  const target = useAnswerTarget(accountId, mailbox, email);
   const compose = (mode: ComposeMode) =>
-    void navigate({ to: ".", search: (prev) => ({ ...prev, compose: mode }) });
+    void navigate({ to: ".", search: (prev) => ({ ...prev, email: target, compose: mode }) });
   const printMail = usePrintMail();
   const { allowRemote } = useRemoteImages(email);
   const print = () => void mail.run(() => printMail(accountId, email, allowRemote), false);

@@ -17,7 +17,7 @@ const stub = vi.hoisted(() => {
   };
 });
 
-vi.mock("@tanstack/react-router", () => ({ Link: stub.children }));
+vi.mock("@tanstack/react-router", () => ({ Link: stub.children, useNavigate: () => vi.fn() }));
 vi.mock("@/components/ui/avatar", () => ({ Avatar: stub.none }));
 vi.mock("@/components/ui/button", () => ({ Button: stub.children }));
 vi.mock("@/components/use-media-query", () => ({ useMediaQuery: () => false }));

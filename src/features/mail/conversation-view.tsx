@@ -7,35 +7,18 @@
 import { useEffect, useState } from "react";
 import type { EmailSummary, Mailbox } from "@/jmap/types";
 import { personOf } from "@/lib/conversation";
-import { type CardRow, cardRows, conversationCards, foldedIds } from "@/lib/conversation-cards";
+import { type CardRow, cardRows, foldedIds } from "@/lib/conversation-cards";
 import { displayName } from "@/lib/format";
-import { findRole } from "@/lib/mailboxes";
 import { useConversationOrder } from "@/mail-core/conversation-settings";
 import { useShownSubject } from "@/mail-core/opened-mails";
 import { m } from "@/paraglide/messages";
-import { useThread } from "./conversation";
 import { cardElementId, MailCard } from "./mail-card";
 import { type Detail, MailMeta, SharedMailboxNote } from "./mail-parts";
-import { useEmail, useMailboxes } from "./queries";
+import { useEmail } from "./queries";
 import { ReplyButtons } from "./reply-buttons";
+import { useConversationCards } from "./use-conversation-cards";
 
 type Props = { accountId: string; mailbox: Mailbox; email: Detail };
-
-/** The cards: the thread once it is loaded, the mail alone until then. */
-const useCards = (accountId: string, mailbox: Mailbox, email: Detail) => {
-  const thread = useThread(accountId, email.threadId);
-  const { data: mailboxes = [] } = useMailboxes(accountId);
-  // Trash and spam do not count, unless one reads in them.
-  const hidden = [findRole(mailboxes, "trash")?.id, findRole(mailboxes, "junk")?.id].filter(
-    (id): id is string => Boolean(id) && id !== mailbox.id,
-  );
-  return conversationCards<EmailSummary>(
-    thread ?? [],
-    email,
-    hidden,
-    findRole(mailboxes, "sent")?.id,
-  );
-};
 
 /** The answer to the newest mail; its Detail tells where the answer goes (reply-buttons.tsx). */
 const NewestReply = ({ accountId, id }: { accountId: string; id: string }) => {
@@ -50,7 +33,7 @@ const Head = ({
 }: {
   accountId: string;
   email: Detail;
-  cards: ReturnType<typeof useCards>;
+  cards: ReturnType<typeof useConversationCards>;
 }) => {
   const subject = useShownSubject({ id: email.id, subject: email.subject ?? null });
   const people = [...new Set(cards.map((card) => personOf(displayName(card.mail.from?.[0]))))];
@@ -104,7 +87,7 @@ const FoldedRow = ({ count, onUnfold }: { count: number; onUnfold: () => void })
 );
 
 export const ConversationView = ({ accountId, mailbox, email }: Props) => {
-  const cards = useCards(accountId, mailbox, email);
+  const cards = useConversationCards(accountId, mailbox, email);
   const ids = cards.map((card) => card.mail.id);
   const state = useCardState(email, ids);
   const rows: CardRow<EmailSummary>[] = cardRows(

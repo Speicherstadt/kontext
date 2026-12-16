@@ -23,6 +23,9 @@ export const FOLD_FROM = 10;
 
 const time = (mail: Pick<EmailSummary, "receivedAt">) => Date.parse(mail.receivedAt);
 
+/** Which mail it is: copies of one mail (oneself in Cc, a list) carry the same Message-ID. */
+const keyOf = (mail: CardMail) => mail.messageId?.[0] ?? mail.id;
+
 /** The mail whose Message-ID the mail names first in In-Reply-To (RFC 5322 §3.6.4). */
 const parentOf = <T extends CardMail>(mail: T, mails: T[]): T | null => {
   const parentId = mail.inReplyTo?.[0];
@@ -30,9 +33,17 @@ const parentOf = <T extends CardMail>(mail: T, mails: T[]): T | null => {
   return mails.find((other) => other !== mail && other.messageId?.includes(parentId)) ?? null;
 };
 
+/** One card per mail: of its copies the one being read, else the one in Sent, else the first. */
+const oneOfEach = <T extends CardMail>(mails: T[], current: T, inSent: (mail: T) => boolean) =>
+  mails.filter((mail) => {
+    const copies = mails.filter((other) => keyOf(other) === keyOf(mail));
+    return (copies.find((copy) => copy === current) ?? copies.find(inSent) ?? copies[0]) === mail;
+  });
+
 /**
  * The cards of a conversation, oldest first. Drafts and what lies in the trash or spam (`hidden`)
- * do not count; the mail being read always does, also when it lies there itself.
+ * do not count; the mail being read always does, also when it lies there itself. A mail with a
+ * copy in Sent counts as sent, also where the card shows another copy.
  */
 export const conversationCards = <T extends CardMail>(
   thread: T[],
@@ -40,11 +51,16 @@ export const conversationCards = <T extends CardMail>(
   hidden: string[],
   sentId: string | undefined,
 ): ConversationCard<T>[] => {
-  const others = thread
-    .filter((mail) => mail.id !== current.id && !mail.keywords.$draft)
-    .filter((mail) => !Object.keys(mail.mailboxIds).some((id) => hidden.includes(id)));
-  const mails = [...others, current].sort((a, b) => time(a) - time(b));
-  const sent = (mail: T) => Boolean(sentId && mail.mailboxIds[sentId]);
+  const counted = [
+    ...thread
+      .filter((mail) => mail.id !== current.id && !mail.keywords.$draft)
+      .filter((mail) => !Object.keys(mail.mailboxIds).some((id) => hidden.includes(id))),
+    current,
+  ];
+  const inSent = (mail: T) => Boolean(sentId && mail.mailboxIds[sentId]);
+  const sentKeys = new Set(counted.filter(inSent).map(keyOf));
+  const sent = (mail: T) => sentKeys.has(keyOf(mail));
+  const mails = oneOfEach(counted, current, inSent).sort((a, b) => time(a) - time(b));
   const latestReceived = mails.findLast((mail) => !sent(mail));
   const latestSent = mails.findLast(sent);
   return mails.map((mail, index) => {

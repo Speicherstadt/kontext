@@ -102,7 +102,7 @@ incoming calls, **even when Kontext is fully closed**.
   mail back (see [Mail](mail.md#schreiben)).
 - **Conversation when reading:** “Cards” (every mail of the conversation, the default) or “Single
   email” (the others as lines above and below it), and for the cards whether the newest or the
-  oldest is on top.
+  oldest is on top; per device.
 - **Swiping in the mail list:** what swiping left and right does on the phone
   (see [On the phone](#am-handy)).
 - **Keyboard shortcuts** are at the bottom of the same page; on the PC `?` shows them everywhere.

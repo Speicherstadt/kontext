@@ -3,7 +3,7 @@
  * shows of one mail: sender, notes, body, attachments; with its own actions and the marks
  * "Zuletzt erhalten", "Zuletzt gesendet" and "Antwort auf …". Closed, one line, loading nothing.
  */
-import { CornerUpLeft } from "lucide-react";
+import { CornerUpLeft, LockKeyhole } from "lucide-react";
 import { useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import type { EmailSummary, Mailbox } from "@/jmap/types";
@@ -11,6 +11,8 @@ import { cn } from "@/lib/cn";
 import { personOf } from "@/lib/conversation";
 import type { ConversationCard } from "@/lib/conversation-cards";
 import { displayName, listDate } from "@/lib/format";
+import { encryptedPreview } from "@/lib/pgp-mail";
+import { useOpenedPreview } from "@/mail-core/opened-mails";
 import { m } from "@/paraglide/messages";
 import { CardActions } from "./card-actions";
 import { listedAttachments, MailContent, MailNotices, SenderLine, useMarkRead } from "./mail-parts";
@@ -59,6 +61,9 @@ const Marks = ({ card }: { card: ConversationCard<EmailSummary> }) => (
 /** Closed: picture, name, marks, the start of the text and the date, as one button. */
 const ClosedCard = ({ card, onToggle }: Pick<CardProps, "card" | "onToggle">) => {
   const name = personOf(displayName(card.mail.from?.[0]));
+  // An encrypted one: its text where it was opened here, else only that it is encrypted.
+  const encrypted = encryptedPreview(card.mail.preview, card.mail["header:Content-Type"]);
+  const opened = useOpenedPreview(card.mail.id);
   return (
     <button
       type="button"
@@ -69,7 +74,12 @@ const ClosedCard = ({ card, onToggle }: Pick<CardProps, "card" | "onToggle">) =>
       <Avatar name={name} size={24} />
       <span className="shrink-0 font-medium">{name}</span>
       <Marks card={card} />
-      <span className="min-w-0 flex-1 truncate text-[13px] text-muted">{card.mail.preview}</span>
+      {encrypted ? (
+        <LockKeyhole size={12} className="shrink-0 text-accent" aria-label={m.pgp_encrypted()} />
+      ) : null}
+      <span className="min-w-0 flex-1 truncate text-[13px] text-muted">
+        {encrypted ? (opened ?? m.pgp_encrypted()) : card.mail.preview}
+      </span>
       <span className="shrink-0 font-mono text-[12px] text-muted">
         {listDate(card.mail.receivedAt, new Date())}
       </span>
