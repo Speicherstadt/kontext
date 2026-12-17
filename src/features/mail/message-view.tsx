@@ -43,9 +43,9 @@ const MailHeader = (props: View & DetailsToggle) => {
   );
 };
 
-/** One mail with the conversation as lines above and below it, and the answer under it. */
+/** Eine Mail mit der Unterhaltung als Zeilen darüber und darunter, und die Antwort darunter. */
 const SingleMail = ({ accountId, mailbox, email }: View) => {
-  // Open for one mail; the next mail starts folded again.
+  // Offen für eine Mail; die nächste beginnt wieder zugeklappt.
   const [detailsFor, setDetailsFor] = useState<string | null>(null);
   const showDetails = detailsFor === email.id;
   const toggleDetails = () => setDetailsFor(showDetails ? null : email.id);
@@ -92,7 +92,7 @@ export const MessageView = ({ accountId, mailbox, emailId }: Props) => {
           Safe Area), nicht darunter (WCAG 2.2, SC 2.4.11).
         */}
         <article className="min-h-0 min-w-0 flex-1 scroll-pb-[calc(48px+env(safe-area-inset-bottom))] overflow-y-auto">
-          {/* A new conversation starts at the top, with its own cards opened and closed. */}
+          {/* Eine neue Unterhaltung beginnt oben, mit eigenen offenen und zugeklappten Karten. */}
           {cards ? <ConversationView key={email.threadId} {...view} /> : <SingleMail {...view} />}
         </article>
         {/* Only mounted when there is room (2xl), so smaller screens load nothing for it. */}

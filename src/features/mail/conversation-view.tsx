@@ -1,8 +1,8 @@
 /**
- * The conversation in the reading pane as cards (settings: "Unterhaltung beim Lesen"): every mail of
- * it, open, the newest on top unless one chose otherwise; in a long one the older ones in the middle
- * fold away. Its head stays at the top while scrolling, with the subject and the answer to the newest
- * mail, so one can answer from anywhere in it; on a phone that answer stands at the bottom.
+ * Die Unterhaltung im Lesebereich als Karten (Einstellung „Unterhaltung beim Lesen“): jede Mail
+ * offen, die neueste oben, wenn nicht anders gewählt; in einer langen falten die älteren in der
+ * Mitte weg. Der Kopf bleibt beim Scrollen oben, mit Betreff und der Antwort an die neueste Mail, damit
+ * man von überall antworten kann; am Handy steht diese Antwort unten.
  */
 import { useEffect, useState } from "react";
 import type { EmailSummary, Mailbox } from "@/jmap/types";
@@ -20,7 +20,7 @@ import { useConversationCards } from "./use-conversation-cards";
 
 type Props = { accountId: string; mailbox: Mailbox; email: Detail };
 
-/** The answer to the newest mail; its Detail tells where the answer goes (reply-buttons.tsx). */
+/** Die Antwort an die neueste Mail; ihr Detail sagt, wohin sie geht (reply-buttons.tsx). */
 const NewestReply = ({ accountId, id }: { accountId: string; id: string }) => {
   const { data: newest } = useEmail(accountId, id);
   return newest ? <ReplyButtons accountId={accountId} email={newest} /> : null;
@@ -56,7 +56,7 @@ const Head = ({
   );
 };
 
-/** Which cards are closed by hand and whether the folded ones are shown; and going to a card. */
+/** Welche Karten von Hand zu sind, ob die gefalteten offen sind, und der Sprung zu einer Karte. */
 const useCardState = (email: Detail, ids: string[]) => {
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
   const [unfolded, setUnfolded] = useState(false);
@@ -67,7 +67,7 @@ const useCardState = (email: Detail, ids: string[]) => {
       if (!next.delete(id)) next.add(id);
       return next;
     });
-  // Open it, unfold the rest, then scroll to it once it is drawn.
+  // Öffnen, den Rest aufklappen, dann hinscrollen, sobald sie gezeichnet ist.
   const jump = (id: string) => {
     setUnfolded(true);
     setClosed((before) => new Set([...before].filter((other) => other !== id)));
@@ -96,7 +96,7 @@ export const ConversationView = ({ accountId, mailbox, email }: Props) => {
     useConversationOrder() === "newest",
   );
   const first = rows[0]?.kind === "card" ? rows[0].card.mail.id : undefined;
-  // The mail chosen in the list, when it is not the first card: there, once the thread is in.
+  // Zur in der Liste gewählten Mail, wenn sie nicht die erste Karte ist, sobald der Thread da ist.
   const loaded = cards.length > 1;
   useEffect(() => {
     if (loaded && first !== email.id) {
@@ -111,7 +111,7 @@ export const ConversationView = ({ accountId, mailbox, email }: Props) => {
     >
       <Head accountId={accountId} email={email} cards={cards} />
       <MailMeta accountId={accountId} email={email} />
-      {/* The mails as a list: the cards are its items, folded ones a row between them. */}
+      {/* Die Mails als Liste: die Karten sind ihre Einträge, gefaltete eine Zeile dazwischen. */}
       <ol className="flex flex-col gap-3">
         {rows.map((row) =>
           row.kind === "folded" ? (
@@ -132,7 +132,7 @@ export const ConversationView = ({ accountId, mailbox, email }: Props) => {
           ),
         )}
       </ol>
-      {/* On a phone the answer stays at the bottom, where the thumb is. */}
+      {/* Am Handy bleibt die Antwort unten, wo der Daumen ist. */}
       <div className="sticky bottom-0 -mx-1 border-t border-border bg-bg px-1 py-2 md:hidden">
         <NewestReply accountId={accountId} id={newest} />
       </div>

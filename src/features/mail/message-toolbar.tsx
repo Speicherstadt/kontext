@@ -225,7 +225,7 @@ export const Toolbar = ({ accountId, mailbox, email }: Props) => {
         asChild
         variant="outline"
         size="sm"
-        // As cards, the conversation's head answers its newest mail (conversation-view.tsx).
+        // Als Karten antwortet der Kopf auf die neueste Mail (conversation-view.tsx).
         className={cn("hidden shrink-0", !cards && "sm:inline-flex")}
         title={m.mail_reply()}
         shortcut="reply"

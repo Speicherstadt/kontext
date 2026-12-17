@@ -52,7 +52,7 @@ export type EmailSummary = {
   snippet?: { subject: string | null; preview: string | null };
   /** Shared metadata by namespace (draft-ietf-jmap-metadata); Kontext's: lib/assignment.ts. */
   metadata?: Record<string, Record<string, unknown>>;
-  /** In a conversation's mails: which mail answers which (lib/conversation-cards.ts). */
+  /** In den Mails einer Unterhaltung: welche Mail auf welche antwortet (lib/conversation-cards.ts). */
   messageId?: string[] | null;
   inReplyTo?: string[] | null;
 };

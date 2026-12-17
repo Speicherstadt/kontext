@@ -39,7 +39,7 @@ test.describe("Unterhaltungen", () => {
       inReplyTo: first,
     });
 
-    // Anna sees in the list who answered, and the conversation in the mail, as one mail.
+    // Anna sieht in der Liste, wer geantwortet hat, und die Unterhaltung als eine Mail.
     const anna = await (await browser.newContext()).newPage();
     await anna.addInitScript(() =>
       window.localStorage.setItem("kontext.mail.conversation", "single"),
@@ -127,7 +127,7 @@ test.describe("Unterhaltungen", () => {
       messageId: first,
     });
 
-    // Jonas answers as info@ (one mail alone, as it came).
+    // Jonas antwortet als info@ (eine Mail allein, wie sie kam).
     await login(page);
     await openMailbox(page, "info");
     const list = page.getByRole("list", { name: "Posteingang" });
@@ -140,7 +140,7 @@ test.describe("Unterhaltungen", () => {
     await page.getByRole("button", { name: "Senden", exact: true }).click();
     await expect(page.getByRole("status").filter({ hasText: "Mail gesendet" })).toBeVisible();
 
-    // Tom answers his own first mail, not Jonas' answer.
+    // Tom antwortet auf seine eigene erste Mail, nicht auf die Antwort von Jonas.
     await deliverMail({
       ...customer,
       subject: `Re: ${subject}`,
@@ -152,13 +152,13 @@ test.describe("Unterhaltungen", () => {
     const conversation = page.getByRole("region", { name: "Unterhaltung" });
     await expect(conversation).toContainText("3 Nachrichten · Tom Berger, Jonas Weber");
 
-    // Newest on top: Tom's answer, last received, answering his own first mail.
+    // Neueste oben: Toms Antwort, zuletzt erhalten, auf seine eigene erste Mail.
     await expect(cards.nth(0)).toContainText("Zuletzt erhalten");
     await expect(cards.nth(0)).toContainText("Antwort auf Tom Berger");
     await expect(cards.nth(1)).toContainText("Zuletzt gesendet");
     await expect(cards.nth(2)).not.toContainText("Zuletzt");
 
-    // "Antwort auf …" leads to the first mail; a card closes to one line and opens again.
+    // „Antwort auf …“ führt zur ersten Mail; eine Karte klappt zu einer Zeile zu und wieder auf.
     await cards
       .nth(0)
       .getByRole("button", { name: /Antwort auf Tom Berger/ })
@@ -171,12 +171,12 @@ test.describe("Unterhaltungen", () => {
     await cards.nth(1).getByRole("button", { expanded: false }).click();
     await expect(cards.nth(1).getByRole("button", { name: "Einklappen" })).toBeVisible();
 
-    // The head answers the newest mail, from anywhere in the conversation.
+    // Der Kopf antwortet auf die neueste Mail, von überall in der Unterhaltung.
     await page.getByRole("link", { name: /Antworten an Tom/ }).click();
     await expect(page.getByLabel("Betreff")).toHaveValue(`Re: ${subject}`);
     await page.getByRole("button", { name: "Verwerfen" }).click();
 
-    // Archive takes the whole conversation out of the inbox.
+    // Archivieren nimmt die ganze Unterhaltung aus dem Posteingang.
     await list.getByText(`Re: ${subject}`).click();
     await page.getByRole("button", { name: "Archivieren" }).click();
     await expect(list.getByText(subject)).toHaveCount(0);
@@ -204,7 +204,7 @@ test.describe("Unterhaltungen", () => {
     await page.getByRole("list", { name: "Posteingang" }).getByText(`Re: ${subject}`).click();
     const cards = page.locator("main li[id^='mail-card-']");
     await expect(cards).toHaveCount(2);
-    // The text is in the card's frame (mail-body.tsx).
+    // Der Text steht im Frame der Karte (mail-body.tsx).
     await expect(cards.nth(0).frameLocator("iframe").getByText("Erste Frage.")).toBeVisible();
     await expect(cards.nth(1)).toContainText("Zuletzt erhalten");
   });
@@ -212,7 +212,7 @@ test.describe("Unterhaltungen", () => {
   test("antwortet auf dem Handy aus der Leiste unten @phone", async ({ page }) => {
     const subject = unique("Rückruf Heizungstausch");
     const first = `${crypto.randomUUID()}@kunde.test`;
-    // To Jonas himself: on the phone his inbox is the first screen.
+    // An Jonas selbst: am Handy ist sein Posteingang der erste Bildschirm.
     const customer = { from: "ben@kunde.test", fromName: "Ben Kurz", to: address("jonas") };
     await deliverMail({ ...customer, subject, body: "Bitte um Rückruf.", messageId: first });
     await deliverMail({

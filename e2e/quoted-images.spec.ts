@@ -98,7 +98,7 @@ const startFrom = async (page: Page, subject: string, button: RegExp) => {
   await login(page);
   await page.getByRole("list", { name: "Posteingang" }).getByText(subject).click();
   await expect(page.getByRole("heading", { name: subject })).toBeVisible();
-  // As cards, the head and the card both offer it, for the same mail.
+  // Als Karten bieten Kopf und Karte es an, für dieselbe Mail.
   await page.getByRole("link", { name: button }).first().click();
   // The quoted picture by its Content-ID: on phones ProseMirror adds `img.ProseMirror-separator`.
   const picture = page

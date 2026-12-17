@@ -48,8 +48,8 @@ const useRun = (): Run => {
 };
 
 /**
- * Grouped as conversations, or read as cards: what one does to the line or the conversation, one
- * does to all of it in this folder.
+ * Gruppiert als Unterhaltungen oder als Karten gelesen: was man mit der Zeile oder der
+ * Unterhaltung tut, gilt für alle ihre Mails in diesem Ordner.
  */
 const useTargets = (accountId: string, mailbox: Mailbox, email: EmailDetail) => {
   const cards = useConversationLayout() === "cards";
@@ -168,7 +168,7 @@ export const useMoreActions = (
   const report = useReportPhishing(accountId, email, mailbox.id);
   const reportPhishing =
     report && mail.toggleSpam && !mail.inJunk ? () => void mail.run(report, true) : undefined;
-  // As cards, like the conversation's head: an answer goes to its newest mail.
+  // Als Karten wie im Kopf der Unterhaltung: eine Antwort geht an ihre neueste Mail.
   const target = useAnswerTarget(accountId, mailbox, email);
   const compose = (mode: ComposeMode) =>
     void navigate({ to: ".", search: (prev) => ({ ...prev, email: target, compose: mode }) });

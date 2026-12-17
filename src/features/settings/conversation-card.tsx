@@ -1,4 +1,4 @@
-/** Per device: the conversation in the reading pane as cards or as one mail, and the cards' order. */
+/** Je Gerät: die Unterhaltung im Lesebereich als Karten oder als eine Mail, und die Reihenfolge. */
 import { useId } from "react";
 import { SettingsCard } from "@/components/settings-card";
 import { Select } from "@/components/ui/select";
