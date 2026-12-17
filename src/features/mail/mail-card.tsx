@@ -4,14 +4,14 @@
  * Markierungen „Zuletzt erhalten“, „Zuletzt gesendet“ und „Antwort auf …“. Zu eine Zeile, die
  * nichts lädt.
  */
-import { CornerUpLeft, LockKeyhole } from "lucide-react";
+import { ChevronDown, CornerUpLeft, LockKeyhole } from "lucide-react";
 import { useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import type { EmailSummary, Mailbox } from "@/jmap/types";
 import { cn } from "@/lib/cn";
 import { personOf } from "@/lib/conversation";
 import type { ConversationCard } from "@/lib/conversation-cards";
-import { displayName, listDate } from "@/lib/format";
+import { dayDate, displayName, listDate } from "@/lib/format";
 import { encryptedPreview } from "@/lib/pgp-mail";
 import { useOpenedPreview } from "@/mail-core/opened-mails";
 import { m } from "@/paraglide/messages";
@@ -86,11 +86,13 @@ const ClosedCard = ({ card, onToggle }: Pick<CardProps, "card" | "onToggle">) =>
       <span className="shrink-0 font-mono text-[12px] text-muted">
         {listDate(card.mail.receivedAt, new Date())}
       </span>
+      {/* Zeigt, dass die Zeile aufgeht. */}
+      <ChevronDown size={14} aria-hidden="true" className="shrink-0 text-muted" />
     </button>
   );
 };
 
-/** „Antwort auf Jonas Weber, 04.12. – nicht auf die Mail davor“, führt zu jener Karte. */
+/** „Antwort auf eine frühere Mail: Jonas Weber, Fr., 04.12.“, führt zu jener Karte. */
 const AnswersLine = ({
   answers,
   onJump,
@@ -106,7 +108,7 @@ const AnswersLine = ({
     <CornerUpLeft size={12} aria-hidden="true" className="shrink-0" />
     {m.mail_card_answers({
       name: personOf(displayName(answers.from?.[0])),
-      date: listDate(answers.receivedAt, new Date()),
+      date: dayDate(answers.receivedAt),
     })}
   </button>
 );

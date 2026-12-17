@@ -27,6 +27,14 @@ const mail = (
 
 const ids = (cards: { mail: CardMail }[]) => cards.map((card) => card.mail.id);
 
+describe("conversationCards: nur eine Mail", () => {
+  it("markiert nichts als zuletzt erhalten oder gesendet, das sagte dort nichts", () => {
+    const only = mail("a", 3, { inbox: true });
+    const [card] = conversationCards([only], only, [], "sent");
+    expect(card).toMatchObject({ latestReceived: false, latestSent: false });
+  });
+});
+
 describe("conversationCards", () => {
   // Markus fragt (a), Jonas antwortet (b), Markus fragt nach (c), Jonas antwortet (d), und Markus
   // antwortet am Ende auf b statt auf d (e). Dazu ein Entwurf und eine Mail im Papierkorb.

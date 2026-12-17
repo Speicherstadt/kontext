@@ -16,6 +16,9 @@ import type { ComposeMode } from "./message-more-menu";
 import { useCloseMail } from "./message-toolbar-actions";
 import { useOfferUndo } from "./undo";
 
+/** Am Handy 44 px zum Tippen (DESIGN.md, `iconLg`), daneben 32 px wie die übrigen Kartenknöpfe. */
+const TAP = { size: "iconLg", className: "sm:size-8" } as const;
+
 const ComposeLink = ({
   id,
   mode,
@@ -33,11 +36,12 @@ const ComposeLink = ({
   <Button
     asChild
     variant="ghost"
-    size="iconSm"
+    // Die nur breit sichtbaren brauchen keine Handy-Größe.
+    size={wideOnly ? "iconSm" : TAP.size}
     title={label}
-    className={wideOnly ? "hidden sm:inline-flex" : undefined}
+    className={wideOnly ? "hidden sm:inline-flex" : TAP.className}
   >
-    <Link to="." search={(prev) => ({ ...prev, email: id, compose: mode })} aria-label={label}>
+    <Link to="." search={(prev) => ({ ...prev, source: id, compose: mode })} aria-label={label}>
       {icon}
     </Link>
   </Button>
@@ -64,7 +68,7 @@ const CardMenu = ({ accountId, mailbox, mail, copies, selected, onCollapse }: Me
   const navigate = useNavigate();
   const { canRemove, canMarkSeen } = mailboxRights(mailbox);
   const compose = (mode: ComposeMode) =>
-    void navigate({ to: ".", search: (prev) => ({ ...prev, email: mail.id, compose: mode }) });
+    void navigate({ to: ".", search: (prev) => ({ ...prev, source: mail.id, compose: mode }) });
   const remove = async () => {
     // Die gelesene Mail geht weg: zurück zur Liste, wie in der Werkzeugleiste.
     if (selected) await close();
@@ -83,7 +87,8 @@ const CardMenu = ({ accountId, mailbox, mail, copies, selected, onCollapse }: Me
       <MenuTrigger asChild>
         <Button
           variant="ghost"
-          size="iconSm"
+          size={TAP.size}
+          className={TAP.className}
           aria-label={m.mail_card_more()}
           title={m.mail_card_more()}
         >

@@ -1714,12 +1714,15 @@ Drafts, trash and spam do not count; the mail being read always does.
   - An open card loads its mail like the reading pane does for one mail and marks it read; a closed
     one is a single line and loads nothing.
   - “Last sent” is the newest mail with a copy in the Sent folder, “Last received” the newest
-    without one.
+    without one; both only from two mails on.
   - “In reply to …” appears when the first `In-Reply-To` (RFC 5322 §3.6.4) names a mail of the
     conversation other than the one right before it; for that the thread is fetched with
     `messageId` and `inReplyTo` (RFC 8621 §4.1.3).
   - The head answers the newest mail through `reply-buttons.tsx`, so where the answer goes follows
     `src/lib/reply-target.ts`; the keys `r`, `a` and `f` and the toolbar's “More” do the same.
+    An answer from a card or the head names its mail in the search parameter `source`
+    (`composeSource` in `src/features/mail/search-params.ts`), so `email`, the mail chosen in the
+    list, stays.
     Archive, delete, move, spam, unread and snooze in the toolbar apply to the whole conversation in
     the folder, as when the list is grouped; the other actions (flag, assign, category, print and
     the rest of “More”) to the mail chosen in the list. The toolbar's own “Reply” is hidden.

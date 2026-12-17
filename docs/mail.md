@@ -179,9 +179,10 @@ IMAP and SMTP.
   the Community Edition the entry does not exist.
 
 - **Conversations while reading:** every mail of the conversation as a card, the newest on top,
-  quotes collapsed; opening a conversation marks the mails on its open cards read. “Last received”
-  and “Last sent” mark the newest mail in each direction, and a mail that answers an older one than
-  the mail before it says so (“In reply to Jonas Weber, 04.12. – not to the email before”). The head
+  quotes collapsed; opening a conversation marks the mails on its open cards read. From two mails
+  on, “Last received” and “Last sent” mark the newest mail in each direction, and a mail that
+  answers an older one than the mail before it says so (“In reply to an earlier email: Jonas Weber,
+  Fri 04/12”). Answering from a card or the head leaves the mail chosen in the list. The head
   with the subject and “Reply to …” for the newest mail stays at the top while you scroll (on the
   phone “Reply to …” sits at the bottom); the keys `r`, `a` and `f` answer or forward it too. Each
   card has its own Reply, Reply all, Forward, the … menu and Collapse (on the phone Reply all,

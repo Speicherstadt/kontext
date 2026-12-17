@@ -1616,7 +1616,7 @@
   "mail_thread_count": "{count} Mails in dieser Unterhaltung",
   "mail_card_latest_received": "Zuletzt erhalten",
   "mail_card_latest_sent": "Zuletzt gesendet",
-  "mail_card_answers": "Antwort auf {name}, {date} – nicht auf die Mail davor",
+  "mail_card_answers": "Antwort auf eine frühere Mail: {name}, {date}",
   "mail_card_folded": "{count} weitere Nachrichten",
   "mail_card_folded_one": "1 weitere Nachricht",
   "mail_card_collapse": "Einklappen",

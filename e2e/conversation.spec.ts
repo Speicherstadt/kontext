@@ -176,9 +176,7 @@ test.describe("Unterhaltungen", () => {
     await page.getByRole("link", { name: /Antworten an Tom/ }).click();
     await expect(page.getByLabel("Betreff")).toHaveValue(`Re: ${subject}`);
     await page.getByRole("button", { name: "Verwerfen" }).click();
-    await expect(list.locator("a[aria-current]")).toContainText(
-      "Was kostet die Fußbodenheizung?",
-    );
+    await expect(list.locator("a[aria-current]")).toContainText("Was kostet die Fußbodenheizung?");
 
     // Archivieren nimmt die ganze Unterhaltung aus dem Posteingang.
     await page.getByRole("button", { name: "Archivieren" }).click();

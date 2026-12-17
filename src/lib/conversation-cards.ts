@@ -71,8 +71,9 @@ export const conversationCards = <T extends CardMail>(
     return {
       mail,
       copies: counted.filter((other) => other !== mail && keyOf(other) === keyOf(mail)),
-      latestReceived: mail === latestReceived,
-      latestSent: mail === latestSent,
+      // Bei nur einer Mail sagt die Markierung nichts.
+      latestReceived: mails.length > 1 && mail === latestReceived,
+      latestSent: mails.length > 1 && mail === latestSent,
       answers: parent && parent !== mails[index - 1] ? parent : null,
     };
   });
