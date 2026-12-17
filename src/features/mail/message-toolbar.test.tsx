@@ -87,7 +87,7 @@ describe("Werkzeugleiste als Karten: Taste r", () => {
     const { search } = stub.navigate.mock.calls[0]![0] as {
       search: (prev: Record<string, unknown>) => Record<string, unknown>;
     };
-    expect(search({ email: "m1" })).toMatchObject({ email: "m3", compose: "reply" });
+    expect(search({ email: "m1" })).toEqual({ email: "m1", source: "m3", compose: "reply" });
   });
 });
 
@@ -107,6 +107,6 @@ describe("Werkzeugleiste als einzelne Mail: Taste r", () => {
     const { search } = stub.navigate.mock.calls[0]![0] as {
       search: (prev: Record<string, unknown>) => Record<string, unknown>;
     };
-    expect(search({ email: "m1" })).toMatchObject({ email: "m1", compose: "reply" });
+    expect(search({ email: "m1" })).toEqual({ email: "m1", source: "m1", compose: "reply" });
   });
 });

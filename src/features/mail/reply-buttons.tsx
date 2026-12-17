@@ -69,7 +69,7 @@ export const QuickReply = ({ accountId, email }: { accountId: string; email: Ema
       title={m.mail_reply()}
       shortcut="reply"
     >
-      <Link to="." search={(prev) => ({ ...prev, email: email.id, compose: "reply" })}>
+      <Link to="." search={(prev) => ({ ...prev, source: email.id, compose: "reply" })}>
         <QuickReplyLabel target={target} />
       </Link>
     </Button>
@@ -87,7 +87,7 @@ export const ReplyButtons = ({ accountId, email }: { accountId: string; email: E
       title={m.mail_reply_all()}
       shortcut="replyAll"
     >
-      <Link to="." search={(prev) => ({ ...prev, email: email.id, compose: "replyAll" })}>
+      <Link to="." search={(prev) => ({ ...prev, source: email.id, compose: "replyAll" })}>
         {m.mail_reply_all()}
       </Link>
     </Button>
@@ -98,7 +98,7 @@ export const ReplyButtons = ({ accountId, email }: { accountId: string; email: E
       title={m.mail_forward()}
       shortcut="forward"
     >
-      <Link to="." search={(prev) => ({ ...prev, email: email.id, compose: "forward" })}>
+      <Link to="." search={(prev) => ({ ...prev, source: email.id, compose: "forward" })}>
         {m.mail_forward()}
       </Link>
     </Button>

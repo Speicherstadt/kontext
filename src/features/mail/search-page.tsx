@@ -6,7 +6,7 @@
 
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useMemo } from "react";
-import type { MailSearch } from "@/features/mail/search-params";
+import { composeSource, type MailSearch } from "@/features/mail/search-params";
 import { foundInAttachment } from "@/lib/attachment-hit";
 import { cn } from "@/lib/cn";
 import { dateKey } from "@/lib/jscalendar";
@@ -96,10 +96,10 @@ export const SearchPage = ({ search }: { search: MailSearch }) => {
       main={
         search.compose && composeAccount ? (
           <Composer
-            key={`${search.compose}-${search.email ?? search.emails ?? ""}`}
+            key={`${search.compose}-${composeSource(search) ?? search.emails ?? ""}`}
             accountId={composeAccount}
             mode={search.compose}
-            sourceEmailId={search.compose === "new" ? undefined : search.email}
+            sourceEmailId={composeSource(search)}
             forwardIds={search.emails?.split(",")}
             prefill={{ to: search.to }}
           />

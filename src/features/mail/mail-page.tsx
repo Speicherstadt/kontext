@@ -7,7 +7,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { TabBar } from "@/components/shell/tab-bar-slot";
 import { ListPlaceholder } from "@/components/ui/placeholder";
-import type { MailSearch } from "@/features/mail/search-params";
+import { composeSource, type MailSearch } from "@/features/mail/search-params";
 import type { Mailbox } from "@/jmap/types";
 import { shareStart } from "@/lib/mailto";
 import { takeShared } from "@/pwa/share-cache";
@@ -107,10 +107,10 @@ const FolderPage = ({ accountId, mailboxParam, search }: Props) => {
           />
         ) : mailbox && search.compose && !waiting ? (
           <Composer
-            key={`${search.compose}-${search.email ?? search.emails ?? ""}-${search.shared ?? ""}`}
+            key={`${search.compose}-${composeSource(search) ?? search.emails ?? ""}-${search.shared ?? ""}`}
             accountId={accountId}
             mode={search.compose}
-            sourceEmailId={search.compose === "new" ? undefined : search.email}
+            sourceEmailId={composeSource(search)}
             forwardIds={search.emails?.split(",")}
             prefill={{
               to: search.to,

@@ -6,7 +6,7 @@
  */
 import { useMemo } from "react";
 import { usePersonalAccountId } from "@/account/queries";
-import type { MailSearch } from "@/features/mail/search-params";
+import { composeSource, type MailSearch } from "@/features/mail/search-params";
 import { type CombinedFolder, combinedSources } from "./combined-folders";
 import { CombinedList } from "./combined-list";
 import { Composer } from "./lazy-composer";
@@ -51,10 +51,10 @@ export const CombinedPage = ({
       main={
         search.compose && composeAccount ? (
           <Composer
-            key={`${search.compose}-${search.email ?? search.emails ?? ""}`}
+            key={`${search.compose}-${composeSource(search) ?? search.emails ?? ""}`}
             accountId={composeAccount}
             mode={search.compose}
-            sourceEmailId={search.compose === "new" ? undefined : search.email}
+            sourceEmailId={composeSource(search)}
             forwardIds={search.emails?.split(",")}
             prefill={{ to: search.to }}
           />

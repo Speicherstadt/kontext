@@ -16,7 +16,13 @@ export const AnswerItems = ({ mail, onDone }: { mail: Picked; onDone: () => void
     onDone();
     void navigate({
       to: ".",
-      search: (prev) => ({ ...prev, email: mail.email.id, account: mail.accountId, compose: mode }),
+      search: (prev) => ({
+        ...prev,
+        email: mail.email.id,
+        account: mail.accountId,
+        compose: mode,
+        source: undefined,
+      }),
     });
   };
   return (

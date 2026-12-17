@@ -230,7 +230,7 @@ export const Toolbar = ({ accountId, mailbox, email }: Props) => {
         title={m.mail_reply()}
         shortcut="reply"
       >
-        <Link to="." search={(prev) => ({ ...prev, compose: "reply" })}>
+        <Link to="." search={(prev) => ({ ...prev, source: undefined, compose: "reply" })}>
           <Reply size={16} /> {m.mail_reply()}
         </Link>
       </Button>

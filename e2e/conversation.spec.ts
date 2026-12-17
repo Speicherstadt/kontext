@@ -154,14 +154,14 @@ test.describe("Unterhaltungen", () => {
 
     // Neueste oben: Toms Antwort, zuletzt erhalten, auf seine eigene erste Mail.
     await expect(cards.nth(0)).toContainText("Zuletzt erhalten");
-    await expect(cards.nth(0)).toContainText("Antwort auf Tom Berger");
+    await expect(cards.nth(0)).toContainText("Antwort auf eine frühere Mail: Tom Berger");
     await expect(cards.nth(1)).toContainText("Zuletzt gesendet");
     await expect(cards.nth(2)).not.toContainText("Zuletzt");
 
     // „Antwort auf …“ führt zur ersten Mail; eine Karte klappt zu einer Zeile zu und wieder auf.
     await cards
       .nth(0)
-      .getByRole("button", { name: /Antwort auf Tom Berger/ })
+      .getByRole("button", { name: /Antwort auf eine frühere Mail: Tom Berger/ })
       .click();
     await expect(cards.nth(2)).toBeInViewport();
     await cards.nth(1).getByRole("button", { name: "Einklappen" }).click();
@@ -171,13 +171,16 @@ test.describe("Unterhaltungen", () => {
     await cards.nth(1).getByRole("button", { expanded: false }).click();
     await expect(cards.nth(1).getByRole("button", { name: "Einklappen" })).toBeVisible();
 
-    // Der Kopf antwortet auf die neueste Mail, von überall in der Unterhaltung.
+    // Der Kopf antwortet auf die neueste Mail, auch wenn eine ältere gewählt ist; die bleibt gewählt.
+    await list.getByText(subject, { exact: true }).click();
     await page.getByRole("link", { name: /Antworten an Tom/ }).click();
     await expect(page.getByLabel("Betreff")).toHaveValue(`Re: ${subject}`);
     await page.getByRole("button", { name: "Verwerfen" }).click();
+    await expect(list.locator("a[aria-current]")).toContainText(
+      "Was kostet die Fußbodenheizung?",
+    );
 
     // Archivieren nimmt die ganze Unterhaltung aus dem Posteingang.
-    await list.getByText(`Re: ${subject}`).click();
     await page.getByRole("button", { name: "Archivieren" }).click();
     await expect(list.getByText(subject)).toHaveCount(0);
   });

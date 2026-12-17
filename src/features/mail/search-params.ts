@@ -14,6 +14,11 @@ export const mailSearchSchema = z.object({
     .enum(["new", "reply", "replyAll", "forward", "forwardEml", "draft"])
     .optional()
     .catch(undefined),
+  /**
+   * Composer: die beantwortete oder weitergeleitete Mail, wenn es nicht die offene ist (eine Karte
+   * der Unterhaltung, ihre neueste); die offene bleibt in der Liste gewählt.
+   */
+  source: z.string().optional().catch(undefined),
   /** "Als Anhang weiterleiten" of several picked mails: their ids, comma-separated. */
   emails: z.string().optional().catch(undefined),
   /** Prefilled recipient for a new mail, e.g. from the contacts or a mailto: link. */
@@ -36,3 +41,14 @@ export const mailSearchSchema = z.object({
 });
 
 export type MailSearch = z.infer<typeof mailSearchSchema>;
+
+const ANSWERS = new Set<MailSearch["compose"]>(["reply", "replyAll", "forward"]);
+
+/**
+ * Die Mail, mit der der Composer arbeitet: beim Antworten und Weiterleiten `source`, wenn gesetzt,
+ * sonst die offene (auch ein Entwurf oder eine .eml); keine für eine neue.
+ */
+export const composeSource = (search: Pick<MailSearch, "compose" | "email" | "source">) => {
+  if (search.compose === "new") return undefined;
+  return ANSWERS.has(search.compose) ? (search.source ?? search.email) : search.email;
+};

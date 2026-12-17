@@ -28,7 +28,10 @@ import { useAnswerTarget } from "./use-conversation-cards";
 export const useCloseMail = () => {
   const navigate = useNavigate();
   return () =>
-    navigate({ to: ".", search: (prev) => ({ ...prev, email: undefined, compose: undefined }) });
+    navigate({
+      to: ".",
+      search: (prev) => ({ ...prev, email: undefined, compose: undefined, source: undefined }),
+    });
 };
 
 type Run = (action: () => Promise<unknown>, leave: boolean) => Promise<void>;
@@ -171,7 +174,7 @@ export const useMoreActions = (
   // Als Karten wie im Kopf der Unterhaltung: eine Antwort geht an ihre neueste Mail.
   const target = useAnswerTarget(accountId, mailbox, email);
   const compose = (mode: ComposeMode) =>
-    void navigate({ to: ".", search: (prev) => ({ ...prev, email: target, compose: mode }) });
+    void navigate({ to: ".", search: (prev) => ({ ...prev, source: target, compose: mode }) });
   const printMail = usePrintMail();
   const { allowRemote } = useRemoteImages(email);
   const print = () => void mail.run(() => printMail(accountId, email, allowRemote), false);

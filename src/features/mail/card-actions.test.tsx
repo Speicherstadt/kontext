@@ -64,11 +64,11 @@ const target = (name: string) =>
   JSON.parse(screen.getByRole("link", { name }).getAttribute("data-search") ?? "{}");
 
 describe("Aktionen einer Karte", () => {
-  it("antworten, allen antworten und leiten die Mail der Karte weiter, nicht die gewählte", () => {
+  it("antworten, allen antworten und leiten die Mail der Karte weiter; die gewählte bleibt", () => {
     renderCard();
-    expect(target("Antworten")).toEqual({ email: "m2", compose: "reply" });
-    expect(target("Allen antworten")).toEqual({ email: "m2", compose: "replyAll" });
-    expect(target("Weiterleiten")).toEqual({ email: "m2", compose: "forward" });
+    expect(target("Antworten")).toEqual({ email: "m1", source: "m2", compose: "reply" });
+    expect(target("Allen antworten")).toEqual({ email: "m1", source: "m2", compose: "replyAll" });
+    expect(target("Weiterleiten")).toEqual({ email: "m1", source: "m2", compose: "forward" });
   });
 
   it("markiert unter „Mehr“ die Mail der Karte mit ihren Kopien ungelesen", () => {
