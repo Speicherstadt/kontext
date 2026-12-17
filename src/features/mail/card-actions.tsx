@@ -1,7 +1,7 @@
 /**
- * The actions on one card of a conversation (mail-card.tsx), for that mail alone: answer it, answer
- * all, forward it, and under "Mehr" mark it unread or delete it. What goes for the whole
- * conversation stands in its head (conversation-view.tsx) and in the toolbar.
+ * Die Aktionen einer Karte (mail-card.tsx), nur für ihre Mail: antworten, allen antworten,
+ * weiterleiten, und unter „Mehr“ als ungelesen markieren oder löschen. Was für die ganze
+ * Unterhaltung gilt, steht in ihrem Kopf (conversation-view.tsx) und in der Werkzeugleiste.
  */
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronUp, Ellipsis, Forward, Reply, ReplyAll } from "lucide-react";
@@ -27,7 +27,7 @@ const ComposeLink = ({
   mode: ComposeMode;
   label: string;
   icon: ReactNode;
-  /** On a phone in the menu instead, so the sender keeps room. */
+  /** Am Handy stattdessen im Menü, damit der Absender Platz behält. */
   wideOnly?: boolean;
 }) => (
   <Button
@@ -44,20 +44,19 @@ const ComposeLink = ({
 );
 
 /**
- * "Mehr": this one mail unread again, or into the trash (with undo); on a phone also answer all and
- * forward, which stand beside it on wider screens.
+ * „Mehr“: diese eine Mail wieder ungelesen oder in den Papierkorb (mit Rückgängig); am Handy auch
+ * „Allen antworten“ und „Weiterleiten“, die auf breiteren Bildschirmen daneben stehen.
  */
-const CardMenu = ({
-  accountId,
-  mailbox,
-  mail,
-  selected,
-}: {
+type MenuProps = {
   accountId: string;
   mailbox: Mailbox;
   mail: EmailSummary;
+  /** Die Kopien der Mail in anderen Ordnern: ungelesen und gelöscht mit ihr. */
+  copies: EmailSummary[];
   selected: boolean;
-}) => {
+};
+
+const CardMenu = ({ accountId, mailbox, mail, copies, selected }: MenuProps) => {
   const actions = useEmailActions(accountId);
   const offerUndo = useOfferUndo();
   const close = useCloseMail();
@@ -66,9 +65,17 @@ const CardMenu = ({
   const compose = (mode: ComposeMode) =>
     void navigate({ to: ".", search: (prev) => ({ ...prev, email: mail.id, compose: mode }) });
   const remove = async () => {
-    // The mail being read goes away: back to the list, as the toolbar does.
+    // Die gelesene Mail geht weg: zurück zur Liste, wie in der Werkzeugleiste.
     if (selected) await close();
-    offerUndo(m.mail_trashed(), [await actions.remove([mail.id], mailbox.id)]);
+    // Jede Kopie aus ihrem Ordner, sonst stünde danach die nächste als Karte da.
+    const each = [
+      { ids: [mail.id], from: mailbox.id },
+      ...copies.map((copy) => ({ ids: [copy.id], from: Object.keys(copy.mailboxIds)[0] ?? "" })),
+    ];
+    offerUndo(
+      m.mail_trashed(),
+      await Promise.all(each.map(({ ids, from }) => actions.remove(ids, from))),
+    );
   };
   return (
     <MenuRoot>
@@ -90,7 +97,11 @@ const CardMenu = ({
           {m.mail_forward()}
         </MenuItem>
         {canMarkSeen ? (
-          <MenuItem onSelect={() => void actions.setSeen([mail.id], false)}>
+          <MenuItem
+            onSelect={() =>
+              void actions.setSeen([mail.id, ...copies.map((copy) => copy.id)], false)
+            }
+          >
             {m.mail_mark_unread()}
           </MenuItem>
         ) : null}
@@ -108,15 +119,10 @@ export const CardActions = ({
   accountId,
   mailbox,
   mail,
+  copies,
   selected,
   onCollapse,
-}: {
-  accountId: string;
-  mailbox: Mailbox;
-  mail: EmailSummary;
-  selected: boolean;
-  onCollapse: () => void;
-}) => (
+}: MenuProps & { onCollapse: () => void }) => (
   <div className="flex shrink-0 items-center gap-0.5">
     <ComposeLink id={mail.id} mode="reply" label={m.mail_reply()} icon={<Reply size={16} />} />
     <ComposeLink
@@ -133,7 +139,13 @@ export const CardActions = ({
       icon={<Forward size={16} />}
       wideOnly
     />
-    <CardMenu accountId={accountId} mailbox={mailbox} mail={mail} selected={selected} />
+    <CardMenu
+      accountId={accountId}
+      mailbox={mailbox}
+      mail={mail}
+      copies={copies}
+      selected={selected}
+    />
     <Button
       variant="ghost"
       size="iconSm"

@@ -1,7 +1,8 @@
 /**
- * A conversation as cards (features/mail/conversation-view.tsx): every mail of the thread in order,
- * which came last from outside and which went out last, which one answers an older mail than the one
- * before it, and what folds away in a long conversation. Pure; the thread is JMAP's (RFC 8621 §3).
+ * Eine Unterhaltung als Karten (features/mail/conversation-view.tsx): jede Mail des Threads der
+ * Reihe nach, welche zuletzt von außen kam und welche zuletzt hinausging, welche auf eine ältere
+ * Mail antwortet als die davor, und was in einer langen Unterhaltung wegfaltet. Rein; der Thread
+ * ist der von JMAP (RFC 8621 §3).
  */
 import type { EmailSummary } from "@/model/jmap";
 import type { ThreadMail } from "./conversation";
@@ -10,30 +11,32 @@ export type CardMail = ThreadMail & Pick<EmailSummary, "messageId" | "inReplyTo"
 
 export type ConversationCard<T extends CardMail> = {
   mail: T;
-  /** The newest mail that did not go out from here (not in the Sent folder). */
+  /** Die neueste Mail, die nicht von hier hinausging (keine Kopie in „Gesendet“). */
   latestReceived: boolean;
-  /** The newest mail in the Sent folder. */
+  /** Die neueste Mail mit Kopie in „Gesendet“. */
   latestSent: boolean;
-  /** The mail it answers (In-Reply-To), when that is not the one right before it. */
+  /** Die Mail, auf die sie antwortet (In-Reply-To), wenn das nicht die direkt davor ist. */
   answers: T | null;
+  /** Die anderen Kopien der Mail (gleiche Message-ID): gelesen und gelöscht mit ihr. */
+  copies: T[];
 };
 
-/** From so many mails on, the older ones in the middle fold away. */
+/** Ab so vielen Mails falten die älteren in der Mitte weg. */
 export const FOLD_FROM = 10;
 
 const time = (mail: Pick<EmailSummary, "receivedAt">) => Date.parse(mail.receivedAt);
 
-/** Which mail it is: copies of one mail (oneself in Cc, a list) carry the same Message-ID. */
+/** Welche Mail es ist: Kopien einer Mail (selbst in Cc, eine Liste) tragen dieselbe Message-ID. */
 const keyOf = (mail: CardMail) => mail.messageId?.[0] ?? mail.id;
 
-/** The mail whose Message-ID the mail names first in In-Reply-To (RFC 5322 §3.6.4). */
+/** Die Mail, deren Message-ID die Mail als erste in In-Reply-To nennt (RFC 5322 §3.6.4). */
 const parentOf = <T extends CardMail>(mail: T, mails: T[]): T | null => {
   const parentId = mail.inReplyTo?.[0];
   if (!parentId) return null;
   return mails.find((other) => other !== mail && other.messageId?.includes(parentId)) ?? null;
 };
 
-/** One card per mail: of its copies the one being read, else the one in Sent, else the first. */
+/** Eine Karte je Mail: von ihren Kopien die gelesene, sonst die in „Gesendet“, sonst die erste. */
 const oneOfEach = <T extends CardMail>(mails: T[], current: T, inSent: (mail: T) => boolean) =>
   mails.filter((mail) => {
     const copies = mails.filter((other) => keyOf(other) === keyOf(mail));
@@ -41,9 +44,9 @@ const oneOfEach = <T extends CardMail>(mails: T[], current: T, inSent: (mail: T)
   });
 
 /**
- * The cards of a conversation, oldest first. Drafts and what lies in the trash or spam (`hidden`)
- * do not count; the mail being read always does, also when it lies there itself. A mail with a
- * copy in Sent counts as sent, also where the card shows another copy.
+ * Die Karten einer Unterhaltung, älteste zuerst. Entwürfe und was im Papierkorb oder Spam liegt
+ * (`hidden`), zählen nicht; die gelesene Mail immer, auch wenn sie selbst dort liegt. Eine Mail mit
+ * Kopie in „Gesendet“ zählt als gesendet, auch wo die Karte eine andere Kopie zeigt.
  */
 export const conversationCards = <T extends CardMail>(
   thread: T[],
@@ -67,6 +70,7 @@ export const conversationCards = <T extends CardMail>(
     const parent = parentOf(mail, mails);
     return {
       mail,
+      copies: counted.filter((other) => other !== mail && keyOf(other) === keyOf(mail)),
       latestReceived: mail === latestReceived,
       latestSent: mail === latestSent,
       answers: parent && parent !== mails[index - 1] ? parent : null,
@@ -75,8 +79,8 @@ export const conversationCards = <T extends CardMail>(
 };
 
 /**
- * What folds away in a long conversation (ids oldest first): all but the first and the three
- * newest, and never one in `keep` (the mail being read, one opened by hand).
+ * Was in einer langen Unterhaltung wegfaltet (IDs, älteste zuerst): alle außer der ersten und den
+ * drei neuesten, und nie eine aus `keep` (die gelesene, eine von Hand geöffnete).
  */
 export const foldedIds = (ids: string[], keep: ReadonlySet<string>): string[] =>
   ids.length < FOLD_FROM ? [] : ids.slice(1, -3).filter((id) => !keep.has(id));
@@ -85,7 +89,7 @@ export type CardRow<T extends CardMail> =
   | { kind: "card"; card: ConversationCard<T> }
   | { kind: "folded"; id: string; count: number };
 
-/** The rows to show, newest first or oldest first; each run of folded mails is one row. */
+/** Die Zeilen, neueste oder älteste zuerst; jeder Lauf gefalteter Mails ist eine Zeile. */
 export const cardRows = <T extends CardMail>(
   cards: ConversationCard<T>[],
   folded: readonly string[],
@@ -95,7 +99,7 @@ export const cardRows = <T extends CardMail>(
   const isFolded = (card: ConversationCard<T>) => folded.includes(card.mail.id);
   return ordered.flatMap((card, index): CardRow<T>[] => {
     if (!isFolded(card)) return [{ kind: "card", card }];
-    // A run of folded mails is one row, at its first.
+    // Ein Lauf gefalteter Mails ist eine Zeile, an seiner ersten.
     if (index > 0 && isFolded(ordered[index - 1]!)) return [];
     const end = ordered.slice(index).findIndex((next) => !isFolded(next));
     return [{ kind: "folded", id: card.mail.id, count: end < 0 ? ordered.length - index : end }];

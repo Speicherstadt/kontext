@@ -1,16 +1,18 @@
 /**
- * How the reading pane shows a conversation (features/mail/conversation-view.tsx): as cards, every
- * mail of it at once (the default), or one mail with the others as lines above and below it; and
- * whether the newest card stands on top. Per device, like the mail list's grouping; storage may be
- * missing.
+ * Wie der Lesebereich eine Unterhaltung zeigt (features/mail/conversation-view.tsx): als Karten,
+ * alle Mails auf einmal (Standard), oder eine Mail mit den anderen als Zeilen darüber und darunter;
+ * und ob die neueste Karte oben steht. Je Gerät wie die Gruppierung der Liste; der Speicher kann
+ * fehlen.
  */
 import { useSyncExternalStore } from "react";
 
 export type ConversationLayout = "cards" | "single";
 export type ConversationOrder = "newest" | "oldest";
 
-/** One choice of a few, kept in the browser; until the page reloads also where storage is refused. */
+/** Eine Wahl unter wenigen, im Browser gespeichert; ohne Speicher der Standard (thread-view.ts). */
 const storedChoice = <T extends string>(key: string, values: readonly T[], fallback: T) => {
+  const listeners = new Set<() => void>();
+  // Ein String ist als Snapshot stabil (useSyncExternalStore vergleicht mit Object.is).
   const read = (): T => {
     try {
       const value = window.localStorage.getItem(key);
@@ -19,14 +21,11 @@ const storedChoice = <T extends string>(key: string, values: readonly T[], fallb
       return fallback;
     }
   };
-  const listeners = new Set<() => void>();
-  const state = { current: typeof window === "undefined" ? fallback : read() };
   const set = (value: T) => {
-    state.current = value;
     try {
       window.localStorage.setItem(key, value);
     } catch {
-      // Private windows may refuse storage; the choice then lasts until the page is reloaded.
+      // Private Fenster verweigern den Speicher; dann bleibt es beim Standard.
     }
     for (const listener of listeners) listener();
   };
@@ -36,7 +35,7 @@ const storedChoice = <T extends string>(key: string, values: readonly T[], fallb
         listeners.add(listener);
         return () => listeners.delete(listener);
       },
-      () => state.current,
+      read,
       () => fallback,
     );
   return { set, use };

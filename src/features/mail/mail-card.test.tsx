@@ -42,7 +42,13 @@ describe("MailCard zugeklappt", () => {
       <MailCard
         accountId="a"
         mailbox={{ id: "inbox", role: "inbox" } as Mailbox}
-        card={{ mail: encrypted, latestReceived: false, latestSent: false, answers: null }}
+        card={{
+          mail: encrypted,
+          latestReceived: false,
+          latestSent: false,
+          answers: null,
+          copies: [],
+        }}
         open={false}
         selected={false}
         onToggle={() => undefined}

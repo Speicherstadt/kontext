@@ -101,6 +101,7 @@ describe("cardRows", () => {
     latestReceived: false,
     latestSent: false,
     answers: null,
+    copies: [],
   }));
 
   it("stellt die neueste nach oben und fasst gefaltete Mails zu einer Zeile zusammen", () => {
@@ -127,8 +128,8 @@ describe("cardRows", () => {
 });
 
 describe("conversationCards: zwei Kopien derselben Mail", () => {
-  // Jonas schreibt b mit sich selbst in Cc: eine Kopie in „Gesendet“ (b1), eine im Posteingang (b2),
-  // beide mit derselben Message-ID. Tom antwortet auf b (c), also auf die Mail direkt davor.
+  // Jonas schreibt b mit sich selbst in Cc: eine Kopie in „Gesendet“ (b1), eine im Posteingang
+  // (b2), beide mit derselben Message-ID. Tom antwortet auf b (c), also auf die Mail direkt davor.
   const thread = [
     mail("a", 3, { inbox: true }),
     mail("b1", 4, { sent: true }, { messageId: ["b@test"], inReplyTo: ["a@test"] }),
@@ -147,6 +148,11 @@ describe("conversationCards: zwei Kopien derselben Mail", () => {
 
   it("zeigt die gelesene Kopie, wenn man sie liest", () => {
     expect(ids(conversationCards(thread, thread[2]!, [], "sent"))).toEqual(["a", "b2", "c"]);
+  });
+
+  it("nennt an der Karte die andere Kopie, damit sie mit ihr gelesen und gelöscht wird", () => {
+    const b = conversationCards(thread, thread[0]!, [], "sent").find((x) => x.mail.id === "b1")!;
+    expect(b.copies.map((copy) => copy.id)).toEqual(["b2"]);
   });
 
   it("zeigt kein „Antwort auf …“, wenn die Mail davor dieselbe Message-ID trägt", () => {

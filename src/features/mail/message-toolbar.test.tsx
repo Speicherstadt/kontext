@@ -8,6 +8,7 @@ const stub = vi.hoisted(() => ({
   none: () => null,
   children: ({ children }: { children?: ReactNode }) => children ?? null,
   thread: [] as unknown[],
+  layout: "cards" as "cards" | "single",
 }));
 
 vi.mock("@tanstack/react-router", () => ({
@@ -21,7 +22,7 @@ vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ show: vi.fn() }) })
 vi.mock("@/components/use-print-key", () => ({ usePrintKey: () => undefined }));
 vi.mock("@/mail-core/actions", () => ({ useEmailActions: () => ({}) }));
 vi.mock("@/mail-core/conversation-settings", () => ({
-  useConversationLayout: () => "cards",
+  useConversationLayout: () => stub.layout,
   useConversationOrder: () => "newest",
 }));
 vi.mock("@/mail-core/external-hint", () => ({ useExternalHint: () => ({ data: undefined }) }));
@@ -55,6 +56,7 @@ import { Toolbar } from "./message-toolbar";
 afterEach(() => {
   cleanup();
   stub.navigate.mockReset();
+  stub.layout = "cards";
 });
 
 const summary = (id: string, day: number) => ({
@@ -86,5 +88,25 @@ describe("Werkzeugleiste als Karten: Taste r", () => {
       search: (prev: Record<string, unknown>) => Record<string, unknown>;
     };
     expect(search({ email: "m1" })).toMatchObject({ email: "m3", compose: "reply" });
+  });
+});
+
+describe("Werkzeugleiste als einzelne Mail: Taste r", () => {
+  it("antwortet auf die gewählte Mail, nicht auf die neueste der Unterhaltung", () => {
+    stub.layout = "single";
+    stub.thread = [summary("m1", 1), summary("m2", 2), summary("m3", 3)];
+    const email = { ...summary("m1", 1), to: [], cc: [] } as unknown as EmailDetail;
+    render(
+      <Toolbar
+        accountId="a"
+        mailbox={{ id: "inbox", role: "inbox", myRights: {} } as unknown as Mailbox}
+        email={email}
+      />,
+    );
+    fireEvent.keyDown(document.body, { key: "r" });
+    const { search } = stub.navigate.mock.calls[0]![0] as {
+      search: (prev: Record<string, unknown>) => Record<string, unknown>;
+    };
+    expect(search({ email: "m1" })).toMatchObject({ email: "m1", compose: "reply" });
   });
 });

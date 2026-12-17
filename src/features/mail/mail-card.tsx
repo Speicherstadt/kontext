@@ -1,7 +1,8 @@
 /**
- * One mail of a conversation as a card (conversation-view.tsx). Open it shows what the reading pane
- * shows of one mail: sender, notes, body, attachments; with its own actions and the marks
- * "Zuletzt erhalten", "Zuletzt gesendet" and "Antwort auf …". Closed, one line, loading nothing.
+ * Eine Mail der Unterhaltung als Karte (conversation-view.tsx). Offen zeigt sie, was der
+ * Lesebereich von einer Mail zeigt: Absender, Hinweise, Text, Anhänge; mit eigenen Aktionen und den
+ * Markierungen „Zuletzt erhalten“, „Zuletzt gesendet“ und „Antwort auf …“. Zu eine Zeile, die
+ * nichts lädt.
  */
 import { CornerUpLeft, LockKeyhole } from "lucide-react";
 import { useState } from "react";
@@ -21,17 +22,17 @@ import { useEmail, useMailboxes } from "./queries";
 
 export type CardProps = {
   accountId: string;
-  /** The folder being read; a card of another one (Sent) acts in its own. */
+  /** Der gelesene Ordner; eine Karte aus einem anderen („Gesendet“) handelt in ihrem. */
   mailbox: Mailbox;
   card: ConversationCard<EmailSummary>;
   open: boolean;
-  /** The mail chosen in the list. */
+  /** Die in der Liste gewählte Mail. */
   selected: boolean;
   onToggle: () => void;
   onJump: (id: string) => void;
 };
 
-/** Where the card's mail lies: the folder being read if it lies there, else the first of its own. */
+/** Wo die Mail der Karte liegt: im gelesenen Ordner, wenn dort, sonst im ersten eigenen. */
 const useCardMailbox = (accountId: string, mailbox: Mailbox, mail: EmailSummary): Mailbox => {
   const { data: mailboxes = [] } = useMailboxes(accountId);
   if (mail.mailboxIds[mailbox.id]) return mailbox;
@@ -58,10 +59,10 @@ const Marks = ({ card }: { card: ConversationCard<EmailSummary> }) => (
   </>
 );
 
-/** Closed: picture, name, marks, the start of the text and the date, as one button. */
+/** Zu: Bild, Name, Markierungen, Anfang des Texts und Datum, als ein Knopf. */
 const ClosedCard = ({ card, onToggle }: Pick<CardProps, "card" | "onToggle">) => {
   const name = personOf(displayName(card.mail.from?.[0]));
-  // An encrypted one: its text where it was opened here, else only that it is encrypted.
+  // Verschlüsselt: ihr Text, wo sie hier schon offen war, sonst nur, dass sie verschlüsselt ist.
   const encrypted = encryptedPreview(card.mail.preview, card.mail["header:Content-Type"]);
   const opened = useOpenedPreview(card.mail.id);
   return (
@@ -87,7 +88,7 @@ const ClosedCard = ({ card, onToggle }: Pick<CardProps, "card" | "onToggle">) =>
   );
 };
 
-/** "Antwort auf Jonas Weber, 04.12. – nicht auf die Mail davor", leading to that card. */
+/** „Antwort auf Jonas Weber, 04.12. – nicht auf die Mail davor“, führt zu jener Karte. */
 const AnswersLine = ({
   answers,
   onJump,
@@ -112,8 +113,8 @@ const OpenCard = ({ accountId, mailbox, card, selected, onToggle, onJump }: Card
   const { data: email } = useEmail(accountId, card.mail.id);
   const cardMailbox = useCardMailbox(accountId, mailbox, card.mail);
   const [showDetails, setShowDetails] = useState(false);
-  // Open, it is read: like opening the mail alone.
-  useMarkRead(accountId, cardMailbox, email);
+  // Offen ist sie gelesen, wie eine allein geöffnete Mail.
+  useMarkRead(accountId, cardMailbox, email, card.copies);
   if (!email) return <p className="m-0 px-4 py-3 text-[14px] text-muted">{m.common_loading()}</p>;
   const view = { accountId, mailbox: cardMailbox, email };
   const attachments = listedAttachments(email);
@@ -130,6 +131,7 @@ const OpenCard = ({ accountId, mailbox, card, selected, onToggle, onJump }: Card
               accountId={accountId}
               mailbox={cardMailbox}
               mail={card.mail}
+              copies={card.copies}
               selected={selected}
               onCollapse={onToggle}
             />
@@ -148,7 +150,7 @@ export const MailCard = (props: CardProps) => (
   <li
     id={cardElementId(props.card.mail.id)}
     aria-current={props.selected ? "true" : undefined}
-    // Below the conversation's head, which stays at the top, when a card is scrolled to.
+    // Beim Hinscrollen unter den Kopf der Unterhaltung, der oben stehen bleibt.
     className={cn(
       "scroll-mt-44 overflow-hidden rounded-xl border bg-bg",
       props.selected ? "border-fg/30" : "border-border",

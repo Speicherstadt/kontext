@@ -1701,21 +1701,28 @@ word also as part of a word. The server gets no search of its own.
 The list stays in the order the mails come in; the conversation is shown where it helps – when
 reading (`src/features/mail/conversation-view.tsx`, `src/lib/conversation-cards.ts`,
 `src/lib/conversation.ts`). The basis is JMAP's threads (RFC 8621 §3): Stalwart keeps every mail in
-a conversation, across all folders of an account – including the replies in the Sent folder. Trash,
-spam and drafts do not count, unless you read in Trash or Spam; the mail being read always counts.
+a conversation, across all folders of an account – including the replies in the Sent folder.
+Drafts, trash and spam do not count; the mail being read always does.
 
 - **When reading, as cards (default):**
+  - Reading in Trash or Spam, the mails there count too.
   - Every mail is a card (`mail-card.tsx`). From ten mails on, all but the first and the three
     newest fold into one row, never the mail chosen in the list.
+  - Copies of one mail in several folders (the same Message-ID, for example oneself in Cc) are one
+    card: the copy being read, else the one in the Sent folder, else the first. Marking read or
+    unread and deleting from the card apply to all copies.
   - An open card loads its mail like the reading pane does for one mail and marks it read; a closed
     one is a single line and loads nothing.
-  - “Last received” is the newest mail not in the Sent folder, “Last sent” the newest in it.
+  - “Last sent” is the newest mail with a copy in the Sent folder, “Last received” the newest
+    without one.
   - “In reply to …” appears when the first `In-Reply-To` (RFC 5322 §3.6.4) names a mail of the
     conversation other than the one right before it; for that the thread is fetched with
     `messageId` and `inReplyTo` (RFC 8621 §4.1.3).
   - The head answers the newest mail through `reply-buttons.tsx`, so where the answer goes follows
-    `src/lib/reply-target.ts`. All toolbar actions but the flag apply to the whole conversation in
-    the folder, as when the list is grouped; the toolbar's own “Reply” is hidden.
+    `src/lib/reply-target.ts`; the keys `r`, `a` and `f` and the toolbar's “More” do the same.
+    Archive, delete, move, spam, unread and snooze in the toolbar apply to the whole conversation in
+    the folder, as when the list is grouped; the other actions (flag, assign, category, print and
+    the rest of “More”) to the mail chosen in the list. The toolbar's own “Reply” is hidden.
 - **As one mail:** “Single email” (Settings → Appearance, per device, like the order of the cards in
   `src/mail-core/conversation-settings.ts`) shows above the mail, collapsed, “3 earlier messages in
   this conversation”, below it the replies that came since. A row leads to that mail; replies from

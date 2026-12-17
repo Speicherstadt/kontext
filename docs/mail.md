@@ -183,10 +183,10 @@ IMAP and SMTP.
   and “Last sent” mark the newest mail in each direction, and a mail that answers an older one than
   the mail before it says so (“In reply to Jonas Weber, 04.12. – not to the email before”). The head
   with the subject and “Reply to …” for the newest mail stays at the top while you scroll (on the
-  phone the answer sits at the bottom); the keys `r`, `a` and `f` answer it too. Each card has its
-  own Reply, Reply all, Forward and the … menu (on the phone Reply all and Forward are in that
-  menu). The order and “Single email” are set per device under [Appearance](app.md#darstellung).
-  The list is grouped like Gmail if you want.
+  phone the answer sits at the bottom); the keys `r`, `a` and `f` answer or forward it too. Each
+  card has its own Reply, Reply all, Forward and the … menu (on the phone Reply all and Forward are
+  in that menu). The order and “Single email” are set per device under
+  [Appearance](app.md#darstellung). The list is grouped like Gmail if you want.
 - **Snooze:** a mail out of the way until tomorrow, Monday or a set time – then it is
   back at the top of the inbox, unread, even with the app closed. Also for several
   selected mails at once (the alarm clock in the bar above the selection), in “All

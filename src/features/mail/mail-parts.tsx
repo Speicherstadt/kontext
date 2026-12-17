@@ -1,14 +1,14 @@
 /**
- * What the reading pane shows of one mail, alone (message-view.tsx) or as a card of its conversation
- * (mail-card.tsx): the sender line, what the team did with it, the notes above the body, the body
- * itself; and marking it read.
+ * Was der Lesebereich von einer Mail zeigt, allein (message-view.tsx) oder als Karte ihrer
+ * Unterhaltung (mail-card.tsx): die Absenderzeile, was das Team damit getan hat, die Hinweise über
+ * dem Text, den Text selbst; und das Markieren als gelesen.
  */
 import { Link } from "@tanstack/react-router";
 import { ChevronDown, ListChecks, Users } from "lucide-react";
 import { type ReactNode, useEffect, useRef } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { displayBody, isUnread } from "@/jmap/mail";
-import type { Mailbox } from "@/jmap/types";
+import type { EmailSummary, Mailbox } from "@/jmap/types";
 import { categoriesOn } from "@/lib/categories";
 import { isStatusPart } from "@/lib/dsn";
 import { displayName, formatAddressList, readingDate } from "@/lib/format";
@@ -52,25 +52,30 @@ import { UnsubscribeButton } from "./unsubscribe";
 
 export type Detail = NonNullable<ReturnType<typeof useEmail>["data"]>;
 
+const NO_COPIES: readonly EmailSummary[] = [];
+
 /** Opening a mail marks it read, once per mail (if the mailbox allows it). */
 export const useMarkRead = (
   accountId: string,
   mailbox: Mailbox,
   email: Detail | null | undefined,
+  copies: readonly EmailSummary[] = NO_COPIES,
 ) => {
   const actions = useEmailActions(accountId);
   const markedFor = useRef<string | null>(null);
   const { canMarkSeen } = mailboxRights(mailbox);
   useEffect(() => {
-    if (canMarkSeen && email && isUnread(email) && markedFor.current !== email.id) {
+    // Mit ihr ihre ungelesenen Kopien in anderen Ordnern (eine Karte zeigt eine davon).
+    const unread = email ? [email, ...copies].filter(isUnread).map((mail) => mail.id) : [];
+    if (canMarkSeen && email && unread.length > 0 && markedFor.current !== email.id) {
       markedFor.current = email.id;
-      void actions.setSeen([email.id], true);
+      void actions.setSeen(unread, true);
       // Read, a mail back from Wiedervorlage takes its place by date again.
       if (email.keywords[RESURFACED]) {
         void actions.setCategory([email.id], RESURFACED, false).catch(() => undefined);
       }
     }
-  }, [canMarkSeen, email, actions]);
+  }, [canMarkSeen, email, copies, actions]);
 };
 
 export type View = { accountId: string; mailbox: Mailbox; email: Detail };
@@ -86,8 +91,8 @@ const OwnAddressBadge = ({ accountId, email }: { accountId: string; email: Detai
 };
 
 /**
- * The sender with picture, the recipients, "Details", and the notes about how it came. A card
- * (mail-card.tsx) adds its marks behind the name and its actions above the date.
+ * Der Absender mit Bild, die Empfänger, „Details“ und die Hinweise, wie sie kam. Eine Karte
+ * (mail-card.tsx) setzt ihre Markierungen hinter den Namen und ihre Aktionen über das Datum.
  */
 export const SenderLine = ({
   accountId,
@@ -122,7 +127,7 @@ export const SenderLine = ({
           {email.cc?.length ? `, Cc: ${formatAddressList(email.cc)}` : ""}
         </span>
         <div className="mt-0.5 flex flex-wrap items-center gap-x-3">
-          {/* Its own place in the row that wraps: beside the recipients it squeezed the sender. */}
+          {/* Eigene Zeile beim Umbruch: neben den Empfängern engte es den Absender ein. */}
           <OwnAddressBadge accountId={accountId} email={email} />
           <button
             type="button"
