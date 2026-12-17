@@ -39,7 +39,7 @@ vi.mock("./queries", () => ({
     ],
   }),
 }));
-vi.mock("./reply-buttons", () => ({ ReplyButtons: stub.none }));
+vi.mock("./reply-buttons", () => ({ QuickReply: stub.none, ReplyButtons: stub.none }));
 
 import { ConversationView } from "./conversation-view";
 

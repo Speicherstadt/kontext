@@ -19,7 +19,7 @@ vi.mock("@tanstack/react-router", () => ({
     search: (prev: Record<string, unknown>) => Record<string, unknown>;
     children?: ReactNode;
   }) => (
-    <a {...rest} href="#" data-search={JSON.stringify(search({ email: "m1" }))}>
+    <a {...rest} href="/mail" data-search={JSON.stringify(search({ email: "m1" }))}>
       {children}
     </a>
   ),

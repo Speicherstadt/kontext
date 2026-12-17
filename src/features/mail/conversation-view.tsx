@@ -15,15 +15,31 @@ import { m } from "@/paraglide/messages";
 import { cardElementId, MailCard } from "./mail-card";
 import { type Detail, MailMeta, SharedMailboxNote } from "./mail-parts";
 import { useEmail } from "./queries";
-import { ReplyButtons } from "./reply-buttons";
+import { QuickReply, ReplyButtons } from "./reply-buttons";
 import { useConversationCards } from "./use-conversation-cards";
 
 type Props = { accountId: string; mailbox: Mailbox; email: Detail };
 
 /** Die Antwort an die neueste Mail; ihr Detail sagt, wohin sie geht (reply-buttons.tsx). */
-const NewestReply = ({ accountId, id }: { accountId: string; id: string }) => {
+const NewestReply = ({
+  accountId,
+  id,
+  only = false,
+}: {
+  accountId: string;
+  id: string;
+  /** Nur „Antworten an …“ (am Handy unten; die anderen stehen im Menü der Karte). */
+  only?: boolean;
+}) => {
   const { data: newest } = useEmail(accountId, id);
-  return newest ? <ReplyButtons accountId={accountId} email={newest} /> : null;
+  if (!newest) return null;
+  return only ? (
+    <div className="flex">
+      <QuickReply accountId={accountId} email={newest} />
+    </div>
+  ) : (
+    <ReplyButtons accountId={accountId} email={newest} />
+  );
 };
 
 const Head = ({
@@ -71,7 +87,12 @@ const useCardState = (email: Detail, ids: string[]) => {
   const jump = (id: string) => {
     setUnfolded(true);
     setClosed((before) => new Set([...before].filter((other) => other !== id)));
-    requestAnimationFrame(() => document.getElementById(cardElementId(id))?.scrollIntoView());
+    // Der Fokus folgt, damit Tastatur und Screenreader dort weitermachen.
+    requestAnimationFrame(() => {
+      const card = document.getElementById(cardElementId(id));
+      card?.scrollIntoView();
+      card?.focus({ preventScroll: true });
+    });
   };
   return { closed, folded, unfold: () => setUnfolded(true), toggle, jump };
 };
@@ -134,7 +155,7 @@ export const ConversationView = ({ accountId, mailbox, email }: Props) => {
       </ol>
       {/* Am Handy bleibt die Antwort unten, wo der Daumen ist. */}
       <div className="sticky bottom-0 -mx-1 border-t border-border bg-bg px-1 py-2 md:hidden">
-        <NewestReply accountId={accountId} id={newest} />
+        <NewestReply accountId={accountId} id={newest} only />
       </div>
     </section>
   );

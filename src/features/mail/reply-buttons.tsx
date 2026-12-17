@@ -52,7 +52,7 @@ const QuickReplyLabel = ({ target }: { target: ReplyTarget }) => {
  * „Antworten an …“ nennt, wohin die Antwort geht (lib/reply-target.ts); bei einer Absender-Warnung
  * die Adresse in Warnfarbe statt des Namens.
  */
-const QuickReply = ({ accountId, email }: { accountId: string; email: EmailDetail }) => {
+export const QuickReply = ({ accountId, email }: { accountId: string; email: EmailDetail }) => {
   const target = replyTarget(email, useOwnAddresses().of(accountId), useSenderWarnings(email));
   const warned = target.kind === "address";
   return (

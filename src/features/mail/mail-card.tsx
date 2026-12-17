@@ -45,7 +45,8 @@ const Mark = ({ tone, children }: { tone: "received" | "sent"; children: string 
   <span
     className={cn(
       "shrink-0 rounded px-1.5 text-[11px] font-medium",
-      tone === "received" ? "bg-accent/10 text-accent-ink" : "bg-ok/10 text-ok",
+      // Grün auf grüner Tönung hält hell keine 4,5:1; „gesendet“ daher neutral.
+      tone === "received" ? "bg-accent/10 text-accent-ink" : "bg-hover text-fg",
     )}
   >
     {children}
@@ -70,7 +71,8 @@ const ClosedCard = ({ card, onToggle }: Pick<CardProps, "card" | "onToggle">) =>
       type="button"
       aria-expanded={false}
       onClick={onToggle}
-      className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left hover:bg-hover"
+      // Der Ring nach innen: die Karte schneidet ab, was über ihren Rand ragt.
+      className="flex w-full items-center gap-2.5 rounded-xl px-4 py-2.5 text-left hover:bg-hover focus-visible:outline-offset-[-2px]"
     >
       <Avatar name={name} size={24} />
       <span className="shrink-0 font-medium">{name}</span>
@@ -149,6 +151,8 @@ const OpenCard = ({ accountId, mailbox, card, selected, onToggle, onJump }: Card
 export const MailCard = (props: CardProps) => (
   <li
     id={cardElementId(props.card.mail.id)}
+    // Ziel des Sprungs von „Antwort auf …“ (conversation-view.tsx).
+    tabIndex={-1}
     aria-current={props.selected ? "true" : undefined}
     // Beim Hinscrollen unter den Kopf der Unterhaltung, der oben stehen bleibt.
     className={cn(

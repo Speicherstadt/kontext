@@ -54,9 +54,10 @@ type MenuProps = {
   /** Die Kopien der Mail in anderen Ordnern: ungelesen und gelöscht mit ihr. */
   copies: EmailSummary[];
   selected: boolean;
+  onCollapse: () => void;
 };
 
-const CardMenu = ({ accountId, mailbox, mail, copies, selected }: MenuProps) => {
+const CardMenu = ({ accountId, mailbox, mail, copies, selected, onCollapse }: MenuProps) => {
   const actions = useEmailActions(accountId);
   const offerUndo = useOfferUndo();
   const close = useCloseMail();
@@ -96,6 +97,9 @@ const CardMenu = ({ accountId, mailbox, mail, copies, selected }: MenuProps) => 
         <MenuItem className="sm:hidden" onSelect={() => compose("forward")}>
           {m.mail_forward()}
         </MenuItem>
+        <MenuItem className="sm:hidden" onSelect={onCollapse}>
+          {m.mail_card_collapse()}
+        </MenuItem>
         {canMarkSeen ? (
           <MenuItem
             onSelect={() =>
@@ -122,7 +126,7 @@ export const CardActions = ({
   copies,
   selected,
   onCollapse,
-}: MenuProps & { onCollapse: () => void }) => (
+}: MenuProps) => (
   <div className="flex shrink-0 items-center gap-0.5">
     <ComposeLink id={mail.id} mode="reply" label={m.mail_reply()} icon={<Reply size={16} />} />
     <ComposeLink
@@ -145,6 +149,7 @@ export const CardActions = ({
       mail={mail}
       copies={copies}
       selected={selected}
+      onCollapse={onCollapse}
     />
     <Button
       variant="ghost"
