@@ -350,6 +350,8 @@ test.describe("Mail", () => {
     await page.getByRole("button", { name: "Weitere Aktionen" }).click();
     await page.getByRole("menuitem", { name: "Verschieben nach …" }).click();
     await page.getByRole("menuitem", { name: folder }).click();
+    // Im selben Postfach nennt der Hinweis nur den Ordner (#554).
+    await expect(page.getByRole("status")).toContainText(`Nach „${folder}“ verschoben`);
     await expect(page.getByRole("list", { name: "Posteingang" }).getByText(subject)).toHaveCount(0);
     await page.getByRole("link", { name: folder }).click();
     await expect(page.getByRole("list", { name: folder }).getByText(subject)).toBeVisible();
