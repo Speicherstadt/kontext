@@ -235,4 +235,19 @@ test.describe("Ordner aller Postfächer in der Seitenleiste", () => {
     await expect(ownHeading(page)).toHaveAttribute("aria-expanded", "false");
     await expect(page.getByRole("link", { name: "Lieferanten", exact: true })).toHaveCount(0);
   });
+
+  test("„Zurück“ im Ordner-Bildschirm führt in die Liste über alle Postfächer zurück @phone", async ({
+    page,
+  }) => {
+    const back = page.getByRole("link", { name: "Zurück", exact: true });
+
+    await page.goto("/mail/all/flagged?folders=true");
+    await back.click();
+    await expect(page).toHaveURL(/\/mail\/all\/flagged$/);
+    await expect(page.getByRole("heading", { level: 1, name: /^Alle Markierten/ })).toBeVisible();
+
+    await page.goto("/mail/all/search?q=Angebot&folders=true");
+    await back.click();
+    await expect(page).toHaveURL(/\/mail\/all\/search\?q=Angebot$/);
+  });
 });
