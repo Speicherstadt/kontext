@@ -249,5 +249,12 @@ test.describe("Ordner aller Postfächer in der Seitenleiste", () => {
     await page.goto("/mail/all/search?q=Angebot&folders=true");
     await back.click();
     await expect(page).toHaveURL(/\/mail\/all\/search\?q=Angebot$/);
+
+    // Aus einem normalen Ordner wie bisher in dessen Liste.
+    const own = await personalAccountId("jonas");
+    await page.goto(`/mail/${own}/inbox?folders=true`);
+    await back.click();
+    await expect(page).toHaveURL(new RegExp(`/mail/${own}/[^/?]+$`));
+    await expect(page.getByRole("heading", { level: 1, name: /^Posteingang/ })).toBeVisible();
   });
 });
