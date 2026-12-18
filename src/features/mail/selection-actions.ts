@@ -38,13 +38,22 @@ const useRunAll = (onClear: () => void) => {
       );
     return results;
   };
-  /** Moves the mails go through, then offers to take back what did move. */
-  const runMoves = async (action: () => Promise<MailMove | undefined>[], text: string) => {
+  /**
+   * Moves the mails go through, then offers to take back what did move. With `always`, a move
+   * that cannot be taken back (into another mailbox) is still said, without "Rückgängig".
+   */
+  const runMoves = async (
+    action: () => Promise<MailMove | undefined>[],
+    text: string,
+    always = false,
+  ) => {
     const results = await run(action, true);
-    offerUndo(
-      text,
-      results.flatMap((result) => (result.status === "fulfilled" ? [result.value] : [])),
+    const moves = results.flatMap((result) =>
+      result.status === "fulfilled" ? [result.value] : [],
     );
+    if (always && results.length && !moves.some(Boolean) && moves.length === results.length)
+      toast.show(text);
+    else offerUndo(text, moves);
   };
   return { run, runMoves };
 };
@@ -144,6 +153,7 @@ export const useSelectionActions = ({ picked, folderId, inJunk, onClear }: Input
           }),
         ],
         movedNotice(accountId!, target.accountId, target.label),
+        true,
       ),
     archiveAndClear: folderId ? () => run(archiveAll, true) : undefined,
   };

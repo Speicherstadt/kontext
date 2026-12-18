@@ -60,6 +60,7 @@ export const useMailActions = (accountId: string, mailbox: Mailbox, email: Email
   const actions = useEmailActions(accountId);
   const offerUndo = useOfferUndo();
   const movedNotice = useMovedNotice();
+  const toast = useToast();
   const run = useRun();
   const { targets, ids } = useTargets(accountId, mailbox, email);
   const flagged = isFlagged(email);
@@ -94,7 +95,10 @@ export const useMailActions = (accountId: string, mailbox: Mailbox, email: Email
     void run(async () => {
       const where = { accountId: target.accountId, mailboxId: target.mailbox.id };
       const move = await actions.moveTo(targets, mailbox.id, where);
-      offerUndo(movedNotice(accountId, target.accountId, target.label), [move]);
+      const text = movedNotice(accountId, target.accountId, target.label);
+      // Into another mailbox (a copy, no way back) the notice comes without "Rückgängig".
+      if (move) offerUndo(text, [move]);
+      else toast.show(text);
     }, true);
   const markSpam = () => actions.markSpam(ids, mailbox.id, true);
   return {
