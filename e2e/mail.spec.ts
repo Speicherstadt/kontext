@@ -469,6 +469,10 @@ test.describe("Gemeinsames Postfach erkennen und verschieben", () => {
     await expect(menu).toContainText("info@weber-haustechnik.test");
     await expect(menu).toContainText("Mein Postfach");
     await menu.getByRole("menuitem", { name: "Steuerberater" }).click();
+    // Aus info@ ins eigene Postfach: Der Hinweis nennt das Ziel, wie beim Ziehen (#554).
+    await expect(page.getByRole("status")).toContainText(
+      `Nach „Steuerberater“ in ${address("jonas")} verschoben`,
+    );
     await expect(page.getByRole("list", { name: "Posteingang" }).getByText(subject)).toHaveCount(0);
 
     // Die eigenen Ordner stehen oben, auch während info@ offen ist.
