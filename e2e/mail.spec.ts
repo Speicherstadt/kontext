@@ -486,7 +486,10 @@ test.describe("Gemeinsames Postfach erkennen und verschieben", () => {
     });
     await expect(row).toContainText("info@");
     await row.dragTo(page.getByRole("link", { name: "Lieferanten" }));
-    await expect(page.getByRole("status")).toHaveText("Nach „Lieferanten“ verschoben");
+    // Aus info@ ins eigene Postfach: Der Hinweis nennt das Ziel (#554).
+    await expect(page.getByRole("status")).toHaveText(
+      `Nach „Lieferanten“ in ${address("jonas")} verschoben`,
+    );
     await expect(row).toHaveCount(0);
 
     await page.getByRole("link", { name: "Lieferanten" }).click();

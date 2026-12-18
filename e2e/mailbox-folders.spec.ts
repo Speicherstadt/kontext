@@ -132,7 +132,7 @@ test.describe("Ordner aller Postfächer in der Seitenleiste", () => {
         .getByRole("list", { name: "Posteingang" })
         .getByRole("link", { name: new RegExp(subject) });
       await row.dragTo(mailboxes(page).getByRole("link", { name: "Erledigt" }));
-      await expect(page.getByRole("status")).toHaveText("Nach „Erledigt“ verschoben");
+      await expect(page.getByRole("status")).toHaveText(`Nach „Erledigt“ in ${INFO} verschoben`);
       await expect(row).toHaveCount(0);
 
       await mailboxes(page).getByRole("link", { name: "Erledigt" }).click();
