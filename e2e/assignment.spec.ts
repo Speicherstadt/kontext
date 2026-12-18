@@ -59,7 +59,10 @@ const assign = async (user: string, mailbox: string, subject: string, assignee: 
 };
 
 /** „Alle mir zugewiesenen“ in der Seitenleiste (nicht der Filter „Mir zugewiesen“ im Ordner). */
-const allAssigned = (page: Page) => page.locator('a[href$="/mail/all/assigned"]');
+// Über Rolle und Namen: Der Zurück-Link fürs Handy zeigt dort auf dieselbe Seite und ist auf dem
+// Desktop nur ausgeblendet (#561).
+const allAssigned = (page: Page) =>
+  page.getByRole("link", { name: /^Alle mir zugewiesenen\s*\d*$/ });
 
 const inbox = (page: Page) => page.getByRole("list", { name: "Posteingang" });
 const filters = (page: Page) => page.getByRole("navigation", { name: "Filter" });
