@@ -11,6 +11,7 @@ import type { EmailSummary } from "@/jmap/types";
 import { useMailActions } from "@/mail-core/actions";
 import { m } from "@/paraglide/messages";
 import { useEmlImport } from "./eml-import";
+import { useMovedNotice } from "./moved-notice";
 import { useOfferUndo } from "./undo";
 
 const TYPE = "application/x-kontext-mail";
@@ -38,6 +39,7 @@ export const useMailDrop = () => {
   const offerUndo = useOfferUndo();
   const importEml = useEmlImport();
   const toast = useToast();
+  const movedNotice = useMovedNotice();
   const navigate = useNavigate();
   const [over, setOver] = useState<string | null>(null);
 
@@ -52,8 +54,9 @@ export const useMailDrop = () => {
     try {
       const move = await moveTo(mail.accountId, [mail.email], mail.from, target);
       // Into another mailbox (a copy, no way back) the notice comes without "Rückgängig".
-      if (move) offerUndo(m.mail_moved({ folder: name }), [move]);
-      else toast.show(m.mail_moved({ folder: name }));
+      const text = movedNotice(mail.accountId, target.accountId, name);
+      if (move) offerUndo(text, [move]);
+      else toast.show(text);
     } catch (error) {
       toast.show(m.common_error({ message: (error as Error).message }), "error");
     }

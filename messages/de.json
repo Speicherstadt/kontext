@@ -77,6 +77,7 @@
   "mail_unflag": "Markierung entfernen",
   "mail_move": "Verschieben nach …",
   "mail_moved": "Nach „{folder}“ verschoben",
+  "mail_moved_to_mailbox": "Nach „{folder}“ in {mailbox} verschoben",
   "mail_archived": "Archiviert",
   "mail_trashed": "In den Papierkorb verschoben",
   "mail_import_eml": "E-Mails importieren (.eml, .mbox)",

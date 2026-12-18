@@ -16,6 +16,7 @@ import { m } from "@/paraglide/messages";
 import { useBlockSender } from "../rules/block-sender";
 import { useThread } from "./conversation";
 import type { ComposeMode } from "./message-more-menu";
+import { useMovedNotice } from "./moved-notice";
 import { usePrintMail } from "./print-mail";
 import { useMailAccounts } from "./queries";
 import { useRemoteImages } from "./remote-images";
@@ -58,6 +59,7 @@ const useTargets = (accountId: string, mailbox: Mailbox, email: EmailDetail) => 
 export const useMailActions = (accountId: string, mailbox: Mailbox, email: EmailDetail) => {
   const actions = useEmailActions(accountId);
   const offerUndo = useOfferUndo();
+  const movedNotice = useMovedNotice();
   const run = useRun();
   const { targets, ids } = useTargets(accountId, mailbox, email);
   const flagged = isFlagged(email);
@@ -92,7 +94,7 @@ export const useMailActions = (accountId: string, mailbox: Mailbox, email: Email
     void run(async () => {
       const where = { accountId: target.accountId, mailboxId: target.mailbox.id };
       const move = await actions.moveTo(targets, mailbox.id, where);
-      offerUndo(m.mail_moved({ folder: target.label }), [move]);
+      offerUndo(movedNotice(accountId, target.accountId, target.label), [move]);
     }, true);
   const markSpam = () => actions.markSpam(ids, mailbox.id, true);
   return {

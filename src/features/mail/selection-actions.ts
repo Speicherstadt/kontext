@@ -17,6 +17,7 @@ import type { MailMove } from "@/lib/undo-move";
 import { useMailActions } from "@/mail-core/actions";
 import { m } from "@/paraglide/messages";
 import type { TaskStart } from "../tasks/task-dialog";
+import { useMovedNotice } from "./moved-notice";
 import { useAllMailboxes, useMailAccounts } from "./queries";
 import { useOfferUndo } from "./undo";
 
@@ -79,6 +80,7 @@ export const useSelectionActions = ({ picked, folderId, inJunk, onClear }: Input
   const actions = useMailActions();
   const accounts = useMailAccounts();
   const mailboxes = useAllMailboxes();
+  const movedNotice = useMovedNotice();
   const { run, runMoves } = useRunAll(onClear);
   const groups = groupsOf(picked, folderId);
   const accountId = singleAccount(picked);
@@ -141,7 +143,7 @@ export const useSelectionActions = ({ picked, folderId, inJunk, onClear }: Input
             mailboxId: target.mailbox.id,
           }),
         ],
-        m.mail_moved({ folder: target.label }),
+        movedNotice(accountId!, target.accountId, target.label),
       ),
     archiveAndClear: folderId ? () => run(archiveAll, true) : undefined,
   };
