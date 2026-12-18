@@ -41,6 +41,43 @@ type Props = {
   query?: string;
 };
 
+const BACK_CLASS =
+  "flex size-9 items-center justify-center rounded-lg text-muted hover:bg-hover md:hidden";
+
+/**
+ * Am Handy: zurück zur Liste, aus der der Ordner-Bildschirm geöffnet wurde. Eine Liste über alle
+ * Postfächer (Sammelordner, Suche) ist dieselbe Seite ohne den Ordner-Bildschirm (#561).
+ */
+const BackLink = ({
+  accountId,
+  mailbox,
+  unified,
+}: {
+  accountId: string;
+  mailbox: Mailbox | undefined;
+  unified: boolean;
+}) =>
+  unified ? (
+    <Link
+      to="."
+      search={(prev) => ({ ...prev, folders: undefined })}
+      aria-label={m.mail_back()}
+      className={BACK_CLASS}
+    >
+      <ChevronLeft size={20} />
+    </Link>
+  ) : (
+    <Link
+      to="/mail/$accountId/$mailboxId"
+      params={{ accountId, mailboxId: mailbox?.id ?? "inbox" }}
+      search={{}}
+      aria-label={m.mail_back()}
+      className={BACK_CLASS}
+    >
+      <ChevronLeft size={20} />
+    </Link>
+  );
+
 export const MailSidebar = ({ accountId, mailbox, view, query }: Props) => {
   const unified = view !== undefined;
   const accounts = useMailAccounts();
@@ -65,15 +102,7 @@ export const MailSidebar = ({ accountId, mailbox, view, query }: Props) => {
   return (
     <div className="flex h-full flex-col gap-5 overflow-y-auto px-3 py-4">
       <div className="flex items-center gap-2">
-        <Link
-          to="/mail/$accountId/$mailboxId"
-          params={{ accountId, mailboxId: mailbox?.id ?? "inbox" }}
-          search={{}}
-          aria-label={m.mail_back()}
-          className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-hover md:hidden"
-        >
-          <ChevronLeft size={20} />
-        </Link>
+        <BackLink accountId={accountId} mailbox={mailbox} unified={unified} />
         <Button
           asChild
           variant="primary"
