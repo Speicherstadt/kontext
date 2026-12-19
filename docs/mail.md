@@ -507,7 +507,7 @@ comes into Kontext every two minutes, from the inbox or, with “Also fetch the 
 Spam or Trash). Waiting for a mail there, such as a confirmation code? The icon with the
 circling arrows at the top of the mail list fetches all of them right away, except one whose
 sign-in failed. It shows in your inbox, in “All inboxes” and in the folder an account fetches
-into; its tooltip names the last fetch and what the provider reported, if anything.
+into; its tooltip names the last fetch and any problem with it.
 Sending happens as this address through the provider's server (so that SPF and DMARC are
 right), replies go out from the address the mail was sent to.
 [More](architecture.md#weitere-postfacher)
