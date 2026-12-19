@@ -60,6 +60,33 @@ describe("CollapsedNotes", () => {
     expect(notes.style.maxHeight).toBe("160px");
   });
 
+  it("unfolds when the focus moves into the frame of notes in HTML (no focusin there)", () => {
+    withHeight(900);
+    render(
+      <CollapsedNotes>
+        <iframe title="Notizen" />
+      </CollapsedNotes>,
+    );
+    screen.getByTitle("Notizen").focus();
+    fireEvent.blur(window);
+    expect(screen.getByRole("button", { name: "Weniger anzeigen" })).toBeTruthy();
+  });
+
+  it("hides no fixed child (the links' status line) under a mask", () => {
+    withHeight(900);
+    render(
+      <CollapsedNotes>
+        <p>Lang</p>
+      </CollapsedNotes>,
+    );
+    for (
+      let element: HTMLElement | null = screen.getByText("Lang");
+      element;
+      element = element.parentElement
+    )
+      expect(element.style.maskImage ?? "").toBe("");
+  });
+
   it("unfolds when the focus moves into the notes, so a focused link is not hidden", () => {
     withHeight(900);
     render(

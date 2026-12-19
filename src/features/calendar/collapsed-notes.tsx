@@ -37,26 +37,38 @@ export const CollapsedNotes = ({ children }: { children: ReactNode }) => {
   const folded = long && !open;
   useEffect(() => {
     const element = content.current;
+    if (!element) return;
     const unfold = () => setOpen(true);
-    element?.addEventListener("focusin", unfold);
-    return () => element?.removeEventListener("focusin", unfold);
+    // Tab into the frame of notes in HTML fires no focusin here, only a blur of the window, after
+    // which the frame is the active element.
+    const unfoldForFrame = () => {
+      if (element.contains(document.activeElement)) unfold();
+    };
+    element.addEventListener("focusin", unfold);
+    window.addEventListener("blur", unfoldForFrame);
+    return () => {
+      element.removeEventListener("focusin", unfold);
+      window.removeEventListener("blur", unfoldForFrame);
+    };
   }, [content]);
   return (
     <div className="flex flex-col items-start gap-1">
       <div
         id={id}
         ref={content}
-        className="w-full overflow-hidden"
-        style={
-          folded
-            ? {
-                maxHeight: FOLDED,
-                maskImage: "linear-gradient(to bottom, black 60%, transparent)",
-              }
-            : undefined
-        }
+        // Clipped only while folded: unfolded or short, the focus ring of a link stays whole.
+        className={folded ? "relative w-full overflow-hidden" : "relative w-full"}
+        style={folded ? { maxHeight: FOLDED } : undefined}
       >
         {children}
+        {folded ? (
+          // A fade of its own, not a mask: a mask would hide the fixed status line of the links too.
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-16"
+            style={{ background: "linear-gradient(to bottom, transparent, var(--bg))" }}
+          />
+        ) : null}
       </div>
       {long ? (
         <button
