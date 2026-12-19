@@ -186,6 +186,10 @@ test.describe("Jetzt abrufen in der Mail-Liste", () => {
     await page.getByRole("link", { name: /Alle Posteingänge/ }).click();
     await expect(page.getByRole("list", { name: "Alle Posteingänge" })).toBeVisible();
     await expect(fetchNow).toBeVisible();
+    // Only the combined inbox: not in the other combined folders.
+    await page.getByRole("link", { name: /Alle Gesendet/ }).click();
+    await expect(page.getByRole("heading", { name: "Alle Gesendet" })).toBeVisible();
+    await expect(fetchNow).toHaveCount(0);
     // Not in a folder no mailbox fetches into, nor in info@'s inbox.
     await page.getByRole("link", { name: "Gesendet", exact: true }).first().click();
     await expect(page.getByRole("heading", { name: "Gesendet" })).toBeVisible();
