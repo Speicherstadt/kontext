@@ -4,10 +4,8 @@
  */
 import { Link, useParams } from "@tanstack/react-router";
 import { measureElement, useVirtualizer, type Virtualizer } from "@tanstack/react-virtual";
-import { Menu, SquarePen } from "lucide-react";
 import { type ReactNode, type RefObject, useEffect, useRef } from "react";
 import { TabBar } from "@/components/shell/tab-bar-slot";
-import { Button } from "@/components/ui/button";
 import { Loading, PlaceholderRows } from "@/components/ui/placeholder";
 import type { MailSearch } from "@/features/mail/search-params";
 import { DeviceOffer } from "@/features/notifications/device-offer";
@@ -24,6 +22,7 @@ import { useFileDrop } from "./eml-import";
 import { isOpen, useListKeys, useListPicks } from "./list-picks";
 import type { DraggedMail } from "./mail-drag";
 import { MessageRow } from "./message-row";
+import { PhoneBar } from "./phone-bar";
 import { useMailAccounts } from "./queries";
 import { useRowMenu } from "./row-menu";
 import { SearchBox, type SearchBoxHandle } from "./search-box";
@@ -72,6 +71,8 @@ type Props = {
   empty?: string;
   /** An action for the whole folder below the filters, e.g. "Papierkorb leeren". */
   folderAction?: ReactNode;
+  /** A small button next to the sorting, e.g. "Jetzt abrufen" (#569). */
+  titleAction?: ReactNode;
   /** A small button at the end of the filters' row, e.g. "E-Mails importieren". */
   listAction?: ReactNode;
   /** Files dropped onto the list (.eml to import); without it the list takes no files. */
@@ -142,6 +143,7 @@ const ListTitle = ({ props, picks, showBar }: { props: Props; picks: Picks; show
         <span className="text-[12px] text-muted">
           {unread > 0 ? m.mail_unread_count({ count: unread }) : ""}
         </span>
+        {props.titleAction}
         {sortable ? <SortMenu /> : null}
         {/* Phones have no hover: picking starts with this. */}
         {rows.length ? (
@@ -157,33 +159,6 @@ const ListTitle = ({ props, picks, showBar }: { props: Props; picks: Picks; show
     </div>
   );
 };
-
-/** On the phone: the folder button and "Neue E-Mail". */
-const PhoneBar = ({ accountLabel }: { accountLabel: string }) => (
-  <div className="flex items-center justify-between md:hidden">
-    <Link
-      to="."
-      search={(prev) => ({ ...prev, folders: true })}
-      data-tour="shared"
-      className="flex h-8 items-center gap-2 rounded-full border border-border px-3 text-[13px] text-fg no-underline"
-    >
-      <Menu size={14} />
-      <span className="max-w-[200px] truncate">{accountLabel}</span>
-    </Link>
-    <Button
-      asChild
-      variant="primary"
-      size="iconSm"
-      aria-label={m.mail_compose()}
-      title={m.mail_compose()}
-      shortcut="compose"
-    >
-      <Link to="." search={{ compose: "new" }} data-tour="compose">
-        <SquarePen size={16} />
-      </Link>
-    </Button>
-  </div>
-);
 
 type HeaderProps = {
   props: Props;

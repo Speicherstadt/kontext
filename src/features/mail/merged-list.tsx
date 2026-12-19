@@ -34,6 +34,8 @@ type Props = {
   /** Offers the sort menu; off where `arrange` decides the order. */
   sortable?: boolean;
   dragMail?: (row: Row) => DraggedMail | undefined;
+  /** Neben der Sortierung, etwa „Jetzt abrufen“ in „Alle Posteingänge“ (#569). */
+  titleAction?: ReactNode;
   /** Listed on top under their own heading, e.g. what came back from Wiedervorlage. */
   pinned?: { sources: Source[]; headings: { back: string; rest: string } };
 };
@@ -43,6 +45,7 @@ export const MergedList = ({
   search,
   title,
   subtitle,
+  titleAction,
   unread,
   showRecipient = false,
   filters,
@@ -98,6 +101,7 @@ export const MergedList = ({
       <ListFrame
         title={title}
         subtitle={subtitle?.(total)}
+        titleAction={titleAction}
         accountLabel={title}
         unread={unread}
         rows={rows}

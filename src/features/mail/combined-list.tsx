@@ -10,6 +10,7 @@ import { mailboxName, mailboxRights } from "@/lib/mailboxes";
 import { m } from "@/paraglide/messages";
 import { RESURFACED, useSnoozesOf } from "../snooze/queries";
 import { type CombinedFolder, type CombinedSource, folderCount } from "./combined-folders";
+import { FetchNowButton } from "./fetch-now-button";
 import type { Row } from "./list-frame";
 import { MergedList } from "./merged-list";
 
@@ -78,6 +79,7 @@ export const CombinedList = ({ folder, sources, mailboxes, search }: Props) => {
       sources={feeds}
       search={search}
       title={folder.title()}
+      titleAction={folder.id === "inbox" ? <FetchNowButton /> : undefined}
       unread={folder.unreadFilter ? folderCount(folder, sources) : 0}
       // Ohne Ungelesene keine Wahl „Alle / Ungelesen“, wie im einzelnen Gesendet.
       filters={folder.unreadFilter ? undefined : []}

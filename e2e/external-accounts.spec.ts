@@ -1,7 +1,19 @@
 import { expect, type Page, test } from "@playwright/test";
 import { DEV_PASSWORD } from "../dev/config";
 import { startFakeSmtp } from "./fake-smtp";
-import { addMail, address, choose, inboxSubjects, login, unique } from "./helpers";
+import {
+  addMail,
+  address,
+  choose,
+  inboxSubjects,
+  jmapAs,
+  login,
+  mailboxAccountId,
+  mailboxWithRole,
+  mailsWithSubject,
+  personalAccountId,
+  unique,
+} from "./helpers";
 
 /**
  * Takes away the signed-in person's other mailboxes, so a failed try leaves nothing that keeps
@@ -105,4 +117,102 @@ test("Weiteres Postfach: abrufen, als diese Adresse antworten, ohne Bcc versende
     await removeExternalAccounts(page).catch(() => undefined);
     await smtp.close();
   }
+});
+
+/** Connects Max's mailbox to the signed-in person's account, as the form does (#569). */
+const connectMax = async (page: Page, smtpPort: number) => {
+  const response = await page.request.post("/api/external-accounts", {
+    data: {
+      provider: "other",
+      email: address("max"),
+      password: DEV_PASSWORD,
+      imapHost: "127.0.0.1",
+      imapPort: 20143,
+      smtpHost: "127.0.0.1",
+      smtpPort,
+    },
+  });
+  expect(response.ok(), await response.text()).toBe(true);
+};
+
+/**
+ * "Jetzt abrufen" in the list's head: only with another mailbox, and a new mail at the provider is
+ * in the list without a detour through the settings (#569).
+ */
+const fetchFromList = async (page: Page, user: string) => {
+  const smtp = await startFakeSmtp({ user: address("max"), password: DEV_PASSWORD });
+  try {
+    await login(page, user);
+    await removeExternalAccounts(page);
+    await page.goto("/mail");
+    const inbox = page.getByRole("list", { name: "Posteingang" });
+    await expect(inbox).toBeVisible();
+    const fetchNow = page.getByRole("button", { name: "Jetzt abrufen" });
+    await expect(fetchNow).toHaveCount(0);
+
+    await connectMax(page, smtp.port);
+    await page.reload();
+    await expect(fetchNow).toBeVisible();
+    const fresh = unique("Neu beim Anbieter, aus der Liste");
+    await addMail("max", "max", fresh);
+    try {
+      await fetchNow.click();
+      await expect(inbox.getByText(fresh)).toBeVisible({ timeout: 20_000 });
+    } finally {
+      // Out of the inbox again: the lists of the tests after it show only their first rows.
+      const client = jmapAs(user);
+      const accountId = await personalAccountId(user);
+      const ids = (await mailsWithSubject(client, accountId, [fresh], [])).map((mail) => mail.id);
+      if (ids.length) await client.call("Email/set", { accountId, destroy: ids });
+    }
+    return fetchNow;
+  } finally {
+    await smtp.close();
+  }
+};
+
+test.describe("Jetzt abrufen in der Mail-Liste", () => {
+  test.afterEach(async ({ page }) => removeExternalAccounts(page).catch(() => undefined));
+
+  test("holt die weiteren Postfächer ab und nennt den letzten Abruf", async ({ page }) => {
+    test.setTimeout(60_000);
+    // Jonas, who also has info@: "Alle Posteingänge" offers it too.
+    const fetchNow = await fetchFromList(page, "jonas");
+    // A disabled control shows no hint, and the pointer must come anew after the click.
+    await expect(fetchNow).toBeEnabled();
+    await page.mouse.move(0, 0);
+    await fetchNow.hover();
+    await expect(page.getByRole("tooltip")).toContainText("Zuletzt abgerufen:");
+    await page.getByRole("link", { name: /Alle Posteingänge/ }).click();
+    await expect(page.getByRole("list", { name: "Alle Posteingänge" })).toBeVisible();
+    await expect(fetchNow).toBeVisible();
+    // Only the combined inbox: not in the other combined folders.
+    await page.getByRole("link", { name: /Alle Gesendet/ }).click();
+    await expect(page.getByRole("heading", { name: "Alle Gesendet" })).toBeVisible();
+    await expect(fetchNow).toHaveCount(0);
+    // Not in a folder no mailbox fetches into, nor in info@'s inbox.
+    await page.getByRole("link", { name: "Gesendet", exact: true }).first().click();
+    await expect(page.getByRole("heading", { name: "Gesendet" })).toBeVisible();
+    await expect(fetchNow).toHaveCount(0);
+    // info@ is shared: nothing of one's own mailboxes lands there.
+    const info = await mailboxAccountId("jonas", "info");
+    await page.goto(`/mail/${info}/${await mailboxWithRole(jmapAs("jonas"), info, "inbox")}`);
+    await expect(page.getByRole("list", { name: "Posteingang" })).toBeVisible();
+    await expect(fetchNow).toHaveCount(0);
+  });
+
+  test("auch am Handy im Kopf der Liste @phone", async ({ page }) => {
+    test.setTimeout(60_000);
+    await fetchFromList(page, "anna");
+  });
+});
+
+test.describe("Jetzt abrufen im dunklen Design @phone", () => {
+  test.use({ colorScheme: "dark" });
+  test.afterEach(async ({ page }) => removeExternalAccounts(page).catch(() => undefined));
+
+  test("ist auch dunkel bedienbar", async ({ page }) => {
+    test.setTimeout(60_000);
+    await fetchFromList(page, "anna");
+  });
 });
