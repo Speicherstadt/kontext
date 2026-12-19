@@ -41,7 +41,7 @@ workplaces of employees with disabilities (SGB IX § 164), that is the benchmark
   gets focus via the keyboard; Escape or a click closes it, and it doesn't appear when tapping on the
   phone. After the name come the keys of the shortcut, for example “Archive” with
   [E] or “Send” with [Ctrl] [Enter] (on the Mac [⌘]). The name is read aloud only once, as
-  the button's name; the hint adds at most the keys. A disabled button
+  the button's name; the hint adds the keys or, as with “Fetch now”, what follows the name. A disabled button
   shows no hint; where the reason matters, it is shown visibly next to it, for example why
   “Send confidentially” is not possible right now (`src/components/ui/tooltip.tsx`).
 - **Questions before an action:** Kontext asks in a dialog of its own, in light and dark, never in
