@@ -1,0 +1,50 @@
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ToastProvider } from "@/components/ui/toast";
+import type { MailMove } from "@/lib/undo-move";
+
+const undoMove = vi.fn(async (_move: MailMove) => undefined);
+vi.mock("@/mail-core/actions", () => ({ useMailActions: () => ({ undoMove }) }));
+
+import { useSayMove } from "./undo";
+
+afterEach(() => {
+  cleanup();
+  undoMove.mockClear();
+});
+
+const Say = ({ move }: { move: MailMove | undefined }) => {
+  const sayMove = useSayMove();
+  return (
+    <button type="button" onClick={() => sayMove("Nach „Projekt Weber“ verschoben", move)}>
+      sagen
+    </button>
+  );
+};
+
+const say = (move: MailMove | undefined) => {
+  render(
+    <ToastProvider>
+      <Say move={move} />
+    </ToastProvider>,
+  );
+  act(() => screen.getByRole("button", { name: "sagen" }).click());
+  return screen.getByRole("status");
+};
+
+describe("useSayMove", () => {
+  it("bietet im selben Postfach „Rückgängig“ an und nimmt genau diese Verschiebung zurück", async () => {
+    const move: MailMove = { accountId: "a7", ids: ["m3", "m9"], from: "inbox", to: "f42" };
+    const status = say(move);
+    expect(status.textContent).toContain("Nach „Projekt Weber“ verschoben");
+    await act(async () => screen.getByRole("button", { name: "Rückgängig" }).click());
+    expect(undoMove).toHaveBeenCalledTimes(1);
+    expect(undoMove.mock.calls[0]?.[0]).toEqual(move);
+  });
+
+  it("sagt eine Verschiebung in ein anderes Postfach ohne „Rückgängig“", () => {
+    const status = say(undefined);
+    expect(status.textContent).toBe("Nach „Projekt Weber“ verschoben");
+    expect(screen.queryByRole("button", { name: "Rückgängig" })).toBeNull();
+  });
+});
