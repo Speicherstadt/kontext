@@ -118,12 +118,12 @@ test.describe("Notizen eines Termins", () => {
       expect(changed.description).toContain(`<${teamsJoinLink}>`);
       expect(changed.description).not.toMatch(/<div|style=/);
 
-      // Als Text: Die Adresse ist ein Link.
-      const shown = await open(page, event.id);
-      await expect(shown.getByRole("link", { name: teamsJoinLink })).toHaveAttribute(
-        "href",
-        teamsJoinLink,
-      );
+      // Als Text `Linktext <Adresse>`: wieder ein Link mit seinem Text, ohne die lange Adresse (#582).
+      const shown = (await open(page, event.id)).frameLocator("iframe[title='Notizen']");
+      await expect(
+        shown.getByRole("link", { name: "Besprechung jetzt beitreten" }),
+      ).toHaveAttribute("href", teamsJoinLink);
+      await expect(shown.locator("body")).not.toContainText(teamsJoinLink);
     } finally {
       await event.remove();
     }
@@ -169,6 +169,57 @@ test.describe("Link-Schutz in Notizen", () => {
   });
 });
 
+test.describe("Links als Text mit Adresse in spitzen Klammern (#582)", () => {
+  test("eine Teams-Einladung aus Text zeigt den Linktext ohne lange Adresse", async ({ page }) => {
+    const event = await addEvent({
+      title: unique("Teams aus Text"),
+      description: `Microsoft Teams-Besprechung\nJetzt an der Besprechung teilnehmen<${teamsJoinLink}>\nBesprechungs-ID: 385 216 904 117`,
+    });
+    try {
+      await login(page);
+      const notes = (await open(page, event.id)).frameLocator("iframe[title='Notizen']");
+      const join = notes.getByRole("link", { name: "Jetzt an der Besprechung teilnehmen" });
+      await expect(join).toHaveAttribute("href", teamsJoinLink);
+      await expect(join).toHaveAttribute("target", "_blank");
+      await expect(notes.getByText("Besprechungs-ID: 385 216 904 117")).toBeVisible();
+      await expect(notes.locator("body")).not.toContainText(teamsJoinLink);
+    } finally {
+      await event.remove();
+    }
+  });
+
+  test("ein Linktext, der eine andere Domain nennt als das Ziel, fragt vor dem Öffnen", async ({
+    page,
+    context,
+  }) => {
+    const opened: string[] = [];
+    await context.route(/^https:\/\/login\.evil\.example\//, (route) =>
+      route.fulfill({ contentType: "text/html", body: "<p>Ziel</p>" }),
+    );
+    context.on("page", (other) => opened.push(other.url()));
+    const event = await addEvent({
+      title: unique("Teams aus Text, gefälscht"),
+      // Der Linktext ist eine Domain, das Ziel eine andere (lib/link-check.ts).
+      description: "Beitreten: teams.microsoft.com<https://login.evil.example/teams>",
+    });
+    try {
+      await login(page);
+      const dialog = await open(page, event.id);
+      await dialog
+        .frameLocator("iframe[title='Notizen']")
+        .getByRole("link", { name: "teams.microsoft.com" })
+        .click();
+      const ask = page.getByRole("dialog", { name: "Link öffnen?" });
+      await expect(ask).toBeVisible();
+      await expect(ask).toContainText("login.evil.example");
+      await ask.getByRole("button", { name: "Abbrechen" }).click();
+      expect(opened).toEqual([]);
+    } finally {
+      await event.remove();
+    }
+  });
+});
+
 test.describe("Notizen eines Termins am Handy @phone", () => {
   test("Adressen in Notizen aus Text sind Links", async ({ page }) => {
     const event = await addEvent({
@@ -182,6 +233,35 @@ test.describe("Notizen eines Termins am Handy @phone", () => {
       await expect(link).toHaveAttribute("href", "https://bau.test/plan.pdf");
       await expect(link).toHaveAttribute("target", "_blank");
       await expect(dialog.getByText("Bitte ausdrucken.")).toBeVisible();
+    } finally {
+      await event.remove();
+    }
+  });
+});
+
+test.describe("HTML von Google Calendar in Notizen ohne HTML-Typ (#584)", () => {
+  test("zeigt lesbaren Text mit klickbarem Link statt der Tags", async ({ page }) => {
+    const event = await addEvent({
+      title: unique("Planung Q4"),
+      // Wie Google exportiert: HTML in der DESCRIPTION, ohne Typ, die Meet-Zeilen als Text.
+      description:
+        `<b>Ort:</b> Besprechungsraum 2<br>Unterlagen: <a href="https://drive.google.com/drive/folders/abc">Ordner in Drive</a>` +
+        "\nMit Google Meet teilnehmen: https://meet.google.com/abc-defg-hij",
+    });
+    try {
+      await login(page);
+      const dialog = await open(page, event.id);
+      const notes = dialog.frameLocator("iframe[title='Notizen']");
+      await expect(notes.getByRole("link", { name: "Ordner in Drive" })).toHaveAttribute(
+        "href",
+        "https://drive.google.com/drive/folders/abc",
+      );
+      await expect(notes.getByText("Mit Google Meet teilnehmen:")).toBeVisible();
+      await expect(
+        notes.getByRole("link", { name: "https://meet.google.com/abc-defg-hij" }),
+      ).toHaveAttribute("href", "https://meet.google.com/abc-defg-hij");
+      await expect(notes.locator("body")).not.toContainText("<b>");
+      await expect(dialog).not.toContainText("<br>");
     } finally {
       await event.remove();
     }

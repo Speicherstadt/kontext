@@ -11,7 +11,7 @@ describe("EventNotes", () => {
   it("makes the addresses in plain notes clickable, in a new tab", () => {
     render(
       <EventNotes
-        event={{ description: `Beitreten<${teamsJoinLink}>\nKennung: Xa7Lq2` }}
+        event={{ description: `Beitreten: ${teamsJoinLink}\nKennung: Xa7Lq2` }}
         className="text-muted"
       />,
     );
@@ -19,7 +19,26 @@ describe("EventNotes", () => {
     expect(link.getAttribute("href")).toBe(teamsJoinLink);
     expect(link.getAttribute("target")).toBe("_blank");
     expect(link.getAttribute("rel")).toBe("noopener noreferrer");
-    expect(link.parentElement?.textContent).toBe(`Beitreten<${teamsJoinLink}>\nKennung: Xa7Lq2`);
+    expect(link.parentElement?.textContent).toBe(`Beitreten: ${teamsJoinLink}\nKennung: Xa7Lq2`);
+  });
+
+  it("shows a link written as Text<URL> under its text, in the guarded frame", () => {
+    const { container } = render(
+      <EventNotes
+        event={{
+          description: `Jetzt an der Besprechung teilnehmen<${teamsJoinLink}>\nKennung: Xa7Lq2`,
+        }}
+      />,
+    );
+    // The frame of notes in HTML, with its link guard (link-guard.tsx).
+    const frame = screen.getByTitle("Notizen") as HTMLIFrameElement;
+    const shown = new DOMParser().parseFromString(frame.getAttribute("srcdoc") ?? "", "text/html");
+    const link = shown.querySelector("a");
+    expect(link?.textContent).toBe("Jetzt an der Besprechung teilnehmen");
+    expect(link?.getAttribute("href")).toBe(teamsJoinLink);
+    expect(shown.body.textContent).not.toContain(teamsJoinLink);
+    expect(shown.body.textContent).toContain("Kennung: Xa7Lq2");
+    expect(container.textContent).not.toContain("teams.microsoft.com");
   });
 
   it("shows notes in HTML in a sandboxed frame of their own, without their tags as text", () => {

@@ -231,6 +231,10 @@ character as it was: embedded images and fonts (`cid:`, `data:`), text such as
 a Content Security Policy in the frame's document (`mailDocument`) forbids loading from
 outside until the images are allowed; the print page (`src/lib/print.ts`) always forbids it.
 
+Every link of the mail – HTML's `<a>` and `<area>` and SVG's `<a>` alike – gets `target="_blank"` and
+`rel="noopener noreferrer"`: SVG's `<a>` ignores the frame's `<base target="_blank">` and would
+otherwise navigate the frame itself, or open a window that keeps `window.opener`.
+
 ## Delivery receipt { #zustellbestatigung }
 
 A delivery status notification (DSN) comes from the mail server, not from the recipient (`src/lib/envelope.ts`,
@@ -2558,12 +2562,22 @@ An event's notes are JSCalendar `description` (RFC 8984). With `descriptionConte
 are HTML: Stalwart reads iCalendar's `STYLED-DESCRIPTION` that way (calcard,
 `jscalendar/import/convert.rs`), and from Stalwart 1.3 events that Outlook writes over EWS, MAPI or
 ActiveSync keep their HTML, such as a Teams invitation with its “Join” link and dial-in numbers
-(`src/lib/event-description.ts`).
+(`src/lib/event-description.ts`). Google Calendar writes HTML into a `DESCRIPTION` that counts as
+plain text, without `ALTREP` or `X-ALT-DESC`; such notes come as text and are taken for HTML when
+every `<` in them opens one of Google's tags (`<b>`, `<br>`, `<a href>`, `<ul>`, `<html-blob>` …),
+there are at least two, and one of them is `<html-blob>` or a link with an address. Their lines of text
+(the details of a Meet call) become `<br>`, and the addresses in them links. Text that quotes tags
+(`with <b>bold</b>`, `with <br>`) or has angle brackets of its own (`<Name>`, `a < b`) stays text;
+so does Google HTML with neither a wrapper nor a link, which then shows its tags as before.
 
 - **Shown** in the event and on the answer page of an invitation (`src/features/calendar/event-notes.tsx`):
   HTML like a mail, cleaned by the same sanitizer (`sanitizeMailHtml` in `src/lib/html.ts`) in a sandboxed
   frame without scripts and with the mail's CSP, links in a new tab (`rel="noopener noreferrer"`).
-  Pictures from the internet are not loaded and not shown. In notes as text, web addresses are links.
+  Pictures from the internet are not loaded and not shown. In notes as text, web addresses are links;
+  a link written as `Text<https://…>` or `Text <https://…>` (a Teams invitation that came by mail, or
+  notes Kontext saved as text) shows as a link with that text and without the long address. Such notes
+  are shown in the frame as well, so the link guard asks before a link whose text names another domain
+  than it leads to (`labelledLinksHtml`).
 - **Edited** as text: the form shows the HTML's text with each link's address behind its text
   (`Join <https://…>`). Saved with the notes unchanged, the HTML stays as it was; changed, the notes are
   saved as that text with `descriptionContentType: "text/plain"`. A duplicate keeps them the same way.

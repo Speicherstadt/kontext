@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { teamsInvitationHtml, teamsJoinLink } from "../../dev/seed-teams";
 import {
+  descriptionHtml,
   descriptionText,
   isHtmlDescription,
+  labelledLinksHtml,
   notesDocument,
   savedDescription,
 } from "./event-description";
@@ -16,10 +18,77 @@ describe("isHtmlDescription", () => {
     expect(
       isHtmlDescription({ description: "x", descriptionContentType: "TEXT/HTML; charset=utf-8" }),
     ).toBe(true);
-    expect(isHtmlDescription({ description: "<p>x</p>" })).toBe(false);
+    expect(isHtmlDescription({ description: "Bitte <Muster> mitbringen" })).toBe(false);
     expect(isHtmlDescription({ description: "x", descriptionContentType: "text/plain" })).toBe(
       false,
     );
+  });
+});
+
+/**
+ * A description as Google Calendar exports it (DESCRIPTION, unescaped): HTML in text, without
+ * ALTREP or X-ALT-DESC, the details of the Meet call as lines of text behind it.
+ */
+const GOOGLE = [
+  `Hallo zusammen,<br><br>anbei die Agenda:<ul><li>Rückblick Q3</li><li>Planung Q4</li></ul>` +
+    `<b>Ort:</b> Besprechungsraum 2<br>Unterlagen: <a href="https://drive.google.com/drive/folders/abc">Ordner in Drive</a>`,
+  "",
+  "-::~:~::~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~::~:~::-",
+  "Mit Google Meet teilnehmen: https://meet.google.com/abc-defg-hij",
+].join("\n");
+
+describe("isHtmlDescription for Google's HTML in text (#584)", () => {
+  it("knows Google's HTML without a type or as text/plain", () => {
+    expect(isHtmlDescription({ description: GOOGLE })).toBe(true);
+    expect(isHtmlDescription({ description: GOOGLE, descriptionContentType: "text/plain" })).toBe(
+      true,
+    );
+    expect(isHtmlDescription({ description: "<html-blob><b>Agenda</b></html-blob>" })).toBe(true);
+  });
+
+  it("leaves text that only mentions a tag or has angle brackets of its own as text", () => {
+    for (const description of [
+      "Zeilenumbruch mit <br> erzeugen",
+      "Bitte <Name> eintragen",
+      "<b>Wichtig</b>: a < b",
+      `Beitreten<https://teams.microsoft.com/l/x>`,
+      "Kein HTML, nur Text",
+    ])
+      expect(isHtmlDescription({ description })).toBe(false);
+  });
+
+  it("does not take another type for text", () => {
+    expect(isHtmlDescription({ description: GOOGLE, descriptionContentType: "text/x-foo" })).toBe(
+      false,
+    );
+  });
+
+  it("shows it cleaned, with the link to Drive and the lines of the Meet part", () => {
+    const shown = new DOMParser().parseFromString(
+      notesDocument(descriptionHtml({ description: GOOGLE }), false),
+      "text/html",
+    );
+    expect(shown.querySelector("a")?.getAttribute("href")).toBe(
+      "https://drive.google.com/drive/folders/abc",
+    );
+    expect(shown.body.textContent).not.toContain("<b>");
+    expect(shown.body.innerHTML).toContain("<br>Mit Google Meet teilnehmen");
+  });
+
+  it("is edited as text with the link's address behind it; unchanged, it stays as it was", () => {
+    const text = descriptionText({ description: GOOGLE });
+    expect(text).toContain("Ort: Besprechungsraum 2");
+    expect(text).toContain("Ordner in Drive <https://drive.google.com/drive/folders/abc>");
+    expect(text).toContain("Mit Google Meet teilnehmen: https://meet.google.com/abc-defg-hij");
+    expect(text).not.toMatch(/<(b|br|ul|li)>/);
+    expect(savedDescription(text, { description: GOOGLE })).toEqual({
+      description: GOOGLE,
+      descriptionContentType: undefined,
+    });
+    expect(savedDescription(`${text}\nNeu`, { description: GOOGLE })).toEqual({
+      description: `${text}\nNeu`,
+      descriptionContentType: "text/plain",
+    });
   });
 });
 
@@ -141,5 +210,75 @@ describe("savedDescription", () => {
   it("saves plain notes as before", () => {
     expect(savedDescription(" Muster ", { description: "Alt" })).toEqual({ description: "Muster" });
     expect(savedDescription("", undefined)).toEqual({ description: null });
+  });
+});
+
+describe("labelledLinksHtml", () => {
+  const join = "https://teams.microsoft.com/l/meetup-join/19%3ameeting_x%40thread.v2/0";
+
+  it("makes Text<URL> one link with the text as its label, with or without a space", () => {
+    expect(labelledLinksHtml(`Jetzt an der Besprechung teilnehmen<${join}>`)).toBe(
+      `<p><a href="${join}">Jetzt an der Besprechung teilnehmen</a></p>`,
+    );
+    expect(labelledLinksHtml(`Teilnehmen <${join}>`)).toBe(
+      `<p><a href="${join}">Teilnehmen</a></p>`,
+    );
+  });
+
+  it("keeps lines, paragraphs and the separator between two links on a line", () => {
+    const text = [
+      `Hilfe?<https://aka.ms/JoinTeamsMeeting>`,
+      "Kennung: <b>Xa7Lq2</b>",
+      "",
+      `Besprechungsoptionen<https://teams.microsoft.com/o> | PIN zurücksetzen<https://dialin.example/p>`,
+    ].join("\n");
+    expect(labelledLinksHtml(text)).toBe(
+      `<p><a href="https://aka.ms/JoinTeamsMeeting">Hilfe?</a><br>Kennung: &lt;b&gt;Xa7Lq2&lt;/b&gt;</p>` +
+        `<p><a href="https://teams.microsoft.com/o">Besprechungsoptionen</a> | ` +
+        `<a href="https://dialin.example/p">PIN zurücksetzen</a></p>`,
+    );
+  });
+
+  it("keeps an introduction ending in a colon as text before the link", () => {
+    expect(
+      labelledLinksHtml("Für Organisatoren: Besprechungsoptionen<https://teams.microsoft.com/o>"),
+    ).toBe(
+      `<p>Für Organisatoren: <a href="https://teams.microsoft.com/o">Besprechungsoptionen</a></p>`,
+    );
+    // So a domain as the link's text stands alone, and the link guard compares it with the target.
+    expect(labelledLinksHtml("Beitreten: teams.microsoft.com<https://login.evil.example/t>")).toBe(
+      `<p>Beitreten: <a href="https://login.evil.example/t">teams.microsoft.com</a></p>`,
+    );
+  });
+
+  it("keeps free addresses links of their own beside a labelled one", () => {
+    expect(labelledLinksHtml(`Plan: https://bau.test/plan.pdf\nBeitreten<${join}>`)).toBe(
+      `<p>Plan: <a href="https://bau.test/plan.pdf">https://bau.test/plan.pdf</a><br>` +
+        `<a href="${join}">Beitreten</a></p>`,
+    );
+  });
+
+  it("keeps a free address before a labelled link on the same line out of its label", () => {
+    // Else the label would start with bau.test's address and lead to Teams, unasked by the guard.
+    expect(labelledLinksHtml(`Plan https://bau.test/plan.pdf, Beitreten<${join}>`)).toBe(
+      `<p>Plan <a href="https://bau.test/plan.pdf">https://bau.test/plan.pdf</a>, ` +
+        `<a href="${join}">Beitreten</a></p>`,
+    );
+  });
+
+  it("leaves notes without such a link as text", () => {
+    expect(labelledLinksHtml("Plan: https://bau.test/plan.pdf")).toBeNull();
+    // Angle brackets without an address, an address as its own label, no text before it.
+    expect(labelledLinksHtml("Bitte <Name> eintragen")).toBeNull();
+    expect(labelledLinksHtml(`${join}<${join}>`)).toBeNull();
+    expect(labelledLinksHtml(`<${join}>`)).toBeNull();
+    // More than one space apart, the text is no label.
+    expect(labelledLinksHtml(`Beitreten   <${join}>`)).toBeNull();
+  });
+
+  it("escapes the label, so it brings no markup of its own", () => {
+    expect(labelledLinksHtml(`<img src=x onerror=alert(1)>Los<${join}>`)).toContain(
+      `>&lt;img src=x onerror=alert(1)&gt;Los</a>`,
+    );
   });
 });

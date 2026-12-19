@@ -156,7 +156,21 @@ describe("backup.sh", () => {
     const { result, config, restic } = setup("quadlet");
     expect(result.status).toBe(0);
     expect(restic()).toContain(`backup --tag config --host kontext.firma.de ${config}`);
-    expect(restic()).toContain("forget --tag config --keep-daily 14");
+    expect(restic()).toContain(
+      "forget --tag config --keep-within 15d --keep-weekly 8 --keep-monthly 12 --prune",
+    );
     expect(existsSync(config)).toBe(false);
+  });
+
+  it("keeps every snapshot of the last 15 days, one day more than the 14-day Object Lock", () => {
+    // --keep-daily entfernte an einem Tag mit mehreren Läufen („Jetzt sichern“, Updates) die
+    // zusätzlichen Snapshots, während ein Object Lock von 14 Tagen sie noch hielt; restic
+    // wiederholte das Löschen dann minutenlang.
+    const { result, restic } = setup("quadlet");
+    expect(result.status).toBe(0);
+    for (const tag of ["stalwart", "kontext", "schreibzeug", "config"]) {
+      expect(restic()).toContain(`forget --tag ${tag} --keep-within 15d`);
+    }
+    expect(restic()).not.toContain("--keep-daily");
   });
 });

@@ -15,11 +15,20 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 - VPS guide: `X11Forwarding no`, a firewall that lets containers reach only DNS on the host, the API
   key of `kontext-server@` locked to the container network without a password, MTA-STS `enforce`, a
   size limit for the journal and monitoring (step 15). On existing servers, catch up steps 10 and 12.
+- Backup: `backup.sh` keeps every snapshot of the last 15 days (`--keep-within 15d`, then 8 weeks and
+  12 months) instead of one per day. With Object Lock, a day with several runs (“Back up now”, updates)
+  made the next run try to delete the extra snapshots of that day while they were still locked, and
+  restic retried for many minutes. The guides now name the prefixes to lock (`data/`, `snapshots/`,
+  `keys/`, `config`; not `locks/` and `index/`) and say that tidying up can still meet a locked
+  file in `data/` now and then (a short delay, the backup stays complete).
 - Calendar: notes in HTML, such as a Teams invitation from Outlook, appear formatted with clickable
   links instead of as HTML code, cleaned like a mail (no scripts, no pictures from the internet); in
   the event and on the answer page of an invitation. Web addresses in notes as text are links. Edited
   without changing the notes, they stay HTML; changed, they become text and keep the links'
   addresses (#575).
+- Mail: links in a mail's SVG pictures and image maps (`<area>`) open in a new tab without
+  access to Kontext's window, like every other link; before, an SVG link could open in the frame of the
+  mail itself (#579).
 - **Upgrade** Compose: Caddy now starts only with the profile `https`. `deploy/.env` made from an
   earlier `.env.example` says `COMPOSE_PROFILES=calls,documents`; **without `https` in it, Kontext is
   no longer reachable after the update.** Before `up -d`, add it, e.g.
@@ -32,6 +41,9 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   the client's address, so failed sign-ins and bans stay per person. The mail server's certificate
   comes via DNS-01 or HTTP-01 through the proxy (Traefik needs `allowACMEByPass` on the entry point
   for that; installation guide, "Behind an existing reverse proxy") (#477).
+- Calendar: in notes as text, a link written as `Text<https://…>` (a Teams invitation that came by
+  mail) shows as a link with that text, without the long address; a link whose text names another
+  domain than it leads to asks before it opens, as in a mail (#582).
 - Caddy passes on the client address it checked (`{client_ip}`) and no longer accepts HTTP/3 0-RTT,
   whose sender address is not yet verified; without `KONTEXT_TRUSTED_PROXIES` that is the address
   Caddy sees, as before.
@@ -41,6 +53,9 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   (`reason` and `detail` instead of `description`), so the log again names the reason and the hint to
   run the setup command. Starting Stalwart once with `STALWART_UPDATE_ROLE_PERMISSIONS=true` is
   optional: Kontext does not use the new rights for booking pages, polls and video providers.
+- **Upgrade** Setup command: it turns off Stalwart 1.3's booking pages and polls
+  (`bookingEnable`, `pollEnable`), which Kontext does not support yet and whose pages Caddy does
+  not route. Run the setup command once after the update. Only the two switches change, no data (#580).
 - **Upgrade** Stalwart 1.2.4: raise `STALWART_VERSION=1.2.4` in `deploy/.env` (Quadlet:
   `Image=…/stalwart:v1.2.4`) with this release, then run the setup command once more
   (installation guide, "Stalwart 1.2.1" to "Stalwart 1.2.4"). This release needs Stalwart 1.2.4:
@@ -86,6 +101,9 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   HTTP, ActiveSync, Autodiscover) in Settings → Company → Email security; `deploy/Caddyfile`
   forwards the paths to Stalwart, and Settings → Sync shows setup instructions for Outlook,
   iPhone/iPad, and Android when enabled.
+- Calendar: notes Google Calendar wrote as HTML in plain text (`<b>`, `<br>`, `<a href>`) appear
+  formatted with clickable links, the Meet link included, instead of with their tags; text that quotes
+  tags stays text (#584).
 - Rooms and equipment (`x:Account` with `@type: "Resource"`): company admins can create and manage
   meeting rooms, vehicles, and equipment with capacity, location, delegates, and automatic or
   manual booking rules in Settings → Company → Rooms and equipment. Appointments offer a separate

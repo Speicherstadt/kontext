@@ -528,6 +528,9 @@ If you create accounts via the API, bypassing Kontext, catch up under *Settings 
 
 As in [Backups](installation.md#5-backups): an R2 bucket with location EU, an R2 API token
 (*Object Read & Write*, only this bucket, IP filter with the server's IPv4 **and** IPv6 network).
+The token can also delete, so whoever takes over the server could wipe the backups too: give the bucket
+**bucket lock rules** of 14 days for `data/`, `snapshots/`, `keys/` and `config` (not for `locks/` and
+`index/`, see [Backups](installation.md#5-backups)); the token cannot change them.
 The settings for Quadlet go in `deploy/backup.env`, the restic password random:
 
 ```bash

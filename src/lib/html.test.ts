@@ -36,6 +36,14 @@ describe("sanitizeMailHtml", () => {
       'target="_blank" rel="noopener noreferrer"',
     );
   });
+  it("opens links in SVG and image maps in a new tab without the opener too", () => {
+    const svg = clean('<svg><a href="https://x.test" target="_self"><text>x</text></a></svg>').html;
+    expect(svg).toMatch(/<a [^>]*target="_blank"/);
+    expect(svg).toMatch(/<a [^>]*rel="noopener noreferrer"/);
+    const map = clean('<map name="m"><area href="https://x.test" target="w" alt="x"></map>').html;
+    expect(map).toMatch(/<area [^>]*target="_blank"/);
+    expect(map).toMatch(/<area [^>]*rel="noopener noreferrer"/);
+  });
   it("blocks remote images until allowed and counts them", () => {
     const html = '<img src="https://img.test/a.png"><img src="http://img.test/b.gif">';
     expect(clean(html)).toEqual({ html: "<img><img>", blockedImages: 2 });
