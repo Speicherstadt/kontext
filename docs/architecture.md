@@ -2572,6 +2572,9 @@ ActiveSync keep their HTML, such as a Teams invitation with its “Join” link 
   notes Kontext saved as text) shows as a link with that text and without the long address. Such notes
   are shown in the frame as well, so the link guard asks before a link whose text names another domain
   than it leads to (`labelledLinksHtml`).
+  Long notes (a Teams invitation with its dial-in numbers) are folded after about seven lines, with
+  “Show more” / “Show less” (`aria-expanded`), so the buttons below them stay in reach on a phone
+  (`src/features/calendar/collapsed-notes.tsx`); focus moving into them unfolds them.
 - **Edited** as text: the form shows the HTML's text with each link's address behind its text
   (`Join <https://…>`). Saved with the notes unchanged, the HTML stays as it was; changed, the notes are
   saved as that text with `descriptionContentType: "text/plain"`. A duplicate keeps them the same way.

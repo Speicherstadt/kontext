@@ -237,4 +237,34 @@ test.describe("Notizen eines Termins am Handy @phone", () => {
       await event.remove();
     }
   });
+
+  test("lange Notizen sind eingeklappt, Bearbeiten bleibt ohne Scrollen erreichbar (#583)", async ({
+    page,
+  }) => {
+    const event = await addEvent({
+      title: unique("Abstimmung Elektroplanung"),
+      description: teamsInvitationHtml,
+      descriptionContentType: "text/html",
+    });
+    try {
+      await login(page);
+      const dialog = await open(page, event.id);
+      const more = dialog.getByRole("button", { name: "Mehr anzeigen" });
+      await expect(more).toHaveAttribute("aria-expanded", "false");
+      await expect(dialog.getByRole("button", { name: "Bearbeiten" })).toBeInViewport();
+
+      await more.tap();
+      await expect(dialog.getByRole("button", { name: "Weniger anzeigen" })).toHaveAttribute(
+        "aria-expanded",
+        "true",
+      );
+      const last = dialog
+        .frameLocator("iframe[title='Notizen']")
+        .getByRole("link", { name: "Einwahl-PIN zurücksetzen" });
+      await last.scrollIntoViewIfNeeded();
+      await expect(last).toBeInViewport();
+    } finally {
+      await event.remove();
+    }
+  });
 });

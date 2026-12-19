@@ -477,6 +477,8 @@
   "availability_error": "Couldn't load availability.",
   "availability_note": "People who don't share their calendar appear as free. External attendees aren't taken into account.",
   "calendar_event_notes": "Notes",
+  "calendar_notes_more": "Show more",
+  "calendar_notes_less": "Show less",
   "calendar_event_save": "Save",
   "calendar_event_delete": "Delete event",
   "calendar_event_open": "Open",

@@ -22,6 +22,7 @@ import { mapsUrl } from "@/lib/maps";
 import { describeRecurrence } from "@/lib/recurrence";
 import { m } from "@/paraglide/messages";
 import { TaskDialog, type TaskStart } from "../tasks/task-dialog";
+import { CollapsedNotes } from "./collapsed-notes";
 import { useEventActions } from "./event-actions";
 import { EventNotes } from "./event-notes";
 import { calendarLabel } from "./queries";
@@ -155,7 +156,9 @@ export const EventDetails = ({ event, series, onEdit, onDuplicate, onDone }: Pro
           </ul>
         </div>
       ) : null}
-      <EventNotes event={event} className="text-[14px] text-muted" />
+      <CollapsedNotes>
+        <EventNotes event={event} className="text-[14px] text-muted" />
+      </CollapsedNotes>
       {documents.length ? (
         <ul aria-label={m.documents_linked()} className="m-0 flex list-none flex-col gap-1.5 p-0">
           {documents.map((document) => (

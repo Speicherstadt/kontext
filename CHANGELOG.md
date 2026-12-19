@@ -79,6 +79,9 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   a card below the bar names them, says what the ways mean and offers "Find key", "Send via link
   with code" and "Send without the lock"; "Send" waits for the choice. The lock's tooltip says what it does, and the bar
   hides "Save as draft" while it is on (#402).
+- Calendar: long notes are folded after a few lines with "Mehr anzeigen", so "Bearbeiten" and
+  "Löschen" stay in reach on the phone without scrolling through a whole Teams invitation; also on the
+  answer page of an invitation (#583).
 - Working hours (`x:CalendarSettings.workingHours`): each person can configure their working days,
   multiple time blocks per day, and time zone in Settings → Appearance → Working hours. Colleagues
   see time outside as "Outside working hours" in availability planning, suggestions skip those

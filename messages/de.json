@@ -477,6 +477,8 @@
   "availability_error": "Die Verfügbarkeit ließ sich nicht laden.",
   "availability_note": "Wer seinen Kalender nicht teilt, erscheint frei. Externe Teilnehmer sind nicht berücksichtigt.",
   "calendar_event_notes": "Notizen",
+  "calendar_notes_more": "Mehr anzeigen",
+  "calendar_notes_less": "Weniger anzeigen",
   "calendar_event_save": "Speichern",
   "calendar_event_delete": "Termin löschen",
   "calendar_event_open": "Öffnen",

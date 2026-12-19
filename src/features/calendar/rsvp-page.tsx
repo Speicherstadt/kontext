@@ -13,6 +13,7 @@ import type { Answer } from "@/lib/invitation-mail";
 import { type CalendarEvent, locationName } from "@/lib/jscalendar";
 import { describeRecurrence } from "@/lib/recurrence";
 import { m } from "@/paraglide/messages";
+import { CollapsedNotes } from "./collapsed-notes";
 import { EventNotes } from "./event-notes";
 
 type View = {
@@ -121,7 +122,9 @@ const Details = ({ view }: { view: View }) => {
       </Row>
       {event.description ? (
         <Row label={m.invitation_label_notes()}>
-          <EventNotes event={event} />
+          <CollapsedNotes>
+            <EventNotes event={event} />
+          </CollapsedNotes>
         </Row>
       ) : null}
     </dl>
