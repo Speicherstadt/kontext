@@ -88,4 +88,28 @@ describe("Jetzt abrufen in der Liste", () => {
       "Server nicht erreichbar",
     );
   });
+  it("ruft bei leerer Liste oder nur abgelehnten Anmeldungen nichts ab und meldet keinen Fehler", async () => {
+    const called: string[] = [];
+    const fetchOne = (id: string) => {
+      called.push(id);
+      return Promise.reject(new Error("Login failed"));
+    };
+    await expect(fetchAll([], fetchOne)).resolves.toBeUndefined();
+    await expect(
+      fetchAll([account("x", { status: "login-failed" })], fetchOne),
+    ).resolves.toBeUndefined();
+    expect(called).toEqual([]);
+  });
+
+  it("ruft nur die abrufbaren Konten ab, ohne fehlgeschlagene Anmeldung", async () => {
+    const called: string[] = [];
+    const fetchOne = async (id: string) => {
+      called.push(id);
+    };
+    await fetchAll(
+      [account("a"), account("b", { status: "login-failed" }), account("c", { status: "running" })],
+      fetchOne,
+    );
+    expect(called).toEqual(["a", "c"]);
+  });
 });

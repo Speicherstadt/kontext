@@ -169,6 +169,31 @@ describe("Tooltip", () => {
     expect(shown()).toEqual(["Jetzt abrufen · Zuletzt abgerufen: 19.12.26, 09:42"]);
   });
 
+  it("keeps the keys in what is read when the hint starts with the name", async () => {
+    render(
+      <Button aria-label="Archivieren" title="Archivieren · 3 Mails" shortcut="archive">
+        A
+      </Button>,
+    );
+    const button = screen.getByRole("button");
+    act(() => button.focus());
+    const described = document.getElementById(button.getAttribute("aria-describedby")!);
+    expect(described?.textContent).toContain("3 Mails");
+    expect(described?.textContent).toContain("E");
+  });
+
+  it("reads the whole hint when it only looks like the name followed by more", async () => {
+    render(
+      <Button aria-label="Jetzt abrufen" title="Jetzt abrufen·Zuletzt abgerufen: 19.12.26, 09:42">
+        A
+      </Button>,
+    );
+    const button = screen.getByRole("button");
+    act(() => button.focus());
+    const described = document.getElementById(button.getAttribute("aria-describedby")!);
+    expect(described?.textContent).toBe("Jetzt abrufen·Zuletzt abgerufen: 19.12.26, 09:42");
+  });
+
   it("leaves a menu's state on its trigger", async () => {
     render(
       <MenuRoot>
