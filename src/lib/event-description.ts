@@ -5,7 +5,7 @@
  * MAPI or ActiveSync, such as Teams invitations. HTML is shown cleaned like a mail, and edited,
  * mailed and exported as its text.
  */
-import { htmlToText, mailDocument, sanitizeMailHtml } from "./html";
+import { escapeHtml, htmlToText, linkify, mailDocument, sanitizeMailHtml } from "./html";
 import type { CalendarEvent } from "./jscalendar";
 
 export type Notes = Pick<CalendarEvent, "description" | "descriptionContentType">;
@@ -76,4 +76,65 @@ export const savedDescription = (
         descriptionContentType: existing.descriptionContentType,
       }
     : { description: trimmed || null, descriptionContentType: "text/plain" };
+};
+
+/** A web address in angle brackets, as Outlook and Teams put a link's target in plain text. */
+const LINK_IN_BRACKETS = /<(https?:\/\/[^\s<>]+)>/;
+
+/**
+ * What comes before a link's text on its line and stays text: an introduction ending in a colon
+ * (`Für Organisatoren: Besprechungsoptionen<…>`) and what stands between two links
+ * (`Besprechungsoptionen<…> | Einwahl-PIN<…>`).
+ */
+const LEAD = /^(?:.*:\s+)?[\s|·•,;–-]*/;
+
+/**
+ * The label of a link in brackets: the text before it on the line, right before it or one space
+ * apart (`Teilnehmen<URL>`, `Teilnehmen <URL>`), after its lead. None when that text is empty or
+ * itself a web address: then the address stays visible as it is.
+ */
+const labelOf = (before: string): { lead: string; label: string } | null => {
+  if (!/\S ?$/.test(before)) return null;
+  const lead = LEAD.exec(before)?.[0] ?? "";
+  const label = before.slice(lead.length).trimEnd();
+  return label && !/^https?:\/\/\S+$/.test(label) ? { lead, label } : null;
+};
+
+/** A line split at its links in brackets (`split` puts them at the odd indices), as HTML. */
+const lineHtml = (line: string): string => {
+  const parts = line.split(LINK_IN_BRACKETS);
+  return parts
+    .map((part, index) => {
+      if (index % 2 === 1) {
+        const labelled = labelOf(parts[index - 1] ?? "");
+        return labelled
+          ? `<a href="${escapeHtml(part)}">${escapeHtml(labelled.label)}</a>`
+          : `&lt;${linkify(part)}&gt;`;
+      }
+      const labelled = index + 1 < parts.length ? labelOf(part) : null;
+      return linkify(labelled ? labelled.lead : part);
+    })
+    .join("");
+};
+
+/**
+ * Plain notes with links written as `Text<URL>` (a Teams invitation that came by mail), as HTML in
+ * which the text is the link and the long address goes from sight; null when there is no such link,
+ * so the notes stay text. Shown like notes in HTML, whose link guard then asks before a link whose
+ * text names another address than it leads to.
+ */
+export const labelledLinksHtml = (text: string): string | null => {
+  const lines = text.replace(/\r\n/g, "\n").split("\n");
+  const labelled = lines.some((line) =>
+    line
+      .split(LINK_IN_BRACKETS)
+      .some((_part, index, parts) => index % 2 === 1 && labelOf(parts[index - 1] ?? "")),
+  );
+  if (!labelled) return null;
+  return lines
+    .map(lineHtml)
+    .join("\n")
+    .split(/\n{2,}/)
+    .map((paragraph) => `<p>${paragraph.replace(/\n/g, "<br>")}</p>`)
+    .join("");
 };

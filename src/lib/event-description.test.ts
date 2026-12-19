@@ -3,6 +3,7 @@ import { teamsInvitationHtml, teamsJoinLink } from "../../dev/seed-teams";
 import {
   descriptionText,
   isHtmlDescription,
+  labelledLinksHtml,
   notesDocument,
   savedDescription,
 } from "./event-description";
@@ -141,5 +142,67 @@ describe("savedDescription", () => {
   it("saves plain notes as before", () => {
     expect(savedDescription(" Muster ", { description: "Alt" })).toEqual({ description: "Muster" });
     expect(savedDescription("", undefined)).toEqual({ description: null });
+  });
+});
+
+describe("labelledLinksHtml", () => {
+  const join = "https://teams.microsoft.com/l/meetup-join/19%3ameeting_x%40thread.v2/0";
+
+  it("makes Text<URL> one link with the text as its label, with or without a space", () => {
+    expect(labelledLinksHtml(`Jetzt an der Besprechung teilnehmen<${join}>`)).toBe(
+      `<p><a href="${join}">Jetzt an der Besprechung teilnehmen</a></p>`,
+    );
+    expect(labelledLinksHtml(`Teilnehmen <${join}>`)).toBe(
+      `<p><a href="${join}">Teilnehmen</a></p>`,
+    );
+  });
+
+  it("keeps lines, paragraphs and the separator between two links on a line", () => {
+    const text = [
+      `Hilfe?<https://aka.ms/JoinTeamsMeeting>`,
+      "Kennung: <b>Xa7Lq2</b>",
+      "",
+      `Besprechungsoptionen<https://teams.microsoft.com/o> | PIN zurücksetzen<https://dialin.example/p>`,
+    ].join("\n");
+    expect(labelledLinksHtml(text)).toBe(
+      `<p><a href="https://aka.ms/JoinTeamsMeeting">Hilfe?</a><br>Kennung: &lt;b&gt;Xa7Lq2&lt;/b&gt;</p>` +
+        `<p><a href="https://teams.microsoft.com/o">Besprechungsoptionen</a> | ` +
+        `<a href="https://dialin.example/p">PIN zurücksetzen</a></p>`,
+    );
+  });
+
+  it("keeps an introduction ending in a colon as text before the link", () => {
+    expect(
+      labelledLinksHtml("Für Organisatoren: Besprechungsoptionen<https://teams.microsoft.com/o>"),
+    ).toBe(
+      `<p>Für Organisatoren: <a href="https://teams.microsoft.com/o">Besprechungsoptionen</a></p>`,
+    );
+    // So a domain as the link's text stands alone, and the link guard compares it with the target.
+    expect(labelledLinksHtml("Beitreten: teams.microsoft.com<https://login.evil.example/t>")).toBe(
+      `<p>Beitreten: <a href="https://login.evil.example/t">teams.microsoft.com</a></p>`,
+    );
+  });
+
+  it("keeps free addresses links of their own beside a labelled one", () => {
+    expect(labelledLinksHtml(`Plan: https://bau.test/plan.pdf\nBeitreten<${join}>`)).toBe(
+      `<p>Plan: <a href="https://bau.test/plan.pdf">https://bau.test/plan.pdf</a><br>` +
+        `<a href="${join}">Beitreten</a></p>`,
+    );
+  });
+
+  it("leaves notes without such a link as text", () => {
+    expect(labelledLinksHtml("Plan: https://bau.test/plan.pdf")).toBeNull();
+    // Angle brackets without an address, an address as its own label, no text before it.
+    expect(labelledLinksHtml("Bitte <Name> eintragen")).toBeNull();
+    expect(labelledLinksHtml(`${join}<${join}>`)).toBeNull();
+    expect(labelledLinksHtml(`<${join}>`)).toBeNull();
+    // More than one space apart, the text is no label.
+    expect(labelledLinksHtml(`Beitreten   <${join}>`)).toBeNull();
+  });
+
+  it("escapes the label, so it brings no markup of its own", () => {
+    expect(labelledLinksHtml(`<img src=x onerror=alert(1)>Los<${join}>`)).toContain(
+      `>&lt;img src=x onerror=alert(1)&gt;Los</a>`,
+    );
   });
 });

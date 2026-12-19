@@ -2563,7 +2563,11 @@ ActiveSync keep their HTML, such as a Teams invitation with its “Join” link 
 - **Shown** in the event and on the answer page of an invitation (`src/features/calendar/event-notes.tsx`):
   HTML like a mail, cleaned by the same sanitizer (`sanitizeMailHtml` in `src/lib/html.ts`) in a sandboxed
   frame without scripts and with the mail's CSP, links in a new tab (`rel="noopener noreferrer"`).
-  Pictures from the internet are not loaded and not shown. In notes as text, web addresses are links.
+  Pictures from the internet are not loaded and not shown. In notes as text, web addresses are links;
+  a link written as `Text<https://…>` or `Text <https://…>` (a Teams invitation that came by mail, or
+  notes Kontext saved as text) shows as a link with that text and without the long address. Such notes
+  are shown in the frame as well, so the link guard asks before a link whose text names another domain
+  than it leads to (`labelledLinksHtml`).
 - **Edited** as text: the form shows the HTML's text with each link's address behind its text
   (`Join <https://…>`). Saved with the notes unchanged, the HTML stays as it was; changed, the notes are
   saved as that text with `descriptionContentType: "text/plain"`. A duplicate keeps them the same way.

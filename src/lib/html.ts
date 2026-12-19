@@ -35,7 +35,7 @@ export const linkParts = (text: string): TextPart[] =>
  * Links are found in the raw text and each part escaped on its own: matched on escaped text, the
  * pattern would run into the entities of `<URL>` or `"URL"` (`&gt`, `&quot`).
  */
-const linkify = (text: string): string =>
+export const linkify = (text: string): string =>
   linkParts(text)
     .map(({ text: part, link }) => {
       const escaped = escapeHtml(part);
