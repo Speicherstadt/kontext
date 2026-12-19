@@ -49,7 +49,7 @@ vi.mock("./queries", () => ({
 }));
 vi.mock("./remote-images", () => ({ useRemoteImages: () => ({ allowRemote: false }) }));
 vi.mock("./report-phishing", () => ({ useReportPhishing: () => undefined }));
-vi.mock("./undo", () => ({ useOfferUndo: () => vi.fn() }));
+vi.mock("./undo", () => ({ useOfferUndo: () => vi.fn(), useSayMove: () => vi.fn() }));
 
 import { Toolbar } from "./message-toolbar";
 
