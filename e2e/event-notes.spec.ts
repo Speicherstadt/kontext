@@ -238,3 +238,29 @@ test.describe("Notizen eines Termins am Handy @phone", () => {
     }
   });
 });
+
+test.describe("HTML von Google Calendar in Notizen ohne HTML-Typ (#584)", () => {
+  test("zeigt lesbaren Text mit klickbarem Link statt der Tags", async ({ page }) => {
+    const event = await addEvent({
+      title: unique("Planung Q4"),
+      // Wie Google exportiert: HTML in der DESCRIPTION, ohne Typ, die Meet-Zeilen als Text.
+      description:
+        `<b>Ort:</b> Besprechungsraum 2<br>Unterlagen: <a href="https://drive.google.com/drive/folders/abc">Ordner in Drive</a>` +
+        "\nMit Google Meet teilnehmen: https://meet.google.com/abc-defg-hij",
+    });
+    try {
+      await login(page);
+      const dialog = await open(page, event.id);
+      const notes = dialog.frameLocator("iframe[title='Notizen']");
+      await expect(notes.getByRole("link", { name: "Ordner in Drive" })).toHaveAttribute(
+        "href",
+        "https://drive.google.com/drive/folders/abc",
+      );
+      await expect(notes.getByText("Mit Google Meet teilnehmen:")).toBeVisible();
+      await expect(notes.locator("body")).not.toContainText("<b>");
+      await expect(dialog).not.toContainText("<br>");
+    } finally {
+      await event.remove();
+    }
+  });
+});

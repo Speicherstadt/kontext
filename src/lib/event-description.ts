@@ -2,17 +2,49 @@
  * The notes of an event (RFC 8984 §4.2.2 `description`). They come as plain text or, with
  * `descriptionContentType` "text/html" (§4.2.3), as HTML: Stalwart gives a STYLED-DESCRIPTION that
  * way (calcard, jscalendar/import/convert.rs), from 1.3 also for events Outlook writes over EWS,
- * MAPI or ActiveSync, such as Teams invitations. HTML is shown cleaned like a mail, and edited,
- * mailed and exported as its text.
+ * MAPI or ActiveSync, such as Teams invitations. Google Calendar writes HTML as plain text, which
+ * is recognised by its look. HTML is shown cleaned like a mail, and edited, mailed and exported as
+ * its text.
  */
 import { escapeHtml, htmlToText, linkify, linkParts, mailDocument, sanitizeMailHtml } from "./html";
 import type { CalendarEvent } from "./jscalendar";
 
 export type Notes = Pick<CalendarEvent, "description" | "descriptionContentType">;
 
-/** A media type, parameters allowed ("text/html; charset=utf-8"); left out it is text/plain. */
-export const isHtmlDescription = (event: Notes): boolean =>
-  /^\s*text\/html\s*(;|$)/i.test(event.descriptionContentType ?? "");
+/** Tags Google Calendar writes into a description (with its own wrapper `<html-blob>`). */
+const GOOGLE_TAG =
+  /<\/?(?:html-blob|a|b|i|u|s|strong|em|br|p|div|span|ul|ol|li|h[1-6]|hr)(?:\s[^<>]*)?\/?>/gi;
+
+/**
+ * Google Calendar writes HTML into a DESCRIPTION that iCalendar holds as plain text, without
+ * ALTREP or X-ALT-DESC, so it comes as text/plain or without a type (#584); the details of a Meet
+ * call follow as lines of text. Such text counts as HTML when every `<` in it opens one of
+ * Google's tags and there are at least two: text that only mentions a tag (`mit <br>
+ * umbrechen`) or has angle brackets of its own (`<Name>`, `a < b`) stays text.
+ */
+const looksLikeGoogleHtml = (text: string): boolean =>
+  (text.match(GOOGLE_TAG)?.length ?? 0) >= 2 && !text.replace(GOOGLE_TAG, "").includes("<");
+
+/** A media type, parameters allowed ("text/html; charset=utf-8"). */
+const isType = (type: string | undefined, wanted: string) =>
+  new RegExp(`^\\s*${wanted}\\s*(;|$)`, "i").test(type ?? "");
+
+/** HTML by its media type, or Google's HTML in text (left out, the type is text/plain). */
+export const isHtmlDescription = (event: Notes): boolean => {
+  const type = event.descriptionContentType;
+  if (isType(type, "text/html")) return true;
+  return (
+    (!type?.trim() || isType(type, "text/plain")) && looksLikeGoogleHtml(event.description ?? "")
+  );
+};
+
+/** Notes in HTML as HTML; Google's keep the line breaks of their text part as `<br>`. */
+export const descriptionHtml = (event: Notes): string => {
+  const description = event.description ?? "";
+  return isType(event.descriptionContentType, "text/html")
+    ? description
+    : description.replace(/\r?\n/g, "<br>");
+};
 
 /**
  * Puts the target of each web link behind its text, `Text <URL>`, as Outlook writes links in the
@@ -35,7 +67,7 @@ const withLinkTargets = (html: string): string => {
 export const descriptionText = (event: Notes): string => {
   if (!event.description) return "";
   if (!isHtmlDescription(event)) return event.description;
-  return htmlToText(withLinkTargets(event.description))
+  return htmlToText(withLinkTargets(descriptionHtml(event)))
     .split("\n")
     .map((line) => line.trim())
     .join("\n")

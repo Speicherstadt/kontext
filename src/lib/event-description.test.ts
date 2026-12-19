@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { teamsInvitationHtml, teamsJoinLink } from "../../dev/seed-teams";
 import {
+  descriptionHtml,
   descriptionText,
   isHtmlDescription,
   labelledLinksHtml,
@@ -17,10 +18,77 @@ describe("isHtmlDescription", () => {
     expect(
       isHtmlDescription({ description: "x", descriptionContentType: "TEXT/HTML; charset=utf-8" }),
     ).toBe(true);
-    expect(isHtmlDescription({ description: "<p>x</p>" })).toBe(false);
+    expect(isHtmlDescription({ description: "Bitte <Muster> mitbringen" })).toBe(false);
     expect(isHtmlDescription({ description: "x", descriptionContentType: "text/plain" })).toBe(
       false,
     );
+  });
+});
+
+/**
+ * A description as Google Calendar exports it (DESCRIPTION, unescaped): HTML in text, without
+ * ALTREP or X-ALT-DESC, the details of the Meet call as lines of text behind it.
+ */
+const GOOGLE = [
+  `Hallo zusammen,<br><br>anbei die Agenda:<ul><li>Rückblick Q3</li><li>Planung Q4</li></ul>` +
+    `<b>Ort:</b> Besprechungsraum 2<br>Unterlagen: <a href="https://drive.google.com/drive/folders/abc">Ordner in Drive</a>`,
+  "",
+  "-::~:~::~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~:~::~:~::-",
+  "Mit Google Meet teilnehmen: https://meet.google.com/abc-defg-hij",
+].join("\n");
+
+describe("isHtmlDescription for Google's HTML in text (#584)", () => {
+  it("knows Google's HTML without a type or as text/plain", () => {
+    expect(isHtmlDescription({ description: GOOGLE })).toBe(true);
+    expect(isHtmlDescription({ description: GOOGLE, descriptionContentType: "text/plain" })).toBe(
+      true,
+    );
+    expect(isHtmlDescription({ description: "<html-blob><b>Agenda</b></html-blob>" })).toBe(true);
+  });
+
+  it("leaves text that only mentions a tag or has angle brackets of its own as text", () => {
+    for (const description of [
+      "Zeilenumbruch mit <br> erzeugen",
+      "Bitte <Name> eintragen",
+      "<b>Wichtig</b>: a < b",
+      `Beitreten<https://teams.microsoft.com/l/x>`,
+      "Kein HTML, nur Text",
+    ])
+      expect(isHtmlDescription({ description })).toBe(false);
+  });
+
+  it("does not take another type for text", () => {
+    expect(isHtmlDescription({ description: GOOGLE, descriptionContentType: "text/x-foo" })).toBe(
+      false,
+    );
+  });
+
+  it("shows it cleaned, with the link to Drive and the lines of the Meet part", () => {
+    const shown = new DOMParser().parseFromString(
+      notesDocument(descriptionHtml({ description: GOOGLE }), false),
+      "text/html",
+    );
+    expect(shown.querySelector("a")?.getAttribute("href")).toBe(
+      "https://drive.google.com/drive/folders/abc",
+    );
+    expect(shown.body.textContent).not.toContain("<b>");
+    expect(shown.body.innerHTML).toContain("<br>Mit Google Meet teilnehmen");
+  });
+
+  it("is edited as text with the link's address behind it; unchanged, it stays as it was", () => {
+    const text = descriptionText({ description: GOOGLE });
+    expect(text).toContain("Ort: Besprechungsraum 2");
+    expect(text).toContain("Ordner in Drive <https://drive.google.com/drive/folders/abc>");
+    expect(text).toContain("Mit Google Meet teilnehmen: https://meet.google.com/abc-defg-hij");
+    expect(text).not.toMatch(/<(b|br|ul|li)>/);
+    expect(savedDescription(text, { description: GOOGLE })).toEqual({
+      description: GOOGLE,
+      descriptionContentType: undefined,
+    });
+    expect(savedDescription(`${text}\nNeu`, { description: GOOGLE })).toEqual({
+      description: `${text}\nNeu`,
+      descriptionContentType: "text/plain",
+    });
   });
 });
 

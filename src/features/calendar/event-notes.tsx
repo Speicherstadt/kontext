@@ -1,8 +1,9 @@
 /**
  * The notes of an event, in the details and on the answer page (rsvp-page.tsx). Notes in HTML
- * (Outlook, Teams) are shown like a mail, in a sandboxed frame without scripts, fitted to their
- * content (use-fitted-frame.ts); so are plain notes with links written as `Text<URL>` (a Teams
- * invitation that came by mail). Other plain notes are text whose web addresses are links.
+ * (Outlook, Teams, Google's in text) are shown like a mail, in a sandboxed frame without scripts,
+ * fitted to their content (use-fitted-frame.ts); so are plain notes with links written as
+ * `Text<URL>` (a Teams invitation that came by mail). Other plain notes are text whose web
+ * addresses are links.
  */
 import { useMemo } from "react";
 import { LinkDialog, useLinkGuard } from "@/components/link-guard";
@@ -12,6 +13,7 @@ import { useTheme } from "@/components/theme/use-theme";
 import { useFittedFrame } from "@/components/use-fitted-frame";
 import { cn } from "@/lib/cn";
 import {
+  descriptionHtml,
   isHtmlDescription,
   labelledLinksHtml,
   type Notes,
@@ -71,7 +73,9 @@ const TextNotes = ({ text, className }: { text: string; className?: string }) =>
 
 export const EventNotes = ({ event, className }: { event: Notes; className?: string }) => {
   if (!event.description) return null;
-  const html = isHtmlDescription(event) ? event.description : labelledLinksHtml(event.description);
+  const html = isHtmlDescription(event)
+    ? descriptionHtml(event)
+    : labelledLinksHtml(event.description);
   return html ? (
     <HtmlNotes html={html} />
   ) : (
