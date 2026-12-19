@@ -33,6 +33,9 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   (`reason` and `detail` instead of `description`), so the log again names the reason and the hint to
   run the setup command. Starting Stalwart once with `STALWART_UPDATE_ROLE_PERMISSIONS=true` is
   optional: Kontext does not use the new rights for booking pages, polls and video providers.
+- **Upgrade** Setup command: it turns off Stalwart 1.3's booking pages and polls
+  (`bookingEnable`, `pollEnable`), which Kontext does not support yet and whose pages Caddy does
+  not route. Run the setup command once after the update. Only the two switches change, no data (#580).
 - **Upgrade** Stalwart 1.2.4: raise `STALWART_VERSION=1.2.4` in `deploy/.env` (Quadlet:
   `Image=…/stalwart:v1.2.4`) with this release, then run the setup command once more
   (installation guide, "Stalwart 1.2.1" to "Stalwart 1.2.4"). This release needs Stalwart 1.2.4:
