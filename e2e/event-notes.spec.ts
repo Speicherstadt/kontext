@@ -130,6 +130,45 @@ test.describe("Notizen eines Termins", () => {
   });
 });
 
+/**
+ * Ein Link, dessen Text eine Teams-Adresse zeigt, der aber woanders hinführt: wie in einer Mail
+ * fragt Kontext vor dem Öffnen (lib/link-check.ts); das Ziel beantwortet der Test selbst.
+ */
+const DECEPTIVE = `<p><a href="https://login.evil.example/teams">${teamsJoinLink}</a></p>`;
+
+test.describe("Link-Schutz in Notizen", () => {
+  test("ein Link, der eine Teams-Adresse zeigt, aber woanders hinführt, fragt vor dem Öffnen", async ({
+    page,
+    context,
+  }) => {
+    const opened: string[] = [];
+    await context.route(/^https:\/\/login\.evil\.example\//, (route) =>
+      route.fulfill({ contentType: "text/html", body: "<p>Ziel</p>" }),
+    );
+    context.on("page", (opener) => opened.push(opener.url()));
+    const event = await addEvent({
+      title: unique("Abstimmung Elektroplanung"),
+      description: DECEPTIVE,
+      descriptionContentType: "text/html",
+    });
+    try {
+      await login(page);
+      const dialog = await open(page, event.id);
+      await dialog
+        .frameLocator("iframe[title='Notizen']")
+        .getByRole("link", { name: teamsJoinLink })
+        .click();
+      const ask = page.getByRole("dialog", { name: "Link öffnen?" });
+      await expect(ask).toBeVisible();
+      await expect(ask).toContainText("login.evil.example");
+      await ask.getByRole("button", { name: "Abbrechen" }).click();
+      expect(opened).toEqual([]);
+    } finally {
+      await event.remove();
+    }
+  });
+});
+
 test.describe("Notizen eines Termins am Handy @phone", () => {
   test("Adressen in Notizen aus Text sind Links", async ({ page }) => {
     const event = await addEvent({

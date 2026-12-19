@@ -308,7 +308,11 @@ test.describe("Einladungen am Handy @phone", () => {
     await login(page);
     await createWithAttendees(page, title, CUSTOMER);
     const mail = await sentTo(`Einladung: ${title}`, CUSTOMER);
-    await setNotesInHtml(title, teamsInvitationHtml);
+    // Dazu ein Link, der eine Teams-Adresse zeigt, aber woanders hinführt.
+    await setNotesInHtml(
+      title,
+      `${teamsInvitationHtml}<p><a href="https://login.evil.example/teams">${teamsJoinLink}</a></p>`,
+    );
 
     const customer = await outsider(browser, true);
     await customer.goto(answerLink(mail, "accepted"));
@@ -319,6 +323,12 @@ test.describe("Einladungen am Handy @phone", () => {
       teamsJoinLink,
     );
     await expect(customer.locator("main")).not.toContainText("<div");
+    // Die Seite ohne Anmeldung fragt vor dem Öffnen wie die Mail.
+    await notes.getByRole("link", { name: teamsJoinLink }).click();
+    const ask = customer.getByRole("dialog", { name: "Link öffnen?" });
+    await expect(ask).toContainText("login.evil.example");
+    await ask.getByRole("button", { name: "Abbrechen" }).click();
+    await expect(ask).toBeHidden();
   });
 });
 
