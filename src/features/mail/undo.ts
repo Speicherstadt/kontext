@@ -47,8 +47,8 @@ export const useOfferUndo = () => {
 };
 
 /**
- * Says a move of mails: with "Rückgängig" where it can be taken back, else – into another mailbox,
- * a copy there – without, so the notice is never missing (#554).
+ * Sagt eine Verschiebung an: mit „Rückgängig“, wo sie sich zurücknehmen lässt, sonst (in ein
+ * anderes Postfach, dort eine Kopie) ohne, damit der Hinweis nie fehlt (#554).
  */
 export const useSayMove = () => {
   const toast = useToast();

@@ -61,7 +61,7 @@ incoming calls, **even when Kontext is fully closed**.
   ([Reminder per event](calendar-contacts.md#kalender)).
 - The bell itself shows unread mails of the last few days, open invitations and today's
   events, plus under “Shares and changes” what Stalwart reports: “Anna Weber shared a
-  calendar with you” or “Sandra Klein moved “Wartung”” (also changed, cancelled) –
+  calendar with you” or “Sandra Klein moved ‘Wartung’” (also changed, cancelled) –
   for events someone else changed in a calendar you can see. A click opens
   it and removes the entry from the bell, on all devices. More on this in the [architecture](architecture.md#benachrichtigungen).
 - A click or tap beside the open bell only closes it: what lies there reacts only to the next
