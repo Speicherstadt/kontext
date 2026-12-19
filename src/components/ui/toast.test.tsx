@@ -33,6 +33,11 @@ describe("Toast", () => {
     expect(address.className).toContain("inline-block");
   });
 
+  it("hält auch eine Adresse mit Umlauten ganz zusammen", () => {
+    showToast("Nach „Erledigt“ in jörg@bäckerei-müller.de verschoben");
+    expect(screen.getByText("jörg@bäckerei-müller.de").className).toContain("inline-block");
+  });
+
   it("lässt einen Text ohne Adresse, wie er ist", () => {
     const status = showToast("Archiviert");
     expect(status.textContent).toBe("Archiviert");
