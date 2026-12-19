@@ -85,13 +85,22 @@ const onlyKeyboardFocus =
     if (lastInput?.current === "pointer") event.preventDefault();
   };
 
+/** How a hint goes on after the name: "Fetch now · Last fetched …". */
+const AFTER_NAME = " · ";
+
 /**
  * What a screen reader hears as the description while the hint shows. Radix describes the trigger
  * by the hint's text; when that only repeats the element's name, just the keys are left, or a
- * blank (an empty label would make Radix fall back to the text).
+ * blank (an empty label would make Radix fall back to the text). A hint that starts with the name
+ * and goes on after " · " is read without the name.
  */
-const spokenHint = (label: ReactNode, name: unknown, shortcut?: ShortcutAction) =>
-  label === name ? deviceCaps(shortcut).join(" ") || " " : undefined;
+const spokenHint = (label: ReactNode, name: unknown, shortcut?: ShortcutAction) => {
+  if (label === name) return deviceCaps(shortcut).join(" ") || " ";
+  const prefix = `${name}${AFTER_NAME}`;
+  return typeof name === "string" && typeof label === "string" && label.startsWith(prefix)
+    ? label.slice(prefix.length)
+    : undefined;
+};
 
 const TooltipBody = ({
   label,

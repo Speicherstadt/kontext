@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchExternalAccount, listExternalAccounts } from "@/external-accounts/api";
-import { fetchable } from "@/external-accounts/fetch-now";
+import { fetchAll } from "@/external-accounts/fetch-now";
 
 export const EXTERNAL_KEY = ["external-accounts"];
 
@@ -31,8 +31,6 @@ export const useExternalChange = <T, R>(change: (value: T) => Promise<R>) => {
 export const useFetchAllNow = () => {
   const { data } = useExternalAccounts();
   const accounts = data ?? [];
-  const run = useExternalChange(() =>
-    Promise.all(fetchable(accounts).map((account) => fetchExternalAccount(account.id))),
-  );
+  const run = useExternalChange(() => fetchAll(accounts, fetchExternalAccount));
   return { accounts, run };
 };

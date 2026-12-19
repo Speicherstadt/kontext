@@ -39,3 +39,19 @@ export const lastFetch = (accounts: Fetchable[]): string | null =>
  */
 export const fetchNote = <T extends Fetchable>(accounts: T[]): T | undefined =>
   fetchable(accounts).find((account) => account.lastError);
+
+/**
+ * Ruft alle abrufbaren Konten ab und meldet einen Fehler nur, wenn keins angenommen wurde. Wird ein
+ * Konto im Hintergrund `login-failed`, solange die Liste im Browser noch alt ist, lehnt der Server
+ * nur dieses ab; die anderen rufen trotzdem ab, und die Liste zeigt danach den neuen Stand.
+ */
+export const fetchAll = async <T extends Fetchable & { id: string }>(
+  accounts: T[],
+  fetchOne: (id: string) => Promise<unknown>,
+): Promise<void> => {
+  const results = await Promise.allSettled(fetchable(accounts).map(({ id }) => fetchOne(id)));
+  const reasons = results.flatMap((result) =>
+    result.status === "rejected" ? [result.reason] : [],
+  );
+  if (reasons.length > 0 && reasons.length === results.length) throw reasons[0];
+};
