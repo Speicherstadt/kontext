@@ -157,7 +157,7 @@ describe("backup.sh", () => {
     expect(result.status).toBe(0);
     expect(restic()).toContain(`backup --tag config --host kontext.firma.de ${config}`);
     expect(restic()).toContain(
-      "forget --tag config --keep-within 14d --keep-weekly 8 --keep-monthly 12 --prune",
+      "forget --tag config --keep-within 15d --keep-weekly 8 --keep-monthly 12 --prune",
     );
     expect(existsSync(config)).toBe(false);
   });
@@ -169,7 +169,7 @@ describe("backup.sh", () => {
     const { result, restic } = setup("quadlet");
     expect(result.status).toBe(0);
     for (const tag of ["stalwart", "kontext", "schreibzeug", "config"]) {
-      expect(restic()).toContain(`forget --tag ${tag} --keep-within 14d`);
+      expect(restic()).toContain(`forget --tag ${tag} --keep-within 15d`);
     }
     expect(restic()).not.toContain("--keep-daily");
   });

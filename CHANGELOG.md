@@ -7,7 +7,7 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 
 ## Unreleased
 
-- Backup: `backup.sh` keeps every snapshot of the last 14 days (`--keep-within 14d`, then 8 weeks and
+- Backup: `backup.sh` keeps every snapshot of the last 15 days (`--keep-within 15d`, then 8 weeks and
   12 months) instead of one per day. With Object Lock, a day with several runs (“Back up now”, updates)
   made the next run try to delete the extra snapshots of that day while they were still locked, and
   restic retried for many minutes. The guides now name the prefixes to lock (`data/`, `snapshots/`,
