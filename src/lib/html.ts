@@ -136,6 +136,8 @@ export const sanitizeMailHtml = (
     headStyles?: boolean;
   },
 ): SanitizedMail => {
+  // Bleibt `let`: DOMPurify meldet Elemente und Attribute nur über Hooks, die nichts zurückgeben;
+  // gezählt werden kann allein von dort aus, über diesen einen Aufruf hinweg.
   let blockedImages = 0;
   const purify = DOMPurify();
   purify.addHook("afterSanitizeElements", (node) => {

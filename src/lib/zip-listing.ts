@@ -34,6 +34,8 @@ const ENTRY_SIZE = 46;
 const MAX_COMMENT = 0xffff;
 const ENCRYPTED = 0x0001;
 const UNICODE_PATH = 0x7075;
+/** Ein Extra-Feld beginnt mit seiner Header-ID und seiner Größe, je zwei Bytes (APPNOTE 4.5.1). */
+const FIELD_HEAD = 4;
 const UTF8_NAMES = 0x0800;
 
 const UNREADABLE: ZipListing = { ok: false };
@@ -41,10 +43,12 @@ const UNREADABLE: ZipListing = { ok: false };
 /** Where the end record starts: searched backwards, as its comment has no fixed length. */
 const findEnd = (view: DataView): number => {
   const last = view.byteLength - END_SIZE;
-  for (let at = last; at >= Math.max(0, last - MAX_COMMENT); at--) {
-    if (view.getUint32(at, true) === END_SIGNATURE) return at;
-  }
-  return -1;
+  const first = Math.max(0, last - MAX_COMMENT);
+  const candidates = Array.from(
+    { length: Math.max(0, last - first + 1) },
+    (_, back) => last - back,
+  );
+  return candidates.find((at) => view.getUint32(at, true) === END_SIGNATURE) ?? -1;
 };
 
 const utf8 = new TextDecoder("utf-8");
@@ -57,16 +61,21 @@ const beforeNul = (name: string) => name.split("\0")[0] ?? "";
 /** The names in Info-ZIP Unicode Path fields (version 1, CRC, UTF-8 name) of an extra field. */
 const unicodePaths = (extra: Uint8Array): string[] => {
   const view = new DataView(extra.buffer, extra.byteOffset, extra.byteLength);
-  const names: string[] = [];
-  for (let at = 0; at + 4 <= extra.length; ) {
+  // Jedes Feld hat einen Kopf von vier Bytes: mehr Felder, als so hineinpassen, gibt es nicht.
+  const mostFields = Array.from({ length: Math.floor(extra.length / FIELD_HEAD) });
+  const read = (at: number, names: string[]) => {
+    if (at + FIELD_HEAD > extra.length) return { at, names };
     const id = view.getUint16(at, true);
     const size = view.getUint16(at + 2, true);
-    const data = extra.subarray(at + 4, at + 4 + size);
+    const data = extra.subarray(at + FIELD_HEAD, at + FIELD_HEAD + size);
     if (id === UNICODE_PATH && data.length > 5 && data[0] === 1)
       names.push(beforeNul(utf8.decode(data.subarray(5))));
-    at += 4 + size;
-  }
-  return names;
+    return { at: at + FIELD_HEAD + size, names };
+  };
+  return mostFields.reduce<{ at: number; names: string[] }>(({ at, names }) => read(at, names), {
+    at: 0,
+    names: [],
+  }).names;
 };
 
 /** A header's name as unpackers read it, plus the names in its Unicode Path fields. */
