@@ -222,6 +222,18 @@ describe("sanitizeMailHtml in the dark theme", () => {
     expect(shown(html, "span", ".card")).toBeGreaterThanOrEqual(4.5);
   });
 
+  it("shows a mail whose colours lie far outside 0 to 255, however far", () => {
+    // Die Kanäle in rgb() wählt der Absender frei; `bgcolor` und <style> kommen so an, wie er sie
+    // schrieb. Auch dann erscheint die Mail, statt dass das Bereinigen aufgibt.
+    const far = "rgb(100000, 255, -5000000)";
+    expect(dark(`<table bgcolor="${far}"><tr><td>Rechnung</td></tr></table>`)).toContain(
+      "Rechnung",
+    );
+    expect(
+      dark(`<div><style>.card { background: ${far}; }</style><p class="card">Angebot</p></div>`),
+    ).toContain("Angebot");
+  });
+
   it("leaves readable colours and the light theme alone", () => {
     const span = '<span style="color:#60a5fa;background:#2563eb">x</span>';
     expect(dark(span)).toBe(span);

@@ -8,6 +8,7 @@ export const batched = <K, V>(
   later: (run: () => void) => unknown = (run) => setTimeout(run, 0),
 ): ((key: K) => Promise<V>) => {
   type Waiting = { key: K; resolve: (value: V) => void; reject: (error: unknown) => void };
+  // Lebt über die Aufrufe hinweg: sammelt die Fragen bis zum nächsten flush, der sie abholt.
   let waiting: Waiting[] = [];
   const flush = () => {
     const batch = waiting;

@@ -37,6 +37,7 @@ export const stillMoved = (
  * action, even when a later one came since, and leaves the slot to that later one.
  */
 export const createUndoSlot = <T>() => {
+  // Der Platz selbst: lebt zwischen set, take und drop, für `z` und die Hinweise.
   let last: T | undefined;
   return {
     set: (undo: T) => {

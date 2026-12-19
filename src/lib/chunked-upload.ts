@@ -8,17 +8,26 @@ export const PIECE_SIZE = 8 * 1024 * 1024;
 
 export type SendPiece = (offset: number, piece: Blob) => Promise<{ received: number }>;
 
-export const uploadInPieces = async (
+export const uploadInPieces = (
   file: Blob,
   send: SendPiece,
   onProgress: (received: number) => void = () => {},
   start = 0,
-): Promise<void> => {
-  let offset = start;
-  while (offset < file.size) {
-    const { received } = await send(offset, file.slice(offset, offset + PIECE_SIZE));
-    if (received === offset) throw new Error("Hochladen hängt");
-    offset = received;
-    onProgress(offset);
-  }
-};
+): Promise<void> =>
+  new Promise((resolve, reject) => {
+    // Jedes Stück stößt das nächste an, ohne auf dessen Ende zu warten: So hält kein Stück einen
+    // wartenden Aufruf fest, wie bei der Schleife zuvor. Die Promise endet beim letzten Stück.
+    const sendFrom = (offset: number): void => {
+      // So herum endet auch ein NaN vom Server, wie zuvor die Schleife.
+      if (offset < file.size) {
+        send(offset, file.slice(offset, offset + PIECE_SIZE))
+          .then(({ received }) => {
+            if (received === offset) throw new Error("Hochladen hängt");
+            onProgress(received);
+            sendFrom(received);
+          })
+          .catch(reject);
+      } else resolve();
+    };
+    sendFrom(start);
+  });
