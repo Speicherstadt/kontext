@@ -695,3 +695,6 @@ Nobody watches a server on their own. At least:
 - **Small servers:** with 4 GB of RAM and further services next to Kontext, give those a memory limit
   (`PodmanArgs=--memory=512m --memory-swap=512m` in their unit), so a runaway service only restarts
   itself instead of pushing the mail server into swap.
+- **Limits of the helpers:** `deploy/quadlet/` and `compose.yaml` give LiveKit 512 MB, LiveKit SIP and
+  Redis 256 MB, Caddy 384 MB, enough for a small company. With many calls at the same time, raise
+  LiveKit's limit in your copy of the unit (`podman stats` shows what it uses).

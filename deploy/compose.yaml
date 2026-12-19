@@ -27,6 +27,7 @@ x-caddy: &caddy
   security_opt:
     - no-new-privileges:true
   mem_limit: 384m
+  memswap_limit: 384m
   environment: &caddy-environment
     KONTEXT_DOMAIN: ${KONTEXT_DOMAIN}
     MAIL_DOMAIN: ${MAIL_DOMAIN:-}
@@ -172,6 +173,7 @@ services:
     security_opt:
       - no-new-privileges:true
     mem_limit: 512m
+    memswap_limit: 512m
     ports:
       - "7881:7881"
       - "7882:7882/udp"
@@ -197,6 +199,7 @@ services:
     security_opt:
       - no-new-privileges:true
     mem_limit: 256m
+    memswap_limit: 256m
     ports:
       - "5060:5060/tcp"
       - "20000-20100:20000-20100/udp"
@@ -225,12 +228,13 @@ services:
     command: ["redis-server", "--save", "", "--appendonly", "no"]
     # Gehärtet: gleich als Benutzer redis des Images (UID 999; der Entrypoint überspringt dann chown
     # und setpriv), keine Capabilities, schreibgeschützt; ohne Persistenz wird nichts geschrieben
-    user: "999:999"
+    user: "999:1000"
     read_only: true
     cap_drop: [ALL]
     security_opt:
       - no-new-privileges:true
     mem_limit: 256m
+    memswap_limit: 256m
 
   caddy:
     <<: *caddy
@@ -249,6 +253,12 @@ services:
   caddy-http:
     <<: *caddy
     profiles: [proxy]
+    # Ohne Volumes: Caddy schreibt seinen Zustand (/data, /config) bei nur lesbarem Dateisystem in den
+    # Speicher; im Verteiler gibt es keine Zertifikate, die bleiben müssten
+    tmpfs:
+      - /tmp
+      - /data
+      - /config
     ports:
       - "127.0.0.1:${KONTEXT_HTTP_PORT:-8081}:80"
     environment:

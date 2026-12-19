@@ -23,6 +23,8 @@ type Service = {
   security_opt?: string[];
   user?: string;
   mem_limit?: string | number;
+  memswap_limit?: string | number;
+  tmpfs?: string[];
 };
 
 const deploy = import.meta.dirname;
@@ -202,6 +204,11 @@ describe("hardening of the helper services", () => {
     expect(service?.cap_drop).toEqual(["ALL"]);
     expect(service?.security_opt).toContain("no-new-privileges:true");
     expect(service?.mem_limit).toBeTruthy();
+    // Wie --memory-swap in den Quadlets: kein Swap zusätzlich zur Grenze
+    expect(service?.memswap_limit).toBe(service?.mem_limit);
+  });
+  it("caddy-http writes its state to memory, it has no volumes", () => {
+    expect(all["caddy-http"]?.tmpfs).toEqual(expect.arrayContaining(["/tmp", "/data", "/config"]));
   });
   it("only Caddy keeps a capability, and only to bind ports 80/443", () => {
     for (const name of ["livekit", "livekit-sip", "redis"])
@@ -211,7 +218,7 @@ describe("hardening of the helper services", () => {
   it("LiveKit, LiveKit SIP and Redis run without root", () => {
     expect(all.livekit?.user).toBe("65534:65534");
     expect(all["livekit-sip"]?.user).toBe("65534:65534");
-    expect(all.redis?.user).toBe("999:999");
+    expect(all.redis?.user).toBe("999:1000");
   });
   it.each(["caddy", "livekit", "livekit-sip", "redis"])(
     "the Quadlet of %s is hardened the same way",
@@ -220,7 +227,17 @@ describe("hardening of the helper services", () => {
       expect(unit).toMatch(/^NoNewPrivileges=true$/m);
       expect(unit).toMatch(/^DropCapability=ALL$/m);
       expect(unit).toMatch(/^ReadOnly=true$/m);
-      expect(unit).toMatch(/^PodmanArgs=--memory=\d+m --memory-swap=\d+m$/m);
+      expect(unit).toMatch(/^PodmanArgs=--memory=(\d+m) --memory-swap=\1$/m);
     },
   );
+  it("the Quadlets set the same users and Caddy's only capability as compose.yaml", () => {
+    const unit = (name: string) =>
+      readFileSync(join(deploy, "quadlet", `${name}.container`), "utf8");
+    expect(unit("livekit")).toMatch(/^User=65534:65534$/m);
+    expect(unit("livekit-sip")).toMatch(/^User=65534:65534$/m);
+    expect(unit("redis")).toMatch(/^User=999:1000$/m);
+    expect(unit("caddy")).toMatch(/^AddCapability=CAP_NET_BIND_SERVICE$/m);
+    for (const name of ["livekit", "livekit-sip", "redis"])
+      expect(unit(name)).not.toMatch(/^AddCapability=/m);
+  });
 });
