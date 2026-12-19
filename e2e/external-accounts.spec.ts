@@ -8,6 +8,8 @@ import {
   inboxSubjects,
   jmapAs,
   login,
+  mailboxAccountId,
+  mailboxWithRole,
   mailsWithSubject,
   personalAccountId,
   unique,
@@ -187,6 +189,11 @@ test.describe("Jetzt abrufen in der Mail-Liste", () => {
     // Not in a folder no mailbox fetches into, nor in info@'s inbox.
     await page.getByRole("link", { name: "Gesendet", exact: true }).first().click();
     await expect(page.getByRole("heading", { name: "Gesendet" })).toBeVisible();
+    await expect(fetchNow).toHaveCount(0);
+    // info@ is shared: nothing of one's own mailboxes lands there.
+    const info = await mailboxAccountId("jonas", "info");
+    await page.goto(`/mail/${info}/${await mailboxWithRole(jmapAs("jonas"), info, "inbox")}`);
+    await expect(page.getByRole("list", { name: "Posteingang" })).toBeVisible();
     await expect(fetchNow).toHaveCount(0);
   });
 
