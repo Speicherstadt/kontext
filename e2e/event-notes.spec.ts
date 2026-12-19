@@ -1,0 +1,150 @@
+import { expect, type Page, test } from "@playwright/test";
+import { teamsInvitationHtml, teamsJoinLink } from "../dev/seed-teams";
+import { berlinDay } from "./berlin";
+import { jmapAs, login, personalAccountId, unique } from "./helpers";
+
+// Notizen eines Termins in HTML, wie Outlook eine Teams-Einladung schreibt, und als Text (#575).
+
+const CALENDARS = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:calendars"];
+
+type Stored = { title: string; description?: string; descriptionContentType?: string };
+
+/** Ein Termin morgen um 11 Uhr in Jonas' Kalender, am UI vorbei angelegt, ohne Einladungen. */
+const addEvent = async (event: Record<string, unknown>) => {
+  const client = jmapAs("jonas");
+  const accountId = await personalAccountId("jonas");
+  const { list } = await client.call<{ list: { id: string; isDefault: boolean }[] }>(
+    "Calendar/get",
+    { accountId },
+    CALENDARS,
+  );
+  const calendar = list.find((c) => c.isDefault) ?? list[0]!;
+  const { created } = await client.call<{ created: Record<string, { id: string }> }>(
+    "CalendarEvent/set",
+    {
+      accountId,
+      sendSchedulingMessages: false,
+      create: {
+        e: {
+          calendarIds: { [calendar.id]: true },
+          start: `${berlinDay(1)}T11:00:00`,
+          timeZone: "Europe/Berlin",
+          duration: "PT45M",
+          ...event,
+        },
+      },
+    },
+    CALENDARS,
+  );
+  const { id } = created.e!;
+  return {
+    id,
+    /** Titel und Notizen, wie Stalwart sie gespeichert hat. */
+    stored: async () => {
+      const { list: found } = await client.call<{ list: Stored[] }>(
+        "CalendarEvent/get",
+        { accountId, ids: [id], properties: ["title", "description", "descriptionContentType"] },
+        CALENDARS,
+      );
+      return found[0]!;
+    },
+    remove: () => client.call("CalendarEvent/set", { accountId, destroy: [id] }, CALENDARS),
+  };
+};
+
+const open = async (page: Page, id: string) => {
+  await page.goto(`/calendar?date=${berlinDay(1)}&event=${id}`);
+  return page.getByRole("dialog");
+};
+
+const save = async (page: Page) => {
+  await page.getByRole("dialog").getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Speichern" })).toBeHidden();
+};
+
+test.describe("Notizen eines Termins", () => {
+  test("Teams-Einladung in HTML: lesbar, Link klickbar, nichts von außen; Bearbeiten verliert nichts", async ({
+    page,
+  }) => {
+    const title = unique("Abstimmung Elektroplanung");
+    const event = await addEvent({
+      title,
+      description: teamsInvitationHtml,
+      descriptionContentType: "text/html",
+    });
+    const fetched: string[] = [];
+    page.on("request", (request) => {
+      if (/teams\.cdn\.office\.net/.test(request.url())) fetched.push(request.url());
+    });
+    try {
+      await login(page);
+      const dialog = await open(page, event.id);
+      const notes = dialog.frameLocator("iframe[title='Notizen']");
+      const join = notes.getByRole("link", { name: "Besprechung jetzt beitreten" });
+      await expect(join).toHaveAttribute("href", teamsJoinLink);
+      await expect(join).toHaveAttribute("target", "_blank");
+      await expect(join).toHaveAttribute("rel", "noopener noreferrer");
+      await expect(notes.getByText("385 216 904 117")).toBeVisible();
+      await expect(dialog).not.toContainText("<div");
+      await expect(notes.locator("body")).not.toContainText("<div");
+      expect(fetched).toEqual([]);
+
+      // Nur der Titel ändert sich: Die Notizen bleiben HTML.
+      await dialog.getByRole("button", { name: "Bearbeiten" }).click();
+      const field = dialog.getByLabel("Notizen");
+      await expect(field).toHaveValue(
+        new RegExp(`Besprechung jetzt beitreten <${teamsJoinLink.replace(/[?.]/g, "\\$&")}>`),
+      );
+      await expect(field).not.toHaveValue(/<div|style=/);
+      await dialog.getByLabel("Titel").fill(`${title} neu`);
+      await save(page);
+      await expect
+        .poll(event.stored)
+        .toMatchObject({ title: `${title} neu`, descriptionContentType: "text/html" });
+      expect((await event.stored()).description).toContain(`href="${teamsJoinLink}"`);
+
+      // Die Notizen ändern sich: Sie werden Text, der Link bleibt als Adresse.
+      await open(page, event.id);
+      await page.getByRole("dialog").getByRole("button", { name: "Bearbeiten" }).click();
+      const notesField = page.getByRole("dialog").getByLabel("Notizen");
+      const text = await notesField.inputValue();
+      await notesField.fill(`Bitte Pläne mitbringen.\n\n${text}`);
+      await save(page);
+      await expect
+        .poll(async () => (await event.stored()).description)
+        .toMatch(/^Bitte Pläne mitbringen\./);
+      const changed = await event.stored();
+      expect(changed.descriptionContentType ?? "text/plain").toBe("text/plain");
+      expect(changed.description).toContain(`<${teamsJoinLink}>`);
+      expect(changed.description).not.toMatch(/<div|style=/);
+
+      // Als Text: Die Adresse ist ein Link.
+      const shown = await open(page, event.id);
+      await expect(shown.getByRole("link", { name: teamsJoinLink })).toHaveAttribute(
+        "href",
+        teamsJoinLink,
+      );
+    } finally {
+      await event.remove();
+    }
+  });
+});
+
+test.describe("Notizen eines Termins am Handy @phone", () => {
+  test("Adressen in Notizen aus Text sind Links", async ({ page }) => {
+    const event = await addEvent({
+      title: unique("Aufmaß Keller"),
+      description: "Plan: https://bau.test/plan.pdf\nBitte ausdrucken.",
+    });
+    try {
+      await login(page);
+      const dialog = await open(page, event.id);
+      const link = dialog.getByRole("link", { name: "https://bau.test/plan.pdf" });
+      await expect(link).toHaveAttribute("href", "https://bau.test/plan.pdf");
+      await expect(link).toHaveAttribute("target", "_blank");
+      await expect(dialog.getByText("Bitte ausdrucken.")).toBeVisible();
+    } finally {
+      await event.remove();
+    }
+  });
+});

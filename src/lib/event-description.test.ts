@@ -1,0 +1,145 @@
+import { describe, expect, it } from "vitest";
+import { teamsInvitationHtml, teamsJoinLink } from "../../dev/seed-teams";
+import {
+  descriptionText,
+  isHtmlDescription,
+  notesDocument,
+  savedDescription,
+} from "./event-description";
+
+const html = (description: string) => ({ description, descriptionContentType: "text/html" });
+
+describe("isHtmlDescription", () => {
+  // RFC 8984 §4.2.3: a media type, parameters allowed; left out it is text/plain.
+  it("knows HTML by its media type, with or without parameters", () => {
+    expect(isHtmlDescription(html("<p>x</p>"))).toBe(true);
+    expect(
+      isHtmlDescription({ description: "x", descriptionContentType: "TEXT/HTML; charset=utf-8" }),
+    ).toBe(true);
+    expect(isHtmlDescription({ description: "<p>x</p>" })).toBe(false);
+    expect(isHtmlDescription({ description: "x", descriptionContentType: "text/plain" })).toBe(
+      false,
+    );
+  });
+});
+
+describe("descriptionText", () => {
+  it("turns HTML into text without tags", () => {
+    // What Stalwart 1.2.4 and 1.3.0 give for a STYLED-DESCRIPTION written over CalDAV (#575).
+    expect(descriptionText(html("<p>Hallo <b>Welt</b></p>"))).toBe("Hallo Welt");
+  });
+
+  it("keeps the target of a link behind its text, once", () => {
+    expect(
+      descriptionText(
+        html(
+          '<p>Plan: <a href="https://bau.test/plan">Grundriss</a></p><p><a href="https://bau.test/">https://bau.test/</a></p>',
+        ),
+      ),
+    ).toBe("Plan: Grundriss <https://bau.test/plan>\nhttps://bau.test/");
+  });
+
+  it("gives a Teams invitation as readable text with the link to join", () => {
+    const text = descriptionText(html(teamsInvitationHtml));
+    expect(text).toContain(`Besprechung jetzt beitreten <${teamsJoinLink}>`);
+    expect(text).toContain("Besprechungs-ID: 385 216 904 117");
+    expect(text).toContain("Kennung: Xa7Lq2");
+    expect(text).toContain("+49 69 365052323,,481729356#\tDeutschland, Frankfurt am Main");
+    expect(text).toContain("Lokale Nummer finden <https://dialin.teams.microsoft.com/");
+    expect(text).not.toMatch(/<(div|span|a|table|img|meta)\b|style=|charset/);
+    // Lines of the source's layout (spaces, empty boxes) leave at most one empty line.
+    expect(text).not.toMatch(/\n\s*\n\s*\n/);
+  });
+
+  it("leaves plain text as it is", () => {
+    expect(descriptionText({ description: "Bitte <Muster> mitbringen" })).toBe(
+      "Bitte <Muster> mitbringen",
+    );
+    expect(descriptionText({})).toBe("");
+  });
+});
+
+describe("notesDocument", () => {
+  const anchors = (document: string) => document.match(/<a\b[^>]*>/g) ?? [];
+
+  it("shows a Teams invitation with its links clickable in a new tab", () => {
+    const document = notesDocument(teamsInvitationHtml, false);
+    const join = anchors(document).find((tag) => tag.includes(`href="${teamsJoinLink}"`));
+    expect(join).toContain('target="_blank"');
+    expect(join).toContain('rel="noopener noreferrer"');
+    expect(document).toContain("Besprechung jetzt beitreten");
+    expect(document).toContain("<table");
+    for (const tag of anchors(document)) expect(tag).toContain('rel="noopener noreferrer"');
+  });
+
+  it("loads no picture from the internet, also behind the CSP", () => {
+    const document = notesDocument(teamsInvitationHtml, false);
+    expect(document).not.toContain("statics.teams.cdn.office.net");
+    expect(document).toContain("default-src 'none'");
+    expect(document).toMatch(/img-src data: blob:;/);
+    // No broken picture where the logo was.
+    expect(document).toContain('<img alt="Keller Elektro" width="120" height="32">');
+    expect(document).toContain("img:not([src]) { display: none; }");
+  });
+
+  it("removes scripts, event handlers, javascript: links and remote content", () => {
+    const document = notesDocument(
+      `<p>Agenda</p>
+      <script>alert(1)</script>
+      <img src="x" onerror="alert(2)">
+      <a href="javascript:alert(3)">Beitreten</a>
+      <svg onload="alert(4)"><circle r="5"></circle></svg>
+      <img src="https://tracker.test/pixel.gif">
+      <div style="background:url(https://tracker.test/bg.png)">Hintergrund</div>
+      <iframe src="https://evil.test"></iframe>
+      <form action="https://phish.test"><input name="pw"></form>`,
+      false,
+    );
+    const body = document.slice(document.indexOf("<body"));
+    expect(body).not.toMatch(
+      /<script|onerror|onload|javascript:|tracker\.test|<iframe|<form|<input/i,
+    );
+    expect(body).toContain("<p>Agenda</p>");
+    expect(body).toContain("Beitreten");
+    expect(body).toContain("Hintergrund");
+  });
+
+  it("turns the colours around in the dark theme", () => {
+    const document = notesDocument('<p style="color:#242424">Text</p>', true);
+    expect(document).toContain("color-scheme: dark");
+    expect(document).not.toContain("#242424");
+  });
+});
+
+describe("savedDescription", () => {
+  const teams = { ...html(teamsInvitationHtml) };
+
+  it("keeps HTML notes as they are while the text stays the same", () => {
+    expect(savedDescription(descriptionText(teams), teams)).toEqual({
+      description: teamsInvitationHtml,
+      descriptionContentType: "text/html",
+    });
+    // The form trims what it saves; a blank line at the end changes nothing.
+    expect(savedDescription(`${descriptionText(teams)}\n`, teams)).toEqual({
+      description: teamsInvitationHtml,
+      descriptionContentType: "text/html",
+    });
+  });
+
+  it("saves changed HTML notes as text, with the links' targets", () => {
+    const text = `Bitte Pläne mitbringen.\n\n${descriptionText(teams)}`;
+    expect(savedDescription(text, teams)).toEqual({
+      description: text,
+      descriptionContentType: "text/plain",
+    });
+    expect(savedDescription("", teams)).toEqual({
+      description: null,
+      descriptionContentType: "text/plain",
+    });
+  });
+
+  it("saves plain notes as before", () => {
+    expect(savedDescription(" Muster ", { description: "Alt" })).toEqual({ description: "Muster" });
+    expect(savedDescription("", undefined)).toEqual({ description: null });
+  });
+});
