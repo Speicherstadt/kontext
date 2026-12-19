@@ -156,7 +156,9 @@ describe("backup.sh", () => {
     const { result, config, restic } = setup("quadlet");
     expect(result.status).toBe(0);
     expect(restic()).toContain(`backup --tag config --host kontext.firma.de ${config}`);
-    expect(restic()).toContain("forget --tag config --keep-within 14d --keep-weekly 8 --keep-monthly 12 --prune");
+    expect(restic()).toContain(
+      "forget --tag config --keep-within 14d --keep-weekly 8 --keep-monthly 12 --prune",
+    );
     expect(existsSync(config)).toBe(false);
   });
 
