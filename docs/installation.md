@@ -333,6 +333,11 @@ It makes sure that
 - **availability** is visible only through calendar sharing: it turns off Stalwart's
   `shareFreeBusy` (from Stalwart 1.2), which otherwise shows everyone's availability to everyone, even when
   someone has chosen “No access” in Kontext;
+- Stalwart's **booking pages and polls** are off: Stalwart 1.3 turns on `bookingEnable` and
+  `pollEnable` in `x:CalendarScheduling` by default, but Kontext does not support them yet and Caddy
+  does not route their public pages (`/book`, `/poll`), so people could create bookings and polls
+  that nobody can reach. Only the two switches change, no data; turning them on again in Stalwart
+  brings everything back;
 - the **role** `Kontext-Server` with exactly the rights from [Turning on Company
   admin](#firmenverwaltung-einschalten) exists (it inherits *User*), plus the **account**
   `kontext-server@firma.de` with this role and a random password, and an
@@ -1171,6 +1176,7 @@ only logs “unavailable”, without the hint to run the setup command.
   and remove the variable again afterwards.
 - **Booking pages and polls:** Stalwart's public pages for them (`/book`, `/poll`, `/video`) are not
   routed by Caddy, so they are not reachable from outside; Kontext's own `/rsvp` page stays as it is.
+  The setup command turns both off until Kontext supports them ([Setup command](#einrichtungsbefehl)).
 - **Calendar items from Outlook** (Exchange, ActiveSync) now keep their HTML description instead of
   being flattened to text.
 - Stalwart's *WebUI* 2.3.0 is not needed by Kontext.

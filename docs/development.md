@@ -92,7 +92,7 @@ under `bun run --parallel` no script gets the keyboard.
 in recovery mode, creates the listeners on ports above 1024 (HTTP 18080, SMTP 10025,
 IMAP 10143) and then starts normally. The admin is `admin` / `kontext-admin-dev`. On every start
 it registers Kontext as OAuth client `kontext` if it is missing, allows directory queries and
-turns off `shareFreeBusy` (availability only through the calendars' sharing), with the same code as the [setup command](installation.md#einrichtungsbefehl)
+turns off `shareFreeBusy` (availability only through the calendars' sharing) as well as Stalwart's booking pages and polls, with the same code as the [setup command](installation.md#einrichtungsbefehl)
 (`server/stalwart-setup.ts`). It also encrypts and compresses the storage
 (`server/stalwart-storage.ts`), with the fixed key `DEV_BLOB_KEY` from `dev/config.ts`, which it
 passes to Stalwart as `STALWART_BLOB_KEY`; so development and e2e tests run like a
