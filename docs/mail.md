@@ -89,7 +89,7 @@ IMAP and SMTP.
 
 - **Folders and subfolders**, move by menu or by dragging, also between info@ and your
   own folders. When a mail goes into another mailbox, the message at the bottom names it
-  (“Moved to “Done” in info@…”). “+” at a mailbox's heading (on desktop when hovering it) creates a folder there
+  (“Moved to ‘Done’ in info@…”). “+” at a mailbox's heading (on desktop when hovering it) creates a folder there
   where your permissions allow it.
 - **Managing folders:** “…” next to a folder in the sidebar (on desktop when hovering,
   on the phone always, in the folder screen) offers **Rename**, **Move** (under another
