@@ -106,3 +106,63 @@ test("Weiteres Postfach: abrufen, als diese Adresse antworten, ohne Bcc versende
     await smtp.close();
   }
 });
+
+/** Connects Max's mailbox to the signed-in person's account, as the form does (#569). */
+const connectMax = async (page: Page, smtpPort: number) => {
+  const response = await page.request.post("/api/external-accounts", {
+    data: {
+      provider: "other",
+      email: address("max"),
+      password: DEV_PASSWORD,
+      imapHost: "127.0.0.1",
+      imapPort: 20143,
+      smtpHost: "127.0.0.1",
+      smtpPort,
+    },
+  });
+  expect(response.ok(), await response.text()).toBe(true);
+};
+
+/**
+ * "Jetzt abrufen" in the list's head: only with another mailbox, and a new mail at the provider is
+ * in the list without a detour through the settings (#569).
+ */
+const fetchFromList = async (page: Page) => {
+  const smtp = await startFakeSmtp({ user: address("max"), password: DEV_PASSWORD });
+  try {
+    await login(page, "anna");
+    await removeExternalAccounts(page);
+    await page.goto("/mail");
+    const inbox = page.getByRole("list", { name: "Posteingang" });
+    await expect(inbox).toBeVisible();
+    const fetchNow = page.getByRole("button", { name: "Jetzt abrufen" });
+    await expect(fetchNow).toHaveCount(0);
+
+    await connectMax(page, smtp.port);
+    await page.reload();
+    await expect(fetchNow).toBeVisible();
+    const fresh = unique("Neu beim Anbieter, aus der Liste");
+    await addMail("max", "max", fresh);
+    await fetchNow.click();
+    await expect(inbox.getByText(fresh)).toBeVisible({ timeout: 20_000 });
+    return fetchNow;
+  } finally {
+    await smtp.close();
+  }
+};
+
+test.describe("Jetzt abrufen in der Mail-Liste", () => {
+  test.afterEach(async ({ page }) => removeExternalAccounts(page).catch(() => undefined));
+
+  test("holt die weiteren Postfächer ab und nennt den letzten Abruf", async ({ page }) => {
+    test.setTimeout(60_000);
+    const fetchNow = await fetchFromList(page);
+    await fetchNow.hover();
+    await expect(page.getByRole("tooltip")).toContainText("Zuletzt abgerufen:");
+  });
+
+  test("auch am Handy im Kopf der Liste @phone", async ({ page }) => {
+    test.setTimeout(60_000);
+    await fetchFromList(page);
+  });
+});

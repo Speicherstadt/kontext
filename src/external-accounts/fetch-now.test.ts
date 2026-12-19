@@ -1,0 +1,60 @@
+import { describe, expect, it } from "vitest";
+import { fetchable, lastFetch, showsFetchNow } from "@/external-accounts/fetch-now";
+
+const account = (
+  id: string,
+  change: Partial<{
+    status: string;
+    target: string;
+    folderId: string | null;
+    lastRunAt: string | null;
+  }> = {},
+) =>
+  ({
+    id,
+    status: "active" as const,
+    target: "inbox" as const,
+    folderId: null,
+    lastRunAt: null,
+    ...change,
+  }) as Parameters<typeof fetchable>[0][number];
+
+describe("Jetzt abrufen in der Liste", () => {
+  it("ruft jedes Konto ab, nur nicht eins mit fehlgeschlagener Anmeldung", () => {
+    const accounts = [
+      account("a"),
+      account("b", { status: "running" }),
+      account("c", { status: "login-failed" }),
+    ];
+    expect(fetchable(accounts).map((a) => a.id)).toEqual(["a", "b"]);
+  });
+
+  it("steht im Posteingang, sobald ein Konto abrufbar ist", () => {
+    expect(showsFetchNow([account("a")])).toBe(true);
+    expect(showsFetchNow([account("c", { status: "login-failed" })])).toBe(false);
+    expect(showsFetchNow([])).toBe(false);
+  });
+
+  it("steht in einem Ordner nur, wenn ein Konto dorthin abholt", () => {
+    const accounts = [account("a"), account("b", { target: "folder", folderId: "f1" })];
+    expect(showsFetchNow(accounts, "f1")).toBe(true);
+    expect(showsFetchNow(accounts, "f2")).toBe(false);
+    expect(
+      showsFetchNow(
+        [account("b", { target: "folder", folderId: "f1", status: "login-failed" })],
+        "f1",
+      ),
+    ).toBe(false);
+  });
+
+  it("nennt den neuesten Abruf der abrufbaren Konten", () => {
+    const accounts = [
+      account("a", { lastRunAt: "2026-12-19T08:42:00.000Z" }),
+      account("b", { lastRunAt: "2026-12-19T09:10:00.000Z", status: "login-failed" }),
+      account("c", { lastRunAt: "2026-12-19T07:00:00.000Z" }),
+      account("d"),
+    ];
+    expect(lastFetch(accounts)).toBe("2026-12-19T08:42:00.000Z");
+    expect(lastFetch([account("d")])).toBeNull();
+  });
+});
