@@ -162,7 +162,7 @@ describe("backup.sh", () => {
     expect(existsSync(config)).toBe(false);
   });
 
-  it("keeps every snapshot of the last 14 days, so Object Lock never blocks the tidying up", () => {
+  it("keeps every snapshot of the last 15 days, one day more than the 14-day Object Lock", () => {
     // --keep-daily entfernte an einem Tag mit mehreren Läufen („Jetzt sichern“, Updates) die
     // zusätzlichen Snapshots, während ein Object Lock von 14 Tagen sie noch hielt; restic
     // wiederholte das Löschen dann minutenlang.
