@@ -10,7 +10,10 @@ type InstallPrompt = Event & {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 };
 
-/** Kept from the moment the browser offers it, which can be before the settings are open. */
+/**
+ * Zustand des Moduls: die Installation, ab dem Moment gehalten, in dem der Browser sie anbietet,
+ * oft bevor die Einstellungen offen sind.
+ */
 let offered: InstallPrompt | null = null;
 const listeners = new Set<() => void>();
 if (typeof window !== "undefined") {

@@ -25,6 +25,8 @@ export type UpdateDeps = {
 export const FALLBACK_MS = 3000;
 
 export const activateUpdate = async (deps: UpdateDeps): Promise<void> => {
+  // Lebt über die Ereignisse hinweg: Wechsel des Controllers und Zeitgeber können beide kommen,
+  // geladen wird nur beim ersten.
   let done = false;
   const reloadOnce = () => {
     if (done) return;

@@ -5,6 +5,7 @@ import { type CalendarEvent, withAllDayOf, ZONE } from "@/lib/jscalendar";
 import type { DefaultAlerts } from "@/lib/reminders";
 import type { Rights, ShareWith } from "@/lib/sharing";
 import { assertSetOk, CAPABILITIES, type JmapClient } from "./client";
+import { queryPages } from "./query-pages";
 
 export * from "./calendar-write";
 
@@ -49,10 +50,14 @@ const MAX_EXPAND_MS = 364 * 86_400_000;
 
 /** `after` … `before` in consecutive spans of at most `max` milliseconds. Pure. */
 export const expandSpans = (after: Date, before: Date, max = MAX_EXPAND_MS): [Date, Date][] => {
-  const spans: [Date, Date][] = [];
-  for (let start = after.getTime(); start < before.getTime(); start += max)
-    spans.push([new Date(start), new Date(Math.min(start + max, before.getTime()))]);
-  return spans;
+  const from = after.getTime();
+  const to = before.getTime();
+  // Keine Spanne, wenn `before` nicht nach `after` liegt (auch bei ungültigem Datum, NaN).
+  const count = to > from ? Math.ceil((to - from) / max) : 0;
+  return Array.from({ length: count }, (_, index): [Date, Date] => {
+    const start = from + index * max;
+    return [new Date(start), new Date(Math.min(start + max, to))];
+  });
 };
 
 export type Calendar = {
@@ -283,16 +288,14 @@ export const getCalendarEvents = async (
   accountId: string,
   calendarId: string,
 ): Promise<CalendarEvent[]> => {
-  const ids: string[] = [];
-  for (let position = 0; ; position += EXPORT_PAGE) {
-    const answer = await client.call<{ ids: string[] }>(
+  const pages = await queryPages(EXPORT_PAGE, (position) =>
+    client.call<{ ids: string[] }>(
       "CalendarEvent/query",
       { accountId, filter: { inCalendar: calendarId }, position, limit: EXPORT_PAGE },
       USING,
-    );
-    ids.push(...answer.ids);
-    if (answer.ids.length < EXPORT_PAGE) break;
-  }
+    ),
+  );
+  const ids = pages.flatMap((page) => page.ids);
   const own = await getEvents(client, accountId, ids, EVENT_PROPERTIES, WITHOUT_OVERRIDES);
   const dates = await getEvents(client, accountId, ids, ["recurrenceOverrides"]);
   const overrides = new Map(dates.map((event) => [event.id, event.recurrenceOverrides ?? null]));

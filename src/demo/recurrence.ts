@@ -8,6 +8,7 @@ import type { RecurrenceRule } from "@/lib/recurrence";
 
 /** How many periods are looked at: a daily series without end stops after about ten years. */
 const MAX_PERIODS = 3660;
+const PERIODS = Array.from({ length: MAX_PERIODS }, (_, period) => period);
 
 const DAY_CODES = ["mo", "tu", "we", "th", "fr", "sa", "su"];
 
@@ -45,7 +46,7 @@ export const occurrences = (start: string, rule: RecurrenceRule, last: string): 
   const interval = Math.max(1, rule.interval ?? 1);
   const count = rule.count ?? Number.POSITIVE_INFINITY;
   const found: string[] = [];
-  for (let period = 0; period < MAX_PERIODS; period++) {
+  for (const period of PERIODS) {
     for (const key of periodDates(first, rule, period * interval)) {
       const local = `${key}${time}`;
       if (local < start) continue;

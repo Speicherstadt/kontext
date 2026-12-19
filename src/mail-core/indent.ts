@@ -27,22 +27,33 @@ export const indentOf = (margin: string) => {
   return Math.min(MAX, Math.round(px / STEP));
 };
 
+type Shift = { pos: number; attrs: Record<string, unknown> };
+
+/**
+ * Die Absätze der Auswahl, die sich um `by` Stufen verschieben lassen, mit ihren neuen Attributen;
+ * die in einer Liste bleiben, wie sie sind. nodesBetween kennt nur Rückrufe, daher sammelt push
+ * in das lokale Ergebnis-Array.
+ */
+const shiftsIn = ({ doc, selection }: CommandProps["state"], by: number): Shift[] => {
+  const shifts: Shift[] = [];
+  doc.nodesBetween(selection.from, selection.to, (node, pos, parent) => {
+    if (!TYPES.includes(node.type.name)) return true;
+    if (parent?.type.name === "listItem") return false;
+    const indent = Math.max(0, Math.min(MAX, (node.attrs.indent as number) + by));
+    if (indent !== node.attrs.indent) shifts.push({ pos, attrs: { ...node.attrs, indent } });
+    return false;
+  });
+  return shifts;
+};
+
 /** The paragraphs of the selection one step further in or out; those in a list stay as they are. */
 const shift =
   (by: number) =>
   ({ state, tr, dispatch }: CommandProps) => {
-    let changed = false;
-    const { from, to } = state.selection;
-    state.doc.nodesBetween(from, to, (node, pos, parent) => {
-      if (!TYPES.includes(node.type.name)) return true;
-      if (parent?.type.name === "listItem") return false;
-      const indent = Math.max(0, Math.min(MAX, (node.attrs.indent as number) + by));
-      if (indent === node.attrs.indent) return false;
-      changed = true;
-      if (dispatch) tr.setNodeMarkup(pos, undefined, { ...node.attrs, indent });
-      return false;
-    });
-    return changed;
+    const shifts = shiftsIn(state, by);
+    // setNodeMarkup ändert nur Attribute, keine Größen: die Positionen bleiben gültig.
+    if (dispatch) for (const { pos, attrs } of shifts) tr.setNodeMarkup(pos, undefined, attrs);
+    return shifts.length > 0;
   };
 
 export const Indent = Extension.create({

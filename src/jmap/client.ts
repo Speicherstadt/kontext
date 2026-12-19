@@ -178,15 +178,24 @@ export const createJmapClient = ({
   const authHeaders: Record<string, string> = credentials
     ? { authorization: basicAuth(credentials) }
     : {};
+  // Zustand des Clients über alle Aufrufe: die Sitzung wird einmal geholt und dann gemerkt.
   let session: Session | undefined;
 
+  /** Fragt erneut, solange der Server beschäftigt ist, je nach der nächsten Pause in `delays`. */
+  const fetchUntilFree = async (
+    input: string,
+    init: RequestInit,
+    delays: readonly number[],
+  ): Promise<Response> => {
+    const response = await baseFetch(input, { credentials: "same-origin", ...init });
+    const [delay, ...later] = delays;
+    if (delay === undefined || !(await isConcurrencyLimit(response))) return response;
+    await wait(delay);
+    return fetchUntilFree(input, init, later);
+  };
+
   const doFetch = async (input: string, init: RequestInit = {}): Promise<Response> => {
-    let response = await baseFetch(input, { credentials: "same-origin", ...init });
-    for (const delay of BUSY_RETRY_MS) {
-      if (!(await isConcurrencyLimit(response))) break;
-      await wait(delay);
-      response = await baseFetch(input, { credentials: "same-origin", ...init });
-    }
+    const response = await fetchUntilFree(input, init, BUSY_RETRY_MS);
     if (response.status === 401) onUnauthorized?.();
     return response;
   };

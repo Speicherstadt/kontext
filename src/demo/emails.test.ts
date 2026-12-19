@@ -73,6 +73,54 @@ describe("assignments in the demo (JMAP Object Metadata)", () => {
   });
 });
 
+describe("a new mail from Email/set create", () => {
+  it("numbers the parts without a partId in the order they come, from 1", () => {
+    const store = { ...createStore(), user: "jonas" };
+    const created = new Map<string, string>();
+    emailSet(
+      store,
+      {
+        accountId: "jonas",
+        create: {
+          k: {
+            mailboxIds: { "jonas-drafts": true },
+            bodyValues: { text: { value: "Hallo" }, html: { value: "<p>Hallo</p>" } },
+            bodyStructure: {
+              type: "multipart/mixed",
+              subParts: [
+                { partId: "text", type: "text/plain" },
+                { blobId: "b1", type: "image/png", name: "a.png", disposition: "attachment" },
+                {
+                  type: "multipart/related",
+                  subParts: [
+                    { blobId: "b2", type: "image/png", name: "b.png", disposition: "inline" },
+                    { partId: "html", type: "text/html" },
+                  ],
+                },
+              ],
+            },
+          },
+        },
+      },
+      created,
+    );
+    const email = store.emails.get(created.get("k")!)!;
+    const parts = email as unknown as {
+      bodyStructure: { partId: string | null };
+      attachments: { partId: string | null; blobId: string }[];
+      textBody: { partId: string | null }[];
+      htmlBody: { partId: string | null }[];
+    };
+    expect(parts.bodyStructure.partId).toBeNull();
+    expect(parts.attachments.map((part) => [part.blobId, part.partId])).toEqual([
+      ["b1", "1"],
+      ["b2", "2"],
+    ]);
+    expect(parts.textBody.map((part) => part.partId)).toEqual(["text"]);
+    expect(parts.htmlBody.map((part) => part.partId)).toEqual(["html"]);
+  });
+});
+
 describe("applyPatch", () => {
   it("sets and removes one keyword or folder", () => {
     const patched = applyPatch(mail({ keywords: { $flagged: true } }), {
