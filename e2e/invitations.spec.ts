@@ -323,6 +323,8 @@ test.describe("Einladungen am Handy @phone", () => {
       teamsJoinLink,
     );
     await expect(customer.locator("main")).not.toContainText("<div");
+    // Der Link steht am Ende der langen Einladung, die eingeklappt ist (#583).
+    await customer.getByRole("button", { name: "Mehr anzeigen" }).click();
     // Die Seite ohne Anmeldung fragt vor dem Öffnen wie die Mail.
     await notes.getByRole("link", { name: teamsJoinLink }).click();
     const ask = customer.getByRole("dialog", { name: "Link öffnen?" });
