@@ -87,6 +87,9 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   HTTP, ActiveSync, Autodiscover) in Settings → Company → Email security; `deploy/Caddyfile`
   forwards the paths to Stalwart, and Settings → Sync shows setup instructions for Outlook,
   iPhone/iPad, and Android when enabled.
+- Calendar: notes Google Calendar wrote as HTML in plain text (`<b>`, `<br>`, `<a href>`) appear
+  formatted with clickable links instead of with their tags; text that only mentions a tag stays text
+  (#584).
 - Rooms and equipment (`x:Account` with `@type: "Resource"`): company admins can create and manage
   meeting rooms, vehicles, and equipment with capacity, location, delegates, and automatic or
   manual booking rules in Settings → Company → Rooms and equipment. Appointments offer a separate
