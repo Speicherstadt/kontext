@@ -12,6 +12,9 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   the event and on the answer page of an invitation. Web addresses in notes as text are links. Edited
   without changing the notes, they stay HTML; changed, they become text and keep the links'
   addresses (#575).
+- Mail: links in a mail's SVG pictures and image maps (`<area>`) open in a new tab without
+  access to Kontext's window, like every other link; before, an SVG link could open in the frame of the
+  mail itself (#579).
 - **Upgrade** Compose: Caddy now starts only with the profile `https`. `deploy/.env` made from an
   earlier `.env.example` says `COMPOSE_PROFILES=calls,documents`; **without `https` in it, Kontext is
   no longer reachable after the update.** Before `up -d`, add it, e.g.
