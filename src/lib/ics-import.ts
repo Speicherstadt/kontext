@@ -59,17 +59,26 @@ export const prepareEvent = (
   };
 };
 
-/** cyrb53: a short, stable hash, so an appointment without UID is found again next time. */
+/**
+ * Mischt die Zeichen von `from` bis vor `to` der Reihe nach in `hash`. Halbiert statt über ein Array
+ * der Zeichen gefaltet: Ein Termin kann viele Megabyte haben, und so bleibt der Speicher klein; die
+ * Tiefe ist der Logarithmus der Länge.
+ */
+const mixed = (text: string, factor: number, hash: number, from: number, to: number): number => {
+  if (to - from <= 1) return from < to ? Math.imul(hash ^ text.charCodeAt(from), factor) : hash;
+  const middle = from + Math.floor((to - from) / 2);
+  return mixed(text, factor, mixed(text, factor, hash, from, middle), middle, to);
+};
+
+/**
+ * cyrb53 (bryc, github.com/bryc/code): ein kurzer, stabiler Hash, damit ein Termin ohne UID beim
+ * nächsten Mal wiedergefunden wird. Die zwei Hälften mischen die Zeichen unabhängig voneinander.
+ */
 const hash = (text: string): string => {
-  let h1 = 0xdeadbeef;
-  let h2 = 0x41c6ce57;
-  for (let i = 0; i < text.length; i++) {
-    const c = text.charCodeAt(i);
-    h1 = Math.imul(h1 ^ c, 2654435761);
-    h2 = Math.imul(h2 ^ c, 1597334677);
-  }
-  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  const a = mixed(text, 2654435761, 0xdeadbeef, 0, text.length);
+  const b = mixed(text, 1597334677, 0x41c6ce57, 0, text.length);
+  const h1 = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  const h2 = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
   return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
 };
 
