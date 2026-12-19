@@ -1,5 +1,13 @@
 import { expect, type Page, test } from "@playwright/test";
-import { choose, jmapAs, login, mailsWithSubject, personalAccountId, unique } from "./helpers";
+import {
+  choose,
+  jmapAs,
+  login,
+  mailsWithSubject,
+  personalAccountId,
+  removeMails,
+  unique,
+} from "./helpers";
 
 type Reminder = { emailId: string; until: string; followUp?: boolean };
 
@@ -33,6 +41,15 @@ const sentMail = async (subject: string) => {
   return { accountId, ...mails.find((mail) => mail.subject === subject)! };
 };
 
+/**
+ * Mails a test sent and got go again: a mail that came back unread would stay at the top of
+ * Jonas's inbox under "Wieder vorgelegt" for the tests that follow (snooze.spec.ts).
+ */
+const removeAll = async (subject: string) => {
+  await removeMails("jonas", "jonas", [subject]);
+  await removeMails("anna", "anna", [subject]);
+};
+
 const remindersOf = async (page: Page, accountId: string): Promise<Reminder[]> =>
   (
     (await (
@@ -56,59 +73,67 @@ const dueNow = async (page: Page, accountId: string, emailId: string) => {
 test.describe("Erinnern, wenn keine Antwort kommt", () => {
   test("ohne Antwort liegt die gesendete Mail wieder oben im Posteingang", async ({ page }) => {
     const subject = unique("Termin Donnerstag");
-    await login(page);
-    await sendWithReminder(page, subject);
-    await expect.poll(async () => (await sentMail(subject)).id).toBeTruthy();
-    const { accountId, id } = await sentMail(subject);
-    const [reminder] = (await remindersOf(page, accountId)).filter((r) => r.emailId === id);
-    expect(reminder?.followUp).toBe(true);
+    try {
+      await login(page);
+      await sendWithReminder(page, subject);
+      await expect.poll(async () => (await sentMail(subject)).id).toBeTruthy();
+      const { accountId, id } = await sentMail(subject);
+      const [reminder] = (await remindersOf(page, accountId)).filter((r) => r.emailId === id);
+      expect(reminder?.followUp).toBe(true);
 
-    await dueNow(page, accountId, id);
-    await page.getByRole("link", { name: "Posteingang" }).first().click();
-    const inbox = page.getByRole("list", { name: "Posteingang" });
-    const back = inbox.getByRole("listitem").filter({ hasText: "Wieder vorgelegt" });
-    await expect(back).toContainText(subject, { timeout: 15_000 });
-    // Still in Sent as well: it only shows up in the inbox.
-    expect(Object.keys((await sentMail(subject)).mailboxIds)).toHaveLength(2);
+      await dueNow(page, accountId, id);
+      await page.getByRole("link", { name: "Posteingang" }).first().click();
+      const inbox = page.getByRole("list", { name: "Posteingang" });
+      const back = inbox.getByRole("listitem").filter({ hasText: "Wieder vorgelegt" });
+      await expect(back).toContainText(subject, { timeout: 15_000 });
+      // Still in Sent as well: it only shows up in the inbox.
+      expect(Object.keys((await sentMail(subject)).mailboxIds)).toHaveLength(2);
+    } finally {
+      await removeAll(subject);
+    }
   });
 
   test("eine Antwort im Gespräch hebt die Erinnerung auf", async ({ page }) => {
     const subject = unique("Angebot Wartung");
-    await login(page);
-    await sendWithReminder(page, subject);
-    await expect.poll(async () => (await sentMail(subject)).id).toBeTruthy();
-    const { accountId, id, messageId, mailboxIds } = await sentMail(subject);
+    try {
+      await login(page);
+      await sendWithReminder(page, subject);
+      await expect.poll(async () => (await sentMail(subject)).id).toBeTruthy();
+      const { accountId, id, messageId, mailboxIds } = await sentMail(subject);
 
-    // Anna's answer, straight into Jonas's inbox, naming the sent mail as a mail program does.
-    const client = jmapAs("jonas");
-    const { list } = await client.call<{ list: { id: string; role: string | null }[] }>(
-      "Mailbox/get",
-      { accountId, properties: ["role"] },
-    );
-    await client.call("Email/set", {
-      accountId,
-      create: {
-        a: {
-          mailboxIds: { [list.find((box) => box.role === "inbox")!.id]: true },
-          from: [{ name: "Anna Weber", email: "anna@weber-haustechnik.test" }],
-          to: [{ name: null, email: "jonas@weber-haustechnik.test" }],
-          subject: `Re: ${subject}`,
-          inReplyTo: messageId,
-          references: messageId,
-          receivedAt: new Date().toISOString(),
-          bodyValues: { b: { value: "Passt, bis Donnerstag." } },
-          textBody: [{ partId: "b", type: "text/plain" }],
+      // Anna's answer, straight into Jonas's inbox, naming the sent mail as a mail program does.
+      const client = jmapAs("jonas");
+      const { list } = await client.call<{ list: { id: string; role: string | null }[] }>(
+        "Mailbox/get",
+        { accountId, properties: ["role"] },
+      );
+      await client.call("Email/set", {
+        accountId,
+        create: {
+          a: {
+            mailboxIds: { [list.find((box) => box.role === "inbox")!.id]: true },
+            from: [{ name: "Anna Weber", email: "anna@weber-haustechnik.test" }],
+            to: [{ name: null, email: "jonas@weber-haustechnik.test" }],
+            subject: `Re: ${subject}`,
+            inReplyTo: messageId,
+            references: messageId,
+            receivedAt: new Date().toISOString(),
+            bodyValues: { b: { value: "Passt, bis Donnerstag." } },
+            textBody: [{ partId: "b", type: "text/plain" }],
+          },
         },
-      },
-    });
+      });
 
-    await dueNow(page, accountId, id);
-    await expect
-      .poll(async () => (await remindersOf(page, accountId)).some((r) => r.emailId === id), {
-        timeout: 15_000,
-      })
-      .toBe(false);
-    // Only in Sent, as before.
-    expect((await sentMail(subject)).mailboxIds).toEqual(mailboxIds);
+      await dueNow(page, accountId, id);
+      await expect
+        .poll(async () => (await remindersOf(page, accountId)).some((r) => r.emailId === id), {
+          timeout: 15_000,
+        })
+        .toBe(false);
+      // Only in Sent, as before.
+      expect((await sentMail(subject)).mailboxIds).toEqual(mailboxIds);
+    } finally {
+      await removeAll(subject);
+    }
   });
 });
