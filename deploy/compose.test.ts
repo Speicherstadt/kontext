@@ -204,7 +204,8 @@ describe("hardening of the helper services", () => {
     expect(service?.mem_limit).toBeTruthy();
   });
   it("only Caddy keeps a capability, and only to bind ports 80/443", () => {
-    for (const name of ["livekit", "livekit-sip", "redis"]) expect(all[name]?.cap_add).toBeUndefined();
+    for (const name of ["livekit", "livekit-sip", "redis"])
+      expect(all[name]?.cap_add).toBeUndefined();
     expect(all.caddy?.cap_add).toEqual(["NET_BIND_SERVICE"]);
   });
   it("LiveKit, LiveKit SIP and Redis run without root", () => {
@@ -212,11 +213,14 @@ describe("hardening of the helper services", () => {
     expect(all["livekit-sip"]?.user).toBe("65534:65534");
     expect(all.redis?.user).toBe("999:999");
   });
-  it.each(["caddy", "livekit", "livekit-sip", "redis"])("the Quadlet of %s is hardened the same way", (name) => {
-    const unit = readFileSync(join(deploy, "quadlet", `${name}.container`), "utf8");
-    expect(unit).toMatch(/^NoNewPrivileges=true$/m);
-    expect(unit).toMatch(/^DropCapability=ALL$/m);
-    expect(unit).toMatch(/^ReadOnly=true$/m);
-    expect(unit).toMatch(/^PodmanArgs=--memory=\d+m --memory-swap=\d+m$/m);
-  });
+  it.each(["caddy", "livekit", "livekit-sip", "redis"])(
+    "the Quadlet of %s is hardened the same way",
+    (name) => {
+      const unit = readFileSync(join(deploy, "quadlet", `${name}.container`), "utf8");
+      expect(unit).toMatch(/^NoNewPrivileges=true$/m);
+      expect(unit).toMatch(/^DropCapability=ALL$/m);
+      expect(unit).toMatch(/^ReadOnly=true$/m);
+      expect(unit).toMatch(/^PodmanArgs=--memory=\d+m --memory-swap=\d+m$/m);
+    },
+  );
 });
