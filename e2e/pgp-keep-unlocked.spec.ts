@@ -139,3 +139,25 @@ test.describe("Verschlüsselung: entsperrt lassen", () => {
     await expect.poll(() => keptInBrowser(page)).toBeNull();
   });
 });
+
+test.describe("Verschlüsselung: entsperrt lassen, ohne behaltenen Schlüssel", () => {
+  // Nichts behalten: Die App fragt den eigenen Schlüssel beim Start nicht vorab. Sonst hielte sie
+  // „kein Schlüssel“ fest, und ein gleich danach angelegter Schlüssel fehlte im Chat.
+  test("ohne behaltenen Schlüssel fragt die App den eigenen nicht beim Start ab", async ({
+    page,
+  }) => {
+    const ownKeyAsked: string[] = [];
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname === "/api/pgp/me") ownKeyAsked.push(request.method());
+    });
+    await login(page, "sandra");
+    await expect(page.getByRole("list", { name: "Posteingang" })).toBeVisible();
+    // Die App steht; eine Abfrage beim Start käme in dieser Zeit (sie hält eine Live-Verbindung
+    // offen, „networkidle“ kommt deshalb nie).
+    await page.waitForTimeout(2000);
+    expect(ownKeyAsked).toEqual([]);
+    await giveKey(page, "sandra");
+    await page.goto("/settings?section=encryption");
+    await expect(ownCard(page)).toContainText(LOCKED);
+  });
+});

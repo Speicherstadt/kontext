@@ -25,9 +25,10 @@ const send = async <T>(method: string, path: string, body?: unknown): Promise<T>
   return result;
 };
 
-export const useOwnKey = () =>
+export const useOwnKey = ({ enabled = true } = {}) =>
   useQuery({
     queryKey: OWN,
+    enabled,
     queryFn: async () => (await send<{ key: OwnKey | null }>("GET", "/me")).key,
   });
 

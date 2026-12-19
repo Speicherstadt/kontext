@@ -7,7 +7,7 @@
  * gilt so auch für die anderen.
  */
 import type { PrivateKey } from "openpgp";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
   expired,
   forgetKey,
@@ -112,7 +112,19 @@ export const createKeptUnlocked = (deps: KeptUnlockedDeps) => {
 
   const forget = () => forgetKey(deps.store);
 
-  return { lockKept, checkDeadline, followOtherTab, restore, onChange, setKeepFor, forget };
+  /** Ob auf diesem Gerät ein Schlüssel behalten ist; ein unlesbarer Speicher zählt als keiner. */
+  const hasKept = async () => (await deps.store.read().catch(() => undefined)) !== undefined;
+
+  return {
+    hasKept,
+    lockKept,
+    checkDeadline,
+    followOtherTab,
+    restore,
+    onChange,
+    setKeepFor,
+    forget,
+  };
 };
 
 const CHANNEL = "kontext-kept-key";
@@ -143,9 +155,13 @@ export const forgetKept = kept.forget;
  * übernimmt die Frist, wenn ein anderer Tab behält.
  */
 export const useKeptUnlocked = () => {
-  const { data: own } = useOwnKey();
+  // Den eigenen Schlüssel nur fragen, wenn einer behalten ist: Sonst hielte der Cache beim Start
+  // „kein Schlüssel“ fest, auch wenn gleich danach einer angelegt wird.
+  const [onDevice, setOnDevice] = useState(false);
+  useEffect(() => void kept.hasKept().then(setOnDevice), []);
+  const { data: own } = useOwnKey({ enabled: onDevice });
   // undefined: noch nicht geladen; null: kein eigener Schlüssel mehr, dann bleibt nichts liegen.
-  const fingerprint = own === undefined ? undefined : (own?.fingerprint ?? null);
+  const fingerprint = !onDevice || own === undefined ? undefined : (own?.fingerprint ?? null);
   useEffect(() => subscribeUnlocked(kept.onChange), []);
   useEffect(() => {
     if (fingerprint) void kept.restore(fingerprint);
