@@ -1,6 +1,7 @@
 /**
  * Settings: one's own key – make one or bring one along, the recovery code to keep, the
- * fingerprint, download, a new passphrase (also with the recovery code), delete.
+ * fingerprint, download, a new passphrase (also with the recovery code), delete; how long it
+ * stays unlocked on this device.
  */
 import { Download, KeyRound, Printer } from "lucide-react";
 import { type FormEvent, type ReactNode, useState } from "react";
@@ -26,6 +27,7 @@ import {
 import { useSendAccount } from "@/mail-core/use-send-account";
 import { m } from "@/paraglide/messages";
 import { useStopAtRest } from "./at-rest-card";
+import { KeepUnlockedSetting } from "./keep-unlocked";
 import { keepUnlocked, type OwnKey, useOwnKey, usePgpActions } from "./queries";
 
 const MIN_PASSPHRASE = 10;
@@ -339,6 +341,7 @@ export const OwnKeyCard = () => {
               {m.pgp_delete()}
             </Button>
           </div>
+          <KeepUnlockedSetting />
         </>
       ) : (
         <div className="flex flex-wrap gap-2">

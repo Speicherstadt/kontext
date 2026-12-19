@@ -1,5 +1,5 @@
 /**
- * PGP in the mail view: an encrypted mail opens after unlocking one's key (only in this tab) and
+ * PGP in the mail view: an encrypted mail opens after unlocking one's key (kept-unlocked.ts) and
  * shows its text and attachments, decrypted in the browser; a signed one says whose signature it
  * is and whether it holds (src/lib/pgp-mail.ts).
  */
@@ -29,6 +29,7 @@ import { asDownload } from "@/lib/safe-blob";
 import { rememberOpened } from "@/mail-core/opened-mails";
 import { type RiskyFile, RiskyHint, useRiskQuestion } from "@/mail-core/risky-files";
 import { m } from "@/paraglide/messages";
+import { LockNowButton } from "./keep-unlocked";
 import { keepUnlocked, useKnownKeys, useOwnKey, useUnlockedKey } from "./queries";
 import { onlyStalwartEncrypted, useEncryptedByStalwart, useRaw } from "./raw-mail";
 
@@ -295,6 +296,9 @@ export const EncryptedMail = ({
         {read ? (
           <SignatureNote signature={read.signature} sender={email.from?.[0]?.email ?? ""} />
         ) : null}
+        <span className="ml-auto">
+          <LockNowButton />
+        </span>
       </div>
       {!key ? <Unlock /> : null}
       {error ? (

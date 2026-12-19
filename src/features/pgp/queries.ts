@@ -1,6 +1,7 @@
 /**
  * OpenPGP keys from Kontext's server (/api/pgp): one's own, locked as the browser made it, and
- * others' public keys; plus the key unlocked in this tab (kept in memory only, gone on reload).
+ * others' public keys; plus the key unlocked in this tab (in memory; kept-unlocked.ts keeps it on
+ * this device, if one chooses so).
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { PrivateKey } from "openpgp";
@@ -75,7 +76,7 @@ export const usePgpActions = () => {
   };
 };
 
-/** The unlocked key of this tab: in memory only, never stored. */
+/** The unlocked key of this tab, in memory (stored only through kept-unlocked.ts). */
 let unlocked: PrivateKey | null = null;
 const listeners = new Set<() => void>();
 const tell = () => {
@@ -95,11 +96,10 @@ export const lock = () => {
   tell();
 };
 
-export const useUnlockedKey = () =>
-  useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    () => unlocked,
-  );
+/** Hört auf jedes Entsperren und Sperren in diesem Tab; gibt das Abmelden zurück. */
+export const subscribeUnlocked = (listener: () => void) => {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+};
+
+export const useUnlockedKey = () => useSyncExternalStore(subscribeUnlocked, () => unlocked);

@@ -9,6 +9,7 @@ import { ConfirmProvider } from "@/components/ui/confirm";
 import { ToastProvider } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { signOutFrame } from "@/features/documents/frame-store";
+import { forgetKept, lockKept } from "@/features/pgp/kept-unlocked";
 import type { JmapClient } from "@/jmap/client";
 import { parseSearch, stringifySearch } from "@/lib/search-params";
 import { getLocale } from "@/paraglide/runtime";
@@ -36,9 +37,19 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false } },
 });
 
-/** The session ended on the server (signed out elsewhere, expired): back to the login. */
+/**
+ * The session ended on the server (signed out elsewhere, expired): back to the login. A key kept
+ * unlocked "until sign-out" goes with it (kept-unlocked.ts).
+ */
 const onUnauthorized = () => {
-  if (!window.location.pathname.startsWith("/login")) window.location.assign("/login");
+  if (window.location.pathname.startsWith("/login")) return;
+  void forgetKept().finally(() => window.location.assign("/login"));
+};
+
+/** First Schreibzeug in its frame, while it is still there; then the key kept on this device. */
+const beforeSignOut = async () => {
+  await signOutFrame();
+  await lockKept();
 };
 const makeClient = () => createAppClient(onUnauthorized);
 
@@ -75,7 +86,7 @@ const App = () => {
       initialClient={routerContext.client}
       makeClient={makeClient}
       onChange={onAuthChange}
-      beforeSignOut={signOutFrame}
+      beforeSignOut={beforeSignOut}
     >
       <QueryClientProvider client={queryClient}>
         <ToastProvider>

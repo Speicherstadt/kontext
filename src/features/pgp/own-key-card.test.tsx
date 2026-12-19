@@ -25,6 +25,7 @@ vi.mock("./queries", () => ({
   }),
   usePgpActions: () => ({ removeOwn: async () => void calls.push("remove key") }),
   keepUnlocked: () => {},
+  useUnlockedKey: () => null,
 }));
 vi.mock("@/auth/auth", () => ({ useClient: () => ({}) }));
 vi.mock("@/auth/session", () => ({ useSession: () => ({ data: null }) }));

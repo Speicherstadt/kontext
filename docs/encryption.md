@@ -24,7 +24,8 @@ Status: all five building blocks are implemented ([Roadmap](https://github.com/S
 | Confidential data going out | medical findings, tax documents, payslips to customers, authorities, tax advisors (GDPR (DSGVO) Art. 32, professional secrecy § 203 StGB) | 2, 3, 4 |
 | Confidential data inside | HR matters that even the admin shouldn't read | 5 |
 
-Not protected – and not the goal: a device that is already in someone else's hands and unlocked;
+Not protected – and not the goal: a device that is already in someone else's hands and unlocked
+(the longer a key stays unlocked there, the more it can read: [Keeping the key unlocked](#entsperrt-lassen));
 whoever is administrator on the server can read everything except what is end-to-end encrypted.
 
 ## Building block 1: baseline protection – invisible, for everything { #baustein-1-grundschutz-unsichtbar-fur-alles }
@@ -62,8 +63,8 @@ mail – and that later also carries confidential chats (building block 5).
   (e.g. from Thunderbird) and import it with its existing passphrase.
 - **Storing:** The secret part only leaves the browser encrypted – with a
   passphrase only the person knows – and is stored that way on the Kontext server so it is available on all
-  devices. The server can't open it. In the browser, after unlocking, it stays only
-  in the tab's memory.
+  devices. The server can't open it. In the browser, after unlocking, it stays
+  in the tab's memory; for longer only if you choose so ([below](#entsperrt-lassen)).
 - **Recovering:** When creating it, you get a recovery code to print out (24
   characters of letters and digits that can't be confused with each other). The secret key
   is stored twice on the server: encrypted with the passphrase and with the code; with the code
@@ -83,11 +84,28 @@ mail – and that later also carries confidential chats (building block 5).
   looked up (`server/kept-keys.ts`) – otherwise a forged sender could swap the key
   used to verify signatures and encrypt replies.
 
+### Keeping the key unlocked { #entsperrt-lassen }
+
+Under *Settings → Encryption*, “Keep unlocked” sets per device how long your own key stays unlocked:
+“Until reload” (the default, nothing is stored), “8 hours” or “Until sign-out”.
+
+- **How:** With the two longer ones, the browser makes an AES-GCM key that can't be exported
+  (WebCrypto, `extractable: false`), encrypts the unlocked key with it and keeps both in IndexedDB,
+  with the end of the period (`src/lib/kept-key.ts`). After a reload, an app update or in a new
+  tab, Kontext opens it from there while the period runs; all tabs share it. Nothing of it goes to
+  the server.
+- **Locking:** “Lock now” (in the card and next to the lock of an encrypted mail), signing out, the
+  end of the period, deleting the key and going back to “Until reload” remove both and lock every
+  tab. Without IndexedDB, it stays at “Until reload”.
+- **The risk:** whoever has the device unlocked in hand can read your encrypted mails and
+  confidential chats during that time; the threat model above doesn't cover that either.
+- **Limits:** Only for the PGP key, not for the S/MIME certificate.
+
 ## Building block 3: PGP in mail { #baustein-3-pgp-in-mails }
 
 - **Reading:** A PGP/MIME mail (`multipart/encrypted`, RFC 3156) or one with embedded
   PGP shows “Encrypted” – in the list with a lock instead of a preview. After unlocking your
-  own key (it stays in the tab's memory until reload), the app loads the whole mail,
+  own key (it stays unlocked until reload, or as long as [chosen](#entsperrt-lassen)), the app loads the whole mail,
   decrypts it in the browser and parses the inner part (postal-mime): text or HTML
   (sanitized, without images from the internet) and attachments to download. In a mail from
   outside, risky attachments carry the same warning as in any other mail
@@ -180,7 +198,7 @@ One switch for mail going out; Kontext picks the best way per recipient:
    - Your own certificate comes as a .p12 file from a certificate authority under Settings →
      Encryption. The server keeps the file as it is – encrypted with its password,
      which only the browser gets (`server/smime/`). It stays open until
-     reload, like the PGP key.
+     reload; “Keep unlocked” doesn't apply to it.
    - Kontext remembers other people's certificates from their signed mails (only for the sender's
      address, only from a mail with a confirmed sender, and never in place of an
      imported one), or you take them from a file (.cer, .pem). Expired ones don't count.
@@ -333,7 +351,8 @@ What Kontext deliberately doesn't protect, or can't do (yet):
 - **Opened mails only until reload:** Kontext keeps the text and subject of an opened encrypted mail
   (for list, conversation, replies, forwarding) only in the tab's memory; after
   a reload it says “Encrypted” there again until you open it again. Likewise, the
-  key and the S/MIME certificate stay unlocked only until reload.
+  S/MIME certificate stays unlocked only until reload, and so does the key unless “Keep unlocked”
+  says otherwise.
 - **Attachments of encrypted mails:** While “Send confidentially” is on, attachments and
   images in the text stay in the browser until they are encrypted with the mail; only the
   finished encrypted mail goes to Stalwart (`src/lib/held-files.ts`, `use-held-files.ts`). This also applies to
