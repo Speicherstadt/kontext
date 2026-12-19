@@ -4,6 +4,9 @@
  * content (use-fitted-frame.ts); plain notes as text whose web addresses are links.
  */
 import { useMemo } from "react";
+import { LinkDialog, useLinkGuard } from "@/components/link-guard";
+import { LinkMenu } from "@/components/link-menu";
+import { LinkStatus } from "@/components/link-status";
 import { useTheme } from "@/components/theme/use-theme";
 import { useFittedFrame } from "@/components/use-fitted-frame";
 import { cn } from "@/lib/cn";
@@ -11,20 +14,31 @@ import { isHtmlDescription, type Notes, notesDocument } from "@/lib/event-descri
 import { linkParts } from "@/lib/html";
 import { m } from "@/paraglide/messages";
 
+/**
+ * Links in the notes are guarded as in a mail (link-guard.tsx): the target shows in the status
+ * line, and one whose text shows another address than it leads to asks before it opens. A Teams
+ * link is what a phishing invitation would fake. Needs no sign-in, so the answer page has it too.
+ */
 const HtmlNotes = ({ html }: { html: string }) => {
   const dark = useTheme().theme === "dark";
   const [frame, height] = useFittedFrame(80);
   const document = useMemo(() => notesDocument(html, dark), [html, dark]);
+  const links = useLinkGuard(frame, document, dark);
   return (
-    <iframe
-      ref={frame}
-      title={m.calendar_event_notes()}
-      // allow-same-origin only lets the page measure the frame; without allow-scripts nothing runs.
-      sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
-      srcDoc={document}
-      className="w-full border-0 bg-transparent"
-      style={{ height }}
-    />
+    <>
+      <iframe
+        ref={frame}
+        title={m.calendar_event_notes()}
+        // allow-same-origin only lets the page measure the frame; without allow-scripts nothing runs.
+        sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+        srcDoc={document}
+        className="w-full border-0 bg-transparent"
+        style={{ height }}
+      />
+      <LinkStatus hovered={links.hovered} />
+      <LinkDialog pending={links.pending} onClose={links.close} />
+      <LinkMenu state={links.menu} onAsk={links.ask} onClose={links.closeMenu} />
+    </>
   );
 };
 
