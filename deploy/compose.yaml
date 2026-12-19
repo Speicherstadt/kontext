@@ -17,7 +17,8 @@ x-caddy: &caddy
   image: docker.io/library/caddy:2.11.9-alpine
   restart: unless-stopped
   depends_on: [kontext]
-  # Hardened like Kontext: only the right to bind ports 80/443; read-only except /data, /config, /tmp
+  # Gehärtet wie Kontext: nur das Recht, die Ports 80/443 zu binden; schreibgeschützt außer /data,
+  # /config und /tmp
   read_only: true
   tmpfs:
     - /tmp
@@ -162,7 +163,7 @@ services:
     profiles: [calls]
     restart: unless-stopped
     command: ["--config", "/etc/livekit.yaml", "--udp-port", "7882"]
-    # Hardened: an unprivileged user (ports above 1024), no capabilities, read-only
+    # Gehärtet: ein Benutzer ohne Rechte (Ports über 1024), keine Capabilities, schreibgeschützt
     user: "65534:65534"
     read_only: true
     tmpfs:
@@ -186,7 +187,8 @@ services:
     profiles: [calls]
     restart: unless-stopped
     depends_on: [redis, livekit]
-    # Hardened: SIP is open to the internet, so an unprivileged user, no capabilities, read-only
+    # Gehärtet: SIP ist offen ins Internet, daher ein Benutzer ohne Rechte, keine Capabilities,
+    # schreibgeschützt
     user: "65534:65534"
     read_only: true
     tmpfs:
@@ -221,8 +223,8 @@ services:
     restart: unless-stopped
     # Only rooms and calls in flight; nothing to keep across a restart.
     command: ["redis-server", "--save", "", "--appendonly", "no"]
-    # Hardened: the image's user redis directly (its entrypoint then skips chown and gosu), no
-    # capabilities, read-only; nothing is written without persistence
+    # Gehärtet: gleich als Benutzer redis des Images (UID 999; der Entrypoint überspringt dann chown
+    # und setpriv), keine Capabilities, schreibgeschützt; ohne Persistenz wird nichts geschrieben
     user: "999:999"
     read_only: true
     cap_drop: [ALL]

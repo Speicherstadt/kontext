@@ -192,9 +192,9 @@ describe("deploy/Caddyfile of the standard installation (profile https, Quadlet)
 });
 
 describe("hardening of the helper services", () => {
-  // LiveKit SIP is open to the internet, Caddy takes ports 80/443: none of them runs with the
-  // default capabilities any more, all read-only and with a memory limit (one service must not
-  // starve the mail server on a small VPS).
+  // LiveKit SIP ist offen ins Internet, Caddy belegt die Ports 80/443: Keiner läuft mehr mit den
+  // Standard-Capabilities, alle schreibgeschützt und mit Speichergrenze (ein Dienst soll auf einem
+  // kleinen VPS nicht den Mailserver aushungern).
   const all = services("https,proxy,calls,documents");
   it.each(["caddy", "caddy-http", "livekit", "livekit-sip", "redis"])("%s is hardened", (name) => {
     const service = all[name];
