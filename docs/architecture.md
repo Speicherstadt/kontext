@@ -2552,6 +2552,23 @@ before).
   `https://www.google.com/maps/search/?api=1&query=…`; on the phone both open the maps app.
   It is not offered for meeting links and other web addresses in the location.
 
+## Notes of an event { #notizen-eines-termins }
+
+An event's notes are JSCalendar `description` (RFC 8984). With `descriptionContentType: "text/html"` they
+are HTML: Stalwart reads iCalendar's `STYLED-DESCRIPTION` that way (calcard,
+`jscalendar/import/convert.rs`), and from Stalwart 1.3 events that Outlook writes over EWS, MAPI or
+ActiveSync keep their HTML, such as a Teams invitation with its “Join” link and dial-in numbers
+(`src/lib/event-description.ts`).
+
+- **Shown** in the event and on the answer page of an invitation (`src/features/calendar/event-notes.tsx`):
+  HTML like a mail, cleaned by the same sanitizer (`sanitizeMailHtml` in `src/lib/html.ts`) in a sandboxed
+  frame without scripts and with the mail's CSP, links in a new tab (`rel="noopener noreferrer"`).
+  Pictures from the internet are not loaded and not shown. In notes as text, web addresses are links.
+- **Edited** as text: the form shows the HTML's text with each link's address behind its text
+  (`Join <https://…>`). Saved with the notes unchanged, the HTML stays as it was; changed, the notes are
+  saved as that text with `descriptionContentType: "text/plain"`. A duplicate keeps them the same way.
+- **Sent:** the invitation mail and iCalendar's `DESCRIPTION` (plain text, RFC 5545) carry the text.
+
 ## Invitations { #einladungen }
 
 Kontext sends invitations itself, not Stalwart. Stalwart's own mail (iMIP,

@@ -13,6 +13,7 @@ import type { Answer } from "@/lib/invitation-mail";
 import { type CalendarEvent, locationName } from "@/lib/jscalendar";
 import { describeRecurrence } from "@/lib/recurrence";
 import { m } from "@/paraglide/messages";
+import { EventNotes } from "./event-notes";
 
 type View = {
   event: Omit<CalendarEvent, "id" | "calendarIds">;
@@ -118,7 +119,11 @@ const Details = ({ view }: { view: View }) => {
           ))}
         </ul>
       </Row>
-      {event.description ? <Row label={m.invitation_label_notes()}>{event.description}</Row> : null}
+      {event.description ? (
+        <Row label={m.invitation_label_notes()}>
+          <EventNotes event={event} />
+        </Row>
+      ) : null}
     </dl>
   );
 };

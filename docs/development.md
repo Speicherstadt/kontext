@@ -152,7 +152,7 @@ shared mailboxes info@ and rechnung@, folders, mails with attachments, an HTML n
 images from the internet, a test mail full of XSS tricks, an inquiry from a new sender that looks
 as if it came in from the internet (`fromOutside`: `Authentication-Results` on top, as Stalwart
 writes them; the other mails are imported without them), contacts with the groups “Lieferanten” (suppliers)
-and “Team” (three with a birthday in the coming weeks), events from yesterday to four days ahead, a weekly team meeting and open invitations. Anna has
+and “Team” (three with a birthday in the coming weeks), events from yesterday to four days ahead, a weekly team meeting, a Teams invitation with notes in HTML (`dev/seed-teams.ts`) and open invitations. Anna has
 her own event today from 1:30 to 3 pm so that the screenshot shows a
 busy colleague at any time of day: Stalwart sends no invitation for an event that is already over at seed time.
 The script is idempotent – it only adds what is missing.

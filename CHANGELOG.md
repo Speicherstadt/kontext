@@ -7,6 +7,11 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 
 ## Unreleased
 
+- Calendar: notes in HTML, such as a Teams invitation from Outlook, appear formatted with clickable
+  links instead of as HTML code, cleaned like a mail (no scripts, no pictures from the internet); in
+  the event and on the answer page of an invitation. Web addresses in notes as text are links. Edited
+  without changing the notes, they stay HTML; changed, they become text and keep the links'
+  addresses (#575).
 - **Upgrade** Compose: Caddy now starts only with the profile `https`. `deploy/.env` made from an
   earlier `.env.example` says `COMPOSE_PROFILES=calls,documents`; **without `https` in it, Kontext is
   no longer reachable after the update.** Before `up -d`, add it, e.g.

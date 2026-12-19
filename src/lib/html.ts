@@ -21,16 +21,24 @@ export const escapeHtml = (text: string): string =>
  */
 const URL_PATTERN = /(\bhttps?:\/\/[^\s<>"]+[^\s<>"'.,;:!?)\]])/;
 
+export type TextPart = { text: string; link: boolean };
+
+/** Plain text in parts, each web address (http, https) a part of its own. */
+export const linkParts = (text: string): TextPart[] =>
+  text
+    .split(URL_PATTERN)
+    .map((part, index) => ({ text: part, link: index % 2 === 1 }))
+    .filter((part) => part.text);
+
 /**
  * Links are found in the raw text and each part escaped on its own: matched on escaped text, the
  * pattern would run into the entities of `<URL>` or `"URL"` (`&gt`, `&quot`).
  */
 const linkify = (text: string): string =>
-  text
-    .split(URL_PATTERN)
-    .map((part, index) => {
+  linkParts(text)
+    .map(({ text: part, link }) => {
       const escaped = escapeHtml(part);
-      return index % 2 === 1 ? `<a href="${escaped}">${escaped}</a>` : escaped;
+      return link ? `<a href="${escaped}">${escaped}</a>` : escaped;
     })
     .join("");
 

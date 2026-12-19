@@ -33,6 +33,12 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
   by title, location, description and attendees (“Hoffmann”), past and upcoming, in the
   calendars shown; the upcoming ones are at the top. A series appears once. A hit
   opens the event on its day. [More](architecture.md#termine-und-aufgaben-suchen)
+- **Notes with links:** Web addresses in an event's notes are links. Notes in HTML, as Outlook writes
+  them for a Teams invitation, appear formatted, with “Join the meeting” as a link; scripts and
+  pictures from the internet stay out, as in a mail. If you edit such an event and leave the notes
+  as they are, they stay formatted; if you change them, they are saved as text, and the links stay
+  as addresses. The answer page of an invitation shows the notes the same way.
+  [More](architecture.md#notizen-eines-termins)
 - **Invitations in mail:** When an invitation arrives by mail – from Outlook, Google, Apple or from
   colleagues –, above the text you see what, when and where, whether the event is already in the calendar and
   what you replied, plus **Accept**, **Maybe**, **Decline** and **Add to calendar**.
