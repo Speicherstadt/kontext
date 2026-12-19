@@ -163,8 +163,9 @@ describe("backup.sh", () => {
   });
 
   it("keeps every snapshot of the last 14 days, so Object Lock never blocks the tidying up", () => {
-    // --keep-daily would remove the extra snapshots of a day with several runs (Back up now,
-    // updates) while a 14-day Object Lock still holds them; restic then retries for minutes.
+    // --keep-daily entfernte an einem Tag mit mehreren Läufen („Jetzt sichern“, Updates) die
+    // zusätzlichen Snapshots, während ein Object Lock von 14 Tagen sie noch hielt; restic
+    // wiederholte das Löschen dann minutenlang.
     const { result, restic } = setup("quadlet");
     expect(result.status).toBe(0);
     for (const tag of ["stalwart", "kontext", "schreibzeug", "config"]) {

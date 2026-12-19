@@ -117,11 +117,12 @@ restic backup --tag config --host "$KONTEXT_DOMAIN" "$config"
 rm -rf "$config"
 trap - EXIT
 
-# Keep everything from the last 14 days, then 8 weeks and 12 months. --keep-within, not --keep-daily:
-# a day with several runs (Back up now, updates) would otherwise remove the extra snapshots of that
-# day while Object Lock (14 days) still holds them, and restic retries the delete for minutes.
-# A file still locked cannot be deleted, so tidying up may fail: that is reported, and the check
-# below runs anyway (set -e would otherwise end the script before it).
+# Alles aus den letzten 14 Tagen behalten, danach 8 Wochen und 12 Monate. --keep-within statt
+# --keep-daily: Sonst entfernt forget an einem Tag mit mehreren Läufen („Jetzt sichern“, Updates)
+# die zusätzlichen Snapshots, während Object Lock (14 Tage) sie noch hält, und restic wiederholt
+# das Löschen minutenlang. Eine noch gesperrte Datei lässt sich nicht löschen, das Aufräumen kann
+# also scheitern: Das wird gemeldet, und die Prüfung darunter läuft trotzdem (set -e würde das
+# Skript sonst vorher beenden).
 tidied=ok
 for tag in stalwart kontext schreibzeug config; do
   restic forget --tag "$tag" --keep-within 14d --keep-weekly 8 --keep-monthly 12 --prune ||
