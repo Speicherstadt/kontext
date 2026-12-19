@@ -2564,9 +2564,11 @@ are HTML: Stalwart reads iCalendar's `STYLED-DESCRIPTION` that way (calcard,
 ActiveSync keep their HTML, such as a Teams invitation with its “Join” link and dial-in numbers
 (`src/lib/event-description.ts`). Google Calendar writes HTML into a `DESCRIPTION` that counts as
 plain text, without `ALTREP` or `X-ALT-DESC`; such notes come as text and are taken for HTML when
-every `<` in them opens one of Google's tags (`<b>`, `<br>`, `<a href>`, `<ul>`, `<html-blob>` …) and
-there are at least two. Their lines of text (the details of a Meet call) become `<br>`. Text that only
-mentions a tag (`with <br>`) or has angle brackets of its own (`<Name>`, `a < b`) stays text.
+every `<` in them opens one of Google's tags (`<b>`, `<br>`, `<a href>`, `<ul>`, `<html-blob>` …),
+there are at least two, and one of them is `<html-blob>` or a link with an address. Their lines of text
+(the details of a Meet call) become `<br>`, and the addresses in them links. Text that quotes tags
+(`with <b>bold</b>`, `with <br>`) or has angle brackets of its own (`<Name>`, `a < b`) stays text;
+so does Google HTML with neither a wrapper nor a link, which then shows its tags as before.
 
 - **Shown** in the event and on the answer page of an invitation (`src/features/calendar/event-notes.tsx`):
   HTML like a mail, cleaned by the same sanitizer (`sanitizeMailHtml` in `src/lib/html.ts`) in a sandboxed

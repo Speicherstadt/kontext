@@ -19,11 +19,14 @@ const GOOGLE_TAG =
  * Google Calendar writes HTML into a DESCRIPTION that iCalendar holds as plain text, without
  * ALTREP or X-ALT-DESC, so it comes as text/plain or without a type (#584); the details of a Meet
  * call follow as lines of text. Such text counts as HTML when every `<` in it opens one of
- * Google's tags and there are at least two: text that only mentions a tag (`mit <br>
- * umbrechen`) or has angle brackets of its own (`<Name>`, `a < b`) stays text.
+ * Google's tags, there are at least two, and one of them is Google's wrapper or a link with an
+ * address: text that quotes tags (`mit <b>fett</b> hervorheben`, `mit <br> umbrechen`) or has
+ * angle brackets of its own (`<Name>`, `a < b`) stays text.
  */
 const looksLikeGoogleHtml = (text: string): boolean =>
-  (text.match(GOOGLE_TAG)?.length ?? 0) >= 2 && !text.replace(GOOGLE_TAG, "").includes("<");
+  (text.match(GOOGLE_TAG)?.length ?? 0) >= 2 &&
+  /<(?:html-blob[\s>]|a\s[^<>]*href=)/i.test(text) &&
+  !text.replace(GOOGLE_TAG, "").includes("<");
 
 /** A media type, parameters allowed ("text/html; charset=utf-8"). */
 const isType = (type: string | undefined, wanted: string) =>
@@ -38,12 +41,42 @@ export const isHtmlDescription = (event: Notes): boolean => {
   );
 };
 
-/** Notes in HTML as HTML; Google's keep the line breaks of their text part as `<br>`. */
+const textNodes = (node: Node): Text[] =>
+  node.nodeType === Node.TEXT_NODE ? [node as Text] : [...node.childNodes].flatMap(textNodes);
+
+/**
+ * Web addresses written as text (the Meet link in the lines Google adds) become links, as in notes
+ * as text; text inside a link stays. Parsed into a document of its own, which loads and runs
+ * nothing; without DOMParser (on the server) the HTML stays as it is.
+ */
+const withBareLinks = (html: string): string => {
+  if (typeof DOMParser === "undefined") return html;
+  const parsed = new DOMParser().parseFromString(html, "text/html");
+  for (const text of textNodes(parsed.body)) {
+    const parts = linkParts(text.textContent ?? "");
+    if (text.parentElement?.closest("a") || !parts.some((part) => part.link)) continue;
+    text.replaceWith(
+      ...parts.map(({ text: part, link }) => {
+        if (!link) return part;
+        const anchor = parsed.createElement("a");
+        anchor.setAttribute("href", part);
+        anchor.textContent = part;
+        return anchor;
+      }),
+    );
+  }
+  return parsed.body.innerHTML;
+};
+
+/**
+ * Notes in HTML as HTML; Google's keep the line breaks of their text part as `<br>`, and the
+ * addresses in it become links.
+ */
 export const descriptionHtml = (event: Notes): string => {
   const description = event.description ?? "";
   return isType(event.descriptionContentType, "text/html")
     ? description
-    : description.replace(/\r?\n/g, "<br>");
+    : withBareLinks(description.replace(/\r?\n/g, "<br>"));
 };
 
 /**

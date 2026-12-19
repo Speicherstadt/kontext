@@ -257,6 +257,9 @@ test.describe("HTML von Google Calendar in Notizen ohne HTML-Typ (#584)", () => 
         "https://drive.google.com/drive/folders/abc",
       );
       await expect(notes.getByText("Mit Google Meet teilnehmen:")).toBeVisible();
+      await expect(
+        notes.getByRole("link", { name: "https://meet.google.com/abc-defg-hij" }),
+      ).toHaveAttribute("href", "https://meet.google.com/abc-defg-hij");
       await expect(notes.locator("body")).not.toContainText("<b>");
       await expect(dialog).not.toContainText("<br>");
     } finally {
