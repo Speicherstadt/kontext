@@ -70,6 +70,7 @@ mail – and that later also carries confidential chats (building block 5).
   is stored twice on the server: encrypted with the passphrase and with the code; with the code
   you can set a new passphrase. Without both, the key is lost – and with it,
   whatever was encrypted to it.
+- **Unlocking with a passkey:** [below](#mit-passkey-entsperren), a third copy per passkey.
 - **Distributing:** The public part goes along with every mail from the key's address
   (`Autocrypt` header), can be downloaded and is found via WKD: Kontext serves
   it at `/.well-known/openpgpkey/<domain>/hu/<hash>` – if `openpgpkey.firma.de` points to the
@@ -107,6 +108,37 @@ Under *Settings → Encryption*, “Keep unlocked” sets per device how long yo
   user) or runs script in Kontext's origin can open your key. Choose the longer periods only on
   your own device with disk encryption (FileVault, BitLocker, LUKS).
 - **Limits:** Only for the PGP key, not for the S/MIME certificate.
+
+### Unlocking with a passkey { #mit-passkey-entsperren }
+
+Under *Settings → Encryption*, “Unlock with passkey” lets a passkey of your Kontext account open
+your own key instead of the passphrase: at an encrypted mail and when sending (“Unlock with passkey”
+comes first, the passphrase stays below it), and right after signing in with that passkey, without
+another dialog.
+
+- **How:** The WebAuthn extension [PRF](https://www.w3.org/TR/webauthn-3/#prf-extension) (WebAuthn
+  Level 3) lets a passkey compute a 32-byte secret from a fixed input (SHA-256 of `kontext pgp
+  unlock v1`) that only the browser receives; the signed answer never contains it. From it, the
+  browser derives a passphrase (HKDF-SHA-256, bound to the passkey's credential ID) and locks the
+  key a third time with it, as with the recovery code. The server keeps one such copy per passkey
+  (`pgp_own_passkeys`, by credential ID) and, as with the other two, accepts only a locked copy of
+  your own key. Neither the PRF secret nor the passphrase derived from it leaves the browser
+  (`src/lib/prf.ts`, `src/features/pgp/passkey-unlock.ts`).
+- **Setting up:** once with the passphrase (or with the key already unlocked), then the passkey you
+  choose; each further passkey gets its own copy. The PRF secret of a sign-in stays only in the
+  tab's memory until your key has loaded, and is overwritten right after.
+- **Changing and deleting:** A new passphrase keeps the passkey copies valid, as they lock the same
+  key, not the passphrase. Deleting the key, or replacing it with another one, removes them all;
+  “Remove” takes one away.
+- **Limits:** Shown only where the browser offers PRF (`extension:prf` in
+  `PublicKeyCredential.getClientCapabilities()`; browsers without that method get the item and are
+  told if the passkey gives no secret). Passkeys stored by the platform (password manager of the
+  browser or the phone) usually compute PRF for every passkey; on a security key (CTAP
+  `hmac-secret`) only passkeys created with PRF can. Kontext asks for it on every new passkey, so
+  one added before this may have to be added again. Deleting a passkey under *Password and security*
+  doesn't remove its copy: the passkey may still be on your device and still open the key, so remove
+  it here too. Whoever can use your passkey (your device unlocked, with your fingerprint or PIN) can
+  open your key with it. Only for the PGP key, not for the S/MIME certificate.
 
 ## Building block 3: PGP in mail { #baustein-3-pgp-in-mails }
 

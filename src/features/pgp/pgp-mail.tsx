@@ -30,6 +30,7 @@ import { rememberOpened } from "@/mail-core/opened-mails";
 import { type RiskyFile, RiskyHint, useRiskQuestion } from "@/mail-core/risky-files";
 import { m } from "@/paraglide/messages";
 import { LockNowButton } from "./keep-unlocked";
+import { PasskeyUnlockButton } from "./passkey-unlock-button";
 import { keepUnlocked, useKnownKeys, useOwnKey, useUnlockedKey } from "./queries";
 import { onlyStalwartEncrypted, useEncryptedByStalwart, useRaw } from "./raw-mail";
 
@@ -94,6 +95,7 @@ export const Unlock = ({ hint }: { hint?: string }) => {
   return (
     <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-2">
       <span className="text-[14px]">{hint ?? m.pgp_unlock_hint()}</span>
+      <PasskeyUnlockButton onUnlocked={keepUnlocked} />
       <div className="flex max-w-[460px] gap-2">
         <Input
           type="password"

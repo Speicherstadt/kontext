@@ -6,9 +6,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { PrivateKey } from "openpgp";
 import { useSyncExternalStore } from "react";
-import type { KnownKey, OwnKey } from "../../../server/pgp/store";
+import type { KnownKey, OwnKey, PasskeyCopy } from "../../../server/pgp/store";
 
-export type { KnownKey, OwnKey };
+export type { KnownKey, OwnKey, PasskeyCopy };
 
 const OWN = ["pgp", "own"];
 const KNOWN = ["pgp", "known"];
@@ -24,6 +24,13 @@ const send = async <T>(method: string, path: string, body?: unknown): Promise<T>
   if (!response.ok) throw new Error(result.error ?? String(response.status));
   return result;
 };
+
+/** The key locked for one passkey (passkey-unlock.ts): only the locked copy and the passkey's ID. */
+export const putPasskeyCopy = (copy: { credentialId: string; privateKey: string }) =>
+  send<{ key: OwnKey }>("PUT", "/me/passkeys", {
+    credentialId: copy.credentialId,
+    privateKey: copy.privateKey,
+  });
 
 export const useOwnKey = ({ enabled = true } = {}) =>
   useQuery({
@@ -55,6 +62,15 @@ export const usePgpActions = () => {
       queryClient.setQueryData(OWN, null);
     },
   });
+  const setPasskeyCopy = useMutation({
+    mutationFn: putPasskeyCopy,
+    onSuccess: ({ key }) => queryClient.setQueryData(OWN, key),
+  });
+  const removePasskeyCopy = useMutation({
+    mutationFn: (credentialId: string) =>
+      send<{ key: OwnKey }>("DELETE", `/me/passkeys/${encodeURIComponent(credentialId)}`),
+    onSuccess: ({ key }) => queryClient.setQueryData(OWN, key),
+  });
   const remember = useMutation({
     mutationFn: (key: { publicKey: string; source: string; email?: string }) =>
       send<{ keys: KnownKey[] }>("PUT", "/keys", key),
@@ -67,6 +83,8 @@ export const usePgpActions = () => {
   return {
     setOwn: setOwn.mutateAsync,
     removeOwn: removeOwn.mutateAsync,
+    setPasskeyCopy: setPasskeyCopy.mutateAsync,
+    removePasskeyCopy: removePasskeyCopy.mutateAsync,
     remember: remember.mutateAsync,
     forget: forget.mutateAsync,
     lookup: (email: string) =>

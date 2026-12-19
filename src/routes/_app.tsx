@@ -11,6 +11,7 @@ import { useLive } from "@/features/live/use-live";
 import { keepPushSubscription } from "@/features/notifications/device-settings";
 import { NotificationBell } from "@/features/notifications/notification-bell";
 import { useKeptUnlocked } from "@/features/pgp/kept-unlocked";
+import { useUnlockAfterSignIn } from "@/features/pgp/passkey-unlock";
 import { PhoneHost } from "@/features/phone/phone-host";
 import { SecureCodesDialog } from "@/features/secure/codes-dialog";
 import { subscribeToChanges } from "@/jmap/push";
@@ -62,8 +63,9 @@ function AppLayout() {
   useEffect(() => void keepPushSubscription(), []);
   useLive(useMe(), useChatAnnouncer());
   // Der eigene Schlüssel, auf diesem Gerät entsperrt behalten, wenn man es wählt (Einstellungen →
-  // Verschlüsselung).
+  // Verschlüsselung), oder geöffnet mit dem Passkey, mit dem man sich gerade angemeldet hat.
   useKeptUnlocked();
+  useUnlockAfterSignIn();
   // Unread mail of all inboxes and unread chat messages on the app's icon.
   const unreadMail = useInboxes().reduce((sum, inbox) => sum + inbox.mailbox.unreadEmails, 0);
   useAppBadge(unreadMail + totalUnread(useChannels().channels));

@@ -21,7 +21,7 @@ vi.mock("@/jmap/encryption-at-rest", () => ({
 vi.mock("./queries", () => ({
   useOwnKey: () => ({
     isPending: false,
-    data: { email: "sandra@w.test", fingerprint: "abcd", publicKey: "pub" },
+    data: { email: "sandra@w.test", fingerprint: "abcd", publicKey: "pub", passkeys: [] },
   }),
   usePgpActions: () => ({ removeOwn: async () => void calls.push("remove key") }),
   keepUnlocked: () => {},

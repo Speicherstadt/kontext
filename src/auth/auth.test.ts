@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { prfInput, takeSignInSecret } from "@/lib/prf";
+import { toBase64url } from "@/lib/webauthn";
 import { signIn, signInWithPasskey } from "./auth";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -27,7 +29,7 @@ describe("signInWithPasskey", () => {
       userHandle: new Uint8Array([0, 0, 0, 7]).buffer,
     },
   };
-  const withCredentials = (get: () => Promise<unknown>) =>
+  const withCredentials = (get: (options: CredentialRequestOptions) => Promise<unknown>) =>
     vi.stubGlobal("navigator", { ...navigator, credentials: { get } });
 
   it("sends the browser's answer to Stalwart's challenge to the server", async () => {
@@ -52,6 +54,55 @@ describe("signInWithPasskey", () => {
         },
       },
     });
+  });
+
+  it("asks for the PRF secret in the same request, keeps it in the tab, never sends it", async () => {
+    const first = new Uint8Array(32).fill(42);
+    const fetch = vi.fn(async (url: string, _init?: RequestInit) =>
+      url.endsWith("/passkey-options")
+        ? new Response(JSON.stringify(options))
+        : new Response(JSON.stringify({ status: "ok" })),
+    );
+    vi.stubGlobal("fetch", fetch);
+    const get = vi.fn(async (_options: CredentialRequestOptions) => ({
+      ...credential,
+      getClientExtensionResults: () => ({ prf: { results: { first } } }),
+    }));
+    withCredentials(get);
+    expect(await signInWithPasskey()).toBe("ok");
+    expect(get.mock.calls[0]![0].publicKey?.extensions).toEqual({
+      prf: { eval: { first: await prfInput() } },
+    });
+    const body = String(fetch.mock.calls[1]![1]?.body);
+    expect(body).not.toContain(toBase64url(first));
+    expect(body).not.toContain(JSON.stringify([...first]));
+    expect(Object.keys(JSON.parse(body).passkey)).toEqual(["rawId", "response"]);
+    expect(takeSignInSecret()).toEqual({ credentialId: "AQ", output: first });
+  });
+
+  it("signs in as before with a passkey without PRF, and holds nothing", async () => {
+    vi.stubGlobal("fetch", async (url: string) =>
+      url.endsWith("/passkey-options")
+        ? new Response(JSON.stringify(options))
+        : new Response(JSON.stringify({ status: "ok" })),
+    );
+    withCredentials(async () => ({ ...credential, getClientExtensionResults: () => ({}) }));
+    expect(await signInWithPasskey()).toBe("ok");
+    expect(takeSignInSecret()).toBeNull();
+  });
+
+  it("holds no secret when the sign-in fails", async () => {
+    vi.stubGlobal("fetch", async (url: string) =>
+      url.endsWith("/passkey-options")
+        ? new Response(JSON.stringify(options))
+        : new Response("{}", { status: 401 }),
+    );
+    withCredentials(async () => ({
+      ...credential,
+      getClientExtensionResults: () => ({ prf: { results: { first: new Uint8Array(32) } } }),
+    }));
+    expect(await signInWithPasskey()).toBe("failed");
+    expect(takeSignInSecret()).toBeNull();
   });
 
   it("calls a closed dialog cancelled, and asks nothing of the server then", async () => {

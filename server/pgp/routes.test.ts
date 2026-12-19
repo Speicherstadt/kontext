@@ -1,18 +1,37 @@
 // @vitest-environment node
-import { encryptKey, generateKey, readKey, readPrivateKey } from "openpgp";
+import { decryptKey, encryptKey, generateKey, readKey, readPrivateKey } from "openpgp";
 import { describe, expect, it } from "vitest";
 import { wkdHash } from "./keys";
 import { createPgpRoutes, createWkdRoutes } from "./routes";
-import type { KnownKey, OwnKey, PgpStore } from "./store";
+import type { KnownKey, OwnKey, OwnKeyInput, PasskeyCopy, PgpStore } from "./store";
 
 const memory = (): PgpStore => {
-  const own = new Map<string, OwnKey>();
+  const own = new Map<string, OwnKeyInput>();
+  const copies = new Map<string, PasskeyCopy[]>();
   const known = new Map<string, KnownKey[]>();
+  const withCopies = (id: string) => {
+    const key = own.get(id);
+    return key ? { ...key, passkeys: copies.get(id) ?? [] } : null;
+  };
   return {
-    own: async (id) => own.get(id) ?? null,
+    own: async (id) => withCopies(id),
     allOwn: async () => [...own.values()].map(({ email, publicKey }) => ({ email, publicKey })),
     setOwn: async (id, key) => void own.set(id, key),
-    removeOwn: async (id) => void own.delete(id),
+    removeOwn: async (id) => {
+      own.delete(id);
+      copies.delete(id);
+    },
+    removePasskeyCopies: async (id) => void copies.delete(id),
+    setPasskeyCopy: async (id, credentialId, privateKey) =>
+      void copies.set(id, [
+        ...(copies.get(id) ?? []).filter((copy) => copy.credentialId !== credentialId),
+        { credentialId, privateKey, createdAt: "" },
+      ]),
+    removePasskeyCopy: async (id, credentialId) =>
+      void copies.set(
+        id,
+        (copies.get(id) ?? []).filter((copy) => copy.credentialId !== credentialId),
+      ),
     known: async (id) => known.get(id) ?? [],
     remember: async (id, key) => {
       const list = (known.get(id) ?? []).filter((k) => k.email !== key.email);
@@ -109,6 +128,120 @@ describe("/api/pgp", () => {
     expect(((await (await call("GET", "/me")).json()) as { key: OwnKey }).key.email).toBe(
       "jonas@weber.test",
     );
+  });
+
+  describe("copies per passkey", () => {
+    const CREDENTIAL = "cHJmLXBhc3NrZXktMQ";
+    const PASSPHRASE = "passphrase lang genug";
+
+    /** Jonas's key on the server, and the same key locked with another secret. */
+    const withOwnKey = async () => {
+      const context = setup();
+      const mine = await keyFor("jonas@weber.test", PASSPHRASE);
+      await context.call("PUT", "/me", {
+        publicKey: mine.publicKey,
+        privateKey: mine.privateKey,
+        recoveryKey: mine.privateKey,
+      });
+      const open = await decryptKey({
+        privateKey: await readPrivateKey({ armoredKey: mine.privateKey }),
+        passphrase: PASSPHRASE,
+      });
+      const byPasskey = (await encryptKey({ privateKey: open, passphrase: "abgeleitet" })).armor();
+      return { ...context, mine, open, byPasskey };
+    };
+
+    const ownKey = async (call: ReturnType<typeof setup>["call"]) =>
+      ((await (await call("GET", "/me")).json()) as { key: OwnKey | null }).key;
+
+    it("keeps only a locked copy of one's own key, one per passkey", async () => {
+      const { call, open, byPasskey } = await withOwnKey();
+      const otherKey = await keyFor("jonas@weber.test", PASSPHRASE);
+      expect(
+        (await call("PUT", "/me/passkeys", { credentialId: CREDENTIAL, privateKey: open.armor() }))
+          .status,
+      ).toBe(400);
+      expect(
+        (
+          await call("PUT", "/me/passkeys", {
+            credentialId: CREDENTIAL,
+            privateKey: otherKey.privateKey,
+          })
+        ).status,
+      ).toBe(400);
+      expect(
+        (
+          await call("PUT", "/me/passkeys", {
+            credentialId: "kein+base64url",
+            privateKey: byPasskey,
+          })
+        ).status,
+      ).toBe(400);
+
+      expect(
+        (await call("PUT", "/me/passkeys", { credentialId: CREDENTIAL, privateKey: byPasskey }))
+          .status,
+      ).toBe(200);
+      await call("PUT", "/me/passkeys", { credentialId: CREDENTIAL, privateKey: byPasskey });
+      await call("PUT", "/me/passkeys", { credentialId: "zweiter", privateKey: byPasskey });
+      expect((await ownKey(call))?.passkeys.map((copy) => copy.credentialId)).toEqual([
+        CREDENTIAL,
+        "zweiter",
+      ]);
+
+      await call("DELETE", `/me/passkeys/${CREDENTIAL}`);
+      expect((await ownKey(call))?.passkeys.map((copy) => copy.credentialId)).toEqual(["zweiter"]);
+    });
+
+    it("refuses a copy without an own key", async () => {
+      const { call } = setup();
+      const mine = await keyFor("jonas@weber.test", PASSPHRASE);
+      expect(
+        (
+          await call("PUT", "/me/passkeys", {
+            credentialId: CREDENTIAL,
+            privateKey: mine.privateKey,
+          })
+        ).status,
+      ).toBe(404);
+    });
+
+    it("keeps the copies with a new passphrase, drops them with another key or the key", async () => {
+      const { call, mine, open, byPasskey } = await withOwnKey();
+      await call("PUT", "/me/passkeys", { credentialId: CREDENTIAL, privateKey: byPasskey });
+
+      const relocked = (
+        await encryptKey({ privateKey: open, passphrase: "neue Passphrase lang" })
+      ).armor();
+      await call("PUT", "/me", {
+        publicKey: mine.publicKey,
+        privateKey: relocked,
+        recoveryKey: mine.privateKey,
+      });
+      expect((await ownKey(call))?.passkeys).toHaveLength(1);
+
+      const another = await keyFor("jonas@weber.test", PASSPHRASE);
+      await call("PUT", "/me", {
+        publicKey: another.publicKey,
+        privateKey: another.privateKey,
+        recoveryKey: another.privateKey,
+      });
+      expect((await ownKey(call))?.passkeys).toEqual([]);
+
+      const again = await withOwnKey();
+      await again.call("PUT", "/me/passkeys", {
+        credentialId: CREDENTIAL,
+        privateKey: again.byPasskey,
+      });
+      await again.call("DELETE", "/me");
+      expect(await ownKey(again.call)).toBeNull();
+      await again.call("PUT", "/me", {
+        publicKey: again.mine.publicKey,
+        privateKey: again.mine.privateKey,
+        recoveryKey: again.mine.privateKey,
+      });
+      expect((await ownKey(again.call))?.passkeys).toEqual([]);
+    });
   });
 
   it("knows others' keys, from a mail only for its sender, and notes a changed one", async () => {

@@ -95,6 +95,13 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   on the server") says "Encrypted on the server", and replying to or forwarding it no longer
   switches on "Send confidentially": the sender sent a normal mail, and the answer used to go out
   encrypted, to a sender without a key as a link with a code (#401).
+- Encryption: "Unlock with passkey" under Settings → Encryption opens your own OpenPGP
+  key with a passkey instead of the passphrase, at an encrypted mail, when sending and right after
+  signing in with that passkey. The browser locks the key once more per passkey, with a secret from
+  the passkey's PRF extension that never reaches the server; the passphrase and the recovery code
+  stay. Shown only where the browser offers PRF. New passkeys are created with PRF; a security key
+  added before may have to be added again (#590). **Upgrade:** the database gets the table
+  `pgp_own_passkeys` (migration `0049_pgp_own_passkeys`) at start; nothing else to do.
 - "Send confidentially" no longer sends a link with a code silently: for recipients without a key,
   a card below the bar names them, says what the ways mean and offers "Find key", "Send via link
   with code" and "Send without the lock"; "Send" waits for the choice. The lock's tooltip says what it does, and the bar

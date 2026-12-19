@@ -2839,8 +2839,12 @@ buffers is in `src/lib/webauthn.ts`. The `sysPasskey*` permissions are held by t
 *User* role of a new Stalwart; an updated one lacks them
 ([Installation, Stalwart 1.1.0](installation.md#stalwart-110)), and then the card is left out, as
 with a Stalwart before 1.1.0, which does not know `x:Passkey`. In development, Stalwart's
-public address is the app's (`--app` in `dev/stalwart.ts`), so passkeys work there too and in
-the e2e tests (`e2e/passkeys.spec.ts`, with Chrome's virtual authenticator).
+public address is the app's (`--app` in `dev/stalwart.ts`), so passkeys work there too and in the
+e2e tests (`e2e/passkeys.spec.ts`, with Chrome's virtual authenticator). A passkey sign-in also asks
+for the passkey's PRF secret in the same request; it stays in the browser and unlocks one's own PGP
+key if a copy for that passkey exists ([Encryption](encryption.md#mit-passkey-entsperren)). New
+passkeys are created with `prf: {}`, which Stalwart's check lets pass (extension data is skipped,
+`crates/common/src/auth/passkey/registration.rs`).
 
 Kontext is also an **identity provider**: via OpenID Connect for Schreibzeug, see
 [Documents](#dokumente), and via OAuth 2.1 for AI agents, see [Agents (MCP)](#agenten-mcp).
