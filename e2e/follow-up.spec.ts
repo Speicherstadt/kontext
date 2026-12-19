@@ -9,7 +9,7 @@ import {
   unique,
 } from "./helpers";
 
-type Reminder = { emailId: string; until: string; followUp?: boolean };
+type Reminder = { emailId: string; until: string; noReply?: boolean };
 
 /** Writes to Anna with "Erinnern, wenn keine Antwort kommt" until tomorrow morning, and sends. */
 const sendWithReminder = async (page: Page, subject: string) => {
@@ -64,7 +64,7 @@ const dueNow = async (page: Page, accountId: string, emailId: string) => {
       accountId,
       emailIds: [emailId],
       until: new Date(Date.now() + 2000).toISOString(),
-      followUp: true,
+      noReply: true,
     },
   });
   expect(response.ok()).toBe(true);
@@ -79,7 +79,7 @@ test.describe("Erinnern, wenn keine Antwort kommt", () => {
       await expect.poll(async () => (await sentMail(subject)).id).toBeTruthy();
       const { accountId, id } = await sentMail(subject);
       const [reminder] = (await remindersOf(page, accountId)).filter((r) => r.emailId === id);
-      expect(reminder?.followUp).toBe(true);
+      expect(reminder?.noReply).toBe(true);
 
       await dueNow(page, accountId, id);
       await page.getByRole("link", { name: "Posteingang" }).first().click();

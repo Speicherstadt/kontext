@@ -52,7 +52,7 @@ export const noReplyNotice = (
 
 /** Brings one mail back; the notice to send, or null when there was nothing to bring back. */
 const bringBack = async (call: Call, snooze: Snooze, own: boolean): Promise<Notice | null> => {
-  if (snooze.followUp) {
+  if (snooze.noReply) {
     const mail = await remind(call, snooze);
     return mail && noReplyNotice(snooze, own ? mail : null);
   }

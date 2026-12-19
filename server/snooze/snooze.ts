@@ -13,7 +13,7 @@ export type Snooze = {
   /** Personal account id of who put it away. */
   by: string;
   /** A sent mail that comes to the inbox only if nobody answered it (follow-up.ts). */
-  followUp?: boolean;
+  noReply?: boolean;
 };
 
 /** The keyword of a mail that came back. Category keywords have no dot, so none can clash. */
@@ -29,10 +29,10 @@ export const snoozeSchema = z.object({
   emailIds: z.array(z.string().min(1).max(64)).min(1).max(500),
   until: z.iso.datetime(),
   /** "Erinnern, wenn keine Antwort kommt", set right after sending. */
-  followUp: z.boolean().optional(),
+  noReply: z.boolean().optional(),
 });
 
-export const unsnoozeSchema = snoozeSchema.omit({ until: true, followUp: true });
+export const unsnoozeSchema = snoozeSchema.omit({ until: true, noReply: true });
 
 /** Ahead, but within a year. */
 export const validUntil = (until: Date, now: Date): boolean =>

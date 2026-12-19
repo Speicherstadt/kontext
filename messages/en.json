@@ -1733,6 +1733,7 @@
   "mail_follow_up_before_send": "The reminder would be before the email goes out. Please pick a later time.",
   "mail_follow_up_failed": "Sent, but the reminder couldn’t be saved: {message}",
   "external_no_follow_up": "Emails sent through another mailbox go out immediately; “Remind me if there’s no reply” isn’t available with them yet.",
+  "group_no_follow_up": "Sent with a shared mailbox’s address through your own account, the reply arrives in the shared mailbox; “Remind me if there’s no reply” isn’t available with it.",
   "tasks_remind": "Remind",
   "tasks_remind_none": "Don't remind",
   "tasks_remind_due": "At due time",

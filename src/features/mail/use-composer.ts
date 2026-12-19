@@ -5,8 +5,10 @@ import { useClient } from "@/auth/auth";
 import { useSession } from "@/auth/session";
 import { useToast } from "@/components/ui/toast";
 import { useAddressSuggestions } from "@/contacts-core/use-suggestions";
+import { usePrincipals } from "@/directory/queries";
 import { useEncryptedByStalwart } from "@/features/pgp/raw-mail";
 import type { Identity, Mailbox } from "@/jmap/types";
+import { sameAddress } from "@/lib/addresses";
 import { type ComposeMode, switchReplyTo } from "@/lib/compose";
 import { findRole } from "@/lib/mailboxes";
 import type { SendRoute } from "@/lib/send-route";
@@ -158,12 +160,24 @@ type SendBase = {
   sent: Mailbox | undefined;
   outgoing: OutgoingInput;
   draft: ReturnType<typeof useComposerDraft>;
+  ownId: string | undefined;
+};
+
+/** A shared mailbox's address, going out through the own account (lib/send-route.ts). */
+const useGroupViaOwn = (route: SendRoute, ownId: string | undefined) => {
+  const { data: principals = [] } = usePrincipals();
+  const email = route.identity?.email;
+  return (
+    route.accountId === ownId &&
+    !!email &&
+    principals.some((p) => p.type === "group" && !!p.email && sameAddress(p.email, email))
+  );
 };
 
 /** Sending: with the Pflichtangaben, encrypted or signed, "Rückgängig", the question about outside. */
 const useSending = (
   props: ComposerProps,
-  { form, route, identity, drafts, sent, outgoing, draft }: SendBase,
+  { form, route, identity, drafts, sent, outgoing, draft, ownId }: SendBase,
 ) => {
   const { state, editor, files, held } = form;
   const pgp = useEncryptedSend(
@@ -173,6 +187,7 @@ const useSending = (
   );
   const legalFooter = useLegalFooter();
   const external = useExternalQuestion("mail");
+  const groupViaOwn = useGroupViaOwn(route, ownId);
   const send = sendWith({
     ...props,
     state,
@@ -180,6 +195,7 @@ const useSending = (
     queryClient: form.queryClient,
     toast: form.toast,
     sendAccountId: route.accountId,
+    groupViaOwn,
     copyTo: route.copyTo,
     identity,
     drafts,
@@ -230,7 +246,16 @@ export const useComposer = (props: ComposerProps) => {
     drafts,
     draftMail: () => files.released(outgoingMail(outgoing, { draft: true })),
   });
-  const sending = useSending(props, { form, route, identity, drafts, sent, outgoing, draft });
+  const sending = useSending(props, {
+    form,
+    route,
+    identity,
+    drafts,
+    sent,
+    outgoing,
+    draft,
+    ownId: sender.own?.id,
+  });
   useSharedFiles(state, props.prefill, sendAccountId, files.upload);
   const pickIdentity = pickIdentityWith(state, identities);
   const { asEml } = original;

@@ -1827,7 +1827,7 @@ A mail “out of the way until …”: the button with the alarm clock above the
   mail sits in its place. For this, “All inboxes” queries each inbox separately (`resurfacedFilter`,
   `pinResurfaced` in `src/lib/inboxes.ts`) and shows the mails of all accounts together at the top.
 - **No reply:** “Remind me if there’s no reply” in the compose window is a snooze for a sent mail
-  (`followUp` in `snoozes`, `server/snooze/follow-up.ts`). After sending, Kontext stores the time
+  (`no_reply` in `snoozes`, `server/snooze/follow-up.ts`). After sending, Kontext stores the time
   for the mail in Sent; the mail itself stays there. When it is due, the server looks at the mail's
   conversation (`Thread/get`, RFC 8621 §3): a mail that names the sent one's Message-ID in
   `In-Reply-To` or `References`, does not come from the sender's address, is no draft and has no
@@ -1838,7 +1838,9 @@ A mail “out of the way until …”: the button with the alarm clock above the
   the matching to the server. Without an answer the mail gets the inbox as a second folder, unread
   and with `kontext.resurfaced`, and a notification as above. If the mail was taken back or moved
   out of Sent, nothing happens. A reminder before a scheduled send time is refused; through another
-  mailbox (Gmail, GMX, …) there is none, as Kontext does not learn which mail in Sent it became.
+  mailbox (Gmail, GMX, …) there is none, as Kontext does not learn which mail in Sent it became;
+  nor with a shared mailbox's address that goes out through the own account (`groupViaOwn`), as
+  the answer lands in the shared mailbox (`followUpRefused` in `composer-send.ts`).
 
 ## Combined folders { #alle-posteingange }
 

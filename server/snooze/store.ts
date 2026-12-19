@@ -21,12 +21,12 @@ export type SnoozeStore = {
 };
 
 type Row = typeof schema.snoozes.$inferSelect;
-const toSnooze = ({ accountId, emailId, until, by, followUp }: Row): Snooze => ({
+const toSnooze = ({ accountId, emailId, until, by, noReply }: Row): Snooze => ({
   accountId,
   emailId,
   until: until.toISOString(),
   by,
-  followUp,
+  noReply,
 });
 
 export const createSnoozeStore = (db: Db): SnoozeStore => ({
@@ -42,15 +42,15 @@ export const createSnoozeStore = (db: Db): SnoozeStore => ({
     if (!snoozes.length) return;
     const createdAt = new Date();
     for (const snooze of snoozes) {
-      const followUp = snooze.followUp ?? false;
-      const row = { ...snooze, until: new Date(snooze.until), userId, followUp, createdAt };
+      const noReply = snooze.noReply ?? false;
+      const row = { ...snooze, until: new Date(snooze.until), userId, noReply, createdAt };
       await db
         .insert(schema.snoozes)
         .values(row)
         .onConflictDoUpdate({
           target: [schema.snoozes.accountId, schema.snoozes.emailId],
           // Put away from the inbox after it came back: a Wiedervorlage again, no longer a reminder.
-          set: { until: row.until, userId, by: row.by, followUp },
+          set: { until: row.until, userId, by: row.by, noReply },
         });
     }
   },

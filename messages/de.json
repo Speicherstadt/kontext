@@ -1733,6 +1733,7 @@
   "mail_follow_up_before_send": "Die Erinnerung läge vor dem Versand. Bitte einen späteren Zeitpunkt wählen.",
   "mail_follow_up_failed": "Gesendet, aber die Erinnerung ließ sich nicht speichern: {message}",
   "external_no_follow_up": "Mails über ein weiteres Postfach gehen sofort raus; „Erinnern, wenn keine Antwort kommt“ geht damit noch nicht.",
+  "group_no_follow_up": "Mit der Adresse eines geteilten Postfachs über das eigene Konto gesendet, kommt die Antwort im geteilten Postfach an; „Erinnern, wenn keine Antwort kommt“ geht damit nicht.",
   "tasks_remind": "Erinnern",
   "tasks_remind_none": "Nicht erinnern",
   "tasks_remind_due": "Zur Fälligkeit",

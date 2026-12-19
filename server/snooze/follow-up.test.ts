@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { answered, remind, type ThreadMail } from "./follow-up";
 import { type Call, RESURFACED } from "./snooze";
 
-const reminder = { accountId: "a", emailId: "m1", until: "", by: "jonas", followUp: true };
+const reminder = { accountId: "a", emailId: "m1", until: "", by: "jonas", noReply: true };
 
 type Mail = typeof sent;
 const sent = {

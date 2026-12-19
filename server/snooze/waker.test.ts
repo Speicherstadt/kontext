@@ -119,7 +119,7 @@ describe("createSnoozeWaker", () => {
   it("reminds of a sent mail nobody answered", async () => {
     stalwart({ jonas: { info: { isReadOnly: false } } });
     const notify = vi.fn(async () => undefined);
-    const reminder = { ...due, followUp: true };
+    const reminder = { ...due, noReply: true };
     const waker = createSnoozeWaker({
       env,
       grants: { accessToken: async () => "jonas" },

@@ -30,7 +30,7 @@ const send = async <T>(method: string, path: string, body?: unknown): Promise<T>
  * `until` unless an answer came (server/snooze/follow-up.ts).
  */
 export const remindWithoutReply = (accountId: string, emailId: string, until: Date) =>
-  send("PUT", "", { accountId, emailIds: [emailId], until: until.toISOString(), followUp: true });
+  send("PUT", "", { accountId, emailIds: [emailId], until: until.toISOString(), noReply: true });
 
 /**
  * Under the account, so a change pushed for it (the mail moving) loads the times again, also

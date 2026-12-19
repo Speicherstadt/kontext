@@ -33,6 +33,11 @@ export type SendInput = {
   mode: ComposeMode;
   accountId: string;
   sendAccountId: string;
+  /**
+   * The sender is a shared mailbox's address, but the mail goes out through the own account
+   * (lib/send-route.ts): answers then land in the shared mailbox.
+   */
+  groupViaOwn?: boolean;
   sourceEmailId?: string;
   identity: Identity | undefined;
   drafts: Mailbox | undefined;
@@ -52,6 +57,22 @@ export type SendInput = {
 };
 
 type Folders = { draftsId: string; sentId: string };
+
+/**
+ * Why "Remind me if there's no reply" cannot go with this mail, or null. Through another mailbox
+ * Kontext does not learn which mail in Sent it became; with a shared mailbox's address through
+ * the own account the answer lands in the shared mailbox, where the reminder does not look.
+ */
+export const followUpRefused = (
+  followUp: Date | null | undefined,
+  how: { externalId: string | null | undefined; later?: Date; groupViaOwn?: boolean },
+): string | null => {
+  if (!followUp) return null;
+  if (how.externalId) return m.external_no_follow_up();
+  if (how.groupViaOwn) return m.group_no_follow_up();
+  if (how.later && followUp <= how.later) return m.mail_follow_up_before_send();
+  return null;
+};
 
 /**
  * Through another mailbox's server: saved as the draft, then sent by the Kontext server; the
@@ -231,13 +252,13 @@ export const sendWith = (input: SendInput) => {
       toast.show(later ? m.external_no_later() : m.external_no_encrypt(), "error");
       return;
     }
-    // Through another mailbox Kontext does not learn which mail in Sent it became.
-    if (externalId && state.followUp) {
-      toast.show(m.external_no_follow_up(), "error");
-      return;
-    }
-    if (later && state.followUp && state.followUp <= later) {
-      toast.show(m.mail_follow_up_before_send(), "error");
+    const refused = followUpRefused(state.followUp, {
+      externalId,
+      later,
+      groupViaOwn: input.groupViaOwn,
+    });
+    if (refused) {
+      toast.show(refused, "error");
       return;
     }
     state.setSending(true);

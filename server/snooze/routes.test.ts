@@ -115,19 +115,19 @@ describe("/api/snoozes", () => {
         body: JSON.stringify(body),
       });
     const until = "2026-10-31T07:00:00.000Z";
-    expect(
-      (await put({ accountId: "jonas", emailIds: ["m1"], until, followUp: "ja" })).status,
-    ).toBe(400);
-    expect(
-      (await put({ accountId: "jonas", emailIds: ["m1"], until, followUp: true })).status,
-    ).toBe(200);
+    expect((await put({ accountId: "jonas", emailIds: ["m1"], until, noReply: "ja" })).status).toBe(
+      400,
+    );
+    expect((await put({ accountId: "jonas", emailIds: ["m1"], until, noReply: true })).status).toBe(
+      200,
+    );
     expect(rows).toEqual([
       {
         accountId: "jonas",
         emailId: "m1",
         until,
         by: "jonas",
-        followUp: true,
+        noReply: true,
         userId: "user-s-jonas",
       },
     ]);

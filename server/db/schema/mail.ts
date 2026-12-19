@@ -80,7 +80,7 @@ export const snoozes = sqliteTable(
      * "Erinnern, wenn keine Antwort kommt" (server/snooze/follow-up.ts): a sent mail, which comes
      * to the inbox then only if nobody answered it.
      */
-    followUp: integer("follow_up", { mode: "boolean" }).notNull().default(false),
+    noReply: integer("no_reply", { mode: "boolean" }).notNull().default(false),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
   },
   (table) => [

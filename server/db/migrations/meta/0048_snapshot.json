@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "afa90389-f6da-47bf-a22c-b5507f091249",
+  "id": "fd2a55ae-c915-4fe0-8857-3dc9a79f6132",
   "prevId": "c6ab3c57-1753-4272-a668-7f698a02a9b6",
   "tables": {
     "mcp_key": {
@@ -2653,8 +2653,8 @@
           "notNull": true,
           "autoincrement": false
         },
-        "follow_up": {
-          "name": "follow_up",
+        "no_reply": {
+          "name": "no_reply",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,

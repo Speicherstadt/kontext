@@ -313,8 +313,9 @@ IMAP and SMTP.
   choices as for snoozing (tomorrow, Monday, in a week or a set time). If nobody has answered by
   then, the sent mail is back at the top of the inbox, unread, and you get a notification; it
   stays in Sent as well. An answer in the same conversation cancels the reminder; an out-of-office reply
-  does not. Not for mails
-  sent through another mailbox (Gmail, GMX, …). [More](architecture.md#wiedervorlage)
+  does not. Not for mails sent through another mailbox (Gmail, GMX, …), nor with a shared
+  mailbox's address that goes out through your own account: the answer then arrives in the shared
+  mailbox. [More](architecture.md#wiedervorlage)
 - Request a **read receipt**; you answer a requested one with one click, never automatically.
   The sent mail shows “Read by …”, even if the recipient's program titles the
   receipt differently or only refers to the mail in the report. Kontext files the receipts themselves
