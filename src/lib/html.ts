@@ -18,8 +18,9 @@ export const escapeHtml = (text: string): string =>
 /**
  * Captures the URL, so `split` puts the links at the odd indices. `'` is a sub-delim inside a URL
  * (RFC 3986 2.2, `O'Brien`) but not its last character, so `'https://x'` keeps its quotes outside.
+ * Typographic quotes and the ellipsis (`„https://x“`, `https://x…`) are no URL characters at all.
  */
-const URL_PATTERN = /(\bhttps?:\/\/[^\s<>"]+[^\s<>"'.,;:!?)\]])/;
+const URL_PATTERN = /(\bhttps?:\/\/[^\s<>"]+[^\s<>"'.,;:!?)\]„“”‘’«»…])/;
 
 export type TextPart = { text: string; link: boolean };
 
