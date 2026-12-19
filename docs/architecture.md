@@ -231,6 +231,10 @@ character as it was: embedded images and fonts (`cid:`, `data:`), text such as
 a Content Security Policy in the frame's document (`mailDocument`) forbids loading from
 outside until the images are allowed; the print page (`src/lib/print.ts`) always forbids it.
 
+Every link of the mail – HTML's `<a>` and `<area>` and SVG's `<a>` alike – gets `target="_blank"` and
+`rel="noopener noreferrer"`: SVG's `<a>` ignores the frame's `<base target="_blank">` and would
+otherwise navigate the frame itself, or open a window that keeps `window.opener`.
+
 ## Delivery receipt { #zustellbestatigung }
 
 A delivery status notification (DSN) comes from the mail server, not from the recipient (`src/lib/envelope.ts`,
