@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   escapeHtml,
   htmlToText,
+  linkParts,
   mailDocument,
   sanitizeMailHtml,
   textToHtml,
@@ -287,6 +288,17 @@ describe("text and HTML", () => {
     expect(textToHtml("(https://x.test/?a=1&b=2), ok")).toBe(
       '<p>(<a href="https://x.test/?a=1&amp;b=2">https://x.test/?a=1&amp;b=2</a>), ok</p>',
     );
+  });
+  // Deutsche Anführungszeichen und Auslassungspunkte stehen in Notizen und Mails um eine Adresse,
+  // gehören aber nie an ihr Ende (RFC 3986 kennt sie nicht; im Pfad stünden sie kodiert).
+  it("keeps German quotes and an ellipsis after a link out of it", () => {
+    const links = (text: string) =>
+      linkParts(text)
+        .filter((part) => part.link)
+        .map((part) => part.text);
+    expect(links("Plan: „https://bau.test/plan“.")).toEqual(["https://bau.test/plan"]);
+    expect(links("Plan: »https://bau.test/plan«")).toEqual(["https://bau.test/plan"]);
+    expect(links("Mehr unter https://bau.test/plan…")).toEqual(["https://bau.test/plan"]);
   });
   it("turns HTML back into text", () => {
     expect(htmlToText("<p>Hallo</p><p>Welt<br>zwei</p>").trim()).toBe("Hallo\nWelt\nzwei");
