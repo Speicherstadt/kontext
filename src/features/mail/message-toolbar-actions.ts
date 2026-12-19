@@ -22,7 +22,7 @@ import { usePrintMail } from "./print-mail";
 import { useMailAccounts } from "./queries";
 import { useRemoteImages } from "./remote-images";
 import { useReportPhishing } from "./report-phishing";
-import { useOfferUndo } from "./undo";
+import { useOfferUndo, useSayMove } from "./undo";
 import { useAnswerTarget } from "./use-conversation-cards";
 
 /** Closes the open mail (and its composer): back to the list. */
@@ -69,7 +69,7 @@ export const useMailActions = (accountId: string, mailbox: Mailbox, email: Email
   const actions = useEmailActions(accountId);
   const offerUndo = useOfferUndo();
   const movedNotice = useMovedNotice();
-  const toast = useToast();
+  const sayMove = useSayMove();
   const run = useRun();
   const { targets, ids } = useTargets(accountId, mailbox, email);
   const flagged = isFlagged(email);
@@ -104,10 +104,7 @@ export const useMailActions = (accountId: string, mailbox: Mailbox, email: Email
     void run(async () => {
       const where = { accountId: target.accountId, mailboxId: target.mailbox.id };
       const move = await actions.moveTo(targets, mailbox.id, where);
-      const text = movedNotice(accountId, target.accountId, target.label);
-      // Into another mailbox (a copy, no way back) the notice comes without "Rückgängig".
-      if (move) offerUndo(text, [move]);
-      else toast.show(text);
+      sayMove(movedNotice(accountId, target.accountId, target.label), move);
     }, true);
   const markSpam = () => actions.markSpam(ids, mailbox.id, true);
   return {

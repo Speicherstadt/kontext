@@ -46,6 +46,17 @@ export const useOfferUndo = () => {
   };
 };
 
+/**
+ * Says a move of mails: with "Rückgängig" where it can be taken back, else – into another mailbox,
+ * a copy there – without, so the notice is never missing (#554).
+ */
+export const useSayMove = () => {
+  const toast = useToast();
+  const offerUndo = useOfferUndo();
+  return (text: string, move: MailMove | undefined) =>
+    move ? offerUndo(text, [move]) : toast.show(text);
+};
+
 const takeBackLast = (toast: Toast) => void lastUndo.take()?.().catch(showError(toast));
 
 /** `z`, Ctrl+Z and Cmd+Z: the last move back, while the mail list is shown. */

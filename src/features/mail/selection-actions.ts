@@ -19,7 +19,7 @@ import { m } from "@/paraglide/messages";
 import type { TaskStart } from "../tasks/task-dialog";
 import { useMovedNotice } from "./moved-notice";
 import { useAllMailboxes, useMailAccounts } from "./queries";
-import { useOfferUndo } from "./undo";
+import { useOfferUndo, useSayMove } from "./undo";
 
 type Input = { picked: Picked[]; folderId?: string; inJunk: boolean; onClear: () => void };
 
@@ -38,22 +38,13 @@ const useRunAll = (onClear: () => void) => {
       );
     return results;
   };
-  /**
-   * Moves the mails go through, then offers to take back what did move. With `always`, a move
-   * that cannot be taken back (into another mailbox) is still said, without "Rückgängig".
-   */
-  const runMoves = async (
-    action: () => Promise<MailMove | undefined>[],
-    text: string,
-    always = false,
-  ) => {
+  /** Moves the mails go through, then offers to take back what did move. */
+  const runMoves = async (action: () => Promise<MailMove | undefined>[], text: string) => {
     const results = await run(action, true);
-    const moves = results.flatMap((result) =>
-      result.status === "fulfilled" ? [result.value] : [],
+    offerUndo(
+      text,
+      results.flatMap((result) => (result.status === "fulfilled" ? [result.value] : [])),
     );
-    if (always && results.length && !moves.some(Boolean) && moves.length === results.length)
-      toast.show(text);
-    else offerUndo(text, moves);
   };
   return { run, runMoves };
 };
@@ -90,6 +81,7 @@ export const useSelectionActions = ({ picked, folderId, inJunk, onClear }: Input
   const accounts = useMailAccounts();
   const mailboxes = useAllMailboxes();
   const movedNotice = useMovedNotice();
+  const sayMove = useSayMove();
   const { run, runMoves } = useRunAll(onClear);
   const groups = groupsOf(picked, folderId);
   const accountId = singleAccount(picked);
@@ -145,16 +137,18 @@ export const useSelectionActions = ({ picked, folderId, inJunk, onClear }: Input
         false,
       ),
     moveTo: (target: { accountId: string; mailbox: { id: string }; label: string }) =>
-      void runMoves(
+      void run(
         () => [
           actions.moveTo(accountId!, groups[0]!.emails, groups[0]!.from, {
             accountId: target.accountId,
             mailboxId: target.mailbox.id,
           }),
         ],
-        movedNotice(accountId!, target.accountId, target.label),
         true,
-      ),
+      ).then(([result]) => {
+        if (result?.status === "fulfilled")
+          sayMove(movedNotice(accountId!, target.accountId, target.label), result.value);
+      }),
     archiveAndClear: folderId ? () => run(archiveAll, true) : undefined,
   };
 };
