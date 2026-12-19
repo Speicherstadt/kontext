@@ -77,6 +77,12 @@ const useCardState = (email: Detail, ids: string[]) => {
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
   const [unfolded, setUnfolded] = useState(false);
   const folded = unfolded ? [] : foldedIds(ids, new Set([email.id]));
+  // Die in der Liste gewählte Mail liest man: war ihre Karte von Hand zu, geht sie wieder auf.
+  useEffect(() => {
+    setClosed((before) =>
+      before.has(email.id) ? new Set([...before].filter((id) => id !== email.id)) : before,
+    );
+  }, [email.id]);
   const toggle = (id: string) =>
     setClosed((before) => {
       const next = new Set(before);
