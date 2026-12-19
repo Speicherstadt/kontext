@@ -11,7 +11,8 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   12 months) instead of one per day. With Object Lock, a day with several runs (“Back up now”, updates)
   made the next run try to delete the extra snapshots of that day while they were still locked, and
   restic retried for many minutes. The guides now name the prefixes to lock (`data/`, `snapshots/`,
-  `keys/`, `config`; not `locks/` and `index/`).
+  `keys/`, `config`; not `locks/` and `index/`) and say that tidying up can still meet a locked
+  file in `data/` now and then (a short delay, the backup stays complete).
 - Calendar: notes in HTML, such as a Teams invitation from Outlook, appear formatted with clickable
   links instead of as HTML code, cleaned like a mail (no scripts, no pictures from the internet); in
   the event and on the answer page of an invitation. Web addresses in notes as text are links. Edited
