@@ -1,6 +1,8 @@
 /** Passkeys in the e2e tests: Chrome's virtual authenticator, adding one, signing in with it. */
 import { expect, type Page } from "@playwright/test";
 import { DEV_PASSWORD } from "../dev/config";
+import { deletePasskey, listPasskeys } from "../src/jmap/passkeys";
+import { jmapAs } from "./helpers";
 
 /**
  * A passkey on Chrome's virtual authenticator (DevTools' WebAuthn domain): it answers at once, as a
@@ -33,13 +35,27 @@ export const addPasskey = async (page: Page, name: string) => {
   await page.getByLabel("Name").fill(name);
   await page.getByLabel("Passwort").last().fill(DEV_PASSWORD);
   await page.getByRole("button", { name: "Passkey anlegen" }).click();
-  await expect(passkeys(page).getByText(name)).toBeVisible();
+  // Erst die Meldung: Ein gleichnamiger Passkey aus einem früheren Test stünde schon in der Liste,
+  // und wer dann weiterginge, bräche das Anlegen ab, bevor der Authenticator ihn hat.
+  await expect(page.getByRole("status").filter({ hasText: "Passkey angelegt" })).toBeVisible();
+  await expect(passkeys(page).getByText(name).first()).toBeVisible();
 };
 
 /** Signed out: the session cookie gone, as after "Abmelden" on another day. */
 export const signInWithPasskey = async (page: Page) => {
+  // Erst weg von der App: Sie liefe sonst ohne Sitzung selbst nach /login, mitten in page.goto.
+  await page.goto("about:blank");
   await page.context().clearCookies();
   await page.goto("/login");
   await page.getByRole("button", { name: "Mit Passkey anmelden" }).click();
   await expect(page).toHaveURL(/\/mail\//);
+};
+
+/**
+ * Removes all of a person's passkeys behind the UI's back, so the next test starts without them.
+ * Stalwart revokes the person's sessions with it (passkeys-card.tsx); only for the end of a test.
+ */
+export const removePasskeys = async (user: string) => {
+  const client = jmapAs(user);
+  for (const passkey of await listPasskeys(client)) await deletePasskey(client, passkey.id);
 };

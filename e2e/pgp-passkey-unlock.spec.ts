@@ -1,6 +1,11 @@
 import { expect, type Page, test } from "@playwright/test";
 import { login, unique } from "./helpers";
-import { addPasskey, signInWithPasskey, withAuthenticator } from "./passkey-helpers";
+import {
+  addPasskey,
+  removePasskeys,
+  signInWithPasskey,
+  withAuthenticator,
+} from "./passkey-helpers";
 import { giveKey, PASSPHRASE } from "./pgp-key";
 import { deliverEncryptedRiskyMail, HARMLESS_PDF } from "./risky-mail";
 
@@ -40,27 +45,40 @@ const openEncryptedMail = async (page: Page, publicKey: string) => {
 
 const attachments = (page: Page) => page.getByRole("list", { name: "Anhänge" });
 
+/**
+ * Ohne den Schlüssel und die Passkeys des Tests: Ein gleichnamiger Passkey aus dem vorigen Test
+ * stünde sonst schon in der Liste.
+ */
+const cleanUp = async (page: Page) => {
+  await page.request.delete("/api/pgp/me");
+  await removePasskeys("anna");
+};
+
 test.describe("Verschlüsselung: mit Passkey entsperren", () => {
   test("einrichten, neu laden, mit dem Passkey eine verschlüsselte Mail lesen – ohne Passphrase", async ({
     page,
   }) => {
     test.setTimeout(120_000);
     await withAuthenticator(page, { prf: true });
-    await login(page, "anna");
-    const publicKey = await giveKey(page, "anna");
-    await addPasskey(page, "Werkbank");
-    await setUpPasskeyUnlock(page);
+    try {
+      await login(page, "anna");
+      const publicKey = await giveKey(page, "anna");
+      await addPasskey(page, "Werkbank");
+      await setUpPasskeyUnlock(page);
 
-    // Nach dem Neuladen ist der Schlüssel gesperrt („Bis zum Neuladen“ ist der Standard).
-    await page.reload();
-    await expect(ownCard(page)).toContainText("Dein Schlüssel ist gesperrt.");
+      // Nach dem Neuladen ist der Schlüssel gesperrt („Bis zum Neuladen“ ist der Standard).
+      await page.reload();
+      await expect(ownCard(page)).toContainText("Dein Schlüssel ist gesperrt.");
 
-    await openEncryptedMail(page, publicKey);
-    const passphrase = page.getByLabel("Passphrase deines Schlüssels");
-    await expect(passphrase).toBeVisible();
-    await page.getByRole("button", { name: "Mit Passkey entsperren" }).click();
-    await expect(attachments(page).getByText(HARMLESS_PDF)).toBeVisible();
-    await expect(passphrase).toBeHidden();
+      await openEncryptedMail(page, publicKey);
+      const passphrase = page.getByLabel("Passphrase deines Schlüssels");
+      await expect(passphrase).toBeVisible();
+      await page.getByRole("button", { name: "Mit Passkey entsperren" }).click();
+      await expect(attachments(page).getByText(HARMLESS_PDF)).toBeVisible();
+      await expect(passphrase).toBeHidden();
+    } finally {
+      await cleanUp(page);
+    }
   });
 
   test("nach der Anmeldung mit dem Passkey ist der Schlüssel offen, ohne weiteren Dialog", async ({
@@ -68,14 +86,21 @@ test.describe("Verschlüsselung: mit Passkey entsperren", () => {
   }) => {
     test.setTimeout(120_000);
     await withAuthenticator(page, { prf: true });
-    await login(page, "anna");
-    const publicKey = await giveKey(page, "anna");
-    await addPasskey(page, "Werkbank");
-    await setUpPasskeyUnlock(page);
+    try {
+      await login(page, "anna");
+      const publicKey = await giveKey(page, "anna");
+      await addPasskey(page, "Werkbank");
+      await setUpPasskeyUnlock(page);
 
-    await signInWithPasskey(page);
-    await openEncryptedMail(page, publicKey);
-    await expect(attachments(page).getByText(HARMLESS_PDF)).toBeVisible();
-    await expect(page.getByLabel("Passphrase deines Schlüssels")).toHaveCount(0);
+      const subject = unique("Rechnung nach Anmeldung");
+      await deliverEncryptedRiskyMail("anna", subject, publicKey);
+      await signInWithPasskey(page);
+      // Ohne Neuladen: Das Geheimnis der Anmeldung liegt nur im Speicher des Tabs.
+      await page.getByRole("list", { name: "Posteingang" }).getByText(subject).first().click();
+      await expect(attachments(page).getByText(HARMLESS_PDF)).toBeVisible();
+      await expect(page.getByLabel("Passphrase deines Schlüssels")).toHaveCount(0);
+    } finally {
+      await cleanUp(page);
+    }
   });
 });
