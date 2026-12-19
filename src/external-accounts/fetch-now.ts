@@ -4,7 +4,10 @@
  */
 import type { ExternalAccount } from "@/external-accounts/api";
 
-type Fetchable = Pick<ExternalAccount, "status" | "target" | "folderId" | "lastRunAt">;
+type Fetchable = Pick<
+  ExternalAccount,
+  "email" | "status" | "target" | "folderId" | "lastRunAt" | "lastError"
+>;
 
 /**
  * Was sich abrufen lässt: alles außer einer fehlgeschlagenen Anmeldung, die der Server ablehnt. Ein
@@ -29,3 +32,10 @@ export const lastFetch = (accounts: Fetchable[]): string | null =>
     (last, { lastRunAt }) => (lastRunAt && (!last || lastRunAt > last) ? lastRunAt : last),
     null,
   );
+
+/**
+ * Ein abrufbares Konto, zu dessen letztem Abruf der Server etwas zu sagen hatte (ein Fehler oder
+ * Übersprungenes); er setzt `lastError` bei jedem Abruf neu.
+ */
+export const fetchNote = <T extends Fetchable>(accounts: T[]): T | undefined =>
+  fetchable(accounts).find((account) => account.lastError);
