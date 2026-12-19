@@ -1830,8 +1830,9 @@ A mail “out of the way until …”: the button with the alarm clock above the
   (`followUp` in `snoozes`, `server/snooze/follow-up.ts`). After sending, Kontext stores the time
   for the mail in Sent; the mail itself stays there. When it is due, the server looks at the mail's
   conversation (`Thread/get`, RFC 8621 §3): a mail that names the sent one's Message-ID in
-  `In-Reply-To` or `References`, does not come from the sender's address and is no draft counts as
-  the answer, and the reminder simply expires. Stalwart only puts mails with a shared Message-ID and
+  `In-Reply-To` or `References`, does not come from the sender's address, is no draft and has no
+  `Auto-Submitted` other than `no` (RFC 3834 §5: an out-of-office reply names the Message-ID too)
+  counts as the answer, and the reminder expires. Stalwart only puts mails with a shared Message-ID and
   the same subject into one conversation (`find_thread_id` in `crates/email/src/message/ingest.rs`),
   so an answer that keeps the subject is in it; an `Email/query` with a `header` filter would leave
   the matching to the server. Without an answer the mail gets the inbox as a second folder, unread

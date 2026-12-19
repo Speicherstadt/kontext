@@ -14,6 +14,9 @@
  */
 import { type Call, RESURFACED, type Snooze } from "./snooze";
 
+/** Header property for `Auto-Submitted`: an out-of-office reply sets it to "auto-replied". */
+const AUTO_SUBMITTED = "header:Auto-Submitted:asText";
+
 type Address = { name: string | null; email: string };
 
 type SentMail = {
@@ -32,6 +35,8 @@ export type ThreadMail = {
   keywords: Record<string, boolean>;
   inReplyTo: string[] | null;
   references: string[] | null;
+  /** `Auto-Submitted` (RFC 3834 §5), as JMAP gives a header asked for by name (RFC 8621 §4.1.3). */
+  [AUTO_SUBMITTED]?: string | null;
 };
 
 /** What the notice may name: whom the mail went to, and its subject. */
@@ -41,9 +46,19 @@ const addressesOf = (list: Address[] | null) =>
   new Set((list ?? []).map((address) => address.email.toLowerCase()));
 
 /**
- * Whether a mail of the conversation answers the sent one: it names its Message-ID, is no draft
- * and does not come from the sender – a second mail of one's own (or of a colleague from the same
- * shared mailbox) is no answer.
+ * An automatic mail – out of office, a delivery report – is no answer: Stalwart's vacation reply
+ * names the Message-ID and lands in the conversation ("Auto: " is cut from the subject), but the
+ * person has not answered. RFC 3834 §5: every value other than "no" marks a mail as automatic.
+ */
+const automatic = (mail: ThreadMail) => {
+  const value = mail[AUTO_SUBMITTED]?.split(";")[0]?.trim().toLowerCase();
+  return !!value && value !== "no";
+};
+
+/**
+ * Whether a mail of the conversation answers the sent one: it names its Message-ID, is no draft,
+ * not automatic and does not come from the sender – a second mail of one's own (or of a colleague
+ * from the same shared mailbox) is no answer.
  */
 export const answered = (
   sent: Pick<SentMail, "id" | "from" | "messageId">,
@@ -55,6 +70,7 @@ export const answered = (
     (mail) =>
       mail.id !== sent.id &&
       !mail.keywords.$draft &&
+      !automatic(mail) &&
       ![...addressesOf(mail.from)].some((email) => own.has(email)) &&
       [...(mail.inReplyTo ?? []), ...(mail.references ?? [])].some((id) => ids.has(id)),
   );
@@ -87,7 +103,7 @@ const lookUp = async (call: Call, { accountId, emailId }: Snooze) => {
       {
         accountId,
         "#ids": { resultOf: "t", name: "Thread/get", path: "/list/*/emailIds" },
-        properties: ["from", "keywords", "inReplyTo", "references"],
+        properties: ["from", "keywords", "inReplyTo", "references", AUTO_SUBMITTED],
       },
       "r",
     ],

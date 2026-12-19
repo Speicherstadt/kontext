@@ -73,6 +73,14 @@ describe("remind", () => {
 });
 
 describe("answered", () => {
+  it("does not count an out-of-office reply, but a mail marked as written by a person", () => {
+    const away = { ...answer, "header:Auto-Submitted:asText": " auto-replied" };
+    const report = { ...answer, "header:Auto-Submitted:asText": "auto-generated; owner-email=x@y" };
+    expect(answered(sent, [away, report])).toBe(false);
+    expect(answered(sent, [{ ...answer, "header:Auto-Submitted:asText": "no" }])).toBe(true);
+    expect(answered(sent, [{ ...answer, "header:Auto-Submitted:asText": null }])).toBe(true);
+  });
+
   it("counts a mail that names the sent one in In-Reply-To or References", () => {
     expect(answered(sent, [answer])).toBe(true);
     expect(answered(sent, [{ ...answer, inReplyTo: null }])).toBe(true);

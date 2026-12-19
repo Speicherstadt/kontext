@@ -312,7 +312,8 @@ IMAP and SMTP.
 - **Remind me if there’s no reply** (the alarm clock in “New mail”): pick a time with the same
   choices as for snoozing (tomorrow, Monday, in a week or a set time). If nobody has answered by
   then, the sent mail is back at the top of the inbox, unread, and you get a notification; it
-  stays in Sent as well. An answer in the same conversation cancels the reminder. Not for mails
+  stays in Sent as well. An answer in the same conversation cancels the reminder; an out-of-office reply
+  does not. Not for mails
   sent through another mailbox (Gmail, GMX, …). [More](architecture.md#wiedervorlage)
 - Request a **read receipt**; you answer a requested one with one click, never automatically.
   The sent mail shows “Read by …”, even if the recipient's program titles the
