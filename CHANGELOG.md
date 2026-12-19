@@ -100,6 +100,9 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   multiple time blocks per day, and time zone in Settings → Appearance → Working hours. Colleagues
   see time outside as "Outside working hours" in availability planning, suggestions skip those
   periods, and the calendar day/week grid derives its visible working-hour span from them.
+- Mail: "Erinnern, wenn keine Antwort kommt" when writing (the alarm clock in the composer's bar),
+  with the same times as Snooze. Without an answer in the conversation by then, the sent mail comes
+  back to the top of the inbox, unread, with a notification; an answer cancels the reminder (#581).
 - Exchange and ActiveSync (Beta): admins can enable Stalwart 1.2's `x:Exchange` (EWS, MAPI over
   HTTP, ActiveSync, Autodiscover) in Settings → Company → Email security; `deploy/Caddyfile`
   forwards the paths to Stalwart, and Settings → Sync shows setup instructions for Outlook,
