@@ -1,4 +1,5 @@
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, fireEvent, render } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { EmailSummary, Mailbox } from "@/jmap/types";
 
@@ -16,7 +17,14 @@ vi.mock("@/mail-core/conversation-settings", () => ({
   useConversationLayout: () => "cards",
   useConversationOrder: () => "newest",
 }));
-vi.mock("./card-actions", () => ({ CardActions: stub.none }));
+// Nur „Einklappen“, damit ein Test eine Karte von Hand zuklappen kann.
+vi.mock("./card-actions", () => ({
+  CardActions: ({ onCollapse }: { onCollapse: () => void }) => (
+    <button type="button" onClick={onCollapse}>
+      Einklappen
+    </button>
+  ),
+}));
 vi.mock("./conversation", () => ({ useThread: () => stub.thread }));
 vi.mock("./mail-parts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./mail-parts")>()),
@@ -24,7 +32,8 @@ vi.mock("./mail-parts", async (importOriginal) => ({
   MailContent: stub.none,
   MailMeta: stub.none,
   MailNotices: stub.none,
-  SenderLine: stub.none,
+  // Nur die Aktionen der Karte, an denen „Einklappen“ hängt.
+  SenderLine: ({ actions }: { actions: ReactNode }) => actions,
   SharedMailboxNote: stub.none,
 }));
 vi.mock("./message-details", () => ({ MessageDetails: stub.none }));
@@ -91,5 +100,31 @@ describe("ConversationView: zwei Kopien derselben Mail", () => {
     );
     const marked = stub.setSeen.mock.calls.flatMap(([ids]) => ids);
     expect(marked).toContain("b2");
+  });
+});
+
+describe("ConversationView: in der Liste gewählt", () => {
+  it("öffnet eine von Hand zugeklappte Karte, wenn man ihre Mail in der Liste wählt", () => {
+    // Jonas klappt in der Unterhaltung die Karte von a zu und klickt dann in der Liste auf a.
+    // Die gewählte Mail soll man lesen können; sie bleibt sonst eine Zeile, nur weil sie vorher
+    // von Hand zu war (#564: „Die in der Liste gewählte Mail wird in der Ansicht angesprungen“).
+    // jsdom scrollt nicht; die Ansicht springt zur gewählten Karte.
+    Element.prototype.scrollIntoView = vi.fn();
+    stub.thread = [mail("a", 3, { inbox: true }), mail("b", 4, { inbox: true })];
+    const inbox = {
+      id: "inbox",
+      role: "inbox",
+      myRights: { maySetSeen: true },
+    } as unknown as Mailbox;
+    const view = render(
+      <ConversationView accountId="a" mailbox={inbox} email={stub.thread[1] as never} />,
+    );
+    const cardA = () => view.container.querySelector("#mail-card-a")!;
+    fireEvent.click(cardA().querySelector("button")!);
+    expect(cardA().querySelector('[aria-expanded="false"]')).not.toBeNull();
+    view.rerender(
+      <ConversationView accountId="a" mailbox={inbox} email={stub.thread[0] as never} />,
+    );
+    expect(cardA().querySelector('[aria-expanded="false"]')).toBeNull();
   });
 });
