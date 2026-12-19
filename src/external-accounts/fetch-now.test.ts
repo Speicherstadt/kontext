@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { ExternalAccount } from "@/external-accounts/api";
 import { fetchable, lastFetch, showsFetchNow } from "@/external-accounts/fetch-now";
 
 const account = (
@@ -17,7 +18,7 @@ const account = (
     folderId: null,
     lastRunAt: null,
     ...change,
-  }) as Parameters<typeof fetchable>[0][number];
+  }) as unknown as ExternalAccount;
 
 describe("Jetzt abrufen in der Liste", () => {
   it("ruft jedes Konto ab, nur nicht eins mit fehlgeschlagener Anmeldung", () => {
