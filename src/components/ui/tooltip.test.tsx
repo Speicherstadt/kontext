@@ -156,6 +156,19 @@ describe("Tooltip", () => {
     expect(described?.textContent).toBe("E");
   });
 
+  it("does not read the name twice when the hint starts with it, only the rest", async () => {
+    render(
+      <Button aria-label="Jetzt abrufen" title="Jetzt abrufen · Zuletzt abgerufen: 19.12.26, 09:42">
+        A
+      </Button>,
+    );
+    const button = screen.getByRole("button");
+    act(() => button.focus());
+    const described = document.getElementById(button.getAttribute("aria-describedby")!);
+    expect(described?.textContent).toBe("Zuletzt abgerufen: 19.12.26, 09:42");
+    expect(shown()).toEqual(["Jetzt abrufen · Zuletzt abgerufen: 19.12.26, 09:42"]);
+  });
+
   it("leaves a menu's state on its trigger", async () => {
     render(
       <MenuRoot>
