@@ -117,12 +117,14 @@ restic backup --tag config --host "$KONTEXT_DOMAIN" "$config"
 rm -rf "$config"
 trap - EXIT
 
-# Keep 14 days, 8 weeks, 12 months; Object Lock on the bucket keeps them from being deleted early.
+# Keep everything from the last 14 days, then 8 weeks and 12 months. --keep-within, not --keep-daily:
+# a day with several runs (Back up now, updates) would otherwise remove the extra snapshots of that
+# day while Object Lock (14 days) still holds them, and restic retries the delete for minutes.
 # A file still locked cannot be deleted, so tidying up may fail: that is reported, and the check
 # below runs anyway (set -e would otherwise end the script before it).
 tidied=ok
 for tag in stalwart kontext schreibzeug config; do
-  restic forget --tag "$tag" --keep-daily 14 --keep-weekly 8 --keep-monthly 12 --prune ||
+  restic forget --tag "$tag" --keep-within 14d --keep-weekly 8 --keep-monthly 12 --prune ||
     tidied=failed
 done
 restic check --read-data-subset 1%

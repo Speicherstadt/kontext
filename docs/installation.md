@@ -890,9 +890,15 @@ chat, announcements, voicemail messages, faxes and recordings from telephony, an
 mails, with Documents also Schreibzeug's database (copy) and files, plus the server's settings
 without the Restic password and storage key ([Restore](#wiederherstellen)). Uploaded PST files are left out. Ideally use a bucket with **Object Lock**; then even an attacker with
 access to the server cannot delete the backups. This does not replace a GoBD archive for mail. Set the
-retention period in the bucket to 14 days at most: `backup.sh` keeps 14 days, 8 weeks and 12 months and
-removes the rest; files locked for longer cannot be deleted. The script reports that, but still checks
-the backup.
+retention period in the bucket to 14 days at most: `backup.sh` keeps every snapshot of the last 14 days,
+then 8 weeks and 12 months, and removes the rest; files locked for longer cannot be deleted. The script
+reports that, but still checks the backup.
+
+Lock only what restic never deletes early: the prefixes `data/`, `snapshots/`, `keys/` and `config`.
+Leave out `locks/` (restic's own lock files, removed after every run) and `index/` (rewritten on every
+tidy-up; `restic repair index` rebuilds it from `data/`). With Cloudflare R2: *R2 → the bucket →
+Settings → Bucket lock rules*, one rule per prefix, *Retention: 14 days*. A locked file that restic tries
+to delete is retried for minutes; with these prefixes that does not happen.
 
 The target is **not on the server itself**: if the server fails or is taken over, a backup next to it
 would be gone too, and it would fill the disk on which Stalwart accepts mail. Suitable targets:
