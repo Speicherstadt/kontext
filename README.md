@@ -115,7 +115,7 @@ Also: [accessibility](https://kontext.email/accessibility.html), everything by k
 
 ## Quick start
 
-Docker Compose downloads Kontext, the Stalwart 1.2 mail server and Caddy for HTTPS and starts them.
+Docker Compose downloads Kontext, the Stalwart 1.3 mail server and Caddy for HTTPS and starts them.
 You need a server (amd64 or arm64) with Docker or Podman, your own domain and open ports for mail
 and web (25, 80, 443, 465, 587, 993). For ten users a VPS with 2 vCPUs and 4 GB RAM is enough.
 

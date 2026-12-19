@@ -1157,6 +1157,24 @@ Before a Stalwart update to a new major version, read Stalwart's `UPGRADING` not
 make a backup first. After every update, run the [setup command](#einrichtungsbefehl) once
 more; it only adds what a new version needs and is still missing.
 
+### Stalwart 1.3.1 { #stalwart-131 }
+
+Raise `STALWART_VERSION=1.3.1` in `deploy/.env` (Quadlet: `Image=…/stalwart:v1.3.1`) together with the
+new Kontext version, then run the [setup command](#einrichtungsbefehl) once more. Kontext needs nothing
+else from 1.3; with an older Kontext version, a sign-in refused because the OAuth client is missing
+only logs “unavailable”, without the hint to run the setup command.
+
+- **Default roles (optional):** Stalwart 1.3 adds rights for its booking pages, polls and video
+  providers (`sysBooking*`, `sysPoll*`, `sysVideoProvider*` and others). Kontext does not use them; only
+  Stalwart's own default roles lack them on a server set up before 1.3. To add them there, start
+  Stalwart once with `STALWART_UPDATE_ROLE_PERMISSIONS=true` as under [Stalwart 1.1.0](#stalwart-110)
+  and remove the variable again afterwards.
+- **Booking pages and polls:** Stalwart's public pages for them (`/book`, `/poll`, `/video`) are not
+  routed by Caddy, so they are not reachable from outside; Kontext's own `/rsvp` page stays as it is.
+- **Calendar items from Outlook** (Exchange, ActiveSync) now keep their HTML description instead of
+  being flattened to text.
+- Stalwart's *WebUI* 2.3.0 is not needed by Kontext.
+
 ### Stalwart 1.2.4 { #stalwart-124 }
 
 Raise `STALWART_VERSION=1.2.4` in `deploy/.env` (Quadlet: `Image=…/stalwart:v1.2.4`) together with the
