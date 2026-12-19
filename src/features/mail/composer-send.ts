@@ -15,6 +15,7 @@ import type { CopyTo } from "@/lib/send-route";
 import type { useExternalQuestion } from "@/mail-core/external-question";
 import { m } from "@/paraglide/messages";
 import type { useLegalFooter } from "../company/legal-footer";
+import { remindWithoutReply } from "../snooze/queries";
 import type { OutgoingMail } from "./composer-files";
 import { signatureOf } from "./composer-fill";
 import type { ComposerState } from "./composer-state";
@@ -125,6 +126,20 @@ const copyToOwnSent = async (input: SendInput, emailId: string | null) => {
   }
 };
 
+/**
+ * "Erinnern, wenn keine Antwort kommt": the time goes to the server once the mail is sent (or
+ * held). The mail is on its way already, so a failed save only says so.
+ */
+const rememberFollowUp = async (input: SendInput, emailId: string | null) => {
+  const { state, sendAccountId, toast } = input;
+  if (!state.followUp || !emailId) return;
+  try {
+    await remindWithoutReply(sendAccountId, emailId, state.followUp);
+  } catch (error) {
+    toast.show(m.mail_follow_up_failed({ message: (error as Error).message }), "error");
+  }
+};
+
 /** RFC 8621: marks the original as answered; mailboxes shared only for reading may not allow it. */
 const markAnswered = async ({ mode, sourceEmailId, client, accountId }: SendInput) => {
   if ((mode !== "reply" && mode !== "replyAll") || !sourceEmailId) return;
@@ -216,6 +231,15 @@ export const sendWith = (input: SendInput) => {
       toast.show(later ? m.external_no_later() : m.external_no_encrypt(), "error");
       return;
     }
+    // Through another mailbox Kontext does not learn which mail in Sent it became.
+    if (externalId && state.followUp) {
+      toast.show(m.external_no_follow_up(), "error");
+      return;
+    }
+    if (later && state.followUp && state.followUp <= later) {
+      toast.show(m.mail_follow_up_before_send(), "error");
+      return;
+    }
     state.setSending(true);
     try {
       if (state.saving.current) await state.saving.current;
@@ -225,6 +249,7 @@ export const sendWith = (input: SendInput) => {
         sentId: sent.id,
       });
       await copyToOwnSent(input, delivered.emailId);
+      await rememberFollowUp(input, delivered.emailId);
       await markAnswered(input);
       input.markSaved();
       toastSent(input, { ...delivered, externalId, hold }, later);

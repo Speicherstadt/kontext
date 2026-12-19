@@ -1826,6 +1826,18 @@ A mail “out of the way until …”: the button with the alarm clock above the
   are unread – by date they would be far down. Once read, Kontext removes the keyword again, and the
   mail sits in its place. For this, “All inboxes” queries each inbox separately (`resurfacedFilter`,
   `pinResurfaced` in `src/lib/inboxes.ts`) and shows the mails of all accounts together at the top.
+- **No reply:** “Remind me if there’s no reply” in the compose window is a snooze for a sent mail
+  (`followUp` in `snoozes`, `server/snooze/follow-up.ts`). After sending, Kontext stores the time
+  for the mail in Sent; the mail itself stays there. When it is due, the server looks at the mail's
+  conversation (`Thread/get`, RFC 8621 §3): a mail that names the sent one's Message-ID in
+  `In-Reply-To` or `References`, does not come from the sender's address and is no draft counts as
+  the answer, and the reminder simply expires. Stalwart only puts mails with a shared Message-ID and
+  the same subject into one conversation (`find_thread_id` in `crates/email/src/message/ingest.rs`),
+  so an answer that keeps the subject is in it; an `Email/query` with a `header` filter would leave
+  the matching to the server. Without an answer the mail gets the inbox as a second folder, unread
+  and with `kontext.resurfaced`, and a notification as above. If the mail was taken back or moved
+  out of Sent, nothing happens. A reminder before a scheduled send time is refused; through another
+  mailbox (Gmail, GMX, …) there is none, as Kontext does not learn which mail in Sent it became.
 
 ## Combined folders { #alle-posteingange }
 

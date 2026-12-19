@@ -76,6 +76,11 @@ export const snoozes = sqliteTable(
       .references(() => user.id, { onDelete: "cascade" }),
     /** The personal account id of who put it away, told when it is back. */
     by: text("by").notNull(),
+    /**
+     * "Erinnern, wenn keine Antwort kommt" (server/snooze/follow-up.ts): a sent mail, which comes
+     * to the inbox then only if nobody answered it.
+     */
+    followUp: integer("follow_up", { mode: "boolean" }).notNull().default(false),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
   },
   (table) => [

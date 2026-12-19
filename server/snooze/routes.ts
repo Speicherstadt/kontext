@@ -33,7 +33,7 @@ export const createSnoozeRoutes = ({ store, infoOf, now = () => new Date() }: Sn
   app.put("/", async (c) => {
     const parsed = snoozeSchema.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return c.json({ error: "Angaben unvollständig." }, 400);
-    const { accountId, emailIds, until } = parsed.data;
+    const { accountId, emailIds, until, followUp } = parsed.data;
     const info = c.get("info");
     const target = account(info, accountId);
     if (!target || target.isReadOnly) {
@@ -46,7 +46,7 @@ export const createSnoozeRoutes = ({ store, infoOf, now = () => new Date() }: Sn
     if (!userId) return c.json({ error: "Nicht angemeldet" }, 401);
     const by = info.accounts.find((candidate) => candidate.isPersonal)?.id ?? "";
     await store.put(
-      emailIds.map((emailId) => ({ accountId, emailId, until, by })),
+      emailIds.map((emailId) => ({ accountId, emailId, until, by, followUp })),
       userId,
     );
     return c.json({ ok: true });

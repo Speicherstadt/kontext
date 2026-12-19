@@ -1,12 +1,15 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Env } from "../env";
-import { backNotice, createSnoozeWaker } from "./waker";
+import { backNotice, createSnoozeWaker, noReplyNotice } from "./waker";
 
 const env = { STALWART_URL: "http://stalwart" } as Env;
 const due = { accountId: "info", emailId: "m1", until: "", by: "jonas", userId: "u-jonas" };
 
-/** Stalwart: sessions by token, each seeing some accounts; mails always in the snoozed folder. */
+/**
+ * Stalwart: sessions by token, each seeing some accounts; the mail always in the snoozed folder and
+ * in Sent, alone in its conversation.
+ */
 const stalwart = (accountsOf: Record<string, Record<string, { isReadOnly: boolean }>>) => {
   const used: string[] = [];
   vi.stubGlobal(
@@ -27,19 +30,24 @@ const stalwart = (accountsOf: Record<string, Record<string, { isReadOnly: boolea
           if (name === "Mailbox/query") {
             return [name, { ids: [(args.filter as { role: string }).role] }, id];
           }
-          if (name === "Email/get") {
-            return [
-              name,
-              { list: [{ mailboxIds: { snoozed: true }, subject: "Angebot", from: [] }] },
-              id,
-            ];
-          }
+          if (name === "Thread/get") return [name, { list: [{ emailIds: ["m1"] }] }, id];
+          if (name === "Email/get") return [name, { list: [mail] }, id];
           return [name, { updated: { m1: null } }, id];
         }),
       });
     }),
   );
   return used;
+};
+
+const mail = {
+  id: "m1",
+  mailboxIds: { snoozed: true, sent: true },
+  keywords: {},
+  subject: "Angebot",
+  from: [],
+  to: [{ name: "Markus", email: "m@x.de" }],
+  messageId: ["angebot@x.de"],
 };
 
 afterEach(() => vi.unstubAllGlobals());
@@ -106,5 +114,29 @@ describe("createSnoozeWaker", () => {
     });
     await waker.tick();
     expect(removed).toEqual([]);
+  });
+
+  it("reminds of a sent mail nobody answered", async () => {
+    stalwart({ jonas: { info: { isReadOnly: false } } });
+    const notify = vi.fn(async () => undefined);
+    const reminder = { ...due, followUp: true };
+    const waker = createSnoozeWaker({
+      env,
+      grants: { accessToken: async () => "jonas" },
+      store: {
+        due: async () => [reminder],
+        remove: async () => undefined,
+        sessionsFor: async () => [{ sessionId: "s-jonas", userId: "u-jonas" }],
+      },
+      notify,
+    });
+    await waker.tick();
+    expect(notify).toHaveBeenCalledWith(
+      ["jonas"],
+      noReplyNotice(reminder, { subject: "Angebot", to: mail.to }),
+    );
+    expect(noReplyNotice(reminder, { subject: "Angebot", to: mail.to }).title).toBe(
+      "Keine Antwort: Markus",
+    );
   });
 });

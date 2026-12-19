@@ -26,6 +26,13 @@ const send = async <T>(method: string, path: string, body?: unknown): Promise<T>
 };
 
 /**
+ * "Erinnern, wenn keine Antwort kommt" for a mail just sent: the server brings it to the inbox at
+ * `until` unless an answer came (server/snooze/follow-up.ts).
+ */
+export const remindWithoutReply = (accountId: string, emailId: string, until: Date) =>
+  send("PUT", "", { accountId, emailIds: [emailId], until: until.toISOString(), followUp: true });
+
+/**
  * Under the account, so a change pushed for it (the mail moving) loads the times again, also
  * for the colleagues in a shared mailbox.
  */

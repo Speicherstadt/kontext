@@ -337,6 +337,13 @@
       "when": 1797231291590,
       "tag": "0047_external_all_folders",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "6",
+      "when": 1797696472758,
+      "tag": "0048_snooze_follow_up",
+      "breakpoints": true
     }
   ]
 }

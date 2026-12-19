@@ -1,0 +1,1 @@
+ALTER TABLE `snoozes` ADD `follow_up` integer DEFAULT false NOT NULL;
