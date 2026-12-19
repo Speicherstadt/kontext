@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ExternalAccount } from "@/external-accounts/api";
-import { fetchable, lastFetch, showsFetchNow } from "@/external-accounts/fetch-now";
+import { fetchable, fetchNote, lastFetch, showsFetchNow } from "@/external-accounts/fetch-now";
 
 const account = (
   id: string,
@@ -9,6 +9,7 @@ const account = (
     target: string;
     folderId: string | null;
     lastRunAt: string | null;
+    lastError: string | null;
   }> = {},
 ) =>
   ({
@@ -57,5 +58,15 @@ describe("Jetzt abrufen in der Liste", () => {
     ];
     expect(lastFetch(accounts)).toBe("2026-12-19T08:42:00.000Z");
     expect(lastFetch([account("d")])).toBeNull();
+  });
+
+  it("nennt das abrufbare Konto, zu dessen letztem Abruf es etwas zu sagen gab", () => {
+    const accounts = [
+      account("a"),
+      account("b", { status: "login-failed", lastError: "Anmeldung abgelehnt" }),
+      account("c", { lastError: "Zeitüberschreitung" }),
+    ];
+    expect(fetchNote(accounts)?.id).toBe("c");
+    expect(fetchNote([account("a")])).toBeUndefined();
   });
 });

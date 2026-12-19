@@ -202,3 +202,13 @@ test.describe("Jetzt abrufen in der Mail-Liste", () => {
     await fetchFromList(page, "anna");
   });
 });
+
+test.describe("Jetzt abrufen im dunklen Design @phone", () => {
+  test.use({ colorScheme: "dark" });
+  test.afterEach(async ({ page }) => removeExternalAccounts(page).catch(() => undefined));
+
+  test("ist auch dunkel bedienbar", async ({ page }) => {
+    test.setTimeout(60_000);
+    await fetchFromList(page, "anna");
+  });
+});
