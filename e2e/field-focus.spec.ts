@@ -55,7 +55,9 @@ const focusByKeyboard = async (page: Page, field: Locator, roundTrip = true) => 
 
 const expectRing = async (page: Page, field: Locator) => {
   expect(await field.evaluate((element) => element.matches(":focus-visible"))).toBe(true);
-  const color = await foreground(page);
+  // With forced colours the browser paints the ring in a system colour of its own choosing.
+  const forced = await page.evaluate(() => matchMedia("(forced-colors: active)").matches);
+  const color = forced ? expect.any(String) : await foreground(page);
   // Polled: a control with `transition-colors` (the ghost buttons) fades the ring's colour in from
   // its text colour. Soft: one run names every field that lacks the ring, not only the first.
   await expect
@@ -111,8 +113,12 @@ const expectRingOn = async (page: Page, field: Locator) => {
   await expectRing(page, field);
 };
 
-const checkFields = async (page: Page, theme: "light" | "dark") => {
-  await page.emulateMedia({ colorScheme: theme });
+/**
+ * With `forced-colors` (contrast themes on Windows) the browser drops `box-shadow` and keeps `outline`
+ * in a system colour; a ring from Tailwind's `ring-*` would vanish there (#472).
+ */
+const checkFields = async (page: Page, theme: "light" | "dark", forcedColors = false) => {
+  await page.emulateMedia({ colorScheme: theme, forcedColors: forcedColors ? "active" : "none" });
   await login(page);
 
   await test.step("Aufgaben: Suche, Schnelleingabe", async () => {
@@ -135,8 +141,8 @@ const checkFields = async (page: Page, theme: "light" | "dark") => {
     await focusByKeyboard(page, field, false);
     await expectRing(page, field);
     // The column scrolls sideways and so clips; the ring is only checked on the light page, where
-    // a clipped edge is the bright page colour.
-    if (theme === "light") await expectRingNotClipped(page, field);
+    // a clipped edge is the bright page colour (with forced colours the ring's colour is the browser's).
+    if (theme === "light" && !forcedColors) await expectRingNotClipped(page, field);
     await page.keyboard.press("Escape");
   });
 
@@ -243,3 +249,13 @@ for (const theme of ["light", "dark"] as const) {
     await checkFields(page, theme);
   });
 }
+
+test("Eingabefelder zeigen den Fokusring mit forced-colors", async ({ page }) => {
+  test.setTimeout(90_000);
+  await checkFields(page, "light", true);
+});
+
+test("Eingabefelder zeigen den Fokusring mit forced-colors am Handy @phone", async ({ page }) => {
+  test.setTimeout(90_000);
+  await checkFields(page, "light", true);
+});
