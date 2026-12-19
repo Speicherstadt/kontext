@@ -18,6 +18,12 @@ PublishPort=5060:5060/tcp
 PublishPort=20000-20100:20000-20100/udp
 EnvironmentFile=/opt/kontext/deploy/livekit-sip.env
 
+# Hardened: SIP is open to the internet, so an unprivileged user, no capabilities, read-only
+User=65534:65534
+NoNewPrivileges=true
+DropCapability=ALL
+ReadOnly=true
+PodmanArgs=--memory=256m --memory-swap=256m
 [Service]
 Restart=always
 

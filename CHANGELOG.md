@@ -7,6 +7,13 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 
 ## Unreleased
 
+- Deploy: Caddy, LiveKit, LiveKit SIP and Redis run hardened like Kontext and Stalwart (no
+  capabilities except Caddy's for ports 80/443, LiveKit and Redis without root, read-only, no new
+  privileges, a memory limit), in `deploy/compose.yaml` and the Quadlet files. **Upgrade** (Quadlet):
+  copy the new lines into your copies in `/etc/containers/systemd/`, `systemctl daemon-reload`,
+  restart the four services. The VPS guide adds `X11Forwarding no`, a firewall that lets containers
+  reach only DNS on the host, the API key of `kontext-server@` locked to the container network
+  without a password, MTA-STS `enforce`, a size limit for the journal and monitoring (step 15).
 - Calendar: notes in HTML, such as a Teams invitation from Outlook, appear formatted with clickable
   links instead of as HTML code, cleaned like a mail (no scripts, no pictures from the internet); in
   the event and on the answer page of an invitation. Web addresses in notes as text are links. Edited

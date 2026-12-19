@@ -17,6 +17,12 @@ Volume=/opt/kontext/deploy/livekit.yaml:/etc/livekit.yaml:ro
 EnvironmentFile=/opt/kontext/deploy/livekit.env
 Exec=--config /etc/livekit.yaml --udp-port 7882
 
+# Hardened: an unprivileged user (ports above 1024), no capabilities, read-only
+User=65534:65534
+NoNewPrivileges=true
+DropCapability=ALL
+ReadOnly=true
+PodmanArgs=--memory=512m --memory-swap=512m
 [Service]
 Restart=always
 
