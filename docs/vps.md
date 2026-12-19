@@ -486,7 +486,8 @@ rm /root/.stalwart-kontext-server
 ```
 
 Then `podman logs kontext` shows no `401` from Stalwart; a key copied from the server is of no use
-elsewhere.
+elsewhere. If the key is ever deleted and the setup command makes a new one, it sets a new password for
+this (`server/stalwart-setup.ts`): repeat this step for the new key.
 
 **The boss's account.** Kontext creates the role `Firmenverwaltung (Kontext)` the first time the
 company admin is opened, only with this name (`server/company/management.ts`); you can just as well
