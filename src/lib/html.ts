@@ -266,7 +266,7 @@ export const mailDocument = (
 
 /**
  * How a suspicious link (link-check.ts) looks in the reading pane: underlined dashed in --danger,
- * an image in it outlined, no long-press preview on iOS. features/mail/link-guard.tsx sets it
+ * an image in it outlined, no long-press preview on iOS. components/link-guard.tsx sets it
  * inline with `!important`, which no style of the mail outranks.
  */
 export const linkWarningStyle = (dark: boolean) => {
