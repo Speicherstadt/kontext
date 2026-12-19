@@ -24,6 +24,9 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   the client's address, so failed sign-ins and bans stay per person. The mail server's certificate
   comes via DNS-01 or HTTP-01 through the proxy (Traefik needs `allowACMEByPass` on the entry point
   for that; installation guide, "Behind an existing reverse proxy") (#477).
+- Calendar: in notes as text, a link written as `Text<https://…>` (a Teams invitation that came by
+  mail) shows as a link with that text, without the long address; a link whose text names another
+  domain than it leads to asks before it opens, as in a mail (#582).
 - Caddy passes on the client address it checked (`{client_ip}`) and no longer accepts HTTP/3 0-RTT,
   whose sender address is not yet verified; without `KONTEXT_TRUSTED_PROXIES` that is the address
   Caddy sees, as before.
