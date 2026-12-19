@@ -805,7 +805,8 @@ Stalwart is a mail server, not a mail client: it does not fetch other mailboxes,
 “from @gmail.com” must not leave through your own server, or it fails SPF and DMARC at the
 recipient. So the Kontext server does both:
 
-- **Receiving** (`fetcher.ts`): every two minutes (or “Fetch now”), via IMAP, read-only, with the
+- **Receiving** (`fetcher.ts`): every two minutes (or “Fetch now”: per account in the settings, for all at
+  once at the top of the mail list, `features/mail/fetch-now-button.tsx`), via IMAP, read-only, with the
   same folder matching as the migration. Mails and push appear like any other mail, also on the
   phone and in the mail client.
   - *Which folders*: the provider's inbox; with “Also fetch the other folders” (`all_folders`,

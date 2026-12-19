@@ -497,7 +497,10 @@ the address off (mails to it are then rejected) or delete it.
 Under *Settings → Other mailboxes* each person connects their other addresses: new mail
 comes into Kontext every two minutes, from the inbox or, with “Also fetch the other folders”
 (chosen when connecting), from every folder there (Sent, your own folders and labels; not Drafts,
-Spam or Trash). Sending happens as this address through the provider's server (so that SPF and DMARC are
+Spam or Trash). Waiting for a mail there, such as a confirmation code? The icon with the
+circling arrows at the top of the mail list fetches all of them right away; it shows in your inbox,
+in “All inboxes” and in the folder an account fetches into, and its tooltip names the last fetch.
+Sending happens as this address through the provider's server (so that SPF and DMARC are
 right), replies go out from the address the mail was sent to.
 [More](architecture.md#weitere-postfacher)
 
