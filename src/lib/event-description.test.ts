@@ -190,6 +190,14 @@ describe("labelledLinksHtml", () => {
     );
   });
 
+  it("keeps a free address before a labelled link on the same line out of its label", () => {
+    // Else the label would start with bau.test's address and lead to Teams, unasked by the guard.
+    expect(labelledLinksHtml(`Plan https://bau.test/plan.pdf, Beitreten<${join}>`)).toBe(
+      `<p>Plan <a href="https://bau.test/plan.pdf">https://bau.test/plan.pdf</a>, ` +
+        `<a href="${join}">Beitreten</a></p>`,
+    );
+  });
+
   it("leaves notes without such a link as text", () => {
     expect(labelledLinksHtml("Plan: https://bau.test/plan.pdf")).toBeNull();
     // Angle brackets without an address, an address as its own label, no text before it.

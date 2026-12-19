@@ -5,7 +5,7 @@
  * MAPI or ActiveSync, such as Teams invitations. HTML is shown cleaned like a mail, and edited,
  * mailed and exported as its text.
  */
-import { escapeHtml, htmlToText, linkify, mailDocument, sanitizeMailHtml } from "./html";
+import { escapeHtml, htmlToText, linkify, linkParts, mailDocument, sanitizeMailHtml } from "./html";
 import type { CalendarEvent } from "./jscalendar";
 
 export type Notes = Pick<CalendarEvent, "description" | "descriptionContentType">;
@@ -90,12 +90,24 @@ const LEAD = /^(?:.*:\s+)?[\s|·•,;–-]*/;
 
 /**
  * The label of a link in brackets: the text before it on the line, right before it or one space
- * apart (`Teilnehmen<URL>`, `Teilnehmen <URL>`), after its lead. None when that text is empty or
+ * apart (`Teilnehmen<URL>`, `Teilnehmen <URL>`), after its lead and after a free web address
+ * before it, which stays a link of its own. None when that text is empty or
  * itself a web address: then the address stays visible as it is.
  */
+/** Where the last free web address in a text ends (0 without one): a label starts after it. */
+const afterLastAddress = (text: string): number =>
+  linkParts(text).reduce(
+    (state, part) => {
+      const end = state.at + part.text.length;
+      return { at: end, after: part.link ? end : state.after };
+    },
+    { at: 0, after: 0 },
+  ).after;
+
 const labelOf = (before: string): { lead: string; label: string } | null => {
   if (!/\S ?$/.test(before)) return null;
-  const lead = LEAD.exec(before)?.[0] ?? "";
+  const cut = afterLastAddress(before);
+  const lead = before.slice(0, cut) + (LEAD.exec(before.slice(cut))?.[0] ?? "");
   const label = before.slice(lead.length).trimEnd();
   return label && !/^https?:\/\/\S+$/.test(label) ? { lead, label } : null;
 };
