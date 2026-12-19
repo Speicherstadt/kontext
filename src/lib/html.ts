@@ -71,6 +71,7 @@ const withHeadStyles = (html: string): string => {
 
 /** Attributes that make the browser fetch something (`href` only outside links, e.g. SVG `<image>`). */
 const LOADING_ATTRIBUTES = ["src", "background", "poster", "href", "xlink:href"];
+/** HTML's `<a>` and `<area>`, and SVG's `<a>`, whose `tagName` stays lower case. */
 const isLink = (element: Element) => ["a", "area"].includes(element.localName);
 /**
  * Outside links, `href` loads something only in SVG (`<image>`, `<use>`, gradients). Elsewhere it
@@ -162,7 +163,8 @@ export const sanitizeMailHtml = (
   });
   purify.addHook("afterSanitizeAttributes", (node) => {
     const element = node as Element;
-    if (element.tagName === "A") {
+    // SVG's `<a>` ignores `<base target>` and would navigate the frame itself.
+    if (isLink(element)) {
       element.setAttribute("target", "_blank");
       element.setAttribute("rel", "noopener noreferrer");
     }
