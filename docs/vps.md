@@ -485,9 +485,27 @@ credential in its `credentials` (the password is `"@type":"Password"`, the key `
 rm /root/.stalwart-kontext-server
 ```
 
-Then `podman logs kontext` shows no `401` from Stalwart; a key copied from the server is of no use
-elsewhere. If the key is ever deleted and the setup command makes a new one, it sets a new password for
-this (`server/stalwart-setup.ts`): repeat this step for the new key.
+Check that the lock holds: with a foreign address the key is refused, from the container network it
+works (`podman logs kontext` then shows no `401` from Stalwart either):
+
+```bash
+K=$(grep '^STALWART_ADMIN_KEY=' /opt/kontext/deploy/kontext.env | cut -d= -f2-)
+curl -s -o /dev/null -w '%{http_code}\n' -H "Authorization: Bearer $K" \
+  -H 'X-Forwarded-For: 192.0.2.1' http://127.0.0.1:8080/jmap/session   # 403
+curl -s -o /dev/null -w '%{http_code}\n' -H "Authorization: Bearer $K" \
+  http://127.0.0.1:8080/jmap/session                                    # 200
+unset K
+```
+
+What the lock covers: a key that leaks is useless from the internet, because every way in from
+outside (Caddy, the mail ports) passes Stalwart the real address. It does not cover whoever reaches
+port 8080 directly – on the server itself, through an SSH tunnel, or every device of the tailnet if
+Stalwart's admin port is bound to a Tailscale address: Stalwart takes the client address from
+`X-Forwarded-For` (`clientIpSource` above) without a list of trusted proxies, so such a client can claim
+an address from `10.89.250.0/24`. Keep port 8080 to the server.
+
+If the key is ever deleted and the setup command makes a new one, it sets a new password for this
+account (`server/stalwart-setup.ts`): repeat this step for the new key.
 
 **The boss's account.** Kontext creates the role `Firmenverwaltung (Kontext)` the first time the
 company admin is opened, only with this name (`server/company/management.ts`); you can just as well
