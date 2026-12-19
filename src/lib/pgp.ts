@@ -137,7 +137,7 @@ export const readAutocrypt = async (
   }
 };
 
-/** A key kept open on this device (kept-key.ts), from its bytes; null unless it is open. */
+/** Ein auf dem Gerät offen behaltener Schlüssel (kept-key.ts) aus seinen Bytes; sonst null. */
 export const readOpenKey = async (bytes: Uint8Array): Promise<PrivateKey | null> => {
   const { readPrivateKey } = await openpgp();
   const key = await readPrivateKey({ binaryKey: bytes }).catch(() => null);

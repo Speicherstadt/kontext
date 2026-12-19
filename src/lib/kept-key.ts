@@ -7,8 +7,11 @@
  * Nach der Web Cryptography API sind CryptoKey-Objekte „serializable objects“ und behalten dabei
  * [[extractable]]; IndexedDB ist der vorgesehene Ort für sie (W3C Web Cryptography API, „Key
  * Storage“ #concepts-key-storage und „Serialization and deserialization steps“
- * #cryptokey-interface-serializable). Wer IndexedDB lesen kann, bekommt also einen Schlüssel, mit
- * dem der Browser entschlüsseln kann, aber nicht seine Bytes.
+ * #cryptokey-interface-serializable). Script bekommt so die Bytes des AES-Schlüssels nicht
+ * (exportKey wird verweigert), die Platte schützt das aber nicht: Der Browser darf das
+ * Schlüsselmaterial unverschlüsselt im Profil ablegen, auch nach dem Löschen noch eine Weile (Web
+ * Cryptography API, „Security considerations“). Wer an das Profil kommt oder Script in diesem
+ * Origin ausführt, kann den offenen Schlüssel während der Frist also lesen (docs/encryption.md).
  */
 
 /** Wie lange der Schlüssel offen bleibt: bis zum Neuladen (Standard), 8 Stunden, bis zur Abmeldung. */

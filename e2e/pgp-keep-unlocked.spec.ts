@@ -115,4 +115,27 @@ test.describe("Verschlüsselung: entsperrt lassen", () => {
     await expect(page).toHaveURL(/\/login/);
     expect(await keptInBrowser(page)).toBeNull();
   });
+
+  test("bis zur Abmeldung: ist die Sitzung beim Start schon weg, bleibt nichts liegen", async ({
+    page,
+    context,
+  }) => {
+    test.setTimeout(90_000);
+    await login(page, "sandra");
+    await giveKey(page, "sandra");
+    await openEncryptionSettings(page);
+    await choose(
+      ownCard(page).getByRole("combobox", { name: "Entsperrt lassen" }),
+      "Bis zur Abmeldung",
+    );
+    await unlockInSettings(page);
+    await expect.poll(async () => (await keptInBrowser(page))?.until).toBeNull();
+    expect(await keptInBrowser(page)).not.toBeNull();
+
+    // Die Sitzung endet, ohne dass dieser Tab es merkt (abgelaufen, Cookies gelöscht).
+    await context.clearCookies();
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/login/);
+    await expect.poll(() => keptInBrowser(page)).toBeNull();
+  });
 });

@@ -1,7 +1,7 @@
 /**
- * PGP in the mail view: an encrypted mail opens after unlocking one's key (kept-unlocked.ts) and
- * shows its text and attachments, decrypted in the browser; a signed one says whose signature it
- * is and whether it holds (src/lib/pgp-mail.ts).
+ * PGP in der Mail-Ansicht: Eine verschlüsselte Mail öffnet sich nach dem Entsperren des eigenen
+ * Schlüssels (kept-unlocked.ts) und zeigt Text und Anhänge, im Browser entschlüsselt; eine
+ * unterschriebene sagt, wessen Unterschrift es ist und ob sie stimmt (src/lib/pgp-mail.ts).
  */
 import { useQuery } from "@tanstack/react-query";
 import {

@@ -2219,7 +2219,7 @@
   "pgp_keep_reload": "Until reload",
   "pgp_keep_hours": "8 hours",
   "pgp_keep_signout": "Until sign-out",
-  "pgp_keep_hint": "Applies to this device only. With 8 hours or until sign-out, your key stays unlocked after a reload and in new tabs – whoever has the device unlocked in hand can then read your encrypted emails.",
+  "pgp_keep_hint": "Applies to this device only. With 8 hours or until sign-out, your key stays unlocked after a reload and in new tabs – whoever has the device unlocked in hand can then read your encrypted emails. The browser keeps a key for it in its profile, possibly unencrypted on disk – choose this only on your own device with disk encryption.",
   "pgp_state_unlocked": "Your key is unlocked.",
   "pgp_state_locked": "Your key is locked.",
   "pgp_lock_now": "Lock now",

@@ -28,6 +28,7 @@ const setup = (initial: KeepFor = "reload", entries = new Map<"pgp", KeptRecord>
   const state = { choice: initial, now: Date.UTC(2026, 11, 19, 9, 0) };
   const timers: (() => void)[] = [];
   const tellTabs = vi.fn();
+  const tellKept = vi.fn();
   const kept = createKeptUnlocked({
     store,
     choice: {
@@ -39,9 +40,10 @@ const setup = (initial: KeepFor = "reload", entries = new Map<"pgp", KeptRecord>
     now: () => state.now,
     later: (run) => void timers.push(run),
     tellTabs,
+    tellKept,
   });
   const unsubscribe = subscribeUnlocked(kept.onChange);
-  return { kept, entries, state, timers, tellTabs, unsubscribe };
+  return { kept, entries, state, timers, tellTabs, tellKept, unsubscribe };
 };
 
 /** Ein neuer Tab: der Speicher bleibt, der Schlüssel im Speicher des Tabs ist weg. */
@@ -94,11 +96,11 @@ describe("Entsperrt lassen", () => {
     keepUnlocked(key);
     await vi.waitFor(() => expect(timers).toHaveLength(1));
     state.now += KEEP_HOURS_MS - 1;
-    kept.checkDeadline();
+    await kept.checkDeadline();
     expect(currentUnlocked()).not.toBeNull();
     state.now += 1;
     timers[0]!();
-    expect(currentUnlocked()).toBeNull();
+    await vi.waitFor(() => expect(currentUnlocked()).toBeNull());
     await vi.waitFor(() => expect(entries.size).toBe(0));
   });
 
@@ -162,5 +164,74 @@ describe("Entsperrt lassen", () => {
     await first.kept.restore("0".repeat(40));
     expect(currentUnlocked()).toBeNull();
     expect(first.entries.size).toBe(0);
+  });
+});
+
+const timersFire = (timers: (() => void)[]) => {
+  for (const run of timers) run();
+};
+
+/** Zwei Tabs mit demselben Speicher; der zweite öffnet den Schlüssel aus dem Speicher. */
+const twoTabs = async (key: PrivateKey, first: KeepFor, laterMs = 0) => {
+  const tabA = setup(first);
+  keepUnlocked(key);
+  await vi.waitFor(() => expect(tabA.entries.size).toBe(1));
+  newTab(tabA.unsubscribe);
+  const tabB = setup(first, tabA.entries);
+  tabB.state.now += laterMs;
+  await tabB.kept.restore(fingerprint(key));
+  expect(currentUnlocked()).not.toBeNull();
+  return { tabA, tabB };
+};
+
+describe("Entsperrt lassen: Wahl in einem Tab, Frist in einem anderen", () => {
+  let key: PrivateKey;
+  let cleanup: (() => void) | undefined;
+  beforeAll(async () => {
+    key = await openKey();
+  });
+  afterEach(() => {
+    cleanup?.();
+    lock();
+  });
+
+  it("„Bis zur Abmeldung“ in Tab A wird nicht von der alten 8-Stunden-Frist in Tab B gelöscht", async () => {
+    // Tab B öffnet eine Stunde später aus dem Speicher (Frist 17 Uhr).
+    const { tabA, tabB } = await twoTabs(key, "hours", 60 * 60 * 1000);
+    cleanup = tabB.unsubscribe;
+    // Mittags stellt die Person in Tab A auf „Bis zur Abmeldung“.
+    tabA.state.now += 3 * 60 * 60 * 1000;
+    await tabA.kept.setKeepFor("signout");
+    expect(tabA.entries.get("pgp")?.until).toBeNull();
+    // 17 Uhr: Tab B prüft seine Frist.
+    tabB.state.now = tabA.state.now - 3 * 60 * 60 * 1000 + KEEP_HOURS_MS;
+    timersFire(tabB.timers);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(tabA.entries.get("pgp")?.until).toBeNull();
+    expect(currentUnlocked()).not.toBeNull();
+  });
+
+  it("„8 Stunden“ in Tab A begrenzt auch Tab B, der unter „Bis zur Abmeldung“ geöffnet hat", async () => {
+    const { tabA, tabB } = await twoTabs(key, "signout");
+    cleanup = tabB.unsubscribe;
+    await tabA.kept.setKeepFor("hours");
+    tabB.state.now += KEEP_HOURS_MS + 1;
+    await tabB.kept.checkDeadline();
+    expect(currentUnlocked()).toBeNull();
+  });
+
+  it("die neue Frist aus Tab A stellt in Tab B einen Timer, der nach Ablauf sperrt", async () => {
+    const { tabA, tabB } = await twoTabs(key, "signout");
+    cleanup = tabB.unsubscribe;
+    expect(tabB.timers).toHaveLength(0);
+    await tabA.kept.setKeepFor("hours");
+    expect(tabA.tellKept).toHaveBeenCalled();
+    // Was der BroadcastChannel in Tab B auslöst.
+    await tabB.kept.followOtherTab();
+    expect(tabB.timers).toHaveLength(1);
+    tabB.state.now += KEEP_HOURS_MS;
+    timersFire(tabB.timers);
+    await vi.waitFor(() => expect(currentUnlocked()).toBeNull());
+    expect(tabA.entries.size).toBe(0);
   });
 });

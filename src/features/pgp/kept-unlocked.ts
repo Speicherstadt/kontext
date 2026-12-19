@@ -3,10 +3,13 @@
  * Schlüssel über das Neuladen hinaus, 8 Stunden oder bis zur Abmeldung (src/lib/kept-key.ts).
  * Jedes Entsperren behält ihn nach der Wahl, jedes Sperren löscht ihn; ein neuer Tab öffnet ihn
  * beim Start, solange die Frist läuft. „Jetzt sperren“, Abmelden und Fristende sperren alle Tabs.
+ * Die Frist steht nur im Eintrag des Speichers, den alle Tabs teilen: Eine neue Wahl in einem Tab
+ * gilt so auch für die anderen.
  */
 import type { PrivateKey } from "openpgp";
 import { useEffect } from "react";
 import {
+  expired,
   forgetKey,
   KEEP_FOR,
   type KeepFor,
@@ -28,15 +31,19 @@ export type KeptUnlockedDeps = {
   later: (run: () => void, ms: number) => void;
   /** Sagt den anderen Tabs, dass gesperrt ist. */
   tellTabs: () => void;
+  /** Sagt den anderen Tabs, dass eine neue Frist gilt (followOtherTab). */
+  tellKept: () => void;
 };
 
 const fingerprintOf = (key: PrivateKey) => key.getFingerprint().toUpperCase();
 
 /** Die Abläufe mit übergebenem Speicher, Uhr und Tabs; unten einmal für den Browser. */
 export const createKeptUnlocked = (deps: KeptUnlockedDeps) => {
-  // Bis wann dieser Tab einen Schlüssel offen hält; ohne Eintrag: bis zum Neuladen.
-  const deadlines = new WeakMap<PrivateKey, number | null>();
+  // Die Schlüssel, die dieser Tab behalten oder aus dem Speicher geöffnet hat; die Frist dazu
+  // steht im Speicher.
+  const keptHere = new WeakSet<PrivateKey>();
   const keptDeps = () => ({ store: deps.store, crypto: deps.crypto, now: deps.now() });
+  const storedUntil = async () => (await deps.store.read().catch(() => undefined))?.until;
 
   /** Sperrt diesen Tab, löscht den behaltenen Schlüssel und sagt es den anderen Tabs. */
   const lockKept = async () => {
@@ -45,16 +52,23 @@ export const createKeptUnlocked = (deps: KeptUnlockedDeps) => {
     deps.tellTabs();
   };
 
-  const checkDeadline = () => {
-    const key = currentUnlocked();
-    const until = key ? deadlines.get(key) : undefined;
-    if (typeof until === "number" && deps.now() >= until) void lockKept();
+  /** Sperrt, wenn die Frist im Speicher um ist; die eines anderen Tabs kann neuer sein. */
+  const checkDeadline = async () => {
+    if (!currentUnlocked()) return;
+    const until = await storedUntil();
+    if (until !== undefined && currentUnlocked() && expired({ until }, deps.now())) {
+      await lockKept();
+    }
   };
 
-  const watch = (key: PrivateKey, until: number | null) => {
-    deadlines.set(key, until);
-    if (until !== null) deps.later(checkDeadline, Math.max(0, until - deps.now()) + 1000);
+  const schedule = (until: number | null | undefined) => {
+    if (typeof until === "number") {
+      deps.later(() => void checkDeadline(), Math.max(0, until - deps.now()) + 1000);
+    }
   };
+
+  /** Ein anderer Tab hat behalten: dessen Frist gilt auch hier. */
+  const followOtherTab = async () => schedule(await storedUntil());
 
   const remember = async (key: PrivateKey) => {
     const result = await keepKey(keptDeps(), deps.choice.read(), {
@@ -63,8 +77,10 @@ export const createKeptUnlocked = (deps: KeptUnlockedDeps) => {
     });
     // Gesperrt, während er verschlüsselt wurde: Dann darf nichts liegen bleiben.
     if (!currentUnlocked()) return forgetKey(deps.store);
-    if (result.state === "kept") watch(key, result.until);
-    else deadlines.delete(key);
+    if (result.state !== "kept") return void keptHere.delete(key);
+    keptHere.add(key);
+    schedule(result.until);
+    deps.tellKept();
   };
 
   /** Öffnet den behaltenen Schlüssel der Person mit diesem Fingerabdruck, wenn noch keiner offen ist. */
@@ -74,7 +90,8 @@ export const createKeptUnlocked = (deps: KeptUnlockedDeps) => {
     const key = kept ? await readOpenKey(kept.bytes) : null;
     if (kept && (!key || fingerprintOf(key) !== fingerprint)) return forgetKey(deps.store);
     if (!kept || !key || currentUnlocked()) return;
-    watch(key, kept.until);
+    keptHere.add(key);
+    schedule(kept.until);
     keepUnlocked(key);
   };
 
@@ -83,7 +100,7 @@ export const createKeptUnlocked = (deps: KeptUnlockedDeps) => {
     const key = currentUnlocked();
     if (!key) return void forgetKey(deps.store);
     // Schon behalten (aus dem Speicher geöffnet): die Frist läuft weiter, statt neu zu beginnen.
-    if (!deadlines.has(key)) void remember(key);
+    if (!keptHere.has(key)) void remember(key);
   };
 
   /** Eine neue Wahl gilt gleich für den offenen Schlüssel; „Bis zum Neuladen“ löscht. */
@@ -95,7 +112,7 @@ export const createKeptUnlocked = (deps: KeptUnlockedDeps) => {
 
   const forget = () => forgetKey(deps.store);
 
-  return { lockKept, checkDeadline, restore, onChange, setKeepFor, forget };
+  return { lockKept, checkDeadline, followOtherTab, restore, onChange, setKeepFor, forget };
 };
 
 const CHANNEL = "kontext-kept-key";
@@ -110,6 +127,7 @@ const kept = createKeptUnlocked({
   now: Date.now,
   later: (run, ms) => void window.setTimeout(run, ms),
   tellTabs: () => channel?.postMessage("lock"),
+  tellKept: () => channel?.postMessage("kept"),
 });
 
 export const useKeepFor = keepForChoice.use;
@@ -121,7 +139,8 @@ export const forgetKept = kept.forget;
 
 /**
  * Im angemeldeten Teil der App: behält und öffnet den Schlüssel, prüft die Frist, wenn der Tab
- * wieder sichtbar wird (Timer schlafen mit dem Gerät), und sperrt, wenn ein anderer Tab sperrt.
+ * wieder sichtbar wird (Timer schlafen mit dem Gerät), sperrt, wenn ein anderer Tab sperrt, und
+ * übernimmt die Frist, wenn ein anderer Tab behält.
  */
 export const useKeptUnlocked = () => {
   const { data: own } = useOwnKey();
@@ -134,14 +153,15 @@ export const useKeptUnlocked = () => {
   }, [fingerprint]);
   useEffect(() => {
     const visible = () => {
-      if (document.visibilityState === "visible") kept.checkDeadline();
+      if (document.visibilityState === "visible") void kept.checkDeadline();
     };
-    const locked = () => lock();
+    const fromOtherTab = (event: MessageEvent) =>
+      event.data === "kept" ? void kept.followOtherTab() : lock();
     document.addEventListener("visibilitychange", visible);
-    channel?.addEventListener("message", locked);
+    channel?.addEventListener("message", fromOtherTab);
     return () => {
       document.removeEventListener("visibilitychange", visible);
-      channel?.removeEventListener("message", locked);
+      channel?.removeEventListener("message", fromOtherTab);
     };
   }, []);
 };

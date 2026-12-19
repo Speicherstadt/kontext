@@ -61,7 +61,8 @@ function AppLayout() {
   // Notifications with Kontext closed: this browser's subscription belongs to this sign-in.
   useEffect(() => void keepPushSubscription(), []);
   useLive(useMe(), useChatAnnouncer());
-  // The own key, kept unlocked on this device if one chose so (Settings → Encryption).
+  // Der eigene Schlüssel, auf diesem Gerät entsperrt behalten, wenn man es wählt (Einstellungen →
+  // Verschlüsselung).
   useKeptUnlocked();
   // Unread mail of all inboxes and unread chat messages on the app's icon.
   const unreadMail = useInboxes().reduce((sum, inbox) => sum + inbox.mailbox.unreadEmails, 0);

@@ -2219,7 +2219,7 @@
   "pgp_keep_reload": "Bis zum Neuladen",
   "pgp_keep_hours": "8 Stunden",
   "pgp_keep_signout": "Bis zur Abmeldung",
-  "pgp_keep_hint": "Gilt nur für dieses Gerät. Bei 8 Stunden und bis zur Abmeldung bleibt dein Schlüssel auch nach dem Neuladen und in neuen Tabs entsperrt – wer das Gerät entsperrt in der Hand hat, kann dann deine verschlüsselten Mails lesen.",
+  "pgp_keep_hint": "Gilt nur für dieses Gerät. Bei 8 Stunden und bis zur Abmeldung bleibt dein Schlüssel auch nach dem Neuladen und in neuen Tabs entsperrt – wer das Gerät entsperrt in der Hand hat, kann dann deine verschlüsselten Mails lesen. Der Browser legt dafür einen Schlüssel im Browserprofil ab, unter Umständen unverschlüsselt auf der Festplatte – wähle das nur auf deinem eigenen Gerät mit Festplattenverschlüsselung.",
   "pgp_state_unlocked": "Dein Schlüssel ist entsperrt.",
   "pgp_state_locked": "Dein Schlüssel ist gesperrt.",
   "pgp_lock_now": "Jetzt sperren",

@@ -87,9 +87,10 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
     `STALWART_UPDATE_ROLE_PERMISSIONS=true` on servers upgraded from before 1.2.
 - Encryption: "Keep unlocked" under Settings → Encryption keeps your own OpenPGP key unlocked on
   this device for 8 hours or until sign-out, also after a reload, an app update and in new tabs.
-  The browser keeps it encrypted with a key it cannot hand out (IndexedDB); "Lock now", signing
-  out, the end of the period and deleting the key remove it. The default stays "Until reload"
-  (#591).
+  The browser keeps it in IndexedDB, encrypted with a WebCrypto key that scripts can't export;
+  that key may still lie unencrypted in the browser profile on disk, so choose it only on your own
+  device with disk encryption. "Lock now", signing out, the end of the period and deleting the key
+  remove it. The default stays "Until reload" (#591).
 - Encryption: a mail that only Stalwart encrypted to keep it on the server ("Store emails encrypted
   on the server") says "Encrypted on the server", and replying to or forwarding it no longer
   switches on "Send confidentially": the sender sent a normal mail, and the answer used to go out

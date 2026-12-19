@@ -38,23 +38,28 @@ const queryClient = new QueryClient({
 });
 
 /**
- * The session ended on the server (signed out elsewhere, expired): back to the login. A key kept
- * unlocked "until sign-out" goes with it (kept-unlocked.ts).
+ * Die Sitzung endete auf dem Server (anderswo abgemeldet, abgelaufen): zurück zur Anmeldung. Ein
+ * „bis zur Abmeldung“ entsperrt gelassener Schlüssel geht mit (kept-unlocked.ts).
  */
 const onUnauthorized = () => {
   if (window.location.pathname.startsWith("/login")) return;
   void forgetKept().finally(() => window.location.assign("/login"));
 };
 
-/** First Schreibzeug in its frame, while it is still there; then the key kept on this device. */
+/** Erst Schreibzeug in seinem Frame, solange es noch da ist; dann der behaltene Schlüssel. */
 const beforeSignOut = async () => {
   await signOutFrame();
   await lockKept();
 };
 const makeClient = () => createAppClient(onUnauthorized);
 
+const signedIn = await hasSession();
+// Die Sitzung war schon beim Start weg (abgelaufen, anderswo abgemeldet, Cookies gelöscht): Auch
+// dann endet „bis zur Abmeldung“, sonst öffnete die nächste Anmeldung den Schlüssel ohne Passphrase.
+if (!signedIn) void forgetKept();
+
 const routerContext: { client: JmapClient | null; queryClient: QueryClient } = {
-  client: (await hasSession()) ? makeClient() : null,
+  client: signedIn ? makeClient() : null,
   queryClient,
 };
 

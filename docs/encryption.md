@@ -92,13 +92,20 @@ Under *Settings → Encryption*, “Keep unlocked” sets per device how long yo
 - **How:** With the two longer ones, the browser makes an AES-GCM key that can't be exported
   (WebCrypto, `extractable: false`), encrypts the unlocked key with it and keeps both in IndexedDB,
   with the end of the period (`src/lib/kept-key.ts`). After a reload, an app update or in a new
-  tab, Kontext opens it from there while the period runs; all tabs share it. Nothing of it goes to
-  the server.
-- **Locking:** “Lock now” (in the card and next to the lock of an encrypted mail), signing out, the
-  end of the period, deleting the key and going back to “Until reload” remove both and lock every
-  tab. Without IndexedDB, it stays at “Until reload”.
+  tab, Kontext opens it from there while the period runs; all tabs share it, and a new choice in
+  one tab applies to the others. Nothing of it goes to the server.
+- **Locking:** “Lock now” (in the card and next to the lock of an encrypted mail), signing out
+  (also when the session has ended elsewhere) and the end of the period remove both and lock every
+  tab. Going back to “Until reload” only removes them; open tabs stay unlocked until reload.
+  Deleting the key removes them and locks this tab. Without IndexedDB, it stays at “Until reload”.
 - **The risk:** whoever has the device unlocked in hand can read your encrypted mails and
   confidential chats during that time; the threat model above doesn't cover that either.
+- **What “can't be exported” means:** scripts can't read the AES key's bytes, but the browser may
+  store them unencrypted in its profile on disk, and they can stay there for a while after they
+  are deleted (Web Cryptography API, security considerations). So during the period, whoever gets
+  at the browser profile (a copy of an unencrypted disk, a backup, malware running as the same
+  user) or runs script in Kontext's origin can open your key. Choose the longer periods only on
+  your own device with disk encryption (FileVault, BitLocker, LUKS).
 - **Limits:** Only for the PGP key, not for the S/MIME certificate.
 
 ## Building block 3: PGP in mail { #baustein-3-pgp-in-mails }

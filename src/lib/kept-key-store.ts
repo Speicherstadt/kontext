@@ -22,22 +22,24 @@ const open = (factory: IDBFactory): Promise<IDBDatabase> => {
 };
 
 /**
- * Eine Verbindung für alle Aufrufe, damit die Transaktionen in der Reihenfolge der Aufrufe angelegt
- * werden: Schreibende Transaktionen auf denselben Speicher laufen in der Reihenfolge, in der sie
- * angelegt wurden (Indexed Database API 3.0, 2.7.2 „Transaction scheduling“). Löschen nach
- * Schreiben bleibt also Löschen.
+ * Jeder Aufruf öffnet eine eigene Verbindung und schließt sie, sobald seine Transaktion fertig ist
+ * (close() wartet auf sie). Die Reihenfolge der Aufrufe bleibt trotzdem: Öffnen-Anfragen derselben
+ * Datenbank laufen nacheinander durch die „connection queue“ (Indexed Database API 3.0, 5.1
+ * „Opening a database connection“), jede Transaktion entsteht gleich nach ihrem „success“, und
+ * schreibende Transaktionen auf denselben Speicher laufen in der Reihenfolge, in der sie angelegt
+ * wurden (2.7.2 „Transaction scheduling“). Löschen nach Schreiben bleibt also Löschen.
  */
 export const indexedDbKeptStore = (factory: () => IDBFactory | undefined): KeptStore => {
-  const connection = new Map<"db", Promise<IDBDatabase>>();
   const db = (): Promise<IDBDatabase> => {
-    const known = connection.get("db");
-    if (known) return known;
     const indexedDb = factory();
-    const opened = indexedDb ? open(indexedDb) : Promise.reject(new Error("no indexeddb"));
-    connection.set("db", opened);
-    return opened;
+    return indexedDb ? open(indexedDb) : Promise.reject(new Error("no indexeddb"));
   };
-  const transaction = async (mode: IDBTransactionMode) => (await db()).transaction(STORE, mode);
+  const transaction = async (mode: IDBTransactionMode) => {
+    const connection = await db();
+    const tx = connection.transaction(STORE, mode);
+    connection.close();
+    return tx;
+  };
   // Erst nach „complete“ ist es auf der Platte: vor dem Wechsel zur Anmeldung zählt das.
   const change = async (act: (store: IDBObjectStore) => void): Promise<void> => {
     const tx = await transaction("readwrite");

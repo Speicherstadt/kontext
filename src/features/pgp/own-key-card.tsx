@@ -1,7 +1,7 @@
 /**
- * Settings: one's own key – make one or bring one along, the recovery code to keep, the
- * fingerprint, download, a new passphrase (also with the recovery code), delete; how long it
- * stays unlocked on this device.
+ * Einstellungen: der eigene Schlüssel – anlegen oder mitbringen, der Wiederherstellungscode zum
+ * Aufheben, der Fingerabdruck, Herunterladen, eine neue Passphrase (auch mit dem
+ * Wiederherstellungscode), Löschen; wie lange er auf diesem Gerät entsperrt bleibt.
  */
 import { Download, KeyRound, Printer } from "lucide-react";
 import { type FormEvent, type ReactNode, useState } from "react";
