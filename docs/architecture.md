@@ -1716,6 +1716,10 @@ Drafts, trash and spam do not count; the mail being read always does.
   - Copies of one mail in several folders (the same Message-ID, for example oneself in Cc) are one
     card: the copy being read, else the one in the Sent folder, else the first. Marking read or
     unread and deleting from the card apply to all copies.
+  - Open at first are the newest card, the one of the mail chosen in the list and every unread one,
+    also when only a copy is unread (`opensAtFirst`); the others are closed. That is decided when a
+    card first appears and kept, so an unread card stays open once it has been read; after that
+    the hand decides.
   - An open card loads its mail like the reading pane does for one mail and marks it read; a closed
     one is a single line and loads nothing.
   - “Last sent” is the newest mail with a copy in the Sent folder, “Last received” the newest
@@ -1723,9 +1727,10 @@ Drafts, trash and spam do not count; the mail being read always does.
   - “In reply to …” appears when the first `In-Reply-To` (RFC 5322 §3.6.4) names a mail of the
     conversation other than the one right before it; for that the thread is fetched with
     `messageId` and `inReplyTo` (RFC 8621 §4.1.3).
-  - The head answers the newest mail through `reply-buttons.tsx`, so where the answer goes follows
-    `src/lib/reply-target.ts`; the keys `r`, `a` and `f` and the toolbar's “More” do the same.
-    An answer from a card or the head names its mail in the search parameter `source`
+  - The head with subject and participants stays at the top. Below the newest card,
+    `reply-buttons.tsx` answers that mail (on the phone at the bottom of the screen), so where the
+    answer goes follows `src/lib/reply-target.ts`; the keys `r`, `a` and `f` and the toolbar's
+    “More” do the same. An answer from a card or below it names its mail in the search parameter `source`
     (`composeSource` in `src/features/mail/search-params.ts`), so `email`, the mail chosen in the
     list, stays.
     Archive, delete, move, spam, unread and snooze in the toolbar apply to the whole conversation in

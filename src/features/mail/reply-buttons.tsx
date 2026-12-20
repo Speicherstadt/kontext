@@ -1,8 +1,9 @@
 /**
  * Antworten, Allen antworten, Weiterleiten unter der Mail in der Leseansicht (message-view.tsx); in der
- * Ansicht als Karten im Kopf der Unterhaltung, für ihre neueste Mail (conversation-view.tsx).
+ * Ansicht als Karten unter der Karte der neuesten Mail (conversation-view.tsx).
  */
 import { Link } from "@tanstack/react-router";
+import { Reply } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { EmailDetail } from "@/jmap/types";
 import { cn } from "@/lib/cn";
@@ -50,7 +51,8 @@ const QuickReplyLabel = ({ target }: { target: ReplyTarget }) => {
 
 /**
  * „Antworten an …“ nennt, wohin die Antwort geht (lib/reply-target.ts); bei einer Absender-Warnung
- * die Adresse in Warnfarbe statt des Namens.
+ * die Adresse in Warnfarbe statt des Namens. Mit Pfeil und in Schriftfarbe, damit es nicht wie ein
+ * Eingabefeld aussieht: ein Klick öffnet das Fenster zum Schreiben.
  */
 export const QuickReply = ({ accountId, email }: { accountId: string; email: EmailDetail }) => {
   const target = replyTarget(email, useOwnAddresses().of(accountId), useSenderWarnings(email));
@@ -60,16 +62,15 @@ export const QuickReply = ({ accountId, email }: { accountId: string; email: Ema
       asChild
       variant="outline"
       className={cn(
-        "h-10 min-w-0 basis-full justify-start rounded-[10px] font-normal",
+        "h-10 min-w-0 basis-full justify-start rounded-[10px]",
         // Unter einer Warnung die ganze Reihe, damit die Adresse ganz zu lesen ist.
-        warned
-          ? "border-danger/40 text-danger"
-          : "text-muted sm:min-w-[200px] sm:flex-1 sm:basis-auto",
+        warned ? "border-danger/40 text-danger" : "sm:min-w-[200px] sm:flex-1 sm:basis-auto",
       )}
       title={m.mail_reply()}
       shortcut="reply"
     >
       <Link to="." search={(prev) => ({ ...prev, source: email.id, compose: "reply" })}>
+        <Reply size={16} aria-hidden="true" className="shrink-0" />
         <QuickReplyLabel target={target} />
       </Link>
     </Button>

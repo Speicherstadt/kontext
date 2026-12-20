@@ -5,7 +5,7 @@
  * nichts lädt.
  */
 import { ChevronDown, CornerUpLeft, LockKeyhole } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import type { EmailSummary, Mailbox } from "@/jmap/types";
 import { cn } from "@/lib/cn";
@@ -30,6 +30,8 @@ export type CardProps = {
   selected: boolean;
   onToggle: () => void;
   onJump: (id: string) => void;
+  /** Was unter der Karte steht, außerhalb ihres Rahmens (die Antwort an die neueste Mail). */
+  after?: ReactNode;
 };
 
 /** Wo die Mail der Karte liegt: im gelesenen Ordner, wenn dort, sonst im ersten eigenen. */
@@ -150,18 +152,23 @@ const OpenCard = ({ accountId, mailbox, card, selected, onToggle, onJump }: Card
   );
 };
 
-export const MailCard = (props: CardProps) => (
+export const MailCard = ({ after, ...props }: CardProps) => (
   <li
     id={cardElementId(props.card.mail.id)}
     // Ziel des Sprungs von „Antwort auf …“ (conversation-view.tsx).
     tabIndex={-1}
     aria-current={props.selected ? "true" : undefined}
     // Beim Hinscrollen unter den Kopf der Unterhaltung, der oben stehen bleibt.
-    className={cn(
-      "scroll-mt-44 overflow-hidden rounded-xl border bg-bg",
-      props.selected ? "border-fg/30" : "border-border",
-    )}
+    className="flex scroll-mt-32 flex-col gap-3 rounded-xl"
   >
-    {props.open ? <OpenCard {...props} /> : <ClosedCard {...props} />}
+    <div
+      className={cn(
+        "overflow-hidden rounded-xl border bg-bg",
+        props.selected ? "border-fg/30" : "border-border",
+      )}
+    >
+      {props.open ? <OpenCard {...props} /> : <ClosedCard {...props} />}
+    </div>
+    {after}
   </li>
 );

@@ -174,7 +174,7 @@ export const useMoreActions = (
   const report = useReportPhishing(accountId, email, mailbox.id);
   const reportPhishing =
     report && mail.toggleSpam && !mail.inJunk ? () => void mail.run(report, true) : undefined;
-  // Als Karten wie im Kopf der Unterhaltung: eine Antwort geht an ihre neueste Mail.
+  // Als Karten wie unter ihrer neuesten Karte: eine Antwort geht an die neueste Mail.
   const target = useAnswerTarget(accountId, mailbox, email);
   const compose = (mode: ComposeMode) =>
     void navigate({ to: ".", search: (prev) => ({ ...prev, source: target, compose: mode }) });

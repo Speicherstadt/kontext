@@ -5,6 +5,7 @@ import {
   conversationCards,
   FOLD_FROM,
   foldedIds,
+  opensAtFirst,
 } from "./conversation-cards";
 
 const mail = (
@@ -172,5 +173,44 @@ describe("conversationCards: zwei Kopien derselben Mail", () => {
     const own = thread.slice(0, 3);
     const cards = conversationCards(own, own[0]!, [], "sent");
     expect(cards.filter((x) => x.latestReceived).map((x) => x.mail.id)).toEqual(["a"]);
+  });
+});
+
+describe("opensAtFirst", () => {
+  // Markus schreibt (a), Jonas antwortet (b), Markus fragt nach (c); a und b sind gelesen.
+  const seen = { keywords: { $seen: true } };
+  const thread = [
+    mail("a", 3, { inbox: true }, seen),
+    mail("b", 4, { sent: true }, seen),
+    mail("c", 5, { inbox: true }, seen),
+  ];
+  const open = (current: CardMail, from = thread) =>
+    conversationCards(from, current, [], "sent")
+      .filter((card) => opensAtFirst(card, "c", current.id))
+      .map((card) => card.mail.id);
+
+  it("öffnet nur die neueste, wenn alles gelesen ist", () => {
+    expect(open(thread[2]!)).toEqual(["c"]);
+  });
+
+  it("öffnet die in der Liste gewählte, auch wenn sie älter ist", () => {
+    expect(open(thread[0]!)).toEqual(["a", "c"]);
+  });
+
+  it("öffnet jede ungelesene", () => {
+    const unread = [thread[0]!, mail("b", 4, { inbox: true }), thread[2]!];
+    expect(open(thread[2]!, unread)).toEqual(["b", "c"]);
+  });
+
+  it("öffnet eine Karte, deren Kopie im Posteingang ungelesen ist", () => {
+    // Jonas steht selbst in Cc: b1 in „Gesendet“ ist gelesen, b2 im Posteingang nicht.
+    const copy = { messageId: ["b@test"] };
+    const withCopy = [
+      thread[0]!,
+      mail("b1", 4, { sent: true }, { ...seen, ...copy }),
+      mail("b2", 4, { inbox: true }, { ...copy, receivedAt: "2026-12-04T09:00:02Z" }),
+      thread[2]!,
+    ];
+    expect(open(thread[2]!, withCopy)).toEqual(["b1", "c"]);
   });
 });

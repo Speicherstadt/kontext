@@ -180,12 +180,15 @@ IMAP and SMTP.
   the Community Edition the entry does not exist.
 
 - **Conversations while reading:** every mail of the conversation as a card, the newest on top,
-  quotes collapsed; opening a conversation marks the mails on its open cards read. From two mails
-  on, “Last received” and “Last sent” mark the newest mail in each direction, and a mail that
-  answers an older one than the mail before it says so (“In reply to an earlier email: Jonas Weber,
-  Fri 04/12”). Answering from a card or the head leaves the mail chosen in the list. The head
-  with the subject and “Reply to …” for the newest mail stays at the top while you scroll (on the
-  phone “Reply to …” sits at the bottom); the keys `r`, `a` and `f` answer or forward it too. Each
+  quotes collapsed. The newest mail, the one chosen in the list and the unread ones are open; older
+  mails already read are a line with sender, date and preview that opens on a click. Opening a
+  conversation marks the mails on its open cards read. From two mails on, “Last received” and
+  “Last sent” mark the newest mail in each direction, and a mail that answers an older one than
+  the mail before it says so (“In reply to an earlier email: Jonas Weber,
+  Fri 04/12”). Answering from a card leaves the mail chosen in the list. The subject and who
+  takes part stay at the top while you scroll; “Reply to …”, “Reply all” and “Forward” for the
+  newest mail sit right below its card (on the phone “Reply to …” sits at the bottom of the
+  screen); the keys `r`, `a` and `f` answer or forward it too. Each
   card has its own Reply, Reply all, Forward, the … menu and Collapse (on the phone Reply all,
   Forward and Collapse are in that menu). The order and “Single email” are set per device under
   [Appearance](app.md#darstellung). The list is grouped like Gmail if you want.

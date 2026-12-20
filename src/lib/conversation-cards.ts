@@ -80,6 +80,20 @@ export const conversationCards = <T extends CardMail>(
 };
 
 /**
+ * Ob eine Karte offen beginnt: die neueste, die in der Liste gewählte und jede ungelesene, auch
+ * wenn nur eine Kopie ungelesen ist. Ältere, schon gelesene stehen als Zeile da, damit eine lange
+ * Unterhaltung nicht alles auf einmal zeigt und nur gelesen wird, was man vor sich hat.
+ */
+export const opensAtFirst = <T extends CardMail>(
+  card: ConversationCard<T>,
+  newestId: string,
+  selectedId: string,
+): boolean =>
+  card.mail.id === newestId ||
+  card.mail.id === selectedId ||
+  [card.mail, ...card.copies].some((mail) => !mail.keywords.$seen);
+
+/**
  * Was in einer langen Unterhaltung wegfaltet (IDs, älteste zuerst): alle außer der ersten und den
  * drei neuesten, und nie eine aus `keep` (die gelesene, eine von Hand geöffnete).
  */

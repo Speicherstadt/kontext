@@ -114,7 +114,7 @@ test.describe("Unterhaltungen", () => {
     await expect(page.getByRole("list", { name: "Archiv" }).getByText(subject)).toHaveCount(2);
   });
 
-  test("zeigt die Unterhaltung als Karten, die neueste oben, und antwortet aus dem Kopf", async ({
+  test("zeigt die Unterhaltung als Karten, die neueste oben, und antwortet unter ihr", async ({
     page,
   }) => {
     const subject = unique("Angebot Fußbodenheizung");
@@ -158,20 +158,27 @@ test.describe("Unterhaltungen", () => {
     await expect(cards.nth(1)).toContainText("Zuletzt gesendet");
     await expect(cards.nth(2)).not.toContainText("Zuletzt");
 
-    // „Antwort auf …“ führt zur ersten Mail; eine Karte klappt zu einer Zeile zu und wieder auf.
+    // Offen ist nur die neue Antwort; die beiden gelesenen stehen als Zeile da.
+    await expect(cards.nth(1).getByRole("button", { expanded: false })).toContainText(
+      "Das Angebot kommt morgen.",
+    );
+    await expect(cards.nth(2).getByRole("button", { expanded: false })).toBeVisible();
+    // Die Antwort steht unter der neuesten Karte.
+    await expect(cards.nth(0).getByRole("link", { name: /Antworten an Tom/ })).toBeVisible();
+
+    // „Antwort auf …“ öffnet die erste Mail und führt hin; eine Zeile geht auf und wieder zu.
     await cards
       .nth(0)
       .getByRole("button", { name: /Antwort auf eine frühere Mail: Tom Berger/ })
       .click();
     await expect(cards.nth(2)).toBeInViewport();
-    await cards.nth(1).getByRole("button", { name: "Einklappen" }).click();
-    await expect(cards.nth(1).getByRole("button", { expanded: false })).toContainText(
-      "Das Angebot kommt morgen.",
-    );
+    await expect(cards.nth(2).getByRole("button", { name: "Einklappen" })).toBeVisible();
     await cards.nth(1).getByRole("button", { expanded: false }).click();
     await expect(cards.nth(1).getByRole("button", { name: "Einklappen" })).toBeVisible();
+    await cards.nth(1).getByRole("button", { name: "Einklappen" }).click();
+    await expect(cards.nth(1).getByRole("button", { expanded: false })).toBeVisible();
 
-    // Der Kopf antwortet auf die neueste Mail, auch wenn eine ältere gewählt ist; die bleibt gewählt.
+    // Die Antwort geht an die neueste Mail, auch wenn eine ältere gewählt ist; die bleibt gewählt.
     await list.getByText(subject, { exact: true }).click();
     await page.getByRole("link", { name: /Antworten an Tom/ }).click();
     await expect(page.getByLabel("Betreff")).toHaveValue(`Re: ${subject}`);
