@@ -81,34 +81,52 @@ const Head = ({
 /**
  * Welche Karten offen sind, ob die gefalteten offen sind, und der Sprung zu einer Karte. Ob eine
  * Karte offen ist, steht fest, sobald sie zum ersten Mal da ist (lib/conversation-cards.ts): eine
- * ungelesene bleibt offen, wenn sie beim Öffnen gelesen wird; danach entscheidet die Hand.
+ * ungelesene bleibt offen, wenn sie beim Öffnen gelesen wird, die bisher neueste, wenn eine neue
+ * Mail kommt; danach entscheidet die Hand. Wählt man in der Liste eine andere Mail derselben
+ * Unterhaltung, beginnen die Karten neu, die von Hand geklappten bleiben.
  */
 const useCardState = (email: Detail, cards: ConversationCard<EmailSummary>[]) => {
-  const [opened, setOpened] = useState<ReadonlyMap<string, boolean>>(new Map());
+  // Von Hand auf- oder zugeklappt; das gilt, bis man die Mail in der Liste wählt.
+  const [hand, setHand] = useState<ReadonlyMap<string, boolean>>(new Map());
+  // Wie die Karten von selbst begannen, solange dieselbe Mail gewählt ist.
+  const [auto, setAuto] = useState({
+    selected: email.id,
+    opened: new Map() as ReadonlyMap<string, boolean>,
+  });
   const [unfolded, setUnfolded] = useState(false);
   const ids = cards.map((card) => card.mail.id);
   const newest = ids.at(-1) ?? email.id;
+  // Wählt man eine andere Mail derselben Unterhaltung, beginnen die Karten wie beim Öffnen neu.
+  const reselected = auto.selected !== email.id;
+  const opened = reselected ? new Map<string, boolean>() : auto.opened;
   const firstSeen = new Map(
     cards
       .filter((card) => !opened.has(card.mail.id))
       .map((card) => [card.mail.id, opensAtFirst(card, newest, email.id)] as const),
   );
   // Noch im Zeichnen festhalten, bevor eine offene Karte ihre Mail gelesen markiert.
-  if (firstSeen.size) setOpened((before) => new Map([...before, ...firstSeen]));
-  const isOpen = (id: string) => opened.get(id) ?? firstSeen.get(id) ?? true;
+  if (reselected || firstSeen.size) {
+    setAuto({ selected: email.id, opened: new Map([...opened, ...firstSeen]) });
+  }
+  // Die in der Liste gewählte Mail liest man: war ihre Karte von Hand zu, geht sie auf.
+  if (reselected && hand.get(email.id) === false) {
+    setHand((before) => {
+      const next = new Map(before);
+      next.delete(email.id);
+      return next;
+    });
+  }
+  const isOpen = (id: string) =>
+    (reselected && id === email.id ? undefined : hand.get(id)) ??
+    opened.get(id) ??
+    firstSeen.get(id) ??
+    true;
   const folded = unfolded ? [] : foldedIds(ids, new Set([email.id]));
-  // Die in der Liste gewählte Mail liest man: war ihre Karte zu, geht sie auf.
-  useEffect(() => {
-    setOpened((before) =>
-      before.get(email.id) === false ? new Map(before).set(email.id, true) : before,
-    );
-  }, [email.id]);
-  const toggle = (id: string) =>
-    setOpened((before) => new Map(before).set(id, !(before.get(id) ?? true)));
+  const toggle = (id: string) => setHand((before) => new Map(before).set(id, !isOpen(id)));
   // Öffnen, den Rest aufklappen, dann hinscrollen, sobald sie gezeichnet ist.
   const jump = (id: string) => {
     setUnfolded(true);
-    setOpened((before) => new Map(before).set(id, true));
+    setHand((before) => new Map(before).set(id, true));
     // Der Fokus folgt, damit Tastatur und Screenreader dort weitermachen.
     requestAnimationFrame(() => {
       const card = document.getElementById(cardElementId(id));
