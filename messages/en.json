@@ -161,6 +161,7 @@
   "mail_reply_to": "Reply to {name} …",
   "mail_reply_to_address": "Reply to {address}",
   "mail_reply_all": "Reply all",
+  "mail_reply_all_warned": "Also goes to {address}",
   "mail_forward": "Forward",
   "mail_forward_eml": "Forward as attachment",
   "mail_save_eml": "Save as .eml",
