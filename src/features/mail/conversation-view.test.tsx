@@ -192,3 +192,39 @@ describe("ConversationView: welche Karten offen sind", () => {
     expect(view.container.querySelector("header")?.textContent).not.toContain("Antwort-Leiste");
   });
 });
+
+describe("ConversationView: in derselben Unterhaltung weiter", () => {
+  const inbox = {
+    id: "inbox",
+    role: "inbox",
+    myRights: { maySetSeen: true },
+  } as unknown as Mailbox;
+  const isOpen = (view: ReturnType<typeof render>, id: string) =>
+    view.container.querySelector(`#mail-card-${id} [aria-expanded="false"]`) === null;
+  const show = (email: EmailSummary) => (
+    <ConversationView accountId="a" mailbox={inbox} email={email as never} />
+  );
+
+  it("klappt zu, was nur als gewählte oder neueste offen war, wenn man die neue Mail in der Liste wählt", () => {
+    // Wie in e2e/conversation.spec.ts: Jonas liest a, antwortet (b), Tom antwortet (c), und Jonas
+    // klickt c in der Liste an, ohne dass die Ansicht neu beginnt (gleicher Thread). Offen sein
+    // sollen wie beim Öffnen nur die neueste, die gewählte und die ungelesenen, nicht a und b.
+    Element.prototype.scrollIntoView = vi.fn();
+    stub.thread = [mail("a", 3, { inbox: true }), mail("b", 4, { sent: true })];
+    const view = render(show(stub.thread[0] as EmailSummary));
+    expect(["a", "b"].map((id) => isOpen(view, id))).toEqual([true, true]);
+    stub.thread = [...stub.thread, mail("c", 5, { inbox: true }, { keywords: {} })];
+    view.rerender(show(stub.thread[0] as EmailSummary));
+    view.rerender(show(stub.thread[2] as EmailSummary));
+    expect(["a", "b", "c"].map((id) => isOpen(view, id))).toEqual([false, false, true]);
+  });
+
+  it("lässt die Karte offen, die man liest, wenn eine neue Mail dazukommt", () => {
+    // Jonas liest b; Tom schreibt c. Was er gerade liest, soll ihm nicht unter den Augen zuklappen.
+    stub.thread = [mail("a", 3, { inbox: true }), mail("b", 4, { inbox: true })];
+    const view = render(show(stub.thread[0] as EmailSummary));
+    stub.thread = [...stub.thread, mail("c", 5, { inbox: true }, { keywords: {} })];
+    view.rerender(show(stub.thread[0] as EmailSummary));
+    expect(["a", "b", "c"].map((id) => isOpen(view, id))).toEqual([true, true, true]);
+  });
+});
