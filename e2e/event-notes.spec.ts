@@ -169,6 +169,39 @@ test.describe("Link-Schutz in Notizen", () => {
   });
 });
 
+test.describe("Statuszeile über Links in Notizen", () => {
+  test("bleibt im Fenster, der Dialog bekommt keinen Scrollbalken und hüpft nicht", async ({
+    page,
+  }) => {
+    const event = await addEvent({
+      title: unique("Abstimmung Elektroplanung"),
+      description: teamsInvitationHtml,
+      descriptionContentType: "text/html",
+    });
+    try {
+      await login(page);
+      const dialog = await open(page, event.id);
+      const box = await dialog.boundingBox();
+      await dialog
+        .frameLocator("iframe[title='Notizen']")
+        .getByRole("link", { name: "Besprechung jetzt beitreten" })
+        .hover();
+      const line = page
+        .getByText("teams.microsoft.com", { exact: true })
+        .first()
+        .locator("xpath=ancestor::div[@aria-hidden='true'][1]");
+      await expect(line).toBeInViewport({ ratio: 1 });
+      // Im mit `translate` zentrierten Dialog stand die Zeile zu weit rechts: ein Scrollbalken.
+      expect(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
+        true,
+      );
+      expect(await dialog.boundingBox()).toEqual(box);
+    } finally {
+      await event.remove();
+    }
+  });
+});
+
 test.describe("Links als Text mit Adresse in spitzen Klammern (#582)", () => {
   test("eine Teams-Einladung aus Text zeigt den Linktext ohne lange Adresse", async ({ page }) => {
     const event = await addEvent({
