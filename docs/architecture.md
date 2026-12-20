@@ -1720,7 +1720,7 @@ Drafts, trash and spam do not count; the mail being read always does.
     also when only a copy is unread (`opensAtFirst`); the others are closed. That is decided when a
     card first appears and kept, so an unread card stays open once it has been read; after that
     the hand decides. Choosing another mail of the conversation in the list decides it anew for
-    every card not opened or closed by hand.
+    every card not opened or closed by hand; the card of the chosen mail opens in any case.
   - An open card loads its mail like the reading pane does for one mail and marks it read; a closed
     one is a single line and loads nothing.
   - “Last sent” is the newest mail with a copy in the Sent folder, “Last received” the newest
