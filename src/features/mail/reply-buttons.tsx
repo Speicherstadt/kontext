@@ -93,18 +93,21 @@ export const QuickReply = ({ accountId, email }: { accountId: string; email: Ema
 
 /**
  * „Allen antworten“ geht auch an die Adresse, vor der gewarnt wird: dann mit Warnzeichen in
- * derselben Farbe wie die Adresse bei „Antworten“, und Screenreader hören, wohin.
+ * derselben Farbe wie die Adresse bei „Antworten“, und Screenreader hören, wohin. Name und Hinweis
+ * sind derselbe Text, damit der Hinweis (tooltip.tsx) die Adresse nicht ein zweites Mal vorliest.
  */
 const ReplyAll = ({ accountId, email }: { accountId: string; email: EmailDetail }) => {
   const target = useReplyTarget(accountId, email);
   const warning =
     target.kind === "address" ? m.mail_reply_all_warned({ address: target.address }) : undefined;
+  const warned = warning ? `${m.mail_reply_all()}, ${warning}` : undefined;
   return (
     <Button
       asChild
       variant="outline"
       className="h-10 flex-1 rounded-[10px] sm:flex-none"
-      title={warning ?? m.mail_reply_all()}
+      aria-label={warned}
+      title={warned ?? m.mail_reply_all()}
       shortcut="replyAll"
     >
       <Link to="." search={(prev) => ({ ...prev, source: email.id, compose: "replyAll" })}>
