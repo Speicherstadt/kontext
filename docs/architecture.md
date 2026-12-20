@@ -2570,7 +2570,8 @@ before).
 - **Open in Maps** (`src/lib/maps.ts`): a plain link, no map and no map library in the app. On iPhone, iPad
   and Mac `https://maps.apple.com/?q=…`, otherwise
   `https://www.google.com/maps/search/?api=1&query=…`; on the phone both open the maps app.
-  It is not offered for meeting links and other web addresses in the location.
+  It is not offered for meeting links and other web addresses in the location, nor for the name of a
+  video meeting (“Microsoft Teams-Besprechung”, as Outlook writes it, “Zoom Meeting”, “Online”).
 
 ## Notes of an event { #notizen-eines-termins }
 
