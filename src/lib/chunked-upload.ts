@@ -14,7 +14,10 @@ export const uploadInPieces = async (
   onProgress: (received: number) => void = () => {},
   start = 0,
 ): Promise<void> => {
+  // let: Wie weit der Server ist; die Schleife mit await liest klarer als Rekursion über die Stücke
+  // und hält keinen wartenden Aufruf je Stück.
   let offset = start;
+  // So herum endet auch ein NaN vom Server.
   while (offset < file.size) {
     const { received } = await send(offset, file.slice(offset, offset + PIECE_SIZE));
     if (received === offset) throw new Error("Hochladen hängt");
