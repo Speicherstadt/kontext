@@ -129,7 +129,8 @@ export const createSyncRunner = ({
     }
   };
 
-  // One run at a time, so a small server and the provider's limits are not overrun.
+  // let: Die Warteschlange lebt über die Aufrufe hinweg: ein Lauf nach dem anderen, damit ein
+  // kleiner Server und die Grenzen des Anbieters nicht überrannt werden.
   let queue = Promise.resolve();
   const pending = new Map<string, Promise<void>>();
   const enqueue = (id: string) => {
@@ -151,13 +152,13 @@ export const createSyncRunner = ({
   const settled = async (id: string, ms: number): Promise<boolean> => {
     const queued = pending.get(id);
     if (!queued) return true;
-    let timer: ReturnType<typeof setTimeout> | undefined;
     const late = new Promise<false>((resolve) => {
-      timer = setTimeout(() => resolve(false), ms);
+      const timer = setTimeout(() => resolve(false), ms);
+      // Ein Lauf scheitert nie (enqueue fängt ab); ist er vorbei, hat der Timer nichts mehr zu
+      // sagen.
+      void queued.then(() => clearTimeout(timer));
     });
-    const over = await Promise.race([queued.then(() => true as const), late]);
-    clearTimeout(timer);
-    return over;
+    return Promise.race([queued.then(() => true as const), late]);
   };
 
   /** Every minute: the active moves whose last run is older than 15 minutes. */

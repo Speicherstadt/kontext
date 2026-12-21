@@ -4,6 +4,7 @@
  * JMAP access is passed in, like in filters.ts: the app for the own mailbox, the server for a
  * shared one.
  */
+import { foldInTurn } from "../in-turn";
 import type { Invocation } from "./filters";
 import { type MailFacts, outcome, readsBody } from "./match";
 import type { Rule } from "./script";
@@ -93,8 +94,7 @@ export const applyToInbox = async (
   const body = readsBody(rules);
   const properties = ["from", "to", "cc", "subject", ...(body ? ["textBody", "bodyValues"] : [])];
 
-  let changed = 0;
-  for (const ids of chunks(query![1].ids as string[])) {
+  return foldInTurn(chunks(query![1].ids as string[]), 0, async (changed, ids) => {
     const [get] = await request(
       [
         [
@@ -111,9 +111,8 @@ export const applyToInbox = async (
         return patch ? [[mail.id, patch]] : [];
       }),
     );
-    if (!Object.keys(update).length) continue;
+    if (!Object.keys(update).length) return changed;
     const [set] = await request([["Email/set", { accountId, update }, "set"]], USING);
-    changed += Object.keys((set![1].updated as object | null) ?? {}).length;
-  }
-  return changed;
+    return changed + Object.keys((set![1].updated as object | null) ?? {}).length;
+  });
 };
