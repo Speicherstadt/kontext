@@ -5,6 +5,7 @@
  * Ecdsa-Sig-Value of RFC 3279 §2.2.3) with WebCrypto, which wants it as r‖s (IEEE P1363).
  */
 import type { asn1 as forgeAsn1 } from "node-forge";
+import { bytesToBinary } from "./mime";
 
 type Forge = typeof import("node-forge");
 type Asn1 = forgeAsn1.Asn1;
@@ -123,8 +124,7 @@ const binaryToBytes = (binary: string) => Uint8Array.from(binary, (c) => c.charC
 
 /** Ecdsa-Sig-Value (SEQUENCE of r and s) → r‖s, each padded to the curve's size. */
 export const rawEcdsaSignature = (forge: Forge, der: Uint8Array, size: number) => {
-  const binary = Array.from(der, (byte) => String.fromCharCode(byte)).join("");
-  const [r, s] = parts(forge.asn1.fromDer(binary));
+  const [r, s] = parts(forge.asn1.fromDer(bytesToBinary(der)));
   const fixed = (node: Asn1 | undefined) => {
     const bytes = binaryToBytes((node?.value as string) ?? "");
     // Ohne die führenden Nullen eines DER-INTEGER (X.690 §8.3); das letzte Byte bleibt.

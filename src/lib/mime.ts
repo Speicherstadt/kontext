@@ -14,12 +14,13 @@ const encoder = new TextEncoder();
 /** So viele Bytes nimmt ein Aufruf von String.fromCharCode, ohne den Stack zu sprengen. */
 const CHUNK = 0x8000;
 
-export const base64 = (bytes: Uint8Array): string =>
-  btoa(
-    Array.from({ length: Math.ceil(bytes.length / CHUNK) }, (_, index) =>
-      String.fromCharCode(...bytes.subarray(index * CHUNK, (index + 1) * CHUNK)),
-    ).join(""),
-  );
+/** Ein Zeichen je Byte, wie btoa und node-forge es lesen; in Stücken, auch für große Mails. */
+export const bytesToBinary = (bytes: Uint8Array): string =>
+  Array.from({ length: Math.ceil(bytes.length / CHUNK) }, (_, index) =>
+    String.fromCharCode(...bytes.subarray(index * CHUNK, (index + 1) * CHUNK)),
+  ).join("");
+
+export const base64 = (bytes: Uint8Array): string => btoa(bytesToBinary(bytes));
 
 const lines = (text: string) => (text.match(/.{1,76}/g) ?? []).join("\r\n");
 

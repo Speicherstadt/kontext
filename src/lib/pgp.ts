@@ -4,6 +4,7 @@
  * header that carries the public key with every mail. OpenPGP.js is loaded only when needed.
  */
 import type { PrivateKey } from "openpgp";
+import { base64 } from "./mime";
 
 const openpgp = () => import("openpgp");
 
@@ -98,9 +99,6 @@ export const describeKey = async (armored: string) => {
     return null;
   }
 };
-
-const base64 = (bytes: Uint8Array) =>
-  btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""));
 
 /** The Autocrypt header's value for one's own key (autocrypt.org, Level 1). */
 export const autocryptHeader = async (email: string, publicKey: string) => {
