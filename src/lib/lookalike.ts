@@ -38,8 +38,10 @@ const T_MIN = 1;
 const T_MAX = 26;
 
 const adapt = (delta: number, points: number, first: boolean): number => {
+  // let: delta aus RFC 3492 §6.1; die Schleife unten teilt es, bis es unter der Schwelle liegt.
   let rest = Math.floor(delta / (first ? 700 : 2));
   rest += Math.floor(rest / points);
+  // let: k aus RFC 3492 §6.1, zählt die Schritte der Schleife; sie steht hier wie im Pseudocode.
   let k = 0;
   for (; rest > ((BASE - T_MIN) * T_MAX) / 2; k += BASE) rest = Math.floor(rest / (BASE - T_MIN));
   return k + Math.floor(((BASE - T_MIN + 1) * rest) / (rest + 38));
@@ -57,9 +59,15 @@ const digitOf = (char: string): number =>
 const decodeLabel = (encoded: string): string | undefined => {
   const delimiter = Math.max(0, encoded.lastIndexOf("-"));
   const output = [...encoded.slice(0, delimiter)].map((char) => char.charCodeAt(0));
+  // let: Codepunkt, bias und Stelle in der Ausgabe (n, bias, i in RFC 3492 §6.2), die jede
+  // gelesene Zahl fortschreibt.
   let [code, bias, i] = [128, 72, 0];
+  // let: Cursor über die Ziffern; die zwei Schleifen folgen dem Pseudocode aus §6.2 und lesen
+  // klarer als ein Fold über diesen Stand.
   for (let at = delimiter > 0 ? delimiter + 1 : 0; at < encoded.length; ) {
     const before = i;
+    // let: Gewicht der nächsten Ziffer und k aus §6.2, beide wachsen je Ziffer; die Schleife endet
+    // an der Ziffer unter der Schwelle.
     for (let weight = 1, k = BASE; ; k += BASE) {
       const digit = digitOf(encoded[at++] ?? "");
       if (digit === BASE) return undefined;
