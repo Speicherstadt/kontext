@@ -3,6 +3,8 @@
  * Anzahl), in eine Gruppe aufnehmen, als eine vCard-Datei sichern. Gruppen gibt es nur im einen
  * Konto, in dem alle Kontakte liegen, denn Mitglieder heißen dort nach ihrer uid.
  */
+import { useNavigate } from "@tanstack/react-router";
+import { useConfirm } from "@/components/ui/confirm";
 import { useToast } from "@/components/ui/toast";
 import {
   type BookRef,
@@ -30,16 +32,24 @@ type Options = {
 export const useContactActions = ({ cards, all, books, onDeleted }: Options) => {
   const { update, removeMany } = useContactMutations();
   const toast = useToast();
+  const confirm = useConfirm();
   const writable = (card: Contact) => Boolean(bookOf(books, card)?.mayWrite);
   const failed = (error: unknown) =>
     toast.show(m.common_error({ message: (error as Error).message }), "error");
 
   const remove = async () => {
     const one = cards.length === 1;
-    const question = one
-      ? m.contacts_bulk_delete_confirm_one()
-      : m.contacts_bulk_delete_confirm({ count: cards.length });
-    if (!window.confirm(question)) return;
+    // One by its name, as in its editor: the menu that asked is gone by then.
+    const question =
+      one && cards[0]
+        ? m.contacts_delete_confirm({ name: fullName(cards[0]) })
+        : m.contacts_bulk_delete_confirm({ count: cards.length });
+    const yes = await confirm({
+      title: question,
+      action: m.contacts_bulk_delete(),
+      destructive: true,
+    });
+    if (!yes) return;
     try {
       await removeMany.mutateAsync(cards);
       onDeleted(new Set(cards.map(contactKey)));
@@ -78,5 +88,30 @@ export const useContactActions = ({ cards, all, books, onDeleted }: Options) => 
         `${cards.length === 1 && cards[0] ? fullName(cards[0]) : m.contacts_bulk_file()}.vcf`,
         "text/vcard",
       ),
+  };
+};
+
+/**
+ * Deletes the contact or group open in its editor after asking, and goes back to the list; the
+ * same for both editors (contact-editor.tsx, group-editor.tsx).
+ */
+export const useDeleteFromEditor = () => {
+  const { remove } = useContactMutations();
+  const confirm = useConfirm();
+  const navigate = useNavigate();
+  const toast = useToast();
+  return async (contact: Contact) => {
+    const yes = await confirm({
+      title: m.contacts_delete_confirm({ name: fullName(contact) }),
+      action: m.common_delete(),
+      destructive: true,
+    });
+    if (!yes) return;
+    try {
+      await remove.mutateAsync(contact);
+      await navigate({ to: "/contacts", search: (prev) => ({ book: prev.book }) });
+    } catch (error) {
+      toast.show(m.common_error({ message: (error as Error).message }), "error");
+    }
   };
 };

@@ -71,8 +71,14 @@ export const sendTimeLabel = (at: Date): string =>
     minute: "2-digit",
   });
 
-/** "Wiedervorlage": the same times as for sending, and a week from now in the morning. */
-export const snoozeChoices = (now: Date): SendChoice[] => [
-  ...sendChoices(now),
-  { label: m.mail_snooze_week({ time: "08:00" }), at: at(addDays(dateKey(now), 7), 8) },
-];
+/**
+ * "Wiedervorlage": the same times as for sending, and a week from now in the morning. On a Monday
+ * next Monday is that same time; it stays once, as "In einer Woche", so no two choices share a value.
+ */
+export const snoozeChoices = (now: Date): SendChoice[] => {
+  const week = {
+    label: m.mail_snooze_week({ time: "08:00" }),
+    at: at(addDays(dateKey(now), 7), 8),
+  };
+  return [...sendChoices(now).filter((choice) => choice.at.getTime() !== week.at.getTime()), week];
+};

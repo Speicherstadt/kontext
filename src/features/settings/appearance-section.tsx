@@ -1,6 +1,6 @@
 /**
  * Per device: light or dark, the language, the apps in the phone's tab bar, the mail list as single mails or
- * conversations, what swiping a mail does, the working hours in the calendar, Kontext as an app, notifications; and the keyboard shortcuts for reference.
+ * conversations, the conversation in the reading pane as cards or one mail, what swiping a mail does, the working hours in the calendar, Kontext as an app, notifications; and the keyboard shortcuts for reference.
  */
 import { Monitor, Moon, Sun } from "lucide-react";
 import { useId } from "react";
@@ -17,6 +17,7 @@ import { setThreadView, useThreadView } from "@/mail-core/thread-view";
 import { m } from "@/paraglide/messages";
 import { DeviceSwitch } from "../notifications/device-switch";
 import { AppSection } from "./app-section";
+import { ConversationCard } from "./conversation-card";
 import { LanguageCard } from "./language-card";
 import { SwipeCard } from "./swipe-card";
 import { TabBarSection } from "./tab-bar-section";
@@ -85,6 +86,7 @@ export const AppearanceSection = () => {
         </div>
         <p className="m-0 mt-1 text-[12px] text-muted">{m.settings_undo_hint()}</p>
       </SettingsCard>
+      <ConversationCard />
       <SwipeCard />
       <WorkHoursCard />
       <SettingsCard title={m.notifications_title()}>

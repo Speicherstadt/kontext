@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   escapeHtml,
   htmlToText,
+  linkParts,
   mailDocument,
   sanitizeMailHtml,
   textToHtml,
@@ -34,6 +35,14 @@ describe("sanitizeMailHtml", () => {
     expect(clean('<a href="https://x.test">x</a>').html).toContain(
       'target="_blank" rel="noopener noreferrer"',
     );
+  });
+  it("opens links in SVG and image maps in a new tab without the opener too", () => {
+    const svg = clean('<svg><a href="https://x.test" target="_self"><text>x</text></a></svg>').html;
+    expect(svg).toMatch(/<a [^>]*target="_blank"/);
+    expect(svg).toMatch(/<a [^>]*rel="noopener noreferrer"/);
+    const map = clean('<map name="m"><area href="https://x.test" target="w" alt="x"></map>').html;
+    expect(map).toMatch(/<area [^>]*target="_blank"/);
+    expect(map).toMatch(/<area [^>]*rel="noopener noreferrer"/);
   });
   it("blocks remote images until allowed and counts them", () => {
     const html = '<img src="https://img.test/a.png"><img src="http://img.test/b.gif">';
@@ -287,6 +296,17 @@ describe("text and HTML", () => {
     expect(textToHtml("(https://x.test/?a=1&b=2), ok")).toBe(
       '<p>(<a href="https://x.test/?a=1&amp;b=2">https://x.test/?a=1&amp;b=2</a>), ok</p>',
     );
+  });
+  // Deutsche Anführungszeichen und Auslassungspunkte stehen in Notizen und Mails um eine Adresse,
+  // gehören aber nie an ihr Ende (RFC 3986 kennt sie nicht; im Pfad stünden sie kodiert).
+  it("keeps German quotes and an ellipsis after a link out of it", () => {
+    const links = (text: string) =>
+      linkParts(text)
+        .filter((part) => part.link)
+        .map((part) => part.text);
+    expect(links("Plan: „https://bau.test/plan“.")).toEqual(["https://bau.test/plan"]);
+    expect(links("Plan: »https://bau.test/plan«")).toEqual(["https://bau.test/plan"]);
+    expect(links("Mehr unter https://bau.test/plan…")).toEqual(["https://bau.test/plan"]);
   });
   it("turns HTML back into text", () => {
     expect(htmlToText("<p>Hallo</p><p>Welt<br>zwei</p>").trim()).toBe("Hallo\nWelt\nzwei");

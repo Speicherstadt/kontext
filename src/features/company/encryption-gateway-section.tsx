@@ -15,6 +15,7 @@ import {
 import { useCompanyChange } from "@/company-core/queries";
 import { SettingsCard } from "@/components/settings-card";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
@@ -56,6 +57,7 @@ const Row = ({ item, onRemove }: { item: RecipientKey; onRemove: () => void }) =
 
 export const EncryptionGatewaySection = () => {
   const toast = useToast();
+  const confirm = useConfirm();
   const { data } = useQuery({
     queryKey: ["company", "encryption-gateway"],
     queryFn: getEncryptionGateway,
@@ -79,9 +81,13 @@ export const EncryptionGatewaySection = () => {
       fail(error as Error);
     }
   };
-  const drop = (item: RecipientKey) => {
-    if (window.confirm(m.company_gateway_remove_confirm({ email: item.email })))
-      remove.mutate(item.id, { onError: fail });
+  const drop = async (item: RecipientKey) => {
+    const yes = await confirm({
+      title: m.company_gateway_remove_confirm({ email: item.email }),
+      action: m.common_remove(),
+      destructive: true,
+    });
+    if (yes) remove.mutate(item.id, { onError: fail });
   };
 
   return (

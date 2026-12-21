@@ -92,7 +92,7 @@ under `bun run --parallel` no script gets the keyboard.
 in recovery mode, creates the listeners on ports above 1024 (HTTP 18080, SMTP 10025,
 IMAP 10143) and then starts normally. The admin is `admin` / `kontext-admin-dev`. On every start
 it registers Kontext as OAuth client `kontext` if it is missing, allows directory queries and
-turns off `shareFreeBusy` (availability only through the calendars' sharing), with the same code as the [setup command](installation.md#einrichtungsbefehl)
+turns off `shareFreeBusy` (availability only through the calendars' sharing) as well as Stalwart's booking pages and polls, with the same code as the [setup command](installation.md#einrichtungsbefehl)
 (`server/stalwart-setup.ts`). It also encrypts and compresses the storage
 (`server/stalwart-storage.ts`), with the fixed key `DEV_BLOB_KEY` from `dev/config.ts`, which it
 passes to Stalwart as `STALWART_BLOB_KEY`; so development and e2e tests run like a
@@ -152,7 +152,7 @@ shared mailboxes info@ and rechnung@, folders, mails with attachments, an HTML n
 images from the internet, a test mail full of XSS tricks, an inquiry from a new sender that looks
 as if it came in from the internet (`fromOutside`: `Authentication-Results` on top, as Stalwart
 writes them; the other mails are imported without them), contacts with the groups “Lieferanten” (suppliers)
-and “Team” (three with a birthday in the coming weeks), events from yesterday to four days ahead, a weekly team meeting and open invitations. Anna has
+and “Team” (three with a birthday in the coming weeks), events from yesterday to four days ahead, a weekly team meeting, a Teams invitation with notes in HTML (`dev/seed-teams.ts`) and open invitations. Anna has
 her own event today from 1:30 to 3 pm so that the screenshot shows a
 busy colleague at any time of day: Stalwart sends no invitation for an event that is already over at seed time.
 The script is idempotent – it only adds what is missing.
@@ -232,6 +232,7 @@ over. You sign in with one click as Jonas, Anna, Sandra or Max.
 | Format and lint | `bun run lint`        | Biome and `checks` ([firsttris/workflows](https://github.com/firsttris/workflows#checks)): files up to 400 lines, every page in `e2e/accessibility.spec.ts`, texts in both languages, all used, none in the code, no import cycles between modules, no `let` outside tests; existing deviations are recorded in `.checks/` (`checks <prüfung> --init`, `--clean`) |
 | Unit            | `bun run test`        | Vitest, for everything in `src/lib/` and the protocol helpers                                               |
 | Components      | `bun run test`        | Vitest with Testing Library for UI building blocks without a server (recipient field, keyboard shortcuts)   |
+| Deployment      | `bun run test`        | Vitest for `deploy/`: `compose.yaml` through `docker compose config` (needs the Docker CLI, no daemon), the Caddyfile with the real Caddy of `compose.yaml`, downloaded once from its GitHub releases into `.dev/bin/` and checked against the fixed SHA-512 in `deploy/caddy-binary.ts` |
 | Integration     | `bun run e2e`         | `e2e/integration.spec.ts`: JMAP functions, IMAP (shared mailboxes), CalDAV and CardDAV against Stalwart     |
 | End-to-end      | `bun run e2e`         | Playwright, desktop and phone (Pixel 7), against a freshly created Stalwart on 28080, LiveKit on 27880 and Vite on 5174; Chromium with fake camera and microphone |
 | Documents       | `bun run e2e`         | `e2e/documents.spec.ts` and `e2e/documents-links.spec.ts` against `dev/fake-schreibzeug.ts` (28097): sign-in through Kontext's provider, frame, saving and attaching attachments, sign-out, documents in chat, tasks, events and on contacts with their sharing, info@'s folder |
@@ -311,6 +312,11 @@ behind. Therefore:
   (`src/components/ui/tooltip.tsx`), not as `title`; tests find them by role and name
   (`getByRole("button", { name })`), the hint itself after a `hover()` via
   `getByRole("tooltip")`.
+- **Answer questions in the app's dialog.** Kontext asks before deleting in a dialog of its own
+  (`src/components/ui/confirm.tsx`), never with `window.confirm`. A test clicks the action in it,
+  for example `page.getByRole("alertdialog").getByRole("button", { name: "Löschen", exact: true })`
+  (the tests run in German), instead of `page.on("dialog", …)`; a Vitest test renders the
+  component inside `ConfirmProvider`.
 - **Lists only show what fits on the screen.** The mail list only renders the visible
   rows. An old mail from the test data sits below everything other tests wrote before;
   a test that looks for it among many results sorts by “Oldest first”.
@@ -355,7 +361,11 @@ integration tests can connect.
   together in `deploy/.env.example`, `deploy/quadlet/` and `dev/config.ts`, LiveKit in
   `deploy/compose.yaml`, `deploy/quadlet/` and `dev/config.ts`, so that its E2E tests already run against the new release. Before merging a
   Stalwart update, read its changelog and `UPGRADING/` and check the workarounds that are marked in the code
-  with the Stalwart version (`git grep -n 'Stalwart [01]\.'`). A new
+  with the Stalwart version (`git grep -n 'Stalwart [01]\.'`). A Caddy update also needs the SHA-512 of
+  its release archives in `deploy/caddy-binary.ts`, otherwise `deploy/caddy-binary.test.ts` fails: download
+  `caddy_<version>_checksums.txt` with `.sig` and `.pem` from the release, check them with
+  `cosign verify-blob --certificate caddy_<version>_checksums.txt.pem --signature caddy_<version>_checksums.txt.sig --certificate-identity https://github.com/caddyserver/caddy/.github/workflows/release.yml@refs/tags/v<version> --certificate-oidc-issuer https://token.actions.githubusercontent.com caddy_<version>_checksums.txt`
+  and copy the values for `linux_amd64`, `linux_arm64`, `mac_amd64` and `mac_arm64`. A new
   major version may need a data migration at the customers (like
   [0.16 to 1.0](installation.md#stalwart-016-auf-10-heben)). Renovate does not touch the own images (`tristanteu/*`).
   All other packages, the actions and the images come with the
@@ -365,8 +375,11 @@ integration tests can connect.
   when CI is green; majors only when they are ticked in the Dependency Dashboard; security updates immediately.
   Check: `bunx --package renovate renovate-config-validator
   .github/renovate.json5`.
-- **Screenshots**: Actions → _Update screenshots_ → Run workflow (or `bun run screenshots`, locally with
-  `PW_CHROMIUM_PATH` if Playwright's own browser is missing).
+- **Screenshots**: after each successful release on their own, if something that shapes the look
+  (`src/`, `public/`, `messages/`, the seed data, the screenshot specs) changed since the last
+  pictures; then _Docs_ publishes the site with them. In between: Actions → _Update screenshots_ →
+  Run workflow (or `bun run screenshots`, locally with `PW_CHROMIUM_PATH` if Playwright's own browser
+  is missing).
 - **Release**: Actions → _Bump version_ → Run workflow on `main` and choose `patch`, `minor` or `major`
   (for a release candidate `preminor`, then `prerelease`, at the end `patch`). The run bumps
   the version in `package.json`, commits it as “Release vX.Y.Z”, sets the tag and starts

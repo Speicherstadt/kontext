@@ -5,9 +5,11 @@ import { createHashHistory, createRouter, RouterProvider } from "@tanstack/react
 import { StrictMode, useCallback } from "react";
 import { createRoot } from "react-dom/client";
 import { AuthProvider, createAppClient, hasSession } from "@/auth/auth";
+import { ConfirmProvider } from "@/components/ui/confirm";
 import { ToastProvider } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { signOutFrame } from "@/features/documents/frame-store";
+import { forgetKept, lockKept } from "@/features/pgp/kept-unlocked";
 import type { JmapClient } from "@/jmap/client";
 import { parseSearch, stringifySearch } from "@/lib/search-params";
 import { getLocale } from "@/paraglide/runtime";
@@ -35,14 +37,29 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false } },
 });
 
-/** The session ended on the server (signed out elsewhere, expired): back to the login. */
+/**
+ * Die Sitzung endete auf dem Server (anderswo abgemeldet, abgelaufen): zurück zur Anmeldung. Ein
+ * „bis zur Abmeldung“ entsperrt gelassener Schlüssel geht mit (kept-unlocked.ts).
+ */
 const onUnauthorized = () => {
-  if (!window.location.pathname.startsWith("/login")) window.location.assign("/login");
+  if (window.location.pathname.startsWith("/login")) return;
+  void forgetKept().finally(() => window.location.assign("/login"));
+};
+
+/** Erst Schreibzeug in seinem Frame, solange es noch da ist; dann der behaltene Schlüssel. */
+const beforeSignOut = async () => {
+  await signOutFrame();
+  await lockKept();
 };
 const makeClient = () => createAppClient(onUnauthorized);
 
+const signedIn = await hasSession();
+// Die Sitzung war schon beim Start weg (abgelaufen, anderswo abgemeldet, Cookies gelöscht): Auch
+// dann endet „bis zur Abmeldung“, sonst öffnete die nächste Anmeldung den Schlüssel ohne Passphrase.
+if (!signedIn) void forgetKept();
+
 const routerContext: { client: JmapClient | null; queryClient: QueryClient } = {
-  client: (await hasSession()) ? makeClient() : null,
+  client: signedIn ? makeClient() : null,
   queryClient,
 };
 
@@ -74,12 +91,14 @@ const App = () => {
       initialClient={routerContext.client}
       makeClient={makeClient}
       onChange={onAuthChange}
-      beforeSignOut={signOutFrame}
+      beforeSignOut={beforeSignOut}
     >
       <QueryClientProvider client={queryClient}>
         <ToastProvider>
           <TooltipProvider>
-            <RouterProvider router={router} />
+            <ConfirmProvider>
+              <RouterProvider router={router} />
+            </ConfirmProvider>
           </TooltipProvider>
         </ToastProvider>
       </QueryClientProvider>

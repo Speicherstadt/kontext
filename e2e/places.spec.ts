@@ -57,6 +57,28 @@ test.describe("Ort eines Termins", () => {
     await expect(page.getByRole("listbox", { name: "Vorschläge für den Ort" })).toHaveCount(0);
     await expect(place).toHaveValue("Besprechungsraum 2");
   });
+
+  test("bietet für eine Teams-Besprechung im Ort keine Karte an", async ({ page }) => {
+    const title = unique("Absprache");
+    await login(page);
+    await page.goto(`/calendar?date=${berlinDay(1)}&event=new&start=${berlinDay(1)}T09:00`);
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Titel").fill(title);
+    // So schreibt Outlook den Ort einer Teams-Einladung.
+    await dialog
+      .getByRole("combobox", { name: "Ort", exact: true })
+      .fill("Microsoft Teams-Besprechung");
+    await dialog.getByRole("button", { name: "Speichern" }).click();
+
+    await page
+      .locator(`[data-day="${berlinDay(1)}"]`)
+      .getByText(title)
+      .click();
+    const details = page.getByRole("dialog");
+    await expect(details.getByText("Microsoft Teams-Besprechung")).toBeVisible();
+    await expect(details.getByRole("link", { name: "In Karten öffnen" })).toHaveCount(0);
+    await details.getByRole("button", { name: "Termin löschen", exact: true }).click();
+  });
 });
 
 test.describe("Ort eines Termins am Handy @phone", () => {

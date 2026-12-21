@@ -70,6 +70,19 @@ describe("inspectLink", () => {
         expect(warning(href!, text)?.kind).toBe("mismatch");
     });
 
+    it("takes no empty host as one above every other", () => {
+      // Der Parser lässt „http://./“ zu; nach dem Punkt am Ende bleibt kein Host übrig.
+      expect(warning("http://a../", "http://./")?.kind).toBe("mismatch");
+    });
+
+    it("takes two hosts without a registered domain for two sites", () => {
+      // Ein Host aus einem Label hat keine registrierte Domain; „keine“ auf beiden Seiten ist nicht dieselbe.
+      expect(warning("http://localhost/", "http://intranet/")).toEqual({
+        kind: "mismatch",
+        shown: "intranet",
+      });
+    });
+
     it("warns about another site under an ending where everyone gets an own address", () => {
       // Unter diesen Endungen legt jeder selbst eine Adresse an (wie im privaten Teil der Public
       // Suffix List); zwei Namen darunter gehören verschiedenen Leuten.

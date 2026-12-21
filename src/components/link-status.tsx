@@ -4,6 +4,7 @@
  */
 import { AlertTriangle } from "lucide-react";
 import { type CSSProperties, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { LinkTarget } from "@/lib/link-check";
 
 /** Ein Rechteck im Fenster. */
@@ -31,16 +32,18 @@ export type Place =
  * und nach den Stücken des Links dort, mit `GAP` Abstand zu ihnen.
  */
 const freeRoom = ({ left, width, pieces }: Hovered, { top, bottom }: Box) => {
-  const room: { left: number; width: number }[] = [];
-  let from = left;
-  for (const piece of pieces
+  // Ein Link hat ein Stück je umbrochener Zeile, also wenige: Kopieren je Schritt kostet nichts.
+  const { from, room } = pieces
     .filter((piece) => piece.top < bottom && top < piece.bottom)
-    .sort((a, b) => a.left - b.left)) {
-    room.push({ left: from, width: piece.left - GAP - from });
-    from = Math.max(from, piece.right + GAP);
-  }
-  room.push({ left: from, width: left + width - from });
-  return room;
+    .sort((a, b) => a.left - b.left)
+    .reduce<{ from: number; room: { left: number; width: number }[] }>(
+      (state, piece) => ({
+        from: Math.max(state.from, piece.right + GAP),
+        room: [...state.room, { left: state.from, width: piece.left - GAP - state.from }],
+      }),
+      { from: left, room: [] },
+    );
+  return [...room, { left: from, width: left + width - from }];
 };
 
 /**
@@ -93,7 +96,9 @@ export const LinkHost = ({
  * end it would cover a short mail's last line. Over the link itself it moves aside (`placeLine`).
  * The host never gives way: path and scheme shrink first, and a host too long for the line keeps
  * its end, where the domain is (as Chromium's `ElideUrl` does). Seen, not read out: a suspicious
- * link says so itself (`aria-description`).
+ * link says so itself (`aria-description`). In den body gehängt: Im Dialog eines Termins wäre der
+ * mit `translate` zentrierte Dialog der Bezug von `fixed`, die Zeile stünde nach Fensterkoordinaten
+ * darin zu weit rechts, und der Dialog bekäme einen Scrollbalken und hüpfte.
  */
 export const LinkStatus = ({ hovered }: { hovered: Hovered | null }) => {
   const line = useRef<HTMLDivElement>(null);
@@ -117,11 +122,11 @@ export const LinkStatus = ({ hovered }: { hovered: Hovered | null }) => {
   }, [hovered]);
   if (!hovered) return null;
   const { before, after, warning } = hovered.target;
-  return (
+  return createPortal(
     <div
       ref={line}
       aria-hidden="true"
-      className="pointer-events-none fixed bottom-[calc(8px+env(safe-area-inset-bottom))] z-30 flex items-center overflow-hidden rounded-md border border-border bg-bg px-2 py-1 font-mono text-[12px] whitespace-nowrap text-muted shadow-sm"
+      className="pointer-events-none fixed bottom-[calc(8px+env(safe-area-inset-bottom))] z-50 flex items-center overflow-hidden rounded-md border border-border bg-bg px-2 py-1 font-mono text-[12px] whitespace-nowrap text-muted shadow-sm"
       style={
         placed?.for === hovered ? placed.style : { left: hovered.left, maxWidth: hovered.width }
       }
@@ -134,6 +139,7 @@ export const LinkStatus = ({ hovered }: { hovered: Hovered | null }) => {
         className={`shrink-0 ${warning ? "max-w-[calc(100%-16px)]" : "max-w-full"}`}
       />
       <span className="min-w-0 shrink-[100] truncate">{after}</span>
-    </div>
+    </div>,
+    document.body,
   );
 };

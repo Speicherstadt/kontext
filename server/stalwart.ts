@@ -67,8 +67,18 @@ const loginResponse = z.discriminatedUnion("type", [
   z.object({ type: z.literal("failure") }),
   /** The password has expired (Stalwart refuses it to grants without `full` or `security`). */
   z.object({ type: z.literal("expired") }),
-  /** The authorization request itself was refused, e.g. Kontext is not registered as a client. */
-  z.object({ type: z.literal("invalid"), description: z.string() }),
+  /**
+   * The authorization request itself was refused, e.g. Kontext is not registered as a client.
+   * Up to 1.2 with `description`, since 1.3 with `reason` and an optional `detail`
+   * (LoginResponse::Invalid in crates/http/src/auth/oauth/auth.rs).
+   */
+  z.object({
+    type: z.literal("invalid"),
+    error: z.string().optional(),
+    reason: z.string().optional(),
+    detail: z.string().optional(),
+    description: z.string().optional(),
+  }),
   /** Refused after the client was known, as an error on the redirect (authorize.rs). */
   z.object({ type: z.literal("redirect"), location: z.string() }),
   /** A passkey Stalwart does not know (deleted, or from another server). */
@@ -217,7 +227,10 @@ export const loginAtStalwart = async (
   if (login.data.type === "invalid" || login.data.type === "redirect") {
     const reason =
       login.data.type === "invalid"
-        ? login.data.description
+        ? [login.data.reason, login.data.detail ?? login.data.description]
+            .filter(Boolean)
+            .join(": ") ||
+          (login.data.error ?? "invalid")
         : (URL.parse(login.data.location)?.searchParams.get("error") ?? login.data.location);
     // `invalid_scope`: the client is known but does not allow `full` (authorize.rs, Stalwart 1.0.3).
     const hint =

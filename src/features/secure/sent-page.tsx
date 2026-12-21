@@ -8,6 +8,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronLeft, KeyRound, Trash2 } from "lucide-react";
 import { TabBar } from "@/components/shell/tab-bar-slot";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/cn";
 import { LOCALE } from "@/lib/locale";
@@ -52,6 +53,7 @@ const Opened = ({ message }: { message: SecureSummary }) => {
   const key = useUnlockedKey();
   const actions = useSecureActions();
   const toast = useToast();
+  const confirm = useConfirm();
   const navigate = useNavigate();
   const { data, error } = useQuery({
     queryKey: ["secure", message.id, "content", key?.getFingerprint(), message.replies],
@@ -84,7 +86,12 @@ const Opened = ({ message }: { message: SecureSummary }) => {
     }
   };
   const remove = async () => {
-    if (!window.confirm(m.secure_remove_confirm({ to: message.to }))) return;
+    const yes = await confirm({
+      title: m.secure_remove_confirm({ to: message.to }),
+      action: m.secure_remove(),
+      destructive: true,
+    });
+    if (!yes) return;
     await actions.remove(message.id);
     toast.show(m.secure_removed());
     void navigate({ to: "/secure", search: {} });

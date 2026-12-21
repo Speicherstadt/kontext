@@ -54,4 +54,14 @@ describe("snoozeChoices", () => {
     expect(choices.map((c) => c.label)).toEqual(["Morgen 08:00", "In einer Woche 08:00"]);
     expect(choices[1]!.at.toISOString()).toBe("2026-11-01T07:00:00.000Z");
   });
+
+  it("offers next Monday only once on a Monday: as in a week", () => {
+    // Monday, 21 December 2026, 12:45 in Berlin: Monday 08:00 and in a week 08:00 are the same time.
+    const choices = snoozeChoices(new Date("2026-12-21T11:45:00Z"));
+    expect(choices.map((c) => c.label)).toEqual([
+      "Heute 17:00",
+      "Morgen 08:00",
+      "In einer Woche 08:00",
+    ]);
+  });
 });

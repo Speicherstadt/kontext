@@ -1,9 +1,13 @@
-/** Asks for the password of one's own PGP or S/MIME key, when a mail is to be encrypted or signed. */
+/**
+ * Asks for the password of one's own PGP or S/MIME key, when a mail is to be encrypted or signed;
+ * for PGP first with a passkey, if one is set up.
+ */
 import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { m } from "@/paraglide/messages";
+import { PasskeyUnlockButton } from "./passkey-unlock-button";
 
 export type Asking = {
   kind: "pgp" | "smime";
@@ -41,6 +45,7 @@ export const UnlockDialog = ({
       description={kind === "pgp" ? m.pgp_unlock_send_hint() : m.smime_unlock_send_hint()}
     >
       <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-3">
+        {kind === "pgp" ? <PasskeyUnlockButton onUnlocked={onUnlocked} /> : null}
         <Input
           type="password"
           autoFocus

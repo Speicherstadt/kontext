@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { address, choose, jmapAs, login, personalAccountId, revokeDeputy } from "./helpers";
+import { mailboxHeading } from "./sidebar";
 
 /**
  * Sandra gives Max her mailbox and calendar to read, then takes it all back. Max and Sandra are
@@ -33,7 +34,7 @@ test.describe("Vertretung", () => {
       // Max sees Sandra's mailbox under "Postfächer" and her calendar's events.
       const max = await (await browser.newContext()).newPage();
       await login(max, "max");
-      const mailbox = max.getByRole("link", { name: "sandra@" });
+      const mailbox = mailboxHeading(max, "sandra");
       await expect(mailbox.first()).toBeVisible();
       const accountId = await sandraAccount();
       expect(accountId).toBeDefined();

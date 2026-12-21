@@ -33,6 +33,13 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
   by title, location, description and attendees (“Hoffmann”), past and upcoming, in the
   calendars shown; the upcoming ones are at the top. A series appears once. A hit
   opens the event on its day. [More](architecture.md#termine-und-aufgaben-suchen)
+- **Notes with links:** Web addresses in an event's notes are links. Notes in HTML, as Outlook writes
+  them for a Teams invitation, appear formatted, with “Join the meeting” as a link; scripts and
+  pictures from the internet stay out, as in a mail. If you edit such an event and leave the notes
+  as they are, they stay formatted; if you change them, they are saved as text, and the links stay
+  as addresses. The answer page of an invitation shows the notes the same way.
+  Long notes are folded after a few lines; “Show more” shows them whole, and so does moving to
+  a link in them with Tab. [More](architecture.md#notizen-eines-termins)
 - **Invitations in mail:** When an invitation arrives by mail – from Outlook, Google, Apple or from
   colleagues –, above the text you see what, when and where, whether the event is already in the calendar and
   what you replied, plus **Accept**, **Maybe**, **Decline** and **Add to calendar**.
@@ -147,6 +154,12 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
   together with mailbox and contacts at once: [Deputy](mail.md#abwesenheit-und-signaturen).
 - **Show and hide calendars** with the checkmark in the sidebar: applies on all devices, also
   for colleagues' calendars; for the others the calendar stays as it is.
+- **Right-click on a calendar** in the sidebar opens its menu, also with the context-menu key or
+  Shift+F10 on its checkmark: *Show*, then what *Manage calendars* offers for it – *Name and
+  color*, *Share* and *Delete calendar* for your own (not for the default calendar), *Reminder*
+  where you may edit, *Export as .ics* for every calendar. On *Tasks due* and *Birthdays* the menu
+  only has *Show*. Shift+right-click shows the browser's own menu. Narrow windows and the phone
+  have no sidebar; there the calendars are in *Manage calendars*.
 - **Suggest locations:** In the “Location” field Kontext suggests addresses and businesses from three letters on
   (from OpenStreetMap), for example “Bäckerei Müller, Hauptstraße 5, 79098 Freiburg”; free text like
   “Besprechungsraum 2” (meeting room 2) still works. What you type there is sent by the Kontext server to the
@@ -159,7 +172,8 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
   account as soon as someone from the company is there. See [Team chat and video calls](chat.md#videocalls-und-besprechungen).
 - **Tasks in the calendar:** your own open tasks on the day they are due. In week and
   day, tasks with a time are at that time in the grid; tasks without a time and
-  overdue ones (on today) are with the all-day events.
+  overdue ones (on today) are with the all-day events. A right-click on a task opens its
+  menu, as in the tasks ([Right-click on a task](tasks.md#rechtsklick-auf-eine-aufgabe)).
 - **Birthdays:** The birthdays from the contacts (from all address books you can see)
   appear as all-day events in the calendar, with the age if the year of birth is known
   (“Petra Keller (52)”), otherwise only with the name. A click opens the contact. Anyone born on 29 February
@@ -185,7 +199,8 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
 ## Contacts { #kontakte }
 
 - **The customer at a glance:** the latest mails with them (also from info@), the next
-  events, open tasks (linked to them or to a mail with them, from any mailbox),
+  events, open tasks (linked to them or to a mail with them, from any mailbox; a right-click
+  opens the [task's menu](tasks.md#rechtsklick-auf-eine-aufgabe)),
   linked documents, recent calls and “Call” through [telephony](telephony.md#was-man-damit-tut).
 - **Create and edit**, also “Save as contact” right next to a mail: several
   numbers with their type (Mobile, Work, Home, Fax) and several mail addresses (“+ Number”,

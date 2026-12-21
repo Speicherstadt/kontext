@@ -11,6 +11,7 @@
  * and an event has no blobId). The mapping follows RFC 8984 and draft-ietf-calext-jscalendar-icalendar
  * as calcard does it for Stalwart's CalDAV (jscalendar/export/convert.rs). Pure.
  */
+import { descriptionText } from "./event-description";
 import { fold, paramValue, utcStamp, writeText } from "./ical-text";
 import { vtimezone } from "./ical-zone";
 import {
@@ -149,7 +150,7 @@ const eventProps = (event: CalendarEvent, only?: Set<string>): string[] => {
   return [
     ...times(event),
     ...(event.title ? [`SUMMARY:${writeText(event.title)}`] : []),
-    ...(event.description ? [`DESCRIPTION:${writeText(event.description)}`] : []),
+    ...(event.description ? [`DESCRIPTION:${writeText(descriptionText(event))}`] : []),
     ...Object.values(event.locations ?? {})
       .filter((location) => location.name)
       .slice(0, 1)

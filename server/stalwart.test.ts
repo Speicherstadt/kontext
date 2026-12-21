@@ -160,6 +160,27 @@ describe("signing in at Stalwart", () => {
     warn.mockRestore();
   });
 
+  it("names the reason when Stalwart 1.3 refuses the client", async () => {
+    // Stalwart 1.3 answers `invalid` with `error`, `reason` and an optional `detail` instead of
+    // `description` (LoginResponse::Invalid in crates/http/src/auth/oauth/auth.rs, v1.3.1).
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.stubGlobal(
+      "fetch",
+      answer(200, {
+        type: "invalid",
+        error: "invalid_client",
+        reason: "clientUnknown",
+        detail: "Unknown client id",
+      }),
+    );
+    expect(await loginAtStalwart("http://stalwart", credentials)).toEqual({
+      status: "unavailable",
+    });
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("clientUnknown"));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("ist der OAuth-Client"));
+    warn.mockRestore();
+  });
+
   it("logs why when Stalwart answers with an error redirect", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.stubGlobal(
