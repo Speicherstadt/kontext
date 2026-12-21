@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { berlinInstant, nextDue, nextOccurrence } from "../model/tasks";
+import { berlinInstant, nextDue, nextOccurrence, REPEATS } from "../model/tasks";
 import type { Notice } from "../push/pusher";
 import { assignedNotice, createTaskReminder, dueText, recipientOf } from "./notices";
 import { sampleTask } from "./sample-task";
@@ -73,6 +73,28 @@ describe("repeating tasks", () => {
     // Sa. 24. Okt. 2026 → Mo. 26.; Do. 22. → Fr. 23.
     expect(nextDue("2026-10-24", "weekdays", "2026-10-24")).toBe("2026-10-26");
     expect(nextDue("2026-10-22", "weekdays", "2026-10-22")).toBe("2026-10-23");
+  });
+
+  // Ein Tag ist "YYYY-MM-DD" mit vierstelligem Jahr (ISO 8601): Der 31.12.9999, ein Freitag, ist der letzte.
+  it("kein Folgetermin nach dem Jahr 9999", () => {
+    const today = "2026-10-25";
+    for (const repeat of REPEATS) expect(nextDue("9999-12-31", repeat, today)).toBeNull();
+    // Der letzte Schritt, der noch in das Jahr 9999 fällt, und der erste, der es nicht mehr tut.
+    expect(nextDue("9999-12-30", "daily", today)).toBe("9999-12-31");
+    expect(nextDue("9999-12-30", "weekdays", today)).toBe("9999-12-31");
+    expect(nextDue("9999-12-24", "weekly", today)).toBe("9999-12-31");
+    expect(nextDue("9999-12-25", "weekly", today)).toBeNull();
+    expect(nextDue("9999-11-30", "monthly", today)).toBe("9999-12-30");
+    expect(nextDue("9999-12-01", "monthly", today)).toBeNull();
+    expect(nextDue("9998-12-31", "yearly", today)).toBe("9999-12-31");
+    expect(nextDue("9999-01-01", "yearly", today)).toBeNull();
+  });
+
+  it("ohne Folgetermin folgt keine Aufgabe", () => {
+    for (const repeat of REPEATS)
+      expect(
+        nextOccurrence(sampleTask({ dueDate: "9999-12-31", repeat }), "2026-10-25"),
+      ).toBeNull();
   });
 
   it("the next one: open, steps unticked, reminder moved along", () => {
