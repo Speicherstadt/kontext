@@ -27,18 +27,21 @@ export const decodeText = (bytes: Uint8Array): string => {
 
 const SEPARATORS = [";", ",", "\t"] as const;
 
-/** Was in Anführungszeichen steht; eine Anführung ohne Gegenstück reicht bis zum Ende. */
-const QUOTED = /"[^"]*(?:"|$)/g;
-
 /**
  * Das Trennzeichen, das in der ersten Zeile außerhalb von Anführungszeichen am häufigsten steht.
- * Gezählt wird über die Länge ohne das Zeichen: `split` gäbe ein Stück je Trennzeichen.
+ * Gelesen wird nur bis zum Ende der ersten Zeile: `parseCsv` fragt bei jedem Aufruf ohne
+ * Trennzeichen, und dahinter kann die ganze Datei stehen.
  */
 export const detectSeparator = (text: string): string => {
-  const firstLine = text.replace(QUOTED, "").split(/[\r\n]/, 1)[0] ?? "";
-  return SEPARATORS.map(
-    (s) => [s, firstLine.length - firstLine.replaceAll(s, "").length] as const,
-  ).reduce((best, next) => (next[1] > best[1] ? next : best))[0];
+  const counts = new Map<string, number>(SEPARATORS.map((s) => [s, 0]));
+  // let: ob der Cursor in Anführungszeichen steht, Zeichen für Zeichen bis zum Ende der ersten Zeile
+  let quoted = false;
+  for (const char of text) {
+    if (char === '"') quoted = !quoted;
+    else if (!quoted && (char === "\n" || char === "\r")) break;
+    else if (!quoted && counts.has(char)) counts.set(char, counts.get(char)! + 1);
+  }
+  return [...counts].reduce((best, next) => (next[1] > best[1] ? next : best))[0];
 };
 
 /** Ein UTF-16-Zeichen als Escape für einen regulären Ausdruck. */
