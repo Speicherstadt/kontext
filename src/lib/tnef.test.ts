@@ -165,6 +165,12 @@ describe("tnefFiles at the edges of a stream written by hand", () => {
     expect(tnefFiles(dat)).toBeNull();
   });
 
+  it("is null when a single byte follows the last attribute", () => {
+    // Schon ein Byte ist der Anfang eines weiteren Attributs, das abbricht.
+    const dat = new Uint8Array([...stream(attribute(1, 0x00069006, [])), 1]);
+    expect(tnefFiles(dat)).toBeNull();
+  });
+
   it("reads past a multi-valued property without values, whatever its type", () => {
     // Typ 0x0063 kennt [MS-OXCDATA] 2.11.1 nicht; ohne Werte ist auch keine Größe nötig.
     const empty = [...u16(0x1063), ...u16(0x1234), ...u32(0)];
