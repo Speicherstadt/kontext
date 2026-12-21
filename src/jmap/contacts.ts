@@ -185,13 +185,14 @@ export const createContacts = async (
   accountId: string,
   addressBookId: string,
   cards: Record<string, unknown>[],
-): Promise<number> =>
-  // Seite für Seite: jede Seite wartet erst auf die vorige, bevor sie anlegt.
-  chunk(cards, 500).reduce(
-    async (created, page) =>
-      (await created) + (await createContactPage(client, accountId, addressBookId, page)),
-    Promise.resolve(0),
-  );
+): Promise<number> => {
+  // let: Summe über die Seiten; die Schleife legt eine Seite erst an, wenn die vorige fertig ist.
+  let created = 0;
+  for (const page of chunk(cards, 500)) {
+    created += await createContactPage(client, accountId, addressBookId, page);
+  }
+  return created;
+};
 
 export const createAddressBook = async (
   client: JmapClient,
