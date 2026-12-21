@@ -62,6 +62,17 @@ describe("pagesInTurn", () => {
     expect(asked).toEqual([0, 10, 20]);
   });
 
+  it("goes on as long as a next page is named, also from 0 or an empty cursor", async () => {
+    const asked: (number | string)[] = [];
+    const pages = await pagesInTurn(async (from: number | string) => {
+      asked.push(from);
+      // Nur ein fehlendes `next` beendet die Folge, kein Wert, der wie "nichts" aussieht.
+      return { page: `Seite ${asked.length}`, next: from === 2 ? 0 : from === 0 ? "" : undefined };
+    }, 2);
+    expect(asked).toEqual([2, 0, ""]);
+    expect(pages).toEqual(["Seite 1", "Seite 2", "Seite 3"]);
+  });
+
   it("reads very many pages without running out of stack", async () => {
     const pages = await pagesInTurn(
       async (n: number) => ({ page: n, next: n < 20_000 ? n + 1 : undefined }),

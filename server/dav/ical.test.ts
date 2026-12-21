@@ -243,6 +243,22 @@ describe("tasks as VTODO", () => {
     });
   });
 
+  it("an END:VALARM without a BEGIN is no alarm: the one after it still reminds", () => {
+    const parsed = readVtodo(
+      todo([
+        "UID:x",
+        "SUMMARY:A",
+        "DUE:20261102T080000Z",
+        "END:VALARM",
+        "BEGIN:VALARM",
+        "TRIGGER:-PT30M",
+        "END:VALARM",
+      ]),
+    );
+    // Eine halbe Stunde vor 08:00 UTC.
+    expect(parsed).toMatchObject({ remindAt: "2026-11-02T07:30:00.000Z" });
+  });
+
   it("an alarm that never ends takes its lines with it and reminds of nothing", () => {
     const parsed = readVtodo(
       todo([
