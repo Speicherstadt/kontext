@@ -90,9 +90,11 @@ export const freeSlots = (
   const length = minutes * 60_000;
   const slots: Slot[] = [];
   const firstDay = dateKey(new Date(from));
+  // let: Cursor über die Tage, bis `limit` Vorschläge da sind
   for (let offset = 0; offset < days && slots.length < limit; offset++) {
     const hours = workingHours(addDays(firstDay, offset), workday);
     if (!hours) continue;
+    // let: Cursor im Tag, springt hinter einen belegten Block oder einen Vorschlag
     let start = ceilToStep(Math.max(hours.start, from));
     while (start + length <= hours.end && slots.length < limit) {
       const end = start + length;
@@ -102,7 +104,7 @@ export const freeSlots = (
         continue;
       }
       slots.push({ start, end });
-      // The next suggestion after this one, not half an hour later.
+      // Der nächste Vorschlag direkt danach, nicht eine halbe Stunde später.
       start = end;
     }
   }

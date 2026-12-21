@@ -221,6 +221,47 @@ describe("CalDAV", () => {
     expect(tasks.find((task) => task.title === "Anruf")).toMatchObject({ dueDate: null });
   });
 
+  // Ein Tag ist "YYYY-MM-DD" mit vierstelligem Jahr (ISO 8601). Ein DUE mit Uhrzeit wird nach
+  // Berlin umgerechnet; liegt der Tag dort nicht mehr in diesem Bereich, gibt es ihn hier nicht.
+  it("ein DUE mit Uhrzeit, dessen Tag in Berlin kein vierstelliges Jahr hat, ist keiner", async () => {
+    const { tasks, call } = setup();
+    const titled = (title: string) => tasks.find((task) => task.title === title);
+    // Der 31.12.9999 um 23:59 UTC ist in Berlin der 1.1.10000.
+    const late = await call(
+      "PUT",
+      "/dav/tasks/jonas/late.ics",
+      vtodo("Jahresende", ["DUE:99991231T235900Z", "RRULE:FREQ=DAILY"]),
+    );
+    expect(late.status).toBe(201);
+    expect(titled("Jahresende")).toMatchObject({ dueDate: null, dueTime: null });
+    const back = await (await call("GET", "/dav/tasks/jonas/late.ics")).text();
+    expect(back).toContain("SUMMARY:Jahresende");
+    expect(back).not.toContain("DUE");
+    // Eine Stunde früher ist es in Berlin noch der 31.12.9999.
+    await call("PUT", "/dav/tasks/jonas/last.ics", vtodo("Silvester", ["DUE:99991231T225900Z"]));
+    expect(titled("Silvester")).toMatchObject({ dueDate: "9999-12-31", dueTime: "23:59" });
+    // Vor dem Jahr 1000 hat das Jahr in Berlin keine vier Stellen.
+    await call(
+      "PUT",
+      "/dav/tasks/jonas/early.ics",
+      vtodo("Mittelalter", ["DUE;TZID=Europe/Berlin:09990601T100000"]),
+    );
+    expect(titled("Mittelalter")).toMatchObject({ dueDate: null, dueTime: null });
+    // Auch die Erinnerung zu einem festen Zeitpunkt.
+    await call(
+      "PUT",
+      "/dav/tasks/jonas/alarm.ics",
+      vtodo("Wecker", [
+        "DUE;VALUE=DATE:20261030",
+        "BEGIN:VALARM",
+        "ACTION:DISPLAY",
+        "TRIGGER;VALUE=DATE-TIME:99991231T235900Z",
+        "END:VALARM",
+      ]),
+    );
+    expect(titled("Wecker")).toMatchObject({ dueDate: "2026-10-30", remindAt: null });
+  });
+
   it("tells a client what changed since its sync token (sync-collection)", async () => {
     const { store, call } = setup();
     const sync = (token: string, data = false) =>

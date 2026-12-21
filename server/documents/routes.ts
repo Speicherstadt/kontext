@@ -62,11 +62,12 @@ const shareSchema = z.object({
   mailboxes: z.array(z.string().min(1).max(128)).max(50).default([]),
 });
 
-/** Tries each in turn until one works; the first one's error otherwise. */
+/** Versucht eins nach dem anderen, bis eins gelingt; sonst mit dem ersten Fehler. */
 const firstThat = async <T>(
   each: T[],
   attempt: (item: T) => Promise<void>,
 ): Promise<{ ok: true } | { ok: false; error: unknown }> => {
+  // let: der erste Fehler über die Versuche hinweg; die Schleife endet beim ersten, der gelingt
   let first: unknown = null;
   for (const item of each) {
     try {

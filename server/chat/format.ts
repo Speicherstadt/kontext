@@ -45,14 +45,14 @@ export const safeChatHref = (value: string): string | null => {
   }
 };
 
-const nextMention = (text: string, from: number, mentions: MentionToken[]) => {
-  let found: { at: number; id: string; token: string } | null = null;
-  for (const mention of mentions) {
+type MentionAt = MentionToken & { at: number };
+
+/** Die Erwähnung, die ab `from` zuerst im Text steht; bei gleicher Stelle die frühere der Liste. */
+const nextMention = (text: string, from: number, mentions: MentionToken[]): MentionAt | null =>
+  mentions.reduce<MentionAt | null>((first, mention) => {
     const at = text.indexOf(mention.token, from);
-    if (at >= 0 && (!found || at < found.at)) found = { at, ...mention };
-  }
-  return found;
-};
+    return at >= 0 && (!first || at < first.at) ? { at, ...mention } : first;
+  }, null);
 
 type Found = { at: number; length: number; atom: Atom | null };
 
@@ -95,7 +95,9 @@ const withAtoms = (line: string, mentions: MentionToken[]): { flat: string; atom
   // A NUL cannot be typed; it must not pose as a building block.
   const text = line.replaceAll(ATOM, "�");
   const atoms: Atom[] = [];
+  // let: Die Zeile ohne ihre Bausteine wächst mit jedem Fund um das Stück davor.
   let flat = "";
+  // let: Cursor der Suche nach dem nächsten Baustein; die Schleife liest klarer als Rekursion.
   let at = 0;
   while (at < text.length) {
     const found = nextAtom(text, at, mentions);
@@ -121,6 +123,7 @@ type Span = { start: number; end: number; mark: "**" | "_" };
 /** The end of a bold span opened at `start`: closing `**` right after something that is no space. */
 const boldEnd = (text: string, start: number): number => {
   if (isSpace(text[start + 2])) return -1;
+  // let: Cursor der Suche nach dem schließenden `**`; sie endet am ersten Treffer.
   for (let at = start + 3; at < text.length - 1; at++) {
     if (text.startsWith("**", at) && !isSpace(text[at - 1])) return at + 2;
   }
@@ -130,6 +133,7 @@ const boldEnd = (text: string, start: number): number => {
 /** Italic opens after a non-word and closes before one, so "rechnung_2026_final.pdf" stays text. */
 const italicEnd = (text: string, start: number): number => {
   if (isWordChar(text[start - 1]) || isSpace(text[start + 1]) || text[start + 1] === "_") return -1;
+  // let: Cursor der Suche nach dem schließenden `_`; sie endet am ersten Treffer.
   for (let at = start + 2; at < text.length; at++) {
     if (text[at] === "_" && !isSpace(text[at - 1]) && !isWordChar(text[at + 1])) return at + 1;
   }
@@ -137,6 +141,7 @@ const italicEnd = (text: string, start: number): number => {
 };
 
 const nextSpan = (text: string, from: number): Span | null => {
+  // let: Cursor der Suche nach der ersten Marke, die auch wieder schließt.
   for (let start = from; start < text.length; start++) {
     if (text.startsWith("**", start)) {
       const end = boldEnd(text, start);
@@ -162,6 +167,7 @@ const emphasis = (
       if (index) parts.push({ ...atoms[used.count++]!, ...style });
       if (piece) parts.push({ kind: "text", text: piece, ...style });
     });
+  // let: Cursor hinter der letzten Spanne; eine Schleife liest hier klarer als Rekursion.
   let at = 0;
   while (at < text.length) {
     const span = nextSpan(text, at);
@@ -223,7 +229,9 @@ const ordered = (start: number, end: number): [number, number] => [
 
 /** The selection without the spaces and line breaks at its ends: a mark must touch a word. */
 const withoutEdgeSpaces = (text: string, from: number, to: number): [number, number] => {
+  // let: Cursor vom Anfang der Auswahl nach innen, bis kein Leerraum mehr kommt.
   let start = from;
+  // let: Cursor vom Ende der Auswahl nach innen, höchstens bis `start`.
   let end = to;
   while (start < end && /\s/.test(text[start]!)) start++;
   while (end > start && /\s/.test(text[end - 1]!)) end--;
@@ -290,7 +298,9 @@ const movedPosition = (
   position: number,
   change: (line: string) => number,
 ): number => {
+  // let: Wo die laufende Zeile im alten Text beginnt; die Schleife endet an der Zeile der Stelle.
   let lineStart = firstStart;
+  // let: Um wie viel die Zeilen davor den Text verschoben haben.
   let moved = 0;
   for (const line of lines) {
     const delta = change(line);

@@ -74,6 +74,7 @@ type Caller = { email: string; company: Company; admin: boolean };
 
 export const archiveRoutes = (deps: CompanyDeps & { archive?: Archive }) => {
   const app = new Hono<Env>();
+  // let: lebt über alle Anfragen; die Rollen werden bei der ersten geladen und dann gemerkt.
   let roles: Roles | undefined;
 
   const callerOf = async (request: Request): Promise<Caller | null> => {

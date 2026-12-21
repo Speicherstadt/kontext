@@ -130,6 +130,25 @@ describe("links and mentions are fixed building blocks", () => {
     expect(line("**@Anna Weber**")).toEqual([mention("@Anna Weber", true)]);
   });
 
+  it("takes the mention that comes first in the text, whatever its place in the list", () => {
+    const people = [
+      { id: "bernd", token: "@Bernd Schulz" },
+      { id: "anna", token: "@Anna" },
+    ];
+    expect(formatChatText("@Anna fragt @Bernd Schulz", people)).toEqual([
+      {
+        kind: "paragraph",
+        lines: [
+          [
+            { kind: "mention", text: "@Anna", id: "anna", bold: false, italic: false },
+            text(" fragt "),
+            { kind: "mention", text: "@Bernd Schulz", id: "bernd", bold: false, italic: false },
+          ],
+        ],
+      },
+    ]);
+  });
+
   it("keeps the punctuation after an automatic link outside", () => {
     expect(line("Siehe https://example.test/plan.pdf.")).toEqual([
       text("Siehe "),

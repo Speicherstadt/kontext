@@ -24,7 +24,10 @@ export const wavInfo = (bytes: Uint8Array): WavInfo | null => {
     return null;
   }
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  // let: das Format aus "fmt ", gebraucht erst beim "data"-Chunk dahinter
   let format: Omit<WavInfo, "seconds"> | null = null;
+  // let: Cursor durch die Chunks, jeder Kopf sagt, wo der nächste beginnt; bei "data" ist Schluss,
+  // die Daten geht niemand durch
   for (let at = 12; at + 8 <= bytes.length; ) {
     const id = text(bytes, at, 4);
     const size = view.getUint32(at + 4, true);
@@ -42,6 +45,7 @@ export const wavInfo = (bytes: Uint8Array): WavInfo | null => {
       const perSecond = format.sampleRate * format.channels * (format.bits / 8);
       return { ...format, seconds: Math.round(length / perSecond) };
     }
+    // Ein Chunk ungerader Länge hat ein Füllbyte (RIFF).
     at += 8 + size + (size % 2);
   }
   return null;
@@ -69,9 +73,7 @@ export const soundLength = (seconds: number): string =>
 export const encodeWav = (samples: Int16Array, sampleRate: number = PHONE_WAV.sampleRate) => {
   const bytes = new Uint8Array(44 + samples.length * 2);
   const view = new DataView(bytes.buffer);
-  const ascii = (at: number, text: string) => {
-    for (let i = 0; i < text.length; i++) bytes[at + i] = text.charCodeAt(i);
-  };
+  const ascii = (at: number, text: string) => bytes.set(new TextEncoder().encode(text), at);
   ascii(0, "RIFF");
   view.setUint32(4, 36 + samples.length * 2, true);
   ascii(8, "WAVE");

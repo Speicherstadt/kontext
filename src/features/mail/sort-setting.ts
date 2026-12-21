@@ -16,8 +16,8 @@ const read = (): MailSort => {
   }
 };
 
-// Zustand über alle Aufrufe: Die Wahl liegt hier, damit sie bis zum Neuladen gilt, auch wo der
-// Speicher verweigert wird.
+// let: Zustand über alle Aufrufe; die Wahl liegt hier, damit sie bis zum Neuladen gilt, auch wo
+// der Speicher verweigert wird.
 let current: MailSort = typeof window === "undefined" ? DEFAULT_SORT : read();
 
 export const setMailSort = (sort: MailSort) => {

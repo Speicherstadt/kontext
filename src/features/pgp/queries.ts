@@ -95,7 +95,10 @@ export const usePgpActions = () => {
   };
 };
 
-/** Der entsperrte Schlüssel dieses Tabs, im Arbeitsspeicher (behalten nur über kept-unlocked). */
+/**
+ * let: Zustand über alle Aufrufe; der entsperrte Schlüssel dieses Tabs, im Arbeitsspeicher
+ * (behalten nur über kept-unlocked).
+ */
 let unlocked: PrivateKey | null = null;
 const listeners = new Set<() => void>();
 const tell = () => {

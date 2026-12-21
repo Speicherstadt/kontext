@@ -99,6 +99,8 @@ export const createPhoneRoutes = (deps: PhoneRouteDeps) => {
     },
     deps.upgradeWebSocket((c) => {
       const boxId = c.get("viewer").me.slice("box:".length);
+      // let: lebt über die Ereignisse des Sockets; `onOpen` legt die Verbindung an, die anderen
+      // nutzen sie.
       let connection: ReturnType<PhoneService["connect"]> | null = null;
       return {
         onOpen: (_event, ws) => {

@@ -98,6 +98,7 @@ const sameAddress = (a: string, b: string) => a.toLowerCase() === b.toLowerCase(
 
 /** Loads the company for a request; null when the caller may not use the Firmenverwaltung. */
 export const createLoader = ({ management, mailstore, currentEmail }: CompanyDeps) => {
+  // let: lebt über alle Anfragen; die Rollen werden bei der ersten geladen und dann gemerkt.
   let roles: Roles | undefined;
   return async (request: Request, { folders = true } = {}): Promise<Loaded | null> => {
     const email = await currentEmail(request);

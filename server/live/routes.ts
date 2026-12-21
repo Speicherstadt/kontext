@@ -32,6 +32,7 @@ export const createLiveRoutes = ({
     c.header("x-accel-buffering", "no");
     return streamSSE(c, async (stream) => {
       const queue: LiveEvent[] = [];
+      // let: lebt über die Ereignisse des Stroms; weckt die Schleife, solange sie auf Neues wartet.
       let wake: (() => void) | null = null;
       const send = (event: LiveEvent) => {
         queue.push(event);
@@ -42,6 +43,8 @@ export const createLiveRoutes = ({
       if (!queue.some((event) => event.type === "presence")) {
         queue.push({ type: "presence", online: hub.online() });
       }
+      // let: lebt über die Ereignisse des Stroms; Abbruch, Höchstalter und Schreibfehler setzen es
+      // zurück und beenden damit die Schleife.
       let open = true;
       const close = () => {
         open = false;

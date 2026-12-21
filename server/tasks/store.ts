@@ -122,11 +122,11 @@ export const createTaskStore = (db: Db): TaskStore => {
       .select({ id: schema.tasks.id })
       .from(schema.tasks)
       .where(and(onBoard(board), notInArray(schema.tasks.status, kept)));
-    let position = await nextPosition(board, "open");
-    for (const { id } of orphans) {
+    const first = await nextPosition(board, "open");
+    for (const [index, { id }] of orphans.entries()) {
       await db
         .update(schema.tasks)
-        .set({ status: "open", position: position++, updatedAt: new Date() })
+        .set({ status: "open", position: first + index, updatedAt: new Date() })
         .where(eq(schema.tasks.id, id));
     }
   };
