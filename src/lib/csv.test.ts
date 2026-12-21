@@ -1,6 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { decodeText, detectSeparator, parseCsv } from "./csv";
 
+/**
+ * Die CPU-Zeit dieses Prozesses für `run` in µs, die kleinste aus drei Läufen. Nicht die Uhr: Auf
+ * einem ausgelasteten CI-Runner zählt sie die Arbeit aller anderen mit.
+ */
+const cpuTime = (run: () => unknown): number =>
+  Math.min(
+    ...Array.from({ length: 3 }, () => {
+      const started = process.cpuUsage();
+      run();
+      const { user, system } = process.cpuUsage(started);
+      return user + system;
+    }),
+  );
+
 describe("decodeText", () => {
   it("reads UTF-8 and drops the BOM", () => {
     const bytes = new Uint8Array([0xef, 0xbb, 0xbf, ...new TextEncoder().encode("Müller")]);
@@ -50,6 +64,20 @@ describe("detectSeparator", () => {
   it("counts more separators in the first line than an array can hold", () => {
     expect(detectSeparator(`${";".repeat(2 ** 27 + 1)}\na,b`)).toBe(";");
   }, 60_000);
+
+  // `parseCsv` erkennt das Trennzeichen bei jedem Aufruf ohne eigenes. Gelesen wird nur die erste
+  // Zeile; liest die Erkennung die ganze Datei, kostet jede große Datei sie ein zweites Mal.
+  // Geprüft wird das Verhältnis der CPU-Zeit: Die Datei hinter der Kopfzeile ist zehntausendmal so
+  // lang, die Erkennung darf dadurch nicht spürbar länger brauchen (gemessen etwa gleich, beim
+  // Lesen der ganzen Datei über das Hundertfache).
+  it("reads only the first line, however long the file behind it", () => {
+    const header = `${Array.from({ length: 1000 }, (_, i) => `"Feld; ${i}"`).join(",")}\r\n`;
+    const file = (rows: number) => header + '"Weber; Jonas";"a""b"\r\n'.repeat(rows);
+    const [small, large] = [file(10), file(100_000)];
+    expect(detectSeparator(large)).toBe(",");
+    const detect = (text: string) => () => Array.from({ length: 20 }, () => detectSeparator(text));
+    expect(cpuTime(detect(large)) / cpuTime(detect(small))).toBeLessThan(10);
+  }, 30_000);
 
   it("reads a first line with millions of doubled quotes", () => {
     expect(detectSeparator(`"${'""'.repeat(10_000_000)}",x\ny;z;w`)).toBe(",");
