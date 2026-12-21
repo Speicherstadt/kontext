@@ -228,4 +228,9 @@ describe("mboxEntry at the edges of the header", () => {
     const raw = "X-Gmail-Labels: Posteingang,\n\tUnread\n Starred\nSubject: A\n\nText\n";
     expect(entry(raw)).toBe(`${FROM}Subject: A\n\nText\n\n`);
   });
+
+  it("keeps the lines that continue any other field, also right after a flag field", () => {
+    const raw = "Subject: Lange\n Zeile\nStatus: RO\nX-Note:\n weiter\n\nText\n";
+    expect(entry(raw)).toBe(`${FROM}Subject: Lange\n Zeile\nX-Note:\n weiter\n\nText\n\n`);
+  });
 });
