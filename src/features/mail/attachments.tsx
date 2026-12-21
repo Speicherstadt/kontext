@@ -67,9 +67,10 @@ const useImageUrl = (blob: Blob | undefined): string | undefined => {
   const [url, setUrl] = useState<string>();
   useEffect(() => {
     if (!blob) return;
-    // Leben über den Effekt hinaus bis zum Aufräumen: die URL, die es dann freizugeben gilt, und ob
-    // eine erst danach fertige URL gleich wieder freigegeben wird.
+    // let: lebt über den Effekt hinaus bis zum Aufräumen; die URL, die es dann freizugeben gilt.
     let current: string | null = null;
+    // let: lebt über den Effekt hinaus bis zum Aufräumen; eine erst danach fertige URL wird gleich
+    // wieder freigegeben.
     let gone = false;
     void imageUrl(blob).then((next) => {
       if (gone) {
