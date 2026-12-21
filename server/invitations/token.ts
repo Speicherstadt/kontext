@@ -34,6 +34,15 @@ const isWire = (value: unknown): value is Wire => {
   );
 };
 
+/** Was im Inhalt eines Tokens steht; null, wenn er kein JSON ist (`isWire` lehnt null ab). */
+const parsedBody = (body: string): unknown => {
+  try {
+    return JSON.parse(new TextDecoder().decode(fromBase64(body)));
+  } catch {
+    return null;
+  }
+};
+
 export type RsvpTokens = {
   sign: (claim: RsvpClaim) => Promise<string>;
   /** The claim, or null when the token is forged, broken or past its time. */
@@ -70,12 +79,7 @@ export const createRsvpTokens = async (secret: string): Promise<RsvpTokens> => {
         .verify("HMAC", key, fromBase64(mac), encoder.encode(body))
         .catch(() => false);
       if (!valid) return null;
-      let wire: unknown;
-      try {
-        wire = JSON.parse(new TextDecoder().decode(fromBase64(body)));
-      } catch {
-        return null;
-      }
+      const wire = parsedBody(body);
       if (!isWire(wire) || wire.x * 1000 <= now.getTime()) return null;
       return {
         accountId: wire.a,
