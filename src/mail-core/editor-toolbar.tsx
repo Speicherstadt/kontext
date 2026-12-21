@@ -107,6 +107,9 @@ const groups: Tool[][] = [
   ],
 ];
 
+/** Wo die Knöpfe jeder Gruppe in der flachen Liste der Zustände (`groups.flat()`) beginnen. */
+const groupStarts = groups.map((_, groupIndex) => groups.slice(0, groupIndex).flat().length);
+
 /** `extra`: more for the end of the bar, e.g. the snippets. */
 export const EditorToolbar = ({ editor, extra }: { editor: Editor; extra?: ReactNode }) => {
   // Re-render when the selection or marks change, so the active buttons are right.
@@ -114,7 +117,6 @@ export const EditorToolbar = ({ editor, extra }: { editor: Editor; extra?: React
     editor,
     selector: ({ editor: current }) => groups.flat().map((tool) => tool.active?.(current) ?? false),
   });
-  let index = 0;
   return (
     <div
       role="toolbar"
@@ -124,8 +126,8 @@ export const EditorToolbar = ({ editor, extra }: { editor: Editor; extra?: React
       {groups.map((group, groupIndex) => (
         <div key={group[0]!.label} className="flex items-center gap-0.5">
           {groupIndex > 0 ? <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" /> : null}
-          {group.map((tool) => {
-            const on = active[index++] ?? false;
+          {group.map((tool, toolIndex) => {
+            const on = active[groupStarts[groupIndex]! + toolIndex] ?? false;
             const Icon = tool.icon;
             return (
               <Tooltip key={tool.label} label={tool.label}>

@@ -20,4 +20,28 @@ describe("marking a whole folder read", () => {
     await expect(markMailboxRead(client, "a", "k")).rejects.toThrow(/nicht weiter/);
     expect(queries).toBe(2);
   });
+
+  it("marks page after page until no unread mail is left and counts them all", async () => {
+    const unread = new Set(Array.from({ length: 300 }, (_, index) => `m${index}`));
+    const pages: number[] = [];
+    // Ein Ordner, der wie Email/query mit limit 250 ungelesene Mails auf einmal nennt.
+    const client = {
+      request: async (calls: [string, { limit: number }, string][]) => {
+        const [, query] = calls[0]!;
+        const ids = [...unread].slice(0, query.limit);
+        return [
+          ["Email/query", { ids }, "q"],
+          ["Email/get", { list: ids.map((id) => ({ id, mailboxIds: { k: true } })) }, "g"],
+        ];
+      },
+      call: async (_method: string, args: { update: Record<string, unknown> }) => {
+        const ids = Object.keys(args.update);
+        pages.push(ids.length);
+        for (const id of ids) unread.delete(id);
+        return { updated: Object.fromEntries(ids.map((id) => [id, null])) };
+      },
+    } as unknown as JmapClient;
+    expect(await markMailboxRead(client, "a", "k")).toBe(300);
+    expect(pages).toEqual([250, 50]);
+  });
 });

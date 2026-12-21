@@ -40,6 +40,8 @@ export const useFittedFrame = (
   useEffect(() => {
     const element = frame.current;
     if (!element) return;
+    // let: lebt über die load-Ereignisse hinweg; jedes Laden ersetzt den Beobachter des alten
+    // Dokuments, das Aufräumen trennt den letzten.
     let observer: ResizeObserver | undefined;
     const fit = () => {
       const document = element.contentDocument;
