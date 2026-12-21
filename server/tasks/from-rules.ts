@@ -185,7 +185,7 @@ export const createRuleTasks = ({
     return sum(counts);
   };
 
-  // Sperre über die Takte hinweg: Ein Durchgang, der noch läuft, lässt den nächsten aus.
+  // let: Sperre über die Takte hinweg, ein Durchgang, der noch läuft, lässt den nächsten aus
   let running = false;
   return {
     tick: async (): Promise<number> => {

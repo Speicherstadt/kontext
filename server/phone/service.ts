@@ -86,7 +86,7 @@ export const createPhoneService = (deps: PhoneDeps) => {
     publish(call);
   };
 
-  // Der Timer lebt über die Konfigurationen hinweg: jede neue ersetzt ihn.
+  // let: der Timer lebt über die Konfigurationen hinweg, jede neue ersetzt ihn
   let statusTimer: ReturnType<typeof setTimeout> | null = null;
 
   /**

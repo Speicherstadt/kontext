@@ -50,7 +50,7 @@ export const createTaskReminder = ({
   notify: (memberIds: string[], notice: Notice) => Promise<void>;
   now?: () => Date;
 }) => {
-  // Sperre über die Takte hinweg: Ein Durchgang, der noch läuft, lässt den nächsten aus.
+  // let: Sperre über die Takte hinweg, ein Durchgang, der noch läuft, lässt den nächsten aus
   let running = false;
   return {
     /** Every reminder due; a tick still at work skips the next. */

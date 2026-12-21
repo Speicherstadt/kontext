@@ -63,7 +63,7 @@ export const configFrom = (
   read: () => Promise<{ apiKey: string; model: string } | null>,
   createFor: (apiKey: string) => CreateMessage = anthropicCreate,
 ) => {
-  // Lebt über die Fragen hinweg: ein Client je Schlüssel, neu erst, wenn der Schlüssel wechselt.
+  // let: ein Client je Schlüssel über die Fragen hinweg, neu erst, wenn der Schlüssel wechselt
   let client: { apiKey: string; create: CreateMessage } | null = null;
   return async (): Promise<AssistantConfig | null> => {
     const setting = await read();

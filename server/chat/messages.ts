@@ -129,8 +129,8 @@ const updateMessageRow = async (
 };
 
 export const createMessageStore = (db: Db, files: ChatFiles): MessageStore => {
-  // Die letzte vergebene Zeit, über alle Nachrichten des Servers hinweg: keine zwei teilen sich
-  // eine Millisekunde, so blättert „before“ sauber.
+  // let: die letzte vergebene Zeit, über alle Nachrichten des Servers hinweg: keine zwei teilen
+  // sich eine Millisekunde, so blättert „before“ sauber.
   let lastStamp = 0;
   const stamp = () => {
     lastStamp = Math.max(Date.now(), lastStamp + 1);
