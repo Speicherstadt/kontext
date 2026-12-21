@@ -57,6 +57,10 @@ describe("decodePunycode", () => {
     // Basic code points are ASCII (section 5).
     expect(decodePunycode("ü-kva")).toBeNull();
   });
+
+  it("fails on overflow (RFC 3492, section 6.4)", () => {
+    expect(decodePunycode(`${"9".repeat(400)}a`)).toBeNull();
+  });
 });
 
 describe("displayHost", () => {

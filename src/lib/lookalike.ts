@@ -64,6 +64,8 @@ const decodeLabel = (encoded: string): string | undefined => {
       const digit = digitOf(encoded[at++] ?? "");
       if (digit === BASE) return undefined;
       i += digit * weight;
+      // RFC 3492 §6.2 und §6.4: bei Überlauf scheitern; genau zählt eine Zahl bis MAX_SAFE_INTEGER.
+      if (i > Number.MAX_SAFE_INTEGER) return undefined;
       const threshold = k <= bias ? T_MIN : k >= bias + T_MAX ? T_MAX : k - bias;
       if (digit < threshold) break;
       weight *= BASE - threshold;

@@ -68,6 +68,11 @@ describe("unicodeDomain", () => {
     expect(unicodeDomain("xn--dn32g.de")).toBe("\u{10ffff}.de");
     expect(unicodeDomain("xn--en32g.de")).toBe("xn--en32g.de");
   });
+
+  it("leaves a label whose number overflows as it is (RFC 3492, section 6.4)", () => {
+    const domain = `xn--${"9".repeat(400)}a.de`;
+    expect(unicodeDomain(domain)).toBe(domain);
+  });
 });
 
 describe("lookalikeOf", () => {
