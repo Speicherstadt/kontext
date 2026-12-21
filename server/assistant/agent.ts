@@ -84,31 +84,17 @@ const runCall = async (
   };
 };
 
-/** Führt die Werkzeugaufrufe einer Antwort nacheinander aus; `done`: was schreibende taten. */
-const runCalls = async (calls: Anthropic.ToolUseBlock[], deps: AskDeps) => {
-  // Lokale Listen, je Aufruf ergänzt: die Ergebnisse gehen gesammelt an das Modell zurück.
-  const results: Anthropic.ToolResultBlockParam[] = [];
-  const done: string[] = [];
-  // Nacheinander: ein Entwurf kann brauchen, was eine Suche im selben Zug gefunden hat.
-  for (const call of calls) {
-    const outcome = await runCall(call, deps);
-    results.push(outcome.result);
-    if (outcome.done) done.push(outcome.done);
-  }
-  return { results, done };
-};
-
 /** Answers the last question of the conversation, using tools as often as the model asks. */
 export const askAssistant = async (deps: AskDeps, history: Turn[]): Promise<Answer> => {
   const { create, model, system, tools } = deps;
   const definitions = tools.map(toolDefinition);
-  // Eine Runde je Aufruf; MAX_ROUNDS begrenzt die Tiefe.
-  const ask = async (
-    round: number,
-    messages: Anthropic.MessageParam[],
-    done: string[],
-  ): Promise<Answer> => {
-    if (round >= MAX_ROUNDS) return { text: "", done, incomplete: true };
+  const messages: Anthropic.MessageParam[] = history.map(({ role, text }) => ({
+    role,
+    content: text,
+  }));
+  const done: string[] = [];
+  // let: Zähler der Runden bis MAX_ROUNDS; Verlauf und Erledigtes wachsen über die Runden hinweg
+  for (let round = 0; round < MAX_ROUNDS; round++) {
     const reply = await create({
       model,
       max_tokens: MAX_TOKENS,
@@ -127,14 +113,15 @@ export const askAssistant = async (deps: AskDeps, history: Turn[]): Promise<Answ
     if (reply.stop_reason !== "tool_use" || calls.length === 0) {
       return { text: textOf(reply), done, incomplete: reply.stop_reason !== "end_turn" };
     }
-    const ran = await runCalls(calls, deps);
-    const next: Anthropic.MessageParam[] = [
-      ...messages,
-      { role: "assistant", content: reply.content },
-      { role: "user", content: ran.results },
-    ];
-    return ask(round + 1, next, [...done, ...ran.done]);
-  };
-  const messages = history.map(({ role, text }) => ({ role, content: text }));
-  return ask(0, messages, []);
+    messages.push({ role: "assistant", content: reply.content });
+    const results: Anthropic.ToolResultBlockParam[] = [];
+    // One after the other: a draft may need what a lookup in the same turn found.
+    for (const call of calls) {
+      const outcome = await runCall(call, deps);
+      results.push(outcome.result);
+      if (outcome.done) done.push(outcome.done);
+    }
+    messages.push({ role: "user", content: results });
+  }
+  return { text: "", done, incomplete: true };
 };
