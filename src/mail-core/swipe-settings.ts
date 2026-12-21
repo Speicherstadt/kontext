@@ -16,7 +16,7 @@ const read = (): SwipeSettings => {
   }
 };
 
-// Zustand des Stores über alle Aufrufe: jede Zeile liest dasselbe Objekt, und eine Wahl bleibt
+// let: Zustand des Stores über alle Aufrufe; jede Zeile liest dasselbe Objekt, und eine Wahl bleibt
 // auch ohne Speicher.
 let current: SwipeSettings = typeof window === "undefined" ? DEFAULT_SWIPES : read();
 

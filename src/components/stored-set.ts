@@ -18,7 +18,8 @@ export const storedSet = (storageKey: string): StoredSet => {
       return [];
     }
   };
-  // Zustand des Stores über alle Aufrufe: jede Komponente liest dieselbe Menge, auch ohne Speicher.
+  // let: Zustand des Stores über alle Aufrufe; jede Komponente liest dieselbe Menge, auch ohne
+  // Speicher.
   let current: ReadonlySet<string> = new Set(read());
   const listeners = new Set<() => void>();
   const subscribe = (listener: () => void) => {

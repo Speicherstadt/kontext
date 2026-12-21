@@ -178,7 +178,7 @@ export const createJmapClient = ({
   const authHeaders: Record<string, string> = credentials
     ? { authorization: basicAuth(credentials) }
     : {};
-  // Zustand des Clients über alle Aufrufe: die Sitzung wird einmal geholt und dann gemerkt.
+  // let: Zustand des Clients über alle Aufrufe; die Sitzung wird einmal geholt und dann gemerkt.
   let session: Session | undefined;
 
   /** Fragt erneut, solange der Server beschäftigt ist, je nach der nächsten Pause in `delays`. */

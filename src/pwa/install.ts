@@ -11,8 +11,8 @@ type InstallPrompt = Event & {
 };
 
 /**
- * Zustand des Moduls: die Installation, ab dem Moment gehalten, in dem der Browser sie anbietet,
- * oft bevor die Einstellungen offen sind.
+ * let: Zustand des Moduls, die Installation, ab dem Moment gehalten, in dem der Browser sie
+ * anbietet, oft bevor die Einstellungen offen sind.
  */
 let offered: InstallPrompt | null = null;
 const listeners = new Set<() => void>();

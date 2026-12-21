@@ -19,7 +19,7 @@ const read = (): string[] | null => {
   }
 };
 
-// Zustand des Stores über alle Aufrufe: einmal gelesen und hier gehalten, damit jeder Leser
+// let: Zustand des Stores über alle Aufrufe, einmal gelesen und hier gehalten, damit jeder Leser
 // dieselbe Liste sieht und eine Wahl ohne Speicher bis zum Neuladen bleibt.
 let current: string[] | null = typeof window === "undefined" ? null : read();
 

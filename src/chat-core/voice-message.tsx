@@ -15,7 +15,7 @@ const BARS = 36;
 const SPEEDS = [1, 1.5, 2];
 
 /**
- * Zustand des Moduls über alle Sprachnachrichten: die gerade spielende, damit eine neue sie
+ * let: Zustand des Moduls über alle Sprachnachrichten: die gerade spielende, damit eine neue sie
  * anhält und eine Aufnahme sie stoppen kann.
  */
 let playing: HTMLAudioElement | null = null;
@@ -83,7 +83,7 @@ const useFollowPosition = (
 ) =>
   useEffect(() => {
     if (paused) return;
-    // Lebt über die Bilder hinweg: jedes fordert das nächste an, das Aufräumen bricht das
+    // let: lebt über die Bilder hinweg; jedes fordert das nächste an, das Aufräumen bricht das
     // letzte ab.
     let frame = 0;
     const follow = () => {
