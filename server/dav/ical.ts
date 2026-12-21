@@ -66,6 +66,17 @@ const berlinParts = (date: Date) => {
   return { day, time };
 };
 
+/**
+ * Tag und Uhrzeit eines Zeitpunkts in Berlin; null, wenn der Tag dort kein "YYYY-MM-DD" ist. Er
+ * kann aus den vierstelligen Jahren fallen (31.12.9999, 23:59 UTC; Jahre vor 1000 schreibt Intl
+ * kürzer), und ein Zeitpunkt außerhalb dessen, was ein Date fasst, hat keinen.
+ */
+const berlinDay = (at: Date): { day: string; time: string } | null => {
+  if (Number.isNaN(at.getTime())) return null;
+  const local = berlinParts(at);
+  return isCalendarDay(local.day) ? local : null;
+};
+
 const ianaZone = (name: string): string | null => {
   try {
     return new Intl.DateTimeFormat("en-US", { timeZone: name }).resolvedOptions().timeZone;
@@ -106,10 +117,9 @@ export const readDate = (prop: Prop): { day: string; time: string | null; at: Da
   const at = z
     ? new Date(Date.UTC(+y!, +mo! - 1, +d!, +h, +mi!))
     : zonedInstant(day, `${h}:${mi}`, knownZone(prop.params.TZID));
-  // In Berlin kann der Tag ein anderer sein und aus den vierstelligen Jahren fallen (31.12.9999,
-  // 23:59 UTC; Jahre vor 1000 schreibt Intl kürzer): Dann ist er kein Tag "YYYY-MM-DD".
-  const local = berlinParts(at);
-  return isCalendarDay(local.day) ? { ...local, at } : null;
+  // In Berlin kann der Tag ein anderer sein als im Wert.
+  const local = berlinDay(at);
+  return local && { ...local, at };
 };
 
 const RRULES: Record<Repeat, string> = {
@@ -272,8 +282,15 @@ const duration = (value: string): number | null => {
   return sign === "-" ? -ms : ms;
 };
 
+/**
+ * Wann eine Erinnerung fällig ist: ein Zeitpunkt (VALUE=DATE-TIME) oder eine Dauer vor oder nach
+ * der Fälligkeit (RFC 5545 §3.8.6.3). Keine, wenn ihr Zeitpunkt in Berlin kein Tag "YYYY-MM-DD"
+ * ist: Für beide Formen gilt dieselbe Grenze.
+ */
 const triggerAt = (trigger: Prop, due: Date | null): Date | null => {
   if (trigger.params.VALUE === "DATE-TIME") return readDate(trigger)?.at ?? null;
   const offset = duration(trigger.value);
-  return offset === null || !due ? null : new Date(due.getTime() + offset);
+  if (offset === null || !due) return null;
+  const at = new Date(due.getTime() + offset);
+  return berlinDay(at) ? at : null;
 };
