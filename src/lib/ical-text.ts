@@ -26,21 +26,19 @@ export const paramValue = (value: string) => {
  */
 export const fold = (line: string): string => {
   const encoder = new TextEncoder();
-  const size = encoder.encode(line).length;
-  if (size <= 75) return line;
-  // Jeder Teil außer dem letzten hat mindestens 71 Oktette (ein Zeichen hat höchstens 4).
-  const most = Math.ceil(size / 71) + 1;
-  return Array.from({ length: most }, (_, part) => (part ? 74 : 75)).reduce(
-    (folded, limit, part) => {
-      if (folded.start >= line.length) return folded;
-      // Höchstens `limit` Einheiten passen in `limit` Oktette.
-      const piece = line.slice(folded.start, folded.start + limit);
-      const end = folded.start + encoder.encodeInto(piece, new Uint8Array(limit)).read;
-      const text = line.slice(folded.start, end);
-      return { text: part ? `${folded.text}\r\n ${text}` : text, start: end };
-    },
-    { text: "", start: 0 },
-  ).text;
+  if (encoder.encode(line).length <= 75) return line;
+  const parts: string[] = [];
+  // let: Cursor über die Zeile, je Teil um die Einheiten weiter, die `encodeInto` las
+  let start = 0;
+  while (start < line.length) {
+    const limit = parts.length ? 74 : 75;
+    // Höchstens `limit` Einheiten passen in `limit` Oktette.
+    const end =
+      start + encoder.encodeInto(line.slice(start, start + limit), new Uint8Array(limit)).read;
+    parts.push(line.slice(start, end));
+    start = end;
+  }
+  return parts.join("\r\n ");
 };
 
 /** "20261120T090000Z": an instant as a UTC DATE-TIME (§3.3.5, form #2). */
