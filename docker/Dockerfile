@@ -1,5 +1,5 @@
 # Kontext: the app and its server (sign-in, JMAP to Stalwart) in one image, run by Bun.
-FROM docker.io/oven/bun:1.4 AS build
+FROM docker.io/oven/bun:1.5 AS build
 WORKDIR /app
 COPY package.json bun.lock ./
 COPY project.inlang ./project.inlang
@@ -44,7 +44,7 @@ RUN mkdir -p m4 && autopoint && libtoolize --force --copy && aclocal -I m4 && au
 # and Renovate raises it (group "Wolfi").
 FROM cgr.dev/chainguard/wolfi-base:latest@sha256:08fde33c72c0d405d41a7176291e445d12572ce9adc8fe494aa0be6e92f826a5
 # The same Bun as in the build stage (glibc build); Renovate raises oven/bun at both places.
-COPY --from=docker.io/oven/bun:1.4-slim /usr/local/bin/bun /usr/local/bin/bun
+COPY --from=docker.io/oven/bun:1.5-slim /usr/local/bin/bun /usr/local/bin/bun
 COPY --from=readpst /usr/local/bin/readpst /usr/local/bin/readpst
 # What readpst and Bun load: libgsf (with glib and libxml2), zlib, libstdc++ for readpst's C++
 # part, libgcc, and glibc-iconv: libpst turns Outlook's UTF-16 and Windows code pages into UTF-8
