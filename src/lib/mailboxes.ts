@@ -72,15 +72,17 @@ export const flattenTree = (nodes: FolderNode[]): FolderNode[] =>
 export const mailboxAncestry = (mailbox: Mailbox, mailboxes: Mailbox[]): Mailbox[] => {
   const parentOf = ({ parentId }: Mailbox) =>
     parentId ? mailboxes.find((candidate) => candidate.id === parentId) : undefined;
-  // Ein Schritt je Ordner reicht für jede Kette; laufen die parentId im Kreis, endet sie am
-  // ersten Ordner, der schon darin steht.
-  return mailboxes.reduce(
-    ({ chain, next }) =>
-      !next || chain.some(({ id }) => id === next.id)
-        ? { chain, next: undefined }
-        : { chain: [next, ...chain], next: parentOf(next) },
-    { chain: [mailbox], next: parentOf(mailbox) },
-  ).chain;
+  const chain: Mailbox[] = [];
+  const seen = new Set<string>();
+  // let: Cursor die parentId hinauf; laufen sie im Kreis, endet die Schleife am ersten Ordner, der
+  // schon in der Kette steht.
+  let current: Mailbox | undefined = mailbox;
+  while (current && !seen.has(current.id)) {
+    seen.add(current.id);
+    chain.unshift(current);
+    current = parentOf(current);
+  }
+  return chain;
 };
 
 /** Full path like "Kunden / Hoffmann", for menus where the tree is not visible. */

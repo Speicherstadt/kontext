@@ -97,11 +97,13 @@ const byCategories = (a: SortItem, b: SortItem) => {
     return keyword === undefined ? 0 : flag(item.email, keyword);
   };
   const length = Math.max(a.categories.length, b.categories.length);
-  return (
-    Array.from({ length }, (_, index) => has(b, index) - has(a, index)).find(
-      (difference) => difference !== 0,
-    ) ?? 0
-  );
+  // let: Cursor über die Kategorien; die Schleife endet an der ersten, die entscheidet, und legt
+  // in diesem Vergleich, den das Sortieren oft aufruft, kein Array an.
+  for (let index = 0; index < length; index++) {
+    const difference = has(b, index) - has(a, index);
+    if (difference) return difference;
+  }
+  return 0;
 };
 
 const PRIMARY: Record<MailSort, (a: SortItem, b: SortItem) => number> = {

@@ -81,13 +81,16 @@ const quoteStart = (body: HTMLElement): Element | null => {
   return null;
 };
 
-/**
- * Nach oben, solange das Element das erste unter seinen Geschwistern ist, höchstens bis unter den
- * body: das nächste Element (es selbst eingeschlossen), das ein Kind des body ist oder ein
- * Geschwister davor hat. `:first-child` zählt wie previousElementSibling nur Elemente. Ein
- * anderes body-Element gibt es nicht: der HTML-Parser legt ein zweites <body> mit dem ersten zusammen.
- */
-const OUTERMOST = "body > *, :not(:first-child)";
+/** Das äußerste Element unter dem body, das mit `found` beginnt (es selbst eingeschlossen). */
+const outermostBelow = (found: Element, body: HTMLElement): Element => {
+  // let: Cursor nach oben, solange das Element das erste unter seinen Geschwistern ist; die
+  // Schleife liest klarer als ein Selektor für `closest`.
+  let start = found;
+  while (start.parentElement && start.parentElement !== body && !start.previousElementSibling) {
+    start = start.parentElement;
+  }
+  return start;
+};
 
 /**
  * The reply and the quote below it, split. No split when nothing is quoted or the mail is nothing
@@ -99,7 +102,7 @@ export const splitQuote = (html: string): { main: string; quote: string | null }
   const found = quoteStart(doc.body);
   if (!found) return { main: html, quote: null };
   // From the quote's outermost element below the body, and with the attribution line.
-  const outermost = found.closest(OUTERMOST) ?? found;
+  const outermost = outermostBelow(found, doc.body);
   const before = outermost.previousElementSibling;
   const attributed = before && ATTRIBUTION.test(before.textContent ?? "") ? before : outermost;
   const start =
