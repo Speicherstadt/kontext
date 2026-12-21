@@ -19,6 +19,17 @@ describe("queryPages", () => {
     expect(pages.map((page) => page.ids)).toEqual([[0, 1, 2], [3, 4, 5], [6]]);
   });
 
+  it("stops at a last page that is one id short", async () => {
+    // Genau an der Grenze: 5 Ids, Seiten zu 3; die zweite Seite hat 2 < 3, also nichts mehr fragen.
+    const { asked, readPage } = server(5);
+    const pages = await queryPages(3, readPage);
+    expect(asked).toEqual([0, 3]);
+    expect(pages.map((page) => page.ids)).toEqual([
+      [0, 1, 2],
+      [3, 4],
+    ]);
+  });
+
   it("asks once more after a last full page and gets an empty one", async () => {
     const { asked, readPage } = server(6);
     const pages = await queryPages(3, readPage);
