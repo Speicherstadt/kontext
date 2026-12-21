@@ -16,6 +16,7 @@ const keyOf = (mac: string, password: string) =>
   createHash("sha256").update(`${mac}:${password}`).digest("hex");
 
 export const createHandedOut = (store: HandedOutStore) => {
+  // let: lebt über alle Abrufe; die Liste wird beim ersten gelesen und dann hier weitergeführt.
   let known: Promise<Set<string>> | null = null;
   /** True the first time this phone asks with this password, false after. */
   return async (mac: string, password: string): Promise<boolean> => {

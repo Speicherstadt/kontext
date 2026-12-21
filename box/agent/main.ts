@@ -59,9 +59,13 @@ const saveCredentials = async (credentials: Credentials) => {
   await writeFile(credentialsFile, JSON.stringify(credentials), { mode: 0o600 });
 };
 
+// let: Zustand des Prozesses; aus der Datei gelesen oder später über /pair gesetzt.
 let credentials = await loadCredentials();
+// let: Zustand des Prozesses; den Stand der Box gibt es erst, wenn sie gekoppelt und gestartet ist.
 let state: (() => BoxState) | null = null;
+// let: Zustand des Prozesses; die Tischtelefone fragen die Einstellungen ab, sobald die Box läuft.
 let currentConfig: (() => BoxConfig | null) | null = null;
+// let: Zustand des Prozesses; der Fehler des letzten Kopplungsversuchs für die Statusseite.
 let pairingError: string | undefined;
 
 const start = async (paired: Credentials) => {

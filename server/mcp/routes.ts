@@ -101,8 +101,9 @@ export const createToolContext = ({
   fetch: base = fetch,
 }: ToolContextDeps): ToolContext => {
   const client = clientWith(stalwartUrl, token, base);
-  // The mailboxes and rights as the web app sees them (account-rights.ts): Stalwart's session
-  // lists every account that shared anything, a calendar say, as writable.
+  // let: lebt über die Aufrufe dieses Kontexts; die Sitzung wird einmal gelesen und dann gemerkt.
+  // Die Postfächer und Rechte, wie die Web-App sie sieht (account-rights.ts): Die Sitzung von
+  // Stalwart führt jedes Konto, das irgendetwas geteilt hat, etwa einen Kalender, als schreibbar.
   let rights: Promise<SessionAccount[]> | null = null;
   const sessionAccounts = (): Promise<SessionAccount[]> => {
     rights ??= client
