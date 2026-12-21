@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { cpuTime } from "@/lib/cpu-time";
 import { pastedTextHtml } from "@/mail-core/pasted-text";
 
 describe("pastedTextHtml", () => {
@@ -109,5 +110,66 @@ describe("pastedTextHtml", () => {
 
   it("keeps a line right under an indented second paragraph in the item", () => {
     expect(pastedTextHtml("- a\n\n  b\nc")).toBe("<ul><li><p>a<br>b<br>c</p></li></ul>");
+  });
+
+  it("reads a heading up to the #s it closes with; a line of #s and spaces alone is text", () => {
+    // CommonMark 0.31, 4.2 ATX headings: "## foo ##" ist die Überschrift "foo".
+    expect(pastedTextHtml("## Stand ##\n#   a # b  # \n### #\n#  ")).toBe(
+      "<p><strong>Stand</strong></p><p><strong>a # b</strong></p><p>### #<br>#</p>",
+    );
+  });
+
+  it("takes a line separator (U+2028) as a character of its line", () => {
+    // CommonMark 0.31, 2.1 Characters and lines: Eine Zeile endet nur an LF oder CR.
+    expect(pastedTextHtml("# a\u2028b\n- c\u2028d")).toBe(
+      "<p><strong>a\u2028b</strong></p><ul><li><p>c\u2028d</p></li></ul>",
+    );
+  });
+
+  it("links the innermost brackets, and a target with one pair of parentheses", () => {
+    // CommonMark 0.31, 6.3 Links: Der Linktext enthält keine einzelne eckige Klammer, das Ziel
+    // runde nur als Paar ("[link](foo(and(bar))" ist dort kein Link).
+    expect(pastedTextHtml("Feld [0 und [Haben](https://haben.app/x)\nmehr")).toBe(
+      '<p>Feld [0 und <a href="https://haben.app/x">Haben</a><br>mehr</p>',
+    );
+    expect(pastedTextHtml("[Merkur](https://de.wikipedia.org/wiki/Merkur_(Planet)#Aufbau)\n")).toBe(
+      '<p><a href="https://de.wikipedia.org/wiki/Merkur_(Planet)#Aufbau">Merkur</a></p>',
+    );
+    expect(pastedTextHtml("[a](https://x.test/(b)\nmehr")).toBe(
+      "<p>[a](https://x.test/(b)<br>mehr</p>",
+    );
+  });
+
+  // Geprüft wird ein Verhältnis, nicht die Dauer: Eine Zeile dieser Art kostet etwa so viel
+  // CPU-Zeit wie eine gleich lange Zeile Text (gemessen das Ein- bis Fünffache); die Grenze ist
+  // das Zwanzigfache.
+  it.each([
+    ["a heading with spaces before its last word", `# a${" ".repeat(2000)}x`],
+    ["a heading of spaces and a line separator", `#${" ".repeat(300)}\u2028`],
+    ["a list item of spaces and a line separator", `-${" ".repeat(2000)}\u2028`],
+    ["opening brackets", "[".repeat(2000)],
+    ["links without the end of their target", "[x](http://a".repeat(500)],
+    ["links with an open parenthesis in their target", "[x](http://a(b".repeat(500)],
+  ])(
+    "reads a line of %s in about the time of a line of text as long",
+    (_, line) => {
+      const text = (one: string) => `${one}\n`.repeat(100);
+      const [odd, plain] = [text(line), text("a".repeat(line.length))];
+      const cost = cpuTime(() => pastedTextHtml(odd)) / cpuTime(() => pastedTextHtml(plain));
+      expect(cost).toBeLessThan(20);
+    },
+    30_000,
+  );
+
+  it("nests lists 32 levels deep and keeps deeper items on the last level", () => {
+    const deep = (levels: number) =>
+      Array.from({ length: levels }, (_, level) => `${"  ".repeat(level)}- ${level}`).join("\n");
+    const opened = (html: string) => html.match(/<ul>/g)?.length;
+    expect(opened(pastedTextHtml(deep(32)))).toBe(32);
+    expect(opened(pastedTextHtml(deep(40)))).toBe(32);
+    expect(pastedTextHtml(deep(40))).toContain("<li><p>31</p></li><li><p>32</p></li>");
+    expect(pastedTextHtml(`${deep(2000)}\n- wieder außen`)).toMatch(
+      /<\/ul><\/li><li><p>wieder außen<\/p><\/li><\/ul>$/,
+    );
   });
 });
