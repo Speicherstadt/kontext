@@ -171,7 +171,8 @@ export const createRunner = ({ jobs, importer, workDir, extract = extractPst }: 
     }
   };
 
-  // One move at a time, so a small server is not overrun.
+  // let: Die Warteschlange lebt über die Aufrufe hinweg: ein Umzug nach dem anderen, damit ein
+  // kleiner Server nicht überrannt wird.
   let queue = Promise.resolve();
   const enqueue = (id: string) => {
     queue = queue.then(() => run(id)).catch(() => undefined);

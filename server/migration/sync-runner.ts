@@ -129,7 +129,8 @@ export const createSyncRunner = ({
     }
   };
 
-  // One run at a time, so a small server and the provider's limits are not overrun.
+  // let: Die Warteschlange lebt über die Aufrufe hinweg: ein Lauf nach dem anderen, damit ein
+  // kleiner Server und die Grenzen des Anbieters nicht überrannt werden.
   let queue = Promise.resolve();
   const pending = new Map<string, Promise<void>>();
   const enqueue = (id: string) => {

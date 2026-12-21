@@ -45,8 +45,8 @@ const readLimited = async (response: Response): Promise<string | null> => {
   const reader = response.body?.getReader();
   if (!reader) return "";
   const chunks: Uint8Array[] = [];
-  // Der Stand über den Strom hinweg: wie viel schon gelesen ist. Eine Schleife mit Zähler statt
-  // eines Aufrufs je Stück, weil ein fremder Server die Zahl der Stücke vorgibt und jeder
+  // let: Der Stand über den Strom hinweg: wie viel schon gelesen ist. Eine Schleife mit Zähler
+  // statt eines Aufrufs je Stück, weil ein fremder Server die Zahl der Stücke vorgibt und jeder
   // wartende Aufruf bis zum Ende des Körpers im Speicher bliebe.
   let size = 0;
   for (;;) {
