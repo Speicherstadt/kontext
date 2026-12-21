@@ -15,9 +15,47 @@ describe("decodePunycode", () => {
     );
   });
 
+  it("decodes the other scripts of RFC 3492, section 7.1", () => {
+    // (A) Arabic (Egyptian)
+    expect(decodePunycode("egbpdaj6bu4bxfgehfvwxn")).toBe("ليهمابتكلموشعربي؟");
+    // (C) Chinese (traditional)
+    expect(decodePunycode("ihqwctvzc91f659drss3x8bo0yb")).toBe("他們爲什麽不說中文");
+    // (E) Hebrew
+    expect(decodePunycode("4dbcagdahymbxekheh6e0a7fei0b")).toBe("למההםפשוטלאמדבריםעברית");
+  });
+
+  it("puts each character where it belongs among the basic ones (RFC 3492, 7.1 L to S)", () => {
+    expect(decodePunycode("3B-ww4c5e180e575a65lsy2b")).toBe("3年B組金八先生");
+    expect(decodePunycode("-with-SUPER-MONKEYS-pc58ag80a8qai00g7n9n")).toBe(
+      "安室奈美恵-with-SUPER-MONKEYS",
+    );
+    expect(decodePunycode("Hello-Another-Way--fc4qua05auwb3674vfr0b")).toBe(
+      "Hello-Another-Way-それぞれの場所",
+    );
+    expect(decodePunycode("2-u9tlzr9756bt3uc0v")).toBe("ひとつ屋根の下2");
+    expect(decodePunycode("MajiKoi5-783gue6qz075azm5e")).toBe("MajiでKoiする5秒前");
+    expect(decodePunycode("de-jg4avhby1noc0d")).toBe("パフィーdeルンバ");
+    expect(decodePunycode("d9juau41awczczp")).toBe("そのスピードで");
+    // (S) only basic code points: the last "-" is the delimiter
+    expect(decodePunycode("-> $1.00 <--")).toBe("-> $1.00 <-");
+  });
+
+  it("takes a label of basic code points only, or of none", () => {
+    expect(decodePunycode("abc-")).toBe("abc");
+    expect(decodePunycode("")).toBe("");
+  });
+
   it("returns null for what is no Punycode", () => {
     expect(decodePunycode("ab!c")).toBeNull();
     expect(decodePunycode("99999999999")).toBeNull();
+    // A number that ends with the label (RFC 3492, 6.2: "if no more input, fail").
+    expect(decodePunycode("mller-kv")).toBeNull();
+    // By hand (section 6.2, 6.3): "dn32g" is the delta 0x10ff7f, the last code point; "en32g"
+    // is one more.
+    expect(decodePunycode("dn32g")).toBe("\u{10ffff}");
+    expect(decodePunycode("en32g")).toBeNull();
+    // Basic code points are ASCII (section 5).
+    expect(decodePunycode("ü-kva")).toBeNull();
   });
 });
 
