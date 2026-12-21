@@ -103,7 +103,10 @@ export const readDate = (prop: Prop): { day: string; time: string | null; at: Da
   const at = z
     ? new Date(Date.UTC(+y!, +mo! - 1, +d!, +h, +mi!))
     : zonedInstant(day, `${h}:${mi}`, knownZone(prop.params.TZID));
-  return { ...berlinParts(at), at };
+  // In Berlin kann der Tag ein anderer sein und aus den vierstelligen Jahren fallen (31.12.9999,
+  // 23:59 UTC; Jahre vor 1000 schreibt Intl kürzer): Dann ist er kein Tag "YYYY-MM-DD".
+  const local = berlinParts(at);
+  return isCalendarDay(local.day) ? { ...local, at } : null;
 };
 
 const RRULES: Record<Repeat, string> = {
