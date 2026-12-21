@@ -86,12 +86,20 @@ const decoderFor = (codepage: number): TextDecoder => {
 
 const utf16 = new TextDecoder("utf-16le");
 
+/** Bis zum letzten Zeichen, das kein Nullbyte ist: ein Durchgang vom Ende her. */
+const BEFORE_ZEROS = /^.*[^\0]/s;
+
 /** A string without the zero bytes it ends with; 8-bit strings in the stream's code page. */
 const text = (data: Uint8Array, type: number, ansi: TextDecoder) =>
-  (type === PT_UNICODE ? utf16 : ansi).decode(data).replace(/\0+$/, "");
+  BEFORE_ZEROS.exec((type === PT_UNICODE ? utf16 : ansi).decode(data))?.[0] ?? "";
 
-type Property = { id: number; type: number; values: (Uint8Array | number)[] };
-type Values = { values: (Uint8Array | number)[]; next: number };
+/**
+ * Eine Eigenschaft mit ihrem ersten Wert (ohne einen: undefined). Kein Anhang liest mehr als den
+ * ersten; die übrigen werden nur überschlagen, damit feststeht, wo die nächste Eigenschaft beginnt.
+ */
+type Property = { id: number; type: number; value: Uint8Array | number | undefined };
+/** Der erste Wert einer Eigenschaft und wo ihre Werte enden. */
+type FirstValue = { value: Uint8Array | number | undefined; next: number };
 
 /** Wirft, wenn `count` Stücke von mindestens `size` Bytes ab `at` nicht mehr hineinpassen. */
 const fits = (source: Source, at: number, count: number, size: number) =>
@@ -106,29 +114,21 @@ const afterName = (source: Source, at: number) =>
     ? endOf(source, at + 20, 4)
     : endOf(source, at + 24, padded(u32(source, at + 20)));
 
-const fixedValues = (source: Source, at: number, times: number, type: number): Values => {
-  if (times === 0) return { values: [], next: at };
+const fixedValues = (source: Source, at: number, times: number, type: number): FirstValue => {
+  if (times === 0) return { value: undefined, next: at };
   const size = FIXED_SIZE[type];
   if (size === undefined) throw new RangeError(`unknown MAPI type ${type}`);
   const next = fits(source, at, times, padded(size));
-  const values = Array.from({ length: times }, (_, n) => {
-    const from = at + n * padded(size);
-    return size === 4 ? u32(source, from) : slice(source, from, size);
-  });
-  return { values, next };
+  return { value: size === 4 ? u32(source, at) : slice(source, at, size), next };
 };
 
 /** Jeder Wert mit seiner Größe davor, auf vier Bytes aufgefüllt. */
-const variableValues = (source: Source, at: number, times: number): Values => {
-  const values: Uint8Array[] = [];
+const variableValues = (source: Source, at: number, times: number): FirstValue => {
   // let: wo der nächste Wert beginnt, sagt erst die Größe des vorigen.
   let next = at;
-  while (values.length < times) {
-    const size = u32(source, next);
-    values.push(slice(source, next + 4, size));
-    next = endOf(source, next + 4, padded(size));
-  }
-  return { values, next };
+  // let: zählt die Werte; wirft, sobald einer hinter dem Ende der Bytes läge.
+  for (let n = 0; n < times; n++) next = endOf(source, next + 4, padded(u32(source, next)));
+  return { value: times === 0 ? undefined : slice(source, at + 4, u32(source, at)), next };
 };
 
 const propertyAt = (source: Source, at: number): { property: Property; next: number } => {
@@ -139,25 +139,10 @@ const propertyAt = (source: Source, at: number): { property: Property; next: num
   const multi = (fullType & MULTI) !== 0 || VARIABLE.has(type);
   const times = multi ? u32(source, start) : 1;
   const first = multi ? start + 4 : start;
-  const { values, next } = VARIABLE.has(type)
+  const { value, next } = VARIABLE.has(type)
     ? variableValues(source, first, times)
     : fixedValues(source, first, times, type);
-  return { property: { id, type, values }, next };
-};
-
-/** The MAPI properties of an attribute ([MS-OXTNEF] 2.1.3.4). */
-const mapiProperties = (data: Uint8Array): Property[] => {
-  const source = sourceOf(data);
-  const count = u32(source, 0);
-  const properties: Property[] = [];
-  // let: wo die nächste Eigenschaft beginnt, steht erst fest, wenn die vorige gelesen ist.
-  let at = 4;
-  while (properties.length < count) {
-    const { property, next } = propertyAt(source, at);
-    properties.push(property);
-    at = next;
-  }
-  return properties;
+  return { property: { id, type, value }, next };
 };
 
 type Found = {
@@ -180,8 +165,7 @@ const fileOf = (attachment: Found): TnefFile | null =>
 export const isTnef = (type: string, name: string | null): boolean =>
   /^application\/(vnd\.)?ms-tnef$/i.test(type) || /^winmail\.dat$/i.test(name ?? "");
 
-const withProperty = (found: Found, { id, type, values }: Property, ansi: TextDecoder): Found => {
-  const [value] = values;
+const withProperty = (found: Found, { id, type, value }: Property, ansi: TextDecoder): Found => {
   if (id === PR_ATTACH_LONG_FILENAME && value instanceof Uint8Array) {
     return { ...found, longName: text(value, type, ansi) };
   }
@@ -195,6 +179,24 @@ const withProperty = (found: Found, { id, type, values }: Property, ansi: TextDe
   return found;
 };
 
+/**
+ * Der Anhang nach den MAPI-Eigenschaften eines Attributs ([MS-OXTNEF] 2.1.3.4). Jede wird gelesen
+ * und gleich ausgewertet; gesammelt wird keine.
+ */
+const withProperties = (found: Found, data: Uint8Array, ansi: TextDecoder): Found => {
+  const source = sourceOf(data);
+  const count = u32(source, 0);
+  // let: der Anhang nach den Eigenschaften bis hier und wo die nächste beginnt; das steht erst
+  // fest, wenn die vorige gelesen ist.
+  let state = { found, at: 4 };
+  // let: zählt die Eigenschaften; propertyAt wirft, sobald eine hinter dem Ende der Bytes läge.
+  for (let n = 0; n < count; n++) {
+    const { property, next } = propertyAt(source, state.at);
+    state = { found: withProperty(state.found, property, ansi), at: next };
+  }
+  return state.found;
+};
+
 /** Der Anhang nach einem weiteren seiner Attribute. */
 const withAttribute = (
   found: Found,
@@ -204,8 +206,7 @@ const withAttribute = (
 ): Found => {
   if (attribute === ATT_ATTACH_TITLE) return { ...found, title: text(data, PT_STRING8, ansi) };
   if (attribute === ATT_ATTACH_DATA) return { ...found, data };
-  if (attribute !== ATT_ATTACHMENT) return found;
-  return mapiProperties(data).reduce((next, property) => withProperty(next, property, ansi), found);
+  return attribute === ATT_ATTACHMENT ? withProperties(found, data, ansi) : found;
 };
 
 /** Die Signatur und der Legacy-Schlüssel vor dem ersten Attribut. */
