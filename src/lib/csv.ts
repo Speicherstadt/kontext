@@ -45,108 +45,66 @@ export const detectSeparator = (text: string): string => {
 const escaped = (char: string) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`;
 
 /**
- * Trennzeichen und Zeilenumbrüche als eigene Stücke von `split`. Das Trennzeichen geht dem
- * Zeilenumbruch vor; eines aus mehr oder weniger als einem Zeichen trennt nie.
+ * Wo der Cursor außerhalb von Anführungszeichen hält: an Anführungszeichen, Zeilenumbrüchen und am
+ * Trennzeichen. Eines aus mehr oder weniger als einem Zeichen trennt nie.
  */
-const breaks = (separator: string) =>
-  new RegExp(
-    `(${[...(separator.length === 1 ? [escaped(separator)] : []), "\\r\\n?", "\\n"].join("|")})`,
-  );
-
-/**
- * Stand beim Lesen: die Stücke des Felds, die Felder der Zeile und die Zeilen. Alle drei wachsen
- * per push; ein neues Array je Stück wäre bei großen Dateien quadratisch. Ein neuer Stand entsteht
- * nur an Trennzeichen und Zeilenumbrüchen.
- */
-type Cursor = { readonly field: string[]; readonly row: string[]; readonly rows: string[][] };
-
-/** Hängt ein Stück an das Feld. */
-const append = (cursor: Cursor, piece: string): Cursor => {
-  if (piece) cursor.field.push(piece);
-  return cursor;
-};
-
-/** Schließt das Feld ab; nach einem Zeilenumbruch auch die Zeile, außer sie ist leer. */
-const endField = (cursor: Cursor, newRow: boolean): Cursor => {
-  // Eine leere Zeile fügt nichts hinzu und braucht keinen neuen Stand.
-  if (newRow && cursor.row.length === 0 && cursor.field.length === 0) return cursor;
-  cursor.row.push(cursor.field.join(""));
-  if (!newRow) return { ...cursor, field: [] };
-  if (cursor.row.some((value) => value.trim())) cursor.rows.push(cursor.row);
-  return { ...cursor, field: [], row: [] };
-};
-
-/**
- * Ein Stück außerhalb von Anführungszeichen: Text, Trennzeichen und Zeilenumbrüche. Ein Stück nur
- * aus dem Trennzeichen (`"a","b"`) kommt ohne `split` aus; das macht Exporte aus Outlook und Google
- * deutlich schneller.
- */
-const readOutside = (cursor: Cursor, part: string, separator: RegExp, sep: string): Cursor =>
-  sep.length === 1 && part === sep
-    ? endField(cursor, false)
-    : part
-        .split(separator)
-        .reduce(
-          (next, token, index) =>
-            index % 2 === 0 ? append(next, token) : endField(next, token !== sep),
-          cursor,
-        );
-
-/**
- * Zeichen je Block. Gelesen wird in Blöcken, weil `split` ein Stück je Anführungszeichen,
- * Trennzeichen und Zeilenumbruch gibt und V8 den Prozess beendet, sobald ein Array mehr als 2^27
- * Einträge bräuchte: So hängt kein Array von der Größe der Datei ab.
- */
-const BLOCK = 1 << 16;
-
-/** Wo Block `n` beginnt: nie zwischen `\r` und `\n`, die zusammen ein Zeilenumbruch sind. */
-const blockStart = (text: string, n: number): number => {
-  const at = Math.min(n * BLOCK, text.length);
-  return text[at - 1] === "\r" && text[at] === "\n" ? at + 1 : at;
-};
-
-/** Stand zwischen den Blöcken: der Stand beim Lesen und die Zahl der Anführungszeichen davor. */
-type Reader = { readonly cursor: Cursor; readonly quotes: number };
-
-/**
- * Liest den Block von `from` bis vor `to`. Die Stücke zwischen den Anführungszeichen stehen
- * abwechselnd außerhalb und innerhalb; wo das erste steht, sagt die Zahl der Anführungszeichen
- * davor. Das erste und das letzte Stück können an der Grenze geteilt sein: Beide Teile hängen an
- * dasselbe Feld, und das letzte ist leer, wenn der Block mit einem Anführungszeichen endet.
- */
-const readBlock = (
-  reader: Reader,
-  text: string,
-  from: number,
-  to: number,
-  separator: RegExp,
-  sep: string,
-): Reader => {
-  const parts = text.slice(from, to).split('"');
-  const afterQuote = text[from - 1] === '"';
-  const cursor = parts.reduce((next, part, index) => {
-    if ((reader.quotes + index) % 2 === 1) return append(next, part);
-    // Ein leeres Stück außerhalb zwischen zwei Anführungszeichen war `""` innerhalb.
-    const betweenQuotes = (index > 0 || afterQuote) && index < parts.length - 1;
-    return part === "" && betweenQuotes
-      ? append(next, '"')
-      : readOutside(next, part, separator, sep);
-  }, reader.cursor);
-  return { cursor, quotes: reader.quotes + parts.length - 1 };
-};
+const stops = (separator: string) =>
+  new RegExp(`["\\r\\n${separator.length === 1 ? escaped(separator) : ""}]`, "g");
 
 /**
  * Die Zeilen der Datei; ein Feld in Anführungszeichen darf Trennzeichen, `""` und Zeilenumbrüche
  * enthalten (RFC 4180). Ein Anführungszeichen mitten im Feld öffnet ebenfalls, eines ohne
- * Gegenstück liest bis zum Ende.
+ * Gegenstück liest bis zum Ende. Der Text zwischen zwei Halten kommt am Stück ins Feld: Zeichen für
+ * Zeichen wäre bei großen Dateien deutlich langsamer.
  */
 export const parseCsv = (text: string, separator = detectSeparator(text)): string[][] => {
-  const split = breaks(separator);
-  const start: Reader = { cursor: { field: [], row: [], rows: [] }, quotes: 0 };
-  const end = Array.from({ length: Math.ceil(text.length / BLOCK) }, (_, n) => n).reduce(
-    (reader, n) =>
-      readBlock(reader, text, blockStart(text, n), blockStart(text, n + 1), split, separator),
-    start,
-  );
-  return endField(end.cursor, true).rows;
+  const stop = stops(separator);
+  const rows: string[][] = [];
+  // let: die Felder der Zeile, die der Cursor gerade liest
+  let row: string[] = [];
+  // let: das Feld bis zum Cursor
+  let field = "";
+  // let: ob der Cursor in Anführungszeichen steht
+  let quoted = false;
+  // let: Cursor über den Text, er springt von Halt zu Halt
+  let at = 0;
+  const endField = () => {
+    row.push(field);
+    field = "";
+  };
+  const endRow = () => {
+    // Eine Zeile ohne Zeichen fügt nichts hinzu, eine nur aus Trennzeichen oder Leerraum auch nicht.
+    if (!field && row.length === 0) return;
+    endField();
+    if (row.some((value) => value.trim())) rows.push(row);
+    row = [];
+  };
+  while (at < text.length) {
+    if (quoted) {
+      const close = text.indexOf('"', at);
+      const end = close === -1 ? text.length : close;
+      field += text.slice(at, end);
+      at = end + 1;
+      // `""` in Anführungszeichen steht für ein Anführungszeichen.
+      if (text[at] === '"') {
+        field += '"';
+        at++;
+      } else quoted = false;
+      continue;
+    }
+    stop.lastIndex = at;
+    const end = stop.exec(text)?.index ?? text.length;
+    field += text.slice(at, end);
+    const char = text[end];
+    at = end + 1;
+    // Das Trennzeichen geht dem Zeilenumbruch vor.
+    if (char === '"') quoted = true;
+    else if (char === separator) endField();
+    else if (char !== undefined) {
+      if (char === "\r" && text[at] === "\n") at++;
+      endRow();
+    }
+  }
+  endRow();
+  return rows;
 };
