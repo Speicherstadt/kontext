@@ -21,72 +21,106 @@ const NESTED = 2;
 
 const width = (space: string) => space.replace(/\t/g, "    ").length;
 
-const parse = (text: string): Block[] => {
-  const blocks: Block[] = [];
-  let paragraph: string[] | null = null;
-  let lists: List[] = [];
-  let afterBlank = false;
-  let fenced = false;
-
-  const addItem = (indent: number, ordered: boolean, start: number, line: string) => {
-    while (lists.length && lists.at(-1)!.indent > indent) lists.pop();
-    const level = lists.at(-1);
-    const sameLevel = level && indent - level.indent < NESTED;
-    if (sameLevel && level.ordered === ordered) {
-      level.items.push({ lines: [line], children: [] });
-      return;
-    }
-    if (sameLevel) lists.pop();
-    const list: List = { ordered, start, indent, items: [{ lines: [line], children: [] }] };
-    const parent = lists.at(-1);
-    if (parent) parent.items.at(-1)!.children.push(list);
-    else blocks.push(list);
-    lists.push(list);
-  };
-
-  for (const line of text.replace(/\r\n?/g, "\n").split("\n")) {
-    // Code between ``` stays line by line as it is (CommonMark 0.31, 4.5 Fenced code blocks).
-    const fence = FENCE.test(line);
-    if (fenced || fence) {
-      if (fence) fenced = !fenced;
-      if (!paragraph) {
-        lists = [];
-        paragraph = [];
-        blocks.push({ kind: "paragraph", lines: paragraph });
-      }
-      paragraph.push(line);
-      afterBlank = false;
-      continue;
-    }
-    const blank = line.trim() === "";
-    const item = blank ? null : LIST_ITEM.exec(line);
-    const heading = blank || item ? null : HEADING.exec(line);
-    if (blank) {
-      paragraph = null;
-      afterBlank = true;
-      continue;
-    }
-    if (item) {
-      paragraph = null;
-      addItem(width(item[1]!), !item[2], Number(item[3] ?? 1), item[4]!);
-    } else if (heading) {
-      paragraph = null;
-      lists = [];
-      blocks.push({ kind: "heading", text: heading[1]! });
-    } else if (lists.length && (!afterBlank || width(/^\s*/.exec(line)![0]) >= NESTED)) {
-      // More of the item above: a long line broken in two, or a second paragraph indented below.
-      lists.at(-1)!.items.at(-1)!.lines.push(line.trim());
-    } else if (paragraph) {
-      paragraph.push(line);
-    } else {
-      lists = [];
-      paragraph = [line];
-      blocks.push({ kind: "paragraph", lines: paragraph });
-    }
-    afterBlank = false;
-  }
-  return blocks;
+/**
+ * Der Stand nach jeder Zeile: die Blöcke bis hier, der Absatz, an den weitere Zeilen kommen, die
+ * offenen Listen von außen nach innen, ob die Zeile davor leer war und ob ein Codeblock läuft.
+ * Blöcke, Absätze und Listen wachsen mit push, der Rest ist je Zeile ein neuer Stand: ein neues
+ * Array je Zeile machte das Einfügen eines langen Texts quadratisch.
+ */
+type State = {
+  blocks: Block[];
+  paragraph: string[] | null;
+  lists: readonly List[];
+  afterBlank: boolean;
+  fenced: boolean;
 };
+
+/** Ein neuer Absatz mit `line` am Ende der Blöcke; seine Zeilen, an die weitere kommen. */
+const openParagraph = (blocks: Block[], line: string): string[] => {
+  const lines = [line];
+  blocks.push({ kind: "paragraph", lines });
+  return lines;
+};
+
+type ItemLine = { indent: number; ordered: boolean; start: number; line: string };
+
+/** Ein Listenpunkt; die offenen Listen danach, die innerste zuletzt. */
+const addItem = (
+  blocks: Block[],
+  open: readonly List[],
+  { indent, ordered, start, line }: ItemLine,
+): readonly List[] => {
+  // Listen, die tiefer stehen als der Punkt, sind zu Ende.
+  const lists = open.slice(0, open.findLastIndex((list) => list.indent <= indent) + 1);
+  const level = lists.at(-1);
+  const sameLevel = level && indent - level.indent < NESTED;
+  if (sameLevel && level.ordered === ordered) {
+    level.items.push({ lines: [line], children: [] });
+    return lists;
+  }
+  const outer = sameLevel ? lists.slice(0, -1) : lists;
+  const list: List = { ordered, start, indent, items: [{ lines: [line], children: [] }] };
+  const parent = outer.at(-1);
+  if (parent) parent.items.at(-1)!.children.push(list);
+  else blocks.push(list);
+  return [...outer, list];
+};
+
+/** Eine Zeile in einem Codeblock oder sein Zaun: sie bleibt, wie sie ist. */
+const fencedLine = (state: State, line: string, fence: boolean): State => {
+  const fenced = fence ? !state.fenced : state.fenced;
+  if (state.paragraph) {
+    state.paragraph.push(line);
+    return { ...state, fenced, afterBlank: false };
+  }
+  const paragraph = openParagraph(state.blocks, line);
+  return { ...state, paragraph, lists: [], fenced, afterBlank: false };
+};
+
+/** Eine Zeile Text: mehr vom Listenpunkt darüber, mehr vom Absatz oder ein neuer Absatz. */
+const textLine = (state: State, line: string): State => {
+  const { lists, paragraph, afterBlank } = state;
+  if (lists.length && (!afterBlank || width(/^\s*/.exec(line)![0]) >= NESTED)) {
+    // Mehr vom Punkt darüber: eine umbrochene lange Zeile oder ein eingerückter zweiter Absatz.
+    lists.at(-1)!.items.at(-1)!.lines.push(line.trim());
+    return { ...state, afterBlank: false };
+  }
+  if (paragraph) {
+    paragraph.push(line);
+    return { ...state, afterBlank: false };
+  }
+  return { ...state, lists: [], paragraph: openParagraph(state.blocks, line), afterBlank: false };
+};
+
+const readLine = (state: State, line: string): State => {
+  // Code zwischen ``` bleibt Zeile für Zeile unverändert (CommonMark 0.31, 4.5 Fenced code blocks).
+  const fence = FENCE.test(line);
+  if (state.fenced || fence) return fencedLine(state, line, fence);
+  if (line.trim() === "") return { ...state, paragraph: null, afterBlank: true };
+  const item = LIST_ITEM.exec(line);
+  if (item) {
+    const lists = addItem(state.blocks, state.lists, {
+      indent: width(item[1]!),
+      ordered: !item[2],
+      start: Number(item[3] ?? 1),
+      line: item[4]!,
+    });
+    return { ...state, paragraph: null, lists, afterBlank: false };
+  }
+  const heading = HEADING.exec(line);
+  if (heading) {
+    state.blocks.push({ kind: "heading", text: heading[1]! });
+    return { ...state, paragraph: null, lists: [], afterBlank: false };
+  }
+  return textLine(state, line);
+};
+
+const parse = (text: string): Block[] =>
+  text
+    .replace(/\r\n?/g, "\n")
+    .split("\n")
+    .reduce(readLine, { blocks: [], paragraph: null, lists: [], afterBlank: false, fenced: false })
+    .blocks;
 
 /** One line: Markdown's bold and links, and the spaces it was laid out with kept. */
 const inline = (line: string) =>

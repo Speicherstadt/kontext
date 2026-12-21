@@ -200,12 +200,21 @@ export const threadGet = (store: Store, args: Args): Result => {
 
 // Email/set
 
+/** Die Blätter der Struktur, wie sie in der Mail aufeinander folgen. */
+const leafNodes = (node: Args): Args[] =>
+  node.subParts ? (node.subParts as Args[]).flatMap(leafNodes) : [node];
+
 /** The parts of a mail as the composer sends it (src/lib/mail-structure.ts), with part ids. */
 const partsOf = (store: Store, structure: Args, values: Record<string, { value: string }>) => {
-  let counter = 0;
+  // Teile ohne partId bekommen der Reihe nach 1, 2, 3 …
+  const numbers = new Map(
+    leafNodes(structure)
+      .filter((leaf) => leaf.partId == null)
+      .map((leaf, index) => [leaf, index + 1]),
+  );
   const build = (node: Args): Part => {
     const subParts = node.subParts ? (node.subParts as Args[]).map(build) : null;
-    const partId = subParts ? null : String(node.partId ?? ++counter);
+    const partId = subParts ? null : String(node.partId ?? numbers.get(node));
     const blobId = (node.blobId as string | undefined) ?? null;
     return {
       partId,
