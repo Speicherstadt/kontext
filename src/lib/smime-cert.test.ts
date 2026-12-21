@@ -20,6 +20,8 @@ describe("rawEcdsaSignature", () => {
       0x80, 0, 0, 1, 0, 0, 0, 0x7f,
     ]);
     expect([...rawEcdsaSignature(forge, ecdsaSigValue([0], [1, 0]), 2)]).toEqual([0, 0, 1, 0]);
+    // Mehr Nullen, als DER erlaubt (§8.3.2), zählen nicht zur Länge.
+    expect([...rawEcdsaSignature(forge, ecdsaSigValue([0, 0, 0], [1]), 2)]).toEqual([0, 0, 0, 1]);
   });
 
   it("refuses a value longer than the curve", () => {
