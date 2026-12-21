@@ -84,10 +84,16 @@ export type CreationOptionsJson = {
   attestation: AttestationConveyancePreference;
 };
 
+/**
+ * With `prf: {}`, so a security key gives the new passkey its `hmac-secret` and it can later
+ * unlock one's PGP key (prf.ts). Stalwart skips the extension data in the authenticator data
+ * (parse of the attested credential, FLAG_ED, crates/common/src/auth/passkey/registration.rs).
+ */
 export const creationOptions = (
   options: CreationOptionsJson,
 ): PublicKeyCredentialCreationOptions => ({
   ...options,
+  extensions: { prf: {} },
   user: { ...options.user, id: fromBase64url(options.user.id) },
   challenge: fromBase64url(options.challenge),
   excludeCredentials: options.excludeCredentials.map((key) => ({

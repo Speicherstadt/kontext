@@ -11,6 +11,13 @@ type DialogProps = {
   description?: string;
   children: ReactNode;
   className?: string;
+  /**
+   * `alertdialog` for a question that interrupts (confirm.tsx), read out as a warning (WAI-ARIA APG,
+   * Alert Dialog Pattern: https://www.w3.org/WAI/ARIA/apg/patterns/alertdialog/).
+   */
+  role?: "dialog" | "alertdialog";
+  /** Where focus goes on opening; by default the first field or button. */
+  onOpenAutoFocus?: (event: Event) => void;
   /** Where focus goes on closing; by default back to what opened the dialog. */
   onCloseAutoFocus?: (event: Event) => void;
 };
@@ -50,6 +57,8 @@ export const Dialog = ({
   description,
   children,
   className,
+  role = "dialog",
+  onOpenAutoFocus,
   onCloseAutoFocus,
 }: DialogProps) => {
   // What had the focus when the dialog opened. Radix returns the focus there itself, but many
@@ -73,14 +82,15 @@ export const Dialog = ({
         <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-black/30" />
         <DialogPrimitive.Content
           className={cn(
-            "fixed z-50 flex max-h-[min(92dvh,calc(var(--app-height,100dvh)-var(--safe-top)-8px))] flex-col gap-4 overflow-y-auto border border-border bg-bg p-5 shadow-xl outline-none",
+            "fixed z-50 flex max-h-[min(92dvh,calc(var(--app-height,100dvh)-var(--safe-top)-8px))] flex-col gap-4 scroll-py-2 overflow-y-auto border border-border bg-bg p-5 shadow-xl outline-none",
             // Above the keyboard on a phone: fixed sits on the page, which iOS doesn't shorten.
             "inset-x-0 bottom-[var(--keyboard-height,0px)] rounded-t-2xl safe-bottom",
             // Centered in what one sees: a keyboard over the page (tablet) covers its lower part.
             "md:inset-auto md:top-[calc(var(--app-height,100dvh)/2)] md:left-1/2 md:w-[min(520px,calc(100vw-32px))] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-2xl",
             className,
           )}
-          aria-describedby={description ? undefined : undefined}
+          role={role}
+          onOpenAutoFocus={onOpenAutoFocus}
           onCloseAutoFocus={returnFocus}
           onEscapeKeyDown={keepOpenForList}
         >

@@ -137,4 +137,11 @@ export const readAutocrypt = async (
   }
 };
 
+/** Ein auf dem Gerät offen behaltener Schlüssel (kept-key.ts) aus seinen Bytes; sonst null. */
+export const readOpenKey = async (bytes: Uint8Array): Promise<PrivateKey | null> => {
+  const { readPrivateKey } = await openpgp();
+  const key = await readPrivateKey({ binaryKey: bytes }).catch(() => null);
+  return key?.isDecrypted() ? key : null;
+};
+
 export { groupFingerprint } from "./fingerprint";

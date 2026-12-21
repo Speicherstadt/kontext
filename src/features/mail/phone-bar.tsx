@@ -1,0 +1,32 @@
+/** The mail list's top line on the phone (list-frame.tsx). */
+import { Link } from "@tanstack/react-router";
+import { Menu, SquarePen } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { m } from "@/paraglide/messages";
+
+/** On the phone: the folder button and "Neue E-Mail". */
+export const PhoneBar = ({ accountLabel }: { accountLabel: string }) => (
+  <div className="flex items-center justify-between md:hidden">
+    <Link
+      to="."
+      search={(prev) => ({ ...prev, folders: true })}
+      data-tour="shared"
+      className="flex h-8 items-center gap-2 rounded-full border border-border px-3 text-[13px] text-fg no-underline"
+    >
+      <Menu size={14} />
+      <span className="max-w-[200px] truncate">{accountLabel}</span>
+    </Link>
+    <Button
+      asChild
+      variant="primary"
+      size="iconSm"
+      aria-label={m.mail_compose()}
+      title={m.mail_compose()}
+      shortcut="compose"
+    >
+      <Link to="." search={{ compose: "new" }} data-tour="compose">
+        <SquarePen size={16} />
+      </Link>
+    </Button>
+  </div>
+);

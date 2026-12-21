@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { listExternalAccounts } from "@/external-accounts/api";
+import { fetchExternalAccount, listExternalAccounts } from "@/external-accounts/api";
+import { fetchAll } from "@/external-accounts/fetch-now";
 
 export const EXTERNAL_KEY = ["external-accounts"];
 
@@ -21,4 +22,15 @@ export const useExternalChange = <T, R>(change: (value: T) => Promise<R>) => {
     mutationFn: change,
     onSettled: () => queryClient.invalidateQueries({ queryKey: EXTERNAL_KEY }),
   });
+};
+
+/**
+ * „Jetzt abrufen“ für alle weiteren Postfächer auf einmal (#569); die abgeholten Mails kommen per
+ * Push in die Liste. Danach lädt die Kontenliste neu: Sie meldet „running“ und den letzten Abruf.
+ */
+export const useFetchAllNow = () => {
+  const { data } = useExternalAccounts();
+  const accounts = data ?? [];
+  const run = useExternalChange(() => fetchAll(accounts, fetchExternalAccount));
+  return { accounts, run };
 };

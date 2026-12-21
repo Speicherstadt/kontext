@@ -13,7 +13,7 @@ import { useMediaQuery } from "@/components/use-media-query";
 import { type ChannelSummary, firstName, type Message, timeline } from "@/lib/chat";
 import { m } from "@/paraglide/messages";
 import { useUnlockedKey } from "../pgp/queries";
-import { editInput, useChatActions } from "./actions";
+import { editInput, useChatActions, useDeleteMessage } from "./actions";
 import { ConfidentialUnlock, useSeal } from "./confidential";
 import { MessageInput } from "./message-input";
 import { Run } from "./message-run";
@@ -38,6 +38,7 @@ export const ThreadPanel = ({
   const { me, people, nameOf } = useChatNames();
   const { thread, isError } = useThread(parentId);
   const actions = useChatActions(me);
+  const deleteMessage = useDeleteMessage(actions.remove);
   const react = useReact(me);
   const seal = useSeal(channel);
   const attachments = useAttachments(channel.id, { seal });
@@ -69,9 +70,7 @@ export const ThreadPanel = ({
     onReact: react,
     onEdit: (message: Message, text: string, mentions: string[]) =>
       actions.edit.mutate(editInput(message, text, mentions)),
-    onDelete: (message: Message) => {
-      if (window.confirm(m.chat_delete_message_confirm())) actions.remove.mutate(message.id);
-    },
+    onDelete: deleteMessage,
   };
   const mentionable =
     channel.kind === "channel" || channel.kind === "direct"

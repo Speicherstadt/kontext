@@ -13,6 +13,7 @@ import {
   unique,
 } from "./helpers";
 import { deliverMail } from "./protocols";
+import { mailboxHeading, openMailbox } from "./sidebar";
 
 /** The stand-in for Schreibzeug (dev/fake-schreibzeug.ts, playwright.config.ts). */
 const SCHREIBZEUG = "http://localhost:28097";
@@ -96,7 +97,7 @@ test.describe("Firmenverwaltung", () => {
     const paul = await (await browser.newContext()).newPage();
     await signInWith(paul, address(local), password);
     await expect(paul).toHaveURL(/\/mail\//);
-    await expect(paul.getByRole("link", { name: /^info@/ }).first()).toBeVisible();
+    await expect(mailboxHeading(paul, "info")).toBeVisible();
     // In Dokumente too (the stand-in for Schreibzeug, dev/fake-schreibzeug.ts).
     await paul.goto("/documents");
     await expect(paul.frameLocator("iframe[title=Dokumente]").locator("#who")).toContainText(
@@ -185,7 +186,7 @@ test.describe("Firmenverwaltung", () => {
 
     const max = await (await browser.newContext()).newPage();
     await login(max, "max");
-    await max.getByRole("link", { name: "rechnung@" }).click();
+    await openMailbox(max, "rechnung");
     await max
       .getByRole("list", { name: "Posteingang" })
       .getByText("Rechnung 2026-117")
@@ -314,7 +315,7 @@ test.describe("Firmenverwaltung", () => {
 
     const sandra = await (await browser.newContext()).newPage();
     await login(sandra, "sandra");
-    await expect(sandra.getByRole("link", { name: `${local}@` }).first()).toBeVisible();
+    await expect(mailboxHeading(sandra, local)).toBeVisible();
 
     const max = await (await browser.newContext()).newPage();
     await login(max, "max");

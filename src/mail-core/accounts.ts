@@ -15,8 +15,8 @@ import { usePrincipals } from "@/directory/queries";
 import { CAPABILITIES, isJmapError } from "@/jmap/client";
 import { type EmailPage, listIdentities, listMailboxes } from "@/jmap/mail";
 import type { Account, EmailSummary, Mailbox } from "@/jmap/types";
+import { type AccountFolder, foldersWithRole } from "@/lib/inboxes";
 import type { MailAccount } from "@/lib/mail-accounts";
-import { findRole } from "@/lib/mailboxes";
 
 export const mailboxesKey = (accountId: string) => [accountId, "mailboxes"] as const;
 
@@ -71,15 +71,9 @@ export const useAllMailboxes = (): Record<string, Mailbox[] | undefined> => {
   return Object.fromEntries(accounts.map((account, index) => [account.id, results[index]?.data]));
 };
 
-/** The inbox of every mail account (own first), for "Alle Posteingänge". */
-export const useInboxes = (): { account: MailAccount; mailbox: Mailbox }[] => {
-  const accounts = useMailAccounts();
-  const mailboxes = useAllMailboxes();
-  return accounts.flatMap((account) => {
-    const inbox = findRole(mailboxes[account.id] ?? [], "inbox");
-    return inbox ? [{ account, mailbox: inbox }] : [];
-  });
-};
+/** The inbox of every mail account (own first), for the badges and notifications. */
+export const useInboxes = (): AccountFolder[] =>
+  foldersWithRole(useMailAccounts(), useAllMailboxes(), "inbox");
 
 export const useMailboxes = (accountId: string) => {
   const client = useClient();

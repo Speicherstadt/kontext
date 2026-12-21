@@ -334,8 +334,11 @@ test.describe("Firmenverwaltung: Team-Chat", () => {
     await page.goto("/settings?section=company-chat");
     const keep = page.getByRole("combobox", { name: /Nachrichten aufbewahren/ });
     await choose(keep, "5 Jahre");
-    page.once("dialog", (dialog) => void dialog.accept());
     await save.click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Löschen", exact: true })
+      .click();
     await expect(page.getByRole("status").filter({ hasText: /Gespeichert/ })).toBeVisible();
 
     // In a new channel the start of its history is in view.

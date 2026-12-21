@@ -189,7 +189,9 @@ export const createSmimeRoutes = ({
   });
 
   app.post("/certs/remove", async (c) => {
-    const parsed = email.safeParse((await c.req.json().catch(() => null))?.email);
+    const parsed = email.safeParse(
+      (await c.req.json<{ email?: unknown }>().catch(() => null))?.email,
+    );
     if (!parsed.success) return c.json({ error: "Angaben unvollständig." }, 400);
     await store.forget(c.get("me"), parsed.data);
     return c.json({ certs: await store.known(c.get("me")) });

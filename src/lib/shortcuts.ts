@@ -14,6 +14,13 @@ export const isTyping = (target: EventTarget | null): boolean => {
 };
 
 /**
+ * An open dialog has the keyboard, a question (an `alertdialog`, confirm.tsx) as much as any other:
+ * the page's own keys rest until it is closed.
+ */
+export const dialogOpen = (): boolean =>
+  document.querySelector('[role="dialog"], [role="alertdialog"]') !== null;
+
+/**
  * The key a shortcut is named by ("j", "U", "#", "esc", "left"); none while Ctrl, Alt or Cmd is
  * held, those belong to the browser.
  */

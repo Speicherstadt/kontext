@@ -22,6 +22,7 @@ const BASE_PROPERTIES = [
   "sequence",
   "title",
   "description",
+  "descriptionContentType",
   "start",
   "timeZone",
   "duration",

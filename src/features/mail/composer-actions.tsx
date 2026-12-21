@@ -6,6 +6,7 @@
  * on, all of them stand in the row.
  */
 import {
+  AlarmClock,
   KeyRound,
   LockKeyhole,
   LockKeyholeOpen,
@@ -33,6 +34,7 @@ import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/cn";
 import { LOCALE } from "@/lib/locale";
 import { m } from "@/paraglide/messages";
+import { defaultFollowUp, FollowUpSelect } from "./follow-up-select";
 import { SendLater } from "./send-later";
 import { LINK_DAY_CHOICES } from "./use-encrypted-send";
 
@@ -60,6 +62,9 @@ type Props = {
   /** Ask the receiving server for a delivery report (DSN). */
   delivery: boolean;
   onDelivery: (on: boolean) => void;
+  /** "Erinnern, wenn keine Antwort kommt": when, or null. */
+  followUp: Date | null;
+  onFollowUp: (at: Date | null) => void;
   encrypt: boolean;
   onEncrypt: (on: boolean) => void;
   /** Why it cannot be encrypted now, or null. */
@@ -148,6 +153,14 @@ const togglesOf = (p: Props): Toggle[] => [
     icon: <PackageCheck size={16} />,
     on: p.delivery,
     onChange: p.onDelivery,
+    onClass: ON,
+  },
+  {
+    label: m.mail_follow_up(),
+    hint: m.mail_follow_up_hint(),
+    icon: <AlarmClock size={16} />,
+    on: p.followUp !== null,
+    onChange: (on) => p.onFollowUp(on ? defaultFollowUp(new Date()) : null),
     onClass: ON,
   },
   {
@@ -276,7 +289,7 @@ const SendButtons = ({ sending, canSend, encrypt, linkChoice, onSendLater }: Pro
 /** Discard, attach and the switches on the left; the autosave note, save as draft and send on the right. */
 export const ComposerActions = (props: Props) => {
   const { savedAt, onAttach, attachMore, onSaveDraft, onDiscard } = props;
-  const { encrypt, encryptBlocked, linkChoice, linkDays, onLinkDays } = props;
+  const { encrypt, encryptBlocked, linkChoice, linkDays, onLinkDays, followUp, onFollowUp } = props;
   const fileInput = useRef<HTMLInputElement>(null);
   const toggles = togglesOf(props);
   return (
@@ -332,6 +345,7 @@ export const ComposerActions = (props: Props) => {
             className="w-auto shrink-0"
           />
         ) : null}
+        {followUp ? <FollowUpSelect at={followUp} onPick={onFollowUp} /> : null}
         <div className="flex-1" />
         {savedAt ? (
           <span role="status" className="hidden min-w-0 truncate text-[12px] text-muted sm:inline">

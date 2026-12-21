@@ -5,6 +5,7 @@
  */
 import { useNavigate } from "@tanstack/react-router";
 import { Bell, BellOff, Ellipsis, LockKeyhole, LogOut, Trash2 } from "lucide-react";
+import { useConfirm } from "@/components/ui/confirm";
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from "@/components/ui/menu";
 import { useToast } from "@/components/ui/toast";
 import type { ChannelSummary } from "@/lib/chat";
@@ -25,6 +26,7 @@ export const ChannelItems = ({ channel, me, title, isOpen }: Props & { isOpen: b
   const actions = useChatActions(me);
   const navigate = useNavigate();
   const toast = useToast();
+  const confirm = useConfirm();
   const run = async (work: () => Promise<unknown>, done: string) => {
     try {
       await work();
@@ -38,7 +40,11 @@ export const ChannelItems = ({ channel, me, title, isOpen }: Props & { isOpen: b
     !channel.confidential && (channel.kind === "channel" || channel.kind === "direct");
   /** The confidential one, and a line here that leads there (only the members can open it). */
   const goConfidential = async () => {
-    if (!window.confirm(m.chat_go_confidential_confirm())) return;
+    const yes = await confirm({
+      title: m.chat_go_confidential_confirm(),
+      action: m.chat_go_confidential(),
+    });
+    if (!yes) return;
     try {
       const others = channel.members.filter((member) => member !== me);
       const next =
@@ -77,9 +83,13 @@ export const ChannelItems = ({ channel, me, title, isOpen }: Props & { isOpen: b
       ) : null}
       {channel.kind === "channel" ? (
         <MenuItem
-          onSelect={() => {
-            if (!window.confirm(m.chat_leave_confirm({ name: title }))) return;
-            void run(() => actions.leave.mutateAsync(channel.id), m.chat_left({ name: title }));
+          onSelect={async () => {
+            const yes = await confirm({
+              title: m.chat_leave_confirm({ name: title }),
+              action: m.chat_leave(),
+            });
+            if (yes)
+              void run(() => actions.leave.mutateAsync(channel.id), m.chat_left({ name: title }));
           }}
         >
           <LogOut size={16} /> {m.chat_leave()}
@@ -88,8 +98,13 @@ export const ChannelItems = ({ channel, me, title, isOpen }: Props & { isOpen: b
       {channel.kind === "channel" && channel.createdBy === me ? (
         <MenuItem
           className="text-danger"
-          onSelect={() => {
-            if (!window.confirm(m.chat_delete_channel_confirm({ name: title }))) return;
+          onSelect={async () => {
+            const yes = await confirm({
+              title: m.chat_delete_channel_confirm({ name: title }),
+              action: m.chat_delete_channel(),
+              destructive: true,
+            });
+            if (!yes) return;
             void run(
               () => actions.removeChannel.mutateAsync(channel.id),
               m.chat_channel_deleted({ name: title }),

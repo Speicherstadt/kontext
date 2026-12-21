@@ -203,6 +203,8 @@ const ComposerFooter = ({ c }: { c: Composing }) => {
       onReceipt={state.setReceipt}
       delivery={state.delivery}
       onDelivery={state.setDelivery}
+      followUp={state.followUp}
+      onFollowUp={state.setFollowUp}
       encrypt={state.encrypt}
       onEncrypt={(on) => void files.switchEncrypt(on)}
       encryptBlocked={pgp.reason}

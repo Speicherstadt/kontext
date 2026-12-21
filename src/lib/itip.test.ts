@@ -77,6 +77,23 @@ describe("toICalendar", () => {
     ]);
   });
 
+  // RFC 5545 §3.8.1.5: DESCRIPTION is text. Notes in HTML (a Teams invitation from Outlook) go
+  // out as their text, with the links' targets (#575).
+  it("writes notes in HTML as text", () => {
+    const ics = toICalendar(
+      {
+        ...meeting,
+        description:
+          '<p>Bitte <b>Muster</b> mitbringen.</p><p><a href="https://bau.test/plan">Plan</a></p>',
+        descriptionContentType: "text/html",
+      },
+      { method: "REQUEST", now: NOW },
+    );
+    expect(linesOf(ics)).toContain(
+      "DESCRIPTION:Bitte Muster mitbringen.\\nPlan <https://bau.test/plan>",
+    );
+  });
+
   it("names the zone it uses in a VTIMEZONE", () => {
     const zone = linesOf(toICalendar(meeting, { method: "REQUEST", now: NOW }), "BEGIN:VTIMEZONE");
     expect(zone[1]).toBe("TZID:Europe/Berlin");

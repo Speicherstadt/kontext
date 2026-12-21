@@ -24,6 +24,7 @@ const SHOWN = [
   "uid",
   "title",
   "description",
+  "descriptionContentType",
   "start",
   "timeZone",
   "duration",
@@ -50,6 +51,7 @@ type StoredEvent = {
   uid?: string;
   title?: string;
   description?: string;
+  descriptionContentType?: string;
   start: string;
   timeZone?: string | null;
   duration?: string;

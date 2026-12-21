@@ -3,7 +3,8 @@
  * snoozed folder. Putting away and taking back move the mails; the server brings them back when
  * they are due (server/snooze/waker.ts).
  */
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo } from "react";
 import { useClient } from "@/auth/auth";
 import { createMailbox, listMailboxes, moveEmails } from "@/jmap/mail";
 import { findRole } from "@/lib/mailboxes";
@@ -25,22 +26,52 @@ const send = async <T>(method: string, path: string, body?: unknown): Promise<T>
 };
 
 /**
+ * "Erinnern, wenn keine Antwort kommt" for a mail just sent: the server brings it to the inbox at
+ * `until` unless an answer came (server/snooze/follow-up.ts).
+ */
+export const remindWithoutReply = (accountId: string, emailId: string, until: Date) =>
+  send("PUT", "", { accountId, emailIds: [emailId], until: until.toISOString(), noReply: true });
+
+/**
  * Under the account, so a change pushed for it (the mail moving) loads the times again, also
  * for the colleagues in a shared mailbox.
  */
 const snoozesKey = (accountId: string) => [accountId, "snoozes"] as const;
 
+const snoozesQuery = (accountId: string) => ({
+  queryKey: snoozesKey(accountId),
+  queryFn: async () =>
+    (await send<{ snoozes: Snooze[] }>("GET", `?accountId=${encodeURIComponent(accountId)}`))
+      .snoozes,
+  enabled: Boolean(accountId),
+});
+
 /** When each mail of the account comes back, by mail id. */
 export const useSnoozes = (accountId: string): Map<string, string> => {
-  const { data } = useQuery({
-    queryKey: snoozesKey(accountId),
-    queryFn: async () =>
-      (await send<{ snoozes: Snooze[] }>("GET", `?accountId=${encodeURIComponent(accountId)}`))
-        .snoozes,
-    enabled: Boolean(accountId),
-  });
+  const { data } = useQuery(snoozesQuery(accountId));
   return new Map((data ?? []).map((snooze) => [snooze.emailId, snooze.until]));
 };
+
+/** When each mail of these accounts comes back, by account and mail id („Alle Wiedervorlagen“). */
+export const useSnoozesOf = (accountIds: string[]): Map<string, string> => {
+  // `combine` gibt dieselben Daten zurück, solange sich keine Abfrage ändert: Die Liste sortiert
+  // dann nicht bei jedem Zeichnen neu.
+  const lists = useQueries({ queries: accountIds.map(snoozesQuery), combine: snoozeLists });
+  const key = accountIds.join(",");
+  return useMemo(
+    () =>
+      new Map(
+        key
+          .split(",")
+          .flatMap((accountId, index) =>
+            (lists[index] ?? []).map((snooze) => [`${accountId}/${snooze.emailId}`, snooze.until]),
+          ),
+      ),
+    [lists, key],
+  );
+};
+
+const snoozeLists = (results: { data?: Snooze[] }[]) => results.map((result) => result.data);
 
 export const useSnoozeActions = () => {
   const client = useClient();

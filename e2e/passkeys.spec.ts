@@ -1,46 +1,6 @@
-import { expect, type Page, test } from "@playwright/test";
-import { DEV_PASSWORD } from "../dev/config";
+import { expect, test } from "@playwright/test";
 import { login } from "./helpers";
-
-/**
- * A passkey on Chrome's virtual authenticator (DevTools' WebAuthn domain): it answers at once, as a
- * fingerprint would. Stalwart's public URL is the app's address (dev/stalwart.ts `--app`), so the
- * relying party is `localhost`, as on a customer's server it is Kontext's domain.
- */
-const withAuthenticator = async (page: Page) => {
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send("WebAuthn.enable");
-  await cdp.send("WebAuthn.addVirtualAuthenticator", {
-    options: {
-      protocol: "ctap2",
-      transport: "internal",
-      hasResidentKey: true,
-      hasUserVerification: true,
-      isUserVerified: true,
-      automaticPresenceSimulation: true,
-    },
-  });
-};
-
-const passkeys = (page: Page) => page.getByRole("list", { name: "Passkeys" });
-
-/** Adds a passkey in the settings, after the password once more. */
-const addPasskey = async (page: Page, name: string) => {
-  await page.goto("/settings?section=security");
-  await page.getByRole("button", { name: "Passkey hinzufügen" }).click();
-  await page.getByLabel("Name").fill(name);
-  await page.getByLabel("Passwort").last().fill(DEV_PASSWORD);
-  await page.getByRole("button", { name: "Passkey anlegen" }).click();
-  await expect(passkeys(page).getByText(name)).toBeVisible();
-};
-
-/** Signed out: the session cookie gone, as after "Abmelden" on another day. */
-const signInWithPasskey = async (page: Page) => {
-  await page.context().clearCookies();
-  await page.goto("/login");
-  await page.getByRole("button", { name: "Mit Passkey anmelden" }).click();
-  await expect(page).toHaveURL(/\/mail\//);
-};
+import { addPasskey, passkeys, signInWithPasskey, withAuthenticator } from "./passkey-helpers";
 
 test.describe("Passkeys", () => {
   test("legt einen Passkey an, meldet sich damit an, benennt ihn um und löscht ihn", async ({

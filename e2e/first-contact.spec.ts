@@ -98,7 +98,7 @@ test.describe("Hinweis „Erster Kontakt“", () => {
     await login(page);
     await expect(mark(row(page, subject))).toBeVisible();
     await open(page, subject);
-    await expect(mark(page.locator("article header"))).toBeVisible();
+    await expect(mark(page.locator("main li[aria-current='true'] header"))).toBeVisible();
     // Kam wie von außen: die Prüfung des Absenders hat etwas zu zeigen.
     await page.getByRole("button", { name: "Details anzeigen" }).click();
     await expect(page.getByRole("region", { name: "Details der Mail" })).toContainText("DMARC");
@@ -113,9 +113,9 @@ test.describe("Hinweis „Erster Kontakt“", () => {
     await expect(mark(row(page, second))).toHaveCount(0);
 
     await open(page, first);
-    await expect(mark(page.locator("article header"))).toBeVisible();
+    await expect(mark(page.locator("main li[aria-current='true'] header"))).toBeVisible();
     await open(page, second);
-    await expect(mark(page.locator("article header"))).toHaveCount(0);
+    await expect(mark(page.locator("main li[aria-current='true'] header"))).toHaveCount(0);
   });
 
   test("nicht nach einer Mail an die Adresse und nicht ohne Prüfung von außen", async ({
@@ -161,7 +161,7 @@ test.describe("Hinweis „Erster Kontakt“", () => {
     await expect(mark(row(page, first))).toBeVisible();
     await expect(mark(row(page, second))).toHaveCount(0);
     await open(page, first);
-    await expect(mark(page.locator("article header"))).toBeVisible();
+    await expect(mark(page.locator("main li[aria-current='true'] header"))).toBeVisible();
   });
 
   for (const theme of ["light", "dark"] as const) {
@@ -171,9 +171,9 @@ test.describe("Hinweis „Erster Kontakt“", () => {
       await login(page, "max");
       await open(page, first);
       await expect(mark(row(page, first))).toBeVisible();
-      await expect(mark(page.locator("article header"))).toBeVisible();
+      await expect(mark(page.locator("main li[aria-current='true'] header"))).toBeVisible();
       const { violations } = await new AxeBuilder({ page })
-        .include("article header")
+        .include("main li[aria-current='true'] header")
         .include('ul[aria-label="Posteingang"]')
         .withRules(["color-contrast"])
         .analyze();

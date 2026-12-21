@@ -46,6 +46,7 @@ const useLeave = (state: ComposerState, mode: ComposeMode) => {
         body: undefined,
         shared: undefined,
         emails: undefined,
+        source: undefined,
         email: mode === "new" || mode === "draft" ? undefined : prev.email,
       }),
     });
