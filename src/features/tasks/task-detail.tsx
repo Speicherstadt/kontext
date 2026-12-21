@@ -23,14 +23,14 @@ import { duePatch } from "@/lib/task-reminders";
 import {
   boardKey,
   columnLabel,
-  dueLabel,
   REPEAT_LABELS,
   REPEATS,
   type Repeat,
+  repeatHint,
   type Task,
 } from "@/lib/tasks";
 import { m } from "@/paraglide/messages";
-import { companyDay, nextDue } from "../../../server/model/tasks";
+import { companyDay } from "../../../server/model/tasks";
 import { DeleteTaskButton, useDeleteTask } from "./delete-task";
 import { PriorityField } from "./priority-mark";
 import { useBoards, useColumns, useOnMyBoards } from "./queries";
@@ -58,6 +58,7 @@ export const TaskDetail = ({ task, onClose }: { task: Task; onClose?: () => void
   const [title, setTitle] = useState(task.title);
   const [notes, setNotes] = useState(task.notes);
   const done = task.status === "done";
+  const comesBack = done ? null : repeatHint(task, companyDay(new Date()));
 
   /** A new due day or time; the reminder moves along, the same distance before. */
   const saveDue = (dueDate: string | null, dueTime: string | null) =>
@@ -224,16 +225,8 @@ export const TaskDetail = ({ task, onClose }: { task: Task; onClose?: () => void
                   ]}
                 />
               </Label>
-              {task.repeat ? (
-                <p className="m-0 self-end pb-2 text-[12px] text-muted">
-                  {m.tasks_repeat_next({
-                    when: dueLabel(
-                      nextDue(task.dueDate, task.repeat, companyDay(new Date())),
-                      null,
-                      companyDay(new Date()),
-                    ),
-                  })}
-                </p>
+              {comesBack ? (
+                <p className="m-0 self-end pb-2 text-[12px] text-muted">{comesBack}</p>
               ) : null}
             </div>
           )}

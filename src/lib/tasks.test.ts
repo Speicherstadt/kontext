@@ -16,6 +16,7 @@ import {
   positionBetween,
   priorityRank,
   quickDays,
+  repeatHint,
   type Task,
   taskMatches,
   tasksOfMail,
@@ -90,6 +91,18 @@ describe("due dates", () => {
     expect(dueLabel("2026-10-25", "14:00", today)).toBe("Morgen, 14:00");
     expect(dueLabel("2026-10-30", null, today)).toBe("Fr., 30. Okt.");
     expect(dueLabel(null, null, today)).toBe("");
+  });
+
+  it("nennt, wann eine wiederkehrende Aufgabe wiederkommt; ohne Folgetermin nichts", () => {
+    expect(repeatHint(task({ repeat: "daily", dueDate: today }), today)).toBe(
+      "Erledigt kommt sie wieder: Morgen",
+    );
+    expect(repeatHint(task({ repeat: "weekly", dueDate: "2026-10-23" }), today)).toBe(
+      "Erledigt kommt sie wieder: Fr., 30. Okt.",
+    );
+    expect(repeatHint(task({ repeat: null, dueDate: today }), today)).toBeNull();
+    // Nach dem 31.12.9999 gibt es keinen Tag "YYYY-MM-DD" mehr.
+    expect(repeatHint(task({ repeat: "yearly", dueDate: "9999-12-31" }), today)).toBeNull();
   });
 
   // Im Dialog „Neue Aufgabe“ und im Menü der Aufgabe.
@@ -232,6 +245,8 @@ describe("parseQuickAdd", () => {
       priority: null,
     });
     expect(parseQuickAdd("Zertifikat 5.1.", today).dueDate).toBe("2027-01-05");
+    // Mit ausgeschriebenem Jahr bleibt ein vergangener Tag in diesem Jahr.
+    expect(parseQuickAdd("Nachtrag 5.1.2026", today).dueDate).toBe("2026-01-05");
     expect(parseQuickAdd("Heizung prüfen", today)).toEqual({
       title: "Heizung prüfen",
       dueDate: null,
