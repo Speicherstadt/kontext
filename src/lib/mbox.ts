@@ -65,8 +65,8 @@ function* completeLines(data: Uint8Array): Generator<Uint8Array> {
 
 /** The file's lines, each with its line end. */
 async function* linesOf(pieces: AsyncIterable<Uint8Array>): AsyncGenerator<Uint8Array> {
-  // Bleibt `let`: der Anfang einer Zeile, deren Ende erst das nächste Stück bringt, lebt über die
-  // Schritte von `for await` hinweg, und über einen asynchronen Strom gibt es keinen Fold.
+  // let: der Anfang einer Zeile, deren Ende erst das nächste Stück bringt, lebt über die Schritte
+  // von `for await` hinweg, und über einen asynchronen Strom gibt es keinen Fold.
   let rest = new Uint8Array(0);
   for await (const piece of pieces) {
     const data = rest.length ? concat([rest, piece]) : piece;
@@ -81,8 +81,8 @@ async function* linesOf(pieces: AsyncIterable<Uint8Array>): AsyncGenerator<Uint8
 export async function* splitMbox(
   pieces: AsyncIterable<Uint8Array>,
 ): AsyncGenerator<Uint8Array<ArrayBuffer>> {
-  // Bleibt `let`: die Zeilen der Mail, die gerade gelesen wird, über die Schritte von `for await`
-  // hinweg; undefined vor der ersten "From "-Zeile.
+  // let: die Zeilen der Mail, die gerade gelesen wird, über die Schritte von `for await` hinweg;
+  // undefined vor der ersten "From "-Zeile.
   let lines: Uint8Array[] | undefined;
   for await (const line of linesOf(pieces)) {
     if (isFrom(line, 0)) {

@@ -222,7 +222,6 @@
 1 src/lib/draft-flush.ts let limit
 1 src/lib/format.ts let unit
 1 src/lib/format.ts let value
-1 src/lib/html.ts let blockedImages
 1 src/lib/ical-text.ts let current
 1 src/lib/ical-zone.ts let [lo, hi]
 1 src/lib/ical-zone.ts let at
@@ -255,8 +254,6 @@
 2 src/lib/mail-colors.ts let turned
 1 src/lib/mail-sort.ts let index
 1 src/lib/mailboxes.ts let current
-1 src/lib/mbox.ts let lines
-1 src/lib/mbox.ts let rest
 1 src/lib/pgp.ts let binary
 1 src/lib/rules.ts let current
 1 src/lib/secure.ts let binary
