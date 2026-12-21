@@ -66,17 +66,18 @@ const shareSchema = z.object({
 const firstThat = async <T>(
   each: T[],
   attempt: (item: T) => Promise<void>,
-  at = 0,
-  first: unknown = null,
 ): Promise<{ ok: true } | { ok: false; error: unknown }> => {
-  // Tiefe: die Person und ihre gemeinsamen Postfächer, also wenige.
-  if (at >= each.length) return { ok: false, error: first };
-  try {
-    await attempt(each[at] as T);
-    return { ok: true };
-  } catch (error) {
-    return firstThat(each, attempt, at + 1, first ?? error);
+  // let: der erste Fehler über die Versuche hinweg; die Schleife endet beim ersten, der gelingt
+  let first: unknown = null;
+  for (const item of each) {
+    try {
+      await attempt(item);
+      return { ok: true };
+    } catch (error) {
+      first ??= error;
+    }
   }
+  return { ok: false, error: first };
 };
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
