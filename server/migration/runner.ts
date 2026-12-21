@@ -6,17 +6,18 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
+import { foldInTurn } from "../in-turn";
+import { addToBatch } from "./batch";
 import { mailFacts } from "./eml";
 import { targetFolder } from "./folders";
-import { type Importer, INLINE_LIMIT, type MailToImport } from "./importer";
+import type { Importer, MailToImport } from "./importer";
 import { eventUid, splitVCards } from "./items";
 import { emptyProgress, type Job, type Jobs, type Progress } from "./jobs";
-import { addCards, addEvents } from "./pim";
+import { addCards, addEvents, chunks } from "./pim";
 import { extractPst, listItems, type PstItem } from "./pst";
 import { folderResolver } from "./resolve";
 import { importOrStop, uploadQuotaNotice } from "./upload-quota";
 
-const BATCH = 25;
 // Stalwart parses 10 vCards or calendar files per `…/parse` by default (parseLimitContact/Event)
 // and does not say so in the session; more ends the import with "exceeds the maximum".
 const PARSE_BATCH = 10;
@@ -37,11 +38,6 @@ export type RunnerDeps = {
 /** Where an uploaded file waits until its move is done. */
 export const uploadFileOf = (workDir: string, id: string) => join(workDir, `${id}.upload`);
 
-const chunks = <T>(items: T[], size: number): T[][] =>
-  Array.from({ length: Math.ceil(items.length / size) }, (_, i) =>
-    items.slice(i * size, i * size + size),
-  );
-
 export const createRunner = ({ jobs, importer, workDir, extract = extractPst }: RunnerDeps) => {
   const importMails = async (
     job: Job,
@@ -58,43 +54,36 @@ export const createRunner = ({ jobs, importer, workDir, extract = extractPst }: 
     const known = await importer.knownMessageIds(job.accountId);
     const resolve = folderResolver(importer, job.accountId, await importer.folders(job.accountId));
 
-    let batch: MailToImport[] = [];
-    let bytes = 0;
-    const flush = async () => {
+    const flush = async (batch: MailToImport[]) => {
       if (!batch.length) return;
       await importOrStop(importer, job.accountId, batch, IMPORT_QUOTA_NOTICE, (outcome) => {
         progress.mails.imported += outcome.imported;
         progress.mails.failed += batch.length - outcome.imported - outcome.deferred.length;
       });
-      batch = [];
-      bytes = 0;
       await save();
     };
-    for (const { item, target } of mails) {
-      const raw = new Uint8Array(await readFile(item.file));
-      const facts = mailFacts(Buffer.from(raw.subarray(0, 65_536)).toString("latin1"));
-      if (facts.messageId && known.has(facts.messageId)) {
-        progress.mails.skipped++;
-        continue;
-      }
-      if (facts.messageId) known.set(facts.messageId, "");
-      const mail = {
-        raw,
-        mailboxId: await resolve(target),
-        keywords: (facts.seen ? { $seen: true } : {}) as Record<string, true>,
-        receivedAt: facts.receivedAt,
-      };
-      if (raw.length > INLINE_LIMIT) {
-        await flush();
-        batch = [mail];
-        await flush();
-        continue;
-      }
-      if (batch.length >= BATCH || bytes + raw.length > INLINE_LIMIT) await flush();
-      batch.push(mail);
-      bytes += raw.length;
-    }
-    await flush();
+    const left = await foldInTurn<(typeof mails)[number], MailToImport[]>(
+      mails,
+      [],
+      async (held, { item, target }) => {
+        const raw = new Uint8Array(await readFile(item.file));
+        const facts = mailFacts(Buffer.from(raw.subarray(0, 65_536)).toString("latin1"));
+        if (facts.messageId && known.has(facts.messageId)) {
+          progress.mails.skipped++;
+          return held;
+        }
+        if (facts.messageId) known.set(facts.messageId, "");
+        const { send, waiting } = addToBatch(held, {
+          raw,
+          mailboxId: await resolve(target),
+          keywords: (facts.seen ? { $seen: true } : {}) as Record<string, true>,
+          receivedAt: facts.receivedAt,
+        });
+        for (const batch of send) await flush(batch);
+        return waiting;
+      },
+    );
+    await flush(left);
   };
 
   const importContacts = async (
@@ -182,7 +171,8 @@ export const createRunner = ({ jobs, importer, workDir, extract = extractPst }: 
     }
   };
 
-  // One move at a time, so a small server is not overrun.
+  // let: Die Warteschlange lebt über die Aufrufe hinweg: ein Umzug nach dem anderen, damit ein
+  // kleiner Server nicht überrannt wird.
   let queue = Promise.resolve();
   const enqueue = (id: string) => {
     queue = queue.then(() => run(id)).catch(() => undefined);

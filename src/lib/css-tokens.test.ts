@@ -41,6 +41,10 @@ describe("tokenizeCss (CSS Syntax 3)", () => {
   it("reads escapes as code points, U+FFFD where there is none", () => {
     expect(kinds(`'\\68\\0 \\110000\\d800'`)).toEqual(["string:h���"]);
   });
+  it("reads an escape inside a url token as its character", () => {
+    // §4.3.7: "\\62 " is U+0062 and takes the one space after it.
+    expect(kinds(`url(a\\62 c.png)`)).toEqual(["url:abc.png"]);
+  });
   it("hides nothing in comments and treats a bad url as such", () => {
     expect(kinds(`/*"*/'x'/*"*/ url(a b)`)).toEqual(["comment", "string:x", "comment", "bad-url"]);
   });

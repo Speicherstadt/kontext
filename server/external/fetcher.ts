@@ -220,7 +220,8 @@ export const createFetcher = ({
     }
   };
 
-  // One fetch at a time: a small server, and the providers' connection limits.
+  // let: Die Warteschlange lebt über die Aufrufe hinweg: ein Abruf nach dem anderen, wegen des
+  // kleinen Servers und der Verbindungsgrenzen der Anbieter.
   let queue = Promise.resolve();
   const waiting = new Set<string>();
   const enqueue = (id: string): Promise<void> => {
