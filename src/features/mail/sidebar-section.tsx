@@ -12,7 +12,7 @@ import { ContextMenu } from "@/components/ui/context-menu";
 import { Tooltip } from "@/components/ui/tooltip";
 import { useMediaQuery } from "@/components/use-media-query";
 import { cn } from "@/lib/cn";
-import { DROP_LINE, type Reorder, ReorderItems } from "./reorder";
+import { type Reorder, ReorderItems } from "./reorder";
 
 /**
  * Die Abschnitte, die jemand anders gestellt hat, als sie anfangen. Gespeichert wird die
@@ -84,7 +84,7 @@ type Props = {
    */
   mailbox?: boolean;
   /** Umsortieren an der Kopfzeile: ziehen und dasselbe Menü per Rechtsklick wie in `actions`. */
-  reorder?: { menuLabel: string; moves: Reorder };
+  reorder?: Reorder & { menuLabel: string };
   children: ReactNode;
 };
 
@@ -115,10 +115,10 @@ export const SidebarSection = ({
         menu={reorder ? <ReorderItems {...reorder.moves} /> : null}
       >
         <div
-          {...reorder?.moves.row}
+          {...reorder?.drag.row}
           // Am Handy bleibt das Menü; ein langer Druck soll dort nichts ziehen.
           draggable={reorder && !phone ? true : undefined}
-          className={cn("group/section flex items-center", DROP_LINE)}
+          className="group/section flex items-center"
         >
           {foldLabel ? (
             <span id={nameId} hidden>

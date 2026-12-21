@@ -189,7 +189,8 @@ sidebar (`src/features/mail/mail-drag.ts`, HTML drag and drop). Only mails from 
 `mayRemoveItems` can be dragged; on the phone the menu remains.
 
 Folders are reordered through `sortOrder` (RFC 8621 §2, `src/lib/reorder.ts`): the app numbers the
-siblings and writes only what changed, in one `Mailbox/set`. Stalwart keeps the value on the folder, not per
+siblings and writes only what changed, in one `Mailbox/set`; where a dragged folder may land is
+decided in `src/lib/folder-drop.ts`. Stalwart keeps the value on the folder, not per
 person (`crates/email/src/mailbox/mod.rs`), and asks for `mayRename`; without it on every sibling
 the menu does not offer it. JMAP has no order for accounts, so the order of the other mailboxes is
 in Kontext's database (`mailbox_orders`, `/api/mailbox-order`, per person); `useMailAccounts`

@@ -60,6 +60,33 @@ test("sortiert Ordner über das Menü und durch Ziehen um und behält das nach d
   }
 });
 
+test("zieht einen Unterordner in einen anderen und wieder heraus", async ({ page }) => {
+  const [a, b, c] = [unique("A"), unique("B"), unique("C")] as [string, string, string];
+  const ids = await newFolders(unique("Hineinziehen"), [a, b, c]);
+  const [idA, idB, idC, idParent] = ids as [string, string, string, string];
+  const parentOf = async (id: string) => {
+    const { list } = await jmapAs(USER).call<{ list: { parentId: string | null }[] }>(
+      "Mailbox/get",
+      { accountId: await personalAccountId(USER), ids: [id], properties: ["parentId"] },
+    );
+    return list[0]?.parentId;
+  };
+  try {
+    await login(page, USER);
+    const link = (name: string) => mailboxNav(page, USER).getByRole("link", { name });
+    // Mitte der Zeile: hinein.
+    await link(c).dragTo(link(a));
+    await expect.poll(() => parentOf(idC)).toBe(idA);
+    // Oberer Rand von B: zurück auf dessen Ebene, zwischen A und B.
+    await link(c).dragTo(link(b), { targetPosition: { x: 60, y: 3 } });
+    await expect.poll(() => parentOf(idC)).toBe(idParent);
+    await expect.poll(() => shown(page, [a, b, c])).toEqual([a, c, b]);
+  } finally {
+    // Unterordner zuerst: C kann noch in A liegen.
+    await removeFolders([idC, idA, idB, idParent]);
+  }
+});
+
 test("sortiert die anderen Postfächer um, auch für andere Geräte @phone", async ({ page }) => {
   const headings = async () =>
     (

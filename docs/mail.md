@@ -102,7 +102,9 @@ IMAP and SMTP.
   right-click on the folder (or the context-menu key, Shift+F10) opens the same menu;
   Shift+right-click shows the browser's own menu.
 - **Changing the order:** **Move up** and **Move down** in the same menu change a folder's place
-  among the folders next to it; on the desktop you can also drag the folder there. The standard
+  among the folders next to it. On the desktop you can also drag it: onto the edge of another folder to put
+  it before or after that one (a blue line shows where, indented to the level), onto its middle to
+  put it inside (the folder gets a blue frame). This also brings a subfolder back to the top level. The standard
   folders keep their place, and subfolders of the inbox stay ahead of the others. The order is stored with
   the folder, so in a shared mailbox such as info@ it changes for everyone, and it takes the permission to
   rename the folders. A new folder goes to the end once you have set an order; before that, folders are

@@ -9,6 +9,7 @@
 import type { ReactNode } from "react";
 import { useToast } from "@/components/ui/toast";
 import type { Mailbox } from "@/jmap/types";
+import { cn } from "@/lib/cn";
 import { type MailAccount, mailboxNotice } from "@/lib/mail-accounts";
 import { mailboxFolders } from "@/lib/mailbox-folders";
 import { findRole } from "@/lib/mailboxes";
@@ -24,7 +25,7 @@ import {
   StandardFolders,
 } from "./mail-sidebar-nav";
 import { useAllMailboxes, useMailAccounts } from "./queries";
-import { type Reorder, ReorderItems, useReorder } from "./reorder";
+import { DROP_LINE, type Reorder, ReorderItems, useReorder } from "./reorder";
 import { SidebarSection } from "./sidebar-section";
 
 /** Die Adressen des eigenen Postfachs, wenn es mehrere hat; sonst nichts. */
@@ -91,7 +92,8 @@ export const MailboxTree = ({
     <nav
       aria-label={label}
       data-tour={account.kind === "shared" ? "shared" : undefined}
-      className="flex flex-col"
+      data-drop-side={reorder?.drag.side}
+      className={cn("flex flex-col", DROP_LINE)}
     >
       <SidebarSection
         id={account.isPersonal ? "own" : `mailbox:${account.id}`}
@@ -103,7 +105,7 @@ export const MailboxTree = ({
         count={<Count value={inboxUnread(rest.mailboxes)} />}
         startsOpen={account.isPersonal}
         holdsOpenFolder={openHere}
-        reorder={reorder && { menuLabel, moves: reorder }}
+        reorder={reorder && { ...reorder, menuLabel }}
         actions={
           <>
             <NewFolderButton
@@ -113,7 +115,7 @@ export const MailboxTree = ({
             />
             {reorder ? (
               <MoreMenu label={menuLabel} className={HEADING_BUTTON}>
-                <ReorderItems {...reorder} />
+                <ReorderItems {...reorder.moves} />
               </MoreMenu>
             ) : null}
           </>

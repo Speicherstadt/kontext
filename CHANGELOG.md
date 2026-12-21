@@ -649,7 +649,7 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   metadata from S3 on every run. **Upgrade:** after `git pull`, run `./backup-control.sh install`
   in `deploy/` again (it copies the changed units).
 - Mail: folders and mailboxes in the sidebar can be reordered, with “Move up” and “Move down” in their
-  menu or by dragging. The order of the folders in a shared mailbox applies to everyone, the order of the
+  menu or by dragging; a folder can also be dragged into another one or to another level. The order of the folders in a shared mailbox applies to everyone, the order of the
   mailboxes to you on all your devices.
 
 ## 0.1.6 – 2026-10-27

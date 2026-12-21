@@ -17,12 +17,13 @@ import {
   Star,
   Trash2,
 } from "lucide-react";
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 import { PlaceholderNav } from "@/components/ui/placeholder";
 import { useToast } from "@/components/ui/toast";
 import { Tooltip } from "@/components/ui/tooltip";
 import type { Mailbox } from "@/jmap/types";
 import { cn } from "@/lib/cn";
+import { type FolderPatch, folderDrop, type Spot } from "@/lib/folder-drop";
 import { topSiblings } from "@/lib/mailbox-folders";
 import { canReorder, type FolderNode, mailboxName } from "@/lib/mailboxes";
 import { sortOrders } from "@/lib/reorder";
@@ -30,8 +31,8 @@ import { m } from "@/paraglide/messages";
 import { useSecureMessages } from "../secure/queries";
 import { FolderRow } from "./folder-menu";
 import type { useMailDrop } from "./mail-drag";
-import { useReorderFolders } from "./queries";
-import { type Reorder, useReorder } from "./reorder";
+import { useUpdateFolders } from "./queries";
+import { DROP_LINE, type DragRow, type Moves, movesIn, useDragRows } from "./reorder";
 import { FoldButton } from "./sidebar-section";
 
 const ROLE_ICONS: Record<string, LucideIcon> = {
@@ -66,7 +67,8 @@ export type Folders = {
 };
 
 /** Abstand links für eine Zeile auf dieser Ebene, damit die Symbole unter denen der Elternzeile stehen. */
-const rowPadding = (level: number) => ({ paddingLeft: 10 + level * 18 });
+const LEVEL_INDENT = 18;
+const rowPadding = (level: number) => ({ paddingLeft: 10 + level * LEVEL_INDENT });
 
 /** Ein Standardordner; Entwürfe, Markiert und Wiedervorlage nehmen keine abgelegten Mails. */
 export const SystemFolder = ({
@@ -127,8 +129,8 @@ export const StandardFolders = ({
 type Tree = Folders & {
   collapsed: ReadonlySet<string>;
   toggle: (id: string) => void;
-  /** Umsortieren eines Ordners unter seinen Geschwistern. */
-  reorder: (node: FolderNode, siblings: FolderNode[]) => Reorder | undefined;
+  /** Umsortieren und Ziehen eines Ordners; `siblings` sind die Ordner auf seiner Ebene. */
+  arrange: (node: FolderNode, siblings: FolderNode[]) => { moves?: Moves; drag: DragRow };
 };
 
 /** Ein eigener Ordner mit seinen Unterordnern, die auf- und zuklappen. */
@@ -140,14 +142,20 @@ const FolderItem = ({
   const { accountId, mailbox, mailboxes, collapsed, toggle, dropTarget } = tree;
   const hasChildren = node.children.length > 0;
   const open = !collapsed.has(node.mailbox.id);
+  const { moves, drag } = tree.arrange(node, siblings);
   return (
-    <li>
+    <li
+      data-drop-side={drag.side}
+      className={DROP_LINE}
+      style={{ "--drop-indent": `${node.depth * LEVEL_INDENT}px` } as CSSProperties}
+    >
       <FolderRow
         accountId={accountId}
         mailbox={node.mailbox}
         mailboxes={mailboxes}
         activeId={mailbox?.id}
-        reorder={tree.reorder(node, siblings)}
+        moves={moves}
+        drag={drag.row}
       >
         <Link
           to="/mail/$accountId/$mailboxId"
@@ -179,27 +187,45 @@ const FolderItem = ({
   );
 };
 
-/** Ordner eines Postfachs umsortieren, wo die Rechte reichen; geht es schief, sagt es ein Hinweis. */
-const useFolderReorder = (accountId: string): Tree["reorder"] => {
-  const reorder = useReorder();
-  const save = useReorderFolders(accountId);
+/** Ordner eines Postfachs umsortieren und verschieben; geht es schief, sagt es ein Hinweis. */
+const useArrangeFolders = (accountId: string, mailboxes: Mailbox[]): Tree["arrange"] => {
+  const dragRow = useDragRows();
+  const update = useUpdateFolders(accountId);
   const toast = useToast();
-  return (node, siblings) => {
-    const boxes = siblings.map((sibling) => sibling.mailbox);
-    if (!canReorder(boxes)) return undefined;
-    const byId = new Map(boxes.map((box) => [box.id, box]));
-    return reorder(node.mailbox.id, [...byId.keys()], (ids) =>
-      save.mutate(sortOrders(ids.flatMap((id) => byId.get(id) ?? [])), {
-        onError: (error) => toast.show(m.common_error({ message: error.message }), "error"),
-      }),
-    );
+  const save = (patches: Record<string, FolderPatch>) =>
+    update.mutate(patches, {
+      onError: (error) => toast.show(m.common_error({ message: error.message }), "error"),
+    });
+  const byId = new Map(mailboxes.map((box) => [box.id, box]));
+  const saveOrder = (ids: string[]) => {
+    const orders = sortOrders(ids.flatMap((id) => byId.get(id) ?? []));
+    save(Object.fromEntries(Object.entries(orders).map(([id, sortOrder]) => [id, { sortOrder }])));
+  };
+  return (node, siblingNodes) => {
+    const siblings = siblingNodes.map((sibling) => sibling.mailbox);
+    const { id, myRights } = node.mailbox;
+    const drop = (dragged: string, spot: Spot) => {
+      const moved = byId.get(dragged);
+      const patches = moved && folderDrop({ moved, target: node, siblings, spot, mailboxes });
+      return patches && (() => save(patches));
+    };
+    return {
+      moves: canReorder(siblings)
+        ? movesIn(
+            id,
+            siblings.map((box) => box.id),
+            saveOrder,
+          )
+        : undefined,
+      drag: dragRow(id, drop, myRights?.mayRename !== false),
+    };
   };
 };
 
 /** Die eigenen Ordner eines Postfachs als Baum; zugeklappte Ordner bleiben es, bis die Seite verlassen wird. */
 export const FolderTree = ({ tree, ...folders }: Folders & { tree: FolderNode[] }) => {
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
-  const reorder = useFolderReorder(folders.accountId);
+  const arrange = useArrangeFolders(folders.accountId, folders.mailboxes);
   const toggle = (id: string) =>
     setCollapsed((current) => {
       const next = new Set(current);
@@ -214,7 +240,7 @@ export const FolderTree = ({ tree, ...folders }: Folders & { tree: FolderNode[] 
           key={node.mailbox.id}
           node={node}
           siblings={topSiblings(node, tree, folders.mailboxes)}
-          reorder={reorder}
+          arrange={arrange}
           collapsed={collapsed}
           toggle={toggle}
           {...folders}

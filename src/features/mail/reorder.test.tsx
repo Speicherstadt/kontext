@@ -1,16 +1,20 @@
 import { cleanup, createEvent, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { useReorder } from "./reorder";
+import type { Spot } from "@/lib/folder-drop";
+import { useDragRows, useReorder } from "./reorder";
 
 afterEach(cleanup);
 
 const List = ({ ids, onOrder }: { ids: string[]; onOrder: (ids: string[]) => void }) => {
   const reorder = useReorder();
-  return ids.map((id) => (
-    <div key={id} data-testid={id} {...reorder(id, ids, onOrder)?.row}>
-      {id}
-    </div>
-  ));
+  return ids.map((id) => {
+    const drag = reorder(id, ids, onOrder)?.drag;
+    return (
+      <div key={id} data-testid={id} data-drop-side={drag?.side} {...drag?.row}>
+        {id}
+      </div>
+    );
+  });
 };
 
 const dataTransfer = { setData: vi.fn(), types: [], effectAllowed: "", dropEffect: "" };
@@ -45,4 +49,29 @@ it("nimmt nichts an, was nicht aus derselben Liste kommt", () => {
   expect(drag("dragOver", "b", 18).defaultPrevented).toBe(false);
   drag("drop", "b", 18);
   expect(onOrder).not.toHaveBeenCalled();
+});
+
+const Rows = ({ onDrop }: { onDrop: (moved: string, spot: Spot, id: string) => void }) => {
+  const dragRow = useDragRows();
+  return ["a", "b"].map((id) => {
+    const drag = dragRow(id, (moved, spot) => () => onDrop(moved, spot, id));
+    return <div key={id} data-testid={id} data-drop-side={drag.side} {...drag.row} />;
+  });
+};
+
+it("legt in der Mitte der Zeile hinein, am Rand davor oder dahinter", () => {
+  const dropped = vi.fn();
+  render(<Rows onDrop={dropped} />);
+  for (const [y, spot] of [
+    [2, "before"],
+    [10, "into"],
+    [18, "after"],
+  ] as const) {
+    fireEvent.dragStart(screen.getByTestId("a"), { dataTransfer });
+    drag("dragOver", "b", y);
+    const { dropSide, dropInto } = screen.getByTestId("b").dataset;
+    expect([dropSide, dropInto]).toEqual(spot === "into" ? [undefined, ""] : [spot, undefined]);
+    drag("drop", "b", y);
+    expect(dropped).toHaveBeenLastCalledWith("a", spot, "b");
+  }
 });

@@ -21,6 +21,7 @@ import { exportMailbox } from "@/jmap/mbox-export";
 import type { Mailbox } from "@/jmap/types";
 import { cn } from "@/lib/cn";
 import { downloadBlob } from "@/lib/download";
+import { type FolderPatch, movePatch } from "@/lib/folder-drop";
 import {
   type FolderNode,
   findRole,
@@ -28,12 +29,10 @@ import {
   folderPaths,
   mailboxName,
   moveTargets,
-  ownFoldersIn,
   subfolders,
 } from "@/lib/mailboxes";
-import { joiningSortOrder } from "@/lib/reorder";
 import { m } from "@/paraglide/messages";
-import { DROP_LINE, type Reorder, ReorderItems } from "./reorder";
+import { DROP_INTO, type DragRow, type Moves, ReorderItems } from "./reorder";
 
 type Props = {
   accountId: string;
@@ -47,7 +46,9 @@ type Props = {
    */
   menuName?: string;
   /** Umsortieren unter den Geschwistern; fehlt, wo es keine gibt oder die Rechte nicht reichen. */
-  reorder?: Reorder;
+  moves?: Moves;
+  /** Ziehen: die Zeile selbst und was auf ihr landet. */
+  drag?: DragRow["row"];
   children: ReactNode;
 };
 
@@ -81,7 +82,8 @@ export const FolderRow = ({
   mailboxes,
   activeId,
   menuName,
-  reorder,
+  moves,
+  drag,
   children,
 }: Props) => {
   const client = useClient();
@@ -93,8 +95,12 @@ export const FolderRow = ({
   const actions = folderActions(mailbox, mailboxes);
   const name = mailboxName(mailbox);
 
-  if (!reorder && !Object.values(actions).some(Boolean))
-    return <div className="flex items-center">{children}</div>;
+  if (!moves && !Object.values(actions).some(Boolean))
+    return (
+      <div {...drag} className={cn("flex items-center", DROP_INTO)}>
+        {children}
+      </div>
+    );
 
   const run = async (work: () => Promise<unknown>) => {
     setBusy(true);
@@ -129,7 +135,7 @@ export const FolderRow = ({
   const items = (
     <FolderItems
       actions={actions}
-      reorder={reorder}
+      moves={moves}
       onMarkRead={() => void run(() => markMailboxRead(client, accountId, mailbox.id))}
       onExport={() => void run(exportFolder)}
       onDialog={setDialog}
@@ -137,7 +143,7 @@ export const FolderRow = ({
   );
   return (
     <ContextMenu label={label} menu={items}>
-      <div {...reorder?.row} className={cn("group flex items-center", DROP_LINE)}>
+      <div {...drag} className={cn("group flex items-center", DROP_INTO)}>
         {children}
         <MoreMenu
           label={label}
@@ -160,8 +166,6 @@ export const FolderRow = ({
 };
 
 type Dialogs = "rename" | "move" | "delete";
-
-type FolderPatch = { name?: string; parentId?: string | null; sortOrder?: number };
 
 /** Der Dialog, den ein Eintrag des Menüs geöffnet hat. */
 const FolderDialogs = ({
@@ -215,13 +219,13 @@ const FolderDialogs = ({
 /** The entries, the same behind "…" and on right-click. */
 const FolderItems = ({
   actions,
-  reorder,
+  moves,
   onMarkRead,
   onExport,
   onDialog,
 }: {
   actions: ReturnType<typeof folderActions>;
-  reorder?: Reorder;
+  moves?: Moves;
   onMarkRead: () => void;
   onExport: () => void;
   onDialog: (dialog: Dialogs) => void;
@@ -247,7 +251,7 @@ const FolderItems = ({
         </MenuItem>
       </>
     ) : null}
-    {reorder ? <ReorderItems {...reorder} /> : null}
+    {moves ? <ReorderItems {...moves} /> : null}
     {actions.remove ? (
       <MenuItem onSelect={() => onDialog("delete")} className="text-danger">
         <Trash2 size={16} /> {m.mail_folder_delete()}
@@ -275,16 +279,6 @@ type EditProps = {
   busy: boolean;
   onClose: () => void;
   onSave: (patch: FolderPatch) => void;
-};
-
-/**
- * In einen anderen Ordner, dort ans Ende, wenn er von Hand sortiert ist: Die alte `sortOrder`
- * stünde sonst irgendwo dazwischen.
- */
-const movePatch = (mailbox: Mailbox, parentId: string | null, mailboxes: Mailbox[]) => {
-  if (parentId === mailbox.parentId) return { parentId };
-  const sortOrder = joiningSortOrder(ownFoldersIn(parentId, mailboxes));
-  return sortOrder === mailbox.sortOrder ? { parentId } : { parentId, sortOrder };
 };
 
 const EditFolderDialog = ({ kind, mailbox, mailboxes, busy, onClose, onSave }: EditProps) => {

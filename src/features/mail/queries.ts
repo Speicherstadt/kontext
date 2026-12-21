@@ -5,7 +5,7 @@
  */
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useClient } from "@/auth/auth";
-import { setSortOrders } from "@/jmap/folders";
+import { updateMailboxes } from "@/jmap/folders";
 import {
   createMailbox,
   type EmailFilter,
@@ -16,6 +16,7 @@ import {
 } from "@/jmap/mail";
 import { heldMails } from "@/jmap/submissions";
 import type { Mailbox } from "@/jmap/types";
+import type { FolderPatch } from "@/lib/folder-drop";
 import { DEFAULT_SORT, type MailSort, sortComparators } from "@/lib/mail-sort";
 import { ownFoldersIn } from "@/lib/mailboxes";
 import { joiningSortOrder } from "@/lib/reorder";
@@ -92,19 +93,20 @@ export const useCreateMailbox = (accountId: string) => {
   });
 };
 
-/** Ordner desselben Elternordners in eine neue Reihenfolge bringen; sofort zu sehen. */
-export const useReorderFolders = (accountId: string) => {
+/** Ordner umsortieren und verschieben, mehrere auf einmal; sofort zu sehen. */
+export const useUpdateFolders = (accountId: string) => {
   const client = useClient();
   const queryClient = useQueryClient();
   const queryKey = mailboxesKey(accountId);
   return useMutation({
-    mutationFn: (orders: Record<string, number>) => setSortOrders(client, accountId, orders),
+    mutationFn: (patches: Record<string, FolderPatch>) =>
+      updateMailboxes(client, accountId, patches),
     // Nacheinander: Zwei schnelle Schritte sollen in ihrer Reihenfolge ankommen.
     scope: { id: `folder-order:${accountId}` },
-    onMutate: (orders) => {
+    onMutate: (patches) => {
       void queryClient.cancelQueries({ queryKey });
       queryClient.setQueryData<Mailbox[]>(queryKey, (mailboxes) =>
-        mailboxes?.map((box) => ({ ...box, sortOrder: orders[box.id] ?? box.sortOrder })),
+        mailboxes?.map((box) => ({ ...box, ...patches[box.id] })),
       );
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey }),
