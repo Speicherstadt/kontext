@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { winmailDat } from "../../dev/tnef";
+import { cpuTime } from "./cpu-time";
 import { isTnef, tnefFiles } from "./tnef";
 
 const bytes = (text: string) => new TextEncoder().encode(text);
@@ -193,5 +194,63 @@ describe("tnefFiles at the edges of a stream written by hand", () => {
       properties(empty, stringProperty(LONG_NAME, "lang.txt\0")),
     );
     expect(names(dat)).toEqual(["lang.txt=abc"]);
+  });
+});
+
+/**
+ * Wie `stream(REND_DATA, attachData(2, "abc"), properties(…))`, die `count` Eigenschaften als
+ * Bytes am Stück: für Ströme, die als Liste von Zahlen zu groß wären.
+ */
+const largeStream = (count: number, ...parts: Uint8Array[]) => {
+  const head = stream(REND_DATA, attachData(2, "abc"));
+  const size = parts.reduce((sum, part) => sum + part.length, 0);
+  const open = [2, ...u32(0x00069005), ...u32(4 + size), ...u32(count)];
+  const dat = new Uint8Array(head.length + open.length + size + 2);
+  [head, new Uint8Array(open), ...parts].reduce((at, part) => {
+    dat.set(part, at);
+    return at + part.length;
+  }, 0);
+  return dat;
+};
+
+describe("tnefFiles on a large stream", () => {
+  it("takes the first value of a property and reads past the others", () => {
+    // PT_MV_STRING8 als langer Name: Es zählt der erste Wert, wie bei einem einzelnen.
+    const values = [...u32(8), ...ascii("eins.txt"), ...u32(8), ...ascii("zwei.txt")];
+    const multi = [...u16(0x101e), ...u16(LONG_NAME), ...u32(2), ...values];
+    expect(names(stream(REND_DATA, attachData(2, "abc"), properties(multi)))).toEqual([
+      "eins.txt=abc",
+    ]);
+  });
+
+  it("keeps the heap small for millions of empty values and properties", () => {
+    const count = 2_000_000;
+    // Eine Eigenschaft PT_BINARY mit `count` leeren Werten (je nur die Größe 0), eine PT_MV_SHORT
+    // mit `count` Werten (je zwei Bytes, aufgefüllt auf vier), dann `count` Eigenschaften PT_LONG
+    // mit der Kennung 0 und dem Wert 0 (acht Bytes: 03 00 00 00 00 00 00 00).
+    const valuesOf = (type: number) => {
+      const property = new Uint8Array(8 + 4 * count);
+      property.set([...u16(type), ...u16(0x1234), ...u32(count)]);
+      return property;
+    };
+    const longs = new Uint8Array(new BigUint64Array(count).fill(3n).buffer);
+    const dat = largeStream(2 + count, valuesOf(0x0102), valuesOf(0x1002), longs);
+    const before = process.memoryUsage().heapUsed;
+    expect(names(dat)).toEqual(["anhang=abc"]);
+    // Der Strom selbst hat 32 MB und liegt nicht auf dem Heap.
+    expect(process.memoryUsage().heapUsed - before).toBeLessThan(100 * 1024 * 1024);
+  });
+
+  it("reads a name of zero bytes before its last character in about the time of any name", () => {
+    // 200 lange Namen von je 2.000 Zeichen; der letzte zählt.
+    const named = (name: string) =>
+      stream(
+        REND_DATA,
+        attachData(2, "abc"),
+        properties(...Array.from({ length: 200 }, () => stringProperty(LONG_NAME, name))),
+      );
+    const [zeros, letters] = [named(`${"\0".repeat(1999)}x`), named("a".repeat(2000))];
+    expect(tnefFiles(zeros)?.[0]?.name).toHaveLength(2000);
+    expect(cpuTime(() => tnefFiles(zeros)) / cpuTime(() => tnefFiles(letters))).toBeLessThan(20);
   });
 });
