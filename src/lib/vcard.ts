@@ -13,11 +13,11 @@ import { type ContactCard, fullName, givenName, surname } from "./jscontact";
 export const splitVCards = (text: string): string[] => {
   const lines = text.replace(/\r\n?/g, "\n").split("\n");
   const cards: string[] = [];
-  // Bleibt let: Die Tiefe ist ein Durchlauf über alle Zeilen. Ohne let ginge es nur mit einem
-  // Fold, der die Karten je Karte kopiert (quadratisch bei großen Dateien), oder mit Rekursion,
-  // deren Tiefe die Datei bestimmt. Eine Karte in einer Karte (vCard 2.1 AGENT) bleibt Teil der
-  // äußeren; ein END ohne offene Karte zählt nicht.
+  // Eine Karte in einer Karte (vCard 2.1 AGENT) bleibt Teil der äußeren; ein END ohne offene Karte
+  // zählt nicht.
+  // let: die Zeilen der offenen Karte, ein Durchlauf über alle Zeilen; ein Fold kopierte je Karte
   let current: string[] | null = null;
+  // let: wie tief der Cursor in BEGIN/END steckt; Rekursion hätte die Tiefe der Datei
   let depth = 0;
   for (const line of lines) {
     const upper = line.trim().toUpperCase();
