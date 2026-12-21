@@ -26,9 +26,10 @@ const EML = "message/rfc822";
 
 /**
  * Chromiums „DownloadURL“ („<Typ>:<Name>:<absolute URL>“): Außerhalb des Browsers abgelegt, lädt
- * er die URL mit dem Cookie der Sitzung und schreibt die Datei. Firefox und Safari bieten einer
- * Seite dafür keinen Weg und ignorieren den Eintrag. Der Name enthält keinen Doppelpunkt
- * (lib/compose.ts).
+ * er die URL mit dem Cookie der Sitzung und schreibt die Datei, aber nur unter Windows und macOS
+ * (Chromium: content/browser/renderer_host/data_transfer_util.cc `ParseDownloadMetadata`,
+ * content/browser/web_contents/web_contents_view_aura.cc `PrepareDragForDownload`). Andere Browser
+ * ignorieren den Eintrag. Der Name enthält keinen Doppelpunkt (lib/compose.ts).
  */
 export const emlDownload = (template: string, { accountId, email }: DraggedMail) => {
   if (!email.blobId) return undefined;
