@@ -202,21 +202,25 @@ export type IncomingTodo = {
 };
 
 /**
- * Die Eigenschaften der Aufgabe selbst und die ihrer ersten Erinnerung. BEGIN:VALARM und
- * END:VALARM teilen die Zeilen in Abschnitte: einer nach einem BEGIN gehört zu einer Erinnerung,
- * jeder andere zur Aufgabe. Eine Erinnerung zählt, wenn ihr END folgt; ein BEGIN, auf das ein
- * weiteres BEGIN oder das Ende folgt, fällt samt seinen Zeilen weg.
+ * Die Eigenschaften der Aufgabe selbst und die ihrer ersten Erinnerung. Eine Erinnerung zählt,
+ * wenn auf ihr BEGIN:VALARM ein END:VALARM folgt; eine offene fällt samt ihren Zeilen weg, auch
+ * wenn vor ihrem Ende die nächste beginnt.
  */
 const splitAlarms = (todo: Prop[]): { own: Prop[]; alarm: Prop[] | undefined } => {
-  const marks = todo.flatMap((prop, index) =>
-    (prop.name === "BEGIN" || prop.name === "END") && prop.value.toUpperCase() === "VALARM"
-      ? [{ index, begins: prop.name === "BEGIN" }]
-      : [],
-  );
-  const stretch = (at: number) => todo.slice((marks[at]?.index ?? -1) + 1, marks[at + 1]?.index);
-  const own = [stretch(-1), ...marks.map((mark, at) => (mark.begins ? [] : stretch(at)))].flat();
-  const first = marks.findIndex((mark, at) => mark.begins && marks[at + 1]?.begins === false);
-  return { own, alarm: first < 0 ? undefined : stretch(first) };
+  const own: Prop[] = [];
+  const alarms: Prop[][] = [];
+  // let: Die Erinnerung, in der die Zeile steht (null außerhalb). Der Zustand eines Parsers, den
+  // BEGIN und END umschalten; eine Schleife liest hier klarer als das Rechnen mit Indizes.
+  let open: Prop[] | null = null;
+  for (const prop of todo) {
+    if (prop.name === "BEGIN" && prop.value.toUpperCase() === "VALARM") open = [];
+    else if (prop.name === "END" && prop.value.toUpperCase() === "VALARM") {
+      if (open) alarms.push(open);
+      open = null;
+    } else if (open) open.push(prop);
+    else own.push(prop);
+  }
+  return { own, alarm: alarms[0] };
 };
 
 export const readVtodo = (text: string): IncomingTodo | null => {
