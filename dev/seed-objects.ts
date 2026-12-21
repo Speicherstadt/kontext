@@ -114,6 +114,7 @@ export const calendarEvent = (e: SeedEvent, calendarId: string, now = Date.now()
   timeZone: "Europe/Berlin",
   duration: duration(e.minutes),
   ...(e.description ? { description: e.description } : {}),
+  ...(e.descriptionContentType ? { descriptionContentType: e.descriptionContentType } : {}),
   ...(e.recurrence ? { recurrenceRule: { "@type": "RecurrenceRule", ...e.recurrence } } : {}),
   ...(e.location ? { locations: { l: { "@type": "Location", name: e.location } } } : {}),
   ...(e.attendees?.length ? participantsOf(`${e.owner}@${DEV_DOMAIN}`, e.attendees) : {}),

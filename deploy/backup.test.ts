@@ -20,7 +20,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 const roots: string[] = [];
 
-const setup = (mode: "quadlet" | "compose") => {
+const setup = (mode: "quadlet" | "compose", composeEnv = "") => {
   const root = mkdtempSync(join(tmpdir(), "backup-"));
   roots.push(root);
   const bin = join(root, "bin");
@@ -89,7 +89,7 @@ exit 0`,
   } else {
     writeFileSync(
       join(deploy, ".env"),
-      `${settings}\nSTALWART_BLOB_KEY=blob-geheim\nBETTER_AUTH_SECRET=auth-secret\n`,
+      `${settings}\nSTALWART_BLOB_KEY=blob-geheim\nBETTER_AUTH_SECRET=auth-secret\n${composeEnv}`,
     );
   }
 
@@ -142,11 +142,35 @@ describe("backup.sh", () => {
     expect(existsSync(join(captured, "quadlet"))).toBe(false);
   });
 
+  it("backs up a Compose server behind a reverse proxy with several trusted proxies", () => {
+    // backup.sh liest .env mit sh: mehrere Netze stehen in Anführungszeichen (docs/installation.md)
+    const proxy =
+      'COMPOSE_PROFILES=proxy,documents\nKONTEXT_TRUSTED_PROXIES="10.89.250.0/24 192.0.2.1"\n';
+    const { result, read } = setup("compose", proxy);
+    expect(result.stderr).toBe("");
+    expect(result.status).toBe(0);
+    expect(read("deploy/.env")).toContain('KONTEXT_TRUSTED_PROXIES="10.89.250.0/24 192.0.2.1"');
+  });
+
   it("tags the settings config, tidies them up like the rest and leaves no copy behind", () => {
     const { result, config, restic } = setup("quadlet");
     expect(result.status).toBe(0);
     expect(restic()).toContain(`backup --tag config --host kontext.firma.de ${config}`);
-    expect(restic()).toContain("forget --tag config --keep-daily 14");
+    expect(restic()).toContain(
+      "forget --tag config --keep-within 15d --keep-weekly 8 --keep-monthly 12 --prune",
+    );
     expect(existsSync(config)).toBe(false);
+  });
+
+  it("keeps every snapshot of the last 15 days, one day more than the 14-day Object Lock", () => {
+    // --keep-daily entfernte an einem Tag mit mehreren Läufen („Jetzt sichern“, Updates) die
+    // zusätzlichen Snapshots, während ein Object Lock von 14 Tagen sie noch hielt; restic
+    // wiederholte das Löschen dann minutenlang.
+    const { result, restic } = setup("quadlet");
+    expect(result.status).toBe(0);
+    for (const tag of ["stalwart", "kontext", "schreibzeug", "config"]) {
+      expect(restic()).toContain(`forget --tag ${tag} --keep-within 15d`);
+    }
+    expect(restic()).not.toContain("--keep-daily");
   });
 });

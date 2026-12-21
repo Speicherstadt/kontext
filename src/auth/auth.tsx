@@ -4,6 +4,7 @@
  */
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from "react";
 import { createJmapClient, type JmapClient } from "@/jmap/client";
+import { holdSignInSecret, prfExtension, prfInput, prfSecret } from "@/lib/prf";
 import { assertionJson, isCancelled, requestOptions, type SignInOptions } from "@/lib/webauthn";
 import { markSignedIn } from "./idle-store";
 import { signedOAuthQuery } from "./oauth-query";
@@ -57,7 +58,8 @@ export const signIn = (email: string, password: string, code?: string): Promise<
 
 /**
  * Signs in with a passkey: Stalwart's challenge (through the server), the browser's dialog, the
- * answer back to the server, which hands it to Stalwart (server/stalwart.ts).
+ * answer back to the server, which hands it to Stalwart (server/stalwart.ts). The same request asks
+ * the passkey for its PRF secret, which unlocks one's PGP key right after (passkey-unlock.ts).
  */
 export const signInWithPasskey = async (): Promise<SignInResult> => {
   const options = await fetch("/api/auth/sign-in/stalwart/passkey-options", {
@@ -71,10 +73,17 @@ export const signInWithPasskey = async (): Promise<SignInResult> => {
   if (!options?.ok) return "offline";
   try {
     const credential = (await navigator.credentials.get({
-      publicKey: requestOptions((await options.json()) as SignInOptions),
+      publicKey: {
+        ...requestOptions((await options.json()) as SignInOptions),
+        extensions: prfExtension(await prfInput()),
+      },
     })) as PublicKeyCredential | null;
     if (!credential) return "cancelled";
-    return postSignIn({ passkey: assertionJson(credential) });
+    // Only the answer goes to the server; the PRF result stays in this tab (prf.ts).
+    const result = await postSignIn({ passkey: assertionJson(credential) });
+    const secret = prfSecret(credential);
+    if (result === "ok" && secret) holdSignInSecret(secret);
+    return result;
   } catch (error) {
     if (isCancelled(error)) return "cancelled";
     return "failed";

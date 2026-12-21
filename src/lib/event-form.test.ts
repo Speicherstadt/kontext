@@ -551,3 +551,45 @@ describe("who invites", () => {
     );
   });
 });
+
+// Notes in HTML, such as a Teams invitation from Outlook (#575): the form shows their text; saved
+// unchanged they stay HTML, changed they become text.
+describe("notes in HTML", () => {
+  const me = { email: "jonas@weber.test", name: "Jonas" };
+  const stored: CalendarEvent = {
+    id: "t",
+    calendarIds: { c: true },
+    title: "Abstimmung",
+    start: "2026-10-23T11:00:00",
+    timeZone: "Europe/Berlin",
+    duration: "PT45M",
+    description:
+      '<div>Besprechung: <a href="https://teams.microsoft.com/l/meetup-join/19">Jetzt beitreten</a></div>',
+    descriptionContentType: "text/html",
+  };
+
+  it("shows the text with the link's target in the form", () => {
+    expect(eventToForm(stored, [me.email]).description).toBe(
+      "Besprechung: Jetzt beitreten <https://teams.microsoft.com/l/meetup-join/19>",
+    );
+  });
+
+  it("keeps the HTML when only the title changes", () => {
+    const form = { ...eventToForm(stored, [me.email]), title: "Abstimmung Elektro" };
+    expect(formToEvent(form, me, stored)).toMatchObject({
+      title: "Abstimmung Elektro",
+      description: stored.description,
+      descriptionContentType: "text/html",
+    });
+  });
+
+  it("writes changed notes as text", () => {
+    const form = eventToForm(stored, [me.email]);
+    const changed = { ...form, description: `${form.description}\nKennung: Xa7Lq2` };
+    expect(formToEvent(changed, me, stored)).toMatchObject({
+      description:
+        "Besprechung: Jetzt beitreten <https://teams.microsoft.com/l/meetup-join/19>\nKennung: Xa7Lq2",
+      descriptionContentType: "text/plain",
+    });
+  });
+});

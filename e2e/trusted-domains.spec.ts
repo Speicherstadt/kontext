@@ -62,7 +62,7 @@ const line = (page: Page, subject: string) =>
 
 const open = async (page: Page, subject: string) => {
   await line(page, subject).click();
-  await expect(page.locator("article header")).toBeVisible();
+  await expect(page.locator("main li[aria-current='true'] header")).toBeVisible();
 };
 
 // Desktop and phone: the desktop project leaves out what is tagged @phone (playwright.config.ts).

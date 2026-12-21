@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  dayDate,
   displayName,
   firstName,
   formatSize,
@@ -16,6 +17,12 @@ describe("weekdayHeads", () => {
   it("names the week from Monday in two letters, in the app's language", () => {
     expect(weekdayHeads("de-DE")).toEqual(["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]);
     expect(weekdayHeads("en-GB")).toEqual(["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]);
+  });
+});
+
+describe("dayDate", () => {
+  it("gibt Wochentag und Tag in Berlin, auch für gestern", () => {
+    expect(dayDate("2026-12-16T23:30:00Z")).toBe("Do., 17.12.");
   });
 });
 

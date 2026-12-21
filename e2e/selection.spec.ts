@@ -9,6 +9,7 @@ import {
   mailsWithSubject,
   unique,
 } from "./helpers";
+import { openMailbox } from "./sidebar";
 
 /** Folder role and keywords of each mail with these subjects, in a user's own or shared mailbox. */
 const stateOf = async (user: string, mailbox: string, subjects: string[]) => {
@@ -147,6 +148,25 @@ test.describe("Mehrere Mails auswählen", () => {
     await expect
       .poll(async () => (await stateOf("jonas", "info", [shared]))[shared]?.keywords)
       .toEqual([]);
+  });
+});
+
+test.describe("Verschieben aus der Auswahl", () => {
+  test("in einen Ordner eines anderen Postfachs nennt der Hinweis das Postfach", async ({
+    page,
+  }) => {
+    const subject = unique("Auswahl nach Steuerberater");
+    await addMail("jonas", "info", subject);
+    await login(page);
+    await openMailbox(page, "info");
+    await box(page, subject).click();
+    await expect(page.getByText("1 ausgewählt")).toBeVisible();
+    await page.getByRole("button", { name: "Verschieben nach …" }).click();
+    await page.getByRole("menuitem", { name: "Steuerberater" }).click();
+    // Aus info@ ins eigene Postfach (#554).
+    await expect(page.getByRole("status")).toContainText(
+      `Nach „Steuerberater“ in ${address("jonas")} verschoben`,
+    );
   });
 });
 

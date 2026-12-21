@@ -29,6 +29,8 @@ export type CalendarEvent = {
   calendarIds: Record<string, boolean>;
   title?: string;
   description?: string;
+  /** "text/html" for notes in HTML (RFC 8984 §4.2.3), text/plain when left out; event-description.ts. */
+  descriptionContentType?: string;
   start: string;
   timeZone?: string | null;
   duration?: string;

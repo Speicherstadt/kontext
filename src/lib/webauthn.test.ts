@@ -96,6 +96,7 @@ describe("a new passkey", () => {
       rp: json.rp,
       attestation: "none",
       pubKeyCredParams: json.pubKeyCredParams,
+      extensions: { prf: {} },
     });
   });
 

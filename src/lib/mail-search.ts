@@ -264,7 +264,7 @@ export const wordVariants = (word: string): string[] => {
   return base.toLowerCase() === lower ? [word] : [word, base];
 };
 
-const excludeTrash = (mailboxes: Mailbox[]): Record<string, unknown>[] => {
+export const excludeTrash = (mailboxes: Mailbox[]): Record<string, unknown>[] => {
   const ids = mailboxes
     .filter((mailbox) => mailbox.role === "trash" || mailbox.role === "junk")
     .map((mailbox) => mailbox.id);

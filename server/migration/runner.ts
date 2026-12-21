@@ -14,11 +14,17 @@ import { emptyProgress, type Job, type Jobs, type Progress } from "./jobs";
 import { addCards, addEvents } from "./pim";
 import { extractPst, listItems, type PstItem } from "./pst";
 import { folderResolver } from "./resolve";
+import { importOrStop, uploadQuotaNotice } from "./upload-quota";
 
 const BATCH = 25;
 // Stalwart parses 10 vCards or calendar files per `…/parse` by default (parseLimitContact/Event)
 // and does not say so in the session; more ends the import with "exceeds the maximum".
 const PARSE_BATCH = 10;
+
+/** Ein Datei-Import macht nicht mittendrin weiter: Er wird neu gestartet, vorhandene Mails übersprungen. */
+const IMPORT_QUOTA_NOTICE = uploadQuotaNotice(
+  "Den Import bitte danach erneut starten; schon übernommene Mails werden übersprungen.",
+);
 
 export type RunnerDeps = {
   jobs: Jobs;
@@ -56,9 +62,10 @@ export const createRunner = ({ jobs, importer, workDir, extract = extractPst }: 
     let bytes = 0;
     const flush = async () => {
       if (!batch.length) return;
-      const outcome = await importer.importMails(job.accountId, batch);
-      progress.mails.imported += outcome.imported;
-      progress.mails.failed += batch.length - outcome.imported;
+      await importOrStop(importer, job.accountId, batch, IMPORT_QUOTA_NOTICE, (outcome) => {
+        progress.mails.imported += outcome.imported;
+        progress.mails.failed += batch.length - outcome.imported - outcome.deferred.length;
+      });
       batch = [];
       bytes = 0;
       await save();

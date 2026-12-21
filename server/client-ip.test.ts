@@ -22,6 +22,15 @@ describe("Client-IP-Auflösung", () => {
     expect(resolve(headers, "172.18.0.2")).toBe("203.0.113.5");
   });
 
+  it("trennt zwei Clients, deren Adresse Caddy aus dem Container-Netz meldet", () => {
+    // Caddy setzt X-Forwarded-For auf genau eine Adresse, auch hinter Traefik (deploy/Caddyfile).
+    const resolve = createKontextClientIp();
+    const caddy = "10.89.250.7";
+    const first = new Headers({ "x-forwarded-for": "203.0.113.1" });
+    const second = new Headers({ "x-forwarded-for": "203.0.113.2" });
+    expect([resolve(first, caddy), resolve(second, caddy)]).toEqual(["203.0.113.1", "203.0.113.2"]);
+  });
+
   it("Angriff: mitgeschickter interner Header x-kontext-client-ip wird immer überschrieben oder entfernt", () => {
     const forged = new Request("https://kontext.test/api/auth/sign-in/stalwart", {
       method: "POST",

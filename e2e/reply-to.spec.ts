@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { address, jmapAs, login, mailsWithSubject, personalAccountId, unique } from "./helpers";
+import { openMailbox } from "./sidebar";
 
 const INFO = address("info");
 
@@ -127,9 +128,9 @@ test.describe("Antwort an", () => {
         .getByRole("link", { name: /^Mail($|, )/ })
         .first()
         .click();
-      await page.getByRole("link", { name: "info@" }).click();
+      await openMailbox(page, "info");
       await page.getByRole("link", { name: "Neue Mail" }).first().click();
-      await expect(page.getByLabel("Von")).toContainText(/info@/);
+      await expect(page.getByLabel("Von", { exact: true })).toContainText(/info@/);
       await expect(chips(page, "Antwort an").getByTitle(address("rechnung"))).toBeVisible();
     } finally {
       await clearDefaults("jonas");

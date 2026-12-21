@@ -83,8 +83,11 @@ test.describe("Verschlüsselung: Mails auf dem Server verschlüsselt", () => {
     await switchOn(page);
     const before = await getEncryptionAtRest(jmapAs("sandra"));
     expect(before["@type"]).toBe("Enabled");
-    page.once("dialog", (dialog) => void dialog.accept());
     await page.getByRole("button", { name: "Schlüssel löschen" }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Schlüssel löschen", exact: true })
+      .click();
     await expect(page.getByRole("button", { name: "Schlüssel anlegen" })).toBeVisible();
     // Stalwart no longer encrypts for the key that is gone, and keeps no copy of it.
     expect(await getEncryptionAtRest(jmapAs("sandra"))).toEqual({ "@type": "Disabled" });
