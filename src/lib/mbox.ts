@@ -174,15 +174,16 @@ const headEnd = (text: string) => {
 };
 
 /** Die Zeilen des Kopfs, die wegfallen: die Felder der Markierungen samt ihren Folgezeilen. */
-const droppedFields = (head: string): Edit[] =>
-  Array.from(head.matchAll(/[^\n]*\n|[^\n]+/g)).reduce<{ dropping: boolean; edits: Edit[] }>(
-    ({ dropping, edits }, { index, 0: line }) => {
-      const drops = (dropping && isContinued(line)) || FLAG_FIELD.test(line);
-      if (drops) edits.push({ at: index, drop: line.length });
-      return { dropping: drops, edits };
-    },
-    { dropping: false, edits: [] },
-  ).edits;
+const droppedFields = (head: string): Edit[] => {
+  const edits: Edit[] = [];
+  // let: ob die Zeile davor wegfiel; ihre Folgezeilen fallen dann mit.
+  let dropping = false;
+  for (const { index, 0: line } of head.matchAll(/[^\n]*\n|[^\n]+/g)) {
+    dropping = (dropping && isContinued(line)) || FLAG_FIELD.test(line);
+    if (dropping) edits.push({ at: index, drop: line.length });
+  }
+  return edits;
+};
 
 /** Jede Zeile aus ">" und "From ", in Kopf und Text: sie bekommt ein ">" mehr (mboxrd). */
 const quotedLines = (text: string): Edit[] =>

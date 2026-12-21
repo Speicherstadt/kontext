@@ -62,18 +62,6 @@ const u32 = (source: Source, at: number) => source.view.getUint32(endOf(source, 
 const slice = (source: Source, at: number, size: number) =>
   source.bytes.subarray(at, endOf(source, at, size));
 
-/**
- * Wendet `step` genau `count` Mal nacheinander auf den Stand an, für Schleifen, deren Länge erst
- * beim Lesen feststeht. Halbiert statt einzeln zu zählen: so reicht die Rekursion nur
- * log2(count) tief, und keine Folge dieser Länge wird angelegt. `count` ist immer durch die
- * Länge der Daten begrenzt, nie nur durch eine Angabe darin.
- */
-const repeat = <T>(count: number, start: T, step: (state: T) => T): T => {
-  if (count <= 1) return count === 1 ? step(start) : start;
-  const half = Math.floor(count / 2);
-  return repeat(count - half, repeat(half, start, step), step);
-};
-
 const WINDOWS_1252 = 1252;
 /** Code pages the Encoding Standard knows under another name than windows-<number>. */
 const ENCODINGS: Record<number, string> = {
@@ -105,10 +93,6 @@ const text = (data: Uint8Array, type: number, ansi: TextDecoder) =>
 type Property = { id: number; type: number; values: (Uint8Array | number)[] };
 type Values = { values: (Uint8Array | number)[]; next: number };
 
-/** Kürzer ist keine Eigenschaft (Typ, Id, vier Bytes Wert oder Anzahl) und kein Wert. */
-const MIN_PROPERTY = 8;
-const MIN_VALUE = 4;
-
 /** Wirft, wenn `count` Stücke von mindestens `size` Bytes ab `at` nicht mehr hineinpassen. */
 const fits = (source: Source, at: number, count: number, size: number) =>
   endOf(source, at, count * size);
@@ -136,12 +120,15 @@ const fixedValues = (source: Source, at: number, times: number, type: number): V
 
 /** Jeder Wert mit seiner Größe davor, auf vier Bytes aufgefüllt. */
 const variableValues = (source: Source, at: number, times: number): Values => {
-  fits(source, at, times, MIN_VALUE);
-  return repeat<Values>(times, { values: [], next: at }, ({ values, next }) => {
+  const values: Uint8Array[] = [];
+  // let: wo der nächste Wert beginnt, sagt erst die Größe des vorigen.
+  let next = at;
+  while (values.length < times) {
     const size = u32(source, next);
     values.push(slice(source, next + 4, size));
-    return { values, next: endOf(source, next + 4, padded(size)) };
-  });
+    next = endOf(source, next + 4, padded(size));
+  }
+  return { values, next };
 };
 
 const propertyAt = (source: Source, at: number): { property: Property; next: number } => {
@@ -162,16 +149,15 @@ const propertyAt = (source: Source, at: number): { property: Property; next: num
 const mapiProperties = (data: Uint8Array): Property[] => {
   const source = sourceOf(data);
   const count = u32(source, 0);
-  fits(source, 4, count, MIN_PROPERTY);
-  return repeat<{ at: number; properties: Property[] }>(
-    count,
-    { at: 4, properties: [] },
-    ({ at, properties }) => {
-      const { property, next } = propertyAt(source, at);
-      properties.push(property);
-      return { at: next, properties };
-    },
-  ).properties;
+  const properties: Property[] = [];
+  // let: wo die nächste Eigenschaft beginnt, steht erst fest, wenn die vorige gelesen ist.
+  let at = 4;
+  while (properties.length < count) {
+    const { property, next } = propertyAt(source, at);
+    properties.push(property);
+    at = next;
+  }
+  return properties;
 };
 
 type Found = {
@@ -222,8 +208,6 @@ const withAttribute = (
   return mapiProperties(data).reduce((next, property) => withProperty(next, property, ansi), found);
 };
 
-/** Ebene, Id, Länge, Daten und Prüfsumme eines Attributs ([MS-OXTNEF] 2.1.3.2). */
-const ATTRIBUTE_FRAME = 11;
 /** Die Signatur und der Legacy-Schlüssel vor dem ersten Attribut. */
 const HEADER = 6;
 
@@ -235,7 +219,6 @@ type Scan = { at: number; ansi: TextDecoder; finished: Found[]; current: Found |
 
 const scanned = (source: Source, scan: Scan): Scan => {
   const { at, finished, current } = scan;
-  if (at >= source.bytes.length) return scan;
   const level = u8(source, at);
   const attribute = u32(source, at + 1);
   const data = slice(source, at + 9, u32(source, at + 5));
@@ -259,18 +242,15 @@ export const tnefFiles = (bytes: Uint8Array): TnefFile[] | null => {
     const source = sourceOf(bytes);
     if (u32(source, 0) !== SIGNATURE) return null;
     u16(source, 4); // der Legacy-Schlüssel
-    const start: Scan = {
+    // let: Stand des Durchlaufs; wo das nächste Attribut beginnt, sagt erst die Länge des vorigen.
+    let scan: Scan = {
       at: HEADER,
       ansi: decoderFor(WINDOWS_1252),
       finished: [],
       current: undefined,
     };
-    // Kein Attribut ist kürzer als sein Rahmen; ein Schritt mehr trifft auf einen abgebrochenen.
-    const { finished, current } = repeat(
-      Math.floor(bytes.length / ATTRIBUTE_FRAME) + 1,
-      start,
-      (scan) => scanned(source, scan),
-    );
+    while (scan.at < bytes.length) scan = scanned(source, scan);
+    const { finished, current } = scan;
     return finished
       .concat(current ?? [])
       .map(fileOf)

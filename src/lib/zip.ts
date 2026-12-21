@@ -75,14 +75,11 @@ const localOf = ({ name, data }: ZipEntry, time: number, date: number) => {
 };
 
 /** Wo jedes Stück beginnt, wenn sie hintereinander liegen, und zuletzt, wo alle enden. */
-const offsets = (lengths: number[]): number[] =>
-  lengths.reduce<number[]>(
-    (starts, length) => {
-      starts.push((starts.at(-1) ?? 0) + length);
-      return starts;
-    },
-    [0],
-  );
+const offsets = (lengths: number[]): number[] => {
+  const starts = [0];
+  for (const length of lengths) starts.push((starts.at(-1) ?? 0) + length);
+  return starts;
+};
 
 /** The ZIP file holding these entries, stored as they are, dated `now`. */
 export const zipStored = (entries: ZipEntry[], now = new Date()): Uint8Array<ArrayBuffer> => {
@@ -145,15 +142,16 @@ export const uniqueNames = (names: string[]): string[] => {
       dot > 0 && byteLength(name.slice(dot)) <= MAX_EXTENSION_BYTES
         ? [name.slice(0, dot), name.slice(dot)]
         : [name, ""];
-    const numbered = (n: number) => fitted(stem, ` (${n})${extension}`);
     const isFree = (candidate: string) => !taken.has(candidate.toLowerCase());
-    // Unter so vielen Nummern, wie Namen vergeben sind, und einer mehr ist immer eine frei.
-    const firstFree = () =>
-      Array.from({ length: taken.size }, (_, index) => index + 2).find((n) =>
-        isFree(numbered(n)),
-      ) ?? taken.size + 2;
+    const firstFree = () => {
+      // let: zählt nur so weit, bis ein Name frei ist, statt vorher alle Nummern aufzuzählen.
+      for (let n = 2; ; n++) {
+        const candidate = fitted(stem, ` (${n})${extension}`);
+        if (isFree(candidate)) return candidate;
+      }
+    };
     const plain = fitted(stem, extension);
-    const candidate = isFree(plain) ? plain : numbered(firstFree());
+    const candidate = isFree(plain) ? plain : firstFree();
     taken.add(candidate.toLowerCase());
     return candidate;
   });
