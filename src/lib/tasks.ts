@@ -79,10 +79,11 @@ export const newColumnId = (name: string, taken: string[]): string => {
       .replace(/[^a-z0-9]/g, "")
       .slice(0, 16) || "spalte"
   }`.padEnd(6, "x");
-  // Unter so vielen Nummern, wie Ids vergeben sind, und einer mehr ist immer eine frei.
-  return [base, ...Array.from({ length: taken.length + 1 }, (_, i) => `${base}${i + 2}`)].find(
-    (id) => !taken.includes(id),
-  )!;
+  if (!taken.includes(base)) return base;
+  // let: Cursor über die Nummern, bis eine frei ist; so viele Versuche wie vergebene Ids
+  let n = 2;
+  while (taken.includes(`${base}${n}`)) n++;
+  return `${base}${n}`;
 };
 
 /** Assigned to me, or in my own mailbox with nobody assigned. */
