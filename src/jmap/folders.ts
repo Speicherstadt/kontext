@@ -8,42 +8,6 @@ import { assertSetOk, type JmapClient } from "./client";
 
 const PAGE = 250;
 
-type Drain = {
-  client: JmapClient;
-  accountId: string;
-  filter: Record<string, unknown>;
-  change: (mails: FolderMail[]) => Record<string, unknown>;
-};
-
-/**
- * Ändert die nächste Seite und macht mit der übernächsten weiter; `previous` sind die Ids der
- * vorigen Seite, `changed` die bisher geänderten Mails. Rekursiv statt mit Zählern: jede Stufe
- * beginnt erst nach dem `await` der vorigen, der Stack wächst also nicht.
- */
-const drainFrom = async (drain: Drain, previous: string, changed: number): Promise<number> => {
-  const { client, accountId, filter, change } = drain;
-  const [, got] = await client.request([
-    ["Email/query", { accountId, filter, limit: PAGE }, "q"],
-    [
-      "Email/get",
-      {
-        accountId,
-        "#ids": { resultOf: "q", name: "Email/query", path: "/ids" },
-        properties: ["mailboxIds"],
-      },
-      "g",
-    ],
-  ]);
-  const mails = (got![1] as { list: FolderMail[] }).list;
-  if (!mails.length) return changed;
-  // Dieselbe Seite noch einmal: die Änderung hat nicht gewirkt (ein Standardordner darin, eine
-  // Regel, die Mails zurücklegt). Lieber aufhören, als den Server endlos zu fragen.
-  const page = mails.map((mail) => mail.id).join(",");
-  if (page === previous) throw new Error("Die Mails im Ordner ändern sich nicht weiter.");
-  assertSetOk(await client.call("Email/set", { accountId, ...change(mails) }), "Email/set");
-  return drainFrom(drain, page, changed + mails.length);
-};
-
 /**
  * Hands the mails matching `filter` to `change` a page at a time, until none match any more:
  * `change` must take every mail of its page out of the filter, so each query starts at the top.
@@ -54,7 +18,35 @@ export const drainEmails = async (
   accountId: string,
   filter: Record<string, unknown>,
   change: (mails: FolderMail[]) => Record<string, unknown>,
-): Promise<number> => drainFrom({ client, accountId, filter, change }, "", 0);
+): Promise<number> => {
+  // let: Zähler über die Seiten; eine Schleife liest hier klarer als Rekursion.
+  let changed = 0;
+  // let: die Ids der vorigen Seite, um eine Seite zu erkennen, die sich nicht ändert.
+  let previous = "";
+  for (;;) {
+    const [, got] = await client.request([
+      ["Email/query", { accountId, filter, limit: PAGE }, "q"],
+      [
+        "Email/get",
+        {
+          accountId,
+          "#ids": { resultOf: "q", name: "Email/query", path: "/ids" },
+          properties: ["mailboxIds"],
+        },
+        "g",
+      ],
+    ]);
+    const mails = (got![1] as { list: FolderMail[] }).list;
+    if (!mails.length) return changed;
+    // Dieselbe Seite noch einmal: die Änderung hat nicht gewirkt (ein Standardordner darin, eine
+    // Regel, die Mails zurücklegt). Lieber aufhören, als den Server endlos zu fragen.
+    const page = mails.map((mail) => mail.id).join(",");
+    if (page === previous) throw new Error("Die Mails im Ordner ändern sich nicht weiter.");
+    previous = page;
+    assertSetOk(await client.call("Email/set", { accountId, ...change(mails) }), "Email/set");
+    changed += mails.length;
+  }
+};
 
 /** Every unread mail of the folder gets `$seen`, not only the ones the list has loaded. */
 export const markMailboxRead = (client: JmapClient, accountId: string, mailboxId: string) =>
