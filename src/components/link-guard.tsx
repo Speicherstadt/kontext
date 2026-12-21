@@ -109,7 +109,8 @@ export const watchMenu = (
   frame: HTMLIFrameElement,
   setMenu: (menu: LinkMenuState | null) => void,
 ) => {
-  // Safari on an iPad sends the menu's event of a long press as from no finger; the press says it.
+  // let: lebt über die Ereignisse des Dokuments hinweg; Safari auf einem iPad meldet das Menü
+  // eines langen Drucks wie ohne Finger, der Druck davor sagt es.
   let fingerPressed = false;
   document.addEventListener("contextmenu", (event) => {
     const link = linkOf(event);
@@ -206,7 +207,8 @@ export const useLinkGuard = (
   useEffect(() => {
     const element = frame.current;
     if (!element || !source) return;
-    // Der Link, für den die Zeile steht; neu gemessen, wenn die Leseansicht unter ihm scrollt.
+    // let: lebt über die Ereignisse hinweg bis zum Aufräumen; der Link, für den die Zeile steht,
+    // neu gemessen, wenn die Leseansicht unter ihm scrollt.
     let shown: { link: Element; target: LinkTarget } | null = null;
     const show = (link: Element | null, target: LinkTarget | null) => {
       shown = link && target ? { link, target } : null;
@@ -239,6 +241,8 @@ export const useLinkGuard = (
     // there; its listeners work while it still loads.
     const before = element.contentDocument;
     const stale = before && watched.has(before) ? before : null;
+    // let: die zuletzt angeforderte Suche im nächsten Bild; lebt über die Bilder hinweg, bis das
+    // Aufräumen sie abbricht.
     let request = 0;
     const look = () => {
       watch();
