@@ -101,6 +101,14 @@ IMAP and SMTP.
   shared mailboxes the menu only shows what your own permissions allow. On the desktop, a
   right-click on the folder (or the context-menu key, Shift+F10) opens the same menu;
   Shift+right-click shows the browser's own menu.
+- **Changing the order:** **Move up** and **Move down** in the same menu change a folder's place
+  among the folders next to it; on the desktop you can also drag the folder there. The standard
+  folders keep their place, and subfolders of the inbox stay ahead of the others. The order is stored with
+  the folder, so in a shared mailbox such as info@ it changes for everyone, and it takes the permission to
+  rename the folders. A new folder goes to the end once you have set an order; before that, folders are
+  sorted by name. The **mailboxes** under “Mailboxes” are reordered the same way, with “…” at
+  their heading, a right-click or by dragging. That order is yours alone and applies on all your devices;
+  your own mailbox stays at the top.
 - **Importing .eml files:** individual mails saved as a file (from Thunderbird,
   Apple Mail or Kontext's “Forward as attachment”), brought into the open folder with the button to the right of “All / Unread”
   – also several at once – or dragged onto the list or onto a folder in

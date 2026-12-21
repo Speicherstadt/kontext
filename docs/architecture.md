@@ -188,6 +188,13 @@ The mouse does the same: drag a row of the list onto a folder or a mailbox in th
 sidebar (`src/features/mail/mail-drag.ts`, HTML drag and drop). Only mails from folders with
 `mayRemoveItems` can be dragged; on the phone the menu remains.
 
+Folders are reordered through `sortOrder` (RFC 8621 §2, `src/lib/reorder.ts`): the app numbers the
+siblings and writes only what changed, in one `Mailbox/set`. Stalwart keeps the value on the folder, not per
+person (`crates/email/src/mailbox/mod.rs`), and asks for `mayRename`; without it on every sibling
+the menu does not offer it. JMAP has no order for accounts, so the order of the other mailboxes is
+in Kontext's database (`mailbox_orders`, `/api/mailbox-order`, per person); `useMailAccounts`
+applies it, so every list over several mailboxes follows it.
+
 So you can see where a mail lives, “Shared mailbox info@…” appears above the subject (for
 handed-over mailboxes and those released via [deputy](#vertretung), “Mailbox of …”), the label in “All inboxes” carries the
 group icon, and in the sidebar the folders of a shared mailbox unfold under its heading, below

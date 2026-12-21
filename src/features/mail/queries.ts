@@ -5,6 +5,7 @@
  */
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useClient } from "@/auth/auth";
+import { setSortOrders } from "@/jmap/folders";
 import {
   createMailbox,
   type EmailFilter,
@@ -14,7 +15,10 @@ import {
   queryEmails,
 } from "@/jmap/mail";
 import { heldMails } from "@/jmap/submissions";
+import type { Mailbox } from "@/jmap/types";
 import { DEFAULT_SORT, type MailSort, sortComparators } from "@/lib/mail-sort";
+import { ownFoldersIn } from "@/lib/mailboxes";
+import { joiningSortOrder } from "@/lib/reorder";
 import { mailboxesKey } from "@/mail-core/accounts";
 import { useCategories } from "../categories/queries";
 
@@ -79,9 +83,31 @@ export const useCreateMailbox = (accountId: string) => {
   const client = useClient();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ name, parentId }: { name: string; parentId: string | null }) =>
-      createMailbox(client, accountId, name, parentId),
+    mutationFn: ({ name, parentId }: { name: string; parentId: string | null }) => {
+      const mailboxes = queryClient.getQueryData<Mailbox[]>(mailboxesKey(accountId)) ?? [];
+      const sortOrder = joiningSortOrder(ownFoldersIn(parentId, mailboxes));
+      return createMailbox(client, accountId, name, parentId, { sortOrder });
+    },
     onSettled: () => queryClient.invalidateQueries({ queryKey: mailboxesKey(accountId) }),
+  });
+};
+
+/** Ordner desselben Elternordners in eine neue Reihenfolge bringen; sofort zu sehen. */
+export const useReorderFolders = (accountId: string) => {
+  const client = useClient();
+  const queryClient = useQueryClient();
+  const queryKey = mailboxesKey(accountId);
+  return useMutation({
+    mutationFn: (orders: Record<string, number>) => setSortOrders(client, accountId, orders),
+    // Nacheinander: Zwei schnelle Schritte sollen in ihrer Reihenfolge ankommen.
+    scope: { id: `folder-order:${accountId}` },
+    onMutate: (orders) => {
+      void queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData<Mailbox[]>(queryKey, (mailboxes) =>
+        mailboxes?.map((box) => ({ ...box, sortOrder: orders[box.id] ?? box.sortOrder })),
+      );
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey }),
   });
 };
 

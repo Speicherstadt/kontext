@@ -68,6 +68,22 @@ describe("moving a folder", () => {
   });
 });
 
+describe("Verschieben in einen von Hand sortierten Ordner", () => {
+  it("stellt den Ordner dort ans Ende", () => {
+    const parent = box("k", "Kunden", null, null);
+    const siblings = [
+      { ...box("a", "Weber", null, "k"), sortOrder: 1 },
+      { ...box("b", "Keller", null, "k"), sortOrder: 2 },
+    ];
+    const moved = box("p", "Projekte", null, null);
+    const select = openMove(moved, [parent, ...siblings, moved]);
+    fireEvent.keyDown(select, { key: "Enter" });
+    fireEvent.click(screen.getByRole("option", { name: "Kunden" }));
+    fireEvent.click(screen.getByRole("button", { name: "Verschieben" }));
+    expect(updateMailbox).toHaveBeenCalledWith({}, "acc", "p", { parentId: "k", sortOrder: 3 });
+  });
+});
+
 describe("right-click on a folder", () => {
   it("offers what „…“ offers and opens the dialog of the entry", () => {
     const projects = { ...box("p", "Projekte", null, null), totalEmails: 3, unreadEmails: 1 };

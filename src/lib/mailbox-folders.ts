@@ -20,19 +20,36 @@ export type MailboxFolders = {
   folders: FolderNode[];
 };
 
+const inInbox = (mailboxes: Mailbox[]) => {
+  const inboxId = findRole(mailboxes, "inbox")?.id;
+  return (node: FolderNode) => inboxId !== undefined && node.mailbox.parentId === inboxId;
+};
+
+/**
+ * Die obersten Ordner aus `folders`, unter denen `node` umsortiert werden kann: Die Unterordner des
+ * Posteingangs stehen immer vorn und bleiben unter sich.
+ */
+export const topSiblings = (
+  node: FolderNode,
+  folders: FolderNode[],
+  mailboxes: Mailbox[],
+): FolderNode[] => {
+  const isInInbox = inInbox(mailboxes);
+  return folders.filter((other) => isInInbox(other) === isInInbox(node));
+};
+
 /** `hideEmpty`: leere Entwürfe, Wiedervorlage, Spam und Papierkorb weglassen (andere Postfächer). */
 export const mailboxFolders = (
   mailboxes: Mailbox[],
   { hideEmpty }: { hideEmpty: boolean },
 ): MailboxFolders => {
-  const inboxId = findRole(mailboxes, "inbox")?.id;
+  const isInInbox = inInbox(mailboxes);
   // folderTree setzt Unterordner des Posteingangs an die Wurzel, weil er selbst ein Standardordner ist.
   const tree = folderTree(mailboxes);
-  const inInbox = (node: FolderNode) => inboxId !== undefined && node.mailbox.parentId === inboxId;
   return {
     standard: systemMailboxes(mailboxes).filter(
       (box) => !(hideEmpty && LISTED_WHEN_FILLED.has(box.role ?? "") && box.totalEmails === 0),
     ),
-    folders: [...tree.filter(inInbox), ...tree.filter((node) => !inInbox(node))],
+    folders: [...tree.filter(isInInbox), ...tree.filter((node) => !isInInbox(node))],
   };
 };

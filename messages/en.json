@@ -41,6 +41,7 @@
   "mail_new_folder": "Create folder",
   "mail_new_folder_name": "Folder name",
   "mail_folder_menu": "Folder menu “{name}”",
+  "mail_mailbox_menu": "Mailbox menu “{name}”",
   "mail_folder_rename": "Rename",
   "mail_folder_move": "Move",
   "mail_folder_delete": "Delete",

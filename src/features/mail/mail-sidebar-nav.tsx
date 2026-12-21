@@ -19,14 +19,19 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { PlaceholderNav } from "@/components/ui/placeholder";
+import { useToast } from "@/components/ui/toast";
 import { Tooltip } from "@/components/ui/tooltip";
 import type { Mailbox } from "@/jmap/types";
 import { cn } from "@/lib/cn";
-import { type FolderNode, mailboxName } from "@/lib/mailboxes";
+import { topSiblings } from "@/lib/mailbox-folders";
+import { canReorder, type FolderNode, mailboxName } from "@/lib/mailboxes";
+import { sortOrders } from "@/lib/reorder";
 import { m } from "@/paraglide/messages";
 import { useSecureMessages } from "../secure/queries";
 import { FolderRow } from "./folder-menu";
 import type { useMailDrop } from "./mail-drag";
+import { useReorderFolders } from "./queries";
+import { type Reorder, useReorder } from "./reorder";
 import { FoldButton } from "./sidebar-section";
 
 const ROLE_ICONS: Record<string, LucideIcon> = {
@@ -119,10 +124,19 @@ export const StandardFolders = ({
   );
 };
 
-type Tree = Folders & { collapsed: ReadonlySet<string>; toggle: (id: string) => void };
+type Tree = Folders & {
+  collapsed: ReadonlySet<string>;
+  toggle: (id: string) => void;
+  /** Umsortieren eines Ordners unter seinen Geschwistern. */
+  reorder: (node: FolderNode, siblings: FolderNode[]) => Reorder | undefined;
+};
 
 /** Ein eigener Ordner mit seinen Unterordnern, die auf- und zuklappen. */
-const FolderItem = ({ node, ...tree }: Tree & { node: FolderNode }) => {
+const FolderItem = ({
+  node,
+  siblings,
+  ...tree
+}: Tree & { node: FolderNode; siblings: FolderNode[] }) => {
   const { accountId, mailbox, mailboxes, collapsed, toggle, dropTarget } = tree;
   const hasChildren = node.children.length > 0;
   const open = !collapsed.has(node.mailbox.id);
@@ -133,6 +147,7 @@ const FolderItem = ({ node, ...tree }: Tree & { node: FolderNode }) => {
         mailbox={node.mailbox}
         mailboxes={mailboxes}
         activeId={mailbox?.id}
+        reorder={tree.reorder(node, siblings)}
       >
         <Link
           to="/mail/$accountId/$mailboxId"
@@ -156,7 +171,7 @@ const FolderItem = ({ node, ...tree }: Tree & { node: FolderNode }) => {
       {hasChildren && open ? (
         <ul className="m-0 list-none p-0">
           {node.children.map((child) => (
-            <FolderItem key={child.mailbox.id} node={child} {...tree} />
+            <FolderItem key={child.mailbox.id} node={child} siblings={node.children} {...tree} />
           ))}
         </ul>
       ) : null}
@@ -164,9 +179,27 @@ const FolderItem = ({ node, ...tree }: Tree & { node: FolderNode }) => {
   );
 };
 
+/** Ordner eines Postfachs umsortieren, wo die Rechte reichen; geht es schief, sagt es ein Hinweis. */
+const useFolderReorder = (accountId: string): Tree["reorder"] => {
+  const reorder = useReorder();
+  const save = useReorderFolders(accountId);
+  const toast = useToast();
+  return (node, siblings) => {
+    const boxes = siblings.map((sibling) => sibling.mailbox);
+    if (!canReorder(boxes)) return undefined;
+    const byId = new Map(boxes.map((box) => [box.id, box]));
+    return reorder(node.mailbox.id, [...byId.keys()], (ids) =>
+      save.mutate(sortOrders(ids.flatMap((id) => byId.get(id) ?? [])), {
+        onError: (error) => toast.show(m.common_error({ message: error.message }), "error"),
+      }),
+    );
+  };
+};
+
 /** Die eigenen Ordner eines Postfachs als Baum; zugeklappte Ordner bleiben es, bis die Seite verlassen wird. */
 export const FolderTree = ({ tree, ...folders }: Folders & { tree: FolderNode[] }) => {
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
+  const reorder = useFolderReorder(folders.accountId);
   const toggle = (id: string) =>
     setCollapsed((current) => {
       const next = new Set(current);
@@ -180,6 +213,8 @@ export const FolderTree = ({ tree, ...folders }: Folders & { tree: FolderNode[] 
         <FolderItem
           key={node.mailbox.id}
           node={node}
+          siblings={topSiblings(node, tree, folders.mailboxes)}
+          reorder={reorder}
           collapsed={collapsed}
           toggle={toggle}
           {...folders}

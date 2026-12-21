@@ -104,6 +104,16 @@ export const imageSenders = sqliteTable(
 );
 
 /**
+ * In welcher Reihenfolge jemand die anderen Postfächer sieht: die JMAP-Konten von oben nach unten
+ * (server/mailbox-order/).
+ */
+export const mailboxOrders = sqliteTable("mailbox_orders", {
+  memberId: text("member_id").primaryKey(),
+  accountIds: text("account_ids", { mode: "json" }).$type<string[]>().notNull(),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+});
+
+/**
  * Another mailbox a person keeps using from Kontext (their Gmail, GMX, web.de, …): new mails are
  * fetched over IMAP into their Stalwart account, mail from that address goes out through the
  * provider's SMTP server. Kontext leads; nothing is changed or deleted at the provider.

@@ -64,6 +64,10 @@ export const folderTree = (mailboxes: Mailbox[]): FolderNode[] => {
   return build(null, 0);
 };
 
+/** Die eigenen Ordner direkt unter diesem Ordner (null: ganz oben). */
+export const ownFoldersIn = (parentId: string | null, mailboxes: Mailbox[]): Mailbox[] =>
+  mailboxes.filter((mailbox) => mailbox.parentId === parentId && !isSystemMailbox(mailbox));
+
 /** Depth-first list of a tree, for menus such as "move to". */
 export const flattenTree = (nodes: FolderNode[]): FolderNode[] =>
   nodes.flatMap((node) => [node, ...flattenTree(node.children)]);
@@ -125,6 +129,13 @@ export const mailboxRights = (mailbox: Mailbox) => ({
  * "Nur lesen" grants `maySetKeywords` but not this.
  */
 export const canAssignIn = (mailbox: Mailbox) => mailbox.myRights?.maySetMetadata !== false;
+
+/**
+ * Ob sich diese Geschwister umsortieren lassen: Beim ersten Mal bekommt jeder eine neue
+ * `sortOrder`, und die ändert Stalwart nur mit `mayRename` (Acl::Modify, crates/jmap/src/mailbox/set.rs).
+ */
+export const canReorder = (siblings: Mailbox[]) =>
+  siblings.length > 1 && siblings.every((mailbox) => mailbox.myRights?.mayRename !== false);
 
 /** A folder's subfolders at every depth, each parent before its children. */
 export const subfolders = (mailbox: Pick<Mailbox, "id">, mailboxes: Mailbox[]): Mailbox[] =>

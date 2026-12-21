@@ -59,12 +59,27 @@ export const updateMailbox = async (
   client: JmapClient,
   accountId: string,
   id: string,
-  patch: { name?: string; parentId?: string | null },
+  patch: { name?: string; parentId?: string | null; sortOrder?: number },
 ): Promise<void> => {
   assertSetOk(
     await client.call("Mailbox/set", { accountId, update: { [id]: patch } }),
     "Mailbox/set",
   );
+};
+
+/**
+ * Setzt `sortOrder` mehrerer Ordner (RFC 8621 §2). Stalwart speichert sie am Ordner, nicht je
+ * Person (crates/email/src/mailbox/mod.rs): In info@ gilt die Reihenfolge für alle.
+ */
+export const setSortOrders = async (
+  client: JmapClient,
+  accountId: string,
+  orders: Record<string, number>,
+): Promise<void> => {
+  const update = Object.fromEntries(
+    Object.entries(orders).map(([id, sortOrder]) => [id, { sortOrder }]),
+  );
+  assertSetOk(await client.call("Mailbox/set", { accountId, update }), "Mailbox/set");
 };
 
 /**

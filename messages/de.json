@@ -41,6 +41,7 @@
   "mail_new_folder": "Ordner anlegen",
   "mail_new_folder_name": "Name des Ordners",
   "mail_folder_menu": "Ordnermenü „{name}“",
+  "mail_mailbox_menu": "Postfachmenü „{name}“",
   "mail_folder_rename": "Umbenennen",
   "mail_folder_move": "Verschieben",
   "mail_folder_delete": "Löschen",

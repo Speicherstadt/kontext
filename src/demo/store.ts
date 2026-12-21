@@ -84,6 +84,8 @@ export type Store = {
   categories: Map<string, Category[]>;
   /** Senders whose pictures from the internet load at once. */
   imageSenders: string[];
+  /** Die anderen Postfächer in der gewählten Reihenfolge, als Konto-IDs. */
+  mailboxOrder: string[];
   /** Arbeitszeiten je Konto (`x:CalendarSettings.workingHours`). */
   workingHours: Map<string, StalwartWorkingHours>;
   /** One state for everything; it counts the changes (RFC 8620 §1.2 `state`). */
@@ -302,6 +304,7 @@ export const createStore = (now = Date.now()): Store => {
     submissions: new Map(),
     categories: new Map(),
     imageSenders: [],
+    mailboxOrder: [],
     workingHours: new Map(),
     state: 1,
     nextId: 1,

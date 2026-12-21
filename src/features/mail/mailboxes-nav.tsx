@@ -7,12 +7,15 @@
  * components/layout/sidebar.tsx) alle gleichzeitig, ohne das Postfach zu wechseln.
  */
 import type { ReactNode } from "react";
+import { useToast } from "@/components/ui/toast";
 import type { Mailbox } from "@/jmap/types";
 import { type MailAccount, mailboxNotice } from "@/lib/mail-accounts";
 import { mailboxFolders } from "@/lib/mailbox-folders";
 import { findRole } from "@/lib/mailboxes";
+import { useSetMailboxOrder } from "@/mail-core/mailbox-order";
 import { useOwnAddresses } from "@/mail-core/own-addresses";
 import { m } from "@/paraglide/messages";
+import { MoreMenu } from "./folder-menu";
 import {
   Count,
   type Folders,
@@ -21,6 +24,7 @@ import {
   StandardFolders,
 } from "./mail-sidebar-nav";
 import { useAllMailboxes, useMailAccounts } from "./queries";
+import { type Reorder, ReorderItems, useReorder } from "./reorder";
 import { SidebarSection } from "./sidebar-section";
 
 /** Die Adressen des eigenen Postfachs, wenn es mehrere hat; sonst nichts. */
@@ -45,18 +49,37 @@ type TreeProps = Pick<Folders, "dropTarget" | "mailbox" | "mailboxes"> & {
   /** Der offene Ordner liegt in diesem Postfach. */
   openHere: boolean;
   onNewFolder: () => void;
+  /** Umsortieren unter den anderen Postfächern; das eigene steht immer oben. */
+  reorder?: Reorder;
 };
+
+/**
+ * Knöpfe an der Kopfzeile: am Desktop nur beim Überfahren oder mit der Tastatur, damit die Adresse
+ * Platz behält; am Handy immer, auf Tablets mit Touch auch: Tailwinds hover gilt nur, wo das Gerät
+ * hovern kann. Schmal statt versteckt: So bleiben sie fokussierbar, und ein Dialog kann den Fokus
+ * beim Schließen zurückgeben (DESIGN.md, „Dialoge“).
+ */
+const HEADING_BUTTON =
+  "size-6 md:w-0 md:overflow-hidden md:group-focus-within/section:w-6 md:group-hover/section:w-6 md:data-[state=open]:w-6 pointer-coarse:w-6";
 
 /**
  * Ein Postfach, das eigene wie jedes andere: Die Kopfzeile klappt nur auf und zu; zugeklappt ist
  * sie markiert, solange ein Ordner darin offen ist. Das eigene fängt offen an und zeigt auch leere
  * Standardordner und die verschlüsselten Nachrichten; die anderen fangen zu an.
  */
-export const MailboxTree = ({ account, isPending, openHere, onNewFolder, ...rest }: TreeProps) => {
+export const MailboxTree = ({
+  account,
+  isPending,
+  openHere,
+  onNewFolder,
+  reorder,
+  ...rest
+}: TreeProps) => {
   const own = useOwnAddresses();
   // Die volle Adresse, bei mehreren Adressen der Name der Person (lib/own-addresses.ts); ein nacktes
   // „info@“ sagt den meisten nichts.
   const label = own.label(account);
+  const menuLabel = m.mail_mailbox_menu({ name: label });
   const folders = { ...rest, accountId: account.id };
   const { standard, folders: tree } = mailboxFolders(rest.mailboxes, {
     hideEmpty: !account.isPersonal,
@@ -80,16 +103,20 @@ export const MailboxTree = ({ account, isPending, openHere, onNewFolder, ...rest
         count={<Count value={inboxUnread(rest.mailboxes)} />}
         startsOpen={account.isPersonal}
         holdsOpenFolder={openHere}
+        reorder={reorder && { menuLabel, moves: reorder }}
         actions={
-          <NewFolderButton
-            label={m.mail_new_folder_in({ name: label })}
-            onClick={onNewFolder}
-            // Am Desktop nur beim Überfahren oder mit der Tastatur, damit die Adresse Platz behält;
-            // am Handy immer, auf Tablets mit Touch auch: Tailwinds hover gilt nur, wo das Gerät
-            // hovern kann. Schmal statt versteckt: So bleibt er fokussierbar, und der Dialog kann
-            // den Fokus beim Schließen an ihn zurückgeben (DESIGN.md, „Dialoge“).
-            className="md:w-0 md:overflow-hidden md:group-focus-within/section:w-6 md:group-hover/section:w-6 pointer-coarse:w-6"
-          />
+          <>
+            <NewFolderButton
+              label={m.mail_new_folder_in({ name: label })}
+              onClick={onNewFolder}
+              className={HEADING_BUTTON}
+            />
+            {reorder ? (
+              <MoreMenu label={menuLabel} className={HEADING_BUTTON}>
+                <ReorderItems {...reorder} />
+              </MoreMenu>
+            ) : null}
+          </>
         }
       >
         <StandardFolders
@@ -123,6 +150,14 @@ export const MailboxesNav = ({
 }) => {
   const others = useMailAccounts().filter((account) => !account.isPersonal);
   const folders = useAllMailboxes();
+  const reorder = useReorder();
+  const setOrder = useSetMailboxOrder();
+  const toast = useToast();
+  const saveOrder = (ids: string[]) =>
+    setOrder.mutate(ids, {
+      onError: (error) => toast.show(m.common_error({ message: error.message }), "error"),
+    });
+  const ids = others.map((account) => account.id);
   if (others.length === 0) return null;
   const openIn = unified ? undefined : accountId;
   return (
@@ -145,6 +180,7 @@ export const MailboxesNav = ({
               openHere={account.id === openIn}
               dropTarget={dropTarget}
               onNewFolder={() => onNewFolder(account.id)}
+              reorder={reorder(account.id, ids, saveOrder)}
             />
           ))}
         </div>

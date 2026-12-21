@@ -91,6 +91,7 @@ const FIXED: Record<string, (store: Store) => unknown> = {
   // Answer pages for attendees outside need the server (server/invitations).
   "POST /api/invitations/links": () => ({ links: {} }),
   "GET /api/image-senders": (store) => ({ senders: store.imageSenders }),
+  "GET /api/mailbox-order": (store) => ({ accountIds: store.mailboxOrder }),
   // Only this browser is signed in to the demo (server/access).
   "GET /api/access/sessions": () => {
     const now = new Date().toISOString();
@@ -131,6 +132,12 @@ const imageSenders = async (store: Store, request: Request, add: boolean) => {
   return json({ senders: store.imageSenders });
 };
 
+/** Die Reihenfolge der anderen Postfächer (server/mailbox-order). */
+const saveMailboxOrder = async (store: Store, request: Request) => {
+  store.mailboxOrder = ((await request.json()) as { accountIds: string[] }).accountIds;
+  return json({ accountIds: store.mailboxOrder });
+};
+
 export const handleApi = async (store: Store, request: Request, url: URL): Promise<Response> => {
   const route = `${request.method} ${url.pathname}`;
   const fixed = FIXED[route];
@@ -143,6 +150,7 @@ export const handleApi = async (store: Store, request: Request, url: URL): Promi
   }
   if (route === "PUT /api/image-senders") return imageSenders(store, request, true);
   if (route === "POST /api/image-senders/remove") return imageSenders(store, request, false);
+  if (route === "PUT /api/mailbox-order") return saveMailboxOrder(store, request);
   if (route === "GET /api/categories") return json(categoriesOf(store));
   const category = route.match(/^PUT \/api\/categories\/(.+)$/);
   if (category) return saveCategories(store, request, category[1]!);

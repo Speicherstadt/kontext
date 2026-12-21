@@ -1,0 +1,96 @@
+/** Ordner und Postfächer in der linken Spalte umsortieren, über das Menü und durch Ziehen. */
+import { expect, type Page, test } from "@playwright/test";
+import { address, jmapAs, login, personalAccountId, unique } from "./helpers";
+import { mailboxHeading, mailboxNav } from "./sidebar";
+
+// Nicht Jonas: Die meisten anderen Tests melden sich mit ihm an.
+const USER = "anna";
+
+/** Ein Elternordner mit den Unterordnern A, B und C; gibt die IDs zum Aufräumen zurück. */
+const newFolders = async (parent: string, children: string[]) => {
+  const client = jmapAs(USER);
+  const accountId = await personalAccountId(USER);
+  const create = async (name: string, parentId: string | null) => {
+    const result = await client.call<{ created: Record<string, { id: string }> }>("Mailbox/set", {
+      accountId,
+      create: { m: { name, parentId } },
+    });
+    return result.created.m!.id;
+  };
+  const parentId = await create(parent, null);
+  const ids: string[] = [];
+  for (const name of children) ids.push(await create(name, parentId));
+  return [...ids, parentId];
+};
+
+const removeFolders = async (ids: string[]) => {
+  const accountId = await personalAccountId(USER);
+  for (const id of ids) await jmapAs(USER).call("Mailbox/set", { accountId, destroy: [id] });
+};
+
+const shown = async (page: Page, names: string[]) =>
+  (await mailboxNav(page, USER).getByRole("link").allTextContents()).filter((text) =>
+    names.includes(text),
+  );
+
+test("sortiert Ordner über das Menü und durch Ziehen um und behält das nach dem Neuladen", async ({
+  page,
+}) => {
+  const [a, b, c] = [unique("A"), unique("B"), unique("C")] as [string, string, string];
+  const names = [a, b, c];
+  const ids = await newFolders(unique("Umsortieren"), names);
+  try {
+    await login(page, USER);
+    await expect.poll(() => shown(page, names)).toEqual([a, b, c]);
+
+    const link = (name: string) => mailboxNav(page, USER).getByRole("link", { name });
+    await link(a).click({ button: "right" });
+    await expect(page.getByRole("menuitem", { name: "Nach oben" })).toBeDisabled();
+    await page.getByRole("menuitem", { name: "Nach unten" }).click();
+    await expect.poll(() => shown(page, names)).toEqual([b, a, c]);
+
+    await link(c).dragTo(link(b), { targetPosition: { x: 40, y: 4 } });
+    await expect.poll(() => shown(page, names)).toEqual([c, b, a]);
+    // Erst neu laden, wenn der Server die Reihenfolge hat.
+    await page.waitForLoadState("networkidle");
+    await page.reload();
+    await expect.poll(() => shown(page, names)).toEqual([c, b, a]);
+  } finally {
+    await removeFolders(ids);
+  }
+});
+
+test("sortiert die anderen Postfächer um, auch für andere Geräte @phone", async ({ page }) => {
+  const headings = async () =>
+    (
+      await page.getByRole("button", { name: /^Ordner von (info|rechnung)@/ }).allTextContents()
+    ).map((text) => text.split(" ")[0]);
+  const save = () =>
+    page.waitForResponse(
+      (response) =>
+        response.url().endsWith("/api/mailbox-order") && response.request().method() === "PUT",
+    );
+  const [info, invoices] = [address("info"), address("rechnung")];
+
+  await login(page, USER);
+  const folders = `/mail/${await personalAccountId(USER)}/inbox?folders=true`;
+  await page.goto(folders);
+  await expect.poll(headings).toEqual([info, invoices]);
+  const menu = page.getByRole("button", { name: `Postfachmenü „${invoices}“` });
+  try {
+    await mailboxHeading(page, "rechnung").hover();
+    await menu.click();
+    const saved = save();
+    await page.getByRole("menuitem", { name: "Nach oben" }).click();
+    await expect.poll(headings).toEqual([invoices, info]);
+    expect((await saved).ok()).toBe(true);
+
+    await page.reload();
+    await expect.poll(headings).toEqual([invoices, info]);
+  } finally {
+    await page.request.put("/api/mailbox-order", {
+      data: { accountIds: [] },
+      headers: { origin: new URL(page.url()).origin },
+    });
+  }
+});

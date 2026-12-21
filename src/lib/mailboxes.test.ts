@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Mailbox } from "@/model/jmap";
 import {
   canAssignIn,
+  canReorder,
   flattenTree,
   folderActions,
   folderPaths,
@@ -212,5 +213,19 @@ describe("folder management", () => {
       markRead: false,
       exportMbox: false,
     });
+  });
+});
+
+describe("canReorder", () => {
+  const folder = (id: string, mayRename?: boolean) =>
+    ({
+      ...box(id, id),
+      myRights: mayRename === undefined ? undefined : { mayRename },
+    }) as unknown as Mailbox;
+
+  it("braucht Geschwister und bei jedem das Recht, ihn zu ändern", () => {
+    expect(canReorder([folder("a")])).toBe(false);
+    expect(canReorder([folder("a"), folder("b", true)])).toBe(true);
+    expect(canReorder([folder("a", true), folder("b", false)])).toBe(false);
   });
 });
