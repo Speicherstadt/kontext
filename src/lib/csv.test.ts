@@ -126,6 +126,17 @@ describe("parseCsv", () => {
     expect(parseCsv('a"b"c,d', '"')).toEqual([["abc,d"]]);
   });
 
+  // Der Leser hält per regulärem Ausdruck am Trennzeichen; eines mit Sonderbedeutung dort trennt
+  // trotzdem wie jedes andere.
+  it("splits at a separator that means something in a regular expression", () => {
+    expect(parseCsv("a]b\nc]d", "]")).toEqual([
+      ["a", "b"],
+      ["c", "d"],
+    ]);
+    expect(parseCsv("a\\b\\c", "\\")).toEqual([["a", "b", "c"]]);
+    expect(parseCsv("a^b-c", "^")).toEqual([["a", "b-c"]]);
+  });
+
   it("leaves out rows of whitespace only", () => {
     expect(parseCsv("a;b\n ;\t\n1;2", ";")).toEqual([
       ["a", "b"],
