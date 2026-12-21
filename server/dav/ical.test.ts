@@ -272,4 +272,30 @@ describe("tasks as VTODO", () => {
     );
     expect(parsed).toMatchObject({ remindAt: null, priority: null });
   });
+
+  it("a reminder so long before or after the due time that it is no day is none", () => {
+    const reminded = (due: string, trigger: string) =>
+      readVtodo(todo(["UID:x", "SUMMARY:A", due, "BEGIN:VALARM", trigger, "END:VALARM"]));
+    // Ein Tag ist "YYYY-MM-DD" mit vierstelligem Jahr (ISO 8601): eine Stunde nach dem 31.12.9999,
+    // 23:30 in Berlin, beginnt das Jahr 10000.
+    expect(reminded("DUE:99991231T223000Z", "TRIGGER:PT1H")).toMatchObject({
+      dueDate: "9999-12-31",
+      dueTime: "23:30",
+      remindAt: null,
+    });
+    expect(reminded("DUE:99991231T223000Z", "TRIGGER:-PT1H")).toMatchObject({
+      remindAt: "9999-12-31T21:30:00.000Z",
+    });
+    // 100 Millionen Wochen sind mehr, als ein Date fasst (±100 Millionen Tage um 1970, ECMA-262
+    // 21.4.1.1); ebenso eine Zahl, die keine endliche mehr ist.
+    for (const trigger of [
+      "TRIGGER:-P100000000W",
+      "TRIGGER:P100000000W",
+      `TRIGGER:-PT${"9".repeat(400)}S`,
+    ])
+      expect(reminded("DUE:20261102T080000Z", trigger)).toMatchObject({
+        dueDate: "2026-11-02",
+        remindAt: null,
+      });
+  });
 });
