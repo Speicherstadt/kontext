@@ -161,9 +161,12 @@ test.describe("Chat: vertrauliche Unterhaltung", () => {
     await expect(page.getByText("Vertraulich", { exact: true })).toHaveCount(0);
     const plain = new URL(page.url()).searchParams.get("channel");
 
-    page.once("dialog", (question) => void question.accept());
     await page.getByRole("button", { name: "Mehr zum Kanal" }).click();
     await page.getByRole("menuitem", { name: "Vertraulich weiterführen" }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Vertraulich weiterführen", exact: true })
+      .click();
     await expect(page.getByText("Vertraulich", { exact: true })).toBeVisible();
     const confidential = new URL(page.url()).searchParams.get("channel");
     expect(confidential).not.toBe(plain);

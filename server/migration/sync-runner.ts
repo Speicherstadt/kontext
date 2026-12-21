@@ -12,9 +12,15 @@ import type { Importer } from "./importer";
 import type { Graph } from "./m365/graph";
 import { runM365 } from "./m365/sync";
 import { folderResolver } from "./resolve";
-import type { Sync, SyncCounts, Syncs } from "./syncs";
+import { MOVE_QUOTA_NOTICE, SYNC_EVERY_MS, type Sync, type SyncCounts, type Syncs } from "./syncs";
 
-export const SYNC_EVERY_MS = 15 * 60 * 1000;
+type RunOutcome = "login-failed" | "quota" | null;
+
+const RUN_NOTICE = {
+  "login-failed":
+    "Die Anmeldung wurde abgelehnt. Wurde das (App-)Passwort geändert? Bitte neu eintragen.",
+  quota: MOVE_QUOTA_NOTICE,
+};
 
 export type SyncRunnerDeps = {
   syncs: Syncs;
@@ -34,7 +40,7 @@ export const createSyncRunner = ({
   microsoft,
 }: SyncRunnerDeps) => {
   /** A run from an IMAP mailbox (Gmail & Co.). */
-  const runImap = async (sync: Sync, counts: SyncCounts): Promise<string | null> => {
+  const runImap = async (sync: Sync, counts: SyncCounts): Promise<RunOutcome> => {
     const opened = await openImap(
       { host: sync.host, port: sync.port },
       { user: sync.login, password: await sealer.open(sync.secret) },
@@ -59,7 +65,7 @@ export const createSyncRunner = ({
         })
         .sort((a, b) => folderOrder(a.target, b.target));
       for (const { folder, target } of folders) {
-        sync.state[folder.path] = await syncFolder({
+        const synced = await syncFolder({
           importer,
           source,
           accountId: sync.accountId,
@@ -73,6 +79,9 @@ export const createSyncRunner = ({
             await syncs.update(sync.id, { state: sync.state, counts });
           },
         });
+        sync.state[folder.path] = synced.state;
+        // Stalwarts Upload-Grenze: der Rest im nächsten Lauf, ab der Stelle des Stopps.
+        if (synced.stopped) return "quota";
       }
       return null;
     } finally {
@@ -81,7 +90,7 @@ export const createSyncRunner = ({
   };
 
   /** A run from Microsoft 365, with the company's app. */
-  const runMicrosoft = async (sync: Sync, counts: SyncCounts): Promise<string | null> => {
+  const runMicrosoft = async (sync: Sync, counts: SyncCounts): Promise<RunOutcome> => {
     const graph = await microsoft?.();
     if (!graph) throw new Error("Microsoft 365 ist nicht (mehr) verbunden.");
     await runM365({
@@ -102,15 +111,13 @@ export const createSyncRunner = ({
     await syncs.update(id, { status: "running", lastError: null });
     const counts = { ...sync.counts };
     try {
-      const failed = await (sync.provider === "m365" ? runMicrosoft : runImap)(sync, counts);
+      const outcome = await (sync.provider === "m365" ? runMicrosoft : runImap)(sync, counts);
       await syncs.update(id, {
-        status: failed ? "login-failed" : "active",
+        status: outcome === "login-failed" ? "login-failed" : "active",
         state: sync.state,
         counts,
         lastRunAt: new Date(),
-        lastError: failed
-          ? "Die Anmeldung wurde abgelehnt. Wurde das (App-)Passwort geändert? Bitte neu eintragen."
-          : null,
+        lastError: outcome ? RUN_NOTICE[outcome] : null,
       });
     } catch (error) {
       await syncs.update(id, {

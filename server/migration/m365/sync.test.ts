@@ -49,7 +49,7 @@ const mailbox = (messages: Message[]) => {
       log.push(`import ${mails.length}`);
       // Aus jedem Stapel von drei Mails wird eine abgelehnt.
       const imported = mails.length === 3 ? 2 : mails.length;
-      return { imported, failed: [], ids: [] };
+      return { imported, failed: [], ids: [], deferred: [] };
     },
   } as unknown as Importer;
   const state: Record<string, { deltaLink?: string }> = {};

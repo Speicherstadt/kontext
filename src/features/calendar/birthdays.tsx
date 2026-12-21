@@ -8,6 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useContacts } from "@/contacts-core/queries";
 import { type BirthdayEvent, birthdayEvent, birthdaysBetween } from "@/lib/birthdays";
 import { m } from "@/paraglide/messages";
+import { ShowMenu } from "./calendar-menu";
 import { setCalendarHidden, useHiddenCalendars } from "./hidden-calendars";
 
 const BIRTHDAYS_KEY = "birthdays";
@@ -32,15 +33,16 @@ export const useBirthdayEvents = (from: string, to: string): BirthdayEvent[] => 
   );
 };
 
-/** The box to show or hide the birthdays, below the own calendars. */
-export const BirthdaysToggle = () => {
+/** The box to show or hide the birthdays, below the own calendars; in the sidebar also on right-click. */
+export const BirthdaysToggle = ({ menu = false }: { menu?: boolean }) => {
   const shown = useBirthdaysShown();
-  return (
+  const show = (next: boolean) => setCalendarHidden(BIRTHDAYS_KEY, !next);
+  const row = (
     <label className="flex min-h-8 cursor-pointer items-center gap-2.5">
       <Checkbox
         checked={shown}
         aria-label={m.calendar_show({ name: m.calendar_birthdays() })}
-        onChange={(e) => setCalendarHidden(BIRTHDAYS_KEY, !e.target.checked)}
+        onChange={(e) => show(e.target.checked)}
         color={BIRTHDAY_COLOR}
       />
       <span className="flex min-w-0 flex-col leading-tight">
@@ -48,5 +50,12 @@ export const BirthdaysToggle = () => {
         <span className="truncate text-[12px] text-muted">{m.calendar_birthdays_hint()}</span>
       </span>
     </label>
+  );
+  return menu ? (
+    <ShowMenu name={m.calendar_birthdays()} shown={shown} onShown={show} color={BIRTHDAY_COLOR}>
+      {row}
+    </ShowMenu>
+  ) : (
+    row
   );
 };

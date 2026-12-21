@@ -1,7 +1,11 @@
-/** Lists over several accounts ("Alle Posteingänge", search): merging their paged lists. */
+/**
+ * Lists over several accounts ("Alle Posteingänge", "Alle Gesendet", search): merging their paged
+ * lists.
+ */
 import type { EmailSummary, Mailbox } from "@/model/jmap";
 import { type MailAccount, mailboxNotice } from "./mail-accounts";
 import { compareMails, DEFAULT_SORT, type MailSort } from "./mail-sort";
+import { findRole, type MailboxRole } from "./mailboxes";
 
 /** A row of the combined list; `label` is empty for the own account (no badge). */
 export type MergedRow = {
@@ -19,7 +23,23 @@ export type Feed = {
   total: number;
 };
 
-export type Inbox = { account: MailAccount; mailbox: Mailbox };
+/** Ein Ordner eines Postfachs, etwa sein Posteingang oder sein Gesendet. */
+export type AccountFolder = { account: MailAccount; mailbox: Mailbox };
+export type Inbox = AccountFolder;
+
+/**
+ * Der Ordner mit dieser Rolle (RFC 8621, `Mailbox/role`) in jedem Postfach, in der Reihenfolge
+ * der Postfächer; eins ohne solchen Ordner oder ohne geladene Ordner fehlt.
+ */
+export const foldersWithRole = (
+  accounts: MailAccount[],
+  mailboxes: Record<string, Mailbox[] | undefined>,
+  role: MailboxRole,
+): AccountFolder[] =>
+  accounts.flatMap((account) => {
+    const mailbox = findRole(mailboxes[account.id] ?? [], role);
+    return mailbox ? [{ account, mailbox }] : [];
+  });
 
 /** Shared mailboxes are labelled by their full address, the own one is not labelled. */
 const label = (account: MailAccount) => (account.isPersonal ? "" : account.name);
@@ -77,6 +97,15 @@ type Sectioned = { email: EmailSummary; section?: string; account?: { id: string
 
 /** A row's mail by account and id: ids are counted per account, so two may share one. */
 const rowKey = (row: Sectioned) => `${row.account?.id ?? ""}/${row.email.id}`;
+
+/**
+ * Die Reihenfolge der Wiedervorlage, im einzelnen Ordner wie in „Alle Wiedervorlagen“: zuerst, was
+ * am frühesten zurückkommt (ISO-Zeiten in UTC sortieren als Text); ohne bekannten Zeitpunkt am Ende.
+ */
+export const bySnooze = <R extends { snoozedUntil?: string }>(rows: R[]): R[] => {
+  const until = (row: R) => row.snoozedUntil ?? "\uffff";
+  return [...rows].sort((a, b) => until(a).localeCompare(until(b)));
+};
 
 /**
  * The mails back from Wiedervorlage on top, under their own heading, and the rest below under

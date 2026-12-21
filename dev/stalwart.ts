@@ -22,6 +22,7 @@ import { existsSync, mkdirSync, openSync } from "node:fs";
 import { chmod, mkdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { ensureBookingAndPollsOff } from "../server/stalwart-scheduling";
 import {
   ensureDirectoryQueries,
   ensureFreeBusySharing,
@@ -273,12 +274,17 @@ const withoutStalwartRsvp = (port: number) =>
 
 /**
  * As on a customer's server (docs/installation.md, server/setup-stalwart.ts): the OAuth client
- * `kontext` with the scope `full`, directory queries, free/busy only by sharing and the encrypted, compressed storage, from
- * the same modules.
+ * `kontext` with the scope `full`, directory queries, free/busy only by sharing, Stalwart's
+ * booking pages and polls off and the encrypted, compressed storage, from the same modules.
  */
 const setUpForKontext = async (port: number): Promise<void> => {
   const request = (calls: Invocation[]) => adminRequest(port, calls);
-  for (const step of [ensureOAuthClient, ensureDirectoryQueries, ensureFreeBusySharing]) {
+  for (const step of [
+    ensureOAuthClient,
+    ensureDirectoryQueries,
+    ensureFreeBusySharing,
+    ensureBookingAndPollsOff,
+  ]) {
     const result = await step(request);
     if (!result.ok) throw new Error(`Stalwart setup failed: ${result.error}`);
   }

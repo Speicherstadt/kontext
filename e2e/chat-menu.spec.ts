@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { colleague, messageIn, newChannel, openChannel, write } from "./chat-helpers";
-import { login, unique } from "./helpers";
+import { login, longPressMenu, unique } from "./helpers";
 
 /** At the start of the text: the bar over the message's corner may lie over its middle. */
 const rightAtStart = { button: "right", position: { x: 4, y: 8 } } as const;
@@ -36,9 +36,12 @@ test.describe("Rechtsklick im Chat", () => {
     await expect(edited).toContainText("(bearbeitet)");
 
     await edited.getByText(fixed).click(rightAtStart);
-    // Deleting asks first (window.confirm).
-    page.once("dialog", (dialog) => void dialog.accept());
+    // Deleting asks first, in the app's dialog; the menu is gone by then.
     await menu.getByRole("menuitem", { name: "Löschen" }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Löschen", exact: true })
+      .click();
     await expect(page.getByRole("list", { name: "Nachrichten" }).first()).toContainText(
       "Nachricht gelöscht",
     );
@@ -48,11 +51,9 @@ test.describe("Rechtsklick im Chat", () => {
     page,
     browser,
   }) => {
-    page.on("dialog", (dialog) => void dialog.accept());
     await login(page);
     const slug = await newChannel(page, ["Max Becker"]);
     const max = await colleague(browser, "max");
-    max.on("dialog", (dialog) => void dialog.accept());
     await openChannel(max, "allgemein");
     const channels = max.getByRole("navigation", { name: "Kanäle" }).first();
     const row = channels.getByRole("link", { name: slug });
@@ -64,8 +65,28 @@ test.describe("Rechtsklick im Chat", () => {
 
     await row.click({ button: "right" });
     await menu.getByRole("menuitem", { name: "Kanal verlassen" }).click();
+    await max
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Kanal verlassen", exact: true })
+      .click();
     await expect(row).toHaveCount(0);
     // Max was in #allgemein, not in the channel he left: that stays open.
     await expect(max.getByRole("heading", { name: "# allgemein" })).toBeVisible();
+  });
+});
+
+test.describe("Chat am Handy @phone", () => {
+  // Auf einer Nachricht öffnet der lange Druck ihre Aktionen (chat-threads.spec.ts); auf einem
+  // Kanal in der Liste bleibt er beim System.
+  test("der lange Druck auf einen Kanal öffnet kein eigenes Menü @phone", async ({ page }) => {
+    await login(page);
+    await page.goto("/chat");
+    const channel = page
+      .getByRole("navigation", { name: "Kanäle" })
+      .first()
+      .getByRole("link", { name: "allgemein" });
+    await expect(channel).toBeVisible();
+    expect(await longPressMenu(channel)).toBe(false);
+    await expect(page.getByRole("menu")).toHaveCount(0);
   });
 });

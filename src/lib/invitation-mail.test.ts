@@ -101,6 +101,18 @@ describe("invitation mail", () => {
     expect(text).toContain("Notiz: Bitte Muster mitbringen.");
   });
 
+  // Notes in HTML (from Outlook or Teams) as text, not their tags (#575).
+  it("writes notes in HTML as text", () => {
+    const html = {
+      ...event,
+      description: "<p>Bitte <b>Muster</b> mitbringen.</p>",
+      descriptionContentType: "text/html",
+    };
+    const text = invitationText(mail({ event: html }));
+    expect(text).toContain("Notiz: Bitte Muster mitbringen.");
+    expect(invitationHtml(mail({ event: html }))).not.toContain("&lt;b&gt;");
+  });
+
   it("is a mail with text, HTML and the calendar part with its method", async () => {
     const parsed = await PostalMime.parse(invitationMessage(mail()));
     expect(parsed.subject).toBe("Einladung: Abnahme <Bad>");

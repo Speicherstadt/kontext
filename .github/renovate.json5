@@ -119,5 +119,17 @@
       matchPackageNames: ["docker.io/livekit/sip"],
       sourceUrl: "https://github.com/livekit/sip",
     },
+    {
+      // deploy/caddy-binary.ts checks the binary used by deploy/caddy.test.ts against pinned
+      // SHA-512 checksums for the Caddy version in deploy/compose.yaml; updating Caddy requires
+      // verifying and updating those four hashes first.
+      matchPackageNames: ["docker.io/library/caddy"],
+      groupName: "Caddy",
+      sourceUrl: "https://github.com/caddyserver/caddy",
+      prBodyNotes: [
+        "Before merging: verify the new release's `checksums.txt` with `cosign verify-blob` and update the four SHA-512 hashes in `deploy/caddy-binary.ts` (see `docs/development.md`, “New versions of Stalwart, LiveKit & co.”); `deploy/caddy-binary.test.ts` stays red until then.",
+      ],
+      automerge: false,
+    },
   ],
 }

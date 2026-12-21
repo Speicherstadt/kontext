@@ -18,7 +18,8 @@ import type { TargetFolder } from "../folders";
 import type { Importer, MailToImport } from "../importer";
 import { addCards, addEvents } from "../pim";
 import { folderResolver } from "../resolve";
-import type { FolderState, SyncCounts } from "../syncs";
+import { type FolderState, MOVE_QUOTA_NOTICE, type SyncCounts } from "../syncs";
+import { importOrStop } from "../upload-quota";
 import { GERMAN_TIME, type Graph } from "./graph";
 import {
   contactToCard,
@@ -115,18 +116,24 @@ const syncMails = async (run: M365Run, base: string) => {
   const colors = await categoryColors(graph, base);
   const known = await importer.knownMessageIds(accountId);
   const resolve = folderResolver(importer, accountId, await importer.folders(accountId));
-  const flush = async (batch: MailToImport[]) => {
-    if (!batch.length) return;
-    const outcome = await importer.importMails(accountId, batch);
-    counts.imported += outcome.imported;
-    counts.failed += batch.length - outcome.imported;
-    await save();
-  };
   for (const { id, target } of await foldersOf(graph, base)) {
     const start =
       state[id]?.deltaLink ?? `${base}/mailFolders/${id}/messages/delta?$select=${MESSAGE_FIELDS}`;
     const { items, deltaLink } = await graph.all<GraphMessage>(start, "odata.maxpagesize=100");
     const mailboxId = await resolve(target);
+    // Erst mit dem Delta-Link gezählt: Hält der Lauf vorher an der Upload-Grenze an, liest der
+    // nächste den Ordner noch einmal und bekäme dieselben Fehlschläge wieder.
+    const failed = { count: 0 };
+    const flush = async (batch: MailToImport[]) => {
+      if (!batch.length) return;
+      // An der Upload-Grenze hält es an, bevor der Delta-Link des Ordners gespeichert ist: Der
+      // nächste Lauf fragt diese Mails wieder ab.
+      await importOrStop(importer, accountId, batch, MOVE_QUOTA_NOTICE, (outcome) => {
+        counts.imported += outcome.imported;
+        failed.count += batch.length - outcome.imported - outcome.deferred.length;
+      });
+      await save();
+    };
     const left = await foldInTurn<GraphMessage, MailToImport[]>(
       items,
       [],
@@ -151,6 +158,7 @@ const syncMails = async (run: M365Run, base: string) => {
       },
     );
     await flush(left);
+    counts.failed += failed.count;
     if (deltaLink) state[id] = { deltaLink };
     await save();
   }

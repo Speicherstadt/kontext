@@ -34,7 +34,8 @@ const move = async (files: File[]) => {
     importMails: async (_account: string, mails: MailToImport[]) => {
       batches.push([...mails]);
       // Aus jedem Stapel von drei Mails wird eine abgelehnt.
-      return { imported: mails.length === 3 ? 2 : mails.length, failed: [], ids: [] };
+      const imported = mails.length === 3 ? 2 : mails.length;
+      return { imported, failed: [], ids: [], deferred: [] };
     },
   } as unknown as Importer;
   const extract = async (_file: string, out: string) => {

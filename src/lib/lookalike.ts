@@ -4,7 +4,16 @@
  * kyrillischem „е“). SPF, DKIM und DMARC helfen da nicht: Die Domain gehört dem Angreifer. Rein.
  */
 import { CONFUSABLES } from "./confusables";
-import { normalDomain } from "./external-hint";
+import { asciiDomain, normalDomain } from "./external-hint";
+import { PSL_EXCEPTIONS, PSL_ICANN, PSL_PRIVATE, PSL_WILDCARDS } from "./public-suffix";
+
+const pslSet = (chunks: readonly string[]): Set<string> =>
+  new Set(chunks.flatMap((chunk) => chunk.split("|")));
+
+const PSL_PRIVATE_SET = pslSet(PSL_PRIVATE);
+const PSL_EXACT_SET = pslSet([...PSL_ICANN, ...PSL_PRIVATE]);
+const PSL_WILDCARD_SET = pslSet(PSL_WILDCARDS);
+const PSL_EXCEPTION_SET = pslSet(PSL_EXCEPTIONS);
 
 /** Jedes Zeichen, das wie ASCII-Buchstaben oder -Ziffern aussieht, auf diese (klein geschrieben). */
 const PROTOTYPE = new Map(
@@ -77,53 +86,73 @@ export const unicodeDomain = (domain: string): string =>
     .normalize("NFC");
 
 /**
- * Zweite Ebenen, unter denen ein Name eine Ebene tiefer registriert ist („firma.co.uk“). Eine
- * Schätzung ohne Public Suffix List, genug für die Endungen, von denen Mail meist kommt.
+ * Länge der öffentlichen Endung nach dem Algorithmus der Public Suffix List (ICANN- und privater
+ * Teil, https://publicsuffix.org/list/): Ausnahmen (`!www.ck` → `ck`) gewinnen vor allen anderen
+ * Regeln, sonst die längste passende Regel (exakt oder Wildcard `*.sch.uk`, auch `sch.uk` selbst),
+ * ohne Treffer die TLD (1). SharePoint steht nicht in der Liste, gilt aber als eigene Ergänzung.
  */
-const SECOND_LEVEL = new Set(["ac", "co", "com", "edu", "gov", "gv", "ne", "net", "or", "org"]);
-
-/**
- * Endungen, unter denen jeder selbst eine Adresse anlegt: Hoster wie im privaten Teil der Public
- * Suffix List, britische zweite Ebenen, die SECOND_LEVEL nicht kennt, und als eigene Ergänzung
- * SharePoint (nicht in der Liste). Darunter ist jeder Name eine eigene Domain („bank.github.io“
- * und „evil.github.io“ gehören verschiedenen Leuten); unter „sch.uk“ erst eine Ebene tiefer
- * („*.sch.uk“: „schule.kreis.sch.uk“). Nur eine Auswahl; unter anderen solchen Endungen gelten
- * zwei Namen weiter als eine Domain.
- */
-const OPEN_ENDINGS = new Set([
-  ...["github.io", "pages.dev", "workers.dev", "web.app", "firebaseapp.com", "netlify.app"],
-  ...["vercel.app", "herokuapp.com", "blogspot.com", "azurewebsites.net", "myshopify.com"],
-  ...["sharepoint.com", "me.uk", "ltd.uk", "plc.uk", "sch.uk"],
-]);
-
-/** Labels der Endung einer Domain, die kein Name ist: 1 („de“), 2 („co.uk“, „github.io“), 3 („kent.sch.uk“). */
-const endingLength = (labels: readonly string[]): number => {
-  const last = labels.slice(-2).join(".");
-  const deeper = SECOND_LEVEL.has(labels.at(-2)!) || OPEN_ENDINGS.has(last);
-  return Math.min(labels.length - 1, last === "sch.uk" ? 3 : deeper ? 2 : 1);
-};
-
-/** Ob eine Domain selbst eine Endung ist, unter der jeder eine Adresse anlegt („github.io“, „sch.uk“, „kent.sch.uk“). */
-export const isOpenEnding = (domain: string): boolean => {
-  const labels = domain.split(".");
-  const ending = labels.slice(-2).join(".");
+const publicSuffixLength = (labels: readonly string[]): number => {
+  if (labels.length >= 2 && labels.slice(-2).join(".") === "sharepoint.com") return 2;
+  const counts = Array.from({ length: labels.length }, (_, i) => labels.length - i);
+  const suffix = (count: number) => labels.slice(-count).join(".");
+  const exception = counts.find((count) => PSL_EXCEPTION_SET.has(suffix(count)));
+  if (exception !== undefined) return exception - 1;
   return (
-    OPEN_ENDINGS.has(ending) &&
-    (labels.length === 2 || (ending === "sch.uk" && labels.length === 3))
+    counts.find(
+      (count) =>
+        PSL_EXACT_SET.has(suffix(count)) ||
+        PSL_WILDCARD_SET.has(suffix(count)) ||
+        (count >= 2 && PSL_WILDCARD_SET.has(suffix(count - 1))),
+    ) ?? 1
   );
 };
 
-/** Der Name, unter dem eine Domain registriert ist, und dieser Name mit Endung. */
+/** Britische ICANN-Endungen ohne eigene Website, wie sie link-check.ts als offene Endung zählt. */
+const ICANN_OPEN = new Set(["me.uk", "ltd.uk", "plc.uk"]);
+
+/**
+ * Ob eine Domain selbst eine offene Endung ist, unter der jeder eine Adresse anlegt (privater Teil
+ * der PSL wie „github.io“ oder „duckdns.org“, Wildcard-Endungen wie „sch.uk“ / „kent.sch.uk“,
+ * britische Endungen ohne eigene Website sowie „sharepoint.com“). „service.gov.uk“ steht im
+ * privaten Teil der PSL nur für Cookie-Isolation zwischen Behördendiensten unter „gov.uk“.
+ */
+export const isOpenEnding = (domain: string): boolean => {
+  const ascii = asciiDomain(normalDomain(domain));
+  const labels = ascii.split(".");
+  if (labels.length < 2 || ascii === "service.gov.uk") return false;
+  if (
+    ascii === "sharepoint.com" ||
+    ICANN_OPEN.has(ascii) ||
+    PSL_PRIVATE_SET.has(ascii) ||
+    PSL_WILDCARD_SET.has(ascii)
+  )
+    return true;
+  return !PSL_EXCEPTION_SET.has(ascii) && PSL_WILDCARD_SET.has(labels.slice(1).join("."));
+};
+
+/** Der Name, unter dem eine Domain registriert ist, und dieser Name mit Endung (nach der PSL). */
 export const registered = (domain: string): { name: string; domain: string } | undefined => {
   const labels = domain.split(".");
   if (labels.length < 2) return undefined;
-  const at = labels.length - 1 - endingLength(labels);
+  const asciiLabels = asciiDomain(domain).split(".");
+  const suffixLen = publicSuffixLength(asciiLabels);
+  if (labels.length <= suffixLen) return undefined;
+  const at = labels.length - 1 - suffixLen;
   // OneDrive eines Mandanten liegt unter „firma-my.sharepoint.com“, SharePoint unter „firma.sharepoint.com“.
   const name =
-    labels.slice(-2).join(".") === "sharepoint.com" && /.-my$/.test(labels[at]!)
+    asciiLabels.slice(-2).join(".") === "sharepoint.com" && /.-my$/.test(labels[at]!)
       ? labels[at]!.slice(0, -3)
       : labels[at]!;
   return { name, domain: [name, ...labels.slice(at + 1)].join(".") };
+};
+
+/**
+ * Ob zwei Domains dieselbe registrierte Domain haben („news.firma.de“ und „bounce.firma.de“); die
+ * eine Stelle für „dieselbe Domain“ bei ähnlichen Domains, Links und der Absenderprüfung.
+ */
+export const sameRegistered = (a: string, b: string): boolean => {
+  const mine = registered(a)?.domain;
+  return mine !== undefined && mine === registered(b)?.domain;
 };
 
 /** Änderungen (einfügen, löschen, ersetzen, Nachbarn tauschen) zwischen zwei Texten (Damerau-Levenshtein, OSA). */
@@ -186,10 +215,14 @@ const resembles = (foreign: string, shielded: string): boolean => {
   );
 };
 
+/** Ob eine Domain eine andere ist oder darunter liegt, wie geschrieben verglichen. */
+export const within = (domain: string, other: string): boolean =>
+  domain === other || domain.endsWith(`.${other}`);
+
 /** Ob eine Domain eine der Liste ist oder darunter liegt, in ASCII- wie in Unicode-Form. */
 export const withinAny = (domain: string, list: readonly string[]): boolean => {
   const name = unicodeDomain(domain);
-  return list.map(unicodeDomain).some((other) => name === other || name.endsWith(`.${other}`));
+  return list.map(unicodeDomain).some((other) => within(name, other));
 };
 
 /**
@@ -205,7 +238,7 @@ export const lookalikeOf = (
   const foreign = unicodeDomain(domain);
   const own = shielded.map(unicodeDomain);
   const sameOwner = (other: string) =>
-    withinAny(foreign, [other]) || registered(foreign)?.domain === registered(other)?.domain;
+    withinAny(foreign, [other]) || sameRegistered(foreign, other);
   if (!registered(foreign) || own.some(sameOwner) || withinAny(foreign, trusted)) return undefined;
   return own.find((other) => resembles(foreign, other));
 };

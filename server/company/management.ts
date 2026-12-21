@@ -84,7 +84,11 @@ export const createUpload = (stalwartUrl: string, key: string) => {
       headers: { "content-type": type, authorization },
       body: typeof data === "string" ? data : new Blob([new Uint8Array(data)]),
     });
-    if (!response.ok) throw new Error(`Stalwart-Upload: ${response.status}`);
+    // Der Status bleibt am Fehler: 429 heißt Upload-Grenze (migration/importer.ts).
+    if (!response.ok)
+      throw Object.assign(new Error(`Stalwart-Upload: ${response.status}`), {
+        status: response.status,
+      });
     return ((await response.json()) as { blobId: string }).blobId;
   };
 };

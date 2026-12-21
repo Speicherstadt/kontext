@@ -105,4 +105,14 @@ describe("folderResolver", () => {
     ]);
     expect([first, second]).toEqual(["new-2", "new-3"]);
   });
+
+  it("starts a path without role at the given root (an external account's own folder)", async () => {
+    const { importer, created } = fakeImporter();
+    const own: Folder = { id: "own", name: "max@gmx.test", parentId: null, role: null };
+    const resolve = folderResolver(importer, "acc", [...inboxOnly, own], "own");
+
+    expect(await resolve({ role: null, path: [] })).toBe("own");
+    expect(await resolve({ role: null, path: ["Gesendet"] })).toBe("new-1");
+    expect(created).toEqual([{ id: "new-1", name: "Gesendet", parentId: "own", role: null }]);
+  });
 });

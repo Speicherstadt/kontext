@@ -11,7 +11,8 @@ const inbox = vi.hoisted(() => ({ uids: [3, 9] as number[] | null, closed: 0 }))
 
 // Jede andere Anmeldung wird abgelehnt (der eigene Stalwart der Firma, die Adresse einer
 // Kollegin, geratene Passwörter).
-vi.mock("../migration/imap-source", () => ({
+vi.mock("../migration/imap-source", async (original) => ({
+  ...(await original<typeof import("../migration/imap-source")>()),
   openImap: vi.fn(async (endpoint: { host: string }) => {
     if (endpoint.host === "imap.gut.test") {
       const newUids = async () => {
@@ -97,7 +98,7 @@ describe("a mailbox that takes the login", () => {
     inbox.closed = 0;
     const { add, created } = setup();
     expect((await add("imap.gut.test")).status).toBe(201);
-    expect(created[0]!.state).toEqual({ uidValidity: "7", lastUid: 9 });
+    expect(created[0]!.state).toEqual({ INBOX: { uidValidity: "7", lastUid: 9 } });
     expect(inbox.closed).toBe(1);
   });
 
@@ -108,8 +109,8 @@ describe("a mailbox that takes the login", () => {
     inbox.uids = [3, 9];
     await add("imap.gut.test", "geheim", { email: "zwei@privat.test", importExisting: true });
     expect(created.map((account) => account.state)).toEqual([
-      { uidValidity: "7", lastUid: 0 },
-      null,
+      { INBOX: { uidValidity: "7", lastUid: 0 } },
+      {},
     ]);
   });
 
@@ -117,7 +118,11 @@ describe("a mailbox that takes the login", () => {
     inbox.uids = null;
     inbox.closed = 0;
     const { add, smtp, created } = setup();
-    expect((await add("imap.gut.test")).status).toBe(500);
+    const response = await add("imap.gut.test");
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      error: "Der Posteingang lässt sich nicht öffnen: INBOX fehlt.",
+    });
     expect(inbox.closed).toBe(1);
     expect(smtp.check).not.toHaveBeenCalled();
     expect(created).toEqual([]);

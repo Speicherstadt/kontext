@@ -15,7 +15,7 @@ export const SearchField = ({
 }) => (
   <label
     className={cn(
-      "flex items-center gap-2 rounded-[10px] bg-subtle px-3 text-muted focus-within:ring-1 focus-within:ring-border",
+      "flex items-center gap-2 rounded-[10px] bg-subtle px-3 text-muted focus-ring-within",
       className,
     )}
   >

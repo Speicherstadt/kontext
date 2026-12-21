@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RefreshCw, Trash2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { LOCALE } from "@/lib/locale";
@@ -60,6 +61,7 @@ const SubscriptionLabel = ({ subscription }: { subscription: ShownSubscription }
 
 export const Subscriptions = () => {
   const toast = useToast();
+  const confirm = useConfirm();
   const queryClient = useQueryClient();
   const accountId = useCalendarAccountId();
   const { data: subscriptions } = useQuery({
@@ -134,13 +136,13 @@ export const Subscriptions = () => {
                 aria-label={`${m.calendar_subscription_remove()}: ${subscription.name}`}
                 title={m.calendar_subscription_remove()}
                 disabled={remove.isPending}
-                onClick={() => {
-                  if (
-                    window.confirm(
-                      m.calendar_subscription_remove_confirm({ name: subscription.name }),
-                    )
-                  )
-                    remove.mutate(subscription.id);
+                onClick={async () => {
+                  const yes = await confirm({
+                    title: m.calendar_subscription_remove_confirm({ name: subscription.name }),
+                    action: m.calendar_subscription_remove(),
+                    destructive: true,
+                  });
+                  if (yes) remove.mutate(subscription.id);
                 }}
               >
                 <Trash2 size={16} />

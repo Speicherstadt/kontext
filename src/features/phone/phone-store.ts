@@ -12,6 +12,8 @@ export type ActivePhone = {
 
 type State = { active: ActivePhone | null; dismissed: string[] };
 
+// Zustand des Stores über alle Aufrufe: ein Telefonat für die ganze App, gelesen über
+// useSyncExternalStore; set ersetzt ihn als Ganzes und benachrichtigt.
 let state: State = { active: null, dismissed: [] };
 const listeners = new Set<() => void>();
 const set = (next: Partial<State>) => {

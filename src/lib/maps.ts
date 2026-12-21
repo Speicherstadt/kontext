@@ -12,9 +12,21 @@
 const LOOKS_LIKE_ADDRESS_ON_THE_WEB =
   /(?:^|\s|[;,])(?:[a-z][a-z\d+.-]*:\/\/|www\.)|^\S+\.\S+\/\S*$/i;
 
+/**
+ * Der Name einer Videokonferenz ist auch kein Ort: Outlook schreibt bei einer Teams-Besprechung
+ * „Microsoft Teams-Besprechung“ (englisch „Microsoft Teams Meeting“) ins Ort-Feld, Zoom und
+ * Webex ihren Namen. Nur als ganzer Teil zwischen `;` oder `,`, damit „Zoom Café“ ein Ort bleibt.
+ */
+const ONLINE_MEETING =
+  /^(?:(?:microsoft\s+)?teams|zoom|google\s+meet|webex|skype|online)(?:[\s-]+(?:besprechung|meeting|konferenz))?$/i;
+
 export const isMapPlace = (location: string): boolean => {
   const text = location.trim();
-  return text.length > 0 && !LOOKS_LIKE_ADDRESS_ON_THE_WEB.test(text);
+  return (
+    text.length > 0 &&
+    !LOOKS_LIKE_ADDRESS_ON_THE_WEB.test(text) &&
+    !text.split(/[;,]/).some((part) => ONLINE_MEETING.test(part.trim()))
+  );
 };
 
 /** iOS, iPadOS (which says "Macintosh") and macOS have Apple Maps. */

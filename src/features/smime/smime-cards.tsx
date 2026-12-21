@@ -7,6 +7,7 @@ import { type FormEvent, useState } from "react";
 import { useSession } from "@/auth/session";
 import { SettingsCard } from "@/components/settings-card";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { Input, Label } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
@@ -107,9 +108,15 @@ export const OwnCertCard = () => {
   const toast = useToast();
   const [importing, setImporting] = useState(false);
   const expired = own ? new Date(own.notAfter) < new Date() : false;
+  const confirm = useConfirm();
 
   const remove = async () => {
-    if (!window.confirm(m.smime_delete_confirm())) return;
+    const yes = await confirm({
+      title: m.smime_delete_confirm(),
+      action: m.smime_delete(),
+      destructive: true,
+    });
+    if (!yes) return;
     await actions
       .removeOwn()
       .catch((error: Error) => toast.show(m.common_error({ message: error.message }), "error"));

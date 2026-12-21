@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { berlinDay } from "./berlin";
 import { addAttendees, address, choose, login, unique } from "./helpers";
+import { openMailbox } from "./sidebar";
 
 /**
  * Files of Dokumente where they belong in Kontext: as a card in the chat, linked to a task, with
@@ -136,7 +137,7 @@ test.describe("Dokumente in Chat, Aufgaben, Terminen und Kontakten", () => {
     page,
   }) => {
     await login(page);
-    await page.getByRole("link", { name: "info@" }).click();
+    await openMailbox(page, "info");
     await page
       .getByRole("list", { name: "Posteingang" })
       .getByText("Anfrage Wärmepumpe Neubau")
