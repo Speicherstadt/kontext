@@ -19,6 +19,7 @@ import {
   boardKey,
   DEFAULT_COLUMNS,
   isCalendarDay,
+  nextDue,
   REPEATS,
   TASK_PRIORITIES,
   TASK_STATUSES,
@@ -209,6 +210,18 @@ export const dueLabel = (dueDate: string | null, dueTime: string | null, today: 
           ? m.tasks_due_yesterday()
           : dayFormat.format(new Date(`${dueDate}T12:00:00Z`));
   return dueTime ? `${day}, ${dueTime}` : day;
+};
+
+/**
+ * „Erledigt kommt sie wieder: Morgen“ unter der Wiederholung einer Aufgabe; null ohne Wiederholung
+ * und wenn kein Tag mehr folgt.
+ */
+export const repeatHint = (
+  task: Pick<Task, "dueDate" | "repeat">,
+  today: string,
+): string | null => {
+  const next = task.repeat ? nextDue(task.dueDate, task.repeat, today) : null;
+  return next ? m.tasks_repeat_next({ when: dueLabel(next, null, today) }) : null;
 };
 
 /**
