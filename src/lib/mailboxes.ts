@@ -68,19 +68,26 @@ export const folderTree = (mailboxes: Mailbox[]): FolderNode[] => {
 export const flattenTree = (nodes: FolderNode[]): FolderNode[] =>
   nodes.flatMap((node) => [node, ...flattenTree(node.children)]);
 
-/** Full path like "Kunden / Hoffmann", for menus where the tree is not visible. */
-export const mailboxPath = (mailbox: Mailbox, mailboxes: Mailbox[]): string => {
-  const parts: string[] = [];
-  let current: Mailbox | undefined = mailbox;
+/** Der Ordner und die Ordner darüber, der oberste zuerst. */
+export const mailboxAncestry = (mailbox: Mailbox, mailboxes: Mailbox[]): Mailbox[] => {
+  const parentOf = ({ parentId }: Mailbox) =>
+    parentId ? mailboxes.find((candidate) => candidate.id === parentId) : undefined;
+  const chain: Mailbox[] = [];
   const seen = new Set<string>();
+  // let: Cursor die parentId hinauf; laufen sie im Kreis, endet die Schleife am ersten Ordner, der
+  // schon in der Kette steht.
+  let current: Mailbox | undefined = mailbox;
   while (current && !seen.has(current.id)) {
     seen.add(current.id);
-    parts.unshift(mailboxName(current));
-    const parentId: string | null = current.parentId;
-    current = parentId ? mailboxes.find((candidate) => candidate.id === parentId) : undefined;
+    chain.unshift(current);
+    current = parentOf(current);
   }
-  return parts.join(" / ");
+  return chain;
 };
+
+/** Full path like "Kunden / Hoffmann", for menus where the tree is not visible. */
+export const mailboxPath = (mailbox: Mailbox, mailboxes: Mailbox[]): string =>
+  mailboxAncestry(mailbox, mailboxes).map(mailboxName).join(" / ");
 
 export type FolderPath = { mailbox: Mailbox; name: string; parent?: string };
 

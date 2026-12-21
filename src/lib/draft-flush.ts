@@ -23,12 +23,12 @@ export const FLUSH_LIMIT_MS = 10_000;
  * after FLUSH_LIMIT_MS the sign-out goes on without the saves still running.
  */
 export const flushDrafts = async (): Promise<void> => {
-  let limit: ReturnType<typeof setTimeout> | undefined;
-  await Promise.race([
-    Promise.allSettled([...flushes].map((flush) => flush())),
-    new Promise<void>((resolve) => {
-      limit = setTimeout(resolve, FLUSH_LIMIT_MS);
-    }),
-  ]);
-  clearTimeout(limit);
+  const saved = Promise.allSettled([...flushes].map((flush) => flush()));
+  await new Promise<void>((resolve) => {
+    const limit = setTimeout(resolve, FLUSH_LIMIT_MS);
+    void saved.then(() => {
+      clearTimeout(limit);
+      resolve();
+    });
+  });
 };
