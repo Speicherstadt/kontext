@@ -48,33 +48,36 @@ const consumeEscape = (reader: Reader) => {
     if (isWhitespace(at(reader))) reader.i++;
     return codePoint(Number.parseInt(hex, 16));
   }
-  if (at(reader) === "") return "�";
-  return reader.css[reader.i++];
+  const char = at(reader);
+  if (char === "") return "�";
+  reader.i++;
+  return char;
 };
 
 const consumeName = (reader: Reader) => {
-  let name = "";
+  const name: string[] = [];
   while (isNameChar(at(reader)) || isEscape(reader)) {
-    const char = reader.css[reader.i++];
-    name += char === "\\" ? consumeEscape(reader) : char;
+    const char = at(reader);
+    reader.i++;
+    name.push(char === "\\" ? consumeEscape(reader) : char);
   }
-  return name;
+  return name.join("");
 };
 
 /** §4.3.5, after the opening quote. A newline ends it as a bad string, the end of input not. */
 const consumeString = (reader: Reader, quote: string, start: number): CssToken => {
-  let value = "";
+  const value: string[] = [];
   for (;;) {
     const char = at(reader);
     if (char === "" || char === quote) {
       if (char === quote) reader.i++;
-      return { type: "string", text: since(reader, start), value };
+      return { type: "string", text: since(reader, start), value: value.join("") };
     }
     if (char === "\n") return { type: "bad-string", text: since(reader, start) };
     reader.i++;
-    if (char !== "\\") value += char;
+    if (char !== "\\") value.push(char);
     else if (at(reader) === "\n") reader.i++;
-    else if (at(reader) !== "") value += consumeEscape(reader);
+    else if (at(reader) !== "") value.push(consumeEscape(reader));
   }
 };
 
@@ -90,8 +93,13 @@ const consumeBadUrl = (reader: Reader) => {
 
 /** §4.3.6, after `url(` and its whitespace. A bad url is not fetched. */
 const consumeUrl = (reader: Reader, start: number): CssToken => {
-  let value = "";
-  const done = (bad: boolean) => ({ type: "url" as const, text: since(reader, start), value, bad });
+  const value: string[] = [];
+  const done = (bad: boolean) => ({
+    type: "url" as const,
+    text: since(reader, start),
+    value: value.join(""),
+    bad,
+  });
   for (;;) {
     const char = at(reader);
     if (char === ")" || char === "") {
@@ -103,10 +111,10 @@ const consumeUrl = (reader: Reader, start: number): CssToken => {
       if (at(reader) === ")" || at(reader) === "") continue;
     } else if (isEscape(reader)) {
       reader.i++;
-      value += consumeEscape(reader);
+      value.push(consumeEscape(reader));
       continue;
     } else if (!isQuote(char) && char !== "(" && char !== "\\" && !isNonPrintable(char)) {
-      value += char;
+      value.push(char);
       reader.i++;
       continue;
     }
@@ -155,26 +163,21 @@ const consumeToken = (reader: Reader): CssToken => {
  * Where each position of the preprocessed input comes from in the original: preprocessing keeps
  * every character in place except CRLF, which becomes one.
  */
-const origins = (input: string) => {
-  const origin: number[] = [];
-  for (let index = 0; index < input.length; index++) {
-    origin.push(index);
-    if (input[index] === "\r" && input[index + 1] === "\n") index++;
-  }
-  origin.push(input.length);
-  return origin;
-};
+const origins = (input: string) =>
+  Array.from({ length: input.length }, (_, index) => index).filter(
+    (index) => input[index] !== "\n" || input[index - 1] !== "\r",
+  );
 
 /** The tokens of `input`, each with its text as written there (not preprocessed). */
 export const tokenizeCss = (input: string): CssToken[] => {
   const reader: Reader = { css: preprocess(input), i: 0 };
-  const tokens: CssToken[] = [];
-  while (reader.i < reader.css.length) tokens.push(consumeToken(reader));
+  const tokens: { from: number; token: CssToken }[] = [];
+  while (reader.i < reader.css.length) tokens.push({ from: reader.i, token: consumeToken(reader) });
   const origin = origins(input);
-  let position = 0;
-  return tokens.map((token) => {
-    const from = origin[position] ?? input.length;
-    position += token.text.length;
-    return { ...token, text: input.slice(from, origin[position] ?? input.length) };
-  });
+  // Hinter dem letzten Zeichen steht nichts mehr in `origin`: dort endet die Eingabe.
+  const original = (position: number) => origin[position] ?? input.length;
+  return tokens.map(({ from, token }) => ({
+    ...token,
+    text: input.slice(original(from), original(from + token.text.length)),
+  }));
 };
