@@ -73,6 +73,14 @@ describe("unicodeDomain", () => {
     const domain = `xn--${"9".repeat(400)}a.de`;
     expect(unicodeDomain(domain)).toBe(domain);
   });
+
+  it("leaves a label longer than a label may be as it is (RFC 1035, section 2.3.4)", () => {
+    // Mit Node gerechnet (`punycode.encode`): „ü“ und 55 „a“ füllen mit „xn--“ die 63 Zeichen.
+    expect(unicodeDomain(`xn--${"a".repeat(55)}-oxf.de`)).toBe(`ü${"a".repeat(55)}.de`);
+    // Ein „a“ mehr: gültiges Punycode für „ü“ und 56 „a“, aber kein Label mehr.
+    const tooLong = `mail.xn--${"a".repeat(56)}-70f.de`;
+    expect(unicodeDomain(tooLong)).toBe(tooLong);
+  });
 });
 
 describe("lookalikeOf", () => {

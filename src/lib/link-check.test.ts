@@ -228,4 +228,15 @@ describe("inspectLink", () => {
       warning: null,
     });
   });
+
+  it("warns about a host with a label longer than a label may be and shows its ASCII form", () => {
+    // RFC 1035, 2.3.4: ein Label hat höchstens 63 Zeichen; dieses hat samt „xn--“ eins mehr.
+    const host = `xn--${"a".repeat(56)}-70f.de`;
+    expect(inspectLink(`https://${host}/`, "Anmelden")).toEqual({
+      before: "https://",
+      host,
+      after: "/",
+      warning: { kind: "script" },
+    });
+  });
 });

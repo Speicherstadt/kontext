@@ -61,6 +61,14 @@ describe("decodePunycode", () => {
   it("fails on overflow (RFC 3492, section 6.4)", () => {
     expect(decodePunycode(`${"9".repeat(400)}a`)).toBeNull();
   });
+
+  it("takes at most the 59 characters a label has room for (RFC 5890, section 2.3.1)", () => {
+    // Mit Node gerechnet (`punycode.encode`): „ü“ und 55 „a“ füllen mit „xn--“ die 63 Zeichen.
+    expect(decodePunycode(`${"a".repeat(55)}-oxf`)).toBe(`ü${"a".repeat(55)}`);
+    // Ein „a“ mehr: gültiges Punycode für „ü“ und 56 „a“, aber kein Label mehr.
+    expect(decodePunycode(`${"a".repeat(56)}-70f`)).toBeNull();
+    expect(decodePunycode(`${"a".repeat(59)}-`)).toBeNull();
+  });
 });
 
 describe("displayHost", () => {
@@ -140,5 +148,17 @@ describe("displayHost", () => {
 
   it("keeps the ASCII form for broken Punycode", () => {
     expect(displayHost("xn--ab!c.de")).toEqual({ host: "xn--ab!c.de", safe: false });
+  });
+
+  it("keeps the ASCII form for a label longer than a label may be (RFC 1035, section 2.3.4)", () => {
+    // 63 Zeichen samt „xn--“ sind ein Label, eins mehr nicht.
+    const fits = `xn--${"a".repeat(55)}-oxf`;
+    const tooLong = `xn--${"a".repeat(56)}-70f`;
+    expect(displayHost(`${fits}.de`)).toEqual({ host: `ü${"a".repeat(55)}.de`, safe: true });
+    expect(displayHost(`${tooLong}.de`)).toEqual({ host: `${tooLong}.de`, safe: false });
+    expect(displayHost(`www.${tooLong.toUpperCase()}.de`)).toEqual({
+      host: `www.${tooLong.toUpperCase()}.de`,
+      safe: false,
+    });
   });
 });
