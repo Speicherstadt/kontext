@@ -132,7 +132,7 @@ export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
               </div>
             </div>
           )}
-          <label className="flex h-11 items-center gap-2 rounded-xl bg-subtle px-3 text-muted md:h-9 md:rounded-lg md:border md:border-border md:bg-bg">
+          <label className="flex h-11 items-center gap-2 rounded-xl bg-subtle px-3 text-muted md:h-9 md:rounded-lg md:border md:border-border md:bg-bg focus-ring-within">
             <Search size={16} />
             <input
               ref={searchRef}

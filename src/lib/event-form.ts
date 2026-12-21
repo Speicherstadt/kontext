@@ -3,6 +3,7 @@
 import type { EmailAddress } from "@/model/jmap";
 import { parseAddresses } from "./addresses";
 import { documentsOfLinks, type LinkedDocument, withDocuments } from "./document-links";
+import { descriptionText, savedDescription } from "./event-description";
 import {
   attendees,
   type CalendarEvent,
@@ -84,7 +85,7 @@ export const eventToForm = (
       .join(", "),
     showAs: event.freeBusyStatus === "free" ? "free" : "busy",
     private: isPrivate(event),
-    description: event.description ?? "",
+    description: descriptionText(event),
     recurrence: fromRecurrenceRule((series ?? event).recurrenceRule),
     reminder: reminderOf(event.alerts),
     documents: documentsOfLinks(event.links),
@@ -259,7 +260,7 @@ export const formToEvent = (
     timeZone: form.allDay ? null : ZONE,
     showWithoutTime: form.allDay,
     duration: toDuration(minutes),
-    description: form.description.trim() || null,
+    ...savedDescription(form.description, existing),
     locations: form.location.trim()
       ? {
           [Object.keys(existing?.locations ?? {})[0] ?? "l"]: {

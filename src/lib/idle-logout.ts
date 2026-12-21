@@ -49,6 +49,8 @@ export const IDLE_STORAGE_KEY = "kontext.lastActive";
  * site data), then each tab counts for itself.
  */
 export const storageIdleStore = (storage: () => Storage | undefined): IdleStore => {
+  // let: Ersatz für localStorage über alle Aufrufe von read und write, solange der Browser ihn
+  // verweigert.
   let memory: number | null = null;
   return {
     read: () => {
@@ -117,7 +119,9 @@ export const createIdleTimer = ({
     store.write(at);
     return at;
   };
+  // let: Phase der Maschine über alle Eingaben und Prüfungen, damit onPhase nur Wechsel hört.
   let phase: IdlePhase = "active";
+  // let: Timer bis zum nächsten Wechsel über alle Eingaben, damit stop und check ihn löschen.
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const check = () => {

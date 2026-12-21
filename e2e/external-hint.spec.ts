@@ -88,7 +88,7 @@ test.describe("Hinweis „Extern“", () => {
       await expect(partner).not.toContainText("Extern");
 
       await line(offer.subject).click();
-      await expect(page.locator("article header")).toContainText("Extern");
+      await expect(page.locator("main li[aria-current='true'] header")).toContainText("Extern");
 
       // "Anhang vergessen?" first, then the question about outside, one after the other.
       await write(page, [address("max"), PETRA], unique("Termin"), "Anbei der Plan.");

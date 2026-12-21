@@ -92,6 +92,15 @@ describe("splitQuote", () => {
     expect(outlook.quote).toContain("Alt");
   });
 
+  it("takes the quote's wrapper along, but not what stands before the quote in it", () => {
+    expect(
+      splitQuote("<p>Hallo</p><div><section><blockquote>alt</blockquote></section></div>").main,
+    ).toBe("<p>Hallo</p>");
+    const inside = splitQuote("<div><p>Hallo</p><blockquote>alt</blockquote></div>");
+    expect(inside.main).toBe("<div><p>Hallo</p></div>");
+    expect(inside.quote).toBe("<blockquote>alt</blockquote>");
+  });
+
   it("leaves mails without a quote, or with nothing but one, as they are", () => {
     expect(splitQuote("<p>Hallo</p>").quote).toBeNull();
     expect(splitQuote("<blockquote>nur weitergeleitet</blockquote>").quote).toBeNull();

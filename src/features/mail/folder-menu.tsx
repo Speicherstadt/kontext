@@ -37,10 +37,22 @@ type Props = {
   mailboxes: Mailbox[];
   /** The open folder: when it is deleted, the inbox opens instead. */
   activeId: string | undefined;
+  /**
+   * Wie das Menü heißt, wenn die Zeile den Ordner anders nennt: Der Posteingang eines anderen
+   * Postfachs steht als dessen Adresse da und hieße sonst wie der eigene.
+   */
+  menuName?: string;
   children: ReactNode;
 };
 
-export const FolderRow = ({ accountId, mailbox, mailboxes, activeId, children }: Props) => {
+export const FolderRow = ({
+  accountId,
+  mailbox,
+  mailboxes,
+  activeId,
+  menuName,
+  children,
+}: Props) => {
   const client = useClient();
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -82,7 +94,7 @@ export const FolderRow = ({ accountId, mailbox, mailboxes, activeId, children }:
     downloadBlob(await exportMailbox(client, accountId, mailbox.id), `${name}.mbox`);
   };
 
-  const label = m.mail_folder_menu({ name });
+  const label = m.mail_folder_menu({ name: menuName ?? name });
   const items = (
     <FolderItems
       actions={actions}

@@ -21,7 +21,8 @@ export const setAudioSession = (
   if (host?.audioSession) host.audioSession.type = type;
 };
 
-/** Who holds the microphone now: a recording, a call. */
+// let: Zustand der Seite über alle Aufrufe, wie oft das Mikrofon gerade gehalten wird: Aufnahme und
+// Anruf halten es unabhängig voneinander, die Wiedergabe muss wissen, ob noch jemand hält.
 let microphoneHolds = 0;
 
 /**
@@ -32,6 +33,8 @@ let microphoneHolds = 0;
 export const holdMicrophone = (host?: WithAudioSession) => {
   microphoneHolds += 1;
   setAudioSession("auto", host);
+  // let: Lebt bis zum Freigeben, damit ein zweiter Aufruf der Freigabe (doppeltes Aufräumen) nicht
+  // noch einmal zählt.
   let held = true;
   return () => {
     if (!held) return;

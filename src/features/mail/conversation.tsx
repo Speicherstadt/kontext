@@ -58,7 +58,7 @@ const Line = ({
   return (
     <Link
       to="."
-      search={(prev) => ({ ...prev, email: mail.id, compose: undefined })}
+      search={(prev) => ({ ...prev, email: mail.id, compose: undefined, source: undefined })}
       className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-fg no-underline hover:bg-hover"
     >
       {later ? (

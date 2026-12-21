@@ -90,6 +90,20 @@ const calendarName = (calendar: Calendar, own: boolean, owner: string): string =
 /** A colour per calendar when the user has not picked one. */
 const PALETTE = CALENDAR_COLORS.map((choice) => choice.color);
 
+/**
+ * Die Farbe je Kalender: die eigene, sonst die nächste der Palette. Weiter gezählt wird nur bei
+ * Kalendern ohne eigene Farbe, über alle Konten hinweg.
+ */
+const paletteColors = (colors: (string | null | undefined)[]): string[] => {
+  const colorless = colors.flatMap((color, position) =>
+    color === null || color === undefined ? [position] : [],
+  );
+  const turn = new Map(colorless.map((position, index) => [position, index]));
+  return colors.map(
+    (color, position) => color ?? PALETTE[(turn.get(position) ?? 0) % PALETTE.length]!,
+  );
+};
+
 export const listKey = (accountId: string) => [accountId, "calendars"] as const;
 
 /** All calendars the user can read: own ones first, then shared mailboxes and colleagues. */
@@ -104,35 +118,39 @@ export const useCalendarRefs = (): { calendars: CalendarRef[]; isPending: boolea
       queryFn: () => listCalendars(client, account.id),
     })),
   });
-  let index = 0;
-  const calendars = accounts.flatMap((account, position) => {
+  const listed = accounts.flatMap((account, position) => {
     const principal = principals.find((p) => p.id === account.id);
     const owner = principal && principal.type !== "group" ? principalName(principal) : account.name;
     return (results[position]?.data ?? [])
       .filter((calendar) => account.isPersonal || calendar.myRights?.mayReadItems)
       .sort((a, b) => Number(b.isDefault) - Number(a.isDefault) || a.name.localeCompare(b.name))
-      .map(
-        (calendar): CalendarRef => ({
-          key: `${account.id}:${calendar.id}`,
-          accountId: account.id,
-          isPersonal: account.isPersonal,
-          isOwner: account.isPersonal || principal?.type === "group",
-          owner,
-          ownerEmail: principal?.email ?? account.name,
-          name: calendarName(calendar, account.isPersonal, owner),
-          color: calendar.color ?? PALETTE[index++ % PALETTE.length]!,
-          calendar,
-          mayWrite: account.isPersonal || Boolean(calendar.myRights?.mayWriteAll),
-          visible: calendar.isVisible !== false,
-        }),
-      );
+      .map((calendar) => ({ account, principal, owner, calendar }));
   });
+  const colors = paletteColors(listed.map(({ calendar }) => calendar.color));
+  const calendars = listed.map(
+    ({ account, principal, owner, calendar }, position): CalendarRef => ({
+      key: `${account.id}:${calendar.id}`,
+      accountId: account.id,
+      isPersonal: account.isPersonal,
+      isOwner: account.isPersonal || principal?.type === "group",
+      owner,
+      ownerEmail: principal?.email ?? account.name,
+      name: calendarName(calendar, account.isPersonal, owner),
+      color: colors[position]!,
+      calendar,
+      mayWrite: account.isPersonal || Boolean(calendar.myRights?.mayWriteAll),
+      visible: calendar.isVisible !== false,
+    }),
+  );
   const isPending = results.some((result) => result.isPending);
   useMoveHiddenCalendars(isPending ? [] : calendars, hidden);
   return { calendars, isPending };
 };
 
-/** The move runs once per page load, shared by every calendar list on the page. */
+/**
+ * Zustand über alle Aufrufe: Der Umzug läuft einmal je Seitenaufruf, gemeinsam für jede
+ * Kalenderliste der Seite; darum liegt die Marke im Modul und nicht im Hook.
+ */
 let moveStarted = false;
 
 /**

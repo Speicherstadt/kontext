@@ -98,7 +98,15 @@ const startFrom = async (page: Page, subject: string, button: RegExp) => {
   await login(page);
   await page.getByRole("list", { name: "Posteingang" }).getByText(subject).click();
   await expect(page.getByRole("heading", { name: subject })).toBeVisible();
-  await page.getByRole("link", { name: button }).click();
+  // Als Karten bieten Kopf und Karte es an, für dieselbe Mail; am Handy steht unten nur
+  // „Antworten an …“, Weiterleiten im Menü der Karte.
+  const phone = (page.viewportSize()?.width ?? 1280) < 640;
+  if (phone && button.source.includes("Weiterleiten")) {
+    await page.getByRole("button", { name: "Mehr zu dieser Mail" }).click();
+    await page.getByRole("menuitem", { name: button }).click();
+  } else {
+    await page.getByRole("link", { name: button }).first().click();
+  }
   // The quoted picture by its Content-ID: on phones ProseMirror adds `img.ProseMirror-separator`.
   const picture = page
     .getByRole("textbox", { name: "Ihre Nachricht …" })

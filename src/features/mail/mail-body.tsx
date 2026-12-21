@@ -7,6 +7,9 @@
  */
 import { Ellipsis } from "lucide-react";
 import { useMemo, useState } from "react";
+import { LinkDialog, useLinkGuard } from "@/components/link-guard";
+import { LinkMenu } from "@/components/link-menu";
+import { LinkStatus } from "@/components/link-status";
 import { useTheme } from "@/components/theme/use-theme";
 import { useFittedFrame } from "@/components/use-fitted-frame";
 import { displayBody } from "@/jmap/mail";
@@ -16,9 +19,6 @@ import { mailDocument, sanitizeMailHtml, textToHtml } from "@/lib/html";
 import { ImagesLine } from "@/mail-core/image-senders";
 import { m } from "@/paraglide/messages";
 import { useInlineImages } from "./inline-image-urls";
-import { LinkDialog, useLinkGuard } from "./link-guard";
-import { LinkMenu } from "./link-menu";
-import { LinkStatus } from "./link-status";
 import { useRemoteImages } from "./remote-images";
 
 export const MailBody = ({ accountId, email }: { accountId: string; email: EmailDetail }) => {

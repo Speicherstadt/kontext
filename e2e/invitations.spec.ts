@@ -1,4 +1,5 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
+import { teamsInvitationHtml, teamsJoinLink } from "../dev/seed-teams";
 import { berlinDay } from "./berlin";
 import {
   addAttendees,
@@ -7,12 +8,14 @@ import {
   login,
   mailboxWithRole,
   mailsWithSubject,
+  personalAccountId,
   unique,
 } from "./helpers";
 
 // Einladungen gehen nur für kommende Termine raus; die Tests planen für morgen, `berlinDay(1)`.
 
 const CUSTOMER = "markus.hoffmann@hoffmann-bau.test";
+const CALENDARS = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:calendars"];
 
 type Part = { partId?: string; type: string; subParts?: Part[] };
 type Sent = { subject: string; to: string; html: string; calendar: string };
@@ -243,10 +246,7 @@ const answerInInfo = async (title: string) => {
   )![0];
   const { list } = await client.call<{
     list: { title?: string; participants?: Record<string, Record<string, unknown>> }[];
-  }>("CalendarEvent/get", { accountId, properties: ["title", "participants"] }, [
-    "urn:ietf:params:jmap:core",
-    "urn:ietf:params:jmap:calendars",
-  ]);
+  }>("CalendarEvent/get", { accountId, properties: ["title", "participants"] }, CALENDARS);
   const event = list.find((candidate) => candidate.title === title);
   return Object.values(event?.participants ?? {}).find(
     (participant) => participant.calendarAddress === `mailto:${CUSTOMER}`,
@@ -300,4 +300,57 @@ test.describe("Einladungen am Handy @phone", () => {
   test("aus dem Kalender von info@ lädt info@ ein", async ({ page, browser }) => {
     await invitesAsInfo(page, browser, true);
   });
+
+  // Notizen in HTML (eine Teams-Einladung aus Outlook) zeigt die Seite wie die Termindetails (#575).
+  test("Notizen in HTML auf der Seite der Einladung", async ({ page, browser }) => {
+    test.setTimeout(90_000);
+    const title = unique("Abstimmung Lüftung");
+    await login(page);
+    await createWithAttendees(page, title, CUSTOMER);
+    const mail = await sentTo(`Einladung: ${title}`, CUSTOMER);
+    // Dazu ein Link, der eine Teams-Adresse zeigt, aber woanders hinführt.
+    await setNotesInHtml(
+      title,
+      `${teamsInvitationHtml}<p><a href="https://login.evil.example/teams">${teamsJoinLink}</a></p>`,
+    );
+
+    const customer = await outsider(browser, true);
+    await customer.goto(answerLink(mail, "accepted"));
+    await expect(customer.getByRole("status")).toHaveText("Du hast zugesagt.");
+    const notes = customer.frameLocator("iframe[title='Notizen']");
+    await expect(notes.getByRole("link", { name: "Besprechung jetzt beitreten" })).toHaveAttribute(
+      "href",
+      teamsJoinLink,
+    );
+    await expect(customer.locator("main")).not.toContainText("<div");
+    // Der Link steht am Ende der langen Einladung, die eingeklappt ist (#583).
+    await customer.getByRole("button", { name: "Mehr anzeigen" }).click();
+    // Die Seite ohne Anmeldung fragt vor dem Öffnen wie die Mail.
+    await notes.getByRole("link", { name: teamsJoinLink }).click();
+    const ask = customer.getByRole("dialog", { name: "Link öffnen?" });
+    await expect(ask).toContainText("login.evil.example");
+    await ask.getByRole("button", { name: "Abbrechen" }).click();
+    await expect(ask).toBeHidden();
+  });
 });
+
+/** Puts notes in HTML into Jonas's event, as Outlook would write them. */
+const setNotesInHtml = async (title: string, html: string) => {
+  const client = jmapAs("jonas");
+  const accountId = await personalAccountId("jonas");
+  const { list } = await client.call<{ list: { id: string; title?: string }[] }>(
+    "CalendarEvent/get",
+    { accountId, properties: ["title"] },
+    CALENDARS,
+  );
+  const id = list.find((event) => event.title === title)!.id;
+  await client.call(
+    "CalendarEvent/set",
+    {
+      accountId,
+      sendSchedulingMessages: false,
+      update: { [id]: { description: html, descriptionContentType: "text/html" } },
+    },
+    CALENDARS,
+  );
+};

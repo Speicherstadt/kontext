@@ -1,0 +1,1 @@
+ALTER TABLE `snoozes` ADD `no_reply` integer DEFAULT false NOT NULL;

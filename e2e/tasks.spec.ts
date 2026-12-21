@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { addMail, choose, login, unique } from "./helpers";
+import { openMailbox } from "./sidebar";
 
 type ApiTask = {
   title: string;
@@ -83,7 +84,7 @@ test.describe("Aufgaben", () => {
     const subject = unique("Anfrage Fußbodenheizung");
     await addMail("jonas", "info", subject);
     await login(page);
-    await page.getByRole("link", { name: "info@" }).click();
+    await openMailbox(page, "info");
     await page.getByRole("list", { name: "Posteingang" }).getByText(subject).click();
     await expect(page.getByRole("heading", { name: subject })).toBeVisible();
     await page.keyboard.press("t");

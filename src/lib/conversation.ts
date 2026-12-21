@@ -72,6 +72,26 @@ const hasText = (html: string) =>
     .replace(/&nbsp;/g, " ")
     .trim() !== "";
 
+/** Das erste Element nach der Reihenfolge in QUOTE_START, nicht das erste im Text. */
+const quoteStart = (body: HTMLElement): Element | null => {
+  for (const selector of QUOTE_START) {
+    const found = body.querySelector(selector);
+    if (found) return found;
+  }
+  return null;
+};
+
+/** Das äußerste Element unter dem body, das mit `found` beginnt (es selbst eingeschlossen). */
+const outermostBelow = (found: Element, body: HTMLElement): Element => {
+  // let: Cursor nach oben, solange das Element das erste unter seinen Geschwistern ist; die
+  // Schleife liest klarer als ein Selektor für `closest`.
+  let start = found;
+  while (start.parentElement && start.parentElement !== body && !start.previousElementSibling) {
+    start = start.parentElement;
+  }
+  return start;
+};
+
 /**
  * The reply and the quote below it, split. No split when nothing is quoted or the mail is nothing
  * but the quote (a forward).
@@ -79,21 +99,18 @@ const hasText = (html: string) =>
 export const splitQuote = (html: string): { main: string; quote: string | null } => {
   if (typeof DOMParser === "undefined") return { main: html, quote: null };
   const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
-  let start: Element | null = null;
-  for (const selector of QUOTE_START) {
-    start = doc.body.querySelector(selector);
-    if (start) break;
-  }
-  if (!start) return { main: html, quote: null };
+  const found = quoteStart(doc.body);
+  if (!found) return { main: html, quote: null };
   // From the quote's outermost element below the body, and with the attribution line.
-  while (start.parentElement && start.parentElement !== doc.body && !start.previousElementSibling) {
-    start = start.parentElement;
-  }
-  const before = start.previousElementSibling;
-  if (before && ATTRIBUTION.test(before.textContent ?? "")) start = before;
-  if (start.previousElementSibling?.tagName === "HR") start = start.previousElementSibling;
-  const quote: Element[] = [];
-  for (let node: Element | null = start; node; node = node.nextElementSibling) quote.push(node);
+  const outermost = outermostBelow(found, doc.body);
+  const before = outermost.previousElementSibling;
+  const attributed = before && ATTRIBUTION.test(before.textContent ?? "") ? before : outermost;
+  const start =
+    attributed.previousElementSibling?.tagName === "HR"
+      ? attributed.previousElementSibling
+      : attributed;
+  const siblings = [...(start.parentElement?.children ?? [start])];
+  const quote = siblings.slice(siblings.indexOf(start));
   const quoteHtml = quote.map((node) => node.outerHTML).join("");
   for (const node of quote) node.remove();
   const main = doc.body.innerHTML;

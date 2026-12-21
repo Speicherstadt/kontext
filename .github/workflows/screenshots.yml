@@ -1,10 +1,22 @@
 name: Update screenshots
 
+# Von Hand (der Knopf macht immer Bilder) und nach jedem erfolgreichen Release, dann aber nur, wenn
+# sich seit den letzten Bildern etwas am Aussehen geändert hat (only-if-changed): Die Testdaten
+# hängen an der Uhrzeit des Laufs, ohne die Bremse käme bei jedem Release jedes Bild neu in die
+# Historie. docs.yml baut danach die Seite mit den neuen Bildern.
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
 
 jobs:
   screenshots:
+    # workflow_run geht nach dem Namen, den auch ein Workflow aus einem Fork tragen kann: nur nach
+    # einem Release von einem Tag oder vom Knopf, nie nach einem Pull Request
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.event != 'pull_request' && github.event.workflow_run.event != 'pull_request_target')
     uses: firsttris/workflows/.github/workflows/screenshots.yml@v1
     with:
       command: bun run screenshots
@@ -12,6 +24,17 @@ jobs:
       bun: true
       bun-version: 1.4.x
       lockfile: bun.lock
-      paths: docs/screenshots
+      # public/screenshots: dieselben Bilder für den Installieren-Dialog (shot in e2e/screenshot-tools.ts)
+      paths: |
+        docs/screenshots
+        public/screenshots
+      only-if-changed: |
+        src
+        public
+        messages
+        index.html
+        dev/seed*.ts
+        dev/demo-data.ts
+        e2e/*screenshot*.ts
     permissions:
       contents: write

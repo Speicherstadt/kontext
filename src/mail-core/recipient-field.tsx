@@ -257,7 +257,7 @@ export const RecipientField = ({
   );
   // The label keeps its place on the left; only the chips and the input wrap beside it.
   const field = boxed ? (
-    <div className="relative flex min-h-9 flex-1 flex-wrap items-center gap-1.5 rounded-lg border border-border bg-bg px-2 py-0.5 focus-within:border-muted">
+    <div className="relative flex min-h-9 flex-1 flex-wrap items-center gap-1.5 rounded-lg border border-border bg-bg px-2 py-0.5 focus-within:border-muted focus-ring-within">
       {entry}
     </div>
   ) : (

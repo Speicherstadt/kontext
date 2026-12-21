@@ -29,6 +29,7 @@ What happens where:
 | 12. Switch over mail            | Cloudflare and server  |
 | 13. Store the credentials       | Password manager       |
 | 14. Automatic updates           | Server                 |
+| 15. Logs and monitoring         | Server and elsewhere   |
 
 ## 1. Set the root password { #1-root-passwort-setzen }
 
@@ -95,7 +96,7 @@ has worked.
 Create a separate file under `sshd_config.d/` (one line, for copying):
 
 ```bash
-printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin prohibit-password\n' > /etc/ssh/sshd_config.d/00-keyonly.conf
+printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin prohibit-password\nX11Forwarding no\n' > /etc/ssh/sshd_config.d/00-keyonly.conf
 ```
 
 The `00-` in the name matters: for `sshd` the **first** value found wins, and many images
@@ -104,7 +105,7 @@ ship a `50-cloud-init.conf` with `PasswordAuthentication yes` that would otherwi
 Test, restart and check:
 
 ```bash
-sshd -t && systemctl restart ssh && sshd -T | grep -Ei 'passwordauth|permitroot'
+sshd -t && systemctl restart ssh && sshd -T | grep -Ei 'passwordauth|permitroot|x11forwarding'
 ```
 
 Expected:
@@ -112,7 +113,11 @@ Expected:
 ```
 permitrootlogin without-password
 passwordauthentication no
+x11forwarding no
 ```
+
+`X11Forwarding` is on in Debian's default but a server without a desktop doesn't need it. Leave
+`AllowTcpForwarding` on: the tunnel to Stalwart's admin interface (step 9) uses it.
 
 Finally, from a **second terminal**, `ssh kunde-vps` – if the sign-in gets through, the
 server can only be reached with a key.
@@ -228,8 +233,9 @@ table inet hostfw {
 		iif lo accept
 		meta l4proto { icmp, ipv6-icmp } accept
 		tcp dport 22 accept
-		# Containers query Podman's DNS (aardvark) at the bridge gateway
-		iifname "podman*" accept
+		# Containers only query Podman's DNS (aardvark) at the bridge gateway, nothing else on
+		# the host
+		iifname "podman*" meta l4proto { tcp, udp } th dport 53 accept
 	}
 }
 ```
@@ -466,6 +472,41 @@ curl -s -u "$(cat /root/.stalwart-kontext-server)" http://127.0.0.1:8080/jmap/ -
 nano /opt/kontext/deploy/kontext.env && systemctl restart kontext
 ```
 
+**Lock the key to the server.** The role can impersonate every account and change accounts, so the key
+is worth as much as the admin password. Kontext only uses it from the container network: allow it from
+there only and remove the account's password, which nothing needs once the key exists (the setup
+command signs in with the admin). Look up the account id with `x:Account/get` and the index of each
+credential in its `credentials` (the password is `"@type":"Password"`, the key `"@type":"ApiKey"`):
+
+```bash
+/root/stalwart-api.sh '[["x:Account/set",{"update":{"<kontext-server-id>":{
+  "credentials/<password-index>":null,
+  "credentials/<key-index>/allowedIps":{"10.89.250.0/24":true}}}},"0"]]'
+rm /root/.stalwart-kontext-server
+```
+
+Check that the lock holds: with a foreign address the key is refused, from the container network it
+works (`podman logs kontext` then shows no `401` from Stalwart either):
+
+```bash
+K=$(grep '^STALWART_ADMIN_KEY=' /opt/kontext/deploy/kontext.env | cut -d= -f2-)
+curl -s -o /dev/null -w '%{http_code}\n' -H "Authorization: Bearer $K" \
+  -H 'X-Forwarded-For: 192.0.2.1' http://127.0.0.1:8080/jmap/session   # 403
+curl -s -o /dev/null -w '%{http_code}\n' -H "Authorization: Bearer $K" \
+  http://127.0.0.1:8080/jmap/session                                    # 200
+unset K
+```
+
+What the lock covers: a key that leaks is useless from the internet, because every way in from
+outside (Caddy, the mail ports) passes Stalwart the real address. It does not cover whoever reaches
+port 8080 directly – on the server itself, through an SSH tunnel, or every device of the tailnet if
+Stalwart's admin port is bound to a Tailscale address: Stalwart takes the client address from
+`X-Forwarded-For` (`clientIpSource` above) without a list of trusted proxies, so such a client can claim
+an address from `10.89.250.0/24`. Keep port 8080 to the server.
+
+If the key is ever deleted and the setup command makes a new one, it sets a new password for this
+account (`server/stalwart-setup.ts`): repeat this step for the new key.
+
 **The boss's account.** Kontext creates the role `Firmenverwaltung (Kontext)` the first time the
 company admin is opened, only with this name (`server/company/management.ts`); you can just as well
 create it beforehand. The account gets *User* (`b`) and this role, plus an
@@ -487,6 +528,9 @@ If you create accounts via the API, bypassing Kontext, catch up under *Settings 
 
 As in [Backups](installation.md#5-backups): an R2 bucket with location EU, an R2 API token
 (*Object Read & Write*, only this bucket, IP filter with the server's IPv4 **and** IPv6 network).
+The token can also delete, so whoever takes over the server could wipe the backups too: give the bucket
+**bucket lock rules** of 14 days for `data/`, `snapshots/`, `keys/` and `config` (not for `locks/` and
+`index/`, see [Backups](installation.md#5-backups)); the token cannot change them.
 The settings for Quadlet go in `deploy/backup.env`, the restic password random:
 
 ```bash
@@ -538,7 +582,19 @@ try again later):
 | TXT | `_smtp._tls.firma.de` | `v=TLSRPTv1; rua=mailto:postmaster@firma.de` |
 
 Stalwart has already set the DKIM records (step 10). Stalwart suggests DMARC with
-`p=reject` right away; start with `p=none` and after a few weeks without failure reports `quarantine`. The
+`p=reject` right away; start with `p=none` and after a few weeks without failure reports `quarantine`. Stalwart's
+MTA-STS policy starts in `testing` mode too; once the TLS reports (`_smtp._tls`) show no failures, switch it
+to `enforce`, then other servers only deliver over TLS with a valid certificate. The policy gets a new id,
+which the TXT record has to carry, otherwise senders keep the old policy:
+
+```bash
+/root/stalwart-api.sh '[["x:MtaSts/set",{"update":{"singleton":{"mode":"enforce"}}},"0"],
+ ["x:Action/set",{"create":{"r":{"@type":"ReloadSettings"}}},"1"]]'
+/root/stalwart-api.sh '[["x:Domain/get",{"ids":null,"properties":["dnsZoneFile"]},"0"]]' | grep -o 'v=STSv1; id=[0-9]*'
+curl -s https://mta-sts.firma.de/.well-known/mta-sts.txt      # mode: enforce
+```
+
+Put the new `id=…` into the TXT record `_mta-sts.firma.de`. The
 records for autoconfig and SRV (`autoconfig.`, `_imaps._tcp` …) that Stalwart also suggests
 point to `mail.firma.de:443` – Caddy answers there, not Stalwart: leave them out.
 
@@ -638,3 +694,28 @@ unattended-upgrade --dry-run -v | grep -i "allowed origins"
 
 This only covers Debian (kernel, SSH, Podman …), **not the containers**: their versions are pinned
 in the Quadlet files and only change by hand, see [Updates](installation.md#6-updates).
+
+## 15. Logs and monitoring { #15-logs-und-uberwachung }
+
+The containers log into the system journal. With Stalwart at log level `info` that grows to several GB
+within weeks; limit it:
+
+```bash
+mkdir -p /etc/systemd/journald.conf.d
+printf '[Journal]\nSystemMaxUse=1G\n' > /etc/systemd/journald.conf.d/10-size.conf
+systemctl restart systemd-journald
+```
+
+Nobody watches a server on their own. At least:
+
+- **From outside:** a free uptime check (for example UptimeRobot or Better Stack) on
+  `https://kontext.firma.de/` and on port 25 of `mail.firma.de` sends a mail to an address that does
+  **not** run on this server, so an outage reaches someone.
+- **Backups:** the company admin shows the last run under *Backup*; look there now and then, or have the
+  server report it: `systemctl list-units --failed` lists a failed `kontext-backup.service`.
+- **Small servers:** with 4 GB of RAM and further services next to Kontext, give those a memory limit
+  (`PodmanArgs=--memory=512m --memory-swap=512m` in their unit), so a runaway service only restarts
+  itself instead of pushing the mail server into swap.
+- **Limits of the helpers:** `deploy/quadlet/` and `compose.yaml` give LiveKit 512 MB, LiveKit SIP and
+  Redis 256 MB, Caddy 384 MB, enough for a small company. With many calls at the same time, raise
+  LiveKit's limit in your copy of the unit (`podman stats` shows what it uses).

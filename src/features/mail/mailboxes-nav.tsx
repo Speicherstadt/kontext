@@ -1,0 +1,154 @@
+/**
+ * Die Postfächer in der linken Spalte (mail-sidebar.tsx), jedes gleich aufgebaut als einklappbarer
+ * Abschnitt (sidebar-section.tsx): Kopfzeile mit Adresse, Ungelesenen im Posteingang, Pfeil und
+ * „+“, darunter die Standardordner, eine dünne Linie und die eigenen Ordner. Oben das eigene
+ * Postfach, darunter „Postfächer“ mit jedem anderen (gemeinsam wie info@, übergeben, per
+ * Vertretung freigegeben). Wie Outlook, Thunderbird und Bulwark (bulwarkmail/webmail,
+ * components/layout/sidebar.tsx) alle gleichzeitig, ohne das Postfach zu wechseln.
+ */
+import type { ReactNode } from "react";
+import type { Mailbox } from "@/jmap/types";
+import { type MailAccount, mailboxNotice } from "@/lib/mail-accounts";
+import { mailboxFolders } from "@/lib/mailbox-folders";
+import { findRole } from "@/lib/mailboxes";
+import { useOwnAddresses } from "@/mail-core/own-addresses";
+import { m } from "@/paraglide/messages";
+import {
+  Count,
+  type Folders,
+  FolderTree,
+  NewFolderButton,
+  StandardFolders,
+} from "./mail-sidebar-nav";
+import { useAllMailboxes, useMailAccounts } from "./queries";
+import { SidebarSection } from "./sidebar-section";
+
+/** Die Adressen des eigenen Postfachs, wenn es mehrere hat; sonst nichts. */
+const ownMailboxHint = (addresses: string[]): ReactNode =>
+  addresses.length > 1 ? (
+    <span className="flex flex-col">
+      <span className="font-medium">{m.mail_own_addresses()}</span>
+      {addresses.map((address) => (
+        <span key={address}>{address}</span>
+      ))}
+    </span>
+  ) : undefined;
+
+/** Ungelesene im Posteingang eines Postfachs, 0 solange seine Ordner nicht geladen sind. */
+const inboxUnread = (mailboxes: Mailbox[] = []) => findRole(mailboxes, "inbox")?.unreadEmails ?? 0;
+
+const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
+
+type TreeProps = Pick<Folders, "dropTarget" | "mailbox" | "mailboxes"> & {
+  account: MailAccount;
+  isPending: boolean;
+  /** Der offene Ordner liegt in diesem Postfach. */
+  openHere: boolean;
+  onNewFolder: () => void;
+};
+
+/**
+ * Ein Postfach, das eigene wie jedes andere: Die Kopfzeile klappt nur auf und zu; zugeklappt ist
+ * sie markiert, solange ein Ordner darin offen ist. Das eigene fängt offen an und zeigt auch leere
+ * Standardordner und die verschlüsselten Nachrichten; die anderen fangen zu an.
+ */
+export const MailboxTree = ({ account, isPending, openHere, onNewFolder, ...rest }: TreeProps) => {
+  const own = useOwnAddresses();
+  // Die volle Adresse, bei mehreren Adressen der Name der Person (lib/own-addresses.ts); ein nacktes
+  // „info@“ sagt den meisten nichts.
+  const label = own.label(account);
+  const folders = { ...rest, accountId: account.id };
+  const { standard, folders: tree } = mailboxFolders(rest.mailboxes, {
+    hideEmpty: !account.isPersonal,
+  });
+  const hint = account.isPersonal
+    ? (ownMailboxHint(own.of(account.id)) ?? label)
+    : (mailboxNotice(account) ?? label);
+  return (
+    <nav
+      aria-label={label}
+      data-tour={account.kind === "shared" ? "shared" : undefined}
+      className="flex flex-col"
+    >
+      <SidebarSection
+        id={account.isPersonal ? "own" : `mailbox:${account.id}`}
+        label={label}
+        mailbox
+        // Nicht wie die Adresse: Die trägt am eigenen Postfach schon das Konto-Menü der App-Leiste.
+        foldLabel={m.mail_folders_of({ name: label })}
+        hint={hint}
+        count={<Count value={inboxUnread(rest.mailboxes)} />}
+        startsOpen={account.isPersonal}
+        holdsOpenFolder={openHere}
+        actions={
+          <NewFolderButton
+            label={m.mail_new_folder_in({ name: label })}
+            onClick={onNewFolder}
+            // Am Desktop nur beim Überfahren oder mit der Tastatur, damit die Adresse Platz behält;
+            // am Handy immer, auf Tablets mit Touch auch: Tailwinds hover gilt nur, wo das Gerät
+            // hovern kann. Schmal statt versteckt: So bleibt er fokussierbar, und der Dialog kann
+            // den Fokus beim Schließen an ihn zurückgeben (DESIGN.md, „Dialoge“).
+            className="md:w-0 md:overflow-hidden md:group-focus-within/section:w-6 md:group-hover/section:w-6 pointer-coarse:w-6"
+          />
+        }
+      >
+        <StandardFolders
+          isPending={isPending}
+          standard={standard}
+          secure={account.isPersonal}
+          {...folders}
+        />
+        {tree.length > 0 ? (
+          <>
+            {/* Blasser als die Haarlinien zwischen den Blöcken: Sie trennt nur innerhalb des Postfachs. */}
+            <hr className="mx-2.5 my-1.5 border-0 border-t border-border/60" />
+            <FolderTree tree={tree} {...folders} />
+          </>
+        ) : null}
+      </SidebarSection>
+    </nav>
+  );
+};
+
+/** „Postfächer“ mit jedem anderen Postfach, zugeklappt je eine Kopfzeile; ohne andere nichts. */
+export const MailboxesNav = ({
+  accountId,
+  mailbox,
+  unified,
+  dropTarget,
+  onNewFolder,
+}: Pick<Folders, "accountId" | "mailbox" | "dropTarget"> & {
+  unified: boolean;
+  onNewFolder: (accountId: string) => void;
+}) => {
+  const others = useMailAccounts().filter((account) => !account.isPersonal);
+  const folders = useAllMailboxes();
+  if (others.length === 0) return null;
+  const openIn = unified ? undefined : accountId;
+  return (
+    <nav aria-label={m.mail_mailboxes()} className="flex flex-col">
+      <SidebarSection
+        id="mailboxes"
+        label={m.mail_mailboxes()}
+        startsOpen
+        holdsOpenFolder={others.some((account) => account.id === openIn)}
+        folded={<Count value={sum(others.map((account) => inboxUnread(folders[account.id])))} />}
+      >
+        <div className="flex flex-col gap-1">
+          {others.map((account) => (
+            <MailboxTree
+              key={account.id}
+              account={account}
+              isPending={folders[account.id] === undefined}
+              mailboxes={folders[account.id] ?? []}
+              mailbox={account.id === openIn ? mailbox : undefined}
+              openHere={account.id === openIn}
+              dropTarget={dropTarget}
+              onNewFolder={() => onNewFolder(account.id)}
+            />
+          ))}
+        </div>
+      </SidebarSection>
+    </nav>
+  );
+};

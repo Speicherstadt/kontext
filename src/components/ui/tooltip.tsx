@@ -2,8 +2,8 @@
  * Hints in the app's look instead of the browser's `title`: a small pill with the name and, behind
  * it, the shortcut as keys. It waits a moment on the first hover; moved on to a neighbour soon
  * after, the next one shows at once. It shows on keyboard focus too, not on touch, and goes with
- * Esc or a click. The name stays the element's aria-label; a hint that only repeats it is not
- * read out a second time.
+ * Esc or a click. The name stays the element's aria-label and is not read out a second time,
+ * neither when the hint only repeats it nor before the rest of a hint that goes on after " · ".
  */
 import * as TooltipPrimitive from "@radix-ui/react-tooltip";
 import {
@@ -85,13 +85,23 @@ const onlyKeyboardFocus =
     if (lastInput?.current === "pointer") event.preventDefault();
   };
 
+/** So geht ein Hinweis nach dem Namen weiter: „Jetzt abrufen · Zuletzt abgerufen …“. */
+const AFTER_NAME = " · ";
+
 /**
- * What a screen reader hears as the description while the hint shows. Radix describes the trigger
- * by the hint's text; when that only repeats the element's name, just the keys are left, or a
- * blank (an empty label would make Radix fall back to the text).
+ * Was ein Screenreader als Beschreibung hört, solange der Hinweis steht. Radix beschreibt den
+ * Auslöser mit dem Text des Hinweises; wiederholt der nur den Namen des Elements, bleiben die Tasten
+ * oder ein Leerzeichen (ein leeres Label ließe Radix auf den Text zurückfallen). Beginnt der Hinweis
+ * mit dem Namen und geht nach „ · “ weiter, wird nur der Rest vorgelesen, die Tasten dahinter.
  */
-const spokenHint = (label: ReactNode, name: unknown, shortcut?: ShortcutAction) =>
-  label === name ? deviceCaps(shortcut).join(" ") || " " : undefined;
+const spokenHint = (label: ReactNode, name: unknown, shortcut?: ShortcutAction) => {
+  if (label === name) return deviceCaps(shortcut).join(" ") || " ";
+  if (typeof name !== "string" || typeof label !== "string") return undefined;
+  const prefix = `${name}${AFTER_NAME}`;
+  return label.startsWith(prefix)
+    ? [label.slice(prefix.length), ...deviceCaps(shortcut)].join(" ")
+    : undefined;
+};
 
 const TooltipBody = ({
   label,

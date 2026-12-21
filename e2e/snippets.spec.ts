@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { berlinDay } from "./berlin";
 import { addSnippet, login, removeSnippet, shownDate, unique } from "./helpers";
+import { openMailbox } from "./sidebar";
 
 test.describe("Textbausteine", () => {
   test("legt einen für info@ an, das Team setzt ihn mit dem Namen ein", async ({
@@ -24,7 +25,7 @@ test.describe("Textbausteine", () => {
 
     const anna = await (await browser.newContext()).newPage();
     await login(anna, "anna");
-    await anna.getByRole("link", { name: "info@" }).click();
+    await openMailbox(anna, "info");
     await anna.getByRole("link", { name: "Neue Mail" }).first().click();
     await anna
       .getByRole("combobox", { name: "An" })

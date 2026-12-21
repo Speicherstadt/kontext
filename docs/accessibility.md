@@ -33,7 +33,7 @@ workplaces of employees with disabilities (SGB IX § 164), that is the benchmark
   (↑/↓, Enter takes it). On phones and tablets, the system's pickers stay, which are made for the
   finger. Ctrl+Enter sends the mail you are writing.
   Whatever can be dragged also works without a mouse: mails via “Move to …”, tasks via
-  their column in the task, appointments via date and time in the appointment, files via “Attach”.
+  their column in the task or “Status” in their right-click menu, appointments via date and time in the appointment, files via “Attach”.
   On top of that, there are keyboard shortcuts like in Gmail; `?` shows them ([App, phone and account](app.md)).
 - **Hints on buttons:** Buttons with an icon show their name in a small hint
   in the look of the app (light and dark), not in the browser's `title`. It appears after half
@@ -41,9 +41,15 @@ workplaces of employees with disabilities (SGB IX § 164), that is the benchmark
   gets focus via the keyboard; Escape or a click closes it, and it doesn't appear when tapping on the
   phone. After the name come the keys of the shortcut, for example “Archive” with
   [E] or “Send” with [Ctrl] [Enter] (on the Mac [⌘]). The name is read aloud only once, as
-  the button's name; the hint adds at most the keys. A disabled button
+  the button's name; the hint adds the keys or, as with “Fetch now”, what follows the name. A disabled button
   shows no hint; where the reason matters, it is shown visibly next to it, for example why
   “Send confidentially” is not possible right now (`src/components/ui/tooltip.tsx`).
+- **Questions before an action:** Kontext asks in a dialog of its own, in light and dark, never in
+  the browser's window, for example before deleting a calendar or leaving a channel. Its button
+  names the action, such as “Delete calendar”, next to “Cancel”. The focus starts on “Cancel”, so
+  Enter right after the question does not run the action; when the question came from a menu, the
+  focus goes back to its “…” button (`src/components/ui/confirm.tsx`). Some questions in the
+  settings appear in place of their button instead.
 - **On the phone:** What a long press opens there, for example the actions for a chat message,
   a screen reader reaches through its own invisible button. Pinch-to-zoom
   is blocked as in an installed app, including in a mail; larger text comes from the
