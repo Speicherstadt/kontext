@@ -15,6 +15,8 @@ Die Doku liegt in `docs/` (<https://kontext.email/>). Vor dem Start die Seiten l
 
 ## Skills
 
+Weitere aus der Werkbank: `funde-sichten` (ob aus einem Nebenfund ein Issue wird).
+
 Weitere aus der Werkbank: `sicherheit-pruefen` (Lücken mit Angriffstest belegen, parallel zu `tdd-review` oder als Audit).
 
 Die Schritte für wiederkehrende Aufgaben stehen in [`.agents/skills`](.agents/skills); jeder Agent folgt denselben
@@ -60,8 +62,8 @@ Mitziehen, was die Änderung berührt, im selben Pull Request, und nur das:
   `@phone`); ein Fehler beginnt mit einem roten Test;
 - die Seiten in `docs/`, die es beschreiben (nur Englisch);
 - `README.md` (nur Englisch), wenn eine Funktion, die Nutzer sehen, dazukommt, sich ändert oder wegfällt;
-- nach einer Änderung am Aussehen die Screenshots: **Actions → Update screenshots → Run workflow** (oder
-  `bun run screenshots`), dann die neuen Bilder ansehen.
+- nach einer Änderung am Aussehen die Screenshots: Sie laufen nach dem nächsten Release von selbst; früher
+  **Actions → Update screenshots → Run workflow** (oder `bun run screenshots`), dann die neuen Bilder ansehen.
 
 Dazu: jede berührte Datei sauberer hinterlassen und unter „Aufgeräumt“ nennen; Issues mit `Umgesetzt #…` oder
 `Refs #…`, nie `Closes`/`Fixes`; Prüfungen grün vor jedem Push (Skill `checks`), übersprungene nennen, danach die CI
@@ -79,8 +81,11 @@ daran ändert; vor dem Merge ein unabhängiges Review durch einen eigenen Agente
 - Technik nach `tech-stack.md` in firsttris/workflows; Bun ist Laufzeit und Paketmanager (Node nur im Playwright-Image).
 - Clean Code, funktional: klare Namen, kleine Funktionen, die eine Sache tun, Abhängigkeiten werden übergeben, keine
   Doppelungen, kein toter Code, Kommentare sagen warum. SOLID und Entwurfsmuster als Funktionen, Daten und Closures,
-  nie als Klassen oder Vererbung. Reine Funktionen, Seiteneffekte am Rand, Fehler als Werte. Eine Datei über ~400
-  Zeilen und eine Funktion über ~80 werden geteilt; ein Refactor ändert kein Verhalten.
+  nie als Klassen oder Vererbung. Reine Funktionen, Seiteneffekte am Rand, Fehler als Werte. Kein `let` im
+  Produktionscode (Tests ausgenommen): zuerst eine Funktion herausziehen, die den Wert zurückgibt, sonst `const` mit
+  Ausdrücken, map/filter/reduce oder Array.from; Mutation über Umwege, etwa ein leeres `{} as …`, das später
+  `Object.assign` oder Zuweisungen füllen, ersetzt `const` nicht. Eine Datei über ~400 Zeilen und eine Funktion über
+  ~80 werden geteilt; ein Refactor ändert kein Verhalten.
 - Fremde, nicht committete Änderungen gehören jemand anderem (oft einem anderen Agenten): beim eigenen Umfang bleiben.
 
 ## Besonderheiten

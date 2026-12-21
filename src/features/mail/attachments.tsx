@@ -37,10 +37,11 @@ import { formatSize } from "@/lib/format";
 import { shownName } from "@/lib/risky-attachment";
 import { asViewable, imageUrl, releaseImageUrl } from "@/lib/safe-blob";
 import { uniqueNames, zipStored } from "@/lib/zip";
+import { RiskyHint } from "@/mail-core/risky-files";
 import { m } from "@/paraglide/messages";
 import { attachmentBlobQuery } from "./attachment-blob";
 import { renderPdfThumbnail } from "./pdf-thumbnail";
-import { RiskyHint, useAttachmentRisk, useRiskyDownloads } from "./risky-attachments";
+import { useAttachmentRisk, useRiskyDownloads } from "./risky-attachments";
 import { useUnpackedAttachments } from "./winmail";
 
 const LOOK: Record<AttachmentKind, { icon: LucideIcon; tone: string }> = {
@@ -66,7 +67,10 @@ const useImageUrl = (blob: Blob | undefined): string | undefined => {
   const [url, setUrl] = useState<string>();
   useEffect(() => {
     if (!blob) return;
+    // let: lebt über den Effekt hinaus bis zum Aufräumen; die URL, die es dann freizugeben gilt.
     let current: string | null = null;
+    // let: lebt über den Effekt hinaus bis zum Aufräumen; eine erst danach fertige URL wird gleich
+    // wieder freigegeben.
     let gone = false;
     void imageUrl(blob).then((next) => {
       if (gone) {

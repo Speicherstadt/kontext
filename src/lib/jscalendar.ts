@@ -29,6 +29,8 @@ export type CalendarEvent = {
   calendarIds: Record<string, boolean>;
   title?: string;
   description?: string;
+  /** "text/html" for notes in HTML (RFC 8984 §4.2.3), text/plain when left out; event-description.ts. */
+  descriptionContentType?: string;
   start: string;
   timeZone?: string | null;
   duration?: string;
@@ -104,13 +106,11 @@ export const fromLocal = (local: string, zone: string | null | undefined = ZONE)
   const asUtc = Date.UTC(y!, mo! - 1, d!, h, mi, s);
   if (!zone || zone === "Etc/UTC" || zone === "UTC") return new Date(asUtc);
   // Two passes: the offset at the guessed instant, then at the corrected one.
-  let guess = asUtc;
-  for (let i = 0; i < 2; i++) {
+  const corrected = (guess: number) => {
     const p = zonedParts(new Date(guess), zone);
-    const shown = Date.UTC(p.y, p.mo - 1, p.d, p.h, p.mi, p.s);
-    guess += asUtc - shown;
-  }
-  return new Date(guess);
+    return guess + asUtc - Date.UTC(p.y, p.mo - 1, p.d, p.h, p.mi, p.s);
+  };
+  return new Date(corrected(corrected(asUtc)));
 };
 
 /** ISO 8601 duration ("PT1H30M", "P1D", "P1W") in minutes. */
@@ -253,13 +253,16 @@ export type Span<T> = { item: T; top: number; bottom: number };
 export type Placed<T> = { item: T; top: number; height: number; column: number; columns: number };
 
 /**
- * Overlapping spans share the width in columns, like in every calendar app; events and the tasks
- * due at a time alike.
+ * Spannen, die sich überschneiden, teilen sich die Breite in Spalten wie in jeder Kalender-App;
+ * Termine und zu einer Uhrzeit fällige Aufgaben gleichermaßen. Eine Gruppe endet erst, wenn eine
+ * Spanne nach dem spätesten Ende aller bisherigen beginnt.
  */
 export const placeInColumns = <T>(spans: Span<T>[]): Placed<T>[] => {
   const items = [...spans].sort((a, b) => a.top - b.top || b.bottom - a.bottom);
   const placed: Placed<T>[] = [];
+  // let: die Spannen der offenen Gruppe mit ihrer Spalte, ein Durchlauf über alle Spannen
   let group: (Span<T> & { column: number })[] = [];
+  // let: das späteste Ende der offenen Gruppe
   let groupEnd = -1;
 
   const flush = () => {
@@ -278,6 +281,7 @@ export const placeInColumns = <T>(spans: Span<T>[]): Placed<T>[] => {
     const used = new Set(
       group.filter((other) => other.bottom > span.top).map((other) => other.column),
     );
+    // let: Cursor über die Spalten bis zur ersten, die keine noch laufende Spanne belegt
     let column = 0;
     while (used.has(column)) column++;
     group.push({ ...span, column });

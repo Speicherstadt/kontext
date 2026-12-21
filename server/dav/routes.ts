@@ -110,6 +110,20 @@ const todoFields = (todo: IncomingTodo) => ({
   priority: todo.priority,
 });
 
+/** Was am Ende gespeichert ist: im Client erledigt, kommt eine wiederkehrende Aufgabe wieder. */
+const repeated = async (
+  store: TaskStore,
+  today: string,
+  task: Task | null,
+  before: Task,
+  me: string,
+): Promise<Task | null> => {
+  if (!(task && task.status === "done" && before.status !== "done" && task.repeat)) return task;
+  const next = nextOccurrence(task, today);
+  if (next) await store.create(next, task.createdBy);
+  return store.update(task.id, { repeat: null }, me);
+};
+
 export const createDavRoutes = ({
   auth,
   store,
@@ -364,13 +378,8 @@ export const createDavRoutes = ({
       ...fields,
       status: statusFor(todo.state, found.task.status, columns),
     };
-    let task = await store.update(found.task.id, patch, user.me);
-    // Done in the client, a repeating task comes again here as in Kontext.
-    if (task && task.status === "done" && found.task.status !== "done" && task.repeat) {
-      const next = nextOccurrence(task, companyDay(now()));
-      if (next) await store.create(next, task.createdBy);
-      task = await store.update(task.id, { repeat: null }, user.me);
-    }
+    const updated = await store.update(found.task.id, patch, user.me);
+    const task = await repeated(store, companyDay(now()), updated, found.task, user.me);
     changed(at.board.accountId);
     return c.body(null, 204, { etag: etag(task!) });
   });

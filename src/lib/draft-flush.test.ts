@@ -23,6 +23,18 @@ describe("flushDrafts", () => {
     second();
   });
 
+  it("leaves no timer behind once the saves are done", async () => {
+    vi.useFakeTimers();
+    try {
+      const quick = registerDraftFlush(async () => undefined);
+      await flushDrafts();
+      expect(vi.getTimerCount()).toBe(0);
+      quick();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("does not wait forever for a save that never answers, so the sign-out still happens", async () => {
     vi.useFakeTimers();
     try {

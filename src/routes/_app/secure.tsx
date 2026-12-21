@@ -3,7 +3,7 @@ import { SecureSentPage } from "@/features/secure/sent-page";
 import { z } from "@/lib/zod";
 
 export const Route = createFileRoute("/_app/secure")({
-  validateSearch: z.object({ message: z.string().optional() }),
+  validateSearch: z.object({ message: z.string().optional().catch(undefined) }),
   component: SecureRoute,
 });
 

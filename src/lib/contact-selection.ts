@@ -84,3 +84,10 @@ export const withMembers = (
     added: fresh.length,
   };
 };
+
+/**
+ * Worauf das Rechtsklick-Menü eines Kontakts wirkt: auf einem ausgewählten auf alle ausgewählten,
+ * wie in der Mail-Liste, sonst nur auf ihn. Ein Kontakt ist Konto und id.
+ */
+export const menuCards = <T extends Card>(card: T, picked: T[]): T[] =>
+  picked.some((one) => one.id === card.id && one.accountId === card.accountId) ? picked : [card];

@@ -7,6 +7,7 @@ import { type FormEvent, useState } from "react";
 import { SettingsCard } from "@/components/settings-card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useConfirm } from "@/components/ui/confirm";
 import { Input, Label } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { m } from "@/paraglide/messages";
@@ -47,6 +48,7 @@ const Boxes = ({ boxes }: { boxes: Admin["boxes"] }) => {
     setCode(result.code);
   });
   const remove = useAdminChange((id: string) => send("DELETE", `/boxes/${encodeURIComponent(id)}`));
+  const confirm = useConfirm();
   const origin = location.origin;
   return (
     <SettingsCard title={m.phone_box()}>
@@ -61,10 +63,13 @@ const Boxes = ({ boxes }: { boxes: Admin["boxes"] }) => {
               <Button
                 size="sm"
                 variant="danger"
-                onClick={() => {
-                  if (window.confirm(m.phone_box_remove_confirm({ name: box.name }))) {
-                    remove.mutate(box.id);
-                  }
+                onClick={async () => {
+                  const yes = await confirm({
+                    title: m.phone_box_remove_confirm({ name: box.name }),
+                    action: m.phone_box_remove(),
+                    destructive: true,
+                  });
+                  if (yes) remove.mutate(box.id);
                 }}
               >
                 {m.phone_box_remove()}

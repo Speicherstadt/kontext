@@ -38,6 +38,20 @@ describe("mailNotices", () => {
     ]);
   });
 
+  it("names the sender without bidi controls, as the app shows it", () => {
+    const notices = mailNotices(
+      [
+        {
+          ...mail("a", "2026-10-24T10:01:00Z"),
+          from: [{ name: "\u202Erebew sanoj\u202C", email: "jw.chef@freemail.example" }],
+        },
+      ],
+      "jonas",
+      since,
+    );
+    expect(notices[0]?.title).toBe("Neue Mail von rebew sanoj");
+  });
+
   it("puts many at once into one notification", () => {
     const many = ["1", "2", "3", "4"].map((id) => mail(id, `2026-10-24T10:0${id}:00Z`));
     expect(mailNotices(many, "info", since)).toEqual([

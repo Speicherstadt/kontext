@@ -7,6 +7,7 @@
 import type { EmailAddress } from "@/model/jmap";
 import { m } from "@/paraglide/messages";
 import { getLocale } from "@/paraglide/runtime";
+import { fullAddress } from "./format";
 import { escapeHtml } from "./html";
 
 export type PrintableMail = {
@@ -39,8 +40,8 @@ export const printPolicy = (remoteImages: boolean) =>
     "font-src data:",
   ].join("; ");
 
-const address = ({ name, email }: EmailAddress) =>
-  name?.trim() ? `${escapeHtml(name.trim())} &lt;${escapeHtml(email)}&gt;` : escapeHtml(email);
+/** As the details of the reading pane: the name without bidi controls (`fullAddress`). */
+const address = (address: EmailAddress) => escapeHtml(fullAddress(address));
 
 const row = (label: string, value: string) =>
   value ? `<tr><th>${escapeHtml(label)}</th><td>${value}</td></tr>` : "";

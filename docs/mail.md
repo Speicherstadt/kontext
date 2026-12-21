@@ -18,15 +18,30 @@ IMAP and SMTP.
 
 - **Shared mailboxes** (info@, rechnung@) appear in every member's sidebar,
   with the full address – that is what they are called everywhere, also in the lists, in tasks,
-  in chat, in the calendar and in contacts.
+  in chat, in the calendar and in contacts. They are listed under “Mailboxes”, below your own
+  mailbox, which stays at the top. Every mailbox, your own included, is built the same: a
+  heading with its address (your own, with several addresses, with your name), the unread
+  mails in its inbox and “+” for a new folder; below it the standard folders, a thin line and
+  the mailbox's own folders, the inbox's subfolders first. In
+  the other mailboxes, Drafts, Snoozed, Spam and Trash only show while they hold mails.
   Replies go out as info@, with the name of the person who replied; the list
   shows who has already replied (“Jonas · 14:02”). Permissions per person: no access, read only,
   read and send. [More](architecture.md#gemeinsame-postfacher)
+- **Folding the sidebar:** every mailbox and “Mailboxes” fold in and out at their heading, as in
+  Outlook or Thunderbird; the heading only folds, it does not open the inbox. Your mailbox and
+  “Mailboxes” start unfolded, each mailbox in it folded in; the sidebar remembers your choice on
+  each device. While the open folder is in a folded-in part, its heading is marked.
 - **Assigning mails:** In info@, “Assign” gives a mail to a person (“Assign to me”, a
   colleague from the mailbox, nobody) and ticks it off as “Done”. Everyone in the mailbox sees it on the mail and
   in the list (“Anna”, “Done · Anna”); the filters “Assigned to me” and “Open” show what
   is still waiting for you or for the team. [More](architecture.md#mails-zuweisen)
-- **All inboxes** in one list: your own mailbox and the shared ones together.
+- **All inboxes** in one list: your own mailbox and the shared ones together. Next to it, the
+  same over all mailboxes: **All assigned to me** (your open mails from info@, rechnung@ and the
+  like, with their number), **All flagged** (with their number), **All snoozed** (what comes
+  back first on top) and **All sent** (also what went out from info@; no unread count). Each
+  row from another mailbox than your own names it; a mail opened there is read and answered in
+  its own mailbox.
+  [More](architecture.md#alle-posteingange)
 - **Several addresses** (aliases in Stalwart, for example in a second domain of the company):
   - Your own mailbox is named after the person instead of the main address; the tooltip in the
     sidebar shows all addresses.
@@ -63,17 +78,19 @@ IMAP and SMTP.
 - **Sorting the mail list:** the icon with the two arrows at the top of the list (also on the phone) –
   newest or oldest first, unread, flagged or mails with a category first (in the
   order of the categories), by sender or subject (A–Z), or largest first. Within
-  a group, the newest are at the top. The choice applies to all folders, “All inboxes” and
-  search and stays saved on the device. In conversation view the whole
+  a group, the newest are at the top. The choice applies to all folders, the lists over all
+  mailboxes such as “All inboxes”, and search and stays saved on the device. In conversation view the whole
   conversation counts: if one of its mails is flagged or unread, it is at the top, shown with
-  its newest mail. Snoozed (by the time of return) and “Scheduled” keep
-  their own order. Sorting happens on the server (JMAP `Email/query`, RFC 8621), also
+  its newest mail. Snoozed and “All snoozed” (by the time of return) and “Scheduled”
+  keep their own order. Sorting happens on the server (JMAP `Email/query`, RFC 8621), also
   when loading more.
 
   ![Inbox with the open “Sort by” menu, “Unread first” selected](screenshots/mail-sort.png)
 
 - **Folders and subfolders**, move by menu or by dragging, also between info@ and your
-  own folders.
+  own folders. When a mail goes into another mailbox, the message at the bottom names it
+  (“Moved to ‘Done’ in info@…”). “+” at a mailbox's heading (on desktop when hovering it) creates a folder there
+  where your permissions allow it.
 - **Managing folders:** “…” next to a folder in the sidebar (on desktop when hovering,
   on the phone always, in the folder screen) offers **Rename**, **Move** (under another
   of your own folders or all the way to the top) and **Delete**. When deleting, the mails in it go to the
@@ -162,8 +179,19 @@ IMAP and SMTP.
   contacts, filter rules), but Stalwart 1.1 only restores mails. With
   the Community Edition the entry does not exist.
 
-- **Conversations while reading:** earlier mails and the replies since, quotes collapsed;
-  grouped like Gmail if you want.
+- **Conversations while reading:** every mail of the conversation as a card, the newest on top,
+  quotes collapsed. The newest mail, the one chosen in the list and the unread ones are open; older
+  mails already read are a line with sender, date and preview that opens on a click. Opening a
+  conversation marks the mails on its open cards read. From two mails on, “Last received” and
+  “Last sent” mark the newest mail in each direction, and a mail that answers an older one than
+  the mail before it says so (“In reply to an earlier email: Jonas Weber,
+  Fri 04/12”). Answering from a card leaves the mail chosen in the list. The subject and who
+  takes part stay at the top while you scroll; “Reply to …”, “Reply all” and “Forward” for the
+  newest mail sit right below its card (on the phone “Reply to …” sits at the bottom of the
+  screen); the keys `r`, `a` and `f` answer or forward it too. Each
+  card has its own Reply, Reply all, Forward, the … menu and Collapse (on the phone Reply all,
+  Forward and Collapse are in that menu). The order and “Single email” are set per device under
+  [Appearance](app.md#darstellung). The list is grouped like Gmail if you want.
 - **Snooze:** a mail out of the way until tomorrow, Monday or a set time – then it is
   back at the top of the inbox, unread, even with the app closed. Also for several
   selected mails at once (the alarm clock in the bar above the selection), in “All
@@ -195,7 +223,7 @@ IMAP and SMTP.
   sender* the mail from your own mailbox goes through your own account (your own drafts and
   Sent, sender name without the mailbox). [More](architecture.md#gemeinsame-postfacher)
 - **The bar below the mail:** on the left, attach and the toggles (read and delivery receipt,
-  send confidentially, sign), on the right discard, “Save as draft” (not while “Send
+  remind me if there’s no reply, send confidentially, sign), on the right discard, “Save as draft” (not while “Send
   confidentially” is on) and on the far right
   “Send” with “Schedule send”, where your eye lands after writing.
 - **Spell check:** The spell checker of the browser or the operating system checks text and subject,
@@ -259,15 +287,20 @@ IMAP and SMTP.
 
   ![“Forward as attachment”: new mail with “Fwd: Angebot Wartungsvertrag 2027” and the file “Angebot Wartungsvertrag 2027.eml”](screenshots/forward-eml.png)
 
-- **“External” hint** (turned on by the [company administration](company.md#mitarbeiter-und-postfacher)):
-  mails from outside the company carry the “External” label in the list and when reading. If
-  a mail goes to recipients outside, Kontext asks once before sending – “Send to external
-  recipients?” with these addresses, “Back” or “Send anyway”. If “Forgot the
-  attachment?” comes first, this question follows after it. The same applies to calendar invitations that new
-  attendees from outside receive. Internal are the company's own domains and the
-  registered partner domains, each with their subdomains.
+- **“External” hint** (turned on by the
+  [company administration](company.md#mitarbeiter-und-postfacher)): mails from outside the company
+  carry the “External” label in the list and when reading. While writing, a recipient outside is
+  tinted in the color of that label and carries the globe (“Outside the company”), as a chip in To,
+  Cc, Bcc and Reply to, and among the suggestions; so a wrongly picked suggestion shows before
+  sending. The same goes for the attendees of an appointment. If a mail goes to recipients outside,
+  Kontext still asks once before sending – “Send to external recipients?” with these addresses, “Go
+  back” or “Send anyway”. If “Forgot the attachment?” comes first, this question follows after it.
+  The same applies to calendar invitations that new attendees from outside receive. Internal are the
+  company's own domains and the registered partner domains, each with their subdomains.
 
-  ![“Send to external recipients?” prompt before a reply to Petra Keller, the “External” label in the list](screenshots/external-hint.png)
+  ![New mail to Anna Weber and Petra Keller, Petra’s chip with the globe; among the suggestions for “Ma” Max Becker without and two external contacts with the globe](screenshots/external-recipients.png)
+
+  ![“Send to external recipients?” prompt before a reply to Petra Keller, her chip marked with the globe, the “External” label in the list](screenshots/external-hint.png)
 
 - **Mandatory company information:** If the company administration has entered it ([Company admin](company.md)),
   it appears in gray below the text while writing – visible, but not editable. Kontext only appends
@@ -279,6 +312,13 @@ IMAP and SMTP.
 
 - **Undo send** (5 to 30 seconds) and **schedule send** (“tomorrow 8 am”) – the server
   sends, even if the computer is off.
+- **Remind me if there’s no reply** (the alarm clock in “New mail”): pick a time with the same
+  choices as for snoozing (tomorrow, Monday, in a week or a set time). If nobody has answered by
+  then, the sent mail is back at the top of the inbox, unread, and you get a notification; it
+  stays in Sent as well. An answer in the same conversation cancels the reminder; an out-of-office reply
+  does not. Not for mails sent through another mailbox (Gmail, GMX, …), nor with a shared
+  mailbox's address that goes out through your own account: the answer then arrives in the shared
+  mailbox. [More](architecture.md#wiedervorlage)
 - Request a **read receipt**; you answer a requested one with one click, never automatically.
   The sent mail shows “Read by …”, even if the recipient's program titles the
   receipt differently or only refers to the mail in the report. Kontext files the receipts themselves
@@ -300,7 +340,7 @@ IMAP and SMTP.
 - **Send confidentially** and **PGP/S/MIME**: see [Encryption](encryption.md).
 - **Attach from Documents**, **save** attachments **to Documents**: see [Documents](documents.md).
 - **On the phone**, “New mail” only shows send, schedule send, attach and discard in
-  the bar; read and delivery receipt, send confidentially, sign and “Save as
+  the bar; read and delivery receipt, the reminder, send confidentially, sign and “Save as
   draft” are under “More actions” (the three dots, colored as soon as one of them is on;
   in the warning color if “Send confidentially” is on but does not work – the reason is then shown below the
   bar).
@@ -336,17 +376,45 @@ IMAP and SMTP.
 ## Security { #sicherheit }
 
 - **Warning about forged senders:** if the sender is not verified, someone from
-  outside pretends to be your own company, or replies go to a different address (a pattern in
-  invoice fraud); “Show details” shows SPF, DKIM, DMARC and the spam score.
+  outside pretends to be your own company, or replies go to a different domain than the sender's (a
+  pattern in invoice fraud); “Show details” shows SPF, DKIM, DMARC and the spam score.
   [More](architecture.md#prufung-des-absenders)
 - **Lookalike domains:** if the sender or the reply address uses a domain that only looks like your own or a partner's
   (`weber-haustechnlk.de`, `weberhaustechnik.de`, `weber-haustechnik-de.com`, or with a Cyrillic “е”), the mail
   warns above the text; for the sender, the list and the mail also show “Lookalike domain” in red instead of
   “External”. There is nothing to switch on: the partner domains from the
   [company administration](company.md#mitarbeiter-und-postfacher) count even while the hint “External” is off.
-  [More](architecture.md#prufung-des-absenders)
+  A false alarm (a real customer at `schmitt.de` beside your `schmidt.de`): if the warning is about the sender's
+  domain and the sender is verified, company
+  admins choose **Mark as trusted** under the warning (it enters exactly the sender's domain, `mail.schmitt.de`
+  rather than `schmitt.de`; another subdomain is entered on its own if needed), everyone else **Report false alarm**, which sends the mail to the address for **Report as
+  phishing** (below; without one, the button is missing). Nobody can hide the warning just for themselves. A trusted
+  domain then gets no red mark, only “External” while that hint is on, and only while its sender is verified;
+  “Show details” says it is marked as trusted. [More](architecture.md#prufung-des-absenders)
 
   ![Warning above a mail from weber-haustechnlk.test, “Lookalike domain” in red in the list](screenshots/lookalike-domain.png)
+- **Colleague's name from a foreign address:** if the sender's name is that of a colleague (“Jonas Weber”, also
+  “Weber, Jonas”, “Dr. Jonas Weber”, “Jonas Weber (CEO)”, “Jurgen Muller” for “Jürgen Müller”, or with other accents
+  or lookalike characters) or their address, but the mail comes
+  from an address outside the company's own domains (`jw.chef@freemail.example`), the mail warns above the text and
+  the list and the mail show “Name mismatch” in red instead of “External”. Names of only one word (“Max”) don't count.
+  Notification services that send with a colleague's name from their own address (“Jonas Weber” via
+  `notifications@github.com`) get the warning too; there is no setting to exempt them.
+  [More](architecture.md#prufung-des-absenders)
+
+  ![Warning above a mail from “Jonas Weber” at a private address, “Name mismatch” in red in the list](screenshots/colleague-name.png)
+- **Reply button under a warning:** under any of these warnings, the “Reply to …” button below the mail names
+  the address the reply really goes to (the reply address, if there is one) instead of a name, the address in
+  red; the button itself stays neutral, since replying is allowed. “Reply all” goes there too and carries a red
+  warning sign; screen readers hear “Also goes to …”. Without a warning “Reply to …” names whom the reply goes
+  to by first name.
+- **“First contact”:** the first mail from an address the mailbox has never exchanged mail with
+  carries this neutral label beside the sender, in the list and when reading; hovering says “No
+  mails with this address so far”. New customers stand out, and so do fraudsters writing from a
+  new address. Only mail from outside gets it, never one from colleagues, your own addresses or
+  anyone in an address book, and later mails from the same address don't. Mail in Spam does not
+  count as having had mail with someone.
+  [More](architecture.md#prufung-des-absenders)
 - **Mark as spam** (`!`) and “Not spam” – the filter learns from both.
 - **Verdict of the AI spam filter** (only with Stalwart Enterprise, turned on by the company
   administration): If the language model considers a mail phishing or malware, the
@@ -365,8 +433,20 @@ IMAP and SMTP.
   a rule “Blocked: …” at the very top of the [rules](#ordnen-und-finden); deleting it there
   lifts the block. Colleagues and your own domains are not offered.
 - **Where a link leads:** pointing at a web link or reaching it with the keyboard shows its target at
-  the bottom, the domain highlighted. A link whose text is a web address on another domain (`www.`
-  and subdomains aside), that leads to an IP address, carries a name before the address
+  the bottom, the domain highlighted. Where that line would cover the link, it moves to the mail's
+  right edge or, if there is no room there, shortens to the space before the link, also while the
+  mail scrolls. A link that wraps counts only with its parts at the line's height, so the line can
+  also sit between them. With too little room anywhere, as beside a wide button, a link under the
+  pointer stays partly covered; a link reached with Tab scrolls so that it stays above the line. A
+  link whose text is a web address on another
+  domain (`news.firma.de` and `shop.firma.de` count as one, as do `www.firma.co.uk` and
+  `login.firma.co.uk`, determined from the Public Suffix List's ICANN and private sections plus
+  `sharepoint.com`, so `bank.github.io` and `evil.github.io`, `firma.waw.pl` and `evil.waw.pl`, or
+  `firma.de.com` and `evil.de.com` are two domains; a tenant's OneDrive `firma-my.sharepoint.com`
+  counts as `firma.sharepoint.com`; a text that is only an open ending like `github.io` or
+  `sch.uk` shows no owner and matches no site under it; sites on one host like `sites.google.com`
+  and `accounts.google.com` still count as one), that leads
+  to an IP address, carries a name before the address
   (`https://bank.de@example.net`) or whose domain could pass for another one (mixed scripts,
   characters Unicode does not allow in identifiers, or letters that all look Latin, after UTS #39
   and Chromium; shown as `xn--…`) is underlined red and dashed and asks “Open link?” with the
@@ -375,16 +455,29 @@ IMAP and SMTP.
   are generated by `dev/identifier-status.ts` from Unicode's `IdentifierStatus.txt`.
 
   ![“Open link?” over a mail whose link text shows https://www.rheinbank.example, with the reason and the real domain konto-pruefung.example](screenshots/link-warning.png)
+
+  A right-click on a web link (or the context-menu key, Shift+F10, on a focused one) opens
+  Kontext's menu instead of the browser's, the same for every web link: the real domain on top,
+  “Open link” (a suspicious one asks first, as above) and “Copy link”, which copies the real
+  target, not the text. Shift+right-click still shows the browser's own menu, as everywhere in
+  Kontext, and there “Open link in new tab” opens without asking. A long press with a finger (phone,
+  tablet) keeps the system's menu on an ordinary link and opens none on a suspicious one; a tap asks
+  as above. Links without a web target (`mailto:` and the like) keep the browser's menu: they are
+  never suspicious.
 - **Risky attachments** in mails from outside carry a red line on their card with the reason: a program
-  file (`.exe`, `.js`, `.lnk` …), Office with macros (`.docm`, `.xlsm`, `.pptm`), an HTML file, a disk
+  file (`.exe`, `.js`, `.lnk` …), Office with macros (`.docm`, `.xlsm`, `.pptm`, and, beyond what Stalwart flags, templates, add-ins and slide shows such as `.dotm`, `.xlam` or `.ppsm`), an HTML file, a disk
   image (`.iso`), a program with a disguised extension (`rechnung.pdf.exe`), a misleading file name
-  (characters that turn the text around), a PDF or text file whose declared type says otherwise, or
-  a ZIP file that is encrypted, holds such a file or another archive, or cannot be read. ZIP files
-  over 25 MB and other archives (`.rar`, `.7z` …) are not opened and get no warning. Before the
+  (characters that turn the text around), a PDF or text file whose declared type says otherwise, a
+  document (`.pdf`, `.docx`, `.txt` …) sent as `application/octet-stream` or a similar generic type
+  whose first bytes show a program, HTML or something other than its extension, or a ZIP file that
+  is encrypted, holds such a file or another archive, names a file differently in its directory and in the file's own header, or cannot be read. ZIP files over 25 MB and
+  other archives (`.rar`, `.7z` …) are not opened and get no warning. Before the
   download Kontext asks once, with “Cancel” as the default; “Download all” asks once for all of
   them. Nothing is blocked: an installer from a supplier still arrives. Mails from colleagues get no
-  warning, and neither do attachments of encrypted or S/MIME-wrapped mails. Kontext scans for no
-  viruses; that is set up on the mail server. What Stalwart checks:
+  warning. Encrypted and S/MIME-wrapped mails from outside, also those Stalwart
+  [stores encrypted](encryption.md#auf-dem-server-verschlusselt-ablegen), are checked the same way
+  once opened; there a ZIP file of any size is looked into, as it is already in the browser.
+  Kontext scans for no viruses; that is set up on the mail server. What Stalwart checks:
   [Architecture → Attachments](architecture.md#riskante-anhange).
 
   ![Red line “Risky: Program with disguised extension” on the card of Rechnung.pdf.exe](screenshots/risky-attachment.png)
@@ -414,8 +507,14 @@ the address off (mails to it are then rejected) or delete it.
 ## Other mailboxes: Gmail, GMX, WEB.DE & co. { #weitere-postfacher-gmail-gmx-webde-co }
 
 Under *Settings → Other mailboxes* each person connects their other addresses: new mail
-comes into Kontext every two minutes, sending happens as this address through the provider's server
-(so that SPF and DMARC are right), replies go out from the address the mail was sent to.
+comes into Kontext every two minutes, from the inbox or, with “Also fetch the other folders”
+(chosen when connecting), from every folder there (Sent, your own folders and labels; not Drafts,
+Spam or Trash). Waiting for a mail there, such as a confirmation code? The icon with the
+circling arrows at the top of the mail list fetches all of them right away, except one whose
+sign-in failed. It shows in your inbox, in “All inboxes” and in the folder an account fetches
+into; its tooltip names the last fetch and any problem with it.
+Sending happens as this address through the provider's server (so that SPF and DMARC are
+right), replies go out from the address the mail was sent to.
 [More](architecture.md#weitere-postfacher)
 
 ## Attachments, printing, keyboard { #anhange-drucken-tastatur }

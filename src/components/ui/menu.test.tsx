@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   MenuContent,
@@ -58,5 +58,103 @@ describe("MenuSub", () => {
     fireEvent.pointerMove(screen.getByRole("menuitem", { name: "Antworten" }), mouse);
 
     expect(screen.queryByRole("menu", { name: "Verschieben nach …" })).toBeNull();
+  });
+});
+
+const MailList = ({ onOpen, onPick }: { onOpen: () => void; onPick?: () => void }) => (
+  <>
+    <MenuRoot>
+      <MenuTrigger>Sortieren</MenuTrigger>
+      <MenuContent>
+        <MenuItem onSelect={onPick ?? (() => undefined)}>Neueste zuerst</MenuItem>
+      </MenuContent>
+    </MenuRoot>
+    <button type="button" onClick={onOpen}>
+      Angebot Heizung
+    </button>
+  </>
+);
+
+/** Radix hört erst ab der nächsten Task auf einen Druck daneben. */
+const opened = async () => {
+  fireEvent.pointerDown(screen.getByText("Sortieren"), mouse);
+  await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+  expect(screen.queryByRole("menu")).not.toBeNull();
+};
+
+describe("MenuContent", () => {
+  it("only closes on a tap beside it: what lies there does not act", async () => {
+    const onOpen = vi.fn();
+    render(<MailList onOpen={onOpen} />);
+    await opened();
+    const mail = screen.getByText("Angebot Heizung");
+
+    fireEvent.pointerDown(mail, { pointerType: "touch", button: 0 });
+    fireEvent.click(mail);
+
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(onOpen).not.toHaveBeenCalled();
+    // Der nächste Tipp ist wieder ein gewöhnlicher.
+    fireEvent.pointerDown(mail, { pointerType: "touch", button: 0 });
+    fireEvent.click(mail);
+    expect(onOpen).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the click that follows a press beside it without a click (a swipe)", async () => {
+    const onOpen = vi.fn();
+    render(<MailList onOpen={onOpen} />);
+    await opened();
+    const mail = screen.getByText("Angebot Heizung");
+
+    fireEvent.pointerDown(mail, { pointerType: "touch", button: 0 });
+    fireEvent.pointerCancel(mail, { pointerType: "touch" });
+    // Enter auf der fokussierten Zeile klickt ohne Zeiger.
+    fireEvent.keyDown(mail, { key: "Enter" });
+    fireEvent.click(mail);
+
+    expect(onOpen).toHaveBeenCalledOnce();
+  });
+
+  it("lets a press on one of its items through: the item is chosen", async () => {
+    const onPick = vi.fn();
+    render(<MailList onOpen={vi.fn()} onPick={onPick} />);
+    await opened();
+    const item = screen.getByRole("menuitem", { name: "Neueste zuerst" });
+
+    fireEvent.pointerDown(item, { pointerType: "touch", button: 0 });
+    fireEvent.click(item);
+
+    expect(onPick).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the next click after a press beside it without a click", async () => {
+    const onOpen = vi.fn();
+    render(<MailList onOpen={onOpen} />);
+    await opened();
+    const mail = screen.getByText("Angebot Heizung");
+
+    // Die Maus ging neben dem Menü runter und außerhalb des Fensters hoch:
+    // kein Klick, kein pointercancel.
+    fireEvent.pointerDown(mail, mouse);
+    expect(screen.queryByRole("menu")).toBeNull();
+    fireEvent.pointerDown(mail, mouse);
+    fireEvent.click(mail);
+
+    expect(onOpen).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the click of a key after a press beside it without a click", async () => {
+    const onOpen = vi.fn();
+    render(<MailList onOpen={onOpen} />);
+    await opened();
+    const mail = screen.getByText("Angebot Heizung");
+
+    // Die Maus ging neben dem Menü runter und außerhalb des Fensters hoch:
+    // kein Klick, kein pointercancel.
+    fireEvent.pointerDown(mail, mouse);
+    fireEvent.keyDown(mail, { key: "Enter" });
+    fireEvent.click(mail);
+
+    expect(onOpen).toHaveBeenCalledOnce();
   });
 });

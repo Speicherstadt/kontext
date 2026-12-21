@@ -190,8 +190,21 @@ sidebar (`src/features/mail/mail-drag.ts`, HTML drag and drop). Only mails from 
 
 So you can see where a mail lives, “Shared mailbox info@…” appears above the subject (for
 handed-over mailboxes and those released via [deputy](#vertretung), “Mailbox of …”), the label in “All inboxes” carries the
-group icon, and the sidebar calls the folders of a shared mailbox “info@'s
-folders”.
+group icon, and in the sidebar the folders of a shared mailbox unfold under its heading, below
+“Mailboxes”, while your own mailbox's folders stay at the top. Every mailbox is one component,
+`MailboxTree` in `src/features/mail/mailboxes-nav.tsx`, your own like the others; which folders it
+shows and in which order ([Mail](mail.md#im-team)) is decided in `src/lib/mailbox-folders.ts`.
+As in Bulwark
+([`lib/compact-shared-mailbox.ts`](https://github.com/bulwarkmail/webmail/blob/e7657496eed6cff3e1d0b6a428143932594b0e44/lib/compact-shared-mailbox.ts)),
+with Snoozed in place of Bulwark's Scheduled. Each mailbox and “Mailboxes” fold in and
+out through one component (`src/features/mail/sidebar-section.tsx`); it keeps per device (`localStorage`) only the parts
+someone set differently from how they start, so one list covers those that start unfolded and
+those that start folded in. The folder lists are the ones “All inboxes” loads anyway, so
+unfolding costs no request.
+Hairlines separate the combined folders, your mailbox, “Mailboxes” and the categories; inside a
+mailbox, a fainter line separates the standard folders from its own folders. A mailbox's heading
+is not a group: as large as the rows, in the text colour, as an account in Outlook or
+Thunderbird, and the same for every mailbox; “Mailboxes” stays small and grey.
 
 ## Images from the internet { #bilder-aus-dem-internet }
 
@@ -217,6 +230,10 @@ character as it was: embedded images and fonts (`cid:`, `data:`), text such as
 `content: "https://…"`; once the images are allowed, also all attributes except `style`. Behind that,
 a Content Security Policy in the frame's document (`mailDocument`) forbids loading from
 outside until the images are allowed; the print page (`src/lib/print.ts`) always forbids it.
+
+Every link of the mail – HTML's `<a>` and `<area>` and SVG's `<a>` alike – gets `target="_blank"` and
+`rel="noopener noreferrer"`: SVG's `<a>` ignores the frame's `<base target="_blank">` and would
+otherwise navigate the frame itself, or open a window that keeps `window.opener`.
 
 ## Delivery receipt { #zustellbestatigung }
 
@@ -346,14 +363,19 @@ The rules are in `src/lib/sender-check.ts`:
 | Warning                                           | When                                                                                                   |
 | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | “The domain … looks like …”                       | Sender or `Reply-To` under a domain that only looks like an own or partner domain (below); any mail   |
+| “The name belongs to …”                           | The sender's name (or an address in it) is a colleague's, the address is not under an own domain; any mail |
 | “claims to be from weber-haustechnik.de”          | Sender from your own company (domain of one of your own mailboxes), but from outside and not verified |
 | “Sender not verified”                             | DMARC failed, or SPF hard-failed without a valid DKIM signature                                        |
-| “Replies go to …”                                 | `Reply-To` points to a different domain than the sender – a pattern in invoice fraud                   |
+| “Replies go to …”                                 | `Reply-To` is under a different registered domain than the sender – a pattern in invoice fraud         |
 
 Lookalike domains (`src/lib/lookalike.ts`) are checked against the domains of the accounts in the JMAP session and,
 from `/api/company/external-hint`, the company's own and partner domains, whether the hint “External” is on or not.
 A domain that is one of them, lies below one or has the same registered name with ending (`shop.firma.de` for
-`firma.de` or `mail.firma.de`) is never a lookalike. Otherwise it is one when, compared as skeletons of UTS #39 §4
+`firma.de` or `mail.firma.de`; from the Public Suffix List as for links, see “Where a link leads” in [Mail](mail.md#sicherheit), so
+`evil.github.io` is not `firma.github.io`) is never a lookalike, nor is a trusted domain or one below it, but only on
+a mail whose verified sender lies under it (`trustedFor` in `src/lib/sender-check.ts`), so that nobody else can use it:
+a `Reply-To` under a trusted domain still warns when the sender is under another. Otherwise it is
+one when, compared as skeletons of UTS #39 §4
 (characters that look alike count as the same, IDN labels decoded first, RFC 3492):
 
 - the registered name with its ending is the same as a protected one's, or the whole domain contains that as labels
@@ -363,13 +385,54 @@ A domain that is one of them, lies below one or has the same registered name wit
   (`firma-rechnung.de`), under any ending.
 
 The table of lookalike characters (`src/lib/confusables.ts`) is generated by `dev/confusables.ts` from Unicode's
-`confusables.txt`, only characters that look like ASCII letters or digits. For the sender alone, the list and the
+`confusables.txt`, only characters that look like ASCII letters or digits. The Public Suffix List
+(`src/lib/public-suffix.ts`, ICANN and private sections) comes from `public_suffix_list.dat` and is updated with
+`bun dev/public-suffix.ts && bun run format`. For the sender alone, the list and the
 mail's header show the same check as a red “Lookalike domain” instead of “External”
 (`src/features/mail/external-mark.tsx`).
 
-A sender is verified if DMARC passed or SPF or DKIM passed for its domain (also
-subdomain, RFC 7489 §3.1). An SPF “softfail” alone does not warn, because forwarded mails
-often have it; “not set up” is common for small companies and only appears in the details.
+A colleague's name from a foreign address (`src/lib/colleague-name.ts`) compares the sender's display name (RFC 5322
+§3.4) with the full names of the JMAP principals of type `individual` (Stalwart's `description`), as sorted words
+without case, accents and punctuation, with lookalike characters resolved (the skeleton above) and the name read as it
+is drawn: compatibility forms such as a fullwidth `＠` in their base form (NFKC; a symbol it would turn into letters,
+such as `™`, still separates words), invisible characters dropped and Hangul fillers as spaces. Bidi controls (LRE, RLE,
+PDF, LRO, RLO, LRI, RLI, FSI, PDI, LRM, RLM, ALM) are neither drawn nor compared: wherever the app shows the name of a
+sender or recipient (`displayName` and `fullAddress` in `src/lib/format.ts`, printing, push notifications), it leaves
+them out (`withoutBidiControls` in `src/lib/bidi.ts`), so `‹RLO›rebew sanoj` appears and is compared as `rebew sanoj`
+instead of being drawn as `jonas weber`. Umlauts count as both `ae`, `oe`, `ue` and `a`,
+`o`, `u`, `ß` as `ss`; additions in round or square brackets and common titles and salutations at the start (Dr., Prof.,
+Dipl.-Ing., Herr, Frau, Mr., Mrs., Ms.) don't count. Nothing beyond that: no typo distance, no `I` for `l`, no
+nicknames. Names of one word, or of more than six, don't count. An address under the company's own domains (the
+session's accounts and `x:Domain`, without partners) never counts as foreign: JMAP lists no aliases, and a forged own
+address from outside already gets the warning “claims to be from”. The list and the mail's header show it as a red “Name
+mismatch” instead of “External”; “Lookalike domain” comes first. A known limit: services that send in a colleague's name
+from their own address (GitHub's `notifications@github.com` with “Jonas Weber”) match too, and nothing exempts them.
+
+A sender is verified if DMARC did not fail and either DMARC passed or SPF or DKIM passed for a domain aligned with its
+own: relaxed alignment (RFC 9989 §4.4, formerly RFC 7489 §3.1), the same organizational domain. Stalwart finds it for
+DMARC by the DNS tree walk; without DNS, Kontext determines it from the Public Suffix List (`src/lib/public-suffix.ts`,
+ICANN and private sections), as for lookalike domains above (`bounce.firma.de` verifies `news.firma.de`, `andere.co.uk`
+does not verify `firma.co.uk`, nor `evil.waw.pl` `firma.waw.pl`, nor `evil.duckdns.org` `bank.duckdns.org`). Text longer
+than 253 characters or an address literal is no domain and aligns with nothing. An SPF “softfail” alone does not warn,
+because forwarded mails often have it; “not set up” is common for small companies and only appears in the details.
+
+As in DMARC (RFC 9989 §4.4.2), SPF counts only for the MAIL FROM identity (`smtp.mailfrom`); a result for the HELO
+name alone (`smtp.helo`) is ignored. Stalwart checks both by default and then always writes `smtp.mailfrom` too, so a
+HELO result alone only appears with the MAIL FROM check turned off. For an empty MAIL FROM (a bounce) Stalwart checks
+`postmaster@<HELO>` but writes `smtp.mailfrom=<>` (mail-auth, `src/auth_results.rs`), which names no domain: such a
+mail is verified only by DMARC or an aligned DKIM signature, not by SPF.
+
+“First contact” (`src/lib/first-contact.ts`) uses the same header: only a mail with
+`Authentication-Results` on top, from no colleague (principal), own address or contact, can be
+one. For each such sender among the loaded mails of the list the app asks once whether the account
+has an older mail from or to the address: an `Email/query` with `from`/`to`/`cc`/`bcc` and
+`before`, `limit: 1` (RFC 8621 §4.4), about the sender's oldest loaded mail; with
+`inMailboxOtherThan` the spam folder, so a mail that lies only there is no contact (the trash still
+is one). The rows ask together (`src/lib/batched.ts`), so loading a page costs one request, one more
+for every further 16 senders (Stalwart's default `maxMethodCalls`), and the answers are cached per account, address and date;
+the reading pane reuses them. Stalwart answers these filters from its full-text index
+(`crates/email/src/message/query/filter.rs`), which it fills in the background: a reply sent
+seconds ago may not count yet.
 
 “Mark as spam” (`!`) moves the mail to the spam folder and sets `$junk`, “Not spam”
 brings it back to the inbox and sets `$notjunk` (IANA keywords, RFC 8621 §2). Stalwart learns
@@ -528,9 +591,11 @@ with its own API key and allows only what the company admin needs.
   including its label (and the table if no row remains); intentional blank lines of the
   template stay.
 - **“External” hint:** The switch is in `company_setting`, the partner domains in the
-  table `partner_domain` (`server/company/external-hint.ts`). `GET /api/company/external-hint`
-  may be read by every signed-in user – the app needs your own domains for it (`x:Domain`, read with
-  Kontext's Stalwart key) –, changed (`PUT`) only by the company admin. Whether an address is
+  table `partner_domain`, the trusted domains in `trusted_domain` (`server/company/external-hint.ts`).
+  `GET /api/company/external-hint` may be read by every signed-in user – the app needs your own domains for it
+  (`x:Domain`, read with Kontext's Stalwart key) –, changed only by the company admin: `PUT` for the switch and
+  the partners, `PUT …/trusted` for the whole list of trusted domains, `POST …/trusted` for one more from the
+  warning in the reading pane (exactly the sender's domain, `trustableDomain` in `src/lib/sender-check.ts`). Whether an address is
   outside is decided by the app itself (`src/lib/external-hint.ts`: domain including
   subdomains); the confirmation before sending follows “Forgot the attachment?”, for events only for
   attendees who were not invited before.
@@ -635,6 +700,24 @@ categories, with the color from `masterCategories` (for this the app additionall
 new mailbox, it is created. Not from Outlook files (PST): `readpst` writes out categories
 only for contacts and events, not for mails.
 
+**Stalwart's upload quota**: Stalwart counts uploads per account in fixed windows of `uploadTtl`
+(one hour by default) and takes 1000 files or 50 MB per window (`x:Jmap.maxUploadCount`,
+`x:Jmap.uploadQuota`; defaults in `crates/registry/src/schema/structs_impl.rs`, counted in
+`crates/common/src/storage/blob.rs`, enforced in `crates/jmap/src/blob/upload.rs`). Refused uploads
+count too, so retrying within the window does not help; there is room again in the next window,
+with the default `uploadTtl` at the latest after an hour. A big first run reaches the quota after some batches; Kontext
+imports the mails Stalwart took and stops there instead of failing the whole batch
+(`server/migration/importer.ts`, `folder-sync.ts`, `upload-quota.ts`), also for a large mail
+uploaded on its own (HTTP 429). A note says so, and:
+
+- a migration via IMAP goes on in the next runs from the mail where it stopped;
+- one from Microsoft 365 reads the interrupted folder again in the next run, contacts and events
+  follow;
+- an Outlook file import ends as failed and must be started again.
+
+Raising the two limits and reloading the settings (`ReloadSettings`) lets such a run go through in
+one go ([Installation](installation.md#umzug)).
+
 ### Connect a mailbox via IMAP (Gmail, GMX, WEB.DE, Telekom, IONOS, STRATO, your own server) { #postfach-verbinden-per-imap-gmail-gmx-webde-telekom-ionos-strato-eigener-server }
 
 Kontext reads the old mailbox via IMAP (`imapflow` with mandatory TLS via `@speicherstadt/mail`), read-only, and syncs it in one direction:
@@ -726,16 +809,34 @@ Stalwart is a mail server, not a mail client: it does not fetch other mailboxes,
 “from @gmail.com” must not leave through your own server, or it fails SPF and DMARC at the
 recipient. So the Kontext server does both:
 
-- **Receiving** (`fetcher.ts`): every two minutes (or “Fetch now”), the provider's inbox via
-  IMAP, read-only, with the same folder matching as the migration. Only what arrives after
-  connecting is fetched – on request also the current inbox. The mails land via
-  `Email/import` (server key) in the inbox or in a folder of their own named after the address;
-  duplicates drop out by Message-ID. The comparison is against the mails from one day before
-  the oldest new one, not against the whole account (`Email/query` with `after`; a search by
-  Message-ID would need Stalwart's header index, which is off by default). On the first run and
-  when the provider has rebuilt the inbox (new `UIDVALIDITY`, all mails show up again), Kontext
-  compares against the whole account. Mails and push appear like any
-  other mail, also on the phone and in the mail client.
+- **Receiving** (`fetcher.ts`): every two minutes (or “Fetch now”: per account in the settings, for all at
+  once at the top of the mail list, `src/features/mail/fetch-now-button.tsx`), via IMAP, read-only, with the
+  same folder matching as the migration. Mails and push appear like any other mail, also on the
+  phone and in the mail client.
+  - *Which folders*: the provider's inbox; with “Also fetch the other folders” (`all_folders`,
+    chosen when connecting) every real folder. Views, spam and trash stay out as in the migration,
+    and so do drafts: one carries the Message-ID of the mail later sent from it (`folders.ts`). A
+    folder the provider refuses to open is skipped and named in the account's note. A run takes
+    the folders with the least new mail first (the inbox first among equals): a folder still
+    bringing over its old mail would otherwise use up the upload quota run after run, and what was
+    sent or arrived elsewhere since would wait behind it.
+  - *From when*: only what arrives after connecting, on request also what is there now; a folder
+    created later at the provider comes over completely. The state is kept per folder path
+    (`state`; older accounts kept only the inbox's).
+  - *Where to*: via `Email/import` (server key) into the person's own folders – the provider's
+    special folders on their role, so its Sent goes to Sent – or into a folder of their own named
+    after the address, with the provider's folders below it by name.
+  - *Duplicates*: they drop out by Message-ID, and a mail in several folders comes in once, as in
+    the migration. The comparison is against the mails from one day before the oldest new one,
+    not against the whole account (`Email/query` with `after`; a search by Message-ID would need
+    Stalwart's header index, which is off by default). On a folder's first run (also one created
+    later at the provider) and when the provider has rebuilt a folder (new `UIDVALIDITY`, all
+    mails show up again), Kontext compares against the whole account. Drafts are matched
+    separately: a draft carries the Message-ID of the mail later sent from it, so that mail comes
+    in as a mail of its own instead of being taken for the draft (a draft that is already there
+    still drops out).
+  - *Upload quota*: a big first run stops at [Stalwart's upload quota](#umzug) and continues in
+    the next runs (the account shows a note).
 - **Kontext leads**: read status, moving and deleting stay in Kontext; nothing is changed or
   deleted at the provider. That removes the need for two-way sync; anyone who wants to go back
   takes everything with them from the provider.
@@ -1084,7 +1185,8 @@ or order.
   Stalwart, which does not know it. Revoking deletes the session along with the tokens; the check runs on
   every request, so a revoked password fails immediately. A wrong or revoked one goes
   to Stalwart like any other password and counts toward the failed attempts.
-- **Quick entry** (`src/lib/tasks.ts`): a last word “heute” (today), “morgen” (tomorrow), “übermorgen” (the day after tomorrow), a
+- **Quick entry** (`src/lib/tasks.ts`): a shortcut `!hoch`, `!mittel` or `!niedrig` anywhere sets the priority and
+  is removed from the title. A last word “heute” (today), “morgen” (tomorrow), “übermorgen” (the day after tomorrow), a
   weekday or a date like “30.10.” becomes the due date. A date that does not exist (“31.4.”,
   “29.2.” outside a leap year) stays part of the title; the server only accepts
   real calendar days as due dates.
@@ -1217,10 +1319,13 @@ principal ID); the app fetches the names via the principals, as with tasks.
   session stays with the browser, and a new recording pauses playback first. In a
   confidential channel the recording is encrypted like any file.
 - **Cards:** mails, tasks and contacts are attached to a message as a card (`chat_cards`).
-  The card records what it is about (subject, sender, time; title; name, company) – only
-  someone who may see the mail, task or contact anyway can open it. Everyone else sees
-  “Belongs to …; can only be opened there”; nothing is copied. A task card shows its
-  current status.
+  The card records what it is about (subject, sender, time; title; name, company, email) – only
+  someone who may see the mail, task or contact anyway can open it. Everyone else sees that
+  snapshot marked “No access · belongs to …”; nothing is copied. “No access” only shows when the
+  account is not one of the person's mailboxes (own, shared, handed over), whose boards they see
+  too; the JMAP session would not do, it also lists colleagues who shared just an address book or
+  calendar. While the lists load, and for an own task or contact the list no longer has (done
+  over 30 days ago, deleted), the card stays plain. A task card shows its current status.
 - **Mail as a copy:** when discussing an open mail, it can be shared with “Share as a copy”:
   the app uploads sender, recipients, date and text as a file (type
   `application/vnd.kontext.mail+json`, not shown among the files), and the attachments as
@@ -1599,14 +1704,44 @@ word also as part of a word. The server gets no search of its own.
 ## Conversations { #unterhaltungen }
 
 The list stays in the order the mails come in; the conversation is shown where it helps – when
-reading (`src/features/mail/conversation.tsx`, `src/lib/conversation.ts`). The basis is JMAP's
-threads (RFC 8621 §3): Stalwart keeps every mail in a conversation, across all folders of an
-account – including the replies in the Sent folder.
+reading (`src/features/mail/conversation-view.tsx`, `src/lib/conversation-cards.ts`,
+`src/lib/conversation.ts`). The basis is JMAP's threads (RFC 8621 §3): Stalwart keeps every mail in
+a conversation, across all folders of an account – including the replies in the Sent folder.
+Drafts, trash and spam do not count; the mail being read always does.
 
-- **When reading:** above the mail, collapsed, “3 earlier messages in this conversation”, below it
-  the replies that came since. Trash, spam and drafts do not count. A row leads to that mail;
-  replies from the mailbox itself carry “Sent”, in shared mailboxes with the colleague's name
-  instead of “(Allgemeine Anfragen)”.
+- **When reading, as cards (default):**
+  - Reading in Trash or Spam, the mails there count too.
+  - Every mail is a card (`mail-card.tsx`). From ten mails on, all but the first and the three
+    newest fold into one row, never the mail chosen in the list.
+  - Copies of one mail in several folders (the same Message-ID, for example oneself in Cc) are one
+    card: the copy being read, else the one in the Sent folder, else the first. Marking read or
+    unread and deleting from the card apply to all copies.
+  - Open at first are the newest card, the one of the mail chosen in the list and every unread one,
+    also when only a copy is unread (`opensAtFirst`); the others are closed. That is decided when a
+    card first appears and kept, so an unread card stays open once it has been read; after that
+    the hand decides. Choosing another mail of the conversation in the list decides it anew for
+    every card not opened or closed by hand; the card of the chosen mail opens in any case.
+  - An open card loads its mail like the reading pane does for one mail and marks it read; a closed
+    one is a single line and loads nothing.
+  - “Last sent” is the newest mail with a copy in the Sent folder, “Last received” the newest
+    without one; both only from two mails on.
+  - “In reply to …” appears when the first `In-Reply-To` (RFC 5322 §3.6.4) names a mail of the
+    conversation other than the one right before it; for that the thread is fetched with
+    `messageId` and `inReplyTo` (RFC 8621 §4.1.3).
+  - The head with subject and participants stays at the top. Below the newest card,
+    `reply-buttons.tsx` answers that mail (on the phone at the bottom of the screen), so where the
+    answer goes follows `src/lib/reply-target.ts`; the keys `r`, `a` and `f` and the toolbar's
+    “More” do the same. An answer from a card or below it names its mail in the search parameter `source`
+    (`composeSource` in `src/features/mail/search-params.ts`), so `email`, the mail chosen in the
+    list, stays.
+    Archive, delete, move, spam, unread and snooze in the toolbar apply to the whole conversation in
+    the folder, as when the list is grouped; the other actions (flag, assign, category, print and
+    the rest of “More”) to the mail chosen in the list. The toolbar's own “Reply” is hidden.
+- **As one mail:** “Single email” (Settings → Appearance, per device, like the order of the cards in
+  `src/mail-core/conversation-settings.ts`) shows above the mail, collapsed, “3 earlier messages in
+  this conversation”, below it the replies that came since. A row leads to that mail; replies from
+  the mailbox itself carry “Sent”, in shared mailboxes with the colleague's name instead of
+  “(Allgemeine Anfragen)”.
 - **Quotes collapsed:** The quoted original under a reply is collapsed (“Show quoted text”) –
   recognized by Kontext's own quote (“On … wrote:” and `blockquote`), by Gmail's `.gmail_quote`,
   Outlook's `#divRplyFwdMsg`, Thunderbird's `.moz-cite-prefix`, and in plain-text mails by
@@ -1698,12 +1833,44 @@ A mail “out of the way until …”: the button with the alarm clock above the
   are unread – by date they would be far down. Once read, Kontext removes the keyword again, and the
   mail sits in its place. For this, “All inboxes” queries each inbox separately (`resurfacedFilter`,
   `pinResurfaced` in `src/lib/inboxes.ts`) and shows the mails of all accounts together at the top.
+- **No reply:** “Remind me if there’s no reply” in the compose window is a snooze for a sent mail
+  (`no_reply` in `snoozes`, `server/snooze/follow-up.ts`). After sending, Kontext stores the time
+  for the mail in Sent; the mail itself stays there. When it is due, the server looks at the mail's
+  conversation (`Thread/get`, RFC 8621 §3): a mail that names the sent one's Message-ID in
+  `In-Reply-To` or `References`, does not come from the sender's address, is no draft and has no
+  `Auto-Submitted` other than `no` (RFC 3834 §5: an out-of-office reply names the Message-ID too)
+  counts as the answer, and the reminder expires. Stalwart only puts mails with a shared Message-ID and
+  the same subject into one conversation (`find_thread_id` in `crates/email/src/message/ingest.rs`),
+  so an answer that keeps the subject is in it; an `Email/query` with a `header` filter would leave
+  the matching to the server. Without an answer the mail gets the inbox as a second folder, unread
+  and with `kontext.resurfaced`, and a notification as above. If the mail was taken back or moved
+  out of Sent, nothing happens. A reminder before a scheduled send time is refused; through another
+  mailbox (Gmail, GMX, …) there is none, as Kontext does not learn which mail in Sent it became;
+  nor with a shared mailbox's address that goes out through the own account (`groupViaOwn`), as
+  the answer lands in the shared mailbox (`followUpRefused` in `composer-send.ts`).
 
-## All inboxes { #alle-posteingange }
+## Combined folders { #alle-posteingange }
 
-`/mail/all/inbox` shows the inboxes of your own account and of the shared mailboxes in one list.
-Each account loads its pages as in the folder view (the same cache, so that read, move and delete
-arrive the same everywhere); the app merges the already sorted lists in the chosen order
+At the top of the sidebar, lists over all mailboxes: All inboxes (`/mail/all/inbox`), All assigned
+to me (`/mail/all/assigned`), All flagged (`/mail/all/flagged`), All snoozed (`/mail/all/snoozed`)
+and All sent (`/mail/all/sent`). They are one table of filters, `COMBINED_FOLDERS` in
+`src/features/mail/combined-folders.ts`; the sidebar, the route and the list read only that table.
+Each entry says:
+
+- which mails of a mailbox belong to it: the folder with a JMAP role (RFC 8621, `Mailbox/role`)
+  such as `inbox`, `snoozed` or `sent`, or a condition over the whole mailbox without Trash and
+  Spam – `hasKeyword: $flagged`, or the conditions of the filter “Assigned to me” in a folder
+  (`assignmentConditions` in `src/lib/assignment.ts`, only in shared mailboxes);
+- how the sidebar counts: unread mails of the inboxes, all mails on Snoozed, the matches of the
+  condition (one `Email/query` per mailbox with `calculateTotal`), or nothing for Sent;
+- from how many contributing mailboxes it shows: two, All assigned to me from one shared mailbox.
+
+Rows from another mailbox than your own name it, and in the lists by condition every row also
+names its folder; All snoozed is in the order the mails come back, as the single Snoozed folder.
+An opened mail is shown with the toolbar of the folder it lies in
+(`src/features/mail/mail-reader.tsx`, as in search). An address under `/mail/all/` that names no
+combined folder (and is not the search) opens All inboxes. Each account loads its pages as in the
+folder view (the same cache, so that read, move and delete arrive the same everywhere); the app merges the already sorted lists in the chosen order
 (`mergeFeeds`, `src/lib/inboxes.ts`) without changing any account's order. As long as an account
 can still load more mails, the list ends where that account's loaded mails end, so that the order
 is right. An opened mail carries its account in the URL (`account`); replies therefore go out from
@@ -1778,18 +1945,83 @@ attachments that malware usually comes as, and ask once before the download
 (`src/features/mail/risky-attachments.tsx`). The check is a pure function
 (`src/lib/risky-attachment.ts`): the extensions marked BAD in Stalwart's spam filter
 ([file_extensions.txt](https://github.com/stalwartlabs/spam-filter/blob/v3.0.5/lists/file_extensions.txt)),
-grouped into programs, Office with macros, HTML and disk images; a BAD extension behind a document
+grouped into programs, Office with macros, HTML and disk images. Office with macros goes beyond
+Stalwart: besides `docm`, `xlsm` and `pptm` it counts the other extensions that Microsoft's
+[Security notes for Office solution developers](https://learn.microsoft.com/en-us/office/vba/library-reference/concepts/security-notes-for-microsoft-office-solution-developers)
+name as macro-enabled (`dotm`, `xltm`, `xlam`, `potm`, `ppam`, `ppsm`). Also risky: a BAD extension behind a document
 extension (`rechnung.pdf.exe`); characters that change the direction of text (U+202E and the other
 controls of UAX #9); a declared type that does not fit `pdf` or `txt`, as Stalwart's
-`MIME_BAD_ATTACHMENT` does. A ZIP file up to 25 MB is fetched and only its central directory is read
+`MIME_BAD_ATTACHMENT` does.
+
+A generic type (`application/octet-stream`, `application/x-download`, `application/download`,
+`application/force-download`, `binary/octet-stream`) says nothing about the file, so for a document
+(by its extension) the first 1,024 bytes decide instead (`src/lib/file-signature.ts`). Stalwart
+compares type and first bytes only for other types and skips `application/octet-stream`
+(`MIME_GOOD`/`MIME_BAD`,
+[mime.rs](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/spam-filter/src/analysis/mime.rs#L345-L362)).
+A Windows program (`MZ` and `PE\0\0` at the offset stored at 0x3c,
+[PE Format](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format#ms-dos-stub-image-only))
+or HTML (the patterns of [MIME Sniffing §7.1](https://mimesniff.spec.whatwg.org/#identifying-a-resource-with-an-unknown-mime-type),
+such as `<!DOCTYPE HTML`, `<html` or `<script` after leading whitespace) is risky under any of
+these extensions, also as `.txt` or `.csv`; a program whose `PE\0\0` lies behind the bytes read is
+not recognised. Otherwise the start has to fit the extension, or the reason is “Content does not
+match extension”:
+
+- `pdf`: `%PDF-` within the first 1,024 bytes
+  ([ISO 32000-1 §7.5.2](https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf);
+  Acrobat accepts the header anywhere there,
+  [PDF Reference 1.7](https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/pdfreference1.7old.pdf),
+  Appendix H, note 13);
+- `png`, `jpg`/`jpeg`, `gif`: the start of the signatures of
+  [PNG §5.2](https://www.w3.org/TR/png-3/#5PNG-file-signature) and
+  [MIME Sniffing §6.1](https://mimesniff.spec.whatwg.org/#matching-an-image-type-pattern)
+  (`\x89PNG`, `FF D8 FF`, `GIF8`; `sniffRaster` in `src/lib/safe-blob.ts`);
+- `zip`, `docx`, `xlsx`, `pptx`: a local file header `PK\3\4` (APPNOTE 4.3.7); for the last three
+  also the header of a compound file (MS-CFB §2.2), in which Office keeps them with a password
+  (MS-OFFCRYPTO §2.3.4);
+- extensions without a signature (`txt`, `csv`, `doc` …) pass.
+
+The bytes come from the file in the cache (thumbnail, ZIP check); otherwise only they are fetched,
+with `Range: bytes=0-1023`, which the server passes on to Stalwart
+([request.rs](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/http/src/request.rs#L207-L262)),
+and the stream is dropped after them. If they cannot be read, the declared type decides. A
+concrete type (`application/pdf` with a program inside) is not checked against the content.
+
+A ZIP file up to 25 MB is fetched and only its central directory and
+the local file headers it points to are read
 (`src/lib/zip-listing.ts`, APPNOTE.TXT 4.3.12 and 4.3.16): every offset is checked against the file's
 length, the directory must end where the end record begins and its entries must fill it exactly, at most 10,000 entries, no ZIP64. Names are
 read as unpackers and Windows save them: up to a NUL byte, with dots and spaces at the end dropped,
 and an Info-ZIP Unicode Path (APPNOTE 4.6.9) counts as a name of its own. A name with direction
-controls is shown with them spelled out (`⟨U+202E⟩`). It is risky when an entry is encrypted (general purpose
-bit 0), risky by its name or another archive, or when the directory cannot be read. Larger ZIP
-files and other archives are not opened, nor are the attachments of encrypted or S/MIME-wrapped
-mails, which the cards of `src/features/pgp/` show.
+controls is shown with them spelled out (`⟨U+202E⟩`). Each entry's local file header (APPNOTE 4.3.7), found
+through its “relative offset of local header” (4.4.16), is read as well, because unpackers that
+read the archive as a stream from the front, such as libarchive's streaming reader
+([libarchive-formats(5)](https://github.com/libarchive/libarchive/blob/v3.7.7/libarchive/libarchive-formats.5#L341-L351)),
+take the name from there: it must lie before the
+central directory, carry its signature and fit its name and extra field in, and all local headers
+together must fit before the directory, so entries that share one cannot have it read again and
+again; otherwise the archive is unreadable. Its name is read like the central one (up to a NUL byte, encoding by its own bit 11,
+a Unicode Path in its own extra field) and checked as well. If the local name differs from the
+central one, the archive is risky by itself (“Names in the archive contradict each other”); Python's
+`zipfile` refuses such an entry too
+([zipfile/\_\_init\_\_.py](https://github.com/python/cpython/blob/v3.13.1/Lib/zipfile/__init__.py#L1676-L1679)).
+It is risky when an entry is encrypted (general purpose bit 0), risky by its name or another
+archive, or when it cannot be read. Larger ZIP
+files and other archives are not opened.
+
+The attachments of encrypted and S/MIME-wrapped mails are decrypted or unwrapped in the browser and listed by
+`Files` (`src/features/pgp/pgp-mail.tsx`). `loadedFileRisk` checks them by the same rules, with
+the first bytes of a document with a generic type and a ZIP file of any size, as their bytes are
+already there. Whether such a mail is from outside is told by
+the `Authentication-Results` of the outer mail. Stalwart writes it on receipt
+([data.rs](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/smtp/src/inbound/data.rs#L580-L583))
+and encrypts at rest only when it stores the mail
+([ingest.rs](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/email/src/message/ingest.rs#L683-L695)).
+The header stays outside, as Stalwart counts it as unprotected
+([entity.rs](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/crypto/src/mime/entity.rs#L39-L66),
+[#L170-L180](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/crypto/src/mime/entity.rs#L170-L180)).
+Headers in the decrypted part are the sender's and do not count. The red line and the question
+(`src/mail-core/risky-files.tsx`) are the same as on the cards.
 
 Stalwart has no built-in virus scanner; one can be attached through a milter or an MTA hook
 ([data.rs](https://github.com/stalwartlabs/stalwart/blob/v1.2.3/crates/smtp/src/inbound/data.rs#L665-L683)).
@@ -2344,15 +2576,46 @@ before).
 - **Open in Maps** (`src/lib/maps.ts`): a plain link, no map and no map library in the app. On iPhone, iPad
   and Mac `https://maps.apple.com/?q=…`, otherwise
   `https://www.google.com/maps/search/?api=1&query=…`; on the phone both open the maps app.
-  It is not offered for meeting links and other web addresses in the location.
+  It is not offered for meeting links and other web addresses in the location, nor for the name of a
+  video meeting (“Microsoft Teams-Besprechung”, as Outlook writes it, “Zoom Meeting”, “Online”).
+
+## Notes of an event { #notizen-eines-termins }
+
+An event's notes are JSCalendar `description` (RFC 8984). With `descriptionContentType: "text/html"` they
+are HTML: Stalwart reads iCalendar's `STYLED-DESCRIPTION` that way (calcard,
+`jscalendar/import/convert.rs`), and from Stalwart 1.3 events that Outlook writes over EWS, MAPI or
+ActiveSync keep their HTML, such as a Teams invitation with its “Join” link and dial-in numbers
+(`src/lib/event-description.ts`). Google Calendar writes HTML into a `DESCRIPTION` that counts as
+plain text, without `ALTREP` or `X-ALT-DESC`; such notes come as text and are taken for HTML when
+every `<` in them opens one of Google's tags (`<b>`, `<br>`, `<a href>`, `<ul>`, `<html-blob>` …),
+there are at least two, and one of them is `<html-blob>` or a link with an address. Their lines of text
+(the details of a Meet call) become `<br>`, and the addresses in them links. Text that quotes tags
+(`with <b>bold</b>`, `with <br>`) or has angle brackets of its own (`<Name>`, `a < b`) stays text;
+so does Google HTML with neither a wrapper nor a link, which then shows its tags as before.
+
+- **Shown** in the event and on the answer page of an invitation (`src/features/calendar/event-notes.tsx`):
+  HTML like a mail, cleaned by the same sanitizer (`sanitizeMailHtml` in `src/lib/html.ts`) in a sandboxed
+  frame without scripts and with the mail's CSP, links in a new tab (`rel="noopener noreferrer"`).
+  Pictures from the internet are not loaded and not shown. In notes as text, web addresses are links;
+  a link written as `Text<https://…>` or `Text <https://…>` (a Teams invitation that came by mail, or
+  notes Kontext saved as text) shows as a link with that text and without the long address. Such notes
+  are shown in the frame as well, so the link guard asks before a link whose text names another domain
+  than it leads to (`labelledLinksHtml`).
+  Long notes (a Teams invitation with its dial-in numbers) are folded after about seven lines, with
+  “Show more” / “Show less” (`aria-expanded`), so the buttons below them stay in reach on a phone
+  (`src/features/calendar/collapsed-notes.tsx`); focus moving into them unfolds them.
+- **Edited** as text: the form shows the HTML's text with each link's address behind its text
+  (`Join <https://…>`). Saved with the notes unchanged, the HTML stays as it was; changed, the notes are
+  saved as that text with `descriptionContentType: "text/plain"`. A duplicate keeps them the same way.
+- **Sent:** the invitation mail and iCalendar's `DESCRIPTION` (plain text, RFC 5545) carry the text.
 
 ## Invitations { #einladungen }
 
 Kontext sends invitations itself, not Stalwart. Stalwart's own mail (iMIP,
 `crates/services/src/task_manager/imip.rs`) carries its logo and buttons pointing to
 `https://<STALWART_HOSTNAME>/calendar/rsvp` (`crates/common/src/config/groupware.rs`); Caddy answers there,
-not Stalwart, and only the Enterprise Edition supports custom templates and logos
-(`crates/common/src/enterprise/config.rs`). That is why in Stalwart under
+not Stalwart, and only the Enterprise Edition supports a custom logo
+([Company logo](#firmenlogo)). That is why in Stalwart under
 `x:CalendarScheduling` **`httpRsvpEnable` stays off**, but scheduling itself (`enable`) stays on: it reads
 the replies (REPLY) that come back.
 
@@ -2458,57 +2721,40 @@ ORGANIZER and your own ATTENDEE with PARTSTAT, RFC 5546 §3.2.3), subject as wit
 (“Accepted: …”). The copy is in “Sent”. If the organizer has set `RSVP=FALSE`, no reply goes out. This also
 applies to events Stalwart entered itself: it then does not send a second reply.
 
-## Logo and templates { #logo-und-vorlagen }
+## Company logo { #firmenlogo }
 
 Only with Stalwart Enterprise (`server/company/branding.ts`, in the company admin
 `src/features/company/branding-section.tsx`; without a license the entry is missing, and the routes under
 `/api/company/branding` answer 403). Stalwart itself sends the email reminder and
-its emails about invitations (CalDAV, replies from the calendar, see [Invitations](#einladungen)).
-Both carry a logo (as a `cid:` image in the email) and follow an HTML template; custom ones exist
-only with Enterprise (`template_calendar_alarm`, `template_scheduling_email` and `logo` in
-`crates/common/src/enterprise/mod.rs` of stalwartlabs/stalwart v1.1.0). Kontext keeps none of this
-itself; everything lives in Stalwart:
+its emails about invitations (CalDAV, replies from the calendar, see [Invitations](#einladungen)),
+with its built-in templates and a logo (as a `cid:` image in the email). Kontext does not keep the
+logo itself; it lives in Stalwart's singleton `x:Branding`, property `logo` (Enterprise only; struct
+`Branding` in `crates/registry/src/schema/structs.rs` of stalwartlabs/stalwart v1.2.4). Null means
+Stalwart's own.
 
-| What                      | Object                  | Property        |
-| ------------------------- | ----------------------- | --------------- |
-| Company logo              | `x:Enterprise`          | `logo`          |
-| Email reminder            | `x:CalendarAlarm`       | `template`      |
-| Emails about invitations  | `x:CalendarScheduling`  | `emailTemplate` |
+Until 1.2.3 the logo was in `x:Enterprise`, and custom HTML templates for both emails existed
+(`x:CalendarAlarm.template`, `x:CalendarScheduling.emailTemplate`). Stalwart 1.2.4 moves the logo
+and deletes the templates on its first start (`server_logo()` and `templates()` in
+`crates/common/src/manager/migrate/v1.rs`); since then the emails are styled only by the branding.
+A logo whose stored value is longer than 350,000 characters (a file of about 256 KB as a `data:`
+URI) is not moved but dropped: it fails `Branding::validate`
+(`crates/registry/src/schema/structs_impl.rs`), and `server_logo()` then goes on without it.
+Kontext offers the logo only, not the rest of `x:Branding` (accent color, footer text, dark logo).
 
-Null means Stalwart's own. Stalwart reads the values when it loads its settings
-(`crates/common/src/enterprise/config.rs`); so after every change the server sends
-`ReloadSettings`, for the logo also `InvalidateCaches` (Stalwart keeps logos per domain in memory,
-`crates/common/src/cache/invalidate.rs`). For this the role `Kontext-Server` needs the permissions
-`sysEnterprise…`, `sysCalendarAlarm…`, `sysCalendarScheduling…` and `actionInvalidateCaches`
-([Installation](installation.md#firmenverwaltung-einschalten)); if they are missing, the company admin says
-to run the setup command again. From the `x:Enterprise` object Kontext reads only `logo`,
-never license or API keys.
+Stalwart reads the branding when it needs it and forgets its cached copy itself when `x:Branding`
+changes (`CacheInvalidation::Branding` in `crates/common/src/cache/invalidate.rs`), so Kontext
+neither reloads the settings nor clears caches. For this the role `Kontext-Server` needs the
+permissions `sysBrandingGet` and `sysBrandingUpdate`
+([Installation](installation.md#firmenverwaltung-einschalten)); if they are missing, the company
+admin says to run the setup command again.
 
-- **Logo** (`src/lib/company-logo.ts`): Stalwart takes a `data:` URI, Base64 or an
-  http(s) address, at most 1 MB, PNG, JPEG, GIF, WebP, ICO or SVG (`LogoSource::parse`,
-  `sniff_media_type` in `crates/common/src/enterprise/logo.rs`). Kontext uploads the file as a
-  `data:` URI and checks it beforehand the way Stalwart does, the type by its content; Stalwart itself only notices a
-  bad logo when sending and then uses its own. A domain with its own logo
-  (`x:Domain`, `logo`) keeps it.
-- **Templates** (`src/lib/calendar-template.ts`): Stalwart's syntax – `{{name}}` (HTML-escaped),
-  `{{!name}}`, `{{#if name}}…{{/if name}}`, `{{#each name}}…{{/each name}}` with the 21 names of
-  `CalendarTemplateVariable` (`crates/common/src/config/groupware.rs`) –, parsed and filled in
-  as in `crates/utils/src/template.rs`, with its error messages. Stalwart does not check a template
-  when saving; it reports a broken one only when loading (“Invalid template”) and sticks with
-  its built-in one. That is why the server only accepts templates that parse this way. The preview
-  fills the template with a sample event and the values Stalwart inserts (`alarm.rs`,
-  `imip.rs` in `crates/services/src/task_manager/tasks/`), with Stalwart's German or English
-  texts (`resources/locales/i18n.yml`), in an `<iframe sandbox>` without scripts.
-- **Kontext's template** (`src/lib/calendar-template-defaults.ts`): the same parts as Stalwart's
-  built-in ones (`resources/html-templates/calendar-alarm.html`, `calendar-invite.html`), in the
-  Kontext look and for light and dark. Stalwart inserts the texts in the account's language
-  (Kontext creates accounts with `de-DE`); only the note under the
-  reminder is fixed in the template, in German or English, because Stalwart's own refers to a “self-service portal”
-  that Kontext does not have.
-
-Kontext does not offer Stalwart's reply page (`x:CalendarScheduling`, `httpRsvpTemplate`, Enterprise):
-it stays off (`httpRsvpEnable`), because Kontext answers invitations with its own page;
-a custom version would never be shown.
+**Logo** (`src/lib/company-logo.ts`): Stalwart takes a `data:` URI, Base64 or an http(s) address
+(`LogoSource::parse` in `crates/common/src/enterprise/logo.rs`) and checks it when it is saved: at
+most 256 KB, PNG, JPEG, WebP or SVG, an SVG without scripts, event handlers or external references
+(`validate_inline_image`, `validate_svg` in `crates/common/src/enterprise/brand/image.rs`). For the
+emails it turns SVG and WebP into PNG. Kontext uploads the file as a `data:` URI and checks size and
+type beforehand the way Stalwart does, the type by its content; a refused SVG comes back with
+Stalwart's reason. A domain with its own logo (`x:Domain`, `branding`) keeps it.
 
 ## Sign-in { #anmeldung }
 
@@ -2601,8 +2847,12 @@ buffers is in `src/lib/webauthn.ts`. The `sysPasskey*` permissions are held by t
 *User* role of a new Stalwart; an updated one lacks them
 ([Installation, Stalwart 1.1.0](installation.md#stalwart-110)), and then the card is left out, as
 with a Stalwart before 1.1.0, which does not know `x:Passkey`. In development, Stalwart's
-public address is the app's (`--app` in `dev/stalwart.ts`), so passkeys work there too and in
-the e2e tests (`e2e/passkeys.spec.ts`, with Chrome's virtual authenticator).
+public address is the app's (`--app` in `dev/stalwart.ts`), so passkeys work there too and in the
+e2e tests (`e2e/passkeys.spec.ts`, with Chrome's virtual authenticator). A passkey sign-in also asks
+for the passkey's PRF secret in the same request; it stays in the browser and unlocks one's own PGP
+key if a copy for that passkey exists ([Encryption](encryption.md#mit-passkey-entsperren)). New
+passkeys are created with `prf: {}`, which Stalwart's check lets pass (extension data is skipped,
+`crates/common/src/auth/passkey/registration.rs`).
 
 Kontext is also an **identity provider**: via OpenID Connect for Schreibzeug, see
 [Documents](#dokumente), and via OAuth 2.1 for AI agents, see [Agents (MCP)](#agenten-mcp).
@@ -2893,7 +3143,7 @@ costs low.
 | `src/jmap/`     | JMAP client (session, methods, upload/download, push) and the calls for mail, calendar, contacts                           |
 | `src/lib/`      | pure functions: folder tree, addresses, replies, search, HTML sanitizing, JSCalendar and JSContact conversion, PGP and S/MIME – with unit tests |
 | `src/features/` | the views, each with its data hooks (`queries.ts`): mail, calendar, contacts, tasks, chat, calls (`calls/`), telephony (`phone/`), documents, agents, company admin, settings, encryption (`pgp/`, `smime/`, `secure/`) |
-| `src/routes/`   | TanStack Router routes; a view's state is in the URL (open email, folder, event)                                           |
+| `src/routes/`   | TanStack Router routes; a view's state is in the URL (open email, folder, event); a value a route cannot read (an old bookmark, a typo) counts as not set, so the view opens with its default |
 | `src/sw/`       | service worker: app cache, Web Push, sharing into Kontext                                                                  |
 | `server/`       | Kontext server: sign-in and JMAP forwarding, one folder per feature – company admin (`company/`), migration (`migration/`), other mailboxes (`external/`), rules, categories, tasks and CalDAV (`tasks/`, `dav/`), chat, calls (`calls/`), telephony (`phone/`), push, live connection, follow-up, snippets, encryption (`pgp/`, `smime/`, `secure/`), provider for Schreibzeug (`oidc/`, `documents/`), agents via MCP (`mcp/`) |
 | `box/`          | the phone box: Asterisk and the box agent, which writes configuration and dialplan                                         |

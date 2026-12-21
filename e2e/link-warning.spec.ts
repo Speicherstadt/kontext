@@ -1,9 +1,10 @@
 /**
  * Links in a mail: the target shows in a status line, a suspicious link asks before it opens
- * (lib/link-check.ts, features/mail/link-guard.tsx). The targets are answered by the test itself,
+ * (lib/link-check.ts, components/link-guard.tsx), a right-click brings Kontext's menu for it
+ * (components/link-menu.tsx). The targets are answered by the test itself,
  * so nothing goes to the internet.
  */
-import { type BrowserContext, expect, type Page, test } from "@playwright/test";
+import { type BrowserContext, expect, type Locator, type Page, test } from "@playwright/test";
 import { addMail, login, removeMails, unique } from "./helpers";
 
 const MAIL = [
@@ -40,6 +41,101 @@ const openMail = async (page: Page, subject: string, html = MAIL) => {
 };
 
 const dialog = (page: Page) => page.getByRole("dialog", { name: "Link öffnen?" });
+
+type Box = { x: number; y: number; width: number; height: number };
+
+const overlap = (a: Box, b: Box) =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+/** Die ganze Statuszeile, nicht nur ihr Host (ihr Text verteilt sich auf mehrere Elemente). */
+const statusLine = (page: Page, host: string) =>
+  page
+    .getByText(host, { exact: true })
+    .first()
+    .locator("xpath=ancestor::div[@aria-hidden='true'][1]");
+
+/** Long enough that the reading pane scrolls. */
+const FILLER = Array.from(
+  { length: 30 },
+  (_, index) => `<p>Absatz ${index + 1}: Sehr geehrte Damen und Herren, anbei Ihre Unterlagen.</p>`,
+).join("");
+
+/**
+ * WCAG 2.2, SC 2.4.11: a link reached with Tab is not hidden by the status line, whether it
+ * already stands in the last visible line or comes in from below the edge; a short link on the
+ * left as well as a button as wide as the mail. In the middle the line stays on the left.
+ */
+const statusLineAvoidsFocus = async (page: Page, pointer: boolean) => {
+  const subject = unique("Ihre Unterlagen");
+  const button = "display:block;padding:12px;background:#1d4ed8;color:#ffffff;text-align:center";
+  try {
+    const frame = await openMail(
+      page,
+      subject,
+      `${FILLER}<p><a href="https://portal.example/anfang">Anfang</a> <a href="https://portal.example/start">Start</a></p>${FILLER}` +
+        `<p>Mehr dazu <a href="https://portal.example/hier">hier</a></p>` +
+        `<p><a href="https://portal.example/knopf" style="${button}">Rechnung bezahlen</a></p>` +
+        `${FILLER}<p><a href="https://portal.example/weiter">weiter</a></p>${FILLER}`,
+    );
+    const mail = await page.locator("iframe[title='Inhalt der Mail']").boundingBox();
+    const pane = page.locator("article").filter({ has: page.locator("iframe") });
+    const line = (path: string) =>
+      page.getByText(`https://portal.example/${path}`, { exact: true });
+    const box = async (locator: Locator) => {
+      const found = await locator.boundingBox();
+      if (!found) throw new Error("not laid out");
+      return found;
+    };
+    /** Focus the link before with Tab, then Tab to `path`; its line must not cover it. */
+    const tabTo = async (path: string, name: string) => {
+      await page.keyboard.press("Tab");
+      const link = frame.getByRole("link", { name });
+      await expect(link).toBeFocused();
+      await expect(line(path)).toBeVisible();
+      await expect.poll(async () => overlap(await box(line(path)), await box(link))).toBe(false);
+    };
+    /** Scroll the pane so that the link `name` stands in its last visible line. */
+    const toBottom = async (name: string) => {
+      const link = await box(frame.getByRole("link", { name }));
+      const bottom = (await box(pane)).y + (await box(pane)).height;
+      await pane.evaluate(
+        (element, by) => element.scrollBy(0, by),
+        link.y + link.height - bottom + 4,
+      );
+    };
+
+    // In the middle: the line stays below the mail's left edge.
+    // Focus from code is centred in the view (if needed); Tab then makes it visible focus.
+    await frame.getByRole("link", { name: "Anfang" }).focus();
+    await page.keyboard.press("Tab");
+    await expect(frame.getByRole("link", { name: "Start" })).toBeFocused();
+    await expect(line("start")).toBeVisible();
+    expect(Math.abs((await box(line("start"))).x - (mail?.x ?? 0))).toBeLessThan(1);
+
+    // A short link and a wide button in the last visible line.
+    await toBottom("hier");
+    await tabTo("hier", "hier");
+    await toBottom("Rechnung bezahlen");
+    await tabTo("knopf", "Rechnung bezahlen");
+    // A link below the edge, scrolled in by the browser.
+    await tabTo("weiter", "weiter");
+
+    // The same for the pointer: in the last visible line the line moves to the right.
+    if (!pointer) return;
+    await toBottom("hier");
+    const short = frame.getByRole("link", { name: "hier" });
+    // Not hover(): it scrolls the link out of the pane's scroll-padding first.
+    const at = await box(short);
+    await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+    await expect(line("hier")).toBeVisible();
+    await expect.poll(async () => overlap(await box(line("hier")), await box(short))).toBe(false);
+    const right = (mail?.x ?? 0) + (mail?.width ?? 0);
+    const shown = await box(line("hier"));
+    expect(Math.abs(shown.x + shown.width - right)).toBeLessThan(1);
+  } finally {
+    await removeMails("jonas", "jonas", [subject]);
+  }
+};
 
 test.describe("Linkziel und täuschende Links", () => {
   test("zeigt das Ziel und fragt vor einem täuschenden Link", async ({ page, context }) => {
@@ -318,6 +414,273 @@ test.describe("Linkziel und täuschende Links", () => {
     }
   });
 
+  test("verdeckt den fokussierten Link nicht mit der Statuszeile", async ({ page }) => {
+    await statusLineAvoidsFocus(page, true);
+  });
+
+  test("verdeckt einen kurzen Link mit langem Ziel unter dem Mauszeiger nicht", async ({
+    page,
+  }) => {
+    // Ein Link „hier“ mit langem Ziel (Tracking-Parameter, wie in Newslettern üblich): Die Zeile
+    // wird so breit wie die Mail und fand rechts keinen Platz mehr, also blieb sie über dem Link.
+    const subject = unique("Ihr Newsletter");
+    const path = `newsletter?utm_source=mail&utm_medium=newsletter&id=${"a1b2c3d4".repeat(20)}`;
+    try {
+      const frame = await openMail(
+        page,
+        subject,
+        `${FILLER}<p>Mehr dazu <a href="https://portal.example/${path}">hier</a></p>${FILLER}`,
+      );
+      const pane = page.locator("article").filter({ has: page.locator("iframe") });
+      const short = frame.getByRole("link", { name: "hier" });
+      const at = await short.boundingBox();
+      const view = await pane.boundingBox();
+      if (!at || !view) throw new Error("not laid out");
+      // Den Link in die unterste sichtbare Zeile scrollen.
+      await pane.evaluate(
+        (element, by) => element.scrollBy(0, by),
+        at.y + at.height - (view.y + view.height) + 4,
+      );
+      const link = await short.boundingBox();
+      if (!link) throw new Error("not laid out");
+      await page.mouse.move(link.x + link.width / 2, link.y + link.height / 2);
+      const line = statusLine(page, "portal.example");
+      await expect(line).toBeVisible();
+      const shown = await line.boundingBox();
+      const now = await short.boundingBox();
+      if (!shown || !now) throw new Error("not laid out");
+      expect(overlap(shown, now)).toBe(false);
+    } finally {
+      await removeMails("jonas", "jonas", [subject]);
+    }
+  });
+
+  test("verdeckt einen kurzen Link rechts mit langem Ziel unter dem Mauszeiger nicht", async ({
+    page,
+  }) => {
+    // Rechts neben dem Link ist kein Platz: Die Zeile kürzt sich links auf den Platz davor.
+    const subject = unique("Ihr Newsletter");
+    const path = `newsletter?utm_source=mail&utm_medium=newsletter&id=${"a1b2c3d4".repeat(20)}`;
+    try {
+      const frame = await openMail(
+        page,
+        subject,
+        `${FILLER}<p style="text-align:right">Mehr dazu <a href="https://portal.example/${path}">hier</a></p>${FILLER}`,
+      );
+      const pane = page.locator("article").filter({ has: page.locator("iframe") });
+      const short = frame.getByRole("link", { name: "hier" });
+      const at = await short.boundingBox();
+      const view = await pane.boundingBox();
+      if (!at || !view) throw new Error("not laid out");
+      await pane.evaluate(
+        (element, by) => element.scrollBy(0, by),
+        at.y + at.height - (view.y + view.height) + 4,
+      );
+      const link = await short.boundingBox();
+      if (!link) throw new Error("not laid out");
+      await page.mouse.move(link.x + link.width / 2, link.y + link.height / 2);
+      const line = statusLine(page, "portal.example");
+      await expect(line).toBeVisible();
+      const shown = await line.boundingBox();
+      if (!shown) throw new Error("not laid out");
+      expect(overlap(shown, link)).toBe(false);
+      // Links unter der Mail, gekürzt, nicht rechts.
+      const mail = await page.locator("iframe[title='Inhalt der Mail']").boundingBox();
+      expect(Math.abs(shown.x - (mail?.x ?? 0))).toBeLessThan(1);
+    } finally {
+      await removeMails("jonas", "jonas", [subject]);
+    }
+  });
+
+  test("verdeckt einen umbrochenen Link mit dem Ende links in der untersten Zeile nicht", async ({
+    page,
+  }) => {
+    // Der Anfang steht rechts, das Ende links eine Zeile tiefer: Die Hülle des Links reicht über
+    // fast die ganze Mail, Platz ist neben oder zwischen den Stücken (#505).
+    const subject = unique("Ihre Rechnung");
+    const spacer = `<span style="display:inline-block;width:75%"></span>`;
+    try {
+      const frame = await openMail(
+        page,
+        subject,
+        `${FILLER}<p>${spacer}<a href="https://portal.example/rechnung.pdf"><span>Rechnung</span><br><span>als PDF herunterladen</span></a></p>${FILLER}`,
+      );
+      const pane = page.locator("article").filter({ has: page.locator("iframe") });
+      const start = frame.getByText("Rechnung", { exact: true });
+      const end = frame.getByText("als PDF herunterladen");
+      const at = await end.boundingBox();
+      const view = await pane.boundingBox();
+      if (!at || !view) throw new Error("not laid out");
+      await pane.evaluate(
+        (element, by) => element.scrollBy(0, by),
+        at.y + at.height - (view.y + view.height) + 4,
+      );
+      const first = await start.boundingBox();
+      const last = await end.boundingBox();
+      if (!first || !last) throw new Error("not laid out");
+      // Umbrochen: der Anfang rechts eine Zeile höher, das Ende links.
+      expect(first.y).toBeLessThan(last.y);
+      expect(first.x).toBeGreaterThan(last.x + last.width);
+      await page.mouse.move(last.x + last.width / 2, last.y + last.height / 2);
+      const line = statusLine(page, "portal.example");
+      await expect(line).toBeVisible();
+      const shown = await line.boundingBox();
+      if (!shown) throw new Error("not laid out");
+      expect(overlap(shown, last)).toBe(false);
+      expect(overlap(shown, first)).toBe(false);
+    } finally {
+      await removeMails("jonas", "jonas", [subject]);
+    }
+  });
+
+  test("bleibt bei einem Knopf so breit wie die Mail links, auch nach dem Mausrad", async ({
+    page,
+  }) => {
+    // Entscheidung in #479: Ist auf keiner Seite Platz, verdeckt die Zeile den Link teilweise,
+    // statt an den oberen Rand zu springen.
+    const subject = unique("Ihre Rechnung");
+    const button = "display:block;padding:12px;background:#1d4ed8;color:#ffffff;text-align:center";
+    try {
+      const frame = await openMail(
+        page,
+        subject,
+        `${FILLER}<p><a href="https://portal.example/knopf" style="${button}">Rechnung bezahlen</a></p>${FILLER}`,
+      );
+      const pane = page.locator("article").filter({ has: page.locator("iframe") });
+      const wide = frame.getByRole("link", { name: "Rechnung bezahlen" });
+      const at = await wide.boundingBox();
+      const view = await pane.boundingBox();
+      if (!at || !view) throw new Error("not laid out");
+      await pane.evaluate(
+        (element, by) => element.scrollBy(0, by),
+        at.y + at.height - (view.y + view.height) + 4,
+      );
+      const link = await wide.boundingBox();
+      if (!link) throw new Error("not laid out");
+      await page.mouse.move(link.x + link.width / 2, link.y + link.height - 6);
+      const line = statusLine(page, "portal.example");
+      await expect(line).toBeVisible();
+      const shown = await line.boundingBox();
+      const mail = await page.locator("iframe[title='Inhalt der Mail']").boundingBox();
+      if (!shown || !mail) throw new Error("not laid out");
+      expect(Math.abs(shown.x - mail.x)).toBeLessThan(1);
+      expect(overlap(shown, link)).toBe(true);
+
+      // Mit dem Rad weiter: Die Zeile verdeckt danach nichts mehr, oder sie ist weg.
+      await page.mouse.wheel(0, 200);
+      await expect
+        .poll(async () => {
+          // Ohne Warten gemessen: Die Zeile verschwindet kurz nach dem Scrollen, wenn der Zeiger
+          // nicht mehr auf dem Link steht. Ging sie zwischen count() und boundingBox() weg,
+          // wartete boundingBox() auf sie bis zum Timeout.
+          const after = await line.evaluateAll((lines) =>
+            lines.map((element) => element.getBoundingClientRect().toJSON() as Box),
+          );
+          const now = await wide.boundingBox();
+          return !now || after.every((shown) => !overlap(shown, now));
+        })
+        .toBe(true);
+    } finally {
+      await removeMails("jonas", "jonas", [subject]);
+    }
+  });
+
+  test("misst die Statuszeile nach dem Scrollen neu", async ({ page }) => {
+    // Der fokussierte Link wandert beim Scrollen in die unterste Zeile; die Zeile weicht dann aus.
+    const subject = unique("Ihre Unterlagen");
+    try {
+      const frame = await openMail(
+        page,
+        subject,
+        `${FILLER}<p><a href="https://portal.example/anfang">Anfang</a> <a href="https://portal.example/hier">hier</a></p>${FILLER}`,
+      );
+      const pane = page.locator("article").filter({ has: page.locator("iframe") });
+      const link = frame.getByRole("link", { name: "hier" });
+      // Fokus aus dem Code steht in der Mitte der Ansicht; Tab macht ihn sichtbar.
+      await frame.getByRole("link", { name: "Anfang" }).focus();
+      await page.keyboard.press("Tab");
+      await expect(link).toBeFocused();
+      const line = page.getByText("https://portal.example/hier", { exact: true });
+      await expect(line).toBeVisible();
+
+      const at = await link.boundingBox();
+      const view = await pane.boundingBox();
+      if (!at || !view) throw new Error("not laid out");
+      // Zurückscrollen, bis der Link in der untersten sichtbaren Zeile steht.
+      await pane.evaluate(
+        (element, by) => element.scrollBy(0, by),
+        at.y + at.height - (view.y + view.height) + 4,
+      );
+      await expect
+        .poll(async () => {
+          const shown = await line.boundingBox();
+          const now = await link.boundingBox();
+          return shown && now ? overlap(shown, now) : null;
+        })
+        .toBe(false);
+    } finally {
+      await removeMails("jonas", "jonas", [subject]);
+    }
+  });
+
+  test("misst die Statuszeile neu, wenn das Mausrad den Link unter dem Zeiger verschiebt", async ({
+    page,
+  }) => {
+    // Der Zeiger bleibt auf dem hohen Link: Es kommt kein pointerover, nur `scroll` (#479).
+    const subject = unique("Ihre Unterlagen");
+    try {
+      const frame = await openMail(
+        page,
+        subject,
+        `${FILLER}<p><a href="https://portal.example/hoch" style="display:block;width:40%;height:200px">Hoher Link</a></p>${FILLER}`,
+      );
+      const pane = page.locator("article").filter({ has: page.locator("iframe") });
+      const tall = frame.getByRole("link", { name: "Hoher Link" });
+      const at = await tall.boundingBox();
+      const view = await pane.boundingBox();
+      if (!at || !view) throw new Error("not laid out");
+      // Die Unterkante des Links 80 px über dem Rand der Leseansicht: Die Zeile steht links.
+      await pane.evaluate(
+        (element, by) => element.scrollBy(0, by),
+        at.y + at.height - (view.y + view.height) + 80,
+      );
+      const link = await tall.boundingBox();
+      if (!link) throw new Error("not laid out");
+      await page.mouse.move(link.x + link.width / 2, link.y + link.height - 60);
+      const line = page.getByText("https://portal.example/hoch", { exact: true });
+      await expect(line).toBeVisible();
+      const before = await line.boundingBox();
+      if (!before) throw new Error("not laid out");
+      expect(overlap(before, link)).toBe(false);
+
+      // Das Rad schiebt den Link 70 px tiefer in die unterste Zeile; der Zeiger bleibt auf ihm.
+      await page.mouse.wheel(0, -70);
+      await expect
+        .poll(async () => (await tall.boundingBox())?.y ?? 0)
+        .toBeGreaterThan(link.y + 60);
+      await expect
+        .poll(async () => {
+          const shown = await line.boundingBox();
+          const now = await tall.boundingBox();
+          return shown && now ? overlap(shown, now) : null;
+        })
+        .toBe(false);
+      // Nach rechts ausgewichen, nicht verschwunden.
+      const after = await line.boundingBox();
+      const now = await tall.boundingBox();
+      if (!after || !now) throw new Error("not laid out");
+      expect(after.x).toBeGreaterThan(now.x + now.width);
+    } finally {
+      await removeMails("jonas", "jonas", [subject]);
+    }
+  });
+
+  test("verdeckt den fokussierten Link auch am Handy mit Tastatur nicht @phone", async ({
+    page,
+  }) => {
+    await statusLineAvoidsFocus(page, false);
+  });
+
   test("lässt die Mail beim Weiterleiten unverändert", async ({ page }) => {
     const subject = unique("Kontoauszug");
     try {
@@ -329,6 +692,133 @@ test.describe("Linkziel und täuschende Links", () => {
         .locator('a[href="https://b.example/login"]');
       await expect(quoted).toHaveText("https://a.example");
       await expect(quoted).not.toHaveAttribute("data-kontext-warning");
+    } finally {
+      await removeMails("jonas", "jonas", [subject]);
+    }
+  });
+
+  test("öffnet mit Rechtsklick und Tastatur das eigene Menü des Links", async ({
+    page,
+    context,
+  }) => {
+    const subject = unique("Ihr Konto");
+    const opened = await answerLinks(context);
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    try {
+      const frame = await openMail(page, subject);
+      const spoofed = frame.getByRole("link", { name: "https://a.example" });
+      const menu = page.getByRole("menu", { name: "Verdächtiger Link zu b.example" });
+
+      // The real domain on top, then the two entries; at the pointer, though the link is in a frame.
+      await spoofed.click({ button: "right", position: { x: 5, y: 5 } });
+      await expect(menu).toBeVisible();
+      const link = await spoofed.boundingBox();
+      const atPointer = await menu.boundingBox();
+      expect(Math.abs((atPointer?.x ?? 0) - ((link?.x ?? 0) + 5))).toBeLessThan(8);
+      expect(Math.abs((atPointer?.y ?? 0) - ((link?.y ?? 0) + 5))).toBeLessThan(8);
+      await expect(menu.getByText("b.example", { exact: true })).toBeVisible();
+      await expect(menu.getByRole("menuitem")).toHaveText(["Link öffnen", "Link kopieren"]);
+
+      // "Link öffnen" asks first, as a click does.
+      await menu.getByRole("menuitem", { name: "Link öffnen" }).click();
+      await expect(menu).toBeHidden();
+      await expect(dialog(page)).toContainText("Der Linktext zeigt a.example");
+      await dialog(page).getByRole("button", { name: "Abbrechen" }).click();
+      expect(opened).toEqual([]);
+
+      // "Link kopieren" copies the real target, not the text.
+      await spoofed.click({ button: "right" });
+      await menu.getByRole("menuitem", { name: "Link kopieren" }).click();
+      await expect(page.getByText("Link kopiert")).toBeVisible();
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+        "https://b.example/login",
+      );
+
+      // Shift+F10 on the focused link: the first entry has the focus, Escape gives it back.
+      await spoofed.focus();
+      await page.keyboard.press("Shift+F10");
+      await expect(menu.getByRole("menuitem").first()).toBeFocused();
+      // Below the link's bottom left corner.
+      const below = await menu.boundingBox();
+      expect(Math.abs((below?.x ?? 0) - (link?.x ?? 0))).toBeLessThan(8);
+      expect(Math.abs((below?.y ?? 0) - ((link?.y ?? 0) + (link?.height ?? 0)))).toBeLessThan(8);
+      await page.keyboard.press("Escape");
+      await expect(menu).toBeHidden();
+      await expect(spoofed).toBeFocused();
+
+      // A click into the mail closes the menu.
+      await spoofed.click({ button: "right" });
+      await expect(menu).toBeVisible();
+      await frame
+        .getByRole("paragraph")
+        .first()
+        .click({ position: { x: 300, y: 5 } });
+      await expect(menu).toBeHidden();
+      // So does a change of the window, which would leave it beside another text.
+      await spoofed.click({ button: "right" });
+      await expect(menu).toBeVisible();
+      await page.setViewportSize({ width: 1100, height: 760 });
+      await expect(menu).toBeHidden();
+      expect(opened).toEqual([]);
+
+      // An ordinary link has the same menu and opens at once.
+      const ordinary = frame.getByRole("link", { name: "Rechnung ansehen" });
+      await ordinary.click({ button: "right" });
+      const popup = context.waitForEvent("page");
+      await page
+        .getByRole("menu", { name: "Link zu portal.example" })
+        .getByRole("menuitem", { name: "Link öffnen" })
+        .click();
+      await expect(await popup).toHaveURL("https://portal.example/rechnung");
+      await expect(dialog(page)).toBeHidden();
+    } finally {
+      await removeMails("jonas", "jonas", [subject]);
+    }
+  });
+
+  test("lässt am Handy kein Systemmenü an einem täuschenden Link zu @phone", async ({
+    page,
+    context,
+  }) => {
+    // Sein „In neuem Tab öffnen“ (Android-Chrome, Windows mit Touch) ginge an der Rückfrage
+    // vorbei. Headless-Chromium macht aus einem langen Druck kein `contextmenu` (weder
+    // Input.dispatchTouchEvent noch synthesizeTapGesture); das Ereignis kommt daher so, wie
+    // Chromium es nach dem Druck schickt: ein Finger drückt, dann `contextmenu` als PointerEvent
+    // des Fingers. Safari auf dem iPad schickt es als MouseEvent ohne Finger.
+    const subject = unique("Ihr Paket");
+    const opened = await answerLinks(context);
+    try {
+      const frame = await openMail(page, subject);
+      const pressBlocksSystemMenu = (link: Locator, safari: boolean) =>
+        link.evaluate((element, safari) => {
+          const view = element.ownerDocument.defaultView as Window & typeof globalThis;
+          const { left, top } = element.getBoundingClientRect();
+          const at = { bubbles: true, cancelable: true, clientX: left + 4, clientY: top + 4 };
+          element.dispatchEvent(
+            new view.PointerEvent("pointerdown", { ...at, pointerType: "touch" }),
+          );
+          const menu = safari
+            ? new view.MouseEvent("contextmenu", { ...at, button: 2 })
+            : new view.PointerEvent("contextmenu", { ...at, pointerType: "touch" });
+          element.dispatchEvent(menu);
+          return menu.defaultPrevented;
+        }, safari);
+      const spoofed = frame.getByRole("link", { name: "https://a.example" });
+      const ordinary = frame.getByRole("link", { name: "Rechnung ansehen" });
+
+      for (const safari of [false, true]) {
+        // Verdächtig: kein Systemmenü und auch keins von Kontext.
+        expect(await pressBlocksSystemMenu(spoofed, safari)).toBe(true);
+        // Ein gewöhnlicher Link behält das Systemmenü.
+        expect(await pressBlocksSystemMenu(ordinary, safari)).toBe(false);
+      }
+      await expect(page.getByRole("menu")).toHaveCount(0);
+
+      // Tippen fragt weiter.
+      await spoofed.tap();
+      await expect(dialog(page)).toContainText("Der Linktext zeigt a.example");
+      await dialog(page).getByRole("button", { name: "Abbrechen" }).tap();
+      expect(opened).toEqual([]);
     } finally {
       await removeMails("jonas", "jonas", [subject]);
     }

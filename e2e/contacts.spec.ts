@@ -4,17 +4,23 @@ import {
   createAddressBook,
   createContact,
   deleteAddressBook,
-  deleteContact,
-  listAddressBooks,
-  listContacts,
   shareAddressBook,
 } from "../src/jmap/contacts";
+import { addDays, inBerlin } from "./berlin";
+import { addContacts, jonasCards, named, removeCards } from "./contacts-helpers";
 import { addMail, choose, jmapAs, login, personalAccountId, unique } from "./helpers";
+import { atSeedDay, seedDay } from "./seed-day";
+
+/** Die Kontakte, wie Jonas sie am Tag der Testdaten sieht. */
+const contactsOnSeedDay = async (page: Page) => {
+  await login(page);
+  await atSeedDay(page);
+  await page.getByRole("link", { name: "Kontakte" }).first().click();
+};
 
 test.describe("Kontakte", () => {
   test.beforeEach(async ({ page }) => {
-    await login(page);
-    await page.getByRole("link", { name: "Kontakte" }).first().click();
+    await contactsOnSeedDay(page);
   });
 
   test("zeigt einen Kontakt mit Mails und Termin und schreibt ihm", async ({ page }) => {
@@ -51,9 +57,12 @@ test.describe("Kontakte", () => {
     await page.getByRole("button", { name: "Speichern" }).click();
     await expect(page.getByText("+49 7223 4712")).toBeVisible();
 
-    page.once("dialog", (dialog) => dialog.accept());
     await page.getByRole("link", { name: "Bearbeiten" }).click();
     await page.getByRole("button", { name: "Kontakt löschen" }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Löschen", exact: true })
+      .click();
     await expect(page.getByRole("link", { name: new RegExp(surname) })).toHaveCount(0);
   });
 
@@ -68,6 +77,16 @@ test.describe("Kontakte", () => {
     await page.getByRole("link", { name: "Neue Mail" }).first().click();
     await page.getByRole("combobox", { name: "An" }).fill("kel");
     await expect(page.getByRole("option", { name: /Petra Keller/ })).toBeVisible();
+  });
+});
+
+test.describe("Kontakte nach Mitternacht", () => {
+  test("zeigt den Termin aus den Testdaten auch am Tag nach dem Seed", async ({ page }) => {
+    // Der Seed lief vor Mitternacht, der Test läuft um 0:01 Berliner Zeit (#452).
+    await page.clock.setFixedTime(inBerlin(addDays(await seedDay(), 1), "00:01"));
+    await contactsOnSeedDay(page);
+    await page.getByRole("link", { name: /Markus Hoffmann/ }).click();
+    await expect(page.getByRole("link", { name: /Baubesprechung Hoffmann/ })).toBeVisible();
   });
 });
 
@@ -112,9 +131,12 @@ test.describe("Kontaktgruppen", () => {
     await page.getByRole("checkbox", { name: /Markus Hoffmann/ }).uncheck();
     await page.getByRole("button", { name: "Speichern" }).click();
     await expect(page.getByRole("list", { name: "Mitglieder" }).getByRole("link")).toHaveCount(1);
-    page.once("dialog", (dialog) => dialog.accept());
     await page.getByRole("link", { name: "Bearbeiten" }).click();
     await page.getByRole("button", { name: "Gruppe löschen" }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Löschen", exact: true })
+      .click();
     await expect(page.getByRole("link", { name: new RegExp(name) })).toHaveCount(0);
   });
 
@@ -198,9 +220,13 @@ test.describe("vCard", () => {
     ]);
     expect(single.suggestedFilename()).toBe(`Erika ${surname}.vcf`);
 
-    page.once("dialog", (confirm) => confirm.accept());
     await page.getByRole("button", { name: "Adressbücher" }).click();
     await dialog.getByRole("button", { name: `Adressbuch löschen: ${book}` }).click();
+    // The question lies over the dialog of the address books.
+    await page
+      .getByRole("alertdialog", { name: `Adressbuch „${book}“ mit allen Kontakten löschen?` })
+      .getByRole("button", { name: "Adressbuch löschen" })
+      .click();
     await expect(dialog.getByText(book)).toHaveCount(0);
   });
 });
@@ -278,8 +304,11 @@ test.describe("Adressbücher teilen", () => {
     await expect(anna.getByRole("link", { name: "Bearbeiten" })).toHaveCount(0);
 
     // Deleting the book removes it for both.
-    page.once("dialog", (dialog) => dialog.accept());
     await books.getByRole("button", { name: `Adressbuch löschen: ${book}` }).click();
+    await page
+      .getByRole("alertdialog", { name: `Adressbuch „${book}“ mit allen Kontakten löschen?` })
+      .getByRole("button", { name: "Adressbuch löschen" })
+      .click();
     await expect(books.getByText(book)).toHaveCount(0);
     await anna.goto("/contacts");
     await expect(anna.getByRole("link", { name: new RegExp(surname) })).toHaveCount(0);
@@ -331,24 +360,6 @@ test.describe("Kontakte am Handy @phone", () => {
     await page.getByRole("main").getByRole("link", { name: "Kontakte" }).click();
     await expect(page.getByRole("searchbox", { name: "Kontakte suchen" })).toBeVisible();
   });
-});
-
-/** Cards straight into Jonas' default address book, behind the UI's back. */
-const addContacts = async (cards: Record<string, unknown>[]) => {
-  const client = jmapAs("jonas");
-  const accountId = await personalAccountId("jonas");
-  const book = (await listAddressBooks(client, accountId)).find((b) => b.isDefault)!;
-  for (const card of cards) await createContact(client, accountId, book.id, card);
-};
-
-const named = (given: string, surname: string) => ({
-  name: {
-    components: [
-      { kind: "given", value: given },
-      { kind: "surname", value: surname },
-    ],
-    isOrdered: true,
-  },
 });
 
 test.describe("Weitere Kontakte", () => {
@@ -447,21 +458,6 @@ test.describe("Zusammenführen und korrigieren", () => {
   });
 });
 
-/** The cards of Jonas' default address book, as the server has them. */
-const jonasCards = async () => {
-  const client = jmapAs("jonas");
-  const accountId = await personalAccountId("jonas");
-  const book = (await listAddressBooks(client, accountId)).find((b) => b.isDefault)!;
-  return { client, accountId, cards: await listContacts(client, accountId, book.id) };
-};
-
-/** Takes away what a test left behind, so parallel tests see the seed's contacts. */
-const removeCards = async (match: string) => {
-  const { client, accountId, cards } = await jonasCards();
-  for (const card of cards.filter((c) => JSON.stringify(c.name).includes(match)))
-    await deleteContact(client, accountId, card.id);
-};
-
 test.describe("Mehrere Kontakte", () => {
   test("wählt drei, nimmt sie in eine Gruppe, exportiert und löscht sie", async ({ page }) => {
     const id = Date.now().toString(36);
@@ -507,11 +503,11 @@ test.describe("Mehrere Kontakte", () => {
         expect(content).toContain(`FN:${given} ${surname}`);
       expect(content).toContain(`ada-${id}@menge.test`);
 
-      page.once("dialog", (dialog) => {
-        expect(dialog.message()).toBe("3 Kontakte löschen?");
-        void dialog.accept();
-      });
       await page.getByRole("button", { name: "Löschen", exact: true }).click();
+      await page
+        .getByRole("alertdialog", { name: "3 Kontakte löschen?" })
+        .getByRole("button", { name: "Löschen", exact: true })
+        .click();
       await expect(page.getByRole("status").filter({ hasText: "gelöscht" })).toHaveText(
         "3 Kontakte gelöscht",
       );
@@ -542,8 +538,11 @@ test.describe("Mehrere Kontakte", () => {
       await expect(page.getByText("2 ausgewählt")).toBeVisible();
       await expect(page).not.toHaveURL(/id=/);
 
-      page.once("dialog", (dialog) => void dialog.accept());
       await page.getByRole("button", { name: "Löschen", exact: true }).click();
+      await page
+        .getByRole("alertdialog")
+        .getByRole("button", { name: "Löschen", exact: true })
+        .click();
       await expect(page.getByRole("status")).toHaveText("2 Kontakte gelöscht");
       await expect(page.getByRole("link", { name: new RegExp(surname) })).toHaveCount(0);
     } finally {

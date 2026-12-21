@@ -9,11 +9,13 @@
  * Asks for Stalwart's admin login (or takes it from STALWART_ADMIN="name:password"); it is only
  * held in memory, never written or printed. Reaches Stalwart at STALWART_URL (the container's,
  * http://stalwart:8080). Prints the new API key once, as the line for deploy/.env.
- * What it does: server/stalwart-setup.ts, and for the storage server/stalwart-storage.ts.
+ * What it does: server/stalwart-setup.ts, for booking pages and polls server/stalwart-scheduling.ts,
+ * and for the storage server/stalwart-storage.ts.
  */
 import { parseArgs } from "node:util";
 import type { Result } from "./company/accounts";
 import { createRequest } from "./company/management";
+import { ensureBookingAndPollsOff } from "./stalwart-scheduling";
 import {
   checkPasskeyRights,
   ensureDirectoryQueries,
@@ -37,6 +39,7 @@ const ask = (question: string, hidden: boolean): Promise<string> =>
     process.stdout.write(question);
     stdin.setRawMode(true);
     stdin.resume();
+    // let: die Eingabe bis hierher, über die data-Ereignisse des Terminals hinweg (eins je Taste)
     let text = "";
     const onData = (chunk: Buffer) => {
       for (const char of chunk.toString("utf8")) {
@@ -95,7 +98,12 @@ const main = async (): Promise<number> => {
   const asAccount = (name: string, password: string) =>
     createRequest(stalwartUrl, `${name}:${password}`);
 
-  for (const step of [ensureOAuthClient, ensureDirectoryQueries, ensureFreeBusySharing]) {
+  for (const step of [
+    ensureOAuthClient,
+    ensureDirectoryQueries,
+    ensureFreeBusySharing,
+    ensureBookingAndPollsOff,
+  ]) {
     const result = await attempt(() => step(request));
     if (!result.ok) return report(result.error);
     console.log(result.value);

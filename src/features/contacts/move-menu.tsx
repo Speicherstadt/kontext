@@ -24,12 +24,10 @@ type Props = {
   onMoved?: () => void;
 };
 
-export const MoveMenu = ({ cards, books, compact = false, onMoved }: Props) => {
+/** Wohin die Karten dürfen und wie sie dorthin kommen; auch für das Rechtsklick-Menü. */
+export const useMove = (cards: Contact[], books: BookRef[], onMoved?: () => void) => {
   const { moveMany } = useContactMutations();
   const toast = useToast();
-  const targets = moveTargets(cards, books);
-  if (!targets.length) return null;
-
   const move = async (book: BookRef) => {
     try {
       await moveMany.mutateAsync({ cards, book });
@@ -39,6 +37,12 @@ export const MoveMenu = ({ cards, books, compact = false, onMoved }: Props) => {
       toast.show(m.common_error({ message: (error as Error).message }), "error");
     }
   };
+  return { targets: moveTargets(cards, books), move, moving: moveMany.isPending };
+};
+
+export const MoveMenu = ({ cards, books, compact = false, onMoved }: Props) => {
+  const { targets, move, moving } = useMove(cards, books, onMoved);
+  if (!targets.length) return null;
 
   return (
     <MenuRoot>
@@ -48,7 +52,7 @@ export const MoveMenu = ({ cards, books, compact = false, onMoved }: Props) => {
           size={compact ? "iconSm" : undefined}
           aria-label={m.contacts_move()}
           title={m.contacts_move()}
-          disabled={moveMany.isPending}
+          disabled={moving}
         >
           <FolderInput size={16} />
           {compact ? null : m.contacts_move()}

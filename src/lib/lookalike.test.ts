@@ -111,6 +111,21 @@ describe("lookalikeOf", () => {
     expect(lookalikeOf("hamer.de", ["hammmer.de"])).toBeUndefined();
   });
 
+  it("says nothing about a trusted domain and its subdomains, warns for another one", () => {
+    // weber-shandwick.com is a real agency, not Weber Haustechnik (#448).
+    const shielded = ["weber.de"];
+    const trusted = ["weber-shandwick.com"];
+    expect(lookalikeOf("weber-shandwick.com", shielded)).toBe("weber.de");
+    expect(lookalikeOf("weber-shandwick.com", shielded, trusted)).toBeUndefined();
+    expect(lookalikeOf("news.weber-shandwick.com", shielded, trusted)).toBeUndefined();
+    expect(lookalikeOf("weber-shandwick.de", shielded, trusted)).toBe("weber.de");
+    expect(lookalikeOf("weber-rechnung.com", shielded, trusted)).toBe("weber.de");
+    // In ASCII and in Unicode alike.
+    const ascii = new URL("http://müller-bau.de").hostname;
+    expect(lookalikeOf(ascii, ["mueller-bau.de"])).toBe("mueller-bau.de");
+    expect(lookalikeOf(ascii, ["mueller-bau.de"], ["müller-bau.de"])).toBeUndefined();
+  });
+
   it("says nothing about the shielded domains themselves and their subdomains", () => {
     expect(lookalikeOf(OWN, SHIELDED)).toBeUndefined();
     expect(lookalikeOf("mail.weber-haustechnik.test", SHIELDED)).toBeUndefined();
@@ -138,6 +153,34 @@ describe("lookalikeOf", () => {
   it("takes the name before a two-part ending", () => {
     expect(lookalikeOf("weber-haustechnik.co.uk", SHIELDED)).toBe(OWN);
     expect(lookalikeOf("shop.co.uk", ["shop.de"])).toBeUndefined();
+  });
+
+  it("takes the name before an ending where everyone gets an own address", () => {
+    // „github.io“ und „me.uk“ vergeben Namen an jeden: „weber-haustechnik.github.io“ ist ein
+    // eigener Name, kein Teil von „github.io“.
+    expect(lookalikeOf("weber-haustechnik.github.io", SHIELDED)).toBe(OWN);
+    expect(lookalikeOf("weber-haustechnik.me.uk", SHIELDED)).toBe(OWN);
+    expect(lookalikeOf("weber-haustechnik-login.github.io", ["weber-haustechnik.github.io"])).toBe(
+      "weber-haustechnik.github.io",
+    );
+    expect(
+      lookalikeOf("weber-haustechnik.sharepoint.com", ["weber-haustechnlk.sharepoint.com"]),
+    ).toBe("weber-haustechnlk.sharepoint.com");
+    // Unter „sch.uk“ liegt erst der Kreis, die Schule eine Ebene tiefer.
+    expect(lookalikeOf("stmarys-login.kent.sch.uk", ["stmarys.kent.sch.uk"])).toBe(
+      "stmarys.kent.sch.uk",
+    );
+  });
+
+  it("does not take two names under such an ending for one owner", () => {
+    expect(
+      lookalikeOf("www.weber-haustechnik.github.io", ["weber-haustechnik.github.io"]),
+    ).toBeUndefined();
+    expect(lookalikeOf("keller-bau.github.io", ["keller-elektro.github.io"])).toBeUndefined();
+    expect(lookalikeOf("weber-haustechnik.github.io", ["github.io"])).toBeUndefined();
+    // OneDrive eines Mandanten („firma-my.sharepoint.com“) gehört zu „firma.sharepoint.com“.
+    expect(lookalikeOf("firma-my.sharepoint.com", ["firma.sharepoint.com"])).toBeUndefined();
+    expect(lookalikeOf("firma.sharepoint.com", ["firma-my.sharepoint.com"])).toBeUndefined();
   });
 
   it("says nothing without a domain or without shielded ones", () => {

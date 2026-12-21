@@ -1,7 +1,7 @@
 /**
  * The company logo in Stalwart (Enterprise): shown in Stalwart's calendar mails instead of
  * Stalwart's logo. Uploaded as a file; the server checks it as Stalwart would
- * (src/lib/company-logo.ts) and puts it into `x:Enterprise`.
+ * (src/lib/company-logo.ts) and puts it into `x:Branding`.
  */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Upload } from "lucide-react";
@@ -48,7 +48,7 @@ export const BrandingLogoCard = ({ logo }: { logo: string | null }) => {
         )}
       </div>
       <div className="flex flex-wrap gap-2">
-        <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-border px-3.5 text-[13px] hover:bg-hover">
+        <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-border px-3.5 text-[14px] hover:bg-hover">
           <Upload size={16} aria-hidden="true" /> {m.company_branding_logo_upload()}
           <input
             type="file"

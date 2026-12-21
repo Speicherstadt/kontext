@@ -116,8 +116,11 @@ export const useLive = (me: string, onMessage?: (message: Message) => void) => {
 
   useEffect(() => {
     if (!me || typeof EventSource === "undefined") return;
+    // let: Zustand der Verbindung über ihre Ereignisse hinweg bis zum Aufräumen; die offene Quelle.
     let source: EventSource | null = null;
+    // let: lebt über die Ereignisse hinweg; der geplante neue Versuch, den das Aufräumen löscht.
     let retry: ReturnType<typeof setTimeout> | undefined;
+    // let: lebt über die Ereignisse hinweg; ob die Verbindung zwischendurch weg war.
     let lost = false;
     const connect = () => {
       source = new EventSource("/api/live", { withCredentials: true });

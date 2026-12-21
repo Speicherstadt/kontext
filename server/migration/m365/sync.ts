@@ -11,12 +11,15 @@
  * Read only: nothing changes at Microsoft.
  */
 
+import { foldInTurn } from "../../in-turn";
+import { addToBatch } from "../batch";
 import { outlookColor } from "../categories";
 import type { TargetFolder } from "../folders";
-import { type Importer, INLINE_LIMIT, type MailToImport } from "../importer";
+import type { Importer, MailToImport } from "../importer";
 import { addCards, addEvents } from "../pim";
 import { folderResolver } from "../resolve";
-import type { FolderState, SyncCounts } from "../syncs";
+import { type FolderState, MOVE_QUOTA_NOTICE, type SyncCounts } from "../syncs";
+import { importOrStop } from "../upload-quota";
 import { GERMAN_TIME, type Graph } from "./graph";
 import {
   contactToCard,
@@ -37,7 +40,6 @@ type GraphMessage = {
   "@removed"?: unknown;
 };
 
-const BATCH = 25;
 const MESSAGE_FIELDS = "internetMessageId,isRead,flag,categories,receivedDateTime";
 const EVENT_FIELDS =
   "iCalUId,subject,body,bodyPreview,start,end,isAllDay,showAs,location,recurrence,type";
@@ -119,38 +121,44 @@ const syncMails = async (run: M365Run, base: string) => {
       state[id]?.deltaLink ?? `${base}/mailFolders/${id}/messages/delta?$select=${MESSAGE_FIELDS}`;
     const { items, deltaLink } = await graph.all<GraphMessage>(start, "odata.maxpagesize=100");
     const mailboxId = await resolve(target);
-    let batch: MailToImport[] = [];
-    let bytes = 0;
-    const flush = async () => {
+    // Erst mit dem Delta-Link gezählt: Hält der Lauf vorher an der Upload-Grenze an, liest der
+    // nächste den Ordner noch einmal und bekäme dieselben Fehlschläge wieder.
+    const failed = { count: 0 };
+    const flush = async (batch: MailToImport[]) => {
       if (!batch.length) return;
-      const outcome = await importer.importMails(accountId, batch);
-      counts.imported += outcome.imported;
-      counts.failed += batch.length - outcome.imported;
-      batch = [];
-      bytes = 0;
+      // An der Upload-Grenze hält es an, bevor der Delta-Link des Ordners gespeichert ist: Der
+      // nächste Lauf fragt diese Mails wieder ab.
+      await importOrStop(importer, accountId, batch, MOVE_QUOTA_NOTICE, (outcome) => {
+        counts.imported += outcome.imported;
+        failed.count += batch.length - outcome.imported - outcome.deferred.length;
+      });
       await save();
     };
-    for (const message of items) {
-      if (message["@removed"]) continue;
-      const messageId = message.internetMessageId?.replace(/^<|>$/g, "") || null;
-      if (messageId && known.has(messageId)) continue;
-      const raw = await graph.mime(run.user, message.id);
-      if (messageId) known.set(messageId, "");
-      if (batch.length >= BATCH || bytes + raw.length > INLINE_LIMIT) await flush();
-      batch.push({
-        raw,
-        mailboxId,
-        keywords: toKeywords(message),
-        categories: (message.categories ?? []).map((name) => ({
-          name,
-          color: colors.get(name.toLowerCase()),
-        })),
-        receivedAt: message.receivedDateTime?.replace(/\.\d+Z$/, "Z") ?? null,
-      });
-      bytes += raw.length;
-      if (raw.length > INLINE_LIMIT) await flush();
-    }
-    await flush();
+    const left = await foldInTurn<GraphMessage, MailToImport[]>(
+      items,
+      [],
+      async (held, message) => {
+        if (message["@removed"]) return held;
+        const messageId = message.internetMessageId?.replace(/^<|>$/g, "") || null;
+        if (messageId && known.has(messageId)) return held;
+        const raw = await graph.mime(run.user, message.id);
+        if (messageId) known.set(messageId, "");
+        const { send, waiting } = addToBatch(held, {
+          raw,
+          mailboxId,
+          keywords: toKeywords(message),
+          categories: (message.categories ?? []).map((name) => ({
+            name,
+            color: colors.get(name.toLowerCase()),
+          })),
+          receivedAt: message.receivedDateTime?.replace(/\.\d+Z$/, "Z") ?? null,
+        });
+        for (const batch of send) await flush(batch);
+        return waiting;
+      },
+    );
+    await flush(left);
+    counts.failed += failed.count;
     if (deltaLink) state[id] = { deltaLink };
     await save();
   }

@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { DEV_PASSWORD } from "../dev/config";
+import { berlinDay } from "./berlin";
 import { deliverReport } from "./delivery-report";
 import { fillDemo } from "./demo-data";
 import {
@@ -25,7 +26,9 @@ import { giveKey } from "./pgp-key";
 import { buildingSitePng } from "./picture";
 import { printed, recordPrints } from "./printed";
 import { deliverRiskyMail, RISKY_EXE } from "./risky-mail";
-import { desktopContext, mailShown, phoneContext, shot, today } from "./screenshot-tools";
+import { desktopContext, mailShown, phoneContext, shot } from "./screenshot-tools";
+import { seedDay } from "./seed-day";
+import { openMailbox } from "./sidebar";
 import { en, enMatch } from "./ui-text";
 
 /**
@@ -48,7 +51,7 @@ test.describe("Screenshots @screenshots", () => {
     await expect(page.getByLabel(en("mail_subject"), { exact: true })).toHaveValue(/Re:/);
     await shot(page, "compose");
 
-    await page.getByRole("link", { name: "info@" }).click();
+    await openMailbox(page, "info");
     await page
       .getByRole("list", { name: en("mail_inbox") })
       .getByText("Anfrage Wärmepumpe Neubau")
@@ -56,9 +59,10 @@ test.describe("Screenshots @screenshots", () => {
     await mailShown(page);
     await shot(page, "shared-mailbox");
 
-    await page.goto("/calendar");
+    const seeded = await seedDay();
+    await page.goto(`/calendar?date=${seeded}`);
     await expect(
-      page.locator(`[data-day="${today()}"]`).getByText("Baubesprechung Hoffmann"),
+      page.locator(`[data-day="${seeded}"]`).getByText("Baubesprechung Hoffmann"),
     ).toBeVisible();
     await shot(page, "calendar");
 
@@ -78,9 +82,10 @@ test.describe("Screenshots @screenshots", () => {
       .click();
     await mailShown(page);
     await shot(page, "mail-dark");
-    await page.goto("/calendar");
+    const seeded = await seedDay();
+    await page.goto(`/calendar?date=${seeded}`);
     await expect(
-      page.locator(`[data-day="${today()}"]`).getByText("Baubesprechung Hoffmann"),
+      page.locator(`[data-day="${seeded}"]`).getByText("Baubesprechung Hoffmann"),
     ).toBeVisible();
     await shot(page, "calendar-dark");
     await context.close();
@@ -443,7 +448,7 @@ test.describe("Screenshots @screenshots", () => {
   test("Ähnliche Domain", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await login(page);
-    await page.getByRole("link", { name: "rechnung@" }).click();
+    await openMailbox(page, "rechnung");
     await page
       .getByRole("list", { name: en("mail_inbox") })
       .getByText("Neue Bankverbindung ab Dezember")
@@ -451,6 +456,18 @@ test.describe("Screenshots @screenshots", () => {
     await mailShown(page);
     await expect(page.getByRole("alert")).toBeVisible();
     await shot(page, "lookalike-domain");
+  });
+
+  test("Kollegenname von fremder Adresse", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await login(page, "anna");
+    await page
+      .getByRole("list", { name: en("mail_inbox") })
+      .getByText("Eilt: Überweisung heute noch")
+      .click();
+    await mailShown(page);
+    await expect(page.getByRole("alert")).toBeVisible();
+    await shot(page, "colleague-name");
   });
 
   // Switched on for this page only (externalHintOn): the setting at the server stays as it is.
@@ -470,6 +487,30 @@ test.describe("Screenshots @screenshots", () => {
     await page.getByRole("button", { name: en("mail_send"), exact: true }).click();
     await expect(page.getByRole("dialog", { name: en("mail_external_ask") })).toBeVisible();
     await shot(page, "external-hint");
+  });
+
+  // Switched on for this page only, like above: while writing, before anything is sent.
+  test("Empfänger Extern", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await externalHintOn(page, { partners: ["braun-steuer.test"] });
+    await login(page);
+    await page
+      .getByRole("link", { name: en("mail_compose") })
+      .first()
+      .click();
+    const to = page.getByRole("combobox", { name: en("mail_to") });
+    for (const [typed, picked] of [
+      ["Anna", /Anna Weber/],
+      ["Keller", /Petra Keller/],
+    ] as const) {
+      await to.fill(typed);
+      await page.getByRole("option", { name: picked }).first().click();
+    }
+    await to.fill("Ma");
+    await expect(page.getByRole("listbox")).toBeVisible();
+    await shot(page, "external-recipients");
+    // No draft left behind.
+    await page.getByRole("button", { name: en("mail_discard") }).click();
   });
 
   test("Täuschender Link", async ({ page }) => {
@@ -583,7 +624,7 @@ test.describe("Screenshots @screenshots", () => {
 
   test("Geburtstage im Kalender", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    const month = today().slice(0, 7);
+    const month = berlinDay().slice(0, 7);
     const people: [string, string, string, number?][] = [
       ["Helga", "Brandt", "04", 61],
       ["Jens", "Krüger", "12"],
@@ -597,7 +638,7 @@ test.describe("Screenshots @screenshots", () => {
     );
     try {
       await login(page);
-      await page.goto(`/calendar?view=month&date=${today()}`);
+      await page.goto(`/calendar?view=month&date=${berlinDay()}`);
       await expect(page.getByRole("link", { name: "Helga Brandt (61)" })).toBeVisible();
       await expect(
         page.getByRole("checkbox", {
@@ -662,7 +703,7 @@ test.describe("Screenshots @screenshots", () => {
   test("Erinnerung am Termin", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await login(page);
-    await page.goto(`/calendar?event=new&start=${today()}T14:00`);
+    await page.goto(`/calendar?event=new&start=${berlinDay()}T14:00`);
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel(en("calendar_event_title")).fill("Wartung Heizung Becker");
     await dialog.getByLabel(en("calendar_event_location")).fill("Lindenweg 12, Bühl");
@@ -675,8 +716,9 @@ test.describe("Screenshots @screenshots", () => {
   test("Termin duplizieren", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await login(page);
-    await page.goto(`/calendar?date=${today()}`);
-    await page.locator(`[data-day="${today()}"]`).getByText("Baubesprechung Hoffmann").click();
+    const seeded = await seedDay();
+    await page.goto(`/calendar?date=${seeded}`);
+    await page.locator(`[data-day="${seeded}"]`).getByText("Baubesprechung Hoffmann").click();
     const dialog = page.getByRole("dialog");
     await dialog.getByRole("button", { name: en("calendar_duplicate") }).click();
     await expect(dialog.getByLabel(en("calendar_event_title"))).toHaveValue(
@@ -711,10 +753,7 @@ test.describe("Screenshots @screenshots", () => {
 
   test("Termine aus Datei", async ({ page }) => {
     // A supplier's dates as a file, a few weeks ahead; one is already in Jonas' calendar.
-    const day = (offset: number) =>
-      new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" })
-        .format(new Date(Date.now() + offset * 86_400_000))
-        .replaceAll("-", "");
+    const day = (offset: number) => berlinDay(offset).replaceAll("-", "");
     const client = jmapAs("jonas");
     const { list } = await client.call<{ list: { uid: string; title: string }[] }>(
       "CalendarEvent/get",
@@ -779,7 +818,7 @@ test.describe("Screenshots @screenshots", () => {
   test("Serie ab einem Termin ändern", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await login(page);
-    await page.goto(`/calendar?date=${today()}&view=agenda`);
+    await page.goto(`/calendar?date=${berlinDay()}&view=agenda`);
     await page
       .getByRole("list", { name: en("calendar_agenda"), exact: true })
       .getByText("Teambesprechung")
@@ -796,9 +835,10 @@ test.describe("Screenshots @screenshots", () => {
   test("Kalender gedruckt", async ({ page, browser }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await login(page);
-    await page.goto(`/calendar?view=week&date=${today()}`);
+    const seeded = await seedDay();
+    await page.goto(`/calendar?view=week&date=${seeded}`);
     await expect(
-      page.locator(`[data-day="${today()}"]`).getByText("Baubesprechung Hoffmann"),
+      page.locator(`[data-day="${seeded}"]`).getByText("Baubesprechung Hoffmann"),
     ).toBeVisible();
     await recordPrints(page);
     await page.getByRole("button", { name: en("calendar_print") }).click();
@@ -822,7 +862,7 @@ test.describe("Screenshots @screenshots", () => {
     await page.getByText("Angebot Wartungsvertrag 2027").click();
     await mailShown(page);
     await shot(page, "phone-read");
-    await page.goto("/calendar");
+    await page.goto(`/calendar?date=${await seedDay()}`);
     await expect(page.getByText("Baubesprechung Hoffmann")).toBeVisible();
     await shot(page, "phone-calendar");
     await context.close();
@@ -858,7 +898,7 @@ test.describe("Screenshots @screenshots", () => {
     const page = await context.newPage();
     await login(page);
 
-    await page.goto(`/calendar?date=${today()}&event=new&start=${today()}T14:00`);
+    await page.goto(`/calendar?date=${berlinDay()}&event=new&start=${berlinDay()}T14:00`);
     const meeting = page.getByRole("dialog");
     await meeting.getByLabel(en("calendar_event_title")).fill("Abnahme Badsanierung Hoffmann");
     await addAttendees(meeting, "anna@weber-haustechnik.test, sandra@weber-haustechnik.test");
@@ -958,8 +998,11 @@ test.describe("Screenshots @screenshots", () => {
     } finally {
       // The test authority stays in SMIME_ROOTS only, not in the company's list.
       if (await remove.count()) {
-        page.once("dialog", (dialog) => void dialog.accept());
         await remove.click();
+        await page
+          .getByRole("alertdialog")
+          .getByRole("button", { name: en("common_remove"), exact: true })
+          .click();
         await expect(remove).toHaveCount(0);
       }
     }

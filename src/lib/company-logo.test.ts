@@ -29,13 +29,20 @@ describe("checkLogo", () => {
     });
   });
 
-  it("refuses what Stalwart would not show", () => {
+  it("refuses what Stalwart 1.2.4 would not take (validate_inline_image in brand/image.rs)", () => {
     expect(checkLogo("https://firma.test/logo.png")).toEqual({ ok: false, problem: "format" });
     expect(checkLogo("data:image/png;base64,***")).toEqual({ ok: false, problem: "format" });
     expect(checkLogo(`data:application/pdf;base64,${base64(text("%PDF-1.7"))}`)).toEqual({
       ok: false,
       problem: "type",
     });
+    // Stalwart still recognises GIF and ICO, but no longer takes them as a logo.
+    for (const other of [text("GIF89a"), new Uint8Array([0, 0, 1, 0, 1, 0])])
+      expect(checkLogo(`data:image/png;base64,${base64(other)}`)).toEqual({
+        ok: false,
+        problem: "type",
+      });
+    expect(LOGO_MAX_BYTES).toBe(256 * 1024);
     const big = new Uint8Array(LOGO_MAX_BYTES + 1);
     big.set(PNG);
     expect(checkLogo(`data:image/png;base64,${base64(big)}`)).toEqual({

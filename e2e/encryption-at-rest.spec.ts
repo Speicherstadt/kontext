@@ -1,10 +1,13 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { CAPABILITIES } from "../src/jmap/client";
 import { getEncryptionAtRest, setEncryptionAtRest } from "../src/jmap/encryption-at-rest";
 import { address, jmapAs, login, rawInboxMail, unique } from "./helpers";
-import { giveKey, PASSPHRASE } from "./pgp-key";
-
-const SWITCH = "Mails auf dem Server verschlüsselt ablegen";
+import {
+  giveKey,
+  PASSPHRASE,
+  AT_REST_SWITCH as SWITCH,
+  switchOnAtRest as switchOn,
+} from "./pgp-key";
 
 /** The ids of Sandra's public keys at Stalwart. */
 const registeredKeyIds = async () =>
@@ -15,17 +18,6 @@ const registeredKeyIds = async () =>
       [CAPABILITIES.core, CAPABILITIES.stalwart],
     )
   ).list.map(({ id }) => id);
-
-const switchOn = async (page: Page) => {
-  await page.goto("/settings?section=encryption");
-  const on = page.getByRole("switch", { name: SWITCH });
-  await on.click();
-  await expect(on).toHaveAttribute("aria-checked", "true");
-  await expect(
-    page.getByRole("status").filter({ hasText: "verschlüsselt abgelegt" }),
-  ).toBeVisible();
-  return on;
-};
 
 test.describe("Verschlüsselung: Mails auf dem Server verschlüsselt", () => {
   // Off again, whatever happened: other tests read Sandra's mails.
@@ -91,8 +83,11 @@ test.describe("Verschlüsselung: Mails auf dem Server verschlüsselt", () => {
     await switchOn(page);
     const before = await getEncryptionAtRest(jmapAs("sandra"));
     expect(before["@type"]).toBe("Enabled");
-    page.once("dialog", (dialog) => void dialog.accept());
     await page.getByRole("button", { name: "Schlüssel löschen" }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Schlüssel löschen", exact: true })
+      .click();
     await expect(page.getByRole("button", { name: "Schlüssel anlegen" })).toBeVisible();
     // Stalwart no longer encrypts for the key that is gone, and keeps no copy of it.
     expect(await getEncryptionAtRest(jmapAs("sandra"))).toEqual({ "@type": "Disabled" });

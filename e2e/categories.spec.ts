@@ -10,6 +10,7 @@ import {
   unique,
 } from "./helpers";
 import { deliverMail } from "./protocols";
+import { openMailbox } from "./sidebar";
 
 /** The keywords of a mail with this subject, in a user's own or shared mailbox. */
 const keywordsOf = async (user: string, mailbox: string, subject: string) => {
@@ -28,7 +29,7 @@ const keywordsOf = async (user: string, mailbox: string, subject: string) => {
 };
 
 const openInInfo = async (page: Page, subject: string) => {
-  await page.getByRole("link", { name: "info@" }).click();
+  await openMailbox(page, "info");
   await page.getByRole("list", { name: "Posteingang" }).getByText(subject).click();
   await expect(page.getByRole("heading", { name: subject })).toBeVisible();
 };
@@ -57,7 +58,7 @@ test.describe("Kategorien", () => {
     // Anna, also in info@, sees who is on it and finds it through the sidebar.
     const anna = await (await browser.newContext()).newPage();
     await login(anna, "anna");
-    await anna.getByRole("link", { name: "info@" }).click();
+    await openMailbox(anna, "info");
     await expect(
       anna
         .getByRole("list", { name: "Posteingang" })

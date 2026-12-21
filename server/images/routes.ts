@@ -33,7 +33,9 @@ export const createImageSenderRoutes = ({
   app.get("/", async (c) => c.json({ senders: await list(c.get("me")) }));
 
   app.put("/", async (c) => {
-    const parsed = senderSchema.safeParse((await c.req.json().catch(() => null))?.address);
+    const parsed = senderSchema.safeParse(
+      (await c.req.json<{ address?: unknown }>().catch(() => null))?.address,
+    );
     if (!parsed.success) return c.json({ error: "Keine gültige Adresse." }, 400);
     await db
       .insert(schema.imageSenders)
@@ -43,7 +45,9 @@ export const createImageSenderRoutes = ({
   });
 
   app.post("/remove", async (c) => {
-    const parsed = senderSchema.safeParse((await c.req.json().catch(() => null))?.address);
+    const parsed = senderSchema.safeParse(
+      (await c.req.json<{ address?: unknown }>().catch(() => null))?.address,
+    );
     if (!parsed.success) return c.json({ error: "Keine gültige Adresse." }, 400);
     await db
       .delete(schema.imageSenders)

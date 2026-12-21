@@ -21,7 +21,7 @@ import { newestActivity, retentionText } from "@/lib/chat-threads";
 import { cn } from "@/lib/cn";
 import { m } from "@/paraglide/messages";
 import { useUnlockedKey } from "../pgp/queries";
-import { editInput, useChatActions } from "./actions";
+import { editInput, useChatActions, useDeleteMessage } from "./actions";
 import { ChannelMenu } from "./channel-menu";
 import { ChangedKeys, ConfidentialUnlock, useSeal } from "./confidential";
 import { useKeepScrollPlace, useMarkRead, useShowMessage } from "./conversation-hooks";
@@ -94,6 +94,7 @@ export const Conversation = ({
     loadingOlder,
   } = useMessages(channel.id);
   const actions = useChatActions(me);
+  const deleteMessage = useDeleteMessage(actions.remove);
   const shareWith = useShareWith();
   const react = useReact(me);
   const typing = useTyping(channel.id);
@@ -291,11 +292,7 @@ export const Conversation = ({
                   onEdit={(message, text, mentions) =>
                     actions.edit.mutate(editInput(message, text, mentions))
                   }
-                  onDelete={(message) => {
-                    if (window.confirm(m.chat_delete_message_confirm())) {
-                      actions.remove.mutate(message.id);
-                    }
-                  }}
+                  onDelete={deleteMessage}
                 />
               );
             })}

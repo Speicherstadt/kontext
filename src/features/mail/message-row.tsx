@@ -52,6 +52,8 @@ type Props = {
   shared?: boolean;
   /** The own address it went to, if not the main one (lib/own-addresses.ts `addressBadge`). */
   addressedTo?: string | null;
+  /** The first mail from a sender from outside (mail-core/first-contact.ts). */
+  firstContact?: boolean;
   /** Grouped as conversations: the conversation this line stands for. */
   group?: Group;
   /** The photo of a person (features/photos `usePhotoOf`), found once for the whole list. */
@@ -141,6 +143,7 @@ export const MessageRow = ({
   answer,
   shared = false,
   addressedTo,
+  firstContact,
   group,
   photoOf,
   onSwipe,
@@ -194,6 +197,7 @@ export const MessageRow = ({
               email: email.id,
               account: account?.id,
               compose: isDraft ? "draft" : undefined,
+              source: undefined,
             })}
             aria-current={active ? "true" : undefined}
             draggable={drag && !phone ? true : undefined}
@@ -215,6 +219,7 @@ export const MessageRow = ({
                 answer={answer}
                 shared={shared}
                 addressedTo={addressedTo}
+                firstContact={firstContact}
                 hasTask={hasTask}
                 categories={categories}
                 openedPreview={openedPreview}

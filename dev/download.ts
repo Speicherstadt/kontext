@@ -17,6 +17,8 @@ export const describeTransfer = (received: number, total: number, elapsedMs: num
 /** Redraws one line in a terminal; elsewhere (CI logs) prints only the final line. */
 const progressLine = (label: string) => {
   const interactive = process.stdout.isTTY === true;
+  // let: lebt über alle Aufrufe von update(); die Zeile wird höchstens alle 200 ms neu
+  // gezeichnet.
   let lastDraw = 0;
   return {
     update: (detail: string) => {
@@ -42,6 +44,8 @@ export const download = async (url: string, path: string, label: string): Promis
     describeTransfer(received, total, performance.now() - started);
 
   const writer = Bun.file(path).writer();
+  // let: Zähler über den fremden Strom; for await läuft in konstantem Speicher, eine Kette von
+  // Aufrufen je Stück würde bei großen Downloads (Stalwart, LiveKit) Speicher kosten.
   let received = 0;
   for await (const chunk of response.body) {
     writer.write(chunk);

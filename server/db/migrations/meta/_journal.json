@@ -323,6 +323,34 @@
       "when": 1796379560724,
       "tag": "0045_mean_scream",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "6",
+      "when": 1796767486274,
+      "tag": "0046_trusted_domains",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "6",
+      "when": 1797231291590,
+      "tag": "0047_external_all_folders",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "6",
+      "when": 1797703583584,
+      "tag": "0048_snooze_no_reply",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "6",
+      "when": 1797704768466,
+      "tag": "0049_pgp_own_passkeys",
+      "breakpoints": true
     }
   ]
 }

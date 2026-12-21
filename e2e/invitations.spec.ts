@@ -1,4 +1,6 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
+import { teamsInvitationHtml, teamsJoinLink } from "../dev/seed-teams";
+import { berlinDay } from "./berlin";
 import {
   addAttendees,
   address,
@@ -6,16 +8,14 @@ import {
   login,
   mailboxWithRole,
   mailsWithSubject,
+  personalAccountId,
   unique,
 } from "./helpers";
 
-/** Invitations go out only for events to come. */
-const tomorrow = () =>
-  new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(
-    new Date(Date.now() + 86_400_000),
-  );
+// Einladungen gehen nur für kommende Termine raus; die Tests planen für morgen, `berlinDay(1)`.
 
 const CUSTOMER = "markus.hoffmann@hoffmann-bau.test";
+const CALENDARS = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:calendars"];
 
 type Part = { partId?: string; type: string; subParts?: Part[] };
 type Sent = { subject: string; to: string; html: string; calendar: string };
@@ -95,7 +95,7 @@ const createWithAttendees = async (
   attendees: string,
   calendarOf?: string,
 ) => {
-  await page.goto(`/calendar?date=${tomorrow()}&event=new&start=${tomorrow()}T14:00`);
+  await page.goto(`/calendar?date=${berlinDay(1)}&event=new&start=${berlinDay(1)}T14:00`);
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Titel").fill(title);
   if (calendarOf) {
@@ -154,8 +154,8 @@ test.describe("Einladungen", () => {
     await expect(body.getByText("Jonas Weber lädt dich ein")).toBeVisible();
     await expect(body.getByRole("link", { name: "Ja", exact: true })).toBeVisible();
     await expect(body.getByRole("link", { name: "Vielleicht" })).toBeVisible();
-    await anna.goto(`/calendar?date=${tomorrow()}`);
-    await expect(anna.locator(`[data-day="${tomorrow()}"]`).getByText(title)).toBeVisible();
+    await anna.goto(`/calendar?date=${berlinDay(1)}`);
+    await expect(anna.locator(`[data-day="${berlinDay(1)}"]`).getByText(title)).toBeVisible();
 
     // The customer clicks "Ja": no account, the answer goes into Jonas's event.
     const customer = await outsider(browser);
@@ -166,8 +166,11 @@ test.describe("Einladungen", () => {
     await expect
       .poll(
         async () => {
-          await page.goto(`/calendar?date=${tomorrow()}`);
-          await page.locator(`[data-day="${tomorrow()}"]`).getByText(title).click();
+          await page.goto(`/calendar?date=${berlinDay(1)}`);
+          await page
+            .locator(`[data-day="${berlinDay(1)}"]`)
+            .getByText(title)
+            .click();
           const text = (await page.getByRole("list", { name: "Teilnehmer" }).textContent()) ?? "";
           await page.keyboard.press("Escape");
           return text;
@@ -177,7 +180,10 @@ test.describe("Einladungen", () => {
       .toMatch(new RegExp(`${CUSTOMER.replace(/\./g, "\\.")}\\s*zugesagt`));
 
     // Jonas calls it off: a CANCEL to both.
-    await page.locator(`[data-day="${tomorrow()}"]`).getByText(title).click();
+    await page
+      .locator(`[data-day="${berlinDay(1)}"]`)
+      .getByText(title)
+      .click();
     await page
       .getByRole("dialog")
       .getByRole("button", { name: "Termin löschen", exact: true })
@@ -204,7 +210,10 @@ test.describe("Einladungen", () => {
     const first = await sentTo(`Einladung: ${title}`, CUSTOMER);
     expect(first.calendar).toContain("SEQUENCE:0");
 
-    await page.locator(`[data-day="${tomorrow()}"]`).getByText(title).click();
+    await page
+      .locator(`[data-day="${berlinDay(1)}"]`)
+      .getByText(title)
+      .click();
     const dialog = page.getByRole("dialog");
     await dialog.getByRole("button", { name: "Bearbeiten" }).click();
     await dialog.getByLabel("Ort").fill("Baustelle Weingarten");
@@ -237,10 +246,7 @@ const answerInInfo = async (title: string) => {
   )![0];
   const { list } = await client.call<{
     list: { title?: string; participants?: Record<string, Record<string, unknown>> }[];
-  }>("CalendarEvent/get", { accountId, properties: ["title", "participants"] }, [
-    "urn:ietf:params:jmap:core",
-    "urn:ietf:params:jmap:calendars",
-  ]);
+  }>("CalendarEvent/get", { accountId, properties: ["title", "participants"] }, CALENDARS);
   const event = list.find((candidate) => candidate.title === title);
   return Object.values(event?.participants ?? {}).find(
     (participant) => participant.calendarAddress === `mailto:${CUSTOMER}`,
@@ -294,4 +300,57 @@ test.describe("Einladungen am Handy @phone", () => {
   test("aus dem Kalender von info@ lädt info@ ein", async ({ page, browser }) => {
     await invitesAsInfo(page, browser, true);
   });
+
+  // Notizen in HTML (eine Teams-Einladung aus Outlook) zeigt die Seite wie die Termindetails (#575).
+  test("Notizen in HTML auf der Seite der Einladung", async ({ page, browser }) => {
+    test.setTimeout(90_000);
+    const title = unique("Abstimmung Lüftung");
+    await login(page);
+    await createWithAttendees(page, title, CUSTOMER);
+    const mail = await sentTo(`Einladung: ${title}`, CUSTOMER);
+    // Dazu ein Link, der eine Teams-Adresse zeigt, aber woanders hinführt.
+    await setNotesInHtml(
+      title,
+      `${teamsInvitationHtml}<p><a href="https://login.evil.example/teams">${teamsJoinLink}</a></p>`,
+    );
+
+    const customer = await outsider(browser, true);
+    await customer.goto(answerLink(mail, "accepted"));
+    await expect(customer.getByRole("status")).toHaveText("Du hast zugesagt.");
+    const notes = customer.frameLocator("iframe[title='Notizen']");
+    await expect(notes.getByRole("link", { name: "Besprechung jetzt beitreten" })).toHaveAttribute(
+      "href",
+      teamsJoinLink,
+    );
+    await expect(customer.locator("main")).not.toContainText("<div");
+    // Der Link steht am Ende der langen Einladung, die eingeklappt ist (#583).
+    await customer.getByRole("button", { name: "Mehr anzeigen" }).click();
+    // Die Seite ohne Anmeldung fragt vor dem Öffnen wie die Mail.
+    await notes.getByRole("link", { name: teamsJoinLink }).click();
+    const ask = customer.getByRole("dialog", { name: "Link öffnen?" });
+    await expect(ask).toContainText("login.evil.example");
+    await ask.getByRole("button", { name: "Abbrechen" }).click();
+    await expect(ask).toBeHidden();
+  });
 });
+
+/** Puts notes in HTML into Jonas's event, as Outlook would write them. */
+const setNotesInHtml = async (title: string, html: string) => {
+  const client = jmapAs("jonas");
+  const accountId = await personalAccountId("jonas");
+  const { list } = await client.call<{ list: { id: string; title?: string }[] }>(
+    "CalendarEvent/get",
+    { accountId, properties: ["title"] },
+    CALENDARS,
+  );
+  const id = list.find((event) => event.title === title)!.id;
+  await client.call(
+    "CalendarEvent/set",
+    {
+      accountId,
+      sendSchedulingMessages: false,
+      update: { [id]: { description: html, descriptionContentType: "text/html" } },
+    },
+    CALENDARS,
+  );
+};

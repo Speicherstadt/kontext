@@ -80,4 +80,12 @@ describe("contactFormFor", () => {
       surname: "GmbH",
     });
   });
+
+  it("takes the name without bidi controls, as the app shows it", () => {
+    const form = contactFormFor({
+      name: "\u202Erebew sanoj\u202C",
+      email: "jw.chef@freemail.example",
+    });
+    expect([form.given, form.surname]).toEqual(["rebew", "sanoj"]);
+  });
 });

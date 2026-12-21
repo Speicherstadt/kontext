@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { berlinDay } from "./berlin";
 import { addAttendees, address, externalHintOn, inboxSubjects, login, unique } from "./helpers";
 import { copySeedMail } from "./own-mails";
 
@@ -34,7 +35,41 @@ const hintAt = (page: Page) => ({
     }, hint),
 });
 
+/**
+ * While writing, before anything is sent: Petra (a contact outside) is marked as a suggestion and
+ * as a chip, a colleague and the partner office are not.
+ */
+const marksWhileWriting = async (page: Page) => {
+  await externalHintOn(page, { partners: ["braun-steuer.test"] });
+  await login(page);
+  await page.goto("/compose");
+  const to = page.getByRole("combobox", { name: "An" });
+  await to.fill("Keller");
+  const petra = page.getByRole("option", { name: /Petra Keller/ }).first();
+  await expect(petra).toContainText("Extern");
+  await petra.click();
+  for (const inside of [address("max"), "info@braun-steuer.test"]) {
+    await to.fill(inside);
+    await to.press("Enter");
+  }
+  await expect(page.getByRole("button", { name: `${PETRA} (extern) entfernen` })).toBeVisible();
+  await expect(page.getByTitle("Außerhalb der Firma", { exact: true })).toHaveCount(1);
+  for (const inside of [address("max"), "info@braun-steuer.test"]) {
+    await expect(
+      page.getByRole("button", { name: `${inside} entfernen`, exact: true }),
+    ).toBeVisible();
+  }
+};
+
 test.describe("Hinweis „Extern“", () => {
+  test("markiert externe Empfänger schon beim Schreiben", async ({ page }) => {
+    await marksWhileWriting(page);
+  });
+
+  test("markiert externe Empfänger beim Schreiben am Handy @phone", async ({ page }) => {
+    await marksWhileWriting(page);
+  });
+
   test("kennzeichnet Mails von außen, Partner nicht, und fragt vor dem Senden nach außen", async ({
     page,
   }) => {
@@ -53,7 +88,7 @@ test.describe("Hinweis „Extern“", () => {
       await expect(partner).not.toContainText("Extern");
 
       await line(offer.subject).click();
-      await expect(page.locator("article header")).toContainText("Extern");
+      await expect(page.locator("main li[aria-current='true'] header")).toContainText("Extern");
 
       // "Anhang vergessen?" first, then the question about outside, one after the other.
       await write(page, [address("max"), PETRA], unique("Termin"), "Anbei der Plan.");
@@ -87,11 +122,12 @@ test.describe("Hinweis „Extern“", () => {
     await expect(page.getByRole("status")).toHaveText("Mail gesendet");
     await expect.poll(() => inboxSubjects("max")).toContain(subject);
 
-    const day = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+    const day = berlinDay(1);
     await page.goto(`/calendar?date=${day}&event=new&start=${day}T10:00`);
     const editor = page.getByRole("dialog", { name: "Neuer Termin" });
     await editor.getByLabel("Titel").fill(unique("Baubesprechung"));
     await addAttendees(editor, PETRA);
+    await expect(editor.getByRole("button", { name: `${PETRA} (extern) entfernen` })).toBeVisible();
     await editor.getByRole("button", { name: "Speichern" }).click();
     const invite = page.getByRole("dialog", { name: "An externe Empfänger senden?" });
     await expect(invite).toContainText("Die Einladung geht auch an Teilnehmer außerhalb");

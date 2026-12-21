@@ -105,7 +105,7 @@ export const OtherContacts = () => {
         <h2 className="m-0 text-[22px] font-semibold">{m.contacts_other()}</h2>
         <p className="m-0 text-[14px] text-muted">{m.contacts_other_info()}</p>
       </header>
-      <label className="flex h-9 items-center gap-2 rounded-lg border border-border bg-bg px-3 text-muted">
+      <label className="flex h-9 items-center gap-2 rounded-lg border border-border bg-bg px-3 text-muted focus-ring-within">
         <Search size={16} />
         <input
           type="search"

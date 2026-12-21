@@ -1,5 +1,6 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { addMail, login, unique } from "./helpers";
+import { openMailbox } from "./sidebar";
 
 /** A real (tiny) PNG, so the browser can show it. */
 const PNG = Buffer.from(
@@ -82,7 +83,7 @@ test.describe("Chat: Fotos, Dateien und Karten", () => {
     const subject = unique("Anfrage Fliesen Bad");
     await addMail("jonas", "info", subject);
     await login(page);
-    await page.getByRole("link", { name: "info@" }).click();
+    await openMailbox(page, "info");
     await page.getByRole("list", { name: "Posteingang" }).getByText(subject).click();
     await page.getByRole("button", { name: "Weitere Aktionen" }).click();
     await page.getByRole("menuitem", { name: "Besprechen" }).click();
@@ -147,7 +148,7 @@ test.describe("Chat: Fotos, Dateien und Karten", () => {
     await openChannel(max, slug);
     const messages = max.getByRole("list", { name: "Nachrichten" });
     await expect(messages).toContainText(subject);
-    await expect(messages).toContainText("Liegt bei Jonas Weber – nur dort zu öffnen");
+    await expect(messages).toContainText("Kein Zugriff · liegt bei Jonas Weber");
     await expect(messages.getByRole("link", { name: new RegExp(subject) })).toHaveCount(0);
   });
 

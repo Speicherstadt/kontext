@@ -105,6 +105,34 @@ describe("/api/snoozes", () => {
     expect(response.status).toBe(400);
   });
 
+  it("keeps a reminder for a sent mail, and wants it as yes or no", async () => {
+    const { rows, store } = memoryStore();
+    const app = createSnoozeRoutes({ store, infoOf: async () => jonas, now: () => NOW });
+    const put = (body: unknown) =>
+      app.request("/", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    const until = "2026-10-31T07:00:00.000Z";
+    expect((await put({ accountId: "jonas", emailIds: ["m1"], until, noReply: "ja" })).status).toBe(
+      400,
+    );
+    expect((await put({ accountId: "jonas", emailIds: ["m1"], until, noReply: true })).status).toBe(
+      200,
+    );
+    expect(rows).toEqual([
+      {
+        accountId: "jonas",
+        emailId: "m1",
+        until,
+        by: "jonas",
+        noReply: true,
+        userId: "user-s-jonas",
+      },
+    ]);
+  });
+
   it("asks who it is", async () => {
     const app = createSnoozeRoutes({ store: memoryStore().store, infoOf: async () => null });
     expect((await app.request("/?accountId=jonas")).status).toBe(401);

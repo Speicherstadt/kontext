@@ -26,3 +26,17 @@ export const giveKey = async (page: Page, user: string) => {
   expect(response.ok()).toBe(true);
   return publicKey;
 };
+
+export const AT_REST_SWITCH = "Mails auf dem Server verschlüsselt ablegen";
+
+/** Turns on encryption at rest in the settings (needs the key from `giveKey`). */
+export const switchOnAtRest = async (page: Page) => {
+  await page.goto("/settings?section=encryption");
+  const on = page.getByRole("switch", { name: AT_REST_SWITCH });
+  await on.click();
+  await expect(on).toHaveAttribute("aria-checked", "true");
+  await expect(
+    page.getByRole("status").filter({ hasText: "verschlüsselt abgelegt" }),
+  ).toBeVisible();
+  return on;
+};

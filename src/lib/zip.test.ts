@@ -88,6 +88,13 @@ describe("uniqueNames", () => {
     ]);
   });
 
+  it("takes the next number when shortening makes the numbered name one already taken", () => {
+    // 255 Bytes: gekürzt endet der Name selbst auf " (2).txt", wie der mit der Nummer 2.
+    const stem = "x".repeat(247);
+    const long = `${stem} (2)${"y".repeat(10)}.txt`;
+    expect(uniqueNames([long, long])).toEqual([`${stem} (2).txt`, `${stem} (3).txt`]);
+  });
+
   it("keeps a sender's long name within the 255 bytes a file system allows, with its extension", () => {
     // ext4, APFS and NTFS refuse longer names: unzip stops with "File name too long".
     const long = `${"Ä".repeat(200)}😀.pdf`;

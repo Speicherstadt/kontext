@@ -10,6 +10,7 @@ import { useCompanyChange } from "@/company-core/queries";
 import { SettingsCard } from "@/components/settings-card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Field } from "@/components/ui/field";
 import { Input, Label } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
@@ -37,16 +38,14 @@ const Problem = ({ text }: { text: string | null }) =>
     </p>
   ) : null;
 
-const Field = ({
+const TextField = ({
   label,
   hint,
   ...props
 }: { label: string; hint?: string } & ComponentProps<typeof Input>) => (
-  <Label>
-    {label}
+  <Field label={label} hint={hint}>
     <Input autoComplete="off" {...props} />
-    {hint ? <span className="text-[12px] text-muted">{hint}</span> : null}
-  </Label>
+  </Field>
 );
 
 type TextKey = Exclude<keyof SsoSettings, "tokenCheck">;
@@ -120,7 +119,7 @@ const ProviderCard = ({ view }: { view: SsoView }) => {
       <CopyValue label={m.company_sso_redirect()} value={view.redirectUri} testId="sso-redirect" />
       <form onSubmit={submit} className="flex flex-col gap-4">
         {FIELDS.map((field) => (
-          <Field
+          <TextField
             key={field.key}
             label={field.label()}
             hint={field.hint?.()}

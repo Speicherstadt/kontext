@@ -21,6 +21,8 @@ export const useSharedFile = (url: string | undefined, name: string, type: strin
   useEffect(() => {
     setFile(null);
     if (!url || !sharesFiles()) return;
+    // let: lebt über den Effekt hinaus bis zum Aufräumen; eine Datei für eine alte Adresse wird
+    // nicht mehr gesetzt.
     let current = true;
     fetch(url)
       .then((response) => (response.ok ? response.blob() : null))

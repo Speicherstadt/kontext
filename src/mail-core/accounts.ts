@@ -15,8 +15,8 @@ import { usePrincipals } from "@/directory/queries";
 import { CAPABILITIES, isJmapError } from "@/jmap/client";
 import { type EmailPage, listIdentities, listMailboxes } from "@/jmap/mail";
 import type { Account, EmailSummary, Mailbox } from "@/jmap/types";
+import { type AccountFolder, foldersWithRole } from "@/lib/inboxes";
 import type { MailAccount } from "@/lib/mail-accounts";
-import { findRole } from "@/lib/mailboxes";
 
 export const mailboxesKey = (accountId: string) => [accountId, "mailboxes"] as const;
 
@@ -24,9 +24,10 @@ export const mailboxesKey = (accountId: string) => [accountId, "mailboxes"] as c
  * Mail accounts the user can open: the own one first, then shared mailboxes like info@, then
  * mailboxes of former colleagues handed over by the Firmenverwaltung. A colleague who shares only
  * an address book or calendar also shows up as an account in the session; such an account counts
- * only if it is a group or shows folders.
+ * only if it is a group or shows folders. `ready` once the session is there and every such account
+ * has answered with its folders: until then, an account missing from the list may still come.
  */
-export const useMailAccounts = (): MailAccount[] => {
+export const useMailAccountState = (): { accounts: MailAccount[]; ready: boolean } => {
   const client = useClient();
   const { data: session } = useSession();
   const { data: principals = [] } = usePrincipals();
@@ -48,11 +49,14 @@ export const useMailAccounts = (): MailAccount[] => {
   const kind = (a: Account): MailAccount["kind"] =>
     a.isPersonal ? "own" : groups.has(a.id) ? "shared" : "handedOver";
   const rank = { own: 0, shared: 1, handedOver: 2 };
-  return candidates
+  const accounts = candidates
     .filter((a) => a.isPersonal || groups.has(a.id) || handedOver.has(a.id))
     .map((a) => ({ ...a, kind: kind(a) }))
     .sort((a, b) => rank[a.kind] - rank[b.kind] || a.name.localeCompare(b.name));
+  return { accounts, ready: Boolean(session) && folders.every((result) => !result.isPending) };
 };
+
+export const useMailAccounts = (): MailAccount[] => useMailAccountState().accounts;
 
 /** The folders of every mail account, by account id (same cache as each folder list). */
 export const useAllMailboxes = (): Record<string, Mailbox[] | undefined> => {
@@ -67,15 +71,9 @@ export const useAllMailboxes = (): Record<string, Mailbox[] | undefined> => {
   return Object.fromEntries(accounts.map((account, index) => [account.id, results[index]?.data]));
 };
 
-/** The inbox of every mail account (own first), for "Alle Posteingänge". */
-export const useInboxes = (): { account: MailAccount; mailbox: Mailbox }[] => {
-  const accounts = useMailAccounts();
-  const mailboxes = useAllMailboxes();
-  return accounts.flatMap((account) => {
-    const inbox = findRole(mailboxes[account.id] ?? [], "inbox");
-    return inbox ? [{ account, mailbox: inbox }] : [];
-  });
-};
+/** The inbox of every mail account (own first), for the badges and notifications. */
+export const useInboxes = (): AccountFolder[] =>
+  foldersWithRole(useMailAccounts(), useAllMailboxes(), "inbox");
 
 export const useMailboxes = (accountId: string) => {
   const client = useClient();

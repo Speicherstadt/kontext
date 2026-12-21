@@ -65,10 +65,15 @@ export const TaskList = ({
   const add = async (event: FormEvent) => {
     event.preventDefault();
     if (!addTo || !entry.trim()) return;
-    const { title: name, dueDate } = parseQuickAdd(entry, today);
+    const { title: name, dueDate, priority } = parseQuickAdd(entry, today);
     setEntry("");
     try {
-      await actions.create({ ...addTo, title: name, dueDate: dueDate ?? addTo.dueDate ?? null });
+      await actions.create({
+        ...addTo,
+        title: name,
+        dueDate: dueDate ?? addTo.dueDate ?? null,
+        priority,
+      });
     } catch (error) {
       toast.show(m.common_error({ message: (error as Error).message }), "error");
     }
@@ -87,7 +92,7 @@ export const TaskList = ({
         {below}
         {addTo ? (
           <form onSubmit={(event) => void add(event)}>
-            <label className="flex h-10 items-center gap-2.5 rounded-[10px] border border-border px-3 text-muted focus-within:border-muted">
+            <label className="flex h-9 items-center gap-2.5 rounded-lg border border-border px-3 text-muted focus-within:border-muted focus-ring-within">
               <Plus size={16} aria-hidden="true" />
               <input
                 aria-label={m.tasks_new()}

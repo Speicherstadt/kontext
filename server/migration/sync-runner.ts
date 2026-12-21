@@ -12,9 +12,15 @@ import type { Importer } from "./importer";
 import type { Graph } from "./m365/graph";
 import { runM365 } from "./m365/sync";
 import { folderResolver } from "./resolve";
-import type { Sync, SyncCounts, Syncs } from "./syncs";
+import { MOVE_QUOTA_NOTICE, SYNC_EVERY_MS, type Sync, type SyncCounts, type Syncs } from "./syncs";
 
-export const SYNC_EVERY_MS = 15 * 60 * 1000;
+type RunOutcome = "login-failed" | "quota" | null;
+
+const RUN_NOTICE = {
+  "login-failed":
+    "Die Anmeldung wurde abgelehnt. Wurde das (App-)Passwort geändert? Bitte neu eintragen.",
+  quota: MOVE_QUOTA_NOTICE,
+};
 
 export type SyncRunnerDeps = {
   syncs: Syncs;
@@ -34,7 +40,7 @@ export const createSyncRunner = ({
   microsoft,
 }: SyncRunnerDeps) => {
   /** A run from an IMAP mailbox (Gmail & Co.). */
-  const runImap = async (sync: Sync, counts: SyncCounts): Promise<string | null> => {
+  const runImap = async (sync: Sync, counts: SyncCounts): Promise<RunOutcome> => {
     const opened = await openImap(
       { host: sync.host, port: sync.port },
       { user: sync.login, password: await sealer.open(sync.secret) },
@@ -59,7 +65,7 @@ export const createSyncRunner = ({
         })
         .sort((a, b) => folderOrder(a.target, b.target));
       for (const { folder, target } of folders) {
-        sync.state[folder.path] = await syncFolder({
+        const synced = await syncFolder({
           importer,
           source,
           accountId: sync.accountId,
@@ -73,6 +79,9 @@ export const createSyncRunner = ({
             await syncs.update(sync.id, { state: sync.state, counts });
           },
         });
+        sync.state[folder.path] = synced.state;
+        // Stalwarts Upload-Grenze: der Rest im nächsten Lauf, ab der Stelle des Stopps.
+        if (synced.stopped) return "quota";
       }
       return null;
     } finally {
@@ -81,7 +90,7 @@ export const createSyncRunner = ({
   };
 
   /** A run from Microsoft 365, with the company's app. */
-  const runMicrosoft = async (sync: Sync, counts: SyncCounts): Promise<string | null> => {
+  const runMicrosoft = async (sync: Sync, counts: SyncCounts): Promise<RunOutcome> => {
     const graph = await microsoft?.();
     if (!graph) throw new Error("Microsoft 365 ist nicht (mehr) verbunden.");
     await runM365({
@@ -102,15 +111,13 @@ export const createSyncRunner = ({
     await syncs.update(id, { status: "running", lastError: null });
     const counts = { ...sync.counts };
     try {
-      const failed = await (sync.provider === "m365" ? runMicrosoft : runImap)(sync, counts);
+      const outcome = await (sync.provider === "m365" ? runMicrosoft : runImap)(sync, counts);
       await syncs.update(id, {
-        status: failed ? "login-failed" : "active",
+        status: outcome === "login-failed" ? "login-failed" : "active",
         state: sync.state,
         counts,
         lastRunAt: new Date(),
-        lastError: failed
-          ? "Die Anmeldung wurde abgelehnt. Wurde das (App-)Passwort geändert? Bitte neu eintragen."
-          : null,
+        lastError: outcome ? RUN_NOTICE[outcome] : null,
       });
     } catch (error) {
       await syncs.update(id, {
@@ -122,7 +129,8 @@ export const createSyncRunner = ({
     }
   };
 
-  // One run at a time, so a small server and the provider's limits are not overrun.
+  // let: Die Warteschlange lebt über die Aufrufe hinweg: ein Lauf nach dem anderen, damit ein
+  // kleiner Server und die Grenzen des Anbieters nicht überrannt werden.
   let queue = Promise.resolve();
   const pending = new Map<string, Promise<void>>();
   const enqueue = (id: string) => {
@@ -144,13 +152,13 @@ export const createSyncRunner = ({
   const settled = async (id: string, ms: number): Promise<boolean> => {
     const queued = pending.get(id);
     if (!queued) return true;
-    let timer: ReturnType<typeof setTimeout> | undefined;
     const late = new Promise<false>((resolve) => {
-      timer = setTimeout(() => resolve(false), ms);
+      const timer = setTimeout(() => resolve(false), ms);
+      // Ein Lauf scheitert nie (enqueue fängt ab); ist er vorbei, hat der Timer nichts mehr zu
+      // sagen.
+      void queued.then(() => clearTimeout(timer));
     });
-    const over = await Promise.race([queued.then(() => true as const), late]);
-    clearTimeout(timer);
-    return over;
+    return Promise.race([queued.then(() => true as const), late]);
   };
 
   /** Every minute: the active moves whose last run is older than 15 minutes. */

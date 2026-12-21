@@ -14,3 +14,5 @@ export const steuer: [string, string] = ["Kanzlei Braun", "kanzlei@braun-steuer.
 export const stadtwerke: [string, string] = ["Stadtwerke Bühl", "service@stadtwerke-buehl.test"];
 export const sommer: [string, string] = ["Claudia Sommer", "c.sommer@example-privat.test"];
 export const lang: [string, string] = ["Thomas Lang", "thomas.lang@example-privat.test"];
+/** Writes for the first time, from outside (`fromOutside`): in no address book, no mail before. */
+export const lindner: [string, string] = ["Hausverwaltung Lindner", "verwaltung@hv-lindner.test"];

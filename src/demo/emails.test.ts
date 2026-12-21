@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ASSIGNMENT_NAMESPACE } from "@/lib/assignment";
+import { earlierMailsFilter } from "@/lib/first-contact";
 import { emailGet, emailQuery, emailSet, matches } from "./emails";
 import { applyPatch } from "./methods";
 import { createStore, type StoredEmail } from "./store";
@@ -25,6 +26,16 @@ describe("matches", () => {
     expect(matches(unread, filter)).toBe(true);
     expect(matches({ ...unread, keywords: { $seen: true } }, filter)).toBe(false);
     expect(matches(unread, { operator: "NOT", conditions: [{ subject: "rechnung" }] })).toBe(false);
+  });
+
+  it("finds earlier mail with an address in quotes, as Stalwart does („Erster Kontakt“)", () => {
+    const earlier = mail({ from: [{ name: "Petra Keller", email: "petra@keller-elektro.test" }] });
+    const filter = (address: string) => earlierMailsFilter(address, "2026-10-30T00:00:00Z");
+    expect(matches(earlier, filter("petra@keller-elektro.test"))).toBe(true);
+    expect(matches(earlier, filter("keller@keller-elektro.test"))).toBe(false);
+    expect(
+      matches(earlier, earlierMailsFilter("petra@keller-elektro.test", earlier.receivedAt)),
+    ).toBe(false);
   });
 });
 
@@ -59,6 +70,54 @@ describe("assignments in the demo (JMAP Object Metadata)", () => {
       properties: ["subject", `metadata/${NS}`],
     }) as { list: Record<string, unknown>[] };
     expect(list[0]!.metadata).toEqual({ [NS]: { assignee: "anna" } });
+  });
+});
+
+describe("a new mail from Email/set create", () => {
+  it("numbers the parts without a partId in the order they come, from 1", () => {
+    const store = { ...createStore(), user: "jonas" };
+    const created = new Map<string, string>();
+    emailSet(
+      store,
+      {
+        accountId: "jonas",
+        create: {
+          k: {
+            mailboxIds: { "jonas-drafts": true },
+            bodyValues: { text: { value: "Hallo" }, html: { value: "<p>Hallo</p>" } },
+            bodyStructure: {
+              type: "multipart/mixed",
+              subParts: [
+                { partId: "text", type: "text/plain" },
+                { blobId: "b1", type: "image/png", name: "a.png", disposition: "attachment" },
+                {
+                  type: "multipart/related",
+                  subParts: [
+                    { blobId: "b2", type: "image/png", name: "b.png", disposition: "inline" },
+                    { partId: "html", type: "text/html" },
+                  ],
+                },
+              ],
+            },
+          },
+        },
+      },
+      created,
+    );
+    const email = store.emails.get(created.get("k")!)!;
+    const parts = email as unknown as {
+      bodyStructure: { partId: string | null };
+      attachments: { partId: string | null; blobId: string }[];
+      textBody: { partId: string | null }[];
+      htmlBody: { partId: string | null }[];
+    };
+    expect(parts.bodyStructure.partId).toBeNull();
+    expect(parts.attachments.map((part) => [part.blobId, part.partId])).toEqual([
+      ["b1", "1"],
+      ["b2", "2"],
+    ]);
+    expect(parts.textBody.map((part) => part.partId)).toEqual(["text"]);
+    expect(parts.htmlBody.map((part) => part.partId)).toEqual(["html"]);
   });
 });
 

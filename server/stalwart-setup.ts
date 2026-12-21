@@ -261,10 +261,10 @@ const setOutcome = (responses: Invocation[]): Result<SetResult> => {
 export const applyPlan = async (request: Request, plan: Plan): Promise<Result<SetResult>> =>
   plan.calls.length ? setOutcome(await request(plan.calls)) : ok({});
 
-const getList = async <T>(request: Request, call: Invocation): Promise<T[]> =>
+export const getList = async <T>(request: Request, call: Invocation): Promise<T[]> =>
   ((await request([call]))[0]?.[1].list ?? []) as T[];
 
-const withMessage = async (
+export const withMessage = async (
   request: Request,
   plan: Plan,
   subject: string,
@@ -315,7 +315,7 @@ export const ensureRole = async (
     "0",
   ]);
   const userRoleIds = Object.keys(auth?.defaultUserRoleIds ?? {});
-  // All rights first; on a refusal of rights the admin lacks, without the optional ones.
+  // let: Ergebnis des letzten Versuchs: erst alle Rechte; fehlen dem Admin welche, ohne optionale
   let outcome = await applyRole(request, rolePlan(roles, userRoleIds));
   for (const [wanted, hint] of ROLE_FALLBACKS) {
     if (outcome.result.ok || !isGrantRefusal(outcome.result.error)) break;

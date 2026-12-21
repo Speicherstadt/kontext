@@ -24,6 +24,7 @@ import { m } from "@/paraglide/messages";
 import { CategoryChips } from "../categories/category-chips";
 import { AssignmentChip } from "./assignment";
 import { ExternalMark } from "./external-mark";
+import { FirstContactMark } from "./first-contact-mark";
 import type { Row } from "./list-frame";
 import type { Answer, Group } from "./use-thread-info";
 
@@ -147,8 +148,10 @@ const Place = ({ row }: { row: Row }) => (
       </span>
     ) : null}
     {row.account?.label ? (
-      <span title={row.account.title} className={cn(BADGE, "text-muted")}>
-        <Users size={12} aria-hidden="true" />
+      // Vor der Vorschau, höchstens 60 % der Zeile breit. Ist die Zeile voll, wird es gekürzt,
+      // statt was danach kommt am Rand abzuschneiden; die Vorschau weicht zuerst (`Preview`).
+      <span title={row.account.title} className={cn(BADGE, "max-w-[60%] text-muted")}>
+        <Users size={12} aria-hidden="true" className="shrink-0" />
         <span className="truncate">{row.account.label}</span>
       </span>
     ) : null}
@@ -201,25 +204,28 @@ const Preview = ({ row, openedPreview }: { row: Row; openedPreview?: string | nu
         <span className="flex shrink-0 items-center gap-1 text-accent">
           <LockKeyhole size={12} aria-hidden="true" /> {m.pgp_encrypted()}
         </span>
-        {openedPreview ? <span className="truncate">{openedPreview}</span> : null}
+        {openedPreview ? <span className="min-w-0 flex-1 truncate">{openedPreview}</span> : null}
       </>
     );
   return (
     <>
       {email.hasAttachment ? <Paperclip size={12} aria-label={m.mail_attachments()} /> : null}
-      <span className="truncate">
+      {/* Füllt nur, was frei ist (Basis 0): Wird die Zeile zu voll, weicht sie ganz, bevor ein
+          Abzeichen davor gekürzt wird. */}
+      <span className="min-w-0 flex-1 truncate">
         <Highlighted text={email.preview} terms={highlight} />
       </span>
     </>
   );
 };
 
-/** The third line: place, timing, answered, task, categories and the preview. */
+/** The third line: place, the sender's marks, timing, answered, task, categories and the preview. */
 export const MarksLine = ({
   row,
   answer,
   shared,
   addressedTo,
+  firstContact,
   hasTask,
   categories,
   openedPreview,
@@ -228,6 +234,7 @@ export const MarksLine = ({
   answer?: Answer;
   shared: boolean;
   addressedTo?: string | null;
+  firstContact?: boolean;
   hasTask: boolean;
   categories: Category[];
   openedPreview?: string | null;
@@ -235,7 +242,11 @@ export const MarksLine = ({
   // Never wider than the row: what does not fit is cut here, not drawn over the date's column.
   <span className="flex min-w-0 items-center gap-1.5 overflow-hidden text-[13px] text-muted">
     {/* Zuerst: Eine Warnung zum Absender darf nicht das sein, was abgeschnitten wird. */}
-    <ExternalMark address={row.email.from?.[0]?.email} />
+    <ExternalMark
+      from={row.email.from?.[0]}
+      authenticationResults={row.email["header:Authentication-Results:asText:all"]}
+    />
+    {firstContact ? <FirstContactMark /> : null}
     <Place row={row} />
     {addressedTo ? <AddressedBadge address={addressedTo} /> : null}
     <Timing sendAt={row.sendAt} snoozedUntil={row.snoozedUntil} />

@@ -18,19 +18,28 @@ export const escapeHtml = (text: string): string =>
 /**
  * Captures the URL, so `split` puts the links at the odd indices. `'` is a sub-delim inside a URL
  * (RFC 3986 2.2, `O'Brien`) but not its last character, so `'https://x'` keeps its quotes outside.
+ * Typographic quotes and the ellipsis (`„https://x“`, `https://x…`) are no URL characters at all.
  */
-const URL_PATTERN = /(\bhttps?:\/\/[^\s<>"]+[^\s<>"'.,;:!?)\]])/;
+const URL_PATTERN = /(\bhttps?:\/\/[^\s<>"]+[^\s<>"'.,;:!?)\]„“”‘’«»…])/;
+
+export type TextPart = { text: string; link: boolean };
+
+/** Plain text in parts, each web address (http, https) a part of its own. */
+export const linkParts = (text: string): TextPart[] =>
+  text
+    .split(URL_PATTERN)
+    .map((part, index) => ({ text: part, link: index % 2 === 1 }))
+    .filter((part) => part.text);
 
 /**
  * Links are found in the raw text and each part escaped on its own: matched on escaped text, the
  * pattern would run into the entities of `<URL>` or `"URL"` (`&gt`, `&quot`).
  */
-const linkify = (text: string): string =>
-  text
-    .split(URL_PATTERN)
-    .map((part, index) => {
+export const linkify = (text: string): string =>
+  linkParts(text)
+    .map(({ text: part, link }) => {
       const escaped = escapeHtml(part);
-      return index % 2 === 1 ? `<a href="${escaped}">${escaped}</a>` : escaped;
+      return link ? `<a href="${escaped}">${escaped}</a>` : escaped;
     })
     .join("");
 
@@ -62,6 +71,7 @@ const withHeadStyles = (html: string): string => {
 
 /** Attributes that make the browser fetch something (`href` only outside links, e.g. SVG `<image>`). */
 const LOADING_ATTRIBUTES = ["src", "background", "poster", "href", "xlink:href"];
+/** HTML's `<a>` and `<area>`, and SVG's `<a>`, whose `tagName` stays lower case. */
 const isLink = (element: Element) => ["a", "area"].includes(element.localName);
 /**
  * Outside links, `href` loads something only in SVG (`<image>`, `<use>`, gradients). Elsewhere it
@@ -136,6 +146,8 @@ export const sanitizeMailHtml = (
     headStyles?: boolean;
   },
 ): SanitizedMail => {
+  // let: DOMPurify meldet Elemente und Attribute nur über Hooks, die nichts zurückgeben; gezählt
+  // werden kann allein von dort aus, über diesen einen Aufruf hinweg.
   let blockedImages = 0;
   const purify = DOMPurify();
   purify.addHook("afterSanitizeElements", (node) => {
@@ -153,7 +165,8 @@ export const sanitizeMailHtml = (
   });
   purify.addHook("afterSanitizeAttributes", (node) => {
     const element = node as Element;
-    if (element.tagName === "A") {
+    // SVG's `<a>` ignores `<base target>` and would navigate the frame itself.
+    if (isLink(element)) {
       element.setAttribute("target", "_blank");
       element.setAttribute("rel", "noopener noreferrer");
     }
@@ -257,7 +270,7 @@ export const mailDocument = (
 
 /**
  * How a suspicious link (link-check.ts) looks in the reading pane: underlined dashed in --danger,
- * an image in it outlined, no long-press preview on iOS. features/mail/link-guard.tsx sets it
+ * an image in it outlined, no long-press preview on iOS. components/link-guard.tsx sets it
  * inline with `!important`, which no style of the mail outranks.
  */
 export const linkWarningStyle = (dark: boolean) => {

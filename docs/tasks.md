@@ -48,11 +48,31 @@ delete?”, only the second one deletes. Whoever may write on the board can dele
 the shared mailboxes you are a member of. A task that a colleague assigned to you on
 her own board you can edit, but not delete.
 
+## Right-click on a task { #rechtsklick-auf-eine-aufgabe }
+
+On the computer, a right-click on a task opens its menu, also with the context-menu key or
+Shift+F10 – in the list, on a card of the board, on the contact and as a chip in the calendar:
+
+- **Done**, or **Reopen** for a completed one.
+- **Status:** the columns of its board, the current one checked; on the board this moves a card
+  without dragging it.
+- **Priority:** None, High, Medium or Low.
+- **Due:** Today, Tomorrow or Next week (the next Monday), keeping the time; the reminder moves
+  along as in the task. With a date set, “No date” takes the date and time away.
+- **Delete**, after a question; not on a colleague's board, as above.
+
+Tasks cannot be selected, so the menu always acts on the one task. Shift+right-click shows the
+browser's own menu; on the phone a long press opens no menu of its own, and the task offers the same in its
+view.
+
 ## Creating tasks { #aufgaben-anlegen }
 
 - **Quick entry:** a German word at the end sets the due date: “Rückruf Hoffmann morgen” (call back Hoffmann
   tomorrow) is due tomorrow; `heute`, `übermorgen`, German weekday names and dates like “30.10.” work too. English
-  words are not recognized yet.
+  words are not recognized yet. A shortcut anywhere in the text sets the priority and is removed from the title:
+  `!hoch` (high), `!mittel` (medium) or `!niedrig` (low). The day stays the last word: “Rohrbruch Keller !hoch
+  heute” is a task “Rohrbruch Keller” with high priority, due today. A word without the `!` (“Regal hoch
+  hängen”) stays in the title.
 - **From a mail:** “Task” (`t`) takes the subject, links the mail and the contact
   and archives the mail if you want; the mail then shows its task. “Create tasks”
   makes one per selected mail.

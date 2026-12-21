@@ -105,6 +105,15 @@ const richness = (card: ContactCard): number =>
     .map((part) => (part ? Object.keys(part).length || 1 : 0))
     .reduce((sum, count) => sum + count, 0) + (card.uid ? 1 : 0);
 
+/** Der Schlüssel, wenn er frei ist, sonst der erste freie aus `prefix` und 2, 3 … */
+const freeKey = (result: Record<string, unknown>, key: string, prefix: string): string => {
+  if (!(key in result)) return key;
+  // let: Cursor über die Nummern, bis eine frei ist; so viele Versuche wie belegte Nummern
+  let n = 2;
+  while (`${prefix}${n}` in result) n++;
+  return `${prefix}${n}`;
+};
+
 /**
  * The entries of several records in one, the first record's first; an entry whose identity is
  * already there is left out. Keys stay where they are free, so other clients' references hold.
@@ -121,9 +130,7 @@ const unite = <T>(
       const id = identity(entry);
       if (seen.has(id)) continue;
       seen.add(id);
-      let free = key;
-      for (let n = 2; free in result; n++) free = `${prefix}${n}`;
-      result[free] = entry;
+      result[freeKey(result, key, prefix)] = entry;
     }
   }
   return Object.keys(result).length ? result : undefined;
@@ -275,14 +282,16 @@ export type MergePlan = {
  * through set after set, so a group holding people of two sets keeps both kept cards.
  */
 export const mergePlan = (sets: ContactCard[][], groups: ContactCard[]): MergePlan => {
-  let current = groups;
+  // Der Plan wächst an Ort und Stelle: Je Satz kopiert, wäre er bei vielen Dubletten quadratisch.
   const plan: MergePlan = { update: {}, destroy: [] };
+  // let: die Gruppen mit den Änderungen der Sätze davor, von Satz zu Satz weitergereicht
+  let current = groups;
   for (const cards of sets) {
     const { keep, patch, remove } = mergeCards(cards);
     const relinked = relinkGroups(current, remove, keep);
     current = current.map((group) => ({ ...group, ...relinked[group.id] }));
     Object.assign(plan.update, relinked, { [keep.id]: patch });
-    plan.destroy.push(...remove.map((card) => card.id));
+    for (const card of remove) plan.destroy.push(card.id);
   }
   return plan;
 };

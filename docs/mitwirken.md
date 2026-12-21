@@ -64,7 +64,7 @@ The workflow “PR-Regeln” (PR rules) from the Werkbank checks every pull requ
 | Function over the limit new or grown, old large file grows noticeably, docs page too long | Note |
 | Sensitive paths (`heikel`): merge only after the maintainer's “OK” | Note |
 | Pull request from outside: bring a self-check and an independent review | Note |
-| At most 400 lines per file (except the old ones in `.checks/large-files.txt`), no import cycles, every page in the accessibility test, every text in both languages | `bun checks` in the CI: error |
+| At most 400 lines per file (except the old ones in `.checks/large-files.txt`), no import cycles, every page in the accessibility test, every text in both languages, no `let` outside tests (except the old ones in `.checks/let.txt`) | `bun checks` in the CI: error |
 
 Before the push, `bun <werkbank>/werkzeug/pr-regeln/pruefen.ts --titel "…" --beschreibung <datei>` reports the same in under a second (skill `beitrag`).
 

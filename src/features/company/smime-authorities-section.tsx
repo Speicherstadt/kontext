@@ -12,6 +12,7 @@ import {
   type SmimeAuthority,
 } from "@/company-core/api";
 import { useCompanyChange } from "@/company-core/queries";
+import { useConfirm } from "@/components/ui/confirm";
 import { useToast } from "@/components/ui/toast";
 import { Tooltip } from "@/components/ui/tooltip";
 import { LOCALE } from "@/lib/locale";
@@ -69,6 +70,7 @@ const Row = ({ authority, onRemove }: { authority: SmimeAuthority; onRemove: () 
 
 export const SmimeAuthoritiesSection = () => {
   const toast = useToast();
+  const confirm = useConfirm();
   const { data } = useQuery({ queryKey: KEY, queryFn: getSmimeAuthorities });
   const add = useCompanyChange(addSmimeAuthority);
   const remove = useCompanyChange(removeSmimeAuthority);
@@ -84,7 +86,12 @@ export const SmimeAuthoritiesSection = () => {
     }
   };
   const drop = async (authority: SmimeAuthority) => {
-    if (!window.confirm(m.company_smime_remove_confirm({ name: authority.subject }))) return;
+    const yes = await confirm({
+      title: m.company_smime_remove_confirm({ name: authority.subject }),
+      action: m.common_remove(),
+      destructive: true,
+    });
+    if (!yes) return;
     try {
       await remove.mutateAsync(authority.fingerprint);
       toast.show(m.company_smime_removed());

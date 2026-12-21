@@ -4,6 +4,7 @@
  * original: no recurrence overrides, no answers of the attendees, no series.
  */
 
+import { savedDescription } from "./event-description";
 import { type EventForm, eventToForm, formToEvent } from "./event-form";
 import { attendees, type CalendarEvent, participantEmail } from "./jscalendar";
 import { NO_REPEAT } from "./recurrence";
@@ -22,6 +23,7 @@ export const copyForm = (event: CalendarEvent, myAddresses: string[]): EventForm
 /**
  * The JSCalendar properties of the copy. Alerts the form cannot show ("kept") come along as they
  * are, not yet acknowledged and without snoozes; formToEvent would leave a new event without them.
+ * Notes in HTML come along too while their text is unchanged (event-description.ts).
  */
 export const copyToEvent = (
   form: EventForm,
@@ -34,7 +36,10 @@ export const copyToEvent = (
       .filter(([, p]) => p.kind === "location" || p.kind === "resource")
       .map(([, p]) => [participantEmail(p).toLowerCase(), p.kind as "location" | "resource"]),
   );
-  const data = formToEvent(form, organizer, undefined, true, { ...fromOriginal, ...resourceKinds });
+  const data = {
+    ...formToEvent(form, organizer, undefined, true, { ...fromOriginal, ...resourceKinds }),
+    ...savedDescription(form.description, original),
+  };
   if (form.reminder !== "kept" || !original.alerts) return data;
   return { ...data, alerts: freshAlerts(original.alerts) };
 };

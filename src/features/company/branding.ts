@@ -1,8 +1,7 @@
 /**
- * Firmenlogo und Vorlagen in the app: what Stalwart has (server/company/branding.ts), read and
- * changed by the Firmenverwaltung, only with Stalwart Enterprise.
+ * Firmenlogo in the app: what Stalwart has (server/company/branding.ts), read and changed by the
+ * Firmenverwaltung, only with Stalwart Enterprise.
  */
-import type { CalendarTemplateKind } from "@/lib/calendar-template";
 import type { BrandingView } from "../../../server/company/branding";
 
 export type { BrandingView };
@@ -25,15 +24,6 @@ export const getBranding = () => send("GET", "");
 
 /** A `data:` URI, or null for Stalwart's own logo. */
 export const saveLogo = (logo: string | null) => send("PUT", "/logo", { logo });
-
-/** The template, or null for Stalwart's own. */
-export const saveTemplate = ({
-  kind,
-  template,
-}: {
-  kind: CalendarTemplateKind;
-  template: string | null;
-}) => send("PUT", `/templates/${kind}`, { template });
 
 /** The picked file as a `data:` URI; the server checks what it really is. */
 export const readLogoFile = (file: File): Promise<string> =>

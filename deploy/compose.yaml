@@ -1,12 +1,38 @@
-# Kontext for one customer: Stalwart (mail, calendar, contacts), the Kontext server (app,
-# sign-in, JMAP pass-through), Caddy (HTTPS), with the profile "calls" LiveKit for calls in the
-# chat plus LiveKit SIP and Redis for telephony through the telephone box, and with the profile
-# "documents" Schreibzeug for documents (COMPOSE_PROFILES in .env).
-# Works with Docker Compose and Podman Compose; Quadlet files are in deploy/quadlet/.
+# Kontext für einen Kunden: Stalwart (Mail, Kalender, Kontakte), der Kontext-Server (App,
+# Anmeldung, JMAP-Durchreiche) und Caddy, der die Wege auf die Dienste verteilt. Die Profile
+# (COMPOSE_PROFILES in .env) schalten dazu:
+#   https      Caddy auf den Ports 80 und 443 mit eigenen Zertifikaten (die Standardinstallation)
+#   proxy      Caddy nur als Verteiler über HTTP hinter einem vorhandenen Reverse Proxy wie Traefik,
+#              statt "https" (docs/installation.md, hinter einem Reverse Proxy)
+#   calls      LiveKit für Anrufe im Chat, dazu LiveKit SIP und Redis für die Telefonbox
+#   documents  Schreibzeug für Dokumente
+# Läuft mit Docker Compose und Podman Compose; die Quadlet-Dateien liegen in deploy/quadlet/.
 #
-#   cp deploy/.env.example deploy/.env   # fill in domain and mail
+#   cp deploy/.env.example deploy/.env   # Domain und Mail eintragen
 #   docker compose -f deploy/compose.yaml up -d
 name: kontext
+
+# Was beide Caddy-Dienste teilen: ein Caddyfile, dieselben Wege, und was das Caddyfile liest.
+x-caddy: &caddy
+  image: docker.io/library/caddy:2.11.9-alpine
+  restart: unless-stopped
+  depends_on: [kontext]
+  # Gehärtet wie Kontext: nur das Recht, die Ports 80/443 zu binden; schreibgeschützt außer /data,
+  # /config und /tmp
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop: [ALL]
+  cap_add: [NET_BIND_SERVICE]
+  security_opt:
+    - no-new-privileges:true
+  mem_limit: 384m
+  memswap_limit: 384m
+  environment: &caddy-environment
+    KONTEXT_DOMAIN: ${KONTEXT_DOMAIN}
+    MAIL_DOMAIN: ${MAIL_DOMAIN:-}
+    ACME_EMAIL: ${ACME_EMAIL}
+    SCHREIBZEUG_URL: ${SCHREIBZEUG_URL:-https://schreibzeug.internal}
 
 services:
   # Stalwart's own DNS resolver (full recursion, DNSSEC). Spamhaus and other block lists refuse
@@ -134,10 +160,20 @@ services:
       - schreibzeug-data:/data
 
   livekit:
-    image: docker.io/livekit/livekit-server:v1.13.11
+    image: docker.io/livekit/livekit-server:v1.14.1
     profiles: [calls]
     restart: unless-stopped
     command: ["--config", "/etc/livekit.yaml", "--udp-port", "7882"]
+    # Gehärtet: ein Benutzer ohne Rechte (Ports über 1024), keine Capabilities, schreibgeschützt
+    user: "65534:65534"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    memswap_limit: 512m
     ports:
       - "7881:7881"
       - "7882:7882/udp"
@@ -153,6 +189,17 @@ services:
     profiles: [calls]
     restart: unless-stopped
     depends_on: [redis, livekit]
+    # Gehärtet: SIP ist offen ins Internet, daher ein Benutzer ohne Rechte, keine Capabilities,
+    # schreibgeschützt
+    user: "65534:65534"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    memswap_limit: 256m
     ports:
       - "5060:5060/tcp"
       - "20000-20100:20000-20100/udp"
@@ -179,24 +226,55 @@ services:
     restart: unless-stopped
     # Only rooms and calls in flight; nothing to keep across a restart.
     command: ["redis-server", "--save", "", "--appendonly", "no"]
+    # Gehärtet: gleich als Benutzer redis des Images (UID 999; der Entrypoint überspringt dann chown
+    # und setpriv), keine Capabilities, schreibgeschützt; ohne Persistenz wird nichts geschrieben
+    user: "999:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    memswap_limit: 256m
 
   caddy:
-    image: docker.io/library/caddy:2.11.9-alpine
-    restart: unless-stopped
-    depends_on: [kontext]
+    <<: *caddy
+    profiles: [https]
     ports:
       - "80:80"
       - "443:443"
       - "443:443/udp"
-    environment:
-      KONTEXT_DOMAIN: ${KONTEXT_DOMAIN}
-      MAIL_DOMAIN: ${MAIL_DOMAIN:-}
-      ACME_EMAIL: ${ACME_EMAIL}
-      SCHREIBZEUG_URL: ${SCHREIBZEUG_URL:-https://schreibzeug.internal}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
       - caddy-config:/config
+
+  # Hinter einem vorhandenen Reverse Proxy, der 80 und 443 und die Zertifikate hat: dasselbe
+  # Caddyfile über HTTP, erreichbar im Container-Netz und auf dem Server nur über 127.0.0.1.
+  caddy-http:
+    <<: *caddy
+    profiles: [proxy]
+    # Ohne Volumes: Caddy schreibt seinen Zustand (/data, /config) bei nur lesbarem Dateisystem in den
+    # Speicher; im Verteiler gibt es keine Zertifikate, die bleiben müssten
+    tmpfs:
+      - /tmp
+      - /data
+      - /config
+    ports:
+      - "127.0.0.1:${KONTEXT_HTTP_PORT:-8081}:80"
+    environment:
+      <<: *caddy-environment
+      SITE_SCHEME: "http://"
+      # Über HTTP holt Caddy kein Zertifikat; "email" im Caddyfile braucht trotzdem einen Wert.
+      ACME_EMAIL: kontext@localhost.invalid
+      # Der vorgeschaltete Proxy (docs/installation.md); ohne ihn vertraut Caddy niemandem.
+      KONTEXT_TRUSTED_PROXIES: ${KONTEXT_TRUSTED_PROXIES:-}
+    # Die Site für Schreibzeug braucht seinen Namen ohne "https://", Compose kann das nicht kürzen.
+    command:
+      - /bin/sh
+      - -c
+      - 'export SCHREIBZEUG_URL="$${SCHREIBZEUG_URL#https://}"; exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
 
 volumes:
   unbound-data:

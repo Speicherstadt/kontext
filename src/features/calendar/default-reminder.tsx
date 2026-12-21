@@ -1,11 +1,10 @@
 /**
- * "Erinnerung" for a calendar in Kalender verwalten: the reminder a new appointment in it gets,
- * one for appointments with a time and one for all-day ones. Stalwart keeps them per person on
+ * "Erinnerung" for a calendar (Kalender verwalten and its menu, calendar-actions.tsx): the reminder
+ * a new appointment in it gets, one for appointments with a time and one for all-day ones. Stalwart keeps them per person on
  * the calendar (`defaultAlertsWithTime`, `defaultAlertsWithoutTime`; crates/jmap/src/calendar/
  * set.rs); the event editor fills them in (lib/reminders.ts `defaultReminder`).
  */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Bell } from "lucide-react";
 import { useState } from "react";
 import { useClient } from "@/auth/auth";
 import { Button } from "@/components/ui/button";
@@ -26,25 +25,7 @@ const choiceOf = (alerts: CalendarRef["calendar"]["defaultAlertsWithTime"]): Rem
 
 const plain = (choice: ReminderChoice): Reminder | null => (choice === "kept" ? null : choice);
 
-export const DefaultReminderButton = ({ calendar }: { calendar: CalendarRef }) => {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <Button
-        variant="ghost"
-        size="iconSm"
-        onClick={() => setOpen(true)}
-        aria-label={`${m.calendar_default_reminder()}: ${calendar.name}`}
-        title={m.calendar_default_reminder()}
-      >
-        <Bell size={16} />
-      </Button>
-      {open ? <DefaultReminderDialog calendar={calendar} onClose={() => setOpen(false)} /> : null}
-    </>
-  );
-};
-
-const DefaultReminderDialog = ({
+export const DefaultReminderDialog = ({
   calendar,
   onClose,
 }: {

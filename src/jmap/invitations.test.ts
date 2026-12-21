@@ -116,6 +116,23 @@ describe("saveEvent", () => {
   });
 });
 
+describe("saveEvent with a new time", () => {
+  it("sends the REQUEST with the SEQUENCE raised by one, as the stored event has it", async () => {
+    const { client, sent } = fakeStalwart({ ...event, sequence: 3 });
+    await saveEvent(
+      client,
+      "a",
+      { kind: "update", id: "e1", patch: { start: "2026-11-21T15:00:00" } },
+      async () => ({}),
+      () => new Date("2026-10-27T12:00:00Z"),
+    );
+    // RFC 5546 §2.1.4: eine neue Zeit ist wesentlich, der Organisator zählt SEQUENCE hoch.
+    expect(sent.map((mail) => [methodOf(mail.ics), sequenceOf(mail.ics)])).toEqual([
+      ["REQUEST", 4],
+    ]);
+  });
+});
+
 describe("saveEvent with a refused attendee", () => {
   it("still invites the others when the server refuses one of them", async () => {
     const niemand = {

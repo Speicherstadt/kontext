@@ -1,13 +1,11 @@
 /**
  * The middle column's frame: title, search, filter and the virtualized rows. The data comes from
- * one folder (`MessageList`) or from the inboxes of all accounts (`UnifiedList`).
+ * one folder (`MessageList`) or from a folder of all accounts (`CombinedList`).
  */
 import { Link, useParams } from "@tanstack/react-router";
 import { measureElement, useVirtualizer, type Virtualizer } from "@tanstack/react-virtual";
-import { Menu, SquarePen } from "lucide-react";
 import { type ReactNode, type RefObject, useEffect, useRef } from "react";
 import { TabBar } from "@/components/shell/tab-bar-slot";
-import { Button } from "@/components/ui/button";
 import { Loading, PlaceholderRows } from "@/components/ui/placeholder";
 import type { MailSearch } from "@/features/mail/search-params";
 import { DeviceOffer } from "@/features/notifications/device-offer";
@@ -16,6 +14,7 @@ import type { EmailSummary } from "@/jmap/types";
 import { cn } from "@/lib/cn";
 import { addressBadge } from "@/lib/own-addresses";
 import { pickKey } from "@/lib/selection";
+import { useListFirstContacts } from "@/mail-core/first-contact";
 import { useOwnAddresses } from "@/mail-core/own-addresses";
 import { useThreadView } from "@/mail-core/thread-view";
 import { m } from "@/paraglide/messages";
@@ -23,6 +22,7 @@ import { useFileDrop } from "./eml-import";
 import { isOpen, useListKeys, useListPicks } from "./list-picks";
 import type { DraggedMail } from "./mail-drag";
 import { MessageRow } from "./message-row";
+import { PhoneBar } from "./phone-bar";
 import { useMailAccounts } from "./queries";
 import { useRowMenu } from "./row-menu";
 import { SearchBox, type SearchBoxHandle } from "./search-box";
@@ -71,6 +71,8 @@ type Props = {
   empty?: string;
   /** An action for the whole folder below the filters, e.g. "Papierkorb leeren". */
   folderAction?: ReactNode;
+  /** A small button next to the sorting, e.g. "Jetzt abrufen" (#569). */
+  titleAction?: ReactNode;
   /** A small button at the end of the filters' row, e.g. "E-Mails importieren". */
   listAction?: ReactNode;
   /** Files dropped onto the list (.eml to import); without it the list takes no files. */
@@ -141,6 +143,7 @@ const ListTitle = ({ props, picks, showBar }: { props: Props; picks: Picks; show
         <span className="text-[12px] text-muted">
           {unread > 0 ? m.mail_unread_count({ count: unread }) : ""}
         </span>
+        {props.titleAction}
         {sortable ? <SortMenu /> : null}
         {/* Phones have no hover: picking starts with this. */}
         {rows.length ? (
@@ -156,33 +159,6 @@ const ListTitle = ({ props, picks, showBar }: { props: Props; picks: Picks; show
     </div>
   );
 };
-
-/** On the phone: the folder button and "Neue E-Mail". */
-const PhoneBar = ({ accountLabel }: { accountLabel: string }) => (
-  <div className="flex items-center justify-between md:hidden">
-    <Link
-      to="."
-      search={(prev) => ({ ...prev, folders: true })}
-      data-tour="shared"
-      className="flex h-8 items-center gap-2 rounded-full border border-border px-3 text-[13px] text-fg no-underline"
-    >
-      <Menu size={14} />
-      <span className="max-w-[200px] truncate">{accountLabel}</span>
-    </Link>
-    <Button
-      asChild
-      variant="primary"
-      size="iconSm"
-      aria-label={m.mail_compose()}
-      title={m.mail_compose()}
-      shortcut="compose"
-    >
-      <Link to="." search={{ compose: "new" }} data-tour="compose">
-        <SquarePen size={16} />
-      </Link>
-    </Button>
-  </div>
-);
 
 type HeaderProps = {
   props: Props;
@@ -231,7 +207,7 @@ type RowsProps = {
 
 /**
  * What each row shows besides its mail: answers, conversations, photos, shared, the own address it
- * went to; and swiping.
+ * went to, a first contact; and swiping.
  */
 const useRowInfo = (rows: Row[], accountOf: (row: Row) => string, folderId?: string) => {
   const grouped = useThreadView();
@@ -245,13 +221,14 @@ const useRowInfo = (rows: Row[], accountOf: (row: Row) => string, folderId?: str
       .filter((account) => account.isPersonal)
       .map((account) => account.id),
   );
-  return { swipe, answers, groups, photoOf, personal, addressesOf: ownAddresses.of };
+  const firstContacts = useListFirstContacts(rows.map((row) => [accountOf(row), row.email]));
+  return { swipe, answers, groups, photoOf, personal, addressesOf: ownAddresses.of, firstContacts };
 };
 
 /** The rows the virtualizer shows, each with its heading where a part of the list begins. */
 const ListRows = ({ props, picks, showBar, virtualizer, accountOf, info, menuFor }: RowsProps) => {
   const { rows, title, search, dragMail } = props;
-  const { swipe, answers, groups, photoOf, personal, addressesOf } = info;
+  const { swipe, answers, groups, photoOf, personal, addressesOf, firstContacts } = info;
   return (
     <ul
       aria-label={title}
@@ -289,6 +266,7 @@ const ListRows = ({ props, picks, showBar, virtualizer, accountOf, info, menuFor
               addressedTo={
                 props.showRecipient ? null : addressBadge(row.email, addressesOf(accountOf(row)))
               }
+              firstContact={firstContacts.has(key)}
               photoOf={photoOf}
               onSwipe={(action) => swipe(accountOf(row), row.email, action, groups.get(key))}
               menu={menuFor(row)}

@@ -1,10 +1,8 @@
 import { expect, test } from "@playwright/test";
+import { berlinDay } from "./berlin";
 import { jmapAs, login, personalAccountId, unique } from "./helpers";
 
 const CALENDARS = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:calendars"];
-
-const today = () =>
-  new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(new Date());
 
 /** All-day appointments today in Jonas' own calendar, made behind the UI's back; remove themselves. */
 const allDayToday = async (count: number) => {
@@ -22,7 +20,7 @@ const allDayToday = async (count: number) => {
       {
         calendarIds: { [calendar.id]: true },
         title: unique(`Ganztag ${index}`),
-        start: `${today()}T00:00:00`,
+        start: `${berlinDay()}T00:00:00`,
         showWithoutTime: true,
         duration: "P1D",
       },
@@ -47,7 +45,7 @@ test("Viele ganztägige Termine in einem niedrigen Fenster schneiden die Kopfzei
   try {
     await login(page);
     await page.getByRole("link", { name: "Kalender" }).first().click();
-    const header = page.locator(`[data-day-header="${today()}"]`);
+    const header = page.locator(`[data-day-header="${berlinDay()}"]`);
     await expect(header).toBeVisible();
     await expect(page.getByText(/Ganztag 0 /)).toBeVisible();
     const rows = await page.evaluate((day) => {
@@ -56,7 +54,7 @@ test("Viele ganztägige Termine in einem niedrigen Fenster schneiden die Kopfzei
       return {
         header: { client: headerRow.clientHeight, scroll: headerRow.scrollHeight },
       };
-    }, today());
+    }, berlinDay());
     // Weekday and date in the header keep their full height, however long the all-day row is.
     expect(rows.header.client).toBe(rows.header.scroll);
   } finally {

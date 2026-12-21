@@ -1,6 +1,7 @@
 /** German formatting of dates, sizes and names. `now` is passed in so the functions stay pure. */
 import type { EmailAddress } from "@/model/jmap";
 import { m } from "@/paraglide/messages";
+import { withoutBidiControls } from "./bidi";
 import { LOCALE } from "./locale";
 
 export const TIME_ZONE = "Europe/Berlin";
@@ -33,6 +34,13 @@ const longDateTime = new Intl.DateTimeFormat(LOCALE, {
   year: "numeric",
   hour: "2-digit",
   minute: "2-digit",
+});
+
+const dayDateFormat = new Intl.DateTimeFormat(LOCALE, {
+  timeZone: TIME_ZONE,
+  weekday: "short",
+  day: "2-digit",
+  month: "2-digit",
 });
 
 const noteDateTime = new Intl.DateTimeFormat(LOCALE, {
@@ -69,11 +77,18 @@ export const listDate = (iso: string, now: Date): string => {
 /** For the reading pane: "Fr., 23. Oktober 2026, 09:41". */
 export const readingDate = (iso: string): string => longDateTime.format(new Date(iso));
 
+/** Ein Tag mit Wochentag, wie lange es auch her ist: „Mi., 16.12.“ (für „Antwort auf …“). */
+export const dayDate = (iso: string): string => dayDateFormat.format(new Date(iso));
+
 /** For a note at a mail (a receipt, a delivery report): "29. Okt., 17:24". */
 export const noteDate = (iso: string): string => noteDateTime.format(new Date(iso));
 
+/** The name of an address as shown, without bidi controls (lib/bidi.ts); empty for none. */
+const shownName = (address: EmailAddress): string => withoutBidiControls(address.name ?? "").trim();
+
+/** The name of a sender or recipient, else the address. */
 export const displayName = (address: EmailAddress | undefined | null): string =>
-  address ? address.name?.trim() || address.email : "";
+  address ? shownName(address) || address.email : "";
 
 export const firstName = (address: EmailAddress | undefined | null): string =>
   displayName(address).split(/[\s@]/)[0] ?? "";
@@ -92,18 +107,19 @@ export const formatAddressList = (addresses: EmailAddress[] | null | undefined):
   (addresses ?? []).map(displayName).join(", ");
 
 /** "Petra Keller <petra@keller-elektro.de>", or the bare address without a name. */
-export const fullAddress = (address: EmailAddress): string =>
-  address.name?.trim() ? `${address.name.trim()} <${address.email}>` : address.email;
+export const fullAddress = (address: EmailAddress): string => {
+  const name = shownName(address);
+  return name ? `${name} <${address.email}>` : address.email;
+};
 
 const units = ["B", "KB", "MB", "GB", "TB"];
 
+/** Der Wert in der größten Einheit, die er füllt; die Rekursion geht höchstens `units.length` tief. */
+const scaled = (value: number, unit = 0): { value: number; unit: number } =>
+  value >= 1024 && unit < units.length - 1 ? scaled(value / 1024, unit + 1) : { value, unit };
+
 export const formatSize = (bytes: number): string => {
-  let value = bytes;
-  let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024;
-    unit++;
-  }
+  const { value, unit } = scaled(bytes);
   const digits = unit === 0 || value >= 10 ? 0 : 1;
   return `${value.toLocaleString(LOCALE, { maximumFractionDigits: digits })} ${units[unit]}`;
 };

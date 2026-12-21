@@ -61,7 +61,9 @@ const mountBoardSortRoute = (
     if (!accounts) return c.json({ error: "Nicht angemeldet" }, 401);
     const board = await deps.writableBoard(accounts, c.req.param("key"));
     if (!board) return c.json({ error: "Dieses Postfach ist nur zum Lesen." }, 403);
-    const parsed = boardSortSchema.safeParse((await c.req.json().catch(() => null))?.sort);
+    const parsed = boardSortSchema.safeParse(
+      (await c.req.json<{ sort?: unknown }>().catch(() => null))?.sort,
+    );
     if (!parsed.success) return c.json({ error: "Diese Reihenfolge gibt es nicht." }, 400);
     await deps.store.setSort(board, parsed.data);
     deps.changed(board.accountId, []);
@@ -78,6 +80,20 @@ const visible = (accounts: SessionAccount[], task: Task) =>
   accounts.some((account) => account.id === task.accountId) || assignedToMe(accounts, task);
 const told = (task: Task, ...more: (string | null)[]) =>
   [task.assigneeId, ...more].filter((id): id is string => Boolean(id));
+
+/** Eben erledigt und wiederkehrend: die nächste ist gleich da, diese kehrt nicht wieder. */
+const repeated = async (
+  store: TaskStore,
+  today: string,
+  updated: Task | null,
+  wasDone: boolean,
+  me: string,
+): Promise<Task | null> => {
+  if (updated?.status !== "done" || wasDone || !updated.repeat) return updated;
+  const next = nextOccurrence(updated, today);
+  if (next) await store.create(next, updated.createdBy);
+  return store.update(updated.id, { repeat: null }, me);
+};
 
 export const createTaskRoutes = ({
   store,
@@ -146,7 +162,9 @@ export const createTaskRoutes = ({
     if (!accounts) return c.json({ error: "Nicht angemeldet" }, 401);
     const board = await writableBoard(accounts, c.req.param("key"));
     if (!board) return c.json({ error: "Dieses Postfach ist nur zum Lesen." }, 403);
-    const parsed = columnsSchema.safeParse((await c.req.json().catch(() => null))?.columns);
+    const parsed = columnsSchema.safeParse(
+      (await c.req.json<{ columns?: unknown }>().catch(() => null))?.columns,
+    );
     if (!parsed.success) return c.json({ error: "Die Spalten passen nicht." }, 400);
     await store.setColumns(board, parsed.data);
     changed(board.accountId, []);
@@ -177,7 +195,9 @@ export const createTaskRoutes = ({
     if (!accounts) return c.json({ error: "Nicht angemeldet" }, 401);
     const board = await writableBoard(accounts, c.req.param("id"));
     if (!board?.projectId) return c.json({ error: "Unbekanntes Board" }, 404);
-    const name = projectNameSchema.safeParse((await c.req.json().catch(() => null))?.name);
+    const name = projectNameSchema.safeParse(
+      (await c.req.json<{ name?: unknown }>().catch(() => null))?.name,
+    );
     if (!name.success) return c.json({ error: "Das Board braucht einen Namen." }, 400);
     await store.renameProject(board.projectId, name.data);
     changed(board.accountId, []);
@@ -255,19 +275,13 @@ export const createTaskRoutes = ({
       return c.json({ error: "Diese Spalte gibt es nicht." }, 400);
     }
     // Onto a board without its column: into "open" there.
-    if (!patch.status && moved && !(await hasColumn(board, task.status))) {
-      patch.status = "open";
-    }
+    const intoOpen = !patch.status && moved && !(await hasColumn(board, task.status));
+    const changes = intoOpen ? { ...patch, status: "open" } : patch;
     const me = personal(accounts) ?? task.accountId;
     const before = task.assigneeId;
     const wasDone = task.status === "done";
-    let updated = await store.update(task.id, patch, me);
-    // A repeating task done: the next one is there at once, this one repeats no more.
-    if (updated && updated.status === "done" && !wasDone && updated.repeat) {
-      const next = nextOccurrence(updated, companyDay(now()));
-      if (next) await store.create(next, updated.createdBy);
-      updated = await store.update(updated.id, { repeat: null }, me);
-    }
+    const stored = await store.update(task.id, changes, me);
+    const updated = await repeated(store, companyDay(now()), stored, wasDone, me);
     const assignees = told(task, updated?.assigneeId ?? null);
     changed(task.accountId, assignees);
     if (target !== task.accountId) changed(target, assignees);

@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { berlinDay } from "./berlin";
 import {
   addAttendees,
   addMail,
@@ -15,6 +16,7 @@ import {
 } from "./helpers";
 import { copySeedMail } from "./own-mails";
 import { deliverMail } from "./protocols";
+import { mailboxNav, openMailbox, startNewFolder } from "./sidebar";
 
 /** The seed's offer with a PDF, copied for the tests that open it (own-mails.ts). */
 const OFFER = "angebot-wartung@keller-elektro.test";
@@ -163,7 +165,7 @@ test.describe("Mail", () => {
   });
 
   test("zeigt ein Bild im Anhang als Vorschau", async ({ page }) => {
-    await page.getByRole("link", { name: "info@" }).click();
+    await openMailbox(page, "info");
     await page
       .getByRole("list", { name: "Posteingang" })
       .getByText("Anfrage Wärmepumpe Neubau")
@@ -339,7 +341,7 @@ test.describe("Mail", () => {
     const folder = unique("Projekt");
     const subject = unique("Abschlagsrechnung");
     await addMail("jonas", "jonas", subject);
-    await page.getByRole("button", { name: "Ordner anlegen" }).click();
+    await startNewFolder(page, "jonas");
     await page.getByLabel("Name des Ordners").fill(folder);
     await page.getByRole("dialog").getByRole("button", { name: "Ordner anlegen" }).click();
     await expect(page.getByRole("link", { name: folder })).toBeVisible();
@@ -348,6 +350,8 @@ test.describe("Mail", () => {
     await page.getByRole("button", { name: "Weitere Aktionen" }).click();
     await page.getByRole("menuitem", { name: "Verschieben nach …" }).click();
     await page.getByRole("menuitem", { name: folder }).click();
+    // Im selben Postfach nennt der Hinweis nur den Ordner (#554).
+    await expect(page.getByRole("status")).toContainText(`Nach „${folder}“ verschoben`);
     await expect(page.getByRole("list", { name: "Posteingang" }).getByText(subject)).toHaveCount(0);
     await page.getByRole("link", { name: folder }).click();
     await expect(page.getByRole("list", { name: folder }).getByText(subject)).toBeVisible();
@@ -413,11 +417,13 @@ test.describe("Mail", () => {
   });
 
   test("arbeitet im gemeinsamen Postfach info@ und antwortet als info@", async ({ page }) => {
-    await page.getByRole("link", { name: "info@" }).click();
+    await openMailbox(page, "info");
     const list = page.getByRole("list", { name: "Posteingang" });
     await list.getByText("Anfrage Wärmepumpe Neubau").click();
     await page.getByRole("link", { name: /Antworten an Thomas/ }).click();
-    await expect(page.getByLabel("Von")).toContainText(/info@weber-haustechnik\.test/);
+    await expect(page.getByLabel("Von", { exact: true })).toContainText(
+      /info@weber-haustechnik\.test/,
+    );
   });
 });
 
@@ -431,16 +437,19 @@ test.describe("Gemeinsames Postfach erkennen und verschieben", () => {
     const offer = await copySeedMail("jonas", OFFER);
     try {
       await page.reload();
-      await page.getByRole("link", { name: "info@" }).click();
+      await openMailbox(page, "info");
       await page.getByRole("list", { name: "Posteingang" }).getByText(request.subject).click();
       await expect(
         page.getByText("Gemeinsames Postfach info@weber-haustechnik.test", { exact: true }),
       ).toBeVisible();
-      await expect(page.getByRole("navigation", { name: "Eigene Ordner" })).toContainText(
-        "Ordner von info@weber-haustechnik.test",
-      );
-      // The own mailbox has no such note.
-      await page.getByRole("link", { name: /^jonas@/ }).click();
+      // Der Posteingang von info@ ist markiert; oben bleiben die Ordner des eigenen Postfachs.
+      await expect(
+        mailboxNav(page, "info").getByRole("link", { name: /^Posteingang/ }),
+      ).toHaveAttribute("aria-current", "page");
+      // Das eigene Postfach hat keinen solchen Hinweis.
+      await mailboxNav(page, "jonas")
+        .getByRole("link", { name: /^Posteingang/ })
+        .click();
       await page.getByRole("list", { name: "Posteingang" }).getByText(offer.subject).click();
       await expect(page.getByRole("heading", { name: offer.subject })).toBeVisible();
       await expect(page.getByText(/^Gemeinsames Postfach/)).toHaveCount(0);
@@ -453,7 +462,7 @@ test.describe("Gemeinsames Postfach erkennen und verschieben", () => {
   test("verschiebt eine Mail aus info@ in einen eigenen Ordner", async ({ page }) => {
     const subject = unique("Rechnung Heizöl");
     await addMail("jonas", "info", subject);
-    await page.getByRole("link", { name: "info@" }).click();
+    await openMailbox(page, "info");
     await page.getByRole("list", { name: "Posteingang" }).getByText(subject).click();
     await page.getByRole("button", { name: "Weitere Aktionen" }).click();
     await page.getByRole("menuitem", { name: "Verschieben nach …" }).click();
@@ -462,9 +471,13 @@ test.describe("Gemeinsames Postfach erkennen und verschieben", () => {
     await expect(menu).toContainText("info@weber-haustechnik.test");
     await expect(menu).toContainText("Mein Postfach");
     await menu.getByRole("menuitem", { name: "Steuerberater" }).click();
+    // Aus info@ ins eigene Postfach: Der Hinweis nennt das Ziel, wie beim Ziehen (#554).
+    await expect(page.getByRole("status")).toContainText(
+      `Nach „Steuerberater“ in ${address("jonas")} verschoben`,
+    );
     await expect(page.getByRole("list", { name: "Posteingang" }).getByText(subject)).toHaveCount(0);
 
-    await page.getByRole("link", { name: /^jonas@/ }).click();
+    // Die eigenen Ordner stehen oben, auch während info@ offen ist.
     await page.getByRole("link", { name: "Steuerberater" }).click();
     await page.getByRole("list", { name: "Steuerberater" }).getByText(subject).click();
     await expect(page.getByRole("heading", { name: subject })).toBeVisible();
@@ -479,7 +492,10 @@ test.describe("Gemeinsames Postfach erkennen und verschieben", () => {
     });
     await expect(row).toContainText("info@");
     await row.dragTo(page.getByRole("link", { name: "Lieferanten" }));
-    await expect(page.getByRole("status")).toHaveText("Nach „Lieferanten“ verschoben");
+    // Aus info@ ins eigene Postfach: Der Hinweis nennt das Ziel (#554).
+    await expect(page.getByRole("status")).toHaveText(
+      `Nach „Lieferanten“ in ${address("jonas")} verschoben`,
+    );
     await expect(row).toHaveCount(0);
 
     await page.getByRole("link", { name: "Lieferanten" }).click();
@@ -540,6 +556,70 @@ test.describe("Prüfung des Absenders", () => {
     await expect(page.getByRole("region", { name: "Details der Mail" })).toHaveCount(0);
   });
 
+  /**
+   * Die Schnellantwort unter der Warnung nennt die lange Reply-To-Adresse statt des Namens. Sie
+   * sprengt den Knopf nicht.
+   */
+  const quickReplyNamesReplyTo = async (page: Page) => {
+    const subject = unique("Zahlungsavis");
+    await deliverMail({
+      from: "petra@keller-elektro.test",
+      fromName: "Petra Keller",
+      to: address("jonas"),
+      replyTo: "buchhaltung.rechnungseingang@konto-wechsel.example",
+      subject,
+      body: "Bitte bestätigen Sie die neue Bankverbindung per Antwort.",
+    });
+    await open(page, subject);
+    await expect(page.getByRole("alert")).toBeVisible();
+    const reply = page.getByRole("link", { name: /^Antworten an / });
+    await expect(reply).toHaveText(
+      "Antworten an buchhaltung.rechnungseingang@konto-wechsel.example",
+    );
+    const box = (await reply.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+    // Der Knopf hat die ganze Reihe: Die Domain steht ganz, gekürzt wird höchstens vor dem @.
+    const domain = reply.getByText("konto-wechsel.example").locator("..");
+    expect(await domain.evaluate((part) => part.scrollWidth <= part.clientWidth)).toBe(true);
+    return reply;
+  };
+
+  test("nennt in der Schnellantwort die Reply-To-Adresse statt des Namens", async ({ page }) => {
+    const reply = await quickReplyNamesReplyTo(page);
+    // „Allen antworten“ und „Weiterleiten“ stehen zusammen in der Reihe darunter.
+    const row = reply.locator("xpath=ancestor::div[1]");
+    const all = (await row.getByRole("link", { name: "Allen antworten" }).boundingBox())!;
+    const forward = (await row.getByRole("link", { name: "Weiterleiten" }).boundingBox())!;
+    expect(forward.y).toBe(all.y);
+  });
+
+  test("nennt in der Schnellantwort die Reply-To-Adresse, auch am Handy @phone", async ({
+    page,
+  }) => {
+    await quickReplyNamesReplyTo(page);
+  });
+
+  test("lässt einen langen Namen ohne Warnung nicht aus der Schnellantwort laufen", async ({
+    page,
+  }) => {
+    // Bei 1024 px bleiben dem Knopf neben „Allen antworten“ und „Weiterleiten“ rund 220 px.
+    await page.setViewportSize({ width: 1024, height: 900 });
+    const subject = unique("Entwurf Jahresabschluss");
+    await deliverMail({
+      from: "kanzlei@braun-steuer.test",
+      fromName: "Steuerberatungsgesellschaft Braun mbH",
+      to: address("jonas"),
+      subject,
+      body: "Anbei der Entwurf des Jahresabschlusses.",
+    });
+    await open(page, subject);
+    await expect(page.getByRole("alert")).toHaveCount(0);
+    const reply = page.getByRole("link", { name: "Antworten an Steuerberatungsgesellschaft …" });
+    await expect(reply).toBeVisible();
+    // Der Text bleibt im Knopf und läuft nicht über „Allen antworten“.
+    expect(await reply.evaluate((button) => button.scrollWidth <= button.clientWidth)).toBe(true);
+  });
+
   const lineOf = (page: Page, subject: string) =>
     page.getByRole("list", { name: "Posteingang" }).getByRole("link").filter({ hasText: subject });
 
@@ -585,6 +665,43 @@ test.describe("Prüfung des Absenders", () => {
     );
   });
 
+  test("warnt, wenn der Name eines Kollegen von einer fremden Adresse kommt", async ({ page }) => {
+    const fake = await copySeedMail("jonas", "ueberweisung@freemail.test");
+    try {
+      await page.reload();
+      await expect(lineOf(page, fake.subject)).toContainText("Name passt nicht");
+      await open(page, fake.subject);
+      await expect(page.getByRole("alert")).toContainText(
+        "Der Name gehört zu Jonas Weber, die Adresse jonas.weber.privat@freemail.test aber nicht",
+      );
+    } finally {
+      await fake.remove();
+    }
+  });
+
+  test("warnt vor dem Namen einer Kollegin von außen, nicht vor ihrer Adresse @phone", async ({
+    page,
+  }) => {
+    const subject = unique("Kurze Frage");
+    // Lang und ohne Bindestrich: Die Warnung muss sie umbrechen, statt aus dem Bild zu laufen.
+    const foreign = "annaweberbuchhaltungzahlungsverkehr@privatpostfachfreemail.test";
+    await deliverMail({
+      from: foreign,
+      fromName: "Weber, Anna",
+      to: address("jonas"),
+      subject,
+      body: "Kannst du mir kurz deine Handynummer schicken?",
+    });
+    await expect(lineOf(page, subject)).toContainText("Name passt nicht");
+    await open(page, subject);
+    const alert = page.getByRole("alert");
+    await expect(alert).toContainText(
+      `Der Name gehört zu Anna Weber, die Adresse ${foreign} aber nicht`,
+    );
+    const line = alert.locator("p").first();
+    expect(await line.evaluate((p) => p.scrollWidth <= p.clientWidth)).toBe(true);
+  });
+
   test("zeigt bei einer internen Mail Details, aber keine Warnung", async ({ page }) => {
     const dinner = await copySeedMail("jonas", "teamessen@weber-haustechnik.test");
     try {
@@ -604,9 +721,9 @@ test.describe("Prüfung des Absenders", () => {
 test("sendet aus dem gemeinsamen Postfach als info@", async ({ page }) => {
   const subject = unique("Rückruf Kundin");
   await login(page);
-  await page.getByRole("link", { name: "info@" }).click();
+  await openMailbox(page, "info");
   await page.getByRole("link", { name: "Neue Mail" }).first().click();
-  await expect(page.getByLabel("Von")).toContainText(/info@/);
+  await expect(page.getByLabel("Von", { exact: true })).toContainText(/info@/);
   await page.getByRole("combobox", { name: "An" }).fill("anna@weber-haustechnik.test");
   await page.keyboard.press("Enter");
   await page.getByLabel("Betreff").fill(subject);
@@ -650,7 +767,7 @@ test.describe("Postfach nur zum Lesen", () => {
   test("zeigt info@ ohne Löschen und antwortet vom eigenen Konto", async ({ page }) => {
     await share({ mayReadItems: true, maySetSeen: true });
     await login(page, "max");
-    await page.getByRole("link", { name: "info@" }).click();
+    await openMailbox(page, "info");
     await page
       .getByRole("list", { name: "Posteingang" })
       .getByText("Anfrage Wärmepumpe Neubau")
@@ -659,7 +776,7 @@ test.describe("Postfach nur zum Lesen", () => {
     await expect(page.getByRole("button", { name: "Archivieren" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Löschen" })).toHaveCount(0);
     await page.getByRole("link", { name: "Antworten" }).first().click();
-    await expect(page.getByLabel("Von")).toContainText(/max@/);
+    await expect(page.getByLabel("Von", { exact: true })).toContainText(/max@/);
   });
 });
 
@@ -855,7 +972,7 @@ test.describe("Mail am Handy @phone", () => {
     await page.getByRole("link", { name: "Neue Mail" }).first().click();
     const form = page.getByRole("form", { name: "Neue Mail" });
     // From info@ there is never an own key for the sender, so encrypting is blocked.
-    const from = form.getByLabel("Von");
+    const from = form.getByLabel("Von", { exact: true });
     await from.click();
     await page.getByRole("option").filter({ hasText: "info@" }).first().click();
     await form.getByLabel("Betreff").fill(unique("Vertraulich am Handy"));
@@ -1167,10 +1284,110 @@ test.describe("Alle Posteingänge", () => {
       await shared.click();
       await expect(page.getByRole("heading", { name: request.subject })).toBeVisible();
       await page.getByRole("link", { name: "Antworten" }).first().click();
-      await expect(page.getByLabel("Von")).toContainText("info@");
+      await expect(page.getByLabel("Von", { exact: true })).toContainText("info@");
     } finally {
       await offer.remove();
       await request.remove();
+    }
+  });
+});
+
+test.describe("Alle Gesendet", () => {
+  test("zeigt eine aus info@ gesendete Mail mit dem Postfach und öffnet sie in info@", async ({
+    page,
+  }) => {
+    const sent = await copySeedMail("jonas", OFFER, { mailbox: "info", role: "sent", seen: true });
+    try {
+      await login(page);
+      const link = page.getByRole("link", { name: "Alle Gesendet" });
+      // Gesendetes hat keine Ungelesenen, wie der einzelne Ordner.
+      await expect(link).toHaveText("Alle Gesendet");
+      await link.click();
+      await expect(page).toHaveURL(/\/mail\/all\/sent/);
+      await expect(link).toHaveAttribute("aria-current", "page");
+      const list = page.getByRole("list", { name: "Alle Gesendet" });
+      const row = list.getByRole("link", { name: new RegExp(sent.subject) });
+      const badge = row.getByText("info@weber-haustechnik.test", { exact: true });
+      await expect(badge).toBeVisible();
+      // Die Kennzeichnung steht vor der Vorschau: gekürzt erst über 60 % der Zeile, nicht zu „inf…“.
+      const share = await badge.evaluate(
+        (el) => el.getBoundingClientRect().width / el.closest("a")!.getBoundingClientRect().width,
+      );
+      expect(share).toBeGreaterThan(0.4);
+      await row.click();
+      await expect(page.getByRole("heading", { name: sent.subject })).toBeVisible();
+      await expect(page).toHaveURL(/account=/);
+      await page.getByRole("link", { name: "Antworten" }).first().click();
+      await expect(page.getByLabel("Von", { exact: true })).toContainText("info@");
+    } finally {
+      await sent.remove();
+    }
+  });
+
+  test("die alte Adresse von Alle Posteingänge geht noch", async ({ page }) => {
+    await login(page);
+    await page.goto("/mail/all/inbox");
+    await expect(page.getByRole("list", { name: "Alle Posteingänge" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Alle Posteingänge/ })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await expect(page.getByRole("link", { name: "Alle Gesendet" })).not.toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+});
+
+test.describe("Alle Gesendet am Handy @phone", () => {
+  test("über die Ordnerliste, geöffnet in info@", async ({ page }) => {
+    const sent = await copySeedMail("jonas", OFFER, { mailbox: "info", role: "sent", seen: true });
+    try {
+      await login(page);
+      await page
+        .getByRole("link", { name: /jonas@/ })
+        .first()
+        .click();
+      await expect(page.getByRole("link", { name: /^Alle Markierten/ })).toBeVisible();
+      await page.getByRole("link", { name: "Alle Gesendet" }).click();
+      const row = page
+        .getByRole("list", { name: "Alle Gesendet" })
+        .getByRole("link", { name: new RegExp(sent.subject) });
+      await expect(row.getByText("info@weber-haustechnik.test", { exact: true })).toBeVisible();
+      await row.click();
+      await expect(page.getByRole("heading", { name: sent.subject })).toBeVisible();
+      await expect(page).toHaveURL(/\/mail\/all\/sent\?.*account=/);
+    } finally {
+      await sent.remove();
+    }
+  });
+});
+
+test.describe("Alle Markierten", () => {
+  test("zeigt markierte Mails aus info@ und dem eigenen Postfach, mit Postfach und Ordner", async ({
+    page,
+  }) => {
+    const shared = await copySeedMail("jonas", OFFER, { mailbox: "info", flagged: true });
+    const mine = await copySeedMail("jonas", OFFER, { flagged: true });
+    try {
+      await login(page);
+      const link = page.getByRole("link", { name: /^Alle Markierten/ });
+      // Der Zähler nennt die markierten Mails (andere Tests markieren weitere).
+      await expect(link).toHaveText(/Alle Markierten\s*([2-9]|\d{2,})$/);
+      await link.click();
+      await expect(page).toHaveURL(/\/mail\/all\/flagged/);
+      const list = page.getByRole("list", { name: "Alle Markierten" });
+      await expect(list.getByText(mine.subject)).toBeVisible();
+      const row = list.getByRole("link", { name: new RegExp(shared.subject) });
+      await expect(row.getByText("info@weber-haustechnik.test", { exact: true })).toBeVisible();
+      await expect(row.getByText("Posteingang", { exact: true })).toBeVisible();
+      await row.click();
+      await expect(page.getByRole("heading", { name: shared.subject })).toBeVisible();
+      await page.getByRole("link", { name: "Antworten" }).first().click();
+      await expect(page.getByLabel("Von", { exact: true })).toContainText("info@");
+    } finally {
+      await shared.remove();
+      await mine.remove();
     }
   });
 });
@@ -1519,9 +1736,7 @@ test.describe("Benachrichtigungen", () => {
   test("zeigt Anna die Einladung, die auf ihre Antwort wartet", async ({ page, browser }) => {
     test.setTimeout(90_000);
     const title = unique("Aufmaß Bad");
-    const day = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(
-      new Date(Date.now() + 2 * 86_400_000),
-    );
+    const day = berlinDay(2);
     await login(page);
     await page.goto(`/calendar?date=${day}&event=new&start=${day}T09:00`);
     const dialog = page.getByRole("dialog");

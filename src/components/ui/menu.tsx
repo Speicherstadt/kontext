@@ -2,11 +2,12 @@ import * as Menu from "@radix-ui/react-dropdown-menu";
 import { Check, ChevronRight } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { OnlyClose } from "./only-close";
 
 /**
- * Not modal: a modal menu hides the rest of the page with aria-hidden while its links stay
- * focusable (axe: aria-hidden-focus). Escape closes it and puts the focus back on the button; a
- * click outside closes it too and also reaches whatever it lands on.
+ * Nicht modal: Ein modales Menü versteckt den Rest der Seite mit aria-hidden, deren Links aber
+ * fokussierbar bleiben (axe: aria-hidden-focus). Escape schließt es und gibt den Fokus an den
+ * Knopf zurück; ein Klick oder Tipp daneben schließt es nur (`OnlyClose`).
  */
 export const MenuRoot = ({ modal = false, ...props }: ComponentProps<typeof Menu.Root>) => (
   <Menu.Root modal={modal} {...props} />
@@ -25,6 +26,7 @@ export const MenuContent = ({
 }: ComponentProps<typeof Menu.Content>) => (
   <Menu.Portal>
     <Menu.Content sideOffset={6} align="end" className={cn(contentClass, className)} {...props}>
+      <OnlyClose />
       {children}
     </Menu.Content>
   </Menu.Portal>
