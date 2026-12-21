@@ -139,17 +139,18 @@ describe("parseCsv", () => {
     expect(parseCsv("\n".repeat(68_000_000), ";")).toEqual([]);
   }, 60_000);
 
-  // Die Muster sind 11, 13 und 3 Zeichen lang: Wird die Datei in Blöcken gelesen, fällt deren
-  // Grenze so nach und nach auf jede Stelle, auch in `""`, zwischen `\r` und `\n` und neben
-  // Anführungs- und Trennzeichen.
-  it("reads the same wherever a block of a long file ends", () => {
+  // Lange Dateien aus einem Muster von 11, 13 und 3 Zeichen: Jede Zeile kommt gleich heraus, wo
+  // auch immer sie in der Datei steht, mit `""`, `\r\n` und Anführungs- und Trennzeichen
+  // nebeneinander.
+  it("reads every row of a long file alike", () => {
     const quoted = parseCsv('"a""b",c\r\n'.repeat(200_000));
     expect(quoted.length).toBe(200_000);
     expect(quoted.filter((row) => row.join("|") !== 'a"b|c')).toEqual([]);
     const mixed = parseCsv('xx;"y;\n""";z\r'.repeat(100_000));
     expect(mixed.length).toBe(100_000);
     expect(mixed.filter((row) => row.join("|") !== 'xx|y;\n"|z')).toEqual([]);
-    // Mit dem Zeilenumbruch als Trennzeichen ist ein geteiltes `\r\n` ein Feld mehr.
+    // Mit dem Zeilenumbruch als Trennzeichen beendet `\r\n` die Zeile; getrennt gelesen gäbe es
+    // ein Feld mehr.
     const lines = parseCsv("a\r\n".repeat(100_000), "\n");
     expect(lines.length).toBe(100_000);
     expect(lines.filter((row) => row.join("|") !== "a")).toEqual([]);
