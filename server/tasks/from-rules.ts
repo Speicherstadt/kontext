@@ -147,12 +147,12 @@ export const createRuleTasks = ({
         "g",
       ],
     ]);
-    // Eine nach der anderen, höchstens BATCH: jede wartet auf die davor.
-    return (got?.list ?? []).reduce(
-      async (made, mail) =>
-        (await made) + ((await takeMail(call, mail, accountId, personal)) ? 1 : 0),
-      Promise.resolve(0),
-    );
+    // let: Zähler der entstandenen Aufgaben; eine Mail nach der anderen, höchstens BATCH
+    let made = 0;
+    for (const mail of got?.list ?? []) {
+      if (await takeMail(call, mail, accountId, personal)) made++;
+    }
+    return made;
   };
 
   /**
