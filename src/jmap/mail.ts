@@ -34,7 +34,7 @@ export const SUMMARY_PROPERTIES = [
   "preview",
   "hasAttachment",
   "size",
-  // The whole mail as a file: dragged out of the list as .eml (features/mail/mail-drag.ts).
+  // Die ganze Mail als Datei: als .eml aus der Liste gezogen (features/mail/mail-drag.ts).
   "blobId",
   // Raw, as Stalwart names it: shows an encrypted mail in the list (src/lib/pgp-mail.ts).
   "header:Content-Type",

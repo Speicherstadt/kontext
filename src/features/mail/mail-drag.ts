@@ -25,9 +25,10 @@ export type DraggedMail = { accountId: string; from: string; email: EmailSummary
 const EML = "message/rfc822";
 
 /**
- * Chromium's "DownloadURL" ("<type>:<name>:<absolute URL>"): dropped outside the browser, it
- * fetches the URL with the session's cookie and writes the file. Firefox and Safari have no way
- * for a page to drag a file out and ignore it. The name carries no colon (lib/compose.ts).
+ * Chromiums „DownloadURL“ („<Typ>:<Name>:<absolute URL>“): Außerhalb des Browsers abgelegt, lädt
+ * er die URL mit dem Cookie der Sitzung und schreibt die Datei. Firefox und Safari bieten einer
+ * Seite dafür keinen Weg und ignorieren den Eintrag. Der Name enthält keinen Doppelpunkt
+ * (lib/compose.ts).
  */
 export const emlDownload = (template: string, { accountId, email }: DraggedMail) => {
   if (!email.blobId) return undefined;
@@ -35,17 +36,17 @@ export const emlDownload = (template: string, { accountId, email }: DraggedMail)
   return `${EML}:${name}:${fillTemplate(template, { accountId, blobId: email.blobId, name, type: EML })}`;
 };
 
-/** Starts the drag of a row: the mail for the folders here, the file for outside the browser. */
+/** Beginnt das Ziehen einer Zeile: die Mail für die Ordner hier, die Datei für außerhalb. */
 export const useStartMailDrag = () => {
-  // The drag has to be filled while "dragstart" runs, so the session is read from the cache. The
-  // demo answers downloads in the page (demo/install.ts), where the browser's own fetch finds none.
+  // Der Drag muss noch während „dragstart“ gefüllt werden, darum kommt die Sitzung aus dem Cache.
+  // Die Demo beantwortet Downloads in der Seite (demo/install.ts); der Browser selbst fände nichts.
   const session = useSession().data;
   const template = import.meta.env.MODE === "demo" ? undefined : session?.downloadUrl;
   return (event: DragEvent, mail: DraggedMail) => {
     event.dataTransfer.setData(TYPE, JSON.stringify(mail));
     const file = template && emlDownload(template, mail);
     if (file) event.dataTransfer.setData("DownloadURL", file);
-    // "copy" for the file manager, which takes no "move" from a page.
+    // „copy“ für das Ablegen außerhalb des Browsers, „move“ für die Ordner hier.
     event.dataTransfer.effectAllowed = "copyMove";
   };
 };

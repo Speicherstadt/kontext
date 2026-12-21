@@ -66,8 +66,9 @@ const saveEml = async (page: Page, phone: boolean) => {
 };
 
 /**
- * Chromium takes the file of a drag that leaves the browser from "DownloadURL" (type:name:URL) and
- * fetches it with the session's cookie; a test cannot drop on the desktop, so it fetches the same.
+ * Chromium nimmt die Datei eines Drags, der den Browser verlässt, aus „DownloadURL“ (Typ:Name:URL)
+ * und lädt sie mit dem Cookie der Sitzung. Auf den Desktop ablegen kann ein Test nicht, darum lädt
+ * er dieselbe Adresse.
  */
 const dragOutEml = async (page: Page) => {
   await login(page, "jonas");
