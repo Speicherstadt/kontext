@@ -171,6 +171,19 @@ describe("tnefFiles at the edges of a stream written by hand", () => {
     expect(tnefFiles(dat)).toBeNull();
   });
 
+  it("reads past every value of a multi-valued string property to the long name", () => {
+    // PT_MV_STRING8 mit zwei Werten ([MS-OXTNEF] 2.1.3.4): Anzahl, dann je Größe und Bytes,
+    // aufgefüllt auf vier.
+    const values = [...u32(5), ...ascii("eins\0"), 0, 0, 0, ...u32(4), ...ascii("zwei")];
+    const multi = [...u16(0x101e), ...u16(0x1234), ...u32(2), ...values];
+    const dat = stream(
+      REND_DATA,
+      attachData(2, "abc"),
+      properties(multi, stringProperty(LONG_NAME, "lang.txt\0")),
+    );
+    expect(names(dat)).toEqual(["lang.txt=abc"]);
+  });
+
   it("reads past a multi-valued property without values, whatever its type", () => {
     // Typ 0x0063 kennt [MS-OXCDATA] 2.11.1 nicht; ohne Werte ist auch keine Größe nötig.
     const empty = [...u16(0x1063), ...u16(0x1234), ...u32(0)];
