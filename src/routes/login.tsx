@@ -12,7 +12,10 @@ import { z } from "@/lib/zod";
 import { m } from "@/paraglide/messages";
 
 export const Route = createFileRoute("/login")({
-  validateSearch: z.object({ redirect: z.string().optional(), sso: z.string().optional() }),
+  validateSearch: z.object({
+    redirect: z.string().optional().catch(undefined),
+    sso: z.string().optional().catch(undefined),
+  }),
   beforeLoad: ({ context }) => {
     // An OAuth sign-in that asks to sign in again (prompt=login) stays here.
     if (context.client && !signedOAuthQuery(window.location.search)) throw redirect({ to: "/" });

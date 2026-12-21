@@ -7,6 +7,7 @@
  */
 import { m } from "@/paraglide/messages";
 import { getLocale } from "@/paraglide/runtime";
+import { descriptionText } from "./event-description";
 import { eventWhen } from "./event-when";
 import { escapeHtml } from "./html";
 import type { InvitationKind } from "./invitation-plan";
@@ -104,7 +105,9 @@ const rows = (event: CalendarEvent): Row[] => {
       ? [{ label: m.invitation_label_video(), text: m.invitation_video_join(), href: video }]
       : []),
     ...(who.length ? [{ label: m.invitation_label_people(), text: who.join("\n") }] : []),
-    ...(event.description ? [{ label: m.invitation_label_notes(), text: event.description }] : []),
+    ...(event.description
+      ? [{ label: m.invitation_label_notes(), text: descriptionText(event) }]
+      : []),
   ];
 };
 

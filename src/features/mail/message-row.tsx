@@ -196,6 +196,7 @@ export const MessageRow = ({
               email: email.id,
               account: account?.id,
               compose: isDraft ? "draft" : undefined,
+              source: undefined,
             })}
             aria-current={active ? "true" : undefined}
             draggable={drag && !phone ? true : undefined}

@@ -20,6 +20,24 @@ export const pgpOwn = sqliteTable("pgp_own", {
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
 });
 
+/**
+ * The same secret key, locked a third time per passkey (docs/encryption.md, building block 2):
+ * with a secret the browser derives from the passkey's PRF output, which never reaches the
+ * server. By the passkey's credential ID (base64url); goes with the key.
+ */
+export const pgpOwnPasskeys = sqliteTable(
+  "pgp_own_passkeys",
+  {
+    memberId: text("member_id")
+      .notNull()
+      .references(() => pgpOwn.memberId, { onDelete: "cascade" }),
+    credentialId: text("credential_id").notNull(),
+    privateKey: text("private_key").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.memberId, table.credentialId] })],
+);
+
 /** Other people's public keys a person knows, by address: where from, and an earlier one. */
 export const pgpKeys = sqliteTable(
   "pgp_keys",

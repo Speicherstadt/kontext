@@ -45,12 +45,12 @@ const toRadix = (value: string) => (value === "" ? EMPTY : value);
 const fromRadix = (value: string) => (value === EMPTY ? "" : value);
 
 const triggerVariants = cva(
-  "inline-flex w-full min-w-0 items-center gap-2 text-left text-fg outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-50 data-[placeholder]:text-muted [&>span:first-child]:min-w-0 [&>span:first-child]:flex-auto [&>span:first-child]:truncate",
+  "inline-flex w-full min-w-0 items-center gap-2 text-left text-fg transition-colors disabled:cursor-not-allowed disabled:opacity-50 data-[placeholder]:text-muted [&>span:first-child]:min-w-0 [&>span:first-child]:flex-auto [&>span:first-child]:truncate",
   {
     variants: {
       variant: {
         field: "rounded-lg border border-border bg-bg focus-visible:border-muted",
-        ghost: "rounded-md bg-transparent hover:bg-hover focus-visible:bg-hover",
+        ghost: "rounded-md bg-transparent outline-none hover:bg-hover focus-visible:bg-hover",
       },
       size: {
         md: "h-9 px-3 text-[14px]",

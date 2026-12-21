@@ -4,11 +4,11 @@ import { z } from "@/lib/zod";
 
 export const chatSearchSchema = z.object({
   /** The open channel or direct conversation. */
-  channel: z.string().optional(),
+  channel: z.string().optional().catch(undefined),
   /** A message to show, e.g. the one a task was made from. */
-  message: z.string().optional(),
+  message: z.string().optional().catch(undefined),
   /** The message whose thread is open beside the conversation. */
-  thread: z.string().optional(),
+  thread: z.string().optional().catch(undefined),
 });
 
 export const Route = createFileRoute("/_app/chat")({

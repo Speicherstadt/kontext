@@ -61,7 +61,9 @@ const mountBoardSortRoute = (
     if (!accounts) return c.json({ error: "Nicht angemeldet" }, 401);
     const board = await deps.writableBoard(accounts, c.req.param("key"));
     if (!board) return c.json({ error: "Dieses Postfach ist nur zum Lesen." }, 403);
-    const parsed = boardSortSchema.safeParse((await c.req.json().catch(() => null))?.sort);
+    const parsed = boardSortSchema.safeParse(
+      (await c.req.json<{ sort?: unknown }>().catch(() => null))?.sort,
+    );
     if (!parsed.success) return c.json({ error: "Diese Reihenfolge gibt es nicht." }, 400);
     await deps.store.setSort(board, parsed.data);
     deps.changed(board.accountId, []);
@@ -160,7 +162,9 @@ export const createTaskRoutes = ({
     if (!accounts) return c.json({ error: "Nicht angemeldet" }, 401);
     const board = await writableBoard(accounts, c.req.param("key"));
     if (!board) return c.json({ error: "Dieses Postfach ist nur zum Lesen." }, 403);
-    const parsed = columnsSchema.safeParse((await c.req.json().catch(() => null))?.columns);
+    const parsed = columnsSchema.safeParse(
+      (await c.req.json<{ columns?: unknown }>().catch(() => null))?.columns,
+    );
     if (!parsed.success) return c.json({ error: "Die Spalten passen nicht." }, 400);
     await store.setColumns(board, parsed.data);
     changed(board.accountId, []);
@@ -191,7 +195,9 @@ export const createTaskRoutes = ({
     if (!accounts) return c.json({ error: "Nicht angemeldet" }, 401);
     const board = await writableBoard(accounts, c.req.param("id"));
     if (!board?.projectId) return c.json({ error: "Unbekanntes Board" }, 404);
-    const name = projectNameSchema.safeParse((await c.req.json().catch(() => null))?.name);
+    const name = projectNameSchema.safeParse(
+      (await c.req.json<{ name?: unknown }>().catch(() => null))?.name,
+    );
     if (!name.success) return c.json({ error: "Das Board braucht einen Namen." }, 400);
     await store.renameProject(board.projectId, name.data);
     changed(board.accountId, []);

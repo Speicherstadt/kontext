@@ -50,6 +50,8 @@ export const useComposerState = (
   const [sign, setSign] = useState(false);
   const [receipt, setReceipt] = useState(false);
   const [delivery, setDelivery] = useState(false);
+  // "Erinnern, wenn keine Antwort kommt": when, or null for no reminder.
+  const [followUp, setFollowUp] = useState<Date | null>(null);
   const [sending, setSending] = useState(false);
   // "Anhang vergessen?": the word that asked, and when the mail was to go (now or later).
   const [forgotten, setForgotten] = useState<{ word: string; later?: Date } | null>(null);
@@ -87,6 +89,8 @@ export const useComposerState = (
     setReceipt,
     delivery,
     setDelivery,
+    followUp,
+    setFollowUp,
     sending,
     setSending,
     forgotten,

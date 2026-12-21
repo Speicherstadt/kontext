@@ -2,12 +2,12 @@
  * The categories of one mailbox: rename, recolour, remove, add. A removed category stays on the
  * mails as a keyword but is no longer shown; added again under its name, it comes back.
  */
-import * as Popover from "@radix-ui/react-popover";
 import { Plus, Trash2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { PopoverClose, PopoverContent, PopoverRoot, PopoverTrigger } from "@/components/ui/popover";
 import { useToast } from "@/components/ui/toast";
 import {
   addCategory,
@@ -32,36 +32,34 @@ const ColorPicker = ({
   color: CategoryColor;
   onChange: (color: CategoryColor) => void;
 }) => (
-  <Popover.Root>
-    <Popover.Trigger
+  <PopoverRoot>
+    <PopoverTrigger
       aria-label={m.categories_color({ name })}
       className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border hover:bg-hover"
     >
       <span className={cn("size-3.5 rounded-full", COLOR_STYLES[color].dot)} />
-    </Popover.Trigger>
-    <Popover.Portal>
-      <Popover.Content
-        align="start"
-        sideOffset={6}
-        className="z-[60] grid grid-cols-4 gap-1 rounded-xl border border-border bg-bg p-2 shadow-lg"
-      >
-        {CATEGORY_COLORS.map((candidate) => (
-          <Popover.Close
-            key={candidate}
-            aria-label={COLOR_NAMES[candidate]()}
-            aria-pressed={candidate === color}
-            onClick={() => onChange(candidate)}
-            className={cn(
-              "flex size-8 items-center justify-center rounded-lg hover:bg-hover",
-              candidate === color && "ring-2 ring-border",
-            )}
-          >
-            <span className={cn("size-4 rounded-full", COLOR_STYLES[candidate].dot)} />
-          </Popover.Close>
-        ))}
-      </Popover.Content>
-    </Popover.Portal>
-  </Popover.Root>
+    </PopoverTrigger>
+    <PopoverContent
+      align="start"
+      sideOffset={6}
+      className="z-[60] grid grid-cols-4 gap-1 rounded-xl border border-border bg-bg p-2 shadow-lg"
+    >
+      {CATEGORY_COLORS.map((candidate) => (
+        <PopoverClose
+          key={candidate}
+          aria-label={COLOR_NAMES[candidate]()}
+          aria-pressed={candidate === color}
+          onClick={() => onChange(candidate)}
+          className={cn(
+            "flex size-8 items-center justify-center rounded-lg hover:bg-hover",
+            candidate === color && "ring-2 ring-border",
+          )}
+        >
+          <span className={cn("size-4 rounded-full", COLOR_STYLES[candidate].dot)} />
+        </PopoverClose>
+      ))}
+    </PopoverContent>
+  </PopoverRoot>
 );
 
 export const CategoryDialog = ({

@@ -44,8 +44,11 @@ test.describe("Firmenverwaltung: beim Versand verschlüsseln", () => {
       const row = card.getByRole("list", { name: "Schlüssel der Empfänger" }).getByRole("listitem");
       await expect(row.filter({ hasText: email })).toContainText("Eingefügt");
 
-      page.once("dialog", (dialog) => void dialog.accept());
       await card.getByRole("button", { name: `Schlüssel von ${email} entfernen` }).click();
+      await page
+        .getByRole("alertdialog")
+        .getByRole("button", { name: "Entfernen", exact: true })
+        .click();
       await expect(row.filter({ hasText: email })).toHaveCount(0);
     } finally {
       await switchOff(page);

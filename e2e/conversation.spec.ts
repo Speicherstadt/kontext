@@ -1,9 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { address, login, unique } from "./helpers";
+import { address, choose, login, unique } from "./helpers";
 import { deliverMail } from "./protocols";
+import { mailboxHeading, mailboxNav, openMailbox } from "./sidebar";
 
 test.describe("Unterhaltungen", () => {
-  test("zeigt frühere und neuere Mails, wer geantwortet hat, und faltet das Zitat", async ({
+  test("zeigt als einzelne Mail frühere und neuere Mails, wer geantwortet hat, und faltet das Zitat", async ({
     page,
     browser,
   }) => {
@@ -20,7 +21,7 @@ test.describe("Unterhaltungen", () => {
 
     // Jonas answers as info@.
     await login(page);
-    await page.getByRole("link", { name: "info@" }).click();
+    await openMailbox(page, "info");
     await page.getByRole("list", { name: "Posteingang" }).getByText(subject).click();
     await page.getByRole("link", { name: /Antworten an Lisa/ }).click();
     await page.getByRole("textbox", { name: "Ihre Nachricht …" }).click();
@@ -38,10 +39,13 @@ test.describe("Unterhaltungen", () => {
       inReplyTo: first,
     });
 
-    // Anna sees in the list who answered, and the conversation in the mail.
+    // Anna sieht in der Liste, wer geantwortet hat, und die Unterhaltung als eine Mail.
     const anna = await (await browser.newContext()).newPage();
+    await anna.addInitScript(() =>
+      window.localStorage.setItem("kontext.mail.conversation", "single"),
+    );
     await login(anna, "anna");
-    await anna.getByRole("link", { name: "info@" }).click();
+    await openMailbox(anna, "info");
     const list = anna.getByRole("list", { name: "Posteingang" });
     const original = list.getByRole("link", { name: new RegExp(`^(?!.*Re: ).*${subject}`) });
     await expect(original.getByTitle(/^Beantwortet von Jonas Weber/)).toBeVisible();
@@ -89,7 +93,7 @@ test.describe("Unterhaltungen", () => {
       .getByRole("link", { name: /^Mail($|, )/ })
       .first()
       .click();
-    await page.getByRole("link", { name: "info@" }).click();
+    await openMailbox(page, "info");
     const list = page.getByRole("list", { name: "Posteingang" });
     const line = list.getByRole("link", { name: new RegExp(subject) });
     await expect(line).toHaveCount(1);
@@ -104,8 +108,133 @@ test.describe("Unterhaltungen", () => {
       .getByRole("link", { name: /^Mail($|, )/ })
       .first()
       .click();
-    await page.getByRole("link", { name: "info@" }).click();
-    await page.getByRole("link", { name: "Archiv" }).click();
+    // info@ ist von oben noch aufgeklappt (pro Gerät gespeichert); oben bleibt das eigene Postfach.
+    await expect(mailboxHeading(page, "info")).toHaveAttribute("aria-expanded", "true");
+    await mailboxNav(page, "info").getByRole("link", { name: "Archiv" }).click();
     await expect(page.getByRole("list", { name: "Archiv" }).getByText(subject)).toHaveCount(2);
+  });
+
+  test("zeigt die Unterhaltung als Karten, die neueste oben, und antwortet unter ihr", async ({
+    page,
+  }) => {
+    const subject = unique("Angebot Fußbodenheizung");
+    const first = `${crypto.randomUUID()}@kunde.test`;
+    const customer = { from: "tom@kunde.test", fromName: "Tom Berger", to: address("info") };
+    await deliverMail({
+      ...customer,
+      subject,
+      body: "Was kostet die Fußbodenheizung?",
+      messageId: first,
+    });
+
+    // Jonas antwortet als info@ (eine Mail allein, wie sie kam).
+    await login(page);
+    await openMailbox(page, "info");
+    const list = page.getByRole("list", { name: "Posteingang" });
+    await list.getByText(subject).click();
+    const cards = page.locator("main li[id^='mail-card-']");
+    await expect(cards).toHaveCount(1);
+    await page.getByRole("link", { name: /Antworten an Tom/ }).click();
+    await page.getByRole("textbox", { name: "Ihre Nachricht …" }).click();
+    await page.keyboard.type("Das Angebot kommt morgen.");
+    await page.getByRole("button", { name: "Senden", exact: true }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Mail gesendet" })).toBeVisible();
+
+    // Tom antwortet auf seine eigene erste Mail, nicht auf die Antwort von Jonas.
+    await deliverMail({
+      ...customer,
+      subject: `Re: ${subject}`,
+      body: "Und für das Bad oben?",
+      inReplyTo: first,
+    });
+    await list.getByText(`Re: ${subject}`).click();
+    await expect(cards).toHaveCount(3);
+    const conversation = page.getByRole("region", { name: "Unterhaltung" });
+    await expect(conversation).toContainText("3 Nachrichten · Tom Berger, Jonas Weber");
+
+    // Neueste oben: Toms Antwort, zuletzt erhalten, auf seine eigene erste Mail.
+    await expect(cards.nth(0)).toContainText("Zuletzt erhalten");
+    await expect(cards.nth(0)).toContainText("Antwort auf eine frühere Mail: Tom Berger");
+    await expect(cards.nth(1)).toContainText("Zuletzt gesendet");
+    await expect(cards.nth(2)).not.toContainText("Zuletzt");
+
+    // Offen ist nur die neue Antwort; die beiden gelesenen stehen als Zeile da.
+    await expect(cards.nth(1).getByRole("button", { expanded: false })).toContainText(
+      "Das Angebot kommt morgen.",
+    );
+    await expect(cards.nth(2).getByRole("button", { expanded: false })).toBeVisible();
+    // Die Antwort steht unter der neuesten Karte.
+    await expect(cards.nth(0).getByRole("link", { name: /Antworten an Tom/ })).toBeVisible();
+
+    // „Antwort auf …“ öffnet die erste Mail und führt hin; eine Zeile geht auf und wieder zu.
+    await cards
+      .nth(0)
+      .getByRole("button", { name: /Antwort auf eine frühere Mail: Tom Berger/ })
+      .click();
+    await expect(cards.nth(2)).toBeInViewport();
+    await expect(cards.nth(2).getByRole("button", { name: "Einklappen" })).toBeVisible();
+    await cards.nth(1).getByRole("button", { expanded: false }).click();
+    await expect(cards.nth(1).getByRole("button", { name: "Einklappen" })).toBeVisible();
+    await cards.nth(1).getByRole("button", { name: "Einklappen" }).click();
+    await expect(cards.nth(1).getByRole("button", { expanded: false })).toBeVisible();
+
+    // Die Antwort geht an die neueste Mail, auch wenn eine ältere gewählt ist; die bleibt gewählt.
+    await list.getByText(subject, { exact: true }).click();
+    await page.getByRole("link", { name: /Antworten an Tom/ }).click();
+    await expect(page.getByLabel("Betreff")).toHaveValue(`Re: ${subject}`);
+    await page.getByRole("button", { name: "Verwerfen" }).click();
+    await expect(list.locator("a[aria-current]")).toContainText("Was kostet die Fußbodenheizung?");
+
+    // Archivieren nimmt die ganze Unterhaltung aus dem Posteingang.
+    await page.getByRole("button", { name: "Archivieren" }).click();
+    await expect(list.getByText(subject)).toHaveCount(0);
+  });
+
+  test("ordnet die Karten auf Wunsch mit der ältesten oben", async ({ page }) => {
+    const subject = unique("Wartung Solaranlage");
+    const first = `${crypto.randomUUID()}@kunde.test`;
+    const customer = { from: "eva@kunde.test", fromName: "Eva Roth", to: address("info") };
+    await deliverMail({ ...customer, subject, body: "Erste Frage.", messageId: first });
+    await deliverMail({
+      ...customer,
+      subject: `Re: ${subject}`,
+      body: "Zweite Frage.",
+      inReplyTo: first,
+    });
+    await login(page);
+    await page.goto("/settings?section=appearance");
+    await choose(page.getByLabel("Reihenfolge der Karten"), "Älteste oben");
+    await page
+      .getByRole("link", { name: /^Mail($|, )/ })
+      .first()
+      .click();
+    await openMailbox(page, "info");
+    await page.getByRole("list", { name: "Posteingang" }).getByText(`Re: ${subject}`).click();
+    const cards = page.locator("main li[id^='mail-card-']");
+    await expect(cards).toHaveCount(2);
+    // Der Text steht im Frame der Karte (mail-body.tsx).
+    await expect(cards.nth(0).frameLocator("iframe").getByText("Erste Frage.")).toBeVisible();
+    await expect(cards.nth(1)).toContainText("Zuletzt erhalten");
+  });
+
+  test("antwortet auf dem Handy aus der Leiste unten @phone", async ({ page }) => {
+    const subject = unique("Rückruf Heizungstausch");
+    const first = `${crypto.randomUUID()}@kunde.test`;
+    // An Jonas selbst: am Handy ist sein Posteingang der erste Bildschirm.
+    const customer = { from: "ben@kunde.test", fromName: "Ben Kurz", to: address("jonas") };
+    await deliverMail({ ...customer, subject, body: "Bitte um Rückruf.", messageId: first });
+    await deliverMail({
+      ...customer,
+      subject: `Re: ${subject}`,
+      body: "Noch da?",
+      inReplyTo: first,
+    });
+    await login(page);
+    await page.getByRole("list", { name: "Posteingang" }).getByText(`Re: ${subject}`).click();
+    await expect(page.locator("main li[id^='mail-card-']")).toHaveCount(2);
+    const reply = page.getByRole("link", { name: /Antworten an Ben/ });
+    await expect(reply).toBeInViewport();
+    await reply.click();
+    await expect(page.getByLabel("Betreff")).toHaveValue(`Re: ${subject}`);
   });
 });

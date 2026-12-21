@@ -1,7 +1,7 @@
 /**
  * Links in a mail: the target shows in a status line, a suspicious link asks before it opens
- * (lib/link-check.ts, features/mail/link-guard.tsx), a right-click brings Kontext's menu for it
- * (features/mail/link-menu.tsx). The targets are answered by the test itself,
+ * (lib/link-check.ts, components/link-guard.tsx), a right-click brings Kontext's menu for it
+ * (components/link-menu.tsx). The targets are answered by the test itself,
  * so nothing goes to the internet.
  */
 import { type BrowserContext, expect, type Locator, type Page, test } from "@playwright/test";

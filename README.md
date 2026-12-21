@@ -63,7 +63,7 @@ In brief per area; the details are on the linked page of the [documentation](htt
 
 | Area | What Kontext does |
 |---|---|
-| ✉️ [Mail](https://kontext.email/mail.html) | Shared mailboxes like info@, assigning mails, deputies, rules and categories, search inside attachments, warnings about risky attachments, masked addresses |
+| ✉️ [Mail](https://kontext.email/mail.html) | Shared mailboxes like info@, assigning mails, lists over all mailboxes (“All inboxes”, “All assigned to me”, “All flagged”, “All snoozed”, “All sent”), deputies, rules and categories, a reminder when a sent mail gets no reply, search inside attachments, warnings about risky attachments, masked addresses |
 | 📅 [Calendar](https://kontext.email/calendar-contacts.html) | Team calendars, answering invitations with one click, “Who's free?”, booking rooms and equipment, a video meeting per appointment |
 | 👥 [Contacts](https://kontext.email/calendar-contacts.html#kontakte) | The customer at a glance: latest mails, next appointments, open tasks and calls |
 | ✅ [Tasks](https://kontext.email/tasks.html) | List or Kanban board per mailbox, with priorities, from a mail, chat, appointment or missed call |
@@ -115,7 +115,7 @@ Also: [accessibility](https://kontext.email/accessibility.html), everything by k
 
 ## Quick start
 
-Docker Compose downloads Kontext, the Stalwart 1.2 mail server and Caddy for HTTPS and starts them.
+Docker Compose downloads Kontext, the Stalwart 1.3 mail server and Caddy for HTTPS and starts them.
 You need a server (amd64 or arm64) with Docker or Podman, your own domain and open ports for mail
 and web (25, 80, 443, 465, 587, 993). For ten users a VPS with 2 vCPUs and 4 GB RAM is enough.
 

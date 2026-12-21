@@ -13,6 +13,26 @@ const ToastContext = createContext<ToastApi>({ show: () => {} });
 
 export const useToast = (): ToastApi => useContext(ToastContext);
 
+/** Eine E-Mail-Adresse im Hinweis, auch mit Umlauten; `split` gibt sie als jeden zweiten Teil. */
+const ADDRESS = /([\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+)/u;
+
+/**
+ * Adressen als Einheit: Am Handy brach „info@weber-haustechnik.test“ am Bindestrich um. Mit
+ * inline-block rutscht die Adresse ganz in die nächste Zeile und bricht nur in sich um, wenn sie
+ * breiter ist als der Hinweis (#554).
+ */
+const keepAddresses = (text: string): ReactNode[] =>
+  text.split(ADDRESS).map((part, index) =>
+    index % 2 ? (
+      // biome-ignore lint/suspicious/noArrayIndexKey: Die Teile eines festen Textes verschieben sich nie.
+      <span key={index} className="inline-block">
+        {part}
+      </span>
+    ) : (
+      part
+    ),
+  );
+
 export const ToastProvider = ({ children }: { children: ReactNode }) => {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const dismiss = useCallback(
@@ -45,7 +65,7 @@ export const ToastProvider = ({ children }: { children: ReactNode }) => {
                 : "pointer-events-auto rounded-xl bg-primary px-4 py-2.5 text-[14px] text-onprimary shadow-lg"
             }
           >
-            {toast.text}
+            {keepAddresses(toast.text)}
             {toast.action ? (
               <button
                 type="button"

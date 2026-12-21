@@ -21,7 +21,8 @@ export const getThreads = async (
       {
         accountId,
         "#ids": { resultOf: "t", name: "Thread/get", path: "/list/*/emailIds" },
-        properties: SUMMARY_PROPERTIES,
+        // Mit den IDs, die sagen, welche Mail auf welche antwortet (lib/conversation-cards.ts).
+        properties: [...SUMMARY_PROPERTIES, "messageId", "inReplyTo"],
       },
       "g",
     ],

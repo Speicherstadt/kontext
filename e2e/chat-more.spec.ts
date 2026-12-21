@@ -41,7 +41,6 @@ test.describe("Chat: bearbeiten, löschen, suchen, stummschalten", () => {
     page,
     browser,
   }) => {
-    page.on("dialog", (dialog) => void dialog.accept());
     await login(page);
     const slug = await newChannel(page, ["Max Becker"]);
     const max = await colleague(browser, "max");
@@ -65,6 +64,10 @@ test.describe("Chat: bearbeiten, löschen, suchen, stummschalten", () => {
 
     await mine.getByRole("button", { name: "Aktionen zur Nachricht" }).click();
     await page.getByRole("menuitem", { name: "Löschen" }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Löschen", exact: true })
+      .click();
     await expect(theirs).toContainText("Nachricht gelöscht");
     await expect(theirs).not.toContainText("Angebot");
   });
@@ -99,11 +102,9 @@ test.describe("Chat: bearbeiten, löschen, suchen, stummschalten", () => {
   });
 
   test("stummgeschaltet zählt nicht, verlassen und löschen", async ({ page, browser }) => {
-    page.on("dialog", (dialog) => void dialog.accept());
     await login(page);
     const slug = await newChannel(page, ["Max Becker"]);
     const max = await colleague(browser, "max");
-    max.on("dialog", (dialog) => void dialog.accept());
     await openChannel(max, slug);
     await max.getByRole("button", { name: "Mehr zum Kanal" }).click();
     await max.getByRole("menuitem", { name: "Stummschalten" }).click();
@@ -123,11 +124,19 @@ test.describe("Chat: bearbeiten, löschen, suchen, stummschalten", () => {
     await row.click();
     await max.getByRole("button", { name: "Mehr zum Kanal" }).click();
     await max.getByRole("menuitem", { name: "Kanal verlassen" }).click();
+    await max
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Kanal verlassen", exact: true })
+      .click();
     await expect(
       max.getByRole("navigation", { name: "Kanäle" }).first().getByRole("link", { name: slug }),
     ).toHaveCount(0);
     await page.getByRole("button", { name: "Mehr zum Kanal" }).click();
     await page.getByRole("menuitem", { name: "Kanal löschen" }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Kanal löschen", exact: true })
+      .click();
     await expect(
       page.getByRole("navigation", { name: "Kanäle" }).first().getByRole("link", { name: slug }),
     ).toHaveCount(0);

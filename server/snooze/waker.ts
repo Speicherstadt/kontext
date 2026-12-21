@@ -1,11 +1,13 @@
 /**
  * Brings Wiedervorlagen back when they are due, also with Kontext closed: every minute, with the
  * token of a sign-in session that can write in the mailbox – of who put the mail away, else of a
- * colleague – and tells who put it away by push.
+ * colleague – and tells who put it away by push. A reminder for a sent mail (follow-up.ts) comes
+ * back the same way, unless an answer came.
  */
 import type { Grants } from "../auth";
 import type { Env } from "../env";
 import type { Notice } from "../push/pusher";
+import { remind, type Unanswered } from "./follow-up";
 import { type Call, type Snooze, wake } from "./snooze";
 import type { SnoozeStore } from "./store";
 
@@ -15,6 +17,12 @@ type JmapSession = {
   apiUrl: string;
   accounts: Record<string, { isReadOnly?: boolean }>;
 };
+
+/** Where a notice leads: the mail in the inbox. One tag per mail, so a newer notice replaces it. */
+const inboxLink = (snooze: Snooze) => ({
+  url: `/mail/${encodeURIComponent(snooze.accountId)}/inbox?email=${encodeURIComponent(snooze.emailId)}`,
+  tag: `mail-${snooze.emailId}`,
+});
 
 /** The notification for a mail that is back. */
 export const backNotice = (
@@ -26,9 +34,31 @@ export const backNotice = (
     ? `Wiedervorlage: ${mail.from[0]?.name || mail.from[0]?.email || "Mail"}`
     : "Wiedervorlage",
   body: mail ? (mail.subject ?? "") : "Eine Mail ist wieder im Posteingang.",
-  url: `/mail/${encodeURIComponent(snooze.accountId)}/inbox?email=${encodeURIComponent(snooze.emailId)}`,
-  tag: `mail-${snooze.emailId}`,
+  ...inboxLink(snooze),
 });
+
+/** The notification for a sent mail nobody answered (follow-up.ts). */
+export const noReplyNotice = (
+  snooze: Snooze,
+  /** Null: say only that a mail is back, not to whom it went. */
+  mail: Unanswered | null,
+): Notice => ({
+  title: mail
+    ? `Keine Antwort: ${mail.to[0]?.name || mail.to[0]?.email || "Mail"}`
+    : "Keine Antwort",
+  body: mail ? (mail.subject ?? "") : "Eine gesendete Mail ist wieder im Posteingang.",
+  ...inboxLink(snooze),
+});
+
+/** Brings one mail back; the notice to send, or null when there was nothing to bring back. */
+const bringBack = async (call: Call, snooze: Snooze, own: boolean): Promise<Notice | null> => {
+  if (snooze.noReply) {
+    const mail = await remind(call, snooze);
+    return mail && noReplyNotice(snooze, own ? mail : null);
+  }
+  const mail = await wake(call, snooze);
+  return mail && backNotice(snooze, own ? mail : null);
+};
 
 export const createSnoozeWaker = ({
   env,
@@ -74,12 +104,11 @@ export const createSnoozeWaker = ({
     for (const { sessionId, userId } of await store.sessionsFor(snooze.userId)) {
       const call = await callerFor(sessionId, snooze.accountId).catch(() => null);
       if (!call) continue;
-      const mail = await wake(call, snooze);
-      await store.remove(snooze.accountId, [snooze.emailId]);
       // Brought back by a colleague: the one who put it away may have lost the mailbox since, so
       // the notice names neither sender nor subject.
-      const own = userId === snooze.userId;
-      if (mail) await notify([snooze.by], backNotice(snooze, own ? mail : null));
+      const notice = await bringBack(call, snooze, userId === snooze.userId);
+      await store.remove(snooze.accountId, [snooze.emailId]);
+      if (notice) await notify([snooze.by], notice);
       return;
     }
     // Nobody signed in who may write there: it stays due and is tried again next time.

@@ -9,6 +9,7 @@ import {
   personalAccountId,
   unique,
 } from "./helpers";
+import { openMailbox } from "./sidebar";
 
 const NAMESPACE = "kontext.firsttris.github.io";
 
@@ -45,6 +46,24 @@ const assignmentOn = async (user: string, mailbox: string, subject: string) => {
   return email?.metadata?.[NAMESPACE] ?? null;
 };
 
+/** Gives the mail with this subject to `assignee` (a principal id), as „Zuweisen“ stores it. */
+const assign = async (user: string, mailbox: string, subject: string, assignee: string) => {
+  const { accountId } = await sharedInbox(user, mailbox);
+  const client = jmapAs(user);
+  const [email] = await mailsWithSubject(client, accountId, [subject], []);
+  await client.call(
+    "Email/set",
+    { accountId, update: { [email!.id]: { [`metadata/${NAMESPACE}`]: { assignee } } } },
+    ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail", "urn:ietf:params:jmap:metadata"],
+  );
+};
+
+/** „Alle mir zugewiesenen“ in der Seitenleiste (nicht der Filter „Mir zugewiesen“ im Ordner). */
+// Über Rolle und Namen: Der Zurück-Link fürs Handy zeigt dort auf dieselbe Seite und ist auf dem
+// Desktop nur ausgeblendet (#561).
+const allAssigned = (page: Page) =>
+  page.getByRole("link", { name: /^Alle mir zugewiesenen\s*\d*$/ });
+
 const inbox = (page: Page) => page.getByRole("list", { name: "Posteingang" });
 const filters = (page: Page) => page.getByRole("navigation", { name: "Filter" });
 
@@ -63,7 +82,7 @@ test.describe("Mails zuweisen", () => {
     const subject = unique("Heizung tropft");
     await addMail("jonas", "info", subject);
     await login(page, "jonas");
-    await page.getByRole("link", { name: "info@" }).click();
+    await openMailbox(page, "info");
     // Every filter on one line ("Mir zugewiesen" broke in two in the list's width).
     for (const chip of await filters(page).getByRole("link").all()) {
       expect(await chip.evaluate(lines)).toBe(1);
@@ -83,7 +102,7 @@ test.describe("Mails zuweisen", () => {
     // Anna sees it among her open mails, marks it done; then it is in neither filter.
     const annaPage = await (await browser.newContext()).newPage();
     await login(annaPage, "anna");
-    await annaPage.getByRole("link", { name: "info@" }).click();
+    await openMailbox(annaPage, "info");
     await filters(annaPage).getByRole("link", { name: "Mir zugewiesen" }).click();
     await expect(inbox(annaPage).getByText(subject)).toBeVisible();
     await inbox(annaPage).getByText(subject).click();
@@ -124,7 +143,7 @@ test.describe("Mails zuweisen", () => {
       update: { [id]: { "keywords/$seen": null, "keywords/kontext.resurfaced": true } },
     });
     await login(page, "jonas");
-    await page.getByRole("link", { name: "info@" }).click();
+    await openMailbox(page, "info");
     await expect(inbox(page).getByText(subject)).toBeVisible();
     await filters(page).getByRole("link", { name: "Mir zugewiesen" }).click();
     await expect(page).toHaveURL(/assigned=mine/);
@@ -136,7 +155,7 @@ test.describe("Mails zuweisen", () => {
     const subject = unique("Rechnung offen");
     await addMail("jonas", "rechnung", subject);
     await login(page, "jonas");
-    await page.getByRole("link", { name: "rechnung@" }).click();
+    await openMailbox(page, "rechnung");
     await inbox(page).getByText(subject).click();
     await expect(page.getByRole("heading", { name: subject })).toBeVisible();
     await page.getByRole("button", { name: "Zuweisen", exact: true }).click();
@@ -202,5 +221,80 @@ test.describe("Mails zuweisen am Handy @phone", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       width,
     );
+  });
+
+  test("„Alle mir zugewiesenen“ am Handy @phone", async ({ page }) => {
+    const subject = unique("Zugewiesen Handy");
+    await addMail("sandra", "info", subject);
+    await assign("sandra", "info", subject, await personalAccountId("sandra"));
+    await login(page, "sandra");
+    await page
+      .getByRole("link", { name: /sandra@/ })
+      .first()
+      .click();
+    await allAssigned(page).click();
+    const row = page
+      .getByRole("list", { name: "Alle mir zugewiesenen" })
+      .getByRole("link", { name: new RegExp(subject) });
+    await expect(row.getByText("info@weber-haustechnik.test", { exact: true })).toBeVisible();
+    await row.click();
+    await expect(page.getByRole("heading", { name: subject })).toBeVisible();
+  });
+});
+
+test.describe("Alle mir zugewiesenen", () => {
+  test("„Alle mir zugewiesenen“: aus info@ und rechnung@, geöffnet im Postfach", async ({
+    page,
+  }) => {
+    const fromInfo = unique("Zugewiesen info");
+    const fromInvoices = unique("Zugewiesen rechnung");
+    const toAnna = unique("Zugewiesen Anna");
+    await addMail("jonas", "info", fromInfo);
+    await addMail("jonas", "rechnung", fromInvoices);
+    await addMail("jonas", "info", toAnna);
+    const jonas = await personalAccountId("jonas");
+    await assign("jonas", "info", fromInfo, jonas);
+    await assign("jonas", "rechnung", fromInvoices, jonas);
+    await assign("jonas", "info", toAnna, await personalAccountId("anna"));
+    await login(page, "jonas");
+    // Der Zähler nennt die offenen Zuweisungen (andere Tests geben Jonas weitere).
+    await expect(allAssigned(page)).toHaveText(/Alle mir zugewiesenen\s*[1-9]\d*$/);
+    await allAssigned(page).click();
+    await expect(allAssigned(page)).toHaveAttribute("aria-current", "page");
+    const list = page.getByRole("list", { name: "Alle mir zugewiesenen" });
+    const row = list.getByRole("link", { name: new RegExp(fromInfo) });
+    await expect(row.getByText("info@weber-haustechnik.test", { exact: true })).toBeVisible();
+    await expect(
+      list
+        .getByRole("link", { name: new RegExp(fromInvoices) })
+        .getByText("rechnung@weber-haustechnik.test", { exact: true }),
+    ).toBeVisible();
+    await expect(list.getByText(toAnna)).toHaveCount(0);
+    await row.click();
+    await expect(page.getByRole("heading", { name: fromInfo })).toBeVisible();
+    await expect(page.getByRole("article")).toContainText("Zugewiesen an Jonas Weber");
+
+    // Erledigt fällt sie heraus, wie im Filter des Ordners.
+    await page.getByRole("button", { name: "Zuweisen", exact: true }).click();
+    await page.getByRole("menuitemcheckbox", { name: "Erledigt" }).click();
+    await page.keyboard.press("Escape");
+    await expect
+      .poll(() => assignmentOn("jonas", "info", fromInfo))
+      .toMatchObject({
+        state: "done",
+      });
+    await page.reload();
+    await expect(list.getByText(fromInvoices)).toBeVisible();
+    await expect(list.getByText(fromInfo)).toHaveCount(0);
+  });
+
+  test("„Alle mir zugewiesenen“ heißt anders als der Filter „Mir zugewiesen“ im Ordner", async ({
+    page,
+  }) => {
+    await login(page, "jonas");
+    await openMailbox(page, "info");
+    await expect(filters(page).getByRole("link", { name: "Mir zugewiesen" })).toBeVisible();
+    await expect(allAssigned(page)).toBeVisible();
+    await expect(page.getByRole("link", { name: /^Mir zugewiesen\s*\d*$/ })).toHaveCount(1);
   });
 });

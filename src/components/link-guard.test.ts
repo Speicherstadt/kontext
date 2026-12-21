@@ -156,20 +156,39 @@ describe("LinkStatus", () => {
     maxWidth: element.style.maxWidth,
   });
 
+  /** Die Zeile hängt direkt im body (createPortal), hinter dem Container des Tests. */
+  const line = () => document.body.lastElementChild as HTMLElement;
+
+  // Ein Dialog ist mit `translate` zentriert und wird so zum Bezug von `fixed`: In ihm stünde die
+  // Zeile nach Fensterkoordinaten zu weit rechts, der Dialog bekäme einen Scrollbalken und hüpfte.
+  it("steht direkt im body, nicht im Dialog, der die Notizen zeigt", () => {
+    const { container } = render(
+      createElement(
+        "div",
+        { style: { transform: "translate(-50%, -50%)" } },
+        createElement(LinkStatus, {
+          hovered: at({ left: 120, right: 160, top: 400, bottom: 420 }),
+        }),
+      ),
+    );
+    expect(line().parentElement).toBe(document.body);
+    expect(line().getAttribute("aria-hidden")).toBe("true");
+    expect(container.contains(line())).toBe(false);
+  });
+
   it("misst ein neues Ziel links, nachdem sie für das vorige rechts stand", () => {
     // jsdom zeichnet nicht: Die Zeile steht links unter der Mail, wie in `line` oben.
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
       new DOMRect(100, 860, 200, 28),
     );
     const bottom = at({ left: 120, right: 160, top: 870, bottom: 889 });
-    const { container, rerender } = render(createElement(LinkStatus, { hovered: bottom }));
-    const status = () => container.firstElementChild as HTMLElement;
-    expect(place(status()).maxWidth).toBe("632px");
+    const { rerender } = render(createElement(LinkStatus, { hovered: bottom }));
+    expect(place(line()).maxWidth).toBe("632px");
 
     rerender(
       createElement(LinkStatus, { hovered: at({ left: 120, right: 160, top: 400, bottom: 420 }) }),
     );
-    expect(place(status())).toEqual({ left: "100px", right: "", maxWidth: "700px" });
+    expect(place(line())).toEqual({ left: "100px", right: "", maxWidth: "700px" });
   });
 
   it("steht zwischen den Stücken eines umbrochenen Links (#505)", () => {
@@ -180,8 +199,8 @@ describe("LinkStatus", () => {
       { left: 769, right: 786, top: 851, bottom: 870 },
       { left: 100, right: 414, top: 870, bottom: 889 },
     );
-    const { container } = render(createElement(LinkStatus, { hovered: wrapped }));
-    expect(place(container.firstElementChild as HTMLElement)).toEqual({
+    render(createElement(LinkStatus, { hovered: wrapped }));
+    expect(place(line())).toEqual({
       left: "422px",
       right: "",
       maxWidth: "339px",

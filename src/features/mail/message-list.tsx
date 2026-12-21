@@ -5,7 +5,7 @@ import { usePersonalAccountId } from "@/account/queries";
 import type { MailSearch } from "@/features/mail/search-params";
 import type { Mailbox } from "@/jmap/types";
 import { acceptsImport } from "@/lib/eml-import";
-import { pinResurfaced, resurfacedFilter } from "@/lib/inboxes";
+import { bySnooze, pinResurfaced, resurfacedFilter } from "@/lib/inboxes";
 import { mailboxNotice } from "@/lib/mail-accounts";
 import { mailboxName, mailboxRights } from "@/lib/mailboxes";
 import { useOwnAddresses } from "@/mail-core/own-addresses";
@@ -15,6 +15,7 @@ import { TrashActions } from "../deleted-items/trash-actions";
 import { RESURFACED, useSnoozes } from "../snooze/queries";
 import { EmlImportButton, useEmlImport } from "./eml-import";
 import { canEmpty, EmptyFolder } from "./empty-folder";
+import { FetchNowButton } from "./fetch-now-button";
 import { FilterChips, ListFrame, type Row } from "./list-frame";
 import { useEmailList, useHeldMails, useMailAccounts } from "./queries";
 import { useMailSort } from "./sort-setting";
@@ -61,12 +62,8 @@ const useFolderRows = (
       list.data?.pages.flatMap((page) =>
         page.emails.map((email) => ({ email, sendAt: sendAt.get(email.id) })),
       ) ?? [];
-    if (isSnoozed) {
-      const until = (row: Row) => row.snoozedUntil ?? "\uffff";
-      return listed
-        .map((row) => ({ ...row, snoozedUntil: snoozes.get(row.email.id) }))
-        .sort((a, b) => until(a).localeCompare(until(b)));
-    }
+    if (isSnoozed)
+      return bySnooze(listed.map((row) => ({ ...row, snoozedUntil: snoozes.get(row.email.id) })));
     const backRows: Row[] = isInbox
       ? (back.data?.pages.flatMap((page) => page.emails.map((email) => ({ email }))) ?? [])
       : [];
@@ -198,6 +195,12 @@ export const MessageList = ({ accountId, mailbox, search }: Props) => {
       dragMail={dragMail}
       folderId={mailbox.id}
       inJunk={mailbox.role === "junk"}
+      titleAction={
+        // Abgeholt wird ins eigene Postfach: in den Posteingang oder einen eigenen Ordner (#569).
+        account?.isPersonal ? (
+          <FetchNowButton folderId={mailbox.role === "inbox" ? undefined : mailbox.id} />
+        ) : undefined
+      }
       listAction={<EmlImportButton accountId={accountId} mailbox={mailbox} />}
       onDropFiles={onDropFiles}
       sortable={!scheduled && !isSnoozed}

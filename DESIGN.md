@@ -64,8 +64,8 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
 
 - **Grundbausteine in `src/components/ui/`** im Stil von shadcn/ui auf Radix (`@radix-ui/*`) mit Varianten über
   `class-variance-authority`: `Button` (`primary`, `outline`, `ghost`, `subtle`, `danger`; Größen `sm`, `md`, `lg`,
-  `icon`, `iconSm`, `iconLg`), `Dialog` + `DialogActions`, `Menu`, `Select`, `Checkbox`, `Switch`, `Input`, `DateInput`,
-  `TimeInput`, `Tooltip`, `Toast`, `Kbd`, `Avatar`.
+  `icon`, `iconSm`, `iconLg`), `Dialog` + `DialogActions`, `Menu`, `Popover`, `Select`, `Checkbox`, `Switch`, `Input`,
+  `DateInput`, `TimeInput`, `Tooltip`, `Toast`, `Kbd`, `Avatar`.
 - **Felder mit Hinweis oder Fehler (`src/components/ui/field.tsx`):** `Field` hält Label, Feld, Hinweis und Fehler
   zusammen. Der Hinweis steht unter dem Feld (12 px, `--muted`) und beschreibt es (`aria-describedby`), der Fehler
   darunter in `--danger` mit `role="alert"` (`aria-invalid`, `aria-errormessage`) beschreibt es ebenfalls, weil viele
@@ -75,16 +75,29 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   und `TimeInput`, `sm` 32 px (`h-8`) mit 13 px für `Button` und `Select`. Ein Auslöser, der ein Feld öffnet (z. B.
   „+ Aufgabe“ im Board), ist so hoch wie das Feld, damit nichts springt. `src/design-rules.test.ts` prüft, dass `md`
   bei allen fünf übereinstimmt und dass nichts mit `h-9` in 13 px beschriftet ist.
-- **Menüs (`src/components/ui/menu.tsx`):** nicht modal (`MenuRoot`): Ein modales Menü versteckt die Seite per
-  `aria-hidden`, deren Links aber fokussierbar bleiben (axe: `aria-hidden-focus`). `Escape` schließt es und gibt den
-  Fokus an den Knopf zurück. Ein Klick oder Tipp daneben schließt es nur: Der Klick erreicht nicht, was dort liegt (am
-  Handy öffnet keine Mail). Was schon auf das Drücken reagiert, wirkt weiter, etwa ein anderer Menüknopf; ein
-  Rechtsklick auf die nächste Zeile öffnet deren Menü.
+- **Menüs (`src/components/ui/menu.tsx`) und Popover (`src/components/ui/popover.tsx`):** nicht modal (`MenuRoot`;
+  `PopoverRoot` behält den Standard von Radix): Ein modales Menü versteckt die Seite per `aria-hidden`, deren Links aber
+  fokussierbar bleiben (axe: `aria-hidden-focus`). `Escape` schließt es und gibt den Fokus an den Knopf zurück. Ein
+  Klick oder Tipp neben ein offenes Menü oder Popover (Glocke, Reaktionen, Farbwahl) schließt es nur: Der Klick erreicht
+  nicht, was dort liegt (am Handy öffnet keine Mail), der Fokus bleibt, wo der Druck ihn hingesetzt hat. Was schon auf
+  das Drücken reagiert, wirkt weiter, etwa ein anderer Menüknopf; ein Rechtsklick auf die nächste Zeile öffnet deren
+  Menü. Ausnahme sind die Popover von `DateInput` und `TimeInput` (`FieldPopoverContent`): Sie hängen an einem Feld,
+  meist in einem Dialog; ein Klick daneben, etwa auf „Speichern“ oder das nächste Feld, wirkt gleich. Die Farbwahl im
+  Kategorien-Dialog hängt an einem eigenen Knopf und folgt der Regel: Bei offener Farbwahl schließt der erste Klick auf
+  „Speichern“ nur sie.
 - **Dialoge (`src/components/ui/dialog.tsx`):** zentriert auf dem Desktop, Bottom-Sheet über der Tastatur auf dem Handy.
   `DialogActions` setzt die Hauptaktion ganz rechts, Abbrechen links daneben (`ghost`; ist Abbrechen der sichere Ausweg
   einer Warnung wie bei Link-Warnung und riskantem Anhang, ist es selbst die Hauptaktion), zerstörerische Aktionen über
   `leading` ganz links. Fokus kehrt auch bei URL-geöffneten Dialogen zum Auslöser zurück; `Escape` schließt bei offener
   Combobox-Liste zuerst die Liste.
+- **Rückfragen (`src/components/ui/confirm.tsx`):** Rückfragen sind ein Dialog der App, nie `window.confirm`: Das Fenster
+  des Browsers passt nicht zum Aussehen, zur Sprache der Knöpfe und zum Dunkelmodus, und manche Umgebungen unterdrücken
+  es. `const confirm = useConfirm()` in der Komponente, im Handler `await confirm({ title, text?, action, destructive? })`
+  (true für die Aktion). Der Titel ist die Frage (ein Satz danach steht als Text darunter), der Knopf nennt die Aktion
+  („Kalender löschen“ statt „OK“, bei Löschen und Entfernen `danger`), daneben „Abbrechen“. Der Fokus steht beim
+  Öffnen auf „Abbrechen“, `Escape` bricht ab, danach kehrt der Fokus zum Auslöser zurück, bei einem Menüeintrag zum
+  Knopf des Menüs. Die Rolle ist `alertdialog`, damit Screenreader sie als Warnung ansagen. Eine Frage an Ort und
+  Stelle, die den Knopf ersetzt, bis man antwortet, bleibt `ConfirmButton` (`src/features/company/fields.tsx`).
 - **Tooltips & Kürzel:** `Button` zeigt `title` über die eigene `Tooltip`-Komponente statt Browser-Tooltip, optional mit
   Tastenkürzel (`shortcut`). Kürzel-Hilfe über `ShortcutsDialog`.
 - **Einstellungen:** Abschnitte in Karten (`src/components/settings-card.tsx`).
@@ -94,7 +107,26 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
 ## Barrierefreiheit und Bewegung
 
 - Fokusring `2px solid var(--fg)` mit `outline-offset: 2px` (`:focus-visible`).
-- Kontrast nach WCAG AA (4,5:1 für Text, 3:1 für Bedienelemente) in Hell und Dunkel.
+- **Eingabefelder:** Sie zeigen den Fokus mit demselben Ring wie Buttons und Links.
+  - `Input`, `Textarea` und das Feld von `Select` (Variante `field`) behalten dafür den globalen `:focus-visible`-Ring.
+  - Ein Feld aus Rahmen und blankem Feld darin (Icon, Chips, Composer: Pille am Handy, Rahmen ab `md`) trägt
+    `focus-ring-within` (`src/styles.css`, gleiche Werte über `--focus-ring` und `--focus-offset`). Das innere Feld
+    behält `outline-none`, damit kein zweiter Ring entsteht. Der Rahmen zeigt den Ring nur beim Textfeld: Ein Button
+    darin (Chip, Werkzeug des Composers) trägt ihn selbst.
+  - Der Rahmen wechselt beim Fokus weiter auf `--muted`, der Ring kommt dazu. Grund: Ein einheitliches Fokuszeichen ist
+    leichter zu lernen und zu prüfen als ein 1 px dünner Rahmenwechsel (`--muted` auf `--bg`: 5,5:1 hell, 7,8:1 dunkel;
+    der Ring `--fg` auf `--bg`: 19,9:1 und 19,1:1).
+  - Textfelder treffen `:focus-visible` auch bei Klick und Tipp, der Ring erscheint also auch mit Maus und Finger; das
+    ist gewollt.
+  - Der Ring steht 2 px außerhalb. Ein Container mit `overflow` braucht dort Innenabstand, ein scrollender (Dialog,
+    Bottom-Sheet) `scroll-py-2`, damit ein Feld nahe am Rand beim Fokus ganz mit Ring zu sehen ist.
+    `e2e/field-focus.spec.ts` prüft das.
+- **Rahmen ohne Fokus:** bleibt `--border` (auf `--bg` rund 1,3:1). Grund: Ein Feld ist über Beschriftung und Lage zu
+  erkennen; WCAG 1.4.11 (3:1) verlangt den Rahmenkontrast nur, wo das Feld ohne Rahmen nicht zu erkennen wäre.
+  Dunklere Rahmen würden das ruhige Bild ohne Nutzen ändern. Felder ohne Rahmen (Titel in der Aufgabe, Zeilen im
+  Verfasser) sind davon nicht berührt.
+- Kontrast nach WCAG AA (4,5:1 für Text, 3:1 für Bedienelemente) in Hell und Dunkel. Ausnahme: der Rahmen eines Eingabefelds
+  ohne Fokus (siehe „Rahmen ohne Fokus“); der Fokusring hält die 3:1 ein.
 - `prefers-reduced-motion: reduce` schaltet Animationen, Übergänge und Smooth-Scroll sofort ab (`src/styles.css`).
 - Keine Layout-Animationen (`transition-all`) und kein Wachsen bei Hover (`hover:scale*`, geprüft in
   `src/design-rules.test.ts`).

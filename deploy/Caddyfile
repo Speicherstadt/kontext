@@ -1,18 +1,35 @@
-# One customer = one server: Kontext on https://$KONTEXT_DOMAIN.
-# Caddy gets the certificate; the app, sign-in and JMAP go to the Kontext server, which talks to
-# Stalwart. Mail clients reach Stalwart directly on the mail ports and through /dav and autoconfig.
-# With documents, Schreibzeug has an address of its own ($SCHREIBZEUG_URL, e.g.
-# https://dokumente.firma.de): the same site as Kontext, so its frame and cookies need no detour.
+# Ein Kunde = ein Server: Kontext unter https://$KONTEXT_DOMAIN.
+# Caddy holt das Zertifikat; App, Anmeldung und JMAP gehen an den Kontext-Server, der mit Stalwart
+# spricht. Mailprogramme erreichen Stalwart direkt über die Mail-Ports und über /dav und Autoconfig.
+# Mit Dokumenten hat Schreibzeug eine eigene Adresse ($SCHREIBZEUG_URL, z. B.
+# https://dokumente.firma.de): dieselbe Site wie Kontext, also brauchen Frame und Cookies keinen Umweg.
+#
+# Hinter einem vorhandenen Reverse Proxy (Profil "proxy", Dienst caddy-http in compose.yaml) ist
+# Caddy nur der Verteiler über HTTP: SITE_SCHEME ist dann "http://", SCHREIBZEUG_URL kommt ohne
+# "https://", und die Zertifikate holt der vorgeschaltete Proxy (docs/installation.md).
 {
 	email {$ACME_EMAIL}
+	servers {
+		# Nur von diesen Adressen (KONTEXT_TRUSTED_PROXIES, durch Leerzeichen getrennt) gilt
+		# X-Forwarded-For. Leer, wie in der Standardinstallation, vertraut Caddy niemandem.
+		# strict: von rechts der erste Eintrag, der kein vertrauter Proxy ist; was ein Client vorne
+		# einträgt, zählt nicht (caddyhttp/server.go, strictUntrustedClientIp, Caddy 2.11.9).
+		trusted_proxies static {$KONTEXT_TRUSTED_PROXIES}
+		trusted_proxies_strict
+		# Ohne 0-RTT ist {client_ip} immer die geprüfte Gegenstelle: Anfragen in QUIC-Early-Data
+		# kommen vor dem Ende des Handshakes, ihre Absenderadresse ist noch ungeprüft
+		# ({remote_host} war dort leer, caddyhttp/replacer.go).
+		0rtt off
+	}
 }
 
-# Behind every reverse_proxy: only the address Caddy saw counts, so no client names another one to
-# dodge or cause a ban. Stalwart (clientIpSource "xForwardedFor", one hop) takes the last entry
-# of X-Forwarded-For (crates/common/src/network/forwarded.rs); Forwarded goes too, for any other
-# setting.
+# Hinter jedem reverse_proxy: nur die Adresse, die Caddy geprüft hat, zählt, damit kein Client eine
+# andere nennt, um einer Sperre auszuweichen oder eine auszulösen. {client_ip} ist die Gegenstelle,
+# hinter einem vertrauten Proxy die Adresse, die er meldet. Stalwart (clientIpSource
+# "xForwardedFor", ein Hop) nimmt den letzten Eintrag von X-Forwarded-For
+# (crates/common/src/network/forwarded.rs); Forwarded fällt auch weg, für jede andere Einstellung.
 (client_address) {
-	header_up X-Forwarded-For {remote_host}
+	header_up X-Forwarded-For {client_ip}
 	header_up -Forwarded
 	header_up -X-Real-IP
 }
@@ -26,7 +43,7 @@
 	}
 }
 
-{$KONTEXT_DOMAIN} {
+{$SITE_SCHEME}{$KONTEXT_DOMAIN} {
 	# The live streams (Kontext's /api/live, Stalwart's JMAP push) uncompressed: a compressor
 	# may hold events back until its buffer is full.
 	# The app's own files come from Kontext already compressed (Brotli, made at build time,
@@ -87,8 +104,10 @@
 	header {
 		# Camera, microphone and the screen only for Kontext itself (calls in the chat)
 		Permissions-Policy "camera=(self), microphone=(self), display-capture=(self), geolocation=()"
-		# Only where the answer brings none: the server sets the app's own (server/headers.ts), and
-		# its downloads and chat files bring "sandbox", which this must not replace.
+		# Nur wo die Antwort keine mitbringt: Die App setzt ihre eigene (server/headers.ts), ihre
+		# Downloads und Chat-Dateien bringen "sandbox" mit, das diese nicht ersetzen darf. Im
+		# Verteiler steht Schreibzeug ohne Schema darin; eine Quelle ohne Schema gilt für das der
+		# Seite, also https (CSP Level 3, "Does url match expression in origin with redirect count?").
 		?Content-Security-Policy "default-src 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; frame-src 'self' blob: {$SCHREIBZEUG_URL:https://schreibzeug.internal}; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
 	}
 }
@@ -96,7 +115,7 @@
 # The mail domain's MTA-STS policy (RFC 8461), which Stalwart writes: other mail servers fetch it
 # from https://mta-sts.<domain>/.well-known/mta-sts.txt. Without MAIL_DOMAIN the placeholder
 # answers nobody and gets no public certificate (.internal).
-mta-sts.{$MAIL_DOMAIN:firma.internal} {
+{$SITE_SCHEME}mta-sts.{$MAIL_DOMAIN:firma.internal} {
 	handle /.well-known/mta-sts.txt {
 		reverse_proxy stalwart:8080 {
 			import client_address
@@ -110,7 +129,7 @@ mta-sts.{$MAIL_DOMAIN:firma.internal} {
 
 # WKD (the advanced method): Thunderbird and others look up the company's OpenPGP keys at
 # https://openpgpkey.<domain>/.well-known/openpgpkey/<domain>/hu/…, which Kontext answers.
-openpgpkey.{$MAIL_DOMAIN:firma.internal} {
+{$SITE_SCHEME}openpgpkey.{$MAIL_DOMAIN:firma.internal} {
 	handle /.well-known/openpgpkey/* {
 		reverse_proxy kontext:3000 {
 			import client_address
@@ -124,7 +143,7 @@ openpgpkey.{$MAIL_DOMAIN:firma.internal} {
 
 # Schreibzeug (the module "Dokumente"). Without SCHREIBZEUG_URL the placeholder answers nobody and
 # gets no public certificate (.internal). Schreibzeug sets which site may frame it (Kontext's).
-{$SCHREIBZEUG_URL:https://schreibzeug.internal} {
+{$SITE_SCHEME}{$SCHREIBZEUG_URL:https://schreibzeug.internal} {
 	encode zstd gzip
 
 	handle {
