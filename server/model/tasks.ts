@@ -212,7 +212,12 @@ export const berlinInstant = (day: string, time: string): Date =>
   zonedInstant(day, time, "Europe/Berlin");
 
 const DAY = 86_400_000;
-const toDay = (date: Date) => date.toISOString().slice(0, 10);
+/**
+ * Ein Tag als "YYYY-MM-DD"; null nach dem 31.12.9999: ISO 8601 schreibt Jahre vierstellig, und
+ * toISOString gibt spätere als "+010000-…" aus, was hier kein Tag mehr ist.
+ */
+const toDay = (date: Date): string | null =>
+  date.getUTCFullYear() > 9999 ? null : date.toISOString().slice(0, 10);
 const plusDays = (day: string, days: number) =>
   toDay(new Date(Date.parse(`${day}T12:00:00Z`) + days * DAY));
 
@@ -225,32 +230,43 @@ const plusMonths = (day: string, months: number) => {
   return toDay(first);
 };
 
-const step = (day: string, repeat: Repeat): string => {
+const isWorkday = (day: string) => ![0, 6].includes(new Date(`${day}T12:00:00Z`).getUTCDay());
+
+/** Der Tag einen Schritt weiter, immer ein späterer; null, wenn er nach dem 31.12.9999 läge. */
+const step = (day: string, repeat: Repeat): string | null => {
   if (repeat === "daily") return plusDays(day, 1);
   if (repeat === "weekly") return plusDays(day, 7);
   if (repeat === "monthly") return plusMonths(day, 1);
   if (repeat === "yearly") return plusMonths(day, 12);
-  // Weekdays: the next Monday to Friday.
-  let next = plusDays(day, 1);
-  while ([0, 6].includes(new Date(`${next}T12:00:00Z`).getUTCDay())) next = plusDays(next, 1);
+  // Werktags: der nächste Montag bis Freitag, spätestens drei Tage weiter (vom Freitag aus).
+  const workday = [1, 2, 3]
+    .map((days) => plusDays(day, days))
+    .find((next) => next === null || isWorkday(next));
+  return workday ?? null;
+};
+
+/**
+ * Der nächste Fälligkeitstag einer wiederkehrenden Aufgabe, erledigt am Tag `today`: einen Schritt
+ * nach ihrem Fälligkeitstag (ohne einen: nach heute) und weiter, bis er nach heute liegt – eine
+ * überfällige tägliche Aufgabe kommt morgen, nicht gestern. Null: Der nächste Tag läge nach dem
+ * 31.12.9999, es folgt keiner mehr.
+ */
+export const nextDue = (dueDate: string | null, repeat: Repeat, today: string): string | null => {
+  // let: Cursor über die Termine, Schritt für Schritt bis nach heute, weil ein Monat vom gekürzten
+  // Tag davor aus weitergeht
+  let next = step(dueDate ?? today, repeat);
+  while (next !== null && next <= today) next = step(next, repeat);
   return next;
 };
 
 /**
- * The next due day of a repeating task, done `today`: one step after its due day (or today, if it
- * had none), and on until it lies after today – an overdue daily task comes tomorrow, not
- * yesterday.
+ * Die Aufgabe, die auf eine wiederkehrende folgt: dieselbe, offen, fällig am nächsten Tag; null,
+ * wenn keiner mehr folgt.
  */
-export const nextDue = (dueDate: string | null, repeat: Repeat, today: string): string => {
-  let next = step(dueDate ?? today, repeat);
-  while (next <= today) next = step(next, repeat);
-  return next;
-};
-
-/** The task that follows a repeating one: the same, open, due on its next day. */
 export const nextOccurrence = (task: Task, today: string): NewTaskData | null => {
   if (!task.repeat) return null;
   const dueDate = nextDue(task.dueDate, task.repeat, today);
+  if (dueDate === null) return null;
   // The reminder keeps its distance to the due time, in local time (also across summer time).
   const time = task.dueTime ?? "08:00";
   const before = task.dueDate

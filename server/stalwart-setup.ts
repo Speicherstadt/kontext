@@ -315,7 +315,7 @@ export const ensureRole = async (
     "0",
   ]);
   const userRoleIds = Object.keys(auth?.defaultUserRoleIds ?? {});
-  // All rights first; on a refusal of rights the admin lacks, without the optional ones.
+  // let: Ergebnis des letzten Versuchs: erst alle Rechte; fehlen dem Admin welche, ohne optionale
   let outcome = await applyRole(request, rolePlan(roles, userRoleIds));
   for (const [wanted, hint] of ROLE_FALLBACKS) {
     if (outcome.result.ok || !isGrantRefusal(outcome.result.error)) break;

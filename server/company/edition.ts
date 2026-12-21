@@ -37,6 +37,7 @@ export const createEditionCheck = ({
   fetch?: typeof fetch;
   now?: () => number;
 }): EditionCheck => {
+  // let: die zuletzt gelesene Edition, über die Anfragen hinweg, bis `until`; „unknown“ nur kurz
   let cached: { edition: Edition; until: number } | null = null;
   const ask = async (): Promise<Edition> => {
     try {

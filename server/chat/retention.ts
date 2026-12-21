@@ -43,6 +43,7 @@ export const createChatPruner = ({
   messages: Pick<MessageStore, "prune">;
   now?: () => Date;
 }) => {
+  // let: Sperre über die Takte hinweg, ein Durchgang, der noch läuft, lässt den nächsten aus
   let running = false;
   return {
     /** Takes out what is too old; returns how many messages went. */

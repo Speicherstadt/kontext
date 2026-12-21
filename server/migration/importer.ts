@@ -5,6 +5,7 @@
  * Blob/upload (RFC 9404) where they fit into one request (Stalwart: 10 MB per request).
  */
 import type { CategoryStore } from "../categories/store";
+import { pagesInTurn } from "../in-turn";
 import { resolveCategories } from "./categories";
 import {
   failures,
@@ -100,8 +101,7 @@ export const createImporter = (
     using: string[],
     filter?: Record<string, unknown>,
   ): Promise<Record<string, unknown>[]> => {
-    const values: Record<string, unknown>[] = [];
-    for (let position = 0; ; position += PAGE) {
+    const pages = await pagesInTurn(async (position: number) => {
       const [query, get] = await request(
         [
           [
@@ -122,9 +122,10 @@ export const createImporter = (
         using,
       );
       const list = (get![1].list ?? []) as Record<string, unknown>[];
-      values.push(...list);
-      if ((query![1].ids as string[]).length < PAGE) return values;
-    }
+      const full = (query![1].ids as string[]).length >= PAGE;
+      return { page: [...list], next: full ? position + PAGE : undefined };
+    }, 0);
+    return pages.flat();
   };
 
   /**

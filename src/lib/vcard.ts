@@ -6,13 +6,18 @@
 import { birthDate } from "./birthdays";
 import { isDocumentKey } from "./document-links";
 import { memberUids } from "./groups";
+import { fold } from "./ical-text";
 import { type ContactCard, fullName, givenName, surname } from "./jscontact";
 
 /** The single `BEGIN:VCARD … END:VCARD` blocks of a file, with CRLF line ends. */
 export const splitVCards = (text: string): string[] => {
   const lines = text.replace(/\r\n?/g, "\n").split("\n");
   const cards: string[] = [];
+  // Eine Karte in einer Karte (vCard 2.1 AGENT) bleibt Teil der äußeren; ein END ohne offene Karte
+  // zählt nicht.
+  // let: die Zeilen der offenen Karte, ein Durchlauf über alle Zeilen; ein Fold kopierte je Karte
   let current: string[] | null = null;
+  // let: wie tief der Cursor in BEGIN/END steckt; Rekursion hätte die Tiefe der Datei
   let depth = 0;
   for (const line of lines) {
     const upper = line.trim().toUpperCase();
@@ -37,26 +42,7 @@ const escapeText = (value: string): string =>
   value.replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
 
 /** Folds a content line at 75 octets, continuation lines start with a space (§3.2). */
-export const foldLine = (line: string): string => {
-  const encoder = new TextEncoder();
-  if (encoder.encode(line).length <= 75) return line;
-  const parts: string[] = [];
-  let part = "";
-  let size = 0;
-  for (const char of line) {
-    const bytes = encoder.encode(char).length;
-    const limit = parts.length === 0 ? 75 : 74;
-    if (size + bytes > limit) {
-      parts.push(part);
-      part = "";
-      size = 0;
-    }
-    part += char;
-    size += bytes;
-  }
-  parts.push(part);
-  return parts.join("\r\n ");
-};
+export const foldLine = fold;
 
 const component = (
   components: { kind: string; value: string }[] | undefined,

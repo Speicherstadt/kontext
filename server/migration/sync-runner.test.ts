@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Importer } from "./importer";
 import { createSyncRunner } from "./sync-runner";
 import type { Sync, Syncs } from "./syncs";
@@ -39,5 +39,21 @@ describe("settled", () => {
     release();
     expect(await over).toBe(true);
     expect(await runner.settled("x", 10)).toBe(true);
+  });
+
+  it("leaves no timer behind once the run is over", async () => {
+    vi.useFakeTimers();
+    try {
+      const { syncs, release } = heldSyncs();
+      const runner = runnerWith(syncs);
+      void runner.enqueue("x");
+      const over = runner.settled("x", 600_000);
+      expect(vi.getTimerCount()).toBe(1);
+      release();
+      expect(await over).toBe(true);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

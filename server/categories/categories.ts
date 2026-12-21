@@ -53,7 +53,9 @@ export const keywordFor = (name: string, taken: string[]): string => {
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-+|-+$/g, "")
       .slice(0, 40) || "kategorie";
-  let keyword = base;
-  for (let n = 2; taken.includes(keyword); n++) keyword = `${base}-${n}`;
-  return keyword;
+  // Unter so vielen Namen, wie vergeben sind, und einem mehr ist immer einer frei.
+  const candidates = Array.from({ length: taken.length + 1 }, (_, index) =>
+    index ? `${base}-${index + 1}` : base,
+  );
+  return candidates.find((keyword) => !taken.includes(keyword)) ?? base;
 };
