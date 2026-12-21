@@ -47,13 +47,14 @@ export const signedOverEncrypted = (email: {
   );
 };
 
-export const bytesToBinary = (bytes: Uint8Array) => {
-  let binary = "";
-  for (let i = 0; i < bytes.length; i += 0x8000) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  }
-  return binary;
-};
+/** So viele Bytes nimmt String.fromCharCode in jedem Browser als Argumente. */
+const CHUNK = 0x8000;
+
+/** Ein Zeichen je Byte, wie node-forge es liest; in Stücken, damit große Mails linear bleiben. */
+export const bytesToBinary = (bytes: Uint8Array): string =>
+  Array.from({ length: Math.ceil(bytes.length / CHUNK) }, (_, at) =>
+    String.fromCharCode(...bytes.subarray(at * CHUNK, (at + 1) * CHUNK)),
+  ).join("");
 export const binaryToBytes = (binary: string) => Uint8Array.from(binary, (c) => c.charCodeAt(0));
 
 const describeCert = async (cert: pki.Certificate): Promise<CertInfo> => {

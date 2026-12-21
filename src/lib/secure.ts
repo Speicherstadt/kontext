@@ -16,13 +16,16 @@ export type SecureContent = {
 };
 export type SecureReply = { text: string; attachments: SecureFile[]; at: string };
 
-const toBase64 = (bytes: Uint8Array) => {
-  let binary = "";
-  for (let i = 0; i < bytes.length; i += 0x8000) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  }
-  return btoa(binary);
-};
+/** So viele Bytes nimmt String.fromCharCode in jedem Browser als Argumente. */
+const CHUNK = 0x8000;
+
+/** Ein Zeichen je Byte, wie btoa es liest; in Stücken, damit große Anhänge linear bleiben. */
+const toBinary = (bytes: Uint8Array): string =>
+  Array.from({ length: Math.ceil(bytes.length / CHUNK) }, (_, at) =>
+    String.fromCharCode(...bytes.subarray(at * CHUNK, (at + 1) * CHUNK)),
+  ).join("");
+
+const toBase64 = (bytes: Uint8Array) => btoa(toBinary(bytes));
 const fromBase64 = (text: string) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 
 export const bytesToBase64 = toBase64;

@@ -123,14 +123,13 @@ const binaryToBytes = (binary: string) => Uint8Array.from(binary, (c) => c.charC
 
 /** Ecdsa-Sig-Value (SEQUENCE of r and s) → r‖s, each padded to the curve's size. */
 export const rawEcdsaSignature = (forge: Forge, der: Uint8Array, size: number) => {
-  let binary = "";
-  for (const byte of der) binary += String.fromCharCode(byte);
+  const binary = Array.from(der, (byte) => String.fromCharCode(byte)).join("");
   const [r, s] = parts(forge.asn1.fromDer(binary));
   const fixed = (node: Asn1 | undefined) => {
-    const bytes = binaryToBytes((node?.value as string) ?? "").subarray(0);
-    let start = 0;
-    while (start < bytes.length - 1 && bytes[start] === 0) start++;
-    const value = bytes.subarray(start);
+    const bytes = binaryToBytes((node?.value as string) ?? "");
+    // Ohne die führenden Nullen eines DER-INTEGER (X.690 §8.3); das letzte Byte bleibt.
+    const start = bytes.findIndex((byte, at) => byte !== 0 || at === bytes.length - 1);
+    const value = bytes.subarray(Math.max(start, 0));
     if (value.length > size) throw new Error("ECDSA: Wert zu lang");
     const out = new Uint8Array(size);
     out.set(value, size - value.length);

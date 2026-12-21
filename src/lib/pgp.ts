@@ -99,11 +99,8 @@ export const describeKey = async (armored: string) => {
   }
 };
 
-const base64 = (bytes: Uint8Array) => {
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary);
-};
+const base64 = (bytes: Uint8Array) =>
+  btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""));
 
 /** The Autocrypt header's value for one's own key (autocrypt.org, Level 1). */
 export const autocryptHeader = async (email: string, publicKey: string) => {
