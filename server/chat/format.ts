@@ -49,13 +49,10 @@ type MentionAt = MentionToken & { at: number };
 
 /** Die Erwähnung, die ab `from` zuerst im Text steht; bei gleicher Stelle die frühere der Liste. */
 const nextMention = (text: string, from: number, mentions: MentionToken[]): MentionAt | null =>
-  mentions
-    .map((mention) => ({ at: text.indexOf(mention.token, from), ...mention }))
-    .filter((mention) => mention.at >= 0)
-    .reduce<MentionAt | null>(
-      (first, mention) => (first && first.at <= mention.at ? first : mention),
-      null,
-    );
+  mentions.reduce<MentionAt | null>((first, mention) => {
+    const at = text.indexOf(mention.token, from);
+    return at >= 0 && (!first || at < first.at) ? { at, ...mention } : first;
+  }, null);
 
 type Found = { at: number; length: number; atom: Atom | null };
 
