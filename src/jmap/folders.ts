@@ -19,7 +19,9 @@ export const drainEmails = async (
   filter: Record<string, unknown>,
   change: (mails: FolderMail[]) => Record<string, unknown>,
 ): Promise<number> => {
+  // let: Zähler über die Seiten; eine Schleife liest hier klarer als Rekursion.
   let changed = 0;
+  // let: die Ids der vorigen Seite, um eine Seite zu erkennen, die sich nicht ändert.
   let previous = "";
   for (;;) {
     const [, got] = await client.request([
@@ -36,8 +38,8 @@ export const drainEmails = async (
     ]);
     const mails = (got![1] as { list: FolderMail[] }).list;
     if (!mails.length) return changed;
-    // The same page again: the change took no effect (a standard folder nested inside, a
-    // rule moving mails back). Stop rather than ask the server for ever.
+    // Dieselbe Seite noch einmal: die Änderung hat nicht gewirkt (ein Standardordner darin, eine
+    // Regel, die Mails zurücklegt). Lieber aufhören, als den Server endlos zu fragen.
     const page = mails.map((mail) => mail.id).join(",");
     if (page === previous) throw new Error("Die Mails im Ordner ändern sich nicht weiter.");
     previous = page;

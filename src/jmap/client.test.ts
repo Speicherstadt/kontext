@@ -72,6 +72,23 @@ describe("a busy server", () => {
     });
     expect(server.apiCalls()).toBe(5);
   });
+
+  it("waits longer before each new try, and not after the last", async () => {
+    // Die Pausen, die der Client vor jedem neuen Versuch macht.
+    const pausesOf = async (busyTimes: number) => {
+      const pauses: number[] = [];
+      const wait = async (ms: number) => pauses.push(ms);
+      const client = createJmapClient({
+        origin: "http://x",
+        fetch: busyServer(busyTimes).fetch,
+        wait,
+      });
+      await client.call("Mailbox/get", {}).catch(() => undefined);
+      return pauses;
+    };
+    expect(await pausesOf(2)).toEqual([100, 300]);
+    expect(await pausesOf(Number.POSITIVE_INFINITY)).toEqual([100, 300, 1_000, 2_000]);
+  });
 });
 
 describe("downloadHead", () => {

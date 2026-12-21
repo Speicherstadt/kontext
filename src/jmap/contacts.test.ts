@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { contactPhoto } from "@/lib/jscontact";
 import { type JmapClient, jmapError } from "./client";
-import { listContacts, parseVCards } from "./contacts";
+import { createContacts, listContacts, parseVCards } from "./contacts";
 
 /**
  * Stalwart 1.0.1 as checked against a running server: ContactCard/get gives a stored photo as a
@@ -79,5 +79,21 @@ describe("parseVCards", () => {
       ["erika", "kaputt"],
     );
     expect(cards).toEqual([{ uid: "erika" }, null]);
+  });
+});
+
+describe("createContacts", () => {
+  it("creates 500 cards per call and counts what the server created over all calls", async () => {
+    const pages: number[] = [];
+    const client = {
+      call: async (_method: string, args: { create: Record<string, unknown> }) => {
+        const ids = Object.keys(args.create);
+        pages.push(ids.length);
+        return { created: Object.fromEntries(ids.map((id) => [id, { id: `s-${id}` }])) };
+      },
+    } as unknown as JmapClient;
+    const cards = Array.from({ length: 501 }, (_, index) => ({ uid: `u${index}` }));
+    expect(await createContacts(client, "a", "book", cards)).toBe(501);
+    expect(pages).toEqual([500, 1]);
   });
 });

@@ -111,6 +111,8 @@ export const importMbox = async (
   const outcome: MboxOutcome = { imported: 0, failed: [], found: 0 };
   const decoder = new TextDecoder();
   const now = new Date();
+  // let: die Seite, die gerade gefüllt wird, über die Mails des Stroms hinweg; eine Aufrufkette
+  // je Mail statt der for-await-Schleife hielte bei großen Dateien immer mehr Speicher.
   let page: EmlFile[] = [];
   const send = async () => {
     const result = await importEmlFiles(client, accountId, mailboxId, page);
