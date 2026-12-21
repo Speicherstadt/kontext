@@ -232,7 +232,7 @@ const plusMonths = (day: string, months: number) => {
 
 const isWorkday = (day: string) => ![0, 6].includes(new Date(`${day}T12:00:00Z`).getUTCDay());
 
-/** Der Tag einen Schritt weiter; null, wenn er nach dem 31.12.9999 läge. */
+/** Der Tag einen Schritt weiter, immer ein späterer; null, wenn er nach dem 31.12.9999 läge. */
 const step = (day: string, repeat: Repeat): string | null => {
   if (repeat === "daily") return plusDays(day, 1);
   if (repeat === "weekly") return plusDays(day, 7);
@@ -252,15 +252,11 @@ const step = (day: string, repeat: Repeat): string | null => {
  * 31.12.9999, es folgt keiner mehr.
  */
 export const nextDue = (dueDate: string | null, repeat: Repeat, today: string): string | null => {
-  const first = step(dueDate ?? today, repeat);
-  if (first === null) return null;
-  // Jeder Schritt geht mindestens einen Tag weiter: so viele, wie Tage bis heute fehlen, und einer
-  // mehr reichen. Schritt für Schritt, weil ein Monat vom gekürzten Tag davor aus weitergeht.
-  const days = Math.round((Date.parse(today) - Date.parse(first)) / DAY) + 1;
-  return Array.from({ length: Math.max(0, days) }).reduce<string | null>(
-    (next) => (next !== null && next <= today ? step(next, repeat) : next),
-    first,
-  );
+  // let: Cursor über die Termine, Schritt für Schritt bis nach heute, weil ein Monat vom gekürzten
+  // Tag davor aus weitergeht
+  let next = step(dueDate ?? today, repeat);
+  while (next !== null && next <= today) next = step(next, repeat);
+  return next;
 };
 
 /**
