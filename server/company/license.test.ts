@@ -36,6 +36,12 @@ describe("decodeLicenseKey", () => {
     expect(decodeLicenseKey(keyOf(1, END, 0, "firma.de"))).toBeNull();
     expect(decodeLicenseKey(keyOf(1, END, 5, ""))).toBeNull();
   });
+  it("gives nothing for a domain that is no UTF-8", () => {
+    const bytes = Buffer.from(keyOf(1, END, 5, "ab"), "base64");
+    // 0xC3 beginnt ein Zeichen aus zwei Bytes, 0x28 „(“ kann es nicht fortsetzen (RFC 3629, Abschnitt 4).
+    bytes.set([0xc3, 0x28], 24);
+    expect(decodeLicenseKey(bytes.toString("base64"))).toBeNull();
+  });
 });
 
 describe("licenseKeyOf", () => {
