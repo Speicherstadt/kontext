@@ -33,7 +33,7 @@ describe("totp", () => {
     expect(await verifyTotp(rfcSecret, await totp(rfcSecret, now - 90_000), now)).toBe(false);
   });
 
-  // RFC 4648, section 10; the app writes no padding.
+  // RFC 4648 §10; die App schreibt keine Füllzeichen.
   const base32Vectors = [
     ["", ""],
     ["f", "MY"],
@@ -48,7 +48,7 @@ describe("totp", () => {
     for (const [text, encoded] of base32Vectors)
       expect(toBase32(new TextEncoder().encode(text))).toBe(encoded);
     expect(toBase32(new Uint8Array([0xff, 0xff, 0xff, 0xff, 0xff, 0, 0, 0, 0, 0]))).toBe(
-      "7777777766666666".replace(/6/g, "A"),
+      "77777777AAAAAAAA",
     );
   });
 

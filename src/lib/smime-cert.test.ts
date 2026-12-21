@@ -3,7 +3,7 @@ import forge from "node-forge";
 import { describe, expect, it } from "vitest";
 import { rawEcdsaSignature } from "./smime-cert";
 
-/** DER by hand (X.690 §8.3, §8.9): SEQUENCE of two INTEGERs with these content bytes. */
+/** DER von Hand (X.690 §8.3, §8.9): SEQUENCE aus zwei INTEGER mit diesen Inhaltsbytes. */
 const ecdsaSigValue = (r: number[], s: number[]) =>
   new Uint8Array([0x30, r.length + s.length + 4, 0x02, r.length, ...r, 0x02, s.length, ...s]);
 
@@ -15,7 +15,7 @@ describe("rawEcdsaSignature", () => {
   });
 
   it("drops the zero DER puts before a high bit, and pads a short value on the left", () => {
-    // X.690 §8.3.3: an INTEGER is in two's complement, so 0x80… gets a leading 0x00.
+    // X.690 §8.3.3: Ein INTEGER steht im Zweierkomplement, 0x80… bekommt also 0x00 davor.
     expect([...rawEcdsaSignature(forge, ecdsaSigValue([0, 0x80, 0, 0, 1], [0x7f]), 4)]).toEqual([
       0x80, 0, 0, 1, 0, 0, 0, 0x7f,
     ]);
@@ -28,7 +28,7 @@ describe("rawEcdsaSignature", () => {
     expect(() => rawEcdsaSignature(forge, ecdsaSigValue([1, 2, 3], [1]), 2)).toThrow(
       "ECDSA: Wert zu lang",
     );
-    // A zero in front does not make it fit: 0x00 0x01 0x02 0x03 is still three bytes.
+    // Eine Null davor ändert daran nichts: 0x00 0x01 0x02 0x03 bleibt drei Bytes lang.
     expect(() => rawEcdsaSignature(forge, ecdsaSigValue([0, 1, 2, 3], [1]), 2)).toThrow(
       "ECDSA: Wert zu lang",
     );

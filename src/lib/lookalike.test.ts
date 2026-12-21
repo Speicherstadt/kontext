@@ -44,7 +44,7 @@ describe("unicodeDomain", () => {
   });
 
   it("decodes the samples of RFC 3492, section 7.1", () => {
-    // (A) Arabic, (C) Chinese (traditional), (E) Hebrew: no basic code points
+    // (A) Arabisch, (C) Chinesisch (traditionell), (E) Hebräisch: keine Basiszeichen
     expect(unicodeDomain("xn--egbpdaj6bu4bxfgehfvwxn.example")).toBe("ليهمابتكلموشعربي؟.example");
     expect(unicodeDomain("xn--ihqwctvzc91f659drss3x8bo0yb.example")).toBe(
       "他們爲什麽不說中文.example",
@@ -52,7 +52,7 @@ describe("unicodeDomain", () => {
     expect(unicodeDomain("xn--4dbcagdahymbxekheh6e0a7fei0b.example")).toBe(
       "למההםפשוטלאמדבריםעברית.example",
     );
-    // (O), (Q), (R): characters before, around and without basic code points
+    // (O), (Q), (R): Zeichen vor, um und ohne Basiszeichen
     expect(unicodeDomain("xn--2-u9tlzr9756bt3uc0v.jp")).toBe("ひとつ屋根の下2.jp");
     expect(unicodeDomain("xn--de-jg4avhby1noc0d.jp")).toBe("パフィーdeルンバ.jp");
     expect(unicodeDomain("xn--d9juau41awczczp.jp")).toBe("そのスピードで.jp");
@@ -61,10 +61,10 @@ describe("unicodeDomain", () => {
   it("leaves a broken label as it is", () => {
     expect(unicodeDomain("xn--mller-kva!.de")).toBe("xn--mller-kva!.de");
     expect(unicodeDomain("xn--.de")).toBe("xn--.de");
-    // A number that ends with the label (RFC 3492, 6.2: "if no more input, fail").
+    // Die Zahl bricht mit dem Label ab (RFC 3492 §6.2: „fail if there was none to consume“).
     expect(unicodeDomain("xn--mller-kv.de")).toBe("xn--mller-kv.de");
     expect(unicodeDomain("xn--99999999999.de")).toBe("xn--99999999999.de");
-    // By hand (RFC 3492, 6.2, 6.3): "dn32g" is U+10FFFF, "en32g" one past the last code point.
+    // Von Hand (RFC 3492 §6.2, §6.3): „dn32g“ ist U+10FFFF, „en32g“ einer hinter dem letzten.
     expect(unicodeDomain("xn--dn32g.de")).toBe("\u{10ffff}.de");
     expect(unicodeDomain("xn--en32g.de")).toBe("xn--en32g.de");
   });

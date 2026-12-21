@@ -16,11 +16,11 @@ describe("decodePunycode", () => {
   });
 
   it("decodes the other scripts of RFC 3492, section 7.1", () => {
-    // (A) Arabic (Egyptian)
+    // (A) Arabisch (Ägypten)
     expect(decodePunycode("egbpdaj6bu4bxfgehfvwxn")).toBe("ليهمابتكلموشعربي؟");
-    // (C) Chinese (traditional)
+    // (C) Chinesisch (traditionell)
     expect(decodePunycode("ihqwctvzc91f659drss3x8bo0yb")).toBe("他們爲什麽不說中文");
-    // (E) Hebrew
+    // (E) Hebräisch
     expect(decodePunycode("4dbcagdahymbxekheh6e0a7fei0b")).toBe("למההםפשוטלאמדבריםעברית");
   });
 
@@ -36,7 +36,7 @@ describe("decodePunycode", () => {
     expect(decodePunycode("MajiKoi5-783gue6qz075azm5e")).toBe("MajiでKoiする5秒前");
     expect(decodePunycode("de-jg4avhby1noc0d")).toBe("パフィーdeルンバ");
     expect(decodePunycode("d9juau41awczczp")).toBe("そのスピードで");
-    // (S) only basic code points: the last "-" is the delimiter
+    // (S) nur Basiszeichen: Das letzte „-“ ist der Trenner.
     expect(decodePunycode("-> $1.00 <--")).toBe("-> $1.00 <-");
   });
 
@@ -48,13 +48,13 @@ describe("decodePunycode", () => {
   it("returns null for what is no Punycode", () => {
     expect(decodePunycode("ab!c")).toBeNull();
     expect(decodePunycode("99999999999")).toBeNull();
-    // A number that ends with the label (RFC 3492, 6.2: "if no more input, fail").
+    // Die Zahl bricht mit dem Label ab (RFC 3492 §6.2: „fail if there was none to consume“).
     expect(decodePunycode("mller-kv")).toBeNull();
-    // By hand (section 6.2, 6.3): "dn32g" is the delta 0x10ff7f, the last code point; "en32g"
-    // is one more.
+    // Von Hand (§6.2, §6.3): „dn32g“ ist das Delta 0x10ff7f, der letzte Codepunkt; „en32g“ ist
+    // einer mehr.
     expect(decodePunycode("dn32g")).toBe("\u{10ffff}");
     expect(decodePunycode("en32g")).toBeNull();
-    // Basic code points are ASCII (section 5).
+    // Basiszeichen sind ASCII (§5).
     expect(decodePunycode("ü-kva")).toBeNull();
   });
 
