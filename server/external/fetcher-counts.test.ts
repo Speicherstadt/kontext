@@ -83,10 +83,14 @@ it("counts every mail once when a folder breaks off within a page and the next r
   });
   expect(account.counts).toEqual({ imported: 26, added: 0, failed: 0 });
   // Jede Seite speichert beides zusammen: Auch ein Neustart danach zählt nichts neu.
-  expect(saved.find((change) => change.state)).toEqual({
-    state: { INBOX: { uidValidity: "1", lastUid: 25 } },
-    counts: { imported: 25, added: 0, failed: 0 },
-  });
+  const Kunden = { uidValidity: "1", lastUid: 1 };
+  expect(saved.filter((change) => change.state).slice(0, 2)).toEqual([
+    { state: { Kunden }, counts: { imported: 1, added: 0, failed: 0 } },
+    {
+      state: { Kunden, INBOX: { uidValidity: "1", lastUid: 25 } },
+      counts: { imported: 26, added: 0, failed: 0 },
+    },
+  ]);
 
   provider.broken = 0;
   await fetcher.enqueue("x");
