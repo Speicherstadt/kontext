@@ -9,6 +9,7 @@ import { withoutBidiControls } from "../../src/lib/bidi";
 import type { Grants } from "../auth";
 import type { Env } from "../env";
 import { fillTemplate, onStalwart, parseEvents } from "../jmap";
+import { sleep } from "../sleep";
 import type { Notice, Pusher } from "./pusher";
 import { type CalendarAlertPush, EVENT_PROPERTIES, reminderNotice } from "./reminders";
 import type { PushStore } from "./store";
@@ -60,15 +61,6 @@ export const mailNotices = (mails: NewMail[], accountId: string, since: string):
 };
 
 type Watch = { sessionId: string; stop: AbortController };
-
-const sleep = (ms: number, signal: AbortSignal) =>
-  new Promise<void>((resolve) => {
-    const timer = setTimeout(resolve, ms);
-    signal.addEventListener("abort", () => {
-      clearTimeout(timer);
-      resolve();
-    });
-  });
 
 /** Said once when a watch ends for want of a sign-in, instead of a warning every 30 s. */
 const signedOut = (memberId: string) => {
