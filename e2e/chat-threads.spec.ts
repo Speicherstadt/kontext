@@ -170,6 +170,16 @@ test.describe("Chat: Reaktionen und Antworten", () => {
     await expect(
       copy.frameLocator("iframe").getByText("Eine Mail nur für diesen Test."),
     ).toBeVisible();
+
+    // In einem niedrigen Fenster wird das Feld der Mail kleiner; Absender und Schließen bleiben
+    // stehen, statt dass der Dialog um das scrollende Feld herum auch noch scrollt.
+    await max.setViewportSize({ width: 1280, height: 420 });
+    await expect
+      .poll(() => copy.evaluate((dialog) => dialog.scrollHeight - dialog.clientHeight))
+      .toBe(0);
+    // Der Platz für den Scrollbalken ist immer frei: Käme und ginge er, änderte sich mit der Breite
+    // die Höhe einer breiten, verkleinerten Mail, und der Balken käme und ginge ohne Ende.
+    await expect(copy.locator("div:has(> iframe)")).toHaveCSS("scrollbar-gutter", "stable");
   });
 
   test("am Handy ersetzt der Thread das Gespräch @phone", async ({ page }) => {
