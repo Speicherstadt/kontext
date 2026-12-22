@@ -208,7 +208,10 @@ export const mergeCards = <T extends ContactCard>(cards: T[]): Merge<T> => {
     ),
     ...Object.fromEntries(
       KEY_MAPS.map((key) => {
-        const united = Object.assign({}, ...props.map((card) => card[key] ?? {}));
+        // Object.fromEntries: jeder Eintrag als eigener Schlüssel, der spätere gewinnt.
+        const united = Object.fromEntries(
+          props.flatMap((card) => Object.entries((card[key] ?? {}) as Props)),
+        );
         return [key, Object.keys(united).length ? united : undefined];
       }),
     ),
