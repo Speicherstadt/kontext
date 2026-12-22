@@ -73,7 +73,7 @@ const toInfo = (row: Row, recent: LogLine[]): ConnectionInfo => ({
 export const createConnections = (
   db: Db,
   now: () => Date = () => new Date(),
-  /** Ends the session's grant at Stalwart before the session goes (Grants.end). */
+  /** Ends the session's grant at Stalwart before the session goes (server/end-grant.ts). */
   endGrant: (sessionId: string) => Promise<void> = async () => {},
 ) => {
   const insert = async (row: Omit<Row, "id" | "createdAt" | "lastUsedAt">) => {
@@ -163,7 +163,7 @@ export const createConnections = (
         .select()
         .from(schema.mcpKey)
         .where(and(eq(schema.mcpKey.userId, userId), eq(schema.mcpKey.clientId, clientId)));
-      for (const row of old) await removeRow(row);
+      await Promise.all(old.map(removeRow));
       return insert({ userId, sessionId, name, keyHash: null, clientId, scopes: scopes.join(" ") });
     },
 

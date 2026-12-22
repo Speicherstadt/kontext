@@ -71,7 +71,7 @@ const toInfo = (row: Row): AppPasswordInfo => ({
 export const createAppPasswords = (
   db: Db,
   now: () => Date = () => new Date(),
-  /** Ends the session's grant at Stalwart before the session goes (Grants.end). */
+  /** Ends the session's grant at Stalwart before the session goes (server/end-grant.ts). */
   endGrant: (sessionId: string) => Promise<void> = async () => {},
 ) => ({
   /**

@@ -2824,7 +2824,9 @@ When a session ends (signing out, “Sign out” under Access, a revoked app pas
 disconnected agent, the company admin ending all sessions of a person), the server first
 revokes its refresh token at Stalwart (RFC 7009, `/auth/revoke`, `Grants.end` in
 `server/auth.ts`). This ends the grant in Stalwart along with all tokens; without it, it would stay in
-the list of grants until the refresh token expires, even though nobody has it anymore.
+the list of grants until the refresh token expires, even though nobody has it anymore. The server
+waits for this for at most 10 seconds, also when several sessions end at once; if it fails or takes
+longer, the session ends anyway (`server/end-grant.ts`).
 
 ### Access { #zugange }
 

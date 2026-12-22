@@ -13,13 +13,13 @@ import { withClientIp } from "../client-ip";
 import { createSealer } from "../crypto";
 import { type Db, openDatabase, schema } from "../db";
 import { createSchreibzeug, type Schreibzeug } from "../documents/schreibzeug";
+import { endGrant, REVOKE_TIMEOUT_MS } from "../end-grant";
 import type { Env } from "../env";
 import { registerClient, type SchreibzeugClient, schreibzeugClientOf } from "../oidc/provider";
 import { createNameOf } from "../session-info";
 import { createProviderGrants } from "../sso/grants";
 import { createDiscoveryCache } from "../sso/oidc";
 import { createSsoStore } from "../sso/store";
-import { within } from "../within";
 
 /** Schreibzeug's API for the server, with tokens signed by Kontext's keys for its address. */
 const createSchreibzeugOf = (env: Env, auth: Auth, client: SchreibzeugClient): Schreibzeug => {
@@ -59,18 +59,6 @@ export const createSignIn = async (env: Env) => {
 };
 
 export type SignIn = Awaited<ReturnType<typeof createSignIn>>;
-
-/** So lange wartet das Ende einer Sitzung auf Stalwart oder den Anmeldedienst der Firma. */
-const REVOKE_TIMEOUT_MS = 10_000;
-
-/**
- * Beendet den Token einer Sitzung bei Stalwart, solange seine Zeile noch da ist: Sie geht mit der
- * Sitzung. Scheitert das oder dauert es zu lange, endet die Sitzung trotzdem.
- */
-const endGrant = (grants: Pick<Grants, "end">, sessionId: string, timeoutMs: number) =>
-  within(grants.end(sessionId), timeoutMs, "Stalwart antwortet nicht.").catch((error: Error) =>
-    console.warn(`Token einer beendeten Sitzung: ${error.message}`),
-  );
 
 /**
  * Ends all Kontext sessions of a user and their grants at Stalwart. With Dokumente its sessions
@@ -129,7 +117,7 @@ export const mountSignIn = (
   app.route(
     "/api/access",
     createAccessRoutes({
-      sessions: createSessionStore(db, grants),
+      sessions: createSessionStore(db, (id) => endGrant(grants, id, timeoutMs)),
       sessionOf: async (request) => {
         const found = await auth.api.getSession({ headers: request.headers });
         return found ? { id: found.session.id, userId: found.user.id } : null;
