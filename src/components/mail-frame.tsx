@@ -1,9 +1,9 @@
 /**
  * Fremdes HTML im Sandbox-Frame: ohne Skripte, so hoch wie sein Inhalt (use-fitted-frame.ts), mit
- * der Prüfung der Links (link-guard.tsx). Normale, entschlüsselte und vertrauliche Mails und die
- * Notizen eines Termins zeigen ihren Inhalt hierüber, damit dieselbe Prüfung gilt. Braucht weder
- * Anmeldung noch Konto noch Router: Die Seite für Empfänger ohne Kontext und die Antwortseite
- * einer Einladung nutzen es auch.
+ * der Prüfung der Links (link-guard.tsx). Normale, entschlüsselte und vertrauliche Mails, die Kopie
+ * einer Mail im Chat und die Notizen eines Termins zeigen ihren Inhalt hierüber, damit dieselbe
+ * Prüfung gilt. Braucht weder Anmeldung noch Konto noch Router: Die Seite für Empfänger ohne Kontext
+ * und die Antwortseite einer Einladung nutzen es auch.
  */
 import { LinkDialog } from "./link-dialog";
 import { useLinkGuard } from "./link-guard";

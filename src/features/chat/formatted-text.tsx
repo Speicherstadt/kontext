@@ -1,10 +1,11 @@
 /**
  * The text of a message marked `markdown` (src/lib/chat-format.ts): bold, emphasis, lists, links and
  * mentions. No HTML from the sender reaches the page: the parts are text, and a link is only one
- * for http, https and mailto. Reads the same in both bubbles as message-text.tsx does.
+ * for http, https and mailto, checked like one in a mail (foreign-link.tsx). Reads the same in both bubbles as message-text.tsx does.
  */
 
 import type { ReactNode } from "react";
+import { ForeignLink } from "@/components/foreign-link";
 import { type Message, mentionTokens, type Person } from "@/lib/chat";
 import { type FormatBlock, formatChatText, type InlinePart } from "@/lib/chat-format";
 import { cn } from "@/lib/cn";
@@ -13,16 +14,10 @@ import { m } from "@/paraglide/messages";
 const Part = ({ part, me }: { part: InlinePart; me: string }) => {
   if (part.kind === "link") {
     return (
-      <a
-        href={part.href}
-        target="_blank"
-        rel="noreferrer noopener"
-        // The label may say anything; the title shows where the link really goes.
-        title={part.href}
-        className="text-accent-ink hover:underline"
-      >
+      // The label may say anything; the title shows where the link really goes.
+      <ForeignLink href={part.href} title={part.href} className="text-accent-ink hover:underline">
         {part.text}
-      </a>
+      </ForeignLink>
     );
   }
   if (part.kind === "mention") {

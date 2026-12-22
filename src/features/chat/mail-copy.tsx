@@ -5,6 +5,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useClient } from "@/auth/auth";
+import { MailFrame } from "@/components/mail-frame";
 import { useTheme } from "@/components/theme/use-theme";
 import { Dialog } from "@/components/ui/dialog";
 import type { EmailDetail } from "@/jmap/types";
@@ -101,12 +102,15 @@ export const MailCopyDialog = ({ copyId, onClose }: { copyId: string; onClose: (
             <dt className="text-muted">{m.chat_copy_date()}</dt>
             <dd className="m-0">{when(copy.receivedAt)}</dd>
           </dl>
-          <iframe
-            title={m.mail_body_title()}
-            sandbox="allow-popups allow-popups-to-escape-sandbox"
-            srcDoc={document}
-            className="h-[min(60dvh,560px)] w-full rounded-lg border border-border bg-transparent"
-          />
+          {/* So hoch wie bisher: Es scrollt die Mail, nicht der Dialog mit Absender und Schließen. */}
+          <div className="h-[min(60dvh,560px)] shrink-0 scroll-pb-10 overflow-y-auto rounded-lg border border-border">
+            <MailFrame
+              title={m.mail_body_title()}
+              source={document}
+              dark={dark}
+              initialHeight={160}
+            />
+          </div>
         </div>
       ) : null}
     </Dialog>

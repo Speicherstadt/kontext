@@ -3,9 +3,11 @@
  * a task about it, delete.
  */
 import { CalendarDays, Copy, ListChecks, Lock, MapPin, Repeat, Users, Video } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { ForeignLink, ForeignLinkGuard } from "@/components/foreign-link";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ItemLink, LinkIcon } from "@/features/links/item-link";
+import { cn } from "@/lib/cn";
 import { DOCUMENTS_ACCOUNT, documentsOfLinks } from "@/lib/document-links";
 import {
   attendees,
@@ -49,6 +51,30 @@ const participantWord = (event: CalendarEvent, person: Participant): string =>
   isOrganizer(event, [participantEmail(person)])
     ? m.invitation_organizer()
     : participationLabel(person.participationStatus);
+
+/**
+ * „Beitreten“ nennt keine Adresse, und der Termin kann von außen kommen: geprüft wie ein Link in
+ * einer Mail. Ein auffälliger ist kein gefüllter Knopf, damit die Linie darunter lesbar bleibt.
+ */
+const MeetingRow = ({ href }: { href: string }) => {
+  const row = useRef<HTMLDivElement>(null);
+  return (
+    <div ref={row} className="flex items-center gap-3 text-[14px]">
+      <Video size={16} className="shrink-0 text-muted" />
+      <span className="flex-1">{m.meeting_label()}</span>
+      <ForeignLink
+        href={href}
+        className={cn(
+          buttonVariants({ variant: "primary", size: "sm" }),
+          "data-kontext-warning:border data-kontext-warning:border-border data-kontext-warning:bg-transparent data-kontext-warning:text-fg",
+        )}
+      >
+        {m.meeting_join()}
+      </ForeignLink>
+      <ForeignLinkGuard root={row} />
+    </div>
+  );
+};
 
 type Props = {
   event: CalendarEvent;
@@ -132,20 +158,7 @@ export const EventDetails = ({ event, series, onEdit, onDuplicate, onDone }: Pro
           </span>
         </div>
       ) : null}
-      {meetingLink(event) ? (
-        <div className="flex items-center gap-3 text-[14px]">
-          <Video size={16} className="shrink-0 text-muted" />
-          <span className="flex-1">{m.meeting_label()}</span>
-          <a
-            href={meetingLink(event)}
-            target="_blank"
-            rel="noopener"
-            className={buttonVariants({ variant: "primary", size: "sm" })}
-          >
-            {m.meeting_join()}
-          </a>
-        </div>
-      ) : null}
+      {meetingLink(event) ? <MeetingRow href={meetingLink(event)} /> : null}
       {people.length > 0 ? (
         <div className="flex items-start gap-3 text-[14px]">
           <Users size={16} className="mt-0.5 shrink-0 text-muted" />

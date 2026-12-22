@@ -4,6 +4,7 @@
  * Reads the same in both bubbles (`--bubble`, `--bubble-own`): the ink keeps 4.5:1 on either.
  */
 
+import { ForeignLink } from "@/components/foreign-link";
 import { type Message, type Person, segments } from "@/lib/chat";
 import { cn } from "@/lib/cn";
 import { m } from "@/paraglide/messages";
@@ -29,15 +30,9 @@ export const MessageText = ({
         const key = `${index}-${part.kind}`;
         if (part.kind === "link") {
           return (
-            <a
-              key={key}
-              href={part.href}
-              target="_blank"
-              rel="noreferrer noopener"
-              className="text-accent-ink hover:underline"
-            >
+            <ForeignLink key={key} href={part.href} className="text-accent-ink hover:underline">
               {part.text}
-            </a>
+            </ForeignLink>
           );
         }
         if (part.kind === "mention") {

@@ -6,7 +6,8 @@
  * answers nothing.
  */
 import { useMutation, useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
+import { ForeignLink, ForeignLinkGuard } from "@/components/foreign-link";
 import { Button } from "@/components/ui/button";
 import { eventWhen } from "@/lib/event-when";
 import type { Answer } from "@/lib/invitation-mail";
@@ -88,19 +89,21 @@ const videoOf = (event: View["event"]) =>
 
 const Details = ({ view }: { view: View }) => {
   const { event } = view;
+  const details = useRef<HTMLDListElement>(null);
   const repeat = describeRecurrence(event.recurrenceRule);
   const place = locationName(event as CalendarEvent);
   const video = videoOf(event);
   return (
-    <dl className="m-0 flex flex-col gap-2">
+    <dl ref={details} className="m-0 flex flex-col gap-2">
       <Row label={m.invitation_label_when()}>{eventWhen(event)}</Row>
       {repeat ? <Row label={m.invitation_label_repeat()}>{repeat}</Row> : null}
       {place ? <Row label={m.invitation_label_where()}>{place}</Row> : null}
       {video ? (
         <Row label={m.invitation_label_video()}>
-          <a href={video} className="underline" target="_blank" rel="noreferrer">
+          <ForeignLink href={video} className="underline">
             {m.invitation_video_join()}
-          </a>
+          </ForeignLink>
+          <ForeignLinkGuard root={details} />
         </Row>
       ) : null}
       <Row label={m.invitation_label_people()}>
