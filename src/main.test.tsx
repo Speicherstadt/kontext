@@ -188,6 +188,39 @@ describe("Ende der Sitzung anderswo", () => {
     expect(rootElement().childElementCount).toBe(0);
   });
 
+  it("speichert im anderen Tab die offene Mail zu Ende, bevor er neu lädt", async () => {
+    await load("/mail");
+    await screen.findByRole("button", { name: "Abmelden" });
+    const { registerDraftFlush } = await import("@/lib/draft-flush");
+    const save = Promise.withResolvers<void>();
+    registerDraftFlush(() => save.promise);
+    signOutChannel()?.dispatchEvent(new MessageEvent("message", { data: "signed-out" }));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(reload).not.toHaveBeenCalled();
+    save.resolve();
+    await vi.waitFor(() => expect(reload).toHaveBeenCalled());
+  });
+
+  it("startet auch im anderen Tab abgemeldet, wenn der Server die Sitzung noch kennt", async () => {
+    await load("/mail");
+    await screen.findByRole("button", { name: "Abmelden" });
+    signOutChannel()?.dispatchEvent(new MessageEvent("message", { data: "signed-out" }));
+    await vi.waitFor(() => expect(reload).toHaveBeenCalled());
+    await load();
+    await screen.findByRole("button", { name: "Abmelden" });
+    expect(auth.current?.client).toBeNull();
+  });
+
+  it("lädt nach einer beendeten Sitzung auch neu, wenn das Vergessen des Schlüssels hängt", async () => {
+    await load("/mail");
+    await screen.findByRole("button", { name: "Abmelden" });
+    kept.forget.mockImplementation(never);
+    vi.useFakeTimers();
+    void auth.current?.client?.getSession().catch(() => undefined);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(reload).toHaveBeenCalled();
+  });
+
   it("lässt eine öffentliche Seite im anderen Tab stehen", async () => {
     await load("/login");
     signOutChannel()?.dispatchEvent(new MessageEvent("message", { data: "signed-out" }));
