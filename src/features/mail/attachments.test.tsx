@@ -16,6 +16,9 @@ const saved = vi.fn();
 vi.mock("@/auth/auth", () => ({ useClient: () => ({ download }) }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ show: vi.fn() }) }));
 vi.mock("@/features/documents/document-actions", () => ({ SaveToDocuments: () => null }));
+vi.mock("./pdf-thumbnail", () => ({
+  renderPdfThumbnail: async () => new Blob(["Seite 1"], { type: "image/png" }),
+}));
 vi.mock("@/lib/download", () => ({ downloadBlob: (...args: unknown[]) => saved(...args) }));
 
 const part: BodyPart = {
@@ -45,6 +48,38 @@ describe("Attachments mit gleichem Inhalt", () => {
     await waitFor(() => expect(container.querySelectorAll("img")).toHaveLength(2));
     const kinds = [...container.querySelectorAll("img")].map((img) => img.src.split(":")[0]);
     expect(kinds).toEqual(["data", "blob"]);
+  });
+
+  it("zeigt die erste Seite eines PDFs auch neben derselben Datei ohne Endung", async () => {
+    const same = { ...part, type: "application/octet-stream" };
+    const parts = [
+      { ...same, partId: "2", name: "Rechnung" },
+      { ...same, partId: "3", name: "Rechnung.pdf" },
+    ];
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <Attachments accountId="acc" parts={parts} subject="s" fromOutside={false} />
+      </QueryClientProvider>,
+    );
+    const card = screen.getByRole("button", { name: "Rechnung.pdf ansehen" });
+    await waitFor(() => expect(card.querySelector("img")).toBeTruthy());
+  });
+
+  it.each([
+    ["aus der Mail", ["2", "3"]],
+    ["aus einer winmail.dat", [null, null]],
+  ])("zeigt zwei ganz gleiche Dateien %s, in der nächsten Mail nur deren Datei", (_, partIds) => {
+    const queryClient = new QueryClient();
+    const mail = (parts: BodyPart[]) => (
+      <QueryClientProvider client={queryClient}>
+        <Attachments accountId="acc" parts={parts} subject="s" fromOutside={false} />
+      </QueryClientProvider>
+    );
+    const { rerender } = render(mail(partIds.map((partId) => ({ ...part, partId }))));
+    expect(screen.getAllByText("Belege.zip")).toHaveLength(2);
+    rerender(mail([{ ...part, blobId: "b-next", name: "Angebot.zip" }]));
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
+    expect(screen.getByText("Angebot.zip")).toBeTruthy();
   });
 });
 
