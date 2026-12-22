@@ -318,6 +318,17 @@ describe("a repeating task done, answered", () => {
     expect(tasks[1]).toMatchObject({ status: "open", repeat: "weekly" });
   });
 
+  it("comes again as the task of whoever made it, not of whoever finished it", async () => {
+    const { tasks, call, as } = setup();
+    await call("POST", "/", { accountId: "info", title: "Müll rausstellen", repeat: "weekly" });
+    as(lea);
+    await call("PATCH", "/t1", { status: "done" });
+    expect(tasks.map(({ status, createdBy }) => [status, createdBy])).toEqual([
+      ["done", "jonas"],
+      ["open", "jonas"],
+    ]);
+  });
+
   it("does not come again when a task already done gets a repeat", async () => {
     const { tasks, call } = setup();
     await call("POST", "/", { accountId: "jonas", title: "Zählerstand" });
