@@ -7,6 +7,9 @@ const auth: { current: Auth | null; use: () => Auth | null } = { current: null, 
 const frame = vi.hoisted(() => ({ signOut: vi.fn(async () => {}) }));
 const kept = vi.hoisted(() => ({ lock: vi.fn(async () => {}), forget: vi.fn(async () => {}) }));
 
+// Der erste Test übersetzt alles, was main.tsx lädt; auf einem ausgelasteten Rechner dauert das.
+vi.setConfig({ testTimeout: 20_000 });
+
 vi.mock("@/demo/install", () => ({}));
 vi.mock("@/features/documents/frame-store", () => ({ signOutFrame: frame.signOut }));
 vi.mock("@/features/pgp/kept-unlocked", () => ({ lockKept: kept.lock, forgetKept: kept.forget }));

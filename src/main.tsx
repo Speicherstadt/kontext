@@ -17,6 +17,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { signOutFrame } from "@/features/documents/frame-store";
 import { forgetKept, lockKept } from "@/features/pgp/kept-unlocked";
 import type { JmapClient } from "@/jmap/client";
+import { flushDrafts } from "@/lib/draft-flush";
 import { parseSearch, stringifySearch } from "@/lib/search-params";
 import { withinLimit } from "@/lib/within-limit";
 import { getLocale } from "@/paraglide/runtime";
@@ -90,8 +91,9 @@ const routerContext: { client: JmapClient | null; queryClient: QueryClient } = {
 };
 
 // Alle Tabs teilen die Sitzung: Meldet einer ab, enden die anderen mit. Öffentliche Seiten bleiben.
+// Vorher wird fertig, was ein offener Entwurf gerade speichert; das Neuladen bräche es ab.
 onSignedOutElsewhere(() => {
-  if (routerContext.client && opensApp(routePath())) leaveSignedOut();
+  if (routerContext.client && opensApp(routePath())) void flushDrafts().then(leaveSignedOut);
 });
 
 const router = createRouter({
