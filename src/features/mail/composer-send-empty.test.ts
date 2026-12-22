@@ -1,6 +1,8 @@
 import { expect, it, vi } from "vitest";
 import type { Identity } from "@/jmap/types";
+import { FORWARD_MARKER } from "@/lib/compose";
 import { type MissingPart, missingPart } from "@/lib/empty-mail";
+import { quoteHtml } from "@/lib/html";
 import { type SendInput, sendWith } from "./composer-send";
 
 const jonas = { id: "a", email: "jonas@w.test", htmlSignature: "<p>Jonas Weber</p>" } as Identity;
@@ -65,4 +67,48 @@ it("fragt nach „Ohne Anhang senden“ nicht noch einmal nach Betreff und Text"
   await send(undefined, true);
   expect(missing).toEqual([]);
   expect(input.external.ask).toHaveBeenCalled();
+});
+
+// Im Zitat steht die längere Signatur eines anderen eigenen Absenders, die eigene nennt Anhänge.
+const careful = {
+  ...jonas,
+  htmlSignature: "<p>Jonas Weber</p><p>Etwaige Anhänge sind vertraulich.</p>",
+} as Identity;
+const team = {
+  ...info,
+  htmlSignature:
+    "<p>Weber Haustechnik GmbH, Musterstraße 12, 20457 Hamburg, Mo bis Fr 8 bis 17 Uhr</p>",
+} as Identity;
+const quote = quoteHtml(
+  "Am 24.10.2026 um 09:31 schrieb Markus:",
+  `<p>Ja.</p>${team.htmlSignature}`,
+);
+const forwarded = `<p></p><p>${FORWARD_MARKER}<br>Von: X</p>${team.htmlSignature}`;
+
+it("die Signatur eines anderen Absenders im Zitat ändert nichts: die leere Antwort ist leer", async () => {
+  const { missing, input, send } = setup(`<p></p>${careful.htmlSignature}${quote}`, careful, false);
+  input.identities = [careful, team];
+  await send();
+  expect(missing).toEqual(["text"]);
+});
+
+it.each([
+  ["im Zitat", quote],
+  ["in der Weiterleitung", forwarded],
+])(
+  "die Signatur eines anderen Absenders %s ändert nichts: kein Anhang-Hinweis",
+  async (_, below) => {
+    const html = `<p>Bis morgen.</p>${careful.htmlSignature}${below}`;
+    const { setForgotten, input, send } = setup(html, careful, true);
+    input.identities = [careful, team];
+    await send();
+    expect(setForgotten).not.toHaveBeenCalled();
+  },
+);
+
+it("eine Signatur nur aus einem Bild ist kein Text", async () => {
+  const logo = { ...jonas, htmlSignature: '<p><img src="x.png"></p>' } as Identity;
+  const { missing, send } = setup('<p></p><p><img src="x.png"></p>', logo, false);
+  await send();
+  expect(missing).toEqual(["text"]);
 });

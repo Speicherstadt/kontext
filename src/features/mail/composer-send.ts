@@ -209,11 +209,11 @@ const toastSent = (
 const plainWords = (html: string) => htmlToText(html).replace(/\s+/g, " ").trim();
 
 /**
- * The signature that stands in the text, whichever sender it came from; the longest one, as one
- * may be the beginning of another.
+ * The signature that stands in the own text, not in the quote, whichever sender it came from; the
+ * longest one, as one may be the beginning of another.
  */
 const signatureIn = (html: string, identities: Identity[]) => {
-  const text = plainWords(html);
+  const text = ownText(html);
   return identities
     .map(signatureOf)
     .sort((a, b) => plainWords(b).length - plainWords(a).length)
