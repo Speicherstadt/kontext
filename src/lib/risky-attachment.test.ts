@@ -361,13 +361,15 @@ describe("tnefRisk", () => {
   it("hält den Betreff eines Outlook-Elements nicht für einen Dateinamen", () => {
     // Wie IPM-DistList.tnef (tnefparse): attAttachTitle allgemein, PidTagDisplayName der Betreff,
     // in attAttachData ein Hinweis für Programme, die das Element nicht kennen.
-    const forwarded = (subject: string, inner: Uint8Array) =>
+    const english =
+      "This attachment is a MAPI 1.0 embedded message and is not supported by this mail system.";
+    const german =
+      "Diese Anlage ist eine eingebettete Nachricht (MAPI 1.0) und wird von diesem Mail-System nicht unterst\xfctzt.";
+    const forwarded = (subject: string, inner: Uint8Array, notice = `${english}\0`) =>
       winmailDat([
         {
           shortName: "Untitled Attachment",
-          data: ascii(
-            "This attachment is a MAPI 1.0 embedded message and is not supported by this mail system.\0",
-          ),
+          data: Uint8Array.from(notice, (char) => char.charCodeAt(0)),
           embedded: true,
           item: inner,
           texts: [[0x3001, subject]],
@@ -375,7 +377,10 @@ describe("tnefRisk", () => {
       ]);
     for (const subject of ["Angebot example.com", "Frage zu Node.js", "Sicherung.zip"]) {
       expect(tnefRisk(forwarded(subject, winmailDat([])))).toBeNull();
+      expect(tnefRisk(forwarded(subject, winmailDat([]), `${german}\0`))).toBeNull();
     }
+    const longer = forwarded("setup.exe", winmailDat([]), `${german}\0MZ`);
+    expect(tnefRisk(longer)).toBe("riskyInArchive");
     expect(tnefRisk(forwarded("Angebot", winmailWith("setup.exe")))).toBe("riskyInArchive");
   });
 
