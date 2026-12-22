@@ -3021,11 +3021,11 @@ changes members or readers of a mailbox – on the mailbox as on the employee, w
 and on departure (blocked people do not count). That sync reads who is in the mailbox from Stalwart
 again, also when Stalwart refuses the change or applies only part of it. Syncs of one mailbox run
 one after the other, each with the state at its turn; one that gets no answer gives up, and the next
-one runs. In Kontext the folders are at the top of the picker dialog, an attachment of an email from
-info@ goes to its folder first; in Schreibzeug they are under “Für mich freigegeben” (shared with
-me). A file in it belongs to the mailbox; so if the person may not share it themselves, Kontext
-shares it as the mailbox they are working in. Without `STALWART_ADMIN_KEY` there are no mailbox
-folders.
+one runs. If Stalwart's answer comes later after all, one more sync follows it. In Kontext the
+folders are at the top of the picker dialog, an attachment of an email from info@ goes to its folder
+first; in Schreibzeug they are under “Für mich freigegeben” (shared with me). A file in it belongs to
+the mailbox; so if the person may not share it themselves, Kontext shares it as the mailbox they are
+working in. Without `STALWART_ADMIN_KEY` there are no mailbox folders.
 
 **Sign-out, blocking and departure.** Schreibzeug does not ask Kontext again after sign-in; its
 session would otherwise keep going. So anyone who signs out of Kontext is also signed out of

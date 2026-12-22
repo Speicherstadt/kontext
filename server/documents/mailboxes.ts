@@ -104,9 +104,26 @@ export const createMailboxFolders = ({
     return asked;
   };
 
+  /**
+   * Der Stand aus Stalwart. Kommt er erst nach dem Zeitlimit, gibt dieser Abgleich seinen Platz
+   * frei, und ein neuer folgt, sobald die Antwort da ist.
+   */
+  const read = async (mailboxId: string) => {
+    const asked = load();
+    try {
+      return await within(asked, timeoutMs);
+    } catch (error) {
+      void asked.then(
+        () => sync(mailboxId).catch((late: Error) => console.warn(`Dokumente: ${late.message}`)),
+        () => undefined,
+      );
+      throw error;
+    }
+  };
+
   /** Gleicht den Ordner mit dem Stand von jetzt ab; null, wenn es das Postfach nicht gibt. */
   const syncNow = async (mailboxId: string) => {
-    const mailbox = (await within(load(), timeoutMs)).find((each) => each.id === mailboxId);
+    const mailbox = (await read(mailboxId)).find((each) => each.id === mailboxId);
     if (!mailbox) return null;
     const owner = mailboxPerson(mailbox);
     const folderId = await folderOf(mailbox);
