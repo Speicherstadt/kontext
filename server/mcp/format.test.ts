@@ -110,6 +110,13 @@ describe("what an agent reads", () => {
     expect(htmlToText("<p>a&#99999999;b&#x110000;c&#0;d&#65;</p>")).toBe("a\uFFFDb\uFFFDc\uFFFDdA");
   });
 
+  it("lässt einen Namen stehen, der nicht in der Tabelle der Zeichen steht", () => {
+    // Was jedes Objekt erbt, ist kein benanntes Zeichen.
+    expect(htmlToText("a &amp; b &unbekannt; &constructor; &toString; &valueOf; &uuml;")).toBe(
+      "a & b &unbekannt; &constructor; &toString; &valueOf; ü",
+    );
+  });
+
   it("reads the text part, else the HTML", () => {
     const part = (partId: string) => ({
       partId,

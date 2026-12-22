@@ -195,6 +195,12 @@ describe("tasks as VTODO", () => {
     expect(readRepeat("FREQ=YEARLY")).toBe("yearly");
     expect(readRepeat("FREQ=WEEKLY;INTERVAL=2")).toBeNull();
     expect(readRepeat("FREQ=MONTHLY;BYMONTHDAY=15")).toBeNull();
+    // Eine Frequenz außerhalb der Tabelle ist keine Wiederholung, wie sie auch heißt.
+    for (const frequency of ["HOURLY", "constructor", "__proto__", "toString", "valueOf"]) {
+      expect(readRepeat(`FREQ=${frequency}`)).toBeNull();
+    }
+    // Ein Teil der Regel zählt nur, wenn er in ihr steht.
+    expect(readRepeat("FREQ=DAILY;constructor=x;toString=1")).toBe("daily");
   });
 
   it("reads quoted parameters with colons", () => {

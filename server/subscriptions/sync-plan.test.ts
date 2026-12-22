@@ -113,6 +113,22 @@ describe("syncPlan", () => {
     const same = { "gelb-1": fingerprint(changed.get("gelb-1")!) };
     expect(syncPlan(changed, [{ id: "a", uid: "gelb-1" }], same).update).toEqual([]);
   });
+
+  it("merkt sich je UID, was geschrieben wurde, wie die UID auch heißt", () => {
+    const uids = ["__proto__", "constructor", "toString"];
+    const file = new Map(uids.map((uid) => [uid, { start: "2026-11-07T00:00:00", title: uid }]));
+    const stored = uids.map((uid) => ({ id: `id-${uid}`, uid }));
+    const first = syncPlan(file, [], {});
+    expect(first.create.map((c) => c.uid)).toEqual(uids);
+    expect(Object.keys(first.written)).toEqual(uids);
+    expect(Object.getPrototypeOf(first.written)).toBe(Object.prototype);
+    // Wie der Lauf danach es liest: aus der gespeicherten JSON-Zeile.
+    const written = JSON.parse(JSON.stringify(first.written)) as Record<string, string>;
+    const second = syncPlan(file, stored, written);
+    expect(second).toMatchObject({ create: [], update: [], destroy: [] });
+    // Ohne Eintrag gilt ein Termin als vor Kontext geschrieben.
+    expect(syncPlan(file, stored, {}).update.map((u) => u.uid)).toEqual(uids);
+  });
 });
 
 describe("fingerprint", () => {

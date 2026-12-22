@@ -23,13 +23,14 @@ const setup = async ({
   signedIn = true,
   senders = ["jonas@weber-haustechnik.test"],
   enabled = true,
+  event = stored as object,
 } = {}) => {
   const tokens = await createRsvpTokens(SECRET);
   const asked: unknown[] = [];
   const jmap: UserJmap = {
     call: async <T>(calls: unknown[]) => {
       asked.push(calls);
-      return [{ list: [stored] } as T];
+      return [{ list: [event] } as T];
     },
     download: async () => new Uint8Array(),
   };
@@ -86,6 +87,27 @@ describe("/api/invitations/links", () => {
     const off = await (await setup({ enabled: false })).post({ accountId: "d", eventId: "i" });
     expect(await off.json()).toEqual({ links: {} });
     expect((await (await setup()).post({ accountId: "d" })).status).toBe(400);
+  });
+});
+
+describe("/api/invitations/links: Adressen als Schlüssel", () => {
+  it("gibt jeder Adresse ihre Links, wie sie auch heißt", async () => {
+    const event = {
+      ...stored,
+      participants: {
+        o: stored.participants.o,
+        p: { calendarAddress: "mailto:__proto__" },
+        c: { calendarAddress: "mailto:constructor" },
+        k: stored.participants.k,
+      },
+    };
+    const { post } = await setup({ event });
+    const text = await (await post({ accountId: "d", eventId: "i" })).text();
+    const links = JSON.parse(text).links as Record<string, Record<string, string>>;
+    expect(Object.keys(links)).toEqual(["__proto__", "constructor", "markus@hoffmann.test"]);
+    for (const address of Object.keys(links)) {
+      expect(Object.keys(links[address]!)).toEqual(["accepted", "declined", "tentative"]);
+    }
   });
 });
 

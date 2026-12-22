@@ -127,6 +127,10 @@ describe("voiceType", () => {
     expect(voiceType("Sprachnachricht.M4A")).toBe("audio/mp4");
     expect(voiceType("aufnahme.ogg")).toBe("audio/ogg");
     expect(voiceType("plan.pdf")).toBeUndefined();
+    // Was jedes Objekt erbt, ist keine Endung einer Aufnahme.
+    for (const extension of ["constructor", "__proto__", "tostring", "valueof"]) {
+      expect(voiceType(`Sprachnachricht.${extension}`)).toBeUndefined();
+    }
   });
 });
 
