@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { winmailDat } from "../../dev/tnef";
+import { winmailDat, winmailWithZipEnd } from "../../dev/tnef";
 import { cpuTime } from "./cpu-time";
 import {
   fileRisk,
@@ -297,6 +297,17 @@ describe("loadedFileRisk", () => {
     expect(loadedFileRisk(file("winmail.dat", tnef, winmailOf(200)))).toBeNull();
     expect(loadedFileRisk(file("winmail.dat", OCTETS, winmailOf(201)))).toBe("unreadableArchive");
     expect(loadedFileRisk(file("Anlagen", tnef, winmailOf(201)))).toBe("unreadableArchive");
+  });
+
+  it("zählt die Dateien einer winmail.dat auch, wenn Typ oder Name ein ZIP nennen", () => {
+    const winmail = winmailWithZipEnd(winmailOf(201));
+    expect(zipRisk(winmail)).toBeNull();
+    expect(loadedFileRisk(file("winmail.dat", "application/zip", winmail))).toBe(
+      "unreadableArchive",
+    );
+    expect(loadedFileRisk(file("Anlagen.zip", "application/ms-tnef", winmail))).toBe(
+      "unreadableArchive",
+    );
   });
 
   it("does not open other files", () => {
