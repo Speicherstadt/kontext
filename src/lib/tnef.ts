@@ -32,12 +32,11 @@ const PR_ATTACH_DATA_BIN = 0x3701;
 /** PidTagDisplayName: bei einem Outlook-Element sein Betreff. */
 const PR_DISPLAY_NAME = 0x3001;
 /**
- * Die Eigenschaften mit einem Namen der Datei: PidTagDisplayName, PidTagAttachFilename,
+ * Die übrigen Eigenschaften mit einem Namen der Datei: PidTagAttachFilename,
  * PidTagAttachLongFilename und PidTagAttachTransportName. Entpacker nutzen auch die anderen als den
  * langen, ytnef 2.1.2 etwa den Anzeigenamen vor attAttachTitle.
  */
-const NAME_IDS = new Set([PR_DISPLAY_NAME, 0x3704, PR_ATTACH_LONG_FILENAME, 0x370c]);
-const ITEM_NAME_IDS = new Set([...NAME_IDS].filter((id) => id !== PR_DISPLAY_NAME));
+const NAME_IDS = new Set([0x3704, PR_ATTACH_LONG_FILENAME, 0x370c]);
 const PT_BINARY = 0x0102;
 const PT_OBJECT = 0x000d;
 const ATTACH_EMBEDDED_MSG = 5;
@@ -284,50 +283,66 @@ const openStream = (bytes: Uint8Array): Source => {
 /** Vor dem Strom eines Outlook-Elements steht seine IID ([MS-OXTNEF] 2.1.3.4). */
 const IID_LENGTH = 16;
 
-/**
- * Der Strom, den die Daten eines Anhangs halten: ein Outlook-Element (PT_OBJECT) hinter seiner IID,
- * eine winmail.dat am Anfang. Nur an der einen Stelle: Zwei Ströme, die sich überlappen,
- * verdoppelten sich mit jeder Schicht.
- */
-const streamsIn = (data: Uint8Array, type: number): Uint8Array[] => {
-  const bytes = type === PT_OBJECT ? data.subarray(IID_LENGTH) : data;
-  return bytes.length >= 4 && u32(sourceOf(bytes), 0) === SIGNATURE ? [bytes] : [];
-};
+/** Die Daten eines Anhangs: aus attAttachData (ohne Typ) oder aus einer Eigenschaft 0x3701. */
+type AttachedData = { data: Uint8Array; type?: number };
 
-/** Ob die Eigenschaften eines Anhangs den Strom eines Outlook-Elements halten. */
-const holdsItem = (data: Uint8Array): boolean => {
-  for (const { id, type, value } of propertiesOf(data)) {
-    if (id !== PR_ATTACH_DATA_BIN || type !== PT_OBJECT || !(value instanceof Uint8Array)) continue;
-    if (streamsIn(value, type).length > 0) return true;
-  }
-  return false;
-};
+const isStream = (bytes: Uint8Array) => bytes.length >= 4 && u32(sourceOf(bytes), 0) === SIGNATURE;
 
 /**
- * Die Eigenschaften, die einen Namen der Datei tragen. Der Anzeigename eines Outlook-Elements ist
- * sein Betreff („Angebot example.com“), kein Dateiname.
+ * Der Strom, den die Daten halten: in attAttachData am Anfang, in einer Eigenschaft hinter einer IID
+ * oder am Anfang. Höchstens einer: Zwei, die sich überlappen, verdoppelten sich mit jeder Schicht,
+ * und welchen ein Entpacker nimmt, ist offen. Beginnt an beiden Stellen einer, wirft das.
  */
-const nameIdsOf = (data: Uint8Array): Set<number> => (holdsItem(data) ? ITEM_NAME_IDS : NAME_IDS);
+const streamIn = ({ data, type }: AttachedData): Uint8Array | undefined => {
+  if (type === undefined) return isStream(data) ? data : undefined;
+  const found = [data.subarray(IID_LENGTH), data].filter(isStream);
+  if (found.length > 1) throw new RangeError("two TNEF streams in one value");
+  return found[0];
+};
+
+const isItem = ({ data, type }: AttachedData) =>
+  type === PT_OBJECT && isStream(data.subarray(IID_LENGTH));
+
+/** Was Outlook neben einem Element in attAttachData schreibt, für Programme, die es nicht kennen. */
+const ITEM_NOTICE =
+  "This attachment is a MAPI 1.0 embedded message and is not supported by this mail system.\0";
+
+const isItemNotice = ({ data, type }: AttachedData) =>
+  type === undefined &&
+  data.length === ITEM_NOTICE.length &&
+  text(data, PT_STRING8, decoderFor(WINDOWS_1252)) === ITEM_NOTICE.slice(0, -1);
+
+/**
+ * Ob die Anhänge nur Outlook-Elemente sind. Dann sind ihre Anzeigenamen Betreffe („Angebot
+ * example.com“); neben anderen Daten kann ein Entpacker diese unter dem Anzeigenamen ablegen.
+ */
+const onlyItems = (attached: AttachedData[]) =>
+  attached.some(isItem) && attached.every((one) => isItem(one) || isItemNotice(one));
 
 /** Legt die Namen eines Stroms zu `names` und die Ströme darin zu `streams`. */
 const collectNames = (bytes: Uint8Array, names: string[], streams: Uint8Array[]) => {
   const source = openStream(bytes);
+  const displayNames: string[] = [];
+  const attached: AttachedData[] = [];
   // let: Stand des Durchlaufs; wo das nächste Attribut beginnt, sagt erst die Länge des vorigen.
   let scan = { at: HEADER, ansi: decoderFor(WINDOWS_1252) };
   while (scan.at < bytes.length) {
     const { attribute, data, next } = attributeAt(source, scan.at);
     const ansi = ansiAfter(attribute, data, scan.ansi);
     if (attribute === ATT_ATTACH_TITLE) names.push(text(data, PT_STRING8, ansi));
-    if (attribute === ATT_ATTACH_DATA) streams.push(...streamsIn(data, PT_BINARY));
-    if (attribute === ATT_ATTACHMENT) {
-      const nameIds = nameIdsOf(data);
-      for (const { id, type, value } of propertiesOf(data)) {
-        if (!(value instanceof Uint8Array)) continue;
-        if (nameIds.has(id)) names.push(text(value, type, ansi));
-        if (id === PR_ATTACH_DATA_BIN) streams.push(...streamsIn(value, type));
-      }
+    if (attribute === ATT_ATTACH_DATA) attached.push({ data });
+    for (const { id, type, value } of attribute === ATT_ATTACHMENT ? propertiesOf(data) : []) {
+      if (!(value instanceof Uint8Array)) continue;
+      if (NAME_IDS.has(id)) names.push(text(value, type, ansi));
+      if (id === PR_DISPLAY_NAME) displayNames.push(text(value, type, ansi));
+      if (id === PR_ATTACH_DATA_BIN) attached.push({ data: value, type });
     }
     scan = { at: next, ansi };
+  }
+  if (!onlyItems(attached)) for (const name of displayNames) names.push(name);
+  for (const one of attached) {
+    const stream = streamIn(one);
+    if (stream) streams.push(stream);
   }
 };
 
