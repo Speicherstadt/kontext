@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BodyPart } from "@/jmap/types";
 import { zipStored } from "@/lib/zip";
+import { attachmentViewUrl } from "./attachment-blob";
 import { Attachments } from "./attachments";
 
 const zip = zipStored([{ name: "Belege/rechnung.js", data: new Uint8Array([1]) }]);
@@ -137,6 +138,23 @@ describe("Ansehen eines Anhangs in einem neuen Tab", () => {
   ])("lässt %s aus dem Tab nur als das speichern, was er zeigt", async (name, type, saved) => {
     const { pathname } = new URL(await view(name, type));
     expect(decodeURIComponent(pathname.split("/").at(-1)!)).toBe(saved);
+  });
+
+  it.each([
+    [null, "anhang.pdf"],
+    ["..", "anhang.pdf"],
+    ["2026/Angebot.pdf", "2026%20Angebot.pdf"],
+  ])("macht aus dem Namen %s einen, der am Ende der Adresse steht", (name, last) => {
+    const template = session.data!.downloadUrl;
+    const url = attachmentViewUrl(template, "acc", { ...part, name }, "application/pdf");
+    expect(new URL(url).pathname).toBe(`/jmap/download/acc/b-zip/${last}`);
+  });
+
+  it("lädt herunter, was nur dem Namen nach ein PDF ist", async () => {
+    saved.mockClear();
+    await view("Rechnung.pdf", "application/octet-stream");
+    await waitFor(() => expect(saved).toHaveBeenCalledWith(expect.any(Blob), "Rechnung.pdf"));
+    expect(open).not.toHaveBeenCalled();
   });
 
   it("lädt eine Sprachnachricht herunter, auch wenn sie schon geholt ist", async () => {

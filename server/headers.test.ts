@@ -51,6 +51,11 @@ describe("an attachment opened in a tab", () => {
     }
   });
 
+  it("keeps the sandbox for a photo; only a PDF goes without, for the browser's viewer", () => {
+    expect(opened("image/png").get("content-security-policy")).toBe("sandbox");
+    expect(opened("application/pdf").get("content-security-policy")).toBe("frame-ancestors 'self'");
+  });
+
   it("encodes what RFC 8187 does not allow in the name (attr-char, §3.2.1)", () => {
     const url = "https://kontext.test/jmap/download/a/b/O'Brien%20(1)*.pdf?view=1";
     expect(opened("application/pdf", url).get("content-disposition")).toBe(
