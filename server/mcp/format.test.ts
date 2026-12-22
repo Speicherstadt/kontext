@@ -239,4 +239,14 @@ describe("what an agent reads", () => {
     expect(taskConcerns(task(), ["hoffmann"])).toBe(true);
     expect(taskConcerns(task(), ["Müller"])).toBe(false);
   });
+
+  it("nennt eine Person ohne bekannten Namen mit ihrer Kennung", () => {
+    for (const assigneeId of ["b7", "constructor", "toString", "__proto__"]) {
+      expect(
+        taskSummary({ ...task(), assigneeId }, { a1: "jonas@weber-haustechnik.test" }),
+      ).toMatchObject({
+        assignee: assigneeId,
+      });
+    }
+  });
 });
