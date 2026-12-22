@@ -49,16 +49,26 @@ describe("RsvpPage", () => {
     ]);
   });
 
-  it("zeigt einen Stand außerhalb der Tabelle ohne Wort und als offen", async () => {
+  it("zeigt einen Stand außerhalb der Tabelle als offen", async () => {
     // Was jedes Objekt erbt, ist kein Stand einer Antwort.
-    show(view("constructor", ["constructor", "toString", "delegated"]));
+    show(view("constructor", ["constructor", "toString", "x-later"]));
     expect((await screen.findByRole("status")).textContent).toBe("Du hast noch nicht geantwortet.");
     const people = [...screen.getByRole("list").querySelectorAll("li")].map((li) => li.textContent);
     expect(people.slice(1)).toEqual([
-      "gast0@hoffmann.test · ",
-      "gast1@hoffmann.test · ",
-      "gast2@hoffmann.test · ",
+      "gast0@hoffmann.test · offen",
+      "gast1@hoffmann.test · offen",
+      "gast2@hoffmann.test · offen",
     ]);
+  });
+
+  it("nennt eine delegierte Teilnahme", async () => {
+    show(view("delegated", ["delegated"]));
+    expect((await screen.findByRole("status")).textContent).toBe(
+      "Du hast die Teilnahme delegiert.",
+    );
+    expect(screen.queryByText("gast0@hoffmann.test")?.textContent).toBe(
+      "gast0@hoffmann.test · delegiert",
+    );
   });
 
   it("zeigt einen Fehler außerhalb der Tabelle mit seinem Text", async () => {
