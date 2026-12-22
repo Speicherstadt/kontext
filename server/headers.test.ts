@@ -51,6 +51,13 @@ describe("an attachment opened in a tab", () => {
     }
   });
 
+  it("encodes what RFC 8187 does not allow in the name (attr-char, §3.2.1)", () => {
+    const url = "https://kontext.test/jmap/download/a/b/O'Brien%20(1)*.pdf?view=1";
+    expect(opened("application/pdf", url).get("content-disposition")).toBe(
+      "inline; filename*=UTF-8''O%27Brien%20%281%29%2A.pdf",
+    );
+  });
+
   it("stays a download when it could run (SVG, HTML)", () => {
     for (const type of ["image/svg+xml", "text/html"]) {
       const headers = opened(type);

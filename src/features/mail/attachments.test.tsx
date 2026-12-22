@@ -127,6 +127,38 @@ describe("Ansehen eines Anhangs in einem neuen Tab", () => {
     );
   });
 
+  it.each([
+    ["Rechnung.pdf.exe", "application/pdf", "Rechnung.pdf.exe.pdf"],
+    ["Foto.png.exe", "image/png", "Foto.png.exe.png"],
+    ["setup.exe.", "application/pdf", "setup.exe..pdf"],
+    ["Scan", "application/pdf", "Scan.pdf"],
+    ["Foto.JPG", "image/jpeg", "Foto.JPG"],
+    ["Foto.jpeg", "image/jpeg", "Foto.jpeg"],
+  ])("lässt %s aus dem Tab nur als das speichern, was er zeigt", async (name, type, saved) => {
+    const { pathname } = new URL(await view(name, type));
+    expect(decodeURIComponent(pathname.split("/").at(-1)!)).toBe(saved);
+  });
+
+  it("lädt eine Sprachnachricht herunter, auch wenn sie schon geholt ist", async () => {
+    saved.mockClear();
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <Attachments
+          accountId="acc"
+          parts={[{ ...part, name: "Ansage.mp3", type: "audio/mpeg" }]}
+          subject="s"
+          fromOutside={false}
+        />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Ansage.mp3 herunterladen" }));
+    await waitFor(() => expect(saved).toHaveBeenCalledTimes(1));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    fireEvent.click(screen.getByRole("button", { name: "Ansage.mp3 ansehen" }));
+    await waitFor(() => expect(saved).toHaveBeenCalledTimes(2));
+    expect(open).not.toHaveBeenCalled();
+  });
+
   it("öffnet in der Demo die Datei aus der Seite, dort gibt es keinen Server", async () => {
     vi.stubEnv("MODE", "demo");
     expect(await view("Angebot.pdf", "application/pdf")).toMatch(/^blob:/);
