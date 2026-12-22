@@ -36,6 +36,9 @@ const winmailOf = (count: number) =>
     })),
   ).slice();
 
+const winmailWith = (...names: string[]) =>
+  winmailDat(names.map((shortName) => ({ shortName, data: new Uint8Array([1]) }))).slice();
+
 const OCTETS = "application/octet-stream";
 const DOWNLOAD = "application/x-download";
 
@@ -295,6 +298,30 @@ describe("tnefRisk", () => {
     expect(tnefRisk(winmailOf(200))).toBeNull();
     expect(tnefRisk(winmailOf(201))).toBe("unreadableArchive");
   });
+
+  it("prüft die Namen der enthaltenen Dateien wie bei einem ZIP", () => {
+    expect(tnefRisk(winmailWith("Angebot.pdf", "setup.exe"))).toBe("riskyInArchive");
+    expect(tnefRisk(winmailWith("rechnung.pdf.exe"))).toBe("riskyInArchive");
+    expect(tnefRisk(winmailWith("mehr.rar"))).toBe("archiveInArchive");
+    expect(tnefRisk(winmailWith("Angebot.pdf", "Liste.xlsx"))).toBeNull();
+  });
+
+  it("nimmt den langen Namen, wie ihn auch die Leseansicht zeigt", () => {
+    const data = new Uint8Array([1]);
+    expect(tnefRisk(winmailDat([{ shortName: "RECHNU~1", longName: "Rechnung.js", data }]))).toBe(
+      "riskyInArchive",
+    );
+  });
+
+  it("warnt bei einer winmail.dat, die sich nicht lesen lässt", () => {
+    const whole = winmailWith("Angebot.pdf");
+    expect(tnefRisk(whole.subarray(0, whole.length - 5))).toBe("unreadableArchive");
+    expect(tnefRisk(ascii("kein TNEF"))).toBe("unreadableArchive");
+  });
+
+  it("warnt nicht bei einer lesbaren ohne Dateien", () => {
+    expect(tnefRisk(winmailDat([]))).toBeNull();
+  });
 });
 
 describe("loadedFileRisk", () => {
@@ -330,6 +357,13 @@ describe("loadedFileRisk", () => {
     expect(loadedFileRisk(file("winmail.dat", tnef, winmailOf(200)))).toBeNull();
     expect(loadedFileRisk(file("winmail.dat", OCTETS, winmailOf(201)))).toBe("unreadableArchive");
     expect(loadedFileRisk(file("Anlagen", tnef, winmailOf(201)))).toBe("unreadableArchive");
+  });
+
+  it("prüft, was eine winmail.dat enthält, nach Typ oder Name", () => {
+    const winmail = winmailWith("setup.exe");
+    expect(loadedFileRisk(file("winmail.dat", OCTETS, winmail))).toBe("riskyInArchive");
+    expect(loadedFileRisk(file("Anlagen", "application/ms-tnef", winmail))).toBe("riskyInArchive");
+    expect(loadedFileRisk(file("winmail.dat", OCTETS))).toBe("unreadableArchive");
   });
 
   it("zählt die Dateien einer winmail.dat auch, wenn Typ oder Name ein ZIP nennen", () => {

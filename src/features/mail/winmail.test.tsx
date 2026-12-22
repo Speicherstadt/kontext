@@ -24,6 +24,10 @@ const winmailOf = (count: number) =>
     })),
   );
 
+/** Eine winmail.dat aus kleinen Dateien mit diesen Namen. */
+const winmailWith = (...names: string[]) =>
+  winmailDat(names.map((shortName, n) => ({ shortName, data: new Uint8Array([n]) })));
+
 /** Zeigt eine Mail mit diesen winmail.dat (null: nicht abrufbar), gibt deren Dateien zurück. */
 const showMail = (
   contents: (Uint8Array | null)[],
@@ -80,9 +84,7 @@ describe("winmail.dat in der Leseansicht", () => {
   it("zeigt den Hinweis je Datei, auch bei gleichem Inhalt", async () => {
     // Gleicher Inhalt darf dieselbe blobId bekommen (RFC 8620 §6.1).
     upload.mockImplementation(async () => ({ blobId: "b-same" }));
-    const data = new Uint8Array([1]);
-    const files = ["a.bin", "setup.exe"].map((shortName) => ({ shortName, data }));
-    showMail([winmailDat(files)], true);
+    showMail([winmailWith("a.bin", "setup.exe")], true);
     expect(await screen.findByText("Riskant: Programmdatei")).toBeTruthy();
     const cards = screen.getAllByRole("listitem").map((card) => card.textContent);
     expect(cards).toEqual([
@@ -139,7 +141,8 @@ describe("winmail.dat in der Leseansicht", () => {
     showMail([null, new Uint8Array([1, 2, 3]), winmailOf(200)], true);
     await waitFor(() => expect(screen.getAllByRole("listitem")).toHaveLength(202));
     expect(screen.getAllByText("winmail.dat")).toHaveLength(2);
-    expect(screen.queryByText(/Riskant:/)).toBeNull();
+    // Der Hinweis der nicht lesbaren; die nicht abrufbare hat keinen.
+    expect((await screen.findByText(/Riskant:/)).textContent).toBe("Riskant: Archiv nicht lesbar");
   });
 
   it("warnt mit mehr als 200 Dateien auch neben einer nicht abrufbaren und lässt sie herunterladen", async () => {
@@ -203,5 +206,38 @@ describe("winmail.dat in der Leseansicht", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  describe("wenn das Postfach die Dateien nicht annimmt", () => {
+    beforeEach(() => {
+      upload.mockRejectedValue(new Error("forbidden"));
+    });
+
+    it("warnt in einer Mail von außen nach den Namen darin und fragt vor dem Download", async () => {
+      const [file] = showMail([winmailWith("Angebot.pdf", "setup.exe")], true);
+      expect(await screen.findByText("Riskant: Archiv mit riskanter Datei")).toBeTruthy();
+      await waitFor(() => expect(upload).toHaveBeenCalled());
+      expect(screen.getAllByRole("listitem")).toHaveLength(1);
+      fireEvent.click(downloadButton());
+      fireEvent.click(await screen.findByRole("button", { name: "Herunterladen" }));
+      await waitFor(() => expect(saved).toHaveBeenCalledWith(file, "winmail.dat"));
+      expect(download).toHaveBeenCalledTimes(1);
+    });
+
+    it("lässt sie mit harmlosen Dateien ohne Nachfrage herunterladen", async () => {
+      const [file] = showMail([winmailWith("Angebot.pdf", "Liste.xlsx")], true);
+      await waitFor(() => expect(upload).toHaveBeenCalled());
+      fireEvent.click(downloadButton());
+      await waitFor(() => expect(saved).toHaveBeenCalledWith(file, "winmail.dat"));
+      expect(screen.queryByText(/Riskant:/)).toBeNull();
+    });
+
+    it("warnt nicht in einer Mail von innen", async () => {
+      const [file] = showMail([winmailWith("setup.exe")], false);
+      await waitFor(() => expect(upload).toHaveBeenCalled());
+      fireEvent.click(downloadButton());
+      await waitFor(() => expect(saved).toHaveBeenCalledWith(file, "winmail.dat"));
+      expect(screen.queryByText(/Riskant:/)).toBeNull();
+    });
   });
 });
