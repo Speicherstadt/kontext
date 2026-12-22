@@ -60,6 +60,38 @@ describe("revoking at Stalwart", () => {
     );
     expect(await revokeAtStalwart("http://stalwart", "r1")).toBe(false);
   });
+
+  it("ends the request after ten seconds without an answer", async () => {
+    vi.useFakeTimers();
+    // Node führt AbortSignal.timeout an den gestellten Timern vorbei: hier an setTimeout gehängt.
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+      const controller = new AbortController();
+      setTimeout(() => controller.abort(new DOMException("timeout", "TimeoutError")), ms);
+      return controller.signal;
+    });
+    try {
+      const ended = vi.fn();
+      vi.stubGlobal(
+        "fetch",
+        (_url: string, init: RequestInit) =>
+          new Promise((_, reject) => {
+            init.signal?.addEventListener("abort", () => {
+              ended();
+              reject(init.signal?.reason);
+            });
+          }),
+      );
+      const revoked = revokeAtStalwart("http://stalwart", "r1");
+      await vi.advanceTimersByTimeAsync(9_999);
+      expect(ended).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(ended).toHaveBeenCalledOnce();
+      expect(await revoked).toBe(false);
+    } finally {
+      timeout.mockRestore();
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe("signing in at Stalwart", () => {
