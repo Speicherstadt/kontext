@@ -55,4 +55,15 @@ describe("isInvitation", () => {
     // Der geteilte Kalender einer Kollegin.
     expect(open({ accountId: "b" })).toBe(false);
   });
+
+  // Mit der Absage nimmt Stalwart die Teilnehmer aus deren Mail (scheduling/inbound.rs), und dort
+  // dürfen sie ohne PARTSTAT stehen (Beispiel in RFC 5546 §4.2.9).
+  it("ist nach der Absage durch den Organisator nicht mehr offen", () => {
+    expect(isInvitation(calendars, invitation(undefined, { status: "cancelled" }), mine)).toBe(
+      false,
+    );
+    expect(isInvitation(calendars, invitation(undefined, { status: "confirmed" }), mine)).toBe(
+      true,
+    );
+  });
 });
