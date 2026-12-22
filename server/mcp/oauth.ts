@@ -85,6 +85,7 @@ export const jwtVerifier = (publicUrl: string, jwksUrl: string): VerifyToken => 
       },
     );
   return async (request) => {
+    // Der Handler gibt die Claims nur an seinen Rückruf, nicht zurück: je Anfrage ein eigenes `out`.
     const out: { claims?: JWTPayload } = {};
     const response = await handler(out)(request);
     return out.claims ?? response;

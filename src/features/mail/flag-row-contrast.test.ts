@@ -3,12 +3,23 @@ import { describe, expect, it } from "vitest";
 import { contrast, over, rgb, themeTokens } from "@/lib/contrast";
 
 /**
- * Eine markierte Zeile ist gelb (message-row.tsx: `bg-flag`, offen, ausgewählt oder unter der Maus
+ * Eine markierte Zeile ist getönt (message-row.tsx: `bg-flag`, offen, ausgewählt oder unter der Maus
  * `bg-flag-strong`). Darauf bleiben Text, Nebentext, „Extern“ (`text-warn` auf `bg-warn/10`, `/15`),
  * die roten Warnungen (`text-danger` auf `bg-danger/10`) und die blauen Hinweise wie „Aus Mail“
- * (`text-accent-ink` auf `bg-accent/10`) in beiden Themen bei WCAG AA (4.5:1).
+ * (`text-accent-ink` auf `bg-accent/10`) in beiden Themen bei WCAG AA (4.5:1), die Flagge
+ * (`text-flag-ink`) bei 3:1 (WCAG 1.4.11), auch in der Werkzeugleiste und den Menüs auf `bg`.
  */
 const themes = themeTokens(readFileSync("src/styles.css", "utf8"));
+
+describe("Die Flagge", () => {
+  for (const [theme, t] of Object.entries(themes)) {
+    for (const ground of ["flag", "flag-strong", "bg", "hover"]) {
+      it(`hält 3:1 auf ${ground} (${theme})`, () => {
+        expect(contrast(rgb(t["flag-ink"]!), rgb(t[ground]!))).toBeGreaterThanOrEqual(3);
+      });
+    }
+  }
+});
 
 describe("Text auf einer markierten Zeile", () => {
   for (const [theme, t] of Object.entries(themes)) {

@@ -195,6 +195,12 @@ describe("tasks as VTODO", () => {
     expect(readRepeat("FREQ=YEARLY")).toBe("yearly");
     expect(readRepeat("FREQ=WEEKLY;INTERVAL=2")).toBeNull();
     expect(readRepeat("FREQ=MONTHLY;BYMONTHDAY=15")).toBeNull();
+    // Eine Frequenz außerhalb der Tabelle ist keine Wiederholung, wie sie auch heißt.
+    for (const frequency of ["HOURLY", "constructor", "__proto__", "toString", "valueOf"]) {
+      expect(readRepeat(`FREQ=${frequency}`)).toBeNull();
+    }
+    // Ein Teil der Regel zählt nur, wenn er in ihr steht.
+    expect(readRepeat("FREQ=DAILY;constructor=x;toString=1")).toBe("daily");
   });
 
   it("reads quoted parameters with colons", () => {
@@ -203,5 +209,104 @@ describe("tasks as VTODO", () => {
       params: { CN: "Weber: Jonas" },
       value: "mailto:j@w.test",
     });
+  });
+
+  it("a line without a colon outside of quotes has no value", () => {
+    expect(parseLines('X-A;CN="b:c')[0]).toEqual({ name: "X-A", params: { CN: "b:c" }, value: "" });
+    expect(parseLines("x-b")[0]).toEqual({ name: "X-B", params: {}, value: "" });
+    expect(parseLines('X-C;A="1";B="2:3":4:"5')[0]).toEqual({
+      name: "X-C",
+      params: { A: "1", B: "2:3" },
+      value: '4:"5',
+    });
+  });
+
+  it("takes the first finished alarm and keeps an alarm's lines out of the task", () => {
+    const parsed = readVtodo(
+      todo([
+        "UID:x",
+        "SUMMARY:A",
+        "DUE:20261102T080000Z",
+        // Begonnen und nie beendet: das nächste BEGIN fängt neu an.
+        "BEGIN:VALARM",
+        "TRIGGER:-PT1H",
+        "BEGIN:VALARM",
+        "DESCRIPTION:Alarmtext",
+        "TRIGGER:-PT15M",
+        "END:VALARM",
+        "DESCRIPTION:Eigene Notiz",
+        "BEGIN:VALARM",
+        "TRIGGER:-PT5M",
+        "END:VALARM",
+        "END:VALARM",
+        "PRIORITY:1",
+      ]),
+    );
+    expect(parsed).toMatchObject({
+      notes: "Eigene Notiz",
+      remindAt: "2026-11-02T07:45:00.000Z",
+      priority: "high",
+    });
+  });
+
+  it("an END:VALARM without a BEGIN is no alarm: the one after it still reminds", () => {
+    const parsed = readVtodo(
+      todo([
+        "UID:x",
+        "SUMMARY:A",
+        "DUE:20261102T080000Z",
+        "END:VALARM",
+        "BEGIN:VALARM",
+        "TRIGGER:-PT30M",
+        "END:VALARM",
+      ]),
+    );
+    // Eine halbe Stunde vor 08:00 UTC.
+    expect(parsed).toMatchObject({ remindAt: "2026-11-02T07:30:00.000Z" });
+  });
+
+  it("an alarm that never ends takes its lines with it and reminds of nothing", () => {
+    const parsed = readVtodo(
+      todo([
+        "UID:x",
+        "SUMMARY:A",
+        "DUE:20261102T080000Z",
+        "BEGIN:VALARM",
+        "TRIGGER:-PT1H",
+        "PRIORITY:1",
+      ]),
+    );
+    expect(parsed).toMatchObject({ remindAt: null, priority: null });
+  });
+
+  it("a reminder so long before or after the due time that it is no day is none", () => {
+    const reminded = (due: string, trigger: string) =>
+      readVtodo(todo(["UID:x", "SUMMARY:A", due, "BEGIN:VALARM", trigger, "END:VALARM"]));
+    // Ein Tag ist "YYYY-MM-DD" mit vierstelligem Jahr (ISO 8601): eine Stunde nach dem 31.12.9999,
+    // 23:30 in Berlin, beginnt das Jahr 10000.
+    expect(reminded("DUE:99991231T223000Z", "TRIGGER:PT1H")).toMatchObject({
+      dueDate: "9999-12-31",
+      dueTime: "23:30",
+      remindAt: null,
+    });
+    expect(reminded("DUE:99991231T223000Z", "TRIGGER:-PT1H")).toMatchObject({
+      remindAt: "9999-12-31T21:30:00.000Z",
+    });
+    // 211.000 Wochen (4.044 Jahre) vor dem 2.11.2026 liegt das Jahr 2019 v. Chr.
+    expect(reminded("DUE:20261102T080000Z", "TRIGGER:-P211000W")).toMatchObject({
+      dueDate: "2026-11-02",
+      remindAt: null,
+    });
+    // 100 Millionen Wochen sind mehr, als ein Date fasst (±100 Millionen Tage um 1970, ECMA-262
+    // 21.4.1.1); ebenso eine Zahl, die keine endliche mehr ist.
+    for (const trigger of [
+      "TRIGGER:-P100000000W",
+      "TRIGGER:P100000000W",
+      `TRIGGER:-PT${"9".repeat(400)}S`,
+    ])
+      expect(reminded("DUE:20261102T080000Z", trigger)).toMatchObject({
+        dueDate: "2026-11-02",
+        remindAt: null,
+      });
   });
 });

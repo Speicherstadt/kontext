@@ -4,7 +4,7 @@
 #   docker build -f box/Dockerfile -t kontext-box .
 #   docker run -d --network host -v kontext-box:/data \
 #     -e KONTEXT_URL=https://kontext.firma.de -e PAIRING_CODE=K7QM-4XPA kontext-box
-FROM docker.io/oven/bun:1.4-alpine AS build
+FROM docker.io/oven/bun:1.5-alpine AS build
 WORKDIR /src
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile --ignore-scripts
@@ -12,7 +12,7 @@ COPY server/model/phone-protocol.ts server/model/phone-sounds.ts ./server/model/
 COPY box/agent ./box/agent
 RUN bun build box/agent/main.ts --target=bun --outfile=/out/agent.js
 
-FROM docker.io/oven/bun:1.4-alpine
+FROM docker.io/oven/bun:1.5-alpine
 # Asterisk with PJSIP (Alpine's package), its English core sounds for the beep before a message,
 # music for held calls, fax (res_fax_spandsp) and tiff2pdf for the received pages; greetings in
 # German come from Kontext. Asterisk logs an error at start when its keys directory is missing.

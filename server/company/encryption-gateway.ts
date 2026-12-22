@@ -12,7 +12,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { Result } from "./accounts";
 import { bad, bodyOf, type Env } from "./context";
-import { firstError, type Invocation, type SetResult } from "./management";
+import { type Invocation, resultOf, type SetResult } from "./management";
 
 type Request = (methodCalls: Invocation[]) => Promise<Invocation[]>;
 
@@ -70,11 +70,6 @@ export const keyObject = (body: NewKey) =>
   "key" in body
     ? { emailAddress: body.email, key: body.key.trim(), source: { "@type": "Manual" } }
     : { emailAddress: body.email, source: { "@type": "Automatic", method: body.lookup } };
-
-const resultOf = (result: SetResult): Result<null> => {
-  const error = firstError(result);
-  return error ? { ok: false, error } : { ok: true, value: null };
-};
 
 export const createEncryptionGateway = (request: Request) => {
   const set = async (method: string, args: Record<string, unknown>) =>

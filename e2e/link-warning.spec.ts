@@ -1,7 +1,7 @@
 /**
  * Links in a mail: the target shows in a status line, a suspicious link asks before it opens
- * (lib/link-check.ts, features/mail/link-guard.tsx), a right-click brings Kontext's menu for it
- * (features/mail/link-menu.tsx). The targets are answered by the test itself,
+ * (lib/link-check.ts, components/link-guard.tsx), a right-click brings Kontext's menu for it
+ * (components/link-menu.tsx). The targets are answered by the test itself,
  * so nothing goes to the internet.
  */
 import { type BrowserContext, expect, type Locator, type Page, test } from "@playwright/test";
@@ -322,6 +322,38 @@ test.describe("Linkziel und täuschende Links", () => {
         await dialog(page).getByRole("button", { name: "Abbrechen" }).click();
         await expect(dialog(page)).toBeHidden();
       }
+      expect(opened).toEqual([]);
+    } finally {
+      await removeMails("jonas", "jonas", [subject]);
+    }
+  });
+
+  test("fragt vor einem Link, dessen Label länger ist, als ein Label sein darf", async ({
+    page,
+    context,
+  }) => {
+    const subject = unique("Ihr Konto");
+    const opened = await answerLinks(context);
+    // RFC 1035, 2.3.4: ein Label hat höchstens 63 Zeichen; dieses hat samt „xn--“ eins mehr.
+    const host = `xn--${"a".repeat(56)}-70f.de`;
+    try {
+      const frame = await openMail(
+        page,
+        subject,
+        `<p><a href="https://${host}/">Jetzt bestätigen</a></p>${MAIL}`,
+      );
+      const link = frame.getByRole("link", { name: "Jetzt bestätigen" });
+      await expect(link).toHaveCSS("text-decoration-style", "dashed");
+      // Die Links dahinter sind geprüft wie sonst.
+      await expect(frame.getByRole("link", { name: "https://a.example" })).toHaveCSS(
+        "text-decoration-style",
+        "dashed",
+      );
+
+      await link.click();
+      await expect(dialog(page)).toContainText("wie andere aussehen");
+      await expect(dialog(page).getByText(host, { exact: true })).toBeVisible();
+      await dialog(page).getByRole("button", { name: "Abbrechen" }).click();
       expect(opened).toEqual([]);
     } finally {
       await removeMails("jonas", "jonas", [subject]);

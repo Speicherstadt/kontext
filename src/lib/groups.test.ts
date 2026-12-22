@@ -45,6 +45,14 @@ describe("groups", () => {
     expect(groupsOf(petra, [group])).toEqual([group]);
     expect(groupsOf(markus, [group])).toEqual([]);
   });
+  it("findet eine Gruppe nur unter ihren eigenen Mitgliedern", () => {
+    for (const uid of ["fremd", "constructor", "toString", "__proto__"]) {
+      expect(groupsOf(person(uid, "Nora", "Neu"), [group]), uid).toEqual([]);
+      expect(
+        groupsOf(person(uid, "Nora", "Neu"), [{ ...group, ...groupToCard("Neu", [uid]) }]),
+      ).toHaveLength(1);
+    }
+  });
   it("writes a group card", () => {
     expect(groupToCard(" Kunden Bühl ", ["a", "b"])).toEqual({
       kind: "group",

@@ -34,6 +34,8 @@ const ENTRY_SIZE = 46;
 const MAX_COMMENT = 0xffff;
 const ENCRYPTED = 0x0001;
 const UNICODE_PATH = 0x7075;
+/** Ein Extra-Feld beginnt mit seiner Header-ID und seiner Größe, je zwei Bytes (APPNOTE 4.5.1). */
+const FIELD_HEAD = 4;
 const UTF8_NAMES = 0x0800;
 
 const UNREADABLE: ZipListing = { ok: false };
@@ -41,6 +43,8 @@ const UNREADABLE: ZipListing = { ok: false };
 /** Where the end record starts: searched backwards, as its comment has no fixed length. */
 const findEnd = (view: DataView): number => {
   const last = view.byteLength - END_SIZE;
+  // let: Cursor der Suche rückwärts; die Schleife endet beim ersten Treffer, ohne vorher alle bis
+  // zu 65.536 Stellen aufzuzählen.
   for (let at = last; at >= Math.max(0, last - MAX_COMMENT); at--) {
     if (view.getUint32(at, true) === END_SIGNATURE) return at;
   }
@@ -58,13 +62,14 @@ const beforeNul = (name: string) => name.split("\0")[0] ?? "";
 const unicodePaths = (extra: Uint8Array): string[] => {
   const view = new DataView(extra.buffer, extra.byteOffset, extra.byteLength);
   const names: string[] = [];
-  for (let at = 0; at + 4 <= extra.length; ) {
+  // let: Cursor über die Felder; wo das nächste beginnt, sagt erst die Größe des vorigen.
+  for (let at = 0; at + FIELD_HEAD <= extra.length; ) {
     const id = view.getUint16(at, true);
     const size = view.getUint16(at + 2, true);
-    const data = extra.subarray(at + 4, at + 4 + size);
+    const data = extra.subarray(at + FIELD_HEAD, at + FIELD_HEAD + size);
     if (id === UNICODE_PATH && data.length > 5 && data[0] === 1)
       names.push(beforeNul(utf8.decode(data.subarray(5))));
-    at += 4 + size;
+    at += FIELD_HEAD + size;
   }
   return names;
 };

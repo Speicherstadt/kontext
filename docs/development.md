@@ -92,7 +92,7 @@ under `bun run --parallel` no script gets the keyboard.
 in recovery mode, creates the listeners on ports above 1024 (HTTP 18080, SMTP 10025,
 IMAP 10143) and then starts normally. The admin is `admin` / `kontext-admin-dev`. On every start
 it registers Kontext as OAuth client `kontext` if it is missing, allows directory queries and
-turns off `shareFreeBusy` (availability only through the calendars' sharing), with the same code as the [setup command](installation.md#einrichtungsbefehl)
+turns off `shareFreeBusy` (availability only through the calendars' sharing) as well as Stalwart's booking pages and polls, with the same code as the [setup command](installation.md#einrichtungsbefehl)
 (`server/stalwart-setup.ts`). It also encrypts and compresses the storage
 (`server/stalwart-storage.ts`), with the fixed key `DEV_BLOB_KEY` from `dev/config.ts`, which it
 passes to Stalwart as `STALWART_BLOB_KEY`; so development and e2e tests run like a
@@ -152,7 +152,7 @@ shared mailboxes info@ and rechnung@, folders, mails with attachments, an HTML n
 images from the internet, a test mail full of XSS tricks, an inquiry from a new sender that looks
 as if it came in from the internet (`fromOutside`: `Authentication-Results` on top, as Stalwart
 writes them; the other mails are imported without them), contacts with the groups “Lieferanten” (suppliers)
-and “Team” (three with a birthday in the coming weeks), events from yesterday to four days ahead, a weekly team meeting and open invitations. Anna has
+and “Team” (three with a birthday in the coming weeks), events from yesterday to four days ahead, a weekly team meeting, a Teams invitation with notes in HTML (`dev/seed-teams.ts`) and open invitations. Anna has
 her own event today from 1:30 to 3 pm so that the screenshot shows a
 busy colleague at any time of day: Stalwart sends no invitation for an event that is already over at seed time.
 The script is idempotent – it only adds what is missing.
@@ -187,6 +187,8 @@ over. You sign in with one click as Jonas, Anna, Sandra or Max.
   “Undo” and “Schedule send”. A mail to colleagues or info@/rechnung@ arrives there;
   everything else goes nowhere. “Save as .eml” gets the mail as MIME text, which the
   demo writes from its parts, because the test data has none (`src/demo/raw-message.ts`).
+  Dragging a mail out as a file is missing: the browser itself would fetch it, bypassing the
+  demo's `fetch` (`src/features/mail/mail-drag.ts`).
 - **Calendar and contacts:** the events and contacts of the test data (the same cards and events
   as in the seed, `dev/seed-objects.ts`), recurrences with individually changed or deleted
   occurrences, invitations among colleagues with accept and decline, availability when planning and
@@ -375,8 +377,11 @@ integration tests can connect.
   when CI is green; majors only when they are ticked in the Dependency Dashboard; security updates immediately.
   Check: `bunx --package renovate renovate-config-validator
   .github/renovate.json5`.
-- **Screenshots**: Actions → _Update screenshots_ → Run workflow (or `bun run screenshots`, locally with
-  `PW_CHROMIUM_PATH` if Playwright's own browser is missing).
+- **Screenshots**: after each successful release on their own, if something that shapes the look
+  (`src/`, `public/`, `messages/`, the seed data, the screenshot specs) changed since the last
+  pictures; then _Docs_ publishes the site with them. In between: Actions → _Update screenshots_ →
+  Run workflow (or `bun run screenshots`, locally with `PW_CHROMIUM_PATH` if Playwright's own browser
+  is missing).
 - **Release**: Actions → _Bump version_ → Run workflow on `main` and choose `patch`, `minor` or `major`
   (for a release candidate `preminor`, then `prerelease`, at the end `patch`). The run bumps
   the version in `package.json`, commits it as “Release vX.Y.Z”, sets the tag and starts

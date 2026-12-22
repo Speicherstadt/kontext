@@ -106,7 +106,9 @@ export const connectAmi = ({
   onClose: () => void;
 }): Promise<Ami> =>
   new Promise((resolve, reject) => {
+    // let: lebt über die Datenereignisse der Verbindung; der Anfang eines Rahmens wartet hier.
     let buffer = "";
+    // let: Zähler über alle Aktionen der Verbindung, damit jede Antwort zu ihrer ActionID findet.
     let nextId = 0;
     const waiting = new Map<string, (frame: Frame) => void>();
     void Bun.connect({

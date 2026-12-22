@@ -61,7 +61,7 @@ incoming calls, **even when Kontext is fully closed**.
   ([Reminder per event](calendar-contacts.md#kalender)).
 - The bell itself shows unread mails of the last few days, open invitations and today's
   events, plus under “Shares and changes” what Stalwart reports: “Anna Weber shared a
-  calendar with you” or “Sandra Klein moved “Wartung”” (also changed, cancelled) –
+  calendar with you” or “Sandra Klein moved ‘Wartung’” (also changed, cancelled) –
   for events someone else changed in a calendar you can see. A click opens
   it and removes the entry from the bell, on all devices. More on this in the [architecture](architecture.md#benachrichtigungen).
 - A click or tap beside the open bell only closes it: what lies there reacts only to the next
@@ -100,6 +100,9 @@ incoming calls, **even when Kontext is fully closed**.
   day before month and 24-hour clock).
 - **Mail:** “Group emails into conversations” and how long “Undo send” holds a
   mail back (see [Mail](mail.md#schreiben)).
+- **Conversation when reading:** “Cards” (every mail of the conversation, the default) or “Single
+  email” (the others as lines above and below it), and for the cards whether the newest or the
+  oldest is on top; per device.
 - **Swiping in the mail list:** what swiping left and right does on the phone
   (see [On the phone](#am-handy)).
 - **Keyboard shortcuts** are at the bottom of the same page; on the PC `?` shows them everywhere.

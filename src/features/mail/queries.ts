@@ -6,7 +6,6 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useClient } from "@/auth/auth";
 import {
-  countEmails,
   createMailbox,
   type EmailFilter,
   type EmailPage,
@@ -60,16 +59,6 @@ export const useEmailList = (
       return next < last.total && last.emails.length > 0 ? next : undefined;
     },
   });
-};
-
-/** How many mails the filter finds; refreshed with the account's lists (mail-core/actions.ts). */
-export const useEmailCount = (accountId: string, filter: EmailFilter | null) => {
-  const client = useClient();
-  return useQuery({
-    queryKey: [accountId, "count", filter],
-    queryFn: () => countEmails(client, accountId, filter!),
-    enabled: Boolean(accountId && filter),
-  }).data;
 };
 
 export const useEmail = (accountId: string, id: string | undefined) => {

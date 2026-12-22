@@ -5,6 +5,7 @@
 
 import { m } from "@/paraglide/messages";
 import type { Vacation } from "../../server/rules/filters";
+import { escapeRegExp } from "./escape-reg-exp";
 import { htmlToText, textToHtml } from "./html";
 import { addDays, dateKey, fromLocal } from "./jscalendar";
 
@@ -50,8 +51,6 @@ export const toVacation = (form: VacationForm): Vacation => {
     htmlBody: text ? textToHtml(text) : null,
   };
 };
-
-const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** A line written by `withDeputy`, whoever it names: it starts like the sentence. */
 const deputyLine = () => {

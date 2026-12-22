@@ -60,6 +60,13 @@ describe("photoFinder", () => {
     expect(find({ id: "anna", email: "anna@weber.test" })).toBeUndefined();
     expect(find({})).toBeUndefined();
   });
+
+  it("kennt nur die Konten, die ein Profilbild haben", () => {
+    for (const id of ["unbekannt", "constructor", "toString", "__proto__"]) {
+      expect(find({ id }), id).toBeUndefined();
+      expect(find({ id, email: "petra@keller.test" }), id).toBe("data:image/jpeg;base64,petra");
+    }
+  });
 });
 
 describe("mailSenderKey", () => {

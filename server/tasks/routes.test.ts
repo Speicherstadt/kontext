@@ -293,6 +293,52 @@ describe("columns and repeating tasks", () => {
   });
 });
 
+describe("a repeating task done, answered", () => {
+  it("answers with the task as it is after the repeat is taken off", async () => {
+    const { tasks, store } = memoryTaskStore();
+    // Ein Speicher, der Kopien liefert wie SQLite, nicht die Aufgabe im Speicher selbst.
+    const copies = {
+      ...store,
+      update: async (...args: Parameters<typeof store.update>) => {
+        const task = await store.update(...args);
+        return task && { ...task };
+      },
+    };
+    const app = createTaskRoutes({ store: copies, accountsOf: async () => accounts });
+    const call = (method: string, path: string, body: unknown) =>
+      app.request(path, {
+        method,
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    await call("POST", "/", { accountId: "jonas", title: "Zählerstand", repeat: "weekly" });
+    const reply = await call("PATCH", "/t1", { status: "done" });
+    const { task } = (await reply.json()) as { task: Task };
+    expect(task).toMatchObject({ id: "t1", status: "done", repeat: null });
+    expect(tasks[1]).toMatchObject({ status: "open", repeat: "weekly" });
+  });
+
+  it("comes again as the task of whoever made it, not of whoever finished it", async () => {
+    const { tasks, call, as } = setup();
+    await call("POST", "/", { accountId: "info", title: "Müll rausstellen", repeat: "weekly" });
+    as(lea);
+    await call("PATCH", "/t1", { status: "done" });
+    expect(tasks.map(({ status, createdBy }) => [status, createdBy])).toEqual([
+      ["done", "jonas"],
+      ["open", "jonas"],
+    ]);
+  });
+
+  it("does not come again when a task already done gets a repeat", async () => {
+    const { tasks, call } = setup();
+    await call("POST", "/", { accountId: "jonas", title: "Zählerstand" });
+    await call("PATCH", "/t1", { status: "done" });
+    await call("PATCH", "/t1", { repeat: "weekly" });
+    expect(tasks).toHaveLength(1);
+    expect(tasks[0]).toMatchObject({ status: "done", repeat: "weekly" });
+  });
+});
+
 describe("priority and a board's order", () => {
   it("takes a priority, changes it, and none by default", async () => {
     const { tasks, call } = setup();

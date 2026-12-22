@@ -15,6 +15,8 @@ import {
 } from "../account-rights";
 import type { Env } from "../env";
 import { createLoginFailures, type FailureLimit, loginKey } from "../failures";
+import { onStalwart } from "../jmap";
+import { sha256Hex } from "../secrets";
 import type { AppPasswordOwner } from "./app-passwords";
 
 export type DavAccount = { id: string; name: string; isReadOnly: boolean };
@@ -54,10 +56,6 @@ export const createDavAuth = (
   appPasswords: AppPasswordCheck | null = null,
 ) => {
   const known = new Map<string, { user: DavUser; until: number }>();
-  const keyOf = async (header: string) =>
-    Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(header))).toString(
-      "hex",
-    );
 
   /** The person behind an Authorization header Stalwart accepts; null when it does not. */
   const userWith = async (
@@ -82,9 +80,8 @@ export const createDavAuth = (
         ([, account]) => MAIL in (account.accountCapabilities ?? {}),
       ),
     );
-    const api = new URL(session.apiUrl);
     const foldersOf = createFoldersOf(
-      `${env.STALWART_URL}${api.pathname}${api.search}`,
+      onStalwart(env.STALWART_URL, session.apiUrl),
       authorization,
       fetch,
       callsPerRequest(session),
@@ -122,7 +119,7 @@ export const createDavAuth = (
   /** `client` is the caller's address (Caddy's X-Forwarded-For). */
   return async (header: string | undefined, client = ""): Promise<DavUser | null> => {
     if (!header?.startsWith("Basic ")) return null;
-    const key = await keyOf(header);
+    const key = await sha256Hex(header);
     const recent = known.get(key);
     if (recent && recent.until > now()) return recent.user;
     const credentials = credentialsOf(header);

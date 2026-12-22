@@ -3,6 +3,7 @@
  * Pure; the drawing is in features/photos/make-photo.ts.
  */
 import type { EmailAddress } from "@/model/jmap";
+import { lookup } from "./lookup";
 import { fromSender } from "./sender-check";
 
 /** Side of a profile or contact photo: sharp at the largest avatar (72 px) on a 3× screen. */
@@ -73,7 +74,7 @@ export const photoFinder = ({
   );
   return ({ id, email }: PhotoKey): string | undefined => {
     const accountId = [id, idOfAddress.get(addressKey(email))].find(
-      (candidate) => candidate && versions[candidate] !== undefined,
+      (candidate) => candidate && lookup(versions, candidate) !== undefined,
     );
     if (accountId) return colleaguePhotoUrl(accountId, versions[accountId]!);
     return email ? contacts.get(addressKey(email)) : undefined;

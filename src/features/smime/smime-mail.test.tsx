@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EmailDetail } from "@/jmap/types";
+import { follows, framedLink, loadFrames } from "@/test-frames";
 import { SmimeMail } from "./smime-mail";
 
 const readSmime = vi.hoisted(() => vi.fn());
@@ -34,10 +35,10 @@ const email = {
   authenticationResults: ["mx.weber-haustechnik.test; spf=pass smtp.mailfrom=lieferant.example"],
 } as unknown as EmailDetail;
 
-const show = (fromOutside: boolean) =>
+const show = (fromOutside: boolean, encrypted = true) =>
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <SmimeMail accountId="acc" email={email} encrypted fromOutside={fromOutside} />
+      <SmimeMail accountId="acc" email={email} encrypted={encrypted} fromOutside={fromOutside} />
     </QueryClientProvider>,
   );
 
@@ -74,5 +75,32 @@ describe("SmimeMail: Anhänge einer S/MIME-verschlüsselten Mail", () => {
     expect(screen.queryByText(/Riskant:/)).toBeNull();
     fireEvent.click(link);
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("SmimeMail: Links wie in jeder Mail", () => {
+  beforeEach(loadFrames);
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  it.each([
+    ["verschlüsselten", true],
+    ["nur unterschriebenen", false],
+  ])("fragt in einer %s Mail vor einem auffälligen Link nach", async (_kind, encrypted) => {
+    readSmime.mockResolvedValue({
+      subject: null,
+      text: "",
+      html: `<p><a href="https://b.example/login">https://a.example</a></p>`,
+      attachments: [],
+      signature: { state: "none" },
+      encrypted,
+    });
+    show(false, encrypted);
+    const link = framedLink(await screen.findByTitle("Inhalt der Mail"), "https://a.example");
+    expect(follows(link, "click")).toBe(false);
+    const dialog = await screen.findByRole("dialog", { name: "Link öffnen?" });
+    expect(dialog.textContent).toContain("b.example");
   });
 });

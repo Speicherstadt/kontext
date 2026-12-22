@@ -1,7 +1,7 @@
 /**
- * PGP in the mail view: an encrypted mail opens after unlocking one's key (only in this tab) and
- * shows its text and attachments, decrypted in the browser; a signed one says whose signature it
- * is and whether it holds (src/lib/pgp-mail.ts).
+ * PGP in der Mail-Ansicht: Eine verschlüsselte Mail öffnet sich nach dem Entsperren des eigenen
+ * Schlüssels (kept-unlocked.ts) und zeigt Text und Anhänge, im Browser entschlüsselt; eine
+ * unterschriebene sagt, wessen Unterschrift es ist und ob sie stimmt (src/lib/pgp-mail.ts).
  */
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -13,10 +13,10 @@ import {
   ShieldQuestion,
 } from "lucide-react";
 import { type FormEvent, useEffect, useId, useMemo, useState } from "react";
+import { MailFrame } from "@/components/mail-frame";
 import { useTheme } from "@/components/theme/use-theme";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useFittedFrame } from "@/components/use-fitted-frame";
 import type { EmailDetail } from "@/jmap/types";
 import { cn } from "@/lib/cn";
 import { downloadBlob } from "@/lib/download";
@@ -29,6 +29,8 @@ import { asDownload } from "@/lib/safe-blob";
 import { rememberOpened } from "@/mail-core/opened-mails";
 import { type RiskyFile, RiskyHint, useRiskQuestion } from "@/mail-core/risky-files";
 import { m } from "@/paraglide/messages";
+import { LockNowButton } from "./keep-unlocked";
+import { PasskeyUnlockButton } from "./passkey-unlock-button";
 import { keepUnlocked, useKnownKeys, useOwnKey, useUnlockedKey } from "./queries";
 import { onlyStalwartEncrypted, useEncryptedByStalwart, useRaw } from "./raw-mail";
 
@@ -93,6 +95,7 @@ export const Unlock = ({ hint }: { hint?: string }) => {
   return (
     <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-2">
       <span className="text-[14px]">{hint ?? m.pgp_unlock_hint()}</span>
+      <PasskeyUnlockButton onUnlocked={keepUnlocked} />
       <div className="flex max-w-[460px] gap-2">
         <Input
           type="password"
@@ -120,7 +123,6 @@ export const Unlock = ({ hint }: { hint?: string }) => {
 
 export const Body = ({ read }: { read: Pick<ReadMail, "html" | "text"> }) => {
   const dark = useTheme().theme === "dark";
-  const [frame, height] = useFittedFrame(160);
   const document = useMemo(() => {
     const source = read.html ?? textToHtml(read.text);
     return mailDocument(
@@ -129,14 +131,7 @@ export const Body = ({ read }: { read: Pick<ReadMail, "html" | "text"> }) => {
     );
   }, [read, dark]);
   return (
-    <iframe
-      ref={frame}
-      title={m.mail_body_title()}
-      sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
-      srcDoc={document}
-      className="w-full border-0 bg-transparent"
-      style={{ height }}
-    />
+    <MailFrame title={m.mail_body_title()} source={document} dark={dark} initialHeight={160} />
   );
 };
 
@@ -295,6 +290,9 @@ export const EncryptedMail = ({
         {read ? (
           <SignatureNote signature={read.signature} sender={email.from?.[0]?.email ?? ""} />
         ) : null}
+        <span className="ml-auto">
+          <LockNowButton />
+        </span>
       </div>
       {!key ? <Unlock /> : null}
       {error ? (

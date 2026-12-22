@@ -57,7 +57,9 @@ const GONE = "\u0000";
 
 /** Empty elements, as long as there are, within what is left of a line that went. */
 const withoutEmpty = (html: string) => {
+  // let: der Stand vor der Runde; ist er gleich geblieben, ist nichts Leeres mehr da.
   let before = "";
+  // let: der Text nach jeder Runde; ein herausgenommenes Element kann seine Hülle leer lassen.
   let after = html;
   while (after !== before) {
     before = after;

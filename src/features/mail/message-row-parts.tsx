@@ -107,7 +107,11 @@ export const TopLine = ({
       ) : null}
     </span>
     {isFlagged(row.email) ? (
-      <Flag size={12} className="shrink-0 fill-warn text-warn" aria-label={m.mail_flagged()} />
+      <Flag
+        size={12}
+        className="shrink-0 fill-flag-ink text-flag-ink"
+        aria-label={m.mail_flagged()}
+      />
     ) : null}
     <span className="shrink-0 font-mono text-[12px] text-muted">
       {listDate(row.email.receivedAt, new Date())}
@@ -148,8 +152,10 @@ const Place = ({ row }: { row: Row }) => (
       </span>
     ) : null}
     {row.account?.label ? (
-      <span title={row.account.title} className={cn(BADGE, "text-muted")}>
-        <Users size={12} aria-hidden="true" />
+      // Vor der Vorschau, höchstens 60 % der Zeile breit. Ist die Zeile voll, wird es gekürzt,
+      // statt was danach kommt am Rand abzuschneiden; die Vorschau weicht zuerst (`Preview`).
+      <span title={row.account.title} className={cn(BADGE, "max-w-[60%] text-muted")}>
+        <Users size={12} aria-hidden="true" className="shrink-0" />
         <span className="truncate">{row.account.label}</span>
       </span>
     ) : null}
@@ -202,13 +208,15 @@ const Preview = ({ row, openedPreview }: { row: Row; openedPreview?: string | nu
         <span className="flex shrink-0 items-center gap-1 text-accent">
           <LockKeyhole size={12} aria-hidden="true" /> {m.pgp_encrypted()}
         </span>
-        {openedPreview ? <span className="truncate">{openedPreview}</span> : null}
+        {openedPreview ? <span className="min-w-0 flex-1 truncate">{openedPreview}</span> : null}
       </>
     );
   return (
     <>
       {email.hasAttachment ? <Paperclip size={12} aria-label={m.mail_attachments()} /> : null}
-      <span className="truncate">
+      {/* Füllt nur, was frei ist (Basis 0): Wird die Zeile zu voll, weicht sie ganz, bevor ein
+          Abzeichen davor gekürzt wird. */}
+      <span className="min-w-0 flex-1 truncate">
         <Highlighted text={email.preview} terms={highlight} />
       </span>
     </>

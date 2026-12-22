@@ -1,5 +1,5 @@
 /** Shared settings of the local development and test setup. Never used in production. */
-export const STALWART_VERSION = "1.2.4";
+export const STALWART_VERSION = "1.3.1";
 
 export const STALWART_ADMIN = { user: "admin", password: "kontext-admin-dev" } as const;
 
@@ -15,7 +15,7 @@ export const DEV_DOMAIN = "weber-haustechnik.test";
 export const DEV_BLOB_KEY = btoa("kontext-dev-storage-key-32-bytes");
 
 /** LiveKit for calls in the chat (dev/livekit.ts): the release and the dev key pair. */
-export const LIVEKIT_VERSION = "1.14.0";
+export const LIVEKIT_VERSION = "1.14.1";
 export const LIVEKIT_DEV_KEY = {
   key: "kontext-dev",
   secret: "kontext-dev-secret-only-for-local-calls-0123",

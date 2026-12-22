@@ -8,6 +8,7 @@ import { ChevronLeft, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { isPending, shownKey } from "@/chat-core/queries";
 import { useChatNames } from "@/chat-core/use-chat-names";
+import { ForeignLinkGuard } from "@/components/foreign-link";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useMediaQuery } from "@/components/use-media-query";
 import { type ChannelSummary, firstName, type Message, timeline } from "@/lib/chat";
@@ -138,6 +139,7 @@ export const ThreadPanel = ({
           </ol>
         ) : null}
       </div>
+      <ForeignLinkGuard root={scroller} />
       <div className="shrink-0 px-2.5 pt-2 pb-3 safe-bottom md:px-4 md:pb-4">
         {channel.confidential && !unlocked ? (
           <ConfidentialUnlock />

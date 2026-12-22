@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
+import { useErrorToast } from "@/components/use-error-toast";
 import { m } from "@/paraglide/messages";
 
 type Saved = { model: string; keyEnd: string } | null;
@@ -51,7 +52,7 @@ const AssistantForm = ({ saved }: { saved: Saved }) => {
     void queryClient.invalidateQueries({ queryKey: ["assistant"] });
     void queryClient.invalidateQueries({ queryKey: KEY });
   };
-  const fail = (error: Error) => toast.show(m.common_error({ message: error.message }), "error");
+  const fail = useErrorToast();
   const save = useMutation({
     mutationFn: () => call("PUT", { model, ...(apiKey.trim() ? { apiKey: apiKey.trim() } : {}) }),
     onSuccess: () => {

@@ -57,21 +57,28 @@ type Ticket = {
 };
 
 /**
+ * Ticket und geöffneter Schlüssel für einen vertraulichen Kanal: Wer zuerst kommt, legt den
+ * Schlüssel an und bekommt damit ein neues Ticket; geöffnet wird der Schlüssel, den der Server hält.
+ */
+const withCallKey = async (channelId: string, video: boolean, path: string, first: Ticket) => {
+  const { newCallKey, openCallKey } = await import("./call-key");
+  const ticket = first.sealedKey
+    ? first
+    : await send<Ticket>("POST", path, { video, sealedKey: await newCallKey(channelId) });
+  return { ticket, e2eeKey: await openCallKey(channelId, ticket.sealedKey!) };
+};
+
+/**
  * Into the call of a channel (one opens it by joining): a ticket, then the call panel opens. In
  * a confidential channel with the call's key (src/features/calls/call-key.ts), made by whoever
  * comes first.
  */
 export const joinCall = async (channelId: string, video: boolean) => {
   const path = `${channelPath(channelId)}/join`;
-  let ticket = await send<Ticket>("POST", path, { video });
-  let e2eeKey: string | undefined;
-  if (ticket.confidential) {
-    const { newCallKey, openCallKey } = await import("./call-key");
-    if (!ticket.sealedKey) {
-      ticket = await send<Ticket>("POST", path, { video, sealedKey: await newCallKey(channelId) });
-    }
-    e2eeKey = await openCallKey(channelId, ticket.sealedKey!);
-  }
+  const first = await send<Ticket>("POST", path, { video });
+  const { ticket, e2eeKey } = first.confidential
+    ? await withCallKey(channelId, video, path, first)
+    : { ticket: first, e2eeKey: undefined };
   const own = `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}`;
   enterCall({
     channelId,

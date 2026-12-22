@@ -15,6 +15,7 @@ import type { CopyTo } from "@/lib/send-route";
 import type { useExternalQuestion } from "@/mail-core/external-question";
 import { m } from "@/paraglide/messages";
 import type { useLegalFooter } from "../company/legal-footer";
+import { remindWithoutReply } from "../snooze/queries";
 import type { OutgoingMail } from "./composer-files";
 import { signatureOf } from "./composer-fill";
 import type { ComposerState } from "./composer-state";
@@ -32,6 +33,11 @@ export type SendInput = {
   mode: ComposeMode;
   accountId: string;
   sendAccountId: string;
+  /**
+   * The sender is a shared mailbox's address, but the mail goes out through the own account
+   * (lib/send-route.ts): answers then land in the shared mailbox.
+   */
+  groupViaOwn?: boolean;
   sourceEmailId?: string;
   identity: Identity | undefined;
   drafts: Mailbox | undefined;
@@ -51,6 +57,22 @@ export type SendInput = {
 };
 
 type Folders = { draftsId: string; sentId: string };
+
+/**
+ * Why "Remind me if there's no reply" cannot go with this mail, or null. Through another mailbox
+ * Kontext does not learn which mail in Sent it became; with a shared mailbox's address through
+ * the own account the answer lands in the shared mailbox, where the reminder does not look.
+ */
+export const followUpRefused = (
+  followUp: Date | null | undefined,
+  how: { externalId: string | null | undefined; later?: Date; groupViaOwn?: boolean },
+): string | null => {
+  if (!followUp) return null;
+  if (how.externalId) return m.external_no_follow_up();
+  if (how.groupViaOwn) return m.group_no_follow_up();
+  if (how.later && followUp <= how.later) return m.mail_follow_up_before_send();
+  return null;
+};
 
 /**
  * Through another mailbox's server: saved as the draft, then sent by the Kontext server; the
@@ -122,6 +144,20 @@ const copyToOwnSent = async (input: SendInput, emailId: string | null) => {
   } catch (error) {
     console.warn("Kopie in Gesendet", error);
     toast.show(m.mail_sent_copy_failed(), "error");
+  }
+};
+
+/**
+ * "Erinnern, wenn keine Antwort kommt": the time goes to the server once the mail is sent (or
+ * held). The mail is on its way already, so a failed save only says so.
+ */
+const rememberFollowUp = async (input: SendInput, emailId: string | null) => {
+  const { state, sendAccountId, toast } = input;
+  if (!state.followUp || !emailId) return;
+  try {
+    await remindWithoutReply(sendAccountId, emailId, state.followUp);
+  } catch (error) {
+    toast.show(m.mail_follow_up_failed({ message: (error as Error).message }), "error");
   }
 };
 
@@ -216,6 +252,15 @@ export const sendWith = (input: SendInput) => {
       toast.show(later ? m.external_no_later() : m.external_no_encrypt(), "error");
       return;
     }
+    const refused = followUpRefused(state.followUp, {
+      externalId,
+      later,
+      groupViaOwn: input.groupViaOwn,
+    });
+    if (refused) {
+      toast.show(refused, "error");
+      return;
+    }
     state.setSending(true);
     try {
       if (state.saving.current) await state.saving.current;
@@ -225,6 +270,7 @@ export const sendWith = (input: SendInput) => {
         sentId: sent.id,
       });
       await copyToOwnSent(input, delivered.emailId);
+      await rememberFollowUp(input, delivered.emailId);
       await markAnswered(input);
       input.markSaved();
       toastSent(input, { ...delivered, externalId, hold }, later);

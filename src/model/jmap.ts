@@ -38,6 +38,8 @@ export type EmailSummary = {
   preview: string;
   hasAttachment: boolean;
   size: number;
+  /** Die Mail als Datei, wo geladen: als .eml aus der Liste gezogen (features/mail/mail-drag.ts). */
+  blobId?: string;
   /** The raw Content-Type, where loaded: an encrypted mail in the list. */
   "header:Content-Type"?: string | null;
   /** The raw Authentication-Results, topmost first, where loaded (jmap/mail.ts). */
@@ -52,6 +54,9 @@ export type EmailSummary = {
   snippet?: { subject: string | null; preview: string | null };
   /** Shared metadata by namespace (draft-ietf-jmap-metadata); Kontext's: lib/assignment.ts. */
   metadata?: Record<string, Record<string, unknown>>;
+  /** In den Mails einer Unterhaltung: welche Mail auf welche antwortet (lib/conversation-cards.ts). */
+  messageId?: string[] | null;
+  inReplyTo?: string[] | null;
 };
 
 export type BodyPart = {

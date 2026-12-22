@@ -3,6 +3,8 @@
  * role (RFC 8621 §2), everything else under the same path. Pure functions.
  */
 
+import { lookup } from "@/lib/lookup";
+
 export type TargetFolder = { role: string | null; path: string[] };
 
 const ROLES: Record<string, string> = {
@@ -49,6 +51,6 @@ export const targetFolder = (pstPath: string[]): TargetFolder | null => {
   const [, ...path] = pstPath;
   if (path.some((name) => SKIPPED.has(name.toLowerCase()))) return null;
   if (!path.length) return { role: "inbox", path: [] };
-  const role = ROLES[path[0]!.toLowerCase()] ?? null;
+  const role = lookup(ROLES, path[0]!.toLowerCase()) ?? null;
   return role ? { role, path: path.slice(1) } : { role: null, path };
 };

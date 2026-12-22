@@ -1,47 +1,30 @@
 /** The theme for the whole app: the stored choice, the device setting, and the class on <html>. */
 import { useEffect, useSyncExternalStore } from "react";
+import { storedValue } from "@/lib/stored-value";
 import { parseTheme, resolveTheme, THEME_KEY, type ThemeChoice } from "@/lib/theme";
 
 const media = () => window.matchMedia("(prefers-color-scheme: dark)");
 
-const readChoice = (): ThemeChoice => {
-  try {
-    return parseTheme(localStorage.getItem(THEME_KEY));
-  } catch {
-    return "system";
-  }
-};
+const choice = storedValue<ThemeChoice>(THEME_KEY, {
+  parse: parseTheme,
+  format: (value) => (value === "system" ? null : value),
+});
 
-let choice = readChoice();
-const listeners = new Set<() => void>();
-const notify = () => {
-  for (const listener of listeners) listener();
-};
-
-export const setThemeChoice = (next: ThemeChoice): void => {
-  choice = next;
-  try {
-    if (next === "system") localStorage.removeItem(THEME_KEY);
-    else localStorage.setItem(THEME_KEY, next);
-  } catch {
-    // Storage may be refused (private window); the choice then lasts until reload.
-  }
-  notify();
-};
+export const setThemeChoice = choice.set;
 
 const subscribe = (listener: () => void) => {
-  listeners.add(listener);
+  const unsubscribe = choice.subscribe(listener);
   const query = media();
   query.addEventListener("change", listener);
   return () => {
-    listeners.delete(listener);
+    unsubscribe();
     query.removeEventListener("change", listener);
   };
 };
 
 /** The user's choice and what is shown now. */
 export const useTheme = () => {
-  const current = useSyncExternalStore(subscribe, () => choice);
+  const current = useSyncExternalStore(subscribe, choice.get);
   const systemDark = useSyncExternalStore(subscribe, () => media().matches);
   return { choice: current, theme: resolveTheme(current, systemDark) };
 };

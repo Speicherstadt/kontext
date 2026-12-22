@@ -17,6 +17,13 @@ describe("parseColor", () => {
     expect(parseColor("rgba(255, 255, 255, 0.1)")).toBeNull();
     expect(parseColor("#ffffff10")).toBeNull();
   });
+
+  it("kennt nur die eigenen Farbnamen: Was jedes Objekt erbt, ist keine Farbe", () => {
+    for (const name of ["constructor", "__proto__", "toString", "valueOf", "hasOwnProperty"]) {
+      expect(parseColor(name)).toBeNull();
+      expect(parseColor(` ${name.toUpperCase()} !important`)).toBeNull();
+    }
+  });
 });
 
 describe("darkTextColor", () => {
@@ -33,6 +40,12 @@ describe("darkTextColor", () => {
     expect(blue.b).toBe(255);
   });
 
+  it("raises the lightness in steps of 0.05 to the first readable one", () => {
+    // Blau mit l = 0,70 ergibt rgb(102, 102, 255), Leuchtdichte ≈ 0,196 (< 0,27); mit l = 0,75
+    // rgb(128, 128, 255), Leuchtdichte ≈ 0,272 (WCAG 2.x, relative luminance).
+    expect(darkTextColor("#0000ff")).toBe("rgb(128, 128, 255)");
+  });
+
   it("keeps text that is light enough", () => {
     expect(darkTextColor("#ffffff")).toBeNull();
     expect(darkTextColor("#60a5fa")).toBeNull();
@@ -44,6 +57,12 @@ describe("darkBackgroundColor", () => {
   it("turns light paper dark", () => {
     expect(darkBackgroundColor("white")).toBe("rgb(0, 0, 0)");
     expect(darkBackgroundColor("#f4f4f5")).toBe("rgb(10, 10, 11)");
+  });
+
+  it("darkens in steps of 0.02 until the paper is dark enough", () => {
+    // Gelb mit l = 0,08 ergibt rgb(41, 41, 0), Leuchtdichte ≈ 0,0206 (> 0,02); mit l = 0,06
+    // rgb(31, 31, 0), Leuchtdichte ≈ 0,0127 (WCAG 2.x, relative luminance).
+    expect(darkBackgroundColor("yellow")).toBe("rgb(31, 31, 0)");
   });
 
   it("turns saturated paper dark too: Outlook's highlight colours", () => {

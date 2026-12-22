@@ -32,6 +32,29 @@ describe("fillDemo", () => {
     expect(list.headers.origin).toBe("http://localhost:5173");
   });
 
+  it("signs in one after the other and asks with the person's own session", async () => {
+    const asked: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init: RequestInit) => {
+        if (url.endsWith("/api/auth/sign-in/stalwart")) {
+          const [name] = JSON.parse(String(init.body)).email.split("@");
+          asked.push(name);
+          await Promise.resolve();
+          asked.push(`${name} da`);
+          return new Response("{}", { headers: { "set-cookie": `session=${name}; Path=/` } });
+        }
+        asked.push((init.headers as Record<string, string>).cookie!);
+        return Response.json({ channels: [{ id: "c1", name: "baustelle-hoffmann" }] });
+      }),
+    );
+    await fillDemo(target, { once: true });
+    expect(asked).toEqual([
+      ...["jonas", "anna", "sandra", "max"].flatMap((name) => [name, `${name} da`]),
+      "session=jonas",
+    ]);
+  });
+
   it("says who could not sign in", async () => {
     vi.stubGlobal(
       "fetch",

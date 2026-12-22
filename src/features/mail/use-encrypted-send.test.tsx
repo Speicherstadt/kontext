@@ -1,0 +1,241 @@
+import { act, renderHook } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { OutgoingEmail } from "@/jmap/mail";
+import { useEncryptedSend } from "./use-encrypted-send";
+
+const fake = vi.hoisted(() => ({
+  /** Was nacheinander hinausging, in der Reihenfolge der Aufrufe. */
+  steps: [] as string[],
+  sendRaw: vi.fn(),
+  sendEmail: vi.fn(),
+  showCodes: vi.fn(),
+  api: vi.fn(),
+  /** Womit die verschlüsselten Mails gebaut wurden. */
+  encryptMail: vi.fn(),
+  smimeMail: vi.fn(),
+  keys: [] as { email: string; publicKey: string }[],
+  certs: [] as { email: string; certificate: string; notAfter: string }[],
+}));
+
+vi.mock("@/auth/auth", () => ({ useClient: () => ({ download: vi.fn() }) }));
+vi.mock("@/features/company/legal-footer", () => ({ useLegalFooter: () => "" }));
+vi.mock("@/features/pgp/queries", () => ({
+  keepUnlocked: vi.fn(),
+  useOwnKey: () => ({ data: { email: "jonas@weber.test", publicKey: "pub", privateKey: "priv" } }),
+  useKnownKeys: () => fake.keys,
+  useUnlockedKey: () => "unlocked-key",
+}));
+vi.mock("@/features/pgp/unlock-dialog", () => ({ UnlockDialog: () => null }));
+vi.mock("@/features/secure/queries", () => ({ send: fake.api, showCodes: fake.showCodes }));
+vi.mock("@/features/smime/queries", () => ({
+  keepSmimeOpen: vi.fn(),
+  useOwnCert: () => ({ data: { email: "jonas@weber.test", p12: "" } }),
+  useKnownCerts: () => fake.certs,
+  useOpenSmime: () => "open-cert",
+}));
+vi.mock("@/jmap/mail", () => ({
+  replyToOf: () => [],
+  sendEmail: fake.sendEmail,
+}));
+vi.mock("@/jmap/send-raw", () => ({ sendRaw: fake.sendRaw }));
+vi.mock("@/lib/pgp", () => ({ unlockKey: vi.fn() }));
+vi.mock("@/lib/pgp-mail", () => ({
+  signMail: vi.fn(),
+  encryptMail: fake.encryptMail,
+}));
+vi.mock("@/lib/smime", () => ({
+  openP12: vi.fn(),
+  smimeSignedMail: vi.fn(),
+  smimeMail: fake.smimeMail,
+}));
+vi.mock("@/lib/secure", () => ({
+  keyToFragment: () => "fragment",
+  newSecureKey: () => "secure-key",
+  seal: async () => "sealed",
+  secureCode: () => "123-456",
+  wrapForSender: async () => "wrapped",
+}));
+vi.mock("./link-choice", () => ({
+  useLinkChoice: () => ({ missing: [], finding: false, chooseLink: vi.fn(), find: vi.fn() }),
+}));
+
+const PGP = { email: "anna@pgp.test", publicKey: "anna-key" };
+const SMIME = { email: "sandra@smime.test", certificate: "sandra-cert", notAfter: "2999-01-01" };
+const folders = { draftsId: "drafts", sentId: "sent" };
+const hold = { seconds: 10 };
+
+const mailTo = (...to: string[]): OutgoingEmail => ({
+  accountId: "a",
+  identity: {
+    id: "i1",
+    name: "Jonas Weber",
+    email: "jonas@weber.test",
+  } as OutgoingEmail["identity"],
+  to: to.map((email) => ({ name: null, email })),
+  cc: [],
+  bcc: [],
+  subject: "Angebot",
+  html: "<p>Hallo</p>",
+  text: "Hallo",
+  attachments: [],
+  draftId: "draft-1",
+});
+
+/** „Vertraulich senden“ an diese Adressen; gibt zurück, was `send` meldet. */
+const send = async (...to: string[]) => {
+  const { result } = renderHook(() => useEncryptedSend("jonas@weber.test", to));
+  return act(() => result.current.send(mailTo(...to), folders, hold));
+};
+
+/** Die Aufrufe von sendRaw, je mit dem, was für Rückgängig und Entwurf zählt. */
+const rawSends = () =>
+  fake.sendRaw.mock.calls.map(([, sent]) => ({
+    raw: sent.raw,
+    recipients: sent.recipients,
+    hold: sent.hold,
+    replacesDraft: sent.replacesDraft,
+  }));
+
+beforeEach(() => {
+  fake.steps.length = 0;
+  fake.keys = [PGP];
+  fake.certs = [SMIME];
+  fake.encryptMail.mockImplementation(async ({ id }: { id: string }) => {
+    fake.steps.push(`pgp gebaut ${id}`);
+    return `raw-pgp ${id}`;
+  });
+  fake.smimeMail.mockImplementation(async ({ id }: { id: string }) => {
+    fake.steps.push(`smime gebaut ${id}`);
+    return `raw-smime ${id}`;
+  });
+  const ids = ["id-1", "id-2", "id-3"];
+  vi.spyOn(crypto, "randomUUID").mockImplementation(() => ids.shift() as never);
+  fake.sendRaw.mockImplementation(async (_client, sent: { raw: string }) => {
+    fake.steps.push(`gesendet ${sent.raw}`);
+    return { emailId: `mail ${sent.raw}`, submissionId: `abgabe ${sent.raw}` };
+  });
+  fake.api.mockImplementation(async () => {
+    fake.steps.push("link angelegt");
+    return { id: "s1" };
+  });
+  fake.sendEmail.mockImplementation(async () => {
+    fake.steps.push("link gesendet");
+  });
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.clearAllMocks();
+});
+
+describe("useEncryptedSend: was send zum Zurückholen meldet", () => {
+  it("meldet die PGP-Mail, wenn nur sie hinausgeht, und hält sie für Rückgängig", async () => {
+    const held = await send("anna@pgp.test");
+
+    expect(held).toEqual({ emailId: "mail raw-pgp id-1", submissionId: "abgabe raw-pgp id-1" });
+    expect(rawSends()).toEqual([
+      { raw: "raw-pgp id-1", recipients: ["anna@pgp.test"], hold, replacesDraft: "draft-1" },
+    ]);
+  });
+
+  it("meldet die S/MIME-Mail, wenn nur sie hinausgeht, unter der Id der Mail", async () => {
+    const held = await send("sandra@smime.test");
+
+    expect(held).toEqual({ emailId: "mail raw-smime id-1", submissionId: "abgabe raw-smime id-1" });
+    expect(rawSends()).toEqual([
+      { raw: "raw-smime id-1", recipients: ["sandra@smime.test"], hold, replacesDraft: "draft-1" },
+    ]);
+  });
+
+  it("sendet erst PGP, dann S/MIME, beide sofort, und meldet die PGP-Mail", async () => {
+    const held = await send("anna@pgp.test", "sandra@smime.test");
+
+    expect(fake.steps).toEqual([
+      "pgp gebaut id-1",
+      "gesendet raw-pgp id-1",
+      "smime gebaut id-2",
+      "gesendet raw-smime id-2",
+    ]);
+    expect(held).toEqual({ emailId: "mail raw-pgp id-1", submissionId: "abgabe raw-pgp id-1" });
+    // Der Entwurf geht mit der ersten Mail; zwei Mails lassen sich nicht gemeinsam zurückholen.
+    expect(rawSends()).toEqual([
+      {
+        raw: "raw-pgp id-1",
+        recipients: ["anna@pgp.test"],
+        hold: undefined,
+        replacesDraft: "draft-1",
+      },
+      {
+        raw: "raw-smime id-2",
+        recipients: ["sandra@smime.test"],
+        hold: undefined,
+        replacesDraft: null,
+      },
+    ]);
+  });
+
+  it("baut jede Mail nur für ihre Empfänger, mit deren Schlüsseln und dem eigenen", async () => {
+    fake.keys = [PGP, { email: "fremd@pgp.test", publicKey: "fremd-key" }];
+    fake.certs = [SMIME, { ...SMIME, email: "fremd@smime.test", certificate: "fremd-cert" }];
+
+    await send("anna@pgp.test", "sandra@smime.test");
+
+    // Der Umschlag der einen Mail nennt die Empfänger der anderen nicht.
+    expect(fake.encryptMail.mock.calls).toEqual([
+      [
+        expect.objectContaining({
+          envelope: expect.objectContaining({ to: [{ name: null, email: "anna@pgp.test" }] }),
+          recipientKeys: ["anna-key"],
+          ownKey: "unlocked-key",
+        }),
+      ],
+    ]);
+    expect(fake.smimeMail.mock.calls).toEqual([
+      [
+        expect.objectContaining({
+          envelope: expect.objectContaining({ to: [{ name: null, email: "sandra@smime.test" }] }),
+          recipientCerts: ["sandra-cert"],
+          own: "open-cert",
+        }),
+      ],
+    ]);
+  });
+
+  it("meldet nichts, wenn nur ein Link hinausgeht, und zeigt dessen Code", async () => {
+    const held = await send("max@ohne.test");
+
+    expect(held).toBeNull();
+    expect(fake.sendRaw).not.toHaveBeenCalled();
+    expect(fake.steps).toEqual(["link angelegt", "link gesendet"]);
+    expect(fake.showCodes.mock.calls).toEqual([[[{ to: "max@ohne.test", code: "123-456" }]]]);
+  });
+
+  it("sendet die PGP-Mail neben einem Link sofort und vor ihm und meldet sie", async () => {
+    const held = await send("anna@pgp.test", "max@ohne.test");
+
+    expect(fake.steps).toEqual([
+      "pgp gebaut id-1",
+      "gesendet raw-pgp id-1",
+      "link angelegt",
+      "link gesendet",
+    ]);
+    expect(held).toEqual({ emailId: "mail raw-pgp id-1", submissionId: "abgabe raw-pgp id-1" });
+    expect(rawSends()).toEqual([
+      {
+        raw: "raw-pgp id-1",
+        recipients: ["anna@pgp.test"],
+        hold: undefined,
+        replacesDraft: "draft-1",
+      },
+    ]);
+  });
+
+  it("baut die S/MIME-Mail nicht mehr, wenn die PGP-Mail scheitert", async () => {
+    fake.sendRaw.mockRejectedValueOnce(new Error("abgelehnt"));
+
+    await expect(send("anna@pgp.test", "sandra@smime.test")).rejects.toThrow("abgelehnt");
+
+    expect(fake.steps).toEqual(["pgp gebaut id-1"]);
+    expect(fake.showCodes).not.toHaveBeenCalled();
+  });
+});

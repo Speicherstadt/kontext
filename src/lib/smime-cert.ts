@@ -5,6 +5,7 @@
  * Ecdsa-Sig-Value of RFC 3279 §2.2.3) with WebCrypto, which wants it as r‖s (IEEE P1363).
  */
 import type { asn1 as forgeAsn1 } from "node-forge";
+import { binaryToBytes, bytesToBinary } from "./bytes";
 
 type Forge = typeof import("node-forge");
 type Asn1 = forgeAsn1.Asn1;
@@ -119,18 +120,14 @@ export const ecKeyOf = (forge: Forge, cert: Asn1) => {
   return { spki: binaryToBytes(forge.asn1.toDer(spki).getBytes()), curve };
 };
 
-const binaryToBytes = (binary: string) => Uint8Array.from(binary, (c) => c.charCodeAt(0));
-
 /** Ecdsa-Sig-Value (SEQUENCE of r and s) → r‖s, each padded to the curve's size. */
 export const rawEcdsaSignature = (forge: Forge, der: Uint8Array, size: number) => {
-  let binary = "";
-  for (const byte of der) binary += String.fromCharCode(byte);
-  const [r, s] = parts(forge.asn1.fromDer(binary));
+  const [r, s] = parts(forge.asn1.fromDer(bytesToBinary(der)));
   const fixed = (node: Asn1 | undefined) => {
-    const bytes = binaryToBytes((node?.value as string) ?? "").subarray(0);
-    let start = 0;
-    while (start < bytes.length - 1 && bytes[start] === 0) start++;
-    const value = bytes.subarray(start);
+    const bytes = binaryToBytes((node?.value as string) ?? "");
+    // Ohne die führenden Nullen eines DER-INTEGER (X.690 §8.3); das letzte Byte bleibt.
+    const start = bytes.findIndex((byte, at) => byte !== 0 || at === bytes.length - 1);
+    const value = bytes.subarray(Math.max(start, 0));
     if (value.length > size) throw new Error("ECDSA: Wert zu lang");
     const out = new Uint8Array(size);
     out.set(value, size - value.length);

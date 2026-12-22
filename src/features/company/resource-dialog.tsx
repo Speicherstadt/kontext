@@ -15,7 +15,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { Input, Label } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { useToast } from "@/components/ui/toast";
+import { useErrorToast } from "@/components/use-error-toast";
 import { m } from "@/paraglide/messages";
 import { AddressInput, ConfirmButton } from "./fields";
 
@@ -260,14 +260,13 @@ export const ResourceDialog = ({
   onSaved: () => void;
   onClose: () => void;
 }) => {
-  const toast = useToast();
   const [form, setFormState] = useState<FormState>(() => initialForm(company, resource));
   const setForm = (patch: Partial<FormState>) => setFormState((prev) => ({ ...prev, ...patch }));
   const create = useCompanyChange(createResource);
   const update = useCompanyChange(updateResource);
   const remove = useCompanyChange(deleteResource);
   const busy = create.isPending || update.isPending || remove.isPending;
-  const fail = (error: Error) => toast.show(m.common_error({ message: error.message }), "error");
+  const fail = useErrorToast();
   const done = {
     onSuccess: () => {
       onSaved();

@@ -6,13 +6,18 @@
  * answers nothing.
  */
 import { useMutation, useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
+import { ForeignLink, ForeignLinkGuard } from "@/components/foreign-link";
 import { Button } from "@/components/ui/button";
 import { eventWhen } from "@/lib/event-when";
 import type { Answer } from "@/lib/invitation-mail";
 import { type CalendarEvent, locationName } from "@/lib/jscalendar";
+import { lookup } from "@/lib/lookup";
+import { participationLabel } from "@/lib/participation";
 import { describeRecurrence } from "@/lib/recurrence";
 import { m } from "@/paraglide/messages";
+import { CollapsedNotes } from "./collapsed-notes";
+import { EventNotes } from "./event-notes";
 
 type View = {
   event: Omit<CalendarEvent, "id" | "calendarIds">;
@@ -34,6 +39,7 @@ const DONE: Record<string, () => string> = {
   accepted: m.rsvp_done_accepted,
   declined: m.rsvp_done_declined,
   tentative: m.rsvp_done_tentative,
+  delegated: m.invitation_status_delegated,
 };
 
 const ANSWERS: [Answer, () => string][] = [
@@ -41,13 +47,6 @@ const ANSWERS: [Answer, () => string][] = [
   ["declined", m.invitation_no],
   ["tentative", m.invitation_maybe],
 ];
-
-const STATUS: Record<string, () => string> = {
-  accepted: m.calendar_status_accepted,
-  declined: m.calendar_status_declined,
-  tentative: m.calendar_status_tentative,
-  "needs-action": m.calendar_status_needs_action,
-};
 
 const request = async (token: string, answer?: Answer): Promise<View> => {
   const response = answer
@@ -63,7 +62,7 @@ const request = async (token: string, answer?: Answer): Promise<View> => {
 };
 
 const problemText = (error: Error) =>
-  PROBLEMS[error.message]?.() ?? m.rsvp_failed({ message: error.message });
+  lookup(PROBLEMS, error.message)?.() ?? m.rsvp_failed({ message: error.message });
 
 const Frame = ({ children }: { children: ReactNode }) => (
   <div className="min-h-dvh bg-side px-4 py-8 md:py-14">
@@ -90,19 +89,21 @@ const videoOf = (event: View["event"]) =>
 
 const Details = ({ view }: { view: View }) => {
   const { event } = view;
+  const details = useRef<HTMLDListElement>(null);
   const repeat = describeRecurrence(event.recurrenceRule);
   const place = locationName(event as CalendarEvent);
   const video = videoOf(event);
   return (
-    <dl className="m-0 flex flex-col gap-2">
+    <dl ref={details} className="m-0 flex flex-col gap-2">
       <Row label={m.invitation_label_when()}>{eventWhen(event)}</Row>
       {repeat ? <Row label={m.invitation_label_repeat()}>{repeat}</Row> : null}
       {place ? <Row label={m.invitation_label_where()}>{place}</Row> : null}
       {video ? (
         <Row label={m.invitation_label_video()}>
-          <a href={video} className="underline" target="_blank" rel="noreferrer">
+          <ForeignLink href={video} className="underline">
             {m.invitation_video_join()}
-          </a>
+          </ForeignLink>
+          <ForeignLinkGuard root={details} />
         </Row>
       ) : null}
       <Row label={m.invitation_label_people()}>
@@ -112,13 +113,19 @@ const Details = ({ view }: { view: View }) => {
               {person.name || person.email}
               <span className="text-muted">
                 {" "}
-                · {person.organizer ? m.invitation_organizer() : STATUS[person.status]?.()}
+                · {person.organizer ? m.invitation_organizer() : participationLabel(person.status)}
               </span>
             </li>
           ))}
         </ul>
       </Row>
-      {event.description ? <Row label={m.invitation_label_notes()}>{event.description}</Row> : null}
+      {event.description ? (
+        <Row label={m.invitation_label_notes()}>
+          <CollapsedNotes>
+            <EventNotes event={event} />
+          </CollapsedNotes>
+        </Row>
+      ) : null}
     </dl>
   );
 };
@@ -148,7 +155,7 @@ export const RsvpPage = ({ token, answer }: { token: string; answer?: Answer }) 
     return <Frame>{answer ? m.rsvp_saving() : m.rsvp_loading()}</Frame>;
   }
   const organizer = view.organizer.name || view.organizer.email;
-  const done = DONE[view.me.status];
+  const done = lookup(DONE, view.me.status);
   return (
     <Frame>
       <header className="flex flex-col gap-1">

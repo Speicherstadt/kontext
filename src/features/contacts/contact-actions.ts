@@ -6,6 +6,7 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useConfirm } from "@/components/ui/confirm";
 import { useToast } from "@/components/ui/toast";
+import { useErrorToast } from "@/components/use-error-toast";
 import {
   type BookRef,
   bookOf,
@@ -34,8 +35,7 @@ export const useContactActions = ({ cards, all, books, onDeleted }: Options) => 
   const toast = useToast();
   const confirm = useConfirm();
   const writable = (card: Contact) => Boolean(bookOf(books, card)?.mayWrite);
-  const failed = (error: unknown) =>
-    toast.show(m.common_error({ message: (error as Error).message }), "error");
+  const failed = useErrorToast();
 
   const remove = async () => {
     const one = cards.length === 1;

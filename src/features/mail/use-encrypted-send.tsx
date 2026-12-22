@@ -22,6 +22,7 @@ import {
 } from "@/jmap/mail";
 import { sendRaw } from "@/jmap/send-raw";
 import type { EmailAddress } from "@/jmap/types";
+import { base64ToBytes, bytesToBase64 } from "@/lib/bytes";
 import { escapeHtml } from "@/lib/html";
 import { withLegalFooter } from "@/lib/legal-footer";
 import { LOCALE } from "@/lib/locale";
@@ -29,8 +30,6 @@ import type { MimeAttachment } from "@/lib/mime";
 import { unlockKey } from "@/lib/pgp";
 import { encryptMail, signMail } from "@/lib/pgp-mail";
 import {
-  base64ToBytes,
-  bytesToBase64,
   keyToFragment,
   newSecureKey,
   type SecureContent,
@@ -279,18 +278,17 @@ export const useEncryptedSend = (
     });
     // Undo and later only when one mail goes and nothing else at once.
     const alone = !viaLink.length && !(key && cert);
-    let held: { emailId: string; submissionId: string } | null = null;
-    if (key) {
+    const sendWithKey = async (ownKey: PrivateKey) => {
       const raw = await encryptMail({
         envelope: envelopeFor(keyed, id),
         content,
         recipientKeys: known
           .filter((entry) => viaPgp.includes(entry.email))
           .map((entry) => entry.publicKey),
-        ownKey: key,
+        ownKey,
         id,
       });
-      held = await sendRaw(client, {
+      return sendRaw(client, {
         accountId: mail.accountId,
         raw,
         identityId: mail.identity.id,
@@ -301,8 +299,8 @@ export const useEncryptedSend = (
         hold: alone ? hold : undefined,
         replacesDraft: mail.draftId,
       });
-    }
-    if (cert) {
+    };
+    const sendWithCert = async (own: OwnSmime) => {
       const smimeId = key ? crypto.randomUUID() : id;
       const raw = await smimeMail({
         envelope: envelopeFor(certified, smimeId),
@@ -310,10 +308,10 @@ export const useEncryptedSend = (
         recipientCerts: certs
           .filter((entry) => viaSmime.includes(entry.email))
           .map((entry) => entry.certificate),
-        own: cert,
+        own,
         id: smimeId,
       });
-      const sent = await sendRaw(client, {
+      return sendRaw(client, {
         accountId: mail.accountId,
         raw,
         identityId: mail.identity.id,
@@ -323,8 +321,10 @@ export const useEncryptedSend = (
         hold: alone ? hold : undefined,
         replacesDraft: key ? null : mail.draftId,
       });
-      held = held ?? sent;
-    }
+    };
+    // Nacheinander: Die S/MIME-Mail wird erst gebaut, wenn die PGP-Mail angenommen ist.
+    const viaKey = key ? await sendWithKey(key) : null;
+    const viaCert = cert ? await sendWithCert(cert) : null;
     const linked = everyone.filter((a) => viaLink.includes(a.email.toLowerCase()));
     if (linked.length) {
       const content: SecureContent = {
@@ -342,7 +342,8 @@ export const useEncryptedSend = (
       for (const to of linked) codes.push(await sendLink(mail, to, content, folders));
       showCodes(codes);
     }
-    return held;
+    // Die erste Sendung steht für die ganze Mail: PGP vor S/MIME.
+    return viaKey ?? viaCert;
   };
 
   const dialog: ReactNode = asking ? (

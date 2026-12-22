@@ -16,6 +16,7 @@ import {
   note,
   surname,
 } from "./jscontact";
+import { lookup } from "./lookup";
 
 /** The kinds of number a person picks from; RFC 9553 §2.3.3 has them as features and contexts. */
 export const PHONE_KINDS = ["mobile", "work", "home", "fax"] as const;
@@ -155,7 +156,9 @@ const cleaned = (form: ContactForm): ContactForm => {
   };
 };
 
+/** Der erste freie Schlüssel `base` 1, 2 …, gleich als vergeben vermerkt. */
 const freshKey = (taken: Set<string>, base: string): string => {
+  // let: Cursor über die Nummern, bis eine frei ist; so viele Versuche wie vergebene Nummern
   let n = 1;
   while (taken.has(`${base}${n}`)) n++;
   taken.add(`${base}${n}`);
@@ -211,10 +214,11 @@ const nameFor = (form: ContactForm, old: ContactCard["name"]): ContactCard["name
   const person: Record<string, string> = { given: form.given, surname: form.surname };
   const placed = new Set<string>();
   const inPlace = (old?.components ?? []).flatMap((c): NameComponent[] => {
-    if (!(c.kind in person)) return [c];
+    const value = lookup(person, c.kind);
+    if (value === undefined) return [c];
     if (placed.has(c.kind)) return [];
     placed.add(c.kind);
-    return person[c.kind] ? [{ kind: c.kind, value: person[c.kind]! }] : [];
+    return value ? [{ kind: c.kind, value }] : [];
   });
   const kindAt = (list: NameComponent[], kind: string) => list.findIndex((c) => c.kind === kind);
   const withGiven =

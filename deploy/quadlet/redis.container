@@ -9,6 +9,14 @@ ContainerName=redis
 Network=kontext.network
 Exec=redis-server --save "" --appendonly no
 
+# Gehärtet: gleich als Benutzer redis des Images (UID 999), keine Capabilities, schreibgeschützt;
+# ohne Persistenz (--save "") wird nichts geschrieben
+User=999:1000
+NoNewPrivileges=true
+DropCapability=ALL
+ReadOnly=true
+PodmanArgs=--memory=256m --memory-swap=256m
+
 [Service]
 Restart=always
 

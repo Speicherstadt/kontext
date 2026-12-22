@@ -1,6 +1,6 @@
 /** "Vertraulich senden" from Kontext's server (/api/secure, /api/secure-public). */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useSyncExternalStore } from "react";
+import { createStore } from "@/lib/store";
 
 export type SecureSummary = {
   id: string;
@@ -54,19 +54,10 @@ export const useSecureActions = () => {
   return { newCode: newCode.mutateAsync, remove: remove.mutateAsync, settle };
 };
 
-/** The codes of what was just sent, until the sender has passed them on. */
+/** Der Code für eine Adresse, an die gerade ein Link ging. */
 export type SentCode = { to: string; code: string };
-let codes: SentCode[] = [];
-const listeners = new Set<() => void>();
-export const showCodes = (next: SentCode[]) => {
-  codes = next;
-  for (const listener of listeners) listener();
-};
-export const useShownCodes = () =>
-  useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    () => codes,
-  );
+// Die Codes des gerade Gesendeten, nur im Arbeitsspeicher, bis sie weitergegeben sind.
+const codes = createStore<SentCode[]>([]);
+
+export const showCodes = codes.set;
+export const useShownCodes = codes.use;

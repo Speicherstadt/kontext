@@ -98,6 +98,24 @@ describe("copyToEvent", () => {
     expect(data.recurrenceRule ?? null).toBeNull();
   });
 
+  // Notes in HTML (a Teams invitation, #575) stay HTML in a copy while their text is unchanged.
+  it("keeps notes in HTML whose text was not changed", () => {
+    const teams = {
+      ...original,
+      description: '<p><a href="https://teams.microsoft.com/l/meetup-join/19">Beitreten</a></p>',
+      descriptionContentType: "text/html",
+    };
+    expect(copyToEvent(copyForm(teams, [me.email]), me, teams)).toMatchObject({
+      description: teams.description,
+      descriptionContentType: "text/html",
+    });
+    const changed = { ...copyForm(teams, [me.email]), description: "Pläne mitbringen" };
+    expect(copyToEvent(changed, me, teams)).toMatchObject({
+      description: "Pläne mitbringen",
+      descriptionContentType: "text/plain",
+    });
+  });
+
   it("keeps alerts the form cannot show, not acknowledged", () => {
     const alerts = {
       a: { trigger: { "@type": "AbsoluteTrigger" }, action: "display", acknowledged: "x" },

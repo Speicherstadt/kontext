@@ -4,9 +4,14 @@
  */
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from "react";
 import { createJmapClient, type JmapClient } from "@/jmap/client";
+import { holdSignInSecret, prfExtension, prfInput, prfSecret } from "@/lib/prf";
 import { assertionJson, isCancelled, requestOptions, type SignInOptions } from "@/lib/webauthn";
+import { withinLimit } from "@/lib/within-limit";
+import { awaitsShare } from "@/pwa/share-cache";
+import { forgetAccountData } from "./account-data";
 import { markSignedIn } from "./idle-store";
 import { signedOAuthQuery } from "./oauth-query";
+import { currentSession, openSignOut, rememberSignOut, settleSignOut } from "./signed-out";
 
 /**
  * "continue": the sign-in was for an OAuth client (Schreibzeug, an agent); the browser goes on.
@@ -26,6 +31,8 @@ export type SignInResult =
 /** Sends the sign-in to the server and reads its answer. */
 const postSignIn = async (body: Record<string, unknown>): Promise<SignInResult> => {
   const oauthQuery = signedOAuthQuery(window.location.search);
+  // Solange das Cookie der vorigen Sitzung noch da ist, kann der Server sie beenden.
+  await catchUpSignOut();
   try {
     const response = await fetch("/api/auth/sign-in/stalwart", {
       method: "POST",
@@ -37,11 +44,18 @@ const postSignIn = async (body: Record<string, unknown>): Promise<SignInResult> 
     // Too many wrong tries for this address or login name (server/failures.ts).
     if (response.status === 429) return "limited";
     if (!response.ok) return "offline";
-    const answer = (await response.json()) as { status: "ok" | "mfa" } | { url: string };
+    const answer = (await response.json()) as
+      | { status: "ok" | "mfa"; session?: string }
+      | { url: string };
+    // Ab hier gilt die neue Sitzung; das Cookie der vorigen ist ersetzt.
+    if ("url" in answer || answer.status === "ok") settleSignOut(openSignOut());
     if ("url" in answer) {
+      // Diese Antwort nennt die neue Sitzung nicht; die App in einem anderen Tab gehört jetzt zu ihr.
+      await withinLimit(askSession, SIGN_OUT_STEP_MS);
       window.location.assign(answer.url);
       return "continue";
     }
+    if (answer.status === "ok") currentSession.set(answer.session ?? null);
     return answer.status;
   } catch {
     return "offline";
@@ -57,7 +71,8 @@ export const signIn = (email: string, password: string, code?: string): Promise<
 
 /**
  * Signs in with a passkey: Stalwart's challenge (through the server), the browser's dialog, the
- * answer back to the server, which hands it to Stalwart (server/stalwart.ts).
+ * answer back to the server, which hands it to Stalwart (server/stalwart.ts). The same request asks
+ * the passkey for its PRF secret, which unlocks one's PGP key right after (passkey-unlock.ts).
  */
 export const signInWithPasskey = async (): Promise<SignInResult> => {
   const options = await fetch("/api/auth/sign-in/stalwart/passkey-options", {
@@ -71,33 +86,87 @@ export const signInWithPasskey = async (): Promise<SignInResult> => {
   if (!options?.ok) return "offline";
   try {
     const credential = (await navigator.credentials.get({
-      publicKey: requestOptions((await options.json()) as SignInOptions),
+      publicKey: {
+        ...requestOptions((await options.json()) as SignInOptions),
+        extensions: prfExtension(await prfInput()),
+      },
     })) as PublicKeyCredential | null;
     if (!credential) return "cancelled";
-    return postSignIn({ passkey: assertionJson(credential) });
+    // Only the answer goes to the server; the PRF result stays in this tab (prf.ts).
+    const result = await postSignIn({ passkey: assertionJson(credential) });
+    const secret = prfSecret(credential);
+    if (result === "ok" && secret) holdSignInSecret(secret);
+    return result;
   } catch (error) {
     if (isCancelled(error)) return "cancelled";
     return "failed";
   }
 };
 
-export const signOut = async (): Promise<void> => {
-  await fetch("/api/auth/sign-out", {
+/** Ob der Server die Abmeldung bestätigt hat; mit `session` beendet er nur diese Sitzung. */
+const postSignOut = (body: { session?: string }, init: RequestInit): Promise<boolean> =>
+  fetch("/api/auth/sign-out", {
     method: "POST",
     headers: { "content-type": "application/json" },
     credentials: "same-origin",
-    body: "{}",
-  }).catch(() => undefined);
+    body: JSON.stringify(body),
+    ...init,
+  }).then(
+    ({ ok }) => ok,
+    () => false,
+  );
+
+/** Merkt sich, dass hier abgemeldet wird; die Sitzung, um die es geht. */
+const openThisSignOut = (): string | null => {
+  const session = currentSession.get();
+  if (session) rememberSignOut(session);
+  return session;
 };
 
-/** Whether this browser has a session; asked once at start. */
-export const hasSession = async (): Promise<boolean> => {
+export const signOut = async (): Promise<void> => {
+  const session = openThisSignOut();
+  // Die Seite lädt danach neu, auch ohne Antwort: Damit bricht der Browser die Anfrage dabei nicht
+  // ab. Erreicht sie den Server nicht, holt der nächste Start sie nach (catchUpSignOut).
+  if (await postSignOut({}, { keepalive: true })) settleSignOut(session);
+};
+
+/** So lange wartet das Abmelden auf jeden Schritt; dann geht es ohne ihn weiter. */
+const SIGN_OUT_STEP_MS = 5_000;
+
+/**
+ * Holt ein Abmelden nach, das der Server nicht bestätigt hat; false, wenn es wieder nicht gelingt.
+ * Der Server beendet dabei nur die gemerkte Sitzung: Mit dem Cookie kann inzwischen jemand anderes
+ * angemeldet sein.
+ */
+export const catchUpSignOut = async (): Promise<boolean> => {
+  const session = openSignOut();
+  if (session === null) return true;
+  // Wer den Tab gleich nach dem Klick schließt, sagt den anderen nichts mehr: Was sie bis hierher
+  // noch gespeichert haben und was er selbst nicht mehr abräumte, geht jetzt. Was seitdem
+  // dazukam, bleibt: Geteiltes, das hier auf die Anmeldung wartet, und die Mitteilungen einer neuen.
+  const forget = () =>
+    forgetAccountData({
+      applies: () => openSignOut() === session,
+      keepShared: awaitsShare(window.location.search),
+    });
+  const [done] = await Promise.all([
+    postSignOut({ session }, { signal: AbortSignal.timeout(SIGN_OUT_STEP_MS) }),
+    withinLimit(forget, SIGN_OUT_STEP_MS),
+  ]);
+  if (done) settleSignOut(session);
+  return done;
+};
+
+/** Ob dieser Browser eine Sitzung hat, und merkt sich für das Abmelden, welche; "unknown": keine Antwort. */
+export const askSession = async (): Promise<"signed-in" | "signed-out" | "unknown"> => {
   try {
     const response = await fetch("/api/auth/get-session", { credentials: "same-origin" });
-    if (!response.ok) return false;
-    return (await response.json()) !== null;
+    if (!response.ok) return "unknown";
+    const answer = (await response.json()) as { session?: { id?: string } } | null;
+    currentSession.set(answer?.session?.id ?? null);
+    return answer === null ? "signed-out" : "signed-in";
   } catch {
-    return false;
+    return "unknown";
   }
 };
 
@@ -151,8 +220,10 @@ export const AuthProvider = ({
   const loginWithPasskey = useCallback(async () => signedIn(await signInWithPasskey()), [signedIn]);
 
   const logout = useCallback(async () => {
-    await beforeSignOut?.();
-    await signOut();
+    // Vor jedem Schritt: Auch wer den Tab gleich schließt, ist danach abgemeldet.
+    openThisSignOut();
+    if (beforeSignOut) await withinLimit(beforeSignOut, SIGN_OUT_STEP_MS);
+    await withinLimit(signOut, SIGN_OUT_STEP_MS);
     setClient(null);
     onChange(null);
   }, [onChange, beforeSignOut]);

@@ -2,34 +2,29 @@
  * What the rail and the sign-out need to know about Schreibzeug's frame, outside of it: unsaved
  * changes, the open document, and a way to tell the frame something.
  */
-import { useSyncExternalStore } from "react";
+import { createStore } from "@/lib/store";
 import type { FrameCommand } from "./messages";
 
 type FrameState = { unsaved: boolean; title: string | null };
 
-// Zustand über alle Aufrufe, außerhalb des Rahmens: was Leiste und Abmelden über ihn wissen
-// (über useSyncExternalStore), der Weg zu ihm, solange er da ist, und wer auf das Abmelden wartet.
-let state: FrameState = { unsaved: false, title: null };
+const NO_FRAME: FrameState = { unsaved: false, title: null };
+
+// Was Leiste und Abmelden über den Rahmen wissen.
+const store = createStore(NO_FRAME);
+// let: lebt über alle Aufrufe; der Weg zum Rahmen, solange er da ist.
 let send: ((command: FrameCommand) => void) | null = null;
+// let: lebt über alle Aufrufe; wer auf das Abmelden im Rahmen wartet.
 let signedOut: (() => void) | null = null;
-const listeners = new Set<() => void>();
 
-export const updateFrame = (next: Partial<FrameState>): void => {
-  state = { ...state, ...next };
-  for (const listener of listeners) listener();
-};
+export const updateFrame = (next: Partial<FrameState>): void =>
+  store.set({ ...store.get(), ...next });
 
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-};
-
-export const useFrameState = (): FrameState => useSyncExternalStore(subscribe, () => state);
+export const useFrameState = store.use;
 
 /** The frame is there (or gone, with null) and takes commands through this. */
 export const connectFrame = (sender: ((command: FrameCommand) => void) | null): void => {
   send = sender;
-  if (!sender) updateFrame({ unsaved: false, title: null });
+  if (!sender) updateFrame(NO_FRAME);
 };
 
 /** Schreibzeug confirmed its sign-out. */

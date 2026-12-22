@@ -153,19 +153,20 @@ export const AUDIO_TYPES = ["audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg"
 
 export const isVoice = (type: string) => AUDIO_TYPES.includes(type);
 
-const VOICE_EXTENSIONS: Record<string, string> = {
-  webm: "audio/webm",
-  ogg: "audio/ogg",
-  m4a: "audio/mp4",
-  mp3: "audio/mpeg",
-};
+/** Als Map: Sie kennt nur ihre eigenen Endungen, und server/chat bleibt ohne Import aus src/lib. */
+const VOICE_EXTENSIONS = new Map([
+  ["webm", "audio/webm"],
+  ["ogg", "audio/ogg"],
+  ["m4a", "audio/mp4"],
+  ["mp3", "audio/mpeg"],
+]);
 
 /**
  * The audio type of an upload the app sent as a voice message. Bun reads a form's file type from
  * its name, not from what the browser said: ".webm" is "video/webm", ".m4a" "audio/x-m4a".
  */
 export const voiceType = (name: string): string | undefined =>
-  VOICE_EXTENSIONS[name.split(".").pop()?.toLowerCase() ?? ""];
+  VOICE_EXTENSIONS.get(name.split(".").pop()?.toLowerCase() ?? "");
 
 /** Who is asking: their personal account and every account their JMAP session opens. */
 export type Viewer = { me: string; accountIds: string[] };

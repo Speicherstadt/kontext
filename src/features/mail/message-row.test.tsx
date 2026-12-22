@@ -52,6 +52,7 @@ const actions = vi.hoisted(() => ({
   remove: vi.fn(async () => undefined),
 }));
 vi.mock("@/mail-core/actions", () => ({ useMailActions: () => actions }));
+vi.mock("@/auth/session", () => ({ useSession: () => ({ data: undefined }) }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ show: vi.fn() }) }));
 
 const mail = (keywords: Record<string, boolean> = {}): EmailSummary => ({
@@ -373,13 +374,13 @@ describe("MessageRow's box to pick it (#390)", () => {
 describe("MessageRow flagged", () => {
   const tint = () => line().closest(".group")?.className ?? "";
 
-  it("is yellow as a whole and carries the flag", () => {
+  it("is tinted as a whole and carries the flag", () => {
     render(<Row email={mail({ $flagged: true })} />);
     expect(screen.getByLabelText("Markiert")).toBeTruthy();
     expect(tint()).toContain("bg-flag");
   });
 
-  it("is darker yellow when picked, not the blue of a picked line", () => {
+  it("is darker when picked, not the blue of a picked line", () => {
     render(<Row email={mail({ $flagged: true })} selected />);
     expect(tint()).toContain("bg-flag-strong");
     expect(tint()).not.toContain("bg-accent/8");

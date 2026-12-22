@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs";
 import forge from "node-forge";
 import { beforeAll, describe, expect, it } from "vitest";
+import { binaryToBytes, bytesToBinary } from "./bytes";
 import { contentPart, withHeaders } from "./mime";
 import {
   certInfo,
@@ -83,6 +84,20 @@ beforeAll(async () => {
   const made = makeP12("amt@stadt.test", "amt");
   amt = await openP12(made.p12, "amt");
   amtPem = made.pem;
+});
+
+describe("bytes as a binary string (what node-forge reads)", () => {
+  it("takes one character per byte, also for more than one call of String.fromCharCode", () => {
+    expect(bytesToBinary(new Uint8Array([0, 65, 255]))).toBe("\u0000A\u00ff");
+    expect(bytesToBinary(new Uint8Array(0))).toBe("");
+    const bytes = Uint8Array.from(
+      { length: 0x8000 * 2 + 5 },
+      (_, at) => (at * 7 + (at >> 8)) & 255,
+    );
+    const binary = bytesToBinary(bytes);
+    expect(binary).toBe(Buffer.from(bytes).toString("latin1"));
+    expect(binaryToBytes(binary)).toEqual(bytes);
+  });
 });
 
 describe("S/MIME", () => {

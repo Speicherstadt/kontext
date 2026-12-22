@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Mailbox } from "@/model/jmap";
 import {
-  flaggedSearch,
   highlightTerms,
   isEmptySearch,
   parseDay,
@@ -81,6 +80,19 @@ describe("parseSearch", () => {
   it("treats unknown operators as words", () => {
     expect(parseSearch("uhrzeit:10:30 foo", today).words).toEqual(["uhrzeit:10:30", "foo"]);
   });
+  it("liest als Wort, was in keiner Tabelle der Kennzeichen und Operatoren steht", () => {
+    // Was jedes Objekt erbt, ist weder Kennzeichen noch Operator.
+    const query = parseSearch("constructor rechnung valueOf __proto__ constructor:keller", today);
+    expect(query.words).toEqual([
+      "constructor",
+      "rechnung",
+      "valueOf",
+      "__proto__",
+      "constructor:keller",
+    ]);
+    expect(Object.keys(query).sort()).toEqual(Object.keys(parseSearch("rechnung", today)).sort());
+    expect(query).toMatchObject({ hasAttachment: false, unread: false, flagged: false, from: [] });
+  });
   it("knows an empty search and what to mark", () => {
     expect(isEmptySearch(parseSearch("  ", today))).toBe(true);
     expect(isEmptySearch(parseSearch("hat:anhang", today))).toBe(false);
@@ -141,13 +153,6 @@ describe("toEmailFilter", () => {
       conditions: [{ inMailboxOtherThan: ["tr", "ju"] }, { text: "angebot" }],
     });
     expect(toEmailFilter(parseSearch("in:jonas@", today), own)).not.toBeNull();
-  });
-  it("finds a mailbox's flagged mails in all its folders but trash and spam (Markiert)", () => {
-    expect(toEmailFilter(parseSearch(flaggedSearch("info@"), today), info)).toEqual({
-      operator: "AND",
-      conditions: [{ inMailboxOtherThan: ["tr", "ju"] }, { hasKeyword: "$flagged" }],
-    });
-    expect(toEmailFilter(parseSearch(flaggedSearch("info@"), today), own)).toBeNull();
   });
 });
 

@@ -6,11 +6,11 @@
 
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useMemo } from "react";
-import type { MailSearch } from "@/features/mail/search-params";
-import type { Mailbox } from "@/jmap/types";
+import { composeSource, type MailSearch } from "@/features/mail/search-params";
 import { foundInAttachment } from "@/lib/attachment-hit";
 import { cn } from "@/lib/cn";
 import { dateKey } from "@/lib/jscalendar";
+import { lookup } from "@/lib/lookup";
 import {
   highlightTerms,
   parseSearch,
@@ -19,16 +19,16 @@ import {
   toggleToken,
   tokenize,
 } from "@/lib/mail-search";
-import { findRole, mailboxName, mailboxPath } from "@/lib/mailboxes";
+import { mailboxName, mailboxPath } from "@/lib/mailboxes";
 import { m } from "@/paraglide/messages";
 import { useCategoryMap } from "../categories/queries";
 import { Composer } from "./lazy-composer";
 import type { Row } from "./list-frame";
 import { MailLayout } from "./mail-layout";
+import { MailReader } from "./mail-reader";
 import { MailSidebar } from "./mail-sidebar";
 import { MergedList, type Source } from "./merged-list";
-import { MessageView } from "./message-view";
-import { useAllMailboxes, useEmail, useMailAccounts } from "./queries";
+import { useAllMailboxes, useMailAccounts } from "./queries";
 
 export const SearchPage = ({ search }: { search: MailSearch }) => {
   const accounts = useMailAccounts();
@@ -97,39 +97,23 @@ export const SearchPage = ({ search }: { search: MailSearch }) => {
       main={
         search.compose && composeAccount ? (
           <Composer
-            key={`${search.compose}-${search.email ?? search.emails ?? ""}`}
+            key={`${search.compose}-${composeSource(search) ?? search.emails ?? ""}`}
             accountId={composeAccount}
             mode={search.compose}
-            sourceEmailId={search.compose === "new" ? undefined : search.email}
+            sourceEmailId={composeSource(search)}
             forwardIds={search.emails?.split(",")}
             prefill={{ to: search.to }}
           />
         ) : readerAccount ? (
-          <SearchReader
+          <MailReader
             accountId={readerAccount}
             emailId={search.email}
-            mailboxes={mailboxes[readerAccount] ?? []}
+            mailboxes={lookup(mailboxes, readerAccount) ?? []}
           />
         ) : null
       }
     />
   );
-};
-
-/** The open hit, with the toolbar of the folder it lies in. */
-const SearchReader = ({
-  accountId,
-  emailId,
-  mailboxes,
-}: {
-  accountId: string;
-  emailId: string | undefined;
-  mailboxes: Mailbox[];
-}) => {
-  const { data: email } = useEmail(accountId, emailId);
-  const mailbox =
-    mailboxes.find((candidate) => email?.mailboxIds[candidate.id]) ?? findRole(mailboxes, "inbox");
-  return mailbox ? <MessageView accountId={accountId} mailbox={mailbox} emailId={emailId} /> : null;
 };
 
 /** One click for the usual filters; they are operators in the search text. */

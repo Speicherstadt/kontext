@@ -15,8 +15,9 @@ import { useCompanyChange } from "@/company-core/queries";
 import { useConfirm } from "@/components/ui/confirm";
 import { useToast } from "@/components/ui/toast";
 import { Tooltip } from "@/components/ui/tooltip";
+import { useErrorToast } from "@/components/use-error-toast";
+import { bytesToBase64 } from "@/lib/bytes";
 import { LOCALE } from "@/lib/locale";
-import { bytesToBase64 } from "@/lib/secure";
 import { m } from "@/paraglide/messages";
 
 const KEY = ["company", "smime-authorities"];
@@ -75,7 +76,7 @@ export const SmimeAuthoritiesSection = () => {
   const add = useCompanyChange(addSmimeAuthority);
   const remove = useCompanyChange(removeSmimeAuthority);
   const authorities = data?.authorities ?? [];
-  const fail = (error: Error) => toast.show(m.common_error({ message: error.message }), "error");
+  const fail = useErrorToast();
 
   const bring = async (file: File) => {
     try {

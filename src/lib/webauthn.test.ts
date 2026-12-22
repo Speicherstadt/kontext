@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { fromBase64url, toBase64url } from "./bytes";
 import {
   assertionJson,
   creationOptions,
-  fromBase64url,
   isCancelled,
   registrationJson,
   requestOptions,
-  toBase64url,
 } from "./webauthn";
 
 const bytes = (...values: number[]) => new Uint8Array(values).buffer;
@@ -17,6 +16,26 @@ describe("base64url", () => {
     const text = toBase64url(data);
     expect(text).toBe("-_8AAQI");
     expect([...fromBase64url(text)]).toEqual([...data]);
+  });
+
+  it("matches the test vectors of RFC 4648, section 10, without padding", () => {
+    const vectors = [
+      ["", ""],
+      ["f", "Zg"],
+      ["fo", "Zm8"],
+      ["foo", "Zm9v"],
+      ["foob", "Zm9vYg"],
+      ["fooba", "Zm9vYmE"],
+      ["foobar", "Zm9vYmFy"],
+    ] as const;
+    for (const [text, encoded] of vectors) {
+      expect(toBase64url(new TextEncoder().encode(text))).toBe(encoded);
+      expect(new TextDecoder().decode(fromBase64url(encoded))).toBe(text);
+    }
+  });
+
+  it("reads an ArrayBuffer as well as a view", () => {
+    expect(toBase64url(new Uint8Array([251, 255, 0, 1, 2]).buffer)).toBe("-_8AAQI");
   });
 
   it("encodes a view into a larger buffer only over its own bytes", () => {
@@ -96,6 +115,7 @@ describe("a new passkey", () => {
       rp: json.rp,
       attestation: "none",
       pubKeyCredParams: json.pubKeyCredParams,
+      extensions: { prf: {} },
     });
   });
 

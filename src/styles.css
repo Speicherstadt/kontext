@@ -28,9 +28,10 @@
   --note: #fefce8;
   --noteborder: #fde68a;
   /* A flagged mail's row (message-row.tsx), darker when open, picked or hovered; text, "Extern"
-     and the blue pills on it keep 4.5:1 (flag-row-contrast.test.ts). */
-  --flag: #fff4ce;
-  --flag-strong: #fcecaa;
+     and the blue pills on it keep 4.5:1, the flag itself 3:1 (flag-row-contrast.test.ts). */
+  --flag: #fff5e0;
+  --flag-strong: #ffebc2;
+  --flag-ink: #c2410c;
   /* Chat bubbles: the others' grey, one's own a light accent tint, both with the normal text. */
   --bubble: #f4f4f5;
   --bubble-own: #e3ecfd;
@@ -60,8 +61,9 @@
   --ok: #22c55e;
   --note: #1c1a10;
   --noteborder: #3f3a1d;
-  --flag: #1f1a0b;
-  --flag-strong: #27200f;
+  --flag: #1f170c;
+  --flag-strong: #2a1f10;
+  --flag-ink: #f59e0b;
   --bubble: #1f1f23;
   /* Dark enough that a mention (accent-ink on accent/10) keeps 4.5:1 in it. */
   --bubble-own: #111e36;
@@ -90,6 +92,7 @@
   --color-noteborder: var(--noteborder);
   --color-flag: var(--flag);
   --color-flag-strong: var(--flag-strong);
+  --color-flag-ink: var(--flag-ink);
   --color-bubble: var(--bubble);
   --color-bubble-own: var(--bubble-own);
   --font-sans: "Geist Variable", system-ui, sans-serif;
@@ -115,6 +118,10 @@
      Larger text still comes from the browser's or system's text size and Ctrl+plus. */
   html {
     touch-action: pan-x pan-y;
+    /* Auf den Seiten ohne Anmeldung (vertrauliche Nachricht, Antwort auf eine Einladung) scrollt das
+       Fenster: Wer mit Tab einen Link erreicht, sieht ihn über der Statuszeile der Links, wie in
+       der Leseansicht (message-view.tsx; WCAG 2.2, SC 2.4.11). */
+    scroll-padding-bottom: calc(48px + env(safe-area-inset-bottom));
   }
   body {
     margin: 0;
@@ -163,8 +170,8 @@
     vector-effect: non-scaling-stroke;
   }
   :focus-visible {
-    outline: 2px solid var(--fg);
-    outline-offset: 2px;
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-offset);
   }
   input::placeholder,
   textarea::placeholder {
@@ -285,6 +292,21 @@
 /* Mobile safe areas: the content starts below the status bar and above the home indicator. */
 :root {
   --safe-top: env(safe-area-inset-top);
+}
+/* One focus ring for everything: the global :focus-visible above and framed fields whose inner
+   input has outline-none (focus-ring-within). The values stand here once. */
+:root {
+  --focus-ring: 2px solid var(--fg);
+  --focus-offset: 2px;
+}
+/* A field made of a frame and a bare input inside (icon, chips): the frame shows the ring, since the
+   input's own outline would sit inside the frame. Only for the text field: a button inside the frame
+   (chip, composer tools) has the ring itself, and a second one on the frame would double it. */
+@utility focus-ring-within {
+  &:has(:is(input, textarea):focus-visible) {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-offset);
+  }
 }
 @utility safe-top {
   padding-top: var(--safe-top);

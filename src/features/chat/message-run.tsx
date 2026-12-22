@@ -143,7 +143,7 @@ const EditField = ({
         onFocus={(event) => event.currentTarget.setSelectionRange(text.length, text.length)}
         onChange={(event) => setText(event.target.value)}
         onKeyDown={onKeyDown}
-        className="field-sizing-content min-h-11 w-full resize-none rounded-xl border border-border bg-bg px-3 py-2 text-[16px] text-fg outline-none focus:border-muted md:text-[14px]"
+        className="field-sizing-content min-h-11 w-full resize-none rounded-xl border border-border bg-bg px-3 py-2 text-[16px] text-fg focus:border-muted md:text-[14px]"
       />
       <div className="flex justify-end gap-1.5">
         <Button variant="ghost" size="sm" onClick={onCancel}>
@@ -270,7 +270,8 @@ const Item = ({
       <ContextMenu
         label={m.chat_message_actions()}
         menu={editing || !hasActions ? null : <MessageItems actions={actions} />}
-        // A link, a file or a photo in it keeps the browser's menu (copy the address, save).
+        // A file or a photo in it keeps the browser's menu (save), a web link has its own
+        // (link-menu.tsx).
         keep="a[href], img"
       >
         <div

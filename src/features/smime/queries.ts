@@ -3,8 +3,8 @@
  * others'; plus one's own opened in this tab (kept in memory only, gone on reload).
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useSyncExternalStore } from "react";
 import type { OwnSmime } from "@/lib/smime";
+import { createStore } from "@/lib/store";
 import type { KnownCert, OwnCert } from "../../../server/smime/store";
 
 export type { KnownCert, OwnCert };
@@ -87,28 +87,11 @@ export const useSmimeActions = () => {
   };
 };
 
-/** One's certificate opened in this tab: in memory only, never stored. */
-let opened: OwnSmime | null = null;
-const listeners = new Set<() => void>();
-const tell = () => {
-  for (const listener of listeners) listener();
-};
+/** Das in diesem Tab geöffnete eigene Zertifikat, nur im Arbeitsspeicher, nie gespeichert. */
+const opened = createStore<OwnSmime | null>(null);
 
-export const keepSmimeOpen = (own: OwnSmime) => {
-  opened = own;
-  tell();
-};
+export const keepSmimeOpen = (own: OwnSmime) => opened.set(own);
 
-export const lockSmime = () => {
-  opened = null;
-  tell();
-};
+export const lockSmime = () => opened.set(null);
 
-export const useOpenSmime = () =>
-  useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    () => opened,
-  );
+export const useOpenSmime = opened.use;

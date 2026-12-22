@@ -8,6 +8,7 @@
  */
 import type { EmailSummary } from "@/model/jmap";
 import { displayName } from "./format";
+import { lookup } from "./lookup";
 
 export const MAIL_SORTS = [
   "newest",
@@ -86,19 +87,21 @@ export type SortItem = { email: EmailSummary; categories: string[] };
 const time = (email: EmailSummary) => Date.parse(email.receivedAt);
 const text = (value: string) => value.trim().toLocaleLowerCase();
 const byText = (a: string, b: string) => text(a).localeCompare(text(b));
-const flag = (email: EmailSummary, keyword: string) => (email.keywords[keyword] ? 1 : 0);
+const flag = (email: EmailSummary, keyword: string) => (lookup(email.keywords, keyword) ? 1 : 0);
 /**
  * Category by category in the account's order, as the server's one comparator per category
  * does (RFC 8620 §5.5): having the first decides, then the second, and so on; none last.
  */
 const byCategories = (a: SortItem, b: SortItem) => {
+  const has = (item: SortItem, index: number) => {
+    const keyword = item.categories[index];
+    return keyword === undefined ? 0 : flag(item.email, keyword);
+  };
   const length = Math.max(a.categories.length, b.categories.length);
+  // let: Cursor über die Kategorien; die Schleife endet an der ersten, die entscheidet, und legt
+  // in diesem Vergleich, den das Sortieren oft aufruft, kein Array an.
   for (let index = 0; index < length; index++) {
-    const has = (item: SortItem) => {
-      const keyword = item.categories[index];
-      return keyword === undefined ? 0 : flag(item.email, keyword);
-    };
-    const difference = has(b) - has(a);
+    const difference = has(b, index) - has(a, index);
     if (difference) return difference;
   }
   return 0;

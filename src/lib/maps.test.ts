@@ -43,3 +43,27 @@ describe("isMapPlace", () => {
     expect(isMapPlace("St. Georgen")).toBe(true);
   });
 });
+
+describe("isMapPlace for an online meeting", () => {
+  // Outlook schreibt bei einer Teams-Besprechung ihren Namen ins Ort-Feld, keinen Ort.
+  it("takes the name of a video meeting for no place", () => {
+    expect(isMapPlace("Microsoft Teams-Besprechung")).toBe(false);
+    expect(isMapPlace("Microsoft Teams Meeting")).toBe(false);
+    expect(isMapPlace("Microsoft Teams")).toBe(false);
+    expect(isMapPlace("Zoom-Meeting")).toBe(false);
+    expect(isMapPlace("Google Meet")).toBe(false);
+    expect(isMapPlace("Webex")).toBe(false);
+    expect(isMapPlace("Online-Besprechung")).toBe(false);
+    expect(isMapPlace("online")).toBe(false);
+  });
+
+  it("offers no map next to a room either, as with a web address", () => {
+    expect(isMapPlace("Konferenzraum 1; Microsoft Teams-Besprechung")).toBe(false);
+  });
+
+  it("keeps places that only contain such a word", () => {
+    expect(isMapPlace("Zoom Café, Hauptstr. 5")).toBe(true);
+    expect(isMapPlace("Teamsaal 3")).toBe(true);
+    expect(isMapPlace("Onlinehaus Freiburg")).toBe(true);
+  });
+});

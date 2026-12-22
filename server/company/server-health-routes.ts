@@ -10,6 +10,7 @@
  * (stalwart-setup.ts).
  */
 import { Hono } from "hono";
+import { chunk } from "../../src/lib/chunk";
 import type { Env } from "./context";
 import { type DeliveryProblem, deliveryProblems, type RawTrace } from "./delivery-problems";
 import type { EditionCheck } from "./edition";
@@ -45,11 +46,6 @@ export type ServerHealthView = {
   storageBytes: number;
 };
 
-const chunks = <T>(list: T[], size: number): T[][] =>
-  Array.from({ length: Math.ceil(list.length / size) }, (_, i) =>
-    list.slice(i * size, (i + 1) * size),
-  );
-
 const listsOf = <T>(responses: Invocation[]): T[] =>
   responses.flatMap(([, args]) => (args.list as T[] | undefined) ?? []);
 
@@ -70,7 +66,7 @@ export const createServerHealth = (request: Request) => {
       ]);
       const ids = (query![1].ids as string[] | undefined) ?? [];
       if (!ids.length) return [];
-      const gets = chunks(ids, MAX_GET).map(
+      const gets = chunk(ids, MAX_GET).map(
         (part, i): Invocation => ["x:Metric/get", { ids: part }, `g${i}`],
       );
       return listsOf<MetricSample>(await request(gets));

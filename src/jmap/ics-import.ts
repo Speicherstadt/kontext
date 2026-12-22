@@ -6,6 +6,7 @@
 import { chunk } from "@/lib/chunk";
 import { type FileEvent, type ParsedEntry, prepareEvent } from "@/lib/ics-import";
 import { CAPABILITIES, type JmapClient, jmapError } from "./client";
+import { queryPages } from "./query-pages";
 
 const USING = [CAPABILITIES.core, CAPABILITIES.calendars, CAPABILITIES.calendarsParse];
 /** Below Stalwart's maxObjectsInGet and maxObjectsInSet. */
@@ -36,8 +37,7 @@ export const parseCalendarFile = async (
  * not per calendar (crates/jmap/src/calendar_event/mod.rs, `assert_is_unique_uid`).
  */
 export const accountUids = async (client: JmapClient, accountId: string): Promise<Set<string>> => {
-  const uids = new Set<string>();
-  for (let position = 0; ; position += PAGE) {
+  const pages = await queryPages(PAGE, async (position) => {
     const [query, get] = await client.request(
       [
         ["CalendarEvent/query", { accountId, position, limit: PAGE }, "q"],
@@ -53,11 +53,13 @@ export const accountUids = async (client: JmapClient, accountId: string): Promis
       ],
       USING,
     );
-    for (const event of (get![1].list ?? []) as { uid?: string }[]) {
-      if (event.uid) uids.add(event.uid);
-    }
-    if ((query![1].ids as string[]).length < PAGE) return uids;
-  }
+    const events = (get![1].list ?? []) as { uid?: string }[];
+    return {
+      ids: query![1].ids as string[],
+      uids: events.flatMap((event) => (event.uid ? [event.uid] : [])),
+    };
+  });
+  return new Set(pages.flatMap((page) => page.uids));
 };
 
 export type ImportOutcome = { imported: number; skipped: number; failed: string[] };
@@ -72,7 +74,8 @@ export const importFileEvents = async (
   calendarId: string,
   events: FileEvent[],
 ): Promise<ImportOutcome> => {
-  const outcome: ImportOutcome = { imported: 0, skipped: 0, failed: [] };
+  const created: string[] = [];
+  const refused: SetError[] = [];
   for (const page of chunk(events, SET_PAGE)) {
     const create = Object.fromEntries(
       page.map((item, index) => [`e${index}`, prepareEvent(item.event, calendarId, item.uid)]),
@@ -81,11 +84,13 @@ export const importFileEvents = async (
       created?: Record<string, unknown>;
       notCreated?: Record<string, SetError>;
     }>("CalendarEvent/set", { accountId, sendSchedulingMessages: false, create }, USING);
-    outcome.imported += Object.keys(result.created ?? {}).length;
-    for (const error of Object.values(result.notCreated ?? {})) {
-      if (error.properties?.includes("uid")) outcome.skipped++;
-      else outcome.failed.push(error.description ?? error.type);
-    }
+    created.push(...Object.keys(result.created ?? {}));
+    refused.push(...Object.values(result.notCreated ?? {}));
   }
-  return outcome;
+  const failed = refused.filter((error) => !error.properties?.includes("uid"));
+  return {
+    imported: created.length,
+    skipped: refused.length - failed.length,
+    failed: failed.map((error) => error.description ?? error.type),
+  };
 };

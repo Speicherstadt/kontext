@@ -4,6 +4,8 @@
  * changed and loses what the file no longer has. Pure.
  */
 
+import { lookup } from "@/lib/lookup";
+
 export type ParsedEntry = Record<string, unknown> & {
   uid?: string;
   iCalendar?: { name?: string; properties?: unknown[][] };
@@ -98,13 +100,18 @@ export const syncPlan = (
   written: Record<string, string>,
 ): SyncPlan => {
   const byUid = new Map(stored.map((event) => [event.uid, event]));
-  const plan: SyncPlan = { create: [], update: [], destroy: [], written: {} };
-  for (const [uid, event] of remote) {
+  const entries = [...remote].map(([uid, event]) => ({ uid, event, print: fingerprint(event) }));
+  const plan: SyncPlan = {
+    create: [],
+    update: [],
+    destroy: [],
+    // Object.fromEntries: jede UID als eigener Schlüssel, wie sie auch heißt.
+    written: Object.fromEntries(entries.map(({ uid, print }) => [uid, print])),
+  };
+  for (const { uid, event, print } of entries) {
     const known = byUid.get(uid);
-    const print = fingerprint(event);
-    plan.written[uid] = print;
     if (!known) plan.create.push({ uid, event });
-    else if (written[uid] !== print) plan.update.push({ id: known.id, uid, event });
+    else if (lookup(written, uid) !== print) plan.update.push({ id: known.id, uid, event });
   }
   plan.destroy = stored.filter((event) => !remote.has(event.uid)).map((event) => event.id);
   return plan;

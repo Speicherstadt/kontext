@@ -36,10 +36,12 @@ if (!args.code) throw new Error("--code fehlt (Einstellungen → Telefonie → B
 type PbxCallEvent = Parameters<PbxEvents["onCall"]>[0];
 
 const commands: ToBox[] = [];
-// Zustand der laufenden Attrappe über alle Anfragen: die letzte Konfiguration von Kontext für
-// /state, der Rückkanal der PBX, sobald runBox ihn übergibt, und der Zähler für neue Anruf-Ids.
+// let: Zustand der laufenden Attrappe über alle Anfragen; die letzte Konfiguration von Kontext
+// für /state.
 let config: BoxConfig | null = null;
+// let: lebt über alle Anfragen; der Rückkanal der PBX, sobald runBox ihn übergibt.
 let events: PbxEvents | null = null;
+// let: lebt über alle Anfragen; der Zähler für neue Anruf-Ids.
 let counter = 0;
 const now = () => new Date().toISOString();
 

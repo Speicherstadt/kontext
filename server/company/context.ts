@@ -48,8 +48,11 @@ export type CompanyDeps = {
   /** How long the team chat keeps messages; changing it takes out what is older at once. */
   chatRetention?: { days: () => Promise<number>; setDays: (days: number) => Promise<void> };
   pruneChat?: () => Promise<number>;
-  /** After a shared mailbox's members or readers changed (its folder in Dokumente follows). */
-  mailboxChanged?: (mailboxId: string) => void;
+  /**
+   * After a shared mailbox's members or readers changed (its folder in Dokumente follows);
+   * `answered`, ob Stalwart auf die Änderung geantwortet hat.
+   */
+  mailboxChanged?: (mailboxId: string, answered: boolean) => void;
   /** For the check of the domains' mail security (security.ts). */
   security?: {
     publicUrl: string;
@@ -98,6 +101,7 @@ const sameAddress = (a: string, b: string) => a.toLowerCase() === b.toLowerCase(
 
 /** Loads the company for a request; null when the caller may not use the Firmenverwaltung. */
 export const createLoader = ({ management, mailstore, currentEmail }: CompanyDeps) => {
+  // let: lebt über alle Anfragen; die Rollen werden bei der ersten geladen und dann gemerkt.
   let roles: Roles | undefined;
   return async (request: Request, { folders = true } = {}): Promise<Loaded | null> => {
     const email = await currentEmail(request);
@@ -130,6 +134,23 @@ export const notFound = () => Response.json({ error: "Nicht gefunden" }, { statu
 export const bodyOf = async <T>(c: Ctx, schema: z.ZodType<T>): Promise<T | null> => {
   const parsed = schema.safeParse(await c.req.json().catch(() => null));
   return parsed.success ? parsed.data : null;
+};
+
+/**
+ * Führt `write` aus und danach immer `follow`: Auch wenn Stalwart ablehnt oder nicht antwortet, kann
+ * ein Teil schon geschrieben sein. `follow` erfährt, ob eine Antwort kam. Ergebnis oder Ausnahme von
+ * `write` bleiben, wie sie sind.
+ */
+export const withFollowUp = async <T>(
+  write: () => Promise<T>,
+  follow: (answered: boolean) => void,
+): Promise<T> => {
+  const written = await write().catch((error: unknown) => {
+    follow(false);
+    throw error;
+  });
+  follow(true);
+  return written;
 };
 
 export const usersOf = (loaded: Loaded) =>

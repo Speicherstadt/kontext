@@ -32,4 +32,13 @@ describe("targetFolder", () => {
     expect(targetFolder(["Persönliche Ordner", "Aufgaben"])).toBeNull();
     expect(targetFolder(["Persönliche Ordner", "Notizen", "Alt"])).toBeNull();
   });
+
+  it("gibt einem Ordner nur eine Rolle aus der Tabelle, wie er auch heißt", () => {
+    for (const name of ["constructor", "__proto__", "toString", "Kunden"]) {
+      expect(targetFolder(["Persönliche Ordner", name, "2025"])).toEqual({
+        role: null,
+        path: [name, "2025"],
+      });
+    }
+  });
 });

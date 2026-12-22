@@ -253,7 +253,7 @@ const SelectionActions = ({
         disabled={none}
         onClick={a.markFlag}
       >
-        <Flag size={16} className={flag ? undefined : "fill-warn text-warn"} />
+        <Flag size={16} className={flag ? undefined : "fill-flag-ink text-flag-ink"} />
       </IconButton>
       <IconButton label={m.mail_tasks_action()} disabled={none} onClick={a.makeTasks}>
         <ListChecks size={16} />

@@ -82,13 +82,14 @@ export const importEmlFiles = async (
   files: EmlFile[],
 ): Promise<EmlOutcome> => {
   const { uploaded, failed } = await uploadAll(client, accountId, files);
-  const outcome: EmlOutcome = { imported: 0, failed };
+  const pages: EmlOutcome[] = [];
   for (const page of chunk(uploaded, PAGE)) {
-    const result = await importPage(client, accountId, mailboxId, page);
-    outcome.imported += result.imported;
-    outcome.failed.push(...result.failed);
+    pages.push(await importPage(client, accountId, mailboxId, page));
   }
-  return outcome;
+  return {
+    imported: pages.reduce((sum, page) => sum + page.imported, 0),
+    failed: [...failed, ...pages.flatMap((page) => page.failed)],
+  };
 };
 
 /** The header of a mail is read for its date and flags; the rest is only uploaded. */
@@ -108,26 +109,32 @@ export const importMbox = async (
   file: File,
   onPage: (imported: number) => void = () => {},
 ): Promise<MboxOutcome> => {
-  const outcome: MboxOutcome = { imported: 0, failed: [], found: 0 };
+  const failed: EmlFailure[] = [];
   const decoder = new TextDecoder();
   const now = new Date();
+  // let: die Seite, die gerade gefüllt wird, über die Mails des Stroms hinweg; eine Aufrufkette
+  // je Mail statt der for-await-Schleife hielte bei großen Dateien immer mehr Speicher.
   let page: EmlFile[] = [];
+  // let: Nummer der Mail in der Datei, auch der gelöschten; der Strom zählt nicht mit
+  let found = 0;
+  // let: laufende Summe über die Seiten, die onPage nach jeder hört
+  let imported = 0;
   const send = async () => {
     const result = await importEmlFiles(client, accountId, mailboxId, page);
-    outcome.imported += result.imported;
-    outcome.failed.push(...result.failed);
+    imported += result.imported;
+    failed.push(...result.failed);
     page = [];
-    onPage(outcome.imported);
+    onPage(imported);
   };
   for await (const mail of splitMbox(blobPieces(file))) {
-    outcome.found += 1;
+    found += 1;
     const head = decoder.decode(mail.subarray(0, HEAD_BYTES));
     const { deleted, keywords } = mboxFlags(head);
     if (deleted) continue;
-    const name = `${file.name} #${outcome.found}`;
+    const name = `${file.name} #${found}`;
     page.push({ name, data: new Blob([mail]), receivedAt: receivedAtOf(head, now), keywords });
     if (page.length === PAGE) await send();
   }
   if (page.length) await send();
-  return outcome;
+  return { imported, failed, found };
 };

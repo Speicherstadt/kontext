@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createJmapClient, isConcurrencyLimit } from "./client";
+import { basicAuth, createJmapClient, isConcurrencyLimit } from "./client";
 
 const SESSION = {
   apiUrl: "http://stalwart.test/jmap/",
@@ -72,6 +72,23 @@ describe("a busy server", () => {
     });
     expect(server.apiCalls()).toBe(5);
   });
+
+  it("waits longer before each new try, and not after the last", async () => {
+    // Die Pausen, die der Client vor jedem neuen Versuch macht.
+    const pausesOf = async (busyTimes: number) => {
+      const pauses: number[] = [];
+      const wait = async (ms: number) => pauses.push(ms);
+      const client = createJmapClient({
+        origin: "http://x",
+        fetch: busyServer(busyTimes).fetch,
+        wait,
+      });
+      await client.call("Mailbox/get", {}).catch(() => undefined);
+      return pauses;
+    };
+    expect(await pausesOf(2)).toEqual([100, 300]);
+    expect(await pausesOf(Number.POSITIVE_INFINITY)).toEqual([100, 300, 1_000, 2_000]);
+  });
 });
 
 describe("downloadHead", () => {
@@ -123,5 +140,12 @@ describe("downloadHead", () => {
         ? Response.json(SESSION)
         : new Response("weg", { status: 404 })) as typeof globalThis.fetch;
     await expect(clientOf(fetch).downloadHead("acc", "b1", "a", "x/y", 1024)).rejects.toThrow();
+  });
+});
+
+describe("basicAuth", () => {
+  it("writes name and password as UTF-8", () => {
+    // Das Beispiel aus RFC 7617 §2.1.
+    expect(basicAuth({ username: "test", password: "123£" })).toBe("Basic dGVzdDoxMjPCow==");
   });
 });

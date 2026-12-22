@@ -6,33 +6,13 @@
  * crates/jmap-proto/src/method/passkey.rs); the browser works with ArrayBuffers. Pure, apart from
  * `passkeysSupported`.
  */
+import { fromBase64url, toBase64url } from "./bytes";
 
 /** Whether this browser can sign in with a passkey at all. */
 export const passkeysSupported = (): boolean =>
   typeof window !== "undefined" &&
   typeof window.PublicKeyCredential === "function" &&
   Boolean(navigator.credentials);
-
-export const toBase64url = (buffer: ArrayBuffer | ArrayBufferView): string => {
-  const bytes =
-    buffer instanceof ArrayBuffer
-      ? new Uint8Array(buffer)
-      : new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength);
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-};
-
-export const fromBase64url = (text: string): Uint8Array<ArrayBuffer> => {
-  const padded = text
-    .replace(/-/g, "+")
-    .replace(/_/g, "/")
-    .padEnd(Math.ceil(text.length / 4) * 4, "=");
-  const binary = atob(padded);
-  const bytes = new Uint8Array(new ArrayBuffer(binary.length));
-  for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index);
-  return bytes;
-};
 
 /** Stalwart's challenge for a sign-in (POST /api/auth/sign-in/stalwart/passkey-options). */
 export type SignInOptions = { challenge: string; rpId: string; timeout: number };
@@ -84,10 +64,16 @@ export type CreationOptionsJson = {
   attestation: AttestationConveyancePreference;
 };
 
+/**
+ * With `prf: {}`, so a security key gives the new passkey its `hmac-secret` and it can later
+ * unlock one's PGP key (prf.ts). Stalwart skips the extension data in the authenticator data
+ * (parse of the attested credential, FLAG_ED, crates/common/src/auth/passkey/registration.rs).
+ */
 export const creationOptions = (
   options: CreationOptionsJson,
 ): PublicKeyCredentialCreationOptions => ({
   ...options,
+  extensions: { prf: {} },
   user: { ...options.user, id: fromBase64url(options.user.id) },
   challenge: fromBase64url(options.challenge),
   excludeCredentials: options.excludeCredentials.map((key) => ({

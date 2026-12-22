@@ -16,10 +16,10 @@ import {
   boardKey,
   companyDay,
   DEFAULT_COLUMNS,
-  nextOccurrence,
   type Task,
   type TaskPatch,
 } from "../model/tasks";
+import { repeated } from "../tasks/repeat";
 import type { Board, TaskStore } from "../tasks/store";
 import type { DavAccount, DavUser } from "./auth";
 import { type IncomingTodo, readVtodo, toVtodo } from "./ical";
@@ -364,13 +364,8 @@ export const createDavRoutes = ({
       ...fields,
       status: statusFor(todo.state, found.task.status, columns),
     };
-    let task = await store.update(found.task.id, patch, user.me);
-    // Done in the client, a repeating task comes again here as in Kontext.
-    if (task && task.status === "done" && found.task.status !== "done" && task.repeat) {
-      const next = nextOccurrence(task, companyDay(now()));
-      if (next) await store.create(next, task.createdBy);
-      task = await store.update(task.id, { repeat: null }, user.me);
-    }
+    const updated = await store.update(found.task.id, patch, user.me);
+    const task = await repeated(store, companyDay(now()), updated, found.task.status, user.me);
     changed(at.board.accountId);
     return c.body(null, 204, { etag: etag(task!) });
   });

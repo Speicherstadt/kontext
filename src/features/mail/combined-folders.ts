@@ -1,0 +1,159 @@
+/**
+ * Die Sammelordner über alle Postfächer, als Tabelle von Filtern: Jeder Eintrag sagt, welche Mails
+ * eines Postfachs dazugehören – die einer JMAP-Rolle (RFC 8621, `Mailbox/role`) wie `inbox` und
+ * `sent`, oder die einer Bedingung wie `$flagged` oder der Zuweisung (lib/assignment.ts) –, wie
+ * die Seitenleiste zählt und ab wie vielen Postfächern er erscheint. Seitenleiste, Route
+ * (`/mail/all/<id>`) und Liste lesen nur diese Tabelle; ein weiterer Sammelordner ist ein Eintrag.
+ */
+import { AlarmClock, Flag, Layers, type LucideIcon, Send, UserCheck } from "lucide-react";
+import type { EmailFilter } from "@/jmap/mail";
+import type { Mailbox } from "@/jmap/types";
+import { assignmentConditions } from "@/lib/assignment";
+import type { MailAccount } from "@/lib/mail-accounts";
+import { excludeTrash } from "@/lib/mail-search";
+import { findRole, type MailboxRole } from "@/lib/mailboxes";
+import { m } from "@/paraglide/messages";
+
+/** Was die Tabelle über ein Postfach wissen muss. */
+export type FolderContext = {
+  account: MailAccount;
+  mailboxes: Mailbox[];
+  /** Die angemeldete Person (ihre Konto-ID), für „Alle mir zugewiesenen“. */
+  me: string | undefined;
+};
+
+/** Die Abfrage in einem Postfach; `box`, wenn es ein Ordner ist (für seine Zähler). */
+export type FolderQuery = { filter: EmailFilter; box?: Mailbox };
+
+/**
+ * Der Zähler in der Seitenleiste: die Ungelesenen oder alle Mails der Ordner (aus `Mailbox/get`),
+ * die Treffer der Bedingung (eine Abfrage je Postfach) oder keiner.
+ */
+export type CountRule = "unread" | "total" | "matches" | "none";
+
+export type CombinedFolder = {
+  /** Steht in der Adresse: `/mail/all/<id>`; bei einer Rolle die Rolle. */
+  id: string;
+  title: () => string;
+  icon: LucideIcon;
+  /** Die Abfrage in einem Postfach; ohne Abfrage gehört es nicht dazu. */
+  query: (context: FolderContext) => FolderQuery | undefined;
+  count: CountRule;
+  /** Ab so vielen beitragenden Postfächern steht er in der Seitenleiste. */
+  shownFrom: number;
+  /** Bietet den Filter „Ungelesen“ und nennt die Ungelesenen über der Liste, wie der Posteingang. */
+  unreadFilter?: boolean;
+  /** Was aus der Wiedervorlage zurück ist, steht oben, wie im einzelnen Posteingang. */
+  pinsResurfaced?: boolean;
+  /** Die Zeilen nennen den Empfänger statt des Absenders, wie im einzelnen Gesendet. */
+  showsRecipient?: boolean;
+  /** Die Zeilen nennen den Ordner, weil die Mails in verschiedenen liegen. */
+  showsFolder?: boolean;
+  /** Geordnet danach, wann jede Mail zurückkommt, wie im einzelnen Ordner Wiedervorlage. */
+  bySnooze?: boolean;
+  empty?: () => string;
+};
+
+/** Der Ordner mit dieser Rolle. */
+const inRole =
+  (role: MailboxRole) =>
+  ({ mailboxes }: FolderContext): FolderQuery | undefined => {
+    const box = findRole(mailboxes, role);
+    return box ? { filter: { mailboxId: box.id }, box } : undefined;
+  };
+
+/** Die Mails des ganzen Postfachs, die die Bedingungen erfüllen, ohne Papierkorb und Spam. */
+const where = (mailboxes: Mailbox[], conditions: Record<string, unknown>[]): FolderQuery => ({
+  filter: {
+    where: { operator: "AND", conditions: [...conditions, ...excludeTrash(mailboxes)] },
+  },
+});
+
+export const COMBINED_FOLDERS: readonly CombinedFolder[] = [
+  {
+    id: "inbox",
+    title: m.mail_all_inboxes,
+    icon: Layers,
+    query: inRole("inbox"),
+    count: "unread",
+    shownFrom: 2,
+    unreadFilter: true,
+    pinsResurfaced: true,
+  },
+  {
+    id: "assigned",
+    title: m.mail_all_assigned,
+    icon: UserCheck,
+    // Dieselbe Regel wie der Filter „Mir zugewiesen“ im einzelnen Ordner; zugewiesen wird nur in
+    // gemeinsamen Postfächern, darum genügt eins.
+    query: ({ account, mailboxes, me }) =>
+      me && !account.isPersonal ? where(mailboxes, assignmentConditions("mine", me)) : undefined,
+    count: "matches",
+    shownFrom: 1,
+    showsFolder: true,
+    empty: m.mail_mine_empty,
+  },
+  {
+    id: "flagged",
+    title: m.mail_all_flagged,
+    icon: Flag,
+    query: ({ mailboxes }) => where(mailboxes, [{ hasKeyword: "$flagged" }]),
+    count: "matches",
+    shownFrom: 2,
+    showsFolder: true,
+  },
+  {
+    id: "snoozed",
+    title: m.mail_all_snoozed,
+    icon: AlarmClock,
+    query: inRole("snoozed"),
+    count: "total",
+    shownFrom: 2,
+    bySnooze: true,
+    empty: m.mail_snoozed_empty,
+  },
+  {
+    id: "sent",
+    title: m.mail_all_sent,
+    icon: Send,
+    query: inRole("sent"),
+    count: "none",
+    shownFrom: 2,
+    showsRecipient: true,
+  },
+];
+
+/**
+ * Der Sammelordner zur Adresse `/mail/all/<param>`; unbekannt ist es „Alle Posteingänge“, wie es
+ * die Adresse früher für alles außer der Suche war.
+ */
+export const combinedFolder = (param: string): CombinedFolder =>
+  COMBINED_FOLDERS.find((folder) => folder.id === param) ?? COMBINED_FOLDERS[0]!;
+
+export type CombinedSource = FolderQuery & { account: MailAccount };
+
+/** Was jedes Postfach zum Sammelordner beiträgt, in der Reihenfolge der Postfächer. */
+export const combinedSources = (
+  folder: CombinedFolder,
+  accounts: MailAccount[],
+  mailboxes: Record<string, Mailbox[] | undefined>,
+  me: string | undefined,
+): CombinedSource[] =>
+  accounts.flatMap((account) => {
+    const list = mailboxes[account.id];
+    const query = list ? folder.query({ account, mailboxes: list, me }) : undefined;
+    return query ? [{ ...query, account }] : [];
+  });
+
+/** Der Zähler aus den Ordnern; bei „matches“ zählt die Seitenleiste selbst. */
+export const folderCount = (folder: CombinedFolder, sources: CombinedSource[]): number =>
+  sources.reduce(
+    (sum, { box }) =>
+      sum +
+      (folder.count === "unread"
+        ? (box?.unreadEmails ?? 0)
+        : folder.count === "total"
+          ? (box?.totalEmails ?? 0)
+          : 0),
+    0,
+  );

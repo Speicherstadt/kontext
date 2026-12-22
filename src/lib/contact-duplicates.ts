@@ -4,6 +4,7 @@
  * richest card is kept and takes over what the others have; groups that listed one of the others
  * list the kept card instead (members are keyed by `uid`, RFC 9553 §2.1.6).
  */
+import { groupBy } from "./group-by";
 import { memberUids } from "./groups";
 import { type ContactCard, company, givenName, surname } from "./jscontact";
 
@@ -58,8 +59,10 @@ export const findDuplicates = <T extends ContactCard & { accountId: string }>(
   const people = cards.filter((card) => card.kind !== "group");
   const parent = people.map((_, index) => index);
   const root = (index: number): number => {
-    while (parent[index] !== index) index = parent[index]!;
-    return index;
+    // let: Cursor hinauf zur Wurzel; eine Kette ist so lang wie das Adressbuch, zu tief für Rekursion
+    let at = index;
+    while (parent[at] !== at) at = parent[at]!;
+    return at;
   };
   const firstWith = new Map<string, number>();
   const reasonsAt = new Map<number, Set<DuplicateReason>>();
@@ -78,16 +81,12 @@ export const findDuplicates = <T extends ContactCard & { accountId: string }>(
       reasonsAt.set(a, reasons);
     }
   });
-  const sets = new Map<number, T[]>();
-  people.forEach((card, index) => {
-    const key = root(index);
-    sets.set(key, [...(sets.get(key) ?? []), card]);
-  });
+  const sets = groupBy([...people.keys()], root);
   const order: DuplicateReason[] = ["email", "phone", "name"];
-  return [...sets.entries()]
+  return [...sets]
     .filter(([, members]) => members.length > 1)
     .map(([key, members]) => ({
-      cards: members,
+      cards: members.map((index) => people[index]!),
       reasons: order.filter((reason) => reasonsAt.get(key)?.has(reason)),
     }));
 };
@@ -105,6 +104,15 @@ const richness = (card: ContactCard): number =>
     .map((part) => (part ? Object.keys(part).length || 1 : 0))
     .reduce((sum, count) => sum + count, 0) + (card.uid ? 1 : 0);
 
+/** Der Schlüssel, wenn er frei ist, sonst der erste freie aus `prefix` und 2, 3 … */
+const freeKey = (result: Record<string, unknown>, key: string, prefix: string): string => {
+  if (!(key in result)) return key;
+  // let: Cursor über die Nummern, bis eine frei ist; so viele Versuche wie belegte Nummern
+  let n = 2;
+  while (`${prefix}${n}` in result) n++;
+  return `${prefix}${n}`;
+};
+
 /**
  * The entries of several records in one, the first record's first; an entry whose identity is
  * already there is left out. Keys stay where they are free, so other clients' references hold.
@@ -121,9 +129,7 @@ const unite = <T>(
       const id = identity(entry);
       if (seen.has(id)) continue;
       seen.add(id);
-      let free = key;
-      for (let n = 2; free in result; n++) free = `${prefix}${n}`;
-      result[free] = entry;
+      result[freeKey(result, key, prefix)] = entry;
     }
   }
   return Object.keys(result).length ? result : undefined;
@@ -201,7 +207,10 @@ export const mergeCards = <T extends ContactCard>(cards: T[]): Merge<T> => {
     ),
     ...Object.fromEntries(
       KEY_MAPS.map((key) => {
-        const united = Object.assign({}, ...props.map((card) => card[key] ?? {}));
+        // Object.fromEntries: jeder Eintrag als eigener Schlüssel, der spätere gewinnt.
+        const united = Object.fromEntries(
+          props.flatMap((card) => Object.entries((card[key] ?? {}) as Props)),
+        );
         return [key, Object.keys(united).length ? united : undefined];
       }),
     ),
@@ -275,14 +284,16 @@ export type MergePlan = {
  * through set after set, so a group holding people of two sets keeps both kept cards.
  */
 export const mergePlan = (sets: ContactCard[][], groups: ContactCard[]): MergePlan => {
-  let current = groups;
+  // Der Plan wächst an Ort und Stelle: Je Satz kopiert, wäre er bei vielen Dubletten quadratisch.
   const plan: MergePlan = { update: {}, destroy: [] };
+  // let: die Gruppen mit den Änderungen der Sätze davor, von Satz zu Satz weitergereicht
+  let current = groups;
   for (const cards of sets) {
     const { keep, patch, remove } = mergeCards(cards);
     const relinked = relinkGroups(current, remove, keep);
     current = current.map((group) => ({ ...group, ...relinked[group.id] }));
     Object.assign(plan.update, relinked, { [keep.id]: patch });
-    plan.destroy.push(...remove.map((card) => card.id));
+    for (const card of remove) plan.destroy.push(card.id);
   }
   return plan;
 };

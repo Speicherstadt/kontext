@@ -174,7 +174,8 @@ export const SecureSentPage = ({ messageId }: { messageId?: string }) => {
       </section>
       <main
         className={cn(
-          "h-full min-w-0 flex-1 flex-col overflow-y-auto",
+          // scroll-pb: Platz für die Statuszeile der Links, wie in der Leseansicht (message-view.tsx).
+          "h-full min-w-0 flex-1 scroll-pb-[calc(48px+env(safe-area-inset-bottom))] flex-col overflow-y-auto",
           open ? "flex" : "hidden md:flex",
         )}
       >

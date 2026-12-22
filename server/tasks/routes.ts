@@ -15,13 +15,13 @@ import {
   companyDay,
   newProjectSchema,
   newTaskSchema,
-  nextOccurrence,
   projectNameSchema,
   type Task,
   taskPatchSchema,
 } from "../model/tasks";
 import type { Notice } from "../push/pusher";
 import { assignedNotice } from "./notices";
+import { repeated } from "./repeat";
 import type { Board, TaskStore } from "./store";
 
 export type TaskDeps = {
@@ -261,19 +261,13 @@ export const createTaskRoutes = ({
       return c.json({ error: "Diese Spalte gibt es nicht." }, 400);
     }
     // Onto a board without its column: into "open" there.
-    if (!patch.status && moved && !(await hasColumn(board, task.status))) {
-      patch.status = "open";
-    }
+    const intoOpen = !patch.status && moved && !(await hasColumn(board, task.status));
+    const changes = intoOpen ? { ...patch, status: "open" } : patch;
     const me = personal(accounts) ?? task.accountId;
     const before = task.assigneeId;
-    const wasDone = task.status === "done";
-    let updated = await store.update(task.id, patch, me);
-    // A repeating task done: the next one is there at once, this one repeats no more.
-    if (updated && updated.status === "done" && !wasDone && updated.repeat) {
-      const next = nextOccurrence(updated, companyDay(now()));
-      if (next) await store.create(next, updated.createdBy);
-      updated = await store.update(updated.id, { repeat: null }, me);
-    }
+    const statusBefore = task.status;
+    const stored = await store.update(task.id, changes, me);
+    const updated = await repeated(store, companyDay(now()), stored, statusBefore, me);
     const assignees = told(task, updated?.assigneeId ?? null);
     changed(task.accountId, assignees);
     if (target !== task.accountId) changed(target, assignees);

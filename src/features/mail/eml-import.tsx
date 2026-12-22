@@ -122,7 +122,8 @@ export const useEmlImport = () => {
   return async (target: ImportTarget, files: File[]) => {
     if (!files.length) return;
     const { ready, mboxes, refused } = await prepare(files);
-    // Zustand über die Rückrufe von importMbox hinweg: bei welcher Zahl zuletzt gemeldet wurde.
+    // let: Zustand über die Rückrufe von importMbox hinweg; bei welcher Zahl zuletzt gemeldet
+    // wurde.
     let shown = 0;
     const progress = (count: number) => {
       if (count - shown < PROGRESS_EVERY) return;

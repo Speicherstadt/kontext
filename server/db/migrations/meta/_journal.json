@@ -337,6 +337,20 @@
       "when": 1797231291590,
       "tag": "0047_external_all_folders",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "6",
+      "when": 1797703583584,
+      "tag": "0048_snooze_no_reply",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "6",
+      "when": 1797704768466,
+      "tag": "0049_pgp_own_passkeys",
+      "breakpoints": true
     }
   ]
 }

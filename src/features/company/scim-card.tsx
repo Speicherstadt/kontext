@@ -9,6 +9,7 @@ import { useCompanyChange } from "@/company-core/queries";
 import { SettingsCard } from "@/components/settings-card";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
+import { useErrorToast } from "@/components/use-error-toast";
 import { LOCALE } from "@/lib/locale";
 import { m } from "@/paraglide/messages";
 import { ConfirmButton } from "./fields";
@@ -76,7 +77,7 @@ export const ScimCard = ({ view }: { view: SsoView }) => {
   const [created, setCreated] = useState<{ secret: string; canDelete: boolean } | null>(null);
   const create = useCompanyChange(createScimToken);
   const remove = useCompanyChange(removeScimToken);
-  const fail = (error: Error) => toast.show(m.common_error({ message: error.message }), "error");
+  const fail = useErrorToast();
   const make = () => create.mutateAsync(undefined).then(setCreated, fail);
   const drop = () =>
     remove.mutateAsync(undefined).then(() => {

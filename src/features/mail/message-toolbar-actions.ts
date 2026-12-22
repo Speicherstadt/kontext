@@ -10,23 +10,29 @@ import { domainOf, isExternal } from "@/lib/external-hint";
 import { mailboxRights } from "@/lib/mailboxes";
 import type { BlockScope } from "@/lib/rules";
 import { useEmailActions } from "@/mail-core/actions";
+import { useConversationLayout } from "@/mail-core/conversation-settings";
 import { useExternalHint } from "@/mail-core/external-hint";
 import { useThreadView } from "@/mail-core/thread-view";
 import { m } from "@/paraglide/messages";
 import { useBlockSender } from "../rules/block-sender";
 import { useThread } from "./conversation";
 import type { ComposeMode } from "./message-more-menu";
+import { useMovedNotice } from "./moved-notice";
 import { usePrintMail } from "./print-mail";
 import { useMailAccounts } from "./queries";
 import { useRemoteImages } from "./remote-images";
 import { useReportPhishing } from "./report-phishing";
-import { useOfferUndo } from "./undo";
+import { useOfferUndo, useSayMove } from "./undo";
+import { useAnswerTarget } from "./use-conversation-cards";
 
 /** Closes the open mail (and its composer): back to the list. */
 export const useCloseMail = () => {
   const navigate = useNavigate();
   return () =>
-    navigate({ to: ".", search: (prev) => ({ ...prev, email: undefined, compose: undefined }) });
+    navigate({
+      to: ".",
+      search: (prev) => ({ ...prev, email: undefined, compose: undefined, source: undefined }),
+    });
 };
 
 type Run = (action: () => Promise<unknown>, leave: boolean) => Promise<void>;
@@ -45,9 +51,13 @@ const useRun = (): Run => {
   };
 };
 
-/** Grouped as conversations: what one does to the line, one does to all of it in this folder. */
+/**
+ * Gruppiert als Unterhaltungen oder als Karten gelesen: was man mit der Zeile oder der
+ * Unterhaltung tut, gilt für alle ihre Mails in diesem Ordner.
+ */
 const useTargets = (accountId: string, mailbox: Mailbox, email: EmailDetail) => {
-  const grouped = useThreadView();
+  const cards = useConversationLayout() === "cards";
+  const grouped = useThreadView() || cards;
   const thread = useThread(accountId, grouped ? email.threadId : undefined);
   const inFolder = (thread ?? []).filter((mail) => mail.mailboxIds[mailbox.id]);
   const targets: EmailSummary[] = grouped && inFolder.length ? inFolder : [email];
@@ -58,6 +68,8 @@ const useTargets = (accountId: string, mailbox: Mailbox, email: EmailDetail) => 
 export const useMailActions = (accountId: string, mailbox: Mailbox, email: EmailDetail) => {
   const actions = useEmailActions(accountId);
   const offerUndo = useOfferUndo();
+  const movedNotice = useMovedNotice();
+  const sayMove = useSayMove();
   const run = useRun();
   const { targets, ids } = useTargets(accountId, mailbox, email);
   const flagged = isFlagged(email);
@@ -92,7 +104,7 @@ export const useMailActions = (accountId: string, mailbox: Mailbox, email: Email
     void run(async () => {
       const where = { accountId: target.accountId, mailboxId: target.mailbox.id };
       const move = await actions.moveTo(targets, mailbox.id, where);
-      offerUndo(m.mail_moved({ folder: target.label }), [move]);
+      sayMove(movedNotice(accountId, target.accountId, target.label), move);
     }, true);
   const markSpam = () => actions.markSpam(ids, mailbox.id, true);
   return {
@@ -162,8 +174,10 @@ export const useMoreActions = (
   const report = useReportPhishing(accountId, email, mailbox.id);
   const reportPhishing =
     report && mail.toggleSpam && !mail.inJunk ? () => void mail.run(report, true) : undefined;
+  // Als Karten wie unter ihrer neuesten Karte: eine Antwort geht an die neueste Mail.
+  const target = useAnswerTarget(accountId, mailbox, email);
   const compose = (mode: ComposeMode) =>
-    void navigate({ to: ".", search: (prev) => ({ ...prev, compose: mode }) });
+    void navigate({ to: ".", search: (prev) => ({ ...prev, source: target, compose: mode }) });
   const printMail = usePrintMail();
   const { allowRemote } = useRemoteImages(email);
   const print = () => void mail.run(() => printMail(accountId, email, allowRemote), false);

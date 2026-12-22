@@ -84,7 +84,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.x
+          bun-version: 1.5.x
       - uses: actions/cache@v6
         with:
           path: ~/.bun/install/cache
@@ -136,7 +136,7 @@ jobs:
       # pst-utils on the Outlook files of the e2e tests: the same mails, contacts and appointments
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.x
+          bun-version: 1.5.x
       - run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends pst-utils
           files=$(bun -e 'import { pstFixture } from "./e2e/fixtures.ts"; console.log(await pstFixture("enron.pst"), await pstFixture("dist-list.pst"))')
@@ -182,7 +182,7 @@ jobs:
       - run: |
           fail() { echo "::error::$1"; failed=1; }
           failed=0
-          docker run --rm -v "$PWD":/src -w /src docker.io/oven/bun:1.4-alpine \
+          docker run --rm -v "$PWD":/src -w /src docker.io/oven/bun:1.5-alpine \
             bun box/sample-config.ts /src/.box-sample || fail "sample config not written"
           docker cp .box-sample/pjsip.conf box:/etc/asterisk/pjsip.conf
           docker cp .box-sample/extensions.conf box:/etc/asterisk/extensions.conf
@@ -231,7 +231,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       # The npm package brings the binary without curl or unzip, which the image lacks
-      - run: npm install --global bun@1.4.x
+      - run: npm install --global bun@1.5.x
       # readpst for the Outlook move (server/migration/pst.ts); its packages are kept, so only the
       # first run after a new image asks the package index (apt-get update takes the time).
       - uses: actions/cache@v6

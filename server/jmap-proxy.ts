@@ -6,7 +6,7 @@
 import type { Auth, Grants } from "./auth";
 import { clientIpOf } from "./client-ip";
 import type { Env } from "./env";
-import { hardenDownload, isDownload } from "./headers";
+import { hardenDownload, isDownload, showInTab } from "./headers";
 import { tokenOrUnavailable, unavailable } from "./stalwart-away";
 
 /**
@@ -71,7 +71,10 @@ export const createJmapProxy =
     }
     const responseHeaders = new Headers(upstream.headers);
     for (const name of DROPPED_RESPONSE_HEADERS) responseHeaders.delete(name);
-    if (isDownload(url.pathname)) hardenDownload(responseHeaders);
+    if (isDownload(url.pathname)) {
+      hardenDownload(responseHeaders);
+      showInTab(responseHeaders, url);
+    }
     responseHeaders.set("cache-control", responseHeaders.get("cache-control") ?? "no-store");
     return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
   };

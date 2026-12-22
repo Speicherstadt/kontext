@@ -48,6 +48,11 @@ describe("gridColumns", () => {
     expect(gridColumns(9, 1200, 700)).toBe(3);
   });
 
+  it("keeps fewer columns when more make the pictures no larger", () => {
+    // Zwei Bilder auf 800 × 600: untereinander 400 px breit (Höhe 300 · 4/3), nebeneinander auch 400 px.
+    expect(gridColumns(2, 800, 600)).toBe(1);
+  });
+
   it("is one column for one picture or no space yet", () => {
     expect(gridColumns(1, 1200, 600)).toBe(1);
     expect(gridColumns(4, 0, 0)).toBe(1);

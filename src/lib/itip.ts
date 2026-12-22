@@ -11,6 +11,7 @@
  * and an event has no blobId). The mapping follows RFC 8984 and draft-ietf-calext-jscalendar-icalendar
  * as calcard does it for Stalwart's CalDAV (jscalendar/export/convert.rs). Pure.
  */
+import { descriptionText } from "./event-description";
 import { fold, paramValue, utcStamp, writeText } from "./ical-text";
 import { vtimezone } from "./ical-zone";
 import {
@@ -22,6 +23,7 @@ import {
   participantEmail,
   shiftLocal,
 } from "./jscalendar";
+import { lookup } from "./lookup";
 import type { RecurrenceRule } from "./recurrence";
 
 export type ItipMethod = "REQUEST" | "CANCEL";
@@ -125,7 +127,8 @@ const attendeeLine = (event: CalendarEvent, participant: Participant) => {
   const params = [
     ...(participant.name ? [`CN=${paramValue(participant.name)}`] : []),
     `ROLE=${organizer ? "CHAIR" : "REQ-PARTICIPANT"}`,
-    `PARTSTAT=${PARTSTAT[status]}`,
+    // Unbekanntes gilt wie NEEDS-ACTION (RFC 5545 §3.2.12).
+    `PARTSTAT=${lookup(PARTSTAT, status) ?? "NEEDS-ACTION"}`,
     ...(!organizer && participant.expectReply !== false ? ["RSVP=TRUE"] : []),
   ];
   return `ATTENDEE;${params.join(";")}:${address(participant)}`;
@@ -149,7 +152,7 @@ const eventProps = (event: CalendarEvent, only?: Set<string>): string[] => {
   return [
     ...times(event),
     ...(event.title ? [`SUMMARY:${writeText(event.title)}`] : []),
-    ...(event.description ? [`DESCRIPTION:${writeText(event.description)}`] : []),
+    ...(event.description ? [`DESCRIPTION:${writeText(descriptionText(event))}`] : []),
     ...Object.values(event.locations ?? {})
       .filter((location) => location.name)
       .slice(0, 1)
@@ -175,20 +178,30 @@ const eventProps = (event: CalendarEvent, only?: Set<string>): string[] => {
 const pathOf = (pointer: string) =>
   pointer.split("/").map((part) => part.replace(/~1/g, "/").replace(/~0/g, "~"));
 
+/** Ein eigener Schlüssel des Objekts, wie er auch heißt: Eine Zuweisung an „__proto__“ wäre keiner. */
+const put = (object: Record<string, unknown>, key: string, value: unknown) =>
+  Object.defineProperty(object, key, {
+    value,
+    enumerable: true,
+    writable: true,
+    configurable: true,
+  });
+
 /** The event with a patch of `recurrenceOverrides` applied: one date as it differs. */
 export const applyPatch = <T extends object>(base: T, patch: Record<string, unknown>): T => {
   const result = structuredClone(base) as Record<string, unknown>;
   for (const [pointer, value] of Object.entries(patch)) {
     const path = pathOf(pointer);
-    let target = result;
-    for (const key of path.slice(0, -1)) {
-      const next = target[key];
-      target[key] = next && typeof next === "object" ? { ...(next as object) } : {};
-      target = target[key] as Record<string, unknown>;
-    }
+    const target = path.slice(0, -1).reduce((parent, key) => {
+      const next = lookup(parent, key);
+      const child: Record<string, unknown> =
+        next && typeof next === "object" ? { ...(next as object) } : {};
+      put(parent, key, child);
+      return child;
+    }, result);
     const last = path[path.length - 1]!;
     if (value === null) delete target[last];
-    else target[last] = value;
+    else put(target, last, value);
   }
   return result as T;
 };

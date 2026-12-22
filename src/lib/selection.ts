@@ -4,6 +4,7 @@
  */
 import type { EmailSummary, Mailbox } from "@/model/jmap";
 import type { Category } from "./categories";
+import { lookup } from "./lookup";
 
 export type Picked = { accountId: string; email: EmailSummary };
 
@@ -86,7 +87,7 @@ export const marksFlagged = (picked: Picked[]): boolean =>
 
 /** Whether all, some or none of the picked mails have the category. */
 export const categoryState = (picked: Picked[], category: Category): "all" | "some" | "none" => {
-  const count = picked.filter(({ email }) => email.keywords[category.keyword]).length;
+  const count = picked.filter(({ email }) => lookup(email.keywords, category.keyword)).length;
   return count === 0 ? "none" : count === picked.length ? "all" : "some";
 };
 

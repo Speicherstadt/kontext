@@ -1,14 +1,14 @@
 /**
- * Shows a mail body in a sandboxed iframe: no scripts, its own styles, fitted to the content
- * (use-fitted-frame.ts). Inline images (cid:) are loaded as blobs, remote images only on request – or at once
- * for a sender one trusts (image-senders.tsx), when the sender check confirms them. Links show their
- * target and ask before a suspicious one opens (link-guard.tsx); a right-click on one brings
- * Kontext's menu for it (link-menu.tsx).
+ * Zeigt den Text einer Mail im Sandbox-Frame (mail-frame.tsx): ohne Skripte, mit eigenen Styles, so
+ * hoch wie der Inhalt. Bilder im Text (cid:) kommen als Blobs, Bilder aus dem Internet erst auf
+ * Wunsch, oder sofort bei einem Absender, dem man vertraut (image-senders.tsx) und den die Prüfung
+ * bestätigt. Links zeigen ihr Ziel, und ein auffälliger fragt nach, bevor er öffnet
+ * (link-guard.tsx); ein Rechtsklick öffnet Kontexts Menü für den Link (link-menu.tsx).
  */
 import { Ellipsis } from "lucide-react";
 import { useMemo, useState } from "react";
+import { MailFrame } from "@/components/mail-frame";
 import { useTheme } from "@/components/theme/use-theme";
-import { useFittedFrame } from "@/components/use-fitted-frame";
 import { displayBody } from "@/jmap/mail";
 import type { EmailDetail } from "@/jmap/types";
 import { splitQuote, splitTextQuote } from "@/lib/conversation";
@@ -16,16 +16,12 @@ import { mailDocument, sanitizeMailHtml, textToHtml } from "@/lib/html";
 import { ImagesLine } from "@/mail-core/image-senders";
 import { m } from "@/paraglide/messages";
 import { useInlineImages } from "./inline-image-urls";
-import { LinkDialog, useLinkGuard } from "./link-guard";
-import { LinkMenu } from "./link-menu";
-import { LinkStatus } from "./link-status";
 import { useRemoteImages } from "./remote-images";
 
 export const MailBody = ({ accountId, email }: { accountId: string; email: EmailDetail }) => {
   const dark = useTheme().theme === "dark";
   const { sender, state, loadNow, allowRemote, load } = useRemoteImages(email);
   const cidUrls = useInlineImages(accountId, email);
-  const [frame, height] = useFittedFrame(120);
 
   // The quoted original below a reply is folded; the earlier mails stand above (conversation.tsx).
   const [showQuote, setShowQuote] = useState(false);
@@ -50,7 +46,6 @@ export const MailBody = ({ accountId, email }: { accountId: string; email: Email
   }, [email, allowRemote, cidUrls, showQuote, dark]);
 
   const document = useMemo(() => mailDocument(html, dark, allowRemote), [html, dark, allowRemote]);
-  const links = useLinkGuard(frame, document, dark);
 
   return (
     <div className="flex flex-col gap-3">
@@ -63,17 +58,7 @@ export const MailBody = ({ accountId, email }: { accountId: string; email: Email
       ) : state === "load" && !loadNow && hasRemote ? (
         <ImagesLine state="trusted" sender={sender} onLoad={() => undefined} />
       ) : null}
-      <iframe
-        ref={frame}
-        title={m.mail_body_title()}
-        sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
-        srcDoc={document}
-        className="w-full border-0 bg-transparent"
-        style={{ height }}
-      />
-      <LinkStatus hovered={links.hovered} />
-      <LinkDialog pending={links.pending} onClose={links.close} />
-      <LinkMenu state={links.menu} onAsk={links.ask} onClose={links.closeMenu} />
+      <MailFrame title={m.mail_body_title()} source={document} dark={dark} initialHeight={120} />
       {folded ? (
         <button
           type="button"

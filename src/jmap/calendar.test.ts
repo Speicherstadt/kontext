@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { eventTimes, toLocal } from "@/lib/jscalendar";
-import { getCalendarEvents, getEvent, getStoredEvent, queryEvents, searchEvents } from "./calendar";
+import {
+  expandSpans,
+  getCalendarEvents,
+  getEvent,
+  getStoredEvent,
+  queryEvents,
+  searchEvents,
+} from "./calendar";
 import type { JmapClient } from "./client";
 
 /**
@@ -100,6 +107,25 @@ describe("queryEvents against Stalwart 1.0", () => {
     expect(events.map((event) => event.id)).toEqual(["e"]);
   });
 
+  it("liest mit, ob ein Termin abgesagt ist", async () => {
+    const client = {
+      call: async (method: string, args: Record<string, unknown>) =>
+        method === "CalendarEvent/query"
+          ? { ids: ["x"] }
+          : {
+              list: (args.ids as string[]).map((id) => ({
+                id,
+                start: "2026-11-02T09:00:00",
+                ...((args.properties as string[]).includes("status")
+                  ? { status: "cancelled" }
+                  : {}),
+              })),
+            },
+    } as unknown as JmapClient;
+    const [event] = await queryEvents(client, "a", new Date("2026-11-01"), new Date("2026-11-08"));
+    expect(event?.status).toBe("cancelled");
+  });
+
   it("splits a span longer than maxExpandedQueryDuration and keeps each event once", async () => {
     const { client, queries } = strictStalwart((after) =>
       after.startsWith("2026") ? ["a", "both"] : ["both", "b"],
@@ -164,5 +190,42 @@ describe("getCalendarEvents", () => {
     } as unknown as JmapClient;
     const [event] = await getCalendarEvents(client, "a", "c");
     expect(event).toMatchObject({ id: "x", status: "cancelled" });
+  });
+
+  it("reads a calendar of more than one page of ids, a page of 1000 after the other", async () => {
+    const all = Array.from({ length: 1001 }, (_, index) => `e${index}`);
+    const positions: number[] = [];
+    const client = {
+      call: async (method: string, args: Record<string, unknown>) => {
+        if (method === "CalendarEvent/query") {
+          const position = args.position as number;
+          positions.push(position);
+          return { ids: all.slice(position, position + (args.limit as number)) };
+        }
+        return { list: (args.ids as string[]).map((id) => ({ id })) };
+      },
+    } as unknown as JmapClient;
+    const events = await getCalendarEvents(client, "a", "c");
+    expect(positions).toEqual([0, 1000]);
+    expect(events.map((event) => event.id)).toEqual(all);
+  });
+});
+
+describe("expandSpans", () => {
+  const day = 86_400_000;
+  const at = (ms: number) => new Date(Date.UTC(2026, 0, 1) + ms);
+
+  it("cuts a range into spans of at most `max`, the last one shorter", () => {
+    expect(expandSpans(at(0), at(2.5 * day), day)).toEqual([
+      [at(0), at(day)],
+      [at(day), at(2 * day)],
+      [at(2 * day), at(2.5 * day)],
+    ]);
+  });
+
+  it("gives one span for a range that fits and none for an empty one", () => {
+    expect(expandSpans(at(0), at(day), day)).toEqual([[at(0), at(day)]]);
+    expect(expandSpans(at(day), at(day), day)).toEqual([]);
+    expect(expandSpans(at(day), at(0), day)).toEqual([]);
   });
 });

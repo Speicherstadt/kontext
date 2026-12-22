@@ -4,25 +4,24 @@
  * installs through its own menu, and only some browsers take a mailto handler.
  */
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { createStore } from "@/lib/store";
 
 type InstallPrompt = Event & {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 };
 
-/** Kept from the moment the browser offers it, which can be before the settings are open. */
-let offered: InstallPrompt | null = null;
-const listeners = new Set<() => void>();
+/**
+ * Die Installation, ab dem Moment gehalten, in dem der Browser sie anbietet, oft bevor die
+ * Einstellungen offen sind.
+ */
+const offered = createStore<InstallPrompt | null>(null);
 if (typeof window !== "undefined") {
   window.addEventListener("beforeinstallprompt", (event) => {
     event.preventDefault();
-    offered = event as InstallPrompt;
-    for (const listener of listeners) listener();
+    offered.set(event as InstallPrompt);
   });
-  window.addEventListener("appinstalled", () => {
-    offered = null;
-    for (const listener of listeners) listener();
-  });
+  window.addEventListener("appinstalled", () => offered.set(null));
 }
 
 export const isInstalled = (): boolean =>
@@ -39,18 +38,11 @@ export const isApple = (): boolean =>
  * installed.
  */
 export const useInstallPrompt = (): (() => Promise<boolean>) | null => {
-  const available = useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    () => offered !== null,
-  );
+  const available = useSyncExternalStore(offered.subscribe, () => offered.get() !== null);
   return available
     ? async () => {
-        const prompt = offered;
-        offered = null;
-        for (const listener of listeners) listener();
+        const prompt = offered.get();
+        offered.set(null);
         await prompt?.prompt();
         return (await prompt?.userChoice)?.outcome === "accepted";
       }

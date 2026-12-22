@@ -12,6 +12,7 @@ import { useToast } from "@/components/ui/toast";
 import type { EmailSummary } from "@/jmap/types";
 import { COLOR_STYLES } from "@/lib/categories";
 import { cn } from "@/lib/cn";
+import { lookup } from "@/lib/lookup";
 import { useEmailActions } from "@/mail-core/actions";
 import { m } from "@/paraglide/messages";
 import { useCategories } from "./queries";
@@ -50,7 +51,7 @@ export const CategorySubmenu = ({
         {categories.map((category) => (
           <MenuCheckboxItem
             key={category.keyword}
-            checked={Boolean(email.keywords[category.keyword])}
+            checked={Boolean(lookup(email.keywords, category.keyword))}
             onCheckedChange={(on) => void toggle(category.keyword, on)}
           >
             <span

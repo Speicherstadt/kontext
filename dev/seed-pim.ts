@@ -4,6 +4,7 @@
  */
 import { DEV_DOMAIN } from "./config";
 import { hoffmann, lang, petra, richter, sommer, steuer } from "./seed-people";
+import { teamsInvitationHtml } from "./seed-teams";
 
 /** Contact groups (JSContact cards of kind "group"); members by uid. */
 export type SeedContactGroup = { uid: string; owner: string; name: string; members: string[] };
@@ -146,6 +147,8 @@ export type SeedEvent = {
   location?: string;
   attendees?: string[];
   description?: string;
+  /** "text/html" for notes in HTML, such as a Teams invitation from Outlook (RFC 8984 §4.2.3). */
+  descriptionContentType?: "text/html";
   /** Repeats, as a JSCalendar recurrenceRule. */
   recurrence?: { frequency: "daily" | "weekly" | "monthly"; interval?: number; count?: number };
 };
@@ -189,6 +192,17 @@ export const events: SeedEvent[] = [
     time: "14:00",
     minutes: 60,
     location: "Baden-Baden",
+  },
+  {
+    // Notes in HTML, as Outlook writes a Teams invitation (dev/seed-teams.ts).
+    uid: "teams-keller",
+    owner: "jonas",
+    title: "Abstimmung Elektroplanung Keller",
+    day: 2,
+    time: "11:00",
+    minutes: 45,
+    description: teamsInvitationHtml,
+    descriptionContentType: "text/html",
   },
   {
     uid: "lieferung-richter",

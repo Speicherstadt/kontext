@@ -21,6 +21,7 @@ import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/components/ui/toast";
 import { Tooltip } from "@/components/ui/tooltip";
+import { useErrorToast } from "@/components/use-error-toast";
 import { m } from "@/paraglide/messages";
 import type { KeyOrigin, RecipientKey } from "../../../server/company/encryption-gateway";
 
@@ -68,7 +69,7 @@ export const EncryptionGatewaySection = () => {
   const [email, setEmail] = useState("");
   const [key, setKey] = useState("");
   const [lookup, setLookup] = useState<"wkd" | "vks">("wkd");
-  const fail = (error: Error) => toast.show(m.common_error({ message: error.message }), "error");
+  const fail = useErrorToast();
   if (!data) return null;
 
   const submit = async () => {

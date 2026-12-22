@@ -5,6 +5,7 @@
  */
 import { CONFUSABLES } from "./confusables";
 import { asciiDomain, normalDomain } from "./external-hint";
+import { decodeALabel, decodePunycode, isTooLong } from "./idn";
 import { PSL_EXCEPTIONS, PSL_ICANN, PSL_PRIVATE, PSL_WILDCARDS } from "./public-suffix";
 
 const pslSet = (chunks: readonly string[]): Set<string> =>
@@ -14,6 +15,19 @@ const PSL_PRIVATE_SET = pslSet(PSL_PRIVATE);
 const PSL_EXACT_SET = pslSet([...PSL_ICANN, ...PSL_PRIVATE]);
 const PSL_WILDCARD_SET = pslSet(PSL_WILDCARDS);
 const PSL_EXCEPTION_SET = pslSet(PSL_EXCEPTIONS);
+
+const deepest = (rules: Iterable<string>, beyond = 0): number =>
+  [...rules].reduce((most, rule) => Math.max(most, rule.split(".").length + beyond), 0);
+
+/**
+ * So viele Labels deckt die längste Regel der Liste; bei einer Wildcard zählt das Label unter
+ * ihrer Basis mit. Eine Endung mit mehr Labels trifft keine Regel.
+ */
+const DEEPEST_RULE = Math.max(
+  deepest(PSL_EXACT_SET),
+  deepest(PSL_EXCEPTION_SET),
+  deepest(PSL_WILDCARD_SET, 1),
+);
 
 /** Jedes Zeichen, das wie ASCII-Buchstaben oder -Ziffern aussieht, auf diese (klein geschrieben). */
 const PROTOTYPE = new Map(
@@ -32,68 +46,44 @@ const glyphs = (text: string): string[] =>
  */
 export const skeleton = (text: string): string => glyphs(text).join("").normalize("NFD");
 
-// Punycode (RFC 3492 §5, §6.2): die Parameter für IDNA und der Decoder eines Labels.
-const BASE = 36;
-const T_MIN = 1;
-const T_MAX = 26;
-
-const adapt = (delta: number, points: number, first: boolean): number => {
-  let rest = Math.floor(delta / (first ? 700 : 2));
-  rest += Math.floor(rest / points);
-  let k = 0;
-  for (; rest > ((BASE - T_MIN) * T_MAX) / 2; k += BASE) rest = Math.floor(rest / (BASE - T_MIN));
-  return k + Math.floor(((BASE - T_MIN + 1) * rest) / (rest + 38));
-};
-
-/** 0–25 für a–z, 26–35 für 0–9; BASE für alles andere. */
-const digitOf = (char: string): number =>
-  /[a-z]/.test(char)
-    ? char.charCodeAt(0) - 97
-    : /[0-9]/.test(char)
-      ? char.charCodeAt(0) - 22
-      : BASE;
-
-/** Der Teil eines Labels nach „xn--“ in Unicode; undefined, wenn er kein Punycode ist. */
-const decodeLabel = (encoded: string): string | undefined => {
-  const delimiter = Math.max(0, encoded.lastIndexOf("-"));
-  const output = [...encoded.slice(0, delimiter)].map((char) => char.charCodeAt(0));
-  let [code, bias, i] = [128, 72, 0];
-  for (let at = delimiter > 0 ? delimiter + 1 : 0; at < encoded.length; ) {
-    const before = i;
-    for (let weight = 1, k = BASE; ; k += BASE) {
-      const digit = digitOf(encoded[at++] ?? "");
-      if (digit === BASE) return undefined;
-      i += digit * weight;
-      const threshold = k <= bias ? T_MIN : k >= bias + T_MAX ? T_MAX : k - bias;
-      if (digit < threshold) break;
-      weight *= BASE - threshold;
-    }
-    bias = adapt(i - before, output.length + 1, before === 0);
-    code += Math.floor(i / (output.length + 1));
-    i %= output.length + 1;
-    if (code > 0x10ffff) return undefined;
-    output.splice(i++, 0, code);
-  }
-  return output.length ? String.fromCodePoint(...output) : undefined;
-};
-
-/** Eine Domain in Unicode (RFC 5890), klein geschrieben: „xn--mller-kva.de“ ist „müller.de“. */
-export const unicodeDomain = (domain: string): string =>
-  normalDomain(domain)
+/** Eine Domain (`normalDomain`), jedes Label mit „xn--“ durch `decode`; bei null bleibt es stehen. */
+const decoded = (name: string, decode: (label: string) => string | null): string =>
+  name
     .split(".")
-    .map((label) => (label.startsWith("xn--") ? (decodeLabel(label.slice(4)) ?? label) : label))
+    .map((label) => (label.startsWith("xn--") && decode(label)) || label)
     .join(".")
     .normalize("NFC");
+
+/**
+ * Eine Domain in Unicode (RFC 5890), klein geschrieben: „xn--mller-kva.de“ ist „müller.de“. Was kein
+ * A-Label ist, bleibt stehen, ebenso eine Domain, die länger ist, als sie sein darf; immer in NFC.
+ */
+export const unicodeDomain = (domain: string): string => {
+  const name = normalDomain(domain).normalize("NFC");
+  return isTooLong(name) ? name : decoded(name, decodeALabel);
+};
+
+/**
+ * Wie eine Domain sich liest, auch wo ein Label mit „xn--“ kein A-Label ist, und in jeder Länge; nur
+ * zum Vergleichen. Was kein Punycode ist, liest sich wie der Teil vor dem Trenner (RFC 3492 §3.1).
+ */
+const readDomain = (domain: string): string =>
+  decoded(normalDomain(domain), (label) => {
+    const encoded = label.slice(4);
+    return decodePunycode(encoded) ?? encoded.replace(/-[^-]*$/, "");
+  });
 
 /**
  * Länge der öffentlichen Endung nach dem Algorithmus der Public Suffix List (ICANN- und privater
  * Teil, https://publicsuffix.org/list/): Ausnahmen (`!www.ck` → `ck`) gewinnen vor allen anderen
  * Regeln, sonst die längste passende Regel (exakt oder Wildcard `*.sch.uk`, auch `sch.uk` selbst),
  * ohne Treffer die TLD (1). SharePoint steht nicht in der Liste, gilt aber als eigene Ergänzung.
+ * Geprüft werden nur Endungen bis zur Länge der längsten Regel (`DEEPEST_RULE`).
  */
 const publicSuffixLength = (labels: readonly string[]): number => {
   if (labels.length >= 2 && labels.slice(-2).join(".") === "sharepoint.com") return 2;
-  const counts = Array.from({ length: labels.length }, (_, i) => labels.length - i);
+  const longest = Math.min(labels.length, DEEPEST_RULE);
+  const counts = Array.from({ length: longest }, (_, i) => longest - i);
   const suffix = (count: number) => labels.slice(-count).join(".");
   const exception = counts.find((count) => PSL_EXCEPTION_SET.has(suffix(count)));
   if (exception !== undefined) return exception - 1;
@@ -228,7 +218,8 @@ export const withinAny = (domain: string, list: readonly string[]): boolean => {
 /**
  * Die geschützte Domain (eigene oder Partner, in Unicode), der eine fremde ähnelt, sonst undefined.
  * Eine geschützte Domain selbst, eine darunter und eine mit demselben registrierten Namen ähneln
- * nicht, ebenso wenig eine vertrauenswürdige (`trusted`, #448) und eine darunter.
+ * nicht, ebenso wenig eine vertrauenswürdige (`trusted`, #448) und eine darunter. Verglichen wird auch,
+ * wie sie sich liest (`readDomain`).
  */
 export const lookalikeOf = (
   domain: string,
@@ -240,5 +231,7 @@ export const lookalikeOf = (
   const sameOwner = (other: string) =>
     withinAny(foreign, [other]) || sameRegistered(foreign, other);
   if (!registered(foreign) || own.some(sameOwner) || withinAny(foreign, trusted)) return undefined;
-  return own.find((other) => resembles(foreign, other));
+  // Meist dasselbe; dann nur einmal verglichen.
+  const looks = [...new Set([foreign, readDomain(domain)])];
+  return own.find((other) => looks.some((look) => resembles(look, other)));
 };

@@ -36,6 +36,13 @@ const longDateTime = new Intl.DateTimeFormat(LOCALE, {
   minute: "2-digit",
 });
 
+const dayDateFormat = new Intl.DateTimeFormat(LOCALE, {
+  timeZone: TIME_ZONE,
+  weekday: "short",
+  day: "2-digit",
+  month: "2-digit",
+});
+
 const noteDateTime = new Intl.DateTimeFormat(LOCALE, {
   timeZone: TIME_ZONE,
   day: "numeric",
@@ -69,6 +76,9 @@ export const listDate = (iso: string, now: Date): string => {
 
 /** For the reading pane: "Fr., 23. Oktober 2026, 09:41". */
 export const readingDate = (iso: string): string => longDateTime.format(new Date(iso));
+
+/** Ein Tag mit Wochentag, wie lange es auch her ist: „Mi., 16.12.“ (für „Antwort auf …“). */
+export const dayDate = (iso: string): string => dayDateFormat.format(new Date(iso));
 
 /** For a note at a mail (a receipt, a delivery report): "29. Okt., 17:24". */
 export const noteDate = (iso: string): string => noteDateTime.format(new Date(iso));
@@ -104,13 +114,12 @@ export const fullAddress = (address: EmailAddress): string => {
 
 const units = ["B", "KB", "MB", "GB", "TB"];
 
+/** Der Wert in der größten Einheit, die er füllt; die Rekursion geht höchstens `units.length` tief. */
+const scaled = (value: number, unit = 0): { value: number; unit: number } =>
+  value >= 1024 && unit < units.length - 1 ? scaled(value / 1024, unit + 1) : { value, unit };
+
 export const formatSize = (bytes: number): string => {
-  let value = bytes;
-  let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024;
-    unit++;
-  }
+  const { value, unit } = scaled(bytes);
   const digits = unit === 0 || value >= 10 ? 0 : 1;
   return `${value.toLocaleString(LOCALE, { maximumFractionDigits: digits })} ${units[unit]}`;
 };

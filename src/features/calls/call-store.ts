@@ -2,7 +2,7 @@
  * The call this app is in, and who said no to calls: one for the whole app, so a call goes on
  * while one switches between mail and chat. The live connection reports the "no"s.
  */
-import { useSyncExternalStore } from "react";
+import { createStore } from "@/lib/store";
 
 export type ActiveCall = {
   channelId: string;
@@ -24,40 +24,33 @@ type State = {
   declined: string[];
 };
 
-// Zustand des Stores über alle Aufrufe: ein Anruf für die ganze App, gelesen über
-// useSyncExternalStore; set ersetzt ihn als Ganzes und benachrichtigt.
-let state: State = { active: null, declinedBy: {}, declined: [] };
-const listeners = new Set<() => void>();
-const set = (next: Partial<State>) => {
-  state = { ...state, ...next };
-  for (const listener of listeners) listener();
-};
+// Ein Anruf für die ganze App.
+const store = createStore<State>({ active: null, declinedBy: {}, declined: [] });
+const set = (next: Partial<State>) => store.set({ ...store.get(), ...next });
 
 export const enterCall = (active: ActiveCall) =>
-  set({ active, declinedBy: { ...state.declinedBy, [active.channelId]: [] } });
+  set({ active, declinedBy: { ...store.get().declinedBy, [active.channelId]: [] } });
 
 export const leaveCall = () => set({ active: null });
 
-export const heardDeclined = (channelId: string, memberId: string) =>
+export const heardDeclined = (channelId: string, memberId: string) => {
+  const { declinedBy } = store.get();
   set({
     declinedBy: {
-      ...state.declinedBy,
-      [channelId]: [...new Set([...(state.declinedBy[channelId] ?? []), memberId])],
+      ...declinedBy,
+      [channelId]: [...new Set([...(declinedBy[channelId] ?? []), memberId])],
     },
   });
+};
 
 export const declineHere = (channelId: string) =>
-  set({ declined: [...new Set([...state.declined, channelId])] });
+  set({ declined: [...new Set([...store.get().declined, channelId])] });
 
 /** The call in this channel ended: a next one may ring again. */
 export const callEnded = (channelId: string) => {
-  if (!state.declined.includes(channelId)) return;
-  set({ declined: state.declined.filter((id) => id !== channelId) });
+  const { declined } = store.get();
+  if (!declined.includes(channelId)) return;
+  set({ declined: declined.filter((id) => id !== channelId) });
 };
 
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-};
-
-export const useCallStore = (): State => useSyncExternalStore(subscribe, () => state);
+export const useCallStore = store.use;

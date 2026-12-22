@@ -9,6 +9,7 @@ import {
   type CategoryColor,
   keywordFor,
 } from "../../server/categories/categories";
+import { lookup } from "./lookup";
 
 export { CATEGORY_COLORS, type Category, type CategoryColor };
 
@@ -42,7 +43,7 @@ export const COLOR_NAMES: Record<CategoryColor, () => string> = {
 export const categoriesOn = (
   keywords: Record<string, boolean>,
   categories: Category[],
-): Category[] => categories.filter((category) => keywords[category.keyword]);
+): Category[] => categories.filter((category) => lookup(keywords, category.keyword));
 
 /** A new category at the end, with a keyword of its own and the next unused colour. */
 export const addCategory = (categories: Category[], name: string): Category[] => {

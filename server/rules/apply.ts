@@ -4,6 +4,7 @@
  * JMAP access is passed in, like in filters.ts: the app for the own mailbox, the server for a
  * shared one.
  */
+import { foldInTurn } from "../in-turn";
 import type { Invocation } from "./filters";
 import { type MailFacts, outcome, readsBody } from "./match";
 import type { Rule } from "./script";
@@ -45,14 +46,13 @@ export const patchFor = (
   folderIds: Set<string>,
 ): Record<string, boolean | null> | null => {
   const { moveTo, markRead, flag, categories } = outcome(rules, factsOf(mail));
-  const patch: Record<string, boolean | null> = {};
-  if (moveTo && moveTo.id !== inboxId && folderIds.has(moveTo.id)) {
-    patch[`mailboxIds/${inboxId}`] = null;
-    patch[`mailboxIds/${moveTo.id}`] = true;
-  }
-  if (markRead) patch["keywords/$seen"] = true;
-  if (flag) patch["keywords/$flagged"] = true;
-  for (const keyword of categories) patch[`keywords/${keyword}`] = true;
+  const moves = moveTo && moveTo.id !== inboxId && folderIds.has(moveTo.id);
+  const patch: Record<string, boolean | null> = {
+    ...(moves ? { [`mailboxIds/${inboxId}`]: null, [`mailboxIds/${moveTo.id}`]: true } : {}),
+    ...(markRead ? { "keywords/$seen": true } : {}),
+    ...(flag ? { "keywords/$flagged": true } : {}),
+    ...Object.fromEntries(categories.map((keyword) => [`keywords/${keyword}`, true])),
+  };
   return Object.keys(patch).length ? patch : null;
 };
 
@@ -93,8 +93,7 @@ export const applyToInbox = async (
   const body = readsBody(rules);
   const properties = ["from", "to", "cc", "subject", ...(body ? ["textBody", "bodyValues"] : [])];
 
-  let changed = 0;
-  for (const ids of chunks(query![1].ids as string[])) {
+  return foldInTurn(chunks(query![1].ids as string[]), 0, async (changed, ids) => {
     const [get] = await request(
       [
         [
@@ -111,9 +110,8 @@ export const applyToInbox = async (
         return patch ? [[mail.id, patch]] : [];
       }),
     );
-    if (!Object.keys(update).length) continue;
+    if (!Object.keys(update).length) return changed;
     const [set] = await request([["Email/set", { accountId, update }, "set"]], USING);
-    changed += Object.keys((set![1].updated as object | null) ?? {}).length;
-  }
-  return changed;
+    return changed + Object.keys((set![1].updated as object | null) ?? {}).length;
+  });
 };

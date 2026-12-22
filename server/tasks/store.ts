@@ -1,5 +1,6 @@
 /** Tasks in Kontext's SQLite: one row per task, its links to mails, contacts and appointments. */
 import { and, asc, eq, gte, inArray, isNull, lte, max, ne, notInArray, or } from "drizzle-orm";
+import { groupBy } from "../../src/lib/group-by";
 import type { Db } from "../db";
 import * as schema from "../db/schema";
 import {
@@ -97,9 +98,7 @@ export const createTaskStore = (db: Db): TaskStore => {
       .select()
       .from(schema.taskLinks)
       .where(inArray(schema.taskLinks.taskId, ids));
-    const byTask = new Map<string, LinkRow[]>();
-    for (const row of rows) byTask.set(row.taskId, [...(byTask.get(row.taskId) ?? []), row]);
-    return byTask;
+    return groupBy(rows, (row) => row.taskId);
   };
 
   const get = async (id: string) => {
@@ -122,11 +121,11 @@ export const createTaskStore = (db: Db): TaskStore => {
       .select({ id: schema.tasks.id })
       .from(schema.tasks)
       .where(and(onBoard(board), notInArray(schema.tasks.status, kept)));
-    let position = await nextPosition(board, "open");
-    for (const { id } of orphans) {
+    const first = await nextPosition(board, "open");
+    for (const [index, { id }] of orphans.entries()) {
       await db
         .update(schema.tasks)
-        .set({ status: "open", position: position++, updatedAt: new Date() })
+        .set({ status: "open", position: first + index, updatedAt: new Date() })
         .where(eq(schema.tasks.id, id));
     }
   };

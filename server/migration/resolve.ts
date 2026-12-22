@@ -1,4 +1,7 @@
 /** Finding or creating the folder a moved mail goes into. */
+
+import { lookup } from "@/lib/lookup";
+import { foldInTurn } from "../in-turn";
 import type { TargetFolder } from "./folders";
 import type { Folder, Importer } from "./importer";
 
@@ -30,11 +33,19 @@ export const folderResolver = (
     known.find((f) => f.parentId === parentId && f.name.toLowerCase() === name.toLowerCase());
   /** The account lacks this special folder: a top-level one of that name, else a new one. */
   const specialFolder = async (role: string): Promise<string> => {
-    const name = ROLE_NAMES[role] ?? "Import";
+    const ownName = lookup(ROLE_NAMES, role);
+    const name = ownName ?? "Import";
     const found = child(null, name);
     if (found) return found.id;
-    const id = await importer.createFolder(accountId, name, null, ROLE_NAMES[role] ? role : null);
+    const id = await importer.createFolder(accountId, name, null, ownName ? role : null);
     known.push({ id, name, parentId: null, role });
+    return id;
+  };
+  /** Der Ordner dieses Namens unter einem Elternordner, angelegt, wenn er fehlt. */
+  const below = async (parentId: string | null, name: string): Promise<string | null> => {
+    const found = child(parentId, name);
+    const id = found?.id ?? (await importer.createFolder(accountId, name, parentId));
+    if (!found) known.push({ id, name, parentId, role: null });
     return id;
   };
   return async (target: TargetFolder): Promise<string> => {
@@ -43,15 +54,10 @@ export const folderResolver = (
     if (cached) return cached;
     // A role the account lacks (e.g. no archive yet) gets its folder first, so a path below it
     // ("Archiv/2020" from a PST whose "Archiv" holds only subfolders) lands there, not at the top.
-    let parentId = target.role
+    const top = target.role
       ? (known.find((f) => f.role === target.role)?.id ?? (await specialFolder(target.role)))
       : root;
-    for (const name of target.path) {
-      const found = child(parentId, name);
-      const id = found?.id ?? (await importer.createFolder(accountId, name, parentId));
-      if (!found) known.push({ id, name, parentId, role: null });
-      parentId = id;
-    }
+    const parentId = await foldInTurn(target.path, top, below);
     const id = parentId ?? (await specialFolder(""));
     cache.set(key, id);
     return id;

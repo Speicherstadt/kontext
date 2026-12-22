@@ -40,7 +40,9 @@ export const socketUrl = (url: string) => `${url.replace(/^http/, "ws")}/api/pho
 
 /** Events waiting for Kontext's ack, in order. Pure. */
 export const createOutbox = () => {
+  // let: Zähler über alle Ereignisse des Ausgangs; Kontext bestätigt bis zu einer Nummer.
   let seq = 0;
+  // let: lebt über die Aufrufe hinweg; was noch unbestätigt ist, geht nach dem Neuverbinden erneut.
   let waiting: CallEvent[] = [];
   return {
     add: (event: Omit<CallEvent, "type" | "seq">): CallEvent => {
@@ -71,10 +73,15 @@ export const connect = (
   { version, onCommand }: { version: string; onCommand: (command: ToBox) => void },
 ): Link => {
   const outbox = createOutbox();
+  // let: die laufende Verbindung; jeder neue Versuch nach einem Abbruch ersetzt sie.
   let socket: WebSocket | null = null;
+  // let: lebt über die Ereignisse des Sockets; gesendet wird nur, solange die Verbindung steht.
   let open = false;
+  // let: gesetzt von `close`, damit der Abbruch danach keinen neuen Versuch mehr plant.
   let closed = false;
+  // let: Zähler über die Fehlversuche für die wachsende Pause; zurück auf 0, sobald es steht.
   let attempt = 0;
+  // let: der letzte gemeldete Stand der Anlage; er geht nach jedem Neuverbinden noch einmal hinaus.
   let lastStatus: FromBox | null = null;
 
   const send = (message: FromBox) => {

@@ -18,6 +18,8 @@ import type { PgpStore } from "./store";
 const SOURCES = ["autocrypt", "attachment", "import", "keyserver", "wkd", "colleague"] as const;
 const armored = z.string().min(50).max(200_000);
 const email = z.string().trim().toLowerCase().email().max(254);
+/** A WebAuthn credential ID (at most 1023 bytes), base64url as the browser's rawId. */
+const credentialId = z.string().regex(/^[A-Za-z0-9_-]{1,1400}$/);
 
 export type PgpDeps = {
   store: PgpStore;
@@ -96,11 +98,42 @@ export const createPgpRoutes = ({
     if (byPassphrase !== info.fingerprint || byRecovery !== info.fingerprint) {
       return c.json({ error: "Der geheime Schlüssel muss verschlüsselt sein und passen." }, 400);
     }
+    // A new passphrase keeps the passkey copies (they lock the same key); another key drops
+    // them first, as they would open the old one.
+    const before = await store.own(c.get("me"));
+    if (before && before.fingerprint !== info.fingerprint) {
+      await store.removePasskeyCopies(c.get("me"));
+    }
     await store.setOwn(c.get("me"), {
       email: c.get("address"),
       fingerprint: info.fingerprint,
       ...parsed.data,
     });
+    return c.json({ key: await store.own(c.get("me")) });
+  });
+
+  /**
+   * A third copy per passkey (docs/encryption.md, building block 2): like the others only locked,
+   * and only of one's own key. The secret that locks it stays in the browser.
+   */
+  app.put("/me/passkeys", async (c) => {
+    const parsed = z
+      .object({ credentialId, privateKey: armored })
+      .safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) return c.json({ error: "Angaben unvollständig." }, 400);
+    const own = await store.own(c.get("me"));
+    if (!own) return c.json({ error: "Kein eigener Schlüssel." }, 404);
+    if ((await lockedPrivateKey(parsed.data.privateKey)) !== own.fingerprint) {
+      return c.json({ error: "Der geheime Schlüssel muss verschlüsselt sein und passen." }, 400);
+    }
+    await store.setPasskeyCopy(c.get("me"), parsed.data.credentialId, parsed.data.privateKey);
+    return c.json({ key: await store.own(c.get("me")) });
+  });
+
+  app.delete("/me/passkeys/:credentialId", async (c) => {
+    const parsed = credentialId.safeParse(c.req.param("credentialId"));
+    if (!parsed.success) return c.json({ error: "Angaben unvollständig." }, 400);
+    await store.removePasskeyCopy(c.get("me"), parsed.data);
     return c.json({ key: await store.own(c.get("me")) });
   });
 

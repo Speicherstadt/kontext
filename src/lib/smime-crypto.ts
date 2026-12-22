@@ -3,6 +3,7 @@
  * SignedData, decrypting EnvelopedData, signing and encrypting a MIME entity. See smime.ts.
  */
 import type { asn1 as forgeAsn1, pkcs7, pki, util } from "node-forge";
+import { binaryToBytes, bytesToBinary } from "./bytes";
 import { type CertInfo, describeAsn1, ecdsaVerifies, ecKeyOf, serialOf } from "./smime-cert";
 
 type Asn1 = forgeAsn1.Asn1;
@@ -46,15 +47,6 @@ export const signedOverEncrypted = (email: {
     (signed!.name ?? "smime.p7m").toLowerCase() === "smime.p7m"
   );
 };
-
-export const bytesToBinary = (bytes: Uint8Array) => {
-  let binary = "";
-  for (let i = 0; i < bytes.length; i += 0x8000) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  }
-  return binary;
-};
-export const binaryToBytes = (binary: string) => Uint8Array.from(binary, (c) => c.charCodeAt(0));
 
 const describeCert = async (cert: pki.Certificate): Promise<CertInfo> => {
   const forge = await loadForge();

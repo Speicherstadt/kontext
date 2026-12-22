@@ -46,6 +46,17 @@ export const useOfferUndo = () => {
   };
 };
 
+/**
+ * Sagt eine Verschiebung an: mit „Rückgängig“, wo sie sich zurücknehmen lässt, sonst (in ein
+ * anderes Postfach, dort eine Kopie) ohne, damit der Hinweis nie fehlt (#554).
+ */
+export const useSayMove = () => {
+  const toast = useToast();
+  const offerUndo = useOfferUndo();
+  return (text: string, move: MailMove | undefined) =>
+    move ? offerUndo(text, [move]) : toast.show(text);
+};
+
 const takeBackLast = (toast: Toast) => void lastUndo.take()?.().catch(showError(toast));
 
 /** `z`, Ctrl+Z and Cmd+Z: the last move back, while the mail list is shown. */

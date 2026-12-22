@@ -21,6 +21,10 @@ describe("app passwords", () => {
 
   it("are kept as a hash that is the same each time", async () => {
     const password = newAppPassword();
+    // SHA-256 von „abc“ (FIPS 180-4): Gespeicherte Hashes müssen weiter passen.
+    expect(await hashAppPassword("abc")).toBe(
+      "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+    );
     expect(await hashAppPassword(password)).toMatch(/^[0-9a-f]{64}$/);
     expect(await hashAppPassword(password)).toBe(await hashAppPassword(password));
     expect(await hashAppPassword(password)).not.toBe(await hashAppPassword(newAppPassword()));

@@ -33,6 +33,13 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
   by title, location, description and attendees (“Hoffmann”), past and upcoming, in the
   calendars shown; the upcoming ones are at the top. A series appears once. A hit
   opens the event on its day. [More](architecture.md#termine-und-aufgaben-suchen)
+- **Notes with links:** Web addresses in an event's notes are links. Notes in HTML, as Outlook writes
+  them for a Teams invitation, appear formatted, with “Join the meeting” as a link; scripts and
+  pictures from the internet stay out, as in a mail. If you edit such an event and leave the notes
+  as they are, they stay formatted; if you change them, they are saved as text, and the links stay
+  as addresses. The answer page of an invitation shows the notes the same way.
+  Long notes are folded after a few lines; “Show more” shows them whole, and so does moving to
+  a link in them with Tab. [More](architecture.md#notizen-eines-termins)
 - **Invitations in mail:** When an invitation arrives by mail – from Outlook, Google, Apple or from
   colleagues –, above the text you see what, when and where, whether the event is already in the calendar and
   what you replied, plus **Accept**, **Maybe**, **Decline** and **Add to calendar**.
@@ -162,7 +169,8 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
   Google Maps (otherwise); on the phone the maps app opens, and navigation is one tap away.
   Kontext itself shows no map.
 - **Video meeting on the event:** One click creates a link; customers join in the browser without an
-  account as soon as someone from the company is there. See [Team chat and video calls](chat.md#videocalls-und-besprechungen).
+  account as soon as someone from the company is there. “Join” shows where it leads and asks first if
+  the link is suspicious, as in a mail ([Where a link leads](mail.md#sicherheit)). See [Team chat and video calls](chat.md#videocalls-und-besprechungen).
 - **Tasks in the calendar:** your own open tasks on the day they are due. In week and
   day, tasks with a time are at that time in the grid; tasks without a time and
   overdue ones (on today) are with the all-day events. A right-click on a task opens its
@@ -222,7 +230,7 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
   gets all addresses, numbers, notes, links and address books of the others, and groups
   point to it. Merging only happens within one account and only where you may
   write. Names in all caps or all lowercase (“MAX MUSTERMANN”) Kontext offers in the usual
-  spelling. The browser remembers “Ignore”.
+  spelling. The browser remembers “Ignore” until you sign out.
 - **Share address books** with colleagues – read or edit, all at once with the
   [deputy](mail.md#abwesenheit-und-signaturen). Your own address books can be renamed under
   *Address books* with the pencil.

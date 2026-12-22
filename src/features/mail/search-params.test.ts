@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseSearch } from "@/lib/search-params";
-import { mailSearchSchema } from "./search-params";
+import { composeSource, mailSearchSchema } from "./search-params";
 
 describe("mailSearchSchema", () => {
   it("leaves out invalid values instead of failing", () => {
@@ -16,5 +16,21 @@ describe("mailSearchSchema", () => {
       email: "m1",
       compose: "reply",
     });
+  });
+});
+
+describe("composeSource", () => {
+  it("antwortet auf `source`, wenn gesetzt, und lässt die offene Mail gewählt", () => {
+    expect(composeSource({ compose: "reply", email: "m1", source: "m3" })).toBe("m3");
+    expect(composeSource({ compose: "forward", email: "m1" })).toBe("m1");
+  });
+
+  it("nimmt für einen Entwurf oder eine .eml immer die offene Mail, nie ein altes `source`", () => {
+    expect(composeSource({ compose: "draft", email: "d1", source: "m3" })).toBe("d1");
+    expect(composeSource({ compose: "forwardEml", email: "m1", source: "m3" })).toBe("m1");
+  });
+
+  it("hat für eine neue Mail keine", () => {
+    expect(composeSource({ compose: "new", email: "m1", source: "m3" })).toBeUndefined();
   });
 });

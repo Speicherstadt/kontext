@@ -5,6 +5,8 @@
  * Outlook data files (PST) carry none: readpst writes categories only for contacts and
  * appointments (`write_extra_categories`, src/readpst.c in libpst 0.6.76). Pure functions.
  */
+
+import { lookup } from "@/lib/lookup";
 import {
   CATEGORY_COLORS,
   type Category,
@@ -63,11 +65,31 @@ const NOT_A_TAG = new Set(["junk", "nonjunk", "notjunk", "forwarded", "mdnsent"]
 /** The tags among a mail's IMAP flags: Thunderbird's own and plain keywords people made. */
 export const imapCategories = (flags: Iterable<string>): SourceCategory[] =>
   [...flags].flatMap((flag) => {
-    const known = THUNDERBIRD[flag.toLowerCase()];
+    const known = lookup(THUNDERBIRD, flag.toLowerCase());
     if (known) return [known];
     if (/^[\\$]/.test(flag) || NOT_A_TAG.has(flag.toLowerCase())) return [];
     return [{ name: flag }];
   });
+
+/**
+ * Eine Kategorie, die dem Konto fehlt: ein Schlüsselwort, das noch keine hat, und die erste freie
+ * Farbe.
+ */
+const newCategory = (
+  categories: Category[],
+  name: string,
+  color: CategoryColor | undefined,
+): Category => {
+  const used = new Set(categories.map((category) => category.color));
+  return {
+    keyword: keywordFor(
+      name,
+      categories.map((category) => category.keyword),
+    ),
+    name,
+    color: color ?? CATEGORY_COLORS.find((candidate) => !used.has(candidate)) ?? "gray",
+  };
+};
 
 /**
  * The account's categories with the wanted ones added where missing (found by name, without
@@ -82,20 +104,12 @@ export const resolveCategories = (
   for (const { name, color } of wanted) {
     const clean = name.trim().slice(0, 40);
     if (!clean || keywords.has(clean.toLowerCase())) continue;
-    let found = categories.find((category) => category.name.toLowerCase() === clean.toLowerCase());
-    if (!found) {
-      const used = new Set(categories.map((category) => category.color));
-      found = {
-        keyword: keywordFor(
-          clean,
-          categories.map((category) => category.keyword),
-        ),
-        name: clean,
-        color: color ?? CATEGORY_COLORS.find((candidate) => !used.has(candidate)) ?? "gray",
-      };
-      categories.push(found);
-    }
-    keywords.set(clean.toLowerCase(), found.keyword);
+    const found = categories.find(
+      (category) => category.name.toLowerCase() === clean.toLowerCase(),
+    );
+    const category = found ?? newCategory(categories, clean, color);
+    if (!found) categories.push(category);
+    keywords.set(clean.toLowerCase(), category.keyword);
   }
   return { categories, keywords };
 };

@@ -4,6 +4,7 @@
  * header that carries the public key with every mail. OpenPGP.js is loaded only when needed.
  */
 import type { PrivateKey } from "openpgp";
+import { base64ToBytes, bytesToBase64 } from "./bytes";
 
 const openpgp = () => import("openpgp");
 
@@ -99,17 +100,11 @@ export const describeKey = async (armored: string) => {
   }
 };
 
-const base64 = (bytes: Uint8Array) => {
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary);
-};
-
 /** The Autocrypt header's value for one's own key (autocrypt.org, Level 1). */
 export const autocryptHeader = async (email: string, publicKey: string) => {
   const { readKey } = await openpgp();
   const key = await readKey({ armoredKey: publicKey });
-  return `addr=${email}; prefer-encrypt=mutual; keydata=${base64(key.write())}`;
+  return `addr=${email}; prefer-encrypt=mutual; keydata=${bytesToBase64(key.write())}`;
 };
 
 /** An Autocrypt header read: its address and the key as armored text, or null. */
@@ -129,12 +124,19 @@ export const readAutocrypt = async (
   if (!parts.addr || !parts.keydata) return null;
   try {
     const { readKey } = await openpgp();
-    const binary = Uint8Array.from(atob(parts.keydata.replace(/\s/g, "")), (c) => c.charCodeAt(0));
+    const binary = base64ToBytes(parts.keydata.replace(/\s/g, ""));
     const key = await readKey({ binaryKey: binary });
     return { addr: parts.addr.toLowerCase(), publicKey: key.armor() };
   } catch {
     return null;
   }
+};
+
+/** Ein auf dem Gerät offen behaltener Schlüssel (kept-key.ts) aus seinen Bytes; sonst null. */
+export const readOpenKey = async (bytes: Uint8Array): Promise<PrivateKey | null> => {
+  const { readPrivateKey } = await openpgp();
+  const key = await readPrivateKey({ binaryKey: bytes }).catch(() => null);
+  return key?.isDecrypted() ? key : null;
 };
 
 export { groupFingerprint } from "./fingerprint";

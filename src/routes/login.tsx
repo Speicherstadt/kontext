@@ -3,7 +3,7 @@ import { KeyRound } from "lucide-react";
 import { type FormEvent, lazy, Suspense, useState } from "react";
 import { type SignInResult, useAuth } from "@/auth/auth";
 import { signedOAuthQuery } from "@/auth/oauth-query";
-import { checkSso, type SsoOutcome, ssoOutcomeOf, ssoStartUrl } from "@/auth/sso";
+import { checkSso, type SsoOutcome, ssoOutcomeOf, startSso } from "@/auth/sso";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input, Label } from "@/components/ui/input";
@@ -87,7 +87,7 @@ function LoginPage() {
     setBusy(true);
     setError(null);
     if (sso) {
-      window.location.assign(ssoStartUrl(username));
+      await startSso(username);
       return;
     }
     await finish(await login(username.trim(), password, needsCode ? code : undefined), false);

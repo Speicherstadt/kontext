@@ -30,10 +30,12 @@ export const runBox = async ({
   /** Keeps each new configuration for the next start. */
   remember?: (config: BoxConfig) => Promise<void>;
 }): Promise<{ link: Link; state: () => BoxState; config: () => BoxConfig | null }> => {
+  // let: Die Verbindung entsteht erst nach der Anlage; deren Ereignisse können schon vorher kommen.
   let link: Link | null = null;
+  // let: lebt über die Befehle hinweg; die zuletzt angewandte Konfiguration, die `config` nennt.
   let current: BoxConfig | null = lastConfig ?? null;
-  const state: BoxState = {
-    connected: false,
+  // let: der Stand, den `state` meldet; Anlage und Befehle ersetzen ihn, solange die Box läuft.
+  let state: Omit<BoxState, "connected"> = {
     registered: false,
     detail: "",
     configVersion: null,
@@ -42,8 +44,7 @@ export const runBox = async ({
   const pbx = await makePbx({
     onCall: (event) => link?.event(event),
     onRegistration: (registered, detail) => {
-      state.registered = registered;
-      state.detail = detail;
+      state = { ...state, registered, detail };
       link?.status(registered, detail);
     },
   });
@@ -56,8 +57,7 @@ export const runBox = async ({
         await pbx.apply(command.config);
         current = command.config;
         await remember?.(command.config);
-        state.configVersion = command.version;
-        state.error = null;
+        state = { ...state, configVersion: command.version, error: null };
         link?.applied(command.version);
       }
       if (command.type === "answer") await pbx.answer(command.call, command.room);
@@ -71,8 +71,9 @@ export const runBox = async ({
       if (command.type === "record-stop") await pbx.recordStop(command.call);
       if (command.type === "resume") await pbx.resume(command.call, command.room);
     } catch (error) {
-      state.error = (error as Error).message;
-      if (command.type === "config") link?.applied(command.version, state.error);
+      const { message } = error as Error;
+      state = { ...state, error: message };
+      if (command.type === "config") link?.applied(command.version, message);
     }
   };
 

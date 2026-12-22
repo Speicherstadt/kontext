@@ -30,8 +30,8 @@ type Atom =
 
 const AUTO_URL = /https?:\/\/[^\s<>"]+/g;
 const MARKDOWN_LINK = /\[([^\]\n]+)]\(([^\s)]+)\)/g;
-/** Punctuation that ends a sentence or a mark, not the link. */
-const TRAILING = /[.,;:!?)\]*_]+$/;
+/** Bis vor die Satzzeichen und Marken am Ende: Sie beenden den Satz oder die Marke, nicht den Link. */
+const BEFORE_TRAILING = /^.*[^.,;:!?)\]*_]/;
 /** Stands in the text for the next link or mention while bold and italic are looked for. */
 const ATOM = "\u0000";
 
@@ -45,60 +45,73 @@ export const safeChatHref = (value: string): string | null => {
   }
 };
 
-const nextMention = (text: string, from: number, mentions: MentionToken[]) => {
-  let found: { at: number; id: string; token: string } | null = null;
-  for (const mention of mentions) {
-    const at = text.indexOf(mention.token, from);
-    if (at >= 0 && (!found || at < found.at)) found = { at, ...mention };
-  }
-  return found;
+type Found = { at: number; length: number; atom: Atom | null };
+/** Der erste Baustein einer Art ab `from`; null: ab dort kommt keiner mehr. */
+type Search = (from: number) => Found | null;
+
+/** Ein Link mit dem Text `text`; eine Adresse, die kein Link sein darf, bleibt ohne Baustein. */
+const linkAt = (at: number, length: number, text: string, address: string): Found => {
+  const href = safeChatHref(address);
+  return { at, length, atom: href ? { kind: "link", text, href } : null };
 };
 
-type Found = { at: number; length: number; atom: Atom | null };
+/** Wo der Name ab `from` zuerst im Text steht. */
+const mentionSearch =
+  (text: string, { id, token }: MentionToken): Search =>
+  (from) => {
+    const at = text.indexOf(token, from);
+    return at < 0 ? null : { at, length: token.length, atom: { kind: "mention", text: token, id } };
+  };
 
-const nextAtom = (text: string, from: number, mentions: MentionToken[]): Found | null => {
-  MARKDOWN_LINK.lastIndex = from;
-  const markdown = MARKDOWN_LINK.exec(text);
-  AUTO_URL.lastIndex = from;
-  const automatic = AUTO_URL.exec(text);
-  const mention = nextMention(text, from, mentions);
-  const candidates: Found[] = [];
-  if (markdown) {
-    const href = safeChatHref(markdown[2]!);
-    candidates.push({
-      at: markdown.index,
-      length: markdown[0].length,
-      atom: href ? { kind: "link", text: markdown[1]!, href } : null,
-    });
-  }
-  if (automatic) {
-    const raw = automatic[0].replace(TRAILING, "");
-    const href = safeChatHref(raw);
-    candidates.push({
-      at: automatic.index,
-      length: raw.length,
-      atom: href ? { kind: "link", text: raw, href } : null,
-    });
-  }
-  if (mention) {
-    candidates.push({
-      at: mention.at,
-      length: mention.token.length,
-      atom: { kind: "mention", text: mention.token, id: mention.id },
-    });
-  }
-  return candidates.sort((a, b) => a.at - b.at)[0] ?? null;
+/**
+ * Die Suchen nach Link, Adresse und Erwähnung, je Name eine eigene; bei gleicher Stelle gilt diese
+ * Reihenfolge, unter den Namen die der Liste.
+ */
+const searchesIn = (text: string, mentions: MentionToken[]): Search[] => [
+  (from) => {
+    MARKDOWN_LINK.lastIndex = from;
+    const markdown = MARKDOWN_LINK.exec(text);
+    return markdown && linkAt(markdown.index, markdown[0].length, markdown[1]!, markdown[2]!);
+  },
+  (from) => {
+    AUTO_URL.lastIndex = from;
+    const automatic = AUTO_URL.exec(text);
+    if (!automatic) return null;
+    // Die Adresse beginnt mit "http", also trifft das Muster immer.
+    const raw = BEFORE_TRAILING.exec(automatic[0])![0];
+    return linkAt(automatic.index, raw.length, raw, raw);
+  },
+  ...mentions.map((mention) => mentionSearch(text, mention)),
+];
+
+/**
+ * Die Suche, die sich ihren Fund merkt, bis die Zeile an ihm vorbei ist: Der erste Treffer ab
+ * `from` ist auch der erste ab jeder Stelle bis zu seinem Anfang, und ohne Treffer folgt keiner.
+ */
+const remembered = (search: Search): Search => {
+  // let: der letzte Fund dieser Art über die Schritte einer Zeile hinweg; undefined: nie gesucht.
+  let last: Found | null | undefined;
+  return (from) => {
+    if (last === undefined || (last && last.at < from)) last = search(from);
+    return last;
+  };
 };
 
 /** The line with each link and mention replaced by one `ATOM`, and those in the order they came. */
 const withAtoms = (line: string, mentions: MentionToken[]): { flat: string; atoms: Atom[] } => {
   // A NUL cannot be typed; it must not pose as a building block.
   const text = line.replaceAll(ATOM, "�");
+  const kinds = searchesIn(text, mentions).map(remembered);
   const atoms: Atom[] = [];
+  // let: Die Zeile ohne ihre Bausteine wächst mit jedem Fund um das Stück davor.
   let flat = "";
+  // let: Cursor der Suche nach dem nächsten Baustein; die Schleife liest klarer als Rekursion.
   let at = 0;
   while (at < text.length) {
-    const found = nextAtom(text, at, mentions);
+    const found = kinds.reduce<Found | null>((first, next) => {
+      const candidate = next(at);
+      return candidate && (!first || candidate.at < first.at) ? candidate : first;
+    }, null);
     if (!found) break;
     flat += text.slice(at, found.at);
     // Not allowed as a link (javascript:, data:, …): stays as typed.
@@ -121,6 +134,7 @@ type Span = { start: number; end: number; mark: "**" | "_" };
 /** The end of a bold span opened at `start`: closing `**` right after something that is no space. */
 const boldEnd = (text: string, start: number): number => {
   if (isSpace(text[start + 2])) return -1;
+  // let: Cursor der Suche nach dem schließenden `**`; sie endet am ersten Treffer.
   for (let at = start + 3; at < text.length - 1; at++) {
     if (text.startsWith("**", at) && !isSpace(text[at - 1])) return at + 2;
   }
@@ -130,6 +144,7 @@ const boldEnd = (text: string, start: number): number => {
 /** Italic opens after a non-word and closes before one, so "rechnung_2026_final.pdf" stays text. */
 const italicEnd = (text: string, start: number): number => {
   if (isWordChar(text[start - 1]) || isSpace(text[start + 1]) || text[start + 1] === "_") return -1;
+  // let: Cursor der Suche nach dem schließenden `_`; sie endet am ersten Treffer.
   for (let at = start + 2; at < text.length; at++) {
     if (text[at] === "_" && !isSpace(text[at - 1]) && !isWordChar(text[at + 1])) return at + 1;
   }
@@ -137,6 +152,7 @@ const italicEnd = (text: string, start: number): number => {
 };
 
 const nextSpan = (text: string, from: number): Span | null => {
+  // let: Cursor der Suche nach der ersten Marke, die auch wieder schließt.
   for (let start = from; start < text.length; start++) {
     if (text.startsWith("**", start)) {
       const end = boldEnd(text, start);
@@ -149,38 +165,41 @@ const nextSpan = (text: string, from: number): Span | null => {
   return null;
 };
 
-/** Bold and italic over the flat text; each `ATOM` takes the next of `atoms` (left to right). */
-const emphasis = (
-  text: string,
-  style: Style,
-  atoms: Atom[],
-  used: { count: number },
-): InlinePart[] => {
-  const parts: InlinePart[] = [];
-  const plain = (chunk: string) =>
-    chunk.split(ATOM).forEach((piece, index) => {
-      if (index) parts.push({ ...atoms[used.count++]!, ...style });
-      if (piece) parts.push({ kind: "text", text: piece, ...style });
-    });
+/** Ein Stück des Textes ohne Marken, mit seinem Stil; Bausteine stehen darin noch als `ATOM`. */
+type Run = { text: string; style: Style };
+
+/** Fett und kursiv über dem Text mit `ATOM`s, als Stücke von links nach rechts. */
+const emphasis = (text: string, style: Style): Run[] => {
+  const runs: Run[] = [];
+  // let: Cursor hinter der letzten Spanne; eine Schleife liest hier klarer als Rekursion.
   let at = 0;
   while (at < text.length) {
     const span = nextSpan(text, at);
     if (!span) {
-      plain(text.slice(at));
+      runs.push({ text: text.slice(at), style });
       break;
     }
-    plain(text.slice(at, span.start));
+    runs.push({ text: text.slice(at, span.start), style });
     const inner = text.slice(span.start + span.mark.length, span.end - span.mark.length);
     const marked = span.mark === "**" ? { ...style, bold: true } : { ...style, italic: true };
-    parts.push(...emphasis(inner, marked, atoms, used));
+    runs.push(...emphasis(inner, marked));
     at = span.end;
   }
-  return parts;
+  return runs;
 };
 
 const inline = (line: string, mentions: MentionToken[]): InlinePart[] => {
   const { flat, atoms } = withAtoms(line, mentions);
-  return emphasis(flat, { bold: false, italic: false }, atoms, { count: 0 });
+  // let: Zahl der eingesetzten Bausteine; jedes `ATOM` bekommt über alle Stücke hinweg den nächsten.
+  let used = 0;
+  return emphasis(flat, { bold: false, italic: false }).flatMap(({ text, style }) =>
+    text
+      .split(ATOM)
+      .flatMap((piece, index): InlinePart[] => [
+        ...(index ? [{ ...atoms[used++]!, ...style }] : []),
+        ...(piece ? [{ kind: "text" as const, text: piece, ...style }] : []),
+      ]),
+  );
 };
 
 /** Paragraphs and "- " lists; unsupported or unfinished syntax deliberately remains text. */
@@ -223,7 +242,9 @@ const ordered = (start: number, end: number): [number, number] => [
 
 /** The selection without the spaces and line breaks at its ends: a mark must touch a word. */
 const withoutEdgeSpaces = (text: string, from: number, to: number): [number, number] => {
+  // let: Cursor vom Anfang der Auswahl nach innen, bis kein Leerraum mehr kommt.
   let start = from;
+  // let: Cursor vom Ende der Auswahl nach innen, höchstens bis `start`.
   let end = to;
   while (start < end && /\s/.test(text[start]!)) start++;
   while (end > start && /\s/.test(text[end - 1]!)) end--;
@@ -290,7 +311,9 @@ const movedPosition = (
   position: number,
   change: (line: string) => number,
 ): number => {
+  // let: Wo die laufende Zeile im alten Text beginnt; die Schleife endet an der Zeile der Stelle.
   let lineStart = firstStart;
+  // let: Um wie viel die Zeilen davor den Text verschoben haben.
   let moved = 0;
   for (const line of lines) {
     const delta = change(line);

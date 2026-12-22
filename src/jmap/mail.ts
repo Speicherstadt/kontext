@@ -34,6 +34,8 @@ export const SUMMARY_PROPERTIES = [
   "preview",
   "hasAttachment",
   "size",
+  // Die ganze Mail als Datei: als .eml aus der Liste gezogen (features/mail/mail-drag.ts).
+  "blobId",
   // Raw, as Stalwart names it: shows an encrypted mail in the list (src/lib/pgp-mail.ts).
   "header:Content-Type",
   // Who takes care of it in a shared mailbox (src/lib/assignment.ts); Kontext's namespace only.
@@ -44,7 +46,6 @@ export const SUMMARY_PROPERTIES = [
 
 const DETAIL_PROPERTIES = [
   ...SUMMARY_PROPERTIES,
-  "blobId",
   "bcc",
   "replyTo",
   "sentAt",
@@ -105,7 +106,10 @@ export const listMailboxes = async (client: JmapClient, accountId: string): Prom
   return list;
 };
 
-/** One folder (optionally only unread), or a prepared search filter (src/lib/mail-search.ts). */
+/**
+ * One folder (optionally only unread), a prepared search filter (src/lib/mail-search.ts), or a
+ * condition over the whole account, as a combined folder needs it ("Alle Markierten", "Alle mir zugewiesenen").
+ */
 export type EmailFilter =
   | {
       mailboxId: string;
@@ -113,10 +117,12 @@ export type EmailFilter =
       /** In a shared mailbox: the open mails of `me`, or all open ones (lib/assignment.ts). */
       assignment?: { view: AssignmentView; me: string };
     }
-  | { search: Record<string, unknown> };
+  | { search: Record<string, unknown> }
+  | { where: Record<string, unknown> };
 
 export const emailQueryFilter = (filter: EmailFilter): Record<string, unknown> => {
   if ("search" in filter) return filter.search;
+  if ("where" in filter) return filter.where;
   const conditions: Record<string, unknown>[] = [{ inMailbox: filter.mailboxId }];
   if (filter.unreadOnly) conditions.push({ notKeyword: "$seen" });
   if (filter.assignment)
@@ -124,23 +130,23 @@ export const emailQueryFilter = (filter: EmailFilter): Record<string, unknown> =
   return conditions.length === 1 ? conditions[0]! : { operator: "AND", conditions };
 };
 
-/** How many mails match, without loading them (RFC 8620 §5.5, `calculateTotal`). */
+export type EmailPage = { emails: EmailSummary[]; total: number; position: number };
+
+/** How many mails match, without loading any (RFC 8620 §5.5, `calculateTotal`). */
 export const countEmails = async (
   client: JmapClient,
   accountId: string,
   filter: EmailFilter,
 ): Promise<number> => {
-  const { total } = await client.call<{ total: number }>("Email/query", {
-    accountId,
-    filter: emailQueryFilter(filter),
-    // One id is enough: `total` counts all of them.
-    limit: 1,
-    calculateTotal: true,
-  });
-  return total;
+  const [query] = await client.request([
+    [
+      "Email/query",
+      { accountId, filter: emailQueryFilter(filter), limit: 0, calculateTotal: true },
+      "q",
+    ],
+  ]);
+  return (query![1].total as number | undefined) ?? 0;
 };
-
-export type EmailPage = { emails: EmailSummary[]; total: number; position: number };
 
 export const queryEmails = async (
   client: JmapClient,

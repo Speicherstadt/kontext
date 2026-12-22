@@ -28,7 +28,7 @@ import { m } from "@/paraglide/messages";
 import { useCategoryMap } from "../categories/queries";
 import { useTasks } from "../tasks/queries";
 import type { Row } from "./list-frame";
-import { type DraggedMail, startMailDrag } from "./mail-drag";
+import { type DraggedMail, useStartMailDrag } from "./mail-drag";
 import { MarksLine, PickColumn, TopLine } from "./message-row-parts";
 import { SwipeBackdrop } from "./swipe-backdrop";
 import type { Answer, Group } from "./use-thread-info";
@@ -163,6 +163,7 @@ export const MessageRow = ({
   const face = rowFace(email, { showRecipient, latest: group?.latest });
   const boxShown = selecting || selected;
   const { phone, swipes, offset, handlers } = useRowGestures(selecting, onPick, onSwipe);
+  const startMailDrag = useStartMailDrag();
   return (
     <div className="relative overflow-hidden rounded-[10px]">
       {offset ? (
@@ -176,7 +177,7 @@ export const MessageRow = ({
       <div
         className={cn(
           "group relative flex rounded-[10px]",
-          // Markiert: die ganze Zeile gelb, offen, ausgewählt oder unter der Maus dunkler.
+          // Markiert: die ganze Zeile getönt, offen, ausgewählt oder unter der Maus dunkler.
           flagged
             ? cn("bg-flag hover:bg-flag-strong", (active || selected) && "bg-flag-strong")
             : cn("hover:bg-hover", active && "bg-subtle", selected && "bg-accent/8"),
@@ -199,6 +200,7 @@ export const MessageRow = ({
               email: email.id,
               account: account?.id,
               compose: isDraft ? "draft" : undefined,
+              source: undefined,
             })}
             aria-current={active ? "true" : undefined}
             draggable={drag && !phone ? true : undefined}

@@ -5,7 +5,9 @@
  * and VTODO has not (its checklist, links, column beyond open / in progress / done) stays in
  * Kontext. Pure.
  */
+
 import { fold, utcStamp as utc, writeText } from "../../src/lib/ical-text";
+import { lookup } from "../../src/lib/lookup";
 import {
   berlinInstant,
   isCalendarDay,
@@ -17,6 +19,18 @@ import {
 
 export type Prop = { name: string; params: Record<string, string>; value: string };
 
+/**
+ * Wo der Wert beginnt: die Stelle des ersten Doppelpunkts außerhalb von Anführungszeichen, -1 ohne
+ * einen (RFC 5545 §3.2: ein Parameterwert in Anführungszeichen darf ":" enthalten). Stück für Stück
+ * statt mit einem einzigen Muster: eine Wiederholung über alle Parameter bricht bei sehr langen
+ * Zeilen an der Grenze der Regex-Maschine ab.
+ */
+const colonOf = (line: string): number => {
+  // Ein Stück in Anführungszeichen (auch ein offenes bis zum Zeilenende) oder ein Doppelpunkt.
+  for (const mark of line.matchAll(/"[^"]*"?|:/g)) if (mark[0] === ":") return mark.index;
+  return -1;
+};
+
 /** Lines unfolded (RFC 5545 §3.1), each split into name, parameters and value. */
 export const parseLines = (text: string): Prop[] =>
   text
@@ -25,16 +39,7 @@ export const parseLines = (text: string): Prop[] =>
     .split(/\r?\n/)
     .filter(Boolean)
     .map((line) => {
-      // The value begins after the first colon outside of quotes.
-      let quoted = false;
-      let colon = -1;
-      for (let i = 0; i < line.length; i++) {
-        if (line[i] === '"') quoted = !quoted;
-        else if (line[i] === ":" && !quoted) {
-          colon = i;
-          break;
-        }
-      }
+      const colon = colonOf(line);
       const head = colon < 0 ? line : line.slice(0, colon);
       const [name = "", ...rest] = head.split(";");
       const params = Object.fromEntries(
@@ -61,6 +66,18 @@ const berlinParts = (date: Date) => {
   }).format(date);
   const [day = "", time = ""] = local.split(" ");
   return { day, time };
+};
+
+/**
+ * Tag und Uhrzeit eines Zeitpunkts in Berlin; null, wenn der Tag dort kein "YYYY-MM-DD" ist. Er
+ * kann aus den vierstelligen Jahren fallen (31.12.9999, 23:59 UTC; Jahre vor 1000 schreibt Intl
+ * kürzer; Jahre vor Christus schreibt es ohne Vorzeichen), und ein Zeitpunkt außerhalb dessen, was
+ * ein Date fasst, hat keinen (sein Jahr ist NaN).
+ */
+const berlinDay = (at: Date): { day: string; time: string } | null => {
+  if (!(at.getUTCFullYear() > 0)) return null;
+  const local = berlinParts(at);
+  return isCalendarDay(local.day) ? local : null;
 };
 
 const ianaZone = (name: string): string | null => {
@@ -103,7 +120,9 @@ export const readDate = (prop: Prop): { day: string; time: string | null; at: Da
   const at = z
     ? new Date(Date.UTC(+y!, +mo! - 1, +d!, +h, +mi!))
     : zonedInstant(day, `${h}:${mi}`, knownZone(prop.params.TZID));
-  return { ...berlinParts(at), at };
+  // In Berlin kann der Tag ein anderer sein als im Wert.
+  const local = berlinDay(at);
+  return local && { ...local, at };
 };
 
 const RRULES: Record<Repeat, string> = {
@@ -112,6 +131,13 @@ const RRULES: Record<Repeat, string> = {
   weekly: "FREQ=WEEKLY",
   monthly: "FREQ=MONTHLY",
   yearly: "FREQ=YEARLY",
+};
+
+const REPEAT_BY_FREQ: Record<string, Repeat> = {
+  DAILY: "daily",
+  WEEKLY: "weekly",
+  MONTHLY: "monthly",
+  YEARLY: "yearly",
 };
 
 /** A repeat Kontext knows, from an RRULE; anything finer (every second week …) is none. */
@@ -124,11 +150,7 @@ export const readRepeat = (rule: string): Repeat | null => {
   const weekdays = parts.BYDAY === "MO,TU,WE,TH,FR";
   if (weekdays && (parts.FREQ === "WEEKLY" || parts.FREQ === "DAILY")) return "weekdays";
   if (parts.BYDAY || parts.BYMONTHDAY || parts.BYMONTH) return null;
-  return (
-    ({ DAILY: "daily", WEEKLY: "weekly", MONTHLY: "monthly", YEARLY: "yearly" } as const)[
-      parts.FREQ as "DAILY"
-    ] ?? null
-  );
+  return lookup(REPEAT_BY_FREQ, parts.FREQ ?? "") ?? null;
 };
 
 /** PRIORITY, wie Kontext es schreibt: je Bereich ein Wert, 1, 5 und 9 (RFC 5545, 3.8.1.9). */
@@ -198,6 +220,28 @@ export type IncomingTodo = {
   priority: TaskPriority | null;
 };
 
+/**
+ * Die Eigenschaften der Aufgabe selbst und die ihrer ersten Erinnerung. Eine Erinnerung zählt,
+ * wenn auf ihr BEGIN:VALARM ein END:VALARM folgt; eine offene fällt samt ihren Zeilen weg, auch
+ * wenn vor ihrem Ende die nächste beginnt.
+ */
+const splitAlarms = (todo: Prop[]): { own: Prop[]; alarm: Prop[] | undefined } => {
+  const own: Prop[] = [];
+  const alarms: Prop[][] = [];
+  // let: Die Erinnerung, in der die Zeile steht (null außerhalb). Der Zustand eines Parsers, den
+  // BEGIN und END umschalten; eine Schleife liest hier klarer als das Rechnen mit Indizes.
+  let open: Prop[] | null = null;
+  for (const prop of todo) {
+    if (prop.name === "BEGIN" && prop.value.toUpperCase() === "VALARM") open = [];
+    else if (prop.name === "END" && prop.value.toUpperCase() === "VALARM") {
+      if (open) alarms.push(open);
+      open = null;
+    } else if (open) open.push(prop);
+    else own.push(prop);
+  }
+  return { own, alarm: alarms[0] };
+};
+
 export const readVtodo = (text: string): IncomingTodo | null => {
   const props = parseLines(text);
   const start = props.findIndex((p) => p.name === "BEGIN" && p.value.toUpperCase() === "VTODO");
@@ -205,23 +249,11 @@ export const readVtodo = (text: string): IncomingTodo | null => {
   const end = props.findIndex(
     (p, i) => i > start && p.name === "END" && p.value.toUpperCase() === "VTODO",
   );
-  const todo = props.slice(start + 1, end < 0 ? undefined : end);
-  // The properties of the task itself, not of an alarm inside it.
-  const own: Prop[] = [];
-  const alarms: Prop[][] = [];
-  let alarm: Prop[] | null = null;
-  for (const prop of todo) {
-    if (prop.name === "BEGIN" && prop.value.toUpperCase() === "VALARM") alarm = [];
-    else if (prop.name === "END" && prop.value.toUpperCase() === "VALARM") {
-      if (alarm) alarms.push(alarm);
-      alarm = null;
-    } else if (alarm) alarm.push(prop);
-    else own.push(prop);
-  }
+  const { own, alarm } = splitAlarms(props.slice(start + 1, end < 0 ? undefined : end));
   const get = (name: string) => own.find((prop) => prop.name === name);
   const status = get("STATUS")?.value.toUpperCase();
   const due = get("DUE") ? readDate(get("DUE")!) : null;
-  const trigger = alarms[0]?.find((prop) => prop.name === "TRIGGER");
+  const trigger = alarm?.find((prop) => prop.name === "TRIGGER");
   const remindAt = trigger ? triggerAt(trigger, due?.at ?? null) : null;
   return {
     uid: get("UID")?.value ?? "",
@@ -256,8 +288,15 @@ const duration = (value: string): number | null => {
   return sign === "-" ? -ms : ms;
 };
 
+/**
+ * Wann eine Erinnerung fällig ist: ein Zeitpunkt (VALUE=DATE-TIME) oder eine Dauer vor oder nach
+ * der Fälligkeit (RFC 5545 §3.8.6.3). Keine, wenn ihr Zeitpunkt in Berlin kein Tag "YYYY-MM-DD"
+ * ist: Für beide Formen gilt dieselbe Grenze.
+ */
 const triggerAt = (trigger: Prop, due: Date | null): Date | null => {
   if (trigger.params.VALUE === "DATE-TIME") return readDate(trigger)?.at ?? null;
   const offset = duration(trigger.value);
-  return offset === null || !due ? null : new Date(due.getTime() + offset);
+  if (offset === null || !due) return null;
+  const at = new Date(due.getTime() + offset);
+  return berlinDay(at) ? at : null;
 };

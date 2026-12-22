@@ -6,6 +6,7 @@
 
 import { type CalendarEvent, eventTimes, locationName, participantEmail } from "@/lib/jscalendar";
 import { type ContactCard, company, fullName, note } from "@/lib/jscontact";
+import { lookup } from "@/lib/lookup";
 import type { EmailAddress, EmailDetail, EmailSummary } from "@/model/jmap";
 import { boardKey, type Task } from "../model/tasks";
 
@@ -52,7 +53,7 @@ export const htmlToText = (html: string): string =>
     .replace(/<[^>]+>/g, "")
     .replace(/&#(\d+);/g, (_, code: string) => character(Number(code)))
     .replace(/&#x([0-9a-f]+);/gi, (_, code: string) => character(Number.parseInt(code, 16)))
-    .replace(/&([a-z]+);/gi, (entity, name: string) => ENTITIES[name] ?? entity)
+    .replace(/&([a-z]+);/gi, (entity, name: string) => lookup(ENTITIES, name) ?? entity)
     .replace(/[ \t]+\n/g, "\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
@@ -189,7 +190,7 @@ export const taskSummary = (task: Task, names: AccountNames) => ({
   title: task.title,
   status: task.status,
   due: task.dueDate ? `${task.dueDate}${task.dueTime ? ` ${task.dueTime}` : ""}` : null,
-  assignee: task.assigneeId ? (names[task.assigneeId] ?? task.assigneeId) : null,
+  assignee: task.assigneeId ? (lookup(names, task.assigneeId) ?? task.assigneeId) : null,
   notes: clip(task.notes, 1000),
   checklist: task.checklist.length
     ? `${task.checklist.filter((item) => item.done).length}/${task.checklist.length} erledigt`

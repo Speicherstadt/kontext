@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { berlinInstant, nextDue, nextOccurrence } from "../model/tasks";
+import { berlinInstant, nextDue, nextOccurrence, REPEATS } from "../model/tasks";
 import type { Notice } from "../push/pusher";
 import { assignedNotice, createTaskReminder, dueText, recipientOf } from "./notices";
 import { sampleTask } from "./sample-task";
@@ -54,6 +54,22 @@ describe("task notices", () => {
   });
 });
 
+/** Wie oft `run` ein Datum als Text schreibt: so entsteht in nextDue jeder Tag auf dem Weg. */
+const daysWritten = (run: () => unknown): number => {
+  const { toISOString } = Date.prototype;
+  let count = 0;
+  Date.prototype.toISOString = function () {
+    count += 1;
+    return toISOString.call(this);
+  };
+  try {
+    run();
+  } finally {
+    Date.prototype.toISOString = toISOString;
+  }
+  return count;
+};
+
 describe("repeating tasks", () => {
   it("steps by day, workday, week, month (to its last day) and year, past today", () => {
     expect(nextDue("2026-10-25", "daily", "2026-10-25")).toBe("2026-10-26");
@@ -63,6 +79,64 @@ describe("repeating tasks", () => {
     expect(nextDue("2027-01-31", "monthly", "2027-01-31")).toBe("2027-02-28");
     expect(nextDue("2026-10-25", "yearly", "2026-10-25")).toBe("2027-10-25");
     expect(nextDue(null, "weekly", "2026-10-25")).toBe("2026-11-01");
+  });
+
+  it("steps on from an old due day one step at a time, up to the day after today", () => {
+    // 2026: 31. Jan. → 28. Feb. → 28. März → 28. Apr.; jeder Monat vom Tag davor aus.
+    expect(nextDue("2026-01-31", "monthly", "2026-04-15")).toBe("2026-04-28");
+    // Ein Jahr lang täglich: 365 Schritte bis zum Tag nach heute.
+    expect(nextDue("2025-10-25", "daily", "2026-10-25")).toBe("2026-10-26");
+    // Sa. 24. Okt. 2026 → Mo. 26.; Do. 22. → Fr. 23.
+    expect(nextDue("2026-10-24", "weekdays", "2026-10-24")).toBe("2026-10-26");
+    expect(nextDue("2026-10-22", "weekdays", "2026-10-22")).toBe("2026-10-23");
+  });
+
+  it("comes to the first day after today from a due day long ago", () => {
+    // Der 1.1.1900 war ein Montag, der 25.10.2026 ist ein Sonntag.
+    expect(nextDue("1900-01-01", "daily", "2026-10-25")).toBe("2026-10-26");
+    expect(nextDue("1900-01-01", "weekly", "2026-10-25")).toBe("2026-10-26");
+    // Am Montag selbst ist der nächste gleiche Wochentag der in einer Woche.
+    expect(nextDue("1900-01-01", "weekly", "2026-10-26")).toBe("2026-11-02");
+    expect(nextDue("1900-01-01", "weekly", "2026-10-27")).toBe("2026-11-02");
+    // Von Freitag, Samstag und Sonntag aus der Montag, vom Montag aus der Dienstag.
+    for (const today of ["2026-10-23", "2026-10-24", "2026-10-25"])
+      expect(nextDue("1900-01-01", "weekdays", today)).toBe("2026-10-26");
+    expect(nextDue("1900-01-01", "weekdays", "2026-10-26")).toBe("2026-10-27");
+    // Monatlich vom 31.1.1900: seit dem Februar desselben Jahres am 28.; jährlich vom 29.2.1904
+    // (Schaltjahr): seit 1905 am 28.2.
+    expect(nextDue("1900-01-31", "monthly", "2026-10-25")).toBe("2026-10-28");
+    expect(nextDue("1904-02-29", "yearly", "2026-10-25")).toBe("2027-02-28");
+  });
+
+  // Gezählt wird, wie viele Tage auf dem Weg geschrieben werden: täglich, werktags und wöchentlich
+  // eine Handvoll, gleich wie lange der Fälligkeitstag zurückliegt.
+  it.each(["daily", "weekdays", "weekly"] as const)(
+    "reaches the next %s day from a due day long ago in a few steps",
+    (repeat) => {
+      expect(daysWritten(() => nextDue("0001-01-01", repeat, "2026-10-25"))).toBeLessThan(10);
+    },
+  );
+
+  // Ein Tag ist "YYYY-MM-DD" mit vierstelligem Jahr (ISO 8601): Der 31.12.9999, ein Freitag, ist der letzte.
+  it("kein Folgetermin nach dem Jahr 9999", () => {
+    const today = "2026-10-25";
+    for (const repeat of REPEATS) expect(nextDue("9999-12-31", repeat, today)).toBeNull();
+    // Der letzte Schritt, der noch in das Jahr 9999 fällt, und der erste, der es nicht mehr tut.
+    expect(nextDue("9999-12-30", "daily", today)).toBe("9999-12-31");
+    expect(nextDue("9999-12-30", "weekdays", today)).toBe("9999-12-31");
+    expect(nextDue("9999-12-24", "weekly", today)).toBe("9999-12-31");
+    expect(nextDue("9999-12-25", "weekly", today)).toBeNull();
+    expect(nextDue("9999-11-30", "monthly", today)).toBe("9999-12-30");
+    expect(nextDue("9999-12-01", "monthly", today)).toBeNull();
+    expect(nextDue("9998-12-31", "yearly", today)).toBe("9999-12-31");
+    expect(nextDue("9999-01-01", "yearly", today)).toBeNull();
+  });
+
+  it("ohne Folgetermin folgt keine Aufgabe", () => {
+    for (const repeat of REPEATS)
+      expect(
+        nextOccurrence(sampleTask({ dueDate: "9999-12-31", repeat }), "2026-10-25"),
+      ).toBeNull();
   });
 
   it("the next one: open, steps unticked, reminder moved along", () => {

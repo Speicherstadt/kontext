@@ -16,7 +16,7 @@
  * (archive-routes.ts) decide whose items a caller may see.
  */
 import type { Result } from "./accounts";
-import { firstError, type Invocation, type SetResult } from "./management";
+import { type Invocation, resultOf, type SetResult } from "./management";
 
 type Request = (methodCalls: Invocation[]) => Promise<Invocation[]>;
 
@@ -97,11 +97,6 @@ export const DAY_MS = 24 * 60 * 60_000;
 
 /** How long Stalwart keeps deleted items; known: false when the key may not read it. */
 export type Retention = { known: boolean; ms: number | null };
-
-const resultOf = (result: SetResult): Result<null> => {
-  const error = firstError(result);
-  return error ? { ok: false, error } : { ok: true, value: null };
-};
 
 /** A thrown request (a method error such as "forbidden") as a value. */
 const attempt = async <T>(run: () => Promise<Result<T>>): Promise<Result<T>> => {

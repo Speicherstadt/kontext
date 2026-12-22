@@ -5,19 +5,14 @@
  * there, so a forwarded link never opens an empty room to strangers. Pure.
  */
 import { z } from "zod";
+import { randomSecret } from "../secrets";
 import type { Calls } from "./calls";
 
 /** The calls state names a meeting "meet-<id>" (channel ids are UUIDs or "team"). */
 export const meetingKey = (id: string) => `meet-${id}`;
 
 /** 128 random bits, URL-safe. */
-export const newMeetingId = (): string => {
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
-  return btoa(String.fromCharCode(...bytes))
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=+$/, "");
-};
+export const newMeetingId = (): string => randomSecret(16);
 
 export const meetingIdSchema = z.string().regex(/^[A-Za-z0-9_-]{16,64}$/);
 
