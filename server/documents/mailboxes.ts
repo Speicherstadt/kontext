@@ -6,6 +6,7 @@
  * mailbox's people as Stalwart has them: members may change its files, readers only open them.
  * Members see it under "Für mich freigegeben" in Dokumente and beside their own files in Kontext.
  */
+import { createCallQueue } from "../phone/call-queue";
 import type { DocumentShare, Person, Schreibzeug } from "./schreibzeug";
 
 export type MailboxRole = "edit" | "view";
@@ -54,14 +55,29 @@ export type FolderIds = {
   set: (mailboxId: string, folderId: string) => Promise<void>;
 };
 
+/** So lange wartet ein Abgleich auf Stalwart; danach ist der nächste an der Reihe. */
+const LOAD_TIMEOUT_MS = 30_000;
+
+const within = async <T>(work: Promise<T>, ms: number): Promise<T> => {
+  const late = Promise.withResolvers<never>();
+  const timer = setTimeout(() => late.reject(new Error("Stalwart antwortet nicht.")), ms);
+  try {
+    return await Promise.race([work, late.promise]);
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
 export const createMailboxFolders = ({
   schreibzeug,
   load,
   ids,
+  timeoutMs = LOAD_TIMEOUT_MS,
 }: {
   schreibzeug: Schreibzeug;
   load: LoadMailboxes;
   ids: FolderIds;
+  timeoutMs?: number;
 }) => {
   /** Mailbox id → its folder's id; asked once, also when several ask at the same time. */
   const folders = new Map<string, Promise<string>>();
@@ -88,7 +104,10 @@ export const createMailboxFolders = ({
     return asked;
   };
 
-  const sync = async (mailbox: MailboxPeople): Promise<string> => {
+  /** Gleicht den Ordner mit dem Stand von jetzt ab; null, wenn es das Postfach nicht gibt. */
+  const syncNow = async (mailboxId: string) => {
+    const mailbox = (await within(load(), timeoutMs)).find((each) => each.id === mailboxId);
+    if (!mailbox) return null;
     const owner = mailboxPerson(mailbox);
     const folderId = await folderOf(mailbox);
     const changes = shareChanges(await schreibzeug.shares(owner, folderId), mailbox.people);
@@ -96,7 +115,26 @@ export const createMailboxFolders = ({
       if (change.kind === "remove") await schreibzeug.unshare(owner, folderId, change.userId);
       else await schreibzeug.share(owner, folderId, change.email, change.role);
     }
-    return folderId;
+    return { mailbox, folderId };
+  };
+
+  const inTurn = createCallQueue();
+  /** Je Postfach der Abgleich, der noch nicht begonnen hat. */
+  const waiting = new Map<string, ReturnType<typeof syncNow>>();
+
+  /**
+   * Ein Abgleich je Postfach zur Zeit, sonst schriebe ein früher begonnener einen älteren Stand
+   * über den neueren. Wer wartet, teilt sich den nächsten: Er liest erst, wenn er an der Reihe ist.
+   */
+  const sync = (mailboxId: string): ReturnType<typeof syncNow> => {
+    const joined = waiting.get(mailboxId);
+    if (joined) return joined;
+    const next = inTurn(mailboxId, () => {
+      waiting.delete(mailboxId);
+      return syncNow(mailboxId);
+    });
+    waiting.set(mailboxId, next);
+    return next;
   };
 
   const inMailbox = (mailbox: MailboxPeople, email: string) =>
@@ -106,12 +144,11 @@ export const createMailboxFolders = ({
     /** The folders of the mailboxes the person works in, made and shared as they stand now. */
     foldersFor: async (email: string) => {
       const mailboxes = (await load()).filter((mailbox) => inMailbox(mailbox, email));
-      return Promise.all(
-        mailboxes.map(async (mailbox) => ({
-          accountId: mailbox.id,
-          email: mailbox.email,
-          folderId: await sync(mailbox),
-        })),
+      const synced = await Promise.all(mailboxes.map((mailbox) => sync(mailbox.id)));
+      return synced.flatMap((found) =>
+        found && inMailbox(found.mailbox, email)
+          ? [{ accountId: found.mailbox.id, email: found.mailbox.email, folderId: found.folderId }]
+          : [],
       );
     },
     /** The people of these mailboxes, of those the person works in themselves. */
@@ -134,8 +171,7 @@ export const createMailboxFolders = ({
         .map(mailboxPerson),
     /** After the Firmenverwaltung changed who works in a mailbox. */
     changed: async (mailboxId: string) => {
-      const mailbox = (await load()).find((each) => each.id === mailboxId);
-      if (mailbox) await sync(mailbox);
+      await sync(mailboxId);
     },
   };
 };

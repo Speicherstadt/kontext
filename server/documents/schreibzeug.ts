@@ -6,6 +6,8 @@
 import { z } from "zod";
 
 const TOKEN_SECONDS = 5 * 60;
+/** Für Ordner und Freigaben; der Inhalt großer Dateien darf länger brauchen. */
+const TIMEOUT_MS = 15_000;
 
 export type Person = { id: string; email: string; name: string };
 
@@ -49,12 +51,14 @@ export const createSchreibzeug = ({
   url,
   issuer,
   sign,
+  timeoutMs = TIMEOUT_MS,
 }: {
   /** Schreibzeug's address, also the audience of the tokens (its SCHREIBZEUG_URL). */
   url: string;
   /** Kontext's issuer, `<BETTER_AUTH_URL>/api/auth`. */
   issuer: string;
   sign: SignToken;
+  timeoutMs?: number;
 }) => {
   const tokenFor = (person: Person) =>
     sign({
@@ -76,12 +80,15 @@ export const createSchreibzeug = ({
     return response;
   };
 
+  const callWithin = (person: Person, path: string, init: RequestInit = {}) =>
+    call(person, path, { ...init, signal: AbortSignal.timeout(timeoutMs) });
+
   return {
     /** A folder's content; `null` is the person's own files. */
     list: async (person: Person, folderId: string | null): Promise<DocumentListing> =>
       listingSchema.parse(
         await (
-          await call(person, `/nodes?parent=${encodeURIComponent(folderId ?? "root")}`)
+          await callWithin(person, `/nodes?parent=${encodeURIComponent(folderId ?? "root")}`)
         ).json(),
       ),
     /** Stores a file in a folder; a taken name is refused with Schreibzeug's message. */
@@ -110,7 +117,7 @@ export const createSchreibzeug = ({
      * an account at Schreibzeug holds once the person first comes through Kontext.
      */
     share: async (person: Person, nodeId: string, email: string, role: "view" | "edit") => {
-      await call(person, `/nodes/${encodeURIComponent(nodeId)}/shares`, {
+      await callWithin(person, `/nodes/${encodeURIComponent(nodeId)}/shares`, {
         method: "PUT",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ email, role }),
@@ -124,7 +131,7 @@ export const createSchreibzeug = ({
     ): Promise<DocumentNode> =>
       nodeSchema.parse(
         await (
-          await call(person, "/folders", {
+          await callWithin(person, "/folders", {
             method: "POST",
             headers: { "content-type": "application/json" },
             body: JSON.stringify({ parentId, name }),
@@ -135,10 +142,12 @@ export const createSchreibzeug = ({
     shares: async (person: Person, nodeId: string): Promise<DocumentShare[]> =>
       z
         .array(shareSchema)
-        .parse(await (await call(person, `/nodes/${encodeURIComponent(nodeId)}/shares`)).json()),
+        .parse(
+          await (await callWithin(person, `/nodes/${encodeURIComponent(nodeId)}/shares`)).json(),
+        ),
     /** Takes a share back (`userId` as `shares` lists it). */
     unshare: async (person: Person, nodeId: string, userId: string) => {
-      await call(
+      await callWithin(
         person,
         `/nodes/${encodeURIComponent(nodeId)}/shares/${encodeURIComponent(userId)}`,
         { method: "DELETE" },
