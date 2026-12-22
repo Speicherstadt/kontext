@@ -511,6 +511,17 @@ describe("useLinkGuard", () => {
     expect(result.current.pending?.href).toBe("https://b.example/login");
   });
 
+  it("hält die leere Seite vor der Mail nicht für die Mail", async () => {
+    const [empty, mail] = [framed("", "about:blank"), framed(suspicious("auffaellig"))];
+    const listened = vi.spyOn(empty, "addEventListener");
+    const frame = frameWith(empty);
+    renderHook(() => useLinkGuard(frame, "<p>Mail</p>", false));
+    expect(listened).not.toHaveBeenCalled();
+    Object.assign(frame.current, { contentDocument: mail });
+    // Ohne `load`: Das kommt erst nach dem letzten Bild.
+    await vi.waitFor(() => expect(markedIds(mail)).toEqual(["auffaellig"]));
+  });
+
   it("sucht kein neues Dokument, wenn der Browser die Seite nur zurücklegt", () => {
     // Vor- und Zurück-Cache: Die Seite kommt mit demselben Dokument im Frame wieder.
     const page = framed(suspicious("auffaellig"));
