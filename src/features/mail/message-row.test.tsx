@@ -372,15 +372,26 @@ describe("MessageRow's box to pick it (#390)", () => {
 });
 
 describe("MessageRow flagged", () => {
-  const tint = () => line().closest(".group")?.className ?? "";
+  const tint = () => line().closest(".group")!.className.split(" ");
 
   it("is tinted as a whole and carries the flag", () => {
     render(<Row email={mail({ $flagged: true })} />);
     expect(screen.getByLabelText("Markiert")).toBeTruthy();
     expect(tint()).toContain("bg-flag");
+    expect(tint()).not.toContain("bg-flag-strong");
   });
 
-  it("is darker when picked, not the blue of a picked line", () => {
+  it("keeps its tint under the finger while it is swiped", () => {
+    render(<Row email={mail({ $flagged: true })} onSwipe={() => undefined} />);
+    fireEvent.pointerDown(line(), { ...touch, clientX: 200, clientY: 40 });
+    for (let step = 1; step <= 4; step++)
+      fireEvent.pointerMove(line(), { ...touch, clientX: 200 - 15 * step, clientY: 40 });
+    expect(line().closest<HTMLElement>(".group")!.style.transform).toContain("translateX");
+    expect(tint()).toContain("bg-flag");
+    expect(tint()).not.toContain("bg-bg");
+  });
+
+  it("has a stronger tint when picked, not the blue of a picked line", () => {
     render(<Row email={mail({ $flagged: true })} selected />);
     expect(tint()).toContain("bg-flag-strong");
     expect(tint()).not.toContain("bg-accent/8");

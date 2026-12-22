@@ -1,15 +1,54 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { CATEGORY_COLORS, COLOR_STYLES } from "@/lib/categories";
 import { contrast, over, rgb, themeTokens } from "@/lib/contrast";
 
 /**
  * Eine markierte Zeile ist getönt (message-row.tsx: `bg-flag`, offen, ausgewählt oder unter der Maus
  * `bg-flag-strong`). Darauf bleiben Text, Nebentext, „Extern“ (`text-warn` auf `bg-warn/10`, `/15`),
  * die roten Warnungen (`text-danger` auf `bg-danger/10`) und die blauen Hinweise wie „Aus Mail“
- * (`text-accent-ink` auf `bg-accent/10`) in beiden Themen bei WCAG AA (4.5:1), die Flagge
+ * (`text-accent-ink` auf `bg-accent/10`), „Verschlüsselt“ (`text-accent-ink`), Suchtreffer (`text-fg`
+ * auf `bg-warn/25`) und die Kategorien in beiden Themen bei WCAG AA (4.5:1), die Flagge
  * (`text-flag-ink`) bei 3:1 (WCAG 1.4.11), auch in der Werkzeugleiste und den Menüs auf `bg`.
  */
 const themes = themeTokens(readFileSync("src/styles.css", "utf8"));
+
+/** Tailwinds Palette, in der die Kategorien stehen (oklch), als sRGB. */
+const palette = readFileSync("node_modules/tailwindcss/theme.css", "utf8");
+const tailwind = (name: string): ReturnType<typeof rgb> => {
+  const found = palette.match(
+    new RegExp(`--color-${name}: oklch\\(([\\d.]+)% ([\\d.]+) ([\\d.]+)\\)`),
+  );
+  if (!found) throw new Error(`Keine Farbe ${name}`);
+  const [light, chroma, hue] = found.slice(1).map(Number) as [number, number, number];
+  const a = chroma * Math.cos((hue * Math.PI) / 180);
+  const b = chroma * Math.sin((hue * Math.PI) / 180);
+  const l = (light / 100 + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m = (light / 100 - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s = (light / 100 - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  return [
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+  ].map((linear) => {
+    const c = Math.min(1, Math.max(0, linear));
+    return 255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
+  }) as ReturnType<typeof rgb>;
+};
+
+describe("Kategorien auf einer Mailzeile", () => {
+  for (const [theme, t] of Object.entries(themes)) {
+    for (const ground of ["bg", "hover", "subtle", "flag", "flag-strong"]) {
+      it.each(CATEGORY_COLORS)(`%s hält 4.5:1 auf ${ground} (${theme})`, (color) => {
+        const { chip } = COLOR_STYLES[color];
+        const [, tint, alpha] = chip.match(/bg-([a-z]+-\d+)\/(\d+)/)!;
+        const text = chip.match(theme === "dark" ? /dark:text-(\S+)/ : /(?<!:)text-(\S+)/)![1]!;
+        const back = over(tailwind(tint!), rgb(t[ground]!), Number(alpha) / 100);
+        expect(contrast(tailwind(text), back)).toBeGreaterThanOrEqual(4.5);
+      });
+    }
+  }
+});
 
 describe("Die Flagge", () => {
   for (const [theme, t] of Object.entries(themes)) {
@@ -31,6 +70,8 @@ describe("Text auf einer markierten Zeile", () => {
         ["warn on warn/10", rgb(t.warn!), over(rgb(t.warn!), row, 0.1)],
         ["warn on warn/15", rgb(t.warn!), over(rgb(t.warn!), row, 0.15)],
         ["danger on danger/10", rgb(t.danger!), over(rgb(t.danger!), row, 0.1)],
+        ["accent-ink", rgb(t["accent-ink"]!), row],
+        ["fg on warn/25", rgb(t.fg!), over(rgb(t.warn!), row, 0.25)],
         ["accent-ink on accent/10", rgb(t["accent-ink"]!), over(rgb(t.accent!), row, 0.1)],
       ];
       for (const [name, text, back] of cases) {

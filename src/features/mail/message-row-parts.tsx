@@ -205,7 +205,7 @@ const Preview = ({ row, openedPreview }: { row: Row; openedPreview?: string | nu
   if (encryptedPreview(email.preview, email["header:Content-Type"]))
     return (
       <>
-        <span className="flex shrink-0 items-center gap-1 text-accent">
+        <span className="flex shrink-0 items-center gap-1 text-accent-ink">
           <LockKeyhole size={12} aria-hidden="true" /> {m.pgp_encrypted()}
         </span>
         {openedPreview ? <span className="min-w-0 flex-1 truncate">{openedPreview}</span> : null}

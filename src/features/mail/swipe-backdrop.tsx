@@ -19,8 +19,8 @@ const look = (action: SwipeAction, unread: boolean, flagged: boolean) => {
         : { Icon: Mail, label: m.mail_mark_unread(), color: "bg-accent" };
     case "flag":
       return flagged
-        ? { Icon: FlagOff, label: m.mail_unflag(), color: "bg-warn" }
-        : { Icon: Flag, label: m.mail_flag(), color: "bg-warn" };
+        ? { Icon: FlagOff, label: m.mail_unflag(), color: "bg-flag-ink" }
+        : { Icon: Flag, label: m.mail_flag(), color: "bg-flag-ink" };
     case "none":
       return null;
   }

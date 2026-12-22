@@ -177,11 +177,11 @@ export const MessageRow = ({
       <div
         className={cn(
           "group relative flex rounded-[10px]",
-          // Markiert: die ganze Zeile getönt, offen, ausgewählt oder unter der Maus dunkler.
+          // Markiert: die ganze Zeile getönt, offen, ausgewählt oder unter der Maus kräftiger.
           flagged
             ? cn("bg-flag hover:bg-flag-strong", (active || selected) && "bg-flag-strong")
             : cn("hover:bg-hover", active && "bg-subtle", selected && "bg-accent/8"),
-          offset !== 0 && "bg-bg",
+          offset !== 0 && !flagged && "bg-bg",
         )}
         style={offset ? { transform: `translateX(${offset}px)` } : undefined}
       >

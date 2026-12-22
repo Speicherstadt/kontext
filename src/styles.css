@@ -27,7 +27,7 @@
   --ok: #15803d;
   --note: #fefce8;
   --noteborder: #fde68a;
-  /* A flagged mail's row (message-row.tsx), darker when open, picked or hovered; text, "Extern"
+  /* A flagged mail's row (message-row.tsx), stronger when open, picked or hovered; text, "Extern"
      and the blue pills on it keep 4.5:1, the flag itself 3:1 (flag-row-contrast.test.ts). */
   --flag: #fff5e0;
   --flag-strong: #ffebc2;

@@ -70,9 +70,10 @@ IMAP and SMTP.
   `betreff:`, `hat:anhang`, `ist:ungelesen`, `kategorie:`, `in:info@`, `nach:`/`vor:` (also
   in English: `from:`, `has:attachment` …) and suggestions as you type. It also finds words
   that only appear in a PDF, Word or Excel attachment; such results are marked “in attachment”.
-- **Flagging for follow-up:** “Flag” (`s`, in the toolbar, the menu of a line or by swiping)
-  marks a mail with a flag and tints its whole line amber, darker while it is open, picked or
-  under the mouse. The flag is the standard IMAP/JMAP one (`$flagged`), so other mail programs
+- **Flagging for follow-up:** “Flag” (`s`, in the toolbar or in the menu of a line) marks a
+  mail with a flag and tints its whole line amber, in a stronger tone while it is open, picked
+  or under the mouse; [swiping on the phone](app.md#am-handy) can do it too, if you set it so.
+  The flag is the standard IMAP/JMAP one (`$flagged`), so other mail programs
   such as Thunderbird show it too; in a shared mailbox like info@ all members see it.
 - **Rules** (“if sender, recipient, subject or text … then move to folder, flag, set
   category, forward, create task”) run on the server on arrival, even when Kontext is
