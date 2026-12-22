@@ -1,10 +1,16 @@
 // @vitest-environment node
-import { toolError } from "@speicherstadt/mcp";
+import { createMcpEndpoint, toolError } from "@speicherstadt/mcp";
 import { describe, expect, it, vi } from "vitest";
 import type { Scope } from "./connections";
 import type { Reader } from "./reader";
 import { handleMcp, type WriteGuard } from "./server";
 import type { Writer } from "./writer";
+
+// Das echte Paket, nur beobachtet: Der letzte Test zählt, wie oft ein Endpunkt gebaut wird.
+vi.mock("@speicherstadt/mcp", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@speicherstadt/mcp")>();
+  return { ...actual, createMcpEndpoint: vi.fn(actual.createMcpEndpoint) };
+});
 
 const reader = {
   accounts: async () => [{ id: "a1", name: "jonas@weber-haustechnik.test", personal: true }],
@@ -230,5 +236,38 @@ describe("the MCP endpoint", () => {
     expect(JSON.parse(body.result.content[0]!.text)).toEqual([
       { id: "a1", name: "jonas@weber-haustechnik.test", personal: true },
     ]);
+  });
+
+  it("builds one endpoint per list of allowed origins and uses it again", async () => {
+    const built = vi.mocked(createMcpEndpoint);
+    const ping = (allowedOrigins: string[]) =>
+      handleMcp(
+        new Request("https://kontext.test/mcp", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            accept: "application/json, text/event-stream",
+            "mcp-protocol-version": "2025-06-18",
+          },
+          body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping", params: {} }),
+        }),
+        {
+          context: { reader, writer },
+          scopes: ["read"],
+          guard: { mayWrite: async () => true, log: async () => undefined },
+          version: "0.1.0",
+          allowedOrigins,
+        },
+      );
+    const before = built.mock.calls.length;
+    expect((await ping(["https://eins.test"])).status).toBe(200);
+    expect(built.mock.calls.length).toBe(before + 1);
+    expect(built.mock.calls.at(-1)?.[0]).toMatchObject({ allowedOrigins: ["https://eins.test"] });
+    expect((await ping(["https://eins.test"])).status).toBe(200);
+    expect(built.mock.calls.length).toBe(before + 1);
+    expect((await ping(["https://zwei.test"])).status).toBe(200);
+    expect(built.mock.calls.length).toBe(before + 2);
+    expect((await ping(["https://eins.test"])).status).toBe(200);
+    expect(built.mock.calls.length).toBe(before + 2);
   });
 });

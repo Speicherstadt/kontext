@@ -68,12 +68,13 @@ export const stalwartSpamAi = (headers: EmailHeader[] | null | undefined): strin
   const score = headers.findIndex((header) => named(header, "x-spam-score"));
   if (score < 3 || !named(headers[score - 1], "x-spam-ai")) return undefined;
   if (!named(headers[score - 2], "x-spam-result")) return undefined;
-  for (let index = score - 3; index >= 0; index--) {
-    const header = headers[index]!;
-    if (named(header, "received")) return headers[score - 1]!.value.replace(/\r?\n[ \t]+/g, " ");
-    if (!BETWEEN.has(header.name.toLowerCase())) return undefined;
-  }
-  return undefined;
+  // Der nächste Kopf darüber, den Stalwart nicht dazwischen schreibt, muss sein Received sein.
+  const above = headers
+    .slice(0, score - 2)
+    .findLast((header) => !BETWEEN.has(header.name.toLowerCase()));
+  return named(above, "received")
+    ? headers[score - 1]!.value.replace(/\r?\n[ \t]+/g, " ")
+    : undefined;
 };
 
 /** An X-Spam-AI value (from stalwartSpamAi) read; else undefined. */

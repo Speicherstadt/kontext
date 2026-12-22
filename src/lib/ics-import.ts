@@ -59,10 +59,16 @@ export const prepareEvent = (
   };
 };
 
-/** cyrb53: a short, stable hash, so an appointment without UID is found again next time. */
+/**
+ * cyrb53 (bryc, github.com/bryc/code): ein kurzer, stabiler Hash, damit ein Termin ohne UID beim
+ * nächsten Mal wiedergefunden wird. Geschrieben wie veröffentlicht, damit man ihn wiedererkennt.
+ */
 const hash = (text: string): string => {
+  // let: erste Hälfte des Hashs, Zeichen für Zeichen gemischt
   let h1 = 0xdeadbeef;
+  // let: zweite Hälfte, wie die erste
   let h2 = 0x41c6ce57;
+  // let: Cursor über die UTF-16-Einheiten; for…of liefe über Codepoints
   for (let i = 0; i < text.length; i++) {
     const c = text.charCodeAt(i);
     h1 = Math.imul(h1 ^ c, 2654435761);

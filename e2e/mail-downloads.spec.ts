@@ -65,9 +65,32 @@ const saveEml = async (page: Page, phone: boolean) => {
   expect(raw).toContain("winmail.dat");
 };
 
+/**
+ * Chromium nimmt die Datei eines Drags, der den Browser verlässt, aus „DownloadURL“ (Typ:Name:URL)
+ * und lädt sie mit dem Cookie der Sitzung. Auf den Desktop ablegen kann ein Test nicht, darum lädt
+ * er dieselbe Adresse.
+ */
+const dragOutEml = async (page: Page) => {
+  await login(page, "jonas");
+  await page.getByRole("link", { name: "Lieferanten" }).click();
+  const row = page.getByRole("list", { name: "Lieferanten" }).getByRole("link", { name: SUBJECT });
+  const transfer = await page.evaluateHandle(() => new DataTransfer());
+  await row.dispatchEvent("dragstart", { dataTransfer: transfer });
+  const [type, name, ...url] = (
+    await transfer.evaluate((data) => data.getData("DownloadURL"))
+  ).split(":");
+  expect([type, name]).toEqual(["message/rfc822", `${SUBJECT}.eml`]);
+  const response = await page.request.get(url.join(":"));
+  expect(response.ok()).toBe(true);
+  const raw = await response.text();
+  expect(raw).toMatch(new RegExp(`^Subject: ${SUBJECT}\\r?$`, "m"));
+  expect(raw).toContain("winmail.dat");
+};
+
 test.describe("Mail herunterladen", () => {
   test("lädt alle Anhänge als ZIP herunter", async ({ page }) => downloadAll(page, false));
   test("speichert die Mail als .eml", async ({ page }) => saveEml(page, false));
+  test("zieht die Mail als .eml aus der Liste", async ({ page }) => dragOutEml(page));
 });
 
 test.describe("Mail herunterladen am Handy @phone", () => {

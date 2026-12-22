@@ -39,6 +39,7 @@ const ask = (question: string, hidden: boolean): Promise<string> =>
     process.stdout.write(question);
     stdin.setRawMode(true);
     stdin.resume();
+    // let: die Eingabe bis hierher, über die data-Ereignisse des Terminals hinweg (eins je Taste)
     let text = "";
     const onData = (chunk: Buffer) => {
       for (const char of chunk.toString("utf8")) {

@@ -155,7 +155,9 @@ const cleaned = (form: ContactForm): ContactForm => {
   };
 };
 
+/** Der erste freie Schlüssel `base` 1, 2 …, gleich als vergeben vermerkt. */
 const freshKey = (taken: Set<string>, base: string): string => {
+  // let: Cursor über die Nummern, bis eine frei ist; so viele Versuche wie vergebene Nummern
   let n = 1;
   while (taken.has(`${base}${n}`)) n++;
   taken.add(`${base}${n}`);

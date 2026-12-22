@@ -15,8 +15,10 @@ const DAMP = 700;
 
 /** Bias adaptation (RFC 3492, section 6.1). */
 const adapt = (delta: number, points: number, first: boolean): number => {
+  // let: delta aus RFC 3492 §6.1; die Schleife unten teilt es, bis es unter der Schwelle liegt.
   let d = first ? Math.floor(delta / DAMP) : delta >> 1;
   d += Math.floor(d / points);
+  // let: k aus RFC 3492 §6.1, zählt die Schritte der Schleife; sie steht hier wie im Pseudocode.
   let k = 0;
   for (; d > ((BASE - TMIN) * TMAX) >> 1; k += BASE) d = Math.floor(d / (BASE - TMIN));
   return k + Math.floor(((BASE - TMIN + 1) * d) / (d + SKEW));
@@ -35,17 +37,26 @@ export const decodePunycode = (input: string): string | null => {
   const end = input.lastIndexOf("-");
   const output = [...input.slice(0, Math.max(end, 0))].map((char) => char.codePointAt(0) ?? 0);
   if (output.some((code) => code >= 0x80)) return null;
+  // let: Codepunkt (n in RFC 3492 §6.2), wächst mit jeder gelesenen Zahl.
   let n = 0x80;
+  // let: Stelle in der Ausgabe (i in §6.2), läuft über alle Zahlen weiter.
   let i = 0;
+  // let: bias aus §6.2, nach jeder Zahl neu angepasst.
   let bias = 72;
+  // let: Cursor über die Ziffern; die zwei Schleifen folgen dem Pseudocode aus §6.2 und lesen
+  // klarer als ein Fold über diesen Stand.
   for (let pos = end + 1; pos < input.length; ) {
     const old = i;
+    // let: Gewicht der nächsten Ziffer (w in §6.2), wächst je Ziffer einer Zahl.
     let weight = 1;
+    // let: k aus §6.2, steigt je Ziffer; die Schleife endet an der Ziffer unter der Schwelle.
     for (let k = BASE; ; k += BASE) {
       if (pos >= input.length) return null;
       const digit = digitOf(input[pos++] ?? "");
       if (digit >= BASE) return null;
       i += digit * weight;
+      // RFC 3492 §6.2 und §6.4: bei Überlauf scheitern; genau zählt eine Zahl bis MAX_SAFE_INTEGER.
+      if (i > Number.MAX_SAFE_INTEGER) return null;
       const t = k <= bias ? TMIN : k >= bias + TMAX ? TMAX : k - bias;
       if (digit < t) break;
       weight *= BASE - t;

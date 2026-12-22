@@ -171,6 +171,31 @@ describe("/api/documents", () => {
     ]);
   });
 
+  it("tries each owner in turn and names the first refusal when none may share", async () => {
+    const { deps } = fakes();
+    const tried: string[] = [];
+    const schreibzeug: Schreibzeug = {
+      ...deps.schreibzeug!,
+      shares: async (owner) => {
+        tried.push(owner.id);
+        throw new Error(`Nicht für ${owner.id}`);
+      },
+    };
+    const mailboxes: MailboxFolders = {
+      foldersFor: async () => [],
+      peopleOf: async () => [],
+      ownersFor: async () => [
+        { id: "mailbox:m1", email: "info@weber.test", name: "info@weber.test" },
+      ],
+      changed: async () => undefined,
+    };
+    const app = createDocumentsRoutes({ ...deps, schreibzeug, mailboxes });
+    const reply = await app.request(post("/share", { fileId: "n1", emails: ["anna@weber.test"] }));
+    expect(reply.status).toBe(502);
+    expect(await reply.json()).toEqual({ error: "Nicht für u1" });
+    expect(tried).toEqual(["u1", "mailbox:m1"]);
+  });
+
   it("has no mailbox folders without Stalwart's admin key", async () => {
     const app = createDocumentsRoutes(fakes().deps);
     const reply = await app.request("/mailboxes", { headers: { cookie: "session" } });

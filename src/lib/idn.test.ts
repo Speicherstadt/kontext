@@ -15,9 +15,51 @@ describe("decodePunycode", () => {
     );
   });
 
+  it("decodes the other scripts of RFC 3492, section 7.1", () => {
+    // (A) Arabisch (Ägypten)
+    expect(decodePunycode("egbpdaj6bu4bxfgehfvwxn")).toBe("ليهمابتكلموشعربي؟");
+    // (C) Chinesisch (traditionell)
+    expect(decodePunycode("ihqwctvzc91f659drss3x8bo0yb")).toBe("他們爲什麽不說中文");
+    // (E) Hebräisch
+    expect(decodePunycode("4dbcagdahymbxekheh6e0a7fei0b")).toBe("למההםפשוטלאמדבריםעברית");
+  });
+
+  it("puts each character where it belongs among the basic ones (RFC 3492, 7.1 L to S)", () => {
+    expect(decodePunycode("3B-ww4c5e180e575a65lsy2b")).toBe("3年B組金八先生");
+    expect(decodePunycode("-with-SUPER-MONKEYS-pc58ag80a8qai00g7n9n")).toBe(
+      "安室奈美恵-with-SUPER-MONKEYS",
+    );
+    expect(decodePunycode("Hello-Another-Way--fc4qua05auwb3674vfr0b")).toBe(
+      "Hello-Another-Way-それぞれの場所",
+    );
+    expect(decodePunycode("2-u9tlzr9756bt3uc0v")).toBe("ひとつ屋根の下2");
+    expect(decodePunycode("MajiKoi5-783gue6qz075azm5e")).toBe("MajiでKoiする5秒前");
+    expect(decodePunycode("de-jg4avhby1noc0d")).toBe("パフィーdeルンバ");
+    expect(decodePunycode("d9juau41awczczp")).toBe("そのスピードで");
+    // (S) nur Basiszeichen: Das letzte „-“ ist der Trenner.
+    expect(decodePunycode("-> $1.00 <--")).toBe("-> $1.00 <-");
+  });
+
+  it("takes a label of basic code points only, or of none", () => {
+    expect(decodePunycode("abc-")).toBe("abc");
+    expect(decodePunycode("")).toBe("");
+  });
+
   it("returns null for what is no Punycode", () => {
     expect(decodePunycode("ab!c")).toBeNull();
     expect(decodePunycode("99999999999")).toBeNull();
+    // Die Zahl bricht mit dem Label ab (RFC 3492 §6.2: „fail if there was none to consume“).
+    expect(decodePunycode("mller-kv")).toBeNull();
+    // Von Hand (§6.2, §6.3): „dn32g“ ist das Delta 0x10ff7f, der letzte Codepunkt; „en32g“ ist
+    // einer mehr.
+    expect(decodePunycode("dn32g")).toBe("\u{10ffff}");
+    expect(decodePunycode("en32g")).toBeNull();
+    // Basiszeichen sind ASCII (§5).
+    expect(decodePunycode("ü-kva")).toBeNull();
+  });
+
+  it("fails on overflow (RFC 3492, section 6.4)", () => {
+    expect(decodePunycode(`${"9".repeat(400)}a`)).toBeNull();
   });
 });
 

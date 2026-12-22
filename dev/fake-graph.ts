@@ -74,7 +74,8 @@ const wellKnown: Record<string, string> = {
   deleteditems: "f-deleted",
 };
 
-// Lebt über alle Anfragen an die Attrappe: Nur die allererste Delta-Anfrage wird gedrosselt (429).
+// let: lebt über alle Anfragen an die Attrappe; nur die allererste Delta-Anfrage wird gedrosselt
+// (429).
 let throttled = false;
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>

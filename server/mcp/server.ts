@@ -98,18 +98,17 @@ const endpoints = new Map<string, McpEndpoint>();
 
 const endpointFor = (allowedOrigins: readonly string[]): McpEndpoint => {
   const key = JSON.stringify(allowedOrigins);
-  let endpoint = endpoints.get(key);
-  if (!endpoint) {
-    endpoint = createMcpEndpoint({
-      allowedOrigins,
-      server: ({ authInfo }) => {
-        const options = authInfo?.extra?.options as McpServerOptions | undefined;
-        if (!options) throw new Error("MCP-Optionen fehlen in authInfo");
-        return createMcpServer(options);
-      },
-    });
-    endpoints.set(key, endpoint);
-  }
+  const known = endpoints.get(key);
+  if (known) return known;
+  const endpoint = createMcpEndpoint({
+    allowedOrigins,
+    server: ({ authInfo }) => {
+      const options = authInfo?.extra?.options as McpServerOptions | undefined;
+      if (!options) throw new Error("MCP-Optionen fehlen in authInfo");
+      return createMcpServer(options);
+    },
+  });
+  endpoints.set(key, endpoint);
   return endpoint;
 };
 

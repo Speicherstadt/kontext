@@ -32,7 +32,7 @@ workplaces of employees with disabilities (SGB IX § 164), that is the benchmark
   of the week, Enter picks, Escape goes back to the field) and on the time the quarter hours
   (↑/↓, Enter takes it). On phones and tablets, the system's pickers stay, which are made for the
   finger. Ctrl+Enter sends the mail you are writing.
-  Whatever can be dragged also works without a mouse: mails via “Move to …”, folders via “Move”, “Move up” and “Move down”, mailboxes via the latter two, tasks via
+  Whatever can be dragged also works without a mouse: mails via “Move to …” (as a file via “Save as .eml”), folders via “Move”, “Move up” and “Move down”, mailboxes via the latter two, tasks via
   their column in the task or “Status” in their right-click menu, appointments via date and time in the appointment, files via “Attach”.
   On top of that, there are keyboard shortcuts like in Gmail; `?` shows them ([App, phone and account](app.md)).
 - **Hints on buttons:** Buttons with an icon show their name in a small hint

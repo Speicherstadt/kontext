@@ -111,6 +111,8 @@ export const threadPeople = async (db: Db, parentId: string): Promise<string[]> 
 
 /** Fills in the search text of messages from before it was kept (once, at start). */
 export const backfillFolded = async (db: Db): Promise<number> => {
+  // let: Zähler über die Seiten zu 500; die Schleife liest die nächste erst, wenn die vorige
+  // geschrieben ist, und endet an der ersten leeren.
   let done = 0;
   for (;;) {
     const rows = await db
@@ -168,6 +170,8 @@ export const pruneBefore = async (db: Db, files: ChatFiles, cutoff: Date): Promi
       ),
     );
   const ids = [...(await answers).map((row) => row.id), ...(await firsts).map((row) => row.id)];
+  // let: Cursor über die Ids in Stücken zu 500; ein Stück wird erst gelöscht, wenn das vorige
+  // fertig ist.
   for (let start = 0; start < ids.length; start += 500) {
     const chunk = ids.slice(start, start + 500);
     await files.removeOfMessages(chunk);

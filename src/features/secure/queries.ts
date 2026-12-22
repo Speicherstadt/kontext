@@ -54,8 +54,10 @@ export const useSecureActions = () => {
   return { newCode: newCode.mutateAsync, remove: remove.mutateAsync, settle };
 };
 
-/** The codes of what was just sent, until the sender has passed them on. */
+/** Der Code für eine Adresse, an die gerade ein Link ging. */
 export type SentCode = { to: string; code: string };
+// let: Zustand über alle Aufrufe; die Codes des gerade Gesendeten, bis sie weitergegeben sind,
+// gelesen über useSyncExternalStore.
 let codes: SentCode[] = [];
 const listeners = new Set<() => void>();
 export const showCodes = (next: SentCode[]) => {

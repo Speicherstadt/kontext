@@ -14,13 +14,16 @@ export const parseEvents = (
   const rest = blocks.pop() ?? "";
   const events = blocks
     .map((block) => {
-      let type = "message";
-      const data: string[] = [];
-      for (const line of block.split("\n")) {
-        if (line.startsWith("event:")) type = line.slice(6).trim();
-        else if (line.startsWith("data:")) data.push(line.slice(5).trimStart());
-      }
-      return { type, data: data.join("\n") };
+      const lines = block.split("\n");
+      // Ohne Feld `event` heißt ein Ereignis „message“; das letzte `event` gilt.
+      const type = lines
+        .findLast((line) => line.startsWith("event:"))
+        ?.slice(6)
+        .trim();
+      const data = lines
+        .filter((line) => line.startsWith("data:"))
+        .map((line) => line.slice(5).trimStart());
+      return { type: type ?? "message", data: data.join("\n") };
     })
     .filter((event) => event.data);
   return { events, rest };

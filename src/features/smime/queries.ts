@@ -87,7 +87,10 @@ export const useSmimeActions = () => {
   };
 };
 
-/** One's certificate opened in this tab: in memory only, never stored. */
+/**
+ * let: Zustand über alle Aufrufe; das in diesem Tab geöffnete eigene Zertifikat, nur im
+ * Arbeitsspeicher, nie gespeichert.
+ */
 let opened: OwnSmime | null = null;
 const listeners = new Set<() => void>();
 const tell = () => {

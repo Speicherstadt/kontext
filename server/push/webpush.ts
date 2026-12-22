@@ -30,6 +30,7 @@ export const fromBase64Url = (text: string): Uint8Array<ArrayBuffer> => {
 
 const concat = (...parts: Uint8Array[]): Uint8Array<ArrayBuffer> => {
   const out = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
+  // let: Schreibstelle im Ziel; jeder Teil folgt auf den vorigen.
   let at = 0;
   for (const part of parts) {
     out.set(part, at);
