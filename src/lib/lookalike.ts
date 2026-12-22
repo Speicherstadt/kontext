@@ -16,6 +16,19 @@ const PSL_EXACT_SET = pslSet([...PSL_ICANN, ...PSL_PRIVATE]);
 const PSL_WILDCARD_SET = pslSet(PSL_WILDCARDS);
 const PSL_EXCEPTION_SET = pslSet(PSL_EXCEPTIONS);
 
+const deepest = (rules: Iterable<string>, beyond = 0): number =>
+  [...rules].reduce((most, rule) => Math.max(most, rule.split(".").length + beyond), 0);
+
+/**
+ * So viele Labels deckt die längste Regel der Liste; bei einer Wildcard zählt das Label unter
+ * ihrer Basis mit. Eine Endung mit mehr Labels trifft keine Regel.
+ */
+const DEEPEST_RULE = Math.max(
+  deepest(PSL_EXACT_SET),
+  deepest(PSL_EXCEPTION_SET),
+  deepest(PSL_WILDCARD_SET, 1),
+);
+
 /** Jedes Zeichen, das wie ASCII-Buchstaben oder -Ziffern aussieht, auf diese (klein geschrieben). */
 const PROTOTYPE = new Map(
   Object.entries(CONFUSABLES).flatMap(([prototype, chars]) =>
@@ -107,10 +120,12 @@ export const unicodeDomain = (domain: string): string =>
  * Teil, https://publicsuffix.org/list/): Ausnahmen (`!www.ck` → `ck`) gewinnen vor allen anderen
  * Regeln, sonst die längste passende Regel (exakt oder Wildcard `*.sch.uk`, auch `sch.uk` selbst),
  * ohne Treffer die TLD (1). SharePoint steht nicht in der Liste, gilt aber als eigene Ergänzung.
+ * Geprüft werden nur Endungen bis zur Länge der längsten Regel (`DEEPEST_RULE`).
  */
 const publicSuffixLength = (labels: readonly string[]): number => {
   if (labels.length >= 2 && labels.slice(-2).join(".") === "sharepoint.com") return 2;
-  const counts = Array.from({ length: labels.length }, (_, i) => labels.length - i);
+  const longest = Math.min(labels.length, DEEPEST_RULE);
+  const counts = Array.from({ length: longest }, (_, i) => longest - i);
   const suffix = (count: number) => labels.slice(-count).join(".");
   const exception = counts.find((count) => PSL_EXCEPTION_SET.has(suffix(count)));
   if (exception !== undefined) return exception - 1;
