@@ -25,7 +25,7 @@ import {
 import { isTnef } from "@/lib/tnef";
 import { type RiskyFile, useRiskQuestion } from "@/mail-core/risky-files";
 import { attachmentBlobQuery } from "./attachment-blob";
-import { winmailCountQuery, winmailsOf } from "./winmail";
+import { winmailCountQuery, winmailsOf, winmailTotal } from "./winmail";
 
 /**
  * The first bytes of an attachment: from the file in the cache (thumbnail, ZIP check) or, for one
@@ -76,11 +76,14 @@ const winmailRisk = async (
   mailParts: BodyPart[],
 ): Promise<RiskReason | null> => {
   if (!isTnef(part.type, part.name)) return null;
+  // Ist sie selbst nicht abrufbar, wirft das: Ungelesen gilt sie nicht als harmlos.
+  await queryClient.fetchQuery(attachmentBlobQuery(client, accountId, part));
   const winmails = winmailsOf(mailParts);
   const counted = winmails.includes(part) ? winmails : [part];
-  return tnefCountRisk(
-    await queryClient.fetchQuery(winmailCountQuery(queryClient, client, accountId, counted)),
+  const counts = await queryClient.fetchQuery(
+    winmailCountQuery(queryClient, client, accountId, counted),
   );
+  return tnefCountRisk(winmailTotal(counts));
 };
 
 const riskQuery = (

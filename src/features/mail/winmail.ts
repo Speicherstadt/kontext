@@ -29,7 +29,13 @@ const filesOf = async (
   return tnefFiles(new Uint8Array(await blob.arrayBuffer()));
 };
 
-/** Wie viele Dateien diese winmail.dat zusammen enthalten; je eine zählt höchstens bis 201. */
+/** Je winmail.dat die Zahl ihrer Dateien, höchstens 201; null, wo der Abruf scheiterte. */
+type WinmailCounts = (number | null)[];
+
+export const winmailTotal = (counts: WinmailCounts) =>
+  counts.reduce<number>((sum, count) => sum + (count ?? 0), 0);
+
+/** Zählt die Dateien dieser winmail.dat; eine nicht abrufbare hält die übrigen nicht auf. */
 export const winmailCountQuery = (
   queryClient: QueryClient,
   client: JmapClient,
@@ -37,13 +43,20 @@ export const winmailCountQuery = (
   winmails: BodyPart[],
 ) => ({
   queryKey: [accountId, "winmail-count", ...winmails.map((part) => part.blobId)],
-  queryFn: async () => {
-    const files = await Promise.all(
-      winmails.map((part) => filesOf(queryClient, client, accountId, part)),
-    );
-    return files.reduce((sum, found) => sum + (found?.length ?? 0), 0);
-  },
-  staleTime: Number.POSITIVE_INFINITY,
+  queryFn: (): Promise<WinmailCounts> =>
+    Promise.all(
+      winmails.map((part) =>
+        filesOf(queryClient, client, accountId, part).then(
+          (files) => files?.length ?? 0,
+          () => null,
+        ),
+      ),
+    ),
+  // Was nicht abrufbar war, wird beim nächsten Öffnen der Mail noch einmal versucht.
+  staleTime: ({ state }: { state: { data?: WinmailCounts } }) =>
+    state.data?.includes(null) ? 0 : Number.POSITIVE_INFINITY,
+  // So lange wie die entpackten Dateien: Sonst würde nur zum Zählen neu geholt.
+  gcTime: KEPT_MS,
   retry: false,
 });
 
@@ -76,15 +89,17 @@ export const useUnpackedAttachments = (accountId: string, parts: BodyPart[]): Bo
   const client = useClient();
   const queryClient = useQueryClient();
   const winmails = winmailsOf(parts);
-  const count = useQuery({
+  const { data: counts } = useQuery({
     ...winmailCountQuery(queryClient, client, accountId, winmails),
     enabled: winmails.length > 0,
   });
+  const withinLimit = counts !== undefined && winmailTotal(counts) <= MAX_TNEF_FILES;
   const unpacked = useQueries({
-    queries: winmails.map((part) => ({
+    queries: winmails.map((part, index) => ({
       queryKey: [accountId, "winmail", part.blobId],
       queryFn: () => unpack(queryClient, client, accountId, part),
-      enabled: count.data !== undefined && count.data <= MAX_TNEF_FILES,
+      // Eine nicht gezählte bleibt stehen: Mit ihr könnten es zu viele sein.
+      enabled: withinLimit && counts[index] !== null,
       staleTime: KEPT_MS,
       gcTime: KEPT_MS,
       retry: false,
