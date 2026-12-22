@@ -123,7 +123,10 @@ const byteLength = (text: string) => new TextEncoder().encode(text).length;
 
 /** The stem shortened, by whole characters, until stem and tail fit into one file name. */
 const fitted = (stem: string, tail: string): string => {
-  if (byteLength(stem + tail) <= MAX_NAME_BYTES) return stem + tail;
+  // Jede UTF-16-Einheit braucht mindestens ein Byte (Encoding Standard, UTF-8 encoder): Vermessen
+  // wird nur ein Name, der nach seinen Einheiten passen kann.
+  const short = stem.length + tail.length <= MAX_NAME_BYTES;
+  if (short && byteLength(stem + tail) <= MAX_NAME_BYTES) return stem + tail;
   // encodeInto schreibt nur ganze Zeichen (Encoding Standard, TextEncoder.encodeInto): `read` ist
   // das Ende des längsten Anfangs, der neben `tail` Platz hat.
   const room = new Uint8Array(Math.max(MAX_NAME_BYTES - byteLength(tail), 0));
