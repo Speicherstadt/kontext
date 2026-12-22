@@ -3,16 +3,15 @@
  * iCalendar, Microsoft Graph): into the default address book or calendar, skipping what is already
  * there (same name and first address; same UID), in batches of 500.
  */
+import { chunk } from "../../src/lib/chunk";
 import { prepareEvent } from "../../src/lib/ics-import";
 import type { Importer } from "./importer";
 import { cardKey, prepareCard } from "./items";
 
 const CREATE_BATCH = 500;
 
-export const chunks = <T>(items: T[], size: number): T[][] =>
-  Array.from({ length: Math.ceil(items.length / size) }, (_, i) =>
-    items.slice(i * size, i * size + size),
-  );
+// Für account-rights.ts und session-info.ts, die ihn von hier nehmen.
+export { chunk as chunks };
 
 type Item = Record<string, unknown>;
 
@@ -58,7 +57,7 @@ export const createInPages = async (
   items: Item[],
   created: (counted: { imported: number; failed: number }) => Promise<void>,
 ): Promise<void> => {
-  for (const page of chunks(items, CREATE_BATCH)) {
+  for (const page of chunk(items, CREATE_BATCH)) {
     const { imported } = await create(page);
     await created({ imported, failed: page.length - imported });
   }

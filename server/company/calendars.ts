@@ -3,6 +3,7 @@
  * the `impersonate` permission like the mailstore: with it Stalwart treats the key as member of
  * every account (`AccessToken::is_member`, crates/common/src/auth/access_token.rs).
  */
+import { chunk } from "../../src/lib/chunk";
 import type { Result } from "./accounts";
 import {
   type CalendarPatches,
@@ -22,16 +23,11 @@ const CALLS_PER_REQUEST = 16;
 
 type SetResult = { notUpdated?: Record<string, { description?: string; type?: string }> | null };
 
-const pieces = <T>(items: T[]): T[][] =>
-  Array.from({ length: Math.ceil(items.length / CALLS_PER_REQUEST) }, (_, i) =>
-    items.slice(i * CALLS_PER_REQUEST, (i + 1) * CALLS_PER_REQUEST),
-  );
-
 export const createCalendars = (request: StalwartRequest) => {
   /** The calendars of several accounts, with `shareWith`, a request per 16 accounts. */
   const list = async (accountIds: string[]): Promise<Record<string, CalendarShare[]>> => {
     const responses: Awaited<ReturnType<StalwartRequest>> = [];
-    for (const piece of pieces(accountIds)) {
+    for (const piece of chunk(accountIds, CALLS_PER_REQUEST)) {
       const answered = await request(
         piece.map((accountId) => [
           "Calendar/get",
@@ -50,7 +46,7 @@ export const createCalendars = (request: StalwartRequest) => {
   /** Writes the patches; the number of calendars changed. */
   const apply = async (patches: CalendarPatches): Promise<number> => {
     const accounts = Object.entries(patches);
-    for (const piece of pieces(accounts)) {
+    for (const piece of chunk(accounts, CALLS_PER_REQUEST)) {
       const responses = await request(
         piece.map(([accountId, update]) => ["Calendar/set", { accountId, update }, accountId]),
         CALENDARS,

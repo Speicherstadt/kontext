@@ -6,6 +6,7 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
+import { chunk } from "../../src/lib/chunk";
 import { foldInTurn } from "../in-turn";
 import { addToBatch } from "./batch";
 import { mailFacts } from "./eml";
@@ -13,7 +14,7 @@ import { targetFolder } from "./folders";
 import type { Importer, MailToImport } from "./importer";
 import { eventUid, splitVCards } from "./items";
 import { addCount, type Count, emptyProgress, type Job, type Jobs, type Progress } from "./jobs";
-import { chunks, createInPages, newCards, newEvents } from "./pim";
+import { createInPages, newCards, newEvents } from "./pim";
 import { extractPst, listItems, type PstItem } from "./pst";
 import { folderResolver } from "./resolve";
 import { stopAtQuota, uploadQuotaNotice } from "./upload-quota";
@@ -103,7 +104,7 @@ export const createRunner = ({ jobs, importer, workDir, extract = extractPst }: 
   const importContacts = async (job: Job, texts: string[], { count, save }: Tally) => {
     count("contacts", { total: texts.length });
     const cards: Record<string, unknown>[] = [];
-    for (const page of chunks(texts, PARSE_BATCH)) {
+    for (const page of chunk(texts, PARSE_BATCH)) {
       const parsed = await importer.contacts.parse(job.accountId, page);
       const read = parsed.flatMap(([card]) => (card ? [card as Record<string, unknown>] : []));
       count("contacts", { failed: parsed.length - read.length });
@@ -121,7 +122,7 @@ export const createRunner = ({ jobs, importer, workDir, extract = extractPst }: 
   /** Each text is a calendar file with one or (Google's export) many appointments. */
   const importEvents = async (job: Job, texts: string[], { count, save }: Tally) => {
     const pages: FoundEvent[][] = [];
-    for (const page of chunks(texts, PARSE_BATCH)) {
+    for (const page of chunk(texts, PARSE_BATCH)) {
       const parsed = await importer.events.parse(job.accountId, page);
       const found = parsed.flatMap((list, index) => eventsOf(page[index]!, list));
       const failed = parsed.filter((list) => !list.length).length;
