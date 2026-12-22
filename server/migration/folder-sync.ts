@@ -50,8 +50,8 @@ export type FolderSync = {
   known: Map<string, string>;
   previous: FolderState | undefined;
   /**
-   * Nach jeder Seite: der neue Stand des Ordners, ab dem ein abgebrochener Lauf weitermacht, und
-   * was die Seite gebracht hat. Nur beides zusammen gespeichert zählt jede Mail einmal.
+   * Nach jeder Seite, auch einer abgebrochenen: der neue Stand des Ordners, ab dem der nächste Lauf
+   * weitermacht, und was bis dahin dazukam. Nur beides zusammen gespeichert zählt jede Mail einmal.
    */
   save: (state: FolderState, counted: SyncCounts) => Promise<void>;
   /** Extra keywords for every imported mail (e.g. none of the old flags: the mail is new). */
@@ -117,29 +117,36 @@ const importBatch = async (
   };
 };
 
-/** Stapel um Stapel; nach einem Stopp an der Upload-Grenze werden die übrigen nicht mehr geholt. */
+/** Wo eine Seite endet, wenn nicht an ihrem Ende: vor dieser UID; `error`, wenn ein Stapel scheiterte. */
+type Halt = { stop: number | undefined; error?: unknown };
+
+/** Stapel um Stapel; nach einem Stopp oder Fehler werden die übrigen nicht mehr geholt. */
 const importFresh = async (
   taking: Taking,
   heads: MailHead[],
-): Promise<{ imported: MailHead[]; stop: number | undefined }> => {
+): Promise<{ imported: MailHead[] } & Halt> => {
   const imported: MailHead[] = [];
   for (const batch of batchesOf(heads)) {
-    const outcome = await importBatch(taking, batch);
-    imported.push(...outcome.imported);
-    if (outcome.stop !== undefined) return { imported, stop: outcome.stop };
+    try {
+      const outcome = await importBatch(taking, batch);
+      imported.push(...outcome.imported);
+      if (outcome.stop !== undefined) return { imported, stop: outcome.stop };
+    } catch (error) {
+      return { imported, stop: batch[0]!.uid, error };
+    }
   }
   return { imported, stop: undefined };
 };
 
 /**
  * Eine Seite Kopfdaten: bekannte Mails bekommen nur den Ordner, neue werden importiert. Hält
- * Stalwarts Upload-Grenze den Lauf an (`stop`), zählt nur, was davor liegt: Ab dort kommt alles im
- * nächsten Lauf wieder und wird dann gezählt.
+ * Stalwarts Upload-Grenze oder ein Fehler den Lauf an (`stop`), zählt nur, was davor liegt: Ab dort
+ * kommt alles im nächsten Lauf wieder und wird dann gezählt.
  */
 const takePage = async (
   taking: Taking,
   heads: MailHead[],
-): Promise<{ counted: SyncCounts; stop: number | undefined }> => {
+): Promise<{ counted: SyncCounts } & Halt> => {
   const { importer, accountId, mailboxId, known, keyOf } = taking;
   const knownId = (head: MailHead) => {
     const key = keyOf(head);
@@ -153,7 +160,7 @@ const takePage = async (
   );
   // Larger than the limit by the server's own word: not even fetched.
   const fitting = fresh.filter((head) => head.size <= MAX_MAIL_BYTES);
-  const { imported, stop } = await importFresh(taking, fitting);
+  const { imported, stop, error } = await importFresh(taking, fitting);
   const done = (list: MailHead[]) =>
     stop === undefined ? list.length : list.filter((head) => head.uid < stop).length;
   return {
@@ -163,10 +170,11 @@ const takePage = async (
       failed: done(fresh) - done(imported),
     },
     stop,
+    error,
   };
 };
 
-/** Gleicht einen Ordner ab. */
+/** Gleicht einen Ordner ab. Scheitert ein Stapel, ist gespeichert, was davor ankam. */
 export const syncFolder = async ({
   previous,
   save,
@@ -184,11 +192,12 @@ export const syncFolder = async ({
   // Faltung über alle Seitenanfänge liefe danach leer bis zum Ende weiter.
   for (let start = 0; start < listed.uids.length; start += HEADS_PAGE) {
     const heads = await source.heads(path, listed.uids.slice(start, start + HEADS_PAGE));
-    const { counted, stop } = await takePage(taking, heads);
+    const { counted, stop, error } = await takePage(taking, heads);
     const lastUid =
       stop === undefined ? (heads.at(-1)?.uid ?? after) : Math.max(state.lastUid ?? 0, stop - 1);
     state = { uidValidity: listed.uidValidity, lastUid };
     await save(state, counted);
+    if (error !== undefined) throw error;
     if (stop !== undefined) return { state, stopped: true };
   }
   return { state, stopped: false };
