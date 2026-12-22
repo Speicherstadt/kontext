@@ -382,17 +382,24 @@ describe("useLinkGuard", () => {
     vi.restoreAllMocks();
   });
 
-  it("setzt die Listener eines Dokuments, bevor es dessen Links markiert", () => {
-    const page = mailWith(suspicious("auffaellig"));
+  /** Das Dokument einer Mail, wie es im Frame steht. */
+  const framed = (html: string) => {
+    const page = mailWith(html);
     Object.defineProperty(page, "URL", { value: "about:srcdoc" });
+    return page;
+  };
+  const frameWith = (contentDocument: Document) => ({
+    current: {
+      contentDocument,
+      getBoundingClientRect: () => new DOMRect(),
+    } as unknown as HTMLIFrameElement,
+  });
+
+  it("setzt die Listener eines Dokuments, bevor es dessen Links markiert", () => {
+    const page = framed(suspicious("auffaellig"));
     const listened = vi.spyOn(page, "addEventListener");
     const marked = vi.spyOn(page, "querySelectorAll");
-    const frame = {
-      current: {
-        contentDocument: page,
-        getBoundingClientRect: () => new DOMRect(),
-      } as unknown as HTMLIFrameElement,
-    };
+    const frame = frameWith(page);
     const { result } = renderHook(() => useLinkGuard(frame, "<p>Mail</p>", false));
 
     const listeners = listened.mock.calls.map(([type]) => type);
@@ -404,5 +411,28 @@ describe("useLinkGuard", () => {
     );
     expect(markedIds(page)).toEqual(["auffaellig"]);
     expect(result.current.pending).toBeNull();
+  });
+
+  it("beobachtet jedes Dokument des Frames genau einmal, auch das neue nach dem Laden", async () => {
+    const first = framed(suspicious("alt"));
+    const second = framed(suspicious("neu"));
+    const clicksOf = (page: Document) => {
+      const listened = vi.spyOn(page, "addEventListener");
+      return () => listened.mock.calls.filter(([type]) => type === "click").length;
+    };
+    const [firstClicks, secondClicks] = [clicksOf(first), clicksOf(second)];
+    const frame = frameWith(first);
+    const { rerender } = renderHook(({ source }) => useLinkGuard(frame, source, false), {
+      initialProps: { source: "<p>alt</p>" },
+    });
+    // Das neue `srcDoc` steht erst nach einigen Bildern im Frame; bis dahin zeigt er das alte.
+    rerender({ source: "<p>neu</p>" });
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    expect(firstClicks()).toBe(1);
+
+    Object.assign(frame.current, { contentDocument: second });
+    await vi.waitFor(() => expect(markedIds(second)).toEqual(["neu"]));
+    rerender({ source: "<p>neu, noch einmal</p>" });
+    expect([firstClicks(), secondClicks()]).toEqual([1, 1]);
   });
 });
