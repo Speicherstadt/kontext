@@ -102,8 +102,10 @@ export const MailCopyDialog = ({ copyId, onClose }: { copyId: string; onClose: (
             <dt className="text-muted">{m.chat_copy_date()}</dt>
             <dd className="m-0">{when(copy.receivedAt)}</dd>
           </dl>
-          {/* So hoch wie bisher: Es scrollt die Mail, nicht der Dialog mit Absender und Schließen. */}
-          <div className="h-[min(60dvh,560px)] shrink-0 scroll-pb-10 overflow-y-auto rounded-lg border border-border">
+          {/* Es scrollt die Mail, nicht der Dialog mit Absender und Schließen: Wird es eng, gibt das
+              Feld nach. Der Platz für den Scrollbalken bleibt frei: Eine breite Mail wird auf die
+              Breite verkleinert, und käme und ginge der Balken, änderte sich ihre Höhe ohne Ende. */}
+          <div className="h-[min(60dvh,560px)] min-h-40 scroll-pb-10 overflow-y-auto rounded-lg border border-border [scrollbar-gutter:stable]">
             <MailFrame
               title={m.mail_body_title()}
               source={document}
