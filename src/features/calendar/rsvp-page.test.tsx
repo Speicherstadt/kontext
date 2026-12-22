@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { cleanup, createEvent, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RsvpPage } from "./rsvp-page";
 
@@ -33,6 +33,7 @@ const show = (body: unknown, ok = true) => {
 };
 
 afterEach(() => {
+  cleanup();
   vi.unstubAllGlobals();
   document.body.innerHTML = "";
 });
@@ -75,6 +76,32 @@ describe("RsvpPage", () => {
     show({ error: "constructor" }, false);
     expect((await screen.findByRole("alert")).textContent).toBe(
       "Die Antwort ließ sich nicht eintragen: constructor",
+    );
+  });
+
+  const withVideo = async (uri: string) => {
+    const page = view("accepted", ["accepted"]);
+    show({ ...page, event: { ...page.event, virtualLocations: { v: { uri } } } });
+    const link = await screen.findByRole("link", { name: "Videobesprechung beitreten" });
+    const click = createEvent.click(link);
+    fireEvent(link, click);
+    return { link, opened: !click.defaultPrevented };
+  };
+
+  it("zeigt das Ziel des Videolinks und öffnet einen gewöhnlichen sofort", async () => {
+    const { link, opened } = await withVideo("https://video.example/raum");
+    expect(opened).toBe(true);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.pointerOver(link);
+    expect(screen.getByText("video.example")).toBeTruthy();
+  });
+
+  it("fragt vor einem auffälligen Videolink nach, ohne Anmeldung", async () => {
+    const { link, opened } = await withVideo("https://a.example@b.example/raum");
+    expect(opened).toBe(false);
+    expect(link.getAttribute("aria-description")).toBe("Der Link führt zu b.example");
+    expect((await screen.findByRole("dialog", { name: "Link öffnen?" })).textContent).toContain(
+      "b.example",
     );
   });
 });
