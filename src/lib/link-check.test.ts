@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inspectLink } from "./link-check";
+import { inspectLink, uncheckedLink } from "./link-check";
 
 const warning = (href: string, text = "Rechnung ansehen") => inspectLink(href, text)?.warning;
 
@@ -238,5 +238,26 @@ describe("inspectLink", () => {
       after: "/",
       warning: { kind: "script" },
     });
+  });
+});
+
+describe("uncheckedLink", () => {
+  it("zeigt das Ziel mit dem Host, wie der Browser ihn liest, und gilt als auffällig", () => {
+    expect(uncheckedLink("https://kunde:geheim@xn--mller-kva.de:8443/a?b=1#c")).toEqual({
+      before: "https://kunde:•••@",
+      host: "xn--mller-kva.de",
+      after: ":8443/a?b=1#c",
+      warning: { kind: "unchecked" },
+    });
+  });
+
+  it("zeigt die ganze Adresse, wenn sie keine Webseite nennt", () => {
+    for (const href of ["mailto:anna@weber-haustechnik.test", "kein Ziel"])
+      expect(uncheckedLink(href)).toEqual({
+        before: "",
+        host: href,
+        after: "",
+        warning: { kind: "unchecked" },
+      });
   });
 });
