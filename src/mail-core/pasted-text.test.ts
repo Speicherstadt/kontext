@@ -154,9 +154,27 @@ describe("pastedTextHtml", () => {
     expect(pastedTextHtml("[a](https://x.test/A_(b)_(c))\n[b](https://x.test/foo(and(bar)))")).toBe(
       '<p><a href="https://x.test/A_(b)_(c)">a</a><br><a href="https://x.test/foo(and(bar))">b</a></p>',
     );
+    // Ebenda: "at least three levels of nesting should be supported".
+    expect(pastedTextHtml("[a](https://x.test/a(b(c(d))e))")).toBe(
+      '<p><a href="https://x.test/a(b(c(d))e)">a</a></p>',
+    );
     expect(pastedTextHtml("[a](https://x.test/foo(and(bar))\nmehr")).toBe(
       "<p>[a](https://x.test/foo(and(bar))<br>mehr</p>",
     );
+  });
+
+  it("links a target with up to 50 pairs of parentheses, and the rest of the line in any case", () => {
+    const line = (pairs: number) => `[a](https://x.test/${"()".repeat(pairs)}) [b](https://y.test)`;
+    const b = '<a href="https://y.test">b</a></p>';
+    expect(pastedTextHtml(line(50))).toBe(
+      `<p><a href="https://x.test/${"()".repeat(50)}">a</a> ${b}`,
+    );
+    // Verglichen wird das Ende: Eine Abweichung in 8 Mio. Zeichen kann niemand lesen.
+    for (const pairs of [4_000_000, 51]) {
+      const html = pastedTextHtml(line(pairs));
+      expect(html.slice(0, 22)).toBe("<p>[a](https://x.test/");
+      expect(html.slice(-b.length - 4)).toBe(`()) ${b}`);
+    }
   });
 
   // Geprüft wird ein Verhältnis, nicht die Dauer: Eine Zeile dieser Art kostet etwa so viel
