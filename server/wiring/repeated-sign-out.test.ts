@@ -14,6 +14,7 @@ vi.mock("../db", async () => ({
 const { schema } = await import("../db");
 const { endSessionsOf, mountSignIn } = await import("./sign-in");
 
+const ORIGIN = "http://kontext.test";
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 /** Wann Schreibzeug gefragt wird, solange es nicht mitmacht: sofort, dann nach 5 s, 30 s, 2, 10 und 30 min. */
@@ -61,7 +62,7 @@ const setup = () => {
   });
   const documents = createSchreibzeug({
     url: "http://schreibzeug.test",
-    issuer: "http://kontext.test/api/auth",
+    issuer: `${ORIGIN}/api/auth`,
     sign: async (payload) => JSON.stringify(payload),
   });
   const db = {
@@ -76,6 +77,7 @@ const setup = () => {
   const auth = {
     api: { getSession: async () => ({ session: { id: "s1" }, user: anna }) },
     handler: async () => Response.json({ success: true }),
+    options: { baseURL: ORIGIN },
   } as unknown as SignIn["auth"];
   const app = new Hono();
   mountSignIn(app, { db, grants, auth, documents } as SignIn);
@@ -85,7 +87,8 @@ const setup = () => {
     documents,
     times: () => asked.map(({ at }) => at),
     endSessions: () => endSessionsOf(db, grants, documents)(anna.email),
-    signOut: () => app.request("/api/auth/sign-out", { method: "POST" }),
+    signOut: () =>
+      app.request("/api/auth/sign-out", { method: "POST", headers: { origin: ORIGIN } }),
   };
 };
 
