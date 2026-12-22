@@ -1925,8 +1925,9 @@ Its path ends in the file's name, and the server answers `Content-Disposition: i
 (`showInTab` in `server/headers.ts`), so a file saved from the tab keeps its name. The name always
 gets the extension of what the tab shows (`attachmentViewUrl`): a `Rechnung.pdf.exe` shown as a PDF
 must not be saved as a program past the question before risky downloads. A `blob:` address would
-give it its UUID. Only the demo, which has no server, opens the blob the preview has already loaded.
-Everything else is only downloaded: as a page, SVG and HTML would run with the app's permissions. What opens is decided by the type the file really has, never by its name (an
+name the saved file after its UUID. Only the demo, which has no server, opens the blob the preview
+has already loaded. Everything else is only downloaded: as a page, SVG and HTML would run with the
+app's permissions. What opens is decided by the type the file really has, never by its name (an
 “Rechnung.pdf” can be HTML). Every blob from a mail gets its type from Kontext
 (`src/lib/safe-blob.ts`): download links (PGP, “Send confidentially”, confidential chat files) are
 `application/octet-stream`, embedded images (`cid:`) only raster images as `blob:` (also without an
