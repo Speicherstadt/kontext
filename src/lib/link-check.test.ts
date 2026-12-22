@@ -135,6 +135,45 @@ describe("inspectLink", () => {
       expect(warning("https://evil.example/", "\u202eelpmaxe.knabniehr")?.kind).toBe("mismatch");
     });
 
+    it("liest den Text ohne Zeichen, von denen nichts zu sehen ist", () => {
+      // Default_Ignorable_Code_Point (DerivedCoreProperties.txt) reicht über `Cf` hinaus; leer sind
+      // außerdem U+2800 BRAILLE PATTERN BLANK, U+1D159 und U+007F.
+      for (const code of [
+        ...[0xfe0f, 0x34f, 0x17b4, 0x180b, 0x3164, 0x115f, 0xffa0, 0xe0100],
+        ...[0x2800, 0x1d159, 0x7f],
+      ])
+        for (const text of [
+          `a.example${String.fromCodePoint(code)}`,
+          `a${String.fromCodePoint(code)}.example`,
+        ])
+          expect(warning("https://b.example/", text), code.toString(16)).toEqual({
+            kind: "mismatch",
+            shown: "a.example",
+          });
+    });
+
+    it("lässt gewöhnliche Linktexte mit solchen Zeichen gelten", () => {
+      for (const text of [
+        // Emoji mit U+FE0F und U+200D, Tasten mit U+20E3.
+        ...["❤️ Danke", "👩‍💻 Support", "1️⃣ Anmelden", "▶️ Video", "⚠️", "☎️ 030/123456"],
+        // Füllung des Vorschautexts in Newslettern: U+034F, U+200C, U+00AD, U+2007, U+FEFF.
+        ...[
+          "Im Browser ansehen\u034f\u200c\u00ad\u2007\ufeff ",
+          "\u034f\u200c \u034f\u200c",
+          "\u00ad",
+        ],
+        ...["Haus\u00adtechnik", "Rechnung.pdf\ufe0f", "Version 1.2\u034f", "\u2800", "\ufffc"],
+        // Arabisch, Hebräisch, Persisch: Marken, Einbettungen, Isolate, ZWNJ.
+        ...["اضغط هنا\u200f", "\u2067לחץ כאן\u2069", "می\u200cخواهم", "\u202bمرحبا\u202c"],
+        ...["\u2068אבי\u2069 שיתף קובץ", "Microsoft\u200f.", "\u200f12\u200f/3\u200f/2024"],
+        ...["\u202d030 123456\u202c", "חשבונית\u200f.pdf", "Invoice\u200f.pdf"],
+        // Die eigene Adresse, wie sie in solchen Mails steht.
+        ...["\u200ewww.portal.example\u200e", "\u2066portal.example\u2069"],
+        ...["\u202aportal.example\u202c", "\u200fhttps://portal.example/a\u200f"],
+      ])
+        expect(warning("https://portal.example/a", text), JSON.stringify(text)).toBeNull();
+    });
+
     it("reads a dot or colon that only looks like one as such", () => {
       // NFKC (UAX #15) makes U+2024 ONE DOT LEADER, U+FF0E and U+FF1A plain "." and ":"; U+3002
       // and U+FF61 are label separators in UTS #46 (2.3). The text reads "paypal.com" all the same.

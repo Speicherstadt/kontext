@@ -389,6 +389,81 @@ describe("markLinks: der Text eines Links", () => {
   });
 });
 
+describe("markLinks: die Reihenfolge im Text eines Links", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  /** Der erste Link einer Mail, nachdem sie geprüft ist. */
+  const settled = (html: string): HTMLElement => {
+    document.body.innerHTML = html;
+    markLinks(document, linkWarningStyle(false));
+    return document.querySelector("a") as HTMLElement;
+  };
+  const link = (text: string, href = "https://b.example/") => `<a href="${href}">${text}</a>`;
+
+  it("zeigt einen Linktext in der Reihenfolge, in der er geprüft wird", () => {
+    // Ein RLO kehrt um, was folgt; mit einem RLM wechseln Teile in einem Absatz von rechts nach links die Plätze.
+    expect(settled(link("\u202eelpmaxe.a/x")).textContent).toBe("elpmaxe.a/x");
+    expect(settled(link("\u2067b.example/\u200fa.example\u2069")).textContent).toBe(
+      "b.example/a.example",
+    );
+    // Punkt und Leerraum zählen wie in der Prüfung: „。“ ist einer, unsichtbare Zeichen am Ende nicht.
+    expect(settled(link("\u2067b。example/\u200fa。example\u2069")).textContent).toBe(
+      "b。example/a。example",
+    );
+    expect(settled(link("\u2067b.example/\u200fa.example \u200b\u2069")).textContent).toBe(
+      "b.example/a.example \u200b",
+    );
+    expect(settled(link("<b>\u202e</b><i>elpmaxe.a/x</i>")).textContent).toBe("elpmaxe.a/x");
+    expect(settled(link("\u202dאב.example\u202c")).textContent).toBe("אב.example\u202c");
+  });
+
+  it("ordnet einen Linktext auch mit <bdo> oder unicode-bidi nicht um", () => {
+    for (const inner of [
+      `<bdo dir="rtl">elpmaxe.a/x</bdo>`,
+      `<span style="unicode-bidi: bidi-override; direction: rtl">elpmaxe.a/x</span>`,
+    ])
+      expect(getComputedStyle(settled(link(inner)).firstElementChild!).unicodeBidi).toBe("normal");
+    // In einem Absatz von rechts nach links stünde der zweite Teil sonst vor dem ersten.
+    const part = settled(`<p dir="rtl">${link(`b.example/<span dir="ltr">a.example</span>`)}</p>`);
+    expect(getComputedStyle(part.firstElementChild!).unicodeBidi).toBe("normal");
+  });
+
+  it("stellt einen Link für sich, wenn der Text davor umordnet", () => {
+    for (const html of [
+      `<p>\u202e ${link("https://b.example/")}</p>`,
+      `<p><span>\u202e</span><b>${link("https://b.example/")}</b></p>`,
+      `<p><bdo dir="rtl">${link("https://b.example/")}</bdo></p>`,
+      `<p style="unicode-bidi: bidi-override; direction: rtl">${link("https://b.example/")}</p>`,
+    ]) {
+      const { unicodeBidi, display } = settled(html).style;
+      expect([unicodeBidi, display], html).toEqual(["isolate", "inline-block"]);
+    }
+  });
+
+  it("lässt die Links jeder anderen Mail, wie sie sind", () => {
+    for (const html of [
+      `<p>شكرا ${link("https://portal.example/\u200e", "https://portal.example/")} مرحبا</p>`,
+      `<p dir="rtl">\u2067שלום ${link("\u2068אבי\u2069 שיתף קובץ")}\u2069</p>`,
+      `<p dir="rtl">${link("\u202awww.b.example\u202c")}</p>`,
+      `<p dir="rtl">${link("Microsoft\u200f Office")} ${link("חשבונית\u200f.pdf")}</p>`,
+      `<p>\u202d030 123456\u202c ${link("Kontakt")}</p>`,
+      `<p>\u202e</p><p>${link("Kontakt")}</p>`,
+      `<p>${link("\u202d030 123456\u202c")}</p>`,
+      `<p>\u202e${link("\u202eed.amrif@ofni", "mailto:info@firma.example")}</p>`,
+      `<p dir="rtl">${link(`<span dir="ltr">https://b.example/</span>`)}</p>`,
+      `<p dir="rtl">${link(`קובץ <span dir="ltr">Plan.pdf</span>`)}</p>`,
+      `<p>${link(`<img alt=""><div>Zur Rechnung\u034f</div>`)}</p>`,
+    ]) {
+      settled(html);
+      const [shown, given] = [document.body.innerHTML, document.createElement("body")];
+      given.innerHTML = html;
+      expect(shown).toBe(given.innerHTML);
+    }
+  });
+});
+
 describe("watchLinks", () => {
   it("fragt vor einem Link nach, der sich nicht einschätzen lässt, und zeigt sein Ziel", () => {
     const page = mailWith(UNREADABLE);
