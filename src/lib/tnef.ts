@@ -29,12 +29,15 @@ const PR_ATTACH_MIME_TAG = 0x370e;
 const PR_ATTACH_METHOD = 0x3705;
 /** PidTagAttachDataBinary: some writers put the bytes here rather than in attAttachData. */
 const PR_ATTACH_DATA_BIN = 0x3701;
+/** PidTagDisplayName: bei einem Outlook-Element sein Betreff. */
+const PR_DISPLAY_NAME = 0x3001;
 /**
  * Die Eigenschaften mit einem Namen der Datei: PidTagDisplayName, PidTagAttachFilename,
  * PidTagAttachLongFilename und PidTagAttachTransportName. Entpacker nutzen auch die anderen als den
  * langen, ytnef 2.1.2 etwa den Anzeigenamen vor attAttachTitle.
  */
-const NAME_IDS = new Set([0x3001, 0x3704, PR_ATTACH_LONG_FILENAME, 0x370c]);
+const NAME_IDS = new Set([PR_DISPLAY_NAME, 0x3704, PR_ATTACH_LONG_FILENAME, 0x370c]);
+const ITEM_NAME_IDS = new Set([...NAME_IDS].filter((id) => id !== PR_DISPLAY_NAME));
 const PT_BINARY = 0x0102;
 const PT_OBJECT = 0x000d;
 const ATTACH_EMBEDDED_MSG = 5;
@@ -291,6 +294,21 @@ const streamsIn = (data: Uint8Array, type: number): Uint8Array[] => {
   return bytes.length >= 4 && u32(sourceOf(bytes), 0) === SIGNATURE ? [bytes] : [];
 };
 
+/** Ob die Eigenschaften eines Anhangs den Strom eines Outlook-Elements halten. */
+const holdsItem = (data: Uint8Array): boolean => {
+  for (const { id, type, value } of propertiesOf(data)) {
+    if (id !== PR_ATTACH_DATA_BIN || type !== PT_OBJECT || !(value instanceof Uint8Array)) continue;
+    if (streamsIn(value, type).length > 0) return true;
+  }
+  return false;
+};
+
+/**
+ * Die Eigenschaften, die einen Namen der Datei tragen. Der Anzeigename eines Outlook-Elements ist
+ * sein Betreff („Angebot example.com“), kein Dateiname.
+ */
+const nameIdsOf = (data: Uint8Array): Set<number> => (holdsItem(data) ? ITEM_NAME_IDS : NAME_IDS);
+
 /** Legt die Namen eines Stroms zu `names` und die Ströme darin zu `streams`. */
 const collectNames = (bytes: Uint8Array, names: string[], streams: Uint8Array[]) => {
   const source = openStream(bytes);
@@ -301,10 +319,13 @@ const collectNames = (bytes: Uint8Array, names: string[], streams: Uint8Array[])
     const ansi = ansiAfter(attribute, data, scan.ansi);
     if (attribute === ATT_ATTACH_TITLE) names.push(text(data, PT_STRING8, ansi));
     if (attribute === ATT_ATTACH_DATA) streams.push(...streamsIn(data, PT_BINARY));
-    for (const { id, type, value } of attribute === ATT_ATTACHMENT ? propertiesOf(data) : []) {
-      if (!(value instanceof Uint8Array)) continue;
-      if (NAME_IDS.has(id)) names.push(text(value, type, ansi));
-      if (id === PR_ATTACH_DATA_BIN) streams.push(...streamsIn(value, type));
+    if (attribute === ATT_ATTACHMENT) {
+      const nameIds = nameIdsOf(data);
+      for (const { id, type, value } of propertiesOf(data)) {
+        if (!(value instanceof Uint8Array)) continue;
+        if (nameIds.has(id)) names.push(text(value, type, ansi));
+        if (id === PR_ATTACH_DATA_BIN) streams.push(...streamsIn(value, type));
+      }
     }
     scan = { at: next, ansi };
   }
