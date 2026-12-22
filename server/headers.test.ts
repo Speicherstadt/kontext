@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { appPolicy, hardenDownload, isDownload, withAppHeaders } from "./headers";
+import { appPolicy, hardenDownload, isDownload, showInTab, withAppHeaders } from "./headers";
 
 describe("downloads through the pass-through", () => {
   it("send HTML and scripts as bytes that never run", () => {
@@ -27,6 +27,41 @@ describe("downloads through the pass-through", () => {
   it("are told apart by their path", () => {
     expect(isDownload("/jmap/download/a/b/x.js")).toBe(true);
     expect(isDownload("/jmap")).toBe(false);
+  });
+});
+
+describe("an attachment opened in a tab", () => {
+  const VIEW = "https://kontext.test/jmap/download/a/b/Angebot%20f%C3%BCr%20M%C3%BCller.pdf?view=1";
+  const opened = (type: string, url = VIEW) => {
+    // As Stalwart sends it (crates/http-proto/src/response.rs, DownloadResponse).
+    const headers = new Headers({
+      "content-type": type,
+      "content-disposition": 'attachment; filename="x"',
+    });
+    hardenDownload(headers);
+    showInTab(headers, new URL(url));
+    return headers;
+  };
+
+  it("is shown under its own name", () => {
+    for (const type of ["application/pdf", "image/png"]) {
+      expect(opened(type).get("content-disposition")).toBe(
+        "inline; filename*=UTF-8''Angebot%20f%C3%BCr%20M%C3%BCller.pdf",
+      );
+    }
+  });
+
+  it("stays a download when it could run (SVG, HTML)", () => {
+    for (const type of ["image/svg+xml", "text/html"]) {
+      const headers = opened(type);
+      expect(headers.get("content-disposition")).toMatch(/^attachment/);
+      expect(headers.get("content-security-policy")).toBe("sandbox");
+    }
+  });
+
+  it("stays a download when the address does not ask for the view", () => {
+    const headers = opened("application/pdf", VIEW.replace("?view=1", ""));
+    expect(headers.get("content-disposition")).toMatch(/^attachment/);
   });
 });
 
