@@ -5,7 +5,7 @@
  */
 import { CONFUSABLES } from "./confusables";
 import { asciiDomain, normalDomain } from "./external-hint";
-import { MAX_PUNYCODE } from "./idn";
+import { decodeALabel, decodePunycode, isTooLong } from "./idn";
 import { PSL_EXCEPTIONS, PSL_ICANN, PSL_PRIVATE, PSL_WILDCARDS } from "./public-suffix";
 
 const pslSet = (chunks: readonly string[]): Set<string> =>
@@ -46,74 +46,26 @@ const glyphs = (text: string): string[] =>
  */
 export const skeleton = (text: string): string => glyphs(text).join("").normalize("NFD");
 
-// Punycode (RFC 3492 §5, §6.2): die Parameter für IDNA und der Decoder eines Labels.
-const BASE = 36;
-const T_MIN = 1;
-const T_MAX = 26;
-
-const adapt = (delta: number, points: number, first: boolean): number => {
-  // let: delta aus RFC 3492 §6.1; die Schleife unten teilt es, bis es unter der Schwelle liegt.
-  let rest = Math.floor(delta / (first ? 700 : 2));
-  rest += Math.floor(rest / points);
-  // let: k aus RFC 3492 §6.1, zählt die Schritte der Schleife; sie steht hier wie im Pseudocode.
-  let k = 0;
-  for (; rest > ((BASE - T_MIN) * T_MAX) / 2; k += BASE) rest = Math.floor(rest / (BASE - T_MIN));
-  return k + Math.floor(((BASE - T_MIN + 1) * rest) / (rest + 38));
-};
-
-/** 0–25 für a–z, 26–35 für 0–9; BASE für alles andere. */
-const digitOf = (char: string): number =>
-  /[a-z]/.test(char)
-    ? char.charCodeAt(0) - 97
-    : /[0-9]/.test(char)
-      ? char.charCodeAt(0) - 22
-      : BASE;
-
-/**
- * Der Teil eines Labels nach „xn--“ in Unicode; undefined, wenn er kein Punycode oder länger ist,
- * als ein Label sein darf (`MAX_PUNYCODE`).
- */
-const decodeLabel = (encoded: string): string | undefined => {
-  if (encoded.length > MAX_PUNYCODE) return undefined;
-  const delimiter = Math.max(0, encoded.lastIndexOf("-"));
-  const output = [...encoded.slice(0, delimiter)].map((char) => char.charCodeAt(0));
-  // let: Codepunkt, bias und Stelle in der Ausgabe (n, bias, i in RFC 3492 §6.2), die jede
-  // gelesene Zahl fortschreibt.
-  let [code, bias, i] = [128, 72, 0];
-  // let: Cursor über die Ziffern; die zwei Schleifen folgen dem Pseudocode aus §6.2 und lesen
-  // klarer als ein Fold über diesen Stand.
-  for (let at = delimiter > 0 ? delimiter + 1 : 0; at < encoded.length; ) {
-    const before = i;
-    // let: Gewicht der nächsten Ziffer und k aus §6.2, beide wachsen je Ziffer; die Schleife endet
-    // an der Ziffer unter der Schwelle.
-    for (let weight = 1, k = BASE; ; k += BASE) {
-      const digit = digitOf(encoded[at++] ?? "");
-      if (digit === BASE) return undefined;
-      i += digit * weight;
-      // RFC 3492 §6.2 und §6.4: bei Überlauf scheitern; genau zählt eine Zahl bis MAX_SAFE_INTEGER.
-      if (i > Number.MAX_SAFE_INTEGER) return undefined;
-      const threshold = k <= bias ? T_MIN : k >= bias + T_MAX ? T_MAX : k - bias;
-      if (digit < threshold) break;
-      weight *= BASE - threshold;
-    }
-    bias = adapt(i - before, output.length + 1, before === 0);
-    code += Math.floor(i / (output.length + 1));
-    i %= output.length + 1;
-    if (code > 0x10ffff) return undefined;
-    output.splice(i++, 0, code);
-  }
-  return output.length
-    ? output.map((codePoint) => String.fromCodePoint(codePoint)).join("")
-    : undefined;
-};
-
-/** Eine Domain in Unicode (RFC 5890), klein geschrieben: „xn--mller-kva.de“ ist „müller.de“. */
-export const unicodeDomain = (domain: string): string =>
-  normalDomain(domain)
+/** Eine Domain, klein geschrieben, jedes Label mit „xn--“ durch `decode`; bei null bleibt es stehen. */
+const decoded = (domain: string, decode: (label: string) => string | null): string => {
+  const name = normalDomain(domain);
+  if (isTooLong(name)) return name;
+  return name
     .split(".")
-    .map((label) => (label.startsWith("xn--") ? (decodeLabel(label.slice(4)) ?? label) : label))
+    .map((label) => (label.startsWith("xn--") && decode(label)) || label)
     .join(".")
     .normalize("NFC");
+};
+
+/**
+ * Eine Domain in Unicode (RFC 5890), klein geschrieben: „xn--mller-kva.de“ ist „müller.de“. Was kein
+ * A-Label ist, bleibt stehen, ebenso eine Domain, die länger ist, als sie sein darf.
+ */
+export const unicodeDomain = (domain: string): string => decoded(domain, decodeALabel);
+
+/** Wie eine Domain sich liest, auch wo ein Label mit „xn--“ kein A-Label ist; nur zum Vergleichen. */
+const readDomain = (domain: string): string =>
+  decoded(domain, (label) => decodePunycode(label.slice(4)));
 
 /**
  * Länge der öffentlichen Endung nach dem Algorithmus der Public Suffix List (ICANN- und privater
@@ -260,7 +212,8 @@ export const withinAny = (domain: string, list: readonly string[]): boolean => {
 /**
  * Die geschützte Domain (eigene oder Partner, in Unicode), der eine fremde ähnelt, sonst undefined.
  * Eine geschützte Domain selbst, eine darunter und eine mit demselben registrierten Namen ähneln
- * nicht, ebenso wenig eine vertrauenswürdige (`trusted`, #448) und eine darunter.
+ * nicht, ebenso wenig eine vertrauenswürdige (`trusted`, #448) und eine darunter. Verglichen wird auch,
+ * wie sie sich liest (`readDomain`).
  */
 export const lookalikeOf = (
   domain: string,
@@ -272,5 +225,6 @@ export const lookalikeOf = (
   const sameOwner = (other: string) =>
     withinAny(foreign, [other]) || sameRegistered(foreign, other);
   if (!registered(foreign) || own.some(sameOwner) || withinAny(foreign, trusted)) return undefined;
-  return own.find((other) => resembles(foreign, other));
+  const read = readDomain(domain);
+  return own.find((other) => resembles(foreign, other) || resembles(read, other));
 };

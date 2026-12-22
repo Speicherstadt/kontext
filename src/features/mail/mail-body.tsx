@@ -7,7 +7,8 @@
  */
 import { Ellipsis } from "lucide-react";
 import { useMemo, useState } from "react";
-import { LinkDialog, useLinkGuard } from "@/components/link-guard";
+import { LinkDialog } from "@/components/link-dialog";
+import { useLinkGuard } from "@/components/link-guard";
 import { LinkMenu } from "@/components/link-menu";
 import { LinkStatus } from "@/components/link-status";
 import { useTheme } from "@/components/theme/use-theme";

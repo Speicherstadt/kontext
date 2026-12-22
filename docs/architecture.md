@@ -376,7 +376,8 @@ A domain that is one of them, lies below one or has the same registered name wit
 a mail whose verified sender lies under it (`trustedFor` in `src/lib/sender-check.ts`), so that nobody else can use it:
 a `Reply-To` under a trusted domain still warns when the sender is under another. Otherwise it is
 one when, compared as skeletons of UTS #39 §4
-(characters that look alike count as the same, IDN labels decoded first, RFC 3492):
+(characters that look alike count as the same, IDN labels decoded first, RFC 3492; an invalid `xn--` label is
+compared both as it stands and as it reads):
 
 - the registered name with its ending is the same as a protected one's, or the whole domain contains that as labels
   (`firma.de.example.com`);
@@ -2616,7 +2617,8 @@ so does Google HTML with neither a wrapper nor a link, which then shows its tags
   a link written as `Text<https://…>` or `Text <https://…>` (a Teams invitation that came by mail, or
   notes Kontext saved as text) shows as a link with that text and without the long address. Such notes
   are shown in the frame as well, so the link guard asks before a link whose text names another domain
-  than it leads to (`labelledLinksHtml`).
+  than it leads to (`labelledLinksHtml`). Other notes as text are drawn in the page itself, their links
+  watched by the same guard (`useLinkGuard`).
   Long notes (a Teams invitation with its dial-in numbers) are folded after about seven lines, with
   “Show more” / “Show less” (`aria-expanded`), so the buttons below them stay in reach on a phone
   (`src/features/calendar/collapsed-notes.tsx`); focus moving into them unfolds them.

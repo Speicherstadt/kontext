@@ -5,23 +5,21 @@
  * the app and are set again on every load of the frame. A click, Enter on a focused link, a tap
  * and Ctrl-, Shift- or middle-click all arrive as `click` or `auxclick`, which stops the link. A
  * right-click or the context-menu key opens Kontext's own menu for the link (link-menu.tsx); a
- * finger's long press on a suspicious link opens none.
+ * finger's long press on a suspicious link opens none. Links the app itself draws from a text (an
+ * event's notes) are watched the same way, in the page instead of a frame.
  */
 import { type RefObject, useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
 import { isFingerPress, isMenuRequest, menuPlace } from "@/components/ui/context-menu";
-import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { linkWarningStyle } from "@/lib/html";
-import {
-  inspectLink,
-  LINK_WARNING,
-  type LinkTarget,
-  type LinkWarning,
-  uncheckedLink,
-} from "@/lib/link-check";
+import { inspectLink, LINK_WARNING, type LinkTarget, uncheckedLink } from "@/lib/link-check";
 import { m } from "@/paraglide/messages";
 import type { LinkMenuState } from "./link-menu";
 import type { Hovered } from "./link-status";
+
+/** Worin Links beobachtet werden: das Dokument eines Frames oder ein Element der Seite. */
+export type LinkRoot = Node & ParentNode & GlobalEventHandlers;
+
+const documentOf = (root: LinkRoot): Document => root.ownerDocument ?? (root as Document);
 
 /** Links in HTML and in SVG, whose `<a>` may carry its target in `xlink:href` (SVG 1.1). */
 const LINKS = "a[*|href], area[href]";
@@ -50,11 +48,12 @@ const breaksLine = (display: string) => !display.startsWith("inline") && display
  * The text one sees, in HTML and in SVG (which has no `innerText`): without what the mail hid
  * with `display: none`, `visibility: hidden`, `opacity: 0` or `font-size: 0`, a text that would
  * otherwise carry the shown host on to the real one. A link not laid out yet (in a closed
- * `<details>`) counts with all its text, which `innerText` would give as empty.
+ * `<details>`) counts with all its text, which `innerText` would give as empty; so does every link
+ * in a browser without `checkVisibility` (Safari before 17.4).
  */
 const textOf = (link: Element): string => {
   const view = link.ownerDocument.defaultView;
-  if (!view || !link.checkVisibility()) return link.textContent ?? "";
+  if (!view || !link.checkVisibility?.()) return link.textContent ?? "";
   const shows = (element: Element | null) =>
     element?.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
     Number.parseFloat(view.getComputedStyle(element).fontSize) > 0;
@@ -122,14 +121,16 @@ export const openLink = (href: string) => window.open(href, "_blank", "noopener,
  * the menu lies in.
  */
 export const watchMenu = (
-  document: Document,
-  frame: HTMLIFrameElement,
+  root: LinkRoot,
+  /** Der Frame, in dem die Links liegen; null für Links der Seite selbst. */
+  frame: HTMLIFrameElement | null,
   setMenu: (menu: LinkMenuState | null) => void,
+  signal?: AbortSignal,
 ) => {
   // let: lebt über die Ereignisse des Dokuments hinweg; Safari auf einem iPad meldet das Menü
   // eines langen Drucks wie ohne Finger, der Druck davor sagt es.
   let fingerPressed = false;
-  document.addEventListener("contextmenu", (event) => {
+  const onMenu = (event: MouseEvent) => {
     const link = linkOf(event);
     const target = link && targetOf(link);
     if (!link || !target) return;
@@ -141,18 +142,20 @@ export const watchMenu = (
     }
     if (!isMenuRequest(event, fingerPressed)) return;
     event.preventDefault();
-    const { left, top } = frame.getBoundingClientRect();
+    const { left, top } = frame?.getBoundingClientRect() ?? { left: 0, top: 0 };
     setMenu({
       place: menuPlace(event, link, { x: left, y: top }),
       link: link as HTMLElement | SVGElement,
       href: hrefOf(link),
       target,
     });
-  });
-  document.addEventListener("pointerdown", (event) => {
+  };
+  const onPress = (event: PointerEvent) => {
     fingerPressed = event.pointerType === "touch";
     setMenu(null);
-  });
+  };
+  root.addEventListener("contextmenu", onMenu, { signal });
+  root.addEventListener("pointerdown", onPress, { signal });
 };
 
 /** Markiert den Link, wenn er auffällig ist; ob das gelang, bleibt bei diesem einen Link. */
@@ -165,41 +168,42 @@ const markIfSuspicious = (link: Element, style: Style) => {
   }
 };
 
-/** Marks the suspicious links of the frame's document, once it has read them all. */
-export const markLinks = (document: Document, style: Style) => {
+/** Marks the suspicious links in `root`, once its document has read them all. */
+export const markLinks = (root: LinkRoot, style: Style) => {
   const mark = () => {
-    for (const link of document.querySelectorAll(LINKS)) markIfSuspicious(link, style);
+    for (const link of root.querySelectorAll(LINKS)) markIfSuspicious(link, style);
   };
+  const document = documentOf(root);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mark);
   else mark();
 };
 
-/** Watches the links of the frame's document: what to show in the status line, what to ask. */
+/** Watches the links in `root`: what to show in the status line, what to ask. */
 export const watchLinks = (
-  document: Document,
+  root: LinkRoot,
   show: (link: Element | null, target: LinkTarget | null) => void,
   ask: (pending: Pending) => void,
+  signal?: AbortSignal,
 ) => {
   // Leaving a link under the pointer brings back the one with the keyboard's focus: scrolling
   // moves the page under a resting pointer, which then passes over the mail's text.
   const focused = () => {
-    const active = document.activeElement;
-    return active?.matches(LINKS) && active.matches(":focus-visible") ? active : null;
+    const active = documentOf(root).activeElement;
+    if (!active || !root.contains(active)) return null;
+    return active.matches(LINKS) && active.matches(":focus-visible") ? active : null;
   };
   const showLink = (link: Element | null) => show(link, link && targetOf(link));
-  // A finger has no hover; a tap on a link would leave the line standing.
-  document.addEventListener("pointerover", (event) => {
-    if (event.pointerType === "touch") return;
-    showLink(linkOf(event) ?? focused());
-  });
-  document.addEventListener("pointerout", (event) => {
-    if (!event.relatedTarget) showLink(focused());
-  });
-  document.addEventListener("focusin", (event) => {
+  const onOver = (event: PointerEvent) => {
+    // A finger has no hover; a tap on a link would leave the line standing.
+    if (event.pointerType !== "touch") showLink(linkOf(event) ?? focused());
+  };
+  const onOut = (event: PointerEvent) => {
+    if (!root.contains(event.relatedTarget as Node | null)) showLink(focused());
+  };
+  const onFocus = (event: FocusEvent) => {
     const link = linkOf(event);
     if (link?.matches(":focus-visible")) showLink(link);
-  });
-  document.addEventListener("focusout", () => show(null, null));
+  };
   const stop = (event: MouseEvent) => {
     // auxclick also comes for the right button, which opens the menu, not the link.
     if (event.type === "auxclick" && event.button !== 1) return;
@@ -209,21 +213,112 @@ export const watchLinks = (
     event.preventDefault();
     if (event.type !== "dragstart") ask({ href: hrefOf(link), target });
   };
-  document.addEventListener("click", stop);
-  document.addEventListener("auxclick", stop);
+  root.addEventListener("pointerover", onOver, { signal });
+  root.addEventListener("pointerout", onOut, { signal });
+  root.addEventListener("focusin", onFocus, { signal });
+  root.addEventListener("focusout", () => show(null, null), { signal });
+  root.addEventListener("click", stop, { signal });
+  root.addEventListener("auxclick", stop, { signal });
   // Dragged into the tab bar, a link would open without a click.
-  document.addEventListener("dragstart", stop);
+  root.addEventListener("dragstart", stop, { signal });
+};
+
+/** Wohin die Beobachtung meldet: Ziel für die Statuszeile, Rückfrage, Menü. */
+type Reports = {
+  setHovered: (hovered: Hovered | null) => void;
+  setPending: (pending: Pending) => void;
+  setMenu: (menu: LinkMenuState | null) => void;
+};
+
+/**
+ * Meldet den Link, für den die Statuszeile steht, und wo er liegt: Links in `box` selbst (`frame`
+ * null) stehen schon in den Koordinaten des Fensters, die in einem Frame in seinen.
+ */
+const trackHovered = (
+  box: Element,
+  frame: Element | null,
+  setHovered: Reports["setHovered"],
+  signal: AbortSignal,
+) => {
+  // let: lebt über die Ereignisse hinweg bis zum Aufräumen; der Link, für den die Zeile steht,
+  // neu gemessen, wenn die Leseansicht unter ihm scrollt.
+  let shown: { link: Element; target: LinkTarget } | null = null;
+  const show = (link: Element | null, target: LinkTarget | null) => {
+    shown = link && target ? { link, target } : null;
+    const { left, width } = box.getBoundingClientRect();
+    const origin = frame?.getBoundingClientRect() ?? { left: 0, top: 0 };
+    // Ein Stück je Zeile: Die Hülle eines umbrochenen Links reicht über fast die ganze Mail (#505).
+    const pieces = [...(link?.getClientRects() ?? [])].map((piece) => ({
+      left: origin.left + piece.left,
+      top: origin.top + piece.top,
+      right: origin.left + piece.right,
+      bottom: origin.top + piece.bottom,
+    }));
+    setHovered(link && target ? { target, left, width, pieces } : null);
+  };
+  // Mausrad oder Scrollbalken bewegen den Link ohne pointerover oder focusin (#479).
+  const measureAgain = () => {
+    if (shown) show(shown.link, shown.target);
+  };
+  // Capture: Es scrollt die Leseansicht, nicht das Fenster, und `scroll` steigt nicht auf.
+  window.addEventListener("scroll", measureAgain, { capture: true, passive: true, signal });
+  return show;
 };
 
 /** The frame's documents already watched; every new `srcDoc` brings a new one. */
 const watched = new WeakSet<Document>();
 
+const guardFrame = (
+  element: HTMLIFrameElement,
+  dark: boolean,
+  { setHovered, setPending, setMenu }: Reports,
+  signal: AbortSignal,
+) => {
+  const show = trackHovered(element, element, setHovered, signal);
+  const watch = () => {
+    const document = element.contentDocument;
+    if (document?.URL !== "about:srcdoc" || watched.has(document)) return;
+    show(null, null);
+    setMenu(null);
+    // Erst die Listener, dann gilt das Dokument als beobachtet, zuletzt die Markierung: Ein
+    // Link fragt schon nach, bevor er markiert ist.
+    watchLinks(document, show, setPending);
+    watchMenu(document, element, setMenu);
+    watched.add(document);
+    markLinks(document, linkWarningStyle(dark));
+  };
+  // Not on the frame's `load`: it waits for every image, and one that never arrives would
+  // leave the links unguarded. The new document is looked for in each frame until it is
+  // there; its listeners work while it still loads.
+  const before = element.contentDocument;
+  const stale = before && watched.has(before) ? before : null;
+  const look = () => {
+    if (signal.aborted) return;
+    watch();
+    const document = element.contentDocument;
+    if (!document || document === stale || !watched.has(document)) requestAnimationFrame(look);
+  };
+  look();
+};
+
+/** Links, die React in die Seite zeichnet; ein neuer Text braucht dort ein neues Element (`key`). */
+const guardElement = (
+  element: HTMLElement,
+  dark: boolean,
+  { setHovered, setPending, setMenu }: Reports,
+  signal: AbortSignal,
+) => {
+  watchLinks(element, trackHovered(element, null, setHovered, signal), setPending, signal);
+  watchMenu(element, null, setMenu, signal);
+  markLinks(element, linkWarningStyle(dark));
+};
+
 /**
- * The status line's target and the link waiting for an answer, for the frame `frame` showing
- * `source` (its `srcDoc`).
+ * The status line's target and the link waiting for an answer, for the frame or the element `ref`
+ * showing `source` (a frame's `srcDoc`, an element's text).
  */
 export const useLinkGuard = (
-  frame: RefObject<HTMLIFrameElement | null>,
+  ref: RefObject<HTMLIFrameElement | HTMLElement | null>,
   source: string,
   dark: boolean,
 ) => {
@@ -232,62 +327,14 @@ export const useLinkGuard = (
   const [menu, setMenu] = useState<LinkMenuState | null>(null);
 
   useEffect(() => {
-    const element = frame.current;
+    const element = ref.current;
     if (!element || !source) return;
-    // let: lebt über die Ereignisse hinweg bis zum Aufräumen; der Link, für den die Zeile steht,
-    // neu gemessen, wenn die Leseansicht unter ihm scrollt.
-    let shown: { link: Element; target: LinkTarget } | null = null;
-    const show = (link: Element | null, target: LinkTarget | null) => {
-      shown = link && target ? { link, target } : null;
-      const { left, top, width } = element.getBoundingClientRect();
-      // Ein Stück je Zeile: Die Hülle eines umbrochenen Links reicht über fast die ganze Mail (#505).
-      const pieces = [...(link?.getClientRects() ?? [])].map((piece) => ({
-        left: left + piece.left,
-        top: top + piece.top,
-        right: left + piece.right,
-        bottom: top + piece.bottom,
-      }));
-      setHovered(link && target ? { target, left, width, pieces } : null);
-    };
-    // Mausrad oder Scrollbalken bewegen den Link ohne pointerover oder focusin (#479).
-    const measureAgain = () => {
-      if (shown) show(shown.link, shown.target);
-    };
-    const watch = () => {
-      const document = element.contentDocument;
-      if (document?.URL !== "about:srcdoc" || watched.has(document)) return;
-      shown = null;
-      setHovered(null);
-      setMenu(null);
-      // Erst die Listener, dann gilt das Dokument als beobachtet, zuletzt die Markierung: Ein
-      // Link fragt schon nach, bevor er markiert ist.
-      watchLinks(document, show, setPending);
-      watchMenu(document, element, setMenu);
-      watched.add(document);
-      markLinks(document, linkWarningStyle(dark));
-    };
-    // Not on the frame's `load`: it waits for every image, and one that never arrives would
-    // leave the links unguarded. The new document is looked for in each frame until it is
-    // there; its listeners work while it still loads.
-    const before = element.contentDocument;
-    const stale = before && watched.has(before) ? before : null;
-    // let: die zuletzt angeforderte Suche im nächsten Bild; lebt über die Bilder hinweg, bis das
-    // Aufräumen sie abbricht.
-    let request = 0;
-    const look = () => {
-      watch();
-      const document = element.contentDocument;
-      if (!document || document === stale || !watched.has(document))
-        request = requestAnimationFrame(look);
-    };
-    look();
-    // Capture: Es scrollt die Leseansicht, nicht das Fenster, und `scroll` steigt nicht auf.
-    window.addEventListener("scroll", measureAgain, { capture: true, passive: true });
-    return () => {
-      cancelAnimationFrame(request);
-      window.removeEventListener("scroll", measureAgain, { capture: true });
-    };
-  }, [frame, source, dark]);
+    const reports = { setHovered, setPending, setMenu };
+    const controller = new AbortController();
+    if ("contentDocument" in element) guardFrame(element, dark, reports, controller.signal);
+    else guardElement(element, dark, reports, controller.signal);
+    return () => controller.abort();
+  }, [ref, source, dark]);
 
   return {
     hovered,
@@ -297,64 +344,4 @@ export const useLinkGuard = (
     menu,
     closeMenu: () => setMenu(null),
   };
-};
-
-const reason = (warning: LinkWarning): string => {
-  switch (warning.kind) {
-    case "mismatch":
-      return m.mail_link_mismatch({ shown: warning.shown });
-    case "credentials":
-      return m.mail_link_credentials();
-    case "ip":
-      return m.mail_link_ip();
-    case "script":
-      return m.mail_link_script();
-    case "unchecked":
-      return m.mail_link_unchecked();
-  }
-};
-
-/** "Link öffnen?" before a suspicious link: the reason, the real domain large; cancel is the default. */
-export const LinkDialog = ({
-  pending,
-  onClose,
-}: {
-  pending: Pending | null;
-  onClose: () => void;
-}) => {
-  const target = pending?.target;
-  return (
-    <Dialog
-      open={pending !== null}
-      onOpenChange={(open) => (open ? undefined : onClose())}
-      title={m.mail_link_open()}
-      description={target?.warning ? reason(target.warning) : undefined}
-    >
-      {target ? (
-        <div className="flex flex-col gap-1">
-          <span className="text-[13px] text-muted">{m.mail_link_leads_to()}</span>
-          <span className="text-[22px] font-semibold break-all text-danger">{target.host}</span>
-          <span className="font-mono text-[12px] break-all text-muted">
-            {target.before}
-            {target.host}
-            {target.after}
-          </span>
-        </div>
-      ) : null}
-      <DialogActions>
-        <Button
-          variant="ghost"
-          onClick={() => {
-            if (pending) openLink(pending.href);
-            onClose();
-          }}
-        >
-          {m.mail_link_open_anyway()}
-        </Button>
-        <Button variant="primary" autoFocus onClick={onClose}>
-          {m.mail_link_cancel()}
-        </Button>
-      </DialogActions>
-    </Dialog>
-  );
 };

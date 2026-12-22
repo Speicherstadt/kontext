@@ -14,7 +14,7 @@ export type LinkWarning =
   | { kind: "credentials" }
   /** An IP address instead of a domain. */
   | { kind: "ip" }
-  /** A host not safe to show in Unicode (idn.ts); its ASCII form is shown. */
+  /** A host not safe to show in Unicode (idn.ts) or longer than a host may be; its ASCII form is shown. */
   | { kind: "script" }
   /** Ein Link, der sich nicht einschätzen ließ (`uncheckedLink`). */
   | { kind: "unchecked" };
@@ -142,9 +142,11 @@ export const inspectLink = (href: string, text: string): LinkTarget | null => {
 
 /**
  * Das Ziel eines Links, der sich nicht einschätzen ließ: der Host, wie der Browser ihn liest (in
- * ASCII), sonst die ganze Adresse. Er gilt als auffällig, damit er nicht ungefragt öffnet.
+ * ASCII), sonst die ganze Adresse. Er gilt als auffällig, damit er nicht ungefragt öffnet. Null für
+ * `mailto:` und `tel:`, die auf keine Webseite führen, wie bei `inspectLink`.
  */
-export const uncheckedLink = (href: string): LinkTarget => {
+export const uncheckedLink = (href: string): LinkTarget | null => {
+  if (["mailto:", "tel:"].includes(parse(href)?.protocol ?? "")) return null;
   const url = parseWeb(href);
   return {
     ...(url ? split(url, url.hostname) : { before: "", host: href, after: "" }),

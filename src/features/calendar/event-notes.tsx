@@ -3,10 +3,11 @@
  * (Outlook, Teams, Google's in text) are shown like a mail, in a sandboxed frame without scripts,
  * fitted to their content (use-fitted-frame.ts); so are plain notes with links written as
  * `Text<URL>` (a Teams invitation that came by mail). Other plain notes are text whose web
- * addresses are links.
+ * addresses are links, guarded like those in the frame.
  */
-import { useMemo } from "react";
-import { LinkDialog, useLinkGuard } from "@/components/link-guard";
+import { useMemo, useRef } from "react";
+import { LinkDialog } from "@/components/link-dialog";
+import { useLinkGuard } from "@/components/link-guard";
 import { LinkMenu } from "@/components/link-menu";
 import { LinkStatus } from "@/components/link-status";
 import { useTheme } from "@/components/theme/use-theme";
@@ -21,6 +22,15 @@ import {
 } from "@/lib/event-description";
 import { linkParts } from "@/lib/html";
 import { m } from "@/paraglide/messages";
+
+/** Statuszeile, Rückfrage und Menü für die Links der Notizen. */
+const GuardParts = ({ links }: { links: ReturnType<typeof useLinkGuard> }) => (
+  <>
+    <LinkStatus hovered={links.hovered} />
+    <LinkDialog pending={links.pending} onClose={links.close} />
+    <LinkMenu state={links.menu} onAsk={links.ask} onClose={links.closeMenu} />
+  </>
+);
 
 /**
  * Links in the notes are guarded as in a mail (link-guard.tsx): the target shows in the status
@@ -43,33 +53,40 @@ const HtmlNotes = ({ html }: { html: string }) => {
         className="w-full border-0 bg-transparent"
         style={{ height }}
       />
-      <LinkStatus hovered={links.hovered} />
-      <LinkDialog pending={links.pending} onClose={links.close} />
-      <LinkMenu state={links.menu} onAsk={links.ask} onClose={links.closeMenu} />
+      <GuardParts links={links} />
     </>
   );
 };
 
-const TextNotes = ({ text, className }: { text: string; className?: string }) => (
-  <p className={cn("m-0 whitespace-pre-line break-words", className)}>
-    {linkParts(text).map((part, index) =>
-      part.link ? (
-        <a
-          // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one text never move
-          key={index}
-          href={part.text}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-accent underline"
-        >
-          {part.text}
-        </a>
-      ) : (
-        part.text
-      ),
-    )}
-  </p>
-);
+/** Notizen als Text; ihre Links bewacht dieselbe Prüfung, hier in der Seite statt in einem Frame. */
+const TextNotes = ({ text, className }: { text: string; className?: string }) => {
+  const dark = useTheme().theme === "dark";
+  const notes = useRef<HTMLParagraphElement>(null);
+  const links = useLinkGuard(notes, text, dark);
+  return (
+    <>
+      <p ref={notes} className={cn("m-0 whitespace-pre-line break-words", className)}>
+        {linkParts(text).map((part, index) =>
+          part.link ? (
+            <a
+              // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one text never move
+              key={index}
+              href={part.text}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-accent underline"
+            >
+              {part.text}
+            </a>
+          ) : (
+            part.text
+          ),
+        )}
+      </p>
+      <GuardParts links={links} />
+    </>
+  );
+};
 
 export const EventNotes = ({ event, className }: { event: Notes; className?: string }) => {
   if (!event.description) return null;
@@ -79,6 +96,7 @@ export const EventNotes = ({ event, className }: { event: Notes; className?: str
   return html ? (
     <HtmlNotes html={html} />
   ) : (
-    <TextNotes text={event.description} className={className} />
+    // Mit dem Text als Schlüssel: Die Markierung eines Links gilt nur für ihn.
+    <TextNotes key={event.description} text={event.description} className={className} />
   );
 };
