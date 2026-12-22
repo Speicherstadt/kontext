@@ -8,6 +8,7 @@
  */
 import { foldInTurn } from "../in-turn";
 import { createCallQueue } from "../phone/call-queue";
+import { within } from "../within";
 import { type DocumentShare, isRefusal, type Person, type Schreibzeug } from "./schreibzeug";
 
 export type MailboxRole = "edit" | "view";
@@ -72,16 +73,6 @@ export type FolderIds = {
 
 /** So lange wartet ein Abgleich auf Stalwart; danach ist der nächste an der Reihe. */
 const LOAD_TIMEOUT_MS = 30_000;
-
-const within = async <T>(work: Promise<T>, ms: number): Promise<T> => {
-  const late = Promise.withResolvers<never>();
-  const timer = setTimeout(() => late.reject(new Error("Stalwart antwortet nicht.")), ms);
-  try {
-    return await Promise.race([work, late.promise]);
-  } finally {
-    clearTimeout(timer);
-  }
-};
 
 /**
  * Gleicht die Freigaben des Ordners der Reihe nach mit den Personen ab und wirft am Ende den ersten
@@ -163,7 +154,7 @@ export const createMailboxFolders = ({
   const read = async (mailboxId: string) => {
     const asked = load();
     try {
-      return await within(asked, timeoutMs);
+      return await within(asked, timeoutMs, "Stalwart antwortet nicht.");
     } catch (error) {
       void asked.then(
         () => sync(mailboxId).catch((late: Error) => console.warn(`Dokumente: ${late.message}`)),
