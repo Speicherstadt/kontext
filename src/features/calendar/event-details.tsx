@@ -18,8 +18,8 @@ import {
   toLocal,
 } from "@/lib/jscalendar";
 import { LOCALE } from "@/lib/locale";
-import { lookup } from "@/lib/lookup";
 import { mapsUrl } from "@/lib/maps";
+import { participationLabel } from "@/lib/participation";
 import { describeRecurrence } from "@/lib/recurrence";
 import { m } from "@/paraglide/messages";
 import { TaskDialog, type TaskStart } from "../tasks/task-dialog";
@@ -35,13 +35,6 @@ const longDay = new Intl.DateTimeFormat(LOCALE, {
   month: "long",
   year: "numeric",
 });
-
-const statusLabel: Record<string, () => string> = {
-  accepted: m.calendar_status_accepted,
-  declined: m.calendar_status_declined,
-  tentative: m.calendar_status_tentative,
-  "needs-action": m.calendar_status_needs_action,
-};
 
 type Props = {
   event: CalendarEvent;
@@ -149,9 +142,7 @@ export const EventDetails = ({ event, series, onEdit, onDuplicate, onDone }: Pro
             {people.map(([id, person]) => (
               <li key={id} className="flex gap-2">
                 <span>{person.name || participantEmail(person)}</span>
-                <span className="text-muted">
-                  {lookup(statusLabel, person.participationStatus ?? "needs-action")?.() ?? ""}
-                </span>
+                <span className="text-muted">{participationLabel(person.participationStatus)}</span>
               </li>
             ))}
           </ul>

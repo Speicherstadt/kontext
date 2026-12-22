@@ -35,6 +35,7 @@ import {
   isPrivate,
   myParticipation,
 } from "@/lib/jscalendar";
+import { participationStatus } from "@/lib/participation";
 import { m } from "@/paraglide/messages";
 import { CALENDAR_COLORS } from "./calendar-colors";
 import { forgetHiddenCalendar, useHiddenCalendars } from "./hidden-calendars";
@@ -242,7 +243,11 @@ export const isInvitation = (
 ): boolean => {
   if (!calendarOf(calendars, event)?.isPersonal) return false;
   const me = myParticipation(event, mine);
-  return Boolean(me && !isOrganizer(event, mine) && me[1].participationStatus === "needs-action");
+  return Boolean(
+    me &&
+      !isOrganizer(event, mine) &&
+      participationStatus(me[1].participationStatus) === "needs-action",
+  );
 };
 
 /**

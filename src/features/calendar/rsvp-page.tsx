@@ -12,6 +12,7 @@ import { eventWhen } from "@/lib/event-when";
 import type { Answer } from "@/lib/invitation-mail";
 import { type CalendarEvent, locationName } from "@/lib/jscalendar";
 import { lookup } from "@/lib/lookup";
+import { participationLabel } from "@/lib/participation";
 import { describeRecurrence } from "@/lib/recurrence";
 import { m } from "@/paraglide/messages";
 import { CollapsedNotes } from "./collapsed-notes";
@@ -37,6 +38,7 @@ const DONE: Record<string, () => string> = {
   accepted: m.rsvp_done_accepted,
   declined: m.rsvp_done_declined,
   tentative: m.rsvp_done_tentative,
+  delegated: m.invitation_status_delegated,
 };
 
 const ANSWERS: [Answer, () => string][] = [
@@ -44,13 +46,6 @@ const ANSWERS: [Answer, () => string][] = [
   ["declined", m.invitation_no],
   ["tentative", m.invitation_maybe],
 ];
-
-const STATUS: Record<string, () => string> = {
-  accepted: m.calendar_status_accepted,
-  declined: m.calendar_status_declined,
-  tentative: m.calendar_status_tentative,
-  "needs-action": m.calendar_status_needs_action,
-};
 
 const request = async (token: string, answer?: Answer): Promise<View> => {
   const response = answer
@@ -115,7 +110,7 @@ const Details = ({ view }: { view: View }) => {
               {person.name || person.email}
               <span className="text-muted">
                 {" "}
-                · {person.organizer ? m.invitation_organizer() : lookup(STATUS, person.status)?.()}
+                · {person.organizer ? m.invitation_organizer() : participationLabel(person.status)}
               </span>
             </li>
           ))}
