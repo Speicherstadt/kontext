@@ -321,6 +321,30 @@ describe("Ende der Sitzung anderswo", () => {
     expect(auth.current?.client).toBeNull();
   });
 
+  it("überlässt das Aufräumen dem Tab, der abgemeldet hat", async () => {
+    // Einen Tab im Hintergrund hält der Browser mittendrin an. Macht er später weiter, gehören die
+    // Einträge und die Mitteilungen schon einer neuen Anmeldung.
+    const unsubscribe = vi.fn(async () => true);
+    const registration = {
+      getNotifications: async () => [],
+      pushManager: { getSubscription: async () => ({ unsubscribe }) },
+    };
+    vi.stubGlobal("PushManager", class {});
+    vi.stubGlobal("navigator", {
+      userAgent: navigator.userAgent,
+      language: navigator.language,
+      languages: navigator.languages,
+      serviceWorker: { getRegistration: async () => registration },
+    });
+    await load("/mail");
+    await screen.findByRole("button", { name: "Abmelden" });
+    localStorage.setItem("kontext.recentSearches", '["von:jonas"]');
+    signOutChannel()?.dispatchEvent(new MessageEvent("message", { data: "signed-out" }));
+    await vi.waitFor(() => expect(reload).toHaveBeenCalled());
+    expect(unsubscribe).not.toHaveBeenCalled();
+    expect(localStorage.getItem("kontext.recentSearches")).toBe('["von:jonas"]');
+  });
+
   it("lädt nach einer beendeten Sitzung auch neu, wenn das Vergessen des Schlüssels hängt", async () => {
     await load("/mail");
     await screen.findByRole("button", { name: "Abmelden" });

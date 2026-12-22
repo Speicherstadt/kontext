@@ -148,6 +148,19 @@ describe("ein Abmelden, das den Server nicht erreicht hat", () => {
     expect(asked).toEqual([["sign-out", { session: "s2" }]]);
   });
 
+  it("nennt auch die Sitzung einer Anmeldung, die zu einem anderen Programm weiterführte", async () => {
+    serve({ session: "s1" });
+    await askSession();
+    vi.stubGlobal("location", { search: "", assign: vi.fn() });
+    serve({ session: "s2", signIn: async () => Response.json({ url: "/weiter" }) });
+    expect(await signInAnna()).toBe("continue");
+    serve({ signOut: away });
+    await signOut();
+    const asked = serve({});
+    await catchUpSignOut();
+    expect(asked).toEqual([["sign-out", { session: "s2" }]]);
+  });
+
   it("geht ohne Speicher im Browser wie eines, das den Server fragt", async () => {
     const refuse = () => {
       throw new DOMException("gesperrt", "SecurityError");
