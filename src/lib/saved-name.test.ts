@@ -33,7 +33,12 @@ describe("savedNames", () => {
       expect(zipRisk(zipOf(`Belege/mehr.rar${end}`))).toBe("archiveInArchive");
       expect(zipRisk(zipOf(`Belege/Angebot.pdf${end}`))).toBeNull();
     }
+    expect(savedNames("Angebot.pdf;1 .")).toEqual(["Angebot.pdf"]);
     expect(savedNames("Liste;2026.pdf")).toEqual(["Liste;2026.pdf"]);
+  });
+
+  it("behält einen Namen ohne Endung samt Leerraum darin", () => {
+    expect(savedNames("Belege/Angebot Mai ")).toEqual(["Angebot Mai"]);
   });
 
   it("nimmt von einem Pfad den letzten Teil, von dem etwas übrig bleibt", () => {

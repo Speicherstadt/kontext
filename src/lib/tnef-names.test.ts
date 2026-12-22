@@ -20,14 +20,18 @@ const PT_BINARY = 0x02;
 const withRaw = (...raw: number[][]) =>
   tnefRisk(winmailDat([{ shortName: "Angebot.pdf", data: PDF, raw }]));
 
-/** PidTagAttachLongFilename mit einem Wert und den Bytes, die ihn auf vier auffüllen. */
-const longName = (type: number, value: number[], filling: number[]) => [
-  ...[type, 0, 0x07, 0x37],
+/** Eine Eigenschaft mit einem Wert und den Bytes, die ihn auf vier auffüllen. */
+const property = (id: number[], type: number, value: number[], filling: number[]) => [
+  ...[type, 0, ...id],
   ...u32(1),
   ...u32(value.length),
   ...value,
   ...filling,
 ];
+const longName = (type: number, value: number[], filling: number[]) =>
+  property([0x07, 0x37], type, value, filling); // PidTagAttachLongFilename
+const displayName = (value: number[], filling: number[]) =>
+  property([0x01, 0x30], PT_STRING8, value, filling); // PidTagDisplayName
 
 describe("tnefNames", () => {
   it("liest einen Namen auch mit den Bytes, die ihn auffüllen, wie tnefparse", () => {
@@ -39,6 +43,17 @@ describe("tnefNames", () => {
       "riskyInArchive",
     );
     expect(withRaw(longName(PT_STRING8, chars("Angebot.p"), [...chars("df"), 0]))).toBeNull();
+  });
+
+  it("liest einen Namen auch ohne die Bytes, die ihn auffüllen, wie ytnef und tnef", () => {
+    expect(withRaw(longName(PT_STRING8, chars("setup.exe"), chars("abc")))).toBe("riskyInArchive");
+    expect(withRaw(longName(PT_STRING8, chars("Angebot12.pdf"), chars("abc")))).toBeNull();
+  });
+
+  it("liest auch den Anzeigenamen mit und ohne die Bytes, die ihn auffüllen", () => {
+    expect(withRaw(displayName(chars("setup12.e"), [...chars("xe"), 0]))).toBe("riskyInArchive");
+    expect(withRaw(displayName(chars("setup.exe"), chars("abc")))).toBe("riskyInArchive");
+    expect(withRaw(displayName(chars("Angebot.p"), [...chars("df"), 0]))).toBeNull();
   });
 
   it("liest einen Unicode-Namen mit ungerader Länge, wie tnef und tnefparse", () => {
