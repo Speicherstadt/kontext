@@ -15,6 +15,8 @@ const TITLES: Record<MissingPart, () => string> = {
   both: m.mail_empty_both,
 };
 
+const nextTurn = () => new Promise((resolve) => setTimeout(resolve));
+
 /** Fragt, wenn etwas fehlt; true, wenn die Mail gehen darf. */
 export const useEmptyQuestion = (
   subjectField: RefObject<HTMLInputElement | null>,
@@ -27,8 +29,13 @@ export const useEmptyQuestion = (
     if (!missing) return true;
     // Der Fokus geht nach der Rückfrage dorthin zurück, wo er davor war: also vorher ins leere
     // Feld. Erst im nächsten Takt, vorher halten ihn das Menü und der Dialog von „Später senden“.
-    await new Promise((resolve) => setTimeout(resolve));
+    await nextTurn();
     (missing === "text" ? editor?.view.dom : subjectField.current)?.focus();
-    return confirm({ title: TITLES[missing](), action: m.mail_empty_send_anyway() });
+    const yes = await confirm({ title: TITLES[missing](), action: m.mail_empty_send_anyway() });
+    // Die Rückfrage gibt den Fokus erst im nächsten Takt zurück; eine Frage, die gleich folgt
+    // („Extern“, „Anhang vergessen?“), verlöre ihn sonst an das Feld.
+    await nextTurn();
+    await nextTurn();
+    return yes;
   };
 };

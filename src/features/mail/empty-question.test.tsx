@@ -2,7 +2,9 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import type { Editor } from "@tiptap/react";
 import { useRef, useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
+import { Button } from "@/components/ui/button";
 import { ConfirmProvider } from "@/components/ui/confirm";
+import { Dialog } from "@/components/ui/dialog";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { setAskEmpty } from "@/mail-core/send-settings";
 import { m } from "@/paraglide/messages";
@@ -15,15 +17,27 @@ const Form = ({ answers, text, title = "" }: FormProps) => {
   const subject = useRef<HTMLInputElement>(null);
   const [dom, setDom] = useState<HTMLElement | null>(null);
   const ask = useEmptyQuestion(subject, dom ? ({ view: { dom } } as unknown as Editor) : null);
+  const [next, setNext] = useState(false);
+  const send = async () => {
+    const yes = await ask(mail);
+    answers.push(yes);
+    setNext(yes);
+  };
   const mail = { subject: title, html: text, signature: "", attached: false };
   return (
     <>
       <input aria-label="Betreff" ref={subject} />
       <textarea aria-label="Text" ref={setDom} />
-      <button type="button" onClick={async () => answers.push(await ask(mail))}>
+      <button type="button" onClick={() => void send()}>
         Senden
       </button>
-      <SendLater disabled={false} onPick={async () => answers.push(await ask(mail))} />
+      <SendLater disabled={false} onPick={() => void send()} />
+      <Dialog open={next} onOpenChange={setNext} title="Extern senden?">
+        {/* Wie external-question.tsx: autoFocus auf „Zurück“. */}
+        <Button autoFocus onClick={() => setNext(false)}>
+          Zurück
+        </Button>
+      </Dialog>
     </>
   );
 };
@@ -98,6 +112,18 @@ describe("useEmptyQuestion", () => {
     await screen.findByRole("alertdialog", { name: m.mail_empty_subject() });
     await cancelLeadsTo("Betreff");
     expect(answers).toEqual([false]);
+  });
+
+  it("die nächste Frage behält den Fokus und gibt ihn ans leere Feld zurück", async () => {
+    setup();
+    fireEvent.click(await screen.findByRole("button", { name: m.mail_empty_send_anyway() }));
+    const next = await screen.findByRole("dialog", { name: "Extern senden?" });
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    // Radix gibt den Fokus erst in einem eigenen Takt zurück.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(next.contains(document.activeElement)).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Zurück" }));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Betreff")));
   });
 
   it("fragt nur einmal, wenn Betreff und Text fehlen, und sendet auf Wunsch", async () => {
