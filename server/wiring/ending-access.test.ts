@@ -68,7 +68,10 @@ const setup = (end: End, rows: [unknown, unknown[]][]) => {
         return end(sessionId);
       },
     },
-    auth: { api: { getSession: async () => ({ session: { id: "s1" }, user: anna }) } },
+    auth: {
+      api: { getSession: async () => ({ session: { id: "s1" }, user: anna }) },
+      options: { baseURL: env.BETTER_AUTH_URL },
+    },
     documents: null,
   } as unknown as SignIn;
   return { app: new Hono(), signIn, done };
@@ -117,6 +120,8 @@ const accesses: [string, string, (end: End) => Promise<{ app: Hono; done: string
 ];
 
 const silent = () => new Promise<void>(() => {});
+const SLOW_MS = 9_000;
+const slow = () => new Promise<void>((resolve) => setTimeout(resolve, SLOW_MS));
 
 describe("Einen Zugang beenden", () => {
   const warn = vi.spyOn(console, "warn");
@@ -157,6 +162,18 @@ describe("Einen Zugang beenden", () => {
       expect(warn).toHaveBeenCalledWith("Token einer beendeten Sitzung: Stalwart antwortet nicht.");
     },
   );
+
+  it.each(accesses)("%s wartet auf Stalwart, solange die Zeit reicht", async (_, path, mount) => {
+    const { app, done } = await mount(slow);
+    vi.useFakeTimers();
+    const answer = app.request(path, { method: "DELETE" });
+    await vi.advanceTimersByTimeAsync(SLOW_MS - 1);
+    expect(done).toEqual(["Token s2"]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(done).toEqual(["Token s2", "Sitzung gelöscht"]);
+    expect((await answer).status).toBe(200);
+    expect(warn).not.toHaveBeenCalled();
+  });
 
   it("alle anderen Browser enden zusammen nach 10 Sekunden", async () => {
     const { app, signIn, done } = setup(silent, [[schema.session, [browser("s2"), browser("s3")]]]);
