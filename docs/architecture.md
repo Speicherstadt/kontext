@@ -1921,19 +1921,20 @@ is only loaded when a PDF is visible and does its work in its worker (same origi
 colored tile by file type (`src/lib/attachment-kind.ts`).
 
 A click on the preview opens PDFs and photos in a new tab, at their download address with `view=1`.
-It ends in the file's name, and the server answers `Content-Disposition: inline` with it
-(`showInTab` in `server/headers.ts`), so a file saved from the tab keeps its name; a `blob:` address
-would give it its UUID. Only the demo, which has no server, opens the blob the preview has already
-loaded. SVG, HTML and everything else is only downloaded: as a page it would run with the app's
-permissions. What opens is decided by the type the file really has, never by its name (an
+Its path ends in the file's name, and the server answers `Content-Disposition: inline` with it
+(`showInTab` in `server/headers.ts`), so a file saved from the tab keeps its name. The name always
+gets the extension of what the tab shows (`attachmentViewUrl`): a `Rechnung.pdf.exe` shown as a PDF
+must not be saved as a program past the question before risky downloads. A `blob:` address would
+give it its UUID. Only the demo, which has no server, opens the blob the preview has already loaded.
+Everything else is only downloaded: as a page, SVG and HTML would run with the app's permissions. What opens is decided by the type the file really has, never by its name (an
 “Rechnung.pdf” can be HTML). Every blob from a mail gets its type from Kontext
 (`src/lib/safe-blob.ts`): download links (PGP, “Send confidentially”, confidential chat files) are
 `application/octet-stream`, embedded images (`cid:`) only raster images as `blob:` (also without an
 image type, recognized by their first bytes) or SVG as a `data:` address, which no tab opens as a
 page; other parts get no address. The server sends downloads through `/jmap/download/…` with
-`Content-Security-Policy: sandbox` (except a PDF opened in a tab, whose viewer browsers may refuse
-to start under it) and `nosniff`, and whatever is not an image or PDF as `application/octet-stream`
-– so no `<script src>` loads an attachment as a script either (`server/headers.ts`). The server sets
+`Content-Security-Policy: sandbox` (except for a PDF opened in a tab, where it could stop the
+browser's viewer) and `nosniff`, and whatever is not an image or PDF as `application/octet-stream` –
+so no `<script src>` loads an attachment as a script either (`server/headers.ts`). The server sets
 the app's Content Security Policy itself; Caddy only adds it where a response has none of its own.
 It does not allow `'unsafe-eval'`; that is why Zod runs without JIT (`z.config({ jitless: true })`
 in `src/lib/zod.ts`, the app takes `z` only from there), otherwise the browser would log a violation

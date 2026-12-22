@@ -159,7 +159,9 @@ const AttachmentCard = ({ accountId, part, mailParts, fromOutside, allow }: Card
   // Opening must happen within the click, or the browser blocks the new tab; so only what the
   // thumbnail already fetched opens, the rest is downloaded. What opens is decided by the type
   // the file really has, never by its name: a "Rechnung.pdf" may be HTML (safe-blob.ts).
-  const viewable = cached && asViewable(cached);
+  // Sound has nothing to see and is downloaded too.
+  const file = cached && asViewable(cached);
+  const viewable = file?.type.startsWith("audio/") ? null : file;
   const view = () => {
     if (!viewable) void download();
     else if (template) {

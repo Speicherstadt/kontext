@@ -49,19 +49,23 @@ export const hardenDownload = (headers: Headers): void => {
   if (!headers.has("content-disposition")) headers.set("content-disposition", "attachment");
 };
 
-/** What a tab may show: no SVG, which runs scripts (as viewableType in src/lib/safe-blob.ts). */
+/** What a tab may show: PDFs and raster images, no SVG, which runs scripts. */
 const VIEWED = /^(image\/(png|jpe?g|gif|webp|avif|bmp)|application\/pdf)$/;
 
 /**
  * An attachment opened in a tab (VIEW_PARAM): shown, and saved from there under the name at the end
- * of its address, which is already encoded as RFC 8187 wants it. Runs after `hardenDownload`;
- * whatever a tab may not show stays the download that made it. A PDF gets no `sandbox`: it runs
- * nothing in this origin, and browsers have refused to start their PDF viewer under it.
+ * of its address' path. Runs after `hardenDownload`; whatever a tab may not show stays the download
+ * that made it. A PDF gets no `sandbox`, which could stop a browser's own viewer: it runs nothing
+ * in this origin.
  */
 export const showInTab = (headers: Headers, url: URL): void => {
   const type = (headers.get("content-type") ?? "").toLowerCase();
   if (!url.searchParams.has(VIEW_PARAM) || !VIEWED.test(type)) return;
-  const name = url.pathname.split("/").at(-1) ?? "";
+  // The path is percent-encoded already, but for these, which RFC 8187 (§3.2.1) wants encoded too.
+  const name = (url.pathname.split("/").at(-1) ?? "").replace(
+    /['()*]/g,
+    (sign) => `%${sign.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
   headers.set("content-disposition", `inline; filename*=UTF-8''${name}`);
   if (type === "application/pdf") headers.set("content-security-policy", "frame-ancestors 'self'");
 };
