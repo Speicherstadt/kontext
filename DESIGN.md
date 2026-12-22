@@ -90,9 +90,11 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   einer Warnung wie bei Link-Warnung und riskantem Anhang, ist es selbst die Hauptaktion), zerstörerische Aktionen über
   `leading` ganz links. Fokus kehrt auch bei URL-geöffneten Dialogen zum Auslöser zurück; `Escape` schließt bei offener
   Combobox-Liste zuerst die Liste.
-- **Mail schreiben (`src/features/mail/composer-actions.tsx`):** Tab geht vom Text zuerst zu „Senden“, dann zu den Knöpfen
-  links davon, obwohl „Senden“ rechts außen steht (`order-last`). Sonst folgt Tab der sichtbaren Reihenfolge. Grund: Nach
-  dem Text ist Senden der nächste Schritt, „Verwerfen“ soll nicht dazwischenliegen.
+- **Mail schreiben (`src/features/mail/composer-actions.tsx`, `composer-keys.ts`):** Tab weicht an zwei Stellen von der
+  sichtbaren Reihenfolge ab. Vom Betreff geht es gleich in den Text, an der Formatierungsleiste vorbei (Umschalt+Tab
+  führt vom Text in die Leiste). Nach dem Text und den Anhängen kommen „Senden“ und „Später senden“, erst dann die Knöpfe
+  links davon, obwohl „Senden“ rechts außen steht (`order-last`). Grund: Nach dem Text ist Senden der nächste Schritt,
+  „Verwerfen“ soll nicht dazwischenliegen.
 - **Rückfragen (`src/components/ui/confirm.tsx`):** Rückfragen sind ein Dialog der App, nie `window.confirm`: Das Fenster
   des Browsers passt nicht zum Aussehen, zur Sprache der Knöpfe und zum Dunkelmodus, und manche Umgebungen unterdrücken
   es. `const confirm = useConfirm()` in der Komponente, im Handler `await confirm({ title, text?, action, destructive? })`
