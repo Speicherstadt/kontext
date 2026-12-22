@@ -365,13 +365,7 @@ export const createDavRoutes = ({
       status: statusFor(todo.state, found.task.status, columns),
     };
     const updated = await store.update(found.task.id, patch, user.me);
-    const task = await repeated(
-      store,
-      companyDay(now()),
-      updated,
-      found.task.status === "done",
-      user.me,
-    );
+    const task = await repeated(store, companyDay(now()), updated, found.task.status, user.me);
     changed(at.board.accountId);
     return c.body(null, 204, { etag: etag(task!) });
   });

@@ -10,10 +10,10 @@ export const repeated = async (
   store: TaskStore,
   today: string,
   updated: Task | null,
-  wasDone: boolean,
+  before: Task["status"],
   me: string,
 ): Promise<Task | null> => {
-  if (updated?.status !== "done" || wasDone || !updated.repeat) return updated;
+  if (updated?.status !== "done" || before === "done" || !updated.repeat) return updated;
   const next = nextOccurrence(updated, today);
   if (next) await store.create(next, updated.createdBy);
   return store.update(updated.id, { repeat: null }, me);

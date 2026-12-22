@@ -265,9 +265,9 @@ export const createTaskRoutes = ({
     const changes = intoOpen ? { ...patch, status: "open" } : patch;
     const me = personal(accounts) ?? task.accountId;
     const before = task.assigneeId;
-    const wasDone = task.status === "done";
+    const statusBefore = task.status;
     const stored = await store.update(task.id, changes, me);
-    const updated = await repeated(store, companyDay(now()), stored, wasDone, me);
+    const updated = await repeated(store, companyDay(now()), stored, statusBefore, me);
     const assignees = told(task, updated?.assigneeId ?? null);
     changed(task.accountId, assignees);
     if (target !== task.accountId) changed(target, assignees);

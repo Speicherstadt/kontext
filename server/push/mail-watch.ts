@@ -209,16 +209,13 @@ export const createMailWatch = ({
           if (event) await pusher.notify([memberId], reminderNotice(alert, event));
         };
 
-        const url = onStalwart(
-          env.STALWART_URL,
-          fillTemplate(session.eventSourceUrl, {
-            types: "Email,CalendarAlert",
-            closeafter: "no",
-            ping: "60",
-          }),
-        );
+        const url = fillTemplate(session.eventSourceUrl, {
+          types: "Email,CalendarAlert",
+          closeafter: "no",
+          ping: "60",
+        });
         const reconnect = AbortSignal.any([signal, AbortSignal.timeout(RECONNECT_MS)]);
-        const response = await fetch(url, {
+        const response = await fetch(onStalwart(env.STALWART_URL, url), {
           headers: { ...auth, accept: "text/event-stream" },
           signal: reconnect,
         });
