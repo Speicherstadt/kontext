@@ -105,14 +105,14 @@ export const signOut = async (): Promise<void> => {
 /** So lange wartet das Abmelden auf jeden Schritt; dann geht es ohne ihn weiter. */
 const SIGN_OUT_STEP_MS = 5_000;
 
-/** Whether this browser has a session; asked once at start. */
-export const hasSession = async (): Promise<boolean> => {
+/** Ob dieser Browser eine Sitzung hat, einmal beim Start gefragt; "unknown": keine Antwort. */
+export const askSession = async (): Promise<"signed-in" | "signed-out" | "unknown"> => {
   try {
     const response = await fetch("/api/auth/get-session", { credentials: "same-origin" });
-    if (!response.ok) return false;
-    return (await response.json()) !== null;
+    if (!response.ok) return "unknown";
+    return (await response.json()) === null ? "signed-out" : "signed-in";
   } catch {
-    return false;
+    return "unknown";
   }
 };
 

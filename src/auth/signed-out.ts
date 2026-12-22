@@ -26,7 +26,13 @@ export const takeSignedOut = (): boolean => {
   }
 };
 
-export const tellTabsSignedOut = (): void => channel?.postMessage("signed-out");
+/**
+ * Was ein Tab den anderen sagt: "signed-out", hier wurde abgemeldet; "session-ended", der Server
+ * kennt die Sitzung nicht mehr. Danach kann schon jemand anderes angemeldet sein.
+ */
+export type SignOutNews = "signed-out" | "session-ended";
 
-export const onSignedOutElsewhere = (run: () => void): void =>
-  channel?.addEventListener("message", run);
+export const tellTabs = (news: SignOutNews): void => channel?.postMessage(news);
+
+export const onTabsNews = (run: (news: SignOutNews) => void): void =>
+  channel?.addEventListener("message", ({ data }: MessageEvent<SignOutNews>) => run(data));

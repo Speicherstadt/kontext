@@ -4,13 +4,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createHashHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { StrictMode, useCallback } from "react";
 import { createRoot } from "react-dom/client";
-import { AuthProvider, createAppClient, hasSession } from "@/auth/auth";
-import {
-  markSignedOut,
-  onSignedOutElsewhere,
-  takeSignedOut,
-  tellTabsSignedOut,
-} from "@/auth/signed-out";
+import { AuthProvider, askSession, createAppClient } from "@/auth/auth";
+import { markSignedOut, onTabsNews, takeSignedOut, tellTabs } from "@/auth/signed-out";
 import { ConfirmProvider } from "@/components/ui/confirm";
 import { ToastProvider } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -69,6 +64,7 @@ const FORGET_LIMIT_MS = 5_000;
  */
 const onUnauthorized = () => {
   if (routePath().startsWith("/login")) return;
+  tellTabs("session-ended");
   void withinLimit(forgetKept, FORGET_LIMIT_MS).then(leaveApp);
 };
 
@@ -80,20 +76,38 @@ const beforeSignOut = async () => {
 const makeClient = () => createAppClient(onUnauthorized);
 
 // Nach dem Abmelden gilt die Anmeldung als beendet, auch wenn der Server nicht zu erreichen war.
-const signedIn = !takeSignedOut() && (await hasSession());
+const session = takeSignedOut() ? null : await askSession();
+const signedIn = session === "signed-in";
 // Die Sitzung war schon beim Start weg (abgelaufen, anderswo abgemeldet, Cookies gelöscht): Auch
 // dann endet „bis zur Abmeldung“, sonst öffnete die nächste Anmeldung den Schlüssel ohne Passphrase.
 if (!signedIn) void forgetKept();
+// Und die anderen Tabs enden mit. Nicht nach dem Abmelden hier, das wissen sie schon, und nicht,
+// wenn der Server nur gerade nicht antwortet.
+if (session === "signed-out") tellTabs("session-ended");
 
 const routerContext: { client: JmapClient | null; queryClient: QueryClient } = {
   client: signedIn ? makeClient() : null,
   queryClient,
 };
 
-// Alle Tabs teilen die Sitzung: Meldet einer ab, enden die anderen mit. Öffentliche Seiten bleiben.
-// Vorher wird fertig, was ein offener Entwurf gerade speichert; das Neuladen bräche es ab.
-onSignedOutElsewhere(() => {
-  if (routerContext.client && opensApp(routePath())) void flushDrafts().then(leaveSignedOut);
+/**
+ * Öffentliche Seiten (Anmeldung, Einladung, Besprechung) zeigen nichts vom Konto und bleiben, die
+ * Demo auch: Ihre Anmeldung gilt nur in ihrem Tab.
+ */
+const showsAccount = () =>
+  import.meta.env.MODE !== "demo" && routerContext.client !== null && opensApp(routePath());
+
+// Alle Tabs teilen die Sitzung: Endet sie in einem, enden die anderen mit. Vorher wird fertig, was
+// ein offener Entwurf gerade speichert; das Neuladen bräche es ab.
+onTabsNews((news) => {
+  if (!showsAccount()) return;
+  void flushDrafts().then(news === "signed-out" ? leaveSignedOut : leaveApp);
+});
+
+// „Zurück“ holt eine Seite, die der Browser aufgehoben hat, samt Arbeitsspeicher wieder. Solange sie
+// weg war, erreichte sie keine Nachricht der anderen Tabs: Sie beginnt neu und fragt den Server.
+window.addEventListener("pageshow", ({ persisted }) => {
+  if (persisted && showsAccount()) leaveApp();
 });
 
 const router = createRouter({
@@ -117,7 +131,7 @@ const App = () => {
   const onAuthChange = useCallback((client: JmapClient | null) => {
     // In der Demo leben die Daten in der Seite: Wer die Person wechselt, soll sie wiederfinden.
     if (!client && import.meta.env.MODE !== "demo") {
-      tellTabsSignedOut();
+      tellTabs("signed-out");
       leaveSignedOut();
       return;
     }
