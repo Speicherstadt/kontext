@@ -3047,7 +3047,7 @@ count) – or restores a deleted mailbox or person:
 **Sign-out, blocking and departure.** Schreibzeug does not ask Kontext again after sign-in; its
 session would otherwise keep going. So anyone who signs out of Kontext is also signed out of
 Documents from the server (`POST /api/auth/sign-out` in `server/wiring/sign-in.ts`), even if the frame has not been open since the
-reload and its `logout` message would have reached nobody. Where the company admin ends Kontext's sessions (blocking, departure, new
+reload and its `logout` message would have reached nobody. Where the company admin ends Kontext's sessions (blocking, departure, deleting, new
 password), Kontext's server therefore also ends those in Documents (`DELETE /api/sessions` with the
 person's token, `endSessionsOf` in `server/wiring/sign-in.ts`); anyone without an account there does not get one.
 
