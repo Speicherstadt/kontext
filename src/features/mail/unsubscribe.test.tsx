@@ -33,6 +33,13 @@ describe("UnsubscribeButton: Abmeldung auf einer Webseite", () => {
     expect(text).toContain("Der Link führt zu news.fachhandel.example");
   });
 
+  it("liest den Host beim Öffnen des Dialogs mit vor", () => {
+    // Ein Screenreader liest Titel und Beschreibung (`aria-describedby`), den Rest erst auf Suche.
+    const dialog = openDialog("https://news.fachhandel.example/abmelden");
+    const description = document.getElementById(dialog.getAttribute("aria-describedby") ?? "");
+    expect(description?.textContent).toContain("Der Link führt zu news.fachhandel.example");
+  });
+
   it("hebt einen auffälligen Host hervor", () => {
     openDialog("http://192.0.2.10/abmelden");
     expect(screen.getByText("192.0.2.10").className).toContain("text-danger");

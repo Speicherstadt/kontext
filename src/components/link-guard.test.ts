@@ -415,6 +415,10 @@ describe("markLinks: die Reihenfolge im Text eines Links", () => {
     expect(settled(link("\u2067b.example/\u200fa.example \u200b\u2069")).textContent).toBe(
       "b.example/a.example \u200b",
     );
+    // Mit Leerraum ist es eine Adresse, wenn Doppelpunkt und zwei Schrägstriche darin stehen.
+    expect(settled(link("https://b.example/ \u200fa.example")).textContent).toBe(
+      "https://b.example/ a.example",
+    );
     expect(settled(link("<b>\u202e</b><i>elpmaxe.a/x</i>")).textContent).toBe("elpmaxe.a/x");
     expect(settled(link("\u202dאב.example\u202c")).textContent).toBe("אב.example\u202c");
   });
@@ -442,12 +446,22 @@ describe("markLinks: die Reihenfolge im Text eines Links", () => {
     }
   });
 
+  it("lässt einem Knopf nach solchem Text seine Breite", () => {
+    const button = `<a href="https://b.example/" style="display: block">Zur Rechnung</a>`;
+    expect(settled(`<p>\u202e ${button}</p>`).style.display).toBe("block");
+  });
+
   it("lässt die Links jeder anderen Mail, wie sie sind", () => {
     for (const html of [
       `<p>شكرا ${link("https://portal.example/\u200e", "https://portal.example/")} مرحبا</p>`,
       `<p dir="rtl">\u2067שלום ${link("\u2068אבי\u2069 שיתף קובץ")}\u2069</p>`,
       `<p dir="rtl">${link("\u202awww.b.example\u202c")}</p>`,
       `<p dir="rtl">${link("Microsoft\u200f Office")} ${link("חשבונית\u200f.pdf")}</p>`,
+      // Ein Datum hat keine Buchstaben, ein Satz mit Punkt oder Doppelpunkt Leerraum: keine Adressen.
+      `<p dir="rtl">${link("12\u200f.3\u200f.2024")} ${link("Office 2.0\u200f: Download")}</p>`,
+      // Eine Telefonnummer aus dem Adressbuch bringt LRO und PDF mit; ohne sie stünde sie verkehrt herum.
+      `<p dir="rtl">${link("חייגו \u202d+49 (30) 123-456\u202c")}</p>`,
+      `<p dir="rtl">${link("اتصل \u202d030 123456\u202c")}</p>`,
       `<p>\u202d030 123456\u202c ${link("Kontakt")}</p>`,
       `<p>\u202e</p><p>${link("Kontakt")}</p>`,
       `<p>${link("\u202d030 123456\u202c")}</p>`,

@@ -24,7 +24,11 @@ describe("ForeignLink: die Reihenfolge im Text", () => {
   });
 
   it("lässt arabischen und hebräischen Text, wie er ist", () => {
-    for (const text of ["\u2068אבי\u2069 שיתף קובץ", "حسناً\u200f.", "می\u200cخواهم"])
+    for (const text of [
+      ...["\u2068אבי\u2069 שיתף קובץ", "حسناً\u200f.", "می\u200cخواهم"],
+      // LRO und PDF um eine Telefonnummer halten ihre Teile in der Reihenfolge.
+      "חייגו \u202d030 123456\u202c",
+    ])
       expect(drawn(text).textContent).toBe(text);
   });
 });
