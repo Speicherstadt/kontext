@@ -3038,6 +3038,11 @@ count) – or restores a deleted mailbox or person:
 - A sync first tries every removal, then every change from member to reader, also when Schreibzeug
   refuses one or does not answer. If Schreibzeug refuses one of the other shares, the sync still
   makes the rest; once it does not answer, the sync makes no more of them.
+- If the sync after a change fails, it runs again in the background after 5 seconds, 30 seconds, 2, 10
+  and 30 minutes until it succeeds, each time with the state Stalwart has then
+  (`server/documents/repeats.ts`). If Stalwart did not answer the change itself, all of these run, as
+  it may still apply it later. A new change to the mailbox starts over; a restart of the server
+  forgets the rest, and the next start of the app syncs again.
 
 **Sign-out, blocking and departure.** Schreibzeug does not ask Kontext again after sign-in; its
 session would otherwise keep going. So anyone who signs out of Kontext is also signed out of
@@ -3045,6 +3050,12 @@ Documents from the server (`POST /api/auth/sign-out` in `server/wiring/sign-in.t
 reload and its `logout` message would have reached nobody. Where the company admin ends Kontext's sessions (blocking, departure, new
 password), Kontext's server therefore also ends those in Documents (`DELETE /api/sessions` with the
 person's token, `endSessionsOf` in `server/wiring/sign-in.ts`); anyone without an account there does not get one.
+
+These sessions end after every such change, also when Stalwart refuses it or does not answer; at worst
+someone signs in again (`server/company/ending-sessions.ts`). If the answer takes longer than 30
+seconds, they end once before it and once after. Ending the tokens at Stalwart gets at most 10 seconds,
+Schreibzeug 15; Kontext's own sessions end either way. The company admin still shows what Stalwart
+answered.
 
 ## Agents (MCP) { #agenten-mcp }
 
