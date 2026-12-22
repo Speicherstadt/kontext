@@ -86,7 +86,7 @@ const load = async (path?: string) => {
   vi.resetModules();
   vi.doMock("./routeTree.gen", testRoutes);
   if (path) window.history.replaceState(null, "", path);
-  document.body.innerHTML = '<div id="root"></div>';
+  Object.assign(document.body, { hidden: false, innerHTML: '<div id="root"></div>' });
   await act(async () => void (await import("./main")));
 };
 
@@ -201,6 +201,8 @@ describe("Ende der Sitzung anderswo", () => {
     const save = Promise.withResolvers<void>();
     registerDraftFlush(() => save.promise);
     signOutChannel()?.dispatchEvent(new MessageEvent("message", { data: "signed-out" }));
+    // Zu sehen und zu bedienen ist solange nichts mehr.
+    expect(document.body.hidden).toBe(true);
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(reload).not.toHaveBeenCalled();
     save.resolve();
