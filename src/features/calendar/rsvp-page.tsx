@@ -11,6 +11,8 @@ import { Button } from "@/components/ui/button";
 import { eventWhen } from "@/lib/event-when";
 import type { Answer } from "@/lib/invitation-mail";
 import { type CalendarEvent, locationName } from "@/lib/jscalendar";
+import { lookup } from "@/lib/lookup";
+import { participationLabel } from "@/lib/participation";
 import { describeRecurrence } from "@/lib/recurrence";
 import { m } from "@/paraglide/messages";
 import { CollapsedNotes } from "./collapsed-notes";
@@ -36,6 +38,7 @@ const DONE: Record<string, () => string> = {
   accepted: m.rsvp_done_accepted,
   declined: m.rsvp_done_declined,
   tentative: m.rsvp_done_tentative,
+  delegated: m.invitation_status_delegated,
 };
 
 const ANSWERS: [Answer, () => string][] = [
@@ -43,13 +46,6 @@ const ANSWERS: [Answer, () => string][] = [
   ["declined", m.invitation_no],
   ["tentative", m.invitation_maybe],
 ];
-
-const STATUS: Record<string, () => string> = {
-  accepted: m.calendar_status_accepted,
-  declined: m.calendar_status_declined,
-  tentative: m.calendar_status_tentative,
-  "needs-action": m.calendar_status_needs_action,
-};
 
 const request = async (token: string, answer?: Answer): Promise<View> => {
   const response = answer
@@ -65,7 +61,7 @@ const request = async (token: string, answer?: Answer): Promise<View> => {
 };
 
 const problemText = (error: Error) =>
-  PROBLEMS[error.message]?.() ?? m.rsvp_failed({ message: error.message });
+  lookup(PROBLEMS, error.message)?.() ?? m.rsvp_failed({ message: error.message });
 
 const Frame = ({ children }: { children: ReactNode }) => (
   <div className="min-h-dvh bg-side px-4 py-8 md:py-14">
@@ -114,7 +110,7 @@ const Details = ({ view }: { view: View }) => {
               {person.name || person.email}
               <span className="text-muted">
                 {" "}
-                · {person.organizer ? m.invitation_organizer() : STATUS[person.status]?.()}
+                · {person.organizer ? m.invitation_organizer() : participationLabel(person.status)}
               </span>
             </li>
           ))}
@@ -156,7 +152,7 @@ export const RsvpPage = ({ token, answer }: { token: string; answer?: Answer }) 
     return <Frame>{answer ? m.rsvp_saving() : m.rsvp_loading()}</Frame>;
   }
   const organizer = view.organizer.name || view.organizer.email;
-  const done = DONE[view.me.status];
+  const done = lookup(DONE, view.me.status);
   return (
     <Frame>
       <header className="flex flex-col gap-1">

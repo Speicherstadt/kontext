@@ -34,14 +34,15 @@ const BASE_PROPERTIES = [
   "organizerCalendarAddress",
   "freeBusyStatus",
   "privacy",
+  "status",
   "recurrenceRule",
   "alerts",
   "recurrenceId",
   "baseEventId",
 ];
 const INSTANCE_PROPERTIES = [...BASE_PROPERTIES, "utcStart", "utcEnd"];
-/** A stored event as the invitations and the .ics file write it, with its status. */
-const EVENT_PROPERTIES = [...BASE_PROPERTIES, "status", "recurrenceOverrides"];
+/** A stored event as the invitations and the .ics file write it, with its changed dates. */
+const EVENT_PROPERTIES = [...BASE_PROPERTIES, "recurrenceOverrides"];
 
 /**
  * The longest span one expanded query may cover, a day below Stalwart's maxExpandedQueryDuration

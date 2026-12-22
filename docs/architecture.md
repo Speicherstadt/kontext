@@ -1920,22 +1920,27 @@ is only loaded when a PDF is visible and does its work in its worker (same origi
 `'self'`); as a pure build dependency it does not go into the server image. Everything else gets a
 colored tile by file type (`src/lib/attachment-kind.ts`).
 
-A click on the preview opens PDFs and photos in a new tab – from the blob the preview has already
-loaded, so that the browser does not block the tab. SVG, HTML and everything else is only
-downloaded: as a `blob:` page it would run with the app's permissions. What opens is decided by the
-type the file really has, never by its name (an “Rechnung.pdf” can be HTML). Every blob from a mail
-gets its type from Kontext (`src/lib/safe-blob.ts`): download links (PGP, “Send confidentially”,
-confidential chat files) are `application/octet-stream`, embedded images (`cid:`) only raster
-images as `blob:` (also without an image type, recognized by their first bytes) or SVG as a
-`data:` address, which no tab opens as a page; other parts get no address. The server
-sends downloads through `/jmap/download/…` with `Content-Security-Policy: sandbox` and `nosniff`,
-and whatever is not an image or PDF as `application/octet-stream` – so no `<script src>` loads an
-attachment as a script either (`server/headers.ts`). The server sets the app's Content Security
-Policy itself; Caddy only adds it where a response has none of its own. It does not allow
-`'unsafe-eval'`; that is why Zod runs without JIT (`z.config({ jitless: true })` in
-`src/lib/zod.ts`, the app takes `z` only from there), otherwise the browser would log a violation
-in the console on Zod's probe with `new Function`. The test data has real PDFs (`dev/pdf.ts`) and a
-floor plan as SVG.
+A click on the preview opens PDFs and photos in a new tab, at their download address with `view=1`.
+Its path ends in the file's name, and the server answers `Content-Disposition: inline` with it
+(`showInTab` in `server/headers.ts`), so a file saved from the tab keeps its name. The name always
+gets the extension of what the tab shows (`attachmentViewUrl`): a `Rechnung.pdf.exe` shown as a PDF
+must not be saved as a program past the question before risky downloads. A `blob:` address would
+name the saved file after its UUID. Only the demo, which has no server, opens the blob the preview
+has already loaded. Everything else is only downloaded: as a page, SVG and HTML would run with the
+app's permissions. What opens is decided by the type the file really has, never by its name (an
+“Rechnung.pdf” can be HTML). Every blob from a mail gets its type from Kontext
+(`src/lib/safe-blob.ts`): download links (PGP, “Send confidentially”, confidential chat files) are
+`application/octet-stream`, embedded images (`cid:`) only raster images as `blob:` (also without an
+image type, recognized by their first bytes) or SVG as a `data:` address, which no tab opens as a
+page; other parts get no address. The server sends downloads through `/jmap/download/…` with
+`Content-Security-Policy: sandbox` (except for a PDF opened in a tab, where it could stop the
+browser's viewer) and `nosniff`, and whatever is not an image or PDF as `application/octet-stream`,
+always with a single type – so no `<script src>` loads an attachment as a script either
+(`server/headers.ts`). The server sets the app's Content Security Policy itself; Caddy only adds it
+where a response has none of its own. It does not allow `'unsafe-eval'`; that is why Zod runs
+without JIT (`z.config({ jitless: true })` in `src/lib/zod.ts`, the app takes `z` only from there),
+otherwise the browser would log a violation in the console on Zod's probe with `new Function`. The
+test data has real PDFs (`dev/pdf.ts`) and a floor plan as SVG.
 
 ### Risky attachments { #riskante-anhange }
 
@@ -2008,6 +2013,17 @@ central one, the archive is risky by itself (“Names in the archive contradict 
 It is risky when an entry is encrypted (general purpose bit 0), risky by its name or another
 archive, or when it cannot be read. Larger ZIP
 files and other archives are not opened.
+A `winmail.dat` that stays packed, because the mailbox takes no upload or the mail is encrypted, is
+checked like a ZIP file: by the names of the files in it, and as an archive that cannot be read if
+Kontext cannot read it. Every name it gives an attachment counts (`tnefNames` in `src/lib/tnef-names.ts`: short,
+long, display and transport name, whole and up to a NUL byte), also of the attachments Kontext does not list and
+of those in a `winmail.dat` or an Outlook item inside, because programs that unpack it choose differently;
+only the display names do not if all attachments are Outlook items, they are their subjects. For an item
+that has no title or short name before its display name, or lies more than 16 items deep, that name counts too.
+Once unpacked, each file carries its own warning instead.
+A `winmail.dat` with more than 200 files (`MAX_TNEF_FILES` in `src/lib/tnef.ts`) counts as an archive that
+cannot be read (`tnefRisk`), whatever type the mail declares for it. Several in one mail count together
+(`winmailCountQuery` in `src/features/mail/winmail.ts`).
 
 The attachments of encrypted and S/MIME-wrapped mails are decrypted or unwrapped in the browser and listed by
 `Files` (`src/features/pgp/pgp-mail.tsx`). `loadedFileRisk` checks them by the same rules, with
@@ -2093,9 +2109,10 @@ input field or a dialog has focus, no key does anything.
 The bell in the sidebar (`src/features/notifications/`) shows what follows from the state on the server:
 unread mail from the last three days in all inboxes (your own and shared ones), invitations in your own
 calendar that are still waiting for an answer (the same check as in the calendar, `isInvitation`), and the
-rest of today's events. Push keeps this up to date like any other view; if you read a mail on your phone, you
-see it disappear here. Nothing is stored on the server: the dot on the bell appears for mail that arrived
-after you last opened it and for invitations that were not there yet back then – the browser remembers both.
+rest of today's events. An event the organizer canceled is in neither list. Push keeps this up to date like
+any other view; if you read a mail on your phone, you see it disappear here. Nothing is stored on the
+server: the dot on the bell appears for mail that arrived after you last opened it and for invitations that
+were not there yet back then – the browser remembers both.
 
 On top of that comes what Stalwart itself reports, under “Shares and changes”
 (`src/features/notifications/notices.ts`, rules in `src/lib/stalwart-notices.ts`):
@@ -2460,10 +2477,10 @@ Stalwart triggers both, even when Kontext is closed (`crates/services/src/task_m
   (`crates/jmap/src/api/event_source.rs`). The Kontext server already listens there for new mail for everyone
   with a push registration (`server/push/mail-watch.ts`, types `Email,CalendarAlert`), fetches the event and
   sends the push “Reminder: <title>” with day, time and location (`server/push/reminders.ts`). The open app
-  shows the same reminder itself (`src/features/notifications/announcements.ts`) under the same `tag`
-  (`reminder-<Konto>/<Termin>[/<Datum der Serie>]`), so it appears only once. A click opens the event;
-  because the views load single occurrences of a series with their own ID, the calendar page also searches
-  via the ID of the stored event and the day (`findLinkedEvent`).
+  shows the same reminder itself (`src/features/notifications/announcements.ts`, not for a canceled event)
+  under the same `tag` (`reminder-<Konto>/<Termin>[/<Datum der Serie>]`), so it appears only once. A click
+  opens the event; because the views load single occurrences of a series with their own ID, the calendar page
+  also searches via the ID of the stored event and the day (`findLinkedEvent`).
 
 All-day events have no time zone; Stalwart computes their reminder in UTC
 (`next_alarm(now, Tz::Floating)`), so email and push arrive at 10 am (11 am in summer time) instead of
@@ -2701,7 +2718,10 @@ organizer cancels only one day of a series, the cancellation carries `RECURRENCE
 that day, as an exception in `recurrenceOverrides`; if the calendar has a higher `SEQUENCE` than the
 cancellation, the organizer has invited again since, and the button is missing); for `publish` or an `.ics`
 without a method, only “Add to calendar”. Your own invitations and replies (`reply`) show nothing; Stalwart
-enters those itself. The unnamed `text/calendar` part is no longer shown as an attachment.
+enters those itself. A missing participation status counts as `needs-action` (RFC 8984 §4.4.6), and so does
+an unknown one (RFC 5545 §3.2.12), here as in the calendar, the bell and on the `/rsvp` page
+(`src/lib/participation.ts`); an organizer without one is listed as “Organizer”. The unnamed
+`text/calendar` part is no longer shown as an attachment.
 
 Stalwart only enters an invitation from outside by itself if DMARC passes **and** the sender is in the
 contacts or `autoAddInvitations` is on (`itip_ingest` in

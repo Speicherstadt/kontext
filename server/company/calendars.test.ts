@@ -29,6 +29,22 @@ describe("the company's calendars", () => {
     expect(await calendars.welcome("p39", people)).toMatchObject({ ok: true });
   });
 
+  it("skips a person whose calendars Stalwart does not give, and shows the others", async () => {
+    const written: unknown[] = [];
+    const calendars = createCalendars((async (calls) =>
+      calls.map(([method, args, id]) => {
+        if (method === "Calendar/set") written.push(args);
+        if (id === "p1") return ["error", { type: "forbidden" }, id];
+        return [method, { list: [{ id: `cal-${id}`, shareWith: null }] }, id];
+      })) as StalwartRequest);
+    expect(await calendars.showEveryone(["p0", "p1", "p2"])).toEqual({ ok: true, value: 2 });
+    const busy = expect.objectContaining({ mayReadFreeBusy: true });
+    expect(written).toEqual([
+      { accountId: "p0", update: { "cal-p0": { "shareWith/p1": busy, "shareWith/p2": busy } } },
+      { accountId: "p2", update: { "cal-p2": { "shareWith/p0": busy, "shareWith/p1": busy } } },
+    ]);
+  });
+
   it("reports a refusal as an error instead of throwing", async () => {
     const calendars = createCalendars(stalwartLike("Stalwart-Verwaltung: 503").request);
     expect(await calendars.welcome("p1", ["p0", "p1"])).toEqual({

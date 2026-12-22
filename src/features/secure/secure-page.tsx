@@ -9,8 +9,8 @@ import { LockKeyhole, Paperclip, Send } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
+import { bytesToBase64 } from "@/lib/bytes";
 import {
-  bytesToBase64,
   fragmentToKey,
   type SecureContent,
   type SecureFile,

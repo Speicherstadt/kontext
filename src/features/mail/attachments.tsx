@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { useClient } from "@/auth/auth";
+import { useSession } from "@/auth/session";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { SaveToDocuments } from "@/features/documents/document-actions";
@@ -39,7 +40,7 @@ import { asViewable, imageUrl, releaseImageUrl } from "@/lib/safe-blob";
 import { uniqueNames, zipStored } from "@/lib/zip";
 import { RiskyHint } from "@/mail-core/risky-files";
 import { m } from "@/paraglide/messages";
-import { attachmentBlobQuery } from "./attachment-blob";
+import { attachmentBlobQuery, attachmentViewUrl } from "./attachment-blob";
 import { renderPdfThumbnail } from "./pdf-thumbnail";
 import { useAttachmentRisk, useRiskyDownloads } from "./risky-attachments";
 import { useUnpackedAttachments } from "./winmail";
@@ -61,6 +62,13 @@ const LOOK: Record<AttachmentKind, { icon: LucideIcon; tone: string }> = {
 };
 
 const THUMBNAIL_WIDTH = 432;
+
+/** Opens a file from the page in a tab; saved from there, it has no name but the URL's UUID. */
+const openBlob = (blob: Blob) => {
+  const url = URL.createObjectURL(blob);
+  window.open(url, "_blank", "noopener");
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+};
 
 /** A URL for a thumbnail (safe-blob.ts), released when the blob changes or the card goes. */
 const useImageUrl = (blob: Blob | undefined): string | undefined => {
@@ -95,7 +103,8 @@ const useAttachment = (accountId: string, part: BodyPart, kind: AttachmentKind) 
   const preview = Boolean(part.blobId) && hasThumbnail(kind, part.size);
   const file = useQuery({ ...attachmentBlobQuery(client, accountId, part), enabled: preview });
   const thumbnail = useQuery({
-    queryKey: [accountId, "thumbnail", part.blobId],
+    // Die Art gehört dazu: Bei einem allgemeinen Typ entscheidet der Name, ob es ein PDF ist.
+    queryKey: [accountId, "thumbnail", part.blobId, part.type, kind],
     queryFn: () =>
       kind === "pdf"
         ? renderPdfThumbnail(file.data!, THUMBNAIL_WIDTH)
@@ -117,20 +126,25 @@ const useAttachment = (accountId: string, part: BodyPart, kind: AttachmentKind) 
 type CardProps = {
   accountId: string;
   part: BodyPart;
+  /** Die Anhänge der Mail, wie sie kam: auch eine winmail.dat, die als ihre Dateien dasteht. */
+  mailParts: BodyPart[];
   fromOutside: boolean;
   /** Resolves false when the person decided against downloading a risky file. */
   allow: (parts: BodyPart[]) => Promise<boolean>;
 };
 
-const AttachmentCard = ({ accountId, part, fromOutside, allow }: CardProps) => {
+const AttachmentCard = ({ accountId, part, mailParts, fromOutside, allow }: CardProps) => {
   const toast = useToast();
+  // The demo answers downloads in the page (demo/install.ts); a tab of its own would find nothing.
+  const session = useSession().data;
+  const template = import.meta.env.MODE === "demo" ? undefined : session?.downloadUrl;
   const kind = attachmentKind(part.type, part.name);
   const { icon: Icon, tone } = LOOK[kind];
   // Direction controls shown as such: the name as it is, not as the sender wants it read.
   const name = shownName(part.name ?? part.type);
   const extension = extensionOf(part.name) || part.type.split("/").pop() || "";
   const { thumbnailUrl, loading, cached, fetchFile } = useAttachment(accountId, part, kind);
-  const risk = useAttachmentRisk(accountId, part, fromOutside);
+  const risk = useAttachmentRisk(accountId, part, fromOutside, mailParts);
   const hintId = useId();
   const describedBy = risk ? hintId : undefined;
 
@@ -145,13 +159,15 @@ const AttachmentCard = ({ accountId, part, fromOutside, allow }: CardProps) => {
   // Opening must happen within the click, or the browser blocks the new tab; so only what the
   // thumbnail already fetched opens, the rest is downloaded. What opens is decided by the type
   // the file really has, never by its name: a "Rechnung.pdf" may be HTML (safe-blob.ts).
-  const viewable = cached && asViewable(cached);
+  // Sound has nothing to see and is downloaded too.
+  const file = cached && asViewable(cached);
+  const viewable = file?.type.startsWith("audio/") ? null : file;
   const view = () => {
-    if (viewable) {
-      const url = URL.createObjectURL(viewable);
+    if (!viewable) void download();
+    else if (template) {
+      const url = attachmentViewUrl(template, accountId, part, viewable.type);
       window.open(url, "_blank", "noopener");
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    } else void download();
+    } else openBlob(viewable);
   };
 
   return (
@@ -288,7 +304,7 @@ export const Attachments = ({
   fromOutside: boolean;
 }) => {
   const shown = useUnpackedAttachments(accountId, parts);
-  const { allow, dialog } = useRiskyDownloads(accountId, fromOutside);
+  const { allow, dialog } = useRiskyDownloads(accountId, fromOutside, parts);
   if (shown.length === 0) return null;
   const downloadable = shown.filter((part) => part.blobId);
   return (
@@ -297,11 +313,14 @@ export const Attachments = ({
         aria-label={m.mail_attachments()}
         className="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:flex sm:flex-wrap"
       >
-        {shown.map((part) => (
+        {shown.map((part, index) => (
           <AttachmentCard
-            key={part.blobId ?? part.partId}
+            // Gleiche Dateien können dieselbe blobId haben (RFC 8620 §6.1). Innerhalb der Mail
+            // unterscheidet sie die partId; Dateien aus einer winmail.dat haben keine.
+            key={`${part.partId ?? `#${index}`}:${part.blobId}:${part.type}:${part.name}`}
             accountId={accountId}
             part={part}
+            mailParts={parts}
             fromOutside={fromOutside}
             allow={allow}
           />

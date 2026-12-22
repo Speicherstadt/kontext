@@ -3,6 +3,7 @@
  * Fenster, gesperrte Website-Daten) gilt der Standard.
  */
 import { useSyncExternalStore } from "react";
+import { createListeners } from "./store";
 
 export type StoredChoice<T extends string> = {
   /** Die Wahl, außerhalb von React. */
@@ -16,7 +17,7 @@ export const storedChoice = <T extends string>(
   values: readonly T[],
   fallback: T,
 ): StoredChoice<T> => {
-  const listeners = new Set<() => void>();
+  const { subscribe, notify } = createListeners();
   // Ein String ist als Snapshot stabil (useSyncExternalStore vergleicht mit Object.is).
   const read = (): T => {
     try {
@@ -32,16 +33,8 @@ export const storedChoice = <T extends string>(
     } catch {
       // Private Fenster verweigern den Speicher; dann bleibt es beim Standard.
     }
-    for (const listener of listeners) listener();
+    notify();
   };
-  const use = (): T =>
-    useSyncExternalStore(
-      (listener) => {
-        listeners.add(listener);
-        return () => listeners.delete(listener);
-      },
-      read,
-      () => fallback,
-    );
+  const use = (): T => useSyncExternalStore(subscribe, read, () => fallback);
   return { read, set, use };
 };

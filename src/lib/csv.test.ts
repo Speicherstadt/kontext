@@ -1,19 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { cpuTime } from "./cpu-time";
 import { decodeText, detectSeparator, parseCsv } from "./csv";
-
-/**
- * Die CPU-Zeit dieses Prozesses für `run` in µs, die kleinste aus drei Läufen. Nicht die Uhr: Auf
- * einem ausgelasteten CI-Runner zählt sie die Arbeit aller anderen mit.
- */
-const cpuTime = (run: () => unknown): number =>
-  Math.min(
-    ...Array.from({ length: 3 }, () => {
-      const started = process.cpuUsage();
-      run();
-      const { user, system } = process.cpuUsage(started);
-      return user + system;
-    }),
-  );
 
 describe("decodeText", () => {
   it("reads UTF-8 and drops the BOM", () => {

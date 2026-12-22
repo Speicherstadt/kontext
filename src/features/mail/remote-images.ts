@@ -8,21 +8,17 @@ import { useContacts } from "@/contacts-core/queries";
 import type { EmailDetail } from "@/jmap/types";
 import { findContact } from "@/lib/correspondent";
 import { imageState } from "@/lib/remote-images";
+import { createListeners } from "@/lib/store";
 import { useImageSenders } from "@/mail-core/image-senders";
 import { trusts } from "../../../server/images/senders";
 
 const loaded = new Set<string>();
-const listeners = new Set<() => void>();
-
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-};
+const { subscribe, notify } = createListeners();
 
 /** The person asked to see this mail's pictures from the internet. */
 export const loadRemoteImages = (emailId: string) => {
   loaded.add(emailId);
-  for (const listener of listeners) listener();
+  notify();
 };
 
 export const useRemoteImages = (

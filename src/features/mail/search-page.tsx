@@ -10,6 +10,7 @@ import { composeSource, type MailSearch } from "@/features/mail/search-params";
 import { foundInAttachment } from "@/lib/attachment-hit";
 import { cn } from "@/lib/cn";
 import { dateKey } from "@/lib/jscalendar";
+import { lookup } from "@/lib/lookup";
 import {
   highlightTerms,
   parseSearch,
@@ -107,7 +108,7 @@ export const SearchPage = ({ search }: { search: MailSearch }) => {
           <MailReader
             accountId={readerAccount}
             emailId={search.email}
-            mailboxes={mailboxes[readerAccount] ?? []}
+            mailboxes={lookup(mailboxes, readerAccount) ?? []}
           />
         ) : null
       }

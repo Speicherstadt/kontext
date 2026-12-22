@@ -1,5 +1,6 @@
 /** Finding or creating the folder a moved mail goes into. */
 
+import { lookup } from "@/lib/lookup";
 import { foldInTurn } from "../in-turn";
 import type { TargetFolder } from "./folders";
 import type { Folder, Importer } from "./importer";
@@ -32,10 +33,11 @@ export const folderResolver = (
     known.find((f) => f.parentId === parentId && f.name.toLowerCase() === name.toLowerCase());
   /** The account lacks this special folder: a top-level one of that name, else a new one. */
   const specialFolder = async (role: string): Promise<string> => {
-    const name = ROLE_NAMES[role] ?? "Import";
+    const ownName = lookup(ROLE_NAMES, role);
+    const name = ownName ?? "Import";
     const found = child(null, name);
     if (found) return found.id;
-    const id = await importer.createFolder(accountId, name, null, ROLE_NAMES[role] ? role : null);
+    const id = await importer.createFolder(accountId, name, null, ownName ? role : null);
     known.push({ id, name, parentId: null, role });
     return id;
   };

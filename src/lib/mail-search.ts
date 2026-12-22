@@ -7,6 +7,7 @@
 import type { Mailbox } from "@/model/jmap";
 import type { Category } from "./categories";
 import { addDays, fromLocal } from "./jscalendar";
+import { lookup } from "./lookup";
 
 export type SearchQuery = {
   /** Free words and "quoted phrases", searched everywhere (subject, addresses, text). */
@@ -94,13 +95,13 @@ export const parseSearch = (input: string, today: string): SearchQuery => {
     categories: [],
   };
   for (const token of tokenize(input)) {
-    const flag = FLAGS[token.toLowerCase()];
+    const flag = lookup(FLAGS, token.toLowerCase());
     if (flag) {
       query[flag] = true;
       continue;
     }
     const operator = token.match(/^([a-zä]+):(.+)$/i);
-    const key = operator ? KEYS[operator[1]!.toLowerCase()] : undefined;
+    const key = operator ? lookup(KEYS, operator[1]!.toLowerCase()) : undefined;
     if (!operator || !key) {
       const word = unquote(token);
       if (word) query.words.push(word);
@@ -165,7 +166,7 @@ const midnight = (day: string) =>
 /** The folder `in:` names in this account, by role, name or path ("Kunden/Hoffmann"). */
 const findFolder = (mailboxes: Mailbox[], name: string, path: (m: Mailbox) => string) => {
   const wanted = name.toLowerCase();
-  const role = ROLES[wanted];
+  const role = lookup(ROLES, wanted);
   return (
     (role && mailboxes.find((mailbox) => mailbox.role === role)) ||
     mailboxes.find((mailbox) => path(mailbox).toLowerCase() === wanted) ||

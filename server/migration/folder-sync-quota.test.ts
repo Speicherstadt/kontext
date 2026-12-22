@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { syncFolder } from "./folder-sync";
 import { type ImapSource, MAX_MAIL_BYTES } from "./imap-source";
 import { createImporter, type Importer, INLINE_LIMIT } from "./importer";
-import type { FolderState, SyncCounts } from "./syncs";
+import { addCounts, type FolderState, type SyncCounts } from "./syncs";
 
 const head = (uid: number, size = 1000) => ({
   uid,
@@ -47,9 +47,10 @@ describe("syncFolder at Stalwart's upload quota", () => {
         path: "INBOX",
         mailboxId: "m",
         known: new Map(),
-        counts,
         previous,
-        save: async () => undefined,
+        save: async (_state, counted) => {
+          Object.assign(counts, addCounts(counts, counted));
+        },
       });
 
     const first = await run({ uidValidity: "1", lastUid: 0 });
@@ -104,9 +105,10 @@ const runsOf = (importer: Importer, source: ImapSource, known = new Map<string, 
       path: "INBOX",
       mailboxId: "m",
       known,
-      counts,
       previous,
-      save: async () => undefined,
+      save: async (_state, counted) => {
+        Object.assign(counts, addCounts(counts, counted));
+      },
     });
   return { counts, run };
 };

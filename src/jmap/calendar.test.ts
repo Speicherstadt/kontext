@@ -107,6 +107,25 @@ describe("queryEvents against Stalwart 1.0", () => {
     expect(events.map((event) => event.id)).toEqual(["e"]);
   });
 
+  it("liest mit, ob ein Termin abgesagt ist", async () => {
+    const client = {
+      call: async (method: string, args: Record<string, unknown>) =>
+        method === "CalendarEvent/query"
+          ? { ids: ["x"] }
+          : {
+              list: (args.ids as string[]).map((id) => ({
+                id,
+                start: "2026-11-02T09:00:00",
+                ...((args.properties as string[]).includes("status")
+                  ? { status: "cancelled" }
+                  : {}),
+              })),
+            },
+    } as unknown as JmapClient;
+    const [event] = await queryEvents(client, "a", new Date("2026-11-01"), new Date("2026-11-08"));
+    expect(event?.status).toBe("cancelled");
+  });
+
   it("splits a span longer than maxExpandedQueryDuration and keeps each event once", async () => {
     const { client, queries } = strictStalwart((after) =>
       after.startsWith("2026") ? ["a", "both"] : ["both", "b"],

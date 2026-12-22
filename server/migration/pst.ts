@@ -4,6 +4,7 @@
  */
 import { readdir } from "node:fs/promises";
 import { dirname, join, relative, sep } from "node:path";
+import { lookup } from "@/lib/lookup";
 
 export type PstItem = { kind: "mail" | "contact" | "event"; folder: string[]; file: string };
 
@@ -39,7 +40,7 @@ const filesBelow = async (dir: string): Promise<string[]> => {
 export const listItems = async (outDir: string): Promise<PstItem[]> =>
   (await filesBelow(outDir))
     .flatMap((file): PstItem[] => {
-      const kind = KINDS[file.split(".").pop()?.toLowerCase() ?? ""];
+      const kind = lookup(KINDS, file.split(".").pop()?.toLowerCase() ?? "");
       if (!kind) return [];
       const folder = relative(outDir, dirname(file)).split(sep).filter(Boolean);
       return [{ kind, folder, file }];

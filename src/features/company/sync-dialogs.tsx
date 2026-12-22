@@ -5,6 +5,7 @@ import { useCompanyChange } from "@/company-core/queries";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Input, Label } from "@/components/ui/input";
+import { Problem } from "@/components/ui/problem";
 import { Select } from "@/components/ui/select";
 import { m } from "@/paraglide/messages";
 import { PROVIDERS, type ProviderId } from "../../../server/migration/providers";
@@ -17,13 +18,6 @@ const HINTS: Partial<Record<ProviderId, () => string>> = {
   "t-online": m.company_sync_hint_tonline,
   other: m.company_sync_hint_other,
 };
-
-const Problem = ({ text }: { text: string | null }) =>
-  text ? (
-    <p role="alert" className="m-0 text-[13px] text-danger">
-      {text}
-    </p>
-  ) : null;
 
 export const ConnectDialog = ({ company, onClose }: { company: Company; onClose: () => void }) => {
   const people = company.employees.filter((e) => e.active);

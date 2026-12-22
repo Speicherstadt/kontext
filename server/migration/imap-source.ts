@@ -4,6 +4,7 @@
  */
 import { errorText, imapOptions } from "@speicherstadt/mail";
 import { ImapFlow } from "imapflow";
+import { chunk } from "../../src/lib/chunk";
 import { NOT_ON_INTERNET, type Pinned, pinHost } from "../internet-host";
 import type { ImapFolder } from "./imap-folders";
 import type { Endpoint } from "./providers";
@@ -39,11 +40,6 @@ export const uidSet = (uids: number[]): string =>
  * ohne Folge sind mit Kommas rund 5500.
  */
 const FETCH_CHUNK = 500;
-
-const chunksOf = (uids: number[]): number[][] =>
-  Array.from({ length: Math.ceil(uids.length / FETCH_CHUNK) }, (_, i) =>
-    uids.slice(i * FETCH_CHUNK, (i + 1) * FETCH_CHUNK),
-  );
 
 /**
  * Ein IMAP-Fehler in Worten, mit der Antwort des Servers, wo eine da ist: imapflow sagt oft nur
@@ -143,9 +139,10 @@ export const sourceOf = (client: ImapFlow) => {
     const lock = await client.getMailboxLock(path, { readOnly: true });
     try {
       const result: MailHead[] = [];
-      for (const chunk of chunksOf([...uids].sort((a, b) => a - b))) {
+      const sorted = [...uids].sort((a, b) => a - b);
+      for (const part of chunk(sorted, FETCH_CHUNK)) {
         for await (const message of client.fetch(
-          uidSet(chunk),
+          uidSet(part),
           { uid: true, flags: true, internalDate: true, size: true, envelope: true },
           { uid: true },
         )) {

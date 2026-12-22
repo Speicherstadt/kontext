@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { toBase64url } from "@/lib/bytes";
 import { prfInput, takeSignInSecret } from "@/lib/prf";
-import { toBase64url } from "@/lib/webauthn";
 import { signIn, signInWithPasskey } from "./auth";
 
 afterEach(() => vi.unstubAllGlobals());

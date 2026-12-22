@@ -4,10 +4,11 @@
  */
 import { useSyncExternalStore } from "react";
 import { DEFAULT_UNDO, UNDO_CHOICES, type UndoSeconds } from "@/lib/schedule";
+import { createListeners } from "@/lib/store";
 import { storedChoice } from "@/lib/stored-choice";
 
 const KEY = "kontext.mail.undo";
-const listeners = new Set<() => void>();
+const { subscribe, notify } = createListeners();
 
 const read = (): UndoSeconds => {
   try {
@@ -27,18 +28,11 @@ export const setUndoSeconds = (seconds: UndoSeconds) => {
   } catch {
     // not kept; the default next time
   }
-  for (const listener of listeners) listener();
+  notify();
 };
 
 export const useUndoSeconds = (): UndoSeconds =>
-  useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    read,
-    () => DEFAULT_UNDO,
-  );
+  useSyncExternalStore(subscribe, read, () => DEFAULT_UNDO);
 
 const askEmpty = storedChoice<"on" | "off">("kontext.mail.ask-empty", ["on", "off"], "on");
 

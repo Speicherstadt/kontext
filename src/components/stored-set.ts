@@ -3,40 +3,25 @@
  * choices that only make the app nicer to use, like hidden calendars, and that may be lost.
  */
 import { useSyncExternalStore } from "react";
+import { storedValue } from "@/lib/stored-value";
 
 export type StoredSet = {
   set: (key: string, on: boolean) => void;
   useSet: () => ReadonlySet<string>;
 };
 
+const parse = (raw: string | null): ReadonlySet<string> => {
+  const value = JSON.parse(raw ?? "[]");
+  return new Set(Array.isArray(value) ? value.filter((v) => typeof v === "string") : []);
+};
+
 export const storedSet = (storageKey: string): StoredSet => {
-  const read = (): string[] => {
-    try {
-      const value = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
-      return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
-    } catch {
-      return [];
-    }
-  };
-  // let: Zustand des Stores über alle Aufrufe; jede Komponente liest dieselbe Menge, auch ohne
-  // Speicher.
-  let current: ReadonlySet<string> = new Set(read());
-  const listeners = new Set<() => void>();
-  const subscribe = (listener: () => void) => {
-    listeners.add(listener);
-    return () => listeners.delete(listener);
-  };
+  const store = storedValue(storageKey, { parse, format: (keys) => JSON.stringify([...keys]) });
   const set = (key: string, on: boolean) => {
-    const next = new Set(current);
+    const next = new Set(store.get());
     if (on) next.add(key);
     else next.delete(key);
-    current = next;
-    try {
-      localStorage.setItem(storageKey, JSON.stringify([...next]));
-    } catch {
-      // Private windows may refuse storage; the choice then lasts until the page is reloaded.
-    }
-    for (const listener of listeners) listener();
+    store.set(next);
   };
-  return { set, useSet: () => useSyncExternalStore(subscribe, () => current) };
+  return { set, useSet: () => useSyncExternalStore(store.subscribe, store.get) };
 };

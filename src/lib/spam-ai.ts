@@ -12,6 +12,7 @@
  * come without `"` or `;` (push_reason), so a plain split is enough. Pure.
  */
 import type { EmailHeader } from "@/model/jmap";
+import { lookup } from "./lookup";
 
 export type SpamAiVerdict =
   | {
@@ -80,11 +81,10 @@ export const stalwartSpamAi = (headers: EmailHeader[] | null | undefined): strin
 /** An X-Spam-AI value (from stalwartSpamAi) read; else undefined. */
 export const parseSpamAi = (header: string | null | undefined): SpamAiVerdict | undefined => {
   if (!header?.trim()) return undefined;
-  const quoted: Record<string, string> = {};
-  const rest = header.replace(QUOTED, (_, key: string, value: string) => {
-    quoted[key] = value.trim();
-    return "";
-  });
+  const quoted = Object.fromEntries(
+    Array.from(header.matchAll(QUOTED), ([, key, value]) => [key!, value!.trim()]),
+  );
+  const rest = header.replace(QUOTED, "");
   const [first = "", ...parts] = rest.split(";").map((part) => part.trim());
   const flags = new Set(parts.filter((part) => part && !part.includes("=")));
   const values = Object.fromEntries(
@@ -132,5 +132,9 @@ export const spamAiHint = (
   if (!verdict || verdict.kind === "error" || verdict.shadow) return null;
   if (verdict.uncertain) return { tone: "muted", uncertain: true, category: verdict.category };
   if (QUIET.has(verdict.category)) return null;
-  return { tone: TONE[verdict.category] ?? "muted", uncertain: false, category: verdict.category };
+  return {
+    tone: lookup(TONE, verdict.category) ?? "muted",
+    uncertain: false,
+    category: verdict.category,
+  };
 };

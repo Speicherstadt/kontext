@@ -3,6 +3,7 @@
  * the content: the inner part of an encrypted mail (text, HTML, attachments), and the outer
  * PGP/MIME envelope (RFC 3156) around what OpenPGP made of it. Pure.
  */
+import { bytesToBase64 } from "./bytes";
 import { replyReferences } from "./references";
 
 export type MimeAddress = { name: string | null; email: string };
@@ -10,17 +11,6 @@ export type MimeAddress = { name: string | null; email: string };
 export type MimeAttachment = { name: string; type: string; bytes: Uint8Array; cid?: string };
 
 const encoder = new TextEncoder();
-
-/** So viele Bytes nimmt ein Aufruf von String.fromCharCode, ohne den Stack zu sprengen. */
-const CHUNK = 0x8000;
-
-/** Ein Zeichen je Byte, wie btoa und node-forge es lesen; in Stücken, auch für große Mails. */
-export const bytesToBinary = (bytes: Uint8Array): string =>
-  Array.from({ length: Math.ceil(bytes.length / CHUNK) }, (_, index) =>
-    String.fromCharCode(...bytes.subarray(index * CHUNK, (index + 1) * CHUNK)),
-  ).join("");
-
-export const base64 = (bytes: Uint8Array): string => btoa(bytesToBinary(bytes));
 
 const lines = (text: string) => (text.match(/.{1,76}/g) ?? []).join("\r\n");
 
@@ -52,7 +42,7 @@ export const encodeWord = (text: string): string =>
   /^[\x20-\x7e]*$/.test(text)
     ? text
     : wordChunks(text)
-        .map((chunk) => `=?UTF-8?B?${base64(encoder.encode(chunk))}?=`)
+        .map((chunk) => `=?UTF-8?B?${bytesToBase64(encoder.encode(chunk))}?=`)
         .join("\r\n ");
 
 /** Specials and the backslash are not atext, so such a name goes in quotes, where `\` and `"`
@@ -73,7 +63,7 @@ export const textPart = (type: string, text: string) =>
     `Content-Type: ${type}; charset=utf-8`,
     "Content-Transfer-Encoding: base64",
     "",
-    lines(base64(encoder.encode(text.replace(/\r?\n/g, "\r\n")))),
+    lines(bytesToBase64(encoder.encode(text.replace(/\r?\n/g, "\r\n")))),
   ].join("\r\n");
 
 export const multipart = (type: string, boundary: string, parts: string[], params = "") =>
@@ -92,7 +82,7 @@ export const attachmentPart = (file: MimeAttachment) =>
     "Content-Transfer-Encoding: base64",
     `Content-Disposition: attachment; ${fileName(file.name).replace(/^name/, "filename")}`,
     "",
-    lines(base64(file.bytes)),
+    lines(bytesToBase64(file.bytes)),
   ].join("\r\n");
 
 /** An image the HTML shows, by its Content-ID (RFC 2392). */
@@ -103,7 +93,7 @@ export const inlinePart = (file: MimeAttachment & { cid: string }) =>
     `Content-ID: <${file.cid}>`,
     `Content-Disposition: inline; ${fileName(file.name).replace(/^name/, "filename")}`,
     "",
-    lines(base64(file.bytes)),
+    lines(bytesToBase64(file.bytes)),
   ].join("\r\n");
 
 /**

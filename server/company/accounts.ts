@@ -195,13 +195,16 @@ export const aliasesValue = (
   domains: Domain[],
 ): Result<Record<string, AliasRef>> => {
   const unique = [...new Set(addresses.map((a) => a.trim().toLowerCase()).filter(Boolean))];
-  const value: Record<string, AliasRef> = {};
-  for (const [index, address] of unique.entries()) {
-    const parsed = parseAddress(address, domains);
-    if (!parsed.ok) return fail(parsed.error);
-    value[String(index)] = { ...parsed.value, enable: true };
-  }
-  return ok(value);
+  const parsed = unique.map((address) => parseAddress(address, domains));
+  const refused = parsed.find((address) => !address.ok);
+  if (refused) return refused;
+  return ok(
+    Object.fromEntries(
+      parsed
+        .filter((address) => address.ok)
+        .map((address, index) => [String(index), { ...address.value, enable: true }]),
+    ),
+  );
 };
 
 /** The roles of a user with or without the company mark. */
@@ -247,14 +250,14 @@ export const membershipPatches = (
   users: StalwartAccount[],
 ): Record<string, Record<string, true | null>> => {
   const wanted = new Set(memberIds);
-  const patches: Record<string, Record<string, true | null>> = {};
-  for (const user of users) {
-    const isMember = Boolean(user.memberGroupIds?.[groupId]);
-    if (isMember !== wanted.has(user.id)) {
-      patches[user.id] = { [`memberGroupIds/${groupId}`]: wanted.has(user.id) ? true : null };
-    }
-  }
-  return patches;
+  return Object.fromEntries(
+    users
+      .filter((user) => Boolean(user.memberGroupIds?.[groupId]) !== wanted.has(user.id))
+      .map((user) => [
+        user.id,
+        { [`memberGroupIds/${groupId}`]: wanted.has(user.id) ? true : null },
+      ]),
+  );
 };
 
 /**

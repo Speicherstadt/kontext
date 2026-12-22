@@ -22,7 +22,7 @@ jobs:
       command: bun run screenshots
       install: bun install --frozen-lockfile
       bun: true
-      bun-version: 1.4.x
+      bun-version: 1.5.x
       lockfile: bun.lock
       # public/screenshots: dieselben Bilder für den Installieren-Dialog (shot in e2e/screenshot-tools.ts)
       paths: |

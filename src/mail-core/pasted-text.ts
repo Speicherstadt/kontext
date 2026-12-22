@@ -13,11 +13,26 @@ type Item = { lines: string[]; children: List[] };
 type List = { ordered: boolean; start: number; indent: number; items: Item[] };
 type Block = { kind: "paragraph"; lines: string[] } | { kind: "heading"; text: string } | List;
 
-const LIST_ITEM = /^([ \t]*)(?:([-*+•–])|(\d{1,9})[.)])[ \t]+(.*)$/;
+/**
+ * Mit `s` gehört jedes Zeichen bis zum Zeilenende zum Punkt, auch ein U+2028: Eine Zeile endet nur
+ * an LF oder CR (CommonMark 0.31, 2.1 Characters and lines).
+ */
+const LIST_ITEM = /^([ \t]*)(?:([-*+•–])|(\d{1,9})[.)])[ \t]+(.*)$/s;
 const FENCE = /^[ \t]*(```|~~~)/;
-const HEADING = /^#{1,6}[ \t]+(.+?)[ \t#]*$/;
+const HEADING = /^#{1,6}[ \t]+(.*)$/s;
+/**
+ * Die Rauten am Ende schließen eine Überschrift nur nach einem Leerzeichen oder Tab: "## Titel ##"
+ * ist "Titel", "# C#" bleibt "C#" (CommonMark 0.31, 4.2 ATX headings).
+ */
+const CLOSING_HASHES = /(?:^|[ \t])#+[ \t]*$/;
 /** Two levels apart: Markdown nests by two to four spaces, a tab counts as four. */
 const NESTED = 2;
+/**
+ * So tief verschachteln Listen höchstens; ein Punkt, der weiter eingerückt ist, bleibt auf der
+ * letzten Ebene. So bestimmt nicht die Einrückung eines Texts, wie tief das HTML und die Aufrufe
+ * in listHtml verschachteln.
+ */
+const MAX_LEVELS = 32;
 
 const width = (space: string) => space.replace(/\t/g, "    ").length;
 
@@ -53,7 +68,7 @@ const addItem = (
   // Listen, die tiefer stehen als der Punkt, sind zu Ende.
   const lists = open.slice(0, open.findLastIndex((list) => list.indent <= indent) + 1);
   const level = lists.at(-1);
-  const sameLevel = level && indent - level.indent < NESTED;
+  const sameLevel = level && (indent - level.indent < NESTED || lists.length === MAX_LEVELS);
   if (sameLevel && level.ordered === ordered) {
     level.items.push({ lines: [line], children: [] });
     return lists;
@@ -92,6 +107,9 @@ const textLine = (state: State, line: string): State => {
   return { ...state, lists: [], paragraph: openParagraph(state.blocks, line), afterBlank: false };
 };
 
+/** Der Text einer Überschrift; leer, wenn sie keinen hat oder die Zeile keine ist: Dann ist sie Text. */
+const headingText = (line: string) => HEADING.exec(line)?.[1]?.replace(CLOSING_HASHES, "") ?? "";
+
 const readLine = (state: State, line: string): State => {
   // Code zwischen ``` bleibt Zeile für Zeile unverändert (CommonMark 0.31, 4.5 Fenced code blocks).
   const fence = FENCE.test(line);
@@ -107,9 +125,9 @@ const readLine = (state: State, line: string): State => {
     });
     return { ...state, paragraph: null, lists, afterBlank: false };
   }
-  const heading = HEADING.exec(line);
+  const heading = headingText(line);
   if (heading) {
-    state.blocks.push({ kind: "heading", text: heading[1]! });
+    state.blocks.push({ kind: "heading", text: heading });
     return { ...state, paragraph: null, lists: [], afterBlank: false };
   }
   return textLine(state, line);
@@ -122,11 +140,32 @@ const parse = (text: string): Block[] =>
     .reduce(readLine, { blocks: [], paragraph: null, lists: [], afterBlank: false, fenced: false })
     .blocks;
 
+/**
+ * So viele Klammerpaare liest ein Linkziel höchstens je Ebene, eine eigene Grenze: Die Suche merkt
+ * sich jedes Paar, und ihr Speicher dafür ist begrenzt. Bei drei Ebenen sind es rund 130.000.
+ */
+const MAX_PAIRS = 50;
+/**
+ * Zeichen einer Adresse mit runden Klammern nur als Paaren, `levels` tief verschachtelt; mindestens
+ * drei Ebenen verlangt CommonMark 0.31, 6.3 Links.
+ */
+const balanced = (levels: number): string =>
+  levels === 0
+    ? "[^\\s()]*"
+    : `[^\\s()]*(?:\\(${balanced(levels - 1)}\\)[^\\s()]*){0,${MAX_PAIRS}}`;
+
+/**
+ * "[Text](https://…)": der Text ohne eckige Klammer, das Ziel ohne Leerraum, "…/Merkur_(Planet)"
+ * ist ganz das Ziel. Text, Klammern und Zeichen dazwischen schließen sich aus, so wächst die Zeit
+ * mit der Länge der Zeile.
+ */
+const LINK = new RegExp(`\\[([^\\][]+)\\]\\((https?://[^\\s()]${balanced(3)})\\)`, "g");
+
 /** One line: Markdown's bold and links, and the spaces it was laid out with kept. */
 const inline = (line: string) =>
   escapeHtml(line.trimEnd())
     .replace(/\*\*(?=\S)(.+?)\*\*/g, "<strong>$1</strong>")
-    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2">$1</a>')
+    .replace(LINK, '<a href="$2">$1</a>')
     .replace(/\t/g, "    ")
     .replace(/^ +| {2,}/g, (spaces) => "\u00a0".repeat(spaces.length));
 

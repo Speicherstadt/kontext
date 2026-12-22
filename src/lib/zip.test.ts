@@ -107,4 +107,95 @@ describe("uniqueNames", () => {
     }
     expect(new Set(names).size).toBe(2);
   });
+
+  it("shortens a long name to the longest stem of whole characters that fits", () => {
+    // 255 Bytes: ".pdf" lässt 251 für den Stamm, also 125 "Ä" zu je zwei; vor " (2).pdf" 123.
+    const long = `${"Ä".repeat(200)}.pdf`;
+    expect(uniqueNames([long, long])).toEqual([
+      `${"Ä".repeat(125)}.pdf`,
+      `${"Ä".repeat(123)} (2).pdf`,
+    ]);
+    // Ein Zeichen aus vier Bytes, das nicht mehr ganz passt, fällt ganz weg.
+    expect(uniqueNames([`${"a".repeat(249)}😀b.pdf`])).toEqual([`${"a".repeat(249)}.pdf`]);
+  });
+
+  it("leaves no space before the extension of a shortened name", () => {
+    // Von 251 Bytes für den Stamm ist das letzte ein Leerzeichen; es fällt weg.
+    expect(uniqueNames([`${"a".repeat(250)} Anlage.pdf`])).toEqual([`${"a".repeat(250)}.pdf`]);
+  });
+
+  it("reads a name's length a few times, however long the name is", () => {
+    const long = `${"Ä".repeat(3000)}.pdf`;
+    expect(encodings(() => uniqueNames([long, long]))).toBeLessThan(20);
+  });
+
+  it("goes on counting where the last file of the same name stopped", () => {
+    const names = uniqueNames(Array.from({ length: 1001 }, () => "Rechnung.pdf"));
+    expect(names.slice(0, 2)).toEqual(["Rechnung.pdf", "Rechnung (2).pdf"]);
+    expect(names.slice(9, 11)).toEqual(["Rechnung (10).pdf", "Rechnung (11).pdf"]);
+    expect(names.slice(-2)).toEqual(["Rechnung (1000).pdf", "Rechnung (1001).pdf"]);
+    expect(new Set(names).size).toBe(1001);
+  });
+
+  // Gezählt wird, wie oft ein Name vermessen wird: je Datei eine feste Zahl von Malen, gleich
+  // wie viele Nummern schon vergeben sind.
+  it.each([
+    ["the same name", () => "Rechnung.pdf", (n: number) => `Rechnung (${n}).pdf`],
+    [
+      "names that differ in case only",
+      (index: number) => `${mixedCase("rechnungen", index)}.pdf`,
+      (n: number) => expect.stringMatching(new RegExp(`^rechnungen \\(${n}\\)\\.pdf$`, "i")),
+    ],
+    [
+      "long names that are the same once shortened",
+      (index: number) => `${"x".repeat(251)}${index}.pdf`,
+      (n: number) => `${"x".repeat(251 - ` (${n})`.length)} (${n}).pdf`,
+    ],
+  ])("numbers 500 files with %s, each from where the last one stopped", (_, name, numbered) => {
+    const input = Array.from({ length: 500 }, (_, index) => name(index));
+    const output: string[] = [];
+    const measured = encodings(() => output.push(...uniqueNames(input)));
+    expect(output.slice(1)).toEqual(input.slice(1).map((_, index) => numbered(index + 2)));
+    expect(measured).toBeLessThan(20 * input.length);
+  });
+
+  it("measures of a long name what can fit, however many numbers are taken", () => {
+    // 300 vergebene Nummern, dann zweimal derselbe Name von 100.000 Zeichen: Für jede Nummer
+    // zählen nur die Zeichen, die in einen Namen passen.
+    const numbered = (n: number) => `${"x".repeat(255 - ` (${n})`.length)} (${n})`;
+    const input = [
+      ...Array.from({ length: 300 }, (_, index) => numbered(index + 2)),
+      ...Array.from({ length: 2 }, () => "x".repeat(100_000)),
+    ];
+    const output: string[] = [];
+    const measured = encodings(
+      () => output.push(...uniqueNames(input)),
+      (text) => text.length,
+    );
+    expect(output.slice(-2)).toEqual(["x".repeat(255), numbered(302)]);
+    expect(measured).toBeLessThan(4 * input.join("").length);
+  });
 });
+
+/** `word`, je Bit von `index` ein Buchstabe groß: 1.024 Schreibweisen von zehn Buchstaben. */
+const mixedCase = (word: string, index: number) =>
+  Array.from(word, (char, bit) => ((index >> bit) & 1 ? char.toUpperCase() : char)).join("");
+
+/**
+ * Wie oft `run` einen Text in UTF-8 kodiert: so misst uniqueNames die Länge eines Namens. Mit
+ * `weight` zählt jeder Text so viel, etwa seine Länge.
+ */
+const encodings = (run: () => unknown, weight = (_text: string) => 1): number => {
+  const { encode } = TextEncoder.prototype;
+  let count = 0;
+  TextEncoder.prototype.encode = function (...input) {
+    count += weight(input[0] ?? "");
+    return encode.apply(this, input);
+  };
+  try {
+    run();
+  } finally {
+    TextEncoder.prototype.encode = encode;
+  }
+  return count;
+};

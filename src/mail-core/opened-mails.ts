@@ -6,6 +6,7 @@
  */
 import { useSyncExternalStore } from "react";
 import type { MimeAttachment } from "@/lib/mime";
+import { createListeners } from "@/lib/store";
 
 export type OpenedMail = {
   subject: string | null;
@@ -19,17 +20,12 @@ export type OpenedMail = {
 };
 
 const opened = new Map<string, OpenedMail>();
-const listeners = new Set<() => void>();
-
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-};
+const { subscribe, notify } = createListeners();
 
 export const rememberOpened = (emailId: string, mail: OpenedMail) => {
   if (opened.get(emailId) === mail) return;
   opened.set(emailId, mail);
-  for (const listener of listeners) listener();
+  notify();
 };
 
 /** For a mail not on screen (an answer, forwarding): what is known of it. */

@@ -12,7 +12,9 @@ import {
   parseAddress,
   passwordKey,
   permissionsValue,
+  type Result,
   rolesValue,
+  type StalwartAccount,
 } from "./accounts";
 import {
   addresses,
@@ -64,6 +66,34 @@ const offboarding = z.object({
 
 const knownMailboxes = (loaded: Loaded, wanted: string[]) =>
   wanted.every((id) => mailboxOf(loaded, id));
+
+/** Das Update des Kontos für eine Änderung: nur was sie nennt, oder warum sie nicht geht. */
+const patchOf = (
+  loaded: Loaded,
+  user: StalwartAccount,
+  { fullName, admin, active, aliases, mailboxIds }: z.infer<typeof employeePatch>,
+): Result<Record<string, unknown>> => {
+  const list = aliases && aliasesValue(aliases, loaded.company.domains);
+  if (list && !list.ok) return list;
+  if (mailboxIds && !knownMailboxes(loaded, mailboxIds)) {
+    return { ok: false, error: "Unbekanntes Postfach." };
+  }
+  const moved = loaded.company.mailboxes.filter(
+    ({ id }) => mailboxIds && mailboxIds.includes(id) !== Boolean(user.memberGroupIds?.[id]),
+  );
+  return {
+    ok: true,
+    value: {
+      ...(fullName !== undefined ? { description: fullName } : {}),
+      ...(admin !== undefined ? { roles: rolesValue(admin, loaded.roles) } : {}),
+      ...(active !== undefined ? { permissions: permissionsValue(active, user.permissions) } : {}),
+      ...(list ? { aliases: list.value } : {}),
+      ...Object.fromEntries(
+        moved.map(({ id }) => [`memberGroupIds/${id}`, mailboxIds?.includes(id) ? true : null]),
+      ),
+    },
+  };
+};
 
 /** The shared mailboxes a person works in, as member or reader. */
 const mailboxesOf = (loaded: Loaded, userId: string) =>
@@ -147,27 +177,9 @@ export const employeeRoutes = ({
     if (id === loaded.selfId && (change.admin === false || change.active === false)) {
       return bad("Das eigene Konto kann sich nicht selbst aussperren.");
     }
-    const patch: Record<string, unknown> = {};
-    if (change.fullName !== undefined) patch.description = change.fullName;
-    if (change.admin !== undefined) patch.roles = rolesValue(change.admin, loaded.roles);
-    if (change.active !== undefined) {
-      patch.permissions = permissionsValue(change.active, user.permissions);
-    }
-    if (change.aliases !== undefined) {
-      const aliases = aliasesValue(change.aliases, loaded.company.domains);
-      if (!aliases.ok) return bad(aliases.error);
-      patch.aliases = aliases.value;
-    }
-    if (change.mailboxIds !== undefined) {
-      if (!knownMailboxes(loaded, change.mailboxIds)) return bad("Unbekanntes Postfach.");
-      for (const mailbox of loaded.company.mailboxes) {
-        const wanted = change.mailboxIds.includes(mailbox.id);
-        if (wanted !== Boolean(user.memberGroupIds?.[mailbox.id])) {
-          patch[`memberGroupIds/${mailbox.id}`] = wanted ? true : null;
-        }
-      }
-    }
-    const result = await management.updateAccounts({ [id]: patch });
+    const patch = patchOf(loaded, user, change);
+    if (!patch.ok) return bad(patch.error);
+    const result = await management.updateAccounts({ [id]: patch.value });
     if (!result.ok) return bad(result.error);
     changed([
       ...(change.mailboxIds ? membershipChanged(loaded, id, change.mailboxIds) : []),

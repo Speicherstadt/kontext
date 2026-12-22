@@ -15,7 +15,7 @@ import { checkLogo, LOGO_MAX_BYTES } from "../../src/lib/company-logo";
 import { limitBody } from "../body-limit";
 import type { Result } from "./accounts";
 import { bad, bodyOf, type CompanyDeps, type Env } from "./context";
-import { firstError, type Invocation, type SetResult } from "./management";
+import { type Invocation, resultOf, type SetResult } from "./management";
 
 type Request = (methodCalls: Invocation[]) => Promise<Invocation[]>;
 
@@ -43,8 +43,7 @@ export const createBranding = (request: Request) => {
 
   const setLogo = async (logo: string | null): Promise<Result<null>> => {
     const [changed] = await request([["x:Branding/set", { update: { singleton: { logo } } }, "u"]]);
-    const error = firstError(changed![1] as SetResult);
-    return error ? { ok: false, error } : { ok: true, value: null };
+    return resultOf(changed![1] as SetResult);
   };
 
   return { read, setLogo };

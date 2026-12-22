@@ -80,7 +80,7 @@ export const ContactDetail = ({ card, books, groups }: Props) => {
     enabled: Boolean(mailAccountId && email),
   });
   const events = useEventsWith(email || undefined);
-  const upcoming = (events.data ?? []).sort(
+  const upcoming = [...(events.data ?? [])].sort(
     (a, b) => eventTimes(a).start.getTime() - eventTimes(b).start.getTime(),
   );
   const next = upcoming[0];

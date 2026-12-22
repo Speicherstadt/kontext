@@ -102,13 +102,12 @@ export const mailboxRoutes = ({
     if (!knownPeople(loaded, [...(change.memberIds ?? []), ...(change.readerIds ?? [])])) {
       return bad("Unbekannte Person.");
     }
-    const patch: Record<string, unknown> = {};
-    if (change.description !== undefined) patch.description = change.description || null;
-    if (change.aliases !== undefined) {
-      const aliases = aliasesValue(change.aliases, loaded.company.domains);
-      if (!aliases.ok) return bad(aliases.error);
-      patch.aliases = aliases.value;
-    }
+    const aliases = change.aliases && aliasesValue(change.aliases, loaded.company.domains);
+    if (aliases && !aliases.ok) return bad(aliases.error);
+    const patch = {
+      ...(change.description !== undefined ? { description: change.description || null } : {}),
+      ...(aliases ? { aliases: aliases.value } : {}),
+    };
     if (Object.keys(patch).length) {
       const result = await management.updateAccounts({ [id]: patch });
       if (!result.ok) return bad(result.error);

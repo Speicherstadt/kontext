@@ -4,6 +4,8 @@
  * the browser that subscribed can read what the push service passes on.
  */
 
+import { concatBytes, fromBase64url, toBase64url } from "../../src/lib/bytes";
+
 export type VapidKeys = {
   /** The uncompressed P-256 public key, base64url – the browser's `applicationServerKey`. */
   publicKey: string;
@@ -16,29 +18,6 @@ export type PushTarget = { endpoint: string; keys: { p256dh: string; auth: strin
 
 const encoder = new TextEncoder();
 
-export const toBase64Url = (bytes: Uint8Array): string =>
-  btoa(String.fromCharCode(...bytes))
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=+$/, "");
-
-export const fromBase64Url = (text: string): Uint8Array<ArrayBuffer> => {
-  const base64 = text.replace(/-/g, "+").replace(/_/g, "/");
-  const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
-  return Uint8Array.from(atob(padded), (c) => c.charCodeAt(0));
-};
-
-const concat = (...parts: Uint8Array[]): Uint8Array<ArrayBuffer> => {
-  const out = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
-  // let: Schreibstelle im Ziel; jeder Teil folgt auf den vorigen.
-  let at = 0;
-  for (const part of parts) {
-    out.set(part, at);
-    at += part.length;
-  }
-  return out;
-};
-
 export const generateVapidKeys = async (): Promise<VapidKeys> => {
   const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, [
     "sign",
@@ -46,7 +25,7 @@ export const generateVapidKeys = async (): Promise<VapidKeys> => {
   ]);
   const publicKey = new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey));
   return {
-    publicKey: toBase64Url(publicKey),
+    publicKey: toBase64url(publicKey),
     privateKey: await crypto.subtle.exportKey("jwk", pair.privateKey),
   };
 };
@@ -61,8 +40,8 @@ export const vapidAuthorization = async (
   subject: string,
   now = Date.now(),
 ): Promise<string> => {
-  const header = toBase64Url(encoder.encode(JSON.stringify({ typ: "JWT", alg: "ES256" })));
-  const claims = toBase64Url(
+  const header = toBase64url(encoder.encode(JSON.stringify({ typ: "JWT", alg: "ES256" })));
+  const claims = toBase64url(
     encoder.encode(
       JSON.stringify({
         aud: new URL(endpoint).origin,
@@ -86,7 +65,7 @@ export const vapidAuthorization = async (
       encoder.encode(`${header}.${claims}`),
     ),
   );
-  return `vapid t=${header}.${claims}.${toBase64Url(signature)}, k=${keys.publicKey}`;
+  return `vapid t=${header}.${claims}.${toBase64url(signature)}, k=${keys.publicKey}`;
 };
 
 const hkdf = async (
@@ -113,8 +92,8 @@ export const encryptPayload = async (
   target: PushTarget["keys"],
   salt: Uint8Array<ArrayBuffer> = crypto.getRandomValues(new Uint8Array(16)),
 ): Promise<Uint8Array<ArrayBuffer>> => {
-  const browserKey = fromBase64Url(target.p256dh);
-  const authSecret = fromBase64Url(target.auth);
+  const browserKey = fromBase64url(target.p256dh);
+  const authSecret = fromBase64url(target.auth);
   const ours = (await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, [
     "deriveBits",
   ])) as CryptoKeyPair;
@@ -129,7 +108,7 @@ export const encryptPayload = async (
   const shared = new Uint8Array(
     await crypto.subtle.deriveBits({ name: "ECDH", public: theirs }, ours.privateKey, 256),
   );
-  const keyInfo = concat(encoder.encode("WebPush: info\0"), browserKey, ourPublic);
+  const keyInfo = concatBytes([encoder.encode("WebPush: info\0"), browserKey, ourPublic]);
   const ikm = await hkdf(authSecret, shared, keyInfo, 32);
   const cek = await hkdf(salt, ikm, encoder.encode("Content-Encoding: aes128gcm\0"), 16);
   const nonce = await hkdf(salt, ikm, encoder.encode("Content-Encoding: nonce\0"), 12);
@@ -139,7 +118,7 @@ export const encryptPayload = async (
     await crypto.subtle.encrypt(
       { name: "AES-GCM", iv: nonce },
       aes,
-      concat(payload, new Uint8Array([2])),
+      concatBytes([payload, new Uint8Array([2])]),
     ),
   );
   const header = new Uint8Array(16 + 4 + 1 + ourPublic.length);
@@ -147,7 +126,7 @@ export const encryptPayload = async (
   new DataView(header.buffer).setUint32(16, RECORD_SIZE);
   header[20] = ourPublic.length;
   header.set(ourPublic, 21);
-  return concat(header, sealed);
+  return concatBytes([header, sealed]);
 };
 
 export type PushResult = { status: number };

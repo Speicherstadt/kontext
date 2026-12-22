@@ -11,6 +11,9 @@
  */
 import { extensionOf } from "./attachment-kind";
 import { dangerousContent, fitsExtension, HEAD_LENGTH } from "./file-signature";
+import { lookup } from "./lookup";
+import { isTnef, MAX_TNEF_FILES, tnefFiles } from "./tnef";
+import { tnefNames } from "./tnef-names";
 import { listZip } from "./zip-listing";
 
 export type RiskReason =
@@ -103,11 +106,14 @@ const badExtension = (extension: string): RiskReason | null => {
   return PROGRAMS.has(extension) ? "program" : null;
 };
 
+/** Bis zum letzten Zeichen, das weder Punkt noch Leerzeichen ist: ein Durchgang vom Ende her. */
+const BEFORE_DOTS = /^.*[^. ]/s;
+
 /**
  * The name as Windows saves it: dots and spaces at the end are dropped (Win32 naming rules), so
  * "setup.exe." lands as "setup.exe".
  */
-const savedName = (name: string) => name.replace(/[. ]+$/, "");
+const savedName = (name: string) => BEFORE_DOTS.exec(name)?.[0] ?? "";
 
 /** The extension of the last part of a path inside an archive, as Windows saves it. */
 const extensionOfPath = (path: string) => extensionOf(savedName(path.split("/").pop() ?? ""));
@@ -148,7 +154,7 @@ export const fileRisk = (
   if (!name) return null;
   const extension = extensionOf(savedName(name));
   if (head && needsHead(type, name)) return contentRisk(extension, head);
-  const known = KNOWN_TYPES[extension];
+  const known = lookup(KNOWN_TYPES, extension);
   const base = baseType(type);
   if (known && base !== OCTETS && !known.includes(base)) return "typeMismatch";
   return nameRisk(name);
@@ -165,6 +171,12 @@ const isZip = (type: string, name: string | null) =>
 export const needsZipCheck = (type: string, name: string | null, size: number): boolean =>
   isZip(type, name) && size <= ZIP_CHECK_LIMIT;
 
+/** Was die Namen der Dateien in einem Archiv zeigen: eine riskante oder ein weiteres Archiv. */
+const packedNamesRisk = (names: string[]): RiskReason | null => {
+  if (names.some((name) => nameRisk(name))) return "riskyInArchive";
+  return names.some((name) => ARCHIVES.has(extensionOfPath(name))) ? "archiveInArchive" : null;
+};
+
 /**
  * The risk of what a ZIP file holds: names that differ between directory and local header, a
  * password, a risky file, another archive.
@@ -175,20 +187,48 @@ export const zipRisk = (bytes: Uint8Array): RiskReason | null => {
   if (listing.namesDiffer) return "namesDiffer";
   const files = listing.entries.filter((entry) => !entry.name.endsWith("/"));
   if (files.some((entry) => entry.encrypted)) return "encryptedArchive";
-  if (files.some((entry) => nameRisk(entry.name))) return "riskyInArchive";
-  if (files.some((entry) => ARCHIVES.has(extensionOfPath(entry.name)))) return "archiveInArchive";
-  return null;
+  return packedNamesRisk(files.map((entry) => entry.name));
+};
+
+/**
+ * Mit mehr als MAX_TNEF_FILES Dateien, die Kontext nicht einzeln zeigt, gilt eine winmail.dat wie
+ * ein ZIP, das sich nicht lesen lässt. Mehrere einer Mail zählen zusammen (features/mail/winmail.ts).
+ */
+export const tnefCountRisk = (files: number): RiskReason | null =>
+  files > MAX_TNEF_FILES ? "unreadableArchive" : null;
+
+/** Ein Name, wie Entpacker ihn lesen: ganz und, wie bei einem ZIP, bis zum Nullbyte. */
+const readings = (name: string): string[] => {
+  const zero = name.indexOf("\0");
+  return zero < 0 ? [name] : [name, name.slice(0, zero)];
+};
+
+/**
+ * Das Risiko einer winmail.dat, die gepackt dasteht: nach dem, was sie enthält, wie bei einem ZIP.
+ * Es zählt jeder Name darin, weil offen ist, welchen das Programm nimmt, das sie entpackt.
+ */
+export const tnefRisk = (bytes: Uint8Array): RiskReason | null => {
+  const files = tnefFiles(bytes);
+  const tooMany = files && tnefCountRisk(files.length);
+  if (tooMany) return tooMany;
+  const names = files && tnefNames(bytes);
+  return names ? packedNamesRisk(names.flatMap(readings)) : "unreadableArchive";
 };
 
 /**
  * The risk of a file whose bytes are already at hand, such as one decrypted in the browser: what
  * its name and type show (for a document with a generic type, its first bytes, as on the cards),
- * and for a ZIP file what it holds. Nothing has to be fetched, so a ZIP file of any size is opened.
+ * and for a ZIP file or a winmail.dat what it holds. Nothing has to be fetched, so a ZIP file of
+ * any size is opened.
  */
 export const loadedFileRisk = (file: {
   type: string;
   name: string | null;
   bytes: Uint8Array;
-}): RiskReason | null =>
-  fileRisk(file.type, file.name, file.bytes.subarray(0, HEAD_LENGTH)) ??
-  (isZip(file.type, file.name) ? zipRisk(file.bytes) : null);
+}): RiskReason | null => {
+  const risk =
+    fileRisk(file.type, file.name, file.bytes.subarray(0, HEAD_LENGTH)) ??
+    // Vor dem ZIP: Name und Typ bestimmt der Absender, eine Datei kann nach beidem aussehen.
+    (isTnef(file.type, file.name) ? tnefRisk(file.bytes) : null);
+  return risk ?? (isZip(file.type, file.name) ? zipRisk(file.bytes) : null);
+};

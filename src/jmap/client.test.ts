@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createJmapClient, isConcurrencyLimit } from "./client";
+import { basicAuth, createJmapClient, isConcurrencyLimit } from "./client";
 
 const SESSION = {
   apiUrl: "http://stalwart.test/jmap/",
@@ -140,5 +140,12 @@ describe("downloadHead", () => {
         ? Response.json(SESSION)
         : new Response("weg", { status: 404 })) as typeof globalThis.fetch;
     await expect(clientOf(fetch).downloadHead("acc", "b1", "a", "x/y", 1024)).rejects.toThrow();
+  });
+});
+
+describe("basicAuth", () => {
+  it("writes name and password as UTF-8", () => {
+    // Das Beispiel aus RFC 7617 §2.1.
+    expect(basicAuth({ username: "test", password: "123£" })).toBe("Basic dGVzdDoxMjPCow==");
   });
 });

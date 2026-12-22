@@ -51,16 +51,15 @@ export const ruleMatches = (rule: Rule, mail: MailFacts): boolean => {
 };
 
 export const outcome = (rules: Rule[], mail: MailFacts): Outcome => {
-  const result: Outcome = { moveTo: null, markRead: false, flag: false, categories: [] };
-  for (const rule of rules.filter(isEffective)) {
-    if (!ruleMatches(rule, mail)) continue;
-    result.moveTo ??= rule.moveTo;
-    result.markRead ||= rule.markRead;
-    result.flag ||= rule.flag;
-    result.categories = [...new Set([...result.categories, ...rule.categories])];
-    if (rule.stop) break;
-  }
-  return result;
+  const matching = rules.filter((rule) => isEffective(rule) && ruleMatches(rule, mail));
+  const stop = matching.findIndex((rule) => rule.stop);
+  const applied = stop < 0 ? matching : matching.slice(0, stop + 1);
+  return {
+    moveTo: applied.find((rule) => rule.moveTo)?.moveTo ?? null,
+    markRead: applied.some((rule) => rule.markRead),
+    flag: applied.some((rule) => rule.flag),
+    categories: [...new Set(applied.flatMap((rule) => rule.categories))],
+  };
 };
 
 /** Whether any rule reads the text, so the text is fetched only then. */

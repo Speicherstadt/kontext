@@ -26,7 +26,7 @@ import { z } from "zod";
 import { type Domain, newPassword, type Result } from "./accounts";
 import { bad, bodyOf, type Env, type Loaded } from "./context";
 import type { EditionCheck } from "./edition";
-import { firstError, type Invocation, type SetResult } from "./management";
+import { type Invocation, resultOf, type SetResult } from "./management";
 
 type Request = (methodCalls: Invocation[]) => Promise<Invocation[]>;
 
@@ -103,11 +103,6 @@ export const recoveryPatch = (task: DestroyTask, mailboxIds: string[], password:
       .map((id) => [id, true]),
   ),
 });
-
-const resultOf = (result: SetResult): Result<null> => {
-  const error = firstError(result);
-  return error ? { ok: false, error } : { ok: true, value: null };
-};
 
 export const createDeletedAccounts = (request: Request) => {
   const set = async (method: string, args: Record<string, unknown>) =>

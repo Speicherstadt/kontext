@@ -18,7 +18,8 @@
  * - Die Authenticator-Daten enthalten die PRF nie im Klartext; nur `toJSON()` würde `results` mit
  *   ausgeben, das nutzt Kontext nicht (assertionJson in webauthn.ts nimmt nur die Antwortfelder).
  */
-import { fromBase64url, passkeysSupported, toBase64url } from "./webauthn";
+import { fromBase64url, toBase64url } from "./bytes";
+import { passkeysSupported } from "./webauthn";
 
 /** Der Zweck, gehasht als feste, nicht geheime PRF-Eingabe; eine neue Version gibt neue Werte. */
 export const PRF_PURPOSE = "kontext pgp unlock v1";

@@ -90,6 +90,30 @@ describe("outcome", () => {
     });
   });
 
+  it("looks for a folder past a rule without one, and takes a rule with stop itself", () => {
+    const found = outcome(
+      [
+        rule({ moveTo: null, categories: ["b", "a"] }),
+        rule({ id: "s", conditions: [], markRead: true, stop: true }),
+        rule({ id: "t", categories: ["a", "c"], markRead: true, stop: true }),
+        rule({ id: "u", flag: true, categories: ["d"] }),
+      ],
+      mail,
+    );
+    expect(found).toEqual({
+      moveTo: { id: "m", path: "Steuerberater" },
+      markRead: true,
+      flag: false,
+      categories: ["b", "a", "c"],
+    });
+    expect(outcome([], mail)).toEqual({
+      moveTo: null,
+      markRead: false,
+      flag: false,
+      categories: [],
+    });
+  });
+
   it("stops after a rule with stop, and skips disabled rules", () => {
     expect(
       outcome(

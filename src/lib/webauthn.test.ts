@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { fromBase64url, toBase64url } from "./bytes";
 import {
   assertionJson,
   creationOptions,
-  fromBase64url,
   isCancelled,
   registrationJson,
   requestOptions,
-  toBase64url,
 } from "./webauthn";
 
 const bytes = (...values: number[]) => new Uint8Array(values).buffer;

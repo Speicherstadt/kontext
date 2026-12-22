@@ -8,6 +8,7 @@ import { SettingsCard } from "@/components/settings-card";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
+import { useErrorToast } from "@/components/use-error-toast";
 import { groupFingerprint } from "@/lib/pgp";
 import { m } from "@/paraglide/messages";
 import { useKnownKeys, usePgpActions } from "./queries";
@@ -28,7 +29,7 @@ export const KnownKeysCard = () => {
   const [search, setSearch] = useState("");
   const [pasted, setPasted] = useState("");
   const [busy, setBusy] = useState(false);
-  const fail = (error: Error) => toast.show(m.common_error({ message: error.message }), "error");
+  const fail = useErrorToast();
 
   const find = async (event: FormEvent) => {
     event.preventDefault();

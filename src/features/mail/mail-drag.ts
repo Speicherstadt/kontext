@@ -2,12 +2,16 @@
  * Drag and drop of mails from the list onto a folder or a mailbox in the sidebar. The drag carries
  * the mail and where it comes from; dropping moves it like "Verschieben nach …" does, also into
  * another mailbox. On a phone there is no dragging, the menu does the same. Files (.eml) dropped
- * onto a folder are imported into it (eml-import.tsx).
+ * onto a folder are imported into it (eml-import.tsx). Dropped outside the browser, on the desktop
+ * or in a folder of the file manager, the mail becomes the file "<Betreff>.eml".
  */
 import { useNavigate } from "@tanstack/react-router";
 import { type DragEvent, useState } from "react";
+import { useSession } from "@/auth/session";
 import { useToast } from "@/components/ui/toast";
+import { fillTemplate } from "@/jmap/client";
 import type { EmailSummary } from "@/jmap/types";
+import { emlName } from "@/lib/compose";
 import { useMailActions } from "@/mail-core/actions";
 import { m } from "@/paraglide/messages";
 import { useEmlImport } from "./eml-import";
@@ -18,9 +22,34 @@ const TYPE = "application/x-kontext-mail";
 
 export type DraggedMail = { accountId: string; from: string; email: EmailSummary };
 
-export const startMailDrag = (event: DragEvent, mail: DraggedMail) => {
-  event.dataTransfer.setData(TYPE, JSON.stringify(mail));
-  event.dataTransfer.effectAllowed = "move";
+const EML = "message/rfc822";
+
+/**
+ * Chromiums „DownloadURL“ („<Typ>:<Name>:<absolute URL>“): Außerhalb des Browsers abgelegt, lädt
+ * er die URL mit dem Cookie der Sitzung und schreibt die Datei, aber nur unter Windows und macOS
+ * (Chromium: content/browser/renderer_host/data_transfer_util.cc `ParseDownloadMetadata`,
+ * content/browser/web_contents/web_contents_view_aura.cc `PrepareDragForDownload`). Andere Browser
+ * ignorieren den Eintrag. Der Name enthält keinen Doppelpunkt (lib/compose.ts).
+ */
+export const emlDownload = (template: string, { accountId, email }: DraggedMail) => {
+  if (!email.blobId) return undefined;
+  const name = emlName(email.subject);
+  return `${EML}:${name}:${fillTemplate(template, { accountId, blobId: email.blobId, name, type: EML })}`;
+};
+
+/** Beginnt das Ziehen einer Zeile: die Mail für die Ordner hier, die Datei für außerhalb. */
+export const useStartMailDrag = () => {
+  // Der Drag muss noch während „dragstart“ gefüllt werden, darum kommt die Sitzung aus dem Cache.
+  // Die Demo beantwortet Downloads in der Seite (demo/install.ts); der Browser selbst fände nichts.
+  const session = useSession().data;
+  const template = import.meta.env.MODE === "demo" ? undefined : session?.downloadUrl;
+  return (event: DragEvent, mail: DraggedMail) => {
+    event.dataTransfer.setData(TYPE, JSON.stringify(mail));
+    const file = template && emlDownload(template, mail);
+    if (file) event.dataTransfer.setData("DownloadURL", file);
+    // „copy“ für das Ablegen außerhalb des Browsers, „move“ für die Ordner hier.
+    event.dataTransfer.effectAllowed = "copyMove";
+  };
 };
 
 const readMailDrag = (event: DragEvent): DraggedMail | undefined => {

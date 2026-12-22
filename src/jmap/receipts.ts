@@ -108,21 +108,20 @@ const parseReceiptTargets = async (
         .map((mail) => mail.blobId),
     ),
   ];
-  const parsed: Record<string, { originalMessageId?: string | null }> = {};
+  const reports = new Map<string, { originalMessageId?: string | null }>();
   for (const batch of chunk(blobIds, MAX_PARSE_BLOBS)) {
     const [response] = await client.request(
       [["MDN/parse", { accountId, blobIds: batch }, "p"]],
       MDN_USING,
     );
-    Object.assign(
-      parsed,
-      (response![1] as { parsed?: Record<string, { originalMessageId?: string | null }> }).parsed ??
-        {},
-    );
+    const { parsed } = response![1] as {
+      parsed?: Record<string, { originalMessageId?: string | null }>;
+    };
+    for (const [blobId, report] of Object.entries(parsed ?? {})) reports.set(blobId, report);
   }
   return mails.map((mail) => ({
     ...mail,
-    targets: receiptTargets(mail, parsed[mail.blobId]?.originalMessageId ?? null),
+    targets: receiptTargets(mail, reports.get(mail.blobId)?.originalMessageId ?? null),
   }));
 };
 

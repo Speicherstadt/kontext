@@ -17,6 +17,10 @@ export type TnefInput = {
    * as some writers do (tnefparse's example MAPI_ATTACH_DATA_OBJ.tnef).
    */
   dataInProperties?: boolean;
+  /** Weitere MAPI-Eigenschaften mit Text (PT_STRING8), nach denen oben: Kennung und Wert. */
+  texts?: [id: number, value: string][];
+  /** Der TNEF-Strom eines Outlook-Elements als PidTagAttachDataObject, hinter seiner IID. */
+  item?: Uint8Array;
 };
 
 /** attOemCodepage ([MS-OXTNEF]): the code page of the 8-bit strings. */
@@ -47,6 +51,9 @@ const stringProperty = (id: number, type: number, data: number[]) => [
 ];
 const longProperty = (id: number, value: number) => [...u16(0x0003), ...u16(id), ...u32(value)];
 
+/** IID_IMessage: steht vor dem Strom eines Outlook-Elements. */
+const IID_IMESSAGE = [7, 3, 2, 0, 0, 0, 0, 0, 0xc0, 0, 0, 0, 0, 0, 0, 0x46];
+
 const ATTACHMENT = 0x02;
 const MESSAGE = 0x01;
 
@@ -56,6 +63,8 @@ const fileAttributes = (file: TnefInput) => {
     ...(file.type ? [stringProperty(0x370e, 0x001e, ansi(file.type))] : []),
     longProperty(0x3705, file.embedded ? 5 : 1),
     ...(file.dataInProperties ? [stringProperty(0x3701, 0x0102, [...file.data])] : []),
+    ...(file.texts ?? []).map(([id, value]) => stringProperty(id, 0x001e, ansi(value))),
+    ...(file.item ? [stringProperty(0x3701, 0x000d, [...IID_IMESSAGE, ...file.item])] : []),
   ];
   return [
     attribute(ATTACHMENT, 0x00069002, new Array(14).fill(0)),
@@ -76,3 +85,13 @@ export const winmailDat = (files: TnefInput[], options: TnefOptions = {}): Uint8
       : []),
     ...files.flatMap(fileAttributes),
   ]);
+
+/**
+ * Die winmail.dat mit einem weiteren Attribut der Nachricht, das den Schluss eines leeren ZIP hält
+ * (APPNOTE.TXT 4.3.16, die Prüfsumme als Kommentar): Sie lässt sich als beides lesen.
+ */
+export const winmailWithZipEnd = (winmail: Uint8Array) => {
+  const start = winmail.length + 9; // hinter Ebene, Id und Länge des Attributs
+  const zipEnd = [...u32(0x06054b50), ...new Array(12).fill(0), ...u32(start), ...u16(2)];
+  return new Uint8Array([...winmail, ...attribute(MESSAGE, 0x00089006, zipEnd)]);
+};

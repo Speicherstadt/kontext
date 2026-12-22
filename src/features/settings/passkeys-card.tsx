@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { DialogActions } from "@/components/ui/dialog";
 import { Input, Label } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
+import { useErrorToast } from "@/components/use-error-toast";
 import { CredentialFields, type Credentials } from "@/features/agents/credential-fields";
 import { ConfirmButton } from "@/features/company/fields";
 import {
@@ -37,7 +38,6 @@ const usePasskeys = () => {
 const PasskeyRow = ({ passkey }: { passkey: Passkey }) => {
   const client = useClient();
   const { logout } = useAuth();
-  const toast = useToast();
   const [name, setName] = useState<string | null>(null);
   const rename = useSave(
     (description: string) => renamePasskey(client, passkey.id, description),
@@ -49,7 +49,7 @@ const PasskeyRow = ({ passkey }: { passkey: Passkey }) => {
     mutationFn: () => deletePasskey(client, passkey.id),
     onSuccess: () => logout(),
   });
-  const failed = (error: Error) => toast.show(m.common_error({ message: error.message }), "error");
+  const failed = useErrorToast();
 
   const save = (event: FormEvent) => {
     event.preventDefault();

@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { createHash } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   codeFromRedirect,
@@ -101,6 +102,28 @@ describe("signing in at Stalwart", () => {
     const token = new URLSearchParams(String(fetch.mock.calls[1]![1].body));
     expect(token.get("code")).toBe("c1");
     expect(token.get("code_verifier")).toBeTruthy();
+  });
+
+  it("proves the code is its own, with a new verifier and state each time", async () => {
+    const signIn = async () => {
+      const fetch = stalwart((state) => `${REDIRECT_URI}?code=c1&state=${state}`);
+      vi.stubGlobal("fetch", fetch);
+      await loginAtStalwart("http://stalwart", credentials);
+      const { query } = JSON.parse(String(fetch.mock.calls[0]![1].body));
+      const asked = new URLSearchParams(query);
+      const token = new URLSearchParams(String(fetch.mock.calls[1]![1].body));
+      return {
+        state: asked.get("state")!,
+        challenge: asked.get("code_challenge"),
+        verifier: token.get("code_verifier")!,
+      };
+    };
+    const [first, second] = [await signIn(), await signIn()];
+    // RFC 7636 §4.1, §4.2: 43 bis 128 Zeichen, die Prüfsumme davon als base64url ohne Auffüllen.
+    expect(first.verifier).toMatch(/^[\w.~-]{43,128}$/);
+    expect(first.challenge).toBe(createHash("sha256").update(first.verifier).digest("base64url"));
+    expect(second.verifier).not.toBe(first.verifier);
+    expect(second.state).not.toBe(first.state);
   });
 
   it("takes no code from a redirect for another request", async () => {

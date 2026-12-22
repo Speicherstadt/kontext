@@ -28,9 +28,9 @@ export const getAvailability = async (
   from: Date,
   to: Date,
 ): Promise<Record<string, Busy[]>> => {
-  const result: Record<string, Busy[]> = {};
+  const responses: Awaited<ReturnType<JmapClient["request"]>> = [];
   for (const ids of chunk(principalIds, CALLS_PER_REQUEST)) {
-    const responses = await client.request(
+    const answered = await client.request(
       ids.map((id) => [
         "Principal/getAvailability",
         { accountId, id, utcStart: utc(from), utcEnd: utc(to) },
@@ -38,13 +38,16 @@ export const getAvailability = async (
       ]),
       USING,
     );
-    for (const [, args, id] of responses) {
-      result[id] = ((args.list as BusyPeriod[]) ?? []).map((period) => ({
+    responses.push(...answered);
+  }
+  return Object.fromEntries(
+    responses.map(([, args, id]) => [
+      id,
+      ((args.list as BusyPeriod[]) ?? []).map((period) => ({
         start: Date.parse(period.utcStart),
         end: Date.parse(period.utcEnd),
         status: period.busyStatus ?? "confirmed",
-      }));
-    }
-  }
-  return result;
+      })),
+    ]),
+  );
 };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { type Importer, INLINE_LIMIT, type MailToImport } from "../importer";
-import type { SyncCounts } from "../syncs";
+import { addCounts, type SyncCounts } from "../syncs";
 import type { Graph } from "./graph";
 import { runM365 } from "./sync";
 
@@ -61,8 +61,8 @@ const mailbox = (messages: Message[]) => {
       accountId: "a",
       user: "anna@firma.de",
       state,
-      counts,
-      save: async () => {
+      save: async (counted) => {
+        Object.assign(counts, addCounts(counts, counted));
         saves.count += 1;
       },
     });

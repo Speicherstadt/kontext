@@ -4,6 +4,8 @@
  * bytes only with a concrete declared type and skips octet-stream (MIME_GOOD/MIME_BAD,
  * crates/spam-filter/src/analysis/mime.rs); here they stand in for the missing type.
  */
+
+import { lookup } from "./lookup";
 import { sniffRaster } from "./safe-blob";
 
 /** How many bytes the check reads: the PDF header may sit anywhere in them (see below). */
@@ -98,4 +100,4 @@ const SIGNATURES: Record<string, (bytes: Uint8Array) => boolean> = {
 
 /** Whether the first bytes fit the extension; null where it has no signature (txt, csv …). */
 export const fitsExtension = (extension: string, bytes: Uint8Array): boolean | null =>
-  SIGNATURES[extension]?.(bytes) ?? null;
+  lookup(SIGNATURES, extension)?.(bytes) ?? null;

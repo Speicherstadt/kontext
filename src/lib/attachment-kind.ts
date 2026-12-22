@@ -1,5 +1,7 @@
 /** What kind of file an attachment is, for its preview card: a thumbnail or a coloured tile. */
 
+import { lookup } from "./lookup";
+
 export type AttachmentKind =
   | "image"
   | "pdf"
@@ -43,7 +45,7 @@ export const extensionOf = (name: string | null): string =>
 export const attachmentKind = (type: string, name: string | null): AttachmentKind => {
   if (DRAWABLE.test(type.toLowerCase())) return "image";
   if (type === "application/pdf") return "pdf";
-  return BY_EXTENSION[extensionOf(name)] ?? (type.startsWith("text/") ? "text" : "other");
+  return lookup(BY_EXTENSION, extensionOf(name)) ?? (type.startsWith("text/") ? "text" : "other");
 };
 
 /** Larger files are not fetched just for a thumbnail. */

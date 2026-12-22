@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { cpuTime } from "../src/lib/cpu-time";
 import { simplePdf } from "./pdf";
 
 const pdf = simplePdf({
@@ -7,21 +8,6 @@ const pdf = simplePdf({
   lines: [{ text: "Angebot (Wartung) für Halle 2", bold: true }],
 });
 const text = Buffer.from(pdf).toString("latin1");
-
-/**
- * Die CPU-Zeit dieses Prozesses für `run` in µs, die kleinste aus drei Läufen. Nicht die Uhr: Auf
- * einem ausgelasteten CI-Runner zählt sie die Arbeit aller anderen mit, und eine Grenze in
- * Sekunden wird auf richtigem Code rot (wie in src/lib/sender-check.test.ts).
- */
-const cpuTime = (run: () => unknown): number =>
-  Math.min(
-    ...Array.from({ length: 3 }, () => {
-      const started = process.cpuUsage();
-      run();
-      const { user, system } = process.cpuUsage(started);
-      return user + system;
-    }),
-  );
 
 describe("simplePdf", () => {
   it("is a PDF whose cross-reference table points at each object", () => {

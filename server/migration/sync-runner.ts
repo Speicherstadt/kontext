@@ -12,7 +12,17 @@ import type { Importer } from "./importer";
 import type { Graph } from "./m365/graph";
 import { runM365 } from "./m365/sync";
 import { folderResolver } from "./resolve";
-import { MOVE_QUOTA_NOTICE, SYNC_EVERY_MS, type Sync, type SyncCounts, type Syncs } from "./syncs";
+import {
+  addCounts,
+  MOVE_QUOTA_NOTICE,
+  SYNC_EVERY_MS,
+  type Sync,
+  type SyncCounts,
+  type Syncs,
+} from "./syncs";
+
+/** Speichert den Stand der Ordner und zählt dazu, was seit dem letzten Mal ankam. */
+type Save = (counted: Partial<SyncCounts>) => Promise<void>;
 
 type RunOutcome = "login-failed" | "quota" | null;
 
@@ -40,7 +50,7 @@ export const createSyncRunner = ({
   microsoft,
 }: SyncRunnerDeps) => {
   /** A run from an IMAP mailbox (Gmail & Co.). */
-  const runImap = async (sync: Sync, counts: SyncCounts): Promise<RunOutcome> => {
+  const runImap = async (sync: Sync, save: Save): Promise<RunOutcome> => {
     const opened = await openImap(
       { host: sync.host, port: sync.port },
       { user: sync.login, password: await sealer.open(sync.secret) },
@@ -72,11 +82,10 @@ export const createSyncRunner = ({
           path: folder.path,
           mailboxId: await resolve(target),
           known,
-          counts,
           previous: sync.state[folder.path],
-          save: async (state) => {
+          save: async (state, counted) => {
             sync.state[folder.path] = state;
-            await syncs.update(sync.id, { state: sync.state, counts });
+            await save(counted);
           },
         });
         sync.state[folder.path] = synced.state;
@@ -90,7 +99,7 @@ export const createSyncRunner = ({
   };
 
   /** A run from Microsoft 365, with the company's app. */
-  const runMicrosoft = async (sync: Sync, counts: SyncCounts): Promise<RunOutcome> => {
+  const runMicrosoft = async (sync: Sync, save: Save): Promise<RunOutcome> => {
     const graph = await microsoft?.();
     if (!graph) throw new Error("Microsoft 365 ist nicht (mehr) verbunden.");
     await runM365({
@@ -99,8 +108,7 @@ export const createSyncRunner = ({
       accountId: sync.accountId,
       user: sync.login,
       state: sync.state,
-      counts,
-      save: () => syncs.update(sync.id, { state: sync.state, counts }),
+      save,
     });
     return null;
   };
@@ -109,20 +117,24 @@ export const createSyncRunner = ({
     const sync = await syncs.get(id);
     if (sync?.status !== "active") return;
     await syncs.update(id, { status: "running", lastError: null });
-    const counts = { ...sync.counts };
+    // let: Der gespeicherte Stand; nur `save` zählt dazu. Was ein Abbruch nicht mehr speichert,
+    // zählt der nächste Lauf.
+    let counts = sync.counts;
+    const save: Save = async (counted) => {
+      counts = addCounts(counts, counted);
+      await syncs.update(id, { state: sync.state, counts });
+    };
     try {
-      const outcome = await (sync.provider === "m365" ? runMicrosoft : runImap)(sync, counts);
+      const outcome = await (sync.provider === "m365" ? runMicrosoft : runImap)(sync, save);
       await syncs.update(id, {
         status: outcome === "login-failed" ? "login-failed" : "active",
         state: sync.state,
-        counts,
         lastRunAt: new Date(),
         lastError: outcome ? RUN_NOTICE[outcome] : null,
       });
     } catch (error) {
       await syncs.update(id, {
         status: "active",
-        counts,
         lastRunAt: new Date(),
         lastError: (error as Error).message,
       });

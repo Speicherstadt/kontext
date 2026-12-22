@@ -93,15 +93,18 @@ const splitResinfo = (header: string): string[][] => {
 export const domainOf = (value: string | undefined): string | undefined =>
   value?.replace(/^"|"$/g, "").split("@").pop()?.toLowerCase() || undefined;
 
+type Resinfo = { method: string; result: string; properties: Record<string, string> };
+
 /** A resinfo's method, result and properties; a property named twice keeps its first value. */
-const parseResinfo = ([head, ...props]: string[]) => {
+const parseResinfo = ([head, ...props]: string[]): Resinfo => {
   const [method, result] = (head ?? "").toLowerCase().split("=");
-  const properties: Record<string, string> = {};
-  for (const prop of props) {
-    const at = prop.indexOf("=");
-    const key = prop.slice(0, at).toLowerCase();
-    if (at > 0 && !(key in properties)) properties[key] = prop.slice(at + 1);
-  }
+  // Rückwärts, damit unter einem doppelten Schlüssel der erste Wert als letzter kommt und bleibt.
+  const properties: Record<string, string> = Object.fromEntries(
+    props.toReversed().flatMap((prop) => {
+      const at = prop.indexOf("=");
+      return at > 0 ? [[prop.slice(0, at).toLowerCase(), prop.slice(at + 1)]] : [];
+    }),
+  );
   return { method: method ?? "", result: result ?? "", properties };
 };
 
@@ -115,17 +118,26 @@ export const parseSenderCheck = (headers: string[] | null | undefined): SenderCh
   const top = headers?.[0];
   if (!top) return undefined;
   const [, ...resinfos] = splitResinfo(top);
-  const check: SenderCheck = {};
-  for (const { method, result, properties } of resinfos.map(parseResinfo)) {
-    if (method === "spf" && properties["smtp.mailfrom"])
-      check.spf = { result, domain: domainOf(properties["smtp.mailfrom"]) };
-    else if (method === "dkim" && (!check.dkim || result === "pass"))
-      check.dkim = { result, domain: domainOf(properties["header.d"] ?? properties["header.i"]) };
-    else if (method === "dmarc")
-      check.dmarc = { result, domain: domainOf(properties["header.from"]) };
-    else if (method === "iprev") check.iprev = { result };
-  }
-  return check;
+  const found = resinfos.map(parseResinfo);
+  const spf = found.findLast((one) => one.method === "spf" && one.properties["smtp.mailfrom"]);
+  // Eine gültige Signatur genügt, auch neben kaputten.
+  const dkim =
+    found.findLast((one) => one.method === "dkim" && one.result === "pass") ??
+    found.find((one) => one.method === "dkim");
+  const dmarc = found.findLast((one) => one.method === "dmarc");
+  const iprev = found.findLast((one) => one.method === "iprev");
+  const checked = (one: Resinfo, domain: string | undefined): MethodResult => ({
+    result: one.result,
+    domain: domainOf(domain),
+  });
+  return {
+    ...(spf && { spf: checked(spf, spf.properties["smtp.mailfrom"]) }),
+    ...(dkim && {
+      dkim: checked(dkim, dkim.properties["header.d"] ?? dkim.properties["header.i"]),
+    }),
+    ...(dmarc && { dmarc: checked(dmarc, dmarc.properties["header.from"]) }),
+    ...(iprev && { iprev: { result: iprev.result } }),
+  };
 };
 
 /** X-Spam-Score is "spam, score=17.20" or "ham, score=-1.40" (crates/spam-filter/src/analysis/score.rs). */

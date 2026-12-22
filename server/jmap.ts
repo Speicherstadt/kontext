@@ -6,6 +6,22 @@
 export const fillTemplate = (template: string, values: Record<string, string>): string =>
   template.replace(/\{([a-zA-Z]+)\}/g, (_, key: string) => encodeURIComponent(values[key] ?? ""));
 
+/**
+ * Mit diesem Parameter in der Download-Adresse zeigt der Kontext-Server PDFs und Fotos im Tab
+ * (headers.ts), statt sie herunterzuladen. Eine eigene Adresse, weil der Browser die Antwort ohne
+ * ihn schon im Cache hat (Stalwart: „immutable“).
+ */
+export const VIEW_PARAM = "view";
+
+/**
+ * Dieselbe Adresse an dem Stalwart, mit dem der Server spricht: Die JMAP-Sitzung nennt womöglich
+ * den öffentlichen Namen.
+ */
+export const onStalwart = (stalwartUrl: string, url: string): string => {
+  const { pathname, search } = new URL(url);
+  return `${stalwartUrl}${pathname}${search}`;
+};
+
 /** Splits a server-sent-events buffer into complete events and the unfinished rest. */
 export const parseEvents = (
   buffer: string,

@@ -12,6 +12,7 @@ import { SettingsCard } from "@/components/settings-card";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/components/ui/toast";
+import { useErrorToast } from "@/components/use-error-toast";
 import { ConfirmButton } from "@/features/company/fields";
 import {
   deleteMaskedEmail,
@@ -60,13 +61,12 @@ const details = (entry: MaskedEmail, now: Date): string => {
 
 const MaskedEmailRow = ({ entry }: { entry: MaskedEmail }) => {
   const client = useClient();
-  const toast = useToast();
   const toggle = useSave(
     (enable: boolean) => setMaskedEmailEnabled(client, entry.id, enable),
     [MASKED_KEY],
   );
   const remove = useSave(() => deleteMaskedEmail(client, entry.id), [MASKED_KEY]);
-  const failed = (error: Error) => toast.show(m.common_error({ message: error.message }), "error");
+  const failed = useErrorToast();
   const expired = maskedState(entry, new Date()) === "expired";
   return (
     <li className="flex flex-wrap items-center gap-2 border-b border-border pb-3 last:border-0 last:pb-0">

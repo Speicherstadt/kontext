@@ -17,6 +17,13 @@ describe("parseColor", () => {
     expect(parseColor("rgba(255, 255, 255, 0.1)")).toBeNull();
     expect(parseColor("#ffffff10")).toBeNull();
   });
+
+  it("kennt nur die eigenen Farbnamen: Was jedes Objekt erbt, ist keine Farbe", () => {
+    for (const name of ["constructor", "__proto__", "toString", "valueOf", "hasOwnProperty"]) {
+      expect(parseColor(name)).toBeNull();
+      expect(parseColor(` ${name.toUpperCase()} !important`)).toBeNull();
+    }
+  });
 });
 
 describe("darkTextColor", () => {

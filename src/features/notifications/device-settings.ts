@@ -5,12 +5,15 @@
  * missing (private window, blocked site data); everything then falls back to defaults.
  */
 import { useEffect, useSyncExternalStore } from "react";
+import { createListeners } from "@/lib/store";
 import { pushRegistration, subscribeToPush, unsubscribeFromPush } from "@/pwa/push";
 import { type OfferKind, type Postponed, parsePostponed } from "./offer";
 
 const SEEN = "kontext.notifications.seen";
 const DEVICE = "kontext.notifications.device";
 const POSTPONED = (kind: OfferKind) => `kontext.notifications.offer.${kind}`;
+
+const { subscribe, notify } = createListeners();
 
 const read = (key: string): string | null => {
   try {
@@ -26,13 +29,7 @@ const write = (key: string, value: string) => {
   } catch {
     // not stored; the default comes back next time
   }
-  for (const listener of listeners) listener();
-};
-
-const listeners = new Set<() => void>();
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
+  notify();
 };
 
 /** When the bell was last opened, with the invitations and tasks given to me shown then. */

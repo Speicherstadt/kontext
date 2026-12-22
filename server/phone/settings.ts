@@ -112,18 +112,6 @@ export const settingsSchema = z.object({
 });
 export type PhoneSettings = z.infer<typeof settingsSchema>;
 
-export const sha256 = async (text: string): Promise<string> => {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
-};
-
-/** A random secret, URL-safe. */
-export const randomSecret = (bytes = 32): string =>
-  btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(bytes))))
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=+$/, "");
-
 /** "K7QM-4XPA": easy to read aloud and type, no 0/O or 1/I. */
 export const pairingCode = (): string => {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";

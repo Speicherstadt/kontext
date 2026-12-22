@@ -109,14 +109,18 @@ export const toStalwartWorkingHours = (form: WorkingHoursForm): StalwartWorkingH
   const source = form.enable
     ? form.slots
     : form.slots.filter(isValidSlot).slice(0, MAX_WORKING_HOURS_SLOTS);
-  const slots: Record<string, StalwartWorkingHoursSlot> = {};
-  source.forEach((slot, index) => {
-    const days: Partial<Record<Weekday, boolean>> = {};
-    for (const day of WEEKDAYS) {
-      if (slot.days.includes(day)) days[day] = true;
-    }
-    slots[String(index)] = { days, start: slot.start, end: slot.end };
-  });
+  const slots: Record<string, StalwartWorkingHoursSlot> = Object.fromEntries(
+    source.map(({ days, start, end }, index) => [
+      String(index),
+      {
+        days: Object.fromEntries(
+          WEEKDAYS.filter((day) => days.includes(day)).map((day) => [day, true]),
+        ),
+        start,
+        end,
+      },
+    ]),
+  );
   return {
     enable: form.enable,
     timeZone: form.timeZone || null,

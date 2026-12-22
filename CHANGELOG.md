@@ -118,6 +118,8 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   multiple time blocks per day, and time zone in Settings → Appearance → Working hours. Colleagues
   see time outside as "Outside working hours" in availability planning, suggestions skip those
   periods, and the calendar day/week grid derives its visible working-hour span from them.
+- Mail: in Chrome and Edge on Windows and macOS (also as the installed app), drag a mail from the
+  list onto the desktop or into a folder of the file manager to save it as `<Betreff>.eml`.
 - Mail: "Remind me if there’s no reply" when writing (the alarm clock in the composer's bar),
   with the same times as Snooze. Without an answer in the conversation by then, the sent mail comes
   back to the top of the inbox, unread, with a notification; an answer cancels the reminder, an

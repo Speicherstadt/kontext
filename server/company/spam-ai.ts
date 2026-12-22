@@ -19,7 +19,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { Result } from "./accounts";
 import { bad, bodyOf, type CompanyDeps, type Env } from "./context";
-import { firstError, type Invocation, type SetResult } from "./management";
+import { firstError, type Invocation, resultOf, type SetResult } from "./management";
 
 type Request = (methodCalls: Invocation[]) => Promise<Invocation[]>;
 
@@ -169,10 +169,6 @@ const RELOAD: Invocation = ["x:Action/set", { create: { r: { "@type": "ReloadSet
 export const createSpamAi = (request: Request) => {
   const set = async (method: string, args: Record<string, unknown>): Promise<SetResult> =>
     (await request([[method, args, "0"]]))[0]![1] as SetResult;
-  const outcome = (result: SetResult): Result<null> => {
-    const error = firstError(result);
-    return error ? { ok: false, error } : { ok: true, value: null };
-  };
 
   const load = async (): Promise<{ models: RawModel[]; spamAi: RawSpamAi | undefined }> => {
     const [models, spamAi] = await request([
@@ -214,11 +210,11 @@ export const createSpamAi = (request: Request) => {
   };
 
   const applySpamAi = async (input: SpamAiInput, modelId?: string): Promise<Result<null>> => {
-    const written = outcome(
+    const written = resultOf(
       await set("x:SpamAi/set", { update: { singleton: spamAiObject(input, modelId) } }),
     );
     // Stalwart builds the models and the filter anew only here; a bad URL or key shows up now.
-    return written.ok ? outcome((await request([RELOAD]))[0]![1] as SetResult) : written;
+    return written.ok ? resultOf((await request([RELOAD]))[0]![1] as SetResult) : written;
   };
 
   const save = async (input: SpamAiInput, assistantKey?: string): Promise<Result<null>> => {
@@ -232,7 +228,7 @@ export const createSpamAi = (request: Request) => {
     const off = await applySpamAi({ enabled: false });
     if (!off.ok) return off;
     const own = (await load()).models.find((model) => model.name === MODEL_NAME);
-    return own ? outcome(await set("x:AiModel/set", { destroy: [own.id] })) : off;
+    return own ? resultOf(await set("x:AiModel/set", { destroy: [own.id] })) : off;
   };
 
   return { read, save, remove };

@@ -8,6 +8,8 @@
  * the whole file stays below 4 GiB and 65,535 files – far beyond what one mail can carry.
  */
 
+import { concatBytes } from "./bytes";
+
 export type ZipEntry = { name: string; data: Uint8Array };
 
 const UTF8_NAMES = 0x0800;
@@ -45,16 +47,6 @@ const record = (fields: Field[]): Uint8Array =>
       Array.from({ length: size }, (_, index) => (value >>> (8 * index)) & 0xff),
     ),
   );
-
-const concat = (parts: Uint8Array[]): Uint8Array<ArrayBuffer> => {
-  const out = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
-  // Der Fold trägt, wo der nächste Teil beginnt; geschrieben wird nur in den neuen Puffer.
-  parts.reduce((at, part) => {
-    out.set(part, at);
-    return at + part.length;
-  }, 0);
-  return out;
-};
 
 /** Was beide Köpfe einer Datei gemeinsam haben, und ihr lokaler Kopf. */
 const localOf = ({ name, data }: ZipEntry, time: number, date: number) => {
@@ -99,7 +91,7 @@ export const zipStored = (entries: ZipEntry[], now = new Date()): Uint8Array<Arr
     return [record([[4, 0x02014b50], [2, VERSION], ...common, ...tail]), encoded];
   });
   const local = files.flatMap(({ header, encoded, data }) => [header, encoded, data]);
-  const directory = concat(central);
+  const directory = concatBytes(central);
   const count = entries.length;
   const end = record([
     [4, 0x06054b50],
@@ -111,7 +103,7 @@ export const zipStored = (entries: ZipEntry[], now = new Date()): Uint8Array<Arr
     [4, offset],
     [2, 0],
   ]);
-  return concat([...local, directory, end]);
+  return concatBytes([...local, directory, end]);
 };
 
 /** ext4 and APFS take 255 bytes of UTF-8 per name, NTFS 255 UTF-16 units: never more. */
@@ -123,10 +115,43 @@ const byteLength = (text: string) => new TextEncoder().encode(text).length;
 
 /** The stem shortened, by whole characters, until stem and tail fit into one file name. */
 const fitted = (stem: string, tail: string): string => {
-  if (byteLength(stem + tail) <= MAX_NAME_BYTES) return stem + tail;
-  const chars = Array.from(stem);
-  while (chars.length > 0 && byteLength(chars.join("") + tail) > MAX_NAME_BYTES) chars.pop();
-  return chars.join("").trimEnd() + tail;
+  // Jede UTF-16-Einheit braucht mindestens ein Byte (Encoding Standard, UTF-8 encoder): Vermessen
+  // wird nur ein Name, der nach seinen Einheiten passen kann.
+  const short = stem.length + tail.length <= MAX_NAME_BYTES;
+  if (short && byteLength(stem + tail) <= MAX_NAME_BYTES) return stem + tail;
+  // encodeInto schreibt nur ganze Zeichen (Encoding Standard, TextEncoder.encodeInto): `read` ist
+  // das Ende des längsten Anfangs, der neben `tail` Platz hat.
+  const room = new Uint8Array(Math.max(MAX_NAME_BYTES - byteLength(tail), 0));
+  const { read } = new TextEncoder().encodeInto(stem, room);
+  return stem.slice(0, read).trimEnd() + tail;
+};
+
+/**
+ * Der erste freie unter "Name (2).pdf", "Name (3).pdf", … (`numbered` setzt die Nummer ein). Alle
+ * Nummern mit gleich vielen Stellen kürzen den Stamm gleich; Namen, die sich danach ohne Groß-
+ * und Kleinschreibung nur in der Nummer unterscheiden, sind eine Familie, und `next` merkt je
+ * Familie die kleinste Nummer, die noch frei sein kann. So zählt die tausendste "Rechnung.pdf"
+ * dort weiter, wo die vorige aufgehört hat.
+ */
+const firstFree = (
+  numbered: (n: number | string) => string,
+  isFree: (candidate: string) => boolean,
+  next: Map<string, number>,
+): string => {
+  // let: zählt die Stellen hoch, bis eine Nummer frei ist.
+  for (let digits = 1; ; digits++) {
+    const family = numbered("0".repeat(digits)).toLowerCase();
+    const end = 10 ** digits;
+    // let: zählt nur so weit, bis ein Name frei ist, statt vorher alle Nummern aufzuzählen.
+    for (let n = next.get(family) ?? Math.max(2, end / 10); n < end; n++) {
+      const candidate = numbered(n);
+      if (isFree(candidate)) {
+        next.set(family, n + 1);
+        return candidate;
+      }
+    }
+    next.set(family, end);
+  }
 };
 
 /**
@@ -136,6 +161,7 @@ const fitted = (stem: string, tail: string): string => {
  */
 export const uniqueNames = (names: string[]): string[] => {
   const taken = new Set<string>();
+  const next = new Map<string, number>();
   return names.map((name) => {
     const dot = name.lastIndexOf(".");
     const [stem, extension] =
@@ -143,15 +169,10 @@ export const uniqueNames = (names: string[]): string[] => {
         ? [name.slice(0, dot), name.slice(dot)]
         : [name, ""];
     const isFree = (candidate: string) => !taken.has(candidate.toLowerCase());
-    const firstFree = () => {
-      // let: zählt nur so weit, bis ein Name frei ist, statt vorher alle Nummern aufzuzählen.
-      for (let n = 2; ; n++) {
-        const candidate = fitted(stem, ` (${n})${extension}`);
-        if (isFree(candidate)) return candidate;
-      }
-    };
     const plain = fitted(stem, extension);
-    const candidate = isFree(plain) ? plain : firstFree();
+    const candidate = isFree(plain)
+      ? plain
+      : firstFree((n) => fitted(stem, ` (${n})${extension}`), isFree, next);
     taken.add(candidate.toLowerCase());
     return candidate;
   });

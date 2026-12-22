@@ -30,8 +30,8 @@ type Atom =
 
 const AUTO_URL = /https?:\/\/[^\s<>"]+/g;
 const MARKDOWN_LINK = /\[([^\]\n]+)]\(([^\s)]+)\)/g;
-/** Punctuation that ends a sentence or a mark, not the link. */
-const TRAILING = /[.,;:!?)\]*_]+$/;
+/** Bis vor die Satzzeichen und Marken am Ende: Sie beenden den Satz oder die Marke, nicht den Link. */
+const BEFORE_TRAILING = /^.*[^.,;:!?)\]*_]/;
 /** Stands in the text for the next link or mention while bold and italic are looked for. */
 const ATOM = "\u0000";
 
@@ -45,62 +45,73 @@ export const safeChatHref = (value: string): string | null => {
   }
 };
 
-type MentionAt = MentionToken & { at: number };
-
-/** Die Erwähnung, die ab `from` zuerst im Text steht; bei gleicher Stelle die frühere der Liste. */
-const nextMention = (text: string, from: number, mentions: MentionToken[]): MentionAt | null =>
-  mentions.reduce<MentionAt | null>((first, mention) => {
-    const at = text.indexOf(mention.token, from);
-    return at >= 0 && (!first || at < first.at) ? { at, ...mention } : first;
-  }, null);
-
 type Found = { at: number; length: number; atom: Atom | null };
+/** Der erste Baustein einer Art ab `from`; null: ab dort kommt keiner mehr. */
+type Search = (from: number) => Found | null;
 
-const nextAtom = (text: string, from: number, mentions: MentionToken[]): Found | null => {
-  MARKDOWN_LINK.lastIndex = from;
-  const markdown = MARKDOWN_LINK.exec(text);
-  AUTO_URL.lastIndex = from;
-  const automatic = AUTO_URL.exec(text);
-  const mention = nextMention(text, from, mentions);
-  const candidates: Found[] = [];
-  if (markdown) {
-    const href = safeChatHref(markdown[2]!);
-    candidates.push({
-      at: markdown.index,
-      length: markdown[0].length,
-      atom: href ? { kind: "link", text: markdown[1]!, href } : null,
-    });
-  }
-  if (automatic) {
-    const raw = automatic[0].replace(TRAILING, "");
-    const href = safeChatHref(raw);
-    candidates.push({
-      at: automatic.index,
-      length: raw.length,
-      atom: href ? { kind: "link", text: raw, href } : null,
-    });
-  }
-  if (mention) {
-    candidates.push({
-      at: mention.at,
-      length: mention.token.length,
-      atom: { kind: "mention", text: mention.token, id: mention.id },
-    });
-  }
-  return candidates.sort((a, b) => a.at - b.at)[0] ?? null;
+/** Ein Link mit dem Text `text`; eine Adresse, die kein Link sein darf, bleibt ohne Baustein. */
+const linkAt = (at: number, length: number, text: string, address: string): Found => {
+  const href = safeChatHref(address);
+  return { at, length, atom: href ? { kind: "link", text, href } : null };
+};
+
+/** Wo der Name ab `from` zuerst im Text steht. */
+const mentionSearch =
+  (text: string, { id, token }: MentionToken): Search =>
+  (from) => {
+    const at = text.indexOf(token, from);
+    return at < 0 ? null : { at, length: token.length, atom: { kind: "mention", text: token, id } };
+  };
+
+/**
+ * Die Suchen nach Link, Adresse und Erwähnung, je Name eine eigene; bei gleicher Stelle gilt diese
+ * Reihenfolge, unter den Namen die der Liste.
+ */
+const searchesIn = (text: string, mentions: MentionToken[]): Search[] => [
+  (from) => {
+    MARKDOWN_LINK.lastIndex = from;
+    const markdown = MARKDOWN_LINK.exec(text);
+    return markdown && linkAt(markdown.index, markdown[0].length, markdown[1]!, markdown[2]!);
+  },
+  (from) => {
+    AUTO_URL.lastIndex = from;
+    const automatic = AUTO_URL.exec(text);
+    if (!automatic) return null;
+    // Die Adresse beginnt mit "http", also trifft das Muster immer.
+    const raw = BEFORE_TRAILING.exec(automatic[0])![0];
+    return linkAt(automatic.index, raw.length, raw, raw);
+  },
+  ...mentions.map((mention) => mentionSearch(text, mention)),
+];
+
+/**
+ * Die Suche, die sich ihren Fund merkt, bis die Zeile an ihm vorbei ist: Der erste Treffer ab
+ * `from` ist auch der erste ab jeder Stelle bis zu seinem Anfang, und ohne Treffer folgt keiner.
+ */
+const remembered = (search: Search): Search => {
+  // let: der letzte Fund dieser Art über die Schritte einer Zeile hinweg; undefined: nie gesucht.
+  let last: Found | null | undefined;
+  return (from) => {
+    if (last === undefined || (last && last.at < from)) last = search(from);
+    return last;
+  };
 };
 
 /** The line with each link and mention replaced by one `ATOM`, and those in the order they came. */
 const withAtoms = (line: string, mentions: MentionToken[]): { flat: string; atoms: Atom[] } => {
   // A NUL cannot be typed; it must not pose as a building block.
   const text = line.replaceAll(ATOM, "�");
+  const kinds = searchesIn(text, mentions).map(remembered);
   const atoms: Atom[] = [];
   // let: Die Zeile ohne ihre Bausteine wächst mit jedem Fund um das Stück davor.
   let flat = "";
   // let: Cursor der Suche nach dem nächsten Baustein; die Schleife liest klarer als Rekursion.
   let at = 0;
   while (at < text.length) {
-    const found = nextAtom(text, at, mentions);
+    const found = kinds.reduce<Found | null>((first, next) => {
+      const candidate = next(at);
+      return candidate && (!first || candidate.at < first.at) ? candidate : first;
+    }, null);
     if (!found) break;
     flat += text.slice(at, found.at);
     // Not allowed as a link (javascript:, data:, …): stays as typed.
@@ -154,39 +165,41 @@ const nextSpan = (text: string, from: number): Span | null => {
   return null;
 };
 
-/** Bold and italic over the flat text; each `ATOM` takes the next of `atoms` (left to right). */
-const emphasis = (
-  text: string,
-  style: Style,
-  atoms: Atom[],
-  used: { count: number },
-): InlinePart[] => {
-  const parts: InlinePart[] = [];
-  const plain = (chunk: string) =>
-    chunk.split(ATOM).forEach((piece, index) => {
-      if (index) parts.push({ ...atoms[used.count++]!, ...style });
-      if (piece) parts.push({ kind: "text", text: piece, ...style });
-    });
+/** Ein Stück des Textes ohne Marken, mit seinem Stil; Bausteine stehen darin noch als `ATOM`. */
+type Run = { text: string; style: Style };
+
+/** Fett und kursiv über dem Text mit `ATOM`s, als Stücke von links nach rechts. */
+const emphasis = (text: string, style: Style): Run[] => {
+  const runs: Run[] = [];
   // let: Cursor hinter der letzten Spanne; eine Schleife liest hier klarer als Rekursion.
   let at = 0;
   while (at < text.length) {
     const span = nextSpan(text, at);
     if (!span) {
-      plain(text.slice(at));
+      runs.push({ text: text.slice(at), style });
       break;
     }
-    plain(text.slice(at, span.start));
+    runs.push({ text: text.slice(at, span.start), style });
     const inner = text.slice(span.start + span.mark.length, span.end - span.mark.length);
     const marked = span.mark === "**" ? { ...style, bold: true } : { ...style, italic: true };
-    parts.push(...emphasis(inner, marked, atoms, used));
+    runs.push(...emphasis(inner, marked));
     at = span.end;
   }
-  return parts;
+  return runs;
 };
 
 const inline = (line: string, mentions: MentionToken[]): InlinePart[] => {
   const { flat, atoms } = withAtoms(line, mentions);
-  return emphasis(flat, { bold: false, italic: false }, atoms, { count: 0 });
+  // let: Zahl der eingesetzten Bausteine; jedes `ATOM` bekommt über alle Stücke hinweg den nächsten.
+  let used = 0;
+  return emphasis(flat, { bold: false, italic: false }).flatMap(({ text, style }) =>
+    text
+      .split(ATOM)
+      .flatMap((piece, index): InlinePart[] => [
+        ...(index ? [{ ...atoms[used++]!, ...style }] : []),
+        ...(piece ? [{ kind: "text" as const, text: piece, ...style }] : []),
+      ]),
+  );
 };
 
 /** Paragraphs and "- " lists; unsupported or unfinished syntax deliberately remains text. */
