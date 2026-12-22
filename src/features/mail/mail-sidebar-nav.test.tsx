@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, createEvent, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, createEvent, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Mailbox } from "@/jmap/types";
@@ -7,7 +7,11 @@ import type { MailAccount } from "@/lib/mail-accounts";
 import { mailboxFolders } from "@/lib/mailbox-folders";
 import { FolderTree } from "./mail-sidebar-nav";
 
-const mocks = vi.hoisted(() => ({ kind: "shared" as string, mutate: vi.fn(), show: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  kind: "shared" as string,
+  mutate: vi.fn(async () => {}),
+  show: vi.fn(),
+}));
 vi.mock("@/auth/auth", () => ({ useClient: () => ({}) }));
 vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => vi.fn(),
@@ -18,7 +22,7 @@ vi.mock("@/components/use-media-query", () => ({ useMediaQuery: () => true }));
 vi.mock("../secure/queries", () => ({ useSecureMessages: () => ({}) }));
 vi.mock("./queries", () => ({
   useMailAccounts: () => [{ id: "acc", kind: mocks.kind } as MailAccount],
-  useUpdateFolders: () => ({ mutate: mocks.mutate }),
+  useUpdateFolders: () => ({ mutateAsync: mocks.mutate }),
 }));
 
 beforeEach(() => mocks.mutate.mockClear());
@@ -71,7 +75,7 @@ const dragToTop = () => {
 it("zieht im gemeinsamen Postfach einen Unterordner auf die oberste Ebene", () => {
   mocks.kind = "shared";
   dragToTop();
-  expect(mocks.mutate.mock.calls[0]?.[0]).toEqual({
+  expect(mocks.mutate).toHaveBeenCalledWith({
     Kunden: { sortOrder: 1 },
     Keller: { sortOrder: 2, parentId: null },
     Lieferanten: { sortOrder: 3 },
@@ -85,14 +89,13 @@ it("bietet das im übergebenen Postfach nicht an", () => {
   expect(mocks.mutate).not.toHaveBeenCalled();
 });
 
-it("klappt den Zielordner auf und meldet es, wenn ein Ordner hineingezogen wird", () => {
+it("klappt den Zielordner auf und meldet es, wenn ein Ordner hineingezogen wird", async () => {
   mocks.kind = "shared";
   mocks.show.mockClear();
-  mocks.mutate.mockImplementationOnce((_patches, options) => options.onSuccess?.());
   show();
   fireEvent.click(screen.getByRole("button", { expanded: true }));
   expect(screen.queryByRole("link", { name: "Keller" })).toBeNull();
   drag("Lieferanten", "Kunden", 10);
   expect(link("Keller")).toBeTruthy();
-  expect(mocks.show).toHaveBeenCalledWith("Nach „Kunden“ verschoben");
+  await waitFor(() => expect(mocks.show).toHaveBeenCalledWith("Nach „Kunden“ verschoben"));
 });

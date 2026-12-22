@@ -201,11 +201,13 @@ const useArrangeFolders = (
   const phone = !useMediaQuery("(min-width: 768px)");
   const account = useMailAccounts().find((candidate) => candidate.id === accountId);
   const topLevel = account?.kind !== "handedOver";
+  // `mutate` meldete bei zwei schnellen Zügen nur den letzten, auch keinen Fehler des ersten.
   const save = (patches: Record<string, FolderPatch>, onSuccess?: () => void) =>
-    update.mutate(patches, {
-      onSuccess,
-      onError: (error) => toast.show(m.common_error({ message: error.message }), "error"),
-    });
+    void update
+      .mutateAsync(patches)
+      .then(onSuccess, (error: Error) =>
+        toast.show(m.common_error({ message: error.message }), "error"),
+      );
   const byId = new Map(mailboxes.map((box) => [box.id, box]));
   const saveOrder = (ids: string[]) => {
     const orders = sortOrders(ids.flatMap((id) => byId.get(id) ?? []));
