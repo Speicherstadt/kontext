@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { winmailDat, winmailWithZipEnd } from "../../dev/tnef";
+import { type TnefInput, winmailDat, winmailWithZipEnd } from "../../dev/tnef";
 import { cpuTime } from "./cpu-time";
 import {
   fileRisk,
@@ -311,6 +311,51 @@ describe("tnefRisk", () => {
     expect(tnefRisk(winmailDat([{ shortName: "RECHNU~1", longName: "Rechnung.js", data }]))).toBe(
       "riskyInArchive",
     );
+  });
+
+  it("prüft jeden Namen, den eine Datei darin trägt", () => {
+    const data = new Uint8Array([1]);
+    const risk = (file: Partial<TnefInput>) =>
+      tnefRisk(winmailDat([{ shortName: "Angebot.pdf", data, ...file }]));
+    expect(risk({ shortName: "setup.exe", longName: "Angebot.pdf" })).toBe("riskyInArchive");
+    // PidTagDisplayName, PidTagAttachFilename, PidTagAttachLongFilename, PidTagAttachTransportName
+    for (const id of [0x3001, 0x3704, 0x3707, 0x370c]) {
+      expect(risk({ texts: [[id, "setup.exe"]] })).toBe("riskyInArchive");
+      const twice: [number, string][] = [
+        [id, "setup.exe"],
+        [id, "Angebot.pdf"],
+      ];
+      expect(risk({ texts: twice })).toBe("riskyInArchive");
+      expect(risk({ texts: [[id, "Angebot.pdf"]] })).toBeNull();
+    }
+  });
+
+  it("liest einen Namen wie beim ZIP bis zum Nullbyte und auch ganz", () => {
+    expect(tnefRisk(winmailWith("setup.exe\0.pdf"))).toBe("riskyInArchive");
+    expect(tnefRisk(winmailWith("\0setup.exe"))).toBe("riskyInArchive");
+    expect(tnefRisk(winmailWith("Angebot.pdf\0.pdf"))).toBeNull();
+  });
+
+  it("prüft auch die Namen der Anhänge, die die Leseansicht nicht zeigt", () => {
+    const data = new Uint8Array([1]);
+    expect(tnefRisk(winmailDat([{ shortName: "setup.exe", data, embedded: true }]))).toBe(
+      "riskyInArchive",
+    );
+    expect(tnefRisk(winmailDat([{ shortName: "Notiz", data, embedded: true }]))).toBeNull();
+  });
+
+  it("prüft die Namen in einer winmail.dat und in einem Outlook-Element darin", () => {
+    const outer = (inner: Uint8Array) => winmailDat([{ shortName: "winmail.dat", data: inner }]);
+    const item = (inner: Uint8Array) =>
+      winmailDat([
+        { shortName: "Notiz", data: new Uint8Array(), dataInProperties: true, item: inner },
+      ]);
+    for (const wrap of [outer, item]) {
+      expect(tnefRisk(wrap(winmailWith("setup.exe")))).toBe("riskyInArchive");
+      expect(tnefRisk(wrap(wrap(winmailWith("setup.exe"))))).toBe("riskyInArchive");
+      expect(tnefRisk(wrap(winmailWith("mehr.rar")))).toBe("archiveInArchive");
+      expect(tnefRisk(wrap(winmailWith("Angebot.pdf")))).toBeNull();
+    }
   });
 
   it("warnt bei einer winmail.dat, die sich nicht lesen lässt", () => {

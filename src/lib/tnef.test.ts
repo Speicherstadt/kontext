@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { winmailDat } from "../../dev/tnef";
 import { cpuTime } from "./cpu-time";
-import { isTnef, tnefFiles } from "./tnef";
+import { isTnef, tnefFiles, tnefNames } from "./tnef";
 
 const bytes = (text: string) => new TextEncoder().encode(text);
 const read = (data: Uint8Array) => new TextDecoder().decode(data);
@@ -156,6 +156,79 @@ describe("tnefFiles on a stream written by hand", () => {
   it("skips an attachment attribute before the first attachment begins", () => {
     const dat = stream(attachData(2, "vor"), REND_DATA, attachData(2, "abc"));
     expect(names(dat)).toEqual(["anhang=abc"]);
+  });
+});
+
+describe("tnefNames", () => {
+  const title = (level: number, text: string) => attribute(level, 0x00018010, ascii(text));
+
+  it("nennt jeden Namen jedes Anhangs, auch ohne Datei und auf der Ebene der Nachricht", () => {
+    const dat = stream(
+      REND_DATA,
+      title(2, "kurz.txt\0"),
+      attachData(2, "abc"),
+      properties(stringProperty(LONG_NAME, "lang.txt"), stringProperty(LONG_NAME, "zwei.txt")),
+      REND_DATA,
+      title(2, "ohne.txt"),
+      title(1, "nachricht.txt"),
+    );
+    expect(tnefNames(dat)).toEqual([
+      "kurz.txt",
+      "lang.txt",
+      "zwei.txt",
+      "ohne.txt",
+      "nachricht.txt",
+    ]);
+  });
+
+  it("ist null, wenn der Strom oder einer darin abbricht", () => {
+    const whole = winmailDat([{ shortName: "a.txt", data: bytes("abc") }]);
+    const broken = whole.subarray(0, whole.length - 5);
+    expect(tnefNames(broken)).toBeNull();
+    expect(tnefNames(winmailDat([{ shortName: "b.dat", data: broken }]))).toBeNull();
+  });
+
+  it("liest sehr viele Ströme ineinander bis zum innersten", () => {
+    // Jede Hülle ist Signatur, Schlüssel und ein attAttachData; dahinter steht ihre Prüfsumme.
+    const depth = 100_000;
+    const hull = 6 + 9;
+    const inner = stream(title(2, "innen.txt"));
+    const dat = new Uint8Array(depth * (hull + 2) + inner.length);
+    const view = new DataView(dat.buffer);
+    for (let n = 0; n < depth; n++) {
+      view.setUint32(n * hull, 0x223e9f78, true);
+      dat[n * hull + 6] = 2;
+      view.setUint32(n * hull + 7, 0x0006800f, true);
+      view.setUint32(n * hull + 11, dat.length - (n + 1) * (hull + 2), true);
+    }
+    dat.set(inner, depth * hull);
+    expect(tnefNames(dat)).toEqual(["innen.txt"]);
+  });
+
+  it("nimmt den Strom am Anfang einer Datei, auch wenn 16 Bytes dahinter einer beginnt", () => {
+    // Der zweite liegt im ersten Attribut des ersten und hält dessen übrige Attribute als Daten.
+    const rest = [...REND_DATA, ...title(2, "innen.txt")];
+    const second = [...stream(), 1, ...u32(0x00069006), ...u32(rest.length)];
+    const inner = [...stream(attribute(1, 0x00069006, [0, ...second])), ...rest];
+    expect(tnefNames(new Uint8Array(inner.slice(16)))).toEqual([]);
+    const dat = stream(REND_DATA, title(2, "a.dat"), attribute(2, 0x0006800f, inner));
+    expect(tnefNames(dat)).toEqual(["a.dat", "innen.txt"]);
+  });
+
+  it("liest Ströme, die sich überlappen, nicht mit jeder Schicht doppelt", () => {
+    // Je Schicht beginnt ein Strom am Anfang und einer 16 Bytes dahinter, im ersten Attribut des
+    // ersten; beide enden im selben attAttachData. Doppelt gelesen gäben 14 Schichten 8.192 Namen.
+    const signature = [...stream()];
+    const layer = (inner: number[]) => [
+      ...signature,
+      ...[1, ...u32(0x00069006), ...u32(16), 0],
+      ...signature,
+      ...attribute(1, 0x00069006, []),
+      ...attribute(2, 0x0006800f, inner),
+    ];
+    const inner = [...stream(title(2, "innen.txt"))];
+    const dat = Array.from({ length: 14 }).reduce<number[]>((data) => layer(data), inner);
+    expect(tnefNames(new Uint8Array(dat))).toEqual(["innen.txt"]);
   });
 });
 

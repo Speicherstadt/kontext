@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { BodyPart } from "@/jmap/types";
 import { zipStored } from "@/lib/zip";
+import { winmailDat } from "../../../dev/tnef";
 import { useAttachmentRisk } from "./risky-attachments";
 
 const zip = zipStored([{ name: "Belege/rechnung.js", data: new Uint8Array([1]) }]);
@@ -103,6 +104,35 @@ describe("useAttachmentRisk", () => {
     expect(await risk("setup.exe", "application/x-data")).toBe("program");
     expect(await risk("liste.txt", "text/plain")).toBeNull();
     expect(await risk("liste.txt", "text/html")).toBe("typeMismatch");
+  });
+
+  it("zählt eine winmail.dat je Mail mit den übrigen, auch bei gleicher blobId", async () => {
+    const files = (count: number) =>
+      winmailDat(
+        Array.from({ length: count }, (_, n) => ({
+          shortName: `${n}.txt`,
+          data: new Uint8Array([1]),
+        })),
+      ).slice();
+    download.mockImplementation(async () => new Blob([files(150)]));
+    const winmail = { ...part, name: "winmail.dat", type: "application/ms-tnef", size: 1 };
+    const [first, second] = [
+      { ...winmail, blobId: "b-1" },
+      { ...winmail, blobId: "b-2" },
+    ];
+    const queryClient = new QueryClient();
+    const risk = async (mailParts: BodyPart[]) => {
+      const { result } = renderHook(() => useAttachmentRisk("acc", first, true, mailParts), {
+        wrapper: ({ children }) => (
+          <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+        ),
+      });
+      await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+      return result.current;
+    };
+    expect(await risk([first])).toBeNull();
+    expect(await risk([first, second])).toBe("unreadableArchive");
+    download.mockImplementation(async () => new Blob([zip]));
   });
 
   it("keeps the warning by type when the start cannot be read", async () => {
