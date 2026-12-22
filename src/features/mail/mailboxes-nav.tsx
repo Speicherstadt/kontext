@@ -187,7 +187,8 @@ export const MailboxesNav = ({
               openHere={account.id === openIn}
               dropTarget={dropTarget}
               onNewFolder={() => onNewFolder(account.id)}
-              reorder={reorder(account.id, ids, saveOrder)}
+              // Ohne die eigenen Ordner ist die gespeicherte Reihenfolge unbekannt und ginge verloren.
+              reorder={folders[ownId] && reorder(account.id, ids, saveOrder)}
             />
           ))}
         </div>
