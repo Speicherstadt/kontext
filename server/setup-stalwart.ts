@@ -15,6 +15,7 @@
 import { parseArgs } from "node:util";
 import type { Result } from "./company/accounts";
 import { createRequest } from "./company/management";
+import { randomSecret } from "./secrets";
 import { ensureBookingAndPollsOff } from "./stalwart-scheduling";
 import {
   checkPasskeyRights,
@@ -79,9 +80,6 @@ const adminLogin = async (): Promise<Result<string>> => {
   return { ok: true, value: `${name.trim()}:${password}` };
 };
 
-const randomPassword = (): string =>
-  Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64url");
-
 /** A thrown error (Stalwart unreachable, a refused login) as a value, in words for the admin. */
 const attempt = async <T>(step: () => Promise<Result<T>>): Promise<Result<T>> =>
   step().catch((error: Error) => ({
@@ -118,7 +116,7 @@ const main = async (): Promise<number> => {
     ensureServerAccount(request, asAccount, {
       roleId: role.value.id,
       domain: args.domain,
-      newPassword: randomPassword,
+      newPassword: randomSecret,
     }),
   );
   if (!account.ok) return report(account.error);

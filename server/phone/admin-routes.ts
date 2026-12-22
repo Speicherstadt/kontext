@@ -5,6 +5,7 @@
 import { type Context, Hono } from "hono";
 import type { Env, Loaded } from "../company/context";
 import { toE164 } from "../model/phone-numbers";
+import { randomSecret } from "../secrets";
 import {
   blockedInput,
   boxSchema,
@@ -21,7 +22,7 @@ import {
   ringSchema,
 } from "./admin-schemas";
 import type { PhoneService } from "./service";
-import { type PhoneStore, randomSecret } from "./store";
+import type { PhoneStore } from "./store";
 
 const newLineId = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(8)), (byte) =>

@@ -10,6 +10,7 @@
 import { and, desc, eq } from "drizzle-orm";
 import type { Db } from "../db";
 import * as schema from "../db/schema";
+import { randomSecret, sha256Hex } from "../secrets";
 
 /** No look-alikes (0/o, 1/l/i), lower case: easy to type on a phone. */
 const ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
@@ -56,10 +57,7 @@ export const looksLikeAppPassword = (password: string): boolean =>
     `^[${ALPHABET}]{${GROUP_LENGTH}}(-[${ALPHABET}]{${GROUP_LENGTH}}){${GROUPS - 1}}$`,
   ).test(password);
 
-export const hashAppPassword = async (password: string): Promise<string> =>
-  Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(password))).toString(
-    "hex",
-  );
+export const hashAppPassword = sha256Hex;
 
 type Row = typeof schema.appPassword.$inferSelect;
 
@@ -88,7 +86,7 @@ export const createAppPasswords = (
     await db.insert(schema.session).values({
       id,
       userId,
-      token: Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64url"),
+      token: randomSecret(),
       expiresAt,
       userAgent: `Kontext CalDAV: ${name}`,
       createdAt: at,
