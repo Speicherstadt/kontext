@@ -125,7 +125,7 @@ export const createMailboxFolders = ({
   schreibzeug: Schreibzeug;
   load: LoadMailboxes;
   /** Danach liest `load` wieder aus Stalwart statt aus dem Zwischenspeicher. */
-  forget?: () => void;
+  forget: () => void;
   ids: FolderIds;
   timeoutMs?: number;
   /** Abstände der Wiederholungen eines Abgleichs nach einer Änderung (repeats.ts). */
@@ -243,7 +243,7 @@ export const createMailboxFolders = ({
      */
     changed: async (mailboxId: string, answered = true) => {
       const syncFresh = () => {
-        forget?.();
+        forget();
         return sync(mailboxId);
       };
       await repeating(mailboxId, syncFresh, !answered);

@@ -49,6 +49,9 @@ const memoryIds = (): FolderIds => {
   };
 };
 
+/** Diese Tests lesen ohne Zwischenspeicher. */
+const forget = () => {};
+
 const info = (people: MailboxPeople["people"]): MailboxPeople => ({
   id: "m1",
   email: "info@weber.test",
@@ -83,6 +86,7 @@ describe("shared mailboxes' folders", () => {
     ]);
     const mailboxFolders = createMailboxFolders({
       schreibzeug,
+      forget,
       load: async () => [mailbox],
       ids: memoryIds(),
     });
@@ -117,10 +121,10 @@ describe("shared mailboxes' folders", () => {
   it("finds a folder the mailbox already has after a restart", async () => {
     const { schreibzeug, folders } = fakeSchreibzeug();
     const load = async () => [info([{ email: "jonas@weber.test", role: "edit" }])];
-    await createMailboxFolders({ schreibzeug, load, ids: memoryIds() }).foldersFor(
+    await createMailboxFolders({ schreibzeug, forget, load, ids: memoryIds() }).foldersFor(
       "jonas@weber.test",
     );
-    await createMailboxFolders({ schreibzeug, load, ids: memoryIds() }).foldersFor(
+    await createMailboxFolders({ schreibzeug, forget, load, ids: memoryIds() }).foldersFor(
       "jonas@weber.test",
     );
     expect(folders).toHaveLength(1);
@@ -134,12 +138,12 @@ describe("shared mailboxes' folders", () => {
     ]);
     const load = async () => [mailbox];
     const ids = memoryIds();
-    await createMailboxFolders({ schreibzeug, load, ids }).foldersFor("jonas@weber.test");
+    await createMailboxFolders({ schreibzeug, forget, load, ids }).foldersFor("jonas@weber.test");
     const original = folders[0]!;
     // Max renames it in Dokumente (an edit share may), then Kontext restarts and Max leaves.
     original.name = "Info – Ablage";
     mailbox = info([{ email: "jonas@weber.test", role: "edit" }]);
-    await createMailboxFolders({ schreibzeug, load, ids }).changed("m1");
+    await createMailboxFolders({ schreibzeug, forget, load, ids }).changed("m1");
     expect(folders).toHaveLength(1);
     expect(shares.get(original.id)?.map((share) => share.email)).toEqual(["jonas@weber.test"]);
   });
@@ -153,7 +157,12 @@ describe("shared mailboxes' folders", () => {
     ]);
     const stalwart = { mailboxes: [info([{ email: "jonas@weber.test", role: "edit" }])] };
     const ids = memoryIds();
-    const first = createMailboxFolders({ schreibzeug, load: async () => stalwart.mailboxes, ids });
+    const first = createMailboxFolders({
+      schreibzeug,
+      forget,
+      load: async () => stalwart.mailboxes,
+      ids,
+    });
     await first.changed("m1");
     const gate = Promise.withResolvers<void>();
     const reached = Promise.withResolvers<void>();
@@ -170,6 +179,7 @@ describe("shared mailboxes' folders", () => {
     };
     const mailboxFolders = createMailboxFolders({
       schreibzeug,
+      forget,
       load: async () => stalwart.mailboxes,
       ids,
     });
@@ -236,6 +246,7 @@ describe("shared mailboxes' folders", () => {
     ];
     const mailboxFolders = createMailboxFolders({
       schreibzeug,
+      forget,
       load: () => answers.shift()!(),
       ids: memoryIds(),
       timeoutMs: 20,
@@ -258,10 +269,13 @@ describe("shared mailboxes' folders", () => {
       { email: "jonas@weber.test", role: "edit" },
       { email: "max@weber.test", role: "edit" },
     ]);
-    await createMailboxFolders({ schreibzeug, load: async () => [both], ids }).changed("m1");
+    await createMailboxFolders({ schreibzeug, forget, load: async () => [both], ids }).changed(
+      "m1",
+    );
     const answer = Promise.withResolvers<MailboxPeople[]>();
     const mailboxFolders = createMailboxFolders({
       schreibzeug,
+      forget,
       load: () => answer.promise,
       ids,
       timeoutMs: 20,
@@ -283,6 +297,7 @@ describe("shared mailboxes' folders", () => {
     const answer = Promise.withResolvers<MailboxPeople[]>();
     const mailboxFolders = createMailboxFolders({
       schreibzeug,
+      forget,
       load: () => answer.promise,
       ids: memoryIds(),
       timeoutMs: 20,
@@ -315,6 +330,7 @@ describe("shared mailboxes' folders", () => {
     };
     const mailboxFolders = createMailboxFolders({
       schreibzeug,
+      forget,
       load: async () => [stalwart.mailbox],
       ids: memoryIds(),
     });

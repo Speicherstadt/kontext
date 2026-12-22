@@ -243,6 +243,7 @@ describe("Dokumente nach einer Änderung an einem gemeinsamen Postfach", () => {
         },
       } as unknown as Schreibzeug,
       load: mailboxes.load,
+      forget: mailboxes.forget,
       ids: { get: async () => "f", set: async () => {} },
     });
     await mailboxFolders.changed("g");
@@ -251,10 +252,7 @@ describe("Dokumente nach einer Änderung an einem gemeinsamen Postfach", () => {
     const running: Promise<void>[] = [];
     const { send } = setup({
       management,
-      mailboxChanged: (id) => {
-        mailboxes.forget();
-        running.push(mailboxFolders.changed(id));
-      },
+      mailboxChanged: (id, answered) => void running.push(mailboxFolders.changed(id, answered)),
     });
     expect((await send("PATCH", "/mailboxes/g", { memberIds: [] })).status).toBe(400);
     await Promise.all(running);
