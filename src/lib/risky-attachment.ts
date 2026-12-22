@@ -103,11 +103,14 @@ const badExtension = (extension: string): RiskReason | null => {
   return PROGRAMS.has(extension) ? "program" : null;
 };
 
+/** Bis zum letzten Zeichen, das weder Punkt noch Leerzeichen ist: ein Durchgang vom Ende her. */
+const BEFORE_DOTS = /^.*[^. ]/s;
+
 /**
  * The name as Windows saves it: dots and spaces at the end are dropped (Win32 naming rules), so
  * "setup.exe." lands as "setup.exe".
  */
-const savedName = (name: string) => name.replace(/[. ]+$/, "");
+const savedName = (name: string) => BEFORE_DOTS.exec(name)?.[0] ?? "";
 
 /** The extension of the last part of a path inside an archive, as Windows saves it. */
 const extensionOfPath = (path: string) => extensionOf(savedName(path.split("/").pop() ?? ""));
