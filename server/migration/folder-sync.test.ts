@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { batchesOf, syncFolder } from "./folder-sync";
 import { type ImapSource, MAX_MAIL_BYTES } from "./imap-source";
 import { type Importer, INLINE_LIMIT } from "./importer";
-import type { SyncCounts } from "./syncs";
+import { addCounts, type SyncCounts } from "./syncs";
 
 const head = (uid: number, size = 1000) => ({
   uid,
@@ -71,9 +71,10 @@ describe("syncFolder", () => {
       path: "INBOX",
       mailboxId: "m",
       known: new Map(),
-      counts,
       previous: undefined,
-      save: async () => undefined,
+      save: async (_state, counted) => {
+        Object.assign(counts, addCounts(counts, counted));
+      },
     });
     expect(fetched.flat()).toEqual([1]);
     expect(counts).toMatchObject({ imported: 1, failed: 1 });
@@ -89,7 +90,6 @@ describe("syncFolder", () => {
       path: "INBOX",
       mailboxId: "m",
       known,
-      counts: { imported: 0, added: 0, failed: 0 } as SyncCounts,
       previous: undefined,
       save: async () => undefined,
     });
@@ -107,10 +107,10 @@ describe("syncFolder", () => {
       path: "INBOX",
       mailboxId: "m",
       known: new Map(),
-      counts,
       previous: { uidValidity: "1", lastUid: 0 },
-      save: async (state) => {
+      save: async (state, counted) => {
         saved.push(state);
+        Object.assign(counts, addCounts(counts, counted));
       },
     });
     expect(result).toEqual({ state: { uidValidity: "1", lastUid: 2 }, stopped: true });
@@ -155,7 +155,6 @@ describe("syncFolder, page by page", () => {
         path: "INBOX",
         mailboxId: "m",
         known: new Map(),
-        counts: { imported: 0, added: 0, failed: 0 } as SyncCounts,
         previous,
         save: async (state) => {
           saved.push({ ...state });

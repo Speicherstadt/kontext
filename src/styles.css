@@ -107,6 +107,10 @@
      Larger text still comes from the browser's or system's text size and Ctrl+plus. */
   html {
     touch-action: pan-x pan-y;
+    /* Auf den Seiten ohne Anmeldung (vertrauliche Nachricht, Antwort auf eine Einladung) scrollt das
+       Fenster: Wer mit Tab einen Link erreicht, sieht ihn über der Statuszeile der Links, wie in
+       der Leseansicht (message-view.tsx; WCAG 2.2, SC 2.4.11). */
+    scroll-padding-bottom: calc(48px + env(safe-area-inset-bottom));
   }
   body {
     margin: 0;

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog } from "@/components/ui/dialog";
 import { Input, Label } from "@/components/ui/input";
+import { Problem } from "@/components/ui/problem";
 import { Select } from "@/components/ui/select";
 import { changeExternalAccount, createExternalAccount } from "@/external-accounts/api";
 import { useExternalChange } from "@/external-accounts/queries";
@@ -20,13 +21,6 @@ const HINTS: Partial<Record<MailProviderId, () => string>> = {
   "t-online": m.company_sync_hint_tonline,
   other: m.external_hint_other,
 };
-
-const Problem = ({ text }: { text: string | null }) =>
-  text ? (
-    <p role="alert" className="m-0 text-[13px] text-danger">
-      {text}
-    </p>
-  ) : null;
 
 const Checking = ({ busy, children }: { busy: boolean; children: ReactNode }) =>
   busy ? (

@@ -2,7 +2,7 @@
  * What a browser does with a push message: decrypt it with its own key pair (RFC 8291). Kontext
  * itself never receives pushes; the tests use this to read what the server sent.
  */
-import { fromBase64Url, toBase64Url } from "./webpush";
+import { fromBase64url, toBase64url } from "../../src/lib/bytes";
 
 const encoder = new TextEncoder();
 
@@ -18,8 +18,8 @@ export const browserKeys = async (): Promise<BrowserKeys> => {
     "deriveBits",
   ])) as CryptoKeyPair;
   return {
-    p256dh: toBase64Url(new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey))),
-    auth: toBase64Url(crypto.getRandomValues(new Uint8Array(16))),
+    p256dh: toBase64url(new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey))),
+    auth: toBase64url(crypto.getRandomValues(new Uint8Array(16))),
     privateKey: pair.privateKey,
   };
 };
@@ -51,13 +51,13 @@ export const decryptPayload = async (body: Uint8Array, keys: BrowserKeys): Promi
   const shared = new Uint8Array(
     await crypto.subtle.deriveBits({ name: "ECDH", public: sender }, keys.privateKey, 256),
   );
-  const ownPublic = fromBase64Url(keys.p256dh);
+  const ownPublic = fromBase64url(keys.p256dh);
   const info = new Uint8Array([
     ...encoder.encode("WebPush: info\0"),
     ...ownPublic,
     ...senderPublic,
   ]);
-  const ikm = await hkdf(fromBase64Url(keys.auth), shared, info, 32);
+  const ikm = await hkdf(fromBase64url(keys.auth), shared, info, 32);
   const cek = await hkdf(salt, ikm, encoder.encode("Content-Encoding: aes128gcm\0"), 16);
   const nonce = await hkdf(salt, ikm, encoder.encode("Content-Encoding: nonce\0"), 12);
   const aes = await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["decrypt"]);

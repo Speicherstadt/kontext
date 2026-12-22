@@ -22,6 +22,8 @@ export const useLongPress = (onLongPress: () => void) => {
       // A second finger is a pinch or a zoom, not a press: it ends the first one's too.
       cancel();
       if (event.pointerType !== "touch" || !event.isPrimary) return;
+      // React reicht auch die Ereignisse eines Dialogs weiter, den das Element geöffnet hat.
+      if (!event.currentTarget.contains(event.target as Node)) return;
       start.current = { x: event.clientX, y: event.clientY };
       timer.current = setTimeout(() => {
         fired.current = true;

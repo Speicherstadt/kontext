@@ -49,8 +49,6 @@ vi.mock("@/lib/smime", () => ({
   smimeMail: fake.smimeMail,
 }));
 vi.mock("@/lib/secure", () => ({
-  base64ToBytes: vi.fn(),
-  bytesToBase64: vi.fn(),
   keyToFragment: () => "fragment",
   newSecureKey: () => "secure-key",
   seal: async () => "sealed",

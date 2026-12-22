@@ -62,4 +62,24 @@ describe("the JMAP proxy", () => {
     expect(response.status).toBe(206);
     expect(response.headers.get("content-range")).toBe("bytes 0-4/9000");
   });
+
+  it("shows a PDF in the tab under its name when the address asks for it", async () => {
+    vi.stubGlobal(
+      "fetch",
+      async () =>
+        new Response("%PDF-", {
+          headers: {
+            "content-type": "application/pdf",
+            "content-disposition": 'attachment; filename="a.pdf"',
+          },
+        }),
+    );
+    const proxy = createJmapProxy(env, auth, createGrants(db, sealer, env.STALWART_URL));
+    const response = await proxy(
+      new Request(
+        "https://kontext.test/jmap/download/acc/b1/a.pdf?accept=application%2Fpdf&view=1",
+      ),
+    );
+    expect(response.headers.get("content-disposition")).toBe("inline; filename*=UTF-8''a.pdf");
+  });
 });

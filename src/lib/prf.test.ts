@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { toBase64url } from "./bytes";
 import {
   holdSignInSecret,
   PRF_PURPOSE,
@@ -11,7 +12,6 @@ import {
   takeSignInSecret,
   wipe,
 } from "./prf";
-import { toBase64url } from "./webauthn";
 
 afterEach(() => vi.unstubAllGlobals());
 

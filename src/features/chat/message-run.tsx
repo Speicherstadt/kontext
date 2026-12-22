@@ -270,7 +270,8 @@ const Item = ({
       <ContextMenu
         label={m.chat_message_actions()}
         menu={editing || !hasActions ? null : <MessageItems actions={actions} />}
-        // A link, a file or a photo in it keeps the browser's menu (copy the address, save).
+        // A file or a photo in it keeps the browser's menu (save), a web link has its own
+        // (link-menu.tsx).
         keep="a[href], img"
       >
         <div

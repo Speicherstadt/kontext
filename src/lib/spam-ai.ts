@@ -81,11 +81,10 @@ export const stalwartSpamAi = (headers: EmailHeader[] | null | undefined): strin
 /** An X-Spam-AI value (from stalwartSpamAi) read; else undefined. */
 export const parseSpamAi = (header: string | null | undefined): SpamAiVerdict | undefined => {
   if (!header?.trim()) return undefined;
-  const quoted: Record<string, string> = {};
-  const rest = header.replace(QUOTED, (_, key: string, value: string) => {
-    quoted[key] = value.trim();
-    return "";
-  });
+  const quoted = Object.fromEntries(
+    Array.from(header.matchAll(QUOTED), ([, key, value]) => [key!, value!.trim()]),
+  );
+  const rest = header.replace(QUOTED, "");
   const [first = "", ...parts] = rest.split(";").map((part) => part.trim());
   const flags = new Set(parts.filter((part) => part && !part.includes("=")));
   const values = Object.fromEntries(

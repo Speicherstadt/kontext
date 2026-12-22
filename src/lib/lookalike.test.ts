@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { lookalikeOf, skeleton, unicodeDomain } from "./lookalike";
+import { cpuTime } from "./cpu-time";
+import { lookalikeOf, registered, skeleton, unicodeDomain, withinAny } from "./lookalike";
 
 const OWN = "weber-haustechnik.test";
 const PARTNER = "keller-elektro.de";
@@ -73,6 +74,74 @@ describe("unicodeDomain", () => {
     const domain = `xn--${"9".repeat(400)}a.de`;
     expect(unicodeDomain(domain)).toBe(domain);
   });
+
+  it("leaves a label longer than a label may be as it is (RFC 1035, section 2.3.4)", () => {
+    // Mit Node gerechnet (`punycode.encode`): „ü“ und 55 „a“ füllen mit „xn--“ die 63 Zeichen.
+    expect(unicodeDomain(`xn--${"a".repeat(55)}-oxf.de`)).toBe(`ü${"a".repeat(55)}.de`);
+    // Ein „a“ mehr: gültiges Punycode für „ü“ und 56 „a“, aber kein Label mehr.
+    const tooLong = `mail.xn--${"a".repeat(56)}-70f.de`;
+    expect(unicodeDomain(tooLong)).toBe(tooLong);
+  });
+
+  it("leaves a label that is no A-label as it is (RFC 5891, section 5.3)", () => {
+    // Die Labels wie in idn.test.ts: nur ASCII, NFD, Großbuchstabe.
+    for (const domain of ["xn--sparkasse-.de", "xn--muller-xyd.de", "xn--mller-2pa.de"])
+      expect(unicodeDomain(domain)).toBe(domain);
+  });
+
+  it("leaves a domain longer than 253 characters as it is (RFC 1035, section 2.3.4)", () => {
+    const fits = `${"xn--mller-kva.".repeat(17)}${"a".repeat(12)}.de`;
+    expect(unicodeDomain(fits)).toBe(`${"müller.".repeat(17)}${"a".repeat(12)}.de`);
+    expect(unicodeDomain(`a${fits}`)).toBe(`a${fits}`);
+  });
+
+  it("gives a domain of any length in NFC, so both spellings of a name compare alike", () => {
+    const [long, nfd] = ["a.".repeat(130), "mu\u0308ller.de"];
+    expect(unicodeDomain(`${long}${nfd}`)).toBe(`${long}müller.de`);
+    expect(withinAny(`${long}${nfd}`, ["müller.de"])).toBe(true);
+    expect(lookalikeOf(`${long}${nfd}`, ["müller.de"])).toBeUndefined();
+  });
+});
+
+describe("withinAny", () => {
+  it("compares both forms of a domain, and only a valid A-label counts as its Unicode form", () => {
+    expect(withinAny("mail.xn--mller-kva.de", ["müller.de"])).toBe(true);
+    expect(withinAny("müller.de", ["xn--mller-kva.de"])).toBe(true);
+    expect(withinAny("xn--sparkasse-.de", ["sparkasse.de"])).toBe(false);
+    expect(withinAny("xn--muller-xyd.de", ["müller.de"])).toBe(false);
+  });
+});
+
+describe("registered", () => {
+  it("finds the registered name under the longest rule of the Public Suffix List", () => {
+    // „example“ steht nicht in der Liste (Regel „*“), „co.uk“ schon, „*.sch.uk“ als Wildcard.
+    expect(registered("mail.firma.example")).toEqual({ name: "firma", domain: "firma.example" });
+    expect(registered("www.firma.co.uk")).toEqual({ name: "firma", domain: "firma.co.uk" });
+    expect(registered("www.schule.kent.sch.uk")).toEqual({
+      name: "schule",
+      domain: "schule.kent.sch.uk",
+    });
+    expect(registered("co.uk")).toBeUndefined();
+  });
+
+  it("reads the deepest rules of the list to their end", () => {
+    // Regeln mit sechs Labels und mit einer Wildcard vor sechs (public_suffix_list.dat):
+    // „s3.dualstack.cn-north-1.amazonaws.com.cn“, „*.airflow.cn-north-1.on.amazonwebservices.com.cn“.
+    const bucket = "firma.s3.dualstack.cn-north-1.amazonaws.com.cn";
+    expect(registered(`www.${bucket}`)).toEqual({ name: "firma", domain: bucket });
+    const airflow = "firma.c1.airflow.cn-north-1.on.amazonwebservices.com.cn";
+    expect(registered(`www.${airflow}`)).toEqual({ name: "firma", domain: airflow });
+  });
+
+  it("takes time in proportion to the number of labels", () => {
+    const host = (labels: number) => `${"a.".repeat(labels)}firma.example`;
+    const [small, large] = [host(1_000), host(8_000)];
+    expect(registered(large)).toEqual({ name: "firma", domain: "firma.example" });
+    // Geprüft wird das Wachstum, nicht die Dauer: Achtmal so viele Labels kosten im Verhältnis
+    // das Achtfache; die Grenze lässt Raum für Streuung.
+    const growth = cpuTime(() => registered(large)) / cpuTime(() => registered(small));
+    expect(growth).toBeLessThan(40);
+  }, 30_000);
 });
 
 describe("lookalikeOf", () => {
@@ -103,6 +172,27 @@ describe("lookalikeOf", () => {
     expect(lookalikeOf("weber-haustechn1k.test", SHIELDED)).toBe(OWN);
     expect(lookalikeOf("rnueller.de", ["mueller.de"])).toBe("mueller.de");
     expect(lookalikeOf("ꓟayer.de", ["mayer.de"])).toBe("mayer.de");
+  });
+
+  it("finds a domain whose xn-- label is no A-label but reads like a shielded one", () => {
+    expect(lookalikeOf("xn--weber-haustechnik-.test", SHIELDED)).toBe(OWN);
+    // Auch bei einem kurzen Namen.
+    expect(lookalikeOf("xn--web-.de", ["web.de"])).toBe("web.de");
+    expect(lookalikeOf("xn--web-.de", ["web.de"], ["web.de"])).toBe("web.de");
+    expect(lookalikeOf("xn--muller-xyd.de", ["müller.de"])).toBe("müller.de");
+    // Kyrillisches е und breites h (mit Node gerechnet).
+    expect(lookalikeOf("xn--wber-austechnik-4nm34615f.test", SHIELDED)).toBe(OWN);
+    // „weber-haustechnikÄÖÜ“ (mit Node gerechnet) liest sich zu verschieden; wie es steht, enthält es den Namen.
+    expect(lookalikeOf("xn--weber-haustechnik-q9a65a7d.test", SHIELDED)).toBe(OWN);
+  });
+
+  it("compares how a domain reads, whatever its length and whether its label can be decoded", () => {
+    // „wеber-haustechnik“ mit kyrillischem е (mit Node gerechnet) in mehr als 253 Zeichen.
+    const cyrillic = "xn--wber-haustechnik-8fn.test";
+    expect(lookalikeOf(`${"a.".repeat(130)}${cyrillic}`, SHIELDED)).toBe(OWN);
+    // Kein Punycode: Der Teil vor dem Trenner ist nicht ASCII (RFC 3492 §6.2).
+    expect(lookalikeOf("xn--müler-.de", ["müller.de"])).toBe("müller.de");
+    expect(lookalikeOf("xn--wеb-.de", ["web.de"])).toBe("web.de");
   });
 
   it("allows two changes from nine letters on, one below", () => {

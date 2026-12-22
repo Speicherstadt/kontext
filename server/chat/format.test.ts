@@ -114,6 +114,22 @@ describe("links and mentions are fixed building blocks", () => {
     ]);
   });
 
+  it("keeps each link and mention in its place, also in marks inside marks", () => {
+    const [a, b] = ["https://example.test/a", "https://example.test/b"];
+    expect(line(`${a} **@Anna _${b} x_ [C](${a})** @Anna`)).toEqual([
+      link(a!, a!),
+      text(" "),
+      mention("@Anna", true),
+      text(" ", true),
+      link(b!, b!, true, true),
+      text(" x", true, true),
+      text(" ", true),
+      link("C", a!, true),
+      text(" "),
+      mention("@Anna"),
+    ]);
+  });
+
   it("does not format inside a URL", () => {
     expect(line("https://example.test/a_b_c und https://example.test/_x_y")).toEqual([
       link("https://example.test/a_b_c", "https://example.test/a_b_c"),

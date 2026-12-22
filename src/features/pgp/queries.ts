@@ -5,7 +5,7 @@
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { PrivateKey } from "openpgp";
-import { useSyncExternalStore } from "react";
+import { createStore } from "@/lib/store";
 import type { KnownKey, OwnKey, PasskeyCopy } from "../../../server/pgp/store";
 
 export type { KnownKey, OwnKey, PasskeyCopy };
@@ -96,32 +96,18 @@ export const usePgpActions = () => {
 };
 
 /**
- * let: Zustand über alle Aufrufe; der entsperrte Schlüssel dieses Tabs, im Arbeitsspeicher
- * (behalten nur über kept-unlocked).
+ * Der entsperrte Schlüssel dieses Tabs, im Arbeitsspeicher (behalten nur über kept-unlocked).
  */
-let unlocked: PrivateKey | null = null;
-const listeners = new Set<() => void>();
-const tell = () => {
-  for (const listener of listeners) listener();
-};
+const unlocked = createStore<PrivateKey | null>(null);
 
 /** The unlocked key, outside React (null when locked). */
-export const currentUnlocked = () => unlocked;
+export const currentUnlocked = unlocked.get;
 
-export const keepUnlocked = (key: PrivateKey) => {
-  unlocked = key;
-  tell();
-};
+export const keepUnlocked = (key: PrivateKey) => unlocked.set(key);
 
-export const lock = () => {
-  unlocked = null;
-  tell();
-};
+export const lock = () => unlocked.set(null);
 
 /** Hört auf jedes Entsperren und Sperren in diesem Tab; gibt das Abmelden zurück. */
-export const subscribeUnlocked = (listener: () => void) => {
-  listeners.add(listener);
-  return () => void listeners.delete(listener);
-};
+export const subscribeUnlocked = unlocked.subscribe;
 
-export const useUnlockedKey = () => useSyncExternalStore(subscribeUnlocked, () => unlocked);
+export const useUnlockedKey = unlocked.use;

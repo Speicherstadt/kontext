@@ -71,8 +71,9 @@ export const useNotificationFeed = (now: Date) => {
     .filter((event) => event.end > now)
     .sort((a, b) => a.start.getTime() - b.start.getTime());
   const invited = new Set(invitations.map((event) => event.key));
+  // Ein abgesagter Termin findet nicht statt: Er steht nicht unter heute, und nichts erinnert an ihn.
   const coming = events
-    .filter((event) => !invited.has(eventKey(event)))
+    .filter((event) => event.status !== "cancelled" && !invited.has(eventKey(event)))
     .map(asFeedEvent)
     .filter((event) => event.end > now);
   const appointments = restOfToday(coming, now, today);

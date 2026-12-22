@@ -3,6 +3,7 @@
  * time), for a week or a month on A4. Only the layout as data; the page is built in
  * calendar-print-document.ts. Pure.
  */
+import { chunk } from "./chunk";
 import {
   addDays,
   type CalendarEvent,
@@ -99,9 +100,7 @@ export const printMonth = (
   month: string,
   events: CalendarEvent[],
 ): PrintDay[][] => {
-  const weeks = Array.from({ length: Math.ceil(days.length / 7) }, (_, index) =>
-    days.slice(index * 7, index * 7 + 7),
-  ).filter((week) => week.some((day) => day.startsWith(month)));
+  const weeks = chunk(days, 7).filter((week) => week.some((day) => day.startsWith(month)));
   const lines = monthLines(weeks.length);
   return weeks.map((week) =>
     week.map((day) =>

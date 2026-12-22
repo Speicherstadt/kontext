@@ -37,11 +37,10 @@ const writeValue = (value: unknown): string => {
   return readValue(value) === value ? value : JSON.stringify(value);
 };
 
-export const parseSearch = (search: string): Search => {
-  const result: Search = {};
-  for (const [key, value] of new URLSearchParams(search)) result[key] = readValue(value);
-  return result;
-};
+export const parseSearch = (search: string): Search =>
+  Object.fromEntries(
+    Array.from(new URLSearchParams(search), ([key, value]) => [key, readValue(value)]),
+  );
 
 export const stringifySearch = (search: Search): string => {
   const params = new URLSearchParams();

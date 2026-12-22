@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import type { Db } from "../db";
+import * as schema from "../db/schema";
 import { createTaskStore } from "./store";
 
 /**
@@ -47,5 +48,24 @@ describe("the task store in SQLite", () => {
       { id: "open", name: "" },
     ]);
     expect(written.map(({ position }) => position)).toEqual([1, 2]);
+  });
+
+  it("gives each task its own links, in their order", async () => {
+    const at = new Date("2026-10-30T08:00:00Z");
+    const task = (id: string) => ({ id, checklist: "[]", createdAt: at, updatedAt: at });
+    const link = (taskId: string, ref: string) => ({ taskId, kind: "mail", ref });
+    const rows = new Map<unknown, object[]>([
+      [schema.tasks, [task("t1"), task("t2"), task("t3")]],
+      [schema.taskLinks, [link("t2", "a"), link("t1", "b"), link("t2", "c")]],
+    ]);
+    const found = (table: unknown) =>
+      Object.assign(Promise.resolve(rows.get(table)), { orderBy: async () => rows.get(table) });
+    const db = { select: () => ({ from: (table: unknown) => ({ where: () => found(table) }) }) };
+    const due = await createTaskStore(db as unknown as Db).dueReminders(at);
+    expect(due.map(({ id, links }) => [id, links.map(({ ref }) => ref)])).toEqual([
+      ["t1", ["b"]],
+      ["t2", ["a", "c"]],
+      ["t3", []],
+    ]);
   });
 });

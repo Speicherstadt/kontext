@@ -14,6 +14,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { Tooltip } from "@/components/ui/tooltip";
+import { useErrorToast } from "@/components/use-error-toast";
 import { useColleagues, usePrincipals } from "@/directory/queries";
 import { principalName } from "@/jmap/principals";
 import type { State } from "@/lib/holidays";
@@ -28,9 +29,6 @@ import { useCalendarMutations } from "./mutations";
 import { type CalendarRef, useCalendarRefs, useSetCalendarVisible } from "./queries";
 import { Subscriptions } from "./subscriptions";
 import { TasksToggle } from "./task-chip";
-
-const fail = (toast: ReturnType<typeof useToast>) => (error: Error) =>
-  toast.show(m.common_error({ message: error.message }), "error");
 
 /** Sidebar: show/hide, plus the button to manage; a right-click on a row opens its menu. */
 export const CalendarList = ({ onManage }: { onManage: () => void }) => {
@@ -214,13 +212,14 @@ const SharedWith = ({ calendar }: { calendar: CalendarRef }) => {
 const Holidays = () => {
   const addHolidays = useAddHolidays();
   const toast = useToast();
+  const fail = useErrorToast();
   const [state, setState] = useState<State>("BW");
 
   const add = () =>
     addHolidays.mutate(state, {
       onSuccess: (count) =>
         toast.show(count ? m.calendar_holidays_added({ count }) : m.calendar_holidays_none()),
-      onError: fail(toast),
+      onError: fail,
     });
 
   return (
@@ -247,7 +246,7 @@ export const CalendarsDialog = ({
 }) => {
   const { calendars } = useCalendarRefs();
   const { createOne } = useCalendarMutations();
-  const toast = useToast();
+  const fail = useErrorToast();
   const [name, setName] = useState("");
   const own = calendars.filter((c) => c.isPersonal);
   const shared = calendars.filter((c) => !c.isPersonal);
@@ -255,7 +254,7 @@ export const CalendarsDialog = ({
   const create = (event: FormEvent) => {
     event.preventDefault();
     if (!name.trim()) return;
-    createOne.mutate(name.trim(), { onSuccess: () => setName(""), onError: fail(toast) });
+    createOne.mutate(name.trim(), { onSuccess: () => setName(""), onError: fail });
   };
 
   return (

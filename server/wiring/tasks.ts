@@ -10,6 +10,7 @@ import { createAppPasswords } from "../dav/app-passwords";
 import { createDavAuth } from "../dav/auth";
 import { createDavRoutes } from "../dav/routes";
 import type { Db } from "../db";
+import { endGrant } from "../end-grant";
 import type { Env } from "../env";
 import type { Hub } from "../live/hub";
 import type { McpDeps } from "../mcp/routes";
@@ -77,7 +78,7 @@ export const mountDav = (
   },
 ) => {
   const { env, grants, tasks, changed } = deps;
-  const appPasswords = createAppPasswords(deps.db, undefined, grants.end);
+  const appPasswords = createAppPasswords(deps.db, undefined, (id) => endGrant(grants, id));
   const { userOf, login, mayTryPassword } = deps.signIn;
   app.route(
     "/api/app-passwords",

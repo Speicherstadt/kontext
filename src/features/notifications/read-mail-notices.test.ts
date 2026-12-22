@@ -39,6 +39,16 @@ describe("closeReadMailNotices", () => {
     expect(unread.close).not.toHaveBeenCalled();
     expect(summary.close).not.toHaveBeenCalled();
   });
+
+  it("closes every notification of the same mail, and asks for it once", async () => {
+    const first = notice("mail-m1", "/mail/jonas/inbox?email=m1");
+    const second = notice("mail-m1", "/mail/jonas/inbox?email=m1");
+    const readOf = vi.fn(async () => ["m1"]);
+    await closeReadMailNotices([first, second], readOf);
+    expect(readOf.mock.calls).toEqual([["jonas", ["m1"]]]);
+    expect(first.close).toHaveBeenCalled();
+    expect(second.close).toHaveBeenCalled();
+  });
 });
 
 describe("readOn", () => {

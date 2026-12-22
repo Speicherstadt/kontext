@@ -9,6 +9,7 @@ import { BellOff, ChevronLeft, Clock, ImageUp, LockKeyhole, Users } from "lucide
 import { type DragEvent, useState } from "react";
 import { isPending, shownKey, useChannels, useMessages } from "@/chat-core/queries";
 import { useChatNames } from "@/chat-core/use-chat-names";
+import { ForeignLinkGuard } from "@/components/foreign-link";
 import { Button } from "@/components/ui/button";
 import { FROM_PARENT, useBack } from "@/components/use-back";
 import { useMediaQuery } from "@/components/use-media-query";
@@ -305,6 +306,7 @@ export const Conversation = ({
             </p>
           ) : null}
         </div>
+        <ForeignLinkGuard root={scroller} />
         <div className="relative shrink-0 border-t border-border px-2.5 pt-2 pb-3 safe-bottom md:border-0 md:px-5 md:pt-0 md:pb-4">
           {/* Over the end of the list rather than in a row of its own: an always reserved row
               left an empty band between the messages and the input. */}

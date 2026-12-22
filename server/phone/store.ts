@@ -7,7 +7,8 @@ import type { Sealer } from "../crypto";
 import type { Db } from "../db";
 import * as schema from "../db/schema";
 import type { PhoneCall, PhoneStatus } from "../model/phone";
-import { type PhoneSettings, pairingCode, randomSecret, settingsSchema, sha256 } from "./settings";
+import { randomSecret, sha256Hex } from "../secrets";
+import { type PhoneSettings, pairingCode, settingsSchema } from "./settings";
 
 export type BoxRow = {
   id: string;
@@ -20,7 +21,7 @@ export type BoxRow = {
 
 const SETTINGS_KEY = "phone";
 
-export { type PhoneSettings, pairingCode, randomSecret, sha256 };
+export { type PhoneSettings, pairingCode };
 
 type BoxDbRow = typeof schema.phoneBoxes.$inferSelect;
 type CallDbRow = typeof schema.phoneCalls.$inferSelect;
@@ -120,7 +121,7 @@ export const createPhoneStore = (db: Db, sealer: Sealer) => {
         id: crypto.randomUUID(),
         name,
         tokenHash: null,
-        pairingHash: await sha256(code),
+        pairingHash: await sha256Hex(code),
         pairingExpiresAt: new Date(now.getTime() + PAIRING_MS),
         version: null,
         status: null,
@@ -142,7 +143,7 @@ export const createPhoneStore = (db: Db, sealer: Sealer) => {
         .from(schema.phoneBoxes)
         .where(
           and(
-            eq(schema.phoneBoxes.pairingHash, await sha256(code.trim().toUpperCase())),
+            eq(schema.phoneBoxes.pairingHash, await sha256Hex(code.trim().toUpperCase())),
             gt(schema.phoneBoxes.pairingExpiresAt, now),
           ),
         );
@@ -151,7 +152,7 @@ export const createPhoneStore = (db: Db, sealer: Sealer) => {
       await db
         .update(schema.phoneBoxes)
         .set({
-          tokenHash: await sha256(token),
+          tokenHash: await sha256Hex(token),
           pairingHash: null,
           pairingExpiresAt: null,
           updatedAt: now,
@@ -164,7 +165,7 @@ export const createPhoneStore = (db: Db, sealer: Sealer) => {
       const [row] = await db
         .select()
         .from(schema.phoneBoxes)
-        .where(eq(schema.phoneBoxes.tokenHash, await sha256(token)));
+        .where(eq(schema.phoneBoxes.tokenHash, await sha256Hex(token)));
       return row ? toBox(row) : null;
     },
 

@@ -6,7 +6,7 @@
  */
 import type { Grants } from "./auth";
 import type { Env } from "./env";
-import { fillTemplate } from "./jmap";
+import { fillTemplate, onStalwart } from "./jmap";
 
 const USING = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail"];
 
@@ -27,12 +27,6 @@ export type ServerJmapDeps = {
 export type ImportResult = { ok: true; emailId: string } | { ok: false; error: string };
 
 export const createServerJmap = ({ env, grants, sessions, fetch: get = fetch }: ServerJmapDeps) => {
-  /** Session URLs may carry the public name; the server talks to Stalwart inside. */
-  const onStalwart = (url: string) => {
-    const parsed = new URL(url);
-    return `${env.STALWART_URL}${parsed.pathname}${parsed.search}`;
-  };
-
   /** Someone's sign-in that may write in this account, with its JMAP session. */
   const writerOf = async (accountId: string) => {
     for (const sessionId of await sessions()) {
@@ -56,7 +50,8 @@ export const createServerJmap = ({ env, grants, sessions, fetch: get = fetch }: 
       const writer = await writerOf(accountId);
       if (!writer) return { ok: false, error: "Niemand angemeldet, der dort schreiben darf" };
       const { auth, session } = writer;
-      const uploaded = await get(onStalwart(fillTemplate(session.uploadUrl, { accountId })), {
+      const uploadUrl = fillTemplate(session.uploadUrl, { accountId });
+      const uploaded = await get(onStalwart(env.STALWART_URL, uploadUrl), {
         method: "POST",
         headers: { ...auth, "content-type": "message/rfc822" },
         body: new Uint8Array(message),
@@ -64,7 +59,7 @@ export const createServerJmap = ({ env, grants, sessions, fetch: get = fetch }: 
       if (!uploaded.ok) return { ok: false, error: `Hochladen: ${uploaded.status}` };
       const { blobId } = (await uploaded.json()) as { blobId: string };
       const call = async (methodCalls: unknown[]) => {
-        const answer = await get(onStalwart(session.apiUrl), {
+        const answer = await get(onStalwart(env.STALWART_URL, session.apiUrl), {
           method: "POST",
           headers: { ...auth, "content-type": "application/json" },
           body: JSON.stringify({ using: USING, methodCalls }),

@@ -22,8 +22,8 @@ import type { EmailDetail } from "@/jmap/types";
 import { eventWhen } from "@/lib/event-when";
 import type { ReplyStatus } from "@/lib/invitation-reply";
 import { dateKey, eventTimes, locationName, participantEmail } from "@/lib/jscalendar";
-import { lookup } from "@/lib/lookup";
 import { invitationPart, invitationView, organizerEmail } from "@/lib/mail-invitation";
+import type { ParticipationStatus } from "@/lib/participation";
 import { m } from "@/paraglide/messages";
 import { useIdentities } from "./queries";
 
@@ -33,11 +33,12 @@ const ANSWERS: [ReplyStatus, () => string][] = [
   ["declined", m.calendar_decline],
 ];
 
-const STATUS: Record<string, () => string> = {
+const STATUS: Record<ParticipationStatus, () => string> = {
   "needs-action": m.mail_invitation_open_answer,
   accepted: m.mail_invitation_accepted,
   tentative: m.mail_invitation_tentative,
   declined: m.mail_invitation_declined,
+  delegated: m.invitation_status_delegated,
 };
 
 export const InvitationBar = ({ accountId, email }: { accountId: string; email: EmailDetail }) => {
@@ -126,7 +127,7 @@ const Summary = ({
           {place ? ` · ${place}` : ""}
         </span>
         {view.kind === "request" && view.status ? (
-          <span className="text-[13px]">{lookup(STATUS, view.status)?.() ?? ""}</span>
+          <span className="text-[13px]">{STATUS[view.status]()}</span>
         ) : null}
         {(view.kind === "request" || view.kind === "cancel") && view.outdated ? (
           <span className="text-[13px] text-muted">{m.mail_invitation_outdated()}</span>

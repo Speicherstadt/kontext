@@ -220,8 +220,8 @@ const stalwartSignIn = (
           // password alone between wrong codes would let them be guessed without end.
           if (result.status === "mfa") return ctx.json({ status: "mfa" as const });
           if (login) failures.cleared(login);
-          const email = await openSession(ctx, { stalwartUrl, grants, nameOf }, result.tokens);
-          return ctx.json({ status: "ok" as const, email });
+          const opened = await openSession(ctx, { stalwartUrl, grants, nameOf }, result.tokens);
+          return ctx.json({ status: "ok" as const, ...opened });
         },
       ),
       /** A challenge for the browser to sign with a passkey; 404 when Stalwart offers none. */

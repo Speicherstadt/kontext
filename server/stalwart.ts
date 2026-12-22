@@ -17,6 +17,8 @@
  * in Kontext, so the consent Stalwart asks every registered client for is given with the request.
  */
 import { z } from "zod";
+import { toBase64url } from "../src/lib/bytes";
+import { randomSecret } from "./secrets";
 
 /** Stalwart only needs the redirect URI to be registered and to match; nothing is opened. */
 export const CLIENT_ID = "kontext";
@@ -98,12 +100,9 @@ const tokenResponse = z.object({
   expires_in: z.number(),
 });
 
-const base64url = (bytes: ArrayBuffer | Uint8Array): string =>
-  Buffer.from(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)).toString("base64url");
-
 const pkce = async () => {
-  const verifier = base64url(crypto.getRandomValues(new Uint8Array(48)));
-  const challenge = base64url(
+  const verifier = randomSecret(48);
+  const challenge = toBase64url(
     await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)),
   );
   return { verifier, challenge };
@@ -207,7 +206,7 @@ export const loginAtStalwart = async (
   credentials: Credentials,
 ): Promise<LoginResult> => {
   const { verifier, challenge } = await pkce();
-  const state = base64url(crypto.getRandomValues(new Uint8Array(16)));
+  const state = randomSecret(16);
   const response = await postLogin(
     stalwartUrl,
     loginRequest(credentials, authorizationQuery(challenge, state)),
@@ -276,6 +275,9 @@ export const refreshAtStalwart = async (
     : token;
 };
 
+/** So lange wartet das Ende einer Sitzung auf Stalwart oder den Anmeldedienst der Firma. */
+export const REVOKE_TIMEOUT_MS = 10_000;
+
 /**
  * Ends the grant behind a token at Stalwart (RFC 7009, `/auth/revoke`), so it leaves the list of
  * the person's grants and no copy of the token works any more (handle_token_revocation in
@@ -286,6 +288,8 @@ export const revokeAtStalwart = async (stalwartUrl: string, token: string): Prom
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ token, client_id: CLIENT_ID }),
+    // Die Anfrage endet mit dem Zeitlimit (endGrant in server/end-grant.ts).
+    signal: AbortSignal.timeout(REVOKE_TIMEOUT_MS),
   }).catch(() => null);
   return Boolean(response?.ok);
 };

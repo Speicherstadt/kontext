@@ -47,7 +47,8 @@ flowchart LR
   respond. Anything that changes something with the session cookie (POST, PUT, PATCH, DELETE) must come from
   Kontext's own pages (`Sec-Fetch-Site`, otherwise `Origin` or `Referer`; `server/csrf.ts` via
   `@speicherstadt/auth-security/origin`) – otherwise a page under the same domain, such as Schreibzeug,
-  could send requests with the cookie. Client IP addresses for rate limits and `X-Forwarded-For` to
+  could send requests with the cookie. Better Auth checks the origin of the requests under `/api/auth` itself;
+  signing out does more than Better Auth and checks it first (`server/wiring/sign-in.ts`). Client IP addresses for rate limits and `X-Forwarded-For` to
   Stalwart are resolved only through trusted proxies (`server/client-ip.ts` via
   `@speicherstadt/auth-security/client-ip`, configurable with `TRUSTED_PROXIES`), and Better Auth
   runs with the shared security baseline (`server/auth.ts` via `@speicherstadt/auth-baseline`:
@@ -197,7 +198,7 @@ shows and in which order ([Mail](mail.md#im-team)) is decided in `src/lib/mailbo
 As in Bulwark
 ([`lib/compact-shared-mailbox.ts`](https://github.com/bulwarkmail/webmail/blob/e7657496eed6cff3e1d0b6a428143932594b0e44/lib/compact-shared-mailbox.ts)),
 with Snoozed in place of Bulwark's Scheduled. Each mailbox and “Mailboxes” fold in and
-out through one component (`src/features/mail/sidebar-section.tsx`); it keeps per device (`localStorage`) only the parts
+out through one component (`src/features/mail/sidebar-section.tsx`); it keeps per device (`localStorage`, until you sign out) only the parts
 someone set differently from how they start, so one list covers those that start unfolded and
 those that start folded in. The folder lists are the ones “All inboxes” loads anyway, so
 unfolding costs no request.
@@ -376,7 +377,8 @@ A domain that is one of them, lies below one or has the same registered name wit
 a mail whose verified sender lies under it (`trustedFor` in `src/lib/sender-check.ts`), so that nobody else can use it:
 a `Reply-To` under a trusted domain still warns when the sender is under another. Otherwise it is
 one when, compared as skeletons of UTS #39 §4
-(characters that look alike count as the same, IDN labels decoded first, RFC 3492):
+(characters that look alike count as the same, IDN labels decoded first, RFC 3492; a domain with an invalid `xn--`
+label or longer than 253 characters is compared both as it stands and as it reads):
 
 - the registered name with its ending is the same as a protected one's, or the whole domain contains that as labels
   (`firma.de.example.com`);
@@ -617,7 +619,7 @@ with its own API key and allows only what the company admin needs.
   becoming visible (which first catches up on a timer delayed in the background, then counts);
   an ongoing call counts as input every 20 seconds. While the question is shown, inputs do not count,
   only “Stay signed in”. When the time is up, every open composer saves what has changed since the
-  last autosave (`src/features/mail/draft-flush.ts`, for at most 10 seconds,
+  last autosave (`src/lib/draft-flush.ts`, for at most 10 seconds,
   so that a hanging request does not hold up the sign-out), then the app signs out the
   usual way (`logout` in `src/auth/auth.tsx`). Even while the feature is off,
   the app writes the time of the last input: if the company admin turns it on, the time counts
@@ -1224,7 +1226,14 @@ principal ID); the app fetches the names via the principals, as with tasks.
 - **Bubbles** (`message-run.tsx`): on every screen size your own messages are on the right
   in `--bubble-own` (a light accent tone), the others' on the left in `--bubble` under name and
   (from `md`) photo; a bubble is at most 42rem or 80 % wide. Both tones keep 4.5:1 with text,
-  links (`accent-ink`) and “edited” (`muted`) in light and dark.
+  links (`accent-ink`), the line under a suspicious link (`danger`) and “edited” (`muted`) in light and
+  dark.
+- **Links in messages** are drawn as `ForeignLink` (`src/components/foreign-link.tsx`), which marks
+  itself if suspicious ([Where a link leads](mail.md#sicherheit)). One `ForeignLinkGuard` per list
+  (channel, thread) listens for all of them, new, edited and older messages included, and holds the
+  status line, the question and the menu, so that pointing at a link does not redraw the list. The
+  app's own links beside them (files, cards, tasks) are left alone. The copy of a mail
+  (`mail-copy.tsx`) shows in the same frame as every mail (`MailFrame`), in a box that scrolls.
 - **Formatting** (migration `0044_green_stardust`): new messages carry the value `markdown` in the nullable
   column `chat_messages.format`; older ones have none and show their text
   as typed (`segments` in `src/lib/chat.ts`). The parser (`server/chat/format.ts`, pure, no
@@ -1265,8 +1274,9 @@ principal ID); the app fetches the names via the principals, as with tasks.
   (the long press belongs to the message); “Copy text” is there instead. A screen reader
   reaches the sheet via an invisible “Message actions” button. A right-click on the message
   (`ui/context-menu.tsx`) opens the sheet's actions as a menu (`MessageItems`, also behind the
-  bar's “…”); links, photos and files in it (not voice messages), marked text and a message
-  being edited keep the browser's menu. A channel in the sidebar has the same right-click menu as “…” above the
+  bar's “…”); a web link opens the link's menu (`link-menu.tsx`), also within marked text, while photos and
+  files in it (not voice messages), `mailto:` links, other marked text and a message being edited keep
+  the browser's menu. A channel in the sidebar has the same right-click menu as “…” above the
   conversation (`ChannelItems` in `channel-menu.tsx`).
 - **Reactions:** 👍 ❤️ 😂 🎉 👀 ✅ 🙏 via the smiley on every message (on the phone in the sheet), each
   emoji once per person (`chat_reactions`); a click on a reaction sets or removes your own, and the tooltip
@@ -1398,7 +1408,8 @@ Kontext only builds the interface and decides who may join.
   `https://kontext.firma.de/meet/<id>` (`/api/meet`, 128 random bits, nothing stored – the link is
   the key). It goes into the event as `virtualLocations` (in iCalendar `CONFERENCE`) and also as a
   line in the notes, because not every guest's mail program shows online locations. On the event,
-  “Join” leads there.
+  “Join” leads there; as the event may come from outside, the link is a `ForeignLink`, as is the
+  video link on the [answer page](#einladungen) of an invitation.
 - **Guests:** The page `/meet/<id>` works without signing in. Colleagues join as themselves, at any
   time; guests enter their name and only get in once someone from the company is there (until
   then the page asks every few seconds). So a forwarded link never opens an empty room for
@@ -1680,7 +1691,7 @@ copy it); until then search does not find everything. The company administration
 `Kontext-Server`).
 
 Suggestions while typing come from the contacts (for `von:`/`an:`), the folders (for `in:`), the
-operators and the recent searches (per device in the browser).
+operators and the recent searches (per device in the browser, until you sign out).
 
 ### Searching events and tasks { #termine-und-aufgaben-suchen }
 
@@ -1920,22 +1931,27 @@ is only loaded when a PDF is visible and does its work in its worker (same origi
 `'self'`); as a pure build dependency it does not go into the server image. Everything else gets a
 colored tile by file type (`src/lib/attachment-kind.ts`).
 
-A click on the preview opens PDFs and photos in a new tab – from the blob the preview has already
-loaded, so that the browser does not block the tab. SVG, HTML and everything else is only
-downloaded: as a `blob:` page it would run with the app's permissions. What opens is decided by the
-type the file really has, never by its name (an “Rechnung.pdf” can be HTML). Every blob from a mail
-gets its type from Kontext (`src/lib/safe-blob.ts`): download links (PGP, “Send confidentially”,
-confidential chat files) are `application/octet-stream`, embedded images (`cid:`) only raster
-images as `blob:` (also without an image type, recognized by their first bytes) or SVG as a
-`data:` address, which no tab opens as a page; other parts get no address. The server
-sends downloads through `/jmap/download/…` with `Content-Security-Policy: sandbox` and `nosniff`,
-and whatever is not an image or PDF as `application/octet-stream` – so no `<script src>` loads an
-attachment as a script either (`server/headers.ts`). The server sets the app's Content Security
-Policy itself; Caddy only adds it where a response has none of its own. It does not allow
-`'unsafe-eval'`; that is why Zod runs without JIT (`z.config({ jitless: true })` in
-`src/lib/zod.ts`, the app takes `z` only from there), otherwise the browser would log a violation
-in the console on Zod's probe with `new Function`. The test data has real PDFs (`dev/pdf.ts`) and a
-floor plan as SVG.
+A click on the preview opens PDFs and photos in a new tab, at their download address with `view=1`.
+Its path ends in the file's name, and the server answers `Content-Disposition: inline` with it
+(`showInTab` in `server/headers.ts`), so a file saved from the tab keeps its name. The name always
+gets the extension of what the tab shows (`attachmentViewUrl`): a `Rechnung.pdf.exe` shown as a PDF
+must not be saved as a program past the question before risky downloads. A `blob:` address would
+name the saved file after its UUID. Only the demo, which has no server, opens the blob the preview
+has already loaded. Everything else is only downloaded: as a page, SVG and HTML would run with the
+app's permissions. What opens is decided by the type the file really has, never by its name (an
+“Rechnung.pdf” can be HTML). Every blob from a mail gets its type from Kontext
+(`src/lib/safe-blob.ts`): download links (PGP, “Send confidentially”, confidential chat files) are
+`application/octet-stream`, embedded images (`cid:`) only raster images as `blob:` (also without an
+image type, recognized by their first bytes) or SVG as a `data:` address, which no tab opens as a
+page; other parts get no address. The server sends downloads through `/jmap/download/…` with
+`Content-Security-Policy: sandbox` (except for a PDF opened in a tab, where it could stop the
+browser's viewer) and `nosniff`, and whatever is not an image or PDF as `application/octet-stream`,
+always with a single type – so no `<script src>` loads an attachment as a script either
+(`server/headers.ts`). The server sets the app's Content Security Policy itself; Caddy only adds it
+where a response has none of its own. It does not allow `'unsafe-eval'`; that is why Zod runs
+without JIT (`z.config({ jitless: true })` in `src/lib/zod.ts`, the app takes `z` only from there),
+otherwise the browser would log a violation in the console on Zod's probe with `new Function`. The
+test data has real PDFs (`dev/pdf.ts`) and a floor plan as SVG.
 
 ### Risky attachments { #riskante-anhange }
 
@@ -1952,6 +1968,11 @@ name as macro-enabled (`dotm`, `xltm`, `xlam`, `potm`, `ppam`, `ppsm`). Also ris
 extension (`rechnung.pdf.exe`); characters that change the direction of text (U+202E and the other
 controls of UAX #9); a declared type that does not fit `pdf` or `txt`, as Stalwart's
 `MIME_BAD_ATTACHMENT` does.
+
+A name counts as it is saved (`savedNames` in `src/lib/saved-name.ts`): without control characters and line separators,
+without dots, white space and U+180E at the end, without white space in the extension (Firefox), without a version number
+such as `;1` at the end (UnZip), whole and up to a NUL byte (in a ZIP file only up to it), and of a path the last part that remains. This goes for attachments, for the
+entries of a ZIP file and for the names in a `winmail.dat`; a `winmail.dat` itself is recognized the same way.
 
 A generic type (`application/octet-stream`, `application/x-download`, `application/download`,
 `application/force-download`, `binary/octet-stream`) says nothing about the file, so for a document
@@ -1991,8 +2012,7 @@ A ZIP file up to 25 MB is fetched and only its central directory and
 the local file headers it points to are read
 (`src/lib/zip-listing.ts`, APPNOTE.TXT 4.3.12 and 4.3.16): every offset is checked against the file's
 length, the directory must end where the end record begins and its entries must fill it exactly, at most 10,000 entries, no ZIP64. Names are
-read as unpackers and Windows save them: up to a NUL byte, with dots and spaces at the end dropped,
-and an Info-ZIP Unicode Path (APPNOTE 4.6.9) counts as a name of its own. A name with direction
+read up to a NUL byte and judged as they are saved (see above), and an Info-ZIP Unicode Path (APPNOTE 4.6.9) counts as a name of its own. A name with direction
 controls is shown with them spelled out (`⟨U+202E⟩`). Each entry's local file header (APPNOTE 4.3.7), found
 through its “relative offset of local header” (4.4.16), is read as well, because unpackers that
 read the archive as a stream from the front, such as libarchive's streaming reader
@@ -2006,8 +2026,24 @@ central one, the archive is risky by itself (“Names in the archive contradict 
 `zipfile` refuses such an entry too
 ([zipfile/\_\_init\_\_.py](https://github.com/python/cpython/blob/v3.13.1/Lib/zipfile/__init__.py#L1676-L1679)).
 It is risky when an entry is encrypted (general purpose bit 0), risky by its name or another
-archive, or when it cannot be read. Larger ZIP
+archive (a `winmail.dat` counts as one), or when it cannot be read. Larger ZIP
 files and other archives are not opened.
+A `winmail.dat` that stays packed, because the mailbox takes no upload or the mail is encrypted, is
+checked like a ZIP file: by the names of the files in it, and as an archive that cannot be read if
+Kontext cannot read it. Every name it gives an attachment counts (`tnefNames` in `src/lib/tnef-names.ts`: short,
+long, display and transport name; one in a MAPI property also with the bytes that pad it to four, as tnefparse reads it), also of the attachments Kontext does not list and
+of those in a `winmail.dat` or an Outlook item inside, because programs that unpack it choose differently.
+Only the display name of an attachment that is nothing but an Outlook item does not, it is the item's subject; an attachment
+begins at each attAttachRendData ([MS-OXTNEF] 2.1.3). For an item
+that has no title or short name before its display name, or lies more than 16 items deep, that name counts too.
+If an attachment has a MAPI property that these programs read differently, the file counts as one that cannot be
+read (`readAlike`): `PT_CURRENCY` and `PT_APPTIME`, any number of values other than one, a property with several
+names, text in the reverse byte order. The same goes for a code page (attOemCodepage) in which ASCII characters have other
+bytes, EBCDIC or UTF-7 (`NOT_ASCII`).
+Once unpacked, each file carries its own warning instead.
+A `winmail.dat` with more than 200 files (`MAX_TNEF_FILES` in `src/lib/tnef.ts`) counts as an archive that
+cannot be read (`tnefRisk`), whatever type the mail declares for it. Several in one mail count together
+(`winmailCountQuery` in `src/features/mail/winmail.ts`).
 
 The attachments of encrypted and S/MIME-wrapped mails are decrypted or unwrapped in the browser and listed by
 `Files` (`src/features/pgp/pgp-mail.tsx`). `loadedFileRisk` checks them by the same rules, with
@@ -2093,9 +2129,10 @@ input field or a dialog has focus, no key does anything.
 The bell in the sidebar (`src/features/notifications/`) shows what follows from the state on the server:
 unread mail from the last three days in all inboxes (your own and shared ones), invitations in your own
 calendar that are still waiting for an answer (the same check as in the calendar, `isInvitation`), and the
-rest of today's events. Push keeps this up to date like any other view; if you read a mail on your phone, you
-see it disappear here. Nothing is stored on the server: the dot on the bell appears for mail that arrived
-after you last opened it and for invitations that were not there yet back then – the browser remembers both.
+rest of today's events. An event the organizer canceled is in neither list. Push keeps this up to date like
+any other view; if you read a mail on your phone, you see it disappear here. Nothing is stored on the
+server: the dot on the bell appears for mail that arrived after you last opened it and for invitations that
+were not there yet back then – the browser remembers both.
 
 On top of that comes what Stalwart itself reports, under “Shares and changes”
 (`src/features/notifications/notices.ts`, rules in `src/lib/stalwart-notices.ts`):
@@ -2460,10 +2497,10 @@ Stalwart triggers both, even when Kontext is closed (`crates/services/src/task_m
   (`crates/jmap/src/api/event_source.rs`). The Kontext server already listens there for new mail for everyone
   with a push registration (`server/push/mail-watch.ts`, types `Email,CalendarAlert`), fetches the event and
   sends the push “Reminder: <title>” with day, time and location (`server/push/reminders.ts`). The open app
-  shows the same reminder itself (`src/features/notifications/announcements.ts`) under the same `tag`
-  (`reminder-<Konto>/<Termin>[/<Datum der Serie>]`), so it appears only once. A click opens the event;
-  because the views load single occurrences of a series with their own ID, the calendar page also searches
-  via the ID of the stored event and the day (`findLinkedEvent`).
+  shows the same reminder itself (`src/features/notifications/announcements.ts`, not for a canceled event)
+  under the same `tag` (`reminder-<Konto>/<Termin>[/<Datum der Serie>]`), so it appears only once. A click
+  opens the event; because the views load single occurrences of a series with their own ID, the calendar page
+  also searches via the ID of the stored event and the day (`findLinkedEvent`).
 
 All-day events have no time zone; Stalwart computes their reminder in UTC
 (`next_alarm(now, Tz::Floating)`), so email and push arrive at 10 am (11 am in summer time) instead of
@@ -2596,11 +2633,15 @@ so does Google HTML with neither a wrapper nor a link, which then shows its tags
 - **Shown** in the event and on the answer page of an invitation (`src/features/calendar/event-notes.tsx`):
   HTML like a mail, cleaned by the same sanitizer (`sanitizeMailHtml` in `src/lib/html.ts`) in a sandboxed
   frame without scripts and with the mail's CSP, links in a new tab (`rel="noopener noreferrer"`).
+  The frame with its link guard (`MailFrame` in `src/components/mail-frame.tsx`) is the one normal,
+  decrypted (PGP, S/MIME) and confidential mails use; the guard watches every document the frame
+  loads.
   Pictures from the internet are not loaded and not shown. In notes as text, web addresses are links;
   a link written as `Text<https://…>` or `Text <https://…>` (a Teams invitation that came by mail, or
   notes Kontext saved as text) shows as a link with that text and without the long address. Such notes
   are shown in the frame as well, so the link guard asks before a link whose text names another domain
-  than it leads to (`labelledLinksHtml`).
+  than it leads to (`labelledLinksHtml`). Other notes as text are drawn in the page itself, their links
+  watched by the same guard (`useLinkGuard`).
   Long notes (a Teams invitation with its dial-in numbers) are folded after about seven lines, with
   “Show more” / “Show less” (`aria-expanded`), so the buttons below them stay in reach on a phone
   (`src/features/calendar/collapsed-notes.tsx`); focus moving into them unfolds them.
@@ -2701,7 +2742,10 @@ organizer cancels only one day of a series, the cancellation carries `RECURRENCE
 that day, as an exception in `recurrenceOverrides`; if the calendar has a higher `SEQUENCE` than the
 cancellation, the organizer has invited again since, and the button is missing); for `publish` or an `.ics`
 without a method, only “Add to calendar”. Your own invitations and replies (`reply`) show nothing; Stalwart
-enters those itself. The unnamed `text/calendar` part is no longer shown as an attachment.
+enters those itself. A missing participation status counts as `needs-action` (RFC 8984 §4.4.6), and so does
+an unknown one (RFC 5545 §3.2.12), here as in the calendar, the bell and on the `/rsvp` page
+(`src/lib/participation.ts`); an organizer without one is listed as “Organizer”. The unnamed
+`text/calendar` part is no longer shown as an attachment.
 
 Stalwart only enters an invitation from outside by itself if DMARC passes **and** the sender is in the
 contacts or `autoAddInvitations` is on (`itip_ingest` in
@@ -2777,6 +2821,38 @@ Stalwart tokens are stored encrypted (AES-GCM) in SQLite, per session. The acces
 with the refresh token when needed; Stalwart extends the latter as long as it is used. This way
 the app stays signed in on the phone until you sign out (session 90 days, renewed on use).
 
+**The end of a sign-in loads the page again** (`leaveApp` in `src/main.tsx`), so that the next one
+starts with nothing of the account in memory; this holds for every store, also new ones. It applies
+to “Sign out” in the menu, signing out after inactivity, a session that ended elsewhere, and
+Kontext's other open tabs, also when one of them only finds that the session is gone
+(`BroadcastChannel`, `src/auth/signed-out.ts`; public pages stay and load again once they lead into
+the app). A page the browser kept for its back button (back/forward cache) loads again as well, as no
+tab's message reaches it there. Both go blank at once and finish saving an open draft before they load
+again.
+Signing out waits at most five seconds for each step (Documents and the kept key, then the server),
+and the new page starts at the sign-in even when the server did not answer. Before the first
+step, the browser remembers the open sign-out: the session's id, which signs nobody in. It is in
+`localStorage` for all tabs, so after a new sign-in in one tab the others mean that session too. The next
+start, and the next sign-in, sends it again before anything else; until the server confirms it, the
+app starts at the sign-in. The request names the session it means, and the server ends only that one,
+so a new sign-in stays, also one that came back from the company's identity provider. Where the
+browser refuses `localStorage`, a later start asks the server as usual.
+
+“Sign out” and signing out after inactivity also clear at once what the browser kept of the account
+(`src/auth/account-data.ts`): recent searches, ignored contact suggestions, what the bell has shown,
+folded mailboxes and files shared with Kontext but not sent yet. They also end this
+browser's push subscription and close the notifications shown; the next sign-in subscribes again. Sending an
+open sign-out again clears all this once more, as another tab may have kept something in between; a file just
+shared that this page opens after the sign-in stays. A session
+that ended elsewhere or expired leaves all this. Settings such as theme, language, sorting and hidden Birthdays and Tasks due stay, and so
+does who has seen the [tour](app.md#einfuhrung-beim-ersten-start). The browser's cache of attachments, files
+and photos goes with the server's answer
+([`Clear-Site-Data: "cache"`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Clear-Site-Data):
+Chrome, Safari 17, Firefox 138); the app itself is in the service worker's cache and stays. Private answers
+also carry `Vary: Cookie` (`server/headers.ts`), so a cached one only counts for the session that loaded it;
+answers under `/api` that say nothing about caching get `no-store`. The demo keeps its page: its data lives
+there, and whoever switches the person should find it again.
+
 If Stalwart rejects an access token that has not yet expired (401), it no longer knows the grant
 – for example after the migration to a new Stalwart (0.16 to 1.0) or a
 restore. Kontext then forgets the grant (`Grants.forget`) and ends the session:
@@ -2789,7 +2865,9 @@ When a session ends (signing out, “Sign out” under Access, a revoked app pas
 disconnected agent, the company admin ending all sessions of a person), the server first
 revokes its refresh token at Stalwart (RFC 7009, `/auth/revoke`, `Grants.end` in
 `server/auth.ts`). This ends the grant in Stalwart along with all tokens; without it, it would stay in
-the list of grants until the refresh token expires, even though nobody has it anymore.
+the list of grants until the refresh token expires, even though nobody has it anymore. The server
+waits for this for at most 10 seconds, also when several sessions end at once; if it fails or takes
+longer, the session ends anyway (`server/end-grant.ts`).
 
 ### Access { #zugange }
 
@@ -2992,28 +3070,61 @@ sign-in via Kontext. Only the owner of the file can share it; otherwise the link
 and a message says why the others cannot open it. Whether someone may open a card,
 Schreibzeug decides on opening.
 
-**Documents of shared mailboxes.** Every shared mailbox (info@, rechnung@) has its own folder
-in Documents, named after its address (`server/documents/mailboxes.ts`); Kontext remembers
-its ID (table `mailbox_folders`), because members may rename it. It belongs to the
-mailbox itself, not to whoever puts something there first: Kontext acts there as the mailbox, with a
-token for `mailbox:<Konto-ID>` and the mailbox's address, which Schreibzeug treats like a person.
-Kontext shares the folder with the mailbox's people as Stalwart has them (read with the admin key
-as in the company admin, `server/documents/company-mailboxes.ts`): members may
-edit, those who only read may open; those who are no longer part of it lose it. It is synced when
-the app starts (`GET /api/documents/mailboxes`, re-read at most every 30 seconds) and immediately when the
-company admin changes members or readers of a mailbox – on the mailbox as on the employee, when
-creating, blocking and on departure (blocked people do not count). In Kontext the folders are at the top of
-the picker dialog, an attachment of an email from info@ goes to its folder first; in Schreibzeug they are
-under “Für mich freigegeben” (shared with me). A file in it belongs to the mailbox; so if
-the person may not share it themselves, Kontext shares it as the mailbox they are working in. Without
+**Documents of shared mailboxes.** Every shared mailbox (info@, rechnung@) has its own folder in
+Documents, named after its address (`server/documents/mailboxes.ts`); Kontext remembers its ID
+(table `mailbox_folders`), because members may rename it. It belongs to the mailbox itself, not to
+whoever puts something there first: Kontext acts there as the mailbox, with a token for
+`mailbox:<Konto-ID>` and the mailbox's address, which Schreibzeug treats like a person. Kontext
+shares the folder with the mailbox's people as Stalwart has them (read with the admin key as in the
+company admin, `server/documents/company-mailboxes.ts`): members may edit, those who only read may
+open; those who are no longer part of it lose it. In Kontext the folders are at the top of the
+picker dialog, an attachment of an email from info@ goes to its folder first; in Schreibzeug they are
+under “Für mich freigegeben” (shared with me). A file in it belongs to the mailbox; so if the person
+may not share it themselves, Kontext shares it as the mailbox they are working in. Without
 `STALWART_ADMIN_KEY` there are no mailbox folders.
+
+The folder is synced when the app starts (`GET /api/documents/mailboxes`, re-read at most every 30
+seconds) and immediately when the company admin changes members or readers of a mailbox – on the
+mailbox as on the employee, when creating, blocking, deleting and on departure (blocked people do not
+count) – or restores a deleted mailbox or person:
+
+- That sync reads who is in the mailbox from Stalwart again, also when Stalwart refuses the change or
+  applies only part of it.
+- Syncs of one mailbox run one after the other, each with the state at its turn. One that gets no
+  answer from Stalwart gives up, and the next one runs; if the answer comes later after all, one more
+  sync follows it.
+- A sync first tries every removal, then every change from member to reader, also when Schreibzeug
+  refuses one or does not answer. If Schreibzeug refuses one of the other shares, the sync still
+  makes the rest; once it does not answer, the sync makes no more of them.
+- If the sync after a change fails, it runs again in the background after 5 seconds, 30 seconds, 2, 10
+  and 30 minutes until it succeeds (`server/documents/repeats.ts`). If Stalwart did not answer the
+  change itself, all of these run, as it may still apply it later. A new change to the mailbox starts
+  over; a restart of the server forgets the rest, and the mailbox syncs again once someone who works
+  in it starts the app.
 
 **Sign-out, blocking and departure.** Schreibzeug does not ask Kontext again after sign-in; its
 session would otherwise keep going. So anyone who signs out of Kontext is also signed out of
 Documents from the server (`POST /api/auth/sign-out` in `server/wiring/sign-in.ts`), even if the frame has not been open since the
-reload and its `logout` message would have reached nobody. Where the company admin ends Kontext's sessions (blocking, departure, new
+reload and its `logout` message would have reached nobody. Where the company admin ends Kontext's sessions (blocking, departure, deleting, new
 password), Kontext's server therefore also ends those in Documents (`DELETE /api/sessions` with the
 person's token, `endSessionsOf` in `server/wiring/sign-in.ts`); anyone without an account there does not get one.
+
+These sessions end after every such change, also when Stalwart refuses it or does not answer; at worst
+someone signs in again (`server/company/ending-sessions.ts`). If the answer takes longer than 30
+seconds, they end once before it and once after. Schreibzeug gets at most 15 seconds, the tokens at
+Stalwart the limit under [Sign-in](#anmeldung); Kontext's own sessions end either way. The company
+admin still shows what Stalwart answered.
+
+If signing out of Documents fails, it runs again in the background until it succeeds, at the same
+intervals as the sync of a mailbox above (`createSignOut` in `server/documents/schreibzeug.ts`); nobody
+waits for that. Each person has at most one such series, and another sign-out starts it over.
+
+- It always ends all of the person's sessions in Documents, and with them their personal access tokens
+  there, as Schreibzeug offers nothing narrower. Someone who has signed in to Kontext again by then is
+  signed out of Documents once more and gets back in through Kontext without a password. A document open
+  at that moment has to be opened again; in a text file, what was typed since its last save is lost then.
+- The series lives in memory. If the last attempt fails too, or Kontext's server restarts, the next
+  sign-out or the next change in the company admin that ends the sessions starts a new one.
 
 ## Agents (MCP) { #agenten-mcp }
 

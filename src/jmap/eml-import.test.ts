@@ -17,11 +17,13 @@ const fakeStalwart = () => {
       const entries = Object.entries(args.emails);
       return {
         created: Object.fromEntries(
-          entries.filter(([, e]) => e.blobId !== "b-leer").map(([key]) => [key, { id: key }]),
+          entries
+            .filter(([, e]) => e.blobId.trim() !== "b-leer")
+            .map(([key]) => [key, { id: key }]),
         ),
         notCreated: Object.fromEntries(
           entries
-            .filter(([, e]) => e.blobId === "b-leer")
+            .filter(([, e]) => e.blobId.trim() === "b-leer")
             .map(([key]) => [key, { type: "invalidEmail", description: "Kein RFC 5322" }]),
         ),
       };
@@ -73,6 +75,22 @@ describe("importEmlFiles", () => {
       ],
     });
   });
+
+  it("adds up the pages of 50, the uploads that failed first", async () => {
+    const { client, imports } = fakeStalwart();
+    const files = Array.from({ length: 120 }, (_, i) =>
+      eml(`${i}.eml`, i === 119 ? "kaputt" : i % 50 === 7 ? "leer" : `mail ${i}`),
+    );
+    const outcome = await importEmlFiles(client, "acc", "box", files);
+    expect(imports.map((page) => Object.keys(page.emails as object).length)).toEqual([50, 50, 19]);
+    expect(outcome.imported).toBe(116);
+    expect(outcome.failed.map(({ name }) => name)).toEqual([
+      "119.eml",
+      "7.eml",
+      "57.eml",
+      "107.eml",
+    ]);
+  });
 });
 
 describe("importMbox", () => {
@@ -109,6 +127,26 @@ describe("importMbox", () => {
         receivedAt: "2003-07-01T08:52:37Z",
       },
       { blobId: "b-leer", mailboxIds: { box: true }, keywords: { $seen: true } },
+    ]);
+  });
+
+  it("goes on page by page, says the running count and counts every mail of the file", async () => {
+    const { client, imports } = fakeStalwart();
+    const pages: number[] = [];
+    const text = Array.from({ length: 120 }, (_, i) =>
+      ["From a Tue Jul 01 08:52:37 2003", i === 7 || i === 57 ? "leer" : `mail ${i}`, ""].join(
+        "\n",
+      ),
+    ).join("\n");
+    const outcome = await importMbox(client, "acc", "box", mbox(text), (count) =>
+      pages.push(count),
+    );
+    expect(imports.map((page) => Object.keys(page.emails as object).length)).toEqual([50, 50, 20]);
+    expect(pages).toEqual([49, 98, 118]);
+    expect(outcome).toMatchObject({ imported: 118, found: 120 });
+    expect(outcome.failed.map(({ name }) => name)).toEqual([
+      "Alle Mails.mbox #8",
+      "Alle Mails.mbox #58",
     ]);
   });
 });

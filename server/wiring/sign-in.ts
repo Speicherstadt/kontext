@@ -4,6 +4,7 @@
  */
 
 import { oauthProviderOpenIdConfigMetadata } from "@better-auth/oauth-provider";
+import { createOriginCheck } from "@speicherstadt/auth-security/origin";
 import { eq } from "drizzle-orm";
 import type { Hono } from "hono";
 import { createAccessRoutes } from "../access/routes";
@@ -13,12 +14,14 @@ import { withClientIp } from "../client-ip";
 import { createSealer } from "../crypto";
 import { type Db, openDatabase, schema } from "../db";
 import { createSchreibzeug, type Schreibzeug } from "../documents/schreibzeug";
+import { endGrant } from "../end-grant";
 import type { Env } from "../env";
 import { registerClient, type SchreibzeugClient, schreibzeugClientOf } from "../oidc/provider";
 import { createNameOf } from "../session-info";
 import { createProviderGrants } from "../sso/grants";
 import { createDiscoveryCache } from "../sso/oidc";
 import { createSsoStore } from "../sso/store";
+import { REVOKE_TIMEOUT_MS } from "../stalwart";
 
 /** Schreibzeug's API for the server, with tokens signed by Kontext's keys for its address. */
 const createSchreibzeugOf = (env: Env, auth: Auth, client: SchreibzeugClient): Schreibzeug => {
@@ -64,14 +67,20 @@ export type SignIn = Awaited<ReturnType<typeof createSignIn>>;
  * end too, as Schreibzeug never asks Kontext again once someone is signed in there.
  */
 export const endSessionsOf =
-  (db: Db, grants: Pick<Grants, "end">, documents: Schreibzeug | null) => async (email: string) => {
+  (
+    db: Db,
+    grants: Pick<Grants, "end">,
+    documents: Schreibzeug | null,
+    timeoutMs = REVOKE_TIMEOUT_MS,
+  ) =>
+  async (email: string) => {
     const [found] = await db.select().from(schema.user).where(eq(schema.user.email, email));
     if (!found) return;
     const sessions = await db
       .select({ id: schema.session.id })
       .from(schema.session)
       .where(eq(schema.session.userId, found.id));
-    for (const { id } of sessions) await grants.end(id);
+    await Promise.all(sessions.map(({ id }) => endGrant(grants, id, timeoutMs)));
     await db.delete(schema.session).where(eq(schema.session.userId, found.id));
     const person = { id: found.id, email: found.email, name: found.name };
     await documents
@@ -79,8 +88,21 @@ export const endSessionsOf =
       .catch((error: Error) => console.warn(`Dokumente: Abmelden von ${email}: ${error.message}`));
   };
 
+/** Die Sitzung, die ein nachgeholtes Abmelden meint (catchUpSignOut in src/auth/auth.tsx). */
+const meantSession = async (request: Request): Promise<string | null> => {
+  const body = (await request
+    .clone()
+    .json()
+    .catch(() => null)) as { session?: unknown } | null;
+  return typeof body?.session === "string" ? body.session : null;
+};
+
 /** The routes of the sign-in: discovery for Dokumente, signing out, the own sessions, Better Auth. */
-export const mountSignIn = (app: Hono, { db, grants, auth, documents }: SignIn) => {
+export const mountSignIn = (
+  app: Hono,
+  { db, grants, auth, documents }: SignIn,
+  timeoutMs = REVOKE_TIMEOUT_MS,
+) => {
   if (documents) {
     // Better Auth keeps discovery server-only; Schreibzeug reads it here (issuer + well-known path).
     const discovery = oauthProviderOpenIdConfigMetadata(auth);
@@ -90,10 +112,25 @@ export const mountSignIn = (app: Hono, { db, grants, auth, documents }: SignIn) 
   // It signs out of Dokumente as well, also when its frame was not open since the last reload (the
   // frame's own "logout" reaches only an open one): Schreibzeug never asks Kontext again once
   // someone is signed in there, and the next person at this browser would be them.
+  //
+  // Better Auth prüft die Herkunft selbst, aber erst in seinem Handler; was davor geschieht, braucht
+  // dieselbe Prüfung. Hier in der Route, damit sie für jede Schreibweise des Pfads gilt.
+  const checkOrigin = createOriginCheck({
+    allowed: [auth.options.baseURL],
+    withoutOrigin: "deny",
+  });
   app.post("/api/auth/sign-out", async (c) => {
+    if (!checkOrigin(c.req.raw).ok) {
+      return c.json({ error: "Anfrage von einer fremden Seite abgelehnt" }, 403);
+    }
     const session = await auth.api.getSession({ headers: c.req.raw.headers });
+    // Nachgeholt gilt das Abmelden nur der Sitzung von damals, nicht einer neuen Anmeldung.
+    const meant = await meantSession(c.req.raw);
+    if (session && meant !== null && meant !== session.session.id) {
+      return c.json({ success: true });
+    }
     if (session) {
-      await grants.end(session.session.id);
+      await endGrant(grants, session.session.id, timeoutMs);
       const { id, email, name } = session.user;
       await documents
         ?.endSessions({ id, email, name })
@@ -101,12 +138,18 @@ export const mountSignIn = (app: Hono, { db, grants, auth, documents }: SignIn) 
           console.warn(`Dokumente: Abmelden von ${email}: ${error.message}`),
         );
     }
-    return auth.handler(withClientIp(c.req.raw));
+    const response = await auth.handler(withClientIp(c.req.raw));
+    // Eine späte Antwort soll nicht das Cookie einer neuen Anmeldung löschen. Ist es noch das alte,
+    // räumt es die nächste Frage nach der Sitzung ab (get-session in better-auth).
+    if (meant !== null) response.headers.delete("set-cookie");
+    // Anhänge, Dateien und Fotos aus dem Cache des Browsers; die App selbst liegt im Service Worker.
+    if (response.ok) response.headers.set("clear-site-data", '"cache"');
+    return response;
   });
   app.route(
     "/api/access",
     createAccessRoutes({
-      sessions: createSessionStore(db, grants),
+      sessions: createSessionStore(db, (id) => endGrant(grants, id, timeoutMs)),
       sessionOf: async (request) => {
         const found = await auth.api.getSession({ headers: request.headers });
         return found ? { id: found.session.id, userId: found.user.id } : null;

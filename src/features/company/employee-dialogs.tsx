@@ -16,6 +16,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog } from "@/components/ui/dialog";
 import { useHint } from "@/components/ui/field";
 import { Input, Label } from "@/components/ui/input";
+import { Problem } from "@/components/ui/problem";
 import { useToast } from "@/components/ui/toast";
 import { DeletedItemsButton } from "@/features/deleted-items/deleted-items-admin";
 import { formatSize } from "@/lib/format";
@@ -65,13 +66,6 @@ const AdminCheckbox = ({
     </div>
   );
 };
-
-const Problem = ({ text }: { text: string | null }) =>
-  text ? (
-    <p role="alert" className="m-0 text-[13px] text-danger">
-      {text}
-    </p>
-  ) : null;
 
 export const NewEmployeeDialog = ({
   company,

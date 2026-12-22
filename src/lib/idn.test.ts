@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodePunycode, displayHost } from "./idn";
+import { decodeALabel, decodePunycode, displayHost } from "./idn";
 
 describe("decodePunycode", () => {
   it("decodes the samples of RFC 3492, section 7.1", () => {
@@ -60,6 +60,50 @@ describe("decodePunycode", () => {
 
   it("fails on overflow (RFC 3492, section 6.4)", () => {
     expect(decodePunycode(`${"9".repeat(400)}a`)).toBeNull();
+  });
+
+  it("takes at most the 59 characters a label has room for (RFC 5890, section 2.3.1)", () => {
+    // Mit Node gerechnet (`punycode.encode`): „ü“ und 55 „a“ füllen mit „xn--“ die 63 Zeichen.
+    expect(decodePunycode(`${"a".repeat(55)}-oxf`)).toBe(`ü${"a".repeat(55)}`);
+    // Ein „a“ mehr: gültiges Punycode für „ü“ und 56 „a“, aber kein Label mehr.
+    expect(decodePunycode(`${"a".repeat(56)}-70f`)).toBeNull();
+    expect(decodePunycode(`${"a".repeat(59)}-`)).toBeNull();
+  });
+});
+
+describe("decodeALabel", () => {
+  it("decodes an A-label, in either case (RFC 5890, section 2.3.2.1)", () => {
+    expect(decodeALabel("xn--mller-kva")).toBe("müller");
+    expect(decodeALabel("XN--MLLER-KVA")).toBe("müller");
+    expect(decodeALabel("xn--strae-oqa")).toBe("straße");
+    expect(decodeALabel("xn--i-7iq")).toBe("i❤");
+  });
+
+  it("returns null for a label that does not encode to itself again (RFC 5891, section 5.3)", () => {
+    // Nur ASCII: „sparkasse“ bleibt beim Kodieren „sparkasse“, ohne „xn--“.
+    expect(decodeALabel("xn--sparkasse-")).toBeNull();
+    expect(decodeALabel("xn--")).toBeNull();
+    // Mit Node gerechnet (`punycode.encode`): „müller“ in NFD, „mÜller“, „ｗeber-haustechnik“ mit
+    // breitem w; als IDN geschrieben haben alle drei ein anderes Label (UTS #46, Mapping).
+    expect(decodeALabel("xn--muller-xyd")).toBeNull();
+    expect(decodeALabel("xn--mller-2pa")).toBeNull();
+    expect(decodeALabel("xn--eber-haustechnik-sm91g")).toBeNull();
+    // „a。b“: Der Punkt trennt Labels (UTS #46 §2.3), steht also in keinem.
+    expect(decodeALabel("xn--ab-r13a")).toBeNull();
+    // Ohne Basiszeichen steht kein Trenner (RFC 3492 §6.3): „日本語“ ist „wgv71a119e“.
+    expect(decodeALabel("xn---wgv71a119e")).toBeNull();
+  });
+
+  it("returns null for a label that begins with a combining mark (RFC 5891, section 4.2.3.2)", () => {
+    // Mit Node gerechnet: „weber“ mit einem Akut davor.
+    expect(decodeALabel("xn--weber-5ed")).toBeNull();
+  });
+
+  it("allows the middle dot only between two l (RFC 5892, appendix A.3)", () => {
+    expect(decodeALabel("xn--parallel-koa")).toBe("paral·lel");
+    // „a·b“, „l·“, „a·l“ und „·l“ (mit Node gerechnet): Vor und nach dem Punkt steht ein l.
+    for (const label of ["xn--ab-0ea", "xn--l-gda", "xn--al-0ea", "xn--l-fda"])
+      expect(decodeALabel(label)).toBeNull();
   });
 });
 
@@ -140,5 +184,36 @@ describe("displayHost", () => {
 
   it("keeps the ASCII form for broken Punycode", () => {
     expect(displayHost("xn--ab!c.de")).toEqual({ host: "xn--ab!c.de", safe: false });
+  });
+
+  it("keeps the ASCII form for a label longer than a label may be (RFC 1035, section 2.3.4)", () => {
+    // 63 Zeichen samt „xn--“ sind ein Label, eins mehr nicht.
+    const fits = `xn--${"a".repeat(55)}-oxf`;
+    const tooLong = `xn--${"a".repeat(56)}-70f`;
+    expect(displayHost(`${fits}.de`)).toEqual({ host: `ü${"a".repeat(55)}.de`, safe: true });
+    expect(displayHost(`${tooLong}.de`)).toEqual({ host: `${tooLong}.de`, safe: false });
+    expect(displayHost(`www.${tooLong.toUpperCase()}.de`)).toEqual({
+      host: `www.${tooLong.toUpperCase()}.de`,
+      safe: false,
+    });
+  });
+
+  it("keeps the ASCII form for a label that is no A-label (RFC 5891, section 5.3)", () => {
+    for (const host of ["xn--sparkasse-.de", "www.xn--sparkasse-.de", "xn--muller-xyd.de"])
+      expect(displayHost(host)).toEqual({ host, safe: false });
+  });
+
+  it("decodes a host of at most 253 characters (RFC 1035, section 2.3.4)", () => {
+    // 17 Labels zu 14 Zeichen samt Punkt und „aaaaaaaaaaaa.de“ sind 253; ein „a“ mehr ist zu lang.
+    const fits = `${"xn--mller-kva.".repeat(17)}${"a".repeat(12)}.de`;
+    expect(displayHost(fits)).toEqual({
+      host: `${"müller.".repeat(17)}${"a".repeat(12)}.de`,
+      safe: true,
+    });
+    // Der Punkt am Ende gehört nicht zur Länge.
+    expect(displayHost(`${fits}.`).safe).toBe(true);
+    expect(displayHost(`a${fits}`)).toEqual({ host: `a${fits}`, safe: false });
+    const plain = `${"a.".repeat(126)}de`;
+    expect(displayHost(plain)).toEqual({ host: plain, safe: false });
   });
 });

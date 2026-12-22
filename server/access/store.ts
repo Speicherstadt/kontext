@@ -1,15 +1,18 @@
 /**
  * The person's sign-in sessions from the database: listed for the Zugänge, and ended one by one.
- * Ending one also ends its grant at Stalwart (Grants.end), then the session; with it go its push
- * subscriptions (server/db/schema.ts, on delete cascade).
+ * Ending one also ends its grant at Stalwart (server/end-grant.ts), then the session; with it go its
+ * push subscriptions (server/db/schema.ts, on delete cascade).
  */
 import { and, eq, inArray } from "drizzle-orm";
-import type { Grants } from "../auth";
 import type { Db } from "../db";
 import * as schema from "../db/schema";
 import type { SessionRow } from "./devices";
 
-export const createSessionStore = (db: Db, grants: Pick<Grants, "end">) => ({
+export const createSessionStore = (
+  db: Db,
+  /** Ends the session's grant at Stalwart before the session goes. */
+  endGrant: (sessionId: string) => Promise<void>,
+) => ({
   /** Every session of the person, and which of them app passwords and agents hold. */
   list: async (userId: string): Promise<{ rows: SessionRow[]; heldIds: Set<string> }> => {
     const [rows, apps, agents] = await Promise.all([
@@ -45,7 +48,7 @@ export const createSessionStore = (db: Db, grants: Pick<Grants, "end">) => ({
       .select({ id: schema.session.id })
       .from(schema.session)
       .where(and(eq(schema.session.userId, userId), inArray(schema.session.id, ids)));
-    for (const { id } of own) await grants.end(id);
+    await Promise.all(own.map(({ id }) => endGrant(id)));
     if (own.length) {
       await db.delete(schema.session).where(
         inArray(

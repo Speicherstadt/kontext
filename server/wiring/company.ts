@@ -134,6 +134,7 @@ export const mountCompany = async (app: Hono, deps: CompanyDeps) => {
     ? createMailboxFolders({
         schreibzeug: documents,
         load: companyMailboxes.load,
+        forget: companyMailboxes.forget,
         ids: createFolderIds(db),
       })
     : null;
@@ -143,10 +144,9 @@ export const mountCompany = async (app: Hono, deps: CompanyDeps) => {
     management,
     mailstore,
     calendars: createCalendars(request),
-    mailboxChanged: (mailboxId) => {
-      companyMailboxes.forget();
+    mailboxChanged: (mailboxId, answered) => {
       void mailboxFolders
-        ?.changed(mailboxId)
+        ?.changed(mailboxId, answered)
         .catch((error: Error) => console.warn(`Dokumente: ${error.message}`));
     },
     settings,

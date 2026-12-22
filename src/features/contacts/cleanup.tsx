@@ -1,6 +1,7 @@
 /**
  * "Zusammenführen und korrigieren", as in Google Contacts: duplicate contacts to merge and names
- * to spell properly. What the user ignores stays ignored on this device.
+ * to spell properly. What the user ignores stays ignored on this device
+ * until the sign-out (auth/account-data.ts).
  */
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, ChevronLeft } from "lucide-react";

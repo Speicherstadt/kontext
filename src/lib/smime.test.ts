@@ -2,10 +2,9 @@
 import { readFileSync } from "node:fs";
 import forge from "node-forge";
 import { beforeAll, describe, expect, it } from "vitest";
+import { binaryToBytes, bytesToBinary } from "./bytes";
 import { contentPart, withHeaders } from "./mime";
 import {
-  binaryToBytes,
-  bytesToBinary,
   certInfo,
   envelopeEntity,
   type OwnSmime,

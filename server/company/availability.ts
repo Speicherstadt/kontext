@@ -34,8 +34,24 @@ const showTo = (calendar: CalendarShare, people: string[]): Record<string, unkno
       .map((id) => [`shareWith/${id}`, FREE_BUSY]),
   );
 
-const nonEmpty = (patches: Record<string, Record<string, unknown>>) =>
+const nonEmpty = <T extends object>(patches: Record<string, T>): Record<string, T> =>
   Object.fromEntries(Object.entries(patches).filter(([, patch]) => Object.keys(patch).length));
+
+/** Der Patch je Kalender; was bleibt, wie es ist (Kalender oder ganzes Konto), fehlt darin. */
+const patchesOf = (
+  calendars: Record<string, CalendarShare[]>,
+  patchFor: (account: string, calendar: CalendarShare) => Record<string, unknown>,
+): CalendarPatches =>
+  nonEmpty(
+    Object.fromEntries(
+      Object.entries(calendars).map(([account, list]) => [
+        account,
+        nonEmpty(
+          Object.fromEntries(list.map((calendar) => [calendar.id, patchFor(account, calendar)])),
+        ),
+      ]),
+    ),
+  );
 
 /**
  * Someone new in the company: their calendars show everyone else when they are busy, and every
@@ -47,40 +63,21 @@ export const newcomerPatches = (
   calendars: Record<string, CalendarShare[]>,
 ): CalendarPatches => {
   const people = Object.keys(calendars);
-  const result: CalendarPatches = {};
-  for (const [account, list] of Object.entries(calendars)) {
+  return patchesOf(calendars, (account, calendar) => {
     const others = people.filter((id) => id !== account && id !== newcomer);
-    const patches = Object.fromEntries(
-      list.map((calendar) => {
-        if (account === newcomer) {
-          return [
-            calendar.id,
-            showTo(
-              calendar,
-              people.filter((id) => id !== newcomer),
-            ),
-          ];
-        }
-        const shownToAll = others.every((id) => seesBusy(calendar.shareWith?.[id]));
-        return [calendar.id, shownToAll ? showTo(calendar, [newcomer]) : {}];
-      }),
-    );
-    const kept = nonEmpty(patches);
-    if (Object.keys(kept).length) result[account] = kept;
-  }
-  return result;
+    if (account === newcomer) return showTo(calendar, others);
+    const shownToAll = others.every((id) => seesBusy(calendar.shareWith?.[id]));
+    return shownToAll ? showTo(calendar, [newcomer]) : {};
+  });
 };
 
 /** The Firmenverwaltung's "für alle einschalten": every calendar shows every colleague. */
 export const everyonePatches = (calendars: Record<string, CalendarShare[]>): CalendarPatches => {
   const people = Object.keys(calendars);
-  const result: CalendarPatches = {};
-  for (const [account, list] of Object.entries(calendars)) {
-    const others = people.filter((id) => id !== account);
-    const kept = nonEmpty(
-      Object.fromEntries(list.map((calendar) => [calendar.id, showTo(calendar, others)])),
-    );
-    if (Object.keys(kept).length) result[account] = kept;
-  }
-  return result;
+  return patchesOf(calendars, (account, calendar) =>
+    showTo(
+      calendar,
+      people.filter((id) => id !== account),
+    ),
+  );
 };

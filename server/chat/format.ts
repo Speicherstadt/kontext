@@ -165,39 +165,41 @@ const nextSpan = (text: string, from: number): Span | null => {
   return null;
 };
 
-/** Bold and italic over the flat text; each `ATOM` takes the next of `atoms` (left to right). */
-const emphasis = (
-  text: string,
-  style: Style,
-  atoms: Atom[],
-  used: { count: number },
-): InlinePart[] => {
-  const parts: InlinePart[] = [];
-  const plain = (chunk: string) =>
-    chunk.split(ATOM).forEach((piece, index) => {
-      if (index) parts.push({ ...atoms[used.count++]!, ...style });
-      if (piece) parts.push({ kind: "text", text: piece, ...style });
-    });
+/** Ein Stück des Textes ohne Marken, mit seinem Stil; Bausteine stehen darin noch als `ATOM`. */
+type Run = { text: string; style: Style };
+
+/** Fett und kursiv über dem Text mit `ATOM`s, als Stücke von links nach rechts. */
+const emphasis = (text: string, style: Style): Run[] => {
+  const runs: Run[] = [];
   // let: Cursor hinter der letzten Spanne; eine Schleife liest hier klarer als Rekursion.
   let at = 0;
   while (at < text.length) {
     const span = nextSpan(text, at);
     if (!span) {
-      plain(text.slice(at));
+      runs.push({ text: text.slice(at), style });
       break;
     }
-    plain(text.slice(at, span.start));
+    runs.push({ text: text.slice(at, span.start), style });
     const inner = text.slice(span.start + span.mark.length, span.end - span.mark.length);
     const marked = span.mark === "**" ? { ...style, bold: true } : { ...style, italic: true };
-    parts.push(...emphasis(inner, marked, atoms, used));
+    runs.push(...emphasis(inner, marked));
     at = span.end;
   }
-  return parts;
+  return runs;
 };
 
 const inline = (line: string, mentions: MentionToken[]): InlinePart[] => {
   const { flat, atoms } = withAtoms(line, mentions);
-  return emphasis(flat, { bold: false, italic: false }, atoms, { count: 0 });
+  // let: Zahl der eingesetzten Bausteine; jedes `ATOM` bekommt über alle Stücke hinweg den nächsten.
+  let used = 0;
+  return emphasis(flat, { bold: false, italic: false }).flatMap(({ text, style }) =>
+    text
+      .split(ATOM)
+      .flatMap((piece, index): InlinePart[] => [
+        ...(index ? [{ ...atoms[used++]!, ...style }] : []),
+        ...(piece ? [{ kind: "text" as const, text: piece, ...style }] : []),
+      ]),
+  );
 };
 
 /** Paragraphs and "- " lists; unsupported or unfinished syntax deliberately remains text. */

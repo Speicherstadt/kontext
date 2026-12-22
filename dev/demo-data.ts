@@ -59,8 +59,9 @@ const signIn = async ({ app, origin = app }: DemoTarget, person: Person): Promis
 
 const client = async (target: DemoTarget) => {
   const origin = target.origin ?? target.app;
-  const cookies = {} as Record<Person, string>;
-  for (const person of PEOPLE) cookies[person] = await signIn(target, person);
+  const signedIn: [Person, string][] = [];
+  for (const person of PEOPLE) signedIn.push([person, await signIn(target, person)]);
+  const cookies = Object.fromEntries(signedIn) as Record<Person, string>;
   const send = async <T>(person: Person, path: string, init: RequestInit): Promise<T> => {
     const response = await fetch(`${target.app}${path}`, {
       ...init,
@@ -323,15 +324,16 @@ export const fillWith = async ({
   upload: Upload;
   findMail: FindMail;
 }) => {
-  const id = {} as Ids;
+  const accounts: [Person, string][] = [];
   for (const person of PEOPLE) {
     const session = await api<{ primaryAccounts: Record<string, string> }>(
       person,
       "GET",
       "/jmap/session",
     );
-    id[person] = session.primaryAccounts["urn:ietf:params:jmap:mail"]!;
+    accounts.push([person, session.primaryAccounts["urn:ietf:params:jmap:mail"]!]);
   }
+  const id = Object.fromEntries(accounts) as Ids;
   const lang = await findMail(...OFFER_MAIL);
   const info = lang.accountId;
   await fillTasks(api, id, info, lang.email);

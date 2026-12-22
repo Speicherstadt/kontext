@@ -14,8 +14,10 @@ export type LinkWarning =
   | { kind: "credentials" }
   /** An IP address instead of a domain. */
   | { kind: "ip" }
-  /** A host not safe to show in Unicode (idn.ts); its ASCII form is shown. */
-  | { kind: "script" };
+  /** A host not safe to show in Unicode (idn.ts) or longer than a host may be; its ASCII form is shown. */
+  | { kind: "script" }
+  /** Ein Link, der sich nicht einschätzen ließ (`uncheckedLink`). */
+  | { kind: "unchecked" };
 
 /** The target split for display, the host apart so it can stand out. */
 export type LinkTarget = {
@@ -112,11 +114,14 @@ const warningFor = (url: URL, text: string, safe: boolean): LinkWarning | null =
   return null;
 };
 
-/** The target of a link to a web page and what is wrong with it; null for any other link. */
-export const inspectLink = (href: string, text: string): LinkTarget | null => {
+/** The address of a web page; null for any other link. */
+const parseWeb = (href: string): URL | null => {
   const url = parse(href);
-  if (!url || !["http:", "https:"].includes(url.protocol)) return null;
-  const { host, safe } = displayHost(url.hostname);
+  return url && ["http:", "https:"].includes(url.protocol) ? url : null;
+};
+
+/** The parts of a target for display, around the host as it is to be shown. */
+const split = (url: URL, host: string) => {
   // "Applications should not render as clear text any data after the first colon" (3.2.1).
   const password = url.password ? ":•••" : "";
   const userinfo = url.username || url.password ? `${url.username}${password}@` : "";
@@ -124,6 +129,27 @@ export const inspectLink = (href: string, text: string): LinkTarget | null => {
     before: `${url.protocol}//${userinfo}`,
     host,
     after: `${url.port ? `:${url.port}` : ""}${url.pathname}${url.search}${url.hash}`,
-    warning: warningFor(url, text, safe),
+  };
+};
+
+/** The target of a link to a web page and what is wrong with it; null for any other link. */
+export const inspectLink = (href: string, text: string): LinkTarget | null => {
+  const url = parseWeb(href);
+  if (!url) return null;
+  const { host, safe } = displayHost(url.hostname);
+  return { ...split(url, host), warning: warningFor(url, text, safe) };
+};
+
+/**
+ * Das Ziel eines Links, der sich nicht einschätzen ließ: der Host, wie der Browser ihn liest (in
+ * ASCII), sonst die ganze Adresse. Er gilt als auffällig, damit er nicht ungefragt öffnet. Null für
+ * `mailto:` und `tel:`, die auf keine Webseite führen, wie bei `inspectLink`.
+ */
+export const uncheckedLink = (href: string): LinkTarget | null => {
+  if (["mailto:", "tel:"].includes(parse(href)?.protocol ?? "")) return null;
+  const url = parseWeb(href);
+  return {
+    ...(url ? split(url, url.hostname) : { before: "", host: href, after: "" }),
+    warning: { kind: "unchecked" },
   };
 };

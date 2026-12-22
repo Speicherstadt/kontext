@@ -3,71 +3,62 @@
  * iCalendar, Microsoft Graph): into the default address book or calendar, skipping what is already
  * there (same name and first address; same UID), in batches of 500.
  */
+import { chunk } from "../../src/lib/chunk";
 import { prepareEvent } from "../../src/lib/ics-import";
 import type { Importer } from "./importer";
 import { cardKey, prepareCard } from "./items";
-import type { Count } from "./jobs";
 
 const CREATE_BATCH = 500;
 
-export const chunks = <T>(items: T[], size: number): T[][] =>
-  Array.from({ length: Math.ceil(items.length / size) }, (_, i) =>
-    items.slice(i * size, i * size + size),
-  );
+// Für account-rights.ts und session-info.ts, die ihn von hier nehmen.
+export { chunk as chunks };
 
-export const addCards = async (
-  importer: Importer,
-  accountId: string,
-  cards: Record<string, unknown>[],
-  count: Count,
-  save: () => Promise<void> = async () => {},
-) => {
-  if (!cards.length) return;
-  const known = new Set(
-    (await importer.contacts.known(accountId)).map((card) =>
-      cardKey(card as Parameters<typeof cardKey>[0]),
-    ),
-  );
-  const bookId = await importer.contacts.defaultBook(accountId);
-  const fresh: Record<string, unknown>[] = [];
-  for (const card of cards) {
-    const key = cardKey(card as Parameters<typeof cardKey>[0]);
-    if (known.has(key)) count.skipped++;
-    else {
-      known.add(key);
-      fresh.push(prepareCard(card, bookId));
-    }
-  }
-  for (const page of chunks(fresh, CREATE_BATCH)) {
-    const outcome = await importer.contacts.create(accountId, page);
-    count.imported += outcome.imported;
-    count.failed += page.length - outcome.imported;
-    await save();
-  }
+type Item = Record<string, unknown>;
+
+/** Was noch nicht da ist, jeder Schlüssel einmal (das erste zählt); `skipped`: was wegfällt. */
+const withoutKnown = <T>(items: T[], keyOf: (item: T) => string, known: Iterable<string>) => {
+  const seen = new Set(known);
+  const fresh = items.filter((item) => {
+    const key = keyOf(item);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  return { fresh, skipped: items.length - fresh.length };
 };
 
-export const addEvents = async (
+const keyOfCard = (card: Item) => cardKey(card as Parameters<typeof cardKey>[0]);
+
+/** Die Kontakte, die das Konto noch nicht hat, fertig zum Anlegen im Standard-Adressbuch. */
+export const newCards = async (importer: Importer, accountId: string, cards: Item[]) => {
+  if (!cards.length) return { fresh: [], skipped: 0 };
+  const known = (await importer.contacts.known(accountId)).map(keyOfCard);
+  const bookId = await importer.contacts.defaultBook(accountId);
+  const { fresh, skipped } = withoutKnown(cards, keyOfCard, known);
+  return { fresh: fresh.map((card) => prepareCard(card, bookId)), skipped };
+};
+
+/** Die Termine, die das Konto noch nicht hat, fertig zum Anlegen im Standard-Kalender. */
+export const newEvents = async (
   importer: Importer,
   accountId: string,
-  events: { event: Record<string, unknown>; uid: string }[],
-  count: Count,
-  save: () => Promise<void> = async () => {},
+  events: { event: Item; uid: string }[],
 ) => {
-  if (!events.length) return;
+  if (!events.length) return { fresh: [], skipped: 0 };
   const known = await importer.events.knownUids(accountId);
   const calendarId = await importer.events.defaultCalendar(accountId);
-  const fresh: Record<string, unknown>[] = [];
-  for (const { event, uid } of events) {
-    if (known.has(uid)) count.skipped++;
-    else {
-      known.add(uid);
-      fresh.push(prepareEvent(event, calendarId, uid));
-    }
-  }
-  for (const page of chunks(fresh, CREATE_BATCH)) {
-    const outcome = await importer.events.create(accountId, page);
-    count.imported += outcome.imported;
-    count.failed += page.length - outcome.imported;
-    await save();
+  const { fresh, skipped } = withoutKnown(events, ({ uid }) => uid, known);
+  return { fresh: fresh.map(({ event, uid }) => prepareEvent(event, calendarId, uid)), skipped };
+};
+
+/** Legt an, was `newCards` oder `newEvents` gibt; `created` bekommt nach je 500 deren Zahlen. */
+export const createInPages = async (
+  create: (page: Item[]) => Promise<{ imported: number }>,
+  items: Item[],
+  created: (counted: { imported: number; failed: number }) => Promise<void>,
+): Promise<void> => {
+  for (const page of chunk(items, CREATE_BATCH)) {
+    const { imported } = await create(page);
+    await created({ imported, failed: page.length - imported });
   }
 };

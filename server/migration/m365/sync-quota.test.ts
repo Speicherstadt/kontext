@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { type Importer, INLINE_LIMIT, type MailToImport } from "../importer";
-import type { FolderState, SyncCounts } from "../syncs";
+import { addCounts, type FolderState, type SyncCounts } from "../syncs";
 import type { Graph } from "./graph";
 import { runM365 } from "./sync";
 
@@ -46,8 +46,9 @@ describe("a move from Microsoft 365 at Stalwart's upload quota", () => {
         accountId: "a",
         user: "anna@firma.test",
         state,
-        counts,
-        save: async () => undefined,
+        save: async (counted) => {
+          Object.assign(counts, addCounts(counts, counted));
+        },
       }),
     ).rejects.toThrow("Grenze für Uploads");
     expect(state.f1).toBeUndefined();
@@ -99,8 +100,9 @@ describe("a move from Microsoft 365 at Stalwart's upload quota", () => {
         accountId: "a",
         user: "anna@firma.test",
         state,
-        counts,
-        save: async () => undefined,
+        save: async (counted) => {
+          Object.assign(counts, addCounts(counts, counted));
+        },
       });
 
     await expect(run()).rejects.toThrow("Grenze für Uploads");

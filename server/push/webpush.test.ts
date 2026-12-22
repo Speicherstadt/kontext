@@ -1,14 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
+import { fromBase64url, toBase64url } from "../../src/lib/bytes";
 import { browserKeys, decryptPayload } from "./receive";
-import {
-  encryptPayload,
-  fromBase64Url,
-  generateVapidKeys,
-  sendPush,
-  toBase64Url,
-  vapidAuthorization,
-} from "./webpush";
+import { encryptPayload, generateVapidKeys, sendPush, vapidAuthorization } from "./webpush";
 
 describe("web push", () => {
   it("encrypts so that only the subscribed browser can read it", async () => {
@@ -39,7 +33,7 @@ describe("web push", () => {
     });
     const publicKey = await crypto.subtle.importKey(
       "raw",
-      fromBase64Url(keys.publicKey),
+      fromBase64url(keys.publicKey),
       { name: "ECDSA", namedCurve: "P-256" },
       false,
       ["verify"],
@@ -47,7 +41,7 @@ describe("web push", () => {
     const ok = await crypto.subtle.verify(
       { name: "ECDSA", hash: "SHA-256" },
       publicKey,
-      fromBase64Url(signature!),
+      fromBase64url(signature!),
       new TextEncoder().encode(`${head}.${claims}`),
     );
     expect(ok).toBe(true);
@@ -79,6 +73,6 @@ describe("web push", () => {
     expect(await decryptPayload(seen!.init.body as Uint8Array, browser)).toBe(
       '{"title":"Neue Mail"}',
     );
-    expect(toBase64Url(fromBase64Url(browser.auth))).toBe(browser.auth);
+    expect(toBase64url(fromBase64url(browser.auth))).toBe(browser.auth);
   });
 });

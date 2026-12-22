@@ -34,6 +34,10 @@ describe("parseSpamAi", () => {
     ).toMatchObject({ category: "legitimate", reason: "a=b, c" });
   });
 
+  it("takes the last reason and trims it", () => {
+    expect(parseSpamAi('spam; p=0.9; reason="a"; reason=" b "')).toMatchObject({ reason: "b" });
+  });
+
   it("reads an error", () => {
     expect(parseSpamAi('error; tier=1; error="Request timed out"; shadow')).toEqual({
       kind: "error",

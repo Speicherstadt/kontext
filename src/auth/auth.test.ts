@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { toBase64url } from "@/lib/bytes";
 import { prfInput, takeSignInSecret } from "@/lib/prf";
-import { toBase64url } from "@/lib/webauthn";
-import { signIn, signInWithPasskey } from "./auth";
+import { signIn, signInWithPasskey, signOut } from "./auth";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -15,6 +15,18 @@ describe("signIn", () => {
       vi.stubGlobal("fetch", async () => new Response("{}", { status }));
       expect(await signIn("jonas@weber.test", "x"), String(status)).toBe(result);
     }
+  });
+});
+
+describe("signOut", () => {
+  it("überlebt das Neuladen der Seite, wenn der Server langsam antwortet", async () => {
+    const fetch = vi.fn(async (_url: string, _init?: RequestInit) => new Response("{}"));
+    vi.stubGlobal("fetch", fetch);
+    await signOut();
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/auth/sign-out",
+      expect.objectContaining({ method: "POST", keepalive: true }),
+    );
   });
 });
 

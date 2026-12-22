@@ -127,7 +127,8 @@ const attendeeLine = (event: CalendarEvent, participant: Participant) => {
   const params = [
     ...(participant.name ? [`CN=${paramValue(participant.name)}`] : []),
     `ROLE=${organizer ? "CHAIR" : "REQ-PARTICIPANT"}`,
-    `PARTSTAT=${lookup(PARTSTAT, status)}`,
+    // Unbekanntes gilt wie NEEDS-ACTION (RFC 5545 §3.2.12).
+    `PARTSTAT=${lookup(PARTSTAT, status) ?? "NEEDS-ACTION"}`,
     ...(!organizer && participant.expectReply !== false ? ["RSVP=TRUE"] : []),
   ];
   return `ATTENDEE;${params.join(";")}:${address(participant)}`;

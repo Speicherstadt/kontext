@@ -2,6 +2,7 @@
  * A small JMAP client (RFC 8620) built from functions. It is used by the app in the browser and
  * by the dev scripts under Bun, so it only relies on `fetch`.
  */
+import { bytesToBase64 } from "@/lib/bytes";
 import { z } from "@/lib/zod";
 import { fillTemplate } from "../../server/jmap";
 
@@ -76,7 +77,7 @@ export const toOrigin = (url: string, origin: string): string =>
 export { fillTemplate };
 
 export const basicAuth = ({ username, password }: Credentials): string =>
-  `Basic ${btoa(String.fromCharCode(...new TextEncoder().encode(`${username}:${password}`)))}`;
+  `Basic ${bytesToBase64(new TextEncoder().encode(`${username}:${password}`))}`;
 
 /**
  * More requests of the account at once than the server takes (`maxConcurrentRequests` in the
