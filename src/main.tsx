@@ -105,9 +105,12 @@ onTabsNews((news) => {
 });
 
 // „Zurück“ holt eine Seite, die der Browser aufgehoben hat, samt Arbeitsspeicher wieder. Solange sie
-// weg war, erreichte sie keine Nachricht der anderen Tabs: Sie beginnt neu und fragt den Server.
+// weg war, erreichte sie keine Nachricht der anderen Tabs: Sie beginnt neu und fragt den Server. Zu
+// sehen ist sofort nichts mehr; ein offener Entwurf wird vorher noch gespeichert, wie oben.
 window.addEventListener("pageshow", ({ persisted }) => {
-  if (persisted && showsAccount()) leaveApp();
+  if (!persisted || !showsAccount()) return;
+  document.body.hidden = true;
+  void flushDrafts().then(leaveApp);
 });
 
 const router = createRouter({

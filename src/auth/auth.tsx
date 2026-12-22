@@ -97,7 +97,8 @@ export const signOut = async (): Promise<void> => {
     headers: { "content-type": "application/json" },
     credentials: "same-origin",
     body: "{}",
-    // Die Seite lädt danach neu, auch ohne Antwort: Die Anfrage kommt trotzdem an.
+    // Die Seite lädt danach neu, auch ohne Antwort: Damit bricht der Browser die Anfrage dabei nicht
+    // ab. Ob sie den Server erreicht, sichert das nicht.
     keepalive: true,
   }).catch(() => undefined);
 };
