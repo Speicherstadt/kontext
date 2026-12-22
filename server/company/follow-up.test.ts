@@ -55,7 +55,7 @@ type Fakes = {
   mailstore?: Partial<Mailstore>;
   settings?: Partial<CompanyDeps["settings"]>;
   deleted?: Partial<DeletedAccounts>;
-  mailboxChanged?: (id: string) => void;
+  mailboxChanged?: CompanyDeps["mailboxChanged"];
   endSessions?: CompanyDeps["endSessions"];
 };
 
@@ -179,6 +179,18 @@ describe("Dokumente nach einer Änderung an einem gemeinsamen Postfach", () => {
     });
     expect(changed).toEqual([id]);
   });
+
+  it.each(CASES)(
+    "%s: erfährt, ob Stalwart geantwortet hat",
+    async (_, step, method, path, body) => {
+      const answers: unknown[] = [];
+      const mailboxChanged = (_id: string, answered: boolean) => void answers.push(answered);
+      for (const work of [refuse, lost]) {
+        await setup({ ...failing(work)[step], mailboxChanged }).send(method, path, body);
+      }
+      expect(answers).toEqual([true, false]);
+    },
+  );
 
   it("folgt einer neuen Person auch, wenn ihre Signatur nicht zu lesen ist", async () => {
     const { send, changed } = setup({ settings: { signature: lost } });
