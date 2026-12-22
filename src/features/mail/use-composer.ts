@@ -157,6 +157,7 @@ type SendBase = {
   form: Form;
   route: SendRoute;
   identity: Identity | undefined;
+  identities: Identity[];
   drafts: Mailbox | undefined;
   sent: Mailbox | undefined;
   outgoing: OutgoingInput;
@@ -178,7 +179,7 @@ const useGroupViaOwn = (route: SendRoute, ownId: string | undefined) => {
 /** Sending: with the Pflichtangaben, encrypted or signed, "Rückgängig", the question about outside. */
 const useSending = (
   props: ComposerProps,
-  { form, route, identity, drafts, sent, outgoing, draft, ownId }: SendBase,
+  { form, route, identity, identities, drafts, sent, outgoing, draft, ownId }: SendBase,
 ) => {
   const { state, editor, files, held } = form;
   const pgp = useEncryptedSend(
@@ -200,6 +201,7 @@ const useSending = (
     groupViaOwn,
     copyTo: route.copyTo,
     identity,
+    identities,
     drafts,
     sent,
     html: () => editor?.getHTML() ?? "",
@@ -253,6 +255,7 @@ export const useComposer = (props: ComposerProps) => {
     form,
     route,
     identity,
+    identities,
     drafts,
     sent,
     outgoing,

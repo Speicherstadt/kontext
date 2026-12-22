@@ -9,6 +9,7 @@ import { copySent } from "@/jmap/sent-copy";
 import type { Identity, Mailbox } from "@/jmap/types";
 import { attachmentMention, ownText } from "@/lib/attachment-reminder";
 import type { ComposeMode } from "@/lib/compose";
+import { htmlToText } from "@/lib/html";
 import { withLegalFooter } from "@/lib/legal-footer";
 import { holdUntil, sendTimeLabel } from "@/lib/schedule";
 import type { CopyTo } from "@/lib/send-route";
@@ -41,6 +42,8 @@ export type SendInput = {
   groupViaOwn?: boolean;
   sourceEmailId?: string;
   identity: Identity | undefined;
+  /** All senders to pick from: the text keeps the signature of the first one after a change. */
+  identities: Identity[];
   drafts: Mailbox | undefined;
   sent: Mailbox | undefined;
   /** Where a copy of the sent mail goes too (lib/send-route.ts). */
@@ -203,6 +206,23 @@ const toastSent = (
   }
 };
 
+const plainWords = (html: string) => htmlToText(html).replace(/\s+/g, " ").trim();
+
+/**
+ * The signature that stands in the text, whichever sender it came from; the longest one, as one
+ * may be the beginning of another.
+ */
+const signatureIn = (html: string, identities: Identity[]) => {
+  const text = plainWords(html);
+  return identities
+    .map(signatureOf)
+    .sort((a, b) => plainWords(b).length - plainWords(a).length)
+    .find((signature) => {
+      const signed = plainWords(signature);
+      return signed !== "" && text.includes(signed);
+    });
+};
+
 /**
  * Whether the mail may go now: recipients, a subject and text, no forgotten attachment, the
  * question about outside.
@@ -222,7 +242,7 @@ const mayGo = async (
   }
   const { subject } = state;
   const html = input.html();
-  const signature = signatureOf(input.identity);
+  const signature = signatureIn(html, input.identities) ?? signatureOf(input.identity);
   const attached = state.attachments.length > 0;
   if (!answered && !(await input.askEmpty({ subject, html, signature, attached }))) return false;
   const word =
