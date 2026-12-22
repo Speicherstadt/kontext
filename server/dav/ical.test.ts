@@ -286,6 +286,11 @@ describe("tasks as VTODO", () => {
     expect(reminded("DUE:99991231T223000Z", "TRIGGER:-PT1H")).toMatchObject({
       remindAt: "9999-12-31T21:30:00.000Z",
     });
+    // 211.000 Wochen (4.044 Jahre) vor dem 2.11.2026 liegt das Jahr 2019 v. Chr.
+    expect(reminded("DUE:20261102T080000Z", "TRIGGER:-P211000W")).toMatchObject({
+      dueDate: "2026-11-02",
+      remindAt: null,
+    });
     // 100 Millionen Wochen sind mehr, als ein Date fasst (±100 Millionen Tage um 1970, ECMA-262
     // 21.4.1.1); ebenso eine Zahl, die keine endliche mehr ist.
     for (const trigger of [
