@@ -64,6 +64,13 @@ describe("ownText: what the composer counts as the user's own words", () => {
     expect(ownText(html)).toMatch(/bitte buchen/);
   });
 
+  it("leaves out the quoted mail when nothing was written above it", () => {
+    const quoted = "<p>Danke für die Rechnung im Anhang.</p>";
+    const { html } = startCompose("reply", original, quoted, []);
+    expect(html).toMatch(/im Anhang/);
+    expect(ownText(html).trim()).toBe("");
+  });
+
   it("leaves out the sender's signature, e.g. a disclaimer about attachments", () => {
     const signature = "<p>Jonas Weber<br>Diese E-Mail und etwaige Anhänge sind vertraulich.</p>";
     const html = `<p>Passt mir am Freitag.</p><p></p>${signature}`;

@@ -71,4 +71,21 @@ describe("EditorToolbar", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Neu" }).tabIndex).toBe(-1));
     expect(stops()).toEqual([m.fmt_table()]);
   });
+
+  it("Escape in einem Menü gibt den Fokus an dessen Knopf zurück", async () => {
+    editor = new Editor({ extensions: richText() });
+    render(
+      <TooltipProvider>
+        <EditorToolbar editor={editor} />
+      </TooltipProvider>,
+    );
+    const button = screen.getByRole("button", { name: m.fmt_size() });
+    button.focus();
+    fireEvent.keyDown(button, { key: "Enter" });
+    const menu = await screen.findByRole("menu");
+    await waitFor(() => expect(menu.contains(document.activeElement)).toBe(true));
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(button));
+  });
 });
