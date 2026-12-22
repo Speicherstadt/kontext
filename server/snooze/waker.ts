@@ -6,6 +6,7 @@
  */
 import type { Grants } from "../auth";
 import type { Env } from "../env";
+import { onStalwart } from "../jmap";
 import type { Notice } from "../push/pusher";
 import { remind, type Unanswered } from "./follow-up";
 import { type Call, type Snooze, wake } from "./snooze";
@@ -73,11 +74,6 @@ export const createSnoozeWaker = ({
   notify: (memberIds: string[], notice: Notice) => Promise<void>;
   now?: () => Date;
 }) => {
-  const onStalwart = (url: string) => {
-    const parsed = new URL(url);
-    return `${env.STALWART_URL}${parsed.pathname}${parsed.search}`;
-  };
-
   /** JMAP calls in this account with the session's token, if it may write there. */
   const callerFor = async (sessionId: string, accountId: string): Promise<Call | null> => {
     const token = await grants.accessToken(sessionId);
@@ -89,7 +85,7 @@ export const createSnoozeWaker = ({
     const account = session.accounts[accountId];
     if (!account || account.isReadOnly) return null;
     return async <T>(calls: unknown[]) => {
-      const answer = await fetch(onStalwart(session.apiUrl), {
+      const answer = await fetch(onStalwart(env.STALWART_URL, session.apiUrl), {
         method: "POST",
         headers: { ...auth, "content-type": "application/json" },
         body: JSON.stringify({ using: USING, methodCalls: calls }),

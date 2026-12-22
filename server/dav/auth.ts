@@ -15,6 +15,7 @@ import {
 } from "../account-rights";
 import type { Env } from "../env";
 import { createLoginFailures, type FailureLimit, loginKey } from "../failures";
+import { onStalwart } from "../jmap";
 import { sha256Hex } from "../secrets";
 import type { AppPasswordOwner } from "./app-passwords";
 
@@ -79,9 +80,8 @@ export const createDavAuth = (
         ([, account]) => MAIL in (account.accountCapabilities ?? {}),
       ),
     );
-    const api = new URL(session.apiUrl);
     const foldersOf = createFoldersOf(
-      `${env.STALWART_URL}${api.pathname}${api.search}`,
+      onStalwart(env.STALWART_URL, session.apiUrl),
       authorization,
       fetch,
       callsPerRequest(session),

@@ -8,7 +8,7 @@
 import { withoutBidiControls } from "../../src/lib/bidi";
 import type { Grants } from "../auth";
 import type { Env } from "../env";
-import { fillTemplate, parseEvents } from "../jmap";
+import { fillTemplate, onStalwart, parseEvents } from "../jmap";
 import type { Notice, Pusher } from "./pusher";
 import { type CalendarAlertPush, EVENT_PROPERTIES, reminderNotice } from "./reminders";
 import type { PushStore } from "./store";
@@ -96,10 +96,6 @@ export const createMailWatch = ({
   pusher: Pusher;
 }) => {
   const watches = new Map<string, Watch>();
-  const onStalwart = (url: string) => {
-    const parsed = new URL(url);
-    return `${env.STALWART_URL}${parsed.pathname}${parsed.search}`;
-  };
 
   /** One person's inboxes, told of what arrives after `since` (per account). */
   const watch = async (memberId: string, sessionId: string, signal: AbortSignal) => {
@@ -128,7 +124,7 @@ export const createMailWatch = ({
           accounts: Record<string, { accountCapabilities: Record<string, unknown> }>;
         };
         const call = async <T>(calls: unknown[]): Promise<(T | undefined)[]> => {
-          const response = await fetch(onStalwart(session.apiUrl), {
+          const response = await fetch(onStalwart(env.STALWART_URL, session.apiUrl), {
             method: "POST",
             headers: { ...auth, "content-type": "application/json" },
             body: JSON.stringify({ using: USING, methodCalls: calls }),
@@ -214,6 +210,7 @@ export const createMailWatch = ({
         };
 
         const url = onStalwart(
+          env.STALWART_URL,
           fillTemplate(session.eventSourceUrl, {
             types: "Email,CalendarAlert",
             closeafter: "no",

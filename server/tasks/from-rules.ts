@@ -6,6 +6,7 @@
  */
 import type { Grants } from "../auth";
 import type { Env } from "../env";
+import { onStalwart } from "../jmap";
 import type { NewTaskData, TaskLink } from "../model/tasks";
 import { TASK_KEYWORD } from "../rules/script";
 import type { TaskStore } from "./store";
@@ -77,8 +78,7 @@ export const taskOfMail = (mail: MarkedMail, accountId: string, personal: boolea
 const callerFor =
   (stalwartUrl: string, session: JmapSession, auth: { authorization: string }): JmapCall =>
   async <T>(calls: unknown[]) => {
-    const api = new URL(session.apiUrl);
-    const answer = await fetch(`${stalwartUrl}${api.pathname}${api.search}`, {
+    const answer = await fetch(onStalwart(stalwartUrl, session.apiUrl), {
       method: "POST",
       headers: { ...auth, "content-type": "application/json" },
       body: JSON.stringify({ using: USING, methodCalls: calls }),
