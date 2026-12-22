@@ -96,6 +96,15 @@ describe("registered", () => {
     expect(registered("co.uk")).toBeUndefined();
   });
 
+  it("reads the deepest rules of the list to their end", () => {
+    // Regeln mit sechs Labels und mit einer Wildcard vor sechs (public_suffix_list.dat):
+    // „s3.dualstack.cn-north-1.amazonaws.com.cn“, „*.airflow.cn-north-1.on.amazonwebservices.com.cn“.
+    const bucket = "firma.s3.dualstack.cn-north-1.amazonaws.com.cn";
+    expect(registered(`www.${bucket}`)).toEqual({ name: "firma", domain: bucket });
+    const airflow = "firma.c1.airflow.cn-north-1.on.amazonwebservices.com.cn";
+    expect(registered(`www.${airflow}`)).toEqual({ name: "firma", domain: airflow });
+  });
+
   it("takes time in proportion to the number of labels", () => {
     const host = (labels: number) => `${"a.".repeat(labels)}firma.example`;
     const [small, large] = [host(1_000), host(8_000)];
