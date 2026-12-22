@@ -19,6 +19,8 @@ export type TnefInput = {
   dataInProperties?: boolean;
   /** Weitere MAPI-Eigenschaften mit Text (PT_STRING8), nach denen oben: Kennung und Wert. */
   texts?: [id: number, value: string][];
+  /** Weitere MAPI-Eigenschaften als fertige Bytes, vor denen aus `texts`. */
+  raw?: number[][];
   /** Der TNEF-Strom eines Outlook-Elements als PidTagAttachDataObject, hinter seiner IID. */
   item?: Uint8Array;
 };
@@ -63,6 +65,7 @@ const fileAttributes = (file: TnefInput) => {
     ...(file.type ? [stringProperty(0x370e, 0x001e, ansi(file.type))] : []),
     longProperty(0x3705, file.embedded ? 5 : 1),
     ...(file.dataInProperties ? [stringProperty(0x3701, 0x0102, [...file.data])] : []),
+    ...(file.raw ?? []),
     ...(file.texts ?? []).map(([id, value]) => stringProperty(id, 0x001e, ansi(value))),
     ...(file.item ? [stringProperty(0x3701, 0x000d, [...IID_IMESSAGE, ...file.item])] : []),
   ];

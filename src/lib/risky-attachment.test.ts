@@ -101,6 +101,39 @@ describe("fileRisk", () => {
     expect(cpuTime(risks(spaces)) / cpuTime(risks(letters))).toBeLessThan(20);
   });
 
+  it("beurteilt den Namen ohne Steuerzeichen und ohne Leerraum am Ende", () => {
+    // C0, DEL, C1, Zeilentrenner; am Ende auch Leerraum wie U+00A0, U+3000 und U+FEFF.
+    for (const end of [
+      "\n",
+      "\r\n",
+      "\t",
+      "\0",
+      "\x01",
+      "\x7f",
+      "\x85",
+      "\u2028",
+      "\u00a0",
+      "\u3000",
+      "\ufeff",
+    ]) {
+      expect(fileRisk(OCTETS, `setup.exe${end}`)).toBe("program");
+      expect(fileRisk(OCTETS, `rechnung.pdf.exe. ${end} .`)).toBe("disguised");
+      expect(fileRisk("text/html", `Rechnung.pdf${end}`)).toBe("typeMismatch");
+      expect(needsHead(OCTETS, `Rechnung.pdf${end}`)).toBe(true);
+      expect(needsZipCheck(OCTETS, `Fotos.zip${end}`, 1000)).toBe(true);
+      expect(fileRisk(OCTETS, `Angebot.pdf${end}`)).toBeNull();
+    }
+    expect(fileRisk(OCTETS, "setup.e\x01x\x9fe")).toBe("program");
+    expect(fileRisk(OCTETS, "Angebot\t2026.pdf")).toBeNull();
+  });
+
+  it("liest einen Namen ganz und bis zum Nullbyte", () => {
+    expect(fileRisk(OCTETS, "setup.exe\0.pdf")).toBe("program");
+    expect(fileRisk(OCTETS, "Angebot.pdf\0.exe")).toBe("disguised");
+    expect(needsZipCheck(OCTETS, "Fotos.zip\0.pdf", 1000)).toBe(true);
+    expect(fileRisk(OCTETS, "Angebot.pdf\0.pdf")).toBeNull();
+  });
+
   it("sees characters that turn the name around (U+202E)", () => {
     // Shown as "Rechnungexe.pdf", but ends in .pdf only to the eye.
     expect(fileRisk(OCTETS, "Rechnung‮fdp.exe")).toBe("hiddenDirection");
@@ -264,6 +297,27 @@ describe("zipRisk", () => {
     expect(zipRisk(zipOf("a.pdf", "mehr.rar"))).toBe("archiveInArchive");
   });
 
+  it("beurteilt den Namen eines Eintrags so, wie er gespeichert wird", () => {
+    for (const end of ["\n", "\t", "\0", "\x85", "\u00a0", " .\r\n", "/.", "/ "]) {
+      expect(zipRisk(zipOf(`Belege/setup.exe${end}`))).toBe("riskyInArchive");
+      expect(zipRisk(zipOf(`Belege/mehr.rar${end}`))).toBe("archiveInArchive");
+      expect(zipRisk(zipOf(`Belege/Angebot.pdf${end}`))).toBeNull();
+    }
+  });
+
+  it("zählt eine winmail.dat als Archiv", () => {
+    for (const name of [
+      "winmail.dat",
+      "Belege/WinMail.dat",
+      "Belege\\winmail.dat",
+      "winmail.dat. ",
+    ]) {
+      expect(zipRisk(zipOf("a.pdf", name))).toBe("archiveInArchive");
+    }
+    expect(zipRisk(zipOf("winmail.dat", "setup.exe"))).toBe("riskyInArchive");
+    expect(zipRisk(zipOf("messwerte.dat", "winmail.dat/liste.txt"))).toBeNull();
+  });
+
   it("finds names that differ between central directory and local header", () => {
     // a.pdf in the central directory, a.exe in the local header (python -I: "File name in
     // directory 'a.pdf' and header b'a.exe' differ").
@@ -392,6 +446,129 @@ describe("tnefRisk", () => {
     expect(tnefRisk(nested(16))).toBe("riskyInArchive");
   });
 
+  describe("mit einem Outlook-Element neben anderen Anhängen", () => {
+    const ascii8 = (value: string) => Uint8Array.from(value, (char) => char.charCodeAt(0));
+    const notice = ascii8(
+      "This attachment is a MAPI 1.0 embedded message and is not supported by this mail system.\0",
+    );
+    const item = (subject: string): TnefInput => ({
+      shortName: "Untitled Attachment",
+      data: notice,
+      embedded: true,
+      item: winmailDat([]),
+      texts: [[0x3001, subject]],
+    });
+    const file = (more: Partial<TnefInput> = {}): TnefInput => ({
+      shortName: "Angebot.pdf",
+      data: PDF,
+      ...more,
+    });
+
+    it("hält den Betreff des Elements nicht für einen Dateinamen", () => {
+      for (const files of [
+        [item("Angebot example.com"), file()],
+        [file(), item("Angebot example.com")],
+        [item("Angebot example.com"), item("Frage zu Node.js"), file()],
+      ]) {
+        expect(tnefRisk(winmailDat(files))).toBeNull();
+      }
+    });
+
+    it("prüft weiter jeden Namen der Datei", () => {
+      const named = file({ texts: [[0x3001, "setup.exe"]] });
+      expect(tnefRisk(winmailDat([item("Angebot"), named]))).toBe("riskyInArchive");
+      expect(tnefRisk(winmailDat([named, item("Angebot")]))).toBe("riskyInArchive");
+      const both = { ...item("setup.exe"), data: PDF };
+      expect(tnefRisk(winmailDat([both, file()]))).toBe("riskyInArchive");
+      expect(tnefRisk(winmailDat([{ ...item("setup.exe"), shortName: "" }, file()]))).toBe(
+        "riskyInArchive",
+      );
+    });
+
+    /** Die Datei mit geänderten Bytes am Attribut `id` ihres `nth`-ten Vorkommens. */
+    const patched = (winmail: Uint8Array, id: number[], nth: number, at: number, byte: number) => {
+      const starts = [...winmail.keys()].filter((start) =>
+        id.every((value, offset) => winmail[start + offset] === value),
+      );
+      return winmail.with(starts[nth]! + at, byte);
+    };
+    const REND_DATA = [2, 0x02, 0x90, 0x06, 0];
+    const TITLE = [2, 0x10, 0x80, 0x01, 0];
+
+    it("beginnt nur dort einen Anhang, wo es alle Entpacker tun", () => {
+      const winmail = winmailDat([item("setup.exe"), file()]);
+      expect(tnefRisk(winmail)).toBeNull();
+      // Mit anderer Typangabe oder Ebene lesen ihn nicht alle als Beginn.
+      expect(tnefRisk(patched(winmail, REND_DATA, 1, 3, 7))).toBe("riskyInArchive");
+      expect(tnefRisk(patched(winmail, REND_DATA, 1, 0, 1))).toBe("riskyInArchive");
+    });
+
+    it("zählt den Betreff ohne kurzen Namen als Namen", () => {
+      const number = [3, 0, 4, 0x37, 0, 0, 0, 0]; // PidTagAttachFilename als PT_LONG
+      expect(tnefRisk(winmailDat([{ ...item("setup.exe"), raw: [number] }]))).toBe(
+        "riskyInArchive",
+      );
+    });
+
+    it("liest einen Titel auch mit einer anderen Typangabe", () => {
+      const winmail = winmailDat([file({ shortName: "setup.exe" })]);
+      expect(tnefRisk(patched(winmail, TITLE, 0, 3, 7))).toBe("riskyInArchive");
+    });
+  });
+
+  describe("bei Eigenschaften, die Entpacker verschieden lesen", () => {
+    const withRaw = (...raw: number[][]) =>
+      tnefRisk(winmailDat([{ shortName: "Angebot.pdf", data: PDF, raw }]));
+    const chars = (value: string) => [...value].map((char) => char.charCodeAt(0));
+
+    it("gilt sie als nicht lesbar, wenn die Länge nicht feststeht", () => {
+      const eight = [1, 0, 0, 0, 0, 0, 0, 0];
+      expect(withRaw([6, 0, 0x66, 0x66, ...eight])).toBe("unreadableArchive"); // PT_CURRENCY
+      expect(withRaw([7, 0, 0x66, 0x66, ...eight])).toBe("unreadableArchive"); // PT_APPTIME
+      expect(withRaw([5, 0, 0x66, 0x66, ...eight])).toBeNull(); // PT_DOUBLE
+      expect(withRaw([0x40, 0, 0x66, 0x66, ...eight])).toBeNull(); // PT_SYSTIME
+    });
+
+    it("gilt sie als nicht lesbar, wenn die Zahl der Werte nicht eins ist", () => {
+      const value = [1, 0, 0, 0, 0x61, 0, 0, 0];
+      expect(withRaw([0x1e, 0, 0x66, 0x66, 1, 0, 0, 0, ...value])).toBeNull();
+      expect(withRaw([0x1e, 0, 0x66, 0x66, 2, 0, 0, 0, ...value, ...value])).toBe(
+        "unreadableArchive",
+      );
+      expect(withRaw([0x1e, 0, 0x66, 0x66, 0, 0, 0, 0])).toBe("unreadableArchive");
+      expect(withRaw([0x1e, 0x10, 4, 0x37, 2, 0, 0, 0, ...value, ...value])).toBe(
+        "unreadableArchive",
+      );
+    });
+
+    it("gilt sie als nicht lesbar, wenn eine Eigenschaft mehrere Namen hat", () => {
+      const named = (kind: number) => [
+        ...[3, 0, 1, 0x80, ...new Array(16).fill(0), kind, 0, 0, 0],
+        ...[4, 0, 0, 0, 0x61, 0, 0, 0, 1, 0, 0, 0],
+      ];
+      expect(withRaw(named(1))).toBeNull();
+      expect(withRaw(named(2))).toBe("unreadableArchive");
+    });
+
+    it("gilt sie als nicht lesbar, wenn ein Text in umgekehrter Bytefolge beginnt", () => {
+      const unicode = (...bytes: number[]) => [
+        ...[0x1f, 0, 7, 0x37, 1, 0, 0, 0, bytes.length, 0, 0, 0],
+        ...bytes,
+      ];
+      expect(withRaw(unicode(0xfe, 0xff, 0, 0x61))).toBe("unreadableArchive");
+      expect(withRaw(unicode(0xff, 0xfe, 0x61, 0))).toBeNull();
+    });
+
+    it("prüft auch einen Namen, dessen Eigenschaft über ihre Nummer benannt ist", () => {
+      const named = (value: string) => [
+        ...[0x1e, 0, 1, 0x80, ...new Array(16).fill(0), 0, 0, 0, 0, 7, 0x37, 0, 0],
+        ...[1, 0, 0, 0, 12, 0, 0, 0, ...chars(value.padEnd(12, "\0"))],
+      ];
+      expect(withRaw(named("setup.exe"))).toBe("riskyInArchive");
+      expect(withRaw(named("Angebot.pdf"))).toBeNull();
+    });
+  });
+
   it("warnt bei einer winmail.dat, die sich nicht lesen lässt", () => {
     const whole = winmailWith("Angebot.pdf");
     expect(tnefRisk(whole.subarray(0, whole.length - 5))).toBe("unreadableArchive");
@@ -443,6 +620,14 @@ describe("loadedFileRisk", () => {
     expect(loadedFileRisk(file("winmail.dat", OCTETS, winmail))).toBe("riskyInArchive");
     expect(loadedFileRisk(file("Anlagen", "application/ms-tnef", winmail))).toBe("riskyInArchive");
     expect(loadedFileRisk(file("winmail.dat", OCTETS))).toBe("unreadableArchive");
+  });
+
+  it("erkennt eine winmail.dat an dem Namen, unter dem sie gespeichert wird", () => {
+    for (const name of ["winmail.dat\n", "winmail.dat. ", "winmail.dat\0.bin"]) {
+      expect(loadedFileRisk(file(name, "image/png", winmailWith("setup.exe")))).toBe(
+        "riskyInArchive",
+      );
+    }
   });
 
   it("zählt die Dateien einer winmail.dat auch, wenn Typ oder Name ein ZIP nennen", () => {
