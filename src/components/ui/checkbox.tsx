@@ -9,7 +9,7 @@ import type { ComponentProps, CSSProperties } from "react";
 import { cn } from "@/lib/cn";
 
 const BOX = cn(
-  "size-4 shrink-0 cursor-pointer appearance-none rounded-[4px] border border-muted/50 bg-bg",
+  "size-4 shrink-0 appearance-none rounded-[4px] border border-muted/50 bg-bg",
   "bg-center bg-no-repeat bg-[length:12px_12px] shadow-xs transition-colors",
   "checked:border-[color:var(--checkbox-fill,var(--primary))]",
   "checked:bg-[color:var(--checkbox-fill,var(--primary))]",

@@ -31,7 +31,7 @@ export const TasksToggle = ({ menu = false }: { menu?: boolean }) => {
   // Der Hinweis steht im Label, damit die ganze Zeile klickbar bleibt; Name und Beschreibung
   // der Checkbox kommen deshalb über IDs, nicht aus dem Label.
   const row = (
-    <label className="flex min-h-8 cursor-pointer items-center gap-2.5">
+    <label className="flex min-h-8 items-center gap-2.5">
       <Checkbox
         checked={shown}
         onChange={(e) => show(e.target.checked)}
