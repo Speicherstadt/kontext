@@ -133,6 +133,18 @@ export const bodyOf = async <T>(c: Ctx, schema: z.ZodType<T>): Promise<T | null>
   return parsed.success ? parsed.data : null;
 };
 
+/**
+ * Führt `write` aus und danach immer `follow`: Auch wenn Stalwart ablehnt oder nicht antwortet, kann
+ * ein Teil schon geschrieben sein. Ergebnis oder Ausnahme von `write` bleiben, wie sie sind.
+ */
+export const withFollowUp = async <T>(write: () => Promise<T>, follow: () => void): Promise<T> => {
+  try {
+    return await write();
+  } finally {
+    follow();
+  }
+};
+
 export const usersOf = (loaded: Loaded) =>
   loaded.accounts.filter((account) => isCompanyUser(account, loaded.roles));
 export const userOf = (loaded: Loaded, id: string) => usersOf(loaded).find((a) => a.id === id);

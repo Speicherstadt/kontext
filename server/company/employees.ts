@@ -28,6 +28,7 @@ import {
   mailboxOf,
   notFound,
   userOf,
+  withFollowUp,
 } from "./context";
 import { addRulesRoutes } from "./rules-routes";
 import { FULL_ACCESS, sharePatches } from "./sharing";
@@ -66,6 +67,23 @@ const offboarding = z.object({
 
 const knownMailboxes = (loaded: Loaded, wanted: string[]) =>
   wanted.every((id) => mailboxOf(loaded, id));
+
+/** Das neue Konto einer Person, wie Stalwart es anlegt. */
+const accountOf = (
+  loaded: Loaded,
+  { fullName, admin, mailboxIds }: z.infer<typeof newEmployee>,
+  address: { name: string; domainId: string },
+  password: string,
+) => ({
+  "@type": "User",
+  ...address,
+  description: fullName,
+  locale: "de-DE",
+  timeZone: "Europe/Berlin",
+  roles: rolesValue(admin, loaded.roles),
+  memberGroupIds: Object.fromEntries(mailboxIds.map((id) => [id, true])),
+  credentials: { "0": { "@type": "Password", secret: password } },
+});
 
 /** Das Update des Kontos für eine Änderung: nur was sie nennt, oder warum sie nicht geht. */
 const patchOf = (
@@ -119,9 +137,10 @@ export const employeeRoutes = ({
   edition,
 }: CompanyDeps) => {
   // Who works in a shared mailbox decides who opens its folder in Dokumente (documents/mailboxes.ts).
-  const changed = (ids: string[]) => {
-    for (const id of new Set(ids)) mailboxChanged?.(id);
-  };
+  const changing = <T>(mailboxIds: string[], write: () => Promise<T>) =>
+    withFollowUp(write, () => {
+      for (const id of new Set(mailboxIds)) mailboxChanged?.(id);
+    });
   const makePassword = () =>
     newPassword(random ?? ((size) => crypto.getRandomValues(new Uint8Array(size))));
   const app = new Hono<Env>();
@@ -134,16 +153,9 @@ export const employeeRoutes = ({
     if (!address.ok) return bad(address.error);
     if (!knownMailboxes(loaded, body.mailboxIds)) return bad("Unbekanntes Postfach.");
     const password = makePassword();
-    const created = await management.createAccount({
-      "@type": "User",
-      ...address.value,
-      description: body.fullName,
-      locale: "de-DE",
-      timeZone: "Europe/Berlin",
-      roles: rolesValue(body.admin, loaded.roles),
-      memberGroupIds: Object.fromEntries(body.mailboxIds.map((id) => [id, true])),
-      credentials: { "0": { "@type": "Password", secret: password } },
-    });
+    const created = await changing(body.mailboxIds, () =>
+      management.createAccount(accountOf(loaded, body, address.value, password)),
+    );
     if (!created.ok) return bad(created.error);
     // New people start with the company signature; a refusal there does not undo the account.
     const signature = await settings.signature();
@@ -155,7 +167,6 @@ export const employeeRoutes = ({
       created.value,
     ]);
     if (!shared.ok) console.warn(`Neuer Mitarbeiter ${created.value}: ${shared.error}`);
-    changed(body.mailboxIds);
     return c.json({ id: created.value, password }, 201);
   });
 
@@ -179,13 +190,13 @@ export const employeeRoutes = ({
     }
     const patch = patchOf(loaded, user, change);
     if (!patch.ok) return bad(patch.error);
-    const result = await management.updateAccounts({ [id]: patch.value });
-    if (!result.ok) return bad(result.error);
-    changed([
+    const touched = [
       ...(change.mailboxIds ? membershipChanged(loaded, id, change.mailboxIds) : []),
       // Locked people are no one's colleagues in a mailbox (documents/company-mailboxes.ts).
       ...(change.active !== undefined ? mailboxesOf(loaded, id) : []),
-    ]);
+    ];
+    const result = await changing(touched, () => management.updateAccounts({ [id]: patch.value }));
+    if (!result.ok) return bad(result.error);
     if (change.active === false) await endSessions(user.emailAddress ?? "");
     // Unlocked again after leaving: forwarding and reply of the offboarding stop.
     if (change.active === true) {
@@ -254,11 +265,12 @@ export const employeeRoutes = ({
       return bad("Unbekannte Person.");
     }
 
-    const locked = await management.updateAccounts({
-      [user.id]: { permissions: permissionsValue(false, user.permissions) },
-    });
+    const locked = await changing(mailboxesOf(loaded, user.id), () =>
+      management.updateAccounts({
+        [user.id]: { permissions: permissionsValue(false, user.permissions) },
+      }),
+    );
     if (!locked.ok) return bad(locked.error);
-    changed(mailboxesOf(loaded, user.id));
     await endSessions(user.emailAddress ?? "");
 
     if (heir) {
@@ -293,9 +305,10 @@ export const employeeRoutes = ({
     const user = userOf(loaded, c.req.param("id"));
     if (!user) return notFound();
     if (user.id === loaded.selfId) return bad("Das eigene Konto lässt sich nicht löschen.");
-    const result = await management.destroyAccount(user.id);
+    const result = await changing(mailboxesOf(loaded, user.id), () =>
+      management.destroyAccount(user.id),
+    );
     if (!result.ok) return bad(result.error);
-    changed(mailboxesOf(loaded, user.id));
     await endSessions(user.emailAddress ?? "");
     return c.json({ ok: true });
   });

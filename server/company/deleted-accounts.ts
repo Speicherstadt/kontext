@@ -24,7 +24,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import { type Domain, newPassword, type Result } from "./accounts";
-import { bad, bodyOf, type Env, type Loaded } from "./context";
+import { bad, bodyOf, type Env, type Loaded, withFollowUp } from "./context";
 import type { EditionCheck } from "./edition";
 import { type Invocation, resultOf, type SetResult } from "./management";
 
@@ -195,15 +195,20 @@ export const deletedAccountRoutes = ({
     const task = tasks.find((candidate) => candidate.id === c.req.param("id"));
     const known = task && toDeletedAccounts([task], loaded.company.domains).length > 0;
     if (!task?.accountId || !known) return c.json({ error: "Nicht gefunden" }, 404);
+    const { accountId } = task;
     const recovered = await deleted.recover(task.id);
     if (!recovered.ok) return bad(recovered.error);
     if (task.accountType === "Group") return c.json({ password: null });
     const password = makePassword();
     const mailboxIds = loaded.company.mailboxes.map((mailbox) => mailbox.id);
     const patch = recoveryPatch(task, mailboxIds, password);
-    const patched = await updateAccounts({ [task.accountId]: patch });
+    const patched = await withFollowUp(
+      () => updateAccounts({ [accountId]: patch }),
+      () => {
+        for (const id of Object.keys(patch.memberGroupIds)) mailboxChanged?.(id);
+      },
+    );
     if (!patched.ok) return bad(patched.error);
-    for (const id of Object.keys(patch.memberGroupIds)) mailboxChanged?.(id);
     return c.json({ password });
   });
 

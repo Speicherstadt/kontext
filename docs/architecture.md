@@ -3018,8 +3018,9 @@ as in the company admin, `server/documents/company-mailboxes.ts`): members may
 edit, those who only read may open; those who are no longer part of it lose it. It is synced when
 the app starts (`GET /api/documents/mailboxes`, re-read at most every 30 seconds) and immediately when the
 company admin changes members or readers of a mailbox – on the mailbox as on the employee, when
-creating, blocking and on departure (blocked people do not count). In Kontext the folders are at the top of
-the picker dialog, an attachment of an email from info@ goes to its folder first; in Schreibzeug they are
+creating, blocking and on departure (blocked people do not count). That sync reads who is in the
+mailbox from Stalwart again, also when Stalwart refuses the change or applies only part of it. In
+Kontext the folders are at the top of the picker dialog, an attachment of an email from info@ goes to its folder first; in Schreibzeug they are
 under “Für mich freigegeben” (shared with me). A file in it belongs to the mailbox; so if
 the person may not share it themselves, Kontext shares it as the mailbox they are working in. Without
 `STALWART_ADMIN_KEY` there are no mailbox folders.
