@@ -3015,19 +3015,25 @@ whoever puts something there first: Kontext acts there as the mailbox, with a to
 `mailbox:<Konto-ID>` and the mailbox's address, which Schreibzeug treats like a person. Kontext
 shares the folder with the mailbox's people as Stalwart has them (read with the admin key as in the
 company admin, `server/documents/company-mailboxes.ts`): members may edit, those who only read may
-open; those who are no longer part of it lose it. It is synced when the app starts
-(`GET /api/documents/mailboxes`, re-read at most every 30 seconds) and immediately when the company
-admin changes members or readers of a mailbox – on the mailbox as on the employee, when creating,
-blocking and on departure (blocked people do not count), and when a deleted mailbox or person is
-restored. That sync reads who is in the mailbox from Stalwart again, also when Stalwart refuses the
-change or applies only part of it. Syncs of one mailbox run one after the other, each with the state
-at its turn; one that gets no answer gives up, and the next one runs. If Stalwart's answer comes
-later after all, one more sync follows it. If Schreibzeug refuses one share, the sync still makes
-the others, removals first; if Schreibzeug does not answer, the sync ends there. In Kontext the
-folders are at the top of the picker dialog, an attachment of an email from info@ goes to its folder
-first; in Schreibzeug they are under “Für mich freigegeben” (shared with me). A file in it belongs
-to the mailbox; so if the person may not share it themselves, Kontext shares it as the mailbox they
-are working in. Without `STALWART_ADMIN_KEY` there are no mailbox folders.
+open; those who are no longer part of it lose it. In Kontext the folders are at the top of the
+picker dialog, an attachment of an email from info@ goes to its folder first; in Schreibzeug they are
+under “Für mich freigegeben” (shared with me). A file in it belongs to the mailbox; so if the person
+may not share it themselves, Kontext shares it as the mailbox they are working in. Without
+`STALWART_ADMIN_KEY` there are no mailbox folders.
+
+The folder is synced when the app starts (`GET /api/documents/mailboxes`, re-read at most every 30
+seconds) and immediately when the company admin changes members or readers of a mailbox – on the
+mailbox as on the employee, when creating, blocking, deleting and on departure (blocked people do not
+count) – or restores a deleted mailbox or person:
+
+- That sync reads who is in the mailbox from Stalwart again, also when Stalwart refuses the change or
+  applies only part of it.
+- Syncs of one mailbox run one after the other, each with the state at its turn. One that gets no
+  answer from Stalwart gives up, and the next one runs; if the answer comes later after all, one more
+  sync follows it.
+- A sync tries every removal first, also when Schreibzeug refuses one or does not answer. If
+  Schreibzeug refuses a new share, the sync still makes the others; once it does not answer, the sync
+  makes no new ones.
 
 **Sign-out, blocking and departure.** Schreibzeug does not ask Kontext again after sign-in; its
 session would otherwise keep going. So anyone who signs out of Kontext is also signed out of
