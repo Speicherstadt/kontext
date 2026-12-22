@@ -26,6 +26,7 @@ import { EventTitle } from "./event-title";
 import { eventSearch } from "./queries";
 import { TaskChip } from "./task-chip";
 import { type Moved, useDragEvents } from "./use-drag";
+import { type Slot, useDragCreate } from "./use-drag-create";
 
 export const HOUR_HEIGHT = 56;
 
@@ -112,6 +113,7 @@ export const WeekGrid = ({
   const now = useNow();
   const { preview, handlers } = useDragEvents(HOUR_HEIGHT, onMove);
   const dragged = preview ? events.find((event) => eventKey(event) === preview.id) : undefined;
+  const creating = useDragCreate(HOUR_HEIGHT);
   const today = dateKey(now);
   const scroller = useRef<HTMLDivElement>(null);
 
@@ -212,6 +214,7 @@ export const WeekGrid = ({
                 data-day={day}
                 className={cn("relative border-l border-border", weekend && "bg-side")}
                 style={{ height: 24 * HOUR_HEIGHT, ...HOUR_LINES }}
+                {...creating.handlers(day)}
               >
                 {weekend ? null : <OffHours shaded={shaded} />}
                 <HourLinks day={day} />
@@ -256,6 +259,7 @@ export const WeekGrid = ({
                     </div>
                   );
                 })}
+                {creating.slot?.day === day ? <NewSlot slot={creating.slot} /> : null}
                 {dragged && preview?.day === day ? (
                   <div
                     data-testid="drag-preview"
@@ -306,7 +310,10 @@ const OffHours = ({ shaded }: { shaded: ReturnType<typeof offHours> }) =>
     />
   ));
 
-/** One link per hour of a day: a click there starts a new event at that hour. */
+/**
+ * One link per hour of a day: a click there starts a new event at that hour, dragging across them
+ * one for the span (use-drag-create.ts).
+ */
 const HourLinks = ({ day }: { day: string }) =>
   HOURS.map(({ hour, label }) => (
     <Link
@@ -319,10 +326,25 @@ const HourLinks = ({ day }: { day: string }) =>
       })}
       aria-label={`${m.calendar_new()} ${day} ${timeLabel(hour * 60)}`}
       tabIndex={-1}
+      data-new-slot
       className="absolute inset-x-0 block hover:bg-hover/60"
       style={{ top: hour * HOUR_HEIGHT, height: HOUR_HEIGHT }}
     />
   ));
+
+/** The span being pulled open for a new event. */
+const NewSlot = ({ slot }: { slot: Slot }) => (
+  <div
+    data-testid="new-slot-preview"
+    className="pointer-events-none absolute right-[3px] left-[3px] z-10 rounded-lg border border-accent bg-accent/10 px-2 py-1 font-mono text-[11px] text-fg"
+    style={{
+      top: (slot.top / 60) * HOUR_HEIGHT,
+      height: (slot.height / 60) * HOUR_HEIGHT - 3,
+    }}
+  >
+    {timeLabel(slot.top)}–{timeLabel(slot.top + slot.height)}
+  </div>
+);
 
 const EventBlock = ({
   event,

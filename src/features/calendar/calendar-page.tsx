@@ -62,6 +62,7 @@ type Search = {
   event?: string;
   account?: string;
   start?: string;
+  end?: string;
   editor?: "edit" | "copy";
 };
 
@@ -389,6 +390,7 @@ export const CalendarPage = ({ search }: { search: Search }) => {
           eventId={search.event}
           event={open}
           start={search.start}
+          end={search.end}
           editor={search.editor}
         />
       ) : null}

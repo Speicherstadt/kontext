@@ -37,6 +37,7 @@ vi.mock("@tanstack/react-router", () => ({
   Link: ({ children, to, search, params, ...rest }: Record<string, unknown>) => (
     <a {...rest}>{children as never}</a>
   ),
+  useNavigate: () => vi.fn(),
 }));
 
 // jsdom kennt elementsFromPoint nicht; unter dem modalen Dialog trifft der Zeiger keine Tagesspalte.

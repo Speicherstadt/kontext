@@ -92,6 +92,19 @@ export const eventToForm = (
   };
 };
 
+/**
+ * Die Länge eines neuen Termins in Minuten: bis zum Ende, das die Adresse mitbringt (ein in der
+ * Zeitleiste aufgezogener Zeitraum, YYYY-MM-DDTHH:MM), sonst eine Stunde. Gemessen wird die echte
+ * Zeit, weil newEventForm sie auf den Beginn rechnet; so endet er auch am Tag der Zeitumstellung
+ * an der Zeile, bis zu der gezogen wurde.
+ */
+export const newEventMinutes = (startLocal: string, endLocal?: string): number => {
+  const minutes = endLocal
+    ? (fromLocal(`${endLocal}:00`).getTime() - fromLocal(startLocal).getTime()) / 60_000
+    : 0;
+  return minutes > 0 ? minutes : 60;
+};
+
 export const newEventForm = (startLocal: string, minutes = 60): EventForm => {
   const start = fromLocal(startLocal);
   const end = toLocal(new Date(start.getTime() + minutes * 60_000));
