@@ -5,6 +5,7 @@
  */
 import { CONFUSABLES } from "./confusables";
 import { asciiDomain, normalDomain } from "./external-hint";
+import { MAX_PUNYCODE } from "./idn";
 import { PSL_EXCEPTIONS, PSL_ICANN, PSL_PRIVATE, PSL_WILDCARDS } from "./public-suffix";
 
 const pslSet = (chunks: readonly string[]): Set<string> =>
@@ -55,8 +56,12 @@ const digitOf = (char: string): number =>
       ? char.charCodeAt(0) - 22
       : BASE;
 
-/** Der Teil eines Labels nach „xn--“ in Unicode; undefined, wenn er kein Punycode ist. */
+/**
+ * Der Teil eines Labels nach „xn--“ in Unicode; undefined, wenn er kein Punycode oder länger ist,
+ * als ein Label sein darf (`MAX_PUNYCODE`).
+ */
 const decodeLabel = (encoded: string): string | undefined => {
+  if (encoded.length > MAX_PUNYCODE) return undefined;
   const delimiter = Math.max(0, encoded.lastIndexOf("-"));
   const output = [...encoded.slice(0, delimiter)].map((char) => char.charCodeAt(0));
   // let: Codepunkt, bias und Stelle in der Ausgabe (n, bias, i in RFC 3492 §6.2), die jede
@@ -84,7 +89,9 @@ const decodeLabel = (encoded: string): string | undefined => {
     if (code > 0x10ffff) return undefined;
     output.splice(i++, 0, code);
   }
-  return output.length ? String.fromCodePoint(...output) : undefined;
+  return output.length
+    ? output.map((codePoint) => String.fromCodePoint(codePoint)).join("")
+    : undefined;
 };
 
 /** Eine Domain in Unicode (RFC 5890), klein geschrieben: „xn--mller-kva.de“ ist „müller.de“. */
