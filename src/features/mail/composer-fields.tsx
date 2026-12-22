@@ -68,29 +68,9 @@ const Sender = ({
 
 const revealClass = "mt-2 shrink-0 text-[13px] text-muted hover:text-fg";
 
-/** From, To, Cc/Bcc, „Antwort an“ (the last two shown when asked for) and subject. */
-export const ComposerFields = ({
-  senders,
-  identityId,
-  onIdentity,
-  to,
-  onTo,
-  cc,
-  onCc,
-  bcc,
-  onBcc,
-  showCopies,
-  onShowCopies,
-  replyTo,
-  onReplyTo,
-  showReplyTo,
-  onShowReplyTo,
-  subject,
-  onSubject,
-  subjectField,
-  suggestions,
-  autoFocusTo,
-}: FieldsProps) => {
+/** To, Cc/Bcc and „Antwort an“, the last two shown when asked for. */
+const Recipients = (props: FieldsProps) => {
+  const { showCopies, onShowCopies, showReplyTo, onShowReplyTo, suggestions } = props;
   // The button goes away with the click; the focus goes on to the field it brought.
   const [revealed, setRevealed] = useState<"copies" | "replyTo" | null>(null);
   const reveal = (which: "copies" | "replyTo", show: () => void) => () => {
@@ -98,18 +78,14 @@ export const ComposerFields = ({
     show();
   };
   return (
-    <div className="flex flex-col border-b border-border px-3 py-1 text-[13px]">
-      <div className="flex h-9 items-center gap-2.5">
-        <span className="w-9 shrink-0 text-muted">{m.mail_from()}</span>
-        <Sender senders={senders} identityId={identityId} onIdentity={onIdentity} />
-      </div>
+    <>
       <div className="flex items-start gap-2">
         <RecipientField
           label={m.mail_to()}
-          value={to}
-          onChange={onTo}
+          value={props.to}
+          onChange={props.onTo}
           suggestions={suggestions}
-          autoFocus={autoFocusTo}
+          autoFocus={props.autoFocusTo}
         />
         {!showCopies ? (
           <button type="button" onClick={reveal("copies", onShowCopies)} className={revealClass}>
@@ -126,15 +102,15 @@ export const ComposerFields = ({
         <>
           <RecipientField
             label={m.mail_cc()}
-            value={cc}
-            onChange={onCc}
+            value={props.cc}
+            onChange={props.onCc}
             suggestions={suggestions}
             autoFocus={revealed === "copies"}
           />
           <RecipientField
             label={m.mail_bcc()}
-            value={bcc}
-            onChange={onBcc}
+            value={props.bcc}
+            onChange={props.onBcc}
             suggestions={suggestions}
           />
         </>
@@ -142,27 +118,38 @@ export const ComposerFields = ({
       {showReplyTo ? (
         <RecipientField
           label={m.mail_reply_to_field()}
-          value={replyTo}
-          onChange={onReplyTo}
+          value={props.replyTo}
+          onChange={props.onReplyTo}
           suggestions={suggestions}
           autoFocus={revealed === "replyTo"}
         />
       ) : null}
-      <label className="flex h-9 items-center gap-2.5 border-t border-border">
-        <span className="w-9 shrink-0 text-muted">{m.mail_subject()}</span>
-        <input
-          ref={subjectField}
-          value={subject}
-          onChange={(e) => onSubject(e.target.value)}
-          aria-label={m.mail_subject()}
-          spellCheck
-          lang={getLocale()}
-          className="h-8 min-w-0 flex-1 border-0 bg-transparent text-[14px] text-fg outline-none"
-        />
-      </label>
-    </div>
+    </>
   );
 };
+
+/** From, the recipients and the subject. */
+export const ComposerFields = (props: FieldsProps) => (
+  <div className="flex flex-col border-b border-border px-3 py-1 text-[13px]">
+    <div className="flex h-9 items-center gap-2.5">
+      <span className="w-9 shrink-0 text-muted">{m.mail_from()}</span>
+      <Sender senders={props.senders} identityId={props.identityId} onIdentity={props.onIdentity} />
+    </div>
+    <Recipients {...props} />
+    <label className="flex h-9 items-center gap-2.5 border-t border-border">
+      <span className="w-9 shrink-0 text-muted">{m.mail_subject()}</span>
+      <input
+        ref={props.subjectField}
+        value={props.subject}
+        onChange={(e) => props.onSubject(e.target.value)}
+        aria-label={m.mail_subject()}
+        spellCheck
+        lang={getLocale()}
+        className="h-8 min-w-0 flex-1 border-0 bg-transparent text-[14px] text-fg outline-none"
+      />
+    </label>
+  </div>
+);
 
 /** The attached files, each with a button to remove it. */
 export const AttachmentList = ({
