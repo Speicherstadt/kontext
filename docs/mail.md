@@ -455,11 +455,15 @@ IMAP and SMTP.
   same label again (RFC 5891, section 5.3), does not begin with a combining mark (section 4.2.3.2)
   and has the middle dot only between two l (RFC 5892, appendix A.3). Any other `xn--` label, one
   longer than the 63 characters a label may have and a domain longer than 253 characters (RFC 1035)
-  are not decoded and count as such a domain. Every link is checked on its own; one Kontext could
+  are not decoded and count as such a domain. A link's text is shown in the order in which it is
+  checked: characters for the writing direction (UAX #9) do not rearrange an address, and those in
+  the text before a link do not reach into it. Arabic, Hebrew and Persian text keeps them.
+  Characters that show nothing (Unicode's `Default_Ignorable_Code_Point`, the blank braille
+  pattern) do not count. Every link is checked on its own; one Kontext could
   not check is marked and asks as well. In a browser that cannot tell which text is visible (no
   `checkVisibility`, such as Safari before 17.4), a link counts with all its text. Links in an
   encrypted mail once it is opened (PGP and S/MIME), in a message sent confidentially, also on the
-  page its recipient opens without signing in, in an event's notes, in [chat messages](chat.md#kanale-und-nachrichten)
+  page its recipient opens without signing in, in an event's notes, on a contact's website, in [chat messages](chat.md#kanale-und-nachrichten)
   and copies of mails there, and those to an event's video meeting, also on the answer page of an
   invitation, are checked the same way. The address of your own Kontext counts as neither an IP
   address nor a domain that could pass for another one.
@@ -498,7 +502,8 @@ IMAP and SMTP.
   ![“Download risky attachment?” prompt for the same file, with “Cancel” as the default](screenshots/risky-attachment-ask.png)
 - **Images from the internet** only load on request, or immediately for senders you trust
   (including all contacts) – but only if the mail really comes from them.
-- **Unsubscribe from newsletters** with one click right on the mail.
+- **Unsubscribe from newsletters** with one click right on the mail. If that takes the sender's web
+  page, the dialog names the page's domain before it opens, in red if it is suspicious.
 - Mails are displayed in an isolated frame without scripts.
 
 ## Masked addresses { #maskierte-adressen }

@@ -330,7 +330,8 @@ If a mail has `List-Unsubscribe` (RFC 2369), “Unsubscribe” appears next to �
   no redirects, ten seconds.
 - **By mail** (`mailto:`): The app sends the unsubscribe mail from the address the
   newsletter went to (info@ for the newsletter to info@), with subject and body from the link.
-- **On the website:** It opens in a new tab.
+- **On the website:** It opens in a new tab. The dialog names its host first, in red if the check
+  for links (`checkLink`) finds it suspicious.
 
 Afterwards the mail carries the keyword `kontext.unsubscribed` (“Unsubscribed”) and can, if you want,
 go straight to the trash.
@@ -1232,7 +1233,10 @@ principal ID); the app fetches the names via the principals, as with tasks.
   itself if suspicious ([Where a link leads](mail.md#sicherheit)). One `ForeignLinkGuard` per list
   (channel, thread) listens for all of them, new, edited and older messages included, and holds the
   status line, the question and the menu, so that pointing at a link does not redraw the list. The
-  app's own links beside them (files, cards, tasks) are left alone. The copy of a mail
+  app's own links beside them (files, cards, tasks) are left alone. A `ForeignLink` stands apart from
+  the text around it (`unicode-bidi: plaintext`) and shows its text without characters that rearrange
+  it (`linkLabel` in `src/lib/link-order.ts`); in a mail's frame `src/components/link-text.ts` does so for the
+  links it concerns. The copy of a mail
   (`mail-copy.tsx`) shows in the same frame as every mail (`MailFrame`), in a box that scrolls.
 - **Formatting** (migration `0044_green_stardust`): new messages carry the value `markdown` in the nullable
   column `chat_messages.format`; older ones have none and show their text
