@@ -275,6 +275,28 @@ describe("shared mailboxes' folders", () => {
     );
   });
 
+  it("only warns when the sync after a late answer fails", async () => {
+    const { schreibzeug } = fakeSchreibzeug();
+    schreibzeug.shares = async () => {
+      throw new Error("Nein");
+    };
+    const answer = Promise.withResolvers<MailboxPeople[]>();
+    const mailboxFolders = createMailboxFolders({
+      schreibzeug,
+      load: () => answer.promise,
+      ids: memoryIds(),
+      timeoutMs: 20,
+    });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      await expect(mailboxFolders.changed("m1")).rejects.toThrow("Stalwart antwortet nicht");
+      answer.resolve([info([])]);
+      await vi.waitFor(() => expect(warn).toHaveBeenCalledWith("Dokumente: Nein"));
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   /** Drei Personen im Ordner, dann nur noch Jonas und neu Sandra; `fail` sagt, was scheitert. */
   const failingSync = async (fail: (change: string) => Error | null) => {
     const { schreibzeug, shares } = fakeSchreibzeug();
@@ -338,5 +360,21 @@ describe("shared mailboxes' folders", () => {
     );
     await expect(changed()).rejects.toThrow("Nein");
     expect(tried).toEqual(["-max@weber.test", "-anna@weber.test"]);
+  });
+
+  it.each([
+    ["then removes the next one", null, ["max@weber.test", "jonas@weber.test"]],
+    [
+      "then refuses the next one",
+      Object.assign(new Error("Nein"), { status: 409 }),
+      ["max@weber.test", "anna@weber.test", "jonas@weber.test"],
+    ],
+  ])("tries every removal when Schreibzeug does not answer one and %s", async (_, next, left) => {
+    const { changed, tried, emails } = await failingSync((change) =>
+      change === "-max@weber.test" ? new Error("nicht erreichbar") : next,
+    );
+    await expect(changed()).rejects.toThrow("nicht erreichbar");
+    expect(tried).toEqual(["-max@weber.test", "-anna@weber.test"]);
+    expect(emails()).toEqual(left);
   });
 });
