@@ -79,17 +79,20 @@ const wayText = (way: UnsubscribeWay, sender: string): string => {
     : m.mail_unsubscribe_web();
 };
 
-/** Wohin die Abmeldeseite führt, der Host rot, wenn an ihm etwas auffällt, wie in der Rückfrage zu einem Link. */
+/**
+ * Wohin die Abmeldeseite führt, der Host rot, wenn an ihm etwas auffällt, wie in der Rückfrage zu
+ * einem Link. Teil der Beschreibung, damit ein Screenreader ihn beim Öffnen vorliest.
+ */
 const WebTarget = ({ url }: { url: string }) => {
   const target = checkLink(url, "");
   if (!target) return null;
   return (
-    <p className="mt-0 mb-3 text-[13px] text-muted">
+    <span className="mt-2 block">
       {m.mail_link_leads_to()}{" "}
       <span className={cn("font-semibold break-all", target.warning ? "text-danger" : "text-fg")}>
         {target.host}
       </span>
-    </p>
+    </span>
   );
 };
 
@@ -172,9 +175,12 @@ const UnsubscribeDialog = ({
       open
       onOpenChange={(value) => !value && onClose()}
       title={m.mail_unsubscribe_title({ sender })}
-      description={wayText(way, sender)}
+      description={
+        <>
+          {wayText(way, sender)} {way.kind === "web" ? <WebTarget url={way.url} /> : null}
+        </>
+      }
     >
-      {way.kind === "web" ? <WebTarget url={way.url} /> : null}
       <label className="flex items-center gap-2.5 text-[14px]">
         <Checkbox checked={remove} onChange={(event) => setRemove(event.target.checked)} />
         {m.mail_unsubscribe_delete()}

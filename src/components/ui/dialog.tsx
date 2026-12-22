@@ -8,7 +8,8 @@ type DialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
-  description?: string;
+  /** Read out with the title when the dialog opens; only text and inline elements (a `<p>`). */
+  description?: ReactNode;
   children: ReactNode;
   className?: string;
   /**
