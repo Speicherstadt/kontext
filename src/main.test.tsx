@@ -110,6 +110,7 @@ afterEach(() => {
   channels.clear();
   auth.current = null;
   sessionStorage.clear();
+  localStorage.clear();
   document.body.hidden = false;
   Object.defineProperty(window, "location", { configurable: true, value: location });
 });
@@ -173,6 +174,48 @@ describe("Abmelden", () => {
     await vi.waitFor(() => expect(auth.current).not.toBeNull());
     expect(reload).not.toHaveBeenCalled();
     expect(rootElement().childElementCount).toBeGreaterThan(0);
+  });
+});
+
+describe("Abmelden, das den Server nicht erreicht hat", () => {
+  const known = async () => Response.json({ session: { id: "s1" }, user: {} });
+  const away = () => Promise.reject(new Error("weg"));
+
+  /** Meldet ohne Netz ab und beginnt danach einen neuen Tab. */
+  const startAfter = async (next: Partial<typeof answers>) => {
+    serve({ session: known, signOut: away });
+    await load("/mail");
+    await signOut();
+    await vi.waitFor(() => expect(reload).toHaveBeenCalled());
+    sessionStorage.clear();
+    serve(next);
+    await load();
+    await screen.findByRole("button", { name: "Abmelden" });
+  };
+
+  it("holt der nächste Start nach, bevor er nach der Sitzung fragt", async () => {
+    const asked: string[] = [];
+    await startAfter({
+      signOut: async () => {
+        asked.push("sign-out");
+        return Response.json({ success: true });
+      },
+      session: async () => {
+        asked.push("session");
+        return Response.json(null);
+      },
+    });
+    expect(asked).toEqual(["sign-out", "session"]);
+  });
+
+  it("zeigt weiter die Anmeldung, solange es nicht gelingt", async () => {
+    await startAfter({ session: known, signOut: away });
+    expect(auth.current?.client).toBeNull();
+  });
+
+  it("lässt eine Anmeldung gelten, die inzwischen dazukam", async () => {
+    await startAfter({ session: async () => Response.json({ session: { id: "s2" }, user: {} }) });
+    expect(auth.current?.client).not.toBeNull();
   });
 });
 

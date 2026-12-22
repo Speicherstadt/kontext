@@ -63,4 +63,28 @@ describe("POST /api/auth/sign-out", () => {
     expect(endSessions).not.toHaveBeenCalled();
     expect(handler).not.toHaveBeenCalled();
   });
+
+  it("beendet beim Nachholen nur die Sitzung, die gemeint war", async () => {
+    const other = await signOut(OWN, { session: "s0" });
+    expect(other.status).toBe(200);
+    expect(end).not.toHaveBeenCalled();
+    expect(handler).not.toHaveBeenCalled();
+    expect((await signOut(OWN, { session: "s1" })).status).toBe(200);
+    expect(end).toHaveBeenCalledWith("s1");
+    expect(handler).toHaveBeenCalledOnce();
+  });
+
+  it("lässt beim Nachholen das Cookie, denn es kann inzwischen das einer neuen Anmeldung sein", async () => {
+    handler.mockImplementation(
+      async () => new Response("{}", { headers: { "set-cookie": "session=; Max-Age=0" } }),
+    );
+    expect((await signOut(OWN, { session: "s1" })).headers.has("set-cookie")).toBe(false);
+    expect((await signOut(OWN)).headers.has("set-cookie")).toBe(true);
+  });
+
+  it("gelingt beim Nachholen auch, wenn die Sitzung schon beendet ist", async () => {
+    getSession.mockResolvedValue(null);
+    expect((await signOut(OWN, { session: "s1" })).status).toBe(200);
+    expect(handler).toHaveBeenCalledOnce();
+  });
 });
