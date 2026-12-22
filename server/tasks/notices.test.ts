@@ -54,6 +54,22 @@ describe("task notices", () => {
   });
 });
 
+/** Wie oft `run` ein Datum als Text schreibt: so entsteht in nextDue jeder Tag auf dem Weg. */
+const daysWritten = (run: () => unknown): number => {
+  const { toISOString } = Date.prototype;
+  let count = 0;
+  Date.prototype.toISOString = function () {
+    count += 1;
+    return toISOString.call(this);
+  };
+  try {
+    run();
+  } finally {
+    Date.prototype.toISOString = toISOString;
+  }
+  return count;
+};
+
 describe("repeating tasks", () => {
   it("steps by day, workday, week, month (to its last day) and year, past today", () => {
     expect(nextDue("2026-10-25", "daily", "2026-10-25")).toBe("2026-10-26");
@@ -74,6 +90,32 @@ describe("repeating tasks", () => {
     expect(nextDue("2026-10-24", "weekdays", "2026-10-24")).toBe("2026-10-26");
     expect(nextDue("2026-10-22", "weekdays", "2026-10-22")).toBe("2026-10-23");
   });
+
+  it("comes to the first day after today from a due day long ago", () => {
+    // Der 1.1.1900 war ein Montag, der 25.10.2026 ist ein Sonntag.
+    expect(nextDue("1900-01-01", "daily", "2026-10-25")).toBe("2026-10-26");
+    expect(nextDue("1900-01-01", "weekly", "2026-10-25")).toBe("2026-10-26");
+    // Am Montag selbst ist der nächste gleiche Wochentag der in einer Woche.
+    expect(nextDue("1900-01-01", "weekly", "2026-10-26")).toBe("2026-11-02");
+    expect(nextDue("1900-01-01", "weekly", "2026-10-27")).toBe("2026-11-02");
+    // Von Freitag, Samstag und Sonntag aus der Montag, vom Montag aus der Dienstag.
+    for (const today of ["2026-10-23", "2026-10-24", "2026-10-25"])
+      expect(nextDue("1900-01-01", "weekdays", today)).toBe("2026-10-26");
+    expect(nextDue("1900-01-01", "weekdays", "2026-10-26")).toBe("2026-10-27");
+    // Monatlich vom 31.1.1900: seit dem Februar desselben Jahres am 28.; jährlich vom 29.2.1904
+    // (Schaltjahr): seit 1905 am 28.2.
+    expect(nextDue("1900-01-31", "monthly", "2026-10-25")).toBe("2026-10-28");
+    expect(nextDue("1904-02-29", "yearly", "2026-10-25")).toBe("2027-02-28");
+  });
+
+  // Gezählt wird, wie viele Tage auf dem Weg geschrieben werden: täglich, werktags und wöchentlich
+  // eine Handvoll, gleich wie lange der Fälligkeitstag zurückliegt.
+  it.each(["daily", "weekdays", "weekly"] as const)(
+    "reaches the next %s day from a due day long ago in a few steps",
+    (repeat) => {
+      expect(daysWritten(() => nextDue("0001-01-01", repeat, "2026-10-25"))).toBeLessThan(10);
+    },
+  );
 
   // Ein Tag ist "YYYY-MM-DD" mit vierstelligem Jahr (ISO 8601): Der 31.12.9999, ein Freitag, ist der letzte.
   it("kein Folgetermin nach dem Jahr 9999", () => {

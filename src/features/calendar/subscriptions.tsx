@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
+import { useErrorToast } from "@/components/use-error-toast";
 import { LOCALE } from "@/lib/locale";
 import { m } from "@/paraglide/messages";
 import type { ShownSubscription } from "../../../server/subscriptions/routes";
@@ -76,7 +77,7 @@ export const Subscriptions = () => {
       queryClient.invalidateQueries({ queryKey: listKey(accountId!) }),
       queryClient.invalidateQueries({ queryKey: [accountId, "events"] }),
     ]);
-  const fail = (error: Error) => toast.show(m.common_error({ message: error.message }), "error");
+  const fail = useErrorToast();
   const add = useMutation({
     mutationFn: () => send<ShownSubscription>("", "POST", { url, name }),
     onSuccess: () => {

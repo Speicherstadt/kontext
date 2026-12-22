@@ -5,6 +5,8 @@
  * Outlook data files (PST) carry none: readpst writes categories only for contacts and
  * appointments (`write_extra_categories`, src/readpst.c in libpst 0.6.76). Pure functions.
  */
+
+import { lookup } from "@/lib/lookup";
 import {
   CATEGORY_COLORS,
   type Category,
@@ -63,7 +65,7 @@ const NOT_A_TAG = new Set(["junk", "nonjunk", "notjunk", "forwarded", "mdnsent"]
 /** The tags among a mail's IMAP flags: Thunderbird's own and plain keywords people made. */
 export const imapCategories = (flags: Iterable<string>): SourceCategory[] =>
   [...flags].flatMap((flag) => {
-    const known = THUNDERBIRD[flag.toLowerCase()];
+    const known = lookup(THUNDERBIRD, flag.toLowerCase());
     if (known) return [known];
     if (/^[\\$]/.test(flag) || NOT_A_TAG.has(flag.toLowerCase())) return [];
     return [{ name: flag }];

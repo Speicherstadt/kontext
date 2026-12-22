@@ -2,9 +2,9 @@
 import { createHmac } from "node:crypto";
 import { readPrivateKey } from "openpgp";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { toBase64url } from "@/lib/bytes";
 import { createOwnKey, relock, unlockKey } from "@/lib/pgp";
 import { passkeyPassphrase, prfInput } from "@/lib/prf";
-import { toBase64url } from "@/lib/webauthn";
 import {
   lockForPasskey,
   openWithSecret,

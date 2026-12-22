@@ -137,6 +137,18 @@ test.describe("Mail", () => {
         .getByRole("button", { name: "Angebot-Wartung-2027.pdf herunterladen" })
         .click();
       expect((await download).suggestedFilename()).toBe("Angebot-Wartung-2027.pdf");
+      // Opened in a tab, it keeps its name there too: in the address and for "save".
+      const request = page
+        .context()
+        .waitForEvent("request", (sent) => /[?&]view=1/.test(sent.url()));
+      await preview.click();
+      const address = (await request).url();
+      expect(new URL(address).pathname).toMatch(/\/Angebot-Wartung-2027\.pdf$/);
+      const answer = await page.request.get(address);
+      expect(answer.headers()["content-type"]).toBe("application/pdf");
+      expect(answer.headers()["content-disposition"]).toBe(
+        "inline; filename*=UTF-8''Angebot-Wartung-2027.pdf",
+      );
     } finally {
       await offer.remove();
     }

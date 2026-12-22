@@ -6,6 +6,7 @@
 import type { BodyPart } from "@/model/jmap";
 import type { ReplyStatus } from "./invitation-reply";
 import { type CalendarEvent, type Participant, participantEmail } from "./jscalendar";
+import { type ParticipationStatus, participationStatus } from "./participation";
 
 /** A parsed entry: the event and the iTIP method in lower case ("request", "cancel" …). */
 export type ParsedEvent = CalendarEvent & { method?: string };
@@ -53,7 +54,7 @@ export type InvitationView =
   | {
       kind: "request";
       /** Null: the user is not among the attendees (forwarded, to a list); no answer then. */
-      status: Participant["participationStatus"] | null;
+      status: ParticipationStatus | null;
       inCalendar: boolean;
       /** The calendar holds a newer version (higher SEQUENCE) than this mail. */
       outdated: boolean;
@@ -88,7 +89,7 @@ export const invitationView = (
   const me = myAttendee(stored ?? parsed, addresses) ?? myAttendee(parsed, addresses);
   return {
     kind: "request",
-    status: me ? (me[1].participationStatus ?? "needs-action") : null,
+    status: me ? participationStatus(me[1].participationStatus) : null,
     inCalendar,
     outdated,
   };

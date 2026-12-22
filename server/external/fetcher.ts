@@ -10,7 +10,7 @@ import { draftAwareKey, syncFolder } from "../migration/folder-sync";
 import { type ImapSource, imapErrorText, type MailHead, openImap } from "../migration/imap-source";
 import type { Folder, Importer } from "../migration/importer";
 import { folderResolver } from "../migration/resolve";
-import type { FolderState } from "../migration/syncs";
+import { addCounts, type FolderState } from "../migration/syncs";
 import { uploadQuotaNotice } from "../migration/upload-quota";
 import { earliest, type FetchedFolder, fetchedFolders, statesOf } from "./folders";
 import type { ExternalAccount, ExternalStore } from "./store";
@@ -164,7 +164,9 @@ export const createFetcher = ({
       const resolve = await resolverOf({ importer, store }, account);
       // Kopie: Das Konto behält den Stand, mit dem der Lauf begonnen hat.
       const states = statesOf(account.state);
-      const counts = { ...account.counts };
+      // let: Der gespeicherte Stand; gezählt wird nur, was mit seiner Seite gespeichert ist. Was
+      // ein Abbruch nicht mehr speichert, zählt der nächste Lauf.
+      let counts = account.counts;
       for (const folder of pending) {
         try {
           const synced = await syncFolder({
@@ -174,9 +176,9 @@ export const createFetcher = ({
             path: folder.path,
             mailboxId: await resolve(folder.target),
             known,
-            counts,
             previous: account.state[folder.path],
-            save: async (state) => {
+            save: async (state, counted) => {
+              counts = addCounts(counts, counted);
               states[folder.path] = state;
               await store.update(account.id, { state: states, counts });
             },

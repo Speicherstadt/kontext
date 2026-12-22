@@ -4,6 +4,7 @@
  * not read), and the time a mail counts as received, read from its Date header.
  */
 import type { Mailbox } from "@/model/jmap";
+import { lookup } from "./lookup";
 
 export type FileProblem = "msg" | "type" | "empty";
 export type FileCheck = { ok: true; kind: "eml" | "mbox" } | { ok: false; problem: FileProblem };
@@ -51,7 +52,7 @@ const NAMED_ZONES: Record<string, number> = {
 
 /** Offset in minutes east of UTC; UT, GMT and other old zone names count as -0000 (§4.3). */
 const zoneOffset = (zone: string | undefined): number => {
-  const named = NAMED_ZONES[zone?.toLowerCase() ?? ""];
+  const named = lookup(NAMED_ZONES, zone?.toLowerCase() ?? "");
   if (named !== undefined) return named * 60;
   const numeric = zone?.match(/^([+-])(\d{2})(\d{2})$/);
   if (!numeric) return 0;

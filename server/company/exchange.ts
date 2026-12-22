@@ -9,16 +9,11 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { Result } from "./accounts";
 import { bad, bodyOf, type CompanyDeps, type Env } from "./context";
-import { firstError, type Invocation, type SetResult } from "./management";
+import { type Invocation, resultOf, type SetResult } from "./management";
 
 type Request = (methodCalls: Invocation[]) => Promise<Invocation[]>;
 
 export type ExchangeView = { known: boolean; enabled: boolean };
-
-const resultOf = (result: SetResult): Result<null> => {
-  const error = firstError(result);
-  return error ? { ok: false, error } : { ok: true, value: null };
-};
 
 export const createExchange = (request: Request) => {
   const set = async (method: string, args: Record<string, unknown>): Promise<Result<null>> => {

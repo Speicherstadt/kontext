@@ -1,8 +1,22 @@
-import { cleanup, render } from "@testing-library/react";
+import { act, cleanup, render, renderHook } from "@testing-library/react";
 import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { watchMenu } from "./link-guard";
+import { linkWarningStyle } from "@/lib/html";
+import { LINK_WARNING } from "@/lib/link-check";
+import { markLinks, useLinkGuard, watchLinks, watchMenu } from "./link-guard";
 import { type Box, type Hovered, LinkStatus, placeLine } from "./link-status";
+
+// Die Einschätzung eines Links scheitert an dieser einen Adresse; jede andere liest sie wie sonst.
+vi.mock("@/lib/link-check", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/link-check")>();
+  return {
+    ...actual,
+    inspectLink: (href: string, text: string) => {
+      if (href === "https://unlesbar.example/") throw new Error("nicht einzuschätzen");
+      return actual.inspectLink(href, text);
+    },
+  };
+});
 
 const target = { before: "https://", host: "portal.example", after: "/", warning: null };
 
@@ -293,5 +307,303 @@ describe("watchMenu", () => {
 
     expect(key.defaultPrevented).toBe(true);
     expect(setMenu).toHaveBeenLastCalledWith(expect.objectContaining({ href: expect.any(String) }));
+  });
+});
+
+/** Die Seite einer Mail mit diesen Links. */
+const mailWith = (html: string) => {
+  const page = document.implementation.createHTMLDocument("Mail");
+  page.body.innerHTML = `<p>${html}</p>`;
+  return page;
+};
+
+/** Ein Link, dessen Text eine andere Domain zeigt als sein Ziel. */
+const suspicious = (id: string) =>
+  `<a id="${id}" href="https://b.example/login">https://a.example</a>`;
+/** Ein Link, an dem die Einschätzung scheitert (siehe `vi.mock` oben). */
+const UNREADABLE = `<a id="unlesbar" href="https://unlesbar.example/">Hier</a>`;
+
+const markedIds = (page: Document) =>
+  [...page.querySelectorAll(`[${LINK_WARNING}]`)].map((link) => link.id);
+
+const click = (link: Element | null) => {
+  const event = new MouseEvent("click", { bubbles: true, cancelable: true });
+  link?.dispatchEvent(event);
+  return event;
+};
+
+describe("markLinks", () => {
+  it("prüft jeden Link für sich: Einer, der sich nicht einschätzen lässt, gilt als auffällig", () => {
+    const page = mailWith(
+      `${suspicious("davor")}${UNREADABLE}${suspicious("danach")}<a id="gut" href="https://portal.example/">Portal</a>`,
+    );
+    markLinks(page, linkWarningStyle(false));
+
+    expect(markedIds(page)).toEqual(["davor", "unlesbar", "danach"]);
+    expect(page.getElementById("unlesbar")?.getAttribute("aria-description")).toBe(
+      "Der Link führt zu unlesbar.example",
+    );
+  });
+
+  it("markiert die übrigen Links, wenn sich einer nicht markieren lässt", () => {
+    const page = mailWith(`${suspicious("erster")}${suspicious("zweiter")}`);
+    const first = page.getElementById("erster") as HTMLElement;
+    vi.spyOn(first, "setAttribute").mockImplementation(() => {
+      throw new Error("nicht zu markieren");
+    });
+    markLinks(page, linkWarningStyle(false));
+
+    expect(markedIds(page)).toEqual(["zweiter"]);
+  });
+});
+
+describe("markLinks: der Text eines Links", () => {
+  /** Eine Mail im Dokument der Seite; anders als `mailWith` hat sie ein Fenster. */
+  const shownMail = (html: string) => {
+    document.body.innerHTML = `<p>${html}</p>`;
+    return document;
+  };
+  const HIDDEN = `<a id="teils" href="https://b.example/">https://a.example<span hidden> Hier</span></a>`;
+  const PLAIN = `<a id="gut" href="https://portal.example/">Portal</a>`;
+
+  afterEach(() => {
+    Reflect.deleteProperty(Element.prototype, "checkVisibility");
+  });
+
+  it("liest ohne checkVisibility den ganzen Text und fragt nur bei auffälligen Links", () => {
+    expect("checkVisibility" in Element.prototype).toBe(false);
+    markLinks(shownMail(`${PLAIN}${suspicious("anders")}`), linkWarningStyle(false));
+    expect(markedIds(document)).toEqual(["anders"]);
+  });
+
+  it("zählt mit checkVisibility nur den sichtbaren Text", () => {
+    Object.defineProperty(Element.prototype, "checkVisibility", {
+      configurable: true,
+      value(this: Element) {
+        return !this.closest("[hidden]");
+      },
+    });
+    document.body.style.fontSize = "16px";
+    markLinks(shownMail(`${PLAIN}${HIDDEN}`), linkWarningStyle(false));
+    expect(markedIds(document)).toEqual(["teils"]);
+  });
+});
+
+describe("watchLinks", () => {
+  it("fragt vor einem Link nach, der sich nicht einschätzen lässt, und zeigt sein Ziel", () => {
+    const page = mailWith(UNREADABLE);
+    const [show, ask] = [vi.fn(), vi.fn()];
+    watchLinks(page, show, ask);
+    const target = {
+      before: "https://",
+      host: "unlesbar.example",
+      after: "/",
+      warning: { kind: "unchecked" },
+    };
+
+    expect(click(page.getElementById("unlesbar")).defaultPrevented).toBe(true);
+    expect(ask).toHaveBeenCalledWith({ href: "https://unlesbar.example/", target });
+    page.getElementById("unlesbar")?.dispatchEvent(pointer("pointerover", "mouse"));
+    expect(show).toHaveBeenLastCalledWith(page.getElementById("unlesbar"), target);
+  });
+});
+
+describe("useLinkGuard", () => {
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  /** Das Dokument einer Mail, wie es im Frame steht. */
+  const framed = (html: string, url = "about:srcdoc") => {
+    const page = mailWith(html);
+    Object.defineProperty(page, "URL", { value: url });
+    return page;
+  };
+  const frameWith = (contentDocument: Document) => ({
+    current: Object.assign(new EventTarget(), {
+      contentDocument,
+      getBoundingClientRect: () => new DOMRect(),
+    }) as unknown as HTMLIFrameElement,
+  });
+
+  it("setzt die Listener eines Dokuments, bevor es dessen Links markiert", () => {
+    const page = framed(suspicious("auffaellig"));
+    const listened = vi.spyOn(page, "addEventListener");
+    const marked = vi.spyOn(page, "querySelectorAll");
+    const frame = frameWith(page);
+    const { result } = renderHook(() => useLinkGuard(frame, "<p>Mail</p>", false));
+
+    const listeners = listened.mock.calls.map(([type]) => type);
+    expect(listeners).toEqual(
+      expect.arrayContaining(["click", "auxclick", "dragstart", "contextmenu"]),
+    );
+    expect(Math.max(...listened.mock.invocationCallOrder)).toBeLessThan(
+      Math.min(...marked.mock.invocationCallOrder),
+    );
+    expect(markedIds(page)).toEqual(["auffaellig"]);
+    expect(result.current.pending).toBeNull();
+  });
+
+  it("beobachtet jedes Dokument des Frames genau einmal, auch das neue nach dem Laden", async () => {
+    const first = framed(suspicious("alt"));
+    const second = framed(suspicious("neu"));
+    const clicksOf = (page: Document) => {
+      const listened = vi.spyOn(page, "addEventListener");
+      return () => listened.mock.calls.filter(([type]) => type === "click").length;
+    };
+    const [firstClicks, secondClicks] = [clicksOf(first), clicksOf(second)];
+    const frame = frameWith(first);
+    const { rerender } = renderHook(({ source }) => useLinkGuard(frame, source, false), {
+      initialProps: { source: "<p>alt</p>" },
+    });
+    // Das neue `srcDoc` steht erst nach einigen Bildern im Frame; bis dahin zeigt er das alte.
+    rerender({ source: "<p>neu</p>" });
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    expect(firstClicks()).toBe(1);
+
+    Object.assign(frame.current, { contentDocument: second });
+    await vi.waitFor(() => expect(markedIds(second)).toEqual(["neu"]));
+    rerender({ source: "<p>neu, noch einmal</p>" });
+    expect([firstClicks(), secondClicks()]).toEqual([1, 1]);
+  });
+
+  it("beobachtet auch das Dokument, das der Frame ohne neues srcDoc noch einmal lädt", () => {
+    const [first, second] = [framed(suspicious("alt")), framed(suspicious("neu"))];
+    const frame = frameWith(first);
+    const listened = vi.spyOn(second, "addEventListener");
+    const { result, unmount } = renderHook(() => useLinkGuard(frame, "<p>Mail</p>", false));
+    Object.assign(frame.current, { contentDocument: second });
+    act(() => void frame.current.dispatchEvent(new Event("load")));
+
+    expect(markedIds(second)).toEqual(["neu"]);
+    act(() => void click(second.getElementById("neu")));
+    expect(result.current.pending?.href).toBe("https://b.example/login");
+    // Ein weiteres `load` am selben Dokument setzt keine zweiten Listener.
+    frame.current.dispatchEvent(new Event("load"));
+    expect(listened.mock.calls.filter(([type]) => type === "click")).toHaveLength(1);
+
+    const third = framed(suspicious("danach"));
+    unmount();
+    Object.assign(frame.current, { contentDocument: third });
+    frame.current.dispatchEvent(new Event("load"));
+    expect(markedIds(third)).toEqual([]);
+  });
+
+  it("wartet beim erneuten Laden nicht auf die Bilder", async () => {
+    const [first, second] = [framed(suspicious("alt")), framed(suspicious("neu"))];
+    const page = new EventTarget();
+    Object.defineProperty(first, "defaultView", { value: page });
+    const frame = frameWith(first);
+    renderHook(() => useLinkGuard(frame, "<p>Mail</p>", false));
+    page.dispatchEvent(new Event("pagehide"));
+    Object.assign(frame.current, { contentDocument: second });
+
+    // Ohne `load`: Das kommt erst nach dem letzten Bild.
+    await vi.waitFor(() => expect(markedIds(second)).toEqual(["neu"]));
+  });
+
+  it("beobachtet ein Dokument auch mit Anker in der Adresse", () => {
+    const page = framed(suspicious("auffaellig"), "about:srcdoc#abschnitt");
+    const { result } = renderHook(() => useLinkGuard(frameWith(page), "<p>Mail</p>", false));
+    expect(markedIds(page)).toEqual(["auffaellig"]);
+    act(() => void click(page.getElementById("auffaellig")));
+    expect(result.current.pending?.href).toBe("https://b.example/login");
+  });
+
+  it("sucht kein neues Dokument, wenn der Browser die Seite nur zurücklegt", () => {
+    // Vor- und Zurück-Cache: Die Seite kommt mit demselben Dokument im Frame wieder.
+    const page = framed(suspicious("auffaellig"));
+    const view = new EventTarget();
+    Object.defineProperty(page, "defaultView", { value: view });
+    renderHook(() => useLinkGuard(frameWith(page), "<p>Mail</p>", false));
+    const waited = vi.spyOn(window, "requestAnimationFrame");
+    view.dispatchEvent(Object.assign(new Event("pagehide"), { persisted: true }));
+    expect(waited).not.toHaveBeenCalled();
+  });
+
+  it("sucht nach dem Aufräumen kein neues Dokument des Frames mehr", async () => {
+    const [first, second] = [framed(suspicious("alt")), framed(suspicious("neu"))];
+    const frame = frameWith(first);
+    const { rerender, unmount } = renderHook(({ source }) => useLinkGuard(frame, source, false), {
+      initialProps: { source: "<p>alt</p>" },
+    });
+    rerender({ source: "<p>neu</p>" });
+    unmount();
+    Object.assign(frame.current, { contentDocument: second });
+    for (const _ of [1, 2, 3]) await new Promise((resolve) => requestAnimationFrame(resolve));
+    expect(markedIds(second)).toEqual([]);
+  });
+});
+
+describe("useLinkGuard: Links in der Seite", () => {
+  afterEach(() => {
+    cleanup();
+    document.body.innerHTML = "";
+  });
+
+  /** Notizen in der Seite ab x 100, y 200, mit einem Link darin; davor ein Link, der nicht dazugehört. */
+  const guarded = () => {
+    document.body.innerHTML = `<a id="davor" href="https://davor.example/">Davor</a><p>${suspicious("drin")}</p>`;
+    const notes = document.querySelector("p")!;
+    const link = document.getElementById("drin")!;
+    const measured = vi.fn(() => new DOMRect(100, 200, 400, 60));
+    notes.getBoundingClientRect = measured;
+    link.getClientRects = () => [new DOMRect(120, 210, 50, 20)] as unknown as DOMRectList;
+    const ref = { current: notes };
+    const hook = renderHook(({ dark }) => useLinkGuard(ref, "Notizen", dark), {
+      initialProps: { dark: false },
+    });
+    return { ...hook, notes, link, measured };
+  };
+  const over = (element: Element) =>
+    act(() => void element.dispatchEvent(pointer("pointerover", "mouse")));
+
+  it("meldet Link und Menü, wo sie im Fenster liegen", () => {
+    const { result, link } = guarded();
+    over(link);
+    expect(result.current.hovered).toMatchObject({
+      left: 100,
+      width: 400,
+      pieces: [{ left: 120, top: 210, right: 170, bottom: 230 }],
+    });
+    act(
+      () =>
+        void link.dispatchEvent(
+          new MouseEvent("contextmenu", {
+            bubbles: true,
+            cancelable: true,
+            button: 2,
+            clientX: 130,
+            clientY: 215,
+          }),
+        ),
+    );
+    expect(result.current.menu?.place).toEqual({ x: 130, y: 215, fromKeyboard: false });
+  });
+
+  it("zeigt nach dem Zeiger nur einen fokussierten Link der Notizen, keinen daneben", () => {
+    const { result, notes, link } = guarded();
+    act(() => link.focus());
+    over(notes);
+    expect(result.current.hovered?.target.host).toBe("b.example");
+    act(() => document.getElementById("davor")?.focus());
+    over(link);
+    over(notes);
+    expect(result.current.hovered).toBeNull();
+  });
+
+  it("beobachtet nach einem Wechsel des Themas einmal und nach dem Aufräumen nicht mehr", () => {
+    const { rerender, unmount, link, measured } = guarded();
+    rerender({ dark: true });
+    over(link);
+    expect(measured).toHaveBeenCalledTimes(1);
+    unmount();
+    window.dispatchEvent(new Event("scroll"));
+    over(link);
+    expect(measured).toHaveBeenCalledTimes(1);
+    const menu = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2 });
+    link.dispatchEvent(menu);
+    expect(menu.defaultPrevented).toBe(false);
   });
 });

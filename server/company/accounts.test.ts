@@ -120,6 +120,23 @@ describe("parseAddress and aliasesValue", () => {
   });
 });
 
+describe("aliasesValue for several addresses", () => {
+  it("numbers them in their order and names the first that does not fit", () => {
+    expect(aliasesValue(["b@firma.de", "a@firma.de"], domains)).toEqual({
+      ok: true,
+      value: {
+        "0": { name: "b", domainId: "b", enable: true },
+        "1": { name: "a", domainId: "b", enable: true },
+      },
+    });
+    expect(aliasesValue([], domains)).toEqual({ ok: true, value: {} });
+    expect(aliasesValue(["a@firma.de", "x@andere.de", "kein text"], domains)).toEqual({
+      ok: false,
+      error: "Die Domain andere.de gehört nicht zu diesem Server.",
+    });
+  });
+});
+
 describe("permissionsValue", () => {
   it("takes the right to sign in away and gives it back", () => {
     const off = permissionsValue(false, { "@type": "Inherit" });

@@ -18,6 +18,15 @@ describe("attachmentKind", () => {
   });
 });
 
+describe("attachmentKind bei einer Endung, die die Tabelle nicht kennt", () => {
+  it("ist „other“, bei Text „text“: Was jedes Objekt erbt, ist keine Endung", () => {
+    for (const extension of ["constructor", "__proto__", "tostring", "valueof", "xyz"]) {
+      expect(attachmentKind("application/octet-stream", `Rechnung.${extension}`)).toBe("other");
+      expect(attachmentKind("text/x-anything", `Rechnung.${extension}`)).toBe("text");
+    }
+  });
+});
+
 describe("extensionOf", () => {
   it("is the lower-case ending, or nothing", () => {
     expect(extensionOf("Rechnung.2026.PDF")).toBe("pdf");

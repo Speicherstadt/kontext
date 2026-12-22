@@ -14,7 +14,7 @@ import {
 import type { Rule } from "../rules/script";
 import type { Result } from "./accounts";
 import {
-  firstError,
+  resultOf,
   type SetResult,
   type StalwartDownload,
   type StalwartRequest,
@@ -46,11 +46,6 @@ export type Identity = {
   htmlSignature?: string;
 };
 
-const setOk = (result: SetResult): Result<null> => {
-  const error = firstError(result);
-  return error ? { ok: false, error } : { ok: true, value: null };
-};
-
 export const createMailstore = (
   request: StalwartRequest,
   upload: StalwartUpload,
@@ -80,7 +75,7 @@ export const createMailstore = (
     update: Record<string, Record<string, unknown>>,
   ): Promise<Result<null>> =>
     Object.keys(update).length
-      ? setOk(await call<SetResult>("Mailbox/set", { accountId, update }, MAIL))
+      ? resultOf(await call<SetResult>("Mailbox/set", { accountId, update }, MAIL))
       : { ok: true, value: null };
 
   /** The reply together with the person's mail rules, which it must not switch off. */
@@ -142,7 +137,7 @@ export const createMailstore = (
     update: Record<string, Partial<Identity>>,
   ): Promise<Result<null>> =>
     Object.keys(update).length
-      ? setOk(await call<SetResult>("Identity/set", { accountId, update }, SUBMISSION))
+      ? resultOf(await call<SetResult>("Identity/set", { accountId, update }, SUBMISSION))
       : { ok: true, value: null };
 
   /**
@@ -161,7 +156,7 @@ export const createMailstore = (
     );
     const existing = list.find((script) => script.name === name);
     const blobId = await upload(accountId, content, "application/sieve");
-    return setOk(
+    return resultOf(
       await call<SetResult>(
         "SieveScript/set",
         existing

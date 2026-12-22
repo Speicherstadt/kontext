@@ -51,6 +51,14 @@ describe("patchFor", () => {
     });
   });
 
+  it("flags, and takes no mail out of the inbox that is to go there", () => {
+    const toInbox = rule({ moveTo: { id: "inbox", path: "Posteingang" }, flag: true });
+    expect(patchFor([toInbox], mail, "inbox", folders)).toEqual({
+      "keywords/$seen": true,
+      "keywords/$flagged": true,
+    });
+  });
+
   it("sets categories as keywords", () => {
     expect(
       patchFor(

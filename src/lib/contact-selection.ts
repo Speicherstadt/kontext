@@ -3,6 +3,7 @@
  * itself (one by one, a range with Shift) is the mail list's (`selection.ts`); this is what is
  * done with them. A card is known by account and id, as the list mixes address books. Pure.
  */
+import { groupBy } from "./group-by";
 import { isGroup, memberUids } from "./groups";
 import { type ContactCard, indexLetter, sortKey } from "./jscontact";
 
@@ -11,21 +12,15 @@ type Card = ContactCard & { accountId: string };
 /** The people of the list by their first letter, as the list shows them. */
 export const byLetter = <T extends ContactCard>(cards: T[]): [string, T[]][] => {
   const sorted = [...cards].sort((a, b) => sortKey(a).localeCompare(sortKey(b), "de"));
-  const letters = new Map<string, T[]>();
-  for (const card of sorted) {
-    const letter = indexLetter(card);
-    letters.set(letter, [...(letters.get(letter) ?? []), card]);
-  }
-  return [...letters.entries()];
+  return [...groupBy(sorted, indexLetter)];
 };
 
 /** The cards' ids per account: one `ContactCard/set` each. */
-export const idsByAccount = (cards: Card[]): { accountId: string; ids: string[] }[] => {
-  const accounts = new Map<string, string[]>();
-  for (const card of cards)
-    accounts.set(card.accountId, [...(accounts.get(card.accountId) ?? []), card.id]);
-  return [...accounts].map(([accountId, ids]) => ({ accountId, ids }));
-};
+export const idsByAccount = (cards: Card[]): { accountId: string; ids: string[] }[] =>
+  [...groupBy(cards, (card) => card.accountId)].map(([accountId, own]) => ({
+    accountId,
+    ids: own.map((card) => card.id),
+  }));
 
 /**
  * The groups the picked contacts can join: members are named by `uid`, which only holds within

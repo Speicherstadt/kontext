@@ -5,6 +5,8 @@
  * is turned around and hue and saturation kept: white paper turns dark, dark text light. Pure.
  */
 
+import { lookup } from "./lookup";
+
 type Rgb = { r: number; g: number; b: number };
 
 /** The named colours mails use (Outlook's `windowtext` among them); others stay as they are. */
@@ -77,7 +79,7 @@ export const parseColor = (value: string): Rgb | null => {
     .trim()
     .toLowerCase()
     .replace(/\s*!important$/, "");
-  const named = NAMED[color];
+  const named = lookup(NAMED, color);
   if (named) return fromHex(named.slice(1));
   if (color.startsWith("#")) return fromHex(color.slice(1));
   // `bgcolor="FFFFFF"`: browsers read the attribute without the #.

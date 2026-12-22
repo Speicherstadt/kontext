@@ -3,26 +3,35 @@
  * instead of attachments: [MS-OXTNEF] 2.1.3. A TNEF stream is a signature and a run of
  * attributes; an attachment begins with attAttachRendData and has its bytes in attAttachData (or
  * in PidTagAttachDataBinary), its short name in attAttachTitle and its long name and type among
- * its MAPI properties (attAttachment). Embedded Outlook items are left out. Pure; a broken stream gives null.
+ * its MAPI properties (attAttachment). Embedded Outlook items are left out of the files, not of the
+ * names (tnef-names.ts). Pure; a broken stream gives null.
  */
+import { savedNames } from "./saved-name";
 
 export type TnefFile = { name: string; type: string; data: Uint8Array };
 
-const SIGNATURE = 0x223e9f78;
-const LEVEL_ATTACHMENT = 0x02;
-const ATT_ATTACH_REND_DATA = 0x00069002;
-const ATT_ATTACH_TITLE = 0x00018010;
-const ATT_ATTACH_DATA = 0x0006800f;
-const ATT_ATTACHMENT = 0x00069005;
-const ATT_OEM_CODEPAGE = 0x00069007;
+/**
+ * So viele Dateien zeigt die Leseansicht aus einer winmail.dat; mit mehr bleibt sie selbst als
+ * Anhang stehen (eigene Grenze, [MS-OXTNEF] nennt keine).
+ */
+export const MAX_TNEF_FILES = 200;
+
+export const SIGNATURE = 0x223e9f78;
+export const LEVEL_ATTACHMENT = 0x02;
+export const ATT_ATTACH_REND_DATA = 0x00069002;
+export const ATT_ATTACH_TITLE = 0x00018010;
+export const ATT_ATTACH_DATA = 0x0006800f;
+export const ATT_ATTACHMENT = 0x00069005;
+export const ATT_OEM_CODEPAGE = 0x00069007;
 
 /** MAPI property ids ([MS-OXPROPS]) and types ([MS-OXCDATA] 2.11.1). */
-const PR_ATTACH_LONG_FILENAME = 0x3707;
+export const PR_ATTACH_LONG_FILENAME = 0x3707;
 const PR_ATTACH_MIME_TAG = 0x370e;
 const PR_ATTACH_METHOD = 0x3705;
 /** PidTagAttachDataBinary: some writers put the bytes here rather than in attAttachData. */
-const PR_ATTACH_DATA_BIN = 0x3701;
+export const PR_ATTACH_DATA_BIN = 0x3701;
 const PT_BINARY = 0x0102;
+export const PT_OBJECT = 0x000d;
 const ATTACH_EMBEDDED_MSG = 5;
 const MULTI = 0x1000;
 const FIXED_SIZE: Record<number, number> = {
@@ -38,15 +47,18 @@ const FIXED_SIZE: Record<number, number> = {
   64: 8, // PT_SYSTIME
   72: 16, // PT_CLSID
 };
-const PT_STRING8 = 0x001e;
-const PT_UNICODE = 0x001f;
-const VARIABLE = new Set([PT_STRING8, PT_UNICODE, 0x0102, 0x000d]);
+export const PT_STRING8 = 0x001e;
+export const PT_UNICODE = 0x001f;
+const VARIABLE = new Set([PT_STRING8, PT_UNICODE, PT_BINARY, PT_OBJECT]);
 
 const padded = (size: number) => size + ((4 - (size % 4)) % 4);
+/** Der Wert einer Eigenschaft mit den Bytes dahinter, die ihn auf vier auffüllen. */
+export const withPadding = (value: Uint8Array) =>
+  new Uint8Array(value.buffer, value.byteOffset, padded(value.length));
 
 /** Die Bytes und ihre Sicht; wo gelesen wird, trägt der Aufrufer von Schritt zu Schritt. */
 type Source = { bytes: Uint8Array; view: DataView };
-const sourceOf = (bytes: Uint8Array): Source => ({
+export const sourceOf = (bytes: Uint8Array): Source => ({
   bytes,
   view: new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength),
 });
@@ -58,11 +70,12 @@ const endOf = ({ bytes }: Source, at: number, size: number) => {
 };
 const u8 = (source: Source, at: number) => source.view.getUint8(endOf(source, at, 1) - 1);
 const u16 = (source: Source, at: number) => source.view.getUint16(endOf(source, at, 2) - 2, true);
-const u32 = (source: Source, at: number) => source.view.getUint32(endOf(source, at, 4) - 4, true);
+export const u32 = (source: Source, at: number) =>
+  source.view.getUint32(endOf(source, at, 4) - 4, true);
 const slice = (source: Source, at: number, size: number) =>
   source.bytes.subarray(at, endOf(source, at, size));
 
-const WINDOWS_1252 = 1252;
+export const WINDOWS_1252 = 1252;
 /** Code pages the Encoding Standard knows under another name than windows-<number>. */
 const ENCODINGS: Record<number, string> = {
   866: "ibm866",
@@ -76,7 +89,7 @@ const ENCODINGS: Record<number, string> = {
 };
 
 /** The decoder for the code page of attOemCodepage; windows-1252 for one a browser lacks. */
-const decoderFor = (codepage: number): TextDecoder => {
+export const decoderFor = (codepage: number): TextDecoder => {
   try {
     return new TextDecoder(ENCODINGS[codepage] ?? `windows-${codepage}`);
   } catch {
@@ -86,12 +99,34 @@ const decoderFor = (codepage: number): TextDecoder => {
 
 const utf16 = new TextDecoder("utf-16le");
 
-/** A string without the zero bytes it ends with; 8-bit strings in the stream's code page. */
-const text = (data: Uint8Array, type: number, ansi: TextDecoder) =>
-  (type === PT_UNICODE ? utf16 : ansi).decode(data).replace(/\0+$/, "");
+/** Bis zum letzten Zeichen, das kein Nullbyte ist: ein Durchgang vom Ende her. */
+const BEFORE_ZEROS = /^.*[^\0]/s;
 
-type Property = { id: number; type: number; values: (Uint8Array | number)[] };
-type Values = { values: (Uint8Array | number)[]; next: number };
+/** A string without the zero bytes it ends with; 8-bit strings in the stream's code page. */
+export const text = (data: Uint8Array, type: number, ansi: TextDecoder) =>
+  BEFORE_ZEROS.exec((type === PT_UNICODE ? utf16 : ansi).decode(data))?.[0] ?? "";
+
+/**
+ * Eine Eigenschaft mit ihrem ersten Wert (ohne einen: undefined). Kein Anhang liest mehr als den
+ * ersten; die übrigen werden nur überschlagen, damit feststeht, wo die nächste Eigenschaft beginnt.
+ */
+export type Property = {
+  id: number;
+  type: number;
+  value: Uint8Array | number | undefined;
+  /** Wie viele Werte da stehen. */
+  times: number;
+  /**
+   * Bei einer benannten Eigenschaft (Kennung ab 0x8000), womit sie benannt ist: 0 für die Nummer in
+   * `number`, 1 für einen Text ([MS-OXTNEF] 2.1.3.4). Ohne Namen beide 0.
+   */
+  kind: number;
+  number: number;
+  /** Wo die nächste Eigenschaft beginnt. */
+  next: number;
+};
+/** Der erste Wert einer Eigenschaft und wo ihre Werte enden. */
+type FirstValue = { value: Uint8Array | number | undefined; next: number };
 
 /** Wirft, wenn `count` Stücke von mindestens `size` Bytes ab `at` nicht mehr hineinpassen. */
 const fits = (source: Source, at: number, count: number, size: number) =>
@@ -101,63 +136,41 @@ const fits = (source: Source, at: number, count: number, size: number) =>
  * Wo der Name einer benannten Eigenschaft endet: ihre GUID, dann eine Zahl oder ein Name, dessen
  * Länge auf vier Bytes aufgefüllt ist.
  */
-const afterName = (source: Source, at: number) =>
-  u32(source, at + 16) === 0
-    ? endOf(source, at + 20, 4)
-    : endOf(source, at + 24, padded(u32(source, at + 20)));
+const afterName = (source: Source, at: number, kind: number) =>
+  kind === 0 ? endOf(source, at + 20, 4) : endOf(source, at + 24, padded(u32(source, at + 20)));
 
-const fixedValues = (source: Source, at: number, times: number, type: number): Values => {
-  if (times === 0) return { values: [], next: at };
+const fixedValues = (source: Source, at: number, times: number, type: number): FirstValue => {
+  if (times === 0) return { value: undefined, next: at };
   const size = FIXED_SIZE[type];
   if (size === undefined) throw new RangeError(`unknown MAPI type ${type}`);
   const next = fits(source, at, times, padded(size));
-  const values = Array.from({ length: times }, (_, n) => {
-    const from = at + n * padded(size);
-    return size === 4 ? u32(source, from) : slice(source, from, size);
-  });
-  return { values, next };
+  return { value: size === 4 ? u32(source, at) : slice(source, at, size), next };
 };
 
 /** Jeder Wert mit seiner Größe davor, auf vier Bytes aufgefüllt. */
-const variableValues = (source: Source, at: number, times: number): Values => {
-  const values: Uint8Array[] = [];
+const variableValues = (source: Source, at: number, times: number): FirstValue => {
   // let: wo der nächste Wert beginnt, sagt erst die Größe des vorigen.
   let next = at;
-  while (values.length < times) {
-    const size = u32(source, next);
-    values.push(slice(source, next + 4, size));
-    next = endOf(source, next + 4, padded(size));
-  }
-  return { values, next };
+  // let: zählt die Werte; wirft, sobald einer hinter dem Ende der Bytes läge.
+  for (let n = 0; n < times; n++) next = endOf(source, next + 4, padded(u32(source, next)));
+  return { value: times === 0 ? undefined : slice(source, at + 4, u32(source, at)), next };
 };
 
-const propertyAt = (source: Source, at: number): { property: Property; next: number } => {
+const propertyAt = (source: Source, at: number): Property => {
   const fullType = u16(source, at);
   const id = u16(source, at + 2);
-  const start = id >= 0x8000 ? afterName(source, at + 4) : at + 4;
+  const named = id >= 0x8000;
+  const kind = named ? u32(source, at + 20) : 0;
+  const number = named && kind === 0 ? u32(source, at + 24) : 0;
+  const start = named ? afterName(source, at + 4, kind) : at + 4;
   const type = fullType & ~MULTI;
   const multi = (fullType & MULTI) !== 0 || VARIABLE.has(type);
   const times = multi ? u32(source, start) : 1;
   const first = multi ? start + 4 : start;
-  const { values, next } = VARIABLE.has(type)
+  const { value, next } = VARIABLE.has(type)
     ? variableValues(source, first, times)
     : fixedValues(source, first, times, type);
-  return { property: { id, type, values }, next };
-};
-
-/** The MAPI properties of an attribute ([MS-OXTNEF] 2.1.3.4). */
-const mapiProperties = (data: Uint8Array): Property[] => {
-  const source = sourceOf(data);
-  const count = u32(source, 0);
-  const properties: Property[] = [];
-  // let: wo die nächste Eigenschaft beginnt, steht erst fest, wenn die vorige gelesen ist.
-  let at = 4;
-  while (properties.length < count) {
-    const { property, next } = propertyAt(source, at);
-    properties.push(property);
-    at = next;
-  }
-  return properties;
+  return { id, type, value, times, kind, number, next };
 };
 
 type Found = {
@@ -178,10 +191,10 @@ const fileOf = (attachment: Found): TnefFile | null =>
     : null;
 
 export const isTnef = (type: string, name: string | null): boolean =>
-  /^application\/(vnd\.)?ms-tnef$/i.test(type) || /^winmail\.dat$/i.test(name ?? "");
+  /^application\/(vnd\.)?ms-tnef$/i.test(type) ||
+  savedNames(name ?? "").some((saved) => /^winmail\.dat$/i.test(saved));
 
-const withProperty = (found: Found, { id, type, values }: Property, ansi: TextDecoder): Found => {
-  const [value] = values;
+const withProperty = (found: Found, { id, type, value }: Property, ansi: TextDecoder): Found => {
   if (id === PR_ATTACH_LONG_FILENAME && value instanceof Uint8Array) {
     return { ...found, longName: text(value, type, ansi) };
   }
@@ -195,6 +208,31 @@ const withProperty = (found: Found, { id, type, values }: Property, ansi: TextDe
   return found;
 };
 
+/**
+ * Die MAPI-Eigenschaften eines Attributs ([MS-OXTNEF] 2.1.3.4), eine nach der anderen; gesammelt
+ * wird keine.
+ */
+export function* propertiesOf(data: Uint8Array): Generator<Property> {
+  const source = sourceOf(data);
+  const count = u32(source, 0);
+  // let: wo die nächste Eigenschaft beginnt; das steht erst fest, wenn die vorige gelesen ist.
+  let at = 4;
+  // let: zählt die Eigenschaften; propertyAt wirft, sobald eine hinter dem Ende der Bytes läge.
+  for (let n = 0; n < count; n++) {
+    const property = propertyAt(source, at);
+    yield property;
+    at = property.next;
+  }
+}
+
+/** Der Anhang nach den MAPI-Eigenschaften eines Attributs. */
+const withProperties = (found: Found, data: Uint8Array, ansi: TextDecoder): Found => {
+  // let: der Anhang nach den Eigenschaften bis hier.
+  let state = found;
+  for (const property of propertiesOf(data)) state = withProperty(state, property, ansi);
+  return state;
+};
+
 /** Der Anhang nach einem weiteren seiner Attribute. */
 const withAttribute = (
   found: Found,
@@ -204,29 +242,39 @@ const withAttribute = (
 ): Found => {
   if (attribute === ATT_ATTACH_TITLE) return { ...found, title: text(data, PT_STRING8, ansi) };
   if (attribute === ATT_ATTACH_DATA) return { ...found, data };
-  if (attribute !== ATT_ATTACHMENT) return found;
-  return mapiProperties(data).reduce((next, property) => withProperty(next, property, ansi), found);
+  return attribute === ATT_ATTACHMENT ? withProperties(found, data, ansi) : found;
 };
 
 /** Die Signatur und der Legacy-Schlüssel vor dem ersten Attribut. */
-const HEADER = 6;
+export const HEADER = 6;
 
-/**
- * Wo das nächste Attribut beginnt und was bisher gefunden ist: `finished` wächst nur, `current`
- * ist der Anhang, zu dem die folgenden Attribute gehören.
- */
-type Scan = { at: number; ansi: TextDecoder; finished: Found[]; current: Found | undefined };
-
-const scanned = (source: Source, scan: Scan): Scan => {
-  const { at, finished, current } = scan;
+/** Das Attribut ab `at` und wo das nächste beginnt. */
+export const attributeAt = (source: Source, at: number) => {
   const level = u8(source, at);
   const attribute = u32(source, at + 1);
   const data = slice(source, at + 9, u32(source, at + 5));
   const next = endOf(source, at + 9 + data.length, 2); // die Prüfsumme
-  const ansi = attribute === ATT_OEM_CODEPAGE ? decoderFor(u32(sourceOf(data), 0)) : scan.ansi;
+  return { level, attribute, data, next };
+};
+
+/** Der Decoder ab diesem Attribut: attOemCodepage wechselt ihn. */
+export const ansiAfter = (attribute: number, data: Uint8Array, ansi: TextDecoder) =>
+  attribute === ATT_OEM_CODEPAGE ? decoderFor(u32(sourceOf(data), 0)) : ansi;
+
+/**
+ * Wo das nächste Attribut beginnt und was bisher gefunden ist: `finished` wächst nur, um die Datei
+ * jedes Anhangs, der eine ist; `current` ist der Anhang, zu dem die folgenden Attribute gehören.
+ */
+type Scan = { at: number; ansi: TextDecoder; finished: TnefFile[]; current: Found | undefined };
+
+const scanned = (source: Source, scan: Scan): Scan => {
+  const { finished, current } = scan;
+  const { level, attribute, data, next } = attributeAt(source, scan.at);
+  const ansi = ansiAfter(attribute, data, scan.ansi);
   if (level !== LEVEL_ATTACHMENT) return { ...scan, at: next, ansi };
   if (attribute === ATT_ATTACH_REND_DATA) {
-    if (current) finished.push(current);
+    const file = current && fileOf(current);
+    if (file) finished.push(file);
     return { at: next, ansi, finished, current: {} };
   }
   return {
@@ -237,11 +285,18 @@ const scanned = (source: Source, scan: Scan): Scan => {
   };
 };
 
+/** Der Anfang eines Stroms; wirft, wenn die Bytes keiner sind. */
+export const openStream = (bytes: Uint8Array): Source => {
+  const source = sourceOf(bytes);
+  if (u32(source, 0) !== SIGNATURE) throw new RangeError("no TNEF");
+  u16(source, 4); // der Legacy-Schlüssel
+  return source;
+};
+
+/** Die Dateien; gelesen wird höchstens bis zur ersten über MAX_TNEF_FILES. */
 export const tnefFiles = (bytes: Uint8Array): TnefFile[] | null => {
   try {
-    const source = sourceOf(bytes);
-    if (u32(source, 0) !== SIGNATURE) return null;
-    u16(source, 4); // der Legacy-Schlüssel
+    const source = openStream(bytes);
     // let: Stand des Durchlaufs; wo das nächste Attribut beginnt, sagt erst die Länge des vorigen.
     let scan: Scan = {
       at: HEADER,
@@ -249,12 +304,11 @@ export const tnefFiles = (bytes: Uint8Array): TnefFile[] | null => {
       finished: [],
       current: undefined,
     };
-    while (scan.at < bytes.length) scan = scanned(source, scan);
+    while (scan.at < bytes.length && scan.finished.length <= MAX_TNEF_FILES) {
+      scan = scanned(source, scan);
+    }
     const { finished, current } = scan;
-    return finished
-      .concat(current ?? [])
-      .map(fileOf)
-      .filter((file): file is TnefFile => file !== null);
+    return finished.concat((current && fileOf(current)) ?? []);
   } catch {
     return null;
   }

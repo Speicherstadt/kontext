@@ -14,11 +14,30 @@ const headerOf = (raw: string): string => {
 const field = (header: string, name: string): string | null =>
   header.match(new RegExp(`^${name}:[ \\t]*(.*)$`, "im"))?.[1]?.trim() ?? null;
 
+/** Die Zone in Klammern vor dem Komma, nach dem readpst das Datum ein zweites Mal schreibt. */
+const ZONE_BEFORE_COMMA = /\([A-Z]+\)\s*,/;
+
+/** Das erste Datum: bis vor die Zone in Klammern, auf die ein Komma folgt. */
+const firstDate = (value: string): string => {
+  const zone = value.search(ZONE_BEFORE_COMMA);
+  return zone < 0 ? value : value.slice(0, zone).trimEnd();
+};
+
+/**
+ * Ohne den Kommentar in Klammern am Ende (RFC 5322 §3.2.2), etwa "(PST)": Er beginnt mit der
+ * ersten öffnenden Klammer nach der vorletzten schließenden.
+ */
+const withoutComment = (value: string): string => {
+  const text = value.trimEnd();
+  if (!text.endsWith(")")) return value;
+  const open = text.indexOf("(", text.slice(0, -1).lastIndexOf(")") + 1);
+  return open < 0 ? value : text.slice(0, open).trimEnd();
+};
+
 /** RFC 5322 dates; readpst sometimes writes the date twice, separated by a comma. */
 const parseDate = (value: string | null): string | null => {
   if (!value) return null;
-  const first = value.replace(/\s*\([A-Z]+\)\s*,.*$/, "").replace(/\s*\([^)]*\)\s*$/, "");
-  const time = Date.parse(first);
+  const time = Date.parse(withoutComment(firstDate(value)));
   return Number.isNaN(time) ? null : new Date(time).toISOString().replace(/\.\d{3}Z$/, "Z");
 };
 

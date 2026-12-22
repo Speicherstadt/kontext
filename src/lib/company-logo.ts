@@ -10,6 +10,8 @@
  * Stalwart's reason.
  */
 
+import { base64ToBytes } from "./bytes";
+
 /** MAX_LOGO_BYTES in brand/image.rs. */
 export const LOGO_MAX_BYTES = 256 * 1024;
 
@@ -49,7 +51,7 @@ const decodeBase64 = (text: string): Uint8Array | null => {
   const clean = text.replace(/\s+/g, "");
   if (!/^[A-Za-z0-9+/]*={0,2}$/.test(clean)) return null;
   try {
-    return Uint8Array.from(atob(clean), (c) => c.charCodeAt(0));
+    return base64ToBytes(clean);
   } catch {
     return null;
   }

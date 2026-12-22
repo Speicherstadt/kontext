@@ -19,6 +19,10 @@ describe("sharing", () => {
     });
   });
 
+  it("names no folder that stays as it is", () => {
+    expect(sharePatches(folders, ["anna"], READ_ONLY, [])).toEqual({});
+  });
+
   it("changes nothing when the readers stay", () => {
     expect(sharePatches(folders, ["anna", "old"], READ_ONLY)).toEqual({
       sent: { "shareWith/old": READ_ONLY },

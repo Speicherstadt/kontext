@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { createHash } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   codeFromRedirect,
@@ -59,6 +60,38 @@ describe("revoking at Stalwart", () => {
     );
     expect(await revokeAtStalwart("http://stalwart", "r1")).toBe(false);
   });
+
+  it("ends the request after ten seconds without an answer", async () => {
+    vi.useFakeTimers();
+    // Node führt AbortSignal.timeout an den gestellten Timern vorbei: hier an setTimeout gehängt.
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+      const controller = new AbortController();
+      setTimeout(() => controller.abort(new DOMException("timeout", "TimeoutError")), ms);
+      return controller.signal;
+    });
+    try {
+      const ended = vi.fn();
+      vi.stubGlobal(
+        "fetch",
+        (_url: string, init: RequestInit) =>
+          new Promise((_, reject) => {
+            init.signal?.addEventListener("abort", () => {
+              ended();
+              reject(init.signal?.reason);
+            });
+          }),
+      );
+      const revoked = revokeAtStalwart("http://stalwart", "r1");
+      await vi.advanceTimersByTimeAsync(9_999);
+      expect(ended).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(ended).toHaveBeenCalledOnce();
+      expect(await revoked).toBe(false);
+    } finally {
+      timeout.mockRestore();
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe("signing in at Stalwart", () => {
@@ -101,6 +134,28 @@ describe("signing in at Stalwart", () => {
     const token = new URLSearchParams(String(fetch.mock.calls[1]![1].body));
     expect(token.get("code")).toBe("c1");
     expect(token.get("code_verifier")).toBeTruthy();
+  });
+
+  it("proves the code is its own, with a new verifier and state each time", async () => {
+    const signIn = async () => {
+      const fetch = stalwart((state) => `${REDIRECT_URI}?code=c1&state=${state}`);
+      vi.stubGlobal("fetch", fetch);
+      await loginAtStalwart("http://stalwart", credentials);
+      const { query } = JSON.parse(String(fetch.mock.calls[0]![1].body));
+      const asked = new URLSearchParams(query);
+      const token = new URLSearchParams(String(fetch.mock.calls[1]![1].body));
+      return {
+        state: asked.get("state")!,
+        challenge: asked.get("code_challenge"),
+        verifier: token.get("code_verifier")!,
+      };
+    };
+    const [first, second] = [await signIn(), await signIn()];
+    // RFC 7636 §4.1, §4.2: 43 bis 128 Zeichen, die Prüfsumme davon als base64url ohne Auffüllen.
+    expect(first.verifier).toMatch(/^[\w.~-]{43,128}$/);
+    expect(first.challenge).toBe(createHash("sha256").update(first.verifier).digest("base64url"));
+    expect(second.verifier).not.toBe(first.verifier);
+    expect(second.state).not.toBe(first.state);
   });
 
   it("takes no code from a redirect for another request", async () => {

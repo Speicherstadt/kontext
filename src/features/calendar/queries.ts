@@ -35,6 +35,7 @@ import {
   isPrivate,
   myParticipation,
 } from "@/lib/jscalendar";
+import { participationStatus } from "@/lib/participation";
 import { m } from "@/paraglide/messages";
 import { CALENDAR_COLORS } from "./calendar-colors";
 import { forgetHiddenCalendar, useHiddenCalendars } from "./hidden-calendars";
@@ -232,8 +233,10 @@ export const calendarOf = (
   );
 
 /**
- * An invitation still waiting for the user's answer. Only the user's own calendar holds
- * invitations to answer; a colleague's shared calendar holds theirs.
+ * Eine Einladung, die noch auf die Antwort des Nutzers wartet. Zu beantworten sind nur die im
+ * eigenen Kalender; im geteilten einer Kollegin stehen deren. Auf eine abgesagte wartet niemand
+ * mehr: Stalwart behält sie als „cancelled“, mit den Teilnehmern aus der Mail der Absage, die ohne
+ * Status sein dürfen (crates/groupware/src/scheduling/inbound.rs).
  */
 export const isInvitation = (
   calendars: CalendarRef[],
@@ -242,7 +245,12 @@ export const isInvitation = (
 ): boolean => {
   if (!calendarOf(calendars, event)?.isPersonal) return false;
   const me = myParticipation(event, mine);
-  return Boolean(me && !isOrganizer(event, mine) && me[1].participationStatus === "needs-action");
+  return Boolean(
+    me &&
+      event.status !== "cancelled" &&
+      !isOrganizer(event, mine) &&
+      participationStatus(me[1].participationStatus) === "needs-action",
+  );
 };
 
 /**

@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useToast } from "@/components/ui/toast";
 import { correspondent } from "@/lib/correspondent";
+import { groupBy } from "@/lib/group-by";
 import { moveTargets } from "@/lib/move-targets";
 import {
   groupsOf,
@@ -87,9 +88,9 @@ export const useSelectionActions = ({ picked, folderId, inJunk, onClear }: Input
   const accountId = singleAccount(picked);
   const read = marksRead(picked);
   const flag = marksFlagged(picked);
-  const byAccount = [...new Set(picked.map((entry) => entry.accountId))].map((id) => ({
+  const byAccount = [...groupBy(picked, (entry) => entry.accountId)].map(([id, own]) => ({
     id,
-    ids: picked.filter((entry) => entry.accountId === id).map((entry) => entry.email.id),
+    ids: own.map((entry) => entry.email.id),
   }));
   const ofGroups =
     <T>(each: (accountId: string, ids: string[], from: string) => Promise<T>) =>

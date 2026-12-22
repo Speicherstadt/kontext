@@ -429,6 +429,66 @@ describe("Firmenverwaltung", () => {
     expect(rules).toEqual([]);
   });
 
+  it("writes only what a person's change names", async () => {
+    const { send, updates } = setup("chef@firma.de", { annaInInfo: true });
+    const change = { fullName: "Anna Weber", admin: true, aliases: ["a.weber@firma.de"] };
+    expect((await send("PATCH", "/employees/2", { ...change, mailboxIds: [] })).status).toBe(200);
+    expect(updates).toEqual([
+      {
+        "2": {
+          description: "Anna Weber",
+          roles: { "@type": "Custom", roleIds: { b: true, f: true } },
+          aliases: { "0": { name: "a.weber", domainId: "d", enable: true } },
+          "memberGroupIds/g": null,
+        },
+      },
+    ]);
+    // Bleibt alles, wie es ist, nennt die Änderung nichts.
+    await send("PATCH", "/employees/2", { mailboxIds: ["g"] });
+    expect(updates.at(-1)).toStrictEqual({ "2": {} });
+  });
+
+  it("takes the Firmenverwaltung away from a person", async () => {
+    const { send, updates } = setup("chef@firma.de");
+    expect((await send("PATCH", "/employees/2", { admin: false })).status).toBe(200);
+    expect(updates).toStrictEqual([{ "2": { roles: { "@type": "User" } } }]);
+  });
+
+  it("refuses a person's change as a whole, the address before the mailbox", async () => {
+    const { send, updates } = setup("chef@firma.de");
+    const wrong = { fullName: "Anna", aliases: ["a@andere.de"], mailboxIds: ["fremd"] };
+    const address = await send("PATCH", "/employees/2", wrong);
+    expect(address.status).toBe(400);
+    expect(await address.json()).toEqual({
+      error: "Die Domain andere.de gehört nicht zu diesem Server.",
+    });
+    const mailbox = await send("PATCH", "/employees/2", { ...wrong, aliases: [] });
+    expect(await mailbox.json()).toEqual({ error: "Unbekanntes Postfach." });
+    expect(updates).toEqual([]);
+  });
+
+  it("writes a mailbox's description and addresses, an empty description as none", async () => {
+    const { send, updates } = setup("chef@firma.de");
+    await send("PATCH", "/mailboxes/g", { description: "", aliases: ["post@firma.de"] });
+    await send("PATCH", "/mailboxes/g", { aliases: [] });
+    await send("PATCH", "/mailboxes/g", { sentCopy: "both" });
+    expect(updates).toStrictEqual([
+      {
+        g: {
+          description: null,
+          aliases: { "0": { name: "post", domainId: "d", enable: true } },
+        },
+      },
+      { g: { aliases: {} } },
+    ]);
+    const refused = await send("PATCH", "/mailboxes/g", {
+      description: "Neu",
+      aliases: ["a@andere.de"],
+    });
+    expect(refused.status).toBe(400);
+    expect(updates).toHaveLength(2);
+  });
+
   it("does not let the admin lock themselves out", async () => {
     const { send, updates } = setup("chef@firma.de");
     expect((await send("PATCH", "/employees/1", { admin: false })).status).toBe(400);

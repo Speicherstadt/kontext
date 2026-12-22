@@ -5,6 +5,7 @@
  * The flags the exporters leave in the header (Gmail, Thunderbird, mutt and Apple's mail) become
  * JMAP keywords (RFC 8621 §4.1.1). `mboxEntry` writes a mail the same way, for the export.
  */
+import { concatBytes } from "./bytes";
 import { headerValue } from "./eml-import";
 
 /** How much of a file is read at once. */
@@ -35,19 +36,9 @@ const isEscapedFrom = (line: Uint8Array) => {
 const isBlank = (line: Uint8Array) =>
   (line.length === 1 && line[0] === LF) || (line.length === 2 && line[0] === 13 && line[1] === LF);
 
-const concat = (parts: Uint8Array[]): Uint8Array<ArrayBuffer> => {
-  const all = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
-  // Der Fold trägt, wo der nächste Teil beginnt; geschrieben wird nur in den neuen Puffer.
-  parts.reduce((offset, part) => {
-    all.set(part, offset);
-    return offset + part.length;
-  }, 0);
-  return all;
-};
-
 /** One mail from its lines; the blank line before the next "From " belongs to the mbox. */
 const joined = (lines: Uint8Array[]) =>
-  concat(lines.length && isBlank(lines[lines.length - 1]!) ? lines.slice(0, -1) : lines);
+  concatBytes(lines.length && isBlank(lines[lines.length - 1]!) ? lines.slice(0, -1) : lines);
 
 /**
  * Jedes Byte als ein Zeichen (windows-1252, Encoding Standard: keine Lücke, nichts wird
@@ -69,7 +60,7 @@ async function* linesOf(pieces: AsyncIterable<Uint8Array>): AsyncGenerator<Uint8
   // von `for await` hinweg, und über einen asynchronen Strom gibt es keinen Fold.
   let rest = new Uint8Array(0);
   for await (const piece of pieces) {
-    const data = rest.length ? concat([rest, piece]) : piece;
+    const data = rest.length ? concatBytes([rest, piece]) : piece;
     const complete = data.lastIndexOf(LF) + 1;
     yield* completeLines(data.subarray(0, complete));
     rest = data.slice(complete);

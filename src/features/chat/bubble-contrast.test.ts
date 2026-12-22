@@ -5,7 +5,7 @@ import { contrast, over, rgb, themeTokens } from "@/lib/contrast";
 /**
  * The ink in a chat bubble (message-text.tsx) must keep WCAG AA (4.5:1) on both bubbles in both
  * themes: links in `accent-ink`, mentions of others in `accent-ink` on `bg-accent/10`, the
- * "edited" note in `muted`.
+ * "edited" note in `muted`, the line under a suspicious link in `danger`.
  */
 const themes = themeTokens(readFileSync("src/styles.css", "utf8"));
 
@@ -19,6 +19,7 @@ describe("chat bubble contrast", () => {
           contrast(rgb(t["accent-ink"]!), over(rgb(t.accent!), behind, 0.1)),
         ).toBeGreaterThanOrEqual(4.5);
         expect(contrast(rgb(t.muted!), behind)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(rgb(t.danger!), behind)).toBeGreaterThanOrEqual(4.5);
       });
     }
   }

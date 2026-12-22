@@ -9,6 +9,12 @@ const folder = (path: string, specialUse?: string, flags: string[] = []) => ({
 });
 
 describe("imapTarget", () => {
+  it("gibt einem Ordner nur eine Rolle aus der Tabelle der besonderen Ordner", () => {
+    for (const use of ["\\Wichtig", "constructor", "__proto__", "toString"]) {
+      expect(imapTarget(folder("Kunden", use))).toEqual({ role: null, path: ["Kunden"] });
+    }
+  });
+
   it("maps Gmail's folders by their special use, in any language", () => {
     expect(imapTarget(folder("INBOX", "\\Inbox"))).toEqual({ role: "inbox", path: [] });
     expect(imapTarget(folder("[Google Mail]/Gesendet", "\\Sent"))).toEqual({
@@ -47,6 +53,13 @@ describe("keywordsOf", () => {
       $seen: true,
       $flagged: true,
       $forwarded: true,
+    });
+  });
+
+  it("lässt weg, was nicht in der Tabelle der Flags steht", () => {
+    // Was jedes Objekt erbt, ist kein Flag mit Schlüsselwort.
+    expect(keywordsOf(["\\Seen", "constructor", "__proto__", "toString", "angebot"])).toEqual({
+      $seen: true,
     });
   });
 });

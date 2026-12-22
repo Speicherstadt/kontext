@@ -1,16 +1,14 @@
 /**
- * The notes of an event, in the details and on the answer page (rsvp-page.tsx). Notes in HTML
- * (Outlook, Teams, Google's in text) are shown like a mail, in a sandboxed frame without scripts,
- * fitted to their content (use-fitted-frame.ts); so are plain notes with links written as
- * `Text<URL>` (a Teams invitation that came by mail). Other plain notes are text whose web
- * addresses are links.
+ * Die Notizen eines Termins, in den Einzelheiten und auf der Antwortseite (rsvp-page.tsx). Notizen
+ * in HTML (Outlook, Teams, bei Google als Text) stehen wie eine Mail im Sandbox-Frame ohne Skripte,
+ * so hoch wie ihr Inhalt (mail-frame.tsx), ebenso Notizen als Text mit Links der Form `Text<URL>`
+ * (eine Teams-Einladung, die per Mail kam). Andere Notizen als Text zeigen Webadressen als Links,
+ * mit derselben Prüfung wie im Frame.
  */
-import { useMemo } from "react";
-import { LinkDialog, useLinkGuard } from "@/components/link-guard";
-import { LinkMenu } from "@/components/link-menu";
-import { LinkStatus } from "@/components/link-status";
+import { useMemo, useRef } from "react";
+import { useLinkGuard } from "@/components/link-guard";
+import { LinkGuardParts, MailFrame } from "@/components/mail-frame";
 import { useTheme } from "@/components/theme/use-theme";
-import { useFittedFrame } from "@/components/use-fitted-frame";
 import { cn } from "@/lib/cn";
 import {
   descriptionHtml,
@@ -29,56 +27,56 @@ import { m } from "@/paraglide/messages";
  */
 const HtmlNotes = ({ html }: { html: string }) => {
   const dark = useTheme().theme === "dark";
-  const [frame, height] = useFittedFrame(80);
   const document = useMemo(() => notesDocument(html, dark), [html, dark]);
-  const links = useLinkGuard(frame, document, dark);
   return (
-    <>
-      <iframe
-        ref={frame}
-        title={m.calendar_event_notes()}
-        // allow-same-origin only lets the page measure the frame; without allow-scripts nothing runs.
-        sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
-        srcDoc={document}
-        className="w-full border-0 bg-transparent"
-        style={{ height }}
-      />
-      <LinkStatus hovered={links.hovered} />
-      <LinkDialog pending={links.pending} onClose={links.close} />
-      <LinkMenu state={links.menu} onAsk={links.ask} onClose={links.closeMenu} />
-    </>
+    <MailFrame title={m.calendar_event_notes()} source={document} dark={dark} initialHeight={80} />
   );
 };
 
-const TextNotes = ({ text, className }: { text: string; className?: string }) => (
-  <p className={cn("m-0 whitespace-pre-line break-words", className)}>
-    {linkParts(text).map((part, index) =>
-      part.link ? (
-        <a
-          // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one text never move
-          key={index}
-          href={part.text}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-accent underline"
-        >
-          {part.text}
-        </a>
-      ) : (
-        part.text
-      ),
-    )}
-  </p>
-);
+/** Notizen als Text; ihre Links bewacht dieselbe Prüfung, hier in der Seite statt in einem Frame. */
+const TextNotes = ({ text, className }: { text: string; className?: string }) => {
+  const dark = useTheme().theme === "dark";
+  const notes = useRef<HTMLParagraphElement>(null);
+  const links = useLinkGuard(notes, text, dark);
+  return (
+    <>
+      <p ref={notes} className={cn("m-0 whitespace-pre-line break-words", className)}>
+        {linkParts(text).map((part, index) =>
+          part.link ? (
+            <a
+              // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one text never move
+              key={index}
+              href={part.text}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-accent underline"
+            >
+              {part.text}
+            </a>
+          ) : (
+            part.text
+          ),
+        )}
+      </p>
+      <LinkGuardParts links={links} />
+    </>
+  );
+};
 
 export const EventNotes = ({ event, className }: { event: Notes; className?: string }) => {
   if (!event.description) return null;
   const html = isHtmlDescription(event)
     ? descriptionHtml(event)
     : labelledLinksHtml(event.description);
-  return html ? (
-    <HtmlNotes html={html} />
-  ) : (
-    <TextNotes text={event.description} className={className} />
+  return (
+    // Bleibt bei neuem Text stehen: An diesem Element misst CollapsedNotes die Höhe.
+    <div>
+      {html ? (
+        <HtmlNotes html={html} />
+      ) : (
+        // Mit dem Text als Schlüssel: Die Markierung eines Links gilt nur für ihn.
+        <TextNotes key={event.description} text={event.description} className={className} />
+      )}
+    </div>
   );
 };

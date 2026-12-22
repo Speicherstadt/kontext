@@ -9,6 +9,7 @@ import { getThreads } from "@/jmap/threads";
 import type { EmailSummary } from "@/jmap/types";
 import { answeredBy, aroundMail, personOf } from "@/lib/conversation";
 import { displayName } from "@/lib/format";
+import { groupBy } from "@/lib/group-by";
 import { findRole } from "@/lib/mailboxes";
 import { pickKey } from "@/lib/selection";
 import type { Row } from "./list-frame";
@@ -32,10 +33,7 @@ export const useThreadInfo = (rows: Row[], accountOf: (row: Row) => string, grou
   const client = useClient();
   const mailboxes = useAllMailboxes();
   const wanted = grouped ? rows : rows.filter((row) => row.email.keywords.$answered);
-  const byAccount = new Map<string, Row[]>();
-  for (const row of wanted) {
-    byAccount.set(accountOf(row), [...(byAccount.get(accountOf(row)) ?? []), row]);
-  }
+  const byAccount = groupBy(wanted, accountOf);
   const accounts = [...byAccount.keys()];
   const results = useQueries({
     queries: accounts.map((accountId) => {

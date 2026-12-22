@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field } from "@/components/ui/field";
 import { Input, Label } from "@/components/ui/input";
+import { Problem } from "@/components/ui/problem";
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
 import { m } from "@/paraglide/messages";
@@ -30,13 +31,6 @@ import {
   saveSsoDomains,
   testSso,
 } from "./sso-api";
-
-const Problem = ({ text }: { text: string | null }) =>
-  text ? (
-    <p role="alert" className="m-0 text-[13px] text-danger">
-      {text}
-    </p>
-  ) : null;
 
 const TextField = ({
   label,

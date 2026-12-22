@@ -12,14 +12,14 @@
  */
 
 import { foldInTurn } from "../../in-turn";
-import { addToBatch } from "../batch";
+import { addBySize } from "../batch";
 import { outlookColor } from "../categories";
 import type { TargetFolder } from "../folders";
 import type { Importer, MailToImport } from "../importer";
-import { addCards, addEvents } from "../pim";
+import { createInPages, newCards, newEvents } from "../pim";
 import { folderResolver } from "../resolve";
-import { type FolderState, MOVE_QUOTA_NOTICE, type SyncCounts } from "../syncs";
-import { importOrStop } from "../upload-quota";
+import { addCounts, type FolderState, MOVE_QUOTA_NOTICE, type SyncCounts } from "../syncs";
+import { stopAtQuota } from "../upload-quota";
 import { GERMAN_TIME, type Graph } from "./graph";
 import {
   contactToCard,
@@ -51,8 +51,8 @@ export type M365Run = {
   /** The Microsoft 365 mailbox (user principal name). */
   user: string;
   state: Record<string, FolderState>;
-  counts: SyncCounts;
-  save: () => Promise<void>;
+  /** Speichert `state` und zählt dazu, was seit dem letzten Aufruf im Konto ankam. */
+  save: (counted: Partial<SyncCounts>) => Promise<void>;
 };
 
 /** Folder ids of the well-known folders; a missing one (no archive yet) is left out. */
@@ -111,39 +111,55 @@ const categoryColors = async (graph: Graph, base: string) => {
   return new Map(list.map((entry) => [entry.displayName.toLowerCase(), outlookColor(entry.color)]));
 };
 
+/** Eine geholte Nachricht mit ihrer Message-ID, falls sie eine hat. */
+type Fetched = { mail: MailToImport; messageId: string | null };
+
+const addFetched = addBySize<Fetched>(({ mail }) => mail.raw.length);
+
+/**
+ * Importiert einen Stapel. Sofort zählt, was der nächste Lauf an der Message-ID als vorhanden
+ * erkennt und überspringt. Zurück kommt, was erst mit dem Delta-Link des Ordners zählt: Bricht der
+ * Lauf vorher ab, bekommt der nächste Fehlschläge und Mails ohne Message-ID noch einmal.
+ */
+const importBatch = async (
+  { importer, accountId, save }: M365Run,
+  batch: Fetched[],
+): Promise<SyncCounts> => {
+  const outcome = await importer.importMails(
+    accountId,
+    batch.map(({ mail }) => mail),
+  );
+  const unnamed = batch.filter(({ messageId }, i) => !messageId && outcome.ids[i]).length;
+  await save({ imported: outcome.imported - unnamed });
+  // An der Upload-Grenze hält es an, bevor der Delta-Link des Ordners gespeichert ist: Der
+  // nächste Lauf fragt diese Mails wieder ab.
+  stopAtQuota(outcome, MOVE_QUOTA_NOTICE);
+  const failed = batch.length - outcome.imported - outcome.deferred.length;
+  return { imported: unnamed, added: 0, failed };
+};
+
 const syncMails = async (run: M365Run, base: string) => {
-  const { graph, importer, accountId, state, counts, save } = run;
+  const { graph, importer, accountId, state, save } = run;
   const colors = await categoryColors(graph, base);
   const known = await importer.knownMessageIds(accountId);
   const resolve = folderResolver(importer, accountId, await importer.folders(accountId));
+  const flush = async (later: SyncCounts, batch: Fetched[]) =>
+    batch.length ? addCounts(later, await importBatch(run, batch)) : later;
   for (const { id, target } of await foldersOf(graph, base)) {
     const start =
       state[id]?.deltaLink ?? `${base}/mailFolders/${id}/messages/delta?$select=${MESSAGE_FIELDS}`;
     const { items, deltaLink } = await graph.all<GraphMessage>(start, "odata.maxpagesize=100");
     const mailboxId = await resolve(target);
-    // Erst mit dem Delta-Link gezählt: Hält der Lauf vorher an der Upload-Grenze an, liest der
-    // nächste den Ordner noch einmal und bekäme dieselben Fehlschläge wieder.
-    const failed = { count: 0 };
-    const flush = async (batch: MailToImport[]) => {
-      if (!batch.length) return;
-      // An der Upload-Grenze hält es an, bevor der Delta-Link des Ordners gespeichert ist: Der
-      // nächste Lauf fragt diese Mails wieder ab.
-      await importOrStop(importer, accountId, batch, MOVE_QUOTA_NOTICE, (outcome) => {
-        counts.imported += outcome.imported;
-        failed.count += batch.length - outcome.imported - outcome.deferred.length;
-      });
-      await save();
-    };
-    const left = await foldInTurn<GraphMessage, MailToImport[]>(
+    const left = await foldInTurn<GraphMessage, { waiting: Fetched[]; later: SyncCounts }>(
       items,
-      [],
+      { waiting: [], later: { imported: 0, added: 0, failed: 0 } },
       async (held, message) => {
         if (message["@removed"]) return held;
         const messageId = message.internetMessageId?.replace(/^<|>$/g, "") || null;
         if (messageId && known.has(messageId)) return held;
         const raw = await graph.mime(run.user, message.id);
         if (messageId) known.set(messageId, "");
-        const { send, waiting } = addToBatch(held, {
+        const mail = {
           raw,
           mailboxId,
           keywords: toKeywords(message),
@@ -152,40 +168,46 @@ const syncMails = async (run: M365Run, base: string) => {
             color: colors.get(name.toLowerCase()),
           })),
           receivedAt: message.receivedDateTime?.replace(/\.\d+Z$/, "Z") ?? null,
-        });
-        for (const batch of send) await flush(batch);
-        return waiting;
+        };
+        const { send, waiting } = addFetched(held.waiting, { mail, messageId });
+        return { waiting, later: await foldInTurn(send, held.later, flush) };
       },
     );
-    await flush(left);
-    counts.failed += failed.count;
+    const later = await flush(left.later, left.waiting);
     if (deltaLink) state[id] = { deltaLink };
-    await save();
+    await save(later);
   }
 };
 
 export const runM365 = async (run: M365Run): Promise<void> => {
+  const { graph, importer, accountId, save } = run;
   const base = `/users/${encodeURIComponent(run.user)}`;
   await syncMails(run, base);
 
-  const contacts = { total: 0, imported: 0, skipped: 0, failed: 0 };
-  const { items: graphContacts } = await run.graph.all<GraphContact>(`${base}/contacts?$top=100`);
-  await addCards(run.importer, run.accountId, graphContacts.map(contactToCard), contacts);
+  // Nach jedem Stapel gezählt: Was angelegt ist, überspringt der nächste Lauf.
+  const { items: graphContacts } = await graph.all<GraphContact>(`${base}/contacts?$top=100`);
+  const cards = await newCards(importer, accountId, graphContacts.map(contactToCard));
+  await createInPages(
+    (page) => importer.contacts.create(accountId, page),
+    cards.fresh,
+    ({ imported }) => save({ contacts: imported }),
+  );
 
-  const events = { total: 0, imported: 0, skipped: 0, failed: 0 };
-  const { items: graphEvents } = await run.graph.all<GraphEvent>(
+  const { items: graphEvents } = await graph.all<GraphEvent>(
     `${base}/events?$top=100&$select=${EVENT_FIELDS}`,
     GERMAN_TIME,
   );
-  await addEvents(
-    run.importer,
-    run.accountId,
+  const events = await newEvents(
+    importer,
+    accountId,
     graphEvents
       .filter((event) => event.iCalUId)
       .map((event) => ({ event: eventToJSCalendar(event, "Europe/Berlin"), uid: event.iCalUId! })),
-    events,
   );
-  run.counts.contacts = (run.counts.contacts ?? 0) + contacts.imported;
-  run.counts.events = (run.counts.events ?? 0) + events.imported;
-  await run.save();
+  await createInPages(
+    (page) => importer.events.create(accountId, page),
+    events.fresh,
+    ({ imported }) => save({ events: imported }),
+  );
+  await save({ contacts: 0, events: 0 });
 };

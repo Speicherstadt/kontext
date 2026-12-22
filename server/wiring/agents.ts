@@ -9,6 +9,7 @@ import { configFrom, createAssistantRoutes } from "../assistant/routes";
 import { withClientIp } from "../client-ip";
 import { createCompanySettings } from "../company/settings";
 import { createSealer } from "../crypto";
+import { endGrant } from "../end-grant";
 import type { Env } from "../env";
 import { createAttempts } from "../mcp/attempts";
 import { createConnections } from "../mcp/connections";
@@ -53,7 +54,7 @@ export const mountAgents = async (
   { env, signIn, taskNotices }: { env: Env; signIn: SignIn; taskNotices: TaskNotices },
 ): Promise<McpDeps> => {
   const { db, auth, grants } = signIn;
-  const connections = createConnections(db, undefined, grants.end);
+  const connections = createConnections(db, undefined, (id) => endGrant(grants, id));
   const revokeClient = createRevokeClient(db);
   const oauthCaller = createOAuthCaller({
     connections,

@@ -3,6 +3,8 @@
  * Gmail shows every label as a folder and the same mail in several of them; "All Mail",
  * "Important" and "Starred" are views, not folders (special-use flags, RFC 6154). Pure functions.
  */
+
+import { lookup } from "@/lib/lookup";
 import type { TargetFolder } from "./folders";
 
 export type ImapFolder = {
@@ -31,7 +33,7 @@ export const imapTarget = (folder: ImapFolder): TargetFolder | null => {
   const use = folder.specialUse ?? [...folder.flags].find((f) => SKIPPED_USES.has(f));
   if (use && SKIPPED_USES.has(use)) return null;
   if (folder.path.toUpperCase() === "INBOX") return { role: "inbox", path: [] };
-  const role = use ? ROLE_BY_USE[use] : undefined;
+  const role = use ? lookup(ROLE_BY_USE, use) : undefined;
   if (role) return { role, path: [] };
   return { role: null, path: folderPath(folder) };
 };
@@ -59,7 +61,7 @@ const KEYWORDS: Record<string, string> = {
 export const keywordsOf = (flags: Iterable<string>): Record<string, true> =>
   Object.fromEntries(
     [...flags]
-      .map((flag) => KEYWORDS[flag.toLowerCase()])
+      .map((flag) => lookup(KEYWORDS, flag.toLowerCase()))
       .filter((keyword): keyword is string => Boolean(keyword))
       .map((keyword) => [keyword, true as const]),
   );

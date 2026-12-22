@@ -6,6 +6,7 @@
 import { m } from "@/paraglide/messages";
 import type { Channel, ChannelSummary, Message } from "../../server/chat/chat";
 import type { MentionToken } from "./chat-format";
+import { escapeRegExp } from "./escape-reg-exp";
 import { dateKey } from "./jscalendar";
 
 export type { MailCopy, Reaction, Replies } from "../../server/chat/chat";
@@ -184,8 +185,6 @@ const links = (text: string): Segment[] =>
     plain,
     ({ href }) => ({ kind: "link", text: href, href }),
   );
-
-const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** "@Anna Weber" and "@Anna" for each person, the longest first so "@Anna Weber" is not cut to "@Anna". */
 export const mentionTokens = (mentioned: Person[]): MentionToken[] =>

@@ -46,14 +46,13 @@ export const patchFor = (
   folderIds: Set<string>,
 ): Record<string, boolean | null> | null => {
   const { moveTo, markRead, flag, categories } = outcome(rules, factsOf(mail));
-  const patch: Record<string, boolean | null> = {};
-  if (moveTo && moveTo.id !== inboxId && folderIds.has(moveTo.id)) {
-    patch[`mailboxIds/${inboxId}`] = null;
-    patch[`mailboxIds/${moveTo.id}`] = true;
-  }
-  if (markRead) patch["keywords/$seen"] = true;
-  if (flag) patch["keywords/$flagged"] = true;
-  for (const keyword of categories) patch[`keywords/${keyword}`] = true;
+  const moves = moveTo && moveTo.id !== inboxId && folderIds.has(moveTo.id);
+  const patch: Record<string, boolean | null> = {
+    ...(moves ? { [`mailboxIds/${inboxId}`]: null, [`mailboxIds/${moveTo.id}`]: true } : {}),
+    ...(markRead ? { "keywords/$seen": true } : {}),
+    ...(flag ? { "keywords/$flagged": true } : {}),
+    ...Object.fromEntries(categories.map((keyword) => [`keywords/${keyword}`, true])),
+  };
   return Object.keys(patch).length ? patch : null;
 };
 

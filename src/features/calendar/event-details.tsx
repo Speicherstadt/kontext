@@ -3,22 +3,27 @@
  * a task about it, delete.
  */
 import { CalendarDays, Copy, ListChecks, Lock, MapPin, Repeat, Users, Video } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { ForeignLink, ForeignLinkGuard } from "@/components/foreign-link";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ItemLink, LinkIcon } from "@/features/links/item-link";
+import { cn } from "@/lib/cn";
 import { DOCUMENTS_ACCOUNT, documentsOfLinks } from "@/lib/document-links";
 import {
   attendees,
   type CalendarEvent,
   eventTimes,
+  isOrganizer,
   isPrivate,
   locationName,
   meetingLink,
+  type Participant,
   participantEmail,
   toLocal,
 } from "@/lib/jscalendar";
 import { LOCALE } from "@/lib/locale";
 import { mapsUrl } from "@/lib/maps";
+import { participationLabel } from "@/lib/participation";
 import { describeRecurrence } from "@/lib/recurrence";
 import { m } from "@/paraglide/messages";
 import { TaskDialog, type TaskStart } from "../tasks/task-dialog";
@@ -35,11 +40,40 @@ const longDay = new Intl.DateTimeFormat(LOCALE, {
   year: "numeric",
 });
 
-const statusLabel: Record<string, () => string> = {
-  accepted: m.calendar_status_accepted,
-  declined: m.calendar_status_declined,
-  tentative: m.calendar_status_tentative,
-  "needs-action": m.calendar_status_needs_action,
+/**
+ * Das Wort neben dem Namen. Steht der Organisator nicht unter den ATTENDEE, führt Stalwart ihn
+ * ohne Status auf (crates/calcard/src/jscalendar/import/convert.rs); auf seine Antwort wartet
+ * niemand.
+ */
+const participantWord = (event: CalendarEvent, person: Participant): string =>
+  event.organizerCalendarAddress &&
+  !person.participationStatus &&
+  isOrganizer(event, [participantEmail(person)])
+    ? m.invitation_organizer()
+    : participationLabel(person.participationStatus);
+
+/**
+ * „Beitreten“ nennt keine Adresse, und der Termin kann von außen kommen: geprüft wie ein Link in
+ * einer Mail. Ein auffälliger ist kein gefüllter Knopf, damit die Linie darunter lesbar bleibt.
+ */
+const MeetingRow = ({ href }: { href: string }) => {
+  const row = useRef<HTMLDivElement>(null);
+  return (
+    <div ref={row} className="flex items-center gap-3 text-[14px]">
+      <Video size={16} className="shrink-0 text-muted" />
+      <span className="flex-1">{m.meeting_label()}</span>
+      <ForeignLink
+        href={href}
+        className={cn(
+          buttonVariants({ variant: "primary", size: "sm" }),
+          "data-kontext-warning:border data-kontext-warning:border-border data-kontext-warning:bg-transparent data-kontext-warning:text-fg",
+        )}
+      >
+        {m.meeting_join()}
+      </ForeignLink>
+      <ForeignLinkGuard root={row} />
+    </div>
+  );
 };
 
 type Props = {
@@ -124,20 +158,7 @@ export const EventDetails = ({ event, series, onEdit, onDuplicate, onDone }: Pro
           </span>
         </div>
       ) : null}
-      {meetingLink(event) ? (
-        <div className="flex items-center gap-3 text-[14px]">
-          <Video size={16} className="shrink-0 text-muted" />
-          <span className="flex-1">{m.meeting_label()}</span>
-          <a
-            href={meetingLink(event)}
-            target="_blank"
-            rel="noopener"
-            className={buttonVariants({ variant: "primary", size: "sm" })}
-          >
-            {m.meeting_join()}
-          </a>
-        </div>
-      ) : null}
+      {meetingLink(event) ? <MeetingRow href={meetingLink(event)} /> : null}
       {people.length > 0 ? (
         <div className="flex items-start gap-3 text-[14px]">
           <Users size={16} className="mt-0.5 shrink-0 text-muted" />
@@ -148,9 +169,7 @@ export const EventDetails = ({ event, series, onEdit, onDuplicate, onDone }: Pro
             {people.map(([id, person]) => (
               <li key={id} className="flex gap-2">
                 <span>{person.name || participantEmail(person)}</span>
-                <span className="text-muted">
-                  {statusLabel[person.participationStatus ?? "needs-action"]?.() ?? ""}
-                </span>
+                <span className="text-muted">{participantWord(event, person)}</span>
               </li>
             ))}
           </ul>

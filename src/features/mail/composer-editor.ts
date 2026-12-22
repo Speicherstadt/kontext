@@ -24,6 +24,8 @@ export const useComposerEditor = (
       if (state.initialized.current) state.setChanges((n) => n + 1);
     },
     editorProps: {
+      // Strg+Enter sendet (composer-keys.ts); Tiptap würde davor noch eine Zeile umbrechen.
+      handleKeyDown: (_view, event) => event.key === "Enter" && (event.ctrlKey || event.metaKey),
       handlePaste: (_view, event) => {
         const files = pictures(event.clipboardData?.files);
         if (!files.length) return false;

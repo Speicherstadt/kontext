@@ -24,6 +24,16 @@ export type SyncCounts = {
   events?: number;
 };
 
+/** Der Stand mit dem, was dazukam; Kontakte und Termine zählt nur der Umzug von Microsoft 365. */
+export const addCounts = (counts: SyncCounts, more: Partial<SyncCounts>): SyncCounts => ({
+  ...counts,
+  imported: counts.imported + (more.imported ?? 0),
+  added: counts.added + (more.added ?? 0),
+  failed: counts.failed + (more.failed ?? 0),
+  ...(more.contacts === undefined ? {} : { contacts: (counts.contacts ?? 0) + more.contacts }),
+  ...(more.events === undefined ? {} : { events: (counts.events ?? 0) + more.events }),
+});
+
 export type Sync = {
   id: string;
   accountId: string;
@@ -42,10 +52,17 @@ export type Sync = {
   updatedAt: Date;
 };
 
+/**
+ * Der gespeicherte Stand je Ordnerpfad. Ohne Prototyp: Ein Ordner beim Anbieter darf heißen, wie
+ * er will, auch „__proto__“ (wie `statesOf` in server/external/folders.ts).
+ */
+export const folderStates = (stored: string): Sync["state"] =>
+  Object.assign(Object.create(null), JSON.parse(stored));
+
 type Row = typeof schema.mailSync.$inferSelect;
 const toSync = (row: Row): Sync => ({
   ...row,
-  state: JSON.parse(row.state) as Sync["state"],
+  state: folderStates(row.state),
   counts: JSON.parse(row.counts) as SyncCounts,
 });
 

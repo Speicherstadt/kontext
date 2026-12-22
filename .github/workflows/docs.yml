@@ -94,7 +94,7 @@ jobs:
       - if: github.event_name != 'pull_request'
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.x
+          bun-version: 1.5.x
       - if: github.event_name != 'pull_request'
         run: bun install --frozen-lockfile && bun run build:demo && cp -r dist-demo site/demo
       - if: github.event_name != 'pull_request'

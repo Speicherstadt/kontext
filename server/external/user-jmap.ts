@@ -5,6 +5,7 @@
  */
 import type { Grants } from "../auth";
 import type { Env } from "../env";
+import { onStalwart } from "../jmap";
 
 const USING = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail"];
 
@@ -25,14 +26,8 @@ export const createUserJmap =
     const response = await fetch(`${env.STALWART_URL}/jmap/session`, { headers: auth });
     if (!response.ok) return null;
     const session = (await response.json()) as JmapSession;
-    /** The same path on the Stalwart the server talks to (the session may name the public host). */
-    const onStalwart = (url: string) => {
-      const parsed = new URL(url);
-      return `${env.STALWART_URL}${parsed.pathname}${parsed.search}`;
-    };
-
     const call: UserJmap["call"] = async <T>(calls: unknown[], using = USING) => {
-      const answer = await fetch(onStalwart(session.apiUrl), {
+      const answer = await fetch(onStalwart(env.STALWART_URL, session.apiUrl), {
         method: "POST",
         headers: { ...auth, "content-type": "application/json" },
         body: JSON.stringify({ using, methodCalls: calls }),
@@ -49,7 +44,7 @@ export const createUserJmap =
         .replace("{blobId}", encodeURIComponent(blobId))
         .replace("{name}", "mail.eml")
         .replace("{type}", encodeURIComponent("message/rfc822"));
-      const answer = await fetch(onStalwart(url), { headers: auth });
+      const answer = await fetch(onStalwart(env.STALWART_URL, url), { headers: auth });
       if (!answer.ok) throw new Error(`Mail nicht lesbar (${answer.status})`);
       return new Uint8Array(await answer.arrayBuffer());
     };

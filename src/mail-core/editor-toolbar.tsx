@@ -22,6 +22,7 @@ import type { ReactNode } from "react";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/cn";
 import { FormatMenus } from "@/mail-core/format-menus";
+import { useToolbarKeys } from "@/mail-core/toolbar-keys";
 import { m } from "@/paraglide/messages";
 
 type Tool = {
@@ -117,10 +118,12 @@ export const EditorToolbar = ({ editor, extra }: { editor: Editor; extra?: React
     editor,
     selector: ({ editor: current }) => groups.flat().map((tool) => tool.active?.(current) ?? false),
   });
+  const keys = useToolbarKeys();
   return (
     <div
+      {...keys}
       role="toolbar"
-      aria-label="Formatierung"
+      aria-label={m.chat_format_toolbar()}
       className="flex flex-wrap items-center gap-0.5 border-b border-border px-2 py-1"
     >
       {groups.map((group, groupIndex) => (

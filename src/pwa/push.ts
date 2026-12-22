@@ -4,12 +4,7 @@
  * and by the service worker when the browser renews the subscription.
  */
 
-const base64UrlToBytes = (text: string) => {
-  const base64 = text.replace(/-/g, "+").replace(/_/g, "/");
-  return Uint8Array.from(atob(base64 + "=".repeat((4 - (base64.length % 4)) % 4)), (c) =>
-    c.charCodeAt(0),
-  );
-};
+import { fromBase64url } from "../lib/bytes";
 
 /** The worker is there in the built app only (not in development). */
 export const pushRegistration = async (): Promise<ServiceWorkerRegistration | null> => {
@@ -26,7 +21,7 @@ export const subscribeToPush = async (registration: ServiceWorkerRegistration): 
     existing ??
     (await registration.pushManager.subscribe({
       userVisibleOnly: true,
-      applicationServerKey: base64UrlToBytes(publicKey),
+      applicationServerKey: fromBase64url(publicKey),
     }));
   const response = await fetch("/api/push/subscriptions", {
     method: "POST",
@@ -35,6 +30,21 @@ export const subscribeToPush = async (registration: ServiceWorkerRegistration): 
     body: JSON.stringify(subscription.toJSON()),
   });
   if (!response.ok) throw new Error(`push ${response.status}`);
+};
+
+/**
+ * Beendet die Mitteilungen dieses Browsers ohne den Server, auch die schon gezeigten: Mit der Sitzung
+ * löscht er das Abonnement von selbst, und die nächste Anmeldung legt ein neues an. Der Browser
+ * antwortet manchmal erst viel später (Tab im Hintergrund): Vor jedem Schritt zählt `applies` neu.
+ */
+export const endPush = async (applies: () => boolean): Promise<void> => {
+  const registration = await pushRegistration();
+  if (!registration) return;
+  const notices = await registration.getNotifications();
+  if (!applies()) return;
+  for (const notice of notices) notice.close();
+  const subscription = await registration.pushManager.getSubscription();
+  if (applies()) await subscription?.unsubscribe();
 };
 
 export const unsubscribeFromPush = async (registration: ServiceWorkerRegistration) => {

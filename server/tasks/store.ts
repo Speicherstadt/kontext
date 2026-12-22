@@ -1,5 +1,6 @@
 /** Tasks in Kontext's SQLite: one row per task, its links to mails, contacts and appointments. */
 import { and, asc, eq, gte, inArray, isNull, lte, max, ne, notInArray, or } from "drizzle-orm";
+import { groupBy } from "../../src/lib/group-by";
 import type { Db } from "../db";
 import * as schema from "../db/schema";
 import {
@@ -97,9 +98,7 @@ export const createTaskStore = (db: Db): TaskStore => {
       .select()
       .from(schema.taskLinks)
       .where(inArray(schema.taskLinks.taskId, ids));
-    const byTask = new Map<string, LinkRow[]>();
-    for (const row of rows) byTask.set(row.taskId, [...(byTask.get(row.taskId) ?? []), row]);
-    return byTask;
+    return groupBy(rows, (row) => row.taskId);
   };
 
   const get = async (id: string) => {

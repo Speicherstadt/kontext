@@ -10,7 +10,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { Domain, Result } from "./accounts";
 import { bad, bodyOf, type Env, type Loaded, notFound, userOf } from "./context";
-import { firstError, type Invocation, type SetResult } from "./management";
+import { firstError, type Invocation, resultOf, type SetResult } from "./management";
 
 type Request = (methodCalls: Invocation[]) => Promise<Invocation[]>;
 
@@ -213,14 +213,12 @@ export const createResources = (request: Request) => {
     const [response] = await request([
       ["x:Account/set", { update: { [id]: updateResourcePatch(input) } }, "0"],
     ]);
-    const error = firstError(response![1] as SetResult);
-    return error ? { ok: false, error } : { ok: true, value: null };
+    return resultOf(response![1] as SetResult);
   };
 
   const remove = async (id: string): Promise<Result<null>> => {
     const [response] = await request([["x:Account/set", { destroy: [id] }, "0"]]);
-    const error = firstError(response![1] as SetResult);
-    return error ? { ok: false, error } : { ok: true, value: null };
+    return resultOf(response![1] as SetResult);
   };
 
   return { list, create, update, remove };

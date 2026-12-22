@@ -5,9 +5,10 @@
  * it names the event by account, id and UID, so a new event with the same id does not fit.
  */
 
+import { toBase64url } from "../../src/lib/bytes";
+
 const encoder = new TextEncoder();
 
-const toBase64 = (bytes: Uint8Array): string => Buffer.from(bytes).toString("base64url");
 const fromBase64 = (text: string): Uint8Array<ArrayBuffer> =>
   new Uint8Array(Buffer.from(text, "base64url"));
 
@@ -67,9 +68,9 @@ export const createRsvpTokens = async (secret: string): Promise<RsvpTokens> => {
         m: email.toLowerCase(),
         x: Math.floor(expiresAt.getTime() / 1000),
       };
-      const body = toBase64(encoder.encode(JSON.stringify(wire)));
+      const body = toBase64url(encoder.encode(JSON.stringify(wire)));
       const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(body)));
-      return `${body}.${toBase64(mac)}`;
+      return `${body}.${toBase64url(mac)}`;
     },
     verify: async (token, now = new Date()) => {
       const [body, mac, extra] = token.split(".");

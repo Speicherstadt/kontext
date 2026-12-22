@@ -14,6 +14,7 @@ import { Input, Label } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/components/ui/toast";
+import { useErrorToast } from "@/components/use-error-toast";
 import { m } from "@/paraglide/messages";
 import {
   canUseAssistantKey,
@@ -76,7 +77,7 @@ const SpamAiCard = ({ view }: { view: SpamAiView }) => {
     setForm(initialForm(next));
     toast.show(message);
   };
-  const fail = (error: Error) => toast.show(m.common_error({ message: error.message }), "error");
+  const fail = useErrorToast();
   const save = useMutation({
     mutationFn: () => call("PUT", requestOf(form, view)),
     onSuccess: (next) => done(next, m.company_saved()),

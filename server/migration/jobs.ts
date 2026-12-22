@@ -25,6 +25,13 @@ export type Job = {
 const zero = (): Count => ({ total: 0, imported: 0, skipped: 0, failed: 0 });
 export const emptyProgress = (): Progress => ({ mails: zero(), contacts: zero(), events: zero() });
 
+export const addCount = (count: Count, more: Partial<Count>): Count => ({
+  total: count.total + (more.total ?? 0),
+  imported: count.imported + (more.imported ?? 0),
+  skipped: count.skipped + (more.skipped ?? 0),
+  failed: count.failed + (more.failed ?? 0),
+});
+
 type Row = typeof schema.migrationJob.$inferSelect;
 const toJob = (row: Row): Job => ({ ...row, progress: JSON.parse(row.progress) as Progress });
 

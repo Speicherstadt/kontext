@@ -7,6 +7,7 @@
 import { and, count, desc, eq, gte, inArray, type SQL } from "drizzle-orm";
 import type { Db } from "../db";
 import * as schema from "../db/schema";
+import { randomSecret, sha256Hex } from "../secrets";
 
 /** Recognisable in a config file or a leak report. */
 const PREFIX = "kontext_";
@@ -46,11 +47,9 @@ export type McpCaller = {
   clientId: string | null;
 };
 
-export const hashKey = async (key: string): Promise<string> =>
-  Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key))).toString("hex");
+export const hashKey = sha256Hex;
 
-export const newKey = (): string =>
-  `${PREFIX}${Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64url")}`;
+export const newKey = (): string => `${PREFIX}${randomSecret()}`;
 
 /** Whether a bearer token is one of our access keys (else it may be an OAuth token). */
 export const isAccessKey = (token: string): boolean => token.startsWith(PREFIX);
@@ -74,7 +73,7 @@ const toInfo = (row: Row, recent: LogLine[]): ConnectionInfo => ({
 export const createConnections = (
   db: Db,
   now: () => Date = () => new Date(),
-  /** Ends the session's grant at Stalwart before the session goes (Grants.end). */
+  /** Ends the session's grant at Stalwart before the session goes (server/end-grant.ts). */
   endGrant: (sessionId: string) => Promise<void> = async () => {},
 ) => {
   const insert = async (row: Omit<Row, "id" | "createdAt" | "lastUsedAt">) => {
@@ -164,7 +163,7 @@ export const createConnections = (
         .select()
         .from(schema.mcpKey)
         .where(and(eq(schema.mcpKey.userId, userId), eq(schema.mcpKey.clientId, clientId)));
-      for (const row of old) await removeRow(row);
+      await Promise.all(old.map(removeRow));
       return insert({ userId, sessionId, name, keyHash: null, clientId, scopes: scopes.join(" ") });
     },
 

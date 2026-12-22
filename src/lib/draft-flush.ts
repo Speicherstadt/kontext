@@ -3,6 +3,8 @@
  * Inaktivität) and for "Neu laden" after an update: each composer registers how it saves what
  * is not saved yet, and the sign-out or reload runs them all first. The composer's own autosave covers the rest.
  */
+import { withinLimit } from "@/lib/within-limit";
+
 type Flush = () => Promise<void>;
 
 const flushes = new Set<Flush>();
@@ -22,13 +24,5 @@ export const FLUSH_LIMIT_MS = 10_000;
  * Saves every open composer's mail as its draft; a failed save does not stop the others, and
  * after FLUSH_LIMIT_MS the sign-out goes on without the saves still running.
  */
-export const flushDrafts = async (): Promise<void> => {
-  const saved = Promise.allSettled([...flushes].map((flush) => flush()));
-  await new Promise<void>((resolve) => {
-    const limit = setTimeout(resolve, FLUSH_LIMIT_MS);
-    void saved.then(() => {
-      clearTimeout(limit);
-      resolve();
-    });
-  });
-};
+export const flushDrafts = (): Promise<void> =>
+  withinLimit(() => Promise.allSettled([...flushes].map((flush) => flush())), FLUSH_LIMIT_MS);

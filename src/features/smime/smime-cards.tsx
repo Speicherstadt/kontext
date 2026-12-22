@@ -11,9 +11,10 @@ import { useConfirm } from "@/components/ui/confirm";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { Input, Label } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
+import { useErrorToast } from "@/components/use-error-toast";
+import { bytesToBase64 } from "@/lib/bytes";
 import { downloadText } from "@/lib/download";
 import { groupFingerprint } from "@/lib/pgp";
-import { bytesToBase64 } from "@/lib/secure";
 import { certToPem, openP12, readCertificate } from "@/lib/smime";
 import { m } from "@/paraglide/messages";
 import { keepSmimeOpen, lookupCert, useKnownCerts, useOwnCert, useSmimeActions } from "./queries";
@@ -175,7 +176,7 @@ export const KnownCertsCard = () => {
   const certs = useKnownCerts();
   const actions = useSmimeActions();
   const toast = useToast();
-  const fail = (error: Error) => toast.show(m.common_error({ message: error.message }), "error");
+  const fail = useErrorToast();
 
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);

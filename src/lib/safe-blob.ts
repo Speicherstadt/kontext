@@ -5,7 +5,7 @@
  * blob that gets a URL is retyped here: what the browser only shows or plays (PDF, raster images,
  * the audio of voice messages) keeps its type, everything else becomes a plain download.
  */
-import { bytesToBase64 } from "./secure";
+import { bytesToBase64 } from "./bytes";
 
 const RASTER = /^image\/(png|jpe?g|gif|webp|avif|bmp)$/;
 /** Voice messages in the chat (server/chat/chat.ts AUDIO_TYPES): played, never run. */

@@ -1,7 +1,6 @@
 /** Writing a mail: sender, recipients, subject, formatted text, attachments. */
 import { EditorContent } from "@tiptap/react";
 import { ChevronLeft, X } from "lucide-react";
-import type { KeyboardEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { usePrincipals } from "@/directory/queries";
@@ -13,6 +12,7 @@ import { SnippetMenu } from "../snippets/snippet-menu";
 import { ComposerActions, type LinkChoice } from "./composer-actions";
 import { AttachmentList, ComposerFields } from "./composer-fields";
 import { InsertImageButton } from "./composer-images";
+import { onComposerKey } from "./composer-keys";
 import { ForgottenAttachment } from "./forgotten-attachment";
 import { LegalFooterPreview } from "./legal-footer-preview";
 import { senderOptions } from "./sender-options";
@@ -28,17 +28,6 @@ export type ComposePrefill = {
 };
 
 type View = { c: Composing; mode: ComposerProps["mode"] };
-
-/** Strg+Enter (Cmd+Enter on a Mac) sends, as in Gmail and Outlook; only when "Senden" could. */
-const sendOnCtrlEnter = (event: KeyboardEvent<HTMLFormElement>) => {
-  if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey)) return;
-  // Not from a dialog in a portal ("Später senden"): React passes its keys up to here too.
-  if (!event.currentTarget.contains(event.target as Node)) return;
-  const submit = event.currentTarget.querySelector<HTMLButtonElement>('button[type="submit"]');
-  if (!submit || submit.disabled) return;
-  event.preventDefault();
-  submit.click();
-};
 
 /** The subject as the title, with "Zurück" on a phone and "Schließen" on a desktop. */
 const ComposerHeader = ({ c, mode }: View) => (
@@ -115,6 +104,7 @@ const ComposerAddresses = ({ c, mode }: View) => {
       onShowReplyTo={() => state.setShowReplyTo(true)}
       subject={state.subject}
       onSubject={state.setSubject}
+      subjectField={state.subjectField}
       suggestions={c.suggestions}
       autoFocusTo={mode === "new" || mode === "forward" || c.asEml}
     />
@@ -230,7 +220,7 @@ export const Composer = (props: ComposerProps) => {
         event.preventDefault();
         void c.send();
       }}
-      onKeyDown={sendOnCtrlEnter}
+      onKeyDown={onComposerKey}
       className="flex h-full min-h-0 flex-col gap-2.5 px-3 pt-2 pb-3 md:px-[18px] md:pt-3.5 md:pb-4"
     >
       <ComposerHeader c={c} mode={props.mode} />

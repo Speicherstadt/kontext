@@ -4,7 +4,7 @@
  * header that carries the public key with every mail. OpenPGP.js is loaded only when needed.
  */
 import type { PrivateKey } from "openpgp";
-import { base64 } from "./mime";
+import { base64ToBytes, bytesToBase64 } from "./bytes";
 
 const openpgp = () => import("openpgp");
 
@@ -104,7 +104,7 @@ export const describeKey = async (armored: string) => {
 export const autocryptHeader = async (email: string, publicKey: string) => {
   const { readKey } = await openpgp();
   const key = await readKey({ armoredKey: publicKey });
-  return `addr=${email}; prefer-encrypt=mutual; keydata=${base64(key.write())}`;
+  return `addr=${email}; prefer-encrypt=mutual; keydata=${bytesToBase64(key.write())}`;
 };
 
 /** An Autocrypt header read: its address and the key as armored text, or null. */
@@ -124,7 +124,7 @@ export const readAutocrypt = async (
   if (!parts.addr || !parts.keydata) return null;
   try {
     const { readKey } = await openpgp();
-    const binary = Uint8Array.from(atob(parts.keydata.replace(/\s/g, "")), (c) => c.charCodeAt(0));
+    const binary = base64ToBytes(parts.keydata.replace(/\s/g, ""));
     const key = await readKey({ binaryKey: binary });
     return { addr: parts.addr.toLowerCase(), publicKey: key.armor() };
   } catch {

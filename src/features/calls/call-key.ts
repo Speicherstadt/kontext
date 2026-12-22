@@ -4,6 +4,7 @@
  * every member's own OpenPGP key, signed; the others open it and check that a member signed it –
  * so the server, which passes it on, can neither read nor swap it.
  */
+import { bytesToBase64 } from "@/lib/bytes";
 import { m } from "@/paraglide/messages";
 import { currentUnlocked } from "../pgp/queries";
 
@@ -29,7 +30,7 @@ const unlocked = () => {
 export const newCallKey = async (channelId: string): Promise<string> => {
   const signingKeys = unlocked();
   const bytes = crypto.getRandomValues(new Uint8Array(32));
-  const secret = btoa(String.fromCharCode(...bytes));
+  const secret = bytesToBase64(bytes);
   const { createMessage, encrypt } = await openpgp();
   return (await encrypt({
     message: await createMessage({ text: secret }),

@@ -1,9 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EmailDetail } from "@/jmap/types";
+import { LINK_WARNING } from "@/lib/link-check";
 import type { ReadMail } from "@/lib/pgp-mail";
 import { zipStored } from "@/lib/zip";
+import { follows, framedLink, loadFrames, pointAt } from "@/test-frames";
 import { EncryptedMail } from "./pgp-mail";
 
 const readEncrypted = vi.hoisted(() => vi.fn());
@@ -115,5 +117,51 @@ describe("EncryptedMail: Anhänge einer Mail, die Stalwart im Ruhezustand versch
     expect(exe.getAttribute("aria-describedby")).toBeNull();
     fireEvent.click(exe);
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("EncryptedMail: Links wie in jeder Mail", () => {
+  beforeEach(loadFrames);
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  const LINK = `<a href="https://b.example/login">https://a.example</a>`;
+  const opened = async (body: Partial<ReadMail>) => {
+    readEncrypted.mockResolvedValue({ ...read([]), ...body });
+    show(null);
+    return screen.findByTitle("Inhalt der Mail");
+  };
+  const asks = async (link: HTMLElement) => {
+    expect(link.hasAttribute(LINK_WARNING)).toBe(true);
+    expect(follows(link, "click")).toBe(false);
+    expect(await screen.findByRole("dialog", { name: "Link öffnen?" })).toBeTruthy();
+  };
+
+  it("markiert einen auffälligen Link und fragt mit der echten Domain nach", async () => {
+    await asks(framedLink(await opened({ html: `<p>${LINK}</p>` }), "https://a.example"));
+    expect(screen.getByRole("dialog").textContent).toContain("b.example");
+  });
+
+  it("prüft auch die Links im Zitat und in einer weitergeleiteten Mail", async () => {
+    const quote = `<p>Siehe unten.</p><blockquote type="cite"><div>${LINK}</div></blockquote>`;
+    await asks(framedLink(await opened({ html: quote }), "https://a.example"));
+  });
+
+  it("prüft auch die Links einer Mail ohne HTML", async () => {
+    const address = "https://bank.example@evil.example/";
+    await asks(framedLink(await opened({ text: `Hier: ${address}` }), address));
+  });
+
+  it("zeigt Ziel und Menü eines gewöhnlichen Links und öffnet ihn ohne Rückfrage", async () => {
+    const frame = await opened({ html: `<a href="https://portal.example/">Portal</a>` });
+    const portal = framedLink(frame, "Portal");
+    pointAt(portal);
+    expect(screen.getByText("portal.example")).toBeTruthy();
+    expect(follows(portal, "click")).toBe(true);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(follows(portal, "contextmenu")).toBe(false);
+    expect(await screen.findByRole("menu", { name: "Link zu portal.example" })).toBeTruthy();
   });
 });

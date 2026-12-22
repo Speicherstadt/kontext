@@ -27,6 +27,10 @@ describe("parseSearch", () => {
     expect(parseSearch('?q="angebot keller')).toEqual({ q: '"angebot keller' });
   });
 
+  it("takes the last value of a key named twice", () => {
+    expect(parseSearch("?q=a&email=1&q=b")).toEqual({ q: "b", email: "1" });
+  });
+
   it("reads an empty search", () => {
     expect(parseSearch("")).toEqual({});
     expect(parseSearch("?")).toEqual({});

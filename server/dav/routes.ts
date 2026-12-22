@@ -16,10 +16,10 @@ import {
   boardKey,
   companyDay,
   DEFAULT_COLUMNS,
-  nextOccurrence,
   type Task,
   type TaskPatch,
 } from "../model/tasks";
+import { repeated } from "../tasks/repeat";
 import type { Board, TaskStore } from "../tasks/store";
 import type { DavAccount, DavUser } from "./auth";
 import { type IncomingTodo, readVtodo, toVtodo } from "./ical";
@@ -109,20 +109,6 @@ const todoFields = (todo: IncomingTodo) => ({
   repeat: todo.repeat,
   priority: todo.priority,
 });
-
-/** Was am Ende gespeichert ist: im Client erledigt, kommt eine wiederkehrende Aufgabe wieder. */
-const repeated = async (
-  store: TaskStore,
-  today: string,
-  task: Task | null,
-  before: Task,
-  me: string,
-): Promise<Task | null> => {
-  if (!(task && task.status === "done" && before.status !== "done" && task.repeat)) return task;
-  const next = nextOccurrence(task, today);
-  if (next) await store.create(next, task.createdBy);
-  return store.update(task.id, { repeat: null }, me);
-};
 
 export const createDavRoutes = ({
   auth,
@@ -379,7 +365,7 @@ export const createDavRoutes = ({
       status: statusFor(todo.state, found.task.status, columns),
     };
     const updated = await store.update(found.task.id, patch, user.me);
-    const task = await repeated(store, companyDay(now()), updated, found.task, user.me);
+    const task = await repeated(store, companyDay(now()), updated, found.task.status, user.me);
     changed(at.board.accountId);
     return c.body(null, 204, { etag: etag(task!) });
   });

@@ -295,7 +295,9 @@ One switch for mail going out; Kontext picks the best way per recipient:
    - The recipient opens the page without signing in, enters the code, reads, downloads attachments and
      replies there – the reply is encrypted in the browser the same way. As the sender, the
      page only names an address the person is allowed to send as (an identity of one of their
-     mailboxes, with its name); the server checks this when the message is created.
+     mailboxes, with its name); the server checks this when the message is created. Links in the
+     message show their target and are checked as in any mail
+     ([Where a link leads](mail.md#sicherheit)); that needs no account and asks no server.
    - Under **“Sent confidentially”** (in the mail sidebar), the sender sees whether it was opened
      and answered, and reads the content and replies: the server keeps each message's key
      encrypted with the sender's personal OpenPGP key
@@ -387,11 +389,11 @@ What Kontext deliberately doesn't protect, or can't do (yet):
 - **Search:** Search finds encrypted mails only by sender and date, not by content
   or subject; rules see neither. Confidential chat messages aren't
   searchable at all. After all, the server can't read the text.
-- **Opened mails only until reload:** Kontext keeps the text and subject of an opened encrypted mail
+- **Opened mails only until reload or sign-out:** Kontext keeps the text and subject of an opened encrypted mail
   (for list, conversation, replies, forwarding) only in the tab's memory; after
   a reload it says “Encrypted” there again until you open it again. Likewise, the
-  S/MIME certificate stays unlocked only until reload, and so does the key unless “Keep unlocked”
-  says otherwise.
+  S/MIME certificate stays unlocked only until then, and so does the key; [“Keep
+  unlocked”](#entsperrt-lassen) can keep it across a reload, but not past signing out.
 - **Attachments of encrypted mails:** While “Send confidentially” is on, attachments and
   images in the text stay in the browser until they are encrypted with the mail; only the
   finished encrypted mail goes to Stalwart (`src/lib/held-files.ts`, `use-held-files.ts`). This also applies to

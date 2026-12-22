@@ -13,10 +13,10 @@ import {
   ShieldQuestion,
 } from "lucide-react";
 import { type FormEvent, useEffect, useId, useMemo, useState } from "react";
+import { MailFrame } from "@/components/mail-frame";
 import { useTheme } from "@/components/theme/use-theme";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useFittedFrame } from "@/components/use-fitted-frame";
 import type { EmailDetail } from "@/jmap/types";
 import { cn } from "@/lib/cn";
 import { downloadBlob } from "@/lib/download";
@@ -123,7 +123,6 @@ export const Unlock = ({ hint }: { hint?: string }) => {
 
 export const Body = ({ read }: { read: Pick<ReadMail, "html" | "text"> }) => {
   const dark = useTheme().theme === "dark";
-  const [frame, height] = useFittedFrame(160);
   const document = useMemo(() => {
     const source = read.html ?? textToHtml(read.text);
     return mailDocument(
@@ -132,14 +131,7 @@ export const Body = ({ read }: { read: Pick<ReadMail, "html" | "text"> }) => {
     );
   }, [read, dark]);
   return (
-    <iframe
-      ref={frame}
-      title={m.mail_body_title()}
-      sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
-      srcDoc={document}
-      className="w-full border-0 bg-transparent"
-      style={{ height }}
-    />
+    <MailFrame title={m.mail_body_title()} source={document} dark={dark} initialHeight={160} />
   );
 };
 

@@ -17,6 +17,7 @@ import {
   notFound,
   userOf,
   usersOf,
+  withFollowUp,
 } from "./context";
 import { addRulesRoutes } from "./rules-routes";
 import { sentCopySchema } from "./sent-copies";
@@ -46,8 +47,7 @@ export const mailboxRoutes = ({
   settings,
   mailboxChanged,
 }: CompanyDeps) => {
-  /** Members and readers of a mailbox; someone in both lists is a member. */
-  const setAccess = async (
+  const writeAccess = async (
     loaded: Loaded,
     groupId: string,
     access: { memberIds?: string[]; readerIds?: string[] },
@@ -66,6 +66,16 @@ export const mailboxRoutes = ({
       loaded.folders[groupId] ?? (await mailstore.listFolders([groupId]))[groupId] ?? [];
     return mailstore.updateFolders(groupId, sharePatches(folders, readers, READ_ONLY));
   };
+
+  /**
+   * Mitglieder und Leser eines Postfachs; wer in beiden Listen steht, ist Mitglied. Sein Ordner in
+   * Dokumente folgt dem Stand in Stalwart, auch wenn nur ein Teil geschrieben ist.
+   */
+  const setAccess = (...change: Parameters<typeof writeAccess>) =>
+    withFollowUp(
+      () => writeAccess(...change),
+      (answered) => mailboxChanged?.(change[1], answered),
+    );
 
   const app = new Hono<Env>();
 
@@ -89,7 +99,6 @@ export const mailboxRoutes = ({
     const access = await setAccess(loaded, created.value, body);
     if (!access.ok) return bad(access.error);
     if (body.sentCopy) await settings.saveSentCopy(created.value, body.sentCopy);
-    mailboxChanged?.(created.value);
     return c.json({ id: created.value }, 201);
   });
 
@@ -102,21 +111,21 @@ export const mailboxRoutes = ({
     if (!knownPeople(loaded, [...(change.memberIds ?? []), ...(change.readerIds ?? [])])) {
       return bad("Unbekannte Person.");
     }
-    const patch: Record<string, unknown> = {};
-    if (change.description !== undefined) patch.description = change.description || null;
-    if (change.aliases !== undefined) {
-      const aliases = aliasesValue(change.aliases, loaded.company.domains);
-      if (!aliases.ok) return bad(aliases.error);
-      patch.aliases = aliases.value;
-    }
+    const aliases = change.aliases && aliasesValue(change.aliases, loaded.company.domains);
+    if (aliases && !aliases.ok) return bad(aliases.error);
+    const patch = {
+      ...(change.description !== undefined ? { description: change.description || null } : {}),
+      ...(aliases ? { aliases: aliases.value } : {}),
+    };
     if (Object.keys(patch).length) {
       const result = await management.updateAccounts({ [id]: patch });
       if (!result.ok) return bad(result.error);
     }
-    const access = await setAccess(loaded, id, change);
-    if (!access.ok) return bad(access.error);
+    if (change.memberIds || change.readerIds) {
+      const access = await setAccess(loaded, id, change);
+      if (!access.ok) return bad(access.error);
+    }
     if (change.sentCopy) await settings.saveSentCopy(id, change.sentCopy);
-    if (change.memberIds || change.readerIds) mailboxChanged?.(id);
     return c.json({ ok: true });
   });
 

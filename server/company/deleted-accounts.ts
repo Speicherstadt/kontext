@@ -24,9 +24,9 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import { type Domain, newPassword, type Result } from "./accounts";
-import { bad, bodyOf, type Env, type Loaded } from "./context";
+import { bad, bodyOf, type Env, type Loaded, withFollowUp } from "./context";
 import type { EditionCheck } from "./edition";
-import { firstError, type Invocation, type SetResult } from "./management";
+import { type Invocation, resultOf, type SetResult } from "./management";
 
 type Request = (methodCalls: Invocation[]) => Promise<Invocation[]>;
 
@@ -104,11 +104,6 @@ export const recoveryPatch = (task: DestroyTask, mailboxIds: string[], password:
   ),
 });
 
-const resultOf = (result: SetResult): Result<null> => {
-  const error = firstError(result);
-  return error ? { ok: false, error } : { ok: true, value: null };
-};
-
 export const createDeletedAccounts = (request: Request) => {
   const set = async (method: string, args: Record<string, unknown>) =>
     resultOf((await request([[method, args, "0"]]))[0]![1] as SetResult);
@@ -162,8 +157,8 @@ export const deletedAccountRoutes = ({
   edition?: EditionCheck;
   updateAccounts: (patches: Record<string, Record<string, unknown>>) => Promise<Result<null>>;
   random?: (size: number) => Uint8Array;
-  /** The shared mailboxes a recovered person is back in (their folder in Dokumente follows). */
-  mailboxChanged?: (mailboxId: string) => void;
+  /** A recovered mailbox, or those a recovered person is back in (its folder in Dokumente follows). */
+  mailboxChanged?: (mailboxId: string, answered: boolean) => void;
 }) => {
   const app = new Hono<Env>();
   const makePassword = () =>
@@ -200,15 +195,26 @@ export const deletedAccountRoutes = ({
     const task = tasks.find((candidate) => candidate.id === c.req.param("id"));
     const known = task && toDeletedAccounts([task], loaded.company.domains).length > 0;
     if (!task?.accountId || !known) return c.json({ error: "Nicht gefunden" }, 404);
-    const recovered = await deleted.recover(task.id);
+    const { accountId } = task;
+    const isMailbox = task.accountType === "Group";
+    const recovered = await withFollowUp(
+      () => deleted.recover(task.id),
+      (answered) => {
+        if (isMailbox) mailboxChanged?.(accountId, answered);
+      },
+    );
     if (!recovered.ok) return bad(recovered.error);
-    if (task.accountType === "Group") return c.json({ password: null });
+    if (isMailbox) return c.json({ password: null });
     const password = makePassword();
     const mailboxIds = loaded.company.mailboxes.map((mailbox) => mailbox.id);
     const patch = recoveryPatch(task, mailboxIds, password);
-    const patched = await updateAccounts({ [task.accountId]: patch });
+    const patched = await withFollowUp(
+      () => updateAccounts({ [accountId]: patch }),
+      (answered) => {
+        for (const id of Object.keys(patch.memberGroupIds)) mailboxChanged?.(id, answered);
+      },
+    );
     if (!patched.ok) return bad(patched.error);
-    for (const id of Object.keys(patch.memberGroupIds)) mailboxChanged?.(id);
     return c.json({ password });
   });
 

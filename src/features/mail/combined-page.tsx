@@ -7,6 +7,7 @@
 import { useMemo } from "react";
 import { usePersonalAccountId } from "@/account/queries";
 import { composeSource, type MailSearch } from "@/features/mail/search-params";
+import { lookup } from "@/lib/lookup";
 import { type CombinedFolder, combinedSources } from "./combined-folders";
 import { CombinedList } from "./combined-list";
 import { Composer } from "./lazy-composer";
@@ -62,7 +63,7 @@ export const CombinedPage = ({
           <MailReader
             accountId={readerAccount}
             emailId={search.email}
-            mailboxes={mailboxes[readerAccount] ?? []}
+            mailboxes={lookup(mailboxes, readerAccount) ?? []}
           />
         ) : null
       }

@@ -17,13 +17,17 @@ export type SaveGrant = {
   save: (sessionId: string, tokens: StalwartTokens, issuer?: string) => Promise<void>;
 };
 
-/** The user, the session with its grant, and Better Auth's cookie; the account's address. */
+/**
+ * Die Person, die Sitzung mit ihrem Zugang zum Mailserver und das Cookie von Better Auth. Zurück
+ * gehen die Adresse des Kontos und die Kennung der Sitzung, die niemanden anmeldet
+ * (src/auth/signed-out.ts).
+ */
 export const openSession = async (
   ctx: GenericEndpointContext,
   deps: { stalwartUrl: string; grants: SaveGrant; nameOf: NameOf },
   tokens: StalwartTokens,
   issuer?: string,
-): Promise<string> => {
+): Promise<{ email: string; session: string }> => {
   // Stalwart may accept a bare name; the account's real address comes from the session.
   const { email } = await whoAmI(deps.stalwartUrl, tokens.accessToken);
   const adapter = ctx.context.internalAdapter;
@@ -38,5 +42,5 @@ export const openSession = async (
   const session = await adapter.createSession(user.id);
   await deps.grants.save(session.id, tokens, issuer);
   await setSessionCookie(ctx, { session, user });
-  return email;
+  return { email, session: session.id };
 };

@@ -6,6 +6,8 @@
  * (crates/common/src/network/security.rs, `is_auth_fail2banned`, in stalwartlabs/stalwart).
  * In memory: a restart starts the count again, as Better Auth's own limit does.
  */
+import { sha256Hex } from "./secrets";
+
 export type FailureLimit = {
   /** Whether a key has failed too often lately; a blocked check is not sent on. */
   blocked: (key: string) => boolean;
@@ -41,10 +43,8 @@ export const createFailureLimit = (
 };
 
 /** What a failure is told apart by: a hash of the credentials tried, never the credentials. */
-export const attemptOf = async (...parts: (string | undefined)[]): Promise<string> =>
-  Buffer.from(
-    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(parts))),
-  ).toString("hex");
+export const attemptOf = (...parts: (string | undefined)[]): Promise<string> =>
+  sha256Hex(JSON.stringify(parts));
 
 /**
  * The key a login name counts under. Stalwart takes "jonas" as well as "jonas@firma.de", so both

@@ -73,6 +73,17 @@ describe("findDuplicates", () => {
     expect(set?.reasons).toEqual(["email", "phone"]);
   });
 
+  it("joins twelve thousand cards that one card with all their addresses links", () => {
+    const emails = Array.from({ length: 12_000 }, (_, n) => ({ address: `p${n}@keller.test` }));
+    const cards = emails.map((email, n) =>
+      person(`${n}`, `P${n}`, "Keller", { emails: { email } }),
+    );
+    // Jede weitere Adresse hängt die bisherige Wurzel unter die nächste Karte: eine Kette über alle.
+    const link = person("all", "Alle", "Keller", { emails: Object.fromEntries(emails.entries()) });
+    const sets = findDuplicates([...cards, link]);
+    expect(sets.map((set) => set.cards.length)).toEqual([12_001]);
+  }, 20_000);
+
   it("leaves groups, other accounts and short numbers alone", () => {
     expect(
       findDuplicates([
@@ -185,6 +196,24 @@ describe("mergeCards with more than the app edits", () => {
     expect(patch).not.toHaveProperty("accountId");
     expect(patch).not.toHaveProperty("uid");
     expect(patch).not.toHaveProperty("id");
+  });
+
+  it("übernimmt Schlagwörter und Bezüge unter jedem Schlüssel, wie er auch heißt", () => {
+    const rich = person("1", "Petra", "Keller", {
+      emails: { e: { address: "petra@keller.test" } },
+      phones: { p: { number: "07223 4711" } },
+    });
+    // Aus JSON gelesen, wie vom Server: „__proto__“ ist ein eigener Schlüssel.
+    const poor = {
+      ...person("2", "Petra", "Keller", { emails: { e: { address: "petra@keller.test" } } }),
+      keywords: JSON.parse('{"kunde":true,"__proto__":true,"constructor":true}'),
+      relatedTo: JSON.parse('{"__proto__":{"relation":{"friend":true}}}'),
+    } as Card;
+    const { patch } = mergeCards([rich, poor]);
+    const read = JSON.parse(JSON.stringify(patch)) as Record<string, Record<string, unknown>>;
+    expect(Object.keys(read.keywords!)).toEqual(["kunde", "__proto__", "constructor"]);
+    expect(Object.keys(read.relatedTo!)).toEqual(["__proto__"]);
+    expect(Object.getPrototypeOf(patch.relatedTo)).toBe(Object.prototype);
   });
 
   it("matches +49 (0) with the national number", () => {

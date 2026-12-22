@@ -4,11 +4,10 @@
  */
 import deTexts from "../messages/de.json" with { type: "json" };
 import enTexts from "../messages/en.json" with { type: "json" };
+import { escapeRegExp } from "../src/lib/escape-reg-exp";
 
 type Key = Exclude<keyof typeof enTexts, "$schema">;
 type Params = Record<string, string | number>;
-
-const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** The template's literal parts escaped, its placeholders filled (escaped) or left as any text. */
 const pattern = (template: string, params: Params) =>

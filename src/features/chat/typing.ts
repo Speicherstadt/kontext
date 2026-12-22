@@ -3,43 +3,33 @@
  * seconds (the writer repeats it every three); a message of theirs ends it at once.
  */
 import { useSyncExternalStore } from "react";
+import { createStore } from "@/lib/store";
 
 const HOLD_MS = 6000;
 
-// let: Zustand des Stores über alle Aufrufe; wer gerade schreibt, gelesen über
-// useSyncExternalStore, set ersetzt ihn als Ganzes, damit React die Änderung sieht.
-let typing: Record<string, Record<string, number>> = {};
-const listeners = new Set<() => void>();
-const emit = () => {
-  for (const listener of listeners) listener();
-};
+// Je Kanal, bis wann (ms) wer als schreibend gilt.
+const typing = createStore<Record<string, Record<string, number>>>({});
 
-const set = (channelId: string, members: Record<string, number>) => {
-  typing = { ...typing, [channelId]: members };
-  emit();
-};
+const set = (channelId: string, members: Record<string, number>) =>
+  typing.set({ ...typing.get(), [channelId]: members });
 
 export const startTyping = (channelId: string, memberId: string, now = Date.now()) => {
-  set(channelId, { ...typing[channelId], [memberId]: now + HOLD_MS });
+  set(channelId, { ...typing.get()[channelId], [memberId]: now + HOLD_MS });
   setTimeout(() => {
-    const until = typing[channelId]?.[memberId];
+    const until = typing.get()[channelId]?.[memberId];
     if (until !== undefined && until <= Date.now()) stopTyping(channelId, memberId);
   }, HOLD_MS + 50);
 };
 
 export const stopTyping = (channelId: string, memberId: string) => {
-  if (!typing[channelId]?.[memberId]) return;
-  const { [memberId]: _gone, ...rest } = typing[channelId];
+  const members = typing.get()[channelId];
+  if (!members?.[memberId]) return;
+  const { [memberId]: _gone, ...rest } = members;
   set(channelId, rest);
-};
-
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
 };
 
 const NOBODY: Record<string, number> = {};
 
 /** The people writing in the channel right now. */
 export const useTyping = (channelId: string): string[] =>
-  Object.keys(useSyncExternalStore(subscribe, () => typing[channelId] ?? NOBODY));
+  Object.keys(useSyncExternalStore(typing.subscribe, () => typing.get()[channelId] ?? NOBODY));
