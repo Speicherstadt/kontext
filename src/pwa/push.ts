@@ -32,6 +32,17 @@ export const subscribeToPush = async (registration: ServiceWorkerRegistration): 
   if (!response.ok) throw new Error(`push ${response.status}`);
 };
 
+/**
+ * Beendet die Mitteilungen dieses Browsers ohne den Server, auch die schon gezeigten: Mit der Sitzung
+ * löscht er das Abonnement von selbst, und die nächste Anmeldung legt ein neues an.
+ */
+export const endPush = async (): Promise<void> => {
+  const registration = await pushRegistration();
+  if (!registration) return;
+  for (const notice of await registration.getNotifications()) notice.close();
+  await (await registration.pushManager.getSubscription())?.unsubscribe();
+};
+
 export const unsubscribeFromPush = async (registration: ServiceWorkerRegistration) => {
   const subscription = await registration.pushManager.getSubscription();
   if (!subscription) return;

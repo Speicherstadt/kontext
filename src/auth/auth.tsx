@@ -42,13 +42,16 @@ const postSignIn = async (body: Record<string, unknown>): Promise<SignInResult> 
     // Too many wrong tries for this address or login name (server/failures.ts).
     if (response.status === 429) return "limited";
     if (!response.ok) return "offline";
-    const answer = (await response.json()) as { status: "ok" | "mfa" } | { url: string };
+    const answer = (await response.json()) as
+      | { status: "ok" | "mfa"; session?: string }
+      | { url: string };
     // Ab hier gilt die neue Sitzung; das Cookie der vorigen ist ersetzt.
     if ("url" in answer || answer.status === "ok") settleSignOut(openSignOut());
     if ("url" in answer) {
       window.location.assign(answer.url);
       return "continue";
     }
+    if (answer.status === "ok") currentSession.set(answer.session ?? null);
     return answer.status;
   } catch {
     return "offline";
@@ -109,10 +112,15 @@ const postSignOut = (body: { session?: string }, init: RequestInit): Promise<boo
     () => false,
   );
 
-export const signOut = async (): Promise<void> => {
+/** Merkt sich, dass hier abgemeldet wird; die Sitzung, um die es geht. */
+const openThisSignOut = (): string | null => {
   const session = currentSession.get();
-  // Vor der Anfrage: Auch wer den Tab gleich schließt, ist danach abgemeldet.
   if (session) rememberSignOut(session);
+  return session;
+};
+
+export const signOut = async (): Promise<void> => {
+  const session = openThisSignOut();
   // Die Seite lädt danach neu, auch ohne Antwort: Damit bricht der Browser die Anfrage dabei nicht
   // ab. Erreicht sie den Server nicht, holt der nächste Start sie nach (catchUpSignOut).
   if (await postSignOut({}, { keepalive: true })) settleSignOut(session);
@@ -179,7 +187,6 @@ export const AuthProvider = ({
     (result: SignInResult) => {
       if (result === "ok") {
         markSignedIn();
-        void askSession();
         const next = makeClient();
         setClient(next);
         onChange(next);
@@ -198,6 +205,8 @@ export const AuthProvider = ({
   const loginWithPasskey = useCallback(async () => signedIn(await signInWithPasskey()), [signedIn]);
 
   const logout = useCallback(async () => {
+    // Vor jedem Schritt: Auch wer den Tab gleich schließt, ist danach abgemeldet.
+    openThisSignOut();
     if (beforeSignOut) await withinLimit(beforeSignOut, SIGN_OUT_STEP_MS);
     await withinLimit(signOut, SIGN_OUT_STEP_MS);
     setClient(null);

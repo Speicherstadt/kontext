@@ -3,6 +3,7 @@
  * (Aussehen, Sprache, Sortierung) bleiben. Den Cache für geholte Dateien leert die Antwort des
  * Servers auf das Abmelden (server/wiring/sign-in.ts).
  */
+import { endPush } from "@/pwa/push";
 import { SHARE_CACHE } from "@/pwa/share-cache";
 
 /** Einträge im localStorage, die Mails, Kontakte, Termine oder Postfächer des Kontos nennen. */
@@ -20,5 +21,8 @@ export const forgetAccountData = async (): Promise<void> => {
   } catch {
     // Ohne Speicher ist auch nichts gespeichert.
   }
-  if ("caches" in globalThis) await caches.delete(SHARE_CACHE);
+  await Promise.allSettled([
+    endPush(),
+    "caches" in globalThis ? caches.delete(SHARE_CACHE) : undefined,
+  ]);
 };

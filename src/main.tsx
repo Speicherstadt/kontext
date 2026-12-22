@@ -6,7 +6,7 @@ import { StrictMode, useCallback } from "react";
 import { createRoot } from "react-dom/client";
 import { forgetAccountData } from "@/auth/account-data";
 import { AuthProvider, askSession, catchUpSignOut, createAppClient } from "@/auth/auth";
-import { markSignedOut, onTabsNews, takeSignedOut, tellTabs } from "@/auth/signed-out";
+import { markSignedOut, onTabsNews, openSignOut, takeSignedOut, tellTabs } from "@/auth/signed-out";
 import { ConfirmProvider } from "@/components/ui/confirm";
 import { ToastProvider } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -81,7 +81,8 @@ const makeClient = () => createAppClient(onUnauthorized);
 // Nach dem Abmelden gilt die Anmeldung als beendet, auch wenn der Server nicht zu erreichen war;
 // der nächste Start holt es zuerst nach und zeigt die Anmeldung, bis es gelingt.
 const session = takeSignedOut() || !(await catchUpSignOut()) ? null : await askSession();
-const signedIn = session === "signed-in";
+// Inzwischen kann ein anderer Tab abgemeldet haben; seine Nachricht kam hier noch nicht an.
+const signedIn = session === "signed-in" && openSignOut() === null;
 // Die Sitzung war schon beim Start weg (abgelaufen, anderswo abgemeldet, Cookies gelöscht): Auch
 // dann endet „bis zur Abmeldung“, sonst öffnete die nächste Anmeldung den Schlüssel ohne Passphrase.
 if (!signedIn) void forgetKept();
@@ -113,15 +114,31 @@ const hideAndLeave = (leave: () => void) => {
   void flushDrafts().then(leave);
 };
 
+/**
+ * Eine öffentliche Seite bleibt stehen. Geht es von ihr in die App, etwa über eine angeklickte
+ * Mitteilung, beginnt die Seite neu: Ihr Arbeitsspeicher kennt noch das Konto von vorher.
+ */
+const restartOnEntry = () => {
+  if (import.meta.env.MODE === "demo" || routerContext.client === null) return;
+  const stop = router.subscribe("onBeforeLoad", ({ toLocation }) => {
+    if (!opensApp(toLocation.pathname)) return;
+    stop();
+    hideAndLeave(leaveApp);
+  });
+};
+
 // Alle Tabs teilen die Sitzung: Endet sie in einem, enden die anderen mit.
 onTabsNews((news) => {
   if (showsAccount()) hideAndLeave(news === "signed-out" ? leaveSignedOut : leaveApp);
+  else restartOnEntry();
 });
 
 // „Zurück“ holt eine Seite, die der Browser aufgehoben hat, samt Arbeitsspeicher wieder. Solange sie
 // weg war, erreichte sie keine Nachricht der anderen Tabs: Sie beginnt neu und fragt den Server.
 window.addEventListener("pageshow", ({ persisted }) => {
-  if (persisted && showsAccount()) hideAndLeave(leaveApp);
+  if (!persisted) return;
+  if (showsAccount()) hideAndLeave(leaveApp);
+  else restartOnEntry();
 });
 
 // Die leere Seite nimmt auch keine Tasten an: Die Kürzel hören am Dokument zu, auch wenn nichts zu

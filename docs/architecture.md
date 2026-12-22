@@ -2802,12 +2802,13 @@ the app stays signed in on the phone until you sign out (session 90 days, renewe
 starts with nothing of the account in memory; this holds for every store, also new ones. It applies
 to “Sign out” in the menu, signing out after inactivity, a session that ended elsewhere, and
 Kontext's other open tabs, also when one of them only finds that the session is gone
-(`BroadcastChannel`, `src/auth/signed-out.ts`; public pages stay). A page the browser kept for its
+(`BroadcastChannel`, `src/auth/signed-out.ts`; public pages stay and load again once they lead into
+the app). A page the browser kept for its
 back button (back/forward cache) loads again as well, as no tab's message reaches it there. Both go
 blank at once and finish saving an open draft before they load again.
 Signing out waits at most five seconds for each step (Documents and the kept key, then the server),
 and the new page starts at the sign-in even when the server did not answer. The browser then remembers
-the open sign-out (`localStorage`, for all tabs: the session's id, which signs nobody in). The next
+the open sign-out before the first step (`localStorage`, for all tabs: the session's id, which signs nobody in). The next
 start, and the next sign-in, sends it again before anything else; until the server confirms it, the
 app starts at the sign-in. The request names the session it means, and the server ends only that one,
 so a new sign-in stays, also one that came back from the company's identity provider. Where the
@@ -2815,11 +2816,12 @@ browser refuses `localStorage`, a later start asks the server as usual.
 
 Signing out also clears what the browser kept of the account (`src/auth/account-data.ts`): recent
 searches, ignored contact suggestions, what the bell has shown, hidden calendars, folded mailboxes and
-files shared with Kontext but not sent yet. Settings such as theme, language and sorting stay. The
+files shared with Kontext but not sent yet. It also ends this browser's push subscription and closes the
+notifications shown; the next sign-in subscribes again. Settings such as theme, language and sorting stay. The
 browser's cache of attachments, files and photos goes with the server's answer
 (`Clear-Site-Data: "cache"`: Chrome, Safari 17, Firefox 138); the app itself is in the service worker's
 cache and stays. Private answers also carry `Vary: Cookie` (`server/headers.ts`), so a cached one only
-counts for the session that loaded it, even when the sign-out has not reached the server yet. The demo keeps its page: its data lives there, and whoever switches the
+counts for the session that loaded it; answers under `/api` that say nothing about caching get `no-store`. The demo keeps its page: its data lives there, and whoever switches the
 person should find it again.
 
 If Stalwart rejects an access token that has not yet expired (401), it no longer knows the grant
