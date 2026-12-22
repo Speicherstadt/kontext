@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { winmailDat } from "../../dev/tnef";
+import { type TnefInput, winmailDat } from "../../dev/tnef";
 import { cpuTime } from "./cpu-time";
 import { isTnef, tnefFiles, tnefNames } from "./tnef";
 
@@ -179,6 +179,23 @@ describe("tnefNames", () => {
       "ohne.txt",
       "nachricht.txt",
     ]);
+  });
+
+  it("liest die 8-Bit-Namen in der Codepage von attOemCodepage", () => {
+    // 0xb3 ist in windows-1250 ein ł, in windows-1252 ein ³.
+    const file: TnefInput = {
+      shortName: "\xb3.txt",
+      data: bytes("x"),
+      texts: [[LONG_NAME, "\xb3.pdf"]],
+    };
+    const dat = winmailDat([file], { oemCodepage: 1250 });
+    expect(tnefNames(dat)).toEqual(["ł.txt", "ł.pdf"]);
+  });
+
+  it("liest auch eine winmail.dat, die in PidTagAttachDataBinary steht", () => {
+    const data = winmailDat([{ shortName: "innen.txt", data: bytes("abc") }]);
+    const dat = winmailDat([{ shortName: "winmail.dat", data, dataInProperties: true }]);
+    expect(tnefNames(dat)).toEqual(["winmail.dat", "innen.txt"]);
   });
 
   it("ist null, wenn der Strom oder einer darin abbricht", () => {
