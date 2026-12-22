@@ -32,7 +32,9 @@ workplaces of employees with disabilities (SGB IX § 164), that is the benchmark
   of the week, Enter picks, Escape goes back to the field) and on the time the quarter hours
   (↑/↓, Enter takes it). On phones and tablets, the system's pickers stay, which are made for the
   finger. Ctrl+Enter (Cmd+Enter on a Mac) sends the mail you are
-  writing; Enter alone never does, it goes on to the next field.
+  writing; Enter alone never does, it goes on to the next field. Tab goes from
+  the subject to the text and from there to “Send”, then to the other buttons. The formatting bar is a single
+  tab stop: Shift+Tab from the text leads there, ← and → go from button to button.
   Whatever can be dragged also works without a mouse: mails via “Move to …”, tasks via
   their column in the task or “Status” in their right-click menu, appointments via date and time in the appointment, files via “Attach”.
   On top of that, there are keyboard shortcuts like in Gmail; `?` shows them ([App, phone and account](app.md)).

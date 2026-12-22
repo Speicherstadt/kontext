@@ -1,6 +1,6 @@
 /** The parts of the composer around the editor: header fields and attachments. */
 import { Paperclip, X } from "lucide-react";
-import type { RefObject } from "react";
+import { type RefObject, useState } from "react";
 import { optionsOf, Select, type SelectEntry } from "@/components/ui/select";
 import type { OutgoingAttachment } from "@/jmap/mail";
 import type { EmailAddress } from "@/jmap/types";
@@ -90,64 +90,79 @@ export const ComposerFields = ({
   subjectField,
   suggestions,
   autoFocusTo,
-}: FieldsProps) => (
-  <div className="flex flex-col border-b border-border px-3 py-1 text-[13px]">
-    <div className="flex h-9 items-center gap-2.5">
-      <span className="w-9 shrink-0 text-muted">{m.mail_from()}</span>
-      <Sender senders={senders} identityId={identityId} onIdentity={onIdentity} />
-    </div>
-    <div className="flex items-start gap-2">
-      <RecipientField
-        label={m.mail_to()}
-        value={to}
-        onChange={onTo}
-        suggestions={suggestions}
-        autoFocus={autoFocusTo}
-      />
-      {!showCopies ? (
-        <button type="button" onClick={onShowCopies} className={revealClass}>
-          {m.mail_cc()} / {m.mail_bcc()}
-        </button>
-      ) : null}
-      {!showReplyTo ? (
-        <button type="button" onClick={onShowReplyTo} className={revealClass}>
-          {m.mail_reply_to_field()}
-        </button>
-      ) : null}
-    </div>
-    {showCopies ? (
-      <>
-        <RecipientField label={m.mail_cc()} value={cc} onChange={onCc} suggestions={suggestions} />
+}: FieldsProps) => {
+  // The button goes away with the click; the focus goes on to the field it brought.
+  const [revealed, setRevealed] = useState<"copies" | "replyTo" | null>(null);
+  const reveal = (which: "copies" | "replyTo", show: () => void) => () => {
+    setRevealed(which);
+    show();
+  };
+  return (
+    <div className="flex flex-col border-b border-border px-3 py-1 text-[13px]">
+      <div className="flex h-9 items-center gap-2.5">
+        <span className="w-9 shrink-0 text-muted">{m.mail_from()}</span>
+        <Sender senders={senders} identityId={identityId} onIdentity={onIdentity} />
+      </div>
+      <div className="flex items-start gap-2">
         <RecipientField
-          label={m.mail_bcc()}
-          value={bcc}
-          onChange={onBcc}
+          label={m.mail_to()}
+          value={to}
+          onChange={onTo}
           suggestions={suggestions}
+          autoFocus={autoFocusTo}
         />
-      </>
-    ) : null}
-    {showReplyTo ? (
-      <RecipientField
-        label={m.mail_reply_to_field()}
-        value={replyTo}
-        onChange={onReplyTo}
-        suggestions={suggestions}
-      />
-    ) : null}
-    <label className="flex h-9 items-center gap-2.5 border-t border-border">
-      <span className="w-9 shrink-0 text-muted">{m.mail_subject()}</span>
-      <input
-        ref={subjectField}
-        value={subject}
-        onChange={(e) => onSubject(e.target.value)}
-        aria-label={m.mail_subject()}
-        spellCheck
-        lang={getLocale()}
-        className="h-8 min-w-0 flex-1 border-0 bg-transparent text-[14px] text-fg outline-none"
-      />
-    </label>
-  </div>
-);
+        {!showCopies ? (
+          <button type="button" onClick={reveal("copies", onShowCopies)} className={revealClass}>
+            {m.mail_cc()} / {m.mail_bcc()}
+          </button>
+        ) : null}
+        {!showReplyTo ? (
+          <button type="button" onClick={reveal("replyTo", onShowReplyTo)} className={revealClass}>
+            {m.mail_reply_to_field()}
+          </button>
+        ) : null}
+      </div>
+      {showCopies ? (
+        <>
+          <RecipientField
+            label={m.mail_cc()}
+            value={cc}
+            onChange={onCc}
+            suggestions={suggestions}
+            autoFocus={revealed === "copies"}
+          />
+          <RecipientField
+            label={m.mail_bcc()}
+            value={bcc}
+            onChange={onBcc}
+            suggestions={suggestions}
+          />
+        </>
+      ) : null}
+      {showReplyTo ? (
+        <RecipientField
+          label={m.mail_reply_to_field()}
+          value={replyTo}
+          onChange={onReplyTo}
+          suggestions={suggestions}
+          autoFocus={revealed === "replyTo"}
+        />
+      ) : null}
+      <label className="flex h-9 items-center gap-2.5 border-t border-border">
+        <span className="w-9 shrink-0 text-muted">{m.mail_subject()}</span>
+        <input
+          ref={subjectField}
+          value={subject}
+          onChange={(e) => onSubject(e.target.value)}
+          aria-label={m.mail_subject()}
+          spellCheck
+          lang={getLocale()}
+          className="h-8 min-w-0 flex-1 border-0 bg-transparent text-[14px] text-fg outline-none"
+        />
+      </label>
+    </div>
+  );
+};
 
 /** The attached files, each with a button to remove it. */
 export const AttachmentList = ({

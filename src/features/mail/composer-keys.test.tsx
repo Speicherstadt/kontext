@@ -46,6 +46,14 @@ describe("onComposerKey", () => {
     expect(document.activeElement).toBe(screen.getByLabelText("Cc"));
   });
 
+  it("Tab geht nur vom Betreff in den Text, sonst wie immer", () => {
+    const { press } = setup();
+    expect(press("An", { key: "Tab" })).toBe(true);
+    expect(press("Betreff", { key: "Tab", shiftKey: true })).toBe(true);
+    expect(press("Betreff", { key: "Tab" })).toBe(false);
+    expect(document.activeElement).toBe(screen.getByLabelText("Text"));
+  });
+
   it("lässt Enter im Text und bei der Eingabe über eine IME in Ruhe", () => {
     const { press } = setup();
     expect(press("Text")).toBe(true);

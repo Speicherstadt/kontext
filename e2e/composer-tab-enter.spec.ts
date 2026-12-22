@@ -11,7 +11,7 @@ const toMax = async (page: Page) => {
   return to;
 };
 
-test.describe("Mail ohne Betreff oder Text", () => {
+test.describe("Neue Mail mit der Tastatur, ohne Betreff oder Text", () => {
   test.beforeEach(async ({ page }) => login(page));
 
   test("Enter geht von Feld zu Feld, statt zu senden", async ({ page }) => {
@@ -55,5 +55,37 @@ test.describe("Mail ohne Betreff oder Text", () => {
     await page.getByLabel("Betreff").fill(title);
     await page.getByRole("button", { name: "Senden", exact: true }).click();
     await expect(page.getByRole("status")).toHaveText("Mail gesendet");
+  });
+
+  test("Tab geht über Cc / Bcc zum Betreff, in den Text und zu Senden", async ({ page }) => {
+    await toMax(page);
+    const button = (name: string) => page.getByRole("button", { name, exact: true });
+    await page.keyboard.press("Tab");
+    await expect(button("Cc / Bcc")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(button("Antwort an")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.getByLabel("Betreff")).toBeFocused();
+    await page.keyboard.press("Tab");
+    const text = page.getByRole("textbox", { name: "Ihre Nachricht …" });
+    await expect(text).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(button("Senden")).toBeFocused();
+
+    // Back over the text into the formatting bar: one stop, the arrow keys go on.
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Shift+Tab");
+    await expect(button("Fett")).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect(button("Kursiv")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(text).toBeFocused();
+  });
+
+  test("„Cc / Bcc“ mit der Tastatur geöffnet, geht es im Feld Cc weiter", async ({ page }) => {
+    await toMax(page);
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("combobox", { name: "Cc", exact: true })).toBeFocused();
   });
 });
