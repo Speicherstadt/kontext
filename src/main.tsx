@@ -97,20 +97,24 @@ const routerContext: { client: JmapClient | null; queryClient: QueryClient } = {
 const showsAccount = () =>
   import.meta.env.MODE !== "demo" && routerContext.client !== null && opensApp(routePath());
 
-// Alle Tabs teilen die Sitzung: Endet sie in einem, enden die anderen mit. Vorher wird fertig, was
-// ein offener Entwurf gerade speichert; das Neuladen bräche es ab.
+/**
+ * Zu sehen und zu bedienen ist sofort nichts mehr. Vorher wird aber fertig, was ein offener Entwurf
+ * gerade speichert; das Neuladen bräche es ab.
+ */
+const hideAndLeave = (leave: () => void) => {
+  document.body.hidden = true;
+  void flushDrafts().then(leave);
+};
+
+// Alle Tabs teilen die Sitzung: Endet sie in einem, enden die anderen mit.
 onTabsNews((news) => {
-  if (!showsAccount()) return;
-  void flushDrafts().then(news === "signed-out" ? leaveSignedOut : leaveApp);
+  if (showsAccount()) hideAndLeave(news === "signed-out" ? leaveSignedOut : leaveApp);
 });
 
 // „Zurück“ holt eine Seite, die der Browser aufgehoben hat, samt Arbeitsspeicher wieder. Solange sie
-// weg war, erreichte sie keine Nachricht der anderen Tabs: Sie beginnt neu und fragt den Server. Zu
-// sehen ist sofort nichts mehr; ein offener Entwurf wird vorher noch gespeichert, wie oben.
+// weg war, erreichte sie keine Nachricht der anderen Tabs: Sie beginnt neu und fragt den Server.
 window.addEventListener("pageshow", ({ persisted }) => {
-  if (!persisted || !showsAccount()) return;
-  document.body.hidden = true;
-  void flushDrafts().then(leaveApp);
+  if (persisted && showsAccount()) hideAndLeave(leaveApp);
 });
 
 // Die leere Seite nimmt auch keine Tasten an: Die Kürzel hören am Dokument zu, auch wenn nichts zu

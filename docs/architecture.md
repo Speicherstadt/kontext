@@ -2802,9 +2802,9 @@ the app stays signed in on the phone until you sign out (session 90 days, renewe
 starts with nothing of the account in memory; this holds for every store, also new ones. It applies
 to “Sign out” in the menu, signing out after inactivity, a session that ended elsewhere, and
 Kontext's other open tabs, also when one of them only finds that the session is gone
-(`BroadcastChannel`, `src/auth/signed-out.ts`; public pages stay, and a draft being saved there is
-finished first). A page the browser kept for its back button (back/forward cache) loads again as
-well, as no tab's message reaches it there; it goes blank at once and saves an open draft first.
+(`BroadcastChannel`, `src/auth/signed-out.ts`; public pages stay). A page the browser kept for its
+back button (back/forward cache) loads again as well, as no tab's message reaches it there. Both go
+blank at once and finish saving an open draft before they load again.
 Signing out waits at most five seconds for each step (Documents and the kept key, then the server),
 and the new page starts at the sign-in even when the server did not answer. That holds for this one
 start: the session on the server ends only when the request arrives there, and any later start asks
