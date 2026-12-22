@@ -204,11 +204,13 @@ describe("Abmelden", () => {
   it("wechselt in der Demo die Person, ohne deren Daten neu zu beginnen", async () => {
     vi.stubEnv("MODE", "demo");
     await load("/#/mail");
+    localStorage.setItem("kontext.recentSearches", '["von:anna"]');
     await signOut();
     await vi.waitFor(() => expect(kept.lock).toHaveBeenCalled());
     await vi.waitFor(() => expect(auth.current).not.toBeNull());
     expect(reload).not.toHaveBeenCalled();
     expect(rootElement().childElementCount).toBeGreaterThan(0);
+    expect(localStorage.getItem("kontext.recentSearches")).toBe('["von:anna"]');
   });
 });
 
@@ -407,6 +409,15 @@ describe("Ende der Sitzung anderswo", () => {
     expect(rootElement().childElementCount).toBeGreaterThan(0);
   });
 
+  it("beginnt nach einer Anmeldung nicht neu, wenn die Seite vorher kein Konto kannte", async () => {
+    serve({ session: async () => Response.json(null) });
+    await load("/login");
+    signOutChannel()?.dispatchEvent(new MessageEvent("message", { data: "session-ended" }));
+    window.history.pushState(null, "", "/mail");
+    await screen.findByRole("button", { name: "Abmelden" });
+    expect(reload).not.toHaveBeenCalled();
+  });
+
   it("lässt eine öffentliche Seite im anderen Tab stehen", async () => {
     await load("/login");
     signOutChannel()?.dispatchEvent(new MessageEvent("message", { data: "signed-out" }));
@@ -471,6 +482,10 @@ describe("Zurück zu einer Seite, die der Browser aufgehoben hat", () => {
   it("lässt eine öffentliche Seite stehen", async () => {
     await load("/login");
     comeBack(true);
+    await new Promise((resolve) => setTimeout(resolve, 20));
     expect(reload).not.toHaveBeenCalled();
+    // Von dort in die App beginnt sie neu, wie nach einer Nachricht aus einem anderen Tab.
+    window.history.pushState(null, "", "/mail");
+    await vi.waitFor(() => expect(reload).toHaveBeenCalled());
   });
 });
