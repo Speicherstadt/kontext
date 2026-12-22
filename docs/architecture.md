@@ -2010,7 +2010,9 @@ archive, or when it cannot be read. Larger ZIP
 files and other archives are not opened.
 A `winmail.dat` that stays packed, because the mailbox takes no upload or the mail is encrypted, is
 checked like a ZIP file: by the names of the files in it, and as an archive that cannot be read if
-Kontext cannot read it. Once unpacked, each file carries its own warning instead.
+Kontext cannot read it. Every name it gives an attachment counts (`tnefNames` in `src/lib/tnef.ts`: short,
+long, display and transport name, whole and up to a NUL byte), also of the attachments Kontext does not list and
+of those in a `winmail.dat` or an Outlook item inside, because programs that unpack it choose differently. Once unpacked, each file carries its own warning instead.
 A `winmail.dat` with more than 200 files (`MAX_TNEF_FILES` in `src/lib/tnef.ts`) counts as an archive that
 cannot be read (`tnefRisk`), whatever type the mail declares for it. Several in one mail count together
 (`winmailCountQuery` in `src/features/mail/winmail.ts`).
