@@ -28,6 +28,15 @@ const ALL_ATTEMPTS = [
 ];
 
 const anna = { id: "u1", email: "anna@weber.test", name: "Anna" };
+const otherBrowser = () => ({
+  id: "s2",
+  userAgent: null,
+  ipAddress: null,
+  createdAt: new Date(),
+  updatedAt: new Date(),
+  expiresAt: new Date(Date.now() + 60 * MINUTE),
+  grantUpdatedAt: null,
+});
 const max = { id: "u2", email: "max@weber.test", name: "Max" };
 
 beforeEach(() => {
@@ -65,10 +74,16 @@ const setup = () => {
     issuer: `${ORIGIN}/api/auth`,
     sign: async (payload) => JSON.stringify(payload),
   });
+  const rowsOf = (table: unknown) => {
+    if (table === schema.user) return state.known ? [anna] : [];
+    return table === schema.session ? [{ id: "s2" }] : [];
+  };
   const db = {
     select: () => ({
       from: (table: unknown) => ({
-        where: async () => (table === schema.user && state.known ? [anna] : []),
+        where: async () => rowsOf(table),
+        // Die Liste unter „Zugänge“: ein anderer Browser.
+        leftJoin: () => ({ where: async () => [otherBrowser()] }),
       }),
     }),
     delete: () => ({ where: async () => {} }),
@@ -89,13 +104,18 @@ const setup = () => {
     endSessions: () => endSessionsOf(db, grants, documents)(anna.email),
     signOut: () =>
       app.request("/api/auth/sign-out", { method: "POST", headers: { origin: ORIGIN } }),
+    signOutOthers: async () => {
+      await app.request("/api/access/sessions", { method: "DELETE" });
+      // Die Antwort wartet nicht auf Dokumente: der erste Versuch läuft noch.
+      await vi.advanceTimersByTimeAsync(0);
+    },
   };
 };
 
 const accepted = async () => new Response(null, { status: 204 });
 const refused = async () => new Response(null, { status: 503 });
 
-const ways = ["endSessions", "signOut"] as const;
+const ways = ["endSessions", "signOut", "signOutOthers"] as const;
 
 it.each(ways)(
   "%s fragt nach einem Fehler mit Abstand wieder, zuletzt nach 30 Minuten",
