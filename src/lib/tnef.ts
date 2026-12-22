@@ -303,14 +303,23 @@ const streamIn = ({ data, type }: AttachedData): Uint8Array | undefined => {
 const isItem = ({ data, type }: AttachedData) =>
   type === PT_OBJECT && isStream(data.subarray(IID_LENGTH));
 
-/** Was Outlook neben einem Element in attAttachData schreibt, für Programme, die es nicht kennen. */
-const ITEM_NOTICE =
-  "This attachment is a MAPI 1.0 embedded message and is not supported by this mail system.\0";
+/**
+ * Was Outlook neben einem Element in attAttachData schreibt, je nach Sprache, für Programme, die es
+ * nicht kennen; dahinter steht ein NUL-Byte. In einer anderen Sprache zählt der Betreff als Name.
+ */
+const ITEM_NOTICES = [
+  "This attachment is a MAPI 1.0 embedded message and is not supported by this mail system.",
+  // i18n-ignore: Text von Outlook, nur zum Vergleich
+  "Diese Anlage ist eine eingebettete Nachricht (MAPI 1.0) und wird von diesem Mail-System nicht unterstützt.",
+];
 
 const isItemNotice = ({ data, type }: AttachedData) =>
   type === undefined &&
-  data.length === ITEM_NOTICE.length &&
-  text(data, PT_STRING8, decoderFor(WINDOWS_1252)) === ITEM_NOTICE.slice(0, -1);
+  ITEM_NOTICES.some(
+    (notice) =>
+      data.length === notice.length + 1 &&
+      text(data, PT_STRING8, decoderFor(WINDOWS_1252)) === notice,
+  );
 
 /**
  * Ob die Anhänge nur Outlook-Elemente sind. Dann sind ihre Anzeigenamen Betreffe („Angebot
