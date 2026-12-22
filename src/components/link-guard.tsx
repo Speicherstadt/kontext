@@ -296,7 +296,8 @@ const guardFrame = (
   const show = trackHovered(element, element, setHovered, signal);
   const watch = () => {
     const document = element.contentDocument;
-    if (document?.URL !== "about:srcdoc" || watched.has(document)) return;
+    // Auch mit Anker in der Adresse; davor zeigt der Frame `about:blank`.
+    if (!document?.URL.startsWith("about:srcdoc") || watched.has(document)) return;
     show(null, null);
     setMenu(null);
     // Erst die Listener, dann gilt das Dokument als beobachtet, zuletzt die Markierung: Ein
@@ -304,8 +305,10 @@ const guardFrame = (
     watchLinks(document, show, setPending);
     watchMenu(document, element, setMenu);
     watched.add(document);
-    // Der Frame kann auch ohne neues `srcDoc` neu laden („Frame neu laden“ im Browser).
-    document.defaultView?.addEventListener("pagehide", () => look(document), { signal });
+    // Der Frame kann auch ohne neues `srcDoc` neu laden („Frame neu laden“ im Browser). Legt der
+    // Browser die Seite nur zurück (`persisted`), kommt sie mit demselben Dokument wieder.
+    const onHide = ({ persisted }: PageTransitionEvent) => (persisted ? undefined : look(document));
+    document.defaultView?.addEventListener("pagehide", onHide, { signal });
     markLinks(document, linkWarningStyle(dark));
   };
   // Not only on the frame's `load`: it waits for every image, and one that never arrives would
