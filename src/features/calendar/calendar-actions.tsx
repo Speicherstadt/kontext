@@ -9,6 +9,7 @@ import { useClient } from "@/auth/auth";
 import { NameDialog } from "@/components/name-dialog";
 import { useConfirm } from "@/components/ui/confirm";
 import { useToast } from "@/components/ui/toast";
+import { useErrorToast } from "@/components/use-error-toast";
 import { getCalendarEvents } from "@/jmap/calendar";
 import { downloadText } from "@/lib/download";
 import { toCalendarFile } from "@/lib/itip";
@@ -34,12 +35,11 @@ export const calendarActions = (calendar: CalendarRef) => ({
 
 export const useCalendarActions = (calendar: CalendarRef) => {
   const client = useClient();
-  const toast = useToast();
   const { deleteOne } = useCalendarMutations();
   const confirm = useConfirm();
   const [dialog, setDialog] = useState<CalendarDialog | null>(null);
   const [exporting, setExporting] = useState(false);
-  const fail = (error: Error) => toast.show(m.common_error({ message: error.message }), "error");
+  const fail = useErrorToast();
 
   /** The calendar's events as an .ics file, made in the browser (itip.ts `toCalendarFile`). */
   const exportIcs = async () => {

@@ -7,20 +7,19 @@ import { getExchange, setExchange } from "@/company-core/api";
 import { useCompanyChange } from "@/company-core/queries";
 import { SettingsCard } from "@/components/settings-card";
 import { Switch } from "@/components/ui/switch";
-import { useToast } from "@/components/ui/toast";
+import { useErrorToast } from "@/components/use-error-toast";
 import { m } from "@/paraglide/messages";
 
 export const EXCHANGE_QUERY_KEY = ["company", "exchange"] as const;
 
 export const ExchangeSection = () => {
-  const toast = useToast();
   const queryClient = useQueryClient();
   const { data } = useQuery({
     queryKey: EXCHANGE_QUERY_KEY,
     queryFn: getExchange,
   });
   const toggle = useCompanyChange(setExchange);
-  const fail = (error: Error) => toast.show(m.common_error({ message: error.message }), "error");
+  const fail = useErrorToast();
   if (!data) return null;
 
   return (

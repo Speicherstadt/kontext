@@ -7,6 +7,7 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { SettingsCard } from "@/components/settings-card";
 import { useToast } from "@/components/ui/toast";
+import { useErrorToast } from "@/components/use-error-toast";
 import { useExternalAccounts } from "@/external-accounts/queries";
 import { AgentConnection } from "@/features/agents/agents-section";
 import { useConnections } from "@/features/agents/api";
@@ -56,14 +57,9 @@ const Manage = ({ section }: { section: (typeof settingsSections)[number] }) => 
   </Link>
 );
 
-const useFailure = () => {
-  const toast = useToast();
-  return (error: Error) => toast.show(m.common_error({ message: error.message }), "error");
-};
-
 const DeviceRow = ({ device }: { device: Device }) => {
   const signOut = useSignOutDevice();
-  const failed = useFailure();
+  const failed = useErrorToast();
   const name = deviceName(device);
   return (
     <Row>
@@ -95,7 +91,7 @@ const DevicesCard = () => {
   const { data: devices = [] } = useDevices();
   const others = useSignOutOthers();
   const toast = useToast();
-  const failed = useFailure();
+  const failed = useErrorToast();
   return (
     <SettingsCard title={m.access_devices_title()} description={m.access_devices_hint()}>
       <Rows label={m.access_devices_title()}>
@@ -122,7 +118,7 @@ const DevicesCard = () => {
 
 const ProgramRow = ({ program }: { program: OAuthGrant }) => {
   const end = useEndProgram();
-  const failed = useFailure();
+  const failed = useErrorToast();
   const name = program.clientName || program.clientId;
   return (
     <Row>
