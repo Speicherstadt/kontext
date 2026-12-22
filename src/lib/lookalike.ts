@@ -225,6 +225,7 @@ export const lookalikeOf = (
   const sameOwner = (other: string) =>
     withinAny(foreign, [other]) || sameRegistered(foreign, other);
   if (!registered(foreign) || own.some(sameOwner) || withinAny(foreign, trusted)) return undefined;
-  const read = readDomain(domain);
-  return own.find((other) => resembles(foreign, other) || resembles(read, other));
+  // Meist dasselbe; dann nur einmal verglichen.
+  const looks = [...new Set([foreign, readDomain(domain)])];
+  return own.find((other) => looks.some((look) => resembles(look, other)));
 };
