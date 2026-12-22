@@ -3070,9 +3070,9 @@ person's token, `endSessionsOf` in `server/wiring/sign-in.ts`); anyone without a
 
 These sessions end after every such change, also when Stalwart refuses it or does not answer; at worst
 someone signs in again (`server/company/ending-sessions.ts`). If the answer takes longer than 30
-seconds, they end once before it and once after. Ending the tokens at Stalwart gets at most 10 seconds,
-Schreibzeug 15; Kontext's own sessions end either way. The company admin still shows what Stalwart
-answered.
+seconds, they end once before it and once after. Schreibzeug gets at most 15 seconds, the tokens at
+Stalwart the limit under [Sign-in](#anmeldung); Kontext's own sessions end either way. The company
+admin still shows what Stalwart answered.
 
 ## Agents (MCP) { #agenten-mcp }
 
