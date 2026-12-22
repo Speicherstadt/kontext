@@ -183,7 +183,7 @@ export const createSchreibzeug = ({
         { method: "DELETE" },
       );
     },
-    /** Signs the person out of Schreibzeug everywhere (signed out of Kontext, left or was locked). */
+    /** Meldet die Person in Schreibzeug überall ab, wenn sie sich abmeldet oder ihre Sitzungen enden. */
     endSessions: createSignOut((person) => ask(person, "/sessions", { method: "DELETE" })),
     /** Whether Schreibzeug answers at all (checked once at start). */
     reachable: async (): Promise<boolean> =>
