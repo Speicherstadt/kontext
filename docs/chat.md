@@ -38,8 +38,8 @@ info@ – whoever may open the mailbox opens the mail, nothing is copied.
   delete (what applies to it); on a channel in the list on the left, what “…” above the
   conversation offers: mute, continue confidentially, leave, delete. Leaving or deleting a channel
   that is not open leaves the open one where it is. On a web link it opens the link's menu, as in a
-  mail. On a photo, a file (not a voice message), marked text and on a message being edited, the
-  browser's own menu stays, as with Shift+right-click.
+  mail, also within marked text. On a photo, a file (not a voice message), other marked text and on a
+  message being edited, the browser's own menu stays, as with Shift+right-click.
 - **Links as in a mail:** pointing at a web link in a message, or reaching it with the keyboard, shows
   where it leads; a suspicious one is underlined red and dashed and asks before it opens. The same
   goes for the copy of a mail someone shared in the chat ([Where a link leads](mail.md#sicherheit)).
