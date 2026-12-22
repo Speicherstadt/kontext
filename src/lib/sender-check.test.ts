@@ -50,6 +50,29 @@ describe("parseSenderCheck", () => {
     });
   });
 
+  it("takes the last passing DKIM signature, else the first, and the last of the others", () => {
+    const dkim = (...results: string[]) => parseSenderCheck([["mx", ...results].join("; ")])?.dkim;
+    const [a, b] = ["dkim=fail header.d=a.test", "dkim=permerror header.d=b.test"];
+    expect(dkim(a!, b!)).toEqual({ result: "fail", domain: "a.test" });
+    expect(dkim(a!, "dkim=pass header.i=@c.test", b!, "dkim=pass header.d=d.test", b!)).toEqual({
+      result: "pass",
+      domain: "d.test",
+    });
+    const header =
+      "mx; spf=pass smtp.mailfrom=a@a.test; spf=fail smtp.mailfrom=b@b.test; spf=pass smtp.helo=c.test; dmarc=pass header.from=a.test; dmarc=fail header.from=b.test";
+    expect(parseSenderCheck([header])).toEqual({
+      spf: { result: "fail", domain: "b.test" },
+      dmarc: { result: "fail", domain: "b.test" },
+    });
+  });
+
+  it("takes the first value of a property named twice, and names no method that is missing", () => {
+    const check = parseSenderCheck(["mx; dkim=pass Header.d=a.test header.d=b.test =x"]);
+    expect(check?.dkim).toEqual({ result: "pass", domain: "a.test" });
+    expect(Object.keys(check!)).toEqual(["dkim"]);
+    expect(Object.keys(parseSenderCheck(["mx; none"])!)).toEqual([]);
+  });
+
   it("trusts only the topmost header; one below came with the mail", () => {
     const forged = "evil.example; dkim=pass header.d=gmail.com; spf=pass; dmarc=pass";
     expect(parseSenderCheck([dmarcFail, forged])?.dmarc?.result).toBe("fail");

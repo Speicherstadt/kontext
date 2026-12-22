@@ -73,6 +73,18 @@ describe("findDuplicates", () => {
     expect(set?.reasons).toEqual(["email", "phone"]);
   });
 
+  it("joins a chain of twelve thousand cards, each found through the next", () => {
+    const mail = (n: number) => ({ address: `p${n}@keller.test` });
+    const cards = Array.from({ length: 12_000 }, (_, n) =>
+      person(`${n}`, `P${n}`, "Keller", { emails: { e: mail(n) } }),
+    );
+    const links = Array.from({ length: 11_999 }, (_, n) =>
+      person(`l${n}`, `L${n}`, "Keller", { emails: { a: mail(n), b: mail(n + 1) } }),
+    );
+    const sets = findDuplicates([...cards, ...links]);
+    expect(sets.map((set) => set.cards.length)).toEqual([23_999]);
+  }, 60_000);
+
   it("leaves groups, other accounts and short numbers alone", () => {
     expect(
       findDuplicates([

@@ -29,7 +29,7 @@ type ParsedPsl = {
   exceptions: string[];
 };
 
-const parsePsl = (text: string): ParsedPsl => {
+export const parsePsl = (text: string): ParsedPsl => {
   const version = text.match(/^\/\/\s*VERSION:\s*(.+)$/m)?.[1]?.trim() ?? "?";
   const commit = text.match(/^\/\/\s*COMMIT:\s*(.+)$/m)?.[1]?.trim() ?? "?";
   const icann: string[] = [];
