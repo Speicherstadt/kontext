@@ -27,18 +27,6 @@ export const movePatch = (
 const mayChange = (mailbox: Mailbox) => mailbox.myRights?.mayRename !== false;
 const takesFolders = (mailbox: Mailbox | undefined) => mailbox?.myRights?.mayCreateChild !== false;
 
-/**
- * Der Elternordner für einen Ordner, der von einer anderen Ebene neben `target` kommt; undefined,
- * wo er nicht hin darf. Unter einen Standardordner wie den Posteingang kommt nichts, wie bei
- * „Verschieben“ (moveTargets).
- */
-const parentBeside = (target: FolderNode, mailboxes: Mailbox[]): string | null | undefined => {
-  const { parentId } = target.mailbox;
-  if (target.depth === 0)
-    return parentId !== null && parentId === findRole(mailboxes, "inbox")?.id ? undefined : null;
-  return takesFolders(mailboxes.find((box) => box.id === parentId)) ? parentId : undefined;
-};
-
 type Drop = {
   moved: Mailbox;
   target: FolderNode;
@@ -46,13 +34,32 @@ type Drop = {
   siblings: Mailbox[];
   spot: Spot;
   mailboxes: Mailbox[];
+  /**
+   * Ob von einer anderen Ebene etwas ganz nach oben darf: Stalwart erlaubt es nur Mitgliedern des
+   * Kontos, nicht dem, dem es freigegeben ist (crates/jmap/src/mailbox/set.rs, `is_shared`).
+   */
+  topLevel: boolean;
 };
 
-const dropBeside = ({ moved, target, siblings, mailboxes }: Drop, side: Side) => {
+/**
+ * Der Elternordner für einen Ordner, der von einer anderen Ebene neben `target` kommt; undefined,
+ * wo er nicht hin darf. Unter einen Standardordner wie den Posteingang kommt nichts, wie bei
+ * „Verschieben“ (moveTargets).
+ */
+const parentBeside = ({ target, mailboxes, topLevel }: Drop): string | null | undefined => {
+  const { parentId } = target.mailbox;
+  if (target.depth === 0 && !topLevel) return undefined;
+  if (target.depth === 0)
+    return parentId !== null && parentId === findRole(mailboxes, "inbox")?.id ? undefined : null;
+  return takesFolders(mailboxes.find((box) => box.id === parentId)) ? parentId : undefined;
+};
+
+const dropBeside = (drop: Drop, side: Side) => {
+  const { moved, target, siblings } = drop;
   if (!siblings.every(mayChange)) return undefined;
   const ids = siblings.map((box) => box.id);
   const stays = ids.includes(moved.id);
-  const parentId = stays ? moved.parentId : parentBeside(target, mailboxes);
+  const parentId = stays ? moved.parentId : parentBeside(drop);
   const next = placeBeside(ids, moved.id, target.mailbox.id, side);
   if (parentId === undefined || sameOrder(next, ids)) return undefined;
   const byId = new Map([...siblings, moved].map((box) => [box.id, box]));

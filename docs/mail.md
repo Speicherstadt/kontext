@@ -104,10 +104,11 @@ IMAP and SMTP.
 - **Changing the order:** **Move up** and **Move down** in the same menu change a folder's place
   among the folders next to it. On the desktop you can also drag it: onto the edge of another folder to put
   it before or after that one (a blue line shows where, indented to the level), onto its middle to
-  put it inside (the folder gets a blue frame). This also brings a subfolder back to the top level. The standard
+  put it inside (the folder gets a blue frame). This also brings a subfolder back to the top level, except in
+  a mailbox that was handed over to you or shared with you as a deputy. The standard
   folders keep their place, and subfolders of the inbox stay ahead of the others. The order is stored with
   the folder, so in a shared mailbox such as info@ it changes for everyone, and it takes the permission to
-  rename the folders. A new folder goes to the end once you have set an order; before that, folders are
+  rename the folders. A folder you create in Kontext goes to the end once you have set an order; before that, folders are
   sorted by name. The **mailboxes** under “Mailboxes” are reordered the same way, with “…” at
   their heading, a right-click or by dragging. That order is yours alone and applies on all your devices;
   your own mailbox stays at the top.

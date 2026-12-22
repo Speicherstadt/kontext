@@ -64,9 +64,18 @@ export const folderTree = (mailboxes: Mailbox[]): FolderNode[] => {
   return build(null, 0);
 };
 
-/** Die eigenen Ordner direkt unter diesem Ordner (null: ganz oben). */
-export const ownFoldersIn = (parentId: string | null, mailboxes: Mailbox[]): Mailbox[] =>
-  mailboxes.filter((mailbox) => mailbox.parentId === parentId && !isSystemMailbox(mailbox));
+/**
+ * Die eigenen Ordner direkt unter diesem Ordner. Ganz oben (null) auch die unter einem anderen
+ * Standardordner als dem Posteingang: Die Seitenleiste zeigt sie dort dazwischen (mailbox-folders.ts).
+ */
+export const ownFoldersIn = (parentId: string | null, mailboxes: Mailbox[]): Mailbox[] => {
+  if (parentId !== null)
+    return mailboxes.filter((box) => box.parentId === parentId && !isSystemMailbox(box));
+  const inbox = findRole(mailboxes, "inbox");
+  return folderTree(mailboxes)
+    .map((node) => node.mailbox)
+    .filter((box) => box.parentId === null || box.parentId !== inbox?.id);
+};
 
 /** Depth-first list of a tree, for menus such as "move to". */
 export const flattenTree = (nodes: FolderNode[]): FolderNode[] =>

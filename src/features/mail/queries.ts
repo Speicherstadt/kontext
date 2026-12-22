@@ -98,7 +98,9 @@ export const useUpdateFolders = (accountId: string) => {
   const client = useClient();
   const queryClient = useQueryClient();
   const queryKey = mailboxesKey(accountId);
+  const mutationKey = [accountId, "update-folders"];
   return useMutation({
+    mutationKey,
     mutationFn: (patches: Record<string, FolderPatch>) =>
       updateMailboxes(client, accountId, patches),
     // Nacheinander: Zwei schnelle Schritte sollen in ihrer Reihenfolge ankommen.
@@ -109,7 +111,11 @@ export const useUpdateFolders = (accountId: string) => {
         mailboxes?.map((box) => ({ ...box, ...patches[box.id] })),
       );
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey }),
+    // Erst nach dem letzten wartenden Schritt: Der Stand dazwischen ließe die Liste zurückspringen.
+    onSettled: () =>
+      queryClient.isMutating({ mutationKey }) === 1
+        ? queryClient.invalidateQueries({ queryKey })
+        : undefined,
   });
 };
 

@@ -21,6 +21,7 @@ import { type CSSProperties, useState } from "react";
 import { PlaceholderNav } from "@/components/ui/placeholder";
 import { useToast } from "@/components/ui/toast";
 import { Tooltip } from "@/components/ui/tooltip";
+import { useMediaQuery } from "@/components/use-media-query";
 import type { Mailbox } from "@/jmap/types";
 import { cn } from "@/lib/cn";
 import { type FolderPatch, folderDrop, type Spot } from "@/lib/folder-drop";
@@ -31,7 +32,7 @@ import { m } from "@/paraglide/messages";
 import { useSecureMessages } from "../secure/queries";
 import { FolderRow } from "./folder-menu";
 import type { useMailDrop } from "./mail-drag";
-import { useUpdateFolders } from "./queries";
+import { useMailAccounts, useUpdateFolders } from "./queries";
 import { DROP_LINE, type DragRow, type Moves, movesIn, useDragRows } from "./reorder";
 import { FoldButton } from "./sidebar-section";
 
@@ -192,6 +193,9 @@ const useArrangeFolders = (accountId: string, mailboxes: Mailbox[]): Tree["arran
   const dragRow = useDragRows();
   const update = useUpdateFolders(accountId);
   const toast = useToast();
+  const phone = !useMediaQuery("(min-width: 768px)");
+  const account = useMailAccounts().find((candidate) => candidate.id === accountId);
+  const topLevel = account?.kind !== "handedOver";
   const save = (patches: Record<string, FolderPatch>) =>
     update.mutate(patches, {
       onError: (error) => toast.show(m.common_error({ message: error.message }), "error"),
@@ -206,7 +210,8 @@ const useArrangeFolders = (accountId: string, mailboxes: Mailbox[]): Tree["arran
     const { id, myRights } = node.mailbox;
     const drop = (dragged: string, spot: Spot) => {
       const moved = byId.get(dragged);
-      const patches = moved && folderDrop({ moved, target: node, siblings, spot, mailboxes });
+      const patches =
+        moved && folderDrop({ moved, target: node, siblings, spot, mailboxes, topLevel });
       return patches && (() => save(patches));
     };
     return {
@@ -217,7 +222,8 @@ const useArrangeFolders = (accountId: string, mailboxes: Mailbox[]): Tree["arran
             saveOrder,
           )
         : undefined,
-      drag: dragRow(id, drop, myRights?.mayRename !== false),
+      // Am Handy bleibt das Menü, wie an der Kopfzeile (sidebar-section.tsx).
+      drag: dragRow(id, drop, !phone && myRights?.mayRename !== false),
     };
   };
 };

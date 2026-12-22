@@ -30,7 +30,7 @@ const base = [
   box("Steuer"),
 ];
 
-const drop = (moved: string, spot: Spot, target: string, mailboxes = base) => {
+const drop = (moved: string, spot: Spot, target: string, mailboxes = base, topLevel = true) => {
   const { folders } = mailboxFolders(mailboxes, { hideEmpty: false });
   const nodes = flattenTree(folders);
   const node = nodes.find((one) => one.mailbox.id === target)!;
@@ -41,6 +41,7 @@ const drop = (moved: string, spot: Spot, target: string, mailboxes = base) => {
     siblings: (parent?.children ?? topSiblings(node, folders, mailboxes)).map((n) => n.mailbox),
     spot,
     mailboxes,
+    topLevel,
   });
 };
 
@@ -114,6 +115,13 @@ describe("folderDrop", () => {
     expect(
       drop("Steuer", "before", "Kunden", withRights("Lieferanten", { mayRename: false })),
     ).toBeUndefined();
+  });
+
+  // Stalwart: „You are not allowed to create root folders.“ (crates/jmap/src/mailbox/set.rs)
+  it("lässt in fremden Postfächern nichts Neues auf die oberste Ebene, sortiert dort aber um", () => {
+    expect(drop("Keller", "before", "Lieferanten", base, false)).toBeUndefined();
+    expect(drop("Steuer", "before", "Lieferanten", base, false)).toBeDefined();
+    expect(drop("Steuer", "into", "Kunden", base, false)).toBeDefined();
   });
 
   it("lässt Unterordner des Posteingangs heraus, aber nichts Neues hinein", () => {

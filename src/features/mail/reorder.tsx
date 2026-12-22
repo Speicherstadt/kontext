@@ -74,7 +74,11 @@ export const useDragRows = () => {
       row: {
         "data-drop-into": spot === "into" ? "" : undefined,
         onDragStart: (event) => {
-          if (!canDrag) return;
+          // Einen Link zieht der Browser sonst von sich aus.
+          if (!canDrag) {
+            event.preventDefault();
+            return;
+          }
           event.dataTransfer.setData(TYPE, id);
           event.dataTransfer.effectAllowed = "move";
           setDragged(id);

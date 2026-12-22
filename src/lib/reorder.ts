@@ -38,11 +38,19 @@ export const sortOrders = (ordered: Mailbox[]): Record<string, number> =>
 
 /**
  * `sortOrder` für einen Ordner, der neu zu diesen Geschwistern kommt: ans Ende, wenn sie von Hand
- * sortiert sind; sonst wie sie, dann ordnet ihn der Name ein.
+ * sortiert sind. Sonst haben alle 0, wie Stalwart sie anlegt, und der Name ordnet ihn ein.
  */
 export const joiningSortOrder = (siblings: Pick<Mailbox, "sortOrder">[]): number => {
-  const orders = siblings.map((mailbox) => mailbox.sortOrder);
-  if (orders.length === 0) return 0;
-  const last = Math.max(...orders);
-  return Math.min(...orders) === last ? last : last + 1;
+  const last = Math.max(0, ...siblings.map((mailbox) => mailbox.sortOrder));
+  return last === 0 ? 0 : last + 1;
+};
+
+/**
+ * Die gespeicherte Reihenfolge mit den sichtbaren Einträgen neu geordnet. Was gerade fehlt, etwa ein
+ * Postfach, das nicht antwortet, behält seinen Platz.
+ */
+export const mergeOrder = (stored: string[], visible: string[]): string[] => {
+  const known = stored.filter((id) => visible.includes(id));
+  const kept = stored.map((id) => (known.includes(id) ? visible[known.indexOf(id)]! : id));
+  return [...kept, ...visible.slice(known.length)];
 };

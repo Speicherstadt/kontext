@@ -28,6 +28,15 @@ const removeFolders = async (ids: string[]) => {
   for (const id of ids) await jmapAs(USER).call("Mailbox/set", { accountId, destroy: [id] });
 };
 
+/** `sortOrder` dieser Ordner auf dem Server. */
+const storedOrder = async (ids: string[]) => {
+  const { list } = await jmapAs(USER).call<{ list: { id: string; sortOrder: number }[] }>(
+    "Mailbox/get",
+    { accountId: await personalAccountId(USER), ids, properties: ["sortOrder"] },
+  );
+  return ids.map((id) => list.find((box) => box.id === id)?.sortOrder);
+};
+
 const shown = async (page: Page, names: string[]) =>
   (await mailboxNav(page, USER).getByRole("link").allTextContents()).filter((text) =>
     names.includes(text),
@@ -52,7 +61,7 @@ test("sortiert Ordner über das Menü und durch Ziehen um und behält das nach d
     await link(c).dragTo(link(b), { targetPosition: { x: 40, y: 4 } });
     await expect.poll(() => shown(page, names)).toEqual([c, b, a]);
     // Erst neu laden, wenn der Server die Reihenfolge hat.
-    await page.waitForLoadState("networkidle");
+    await expect.poll(() => storedOrder(ids.slice(0, 3))).toEqual([3, 2, 1]);
     await page.reload();
     await expect.poll(() => shown(page, names)).toEqual([c, b, a]);
   } finally {

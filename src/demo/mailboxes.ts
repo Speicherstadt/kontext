@@ -62,7 +62,7 @@ export const mailboxSet = (store: Store, args: Args, created: Created): Result =
       name: String(value.name),
       parentId: parentId ?? null,
       role: (value.role as string | undefined) ?? null,
-      sortOrder: Number(value.sortOrder ?? 10),
+      sortOrder: Number(value.sortOrder ?? 0),
     });
     created.set(key, id);
     createdOut[key] = { id };

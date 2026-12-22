@@ -75,3 +75,13 @@ it("legt in der Mitte der Zeile hinein, am Rand davor oder dahinter", () => {
     expect(dropped).toHaveBeenLastCalledWith("a", spot, "b");
   }
 });
+
+const Fixed = () => {
+  const dragRow = useDragRows();
+  return <div data-testid="a" {...dragRow("a", () => undefined, false).row} />;
+};
+
+it("zieht nicht, was nicht gezogen werden darf, auch keinen Link", () => {
+  render(<Fixed />);
+  expect(fireEvent.dragStart(screen.getByTestId("a"), { dataTransfer })).toBe(false);
+});

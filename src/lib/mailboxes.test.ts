@@ -11,6 +11,7 @@ import {
   mailboxPath,
   mailboxRights,
   moveTargets,
+  ownFoldersIn,
   subfolders,
   systemMailboxes,
 } from "./mailboxes";
@@ -227,5 +228,26 @@ describe("canReorder", () => {
     expect(canReorder([folder("a")])).toBe(false);
     expect(canReorder([folder("a"), folder("b", true)])).toBe(true);
     expect(canReorder([folder("a", true), folder("b", false)])).toBe(false);
+  });
+});
+
+describe("ownFoldersIn", () => {
+  it("zählt oben mit, was dort zu sehen ist: auch Unterordner des Archivs, nicht des Posteingangs", () => {
+    const folder = (id: string, role: string | null, parentId: string | null) =>
+      ({ ...box(id, id), role, parentId }) as Mailbox;
+    const all = [
+      folder("inbox", "inbox", null),
+      folder("archive", "archive", null),
+      folder("Kunden", null, null),
+      folder("2025", null, "archive"),
+      folder("Anfragen", null, "inbox"),
+      folder("Keller", null, "Kunden"),
+    ];
+    const ids = (parentId: string | null) =>
+      ownFoldersIn(parentId, all)
+        .map(({ id }) => id)
+        .sort();
+    expect(ids(null)).toEqual(["2025", "Kunden"]);
+    expect(ids("Kunden")).toEqual(["Keller"]);
   });
 });

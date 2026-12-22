@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Mailbox } from "@/model/jmap";
-import { joiningSortOrder, placeBeside, sameOrder, sortOrders, step } from "./reorder";
+import { joiningSortOrder, mergeOrder, placeBeside, sameOrder, sortOrders, step } from "./reorder";
 
 const box = (id: string, sortOrder: number) => ({ id, name: id, sortOrder }) as Mailbox;
 
@@ -45,5 +45,15 @@ describe("joiningSortOrder", () => {
     expect(joiningSortOrder([])).toBe(0);
     expect(joiningSortOrder([box("a", 0), box("b", 0)])).toBe(0);
     expect(joiningSortOrder([box("a", 2), box("b", 1)])).toBe(3);
+    // Nur einer der Sortierten ist noch da.
+    expect(joiningSortOrder([box("a", 1)])).toBe(2);
+  });
+});
+
+describe("mergeOrder", () => {
+  it("lässt, was gerade nicht zu sehen ist, an seinem Platz", () => {
+    expect(mergeOrder(["a", "weg", "b"], ["b", "a"])).toEqual(["b", "weg", "a"]);
+    expect(mergeOrder([], ["b", "a"])).toEqual(["b", "a"]);
+    expect(mergeOrder(["weg", "a"], ["b", "a"])).toEqual(["weg", "b", "a"]);
   });
 });
