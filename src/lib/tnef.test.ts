@@ -144,6 +144,15 @@ describe("tnefFiles on a stream written by hand", () => {
     expect(names(dat)).toEqual(["a.txt=abc"]);
   });
 
+  it("reads no further than the first file past 200", () => {
+    // Danach folgt ein abgebrochenes Attribut; wer weiterliest, gibt null zurück.
+    const file = [...REND_DATA, ...attachData(2, "abc")];
+    const files = (count: number) => Array.from({ length: count }, () => file);
+    expect(names(stream(...files(200), REND_DATA, [2]))).toBeUndefined();
+    expect(names(stream(...files(201), REND_DATA, [2]))).toHaveLength(201);
+    expect(names(stream(...files(300)))).toHaveLength(201);
+  });
+
   it("skips an attachment attribute before the first attachment begins", () => {
     const dat = stream(attachData(2, "vor"), REND_DATA, attachData(2, "abc"));
     expect(names(dat)).toEqual(["anhang=abc"]);
