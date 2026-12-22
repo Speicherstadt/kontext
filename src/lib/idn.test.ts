@@ -101,9 +101,9 @@ describe("decodeALabel", () => {
 
   it("allows the middle dot only between two l (RFC 5892, appendix A.3)", () => {
     expect(decodeALabel("xn--parallel-koa")).toBe("paral·lel");
-    // „a·b“ und „l·“.
-    expect(decodeALabel("xn--ab-0ea")).toBeNull();
-    expect(decodeALabel("xn--l-gda")).toBeNull();
+    // „a·b“, „l·“, „a·l“ und „·l“ (mit Node gerechnet): Vor und nach dem Punkt steht ein l.
+    for (const label of ["xn--ab-0ea", "xn--l-gda", "xn--al-0ea", "xn--l-fda"])
+      expect(decodeALabel(label)).toBeNull();
   });
 });
 

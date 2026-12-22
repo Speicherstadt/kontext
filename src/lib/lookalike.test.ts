@@ -94,6 +94,13 @@ describe("unicodeDomain", () => {
     expect(unicodeDomain(fits)).toBe(`${"müller.".repeat(17)}${"a".repeat(12)}.de`);
     expect(unicodeDomain(`a${fits}`)).toBe(`a${fits}`);
   });
+
+  it("gives a domain of any length in NFC, so both spellings of a name compare alike", () => {
+    const [long, nfd] = ["a.".repeat(130), "mu\u0308ller.de"];
+    expect(unicodeDomain(`${long}${nfd}`)).toBe(`${long}müller.de`);
+    expect(withinAny(`${long}${nfd}`, ["müller.de"])).toBe(true);
+    expect(lookalikeOf(`${long}${nfd}`, ["müller.de"])).toBeUndefined();
+  });
 });
 
 describe("withinAny", () => {
