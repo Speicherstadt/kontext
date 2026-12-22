@@ -4,6 +4,7 @@
  * the person to a mail they already know.
  */
 import type { JmapClient } from "@/jmap/client";
+import { groupBy } from "@/lib/group-by";
 
 /** What the notifications of the app and of the server's push carry (src/sw/service-worker.ts). */
 type MailNotice = { tag: string; data?: { url?: string }; close: () => void };
@@ -37,20 +38,15 @@ export const readOn =
 
 /** Closes the notifications of mails that are read or gone; a summary of many stays. */
 export const closeReadMailNotices = async (notices: MailNotice[], readOf: ReadOf) => {
-  const byAccount = new Map<string, Map<string, MailNotice[]>>();
-  for (const notice of notices) {
+  const ofMails = notices.flatMap((notice) => {
     const mail = mailOfNotice(notice);
-    if (!mail) continue;
-    const ofAccount = byAccount.get(mail.accountId) ?? new Map<string, MailNotice[]>();
-    byAccount.set(
-      mail.accountId,
-      ofAccount.set(mail.id, [...(ofAccount.get(mail.id) ?? []), notice]),
-    );
-  }
+    return mail ? [{ ...mail, notice }] : [];
+  });
   await Promise.all(
-    [...byAccount].map(async ([accountId, ofAccount]) => {
-      for (const id of await readOf(accountId, [...ofAccount.keys()])) {
-        for (const notice of ofAccount.get(id) ?? []) notice.close();
+    [...groupBy(ofMails, (mail) => mail.accountId)].map(async ([accountId, ofAccount]) => {
+      const byMail = groupBy(ofAccount, (mail) => mail.id);
+      for (const id of await readOf(accountId, [...byMail.keys()])) {
+        for (const { notice } of byMail.get(id) ?? []) notice.close();
       }
     }),
   );

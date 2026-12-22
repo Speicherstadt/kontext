@@ -4,6 +4,7 @@
  * richest card is kept and takes over what the others have; groups that listed one of the others
  * list the kept card instead (members are keyed by `uid`, RFC 9553 §2.1.6).
  */
+import { groupBy } from "./group-by";
 import { memberUids } from "./groups";
 import { type ContactCard, company, givenName, surname } from "./jscontact";
 
@@ -80,16 +81,12 @@ export const findDuplicates = <T extends ContactCard & { accountId: string }>(
       reasonsAt.set(a, reasons);
     }
   });
-  const sets = new Map<number, T[]>();
-  people.forEach((card, index) => {
-    const key = root(index);
-    sets.set(key, [...(sets.get(key) ?? []), card]);
-  });
+  const sets = groupBy([...people.keys()], root);
   const order: DuplicateReason[] = ["email", "phone", "name"];
-  return [...sets.entries()]
+  return [...sets]
     .filter(([, members]) => members.length > 1)
     .map(([key, members]) => ({
-      cards: members,
+      cards: members.map((index) => people[index]!),
       reasons: order.filter((reason) => reasonsAt.get(key)?.has(reason)),
     }));
 };

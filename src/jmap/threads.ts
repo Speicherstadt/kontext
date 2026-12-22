@@ -2,6 +2,7 @@
  * Conversations (RFC 8621 §3): JMAP keeps every mail in a thread, across the folders of one
  * account. One round-trip each: the thread's ids, then their summaries by result reference.
  */
+import { groupBy } from "@/lib/group-by";
 import type { JmapClient } from "./client";
 import { SUMMARY_PROPERTIES } from "./mail";
 import type { EmailSummary } from "./types";
@@ -28,10 +29,5 @@ export const getThreads = async (
     ],
   ]);
   const mails = (get![1].list as EmailSummary[]) ?? [];
-  return Object.fromEntries(
-    [...new Set(mails.map((mail) => mail.threadId))].map((threadId) => [
-      threadId,
-      mails.filter((mail) => mail.threadId === threadId),
-    ]),
-  );
+  return Object.fromEntries(groupBy(mails, (mail) => mail.threadId));
 };
