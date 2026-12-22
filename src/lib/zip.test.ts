@@ -119,6 +119,11 @@ describe("uniqueNames", () => {
     expect(uniqueNames([`${"a".repeat(249)}😀b.pdf`])).toEqual([`${"a".repeat(249)}.pdf`]);
   });
 
+  it("leaves no space before the extension of a shortened name", () => {
+    // Von 251 Bytes für den Stamm ist das letzte ein Leerzeichen; es fällt weg.
+    expect(uniqueNames([`${"a".repeat(250)} Anlage.pdf`])).toEqual([`${"a".repeat(250)}.pdf`]);
+  });
+
   it("reads a name's length a few times, however long the name is", () => {
     const long = `${"Ä".repeat(3000)}.pdf`;
     expect(encodings(() => uniqueNames([long, long]))).toBeLessThan(20);

@@ -223,6 +223,14 @@ describe("tnefFiles on a large stream", () => {
     ]);
   });
 
+  it("takes no name from a name without a value and reads on after it", () => {
+    // PT_MV_STRING8 mit null Werten: Kennung, Anzahl 0, danach gleich die nächste Eigenschaft.
+    const none = [...u16(0x101e), ...u16(LONG_NAME), ...u32(0)];
+    const mime = stringProperty(0x370e, "text/plain");
+    const files = tnefFiles(stream(REND_DATA, attachData(2, "abc"), properties(none, mime)));
+    expect(files).toMatchObject([{ name: "anhang", type: "text/plain" }]);
+  });
+
   it("keeps the heap small for millions of empty values and properties", () => {
     const count = 2_000_000;
     // Eine Eigenschaft PT_BINARY mit `count` leeren Werten (je nur die Größe 0), eine PT_MV_SHORT
