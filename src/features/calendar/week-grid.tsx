@@ -25,7 +25,7 @@ import { calendarColor, eventClass } from "./event-style";
 import { EventTitle } from "./event-title";
 import { eventSearch } from "./queries";
 import { TaskChip } from "./task-chip";
-import { type Moved, useDragEvents } from "./use-drag";
+import { type DragPreview as Dropped, type Moved, useDragEvents } from "./use-drag";
 import { type Slot, useDragCreate } from "./use-drag-create";
 
 export const HOUR_HEIGHT = 56;
@@ -261,20 +261,7 @@ export const WeekGrid = ({
                 })}
                 {creating.slot?.day === day ? <NewSlot slot={creating.slot} /> : null}
                 {dragged && preview?.day === day ? (
-                  <div
-                    data-testid="drag-preview"
-                    className="pointer-events-none absolute right-[3px] left-[3px] z-10 opacity-80 shadow-lg"
-                    style={{
-                      top: (preview.top / 60) * HOUR_HEIGHT,
-                      height: Math.max((preview.height / 60) * HOUR_HEIGHT - 3, 20),
-                    }}
-                  >
-                    <EventBlock
-                      event={dragged}
-                      invitation={false}
-                      times={[preview.top, preview.top + preview.height]}
-                    />
-                  </div>
+                  <DragPreview event={dragged} preview={preview} />
                 ) : null}
                 {day === today ? (
                   <div
@@ -331,6 +318,24 @@ const HourLinks = ({ day }: { day: string }) =>
       style={{ top: hour * HOUR_HEIGHT, height: HOUR_HEIGHT }}
     />
   ));
+
+/** An event where it would land while it is dragged. */
+const DragPreview = ({ event, preview }: { event: CalendarEvent; preview: Dropped }) => (
+  <div
+    data-testid="drag-preview"
+    className="pointer-events-none absolute right-[3px] left-[3px] z-10 opacity-80 shadow-lg"
+    style={{
+      top: (preview.top / 60) * HOUR_HEIGHT,
+      height: Math.max((preview.height / 60) * HOUR_HEIGHT - 3, 20),
+    }}
+  >
+    <EventBlock
+      event={event}
+      invitation={false}
+      times={[preview.top, preview.top + preview.height]}
+    />
+  </div>
+);
 
 /** The span being pulled open for a new event. */
 const NewSlot = ({ slot }: { slot: Slot }) => (

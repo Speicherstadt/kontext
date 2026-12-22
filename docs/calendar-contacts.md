@@ -14,8 +14,9 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
 
 ## Calendar { #kalender }
 
-- **Day, week, work week, month and list**; drag across free time in the day or week view to
-  create an event for that span, move events by dragging, change or delete recurring
+- **Day, week, work week, month and list**; drag across free time with the mouse in the day,
+  week or work week view to create an event for that span (in quarter hours, within one day),
+  move events by dragging, change or delete recurring
   events: “This event only”, **“This and all following”** or “All events in the
   series”. From a given event on, the existing series ends before it, and a new one with the
   changes starts there – like in Google and Outlook. [More](architecture.md#wiederkehrende-termine)

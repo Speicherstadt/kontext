@@ -117,6 +117,12 @@ const rangeTitle = (days: string[]): string => {
     : `${dayMonth.format(first)} – ${dayMonth.format(last)}`;
 };
 
+/** Die Überschrift einer Ansicht: der Monat, sonst ihre Tage (die Liste: erster und letzter). */
+const viewTitle = (view: View, selected: string, days: string[]): string =>
+  view === "month"
+    ? monthTitle.format(new Date(`${selected.slice(0, 7)}-15T12:00:00Z`))
+    : rangeTitle(days);
+
 const weekFrom = (first: string): string[] =>
   Array.from({ length: 7 }, (_, index) => addDays(first, index));
 
@@ -201,11 +207,7 @@ export const CalendarPage = ({ search }: { search: Search }) => {
   const header = (
     <div className="flex min-h-16 shrink-0 flex-wrap items-center gap-3 border-b border-border px-4 py-2 md:px-5">
       <h1 className="m-0 text-[22px] font-semibold capitalize md:text-[18px]">
-        {view === "month"
-          ? monthTitle.format(new Date(`${selected.slice(0, 7)}-15T12:00:00Z`))
-          : view === "agenda"
-            ? rangeTitle([from, to])
-            : rangeTitle(days)}
+        {viewTitle(view, selected, view === "agenda" ? [from, to] : days)}
       </h1>
       {view === "day" || isWeek(view) ? (
         <span className="text-[13px] text-muted">

@@ -64,6 +64,12 @@ const PROBLEMS: Record<Exclude<FormProblem, null>, () => string> = {
 const startOf = (form: EventForm): string =>
   form.allDay ? `${form.date}T00:00:00` : `${form.date}T${form.startTime}:00`;
 
+/** Ein neuer Termin ab `start` (sonst heute um 9 Uhr), bis `end` oder eine Stunde lang. */
+const newForm = (start?: string, end?: string): EventForm =>
+  start
+    ? newEventForm(`${start}:00`, newEventMinutes(`${start}:00`, end))
+    : newEventForm(`${toLocal(new Date()).slice(0, 11)}09:00:00`);
+
 type Props = {
   event?: CalendarEvent;
   /** The series of an instance. */
@@ -109,10 +115,7 @@ export const EventEditor = ({ event, series, start, end, copyOf, onDone, onCance
         eventToForm(event, [organizer], series)
       : copyOf
         ? copyForm(copyOf, mine)
-        : newEventForm(
-            `${start ?? `${toLocal(new Date()).slice(0, 11)}09:00`}:00`.slice(0, 19),
-            start ? newEventMinutes(`${start}:00`, end) : undefined,
-          ),
+        : newForm(start, end),
   );
   const [form, setForm] = useState(initial);
   // A new appointment takes the reminder of the calendar it goes into, until one is picked.
