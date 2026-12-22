@@ -69,10 +69,11 @@ const berlinParts = (date: Date) => {
 /**
  * Tag und Uhrzeit eines Zeitpunkts in Berlin; null, wenn der Tag dort kein "YYYY-MM-DD" ist. Er
  * kann aus den vierstelligen Jahren fallen (31.12.9999, 23:59 UTC; Jahre vor 1000 schreibt Intl
- * kürzer), und ein Zeitpunkt außerhalb dessen, was ein Date fasst, hat keinen.
+ * kürzer; Jahre vor Christus schreibt es ohne Vorzeichen), und ein Zeitpunkt außerhalb dessen, was
+ * ein Date fasst, hat keinen (sein Jahr ist NaN).
  */
 const berlinDay = (at: Date): { day: string; time: string } | null => {
-  if (Number.isNaN(at.getTime())) return null;
+  if (!(at.getUTCFullYear() > 0)) return null;
   const local = berlinParts(at);
   return isCalendarDay(local.day) ? local : null;
 };
