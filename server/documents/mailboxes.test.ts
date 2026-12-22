@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   createMailboxFolders,
   type FolderIds,
@@ -249,5 +249,29 @@ describe("shared mailboxes' folders", () => {
     await hanging;
     await mailboxFolders.changed("m1");
     expect(shares.get("f1")?.map((share) => share.email)).toEqual(["jonas@weber.test"]);
+  });
+
+  it("still follows when Stalwart's answer comes after the time limit", async () => {
+    const { schreibzeug, shares } = fakeSchreibzeug();
+    const ids = memoryIds();
+    const both = info([
+      { email: "jonas@weber.test", role: "edit" },
+      { email: "max@weber.test", role: "edit" },
+    ]);
+    await createMailboxFolders({ schreibzeug, load: async () => [both], ids }).changed("m1");
+    const answer = Promise.withResolvers<MailboxPeople[]>();
+    const mailboxFolders = createMailboxFolders({
+      schreibzeug,
+      load: () => answer.promise,
+      ids,
+      timeoutMs: 20,
+    });
+    const changed = mailboxFolders.changed("m1").catch(() => undefined);
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    answer.resolve([info([{ email: "jonas@weber.test", role: "edit" }])]);
+    await changed;
+    await vi.waitFor(() =>
+      expect(shares.get("f1")?.map((share) => share.email)).toEqual(["jonas@weber.test"]),
+    );
   });
 });
