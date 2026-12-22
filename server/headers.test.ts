@@ -24,6 +24,18 @@ describe("downloads through the pass-through", () => {
     expect(headers.get("content-disposition")).toBe('attachment; filename="a.png"');
   });
 
+  it("name one type only, whatever follows it: browsers would take the last one", () => {
+    // Fetch, "extract a MIME type": of a list, the last type counts, so this would be a script.
+    for (const rest of [";a,text/javascript", "; charset=utf-8, text/html"]) {
+      const headers = new Headers({ "content-type": `image/png${rest}` });
+      hardenDownload(headers);
+      expect(headers.get("content-type")).toBe("image/png");
+    }
+    const list = new Headers({ "content-type": "image/png, text/javascript" });
+    hardenDownload(list);
+    expect(list.get("content-type")).toBe("application/octet-stream");
+  });
+
   it("are told apart by their path", () => {
     expect(isDownload("/jmap/download/a/b/x.js")).toBe(true);
     expect(isDownload("/jmap")).toBe(false);
