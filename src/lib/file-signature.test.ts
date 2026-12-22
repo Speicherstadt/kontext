@@ -81,4 +81,10 @@ describe("fitsExtension", () => {
     expect(fitsExtension("csv", bytes("a;b"))).toBeNull();
     expect(fitsExtension("doc", bytes("x"))).toBeNull();
   });
+
+  it("kennt nur die eigenen Endungen: Was jedes Objekt erbt, hat keine Signatur", () => {
+    for (const extension of ["constructor", "__proto__", "toString", "valueOf"]) {
+      expect(fitsExtension(extension, bytes("%PDF-1.7"))).toBeNull();
+    }
+  });
 });

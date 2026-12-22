@@ -23,6 +23,11 @@ describe("suggest", () => {
     ]);
     expect(suggest("to:kel", context)[0]?.value).toBe("an:petra@keller.test ");
   });
+  it("bietet nach einem Wort, das kein Operator ist, niemanden an", () => {
+    for (const word of ["uhrzeit", "constructor", "valueOf", "toString"]) {
+      expect(suggest(`${word}:kel`, context)).toEqual([]);
+    }
+  });
   it("offers folders and mailboxes after in:", () => {
     expect(suggest("in:hoff", context).map((s) => s.value)).toEqual(["in:Kunden/Hoffmann "]);
     expect(suggest("in:info", context).map((s) => s.value)).toEqual(["in:info@ "]);

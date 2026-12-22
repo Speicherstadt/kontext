@@ -50,6 +50,16 @@ describe("parseSpamAi", () => {
 });
 
 describe("spamAiHint", () => {
+  it("ist leise für jede Kategorie außerhalb der Tabelle", () => {
+    for (const category of ["eigene_kategorie", "constructor", "__proto__", "toString"]) {
+      expect(verdict(`${category}; p=0.9; confidence=0.9; model=m; tier=1`)).toEqual({
+        tone: "muted",
+        uncertain: false,
+        category,
+      });
+    }
+  });
+
   it("is red for phishing and malware, amber for spam", () => {
     expect(verdict(PHISHING)).toEqual({ tone: "danger", uncertain: false, category: "phishing" });
     expect(verdict("malware; p=0.9; confidence=0.9; model=m; tier=1")?.tone).toBe("danger");

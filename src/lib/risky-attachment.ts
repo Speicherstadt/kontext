@@ -11,6 +11,7 @@
  */
 import { extensionOf } from "./attachment-kind";
 import { dangerousContent, fitsExtension, HEAD_LENGTH } from "./file-signature";
+import { lookup } from "./lookup";
 import { isTnef, MAX_TNEF_FILES, tnefFiles } from "./tnef";
 import { listZip } from "./zip-listing";
 
@@ -152,7 +153,7 @@ export const fileRisk = (
   if (!name) return null;
   const extension = extensionOf(savedName(name));
   if (head && needsHead(type, name)) return contentRisk(extension, head);
-  const known = KNOWN_TYPES[extension];
+  const known = lookup(KNOWN_TYPES, extension);
   const base = baseType(type);
   if (known && base !== OCTETS && !known.includes(base)) return "typeMismatch";
   return nameRisk(name);

@@ -111,6 +111,19 @@ describe("compareMails", () => {
     expect(order("category", [none, marked])).toEqual(["marked", "none"]);
     expect(order("category", [marked, none])).toEqual(["marked", "none"]);
   });
+  it("stellt nur die Mail nach vorn, die das Schlüsselwort der Kategorie trägt", () => {
+    // Ein Schlüsselwort darf heißen wie etwas, das jedes Objekt erbt.
+    const plain = { ...mail("plain", 6), categories: ["constructor"] };
+    const tagged = {
+      ...mail("tagged", 2, { keywords: { constructor: true } as Record<string, boolean> }),
+      categories: ["constructor"],
+    };
+    const working = {
+      ...mail("working", 4, { keywords: { "in-bearbeitung": true } }),
+      categories: ["constructor", "in-bearbeitung"],
+    };
+    expect(order("category", [plain, working, tagged])).toEqual(["tagged", "working", "plain"]);
+  });
   it("sorts by sender name or address, by subject and by size", () => {
     const anna = mail("anna", 1, { from: [{ name: "anna Weber", email: "a@x" }], size: 10 });
     const bea = mail("bea", 2, { from: [{ name: null, email: "Bea@x" }], size: 30 });

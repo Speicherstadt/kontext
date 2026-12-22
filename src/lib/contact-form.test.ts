@@ -300,6 +300,29 @@ describe("formToCard on cards from other clients", () => {
     ]);
   });
 
+  it("lässt Namensteile stehen, deren Art das Formular nicht zeigt, wie sie auch heißt", () => {
+    // Was jedes Objekt erbt, ist weder Vor- noch Nachname.
+    const card: ContactCard = {
+      id: "c4",
+      addressBookIds: { b: true },
+      name: {
+        components: [
+          { kind: "constructor", value: "Dipl.-Ing." },
+          { kind: "given", value: "Petra" },
+          { kind: "toString", value: "von" },
+          { kind: "surname", value: "Keller" },
+        ] as NonNullable<ContactCard["name"]>["components"],
+        isOrdered: true,
+      },
+    };
+    expect(saved({ ...toForm(card), surname: "Braun" }, card).name?.components).toEqual([
+      { kind: "constructor", value: "Dipl.-Ing." },
+      { kind: "given", value: "Petra" },
+      { kind: "toString", value: "von" },
+      { kind: "surname", value: "Braun" },
+    ]);
+  });
+
   it("does not mark an unordered name (as imported from N) as ordered", () => {
     // calcard sets isOrdered only for N with JSCOMPS; plain N gives the components by position.
     const card: ContactCard = {

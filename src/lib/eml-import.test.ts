@@ -54,6 +54,14 @@ describe("parseMailDate", () => {
     expect(parseMailDate("3 Mar 05 09:00:00 UT")?.toISOString()).toBe("2005-03-03T09:00:00.000Z");
   });
 
+  it("zählt jeden Zonennamen außerhalb der Tabelle als -0000 (§4.3)", () => {
+    for (const zone of ["XYZ", "constructor", "CONSTRUCTOR", "toString", "valueOf"]) {
+      expect(parseMailDate(`Tue, 1 Jul 2003 10:52:37 ${zone}`)?.toISOString()).toBe(
+        "2003-07-01T10:52:37.000Z",
+      );
+    }
+  });
+
   it("reads the US zone names RFC 5322 §4.3 defines, and three-digit years", () => {
     expect(parseMailDate("3 Mar 05 09:00:00 EST")?.toISOString()).toBe("2005-03-03T14:00:00.000Z");
     expect(parseMailDate("Fri, 4 Jul 2025 08:00:00 PDT")?.toISOString()).toBe(

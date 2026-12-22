@@ -25,4 +25,14 @@ describe("listItems", () => {
       ["mail", "Persönliche Ordner/Posteingang", "10.eml"],
     ]);
   });
+
+  it("lässt Dateien weg, deren Endung nicht in der Tabelle steht", async () => {
+    dir = await mkdtemp(join(tmpdir(), "pst-"));
+    // Was jedes Objekt erbt, ist keine Endung eines Elements.
+    for (const name of ["1.eml", "2.constructor", "3.__proto__", "4.tostring", "5.txt"])
+      await writeFile(join(dir, name), "x");
+    expect((await listItems(dir)).map((item) => [item.kind, item.file.split("/").pop()])).toEqual([
+      ["mail", "1.eml"],
+    ]);
+  });
 });

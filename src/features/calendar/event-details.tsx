@@ -18,6 +18,7 @@ import {
   toLocal,
 } from "@/lib/jscalendar";
 import { LOCALE } from "@/lib/locale";
+import { lookup } from "@/lib/lookup";
 import { mapsUrl } from "@/lib/maps";
 import { describeRecurrence } from "@/lib/recurrence";
 import { m } from "@/paraglide/messages";
@@ -149,7 +150,7 @@ export const EventDetails = ({ event, series, onEdit, onDuplicate, onDone }: Pro
               <li key={id} className="flex gap-2">
                 <span>{person.name || participantEmail(person)}</span>
                 <span className="text-muted">
-                  {statusLabel[person.participationStatus ?? "needs-action"]?.() ?? ""}
+                  {lookup(statusLabel, person.participationStatus ?? "needs-action")?.() ?? ""}
                 </span>
               </li>
             ))}

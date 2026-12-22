@@ -17,6 +17,14 @@ describe("imapCategories", () => {
       imapCategories(["\\Seen", "$label1", "$Forwarded", "Junk", "NonJunk", "angebot", "$MDNSent"]),
     ).toEqual([{ name: "Wichtig", color: "red" }, { name: "angebot" }]);
   });
+
+  it("nimmt ein Schlüsselwort außerhalb der Tabelle als eigenes, wie es auch heißt", () => {
+    expect(imapCategories(["constructor", "__proto__", "toString"])).toEqual([
+      { name: "constructor" },
+      { name: "__proto__" },
+      { name: "toString" },
+    ]);
+  });
 });
 
 describe("resolveCategories", () => {

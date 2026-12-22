@@ -4,6 +4,7 @@
  */
 import type { EmailAddress } from "@/model/jmap";
 import { type ContactCard, fullName, primaryEmail, sortKey } from "./jscontact";
+import { lookup } from "./lookup";
 
 export const isGroup = (card: ContactCard): boolean => card.kind === "group";
 
@@ -22,7 +23,7 @@ export const membersOf = <T extends ContactCard>(group: ContactCard, cards: T[])
 
 /** The groups a card belongs to. */
 export const groupsOf = <T extends ContactCard>(card: ContactCard, groups: T[]): T[] =>
-  card.uid ? groups.filter((group) => group.members?.[card.uid!]) : [];
+  card.uid ? groups.filter((group) => lookup(group.members ?? {}, card.uid!)) : [];
 
 /** The properties of a group card with this name and members. */
 export const groupToCard = (name: string, uids: string[]): Record<string, unknown> => ({

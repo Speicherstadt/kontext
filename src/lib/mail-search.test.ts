@@ -80,6 +80,19 @@ describe("parseSearch", () => {
   it("treats unknown operators as words", () => {
     expect(parseSearch("uhrzeit:10:30 foo", today).words).toEqual(["uhrzeit:10:30", "foo"]);
   });
+  it("liest als Wort, was in keiner Tabelle der Kennzeichen und Operatoren steht", () => {
+    // Was jedes Objekt erbt, ist weder Kennzeichen noch Operator.
+    const query = parseSearch("constructor rechnung valueOf __proto__ constructor:keller", today);
+    expect(query.words).toEqual([
+      "constructor",
+      "rechnung",
+      "valueOf",
+      "__proto__",
+      "constructor:keller",
+    ]);
+    expect(Object.keys(query).sort()).toEqual(Object.keys(parseSearch("rechnung", today)).sort());
+    expect(query).toMatchObject({ hasAttachment: false, unread: false, flagged: false, from: [] });
+  });
   it("knows an empty search and what to mark", () => {
     expect(isEmptySearch(parseSearch("  ", today))).toBe(true);
     expect(isEmptySearch(parseSearch("hat:anhang", today))).toBe(false);

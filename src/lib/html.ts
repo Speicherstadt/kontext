@@ -4,6 +4,7 @@
  */
 import DOMPurify from "dompurify";
 import { cidOfUrl } from "./inline-images";
+import { lookup } from "./lookup";
 import { darkBackgroundColor, darkStylesheet, darkTextColor, parseColor } from "./mail-colors";
 import { cleanCss } from "./mail-css";
 
@@ -178,7 +179,7 @@ export const sanitizeMailHtml = (
         continue;
       }
       if (value.startsWith("cid:")) {
-        const url = cidUrls[cidOfUrl(value)];
+        const url = lookup(cidUrls, cidOfUrl(value));
         if (url) element.setAttribute(attribute, url);
         else element.removeAttribute(attribute);
       } else if (!allowRemote && !isLocalUrl(value)) {

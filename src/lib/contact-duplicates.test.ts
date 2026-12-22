@@ -187,6 +187,24 @@ describe("mergeCards with more than the app edits", () => {
     expect(patch).not.toHaveProperty("id");
   });
 
+  it("übernimmt Schlagwörter und Bezüge unter jedem Schlüssel, wie er auch heißt", () => {
+    const rich = person("1", "Petra", "Keller", {
+      emails: { e: { address: "petra@keller.test" } },
+      phones: { p: { number: "07223 4711" } },
+    });
+    // Aus JSON gelesen, wie vom Server: „__proto__“ ist ein eigener Schlüssel.
+    const poor = {
+      ...person("2", "Petra", "Keller", { emails: { e: { address: "petra@keller.test" } } }),
+      keywords: JSON.parse('{"kunde":true,"__proto__":true,"constructor":true}'),
+      relatedTo: JSON.parse('{"__proto__":{"relation":{"friend":true}}}'),
+    } as Card;
+    const { patch } = mergeCards([rich, poor]);
+    const read = JSON.parse(JSON.stringify(patch)) as Record<string, Record<string, unknown>>;
+    expect(Object.keys(read.keywords!)).toEqual(["kunde", "__proto__", "constructor"]);
+    expect(Object.keys(read.relatedTo!)).toEqual(["__proto__"]);
+    expect(Object.getPrototypeOf(patch.relatedTo)).toBe(Object.prototype);
+  });
+
   it("matches +49 (0) with the national number", () => {
     const cards = [
       person("1", "A", "A", { phones: { p: { number: "+49 (0) 7223 4711" } } }),

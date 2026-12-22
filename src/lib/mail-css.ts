@@ -4,6 +4,7 @@
  * Read as the browser reads it (css-tokens.ts), so comments and escapes hide nothing. Pure.
  */
 import { type CssToken, tokenizeCss } from "./css-tokens";
+import { lookup } from "./lookup";
 
 /**
  * A URL as the URL parser reads it (WHATWG URL, basic URL parser): tabs and newlines go wherever
@@ -119,7 +120,7 @@ type Input = { tokens: CssToken[]; options: Required<Options> };
 const image = (address: string, whole: string, { allowRemote, cidUrls }: Options) => {
   const url = parsedUrl(address);
   if (url.startsWith("cid:")) {
-    const local = cidUrls[url.slice(4).replace(/^<|>$/g, "")];
+    const local = lookup(cidUrls, url.slice(4).replace(/^<|>$/g, ""));
     return { text: local ? `url("${local}")` : "none", blocked: 0 };
   }
   if (isInline(url) || (allowRemote && /^https?:/i.test(url))) return { text: whole, blocked: 0 };

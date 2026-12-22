@@ -4,6 +4,7 @@
  */
 import type { EmailAddress } from "@/model/jmap";
 import { m } from "@/paraglide/messages";
+import { lookup } from "./lookup";
 
 export type SearchSuggestion = {
   kind: "contact" | "folder" | "operator" | "recent";
@@ -62,7 +63,7 @@ export const suggest = (
   if (operator) {
     const key = operator[1]!.toLowerCase();
     const value = operator[2]!.replace(/^"/, "");
-    const people = PEOPLE_KEYS[key];
+    const people = lookup(PEOPLE_KEYS, key);
     if (people && value) {
       return matching(contacts, value, 6).map((contact) => ({
         kind: "contact",
