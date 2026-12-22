@@ -26,6 +26,7 @@ import {
   text,
   u32,
   WINDOWS_1252,
+  withPadding,
 } from "./tnef";
 
 /** PidTagDisplayName: bei einem Outlook-Element sein Betreff. */
@@ -150,6 +151,20 @@ const isText = (type: number) => type === PT_STRING8 || type === PT_UNICODE;
 
 /** Ob eine Eigenschaft einen Namen hält; ist sie mit einer Nummer benannt, liest tnef sie als diese. */
 const isName = ({ id, number }: Property) => NAME_IDS.has(id) || NAME_IDS.has(idOf(number));
+/** Ebenso, ob sie die Daten des Anhangs hält. */
+const isData = ({ id, number }: Property) =>
+  id === PR_ATTACH_DATA_BIN || idOf(number) === PR_ATTACH_DATA_BIN;
+
+/**
+ * Der Name in einer Eigenschaft, ohne einen "", und wie tnefparse 1.4 ihn liest: mit den Bytes, die
+ * ihn auf vier auffüllen (parse_property in mapi.py).
+ */
+const readings = ({ type, value }: Property, ansi: TextDecoder): [string, ...string[]] => {
+  if (!(value instanceof Uint8Array)) return [""];
+  const name = text(value, type, ansi);
+  const longer = text(withPadding(value), type, ansi);
+  return longer === name ? [name] : [name, longer];
+};
 
 /** Die Eigenschaften eines Anhangs; wirft bei einer, die Entpacker verschieden lesen. */
 function* attachmentProperties(data: Uint8Array): Generator<Property> {
@@ -196,16 +211,15 @@ const collectNames = (bytes: Uint8Array, names: string[], subjects: boolean): Ui
     if (id === DATA) current.data.push({ data });
     for (const property of id === PROPERTIES ? attachmentProperties(data) : []) {
       const { id: tag, type, value } = property;
-      // Erst bei einem Namen entschlüsselt: Der Wert kann auch die ganze Datei sein.
-      const name = () => (value instanceof Uint8Array ? text(value, type, ansi) : "");
+      if (isData(property) && value instanceof Uint8Array) current.data.push({ data: value, type });
+      // Nur Namen als Text lesen: Die Daten stehen bei Strömen ineinander in jedem äußeren noch einmal.
+      if (!isName(property) && tag !== PR_DISPLAY_NAME) continue;
+      const read = readings(property, ansi);
       if (tag === PR_ATTACH_FILENAME && level === LEVEL_ATTACHMENT) {
-        shortName = isText(type) ? name() : "";
+        shortName = isText(type) ? read[0] : "";
       }
-      if (isName(property)) names.push(name());
-      if (tag === PR_DISPLAY_NAME) (shortName ? current.displayNames : names).push(name());
-      if (tag === PR_ATTACH_DATA_BIN && value instanceof Uint8Array) {
-        current.data.push({ data: value, type });
-      }
+      if (isName(property)) names.push(...read);
+      if (tag === PR_DISPLAY_NAME) (shortName ? current.displayNames : names).push(...read);
     }
     scan = { at: next, ansi };
   }

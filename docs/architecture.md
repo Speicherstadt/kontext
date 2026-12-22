@@ -1959,7 +1959,8 @@ controls of UAX #9); a declared type that does not fit `pdf` or `txt`, as Stalwa
 `MIME_BAD_ATTACHMENT` does.
 
 A name counts as it is saved (`savedNames` in `src/lib/saved-name.ts`): without control characters and line separators,
-without dots and white space at the end, whole and up to a NUL byte (in a ZIP file only up to it), and of a path the last part that remains. This goes for attachments, for the
+without dots, white space and U+180E at the end, without white space in the extension (Firefox), without a version number
+such as `;1` at the end (UnZip), whole and up to a NUL byte (in a ZIP file only up to it), and of a path the last part that remains. This goes for attachments, for the
 entries of a ZIP file and for the names in a `winmail.dat`; a `winmail.dat` itself is recognized the same way.
 
 A generic type (`application/octet-stream`, `application/x-download`, `application/download`,
@@ -2019,7 +2020,7 @@ files and other archives are not opened.
 A `winmail.dat` that stays packed, because the mailbox takes no upload or the mail is encrypted, is
 checked like a ZIP file: by the names of the files in it, and as an archive that cannot be read if
 Kontext cannot read it. Every name it gives an attachment counts (`tnefNames` in `src/lib/tnef-names.ts`: short,
-long, display and transport name), also of the attachments Kontext does not list and
+long, display and transport name; one in a MAPI property also with the bytes that pad it to four, as tnefparse reads it), also of the attachments Kontext does not list and
 of those in a `winmail.dat` or an Outlook item inside, because programs that unpack it choose differently.
 Only the display name of an attachment that is nothing but an Outlook item does not, it is the item's subject; an attachment
 begins at each attAttachRendData ([MS-OXTNEF] 2.1.3). For an item

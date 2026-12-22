@@ -52,6 +52,9 @@ export const PT_UNICODE = 0x001f;
 const VARIABLE = new Set([PT_STRING8, PT_UNICODE, PT_BINARY, PT_OBJECT]);
 
 const padded = (size: number) => size + ((4 - (size % 4)) % 4);
+/** Der Wert einer Eigenschaft mit den Bytes dahinter, die ihn auf vier auffüllen. */
+export const withPadding = (value: Uint8Array) =>
+  new Uint8Array(value.buffer, value.byteOffset, padded(value.length));
 
 /** Die Bytes und ihre Sicht; wo gelesen wird, trägt der Aufrufer von Schritt zu Schritt. */
 type Source = { bytes: Uint8Array; view: DataView };
