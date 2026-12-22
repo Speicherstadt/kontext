@@ -143,4 +143,111 @@ describe("shared mailboxes' folders", () => {
     expect(folders).toHaveLength(1);
     expect(shares.get(original.id)?.map((share) => share.email)).toEqual(["jonas@weber.test"]);
   });
+
+  /** Zwei Personen im Ordner; das nächste Lesen der Freigaben wartet, bis `release` es löst. */
+  const heldSync = async () => {
+    const { schreibzeug, shares } = fakeSchreibzeug();
+    const both = info([
+      { email: "jonas@weber.test", role: "edit" },
+      { email: "max@weber.test", role: "edit" },
+    ]);
+    const stalwart = { mailboxes: [info([{ email: "jonas@weber.test", role: "edit" }])] };
+    const ids = memoryIds();
+    const first = createMailboxFolders({ schreibzeug, load: async () => stalwart.mailboxes, ids });
+    await first.changed("m1");
+    const gate = Promise.withResolvers<void>();
+    const reached = Promise.withResolvers<void>();
+    const reads = { count: 0 };
+    const readShares = schreibzeug.shares;
+    schreibzeug.shares = async (person, nodeId) => {
+      const current = await readShares(person, nodeId);
+      reads.count += 1;
+      if (reads.count === 1) {
+        reached.resolve();
+        await gate.promise;
+      }
+      return current;
+    };
+    const mailboxFolders = createMailboxFolders({
+      schreibzeug,
+      load: async () => stalwart.mailboxes,
+      ids,
+    });
+    stalwart.mailboxes = [both];
+    const running = mailboxFolders.changed("m1");
+    await reached.promise;
+    /** Lässt alles laufen, was nicht auf `release` wartet. */
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
+    const emails = () => shares.get("f1")?.map((share) => share.email);
+    return { mailboxFolders, stalwart, running, settle, emails, reads, release: gate.resolve };
+  };
+
+  it("syncs one mailbox at a time, so the last state of Stalwart stays", async () => {
+    const { mailboxFolders, stalwart, running, settle, emails, release } = await heldSync();
+    stalwart.mailboxes = [info([{ email: "jonas@weber.test", role: "edit" }])];
+    const next = mailboxFolders.changed("m1");
+    await settle();
+    release();
+    await Promise.all([running, next]);
+    expect(emails()).toEqual(["jonas@weber.test"]);
+  });
+
+  it("answers who opens Dokumente with the state at their turn", async () => {
+    const { mailboxFolders, stalwart, running, settle, emails, release } = await heldSync();
+    const asked = mailboxFolders.foldersFor("max@weber.test");
+    await settle();
+    stalwart.mailboxes = [info([{ email: "jonas@weber.test", role: "edit" }])];
+    release();
+    await running;
+    expect(await asked).toEqual([]);
+    expect(emails()).toEqual(["jonas@weber.test"]);
+  });
+
+  it("answers without the folder when the mailbox is gone at its turn", async () => {
+    const { mailboxFolders, stalwart, running, settle, release } = await heldSync();
+    const asked = mailboxFolders.foldersFor("jonas@weber.test");
+    const changed = mailboxFolders.changed("m1");
+    await settle();
+    stalwart.mailboxes = [];
+    release();
+    await running;
+    expect(await asked).toEqual([]);
+    await changed;
+  });
+
+  it("lets everyone who waits share one sync", async () => {
+    const { mailboxFolders, running, settle, reads, release } = await heldSync();
+    const asked = Array.from({ length: 5 }, () => mailboxFolders.foldersFor("jonas@weber.test"));
+    await settle();
+    release();
+    await running;
+    expect((await Promise.all(asked)).map((folders) => folders.length)).toEqual([1, 1, 1, 1, 1]);
+    expect(reads.count).toBe(2);
+  });
+
+  it("goes on after a sync that failed or got no answer from Stalwart", async () => {
+    const { schreibzeug, shares } = fakeSchreibzeug();
+    const answers: (() => Promise<MailboxPeople[]>)[] = [
+      () => new Promise(() => {}),
+      async () => {
+        throw new Error("Verbindung weg");
+      },
+      async () => [info([{ email: "jonas@weber.test", role: "edit" }])],
+    ];
+    const mailboxFolders = createMailboxFolders({
+      schreibzeug,
+      load: () => answers.shift()!(),
+      ids: memoryIds(),
+      timeoutMs: 20,
+    });
+    const hanging = expect(mailboxFolders.changed("m1")).rejects.toThrow(
+      "Stalwart antwortet nicht",
+    );
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    // Wartet schon hinter dem ersten.
+    await expect(mailboxFolders.changed("m1")).rejects.toThrow("Verbindung weg");
+    await hanging;
+    await mailboxFolders.changed("m1");
+    expect(shares.get("f1")?.map((share) => share.email)).toEqual(["jonas@weber.test"]);
+  });
 });
