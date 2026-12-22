@@ -110,6 +110,7 @@ afterEach(() => {
   channels.clear();
   auth.current = null;
   sessionStorage.clear();
+  document.body.hidden = false;
   Object.defineProperty(window, "location", { configurable: true, value: location });
 });
 
@@ -259,6 +260,16 @@ describe("Ende der Sitzung anderswo", () => {
     expect(auth.current?.client).not.toBeNull();
   });
 
+  it("lädt eine Seite ohne Anmeldung nicht neu, wenn noch eine ohne Sitzung beginnt", async () => {
+    // Sonst sagten es sich zwei solche Tabs immer wieder: Jeder neue Start ist eine Nachricht.
+    serve({ session: async () => Response.json(null) });
+    await load("/mail");
+    await screen.findByRole("button", { name: "Abmelden" });
+    signOutChannel()?.dispatchEvent(new MessageEvent("message", { data: "session-ended" }));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(reload).not.toHaveBeenCalled();
+  });
+
   it("lässt die Demo stehen, wenn sie in einem anderen Tab beginnt", async () => {
     vi.stubEnv("MODE", "demo");
     await load("/#/mail");
@@ -287,8 +298,23 @@ describe("Zurück zu einer Seite, die der Browser aufgehoben hat", () => {
     expect(reload).not.toHaveBeenCalled();
     comeBack(true);
     // Nicht „once“: Im Test hören auch die Seiten von vorher noch zu, das Fenster ist dasselbe.
-    expect(reload).toHaveBeenCalled();
+    await vi.waitFor(() => expect(reload).toHaveBeenCalled());
     expect(rootElement().childElementCount).toBe(0);
+  });
+
+  it("speichert zuerst die offene Mail, ohne die Seite noch zu zeigen", async () => {
+    await load("/mail");
+    await screen.findByRole("button", { name: "Abmelden" });
+    const { registerDraftFlush } = await import("@/lib/draft-flush");
+    const save = Promise.withResolvers<void>();
+    const flush = vi.fn(() => save.promise);
+    registerDraftFlush(flush);
+    comeBack(true);
+    expect(flush).toHaveBeenCalledOnce();
+    expect(document.body.hidden).toBe(true);
+    save.resolve();
+    await vi.waitFor(() => expect(rootElement().childElementCount).toBe(0));
+    expect(reload).toHaveBeenCalled();
   });
 
   it("lässt eine öffentliche Seite stehen", async () => {
