@@ -79,3 +79,24 @@ test.describe("Ausgeblendete Kalender", () => {
       .toBe(JSON.stringify(["birthdays"]));
   });
 });
+
+test.describe("Klickzeiger", () => {
+  // Ein Klick auf den Text eines Labels schaltet seine Checkbox; der Zeiger zeigt das dort auch.
+  test("steht über dem Text eines Labels mit aktiver Checkbox, nicht bei deaktivierter", async ({
+    page,
+  }) => {
+    await login(page);
+    await page.goto("/calendar?event=new");
+    const label = page.getByRole("dialog").locator("label").filter({ hasText: "Ganztägig" });
+    const cursor = (locator: typeof label) => locator.evaluate((el) => getComputedStyle(el).cursor);
+    await expect.poll(() => cursor(label)).toBe("pointer");
+
+    await page.evaluate(() => {
+      const off = document.createElement("label");
+      off.id = "e2e-disabled";
+      off.innerHTML = '<input type="checkbox" disabled> Gesperrt';
+      document.body.append(off);
+    });
+    expect(await cursor(page.locator("#e2e-disabled"))).not.toBe("pointer");
+  });
+});

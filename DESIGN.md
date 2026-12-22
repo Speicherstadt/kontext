@@ -64,7 +64,7 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   Auto-Zoom (`src/styles.css`).
 - **Scrollbar:** dünn in `--border` (`scrollbar-width: thin`).
 - **Klickzeiger:** Buttons und jedes `label` mit einer aktiven Checkbox oder einem aktiven Radio zeigen ihn über
-  `src/styles.css`, beim Label auch über dem Text, der ja mitschaltet; nie `cursor-pointer` von Hand an solchen
+  `src/styles.css`, beim Label auch über dem Text, der mitschaltet; nie `cursor-pointer` von Hand an solchen
   Labels.
 
 ## Bausteine
