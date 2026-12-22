@@ -5,7 +5,9 @@
  * and VTODO has not (its checklist, links, column beyond open / in progress / done) stays in
  * Kontext. Pure.
  */
+
 import { fold, utcStamp as utc, writeText } from "../../src/lib/ical-text";
+import { lookup } from "../../src/lib/lookup";
 import {
   berlinInstant,
   isCalendarDay,
@@ -120,6 +122,13 @@ const RRULES: Record<Repeat, string> = {
   yearly: "FREQ=YEARLY",
 };
 
+const REPEAT_BY_FREQ: Record<string, Repeat> = {
+  DAILY: "daily",
+  WEEKLY: "weekly",
+  MONTHLY: "monthly",
+  YEARLY: "yearly",
+};
+
 /** A repeat Kontext knows, from an RRULE; anything finer (every second week …) is none. */
 export const readRepeat = (rule: string): Repeat | null => {
   const parts = Object.fromEntries(
@@ -130,11 +139,7 @@ export const readRepeat = (rule: string): Repeat | null => {
   const weekdays = parts.BYDAY === "MO,TU,WE,TH,FR";
   if (weekdays && (parts.FREQ === "WEEKLY" || parts.FREQ === "DAILY")) return "weekdays";
   if (parts.BYDAY || parts.BYMONTHDAY || parts.BYMONTH) return null;
-  return (
-    ({ DAILY: "daily", WEEKLY: "weekly", MONTHLY: "monthly", YEARLY: "yearly" } as const)[
-      parts.FREQ as "DAILY"
-    ] ?? null
-  );
+  return lookup(REPEAT_BY_FREQ, parts.FREQ ?? "") ?? null;
 };
 
 /** PRIORITY, wie Kontext es schreibt: je Bereich ein Wert, 1, 5 und 9 (RFC 5545, 3.8.1.9). */

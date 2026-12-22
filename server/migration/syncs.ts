@@ -42,10 +42,17 @@ export type Sync = {
   updatedAt: Date;
 };
 
+/**
+ * Der gespeicherte Stand je Ordnerpfad. Ohne Prototyp: Ein Ordner beim Anbieter darf heißen, wie
+ * er will, auch „__proto__“ (wie `statesOf` in server/external/folders.ts).
+ */
+export const folderStates = (stored: string): Sync["state"] =>
+  Object.assign(Object.create(null), JSON.parse(stored));
+
 type Row = typeof schema.mailSync.$inferSelect;
 const toSync = (row: Row): Sync => ({
   ...row,
-  state: JSON.parse(row.state) as Sync["state"],
+  state: folderStates(row.state),
   counts: JSON.parse(row.counts) as SyncCounts,
 });
 

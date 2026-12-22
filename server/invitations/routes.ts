@@ -121,17 +121,21 @@ export const createInvitationRoutes = ({
           .filter((email) => email && email !== organizer),
       ),
     ];
-    const links: Record<string, Record<Answer, string>> = {};
+    const links: [string, Record<Answer, string>][] = [];
     for (const email of attendees) {
       const token = await tokens.sign({ accountId, eventId, uid: event.uid, email, expiresAt });
-      links[email] = Object.fromEntries(
-        ANSWERS.map((answer) => [
-          answer,
-          `${base}/rsvp?t=${encodeURIComponent(token)}&r=${answer}`,
-        ]),
-      ) as Record<Answer, string>;
+      links.push([
+        email,
+        Object.fromEntries(
+          ANSWERS.map((answer) => [
+            answer,
+            `${base}/rsvp?t=${encodeURIComponent(token)}&r=${answer}`,
+          ]),
+        ) as Record<Answer, string>,
+      ]);
     }
-    return c.json({ links });
+    // Object.fromEntries: jede Adresse als eigener Schlüssel, wie sie auch heißt.
+    return c.json({ links: Object.fromEntries(links) });
   });
 
   return app;
