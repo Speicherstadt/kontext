@@ -559,6 +559,26 @@ describe("tnefRisk", () => {
       expect(withRaw(unicode(0xff, 0xfe, 0x61, 0))).toBeNull();
     });
 
+    it("gilt sie als nicht lesbar mit einer Codepage, in der ASCII andere Bytes hat", () => {
+      const inCodepage = (oemCodepage: number, shortName = "Angebot.pdf") =>
+        winmailDat([{ shortName, data: PDF }], { oemCodepage });
+      // EBCDIC und UTF-7 (learn.microsoft.com, „Code Page Identifiers“)
+      for (const codepage of [37, 273, 500, 1026, 1047, 1140, 1149, 20273, 20924, 21025, 65000]) {
+        expect(tnefRisk(inCodepage(codepage))).toBe("unreadableArchive");
+      }
+      const nested = { shortName: "winmail.dat", data: inCodepage(500) };
+      expect(tnefRisk(winmailDat([nested]))).toBe("unreadableArchive");
+      // attOemCodepage mit einer anderen Typangabe, hinter attTnefVersion
+      const winmail = inCodepage(500);
+      const at = winmail.findIndex((byte, start) => byte === 7 && winmail[start + 1] === 0x90);
+      expect(tnefRisk(winmail.with(at + 2, 7))).toBe("unreadableArchive");
+      // Auch Seiten, die ein Browser nicht kennt; dort steht ASCII an derselben Stelle.
+      for (const codepage of [437, 850, 852, 864, 932, 1252, 20127, 20866, 20936, 28591, 65001]) {
+        expect(tnefRisk(inCodepage(codepage))).toBeNull();
+        expect(tnefRisk(inCodepage(codepage, "setup.exe"))).toBe("riskyInArchive");
+      }
+    });
+
     it("prüft auch einen Namen, dessen Eigenschaft über ihre Nummer benannt ist", () => {
       const named = (value: string) => [
         ...[0x1e, 0, 1, 0x80, ...new Array(16).fill(0), 0, 0, 0, 0, 7, 0x37, 0, 0],
