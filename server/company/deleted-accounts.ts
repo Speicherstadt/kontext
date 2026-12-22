@@ -157,7 +157,7 @@ export const deletedAccountRoutes = ({
   edition?: EditionCheck;
   updateAccounts: (patches: Record<string, Record<string, unknown>>) => Promise<Result<null>>;
   random?: (size: number) => Uint8Array;
-  /** The shared mailboxes a recovered person is back in (their folder in Dokumente follows). */
+  /** A recovered mailbox, or those a recovered person is back in (its folder in Dokumente follows). */
   mailboxChanged?: (mailboxId: string) => void;
 }) => {
   const app = new Hono<Env>();
@@ -196,9 +196,15 @@ export const deletedAccountRoutes = ({
     const known = task && toDeletedAccounts([task], loaded.company.domains).length > 0;
     if (!task?.accountId || !known) return c.json({ error: "Nicht gefunden" }, 404);
     const { accountId } = task;
-    const recovered = await deleted.recover(task.id);
+    const isMailbox = task.accountType === "Group";
+    const recovered = await withFollowUp(
+      () => deleted.recover(task.id),
+      () => {
+        if (isMailbox) mailboxChanged?.(accountId);
+      },
+    );
     if (!recovered.ok) return bad(recovered.error);
-    if (task.accountType === "Group") return c.json({ password: null });
+    if (isMailbox) return c.json({ password: null });
     const password = makePassword();
     const mailboxIds = loaded.company.mailboxes.map((mailbox) => mailbox.id);
     const patch = recoveryPatch(task, mailboxIds, password);

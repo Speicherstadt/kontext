@@ -6,8 +6,9 @@
  * mailbox's people as Stalwart has them: members may change its files, readers only open them.
  * Members see it under "Für mich freigegeben" in Dokumente and beside their own files in Kontext.
  */
+import { foldInTurn } from "../in-turn";
 import { createCallQueue } from "../phone/call-queue";
-import type { DocumentShare, Person, Schreibzeug } from "./schreibzeug";
+import { type DocumentShare, isRefusal, type Person, type Schreibzeug } from "./schreibzeug";
 
 export type MailboxRole = "edit" | "view";
 
@@ -32,7 +33,7 @@ export type ShareChange =
   | { kind: "put"; email: string; role: MailboxRole }
   | { kind: "remove"; userId: string };
 
-/** What turns the folder's shares into exactly the mailbox's people. Pure. */
+/** What turns the folder's shares into exactly the mailbox's people, removals first. Pure. */
 export const shareChanges = (
   current: DocumentShare[],
   people: MailboxPeople["people"],
@@ -128,10 +129,22 @@ export const createMailboxFolders = ({
     const owner = mailboxPerson(mailbox);
     const folderId = await folderOf(mailbox);
     const changes = shareChanges(await schreibzeug.shares(owner, folderId), mailbox.people);
-    for (const change of changes) {
-      if (change.kind === "remove") await schreibzeug.unshare(owner, folderId, change.userId);
-      else await schreibzeug.share(owner, folderId, change.email, change.role);
-    }
+    const apply = (change: ShareChange) =>
+      change.kind === "remove"
+        ? schreibzeug.unshare(owner, folderId, change.userId)
+        : schreibzeug.share(owner, folderId, change.email, change.role);
+    // Eine Ablehnung gilt nur dieser Änderung. Antwortet Schreibzeug gar nicht, endet der Abgleich:
+    // Sonst wartete der nächste das Zeitlimit für jede Änderung ab.
+    const refused = await foldInTurn(changes, null as Error | null, async (first, change) => {
+      try {
+        await apply(change);
+        return first;
+      } catch (error) {
+        if (!isRefusal(error)) throw first ?? error;
+        return first ?? (error as Error);
+      }
+    });
+    if (refused) throw refused;
     return { mailbox, folderId };
   };
 
