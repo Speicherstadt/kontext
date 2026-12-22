@@ -317,6 +317,15 @@ describe("a repeating task done, answered", () => {
     expect(task).toMatchObject({ id: "t1", status: "done", repeat: null });
     expect(tasks[1]).toMatchObject({ status: "open", repeat: "weekly" });
   });
+
+  it("does not come again when a task already done gets a repeat", async () => {
+    const { tasks, call } = setup();
+    await call("POST", "/", { accountId: "jonas", title: "Zählerstand" });
+    await call("PATCH", "/t1", { status: "done" });
+    await call("PATCH", "/t1", { repeat: "weekly" });
+    expect(tasks).toHaveLength(1);
+    expect(tasks[0]).toMatchObject({ status: "done", repeat: "weekly" });
+  });
 });
 
 describe("priority and a board's order", () => {

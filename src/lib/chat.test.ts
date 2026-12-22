@@ -217,6 +217,13 @@ describe("segments", () => {
     ]);
   });
 
+  it("finds a name with characters that mean something in a pattern", () => {
+    expect(segments("@Lea (Büro) kommt", [{ id: "lea", name: "Lea (Büro)" }])).toEqual([
+      { kind: "mention", text: "@Lea (Büro)", id: "lea" },
+      { kind: "text", text: " kommt" },
+    ]);
+  });
+
   it("leaves names of people not mentioned as text", () => {
     expect(segments("@Max kommt", [])).toEqual([{ kind: "text", text: "@Max kommt" }]);
   });
