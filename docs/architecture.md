@@ -2614,6 +2614,8 @@ so does Google HTML with neither a wrapper nor a link, which then shows its tags
 - **Shown** in the event and on the answer page of an invitation (`src/features/calendar/event-notes.tsx`):
   HTML like a mail, cleaned by the same sanitizer (`sanitizeMailHtml` in `src/lib/html.ts`) in a sandboxed
   frame without scripts and with the mail's CSP, links in a new tab (`rel="noopener noreferrer"`).
+  The frame with its link guard (`MailFrame` in `src/components/mail-frame.tsx`) is the one normal,
+  decrypted (PGP, S/MIME) and confidential mails use.
   Pictures from the internet are not loaded and not shown. In notes as text, web addresses are links;
   a link written as `Text<https://…>` or `Text <https://…>` (a Teams invitation that came by mail, or
   notes Kontext saved as text) shows as a link with that text and without the long address. Such notes

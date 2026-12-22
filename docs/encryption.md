@@ -295,7 +295,9 @@ One switch for mail going out; Kontext picks the best way per recipient:
    - The recipient opens the page without signing in, enters the code, reads, downloads attachments and
      replies there – the reply is encrypted in the browser the same way. As the sender, the
      page only names an address the person is allowed to send as (an identity of one of their
-     mailboxes, with its name); the server checks this when the message is created.
+     mailboxes, with its name); the server checks this when the message is created. Links in the
+     message show their target and are checked as in any mail
+     ([Where a link leads](mail.md#sicherheit)); that needs no account and asks no server.
    - Under **“Sent confidentially”** (in the mail sidebar), the sender sees whether it was opened
      and answered, and reads the content and replies: the server keeps each message's key
      encrypted with the sender's personal OpenPGP key

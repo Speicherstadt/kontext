@@ -5,8 +5,8 @@
  */
 import { Download, FileText } from "lucide-react";
 import { useEffect, useMemo } from "react";
+import { MailFrame } from "@/components/mail-frame";
 import { useTheme } from "@/components/theme/use-theme";
-import { useFittedFrame } from "@/components/use-fitted-frame";
 import { base64ToBytes } from "@/lib/bytes";
 import { formatSize } from "@/lib/format";
 import { mailDocument, sanitizeMailHtml, textToHtml } from "@/lib/html";
@@ -64,7 +64,6 @@ export const SecureFiles = ({ files }: { files: SecureFile[] }) => {
 
 const Text = ({ html, text }: { html: string; text: string }) => {
   const dark = useTheme().theme === "dark";
-  const [frame, height] = useFittedFrame(140);
   const document = useMemo(
     () =>
       mailDocument(
@@ -79,14 +78,7 @@ const Text = ({ html, text }: { html: string; text: string }) => {
     [html, text, dark],
   );
   return (
-    <iframe
-      ref={frame}
-      title={m.mail_body_title()}
-      sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
-      srcDoc={document}
-      className="w-full border-0 bg-transparent"
-      style={{ height }}
-    />
+    <MailFrame title={m.mail_body_title()} source={document} dark={dark} initialHeight={140} />
   );
 };
 
