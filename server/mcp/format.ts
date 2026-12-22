@@ -190,7 +190,7 @@ export const taskSummary = (task: Task, names: AccountNames) => ({
   title: task.title,
   status: task.status,
   due: task.dueDate ? `${task.dueDate}${task.dueTime ? ` ${task.dueTime}` : ""}` : null,
-  assignee: task.assigneeId ? (names[task.assigneeId] ?? task.assigneeId) : null,
+  assignee: task.assigneeId ? (lookup(names, task.assigneeId) ?? task.assigneeId) : null,
   notes: clip(task.notes, 1000),
   checklist: task.checklist.length
     ? `${task.checklist.filter((item) => item.done).length}/${task.checklist.length} erledigt`
