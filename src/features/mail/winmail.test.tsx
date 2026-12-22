@@ -24,10 +24,18 @@ const winmailOf = (count: number) =>
     })),
   );
 
-/** Zeigt eine Mail mit diesen winmail.dat, gibt deren Dateien zurück. */
-const showMail = (contents: Uint8Array[], fromOutside: boolean, type = "application/ms-tnef") => {
-  const files = contents.map((bytes) => new Blob([bytes.slice()]));
-  download.mockImplementation(async (_account: string, blobId: string) => files[Number(blobId)]);
+/** Zeigt eine Mail mit diesen winmail.dat (null: nicht abrufbar), gibt deren Dateien zurück. */
+const showMail = (
+  contents: (Uint8Array | null)[],
+  fromOutside: boolean,
+  type = "application/ms-tnef",
+  queryClient = new QueryClient(),
+) => {
+  const files = contents.map((bytes) => new Blob(bytes ? [bytes.slice()] : []));
+  download.mockImplementation(async (_account: string, blobId: string) => {
+    if (!contents[Number(blobId)]) throw new Error("nicht abrufbar");
+    return files[Number(blobId)];
+  });
   const parts = files.map(
     (file, n): BodyPart => ({
       partId: `${n + 2}`,
@@ -40,7 +48,7 @@ const showMail = (contents: Uint8Array[], fromOutside: boolean, type = "applicat
     }),
   );
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={queryClient}>
       <Attachments accountId="acc" parts={parts} subject="s" fromOutside={fromOutside} />
     </QueryClientProvider>,
   );
@@ -111,5 +119,58 @@ describe("winmail.dat in der Leseansicht", () => {
     fireEvent.click(screen.getByRole("button", { name: "Alle herunterladen" }));
     expect(await screen.findByRole("button", { name: "Herunterladen" })).toBeTruthy();
     expect(saved).not.toHaveBeenCalled();
+  });
+
+  it("zeigt die Dateien einer winmail.dat auch, wenn eine andere der Mail nicht lesbar oder abrufbar ist", async () => {
+    showMail([null, new Uint8Array([1, 2, 3]), winmailOf(200)], true);
+    await waitFor(() => expect(screen.getAllByRole("listitem")).toHaveLength(202));
+    expect(screen.getAllByText("winmail.dat")).toHaveLength(2);
+    expect(screen.queryByText(/Riskant:/)).toBeNull();
+  });
+
+  it("warnt mit mehr als 200 Dateien auch neben einer nicht abrufbaren und lässt sie herunterladen", async () => {
+    const files = showMail([winmailOf(201), null], true);
+    expect(await screen.findByText("Riskant: Archiv nicht lesbar")).toBeTruthy();
+    fireEvent.click(screen.getAllByRole("button", { name: "winmail.dat herunterladen" })[0]!);
+    fireEvent.click(await screen.findByRole("button", { name: "Herunterladen" }));
+    await waitFor(() => expect(saved).toHaveBeenCalledWith(files[0], "winmail.dat"));
+    expect(upload).not.toHaveBeenCalled();
+  });
+
+  it("zählt eine zuerst nicht abrufbare winmail.dat beim nächsten Öffnen der Mail mit", async () => {
+    const queryClient = new QueryClient();
+    showMail([null, winmailOf(1)], true, undefined, queryClient);
+    expect(await screen.findByText("datei-1.bin")).toBeTruthy();
+    cleanup();
+    showMail([winmailOf(200), winmailOf(1)], true, undefined, queryClient);
+    expect(await screen.findByText("Riskant: Archiv nicht lesbar")).toBeTruthy();
+    expect(upload).toHaveBeenCalledTimes(1);
+  });
+
+  it("lässt eine nicht gezählte winmail.dat stehen, auch wenn sie gleich danach abrufbar wäre", async () => {
+    download.mockRejectedValueOnce(new Error("nicht abrufbar"));
+    showMail([winmailOf(200), winmailOf(1)], false);
+    expect(await screen.findByText("datei-1.bin")).toBeTruthy();
+    // Nach dem Lesen wären die weiteren Uploads längst da.
+    await new Promise((done) => setTimeout(done, 100));
+    expect(upload).toHaveBeenCalledTimes(1);
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+  });
+
+  it("holt die winmail.dat nicht neu, solange ihre Dateien noch im Cache stehen", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const queryClient = new QueryClient();
+      showMail([winmailOf(2)], false, undefined, queryClient);
+      expect(await screen.findByText("datei-2.bin")).toBeTruthy();
+      cleanup();
+      await vi.advanceTimersByTimeAsync(10 * 60_000);
+      showMail([winmailOf(2)], false, undefined, queryClient);
+      expect(await screen.findByText("datei-2.bin")).toBeTruthy();
+      await vi.advanceTimersByTimeAsync(100);
+      expect(download).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
