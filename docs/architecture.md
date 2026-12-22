@@ -376,8 +376,8 @@ A domain that is one of them, lies below one or has the same registered name wit
 a mail whose verified sender lies under it (`trustedFor` in `src/lib/sender-check.ts`), so that nobody else can use it:
 a `Reply-To` under a trusted domain still warns when the sender is under another. Otherwise it is
 one when, compared as skeletons of UTS #39 §4
-(characters that look alike count as the same, IDN labels decoded first, RFC 3492; an invalid `xn--` label is
-compared both as it stands and as it reads):
+(characters that look alike count as the same, IDN labels decoded first, RFC 3492; a domain with an invalid `xn--`
+label or longer than 253 characters is compared both as it stands and as it reads):
 
 - the registered name with its ending is the same as a protected one's, or the whole domain contains that as labels
   (`firma.de.example.com`);
