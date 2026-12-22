@@ -69,6 +69,40 @@ const within = async <T>(work: Promise<T>, ms: number): Promise<T> => {
   }
 };
 
+/**
+ * Führt die Änderungen der Reihe nach aus und wirft am Ende den ersten Fehler. Jede Entfernung wird
+ * versucht, auch wenn eine andere scheitert. Antwortet Schreibzeug nicht, entfallen die Freigaben
+ * danach: Sonst wartete der nächste Abgleich für jede das Zeitlimit ab.
+ */
+const applyChanges = async (
+  schreibzeug: Schreibzeug,
+  owner: Person,
+  folderId: string,
+  changes: ShareChange[],
+) => {
+  const apply = (change: ShareChange) =>
+    change.kind === "remove"
+      ? schreibzeug.unshare(owner, folderId, change.userId)
+      : schreibzeug.share(owner, folderId, change.email, change.role);
+  const { failed } = await foldInTurn(
+    changes,
+    { failed: null as Error | null, silent: false },
+    async (state, change) => {
+      if (state.silent && change.kind === "put") return state;
+      try {
+        await apply(change);
+        return state;
+      } catch (error) {
+        return {
+          failed: state.failed ?? (error as Error),
+          silent: state.silent || !isRefusal(error),
+        };
+      }
+    },
+  );
+  if (failed) throw failed;
+};
+
 export const createMailboxFolders = ({
   schreibzeug,
   load,
@@ -129,29 +163,7 @@ export const createMailboxFolders = ({
     const owner = mailboxPerson(mailbox);
     const folderId = await folderOf(mailbox);
     const changes = shareChanges(await schreibzeug.shares(owner, folderId), mailbox.people);
-    const apply = (change: ShareChange) =>
-      change.kind === "remove"
-        ? schreibzeug.unshare(owner, folderId, change.userId)
-        : schreibzeug.share(owner, folderId, change.email, change.role);
-    // Jede Entfernung wird versucht, auch wenn eine andere scheitert. Antwortet Schreibzeug nicht,
-    // entfallen die Freigaben danach: Sonst wartete der nächste Abgleich für jede das Zeitlimit ab.
-    const { failed } = await foldInTurn(
-      changes,
-      { failed: null as Error | null, silent: false },
-      async (state, change) => {
-        if (state.silent && change.kind === "put") return state;
-        try {
-          await apply(change);
-          return state;
-        } catch (error) {
-          return {
-            failed: state.failed ?? (error as Error),
-            silent: state.silent || !isRefusal(error),
-          };
-        }
-      },
-    );
-    if (failed) throw failed;
+    await applyChanges(schreibzeug, owner, folderId, changes);
     return { mailbox, folderId };
   };
 
