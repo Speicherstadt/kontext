@@ -38,4 +38,18 @@ test.describe("Abmelden", () => {
     await expect(page.getByLabel("Passwort")).toBeVisible();
     expect(await hasMark(page)).toBe(false);
   });
+
+  test("holt ein Abmelden ohne Netz beim nächsten Start nach", async ({ page, context }) => {
+    await login(page);
+    await context.route("**/api/auth/sign-out", (route) => route.abort());
+    await signOut(page);
+    await expect(page.getByLabel("Passwort")).toBeVisible();
+    const later = await context.newPage();
+    await later.goto("/mail");
+    await expect(later.getByLabel("Passwort")).toBeVisible();
+    await context.unroute("**/api/auth/sign-out");
+    await later.goto("/mail");
+    await expect(later.getByLabel("Passwort")).toBeVisible();
+    expect(await (await later.request.get("/api/auth/get-session")).json()).toBeNull();
+  });
 });
