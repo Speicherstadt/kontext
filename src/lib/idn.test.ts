@@ -93,6 +93,18 @@ describe("decodeALabel", () => {
     // Ohne Basiszeichen steht kein Trenner (RFC 3492 §6.3): „日本語“ ist „wgv71a119e“.
     expect(decodeALabel("xn---wgv71a119e")).toBeNull();
   });
+
+  it("returns null for a label that begins with a combining mark (RFC 5891, section 4.2.3.2)", () => {
+    // Mit Node gerechnet: „weber“ mit einem Akut davor.
+    expect(decodeALabel("xn--weber-5ed")).toBeNull();
+  });
+
+  it("allows the middle dot only between two l (RFC 5892, appendix A.3)", () => {
+    expect(decodeALabel("xn--parallel-koa")).toBe("paral·lel");
+    // „a·b“ und „l·“.
+    expect(decodeALabel("xn--ab-0ea")).toBeNull();
+    expect(decodeALabel("xn--l-gda")).toBeNull();
+  });
 });
 
 describe("displayHost", () => {

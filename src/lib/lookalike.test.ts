@@ -179,6 +179,15 @@ describe("lookalikeOf", () => {
     expect(lookalikeOf("xn--weber-haustechnik-q9a65a7d.test", SHIELDED)).toBe(OWN);
   });
 
+  it("compares how a domain reads, whatever its length and whether its label can be decoded", () => {
+    // „wеber-haustechnik“ mit kyrillischem е (mit Node gerechnet) in mehr als 253 Zeichen.
+    const cyrillic = "xn--wber-haustechnik-8fn.test";
+    expect(lookalikeOf(`${"a.".repeat(130)}${cyrillic}`, SHIELDED)).toBe(OWN);
+    // Kein Punycode: Der Teil vor dem Trenner ist nicht ASCII (RFC 3492 §6.2).
+    expect(lookalikeOf("xn--müler-.de", ["müller.de"])).toBe("müller.de");
+    expect(lookalikeOf("xn--wеb-.de", ["web.de"])).toBe("web.de");
+  });
+
   it("allows two changes from nine letters on, one below", () => {
     expect(lookalikeOf("wbeer-haustechnlk.test", SHIELDED)).toBe(OWN);
     expect(lookalikeOf("hofmann.de", ["hoffmann.de"])).toBe("hoffmann.de");
