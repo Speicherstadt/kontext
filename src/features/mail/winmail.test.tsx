@@ -174,22 +174,28 @@ describe("winmail.dat in der Leseansicht", () => {
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
   });
 
-  it("fragt vor dem Download einer zuerst nicht abrufbaren winmail.dat auch, wenn die übrigen noch laden", async () => {
-    const slow = Promise.withResolvers<Blob>();
-    download
-      .mockRejectedValueOnce(new Error("nicht abrufbar"))
-      .mockImplementationOnce(() => slow.promise);
-    const files = showMail([winmailOf(201), winmailOf(1)], true);
-    await waitFor(() => expect(download).toHaveBeenCalledTimes(2));
-    await new Promise((done) => setTimeout(done, 50));
-    fireEvent.click(screen.getAllByRole("button", { name: "winmail.dat herunterladen" })[0]!);
-    await new Promise((done) => setTimeout(done, 50));
-    slow.resolve(files[1]!);
-    await new Promise((done) => setTimeout(done, 100));
-    expect(saved).not.toHaveBeenCalled();
-    fireEvent.click(await screen.findByRole("button", { name: "Herunterladen" }));
-    await waitFor(() => expect(saved).toHaveBeenCalledWith(files[0], "winmail.dat"));
-  });
+  it.each([
+    ["allein", 201],
+    ["mit den übrigen zusammen", 200],
+  ])(
+    "fragt vor dem Download einer zuerst nicht abrufbaren winmail.dat (%s mehr als 200 Dateien) auch, wenn die übrigen noch laden",
+    async (_, count) => {
+      const slow = Promise.withResolvers<Blob>();
+      download
+        .mockRejectedValueOnce(new Error("nicht abrufbar"))
+        .mockImplementationOnce(() => slow.promise);
+      const files = showMail([winmailOf(count), winmailOf(1)], true);
+      await waitFor(() => expect(download).toHaveBeenCalledTimes(2));
+      await new Promise((done) => setTimeout(done, 50));
+      fireEvent.click(screen.getAllByRole("button", { name: "winmail.dat herunterladen" })[0]!);
+      await new Promise((done) => setTimeout(done, 50));
+      slow.resolve(files[1]!);
+      await new Promise((done) => setTimeout(done, 100));
+      expect(saved).not.toHaveBeenCalled();
+      fireEvent.click(await screen.findByRole("button", { name: "Herunterladen" }));
+      await waitFor(() => expect(saved).toHaveBeenCalledWith(files[0], "winmail.dat"));
+    },
+  );
 
   it("holt die winmail.dat nicht neu, solange ihre Dateien noch im Cache stehen", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
