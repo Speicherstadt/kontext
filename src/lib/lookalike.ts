@@ -46,26 +46,32 @@ const glyphs = (text: string): string[] =>
  */
 export const skeleton = (text: string): string => glyphs(text).join("").normalize("NFD");
 
-/** Eine Domain, klein geschrieben, jedes Label mit „xn--“ durch `decode`; bei null bleibt es stehen. */
-const decoded = (domain: string, decode: (label: string) => string | null): string => {
-  const name = normalDomain(domain);
-  if (isTooLong(name)) return name;
-  return name
+/** Eine Domain (`normalDomain`), jedes Label mit „xn--“ durch `decode`; bei null bleibt es stehen. */
+const decoded = (name: string, decode: (label: string) => string | null): string =>
+  name
     .split(".")
     .map((label) => (label.startsWith("xn--") && decode(label)) || label)
     .join(".")
     .normalize("NFC");
-};
 
 /**
  * Eine Domain in Unicode (RFC 5890), klein geschrieben: „xn--mller-kva.de“ ist „müller.de“. Was kein
  * A-Label ist, bleibt stehen, ebenso eine Domain, die länger ist, als sie sein darf.
  */
-export const unicodeDomain = (domain: string): string => decoded(domain, decodeALabel);
+export const unicodeDomain = (domain: string): string => {
+  const name = normalDomain(domain);
+  return isTooLong(name) ? name : decoded(name, decodeALabel);
+};
 
-/** Wie eine Domain sich liest, auch wo ein Label mit „xn--“ kein A-Label ist; nur zum Vergleichen. */
+/**
+ * Wie eine Domain sich liest, auch wo ein Label mit „xn--“ kein A-Label ist, und in jeder Länge; nur
+ * zum Vergleichen. Was kein Punycode ist, liest sich wie der Teil vor dem Trenner (RFC 3492 §3.1).
+ */
 const readDomain = (domain: string): string =>
-  decoded(domain, (label) => decodePunycode(label.slice(4)));
+  decoded(normalDomain(domain), (label) => {
+    const encoded = label.slice(4);
+    return decodePunycode(encoded) ?? encoded.replace(/-[^-]*$/, "");
+  });
 
 /**
  * Länge der öffentlichen Endung nach dem Algorithmus der Public Suffix List (ICANN- und privater

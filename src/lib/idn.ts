@@ -90,15 +90,21 @@ export const decodePunycode = (input: string): string | null => {
 const MAPPED = /[^\P{Changes_When_NFKC_Casefolded}ßς\u200c\u200d]|\u3002/u;
 
 /**
+ * Was in keinem Label steht, auch wenn das Kodieren daran nichts ändert: ein kombinierendes Zeichen
+ * am Anfang (RFC 5891 §4.2.3.2) und „·“ anders als zwischen zwei l (RFC 5892 A.3).
+ */
+const MISPLACED = /^\p{M}|(?<!l)\u00b7|\u00b7(?!l)/u;
+
+/**
  * Ein Label mit „xn--“ in Unicode; null, wenn es kein A-Label ist: Dekodiert muss es Zeichen
  * außerhalb von ASCII haben und kodiert wieder dasselbe Label ergeben (RFC 5891 §5.3). Zu jedem
  * Text gehört genau ein Punycode, also reicht es, dass das Kodieren am Text nichts ändert (NFC,
- * kein Zeichen aus `MAPPED`).
+ * kein Zeichen aus `MAPPED`). Dazu steht jedes Zeichen, wo es darf (`MISPLACED`).
  */
 export const decodeALabel = (label: string): string | null => {
   const text = decodePunycode(label.toLowerCase().slice(4));
   const valid = text && /\P{ASCII}/u.test(text) && text === text.normalize("NFC");
-  return valid && !MAPPED.test(text) ? text : null;
+  return valid && !MAPPED.test(text) && !MISPLACED.test(text) ? text : null;
 };
 
 /** So viele Zeichen hat ein Host höchstens (RFC 1035 §2.3.4: 255 Oktette), ohne Punkt am Ende. */
