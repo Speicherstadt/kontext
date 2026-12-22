@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -132,5 +132,47 @@ describe("moving a file of appointments", () => {
     const { saved, status } = await events(list, 0).run();
     expect(saved.at(-1)).toEqual({ total: 502, imported: 0, skipped: 1, failed: 0 });
     expect(status).toBe("failed");
+  });
+
+  it("gives appointments without a UID one of their own that a second export keeps", async () => {
+    const uidsOf = async (exportedAt: string) => {
+      const workDir = await mkdtemp(join(tmpdir(), "kontext-pim-"));
+      dirs.push(workDir);
+      const pages: Record<string, unknown>[][] = [];
+      const importer = {
+        knownMessageIds: async () => new Map(),
+        folders: async () => [],
+        events: {
+          knownUids: async () => new Set(),
+          defaultCalendar: async () => "kalender",
+          parse: async (_account: string, texts: string[]) =>
+            texts.map((text) =>
+              [...text.matchAll(/^SUMMARY:(.*)$/gm)].map(([, title]) => ({ title })),
+            ),
+          create: async (_account: string, page: Record<string, unknown>[]) => {
+            pages.push(page);
+            return { imported: page.length, failed: [] };
+          },
+        },
+      } as unknown as Importer;
+      const jobs = {
+        get: async () => ({ id: "j", accountId: "a", source: "pst", status: "queued" }) as Job,
+        update: async () => undefined,
+      } as unknown as Jobs;
+      const files = { "1.ics": ["Inventur", "Abnahme"], "2.ics": ["Baustelle"] };
+      const extract = async (_file: string, out: string) => {
+        await mkdir(join(out, "Kalender"));
+        for (const [name, titles] of Object.entries(files)) {
+          const lines = titles.flatMap((title) => [`DTSTAMP:${exportedAt}`, `SUMMARY:${title}`]);
+          await writeFile(join(out, "Kalender", name), lines.join("\n"));
+        }
+      };
+      await createRunner({ jobs, importer, workDir, extract }).enqueue("j");
+      return new Map(pages.flat().map((event) => [event.title, event.uid]));
+    };
+    const first = await uidsOf("20260304T050607Z");
+    expect([...first.keys()].sort()).toEqual(["Abnahme", "Baustelle", "Inventur"]);
+    expect(new Set(first.values()).size).toBe(3);
+    expect(await uidsOf("20261224T180000Z")).toEqual(first);
   });
 });
