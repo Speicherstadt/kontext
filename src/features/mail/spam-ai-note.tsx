@@ -5,6 +5,7 @@
 import { Sparkles } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { LOCALE } from "@/lib/locale";
+import { lookup } from "@/lib/lookup";
 import {
   type EmailHeader,
   parseSpamAi,
@@ -27,7 +28,7 @@ const CATEGORY: Record<string, () => string> = {
 
 /** Stalwart's name in words; a company's own category as it is named, without underscores. */
 const categoryText = (category: string): string =>
-  CATEGORY[category]?.() ?? category.replaceAll("_", " ");
+  lookup(CATEGORY, category)?.() ?? category.replaceAll("_", " ");
 
 const TONE: Record<SpamAiTone, string> = {
   danger: "text-danger",

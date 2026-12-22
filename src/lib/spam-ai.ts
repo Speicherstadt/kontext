@@ -12,6 +12,7 @@
  * come without `"` or `;` (push_reason), so a plain split is enough. Pure.
  */
 import type { EmailHeader } from "@/model/jmap";
+import { lookup } from "./lookup";
 
 export type SpamAiVerdict =
   | {
@@ -132,5 +133,9 @@ export const spamAiHint = (
   if (!verdict || verdict.kind === "error" || verdict.shadow) return null;
   if (verdict.uncertain) return { tone: "muted", uncertain: true, category: verdict.category };
   if (QUIET.has(verdict.category)) return null;
-  return { tone: TONE[verdict.category] ?? "muted", uncertain: false, category: verdict.category };
+  return {
+    tone: lookup(TONE, verdict.category) ?? "muted",
+    uncertain: false,
+    category: verdict.category,
+  };
 };

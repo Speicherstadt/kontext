@@ -12,6 +12,7 @@ import { cn } from "@/lib/cn";
 import { formatSize, fullAddress, readingDate } from "@/lib/format";
 import { LOCALE } from "@/lib/locale";
 import { withinAny } from "@/lib/lookalike";
+import { lookup } from "@/lib/lookup";
 import {
   domainOf,
   isConfirmed,
@@ -121,7 +122,7 @@ const ResultChip = ({ label, result }: { label: string; result: MethodResult }) 
       />
       <span className="font-medium">{label}</span>
       <span className={cn(passed ? "text-ok" : failed ? "text-danger" : "text-muted")}>
-        {RESULT_WORDS[result.result]?.() ?? result.result}
+        {lookup(RESULT_WORDS, result.result)?.() ?? result.result}
       </span>
       {result.domain ? <span className="text-muted">· {result.domain}</span> : null}
     </li>
