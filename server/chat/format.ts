@@ -45,15 +45,6 @@ export const safeChatHref = (value: string): string | null => {
   }
 };
 
-type MentionAt = MentionToken & { at: number };
-
-/** Die Erwähnung, die ab `from` zuerst im Text steht; bei gleicher Stelle die frühere der Liste. */
-const nextMention = (text: string, from: number, mentions: MentionToken[]): MentionAt | null =>
-  mentions.reduce<MentionAt | null>((first, mention) => {
-    const at = text.indexOf(mention.token, from);
-    return at >= 0 && (!first || at < first.at) ? { at, ...mention } : first;
-  }, null);
-
 type Found = { at: number; length: number; atom: Atom | null };
 /** Der erste Baustein einer Art ab `from`; null: ab dort kommt keiner mehr. */
 type Search = (from: number) => Found | null;
@@ -64,7 +55,18 @@ const linkAt = (at: number, length: number, text: string, address: string): Foun
   return { at, length, atom: href ? { kind: "link", text, href } : null };
 };
 
-/** Die Suchen nach Link, Adresse und Erwähnung; bei gleicher Stelle gilt diese Reihenfolge. */
+/** Wo der Name ab `from` zuerst im Text steht. */
+const mentionSearch =
+  (text: string, { id, token }: MentionToken): Search =>
+  (from) => {
+    const at = text.indexOf(token, from);
+    return at < 0 ? null : { at, length: token.length, atom: { kind: "mention", text: token, id } };
+  };
+
+/**
+ * Die Suchen nach Link, Adresse und Erwähnung, je Name eine eigene; bei gleicher Stelle gilt diese
+ * Reihenfolge, unter den Namen die der Liste.
+ */
 const searchesIn = (text: string, mentions: MentionToken[]): Search[] => [
   (from) => {
     MARKDOWN_LINK.lastIndex = from;
@@ -79,11 +81,7 @@ const searchesIn = (text: string, mentions: MentionToken[]): Search[] => [
     const raw = BEFORE_TRAILING.exec(automatic[0])![0];
     return linkAt(automatic.index, raw.length, raw, raw);
   },
-  (from) => {
-    const mention = nextMention(text, from, mentions);
-    const atom: Atom | null = mention && { kind: "mention", text: mention.token, id: mention.id };
-    return mention && { at: mention.at, length: mention.token.length, atom };
-  },
+  ...mentions.map((mention) => mentionSearch(text, mention)),
 ];
 
 /**
@@ -110,10 +108,10 @@ const withAtoms = (line: string, mentions: MentionToken[]): { flat: string; atom
   // let: Cursor der Suche nach dem nächsten Baustein; die Schleife liest klarer als Rekursion.
   let at = 0;
   while (at < text.length) {
-    const found = kinds
-      .map((next) => next(at))
-      .filter((candidate) => candidate !== null)
-      .sort((a, b) => a.at - b.at)[0];
+    const found = kinds.reduce<Found | null>((first, next) => {
+      const candidate = next(at);
+      return candidate && (!first || candidate.at < first.at) ? candidate : first;
+    }, null);
     if (!found) break;
     flat += text.slice(at, found.at);
     // Not allowed as a link (javascript:, data:, …): stays as typed.
