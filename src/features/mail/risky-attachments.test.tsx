@@ -75,17 +75,14 @@ describe("useAttachmentRisk", () => {
   it("takes the start from the cache when the file is already there", async () => {
     downloadHead.mockClear();
     const queryClient = new QueryClient();
-    queryClient.setQueryData(["acc", "blob", "b-pdf"], new Blob(["%PDF-1.7\n"]));
+    queryClient.setQueryData(["acc", "blob", "b-pdf", pdfPart.type], new Blob(["%PDF-1.7\n"]));
     const { result } = renderHook(() => useAttachmentRisk("acc", pdfPart, true), {
       wrapper: ({ children }) => (
         <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
       ),
     });
-    await waitFor(() =>
-      expect(queryClient.getQueryState(["acc", "attachment-risk", "b-pdf"])?.status).toBe(
-        "success",
-      ),
-    );
+    const riskKey = ["acc", "attachment-risk", "b-pdf", pdfPart.name, pdfPart.type];
+    await waitFor(() => expect(queryClient.getQueryState(riskKey)?.status).toBe("success"));
     expect(result.current).toBeNull();
     expect(downloadHead).not.toHaveBeenCalled();
   });

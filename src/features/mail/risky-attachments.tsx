@@ -95,7 +95,8 @@ const riskQuery = (
   part: BodyPart,
   mailParts: BodyPart[],
 ) => ({
-  queryKey: [accountId, "attachment-risk", part.blobId],
+  // Name und Typ gehören dazu: Dateien mit gleichem Inhalt können dieselbe blobId haben.
+  queryKey: [accountId, "attachment-risk", part.blobId, part.name, part.type],
   queryFn: async (): Promise<RiskReason | null> => {
     const risk = await firstRisk(queryClient, client, accountId, part);
     if (risk || !part.blobId) return risk;

@@ -95,7 +95,7 @@ const useAttachment = (accountId: string, part: BodyPart, kind: AttachmentKind) 
   const preview = Boolean(part.blobId) && hasThumbnail(kind, part.size);
   const file = useQuery({ ...attachmentBlobQuery(client, accountId, part), enabled: preview });
   const thumbnail = useQuery({
-    queryKey: [accountId, "thumbnail", part.blobId],
+    queryKey: [accountId, "thumbnail", part.blobId, part.type],
     queryFn: () =>
       kind === "pdf"
         ? renderPdfThumbnail(file.data!, THUMBNAIL_WIDTH)
@@ -301,7 +301,8 @@ export const Attachments = ({
       >
         {shown.map((part) => (
           <AttachmentCard
-            key={part.blobId ?? part.partId}
+            // Dateien mit gleichem Inhalt können dieselbe blobId haben (RFC 8620 §6.1).
+            key={`${part.blobId ?? part.partId}:${part.type}:${part.name}`}
             accountId={accountId}
             part={part}
             mailParts={parts}
