@@ -68,7 +68,7 @@ export const PickColumn = ({
       aria-label={m.mail_select({ subject: subject || m.mail_no_subject() })}
       className={cn(
         // In the middle of the picture's place.
-        "mt-1.5 ml-1.5 block size-4",
+        "mt-1.5 ml-1.5 block size-4 cursor-pointer",
         // Under the picture, still there for the keyboard; shown on hover and focus.
         !boxShown && "opacity-0 group-hover:opacity-100 group-has-[:focus-visible]:opacity-100",
       )}

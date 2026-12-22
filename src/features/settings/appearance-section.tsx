@@ -43,7 +43,7 @@ export const AppearanceSection = () => {
             <label
               key={value}
               className={cn(
-                "flex flex-col items-center gap-2 rounded-xl border px-3 py-4 text-[14px]",
+                "flex cursor-pointer flex-col items-center gap-2 rounded-xl border px-3 py-4 text-[14px]",
                 choice === value ? "border-fg bg-subtle font-medium" : "border-border",
               )}
             >

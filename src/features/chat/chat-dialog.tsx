@@ -62,7 +62,7 @@ const PersonPicker = ({
             <label
               key={person.id}
               className={cn(
-                "flex h-11 items-center gap-2.5 rounded-lg px-2 text-[14px] md:h-10",
+                "flex h-11 cursor-pointer items-center gap-2.5 rounded-lg px-2 text-[14px] md:h-10",
                 on ? "bg-subtle" : "hover:bg-hover",
               )}
             >

@@ -301,7 +301,7 @@ const OffHours = ({ shaded }: { shaded: ReturnType<typeof offHours> }) =>
 
 /**
  * Ein Link je Stunde eines Tages: Ein Klick legt dort einen Termin zur vollen Stunde an, Ziehen
- * über sie einen für den aufgezogenen Zeitraum (use-drag-create.ts).
+ * über sie einen für den aufgezogenen Zeitraum (use-drag-create.tsx).
  */
 const HourLinks = ({ day }: { day: string }) =>
   HOURS.map(({ hour, label }) => (

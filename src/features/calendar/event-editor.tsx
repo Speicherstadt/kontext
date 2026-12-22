@@ -68,7 +68,7 @@ type Props = {
   /** The series of an instance. */
   series?: CalendarEvent;
   start?: string;
-  /** Ende eines neuen Termins, wenn ein Zeitraum aufgezogen wurde (use-drag-create.ts). */
+  /** Ende eines neuen Termins, wenn ein Zeitraum aufgezogen wurde (use-drag-create.tsx). */
   end?: string;
   /** For a new appointment: the one it copies. */
   copyOf?: CalendarEvent;

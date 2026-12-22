@@ -81,7 +81,7 @@ export const ContactRow = ({ card, active, ownAccount, book, group, picking, men
             readOnly
             aria-label={m.contacts_select({ name: fullName(card) })}
             className={cn(
-              "size-4",
+              "size-4 cursor-pointer",
               !boxShown && "opacity-35 group-hover:opacity-100 focus-visible:opacity-100",
             )}
           />

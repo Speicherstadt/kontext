@@ -26,7 +26,7 @@ export const TasksToggle = ({ menu = false }: { menu?: boolean }) => {
   const shown = useTasksShown();
   const show = (next: boolean) => setCalendarHidden(TASKS_KEY, !next);
   const row = (
-    <label className="flex min-h-8 items-center gap-2.5">
+    <label className="flex min-h-8 cursor-pointer items-center gap-2.5">
       <Checkbox checked={shown} onChange={(e) => show(e.target.checked)} />
       <span className="flex min-w-0 flex-col leading-tight">
         <span className="truncate">{m.calendar_tasks()}</span>

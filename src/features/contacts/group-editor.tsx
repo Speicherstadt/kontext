@@ -65,7 +65,7 @@ const MemberPicker = ({
     <ul className="m-0 flex max-h-[360px] list-none flex-col overflow-y-auto rounded-lg border border-border p-1">
       {candidates.map((card) => (
         <li key={card.id}>
-          <label className="flex items-center gap-3 rounded-md px-2 py-1.5 hover:bg-hover">
+          <label className="flex cursor-pointer items-center gap-3 rounded-md px-2 py-1.5 hover:bg-hover">
             <Checkbox checked={members.has(card.uid!)} onChange={() => onToggle(card.uid!)} />
             <span className="flex min-w-0 flex-col">
               <span className="truncate">{fullName(card)}</span>

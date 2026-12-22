@@ -53,12 +53,12 @@ export const TaskRow = ({
         )}
       >
         {/* More to hit than the box shows: a click just beside it ticks off, not opens. */}
-        <label className="-m-2.5 mt-[-8px] flex shrink-0 p-2.5">
+        <label className="-m-2.5 mt-[-8px] flex shrink-0 cursor-pointer p-2.5">
           <Checkbox
             checked={done}
             onChange={onToggle}
             aria-label={m.tasks_toggle_done({ title: task.title })}
-            className="size-[18px] rounded-full"
+            className="size-[18px] cursor-pointer rounded-full"
           />
         </label>
         <Link

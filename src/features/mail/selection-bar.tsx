@@ -74,7 +74,7 @@ const PickHeader = ({
   onClear,
 }: Pick<Props, "picked" | "allPicked" | "onPickAll" | "onClear">) => (
   <div className="flex items-center gap-1">
-    <label className="flex size-8 items-center justify-center rounded-lg hover:bg-hover">
+    <label className="flex size-8 cursor-pointer items-center justify-center rounded-lg hover:bg-hover">
       <Checkbox
         ref={(box) => {
           if (box) box.indeterminate = !allPicked && picked.length > 0;

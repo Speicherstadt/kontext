@@ -155,7 +155,7 @@ export const DiscussDialog = ({
               <label
                 key={targetKey(option)}
                 className={cn(
-                  "flex h-10 shrink-0 items-center gap-2.5 rounded-lg px-2.5 text-[14px] has-focus-visible:outline-2",
+                  "flex h-10 shrink-0 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-[14px] has-focus-visible:outline-2",
                   on ? "bg-subtle font-medium" : "text-muted hover:bg-hover",
                 )}
               >
