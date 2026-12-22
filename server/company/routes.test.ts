@@ -448,6 +448,12 @@ describe("Firmenverwaltung", () => {
     expect(updates.at(-1)).toStrictEqual({ "2": {} });
   });
 
+  it("takes the Firmenverwaltung away from a person", async () => {
+    const { send, updates } = setup("chef@firma.de");
+    expect((await send("PATCH", "/employees/2", { admin: false })).status).toBe(200);
+    expect(updates).toStrictEqual([{ "2": { roles: { "@type": "User" } } }]);
+  });
+
   it("refuses a person's change as a whole, the address before the mailbox", async () => {
     const { send, updates } = setup("chef@firma.de");
     const wrong = { fullName: "Anna", aliases: ["a@andere.de"], mailboxIds: ["fremd"] };

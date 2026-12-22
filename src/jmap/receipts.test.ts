@@ -146,6 +146,25 @@ describe("receiptsFor", () => {
     expect(found.map((r) => r.id)).toEqual(["m11"]);
     expect(batchSizes).toEqual([10, 2]);
   });
+
+  it("behält die Berichte jedes Blocks, auch wenn einer keinen lesbaren hat (RFC 9007 §2.2)", async () => {
+    const mails = Array.from({ length: 21 }, (_, index) => ({
+      id: `m${index}`,
+      from: "petra@keller-elektro.test",
+      original: index === 0 || index === 20 ? "angebot.1@weber.test" : `other-${index}@weber.test`,
+    }));
+    const { client: base, parsedBlobs } = fakeStalwart(mails);
+    const client = {
+      request: async (calls: [string, Record<string, unknown>, string][], using?: string[]) => {
+        const answer = await base.request(calls, using);
+        const second = (calls[0]![1].blobIds as string[] | undefined)?.includes("blob-m10");
+        return second ? [["MDN/parse", { parsed: null }, "p"]] : answer;
+      },
+    } as unknown as JmapClient;
+    const found = await receiptsFor(client, "acc", sentMail);
+    expect(found.map((receipt) => receipt.id)).toEqual(["m0", "m20"]);
+    expect(parsedBlobs).toHaveLength(21);
+  });
 });
 
 describe("receiptsToFile", () => {
