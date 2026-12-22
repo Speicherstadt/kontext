@@ -7,7 +7,9 @@ const toMax = async (page: Page) => {
   const to = page.getByRole("combobox", { name: "An" });
   await to.fill("max@weber-haustechnik.test");
   await to.press("Enter");
-  await expect(page.getByRole("button", { name: /Max.* entfernen/ })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "max@weber-haustechnik.test entfernen" }),
+  ).toBeVisible();
   // Gesperrt, bis die Absender da sind; Tab überspränge den Knopf.
   await expect(page.getByRole("button", { name: "Senden", exact: true })).toBeEnabled();
   return to;
