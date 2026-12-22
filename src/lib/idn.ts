@@ -32,8 +32,19 @@ const digitOf = (char: string): number => {
   return BASE;
 };
 
-/** Decodes one Punycode label without its "xn--" (RFC 3492, section 6.2); null if it is none. */
+/**
+ * Wie lang ein Label nach „xn--“ höchstens ist: Ein Label hat 63 Zeichen oder weniger (RFC 1035
+ * §2.3.4), „the portion of an XN-label derived from the Punycode algorithm is limited to no more
+ * than 59 ASCII characters“ (RFC 5890 §2.3.1).
+ */
+export const MAX_PUNYCODE = 59;
+
+/**
+ * Decodes one Punycode label without its "xn--" (RFC 3492, section 6.2); null if it is none or
+ * longer than a label may be.
+ */
 export const decodePunycode = (input: string): string | null => {
+  if (input.length > MAX_PUNYCODE) return null;
   const end = input.lastIndexOf("-");
   const output = [...input.slice(0, Math.max(end, 0))].map((char) => char.codePointAt(0) ?? 0);
   if (output.some((code) => code >= 0x80)) return null;
@@ -67,7 +78,7 @@ export const decodePunycode = (input: string): string | null => {
     if (n > 0x10ffff) return null;
     output.splice(i++, 0, n);
   }
-  return String.fromCodePoint(...output);
+  return output.map((code) => String.fromCodePoint(code)).join("");
 };
 
 /** The scripts a label may be written in, for UTS #39's restriction levels. */
