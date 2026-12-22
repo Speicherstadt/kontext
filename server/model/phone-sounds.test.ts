@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
+import { cpuTime } from "../../src/lib/cpu-time";
 import { encodeWav, isPhoneWav, soundId, soundLength, wavInfo } from "./phone-sounds";
 
 const ascii = (text: string) => Array.from(text, (char) => char.charCodeAt(0));
@@ -28,20 +29,6 @@ const riff = (...chunks: number[][]) => {
   const body = chunks.flat();
   return new Uint8Array([...ascii("RIFF"), ...u32(4 + body.length), ...ascii("WAVE"), ...body]);
 };
-
-/**
- * CPU-Zeit eines Aufrufs, die kleinste aus drei Läufen: Anders als die Wanduhr zählt sie andere
- * Prozesse auf der CI nicht mit, und das Minimum glättet Pausen für GC und JIT.
- */
-const cpuTime = (run: () => unknown): number =>
-  Math.min(
-    ...Array.from({ length: 3 }, () => {
-      const started = process.cpuUsage();
-      run();
-      const { user, system } = process.cpuUsage(started);
-      return user + system;
-    }),
-  );
 
 describe("WAV for the telephone", () => {
   it("reads back what it encodes", () => {

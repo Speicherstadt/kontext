@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { cpuTime } from "./cpu-time";
 import {
   aligned,
   fromSender,
@@ -17,21 +18,6 @@ const dmarcFail =
   "localhost; spf=softfail (localhost: domain of no-reply@gmail.com reports soft fail for 127.0.0.1) smtp.mailfrom=no-reply@gmail.com; iprev=pass policy.iprev=127.0.0.1; dmarc=fail (policy not aligned) header.from=gmail.com policy.dmarc=none";
 const allPass =
   "mail.weber.test; dkim=pass header.d=keller-elektro.de header.s=mail header.b=abc; spf=pass (mail.weber.test: domain of petra@keller-elektro.de designates 1.2.3.4 as permitted sender) smtp.mailfrom=petra@keller-elektro.de; dmarc=pass header.from=keller-elektro.de";
-
-/**
- * Die CPU-Zeit dieses Prozesses für `run` in µs, die kleinste aus drei Läufen. Nicht die Uhr: Auf
- * einem ausgelasteten CI-Runner zählt sie die Arbeit aller anderen mit, und eine Grenze in
- * Sekunden wird auf richtigem Code rot.
- */
-const cpuTime = (run: () => unknown): number =>
-  Math.min(
-    ...Array.from({ length: 3 }, () => {
-      const started = process.cpuUsage();
-      run();
-      const { user, system } = process.cpuUsage(started);
-      return user + system;
-    }),
-  );
 
 describe("parseSenderCheck", () => {
   it("reads SPF of the envelope sender, not of the HELO name", () => {
