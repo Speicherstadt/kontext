@@ -126,6 +126,17 @@ const membershipChanged = (loaded: Loaded, userId: string, wanted: string[]) =>
     .filter((mailbox) => mailbox.memberIds.includes(userId) !== wanted.includes(mailbox.id))
     .map((mailbox) => mailbox.id);
 
+/**
+ * Führt eine Änderung an den Personen dieser Postfächer aus und meldet sie danach: Wer in einem
+ * Postfach arbeitet, öffnet dessen Ordner in Dokumente (documents/mailboxes.ts).
+ */
+const createChanging =
+  (mailboxChanged: CompanyDeps["mailboxChanged"]) =>
+  <T>(mailboxIds: string[], write: () => Promise<T>) =>
+    withFollowUp(write, (answered) => {
+      for (const id of new Set(mailboxIds)) mailboxChanged?.(id, answered);
+    });
+
 export const employeeRoutes = ({
   management,
   mailstore,
@@ -137,11 +148,7 @@ export const employeeRoutes = ({
   categories,
   edition,
 }: CompanyDeps) => {
-  // Who works in a shared mailbox decides who opens its folder in Dokumente (documents/mailboxes.ts).
-  const changing = <T>(mailboxIds: string[], write: () => Promise<T>) =>
-    withFollowUp(write, (answered) => {
-      for (const id of new Set(mailboxIds)) mailboxChanged?.(id, answered);
-    });
+  const changing = createChanging(mailboxChanged);
   const endingSessions = createEndingSessions(endSessions);
   const makePassword = () =>
     newPassword(random ?? ((size) => crypto.getRandomValues(new Uint8Array(size))));
