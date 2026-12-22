@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cpuTime } from "../../src/lib/cpu-time";
 import {
+  type FormatBlock,
   formatChatText,
   formatSelection,
   type InlinePart,
@@ -248,6 +249,23 @@ describe("a line with many building blocks", () => {
     expect(parts.filter((part) => part.kind === "link")).toHaveLength(300);
     // Zwei Schreibweisen ("@Anna Weber", "@Anna"), je eine Suche mit Fund und eine ohne.
     expect(counted.mentions).toBeLessThan(10);
+  });
+
+  it("looks for a name once per mention of it, however often another name is mentioned", () => {
+    // 20 weitere Namen, die in der Zeile nicht stehen: je eine Suche, ohne Fund.
+    const others = Array.from({ length: 20 }, (_, index) => ({
+      id: `person-${index}`,
+      token: `@Person ${index}`,
+    }));
+    const blocks: FormatBlock[] = [];
+    const counted = searches(() =>
+      blocks.push(...formatChatText("@Anna ".repeat(300), [...anna, ...others])),
+    );
+    const [block] = blocks;
+    const parts = block?.kind === "paragraph" ? block.lines[0]! : [];
+    expect(parts.filter((part) => part.kind === "mention")).toHaveLength(300);
+    // "@Anna" einmal je Erwähnung und einmal ohne Fund, jeder andere Name einmal.
+    expect(counted.mentions).toBeLessThan(350);
   });
 });
 
