@@ -249,6 +249,20 @@ describe("tnefFiles on a large stream", () => {
     expect(process.memoryUsage().heapUsed - before).toBeLessThan(100 * 1024 * 1024);
   });
 
+  it("keeps the heap small for millions of attachments without a file", () => {
+    const count = 2_000_000;
+    // `count` Anhänge, die nur beginnen (attAttachRendData, je 15 Bytes), dann einer mit Daten.
+    const last = new Uint8Array(attachData(2, "abc"));
+    const dat = new Uint8Array(6 + (count + 1) * REND_DATA.length + last.length);
+    dat.set(stream());
+    for (let n = 0; n <= count; n++) dat.set(REND_DATA, 6 + n * REND_DATA.length);
+    dat.set(last, dat.length - last.length);
+    const before = process.memoryUsage().heapUsed;
+    expect(names(dat)).toEqual(["anhang=abc"]);
+    // Der Strom selbst hat 30 MB und liegt nicht auf dem Heap.
+    expect(process.memoryUsage().heapUsed - before).toBeLessThan(100 * 1024 * 1024);
+  });
+
   it("reads a name of zero bytes before its last character in about the time of any name", () => {
     // 200 lange Namen von je 2.000 Zeichen; der letzte zählt.
     const named = (name: string) =>
