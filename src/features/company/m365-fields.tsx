@@ -8,15 +8,9 @@ import { type Company, connectM365, createSync, getM365 } from "@/company-core/a
 import { useCompanyChange } from "@/company-core/queries";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
+import { Problem } from "@/components/ui/problem";
 import { Select } from "@/components/ui/select";
 import { m } from "@/paraglide/messages";
-
-const Problem = ({ text }: { text: string | null }) =>
-  text ? (
-    <p role="alert" className="m-0 text-[13px] text-danger">
-      {text}
-    </p>
-  ) : null;
 
 const SetupForm = ({ onDone }: { onDone: () => void }) => {
   const [tenantId, setTenantId] = useState("");
