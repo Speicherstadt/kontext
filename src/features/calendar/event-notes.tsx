@@ -1,9 +1,9 @@
 /**
- * The notes of an event, in the details and on the answer page (rsvp-page.tsx). Notes in HTML
- * (Outlook, Teams, Google's in text) are shown like a mail, in a sandboxed frame without scripts,
- * fitted to their content (mail-frame.tsx); so are plain notes with links written as
- * `Text<URL>` (a Teams invitation that came by mail). Other plain notes are text whose web
- * addresses are links, guarded like those in the frame.
+ * Die Notizen eines Termins, in den Einzelheiten und auf der Antwortseite (rsvp-page.tsx). Notizen
+ * in HTML (Outlook, Teams, bei Google als Text) stehen wie eine Mail im Sandbox-Frame ohne Skripte,
+ * so hoch wie ihr Inhalt (mail-frame.tsx), ebenso Notizen als Text mit Links der Form `Text<URL>`
+ * (eine Teams-Einladung, die per Mail kam). Andere Notizen als Text zeigen Webadressen als Links,
+ * mit derselben Prüfung wie im Frame.
  */
 import { useMemo, useRef } from "react";
 import { useLinkGuard } from "@/components/link-guard";

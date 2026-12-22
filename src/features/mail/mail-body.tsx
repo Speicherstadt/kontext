@@ -1,9 +1,9 @@
 /**
- * Shows a mail body in a sandboxed iframe (mail-frame.tsx): no scripts, its own styles, fitted to
- * the content. Inline images (cid:) are loaded as blobs, remote images only on request – or at once
- * for a sender one trusts (image-senders.tsx), when the sender check confirms them. Links show their
- * target and ask before a suspicious one opens (link-guard.tsx); a right-click on one brings
- * Kontext's menu for it (link-menu.tsx).
+ * Zeigt den Text einer Mail im Sandbox-Frame (mail-frame.tsx): ohne Skripte, mit eigenen Styles, so
+ * hoch wie der Inhalt. Bilder im Text (cid:) kommen als Blobs, Bilder aus dem Internet erst auf
+ * Wunsch, oder sofort bei einem Absender, dem man vertraut (image-senders.tsx) und den die Prüfung
+ * bestätigt. Links zeigen ihr Ziel, und ein auffälliger fragt nach, bevor er öffnet
+ * (link-guard.tsx); ein Rechtsklick öffnet Kontexts Menü für den Link (link-menu.tsx).
  */
 import { Ellipsis } from "lucide-react";
 import { useMemo, useState } from "react";
