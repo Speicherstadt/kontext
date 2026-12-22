@@ -232,6 +232,25 @@ describe("toICalendar", () => {
   });
 });
 
+describe("toICalendar: PARTSTAT", () => {
+  it("schreibt als PARTSTAT immer ein Token (RFC 5545 §3.2.12), was der Status auch ist", () => {
+    for (const status of ["accepted", "delegated", "constructor", "toString", "__proto__"]) {
+      const event = {
+        ...meeting,
+        participants: {
+          ...meeting.participants,
+          k: { ...meeting.participants!.k!, participationStatus: status as "accepted" },
+        },
+      };
+      const attendees = linesOf(toICalendar(event, { method: "REQUEST", now: NOW })).filter(
+        (line) => line.startsWith("ATTENDEE"),
+      );
+      expect(attendees).toHaveLength(3);
+      for (const line of attendees) expect(line).toMatch(/;PARTSTAT=[A-Za-z0-9-]+[;:]/);
+    }
+  });
+});
+
 describe("applyPatch", () => {
   it("sets, replaces and removes by path, without touching the base", () => {
     const base = {
@@ -249,6 +268,34 @@ describe("applyPatch", () => {
       participants: { a: { name: "Anna", participationStatus: "declined" } },
     });
     expect(base.participants.a.participationStatus).toBe("accepted");
+  });
+
+  it("legt jeden Teil eines Pfads als eigenen Schlüssel an, wie er auch heißt", () => {
+    const patched = applyPatch({ title: "A" } as Record<string, unknown>, {
+      "__proto__/status": "cancelled",
+      "constructor/prototype/title": "B",
+      toString: "C",
+    });
+    expect(Object.keys(patched).sort()).toEqual(["__proto__", "constructor", "title", "toString"]);
+    expect(Object.getPrototypeOf(patched)).toBe(Object.prototype);
+    expect(patched.status).toBeUndefined();
+    expect(patched.title).toBe("A");
+    expect(JSON.parse(JSON.stringify(patched))).toEqual(
+      JSON.parse(
+        '{"title":"A","__proto__":{"status":"cancelled"},"constructor":{"prototype":{"title":"B"}},"toString":"C"}',
+      ),
+    );
+    expect(({} as Record<string, unknown>).status).toBeUndefined();
+  });
+
+  it("ersetzt mit einem Pfad „__proto__“ einen eigenen Schlüssel dieses Namens", () => {
+    // Aus JSON gelesen ist „__proto__“ ein eigener Schlüssel des Patches.
+    const patch = JSON.parse('{"__proto__":{"title":"B","status":"cancelled"}}');
+    const patched = applyPatch({ title: "A" } as Record<string, unknown>, patch);
+    expect(Object.getPrototypeOf(patched)).toBe(Object.prototype);
+    expect(patched.title).toBe("A");
+    expect(patched.status).toBeUndefined();
+    expect(Object.keys(patched)).toEqual(["title", "__proto__"]);
   });
 });
 

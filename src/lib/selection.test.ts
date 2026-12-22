@@ -70,6 +70,11 @@ describe("selection", () => {
     expect(categoryState([read], done)).toBe("all");
     expect(categoryState([read, unread], done)).toBe("some");
     expect(categoryState([unread], done)).toBe("none");
+    // Ein Schlüsselwort, das heißt wie etwas, das jedes Objekt erbt, trägt nur die Mail, die es hat.
+    const named = { keyword: "constructor", name: "Constructor", color: "red" as const };
+    expect(categoryState([read, unread], named)).toBe("none");
+    const tagged = { accountId: "a", email: email("3", ["inbox"], ["constructor"]) };
+    expect(categoryState([read, tagged], named)).toBe("some");
   });
 
   it("picks on a click with Shift or Ctrl, and on a phone's tap while picking", () => {

@@ -21,6 +21,17 @@ describe("categories", () => {
     expect(categoriesOn({ $seen: true }, list)).toEqual([]);
   });
 
+  it("zeigt eine Kategorie nur an der Mail, die ihr Schlüsselwort trägt", () => {
+    // Ein Schlüsselwort darf heißen wie etwas, das jedes Objekt erbt (KEYWORD in server/categories).
+    const inherited: Category[] = ["constructor", "tostring", "valueof", "__proto__"].map(
+      (keyword) => ({ keyword, name: keyword, color: "red" }),
+    );
+    expect(categoriesOn({ $seen: true }, inherited)).toEqual([]);
+    expect(categoriesOn({ $seen: true, constructor: true }, inherited)).toEqual([inherited[0]]);
+    const fromServer = JSON.parse('{"$seen":true,"__proto__":true}') as Record<string, boolean>;
+    expect(categoriesOn(fromServer, inherited)).toEqual([inherited[3]]);
+  });
+
   it("adds with an own keyword and a colour not used yet", () => {
     expect(addCategory(list, " Angebot ").at(-1)).toEqual({
       keyword: "angebot",
