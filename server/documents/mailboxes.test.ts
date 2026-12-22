@@ -297,8 +297,14 @@ describe("shared mailboxes' folders", () => {
     }
   });
 
-  /** Drei Personen im Ordner, dann nur noch Jonas und neu Sandra; `fail` sagt, was scheitert. */
-  const failingSync = async (fail: (change: string) => Error | null) => {
+  /** Drei Personen im Ordner, dann `people`; `fail` sagt, was scheitert. */
+  const failingSync = async (
+    fail: (change: string) => Error | null,
+    people: MailboxPeople["people"] = [
+      { email: "sandra@weber.test", role: "edit" },
+      { email: "jonas@weber.test", role: "edit" },
+    ],
+  ) => {
     const { schreibzeug, shares } = fakeSchreibzeug();
     const stalwart = {
       mailbox: info([
@@ -313,10 +319,7 @@ describe("shared mailboxes' folders", () => {
       ids: memoryIds(),
     });
     await mailboxFolders.changed("m1");
-    stalwart.mailbox = info([
-      { email: "sandra@weber.test", role: "edit" },
-      { email: "jonas@weber.test", role: "edit" },
-    ]);
+    stalwart.mailbox = info(people);
     const tried: string[] = [];
     const attempt = (change: string) => {
       tried.push(change);
@@ -333,7 +336,9 @@ describe("shared mailboxes' folders", () => {
       return unshare(person, nodeId, userId);
     };
     const emails = () => shares.get("f1")?.map((share) => share.email);
-    return { changed: () => mailboxFolders.changed("m1"), tried, emails };
+    const roleOf = (email: string) =>
+      shares.get("f1")?.find((share) => share.email === email)?.role;
+    return { changed: () => mailboxFolders.changed("m1"), tried, emails, roleOf };
   };
 
   it("tries every change after a refusal, removals first, and reports the first refusal", async () => {
@@ -376,5 +381,27 @@ describe("shared mailboxes' folders", () => {
     await expect(changed()).rejects.toThrow("nicht erreichbar");
     expect(tried).toEqual(["-max@weber.test", "-anna@weber.test"]);
     expect(emails()).toEqual(left);
+  });
+
+  it.each([
+    ["a removal", "-max@weber.test", ["-max@weber.test", "+anna@weber.test"]],
+    [
+      "a new share",
+      "+sandra@weber.test",
+      ["-max@weber.test", "+anna@weber.test", "+sandra@weber.test"],
+    ],
+  ])("makes a member a reader also when Schreibzeug does not answer %s", async (_, silent, all) => {
+    const { changed, tried, roleOf } = await failingSync(
+      (change) => (change === silent ? new Error("nicht erreichbar") : null),
+      [
+        { email: "sandra@weber.test", role: "edit" },
+        { email: "lea@weber.test", role: "view" },
+        { email: "jonas@weber.test", role: "view" },
+        { email: "anna@weber.test", role: "view" },
+      ],
+    );
+    await expect(changed()).rejects.toThrow("nicht erreichbar");
+    expect(roleOf("anna@weber.test")).toBe("view");
+    expect(tried).toEqual(all);
   });
 });
