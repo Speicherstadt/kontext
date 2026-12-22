@@ -617,7 +617,7 @@ with its own API key and allows only what the company admin needs.
   becoming visible (which first catches up on a timer delayed in the background, then counts);
   an ongoing call counts as input every 20 seconds. While the question is shown, inputs do not count,
   only “Stay signed in”. When the time is up, every open composer saves what has changed since the
-  last autosave (`src/features/mail/draft-flush.ts`, for at most 10 seconds,
+  last autosave (`src/lib/draft-flush.ts`, for at most 10 seconds,
   so that a hanging request does not hold up the sign-out), then the app signs out the
   usual way (`logout` in `src/auth/auth.tsx`). Even while the feature is off,
   the app writes the time of the last input: if the company admin turns it on, the time counts
@@ -2799,9 +2799,11 @@ to “Sign out” in the menu, signing out after inactivity, a session that ende
 Kontext's other open tabs, also when one of them only finds that the session is gone
 (`BroadcastChannel`, `src/auth/signed-out.ts`; public pages stay, and a draft being saved there is
 finished first). A page the browser kept for its back button (back/forward cache) loads again as
-well, as no tab's message reaches it there. Signing out waits at most five seconds for each step
-(Documents and the kept key, then the server), and the new page starts at the sign-in even when the
-server did not answer. The demo keeps its page: its data lives there, and whoever switches the
+well, as no tab's message reaches it there; it goes blank at once and saves an open draft first.
+Signing out waits at most five seconds for each step (Documents and the kept key, then the server),
+and the new page starts at the sign-in even when the server did not answer. That holds for this one
+start: the session on the server ends only when the request arrives there, and any later start asks
+the server as usual. The demo keeps its page: its data lives there, and whoever switches the
 person should find it again.
 
 If Stalwart rejects an access token that has not yet expired (401), it no longer knows the grant
