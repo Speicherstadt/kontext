@@ -2806,9 +2806,12 @@ Kontext's other open tabs, also when one of them only finds that the session is 
 back button (back/forward cache) loads again as well, as no tab's message reaches it there. Both go
 blank at once and finish saving an open draft before they load again.
 Signing out waits at most five seconds for each step (Documents and the kept key, then the server),
-and the new page starts at the sign-in even when the server did not answer. That holds for this one
-start: the session on the server ends only when the request arrives there, and any later start asks
-the server as usual. The demo keeps its page: its data lives there, and whoever switches the
+and the new page starts at the sign-in even when the server did not answer. The browser then remembers
+the open sign-out (`localStorage`, for all tabs: the session's id, which signs nobody in). The next
+start, and the next sign-in, sends it again before anything else; until the server confirms it, the
+app starts at the sign-in. The request names the session it means, and the server ends only that one,
+so a new sign-in stays, also one that came back from the company's identity provider. Where the
+browser refuses `localStorage`, a later start asks the server as usual. The demo keeps its page: its data lives there, and whoever switches the
 person should find it again.
 
 If Stalwart rejects an access token that has not yet expired (401), it no longer knows the grant

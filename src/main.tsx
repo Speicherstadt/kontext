@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createHashHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { StrictMode, useCallback } from "react";
 import { createRoot } from "react-dom/client";
-import { AuthProvider, askSession, createAppClient } from "@/auth/auth";
+import { AuthProvider, askSession, catchUpSignOut, createAppClient } from "@/auth/auth";
 import { markSignedOut, onTabsNews, takeSignedOut, tellTabs } from "@/auth/signed-out";
 import { ConfirmProvider } from "@/components/ui/confirm";
 import { ToastProvider } from "@/components/ui/toast";
@@ -75,8 +75,9 @@ const beforeSignOut = async () => {
 };
 const makeClient = () => createAppClient(onUnauthorized);
 
-// Nach dem Abmelden gilt die Anmeldung als beendet, auch wenn der Server nicht zu erreichen war.
-const session = takeSignedOut() ? null : await askSession();
+// Nach dem Abmelden gilt die Anmeldung als beendet, auch wenn der Server nicht zu erreichen war;
+// der nächste Start holt es zuerst nach und zeigt die Anmeldung, bis es gelingt.
+const session = takeSignedOut() || !(await catchUpSignOut()) ? null : await askSession();
 const signedIn = session === "signed-in";
 // Die Sitzung war schon beim Start weg (abgelaufen, anderswo abgemeldet, Cookies gelöscht): Auch
 // dann endet „bis zur Abmeldung“, sonst öffnete die nächste Anmeldung den Schlüssel ohne Passphrase.

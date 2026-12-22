@@ -9,6 +9,7 @@ import { assertionJson, isCancelled, requestOptions, type SignInOptions } from "
 import { withinLimit } from "@/lib/within-limit";
 import { markSignedIn } from "./idle-store";
 import { signedOAuthQuery } from "./oauth-query";
+import { currentSession, openSignOut, rememberSignOut, settleSignOut } from "./signed-out";
 
 /**
  * "continue": the sign-in was for an OAuth client (Schreibzeug, an agent); the browser goes on.
@@ -28,6 +29,8 @@ export type SignInResult =
 /** Sends the sign-in to the server and reads its answer. */
 const postSignIn = async (body: Record<string, unknown>): Promise<SignInResult> => {
   const oauthQuery = signedOAuthQuery(window.location.search);
+  // Solange das Cookie der vorigen Sitzung noch da ist, kann der Server sie beenden.
+  await catchUpSignOut();
   try {
     const response = await fetch("/api/auth/sign-in/stalwart", {
       method: "POST",
@@ -40,6 +43,8 @@ const postSignIn = async (body: Record<string, unknown>): Promise<SignInResult> 
     if (response.status === 429) return "limited";
     if (!response.ok) return "offline";
     const answer = (await response.json()) as { status: "ok" | "mfa" } | { url: string };
+    // Ab hier gilt die neue Sitzung; das Cookie der vorigen ist ersetzt.
+    if ("url" in answer || answer.status === "ok") settleSignOut(openSignOut());
     if ("url" in answer) {
       window.location.assign(answer.url);
       return "continue";
@@ -91,27 +96,52 @@ export const signInWithPasskey = async (): Promise<SignInResult> => {
   }
 };
 
-export const signOut = async (): Promise<void> => {
-  await fetch("/api/auth/sign-out", {
+/** Ob der Server die Abmeldung bestätigt hat; mit `session` beendet er nur diese Sitzung. */
+const postSignOut = (body: { session?: string }, init: RequestInit): Promise<boolean> =>
+  fetch("/api/auth/sign-out", {
     method: "POST",
     headers: { "content-type": "application/json" },
     credentials: "same-origin",
-    body: "{}",
-    // Die Seite lädt danach neu, auch ohne Antwort: Damit bricht der Browser die Anfrage dabei nicht
-    // ab. Ob sie den Server erreicht, sichert das nicht.
-    keepalive: true,
-  }).catch(() => undefined);
+    body: JSON.stringify(body),
+    ...init,
+  }).then(
+    ({ ok }) => ok,
+    () => false,
+  );
+
+export const signOut = async (): Promise<void> => {
+  const session = currentSession.get();
+  // Vor der Anfrage: Auch wer den Tab gleich schließt, ist danach abgemeldet.
+  if (session) rememberSignOut(session);
+  // Die Seite lädt danach neu, auch ohne Antwort: Damit bricht der Browser die Anfrage dabei nicht
+  // ab. Erreicht sie den Server nicht, holt der nächste Start sie nach (catchUpSignOut).
+  if (await postSignOut({}, { keepalive: true })) settleSignOut(session);
 };
 
 /** So lange wartet das Abmelden auf jeden Schritt; dann geht es ohne ihn weiter. */
 const SIGN_OUT_STEP_MS = 5_000;
 
-/** Ob dieser Browser eine Sitzung hat, einmal beim Start gefragt; "unknown": keine Antwort. */
+/**
+ * Holt ein Abmelden nach, das der Server nicht bestätigt hat; false, wenn es wieder nicht gelingt.
+ * Der Server beendet dabei nur die gemerkte Sitzung: Mit dem Cookie kann inzwischen jemand anderes
+ * angemeldet sein.
+ */
+export const catchUpSignOut = async (): Promise<boolean> => {
+  const session = openSignOut();
+  if (session === null) return true;
+  const done = await postSignOut({ session }, { signal: AbortSignal.timeout(SIGN_OUT_STEP_MS) });
+  if (done) settleSignOut(session);
+  return done;
+};
+
+/** Ob dieser Browser eine Sitzung hat, und merkt sich für das Abmelden, welche; "unknown": keine Antwort. */
 export const askSession = async (): Promise<"signed-in" | "signed-out" | "unknown"> => {
   try {
     const response = await fetch("/api/auth/get-session", { credentials: "same-origin" });
     if (!response.ok) return "unknown";
-    return (await response.json()) === null ? "signed-out" : "signed-in";
+    const answer = (await response.json()) as { session?: { id?: string } } | null;
+    currentSession.set(answer?.session?.id ?? null);
+    return answer === null ? "signed-out" : "signed-in";
   } catch {
     return "unknown";
   }
@@ -149,6 +179,7 @@ export const AuthProvider = ({
     (result: SignInResult) => {
       if (result === "ok") {
         markSignedIn();
+        void askSession();
         const next = makeClient();
         setClient(next);
         onChange(next);
