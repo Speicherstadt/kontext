@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { type TnefInput, winmailDat, winmailWithZipEnd } from "../../dev/tnef";
 import { cpuTime } from "./cpu-time";
 import {
@@ -99,6 +99,15 @@ describe("fileRisk", () => {
     const [spaces, letters] = [`${" ".repeat(2000)}a.exe`, `${"a".repeat(2000)}a.exe`];
     expect(fileRisk(OCTETS, spaces)).toBe("program");
     expect(cpuTime(risks(spaces)) / cpuTime(risks(letters))).toBeLessThan(20);
+  });
+
+  it("liest einen Namen aus Trennern oder Steuerzeichen so schnell wie einen aus Buchstaben", () => {
+    const risks = (part: string) => () => fileRisk(OCTETS, `${part.repeat(1_000_000)}.exe`);
+    const letters = cpuTime(risks("a"));
+    for (const part of ["/", "\\", "\x01"]) {
+      expect(risks(part)()).toBe("program");
+      expect(cpuTime(risks(part)) / letters).toBeLessThan(20);
+    }
   });
 
   it("beurteilt den Namen ohne Steuerzeichen und ohne Leerraum am Ende", () => {
@@ -587,6 +596,15 @@ describe("tnefRisk", () => {
       expect(withRaw(named("setup.exe"))).toBe("riskyInArchive");
       expect(withRaw(named("Angebot.pdf"))).toBeNull();
     });
+  });
+
+  it("entschlüsselt nur Namen, nicht den Inhalt einer Datei in den Eigenschaften", () => {
+    const decode = vi.spyOn(TextDecoder.prototype, "decode");
+    const file = { shortName: "Angebot.pdf", data: new Uint8Array(50_000), dataInProperties: true };
+    expect(tnefRisk(winmailDat([file]))).toBeNull();
+    const sizes = decode.mock.calls.map(([bytes]) => bytes?.byteLength ?? 0);
+    decode.mockRestore();
+    expect(Math.max(...sizes)).toBeLessThan(100);
   });
 
   it("warnt bei einer winmail.dat, die sich nicht lesen lässt", () => {
