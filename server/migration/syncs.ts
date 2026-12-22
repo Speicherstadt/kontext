@@ -24,6 +24,16 @@ export type SyncCounts = {
   events?: number;
 };
 
+/** Der Stand mit dem, was dazukam; Kontakte und Termine zählt nur der Umzug von Microsoft 365. */
+export const addCounts = (counts: SyncCounts, more: Partial<SyncCounts>): SyncCounts => ({
+  ...counts,
+  imported: counts.imported + (more.imported ?? 0),
+  added: counts.added + (more.added ?? 0),
+  failed: counts.failed + (more.failed ?? 0),
+  ...(more.contacts === undefined ? {} : { contacts: (counts.contacts ?? 0) + more.contacts }),
+  ...(more.events === undefined ? {} : { events: (counts.events ?? 0) + more.events }),
+});
+
 export type Sync = {
   id: string;
   accountId: string;

@@ -48,10 +48,12 @@ export type FolderSync = {
   mailboxId: string;
   /** Message-ID → email id of what the account already has; grows with every import. */
   known: Map<string, string>;
-  counts: SyncCounts;
   previous: FolderState | undefined;
-  /** Called after every page with the folder's new state, so a broken run resumes there. */
-  save: (state: FolderState) => Promise<void>;
+  /**
+   * Nach jeder Seite: der neue Stand des Ordners, ab dem ein abgebrochener Lauf weitermacht, und
+   * was die Seite gebracht hat. Nur beides zusammen gespeichert zählt jede Mail einmal.
+   */
+  save: (state: FolderState, counted: SyncCounts) => Promise<void>;
   /** Extra keywords for every imported mail (e.g. none of the old flags: the mail is new). */
   keywordsFor?: (head: MailHead) => Record<string, true>;
   /** Unter welchem Schlüssel eine Mail in `known` steht; ohne Angabe ihre Message-ID. */
@@ -64,35 +66,6 @@ export type FolderSync = {
  */
 export type FolderSyncResult = { state: FolderState; stopped: boolean };
 
-type Head = { uid: number };
-
-/**
- * Ein Lauf, der an Stalwarts Upload-Grenze anhält, hat die ganze Seite im Voraus gezählt; was ab
- * dem Stopp liegt, kommt im nächsten Lauf wieder und wird dort gezählt.
- */
-const uncountFrom = (
-  stop: number,
-  counts: SyncCounts,
-  page: {
-    again: Head[];
-    tooLarge: Head[];
-    batch: Head[];
-    taken: { head: Head }[];
-    outcome: { ids: (string | null)[]; deferred: number[] };
-  },
-) => {
-  const later = (list: Head[]) => list.filter((head) => head.uid >= stop).length;
-  const sent = new Set(page.taken.map(({ head }) => head));
-  const failed = [
-    ...page.batch.filter((head) => !sent.has(head)),
-    ...page.taken
-      .filter((_, i) => !page.outcome.ids[i] && !page.outcome.deferred.includes(i))
-      .map(({ head }) => head),
-  ];
-  counts.added -= later(page.again);
-  counts.failed -= later(page.tooLarge) + later(failed);
-};
-
 /** Was seit dem letzten Lauf im Ordner neu ist. */
 const listNew = async (source: ImapSource, path: string, previous: FolderState | undefined) => {
   const listed = await source.newUids(path, previous?.lastUid ?? 0);
@@ -102,11 +75,14 @@ const listNew = async (source: ImapSource, path: string, previous: FolderState |
 
 type Taking = Required<Omit<FolderSync, "previous" | "save">>;
 
-/** Importiert einen Stapel Mails, die das Konto noch nicht hat: was gesendet wurde und was kam. */
+/**
+ * Importiert einen Stapel Mails, die das Konto noch nicht hat: welche ankamen und, an Stalwarts
+ * Upload-Grenze, die UID der ersten, die Stalwart nicht angenommen hat.
+ */
 const importBatch = async (
-  { importer, source, accountId, path, mailboxId, known, counts, keywordsFor, keyOf }: Taking,
+  { importer, source, accountId, path, mailboxId, known, keywordsFor, keyOf }: Taking,
   batch: MailHead[],
-) => {
+): Promise<{ imported: MailHead[]; stop: number | undefined }> => {
   const raw = await source.sources(
     path,
     batch.map((head) => head.uid),
@@ -128,24 +104,43 @@ const importBatch = async (
     accountId,
     taken.map(({ mail }) => mail),
   );
-  counts.imported += outcome.imported;
-  counts.failed += batch.length - outcome.imported - outcome.deferred.length;
   // The ids follow the mails sent, not the batch: one that did not come leaves a gap there.
   taken.forEach(({ head }, i) => {
     const id = outcome.ids[i];
     const key = keyOf(head);
     if (key && id) known.set(key, id);
   });
-  return { taken, outcome };
+  const first = outcome.deferred[0];
+  return {
+    imported: taken.flatMap(({ head }, i) => (outcome.ids[i] ? [head] : [])),
+    stop: first === undefined ? undefined : taken[first]!.head.uid,
+  };
+};
+
+/** Stapel um Stapel; nach einem Stopp an der Upload-Grenze werden die übrigen nicht mehr geholt. */
+const importFresh = async (
+  taking: Taking,
+  heads: MailHead[],
+): Promise<{ imported: MailHead[]; stop: number | undefined }> => {
+  const imported: MailHead[] = [];
+  for (const batch of batchesOf(heads)) {
+    const outcome = await importBatch(taking, batch);
+    imported.push(...outcome.imported);
+    if (outcome.stop !== undefined) return { imported, stop: outcome.stop };
+  }
+  return { imported, stop: undefined };
 };
 
 /**
  * Eine Seite Kopfdaten: bekannte Mails bekommen nur den Ordner, neue werden importiert. Hält
- * Stalwarts Upload-Grenze den Lauf an, kommt die UID der ersten Mail zurück, die Stalwart nicht
- * angenommen hat; die Stapel danach werden nicht mehr geholt.
+ * Stalwarts Upload-Grenze den Lauf an (`stop`), zählt nur, was davor liegt: Ab dort kommt alles im
+ * nächsten Lauf wieder und wird dann gezählt.
  */
-const takePage = async (taking: Taking, heads: MailHead[]): Promise<number | undefined> => {
-  const { importer, accountId, mailboxId, known, counts, keyOf } = taking;
+const takePage = async (
+  taking: Taking,
+  heads: MailHead[],
+): Promise<{ counted: SyncCounts; stop: number | undefined }> => {
+  const { importer, accountId, mailboxId, known, keyOf } = taking;
   const knownId = (head: MailHead) => {
     const key = keyOf(head);
     return key ? known.get(key) : undefined;
@@ -156,21 +151,19 @@ const takePage = async (taking: Taking, heads: MailHead[]): Promise<number | und
     accountId,
     Object.fromEntries(again.map((head) => [knownId(head)!, mailboxId])),
   );
-  counts.added += again.length;
   // Larger than the limit by the server's own word: not even fetched.
   const fitting = fresh.filter((head) => head.size <= MAX_MAIL_BYTES);
-  counts.failed += fresh.length - fitting.length;
-  for (const batch of batchesOf(fitting)) {
-    const { taken, outcome } = await importBatch(taking, batch);
-    const first = outcome.deferred[0];
-    if (first !== undefined) {
-      const stop = taken[first]!.head.uid;
-      const tooLarge = fresh.filter((head) => !fitting.includes(head));
-      uncountFrom(stop, counts, { again, tooLarge, batch, taken, outcome });
-      return stop;
-    }
-  }
-  return undefined;
+  const { imported, stop } = await importFresh(taking, fitting);
+  const done = (list: MailHead[]) =>
+    stop === undefined ? list.length : list.filter((head) => head.uid < stop).length;
+  return {
+    counted: {
+      imported: done(imported),
+      added: done(again),
+      failed: done(fresh) - done(imported),
+    },
+    stop,
+  };
 };
 
 /** Gleicht einen Ordner ab. */
@@ -191,11 +184,11 @@ export const syncFolder = async ({
   // Faltung über alle Seitenanfänge liefe danach leer bis zum Ende weiter.
   for (let start = 0; start < listed.uids.length; start += HEADS_PAGE) {
     const heads = await source.heads(path, listed.uids.slice(start, start + HEADS_PAGE));
-    const stop = await takePage(taking, heads);
+    const { counted, stop } = await takePage(taking, heads);
     const lastUid =
       stop === undefined ? (heads.at(-1)?.uid ?? after) : Math.max(state.lastUid ?? 0, stop - 1);
     state = { uidValidity: listed.uidValidity, lastUid };
-    await save(state);
+    await save(state, counted);
     if (stop !== undefined) return { state, stopped: true };
   }
   return { state, stopped: false };
