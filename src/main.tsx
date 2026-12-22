@@ -113,6 +113,16 @@ window.addEventListener("pageshow", ({ persisted }) => {
   void flushDrafts().then(leaveApp);
 });
 
+// Die leere Seite nimmt auch keine Tasten an: Die Kürzel hören am Dokument zu, auch wenn nichts zu
+// sehen ist. Tasten des Browsers wie das Neuladen gehen weiter.
+window.addEventListener(
+  "keydown",
+  (event) => {
+    if (document.body.hidden) event.stopImmediatePropagation();
+  },
+  { capture: true },
+);
+
 const router = createRouter({
   routeTree,
   context: routerContext,
