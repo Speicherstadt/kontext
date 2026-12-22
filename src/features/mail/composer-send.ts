@@ -211,7 +211,7 @@ const mayGo = async (
   input: SendInput,
   retry: () => void,
   later: Date | undefined,
-  withoutAttachment: boolean,
+  answered: boolean,
   toOutside: boolean,
 ): Promise<boolean> => {
   const { state, toast, external } = input;
@@ -224,13 +224,9 @@ const mayGo = async (
   const html = input.html();
   const signature = signatureOf(input.identity);
   const attached = state.attachments.length > 0;
-  // `withoutAttachment` comes from a later question: this one was answered before it.
-  if (!withoutAttachment && !(await input.askEmpty({ subject, html, signature, attached })))
-    return false;
+  if (!answered && !(await input.askEmpty({ subject, html, signature, attached }))) return false;
   const word =
-    withoutAttachment || attached
-      ? undefined
-      : attachmentMention(subject, ownText(html, signature));
+    answered || attached ? undefined : attachmentMention(subject, ownText(html, signature));
   if (word) {
     state.setForgotten({ word, later });
     return false;
@@ -246,18 +242,14 @@ const mayGo = async (
 /**
  * Now (held for the seconds of "Rückgängig"), or `later` at that time. Asks first when the
  * subject or the text is missing (empty-question.ts) and when the own text speaks of an attachment
- * and none is there, both unless `withoutAttachment`; then, unless `toOutside`, when recipients
+ * and none is there, both unless `answered`; then, unless `toOutside`, when recipients
  * are outside the company (Hinweis „Extern“).
  */
 export const sendWith = (input: SendInput) => {
-  const send = async (
-    later?: Date,
-    withoutAttachment = false,
-    toOutside = false,
-  ): Promise<void> => {
+  const send = async (later?: Date, answered = false, toOutside = false): Promise<void> => {
     const { state, toast, identity, drafts, sent, queryClient, accountId, sendAccountId } = input;
     const again = () => void send(later, true, true);
-    if (!(await mayGo(input, again, later, withoutAttachment, toOutside))) return;
+    if (!(await mayGo(input, again, later, answered, toOutside))) return;
     if (!identity || !drafts || !sent) return;
     // Another mailbox sends at once through its own server: no holding back, no encrypting or
     // signing yet.

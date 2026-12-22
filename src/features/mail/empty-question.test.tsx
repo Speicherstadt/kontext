@@ -1,34 +1,62 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { useRef } from "react";
+import type { Editor } from "@tiptap/react";
+import { useRef, useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { ConfirmProvider } from "@/components/ui/confirm";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { setAskEmpty } from "@/mail-core/send-settings";
 import { m } from "@/paraglide/messages";
 import { useEmptyQuestion } from "./empty-question";
+import { SendLater } from "./send-later";
 
-const Form = ({ answers, text }: { answers: boolean[]; text: string }) => {
+type FormProps = { answers: boolean[]; text: string; title?: string };
+
+const Form = ({ answers, text, title = "" }: FormProps) => {
   const subject = useRef<HTMLInputElement>(null);
-  const ask = useEmptyQuestion(subject, null);
-  const mail = { subject: "", html: text, signature: "", attached: false };
+  const [dom, setDom] = useState<HTMLElement | null>(null);
+  const ask = useEmptyQuestion(subject, dom ? ({ view: { dom } } as unknown as Editor) : null);
+  const mail = { subject: title, html: text, signature: "", attached: false };
   return (
     <>
       <input aria-label="Betreff" ref={subject} />
+      <textarea aria-label="Text" ref={setDom} />
       <button type="button" onClick={async () => answers.push(await ask(mail))}>
         Senden
       </button>
+      <SendLater disabled={false} onPick={async () => answers.push(await ask(mail))} />
     </>
   );
 };
 
-const setup = (text = "<p>Hallo</p>") => {
+const show = (props: Partial<FormProps> = {}) => {
   const answers: boolean[] = [];
   render(
-    <ConfirmProvider>
-      <Form answers={answers} text={text} />
-    </ConfirmProvider>,
+    <TooltipProvider>
+      <ConfirmProvider>
+        <Form answers={answers} text="<p>Hallo</p>" {...props} />
+      </ConfirmProvider>
+    </TooltipProvider>,
   );
+  return answers;
+};
+
+const setup = (props?: Partial<FormProps>) => {
+  const answers = show(props);
   fireEvent.click(screen.getByRole("button", { name: "Senden" }));
   return answers;
+};
+
+const cancelLeadsTo = async (field: string) => {
+  fireEvent.click(await screen.findByRole("button", { name: m.common_cancel() }));
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText(field)));
+};
+
+const openLater = async () => {
+  const button = screen.getByRole("button", { name: m.mail_later() });
+  button.focus();
+  fireEvent.keyDown(button, { key: "Enter" });
+  await screen.findByRole("menu");
 };
 
 afterEach(() => {
@@ -47,8 +75,33 @@ describe("useEmptyQuestion", () => {
     expect(answers).toEqual([false]);
   });
 
+  it("„Abbrechen“ führt in den leeren Text, wenn nur er fehlt", async () => {
+    setup({ title: "Angebot", text: "<p></p>" });
+    await screen.findByRole("alertdialog", { name: m.mail_empty_text() });
+    await cancelLeadsTo("Text");
+  });
+
+  it("fragt auch bei „Später senden“ aus dem Menü und führt ins leere Feld", async () => {
+    const answers = show();
+    await openLater();
+    fireEvent.click(screen.getAllByRole("menuitem")[0]!);
+    await screen.findByRole("alertdialog", { name: m.mail_empty_subject() });
+    await cancelLeadsTo("Betreff");
+    expect(answers).toEqual([false]);
+  });
+
+  it("fragt auch bei „Später senden“ mit eigener Zeit und führt ins leere Feld", async () => {
+    const answers = show();
+    await openLater();
+    fireEvent.click(screen.getByRole("menuitem", { name: m.mail_later_pick() }));
+    fireEvent.click(await screen.findByRole("button", { name: m.mail_later_schedule() }));
+    await screen.findByRole("alertdialog", { name: m.mail_empty_subject() });
+    await cancelLeadsTo("Betreff");
+    expect(answers).toEqual([false]);
+  });
+
   it("fragt nur einmal, wenn Betreff und Text fehlen, und sendet auf Wunsch", async () => {
-    const answers = setup("<p></p>");
+    const answers = setup({ text: "<p></p>" });
     await screen.findByRole("alertdialog", { name: m.mail_empty_both() });
     fireEvent.click(screen.getByRole("button", { name: m.mail_empty_send_anyway() }));
     await waitFor(() => expect(answers).toEqual([true]));

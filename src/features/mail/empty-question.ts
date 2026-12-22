@@ -25,10 +25,10 @@ export const useEmptyQuestion = (
   return async (mail: Parameters<typeof missingPart>[0]): Promise<boolean> => {
     const missing = on ? missingPart(mail) : null;
     if (!missing) return true;
-    return confirm({
-      title: TITLES[missing](),
-      action: m.mail_empty_send_anyway(),
-      returnTo: missing === "text" ? editor?.view.dom : subjectField.current,
-    });
+    // Der Fokus geht nach der Rückfrage dorthin zurück, wo er davor war: also vorher ins leere
+    // Feld. Erst im nächsten Takt, vorher halten ihn das Menü und der Dialog von „Später senden“.
+    await new Promise((resolve) => setTimeout(resolve));
+    (missing === "text" ? editor?.view.dom : subjectField.current)?.focus();
+    return confirm({ title: TITLES[missing](), action: m.mail_empty_send_anyway() });
   };
 };
