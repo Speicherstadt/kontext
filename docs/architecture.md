@@ -2347,9 +2347,9 @@ per person: a hidden calendar is thus hidden on every device, including a collea
 read (since Stalwart 1.0; 0.16 only allowed this with write rights, so until then the app kept the choice
 per device in the browser). Whatever a device had hidden that way before, the app sets once on the server
 on first load and forgets in the browser (`src/lib/calendar-visibility.ts`); whatever fails stays in the
-browser and is retried on the next load, until you sign out. Birthdays and Tasks due are not calendars and
-stay per device, also until you sign out. For the calendars of shared mailboxes, Stalwart 1.0.1 takes over
-one member's settings on another member's next `Calendar/set`
+browser and is retried on the next load. Birthdays and Tasks due are not calendars and
+stay per device. For the calendars of shared mailboxes, Stalwart 1.0.1 takes over one member's settings on
+another member's next `Calendar/set`
 (`inherit_owner_preferences`): if Anna changes the color, sharing or reminder of info@'s calendar, which
 Jonas has hidden, it would be hidden for her too. That is why every change sends along your own
 `isVisible` (`withOwnVisibility`).
@@ -2816,10 +2816,10 @@ so a new sign-in stays, also one that came back from the company's identity prov
 browser refuses `localStorage`, a later start asks the server as usual.
 
 “Sign out” and signing out after inactivity also clear at once what the browser kept of the account
-(`src/auth/account-data.ts`): recent searches, ignored contact suggestions, what the bell has shown, hidden
-Birthdays and Tasks due, folded mailboxes and files shared with Kontext but not sent yet. They also end this
+(`src/auth/account-data.ts`): recent searches, ignored contact suggestions, what the bell has shown,
+folded mailboxes and files shared with Kontext but not sent yet. They also end this
 browser's push subscription and close the notifications shown; the next sign-in subscribes again. A session
-that ended elsewhere or expired leaves all this. Settings such as theme, language and sorting stay, and so
+that ended elsewhere or expired leaves all this. Settings such as theme, language, sorting and hidden Birthdays and Tasks due stay, and so
 does who has seen the [tour](app.md#einfuhrung-beim-ersten-start). The browser's cache of attachments, files
 and photos goes with the server's answer
 ([`Clear-Site-Data: "cache"`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Clear-Site-Data):

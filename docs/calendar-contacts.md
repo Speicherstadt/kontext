@@ -178,7 +178,7 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
   appear as all-day events in the calendar, with the age if the year of birth is known
   (“Petra Keller (52)”), otherwise only with the name. A click opens the contact. Anyone born on 29 February
   appears on 28 February in other years. Under *My calendars* the checkmark
-  at “Birthdays” hides them (per device, until you sign out). The calendar is computed in Kontext from the contacts:
+  at “Birthdays” hides them (per device). The calendar is computed in Kontext from the contacts:
   it is always up to date, but cannot be edited and is not on the phone through CalDAV.
   [More](architecture.md#geburtstage)
 

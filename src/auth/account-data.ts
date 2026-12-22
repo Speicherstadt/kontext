@@ -1,7 +1,7 @@
 /**
  * Was der Browser zum Konto aufhebt und mit dem Abmelden geht. Reine Einstellungen des Geräts
- * (Aussehen, Sprache, Sortierung) bleiben. Den Cache für geholte Dateien leert die Antwort des
- * Servers auf das Abmelden (server/wiring/sign-in.ts).
+ * (Aussehen, Sprache, Sortierung, ausgeblendete „Geburtstage“ und „Aufgaben“) bleiben. Den Cache
+ * für geholte Dateien leert die Antwort des Servers auf das Abmelden (server/wiring/sign-in.ts).
  */
 import { endPush } from "@/pwa/push";
 import { SHARE_CACHE } from "@/pwa/share-cache";
@@ -11,7 +11,6 @@ const ACCOUNT_KEYS = [
   "kontext.recentSearches",
   "kontext.contactsIgnored",
   "kontext.notifications.seen",
-  "kontext.hiddenCalendars",
   "kontext.mail.sidebar.toggled",
 ] as const;
 
