@@ -1959,7 +1959,7 @@ controls of UAX #9); a declared type that does not fit `pdf` or `txt`, as Stalwa
 `MIME_BAD_ATTACHMENT` does.
 
 A name counts as it is saved (`savedNames` in `src/lib/saved-name.ts`): without control characters and line separators,
-without dots and white space at the end, whole and up to a NUL byte, and of a path the last part that remains. This goes for attachments, for the
+without dots and white space at the end, whole and up to a NUL byte (in a ZIP file only up to it), and of a path the last part that remains. This goes for attachments, for the
 entries of a ZIP file and for the names in a `winmail.dat`; a `winmail.dat` itself is recognized the same way.
 
 A generic type (`application/octet-stream`, `application/x-download`, `application/download`,
