@@ -15,13 +15,13 @@ import {
   companyDay,
   newProjectSchema,
   newTaskSchema,
-  nextOccurrence,
   projectNameSchema,
   type Task,
   taskPatchSchema,
 } from "../model/tasks";
 import type { Notice } from "../push/pusher";
 import { assignedNotice } from "./notices";
+import { repeated } from "./repeat";
 import type { Board, TaskStore } from "./store";
 
 export type TaskDeps = {
@@ -80,20 +80,6 @@ const visible = (accounts: SessionAccount[], task: Task) =>
   accounts.some((account) => account.id === task.accountId) || assignedToMe(accounts, task);
 const told = (task: Task, ...more: (string | null)[]) =>
   [task.assigneeId, ...more].filter((id): id is string => Boolean(id));
-
-/** Eben erledigt und wiederkehrend: die nächste ist gleich da, diese kehrt nicht wieder. */
-const repeated = async (
-  store: TaskStore,
-  today: string,
-  updated: Task | null,
-  wasDone: boolean,
-  me: string,
-): Promise<Task | null> => {
-  if (updated?.status !== "done" || wasDone || !updated.repeat) return updated;
-  const next = nextOccurrence(updated, today);
-  if (next) await store.create(next, updated.createdBy);
-  return store.update(updated.id, { repeat: null }, me);
-};
 
 export const createTaskRoutes = ({
   store,
