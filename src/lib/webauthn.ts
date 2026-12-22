@@ -6,29 +6,13 @@
  * crates/jmap-proto/src/method/passkey.rs); the browser works with ArrayBuffers. Pure, apart from
  * `passkeysSupported`.
  */
+import { fromBase64url, toBase64url } from "./bytes";
 
 /** Whether this browser can sign in with a passkey at all. */
 export const passkeysSupported = (): boolean =>
   typeof window !== "undefined" &&
   typeof window.PublicKeyCredential === "function" &&
   Boolean(navigator.credentials);
-
-export const toBase64url = (buffer: ArrayBuffer | ArrayBufferView): string => {
-  const bytes =
-    buffer instanceof ArrayBuffer
-      ? new Uint8Array(buffer)
-      : new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength);
-  const binary = Array.from(bytes, (byte) => String.fromCharCode(byte)).join("");
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-};
-
-export const fromBase64url = (text: string): Uint8Array<ArrayBuffer> => {
-  const padded = text
-    .replace(/-/g, "+")
-    .replace(/_/g, "/")
-    .padEnd(Math.ceil(text.length / 4) * 4, "=");
-  return Uint8Array.from(atob(padded), (char) => char.charCodeAt(0));
-};
 
 /** Stalwart's challenge for a sign-in (POST /api/auth/sign-in/stalwart/passkey-options). */
 export type SignInOptions = { challenge: string; rpId: string; timeout: number };

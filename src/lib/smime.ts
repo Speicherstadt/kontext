@@ -1,5 +1,4 @@
 import {
-  bytesToBinary,
   contentPart,
   type Envelope,
   type MimeAttachment,
@@ -9,7 +8,6 @@ import {
 } from "./mime";
 
 import {
-  binaryToBytes,
   certToPem,
   checkSignedData,
   decryptEnveloped,
@@ -189,5 +187,3 @@ export const smimeSignedMail = async ({
   own: OwnSmime;
   id: string;
 }): Promise<string> => withHeaders(envelope, await signEntity(contentPart(content, id), own, id));
-
-export { binaryToBytes, bytesToBinary };

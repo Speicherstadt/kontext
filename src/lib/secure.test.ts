@@ -1,9 +1,8 @@
 // @vitest-environment node
 import { decryptKey, generateKey, readPrivateKey } from "openpgp";
 import { describe, expect, it } from "vitest";
+import { base64ToBytes, bytesToBase64 } from "./bytes";
 import {
-  base64ToBytes,
-  bytesToBase64,
   fragmentToKey,
   keyToFragment,
   newSecureKey,

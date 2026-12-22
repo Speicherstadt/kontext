@@ -8,6 +8,8 @@
  * the whole file stays below 4 GiB and 65,535 files – far beyond what one mail can carry.
  */
 
+import { concatBytes } from "./bytes";
+
 export type ZipEntry = { name: string; data: Uint8Array };
 
 const UTF8_NAMES = 0x0800;
@@ -45,16 +47,6 @@ const record = (fields: Field[]): Uint8Array =>
       Array.from({ length: size }, (_, index) => (value >>> (8 * index)) & 0xff),
     ),
   );
-
-const concat = (parts: Uint8Array[]): Uint8Array<ArrayBuffer> => {
-  const out = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
-  // Der Fold trägt, wo der nächste Teil beginnt; geschrieben wird nur in den neuen Puffer.
-  parts.reduce((at, part) => {
-    out.set(part, at);
-    return at + part.length;
-  }, 0);
-  return out;
-};
 
 /** Was beide Köpfe einer Datei gemeinsam haben, und ihr lokaler Kopf. */
 const localOf = ({ name, data }: ZipEntry, time: number, date: number) => {
@@ -99,7 +91,7 @@ export const zipStored = (entries: ZipEntry[], now = new Date()): Uint8Array<Arr
     return [record([[4, 0x02014b50], [2, VERSION], ...common, ...tail]), encoded];
   });
   const local = files.flatMap(({ header, encoded, data }) => [header, encoded, data]);
-  const directory = concat(central);
+  const directory = concatBytes(central);
   const count = entries.length;
   const end = record([
     [4, 0x06054b50],
@@ -111,7 +103,7 @@ export const zipStored = (entries: ZipEntry[], now = new Date()): Uint8Array<Arr
     [4, offset],
     [2, 0],
   ]);
-  return concat([...local, directory, end]);
+  return concatBytes([...local, directory, end]);
 };
 
 /** ext4 and APFS take 255 bytes of UTF-8 per name, NTFS 255 UTF-16 units: never more. */

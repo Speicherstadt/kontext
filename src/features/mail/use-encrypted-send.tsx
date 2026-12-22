@@ -22,6 +22,7 @@ import {
 } from "@/jmap/mail";
 import { sendRaw } from "@/jmap/send-raw";
 import type { EmailAddress } from "@/jmap/types";
+import { base64ToBytes, bytesToBase64 } from "@/lib/bytes";
 import { escapeHtml } from "@/lib/html";
 import { withLegalFooter } from "@/lib/legal-footer";
 import { LOCALE } from "@/lib/locale";
@@ -29,8 +30,6 @@ import type { MimeAttachment } from "@/lib/mime";
 import { unlockKey } from "@/lib/pgp";
 import { encryptMail, signMail } from "@/lib/pgp-mail";
 import {
-  base64ToBytes,
-  bytesToBase64,
   keyToFragment,
   newSecureKey,
   type SecureContent,

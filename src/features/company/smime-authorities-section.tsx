@@ -15,8 +15,8 @@ import { useCompanyChange } from "@/company-core/queries";
 import { useConfirm } from "@/components/ui/confirm";
 import { useToast } from "@/components/ui/toast";
 import { Tooltip } from "@/components/ui/tooltip";
+import { bytesToBase64 } from "@/lib/bytes";
 import { LOCALE } from "@/lib/locale";
-import { bytesToBase64 } from "@/lib/secure";
 import { m } from "@/paraglide/messages";
 
 const KEY = ["company", "smime-authorities"];
