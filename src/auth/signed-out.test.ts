@@ -34,6 +34,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   localStorage.clear();
+  window.history.replaceState(null, "", "/");
 });
 
 describe("ein Abmelden, das den Server nicht erreicht hat", () => {
@@ -179,6 +180,51 @@ describe("ein Abmelden, das den Server nicht erreicht hat", () => {
       await vi.advanceTimersByTimeAsync(ms);
       expect(assign).toHaveBeenCalledWith("/weiter");
       expect(await result).toBe("continue");
+    },
+  );
+
+  it.each([
+    ["beim Start", "/compose?shared=1", catchUpSignOut],
+    ["bei der Anmeldung danach", "/login?redirect=%2Fcompose%3Fshared%3D1", signInAnna],
+  ])("lässt %s stehen, was gerade erst geteilt wurde", async (_name, path, run) => {
+    await signOutOffline();
+    const remove = vi.fn(async () => true);
+    vi.stubGlobal("caches", { delete: remove });
+    localStorage.setItem("kontext.recentSearches", '["von:anna"]');
+    window.history.replaceState(null, "", path);
+    serve({ signOut: away });
+    await run();
+    expect(remove).not.toHaveBeenCalled();
+    expect(localStorage.getItem("kontext.recentSearches")).toBeNull();
+  });
+
+  it.each(["getNotifications", "getSubscription"] as const)(
+    "beendet keine Mitteilungen der nächsten Anmeldung, wenn %s erst danach antwortet",
+    async (late) => {
+      await signOutOffline();
+      const close = vi.fn();
+      const unsubscribe = vi.fn(async () => true);
+      const wake = Promise.withResolvers<void>();
+      const answer = async <T>(step: string, value: T) => {
+        if (step === late) await wake.promise;
+        return value;
+      };
+      const registration = {
+        getNotifications: () =>
+          answer("getNotifications", late === "getNotifications" ? [{ close }] : []),
+        pushManager: { getSubscription: () => answer("getSubscription", { unsubscribe }) },
+      };
+      vi.stubGlobal("PushManager", class {});
+      vi.stubGlobal("navigator", { serviceWorker: { getRegistration: async () => registration } });
+      vi.useFakeTimers();
+      serve({ signOut: away, signIn: async () => Response.json({ status: "ok", session: "s2" }) });
+      const result = signInAnna();
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(await result).toBe("ok");
+      wake.resolve();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(close).not.toHaveBeenCalled();
+      expect(unsubscribe).not.toHaveBeenCalled();
     },
   );
 
