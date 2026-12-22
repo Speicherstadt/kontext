@@ -7,6 +7,7 @@ import {
   ATT_ATTACH_REND_DATA,
   ATT_ATTACH_TITLE,
   ATT_ATTACHMENT,
+  ATT_OEM_CODEPAGE,
   ansiAfter,
   attributeAt,
   decoderFor,
@@ -115,6 +116,19 @@ const REND_DATA = idOf(ATT_ATTACH_REND_DATA);
 const TITLE = idOf(ATT_ATTACH_TITLE);
 const DATA = idOf(ATT_ATTACH_DATA);
 const PROPERTIES = idOf(ATT_ATTACHMENT);
+const CODEPAGE = idOf(ATT_OEM_CODEPAGE);
+
+/**
+ * Codepages, in denen ASCII-Zeichen andere Bytes haben: EBCDIC und UTF-7 (65000), nach „Code Page
+ * Identifiers“ (learn.microsoft.com). tnefparse 1.4 liest Texte in jeder Codepage, die Python kennt,
+ * unter Windows ab 3.14 in jeder von Windows; ytnef und tnef nehmen die Bytes, wie sie sind. UTF-16
+ * und UTF-32 (1200, 1201, 12000, 12001) nimmt keiner als Codepage.
+ */
+const NOT_ASCII = new Set([
+  37, 273, 424, 500, 870, 875, 1026, 1047, 1140, 1141, 1142, 1143, 1144, 1145, 1146, 1147, 1148,
+  1149, 20273, 20277, 20278, 20280, 20284, 20285, 20290, 20297, 20420, 20423, 20424, 20833, 20838,
+  20871, 20880, 20905, 20924, 21025, 21027, 50930, 50931, 50933, 50935, 50936, 50937, 50939, 65000,
+]);
 
 const PT_CURRENCY = 0x0006;
 const PT_APPTIME = 0x0007;
@@ -164,6 +178,9 @@ const collectNames = (bytes: Uint8Array, names: string[], subjects: boolean): Ui
     const { level, attribute, data, next } = attributeAt(source, scan.at);
     const ansi = ansiAfter(attribute, data, scan.ansi);
     const id = idOf(attribute);
+    if (id === CODEPAGE && NOT_ASCII.has(u32(sourceOf(data), 0))) {
+      throw new RangeError("code page without ASCII");
+    }
     if (id === REND_DATA) shortName = "";
     // Nur was jeder Entpacker als Beginn liest: Sonst gehörten für einen die Daten dahinter noch
     // zum Anhang davor.

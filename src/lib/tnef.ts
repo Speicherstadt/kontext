@@ -22,7 +22,7 @@ export const ATT_ATTACH_REND_DATA = 0x00069002;
 export const ATT_ATTACH_TITLE = 0x00018010;
 export const ATT_ATTACH_DATA = 0x0006800f;
 export const ATT_ATTACHMENT = 0x00069005;
-const ATT_OEM_CODEPAGE = 0x00069007;
+export const ATT_OEM_CODEPAGE = 0x00069007;
 
 /** MAPI property ids ([MS-OXPROPS]) and types ([MS-OXCDATA] 2.11.1). */
 export const PR_ATTACH_LONG_FILENAME = 0x3707;

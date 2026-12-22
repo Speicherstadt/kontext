@@ -2026,7 +2026,8 @@ begins at each attAttachRendData ([MS-OXTNEF] 2.1.3). For an item
 that has no title or short name before its display name, or lies more than 16 items deep, that name counts too.
 If an attachment has a MAPI property that these programs read differently, the file counts as one that cannot be
 read (`readAlike`): `PT_CURRENCY` and `PT_APPTIME`, any number of values other than one, a property with several
-names, text in the reverse byte order.
+names, text in the reverse byte order. The same goes for a code page (attOemCodepage) in which ASCII characters have other
+bytes, EBCDIC or UTF-7 (`NOT_ASCII`).
 Once unpacked, each file carries its own warning instead.
 A `winmail.dat` with more than 200 files (`MAX_TNEF_FILES` in `src/lib/tnef.ts`) counts as an archive that
 cannot be read (`tnefRisk`), whatever type the mail declares for it. Several in one mail count together
