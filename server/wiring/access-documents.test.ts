@@ -1,5 +1,7 @@
 // @vitest-environment node
 /** Wer unter „Zugänge“ einen anderen Browser abmeldet, wird auch in Dokumente abgemeldet. */
+import type { SQL } from "drizzle-orm";
+import { SQLiteSyncDialect } from "drizzle-orm/sqlite-core";
 import { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SessionRow } from "../access/devices";
@@ -16,6 +18,7 @@ const { schema } = await import("../db");
 const { mountSignIn } = await import("./sign-in");
 
 const anna = { id: "u1", email: "anna@weber.test", name: "Anna" };
+const max = { id: "u2", email: "max@weber.test", name: "Max" };
 const ALL = "/api/access/sessions";
 const PHONE = `${ALL}/phone`;
 
@@ -28,6 +31,12 @@ const browser = (id: string): SessionRow => ({
   expiresAt: new Date("2099-01-01T00:00:00Z"),
   grantUpdatedAt: null,
 });
+
+/** Die Personen, die eine Abfrage nach der Kennung meint; eine andere Abfrage findet hier niemanden. */
+const peopleOf = (condition: SQL) => {
+  const { sql, params } = new SQLiteSyncDialect().sqlToQuery(condition);
+  return sql === '"user"."id" = ?' ? [max, anna].filter(({ id }) => id === params[0]) : [];
+};
 
 type Options = {
   /** Annas Sitzungen in der Übersicht; die Anfrage kommt von „laptop“. */
@@ -43,8 +52,8 @@ const setup = ({
   documents = async () => {},
 }: Options = {}) => {
   const done: string[] = [];
-  const rowsOf = (table: unknown): unknown[] => {
-    if (table === schema.user) return [anna];
+  const rowsOf = (table: unknown, condition: SQL): unknown[] => {
+    if (table === schema.user) return peopleOf(condition);
     if (table === schema.session) return left.map((id) => ({ id }));
     if (table === schema.appPassword) return [{ id: "caldav" }];
     return [];
@@ -52,7 +61,7 @@ const setup = ({
   const db = {
     select: () => ({
       from: (table: unknown) => ({
-        where: async () => rowsOf(table),
+        where: async (condition: SQL) => rowsOf(table, condition),
         leftJoin: () => ({ where: async () => listed.map(browser) }),
       }),
     }),
