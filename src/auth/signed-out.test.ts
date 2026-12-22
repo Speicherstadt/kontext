@@ -49,6 +49,16 @@ describe("ein Abmelden, das den Server nicht erreicht hat", () => {
     expect(asked).toEqual([["sign-out", { session: "s1" }]]);
   });
 
+  it("nennt nach einer Anmeldung deren Sitzung, auch wenn das Netz gleich danach weg ist", async () => {
+    serve({ signIn: async () => Response.json({ status: "ok", session: "s2" }) });
+    await signInAnna();
+    serve({ signOut: away });
+    await signOut();
+    const asked = serve({});
+    await catchUpSignOut();
+    expect(asked).toEqual([["sign-out", { session: "s2" }]]);
+  });
+
   it("gibt es nicht, wenn der Server geantwortet hat", async () => {
     serve({ session: "s1" });
     await askSession();

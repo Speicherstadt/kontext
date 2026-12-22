@@ -34,18 +34,20 @@ const answers = {
   signOut: async (): Promise<Response> => Response.json({ success: true }),
   jmap: async () => new Response("{}", { status: 401 }),
 };
+/** Wonach die Seite den Server zur Anmeldung gefragt hat, seit dem letzten `serve`. */
+const asked: string[] = [];
 const serve = (own: Partial<typeof answers> = {}) => {
   const now = { ...answers, ...own };
-  vi.stubGlobal("fetch", (url: string) =>
-    url.includes("get-session")
-      ? now.session()
-      : url.includes("sign-out")
-        ? now.signOut()
-        : now.jmap(),
-  );
+  asked.length = 0;
+  vi.stubGlobal("fetch", (url: string) => {
+    if (url.startsWith("/api/auth/")) asked.push(url.replace("/api/auth/", ""));
+    if (url.includes("get-session")) return now.session();
+    return url.includes("sign-out") ? now.signOut() : now.jmap();
+  });
 };
 
 const location = window.location;
+const { pushState, replaceState } = window.history;
 const reload = vi.fn();
 /** jsdom lädt nicht neu; das Übrige der Adresse bleibt, wie es ist. */
 const watchReload = () =>
@@ -111,6 +113,8 @@ afterEach(() => {
   auth.current = null;
   sessionStorage.clear();
   localStorage.clear();
+  // Der Router hängt sich hier ein: Sonst folgten die Seiten von vorher jeder neuen Adresse.
+  Object.assign(window.history, { pushState, replaceState });
   Object.defineProperty(window, "location", { configurable: true, value: location });
 });
 
@@ -221,6 +225,30 @@ describe("Abmelden, das den Server nicht erreicht hat", () => {
 
   it("zeigt weiter die Anmeldung, solange es nicht gelingt", async () => {
     await startAfter({ session: known, signOut: away });
+    expect(auth.current?.client).toBeNull();
+  });
+
+  it("gilt schon, während das Abmelden noch auf Dokumente wartet", async () => {
+    serve({ session: known });
+    await load("/mail");
+    frame.signOut.mockImplementation(never);
+    await signOut();
+    // Der Tab geht zu, bevor es weitergeht; der nächste beginnt ohne Netz.
+    serve({ session: known, signOut: away });
+    await load();
+    await screen.findByRole("button", { name: "Abmelden" });
+    expect(auth.current?.client).toBeNull();
+  });
+
+  it("gilt auch für einen Tab, der gerade nach der Sitzung fragt", async () => {
+    const answer = Promise.withResolvers<Response>();
+    serve({ session: () => answer.promise, signOut: away });
+    const start = load("/mail");
+    await vi.waitFor(() => expect(asked).toContain("get-session"));
+    localStorage.setItem("kontext.sign-out-open", "s1");
+    answer.resolve(await known());
+    await start;
+    await screen.findByRole("button", { name: "Abmelden" });
     expect(auth.current?.client).toBeNull();
   });
 
@@ -340,6 +368,10 @@ describe("Ende der Sitzung anderswo", () => {
     signOutChannel()?.dispatchEvent(new MessageEvent("message", { data: "signed-out" }));
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(reload).not.toHaveBeenCalled();
+    // Von dort in die App, etwa über eine angeklickte Mitteilung: Dann beginnt die Seite neu.
+    window.history.pushState(null, "", "/mail");
+    await vi.waitFor(() => expect(reload).toHaveBeenCalled());
+    expect(rootElement().childElementCount).toBe(0);
   });
 });
 

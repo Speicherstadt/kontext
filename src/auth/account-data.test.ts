@@ -23,6 +23,23 @@ it("vergisst, was der Browser zum Konto gespeichert hat, und lässt die Einstell
   expect(remove).toHaveBeenCalledWith("kontext-share");
 });
 
+it("beendet die Mitteilungen des Kontos auf diesem Gerät, auch ohne Netz", async () => {
+  const unsubscribe = vi.fn(async () => true);
+  const close = vi.fn();
+  const registration = {
+    getNotifications: async () => [{ close }],
+    pushManager: { getSubscription: async () => ({ unsubscribe }) },
+  };
+  vi.stubGlobal("PushManager", class {});
+  vi.stubGlobal("navigator", { serviceWorker: { getRegistration: async () => registration } });
+  const fetch = vi.fn(() => new Promise<never>(() => {}));
+  vi.stubGlobal("fetch", fetch);
+  await forgetAccountData();
+  expect(unsubscribe).toHaveBeenCalledOnce();
+  expect(close).toHaveBeenCalledOnce();
+  expect(fetch).not.toHaveBeenCalled();
+});
+
 it("geht auch ohne Speicher im Browser", async () => {
   const removeItem = () => {
     throw new DOMException("gesperrt", "SecurityError");
