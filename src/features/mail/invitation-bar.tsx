@@ -22,6 +22,7 @@ import type { EmailDetail } from "@/jmap/types";
 import { eventWhen } from "@/lib/event-when";
 import type { ReplyStatus } from "@/lib/invitation-reply";
 import { dateKey, eventTimes, locationName, participantEmail } from "@/lib/jscalendar";
+import { lookup } from "@/lib/lookup";
 import { invitationPart, invitationView, organizerEmail } from "@/lib/mail-invitation";
 import { m } from "@/paraglide/messages";
 import { useIdentities } from "./queries";
@@ -125,7 +126,7 @@ const Summary = ({
           {place ? ` · ${place}` : ""}
         </span>
         {view.kind === "request" && view.status ? (
-          <span className="text-[13px]">{STATUS[view.status]?.() ?? ""}</span>
+          <span className="text-[13px]">{lookup(STATUS, view.status)?.() ?? ""}</span>
         ) : null}
         {(view.kind === "request" || view.kind === "cancel") && view.outdated ? (
           <span className="text-[13px] text-muted">{m.mail_invitation_outdated()}</span>

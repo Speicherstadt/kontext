@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { eventWhen } from "@/lib/event-when";
 import type { Answer } from "@/lib/invitation-mail";
 import { type CalendarEvent, locationName } from "@/lib/jscalendar";
+import { lookup } from "@/lib/lookup";
 import { describeRecurrence } from "@/lib/recurrence";
 import { m } from "@/paraglide/messages";
 import { CollapsedNotes } from "./collapsed-notes";
@@ -65,7 +66,7 @@ const request = async (token: string, answer?: Answer): Promise<View> => {
 };
 
 const problemText = (error: Error) =>
-  PROBLEMS[error.message]?.() ?? m.rsvp_failed({ message: error.message });
+  lookup(PROBLEMS, error.message)?.() ?? m.rsvp_failed({ message: error.message });
 
 const Frame = ({ children }: { children: ReactNode }) => (
   <div className="min-h-dvh bg-side px-4 py-8 md:py-14">
@@ -114,7 +115,7 @@ const Details = ({ view }: { view: View }) => {
               {person.name || person.email}
               <span className="text-muted">
                 {" "}
-                · {person.organizer ? m.invitation_organizer() : STATUS[person.status]?.()}
+                · {person.organizer ? m.invitation_organizer() : lookup(STATUS, person.status)?.()}
               </span>
             </li>
           ))}
@@ -156,7 +157,7 @@ export const RsvpPage = ({ token, answer }: { token: string; answer?: Answer }) 
     return <Frame>{answer ? m.rsvp_saving() : m.rsvp_loading()}</Frame>;
   }
   const organizer = view.organizer.name || view.organizer.email;
-  const done = DONE[view.me.status];
+  const done = lookup(DONE, view.me.status);
   return (
     <Frame>
       <header className="flex flex-col gap-1">

@@ -8,6 +8,7 @@
  */
 import type { EmailSummary } from "@/model/jmap";
 import { displayName } from "./format";
+import { lookup } from "./lookup";
 
 export const MAIL_SORTS = [
   "newest",
@@ -86,7 +87,7 @@ export type SortItem = { email: EmailSummary; categories: string[] };
 const time = (email: EmailSummary) => Date.parse(email.receivedAt);
 const text = (value: string) => value.trim().toLocaleLowerCase();
 const byText = (a: string, b: string) => text(a).localeCompare(text(b));
-const flag = (email: EmailSummary, keyword: string) => (email.keywords[keyword] ? 1 : 0);
+const flag = (email: EmailSummary, keyword: string) => (lookup(email.keywords, keyword) ? 1 : 0);
 /**
  * Category by category in the account's order, as the server's one comparator per category
  * does (RFC 8620 §5.5): having the first decides, then the second, and so on; none last.
