@@ -133,6 +133,7 @@ describe("fileRisk", () => {
       expect(fileRisk(OCTETS, `Angebot.pdf${end}`)).toBeNull();
     }
     expect(fileRisk(OCTETS, "setup.e\x01x\x9fe")).toBe("program");
+    expect(fileRisk(OCTETS, "setup.e\u2028x\u2029e")).toBe("program");
     expect(fileRisk(OCTETS, "Angebot\t2026.pdf")).toBeNull();
   });
 
@@ -312,6 +313,12 @@ describe("zipRisk", () => {
       expect(zipRisk(zipOf(`Belege/mehr.rar${end}`))).toBe("archiveInArchive");
       expect(zipRisk(zipOf(`Belege/Angebot.pdf${end}`))).toBeNull();
     }
+  });
+
+  it("erkennt ein Archiv auch am Namen bis zum Nullbyte", () => {
+    const named = (shortName: string) => tnefRisk(winmailDat([{ shortName, data: PDF }]));
+    expect(named("mehr.rar\0.pdf")).toBe("archiveInArchive");
+    expect(named("Angebot.pdf\0.pdf")).toBeNull();
   });
 
   it("zählt eine winmail.dat als Archiv", () => {
@@ -503,6 +510,8 @@ describe("tnefRisk", () => {
     };
     const REND_DATA = [2, 0x02, 0x90, 0x06, 0];
     const TITLE = [2, 0x10, 0x80, 0x01, 0];
+    const DATA = [2, 0x0f, 0x80, 0x06, 0];
+    const PROPERTIES = [2, 0x05, 0x90, 0x06, 0];
 
     it("beginnt nur dort einen Anhang, wo es alle Entpacker tun", () => {
       const winmail = winmailDat([item("setup.exe"), file()]);
@@ -517,6 +526,43 @@ describe("tnefRisk", () => {
       expect(tnefRisk(winmailDat([{ ...item("setup.exe"), raw: [number] }]))).toBe(
         "riskyInArchive",
       );
+    });
+
+    it("zählt den Betreff auch, wenn der kurze Name kein Text ist oder zur Nachricht gehört", () => {
+      const bytes = [2, 1, 4, 0x37, 1, 0, 0, 0, 1, 0, 0, 0, 0x61, 0, 0, 0]; // als PT_BINARY
+      expect(tnefRisk(winmailDat([{ ...item("setup.exe"), raw: [bytes] }]))).toBe("riskyInArchive");
+      const texts: TnefInput["texts"] = [
+        [0x3704, "a.txt"],
+        [0x3001, "setup.exe"],
+      ];
+      const named = winmailDat([{ ...item(""), shortName: "", texts }]);
+      expect(tnefRisk(named)).toBeNull();
+      expect(tnefRisk(patched(named, PROPERTIES, 0, 0, 1))).toBe("riskyInArchive");
+    });
+
+    it("zählt den Anzeigenamen eines Anhangs ohne Daten", () => {
+      const winmail = winmailDat([file({ texts: [[0x3001, "setup.exe"]] })]);
+      // attAttachMetaFile statt attAttachData
+      expect(tnefRisk(patched(winmail, DATA, 0, 1, 0x11))).toBe("riskyInArchive");
+    });
+
+    it("prüft eine winmail.dat und ein Element auch in einem Anhang vor anderen", () => {
+      const packed = winmailDat([file({ shortName: "setup.exe" })]);
+      const nested = file({ shortName: "winmail.dat", data: packed });
+      expect(tnefRisk(winmailDat([nested, file()]))).toBe("riskyInArchive");
+      expect(tnefRisk(winmailDat([{ ...item("Angebot"), item: packed }, file()]))).toBe(
+        "riskyInArchive",
+      );
+    });
+
+    it("liest Daten, Eigenschaften und Beginn auch mit einer anderen Typangabe", () => {
+      const both = winmailDat([{ ...item("setup.exe"), data: PDF }]);
+      expect(tnefRisk(patched(both, DATA, 0, 3, 7))).toBe("riskyInArchive");
+      const long = winmailDat([file({ longName: "setup.exe" })]);
+      expect(tnefRisk(patched(long, PROPERTIES, 0, 3, 7))).toBe("riskyInArchive");
+      // Der zweite Anhang ohne attAttachTitle: Der Titel des ersten gilt nicht für ihn.
+      const untitled = patched(winmailDat([item("Angebot"), item("setup.exe")]), TITLE, 1, 1, 0x12);
+      expect(tnefRisk(patched(untitled, REND_DATA, 1, 3, 7))).toBe("riskyInArchive");
     });
 
     it("liest einen Titel auch mit einer anderen Typangabe", () => {
@@ -589,11 +635,12 @@ describe("tnefRisk", () => {
     });
 
     it("prüft auch einen Namen, dessen Eigenschaft über ihre Nummer benannt ist", () => {
-      const named = (value: string) => [
-        ...[0x1e, 0, 1, 0x80, ...new Array(16).fill(0), 0, 0, 0, 0, 7, 0x37, 0, 0],
+      const named = (value: string, high = 0) => [
+        ...[0x1e, 0, 1, 0x80, ...new Array(16).fill(0), 0, 0, 0, 0, 7, 0x37, high, 0],
         ...[1, 0, 0, 0, 12, 0, 0, 0, ...chars(value.padEnd(12, "\0"))],
       ];
       expect(withRaw(named("setup.exe"))).toBe("riskyInArchive");
+      expect(withRaw(named("setup.exe", 1))).toBe("riskyInArchive");
       expect(withRaw(named("Angebot.pdf"))).toBeNull();
     });
   });
