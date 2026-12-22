@@ -93,10 +93,15 @@ export const EventNotes = ({ event, className }: { event: Notes; className?: str
   const html = isHtmlDescription(event)
     ? descriptionHtml(event)
     : labelledLinksHtml(event.description);
-  return html ? (
-    <HtmlNotes html={html} />
-  ) : (
-    // Mit dem Text als Schlüssel: Die Markierung eines Links gilt nur für ihn.
-    <TextNotes key={event.description} text={event.description} className={className} />
+  return (
+    // Bleibt bei neuem Text stehen: An diesem Element misst CollapsedNotes die Höhe.
+    <div>
+      {html ? (
+        <HtmlNotes html={html} />
+      ) : (
+        // Mit dem Text als Schlüssel: Die Markierung eines Links gilt nur für ihn.
+        <TextNotes key={event.description} text={event.description} className={className} />
+      )}
+    </div>
   );
 };
