@@ -11,7 +11,7 @@
  */
 import { extensionOf } from "./attachment-kind";
 import { dangerousContent, fitsExtension, HEAD_LENGTH } from "./file-signature";
-import { MAX_TNEF_FILES, tnefFiles } from "./tnef";
+import { isTnef, MAX_TNEF_FILES, tnefFiles } from "./tnef";
 import { listZip } from "./zip-listing";
 
 export type RiskReason =
@@ -185,8 +185,8 @@ export const zipRisk = (bytes: Uint8Array): RiskReason | null => {
 };
 
 /**
- * Das Risiko einer winmail.dat selbst: Mit mehr Dateien, als die Leseansicht zeigt, sieht niemand,
- * was sie enthält. Sonst stehen die Dateien einzeln da und werden einzeln geprüft.
+ * Das Risiko einer winmail.dat selbst: Mit mehr als MAX_TNEF_FILES Dateien, die Kontext nicht
+ * einzeln zeigt, gilt sie wie ein ZIP, das sich nicht lesen lässt.
  */
 export const tnefRisk = (bytes: Uint8Array): RiskReason | null =>
   (tnefFiles(bytes)?.length ?? 0) > MAX_TNEF_FILES ? "unreadableArchive" : null;
@@ -194,12 +194,16 @@ export const tnefRisk = (bytes: Uint8Array): RiskReason | null =>
 /**
  * The risk of a file whose bytes are already at hand, such as one decrypted in the browser: what
  * its name and type show (for a document with a generic type, its first bytes, as on the cards),
- * and for a ZIP file what it holds. Nothing has to be fetched, so a ZIP file of any size is opened.
+ * and for a ZIP file or a winmail.dat what it holds. Nothing has to be fetched, so a ZIP file of
+ * any size is opened.
  */
 export const loadedFileRisk = (file: {
   type: string;
   name: string | null;
   bytes: Uint8Array;
-}): RiskReason | null =>
-  fileRisk(file.type, file.name, file.bytes.subarray(0, HEAD_LENGTH)) ??
-  (isZip(file.type, file.name) ? zipRisk(file.bytes) : null);
+}): RiskReason | null => {
+  const risk = fileRisk(file.type, file.name, file.bytes.subarray(0, HEAD_LENGTH));
+  if (risk) return risk;
+  if (isZip(file.type, file.name)) return zipRisk(file.bytes);
+  return isTnef(file.type, file.name) ? tnefRisk(file.bytes) : null;
+};
