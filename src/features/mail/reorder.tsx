@@ -33,9 +33,12 @@ export const DROP_LINE = cn(
   "data-[drop-side=after]:before:-bottom-0.5 data-[drop-side=before]:before:-top-0.5",
 );
 
-/** Der Rahmen um eine Zeile, in die ein Ordner kommt, wie beim Ablegen einer Mail (navClass). */
+/**
+ * Der Rahmen um eine Zeile, in die ein Ordner kommt, wie beim Ablegen einer Mail (navClass); liegt
+ * über der Zeile darunter, die ihn sonst anschneidet.
+ */
 export const DROP_INTO =
-  "data-[drop-into]:rounded-lg data-[drop-into]:bg-hover data-[drop-into]:ring-1 data-[drop-into]:ring-accent";
+  "data-[drop-into]:relative data-[drop-into]:z-10 data-[drop-into]:rounded-lg data-[drop-into]:bg-hover data-[drop-into]:ring-1 data-[drop-into]:ring-accent";
 
 /** Wo auf der Zeile die Maus ist: am Rand davor oder dahinter, in der Mitte hinein, wenn das geht. */
 const spotOf = (event: DragEvent, takesInto: boolean): Spot => {

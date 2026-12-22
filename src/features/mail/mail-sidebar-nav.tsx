@@ -189,15 +189,21 @@ const FolderItem = ({
 };
 
 /** Ordner eines Postfachs umsortieren und verschieben; geht es schief, sagt es ein Hinweis. */
-const useArrangeFolders = (accountId: string, mailboxes: Mailbox[]): Tree["arrange"] => {
+const useArrangeFolders = (
+  accountId: string,
+  mailboxes: Mailbox[],
+  /** Klappt den Ordner auf, in den einer gezogen wurde: Sonst verschwände er ohne Spur. */
+  unfold: (id: string) => void,
+): Tree["arrange"] => {
   const dragRow = useDragRows();
   const update = useUpdateFolders(accountId);
   const toast = useToast();
   const phone = !useMediaQuery("(min-width: 768px)");
   const account = useMailAccounts().find((candidate) => candidate.id === accountId);
   const topLevel = account?.kind !== "handedOver";
-  const save = (patches: Record<string, FolderPatch>) =>
+  const save = (patches: Record<string, FolderPatch>, onSuccess?: () => void) =>
     update.mutate(patches, {
+      onSuccess,
       onError: (error) => toast.show(m.common_error({ message: error.message }), "error"),
     });
   const byId = new Map(mailboxes.map((box) => [box.id, box]));
@@ -207,12 +213,17 @@ const useArrangeFolders = (accountId: string, mailboxes: Mailbox[]): Tree["arran
   };
   return (node, siblingNodes) => {
     const siblings = siblingNodes.map((sibling) => sibling.mailbox);
-    const { id, myRights } = node.mailbox;
+    const { id, name, myRights } = node.mailbox;
     const drop = (dragged: string, spot: Spot) => {
       const moved = byId.get(dragged);
       const patches =
         moved && folderDrop({ moved, target: node, siblings, spot, mailboxes, topLevel });
-      return patches && (() => save(patches));
+      if (!patches) return undefined;
+      if (spot !== "into") return () => save(patches);
+      return () => {
+        unfold(id);
+        save(patches, () => toast.show(m.mail_moved({ folder: name })));
+      };
     };
     return {
       moves: canReorder(siblings)
@@ -231,7 +242,9 @@ const useArrangeFolders = (accountId: string, mailboxes: Mailbox[]): Tree["arran
 /** Die eigenen Ordner eines Postfachs als Baum; zugeklappte Ordner bleiben es, bis die Seite verlassen wird. */
 export const FolderTree = ({ tree, ...folders }: Folders & { tree: FolderNode[] }) => {
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
-  const arrange = useArrangeFolders(folders.accountId, folders.mailboxes);
+  const arrange = useArrangeFolders(folders.accountId, folders.mailboxes, (id) =>
+    setCollapsed((current) => new Set([...current].filter((other) => other !== id))),
+  );
   const toggle = (id: string) =>
     setCollapsed((current) => {
       const next = new Set(current);
