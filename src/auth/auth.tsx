@@ -48,6 +48,8 @@ const postSignIn = async (body: Record<string, unknown>): Promise<SignInResult> 
     // Ab hier gilt die neue Sitzung; das Cookie der vorigen ist ersetzt.
     if ("url" in answer || answer.status === "ok") settleSignOut(openSignOut());
     if ("url" in answer) {
+      // Diese Antwort nennt die neue Sitzung nicht; die App in einem anderen Tab gehört jetzt zu ihr.
+      await withinLimit(askSession, SIGN_OUT_STEP_MS);
       window.location.assign(answer.url);
       return "continue";
     }

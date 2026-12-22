@@ -130,9 +130,19 @@ const restartOnEntry = () => {
   });
 };
 
+/**
+ * Abgemeldet hat ein anderer Tab, und der räumt auch auf. Hier käme es womöglich zu spät: Einen Tab
+ * im Hintergrund hält der Browser mittendrin an, und wenn er weitermacht, gehören die Einträge und
+ * die Mitteilungen vielleicht schon einer neuen Anmeldung.
+ */
+const leaveWithOtherTab = () => {
+  markSignedOut();
+  leaveApp();
+};
+
 // Alle Tabs teilen die Sitzung: Endet sie in einem, enden die anderen mit.
 onTabsNews((news) => {
-  if (showsAccount()) hideAndLeave(news === "signed-out" ? leaveSignedOut : leaveApp);
+  if (showsAccount()) hideAndLeave(news === "signed-out" ? leaveWithOtherTab : leaveApp);
   else restartOnEntry();
 });
 
