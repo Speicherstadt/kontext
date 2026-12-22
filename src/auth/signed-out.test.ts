@@ -161,6 +161,27 @@ describe("ein Abmelden, das den Server nicht erreicht hat", () => {
     expect(asked).toEqual([["sign-out", { session: "s2" }]]);
   });
 
+  it.each([
+    ["hängt", () => new Promise<never>(() => {}), 5_000],
+    ["scheitert", away, 0],
+  ])(
+    "hält das andere Programm nicht auf, wenn die Frage nach der Sitzung %s",
+    async (_name, session, ms) => {
+      vi.useFakeTimers();
+      const assign = vi.fn();
+      vi.stubGlobal("location", { search: "", assign });
+      vi.stubGlobal("fetch", (url: string) =>
+        url.endsWith("get-session")
+          ? session()
+          : Promise.resolve(Response.json({ url: "/weiter" })),
+      );
+      const result = signInAnna();
+      await vi.advanceTimersByTimeAsync(ms);
+      expect(assign).toHaveBeenCalledWith("/weiter");
+      expect(await result).toBe("continue");
+    },
+  );
+
   it("geht ohne Speicher im Browser wie eines, das den Server fragt", async () => {
     const refuse = () => {
       throw new DOMException("gesperrt", "SecurityError");

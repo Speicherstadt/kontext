@@ -262,6 +262,44 @@ describe("Abmelden, das den Server nicht erreicht hat", () => {
     expect(auth.current?.client).toBeNull();
   });
 
+  it("vergisst beim Nachholen, was ein anderer Tab danach noch zum Konto gespeichert hat", async () => {
+    serve({ session: known });
+    await load("/mail");
+    frame.signOut.mockImplementation(never);
+    await signOut();
+    // Der Tab geht zu, bevor er es den anderen sagt: Einer von ihnen arbeitet noch weiter.
+    localStorage.setItem("kontext.recentSearches", '["von:anna"]');
+    const remove = vi.fn(async () => true);
+    vi.stubGlobal("caches", { delete: remove });
+    serve({ session: async () => Response.json(null) });
+    await load();
+    await screen.findByRole("button", { name: "Abmelden" });
+    expect(asked).toEqual(["sign-out", "get-session"]);
+    expect(localStorage.getItem("kontext.recentSearches")).toBeNull();
+    expect(remove).toHaveBeenCalledWith("kontext-share");
+  });
+
+  it("beginnt auch, wenn das Vergessen dabei hängt", async () => {
+    localStorage.setItem("kontext.sign-out-open", "s1");
+    vi.stubGlobal("caches", { delete: never });
+    serve({ session: async () => Response.json(null) });
+    vi.useFakeTimers();
+    const start = load("/mail");
+    await vi.advanceTimersByTimeAsync(20_000);
+    vi.useRealTimers();
+    await start;
+    await screen.findByRole("button", { name: "Abmelden" });
+    expect(auth.current?.client).toBeNull();
+  });
+
+  it("lässt die Einträge ohne ein offenes Abmelden stehen", async () => {
+    serve({ session: known });
+    localStorage.setItem("kontext.recentSearches", '["von:anna"]');
+    await load("/mail");
+    await screen.findByRole("button", { name: "Abmelden" });
+    expect(localStorage.getItem("kontext.recentSearches")).toBe('["von:anna"]');
+  });
+
   it("gilt auch für einen Tab, der gerade nach der Sitzung fragt", async () => {
     const answer = Promise.withResolvers<Response>();
     serve({ session: () => answer.promise, signOut: away });
