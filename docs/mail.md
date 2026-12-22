@@ -452,7 +452,7 @@ IMAP and SMTP.
   and Chromium; shown as `xn--…`) is underlined red and dashed and asks “Open link?” with the
   reason and the real domain; “Cancel” is the default. Other links open at once. An `xn--` label
   is decoded only if it is a valid one: the result has characters outside ASCII and encodes to the
-  same label again (RFC 5891, section 5.4). Any other `xn--` label, one longer than the 63
+  same label again (RFC 5891, section 5.3). Any other `xn--` label, one longer than the 63
   characters a label may have and a domain longer than 253 characters (RFC 1035) are not decoded
   and count as such a domain. Every link is checked on its own; one Kontext could not check is
   marked and asks as well. In a browser that cannot tell which text is visible (no

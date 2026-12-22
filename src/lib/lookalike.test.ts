@@ -83,7 +83,7 @@ describe("unicodeDomain", () => {
     expect(unicodeDomain(tooLong)).toBe(tooLong);
   });
 
-  it("leaves a label that is no A-label as it is (RFC 5891, section 5.4)", () => {
+  it("leaves a label that is no A-label as it is (RFC 5891, section 5.3)", () => {
     // Die Labels wie in idn.test.ts: nur ASCII, NFD, Großbuchstabe.
     for (const domain of ["xn--sparkasse-.de", "xn--muller-xyd.de", "xn--mller-2pa.de"])
       expect(unicodeDomain(domain)).toBe(domain);

@@ -79,7 +79,7 @@ describe("decodeALabel", () => {
     expect(decodeALabel("xn--i-7iq")).toBe("i❤");
   });
 
-  it("returns null for a label that does not encode to itself again (RFC 5891, section 5.4)", () => {
+  it("returns null for a label that does not encode to itself again (RFC 5891, section 5.3)", () => {
     // Nur ASCII: „sparkasse“ bleibt beim Kodieren „sparkasse“, ohne „xn--“.
     expect(decodeALabel("xn--sparkasse-")).toBeNull();
     expect(decodeALabel("xn--")).toBeNull();
@@ -186,7 +186,7 @@ describe("displayHost", () => {
     });
   });
 
-  it("keeps the ASCII form for a label that is no A-label (RFC 5891, section 5.4)", () => {
+  it("keeps the ASCII form for a label that is no A-label (RFC 5891, section 5.3)", () => {
     for (const host of ["xn--sparkasse-.de", "www.xn--sparkasse-.de", "xn--muller-xyd.de"])
       expect(displayHost(host)).toEqual({ host, safe: false });
   });

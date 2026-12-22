@@ -91,7 +91,7 @@ const MAPPED = /[^\P{Changes_When_NFKC_Casefolded}ßς\u200c\u200d]|\u3002/u;
 
 /**
  * Ein Label mit „xn--“ in Unicode; null, wenn es kein A-Label ist: Dekodiert muss es Zeichen
- * außerhalb von ASCII haben und kodiert wieder dasselbe Label ergeben (RFC 5891 §5.4). Zu jedem
+ * außerhalb von ASCII haben und kodiert wieder dasselbe Label ergeben (RFC 5891 §5.3). Zu jedem
  * Text gehört genau ein Punycode, also reicht es, dass das Kodieren am Text nichts ändert (NFC,
  * kein Zeichen aus `MAPPED`).
  */
