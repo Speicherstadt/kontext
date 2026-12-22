@@ -111,7 +111,6 @@ afterEach(() => {
   auth.current = null;
   sessionStorage.clear();
   localStorage.clear();
-  document.body.hidden = false;
   Object.defineProperty(window, "location", { configurable: true, value: location });
 });
 
@@ -164,6 +163,18 @@ describe("Abmelden", () => {
     await load("/mail");
     await signOut();
     await vi.waitFor(() => expect(signOutChannel()?.posted).toHaveLength(1));
+  });
+
+  it("vergisst vorher, was der Browser zum Konto gespeichert hat, auch wenn das hängt", async () => {
+    vi.stubGlobal("caches", { delete: never });
+    await load("/mail");
+    localStorage.setItem("kontext.recentSearches", '["von:anna"]');
+    const button = await screen.findByRole("button", { name: "Abmelden" });
+    vi.useFakeTimers();
+    fireEvent.click(button);
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(reload).toHaveBeenCalled();
+    expect(localStorage.getItem("kontext.recentSearches")).toBeNull();
   });
 
   it("wechselt in der Demo die Person, ohne deren Daten neu zu beginnen", async () => {

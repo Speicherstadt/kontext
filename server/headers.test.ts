@@ -1,6 +1,13 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { appPolicy, hardenDownload, isDownload, showInTab, withAppHeaders } from "./headers";
+import {
+  appPolicy,
+  hardenDownload,
+  isDownload,
+  showInTab,
+  withAppHeaders,
+  withPrivateVary,
+} from "./headers";
 
 describe("downloads through the pass-through", () => {
   it("send HTML and scripts as bytes that never run", () => {
@@ -114,5 +121,24 @@ describe("the app's policy", () => {
     });
     withAppHeaders(sandboxed, "default-src 'self'");
     expect(sandboxed.get("content-security-policy")).toBe("sandbox");
+  });
+});
+
+describe("private Antworten", () => {
+  it("gelten im Cache nur mit dem Cookie, mit dem sie geholt wurden", () => {
+    const file = new Headers({ "cache-control": "private, immutable, max-age=31536000" });
+    withPrivateVary(file);
+    expect(file.get("vary")).toBe("Cookie");
+    const packed = new Headers({ "cache-control": "private", vary: "Accept-Encoding" });
+    withPrivateVary(packed);
+    expect(packed.get("vary")).toBe("Accept-Encoding, Cookie");
+  });
+
+  it("lassen die Dateien der App, wie sie sind", () => {
+    for (const value of ["public, max-age=31536000, immutable", "no-cache"]) {
+      const headers = new Headers({ "cache-control": value });
+      withPrivateVary(headers);
+      expect(headers.has("vary")).toBe(false);
+    }
   });
 });

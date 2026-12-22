@@ -67,6 +67,7 @@ describe("POST /api/auth/sign-out", () => {
   it("beendet beim Nachholen nur die Sitzung, die gemeint war", async () => {
     const other = await signOut(OWN, { session: "s0" });
     expect(other.status).toBe(200);
+    expect(other.headers.has("clear-site-data")).toBe(false);
     expect(end).not.toHaveBeenCalled();
     expect(handler).not.toHaveBeenCalled();
     expect((await signOut(OWN, { session: "s1" })).status).toBe(200);
@@ -86,5 +87,11 @@ describe("POST /api/auth/sign-out", () => {
     getSession.mockResolvedValue(null);
     expect((await signOut(OWN, { session: "s1" })).status).toBe(200);
     expect(handler).toHaveBeenCalledOnce();
+  });
+
+  it("leert den Cache des Browsers, wenn das Abmelden gelungen ist", async () => {
+    expect((await signOut(OWN)).headers.get("clear-site-data")).toBe('"cache"');
+    handler.mockImplementation(async () => Response.json({}, { status: 429 }));
+    expect((await signOut(OWN)).headers.has("clear-site-data")).toBe(false);
   });
 });
