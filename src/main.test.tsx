@@ -1,0 +1,197 @@
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Auth } from "@/auth/auth";
+
+/** `use` ist `useAuth` der gerade geladenen Seite: Jedes `load` beginnt mit neuen Modulen. */
+const auth: { current: Auth | null; use: () => Auth | null } = { current: null, use: () => null };
+const frame = vi.hoisted(() => ({ signOut: vi.fn(async () => {}) }));
+const kept = vi.hoisted(() => ({ lock: vi.fn(async () => {}), forget: vi.fn(async () => {}) }));
+
+vi.mock("@/demo/install", () => ({}));
+vi.mock("@/features/documents/frame-store", () => ({ signOutFrame: frame.signOut }));
+vi.mock("@/features/pgp/kept-unlocked", () => ({ lockKept: kept.lock, forgetKept: kept.forget }));
+
+const channels = new Set<FakeChannel>();
+/** Der Kanal zwischen den Tabs: Was dieser sagt, steht in `posted`. */
+class FakeChannel extends EventTarget {
+  posted: unknown[] = [];
+  constructor(readonly name: string) {
+    super();
+    channels.add(this);
+  }
+  postMessage(data: unknown) {
+    this.posted.push(data);
+  }
+}
+const signOutChannel = () => [...channels].find(({ name }) => name === "kontext.signed-out");
+
+const never = () => new Promise<never>(() => {});
+const answers = {
+  session: async () => Response.json({ user: {} }),
+  signOut: async (): Promise<Response> => Response.json({ success: true }),
+  jmap: async () => new Response("{}", { status: 401 }),
+};
+const serve = (own: Partial<typeof answers> = {}) => {
+  const now = { ...answers, ...own };
+  vi.stubGlobal("fetch", (url: string) =>
+    url.includes("get-session")
+      ? now.session()
+      : url.includes("sign-out")
+        ? now.signOut()
+        : now.jmap(),
+  );
+};
+
+const location = window.location;
+const reload = vi.fn();
+/** jsdom lädt nicht neu; das Übrige der Adresse bleibt, wie es ist. */
+const watchReload = () =>
+  Object.defineProperty(window, "location", {
+    configurable: true,
+    value: new Proxy({} as Location, {
+      get: (_, key) => {
+        if (key === "reload") return reload;
+        if (key === "assign") return () => undefined;
+        return Reflect.get(location, key, location);
+      },
+    }),
+  });
+
+const rootElement = () => document.getElementById("root")!;
+
+const App = () => {
+  auth.current = auth.use();
+  return (
+    <button type="button" onClick={() => void auth.current?.logout()}>
+      Abmelden
+    </button>
+  );
+};
+
+/** Zwei Seiten statt aller Routen: Hier zählt, was main.tsx beim An- und Abmelden tut. */
+const testRoutes = async () => {
+  const { createRootRoute, createRoute, Outlet } = await import("@tanstack/react-router");
+  auth.use = (await import("@/auth/auth")).useAuth;
+  const root = createRootRoute({ component: Outlet });
+  const page = (path: string, component: () => React.ReactNode) =>
+    createRoute({ getParentRoute: () => root, path, component });
+  return { routeTree: root.addChildren([page("/mail", App), page("/login", () => <p>Login</p>)]) };
+};
+
+/** Lädt die Seite (neu): neue Module, ein leeres Dokument, dieselbe Adresse. */
+const load = async (path?: string) => {
+  vi.resetModules();
+  vi.doMock("./routeTree.gen", testRoutes);
+  if (path) window.history.replaceState(null, "", path);
+  document.body.innerHTML = '<div id="root"></div>';
+  await act(async () => void (await import("./main")));
+};
+
+const signOut = async () => {
+  fireEvent.click(await screen.findByRole("button", { name: "Abmelden" }));
+};
+
+beforeEach(() => {
+  vi.stubGlobal("BroadcastChannel", FakeChannel);
+  vi.stubGlobal("scrollTo", () => undefined);
+  watchReload();
+  serve();
+});
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  vi.resetAllMocks();
+  channels.clear();
+  auth.current = null;
+  sessionStorage.clear();
+  Object.defineProperty(window, "location", { configurable: true, value: location });
+});
+
+describe("Abmelden", () => {
+  it("räumt die Seite ab und lädt sie neu", async () => {
+    await load("/mail");
+    await signOut();
+    await vi.waitFor(() => expect(reload).toHaveBeenCalled());
+    expect(rootElement().childElementCount).toBe(0);
+    expect(frame.signOut).toHaveBeenCalledOnce();
+    expect(kept.lock).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["Dokumente scheitert", () => frame.signOut.mockRejectedValue(new Error("weg"))],
+    ["Dokumente hängt", () => frame.signOut.mockImplementation(never)],
+    ["das Sperren scheitert", () => kept.lock.mockRejectedValue(new Error("weg"))],
+    ["das Sperren hängt", () => kept.lock.mockImplementation(never)],
+    ["der Server nicht da ist", () => serve({ signOut: () => Promise.reject(new Error("weg")) })],
+    ["der Server hängt", () => serve({ signOut: never })],
+  ])("lädt auch neu, wenn %s", async (_name, arrange) => {
+    await load("/mail");
+    arrange();
+    const button = await screen.findByRole("button", { name: "Abmelden" });
+    vi.useFakeTimers();
+    fireEvent.click(button);
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(reload).toHaveBeenCalled();
+    expect(rootElement().childElementCount).toBe(0);
+  });
+
+  it("startet danach abgemeldet, auch wenn der Server die Sitzung noch kennt", async () => {
+    serve({ signOut: () => Promise.reject(new Error("weg")) });
+    await load("/mail");
+    await signOut();
+    await vi.waitFor(() => expect(reload).toHaveBeenCalled());
+    await load();
+    await screen.findByRole("button", { name: "Abmelden" });
+    expect(auth.current?.client).toBeNull();
+    expect(kept.forget).toHaveBeenCalled();
+    // Nur dieses eine Mal: Danach gilt wieder, was der Server sagt.
+    await load();
+    await screen.findByRole("button", { name: "Abmelden" });
+    expect(auth.current?.client).not.toBeNull();
+  });
+
+  it("sagt es den anderen Tabs", async () => {
+    await load("/mail");
+    await signOut();
+    await vi.waitFor(() => expect(signOutChannel()?.posted).toHaveLength(1));
+  });
+
+  it("wechselt in der Demo die Person, ohne deren Daten neu zu beginnen", async () => {
+    vi.stubEnv("MODE", "demo");
+    await load("/#/mail");
+    await signOut();
+    await vi.waitFor(() => expect(kept.lock).toHaveBeenCalled());
+    await vi.waitFor(() => expect(auth.current).not.toBeNull());
+    expect(reload).not.toHaveBeenCalled();
+    expect(rootElement().childElementCount).toBeGreaterThan(0);
+  });
+});
+
+describe("Ende der Sitzung anderswo", () => {
+  it("lädt neu, wenn der Server die Sitzung nicht mehr kennt", async () => {
+    await load("/mail");
+    await screen.findByRole("button", { name: "Abmelden" });
+    await auth.current?.client?.getSession().catch(() => undefined);
+    await vi.waitFor(() => expect(reload).toHaveBeenCalled());
+    expect(kept.forget).toHaveBeenCalled();
+    expect(rootElement().childElementCount).toBe(0);
+  });
+
+  it("lädt neu, wenn ein anderer Tab abmeldet", async () => {
+    await load("/mail");
+    await screen.findByRole("button", { name: "Abmelden" });
+    signOutChannel()?.dispatchEvent(new MessageEvent("message", { data: "signed-out" }));
+    await vi.waitFor(() => expect(reload).toHaveBeenCalled());
+    expect(rootElement().childElementCount).toBe(0);
+  });
+
+  it("lässt eine öffentliche Seite im anderen Tab stehen", async () => {
+    await load("/login");
+    signOutChannel()?.dispatchEvent(new MessageEvent("message", { data: "signed-out" }));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(reload).not.toHaveBeenCalled();
+  });
+});
