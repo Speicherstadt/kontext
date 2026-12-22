@@ -30,9 +30,9 @@ const pieces = <T>(items: T[]): T[][] =>
 export const createCalendars = (request: StalwartRequest) => {
   /** The calendars of several accounts, with `shareWith`, a request per 16 accounts. */
   const list = async (accountIds: string[]): Promise<Record<string, CalendarShare[]>> => {
-    const result: Record<string, CalendarShare[]> = {};
+    const responses: Awaited<ReturnType<StalwartRequest>> = [];
     for (const piece of pieces(accountIds)) {
-      const responses = await request(
+      const answered = await request(
         piece.map((accountId) => [
           "Calendar/get",
           { accountId, properties: ["shareWith"] },
@@ -40,11 +40,11 @@ export const createCalendars = (request: StalwartRequest) => {
         ]),
         CALENDARS,
       );
-      for (const [, args, accountId] of responses) {
-        result[accountId] = (args.list as CalendarShare[]) ?? [];
-      }
+      responses.push(...answered);
     }
-    return result;
+    return Object.fromEntries(
+      responses.map(([, args, accountId]) => [accountId, (args.list as CalendarShare[]) ?? []]),
+    );
   };
 
   /** Writes the patches; the number of calendars changed. */

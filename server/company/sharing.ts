@@ -34,6 +34,10 @@ export const readersOf = (folders: Folder[]): string[] => {
     .map(([id]) => id);
 };
 
+/** One folder's share for these people, as the entries of its patch. */
+const shareEntries = <T>(people: string[], value: T): [string, T][] =>
+  people.map((id) => [`shareWith/${id}`, value]);
+
 /**
  * Patches so that exactly `wanted` read every folder with `rights`: new people are added, people
  * no longer wanted are removed, the rest stays as it is.
@@ -43,17 +47,16 @@ export const sharePatches = (
   wanted: string[],
   rights: MailboxRights,
   previous: string[] = readersOf(folders),
-): Record<string, Record<string, MailboxRights | null>> => {
-  const patches: Record<string, Record<string, MailboxRights | null>> = {};
-  for (const folder of folders) {
-    const patch: Record<string, MailboxRights | null> = {};
-    for (const id of wanted) {
-      if (!folder.shareWith?.[id]?.mayReadItems) patch[`shareWith/${id}`] = rights;
-    }
-    for (const id of previous) {
-      if (!wanted.includes(id) && folder.shareWith?.[id]) patch[`shareWith/${id}`] = null;
-    }
-    if (Object.keys(patch).length) patches[folder.id] = patch;
-  }
-  return patches;
-};
+): Record<string, Record<string, MailboxRights | null>> =>
+  Object.fromEntries(
+    folders.flatMap(({ id, shareWith }) => {
+      const added = wanted.filter((person) => !shareWith?.[person]?.mayReadItems);
+      const removed = previous.filter((person) => !wanted.includes(person) && shareWith?.[person]);
+      if (!added.length && !removed.length) return [];
+      const patch = Object.fromEntries<MailboxRights | null>([
+        ...shareEntries(added, rights),
+        ...shareEntries(removed, null),
+      ]);
+      return [[id, patch]];
+    }),
+  );

@@ -29,33 +29,32 @@ type ParsedPsl = {
   exceptions: string[];
 };
 
+/** Die Regeln eines Teils: das erste Wort jeder Zeile, die kein Kommentar ist. */
+const rulesOf = (section: string): string[] =>
+  section
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith("//"))
+    .map((line) => toAsciiRule(line.split(/\s+/)[0]!));
+
+const isExact = (rule: string): boolean => !rule.startsWith("!") && !rule.startsWith("*.");
+
+const sorted = (rules: string[]): string[] => [...new Set(rules)].sort();
+
 export const parsePsl = (text: string): ParsedPsl => {
   const version = text.match(/^\/\/\s*VERSION:\s*(.+)$/m)?.[1]?.trim() ?? "?";
   const commit = text.match(/^\/\/\s*COMMIT:\s*(.+)$/m)?.[1]?.trim() ?? "?";
-  const icann: string[] = [];
-  const privateExact: string[] = [];
-  const wildcards: string[] = [];
-  const exceptions: string[] = [];
   const [icannPart = "", privatePart = ""] = text.split("===BEGIN PRIVATE DOMAINS===");
-  const readSection = (section: string, target: string[]) => {
-    for (const raw of section.split(/\r?\n/)) {
-      const line = raw.trim();
-      if (!line || line.startsWith("//")) continue;
-      const rule = toAsciiRule(line.split(/\s+/)[0]!);
-      if (rule.startsWith("!")) exceptions.push(rule.slice(1));
-      else if (rule.startsWith("*.")) wildcards.push(rule.slice(2));
-      else target.push(rule);
-    }
-  };
-  readSection(icannPart, icann);
-  readSection(privatePart, privateExact);
+  const icann = rulesOf(icannPart);
+  const privateRules = rulesOf(privatePart);
+  const all = [...icann, ...privateRules];
   return {
     version,
     commit,
-    icann: [...new Set(icann)].sort(),
-    privateExact: [...new Set(privateExact)].sort(),
-    wildcards: [...new Set(wildcards)].sort(),
-    exceptions: [...new Set(exceptions)].sort(),
+    icann: sorted(icann.filter(isExact)),
+    privateExact: sorted(privateRules.filter(isExact)),
+    wildcards: sorted(all.filter((rule) => rule.startsWith("*.")).map((rule) => rule.slice(2))),
+    exceptions: sorted(all.filter((rule) => rule.startsWith("!")).map((rule) => rule.slice(1))),
   };
 };
 

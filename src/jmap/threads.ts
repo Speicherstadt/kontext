@@ -27,9 +27,11 @@ export const getThreads = async (
       "g",
     ],
   ]);
-  const byThread: Record<string, EmailSummary[]> = {};
-  for (const mail of (get![1].list as EmailSummary[]) ?? []) {
-    byThread[mail.threadId] = [...(byThread[mail.threadId] ?? []), mail];
-  }
-  return byThread;
+  const mails = (get![1].list as EmailSummary[]) ?? [];
+  return Object.fromEntries(
+    [...new Set(mails.map((mail) => mail.threadId))].map((threadId) => [
+      threadId,
+      mails.filter((mail) => mail.threadId === threadId),
+    ]),
+  );
 };

@@ -58,8 +58,10 @@ export const findDuplicates = <T extends ContactCard & { accountId: string }>(
   const people = cards.filter((card) => card.kind !== "group");
   const parent = people.map((_, index) => index);
   const root = (index: number): number => {
-    while (parent[index] !== index) index = parent[index]!;
-    return index;
+    // let: Cursor hinauf zur Wurzel; eine Kette ist so lang wie das Adressbuch, zu tief für Rekursion
+    let at = index;
+    while (parent[at] !== at) at = parent[at]!;
+    return at;
   };
   const firstWith = new Map<string, number>();
   const reasonsAt = new Map<number, Set<DuplicateReason>>();
