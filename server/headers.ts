@@ -35,10 +35,14 @@ export const withAppHeaders = (headers: Headers, policy: string): void => {
 };
 
 /**
- * Eine private Antwort im Cache des Browsers gilt nur mit dem Cookie, mit dem sie geholt wurde: Nach
- * einer anderen Anmeldung fragt der Browser neu, auch wenn das Abmelden den Server nie erreicht hat.
+ * Was der Browser aufheben darf. Eine private Antwort gilt im Cache nur mit dem Cookie, mit dem sie
+ * geholt wurde: Nach einer anderen Anmeldung fragt der Browser neu, auch wenn das Abmelden den Server
+ * nie erreicht hat. Sagt eine Route der API nichts dazu, bleibt nichts: Ohne Angabe zeigte „Zurück“
+ * die Antwort ohne Nachfrage wieder (RFC 9111, 6 „Relationship to Applications and Other Caches“).
  */
-export const withPrivateVary = (headers: Headers): void => {
+export const withCacheRules = (headers: Headers, pathname: string): void => {
+  if (pathname.startsWith("/api/") && !headers.has("cache-control"))
+    headers.set("cache-control", "no-store");
   if (/\bprivate\b/i.test(headers.get("cache-control") ?? "")) headers.append("vary", "Cookie");
 };
 
