@@ -7,7 +7,10 @@ import { expect, type Page, test } from "@playwright/test";
 import { messageIn, write } from "./chat-helpers";
 import { login, unique } from "./helpers";
 
-/** Opens #allgemein and sends a message with both links, a word of its own in front. */
+/**
+ * Opens #allgemein and sends a message with both links, below a line with a word of its own: in the
+ * first line, the bar over the message's corner would cover the second link.
+ */
 const sendLinks = async (page: Page) => {
   await page
     .context()
@@ -23,7 +26,7 @@ const sendLinks = async (page: Page) => {
   const word = unique("Links");
   await write(
     page,
-    `${word}: [https://a.example](https://b.example/login) und [Plan](https://portal.example/plan) dazu`,
+    `${word}\n[https://a.example](https://b.example/login) und [Plan](https://portal.example/plan) dazu`,
   );
   const message = messageIn(page, word);
   await expect(message).toBeVisible();
