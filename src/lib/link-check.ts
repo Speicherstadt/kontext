@@ -55,15 +55,22 @@ const STOP =
   /((?<=[\p{scx=Katakana}\p{scx=Hiragana}\p{scx=Han}])[。｡．](?=[\p{scx=Katakana}\p{scx=Hiragana}\p{scx=Han}]))|[。｡．]/gu;
 
 /**
- * The text as one reads it. Format characters change how it looks, not what it says: U+200B,
- * U+202E (RTL override). A dot or colon that only looks like one counts as one: NFKC (UAX #15)
+ * Zeichen, von denen nichts zu sehen ist: Formatzeichen (`Cf`), was ein Programm ohne eigene
+ * Darstellung weglässt (`Default_Ignorable_Code_Point` in DerivedCoreProperties.txt, etwa U+034F
+ * und U+FE0F), und leere Zeichen, die in keiner der beiden Listen stehen.
+ */
+const UNSEEN = /[\p{Cf}\p{Default_Ignorable_Code_Point}\u007f\u2800\u{1d159}]/gu;
+
+/**
+ * The text as one reads it, without what shows nothing (link-order.ts keeps what is shown in this
+ * order). A dot or colon that only looks like one counts as one: NFKC (UAX #15)
  * makes U+2024 ONE DOT LEADER, U+FF0E and U+FF1A plain, and U+3002 and U+FF61 separate labels
  * like the dot (UTS #46, 2.3). Between Japanese or Chinese characters they end a sentence, as
  * Chromium reads U+30FB there as a letter (`dangerous_pattern` in idn_spoof_checker.cc).
  */
-const visible = (text: string) =>
+export const visible = (text: string) =>
   text
-    .replace(/\p{Cf}/gu, "")
+    .replace(UNSEEN, "")
     .replace(STOP, (_stop, sentenceEnd) => (sentenceEnd ? "。" : "."))
     .normalize("NFKC")
     .trim();

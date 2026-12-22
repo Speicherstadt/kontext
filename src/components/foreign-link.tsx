@@ -7,6 +7,7 @@
 import { type ComponentProps, type RefObject, useMemo } from "react";
 import { cn } from "@/lib/cn";
 import { LINK_WARNING } from "@/lib/link-check";
+import { linkLabel } from "@/lib/link-order";
 import { checkLink, FOREIGN_LINK, useForeignLinkGuard, warningText } from "./link-guard";
 import { LinkGuardParts } from "./mail-frame";
 
@@ -22,6 +23,7 @@ export const ForeignLink = ({ href, children, className, ...props }: Props) => {
   const warning = target?.warning
     ? { [LINK_WARNING]: "", "aria-description": warningText(target) }
     : {};
+  const label = linkLabel(children);
   return (
     <a
       {...props}
@@ -30,6 +32,12 @@ export const ForeignLink = ({ href, children, className, ...props }: Props) => {
       href={href}
       target="_blank"
       rel="noreferrer noopener"
+      // Zeichen für die Schreibrichtung im Text davor ordnen den Link nicht um (UAX #9), sein
+      // erster Buchstabe gibt die Richtung vor. Ein PDI in ihm beendete das Isolat, einen Block nicht.
+      style={{
+        unicodeBidi: "plaintext",
+        ...(label.includes("\u2069") ? { display: "inline-block" } : {}),
+      }}
       className={cn(
         className,
         // Wie in einer Mail (`linkWarningStyle` in lib/html.ts).
@@ -37,7 +45,7 @@ export const ForeignLink = ({ href, children, className, ...props }: Props) => {
           "underline decoration-danger decoration-dashed underline-offset-2 [-webkit-touch-callout:none]",
       )}
     >
-      {children}
+      {label}
     </a>
   );
 };

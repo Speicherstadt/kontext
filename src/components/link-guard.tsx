@@ -16,6 +16,7 @@ import { inspectLink, LINK_WARNING, type LinkTarget, uncheckedLink } from "@/lib
 import { m } from "@/paraglide/messages";
 import type { LinkMenuState } from "./link-menu";
 import type { Hovered } from "./link-status";
+import { type Paragraphs, settleOrder, textOf } from "./link-text";
 
 /** Worin Links beobachtet werden: das Dokument eines Frames oder ein Element der Seite. */
 export type LinkRoot = Node & ParentNode & GlobalEventHandlers;
@@ -43,34 +44,6 @@ const hrefOf = (link: Element): string => {
   } catch {
     return href;
   }
-};
-
-/** A box that starts a line of its own, where `innerText` breaks the text. */
-const breaksLine = (display: string) => !display.startsWith("inline") && display !== "contents";
-
-/**
- * The text one sees, in HTML and in SVG (which has no `innerText`): without what the mail hid
- * with `display: none`, `visibility: hidden`, `opacity: 0` or `font-size: 0`, a text that would
- * otherwise carry the shown host on to the real one. A link not laid out yet (in a closed
- * `<details>`) counts with all its text, which `innerText` would give as empty; so does every link
- * in a browser without `checkVisibility` (Safari before 17.4).
- */
-const textOf = (link: Element): string => {
-  const view = link.ownerDocument.defaultView;
-  if (!view || !link.checkVisibility?.()) return link.textContent ?? "";
-  const shows = (element: Element | null) =>
-    element?.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
-    Number.parseFloat(view.getComputedStyle(element).fontSize) > 0;
-  const read = (node: Node): string => {
-    if (node.nodeType === Node.TEXT_NODE)
-      return shows(node.parentElement) ? (node.nodeValue ?? "") : "";
-    if (node.nodeType !== Node.ELEMENT_NODE) return "";
-    const element = node as Element;
-    if (element.localName === "br") return "\n";
-    const inner = [...element.childNodes].map(read).join("");
-    return breaksLine(view.getComputedStyle(element).display) ? `\n${inner}\n` : inner;
-  };
-  return read(link);
 };
 
 /**
@@ -176,9 +149,11 @@ export const watchMenu = (
   root.addEventListener("pointerdown", onPress, { signal });
 };
 
-/** Markiert den Link, wenn er auffällig ist; ob das gelang, bleibt bei diesem einen Link. */
-const markIfSuspicious = (link: Element, style: Style) => {
+/** Ordnet den Text des Links und markiert einen auffälligen; ob das gelang, bleibt bei diesem einen Link. */
+const markIfSuspicious = (link: Element, style: Style, paragraphs: Paragraphs) => {
   try {
+    // `mailto:` und `tel:` haben kein Ziel zu prüfen und bleiben, wie sie sind.
+    if (targetOf(link)) settleOrder(link, paragraphs);
     const target = targetOf(link);
     if (target?.warning) markLink(link, target, style);
   } catch {
@@ -186,10 +161,11 @@ const markIfSuspicious = (link: Element, style: Style) => {
   }
 };
 
-/** Marks the suspicious links in `root`, once its document has read them all. */
+/** Settles the links' text order and marks the suspicious ones in `root`, once its document has read them all. */
 export const markLinks = (root: LinkRoot, style: Style) => {
   const mark = () => {
-    for (const link of root.querySelectorAll(LINKS)) markIfSuspicious(link, style);
+    const paragraphs: Paragraphs = new Map();
+    for (const link of root.querySelectorAll(LINKS)) markIfSuspicious(link, style, paragraphs);
   };
   const document = documentOf(root);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mark);
