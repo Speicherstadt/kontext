@@ -265,4 +265,28 @@ describe("the counts of a move from Microsoft 365", () => {
     await runner.enqueue("s");
     expect(read().counts).toMatchObject({ imported: 3, added: 0, failed: 0 });
   });
+
+  it("count a refused mail without Message-ID as failed once, not as one imported less", async () => {
+    const broken = { id: "m2" };
+    const messages = [
+      { id: "abgelehnt", large: true },
+      { id: "m2", internetMessageId: "<m2@x>" },
+    ];
+    const { syncs, read } = moveOf({ provider: "m365" });
+    const importer = account({ at: "" });
+    const refusing = {
+      ...importer,
+      importMails: async (id: string, given: MailToImport[]) =>
+        new TextDecoder().decode(given[0]!.raw.subarray(0, 9)) === "abgelehnt"
+          ? { imported: 0, failed: ["invalidEmail"], ids: [null], deferred: [] }
+          : importer.importMails(id, given),
+    } as Importer;
+    const runner = runnerOf(syncs, refusing, graphOf(messages, 0, 0, broken));
+    await runner.enqueue("s");
+    expect(read().lastError).toBe("Graph antwortet nicht");
+    expect(read().counts).toEqual(zero);
+    broken.id = "";
+    await runner.enqueue("s");
+    expect(read().counts).toMatchObject({ imported: 1, added: 0, failed: 1 });
+  });
 });
