@@ -358,6 +358,24 @@ describe("tnefRisk", () => {
     }
   });
 
+  it("hält den Betreff eines Outlook-Elements nicht für einen Dateinamen", () => {
+    // Wie IPM-DistList.tnef (tnefparse): attAttachTitle allgemein, PidTagDisplayName der Betreff.
+    const forwarded = (subject: string, inner: Uint8Array) =>
+      winmailDat([
+        {
+          shortName: "Untitled Attachment",
+          data: new Uint8Array([0]),
+          embedded: true,
+          item: inner,
+          texts: [[0x3001, subject]],
+        },
+      ]);
+    for (const subject of ["Angebot example.com", "Frage zu Node.js", "Sicherung.zip"]) {
+      expect(tnefRisk(forwarded(subject, winmailDat([])))).toBeNull();
+    }
+    expect(tnefRisk(forwarded("Angebot", winmailWith("setup.exe")))).toBe("riskyInArchive");
+  });
+
   it("warnt bei einer winmail.dat, die sich nicht lesen lässt", () => {
     const whole = winmailWith("Angebot.pdf");
     expect(tnefRisk(whole.subarray(0, whole.length - 5))).toBe("unreadableArchive");
