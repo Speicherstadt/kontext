@@ -169,7 +169,8 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
   Google Maps (otherwise); on the phone the maps app opens, and navigation is one tap away.
   Kontext itself shows no map.
 - **Video meeting on the event:** One click creates a link; customers join in the browser without an
-  account as soon as someone from the company is there. See [Team chat and video calls](chat.md#videocalls-und-besprechungen).
+  account as soon as someone from the company is there. “Join” shows where it leads and asks first if
+  the link is suspicious, as in a mail ([Where a link leads](mail.md#sicherheit)). See [Team chat and video calls](chat.md#videocalls-und-besprechungen).
 - **Tasks in the calendar:** your own open tasks on the day they are due. In week and
   day, tasks with a time are at that time in the grid; tasks without a time and
   overdue ones (on today) are with the all-day events. A right-click on a task opens its

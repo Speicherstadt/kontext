@@ -1225,7 +1225,14 @@ principal ID); the app fetches the names via the principals, as with tasks.
 - **Bubbles** (`message-run.tsx`): on every screen size your own messages are on the right
   in `--bubble-own` (a light accent tone), the others' on the left in `--bubble` under name and
   (from `md`) photo; a bubble is at most 42rem or 80 % wide. Both tones keep 4.5:1 with text,
-  links (`accent-ink`) and “edited” (`muted`) in light and dark.
+  links (`accent-ink`), the line under a suspicious link (`danger`) and “edited” (`muted`) in light and
+  dark.
+- **Links in messages** are drawn as `ForeignLink` (`src/components/foreign-link.tsx`), which marks
+  itself if suspicious ([Where a link leads](mail.md#sicherheit)). One `ForeignLinkGuard` per list
+  (channel, thread) listens for all of them, new, edited and older messages included, and holds the
+  status line, the question and the menu, so that pointing at a link does not redraw the list. The
+  app's own links beside them (files, cards, tasks) are left alone. The copy of a mail
+  (`mail-copy.tsx`) shows in the same frame as every mail (`MailFrame`), in a box that scrolls.
 - **Formatting** (migration `0044_green_stardust`): new messages carry the value `markdown` in the nullable
   column `chat_messages.format`; older ones have none and show their text
   as typed (`segments` in `src/lib/chat.ts`). The parser (`server/chat/format.ts`, pure, no
@@ -1266,8 +1273,8 @@ principal ID); the app fetches the names via the principals, as with tasks.
   (the long press belongs to the message); “Copy text” is there instead. A screen reader
   reaches the sheet via an invisible “Message actions” button. A right-click on the message
   (`ui/context-menu.tsx`) opens the sheet's actions as a menu (`MessageItems`, also behind the
-  bar's “…”); links, photos and files in it (not voice messages), marked text and a message
-  being edited keep the browser's menu. A channel in the sidebar has the same right-click menu as “…” above the
+  bar's “…”); a web link opens the link's menu (`link-menu.tsx`), while photos and files in it (not
+  voice messages), `mailto:` links, marked text and a message being edited keep the browser's menu. A channel in the sidebar has the same right-click menu as “…” above the
   conversation (`ChannelItems` in `channel-menu.tsx`).
 - **Reactions:** 👍 ❤️ 😂 🎉 👀 ✅ 🙏 via the smiley on every message (on the phone in the sheet), each
   emoji once per person (`chat_reactions`); a click on a reaction sets or removes your own, and the tooltip
@@ -1399,7 +1406,8 @@ Kontext only builds the interface and decides who may join.
   `https://kontext.firma.de/meet/<id>` (`/api/meet`, 128 random bits, nothing stored – the link is
   the key). It goes into the event as `virtualLocations` (in iCalendar `CONFERENCE`) and also as a
   line in the notes, because not every guest's mail program shows online locations. On the event,
-  “Join” leads there.
+  “Join” leads there; as the event may come from outside, the link is a `ForeignLink`, as is the
+  video link on the [answer page](#einladungen) of an invitation.
 - **Guests:** The page `/meet/<id>` works without signing in. Colleagues join as themselves, at any
   time; guests enter their name and only get in once someone from the company is there (until
   then the page asks every few seconds). So a forwarded link never opens an empty room for
@@ -2624,7 +2632,8 @@ so does Google HTML with neither a wrapper nor a link, which then shows its tags
   HTML like a mail, cleaned by the same sanitizer (`sanitizeMailHtml` in `src/lib/html.ts`) in a sandboxed
   frame without scripts and with the mail's CSP, links in a new tab (`rel="noopener noreferrer"`).
   The frame with its link guard (`MailFrame` in `src/components/mail-frame.tsx`) is the one normal,
-  decrypted (PGP, S/MIME) and confidential mails use.
+  decrypted (PGP, S/MIME) and confidential mails use; the guard watches every document the frame
+  loads.
   Pictures from the internet are not loaded and not shown. In notes as text, web addresses are links;
   a link written as `Text<https://…>` or `Text <https://…>` (a Teams invitation that came by mail, or
   notes Kontext saved as text) shows as a link with that text and without the long address. Such notes
