@@ -3039,10 +3039,10 @@ count) – or restores a deleted mailbox or person:
   refuses one or does not answer. If Schreibzeug refuses one of the other shares, the sync still
   makes the rest; once it does not answer, the sync makes no more of them.
 - If the sync after a change fails, it runs again in the background after 5 seconds, 30 seconds, 2, 10
-  and 30 minutes until it succeeds, each time with the state Stalwart has then
-  (`server/documents/repeats.ts`). If Stalwart did not answer the change itself, all of these run, as
-  it may still apply it later. A new change to the mailbox starts over; a restart of the server
-  forgets the rest, and the mailbox syncs again once someone who works in it starts the app.
+  and 30 minutes until it succeeds (`server/documents/repeats.ts`). If Stalwart did not answer the
+  change itself, all of these run, as it may still apply it later. A new change to the mailbox starts
+  over; a restart of the server forgets the rest, and the mailbox syncs again once someone who works
+  in it starts the app.
 
 **Sign-out, blocking and departure.** Schreibzeug does not ask Kontext again after sign-in; its
 session would otherwise keep going. So anyone who signs out of Kontext is also signed out of
