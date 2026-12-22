@@ -73,6 +73,9 @@ const onUnauthorized = () => {
 
 /** Erst Schreibzeug in seinem Frame, solange es noch da ist; dann der behaltene Schlüssel. */
 const beforeSignOut = async () => {
+  // Schon jetzt, falls jemand den Tab gleich schließt; was bis zum Ende der Sitzung noch dazukommt,
+  // räumt leaveSignedOut ab. Die Demo behält ihre Daten (onAuthChange).
+  if (import.meta.env.MODE !== "demo") void withinLimit(forgetAccountData, FORGET_LIMIT_MS);
   await signOutFrame().catch(() => undefined);
   await lockKept();
 };
