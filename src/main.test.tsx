@@ -317,6 +317,25 @@ describe("Zurück zu einer Seite, die der Browser aufgehoben hat", () => {
     expect(reload).toHaveBeenCalled();
   });
 
+  it("nimmt keine Tastenkürzel mehr an, während sie speichert", async () => {
+    await load("/mail");
+    await screen.findByRole("button", { name: "Abmelden" });
+    const { registerDraftFlush } = await import("@/lib/draft-flush");
+    const save = Promise.withResolvers<void>();
+    registerDraftFlush(() => save.promise);
+    // Hier hören alle Kürzel zu (use-shortcuts.ts, undo.ts, use-print-key.ts).
+    const shortcut = vi.fn();
+    document.addEventListener("keydown", shortcut);
+    fireEvent.keyDown(document.body, { key: "z" });
+    expect(shortcut).toHaveBeenCalledOnce();
+    comeBack(true);
+    fireEvent.keyDown(document.body, { key: "z" });
+    expect(shortcut).toHaveBeenCalledOnce();
+    document.removeEventListener("keydown", shortcut);
+    save.resolve();
+    await vi.waitFor(() => expect(rootElement().childElementCount).toBe(0));
+  });
+
   it("lässt eine öffentliche Seite stehen", async () => {
     await load("/login");
     comeBack(true);
