@@ -184,7 +184,7 @@ const togglesOf = (p: Props): Toggle[] => [
     : []),
 ];
 
-/** Phones: the switches and "Als Entwurf speichern"; the trigger shows when a switch is on. */
+/** Where it is narrow: the switches and "Als Entwurf speichern"; the trigger shows when a switch is on. */
 const MoreMenu = ({ toggles, onSaveDraft }: { toggles: Toggle[]; onSaveDraft: () => void }) => {
   // A warning (encryption blocked) wins over the plain "on" look of an earlier switch.
   const active =
@@ -199,7 +199,7 @@ const MoreMenu = ({ toggles, onSaveDraft }: { toggles: Toggle[]; onSaveDraft: ()
           aria-label={m.mail_more()}
           title={m.mail_more()}
           tooltipSide="top"
-          className={cn("md:hidden", active?.onClass)}
+          className={cn("@xl:hidden", active?.onClass)}
         >
           <MoreHorizontal size={16} />
         </Button>
@@ -269,7 +269,7 @@ const StatusLines = ({
 const SendButtons = ({ sending, canSend, encrypt, linkChoice, onSendLater }: Props) => {
   const disabled = sending || !canSend || Boolean(encrypt && linkChoice);
   return (
-    <span className="order-last flex">
+    <span className="order-last ml-auto flex">
       <Button
         type="submit"
         variant="primary"
@@ -293,8 +293,10 @@ export const ComposerActions = (props: Props) => {
   const fileInput = useRef<HTMLInputElement>(null);
   const toggles = togglesOf(props);
   return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex flex-wrap items-center gap-2 md:flex-nowrap">
+    // A container: what fits depends on the pane, which beside folders and list is narrow even on a
+    // wide screen. What still does not fit (a reminder's time) wraps instead of pushing "Senden" out.
+    <div className="@container flex flex-col gap-1.5">
+      <div className="flex flex-wrap items-center gap-2">
         <input
           ref={fileInput}
           type="file"
@@ -327,7 +329,7 @@ export const ComposerActions = (props: Props) => {
             tooltipSide="top"
             aria-pressed={toggle.on}
             onClick={() => toggle.onChange(!toggle.on)}
-            className={cn("hidden md:inline-flex", toggle.on && toggle.onClass)}
+            className={cn("hidden @xl:inline-flex", toggle.on && toggle.onClass)}
           >
             {toggle.icon}
           </Button>
@@ -348,17 +350,27 @@ export const ComposerActions = (props: Props) => {
           />
         ) : null}
         {followUp ? <FollowUpSelect at={followUp} onPick={onFollowUp} /> : null}
-        <div className="flex-1" />
-        {savedAt ? (
-          <span role="status" className="hidden min-w-0 truncate text-[12px] text-muted sm:inline">
-            {m.mail_draft_autosaved({
-              time: savedAt.toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" }),
-            })}
-          </span>
-        ) : null}
+        {/* Takes the room that is left and is cut short in it, so it never makes the row wrap. */}
+        <div className="flex min-w-0 flex-1 justify-end">
+          {savedAt ? (
+            <span
+              role="status"
+              className="hidden min-w-0 truncate text-[12px] text-muted sm:inline"
+            >
+              {m.mail_draft_autosaved({
+                time: savedAt.toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" }),
+              })}
+            </span>
+          ) : null}
+        </div>
         {/* Encrypted, nothing is saved as a draft (composer-draft.ts); the room goes to sending. */}
         {encrypt ? null : (
-          <Button variant="ghost" size="sm" className="hidden md:inline-flex" onClick={onSaveDraft}>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="hidden @xl:inline-flex"
+            onClick={onSaveDraft}
+          >
             {m.mail_save_draft()}
           </Button>
         )}
