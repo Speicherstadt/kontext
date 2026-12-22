@@ -37,6 +37,8 @@ type Props = {
   mailbox: Mailbox | undefined;
   /** Eine Liste über alle Postfächer ist offen: ein Sammelordner (seine ID) oder die Suche. */
   view?: string;
+  /** „Markiert“ des Postfachs `accountId` ist offen. */
+  flagged?: boolean;
   /** Der Text der offenen Suche, um die Kategorie mit dieser Suche zu markieren. */
   query?: string;
 };
@@ -46,7 +48,7 @@ const BACK_CLASS =
 
 /**
  * Am Handy: zurück zur Liste, aus der der Ordner-Bildschirm geöffnet wurde. Eine Liste über alle
- * Postfächer (Sammelordner, Suche) ist dieselbe Seite ohne den Ordner-Bildschirm (#561).
+ * Postfächer (Sammelordner, Suche) und „Markiert“ ist dieselbe Seite ohne den Ordner-Bildschirm (#561).
  */
 const BackLink = ({
   accountId,
@@ -78,7 +80,7 @@ const BackLink = ({
     </Link>
   );
 
-export const MailSidebar = ({ accountId, mailbox, view, query }: Props) => {
+export const MailSidebar = ({ accountId, mailbox, view, flagged = false, query }: Props) => {
   const unified = view !== undefined;
   const accounts = useMailAccounts();
   const account = accounts.find((candidate) => candidate.id === accountId);
@@ -102,7 +104,7 @@ export const MailSidebar = ({ accountId, mailbox, view, query }: Props) => {
   return (
     <div className="flex h-full flex-col gap-5 overflow-y-auto px-3 py-4">
       <div className="flex items-center gap-2">
-        <BackLink accountId={accountId} mailbox={mailbox} unified={unified} />
+        <BackLink accountId={accountId} mailbox={mailbox} unified={unified || flagged} />
         <Button
           asChild
           variant="primary"
@@ -130,6 +132,7 @@ export const MailSidebar = ({ accountId, mailbox, view, query }: Props) => {
             mailboxes={mailboxes}
             mailbox={ownId === accountId && !unified ? mailbox : undefined}
             openHere={ownId === accountId && !unified}
+            flagged={flagged && ownId === accountId}
             dropTarget={dropTarget}
             onNewFolder={() => setCreatingIn(ownId)}
           />
@@ -137,6 +140,7 @@ export const MailSidebar = ({ accountId, mailbox, view, query }: Props) => {
         <MailboxesNav
           accountId={accountId}
           mailbox={mailbox}
+          flagged={flagged}
           unified={unified}
           dropTarget={dropTarget}
           onNewFolder={setCreatingIn}

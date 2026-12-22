@@ -1,7 +1,18 @@
 import { expect, test } from "@playwright/test";
-import { addMail, findMail, login, removeMails, unique } from "./helpers";
+import {
+  addMail,
+  findMail,
+  login,
+  mailboxAccountId,
+  personalAccountId,
+  removeMails,
+  unique,
+} from "./helpers";
+import { copySeedMail } from "./own-mails";
+import { mailboxHeading, mailboxNav } from "./sidebar";
 
 const USER = "max";
+const OFFER = "angebot-wartung@keller-elektro.test";
 
 test.describe("Mail markieren", () => {
   test("Max markiert eine Mail: die ganze Zeile ist getönt und trägt die Flagge", async ({
@@ -39,5 +50,59 @@ test.describe("Mail markieren", () => {
     } finally {
       await removeMails(USER, USER, [subject]);
     }
+  });
+
+  test("jedes Postfach hat „Markiert“ mit Zahl und nur seinen Mails", async ({ page }) => {
+    const mine = await copySeedMail("jonas", OFFER, { flagged: true });
+    const shared = await copySeedMail("jonas", OFFER, { mailbox: "info", flagged: true });
+    try {
+      await login(page);
+      const own = mailboxNav(page, "jonas").getByRole("link", { name: /^Markiert/ });
+      await expect(own).toHaveText(/^Markiert\s*[1-9]\d*$/);
+      await own.click();
+      await expect(page).toHaveURL(
+        new RegExp(`/mail/${await personalAccountId("jonas")}/flagged$`),
+      );
+      const list = page.getByRole("list", { name: "Markiert", exact: true });
+      await expect(list.getByText(mine.subject)).toBeVisible();
+      await expect(list.getByText(shared.subject)).toHaveCount(0);
+      await expect(own).toHaveAttribute("aria-current", "page");
+
+      await mailboxHeading(page, "info").click();
+      const info = mailboxNav(page, "info").getByRole("link", { name: /^Markiert/ });
+      await info.click();
+      await expect(page).toHaveURL(
+        new RegExp(`/mail/${await mailboxAccountId("jonas", "info")}/flagged$`),
+      );
+      await expect(page.getByRole("heading", { level: 1, name: /^Markiert/ })).toContainText(
+        "info@",
+      );
+      await expect(list.getByText(shared.subject)).toBeVisible();
+      await expect(list.getByText(mine.subject)).toHaveCount(0);
+      await expect(info).toHaveAttribute("aria-current", "page");
+      await expect(own).not.toHaveAttribute("aria-current", "page");
+
+      // Geöffnet und beantwortet wird im Postfach der Liste.
+      await list.getByText(shared.subject).click();
+      await expect(page.getByRole("heading", { name: shared.subject })).toBeVisible();
+      await page.getByRole("link", { name: "Antworten" }).first().click();
+      await expect(page.getByLabel("Von", { exact: true })).toContainText("info@");
+    } finally {
+      await shared.remove();
+      await mine.remove();
+    }
+  });
+
+  test("„Markiert“ am Handy: über die Ordner, und „Zurück“ bleibt in der Liste @phone", async ({
+    page,
+  }) => {
+    await login(page, USER);
+    const flagged = `/mail/${await personalAccountId(USER)}/flagged`;
+    await page.goto(`/mail/${await personalAccountId(USER)}/inbox?folders=true`);
+    await page.getByRole("link", { name: /^Markiert/ }).click();
+    await expect(page.getByRole("heading", { level: 1, name: /^Markiert/ })).toBeVisible();
+    await page.goto(`${flagged}?folders=true`);
+    await page.getByRole("link", { name: "Zurück", exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`${flagged}$`));
   });
 });

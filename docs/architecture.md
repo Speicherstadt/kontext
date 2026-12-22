@@ -1887,6 +1887,11 @@ can still load more mails, the list ends where that account's loaded mails end, 
 is right. An opened mail carries its account in the URL (`account`); replies therefore go out from
 the right mailbox.
 
+“Flagged” below the inbox of every mailbox (`/mail/<account>/flagged`, `FLAGGED` in the same file)
+is All flagged with that one mailbox: the same page, list and count. Stalwart creates no folder with
+the role `flagged` (RFC 8621), and `$flagged` is a keyword, not a place; if a server does have such a
+folder, the entry takes its place in the sidebar.
+
 ## Reading view on wide screens { #leseansicht-auf-breiten-bildschirmen }
 
 The text column stays at most 780 px wide (about 80 characters per line, easy to read) and sits in

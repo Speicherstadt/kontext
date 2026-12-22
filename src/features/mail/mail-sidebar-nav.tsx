@@ -2,12 +2,12 @@
  * Die Zeilen der linken Spalte (mail-sidebar.tsx): Standardordner, der Ordnerbaum und „+“ für
  * einen neuen Ordner. Die Postfächer, in denen sie stehen, baut mailboxes-nav.tsx.
  */
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
   AlarmClock,
   Archive,
   File,
-  Flag,
   Folder,
   Inbox,
   LockKeyhole,
@@ -17,21 +17,24 @@ import {
   ShieldAlert,
   Trash2,
 } from "lucide-react";
-import { useState } from "react";
+import { Fragment, useState } from "react";
+import { useClient } from "@/auth/auth";
 import { PlaceholderNav } from "@/components/ui/placeholder";
 import { Tooltip } from "@/components/ui/tooltip";
+import { countEmails } from "@/jmap/mail";
 import type { Mailbox } from "@/jmap/types";
 import { cn } from "@/lib/cn";
+import type { MailAccount } from "@/lib/mail-accounts";
 import { type FolderNode, mailboxName } from "@/lib/mailboxes";
 import { m } from "@/paraglide/messages";
 import { useSecureMessages } from "../secure/queries";
+import { combinedSources, FLAGGED } from "./combined-folders";
 import { FolderRow } from "./folder-menu";
 import type { useMailDrop } from "./mail-drag";
 import { FoldButton } from "./sidebar-section";
 
 const ROLE_ICONS: Record<string, LucideIcon> = {
   inbox: Inbox,
-  flagged: Flag,
   snoozed: AlarmClock,
   drafts: File,
   sent: Send,
@@ -63,7 +66,7 @@ export type Folders = {
 /** Abstand links für eine Zeile auf dieser Ebene, damit die Symbole unter denen der Elternzeile stehen. */
 const rowPadding = (level: number) => ({ paddingLeft: 10 + level * 18 });
 
-/** Ein Standardordner; Entwürfe, Markiert und Wiedervorlage nehmen keine abgelegten Mails. */
+/** Ein Standardordner; Entwürfe und Wiedervorlage nehmen keine abgelegten Mails. */
 export const SystemFolder = ({
   box,
   accountId,
@@ -73,7 +76,7 @@ export const SystemFolder = ({
 }: Folders & { box: Mailbox }) => {
   const Icon = ROLE_ICONS[box.role ?? ""] ?? Folder;
   const active = box.id === mailbox?.id;
-  const takesNoMails = box.role === "drafts" || box.role === "flagged" || box.role === "snoozed";
+  const takesNoMails = box.role === "drafts" || box.role === "snoozed";
   return (
     <FolderRow accountId={accountId} mailbox={box} mailboxes={mailboxes} activeId={mailbox?.id}>
       <Link
@@ -93,20 +96,72 @@ export const SystemFolder = ({
   );
 };
 
-/** Die Standardordner eines Postfachs; im eigenen dahinter die verschlüsselten Nachrichten. */
+/** „Markiert“ eines Postfachs: die markierten Mails aus allen seinen Ordnern, mit ihrer Zahl. */
+const FlaggedLink = ({
+  account,
+  mailboxes,
+  active,
+}: {
+  account: MailAccount;
+  mailboxes: Mailbox[];
+  active: boolean;
+}) => {
+  const client = useClient();
+  const filter = combinedSources(FLAGGED, [account], { [account.id]: mailboxes }, undefined)[0]
+    ?.filter;
+  // Derselbe Schlüssel wie „Alle Markierten“ (combined-folder-links.tsx): eine Abfrage für beide.
+  const { data: count = 0 } = useQuery({
+    queryKey: [account.id, "count", filter],
+    queryFn: () => countEmails(client, account.id, filter!),
+    enabled: Boolean(filter),
+  });
+  const Icon = FLAGGED.icon;
+  return (
+    <Link
+      to="/mail/$accountId/$mailboxId"
+      params={{ accountId: account.id, mailboxId: FLAGGED.id }}
+      search={{}}
+      aria-current={active ? "page" : undefined}
+      className={navClass(active)}
+    >
+      <Icon size={16} />
+      <span>{FLAGGED.title()}</span>
+      <Count value={count} />
+    </Link>
+  );
+};
+
+/**
+ * Die Standardordner eines Postfachs, nach dem Posteingang „Markiert“; im eigenen dahinter die
+ * verschlüsselten Nachrichten.
+ */
 export const StandardFolders = ({
   isPending,
   standard,
+  account,
+  flagged,
   secure: withSecure,
   ...folders
-}: Folders & { isPending: boolean; standard: Mailbox[]; secure: boolean }) => {
+}: Folders & {
+  isPending: boolean;
+  standard: Mailbox[];
+  account: MailAccount;
+  /** „Markiert“ ist offen. */
+  flagged: boolean;
+  secure: boolean;
+}) => {
   const secure = useSecureMessages();
   return (
     <>
       {/* Nur Balken: „Lädt …“ sagt der Platzhalter der Liste einmal für die Seite. */}
       {isPending ? <PlaceholderNav count={7} /> : null}
       {standard.map((box) => (
-        <SystemFolder key={box.id} box={box} {...folders} />
+        <Fragment key={box.id}>
+          <SystemFolder box={box} {...folders} />
+          {box.role === "inbox" ? (
+            <FlaggedLink account={account} mailboxes={folders.mailboxes} active={flagged} />
+          ) : null}
+        </Fragment>
       ))}
       {withSecure && secure.length ? (
         <Link to="/secure" search={{}} className={navClass(false)}>

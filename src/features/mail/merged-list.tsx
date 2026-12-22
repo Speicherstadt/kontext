@@ -22,6 +22,8 @@ type Props = {
   search: MailSearch;
   title: string;
   subtitle?: (total: number) => ReactNode;
+  /** Am Handy auf dem Knopf zu den Ordnern; ohne Angabe der Titel. */
+  accountLabel?: string;
   unread: number;
   /** Die Zeilen nennen den Empfänger statt des Absenders (Gesendet). */
   showRecipient?: boolean;
@@ -46,6 +48,7 @@ export const MergedList = ({
   title,
   subtitle,
   titleAction,
+  accountLabel = title,
   unread,
   showRecipient = false,
   filters,
@@ -102,7 +105,7 @@ export const MergedList = ({
         title={title}
         subtitle={subtitle?.(total)}
         titleAction={titleAction}
-        accountLabel={title}
+        accountLabel={accountLabel}
         unread={unread}
         rows={rows}
         isPending={loaded.some((feed) => !feed || feed.pending)}

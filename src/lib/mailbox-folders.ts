@@ -14,7 +14,10 @@ import { type FolderNode, findRole, folderTree, systemMailboxes } from "./mailbo
 const LISTED_WHEN_FILLED = new Set(["drafts", "snoozed", "junk", "trash"]);
 
 export type MailboxFolders = {
-  /** Die Standardordner in der Reihenfolge von ROLE_ORDER. */
+  /**
+   * Die Standardordner in der Reihenfolge von ROLE_ORDER, ohne einen eigenen Ordner des Servers für
+   * markierte Mails: An seiner Stelle steht „Markiert“ (mail-sidebar-nav.tsx).
+   */
   standard: Mailbox[];
   /** Erst die Unterordner des Posteingangs, dann die übrigen eigenen Ordner, je als Baum. */
   folders: FolderNode[];
@@ -31,7 +34,9 @@ export const mailboxFolders = (
   const inInbox = (node: FolderNode) => inboxId !== undefined && node.mailbox.parentId === inboxId;
   return {
     standard: systemMailboxes(mailboxes).filter(
-      (box) => !(hideEmpty && LISTED_WHEN_FILLED.has(box.role ?? "") && box.totalEmails === 0),
+      (box) =>
+        box.role !== "flagged" &&
+        !(hideEmpty && LISTED_WHEN_FILLED.has(box.role ?? "") && box.totalEmails === 0),
     ),
     folders: [...tree.filter(inInbox), ...tree.filter((node) => !inInbox(node))],
   };

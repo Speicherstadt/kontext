@@ -4,6 +4,7 @@
  * `sent`, oder die einer Bedingung wie `$flagged` oder der Zuweisung (lib/assignment.ts) –, wie
  * die Seitenleiste zählt und ab wie vielen Postfächern er erscheint. Seitenleiste, Route
  * (`/mail/all/<id>`) und Liste lesen nur diese Tabelle; ein weiterer Sammelordner ist ein Eintrag.
+ * „Markiert“ je Postfach (`/mail/<Konto>/flagged`) ist „Alle Markierten“ mit nur einem Postfach.
  */
 import { AlarmClock, Flag, Layers, type LucideIcon, Send, UserCheck } from "lucide-react";
 import type { EmailFilter } from "@/jmap/mail";
@@ -129,6 +130,12 @@ export const COMBINED_FOLDERS: readonly CombinedFolder[] = [
  */
 export const combinedFolder = (param: string): CombinedFolder =>
   COMBINED_FOLDERS.find((folder) => folder.id === param) ?? COMBINED_FOLDERS[0]!;
+
+/**
+ * „Markiert“ in jedem Postfach. Stalwart legt keinen Ordner mit der Rolle `flagged` an; dieser
+ * Eintrag steht an seiner Stelle und zeigt die markierten Mails aus allen Ordnern des Postfachs.
+ */
+export const FLAGGED: CombinedFolder = { ...combinedFolder("flagged"), title: m.mail_flagged };
 
 export type CombinedSource = FolderQuery & { account: MailAccount };
 

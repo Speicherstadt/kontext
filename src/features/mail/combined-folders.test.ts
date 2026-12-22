@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 import type { Mailbox } from "@/jmap/types";
 import { assignmentConditions } from "@/lib/assignment";
 import type { MailAccount } from "@/lib/mail-accounts";
-import { COMBINED_FOLDERS, combinedFolder, combinedSources, folderCount } from "./combined-folders";
+import {
+  COMBINED_FOLDERS,
+  combinedFolder,
+  combinedSources,
+  FLAGGED,
+  folderCount,
+} from "./combined-folders";
 
 const account = (id: string, isPersonal: boolean): MailAccount => ({
   id,
@@ -93,6 +99,15 @@ describe("combinedSources", () => {
     expect(
       combinedSources(combinedFolder("inbox"), [own, info], { info: mailboxes.info }, "jonas"),
     ).toHaveLength(1);
+  });
+});
+
+describe("„Markiert“ in einem Postfach", () => {
+  it("fragt genau das ab, was dieses Postfach zu „Alle Markierten“ beiträgt", () => {
+    expect(FLAGGED.title()).toBe("Markiert");
+    expect(combinedSources(FLAGGED, [info], mailboxes, undefined)).toEqual(
+      sources("flagged").filter(({ account: a }) => a.id === "info"),
+    );
   });
 });
 

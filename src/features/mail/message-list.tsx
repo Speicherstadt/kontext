@@ -1,12 +1,10 @@
 /** The middle column for one folder of one account. */
-import { Users } from "lucide-react";
 import { useCallback, useMemo } from "react";
 import { usePersonalAccountId } from "@/account/queries";
 import type { MailSearch } from "@/features/mail/search-params";
 import type { Mailbox } from "@/jmap/types";
 import { acceptsImport } from "@/lib/eml-import";
 import { bySnooze, pinResurfaced, resurfacedFilter } from "@/lib/inboxes";
-import { mailboxNotice } from "@/lib/mail-accounts";
 import { mailboxName, mailboxRights } from "@/lib/mailboxes";
 import { useOwnAddresses } from "@/mail-core/own-addresses";
 import { useThreadView } from "@/mail-core/thread-view";
@@ -16,7 +14,7 @@ import { RESURFACED, useSnoozes } from "../snooze/queries";
 import { EmlImportButton, useEmlImport } from "./eml-import";
 import { canEmpty, EmptyFolder } from "./empty-folder";
 import { FetchNowButton } from "./fetch-now-button";
-import { FilterChips, ListFrame, type Row } from "./list-frame";
+import { FilterChips, ListFrame, type Row, SharedMailbox } from "./list-frame";
 import { useEmailList, useHeldMails, useMailAccounts } from "./queries";
 import { useMailSort } from "./sort-setting";
 
@@ -174,15 +172,7 @@ export const MessageList = ({ accountId, mailbox, search }: Props) => {
   return (
     <ListFrame
       title={mailboxName(mailbox)}
-      subtitle={
-        account && !account.isPersonal ? (
-          // Inline, not flex: a long address is cut with "…" like the rest of the title.
-          <span title={mailboxNotice(account)}>
-            <Users size={14} aria-hidden="true" className="mr-1 inline align-[-2px]" />
-            {account.name}
-          </span>
-        ) : undefined
-      }
+      subtitle={account && !account.isPersonal ? <SharedMailbox account={account} /> : undefined}
       accountLabel={account ? own.label(account) : ""}
       unread={mailbox.unreadEmails}
       rows={rows}

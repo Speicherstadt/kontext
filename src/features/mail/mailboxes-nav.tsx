@@ -40,6 +40,8 @@ const inboxUnread = (mailboxes: Mailbox[] = []) => findRole(mailboxes, "inbox")?
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 
 type TreeProps = Pick<Folders, "dropTarget" | "mailbox" | "mailboxes"> & {
+  /** „Markiert“ dieses Postfachs ist offen. */
+  flagged: boolean;
   account: MailAccount;
   isPending: boolean;
   /** Der offene Ordner liegt in diesem Postfach. */
@@ -52,7 +54,14 @@ type TreeProps = Pick<Folders, "dropTarget" | "mailbox" | "mailboxes"> & {
  * sie markiert, solange ein Ordner darin offen ist. Das eigene fängt offen an und zeigt auch leere
  * Standardordner und die verschlüsselten Nachrichten; die anderen fangen zu an.
  */
-export const MailboxTree = ({ account, isPending, openHere, onNewFolder, ...rest }: TreeProps) => {
+export const MailboxTree = ({
+  account,
+  isPending,
+  openHere,
+  flagged,
+  onNewFolder,
+  ...rest
+}: TreeProps) => {
   const own = useOwnAddresses();
   // Die volle Adresse, bei mehreren Adressen der Name der Person (lib/own-addresses.ts); ein nacktes
   // „info@“ sagt den meisten nichts.
@@ -95,6 +104,8 @@ export const MailboxTree = ({ account, isPending, openHere, onNewFolder, ...rest
         <StandardFolders
           isPending={isPending}
           standard={standard}
+          account={account}
+          flagged={flagged}
           secure={account.isPersonal}
           {...folders}
         />
@@ -114,10 +125,12 @@ export const MailboxTree = ({ account, isPending, openHere, onNewFolder, ...rest
 export const MailboxesNav = ({
   accountId,
   mailbox,
+  flagged,
   unified,
   dropTarget,
   onNewFolder,
 }: Pick<Folders, "accountId" | "mailbox" | "dropTarget"> & {
+  flagged: boolean;
   unified: boolean;
   onNewFolder: (accountId: string) => void;
 }) => {
@@ -143,6 +156,7 @@ export const MailboxesNav = ({
               mailboxes={folders[account.id] ?? []}
               mailbox={account.id === openIn ? mailbox : undefined}
               openHere={account.id === openIn}
+              flagged={flagged && account.id === openIn}
               dropTarget={dropTarget}
               onNewFolder={() => onNewFolder(account.id)}
             />

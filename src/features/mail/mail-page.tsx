@@ -11,7 +11,7 @@ import { composeSource, type MailSearch } from "@/features/mail/search-params";
 import type { Mailbox } from "@/jmap/types";
 import { shareStart } from "@/lib/mailto";
 import { takeShared } from "@/pwa/share-cache";
-import { combinedFolder } from "./combined-folders";
+import { combinedFolder, FLAGGED } from "./combined-folders";
 import { CombinedPage } from "./combined-page";
 import { Composer } from "./lazy-composer";
 import { MailLayout } from "./mail-layout";
@@ -36,7 +36,9 @@ export const resolveMailbox = (
 type Props = { accountId: string; mailboxParam: string; search: MailSearch };
 
 export const MailPage = (props: Props) =>
-  props.accountId !== ALL_ACCOUNTS ? (
+  props.accountId !== ALL_ACCOUNTS && props.mailboxParam === FLAGGED.id ? (
+    <CombinedPage folder={FLAGGED} accountId={props.accountId} search={props.search} />
+  ) : props.accountId !== ALL_ACCOUNTS ? (
     <FolderPage {...props} />
   ) : props.mailboxParam === "search" ? (
     <SearchPage search={props.search} />

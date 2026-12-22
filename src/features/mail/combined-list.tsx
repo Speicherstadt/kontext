@@ -7,11 +7,12 @@ import type { MailSearch } from "@/features/mail/search-params";
 import type { Mailbox } from "@/jmap/types";
 import { bySnooze, resurfacedFilter } from "@/lib/inboxes";
 import { mailboxName, mailboxRights } from "@/lib/mailboxes";
+import { useOwnAddresses } from "@/mail-core/own-addresses";
 import { m } from "@/paraglide/messages";
 import { RESURFACED, useSnoozesOf } from "../snooze/queries";
 import { type CombinedFolder, type CombinedSource, folderCount } from "./combined-folders";
 import { FetchNowButton } from "./fetch-now-button";
-import type { Row } from "./list-frame";
+import { type Row, SharedMailbox } from "./list-frame";
 import { MergedList } from "./merged-list";
 
 type Props = {
@@ -20,6 +21,8 @@ type Props = {
   /** Die Ordner jedes Postfachs, um den Ordner einer Mail zu finden. */
   mailboxes: Record<string, Mailbox[] | undefined>;
   search: MailSearch;
+  /** Nur ein Postfach: Es steht neben dem Titel statt in jeder Zeile. */
+  single?: boolean;
 };
 
 /** Was aus der Wiedervorlage in einem der Posteingänge zurück ist: oben, wie in einem Posteingang. */
@@ -30,7 +33,7 @@ const resurfaced = (sources: CombinedSource[]) => ({
   headings: { back: m.mail_resurfaced(), rest: m.mail_resurfaced_rest() },
 });
 
-export const CombinedList = ({ folder, sources, mailboxes, search }: Props) => {
+export const CombinedList = ({ folder, sources, mailboxes, search, single = false }: Props) => {
   const unreadOnly = folder.unreadFilter ? search.unread : undefined;
   const feeds = useMemo(
     () =>
@@ -56,13 +59,14 @@ export const CombinedList = ({ folder, sources, mailboxes, search }: Props) => {
       const box = folder.showsFolder ? folderOf(row) : undefined;
       return {
         ...row,
+        ...(single && row.account ? { account: { ...row.account, label: "" } } : {}),
         ...(box ? { folder: mailboxName(box) } : {}),
         ...(folder.bySnooze
           ? { snoozedUntil: snoozes.get(`${row.account?.id}/${row.email.id}`) }
           : {}),
       };
     },
-    [folder.showsFolder, folder.bySnooze, folderOf, snoozes],
+    [folder.showsFolder, folder.bySnooze, folderOf, snoozes, single],
   );
   /** Eine Mail wird aus ihrem Ordner gezogen, wenn er das Verschieben erlaubt. */
   const dragMail = useCallback(
@@ -74,11 +78,15 @@ export const CombinedList = ({ folder, sources, mailboxes, search }: Props) => {
     },
     [folderOf],
   );
+  const own = useOwnAddresses();
+  const only = single ? sources[0]?.account : undefined;
   return (
     <MergedList
       sources={feeds}
       search={search}
       title={folder.title()}
+      subtitle={only && !only.isPersonal ? () => <SharedMailbox account={only} /> : undefined}
+      accountLabel={only ? own.label(only) : undefined}
       titleAction={folder.id === "inbox" ? <FetchNowButton /> : undefined}
       unread={folder.unreadFilter ? folderCount(folder, sources) : 0}
       // Ohne Ungelesene keine Wahl „Alle / Ungelesen“, wie im einzelnen Gesendet.
