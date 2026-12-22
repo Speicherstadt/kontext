@@ -101,6 +101,39 @@ describe("fileRisk", () => {
   });
 });
 
+describe("fileRisk bei einer Endung, die keine Tabelle kennt", () => {
+  // Was jedes Objekt erbt, ist keine Endung: „rechnung.constructor“ zählt wie „rechnung.xyz“.
+  const INHERITED = ["constructor", "__proto__", "tostring", "valueof", "hasownproperty"];
+
+  it("stuft sie nach dem Namen ein, bei jedem Typ", () => {
+    for (const extension of [...INHERITED, "xyz"]) {
+      for (const type of ["image/png", "application/pdf", "text/plain", OCTETS, DOWNLOAD]) {
+        expect(fileRisk(type, `rechnung.${extension}`)).toBeNull();
+        expect(fileRisk(type, `rechnung.pdf.${extension}`)).toBeNull();
+        expect(needsHead(type, `rechnung.${extension}`)).toBe(false);
+        expect(needsZipCheck(type, `rechnung.${extension}`, 1000)).toBe(false);
+      }
+    }
+  });
+
+  it("warnt weiter vor dem, was der Name sonst zeigt", () => {
+    for (const extension of INHERITED) {
+      // Die letzte Endung zählt (savedName): hier ist es die riskante.
+      expect(fileRisk("image/png", `rechnung.${extension}.exe`)).toBe("program");
+      expect(fileRisk(OCTETS, `rechnung.${extension}.html`)).toBe("webpage");
+      // U+202E dreht die Anzeige um; das zählt vor jeder Endung.
+      expect(fileRisk("image/png", `rechnung\u202Eexe.${extension}`)).toBe("hiddenDirection");
+    }
+  });
+
+  it("liest die ersten Bytes nur für eine Endung aus der Tabelle der Dokumente", () => {
+    for (const extension of INHERITED) {
+      expect(fileRisk(OCTETS, `rechnung.${extension}`, HTML)).toBeNull();
+      expect(fileRisk(OCTETS, `rechnung.${extension}`, PROGRAM)).toBeNull();
+    }
+  });
+});
+
 describe("fileRisk with the first bytes, for a generic type", () => {
   it("leaves a real PDF alone, also as x-download", () => {
     expect(fileRisk(DOWNLOAD, "Rechnung.pdf", PDF)).toBeNull();
