@@ -29,7 +29,7 @@ const invitation = (
 });
 
 describe("isInvitation", () => {
-  // RFC 8984 §4.4.6: Ohne Angabe gilt „needs-action“, ein unbekannter Wert ebenso.
+  // Ohne Angabe gilt „needs-action“ (RFC 8984 §4.4.6), ein unbekannter Wert ebenso (RFC 5545 §3.2.12).
   it.each(["needs-action", undefined, "x-later", "constructor", "__proto__"])(
     "ist offen beim Status „%s“",
     (status) => {

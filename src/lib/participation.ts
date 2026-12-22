@@ -14,8 +14,9 @@ const LABELS: Record<ParticipationStatus, () => string> = {
 };
 
 /**
- * Der Status, der gilt: Stalwart reicht durch, was ein anderes Programm geschrieben hat. Fehlt er
- * oder ist er unbekannt, ist es „needs-action“ (RFC 8984 §4.4.6).
+ * Der Status, der gilt: Stalwart reicht durch, was ein anderes Programm geschrieben hat. Fehlt er,
+ * ist es „needs-action“ (RFC 8984 §4.4.6); ein unbekannter Wert gilt ebenso (RFC 5545 §3.2.12 für
+ * PARTSTAT, RFC 8984 regelt ihn nicht).
  */
 export const participationStatus = (status: string | undefined): ParticipationStatus =>
   status !== undefined && lookup(LABELS, status) ? (status as ParticipationStatus) : "needs-action";

@@ -2717,9 +2717,10 @@ organizer cancels only one day of a series, the cancellation carries `RECURRENCE
 that day, as an exception in `recurrenceOverrides`; if the calendar has a higher `SEQUENCE` than the
 cancellation, the organizer has invited again since, and the button is missing); for `publish` or an `.ics`
 without a method, only “Add to calendar”. Your own invitations and replies (`reply`) show nothing; Stalwart
-enters those itself. A missing or unknown participation status counts as `needs-action` (RFC 8984 §4.4.6),
-here as in the calendar, the bell and on the `/rsvp` page (`src/lib/participation.ts`). The
-unnamed `text/calendar` part is no longer shown as an attachment.
+enters those itself. A missing participation status counts as `needs-action` (RFC 8984 §4.4.6), and so does
+an unknown one (RFC 5545 §3.2.12), here as in the calendar, the bell and on the `/rsvp` page
+(`src/lib/participation.ts`). In the calendar and the bell, an invitation the organizer canceled no longer
+waits for an answer. The unnamed `text/calendar` part is no longer shown as an attachment.
 
 Stalwart only enters an invitation from outside by itself if DMARC passes **and** the sender is in the
 contacts or `autoAddInvitations` is on (`itip_ingest` in
