@@ -150,6 +150,8 @@ describe("Abmelden", () => {
     await screen.findByRole("button", { name: "Abmelden" });
     expect(auth.current?.client).toBeNull();
     expect(kept.forget).toHaveBeenCalled();
+    // Die anderen Tabs wissen es schon; bis hierher kann dort jemand Neues angemeldet sein.
+    expect([...channels].at(-1)?.posted).toEqual([]);
     // Nur dieses eine Mal: Danach gilt wieder, was der Server sagt.
     await load();
     await screen.findByRole("button", { name: "Abmelden" });
@@ -224,10 +226,74 @@ describe("Ende der Sitzung anderswo", () => {
     expect(reload).toHaveBeenCalled();
   });
 
+  it("sagt es den anderen Tabs, wenn der Server die Sitzung nicht mehr kennt", async () => {
+    await load("/mail");
+    await screen.findByRole("button", { name: "Abmelden" });
+    await auth.current?.client?.getSession().catch(() => undefined);
+    await vi.waitFor(() => expect(signOutChannel()?.posted).toEqual(["session-ended"]));
+  });
+
+  it("sagt es den anderen Tabs, wenn eine neue Seite ohne Sitzung beginnt", async () => {
+    serve({ session: async () => Response.json(null) });
+    await load("/login");
+    expect(signOutChannel()?.posted).toEqual(["session-ended"]);
+  });
+
+  it.each([
+    ["nicht zu erreichen ist", () => Promise.reject(new Error("weg"))],
+    ["gerade nicht kann", async () => new Response("", { status: 503 })],
+  ])("lässt die anderen Tabs in Ruhe, wenn der Server beim Start %s", async (_name, session) => {
+    serve({ session });
+    await load("/login");
+    expect(signOutChannel()?.posted).toEqual([]);
+  });
+
+  it("fragt nach dem Ende in einem anderen Tab den Server, wer angemeldet ist", async () => {
+    await load("/mail");
+    await screen.findByRole("button", { name: "Abmelden" });
+    signOutChannel()?.dispatchEvent(new MessageEvent("message", { data: "session-ended" }));
+    await vi.waitFor(() => expect(reload).toHaveBeenCalled());
+    expect(rootElement().childElementCount).toBe(0);
+    await load();
+    await screen.findByRole("button", { name: "Abmelden" });
+    expect(auth.current?.client).not.toBeNull();
+  });
+
+  it("lässt die Demo stehen, wenn sie in einem anderen Tab beginnt", async () => {
+    vi.stubEnv("MODE", "demo");
+    await load("/#/mail");
+    await screen.findByRole("button", { name: "Abmelden" });
+    signOutChannel()?.dispatchEvent(new MessageEvent("message", { data: "session-ended" }));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(rootElement().childElementCount).toBeGreaterThan(0);
+  });
+
   it("lässt eine öffentliche Seite im anderen Tab stehen", async () => {
     await load("/login");
     signOutChannel()?.dispatchEvent(new MessageEvent("message", { data: "signed-out" }));
     await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(reload).not.toHaveBeenCalled();
+  });
+});
+
+describe("Zurück zu einer Seite, die der Browser aufgehoben hat", () => {
+  const comeBack = (persisted: boolean) =>
+    window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted }));
+
+  it("lädt die App neu, denn angemeldet kann inzwischen jemand anderes sein", async () => {
+    await load("/mail");
+    await screen.findByRole("button", { name: "Abmelden" });
+    comeBack(false);
+    expect(reload).not.toHaveBeenCalled();
+    comeBack(true);
+    // Nicht „once“: Im Test hören auch die Seiten von vorher noch zu, das Fenster ist dasselbe.
+    expect(reload).toHaveBeenCalled();
+    expect(rootElement().childElementCount).toBe(0);
+  });
+
+  it("lässt eine öffentliche Seite stehen", async () => {
+    await load("/login");
+    comeBack(true);
     expect(reload).not.toHaveBeenCalled();
   });
 });
