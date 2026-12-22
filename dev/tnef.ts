@@ -51,6 +51,9 @@ const stringProperty = (id: number, type: number, data: number[]) => [
 ];
 const longProperty = (id: number, value: number) => [...u16(0x0003), ...u16(id), ...u32(value)];
 
+/** IID_IMessage: steht vor dem Strom eines Outlook-Elements. */
+const IID_IMESSAGE = [7, 3, 2, 0, 0, 0, 0, 0, 0xc0, 0, 0, 0, 0, 0, 0, 0x46];
+
 const ATTACHMENT = 0x02;
 const MESSAGE = 0x01;
 
@@ -61,9 +64,7 @@ const fileAttributes = (file: TnefInput) => {
     longProperty(0x3705, file.embedded ? 5 : 1),
     ...(file.dataInProperties ? [stringProperty(0x3701, 0x0102, [...file.data])] : []),
     ...(file.texts ?? []).map(([id, value]) => stringProperty(id, 0x001e, ansi(value))),
-    ...(file.item
-      ? [stringProperty(0x3701, 0x000d, [...new Array(16).fill(0), ...file.item])]
-      : []),
+    ...(file.item ? [stringProperty(0x3701, 0x000d, [...IID_IMESSAGE, ...file.item])] : []),
   ];
   return [
     attribute(ATTACHMENT, 0x00069002, new Array(14).fill(0)),

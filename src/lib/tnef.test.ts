@@ -200,7 +200,8 @@ describe("tnefNames", () => {
 
   describe("mit Daten in den Eigenschaften", () => {
     const [BINARY, OBJECT, DISPLAY_NAME] = [0x0102, 0x000d, 0x3001];
-    const IID = Array.from({ length: 16 }, () => 0);
+    /** IID_IMessage, wie sie in IPM-DistList.tnef (tnefparse) vor dem Strom steht. */
+    const IID = [7, 3, 2, 0, 0, 0, 0, 0, 0xc0, 0, 0, 0, 0, 0, 0, 0x46];
     const dataProperty = (type: number, data: number[]) => [
       ...u16(type),
       ...u16(0x3701),
@@ -212,21 +213,62 @@ describe("tnefNames", () => {
     const subject = stringProperty(DISPLAY_NAME, "Betreff");
     const item = dataProperty(OBJECT, [...IID, ...stream(title(2, "innen.txt"))]);
     const file = dataProperty(OBJECT, [...IID, ...ascii("abc")]);
+    const TITLE = title(2, "Untitled Attachment\0");
 
     it("nennt den Betreff eines Outlook-Elements nicht", () => {
-      expect(tnefNames(stream(REND_DATA, properties(subject, item)))).toEqual(["innen.txt"]);
+      expect(tnefNames(stream(REND_DATA, TITLE, properties(subject, item)))).toEqual([
+        "Untitled Attachment",
+        "innen.txt",
+      ]);
+    });
+
+    it("nennt den Anzeigenamen, wenn vor dem Strom keine IID_IMessage steht", () => {
+      const other = dataProperty(OBJECT, [
+        ...ascii("MZ".padEnd(16, "\0")),
+        ...stream(title(2, "innen.txt")),
+      ]);
+      expect(tnefNames(stream(REND_DATA, TITLE, properties(subject, other)))).toEqual([
+        "Untitled Attachment",
+        "Betreff",
+        "innen.txt",
+      ]);
+    });
+
+    // tnefparse 1.4 speichert ein Element ohne Titel und ohne kurzen Namen unter dem Anzeigenamen.
+    it.each([
+      ["ohne Titel", stream(REND_DATA, properties(subject, item)), []],
+      [
+        "ohne Titel hinter einem mit Titel",
+        stream(REND_DATA, TITLE, REND_DATA, properties(subject, item)),
+        ["Untitled Attachment"],
+      ],
+      [
+        "mit einem Titel nur auf der Ebene der Nachricht",
+        stream(REND_DATA, title(1, "Untitled Attachment"), properties(subject, item)),
+        ["Untitled Attachment"],
+      ],
+      [
+        "mit leerem kurzem Namen",
+        stream(REND_DATA, TITLE, properties(stringProperty(0x3704, "\0"), subject, item)),
+        ["Untitled Attachment", ""],
+      ],
+    ])("nennt den Anzeigenamen eines Elements %s", (_, dat, others) => {
+      expect(tnefNames(dat)).toEqual([...others, "Betreff", "innen.txt"]);
     });
 
     it.each([
-      ["davor", stream(REND_DATA, properties(subject, file, item))],
-      ["dahinter", stream(REND_DATA, properties(subject, item, file))],
-      ["in attAttachData", stream(REND_DATA, attachData(2, "abc"), properties(subject, item))],
+      ["davor", stream(REND_DATA, TITLE, properties(subject, file, item))],
+      ["dahinter", stream(REND_DATA, TITLE, properties(subject, item, file))],
+      [
+        "in attAttachData",
+        stream(REND_DATA, TITLE, attachData(2, "abc"), properties(subject, item)),
+      ],
       [
         "in attAttachData danach",
-        stream(REND_DATA, properties(subject, item), attachData(2, "abc")),
+        stream(REND_DATA, TITLE, properties(subject, item), attachData(2, "abc")),
       ],
     ])("nennt den Anzeigenamen, wenn neben dem Element andere Daten stehen: %s", (_, dat) => {
-      expect(tnefNames(dat)).toEqual(["Betreff", "innen.txt"]);
+      expect(tnefNames(dat)).toEqual(["Untitled Attachment", "Betreff", "innen.txt"]);
     });
 
     it("liest einen Strom hinter einer IID auch als PT_BINARY", () => {

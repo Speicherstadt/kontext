@@ -382,6 +382,14 @@ describe("tnefRisk", () => {
     const longer = forwarded("setup.exe", winmailDat([]), `${german}\0MZ`);
     expect(tnefRisk(longer)).toBe("riskyInArchive");
     expect(tnefRisk(forwarded("Angebot", winmailWith("setup.exe")))).toBe("riskyInArchive");
+    // ytnef 2.1.5 liest 16 Elemente ineinander; das nächste speichert es unter dem Anzeigenamen.
+    const nested = (levels: number) =>
+      Array.from({ length: levels }).reduce<Uint8Array>(
+        (inner) => forwarded("Angebot", inner),
+        forwarded("setup.hta", winmailDat([])),
+      );
+    expect(tnefRisk(nested(15))).toBeNull();
+    expect(tnefRisk(nested(16))).toBe("riskyInArchive");
   });
 
   it("warnt bei einer winmail.dat, die sich nicht lesen lässt", () => {
