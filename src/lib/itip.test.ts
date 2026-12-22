@@ -233,21 +233,29 @@ describe("toICalendar", () => {
 });
 
 describe("toICalendar: PARTSTAT", () => {
-  it("schreibt als PARTSTAT immer ein Token (RFC 5545 §3.2.12), was der Status auch ist", () => {
-    for (const status of ["accepted", "delegated", "constructor", "toString", "__proto__"]) {
-      const event = {
-        ...meeting,
-        participants: {
-          ...meeting.participants,
-          k: { ...meeting.participants!.k!, participationStatus: status as "accepted" },
-        },
-      };
-      const attendees = linesOf(toICalendar(event, { method: "REQUEST", now: NOW })).filter(
-        (line) => line.startsWith("ATTENDEE"),
-      );
-      expect(attendees).toHaveLength(3);
-      for (const line of attendees) expect(line).toMatch(/;PARTSTAT=[A-Za-z0-9-]+[;:]/);
-    }
+  // RFC 5545 §3.2.12: Ein Wert, den ein Programm nicht kennt, gilt wie NEEDS-ACTION.
+  it.each([
+    ["accepted", "ACCEPTED"],
+    ["delegated", "DELEGATED"],
+    ["x-later", "NEEDS-ACTION"],
+    ["constructor", "NEEDS-ACTION"],
+    ["toString", "NEEDS-ACTION"],
+    ["__proto__", "NEEDS-ACTION"],
+  ])("schreibt den Status „%s“ als %s", (status, partstat) => {
+    const event = {
+      ...meeting,
+      participants: {
+        ...meeting.participants,
+        k: { ...meeting.participants!.k!, participationStatus: status as "accepted" },
+      },
+    };
+    const attendees = linesOf(toICalendar(event, { method: "REQUEST", now: NOW })).filter((line) =>
+      line.startsWith("ATTENDEE"),
+    );
+    expect(attendees).toHaveLength(3);
+    expect(attendees.find((line) => line.endsWith("mailto:markus@hoffmann.test"))).toContain(
+      `;PARTSTAT=${partstat};`,
+    );
   });
 });
 
