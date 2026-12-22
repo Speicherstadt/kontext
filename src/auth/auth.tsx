@@ -6,6 +6,7 @@ import { createContext, type ReactNode, useCallback, useContext, useMemo, useSta
 import { createJmapClient, type JmapClient } from "@/jmap/client";
 import { holdSignInSecret, prfExtension, prfInput, prfSecret } from "@/lib/prf";
 import { assertionJson, isCancelled, requestOptions, type SignInOptions } from "@/lib/webauthn";
+import { withinLimit } from "@/lib/within-limit";
 import { markSignedIn } from "./idle-store";
 import { signedOAuthQuery } from "./oauth-query";
 
@@ -96,8 +97,13 @@ export const signOut = async (): Promise<void> => {
     headers: { "content-type": "application/json" },
     credentials: "same-origin",
     body: "{}",
+    // Die Seite lädt danach neu, auch ohne Antwort: Die Anfrage kommt trotzdem an.
+    keepalive: true,
   }).catch(() => undefined);
 };
+
+/** So lange wartet das Abmelden auf jeden Schritt; dann geht es ohne ihn weiter. */
+const SIGN_OUT_STEP_MS = 5_000;
 
 /** Whether this browser has a session; asked once at start. */
 export const hasSession = async (): Promise<boolean> => {
@@ -160,8 +166,8 @@ export const AuthProvider = ({
   const loginWithPasskey = useCallback(async () => signedIn(await signInWithPasskey()), [signedIn]);
 
   const logout = useCallback(async () => {
-    await beforeSignOut?.();
-    await signOut();
+    if (beforeSignOut) await withinLimit(beforeSignOut, SIGN_OUT_STEP_MS);
+    await withinLimit(signOut, SIGN_OUT_STEP_MS);
     setClient(null);
     onChange(null);
   }, [onChange, beforeSignOut]);

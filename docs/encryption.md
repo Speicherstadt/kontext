@@ -387,10 +387,10 @@ What Kontext deliberately doesn't protect, or can't do (yet):
 - **Search:** Search finds encrypted mails only by sender and date, not by content
   or subject; rules see neither. Confidential chat messages aren't
   searchable at all. After all, the server can't read the text.
-- **Opened mails only until reload:** Kontext keeps the text and subject of an opened encrypted mail
+- **Opened mails only until reload or sign-out:** Kontext keeps the text and subject of an opened encrypted mail
   (for list, conversation, replies, forwarding) only in the tab's memory; after
   a reload it says “Encrypted” there again until you open it again. Likewise, the
-  S/MIME certificate stays unlocked only until reload, and so does the key unless “Keep unlocked”
+  S/MIME certificate stays unlocked only until then, and so does the key unless “Keep unlocked”
   says otherwise.
 - **Attachments of encrypted mails:** While “Send confidentially” is on, attachments and
   images in the text stay in the browser until they are encrypted with the mail; only the

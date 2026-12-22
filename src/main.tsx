@@ -5,6 +5,12 @@ import { createHashHistory, createRouter, RouterProvider } from "@tanstack/react
 import { StrictMode, useCallback } from "react";
 import { createRoot } from "react-dom/client";
 import { AuthProvider, createAppClient, hasSession } from "@/auth/auth";
+import {
+  markSignedOut,
+  onSignedOutElsewhere,
+  takeSignedOut,
+  tellTabsSignedOut,
+} from "@/auth/signed-out";
 import { ConfirmProvider } from "@/components/ui/confirm";
 import { ToastProvider } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -12,6 +18,7 @@ import { signOutFrame } from "@/features/documents/frame-store";
 import { forgetKept, lockKept } from "@/features/pgp/kept-unlocked";
 import type { JmapClient } from "@/jmap/client";
 import { parseSearch, stringifySearch } from "@/lib/search-params";
+import { withinLimit } from "@/lib/within-limit";
 import { getLocale } from "@/paraglide/runtime";
 import { opensApp, StartScreen } from "@/shell/start-screen";
 import { routeTree } from "./routeTree.gen";
@@ -38,22 +45,41 @@ const queryClient = new QueryClient({
 });
 
 /**
+ * Ende der Anmeldung: Die Seite lädt neu, damit nichts vom Konto im Arbeitsspeicher bleibt, auch
+ * nicht, was erst jetzt fertig wird. Vorher weg mit dem Inhalt: Ein Dokument im Rahmen könnte sonst
+ * nachfragen und das Neuladen aufhalten. Ohne Sitzung führt der Router zur Anmeldung.
+ */
+const leaveApp = () => {
+  root.unmount();
+  window.location.reload();
+};
+
+const leaveSignedOut = () => {
+  markSignedOut();
+  leaveApp();
+};
+
+/** So lange darf der Speicher des Browsers das Ende der Sitzung aufhalten. */
+const FORGET_LIMIT_MS = 5_000;
+
+/**
  * Die Sitzung endete auf dem Server (anderswo abgemeldet, abgelaufen): zurück zur Anmeldung. Ein
  * „bis zur Abmeldung“ entsperrt gelassener Schlüssel geht mit (kept-unlocked.ts).
  */
 const onUnauthorized = () => {
-  if (window.location.pathname.startsWith("/login")) return;
-  void forgetKept().finally(() => window.location.assign("/login"));
+  if (routePath().startsWith("/login")) return;
+  void withinLimit(forgetKept, FORGET_LIMIT_MS).then(leaveApp);
 };
 
 /** Erst Schreibzeug in seinem Frame, solange es noch da ist; dann der behaltene Schlüssel. */
 const beforeSignOut = async () => {
-  await signOutFrame();
+  await signOutFrame().catch(() => undefined);
   await lockKept();
 };
 const makeClient = () => createAppClient(onUnauthorized);
 
-const signedIn = await hasSession();
+// Nach dem Abmelden gilt die Anmeldung als beendet, auch wenn der Server nicht zu erreichen war.
+const signedIn = !takeSignedOut() && (await hasSession());
 // Die Sitzung war schon beim Start weg (abgelaufen, anderswo abgemeldet, Cookies gelöscht): Auch
 // dann endet „bis zur Abmeldung“, sonst öffnete die nächste Anmeldung den Schlüssel ohne Passphrase.
 if (!signedIn) void forgetKept();
@@ -62,6 +88,11 @@ const routerContext: { client: JmapClient | null; queryClient: QueryClient } = {
   client: signedIn ? makeClient() : null,
   queryClient,
 };
+
+// Alle Tabs teilen die Sitzung: Meldet einer ab, enden die anderen mit. Öffentliche Seiten bleiben.
+onSignedOutElsewhere(() => {
+  if (routerContext.client && opensApp(routePath())) leaveSignedOut();
+});
 
 const router = createRouter({
   routeTree,
@@ -82,6 +113,12 @@ declare module "@tanstack/react-router" {
 
 const App = () => {
   const onAuthChange = useCallback((client: JmapClient | null) => {
+    // In der Demo leben die Daten in der Seite: Wer die Person wechselt, soll sie wiederfinden.
+    if (!client && import.meta.env.MODE !== "demo") {
+      tellTabsSignedOut();
+      leaveSignedOut();
+      return;
+    }
     routerContext.client = client;
     queryClient.clear();
     void router.invalidate();

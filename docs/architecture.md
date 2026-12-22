@@ -2793,6 +2793,14 @@ Stalwart tokens are stored encrypted (AES-GCM) in SQLite, per session. The acces
 with the refresh token when needed; Stalwart extends the latter as long as it is used. This way
 the app stays signed in on the phone until you sign out (session 90 days, renewed on use).
 
+**The end of a sign-in loads the page again** (`leaveApp` in `src/main.tsx`), so that the next one
+starts with nothing of the account in memory; this holds for every store, also new ones. It applies
+to “Sign out” in the menu, signing out after inactivity, a session that ended elsewhere, and
+Kontext's other open tabs (`BroadcastChannel`, `src/auth/signed-out.ts`; public pages stay). Signing
+out waits at most five seconds for each step (Documents and the kept key, then the server), and the
+new page starts at the sign-in even when the server did not answer. The demo keeps its page: its
+data lives there, and whoever switches the person should find it again.
+
 If Stalwart rejects an access token that has not yet expired (401), it no longer knows the grant
 – for example after the migration to a new Stalwart (0.16 to 1.0) or a
 restore. Kontext then forgets the grant (`Grants.forget`) and ends the session:
