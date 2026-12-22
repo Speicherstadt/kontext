@@ -31,12 +31,14 @@ const PR_ATTACH_METHOD = 0x3705;
 const PR_ATTACH_DATA_BIN = 0x3701;
 /** PidTagDisplayName: bei einem Outlook-Element sein Betreff. */
 const PR_DISPLAY_NAME = 0x3001;
+/** PidTagAttachFilename: der kurze Name, wie in attAttachTitle. */
+const PR_ATTACH_FILENAME = 0x3704;
 /**
  * Die übrigen Eigenschaften mit einem Namen der Datei: PidTagAttachFilename,
  * PidTagAttachLongFilename und PidTagAttachTransportName. Entpacker nutzen auch die anderen als den
  * langen, ytnef 2.1.2 etwa den Anzeigenamen vor attAttachTitle.
  */
-const NAME_IDS = new Set([0x3704, PR_ATTACH_LONG_FILENAME, 0x370c]);
+const NAME_IDS = new Set([PR_ATTACH_FILENAME, PR_ATTACH_LONG_FILENAME, 0x370c]);
 const PT_BINARY = 0x0102;
 const PT_OBJECT = 0x000d;
 const ATTACH_EMBEDDED_MSG = 5;
@@ -280,8 +282,15 @@ const openStream = (bytes: Uint8Array): Source => {
   return source;
 };
 
-/** Vor dem Strom eines Outlook-Elements steht seine IID ([MS-OXTNEF] 2.1.3.4). */
-const IID_LENGTH = 16;
+/** IID_IMessage: Sie steht vor dem Strom eines Outlook-Elements ([MS-OXTNEF] 2.1.3.4). */
+const IID_IMESSAGE = [7, 3, 2, 0, 0, 0, 0, 0, 0xc0, 0, 0, 0, 0, 0, 0, 0x46];
+const IID_LENGTH = IID_IMESSAGE.length;
+
+/**
+ * So tief ineinander liest ytnef 2.1.5 Outlook-Elemente (MAX_EMBED_DEPTH); ein tieferes speichert es
+ * als Datei unter dem Anzeigenamen.
+ */
+const MAX_ITEM_DEPTH = 16;
 
 /** Die Daten eines Anhangs: aus attAttachData (ohne Typ) oder aus einer Eigenschaft 0x3701. */
 type AttachedData = { data: Uint8Array; type?: number };
@@ -301,7 +310,9 @@ const streamIn = ({ data, type }: AttachedData): Uint8Array | undefined => {
 };
 
 const isItem = ({ data, type }: AttachedData) =>
-  type === PT_OBJECT && isStream(data.subarray(IID_LENGTH));
+  type === PT_OBJECT &&
+  IID_IMESSAGE.every((byte, at) => data[at] === byte) &&
+  isStream(data.subarray(IID_LENGTH));
 
 /**
  * Was Outlook neben einem Element in attAttachData schreibt, je nach Sprache, für Programme, die es
@@ -328,31 +339,40 @@ const isItemNotice = ({ data, type }: AttachedData) =>
 const onlyItems = (attached: AttachedData[]) =>
   attached.some(isItem) && attached.every((one) => isItem(one) || isItemNotice(one));
 
-/** Legt die Namen eines Stroms zu `names` und die Ströme darin zu `streams`. */
-const collectNames = (bytes: Uint8Array, names: string[], streams: Uint8Array[]) => {
+/**
+ * Legt die Namen eines Stroms zu `names` und gibt die Ströme darin zurück. Mit `subjects` zählt der
+ * Anzeigename eines Outlook-Elements nicht, wenn davor ein Titel oder kurzer Name steht: Ohne einen
+ * speichert tnefparse 1.4 das Element unter dem Anzeigenamen.
+ */
+const collectNames = (bytes: Uint8Array, names: string[], subjects: boolean): Uint8Array[] => {
   const source = openStream(bytes);
   const displayNames: string[] = [];
   const attached: AttachedData[] = [];
   // let: Stand des Durchlaufs; wo das nächste Attribut beginnt, sagt erst die Länge des vorigen.
   let scan = { at: HEADER, ansi: decoderFor(WINDOWS_1252) };
+  // let: der letzte Titel oder kurze Name des Anhangs, zu dem die folgenden Attribute gehören.
+  let shortName = "";
   while (scan.at < bytes.length) {
-    const { attribute, data, next } = attributeAt(source, scan.at);
+    const { level, attribute, data, next } = attributeAt(source, scan.at);
     const ansi = ansiAfter(attribute, data, scan.ansi);
-    if (attribute === ATT_ATTACH_TITLE) names.push(text(data, PT_STRING8, ansi));
+    if (attribute === ATT_ATTACH_REND_DATA) shortName = "";
+    if (attribute === ATT_ATTACH_TITLE) {
+      const title = text(data, PT_STRING8, ansi);
+      names.push(title);
+      if (level === LEVEL_ATTACHMENT) shortName = title;
+    }
     if (attribute === ATT_ATTACH_DATA) attached.push({ data });
     for (const { id, type, value } of attribute === ATT_ATTACHMENT ? propertiesOf(data) : []) {
       if (!(value instanceof Uint8Array)) continue;
+      if (id === PR_ATTACH_FILENAME) shortName = text(value, type, ansi);
       if (NAME_IDS.has(id)) names.push(text(value, type, ansi));
-      if (id === PR_DISPLAY_NAME) displayNames.push(text(value, type, ansi));
+      if (id === PR_DISPLAY_NAME) (shortName ? displayNames : names).push(text(value, type, ansi));
       if (id === PR_ATTACH_DATA_BIN) attached.push({ data: value, type });
     }
     scan = { at: next, ansi };
   }
-  if (!onlyItems(attached)) for (const name of displayNames) names.push(name);
-  for (const one of attached) {
-    const stream = streamIn(one);
-    if (stream) streams.push(stream);
-  }
+  if (!subjects || !onlyItems(attached)) for (const name of displayNames) names.push(name);
+  return attached.flatMap((one) => streamIn(one) ?? []);
 };
 
 /**
@@ -365,8 +385,12 @@ export const tnefNames = (bytes: Uint8Array): string[] | null => {
     const names: string[] = [];
     // Die Schleife läuft auch über die Ströme, die sie selbst anhängt: keine Rekursion, deren
     // Tiefe die Datei bestimmt.
-    const streams = [bytes];
-    for (const stream of streams) collectNames(stream, names, streams);
+    const streams = [{ bytes, depth: 0 }];
+    for (const { bytes, depth } of streams) {
+      for (const inner of collectNames(bytes, names, depth < MAX_ITEM_DEPTH)) {
+        streams.push({ bytes: inner, depth: depth + 1 });
+      }
+    }
     return names;
   } catch {
     return null;
