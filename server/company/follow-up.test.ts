@@ -1,7 +1,10 @@
 // @vitest-environment node
-/** Dokumente folgt jeder Änderung daran, wer in einem gemeinsamen Postfach arbeitet. */
+/**
+ * Was auf jede Änderung in der Firmenverwaltung folgt: Dokumente richtet sich danach, wer in einem
+ * gemeinsamen Postfach arbeitet, und die Sitzungen einer Person enden.
+ */
 import { Hono } from "hono";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createCompanyMailboxes } from "../documents/company-mailboxes";
 import { createMailboxFolders } from "../documents/mailboxes";
 import type { DocumentShare, Schreibzeug } from "../documents/schreibzeug";
@@ -9,6 +12,7 @@ import { type Roles, type StalwartAccount, toCompany } from "./accounts";
 import type { CompanyDeps, Env, Loaded } from "./context";
 import { type DeletedAccounts, deletedAccountRoutes } from "./deleted-accounts";
 import { employeeRoutes } from "./employees";
+import { ANSWER_MS } from "./ending-sessions";
 import { mailboxRoutes } from "./mailboxes";
 import type { Mailstore } from "./mailstore";
 import type { Management } from "./management";
@@ -18,7 +22,15 @@ const roles: Roles = { userRoleIds: ["b"], companyRoleId: "f" };
 const domains = [{ id: "d", name: "firma.de" }];
 const accounts: StalwartAccount[] = [
   { id: "1", "@type": "User", name: "chef", domainId: "d" },
-  { id: "2", "@type": "User", name: "anna", domainId: "d", memberGroupIds: { g: true } },
+  {
+    id: "2",
+    "@type": "User",
+    name: "anna",
+    emailAddress: "anna@firma.de",
+    domainId: "d",
+    memberGroupIds: { g: true },
+    credentials: { "0": { "@type": "Password" } },
+  },
   { id: "3", "@type": "User", name: "bert", domainId: "d", memberGroupIds: { g: true } },
   { id: "g", "@type": "Group", name: "info", domainId: "d" },
 ];
@@ -44,11 +56,13 @@ type Fakes = {
   settings?: Partial<CompanyDeps["settings"]>;
   deleted?: Partial<DeletedAccounts>;
   mailboxChanged?: (id: string) => void;
+  endSessions?: CompanyDeps["endSessions"];
 };
 
 /** Die Routen über einem Stalwart, das überall zustimmt, wo `fakes` nichts anderes sagt. */
 const setup = (fakes: Fakes) => {
   const changed: string[] = [];
+  const ended: string[] = [];
   const mailboxChanged = fakes.mailboxChanged ?? ((id: string) => void changed.push(id));
   const management = {
     createAccount: async () => ({ ok: true, value: "n" }),
@@ -61,7 +75,10 @@ const setup = (fakes: Fakes) => {
     mailstore: { listFolders: async () => ({}), updateFolders: accept, ...fakes.mailstore },
     calendars: { welcome: accept },
     settings: { signature: async () => null, ...fakes.settings },
-    endSessions: async () => {},
+    endSessions: async (email: string) => {
+      ended.push(email);
+      await fakes.endSessions?.(email);
+    },
     edition: async () => "enterprise",
     mailboxChanged,
   } as unknown as CompanyDeps;
@@ -115,7 +132,7 @@ const setup = (fakes: Fakes) => {
     });
     return { status: response.status, body: await response.json() };
   };
-  return { send, changed };
+  return { send, changed, ended };
 };
 
 const NEW_MAILBOX = { email: "rechnung@firma.de", memberIds: ["2"], readerIds: ["1"] };
@@ -230,5 +247,86 @@ describe("Dokumente nach einer Änderung an einem gemeinsamen Postfach", () => {
     expect((await send("PATCH", "/mailboxes/g", { memberIds: [] })).status).toBe(400);
     await Promise.all(running);
     expect([...shares.keys()]).toEqual(["bert@firma.de"]);
+  });
+});
+
+/** Jede Änderung, nach der sich eine Person neu anmelden muss. */
+const ENDING: [string, "members" | "destroyed", string, string, unknown][] = [
+  ["sperren", "members", "PATCH", "/employees/2", { active: false }],
+  ["Austritt", "members", "POST", "/employees/2/offboarding", LEAVING],
+  ["neues Passwort", "members", "POST", "/employees/2/password", {}],
+  ["löschen", "destroyed", "DELETE", "/employees/2", {}],
+];
+
+describe("Sitzungen nach einer Änderung an einer Person", () => {
+  const ANNA = "anna@firma.de";
+  const failEnding = async () => {
+    throw new Error("Datenbank voll");
+  };
+
+  it.each(ENDING)("%s: enden einmal, wenn Stalwart zustimmt", async (_, _step, ...request) => {
+    const { send, ended } = setup({});
+    expect((await send(...request)).status).toBe(200);
+    expect(ended).toEqual([ANNA]);
+  });
+
+  it.each(ENDING)("%s: enden, wenn Stalwart ablehnt", async (_, step, ...request) => {
+    const { send, ended } = setup(failing(refuse)[step]);
+    expect(await send(...request)).toEqual({ status: 400, body: { error: REFUSED.error } });
+    expect(ended).toEqual([ANNA]);
+  });
+
+  it.each(ENDING)("%s: enden ohne Antwort von Stalwart", async (_, step, ...request) => {
+    const { send, ended } = setup(failing(lost)[step]);
+    expect(await send(...request)).toEqual({ status: 500, body: { error: "Verbindung weg" } });
+    expect(ended).toEqual([ANNA]);
+  });
+
+  it.each(ENDING)("%s: enden schon, solange die Antwort aussteht", async (_, step, ...request) => {
+    vi.useFakeTimers();
+    try {
+      const answer = Promise.withResolvers<{ ok: true; value: null }>();
+      const { send, ended } = setup(failing((() => answer.promise) as never)[step]);
+      const sent = send(...request);
+      await vi.advanceTimersByTimeAsync(ANSWER_MS);
+      expect(ended).toEqual([ANNA]);
+      // Bis zur Antwort galt noch der alte Stand; wer sich damit angemeldet hat, muss es neu tun.
+      answer.resolve({ ok: true, value: null });
+      expect((await sent).status).toBe(200);
+      expect(ended).toEqual([ANNA, ANNA]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it.each([
+    ["eine Ablehnung", refuse, 400, REFUSED.error],
+    ["eine Ausnahme", lost, 500, "Verbindung weg"],
+  ])("meldet %s aus Stalwart, auch wenn das Beenden scheitert", async (_, work, status, error) => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const { send } = setup({ ...failing(work).destroyed, endSessions: failEnding });
+      expect(await send("DELETE", "/employees/2")).toEqual({ status, body: { error } });
+      expect(warn).toHaveBeenCalledWith(`Sitzungen von ${ANNA}: Datenbank voll`);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("meldet, wenn nur das Beenden scheitert", async () => {
+    const { send } = setup({ endSessions: failEnding });
+    expect(await send("DELETE", "/employees/2")).toEqual({
+      status: 500,
+      body: { error: "Datenbank voll" },
+    });
+  });
+
+  it.each([
+    ["entsperren", { active: true }],
+    ["umbenennen", { fullName: "Anna W." }],
+  ])("%s: bleiben", async (_, change) => {
+    const { send, ended } = setup({ mailstore: { endOffboarding: accept } });
+    expect((await send("PATCH", "/employees/2", change)).status).toBe(200);
+    expect(ended).toEqual([]);
   });
 });
