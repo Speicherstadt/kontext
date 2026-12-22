@@ -68,6 +68,21 @@ describe("Sitzungen beenden", () => {
     warn.mockRestore();
   });
 
+  it("wartet auf alle Token zusammen nur einmal das Zeitlimit ab", async () => {
+    vi.useFakeTimers();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const { db, grants, documents, done } = setup(() => new Promise(() => {}));
+      const ending = endSessionsOf(db, grants, documents, LIMIT_MS)(anna.email);
+      await vi.advanceTimersByTimeAsync(LIMIT_MS);
+      expect(done).toEqual(ALL);
+      await ending;
+    } finally {
+      warn.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
   it("gelingt auch, wenn Dokumente nicht zu erreichen ist", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const { db, grants, documents, done } = setup(async () => {}, true);

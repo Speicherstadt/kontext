@@ -311,6 +311,19 @@ describe("Sitzungen nach einer Änderung an einer Person", () => {
     }
   });
 
+  it.each(ENDING)("%s: enden nach der Antwort nicht noch einmal", async (_, _step, ...request) => {
+    vi.useFakeTimers();
+    try {
+      const { send, ended } = setup({});
+      expect((await send(...request)).status).toBe(200);
+      // Wer sich inzwischen neu angemeldet hat, bleibt es.
+      await vi.advanceTimersByTimeAsync(2 * ANSWER_MS);
+      expect(ended).toEqual([ANNA]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it.each([
     ["eine Ablehnung", refuse, 400, REFUSED.error],
     ["eine Ausnahme", lost, 500, "Verbindung weg"],
