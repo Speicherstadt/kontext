@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { winmailDat, winmailWithZipEnd } from "../../dev/tnef";
 import { cpuTime } from "./cpu-time";
 import {
   fileRisk,
@@ -8,6 +9,7 @@ import {
   needsHead,
   needsZipCheck,
   shownName,
+  tnefRisk,
   ZIP_CHECK_LIMIT,
   zipRisk,
 } from "./risky-attachment";
@@ -25,6 +27,14 @@ const fixture = (name: string) =>
 
 const zipOf = (...names: string[]) =>
   zipStored(names.map((name) => ({ name, data: new Uint8Array([1]) })));
+
+const winmailOf = (count: number) =>
+  winmailDat(
+    Array.from({ length: count }, (_, n) => ({
+      shortName: `datei-${n + 1}.bin`,
+      data: new Uint8Array([n]),
+    })),
+  ).slice();
 
 const OCTETS = "application/octet-stream";
 const DOWNLOAD = "application/x-download";
@@ -280,6 +290,13 @@ describe("zipRisk", () => {
   });
 });
 
+describe("tnefRisk", () => {
+  it("warnt bei einer winmail.dat ab 201 Dateien, bis 200 nicht", () => {
+    expect(tnefRisk(winmailOf(200))).toBeNull();
+    expect(tnefRisk(winmailOf(201))).toBe("unreadableArchive");
+  });
+});
+
 describe("loadedFileRisk", () => {
   const file = (name: string, type: string, bytes = new Uint8Array([1])) => ({ name, type, bytes });
 
@@ -306,6 +323,24 @@ describe("loadedFileRisk", () => {
     );
     expect(loadedFileRisk(file("Belege.zip", OCTETS, big))).toBe("riskyInArchive");
     expect(loadedFileRisk(file("Belege.zip", OCTETS, zipOf("Bad.jpg")))).toBeNull();
+  });
+
+  it("warnt bei einer winmail.dat ab 201 Dateien wie auf den Karten, nach Typ oder Name", () => {
+    const tnef = "application/ms-tnef";
+    expect(loadedFileRisk(file("winmail.dat", tnef, winmailOf(200)))).toBeNull();
+    expect(loadedFileRisk(file("winmail.dat", OCTETS, winmailOf(201)))).toBe("unreadableArchive");
+    expect(loadedFileRisk(file("Anlagen", tnef, winmailOf(201)))).toBe("unreadableArchive");
+  });
+
+  it("zählt die Dateien einer winmail.dat auch, wenn Typ oder Name ein ZIP nennen", () => {
+    const winmail = winmailWithZipEnd(winmailOf(201));
+    expect(zipRisk(winmail)).toBeNull();
+    expect(loadedFileRisk(file("winmail.dat", "application/zip", winmail))).toBe(
+      "unreadableArchive",
+    );
+    expect(loadedFileRisk(file("Anlagen.zip", "application/ms-tnef", winmail))).toBe(
+      "unreadableArchive",
+    );
   });
 
   it("does not open other files", () => {

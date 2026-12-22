@@ -328,6 +328,38 @@ test.describe("Linkziel und täuschende Links", () => {
     }
   });
 
+  test("fragt vor einem Link, dessen Label länger ist, als ein Label sein darf", async ({
+    page,
+    context,
+  }) => {
+    const subject = unique("Ihr Konto");
+    const opened = await answerLinks(context);
+    // RFC 1035, 2.3.4: ein Label hat höchstens 63 Zeichen; dieses hat samt „xn--“ eins mehr.
+    const host = `xn--${"a".repeat(56)}-70f.de`;
+    try {
+      const frame = await openMail(
+        page,
+        subject,
+        `<p><a href="https://${host}/">Jetzt bestätigen</a></p>${MAIL}`,
+      );
+      const link = frame.getByRole("link", { name: "Jetzt bestätigen" });
+      await expect(link).toHaveCSS("text-decoration-style", "dashed");
+      // Die Links dahinter sind geprüft wie sonst.
+      await expect(frame.getByRole("link", { name: "https://a.example" })).toHaveCSS(
+        "text-decoration-style",
+        "dashed",
+      );
+
+      await link.click();
+      await expect(dialog(page)).toContainText("wie andere aussehen");
+      await expect(dialog(page).getByText(host, { exact: true })).toBeVisible();
+      await dialog(page).getByRole("button", { name: "Abbrechen" }).click();
+      expect(opened).toEqual([]);
+    } finally {
+      await removeMails("jonas", "jonas", [subject]);
+    }
+  });
+
   test("markiert auch einen Link, der beim Laden zugeklappt ist", async ({ page }) => {
     const subject = unique("Ihr Konto");
     try {

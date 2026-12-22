@@ -117,12 +117,14 @@ const useAttachment = (accountId: string, part: BodyPart, kind: AttachmentKind) 
 type CardProps = {
   accountId: string;
   part: BodyPart;
+  /** Die Anhänge der Mail, wie sie kam: auch eine winmail.dat, die als ihre Dateien dasteht. */
+  mailParts: BodyPart[];
   fromOutside: boolean;
   /** Resolves false when the person decided against downloading a risky file. */
   allow: (parts: BodyPart[]) => Promise<boolean>;
 };
 
-const AttachmentCard = ({ accountId, part, fromOutside, allow }: CardProps) => {
+const AttachmentCard = ({ accountId, part, mailParts, fromOutside, allow }: CardProps) => {
   const toast = useToast();
   const kind = attachmentKind(part.type, part.name);
   const { icon: Icon, tone } = LOOK[kind];
@@ -130,7 +132,7 @@ const AttachmentCard = ({ accountId, part, fromOutside, allow }: CardProps) => {
   const name = shownName(part.name ?? part.type);
   const extension = extensionOf(part.name) || part.type.split("/").pop() || "";
   const { thumbnailUrl, loading, cached, fetchFile } = useAttachment(accountId, part, kind);
-  const risk = useAttachmentRisk(accountId, part, fromOutside);
+  const risk = useAttachmentRisk(accountId, part, fromOutside, mailParts);
   const hintId = useId();
   const describedBy = risk ? hintId : undefined;
 
@@ -288,7 +290,7 @@ export const Attachments = ({
   fromOutside: boolean;
 }) => {
   const shown = useUnpackedAttachments(accountId, parts);
-  const { allow, dialog } = useRiskyDownloads(accountId, fromOutside);
+  const { allow, dialog } = useRiskyDownloads(accountId, fromOutside, parts);
   if (shown.length === 0) return null;
   const downloadable = shown.filter((part) => part.blobId);
   return (
@@ -302,6 +304,7 @@ export const Attachments = ({
             key={part.blobId ?? part.partId}
             accountId={accountId}
             part={part}
+            mailParts={parts}
             fromOutside={fromOutside}
             allow={allow}
           />

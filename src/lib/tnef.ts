@@ -8,6 +8,12 @@
 
 export type TnefFile = { name: string; type: string; data: Uint8Array };
 
+/**
+ * So viele Dateien zeigt die Leseansicht aus einer winmail.dat; mit mehr bleibt sie selbst als
+ * Anhang stehen (eigene Grenze, [MS-OXTNEF] nennt keine).
+ */
+export const MAX_TNEF_FILES = 200;
+
 const SIGNATURE = 0x223e9f78;
 const LEVEL_ATTACHMENT = 0x02;
 const ATT_ATTACH_REND_DATA = 0x00069002;
@@ -239,6 +245,7 @@ const scanned = (source: Source, scan: Scan): Scan => {
   };
 };
 
+/** Die Dateien; gelesen wird höchstens bis zur ersten über MAX_TNEF_FILES. */
 export const tnefFiles = (bytes: Uint8Array): TnefFile[] | null => {
   try {
     const source = sourceOf(bytes);
@@ -251,7 +258,9 @@ export const tnefFiles = (bytes: Uint8Array): TnefFile[] | null => {
       finished: [],
       current: undefined,
     };
-    while (scan.at < bytes.length) scan = scanned(source, scan);
+    while (scan.at < bytes.length && scan.finished.length <= MAX_TNEF_FILES) {
+      scan = scanned(source, scan);
+    }
     const { finished, current } = scan;
     return finished.concat((current && fileOf(current)) ?? []);
   } catch {

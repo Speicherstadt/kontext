@@ -12,7 +12,13 @@ import { Button } from "@/components/ui/button";
 import { isFingerPress, isMenuRequest, menuPlace } from "@/components/ui/context-menu";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { linkWarningStyle } from "@/lib/html";
-import { inspectLink, LINK_WARNING, type LinkTarget, type LinkWarning } from "@/lib/link-check";
+import {
+  inspectLink,
+  LINK_WARNING,
+  type LinkTarget,
+  type LinkWarning,
+  uncheckedLink,
+} from "@/lib/link-check";
 import { m } from "@/paraglide/messages";
 import type { LinkMenuState } from "./link-menu";
 import type { Hovered } from "./link-status";
@@ -64,7 +70,18 @@ const textOf = (link: Element): string => {
   return read(link);
 };
 
-const targetOf = (link: Element) => inspectLink(hrefOf(link), textOf(link));
+/**
+ * Wohin der Link führt und was an ihm auffällt. Lässt er sich nicht einschätzen, gilt er als
+ * auffällig: Er wird markiert und fragt, bevor er öffnet.
+ */
+const targetOf = (link: Element): LinkTarget | null => {
+  const href = hrefOf(link);
+  try {
+    return inspectLink(href, textOf(link));
+  } catch {
+    return uncheckedLink(href);
+  }
+};
 
 type Style = ReturnType<typeof linkWarningStyle>;
 
@@ -138,21 +155,31 @@ export const watchMenu = (
   });
 };
 
-/** Watches the links of the frame's document: what to show in the status line, what to ask. */
-const watchLinks = (
-  document: Document,
-  show: (link: Element | null, target: LinkTarget | null) => void,
-  ask: (pending: Pending) => void,
-  style: Style,
-) => {
+/** Markiert den Link, wenn er auffällig ist; ob das gelang, bleibt bei diesem einen Link. */
+const markIfSuspicious = (link: Element, style: Style) => {
+  try {
+    const target = targetOf(link);
+    if (target?.warning) markLink(link, target, style);
+  } catch {
+    // Jeder Link für sich: Die übrigen werden geprüft, und der Klick auf diesen fragt weiter nach.
+  }
+};
+
+/** Marks the suspicious links of the frame's document, once it has read them all. */
+export const markLinks = (document: Document, style: Style) => {
   const mark = () => {
-    for (const link of document.querySelectorAll(LINKS)) {
-      const target = targetOf(link);
-      if (target?.warning) markLink(link, target, style);
-    }
+    for (const link of document.querySelectorAll(LINKS)) markIfSuspicious(link, style);
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mark);
   else mark();
+};
+
+/** Watches the links of the frame's document: what to show in the status line, what to ask. */
+export const watchLinks = (
+  document: Document,
+  show: (link: Element | null, target: LinkTarget | null) => void,
+  ask: (pending: Pending) => void,
+) => {
   // Leaving a link under the pointer brings back the one with the keyboard's focus: scrolling
   // moves the page under a resting pointer, which then passes over the mail's text.
   const focused = () => {
@@ -229,12 +256,15 @@ export const useLinkGuard = (
     const watch = () => {
       const document = element.contentDocument;
       if (document?.URL !== "about:srcdoc" || watched.has(document)) return;
-      watched.add(document);
       shown = null;
       setHovered(null);
       setMenu(null);
-      watchLinks(document, show, setPending, linkWarningStyle(dark));
+      // Erst die Listener, dann gilt das Dokument als beobachtet, zuletzt die Markierung: Ein
+      // Link fragt schon nach, bevor er markiert ist.
+      watchLinks(document, show, setPending);
       watchMenu(document, element, setMenu);
+      watched.add(document);
+      markLinks(document, linkWarningStyle(dark));
     };
     // Not on the frame's `load`: it waits for every image, and one that never arrives would
     // leave the links unguarded. The new document is looked for in each frame until it is
@@ -279,6 +309,8 @@ const reason = (warning: LinkWarning): string => {
       return m.mail_link_ip();
     case "script":
       return m.mail_link_script();
+    case "unchecked":
+      return m.mail_link_unchecked();
   }
 };
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { lookalikeOf, skeleton, unicodeDomain } from "./lookalike";
+import { cpuTime } from "./cpu-time";
+import { lookalikeOf, registered, skeleton, unicodeDomain } from "./lookalike";
 
 const OWN = "weber-haustechnik.test";
 const PARTNER = "keller-elektro.de";
@@ -73,6 +74,46 @@ describe("unicodeDomain", () => {
     const domain = `xn--${"9".repeat(400)}a.de`;
     expect(unicodeDomain(domain)).toBe(domain);
   });
+
+  it("leaves a label longer than a label may be as it is (RFC 1035, section 2.3.4)", () => {
+    // Mit Node gerechnet (`punycode.encode`): „ü“ und 55 „a“ füllen mit „xn--“ die 63 Zeichen.
+    expect(unicodeDomain(`xn--${"a".repeat(55)}-oxf.de`)).toBe(`ü${"a".repeat(55)}.de`);
+    // Ein „a“ mehr: gültiges Punycode für „ü“ und 56 „a“, aber kein Label mehr.
+    const tooLong = `mail.xn--${"a".repeat(56)}-70f.de`;
+    expect(unicodeDomain(tooLong)).toBe(tooLong);
+  });
+});
+
+describe("registered", () => {
+  it("finds the registered name under the longest rule of the Public Suffix List", () => {
+    // „example“ steht nicht in der Liste (Regel „*“), „co.uk“ schon, „*.sch.uk“ als Wildcard.
+    expect(registered("mail.firma.example")).toEqual({ name: "firma", domain: "firma.example" });
+    expect(registered("www.firma.co.uk")).toEqual({ name: "firma", domain: "firma.co.uk" });
+    expect(registered("www.schule.kent.sch.uk")).toEqual({
+      name: "schule",
+      domain: "schule.kent.sch.uk",
+    });
+    expect(registered("co.uk")).toBeUndefined();
+  });
+
+  it("reads the deepest rules of the list to their end", () => {
+    // Regeln mit sechs Labels und mit einer Wildcard vor sechs (public_suffix_list.dat):
+    // „s3.dualstack.cn-north-1.amazonaws.com.cn“, „*.airflow.cn-north-1.on.amazonwebservices.com.cn“.
+    const bucket = "firma.s3.dualstack.cn-north-1.amazonaws.com.cn";
+    expect(registered(`www.${bucket}`)).toEqual({ name: "firma", domain: bucket });
+    const airflow = "firma.c1.airflow.cn-north-1.on.amazonwebservices.com.cn";
+    expect(registered(`www.${airflow}`)).toEqual({ name: "firma", domain: airflow });
+  });
+
+  it("takes time in proportion to the number of labels", () => {
+    const host = (labels: number) => `${"a.".repeat(labels)}firma.example`;
+    const [small, large] = [host(1_000), host(8_000)];
+    expect(registered(large)).toEqual({ name: "firma", domain: "firma.example" });
+    // Geprüft wird das Wachstum, nicht die Dauer: Achtmal so viele Labels kosten im Verhältnis
+    // das Achtfache; die Grenze lässt Raum für Streuung.
+    const growth = cpuTime(() => registered(large)) / cpuTime(() => registered(small));
+    expect(growth).toBeLessThan(40);
+  }, 30_000);
 });
 
 describe("lookalikeOf", () => {

@@ -76,3 +76,13 @@ export const winmailDat = (files: TnefInput[], options: TnefOptions = {}): Uint8
       : []),
     ...files.flatMap(fileAttributes),
   ]);
+
+/**
+ * Die winmail.dat mit einem weiteren Attribut der Nachricht, das den Schluss eines leeren ZIP hält
+ * (APPNOTE.TXT 4.3.16, die Prüfsumme als Kommentar): Sie lässt sich als beides lesen.
+ */
+export const winmailWithZipEnd = (winmail: Uint8Array) => {
+  const start = winmail.length + 9; // hinter Ebene, Id und Länge des Attributs
+  const zipEnd = [...u32(0x06054b50), ...new Array(12).fill(0), ...u32(start), ...u16(2)];
+  return new Uint8Array([...winmail, ...attribute(MESSAGE, 0x00089006, zipEnd)]);
+};

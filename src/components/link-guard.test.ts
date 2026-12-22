@@ -1,8 +1,22 @@
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, render, renderHook } from "@testing-library/react";
 import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { watchMenu } from "./link-guard";
+import { linkWarningStyle } from "@/lib/html";
+import { LINK_WARNING } from "@/lib/link-check";
+import { markLinks, useLinkGuard, watchLinks, watchMenu } from "./link-guard";
 import { type Box, type Hovered, LinkStatus, placeLine } from "./link-status";
+
+// Die Einschätzung eines Links scheitert an dieser einen Adresse; jede andere liest sie wie sonst.
+vi.mock("@/lib/link-check", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/link-check")>();
+  return {
+    ...actual,
+    inspectLink: (href: string, text: string) => {
+      if (href === "https://unlesbar.example/") throw new Error("nicht einzuschätzen");
+      return actual.inspectLink(href, text);
+    },
+  };
+});
 
 const target = { before: "https://", host: "portal.example", after: "/", warning: null };
 
@@ -293,5 +307,132 @@ describe("watchMenu", () => {
 
     expect(key.defaultPrevented).toBe(true);
     expect(setMenu).toHaveBeenLastCalledWith(expect.objectContaining({ href: expect.any(String) }));
+  });
+});
+
+/** Die Seite einer Mail mit diesen Links. */
+const mailWith = (html: string) => {
+  const page = document.implementation.createHTMLDocument("Mail");
+  page.body.innerHTML = `<p>${html}</p>`;
+  return page;
+};
+
+/** Ein Link, dessen Text eine andere Domain zeigt als sein Ziel. */
+const suspicious = (id: string) =>
+  `<a id="${id}" href="https://b.example/login">https://a.example</a>`;
+/** Ein Link, an dem die Einschätzung scheitert (siehe `vi.mock` oben). */
+const UNREADABLE = `<a id="unlesbar" href="https://unlesbar.example/">Hier</a>`;
+
+const markedIds = (page: Document) =>
+  [...page.querySelectorAll(`[${LINK_WARNING}]`)].map((link) => link.id);
+
+const click = (link: Element | null) => {
+  const event = new MouseEvent("click", { bubbles: true, cancelable: true });
+  link?.dispatchEvent(event);
+  return event;
+};
+
+describe("markLinks", () => {
+  it("prüft jeden Link für sich: Einer, der sich nicht einschätzen lässt, gilt als auffällig", () => {
+    const page = mailWith(
+      `${suspicious("davor")}${UNREADABLE}${suspicious("danach")}<a id="gut" href="https://portal.example/">Portal</a>`,
+    );
+    markLinks(page, linkWarningStyle(false));
+
+    expect(markedIds(page)).toEqual(["davor", "unlesbar", "danach"]);
+    expect(page.getElementById("unlesbar")?.getAttribute("aria-description")).toBe(
+      "Der Link führt zu unlesbar.example",
+    );
+  });
+
+  it("markiert die übrigen Links, wenn sich einer nicht markieren lässt", () => {
+    const page = mailWith(`${suspicious("erster")}${suspicious("zweiter")}`);
+    const first = page.getElementById("erster") as HTMLElement;
+    vi.spyOn(first, "setAttribute").mockImplementation(() => {
+      throw new Error("nicht zu markieren");
+    });
+    markLinks(page, linkWarningStyle(false));
+
+    expect(markedIds(page)).toEqual(["zweiter"]);
+  });
+});
+
+describe("watchLinks", () => {
+  it("fragt vor einem Link nach, der sich nicht einschätzen lässt, und zeigt sein Ziel", () => {
+    const page = mailWith(UNREADABLE);
+    const [show, ask] = [vi.fn(), vi.fn()];
+    watchLinks(page, show, ask);
+    const target = {
+      before: "https://",
+      host: "unlesbar.example",
+      after: "/",
+      warning: { kind: "unchecked" },
+    };
+
+    expect(click(page.getElementById("unlesbar")).defaultPrevented).toBe(true);
+    expect(ask).toHaveBeenCalledWith({ href: "https://unlesbar.example/", target });
+    page.getElementById("unlesbar")?.dispatchEvent(pointer("pointerover", "mouse"));
+    expect(show).toHaveBeenLastCalledWith(page.getElementById("unlesbar"), target);
+  });
+});
+
+describe("useLinkGuard", () => {
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  /** Das Dokument einer Mail, wie es im Frame steht. */
+  const framed = (html: string) => {
+    const page = mailWith(html);
+    Object.defineProperty(page, "URL", { value: "about:srcdoc" });
+    return page;
+  };
+  const frameWith = (contentDocument: Document) => ({
+    current: {
+      contentDocument,
+      getBoundingClientRect: () => new DOMRect(),
+    } as unknown as HTMLIFrameElement,
+  });
+
+  it("setzt die Listener eines Dokuments, bevor es dessen Links markiert", () => {
+    const page = framed(suspicious("auffaellig"));
+    const listened = vi.spyOn(page, "addEventListener");
+    const marked = vi.spyOn(page, "querySelectorAll");
+    const frame = frameWith(page);
+    const { result } = renderHook(() => useLinkGuard(frame, "<p>Mail</p>", false));
+
+    const listeners = listened.mock.calls.map(([type]) => type);
+    expect(listeners).toEqual(
+      expect.arrayContaining(["click", "auxclick", "dragstart", "contextmenu"]),
+    );
+    expect(Math.max(...listened.mock.invocationCallOrder)).toBeLessThan(
+      Math.min(...marked.mock.invocationCallOrder),
+    );
+    expect(markedIds(page)).toEqual(["auffaellig"]);
+    expect(result.current.pending).toBeNull();
+  });
+
+  it("beobachtet jedes Dokument des Frames genau einmal, auch das neue nach dem Laden", async () => {
+    const first = framed(suspicious("alt"));
+    const second = framed(suspicious("neu"));
+    const clicksOf = (page: Document) => {
+      const listened = vi.spyOn(page, "addEventListener");
+      return () => listened.mock.calls.filter(([type]) => type === "click").length;
+    };
+    const [firstClicks, secondClicks] = [clicksOf(first), clicksOf(second)];
+    const frame = frameWith(first);
+    const { rerender } = renderHook(({ source }) => useLinkGuard(frame, source, false), {
+      initialProps: { source: "<p>alt</p>" },
+    });
+    // Das neue `srcDoc` steht erst nach einigen Bildern im Frame; bis dahin zeigt er das alte.
+    rerender({ source: "<p>neu</p>" });
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    expect(firstClicks()).toBe(1);
+
+    Object.assign(frame.current, { contentDocument: second });
+    await vi.waitFor(() => expect(markedIds(second)).toEqual(["neu"]));
+    rerender({ source: "<p>neu, noch einmal</p>" });
+    expect([firstClicks(), secondClicks()]).toEqual([1, 1]);
   });
 });

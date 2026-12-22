@@ -2008,6 +2008,9 @@ central one, the archive is risky by itself (“Names in the archive contradict 
 It is risky when an entry is encrypted (general purpose bit 0), risky by its name or another
 archive, or when it cannot be read. Larger ZIP
 files and other archives are not opened.
+A `winmail.dat` with more than 200 files (`MAX_TNEF_FILES` in `src/lib/tnef.ts`) counts as an archive that
+cannot be read (`tnefRisk`), whatever type the mail declares for it. Several in one mail count together
+(`winmailCountQuery` in `src/features/mail/winmail.ts`).
 
 The attachments of encrypted and S/MIME-wrapped mails are decrypted or unwrapped in the browser and listed by
 `Files` (`src/features/pgp/pgp-mail.tsx`). `loadedFileRisk` checks them by the same rules, with

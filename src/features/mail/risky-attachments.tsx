@@ -2,10 +2,10 @@
  * The warning about risky attachments (src/lib/risky-attachment.ts), only in mails from outside:
  * a red line on the card with the reason, and one question before the download, „Abbrechen“
  * first. Mails from colleagues carry no Authentication-Results (sender-check.ts) and get
- * neither. A ZIP file is fetched to read its table of contents; of a document with a generic type
- * (octet-stream …) only the first bytes, unless the file is in the cache already. The line and
- * the question are shared with the decrypted attachments of encrypted mails
- * (mail-core/risky-files.tsx).
+ * neither. A ZIP file is fetched to read its table of contents, every winmail.dat of the mail to
+ * count the files; of a document with a generic type (octet-stream …) only the first bytes, unless
+ * the file is in the cache already. The line and the question are shared with the decrypted
+ * attachments of encrypted mails (mail-core/risky-files.tsx).
  */
 import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
@@ -19,10 +19,13 @@ import {
   needsZipCheck,
   type RiskReason,
   shownName,
+  tnefCountRisk,
   zipRisk,
 } from "@/lib/risky-attachment";
+import { isTnef } from "@/lib/tnef";
 import { type RiskyFile, useRiskQuestion } from "@/mail-core/risky-files";
 import { attachmentBlobQuery } from "./attachment-blob";
+import { winmailCountQuery, winmailsOf, winmailTotal } from "./winmail";
 
 /**
  * The first bytes of an attachment: from the file in the cache (thumbnail, ZIP check) or, for one
@@ -61,17 +64,45 @@ const firstRisk = async (
   return fileRisk(part.type, part.name, head);
 };
 
+/**
+ * Das Risiko einer winmail.dat; gezählt wird mit den übrigen der Mail, weil die Grenze für alle
+ * zusammen gilt (winmail.ts), bei einer aus einer winmail.dat nur sie selbst.
+ */
+const winmailRisk = async (
+  queryClient: QueryClient,
+  client: JmapClient,
+  accountId: string,
+  part: BodyPart,
+  mailParts: BodyPart[],
+): Promise<RiskReason | null> => {
+  if (!isTnef(part.type, part.name)) return null;
+  // Ist sie selbst nicht abrufbar, wirft das: Ungelesen gilt sie nicht als harmlos.
+  await queryClient.fetchQuery(attachmentBlobQuery(client, accountId, part));
+  const winmails = winmailsOf(mailParts);
+  const counted = winmails.includes(part) ? winmails : [part];
+  const count = () =>
+    queryClient.fetchQuery(winmailCountQuery(queryClient, client, accountId, counted));
+  const counts = await count();
+  // Eine Zählung, die schon lief, als sie noch nicht abrufbar war, kennt sie nicht: neu zählen.
+  const known = counts[counted.indexOf(part)] !== null;
+  return tnefCountRisk(winmailTotal(known ? counts : await count()));
+};
+
 const riskQuery = (
   queryClient: QueryClient,
   client: JmapClient,
   accountId: string,
   part: BodyPart,
+  mailParts: BodyPart[],
 ) => ({
   queryKey: [accountId, "attachment-risk", part.blobId],
   queryFn: async (): Promise<RiskReason | null> => {
     const risk = await firstRisk(queryClient, client, accountId, part);
-    if (risk || !part.blobId || !needsZipCheck(part.type, part.name, part.size)) return risk;
-    // The same cache as the download: the ZIP file is fetched once.
+    if (risk || !part.blobId) return risk;
+    // Beide Prüfungen: Der Absender bestimmt Name und Typ, eine Datei kann nach beidem aussehen.
+    const packed = await winmailRisk(queryClient, client, accountId, part, mailParts);
+    if (packed || !needsZipCheck(part.type, part.name, part.size)) return packed;
+    // Derselbe Cache wie beim Download: Die Datei wird einmal geholt.
     const file = await queryClient.fetchQuery(attachmentBlobQuery(client, accountId, part));
     return zipRisk(new Uint8Array(await file.arrayBuffer()));
   },
@@ -84,11 +115,13 @@ export const useAttachmentRisk = (
   accountId: string,
   part: BodyPart,
   fromOutside: boolean,
+  /** Die Anhänge der Mail, wie sie kam. */
+  mailParts: BodyPart[] = [part],
 ): RiskReason | null => {
   const client = useClient();
   const queryClient = useQueryClient();
   const query = useQuery({
-    ...riskQuery(queryClient, client, accountId, part),
+    ...riskQuery(queryClient, client, accountId, part, mailParts),
     enabled: fromOutside,
   });
   return (fromOutside && query.data) || null;
@@ -100,9 +133,12 @@ const riskyFiles = async (
   client: JmapClient,
   accountId: string,
   parts: BodyPart[],
+  mailParts: BodyPart[],
 ): Promise<RiskyFile[]> => {
   const reasons = await Promise.all(
-    parts.map((part) => queryClient.fetchQuery(riskQuery(queryClient, client, accountId, part))),
+    parts.map((part) =>
+      queryClient.fetchQuery(riskQuery(queryClient, client, accountId, part, mailParts)),
+    ),
   );
   return parts.flatMap((part, index) => {
     const reason = reasons[index];
@@ -118,11 +154,13 @@ const riskyFiles = async (
 export const useRiskyDownloads = (
   accountId: string,
   fromOutside: boolean,
+  /** Die Anhänge der Mail, wie sie kam. */
+  mailParts: BodyPart[],
 ): { allow: (parts: BodyPart[]) => Promise<boolean>; dialog: ReactNode } => {
   const client = useClient();
   const queryClient = useQueryClient();
   const { ask, dialog } = useRiskQuestion();
   const allow = async (parts: BodyPart[]) =>
-    !fromOutside || ask(await riskyFiles(queryClient, client, accountId, parts));
+    !fromOutside || ask(await riskyFiles(queryClient, client, accountId, parts, mailParts));
   return { allow, dialog };
 };
