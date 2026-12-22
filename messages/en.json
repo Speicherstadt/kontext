@@ -42,6 +42,7 @@
   "mail_new_folder_name": "Folder name",
   "mail_folder_menu": "Folder menu “{name}”",
   "mail_mailbox_menu": "Mailbox menu “{name}”",
+  "mail_mailbox_order_no_inbox": "The order could not be saved because the inbox is missing",
   "mail_folder_rename": "Rename",
   "mail_folder_move": "Move",
   "mail_folder_delete": "Delete",
