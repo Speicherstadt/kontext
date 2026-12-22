@@ -119,6 +119,14 @@ describe("pastedTextHtml", () => {
     );
   });
 
+  it("closes a heading only with #s after a space, so C# keeps its own", () => {
+    // CommonMark 0.31, 4.2: "The closing sequence must be preceded by a space or tab", dort ist
+    // "# foo#" die Überschrift "foo#"; "# # #" ist danach "#".
+    expect(pastedTextHtml("## Arbeiten mit C#\n# F# ##\n# # #")).toBe(
+      "<p><strong>Arbeiten mit C#</strong></p><p><strong>F#</strong></p><p><strong>#</strong></p>",
+    );
+  });
+
   it("takes a line separator (U+2028) as a character of its line", () => {
     // CommonMark 0.31, 2.1 Characters and lines: Eine Zeile endet nur an LF oder CR.
     expect(pastedTextHtml("# a\u2028b\n- c\u2028d")).toBe(
@@ -140,6 +148,17 @@ describe("pastedTextHtml", () => {
     );
   });
 
+  it("links a target with several and with nested pairs of parentheses", () => {
+    // CommonMark 0.31, 6.3 Links: "Any number of parentheses are allowed without escaping, as long
+    // as they are balanced"; "[link](foo(and(bar)))" ist dort ein Link auf "foo(and(bar))".
+    expect(pastedTextHtml("[a](https://x.test/A_(b)_(c))\n[b](https://x.test/foo(and(bar)))")).toBe(
+      '<p><a href="https://x.test/A_(b)_(c)">a</a><br><a href="https://x.test/foo(and(bar))">b</a></p>',
+    );
+    expect(pastedTextHtml("[a](https://x.test/foo(and(bar))\nmehr")).toBe(
+      "<p>[a](https://x.test/foo(and(bar))<br>mehr</p>",
+    );
+  });
+
   // Geprüft wird ein Verhältnis, nicht die Dauer: Eine Zeile dieser Art kostet etwa so viel
   // CPU-Zeit wie eine gleich lange Zeile Text (gemessen das Ein- bis Fünffache); die Grenze ist
   // das Zwanzigfache.
@@ -150,6 +169,8 @@ describe("pastedTextHtml", () => {
     ["opening brackets", "[".repeat(2000)],
     ["links without the end of their target", "[x](http://a".repeat(500)],
     ["links with an open parenthesis in their target", "[x](http://a(b".repeat(500)],
+    ["pairs of parentheses in a target that does not end", `[x](http://a${"()".repeat(2000)}`],
+    ["a heading of #s and spaces before its last word", `#${" ##".repeat(1000)}x`],
   ])(
     "reads a line of %s in about the time of a line of text as long",
     (_, line) => {
