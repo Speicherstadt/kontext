@@ -90,6 +90,24 @@ describe("useAttachmentRisk", () => {
     expect(downloadHead).not.toHaveBeenCalled();
   });
 
+  it("beurteilt gleichen Inhalt je Datei nach ihrem Namen und Typ", async () => {
+    const queryClient = new QueryClient();
+    const risk = async (name: string, type: string) => {
+      const same = { ...part, blobId: "b-same", name, type };
+      const { result } = renderHook(() => useAttachmentRisk("acc", same, true), {
+        wrapper: ({ children }) => (
+          <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+        ),
+      });
+      await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+      return result.current;
+    };
+    expect(await risk("a.bin", "application/x-data")).toBeNull();
+    expect(await risk("setup.exe", "application/x-data")).toBe("program");
+    expect(await risk("liste.txt", "text/plain")).toBeNull();
+    expect(await risk("liste.txt", "text/html")).toBe("typeMismatch");
+  });
+
   it("keeps the warning by type when the start cannot be read", async () => {
     downloadHead.mockRejectedValueOnce(new Error("offline"));
     const part = { ...pdfPart, blobId: "b-x", type: "application/x-download" };

@@ -77,6 +77,20 @@ describe("winmail.dat in der Leseansicht", () => {
     expect(screen.queryByText(/Riskant:/)).toBeNull();
   });
 
+  it("zeigt den Hinweis je Datei, auch bei gleichem Inhalt", async () => {
+    // Gleicher Inhalt darf dieselbe blobId bekommen (RFC 8620 §6.1).
+    upload.mockImplementation(async () => ({ blobId: "b-same" }));
+    const data = new Uint8Array([1]);
+    const files = ["a.bin", "setup.exe"].map((shortName) => ({ shortName, data }));
+    showMail([winmailDat(files)], true);
+    expect(await screen.findByText("Riskant: Programmdatei")).toBeTruthy();
+    const cards = screen.getAllByRole("listitem").map((card) => card.textContent);
+    expect(cards).toEqual([
+      expect.not.stringContaining("Riskant:"),
+      expect.stringMatching(/setup\.exe.*Riskant: Programmdatei/),
+    ]);
+  });
+
   it("bleibt mit mehr als 200 Dateien ein Anhang, der sich herunterladen lässt", async () => {
     const file = showWinmail(201, false);
     await waitFor(() => expect(download).toHaveBeenCalled());
