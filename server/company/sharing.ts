@@ -34,7 +34,7 @@ export const readersOf = (folders: Folder[]): string[] => {
     .map(([id]) => id);
 };
 
-/** One folder's share for these people, as the entries of its patch. */
+/** Die Freigabe eines Ordners für diese Personen, als Einträge seines Patches. */
 const shareEntries = <T>(people: string[], value: T): [string, T][] =>
   people.map((id) => [`shareWith/${id}`, value]);
 

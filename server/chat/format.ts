@@ -168,7 +168,7 @@ const nextSpan = (text: string, from: number): Span | null => {
 /** Ein Stück des Textes ohne Marken, mit seinem Stil; Bausteine stehen darin noch als `ATOM`. */
 type Run = { text: string; style: Style };
 
-/** Bold and italic over the flat text, as its runs from left to right. */
+/** Fett und kursiv über dem Text mit `ATOM`s, als Stücke von links nach rechts. */
 const emphasis = (text: string, style: Style): Run[] => {
   const runs: Run[] = [];
   // let: Cursor hinter der letzten Spanne; eine Schleife liest hier klarer als Rekursion.

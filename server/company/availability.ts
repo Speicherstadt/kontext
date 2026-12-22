@@ -37,7 +37,7 @@ const showTo = (calendar: CalendarShare, people: string[]): Record<string, unkno
 const nonEmpty = <T extends object>(patches: Record<string, T>): Record<string, T> =>
   Object.fromEntries(Object.entries(patches).filter(([, patch]) => Object.keys(patch).length));
 
-/** The patch of every calendar; calendars and accounts that stay as they are are not named. */
+/** Der Patch je Kalender; was bleibt, wie es ist (Kalender oder ganzes Konto), fehlt darin. */
 const patchesOf = (
   calendars: Record<string, CalendarShare[]>,
   patchFor: (account: string, calendar: CalendarShare) => Record<string, unknown>,
