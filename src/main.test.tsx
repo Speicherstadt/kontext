@@ -250,13 +250,13 @@ describe("Ende der Sitzung anderswo", () => {
 
   it("speichert im anderen Tab die offene Mail zu Ende, bevor er neu lädt", async () => {
     await load("/mail");
-    await screen.findByRole("button", { name: "Abmelden" });
+    (await screen.findByRole("button", { name: "Abmelden" })).focus();
     const { registerDraftFlush } = await import("@/lib/draft-flush");
     const save = Promise.withResolvers<void>();
     registerDraftFlush(() => save.promise);
     signOutChannel()?.dispatchEvent(new MessageEvent("message", { data: "signed-out" }));
-    // Zu sehen und zu bedienen ist solange nichts mehr.
     expect(document.body.hidden).toBe(true);
+    expect(document.activeElement).toBe(document.body);
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(reload).not.toHaveBeenCalled();
     save.resolve();
