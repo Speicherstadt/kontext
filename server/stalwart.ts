@@ -17,7 +17,8 @@
  * in Kontext, so the consent Stalwart asks every registered client for is given with the request.
  */
 import { z } from "zod";
-import { base64url, randomSecret } from "./secrets";
+import { toBase64url } from "../src/lib/bytes";
+import { randomSecret } from "./secrets";
 
 /** Stalwart only needs the redirect URI to be registered and to match; nothing is opened. */
 export const CLIENT_ID = "kontext";
@@ -101,7 +102,7 @@ const tokenResponse = z.object({
 
 const pkce = async () => {
   const verifier = randomSecret(48);
-  const challenge = base64url(
+  const challenge = toBase64url(
     await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)),
   );
   return { verifier, challenge };

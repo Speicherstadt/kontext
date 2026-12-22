@@ -1,15 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { base64url, randomSecret, sha256Hex } from "./secrets";
+import { randomSecret, sha256Hex } from "./secrets";
 
 describe("secrets", () => {
-  it("writes bytes as base64url without padding", () => {
-    expect(base64url(new Uint8Array([0xfb, 0xff, 0, 1]))).toBe("-_8AAQ");
-    expect(base64url(new Uint8Array([0xfb, 0xff]).buffer)).toBe("-_8");
-    // Nur der Ausschnitt, nicht der ganze Puffer dahinter.
-    expect(base64url(new Uint8Array([1, 0xfb, 0xff]).subarray(1))).toBe("-_8");
-  });
-
   it("makes secrets of as many random bytes as asked, 32 by default", () => {
     expect(randomSecret()).toMatch(/^[\w-]{43}$/);
     expect(randomSecret(16)).toMatch(/^[\w-]{22}$/);
