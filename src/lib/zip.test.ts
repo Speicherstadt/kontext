@@ -158,18 +158,38 @@ describe("uniqueNames", () => {
     expect(output.slice(1)).toEqual(input.slice(1).map((_, index) => numbered(index + 2)));
     expect(measured).toBeLessThan(20 * input.length);
   });
+
+  it("measures of a long name what can fit, however many numbers are taken", () => {
+    // 300 vergebene Nummern, dann zweimal derselbe Name von 100.000 Zeichen: Für jede Nummer
+    // zählen nur die Zeichen, die in einen Namen passen.
+    const numbered = (n: number) => `${"x".repeat(255 - ` (${n})`.length)} (${n})`;
+    const input = [
+      ...Array.from({ length: 300 }, (_, index) => numbered(index + 2)),
+      ...Array.from({ length: 2 }, () => "x".repeat(100_000)),
+    ];
+    const output: string[] = [];
+    const measured = encodings(
+      () => output.push(...uniqueNames(input)),
+      (text) => text.length,
+    );
+    expect(output.slice(-2)).toEqual(["x".repeat(255), numbered(302)]);
+    expect(measured).toBeLessThan(4 * input.join("").length);
+  });
 });
 
 /** `word`, je Bit von `index` ein Buchstabe groß: 1.024 Schreibweisen von zehn Buchstaben. */
 const mixedCase = (word: string, index: number) =>
   Array.from(word, (char, bit) => ((index >> bit) & 1 ? char.toUpperCase() : char)).join("");
 
-/** Wie oft `run` einen Text in UTF-8 kodiert: so misst uniqueNames die Länge eines Namens. */
-const encodings = (run: () => unknown): number => {
+/**
+ * Wie oft `run` einen Text in UTF-8 kodiert: so misst uniqueNames die Länge eines Namens. Mit
+ * `weight` zählt jeder Text so viel, etwa seine Länge.
+ */
+const encodings = (run: () => unknown, weight = (_text: string) => 1): number => {
   const { encode } = TextEncoder.prototype;
   let count = 0;
   TextEncoder.prototype.encode = function (...input) {
-    count += 1;
+    count += weight(input[0] ?? "");
     return encode.apply(this, input);
   };
   try {
