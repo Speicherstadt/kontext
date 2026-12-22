@@ -30,8 +30,8 @@ type Atom =
 
 const AUTO_URL = /https?:\/\/[^\s<>"]+/g;
 const MARKDOWN_LINK = /\[([^\]\n]+)]\(([^\s)]+)\)/g;
-/** Punctuation that ends a sentence or a mark, not the link. */
-const TRAILING = /[.,;:!?)\]*_]+$/;
+/** Bis vor die Satzzeichen und Marken am Ende: Sie beenden den Satz oder die Marke, nicht den Link. */
+const BEFORE_TRAILING = /^.*[^.,;:!?)\]*_]/;
 /** Stands in the text for the next link or mention while bold and italic are looked for. */
 const ATOM = "\u0000";
 
@@ -55,52 +55,65 @@ const nextMention = (text: string, from: number, mentions: MentionToken[]): Ment
   }, null);
 
 type Found = { at: number; length: number; atom: Atom | null };
+/** Der erste Baustein einer Art ab `from`; null: ab dort kommt keiner mehr. */
+type Search = (from: number) => Found | null;
 
-const nextAtom = (text: string, from: number, mentions: MentionToken[]): Found | null => {
-  MARKDOWN_LINK.lastIndex = from;
-  const markdown = MARKDOWN_LINK.exec(text);
-  AUTO_URL.lastIndex = from;
-  const automatic = AUTO_URL.exec(text);
-  const mention = nextMention(text, from, mentions);
-  const candidates: Found[] = [];
-  if (markdown) {
-    const href = safeChatHref(markdown[2]!);
-    candidates.push({
-      at: markdown.index,
-      length: markdown[0].length,
-      atom: href ? { kind: "link", text: markdown[1]!, href } : null,
-    });
-  }
-  if (automatic) {
-    const raw = automatic[0].replace(TRAILING, "");
-    const href = safeChatHref(raw);
-    candidates.push({
-      at: automatic.index,
-      length: raw.length,
-      atom: href ? { kind: "link", text: raw, href } : null,
-    });
-  }
-  if (mention) {
-    candidates.push({
-      at: mention.at,
-      length: mention.token.length,
-      atom: { kind: "mention", text: mention.token, id: mention.id },
-    });
-  }
-  return candidates.sort((a, b) => a.at - b.at)[0] ?? null;
+/** Ein Link mit dem Text `text`; eine Adresse, die kein Link sein darf, bleibt ohne Baustein. */
+const linkAt = (at: number, length: number, text: string, address: string): Found => {
+  const href = safeChatHref(address);
+  return { at, length, atom: href ? { kind: "link", text, href } : null };
+};
+
+/** Die Suchen nach Link, Adresse und Erwähnung; bei gleicher Stelle gilt diese Reihenfolge. */
+const searchesIn = (text: string, mentions: MentionToken[]): Search[] => [
+  (from) => {
+    MARKDOWN_LINK.lastIndex = from;
+    const markdown = MARKDOWN_LINK.exec(text);
+    return markdown && linkAt(markdown.index, markdown[0].length, markdown[1]!, markdown[2]!);
+  },
+  (from) => {
+    AUTO_URL.lastIndex = from;
+    const automatic = AUTO_URL.exec(text);
+    if (!automatic) return null;
+    // Die Adresse beginnt mit "http", also trifft das Muster immer.
+    const raw = BEFORE_TRAILING.exec(automatic[0])![0];
+    return linkAt(automatic.index, raw.length, raw, raw);
+  },
+  (from) => {
+    const mention = nextMention(text, from, mentions);
+    const atom: Atom | null = mention && { kind: "mention", text: mention.token, id: mention.id };
+    return mention && { at: mention.at, length: mention.token.length, atom };
+  },
+];
+
+/**
+ * Die Suche, die sich ihren Fund merkt, bis die Zeile an ihm vorbei ist: Der erste Treffer ab
+ * `from` ist auch der erste ab jeder Stelle bis zu seinem Anfang, und ohne Treffer folgt keiner.
+ */
+const remembered = (search: Search): Search => {
+  // let: der letzte Fund dieser Art über die Schritte einer Zeile hinweg; undefined: nie gesucht.
+  let last: Found | null | undefined;
+  return (from) => {
+    if (last === undefined || (last && last.at < from)) last = search(from);
+    return last;
+  };
 };
 
 /** The line with each link and mention replaced by one `ATOM`, and those in the order they came. */
 const withAtoms = (line: string, mentions: MentionToken[]): { flat: string; atoms: Atom[] } => {
   // A NUL cannot be typed; it must not pose as a building block.
   const text = line.replaceAll(ATOM, "�");
+  const kinds = searchesIn(text, mentions).map(remembered);
   const atoms: Atom[] = [];
   // let: Die Zeile ohne ihre Bausteine wächst mit jedem Fund um das Stück davor.
   let flat = "";
   // let: Cursor der Suche nach dem nächsten Baustein; die Schleife liest klarer als Rekursion.
   let at = 0;
   while (at < text.length) {
-    const found = nextAtom(text, at, mentions);
+    const found = kinds
+      .map((next) => next(at))
+      .filter((candidate) => candidate !== null)
+      .sort((a, b) => a.at - b.at)[0];
     if (!found) break;
     flat += text.slice(at, found.at);
     // Not allowed as a link (javascript:, data:, …): stays as typed.
