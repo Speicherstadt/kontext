@@ -45,9 +45,11 @@ it("counts every mail once when a folder breaks off within a page and the next r
     state: {},
     counts: { imported: 0, added: 0, failed: 0 },
   } as unknown as ExternalAccount;
+  const saved: Partial<ExternalAccount>[] = [];
   const store = {
     get: async () => account,
     update: async (_id: string, change: Partial<ExternalAccount>) => {
+      saved.push(structuredClone(change));
       account = structuredClone({ ...account, ...change });
     },
   } as unknown as ExternalStore;
@@ -76,6 +78,11 @@ it("counts every mail once when a folder breaks off within a page and the next r
   expect(account.lastError).toContain("INBOX");
   expect(account.state).toEqual({ Kunden: { uidValidity: "1", lastUid: 1 } });
   expect(account.counts).toEqual({ imported: 1, added: 0, failed: 0 });
+  // Schon die Seite selbst speichert beides: Auch ein Neustart danach zählt nichts neu.
+  expect(saved.find((change) => change.state)).toEqual({
+    state: { Kunden: { uidValidity: "1", lastUid: 1 } },
+    counts: { imported: 1, added: 0, failed: 0 },
+  });
 
   provider.broken = 0;
   await fetcher.enqueue("x");
