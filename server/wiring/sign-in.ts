@@ -4,6 +4,7 @@
  */
 
 import { oauthProviderOpenIdConfigMetadata } from "@better-auth/oauth-provider";
+import { createOriginCheck } from "@speicherstadt/auth-security/origin";
 import { eq } from "drizzle-orm";
 import type { Hono } from "hono";
 import { createAccessRoutes } from "../access/routes";
@@ -90,7 +91,17 @@ export const mountSignIn = (app: Hono, { db, grants, auth, documents }: SignIn) 
   // It signs out of Dokumente as well, also when its frame was not open since the last reload (the
   // frame's own "logout" reaches only an open one): Schreibzeug never asks Kontext again once
   // someone is signed in there, and the next person at this browser would be them.
+  //
+  // Better Auth prüft die Herkunft selbst, aber erst in seinem Handler; was davor geschieht, braucht
+  // dieselbe Prüfung. Hier in der Route, damit sie für jede Schreibweise des Pfads gilt.
+  const checkOrigin = createOriginCheck({
+    allowed: [auth.options.baseURL],
+    withoutOrigin: "deny",
+  });
   app.post("/api/auth/sign-out", async (c) => {
+    if (!checkOrigin(c.req.raw).ok) {
+      return c.json({ error: "Anfrage von einer fremden Seite abgelehnt" }, 403);
+    }
     const session = await auth.api.getSession({ headers: c.req.raw.headers });
     if (session) {
       await grants.end(session.session.id);

@@ -47,7 +47,8 @@ flowchart LR
   respond. Anything that changes something with the session cookie (POST, PUT, PATCH, DELETE) must come from
   Kontext's own pages (`Sec-Fetch-Site`, otherwise `Origin` or `Referer`; `server/csrf.ts` via
   `@speicherstadt/auth-security/origin`) – otherwise a page under the same domain, such as Schreibzeug,
-  could send requests with the cookie. Client IP addresses for rate limits and `X-Forwarded-For` to
+  could send requests with the cookie. Better Auth checks the origin of the requests under `/api/auth` itself;
+  signing out does more than Better Auth and checks it first (`server/wiring/sign-in.ts`). Client IP addresses for rate limits and `X-Forwarded-For` to
   Stalwart are resolved only through trusted proxies (`server/client-ip.ts` via
   `@speicherstadt/auth-security/client-ip`, configurable with `TRUSTED_PROXIES`), and Better Auth
   runs with the shared security baseline (`server/auth.ts` via `@speicherstadt/auth-baseline`:
