@@ -390,8 +390,8 @@ What Kontext deliberately doesn't protect, or can't do (yet):
 - **Opened mails only until reload or sign-out:** Kontext keeps the text and subject of an opened encrypted mail
   (for list, conversation, replies, forwarding) only in the tab's memory; after
   a reload it says “Encrypted” there again until you open it again. Likewise, the
-  S/MIME certificate stays unlocked only until then, and so does the key unless “Keep unlocked”
-  says otherwise.
+  S/MIME certificate stays unlocked only until then, and so does the key; [“Keep
+  unlocked”](#entsperrt-lassen) can keep it across a reload, but not past signing out.
 - **Attachments of encrypted mails:** While “Send confidentially” is on, attachments and
   images in the text stay in the browser until they are encrypted with the mail; only the
   finished encrypted mail goes to Stalwart (`src/lib/held-files.ts`, `use-held-files.ts`). This also applies to
