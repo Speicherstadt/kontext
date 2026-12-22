@@ -138,13 +138,8 @@ export const watchMenu = (
   });
 };
 
-/** Watches the links of the frame's document: what to show in the status line, what to ask. */
-const watchLinks = (
-  document: Document,
-  show: (link: Element | null, target: LinkTarget | null) => void,
-  ask: (pending: Pending) => void,
-  style: Style,
-) => {
+/** Marks the suspicious links of the frame's document, once it has read them all. */
+export const markLinks = (document: Document, style: Style) => {
   const mark = () => {
     for (const link of document.querySelectorAll(LINKS)) {
       const target = targetOf(link);
@@ -153,6 +148,14 @@ const watchLinks = (
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mark);
   else mark();
+};
+
+/** Watches the links of the frame's document: what to show in the status line, what to ask. */
+export const watchLinks = (
+  document: Document,
+  show: (link: Element | null, target: LinkTarget | null) => void,
+  ask: (pending: Pending) => void,
+) => {
   // Leaving a link under the pointer brings back the one with the keyboard's focus: scrolling
   // moves the page under a resting pointer, which then passes over the mail's text.
   const focused = () => {
@@ -233,7 +236,8 @@ export const useLinkGuard = (
       shown = null;
       setHovered(null);
       setMenu(null);
-      watchLinks(document, show, setPending, linkWarningStyle(dark));
+      markLinks(document, linkWarningStyle(dark));
+      watchLinks(document, show, setPending);
       watchMenu(document, element, setMenu);
     };
     // Not on the frame's `load`: it waits for every image, and one that never arrives would
