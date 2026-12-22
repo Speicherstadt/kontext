@@ -4,7 +4,8 @@ import { LINK_WARNING } from "@/lib/link-check";
 import { follows, framedLink, loadFrames, pointAt } from "@/test-frames";
 import { SecureContentView } from "./secure-view";
 
-vi.mock("@/components/theme/use-theme", () => ({ useTheme: () => ({ theme: "light" }) }));
+const theme = vi.hoisted(() => ({ current: "light" }));
+vi.mock("@/components/theme/use-theme", () => ({ useTheme: () => ({ theme: theme.current }) }));
 
 /** Ohne Konto, Router und Anmeldung, wie auf der Seite für Empfänger ohne Kontext. */
 const show = (content: { html?: string; text?: string }) => {
@@ -33,6 +34,7 @@ describe("SecureContentView: Links wie in jeder Mail", () => {
   beforeEach(loadFrames);
   afterEach(() => {
     cleanup();
+    theme.current = "light";
     vi.restoreAllMocks();
   });
 
@@ -42,6 +44,16 @@ describe("SecureContentView: Links wie in jeder Mail", () => {
     expect(follows(link, "click")).toBe(false);
     const dialog = await screen.findByRole("dialog", { name: "Link öffnen?" });
     expect(dialog.textContent).toContain("b.example");
+  });
+
+  // --danger in styles.css, hell und dunkel; jsdom gibt Farben als rgb() zurück.
+  it.each([
+    ["hellen", "light", "rgb(185, 28, 28)"],
+    ["dunklen", "dark", "rgb(248, 113, 113)"],
+  ])("markiert ihn im %s Farbmodus mit dessen Rot", (_name, mode, danger) => {
+    theme.current = mode;
+    const link = framedLink(show({ html: HTML }), "https://a.example");
+    expect(link.style.textDecoration).toContain(danger);
   });
 
   it("öffnet einen gewöhnlichen Link sofort und zeigt sein Ziel in der Statuszeile", () => {
