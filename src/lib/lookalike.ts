@@ -56,10 +56,10 @@ const decoded = (name: string, decode: (label: string) => string | null): string
 
 /**
  * Eine Domain in Unicode (RFC 5890), klein geschrieben: „xn--mller-kva.de“ ist „müller.de“. Was kein
- * A-Label ist, bleibt stehen, ebenso eine Domain, die länger ist, als sie sein darf.
+ * A-Label ist, bleibt stehen, ebenso eine Domain, die länger ist, als sie sein darf; immer in NFC.
  */
 export const unicodeDomain = (domain: string): string => {
-  const name = normalDomain(domain);
+  const name = normalDomain(domain).normalize("NFC");
   return isTooLong(name) ? name : decoded(name, decodeALabel);
 };
 
