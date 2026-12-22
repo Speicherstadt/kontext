@@ -196,12 +196,13 @@ const collectNames = (bytes: Uint8Array, names: string[], subjects: boolean): Ui
     if (id === DATA) current.data.push({ data });
     for (const property of id === PROPERTIES ? attachmentProperties(data) : []) {
       const { id: tag, type, value } = property;
-      const name = value instanceof Uint8Array ? text(value, type, ansi) : "";
+      // Erst bei einem Namen entschlüsselt: Der Wert kann auch die ganze Datei sein.
+      const name = () => (value instanceof Uint8Array ? text(value, type, ansi) : "");
       if (tag === PR_ATTACH_FILENAME && level === LEVEL_ATTACHMENT) {
-        shortName = isText(type) ? name : "";
+        shortName = isText(type) ? name() : "";
       }
-      if (isName(property)) names.push(name);
-      if (tag === PR_DISPLAY_NAME) (shortName ? current.displayNames : names).push(name);
+      if (isName(property)) names.push(name());
+      if (tag === PR_DISPLAY_NAME) (shortName ? current.displayNames : names).push(name());
       if (tag === PR_ATTACH_DATA_BIN && value instanceof Uint8Array) {
         current.data.push({ data: value, type });
       }
