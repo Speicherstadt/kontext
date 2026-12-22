@@ -98,8 +98,16 @@ const riskQuery = (
   part: BodyPart,
   mailParts: BodyPart[],
 ) => ({
-  // Name und Typ gehören dazu: Dateien mit gleichem Inhalt können dieselbe blobId haben.
-  queryKey: [accountId, "attachment-risk", part.blobId, part.name, part.type],
+  // Name und Typ gehören dazu: Dateien mit gleichem Inhalt können dieselbe blobId haben. Eine
+  // winmail.dat zählt mit den übrigen der Mail, also gehören auch die dazu.
+  queryKey: [
+    accountId,
+    "attachment-risk",
+    part.blobId,
+    part.name,
+    part.type,
+    ...(isTnef(part.type, part.name) ? winmailsOf(mailParts).map(({ blobId }) => blobId) : []),
+  ],
   queryFn: async (): Promise<RiskReason | null> => {
     const risk = await firstRisk(queryClient, client, accountId, part);
     if (risk || !part.blobId) return risk;

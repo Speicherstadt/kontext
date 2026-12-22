@@ -3,7 +3,8 @@
  * instead of attachments: [MS-OXTNEF] 2.1.3. A TNEF stream is a signature and a run of
  * attributes; an attachment begins with attAttachRendData and has its bytes in attAttachData (or
  * in PidTagAttachDataBinary), its short name in attAttachTitle and its long name and type among
- * its MAPI properties (attAttachment). Embedded Outlook items are left out. Pure; a broken stream gives null.
+ * its MAPI properties (attAttachment). Embedded Outlook items are left out of the files, not of the
+ * names (tnefNames). Pure; a broken stream gives null.
  */
 
 export type TnefFile = { name: string; type: string; data: Uint8Array };
@@ -28,7 +29,14 @@ const PR_ATTACH_MIME_TAG = 0x370e;
 const PR_ATTACH_METHOD = 0x3705;
 /** PidTagAttachDataBinary: some writers put the bytes here rather than in attAttachData. */
 const PR_ATTACH_DATA_BIN = 0x3701;
+/**
+ * Die Eigenschaften mit einem Namen der Datei: PidTagDisplayName, PidTagAttachFilename,
+ * PidTagAttachLongFilename und PidTagAttachTransportName. Entpacker nutzen auch die anderen als den
+ * langen, ytnef 2.1.2 etwa den Anzeigenamen vor attAttachTitle.
+ */
+const NAME_IDS = new Set([0x3001, 0x3704, PR_ATTACH_LONG_FILENAME, 0x370c]);
 const PT_BINARY = 0x0102;
+const PT_OBJECT = 0x000d;
 const ATTACH_EMBEDDED_MSG = 5;
 const MULTI = 0x1000;
 const FIXED_SIZE: Record<number, number> = {
@@ -46,7 +54,7 @@ const FIXED_SIZE: Record<number, number> = {
 };
 const PT_STRING8 = 0x001e;
 const PT_UNICODE = 0x001f;
-const VARIABLE = new Set([PT_STRING8, PT_UNICODE, 0x0102, 0x000d]);
+const VARIABLE = new Set([PT_STRING8, PT_UNICODE, PT_BINARY, PT_OBJECT]);
 
 const padded = (size: number) => size + ((4 - (size % 4)) % 4);
 
@@ -186,21 +194,28 @@ const withProperty = (found: Found, { id, type, value }: Property, ansi: TextDec
 };
 
 /**
- * Der Anhang nach den MAPI-Eigenschaften eines Attributs ([MS-OXTNEF] 2.1.3.4). Jede wird gelesen
- * und gleich ausgewertet; gesammelt wird keine.
+ * Die MAPI-Eigenschaften eines Attributs ([MS-OXTNEF] 2.1.3.4), eine nach der anderen; gesammelt
+ * wird keine.
  */
-const withProperties = (found: Found, data: Uint8Array, ansi: TextDecoder): Found => {
+function* propertiesOf(data: Uint8Array): Generator<Property> {
   const source = sourceOf(data);
   const count = u32(source, 0);
-  // let: der Anhang nach den Eigenschaften bis hier und wo die nächste beginnt; das steht erst
-  // fest, wenn die vorige gelesen ist.
-  let state = { found, at: 4 };
+  // let: wo die nächste Eigenschaft beginnt; das steht erst fest, wenn die vorige gelesen ist.
+  let at = 4;
   // let: zählt die Eigenschaften; propertyAt wirft, sobald eine hinter dem Ende der Bytes läge.
   for (let n = 0; n < count; n++) {
-    const { property, next } = propertyAt(source, state.at);
-    state = { found: withProperty(state.found, property, ansi), at: next };
+    const { property, next } = propertyAt(source, at);
+    yield property;
+    at = next;
   }
-  return state.found;
+}
+
+/** Der Anhang nach den MAPI-Eigenschaften eines Attributs. */
+const withProperties = (found: Found, data: Uint8Array, ansi: TextDecoder): Found => {
+  // let: der Anhang nach den Eigenschaften bis hier.
+  let state = found;
+  for (const property of propertiesOf(data)) state = withProperty(state, property, ansi);
+  return state;
 };
 
 /** Der Anhang nach einem weiteren seiner Attribute. */
@@ -218,6 +233,19 @@ const withAttribute = (
 /** Die Signatur und der Legacy-Schlüssel vor dem ersten Attribut. */
 const HEADER = 6;
 
+/** Das Attribut ab `at` und wo das nächste beginnt. */
+const attributeAt = (source: Source, at: number) => {
+  const level = u8(source, at);
+  const attribute = u32(source, at + 1);
+  const data = slice(source, at + 9, u32(source, at + 5));
+  const next = endOf(source, at + 9 + data.length, 2); // die Prüfsumme
+  return { level, attribute, data, next };
+};
+
+/** Der Decoder ab diesem Attribut: attOemCodepage wechselt ihn. */
+const ansiAfter = (attribute: number, data: Uint8Array, ansi: TextDecoder) =>
+  attribute === ATT_OEM_CODEPAGE ? decoderFor(u32(sourceOf(data), 0)) : ansi;
+
 /**
  * Wo das nächste Attribut beginnt und was bisher gefunden ist: `finished` wächst nur, um die Datei
  * jedes Anhangs, der eine ist; `current` ist der Anhang, zu dem die folgenden Attribute gehören.
@@ -225,12 +253,9 @@ const HEADER = 6;
 type Scan = { at: number; ansi: TextDecoder; finished: TnefFile[]; current: Found | undefined };
 
 const scanned = (source: Source, scan: Scan): Scan => {
-  const { at, finished, current } = scan;
-  const level = u8(source, at);
-  const attribute = u32(source, at + 1);
-  const data = slice(source, at + 9, u32(source, at + 5));
-  const next = endOf(source, at + 9 + data.length, 2); // die Prüfsumme
-  const ansi = attribute === ATT_OEM_CODEPAGE ? decoderFor(u32(sourceOf(data), 0)) : scan.ansi;
+  const { finished, current } = scan;
+  const { level, attribute, data, next } = attributeAt(source, scan.at);
+  const ansi = ansiAfter(attribute, data, scan.ansi);
   if (level !== LEVEL_ATTACHMENT) return { ...scan, at: next, ansi };
   if (attribute === ATT_ATTACH_REND_DATA) {
     const file = current && fileOf(current);
@@ -245,12 +270,68 @@ const scanned = (source: Source, scan: Scan): Scan => {
   };
 };
 
+/** Der Anfang eines Stroms; wirft, wenn die Bytes keiner sind. */
+const openStream = (bytes: Uint8Array): Source => {
+  const source = sourceOf(bytes);
+  if (u32(source, 0) !== SIGNATURE) throw new RangeError("no TNEF");
+  u16(source, 4); // der Legacy-Schlüssel
+  return source;
+};
+
+/** Vor dem Strom eines Outlook-Elements steht seine IID ([MS-OXTNEF] 2.1.3.4). */
+const IID_LENGTH = 16;
+
+/**
+ * Der Strom, den die Daten eines Anhangs halten: ein Outlook-Element (PT_OBJECT) hinter seiner IID,
+ * eine winmail.dat am Anfang. Nur an der einen Stelle: Zwei Ströme, die sich überlappen,
+ * verdoppelten sich mit jeder Schicht.
+ */
+const streamsIn = (data: Uint8Array, type: number): Uint8Array[] => {
+  const bytes = type === PT_OBJECT ? data.subarray(IID_LENGTH) : data;
+  return bytes.length >= 4 && u32(sourceOf(bytes), 0) === SIGNATURE ? [bytes] : [];
+};
+
+/** Legt die Namen eines Stroms zu `names` und die Ströme darin zu `streams`. */
+const collectNames = (bytes: Uint8Array, names: string[], streams: Uint8Array[]) => {
+  const source = openStream(bytes);
+  // let: Stand des Durchlaufs; wo das nächste Attribut beginnt, sagt erst die Länge des vorigen.
+  let scan = { at: HEADER, ansi: decoderFor(WINDOWS_1252) };
+  while (scan.at < bytes.length) {
+    const { attribute, data, next } = attributeAt(source, scan.at);
+    const ansi = ansiAfter(attribute, data, scan.ansi);
+    if (attribute === ATT_ATTACH_TITLE) names.push(text(data, PT_STRING8, ansi));
+    if (attribute === ATT_ATTACH_DATA) streams.push(...streamsIn(data, PT_BINARY));
+    for (const { id, type, value } of attribute === ATT_ATTACHMENT ? propertiesOf(data) : []) {
+      if (!(value instanceof Uint8Array)) continue;
+      if (NAME_IDS.has(id)) names.push(text(value, type, ansi));
+      if (id === PR_ATTACH_DATA_BIN) streams.push(...streamsIn(value, type));
+    }
+    scan = { at: next, ansi };
+  }
+};
+
+/**
+ * Jeder Name, den der Strom einem Anhang gibt, auch in einer winmail.dat oder einem Outlook-Element
+ * darin. Entpacker wählen verschieden unter ihnen und übergehen anderes als `tnefFiles` (die Ebene
+ * eines Attributs, die Art eines Anhangs); wer die gepackte Datei beurteilt, braucht darum alle.
+ */
+export const tnefNames = (bytes: Uint8Array): string[] | null => {
+  try {
+    const names: string[] = [];
+    // Die Schleife läuft auch über die Ströme, die sie selbst anhängt: keine Rekursion, deren
+    // Tiefe die Datei bestimmt.
+    const streams = [bytes];
+    for (const stream of streams) collectNames(stream, names, streams);
+    return names;
+  } catch {
+    return null;
+  }
+};
+
 /** Die Dateien; gelesen wird höchstens bis zur ersten über MAX_TNEF_FILES. */
 export const tnefFiles = (bytes: Uint8Array): TnefFile[] | null => {
   try {
-    const source = sourceOf(bytes);
-    if (u32(source, 0) !== SIGNATURE) return null;
-    u16(source, 4); // der Legacy-Schlüssel
+    const source = openStream(bytes);
     // let: Stand des Durchlaufs; wo das nächste Attribut beginnt, sagt erst die Länge des vorigen.
     let scan: Scan = {
       at: HEADER,

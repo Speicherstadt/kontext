@@ -12,7 +12,7 @@
 import { extensionOf } from "./attachment-kind";
 import { dangerousContent, fitsExtension, HEAD_LENGTH } from "./file-signature";
 import { lookup } from "./lookup";
-import { isTnef, MAX_TNEF_FILES, tnefFiles } from "./tnef";
+import { isTnef, MAX_TNEF_FILES, tnefFiles, tnefNames } from "./tnef";
 import { listZip } from "./zip-listing";
 
 export type RiskReason =
@@ -196,11 +196,22 @@ export const zipRisk = (bytes: Uint8Array): RiskReason | null => {
 export const tnefCountRisk = (files: number): RiskReason | null =>
   files > MAX_TNEF_FILES ? "unreadableArchive" : null;
 
-/** Das Risiko einer winmail.dat, die gepackt dasteht: nach dem, was sie enthält, wie bei einem ZIP. */
+/** Ein Name, wie Entpacker ihn lesen: ganz und, wie bei einem ZIP, bis zum Nullbyte. */
+const readings = (name: string): string[] => {
+  const zero = name.indexOf("\0");
+  return zero < 0 ? [name] : [name, name.slice(0, zero)];
+};
+
+/**
+ * Das Risiko einer winmail.dat, die gepackt dasteht: nach dem, was sie enthält, wie bei einem ZIP.
+ * Es zählt jeder Name darin, weil offen ist, welchen das Programm nimmt, das sie entpackt.
+ */
 export const tnefRisk = (bytes: Uint8Array): RiskReason | null => {
   const files = tnefFiles(bytes);
-  if (!files) return "unreadableArchive";
-  return tnefCountRisk(files.length) ?? packedNamesRisk(files.map((file) => file.name));
+  const tooMany = files && tnefCountRisk(files.length);
+  if (tooMany) return tooMany;
+  const names = files && tnefNames(bytes);
+  return names ? packedNamesRisk(names.flatMap(readings)) : "unreadableArchive";
 };
 
 /**
