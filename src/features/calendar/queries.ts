@@ -234,7 +234,9 @@ export const calendarOf = (
 
 /**
  * An invitation still waiting for the user's answer. Only the user's own calendar holds
- * invitations to answer; a colleague's shared calendar holds theirs.
+ * invitations to answer; a colleague's shared calendar holds theirs. Auf eine abgesagte wartet
+ * niemand mehr: Stalwart behält sie als „cancelled“, mit den Teilnehmern aus der Mail der Absage,
+ * die ohne Status sein dürfen (crates/groupware/src/scheduling/inbound.rs).
  */
 export const isInvitation = (
   calendars: CalendarRef[],
@@ -245,6 +247,7 @@ export const isInvitation = (
   const me = myParticipation(event, mine);
   return Boolean(
     me &&
+      event.status !== "cancelled" &&
       !isOrganizer(event, mine) &&
       participationStatus(me[1].participationStatus) === "needs-action",
   );
