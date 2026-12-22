@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { cpuTime } from "../../src/lib/cpu-time";
 import {
   formatChatText,
   formatSelection,
@@ -179,6 +180,91 @@ describe("links and mentions are fixed building blocks", () => {
     expect(safeChatHref("JaVaScRiPt:alert(1)")).toBeNull();
     expect(safeChatHref("data:text/html,hello")).toBeNull();
     expect(safeChatHref("beispiel.de")).toBeNull();
+  });
+});
+
+/**
+ * Wie oft `run` nach Links sucht (exec eines Musters mit `g`) und wie oft nach Erwähnungen
+ * (indexOf).
+ */
+const searches = (run: () => unknown): { links: number; mentions: number } => {
+  const { exec } = RegExp.prototype;
+  const { indexOf } = String.prototype;
+  const count = { links: 0, mentions: 0 };
+  RegExp.prototype.exec = function (text) {
+    if (this.global) count.links += 1;
+    return exec.call(this, text);
+  };
+  String.prototype.indexOf = function (...found) {
+    count.mentions += 1;
+    return indexOf.apply(this, found);
+  };
+  try {
+    run();
+  } finally {
+    RegExp.prototype.exec = exec;
+    String.prototype.indexOf = indexOf;
+  }
+  return count;
+};
+
+describe("a line with many building blocks", () => {
+  it("takes links, addresses and mentions in the order they come", () => {
+    expect(
+      line("@Anna [Plan](https://a.test/p) https://b.test/x, @Anna Weber https://c.test"),
+    ).toEqual([
+      mention("@Anna"),
+      text(" "),
+      link("Plan", "https://a.test/p"),
+      text(" "),
+      link("https://b.test/x", "https://b.test/x"),
+      text(", "),
+      mention("@Anna Weber"),
+      text(" "),
+      link("https://c.test", "https://c.test/"),
+    ]);
+  });
+
+  // Gezählt werden die Suchen: Ein Fund gilt, bis die Zeile an ihm vorbei ist, also sucht jede Art
+  // einmal je eigenem Fund und einmal ohne.
+  it("looks for the next link once per link, however many mentions come before it", () => {
+    const source = `${"@Anna ".repeat(300)}[Plan](https://a.test/p) https://b.test/x`;
+    const parts: InlinePart[] = [];
+    const counted = searches(() => parts.push(...line(source)));
+    expect(parts.slice(-3)).toEqual([
+      link("Plan", "https://a.test/p"),
+      text(" "),
+      link("https://b.test/x", "https://b.test/x"),
+    ]);
+    expect(parts.filter((part) => part.kind === "mention")).toHaveLength(300);
+    expect(counted.links).toBeLessThan(10);
+  });
+
+  it("looks for the next mention once per mention, however many addresses come before it", () => {
+    const source = `${"https://a.test/x ".repeat(300)}@Anna`;
+    const parts: InlinePart[] = [];
+    const counted = searches(() => parts.push(...line(source)));
+    expect(parts.at(-1)).toEqual(mention("@Anna"));
+    expect(parts.filter((part) => part.kind === "link")).toHaveLength(300);
+    // Zwei Schreibweisen ("@Anna Weber", "@Anna"), je eine Suche mit Fund und eine ohne.
+    expect(counted.mentions).toBeLessThan(10);
+  });
+});
+
+describe("an address of punctuation", () => {
+  it("ends the link before the punctuation it closes with, wherever else it has some", () => {
+    expect(line("https://a.test/x...y?!).")).toEqual([
+      link("https://a.test/x...y", "https://a.test/x...y"),
+      text("?!)."),
+    ]);
+  });
+
+  // Geprüft wird ein Verhältnis, nicht die Dauer; die Grenze ist das Zwanzigfache.
+  it("costs about the time of a line of text as long", () => {
+    const lines = (one: string) => `${one}\n`.repeat(50);
+    const [dots, plain] = [lines(`https://a.test/${".".repeat(3980)}x`), lines("a".repeat(3996))];
+    const cost = cpuTime(() => plainChatText(dots)) / cpuTime(() => plainChatText(plain));
+    expect(cost).toBeLessThan(20);
   });
 });
 
