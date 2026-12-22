@@ -2720,7 +2720,8 @@ cancellation, the organizer has invited again since, and the button is missing);
 without a method, only “Add to calendar”. Your own invitations and replies (`reply`) show nothing; Stalwart
 enters those itself. A missing participation status counts as `needs-action` (RFC 8984 §4.4.6), and so does
 an unknown one (RFC 5545 §3.2.12), here as in the calendar, the bell and on the `/rsvp` page
-(`src/lib/participation.ts`). The unnamed `text/calendar` part is no longer shown as an attachment.
+(`src/lib/participation.ts`); an organizer without one is listed as “Organizer”. The unnamed
+`text/calendar` part is no longer shown as an attachment.
 
 Stalwart only enters an invitation from outside by itself if DMARC passes **and** the sender is in the
 contacts or `autoAddInvitations` is on (`itip_ingest` in
