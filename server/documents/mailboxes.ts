@@ -33,14 +33,27 @@ export type ShareChange =
   | { kind: "put"; email: string; role: MailboxRole }
   | { kind: "remove"; userId: string };
 
-/** What turns the folder's shares into exactly the mailbox's people, removals first. Pure. */
+/** Ob eine Änderung jemandem etwas nimmt: den Ordner oder, wer nur noch liest, das Bearbeiten. */
+const takesAway = (current: DocumentShare[]) => {
+  const editors = new Set(
+    current.filter((share) => share.role === "edit").map((share) => share.email.toLowerCase()),
+  );
+  return (change: ShareChange) =>
+    change.kind === "remove" || (change.role === "view" && editors.has(change.email));
+};
+
+/**
+ * Was die Freigaben des Ordners genau zu den Personen des Postfachs macht: zuerst die Entfernungen,
+ * dann, wer nur noch liest, dann der Rest. Rein.
+ */
 export const shareChanges = (
   current: DocumentShare[],
   people: MailboxPeople["people"],
 ): ShareChange[] => {
   const wanted = new Map(people.map((person) => [person.email.toLowerCase(), person.role]));
   const have = new Map(current.map((share) => [share.email.toLowerCase(), share]));
-  return [
+  const takes = takesAway(current);
+  const changes = [
     ...current.flatMap((share): ShareChange[] =>
       wanted.has(share.email.toLowerCase()) ? [] : [{ kind: "remove", userId: share.userId }],
     ),
@@ -48,6 +61,7 @@ export const shareChanges = (
       have.get(email)?.role === role ? [] : [{ kind: "put", email, role }],
     ),
   ];
+  return [...changes.filter(takes), ...changes.filter((change) => !takes(change))];
 };
 
 /** Where the folders' ids are kept (the database in app.ts), as members may rename the folders. */
@@ -70,25 +84,28 @@ const within = async <T>(work: Promise<T>, ms: number): Promise<T> => {
 };
 
 /**
- * Führt die Änderungen der Reihe nach aus und wirft am Ende den ersten Fehler. Jede Entfernung wird
- * versucht, auch wenn eine andere scheitert. Antwortet Schreibzeug nicht, entfallen die Freigaben
- * danach: Sonst wartete der nächste Abgleich für jede das Zeitlimit ab.
+ * Gleicht die Freigaben des Ordners der Reihe nach mit den Personen ab und wirft am Ende den ersten
+ * Fehler. Was jemandem etwas nimmt, wird immer versucht, auch wenn anderes scheitert. Antwortet
+ * Schreibzeug nicht, entfällt der Rest: Sonst wartete der nächste Abgleich je Freigabe das Zeitlimit
+ * ab.
  */
 const applyChanges = async (
   schreibzeug: Schreibzeug,
   owner: Person,
   folderId: string,
-  changes: ShareChange[],
+  people: MailboxPeople["people"],
 ) => {
+  const current = await schreibzeug.shares(owner, folderId);
+  const takes = takesAway(current);
   const apply = (change: ShareChange) =>
     change.kind === "remove"
       ? schreibzeug.unshare(owner, folderId, change.userId)
       : schreibzeug.share(owner, folderId, change.email, change.role);
   const { failed } = await foldInTurn(
-    changes,
+    shareChanges(current, people),
     { failed: null as Error | null, silent: false },
     async (state, change) => {
-      if (state.silent && change.kind === "put") return state;
+      if (state.silent && !takes(change)) return state;
       try {
         await apply(change);
         return state;
@@ -162,8 +179,7 @@ export const createMailboxFolders = ({
     if (!mailbox) return null;
     const owner = mailboxPerson(mailbox);
     const folderId = await folderOf(mailbox);
-    const changes = shareChanges(await schreibzeug.shares(owner, folderId), mailbox.people);
-    await applyChanges(schreibzeug, owner, folderId, changes);
+    await applyChanges(schreibzeug, owner, folderId, mailbox.people);
     return { mailbox, folderId };
   };
 

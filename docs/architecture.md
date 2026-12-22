@@ -3031,9 +3031,9 @@ count) – or restores a deleted mailbox or person:
 - Syncs of one mailbox run one after the other, each with the state at its turn. One that gets no
   answer from Stalwart gives up, and the next one runs; if the answer comes later after all, one more
   sync follows it.
-- A sync tries every removal first, also when Schreibzeug refuses one or does not answer. If
-  Schreibzeug refuses a new share, the sync still makes the others; once it does not answer, the sync
-  makes no new ones.
+- A sync first tries every removal, then every change from member to reader, also when Schreibzeug
+  refuses one or does not answer. If Schreibzeug refuses one of the other shares, the sync still
+  makes the rest; once it does not answer, the sync makes no more of them.
 
 **Sign-out, blocking and departure.** Schreibzeug does not ask Kontext again after sign-in; its
 session would otherwise keep going. So anyone who signs out of Kontext is also signed out of
