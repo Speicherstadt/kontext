@@ -55,6 +55,12 @@ export const firstError = (result: SetResult): string | undefined => {
   return error ? describeSetError(error) : undefined;
 };
 
+/** Die Antwort auf eine Änderung als Wert: der erste Grund von Stalwart, wenn es ablehnt. */
+export const resultOf = (result: SetResult): Result<null> => {
+  const error = firstError(result);
+  return error ? { ok: false, error } : { ok: true, value: null };
+};
+
 /** One JMAP request with the server's key; a method-level error throws with Stalwart's words. */
 export const createRequest = (stalwartUrl: string, key: string) => {
   const authorization = authorizationFor(key);
@@ -154,19 +160,15 @@ export const createManagement = (request: StalwartRequest) => {
     patches: Record<string, Record<string, unknown>>,
   ): Promise<Result<null>> => {
     if (!Object.keys(patches).length) return { ok: true, value: null };
-    const result = await call<SetResult>("x:Account/set", { update: patches });
-    const error = firstError(result);
-    return error ? { ok: false, error } : { ok: true, value: null };
+    return resultOf(await call<SetResult>("x:Account/set", { update: patches }));
   };
 
   /**
    * Deletes one account. Without an Enterprise retention (deleted-accounts.ts) Stalwart removes
    * it and its data for good right after (schedule_account_destruction, principal.rs).
    */
-  const destroyAccount = async (id: string): Promise<Result<null>> => {
-    const error = firstError(await call<SetResult>("x:Account/set", { destroy: [id] }));
-    return error ? { ok: false, error } : { ok: true, value: null };
-  };
+  const destroyAccount = async (id: string): Promise<Result<null>> =>
+    resultOf(await call<SetResult>("x:Account/set", { destroy: [id] }));
 
   /**
    * What waits for the search index (search-index.ts); null when the key may not read it
