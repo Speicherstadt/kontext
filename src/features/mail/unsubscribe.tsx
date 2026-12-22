@@ -7,18 +7,20 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useClient } from "@/auth/auth";
+import { checkLink } from "@/components/link-guard";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/toast";
 import { sendEmail, setKeyword } from "@/jmap/mail";
 import type { EmailDetail } from "@/jmap/types";
+import { cn } from "@/lib/cn";
 import { displayName } from "@/lib/format";
 import { findRole } from "@/lib/mailboxes";
 import { useEmailActions } from "@/mail-core/actions";
 import { useSendAccount } from "@/mail-core/use-send-account";
 import { m } from "@/paraglide/messages";
-import { unsubscribeWay } from "../../../server/unsubscribe/unsubscribe";
+import { type UnsubscribeWay, unsubscribeWay } from "../../../server/unsubscribe/unsubscribe";
 
 /** Kept on the mail once one unsubscribed from it. */
 export const UNSUBSCRIBED = "kontext.unsubscribed";
@@ -67,6 +69,27 @@ export const UnsubscribeButton = ({
         />
       ) : null}
     </>
+  );
+};
+
+const wayText = (way: UnsubscribeWay, sender: string): string => {
+  if (way.kind === "one-click") return m.mail_unsubscribe_one_click({ sender });
+  return way.kind === "mail"
+    ? m.mail_unsubscribe_mail({ address: way.to })
+    : m.mail_unsubscribe_web();
+};
+
+/** Wohin die Abmeldeseite führt, der Host rot, wenn an ihm etwas auffällt, wie in der Rückfrage zu einem Link. */
+const WebTarget = ({ url }: { url: string }) => {
+  const target = checkLink(url, "");
+  if (!target) return null;
+  return (
+    <p className="mt-0 mb-3 text-[13px] text-muted">
+      {m.mail_link_leads_to()}{" "}
+      <span className={cn("font-semibold break-all", target.warning ? "text-danger" : "text-fg")}>
+        {target.host}
+      </span>
+    </p>
   );
 };
 
@@ -149,14 +172,9 @@ const UnsubscribeDialog = ({
       open
       onOpenChange={(value) => !value && onClose()}
       title={m.mail_unsubscribe_title({ sender })}
-      description={
-        way.kind === "one-click"
-          ? m.mail_unsubscribe_one_click({ sender })
-          : way.kind === "mail"
-            ? m.mail_unsubscribe_mail({ address: way.to })
-            : m.mail_unsubscribe_web()
-      }
+      description={wayText(way, sender)}
     >
+      {way.kind === "web" ? <WebTarget url={way.url} /> : null}
       <label className="flex items-center gap-2.5 text-[14px]">
         <Checkbox checked={remove} onChange={(event) => setRemove(event.target.checked)} />
         {m.mail_unsubscribe_delete()}
