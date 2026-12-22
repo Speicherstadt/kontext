@@ -26,7 +26,7 @@ import { EventTitle } from "./event-title";
 import { eventSearch } from "./queries";
 import { TaskChip } from "./task-chip";
 import { type DragPreview as Dropped, type Moved, useDragEvents } from "./use-drag";
-import { type Slot, useDragCreate } from "./use-drag-create";
+import { NewSlot, useDragCreate } from "./use-drag-create";
 
 export const HOUR_HEIGHT = 56;
 
@@ -259,7 +259,9 @@ export const WeekGrid = ({
                     </div>
                   );
                 })}
-                {creating.slot?.day === day ? <NewSlot slot={creating.slot} /> : null}
+                {creating.slot?.day === day ? (
+                  <NewSlot slot={creating.slot} hourHeight={HOUR_HEIGHT} />
+                ) : null}
                 {dragged && preview?.day === day ? (
                   <DragPreview event={dragged} preview={preview} />
                 ) : null}
@@ -334,20 +336,6 @@ const DragPreview = ({ event, preview }: { event: CalendarEvent; preview: Droppe
       invitation={false}
       times={[preview.top, preview.top + preview.height]}
     />
-  </div>
-);
-
-/** Der Zeitraum, der für einen neuen Termin aufgezogen wird. */
-const NewSlot = ({ slot }: { slot: Slot }) => (
-  <div
-    data-testid="new-slot-preview"
-    className="pointer-events-none absolute right-[3px] left-[3px] z-10 rounded-lg border border-accent bg-accent/10 px-2 py-1 font-mono text-[11px] text-fg"
-    style={{
-      top: (slot.top / 60) * HOUR_HEIGHT,
-      height: (slot.height / 60) * HOUR_HEIGHT - 3,
-    }}
-  >
-    {timeLabel(slot.top)}–{timeLabel(slot.top + slot.height)}
   </div>
 );
 

@@ -1,7 +1,8 @@
 /**
  * Einen Zeitraum in der Zeitleiste mit der Maus aufziehen; beim Loslassen öffnet sich ein neuer
- * Termin für ihn, in 15-Minuten-Schritten innerhalb eines Tages. Ein Klick ohne Ziehen bleibt der Link der Stunde
- * (week-grid.tsx); Touch scrollt weiter das Raster, wie beim Verschieben (use-drag.ts).
+ * Termin für ihn, in 15-Minuten-Schritten innerhalb eines Tages. Ein Klick ohne Ziehen bleibt der
+ * Link der Stunde (week-grid.tsx); Touch scrollt weiter das Raster, wie beim Verschieben
+ * (use-drag.ts).
  */
 import { useNavigate } from "@tanstack/react-router";
 import {
@@ -117,3 +118,17 @@ export const useDragCreate = (hourHeight: number) => {
 
   return { slot, handlers };
 };
+
+/** Der Zeitraum, der für einen neuen Termin aufgezogen wird. */
+export const NewSlot = ({ slot, hourHeight }: { slot: Slot; hourHeight: number }) => (
+  <div
+    data-testid="new-slot-preview"
+    className="pointer-events-none absolute right-[3px] left-[3px] z-10 rounded-lg border border-accent bg-accent/10 px-2 py-1 font-mono text-[11px] text-fg"
+    style={{
+      top: (slot.top / 60) * hourHeight,
+      height: (slot.height / 60) * hourHeight - 3,
+    }}
+  >
+    {timeLabel(slot.top)}–{timeLabel(slot.top + slot.height)}
+  </div>
+);

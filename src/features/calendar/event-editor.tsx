@@ -25,8 +25,7 @@ import {
   type FormProblem,
   formToEvent,
   isComplete,
-  newEventForm,
-  newEventMinutes,
+  newEventFormAt,
   organizerFor,
   seriesStart,
   startOfForm,
@@ -34,7 +33,7 @@ import {
   withStart,
 } from "@/lib/event-form";
 import { newExternalAttendees } from "@/lib/external-hint";
-import { type CalendarEvent, isInstance, toLocal } from "@/lib/jscalendar";
+import { type CalendarEvent, isInstance } from "@/lib/jscalendar";
 import { formAt, formSlot } from "@/lib/planning";
 import { defaultReminder, reminderForKind } from "@/lib/reminders";
 import { isFirstDate } from "@/lib/series-split";
@@ -63,12 +62,6 @@ const PROBLEMS: Record<Exclude<FormProblem, null>, () => string> = {
 
 const startOf = (form: EventForm): string =>
   form.allDay ? `${form.date}T00:00:00` : `${form.date}T${form.startTime}:00`;
-
-/** Ein neuer Termin ab `start` (sonst heute um 9 Uhr), bis `end` oder eine Stunde lang. */
-const newForm = (start?: string, end?: string): EventForm =>
-  start
-    ? newEventForm(`${start}:00`, newEventMinutes(`${start}:00`, end))
-    : newEventForm(`${toLocal(new Date()).slice(0, 11)}09:00:00`);
 
 type Props = {
   event?: CalendarEvent;
@@ -115,7 +108,7 @@ export const EventEditor = ({ event, series, start, end, copyOf, onDone, onCance
         eventToForm(event, [organizer], series)
       : copyOf
         ? copyForm(copyOf, mine)
-        : newForm(start, end),
+        : newEventFormAt(start, end),
   );
   const [form, setForm] = useState(initial);
   // A new appointment takes the reminder of the calendar it goes into, until one is picked.

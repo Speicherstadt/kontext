@@ -128,6 +128,15 @@ export const newEventForm = (startLocal: string, minutes = 60): EventForm => {
   };
 };
 
+/**
+ * Ein neuer Termin aus der Adresse des Kalenders (YYYY-MM-DDTHH:MM): ab `start`, sonst heute um
+ * 9 Uhr, bis `end` oder eine Stunde lang.
+ */
+export const newEventFormAt = (start?: string, end?: string): EventForm =>
+  start
+    ? newEventForm(`${start}:00`, newEventMinutes(`${start}:00`, end))
+    : newEventForm(`${toLocal(new Date()).slice(0, 11)}09:00:00`);
+
 /** The form's start as a local date-time ("2026-10-31T17:30"). */
 export const startOfForm = (form: EventForm): string => `${form.date}T${form.startTime}`;
 
