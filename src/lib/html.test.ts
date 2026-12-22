@@ -52,6 +52,10 @@ describe("sanitizeMailHtml", () => {
   it("shows inline images from the mail itself", () => {
     expect(clean('<img src="cid:logo@x">').html).toBe('<img src="blob:logo">');
     expect(clean('<img src="cid:unknown">').html).toBe("<img>");
+    // Was jedes Objekt erbt, ist kein Inline-Bild der Mail.
+    for (const cid of ["constructor", "__proto__", "toString", "valueOf"]) {
+      expect(clean(`<img src="cid:${cid}">`).html).toBe("<img>");
+    }
   });
   it("finds an inline image by a percent-encoded cid: URL (RFC 2392 §2)", () => {
     expect(clean('<img src="cid:logo%40x">').html).toBe('<img src="blob:logo">');

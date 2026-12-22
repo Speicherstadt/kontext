@@ -5,6 +5,15 @@ const blocked = (css: string, rules = true) =>
   cleanCss(css, { allowRemote: false, cidUrls: {}, rules });
 
 describe("cleanCss", () => {
+  it("setzt für cid: nur die URL eines Inline-Bilds der Mail ein, sonst none", () => {
+    const withLogo = (css: string) =>
+      cleanCss(css, { allowRemote: false, cidUrls: { "logo@x": "blob:logo" }, rules: true }).css;
+    expect(withLogo("p{background:url(cid:logo@x)}")).toBe('p{background:url("blob:logo")}');
+    for (const cid of ["unknown", "constructor", "__proto__", "toString", "valueOf"]) {
+      expect(withLogo(`p{background:url(cid:${cid})}`)).toBe("p{background:none}");
+      expect(withLogo(`p{background:url("cid:<${cid}>")}`)).toBe("p{background:none}");
+    }
+  });
   it("drops @import while blocked, up to its end, and keeps what follows", () => {
     expect(blocked(`@import url(a.css) screen;p{color:red}`)).toEqual({
       css: "p{color:red}",
