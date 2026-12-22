@@ -34,6 +34,14 @@ export const withAppHeaders = (headers: Headers, policy: string): void => {
   headers.set("x-frame-options", "SAMEORIGIN");
 };
 
+/**
+ * Eine private Antwort im Cache des Browsers gilt nur mit dem Cookie, mit dem sie geholt wurde: Nach
+ * einer anderen Anmeldung fragt der Browser neu, auch wenn das Abmelden den Server nie erreicht hat.
+ */
+export const withPrivateVary = (headers: Headers): void => {
+  if (/\bprivate\b/i.test(headers.get("cache-control") ?? "")) headers.append("vary", "Cookie");
+};
+
 const SHOWN = /^(image\/(png|jpe?g|gif|webp|avif|bmp|svg\+xml)|application\/pdf)$/i;
 
 /**

@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createHashHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { StrictMode, useCallback } from "react";
 import { createRoot } from "react-dom/client";
+import { forgetAccountData } from "@/auth/account-data";
 import { AuthProvider, askSession, catchUpSignOut, createAppClient } from "@/auth/auth";
 import { markSignedOut, onTabsNews, takeSignedOut, tellTabs } from "@/auth/signed-out";
 import { ConfirmProvider } from "@/components/ui/confirm";
@@ -50,13 +51,15 @@ const leaveApp = () => {
   window.location.reload();
 };
 
-const leaveSignedOut = () => {
-  markSignedOut();
-  leaveApp();
-};
-
 /** So lange darf der Speicher des Browsers das Ende der Sitzung aufhalten. */
 const FORGET_LIMIT_MS = 5_000;
+
+const leaveSignedOut = () => {
+  markSignedOut();
+  // Erst abräumen: Danach schreibt keine Ansicht mehr etwas zurück.
+  root.unmount();
+  void withinLimit(forgetAccountData, FORGET_LIMIT_MS).then(leaveApp);
+};
 
 /**
  * Die Sitzung endete auf dem Server (anderswo abgemeldet, abgelaufen): zurück zur Anmeldung. Ein

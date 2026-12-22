@@ -198,7 +198,7 @@ shows and in which order ([Mail](mail.md#im-team)) is decided in `src/lib/mailbo
 As in Bulwark
 ([`lib/compact-shared-mailbox.ts`](https://github.com/bulwarkmail/webmail/blob/e7657496eed6cff3e1d0b6a428143932594b0e44/lib/compact-shared-mailbox.ts)),
 with Snoozed in place of Bulwark's Scheduled. Each mailbox and “Mailboxes” fold in and
-out through one component (`src/features/mail/sidebar-section.tsx`); it keeps per device (`localStorage`) only the parts
+out through one component (`src/features/mail/sidebar-section.tsx`); it keeps per device (`localStorage`, until you sign out) only the parts
 someone set differently from how they start, so one list covers those that start unfolded and
 those that start folded in. The folder lists are the ones “All inboxes” loads anyway, so
 unfolding costs no request.
@@ -1681,7 +1681,7 @@ copy it); until then search does not find everything. The company administration
 `Kontext-Server`).
 
 Suggestions while typing come from the contacts (for `von:`/`an:`), the folders (for `in:`), the
-operators and the recent searches (per device in the browser).
+operators and the recent searches (per device in the browser, until you sign out).
 
 ### Searching events and tasks { #termine-und-aufgaben-suchen }
 
@@ -2348,7 +2348,7 @@ read (since Stalwart 1.0; 0.16 only allowed this with write rights, so until the
 per device in the browser). Whatever a device had hidden that way before, the app sets once on the server
 on first load and forgets in the browser (`src/lib/calendar-visibility.ts`); whatever fails stays in the
 browser and is retried on the next load. Birthdays and Tasks due are not calendars and
-stay per device. For the calendars of shared mailboxes, Stalwart 1.0.1 takes over one member's settings on
+stay per device, until you sign out. For the calendars of shared mailboxes, Stalwart 1.0.1 takes over one member's settings on
 another member's next `Calendar/set`
 (`inherit_owner_preferences`): if Anna changes the color, sharing or reminder of info@'s calendar, which
 Jonas has hidden, it would be hidden for her too. That is why every change sends along your own
@@ -2811,7 +2811,15 @@ the open sign-out (`localStorage`, for all tabs: the session's id, which signs n
 start, and the next sign-in, sends it again before anything else; until the server confirms it, the
 app starts at the sign-in. The request names the session it means, and the server ends only that one,
 so a new sign-in stays, also one that came back from the company's identity provider. Where the
-browser refuses `localStorage`, a later start asks the server as usual. The demo keeps its page: its data lives there, and whoever switches the
+browser refuses `localStorage`, a later start asks the server as usual.
+
+Signing out also clears what the browser kept of the account (`src/auth/account-data.ts`): recent
+searches, ignored contact suggestions, what the bell has shown, hidden calendars, folded mailboxes and
+files shared with Kontext but not sent yet. Settings such as theme, language and sorting stay. The
+browser's cache of attachments, files and photos goes with the server's answer
+(`Clear-Site-Data: "cache"`: Chrome, Safari 17, Firefox 138); the app itself is in the service worker's
+cache and stays. Private answers also carry `Vary: Cookie` (`server/headers.ts`), so a cached one only
+counts for the session that loaded it, even when the sign-out has not reached the server yet. The demo keeps its page: its data lives there, and whoever switches the
 person should find it again.
 
 If Stalwart rejects an access token that has not yet expired (401), it no longer knows the grant

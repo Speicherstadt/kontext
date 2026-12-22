@@ -17,7 +17,7 @@ import { createSessionBlobs } from "./documents/blobs";
 import type { MailboxFolders } from "./documents/mailboxes";
 import { createDocumentsRoutes } from "./documents/routes";
 import type { Env } from "./env";
-import { appPolicy, withAppHeaders } from "./headers";
+import { appPolicy, withAppHeaders, withPrivateVary } from "./headers";
 import { createJmapProxy } from "./jmap-proxy";
 import { createHub } from "./live/hub";
 import { createLiveRoutes } from "./live/routes";
@@ -56,6 +56,7 @@ const guard = (app: Hono, env: Env) => {
   app.use(async (c, next) => {
     await next();
     withAppHeaders(c.res.headers, policy);
+    withPrivateVary(c.res.headers);
   });
   // Changes with the session cookie only from Kontext's own pages (csrf.ts).
   const isFromOwnPage = createCsrfCheck(new URL(env.BETTER_AUTH_URL).origin);

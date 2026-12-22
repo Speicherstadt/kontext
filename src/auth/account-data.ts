@@ -1,0 +1,24 @@
+/**
+ * Was der Browser zum Konto aufhebt und mit dem Abmelden geht. Reine Einstellungen des Geräts
+ * (Aussehen, Sprache, Sortierung) bleiben. Den Cache für geholte Dateien leert die Antwort des
+ * Servers auf das Abmelden (server/wiring/sign-in.ts).
+ */
+import { SHARE_CACHE } from "@/pwa/share-cache";
+
+/** Einträge im localStorage, die Mails, Kontakte, Termine oder Postfächer des Kontos nennen. */
+const ACCOUNT_KEYS = [
+  "kontext.recentSearches",
+  "kontext.contactsIgnored",
+  "kontext.notifications.seen",
+  "kontext.hiddenCalendars",
+  "kontext.mail.sidebar.toggled",
+] as const;
+
+export const forgetAccountData = async (): Promise<void> => {
+  try {
+    for (const key of ACCOUNT_KEYS) window.localStorage.removeItem(key);
+  } catch {
+    // Ohne Speicher ist auch nichts gespeichert.
+  }
+  if ("caches" in globalThis) await caches.delete(SHARE_CACHE);
+};

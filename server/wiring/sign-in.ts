@@ -130,6 +130,8 @@ export const mountSignIn = (app: Hono, { db, grants, auth, documents }: SignIn) 
     // Eine späte Antwort soll nicht das Cookie einer neuen Anmeldung löschen. Ist es noch das alte,
     // räumt es die nächste Frage nach der Sitzung ab (get-session in better-auth).
     if (meant !== null) response.headers.delete("set-cookie");
+    // Anhänge, Dateien und Fotos aus dem Cache des Browsers; die App selbst liegt im Service Worker.
+    if (response.ok) response.headers.set("clear-site-data", '"cache"');
     return response;
   });
   app.route(
