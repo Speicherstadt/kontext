@@ -73,17 +73,16 @@ describe("findDuplicates", () => {
     expect(set?.reasons).toEqual(["email", "phone"]);
   });
 
-  it("joins a chain of twelve thousand cards, each found through the next", () => {
-    const mail = (n: number) => ({ address: `p${n}@keller.test` });
-    const cards = Array.from({ length: 12_000 }, (_, n) =>
-      person(`${n}`, `P${n}`, "Keller", { emails: { e: mail(n) } }),
+  it("joins twelve thousand cards that one card with all their addresses links", () => {
+    const emails = Array.from({ length: 12_000 }, (_, n) => ({ address: `p${n}@keller.test` }));
+    const cards = emails.map((email, n) =>
+      person(`${n}`, `P${n}`, "Keller", { emails: { email } }),
     );
-    const links = Array.from({ length: 11_999 }, (_, n) =>
-      person(`l${n}`, `L${n}`, "Keller", { emails: { a: mail(n), b: mail(n + 1) } }),
-    );
-    const sets = findDuplicates([...cards, ...links]);
-    expect(sets.map((set) => set.cards.length)).toEqual([23_999]);
-  }, 60_000);
+    // Jede weitere Adresse hängt die bisherige Wurzel unter die nächste Karte: eine Kette über alle.
+    const link = person("all", "Alle", "Keller", { emails: Object.fromEntries(emails.entries()) });
+    const sets = findDuplicates([...cards, link]);
+    expect(sets.map((set) => set.cards.length)).toEqual([12_001]);
+  }, 20_000);
 
   it("leaves groups, other accounts and short numbers alone", () => {
     expect(
