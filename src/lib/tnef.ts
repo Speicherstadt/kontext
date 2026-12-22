@@ -6,6 +6,7 @@
  * its MAPI properties (attAttachment). Embedded Outlook items are left out of the files, not of the
  * names (tnef-names.ts). Pure; a broken stream gives null.
  */
+import { savedNames } from "./saved-name";
 
 export type TnefFile = { name: string; type: string; data: Uint8Array };
 
@@ -47,7 +48,7 @@ const FIXED_SIZE: Record<number, number> = {
   72: 16, // PT_CLSID
 };
 export const PT_STRING8 = 0x001e;
-const PT_UNICODE = 0x001f;
+export const PT_UNICODE = 0x001f;
 const VARIABLE = new Set([PT_STRING8, PT_UNICODE, PT_BINARY, PT_OBJECT]);
 
 const padded = (size: number) => size + ((4 - (size % 4)) % 4);
@@ -106,7 +107,21 @@ export const text = (data: Uint8Array, type: number, ansi: TextDecoder) =>
  * Eine Eigenschaft mit ihrem ersten Wert (ohne einen: undefined). Kein Anhang liest mehr als den
  * ersten; die übrigen werden nur überschlagen, damit feststeht, wo die nächste Eigenschaft beginnt.
  */
-type Property = { id: number; type: number; value: Uint8Array | number | undefined };
+export type Property = {
+  id: number;
+  type: number;
+  value: Uint8Array | number | undefined;
+  /** Wie viele Werte da stehen. */
+  times: number;
+  /**
+   * Bei einer benannten Eigenschaft (Kennung ab 0x8000), womit sie benannt ist: 0 für die Nummer in
+   * `number`, 1 für einen Text ([MS-OXTNEF] 2.1.3.4). Ohne Namen beide 0.
+   */
+  kind: number;
+  number: number;
+  /** Wo die nächste Eigenschaft beginnt. */
+  next: number;
+};
 /** Der erste Wert einer Eigenschaft und wo ihre Werte enden. */
 type FirstValue = { value: Uint8Array | number | undefined; next: number };
 
@@ -118,10 +133,8 @@ const fits = (source: Source, at: number, count: number, size: number) =>
  * Wo der Name einer benannten Eigenschaft endet: ihre GUID, dann eine Zahl oder ein Name, dessen
  * Länge auf vier Bytes aufgefüllt ist.
  */
-const afterName = (source: Source, at: number) =>
-  u32(source, at + 16) === 0
-    ? endOf(source, at + 20, 4)
-    : endOf(source, at + 24, padded(u32(source, at + 20)));
+const afterName = (source: Source, at: number, kind: number) =>
+  kind === 0 ? endOf(source, at + 20, 4) : endOf(source, at + 24, padded(u32(source, at + 20)));
 
 const fixedValues = (source: Source, at: number, times: number, type: number): FirstValue => {
   if (times === 0) return { value: undefined, next: at };
@@ -140,10 +153,13 @@ const variableValues = (source: Source, at: number, times: number): FirstValue =
   return { value: times === 0 ? undefined : slice(source, at + 4, u32(source, at)), next };
 };
 
-const propertyAt = (source: Source, at: number): { property: Property; next: number } => {
+const propertyAt = (source: Source, at: number): Property => {
   const fullType = u16(source, at);
   const id = u16(source, at + 2);
-  const start = id >= 0x8000 ? afterName(source, at + 4) : at + 4;
+  const named = id >= 0x8000;
+  const kind = named ? u32(source, at + 20) : 0;
+  const number = named && kind === 0 ? u32(source, at + 24) : 0;
+  const start = named ? afterName(source, at + 4, kind) : at + 4;
   const type = fullType & ~MULTI;
   const multi = (fullType & MULTI) !== 0 || VARIABLE.has(type);
   const times = multi ? u32(source, start) : 1;
@@ -151,7 +167,7 @@ const propertyAt = (source: Source, at: number): { property: Property; next: num
   const { value, next } = VARIABLE.has(type)
     ? variableValues(source, first, times)
     : fixedValues(source, first, times, type);
-  return { property: { id, type, value }, next };
+  return { id, type, value, times, kind, number, next };
 };
 
 type Found = {
@@ -172,7 +188,8 @@ const fileOf = (attachment: Found): TnefFile | null =>
     : null;
 
 export const isTnef = (type: string, name: string | null): boolean =>
-  /^application\/(vnd\.)?ms-tnef$/i.test(type) || /^winmail\.dat$/i.test(name ?? "");
+  /^application\/(vnd\.)?ms-tnef$/i.test(type) ||
+  savedNames(name ?? "").some((saved) => /^winmail\.dat$/i.test(saved));
 
 const withProperty = (found: Found, { id, type, value }: Property, ansi: TextDecoder): Found => {
   if (id === PR_ATTACH_LONG_FILENAME && value instanceof Uint8Array) {
@@ -199,9 +216,9 @@ export function* propertiesOf(data: Uint8Array): Generator<Property> {
   let at = 4;
   // let: zählt die Eigenschaften; propertyAt wirft, sobald eine hinter dem Ende der Bytes läge.
   for (let n = 0; n < count; n++) {
-    const { property, next } = propertyAt(source, at);
+    const property = propertyAt(source, at);
     yield property;
-    at = next;
+    at = property.next;
   }
 }
 

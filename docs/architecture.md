@@ -1958,6 +1958,10 @@ extension (`rechnung.pdf.exe`); characters that change the direction of text (U+
 controls of UAX #9); a declared type that does not fit `pdf` or `txt`, as Stalwart's
 `MIME_BAD_ATTACHMENT` does.
 
+A name counts as it is saved (`savedNames` in `src/lib/saved-name.ts`): without control characters and line separators,
+without dots and white space at the end, whole and up to a NUL byte, and of a path the last part that remains. This goes for attachments, for the
+entries of a ZIP file and for the names in a `winmail.dat`; a `winmail.dat` itself is recognized the same way.
+
 A generic type (`application/octet-stream`, `application/x-download`, `application/download`,
 `application/force-download`, `binary/octet-stream`) says nothing about the file, so for a document
 (by its extension) the first 1,024 bytes decide instead (`src/lib/file-signature.ts`). Stalwart
@@ -1996,8 +2000,7 @@ A ZIP file up to 25 MB is fetched and only its central directory and
 the local file headers it points to are read
 (`src/lib/zip-listing.ts`, APPNOTE.TXT 4.3.12 and 4.3.16): every offset is checked against the file's
 length, the directory must end where the end record begins and its entries must fill it exactly, at most 10,000 entries, no ZIP64. Names are
-read as unpackers and Windows save them: up to a NUL byte, with dots and spaces at the end dropped,
-and an Info-ZIP Unicode Path (APPNOTE 4.6.9) counts as a name of its own. A name with direction
+read up to a NUL byte and judged as they are saved (see above), and an Info-ZIP Unicode Path (APPNOTE 4.6.9) counts as a name of its own. A name with direction
 controls is shown with them spelled out (`⟨U+202E⟩`). Each entry's local file header (APPNOTE 4.3.7), found
 through its “relative offset of local header” (4.4.16), is read as well, because unpackers that
 read the archive as a stream from the front, such as libarchive's streaming reader
@@ -2011,15 +2014,19 @@ central one, the archive is risky by itself (“Names in the archive contradict 
 `zipfile` refuses such an entry too
 ([zipfile/\_\_init\_\_.py](https://github.com/python/cpython/blob/v3.13.1/Lib/zipfile/__init__.py#L1676-L1679)).
 It is risky when an entry is encrypted (general purpose bit 0), risky by its name or another
-archive, or when it cannot be read. Larger ZIP
+archive (a `winmail.dat` counts as one), or when it cannot be read. Larger ZIP
 files and other archives are not opened.
 A `winmail.dat` that stays packed, because the mailbox takes no upload or the mail is encrypted, is
 checked like a ZIP file: by the names of the files in it, and as an archive that cannot be read if
 Kontext cannot read it. Every name it gives an attachment counts (`tnefNames` in `src/lib/tnef-names.ts`: short,
-long, display and transport name, whole and up to a NUL byte), also of the attachments Kontext does not list and
-of those in a `winmail.dat` or an Outlook item inside, because programs that unpack it choose differently;
-only the display names do not if all attachments are Outlook items, they are their subjects. For an item
+long, display and transport name), also of the attachments Kontext does not list and
+of those in a `winmail.dat` or an Outlook item inside, because programs that unpack it choose differently.
+Only the display name of an attachment that is nothing but an Outlook item does not, it is the item's subject; an attachment
+begins at each attAttachRendData ([MS-OXTNEF] 2.1.3). For an item
 that has no title or short name before its display name, or lies more than 16 items deep, that name counts too.
+If an attachment has a MAPI property that these programs read differently, the file counts as one that cannot be
+read (`readAlike`): `PT_CURRENCY` and `PT_APPTIME`, any number of values other than one, a property with several
+names, text in the reverse byte order.
 Once unpacked, each file carries its own warning instead.
 A `winmail.dat` with more than 200 files (`MAX_TNEF_FILES` in `src/lib/tnef.ts`) counts as an archive that
 cannot be read (`tnefRisk`), whatever type the mail declares for it. Several in one mail count together

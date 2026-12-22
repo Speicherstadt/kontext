@@ -15,8 +15,10 @@ import {
   openStream,
   PR_ATTACH_DATA_BIN,
   PR_ATTACH_LONG_FILENAME,
+  type Property,
   PT_OBJECT,
   PT_STRING8,
+  PT_UNICODE,
   propertiesOf,
   SIGNATURE,
   sourceOf,
@@ -86,12 +88,62 @@ const isItemNotice = ({ data, type }: AttachedData) =>
       text(data, PT_STRING8, decoderFor(WINDOWS_1252)) === notice,
   );
 
+/** Die Daten eines Anhangs und seine Anzeigenamen, die hinter einem Titel oder kurzen Namen stehen. */
+type Attachment = { data: AttachedData[]; displayNames: string[] };
+
 /**
- * Ob die Anhänge nur Outlook-Elemente sind. Dann sind ihre Anzeigenamen Betreffe („Angebot
- * example.com“); neben anderen Daten kann ein Entpacker diese unter dem Anzeigenamen ablegen.
+ * Ob ein Anhang nur ein Outlook-Element ist. Dann ist sein Anzeigename der Betreff („Angebot
+ * example.com“); andere Daten kann ein Entpacker unter dem Anzeigenamen ablegen.
  */
-const onlyItems = (attached: AttachedData[]) =>
-  attached.some(isItem) && attached.every((one) => isItem(one) || isItemNotice(one));
+const onlyItem = ({ data }: Attachment) =>
+  data.some(isItem) && data.every((one) => isItem(one) || isItemNotice(one));
+
+/** Legt zu `names`, welche Anzeigenamen eines Anhangs zählen, und gibt die Ströme darin zurück. */
+const finished = (attachment: Attachment, names: string[], subjects: boolean): Uint8Array[] => {
+  if (!subjects || !onlyItem(attachment)) {
+    for (const name of attachment.displayNames) names.push(name);
+  }
+  return attachment.data.flatMap((one) => streamIn(one) ?? []);
+};
+
+/**
+ * Die Kennung eines Attributs ohne die Typangabe in den oberen 16 Bits: tnefparse 1.4 und tnef 1.4.18
+ * unterscheiden Attribute nur danach, ytnef nach beidem.
+ */
+const idOf = (attribute: number) => attribute & 0xffff;
+const REND_DATA = idOf(ATT_ATTACH_REND_DATA);
+const TITLE = idOf(ATT_ATTACH_TITLE);
+const DATA = idOf(ATT_ATTACH_DATA);
+const PROPERTIES = idOf(ATT_ATTACHMENT);
+
+const PT_CURRENCY = 0x0006;
+const PT_APPTIME = 0x0007;
+
+/**
+ * Ob alle Entpacker eine Eigenschaft gleich lesen, also auch dieselbe als nächste sehen. ytnef
+ * nimmt für PT_CURRENCY und PT_APPTIME 4 statt 8 Bytes, ytnef und tnefparse zählen mehrere Werte
+ * anders, ytnef und tnef lesen `kind` als Zahl der Namen, und tnefparse achtet in PT_UNICODE auf
+ * die Bytefolge. Anhänge aus Outlook haben nichts davon (Beispiele von ytnef, tnefparse und tnef).
+ */
+const readAlike = ({ type, value, times, kind }: Property) =>
+  type !== PT_CURRENCY &&
+  type !== PT_APPTIME &&
+  times === 1 &&
+  kind <= 1 &&
+  !(type === PT_UNICODE && value instanceof Uint8Array && value[0] === 0xfe && value[1] === 0xff);
+
+const isText = (type: number) => type === PT_STRING8 || type === PT_UNICODE;
+
+/** Ob eine Eigenschaft einen Namen hält; ist sie mit einer Nummer benannt, liest tnef sie als diese. */
+const isName = ({ id, number }: Property) => NAME_IDS.has(id) || NAME_IDS.has(idOf(number));
+
+/** Die Eigenschaften eines Anhangs; wirft bei einer, die Entpacker verschieden lesen. */
+function* attachmentProperties(data: Uint8Array): Generator<Property> {
+  for (const property of propertiesOf(data)) {
+    if (!readAlike(property)) throw new RangeError("ambiguous MAPI property");
+    yield property;
+  }
+}
 
 /**
  * Legt die Namen eines Stroms zu `names` und gibt die Ströme darin zurück. Mit `subjects` zählt der
@@ -100,8 +152,10 @@ const onlyItems = (attached: AttachedData[]) =>
  */
 const collectNames = (bytes: Uint8Array, names: string[], subjects: boolean): Uint8Array[] => {
   const source = openStream(bytes);
-  const displayNames: string[] = [];
-  const attached: AttachedData[] = [];
+  const streams: Uint8Array[] = [];
+  // let: der Anhang, zu dem die folgenden Attribute gehören; der erste hält, was vor dem ersten
+  // attAttachRendData steht.
+  let current: Attachment = { data: [], displayNames: [] };
   // let: Stand des Durchlaufs; wo das nächste Attribut beginnt, sagt erst die Länge des vorigen.
   let scan = { at: HEADER, ansi: decoderFor(WINDOWS_1252) };
   // let: der letzte Titel oder kurze Name des Anhangs, zu dem die folgenden Attribute gehören.
@@ -109,24 +163,35 @@ const collectNames = (bytes: Uint8Array, names: string[], subjects: boolean): Ui
   while (scan.at < bytes.length) {
     const { level, attribute, data, next } = attributeAt(source, scan.at);
     const ansi = ansiAfter(attribute, data, scan.ansi);
-    if (attribute === ATT_ATTACH_REND_DATA) shortName = "";
-    if (attribute === ATT_ATTACH_TITLE) {
+    const id = idOf(attribute);
+    if (id === REND_DATA) shortName = "";
+    // Nur was jeder Entpacker als Beginn liest: Sonst gehörten für einen die Daten dahinter noch
+    // zum Anhang davor.
+    if (attribute === ATT_ATTACH_REND_DATA && level === LEVEL_ATTACHMENT) {
+      for (const stream of finished(current, names, subjects)) streams.push(stream);
+      current = { data: [], displayNames: [] };
+    }
+    if (id === TITLE) {
       const title = text(data, PT_STRING8, ansi);
       names.push(title);
       if (level === LEVEL_ATTACHMENT) shortName = title;
     }
-    if (attribute === ATT_ATTACH_DATA) attached.push({ data });
-    for (const { id, type, value } of attribute === ATT_ATTACHMENT ? propertiesOf(data) : []) {
-      if (!(value instanceof Uint8Array)) continue;
-      if (id === PR_ATTACH_FILENAME) shortName = text(value, type, ansi);
-      if (NAME_IDS.has(id)) names.push(text(value, type, ansi));
-      if (id === PR_DISPLAY_NAME) (shortName ? displayNames : names).push(text(value, type, ansi));
-      if (id === PR_ATTACH_DATA_BIN) attached.push({ data: value, type });
+    if (id === DATA) current.data.push({ data });
+    for (const property of id === PROPERTIES ? attachmentProperties(data) : []) {
+      const { id: tag, type, value } = property;
+      const name = value instanceof Uint8Array ? text(value, type, ansi) : "";
+      if (tag === PR_ATTACH_FILENAME && level === LEVEL_ATTACHMENT) {
+        shortName = isText(type) ? name : "";
+      }
+      if (isName(property)) names.push(name);
+      if (tag === PR_DISPLAY_NAME) (shortName ? current.displayNames : names).push(name);
+      if (tag === PR_ATTACH_DATA_BIN && value instanceof Uint8Array) {
+        current.data.push({ data: value, type });
+      }
     }
     scan = { at: next, ansi };
   }
-  if (!subjects || !onlyItems(attached)) for (const name of displayNames) names.push(name);
-  return attached.flatMap((one) => streamIn(one) ?? []);
+  return streams.concat(finished(current, names, subjects));
 };
 
 /**

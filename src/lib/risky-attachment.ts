@@ -12,6 +12,7 @@
 import { extensionOf } from "./attachment-kind";
 import { dangerousContent, fitsExtension, HEAD_LENGTH } from "./file-signature";
 import { lookup } from "./lookup";
+import { savedNames } from "./saved-name";
 import { isTnef, MAX_TNEF_FILES, tnefFiles } from "./tnef";
 import { tnefNames } from "./tnef-names";
 import { listZip } from "./zip-listing";
@@ -106,26 +107,21 @@ const badExtension = (extension: string): RiskReason | null => {
   return PROGRAMS.has(extension) ? "program" : null;
 };
 
-/** Bis zum letzten Zeichen, das weder Punkt noch Leerzeichen ist: ein Durchgang vom Ende her. */
-const BEFORE_DOTS = /^.*[^. ]/s;
+/** Die Endung des ganzen Namens, wie er gespeichert wird. */
+const savedExtension = (name: string) => extensionOf(savedNames(name)[0] ?? "");
 
-/**
- * The name as Windows saves it: dots and spaces at the end are dropped (Win32 naming rules), so
- * "setup.exe." lands as "setup.exe".
- */
-const savedName = (name: string) => BEFORE_DOTS.exec(name)?.[0] ?? "";
-
-/** The extension of the last part of a path inside an archive, as Windows saves it. */
-const extensionOfPath = (path: string) => extensionOf(savedName(path.split("/").pop() ?? ""));
+/** What the name a file is saved under gives away. */
+const savedNameRisk = (saved: string): RiskReason | null => {
+  const reason = badExtension(extensionOf(saved));
+  if (!reason) return null;
+  const inner = extensionOf(saved.slice(0, saved.lastIndexOf(".")));
+  return DOCUMENTS.has(inner) ? "disguised" : reason;
+};
 
 /** What a file's name alone gives away. */
 const nameRisk = (name: string): RiskReason | null => {
   if (DIRECTION_CONTROLS.test(name)) return "hiddenDirection";
-  const base = savedName(name.split("/").pop() ?? "");
-  const reason = badExtension(extensionOf(base));
-  if (!reason) return null;
-  const inner = extensionOf(base.slice(0, base.lastIndexOf(".")));
-  return DOCUMENTS.has(inner) ? "disguised" : reason;
+  return savedNames(name).map(savedNameRisk).find(Boolean) ?? null;
 };
 
 /** What the first bytes of a file with a generic type show against its extension. */
@@ -139,7 +135,7 @@ const contentRisk = (extension: string, head: Uint8Array): RiskReason | null =>
 export const needsHead = (type: string, name: string | null): boolean =>
   !!name &&
   GENERIC_TYPES.has(baseType(type)) &&
-  DOCUMENTS.has(extensionOf(savedName(name))) &&
+  DOCUMENTS.has(savedExtension(name)) &&
   !nameRisk(name);
 
 /**
@@ -152,7 +148,7 @@ export const fileRisk = (
   head?: Uint8Array,
 ): RiskReason | null => {
   if (!name) return null;
-  const extension = extensionOf(savedName(name));
+  const extension = savedExtension(name);
   if (head && needsHead(type, name)) return contentRisk(extension, head);
   const known = lookup(KNOWN_TYPES, extension);
   const base = baseType(type);
@@ -166,15 +162,19 @@ export const ZIP_CHECK_LIMIT = 25 * 1024 * 1024;
 const ZIP_TYPES = new Set(["application/zip", "application/x-zip-compressed"]);
 
 const isZip = (type: string, name: string | null) =>
-  ZIP_TYPES.has(baseType(type)) || extensionOf(savedName(name ?? "")) === "zip";
+  ZIP_TYPES.has(baseType(type)) ||
+  savedNames(name ?? "").some((saved) => extensionOf(saved) === "zip");
 
 export const needsZipCheck = (type: string, name: string | null, size: number): boolean =>
   isZip(type, name) && size <= ZIP_CHECK_LIMIT;
 
+const isArchive = (name: string) =>
+  savedNames(name).some((saved) => ARCHIVES.has(extensionOf(saved)));
+
 /** Was die Namen der Dateien in einem Archiv zeigen: eine riskante oder ein weiteres Archiv. */
 const packedNamesRisk = (names: string[]): RiskReason | null => {
   if (names.some((name) => nameRisk(name))) return "riskyInArchive";
-  return names.some((name) => ARCHIVES.has(extensionOfPath(name))) ? "archiveInArchive" : null;
+  return names.some(isArchive) ? "archiveInArchive" : null;
 };
 
 /**
@@ -187,7 +187,10 @@ export const zipRisk = (bytes: Uint8Array): RiskReason | null => {
   if (listing.namesDiffer) return "namesDiffer";
   const files = listing.entries.filter((entry) => !entry.name.endsWith("/"));
   if (files.some((entry) => entry.encrypted)) return "encryptedArchive";
-  return packedNamesRisk(files.map((entry) => entry.name));
+  const names = files.map((entry) => entry.name);
+  const packed = packedNamesRisk(names);
+  // Eine winmail.dat hier zählt als Archiv; in einer winmail.dat liest tnefNames auch ihren Inhalt.
+  return packed ?? (names.some((name) => isTnef("", name)) ? "archiveInArchive" : null);
 };
 
 /**
@@ -196,12 +199,6 @@ export const zipRisk = (bytes: Uint8Array): RiskReason | null => {
  */
 export const tnefCountRisk = (files: number): RiskReason | null =>
   files > MAX_TNEF_FILES ? "unreadableArchive" : null;
-
-/** Ein Name, wie Entpacker ihn lesen: ganz und, wie bei einem ZIP, bis zum Nullbyte. */
-const readings = (name: string): string[] => {
-  const zero = name.indexOf("\0");
-  return zero < 0 ? [name] : [name, name.slice(0, zero)];
-};
 
 /**
  * Das Risiko einer winmail.dat, die gepackt dasteht: nach dem, was sie enthält, wie bei einem ZIP.
@@ -212,7 +209,7 @@ export const tnefRisk = (bytes: Uint8Array): RiskReason | null => {
   const tooMany = files && tnefCountRisk(files.length);
   if (tooMany) return tooMany;
   const names = files && tnefNames(bytes);
-  return names ? packedNamesRisk(names.flatMap(readings)) : "unreadableArchive";
+  return names ? packedNamesRisk(names) : "unreadableArchive";
 };
 
 /**
