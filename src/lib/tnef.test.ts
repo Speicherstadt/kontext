@@ -198,6 +198,55 @@ describe("tnefNames", () => {
     expect(tnefNames(dat)).toEqual(["winmail.dat", "innen.txt"]);
   });
 
+  describe("mit Daten in den Eigenschaften", () => {
+    const [BINARY, OBJECT, DISPLAY_NAME] = [0x0102, 0x000d, 0x3001];
+    const IID = Array.from({ length: 16 }, () => 0);
+    const dataProperty = (type: number, data: number[]) => [
+      ...u16(type),
+      ...u16(0x3701),
+      ...u32(1),
+      ...u32(data.length),
+      ...data,
+      ...Array.from({ length: (4 - (data.length % 4)) % 4 }, () => 0),
+    ];
+    const subject = stringProperty(DISPLAY_NAME, "Betreff");
+    const item = dataProperty(OBJECT, [...IID, ...stream(title(2, "innen.txt"))]);
+    const file = dataProperty(OBJECT, [...IID, ...ascii("abc")]);
+
+    it("nennt den Betreff eines Outlook-Elements nicht", () => {
+      expect(tnefNames(stream(REND_DATA, properties(subject, item)))).toEqual(["innen.txt"]);
+    });
+
+    it.each([
+      ["davor", stream(REND_DATA, properties(subject, file, item))],
+      ["dahinter", stream(REND_DATA, properties(subject, item, file))],
+      ["in attAttachData", stream(REND_DATA, attachData(2, "abc"), properties(subject, item))],
+      [
+        "in attAttachData danach",
+        stream(REND_DATA, properties(subject, item), attachData(2, "abc")),
+      ],
+    ])("nennt den Anzeigenamen, wenn neben dem Element andere Daten stehen: %s", (_, dat) => {
+      expect(tnefNames(dat)).toEqual(["Betreff", "innen.txt"]);
+    });
+
+    it("liest einen Strom hinter einer IID auch als PT_BINARY", () => {
+      const binary = dataProperty(BINARY, [...IID, ...stream(title(2, "innen.txt"))]);
+      expect(tnefNames(stream(REND_DATA, title(2, "a.dat"), properties(binary)))).toEqual([
+        "a.dat",
+        "innen.txt",
+      ]);
+    });
+
+    it.each([BINARY, OBJECT])(
+      "ist null, wenn an beiden Stellen ein Strom beginnt (Typ %i)",
+      (type) => {
+        const second = [...stream(title(2, "innen.txt"))];
+        const both = [...stream(attribute(1, 0x00069006, [0, ...second]))];
+        expect(tnefNames(stream(REND_DATA, properties(dataProperty(type, both))))).toBeNull();
+      },
+    );
+  });
+
   it("ist null, wenn der Strom oder einer darin abbricht", () => {
     const whole = winmailDat([{ shortName: "a.txt", data: bytes("abc") }]);
     const broken = whole.subarray(0, whole.length - 5);

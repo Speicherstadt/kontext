@@ -359,12 +359,15 @@ describe("tnefRisk", () => {
   });
 
   it("hält den Betreff eines Outlook-Elements nicht für einen Dateinamen", () => {
-    // Wie IPM-DistList.tnef (tnefparse): attAttachTitle allgemein, PidTagDisplayName der Betreff.
+    // Wie IPM-DistList.tnef (tnefparse): attAttachTitle allgemein, PidTagDisplayName der Betreff,
+    // in attAttachData ein Hinweis für Programme, die das Element nicht kennen.
     const forwarded = (subject: string, inner: Uint8Array) =>
       winmailDat([
         {
           shortName: "Untitled Attachment",
-          data: new Uint8Array([0]),
+          data: ascii(
+            "This attachment is a MAPI 1.0 embedded message and is not supported by this mail system.\0",
+          ),
           embedded: true,
           item: inner,
           texts: [[0x3001, subject]],
