@@ -7,6 +7,7 @@ import { createJmapClient, type JmapClient } from "@/jmap/client";
 import { holdSignInSecret, prfExtension, prfInput, prfSecret } from "@/lib/prf";
 import { assertionJson, isCancelled, requestOptions, type SignInOptions } from "@/lib/webauthn";
 import { withinLimit } from "@/lib/within-limit";
+import { awaitsShare } from "@/pwa/share-cache";
 import { forgetAccountData } from "./account-data";
 import { markSignedIn } from "./idle-store";
 import { signedOAuthQuery } from "./oauth-query";
@@ -141,10 +142,16 @@ export const catchUpSignOut = async (): Promise<boolean> => {
   const session = openSignOut();
   if (session === null) return true;
   // Wer den Tab gleich nach dem Klick schließt, sagt den anderen nichts mehr: Was sie bis hierher
-  // noch gespeichert haben und was er selbst nicht mehr abräumte, geht jetzt.
+  // noch gespeichert haben und was er selbst nicht mehr abräumte, geht jetzt. Was seitdem
+  // dazukam, bleibt: Geteiltes, das hier auf die Anmeldung wartet, und die Mitteilungen einer neuen.
+  const forget = () =>
+    forgetAccountData({
+      applies: () => openSignOut() === session,
+      keepShared: awaitsShare(window.location.search),
+    });
   const [done] = await Promise.all([
     postSignOut({ session }, { signal: AbortSignal.timeout(SIGN_OUT_STEP_MS) }),
-    withinLimit(forgetAccountData, SIGN_OUT_STEP_MS),
+    withinLimit(forget, SIGN_OUT_STEP_MS),
   ]);
   if (done) settleSignOut(session);
   return done;

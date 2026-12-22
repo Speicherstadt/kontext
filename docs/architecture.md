@@ -2821,7 +2821,8 @@ browser refuses `localStorage`, a later start asks the server as usual.
 (`src/auth/account-data.ts`): recent searches, ignored contact suggestions, what the bell has shown,
 folded mailboxes and files shared with Kontext but not sent yet. They also end this
 browser's push subscription and close the notifications shown; the next sign-in subscribes again. Sending an
-open sign-out again clears all this once more, as another tab may have kept something in between. A session
+open sign-out again clears all this once more, as another tab may have kept something in between; a file just
+shared that this page opens after the sign-in stays. A session
 that ended elsewhere or expired leaves all this. Settings such as theme, language, sorting and hidden Birthdays and Tasks due stay, and so
 does who has seen the [tour](app.md#einfuhrung-beim-ersten-start). The browser's cache of attachments, files
 and photos goes with the server's answer

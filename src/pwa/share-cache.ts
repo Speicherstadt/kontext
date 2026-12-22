@@ -20,6 +20,12 @@ export const isShare = (referrer: string, origin: string): boolean => {
   }
 };
 
+/** Ob die Seite mit dieser Adresse etwas Geteiltes öffnen soll, auch erst nach der Anmeldung (`redirect`). */
+export const awaitsShare = (search: string): boolean => {
+  const target = new URLSearchParams(search).get("redirect") ?? search;
+  return new URLSearchParams(target.split("?")[1]).has("shared");
+};
+
 export type SharedItem = { title: string; text: string; url: string; files: File[] };
 
 /** The shared item, taken out of the cache (it is used once); null when it is gone. */

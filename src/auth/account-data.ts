@@ -14,14 +14,23 @@ const ACCOUNT_KEYS = [
   "kontext.mail.sidebar.toggled",
 ] as const;
 
-export const forgetAccountData = async (): Promise<void> => {
+type Forget = {
+  /** Ob das Abmelden noch gilt; danach gehören die Mitteilungen einer neuen Anmeldung. */
+  applies?: () => boolean;
+  keepShared?: boolean;
+};
+
+export const forgetAccountData = async ({
+  applies = () => true,
+  keepShared = false,
+}: Forget = {}): Promise<void> => {
   try {
     for (const key of ACCOUNT_KEYS) window.localStorage.removeItem(key);
   } catch {
     // Ohne Speicher ist auch nichts gespeichert.
   }
   await Promise.allSettled([
-    endPush(),
-    "caches" in globalThis ? caches.delete(SHARE_CACHE) : undefined,
+    endPush(applies),
+    "caches" in globalThis && !keepShared ? caches.delete(SHARE_CACHE) : undefined,
   ]);
 };
