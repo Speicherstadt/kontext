@@ -274,4 +274,69 @@ describe("shared mailboxes' folders", () => {
       expect(shares.get("f1")?.map((share) => share.email)).toEqual(["jonas@weber.test"]),
     );
   });
+
+  /** Drei Personen im Ordner, dann nur noch Jonas und neu Sandra; `fail` sagt, was scheitert. */
+  const failingSync = async (fail: (change: string) => Error | null) => {
+    const { schreibzeug, shares } = fakeSchreibzeug();
+    const stalwart = {
+      mailbox: info([
+        { email: "max@weber.test", role: "edit" },
+        { email: "anna@weber.test", role: "edit" },
+        { email: "jonas@weber.test", role: "view" },
+      ]),
+    };
+    const mailboxFolders = createMailboxFolders({
+      schreibzeug,
+      load: async () => [stalwart.mailbox],
+      ids: memoryIds(),
+    });
+    await mailboxFolders.changed("m1");
+    stalwart.mailbox = info([
+      { email: "sandra@weber.test", role: "edit" },
+      { email: "jonas@weber.test", role: "edit" },
+    ]);
+    const tried: string[] = [];
+    const attempt = (change: string) => {
+      tried.push(change);
+      const error = fail(change);
+      if (error) throw error;
+    };
+    const { share, unshare } = schreibzeug;
+    schreibzeug.share = async (person, nodeId, email, role) => {
+      attempt(`+${email}`);
+      return share(person, nodeId, email, role);
+    };
+    schreibzeug.unshare = async (person, nodeId, userId) => {
+      attempt(`-${userId.replace("user:", "")}`);
+      return unshare(person, nodeId, userId);
+    };
+    const emails = () => shares.get("f1")?.map((share) => share.email);
+    return { changed: () => mailboxFolders.changed("m1"), tried, emails };
+  };
+
+  it("tries every change after a refusal, removals first, and reports the first refusal", async () => {
+    const { changed, tried, emails } = await failingSync((change) =>
+      ["-max@weber.test", "+sandra@weber.test"].includes(change)
+        ? Object.assign(new Error(`Nein: ${change}`), { status: 409 })
+        : null,
+    );
+    await expect(changed()).rejects.toThrow("Nein: -max@weber.test");
+    expect(tried).toEqual([
+      "-max@weber.test",
+      "-anna@weber.test",
+      "+sandra@weber.test",
+      "+jonas@weber.test",
+    ]);
+    expect(emails()).toEqual(["max@weber.test", "jonas@weber.test"]);
+  });
+
+  it("stops when Schreibzeug does not answer at all", async () => {
+    const { changed, tried } = await failingSync((change) =>
+      change === "-max@weber.test"
+        ? Object.assign(new Error("Nein"), { status: 409 })
+        : new Error("nicht erreichbar"),
+    );
+    await expect(changed()).rejects.toThrow("Nein");
+    expect(tried).toEqual(["-max@weber.test", "-anna@weber.test"]);
+  });
 });

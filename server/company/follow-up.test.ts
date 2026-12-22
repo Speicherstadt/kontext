@@ -42,6 +42,7 @@ type Fakes = {
   management?: Partial<Management>;
   mailstore?: Partial<Mailstore>;
   settings?: Partial<CompanyDeps["settings"]>;
+  deleted?: Partial<DeletedAccounts>;
   mailboxChanged?: (id: string) => void;
 };
 
@@ -76,9 +77,18 @@ const setup = (fakes: Fakes) => {
           accountDomainId: "d",
           memberGroupIds: { g: true },
         },
+        {
+          id: "u",
+          "@type": "DestroyAccount",
+          accountId: "h",
+          accountName: "rechnung",
+          accountDomainId: "d",
+          accountType: "Group",
+        },
       ],
     }),
     recover: accept,
+    ...fakes.deleted,
   } as unknown as DeletedAccounts;
   const app = new Hono<Env>();
   app.use("*", async (c, next) => {
@@ -117,6 +127,7 @@ const failing = (work: typeof refuse | typeof lost) => ({
   folders: { mailstore: { updateFolders: work } },
   created: { management: { createAccount: work } },
   destroyed: { management: { destroyAccount: work } },
+  recovered: { deleted: { recover: work } },
 });
 
 type Case = [string, keyof ReturnType<typeof failing>, string, string, unknown, string];
@@ -130,6 +141,7 @@ const CASES: Case[] = [
   ["Person, löschen", "destroyed", "DELETE", "/employees/2", {}, "g"],
   ["neue Person", "created", "POST", "/employees", NEW_PERSON, "g"],
   ["Person, wiederherstellen", "members", "POST", "/deleted/t/restore", {}, "g"],
+  ["Postfach, wiederherstellen", "recovered", "POST", "/deleted/u/restore", {}, "h"],
 ];
 
 describe("Dokumente nach einer Änderung an einem gemeinsamen Postfach", () => {
@@ -155,6 +167,15 @@ describe("Dokumente nach einer Änderung an einem gemeinsamen Postfach", () => {
     const { send, changed } = setup({ settings: { signature: lost } });
     expect((await send("POST", "/employees", NEW_PERSON)).status).toBe(500);
     expect(changed).toEqual(["g"]);
+  });
+
+  it("folgt einem wiederhergestellten Postfach", async () => {
+    const { send, changed } = setup({});
+    expect(await send("POST", "/deleted/u/restore")).toEqual({
+      status: 200,
+      body: { password: null },
+    });
+    expect(changed).toEqual(["h"]);
   });
 
   it("lässt Dokumente in Ruhe, wenn die Änderung niemanden betrifft", async () => {
