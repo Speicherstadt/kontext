@@ -12,9 +12,10 @@ import type { Mailbox } from "@/jmap/types";
 import { cn } from "@/lib/cn";
 import { type MailAccount, mailboxNotice } from "@/lib/mail-accounts";
 import { mailboxFolders } from "@/lib/mailbox-folders";
+import { mailboxOrderOf } from "@/lib/mailbox-order";
 import { findRole } from "@/lib/mailboxes";
 import { mergeOrder } from "@/lib/reorder";
-import { useMailboxOrder, useSetMailboxOrder } from "@/mail-core/mailbox-order";
+import { useSetMailboxOrder } from "@/mail-core/mailbox-order";
 import { useOwnAddresses } from "@/mail-core/own-addresses";
 import { m } from "@/paraglide/messages";
 import { MoreMenu } from "./folder-menu";
@@ -151,11 +152,13 @@ export const MailboxesNav = ({
   unified: boolean;
   onNewFolder: (accountId: string) => void;
 }) => {
-  const others = useMailAccounts().filter((account) => !account.isPersonal);
+  const accounts = useMailAccounts();
+  const others = accounts.filter((account) => !account.isPersonal);
+  const ownId = accounts.find((account) => account.isPersonal)?.id ?? "";
   const folders = useAllMailboxes();
   const reorder = useReorder();
-  const order = useMailboxOrder();
-  const setOrder = useSetMailboxOrder();
+  const order = mailboxOrderOf(folders[ownId] ?? []);
+  const setOrder = useSetMailboxOrder(ownId);
   const toast = useToast();
   const saveOrder = (ids: string[]) =>
     setOrder.mutate(mergeOrder(order, ids), {

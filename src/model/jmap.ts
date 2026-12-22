@@ -24,6 +24,8 @@ export type Mailbox = {
     /** draft-ietf-jmap-metadata: may write shared metadata (Kontext's assignment). */
     maySetMetadata?: boolean;
   };
+  /** Private Metadaten je Namensraum (draft-ietf-jmap-metadata): lib/mailbox-order.ts. */
+  privateMetadata?: Record<string, Record<string, unknown>>;
 };
 
 export type EmailSummary = {

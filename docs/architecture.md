@@ -193,8 +193,10 @@ siblings and writes only what changed, in one `Mailbox/set`; where a dragged fol
 decided in `src/lib/folder-drop.ts`. Stalwart keeps the value on the folder, not per
 person (`crates/email/src/mailbox/mod.rs`), and asks for `mayRename`; without it on every sibling
 the menu does not offer it. JMAP has no order for accounts, so the order of the other mailboxes is
-in Kontext's database (`mailbox_orders`, `/api/mailbox-order`, per person); `useMailAccounts`
-applies it, so every list over several mailboxes follows it.
+stored in Stalwart too, as **private** JMAP Object Metadata on the person's own inbox
+(`mailboxOrder` in the namespace from [Assigning mails](#mails-zuweisen), `src/lib/mailbox-order.ts`):
+only the person who wrote it sees it. It comes with the folders; `useMailAccounts` applies it, so what lists the mailboxes through it follows, such as the sidebar and “Move to”; calendar and
+contacts sort by name.
 
 So you can see where a mail lives, “Shared mailbox info@…” appears above the subject (for
 handed-over mailboxes and those released via [deputy](#vertretung), “Mailbox of …”), the label in “All inboxes” carries the

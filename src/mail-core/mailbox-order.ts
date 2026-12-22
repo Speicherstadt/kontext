@@ -1,43 +1,28 @@
-/**
- * In welcher Reihenfolge die anderen Postfächer stehen (info@, rechnung@ …): je Person auf
- * Kontexts Server (/api/mailbox-order, server/mailbox-order/), damit sie auf allen Geräten gilt.
- */
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+/** Setzt die Reihenfolge der anderen Postfächer am eigenen Posteingang (lib/mailbox-order.ts). */
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useClient } from "@/auth/auth";
+import { setMailboxOrder } from "@/jmap/folders";
+import type { Mailbox } from "@/jmap/types";
+import { withMailboxOrder } from "@/lib/mailbox-order";
+import { findRole } from "@/lib/mailboxes";
+import { mailboxesKey } from "./accounts";
 
-const KEY = ["mailbox-order"];
-
-const send = async (accountIds?: string[]): Promise<string[]> => {
-  const response = await fetch("/api/mailbox-order", {
-    credentials: "same-origin",
-    ...(accountIds && {
-      method: "PUT",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ accountIds }),
-    }),
-  });
-  const result = (await response.json().catch(() => ({}))) as {
-    accountIds?: string[];
-    error?: string;
-  };
-  if (!response.ok) throw new Error(result.error ?? String(response.status));
-  return result.accountIds ?? [];
-};
-
-/** Die gewählte Reihenfolge; leer, solange nichts umsortiert ist. */
-export const useMailboxOrder = (): string[] =>
-  useQuery({ queryKey: KEY, queryFn: () => send() }).data ?? [];
-
-/** Setzt die Reihenfolge; sofort zu sehen, danach vom Server bestätigt. */
-export const useSetMailboxOrder = () => {
+/** Sofort zu sehen, danach vom Server bestätigt; `ownId` ist das eigene Konto. */
+export const useSetMailboxOrder = (ownId: string) => {
+  const client = useClient();
   const queryClient = useQueryClient();
+  const queryKey = mailboxesKey(ownId);
   return useMutation({
-    mutationFn: (accountIds: string[]) => send(accountIds),
+    mutationFn: async (order: string[]) => {
+      const inbox = findRole(queryClient.getQueryData<Mailbox[]>(queryKey) ?? [], "inbox");
+      if (inbox) await setMailboxOrder(client, ownId, inbox.id, order);
+    },
     // Nacheinander: Die letzte Reihenfolge soll auf dem Server auch die letzte sein.
     scope: { id: "mailbox-order" },
-    onMutate: (accountIds) => {
-      void queryClient.cancelQueries({ queryKey: KEY });
-      queryClient.setQueryData(KEY, accountIds);
+    onMutate: (order) => {
+      void queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData<Mailbox[]>(queryKey, (own) => own && withMailboxOrder(own, order));
     },
-    onError: () => queryClient.invalidateQueries({ queryKey: KEY }),
+    onError: () => queryClient.invalidateQueries({ queryKey }),
   });
 };

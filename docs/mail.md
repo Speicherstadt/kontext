@@ -21,7 +21,8 @@ IMAP and SMTP.
   in chat, in the calendar and in contacts. They are listed under “Mailboxes”, below your own
   mailbox, which stays at the top. Every mailbox, your own included, is built the same: a
   heading with its address (your own, with several addresses, with your name), the unread
-  mails in its inbox and “+” for a new folder; below it the standard folders, a thin line and
+  mails in its inbox and “+” for a new folder (the others, once there are two, also “…” to
+  change their order); below it the standard folders, a thin line and
   the mailbox's own folders, the inbox's subfolders first. In
   the other mailboxes, Drafts, Snoozed, Spam and Trash only show while they hold mails.
   Replies go out as info@, with the name of the person who replied; the list
@@ -93,7 +94,8 @@ IMAP and SMTP.
   where your permissions allow it.
 - **Managing folders:** “…” next to a folder in the sidebar (on desktop when hovering,
   on the phone always, in the folder screen) offers **Rename**, **Move** (under another
-  of your own folders or all the way to the top) and **Delete**. When deleting, the mails in it go to the
+  of your own folders or all the way to the top, except in a mailbox that was handed over to you or
+  shared with you as a deputy) and **Delete**. When deleting, the mails in it go to the
   trash; the subfolders are deleted too after a confirmation. **Mark all as
   read** is available for every folder with unread mails, including the inbox, and applies
   to all mails in the folder, not just the loaded ones. The standard folders (Inbox, Sent,
@@ -104,14 +106,13 @@ IMAP and SMTP.
 - **Changing the order:** **Move up** and **Move down** in the same menu change a folder's place
   among the folders next to it. On the desktop you can also drag it: onto the edge of another folder to put
   it before or after that one (a blue line shows where, indented to the level), onto its middle to
-  put it inside (the folder gets a blue frame). This also brings a subfolder back to the top level, except in
-  a mailbox that was handed over to you or shared with you as a deputy. The standard
+  put it inside (the folder gets a blue frame). This also brings a subfolder back to the top level, with
+  the same exception as **Move**. The standard
   folders keep their place, and subfolders of the inbox stay ahead of the others. The order is stored with
   the folder, so in a shared mailbox such as info@ it changes for everyone, and it takes the permission to
   rename the folders. A folder you create in Kontext goes to the end once you have set an order; before that, folders are
   sorted by name. The **mailboxes** under “Mailboxes” are reordered the same way, with “…” at
-  their heading, a right-click or by dragging. That order is yours alone and applies on all your devices;
-  your own mailbox stays at the top.
+  their heading, a right-click or by dragging. That order is yours alone and applies on all your devices.
 - **Importing .eml files:** individual mails saved as a file (from Thunderbird,
   Apple Mail or Kontext's “Forward as attachment”), brought into the open folder with the button to the right of “All / Unread”
   – also several at once – or dragged onto the list or onto a folder in

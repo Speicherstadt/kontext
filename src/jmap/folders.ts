@@ -6,6 +6,7 @@
 
 import { emptyFolderPlan, type FolderMail } from "@/lib/empty-folder";
 import type { FolderPatch } from "@/lib/folder-drop";
+import { MAILBOX_ORDER_PROPERTY } from "@/lib/mailbox-order";
 import { assertSetOk, type JmapClient } from "./client";
 
 const PAGE = 250;
@@ -75,6 +76,20 @@ export const updateMailbox = (
   id: string,
   patch: FolderPatch,
 ): Promise<void> => updateMailboxes(client, accountId, { [id]: patch });
+
+/**
+ * Die Reihenfolge der anderen Postfächer (lib/mailbox-order.ts) am eigenen Posteingang. Immer der
+ * ganze Namensraum: Hineinpatchen lässt Stalwart erst, wenn es ihn gibt (lib/assignment.ts).
+ */
+export const setMailboxOrder = async (
+  client: JmapClient,
+  accountId: string,
+  inboxId: string,
+  mailboxOrder: string[],
+): Promise<void> => {
+  const update = { [inboxId]: { [MAILBOX_ORDER_PROPERTY]: { mailboxOrder } } };
+  assertSetOk(await client.call("Mailbox/set", { accountId, update }), "Mailbox/set");
+};
 
 /**
  * Deletes folders, deepest first: RFC 8621 §2.5 refuses a folder with subfolders

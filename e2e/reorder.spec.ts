@@ -101,32 +101,39 @@ test("sortiert die anderen Postfächer um, auch für andere Geräte @phone", asy
     (
       await page.getByRole("button", { name: /^Ordner von (info|rechnung)@/ }).allTextContents()
     ).map((text) => text.split(" ")[0]);
-  const save = () =>
-    page.waitForResponse(
-      (response) =>
-        response.url().endsWith("/api/mailbox-order") && response.request().method() === "PUT",
-    );
+  const accountId = await personalAccountId(USER);
+  const property = "privateMetadata/kontext.firsttris.github.io";
+  const inbox = async () => {
+    const { list } = await jmapAs(USER).call<{
+      list: {
+        id: string;
+        role: string | null;
+        privateMetadata?: Record<string, { mailboxOrder?: string[] }>;
+      }[];
+    }>("Mailbox/get", { accountId, properties: ["role", property] });
+    return list.find((box) => box.role === "inbox")!;
+  };
+  const stored = async () =>
+    (await inbox()).privateMetadata?.["kontext.firsttris.github.io"]?.mailboxOrder?.length;
   const [info, invoices] = [address("info"), address("rechnung")];
 
   await login(page, USER);
-  const folders = `/mail/${await personalAccountId(USER)}/inbox?folders=true`;
+  const folders = `/mail/${accountId}/inbox?folders=true`;
   await page.goto(folders);
   await expect.poll(headings).toEqual([info, invoices]);
   const menu = page.getByRole("button", { name: `Postfachmenü „${invoices}“` });
   try {
     await mailboxHeading(page, "rechnung").hover();
     await menu.click();
-    const saved = save();
     await page.getByRole("menuitem", { name: "Nach oben" }).click();
     await expect.poll(headings).toEqual([invoices, info]);
-    expect((await saved).ok()).toBe(true);
+    // Erst neu laden, wenn der Server die Reihenfolge hat.
+    await expect.poll(stored).toBe(2);
 
     await page.reload();
     await expect.poll(headings).toEqual([invoices, info]);
   } finally {
-    await page.request.put("/api/mailbox-order", {
-      data: { accountIds: [] },
-      headers: { origin: new URL(page.url()).origin },
-    });
+    const { id } = await inbox();
+    await jmapAs(USER).call("Mailbox/set", { accountId, update: { [id]: { [property]: null } } });
   }
 });

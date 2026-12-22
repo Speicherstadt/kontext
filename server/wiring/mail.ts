@@ -1,7 +1,6 @@
 /**
  * Around the mail: a person's other mailboxes (Gmail, GMX, …), invitations Kontext sends itself,
- * and the smaller helpers (snippets, Wiedervorlage, unsubscribing, image senders, the order of the
- * mailboxes, categories).
+ * and the smaller helpers (snippets, Wiedervorlage, unsubscribing, image senders, categories).
  */
 
 import type { Hono } from "hono";
@@ -21,8 +20,6 @@ import { createImageSenderRoutes } from "../images/routes";
 import { createInvitationRoutes, createRsvpRoutes } from "../invitations/routes";
 import { createRsvp } from "../invitations/rsvp";
 import { createRsvpTokens } from "../invitations/token";
-import { createMailboxOrderRoutes } from "../mailbox-order/routes";
-import { createMailboxOrderStore } from "../mailbox-order/store";
 import { createAttempts } from "../mcp/attempts";
 import type { Importer } from "../migration/importer";
 import type { Pusher } from "../push/pusher";
@@ -61,7 +58,7 @@ export const mountExternalAccounts = async (
   );
 };
 
-/** Snippets, Wiedervorlage (due mails come back every minute), unsubscribing, image senders, order. */
+/** Snippets, Wiedervorlage (due mails come back every minute), unsubscribing, image senders. */
 export const mountMailHelpers = (
   app: Hono,
   deps: {
@@ -81,10 +78,6 @@ export const mountMailHelpers = (
   app.route("/api/snoozes", createSnoozeRoutes({ store: snoozes, infoOf }));
   app.route("/api/unsubscribe", createUnsubscribeRoutes({ env, grants, infoOf }));
   app.route("/api/image-senders", createImageSenderRoutes({ db, accountsOf }));
-  app.route(
-    "/api/mailbox-order",
-    createMailboxOrderRoutes({ store: createMailboxOrderStore(db), accountsOf }),
-  );
 };
 
 /**

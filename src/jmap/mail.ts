@@ -3,6 +3,7 @@
 import { ASSIGNMENT_NAMESPACE, type AssignmentView, assignmentConditions } from "@/lib/assignment";
 import type { Snippet } from "@/lib/attachment-hit";
 import type { Comparator } from "@/lib/mail-sort";
+import { MAILBOX_ORDER_PROPERTY } from "@/lib/mailbox-order";
 import { CAPABILITIES, type Invocation, type JmapClient } from "./client";
 import type { EmailDetail, EmailSummary, Identity, Mailbox } from "./types";
 
@@ -100,6 +101,7 @@ export const listMailboxes = async (client: JmapClient, accountId: string): Prom
       "totalEmails",
       "unreadEmails",
       "myRights",
+      MAILBOX_ORDER_PROPERTY,
     ],
   });
   return list;

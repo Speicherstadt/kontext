@@ -17,14 +17,14 @@ import { type EmailPage, listIdentities, listMailboxes } from "@/jmap/mail";
 import type { Account, EmailSummary, Mailbox } from "@/jmap/types";
 import { type AccountFolder, foldersWithRole } from "@/lib/inboxes";
 import { type MailAccount, sortMailAccounts } from "@/lib/mail-accounts";
-import { useMailboxOrder } from "./mailbox-order";
+import { mailboxOrderOf } from "@/lib/mailbox-order";
 
 export const mailboxesKey = (accountId: string) => [accountId, "mailboxes"] as const;
 
 /**
  * Mail accounts the user can open: the own one first, then shared mailboxes like info@, then
  * mailboxes of former colleagues handed over by the Firmenverwaltung, unless the user put them in
- * an order of their own (mailbox-order.ts). A colleague who shares only
+ * an order of their own (lib/mailbox-order.ts). A colleague who shares only
  * an address book or calendar also shows up as an account in the session; such an account counts
  * only if it is a group or shows folders. `ready` once the session is there and every such account
  * has answered with its folders: until then, an account missing from the list may still come.
@@ -33,11 +33,16 @@ export const useMailAccountState = (): { accounts: MailAccount[]; ready: boolean
   const client = useClient();
   const { data: session } = useSession();
   const { data: principals = [] } = usePrincipals();
-  const order = useMailboxOrder();
   const groups = new Set(principals.filter((p) => p.type === "group").map((p) => p.id));
   const candidates = Object.entries(session?.accounts ?? {})
     .filter(([, account]) => CAPABILITIES.mail in account.accountCapabilities)
     .map(([id, account]) => ({ id, ...account }));
+  const ownId = candidates.find((a) => a.isPersonal)?.id ?? "";
+  const { data: own = [] } = useQuery({
+    queryKey: mailboxesKey(ownId),
+    queryFn: () => listMailboxes(client, ownId),
+    enabled: ownId !== "",
+  });
   const others = candidates.filter((a) => !a.isPersonal && !groups.has(a.id));
   const folders = useQueries({
     queries: others.map((account) => ({
@@ -55,7 +60,7 @@ export const useMailAccountState = (): { accounts: MailAccount[]; ready: boolean
     candidates
       .filter((a) => a.isPersonal || groups.has(a.id) || handedOver.has(a.id))
       .map((a) => ({ ...a, kind: kind(a) })),
-    order,
+    mailboxOrderOf(own),
   );
   return { accounts, ready: Boolean(session) && folders.every((result) => !result.isPending) };
 };
