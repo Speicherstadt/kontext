@@ -134,6 +134,8 @@ test.describe("Chat: Reaktionen und Antworten", () => {
     await expect(photo).toHaveAttribute("src", /\?thumb=1$/);
     const response = await page.request.get((await photo.getAttribute("src"))!);
     expect(response.headers()["content-type"]).toBe("image/jpeg");
+    // Im Cache des Browsers gilt es nur mit dem Cookie dieser Sitzung (server/headers.ts).
+    expect(response.headers().vary).toContain("Cookie");
     // Opened big: the photo itself.
     await page.getByRole("button", { name: "Foto keller.png groß zeigen" }).last().click();
     await expect(
