@@ -2,7 +2,7 @@
  * Links in the mail's frame: where they lead shows in a status line while the pointer or the
  * keyboard is on one, and a suspicious one (lib/link-check.ts) asks before it opens. The frame
  * runs no scripts; its document is the app's own (`allow-same-origin`), so the listeners sit in
- * the app and are set again on every load of the frame. A click, Enter on a focused link, a tap
+ * the app and are set again for every document the frame loads. A click, Enter on a focused link, a tap
  * and Ctrl-, Shift- or middle-click all arrive as `click` or `auxclick`, which stops the link. A
  * right-click or the context-menu key opens Kontext's own menu for the link (link-menu.tsx); a
  * finger's long press on a suspicious link opens none. Links the app itself draws from a text (an
@@ -285,20 +285,24 @@ const guardFrame = (
     watchLinks(document, show, setPending);
     watchMenu(document, element, setMenu);
     watched.add(document);
+    // Der Frame kann auch ohne neues `srcDoc` neu laden („Frame neu laden“ im Browser).
+    document.defaultView?.addEventListener("pagehide", () => look(document), { signal });
     markLinks(document, linkWarningStyle(dark));
   };
-  // Not on the frame's `load`: it waits for every image, and one that never arrives would
+  // Not only on the frame's `load`: it waits for every image, and one that never arrives would
   // leave the links unguarded. The new document is looked for in each frame until it is
   // there; its listeners work while it still loads.
-  const before = element.contentDocument;
-  const stale = before && watched.has(before) ? before : null;
-  const look = () => {
+  const look = (stale: Document | null) => {
     if (signal.aborted) return;
     watch();
     const document = element.contentDocument;
-    if (!document || document === stale || !watched.has(document)) requestAnimationFrame(look);
+    if (!document || document === stale || !watched.has(document))
+      requestAnimationFrame(() => look(stale));
   };
-  look();
+  // Aus- und wieder eingehängt lädt der Frame ebenfalls neu; `load` kommt dann in jedem Fall.
+  element.addEventListener("load", watch, { signal });
+  const before = element.contentDocument;
+  look(before && watched.has(before) ? before : null);
 };
 
 /** Links, die React in die Seite zeichnet; ein neuer Text braucht dort ein neues Element (`key`). */
