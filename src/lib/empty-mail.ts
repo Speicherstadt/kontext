@@ -5,7 +5,7 @@
  */
 import { ownText } from "./attachment-reminder";
 import { FORWARD_MARKER } from "./compose";
-import { aboveQuote } from "./conversation";
+import { outsideQuotes } from "./conversation";
 
 export type MissingPart = "subject" | "text" | "both";
 
@@ -13,7 +13,7 @@ const pictureCount = (html: string) => html.match(/<img\b/gi)?.length ?? 0;
 
 /** Eine Weiterleitung sagt auch ohne eigenen Text etwas. */
 const hasText = (html: string, signature: string) => {
-  const own = aboveQuote(html);
+  const own = outsideQuotes(html);
   return (
     own.includes(FORWARD_MARKER) ||
     pictureCount(own) > pictureCount(signature) ||

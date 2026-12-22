@@ -92,12 +92,15 @@ const outermostBelow = (found: Element, body: HTMLElement): Element => {
   return start;
 };
 
-/** The HTML cut where the quote starts, also when nothing is above it; null without a quote. */
-const cutAtQuote = (html: string): { main: string; quote: string } | null => {
-  if (typeof DOMParser === "undefined") return null;
+/**
+ * The reply and the quote below it, split. No split when nothing is quoted or the mail is nothing
+ * but the quote (a forward).
+ */
+export const splitQuote = (html: string): { main: string; quote: string | null } => {
+  if (typeof DOMParser === "undefined") return { main: html, quote: null };
   const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
   const found = quoteStart(doc.body);
-  if (!found) return null;
+  if (!found) return { main: html, quote: null };
   // From the quote's outermost element below the body, and with the attribution line.
   const outermost = outermostBelow(found, doc.body);
   const before = outermost.previousElementSibling;
@@ -110,20 +113,9 @@ const cutAtQuote = (html: string): { main: string; quote: string } | null => {
   const quote = siblings.slice(siblings.indexOf(start));
   const quoteHtml = quote.map((node) => node.outerHTML).join("");
   for (const node of quote) node.remove();
-  return { main: doc.body.innerHTML, quote: quoteHtml };
+  const main = doc.body.innerHTML;
+  return hasText(main) ? { main, quote: quoteHtml } : { main: html, quote: null };
 };
-
-/**
- * The reply and the quote below it, split. No split when nothing is quoted or the mail is nothing
- * but the quote (a forward).
- */
-export const splitQuote = (html: string): { main: string; quote: string | null } => {
-  const cut = cutAtQuote(html);
-  return cut && hasText(cut.main) ? cut : { main: html, quote: null };
-};
-
-/** Only what stands above the quote; nothing for a reply without a word of its own. */
-export const aboveQuote = (html: string): string => cutAtQuote(html)?.main ?? html;
 
 /** The same for a text mail: from the attribution line or the first block of "> " lines. */
 export const splitTextQuote = (text: string): { main: string; quote: string | null } => {
@@ -132,4 +124,19 @@ export const splitTextQuote = (text: string): { main: string; quote: string | nu
   if (at < 0) return { main: text, quote: null };
   const main = lines.slice(0, at).join("\n").trimEnd();
   return main ? { main, quote: lines.slice(at).join("\n") } : { main: text, quote: null };
+};
+
+/**
+ * What the user wrote around the quotes of a mail being written, above, between and below them;
+ * nothing for a reply without a word of its own. The editor keeps quotes as `blockquote` only.
+ */
+export const outsideQuotes = (html: string): string => {
+  if (typeof DOMParser === "undefined") return html;
+  const { body } = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
+  for (const quote of body.querySelectorAll("blockquote")) {
+    const before = quote.previousElementSibling;
+    if (before && ATTRIBUTION.test(before.textContent ?? "")) before.remove();
+    quote.remove();
+  }
+  return body.innerHTML;
 };
