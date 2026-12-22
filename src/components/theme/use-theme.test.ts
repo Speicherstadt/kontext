@@ -51,7 +51,7 @@ describe("useTheme", () => {
   });
 
   it("folgt dem Gerät und hört nach dem Abbau nicht mehr zu", async () => {
-    const { useTheme } = await load();
+    const { setThemeChoice, useTheme } = await load();
     const { result, unmount } = renderHook(useTheme);
     act(() => {
       device.dark = true;
@@ -60,6 +60,10 @@ describe("useTheme", () => {
     expect(result.current).toEqual({ choice: "system", theme: "dark" });
     unmount();
     expect(device.listeners.size).toBe(0);
+    // Jeder angemeldete Leser fragt beim Benachrichtigen das Gerät; nach dem Abbau darf keiner mehr.
+    const asked = vi.spyOn(window, "matchMedia");
+    setThemeChoice("light");
+    expect(asked).not.toHaveBeenCalled();
   });
 
   it("behält die Wahl ohne Speicher bis zum Neuladen", async () => {

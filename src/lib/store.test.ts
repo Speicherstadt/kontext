@@ -26,6 +26,16 @@ describe("createStore", () => {
     expect(seen.mock.calls).toEqual([[1], [1]]);
   });
 
+  it("meldet einem Leser nichts mehr, den ein anderer beim Benachrichtigen abmeldet", () => {
+    const store = createStore(0);
+    const removed = vi.fn();
+    let leave = () => {};
+    store.subscribe(() => leave());
+    leave = store.subscribe(removed);
+    store.set(1);
+    expect(removed).not.toHaveBeenCalled();
+  });
+
   it("hält zwei Stores getrennt", () => {
     const one = createStore(0);
     const two = createStore(0);
