@@ -33,6 +33,15 @@ const U64 = 8;
 const U32 = 4;
 const HEADER = U64 * 2 + U32 * 2;
 
+/** Der Text, wenn die Bytes gültiges UTF-8 sind, sonst null. */
+const strictUtf8 = (bytes: Uint8Array): string | null => {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return null;
+  }
+};
+
 /**
  * The fields of a license key: base64 of valid_from (u64), valid_to (u64), accounts (u32), the
  * domain's length (u32), the domain, then the signature, all little-endian
@@ -47,14 +56,7 @@ export const decodeLicenseKey = (key: string): LicenseKey | null => {
   const accounts = bytes.readUInt32LE(U64 * 2);
   const domainLength = bytes.readUInt32LE(U64 * 2 + U32);
   if (bytes.length < HEADER + domainLength) return null;
-  let domain: string;
-  try {
-    domain = new TextDecoder("utf-8", { fatal: true }).decode(
-      bytes.subarray(HEADER, HEADER + domainLength),
-    );
-  } catch {
-    return null;
-  }
+  const domain = strictUtf8(bytes.subarray(HEADER, HEADER + domainLength));
   // The same checks as Stalwart's before it looks at the signature.
   if (!validFrom || !validTo || validFrom >= validTo || !accounts || !domain) return null;
   return { validFrom, validTo, accounts, domain };

@@ -25,6 +25,7 @@ export const membersOfOwnMailboxes = (
 
 /** null when nobody is signed in. */
 export const readMailboxMembers = ({ management, currentEmail }: CompanyDeps) => {
+  // let: lebt über alle Anfragen; die Rollen werden bei der ersten geladen und dann gemerkt.
   let roles: Roles | undefined;
   return async (request: Request): Promise<Record<string, string[]> | null> => {
     const email = await currentEmail(request);

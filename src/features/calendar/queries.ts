@@ -148,8 +148,8 @@ export const useCalendarRefs = (): { calendars: CalendarRef[]; isPending: boolea
 };
 
 /**
- * Zustand über alle Aufrufe: Der Umzug läuft einmal je Seitenaufruf, gemeinsam für jede
- * Kalenderliste der Seite; darum liegt die Marke im Modul und nicht im Hook.
+ * let: Zustand über alle Aufrufe; der Umzug läuft einmal je Seitenaufruf, gemeinsam für jede
+ * Kalenderliste der Seite, darum liegt die Marke im Modul und nicht im Hook.
  */
 let moveStarted = false;
 

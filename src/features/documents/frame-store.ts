@@ -7,10 +7,12 @@ import type { FrameCommand } from "./messages";
 
 type FrameState = { unsaved: boolean; title: string | null };
 
-// Zustand über alle Aufrufe, außerhalb des Rahmens: was Leiste und Abmelden über ihn wissen
-// (über useSyncExternalStore), der Weg zu ihm, solange er da ist, und wer auf das Abmelden wartet.
+// let: Zustand über alle Aufrufe, außerhalb des Rahmens; was Leiste und Abmelden über ihn wissen
+// (über useSyncExternalStore).
 let state: FrameState = { unsaved: false, title: null };
+// let: lebt über alle Aufrufe; der Weg zum Rahmen, solange er da ist.
 let send: ((command: FrameCommand) => void) | null = null;
+// let: lebt über alle Aufrufe; wer auf das Abmelden im Rahmen wartet.
 let signedOut: (() => void) | null = null;
 const listeners = new Set<() => void>();
 

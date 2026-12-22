@@ -1,4 +1,5 @@
 import {
+  bytesToBinary,
   contentPart,
   type Envelope,
   type MimeAttachment,
@@ -9,7 +10,6 @@ import {
 
 import {
   binaryToBytes,
-  bytesToBinary,
   certToPem,
   checkSignedData,
   decryptEnveloped,

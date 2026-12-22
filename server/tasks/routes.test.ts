@@ -293,6 +293,32 @@ describe("columns and repeating tasks", () => {
   });
 });
 
+describe("a repeating task done, answered", () => {
+  it("answers with the task as it is after the repeat is taken off", async () => {
+    const { tasks, store } = memoryTaskStore();
+    // Ein Speicher, der Kopien liefert wie SQLite, nicht die Aufgabe im Speicher selbst.
+    const copies = {
+      ...store,
+      update: async (...args: Parameters<typeof store.update>) => {
+        const task = await store.update(...args);
+        return task && { ...task };
+      },
+    };
+    const app = createTaskRoutes({ store: copies, accountsOf: async () => accounts });
+    const call = (method: string, path: string, body: unknown) =>
+      app.request(path, {
+        method,
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    await call("POST", "/", { accountId: "jonas", title: "Zählerstand", repeat: "weekly" });
+    const reply = await call("PATCH", "/t1", { status: "done" });
+    const { task } = (await reply.json()) as { task: Task };
+    expect(task).toMatchObject({ id: "t1", status: "done", repeat: null });
+    expect(tasks[1]).toMatchObject({ status: "open", repeat: "weekly" });
+  });
+});
+
 describe("priority and a board's order", () => {
   it("takes a priority, changes it, and none by default", async () => {
     const { tasks, call } = setup();

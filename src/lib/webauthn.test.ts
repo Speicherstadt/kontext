@@ -19,6 +19,26 @@ describe("base64url", () => {
     expect([...fromBase64url(text)]).toEqual([...data]);
   });
 
+  it("matches the test vectors of RFC 4648, section 10, without padding", () => {
+    const vectors = [
+      ["", ""],
+      ["f", "Zg"],
+      ["fo", "Zm8"],
+      ["foo", "Zm9v"],
+      ["foob", "Zm9vYg"],
+      ["fooba", "Zm9vYmE"],
+      ["foobar", "Zm9vYmFy"],
+    ] as const;
+    for (const [text, encoded] of vectors) {
+      expect(toBase64url(new TextEncoder().encode(text))).toBe(encoded);
+      expect(new TextDecoder().decode(fromBase64url(encoded))).toBe(text);
+    }
+  });
+
+  it("reads an ArrayBuffer as well as a view", () => {
+    expect(toBase64url(new Uint8Array([251, 255, 0, 1, 2]).buffer)).toBe("-_8AAQI");
+  });
+
   it("encodes a view into a larger buffer only over its own bytes", () => {
     const view = new Uint8Array([9, 1, 2, 9]).subarray(1, 3);
     expect(toBase64url(view)).toBe(toBase64url(new Uint8Array([1, 2])));

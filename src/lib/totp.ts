@@ -6,36 +6,22 @@
 
 const BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
+/** Eine Zahl als `width` Binärziffern. */
+const toBits = (value: number, width: number): string => value.toString(2).padStart(width, "0");
+
+/** Base32 ohne Füllzeichen (RFC 4648 §6): fünf Bits je Zeichen, am Ende mit Nullen gefüllt. */
 export const toBase32 = (bytes: Uint8Array): string => {
-  let bits = 0;
-  let value = 0;
-  let out = "";
-  for (const byte of bytes) {
-    value = (value << 8) | byte;
-    bits += 8;
-    while (bits >= 5) {
-      out += BASE32[(value >>> (bits - 5)) & 31];
-      bits -= 5;
-    }
-  }
-  if (bits > 0) out += BASE32[(value << (5 - bits)) & 31];
-  return out;
+  const bits = Array.from(bytes, (byte) => toBits(byte, 8)).join("");
+  return (bits.match(/.{1,5}/g) ?? [])
+    .map((group) => BASE32[Number.parseInt(group.padEnd(5, "0"), 2)])
+    .join("");
 };
 
+/** Die ganzen Bytes eines Base32-Texts, groß oder klein geschrieben; anderes zählt nicht. */
 export const fromBase32 = (text: string): Uint8Array<ArrayBuffer> => {
   const clean = text.toUpperCase().replace(/[^A-Z2-7]/g, "");
-  const bytes: number[] = [];
-  let bits = 0;
-  let value = 0;
-  for (const char of clean) {
-    value = (value << 5) | BASE32.indexOf(char);
-    bits += 5;
-    if (bits >= 8) {
-      bytes.push((value >>> (bits - 8)) & 255);
-      bits -= 8;
-    }
-  }
-  return new Uint8Array(bytes);
+  const bits = Array.from(clean, (char) => toBits(BASE32.indexOf(char), 5)).join("");
+  return Uint8Array.from(bits.match(/.{8}/g) ?? [], (group) => Number.parseInt(group, 2));
 };
 
 export const newSecret = (): string => toBase32(crypto.getRandomValues(new Uint8Array(20)));

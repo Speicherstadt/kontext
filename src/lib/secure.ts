@@ -5,6 +5,7 @@
  * key locked with their own OpenPGP key, to read answers later on any device.
  */
 import type { PrivateKey } from "openpgp";
+import { base64 } from "./mime";
 
 export type SecureFile = { name: string; type: string; data: string };
 export type SecureContent = {
@@ -16,16 +17,9 @@ export type SecureContent = {
 };
 export type SecureReply = { text: string; attachments: SecureFile[]; at: string };
 
-const toBase64 = (bytes: Uint8Array) => {
-  let binary = "";
-  for (let i = 0; i < bytes.length; i += 0x8000) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  }
-  return btoa(binary);
-};
 const fromBase64 = (text: string) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 
-export const bytesToBase64 = toBase64;
+export const bytesToBase64 = base64;
 export const base64ToBytes = fromBase64;
 
 /** A new key, 256 bits. */
@@ -33,7 +27,7 @@ export const newSecureKey = () => crypto.getRandomValues(new Uint8Array(32));
 
 /** The key as it stands in the link: base64url, without padding. */
 export const keyToFragment = (key: Uint8Array) =>
-  toBase64(key).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  base64(key).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
 export const fragmentToKey = (fragment: string) =>
   fromBase64(fragment.replace(/^#/, "").replace(/-/g, "+").replace(/_/g, "/"));
@@ -54,7 +48,7 @@ export const seal = async (key: Uint8Array, value: unknown): Promise<string> => 
   const out = new Uint8Array(iv.length + sealed.length);
   out.set(iv);
   out.set(sealed, iv.length);
-  return toBase64(out);
+  return base64(out);
 };
 
 /** What `seal` made; throws if the key does not fit or anything was changed. */

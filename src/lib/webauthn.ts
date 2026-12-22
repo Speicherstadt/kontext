@@ -18,8 +18,7 @@ export const toBase64url = (buffer: ArrayBuffer | ArrayBufferView): string => {
     buffer instanceof ArrayBuffer
       ? new Uint8Array(buffer)
       : new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength);
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
+  const binary = Array.from(bytes, (byte) => String.fromCharCode(byte)).join("");
   return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 };
 
@@ -28,10 +27,7 @@ export const fromBase64url = (text: string): Uint8Array<ArrayBuffer> => {
     .replace(/-/g, "+")
     .replace(/_/g, "/")
     .padEnd(Math.ceil(text.length / 4) * 4, "=");
-  const binary = atob(padded);
-  const bytes = new Uint8Array(new ArrayBuffer(binary.length));
-  for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index);
-  return bytes;
+  return Uint8Array.from(atob(padded), (char) => char.charCodeAt(0));
 };
 
 /** Stalwart's challenge for a sign-in (POST /api/auth/sign-in/stalwart/passkey-options). */

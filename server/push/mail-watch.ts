@@ -229,6 +229,8 @@ export const createMailWatch = ({
         // With the stream up, what came before it: since the start, or while it was down.
         for (const accountId of inboxes.keys()) await check(accountId);
         const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+        // let: ein angefangenes Ereignis zwischen zwei Stücken des Stroms; eine Aufrufkette je
+        // Stück statt der Schleife hielte bei einer langen Verbindung immer mehr Speicher.
         let buffer = "";
         for (;;) {
           const { value, done } = await reader.read();

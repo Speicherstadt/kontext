@@ -30,7 +30,9 @@ export const runBox = async ({
   /** Keeps each new configuration for the next start. */
   remember?: (config: BoxConfig) => Promise<void>;
 }): Promise<{ link: Link; state: () => BoxState; config: () => BoxConfig | null }> => {
+  // let: Die Verbindung entsteht erst nach der Anlage; deren Ereignisse können schon vorher kommen.
   let link: Link | null = null;
+  // let: lebt über die Befehle hinweg; die zuletzt angewandte Konfiguration, die `config` nennt.
   let current: BoxConfig | null = lastConfig ?? null;
   const state: BoxState = {
     connected: false,

@@ -93,6 +93,7 @@ export const askAssistant = async (deps: AskDeps, history: Turn[]): Promise<Answ
     content: text,
   }));
   const done: string[] = [];
+  // let: Zähler der Runden bis MAX_ROUNDS; Verlauf und Erledigtes wachsen über die Runden hinweg
   for (let round = 0; round < MAX_ROUNDS; round++) {
     const reply = await create({
       model,
