@@ -357,6 +357,38 @@ describe("markLinks", () => {
   });
 });
 
+describe("markLinks: der Text eines Links", () => {
+  /** Eine Mail im Dokument der Seite; anders als `mailWith` hat sie ein Fenster. */
+  const shownMail = (html: string) => {
+    document.body.innerHTML = `<p>${html}</p>`;
+    return document;
+  };
+  const HIDDEN = `<a id="teils" href="https://b.example/">https://a.example<span hidden> Hier</span></a>`;
+  const PLAIN = `<a id="gut" href="https://portal.example/">Portal</a>`;
+
+  afterEach(() => {
+    Reflect.deleteProperty(Element.prototype, "checkVisibility");
+  });
+
+  it("liest ohne checkVisibility den ganzen Text und fragt nur bei auffälligen Links", () => {
+    expect("checkVisibility" in Element.prototype).toBe(false);
+    markLinks(shownMail(`${PLAIN}${suspicious("anders")}`), linkWarningStyle(false));
+    expect(markedIds(document)).toEqual(["anders"]);
+  });
+
+  it("zählt mit checkVisibility nur den sichtbaren Text", () => {
+    Object.defineProperty(Element.prototype, "checkVisibility", {
+      configurable: true,
+      value(this: Element) {
+        return !this.closest("[hidden]");
+      },
+    });
+    document.body.style.fontSize = "16px";
+    markLinks(shownMail(`${PLAIN}${HIDDEN}`), linkWarningStyle(false));
+    expect(markedIds(document)).toEqual(["teils"]);
+  });
+});
+
 describe("watchLinks", () => {
   it("fragt vor einem Link nach, der sich nicht einschätzen lässt, und zeigt sein Ziel", () => {
     const page = mailWith(UNREADABLE);

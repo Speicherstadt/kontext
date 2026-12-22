@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodePunycode, displayHost } from "./idn";
+import { decodeALabel, decodePunycode, displayHost } from "./idn";
 
 describe("decodePunycode", () => {
   it("decodes the samples of RFC 3492, section 7.1", () => {
@@ -68,6 +68,30 @@ describe("decodePunycode", () => {
     // Ein „a“ mehr: gültiges Punycode für „ü“ und 56 „a“, aber kein Label mehr.
     expect(decodePunycode(`${"a".repeat(56)}-70f`)).toBeNull();
     expect(decodePunycode(`${"a".repeat(59)}-`)).toBeNull();
+  });
+});
+
+describe("decodeALabel", () => {
+  it("decodes an A-label, in either case (RFC 5890, section 2.3.2.1)", () => {
+    expect(decodeALabel("xn--mller-kva")).toBe("müller");
+    expect(decodeALabel("XN--MLLER-KVA")).toBe("müller");
+    expect(decodeALabel("xn--strae-oqa")).toBe("straße");
+    expect(decodeALabel("xn--i-7iq")).toBe("i❤");
+  });
+
+  it("returns null for a label that does not encode to itself again (RFC 5891, section 5.4)", () => {
+    // Nur ASCII: „sparkasse“ bleibt beim Kodieren „sparkasse“, ohne „xn--“.
+    expect(decodeALabel("xn--sparkasse-")).toBeNull();
+    expect(decodeALabel("xn--")).toBeNull();
+    // Mit Node gerechnet (`punycode.encode`): „müller“ in NFD, „mÜller“, „ｗeber-haustechnik“ mit
+    // breitem w; als IDN geschrieben haben alle drei ein anderes Label (UTS #46, Mapping).
+    expect(decodeALabel("xn--muller-xyd")).toBeNull();
+    expect(decodeALabel("xn--mller-2pa")).toBeNull();
+    expect(decodeALabel("xn--eber-haustechnik-sm91g")).toBeNull();
+    // „a。b“: Der Punkt trennt Labels (UTS #46 §2.3), steht also in keinem.
+    expect(decodeALabel("xn--ab-r13a")).toBeNull();
+    // Ohne Basiszeichen steht kein Trenner (RFC 3492 §6.3): „日本語“ ist „wgv71a119e“.
+    expect(decodeALabel("xn---wgv71a119e")).toBeNull();
   });
 });
 
@@ -160,5 +184,24 @@ describe("displayHost", () => {
       host: `www.${tooLong.toUpperCase()}.de`,
       safe: false,
     });
+  });
+
+  it("keeps the ASCII form for a label that is no A-label (RFC 5891, section 5.4)", () => {
+    for (const host of ["xn--sparkasse-.de", "www.xn--sparkasse-.de", "xn--muller-xyd.de"])
+      expect(displayHost(host)).toEqual({ host, safe: false });
+  });
+
+  it("decodes a host of at most 253 characters (RFC 1035, section 2.3.4)", () => {
+    // 17 Labels zu 14 Zeichen samt Punkt und „aaaaaaaaaaaa.de“ sind 253; ein „a“ mehr ist zu lang.
+    const fits = `${"xn--mller-kva.".repeat(17)}${"a".repeat(12)}.de`;
+    expect(displayHost(fits)).toEqual({
+      host: `${"müller.".repeat(17)}${"a".repeat(12)}.de`,
+      safe: true,
+    });
+    // Der Punkt am Ende gehört nicht zur Länge.
+    expect(displayHost(`${fits}.`).safe).toBe(true);
+    expect(displayHost(`a${fits}`)).toEqual({ host: `a${fits}`, safe: false });
+    const plain = `${"a.".repeat(126)}de`;
+    expect(displayHost(plain)).toEqual({ host: plain, safe: false });
   });
 });
