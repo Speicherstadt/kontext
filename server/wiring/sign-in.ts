@@ -20,6 +20,7 @@ import { createNameOf } from "../session-info";
 import { createProviderGrants } from "../sso/grants";
 import { createDiscoveryCache } from "../sso/oidc";
 import { createSsoStore } from "../sso/store";
+import { within } from "../within";
 
 /** Schreibzeug's API for the server, with tokens signed by Kontext's keys for its address. */
 const createSchreibzeugOf = (env: Env, auth: Auth, client: SchreibzeugClient): Schreibzeug => {
@@ -60,19 +61,37 @@ export const createSignIn = async (env: Env) => {
 
 export type SignIn = Awaited<ReturnType<typeof createSignIn>>;
 
+/** So lange wartet das Ende einer Sitzung auf Stalwart oder den Anmeldedienst der Firma. */
+const REVOKE_TIMEOUT_MS = 10_000;
+
+/**
+ * Beendet den Token einer Sitzung bei Stalwart, solange seine Zeile noch da ist: Sie geht mit der
+ * Sitzung. Scheitert das oder dauert es zu lange, endet die Sitzung trotzdem.
+ */
+const endGrant = (grants: Pick<Grants, "end">, sessionId: string, timeoutMs: number) =>
+  within(grants.end(sessionId), timeoutMs, "Stalwart antwortet nicht.").catch((error: Error) =>
+    console.warn(`Token einer beendeten Sitzung: ${error.message}`),
+  );
+
 /**
  * Ends all Kontext sessions of a user and their grants at Stalwart. With Dokumente its sessions
  * end too, as Schreibzeug never asks Kontext again once someone is signed in there.
  */
 export const endSessionsOf =
-  (db: Db, grants: Pick<Grants, "end">, documents: Schreibzeug | null) => async (email: string) => {
+  (
+    db: Db,
+    grants: Pick<Grants, "end">,
+    documents: Schreibzeug | null,
+    timeoutMs = REVOKE_TIMEOUT_MS,
+  ) =>
+  async (email: string) => {
     const [found] = await db.select().from(schema.user).where(eq(schema.user.email, email));
     if (!found) return;
     const sessions = await db
       .select({ id: schema.session.id })
       .from(schema.session)
       .where(eq(schema.session.userId, found.id));
-    for (const { id } of sessions) await grants.end(id);
+    await Promise.all(sessions.map(({ id }) => endGrant(grants, id, timeoutMs)));
     await db.delete(schema.session).where(eq(schema.session.userId, found.id));
     const person = { id: found.id, email: found.email, name: found.name };
     await documents
@@ -90,7 +109,11 @@ const meantSession = async (request: Request): Promise<string | null> => {
 };
 
 /** The routes of the sign-in: discovery for Dokumente, signing out, the own sessions, Better Auth. */
-export const mountSignIn = (app: Hono, { db, grants, auth, documents }: SignIn) => {
+export const mountSignIn = (
+  app: Hono,
+  { db, grants, auth, documents }: SignIn,
+  timeoutMs = REVOKE_TIMEOUT_MS,
+) => {
   if (documents) {
     // Better Auth keeps discovery server-only; Schreibzeug reads it here (issuer + well-known path).
     const discovery = oauthProviderOpenIdConfigMetadata(auth);
@@ -118,7 +141,7 @@ export const mountSignIn = (app: Hono, { db, grants, auth, documents }: SignIn) 
       return c.json({ success: true });
     }
     if (session) {
-      await grants.end(session.session.id);
+      await endGrant(grants, session.session.id, timeoutMs);
       const { id, email, name } = session.user;
       await documents
         ?.endSessions({ id, email, name })

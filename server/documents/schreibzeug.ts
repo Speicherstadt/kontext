@@ -6,7 +6,7 @@
 import { z } from "zod";
 
 const TOKEN_SECONDS = 5 * 60;
-/** Für Ordner und Freigaben; der Inhalt großer Dateien darf länger brauchen. */
+/** Für Ordner, Freigaben und das Abmelden; der Inhalt großer Dateien darf länger brauchen. */
 const TIMEOUT_MS = 15_000;
 
 export type Person = { id: string; email: string; name: string };
@@ -168,7 +168,7 @@ export const createSchreibzeug = ({
     },
     /** Signs the person out of Schreibzeug everywhere (someone left or was locked). */
     endSessions: async (person: Person) => {
-      await call(person, "/sessions", { method: "DELETE" });
+      await ask(person, "/sessions", { method: "DELETE" });
     },
     /** Whether Schreibzeug answers at all (checked once at start). */
     reachable: async (): Promise<boolean> =>

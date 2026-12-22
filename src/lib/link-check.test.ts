@@ -241,6 +241,18 @@ describe("inspectLink", () => {
   });
 });
 
+describe("inspectLink: Länge des Hosts", () => {
+  it("warns about a host longer than 253 characters (RFC 1035, section 2.3.4)", () => {
+    const host = `${"xn--mller-kva.".repeat(18)}de`;
+    expect(inspectLink(`https://${host}/`, "Anmelden")).toEqual({
+      before: "https://",
+      host,
+      after: "/",
+      warning: { kind: "script" },
+    });
+  });
+});
+
 describe("uncheckedLink", () => {
   it("zeigt das Ziel mit dem Host, wie der Browser ihn liest, und gilt als auffällig", () => {
     expect(uncheckedLink("https://kunde:geheim@xn--mller-kva.de:8443/a?b=1#c")).toEqual({
@@ -252,12 +264,16 @@ describe("uncheckedLink", () => {
   });
 
   it("zeigt die ganze Adresse, wenn sie keine Webseite nennt", () => {
-    for (const href of ["mailto:anna@weber-haustechnik.test", "kein Ziel"])
-      expect(uncheckedLink(href)).toEqual({
-        before: "",
-        host: href,
-        after: "",
-        warning: { kind: "unchecked" },
-      });
+    expect(uncheckedLink("kein Ziel")).toEqual({
+      before: "",
+      host: "kein Ziel",
+      after: "",
+      warning: { kind: "unchecked" },
+    });
+  });
+
+  it("meldet nichts für eine Mail-Adresse oder Telefonnummer", () => {
+    for (const href of ["mailto:anna@weber-haustechnik.test", "MAILTO:a@b.example", "tel:+4930123"])
+      expect(uncheckedLink(href)).toBeNull();
   });
 });

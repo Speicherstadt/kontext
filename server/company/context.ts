@@ -48,8 +48,11 @@ export type CompanyDeps = {
   /** How long the team chat keeps messages; changing it takes out what is older at once. */
   chatRetention?: { days: () => Promise<number>; setDays: (days: number) => Promise<void> };
   pruneChat?: () => Promise<number>;
-  /** After a shared mailbox's members or readers changed (its folder in Dokumente follows). */
-  mailboxChanged?: (mailboxId: string) => void;
+  /**
+   * After a shared mailbox's members or readers changed (its folder in Dokumente follows);
+   * `answered`, ob Stalwart auf die Änderung geantwortet hat.
+   */
+  mailboxChanged?: (mailboxId: string, answered: boolean) => void;
   /** For the check of the domains' mail security (security.ts). */
   security?: {
     publicUrl: string;
@@ -135,14 +138,19 @@ export const bodyOf = async <T>(c: Ctx, schema: z.ZodType<T>): Promise<T | null>
 
 /**
  * Führt `write` aus und danach immer `follow`: Auch wenn Stalwart ablehnt oder nicht antwortet, kann
- * ein Teil schon geschrieben sein. Ergebnis oder Ausnahme von `write` bleiben, wie sie sind.
+ * ein Teil schon geschrieben sein. `follow` erfährt, ob eine Antwort kam. Ergebnis oder Ausnahme von
+ * `write` bleiben, wie sie sind.
  */
-export const withFollowUp = async <T>(write: () => Promise<T>, follow: () => void): Promise<T> => {
-  try {
-    return await write();
-  } finally {
-    follow();
-  }
+export const withFollowUp = async <T>(
+  write: () => Promise<T>,
+  follow: (answered: boolean) => void,
+): Promise<T> => {
+  const written = await write().catch((error: unknown) => {
+    follow(false);
+    throw error;
+  });
+  follow(true);
+  return written;
 };
 
 export const usersOf = (loaded: Loaded) =>

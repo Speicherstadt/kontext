@@ -7,7 +7,7 @@ afterEach(() => vi.unstubAllGlobals());
 const UNREACHABLE = "Dokumente ist gerade nicht erreichbar. Bitte später noch einmal versuchen.";
 const person = { id: "mailbox:m1", email: "info@weber.test", name: "info@weber.test" };
 
-it.each(["list", "createFolder", "shares", "share", "unshare"] as const)(
+it.each(["list", "createFolder", "shares", "share", "unshare", "endSessions"] as const)(
   "%s gibt auf, wenn Schreibzeug nicht antwortet",
   async (name) => {
     // Antwortet nie, hört aber wie fetch auf das Signal; ohne Signal endet der Test mit "offen".
@@ -25,6 +25,7 @@ it.each(["list", "createFolder", "shares", "share", "unshare"] as const)(
       shares: () => schreibzeug.shares(person, "f1"),
       share: () => schreibzeug.share(person, "f1", "jonas@weber.test", "edit"),
       unshare: () => schreibzeug.unshare(person, "f1", "u1"),
+      endSessions: () => schreibzeug.endSessions(person),
     };
     await expect(calls[name]()).rejects.toMatchObject({
       message: UNREACHABLE,

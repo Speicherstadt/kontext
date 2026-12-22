@@ -377,7 +377,8 @@ A domain that is one of them, lies below one or has the same registered name wit
 a mail whose verified sender lies under it (`trustedFor` in `src/lib/sender-check.ts`), so that nobody else can use it:
 a `Reply-To` under a trusted domain still warns when the sender is under another. Otherwise it is
 one when, compared as skeletons of UTS #39 §4
-(characters that look alike count as the same, IDN labels decoded first, RFC 3492):
+(characters that look alike count as the same, IDN labels decoded first, RFC 3492; a domain with an invalid `xn--`
+label or longer than 253 characters is compared both as it stands and as it reads):
 
 - the registered name with its ending is the same as a protected one's, or the whole domain contains that as labels
   (`firma.de.example.com`);
@@ -2618,7 +2619,8 @@ so does Google HTML with neither a wrapper nor a link, which then shows its tags
   a link written as `Text<https://…>` or `Text <https://…>` (a Teams invitation that came by mail, or
   notes Kontext saved as text) shows as a link with that text and without the long address. Such notes
   are shown in the frame as well, so the link guard asks before a link whose text names another domain
-  than it leads to (`labelledLinksHtml`).
+  than it leads to (`labelledLinksHtml`). Other notes as text are drawn in the page itself, their links
+  watched by the same guard (`useLinkGuard`).
   Long notes (a Teams invitation with its dial-in numbers) are folded after about seven lines, with
   “Show more” / “Show less” (`aria-expanded`), so the buttons below them stay in reach on a phone
   (`src/features/calendar/collapsed-notes.tsx`); focus moving into them unfolds them.
@@ -3069,13 +3071,24 @@ count) – or restores a deleted mailbox or person:
 - A sync first tries every removal, then every change from member to reader, also when Schreibzeug
   refuses one or does not answer. If Schreibzeug refuses one of the other shares, the sync still
   makes the rest; once it does not answer, the sync makes no more of them.
+- If the sync after a change fails, it runs again in the background after 5 seconds, 30 seconds, 2, 10
+  and 30 minutes until it succeeds (`server/documents/repeats.ts`). If Stalwart did not answer the
+  change itself, all of these run, as it may still apply it later. A new change to the mailbox starts
+  over; a restart of the server forgets the rest, and the mailbox syncs again once someone who works
+  in it starts the app.
 
 **Sign-out, blocking and departure.** Schreibzeug does not ask Kontext again after sign-in; its
 session would otherwise keep going. So anyone who signs out of Kontext is also signed out of
 Documents from the server (`POST /api/auth/sign-out` in `server/wiring/sign-in.ts`), even if the frame has not been open since the
-reload and its `logout` message would have reached nobody. Where the company admin ends Kontext's sessions (blocking, departure, new
+reload and its `logout` message would have reached nobody. Where the company admin ends Kontext's sessions (blocking, departure, deleting, new
 password), Kontext's server therefore also ends those in Documents (`DELETE /api/sessions` with the
 person's token, `endSessionsOf` in `server/wiring/sign-in.ts`); anyone without an account there does not get one.
+
+These sessions end after every such change, also when Stalwart refuses it or does not answer; at worst
+someone signs in again (`server/company/ending-sessions.ts`). If the answer takes longer than 30
+seconds, they end once before it and once after. Ending the tokens at Stalwart gets at most 10 seconds,
+Schreibzeug 15; Kontext's own sessions end either way. The company admin still shows what Stalwart
+answered.
 
 ## Agents (MCP) { #agenten-mcp }
 

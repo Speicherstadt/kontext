@@ -37,7 +37,7 @@ const digitOf = (char: string): number => {
  * §2.3.4), „the portion of an XN-label derived from the Punycode algorithm is limited to no more
  * than 59 ASCII characters“ (RFC 5890 §2.3.1).
  */
-export const MAX_PUNYCODE = 59;
+const MAX_PUNYCODE = 59;
 
 /**
  * Decodes one Punycode label without its "xn--" (RFC 3492, section 6.2); null if it is none or
@@ -45,8 +45,9 @@ export const MAX_PUNYCODE = 59;
  */
 export const decodePunycode = (input: string): string | null => {
   if (input.length > MAX_PUNYCODE) return null;
-  const end = input.lastIndexOf("-");
-  const output = [...input.slice(0, Math.max(end, 0))].map((char) => char.codePointAt(0) ?? 0);
+  // §6.2: Der Trenner zählt nur nach mindestens einem Basiszeichen; ein „-“ am Anfang ist keine Ziffer.
+  const end = Math.max(input.lastIndexOf("-"), 0);
+  const output = [...input.slice(0, end)].map((char) => char.codePointAt(0) ?? 0);
   if (output.some((code) => code >= 0x80)) return null;
   // let: Codepunkt (n in RFC 3492 §6.2), wächst mit jeder gelesenen Zahl.
   let n = 0x80;
@@ -56,7 +57,7 @@ export const decodePunycode = (input: string): string | null => {
   let bias = 72;
   // let: Cursor über die Ziffern; die zwei Schleifen folgen dem Pseudocode aus §6.2 und lesen
   // klarer als ein Fold über diesen Stand.
-  for (let pos = end + 1; pos < input.length; ) {
+  for (let pos = end && end + 1; pos < input.length; ) {
     const old = i;
     // let: Gewicht der nächsten Ziffer (w in §6.2), wächst je Ziffer einer Zahl.
     let weight = 1;
@@ -80,6 +81,36 @@ export const decodePunycode = (input: string): string | null => {
   }
   return output.map((code) => String.fromCodePoint(code)).join("");
 };
+
+/**
+ * Zeichen, die beim Kodieren zu anderen werden oder wegfallen (UTS #46 bildet sie wie NFKC_Casefold
+ * ab): Großbuchstaben, breite Formen, unsichtbare; dazu „。“, das ein Punkt wird (§2.3). Die vier
+ * Ausnahmen lässt IDNA2008 gelten (UTS #46 §1.3.2, Deviations).
+ */
+const MAPPED = /[^\P{Changes_When_NFKC_Casefolded}ßς\u200c\u200d]|\u3002/u;
+
+/**
+ * Was in keinem Label steht, auch wenn das Kodieren daran nichts ändert: ein kombinierendes Zeichen
+ * am Anfang (RFC 5891 §4.2.3.2) und „·“ anders als zwischen zwei l (RFC 5892 A.3).
+ */
+const MISPLACED = /^\p{M}|(?<!l)\u00b7|\u00b7(?!l)/u;
+
+/**
+ * Ein Label mit „xn--“ in Unicode; null, wenn es kein A-Label ist: Dekodiert muss es Zeichen
+ * außerhalb von ASCII haben und kodiert wieder dasselbe Label ergeben (RFC 5891 §5.3). Zu jedem
+ * Text gehört genau ein Punycode, also reicht es, dass das Kodieren am Text nichts ändert (NFC,
+ * kein Zeichen aus `MAPPED`). Dazu steht jedes Zeichen, wo es darf (`MISPLACED`).
+ */
+export const decodeALabel = (label: string): string | null => {
+  const text = decodePunycode(label.toLowerCase().slice(4));
+  const valid = text && /\P{ASCII}/u.test(text) && text === text.normalize("NFC");
+  return valid && !MAPPED.test(text) && !MISPLACED.test(text) ? text : null;
+};
+
+/** So viele Zeichen hat ein Host höchstens (RFC 1035 §2.3.4: 255 Oktette), ohne Punkt am Ende. */
+const MAX_HOST = 253;
+
+export const isTooLong = (host: string): boolean => host.replace(/\.$/, "").length > MAX_HOST;
 
 /** The scripts a label may be written in, for UTS #39's restriction levels. */
 const SCRIPTS = (
@@ -190,12 +221,14 @@ const SLASH_LOOKALIKE =
 
 /**
  * A host for display: in Unicode if every label is safe to show so, else as the browser gave it
- * (ASCII, "xn--…"). `safe` is false when a label mixes scripts or could pass for Latin.
+ * (ASCII, "xn--…"). `safe` is false when a label mixes scripts, could pass for Latin or is no
+ * A-label, and for a host longer than a host may be, which is not decoded.
  */
 export const displayHost = (asciiHost: string): { host: string; safe: boolean } => {
+  if (isTooLong(asciiHost)) return { host: asciiHost, safe: false };
   const ascii = asciiHost.split(".");
   const labels = ascii.map((label) =>
-    label.toLowerCase().startsWith("xn--") ? decodePunycode(label.slice(4)) : label,
+    label.toLowerCase().startsWith("xn--") ? decodeALabel(label) : label,
   );
   const tld = labels.at(-1) ?? "";
   const safe = labels.every(

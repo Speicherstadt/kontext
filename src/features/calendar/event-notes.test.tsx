@@ -1,6 +1,7 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, createEvent, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { teamsInvitationHtml, teamsJoinLink } from "../../../dev/seed-teams";
+import { CollapsedNotes } from "./collapsed-notes";
 import { EventNotes } from "./event-notes";
 
 vi.mock("@/components/theme/use-theme", () => ({ useTheme: () => ({ theme: "light" }) }));
@@ -59,5 +60,99 @@ describe("EventNotes", () => {
   it("shows nothing without notes", () => {
     const { container } = render(<EventNotes event={{}} />);
     expect(container.innerHTML).toBe("");
+  });
+});
+
+describe("EventNotes als Text: Links wie in einer Mail", () => {
+  const SUSPICIOUS = "https://bank.example@evil.example/";
+  const notes = (description: string) => <EventNotes event={{ description }} />;
+  const fire = (link: HTMLElement, type: "click" | "contextMenu" | "dragStart", init = {}) => {
+    const event = createEvent[type](link, init);
+    fireEvent(link, event);
+    return event;
+  };
+
+  it("fragt vor einem auffälligen Link nach und zeigt sein Ziel", async () => {
+    render(notes(`Raum: ${SUSPICIOUS}`));
+    const link = screen.getByRole("link");
+    expect(link.getAttribute("aria-description")).toBe("Der Link führt zu evil.example");
+    expect(fire(link, "click").defaultPrevented).toBe(true);
+    const dialog = await screen.findByRole("dialog", { name: "Link öffnen?" });
+    expect(dialog.textContent).toContain("evil.example");
+  });
+
+  it("öffnet einen gewöhnlichen Link ohne Rückfrage", () => {
+    render(notes("Raum: https://portal.example/raum"));
+    const link = screen.getByRole("link");
+    expect(link.hasAttribute("aria-description")).toBe(false);
+    expect(fire(link, "click").defaultPrevented).toBe(false);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("zeigt das Ziel unter dem Zeiger, bis er den Link verlässt", () => {
+    render(notes("Raum: https://portal.example/raum"));
+    const link = screen.getByRole("link");
+    fireEvent.pointerOver(link);
+    expect(screen.getByText("portal.example")).toBeTruthy();
+    // Der Zeiger geht aus den Notizen auf die Seite.
+    fireEvent.pointerOut(link, { relatedTarget: document.body });
+    expect(screen.queryByText("portal.example")).toBeNull();
+  });
+
+  it("öffnet per Rechtsklick das Menü für den Link", async () => {
+    render(notes(`Raum: ${SUSPICIOUS}`));
+    const click = fire(screen.getByRole("link"), "contextMenu", {
+      button: 2,
+      clientX: 20,
+      clientY: 10,
+    });
+    expect(click.defaultPrevented).toBe(true);
+    expect(await screen.findByRole("menu")).toBeTruthy();
+  });
+
+  it("prüft die Links neuer Notizen an derselben Stelle neu", () => {
+    const { rerender } = render(notes(`Raum: ${SUSPICIOUS}`));
+    rerender(notes("Raum: https://portal.example/raum"));
+    const link = screen.getByRole("link");
+    expect(link.hasAttribute("aria-description")).toBe(false);
+    expect(fire(link, "click").defaultPrevented).toBe(false);
+    rerender(notes(`Raum: ${SUSPICIOUS}`));
+    expect(fire(screen.getByRole("link"), "click").defaultPrevented).toBe(true);
+  });
+});
+
+describe("EventNotes in CollapsedNotes", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("klappt Notizen ein, die ein neuer Text lang macht", () => {
+    // jsdom misst nichts: Die Höhe ist gegeben, und beobachtet wird, was noch in der Seite steht.
+    const observed = new Map<Element, () => void>();
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(private readonly measure: () => void) {}
+        observe(element: Element) {
+          observed.set(element, this.measure);
+        }
+        disconnect() {}
+      },
+    );
+    const height = vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(100);
+    const notes = (description: string) => (
+      <CollapsedNotes>
+        <EventNotes event={{ description }} />
+      </CollapsedNotes>
+    );
+    const { rerender } = render(notes("Kurz"));
+    expect(screen.queryByRole("button")).toBeNull();
+    rerender(notes("Zeile\n".repeat(60)));
+    height.mockReturnValue(900);
+    act(() => {
+      for (const [element, measure] of observed) if (element.isConnected) measure();
+    });
+    expect(screen.getByRole("button", { name: "Mehr anzeigen" })).toBeTruthy();
   });
 });
