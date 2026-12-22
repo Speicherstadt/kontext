@@ -2480,6 +2480,7 @@
   "access_sign_out_question": "Sign out {name}?",
   "access_sign_out_others": "Sign out all others",
   "access_sign_out_others_question": "Sign out all other browsers?",
+  "access_sign_out_documents": "This also signs you out of Documents everywhere, including here.",
   "access_signed_out_others": "{count} signed out",
   "access_programs_title": "Other programs",
   "access_programs_hint": "Programs that signed in to the mail server with your account directly (OAuth).",
