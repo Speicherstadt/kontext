@@ -213,10 +213,10 @@ const withAttribute = (
 const HEADER = 6;
 
 /**
- * Wo das nächste Attribut beginnt und was bisher gefunden ist: `finished` wächst nur, `current`
- * ist der Anhang, zu dem die folgenden Attribute gehören.
+ * Wo das nächste Attribut beginnt und was bisher gefunden ist: `finished` wächst nur, um die Datei
+ * jedes Anhangs, der eine ist; `current` ist der Anhang, zu dem die folgenden Attribute gehören.
  */
-type Scan = { at: number; ansi: TextDecoder; finished: Found[]; current: Found | undefined };
+type Scan = { at: number; ansi: TextDecoder; finished: TnefFile[]; current: Found | undefined };
 
 const scanned = (source: Source, scan: Scan): Scan => {
   const { at, finished, current } = scan;
@@ -227,7 +227,8 @@ const scanned = (source: Source, scan: Scan): Scan => {
   const ansi = attribute === ATT_OEM_CODEPAGE ? decoderFor(u32(sourceOf(data), 0)) : scan.ansi;
   if (level !== LEVEL_ATTACHMENT) return { ...scan, at: next, ansi };
   if (attribute === ATT_ATTACH_REND_DATA) {
-    if (current) finished.push(current);
+    const file = current && fileOf(current);
+    if (file) finished.push(file);
     return { at: next, ansi, finished, current: {} };
   }
   return {
@@ -252,10 +253,7 @@ export const tnefFiles = (bytes: Uint8Array): TnefFile[] | null => {
     };
     while (scan.at < bytes.length) scan = scanned(source, scan);
     const { finished, current } = scan;
-    return finished
-      .concat(current ?? [])
-      .map(fileOf)
-      .filter((file): file is TnefFile => file !== null);
+    return finished.concat((current && fileOf(current)) ?? []);
   } catch {
     return null;
   }
