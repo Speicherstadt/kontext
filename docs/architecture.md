@@ -2109,9 +2109,10 @@ input field or a dialog has focus, no key does anything.
 The bell in the sidebar (`src/features/notifications/`) shows what follows from the state on the server:
 unread mail from the last three days in all inboxes (your own and shared ones), invitations in your own
 calendar that are still waiting for an answer (the same check as in the calendar, `isInvitation`), and the
-rest of today's events. Push keeps this up to date like any other view; if you read a mail on your phone, you
-see it disappear here. Nothing is stored on the server: the dot on the bell appears for mail that arrived
-after you last opened it and for invitations that were not there yet back then – the browser remembers both.
+rest of today's events. An event the organizer canceled is in neither list. Push keeps this up to date like
+any other view; if you read a mail on your phone, you see it disappear here. Nothing is stored on the
+server: the dot on the bell appears for mail that arrived after you last opened it and for invitations that
+were not there yet back then – the browser remembers both.
 
 On top of that comes what Stalwart itself reports, under “Shares and changes”
 (`src/features/notifications/notices.ts`, rules in `src/lib/stalwart-notices.ts`):
@@ -2476,10 +2477,10 @@ Stalwart triggers both, even when Kontext is closed (`crates/services/src/task_m
   (`crates/jmap/src/api/event_source.rs`). The Kontext server already listens there for new mail for everyone
   with a push registration (`server/push/mail-watch.ts`, types `Email,CalendarAlert`), fetches the event and
   sends the push “Reminder: <title>” with day, time and location (`server/push/reminders.ts`). The open app
-  shows the same reminder itself (`src/features/notifications/announcements.ts`) under the same `tag`
-  (`reminder-<Konto>/<Termin>[/<Datum der Serie>]`), so it appears only once. A click opens the event;
-  because the views load single occurrences of a series with their own ID, the calendar page also searches
-  via the ID of the stored event and the day (`findLinkedEvent`).
+  shows the same reminder itself (`src/features/notifications/announcements.ts`, not for a canceled event)
+  under the same `tag` (`reminder-<Konto>/<Termin>[/<Datum der Serie>]`), so it appears only once. A click
+  opens the event; because the views load single occurrences of a series with their own ID, the calendar page
+  also searches via the ID of the stored event and the day (`findLinkedEvent`).
 
 All-day events have no time zone; Stalwart computes their reminder in UTC
 (`next_alarm(now, Tz::Floating)`), so email and push arrive at 10 am (11 am in summer time) instead of
@@ -2719,8 +2720,7 @@ cancellation, the organizer has invited again since, and the button is missing);
 without a method, only “Add to calendar”. Your own invitations and replies (`reply`) show nothing; Stalwart
 enters those itself. A missing participation status counts as `needs-action` (RFC 8984 §4.4.6), and so does
 an unknown one (RFC 5545 §3.2.12), here as in the calendar, the bell and on the `/rsvp` page
-(`src/lib/participation.ts`). In the calendar and the bell, an invitation the organizer canceled no longer
-waits for an answer. The unnamed `text/calendar` part is no longer shown as an attachment.
+(`src/lib/participation.ts`). The unnamed `text/calendar` part is no longer shown as an attachment.
 
 Stalwart only enters an invitation from outside by itself if DMARC passes **and** the sender is in the
 contacts or `autoAddInvitations` is on (`itip_ingest` in
