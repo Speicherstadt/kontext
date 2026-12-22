@@ -415,9 +415,9 @@ describe("useLinkGuard", () => {
   });
 
   /** Das Dokument einer Mail, wie es im Frame steht. */
-  const framed = (html: string) => {
+  const framed = (html: string, url = "about:srcdoc") => {
     const page = mailWith(html);
-    Object.defineProperty(page, "URL", { value: "about:srcdoc" });
+    Object.defineProperty(page, "URL", { value: url });
     return page;
   };
   const frameWith = (contentDocument: Document) => ({
@@ -501,6 +501,25 @@ describe("useLinkGuard", () => {
 
     // Ohne `load`: Das kommt erst nach dem letzten Bild.
     await vi.waitFor(() => expect(markedIds(second)).toEqual(["neu"]));
+  });
+
+  it("beobachtet ein Dokument auch mit Anker in der Adresse", () => {
+    const page = framed(suspicious("auffaellig"), "about:srcdoc#abschnitt");
+    const { result } = renderHook(() => useLinkGuard(frameWith(page), "<p>Mail</p>", false));
+    expect(markedIds(page)).toEqual(["auffaellig"]);
+    act(() => void click(page.getElementById("auffaellig")));
+    expect(result.current.pending?.href).toBe("https://b.example/login");
+  });
+
+  it("sucht kein neues Dokument, wenn der Browser die Seite nur zurücklegt", () => {
+    // Vor- und Zurück-Cache: Die Seite kommt mit demselben Dokument im Frame wieder.
+    const page = framed(suspicious("auffaellig"));
+    const view = new EventTarget();
+    Object.defineProperty(page, "defaultView", { value: view });
+    renderHook(() => useLinkGuard(frameWith(page), "<p>Mail</p>", false));
+    const waited = vi.spyOn(window, "requestAnimationFrame");
+    view.dispatchEvent(Object.assign(new Event("pagehide"), { persisted: true }));
+    expect(waited).not.toHaveBeenCalled();
   });
 
   it("sucht nach dem Aufräumen kein neues Dokument des Frames mehr", async () => {
