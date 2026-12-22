@@ -2,10 +2,10 @@
  * The warning about risky attachments (src/lib/risky-attachment.ts), only in mails from outside:
  * a red line on the card with the reason, and one question before the download, „Abbrechen“
  * first. Mails from colleagues carry no Authentication-Results (sender-check.ts) and get
- * neither. A ZIP file is fetched to read its table of contents; of a document with a generic type
- * (octet-stream …) only the first bytes, unless the file is in the cache already. The line and
- * the question are shared with the decrypted attachments of encrypted mails
- * (mail-core/risky-files.tsx).
+ * neither. A ZIP file is fetched to read its table of contents, a winmail.dat to count its files;
+ * of a document with a generic type (octet-stream …) only the first bytes, unless the file is in
+ * the cache already. The line and the question are shared with the decrypted attachments of
+ * encrypted mails (mail-core/risky-files.tsx).
  */
 import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
@@ -19,8 +19,10 @@ import {
   needsZipCheck,
   type RiskReason,
   shownName,
+  tnefRisk,
   zipRisk,
 } from "@/lib/risky-attachment";
+import { isTnef } from "@/lib/tnef";
 import { type RiskyFile, useRiskQuestion } from "@/mail-core/risky-files";
 import { attachmentBlobQuery } from "./attachment-blob";
 
@@ -61,6 +63,12 @@ const firstRisk = async (
   return fileRisk(part.type, part.name, head);
 };
 
+/** Die Prüfung, die in die Datei hineinsieht; null, wo Name, Typ und Anfang genügen. */
+const insideRisk = (part: BodyPart) => {
+  if (needsZipCheck(part.type, part.name, part.size)) return zipRisk;
+  return isTnef(part.type, part.name) ? tnefRisk : null;
+};
+
 const riskQuery = (
   queryClient: QueryClient,
   client: JmapClient,
@@ -70,10 +78,11 @@ const riskQuery = (
   queryKey: [accountId, "attachment-risk", part.blobId],
   queryFn: async (): Promise<RiskReason | null> => {
     const risk = await firstRisk(queryClient, client, accountId, part);
-    if (risk || !part.blobId || !needsZipCheck(part.type, part.name, part.size)) return risk;
-    // The same cache as the download: the ZIP file is fetched once.
+    const inside = insideRisk(part);
+    if (risk || !part.blobId || !inside) return risk;
+    // Derselbe Cache wie beim Download: Die Datei wird einmal geholt.
     const file = await queryClient.fetchQuery(attachmentBlobQuery(client, accountId, part));
-    return zipRisk(new Uint8Array(await file.arrayBuffer()));
+    return inside(new Uint8Array(await file.arrayBuffer()));
   },
   staleTime: Number.POSITIVE_INFINITY,
   retry: false,

@@ -11,6 +11,7 @@
  */
 import { extensionOf } from "./attachment-kind";
 import { dangerousContent, fitsExtension, HEAD_LENGTH } from "./file-signature";
+import { MAX_TNEF_FILES, tnefFiles } from "./tnef";
 import { listZip } from "./zip-listing";
 
 export type RiskReason =
@@ -182,6 +183,13 @@ export const zipRisk = (bytes: Uint8Array): RiskReason | null => {
   if (files.some((entry) => ARCHIVES.has(extensionOfPath(entry.name)))) return "archiveInArchive";
   return null;
 };
+
+/**
+ * Das Risiko einer winmail.dat selbst: Mit mehr Dateien, als die Leseansicht zeigt, sieht niemand,
+ * was sie enthält. Sonst stehen die Dateien einzeln da und werden einzeln geprüft.
+ */
+export const tnefRisk = (bytes: Uint8Array): RiskReason | null =>
+  (tnefFiles(bytes)?.length ?? 0) > MAX_TNEF_FILES ? "unreadableArchive" : null;
 
 /**
  * The risk of a file whose bytes are already at hand, such as one decrypted in the browser: what

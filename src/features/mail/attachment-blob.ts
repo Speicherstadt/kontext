@@ -1,6 +1,6 @@
 /**
  * The file of an attachment, fetched once per mail view: the thumbnail, the look into a ZIP file
- * (risky-attachments.tsx) and the download share it.
+ * (risky-attachments.tsx), the unpacking of a winmail.dat (winmail.ts) and the download share it.
  */
 import type { JmapClient } from "@/jmap/client";
 import type { BodyPart } from "@/jmap/types";
