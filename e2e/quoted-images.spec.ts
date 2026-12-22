@@ -142,6 +142,9 @@ for (const phone of [false, true]) {
     try {
       await mailWithPicture(subject);
       await startFrom(page, subject, /^Antworten an/);
+      // Ohne eigenen Text käme die Rückfrage; `fill` würde das Zitat samt Bild ersetzen.
+      await page.getByRole("textbox", { name: "Ihre Nachricht …" }).focus();
+      await page.keyboard.type("Danke für die Skizze.");
       await send(page);
       await expect.poll(() => receivedByAnna(`Re: ${subject}`)).not.toBeNull();
       const mail = (await receivedByAnna(`Re: ${subject}`))!;
