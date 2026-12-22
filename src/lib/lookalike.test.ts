@@ -175,6 +175,8 @@ describe("lookalikeOf", () => {
     expect(lookalikeOf("xn--muller-xyd.de", ["müller.de"])).toBe("müller.de");
     // Kyrillisches е und breites h (mit Node gerechnet).
     expect(lookalikeOf("xn--wber-austechnik-4nm34615f.test", SHIELDED)).toBe(OWN);
+    // „weber-haustechnikÄÖÜ“ (mit Node gerechnet) liest sich zu verschieden; wie es steht, enthält es den Namen.
+    expect(lookalikeOf("xn--weber-haustechnik-q9a65a7d.test", SHIELDED)).toBe(OWN);
   });
 
   it("allows two changes from nine letters on, one below", () => {

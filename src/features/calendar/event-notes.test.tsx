@@ -1,6 +1,7 @@
-import { cleanup, createEvent, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, createEvent, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { teamsInvitationHtml, teamsJoinLink } from "../../../dev/seed-teams";
+import { CollapsedNotes } from "./collapsed-notes";
 import { EventNotes } from "./event-notes";
 
 vi.mock("@/components/theme/use-theme", () => ({ useTheme: () => ({ theme: "light" }) }));
@@ -117,5 +118,41 @@ describe("EventNotes als Text: Links wie in einer Mail", () => {
     expect(fire(link, "click").defaultPrevented).toBe(false);
     rerender(notes(`Raum: ${SUSPICIOUS}`));
     expect(fire(screen.getByRole("link"), "click").defaultPrevented).toBe(true);
+  });
+});
+
+describe("EventNotes in CollapsedNotes", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("klappt Notizen ein, die ein neuer Text lang macht", () => {
+    // jsdom misst nichts: Die Höhe ist gegeben, und beobachtet wird, was noch in der Seite steht.
+    const observed = new Map<Element, () => void>();
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(private readonly measure: () => void) {}
+        observe(element: Element) {
+          observed.set(element, this.measure);
+        }
+        disconnect() {}
+      },
+    );
+    const height = vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(100);
+    const notes = (description: string) => (
+      <CollapsedNotes>
+        <EventNotes event={{ description }} />
+      </CollapsedNotes>
+    );
+    const { rerender } = render(notes("Kurz"));
+    expect(screen.queryByRole("button")).toBeNull();
+    rerender(notes("Zeile\n".repeat(60)));
+    height.mockReturnValue(900);
+    act(() => {
+      for (const [element, measure] of observed) if (element.isConnected) measure();
+    });
+    expect(screen.getByRole("button", { name: "Mehr anzeigen" })).toBeTruthy();
   });
 });

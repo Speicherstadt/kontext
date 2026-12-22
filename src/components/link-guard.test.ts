@@ -1,4 +1,4 @@
-import { cleanup, render, renderHook } from "@testing-library/react";
+import { act, cleanup, render, renderHook } from "@testing-library/react";
 import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { linkWarningStyle } from "@/lib/html";
@@ -466,5 +466,90 @@ describe("useLinkGuard", () => {
     await vi.waitFor(() => expect(markedIds(second)).toEqual(["neu"]));
     rerender({ source: "<p>neu, noch einmal</p>" });
     expect([firstClicks(), secondClicks()]).toEqual([1, 1]);
+  });
+
+  it("sucht nach dem Aufräumen kein neues Dokument des Frames mehr", async () => {
+    const [first, second] = [framed(suspicious("alt")), framed(suspicious("neu"))];
+    const frame = frameWith(first);
+    const { rerender, unmount } = renderHook(({ source }) => useLinkGuard(frame, source, false), {
+      initialProps: { source: "<p>alt</p>" },
+    });
+    rerender({ source: "<p>neu</p>" });
+    unmount();
+    Object.assign(frame.current, { contentDocument: second });
+    for (const _ of [1, 2, 3]) await new Promise((resolve) => requestAnimationFrame(resolve));
+    expect(markedIds(second)).toEqual([]);
+  });
+});
+
+describe("useLinkGuard: Links in der Seite", () => {
+  afterEach(() => {
+    cleanup();
+    document.body.innerHTML = "";
+  });
+
+  /** Notizen in der Seite ab x 100, y 200, mit einem Link darin; davor ein Link, der nicht dazugehört. */
+  const guarded = () => {
+    document.body.innerHTML = `<a id="davor" href="https://davor.example/">Davor</a><p>${suspicious("drin")}</p>`;
+    const notes = document.querySelector("p")!;
+    const link = document.getElementById("drin")!;
+    const measured = vi.fn(() => new DOMRect(100, 200, 400, 60));
+    notes.getBoundingClientRect = measured;
+    link.getClientRects = () => [new DOMRect(120, 210, 50, 20)] as unknown as DOMRectList;
+    const ref = { current: notes };
+    const hook = renderHook(({ dark }) => useLinkGuard(ref, "Notizen", dark), {
+      initialProps: { dark: false },
+    });
+    return { ...hook, notes, link, measured };
+  };
+  const over = (element: Element) =>
+    act(() => void element.dispatchEvent(pointer("pointerover", "mouse")));
+
+  it("meldet Link und Menü, wo sie im Fenster liegen", () => {
+    const { result, link } = guarded();
+    over(link);
+    expect(result.current.hovered).toMatchObject({
+      left: 100,
+      width: 400,
+      pieces: [{ left: 120, top: 210, right: 170, bottom: 230 }],
+    });
+    act(
+      () =>
+        void link.dispatchEvent(
+          new MouseEvent("contextmenu", {
+            bubbles: true,
+            cancelable: true,
+            button: 2,
+            clientX: 130,
+            clientY: 215,
+          }),
+        ),
+    );
+    expect(result.current.menu?.place).toEqual({ x: 130, y: 215, fromKeyboard: false });
+  });
+
+  it("zeigt nach dem Zeiger nur einen fokussierten Link der Notizen, keinen daneben", () => {
+    const { result, notes, link } = guarded();
+    act(() => link.focus());
+    over(notes);
+    expect(result.current.hovered?.target.host).toBe("b.example");
+    act(() => document.getElementById("davor")?.focus());
+    over(link);
+    over(notes);
+    expect(result.current.hovered).toBeNull();
+  });
+
+  it("beobachtet nach einem Wechsel des Themas einmal und nach dem Aufräumen nicht mehr", () => {
+    const { rerender, unmount, link, measured } = guarded();
+    rerender({ dark: true });
+    over(link);
+    expect(measured).toHaveBeenCalledTimes(1);
+    unmount();
+    window.dispatchEvent(new Event("scroll"));
+    over(link);
+    expect(measured).toHaveBeenCalledTimes(1);
+    const menu = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2 });
+    link.dispatchEvent(menu);
+    expect(menu.defaultPrevented).toBe(false);
   });
 });
