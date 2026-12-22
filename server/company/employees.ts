@@ -139,8 +139,8 @@ export const employeeRoutes = ({
 }: CompanyDeps) => {
   // Who works in a shared mailbox decides who opens its folder in Dokumente (documents/mailboxes.ts).
   const changing = <T>(mailboxIds: string[], write: () => Promise<T>) =>
-    withFollowUp(write, () => {
-      for (const id of new Set(mailboxIds)) mailboxChanged?.(id);
+    withFollowUp(write, (answered) => {
+      for (const id of new Set(mailboxIds)) mailboxChanged?.(id, answered);
     });
   const endingSessions = createEndingSessions(endSessions);
   const makePassword = () =>

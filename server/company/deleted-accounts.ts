@@ -158,7 +158,7 @@ export const deletedAccountRoutes = ({
   updateAccounts: (patches: Record<string, Record<string, unknown>>) => Promise<Result<null>>;
   random?: (size: number) => Uint8Array;
   /** A recovered mailbox, or those a recovered person is back in (its folder in Dokumente follows). */
-  mailboxChanged?: (mailboxId: string) => void;
+  mailboxChanged?: (mailboxId: string, answered: boolean) => void;
 }) => {
   const app = new Hono<Env>();
   const makePassword = () =>
@@ -199,8 +199,8 @@ export const deletedAccountRoutes = ({
     const isMailbox = task.accountType === "Group";
     const recovered = await withFollowUp(
       () => deleted.recover(task.id),
-      () => {
-        if (isMailbox) mailboxChanged?.(accountId);
+      (answered) => {
+        if (isMailbox) mailboxChanged?.(accountId, answered);
       },
     );
     if (!recovered.ok) return bad(recovered.error);
@@ -210,8 +210,8 @@ export const deletedAccountRoutes = ({
     const patch = recoveryPatch(task, mailboxIds, password);
     const patched = await withFollowUp(
       () => updateAccounts({ [accountId]: patch }),
-      () => {
-        for (const id of Object.keys(patch.memberGroupIds)) mailboxChanged?.(id);
+      (answered) => {
+        for (const id of Object.keys(patch.memberGroupIds)) mailboxChanged?.(id, answered);
       },
     );
     if (!patched.ok) return bad(patched.error);

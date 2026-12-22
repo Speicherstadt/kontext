@@ -74,7 +74,7 @@ export const mailboxRoutes = ({
   const setAccess = (...change: Parameters<typeof writeAccess>) =>
     withFollowUp(
       () => writeAccess(...change),
-      () => mailboxChanged?.(change[1]),
+      (answered) => mailboxChanged?.(change[1], answered),
     );
 
   const app = new Hono<Env>();

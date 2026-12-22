@@ -9,6 +9,7 @@
 import { foldInTurn } from "../in-turn";
 import { createCallQueue } from "../phone/call-queue";
 import { within } from "../within";
+import { createRepeats } from "./repeats";
 import { type DocumentShare, isRefusal, type Person, type Schreibzeug } from "./schreibzeug";
 
 export type MailboxRole = "edit" | "view";
@@ -71,6 +72,8 @@ export type FolderIds = {
   set: (mailboxId: string, folderId: string) => Promise<void>;
 };
 
+const warn = (error: Error) => console.warn(`Dokumente: ${error.message}`);
+
 /** So lange wartet ein Abgleich auf Stalwart; danach ist der nächste an der Reihe. */
 const LOAD_TIMEOUT_MS = 30_000;
 
@@ -114,13 +117,19 @@ const applyChanges = async (
 export const createMailboxFolders = ({
   schreibzeug,
   load,
+  forget,
   ids,
   timeoutMs = LOAD_TIMEOUT_MS,
+  repeatAfterMs,
 }: {
   schreibzeug: Schreibzeug;
   load: LoadMailboxes;
+  /** Danach liest `load` wieder aus Stalwart statt aus dem Zwischenspeicher. */
+  forget?: () => void;
   ids: FolderIds;
   timeoutMs?: number;
+  /** Abstände der Wiederholungen eines Abgleichs nach einer Änderung (repeats.ts). */
+  repeatAfterMs?: readonly number[];
 }) => {
   /** Mailbox id → its folder's id; asked once, also when several ask at the same time. */
   const folders = new Map<string, Promise<string>>();
@@ -157,7 +166,7 @@ export const createMailboxFolders = ({
       return await within(asked, timeoutMs, "Stalwart antwortet nicht.");
     } catch (error) {
       void asked.then(
-        () => sync(mailboxId).catch((late: Error) => console.warn(`Dokumente: ${late.message}`)),
+        () => sync(mailboxId).catch(warn),
         () => undefined,
       );
       throw error;
@@ -193,6 +202,8 @@ export const createMailboxFolders = ({
     return next;
   };
 
+  const repeating = createRepeats(warn, repeatAfterMs);
+
   const inMailbox = (mailbox: MailboxPeople, email: string) =>
     mailbox.people.some((person) => person.email.toLowerCase() === email.toLowerCase());
 
@@ -225,9 +236,17 @@ export const createMailboxFolders = ({
           ),
         )
         .map(mailboxPerson),
-    /** After the Firmenverwaltung changed who works in a mailbox. */
-    changed: async (mailboxId: string) => {
-      await sync(mailboxId);
+    /**
+     * After the Firmenverwaltung changed who works in a mailbox. Scheitert der Abgleich, läuft er im
+     * Hintergrund noch einige Male. Hat Stalwart auf die Änderung nicht geantwortet (`answered`),
+     * laufen alle: Es kann sie später noch ausführen.
+     */
+    changed: async (mailboxId: string, answered = true) => {
+      const syncFresh = () => {
+        forget?.();
+        return sync(mailboxId);
+      };
+      await repeating(mailboxId, syncFresh, !answered);
     },
   };
 };
