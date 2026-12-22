@@ -123,24 +123,25 @@ describe("the counts of an IMAP move", () => {
     const { syncs, read } = moveOf({});
     const runner = runnerOf(syncs, account());
     await runner.enqueue("s");
-    expect(read()).toMatchObject({ status: "active", lastError: "Verbindung getrennt", state: {} });
+    // Gespeichert ist, was vor dem gescheiterten Stapel liegt.
+    expect(read()).toMatchObject({ status: "active", lastError: "Verbindung getrennt" });
+    expect(read().state).toEqual({ Kunden: { uidValidity: "1", lastUid: 25 } });
+    expect(read().counts).toEqual({ imported: 25, added: 0, failed: 0 });
     await runner.enqueue("s");
     expect(read().state).toEqual({ Kunden: { uidValidity: "1", lastUid: 31 } });
-    // Der erste Lauf hat 25 Mails importiert, ohne die Seite zu speichern: Sie liegen beim zweiten
-    // schon im Konto.
-    expect(read().counts).toEqual({ imported: 5, added: 25, failed: 1 });
+    expect(read().counts).toEqual({ imported: 30, added: 0, failed: 1 });
   });
 
-  it("keep the pages saved before a run breaks off", async () => {
+  it("keep the pages and batches taken before a run breaks off", async () => {
     provider.mails = { Kunden: mails(230) };
     provider.failAt = 10; // Seite 1: acht Stapel; Seite 2: der zweite Stapel
     const { syncs, read } = moveOf({});
     const runner = runnerOf(syncs, account());
     await runner.enqueue("s");
-    expect(read().state).toEqual({ Kunden: { uidValidity: "1", lastUid: 200 } });
-    expect(read().counts).toEqual({ imported: 200, added: 0, failed: 0 });
+    expect(read().state).toEqual({ Kunden: { uidValidity: "1", lastUid: 225 } });
+    expect(read().counts).toEqual({ imported: 225, added: 0, failed: 0 });
     await runner.enqueue("s");
-    expect(read().counts).toEqual({ imported: 205, added: 25, failed: 0 });
+    expect(read().counts).toEqual({ imported: 230, added: 0, failed: 0 });
   });
 
   it("count a mail Stalwart took after the first one it put off once", async () => {

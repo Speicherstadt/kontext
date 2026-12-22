@@ -76,16 +76,19 @@ it("counts every mail once when a folder breaks off within a page and the next r
   provider.broken = 30; // der zweite Stapel des Posteingangs
   await fetcher.enqueue("x");
   expect(account.lastError).toContain("INBOX");
-  expect(account.state).toEqual({ Kunden: { uidValidity: "1", lastUid: 1 } });
-  expect(account.counts).toEqual({ imported: 1, added: 0, failed: 0 });
-  // Schon die Seite selbst speichert beides: Auch ein Neustart danach zählt nichts neu.
+  // Vom Posteingang ist gespeichert, was vor dem gescheiterten Stapel liegt.
+  expect(account.state).toEqual({
+    INBOX: { uidValidity: "1", lastUid: 25 },
+    Kunden: { uidValidity: "1", lastUid: 1 },
+  });
+  expect(account.counts).toEqual({ imported: 26, added: 0, failed: 0 });
+  // Jede Seite speichert beides zusammen: Auch ein Neustart danach zählt nichts neu.
   expect(saved.find((change) => change.state)).toEqual({
-    state: { Kunden: { uidValidity: "1", lastUid: 1 } },
-    counts: { imported: 1, added: 0, failed: 0 },
+    state: { INBOX: { uidValidity: "1", lastUid: 25 } },
+    counts: { imported: 25, added: 0, failed: 0 },
   });
 
   provider.broken = 0;
   await fetcher.enqueue("x");
-  // 25 Mails des Posteingangs liegen seit dem ersten Lauf im Konto.
-  expect(account.counts).toEqual({ imported: 6, added: 25, failed: 0 });
+  expect(account.counts).toEqual({ imported: 31, added: 0, failed: 0 });
 });
