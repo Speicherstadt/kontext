@@ -1934,13 +1934,13 @@ app's permissions. What opens is decided by the type the file really has, never 
 image type, recognized by their first bytes) or SVG as a `data:` address, which no tab opens as a
 page; other parts get no address. The server sends downloads through `/jmap/download/…` with
 `Content-Security-Policy: sandbox` (except for a PDF opened in a tab, where it could stop the
-browser's viewer) and `nosniff`, and whatever is not an image or PDF as `application/octet-stream` –
-so no `<script src>` loads an attachment as a script either (`server/headers.ts`). The server sets
-the app's Content Security Policy itself; Caddy only adds it where a response has none of its own.
-It does not allow `'unsafe-eval'`; that is why Zod runs without JIT (`z.config({ jitless: true })`
-in `src/lib/zod.ts`, the app takes `z` only from there), otherwise the browser would log a violation
-in the console on Zod's probe with `new Function`. The test data has real PDFs (`dev/pdf.ts`) and a
-floor plan as SVG.
+browser's viewer) and `nosniff`, and whatever is not an image or PDF as `application/octet-stream`,
+always with a single type – so no `<script src>` loads an attachment as a script either
+(`server/headers.ts`). The server sets the app's Content Security Policy itself; Caddy only adds it
+where a response has none of its own. It does not allow `'unsafe-eval'`; that is why Zod runs
+without JIT (`z.config({ jitless: true })` in `src/lib/zod.ts`, the app takes `z` only from there),
+otherwise the browser would log a violation in the console on Zod's probe with `new Function`. The
+test data has real PDFs (`dev/pdf.ts`) and a floor plan as SVG.
 
 ### Risky attachments { #riskante-anhange }
 

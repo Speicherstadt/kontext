@@ -34,16 +34,18 @@ export const withAppHeaders = (headers: Headers, policy: string): void => {
   headers.set("x-frame-options", "SAMEORIGIN");
 };
 
-const SHOWN = /^(image\/(png|jpe?g|gif|webp|avif|bmp|svg\+xml)|application\/pdf)$/;
+const SHOWN = /^(image\/(png|jpe?g|gif|webp|avif|bmp|svg\+xml)|application\/pdf)$/i;
 
 /**
  * A download of a mail's part comes with the type the sender (or the URL's `accept`) gave. Opened
  * directly, or loaded by `<script src>`, it must not count as a page or a script of Kontext: what
- * is not an image or a PDF goes out as bytes, and nothing of it runs.
+ * is not an image or a PDF goes out as bytes, and nothing of it runs. Only the checked type goes
+ * out, without what follows it: of "image/png;a,text/javascript" browsers take the last type
+ * (Fetch, "extract a MIME type") and would run it as a script.
  */
 export const hardenDownload = (headers: Headers): void => {
-  const type = (headers.get("content-type") ?? "").split(";")[0]?.trim().toLowerCase() ?? "";
-  if (!SHOWN.test(type)) headers.set("content-type", "application/octet-stream");
+  const type = (headers.get("content-type") ?? "").split(";")[0]?.trim() ?? "";
+  headers.set("content-type", SHOWN.test(type) ? type : "application/octet-stream");
   headers.set("content-security-policy", "sandbox");
   headers.set("x-content-type-options", "nosniff");
   if (!headers.has("content-disposition")) headers.set("content-disposition", "attachment");
