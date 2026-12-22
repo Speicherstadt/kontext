@@ -189,7 +189,11 @@ export const zipRisk = (bytes: Uint8Array): RiskReason | null => {
  * einzeln zeigt, gilt sie wie ein ZIP, das sich nicht lesen lässt.
  */
 export const tnefRisk = (bytes: Uint8Array): RiskReason | null =>
-  (tnefFiles(bytes)?.length ?? 0) > MAX_TNEF_FILES ? "unreadableArchive" : null;
+  tnefCountRisk(tnefFiles(bytes)?.length ?? 0);
+
+/** Dasselbe nach der Zahl der Dateien, wo mehrere winmail.dat einer Mail zusammen zählen. */
+export const tnefCountRisk = (files: number): RiskReason | null =>
+  files > MAX_TNEF_FILES ? "unreadableArchive" : null;
 
 /**
  * The risk of a file whose bytes are already at hand, such as one decrypted in the browser: what
@@ -202,8 +206,9 @@ export const loadedFileRisk = (file: {
   name: string | null;
   bytes: Uint8Array;
 }): RiskReason | null => {
-  const risk = fileRisk(file.type, file.name, file.bytes.subarray(0, HEAD_LENGTH));
-  if (risk) return risk;
-  if (isZip(file.type, file.name)) return zipRisk(file.bytes);
-  return isTnef(file.type, file.name) ? tnefRisk(file.bytes) : null;
+  const risk =
+    fileRisk(file.type, file.name, file.bytes.subarray(0, HEAD_LENGTH)) ??
+    // Vor dem ZIP: Name und Typ bestimmt der Absender, eine Datei kann nach beidem aussehen.
+    (isTnef(file.type, file.name) ? tnefRisk(file.bytes) : null);
+  return risk ?? (isZip(file.type, file.name) ? zipRisk(file.bytes) : null);
 };
