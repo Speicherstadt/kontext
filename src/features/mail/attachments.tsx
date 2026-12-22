@@ -95,7 +95,8 @@ const useAttachment = (accountId: string, part: BodyPart, kind: AttachmentKind) 
   const preview = Boolean(part.blobId) && hasThumbnail(kind, part.size);
   const file = useQuery({ ...attachmentBlobQuery(client, accountId, part), enabled: preview });
   const thumbnail = useQuery({
-    queryKey: [accountId, "thumbnail", part.blobId, part.type],
+    // Die Art gehört dazu: Bei einem allgemeinen Typ entscheidet der Name, ob es ein PDF ist.
+    queryKey: [accountId, "thumbnail", part.blobId, part.type, kind],
     queryFn: () =>
       kind === "pdf"
         ? renderPdfThumbnail(file.data!, THUMBNAIL_WIDTH)
@@ -299,10 +300,11 @@ export const Attachments = ({
         aria-label={m.mail_attachments()}
         className="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:flex sm:flex-wrap"
       >
-        {shown.map((part) => (
+        {shown.map((part, index) => (
           <AttachmentCard
-            // Dateien mit gleichem Inhalt können dieselbe blobId haben (RFC 8620 §6.1).
-            key={`${part.blobId ?? part.partId}:${part.type}:${part.name}`}
+            // Gleiche Dateien können dieselbe blobId haben (RFC 8620 §6.1). Innerhalb der Mail
+            // unterscheidet sie die partId; Dateien aus einer winmail.dat haben keine.
+            key={`${part.partId ?? `#${index}`}:${part.blobId}:${part.type}:${part.name}`}
             accountId={accountId}
             part={part}
             mailParts={parts}
