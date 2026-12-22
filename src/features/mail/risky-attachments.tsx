@@ -1,11 +1,11 @@
 /**
- * The warning about risky attachments (src/lib/risky-attachment.ts), only in mails from outside:
- * a red line on the card with the reason, and one question before the download, „Abbrechen“
- * first. Mails from colleagues carry no Authentication-Results (sender-check.ts) and get
- * neither. A ZIP file is fetched to read its table of contents, every winmail.dat of the mail to
- * count the files and read their names; of a document with a generic type (octet-stream …) only
- * the first bytes, unless the file is in the cache already. The line and the question are shared
- * with the decrypted attachments of encrypted mails (mail-core/risky-files.tsx).
+ * Der Hinweis auf riskante Anhänge (src/lib/risky-attachment.ts), nur in Mails von außen: eine rote
+ * Zeile mit dem Grund auf der Karte und eine Frage vor dem Download, „Abbrechen“ zuerst. Mails von
+ * Kollegen tragen kein Authentication-Results (sender-check.ts) und bekommen beides nicht. Ein ZIP
+ * wird für sein Inhaltsverzeichnis geholt, jede winmail.dat der Mail für Zahl und Namen ihrer
+ * Dateien, von einem Dokument mit allgemeinem Typ (octet-stream …) nur der Anfang, wenn die Datei
+ * nicht schon im Cache liegt. Zeile und Frage teilen sich die Karten mit den entschlüsselten
+ * Anhängen verschlüsselter Mails (mail-core/risky-files.tsx).
  */
 import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
