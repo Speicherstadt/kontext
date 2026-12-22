@@ -1,0 +1,152 @@
+/**
+ * Die Namen, die eine winmail.dat ihren Anhängen gibt, für den Hinweis auf riskante Anhänge
+ * (risky-attachment.ts). Den Strom liest tnef.ts.
+ */
+import {
+  ATT_ATTACH_DATA,
+  ATT_ATTACH_REND_DATA,
+  ATT_ATTACH_TITLE,
+  ATT_ATTACHMENT,
+  ansiAfter,
+  attributeAt,
+  decoderFor,
+  HEADER,
+  LEVEL_ATTACHMENT,
+  openStream,
+  PR_ATTACH_DATA_BIN,
+  PR_ATTACH_LONG_FILENAME,
+  PT_OBJECT,
+  PT_STRING8,
+  propertiesOf,
+  SIGNATURE,
+  sourceOf,
+  text,
+  u32,
+  WINDOWS_1252,
+} from "./tnef";
+
+/** PidTagDisplayName: bei einem Outlook-Element sein Betreff. */
+const PR_DISPLAY_NAME = 0x3001;
+/** PidTagAttachFilename: der kurze Name, wie in attAttachTitle. */
+const PR_ATTACH_FILENAME = 0x3704;
+/**
+ * Die übrigen Eigenschaften mit einem Namen der Datei: PidTagAttachFilename,
+ * PidTagAttachLongFilename und PidTagAttachTransportName. Entpacker nutzen auch die anderen als den
+ * langen, ytnef 2.1.2 etwa den Anzeigenamen vor attAttachTitle.
+ */
+const NAME_IDS = new Set([PR_ATTACH_FILENAME, PR_ATTACH_LONG_FILENAME, 0x370c]);
+
+/** IID_IMessage: Sie steht vor dem Strom eines Outlook-Elements ([MS-OXTNEF] 2.1.3.4). */
+const IID_IMESSAGE = [7, 3, 2, 0, 0, 0, 0, 0, 0xc0, 0, 0, 0, 0, 0, 0, 0x46];
+const IID_LENGTH = IID_IMESSAGE.length;
+
+/**
+ * So tief ineinander liest ytnef 2.1.5 Outlook-Elemente (MAX_EMBED_DEPTH); ein tieferes speichert es
+ * als Datei unter dem Anzeigenamen.
+ */
+const MAX_ITEM_DEPTH = 16;
+
+/** Die Daten eines Anhangs: aus attAttachData (ohne Typ) oder aus einer Eigenschaft 0x3701. */
+type AttachedData = { data: Uint8Array; type?: number };
+
+const isStream = (bytes: Uint8Array) => bytes.length >= 4 && u32(sourceOf(bytes), 0) === SIGNATURE;
+
+/**
+ * Der Strom, den die Daten halten: in attAttachData am Anfang, in einer Eigenschaft hinter einer IID
+ * oder am Anfang. Höchstens einer: Zwei, die sich überlappen, verdoppelten sich mit jeder Schicht,
+ * und welchen ein Entpacker nimmt, ist offen. Beginnt an beiden Stellen einer, wirft das.
+ */
+const streamIn = ({ data, type }: AttachedData): Uint8Array | undefined => {
+  if (type === undefined) return isStream(data) ? data : undefined;
+  const found = [data.subarray(IID_LENGTH), data].filter(isStream);
+  if (found.length > 1) throw new RangeError("two TNEF streams in one value");
+  return found[0];
+};
+
+const isItem = ({ data, type }: AttachedData) =>
+  type === PT_OBJECT &&
+  IID_IMESSAGE.every((byte, at) => data[at] === byte) &&
+  isStream(data.subarray(IID_LENGTH));
+
+/**
+ * Was Outlook neben einem Element in attAttachData schreibt, je nach Sprache, für Programme, die es
+ * nicht kennen; dahinter steht ein NUL-Byte. In einer anderen Sprache zählt der Betreff als Name.
+ */
+const ITEM_NOTICES = [
+  "This attachment is a MAPI 1.0 embedded message and is not supported by this mail system.",
+  // i18n-ignore: Text von Outlook, nur zum Vergleich
+  "Diese Anlage ist eine eingebettete Nachricht (MAPI 1.0) und wird von diesem Mail-System nicht unterstützt.",
+];
+
+const isItemNotice = ({ data, type }: AttachedData) =>
+  type === undefined &&
+  ITEM_NOTICES.some(
+    (notice) =>
+      data.length === notice.length + 1 &&
+      text(data, PT_STRING8, decoderFor(WINDOWS_1252)) === notice,
+  );
+
+/**
+ * Ob die Anhänge nur Outlook-Elemente sind. Dann sind ihre Anzeigenamen Betreffe („Angebot
+ * example.com“); neben anderen Daten kann ein Entpacker diese unter dem Anzeigenamen ablegen.
+ */
+const onlyItems = (attached: AttachedData[]) =>
+  attached.some(isItem) && attached.every((one) => isItem(one) || isItemNotice(one));
+
+/**
+ * Legt die Namen eines Stroms zu `names` und gibt die Ströme darin zurück. Mit `subjects` zählt der
+ * Anzeigename eines Outlook-Elements nicht, wenn davor ein Titel oder kurzer Name steht: Ohne einen
+ * speichert tnefparse 1.4 das Element unter dem Anzeigenamen.
+ */
+const collectNames = (bytes: Uint8Array, names: string[], subjects: boolean): Uint8Array[] => {
+  const source = openStream(bytes);
+  const displayNames: string[] = [];
+  const attached: AttachedData[] = [];
+  // let: Stand des Durchlaufs; wo das nächste Attribut beginnt, sagt erst die Länge des vorigen.
+  let scan = { at: HEADER, ansi: decoderFor(WINDOWS_1252) };
+  // let: der letzte Titel oder kurze Name des Anhangs, zu dem die folgenden Attribute gehören.
+  let shortName = "";
+  while (scan.at < bytes.length) {
+    const { level, attribute, data, next } = attributeAt(source, scan.at);
+    const ansi = ansiAfter(attribute, data, scan.ansi);
+    if (attribute === ATT_ATTACH_REND_DATA) shortName = "";
+    if (attribute === ATT_ATTACH_TITLE) {
+      const title = text(data, PT_STRING8, ansi);
+      names.push(title);
+      if (level === LEVEL_ATTACHMENT) shortName = title;
+    }
+    if (attribute === ATT_ATTACH_DATA) attached.push({ data });
+    for (const { id, type, value } of attribute === ATT_ATTACHMENT ? propertiesOf(data) : []) {
+      if (!(value instanceof Uint8Array)) continue;
+      if (id === PR_ATTACH_FILENAME) shortName = text(value, type, ansi);
+      if (NAME_IDS.has(id)) names.push(text(value, type, ansi));
+      if (id === PR_DISPLAY_NAME) (shortName ? displayNames : names).push(text(value, type, ansi));
+      if (id === PR_ATTACH_DATA_BIN) attached.push({ data: value, type });
+    }
+    scan = { at: next, ansi };
+  }
+  if (!subjects || !onlyItems(attached)) for (const name of displayNames) names.push(name);
+  return attached.flatMap((one) => streamIn(one) ?? []);
+};
+
+/**
+ * Jeder Name, den der Strom einem Anhang gibt, auch in einer winmail.dat oder einem Outlook-Element
+ * darin. Entpacker wählen verschieden unter ihnen und übergehen anderes als `tnefFiles` (die Ebene
+ * eines Attributs, die Art eines Anhangs); wer die gepackte Datei beurteilt, braucht darum alle.
+ */
+export const tnefNames = (bytes: Uint8Array): string[] | null => {
+  try {
+    const names: string[] = [];
+    // Die Schleife läuft auch über die Ströme, die sie selbst anhängt: keine Rekursion, deren
+    // Tiefe die Datei bestimmt.
+    const streams = [{ bytes, depth: 0 }];
+    for (const { bytes, depth } of streams) {
+      for (const inner of collectNames(bytes, names, depth < MAX_ITEM_DEPTH)) {
+        streams.push({ bytes: inner, depth: depth + 1 });
+      }
+    }
+    return names;
+  } catch {
+    return null;
+  }
+};

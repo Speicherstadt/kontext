@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { type TnefInput, winmailDat } from "../../dev/tnef";
 import { cpuTime } from "./cpu-time";
-import { isTnef, tnefFiles, tnefNames } from "./tnef";
+import { isTnef, tnefFiles } from "./tnef";
+import { tnefNames } from "./tnef-names";
 
 const bytes = (text: string) => new TextEncoder().encode(text);
 const read = (data: Uint8Array) => new TextDecoder().decode(data);

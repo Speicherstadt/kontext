@@ -12,7 +12,8 @@
 import { extensionOf } from "./attachment-kind";
 import { dangerousContent, fitsExtension, HEAD_LENGTH } from "./file-signature";
 import { lookup } from "./lookup";
-import { isTnef, MAX_TNEF_FILES, tnefFiles, tnefNames } from "./tnef";
+import { isTnef, MAX_TNEF_FILES, tnefFiles } from "./tnef";
+import { tnefNames } from "./tnef-names";
 import { listZip } from "./zip-listing";
 
 export type RiskReason =
