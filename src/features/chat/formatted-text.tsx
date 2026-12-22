@@ -1,7 +1,8 @@
 /**
  * The text of a message marked `markdown` (src/lib/chat-format.ts): bold, emphasis, lists, links and
  * mentions. No HTML from the sender reaches the page: the parts are text, and a link is only one
- * for http, https and mailto, checked like one in a mail (foreign-link.tsx). Reads the same in both bubbles as message-text.tsx does.
+ * for http, https and mailto, checked like one in a mail (foreign-link.tsx). Reads the same in both
+ * bubbles as message-text.tsx does.
  */
 
 import type { ReactNode } from "react";
