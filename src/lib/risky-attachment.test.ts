@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { cpuTime } from "./cpu-time";
 import {
   fileRisk,
   loadedFileRisk,
@@ -71,6 +72,20 @@ describe("fileRisk", () => {
     expect(fileRisk(OCTETS, "setup.exe.")).toBe("program");
     expect(fileRisk(OCTETS, "setup.exe . ")).toBe("program");
     expect(fileRisk(OCTETS, "rechnung.pdf.exe ")).toBe("disguised");
+  });
+
+  it("drops only the dots and spaces at the very end of a name", () => {
+    expect(fileRisk(OCTETS, "bericht . . .exe ..  ")).toBe("program");
+    expect(fileRisk(OCTETS, "setup.exe ...  .txt")).toBeNull();
+    expect(fileRisk(OCTETS, " . . ")).toBeNull();
+  });
+
+  // Geprüft wird ein Verhältnis, nicht die Dauer; die Grenze ist das Zwanzigfache.
+  it("reads a name of spaces before its extension in about the time of one of letters", () => {
+    const risks = (name: string) => () => Array.from({ length: 200 }, () => fileRisk(OCTETS, name));
+    const [spaces, letters] = [`${" ".repeat(2000)}a.exe`, `${"a".repeat(2000)}a.exe`];
+    expect(fileRisk(OCTETS, spaces)).toBe("program");
+    expect(cpuTime(risks(spaces)) / cpuTime(risks(letters))).toBeLessThan(20);
   });
 
   it("sees characters that turn the name around (U+202E)", () => {
