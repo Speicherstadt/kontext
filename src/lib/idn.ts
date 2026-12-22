@@ -85,7 +85,7 @@ export const decodePunycode = (input: string): string | null => {
 /**
  * Zeichen, die beim Kodieren zu anderen werden oder wegfallen (UTS #46 bildet sie wie NFKC_Casefold
  * ab): Großbuchstaben, breite Formen, unsichtbare; dazu „。“, das ein Punkt wird (§2.3). Die vier
- * Ausnahmen lässt IDNA2008 gelten (UTS #46 §7, Deviation Characters).
+ * Ausnahmen lässt IDNA2008 gelten (UTS #46 §1.3.2, Deviations).
  */
 const MAPPED = /[^\P{Changes_When_NFKC_Casefolded}ßς\u200c\u200d]|\u3002/u;
 
