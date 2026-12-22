@@ -174,7 +174,10 @@ const takePage = async (
   };
 };
 
-/** Gleicht einen Ordner ab. Scheitert ein Stapel, ist gespeichert, was davor ankam. */
+/**
+ * Gleicht einen Ordner ab. Scheitert ein Stapel, ist gespeichert, was davor ankam; nur in einem neu
+ * aufgebauten Ordner (neue UIDVALIDITY) beginnt der nächste Lauf wieder nach der letzten ganzen Seite.
+ */
 export const syncFolder = async ({
   previous,
   save,
@@ -185,7 +188,8 @@ export const syncFolder = async ({
   const { source, path } = rest;
   const taking = { ...rest, keywordsFor, keyOf };
   const listed = await listNew(source, path, previous);
-  const after = previous?.uidValidity === listed.uidValidity ? (previous.lastUid ?? 0) : 0;
+  const rebuilt = previous !== undefined && previous.uidValidity !== listed.uidValidity;
+  const after = rebuilt ? 0 : (previous?.lastUid ?? 0);
   // let: Der Stand nach der letzten Seite; die Schleife schreibt ihn fort und gibt ihn zurück.
   let state: FolderState = { uidValidity: listed.uidValidity, lastUid: after };
   // let: Anfang der Seite in den UIDs. Die Schleife endet früh an Stalwarts Upload-Grenze; eine
@@ -193,6 +197,9 @@ export const syncFolder = async ({
   for (let start = 0; start < listed.uids.length; start += HEADS_PAGE) {
     const heads = await source.heads(path, listed.uids.slice(start, start + HEADS_PAGE));
     const { counted, stop, error } = await takePage(taking, heads);
+    // Der alte Stand bleibt: Nur an ihm erkennt der Abruf, dass er das ganze Konto nach Dubletten
+    // absuchen muss (`checkSince` in external/fetcher.ts).
+    if (error !== undefined && rebuilt) throw error;
     const lastUid =
       stop === undefined ? (heads.at(-1)?.uid ?? after) : Math.max(state.lastUid ?? 0, stop - 1);
     state = { uidValidity: listed.uidValidity, lastUid };
