@@ -13,7 +13,7 @@ import { type Auth, createAuth, createGrants, type Grants } from "../auth";
 import { withClientIp } from "../client-ip";
 import { createSealer } from "../crypto";
 import { type Db, openDatabase, schema } from "../db";
-import { createSchreibzeug, type Schreibzeug } from "../documents/schreibzeug";
+import { createSchreibzeug, type Person, type Schreibzeug } from "../documents/schreibzeug";
 import { endGrant } from "../end-grant";
 import type { Env } from "../env";
 import { registerClient, type SchreibzeugClient, schreibzeugClientOf } from "../oidc/provider";
@@ -63,6 +63,19 @@ export const createSignIn = async (env: Env) => {
 export type SignIn = Awaited<ReturnType<typeof createSignIn>>;
 
 /**
+ * Meldet eine Person in Dokumente überall ab, wenn es Dokumente gibt. Ein Fehler steht nur im Log:
+ * Das Abmelden bei Kontext gilt trotzdem, und createSchreibzeug wiederholt es selbst.
+ */
+const signOutOfDocuments = async (
+  documents: Schreibzeug | null,
+  { id, email, name }: Person,
+): Promise<void> => {
+  await documents
+    ?.endSessions({ id, email, name })
+    .catch((error: Error) => console.warn(`Dokumente: Abmelden von ${email}: ${error.message}`));
+};
+
+/**
  * Ends all Kontext sessions of a user and their grants at Stalwart. With Dokumente its sessions
  * end too, as Schreibzeug never asks Kontext again once someone is signed in there.
  */
@@ -82,10 +95,7 @@ export const endSessionsOf =
       .where(eq(schema.session.userId, found.id));
     await Promise.all(sessions.map(({ id }) => endGrant(grants, id, timeoutMs)));
     await db.delete(schema.session).where(eq(schema.session.userId, found.id));
-    const person = { id: found.id, email: found.email, name: found.name };
-    await documents
-      ?.endSessions(person)
-      .catch((error: Error) => console.warn(`Dokumente: Abmelden von ${email}: ${error.message}`));
+    await signOutOfDocuments(documents, found);
   };
 
 /** Die Sitzung, die ein nachgeholtes Abmelden meint (catchUpSignOut in src/auth/auth.tsx). */
@@ -96,6 +106,18 @@ const meantSession = async (request: Request): Promise<string | null> => {
     .catch(() => null)) as { session?: unknown } | null;
   return typeof body?.session === "string" ? body.session : null;
 };
+
+/**
+ * Meldet nach dem Ende anderer Browser auch in Dokumente ab. Die Antwort wartet darauf nicht: Die
+ * Sitzungen in Kontext sind schon beendet, und was Dokumente meldet, erfährt die Person ohnehin nicht.
+ */
+const afterEndingOthers =
+  ({ db, documents }: Pick<SignIn, "db" | "documents">) =>
+  async (userId: string): Promise<void> => {
+    if (!documents) return;
+    const [person] = await db.select().from(schema.user).where(eq(schema.user.id, userId));
+    if (person) void signOutOfDocuments(documents, person);
+  };
 
 /** The routes of the sign-in: discovery for Dokumente, signing out, the own sessions, Better Auth. */
 export const mountSignIn = (
@@ -131,12 +153,7 @@ export const mountSignIn = (
     }
     if (session) {
       await endGrant(grants, session.session.id, timeoutMs);
-      const { id, email, name } = session.user;
-      await documents
-        ?.endSessions({ id, email, name })
-        .catch((error: Error) =>
-          console.warn(`Dokumente: Abmelden von ${email}: ${error.message}`),
-        );
+      await signOutOfDocuments(documents, session.user);
     }
     const response = await auth.handler(withClientIp(c.req.raw));
     // Eine späte Antwort soll nicht das Cookie einer neuen Anmeldung löschen. Ist es noch das alte,
@@ -149,7 +166,11 @@ export const mountSignIn = (
   app.route(
     "/api/access",
     createAccessRoutes({
-      sessions: createSessionStore(db, (id) => endGrant(grants, id, timeoutMs)),
+      sessions: createSessionStore(
+        db,
+        (id) => endGrant(grants, id, timeoutMs),
+        afterEndingOthers({ db, documents }),
+      ),
       sessionOf: async (request) => {
         const found = await auth.api.getSession({ headers: request.headers });
         return found ? { id: found.session.id, userId: found.user.id } : null;
