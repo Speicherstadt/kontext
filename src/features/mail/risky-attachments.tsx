@@ -80,10 +80,12 @@ const winmailRisk = async (
   await queryClient.fetchQuery(attachmentBlobQuery(client, accountId, part));
   const winmails = winmailsOf(mailParts);
   const counted = winmails.includes(part) ? winmails : [part];
-  const counts = await queryClient.fetchQuery(
-    winmailCountQuery(queryClient, client, accountId, counted),
-  );
-  return tnefCountRisk(winmailTotal(counts));
+  const count = () =>
+    queryClient.fetchQuery(winmailCountQuery(queryClient, client, accountId, counted));
+  const counts = await count();
+  // Eine Zählung, die schon lief, als sie noch nicht abrufbar war, kennt sie nicht: neu zählen.
+  const known = counts[counted.indexOf(part)] !== null;
+  return tnefCountRisk(winmailTotal(known ? counts : await count()));
 };
 
 const riskQuery = (
