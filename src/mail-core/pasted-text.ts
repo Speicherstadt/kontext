@@ -19,11 +19,12 @@ type Block = { kind: "paragraph"; lines: string[] } | { kind: "heading"; text: s
  */
 const LIST_ITEM = /^([ \t]*)(?:([-*+•–])|(\d{1,9})[.)])[ \t]+(.*)$/s;
 const FENCE = /^[ \t]*(```|~~~)/;
+const HEADING = /^#{1,6}[ \t]+(.*)$/s;
 /**
- * Der Text reicht bis zum letzten Zeichen, das die Überschrift nicht schließt: "## Titel ##" ist
- * "Titel" (CommonMark 0.31, 4.2 ATX headings). Eine Zeile nur aus # und Leerraum ist Text.
+ * Die Rauten am Ende schließen eine Überschrift nur nach einem Leerzeichen oder Tab: "## Titel ##"
+ * ist "Titel", "# C#" bleibt "C#" (CommonMark 0.31, 4.2 ATX headings).
  */
-const HEADING = /^#{1,6}[ \t](.*[^ \t#])/s;
+const CLOSING_HASHES = /(?:^|[ \t])#+[ \t]*$/;
 /** Two levels apart: Markdown nests by two to four spaces, a tab counts as four. */
 const NESTED = 2;
 /**
@@ -106,6 +107,9 @@ const textLine = (state: State, line: string): State => {
   return { ...state, lists: [], paragraph: openParagraph(state.blocks, line), afterBlank: false };
 };
 
+/** Der Text einer Überschrift; leer, wenn sie keinen hat oder die Zeile keine ist: Dann ist sie Text. */
+const headingText = (line: string) => HEADING.exec(line)?.[1]?.replace(CLOSING_HASHES, "") ?? "";
+
 const readLine = (state: State, line: string): State => {
   // Code zwischen ``` bleibt Zeile für Zeile unverändert (CommonMark 0.31, 4.5 Fenced code blocks).
   const fence = FENCE.test(line);
@@ -121,9 +125,9 @@ const readLine = (state: State, line: string): State => {
     });
     return { ...state, paragraph: null, lists, afterBlank: false };
   }
-  const heading = HEADING.exec(line);
+  const heading = headingText(line);
   if (heading) {
-    state.blocks.push({ kind: "heading", text: heading[1]!.replace(/^[ \t]+/, "") });
+    state.blocks.push({ kind: "heading", text: heading });
     return { ...state, paragraph: null, lists: [], afterBlank: false };
   }
   return textLine(state, line);
@@ -137,11 +141,18 @@ const parse = (text: string): Block[] =>
     .blocks;
 
 /**
- * "[Text](https://…)": der Text ohne eckige Klammer, das Ziel ohne Leerraum und mit runden
- * Klammern nur als ein Paar, "…/Merkur_(Planet)" (CommonMark 0.31, 6.3 Links). So endet jede Suche
- * an der nächsten Klammer, und die Zeit wächst mit der Länge der Zeile.
+ * Zeichen einer Adresse mit runden Klammern nur als Paaren, `levels` tief verschachtelt; mindestens
+ * drei Ebenen verlangt CommonMark 0.31, 6.3 Links.
  */
-const LINK = /\[([^\][]+)\]\((https?:\/\/[^\s()]+(?:\([^\s()]*\)[^\s()]*)?)\)/g;
+const balanced = (levels: number): string =>
+  levels === 0 ? "[^\\s()]*" : `[^\\s()]*(?:\\(${balanced(levels - 1)}\\)[^\\s()]*)*`;
+
+/**
+ * "[Text](https://…)": der Text ohne eckige Klammer, das Ziel ohne Leerraum, "…/Merkur_(Planet)"
+ * ist ganz das Ziel. Text, Klammern und Zeichen dazwischen schließen sich aus, so wächst die Zeit
+ * mit der Länge der Zeile.
+ */
+const LINK = new RegExp(`\\[([^\\][]+)\\]\\((https?://[^\\s()]${balanced(3)})\\)`, "g");
 
 /** One line: Markdown's bold and links, and the spaces it was laid out with kept. */
 const inline = (line: string) =>
