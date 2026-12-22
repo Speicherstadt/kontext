@@ -457,7 +457,8 @@ IMAP and SMTP.
   longer than the 63 characters a label may have and a domain longer than 253 characters (RFC 1035)
   are not decoded and count as such a domain. A link's text is shown in the order in which it is
   checked: characters for the writing direction (UAX #9) do not rearrange an address, and those in
-  the text before a link do not reach into it. Arabic, Hebrew and Persian text keeps them.
+  the text before a link do not reach into it. Arabic, Hebrew and Persian text keeps them, except those
+  that force an order on its letters.
   Characters that show nothing (Unicode's `Default_Ignorable_Code_Point`, the blank braille
   pattern) do not count. Every link is checked on its own; one Kontext could
   not check is marked and asks as well. In a browser that cannot tell which text is visible (no

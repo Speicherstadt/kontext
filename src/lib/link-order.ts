@@ -15,11 +15,18 @@ const RTL_LETTER =
 const hasRtlLetter = (text: string) => RTL_LETTER.test(text);
 
 /**
+ * RLO, und LRO außer um Ziffern und Satzzeichen allein (bis zum PDF, BD11): So bringt eine
+ * Telefonnummer aus dem Adressbuch sie mit, und in arabischem oder hebräischem Text stünden ihre
+ * Teile sonst von rechts nach links.
+ */
+const OVERRIDES = /\u202e|\u202d(?![^\p{L}\p{Bidi_Control}]*\u202c)/gu;
+
+/**
  * Der Text eines Links, den die App selbst zeichnet, ohne die Zeichen, die ihn umordnen. Neben
- * arabischen oder hebräischen Buchstaben bleiben alle außer LRO und RLO.
+ * arabischen oder hebräischen Buchstaben bleiben alle außer `OVERRIDES`.
  */
 export const linkLabel = (text: string): string =>
-  hasRtlLetter(text) ? text.replace(/[\u202d\u202e]/gu, "") : withoutBidiControls(text);
+  hasRtlLetter(text) ? text.replace(OVERRIDES, "") : withoutBidiControls(text);
 
 /** Ein Zeichen für die Schreibrichtung zwischen sichtbaren, nicht nur um den Text herum. */
 const INNER_CONTROL = /[^\p{Bidi_Control}\s]\s*\p{Bidi_Control}[\s\S]*[^\p{Bidi_Control}\s]/u;
@@ -45,7 +52,7 @@ export const isLtrAddress = (text: string): boolean => !hasRtlLetter(text) && ma
  * und in arabischem oder hebräischem Text bleiben sie, dort ordnen sie die Satzzeichen.
  */
 export const reorderingControls = (text: string): RegExp | null => {
-  if (hasRtlLetter(text)) return /[\u202d\u202e]/u.test(text) ? /[\u202d\u202e]/gu : null;
+  if (hasRtlLetter(text)) return text.search(OVERRIDES) < 0 ? null : OVERRIDES;
   if (INNER_CONTROL.test(text) && isLtrAddress(text)) return /\p{Bidi_Control}/gu;
   return text.includes("\u202e") ? /\u202e/gu : null;
 };
