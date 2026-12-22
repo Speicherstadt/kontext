@@ -141,11 +141,18 @@ const parse = (text: string): Block[] =>
     .blocks;
 
 /**
+ * So viele Klammerpaare liest ein Linkziel höchstens je Ebene, eine eigene Grenze: Die Suche merkt
+ * sich jedes Paar, und ihr Speicher dafür ist begrenzt. Bei drei Ebenen sind es rund 130.000.
+ */
+const MAX_PAIRS = 50;
+/**
  * Zeichen einer Adresse mit runden Klammern nur als Paaren, `levels` tief verschachtelt; mindestens
  * drei Ebenen verlangt CommonMark 0.31, 6.3 Links.
  */
 const balanced = (levels: number): string =>
-  levels === 0 ? "[^\\s()]*" : `[^\\s()]*(?:\\(${balanced(levels - 1)}\\)[^\\s()]*)*`;
+  levels === 0
+    ? "[^\\s()]*"
+    : `[^\\s()]*(?:\\(${balanced(levels - 1)}\\)[^\\s()]*){0,${MAX_PAIRS}}`;
 
 /**
  * "[Text](https://…)": der Text ohne eckige Klammer, das Ziel ohne Leerraum, "…/Merkur_(Planet)"
