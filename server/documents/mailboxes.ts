@@ -133,18 +133,25 @@ export const createMailboxFolders = ({
       change.kind === "remove"
         ? schreibzeug.unshare(owner, folderId, change.userId)
         : schreibzeug.share(owner, folderId, change.email, change.role);
-    // Eine Ablehnung gilt nur dieser Änderung. Antwortet Schreibzeug gar nicht, endet der Abgleich:
-    // Sonst wartete der nächste das Zeitlimit für jede Änderung ab.
-    const refused = await foldInTurn(changes, null as Error | null, async (first, change) => {
-      try {
-        await apply(change);
-        return first;
-      } catch (error) {
-        if (!isRefusal(error)) throw first ?? error;
-        return first ?? (error as Error);
-      }
-    });
-    if (refused) throw refused;
+    // Jede Entfernung wird versucht, auch wenn eine andere scheitert. Antwortet Schreibzeug nicht,
+    // entfallen die Freigaben danach: Sonst wartete der nächste Abgleich für jede das Zeitlimit ab.
+    const { failed } = await foldInTurn(
+      changes,
+      { failed: null as Error | null, silent: false },
+      async (state, change) => {
+        if (state.silent && change.kind === "put") return state;
+        try {
+          await apply(change);
+          return state;
+        } catch (error) {
+          return {
+            failed: state.failed ?? (error as Error),
+            silent: state.silent || !isRefusal(error),
+          };
+        }
+      },
+    );
+    if (failed) throw failed;
     return { mailbox, folderId };
   };
 
