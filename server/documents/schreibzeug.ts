@@ -4,6 +4,7 @@
  * checks it against Kontext's keys and acts with that person's rights (its src/auth/bearer.ts).
  */
 import { z } from "zod";
+import { createRepeats } from "./repeats";
 
 const TOKEN_SECONDS = 5 * 60;
 /** Für Ordner, Freigaben und das Abmelden; der Inhalt großer Dateien darf länger brauchen. */
@@ -58,6 +59,22 @@ const unreachable = (cause: unknown): never => {
   throw new Error("Dokumente ist gerade nicht erreichbar. Bitte später noch einmal versuchen.", {
     cause,
   });
+};
+
+/**
+ * Meldet in Dokumente überall ab und wiederholt es nach einem Fehler, je Person mit einer Reihe.
+ * Schreibzeug kann nur alle Sitzungen beenden, nicht die von vor einem Zeitpunkt (dort
+ * apps/server/src/auth/bearer.ts, endSessions). Eine neue Anmeldung hält die Reihe trotzdem nicht
+ * an: Die alte Sitzung kann in einem anderen Browser offen sein, und wer bei Kontext angemeldet ist,
+ * kommt ohne Passwort wieder hinein.
+ */
+const createSignOut = (end: (person: Person) => Promise<unknown>) => {
+  const repeating = createRepeats((error) =>
+    console.warn(`Dokumente: Abmelden, Wiederholung: ${error.message}`),
+  );
+  return async (person: Person) => {
+    await repeating(person.id, () => end(person));
+  };
 };
 
 export const createSchreibzeug = ({
@@ -166,10 +183,8 @@ export const createSchreibzeug = ({
         { method: "DELETE" },
       );
     },
-    /** Signs the person out of Schreibzeug everywhere (someone left or was locked). */
-    endSessions: async (person: Person) => {
-      await ask(person, "/sessions", { method: "DELETE" });
-    },
+    /** Signs the person out of Schreibzeug everywhere (signed out of Kontext, left or was locked). */
+    endSessions: createSignOut((person) => ask(person, "/sessions", { method: "DELETE" })),
     /** Whether Schreibzeug answers at all (checked once at start). */
     reachable: async (): Promise<boolean> =>
       fetch(`${url}/api/health`)
