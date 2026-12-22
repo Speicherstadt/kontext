@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { lookalikeOf, skeleton, unicodeDomain } from "./lookalike";
+import { cpuTime } from "./cpu-time";
+import { lookalikeOf, registered, skeleton, unicodeDomain } from "./lookalike";
 
 const OWN = "weber-haustechnik.test";
 const PARTNER = "keller-elektro.de";
@@ -81,6 +82,29 @@ describe("unicodeDomain", () => {
     const tooLong = `mail.xn--${"a".repeat(56)}-70f.de`;
     expect(unicodeDomain(tooLong)).toBe(tooLong);
   });
+});
+
+describe("registered", () => {
+  it("finds the registered name under the longest rule of the Public Suffix List", () => {
+    // „example“ steht nicht in der Liste (Regel „*“), „co.uk“ schon, „*.sch.uk“ als Wildcard.
+    expect(registered("mail.firma.example")).toEqual({ name: "firma", domain: "firma.example" });
+    expect(registered("www.firma.co.uk")).toEqual({ name: "firma", domain: "firma.co.uk" });
+    expect(registered("www.schule.kent.sch.uk")).toEqual({
+      name: "schule",
+      domain: "schule.kent.sch.uk",
+    });
+    expect(registered("co.uk")).toBeUndefined();
+  });
+
+  it("takes time in proportion to the number of labels", () => {
+    const host = (labels: number) => `${"a.".repeat(labels)}firma.example`;
+    const [small, large] = [host(1_000), host(8_000)];
+    expect(registered(large)).toEqual({ name: "firma", domain: "firma.example" });
+    // Geprüft wird das Wachstum, nicht die Dauer: Achtmal so viele Labels kosten im Verhältnis
+    // das Achtfache; die Grenze lässt Raum für Streuung.
+    const growth = cpuTime(() => registered(large)) / cpuTime(() => registered(small));
+    expect(growth).toBeLessThan(40);
+  }, 30_000);
 });
 
 describe("lookalikeOf", () => {
