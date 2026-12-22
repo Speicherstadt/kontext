@@ -13,13 +13,14 @@ import { withClientIp } from "../client-ip";
 import { createSealer } from "../crypto";
 import { type Db, openDatabase, schema } from "../db";
 import { createSchreibzeug, type Schreibzeug } from "../documents/schreibzeug";
-import { endGrant, REVOKE_TIMEOUT_MS } from "../end-grant";
+import { endGrant } from "../end-grant";
 import type { Env } from "../env";
 import { registerClient, type SchreibzeugClient, schreibzeugClientOf } from "../oidc/provider";
 import { createNameOf } from "../session-info";
 import { createProviderGrants } from "../sso/grants";
 import { createDiscoveryCache } from "../sso/oidc";
 import { createSsoStore } from "../sso/store";
+import { REVOKE_TIMEOUT_MS } from "../stalwart";
 
 /** Schreibzeug's API for the server, with tokens signed by Kontext's keys for its address. */
 const createSchreibzeugOf = (env: Env, auth: Auth, client: SchreibzeugClient): Schreibzeug => {

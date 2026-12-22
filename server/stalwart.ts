@@ -275,6 +275,9 @@ export const refreshAtStalwart = async (
     : token;
 };
 
+/** So lange wartet das Ende einer Sitzung auf Stalwart oder den Anmeldedienst der Firma. */
+export const REVOKE_TIMEOUT_MS = 10_000;
+
 /**
  * Ends the grant behind a token at Stalwart (RFC 7009, `/auth/revoke`), so it leaves the list of
  * the person's grants and no copy of the token works any more (handle_token_revocation in
@@ -285,6 +288,8 @@ export const revokeAtStalwart = async (stalwartUrl: string, token: string): Prom
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ token, client_id: CLIENT_ID }),
+    // Die Anfrage endet mit dem Zeitlimit (endGrant in server/end-grant.ts).
+    signal: AbortSignal.timeout(REVOKE_TIMEOUT_MS),
   }).catch(() => null);
   return Boolean(response?.ok);
 };
