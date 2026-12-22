@@ -134,6 +134,20 @@ describe("ein Abmelden, das den Server nicht erreicht hat", () => {
     expect(asked).toEqual([["sign-out", { session: "s2" }]]);
   });
 
+  it("nennt die Sitzung, die im Browser gilt, auch nach einer neuen Anmeldung in einem anderen Tab", async () => {
+    serve({ session: "s1" });
+    await askSession();
+    vi.resetModules();
+    const otherTab = await import("./auth");
+    serve({ session: "s2" });
+    await otherTab.askSession();
+    serve({ signOut: away });
+    await signOut();
+    const asked = serve({});
+    await catchUpSignOut();
+    expect(asked).toEqual([["sign-out", { session: "s2" }]]);
+  });
+
   it("geht ohne Speicher im Browser wie eines, das den Server fragt", async () => {
     const refuse = () => {
       throw new DOMException("gesperrt", "SecurityError");

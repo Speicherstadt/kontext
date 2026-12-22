@@ -181,6 +181,26 @@ describe("Abmelden", () => {
     expect(localStorage.getItem("kontext.recentSearches")).toBeNull();
   });
 
+  it("vergisst es sofort, nicht erst mit der Antwort des Servers", async () => {
+    const remove = vi.fn(async () => true);
+    vi.stubGlobal("caches", { delete: remove });
+    serve({ signOut: never });
+    await load("/mail");
+    localStorage.setItem("kontext.recentSearches", '["von:anna"]');
+    await signOut();
+    expect(localStorage.getItem("kontext.recentSearches")).toBeNull();
+    expect(remove).toHaveBeenCalledWith("kontext-share");
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it("zeigt nichts mehr, während der Speicher noch aufräumt", async () => {
+    vi.stubGlobal("caches", { delete: never });
+    await load("/mail");
+    await signOut();
+    await vi.waitFor(() => expect(rootElement().childElementCount).toBe(0));
+    expect(reload).not.toHaveBeenCalled();
+  });
+
   it("wechselt in der Demo die Person, ohne deren Daten neu zu beginnen", async () => {
     vi.stubEnv("MODE", "demo");
     await load("/#/mail");
