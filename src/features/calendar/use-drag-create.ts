@@ -12,9 +12,7 @@ import {
   useState,
 } from "react";
 import { shiftLocal, timeLabel } from "@/lib/jscalendar";
-
-const STEP = 15;
-const THRESHOLD = 4;
+import { clamp, STEP, THRESHOLD } from "./use-drag";
 
 export type Slot = {
   day: string;
@@ -29,8 +27,8 @@ export type Slot = {
  * immer dazu, auch wenn nach oben gezogen wird.
  */
 export const selectedSlot = (anchor: number, pointer: number): { top: number; height: number } => {
-  const from = Math.min(Math.max(Math.floor(anchor / STEP) * STEP, 0), 1440 - STEP);
-  const at = Math.min(Math.max(pointer, 0), 1440);
+  const from = clamp(Math.floor(anchor / STEP) * STEP, 0, 1440 - STEP);
+  const at = clamp(pointer, 0, 1440);
   const top = Math.min(from, Math.floor(at / STEP) * STEP);
   const bottom = Math.max(from + STEP, Math.ceil(at / STEP) * STEP);
   return { top, height: bottom - top };
@@ -50,7 +48,7 @@ export const useDragCreate = (hourHeight: number) => {
   const latest = useRef<Slot | null>(null);
   /** Nach dem Aufziehen gesetzt, damit der Klick am Ende nicht den Link der Stunde öffnet. */
   const suppressClick = useRef(false);
-  const navigate = useRef(useNavigate());
+  const navigate = useNavigate();
 
   useEffect(() => {
     const minutesAt = (column: HTMLElement, y: number) =>
@@ -78,7 +76,7 @@ export const useDragCreate = (hourHeight: number) => {
       setTimeout(() => {
         suppressClick.current = false;
       });
-      void navigate.current({
+      void navigate({
         to: "/calendar",
         search: (prev) => ({ ...prev, event: "new", ...slotTimes(result) }),
       });
@@ -92,7 +90,7 @@ export const useDragCreate = (hourHeight: number) => {
       window.removeEventListener("pointerup", onPointerUp);
       window.removeEventListener("pointercancel", onPointerUp);
     };
-  }, [hourHeight]);
+  }, [hourHeight, navigate]);
 
   /** Props für die Spalte eines Tages; nur ein Druck auf eine freie Stunde (`data-new-slot`) zählt. */
   const handlers = (day: string) => ({

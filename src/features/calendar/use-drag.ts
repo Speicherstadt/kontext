@@ -20,11 +20,13 @@ import {
   timeLabel,
 } from "@/lib/jscalendar";
 
-const STEP = 15;
-const THRESHOLD = 4;
+/** Das Raster in Minuten und wie weit die Maus sich bewegen muss, bis ein Ziehen beginnt (px). */
+export const STEP = 15;
+export const THRESHOLD = 4;
 
 const snap = (minutes: number): number => Math.round(minutes / STEP) * STEP;
-const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+export const clamp = (value: number, min: number, max: number) =>
+  Math.min(max, Math.max(min, value));
 
 export type DragPreview = {
   id: string;

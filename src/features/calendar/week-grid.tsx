@@ -298,8 +298,8 @@ const OffHours = ({ shaded }: { shaded: ReturnType<typeof offHours> }) =>
   ));
 
 /**
- * One link per hour of a day: a click there starts a new event at that hour, dragging across them
- * one for the span (use-drag-create.ts).
+ * Ein Link je Stunde eines Tages: Ein Klick legt dort einen Termin zur vollen Stunde an, Ziehen
+ * über sie einen für den aufgezogenen Zeitraum (use-drag-create.ts).
  */
 const HourLinks = ({ day }: { day: string }) =>
   HOURS.map(({ hour, label }) => (
@@ -319,7 +319,7 @@ const HourLinks = ({ day }: { day: string }) =>
     />
   ));
 
-/** An event where it would land while it is dragged. */
+/** Ein Termin beim Verschieben dort, wo er landen würde. */
 const DragPreview = ({ event, preview }: { event: CalendarEvent; preview: Dropped }) => (
   <div
     data-testid="drag-preview"
@@ -337,7 +337,7 @@ const DragPreview = ({ event, preview }: { event: CalendarEvent; preview: Droppe
   </div>
 );
 
-/** The span being pulled open for a new event. */
+/** Der Zeitraum, der für einen neuen Termin aufgezogen wird. */
 const NewSlot = ({ slot }: { slot: Slot }) => (
   <div
     data-testid="new-slot-preview"
