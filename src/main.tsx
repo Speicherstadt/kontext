@@ -106,6 +106,9 @@ const showsAccount = () =>
  * gerade speichert; das Neuladen bräche es ab.
  */
 const hideAndLeave = (leave: () => void) => {
+  // Sonst löst die Eingabetaste noch den Knopf aus, der gerade den Fokus hat. Liegt der Fokus in
+  // einem Rahmen, ist das hier der Rahmen.
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   document.body.hidden = true;
   void flushDrafts().then(leave);
 };
