@@ -36,13 +36,16 @@ export const sortOrders = (ordered: Mailbox[]): Record<string, number> =>
     ),
   );
 
+/** Größeres lehnt Stalwart ab (crates/jmap/src/mailbox/set.rs); andere Programme können es setzen. */
+const MAX_SORT_ORDER = 2 ** 31 - 1;
+
 /**
  * `sortOrder` für einen Ordner, der neu zu diesen Geschwistern kommt: ans Ende, wenn sie von Hand
  * sortiert sind. Sonst haben alle 0, wie Stalwart sie anlegt, und der Name ordnet ihn ein.
  */
 export const joiningSortOrder = (siblings: Pick<Mailbox, "sortOrder">[]): number => {
   const last = Math.max(0, ...siblings.map((mailbox) => mailbox.sortOrder));
-  return last === 0 ? 0 : last + 1;
+  return last === 0 ? 0 : Math.min(last + 1, MAX_SORT_ORDER);
 };
 
 /**

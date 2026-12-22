@@ -47,6 +47,8 @@ describe("joiningSortOrder", () => {
     expect(joiningSortOrder([box("a", 2), box("b", 1)])).toBe(3);
     // Nur einer der Sortierten ist noch da.
     expect(joiningSortOrder([box("a", 1)])).toBe(2);
+    // Mehr nimmt Stalwart nicht an.
+    expect(joiningSortOrder([box("a", 2 ** 31 - 1)])).toBe(2 ** 31 - 1);
   });
 });
 
