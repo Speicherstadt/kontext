@@ -21,13 +21,14 @@ export type ConfirmOptions = {
   action: string;
   /** Deleting or removing: the button is `danger`. */
   destructive?: boolean;
+  /** Where the focus goes after the answer, instead of back to what had it before. */
+  returnTo?: HTMLElement | null;
 };
 
 type Confirm = (options: ConfirmOptions) => Promise<boolean>;
 
 type Question = ConfirmOptions & {
   answer: (yes: boolean) => void;
-  returnTo: HTMLElement | null;
   /** A new question is a new dialog, with the focus on its "Abbrechen" again. */
   id: number;
 };
@@ -75,7 +76,7 @@ export const ConfirmProvider = ({ children }: { children: ReactNode }) => {
         asked.current += 1;
         const next: Question = {
           ...options,
-          returnTo: returnTarget(),
+          returnTo: options.returnTo ?? returnTarget(),
           id: asked.current,
           answer: (yes) => {
             resolve(yes);

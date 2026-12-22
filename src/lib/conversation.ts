@@ -92,15 +92,12 @@ const outermostBelow = (found: Element, body: HTMLElement): Element => {
   return start;
 };
 
-/**
- * The reply and the quote below it, split. No split when nothing is quoted or the mail is nothing
- * but the quote (a forward).
- */
-export const splitQuote = (html: string): { main: string; quote: string | null } => {
-  if (typeof DOMParser === "undefined") return { main: html, quote: null };
+/** The HTML cut where the quote starts, also when nothing is above it; null without a quote. */
+const cutAtQuote = (html: string): { main: string; quote: string } | null => {
+  if (typeof DOMParser === "undefined") return null;
   const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
   const found = quoteStart(doc.body);
-  if (!found) return { main: html, quote: null };
+  if (!found) return null;
   // From the quote's outermost element below the body, and with the attribution line.
   const outermost = outermostBelow(found, doc.body);
   const before = outermost.previousElementSibling;
@@ -113,9 +110,20 @@ export const splitQuote = (html: string): { main: string; quote: string | null }
   const quote = siblings.slice(siblings.indexOf(start));
   const quoteHtml = quote.map((node) => node.outerHTML).join("");
   for (const node of quote) node.remove();
-  const main = doc.body.innerHTML;
-  return hasText(main) ? { main, quote: quoteHtml } : { main: html, quote: null };
+  return { main: doc.body.innerHTML, quote: quoteHtml };
 };
+
+/**
+ * The reply and the quote below it, split. No split when nothing is quoted or the mail is nothing
+ * but the quote (a forward).
+ */
+export const splitQuote = (html: string): { main: string; quote: string | null } => {
+  const cut = cutAtQuote(html);
+  return cut && hasText(cut.main) ? cut : { main: html, quote: null };
+};
+
+/** Only what stands above the quote; nothing for a reply without a word of its own. */
+export const aboveQuote = (html: string): string => cutAtQuote(html)?.main ?? html;
 
 /** The same for a text mail: from the attribution line or the first block of "> " lines. */
 export const splitTextQuote = (text: string): { main: string; quote: string | null } => {

@@ -277,6 +277,10 @@ IMAP and SMTP.
 
   ![“Forgot the attachment?” prompt when sending a mail with “anbei” (enclosed) but no attachment](screenshots/forgotten-attachment.png)
 
+- **No subject or no text?** Kontext asks before sending (“Send without a subject?”), also with
+  Ctrl+Enter and “Schedule send”; “Cancel” takes you to the empty field. The signature and the quote do not count as
+  text; with an attachment, an inserted image or when forwarding, no text is needed. You can switch the
+  question off under Settings → Appearance, per device.
 - **Forward as attachment:** in the “More actions” menu of a mail, or for several selected
   mails in the bar above the list. The original goes along whole and unchanged as a file
   `<Betreff>.eml` (`message/rfc822`) – with all headers and attachments, for example for the

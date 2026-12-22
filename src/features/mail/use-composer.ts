@@ -33,6 +33,7 @@ import { useComposerFill } from "./composer-fill";
 import { useComposerImages } from "./composer-images";
 import { sendWith } from "./composer-send";
 import { type ComposerState, useComposerState } from "./composer-state";
+import { useEmptyQuestion } from "./empty-question";
 import { useInlineImageUrls } from "./inline-image-urls";
 import { useEmail } from "./queries";
 import { useRemoteImages } from "./remote-images";
@@ -187,6 +188,7 @@ const useSending = (
   );
   const legalFooter = useLegalFooter();
   const external = useExternalQuestion("mail");
+  const askEmpty = useEmptyQuestion(state.subjectField, editor);
   const groupViaOwn = useGroupViaOwn(route, ownId);
   const send = sendWith({
     ...props,
@@ -206,6 +208,7 @@ const useSending = (
     legalFooter,
     pgp,
     external,
+    askEmpty,
     undoSeconds: useUndoSeconds(),
     takeBack: useTakeBack(),
     markSaved: draft.markSaved,

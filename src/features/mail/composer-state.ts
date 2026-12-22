@@ -15,6 +15,7 @@ const useAddressFields = () => {
   const [replyTo, setReplyTo] = useState<EmailAddress[]>([]);
   const [showReplyTo, setShowReplyTo] = useState(false);
   const [subject, setSubject] = useState("");
+  const subjectField = useRef<HTMLInputElement>(null);
   return {
     identityId,
     setIdentityId,
@@ -32,6 +33,7 @@ const useAddressFields = () => {
     setShowReplyTo,
     subject,
     setSubject,
+    subjectField,
   };
 };
 

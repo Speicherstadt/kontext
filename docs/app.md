@@ -99,7 +99,8 @@ incoming calls, **even when Kontext is fully closed**.
   when you switch, Kontext reloads. Dates, times and numbers follow the language (English with
   day before month and 24-hour clock).
 - **Mail:** “Group emails into conversations” and how long “Undo send” holds a
-  mail back (see [Mail](mail.md#schreiben)).
+  mail back, and whether Kontext asks before sending without a subject or text; per device
+  (see [Mail](mail.md#schreiben)).
 - **Conversation when reading:** “Cards” (every mail of the conversation, the default) or “Single
   email” (the others as lines above and below it), and for the cards whether the newest or the
   oldest is on top; per device.

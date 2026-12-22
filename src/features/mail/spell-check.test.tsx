@@ -31,6 +31,7 @@ const subjectField = () => {
       onShowReplyTo={none}
       subject=""
       onSubject={none}
+      subjectField={{ current: null }}
       suggestions={[]}
       autoFocusTo={false}
     />,

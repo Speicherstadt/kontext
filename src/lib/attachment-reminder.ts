@@ -1,10 +1,10 @@
 /**
  * "Anhang vergessen?": whether the own text of a mail speaks of an attachment. Only what the
- * user wrote counts, not the quoted mail below it (splitQuote in conversation.ts), where
+ * user wrote counts, not the quoted mail below it (aboveQuote in conversation.ts), where
  * "im Anhang" of the earlier mail would ask every time. Pure.
  */
 import { FORWARD_MARKER } from "./compose";
-import { splitQuote } from "./conversation";
+import { aboveQuote } from "./conversation";
 import { htmlToText } from "./html";
 
 /** German and English, as people write it: "anbei", "im Anhang", "attached" … */
@@ -30,7 +30,7 @@ const words = (text: string) => text.replace(/\s+/g, " ").trim();
  * time.
  */
 export const ownText = (html: string, signature = ""): string => {
-  const text = words(htmlToText(splitQuote(html).main));
+  const text = words(htmlToText(aboveQuote(html)));
   const forward = text.indexOf(FORWARD_MARKER);
   const own = forward < 0 ? text : text.slice(0, forward);
   const signed = words(htmlToText(signature));

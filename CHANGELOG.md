@@ -7,6 +7,9 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 
 ## Unreleased
 
+- Mail: Enter in the recipient or subject field no longer sends the mail but goes on to the next
+  field; Ctrl+Enter (Cmd+Enter on a Mac) and “Send” do. Without a subject or text, Kontext asks before
+  sending; Settings → Appearance switches the question off, per device.
 - **Upgrade** Quadlet: Caddy, LiveKit, LiveKit SIP and Redis run hardened like Kontext and Stalwart
   (no capabilities except Caddy's for ports 80/443, LiveKit and Redis without root, read-only, no new
   privileges, a memory limit), in `deploy/compose.yaml` and the Quadlet files. Copy the new lines into

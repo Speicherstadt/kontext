@@ -1,5 +1,6 @@
 /** The parts of the composer around the editor: header fields and attachments. */
 import { Paperclip, X } from "lucide-react";
+import type { RefObject } from "react";
 import { optionsOf, Select, type SelectEntry } from "@/components/ui/select";
 import type { OutgoingAttachment } from "@/jmap/mail";
 import type { EmailAddress } from "@/jmap/types";
@@ -28,6 +29,7 @@ type FieldsProps = {
   onShowReplyTo: () => void;
   subject: string;
   onSubject: (value: string) => void;
+  subjectField: RefObject<HTMLInputElement | null>;
   suggestions: Suggestion[];
   autoFocusTo: boolean;
 };
@@ -85,6 +87,7 @@ export const ComposerFields = ({
   onShowReplyTo,
   subject,
   onSubject,
+  subjectField,
   suggestions,
   autoFocusTo,
 }: FieldsProps) => (
@@ -134,6 +137,7 @@ export const ComposerFields = ({
     <label className="flex h-9 items-center gap-2.5 border-t border-border">
       <span className="w-9 shrink-0 text-muted">{m.mail_subject()}</span>
       <input
+        ref={subjectField}
         value={subject}
         onChange={(e) => onSubject(e.target.value)}
         aria-label={m.mail_subject()}
