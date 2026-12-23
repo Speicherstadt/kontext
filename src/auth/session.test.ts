@@ -26,6 +26,7 @@ describe("applySession", () => {
     const queryClient = new QueryClient();
     const perMailbox = ["categories", "snippets"];
     for (const kind of perMailbox) queryClient.setQueryData([kind], []);
+    queryClient.setQueryData(["documents", "mailboxes"], []);
     queryClient.setQueryData(["tasks"], []);
     queryClient.setQueryData(["max", "principals"], []);
     queryClient.setQueryData(["max", "emails", "inbox"], []);
@@ -33,6 +34,7 @@ describe("applySession", () => {
     const stale = (key: string[]) => queryClient.getQueryState(key)?.isInvalidated;
     expect(stale(["tasks"])).toBe(true);
     expect(perMailbox.map((kind) => stale([kind]))).toEqual([true, true]);
+    expect(stale(["documents", "mailboxes"])).toBe(true);
     expect(stale(["max", "principals"])).toBe(true);
     expect(stale(["max", "emails", "inbox"])).toBe(false);
   });

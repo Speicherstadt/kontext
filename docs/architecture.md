@@ -2385,16 +2385,18 @@ others' folders and calendars, that of the other accounts (`src/features/live/us
 answer carries `sessionState` (RFC 8620 §3.4), which Stalwart changes when an account comes or goes or
 shares another kind or level; if it differs from the known one, the client fetches the session again
 (`src/jmap/client.ts`). For an account that is gone, `applySession` (`src/auth/session.ts`) removes
-everything loaded of it from the page's memory. If it only stops sharing one kind, Stalwart refuses
-that method for the account, which counts as an empty list (`src/jmap/shared-kind.ts`). A folder open
-in a mailbox that is gone gives way to the own inbox (`src/features/mail/use-leave-gone-account.ts`).
+every query that names it, and asks again for what Kontext keeps per mailbox. Encrypted mails opened
+from it stay in the tab's memory until reload (`src/mail-core/opened-mails.ts`), but are no longer
+shown. If an account only stops sharing one kind, Stalwart's refusal counts as an empty list
+(`src/jmap/shared-kind.ts`). A folder open in a mailbox that is gone gives way to the own inbox
+(`src/features/mail/use-leave-gone-account.ts`).
 A mail being written stays open, takes the own address (`use-sender-after-move.ts`) and is saved in
 the own mailbox; a file that only lay in the mailbox that is gone cannot be saved along, and the mail
 then stays open.
 
 Stalwart pushes nothing when someone joins or leaves a shared mailbox (a group). The app learns it from
-the next answer it gets: with any click, else when Stalwart's stream notices it at its next ping and
-ends (`PING_SECONDS` in `src/jmap/push.ts`), so within a minute.
+the answer to its next JMAP request, else when Stalwart's stream notices it at its next ping and ends
+(`PING_SECONDS` in `src/jmap/push.ts`) and the app connects anew, so within a minute.
 
 “Share” sets exactly the chosen level; someone who already had more gets the chosen one.
 “Who has access” lists every colleague with read or write rights on one of the objects, including from the

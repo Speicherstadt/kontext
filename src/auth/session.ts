@@ -45,4 +45,5 @@ export const applySession = (queryClient: QueryClient, session: Session): void =
   void queryClient.invalidateQueries({
     predicate: ({ queryKey }) => PER_MAILBOX.includes(queryKey[0]) || queryKey[1] === "principals",
   });
+  void queryClient.invalidateQueries({ queryKey: ["documents", "mailboxes"] });
 };

@@ -15,7 +15,7 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 - Mail: if a draft cannot be saved, “Close” now says so and keeps the mail open instead of losing
   it (#654).
 - With Kontext open in several tabs, the second one now also hears of new mail and changes right
-  away; it could stay without live updates until something happened in the first (#654).
+  away; before, it could connect late and miss what happened until then (#654).
 - Mail: Enter in the recipient or subject field no longer sends the mail but goes on to the next
   field; Ctrl+Enter (Cmd+Enter on a Mac) and “Send” do. Without a subject or text, Kontext asks before
   sending; Settings → Appearance switches the question off, per device. Tab goes from the subject to
