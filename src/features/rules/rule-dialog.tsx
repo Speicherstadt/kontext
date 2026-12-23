@@ -110,6 +110,52 @@ const Action = ({
   </div>
 );
 
+/** Die Adresse zum Weiterleiten; der Hinweis darunter beschreibt das Feld. */
+const ForwardAddress = ({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+}) => {
+  const hint = useHint(m.rules_action_forward_hint());
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Input
+        type="email"
+        aria-label={m.rules_forward_address()}
+        aria-describedby={hint.describedBy}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder="name@firma.de"
+      />
+      {hint.hint}
+    </div>
+  );
+};
+
+/** „Auch auf die Mails anwenden, die schon im Posteingang liegen“ mit seinem Hinweis. */
+const ApplyExisting = ({
+  checked,
+  onChange,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) => {
+  const hint = useHint(m.rules_apply_hint());
+  return (
+    <div className="flex flex-col gap-1 rounded-lg bg-subtle px-3 py-2.5">
+      <Action
+        label={m.rules_apply_existing()}
+        checked={checked}
+        onChange={onChange}
+        describedBy={hint.describedBy}
+      />
+      <div className="pl-[26px]">{hint.hint}</div>
+    </div>
+  );
+};
+
 const Heading = ({ children }: { children: ReactNode }) => (
   <span className="text-[12px] font-medium text-muted">{children}</span>
 );
@@ -125,8 +171,6 @@ export const RuleDialog = ({
   onClose: () => void;
 }) => {
   const toast = useToast();
-  const forwardHint = useHint(m.rules_action_forward_hint());
-  const applyHint = useHint(m.rules_apply_hint());
   const { rules, folders, categories } = store;
   const toggleCategory = (keyword: string) =>
     set({
@@ -311,17 +355,10 @@ export const RuleDialog = ({
             checked={rule.forwardTo !== null}
             onChange={(on) => set({ forwardTo: on ? "" : null })}
           >
-            <div className="flex flex-col gap-1.5">
-              <Input
-                type="email"
-                aria-label={m.rules_forward_address()}
-                aria-describedby={forwardHint.describedBy}
-                value={rule.forwardTo ?? ""}
-                onChange={(e) => set({ forwardTo: e.target.value })}
-                placeholder="name@firma.de"
-              />
-              {forwardHint.hint}
-            </div>
+            <ForwardAddress
+              value={rule.forwardTo ?? ""}
+              onChange={(forwardTo) => set({ forwardTo })}
+            />
           </Action>
           <div className="border-t border-border pt-3">
             <Action
@@ -332,15 +369,7 @@ export const RuleDialog = ({
           </div>
         </fieldset>
 
-        <div className="flex flex-col gap-1 rounded-lg bg-subtle px-3 py-2.5">
-          <Action
-            label={m.rules_apply_existing()}
-            checked={applyNow}
-            onChange={setApplyNow}
-            describedBy={applyHint.describedBy}
-          />
-          <div className="pl-[26px]">{applyHint.hint}</div>
-        </div>
+        <ApplyExisting checked={applyNow} onChange={setApplyNow} />
 
         {problem ? (
           <p role="alert" className="m-0 text-[13px] text-danger">

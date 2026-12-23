@@ -78,6 +78,22 @@ const TargetFilter = ({
   </label>
 );
 
+/** „Als Kopie“ mit seinem Hinweis. */
+const CopyField = ({
+  checked,
+  onChange,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) => (
+  <CheckboxField
+    checked={checked}
+    onChange={(event) => onChange(event.target.checked)}
+    label={m.chat_discuss_copy()}
+    hint={m.chat_discuss_copy_hint()}
+  />
+);
+
 export const DiscussDialog = ({
   accountId,
   email,
@@ -183,14 +199,7 @@ export const DiscussDialog = ({
         </fieldset>
       </div>
       <MessageCard card={card} />
-      {detail ? (
-        <CheckboxField
-          checked={asCopy}
-          onChange={(event) => setAsCopy(event.target.checked)}
-          label={m.chat_discuss_copy()}
-          hint={m.chat_discuss_copy_hint()}
-        />
-      ) : null}
+      {detail ? <CopyField checked={asCopy} onChange={setAsCopy} /> : null}
       <p className="m-0 text-[12px] leading-normal text-muted">
         {asCopy ? m.chat_discuss_copy_note() : m.chat_discuss_hint()}
       </p>

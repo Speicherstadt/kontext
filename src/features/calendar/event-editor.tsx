@@ -75,6 +75,25 @@ type Props = {
   onCancel: () => void;
 };
 
+/** „Privat“ mit seinem Hinweis; 8 px zwischen Kästchen und Text, der Hinweis in 13 px. */
+const PrivateField = ({
+  checked,
+  onChange,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) => (
+  <CheckboxField
+    checked={checked}
+    onChange={(e) => onChange(e.target.checked)}
+    label={m.calendar_event_private()}
+    hint={m.calendar_event_private_hint()}
+    className="gap-0"
+    labelClassName="gap-2"
+    hintClassName="pl-6 text-[13px]"
+  />
+);
+
 export const EventEditor = ({ event, series, start, copyOf, onDone, onCancel }: Props) => {
   const { data: session } = useSession();
   const mine = useMyAddresses();
@@ -281,14 +300,9 @@ export const EventEditor = ({ event, series, start, copyOf, onDone, onCancel }: 
         {m.calendar_event_all_day()}
       </label>
       {mayBePrivate ? (
-        <CheckboxField
+        <PrivateField
           checked={form.private}
-          onChange={(e) => setForm((current) => ({ ...current, private: e.target.checked }))}
-          label={m.calendar_event_private()}
-          hint={m.calendar_event_private_hint()}
-          className="gap-0"
-          labelClassName="gap-2"
-          hintClassName="pl-6 text-[13px]"
+          onChange={(checked) => setForm((current) => ({ ...current, private: checked }))}
         />
       ) : null}
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">

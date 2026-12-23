@@ -21,9 +21,51 @@ import { type Admin, send, useAdminChange } from "./api";
 const STEPS = [10, 15, 20, 30];
 const AFTER = [0, 10, 15, 20, 30, 45];
 
+/** Die Nummer, zu der weitergeleitet wird, und nach wie vielen Sekunden; darunter der Hinweis zur Nummer. */
+const ForwardFields = ({
+  number,
+  onNumber,
+  afterSeconds,
+  onAfterSeconds,
+}: {
+  number: string;
+  onNumber: (number: string) => void;
+  afterSeconds: number;
+  onAfterSeconds: (seconds: number) => void;
+}) => {
+  const hint = useHint(m.phone_forward_hint());
+  return (
+    <>
+      <div className="flex flex-wrap gap-2">
+        <Label className="min-w-0 flex-1">
+          {m.phone_forward_number()}
+          <Input
+            aria-describedby={hint.describedBy}
+            value={number}
+            onChange={(event) => onNumber(event.target.value)}
+            inputMode="tel"
+            placeholder="0171 1234567"
+          />
+        </Label>
+        <Label>
+          {m.phone_forward_after()}
+          <Select
+            value={String(afterSeconds)}
+            onValueChange={(seconds) => onAfterSeconds(Number(seconds))}
+            options={AFTER.map((seconds) => ({
+              value: String(seconds),
+              label: seconds ? m.phone_seconds({ seconds }) : m.phone_forward_at_once(),
+            }))}
+          />
+        </Label>
+      </div>
+      {hint.hint}
+    </>
+  );
+};
+
 export const RingForm = ({ admin }: { admin: Admin }) => {
   const toast = useToast();
-  const forwardHint = useHint(m.phone_forward_hint());
   const { data: company } = useCompany();
   const [chosen, setChosen] = useState(admin.ring);
   const [mode, setMode] = useState(admin.ringMode);
@@ -122,31 +164,13 @@ export const RingForm = ({ admin }: { admin: Admin }) => {
         {m.phone_forward()}
       </label>
       {forwarding ? (
-        <div className="flex flex-wrap gap-2">
-          <Label className="min-w-0 flex-1">
-            {m.phone_forward_number()}
-            <Input
-              aria-describedby={forwardHint.describedBy}
-              value={number}
-              onChange={(event) => setNumber(event.target.value)}
-              inputMode="tel"
-              placeholder="0171 1234567"
-            />
-          </Label>
-          <Label>
-            {m.phone_forward_after()}
-            <Select
-              value={String(afterSeconds)}
-              onValueChange={(seconds) => setAfterSeconds(Number(seconds))}
-              options={AFTER.map((seconds) => ({
-                value: String(seconds),
-                label: seconds ? m.phone_seconds({ seconds }) : m.phone_forward_at_once(),
-              }))}
-            />
-          </Label>
-        </div>
+        <ForwardFields
+          number={number}
+          onNumber={setNumber}
+          afterSeconds={afterSeconds}
+          onAfterSeconds={setAfterSeconds}
+        />
       ) : null}
-      {forwarding ? forwardHint.hint : null}
       <Button
         variant="primary"
         className="self-start"
