@@ -71,6 +71,10 @@ test.describe("Vertretung", () => {
       await expect(calendar).toBeVisible();
       const accountId = await sandraAccount();
       expect(accountId).toBeDefined();
+      // Kontext's own server follows at once, too: it keeps who sees what for half a minute.
+      const boards = () =>
+        max.evaluate(async () => Object.keys((await (await fetch("/api/tasks")).json()).boards));
+      expect(await boards()).toContain(accountId);
       const calendars = await jmapAs("max").call<{
         list: { myRights: { mayReadItems: boolean } }[];
       }>("Calendar/get", { accountId });
@@ -86,6 +90,7 @@ test.describe("Vertretung", () => {
       await expect.poll(sandraAccount).toBeUndefined();
       await expect(mailbox).toHaveCount(0);
       await expect(calendar).toHaveCount(0);
+      expect(await boards()).not.toContain(accountId);
       // Her free and busy times stay, like for every colleague.
       const mine = await jmapAs("sandra").call<{
         list: {

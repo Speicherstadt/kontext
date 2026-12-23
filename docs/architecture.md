@@ -2386,13 +2386,13 @@ answer carries `sessionState` (RFC 8620 §3.4), which Stalwart changes when an a
 shares another kind or level; if it differs from the known one, the client fetches the session again
 (`src/jmap/client.ts`). For an account that is gone, `applySession` (`src/auth/session.ts`) removes
 every query that names it, and asks again for what Kontext keeps per mailbox. Encrypted mails opened
-from it stay in the tab's memory until reload (`src/mail-core/opened-mails.ts`), but are no longer
-shown. If an account only stops sharing one kind, Stalwart's refusal counts as an empty list
-(`src/jmap/shared-kind.ts`). A folder open in a mailbox that is gone gives way to the own inbox
-(`src/features/mail/use-leave-gone-account.ts`).
-A mail being written stays open, takes the own address (`use-sender-after-move.ts`) and is saved in
-the own mailbox; a file that only lay in the mailbox that is gone cannot be saved along, and the mail
-then stays open.
+from it stay in the tab's memory until reload (`src/mail-core/opened-mails.ts`). If an account only
+stops sharing one kind, Stalwart's refusal counts as an empty list (`src/jmap/shared-kind.ts`). A folder
+open in a mailbox that is gone gives way to the own inbox
+(`src/features/mail/use-leave-gone-account.ts`). A mail being written there, or in the own mailbox as
+that one's address, stays open, takes the own address (`use-sender-after-move.ts`) and is saved in the
+own mailbox; a file that only lay in the mailbox that is gone cannot be saved along, and the mail then
+stays open.
 
 Stalwart pushes nothing when someone joins or leaves a shared mailbox (a group). The app learns it from
 the answer to its next JMAP request, else when Stalwart's stream notices it at its next ping and ends
