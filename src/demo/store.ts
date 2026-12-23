@@ -6,6 +6,12 @@
 import { DEV_DOMAIN } from "../../dev/config";
 import { folders, groups, mails, type SeedMail, users } from "../../dev/seed-data";
 import { ALIASES, type DemoMail, secondDomainMails } from "../../dev/seed-second-domain";
+import {
+  isSnoozedSeed,
+  SNOOZED_FOLDER,
+  snoozedDemoMails,
+  snoozedSeed,
+} from "../../dev/seed-snoozed";
 import type { Category } from "../../server/categories/categories";
 import { DELIVERED_TO } from "../jmap/mail";
 import type { StalwartWorkingHours } from "../lib/working-hours";
@@ -133,6 +139,16 @@ const accountsOfSeed = (): DemoAccount[] => [
  */
 const seedFolderId = (owner: string, path: string) => `${owner}-${path.replaceAll("/", "-")}`;
 
+/** The folder of a mail put away; the app creates it itself at first use (features/snooze). */
+const snoozedMailbox = (accountId: string): StoredMailbox => ({
+  id: seedFolderId(accountId, SNOOZED_FOLDER),
+  accountId,
+  name: SNOOZED_FOLDER,
+  parentId: null,
+  role: "snoozed",
+  sortOrder: 0,
+});
+
 /** Every account's standard folders, then the seed's own ("Kunden/Hoffmann" under "Kunden"). */
 const mailboxesOfSeed = (accounts: DemoAccount[]): StoredMailbox[] =>
   accounts.flatMap((account) => {
@@ -156,7 +172,10 @@ const mailboxesOfSeed = (accounts: DemoAccount[]): StoredMailbox[] =>
         sortOrder: 0,
       };
     });
-    return [...standard, ...own];
+    const snoozed = snoozedSeed.some(({ owner }) => owner === account.id)
+      ? [snoozedMailbox(account.id)]
+      : [];
+    return [...standard, ...own, ...snoozed];
   });
 
 const folderId = (owner: string, folder: string) =>
@@ -282,10 +301,15 @@ const emailOfSeed = (mail: DemoMail, index: number, now: number, store: Store): 
   };
 };
 
+/** Put away from the start (snoozed-seed.ts): the same mail, in the folder for Wiedervorlage. */
+const putAway = (mail: DemoMail): DemoMail =>
+  isSnoozedSeed(mail) ? { ...mail, folder: SNOOZED_FOLDER } : mail;
+
 /** The seed's mails without the one full of XSS tricks (it is there for the tests), and the demo's own. */
 const demoMails: DemoMail[] = [
-  ...mails.filter((mail) => !mail.subject.includes("XSS-Test")),
+  ...mails.filter((mail) => !mail.subject.includes("XSS-Test")).map(putAway),
   ...secondDomainMails,
+  ...snoozedDemoMails,
 ];
 
 /** The demo as the seed leaves a fresh Stalwart; the visitor picks who to be. */
