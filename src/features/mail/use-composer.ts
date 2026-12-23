@@ -33,6 +33,7 @@ import { useComposerFill } from "./composer-fill";
 import { useComposerImages } from "./composer-images";
 import { sendWith } from "./composer-send";
 import { type ComposerState, useComposerState } from "./composer-state";
+import { useEmptyQuestion } from "./empty-question";
 import { useInlineImageUrls } from "./inline-image-urls";
 import { useEmail } from "./queries";
 import { useRemoteImages } from "./remote-images";
@@ -156,6 +157,7 @@ type SendBase = {
   form: Form;
   route: SendRoute;
   identity: Identity | undefined;
+  identities: Identity[];
   drafts: Mailbox | undefined;
   sent: Mailbox | undefined;
   outgoing: OutgoingInput;
@@ -177,7 +179,7 @@ const useGroupViaOwn = (route: SendRoute, ownId: string | undefined) => {
 /** Sending: with the Pflichtangaben, encrypted or signed, "Rückgängig", the question about outside. */
 const useSending = (
   props: ComposerProps,
-  { form, route, identity, drafts, sent, outgoing, draft, ownId }: SendBase,
+  { form, route, identity, identities, drafts, sent, outgoing, draft, ownId }: SendBase,
 ) => {
   const { state, editor, files, held } = form;
   const pgp = useEncryptedSend(
@@ -187,6 +189,7 @@ const useSending = (
   );
   const legalFooter = useLegalFooter();
   const external = useExternalQuestion("mail");
+  const askEmpty = useEmptyQuestion(state.subjectField, editor);
   const groupViaOwn = useGroupViaOwn(route, ownId);
   const send = sendWith({
     ...props,
@@ -198,6 +201,7 @@ const useSending = (
     groupViaOwn,
     copyTo: route.copyTo,
     identity,
+    identities,
     drafts,
     sent,
     html: () => editor?.getHTML() ?? "",
@@ -206,6 +210,7 @@ const useSending = (
     legalFooter,
     pgp,
     external,
+    askEmpty,
     undoSeconds: useUndoSeconds(),
     takeBack: useTakeBack(),
     markSaved: draft.markSaved,
@@ -250,6 +255,7 @@ export const useComposer = (props: ComposerProps) => {
     form,
     route,
     identity,
+    identities,
     drafts,
     sent,
     outgoing,

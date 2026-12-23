@@ -324,6 +324,7 @@ test.describe("Firmenverwaltung", () => {
     await max.getByRole("combobox", { name: "An" }).fill(address(local));
     await max.keyboard.press("Enter");
     await max.getByLabel("Betreff").fill(subject);
+    await max.getByRole("textbox", { name: "Ihre Nachricht …" }).fill("Sind Sie noch da?");
     // Counted: Max keeps the replies of earlier runs (a retry, --repeat-each).
     const replies = async () =>
       (await inboxMails("max")).filter(

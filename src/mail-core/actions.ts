@@ -155,7 +155,7 @@ const useMailboxLookup = () => {
     });
     const existing = findRole(mailboxes, "archive");
     if (existing) return existing.id;
-    const id = await createMailbox(client, accountId, "Archiv", null, "archive");
+    const id = await createMailbox(client, accountId, "Archiv", null, { role: "archive" });
     await queryClient.invalidateQueries({ queryKey: mailboxesKey(accountId) });
     return id;
   };

@@ -9,6 +9,7 @@ import { copySent } from "@/jmap/sent-copy";
 import type { Identity, Mailbox } from "@/jmap/types";
 import { attachmentMention, ownText } from "@/lib/attachment-reminder";
 import type { ComposeMode } from "@/lib/compose";
+import { htmlToText } from "@/lib/html";
 import { withLegalFooter } from "@/lib/legal-footer";
 import { holdUntil, sendTimeLabel } from "@/lib/schedule";
 import type { CopyTo } from "@/lib/send-route";
@@ -20,6 +21,7 @@ import type { OutgoingMail } from "./composer-files";
 import { signatureOf } from "./composer-fill";
 import type { ComposerState } from "./composer-state";
 import { settleDraft } from "./draft-place";
+import type { useEmptyQuestion } from "./empty-question";
 import type { useTakeBack } from "./take-back";
 import type { useEncryptedSend } from "./use-encrypted-send";
 
@@ -40,6 +42,8 @@ export type SendInput = {
   groupViaOwn?: boolean;
   sourceEmailId?: string;
   identity: Identity | undefined;
+  /** All senders to pick from: the text keeps the signature of the first one after a change. */
+  identities: Identity[];
   drafts: Mailbox | undefined;
   sent: Mailbox | undefined;
   /** Where a copy of the sent mail goes too (lib/send-route.ts). */
@@ -50,6 +54,8 @@ export type SendInput = {
   legalFooter: ReturnType<typeof useLegalFooter>;
   pgp: ReturnType<typeof useEncryptedSend>;
   external: ReturnType<typeof useExternalQuestion>;
+  /** „Ohne Betreff senden?“; true, wenn die Mail gehen darf. */
+  askEmpty: ReturnType<typeof useEmptyQuestion>;
   undoSeconds: number;
   takeBack: ReturnType<typeof useTakeBack>;
   markSaved: () => void;
@@ -200,24 +206,47 @@ const toastSent = (
   }
 };
 
-/** Whether the mail may go now: recipients, no forgotten attachment, the question about outside. */
-const mayGo = (
+const plainWords = (html: string) => htmlToText(html).replace(/\s+/g, " ").trim();
+
+/**
+ * The signature that stands in the own text, not in the quote, whichever sender it came from; the
+ * longest one, as one may be the beginning of another.
+ */
+const signatureIn = (html: string, identities: Identity[]) => {
+  const text = ownText(html);
+  return identities
+    .map(signatureOf)
+    .sort((a, b) => plainWords(b).length - plainWords(a).length)
+    .find((signature) => {
+      const signed = plainWords(signature);
+      return signed !== "" && text.includes(signed);
+    });
+};
+
+/**
+ * Whether the mail may go now: recipients, a subject and text, no forgotten attachment, the
+ * question about outside.
+ */
+const mayGo = async (
   input: SendInput,
   retry: () => void,
   later: Date | undefined,
-  withoutAttachment: boolean,
+  answered: boolean,
   toOutside: boolean,
-) => {
+): Promise<boolean> => {
   const { state, toast, external } = input;
   const recipients = [...state.to, ...state.cc, ...state.bcc];
   if (recipients.length === 0) {
     toast.show(m.mail_recipients_missing(), "error");
     return false;
   }
+  const { subject } = state;
+  const html = input.html();
+  const signature = signatureIn(html, input.identities) ?? signatureOf(input.identity);
+  const attached = state.attachments.length > 0;
+  if (!answered && !(await input.askEmpty({ subject, html, signature, attached }))) return false;
   const word =
-    withoutAttachment || state.attachments.length
-      ? undefined
-      : attachmentMention(state.subject, ownText(input.html(), signatureOf(input.identity)));
+    answered || attached ? undefined : attachmentMention(subject, ownText(html, signature));
   if (word) {
     state.setForgotten({ word, later });
     return false;
@@ -231,19 +260,16 @@ const mayGo = (
 };
 
 /**
- * Now (held for the seconds of "Rückgängig"), or `later` at that time. Asks first when the own
- * text speaks of an attachment and none is there, unless `withoutAttachment`; then, unless
- * `toOutside`, when recipients are outside the company (Hinweis „Extern“).
+ * Now (held for the seconds of "Rückgängig"), or `later` at that time. Asks first when the
+ * subject or the text is missing (empty-question.ts) and when the own text speaks of an attachment
+ * and none is there, both unless `answered`; then, unless `toOutside`, when recipients
+ * are outside the company (Hinweis „Extern“).
  */
 export const sendWith = (input: SendInput) => {
-  const send = async (
-    later?: Date,
-    withoutAttachment = false,
-    toOutside = false,
-  ): Promise<void> => {
+  const send = async (later?: Date, answered = false, toOutside = false): Promise<void> => {
     const { state, toast, identity, drafts, sent, queryClient, accountId, sendAccountId } = input;
-    if (!mayGo(input, () => void send(later, true, true), later, withoutAttachment, toOutside))
-      return;
+    const again = () => void send(later, true, true);
+    if (!(await mayGo(input, again, later, answered, toOutside))) return;
     if (!identity || !drafts || !sent) return;
     // Another mailbox sends at once through its own server: no holding back, no encrypting or
     // signing yet.

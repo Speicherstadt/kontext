@@ -16,13 +16,15 @@ import { CAPABILITIES, isJmapError } from "@/jmap/client";
 import { type EmailPage, listIdentities, listMailboxes } from "@/jmap/mail";
 import type { Account, EmailSummary, Mailbox } from "@/jmap/types";
 import { type AccountFolder, foldersWithRole } from "@/lib/inboxes";
-import type { MailAccount } from "@/lib/mail-accounts";
+import { type MailAccount, sortMailAccounts } from "@/lib/mail-accounts";
+import { mailboxOrderOf } from "@/lib/mailbox-order";
 
 export const mailboxesKey = (accountId: string) => [accountId, "mailboxes"] as const;
 
 /**
  * Mail accounts the user can open: the own one first, then shared mailboxes like info@, then
- * mailboxes of former colleagues handed over by the Firmenverwaltung. A colleague who shares only
+ * mailboxes of former colleagues handed over by the Firmenverwaltung, unless the user put them in
+ * an order of their own (lib/mailbox-order.ts). A colleague who shares only
  * an address book or calendar also shows up as an account in the session; such an account counts
  * only if it is a group or shows folders. `ready` once the session is there and every such account
  * has answered with its folders: until then, an account missing from the list may still come.
@@ -35,6 +37,12 @@ export const useMailAccountState = (): { accounts: MailAccount[]; ready: boolean
   const candidates = Object.entries(session?.accounts ?? {})
     .filter(([, account]) => CAPABILITIES.mail in account.accountCapabilities)
     .map(([id, account]) => ({ id, ...account }));
+  const ownId = candidates.find((a) => a.isPersonal)?.id ?? "";
+  const { data: own = [] } = useQuery({
+    queryKey: mailboxesKey(ownId),
+    queryFn: () => listMailboxes(client, ownId),
+    enabled: ownId !== "",
+  });
   const others = candidates.filter((a) => !a.isPersonal && !groups.has(a.id));
   const folders = useQueries({
     queries: others.map((account) => ({
@@ -48,11 +56,12 @@ export const useMailAccountState = (): { accounts: MailAccount[]; ready: boolean
   );
   const kind = (a: Account): MailAccount["kind"] =>
     a.isPersonal ? "own" : groups.has(a.id) ? "shared" : "handedOver";
-  const rank = { own: 0, shared: 1, handedOver: 2 };
-  const accounts = candidates
-    .filter((a) => a.isPersonal || groups.has(a.id) || handedOver.has(a.id))
-    .map((a) => ({ ...a, kind: kind(a) }))
-    .sort((a, b) => rank[a.kind] - rank[b.kind] || a.name.localeCompare(b.name));
+  const accounts = sortMailAccounts(
+    candidates
+      .filter((a) => a.isPersonal || groups.has(a.id) || handedOver.has(a.id))
+      .map((a) => ({ ...a, kind: kind(a) })),
+    mailboxOrderOf(own),
+  );
   return { accounts, ready: Boolean(session) && folders.every((result) => !result.isPending) };
 };
 

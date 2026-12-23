@@ -15,3 +15,17 @@ export const mailboxNotice = (account: MailAccount): string | undefined =>
     : account.kind === "handedOver"
       ? m.mail_handed_over_mailbox({ address: account.name })
       : undefined;
+
+const RANK = { own: 0, shared: 1, handedOver: 2 };
+
+/**
+ * Das eigene Postfach zuerst, dann die übrigen in der gewählten Reihenfolge (`order`, Konto-IDs).
+ * Was darin fehlt, etwa ein neues Postfach, folgt dahinter: gemeinsame vor übergebenen, je nach Namen.
+ */
+export const sortMailAccounts = (accounts: MailAccount[], order: string[]): MailAccount[] => {
+  const place = ({ id, kind }: MailAccount) =>
+    kind === "own" ? -1 : order.includes(id) ? order.indexOf(id) : order.length;
+  return [...accounts].sort(
+    (a, b) => place(a) - place(b) || RANK[a.kind] - RANK[b.kind] || a.name.localeCompare(b.name),
+  );
+};

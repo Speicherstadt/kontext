@@ -40,6 +40,7 @@ test.describe("Einstellungen", () => {
     await anna.getByRole("combobox", { name: "An" }).fill(address("max"));
     await anna.keyboard.press("Enter");
     await anna.getByLabel("Betreff").fill(subject);
+    await anna.getByRole("textbox", { name: "Ihre Nachricht …" }).fill("Ist das Lager auf?");
     await anna.getByRole("button", { name: "Senden", exact: true }).click();
     await expect
       .poll(

@@ -12,7 +12,12 @@ import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/cn";
 import { UNDO_CHOICES, type UndoSeconds } from "@/lib/schedule";
 import type { ThemeChoice } from "@/lib/theme";
-import { setUndoSeconds, useUndoSeconds } from "@/mail-core/send-settings";
+import {
+  setAskEmpty,
+  setUndoSeconds,
+  useAskEmpty,
+  useUndoSeconds,
+} from "@/mail-core/send-settings";
 import { setThreadView, useThreadView } from "@/mail-core/thread-view";
 import { m } from "@/paraglide/messages";
 import { DeviceSwitch } from "../notifications/device-switch";
@@ -29,11 +34,46 @@ const CHOICES: [ThemeChoice, () => string, typeof Sun][] = [
   ["dark", m.settings_theme_dark, Moon],
 ];
 
-export const AppearanceSection = () => {
-  const { choice } = useTheme();
+/** Die Liste als Unterhaltungen, „Rückgängig“ und die Rückfrage ohne Betreff oder Text. */
+const MailCard = () => {
   const threads = useThreadView();
   const undo = useUndoSeconds();
+  const askEmpty = useAskEmpty();
   const undoId = useId();
+  return (
+    <SettingsCard title={m.settings_mail_list()}>
+      <div className="flex flex-col gap-1">
+        <Switch checked={threads} onChange={setThreadView}>
+          {m.settings_threads()}
+        </Switch>
+        <p className="m-0 text-[12px] text-muted">{m.settings_threads_hint()}</p>
+      </div>
+      <div className="mt-3 flex items-center justify-between gap-3 text-[14px]">
+        <label htmlFor={undoId}>{m.settings_undo()}</label>
+        <Select
+          id={undoId}
+          value={String(undo)}
+          onValueChange={(value) => setUndoSeconds(Number(value) as UndoSeconds)}
+          options={UNDO_CHOICES.map((seconds) => ({
+            value: String(seconds),
+            label: seconds ? m.settings_undo_seconds({ seconds }) : m.settings_undo_off(),
+          }))}
+          className="w-auto"
+        />
+      </div>
+      <p className="m-0 mt-1 text-[12px] text-muted">{m.settings_undo_hint()}</p>
+      <div className="mt-3 flex flex-col gap-1">
+        <Switch checked={askEmpty} onChange={setAskEmpty}>
+          {m.settings_ask_empty()}
+        </Switch>
+        <p className="m-0 text-[12px] text-muted">{m.settings_ask_empty_hint()}</p>
+      </div>
+    </SettingsCard>
+  );
+};
+
+export const AppearanceSection = () => {
+  const { choice } = useTheme();
   return (
     <>
       <SettingsCard title={m.settings_theme()} description={m.settings_theme_hint()}>
@@ -64,28 +104,7 @@ export const AppearanceSection = () => {
       <LanguageCard />
       <TabBarSection />
       <AppSection />
-      <SettingsCard title={m.settings_mail_list()}>
-        <div className="flex flex-col gap-1">
-          <Switch checked={threads} onChange={setThreadView}>
-            {m.settings_threads()}
-          </Switch>
-          <p className="m-0 text-[12px] text-muted">{m.settings_threads_hint()}</p>
-        </div>
-        <div className="mt-3 flex items-center justify-between gap-3 text-[14px]">
-          <label htmlFor={undoId}>{m.settings_undo()}</label>
-          <Select
-            id={undoId}
-            value={String(undo)}
-            onValueChange={(value) => setUndoSeconds(Number(value) as UndoSeconds)}
-            options={UNDO_CHOICES.map((seconds) => ({
-              value: String(seconds),
-              label: seconds ? m.settings_undo_seconds({ seconds }) : m.settings_undo_off(),
-            }))}
-            className="w-auto"
-          />
-        </div>
-        <p className="m-0 mt-1 text-[12px] text-muted">{m.settings_undo_hint()}</p>
-      </SettingsCard>
+      <MailCard />
       <ConversationCard />
       <SwipeCard />
       <WorkHoursCard />

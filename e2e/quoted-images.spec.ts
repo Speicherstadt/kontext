@@ -124,6 +124,8 @@ const annaSeesPicture = async (browser: Browser, subject: string) => {
   const anna = await (await browser.newContext()).newPage();
   await login(anna, "anna");
   await anna.getByRole("list", { name: "Posteingang" }).getByText(subject).click();
+  // Unter dem eigenen Text der Antwort ist das Zitat eingeklappt.
+  await anna.getByRole("button", { name: "Zitierten Text anzeigen" }).click();
   const picture = anna.frameLocator("iframe[title='Inhalt der Mail']").locator("img");
   await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(60);
   await anna.context().close();
@@ -142,6 +144,9 @@ for (const phone of [false, true]) {
     try {
       await mailWithPicture(subject);
       await startFrom(page, subject, /^Antworten an/);
+      // Ohne eigenen Text käme die Rückfrage; `fill` würde das Zitat samt Bild ersetzen.
+      await page.getByRole("textbox", { name: "Ihre Nachricht …" }).focus();
+      await page.keyboard.type("Danke für die Skizze.");
       await send(page);
       await expect.poll(() => receivedByAnna(`Re: ${subject}`)).not.toBeNull();
       const mail = (await receivedByAnna(`Re: ${subject}`))!;

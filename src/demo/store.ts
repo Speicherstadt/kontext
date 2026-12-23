@@ -31,6 +31,8 @@ export type StoredMailbox = {
   parentId: string | null;
   role: string | null;
   sortOrder: number;
+  /** Private Metadaten je Namensraum, wie die Reihenfolge der Postfächer (lib/mailbox-order.ts). */
+  privateMetadata?: Record<string, unknown>;
 };
 
 export type Part = {
@@ -151,7 +153,7 @@ const mailboxesOfSeed = (accounts: DemoAccount[]): StoredMailbox[] =>
         name: parts.at(-1)!,
         parentId: parent ? seedFolderId(account.id, parent) : null,
         role: ROLE_BY_FOLDER[path] ?? null,
-        sortOrder: 10,
+        sortOrder: 0,
       };
     });
     return [...standard, ...own];

@@ -3,7 +3,10 @@
  * Mailbox/set, §4.4 Email/query, §4.6 Email/set). JMAP has no "set by query", so mails are
  * changed page by page; pages stay below Stalwart's `maxObjectsInGet` and `maxObjectsInSet`.
  */
+
 import { emptyFolderPlan, type FolderMail } from "@/lib/empty-folder";
+import type { FolderPatch } from "@/lib/folder-drop";
+import { MAILBOX_ORDER_PROPERTY } from "@/lib/mailbox-order";
 import { assertSetOk, type JmapClient } from "./client";
 
 const PAGE = 250;
@@ -54,17 +57,38 @@ export const markMailboxRead = (client: JmapClient, accountId: string, mailboxId
     update: Object.fromEntries(mails.map((mail) => [mail.id, { "keywords/$seen": true }])),
   }));
 
-/** A new name or a new parent (null: the top level); the server refuses a loop (RFC 8621 §2). */
-export const updateMailbox = async (
+/**
+ * Ein neuer Name, Elternordner (null: ganz oben) oder Platz für mehrere Ordner; Kreise lehnt der
+ * Server ab (RFC 8621 §2). Stalwart speichert `sortOrder` am Ordner, nicht je Person
+ * (crates/email/src/mailbox/mod.rs): In info@ gilt die Reihenfolge für alle.
+ */
+export const updateMailboxes = async (
+  client: JmapClient,
+  accountId: string,
+  update: Record<string, FolderPatch>,
+): Promise<void> => {
+  assertSetOk(await client.call("Mailbox/set", { accountId, update }), "Mailbox/set");
+};
+
+export const updateMailbox = (
   client: JmapClient,
   accountId: string,
   id: string,
-  patch: { name?: string; parentId?: string | null },
+  patch: FolderPatch,
+): Promise<void> => updateMailboxes(client, accountId, { [id]: patch });
+
+/**
+ * Die Reihenfolge der anderen Postfächer (lib/mailbox-order.ts) am eigenen Posteingang. Immer der
+ * ganze Namensraum: Hineinpatchen lässt Stalwart erst, wenn es ihn gibt (lib/assignment.ts).
+ */
+export const setMailboxOrder = async (
+  client: JmapClient,
+  accountId: string,
+  inboxId: string,
+  mailboxOrder: string[],
 ): Promise<void> => {
-  assertSetOk(
-    await client.call("Mailbox/set", { accountId, update: { [id]: patch } }),
-    "Mailbox/set",
-  );
+  const update = { [inboxId]: { [MAILBOX_ORDER_PROPERTY]: { mailboxOrder } } };
+  assertSetOk(await client.call("Mailbox/set", { accountId, update }), "Mailbox/set");
 };
 
 /**

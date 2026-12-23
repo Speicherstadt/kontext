@@ -84,6 +84,8 @@ test("Weiteres Postfach: abrufen, als diese Adresse antworten, ohne Bcc versende
     const bcc = page.getByRole("combobox", { name: "Bcc" });
     await bcc.fill("geheim@example.test");
     await bcc.press("Enter");
+    await page.getByRole("textbox", { name: "Ihre Nachricht …" }).click();
+    await page.keyboard.type("Passt so.");
     await page.getByRole("button", { name: "Senden", exact: true }).click();
     await expect(page.getByRole("status")).toHaveText("Mail gesendet");
 

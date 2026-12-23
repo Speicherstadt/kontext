@@ -5,6 +5,7 @@
  */
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useClient } from "@/auth/auth";
+import { updateMailboxes } from "@/jmap/folders";
 import {
   createMailbox,
   type EmailFilter,
@@ -14,7 +15,11 @@ import {
   queryEmails,
 } from "@/jmap/mail";
 import { heldMails } from "@/jmap/submissions";
+import type { Mailbox } from "@/jmap/types";
+import type { FolderPatch } from "@/lib/folder-drop";
 import { DEFAULT_SORT, type MailSort, sortComparators } from "@/lib/mail-sort";
+import { ownFoldersIn } from "@/lib/mailboxes";
+import { joiningSortOrder } from "@/lib/reorder";
 import { mailboxesKey } from "@/mail-core/accounts";
 import { useCategories } from "../categories/queries";
 
@@ -79,9 +84,38 @@ export const useCreateMailbox = (accountId: string) => {
   const client = useClient();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ name, parentId }: { name: string; parentId: string | null }) =>
-      createMailbox(client, accountId, name, parentId),
+    mutationFn: ({ name, parentId }: { name: string; parentId: string | null }) => {
+      const mailboxes = queryClient.getQueryData<Mailbox[]>(mailboxesKey(accountId)) ?? [];
+      const sortOrder = joiningSortOrder(ownFoldersIn(parentId, mailboxes));
+      return createMailbox(client, accountId, name, parentId, { sortOrder });
+    },
     onSettled: () => queryClient.invalidateQueries({ queryKey: mailboxesKey(accountId) }),
+  });
+};
+
+/** Ordner umsortieren und verschieben, mehrere auf einmal; sofort zu sehen. */
+export const useUpdateFolders = (accountId: string) => {
+  const client = useClient();
+  const queryClient = useQueryClient();
+  const queryKey = mailboxesKey(accountId);
+  const mutationKey = [accountId, "update-folders"];
+  return useMutation({
+    mutationKey,
+    mutationFn: (patches: Record<string, FolderPatch>) =>
+      updateMailboxes(client, accountId, patches),
+    // Nacheinander: Zwei schnelle Schritte sollen in ihrer Reihenfolge ankommen.
+    scope: { id: `folder-order:${accountId}` },
+    onMutate: (patches) => {
+      void queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData<Mailbox[]>(queryKey, (mailboxes) =>
+        mailboxes?.map((box) => ({ ...box, ...patches[box.id] })),
+      );
+    },
+    // Erst nach dem letzten wartenden Schritt: Der Stand dazwischen ließe die Liste zurückspringen.
+    onSettled: () =>
+      queryClient.isMutating({ mutationKey }) === 1
+        ? queryClient.invalidateQueries({ queryKey })
+        : undefined,
   });
 };
 
