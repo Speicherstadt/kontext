@@ -157,6 +157,7 @@ IMAP and SMTP.
   .eml, mark as unread (`U`), move, category, task (`t`), discuss
   (`b`) and rule. If the reading pane is wide enough, each action shows its name; where space
   is tight, on the phone or in the narrower reading pane, all show only their icon.
+  On the PC, the ✕ at the far right or `Esc` closes the mail; on the phone, the arrow on the left does.
 - **Several mails at once** (checkbox on the left of every row, Ctrl/Shift-click, `x`; on the phone
   long press): archive, delete, read, category, move, create tasks, forward as
   attachment. The checkbox sits in place of the picture and appears as soon as the mouse

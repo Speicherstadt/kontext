@@ -4,7 +4,16 @@
  * "Weitere Aktionen" (message-more-menu.tsx); the shortcuts for all of them.
  */
 import { Link } from "@tanstack/react-router";
-import { Archive, ChevronLeft, Reply, ShieldAlert, ShieldCheck, Star, Trash2 } from "lucide-react";
+import {
+  Archive,
+  ChevronLeft,
+  Reply,
+  ShieldAlert,
+  ShieldCheck,
+  Star,
+  Trash2,
+  X,
+} from "lucide-react";
 import { useState } from "react";
 import { usePersonalAccountId } from "@/account/queries";
 import { Button } from "@/components/ui/button";
@@ -176,6 +185,21 @@ const useToolbarKeys = (
   usePrintKey(more.print);
 };
 
+/** Schließt die Mail; am Handy tut das der Zurück-Pfeil links. */
+const CloseButton = ({ onClose }: { onClose: () => unknown }) => (
+  <Button
+    variant="ghost"
+    size="icon"
+    aria-label={m.common_close()}
+    title={m.common_close()}
+    shortcut="close"
+    className="hidden md:inline-flex"
+    onClick={() => onClose()}
+  >
+    <X size={16} />
+  </Button>
+);
+
 export const Toolbar = ({ accountId, mailbox, email }: Props) => {
   const accounts = useMailAccounts();
   const cards = useConversationLayout() === "cards";
@@ -259,6 +283,7 @@ export const Toolbar = ({ accountId, mailbox, email }: Props) => {
             : undefined
         }
       />
+      <CloseButton onClose={close} />
       <ToolbarDialogs
         accountId={accountId}
         email={email}

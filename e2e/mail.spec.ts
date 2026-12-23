@@ -1422,6 +1422,16 @@ test.describe("Alle Posteingänge am Handy @phone", () => {
   });
 });
 
+test("schließt die offene Mail über den Knopf in der Leiste", async ({ page }) => {
+  await login(page);
+  await expect(page.getByRole("list", { name: "Posteingang" })).toBeVisible();
+  await page.keyboard.press("j");
+  await expect(page).toHaveURL(/email=/);
+  await page.getByRole("main").getByRole("button", { name: "Schließen", exact: true }).click();
+  await expect(page).not.toHaveURL(/email=/);
+  await expect(page.getByText("Wählen Sie links eine Mail aus")).toBeVisible();
+});
+
 test.describe("Tastaturkürzel", () => {
   test("j, k, c, ? und Esc in der Mail", async ({ page }) => {
     await login(page);
