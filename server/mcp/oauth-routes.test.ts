@@ -13,7 +13,8 @@ const deps = (patch: Partial<ConsentDeps> = {}) => {
   const connections = {
     openSession: vi.fn(async () => "s2"),
     dropSession: vi.fn(async () => undefined),
-    createOAuth: vi.fn(async () => ({}) as never),
+    createOAuth: vi.fn(async () => ({ id: "o1" }) as never),
+    remove: vi.fn(async () => ({ clientId: "claude" })),
   };
   const api = {
     consent: vi.fn(async (body: { accept: boolean }) => ({
@@ -26,6 +27,7 @@ const deps = (patch: Partial<ConsentDeps> = {}) => {
   const save = vi.fn(async () => undefined);
   const revokeClient = vi.fn(async () => undefined);
   const all: ConsentDeps = {
+    allowed: async () => true,
     api,
     connections,
     grants: { save },
@@ -58,6 +60,26 @@ describe("/api/mcp-oauth/consent", () => {
     );
     expect(save).toHaveBeenCalledWith("s2", tokens);
     expect(connections.createOAuth).toHaveBeenCalledWith("u1", "s2", "Claude", "claude", ["read"]);
+  });
+
+  it("connects nothing while agents are switched off, but can still decline", async () => {
+    const off = deps({ allowed: async () => false });
+    const allow = post({ oauth_query: query, accept: true, password: "geheim" });
+    expect((await createConsentRoutes(off.all).request(allow)).status).toBe(403);
+    expect(off.api.consent).not.toHaveBeenCalled();
+    const decline = post({ oauth_query: query, accept: false });
+    expect((await createConsentRoutes(off.all).request(decline)).status).toBe(200);
+  });
+
+  it("ends the new connection when agents were switched off while it was made", async () => {
+    const answers = [true, false];
+    const { all, connections, revokeClient } = deps({ allowed: async () => answers.shift()! });
+    const response = await createConsentRoutes(all).request(
+      post({ oauth_query: query, accept: true, password: "geheim" }),
+    );
+    expect(response.status).toBe(403);
+    expect(connections.remove).toHaveBeenCalledWith("u1", "o1");
+    expect(revokeClient).toHaveBeenCalledWith("u1", "claude");
   });
 
   it("declines without a password and without a connection", async () => {

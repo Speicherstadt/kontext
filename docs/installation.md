@@ -669,7 +669,7 @@ code anew.
 ### AI agents { #ki-agenten }
 
 Agents like Claude connect via MCP to `https://<KONTEXT_DOMAIN>/mcp`; there is nothing
-to set up. Each person connects their agent themselves under *Settings → AI agents* (key)
+to set up, and they can be [switched off for everyone](#ki-vorgeben). Each person connects their agent themselves under *Settings → AI agents* (key)
 or adds the address in Claude as a connector and signs in in the browser (OAuth). For this,
 the following applies:
 
@@ -683,11 +683,51 @@ the following applies:
   employee disconnects all of their agents.
 
 The **assistant in the chat** ([AI agents → Assistant in the chat](agents.md#assistent-im-chat)) is
-available with a Claude API key: create it at console.anthropic.com and enter it in
-Company admin under *Chat → Assistant in the chat*, and choose the model (recommended:
-Claude Sonnet 5.5). Kontext stores the key encrypted and afterwards shows only its
-last four characters. Each person may ask ten questions per minute. The questions and what the assistant looks up go to Anthropic in
-the USA: this belongs in the privacy notice, along with Anthropic's data processing agreement (AVV).
+available to everyone once the company has access to a language model. Enter it in Company admin
+under *AI → Assistant in the chat*:
+
+- **Claude (Anthropic):** create a key at console.anthropic.com and choose the model (recommended:
+  Claude Sonnet 5.5).
+- **OpenAI or compatible:** any API with OpenAI's Chat Completions and function calling. Enter the
+  address up to and including `/v1`, the model's name there and the key: Mistral
+  `https://api.mistral.ai/v1`, Azure `https://<resource>.openai.azure.com/openai/v1`, a server of your own
+  with Ollama `http://<host>:11434/v1` (needs no key). Without an address the questions go to OpenAI.
+- **An address of your own** also works for Claude, such as a company gateway that speaks the Claude API
+  (without `/v1`).
+
+Kontext stores the key encrypted and afterwards shows only its last four characters. If the address or
+the provider changes, the key has to be entered again. Each person may ask ten questions per minute.
+The questions and what the assistant looks up go to this provider, with Anthropic and OpenAI to the
+USA: this belongs in the privacy notice, along with the provider's data processing agreement (AVV).
+
+#### Switching AI off or setting it for the whole server { #ki-vorgeben }
+
+Under *Settings → Company → AI*, the company admin switches agents over MCP and the assistant off
+separately, for everyone. Switching off the agents disconnects all of them at once; after switching them
+on again, each person connects theirs anew.
+
+Whoever runs the server can fix both in `.env` or `kontext.env`, for example because of compliance
+rules or a company subscription. What is set there applies to everyone, and Company admin only shows it:
+
+```sh
+# No agents of people's own, only the assistant with the company's access
+AGENTS_ENABLED=false
+ASSISTANT_ENABLED=true
+ASSISTANT_PROVIDER=openai
+ASSISTANT_URL=https://ki.firma.de/v1
+ASSISTANT_MODEL=mistral-large-latest
+ASSISTANT_API_KEY=…
+```
+
+- `AGENTS_ENABLED` and `ASSISTANT_ENABLED` take `true` or `false`; empty leaves the choice to Company
+  admin.
+- The four values of the access count together: with one of them set, `ASSISTANT_MODEL` is required, and
+  `ASSISTANT_API_KEY` too, except for `openai` with an address of your own. Otherwise the server does not
+  start and says what is missing. `ASSISTANT_PROVIDER` is `anthropic` (if empty) or `openai`.
+- The change applies after a restart of Kontext; agents still connected are disconnected at the start.
+
+The [AI spam filter](#ki-spamfilter) is separate: Stalwart asks its model itself, and it has its own
+switch and its own key.
 
 ### Stalwart Enterprise (optional) { #stalwart-enterprise }
 
@@ -768,8 +808,8 @@ Company admin under *Email security → AI spam filter*:
 
 - **Provider** Anthropic, OpenAI, Google Gemini or an Ollama server of your own, the **model**
   (such as `claude-haiku-5-5`) and the **API key**; with Ollama, the server's address instead of the
-  key. If a Claude key is already entered for the [assistant in the chat](#ki-agenten),
-  the spam filter can share it (checkbox “Use the assistant's key from the chat”);
+  key. If a Claude key is already entered in Company admin for the
+  [assistant in the chat](#ki-agenten), without an address of its own, the spam filter can share it (checkbox “Use the assistant's key from the chat”);
   both costs then run over the same key.
 - **Effect:** “Counts in the spam score” (the verdict raises or lowers Stalwart's spam score) or
   “Only observe” (the verdict is only written into the mail, the score stays as it was) – good for
@@ -1455,6 +1495,9 @@ a warning to the log.
 | `SCHREIBZEUG_CLIENT_SECRET` | empty | secret with which Schreibzeug signs in to Kontext |
 | `SCHREIBZEUG_VERSION` | `latest` | version of the `tristanteu/schreibzeug` image |
 | `PLACES_URL` | Photon by komoot | place suggestions; empty: off ([Place suggestions](#ortsvorschlage)) |
+| `AGENTS_ENABLED` | empty | `false` switches off [AI agents](#ki-agenten) over MCP for everyone, `true` keeps them allowed; empty: Company admin decides |
+| `ASSISTANT_ENABLED` | empty | the same for the assistant in the chat |
+| `ASSISTANT_PROVIDER`, `ASSISTANT_URL`, `ASSISTANT_MODEL`, `ASSISTANT_API_KEY` | empty | the API the assistant asks, [set for the whole server](#ki-vorgeben); empty: Company admin decides |
 | `RESTIC_REPOSITORY`, `RESTIC_PASSWORD` | – | target and password of the [backups](#5-backups) |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | – | keys for an S3 target |
 | `BACKUP_WARN_GB` | `8` | from this backup size on, `backup.sh` writes a warning |
@@ -1488,6 +1531,9 @@ image sets `PORT=3000`, `STATIC_DIR=/app/dist`, `DATABASE_PATH=/data/kontext.db`
 | `SCHREIBZEUG_CLIENT_ID` | `schreibzeug` | client ID of Schreibzeug (its `OIDC_CLIENT_ID`) |
 | `SCHREIBZEUG_CLIENT_SECRET` | empty | its `OIDC_CLIENT_SECRET`, at least 32 characters |
 | `PLACES_URL` | `https://photon.komoot.io/api/` | Photon for place suggestions; empty: off |
+| `AGENTS_ENABLED` | empty | `false` switches off [AI agents](#ki-agenten) over MCP for everyone, `true` keeps them allowed; empty: Company admin decides |
+| `ASSISTANT_ENABLED` | empty | the same for the assistant in the chat |
+| `ASSISTANT_PROVIDER`, `ASSISTANT_URL`, `ASSISTANT_MODEL`, `ASSISTANT_API_KEY` | empty | the API the assistant asks, [set for the whole server](#ki-vorgeben); empty: Company admin decides |
 | `STATIC_DIR` | empty | the built app; if set, the server serves it as well |
 | `NODE_ENV` | – | `production` in the image; otherwise the server uses development values (a fixed secret, admin and LiveKit from `dev/config.ts`) |
 

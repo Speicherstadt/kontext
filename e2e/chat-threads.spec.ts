@@ -341,8 +341,7 @@ test.describe("Chat am Tablet", () => {
 test.describe("Firmenverwaltung: Team-Chat", () => {
   test("Aufbewahrung einstellen, der Chat sagt es", async ({ page }) => {
     await login(page);
-    // The assistant's card below has a "Speichern" of its own.
-    const save = page.getByRole("button", { name: "Speichern" }).first();
+    const save = page.getByRole("button", { name: "Speichern" });
     await page.goto("/settings?section=company-chat");
     const keep = page.getByRole("combobox", { name: /Nachrichten aufbewahren/ });
     await choose(keep, "5 Jahre");

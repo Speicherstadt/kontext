@@ -46,6 +46,7 @@ describe("/mcp while Stalwart is briefly unavailable", () => {
       status: "unavailable" as const,
     }));
     const endpoint = createMcpEndpoint({
+      allowed: async () => true,
       connections: { remove } as unknown as Connections,
       grants,
       stalwartUrl: "http://stalwart",

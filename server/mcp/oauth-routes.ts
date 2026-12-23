@@ -9,7 +9,7 @@ import { z } from "zod";
 import type { Grants } from "../auth";
 import type { LoginResult } from "../stalwart";
 import type { Connections } from "./connections";
-import { scopesFor } from "./routes";
+import { AGENTS_OFF, scopesFor } from "./routes";
 
 export type ConsentApi = {
   /** Better Auth's /oauth2/consent for the signed-in person: where the browser goes next. */
@@ -22,8 +22,10 @@ export type ConsentApi = {
 };
 
 export type ConsentDeps = {
+  /** Whether agents may be connected now (server/ai/policy.ts). */
+  allowed: () => Promise<boolean>;
   api: ConsentApi;
-  connections: Pick<Connections, "openSession" | "dropSession" | "createOAuth">;
+  connections: Pick<Connections, "openSession" | "dropSession" | "createOAuth" | "remove">;
   grants: Pick<Grants, "save">;
   userOf: (request: Request) => Promise<{ id: string; email: string } | null>;
   login: (credentials: { email: string; password: string; code?: string }) => Promise<LoginResult>;
@@ -53,6 +55,7 @@ export const acceptedScopes = (requested: string | null, write: boolean): string
     .join(" ");
 
 export const createConsentRoutes = ({
+  allowed,
   api,
   connections,
   grants,
@@ -76,6 +79,7 @@ export const createConsentRoutes = ({
 
     if (!accept) return c.json(await api.consent({ accept: false, oauth_query }, headers));
 
+    if (!(await allowed())) return c.json({ error: AGENTS_OFF }, 403);
     if (!password) return c.json({ error: "Passwort fehlt." }, 400);
     if (!mayTryPassword(user.id)) {
       return c.json({ error: "Zu viele Versuche – bitte in einer Minute noch einmal." }, 429);
@@ -101,7 +105,19 @@ export const createConsentRoutes = ({
     });
     try {
       await grants.save(sessionId, result.tokens);
-      await connections.createOAuth(user.id, sessionId, name, clientId, scopesFor(write));
+      const info = await connections.createOAuth(
+        user.id,
+        sessionId,
+        name,
+        clientId,
+        scopesFor(write),
+      );
+      // Switched off meanwhile: ending all connections may have missed this one (routes.ts).
+      if (!(await allowed())) {
+        await connections.remove(user.id, info.id);
+        await revokeClient(user.id, clientId);
+        return c.json({ error: AGENTS_OFF }, 403);
+      }
     } catch (error) {
       await connections.dropSession(sessionId);
       await revokeClient(user.id, clientId);

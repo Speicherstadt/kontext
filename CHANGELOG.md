@@ -7,6 +7,12 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 
 ## Unreleased
 
+- AI: under Settings → Company → AI, the company admin switches off AI agents (MCP) for everyone, which
+  disconnects all of them at once, and separately the assistant in the chat. The assistant's settings
+  moved there from “Chat”. Besides Claude it now works with OpenAI and compatible APIs (Mistral, Azure,
+  Ollama …), also at an address of your own. Both can be fixed for the whole server with
+  `AGENTS_ENABLED` and `ASSISTANT_…` in `deploy/.env` or `kontext.env` (installation guide,
+  “AI agents”). Compose: the new variables arrive only with the new `deploy/compose.yaml`.
 - Mail: Enter in the recipient or subject field no longer sends the mail but goes on to the next
   field; Ctrl+Enter (Cmd+Enter on a Mac) and “Send” do. Without a subject or text, Kontext asks before
   sending; Settings → Appearance switches the question off, per device. Tab goes from the subject to

@@ -28,7 +28,7 @@ import { createSessionInfo } from "./session-info";
 import { createAuthorityStore } from "./smime/authorities";
 import { createSnoozeStore } from "./snooze/store";
 import { createTaskStore } from "./tasks/store";
-import { mountAgents } from "./wiring/agents";
+import { createAiAccess, mountAgents } from "./wiring/agents";
 import { mountCalls } from "./wiring/calls";
 import { createChat, mountChat } from "./wiring/chat";
 import { mountCompany } from "./wiring/company";
@@ -130,11 +130,13 @@ export const createApp = async (env: Env) => {
   app.get("/api/version", (c) => c.json({ version: packageVersion }));
   mountSignIn(app, signIn);
   const smimeAuthorities = createAuthorityStore(db);
+  const ai = await createAiAccess(env, signIn);
   const company = env.STALWART_ADMIN_KEY
     ? await mountCompany(app, {
         env,
         adminKey: env.STALWART_ADMIN_KEY,
         signIn,
+        ai,
         categories,
         smimeAuthorities,
         chatRetention: chat.retention,
@@ -180,7 +182,7 @@ export const createApp = async (env: Env) => {
   mountChat(app, { db, chat, store: chatStore, hub, pusher, session });
   const taskNotices = mountTasks(app, { env, tasks, hub, pusher, session });
   mountDocuments(app, env, signIn, company?.mailboxFolders ?? null);
-  const mcp = await mountAgents(app, { env, signIn, taskNotices });
+  const mcp = await mountAgents(app, { env, signIn, taskNotices, ai });
   mountMailHelpers(app, { env, db, grants, snoozes, pusher, session });
   mountPlacesAndPhotos(app, env, session);
   mountEncryption(app, { env, db, pusher, session, smimeAuthorities });

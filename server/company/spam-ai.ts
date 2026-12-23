@@ -241,10 +241,14 @@ const ENTERPRISE_ONLY = "Der KI-Spamfilter braucht Stalwart Enterprise.";
 /** The Firmenverwaltung's routes; behind its check (routes.ts). Changes only with Enterprise. */
 export const spamAiRoutes = (
   spamAi: SpamAi,
-  { settings, edition }: Pick<CompanyDeps, "settings" | "edition">,
+  { ai, edition }: Pick<CompanyDeps, "ai" | "edition">,
 ) => {
   const app = new Hono<Env>();
-  const assistantKey = async () => (await settings.assistant())?.apiKey;
+  /** Only a key the Firmenverwaltung entered for Anthropic itself: Stalwart keeps a copy of it. */
+  const assistantKey = async () => {
+    const { value, fixed } = await ai.connection();
+    return !fixed && value?.provider === "anthropic" && !value.url ? value.apiKey : undefined;
+  };
   const view = async () => spamAi.read(Boolean(await assistantKey()));
   const enterprise = async () => (edition ? await edition() : "unknown") === "enterprise";
   const answer = async (result: Result<null>) =>

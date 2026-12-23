@@ -32,6 +32,7 @@ import {
   Scale,
   ShieldCheck,
   Signature,
+  Sparkles,
   Stamp,
   TextQuote,
   Timer,
@@ -46,6 +47,8 @@ import { useIsCompanyAdmin } from "@/company-core/queries";
 import { TabBar } from "@/components/shell/tab-bar-slot";
 import { useExternalAccounts } from "@/external-accounts/queries";
 import { AgentsSection } from "@/features/agents/agents-section";
+import { useAgentsAllowed } from "@/features/agents/api";
+import { AgentsSwitchSection } from "@/features/company/agents-switch-section";
 import { AssistantSection } from "@/features/company/assistant-section";
 import { BackupSection } from "@/features/company/backup-section";
 import { BrandingSection } from "@/features/company/branding-section";
@@ -138,6 +141,7 @@ const COMPANY: Entry[] = [
   { id: "company-legal", label: m.company_legal, icon: Scale },
   { id: "company-vacation", label: m.company_vacation_templates, icon: Palmtree },
   { id: "company-chat", label: m.company_chat, icon: MessagesSquare },
+  { id: "company-ai", label: m.company_ai, icon: Sparkles },
   { id: "company-security", label: m.company_security, icon: ShieldCheck },
   { id: "company-idle", label: m.company_idle, icon: Timer },
   { id: "company-external", label: m.company_external, icon: Globe },
@@ -183,9 +187,10 @@ const CONTENT: Record<Section, () => ReactNode> = {
   "company-signature": () => <CompanySignatureSection />,
   "company-legal": () => <LegalFooterSection />,
   "company-vacation": () => <VacationTemplatesSection />,
-  "company-chat": () => (
+  "company-chat": () => <ChatSection />,
+  "company-ai": () => (
     <>
-      <ChatSection />
+      <AgentsSwitchSection />
       <AssistantSection />
     </>
   ),
@@ -237,17 +242,19 @@ const SectionLinks = ({ entries, current }: { entries: Entry[]; current: Section
   </ul>
 );
 
-export const SettingsPage = ({ section }: { section: Section | undefined }) => {
-  const current = section ?? "profile";
-  const admin = useIsCompanyAdmin();
+/** The entries this server and its license have something for. */
+const useEntries = (): { own: Entry[]; company: Entry[] } => {
   // Other mailboxes need the server's Stalwart key; without it the entry is left out.
   const { data: external } = useExternalAccounts();
   // Restoring deleted items is Stalwart Enterprise's. Masked addresses are in every edition since
   // Stalwart 1.1.1; their page says so where an older Stalwart refuses them.
   const enterprise = useStalwartEdition() === "enterprise";
+  const agents = useAgentsAllowed();
   const own = OWN.filter(
     (entry) =>
-      (entry.id !== "accounts" || external !== null) && (entry.id !== "deleted" || enterprise),
+      (entry.id !== "accounts" || external !== null) &&
+      (entry.id !== "deleted" || enterprise) &&
+      (entry.id !== "agents" || agents),
   );
   // Telephony needs LiveKit on the server; without it the section has nothing to set.
   const phone = usePhone().enabled;
@@ -258,6 +265,13 @@ export const SettingsPage = ({ section }: { section: Section | undefined }) => {
       // Enterprise's.
       (!["company-health", "company-branding", "company-sso"].includes(entry.id) || enterprise),
   );
+  return { own, company };
+};
+
+export const SettingsPage = ({ section }: { section: Section | undefined }) => {
+  const current = section ?? "profile";
+  const admin = useIsCompanyAdmin();
+  const { own, company } = useEntries();
   const title = [...OWN, ...COMPANY].find((s) => s.id === current)!.label();
   return (
     <>

@@ -12,7 +12,7 @@ vi.mock("../db", async () => ({
 
 const { schema } = await import("../db");
 const { createConnections } = await import("../mcp/connections");
-const { mountAgents } = await import("./agents");
+const { createAiAccess, mountAgents } = await import("./agents");
 const { mountSignIn } = await import("./sign-in");
 const { mountDav } = await import("./tasks");
 
@@ -111,7 +111,8 @@ const accesses: [string, string, (end: End) => Promise<{ app: Hono; done: string
       const { app, signIn, done } = setup(end, [
         [schema.mcpKey, [{ id: "k1", sessionId: "s2", clientId: null }]],
       ]);
-      await mountAgents(app, { env, signIn, taskNotices: {} } as unknown as Parameters<
+      const ai = await createAiAccess(env, signIn);
+      await mountAgents(app, { env, signIn, taskNotices: {}, ai } as unknown as Parameters<
         typeof mountAgents
       >[1]);
       return { app, done };

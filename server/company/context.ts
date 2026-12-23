@@ -5,6 +5,7 @@
 
 import type { Context } from "hono";
 import { z } from "zod";
+import type { AiPolicy } from "../ai/policy";
 import type { CategoryStore } from "../categories/store";
 import {
   type Company,
@@ -30,6 +31,10 @@ export type CompanyDeps = {
   /** Free and busy times of the company's calendars. */
   calendars: Calendars;
   settings: CompanySettings;
+  /** What is allowed of AI, by the environment or these settings (server/ai/policy.ts). */
+  ai: AiPolicy;
+  /** Ends every agent's connection on the server (agents.ts). */
+  endAgents: () => Promise<void>;
   /** Hinweis „Extern“: the switch and the partner domains (external-hint.ts). */
   externalHint: ExternalHintStore;
   /** S/MIME authorities the company trusts beyond Mozilla's list (smime/authorities.ts). */
@@ -126,6 +131,9 @@ export const createLoader = ({ management, mailstore, currentEmail }: CompanyDep
     };
   };
 };
+
+/** For a change to what the server's environment decides. */
+export const FIXED_BY_SERVER = "Das ist auf dem Server fest eingestellt.";
 
 export const bad = (error: string) => Response.json({ error }, { status: 400 });
 export const notFound = () => Response.json({ error: "Nicht gefunden" }, { status: 404 });

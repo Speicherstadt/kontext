@@ -24,6 +24,7 @@ export const settingsSections = [
   "company-legal",
   "company-vacation",
   "company-chat",
+  "company-ai",
   "company-security",
   "company-idle",
   "company-external",

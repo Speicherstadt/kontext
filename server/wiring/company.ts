@@ -51,6 +51,7 @@ import { createSubscribedCalendars } from "../subscriptions/calendars";
 import { createSubscriptionRoutes } from "../subscriptions/routes";
 import { createSubscriptionRunner } from "../subscriptions/runner";
 import { createSubscriptionStore } from "../subscriptions/store";
+import type { AiAccess } from "./agents";
 import { endSessionsOf, type SignIn } from "./sign-in";
 
 type AccountsOf = (request: Request) => Promise<SessionAccount[] | null>;
@@ -59,6 +60,7 @@ export type CompanyDeps = {
   env: Env;
   adminKey: string;
   signIn: SignIn;
+  ai: Pick<AiAccess, "policy" | "endAgents">;
   categories: CategoryStore;
   smimeAuthorities: AuthorityStore;
   chatRetention: ChatRetention;
@@ -150,6 +152,8 @@ export const mountCompany = async (app: Hono, deps: CompanyDeps) => {
         .catch((error: Error) => console.warn(`Dokumente: ${error.message}`));
     },
     settings,
+    ai: deps.ai.policy,
+    endAgents: deps.ai.endAgents,
     externalHint: createExternalHintStore(db),
     smimeAuthorities: deps.smimeAuthorities,
     signatureDetails,

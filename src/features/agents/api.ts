@@ -23,20 +23,24 @@ const send = async <T>(method: string, path: string, body?: unknown): Promise<T>
   return result;
 };
 
-const KEYS = ["mcp-keys"];
+export const CONNECTIONS_KEY = ["mcp-keys"];
 
-export const useConnections = () =>
-  useQuery({
-    queryKey: KEYS,
-    queryFn: async () => (await send<{ connections: ConnectionInfo[] }>("GET", "")).connections,
-  });
+type Agents = { enabled: boolean; connections: ConnectionInfo[] };
+
+const useAgents = <T>(select: (agents: Agents) => T) =>
+  useQuery({ queryKey: CONNECTIONS_KEY, queryFn: () => send<Agents>("GET", ""), select });
+
+export const useConnections = () => useAgents(({ connections }) => connections);
+
+/** Whether agents may be connected on this server (server/ai/policy.ts); true until known. */
+export const useAgentsAllowed = (): boolean => useAgents(({ enabled }) => enabled).data ?? true;
 
 /** A change to the keys; the list is loaded again afterwards. */
 const useKeyChange = <T, R>(change: (value: T) => Promise<R>) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: change,
-    onSettled: () => queryClient.invalidateQueries({ queryKey: KEYS }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: CONNECTIONS_KEY }),
   });
 };
 

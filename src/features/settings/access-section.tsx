@@ -10,7 +10,7 @@ import { useToast } from "@/components/ui/toast";
 import { useErrorToast } from "@/components/use-error-toast";
 import { useExternalAccounts } from "@/external-accounts/queries";
 import { AgentConnection } from "@/features/agents/agents-section";
-import { useConnections } from "@/features/agents/api";
+import { useAgentsAllowed, useConnections } from "@/features/agents/api";
 import { Badge, ConfirmButton } from "@/features/company/fields";
 import type { settingsSections } from "@/features/settings/sections";
 import type { OAuthGrant } from "@/jmap/oauth-grants";
@@ -176,8 +176,10 @@ const AppPasswordsList = () => {
   );
 };
 
+/** Only where the server allows agents at all. */
 const AgentsList = () => {
   const { data: connections = [] } = useConnections();
+  if (!useAgentsAllowed()) return null;
   return (
     <SettingsCard title={m.settings_agents()}>
       {connections.length ? (

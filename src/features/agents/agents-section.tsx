@@ -17,6 +17,7 @@ import {
   type ConnectionInfo,
   claudeCodeCommand,
   mcpAddress,
+  useAgentsAllowed,
   useConnections,
   useCreateKey,
   useRevoke,
@@ -214,10 +215,13 @@ const ConnectionsCard = () => {
   );
 };
 
-export const AgentsSection = () => (
-  <>
-    <ConnectCard />
-    <ConnectionsCard />
-    <NewKeyCard />
-  </>
-);
+export const AgentsSection = () =>
+  useAgentsAllowed() ? (
+    <>
+      <ConnectCard />
+      <ConnectionsCard />
+      <NewKeyCard />
+    </>
+  ) : (
+    <p className="m-0 text-[14px] text-muted">{m.agents_switched_off()}</p>
+  );

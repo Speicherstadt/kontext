@@ -1,6 +1,6 @@
 /**
  * /api/assistant: the assistant in the chat (agent.ts). GET tells the app whether there is one
- * (once the Firmenverwaltung saved a Claude API key, server/company/assistant.ts); POST answers
+ * (allowed and with an API to ask, server/ai/policy.ts) and who gets the questions; POST answers
  * the last question of a conversation the app keeps.
  * The tools act with the signed-in person's own Stalwart token, so the assistant sees what they
  * see; like an agent over /mcp it saves drafts but never sends anything.
@@ -8,18 +8,20 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { Hono } from "hono";
 import { z } from "zod";
+import { type AssistantConnection, recipientOf } from "../ai/connection";
 import { INSTRUCTIONS } from "../mcp/server";
 import type { ToolContext } from "../mcp/tool";
 import { TOOLS } from "../mcp/tools";
 import { tokenOrUnavailable, unavailable } from "../stalwart-away";
 import { askAssistant, type CreateMessage } from "./agent";
+import { openAiCreate } from "./openai";
 
-export type AssistantConfig = { create: CreateMessage; model: string };
+export type AssistantConfig = { create: CreateMessage; model: string; recipient: string };
 
 export type AssistantUser = { sessionId: string; userId: string; email: string };
 
 export type AssistantDeps = {
-  /** The Messages API with the company's key and model, or null while none is set. */
+  /** The API to ask with its model, or null while there is none or the assistant is off. */
   configOf: () => Promise<AssistantConfig | null>;
   userOf: (request: Request) => Promise<AssistantUser | null>;
   grants: { accessToken: (sessionId: string) => Promise<string | null> };
@@ -53,25 +55,40 @@ export const systemPrompt = (email: string, now: Date) =>
   ].join("\n\n");
 
 /** The SDK's messages.create with this key; the SDK retries rate limits and overload itself. */
-export const anthropicCreate = (apiKey: string): CreateMessage => {
-  const client = new Anthropic({ apiKey });
+const anthropicCreate = ({ url, apiKey }: AssistantConnection): CreateMessage => {
+  // The questions go to the address set and to no other, as in openai.ts.
+  const client = new Anthropic({
+    apiKey,
+    ...(url ? { baseURL: url } : {}),
+    fetchOptions: { redirect: "error" },
+  });
   return (params) => client.messages.create(params);
 };
 
-/** The config from the saved setting, with one client per key rather than one per question. */
+const createOf = (connection: AssistantConnection): CreateMessage =>
+  connection.provider === "openai" ? openAiCreate(connection) : anthropicCreate(connection);
+
+const sameApi = (a: AssistantConnection, b: AssistantConnection) =>
+  a.provider === b.provider && a.url === b.url && a.apiKey === b.apiKey;
+
+/** The config from the connection set, with one client per API rather than one per question. */
 export const configFrom = (
-  read: () => Promise<{ apiKey: string; model: string } | null>,
-  createFor: (apiKey: string) => CreateMessage = anthropicCreate,
+  read: () => Promise<AssistantConnection | null>,
+  createFor: (connection: AssistantConnection) => CreateMessage = createOf,
 ) => {
-  // let: ein Client je Schlüssel über die Fragen hinweg, neu erst, wenn der Schlüssel wechselt
-  let client: { apiKey: string; create: CreateMessage } | null = null;
+  // let: ein Client je API über die Fragen hinweg, neu erst, wenn Anbieter, Adresse oder Schlüssel wechseln
+  let client: { connection: AssistantConnection; create: CreateMessage } | null = null;
   return async (): Promise<AssistantConfig | null> => {
-    const setting = await read();
-    if (!setting) return null;
-    if (client?.apiKey !== setting.apiKey) {
-      client = { apiKey: setting.apiKey, create: createFor(setting.apiKey) };
+    const connection = await read();
+    if (!connection) return null;
+    if (!client || !sameApi(client.connection, connection)) {
+      client = { connection, create: createFor(connection) };
     }
-    return { create: client.create, model: setting.model };
+    return {
+      create: client.create,
+      model: connection.model,
+      recipient: recipientOf(connection),
+    };
   };
 };
 
@@ -82,7 +99,8 @@ export const createAssistantRoutes = (deps: AssistantDeps) => {
 
   app.get("/", async (c) => {
     if (!(await userOf(c.req.raw))) return c.json({ error: "Nicht angemeldet" }, 401);
-    return c.json({ enabled: (await configOf()) !== null });
+    const config = await configOf();
+    return c.json({ enabled: config !== null, recipient: config?.recipient ?? null });
   });
 
   app.post("/", async (c) => {
@@ -101,7 +119,8 @@ export const createAssistantRoutes = (deps: AssistantDeps) => {
     try {
       const answer = await askAssistant(
         {
-          ...config,
+          create: config.create,
+          model: config.model,
           system: systemPrompt(user.email, now()),
           tools: TOOLS,
           context: contextFor(token, user.email),

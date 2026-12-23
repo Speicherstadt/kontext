@@ -2,6 +2,7 @@
 import { eq } from "drizzle-orm";
 import { type SentCopy, withSentCopy } from "../../src/lib/sent-copy";
 import type { VacationTemplate } from "../../src/lib/vacation-template";
+import type { AssistantConnection } from "../ai/connection";
 import type { Sealer } from "../crypto";
 import type { Db } from "../db";
 import * as schema from "../db/schema";
@@ -29,13 +30,17 @@ export type CompanySettings = {
   /** „Gesendete Mails ablegen“ per shared mailbox (sent-copies.ts); only those not the default. */
   sentCopies: () => Promise<Record<string, SentCopy>>;
   saveSentCopy: (accountId: string, copy: SentCopy) => Promise<void>;
-  /** The assistant in the chat (assistant.ts): Claude API key and model; the key sealed at rest. */
-  assistant: () => Promise<AssistantSetting | null>;
+  /** The assistant in the chat (assistant.ts): the API it asks; sealed at rest for its key. */
+  assistant: () => Promise<AssistantConnection | null>;
   /** null takes the assistant away. */
-  saveAssistant: (setting: AssistantSetting | null) => Promise<void>;
+  saveAssistant: (connection: AssistantConnection | null) => Promise<void>;
+  /** Whether the assistant may be used, once it has a connection; on until switched off. */
+  assistantEnabled: () => Promise<boolean>;
+  saveAssistantEnabled: (enabled: boolean) => Promise<void>;
+  /** Whether people may connect agents over MCP (agents.ts); on until switched off. */
+  agentsEnabled: () => Promise<boolean>;
+  saveAgentsEnabled: (enabled: boolean) => Promise<void>;
 };
-
-export type AssistantSetting = { apiKey: string; model: string };
 
 const SIGNATURE = "signature";
 const M365 = "m365";
@@ -44,6 +49,8 @@ const IDLE_LOGOUT = "idleLogout";
 const VACATION_TEMPLATES = "vacationTemplates";
 const PHISHING_REPORT = "phishingReport";
 const ASSISTANT = "assistant";
+const ASSISTANT_ENABLED = "assistantEnabled";
+const AGENTS_ENABLED = "agentsEnabled";
 const SENT_COPIES = "sentCopies";
 
 export const createCompanySettings = (db: Db, sealer: Sealer): CompanySettings => {
@@ -61,6 +68,8 @@ export const createCompanySettings = (db: Db, sealer: Sealer): CompanySettings =
       .values(row)
       .onConflictDoUpdate({ target: schema.companySetting.key, set: row });
   };
+
+  const isOn = async (key: string) => (await read(key)) !== "false";
 
   const sentCopies = async (): Promise<Record<string, SentCopy>> => {
     const value = await read(SENT_COPIES);
@@ -94,7 +103,11 @@ export const createCompanySettings = (db: Db, sealer: Sealer): CompanySettings =
       write(SENT_COPIES, JSON.stringify(withSentCopy(await sentCopies(), accountId, copy))),
     assistant: async () => {
       const value = await read(ASSISTANT);
-      return value ? (JSON.parse(await sealer.open(value)) as AssistantSetting) : null;
+      if (!value) return null;
+      const saved = JSON.parse(await sealer.open(value)) as Partial<AssistantConnection> &
+        Pick<AssistantConnection, "model" | "apiKey">;
+      // Saved before there was a choice: Claude at Anthropic.
+      return { provider: "anthropic", url: "", ...saved };
     },
     saveAssistant: async (setting) =>
       setting
@@ -102,5 +115,9 @@ export const createCompanySettings = (db: Db, sealer: Sealer): CompanySettings =
         : void (await db
             .delete(schema.companySetting)
             .where(eq(schema.companySetting.key, ASSISTANT))),
+    assistantEnabled: () => isOn(ASSISTANT_ENABLED),
+    saveAssistantEnabled: (enabled) => write(ASSISTANT_ENABLED, String(enabled)),
+    agentsEnabled: () => isOn(AGENTS_ENABLED),
+    saveAgentsEnabled: (enabled) => write(AGENTS_ENABLED, String(enabled)),
   };
 };

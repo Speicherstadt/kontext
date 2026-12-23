@@ -27,7 +27,12 @@ import { createWriter, type TaskApi } from "./writer";
 
 const HOUR = 3_600_000;
 
+/** What everyone hears who wants to connect or use an agent while they are switched off. */
+export const AGENTS_OFF = "KI-Agenten sind auf diesem Server abgeschaltet.";
+
 export type McpDeps = {
+  /** Whether agents may be connected and used now (server/ai/policy.ts). */
+  allowed: () => Promise<boolean>;
   connections: Connections;
   grants: Pick<Grants, "accessToken" | "save">;
   stalwartUrl: string;
@@ -151,6 +156,7 @@ export const createMcpEndpoint = (deps: McpDeps) => {
     found instanceof Response ? found : expired();
 
   return async (request: Request): Promise<Response> => {
+    if (!(await deps.allowed())) return Response.json({ error: AGENTS_OFF }, { status: 403 });
     const caller = await callerOf(request);
     if (caller instanceof Response) return caller;
     const token = await tokenOrUnavailable(grants, caller.sessionId);
@@ -188,18 +194,19 @@ export const createMcpEndpoint = (deps: McpDeps) => {
 };
 
 export const createMcpKeyRoutes = (deps: McpDeps) => {
-  const { connections, grants, userOf, login, mayTryPassword } = deps;
+  const { allowed, connections, grants, userOf, login, mayTryPassword } = deps;
   const app = new Hono();
 
   app.get("/", async (c) => {
     const user = await userOf(c.req.raw);
     if (!user) return c.json({ error: "Nicht angemeldet" }, 401);
-    return c.json({ connections: await connections.list(user.id) });
+    return c.json({ enabled: await allowed(), connections: await connections.list(user.id) });
   });
 
   app.post("/", async (c) => {
     const user = await userOf(c.req.raw);
     if (!user) return c.json({ error: "Nicht angemeldet" }, 401);
+    if (!(await allowed())) return c.json({ error: AGENTS_OFF }, 403);
     const parsed = newKeySchema.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return c.json({ error: "Name und Passwort fehlen." }, 400);
     const { name, password, code, write } = parsed.data;
@@ -220,6 +227,11 @@ export const createMcpKeyRoutes = (deps: McpDeps) => {
       throw error;
     }
     const { key, info } = await connections.createKey(user.id, sessionId, name, scopesFor(write));
+    // Switched off while the password was checked: ending all connections may have missed this one.
+    if (!(await allowed())) {
+      await connections.remove(user.id, info.id);
+      return c.json({ error: AGENTS_OFF }, 403);
+    }
     return c.json({ status: "ok" as const, key, info });
   });
 

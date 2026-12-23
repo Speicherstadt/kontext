@@ -5,6 +5,7 @@
 
 import type { Hono } from "hono";
 import { version as packageVersion } from "../../package.json";
+import { type AiPolicy, createAiPolicy } from "../ai/policy";
 import { configFrom, createAssistantRoutes } from "../assistant/routes";
 import { withClientIp } from "../client-ip";
 import { createCompanySettings } from "../company/settings";
@@ -12,10 +13,11 @@ import { createSealer } from "../crypto";
 import { endGrant } from "../end-grant";
 import type { Env } from "../env";
 import { createAttempts } from "../mcp/attempts";
-import { createConnections } from "../mcp/connections";
+import { type Connections, createConnections, endAllConnections } from "../mcp/connections";
 import { createOAuthCaller, createRevokeClient, jwtVerifier } from "../mcp/oauth";
 import { createConsentRoutes } from "../mcp/oauth-routes";
 import {
+  AGENTS_OFF,
   createMcpEndpoint,
   createMcpKeyRoutes,
   createToolContext,
@@ -49,13 +51,60 @@ const consentAt = (env: Env, auth: SignIn["auth"]) => async (body: unknown, head
   return (await response.json()) as { url: string };
 };
 
+export type AiAccess = {
+  /** What the environment and the Firmenverwaltung allow of AI (server/ai/policy.ts). */
+  policy: AiPolicy;
+  connections: Connections;
+  revokeClient: ReturnType<typeof createRevokeClient>;
+  /** Ends every agent's connection, with its consent and tokens. */
+  endAgents: () => Promise<void>;
+};
+
+/** What the agents and the Firmenverwaltung share, which switches them off. */
+export const createAiAccess = async (env: Env, { db, grants }: SignIn): Promise<AiAccess> => {
+  const settings = createCompanySettings(
+    db,
+    await createSealer(env.BETTER_AUTH_SECRET, "mail-sync"),
+  );
+  const end = (sessionId: string) => endGrant(grants, sessionId);
+  const connections = createConnections(db, undefined, end);
+  const revokeClient = createRevokeClient(db);
+  return {
+    policy: createAiPolicy(env, settings),
+    connections,
+    revokeClient,
+    endAgents: async () => {
+      const ended = await endAllConnections(db, end);
+      await Promise.all(
+        ended.map(({ userId, clientId }) => (clientId ? revokeClient(userId, clientId) : null)),
+      );
+    },
+  };
+};
+
+/**
+ * Switched off in the environment while the server was down, or stopped in the middle of ending
+ * them: the connections end at the start. Nobody waits for it, /mcp refuses them already.
+ */
+const endAgentsWhenOff = async ({ policy, endAgents }: AiAccess) => {
+  if (!(await policy.agents()).value) await endAgents();
+};
+
 export const mountAgents = async (
   app: Hono,
-  { env, signIn, taskNotices }: { env: Env; signIn: SignIn; taskNotices: TaskNotices },
+  {
+    env,
+    signIn,
+    taskNotices,
+    ai,
+  }: { env: Env; signIn: SignIn; taskNotices: TaskNotices; ai: AiAccess },
 ): Promise<McpDeps> => {
-  const { db, auth, grants } = signIn;
-  const connections = createConnections(db, undefined, (id) => endGrant(grants, id));
-  const revokeClient = createRevokeClient(db);
+  const { auth, grants } = signIn;
+  const { policy, connections, revokeClient } = ai;
+  const allowed = async () => (await policy.agents()).value;
+  void endAgentsWhenOff(ai).catch((error: Error) =>
+    console.warn(`KI-Agenten trennen: ${error.message}`),
+  );
   const oauthCaller = createOAuthCaller({
     connections,
     revokeClient,
@@ -63,6 +112,7 @@ export const mountAgents = async (
     verify: jwtVerifier(env.BETTER_AUTH_URL, `http://127.0.0.1:${env.PORT}/api/auth/jwks`),
   });
   const mcp: McpDeps = {
+    allowed,
     connections,
     grants,
     stalwartUrl: env.STALWART_URL,
@@ -101,16 +151,15 @@ export const mountAgents = async (
       "/.well-known/oauth-protected-resource/*",
       "/.well-known/oauth-authorization-server/*",
     ],
-    (c) => auth.handler(withClientIp(c.req.raw)),
+    async (c) =>
+      (await allowed())
+        ? auth.handler(withClientIp(c.req.raw))
+        : c.json({ error: AGENTS_OFF }, 404),
   );
   app.route(
     "/api/assistant",
     createAssistantRoutes({
-      // Key and model come from the Firmenverwaltung (server/company/assistant.ts).
-      configOf: configFrom(
-        createCompanySettings(db, await createSealer(env.BETTER_AUTH_SECRET, "mail-sync"))
-          .assistant,
-      ),
+      configOf: configFrom(policy.activeConnection),
       userOf: async (request) => {
         const found = await auth.api.getSession({ headers: request.headers });
         return found

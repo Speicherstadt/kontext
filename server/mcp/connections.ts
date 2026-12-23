@@ -70,11 +70,29 @@ const toInfo = (row: Row, recent: LogLine[]): ConnectionInfo => ({
   recent,
 });
 
+type EndGrant = (sessionId: string) => Promise<void>;
+
+/** Ends a connection with its session: first the grant at Stalwart, then everything here. */
+const removing = (db: Db, endGrant: EndGrant) => async (row: Row) => {
+  await endGrant(row.sessionId);
+  await db.delete(schema.session).where(eq(schema.session.id, row.sessionId));
+};
+
+/** Ends every connection on the server (agents switched off) and says whose they were. */
+export const endAllConnections = async (
+  db: Db,
+  endGrant: EndGrant,
+): Promise<{ userId: string; clientId: string | null }[]> => {
+  const rows = await db.select().from(schema.mcpKey);
+  await Promise.all(rows.map(removing(db, endGrant)));
+  return rows.map(({ userId, clientId }) => ({ userId, clientId }));
+};
+
 export const createConnections = (
   db: Db,
   now: () => Date = () => new Date(),
   /** Ends the session's grant at Stalwart before the session goes (server/end-grant.ts). */
-  endGrant: (sessionId: string) => Promise<void> = async () => {},
+  endGrant: EndGrant = async () => {},
 ) => {
   const insert = async (row: Omit<Row, "id" | "createdAt" | "lastUsedAt">) => {
     const full = { ...row, id: crypto.randomUUID(), createdAt: now(), lastUsedAt: null };
@@ -104,10 +122,7 @@ export const createConnections = (
     return { ...row, scopes: parseScopes(row.scopes) };
   };
 
-  const removeRow = async (row: Row) => {
-    await endGrant(row.sessionId);
-    await db.delete(schema.session).where(eq(schema.session.id, row.sessionId));
-  };
+  const removeRow = removing(db, endGrant);
 
   return {
     /**

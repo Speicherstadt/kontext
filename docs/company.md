@@ -117,6 +117,10 @@ Stalwart's admin interface and without IT skills.
   turns on Exchange and ActiveSync in Stalwart (`x:Exchange.enable`), so that Outlook, iPhone and
   Android can sync mail, calendar and contacts directly
   ([App](app.md#profil-passwort-und-anmeldung-mit-code), [Installation](installation.md#stalwart-121)).
+- **AI** under *Settings → Company → AI*: whether people may connect
+  [AI agents](agents.md) of their own (switching off disconnects all of them at once), and the
+  [assistant in the chat](agents.md#assistent-im-chat): provider, model and the company's key for everyone,
+  with a switch of its own. What is [set on the server](installation.md#ki-vorgeben) is only shown here.
 - **AI spam filter** under *Settings → Company → Email security* (only with Stalwart
   Enterprise; with Community there is only a notice): provider (Anthropic, OpenAI, Google
   Gemini or your own Ollama server), model, API key – or the one of the assistant in chat

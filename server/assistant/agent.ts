@@ -20,7 +20,7 @@ export type Answer = {
   incomplete: boolean;
 };
 
-/** The one call into the Messages API the loop needs; the SDK's `messages.create` in production. */
+/** The one call the loop needs: the SDK's `messages.create`, or the same over openai.ts. */
 export type CreateMessage = (
   params: Anthropic.MessageCreateParamsNonStreaming,
 ) => Promise<Anthropic.Message>;

@@ -1,6 +1,7 @@
 // @vitest-environment node
 import Anthropic from "@anthropic-ai/sdk";
 import { describe, expect, it } from "vitest";
+import type { AssistantConnection } from "../ai/connection";
 import type { ToolContext } from "../mcp/tool";
 import type { CreateMessage } from "./agent";
 import { type AssistantDeps, configFrom, createAssistantRoutes, systemPrompt } from "./routes";
@@ -16,9 +17,15 @@ const answering =
       stop_reason: "end_turn",
     }) as unknown as Anthropic.Message;
 
+const configured = (create: CreateMessage) => ({
+  create,
+  model: "claude-sonnet-5-5",
+  recipient: "Claude (Anthropic)",
+});
+
 const setup = (overrides: Partial<AssistantDeps> = {}) =>
   createAssistantRoutes({
-    configOf: async () => ({ create: answering("Hallo Jonas."), model: "claude-sonnet-5-5" }),
+    configOf: async () => configured(answering("Hallo Jonas.")),
     userOf: async () => jonas,
     grants: { accessToken: async () => "token" },
     contextFor: () => ({}) as ToolContext,
@@ -37,10 +44,14 @@ const ask = (app: ReturnType<typeof setup>, body: unknown) =>
 const question = { messages: [{ role: "user", text: "Hallo" }] };
 
 describe("the assistant's routes", () => {
-  it("say whether there is an assistant, only to someone signed in", async () => {
-    expect(await (await setup().request("/")).json()).toEqual({ enabled: true });
+  it("say whether there is an assistant and who gets the questions, only to someone signed in", async () => {
+    expect(await (await setup().request("/")).json()).toEqual({
+      enabled: true,
+      recipient: "Claude (Anthropic)",
+    });
     expect(await (await setup({ configOf: async () => null }).request("/")).json()).toEqual({
       enabled: false,
+      recipient: null,
     });
     expect((await setup({ userOf: async () => null }).request("/")).status).toBe(401);
   });
@@ -58,7 +69,7 @@ describe("the assistant's routes", () => {
     };
     await ask(
       setup({
-        configOf: async () => ({ create, model: "m" }),
+        configOf: async () => configured(create),
         now: () => new Date("2026-11-05T09:00:00Z"),
       }),
       question,
@@ -81,7 +92,7 @@ describe("the assistant's routes", () => {
       return answering("Ok")(params);
     };
     const response = await ask(
-      setup({ configOf: async () => ({ create, model: "m" }), mayAsk: () => false }),
+      setup({ configOf: async () => configured(create), mayAsk: () => false }),
       question,
     );
     expect(response.status).toBe(429);
@@ -97,7 +108,7 @@ describe("the assistant's routes", () => {
     const create: CreateMessage = async () => {
       throw new Anthropic.InternalServerError(500, undefined, "overloaded", new Headers());
     };
-    const response = await ask(setup({ configOf: async () => ({ create, model: "m" }) }), question);
+    const response = await ask(setup({ configOf: async () => configured(create) }), question);
     expect(response.status).toBe(502);
     expect(await response.json()).toEqual({ error: "Der Assistent antwortet gerade nicht." });
   });
@@ -110,23 +121,29 @@ describe("the system prompt", () => {
 });
 
 describe("the assistant's config", () => {
-  it("follows the saved setting, with a new client only for a new key", async () => {
-    let setting: { apiKey: string; model: string } | null = null;
+  it("follows the connection set, with a new client only for another API", async () => {
+    let setting: AssistantConnection | null = null;
     const made: string[] = [];
     const configOf = configFrom(
       async () => setting,
-      (apiKey) => {
-        made.push(apiKey);
+      ({ url, apiKey }) => {
+        made.push(`${url}|${apiKey}`);
         return answering(apiKey);
       },
     );
+    const claude = { provider: "anthropic" as const, url: "", model: "claude-sonnet-5-5" };
     expect(await configOf()).toBeNull();
-    setting = { apiKey: "key-1", model: "claude-sonnet-5-5" };
+    setting = { ...claude, apiKey: "key-1" };
     expect((await configOf())?.model).toBe("claude-sonnet-5-5");
-    setting = { apiKey: "key-1", model: "claude-haiku-5-5" };
-    expect((await configOf())?.model).toBe("claude-haiku-5-5");
-    setting = { apiKey: "key-2", model: "claude-haiku-5-5" };
+    setting = { ...claude, apiKey: "key-1", model: "claude-haiku-5-5" };
+    expect(await configOf()).toMatchObject({
+      model: "claude-haiku-5-5",
+      recipient: "Claude (Anthropic)",
+    });
+    setting = { ...claude, apiKey: "key-2" };
     await configOf();
-    expect(made).toEqual(["key-1", "key-2"]);
+    setting = { ...claude, apiKey: "key-2", url: "https://ki.firma.test/claude" };
+    expect((await configOf())?.recipient).toBe("ki.firma.test");
+    expect(made).toEqual(["|key-1", "|key-2", "https://ki.firma.test/claude|key-2"]);
   });
 });

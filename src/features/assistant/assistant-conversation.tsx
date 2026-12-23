@@ -12,7 +12,7 @@ import { useBack } from "@/components/use-back";
 import { cn } from "@/lib/cn";
 import { m } from "@/paraglide/messages";
 import { getLocale } from "@/paraglide/runtime";
-import { type AskFailure, askAssistant, type Turn } from "./assistant";
+import { type AskFailure, askAssistant, type Turn, useAssistantRecipient } from "./assistant";
 
 type Entry = Turn & { done?: string[]; incomplete?: boolean; failure?: AskFailure };
 
@@ -87,6 +87,7 @@ const Bubble = ({ entry }: { entry: Entry }) => {
 export const AssistantConversation = () => {
   const navigate = useNavigate();
   const back = useBack();
+  const recipient = useAssistantRecipient();
   const [entries, setEntries] = useConversation();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -193,7 +194,10 @@ export const AssistantConversation = () => {
             <SendHorizontal size={16} aria-hidden="true" />
           </Button>
         </div>
-        <p className="m-0 text-[12px] text-muted">{m.assistant_note()}</p>
+        <p className="m-0 text-[12px] text-muted">
+          {recipient ? `${m.assistant_recipient({ recipient })} ` : null}
+          {m.assistant_note()}
+        </p>
       </form>
     </>
   );

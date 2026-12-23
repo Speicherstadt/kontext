@@ -35,7 +35,10 @@ connected it – with exactly their permissions, shared mailboxes and “read on
 
 Every connection has its own session and can be disconnected individually; if an employee is
 locked, their agents are disconnected too. Nothing needs to be set up on the server
-([Installation → AI agents](installation.md#ki-agenten)). The tools in detail:
+([Installation → AI agents](installation.md#ki-agenten)). The company admin can switch agents off for
+everyone under *Settings → Company → AI*, or whoever runs the server in its configuration
+([Setting AI for the whole server](installation.md#ki-vorgeben)): then all of them are disconnected and
+the entry *AI agents* is gone. The tools in detail:
 [Architecture → Agents](architecture.md#agenten-mcp).
 
 ## Assistant in the chat { #assistent-im-chat }
@@ -46,12 +49,13 @@ uses the same tools as a connected agent, with the permissions of the person ask
 creates drafts, appointments, contacts and tasks on request; what it has created is listed below
 its answer. Like an agent, it sends nothing outside and deletes nothing: you send drafts yourself, and to appointments it only invites colleagues.
 
-- **Setting up:** The company admin enters a key for the
-  Claude API (console.anthropic.com) under *Settings → Chat* and chooses the model
-  ([Installation → AI agents](installation.md#ki-agenten)). Without a key there is no
-  assistant.
-- **Costs:** Anthropic bills by usage; a question with a few lookups usually costs a few cents with
-  the default model (Claude Sonnet 5.5).
+- **Setting up:** The company admin enters the access to a language model for everyone under
+  *Settings → Company → AI*: Claude, OpenAI, a compatible provider such as Mistral, or a server of your own
+  ([Installation → AI agents](installation.md#ki-agenten)). Without it there is no assistant, and a
+  switch there turns it off without deleting the access. The access can also be
+  [set on the server](installation.md#ki-vorgeben).
+- **Costs:** The provider bills the company by usage; with Claude a question with a few lookups usually
+  costs a few cents with the default model (Claude Sonnet 5.5).
 - **Data:** The question and what the assistant looks up for it (mail text, appointments, contacts)
-  go to Anthropic; this is stated below the input field. Kontext does not store the conversation; it
+  go to this provider; below the input field it says which one. Kontext does not store the conversation; it
   stays in the open tab until you reload it, sign out or choose “New conversation”.

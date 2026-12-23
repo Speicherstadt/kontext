@@ -3232,13 +3232,20 @@ of the person who connected it (`server/mcp/`).
   count per person against the same limit as sign-in (`SIGN_IN_PER_MINUTE`,
   `server/mcp/attempts.ts`), so that a signed-in browser left open is no way
   to guess the password or code.
+- **Switching off:** `server/ai/policy.ts` says what is allowed of AI: first the environment
+  (`AGENTS_ENABLED`, `ASSISTANT_…`), then the company admin's setting (`company_setting`), read for every
+  request. While agents are off, `/mcp` answers 403 before it looks at the token, discovery answers 404, and
+  neither a key nor a consent makes a connection. `PUT /api/company/agents` saves the setting first
+  and then ends every connection (`endAllConnections`: grant at Stalwart, session, consent and OAuth
+  tokens); a connection being made at that moment checks once more afterwards and ends itself. If the
+  environment switches them off, the connections end at the start of the server.
 - **Discovery and Caddy:** The two `/.well-known/oauth-*` paths sit on the root and go
   to Better Auth (`server/wiring/agents.ts`); Caddy gives them to Kontext instead of Stalwart (`deploy/Caddyfile`).
 
 ### Assistant in the chat { #assistent-im-chat }
 
-The same toolbox without a separate agent: `/api/assistant` (`server/assistant/`) lets Claude
-work with `TOOLS` via the Messages API, as the signed-in person – with the Stalwart token
+The same toolbox without a separate agent: `/api/assistant` (`server/assistant/`) lets a language model
+(Claude, unless set otherwise) work with `TOOLS` via the Messages API, as the signed-in person – with the Stalwart token
 of their browser session, that is, with their permissions (`createToolContext` in `server/mcp/routes.ts`, as for
 `/mcp`). The loop (`agent.ts`): Claude asks for tools, the server checks the input against the
 schema, runs them (`runTool`) and sends the results back until an answer in text
@@ -3247,10 +3254,15 @@ comes; at most ten rounds, and tools from an aborted answer (`max_tokens`,
 date; system prompt and tools are cached (`cache_control`), `effort: medium` keeps the
 costs low.
 
-- **On and off:** The company admin sets the key and model (`/api/company/assistant`,
-  `server/company/assistant.ts`); the key is stored sealed in `company_setting` and never goes
-  back to the browser, only its last four characters. `GET /api/assistant` tells the app whether
-  it exists, and then the assistant is at the top of the chat (`src/features/assistant/`). The demo has none.
+- **Other APIs:** The loop speaks only the Messages API. For providers with OpenAI's Chat Completions
+  (OpenAI, Mistral, Azure, Ollama …) `openai.ts` translates each request and answer, without another
+  package. Both ways follow no redirects, so that questions only go to the address that is set.
+- **On and off:** The company admin sets provider, address, model and key and a switch
+  (`/api/company/assistant`, `server/company/assistant.ts`), unless the environment does
+  (`server/ai/policy.ts`); the key is stored sealed in `company_setting` and never goes
+  back to the browser, only its last four characters. It stays only with its provider and address: for
+  another address it has to be entered again, or whoever runs that would get it. `GET /api/assistant`
+  tells the app whether the assistant exists and who gets the questions, and then the assistant is at the top of the chat (`src/features/assistant/`). The demo has none.
 - **Conversation:** stays in the app, in the query cache, which signing in and out clears; every question sends
   the previous questions and answers along as text (answers without text are left out), the server keeps
   nothing. What was created comes back as the writer's message and is shown

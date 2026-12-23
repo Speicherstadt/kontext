@@ -17,20 +17,27 @@ export type Asked = { ok: true; answer: Answer } | { ok: false; failure: AskFail
 /** The id the chat's URL uses for the assistant, beside the channels' ids. */
 export const ASSISTANT_ID = "assistant";
 
-export const getAssistantEnabled = async (): Promise<boolean> => {
+/** Whether there is an assistant, and who gets the questions ("Claude (Anthropic)", a host). */
+type Available = { enabled: boolean; recipient: string | null };
+
+const getAvailable = async (): Promise<Available> => {
   const response = await fetch("/api/assistant", { credentials: "same-origin" });
-  if (!response.ok) return false;
-  return ((await response.json()) as { enabled: boolean }).enabled;
+  return response.ok ? response.json() : { enabled: false, recipient: null };
 };
 
-/** Whether there is an assistant; false until known. */
-export const useAssistantEnabled = (): boolean =>
+const useAvailable = () =>
   useQuery({
     queryKey: ["assistant"],
-    queryFn: getAssistantEnabled,
+    queryFn: getAvailable,
     staleTime: 30 * 60_000,
     retry: false,
-  }).data ?? false;
+  }).data;
+
+/** Whether there is an assistant; false until known. */
+export const useAssistantEnabled = (): boolean => useAvailable()?.enabled ?? false;
+
+/** Who gets the questions; null until known. */
+export const useAssistantRecipient = (): string | null => useAvailable()?.recipient ?? null;
 
 export const askAssistant = async (messages: Turn[]): Promise<Asked> => {
   const response = await fetch("/api/assistant", {

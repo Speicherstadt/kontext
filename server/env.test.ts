@@ -36,6 +36,41 @@ describe("settings", () => {
     );
   });
 
+  it("leave AI to the Firmenverwaltung when nothing is set, as compose.yaml passes it", () => {
+    const env = readEnv({
+      BETTER_AUTH_SECRET: SECRET,
+      AGENTS_ENABLED: "",
+      ASSISTANT_ENABLED: "",
+      ASSISTANT_PROVIDER: "",
+      ASSISTANT_URL: "",
+      ASSISTANT_MODEL: "",
+      ASSISTANT_API_KEY: "",
+    });
+    expect(env.AGENTS_ENABLED).toBeUndefined();
+    expect(env.ASSISTANT_ENABLED).toBeUndefined();
+    expect(env.ASSISTANT_MODEL).toBeUndefined();
+    expect(readEnv({ BETTER_AUTH_SECRET: SECRET, AGENTS_ENABLED: "false" }).AGENTS_ENABLED).toBe(
+      false,
+    );
+    expect(() => readEnv({ BETTER_AUTH_SECRET: SECRET, AGENTS_ENABLED: "vielleicht" })).toThrow(
+      /AGENTS_ENABLED/,
+    );
+  });
+
+  it("refuse half a connection for the assistant", () => {
+    const read = (more: Record<string, string>) => readEnv({ BETTER_AUTH_SECRET: SECRET, ...more });
+    expect(() => read({ ASSISTANT_API_KEY: "sk-ant-x" })).toThrow(/ASSISTANT_MODEL/);
+    expect(() => read({ ASSISTANT_MODEL: "claude-opus-5-5" })).toThrow(/ASSISTANT_API_KEY/);
+    expect(() => read({ ASSISTANT_PROVIDER: "openai", ASSISTANT_MODEL: "gpt-5" })).toThrow(
+      /ASSISTANT_API_KEY/,
+    );
+    const ollama = { ASSISTANT_PROVIDER: "openai", ASSISTANT_MODEL: "qwen3" };
+    expect(read({ ...ollama, ASSISTANT_URL: "http://ollama:11434/v1" }).ASSISTANT_MODEL).toBe(
+      "qwen3",
+    );
+    expect(() => read({ ...ollama, ASSISTANT_URL: "ftp://ollama/v1" })).toThrow(/ASSISTANT_URL/);
+  });
+
   it("checks TRUSTED_PROXIES as comma-separated IP addresses or CIDRs", () => {
     expect(readEnv({ BETTER_AUTH_SECRET: SECRET }).TRUSTED_PROXIES).toBeUndefined();
     expect(

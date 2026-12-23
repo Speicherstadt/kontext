@@ -37,6 +37,7 @@ const connections = (patch: Partial<Connections> = {}) =>
   }) as unknown as Connections;
 
 const deps = (patch: Partial<McpDeps> = {}): McpDeps => ({
+  allowed: async () => true,
   connections: connections(),
   grants: { accessToken: async (id) => (id === "s1" ? "token" : null), save: vi.fn() },
   stalwartUrl: "http://stalwart.test",
@@ -114,6 +115,46 @@ describe("/mcp", () => {
     expect(await response.json()).toEqual({
       error: "Zugang abgelaufen – bitte den Agenten neu verbinden",
     });
+  });
+});
+
+describe("agents switched off", () => {
+  const off = async () => false;
+  const newKey = {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ name: "Claude", password: "geheim" }),
+  };
+
+  it("refuses a known key and anyone else at /mcp", async () => {
+    const endpoint = createMcpEndpoint(deps({ allowed: off }));
+    for (const token of ["kontext_good", undefined]) {
+      const response = await endpoint(call(token));
+      expect(response.status).toBe(403);
+      expect(await response.json()).toEqual({
+        error: "KI-Agenten sind auf diesem Server abgeschaltet.",
+      });
+    }
+  });
+
+  it("tells the settings and makes no key, before the password is tried", async () => {
+    const login = vi.fn();
+    const app = createMcpKeyRoutes(deps({ allowed: off, login }));
+    expect(await (await app.request("/")).json()).toMatchObject({ enabled: false });
+    expect((await app.request("/", newKey)).status).toBe(403);
+    expect(login).not.toHaveBeenCalled();
+  });
+
+  it("ends a key made while they were being switched off", async () => {
+    const answers = [true, false];
+    const remove = vi.fn(async () => ({ clientId: null }));
+    const app = createMcpKeyRoutes(
+      deps({ allowed: async () => answers.shift()!, connections: connections({ remove }) }),
+    );
+    const response = await app.request("/", newKey);
+    expect(response.status).toBe(403);
+    expect(await response.text()).not.toContain("kontext_new");
+    expect(remove).toHaveBeenCalledWith("u1", "k2");
   });
 });
 
@@ -210,6 +251,7 @@ describe("/api/mcp-keys", () => {
 
   it("lists the own connections, only when signed in", async () => {
     expect(await (await createMcpKeyRoutes(deps()).request("/")).json()).toEqual({
+      enabled: true,
       connections: [info],
     });
     const signedOut = createMcpKeyRoutes(deps({ userOf: async () => null }));

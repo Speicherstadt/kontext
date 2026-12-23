@@ -5,6 +5,7 @@
  */
 import { Hono } from "hono";
 import { retentionSchema } from "../chat/chat";
+import { agentsRoutes } from "./agents";
 import { archiveRoutes } from "./archive-routes";
 import { assistantRoutes } from "./assistant";
 import { backupRoutes } from "./backup-routes";
@@ -105,6 +106,27 @@ const mountSignedInRoutes = (app: Hono<Env>, deps: CompanyDeps) => {
   app.route("/archive", archiveRoutes(deps));
 };
 
+/** How safe the company's mail travels: DNS of every domain, and https for Kontext. */
+const mountSecurity = (app: Hono<Env>, deps: CompanyDeps) => {
+  app.get("/security", async (c) => {
+    const security = deps.security;
+    if (!security) return c.json({ https: null, domains: [] });
+    const fetchPolicy =
+      security.fetchPolicy ??
+      (async (url: string) => {
+        const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
+        return response.ok ? response.text() : null;
+      });
+    const domains = c.get("loaded").company.domains.map((domain) => domain.name);
+    return c.json({
+      https: httpsCheck(security.publicUrl),
+      domains: await Promise.all(
+        domains.map((domain) => checkDomain(domain, security.resolve, fetchPolicy)),
+      ),
+    });
+  });
+};
+
 export const createCompanyRoutes = (deps: CompanyDeps) => {
   const load = createLoader(deps);
   const app = new Hono<Env>();
@@ -143,6 +165,7 @@ export const createCompanyRoutes = (deps: CompanyDeps) => {
   app.route("/idle-logout", idleLogoutRoutes(deps));
   app.route("/vacation-templates", vacationTemplateRoutes(deps));
   app.route("/phishing-report", phishingReportRoutes(deps));
+  app.route("/agents", agentsRoutes(deps));
   app.route("/assistant", assistantRoutes(deps));
   app.get("/chat-retention", async (c) =>
     c.json({ days: (await deps.chatRetention?.days()) ?? 0 }),
@@ -162,24 +185,7 @@ export const createCompanyRoutes = (deps: CompanyDeps) => {
         : { pending: 0, failed: false, known: false },
     );
   });
-  /** How safe the company's mail travels: DNS of every domain, and https for Kontext. */
-  app.get("/security", async (c) => {
-    const security = deps.security;
-    if (!security) return c.json({ https: null, domains: [] });
-    const fetchPolicy =
-      security.fetchPolicy ??
-      (async (url: string) => {
-        const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
-        return response.ok ? response.text() : null;
-      });
-    const domains = c.get("loaded").company.domains.map((domain) => domain.name);
-    return c.json({
-      https: httpsCheck(security.publicUrl),
-      domains: await Promise.all(
-        domains.map((domain) => checkDomain(domain, security.resolve, fetchPolicy)),
-      ),
-    });
-  });
+  mountSecurity(app, deps);
   if (deps.smimeAuthorities) {
     app.route("/smime-authorities", authorityRoutes(deps.smimeAuthorities));
   }

@@ -197,7 +197,8 @@ Google export. You can also keep using an existing Gmail address. See
 <summary><b>Can I use Claude or other AI agents with my mails?</b></summary>
 
 Yes, through MCP: Claude and other agents look things up with your permissions, write drafts and
-invite colleagues to appointments; they never send anything outside and never delete anything. See
+invite colleagues to appointments; they never send anything outside and never delete anything. The
+company can switch them off for everyone, or set one AI provider for the whole server. See
 [AI agents](https://kontext.email/agents.html).
 </details>
 

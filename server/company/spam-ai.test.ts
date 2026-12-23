@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import type { AssistantConnection } from "../ai/connection";
+import { type AiEnv, createAiPolicy } from "../ai/policy";
 import type { Invocation } from "./management";
-import type { CompanySettings } from "./settings";
 import {
   createSpamAi,
   keyFor,
@@ -211,12 +212,24 @@ describe("createSpamAi", () => {
 });
 
 describe("spamAiRoutes", () => {
-  const setup = (edition: "community" | "enterprise", models: RawModel[] = []) => {
+  const claude = {
+    provider: "anthropic" as const,
+    url: "",
+    model: "claude-sonnet-5-5",
+    apiKey: "sk-ant-assistant-key",
+  };
+  const setup = (
+    edition: "community" | "enterprise",
+    models: RawModel[] = [],
+    { env = {}, saved = claude }: { env?: AiEnv; saved?: AssistantConnection } = {},
+  ) => {
     const stalwart = fakeStalwart(models);
-    const settings = {
-      assistant: async () => ({ apiKey: "sk-ant-assistant-key", model: "claude-sonnet-5-5" }),
-    } as unknown as CompanySettings;
-    const app = spamAiRoutes(stalwart.spamAi, { settings, edition: async () => edition });
+    const ai = createAiPolicy(env, {
+      agentsEnabled: async () => true,
+      assistantEnabled: async () => true,
+      assistant: async () => saved,
+    });
+    const app = spamAiRoutes(stalwart.spamAi, { ai, edition: async () => edition });
     const send = (method: string, body?: unknown) =>
       app.request("/", {
         method,
@@ -229,6 +242,15 @@ describe("spamAiRoutes", () => {
   it("shows the settings and whether the assistant's key could be used", async () => {
     const view = await (await setup("enterprise", [ownModel]).send("GET")).json();
     expect(view).toMatchObject({ known: true, provider: "anthropic", assistantKey: true });
+  });
+
+  it("offers no key of a gateway, of another provider or of the server's environment", async () => {
+    const offered = async (more: { env?: AiEnv; saved?: AssistantConnection }) =>
+      (await (await setup("enterprise", [ownModel], more).send("GET")).json()).assistantKey;
+    expect(await offered({ saved: { ...claude, url: "https://ki.firma.test" } })).toBe(false);
+    expect(await offered({ saved: { ...claude, provider: "openai" } })).toBe(false);
+    const env = { ASSISTANT_MODEL: "claude-opus-5-5", ASSISTANT_API_KEY: "sk-ant-of-the-server" };
+    expect(await offered({ env })).toBe(false);
   });
 
   it("refuses changes without Enterprise and writes nothing", async () => {

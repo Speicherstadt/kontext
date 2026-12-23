@@ -129,6 +129,13 @@ services:
       SCHREIBZEUG_CLIENT_SECRET: ${SCHREIBZEUG_CLIENT_SECRET:-}
       # Place suggestions for an appointment's "Ort" (Photon); set but empty turns them off.
       PLACES_URL: ${PLACES_URL-https://photon.komoot.io/api/}
+      # AI for the whole server; empty leaves it to the Firmenverwaltung.
+      AGENTS_ENABLED: ${AGENTS_ENABLED:-}
+      ASSISTANT_ENABLED: ${ASSISTANT_ENABLED:-}
+      ASSISTANT_PROVIDER: ${ASSISTANT_PROVIDER:-}
+      ASSISTANT_URL: ${ASSISTANT_URL:-}
+      ASSISTANT_MODEL: ${ASSISTANT_MODEL:-}
+      ASSISTANT_API_KEY: ${ASSISTANT_API_KEY:-}
     volumes:
       - kontext-data:/data
 

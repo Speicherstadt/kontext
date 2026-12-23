@@ -286,6 +286,34 @@ test.describe("KI-Agenten mit Anmeldung (OAuth)", () => {
   });
 });
 
+test.describe("KI-Agenten für alle abschalten", () => {
+  test("trennt alle sofort, und niemand verbindet einen, bis sie wieder erlaubt sind", async ({
+    page,
+  }) => {
+    await login(page);
+    const key = await createKey(page, unique("Firma"));
+    expect((await mcp(page, key, "tools/list")).status()).toBe(200);
+
+    await page.goto("/settings?section=company-ai");
+    const card = page.getByRole("region", { name: "KI-Agenten" });
+    try {
+      await card.getByRole("button", { name: "KI-Agenten abschalten" }).click();
+      await card.getByRole("button", { name: "Ja, weiter" }).click();
+      await expect(card.getByText("Eigene KI-Agenten sind für alle abgeschaltet.")).toBeVisible();
+      await expect(page.getByRole("link", { name: "KI-Agenten" })).toHaveCount(0);
+      expect((await mcp(page, key, "tools/list")).status()).toBe(403);
+      const discovery = await page.request.get("/.well-known/oauth-protected-resource/mcp");
+      expect(discovery.status()).toBe(404);
+    } finally {
+      await card.getByRole("button", { name: "KI-Agenten erlauben" }).click();
+      await expect(card.getByText("Eigene KI-Agenten sind erlaubt.")).toBeVisible();
+    }
+    // Allowed again, but the old key stays ended.
+    await expect(page.getByRole("link", { name: "KI-Agenten" })).toBeVisible();
+    expect((await mcp(page, key, "tools/list")).status()).toBe(401);
+  });
+});
+
 test.describe("KI-Agenten am Handy @phone", () => {
   test("legt einen Schlüssel an @phone", async ({ page }) => {
     await login(page);
