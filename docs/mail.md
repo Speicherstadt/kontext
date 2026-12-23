@@ -75,8 +75,7 @@ IMAP and SMTP.
   mail with a flag and tints its whole line light orange, in a stronger tone while it is open, picked
   or under the mouse; [swiping on the phone](app.md#am-handy) can do it too, if you set it so.
   The flag is the standard IMAP/JMAP one (`$flagged`), so other mail programs
-  such as Thunderbird show it too; in a shared mailbox like info@ all members see it. Every
-  mailbox lists its flagged mails under “Flagged”, all mailboxes together under “All flagged”.
+  such as Thunderbird show it too; in a shared mailbox like info@ all members see it.
 - **Rules** (“if sender, recipient, subject or text … then move to folder, flag, set
   category, forward, create task”) run on the server on arrival, even when Kontext is
   closed; created from a mail, optionally also applied to existing mails.

@@ -1,7 +1,9 @@
 import { expect, test } from "@playwright/test";
 import {
   addMail,
+  address,
   findMail,
+  jmapAs,
   login,
   mailboxAccountId,
   personalAccountId,
@@ -79,6 +81,8 @@ test.describe("Mail markieren", () => {
       );
       await expect(list.getByText(shared.subject)).toBeVisible();
       await expect(list.getByText(mine.subject)).toHaveCount(0);
+      // Das Postfach steht neben dem Titel, nicht in jeder Zeile.
+      await expect(list.getByText("info@")).toHaveCount(0);
       await expect(info).toHaveAttribute("aria-current", "page");
       await expect(own).not.toHaveAttribute("aria-current", "page");
 
@@ -93,6 +97,47 @@ test.describe("Mail markieren", () => {
     }
   });
 
+  test("„Neue Mail“ aus „Markiert“ von info@ geht als info@ raus", async ({ page }) => {
+    await login(page);
+    await page.goto(`/mail/${await mailboxAccountId("jonas", "info")}/flagged`);
+    await expect(page.getByRole("heading", { level: 1, name: /^Markiert/ })).toBeVisible();
+    await page.keyboard.press("c");
+    await expect(page.getByLabel("Von", { exact: true })).toContainText("info@");
+  });
+
+  test("die Seitenleiste bleibt, wenn es das Postfach der Adresse nicht mehr gibt", async ({
+    page,
+  }) => {
+    await login(page);
+    await page.goto("/mail/zzz/flagged");
+    await expect(page.getByRole("link", { name: /^Alle Posteingänge/ })).toBeVisible();
+  });
+
+  test("ein Postfach, von dem nur ein Ordner freigegeben ist, hat „Markiert“", async ({ page }) => {
+    const anna = jmapAs("anna");
+    const accountId = await personalAccountId("anna");
+    const name = unique("Für Jonas");
+    const { created } = await anna.call<{ created: { f: { id: string } } }>("Mailbox/set", {
+      accountId,
+      create: { f: { name } },
+    });
+    const { id } = created.f;
+    try {
+      const rights = { mayReadItems: true, maySetKeywords: true, maySetSeen: true };
+      await anna.call("Mailbox/set", {
+        accountId,
+        update: { [id]: { shareWith: { [await personalAccountId("jonas")]: rights } } },
+      });
+      await login(page);
+      await mailboxHeading(page, "anna").click();
+      const nav = mailboxNav(page, "anna");
+      await expect(nav.getByRole("link", { name })).toBeVisible();
+      await expect(nav.getByRole("link", { name: /^Markiert/ })).toBeVisible();
+    } finally {
+      await anna.call("Mailbox/set", { accountId, destroy: [id] });
+    }
+  });
+
   test("„Markiert“ am Handy: über die Ordner, und „Zurück“ bleibt in der Liste @phone", async ({
     page,
   }) => {
@@ -104,5 +149,7 @@ test.describe("Mail markieren", () => {
     await page.goto(`${flagged}?folders=true`);
     await page.getByRole("link", { name: "Zurück", exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`${flagged}$`));
+    // Der Knopf zu den Ordnern nennt das Postfach.
+    await expect(page.locator('header a[href*="folders=true"]')).toHaveText(address(USER));
   });
 });

@@ -1888,7 +1888,8 @@ is right. An opened mail carries its account in the URL (`account`); replies the
 the right mailbox.
 
 “Flagged” below the inbox of every mailbox (`/mail/<account>/flagged`, `FLAGGED` in the same file)
-is All flagged with that one mailbox: the same page, list and count. Stalwart creates no folder with
+is All flagged with that one mailbox: the same page, list and count, only that a shared mailbox is
+named next to the title instead of in every row. Stalwart creates no folder with
 the role `flagged` (RFC 8621), and `$flagged` is a keyword, not a place; if a server does have such a
 folder, the entry takes its place in the sidebar.
 

@@ -31,24 +31,25 @@ export const CombinedPage = ({
     () => (accountId ? all.filter((account) => account.id === accountId) : all),
     [all, accountId],
   );
-  // Das Postfach für eine neue Mail und die Seitenleiste.
-  const home = accountId ? accounts[0] : all.find((account) => account.isPersonal);
+  // Das Postfach für eine neue Mail und die Seitenleiste; sie bleibt, wenn es das Postfach der
+  // Adresse nicht (mehr) gibt.
+  const homeId = accountId ?? all.find((account) => account.isPersonal)?.id;
   const mailboxes = useAllMailboxes();
   const me = usePersonalAccountId();
   const sources = useMemo(
     () => combinedSources(folder, accounts, mailboxes, me),
     [folder, accounts, mailboxes, me],
   );
-  const readerAccount = search.account ?? home?.id;
-  const composeAccount = search.compose === "new" ? home?.id : readerAccount;
+  const readerAccount = search.account ?? homeId;
+  const composeAccount = search.compose === "new" ? homeId : readerAccount;
 
   return (
     <MailLayout
       search={search}
       sidebar={
-        home ? (
+        homeId ? (
           <MailSidebar
-            accountId={home.id}
+            accountId={homeId}
             mailbox={undefined}
             {...(accountId ? { flagged: true } : { view: folder.id })}
           />

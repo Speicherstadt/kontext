@@ -17,7 +17,7 @@ import {
   ShieldAlert,
   Trash2,
 } from "lucide-react";
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import { useClient } from "@/auth/auth";
 import { PlaceholderNav } from "@/components/ui/placeholder";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -131,6 +131,8 @@ const FlaggedLink = ({
   );
 };
 
+const isInbox = (box: Mailbox) => box.role === "inbox";
+
 /**
  * Die Standardordner eines Postfachs, nach dem Posteingang „Markiert“; im eigenen dahinter die
  * verschlüsselten Nachrichten.
@@ -155,14 +157,18 @@ export const StandardFolders = ({
     <>
       {/* Nur Balken: „Lädt …“ sagt der Platzhalter der Liste einmal für die Seite. */}
       {isPending ? <PlaceholderNav count={7} /> : null}
-      {standard.map((box) => (
-        <Fragment key={box.id}>
-          <SystemFolder box={box} {...folders} />
-          {box.role === "inbox" ? (
-            <FlaggedLink account={account} mailboxes={folders.mailboxes} active={flagged} />
-          ) : null}
-        </Fragment>
+      {standard.filter(isInbox).map((box) => (
+        <SystemFolder key={box.id} box={box} {...folders} />
       ))}
+      {/* Auch ohne Posteingang: Ein anderes Programm kann einen einzelnen Ordner freigeben. */}
+      {isPending ? null : (
+        <FlaggedLink account={account} mailboxes={folders.mailboxes} active={flagged} />
+      )}
+      {standard
+        .filter((box) => !isInbox(box))
+        .map((box) => (
+          <SystemFolder key={box.id} box={box} {...folders} />
+        ))}
       {withSecure && secure.length ? (
         <Link to="/secure" search={{}} className={navClass(false)}>
           <LockKeyhole size={16} />
