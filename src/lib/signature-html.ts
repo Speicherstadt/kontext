@@ -91,17 +91,24 @@ export type SignatureSource = { html: string; pictures: Record<string, string> }
 const freeName = (taken: string, from = 1): string =>
   new RegExp(`\\bbild-${from}\\b`).test(taken) ? freeName(taken, from + 1) : `bild-${from}`;
 
-/** Jedes `data:`-Bild durch einen kurzen Namen ersetzt; der übrige Text bleibt Zeichen für Zeichen. */
+const EMBEDDED = /\bsrc\s*=\s*(["'])(data:image\/(?:png|jpe?g|gif|webp);base64,[^"']+)\1/gi;
+
+/** `image/jpg` ist verbreitet, aber kein Medientyp (IANA: image/jpeg). */
+const withRegisteredType = (uri: string) => uri.replace(/^data:image\/jpg/i, "data:image/jpeg");
+
+/**
+ * Jedes `data:`-Bild durch einen kurzen Namen ersetzt; der übrige Text bleibt Zeichen für Zeichen.
+ * Eines mit unlesbaren Daten bleibt stehen und zählt als fehlend.
+ */
 export const foldPictures = ({ html, pictures }: SignatureSource): SignatureSource => {
-  const match = /\bsrc\s*=\s*(["'])(data:image\/(?:png|jpe?g|gif|webp);base64,[^"']+)\1/i.exec(
-    html,
+  const match = [...html.matchAll(EMBEDDED)].find(([, , uri]) =>
+    pictureData(withRegisteredType(uri!)),
   );
   if (!match) return { html, pictures };
   const name = freeName(`${html.replace(/data:[^"']+/g, "")} ${Object.keys(pictures).join(" ")}`);
   return foldPictures({
     html: html.replace(match[0], () => `src="${name}"`),
-    // `image/jpg` ist verbreitet, aber kein Medientyp (IANA: image/jpeg).
-    pictures: { ...pictures, [name]: match[2]!.replace(/^data:image\/jpg/i, "data:image/jpeg") },
+    pictures: { ...pictures, [name]: withRegisteredType(match[2]!) },
   });
 };
 
