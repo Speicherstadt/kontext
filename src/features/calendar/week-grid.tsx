@@ -111,7 +111,7 @@ export const WeekGrid = ({
   workHours = DEFAULT_WORK_HOURS,
 }: Props) => {
   const now = useNow();
-  const { preview, handlers } = useDragEvents(HOUR_HEIGHT, onMove);
+  const { preview, resizing, handlers } = useDragEvents(HOUR_HEIGHT, onMove);
   const dragged = preview ? events.find((event) => eventKey(event) === preview.id) : undefined;
   const creating = useDragCreate(HOUR_HEIGHT);
   const today = dateKey(now);
@@ -188,10 +188,11 @@ export const WeekGrid = ({
       ) : null}
       <div ref={scroller} className={cn("min-h-0 flex-1 overflow-y-auto", GUTTER)}>
         <div
-          // Beim Aufziehen überall der Zeiger zum Aufziehen, auch über Terminen, über die man zieht.
+          // Beim Aufziehen und beim Ändern der Länge überall der Zeiger dafür, auch über Terminen, über
+          // die man zieht: Der Termin, dessen Kante man hält, ist währenddessen ausgeblendet.
           className={cn(
             "relative grid",
-            creating.slot && "cursor-row-resize [&_*]:cursor-row-resize",
+            (creating.slot || resizing) && "cursor-row-resize [&_*]:cursor-row-resize",
           )}
           style={{ gridTemplateColumns: columns }}
         >

@@ -72,6 +72,8 @@ const dayAt = (x: number, y: number): HTMLElement | undefined =>
 export const useDragEvents = (hourHeight: number, onMove: (moved: Moved) => void) => {
   const drag = useRef<Drag | null>(null);
   const [preview, setPreview] = useState<DragPreview | null>(null);
+  /** Während an der Unterkante gezogen wird: Das Raster zeigt dann überall den Zeiger dafür. */
+  const [resizing, setResizing] = useState(false);
   /** Set after a drag so the click that ends it does not open the event. */
   const suppressClick = useRef(false);
   const latest = useRef<DragPreview | null>(null);
@@ -107,6 +109,7 @@ export const useDragEvents = (hourHeight: number, onMove: (moved: Moved) => void
       }
       latest.current = position(e.clientX, e.clientY);
       setPreview(latest.current);
+      setResizing(state.mode === "resize");
     };
 
     const onPointerUp = () => {
@@ -115,6 +118,7 @@ export const useDragEvents = (hourHeight: number, onMove: (moved: Moved) => void
       drag.current = null;
       latest.current = null;
       setPreview(null);
+      setResizing(false);
       if (!state?.started || !result) return;
       suppressClick.current = true;
       setTimeout(() => {
@@ -172,5 +176,5 @@ export const useDragEvents = (hourHeight: number, onMove: (moved: Moved) => void
     },
   });
 
-  return { preview, handlers };
+  return { preview, resizing, handlers };
 };
