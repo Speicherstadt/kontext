@@ -177,6 +177,18 @@ describe("die Signatur beim Schreiben", () => {
     },
   );
 
+  it.each(["logo(1).png", "unser logo.png", "o'brien.png"])(
+    "auch eines, dessen Adresse Klammern, Leerzeichen oder Apostroph hat: %s",
+    (name) => {
+      const own = markedSignature(
+        `<p style="background-image:url(&quot;https://weber.test/b-${name}&quot;)"><img src="https://weber.test/${name}"></p>`,
+      );
+      const { html } = filled("draft", own, `<p>Text</p>${own}`);
+      expect(html).toContain(`src="https://weber.test/${name}"`);
+      expect(html).toContain(`https://weber.test/b-${name}`);
+    },
+  );
+
   it("die Signatur in einer hier entschlüsselten Mail ist im Zitat auch kein Block", () => {
     rememberOpened("m1", {
       html: markedSignature("<p>Extern</p>"),
