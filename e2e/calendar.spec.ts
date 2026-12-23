@@ -405,6 +405,13 @@ test.describe("Kalender", () => {
       (response.request().postData() ?? "").includes('"duration":"PT1H30M"'),
     );
     const moved = (await block.boundingBox())!;
+    // An der Unterkante der Zeiger zum Ändern der Länge, derselbe wie beim Aufziehen.
+    expect(
+      await page.evaluate(
+        ([x, y]) => getComputedStyle(document.elementFromPoint(x!, y!)!).cursor,
+        [moved.x + moved.width / 2, moved.y + moved.height - 3],
+      ),
+    ).toBe("row-resize");
     await page.mouse.move(moved.x + moved.width / 2, moved.y + moved.height - 3);
     await page.mouse.down();
     await page.mouse.move(moved.x + moved.width / 2, moved.y + moved.height + 27, { steps: 6 });

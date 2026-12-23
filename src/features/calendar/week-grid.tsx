@@ -260,7 +260,7 @@ export const WeekGrid = ({
                         <div
                           data-resize
                           aria-hidden="true"
-                          className="absolute inset-x-0 bottom-0 h-2 cursor-ns-resize"
+                          className="absolute inset-x-0 bottom-0 h-2 cursor-row-resize"
                         />
                       ) : null}
                     </div>
