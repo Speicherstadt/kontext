@@ -3,9 +3,12 @@
  * [Telefon]“) fällt ganz weg, in einer Layout-Zeile nur, was zu der Angabe gehört. Rein.
  */
 
-/** Every block the editor writes (StarterKit: headings, quotes, lists, code, rules) ends a line. */
+/**
+ * Every block the editor writes (StarterKit: headings, quotes, lists, code, rules) ends a line, and
+ * so does the next one's start: HTML source has text or a logo right in front of a `<div>` (Gmail).
+ */
 export const LINE_END =
-  /(?<=<br\s*\/?>|<hr\s*\/?>|<\/(?:p|div|li|h[1-6]|blockquote|pre|ul|ol|table|tr|td|th)>)/i;
+  /(?<=<br\s*\/?>|<hr\s*\/?>|<\/(?:p|div|li|h[1-6]|blockquote|pre|ul|ol|table|tr|td|th)>)|(?=<(?:p|div|li|h[1-6]|blockquote|pre|ul|ol|table|tr|td|th|hr)\b)/i;
 
 /** Steht in einer Zeile, die mit ihrer Angabe wegfällt, ohne sie selbst zu nennen (ihr Etikett). */
 export const DROPPED = "\u0001";
@@ -22,6 +25,9 @@ const textLines = (cell: string) => cell.split(LINE_END).filter(textOf);
 
 const reachesDown = (cell: string) => /\browspan\s*=\s*["']?(?:[2-9]|1\d)/i.test(cell);
 
+/** Die Marke steht hinter dem ersten Tag: Davor endete am Beginn eines Blocks schon die Zeile. */
+const dropped = (line: string) => line.replace(/^(?:<[^>]*>)?/, (tag) => `${tag}${DROPPED}`);
+
 /** Lässt die Zeilen fallen, die `drops` nennt; gezählt werden nur die mit Text. */
 const dropLines = (cell: string, drops: (index: number) => boolean) =>
   cell
@@ -29,7 +35,7 @@ const dropLines = (cell: string, drops: (index: number) => boolean) =>
     .reduce(
       ({ html, index }, line) =>
         textOf(line)
-          ? { html: `${html}${drops(index) ? DROPPED : ""}${line}`, index: index + 1 }
+          ? { html: html + (drops(index) ? dropped(line) : line), index: index + 1 }
           : { html: html + line, index },
       { html: "", index: 0 },
     ).html;
