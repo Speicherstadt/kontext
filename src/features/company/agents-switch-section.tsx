@@ -4,18 +4,19 @@
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { SettingsCard } from "@/components/settings-card";
-import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm";
+import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/components/ui/toast";
 import { useErrorToast } from "@/components/use-error-toast";
 import { CONNECTIONS_KEY } from "@/features/agents/api";
 import { m } from "@/paraglide/messages";
 import { allowAgents, getAgents } from "./ai-api";
-import { ConfirmButton } from "./fields";
 
 const KEY = ["company", "agents"];
 
 export const AgentsSwitchSection = () => {
   const toast = useToast();
+  const confirm = useConfirm();
   const queryClient = useQueryClient();
   const { data } = useQuery({ queryKey: KEY, queryFn: getAgents });
   const allow = useMutation({
@@ -30,31 +31,28 @@ export const AgentsSwitchSection = () => {
   });
   if (!data) return null;
 
+  const change = async (enabled: boolean) => {
+    const sure =
+      enabled ||
+      (await confirm({
+        title: m.company_agents_question(),
+        action: m.company_agents_switch_off(),
+      }));
+    if (sure) allow.mutate(enabled);
+  };
+
   return (
     <SettingsCard title={m.settings_agents()} description={m.company_agents_hint()}>
-      <p className="m-0 text-[14px]">
-        {data.enabled ? m.company_agents_on() : m.company_agents_off()}
-      </p>
-      {data.fixed ? (
-        <p className="m-0 text-[13px] text-muted">{m.company_ai_fixed()}</p>
-      ) : data.enabled ? (
-        <ConfirmButton
-          danger
-          label={m.company_agents_switch_off()}
-          question={m.company_agents_question()}
-          disabled={allow.isPending}
-          onConfirm={() => allow.mutate(false)}
-        />
-      ) : (
-        <Button
-          variant="outline"
-          className="self-start"
-          disabled={allow.isPending}
-          onClick={() => allow.mutate(true)}
+      <div className="flex flex-col gap-1">
+        <Switch
+          checked={data.enabled}
+          disabled={data.fixed || allow.isPending}
+          onChange={(enabled) => void change(enabled)}
         >
-          {m.company_agents_switch_on()}
-        </Button>
-      )}
+          <span className="text-[14px]">{m.company_agents_allowed()}</span>
+        </Switch>
+        {data.fixed ? <p className="m-0 text-[13px] text-muted">{m.company_ai_fixed()}</p> : null}
+      </div>
     </SettingsCard>
   );
 };

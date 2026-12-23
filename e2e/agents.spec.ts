@@ -295,18 +295,19 @@ test.describe("KI-Agenten für alle abschalten", () => {
     expect((await mcp(page, key, "tools/list")).status()).toBe(200);
 
     await page.goto("/settings?section=company-ai");
-    const card = page.getByRole("region", { name: "KI-Agenten" });
+    const allowed = page.getByRole("switch", { name: "Eigene KI-Agenten für alle erlauben" });
     try {
-      await card.getByRole("button", { name: "KI-Agenten abschalten" }).click();
-      await card.getByRole("button", { name: "Ja, weiter" }).click();
-      await expect(card.getByText("Eigene KI-Agenten sind für alle abgeschaltet.")).toBeVisible();
+      await allowed.click();
+      await page.getByRole("button", { name: "KI-Agenten abschalten" }).click();
+      await expect(allowed).not.toBeChecked();
       await expect(page.getByRole("link", { name: "KI-Agenten" })).toHaveCount(0);
       expect((await mcp(page, key, "tools/list")).status()).toBe(403);
       const discovery = await page.request.get("/.well-known/oauth-protected-resource/mcp");
       expect(discovery.status()).toBe(404);
     } finally {
-      await card.getByRole("button", { name: "KI-Agenten erlauben" }).click();
-      await expect(card.getByText("Eigene KI-Agenten sind erlaubt.")).toBeVisible();
+      await expect(allowed).toBeEnabled();
+      if (!(await allowed.isChecked())) await allowed.click();
+      await expect(allowed).toBeChecked();
     }
     // Allowed again, but the old key stays ended.
     await expect(page.getByRole("link", { name: "KI-Agenten" })).toBeVisible();
