@@ -274,10 +274,7 @@ const nextWeekday =
 const weekdays = (names: string[]) =>
   Object.fromEntries(names.map((name, weekday) => [name, nextWeekday(weekday)]));
 
-const inDays =
-  (days: number) =>
-  (): number =>
-    days;
+const inDays = (days: number) => (): number => days;
 
 /**
  * Tag-Wörter der Schnelleingabe: Wort → Tage ab heute. Deutsch und Englisch stehen nebeneinander,
