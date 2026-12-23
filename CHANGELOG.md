@@ -55,8 +55,8 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 - **Upgrade** Stalwart 1.3.2: raise `STALWART_VERSION=1.3.2` in `deploy/.env` (Quadlet:
   `Image=…/stalwart:v1.3.2`) with this release, not before (installation guide, "Stalwart 1.3.2").
   Stalwart has withdrawn 1.3.0 and 1.3.1. With an older Kontext, Stalwart 1.3.2 makes the event editor
-  show busy colleagues as free as soon as one person invited does not show their availability; this
-  release shows “No info” for that person and keeps the others.
+  show busy colleagues as free as soon as one person invited does not show their availability and
+  shares no mailbox with you; this release shows “No info” for that person and keeps the others.
 - **Upgrade** From Stalwart 1.2 to 1.3 (1.3.1 is withdrawn, use 1.3.2 as above): run the setup command
   once more after the update (installation guide, "Stalwart 1.3.1"). Kontext reads Stalwart 1.3's new
   answer when it refuses the OAuth client (`reason` and `detail` instead of `description`), so the log
