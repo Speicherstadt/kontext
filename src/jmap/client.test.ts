@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { basicAuth, createJmapClient, isConcurrencyLimit } from "./client";
 
 const SESSION = {
@@ -147,5 +147,79 @@ describe("basicAuth", () => {
   it("writes name and password as UTF-8", () => {
     // Das Beispiel aus RFC 7617 §2.1.
     expect(basicAuth({ username: "test", password: "123£" })).toBe("Basic dGVzdDoxMjPCow==");
+  });
+});
+
+/** Stalwart, das in jeder Antwort den Stand der Sitzung nennt (`sessionState`, RFC 8620 §3.4). */
+const sharingServer = () => {
+  const now = { state: "s1", accounts: {} as Record<string, unknown> };
+  const seen = { sessions: 0 };
+  const fetch = (async (input: string) => {
+    if (input.endsWith("/jmap/session")) {
+      seen.sessions++;
+      return Response.json({ ...SESSION, ...now });
+    }
+    return Response.json({
+      methodResponses: [["error", { type: "accountNotFound" }, "0"]],
+      sessionState: now.state,
+    });
+  }) as typeof globalThis.fetch;
+  /** Sandra gibt frei oder entzieht: andere Konten, anderer Stand. */
+  const change = (state: string, accounts: string[]) => {
+    now.state = state;
+    now.accounts = Object.fromEntries(
+      accounts.map((id) => [
+        id,
+        { name: id, isPersonal: false, isReadOnly: false, accountCapabilities: {} },
+      ]),
+    );
+  };
+  return { fetch, change, seen };
+};
+
+describe("the session after a share is given or taken back", () => {
+  const ask = (client: ReturnType<typeof clientOf>) =>
+    client.call("Mailbox/get", {}).catch(() => undefined);
+
+  it("is fetched again and told, also when the answer is an error", async () => {
+    const server = sharingServer();
+    const client = clientOf(server.fetch);
+    const told: string[][] = [];
+    client.onSessionChange((session) => told.push(Object.keys(session.accounts)));
+    await ask(client);
+    server.change("s2", ["sandra"]);
+    await ask(client);
+    await expect.poll(() => told).toEqual([["sandra"]]);
+    expect(Object.keys((await client.getSession()).accounts)).toEqual(["sandra"]);
+    // Entzogen: Stalwart ist wieder beim ersten Stand.
+    server.change("s1", []);
+    await ask(client);
+    await expect.poll(() => told).toEqual([["sandra"], []]);
+  });
+
+  it("is fetched once for many answers, and not while nothing changed", async () => {
+    const server = sharingServer();
+    const client = clientOf(server.fetch);
+    await ask(client);
+    await Promise.all([ask(client), ask(client)]);
+    expect(server.seen.sessions).toBe(1);
+    server.change("s2", ["sandra"]);
+    await Promise.all([ask(client), ask(client), ask(client)]);
+    await expect
+      .poll(async () => Object.keys((await client.getSession()).accounts))
+      .toEqual(["sandra"]);
+    expect(server.seen.sessions).toBe(2);
+  });
+
+  it("is told to nobody who stopped listening", async () => {
+    const server = sharingServer();
+    const client = clientOf(server.fetch);
+    const listener = vi.fn();
+    client.onSessionChange(listener)();
+    await ask(client);
+    server.change("s2", ["sandra"]);
+    await ask(client);
+    await expect.poll(() => server.seen.sessions).toBe(2);
+    expect(listener).not.toHaveBeenCalled();
   });
 });

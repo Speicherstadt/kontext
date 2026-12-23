@@ -1622,7 +1622,12 @@ and phone calls. Stalwart still reports mail itself (JMAP Push).
 - A comment every 25 seconds so that proxies do not close the quiet connection; Caddy does not
   compress the two streams (`deploy/Caddyfile`), otherwise events would arrive late.
 - The server asks Stalwart who may see what (JMAP session) and remembers it per session for half a
-  minute; a changed permission applies at the latest after that.
+  minute; a changed permission applies at the latest after that, and at once when the person's app
+  fetches its JMAP session again ([Deputy](#vertretung)).
+- The proxy puts a comment ahead of Stalwart's event stream (`server/jmap-proxy.ts`), because Bun sends
+  the headers only with the first bytes and the app catches up once it is connected. The app
+  requests the stream past the HTTP cache (`src/jmap/push.ts`); otherwise Chrome lets a second tab
+  wait until the first has its answer.
 - After 15 minutes the server ends the connection, and the browser reopens it right away – with the
   current permissions from the JMAP session. After an interruption the app reloads chat and tasks
   so that nothing is missing.
@@ -2373,6 +2378,16 @@ account”), so the deputy replies from their own account. The colleague then se
 (`isPersonal: false`); mail shows it under “Mailboxes” because it has folders. Someone who only gets
 calendars sees no mailbox; Stalwart then rejects `AddressBook/get` for the account entirely (checked against
 0.16.27).
+
+What comes and goes shows in the colleague's open app without a reload. Stalwart pushes a
+`ShareNotification` in her own account, so the app fetches the own data and, as the rights stand on the
+others' folders and calendars, that of the other accounts (`src/features/live/use-push.ts`). Every JMAP
+answer carries `sessionState` (RFC 8620 §3.4), which Stalwart changes with each membership and share; if
+it differs from the known one, the client fetches the session again (`src/jmap/client.ts`). For an
+account that is gone, `applySession` (`src/auth/session.ts`) removes everything loaded of it from the
+page's memory; a folder open in it gives way to the own inbox, a mail being written stays open and is
+saved in the own mailbox (`src/features/mail/use-leave-gone-account.ts`). Shared mailboxes and single
+shared calendars and address books go the same way.
 
 “Share” sets exactly the chosen level; someone who already had more gets the chosen one.
 “Who has access” lists every colleague with read or write rights on one of the objects, including from the

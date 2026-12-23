@@ -1,6 +1,29 @@
-import { expect, test } from "@playwright/test";
-import { address, choose, jmapAs, login, personalAccountId, revokeDeputy } from "./helpers";
-import { mailboxHeading } from "./sidebar";
+import { expect, type Page, test } from "@playwright/test";
+import {
+  addMail,
+  address,
+  choose,
+  findMails,
+  jmapAs,
+  login,
+  personalAccountId,
+  removeMails,
+  revokeDeputy,
+  unique,
+} from "./helpers";
+import { mailboxHeading, mailboxNav, openMailbox } from "./sidebar";
+
+const grantToMax = async (page: Page) => {
+  await page.goto("/settings?section=deputy");
+  await choose(page.getByLabel("Kollegin oder Kollege"), "Max Becker");
+  await page.getByRole("button", { name: "Freigeben" }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Freigegeben für Max Becker" }),
+  ).toBeVisible();
+};
+
+const revokeFromMax = (page: Page) =>
+  page.getByRole("button", { name: "Alles entziehen: Max Becker" }).click();
 
 /**
  * Sandra gives Max her mailbox and calendar to read, then takes it all back. Max and Sandra are
@@ -17,6 +40,18 @@ test.describe("Vertretung", () => {
         ([, account]) => account.name === address("sandra"),
       )?.[0];
     try {
+      // Max has Kontext open all along: what comes and goes shows without loading it again.
+      const max = await (await browser.newContext()).newPage();
+      await login(max, "max");
+      const mailbox = mailboxHeading(max, "sandra");
+      await expect(max.getByRole("list", { name: "Posteingang" })).toBeVisible();
+      await expect(mailbox).toHaveCount(0);
+      const maxCalendar = await max.context().newPage();
+      await maxCalendar.goto("/calendar");
+      const calendar = maxCalendar.getByRole("checkbox", { name: /Sandra Klein/ });
+      await expect(maxCalendar.getByRole("button", { name: "Kalender verwalten" })).toBeVisible();
+      await expect(calendar).toHaveCount(0);
+
       await login(page, "sandra");
       await page.goto("/settings?section=deputy");
       await choose(page.getByLabel("Kollegin oder Kollege"), "Max Becker");
@@ -32,10 +67,8 @@ test.describe("Vertretung", () => {
       );
 
       // Max sees Sandra's mailbox under "Postfächer" and her calendar's events.
-      const max = await (await browser.newContext()).newPage();
-      await login(max, "max");
-      const mailbox = mailboxHeading(max, "sandra");
       await expect(mailbox.first()).toBeVisible();
+      await expect(calendar).toBeVisible();
       const accountId = await sandraAccount();
       expect(accountId).toBeDefined();
       const calendars = await jmapAs("max").call<{
@@ -51,9 +84,8 @@ test.describe("Vertretung", () => {
       ).toBeVisible();
       await expect(list.getByRole("listitem").filter({ hasText: "Max Becker" })).toHaveCount(0);
       await expect.poll(sandraAccount).toBeUndefined();
-      await max.reload();
-      await expect(max.getByRole("list", { name: "Posteingang" })).toBeVisible();
       await expect(mailbox).toHaveCount(0);
+      await expect(calendar).toHaveCount(0);
       // Her free and busy times stay, like for every colleague.
       const mine = await jmapAs("sandra").call<{
         list: {
@@ -68,6 +100,66 @@ test.describe("Vertretung", () => {
       });
     } finally {
       await revokeDeputy("sandra", "max");
+    }
+  });
+
+  test("Entzogen, während Max darin liest: die Mail geht zu, seine angefangene Antwort bleibt", async ({
+    page,
+    browser,
+  }) => {
+    test.setTimeout(90_000);
+    const subject = unique("Vertretung offen");
+    const answer = "Ich kümmere mich darum.";
+    const ownInbox = new RegExp(`/mail/${await personalAccountId("max")}/`);
+    try {
+      await addMail("sandra", "sandra", subject);
+      const max = await (await browser.newContext()).newPage();
+      await login(max, "max");
+      await login(page, "sandra");
+      const openMail = async () => {
+        await openMailbox(max, "sandra");
+        await max.getByRole("listitem").filter({ hasText: subject }).first().click();
+        await expect(max.getByRole("heading", { name: subject })).toBeVisible();
+      };
+
+      await grantToMax(page);
+      await openMail();
+      await revokeFromMax(page);
+      await expect(mailboxNav(max, "sandra")).toHaveCount(0);
+      await expect(max).toHaveURL(ownInbox);
+      await expect(max.getByText(subject)).toHaveCount(0);
+
+      // The same in "Markiert" of her mailbox, a list of its own.
+      await grantToMax(page);
+      await expect(mailboxNav(max, "sandra")).toBeVisible();
+      await max.goto(`/mail/${await personalAccountId("sandra")}/flagged`);
+      await expect(max.getByRole("heading", { level: 1, name: /^Markiert/ })).toBeVisible();
+      await revokeFromMax(page);
+      await expect(mailboxNav(max, "sandra")).toHaveCount(0);
+      await expect(max).toHaveURL(ownInbox);
+
+      await grantToMax(page);
+      await openMail();
+      await max.getByRole("link", { name: /Antworten an Erika/ }).click();
+      const text = max.locator(".ProseMirror");
+      await expect(text).toContainText("Eine Mail nur für diesen Test.");
+      await text.press("ControlOrMeta+Home");
+      await text.pressSequentially(answer);
+      await revokeFromMax(page);
+      await expect(mailboxNav(max, "sandra")).toHaveCount(0);
+      await expect(text).toContainText(answer);
+      // Closing keeps it as a draft, now in his own mailbox, and leaves Sandra's.
+      await max.getByRole("button", { name: "Schließen", exact: true }).click();
+      await expect(max).toHaveURL(ownInbox);
+      await expect
+        .poll(async () =>
+          (await findMails("max", "max", [`Re: ${subject}`])).map(({ folder }) => folder),
+        )
+        .toEqual(["drafts"]);
+    } finally {
+      await revokeDeputy("sandra", "max");
+      await removeMails("sandra", "sandra", [subject]);
+      await removeMails("max", "max", [`Re: ${subject}`]);
     }
   });
 });

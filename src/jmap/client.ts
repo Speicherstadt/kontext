@@ -169,6 +169,49 @@ const createDownloads = (
   return { downloadUrl, download, downloadHead };
 };
 
+/**
+ * Keeps the session current: every answer names the session's state, and another one than the
+ * known means its accounts or rights changed, so it is fetched again (RFC 8620 §3.4). Stalwart's
+ * state covers memberships and what others share (`session_state` in
+ * crates/common/src/auth/access_token.rs).
+ */
+const createSessionWatch = (
+  knownState: () => string | undefined,
+  fetchSession: () => Promise<Session>,
+) => {
+  const listeners = new Set<(session: Session) => void>();
+  // let: lebt über alle Antworten; reiht das Holen, damit viele Antworten mit demselben neuen Stand
+  // die Sitzung nur einmal holen.
+  let renewing: Promise<void> = Promise.resolve();
+  const renew = async (state: string) => {
+    const before = knownState();
+    if (state === before) return;
+    const session = await fetchSession();
+    if (session.state !== before) for (const listener of listeners) listener(session);
+  };
+  return {
+    heard: (state: string | undefined) => {
+      if (state === undefined || state === knownState()) return;
+      // A failed fetch is made up for by the next answer.
+      renewing = renewing.then(() => renew(state)).catch(() => undefined);
+    },
+    /** Hears each session that replaced another; the function it returns stops that. */
+    onSessionChange: (listener: (session: Session) => void): (() => void) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
+};
+
+/** A method that failed is answered with "error" in its place (RFC 8620 §3.6.2). */
+const throwMethodError = (responses: Invocation[]): void => {
+  const failed = responses.find(([name]) => name === "error")?.[1];
+  if (!failed) return;
+  throw jmapError(String(failed.description ?? failed.type), String(failed.type ?? "serverFail"));
+};
+
 export const createJmapClient = ({
   origin,
   credentials,
@@ -218,6 +261,7 @@ export const createJmapClient = ({
   };
 
   const getSession = async (): Promise<Session> => session ?? fetchSession();
+  const { heard, onSessionChange } = createSessionWatch(() => session?.state, fetchSession);
 
   /** Sends method calls and returns the responses in order; a method-level error throws. */
   const request = async (
@@ -234,15 +278,13 @@ export const createJmapClient = ({
       const text = await response.text();
       throw jmapError(text || response.statusText, "request", response.status);
     }
-    const body = (await response.json()) as { methodResponses: Invocation[] };
-    for (const [name, result] of body.methodResponses) {
-      if (name === "error") {
-        throw jmapError(
-          String(result.description ?? result.type),
-          String(result.type ?? "serverFail"),
-        );
-      }
-    }
+    const body = (await response.json()) as {
+      methodResponses: Invocation[];
+      sessionState?: string;
+    };
+    // Before an error throws: asking for an account no longer shared is answered with one.
+    heard(body.sessionState);
+    throwMethodError(body.methodResponses);
     return body.methodResponses;
   };
 
@@ -274,6 +316,7 @@ export const createJmapClient = ({
     fetch: doFetch,
     getSession,
     fetchSession,
+    onSessionChange,
     request,
     call,
     upload,

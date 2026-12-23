@@ -2,7 +2,7 @@
  * Who is asking, from their sign-in session: the mailbox accounts of their JMAP session (asked of
  * Stalwart with their token, sorted by `accountRights`) and their display name (from their
  * identity). Kept for half a minute per session – "schreibt …" asks every three seconds; changed
- * access counts after that.
+ * access counts after that, or at once when the app fetches its JMAP session again (`forget`).
  */
 import {
   accountRights,
@@ -135,8 +135,15 @@ export const createSessionInfo = (env: Env, auth: Auth, grants: Grants) => {
     return lists.flat().map(({ email, name }) => ({ email: email.toLowerCase(), name }));
   };
 
+  /** Someone's app fetches its JMAP session (src/jmap/client.ts): their access may have changed. */
+  const forget = async (request: Request): Promise<void> => {
+    const session = await auth.api.getSession({ headers: request.headers });
+    if (session) known.delete(session.session.id);
+  };
+
   return {
     infoOf,
+    forget,
     accountsOf: async (request: Request) => (await infoOf(request))?.accounts ?? null,
     sendersOf,
   };

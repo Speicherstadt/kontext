@@ -32,6 +32,25 @@ describe("the accounts of a sign-in", () => {
   });
 });
 
+describe("a share taken back", () => {
+  it("counts at once when the app has fetched its JMAP session again", async () => {
+    const people: Parameters<typeof sampleSessionInfo>[0] = {
+      max: { sandra: { folders: [readOnlyInbox] } },
+      jonas: { sandra: { folders: [readOnlyInbox] } },
+    };
+    const { accountsOf, forget } = sampleSessionInfo(people);
+    const idsOf = async (who: string) => (await accountsOf(requestOf(who)))?.map(({ id }) => id);
+    expect(await idsOf("max")).toEqual(["max", "sandra"]);
+    expect(await idsOf("jonas")).toEqual(["jonas", "sandra"]);
+    people.max = {};
+    people.jonas = {};
+    await forget(requestOf("max"));
+    expect(await idsOf("max")).toEqual(["max"]);
+    // Nur die eigene Anmeldung; die anderen folgen nach der halben Minute.
+    expect(await idsOf("jonas")).toEqual(["jonas", "sandra"]);
+  });
+});
+
 describe("the addresses a person sends as", () => {
   it("are those of the mailboxes they may write to, not of one they only read", async () => {
     const { sendersOf } = sampleSessionInfo({

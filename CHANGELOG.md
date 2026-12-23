@@ -7,6 +7,12 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 
 ## Unreleased
 
+- Deputy: what a colleague shares appears in your open app at once, and what they take back
+  disappears at once, both without reloading; until now, mails, events and contacts already loaded
+  stayed visible after the access was gone. The same goes for shared mailboxes and single calendars
+  and address books. A reply you are writing stays open and is saved in your own mailbox (#654).
+- With Kontext open in several tabs, the second one now also hears of new mail and changes right
+  away; it could stay without live updates until something happened in the first (#654).
 - Mail: Enter in the recipient or subject field no longer sends the mail but goes on to the next
   field; Ctrl+Enter (Cmd+Enter on a Mac) and “Send” do. Without a subject or text, Kontext asks before
   sending; Settings → Appearance switches the question off, per device. Tab goes from the subject to

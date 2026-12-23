@@ -15,6 +15,7 @@ import { MailLayout } from "./mail-layout";
 import { MailReader } from "./mail-reader";
 import { MailSidebar } from "./mail-sidebar";
 import { useAllMailboxes, useMailAccounts } from "./queries";
+import { useCloseGoneMail, useLeaveGoneMailbox } from "./use-leave-gone-account";
 
 export const CombinedPage = ({
   folder,
@@ -26,6 +27,8 @@ export const CombinedPage = ({
   accountId?: string;
   search: MailSearch;
 }) => {
+  useLeaveGoneMailbox(accountId, search);
+  useCloseGoneMail(accountId ? {} : search);
   const all = useMailAccounts();
   const accounts = useMemo(
     () => (accountId ? all.filter((account) => account.id === accountId) : all),
