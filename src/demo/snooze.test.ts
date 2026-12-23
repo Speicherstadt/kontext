@@ -45,7 +45,7 @@ const demo = () => {
     await vi.advanceTimersByTimeAsync(1000);
   };
   const untilIn = (hours: number) => new Date(Date.now() + hours * HOUR).toISOString();
-  return { store, as, send, jmap, snoozesOf, mail, folderOf, wait, untilIn };
+  return { store, handle, as, send, jmap, snoozesOf, mail, folderOf, wait, untilIn };
 };
 
 /** What the app does to put a mail away: the folder if missing, the time, then the move. */
@@ -133,9 +133,14 @@ describe("Wiedervorlage in the demo", () => {
   it("tells the open app that the mail came back", async () => {
     const d = demo();
     await putAway(d, "anna", "Urlaubsplanung Januar", 1);
-    const before = d.store.state;
+    // The app's push stream (RFC 8620 §7.3), opened after the mail was put away.
+    d.store.user = "anna";
+    const stream = await d.handle(new Request(`${ORIGIN}/jmap/eventsource/?types=*`));
+    const reader = stream!.body!.getReader();
+    const first = reader.read();
     await d.wait(2);
-    expect(d.store.state).toBeGreaterThan(before);
+    expect(new TextDecoder().decode((await first).value)).toContain("StateChange");
+    await reader.cancel();
   });
 
   it("does not bring back a mail someone moved on in the meantime", async () => {

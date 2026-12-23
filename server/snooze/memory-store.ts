@@ -8,12 +8,19 @@ import type { SnoozeStore } from "./store";
 
 type Row = Snooze & { userId: string };
 
+/** What `list` gives: the Wiedervorlage without who owns it, like the SQLite store. */
+const withoutUser = ({ userId: _, ...snooze }: Row): Snooze => snooze;
+
 const byUntil = (a: Snooze, b: Snooze) => Date.parse(a.until) - Date.parse(b.until);
 
 export const memorySnoozeStore = () => {
   const rows: Row[] = [];
   const store: SnoozeStore = {
-    list: async (accountId) => rows.filter((row) => row.accountId === accountId).sort(byUntil),
+    list: async (accountId) =>
+      rows
+        .filter((row) => row.accountId === accountId)
+        .sort(byUntil)
+        .map(withoutUser),
     put: async (snoozes, userId) => {
       for (const snooze of snoozes) {
         const at = rows.findIndex(
