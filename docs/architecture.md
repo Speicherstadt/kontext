@@ -1234,10 +1234,11 @@ principal ID); the app fetches the names via the principals, as with tasks.
   (channel, thread) listens for all of them, new, edited and older messages included, and holds the
   status line, the question and the menu, so that pointing at a link does not redraw the list. The
   app's own links beside them (files, cards, tasks) are left alone. A `ForeignLink` stands apart from
-  the text around it (`unicode-bidi: plaintext`) and shows its text without characters that rearrange
-  it (`linkLabel` in `src/lib/link-order.ts`); in a mail's frame `src/components/link-text.ts` does so for the
-  links it concerns. The copy of a mail
-  (`mail-copy.tsx`) shows in the same frame as every mail (`MailFrame`), in a box that scrolls.
+  the text around it and shows its text without characters that rearrange it (`linkLabel` in
+  `src/lib/link-order.ts`), an address always from left to right (`unicode-bidi: isolate`), other
+  text in the direction of its first letter (`plaintext`). In a mail's frame nothing is rearranged:
+  `src/components/link-text.ts` only reads, and a link that may be shown in another order asks. The
+  copy of a mail (`mail-copy.tsx`) shows in the same frame as every mail (`MailFrame`), in a box that scrolls.
 - **Formatting** (migration `0044_green_stardust`): new messages carry the value `markdown` in the nullable
   column `chat_messages.format`; older ones have none and show their text
   as typed (`segments` in `src/lib/chat.ts`). The parser (`server/chat/format.ts`, pure, no
