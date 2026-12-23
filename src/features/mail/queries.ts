@@ -149,7 +149,8 @@ const sendTimes = (results: { data?: HeldMail[] }[]) =>
 /**
  * When each held mail of these accounts goes out, by account and mail id ("Alle Gesendet"). An
  * account whose submissions one may not see (shared, not a member: Stalwart answers
- * EmailSubmission/query only to members) just stays without marks, as in its own Sent folder.
+ * EmailSubmission/query and /get only to members: `assert_is_member`, crates/jmap/src/api/request.rs
+ * in Stalwart 1.3.1) just stays without marks, as in its own Sent folder.
  */
 export const useHeldMailsOf = (accountIds: string[]): Map<string, string> => {
   const client = useClient();
