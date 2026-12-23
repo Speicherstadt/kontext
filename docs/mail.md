@@ -22,9 +22,11 @@ IMAP and SMTP.
   mailbox, which stays at the top. Every mailbox, your own included, is built the same: a
   heading with its address (your own, with several addresses, with your name), the unread
   mails in its inbox and “+” for a new folder (the others, once there are two, also “…” to
-  change their order); below it the standard folders, a thin line and
+  change their order); below it the standard folders (after the inbox **Flagged**: the flagged
+  mails from all its folders except Spam and Trash, with their number), a thin line and
   the mailbox's own folders, the inbox's subfolders first. In
-  the other mailboxes, Drafts, Snoozed, Spam and Trash only show while they hold mails.
+  the other mailboxes, Flagged, Drafts, Snoozed, Spam and Trash only show while they hold
+  mails; Flagged also stays while it is open.
   Replies go out as info@, with the name of the person who replied; the list
   shows who has already replied (“Jonas · 14:02”). Permissions per person: no access, read only,
   read and send. [More](architecture.md#gemeinsame-postfacher)
@@ -71,6 +73,11 @@ IMAP and SMTP.
   `betreff:`, `hat:anhang`, `ist:ungelesen`, `kategorie:`, `in:info@`, `nach:`/`vor:` (also
   in English: `from:`, `has:attachment` …) and suggestions as you type. It also finds words
   that only appear in a PDF, Word or Excel attachment; such results are marked “in attachment”.
+- **Flagging for follow-up:** “Flag” (`s`, in the toolbar or in the menu of a line) marks a
+  mail with a flag and tints its whole line light orange, in a stronger tone while it is open, picked
+  or under the mouse; [swiping on the phone](app.md#am-handy) can do it too, if you set it so.
+  The flag is the standard IMAP/JMAP one (`$flagged`), so other mail programs
+  such as Thunderbird show it too; in a shared mailbox like info@ all members see it.
 - **Rules** (“if sender, recipient, subject or text … then move to folder, flag, set
   category, forward, create task”) run on the server on arrival, even when Kontext is
   closed; created from a mail, optionally also applied to existing mails.

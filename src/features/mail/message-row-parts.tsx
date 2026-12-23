@@ -4,10 +4,10 @@ import {
   AtSign,
   CalendarClock,
   CornerUpLeft,
+  Flag,
   ListChecks,
   LockKeyhole,
   Paperclip,
-  Star,
   Users,
 } from "lucide-react";
 import { Highlighted } from "@/components/highlighted";
@@ -107,7 +107,11 @@ export const TopLine = ({
       ) : null}
     </span>
     {isFlagged(row.email) ? (
-      <Star size={12} className="shrink-0 fill-warn text-warn" aria-label={m.mail_flagged()} />
+      <Flag
+        size={12}
+        className="shrink-0 fill-flag-ink text-flag-ink"
+        aria-label={m.mail_flagged()}
+      />
     ) : null}
     <span className="shrink-0 font-mono text-[12px] text-muted">
       {listDate(row.email.receivedAt, new Date())}
@@ -201,7 +205,7 @@ const Preview = ({ row, openedPreview }: { row: Row; openedPreview?: string | nu
   if (encryptedPreview(email.preview, email["header:Content-Type"]))
     return (
       <>
-        <span className="flex shrink-0 items-center gap-1 text-accent">
+        <span className="flex shrink-0 items-center gap-1 text-accent-ink">
           <LockKeyhole size={12} aria-hidden="true" /> {m.pgp_encrypted()}
         </span>
         {openedPreview ? <span className="min-w-0 flex-1 truncate">{openedPreview}</span> : null}

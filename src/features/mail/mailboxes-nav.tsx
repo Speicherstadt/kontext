@@ -47,6 +47,8 @@ const inboxUnread = (mailboxes: Mailbox[] = []) => findRole(mailboxes, "inbox")?
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 
 type TreeProps = Pick<Folders, "dropTarget" | "mailbox" | "mailboxes"> & {
+  /** „Markiert“ dieses Postfachs ist offen. */
+  flagged: boolean;
   account: MailAccount;
   isPending: boolean;
   /** Der offene Ordner liegt in diesem Postfach. */
@@ -74,6 +76,7 @@ export const MailboxTree = ({
   account,
   isPending,
   openHere,
+  flagged,
   onNewFolder,
   reorder,
   ...rest
@@ -126,6 +129,8 @@ export const MailboxTree = ({
         <StandardFolders
           isPending={isPending}
           standard={standard}
+          account={account}
+          flagged={flagged}
           secure={account.isPersonal}
           {...folders}
         />
@@ -145,10 +150,12 @@ export const MailboxTree = ({
 export const MailboxesNav = ({
   accountId,
   mailbox,
+  flagged,
   unified,
   dropTarget,
   onNewFolder,
 }: Pick<Folders, "accountId" | "mailbox" | "dropTarget"> & {
+  flagged: boolean;
   unified: boolean;
   onNewFolder: (accountId: string) => void;
 }) => {
@@ -185,6 +192,7 @@ export const MailboxesNav = ({
               mailboxes={folders[account.id] ?? []}
               mailbox={account.id === openIn ? mailbox : undefined}
               openHere={account.id === openIn}
+              flagged={flagged && account.id === openIn}
               dropTarget={dropTarget}
               onNewFolder={() => onNewFolder(account.id)}
               // Ohne die eigenen Ordner ist die gespeicherte Reihenfolge unbekannt und ginge verloren.

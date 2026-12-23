@@ -47,6 +47,7 @@ const menus = () => {
         accountId="anna"
         mailbox={undefined}
         dropTarget={() => ({}) as never}
+        flagged={false}
         unified={false}
         onNewFolder={vi.fn()}
       />
