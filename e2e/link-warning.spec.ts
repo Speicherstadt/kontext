@@ -565,6 +565,61 @@ test.describe("Linkziel und täuschende Links", () => {
     }
   });
 
+  test("hält bei einem umbrochenen Link ohne Platz das Stück unter dem Mauszeiger frei", async ({
+    page,
+  }) => {
+    // Beide Stücke in der Höhe der Zeile, neben beiden zusammen kein Platz: Sie darf den Anfang
+    // verdecken, nicht das Ende unter dem Zeiger (#511).
+    const subject = unique("Ihre Rechnung");
+    const piece = (width: string, text: string) =>
+      `<span style="display:inline-block;width:${width}">${text}</span>`;
+    try {
+      const frame = await openMail(
+        page,
+        subject,
+        `${FILLER}<p>${piece("20%", "")}<a href="https://portal.example/rechnung.pdf">${piece("72%", "Rechnung")}<br>${piece("18%", "als PDF")}</a></p>${FILLER}`,
+      );
+      const pane = page.locator("article").filter({ has: page.locator("iframe") });
+      const start = frame.getByText("Rechnung", { exact: true });
+      const end = frame.getByText("als PDF", { exact: true });
+      const at = await end.boundingBox();
+      const view = await pane.boundingBox();
+      if (!at || !view) throw new Error("not laid out");
+      await pane.evaluate(
+        (element, by) => element.scrollBy(0, by),
+        at.y + at.height - (view.y + view.height) + 4,
+      );
+      const first = await start.boundingBox();
+      const last = await end.boundingBox();
+      const mail = await page.locator("iframe[title='Inhalt der Mail']").boundingBox();
+      if (!first || !last || !mail) throw new Error("not laid out");
+      await page.mouse.move(last.x + last.width / 2, last.y + last.height / 2);
+      const line = statusLine(page, "portal.example");
+      await expect(line).toBeVisible();
+      await expect
+        .poll(async () => {
+          const shown = await line.boundingBox();
+          return shown ? overlap(shown, last) : null;
+        })
+        .toBe(false);
+      // Die Vorbedingung, sonst beweist der Test nichts: beide Stücke in der Höhe der Zeile, weder
+      // dazwischen noch rechts vom Anfang ein Drittel der Mail frei.
+      const shown = await line.boundingBox();
+      if (!shown) throw new Error("not laid out");
+      for (const box of [first, last]) {
+        expect(box.y).toBeLessThan(shown.y + shown.height);
+        expect(box.y + box.height).toBeGreaterThan(shown.y);
+      }
+      expect(first.x - (last.x + last.width)).toBeLessThan(mail.width / 3);
+      expect(mail.x + mail.width - (first.x + first.width)).toBeLessThan(mail.width / 3);
+      // Neben dem Ende ausgewichen, über den Anfang hinweg.
+      expect(shown.x).toBeGreaterThan(last.x + last.width);
+      expect(overlap(shown, first)).toBe(true);
+    } finally {
+      await removeMails("jonas", "jonas", [subject]);
+    }
+  });
+
   test("bleibt bei einem Knopf so breit wie die Mail links, auch nach dem Mausrad", async ({
     page,
   }) => {
