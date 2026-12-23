@@ -2,7 +2,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef } from "react";
 import { useClient } from "@/auth/auth";
-import { useIsAccountGone, useSession } from "@/auth/session";
+import { isAccountGone, useSession } from "@/auth/session";
 import { useToast } from "@/components/ui/toast";
 import { useAddressSuggestions } from "@/contacts-core/use-suggestions";
 import { usePrincipals } from "@/directory/queries";
@@ -228,16 +228,16 @@ export const useComposer = (props: ComposerProps) => {
   const form = useForm(props, sendAccountId);
   useFillFrom(props, sender, original, form, session?.username);
   const { state, editor, pics, files } = form;
-  useSenderAfterMove({
-    state,
-    gone: useIsAccountGone(props.accountId),
-    sendAccountId,
-    identities,
-    username: session?.username ?? "",
-  });
   // The sender picked; it may go out through a shared mailbox (lib/send-route.ts).
   const identity = identities.find((i) => i.id === state.identityId);
   const { route, viaGroup } = useSendRoute(sender, identity);
+  useSenderAfterMove({
+    state,
+    isGone: (accountId) => isAccountGone(session, accountId),
+    accountId: route.accountId,
+    identities,
+    username: session?.username ?? "",
+  });
   const drafts = findRole(route.mailboxes, "drafts");
   const sent = findRole(route.mailboxes, "sent");
   const autocrypt = useAutocryptHeader(identity?.email);

@@ -18,10 +18,13 @@ export const useSession = () => {
 };
 
 /** Whether the session does not hold this account (any more): nobody shares it with the person. */
-export const useIsAccountGone = (accountId: string | undefined): boolean => {
-  const { data: session } = useSession();
-  return Boolean(session && accountId && !(accountId in session.accounts));
-};
+export const isAccountGone = (
+  session: Session | undefined,
+  accountId: string | undefined,
+): boolean => Boolean(session && accountId && !(accountId in session.accounts));
+
+export const useIsAccountGone = (accountId: string | undefined): boolean =>
+  isAccountGone(useSession().data, accountId);
 
 /** What Kontext's server keeps per mailbox and answers for all of them at once. */
 const PER_MAILBOX: readonly unknown[] = ["tasks", "categories", "snippets"];

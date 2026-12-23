@@ -18,7 +18,14 @@ const writing = (sendAccountId: string, identities: Identity[], picked: string) 
   const view = renderHook(
     (props: { gone: boolean; sendAccountId: string; identities: Identity[] }) => {
       const state = useComposerState("new", undefined, "info");
-      useSenderAfterMove({ ...props, state, username: "max@w.test" });
+      const { gone, sendAccountId: accountId } = props;
+      useSenderAfterMove({
+        state,
+        isGone: (id) => gone && id !== "max",
+        accountId,
+        identities: props.identities,
+        username: "max@w.test",
+      });
       return state;
     },
     { initialProps: { gone: false, sendAccountId, identities } },
