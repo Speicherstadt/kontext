@@ -77,12 +77,21 @@ export const withoutSignatureMarks = (html: string): string => {
   return body.innerHTML;
 };
 
+const CSS_URL = /url\(\s*(["']?)(.*?)\1\s*\)/gi;
+
+/** Die Adressen eines Attributs: es selbst, dazu jede `url(…)` in einem `style`. */
+const addressesOf = ({ value }: Attr): string[] => [
+  value,
+  ...Array.from(value.matchAll(CSS_URL), ([, , address]) => address!),
+];
+
 /** Die Web-Adressen in Signaturen, für die Bilder daraus (knownUrls in lib/html.ts). */
 export const webAddressesIn = (signatures: string[]): Set<string> =>
   new Set(
-    signatures.flatMap(
-      (html) => html.replaceAll("&amp;", "&").match(/https?:\/\/[^\s"'<>()]+/gi) ?? [],
-    ),
+    signatures
+      .flatMap((html) => [...parse(html).querySelectorAll("*")])
+      .flatMap((element) => [...element.attributes].flatMap(addressesOf))
+      .filter(isWebAddress),
   );
 
 /** Der Quelltext, wie man ihn bearbeitet, und die Bilder, für die darin nur ein Name steht. */
