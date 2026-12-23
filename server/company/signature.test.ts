@@ -175,4 +175,16 @@ describe("signature from HTML source", () => {
         "<tr><td>Name</td><td>Anna Weber</td></tr></tbody></table>",
     );
   });
+
+  it("keeps the text and the logo in front of a block whose line goes", () => {
+    // So schreibt Gmail seine Signaturen: die erste Zeile lose, jede weitere in einem <div>.
+    expect(fill("<div>[Name]<div>[Position]</div><div>Weber Haustechnik</div></div>")).toBe(
+      "<div>Anna Weber<div>Weber Haustechnik</div></div>",
+    );
+    const cell = (html: string) =>
+      `<table><tbody><tr><td><img src="l.png">${html}</td></tr></tbody></table>`;
+    expect(fill(cell("<p>[Position]</p><p>[Name]</p>"))).toBe(cell("<p>Anna Weber</p>"));
+    const inner = (html: string) => `<table><tbody><tr><td>${html}</td></tr></tbody></table>`;
+    expect(fill(cell(inner("[Position]<br>[Name]")))).toBe(cell(inner("Anna Weber")));
+  });
 });
