@@ -199,7 +199,7 @@ const MoreMenu = ({ toggles, onSaveDraft }: { toggles: Toggle[]; onSaveDraft: ()
           aria-label={m.mail_more()}
           title={m.mail_more()}
           tooltipSide="top"
-          className={cn("@xl:hidden", active?.onClass)}
+          className={cn("@lg:hidden", active?.onClass)}
         >
           <MoreHorizontal size={16} />
         </Button>
@@ -286,15 +286,50 @@ const SendButtons = ({ sending, canSend, encrypt, linkChoice, onSendLater }: Pro
   );
 };
 
+/** How long the links of "Vertraulich senden" stay. */
+const LinkDaysSelect = ({ days, onPick }: { days: number; onPick: (days: number) => void }) => (
+  <Select
+    aria-label={m.secure_link_days()}
+    title={m.secure_link_days()}
+    value={String(days)}
+    onValueChange={(value) => onPick(Number(value))}
+    options={LINK_DAY_CHOICES.map((choice) => ({
+      value: String(choice),
+      label: m.secure_link_days_option({ days: choice }),
+    }))}
+    size="sm"
+    className="w-auto shrink-0"
+  />
+);
+
+/** "Als Entwurf speichern": only the icon where the name does not fit, sooner beside a reminder's time. */
+const SaveDraftButton = ({ tight, onSaveDraft }: { tight: boolean; onSaveDraft: () => void }) => (
+  <Button
+    variant="ghost"
+    size="sm"
+    aria-label={m.mail_save_draft()}
+    title={m.mail_save_draft()}
+    tooltipSide="top"
+    className="hidden @lg:inline-flex"
+    onClick={onSaveDraft}
+  >
+    <Save size={16} className={tight ? "@[51rem]:hidden" : "@[39rem]:hidden"} />
+    <span className={cn("hidden", tight ? "@[51rem]:inline" : "@[39rem]:inline")}>
+      {m.mail_save_draft()}
+    </span>
+  </Button>
+);
+
 /** Discard, attach and the switches on the left; the autosave note, save as draft and send on the right. */
 export const ComposerActions = (props: Props) => {
   const { savedAt, onAttach, attachMore, onSaveDraft, onDiscard } = props;
   const { encrypt, encryptBlocked, linkChoice, linkDays, onLinkDays, followUp, onFollowUp } = props;
   const fileInput = useRef<HTMLInputElement>(null);
   const toggles = togglesOf(props);
+  const asksDays = encrypt && !encryptBlocked && !linkChoice && linkDays !== null;
   return (
     // A container: what fits depends on the pane, which beside folders and list is narrow even on a
-    // wide screen. What still does not fit (a reminder's time) wraps instead of pushing "Senden" out.
+    // wide screen. "Senden" keeps its place: what does not fit goes above it, never "Senden" below.
     <div className="@container flex flex-col gap-1.5">
       <div className="flex flex-wrap items-center gap-2">
         <input
@@ -329,27 +364,26 @@ export const ComposerActions = (props: Props) => {
             tooltipSide="top"
             aria-pressed={toggle.on}
             onClick={() => toggle.onChange(!toggle.on)}
-            className={cn("hidden @xl:inline-flex", toggle.on && toggle.onClass)}
+            className={cn("hidden @lg:inline-flex", toggle.on && toggle.onClass)}
           >
             {toggle.icon}
           </Button>
         ))}
         <MoreMenu toggles={toggles} onSaveDraft={onSaveDraft} />
-        {encrypt && !encryptBlocked && !linkChoice && linkDays !== null ? (
-          <Select
-            aria-label={m.secure_link_days()}
-            title={m.secure_link_days()}
-            value={String(linkDays)}
-            onValueChange={(days) => onLinkDays(Number(days))}
-            options={LINK_DAY_CHOICES.map((days) => ({
-              value: String(days),
-              label: m.secure_link_days_option({ days }),
-            }))}
-            size="sm"
-            className="w-auto shrink-0"
-          />
+        {asksDays || followUp ? (
+          // A line of its own above the buttons where the row is too narrow for it.
+          <div
+            className={cn(
+              "order-first flex basis-full flex-wrap gap-2",
+              asksDays && followUp
+                ? "@[51rem]:order-none @[51rem]:basis-auto"
+                : "@[43rem]:order-none @[43rem]:basis-auto",
+            )}
+          >
+            {asksDays ? <LinkDaysSelect days={linkDays} onPick={onLinkDays} /> : null}
+            {followUp ? <FollowUpSelect at={followUp} onPick={onFollowUp} /> : null}
+          </div>
         ) : null}
-        {followUp ? <FollowUpSelect at={followUp} onPick={onFollowUp} /> : null}
         {/* Takes the room that is left and is cut short in it, so it never makes the row wrap. */}
         <div className="flex min-w-0 flex-1 justify-end">
           {savedAt ? (
@@ -364,16 +398,7 @@ export const ComposerActions = (props: Props) => {
           ) : null}
         </div>
         {/* Encrypted, nothing is saved as a draft (composer-draft.ts); the room goes to sending. */}
-        {encrypt ? null : (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="hidden @xl:inline-flex"
-            onClick={onSaveDraft}
-          >
-            {m.mail_save_draft()}
-          </Button>
-        )}
+        {encrypt ? null : <SaveDraftButton tight={followUp !== null} onSaveDraft={onSaveDraft} />}
       </div>
       <StatusLines {...props} />
     </div>
