@@ -46,8 +46,8 @@ const belongsTo = (queryKey: QueryKey, gone: string[], known: string[]): boolean
 
 /**
  * Shows a new session: accounts come and go with it. What was loaded of an account that is gone
- * leaves the page's memory; what Kontext keeps per mailbox and the people and shared mailboxes
- * are asked for again.
+ * leaves the page's memory; what Kontext keeps per mailbox, the people and shared mailboxes, and
+ * the senders (a member's own ones include the shared mailbox's address) are asked for again.
  */
 export const applySession = (queryClient: QueryClient, session: Session): void => {
   const before = queryClient.getQueryData<Session>(SESSION_KEY);
@@ -58,7 +58,10 @@ export const applySession = (queryClient: QueryClient, session: Session): void =
     predicate: ({ queryKey }) => belongsTo(queryKey, gone, known),
   });
   void queryClient.invalidateQueries({
-    predicate: ({ queryKey }) => PER_MAILBOX.includes(queryKey[0]) || queryKey[1] === "principals",
+    predicate: ({ queryKey }) =>
+      PER_MAILBOX.includes(queryKey[0]) ||
+      queryKey[1] === "principals" ||
+      queryKey[1] === "identities",
   });
   void queryClient.invalidateQueries({ queryKey: ["documents", "mailboxes"] });
 };

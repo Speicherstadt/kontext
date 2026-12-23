@@ -9,7 +9,7 @@ import { usePrincipals } from "@/directory/queries";
 import { useEncryptedByStalwart } from "@/features/pgp/raw-mail";
 import type { Identity, Mailbox } from "@/jmap/types";
 import { sameAddress } from "@/lib/addresses";
-import { type ComposeMode, switchReplyTo } from "@/lib/compose";
+import type { ComposeMode } from "@/lib/compose";
 import { findRole } from "@/lib/mailboxes";
 import type { SendRoute } from "@/lib/send-route";
 import { useExternalQuestion } from "@/mail-core/external-question";
@@ -32,7 +32,7 @@ import {
 import { useComposerFill } from "./composer-fill";
 import { useComposerImages } from "./composer-images";
 import { sendWith } from "./composer-send";
-import { type ComposerState, useComposerState } from "./composer-state";
+import { type ComposerState, switchSender, useComposerState } from "./composer-state";
 import { useEmptyQuestion } from "./empty-question";
 import { useInlineImageUrls } from "./inline-image-urls";
 import { useEmail } from "./queries";
@@ -76,16 +76,10 @@ const useOriginal = ({ accountId, mode, sourceEmailId, forwardIds }: ComposerPro
   return { asEml, source: source.data, eml, originalImages, originalRemote, serverEncrypted };
 };
 
-/** Another sender: its default „Antwort an“ comes along, unless one was written by hand. */
 const pickIdentityWith = (state: ComposerState, identities: Identity[]) => (id: string) => {
-  const next = switchReplyTo(
-    state.replyTo,
-    identities.find((i) => i.id === state.identityId),
-    identities.find((i) => i.id === id),
-  );
-  state.setReplyTo(next);
-  if (next.length) state.setShowReplyTo(true);
-  state.setIdentityId(id);
+  const byId = (wanted: string) => identities.find((identity) => identity.id === wanted);
+  const next = byId(id);
+  if (next) switchSender(state, byId(state.identityId), next);
 };
 
 /** The form with its editor, its pictures and its files. */
