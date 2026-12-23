@@ -16,11 +16,10 @@ import { LINK_WARNING, type LinkTarget } from "@/lib/link-check";
 import { m } from "@/paraglide/messages";
 import type { LinkMenuState } from "./link-menu";
 import type { Hovered } from "./link-status";
-import { FOREIGN_LINKS, hrefOf, LINKS, MAIL_LINKS, targetOf, type Watched } from "./link-target";
-import { readSurroundings } from "./link-text";
+import { FOREIGN_LINKS, hrefOf, LINKS, MAIL_LINKS, mailTargets, type Watched } from "./link-target";
 
 /** Worin Links beobachtet werden: das Dokument eines Frames oder ein Element der Seite. */
-export type LinkRoot = Node & ParentNode & GlobalEventHandlers;
+export type LinkRoot = (Document | Element) & GlobalEventHandlers;
 
 const documentOf = (root: LinkRoot): Document => root.ownerDocument ?? (root as Document);
 
@@ -78,14 +77,14 @@ export const watchMenu = (
   frame: HTMLIFrameElement | null,
   setMenu: (menu: LinkMenuState | null) => void,
   signal?: AbortSignal,
-  { links, targetOf }: Watched = MAIL_LINKS,
+  { links, targetsIn }: Watched = MAIL_LINKS,
 ) => {
   // let: lebt über die Ereignisse des Dokuments hinweg; Safari auf einem iPad meldet das Menü
   // eines langen Drucks wie ohne Finger, der Druck davor sagt es.
   let fingerPressed = false;
   const onMenu = (event: MouseEvent) => {
     const link = linkOf(event, links);
-    const target = link && targetOf(link);
+    const target = link && targetsIn(root)(link);
     if (!link || !target) return;
     // A finger's long press keeps the system's menu, except on a suspicious link: there its "Open
     // in new tab" (Chrome on Android, Windows with touch) would pass the question by as well.
@@ -124,12 +123,10 @@ const attempt = <T,>(read: () => T): T | null => {
 export const markLinks = (root: LinkRoot, style: Style) => {
   const document = documentOf(root);
   const mark = () => {
-    const view = document.defaultView;
-    // Gelingt das Lesen für alle zusammen nicht, liest jeder Link seine Umgebung selbst.
-    const surroundings = attempt(() => view && readSurroundings(view, root)) ?? undefined;
+    const targetOf = mailTargets(root);
     // Erst alle lesen, dann schreiben: Nach jeder Markierung rechnete der Browser die Stile neu.
     const suspicious = [...root.querySelectorAll(LINKS)].flatMap((link) => {
-      const target = targetOf(link, surroundings);
+      const target = targetOf(link);
       return target?.warning
         ? [{ link, target, apart: attempt(() => apartFromLine(link)) ?? [] }]
         : [];
@@ -148,7 +145,7 @@ export const watchLinks = (
   show: (link: Element | null, target: LinkTarget | null) => void,
   ask: (pending: Pending) => void,
   signal?: AbortSignal,
-  { links, targetOf }: Watched = MAIL_LINKS,
+  { links, targetsIn }: Watched = MAIL_LINKS,
 ) => {
   // Leaving a link under the pointer brings back the one with the keyboard's focus: scrolling
   // moves the page under a resting pointer, which then passes over the mail's text.
@@ -157,7 +154,7 @@ export const watchLinks = (
     if (!active || !root.contains(active)) return null;
     return active.matches(links) && active.matches(":focus-visible") ? active : null;
   };
-  const showLink = (link: Element | null) => show(link, link && targetOf(link));
+  const showLink = (link: Element | null) => show(link, link && targetsIn(root)(link));
   const onOver = (event: PointerEvent) => {
     // A finger has no hover; a tap on a link would leave the line standing.
     if (event.pointerType !== "touch") showLink(linkOf(event, links) ?? focused());
@@ -173,7 +170,7 @@ export const watchLinks = (
     // auxclick also comes for the right button, which opens the menu, not the link.
     if (event.type === "auxclick" && event.button !== 1) return;
     const link = linkOf(event, links);
-    const target = link && targetOf(link);
+    const target = link && targetsIn(root)(link);
     if (!link || !target?.warning) return;
     event.preventDefault();
     if (event.type !== "dragstart") ask({ href: hrefOf(link), target });

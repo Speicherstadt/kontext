@@ -6,18 +6,28 @@
  */
 import { withoutBidiControls } from "./bidi";
 import { FILE_ENDINGS, visible } from "./link-check";
+import { isEnding } from "./lookalike";
+
+/** Zeichen für die Schreibrichtung, unter ihren Namen in UAX #9. */
+export const BIDI = {
+  LRM: "\u200e",
+  RLM: "\u200f",
+  PDF: "\u202c",
+  LRO: "\u202d",
+  RLO: "\u202e",
+  LRI: "\u2066",
+  RLI: "\u2067",
+  PDI: "\u2069",
+} as const;
 
 /** Die Blöcke, für die DerivedBidiClass.txt R, AL oder AN vorgibt, auch für noch freie Zeichen. */
 const RTL =
   "[\\u0590-\\u08ff\\ufb1d-\\ufdff\\ufe70-\\ufeff\\u{10800}-\\u{10fff}\\u{1e800}-\\u{1efff}]";
 
+const RTL_CHAR = new RegExp(RTL, "u");
 const RTL_CHARS = new RegExp(RTL, "gu");
 const RTL_LETTER = new RegExp(`(?=\\p{L})${RTL}`, "u");
 const LTR_LETTER = new RegExp(`(?!${RTL})\\p{L}`, "u");
-const LTR_WORD = `(?!${RTL})[\\p{L}\\p{N}]`;
-
-/** Ob lateinische Buchstaben oder Ziffern darin stehen, oder die einer anderen Schrift von links nach rechts. */
-export const hasLtrWord = (text: string) => new RegExp(LTR_WORD, "u").test(text);
 
 const hasRtlLetter = (text: string) => RTL_LETTER.test(text);
 
@@ -38,81 +48,83 @@ export const mayBeAddress = (text: string): boolean => {
   return !/\s/.test(read) || (read.includes(":") && /\/[\s\S]*\//.test(read));
 };
 
-/**
- * Leerraum am Rand einer Einbettung oder eines Isolats: Von dort kann er an den Rand des ganzen
- * Texts rücken und trennt dann nichts mehr.
- */
-export const EDGE_SPACE = /[\u202a-\u202e\u2066-\u2068]\s|\s[\u202c\u2069]/;
-
-/** Was der Text um einen Link, seine Zeichen oder die Elemente um ihn für die Reihenfolge vorgeben. */
-export type Order = {
-  /** Es kann von rechts nach links laufen. */
-  rtl: boolean;
-  /** Lateinische Buchstaben kehren sich um (RLO, `bidi-override` mit `rtl`). */
-  reversesLtr: boolean;
-  /** Arabische und hebräische Buchstaben kehren sich um (LRO, `bidi-override` mit `ltr`). */
-  reversesRtl: boolean;
-};
-
-export const PLAIN: Order = { rtl: false, reversesLtr: false, reversesRtl: false };
-
-export const joinOrders = (a: Order, b: Order): Order => ({
-  rtl: a.rtl || b.rtl,
-  reversesLtr: a.reversesLtr || b.reversesLtr,
-  reversesRtl: a.reversesRtl || b.reversesRtl,
-});
-
 /** Zeichen, die über sich hinaus ordnen: RLE, LRO, RLO, RLI und FSI. */
-export const ORDERS = /[\u202b\u202d\u202e\u2067\u2068]/;
+const ORDERS = /[\u202b\u202d\u202e\u2067\u2068]/g;
 
 /** LRO und PDF ohne arabische oder hebräische Buchstaben dazwischen, etwa um eine Telefonnummer, kehren nichts um. */
-const CLOSED_LRO = new RegExp(`\\u202d(?:(?!${RTL})\\P{Bidi_Control})*\\u202c`, "gu");
+const CLOSED_LRO = new RegExp(`\\u202d(?:(?!${RTL}|<)\\P{Bidi_Control})*\\u202c`, "gu");
 
 /**
- * Was die Zeichen eines Textknotens vorgeben. Ein RLO zählt auch geschlossen: Ob sein PDF gilt,
- * hinge an den Elementen dazwischen, und in gewöhnlichem Text kommt keins vor.
+ * Die Zeichen aus `ORDERS`, die in einem Text oder in HTML gelten, jedes einmal. Ein RLO zählt auch
+ * geschlossen: Ob sein PDF gilt, hinge an den Elementen dazwischen, und in gewöhnlichem Text kommt
+ * keins vor.
  */
-export const orderIn = (text: string): Order => ({
-  rtl: /[\u202b\u202e\u2067\u2068]/.test(text),
-  reversesLtr: text.includes("\u202e"),
-  reversesRtl: text.replace(CLOSED_LRO, "").includes("\u202d"),
-});
+export const ordersIn = (text: string): string =>
+  [...new Set(text.replace(CLOSED_LRO, "").match(ORDERS))].join("");
 
-/** Ob ein Element unter dieser Vorgabe Buchstaben hat, die sich umkehren. */
-export const isReversed = (
-  element: { textContent: string | null },
-  { reversesLtr, reversesRtl }: Order,
-): boolean =>
-  (reversesLtr && LTR_LETTER.test(visible(element.textContent ?? ""))) ||
-  (reversesRtl && hasRtlLetter(element.textContent ?? ""));
-
-/** Zeichen für die Schreibrichtung, und was von rechts nach links läuft, ohne Buchstabe zu sein. */
-const REORDERS = new RegExp(`\\p{Bidi_Control}|(?![\\p{L}\\p{M}])${RTL}`, "u");
-
-const RTL_CHAR = new RegExp(RTL, "u");
+/** `ordersIn` für das HTML einer Mail, auch für Zeichen, die als `\202e` in ihrem CSS stehen. */
+export const ordersInHtml = (html: string): string =>
+  ordersIn(
+    html.replace(/\\0{0,2}(20[26][\da-e])/gi, (_, code) =>
+      String.fromCharCode(Number.parseInt(code, 16)),
+    ),
+  );
 
 /** Trennzeichen der Klassen B und S: In Text von rechts nach links tauschen die Teile die Plätze (L1). */
-// biome-ignore lint/suspicious/noControlCharactersInRegex: Gesucht werden gerade diese Steuerzeichen.
-const SEPARATES = /[\t\u000b\u001c-\u001f\u0085\u2029]/;
+const SEPARATORS = "\\t\\v\\x1c-\\x1f\\x85\\u2029";
 
-const FROM_FIRST_TO_LAST_WORD = new RegExp(`${LTR_WORD}[\\s\\S]*${LTR_WORD}`, "u");
+/** Was ein Text, von dem nichts zu sehen ist, noch bewirkt, als Zeichen, die sich nicht lesen. */
+export const orderingOnly = (text: string): string =>
+  text.replace(RTL_CHARS, BIDI.RLM).replace(/\P{Bidi_Control}+/gu, BIDI.LRM);
 
-/** „Rechnung.pdf“ mit einer Marke nur vor der Endung: Aus einem Dateinamen wird so keine Adresse. */
-const MARKED_ENDING = /^[^.。:/\s\p{Bidi_Control}]+\p{Bidi_Control}\.(\p{L}+)$/u;
+const WORD = `(?!${RTL})[\\p{L}\\p{N}]`;
+const FROM_FIRST_TO_LAST_WORD = new RegExp(`${WORD}[\\s\\S]*${WORD}`, "u");
+
+/** Was zwischen den lateinischen Buchstaben und Ziffern steht; um den ganzen Text herum sind Zeichen üblich. */
+const inside = (text: string) => FROM_FIRST_TO_LAST_WORD.exec(text)?.[0] ?? "";
+
+/** Ob zwischen lateinischen Buchstaben und Ziffern etwas von rechts nach links steht. */
+export const hasRtlInside = (text: string) => RTL_CHAR.test(text) && RTL_CHAR.test(inside(text));
+
+/** Ohne etwas davon läuft alles von links nach rechts, und nichts ordnet um. */
+const RUNS_RTL = new RegExp(`[\\u200f\\u202b\\u202e\\u2067\\u2068]|${RTL}`, "u");
 
 /**
- * Ob zwischen den lateinischen Buchstaben und Ziffern des Texts etwas steht, das sie umordnen kann;
- * um den ganzen Text herum ist es üblich. Arabische und hebräische Buchstaben stehen in vielen
- * Adressen und zählen nur mit `letters`, Trennzeichen nur in Text von rechts nach links.
+ * Was Teile umordnen kann: Zeichen für die Schreibrichtung, Trennzeichen, und was von rechts nach
+ * links läuft, ohne Buchstabe zu sein. Arabische und hebräische Buchstaben stehen in vielen Adressen.
  */
-export const reordersInside = (
-  text: string,
-  { letters, rtl }: { letters: boolean; rtl: boolean },
-): boolean => {
-  const inner = FROM_FIRST_TO_LAST_WORD.exec(text.normalize("NFKC"))?.[0] ?? "";
-  if (FILE_ENDINGS.has(MARKED_ENDING.exec(inner)?.[1]?.toLowerCase() ?? "")) return false;
+const REORDERS = new RegExp(`[\\p{Bidi_Control}${SEPARATORS}]|(?![\\p{L}\\p{M}])${RTL}`, "u");
+
+const SEEN = "(?![\\p{Default_Ignorable_Code_Point}\\u2800\\u{1d159}])[\\p{L}\\p{N}\\p{P}\\p{S}]";
+
+/**
+ * Leerraum, der auf beiden Seiten an etwas Sichtbares grenzt, auch an ein Isolat oder eine Einbettung
+ * darum: Er bleibt dazwischen. Jeder andere kann an den Rand rücken und trennt dann nichts mehr.
+ */
+const PARTING_SPACE = new RegExp(
+  `${SEEN}[\\u202c\\u2069]*[\\p{Zs}\\n]+[\\u202a\\u202b\\u202d\\u202e\\u2066-\\u2068]*${SEEN}`,
+  "u",
+);
+
+/** Ein Name mit nur einem Punkt, auch mit einer Marke davor. */
+const FILE_NAME = /^([\p{L}\p{N}_-]+)\p{Bidi_Control}?\.(\p{L}+)$/u;
+
+/** „Rechnung-٢٠٢٤.pdf“ bleibt ein Dateiname, „net.php“ kann sich als „php.net“ lesen. */
+const isFileName = (text: string): boolean => {
+  const [, name = "", ending = ""] = FILE_NAME.exec(text) ?? [];
+  return FILE_ENDINGS.has(ending.toLowerCase()) && !isEnding(name);
+};
+
+/** Ob etwas die Teile einer Adresse umordnen kann, oder die eines Texts, der danach eine ist. */
+const reordersAddress = (text: string): boolean => {
+  // Die Tabulatoren einer Einrückung stehen am Anfang ihrer Zeile und trennen nichts.
+  const read = text.normalize("NFKC").replace(/\n\s+/g, "\n");
+  const inner = inside(read);
   return (
-    REORDERS.test(inner) || (letters && RTL_CHAR.test(inner)) || (rtl && SEPARATES.test(inner))
+    REORDERS.test(inner) &&
+    mayBeAddress(visible(read).replace(/\s/g, "")) &&
+    (mayBeAddress(read) || !PARTING_SPACE.test(read)) &&
+    !isFileName(inner)
   );
 };
 
@@ -126,7 +138,23 @@ const LEADING = new RegExp(
   "u",
 );
 
-export const withoutLeading = (text: string): string => text.replace(LEADING, "");
+const withoutLeading = (text: string): string =>
+  /\p{L}/u.test(text) ? text.replace(LEADING, "") : text;
+
+/**
+ * Wie sich ein Link liest, und ob er in einer anderen Reihenfolge zu sehen sein kann. In `text`
+ * stehen seine Elemente als Zeichen, `around` ist, was um ihn und in ihm vorgegeben ist.
+ */
+export const readInOrder = (text: string, around: string) => {
+  const orders = around + ordersIn(text);
+  const reverses =
+    (orders.includes(BIDI.RLO) && LTR_LETTER.test(visible(text))) ||
+    (orders.includes(BIDI.LRO) && hasRtlLetter(text));
+  return {
+    readings: [...new Set([text, RUNS_RTL.test(orders) ? withoutLeading(text) : text])],
+    mayDiffer: reverses || (RUNS_RTL.test(orders + text) && reordersAddress(text)),
+  };
+};
 
 /** RLO, und jedes LRO außer um Ziffern und Satzzeichen allein (bis zum PDF, BD11). */
 const OVERRIDES = /\u202e|\u202d(?![^\p{L}\p{Bidi_Control}]*\u202c)/gu;

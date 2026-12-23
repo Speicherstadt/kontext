@@ -62,9 +62,8 @@ const STOP =
 const UNSEEN = /[\p{Cf}\p{Default_Ignorable_Code_Point}\u007f\u2800\u{1d159}]/gu;
 
 /**
- * The text as one reads it, without what shows nothing (link-order.ts tells when it may be shown in another
- * order). A dot or colon that only looks like one counts as one: NFKC (UAX #15)
- * makes U+2024 ONE DOT LEADER, U+FF0E and U+FF1A plain, and U+3002 and U+FF61 separate labels
+ * The text as one reads it, without what shows nothing (link-order.ts tells when it may be shown
+ * in another order). A dot or colon that only looks like one counts as one: NFKC (UAX #15) makes U+2024 ONE DOT LEADER, U+FF0E and U+FF1A plain, and U+3002 and U+FF61 separate labels
  * like the dot (UTS #46, 2.3). Between Japanese or Chinese characters they end a sentence, as
  * Chromium reads U+30FB there as a letter (`dangerous_pattern` in idn_spoof_checker.cc).
  */

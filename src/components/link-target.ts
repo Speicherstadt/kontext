@@ -3,7 +3,7 @@
  * link-guard.tsx, der nur liest. Das Urteil fällt lib/link-check.ts.
  */
 import { inspectLink, type LinkTarget, uncheckedLink } from "@/lib/link-check";
-import { readLink, type Surroundings, textOf } from "./link-text";
+import { linkReader } from "./link-text";
 
 /** Links in HTML and in SVG, whose `<a>` may carry its target in `xlink:href` (SVG 1.1). */
 export const LINKS = "a[*|href], area[href]";
@@ -53,25 +53,37 @@ export const checkLink = (href: string, text: string): LinkTarget | null =>
   });
 
 /**
- * Das Ziel eines Links in einer Mail. Kann sein Text in einer anderen Reihenfolge zu sehen sein, als
- * er geprüft wird, gilt er als nicht einzuschätzen.
+ * Liest das Ziel der Links in einer Mail. Kann der Text eines Links in einer anderen Reihenfolge zu
+ * sehen sein, als er geprüft wird, gilt der Link als nicht einzuschätzen.
  */
-export const targetOf = (link: Element, surroundings?: Surroundings): LinkTarget | null => {
-  const href = hrefOf(link);
-  return orUnchecked(href, () => {
-    const { readings, mayDiffer } = readLink(link, surroundings);
-    const targets = readings.map((text) => checkLink(href, text));
-    const target = targets.find((read) => read?.warning) ?? targets[0] ?? null;
-    return target && !target.warning && mayDiffer ? uncheckedLink(href) : target;
-  });
+export const mailTargets = (root: Document | Element) => {
+  const [document, element] =
+    "documentElement" in root ? [root, root.documentElement] : [root.ownerDocument, root];
+  const read = document.defaultView && linkReader(document.defaultView, element);
+  return (link: Element): LinkTarget | null => {
+    const href = hrefOf(link);
+    return orUnchecked(href, () => {
+      const { readings, mayDiffer } = read?.(link) ?? {
+        readings: [link.textContent ?? ""],
+        mayDiffer: false,
+      };
+      const targets = readings.map((text) => checkLink(href, text));
+      const target = targets.find((found) => found?.warning) ?? targets[0] ?? null;
+      return target && !target.warning && mayDiffer ? uncheckedLink(href) : target;
+    });
+  };
 };
 
-/** Das Ziel eines `ForeignLink`; seinen Text ordnet die App selbst (`linkLabel`). */
-const foreignTargetOf = (link: Element) =>
-  orUnchecked(hrefOf(link), () => checkLink(hrefOf(link), textOf(link)));
+/** Welche Links in `root` beobachtet werden, und wie sich ihr Ziel liest, bei jedem Ereignis neu. */
+export type Watched = {
+  links: string;
+  targetsIn: (root: Document | Element) => (link: Element) => LinkTarget | null;
+};
 
-/** Welche Links beobachtet werden, und wie sich ihr Ziel liest. */
-export type Watched = { links: string; targetOf: (link: Element) => LinkTarget | null };
+export const MAIL_LINKS: Watched = { links: LINKS, targetsIn: mailTargets };
 
-export const MAIL_LINKS: Watched = { links: LINKS, targetOf: (link) => targetOf(link) };
-export const FOREIGN_LINKS: Watched = { links: `[${FOREIGN_LINK}]`, targetOf: foreignTargetOf };
+/** Den Text eines `ForeignLink` ordnet die App selbst (`linkLabel`). */
+export const FOREIGN_LINKS: Watched = {
+  links: `[${FOREIGN_LINK}]`,
+  targetsIn: () => (link) => checkLink(hrefOf(link), link.textContent ?? ""),
+};
