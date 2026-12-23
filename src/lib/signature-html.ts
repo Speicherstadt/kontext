@@ -63,14 +63,17 @@ export const unmarkedSignature = (html: string): string =>
   isHtmlSignature(html) ? (parse(html).firstElementChild?.innerHTML ?? "") : html;
 
 /**
- * Das Zitat einer Mail ohne die Marken ihrer Signaturen: Zitiertes bleibt bearbeitbar. Am Element
- * entfernt, nicht im Text: Eine fremde Mail kann dem Attribut Namen geben, aus denen beim Kürzen
- * wieder eine Marke oder ein `onclick` würde.
+ * Das Zitat einer Mail ohne die Marken ihrer Signaturen (Zitiertes bleibt bearbeitbar) und ohne
+ * `data:`-Bilder, die im Text der Mail nur aus der eigenen Signatur kommen. Am Element entfernt,
+ * nicht im Text: Eine fremde Mail kann dem Attribut Namen geben, aus denen beim Kürzen wieder eine
+ * Marke oder ein `onclick` würde.
  */
 export const withoutSignatureMarks = (html: string): string => {
-  if (!html.toLowerCase().includes(MARK)) return html;
+  if (!new RegExp(`${MARK}|data:`, "i").test(html)) return html;
   const body = parse(html);
   for (const element of body.querySelectorAll(`[${MARK}]`)) element.removeAttribute(MARK);
+  for (const img of body.querySelectorAll("img"))
+    if (/^\s*data:/i.test(img.getAttribute("src") ?? "")) img.remove();
   return body.innerHTML;
 };
 

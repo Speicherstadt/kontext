@@ -164,6 +164,19 @@ describe("die Signatur beim Schreiben", () => {
     expect(html).not.toContain("zaehler.test");
   });
 
+  it.each(["reply", "forward"] as const)(
+    "%s: ein data:-Bild des Zitats fällt wie bisher weg, das der Signatur bleibt",
+    (mode) => {
+      const { html, images } = filled(
+        mode,
+        HTML,
+        `<p>Extern <img src="${PNG}" data-cid="x@y"></p>`,
+      );
+      expect(html).toContain("Extern");
+      expect(sendableHtml(html).cids).toEqual([images[0]!.cid]);
+    },
+  );
+
   it("die Signatur in einer hier entschlüsselten Mail ist im Zitat auch kein Block", () => {
     rememberOpened("m1", {
       html: markedSignature("<p>Extern</p>"),
