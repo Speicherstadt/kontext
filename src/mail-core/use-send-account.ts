@@ -20,7 +20,10 @@ export const useSendAccount = (accountId: string, withExternal = false) => {
   const sharedIdentities = useIdentities(accountId);
   // Gone while a mail is being written: at once from the own mailbox, not after the failed tries.
   const gone = useIsAccountGone(accountId);
-  const mayStay = account?.isPersonal || !(gone || sharedIdentities.isError);
+  // Refused once counts until answered: asked again (a push), the query is pending without an error,
+  // and the choice of account, and with it the sender picked, would flip until the next refusal.
+  const refused = !sharedIdentities.data && sharedIdentities.errorUpdateCount > 0;
+  const mayStay = account?.isPersonal || !(gone || refused);
   const sendAccountId = mayStay ? accountId : (own?.id ?? accountId);
   const { data: stalwartIdentities = [] } = useIdentities(sendAccountId);
   const { data: external, isPending: externalPending } = useExternalAccounts();
