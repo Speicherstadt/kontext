@@ -56,6 +56,8 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   Speicherstand und Einstellungen.
 - **Spalten:** Modul-Seitenleiste einheitlich `--spacing-sidebar: 236px` ab `lg`, damit beim Modulwechsel nichts
   springt; Liste und Detailansicht nebeneinander ab `md` (768 px).
+- **Mailliste:** 320 px, ab `xl` 408 px, damit alle Aktionen der Auswahl nebeneinander passen; am rechten Rand
+  ziehbar (320–640 px, je Gerät gemerkt). Die Aktionen brechen nie um: Was nicht passt, steht unter „…“.
 - **Handy (unter `md`):** eine Ansicht nach der anderen über die URL, Tab-Leiste unten, sichere Bereiche (`safe-top`,
   `safe-bottom`), kein Pinch-Zoom (`touch-action: pan-x pan-y`), auf iOS mindestens 16 px in Eingabefeldern gegen
   Auto-Zoom (`src/styles.css`).

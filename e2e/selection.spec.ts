@@ -151,6 +151,62 @@ test.describe("Mehrere Mails auswählen", () => {
   });
 });
 
+test.describe("Breite der Liste", () => {
+  const list = (page: Page) => page.getByRole("region", { name: "Nachrichtenliste" });
+  const widthOf = async (page: Page) => Math.round((await list(page).boundingBox())!.width);
+  /** Ob alle Knöpfe der Auswahl auf einer Höhe und in der Liste stehen. */
+  const onOneLine = async (page: Page) => {
+    const archive = (await list(page).getByRole("button", { name: "Archivieren" }).boundingBox())!;
+    const more = (await list(page)
+      .getByRole("button", { name: "Weitere Aktionen", exact: true })
+      .boundingBox())!;
+    const edge = (await list(page).boundingBox())!;
+    return more.y === archive.y && more.x + more.width <= edge.x + edge.width;
+  };
+
+  test("lässt sich ziehen und bleibt; die Aktionen der Auswahl brechen nie um", async ({
+    page,
+  }) => {
+    const subject = unique("Schmale Liste");
+    await addMail("jonas", "jonas", subject);
+    await login(page);
+    await box(page, subject).click();
+    await expect(page.getByRole("button", { name: "Verschieben nach …" })).toBeVisible();
+    expect(await onOneLine(page)).toBe(true);
+
+    const handle = page.getByRole("separator", { name: "Breite der Liste" });
+    const drag = async (by: number) => {
+      const at = (await handle.boundingBox())!;
+      await page.mouse.move(at.x + 4, at.y + 300);
+      await page.mouse.down();
+      await page.mouse.move(at.x + 4 + by, at.y + 300, { steps: 5 });
+      await page.mouse.up();
+    };
+    // Mehrmals: Markierter Text brach das zweite Ziehen ab.
+    await drag(100);
+    await expect.poll(() => widthOf(page)).toBe(508);
+    await drag(-50);
+    await expect.poll(() => widthOf(page)).toBe(458);
+    await drag(-300);
+    await expect.poll(() => widthOf(page)).toBe(320);
+    await expect(handle).toHaveAttribute("aria-valuenow", "320");
+    await expect(page.getByRole("button", { name: "Verschieben nach …" })).toHaveCount(0);
+    expect(await onOneLine(page)).toBe(true);
+    await list(page).getByRole("button", { name: "Weitere Aktionen", exact: true }).click();
+    await expect(page.getByRole("menuitem", { name: "Verschieben nach …" })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Antworten", exact: true })).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    await handle.press("ArrowRight");
+    await expect.poll(() => widthOf(page)).toBe(336);
+    await page.reload();
+    await expect(box(page, subject)).toBeVisible();
+    expect(await widthOf(page)).toBe(336);
+    await handle.dblclick();
+    await expect.poll(() => widthOf(page)).toBe(408);
+  });
+});
+
 test.describe("Verschieben aus der Auswahl", () => {
   test("in einen Ordner eines anderen Postfachs nennt der Hinweis das Postfach", async ({
     page,

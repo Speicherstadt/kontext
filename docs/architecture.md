@@ -1665,8 +1665,13 @@ up to the last selected mail, `x` the open mail. A plain click still opens the m
 list and reading pane are side by side, and the selection stays. On a phone, selecting starts with
 “Select” or a long press on a mail; while it is active, a tap on the row selects instead of
 opening the mail (`rowClick` in `src/lib/selection.ts`, `src/components/use-long-press.ts`). While
-something is selected, a bar replaces the list's title: archive, delete, spam, read/unread, flag,
-category, move.
+something is selected, a bar replaces the list's title: archive, delete, snooze, spam, read/unread,
+flag, tasks, forward as attachment, category, move. The bar stays on one line: what has no room goes
+behind “More actions” (`src/lib/fitting.ts`), next to replying when one mail is selected.
+
+From `md` on, the list's right edge can be dragged between 320 and 640 px, or moved with the arrow
+keys; a double-click brings back the default (`src/components/shell/list-column.tsx`). The width is
+kept per device, and the reading pane always keeps at least 360 px.
 
 Selection is by account and mail (`src/lib/selection.ts`), because “All inboxes” and search mix
 mailboxes. Actions run per account and folder the mails come from; category and move are only

@@ -4,7 +4,9 @@
  * bar on a phone – with bars in the place of the content. It needs no router, sign-in or data, so
  * main.tsx can show it before any of them exists; the `_app` route shows it while it is pending.
  */
+import { useListColumn } from "@/components/shell/list-column";
 import { Bar, ListPlaceholder, PlaceholderNav } from "@/components/ui/placeholder";
+import { cn } from "@/lib/cn";
 
 /** Pages without the app's frame: the sign-in and what people outside open from a link. */
 const PUBLIC_PAGES = new Set(["login", "rsvp", "s", "meet", "agent-consent"]);
@@ -57,14 +59,21 @@ const SidebarPlaceholder = () => (
   </div>
 );
 
+const ListColumn = () => {
+  const { className, style } = useListColumn();
+  return (
+    <div className={cn("flex", className)} style={style}>
+      <ListPlaceholder footer={<TabBarPlaceholder />} />
+    </div>
+  );
+};
+
 /** The whole page's shape, in the columns of `AppShell` and `MailLayout`. */
 export const StartScreen = () => (
   <div className="flex h-[var(--app-height,100dvh)] overflow-hidden bg-bg text-fg safe-top md:pt-0">
     <RailPlaceholder />
     <SidebarPlaceholder />
-    <div className="flex h-full w-full shrink-0 flex-col border-border md:w-[320px] md:border-r xl:w-[370px] 2xl:w-[400px]">
-      <ListPlaceholder footer={<TabBarPlaceholder />} />
-    </div>
+    <ListColumn />
     <div className="hidden h-full min-w-0 flex-1 md:flex" />
   </div>
 );
