@@ -170,7 +170,7 @@ IMAP and SMTP.
   is over it, the keyboard focus is there or mails are selected. The actions stay on one line; in a
   narrow list the last ones are under “More actions” (the three dots).
 - **Width of the list:** drag the line between the list and the open mail; a double-click brings
-  back the default. The width is kept per device.
+  back the default. With the keyboard, Tab to the line and use ← and →. The width is kept per device.
 - **Right-click on a mail** in the list opens its menu, also with the context-menu key or
   Shift+F10: reply, reply all and forward (not on drafts); archive, delete, read/unread, flag,
   spam, snooze; move, category, create a task and forward as attachment. On a selected mail it

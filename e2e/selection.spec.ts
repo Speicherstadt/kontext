@@ -151,18 +151,20 @@ test.describe("Mehrere Mails auswählen", () => {
   });
 });
 
+const list = (page: Page) => page.getByRole("region", { name: "Nachrichtenliste" });
+const more = (page: Page) =>
+  list(page).getByRole("button", { name: "Weitere Aktionen", exact: true });
+
+/** Ob „…“ neben „Archivieren“ und noch in der Liste steht: Die Aktionen brechen nicht um. */
+const onOneLine = async (page: Page) => {
+  const archive = (await list(page).getByRole("button", { name: "Archivieren" }).boundingBox())!;
+  const last = (await more(page).boundingBox())!;
+  const edge = (await list(page).boundingBox())!;
+  return last.y === archive.y && last.x + last.width <= edge.x + edge.width;
+};
+
 test.describe("Breite der Liste", () => {
-  const list = (page: Page) => page.getByRole("region", { name: "Nachrichtenliste" });
   const widthOf = async (page: Page) => Math.round((await list(page).boundingBox())!.width);
-  /** Ob alle Knöpfe der Auswahl auf einer Höhe und in der Liste stehen. */
-  const onOneLine = async (page: Page) => {
-    const archive = (await list(page).getByRole("button", { name: "Archivieren" }).boundingBox())!;
-    const more = (await list(page)
-      .getByRole("button", { name: "Weitere Aktionen", exact: true })
-      .boundingBox())!;
-    const edge = (await list(page).boundingBox())!;
-    return more.y === archive.y && more.x + more.width <= edge.x + edge.width;
-  };
 
   test("lässt sich ziehen und bleibt; die Aktionen der Auswahl brechen nie um", async ({
     page,
@@ -192,7 +194,7 @@ test.describe("Breite der Liste", () => {
     await expect(handle).toHaveAttribute("aria-valuenow", "320");
     await expect(page.getByRole("button", { name: "Verschieben nach …" })).toHaveCount(0);
     expect(await onOneLine(page)).toBe(true);
-    await list(page).getByRole("button", { name: "Weitere Aktionen", exact: true }).click();
+    await more(page).click();
     await expect(page.getByRole("menuitem", { name: "Verschieben nach …" })).toBeVisible();
     await expect(page.getByRole("menuitem", { name: "Antworten", exact: true })).toBeVisible();
     await page.keyboard.press("Escape");
@@ -204,6 +206,27 @@ test.describe("Breite der Liste", () => {
     expect(await widthOf(page)).toBe(336);
     await handle.dblclick();
     await expect.poll(() => widthOf(page)).toBe(408);
+  });
+
+  test("bei großer Schrift im Browser bleiben die Aktionen in der Liste", async ({ page }) => {
+    const subject = unique("Große Schrift");
+    await addMail("jonas", "jonas", subject);
+    await login(page);
+    await page.addStyleTag({ content: "html { font-size: 24px }" });
+    await box(page, subject).click();
+    await expect.poll(() => onOneLine(page)).toBe(true);
+    await more(page).click();
+    await expect(page.getByRole("menuitem", { name: "Als Spam markieren" })).toBeVisible();
+  });
+
+  test("lässt beim Schreiben Platz für „Später senden“", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await login(page);
+    await page.getByRole("link", { name: "Neue Mail" }).first().click();
+    const later = page.getByRole("button", { name: "Später senden" });
+    await expect(later).toBeVisible();
+    const at = (await later.boundingBox())!;
+    expect(at.x + at.width).toBeLessThanOrEqual(1280);
   });
 });
 
@@ -272,6 +295,18 @@ test.describe("Rückgängig nach Archivieren, Löschen, Spam", () => {
 });
 
 test.describe("Auswählen am Handy @phone", () => {
+  test("die Aktionen stehen in einer Zeile, der Rest unter „…“ @phone", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    const subject = unique("Handy schmal");
+    await addMail("max", "max", subject);
+    await login(page, "max");
+    await page.getByRole("button", { name: "Auswählen" }).click();
+    await box(page, subject).click();
+    await expect.poll(() => onOneLine(page)).toBe(true);
+    await more(page).click();
+    await expect(page.getByRole("menuitem", { name: "Verschieben nach …" })).toBeVisible();
+  });
+
   test("wählt zwei Mails und löscht sie @phone", async ({ page }) => {
     const subjects = [unique("Handy weg 1"), unique("Handy weg 2")];
     for (const subject of subjects) await addMail("max", "max", subject);

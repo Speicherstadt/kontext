@@ -29,7 +29,7 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "@/components/ui/menu";
-import { useWidth } from "@/components/use-width";
+import { rootFontSize, useWidth } from "@/components/use-width";
 import { fitting } from "@/lib/fitting";
 import type { Picked } from "@/lib/selection";
 import { m } from "@/paraglide/messages";
@@ -42,9 +42,9 @@ import { IconButton } from "./icon-button";
 import { MoveSubmenu } from "./message-more-menu";
 import { type SelectionActions, useSelectionActions } from "./selection-actions";
 
-/** `iconSm` and the row's `gap-0.5`, in px. */
-const BUTTON = 32;
-const GAP = 2;
+/** `iconSm` und das `gap-0.5` der Zeile, in rem: Sie wachsen mit der Schriftgröße des Browsers. */
+const BUTTON = 2;
+const GAP = 0.125;
 
 /** The tick box for all, how many are picked, and "Auswahl aufheben". */
 const PickHeader = ({
@@ -102,10 +102,10 @@ const MoveMenu = ({ a }: { a: SelectionActions }) => (
   </MenuRoot>
 );
 
-/** An action as a button in the row and, where the row has no room for it, as an item of "…". */
+/** Eine Aktion als Knopf in der Zeile und, wo dafür kein Platz ist, als Eintrag unter „…“. */
 type Action = { key: string; button: ReactNode; item: ReactNode };
 
-/** An action that is only a click. */
+/** Eine Aktion, die nur ein Klick ist. */
 const plainAction = (
   key: string,
   label: string,
@@ -126,8 +126,8 @@ const plainAction = (
   ),
 });
 
-/** What the narrowest list has room for next to "…"; these are always buttons. */
-const FirstButtons = ({ a, none, inJunk, onClear }: RowProps & { none: boolean }) => (
+/** Bleiben immer Knöpfe: Sie passen auch bei doppelt so großer Schrift neben „…“. */
+const FirstButtons = ({ a, none, onClear }: RowProps & { none: boolean }) => (
   <>
     <IconButton label={m.mail_archive_action()} disabled={none} onClick={a.archive}>
       <Archive size={16} />
@@ -136,37 +136,42 @@ const FirstButtons = ({ a, none, inJunk, onClear }: RowProps & { none: boolean }
       <Trash2 size={16} />
     </IconButton>
     {a.toSnooze ? <SnoozeMenu targets={a.toSnooze} onLeave={onClear} small /> : null}
-    <IconButton
-      label={inJunk ? m.mail_spam_unmark() : m.mail_spam_mark()}
-      disabled={none}
-      onClick={a.toggleSpam}
-    >
-      {inJunk ? <ShieldCheck size={16} /> : <ShieldAlert size={16} />}
-    </IconButton>
-    <IconButton
-      label={a.read ? m.mail_mark_read() : m.mail_mark_unread()}
-      disabled={none}
-      onClick={a.markRead}
-    >
-      {a.read ? <MailOpen size={16} /> : <Mail size={16} />}
-    </IconButton>
-    <IconButton
-      label={a.flag ? m.mail_flag() : m.mail_unflag()}
-      disabled={none}
-      onClick={a.markFlag}
-    >
-      <Flag size={16} className={a.flag ? undefined : "fill-flag-ink text-flag-ink"} />
-    </IconButton>
   </>
 );
 
-/** The actions that give way to "…", in the row's order. */
-const useLaterActions = (a: SelectionActions, picked: Picked[]): Action[] => {
+/** Spam, gelesen und markiert: je nach Auswahl setzen oder zurücknehmen. */
+const markActions = (a: SelectionActions, inJunk: boolean, none: boolean): Action[] => [
+  plainAction(
+    "spam",
+    inJunk ? m.mail_spam_unmark() : m.mail_spam_mark(),
+    inJunk ? <ShieldCheck size={16} /> : <ShieldAlert size={16} />,
+    a.toggleSpam,
+    none,
+  ),
+  plainAction(
+    "read",
+    a.read ? m.mail_mark_read() : m.mail_mark_unread(),
+    a.read ? <MailOpen size={16} /> : <Mail size={16} />,
+    a.markRead,
+    none,
+  ),
+  plainAction(
+    "flag",
+    a.flag ? m.mail_flag() : m.mail_unflag(),
+    <Flag size={16} className={a.flag ? undefined : "fill-flag-ink text-flag-ink"} />,
+    a.markFlag,
+    none,
+  ),
+];
+
+/** Was „…“ weicht, in der Reihenfolge der Zeile. */
+const useLaterActions = ({ a, picked, inJunk }: RowProps): Action[] => {
   const { accountId } = a;
   const categories = useCategories(accountId ?? undefined);
   const none = picked.length === 0;
   const category = accountId && categories.length ? { accountId, categories, picked, a } : null;
   return [
+    ...markActions(a, inJunk, none),
     plainAction("tasks", m.mail_tasks_action(), <ListChecks size={16} />, a.makeTasks, none),
     ...(accountId
       ? [
@@ -201,8 +206,8 @@ const useLaterActions = (a: SelectionActions, picked: Picked[]): Action[] => {
 };
 
 /**
- * "…": what the row has no room for and, while one mail is picked, answering: on a phone, where no
- * right-click opens the row's menu, the way to answer from the list.
+ * „…“: was nicht in die Zeile passt, und bei einer gewählten Mail das Antworten. Am Handy, wo kein
+ * Rechtsklick das Menü der Zeile öffnet, ist das der Weg, aus der Liste zu antworten.
  */
 const MoreMenu = ({
   answer,
@@ -234,17 +239,17 @@ type RowProps = {
   picked: Picked[];
   inJunk: boolean;
   onClear: () => void;
-  /** The one picked mail, where it can be answered. */
+  /** Die eine gewählte Mail, wenn man auf sie antworten kann. */
   answer?: Picked;
 };
 
-/** The actions for all picked mails at once, on one line. */
+/** Die Aktionen für alle gewählten Mails, in einer Zeile. */
 const ActionRow = (props: RowProps) => {
   const { a, picked, onClear, answer } = props;
   const row = useRef<HTMLDivElement>(null);
-  const width = useWidth(row);
-  const later = useLaterActions(a, picked);
-  const first = a.toSnooze ? 6 : 5;
+  const width = useWidth(row) / rootFontSize();
+  const later = useLaterActions(props);
+  const first = a.toSnooze ? 3 : 2;
   const shown = Math.max(
     0,
     fitting({

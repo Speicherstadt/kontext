@@ -10,10 +10,10 @@ type Screen = "folders" | "compose" | "reader" | "list";
 const screenOf = (search: MailSearch): Screen =>
   search.folders ? "folders" : search.compose ? "compose" : search.email ? "reader" : "list";
 
-/** The list with the handle for its width; its own component, so dragging renders only this. */
+/** Die Liste mit dem Griff für ihre Breite; eigene Komponente, damit Ziehen nur sie neu zeichnet. */
 const ListColumn = ({ screen, children }: { screen: Screen; children: ReactNode }) => {
   const ref = useRef<HTMLElement>(null);
-  // Measured here, not in the handle: a child's layout effect runs before this ref is set.
+  // Hier gemessen, nicht im Griff: Der Layout-Effekt eines Kindes läuft, bevor diese Ref steht.
   const width = useWidth(ref);
   const { className, style } = useListColumn();
   return (

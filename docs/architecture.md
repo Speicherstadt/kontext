@@ -1671,7 +1671,8 @@ behind “More actions” (`src/lib/fitting.ts`), next to replying when one mail
 
 From `md` on, the list's right edge can be dragged between 320 and 640 px, or moved with the arrow
 keys; a double-click brings back the default (`src/components/shell/list-column.tsx`). The width is
-kept per device, and the reading pane always keeps at least 360 px.
+kept per device, and the reading pane always keeps at least 360 px,
+from `xl` on 608 px: the footer of a new mail needs that much.
 
 Selection is by account and mail (`src/lib/selection.ts`), because “All inboxes” and search mix
 mailboxes. Actions run per account and folder the mails come from; category and move are only
@@ -2102,8 +2103,8 @@ separate file so that the Content Security Policy does not have to allow inline 
 
 The sidebar next to the app bar has the same width in mail, calendar, tasks, chat and settings
 (`w-sidebar`, 236 px, in `src/styles.css`), so that nothing jumps when switching between the
-modules. Contacts has no sidebar: the column there is the contact list and as wide as the mail
-list (320 px).
+modules. Contacts has no sidebar: the column there is the contact list and 320 px wide like the
+mail list below `xl`.
 
 The look sticks to a few steps so that no view falls out of line with values of its own (checked
 by `src/design-rules.test.ts`; the guideline is the skill

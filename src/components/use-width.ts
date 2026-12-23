@@ -1,4 +1,4 @@
-/** Die Breite eines Elements, vor dem ersten Zeichnen gemessen und bei jeder Änderung neu. */
+/** Die Breite eines Elements in px, vor dem ersten Zeichnen gemessen und bei jeder Änderung neu. */
 import { type RefObject, useLayoutEffect, useState } from "react";
 
 export const useWidth = (ref: RefObject<HTMLElement | null>): number => {
@@ -14,3 +14,7 @@ export const useWidth = (ref: RefObject<HTMLElement | null>): number => {
   }, [ref]);
   return width;
 };
+
+/** Ein rem in px; größer, wenn im Browser eine größere Schrift eingestellt ist. */
+export const rootFontSize = (): number =>
+  Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;

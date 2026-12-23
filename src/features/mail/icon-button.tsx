@@ -1,4 +1,4 @@
-/** A small button with only an icon, named by its label; also the trigger of a menu (`asChild`). */
+/** Ein kleiner Knopf nur mit Icon, benannt durch `label`; auch als Auslöser eines Menüs. */
 import type { ComponentProps } from "react";
 import { Button } from "@/components/ui/button";
 

@@ -1,7 +1,7 @@
 /** Wie viele gleich breite Knöpfe in eine Zeile passen, die nicht umbrechen darf (selection-bar.tsx). */
 
 type Row = {
-  /** Breite der Zeile, eines Knopfs und der Lücke dazwischen, in px. */
+  /** Breite der Zeile, eines Knopfs und der Lücke dazwischen, in derselben Einheit. */
   width: number;
   item: number;
   gap: number;
