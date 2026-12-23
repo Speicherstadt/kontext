@@ -2,7 +2,7 @@
  * The JMAP session (accounts, capabilities): loaded once per sign-in, and replaced when the client
  * hears of another one, as when a colleague shares something or takes it back (features/live/use-push.ts).
  */
-import { type QueryClient, useQuery } from "@tanstack/react-query";
+import { type QueryClient, type QueryKey, useQuery } from "@tanstack/react-query";
 import type { Session } from "@/jmap/client";
 import { useClient } from "./auth";
 
@@ -31,6 +31,16 @@ const namesOne = (key: unknown, ids: string[]): boolean =>
   Array.isArray(key) ? key.some((part) => namesOne(part, ids)) : ids.some((id) => id === key);
 
 /**
+ * Whether the query belongs to one of the accounts in `gone`. A key that starts with an account
+ * (`known`) is that account's alone: ids count per account (RFC 8620 §1.2), so its folder or
+ * address book may well be called like the account that is gone.
+ */
+const belongsTo = (queryKey: QueryKey, gone: string[], known: string[]): boolean =>
+  known.some((id) => id === queryKey[0])
+    ? gone.some((id) => id === queryKey[0])
+    : namesOne(queryKey, gone);
+
+/**
  * Shows a new session: accounts come and go with it. What was loaded of an account that is gone
  * leaves the page's memory; what Kontext keeps per mailbox and the people and shared mailboxes
  * are asked for again.
@@ -38,9 +48,10 @@ const namesOne = (key: unknown, ids: string[]): boolean =>
 export const applySession = (queryClient: QueryClient, session: Session): void => {
   const before = queryClient.getQueryData<Session>(SESSION_KEY);
   queryClient.setQueryData(SESSION_KEY, session);
-  const gone = Object.keys(before?.accounts ?? {}).filter((id) => !(id in session.accounts));
+  const known = Object.keys(before?.accounts ?? {});
+  const gone = known.filter((id) => !(id in session.accounts));
   queryClient.removeQueries({
-    predicate: ({ queryKey }) => namesOne(queryKey, gone),
+    predicate: ({ queryKey }) => belongsTo(queryKey, gone, known),
   });
   void queryClient.invalidateQueries({
     predicate: ({ queryKey }) => PER_MAILBOX.includes(queryKey[0]) || queryKey[1] === "principals",
