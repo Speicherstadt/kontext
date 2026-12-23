@@ -212,21 +212,47 @@ test.describe("Breite der Liste", () => {
     const subject = unique("Große Schrift");
     await addMail("jonas", "jonas", subject);
     await login(page);
-    await page.addStyleTag({ content: "html { font-size: 24px }" });
+    await page.addStyleTag({ content: "html { font-size: 32px }" });
     await box(page, subject).click();
     await expect.poll(() => onOneLine(page)).toBe(true);
     await more(page).click();
-    await expect(page.getByRole("menuitem", { name: "Als Spam markieren" })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Als ungelesen markieren" })).toBeVisible();
   });
 
-  test("lässt beim Schreiben Platz für „Später senden“", async ({ page }) => {
+  test("lässt der Leseansicht neben der Liste mindestens 608 px", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await login(page);
-    await page.getByRole("link", { name: "Neue Mail" }).first().click();
-    const later = page.getByRole("button", { name: "Später senden" });
-    await expect(later).toBeVisible();
-    const at = (await later.boundingBox())!;
-    expect(at.x + at.width).toBeLessThanOrEqual(1280);
+    const pane = async () => (await page.getByRole("main").boundingBox())!.width;
+    await expect.poll(pane).toBeGreaterThanOrEqual(608);
+    await page.getByRole("separator", { name: "Breite der Liste" }).press("End");
+    await expect.poll(() => widthOf(page)).toBe(376);
+    expect(await pane()).toBeGreaterThanOrEqual(608);
+    // Unter `xl` bleiben 360 px, mit und ohne Seitenleiste.
+    for (const width of [1024, 768]) {
+      await page.setViewportSize({ width, height: 800 });
+      await expect.poll(pane).toBe(360);
+    }
+  });
+
+  test("springt beim Laden nicht: Die Startansicht hat dieselbe Breite", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await login(page);
+    await page.addInitScript(() => {
+      const seen: number[] = [];
+      Object.assign(window, { listWidths: seen });
+      const look = () => {
+        const column = document.querySelector('[class*="--list-width"]');
+        const width = column?.getBoundingClientRect().width;
+        if (width && seen.at(-1) !== width) seen.push(width);
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    await page.reload();
+    await expect(list(page)).toBeVisible();
+    const seen = () =>
+      page.evaluate(() => (window as unknown as { listWidths: number[] }).listWidths);
+    await expect.poll(seen).toEqual([376]);
   });
 });
 
