@@ -642,7 +642,7 @@ describe("useLinkGuard: das Stück unter dem Zeiger (#511)", () => {
     const at = (type: string, clientX: number, clientY: number, pointerType = "mouse") =>
       act(() => void link.dispatchEvent(pointer(type, pointerType, { clientX, clientY })));
     const pointed = () => result.current.hovered?.pointed;
-    return { result, frameAt, at, pointed };
+    return { result, link, frameAt, at, pointed };
   };
   const start = { left: 300, top: 100, right: 400, bottom: 120 };
   const end = { left: 0, top: 120, right: 400, bottom: 140 };
@@ -674,6 +674,16 @@ describe("useLinkGuard: das Stück unter dem Zeiger (#511)", () => {
     act(() => void window.dispatchEvent(new Event("scroll")));
     // Der Zeiger steht weiter bei y 110 im Fenster, jetzt auf dem Ende (100 bis 120).
     expect(pointed()).toEqual({ left: 0, top: 100, right: 400, bottom: 120 });
+  });
+
+  it("meldet das Stück neu, wenn es sich ohne Scrollen verschoben hat", () => {
+    const { link, at, pointed } = wrapped();
+    at("pointerover", 350, 30);
+    // Ein nachladendes Bild schiebt alles 20 px tiefer: Unter der Maus liegt jetzt der Anfang.
+    link.getClientRects = () =>
+      [new DOMRect(300, 20, 100, 20), new DOMRect(0, 40, 400, 20)] as unknown as DOMRectList;
+    at("pointermove", 351, 30);
+    expect(pointed()).toEqual({ left: 300, top: 120, right: 400, bottom: 140 });
   });
 
   it("meldet den Wechsel auch bei Links direkt in der Seite", () => {
