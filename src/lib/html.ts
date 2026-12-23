@@ -147,7 +147,8 @@ export const FORBIDDEN_TAGS = [
  * turns colours set for white paper around, for the reading pane in the dark theme; a quote in a
  * reply or a printout keeps them. `headStyles` keeps the stylesheets of the mail's `<head>`, for
  * a mail shown in a frame of its own; a quote in the composer and a printout go without, as its
- * rules would hold for the whole page (the printed subject and head too).
+ * rules would hold for the whole page (the printed subject and head too). `knownUrls` are remote
+ * images that stay although others are blocked: those of one's own signature, in one's own draft.
  */
 export const sanitizeMailHtml = (
   html: string,
@@ -156,11 +157,13 @@ export const sanitizeMailHtml = (
     cidUrls,
     dark = false,
     headStyles = false,
+    knownUrls = new Set(),
   }: {
     allowRemote: boolean;
     cidUrls: Record<string, string>;
     dark?: boolean;
     headStyles?: boolean;
+    knownUrls?: ReadonlySet<string>;
   },
 ): SanitizedMail => {
   // let: DOMPurify meldet Elemente und Attribute nur über Hooks, die nichts zurückgeben; gezählt
@@ -198,7 +201,7 @@ export const sanitizeMailHtml = (
         const url = lookup(cidUrls, cidOfUrl(value));
         if (url) element.setAttribute(attribute, url);
         else element.removeAttribute(attribute);
-      } else if (!allowRemote && !isLocalUrl(value)) {
+      } else if (!allowRemote && !isLocalUrl(value) && !knownUrls.has(value)) {
         element.removeAttribute(attribute);
         blockedImages++;
       }
@@ -207,7 +210,7 @@ export const sanitizeMailHtml = (
     // Once remote content is allowed, the others stay as they were.
     for (const { name, value } of [...(element.attributes ?? [])]) {
       if (name !== "style" && (allowRemote || !isCss(name))) continue;
-      const { css, blocked } = cleanCss(value, { allowRemote, cidUrls });
+      const { css, blocked } = cleanCss(value, { allowRemote, cidUrls, knownUrls });
       if (css !== value) element.setAttribute(name, css);
       blockedImages += blocked;
     }

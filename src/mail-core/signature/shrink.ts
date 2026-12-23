@@ -20,16 +20,32 @@ const draw = async (bitmap: ImageBitmap, width: number, type: string): Promise<B
   return blob;
 };
 
+type Attempt = { width: number; type: string };
+
 /** Das erste, das klein genug ist, sonst das kleinste. */
 const firstFitting = async (
   bitmap: ImageBitmap,
-  [width, ...smaller]: number[],
-  type: string,
+  [attempt, ...smaller]: Attempt[],
 ): Promise<Blob> => {
-  const blob = await draw(bitmap, width!, type);
-  return blob.size <= PICTURE_MAX_BYTES || !smaller.length
-    ? blob
-    : firstFitting(bitmap, smaller, type);
+  const blob = await draw(bitmap, attempt!.width, attempt!.type);
+  return blob.size <= PICTURE_MAX_BYTES || !smaller.length ? blob : firstFitting(bitmap, smaller);
+};
+
+/** Ob nichts durchscheint; dann zeigt JPEG dasselbe. Klein gezeichnet reicht dafür. */
+const isOpaque = (bitmap: ImageBitmap): boolean => {
+  const canvas = Object.assign(document.createElement("canvas"), { width: 64, height: 64 });
+  const context = canvas.getContext("2d");
+  if (!context) return false;
+  context.drawImage(bitmap, 0, 0, 64, 64);
+  const { data } = context.getImageData(0, 0, 64, 64);
+  return data.every((value, index) => index % 4 !== 3 || value === 255);
+};
+
+/** PNG zuerst, für scharfe Kanten; ein Foto passt so nicht und wird, wenn es geht, zu JPEG. */
+const attempts = (bitmap: ImageBitmap, type: string, widths: number[]): Attempt[] => {
+  const as = (format: string) => widths.map((width) => ({ width, type: format }));
+  if (type === "image/jpeg") return as(type);
+  return isOpaque(bitmap) ? [...as("image/png"), ...as("image/jpeg")] : as("image/png");
 };
 
 /** `wanted`: die Breite, in der die Signatur das Bild zeigt, falls sie eine nennt. */
@@ -41,8 +57,8 @@ export const shrinkPicture = async (file: Blob, wanted?: number | null): Promise
     const width = displayWidth(bitmap.width, wanted);
     if (staysAsIs({ type: file.type, size: file.size, width: bitmap.width }, width))
       return { uri: await dataUri(file), width };
-    const type = file.type === "image/jpeg" ? "image/jpeg" : "image/png";
-    const blob = await firstFitting(bitmap, drawnWidths(bitmap.width, width), type);
+    const widths = drawnWidths(bitmap.width, width);
+    const blob = await firstFitting(bitmap, attempts(bitmap, file.type, widths));
     return { uri: await dataUri(blob), width };
   } finally {
     bitmap.close();
@@ -50,9 +66,9 @@ export const shrinkPicture = async (file: Blob, wanted?: number | null): Promise
 };
 
 /** Ein `data:`-Bild aus eingefügtem HTML, genauso verkleinert. */
-export const shrinkDataUri = async (uri: string, wanted: number | null): Promise<string> => {
+export const shrinkDataUri = async (uri: string, wanted: number | null): Promise<ShrunkPicture> => {
   const [head = "", data = ""] = uri.split(",");
   const type = head.slice("data:".length).split(";")[0]!.toLowerCase();
   const blob = new Blob([base64ToBytes(data.replace(/\s+/g, ""))], { type });
-  return (await shrinkPicture(blob, wanted)).uri;
+  return shrinkPicture(blob, wanted);
 };

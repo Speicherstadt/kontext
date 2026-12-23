@@ -5,6 +5,7 @@
  * signature reads "Mobil:" with nothing after it. Pure functions.
  */
 import type { Identity } from "./mailstore";
+import { DROPPED, LINE_END, withoutMissingRows } from "./signature-rows";
 
 export type SignatureTemplate = { html: string; text: string };
 
@@ -78,34 +79,6 @@ const withoutEmpty = (html: string) => {
   return after;
 };
 
-/** A table row without a table inside, and a table left without rows. */
-const ROW = /<tr\b[^>]*>(?:(?!<\/?(?:tr|table)\b)[\s\S])*<\/tr>/gi;
-const ROWLESS_TABLE =
-  /<table\b[^>]*>\s*(?:<colgroup\b[^>]*>[\s\S]*?<\/colgroup>)?\s*(?:<tbody\b[^>]*>\s*<\/tbody>)?\s*<\/table>/gi;
-
-/** Every block the editor writes (StarterKit: headings, quotes, lists, code, rules) ends a line. */
-const LINE_END =
-  /(?<=<br\s*\/?>|<hr\s*\/?>|<\/(?:p|div|li|h[1-6]|blockquote|pre|ul|ol|table|tr|td|th)>)/i;
-
-const hasText = (html: string) => /\S/.test(html.replace(/<[^>]*>|&nbsp;|&#160;|\u00a0/g, ""));
-
-/**
- * Whether a table row is one line: no cell holds several, and none reaches into the next rows. The
- * row of a layout table (the logo beside the whole address) is not; there its lines count.
- */
-const isOneLine = (row: string) =>
-  !/\browspan\s*=\s*["']?(?:[2-9]|1\d)/i.test(row) &&
-  row.split(/<\/t[dh]>/i).every((cell) => cell.split(LINE_END).filter(hasText).length <= 1);
-
-/**
- * In a table a row is the line ("Telefon | [Telefon]"): it goes as a whole, label cell and all,
- * and so does a table that loses every row.
- */
-const withoutEmptyRows = (html: string, values: Values) =>
-  html
-    .replace(ROW, (row) => (lacksValue(row, values) && isOneLine(row) ? "" : row))
-    .replace(ROWLESS_TABLE, "");
-
 /**
  * HTML lines end with <br> or a closing block such as a paragraph (as the editor writes them). A
  * line without a value loses its text, its icon and its <br>; what it leaves empty goes too: its bold or
@@ -116,9 +89,9 @@ export const fillHtml = (template: string, values: Values): string => {
     Object.entries(values).map(([key, value]) => [key, escapeHtml(value)]),
   ) as Values;
   // Without the end of a heading, one before a line that goes would go with it.
-  const lines = withoutEmptyRows(template, values).split(LINE_END);
+  const lines = withoutMissingRows(template, (html) => lacksValue(html, values)).split(LINE_END);
   const kept = lines.map((line) =>
-    lacksValue(line, values)
+    lacksValue(line, values) || line.includes(DROPPED)
       ? `${GONE}${withoutEmpty((line.match(/<(?!(?:br|img)\b)[^>]*>/gi) ?? []).join(""))}${GONE}`
       : fill(line, escaped),
   );
@@ -126,7 +99,7 @@ export const fillHtml = (template: string, values: Values): string => {
     .join("")
     .replace(
       new RegExp(
-        `<br\\s*/?>(?=${GONE}+(?:</(?:p|div|li)>)?${GONE}*$|${GONE}+</(?:p|div|li)>)`,
+        `<br\\s*/?>(?=${GONE}+(?:</(?:p|div|li)>)?${GONE}*$|${GONE}+</(?:p|div|li|td|th)>)`,
         "gi",
       ),
       "",

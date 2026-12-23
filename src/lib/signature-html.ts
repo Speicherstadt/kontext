@@ -12,10 +12,13 @@ import DOMPurify from "dompurify";
 import { base64ToBytes } from "./bytes";
 import { FORBIDDEN_TAGS } from "./html";
 import { lookup } from "./lookup";
+import { shownWidth } from "./signature-picture";
+import { inlineStyles } from "./signature-styles";
 
 const MARK = "data-signature-html";
 
-const parse = (html: string) => new DOMParser().parseFromString(html, "text/html").body;
+const parseDocument = (html: string) => new DOMParser().parseFromString(html, "text/html");
+const parse = (html: string) => parseDocument(html).body;
 
 /** Bilder, die Mailprogramme zeigen; SVG gehört nicht dazu. */
 const PICTURE_DATA = /^data:(image\/(?:png|jpeg|gif|webp));base64,([a-z0-9+/=\s]+)$/i;
@@ -52,6 +55,14 @@ export const unmarkedSignature = (html: string): string =>
 export const withoutSignatureMarks = (html: string): string =>
   html.replace(/(<div\b[^>]*?)\sdata-signature-html(?:="[^"]*")?/gi, "$1");
 
+/** Die Web-Adressen in Signaturen, für die Bilder daraus (knownUrls in lib/html.ts). */
+export const webAddressesIn = (signatures: string[]): Set<string> =>
+  new Set(
+    signatures.flatMap(
+      (html) => html.replaceAll("&amp;", "&").match(/https?:\/\/[^\s"'<>()]+/gi) ?? [],
+    ),
+  );
+
 /** Der Quelltext, wie man ihn bearbeitet, und die Bilder, für die darin nur ein Name steht. */
 export type SignatureSource = { html: string; pictures: Record<string, string> };
 
@@ -60,12 +71,15 @@ const freeName = (taken: string, from = 1): string =>
 
 /** Jedes `data:`-Bild durch einen kurzen Namen ersetzt; der übrige Text bleibt Zeichen für Zeichen. */
 export const foldPictures = ({ html, pictures }: SignatureSource): SignatureSource => {
-  const match = /\bsrc\s*=\s*(["'])(data:image\/(?:png|jpeg|gif|webp);base64,[^"']+)\1/i.exec(html);
+  const match = /\bsrc\s*=\s*(["'])(data:image\/(?:png|jpe?g|gif|webp);base64,[^"']+)\1/i.exec(
+    html,
+  );
   if (!match) return { html, pictures };
   const name = freeName(`${html.replace(/data:[^"']+/g, "")} ${Object.keys(pictures).join(" ")}`);
   return foldPictures({
     html: html.replace(match[0], () => `src="${name}"`),
-    pictures: { ...pictures, [name]: match[2]! },
+    // `image/jpg` ist verbreitet, aber kein Medientyp (IANA: image/jpeg).
+    pictures: { ...pictures, [name]: match[2]!.replace(/^data:image\/jpg/i, "data:image/jpeg") },
   });
 };
 
@@ -82,9 +96,6 @@ export type SignaturePicture = {
 
 const fileName = (src: string) =>
   /^(cid|data|blob):/i.test(src) ? "" : (src.split(/[\\/]/).at(-1) ?? "");
-
-const shownWidth = (img: HTMLImageElement): number | null =>
-  Number.parseInt(img.getAttribute("width") ?? img.style.width, 10) || null;
 
 const stateOf = (src: string, pictures: Record<string, string>): SignaturePicture["state"] =>
   lookup(pictures, src) ? "embedded" : isWebAddress(src) ? "web" : "missing";
@@ -134,10 +145,13 @@ const collapseBreaks = (node: Node): void => {
 
 /**
  * Die Signatur zum Speichern oder für die Vorschau: bereinigt und mit ihren Bildern. Für ein Bild,
- * das noch fehlt, steht sein Alternativtext, nie ein kaputtes Bild.
+ * das noch fehlt, steht sein Alternativtext, nie ein kaputtes Bild. Stile aus `<style>` und vom
+ * `<body>` stehen danach an den Elementen.
  */
 export const unfoldPictures = ({ html, pictures }: SignatureSource): string => {
-  const body = parse(html);
+  const doc = parseDocument(html);
+  inlineStyles(doc);
+  const { body } = doc;
   for (const img of body.querySelectorAll("img")) {
     const src = img.getAttribute("src") ?? "";
     const state = stateOf(src, pictures);
@@ -146,7 +160,12 @@ export const unfoldPictures = ({ html, pictures }: SignatureSource): string => {
     img.removeAttribute("data-cid");
   }
   collapseBreaks(body);
-  return cleanSignature(body.innerHTML);
+  const style = body.getAttribute("style");
+  if (!style) return cleanSignature(body.innerHTML);
+  const around = doc.createElement("div");
+  around.setAttribute("style", style);
+  around.append(...body.childNodes);
+  return cleanSignature(around.outerHTML);
 };
 
 /** Eingefügtes HTML ohne die Bilder, die hier niemand laden kann, und wie sie heißen. */

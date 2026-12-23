@@ -2,7 +2,7 @@
  * Eine Signatur beim Bearbeiten: im Editor oder als HTML-Quelltext. Der Quelltext gewinnt, solange
  * man in ihm steht; zurück im Editor bleibt nur, was der Editor kennt, darum fragt der Wechsel.
  */
-import { useEditor } from "@tiptap/react";
+import { type Editor, useEditor } from "@tiptap/react";
 import { useState } from "react";
 import { useConfirm } from "@/components/ui/confirm";
 import { useToast } from "@/components/ui/toast";
@@ -22,7 +22,7 @@ import {
 } from "@/lib/signature-html";
 import { pictures as pictureFiles } from "@/mail-core/insert-image";
 import { richText } from "@/mail-core/rich-text";
-import { shrinkDataUri, shrinkPicture } from "@/mail-core/signature/shrink";
+import { type ShrunkPicture, shrinkDataUri, shrinkPicture } from "@/mail-core/signature/shrink";
 import { m } from "@/paraglide/messages";
 import { byteLength, SIGNATURE_MAX_BYTES } from "../../../server/company/signature";
 
@@ -31,6 +31,17 @@ export type SignatureMode = "editor" | "html";
 /** Wie ein Bild in Liste und Meldung heißt. */
 export const pictureName = (label: string, index: number) =>
   label || m.signature_picture_unnamed({ number: index + 1 });
+
+/** Tauscht ein Bild überall, wo es steht; eine eigene Breite behält es. */
+const replacePicture = (editor: Editor, uri: string, small: ShrunkPicture) =>
+  editor.commands.command(({ tr }) => {
+    tr.doc.descendants((node, position) => {
+      if (node.type.name !== "image" || node.attrs.src !== uri) return;
+      const width = node.attrs.width ?? small.width;
+      tr.setNodeMarkup(position, undefined, { ...node.attrs, src: small.uri, width });
+    });
+    return true;
+  });
 
 const useSignatureEditor = (content: string, label: string, onError: (message: string) => void) => {
   const insert = async (files: File[], view: { insert: (attrs: object) => void }) => {
@@ -66,10 +77,24 @@ const useSignatureEditor = (content: string, label: string, onError: (message: s
         const { html: kept, missing } = withoutMissingPictures(html);
         if (missing.length)
           onError(m.signature_paste_missing({ names: missing.map(pictureName).join(", ") }));
+        shrinkPasted(kept);
         return kept;
       },
     },
   });
+  /** Bilder, die mit HTML kamen, kleiner, sobald sie gezeichnet sind; bis dahin stehen sie groß da. */
+  const shrinkPasted = (html: string) => {
+    const pasted = foldPictures({ html, pictures: {} });
+    for (const { src, width } of signaturePictures(pasted)) {
+      const uri = pasted.pictures[src];
+      if (!uri) continue;
+      // Lässt es sich nicht lesen, bleibt es, wie es kam.
+      void shrinkDataUri(uri, width).then(
+        (small) => editor && replacePicture(editor, uri, small),
+        () => undefined,
+      );
+    }
+  };
   const insertPictures = (files: File[]) =>
     void insert(files, {
       insert: (attrs) =>
@@ -95,7 +120,7 @@ const useHtmlSource = (start: string, onError: (message: string) => void) => {
     for (const { src, width } of added) {
       // Lässt es sich nicht lesen, bleibt es, wie es kam.
       void shrinkDataUri(next.pictures[src]!, width).then(
-        (uri) => setPicture(src, uri),
+        ({ uri }) => setPicture(src, uri),
         () => undefined,
       );
     }
@@ -134,8 +159,12 @@ export const useSignature = (start: string, label: string) => {
     }
     const html = unfoldPictures(source);
     editor.commands.setContent(html);
+    // Für ein fehlendes Bild steht in `html` schon sein Text; auch das ginge verloren.
+    const loses =
+      signaturePictures(source).some(({ state }) => state === "missing") ||
+      losesFormatting(html, editor.getHTML());
     const sure =
-      !losesFormatting(html, editor.getHTML()) ||
+      !loses ||
       (await confirm({
         title: m.signature_to_editor_title(),
         text: m.signature_to_editor_text(),

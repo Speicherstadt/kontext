@@ -12,7 +12,6 @@ import { m } from "@/paraglide/messages";
 import { SnippetMenu } from "../snippets/snippet-menu";
 import { ComposerActions, type LinkChoice } from "./composer-actions";
 import { AttachmentList, ComposerFields } from "./composer-fields";
-
 import { onComposerKey } from "./composer-keys";
 import { ForgottenAttachment } from "./forgotten-attachment";
 import { LegalFooterPreview } from "./legal-footer-preview";

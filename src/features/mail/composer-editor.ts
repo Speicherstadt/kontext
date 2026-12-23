@@ -6,7 +6,6 @@ import { pictures } from "@/mail-core/insert-image";
 import { richText, spellChecked } from "@/mail-core/rich-text";
 import { SignatureBlock } from "@/mail-core/signature/block";
 import { m } from "@/paraglide/messages";
-
 import type { ComposerState } from "./composer-state";
 
 /**
