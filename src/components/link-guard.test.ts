@@ -631,11 +631,11 @@ describe("useLinkGuard: das Stück unter dem Zeiger (#511)", () => {
     link.getClientRects = () =>
       [new DOMRect(300, 0, 100, 20), new DOMRect(0, 20, 400, 20)] as unknown as DOMRectList;
     // Scrollt die Leseansicht, wandert der Frame im Fenster, seine Koordinaten bleiben.
-    const frameAt = { top: 100 };
+    const frameAt = { left: 0, top: 100 };
     const ref = {
       current: Object.assign(new EventTarget(), {
         contentDocument: page,
-        getBoundingClientRect: () => new DOMRect(0, frameAt.top, 400, 60),
+        getBoundingClientRect: () => new DOMRect(frameAt.left, frameAt.top, 400, 60),
       }) as unknown as HTMLIFrameElement,
     };
     const { result } = renderHook(() => useLinkGuard(ref, "<p>Mail</p>", false));
@@ -674,6 +674,28 @@ describe("useLinkGuard: das Stück unter dem Zeiger (#511)", () => {
     act(() => void window.dispatchEvent(new Event("scroll")));
     // Der Zeiger steht weiter bei y 110 im Fenster, jetzt auf dem Ende (100 bis 120).
     expect(pointed()).toEqual({ left: 0, top: 100, right: 400, bottom: 120 });
+  });
+
+  it("meldet den Wechsel auch bei Links direkt in der Seite", () => {
+    document.body.innerHTML = `<p>${ORDINARY}</p>`;
+    const notes = document.querySelector("p") as HTMLElement;
+    const link = notes.querySelector("a") as HTMLAnchorElement;
+    link.getClientRects = () =>
+      [new DOMRect(300, 0, 100, 20), new DOMRect(0, 20, 400, 20)] as unknown as DOMRectList;
+    const ref = { current: notes };
+    const { result } = renderHook(() => useLinkGuard(ref, "Notizen", false));
+    const at = (type: string, clientY: number) =>
+      act(() => void link.dispatchEvent(pointer(type, "mouse", { clientX: 350, clientY })));
+    at("pointerover", 10);
+    at("pointermove", 30);
+    expect(result.current.hovered?.pointed).toEqual({ left: 0, top: 20, right: 400, bottom: 40 });
+  });
+
+  it("rechnet auch den linken Abstand des Frames mit", () => {
+    const { at, pointed, frameAt } = wrapped();
+    frameAt.left = 698;
+    at("pointerover", 350, 10);
+    expect(pointed()).toEqual({ left: 998, top: 100, right: 1098, bottom: 120 });
   });
 
   it("meldet bei Tastaturfokus keines, auch nach dem Zeiger", () => {
