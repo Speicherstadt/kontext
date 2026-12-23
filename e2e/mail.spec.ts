@@ -1432,6 +1432,16 @@ test("schließt die offene Mail über den Knopf in der Leiste", async ({ page })
   await expect(page.getByText("Wählen Sie links eine Mail aus")).toBeVisible();
 });
 
+test("Esc schließt die offene Mail, auch während der Hinweis am ✕ steht", async ({ page }) => {
+  await login(page);
+  await expect(page.getByRole("list", { name: "Posteingang" })).toBeVisible();
+  await page.keyboard.press("j");
+  await page.getByRole("main").getByRole("button", { name: "Schließen", exact: true }).hover();
+  await expect(page.getByRole("tooltip")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page).not.toHaveURL(/email=/);
+});
+
 test("Leiste über einer einzelnen Mail: in schmalen Fenstern verdeckt „Antworten“ nichts", async ({
   page,
 }) => {

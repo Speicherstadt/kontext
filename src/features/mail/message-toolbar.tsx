@@ -25,6 +25,7 @@ import { correspondent } from "@/lib/correspondent";
 import { canAssignIn } from "@/lib/mailboxes";
 import { moveTargets } from "@/lib/move-targets";
 import { type Rule, ruleFromSender } from "@/lib/rules";
+import { isTyping } from "@/lib/shortcuts";
 import { mailLink, plainSubject } from "@/lib/tasks";
 import { useConversationLayout } from "@/mail-core/conversation-settings";
 import { useOwnAddresses } from "@/mail-core/own-addresses";
@@ -188,13 +189,17 @@ const useToolbarKeys = (
 };
 
 /** Schließt die Mail; am Handy tut das der Zurück-Pfeil links. */
-const CloseButton = ({ onClose }: { onClose: () => unknown }) => (
+export const CloseButton = ({ onClose }: { onClose: () => unknown }) => (
   <Button
     variant="ghost"
     size="icon"
     aria-label={m.common_close()}
     title={m.common_close()}
     shortcut="close"
+    // Der Hinweis nennt Esc; ohne das schlösse Esc nur ihn, die Mail bliebe offen.
+    onEscape={(event) => {
+      if (!isTyping(event.target)) onClose();
+    }}
     className="hidden md:inline-flex"
     onClick={() => onClose()}
   >
