@@ -18,8 +18,6 @@ import { TabBar } from "@/components/shell/tab-bar-slot";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { useMediaQuery } from "@/components/use-media-query";
-import { usePrintKey } from "@/components/use-print-key";
-import { useShortcuts } from "@/components/use-shortcuts";
 import { useMe } from "@/directory/queries";
 import { cn } from "@/lib/cn";
 import { movePatch } from "@/lib/event-form";
@@ -41,6 +39,7 @@ import { m } from "@/paraglide/messages";
 import { useTasks } from "../tasks/queries";
 import { AGENDA_DAYS, AgendaView } from "./agenda-view";
 import { useBirthdayEvents } from "./birthdays";
+import { useCalendarKeys } from "./calendar-keys";
 import { CalendarList, CalendarsDialog } from "./calendar-list";
 import { DayStrip } from "./day-strip";
 import { EventDialog } from "./event-dialog";
@@ -162,21 +161,8 @@ export const CalendarPage = ({ search }: { search: Search }) => {
       events,
       calendars,
     });
-  usePrintKey(print);
-  useShortcuts(
-    {
-      c: () => go({ event: "new", start: `${selected}T09:00` }),
-      t: () => go({ date: undefined }),
-      left: () => go({ date: move(view, selected, -1) }),
-      right: () => go({ date: move(view, selected, 1) }),
-      d: () => go({ view: "day" }),
-      w: phone ? undefined : () => go({ view: "week" }),
-      m: () => go({ view: "month" }),
-      l: () => go({ view: "agenda" }),
-      p: print,
-    },
-    { onCheckbox: true },
-  );
+  const step = (direction: 1 | -1) => go({ date: move(view, selected, direction) });
+  useCalendarKeys({ selected, phone, go, step, print });
 
   const canMove = (event: CalendarEvent) =>
     mayEdit(calendarOf(calendars, event), event, mine) && !eventTimes(event).allDay;
