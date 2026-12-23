@@ -1,13 +1,16 @@
 /**
  * The composer's action bar: the tools for the mail (attach, switches) on the left, what ends
- * writing on the right, "Senden" last – where the eye ends up after writing. On a phone (below
- * `md`) only attach, "Weitere Aktionen", discard and send stay in the row; the switches and "Als
- * Entwurf speichern" move into the menu, so every action fits on a 360–412 px screen. From `md`
- * on, all of them stand in the row.
+ * writing on the right, "Senden" last – where the eye ends up after writing. Where the pane is narrow
+ * (a phone, or beside folders and list) only attach, "Weitere Aktionen", discard and send stay in the
+ * row; the switches and "Als Entwurf speichern" move into the menu.
+ *
+ * The widths at which things change leave room for the longest row in German, with the button of
+ * Dokumente and "Unterschreiben"; e2e/composer-width.spec.ts holds them to it.
  */
 import {
   AlarmClock,
   KeyRound,
+  LoaderCircle,
   LockKeyhole,
   LockKeyholeOpen,
   MailCheck,
@@ -30,13 +33,12 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "@/components/ui/menu";
-import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/cn";
 import { LOCALE } from "@/lib/locale";
 import { m } from "@/paraglide/messages";
 import { defaultFollowUp, FollowUpSelect } from "./follow-up-select";
+import { LinkDaysSelect } from "./link-days-select";
 import { SendLater } from "./send-later";
-import { LINK_DAY_CHOICES } from "./use-encrypted-send";
 
 const ON = "bg-accent/10 text-accent-ink hover:bg-accent/15";
 const WARN = "bg-warn/10 text-warn hover:bg-warn/15";
@@ -199,7 +201,7 @@ const MoreMenu = ({ toggles, onSaveDraft }: { toggles: Toggle[]; onSaveDraft: ()
           aria-label={m.mail_more()}
           title={m.mail_more()}
           tooltipSide="top"
-          className={cn("@lg:hidden", active?.onClass)}
+          className={cn("@[34rem]:hidden", active?.onClass)}
         >
           <MoreHorizontal size={16} />
         </Button>
@@ -274,33 +276,21 @@ const SendButtons = ({ sending, canSend, encrypt, linkChoice, onSendLater }: Pro
         type="submit"
         variant="primary"
         disabled={disabled}
+        aria-busy={sending}
+        aria-label={sending ? m.mail_sending() : undefined}
         title={m.mail_send()}
         shortcut="send"
         tooltipSide="top"
         className="rounded-r-none"
       >
-        <Send size={16} /> {sending ? m.mail_sending() : m.mail_send()}
+        {/* Same width while sending: a longer name would push the button into a new row. */}
+        {sending ? <LoaderCircle size={16} className="animate-spin" /> : <Send size={16} />}{" "}
+        {m.mail_send()}
       </Button>
       <SendLater disabled={disabled} onPick={onSendLater} />
     </span>
   );
 };
-
-/** How long the links of "Vertraulich senden" stay. */
-const LinkDaysSelect = ({ days, onPick }: { days: number; onPick: (days: number) => void }) => (
-  <Select
-    aria-label={m.secure_link_days()}
-    title={m.secure_link_days()}
-    value={String(days)}
-    onValueChange={(value) => onPick(Number(value))}
-    options={LINK_DAY_CHOICES.map((choice) => ({
-      value: String(choice),
-      label: m.secure_link_days_option({ days: choice }),
-    }))}
-    size="sm"
-    className="w-auto shrink-0"
-  />
-);
 
 /** "Als Entwurf speichern": only the icon where the name does not fit, sooner beside a reminder's time. */
 const SaveDraftButton = ({ tight, onSaveDraft }: { tight: boolean; onSaveDraft: () => void }) => (
@@ -310,11 +300,11 @@ const SaveDraftButton = ({ tight, onSaveDraft }: { tight: boolean; onSaveDraft: 
     aria-label={m.mail_save_draft()}
     title={m.mail_save_draft()}
     tooltipSide="top"
-    className="hidden @lg:inline-flex"
+    className="hidden @[34rem]:inline-flex"
     onClick={onSaveDraft}
   >
-    <Save size={16} className={tight ? "@[51rem]:hidden" : "@[39rem]:hidden"} />
-    <span className={cn("hidden", tight ? "@[51rem]:inline" : "@[39rem]:inline")}>
+    <Save size={16} className={tight ? "@[53rem]:hidden" : "@[41.5rem]:hidden"} />
+    <span className={cn("hidden", tight ? "@[53rem]:inline" : "@[41.5rem]:inline")}>
       {m.mail_save_draft()}
     </span>
   </Button>
@@ -323,7 +313,16 @@ const SaveDraftButton = ({ tight, onSaveDraft }: { tight: boolean; onSaveDraft: 
 /** Discard, attach and the switches on the left; the autosave note, save as draft and send on the right. */
 export const ComposerActions = (props: Props) => {
   const { savedAt, onAttach, attachMore, onSaveDraft, onDiscard } = props;
-  const { encrypt, encryptBlocked, linkChoice, linkDays, onLinkDays, followUp, onFollowUp } = props;
+  const {
+    encrypt,
+    encryptBlocked,
+    linkChoice,
+    linkDays,
+    onLinkDays,
+    followUp,
+    onFollowUp,
+    signWith,
+  } = props;
   const fileInput = useRef<HTMLInputElement>(null);
   const toggles = togglesOf(props);
   const asksDays = encrypt && !encryptBlocked && !linkChoice && linkDays !== null;
@@ -364,7 +363,7 @@ export const ComposerActions = (props: Props) => {
             tooltipSide="top"
             aria-pressed={toggle.on}
             onClick={() => toggle.onChange(!toggle.on)}
-            className={cn("hidden @lg:inline-flex", toggle.on && toggle.onClass)}
+            className={cn("hidden @[34rem]:inline-flex", toggle.on && toggle.onClass)}
           >
             {toggle.icon}
           </Button>
@@ -375,8 +374,9 @@ export const ComposerActions = (props: Props) => {
           <div
             className={cn(
               "order-first flex basis-full flex-wrap gap-2",
-              asksDays && followUp
-                ? "@[51rem]:order-none @[51rem]:basis-auto"
+              // "Unterschreiben" is one switch more; encrypted it is gone, but both choices can stand.
+              (asksDays && followUp) || signWith
+                ? "@[46rem]:order-none @[46rem]:basis-auto"
                 : "@[43rem]:order-none @[43rem]:basis-auto",
             )}
           >

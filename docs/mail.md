@@ -369,11 +369,12 @@ IMAP and SMTP.
   [Architecture → Delivery receipt](architecture.md#zustellbestatigung).
 - **Send confidentially** and **PGP/S/MIME**: see [Encryption](encryption.md).
 - **Attach from Documents**, **save** attachments **to Documents**: see [Documents](documents.md).
-- **On the phone**, “New mail” only shows send, schedule send, attach and discard in
-  the bar; read and delivery receipt, the reminder, send confidentially, sign and “Save as
+- **On the phone, and in a narrow window**, “New mail” only shows send, schedule send, attach and
+  discard in the bar; read and delivery receipt, the reminder, send confidentially, sign and “Save as
   draft” are under “More actions” (the three dots, colored as soon as one of them is on;
   in the warning color if “Send confidentially” is on but does not work – the reason is then shown below the
-  bar).
+  bar). In between, “Save as draft” shows only its icon. The time of a reminder stands above the bar
+  where it does not fit into it.
 
 ## Out of office and signatures { #abwesenheit-und-signaturen }
 

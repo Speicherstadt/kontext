@@ -1,36 +1,73 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { login } from "./helpers";
 
-/** Fensterbreiten vom Tablet hochkant bis zum üblichen Notebook. */
-const WIDTHS = [768, 900, 1024, 1200, 1280, 1440];
+/** Vom Tablet hochkant bis zum großen Fenster, dazu Breiten, in denen die Zeile gerade noch passt. */
+const WIDTHS = [768, 900, 1024, 1184, 1200, 1280, 1376, 1440, 1568];
 
-test("„Senden“ bleibt beim Schreiben in jeder Fensterbreite zu sehen, neben „Verwerfen“", async ({
-  page,
-}) => {
+/** Ein eigener Schlüssel nur in diesem Browser: „Unterschreiben“ steht dann mit in der Zeile. */
+const withOwnKey = (page: Page) =>
+  page.route("**/api/pgp/me", (route) =>
+    route.fulfill({
+      json: {
+        key: {
+          email: "jonas@weber-haustechnik.test",
+          fingerprint: "AB",
+          publicKey: "x",
+          privateKey: "x",
+          recoveryKey: "x",
+          passkeys: [],
+        },
+      },
+    }),
+  );
+
+const openComposer = async (page: Page) => {
+  await withOwnKey(page);
   await login(page);
   await page.goto("/compose");
   const form = page.getByRole("form", { name: "Neue Mail" });
-  const allInView = async () => {
-    for (const width of WIDTHS) {
-      await page.setViewportSize({ width, height: 800 });
-      for (const name of ["Verwerfen", "Datei anhängen", "Senden", "Später senden"]) {
-        await expect(
-          form.getByRole("button", { name, exact: true }),
-          `${name} bei ${width} px`,
-        ).toBeInViewport({ ratio: 1 });
-      }
-      // In einer Zeile: „Senden“ rutscht nicht unter die übrigen Knöpfe.
-      const top = async (name: string) =>
-        (await form.getByRole("button", { name, exact: true }).boundingBox())?.y;
-      expect(await top("Senden"), `Zeile bei ${width} px`).toBe(await top("Verwerfen"));
-    }
-  };
-  await allInView();
+  await page.setViewportSize({ width: 1600, height: 800 });
+  // Die längste Zeile: mit dem Knopf aus Dokumente und „Unterschreiben“.
+  await expect(form.getByRole("button", { name: "Unterschreiben" })).toBeVisible();
+  await expect(form.getByRole("button", { name: /Dokument/ })).toBeVisible();
+  return form;
+};
 
-  // Wo es eng ist, stehen die Schalter im Menü; mit der Erinnerung kommt ein breites Feld dazu.
-  await page.setViewportSize({ width: 1024, height: 800 });
-  await form.getByRole("button", { name: "Weitere Aktionen" }).click();
-  await page.getByRole("menuitemcheckbox", { name: /Erinnern/ }).click();
-  await page.keyboard.press("Escape");
-  await allInView();
+/** Senden steht ganz im Bild und in einer Zeile mit „Verwerfen“, in jeder Fensterbreite. */
+const expectOneRow = async (page: Page) => {
+  const form = page.getByRole("form", { name: "Neue Mail" });
+  const send = form.locator("button[type=submit]");
+  const discard = form.getByRole("button", { name: "Verwerfen" });
+  const later = form.getByRole("button", { name: "Später senden" });
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const button of [send, later, discard])
+      await expect(button, `bei ${width} px`).toBeInViewport({ ratio: 1 });
+    const top = async (button: typeof send) => (await button.boundingBox())?.y;
+    expect(await top(send), `Zeile bei ${width} px`).toBe(await top(discard));
+  }
+};
+
+test("„Senden“ bleibt in jeder Fensterbreite zu sehen, in der Zeile der übrigen Knöpfe", async ({
+  page,
+}) => {
+  const form = await openComposer(page);
+  await expectOneRow(page);
+
+  await page.setViewportSize({ width: 1600, height: 800 });
+  await form.getByRole("button", { name: /^Erinnern/ }).click();
+  await expectOneRow(page);
+});
+
+test("„Senden“ springt beim Absenden nicht in eine neue Zeile", async ({ page }) => {
+  const form = await openComposer(page);
+  await form.getByRole("combobox", { name: "An", exact: true }).fill("anna@weber-haustechnik.test");
+  await page.keyboard.press(",");
+  await form.getByLabel("Betreff").fill("Termin");
+  await form.getByRole("textbox", { name: "Ihre Nachricht …" }).fill("Passt Donnerstag?");
+  // Der Versand hängt, wie bei langsamem Netz.
+  await page.route(/\/jmap/, () => new Promise<void>(() => {}));
+  await form.getByRole("button", { name: "Senden", exact: true }).click();
+  await expect(form.getByRole("button", { name: "Wird gesendet …" })).toBeVisible();
+  await expectOneRow(page);
 });
