@@ -233,6 +233,9 @@ const piecesOf = (link: Element, frame: Element | null): Box[] => {
 const pieceAt = (pieces: Box[], { x, y }: Point) =>
   pieces.find(({ left, top, right, bottom }) => left <= x && x < right && top <= y && y < bottom);
 
+const sameBox = (a?: Box, b?: Box) =>
+  a?.left === b?.left && a?.top === b?.top && a?.right === b?.right && a?.bottom === b?.bottom;
+
 /**
  * Meldet den Link, für den die Statuszeile steht, und wo er liegt: Links in `box` selbst (`frame`
  * null) stehen schon in den Koordinaten des Fensters, die in einem Frame in seinen. `move` sagt,
@@ -246,8 +249,9 @@ const trackHovered = (
 ) => {
   // let: lebt über die Ereignisse hinweg bis zum Aufräumen; der Link, für den die Zeile steht,
   // neu gemessen, wenn die Leseansicht unter ihm scrollt. `pointer` bleibt in den Koordinaten
-  // des Fensters: Beim Scrollen ruht die Maus, aber der Frame unter ihr wandert.
-  let shown: { link: Element; target: LinkTarget; pointer?: Point } | null = null;
+  // des Fensters: Beim Scrollen ruht die Maus, aber der Frame unter ihr wandert. `pointed` ist das
+  // zuletzt gemeldete Stück.
+  let shown: { link: Element; target: LinkTarget; pointer?: Point; pointed?: Box } | null = null;
   const inWindow = ({ x, y }: Point): Point => {
     const { left, top } = originOf(frame);
     return { x: left + x, y: top + y };
@@ -256,8 +260,8 @@ const trackHovered = (
     if (!shown) return setHovered(null);
     const { left, width } = box.getBoundingClientRect();
     const pieces = piecesOf(shown.link, frame);
-    const pointed = shown.pointer && pieceAt(pieces, shown.pointer);
-    setHovered({ target: shown.target, left, width, pieces, pointed });
+    shown.pointed = shown.pointer && pieceAt(pieces, shown.pointer);
+    setHovered({ target: shown.target, left, width, pieces, pointed: shown.pointed });
   };
   const show = (link: Element | null, target: LinkTarget | null, pointer?: Point) => {
     shown = link && target ? { link, target, pointer: pointer && inWindow(pointer) } : null;
@@ -266,10 +270,9 @@ const trackHovered = (
   // Nur ein anderes Stück meldet neu, sonst zeichnete React bei jeder Mausbewegung.
   const move = (to: Point) => {
     if (!shown?.pointer) return;
-    const pieces = piecesOf(shown.link, frame);
-    const before = pieceAt(pieces, shown.pointer);
     shown.pointer = inWindow(to);
-    if (pieceAt(pieces, shown.pointer) !== before) report();
+    const now = pieceAt(piecesOf(shown.link, frame), shown.pointer);
+    if (!sameBox(now, shown.pointed)) report();
   };
   // Mausrad oder Scrollbalken bewegen den Link ohne pointerover oder focusin (#479).
   const measureAgain = () => {
