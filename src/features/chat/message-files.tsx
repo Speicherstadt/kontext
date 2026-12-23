@@ -22,7 +22,7 @@ const full = (file: ChatFile, urls: Urls) => (urls ? urls[file.id] : fileUrl(fil
 const small = (file: ChatFile, urls: Urls) => (urls ? urls[file.id] : thumbUrl(file));
 
 /**
- * Blättert neben dem Foto: auf eigener Fläche, damit der Knopf sich vom dunklen Grund abhebt, und
+ * Blättert neben dem Foto: auf eigener Fläche, damit der Knopf sich vom Grund abhebt, und
  * fest am Rand. Wanderte er mit der Breite der Fotos, träfe der nächste Klick die Fläche, die schließt.
  */
 const StepButton = ({
@@ -37,8 +37,8 @@ const StepButton = ({
   children: ReactNode;
 }) => (
   <Button
-    size="iconLg"
-    className={cn("bg-bg text-fg", className)}
+    size="icon"
+    className={cn("bg-bg text-fg max-md:size-11", className)}
     aria-label={label}
     onClick={onClick}
   >
@@ -66,7 +66,7 @@ const PhotoViewer = ({
   return (
     <DialogPrimitive.Root open onOpenChange={(open) => !open && onClose()}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-black/70" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-black/30" />
         <DialogPrimitive.Content
           aria-describedby={undefined}
           // Auf „Herunterladen“ zeigte der Fokus dessen Hinweis, und Escape schlösse erst den.
@@ -78,7 +78,7 @@ const PhotoViewer = ({
             if (event.key === "ArrowRight") step(1);
             if (event.key === "ArrowLeft") step(-1);
           }}
-          className="fixed inset-0 z-50 flex flex-col outline-none"
+          className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-bg outline-none md:inset-auto md:top-1/2 md:left-1/2 md:h-[min(760px,calc(100dvh-64px))] md:w-[min(1040px,calc(100vw-64px))] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-2xl md:border md:border-border md:shadow-xl"
         >
           <header className="border-b border-border bg-bg text-fg safe-top">
             <div className="flex items-center gap-1 py-2 pr-2 pl-4">
@@ -119,13 +119,13 @@ const PhotoViewer = ({
               </DialogPrimitive.Close>
             </div>
           </header>
-          {/* Der Inhalt füllt den Schirm, für Radix gibt es kein „daneben“: Die Fläche um das Foto
-              schließt selbst. */}
+          {/* Neben dem Fenster schließt Radix; die Fläche um das Foto (am Handy der ganze Schirm)
+              gehört zum Inhalt und schließt selbst. */}
           {/* biome-ignore lint/a11y/noStaticElementInteractions: Escape und der Knopf oben tun dasselbe */}
           {/* biome-ignore lint/a11y/useKeyWithClickEvents: Escape und der Knopf oben tun dasselbe */}
           <div
             onClick={(event) => event.target === event.currentTarget && onClose()}
-            className="flex min-h-0 flex-1 items-center justify-center gap-3 px-3 pt-4 pb-[max(env(safe-area-inset-bottom),16px)]"
+            className="flex min-h-0 flex-1 items-center justify-center gap-3 bg-subtle px-3 pt-4 pb-[max(env(safe-area-inset-bottom),16px)]"
           >
             {many ? (
               <StepButton
