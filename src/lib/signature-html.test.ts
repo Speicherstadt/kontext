@@ -95,6 +95,15 @@ describe("pictures of a signature", () => {
     expect(pictures).toEqual({ "bild-1": GIF, "bild-2": PNG, "bild-3": GIF });
   });
 
+  it("takes over a picture that calls itself image/jpg, by its registered name", () => {
+    const { html, pictures } = foldPictures({
+      html: '<img src="data:image/jpg;base64,/9j/">',
+      pictures: {},
+    });
+    expect(html).toBe('<img src="bild-1">');
+    expect(pictures).toEqual({ "bild-1": "data:image/jpeg;base64,/9j/" });
+  });
+
   it("says which are in it, on the web, or still missing", () => {
     expect(signaturePictures(foldPictures({ html: LAYOUT, pictures: {} }))).toEqual([
       { src: "cid:A72D@x?targetId=1&b=2", label: "Weber & mehr", width: 132, state: "missing" },
@@ -136,6 +145,46 @@ describe("pictures of a signature", () => {
       html: `<p>Weber<img src="${PNG}"></p>`,
       missing: ["logo.png"],
     });
+  });
+});
+
+describe("a signature file from Outlook", () => {
+  const OUTLOOK = `<html><head><style><!--
+ /* Font Definitions */
+ @font-face {font-family:Calibri; panose-1:2 15 5 2 2 2 4 3 2 4;}
+ @media print { p { color:red; } }
+ p.MsoNormal, li.MsoNormal
+	{margin:0cm;
+	mso-pagination:widow-orphan;
+	font-size:11.0pt;
+	font-family:"Calibri",sans-serif;}
+ p {margin:1cm; color:#123456}
+ a:link {color:#0563C1;}
+--></style></head><body lang="DE" style="font-family:Arial">
+<p class="MsoNormal" style="font-size:9pt">Anna <a href="https://weber.test">Web</a></p></body></html>`;
+  const shown = () => {
+    const div = document.createElement("div");
+    div.innerHTML = unfoldPictures({ html: OUTLOOK, pictures: {} });
+    return div;
+  };
+
+  it("keeps the fonts and spacing of its stylesheet, each at its element", () => {
+    const line = shown().querySelector("p")!;
+    // Genauere Regel vor allgemeiner (CSS Cascade 4, 6.1), das eigene style vor beiden.
+    expect(line.style.marginTop).toBe("0cm");
+    expect(line.style.color).toBe("rgb(18, 52, 86)");
+    expect(line.style.fontFamily).toContain("Calibri");
+    expect(line.style.fontSize).toBe("9pt");
+    expect(line.getAttribute("style")).not.toContain("mso-");
+    expect(shown().innerHTML).not.toMatch(/<style|font-face|red/);
+  });
+
+  it("keeps the font of its <body>", () => {
+    expect((shown().firstElementChild as HTMLElement).style.fontFamily).toBe("Arial");
+  });
+
+  it("colours its links", () => {
+    expect(shown().querySelector("a")!.style.color).toBe("rgb(5, 99, 193)");
   });
 });
 

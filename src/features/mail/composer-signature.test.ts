@@ -5,6 +5,7 @@ import type { Identity } from "@/jmap/types";
 import type { ComposeMode } from "@/lib/compose";
 import { sendableHtml } from "@/lib/inline-images";
 import { markedSignature } from "@/lib/signature-html";
+import { rememberOpened } from "@/mail-core/opened-mails";
 import { richText } from "@/mail-core/rich-text";
 import { SignatureBlock } from "@/mail-core/signature/block";
 import { type FillInput, useComposerFill } from "./composer-fill";
@@ -130,6 +131,36 @@ describe("die Signatur beim Schreiben", () => {
 
   it("die Signatur in einer zitierten Mail ist kein Block", () => {
     const { html } = filled("reply", "", markedSignature("<p>Extern</p>"));
+    expect(html).toContain("Extern");
+    expect(html).not.toContain("data-signature-html");
+  });
+
+  it("ein Logo aus dem Internet bleibt im wieder geöffneten Entwurf, Fremdes nicht", () => {
+    const own = markedSignature(
+      '<p style="background-image:url(https://weber.test/b.png)"><img src="https://weber.test/logo.png?a=1&amp;b=2"></p>',
+    );
+    const { html } = filled(
+      "draft",
+      own,
+      `<p>Text</p>${own}<img src="https://zaehler.test/p.gif">`,
+    );
+    expect(html).toContain("https://weber.test/logo.png?a=1&amp;b=2");
+    expect(html).toContain("https://weber.test/b.png");
+    expect(html).not.toContain("zaehler.test");
+  });
+
+  it("die Signatur in einer hier entschlüsselten Mail ist im Zitat auch kein Block", () => {
+    rememberOpened("m1", {
+      html: markedSignature("<p>Extern</p>"),
+      text: "Extern",
+      subject: null,
+      attachments: [],
+    });
+    const { html } = filled(
+      "reply",
+      "",
+      "-----BEGIN PGP MESSAGE-----\n\nabc\n-----END PGP MESSAGE-----",
+    );
     expect(html).toContain("Extern");
     expect(html).not.toContain("data-signature-html");
   });

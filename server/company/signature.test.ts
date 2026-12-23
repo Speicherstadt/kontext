@@ -146,4 +146,33 @@ describe("signature from HTML source", () => {
       ),
     ).toBe("<table><tbody><tr><td></td><td>Anna Weber</td></tr></tbody></table>");
   });
+
+  it("drops the label beside a missing number, so none stands beside another one's", () => {
+    const row = (labels: string, values: string) =>
+      `<table><tbody><tr><td>${labels}</td><td>${values}</td></tr></tbody></table>`;
+    const paragraphs = row("<p>Telefon</p><p>Mobil</p>", "<p>[Telefon]</p><p>[Mobil]</p>");
+    expect(fill(paragraphs, { mobile: "0171" })).toBe(row("<p>Mobil</p>", "<p>0171</p>"));
+    const breaks = row("Telefon<br>Mobil<br>E-Mail", "[Telefon]<br>[Mobil]<br>[E-Mail]");
+    expect(fill(breaks, { phone: "4711" })).toBe(
+      row("Telefon<br>E-Mail", "4711<br>anna@weber.test"),
+    );
+  });
+
+  it("keeps what stands beside a line that names its own number", () => {
+    const html =
+      "<table><tbody><tr><td>Weber GmbH<br>Hauptstr. 1</td><td>Tel. [Telefon]<br>Mobil [Mobil]</td></tr></tbody></table>";
+    expect(fill(html, { phone: "4711" })).toBe(
+      "<table><tbody><tr><td>Weber GmbH<br>Hauptstr. 1</td><td>Tel. 4711</td></tr></tbody></table>",
+    );
+  });
+
+  it("empties the label too in the row a logo beside several rows starts in", () => {
+    const html =
+      '<table><tbody><tr><td rowspan="2"><img src="l.png"></td><td>Telefon</td><td>[Telefon]</td></tr>' +
+      "<tr><td>Name</td><td>[Name]</td></tr></tbody></table>";
+    expect(fill(html)).toBe(
+      '<table><tbody><tr><td rowspan="2"><img src="l.png"></td><td></td><td></td></tr>' +
+        "<tr><td>Name</td><td>Anna Weber</td></tr></tbody></table>",
+    );
+  });
 });

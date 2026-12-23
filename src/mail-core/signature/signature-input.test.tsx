@@ -11,7 +11,10 @@ const PNG = "data:image/png;base64,iVBORw0KGgo=";
 
 vi.mock("./shrink", () => ({
   shrinkPicture: vi.fn(async () => ({ uri: "data:image/png;base64,iVBORw0KGgo=", width: 132 })),
-  shrinkDataUri: vi.fn(async (uri: string) => uri),
+  shrinkDataUri: vi.fn(async () => ({
+    uri: "data:image/png;base64,iVBORw0KGgo=",
+    width: 132,
+  })),
 }));
 
 afterEach(cleanup);
@@ -108,6 +111,36 @@ describe("SignatureInput", () => {
         "Anna",
       ),
     );
+  });
+
+  it("warnt auch, wenn dabei ein noch fehlendes Bild wegfiele", async () => {
+    setup();
+    await click("HTML");
+    fireEvent.change(source(), {
+      target: { value: '<p>Anna<br><img src="cid:x" alt="Logo"></p>' },
+    });
+    await click("Editor");
+    expect(screen.getByRole("alertdialog")).toBeTruthy();
+  });
+
+  it("verkleinert auch ein Bild, das mit HTML in den Editor eingefügt wird", async () => {
+    const large = "data:image/png;base64,iVBORw0KGgoAAAA=";
+    const { saved, save } = setup("<p>Anna</p>");
+    const field = screen.getByRole("textbox", { name: "Signatur anna@weber.test" });
+    const paste = new Event("paste", { bubbles: true, cancelable: true });
+    Object.assign(paste, {
+      clipboardData: {
+        files: [],
+        types: ["text/html"],
+        getData: (type: string) => (type === "text/html" ? `<p><img src="${large}"></p>` : ""),
+      },
+    });
+    await act(async () => void field.dispatchEvent(paste));
+    await save();
+    const { html } = saved.mock.calls[0]![0] as { html: string };
+    expect(html).toContain(`src="${PNG}"`);
+    expect(html).toContain('width="132"');
+    expect(html).not.toContain(large);
   });
 
   it("wechselt ohne Frage, wenn nichts verloren geht", async () => {
