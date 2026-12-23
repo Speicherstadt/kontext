@@ -52,7 +52,8 @@ const once = <T>(read: (element: Element) => T) => {
  * Rand jedes anderen Elements zu erkennen.
  */
 const asCharacters = (traits: Traits, inner: string, marksAll: boolean): string => {
-  if (!inner) return "";
+  // Auch ein leerer Block, etwa ein Abstand oder ein Bild, trennt die Zeilen.
+  if (!inner) return traits.hasOwnLines ? "\n" : "";
   if (traits.override) return traits.override + inner + BIDI.PDF;
   if (traits.hasOwnLines) return `\n${inner}\n`;
   if (traits.standsApart) return BIDI.LRI + inner + BIDI.PDI;
@@ -72,18 +73,21 @@ export const linkReader = (view: Window, root: Element) => {
     const { parentElement } = element;
     return ordersIn(direction + override + (parentElement ? ordersAround(parentElement) : ""));
   });
+  /** Mit `display: contents` hat ein Element keinen eigenen Kasten; sein Text steht in dem um es herum. */
+  const hasBox: (element: Element) => boolean = once((element) =>
+    view.getComputedStyle(element).display === "contents" && element.parentElement
+      ? hasBox(element.parentElement)
+      : element.checkVisibility({ opacityProperty: true }),
+  );
   /**
-   * Whether one sees an element's own text: not what the mail hid with `display: none`,
-   * `visibility: hidden`, `opacity: 0` or `font-size: 0`, which would otherwise carry the shown host
-   * on to the real one. An element with `display: contents` has no box and shows its text all the same.
+   * Ob der eigene Text eines Elements zu sehen ist: nicht, was die Mail mit `display: none`,
+   * `visibility: hidden`, `opacity: 0` oder `font-size: 0` versteckt; es trüge sonst den gezeigten Host
+   * zum echten weiter. Schriftgröße und `visibility` zählen am Element selbst, nicht um es herum.
    */
   const shows = once((element) => {
-    const { display, fontSize, visibility } = view.getComputedStyle(element);
-    if (Number.parseFloat(fontSize) === 0) return false;
-    if (display === "contents" && element.parentElement)
-      return visibility === "visible" && shows(element.parentElement);
-    return element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
-  }) as (element: Element) => boolean;
+    const { fontSize, visibility } = view.getComputedStyle(element);
+    return Number.parseFloat(fontSize) !== 0 && visibility === "visible" && hasBox(element);
+  });
 
   return (link: Element) => {
     // A link not laid out yet (in a closed `<details>`) counts with all its text; so does every

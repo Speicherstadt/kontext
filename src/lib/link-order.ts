@@ -51,8 +51,12 @@ export const mayBeAddress = (text: string): boolean => {
 /** Zeichen, die über sich hinaus ordnen: RLE, LRO, RLO, RLI und FSI. */
 const ORDERS = /[\u202b\u202d\u202e\u2067\u2068]/g;
 
-/** LRO und PDF ohne arabische oder hebräische Buchstaben dazwischen, etwa um eine Telefonnummer, kehren nichts um. */
-const CLOSED_LRO = new RegExp(`\\u202d(?:(?!${RTL}|<)\\P{Bidi_Control})*\\u202c`, "gu");
+/** Was zwischen LRO und PDF zählt. Ein Zeichen je Treffer: Wiederholungen brechen bei sehr langem Text ab. */
+const SIGNS = new RegExp(`[\\p{Bidi_Control}<]|${RTL}`, "gu");
+
+/** LRO und PDF ohne eines dieser Zeichen dazwischen, etwa um eine Telefonnummer, kehren nichts um. */
+const withoutClosedLro = (text: string): string =>
+  (text.match(SIGNS) ?? []).join("").replaceAll(BIDI.LRO + BIDI.PDF, "");
 
 /**
  * Die Zeichen aus `ORDERS`, die in einem Text oder in HTML gelten, jedes einmal. Ein RLO zählt auch
@@ -60,7 +64,7 @@ const CLOSED_LRO = new RegExp(`\\u202d(?:(?!${RTL}|<)\\P{Bidi_Control})*\\u202c`
  * keins vor.
  */
 export const ordersIn = (text: string): string =>
-  [...new Set(text.replace(CLOSED_LRO, "").match(ORDERS))].join("");
+  [...new Set(withoutClosedLro(text).match(ORDERS))].join("");
 
 /** `ordersIn` für das HTML einer Mail, auch für Zeichen, die als `\202e` in ihrem CSS stehen. */
 export const ordersInHtml = (html: string): string =>
