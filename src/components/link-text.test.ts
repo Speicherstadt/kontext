@@ -213,6 +213,46 @@ describe("Reihenfolge im Text eines Links einer Mail", () => {
     expect(warningOf(`<p dir="rtl">${link(`b.example/${part}`)}</p>`)).toBe("unchecked");
   });
 
+  it("liest ihn auch, wenn seine Umgebung selbst nicht zu sehen ist", () => {
+    Object.defineProperty(Element.prototype, "checkVisibility", {
+      configurable: true,
+      value(this: Element, options?: { visibilityProperty?: boolean }) {
+        const { display, visibility } = getComputedStyle(this);
+        return display !== "contents" && !(options?.visibilityProperty && visibility !== "visible");
+      },
+    });
+    document.body.style.fontSize = "16px";
+    const part = (style: string) => `<span style="display: contents; ${style}">a.example</span>`;
+    for (const html of [
+      link(part("font-size: 16px"), `style="font-size: 0"`),
+      link(part("visibility: visible"), `style="visibility: hidden"`),
+    ])
+      expect(warningOf(`<p>${html}</p>`), html).toBe("mismatch");
+    for (const html of [
+      link(part(""), `style="font-size: 0"`),
+      link(part(""), `style="visibility: hidden"`),
+    ])
+      expect(warningOf(`<p>${html}</p>`), html).toBeNull();
+  });
+
+  it("trennt Zeilen auch an einem leeren Block", () => {
+    for (const block of [
+      `<div style="height: 10px"></div>`,
+      "<hr>",
+      `<img alt="" style="display: block">`,
+      "<table><tr><td></td></tr></table>",
+    ])
+      expect(warningOf(`<div>${link(`Shop${block}portal.example`)}</div>`), block).toBeNull();
+    expect(warningOf(`<div>${link(`<div></div>a.example<hr>`)}</div>`)).toBe("mismatch");
+  });
+
+  it("schätzt die Links auch in einer sehr langen Mail ein", () => {
+    // So viel Text lädt die App höchstens; im HTML steht jedes „&“ als „&amp;“.
+    const text = "&".repeat(2_000_000);
+    expect(warningOf(`<p>${link("Kontakt")} \u202d${text}</p>`)).toBeNull();
+    expect(warningOf(`<p>${link("Kontakt")} \u202e${text}</p>`)).toBe("unchecked");
+  });
+
   it("fragt nach, wenn ein Element eine Adresse in Text von rechts nach links teilt", () => {
     for (const html of [
       `<p dir="rtl">${link(`b.example/<span dir="ltr">a.example</span>`)}</p>`,
