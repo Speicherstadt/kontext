@@ -606,7 +606,7 @@ with its own API key and allows only what the company admin needs.
   including its label (and the table if no row remains); intentional blank lines of the
   template stay. In a layout table, where a cell holds several lines or spans rows, only the line goes
   (`server/company/signature-rows.ts`). Its label in the column beside it goes too if both columns have the same number of
-  lines and the values are nothing but placeholders.
+  lines, at least two, and the values are nothing but placeholders.
 - **Signature with HTML and pictures:** Your own signature and the company signature applied to you are the
   `htmlSignature` of the JMAP `Identity`. One from HTML source is wrapped in `<div data-signature-html>`; the composer keeps
   that as one closed block (`src/mail-core/signature/block.ts`) and shows it in a shadow root, and in

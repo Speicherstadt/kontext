@@ -111,9 +111,7 @@ const EMBEDDED = /\bsrc\s*=\s*(["'])(data:image\/(?:png|jpe?g|gif|webp);base64,[
  * Eines mit unlesbaren Daten bleibt stehen und zählt als fehlend.
  */
 export const foldPictures = ({ html, pictures }: SignatureSource): SignatureSource => {
-  const match = [...html.matchAll(EMBEDDED)].find(([, , uri]) =>
-    pictureData(withMediaType(uri!)),
-  );
+  const match = [...html.matchAll(EMBEDDED)].find(([, , uri]) => pictureData(withMediaType(uri!)));
   if (!match) return { html, pictures };
   const name = freeName(`${html.replace(/data:[^"']+/g, "")} ${Object.keys(pictures).join(" ")}`);
   return foldPictures({
