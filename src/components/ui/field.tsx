@@ -8,7 +8,9 @@
  * Fehler stehen außerhalb des Labels, sonst wären sie Teil des Namens.
  */
 import { Slot } from "@radix-ui/react-slot";
-import { type ReactElement, type ReactNode, useId } from "react";
+import { type ComponentProps, type ReactElement, type ReactNode, useId } from "react";
+import { cn } from "@/lib/cn";
+import { Checkbox } from "./checkbox";
 import { Label } from "./input";
 
 /**
@@ -16,16 +18,53 @@ import { Label } from "./input";
  * Stellen, deren Aufbau `Field` nicht abdeckt (ein Knopf neben dem Feld, die Checkbox vor ihrem
  * Label); sonst `Field`.
  */
-export const useHint = (text?: ReactNode) => {
+export const useHint = (text?: ReactNode, className?: string) => {
   const id = useId();
   return {
     describedBy: text ? id : undefined,
     hint: text ? (
-      <p id={id} className="m-0 text-[12px] text-muted">
+      <p id={id} className={cn("m-0 text-[12px] text-muted", className)}>
         {text}
       </p>
     ) : null,
   };
+};
+
+/**
+ * Eine Checkbox vor ihrem Label, der Hinweis darunter auf Höhe des Labeltexts. Der Hinweis steht
+ * nicht im Label (sonst wäre er Teil des Namens), sondern beschreibt die Checkbox. Maße der
+ * Vorgabe: Checkbox 16 px, Abstand 10 px, Hinweis 12 px; `labelClassName` und `hintClassName`
+ * für Abweichungen.
+ */
+export const CheckboxField = ({
+  label,
+  hint,
+  className,
+  labelClassName,
+  hintClassName,
+  ...checkbox
+}: Omit<ComponentProps<typeof Checkbox>, "aria-describedby"> & {
+  label: ReactNode;
+  hint: ReactNode;
+  /** Für den Block aus Label und Hinweis. */
+  className?: string;
+  labelClassName?: string;
+  hintClassName?: string;
+}) => {
+  const described = useHint(hint, cn("pl-[26px]", hintClassName));
+  return (
+    <div className={cn("flex flex-col gap-0.5", className)}>
+      <label className={cn("flex items-start gap-2.5 text-[14px]", labelClassName)}>
+        <Checkbox
+          {...checkbox}
+          aria-describedby={described.describedBy}
+          className="mt-0.5 size-4 shrink-0"
+        />
+        {label}
+      </label>
+      {described.hint}
+    </div>
+  );
 };
 
 export const Field = ({

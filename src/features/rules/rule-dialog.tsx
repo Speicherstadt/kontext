@@ -7,6 +7,7 @@ import { type FormEvent, type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { useHint } from "@/components/ui/field";
 import { Input, Label } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
@@ -86,16 +87,23 @@ const Action = ({
   label,
   checked,
   onChange,
+  describedBy,
   children,
 }: {
   label: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
+  /** The hint to the checkbox (`useHint`). */
+  describedBy?: string;
   children?: ReactNode;
 }) => (
   <div className="flex flex-col gap-2">
     <label className="flex items-center gap-2.5 text-[14px]">
-      <Checkbox checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <Checkbox
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        aria-describedby={describedBy}
+      />
       {label}
     </label>
     {checked && children ? <div className="pl-[26px]">{children}</div> : null}
@@ -117,6 +125,8 @@ export const RuleDialog = ({
   onClose: () => void;
 }) => {
   const toast = useToast();
+  const forwardHint = useHint(m.rules_action_forward_hint());
+  const applyHint = useHint(m.rules_apply_hint());
   const { rules, folders, categories } = store;
   const toggleCategory = (keyword: string) =>
     set({
@@ -305,11 +315,12 @@ export const RuleDialog = ({
               <Input
                 type="email"
                 aria-label={m.rules_forward_address()}
+                aria-describedby={forwardHint.describedBy}
                 value={rule.forwardTo ?? ""}
                 onChange={(e) => set({ forwardTo: e.target.value })}
                 placeholder="name@firma.de"
               />
-              <span className="text-[12px] text-muted">{m.rules_action_forward_hint()}</span>
+              {forwardHint.hint}
             </div>
           </Action>
           <div className="border-t border-border pt-3">
@@ -322,8 +333,13 @@ export const RuleDialog = ({
         </fieldset>
 
         <div className="flex flex-col gap-1 rounded-lg bg-subtle px-3 py-2.5">
-          <Action label={m.rules_apply_existing()} checked={applyNow} onChange={setApplyNow} />
-          <span className="pl-[26px] text-[12px] text-muted">{m.rules_apply_hint()}</span>
+          <Action
+            label={m.rules_apply_existing()}
+            checked={applyNow}
+            onChange={setApplyNow}
+            describedBy={applyHint.describedBy}
+          />
+          <div className="pl-[26px]">{applyHint.hint}</div>
         </div>
 
         {problem ? (

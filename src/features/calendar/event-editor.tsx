@@ -8,6 +8,7 @@ import { useSession } from "@/auth/session";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DialogActions } from "@/components/ui/dialog";
+import { CheckboxField } from "@/components/ui/field";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
@@ -280,17 +281,15 @@ export const EventEditor = ({ event, series, start, copyOf, onDone, onCancel }: 
         {m.calendar_event_all_day()}
       </label>
       {mayBePrivate ? (
-        <label className="flex items-start gap-2 text-[14px]">
-          <Checkbox
-            checked={form.private}
-            onChange={(e) => setForm((current) => ({ ...current, private: e.target.checked }))}
-            className="mt-0.5 size-4 shrink-0"
-          />
-          <span className="flex flex-col">
-            {m.calendar_event_private()}
-            <span className="text-[13px] text-muted">{m.calendar_event_private_hint()}</span>
-          </span>
-        </label>
+        <CheckboxField
+          checked={form.private}
+          onChange={(e) => setForm((current) => ({ ...current, private: e.target.checked }))}
+          label={m.calendar_event_private()}
+          hint={m.calendar_event_private_hint()}
+          className="gap-0"
+          labelClassName="gap-2"
+          hintClassName="pl-6 text-[13px]"
+        />
       ) : null}
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <TimeFields

@@ -7,6 +7,7 @@ import { useId } from "react";
 import { SettingsCard } from "@/components/settings-card";
 import { ShortcutList } from "@/components/shortcuts-dialog";
 import { setThemeChoice, useTheme } from "@/components/theme/use-theme";
+import { useHint } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/cn";
@@ -35,38 +36,52 @@ const CHOICES: [ThemeChoice, () => string, typeof Sun][] = [
 ];
 
 /** Die Liste als Unterhaltungen, „Rückgängig“ und die Rückfrage ohne Betreff oder Text. */
-const MailCard = () => {
+export const MailCard = () => {
   const threads = useThreadView();
   const undo = useUndoSeconds();
   const askEmpty = useAskEmpty();
   const undoId = useId();
+  const threadsHint = useHint(m.settings_threads_hint());
+  const undoHint = useHint(m.settings_undo_hint());
+  const askEmptyHint = useHint(m.settings_ask_empty_hint());
   return (
     <SettingsCard title={m.settings_mail_list()}>
       <div className="flex flex-col gap-1">
-        <Switch checked={threads} onChange={setThreadView}>
+        <Switch
+          checked={threads}
+          onChange={setThreadView}
+          aria-describedby={threadsHint.describedBy}
+        >
           {m.settings_threads()}
         </Switch>
-        <p className="m-0 text-[12px] text-muted">{m.settings_threads_hint()}</p>
+        {threadsHint.hint}
       </div>
-      <div className="mt-3 flex items-center justify-between gap-3 text-[14px]">
-        <label htmlFor={undoId}>{m.settings_undo()}</label>
-        <Select
-          id={undoId}
-          value={String(undo)}
-          onValueChange={(value) => setUndoSeconds(Number(value) as UndoSeconds)}
-          options={UNDO_CHOICES.map((seconds) => ({
-            value: String(seconds),
-            label: seconds ? m.settings_undo_seconds({ seconds }) : m.settings_undo_off(),
-          }))}
-          className="w-auto"
-        />
-      </div>
-      <p className="m-0 mt-1 text-[12px] text-muted">{m.settings_undo_hint()}</p>
       <div className="mt-3 flex flex-col gap-1">
-        <Switch checked={askEmpty} onChange={setAskEmpty}>
+        <div className="flex items-center justify-between gap-3 text-[14px]">
+          <label htmlFor={undoId}>{m.settings_undo()}</label>
+          <Select
+            id={undoId}
+            aria-describedby={undoHint.describedBy}
+            value={String(undo)}
+            onValueChange={(value) => setUndoSeconds(Number(value) as UndoSeconds)}
+            options={UNDO_CHOICES.map((seconds) => ({
+              value: String(seconds),
+              label: seconds ? m.settings_undo_seconds({ seconds }) : m.settings_undo_off(),
+            }))}
+            className="w-auto"
+          />
+        </div>
+        {undoHint.hint}
+      </div>
+      <div className="mt-3 flex flex-col gap-1">
+        <Switch
+          checked={askEmpty}
+          onChange={setAskEmpty}
+          aria-describedby={askEmptyHint.describedBy}
+        >
           {m.settings_ask_empty()}
         </Switch>
-        <p className="m-0 text-[12px] text-muted">{m.settings_ask_empty_hint()}</p>
+        {askEmptyHint.hint}
       </div>
     </SettingsCard>
   );

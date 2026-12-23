@@ -8,8 +8,8 @@ import { AtSign, Hash, Search } from "lucide-react";
 import { useState } from "react";
 import { useChannels, useDiscussions, useSuggestions } from "@/chat-core/queries";
 import { useChatNames } from "@/chat-core/use-chat-names";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog } from "@/components/ui/dialog";
+import { CheckboxField } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
 import { ColleagueAvatar } from "@/features/photos/colleague-avatar";
 import type { EmailDetail, EmailSummary } from "@/jmap/types";
@@ -184,17 +184,12 @@ export const DiscussDialog = ({
       </div>
       <MessageCard card={card} />
       {detail ? (
-        <label className="flex items-start gap-2.5 text-[14px]">
-          <Checkbox
-            checked={asCopy}
-            onChange={(event) => setAsCopy(event.target.checked)}
-            className="mt-0.5 size-4 shrink-0"
-          />
-          <span className="flex flex-col gap-0.5">
-            {m.chat_discuss_copy()}
-            <span className="text-[12px] text-muted">{m.chat_discuss_copy_hint()}</span>
-          </span>
-        </label>
+        <CheckboxField
+          checked={asCopy}
+          onChange={(event) => setAsCopy(event.target.checked)}
+          label={m.chat_discuss_copy()}
+          hint={m.chat_discuss_copy_hint()}
+        />
       ) : null}
       <p className="m-0 text-[12px] leading-normal text-muted">
         {asCopy ? m.chat_discuss_copy_note() : m.chat_discuss_hint()}

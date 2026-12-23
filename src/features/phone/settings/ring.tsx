@@ -9,6 +9,7 @@ import { useCompany } from "@/company-core/queries";
 import { SettingsCard } from "@/components/settings-card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useHint } from "@/components/ui/field";
 import { Input, Label } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
@@ -22,6 +23,7 @@ const AFTER = [0, 10, 15, 20, 30, 45];
 
 export const RingForm = ({ admin }: { admin: Admin }) => {
   const toast = useToast();
+  const forwardHint = useHint(m.phone_forward_hint());
   const { data: company } = useCompany();
   const [chosen, setChosen] = useState(admin.ring);
   const [mode, setMode] = useState(admin.ringMode);
@@ -124,6 +126,7 @@ export const RingForm = ({ admin }: { admin: Admin }) => {
           <Label className="min-w-0 flex-1">
             {m.phone_forward_number()}
             <Input
+              aria-describedby={forwardHint.describedBy}
               value={number}
               onChange={(event) => setNumber(event.target.value)}
               inputMode="tel"
@@ -143,7 +146,7 @@ export const RingForm = ({ admin }: { admin: Admin }) => {
           </Label>
         </div>
       ) : null}
-      {forwarding ? <p className="m-0 text-[12px] text-muted">{m.phone_forward_hint()}</p> : null}
+      {forwarding ? forwardHint.hint : null}
       <Button
         variant="primary"
         className="self-start"
