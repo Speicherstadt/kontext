@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { Checkbox } from "./checkbox";
-import { Field, useHint } from "./field";
+import { CheckboxField, Field, useHint } from "./field";
 import { Input } from "./input";
 import { Select } from "./select";
 
@@ -76,5 +76,16 @@ describe("Field", () => {
       name: "Administrator",
       description: "Das eigene Recht können Sie nicht abgeben.",
     });
+  });
+});
+
+describe("CheckboxField", () => {
+  it("names the checkbox by its label and describes it by the hint, which stays out of the label", () => {
+    render(<CheckboxField label="Privat" hint="Andere sehen nur, dass Sie beschäftigt sind." />);
+    const box = screen.getByRole("checkbox", {
+      name: "Privat",
+      description: "Andere sehen nur, dass Sie beschäftigt sind.",
+    });
+    expect(box.closest("label")?.textContent).toBe("Privat");
   });
 });

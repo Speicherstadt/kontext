@@ -226,6 +226,82 @@ describe("board", () => {
   });
 });
 
+describe("parseQuickAdd, englische Wörter", () => {
+  it("legt das Beispiel aus dem Issue an", () => {
+    expect(parseQuickAdd("Call back Hoffmann !high tomorrow", today)).toEqual({
+      title: "Call back Hoffmann",
+      dueDate: "2026-10-25",
+      priority: "high",
+    });
+  });
+
+  it("kennt today", () => {
+    expect(parseQuickAdd("Call back today", today).dueDate).toBe(today);
+  });
+
+  // today ist Samstag, der 24.10.2026; erwartet ist je der nächste Tag dieses Namens.
+  it.each([
+    ["sunday", "2026-10-25"],
+    ["monday", "2026-10-26"],
+    ["tuesday", "2026-10-27"],
+    ["wednesday", "2026-10-28"],
+    ["thursday", "2026-10-29"],
+    ["friday", "2026-10-30"],
+    ["saturday", "2026-10-31"],
+  ])("kennt %s", (word, dueDate) => {
+    expect(parseQuickAdd(`Angebot Lang ${word}`, today)).toEqual({
+      title: "Angebot Lang",
+      dueDate,
+      priority: null,
+    });
+  });
+
+  it("kennt !medium und !low, auch in Großschreibung", () => {
+    expect(parseQuickAdd("Check !medium", today).priority).toBe("medium");
+    expect(parseQuickAdd("Check !LOW", today).priority).toBe("low");
+    expect(parseQuickAdd("Check !High Tomorrow", today)).toEqual({
+      title: "Check",
+      dueDate: "2026-10-25",
+      priority: "high",
+    });
+  });
+
+  it("mischt Sprachen", () => {
+    expect(parseQuickAdd("Rückruf !high morgen", today)).toEqual({
+      title: "Rückruf",
+      dueDate: "2026-10-25",
+      priority: "high",
+    });
+    expect(parseQuickAdd("Call back !hoch tomorrow", today).priority).toBe("high");
+  });
+
+  it("nimmt kein englisches Kürzel als Tag", () => {
+    expect(parseQuickAdd("Kabel Sat", today)).toEqual({
+      title: "Kabel Sat",
+      dueDate: null,
+      priority: null,
+    });
+    expect(parseQuickAdd("Anruf mon", today).dueDate).toBeNull();
+  });
+
+  it("lässt tomorrow allein als Titel", () => {
+    expect(parseQuickAdd("tomorrow", today)).toEqual({
+      title: "tomorrow",
+      dueDate: null,
+      priority: null,
+    });
+  });
+
+  it("nimmt nur das letzte Wort, ein Punkt oder Komma dahinter ist erlaubt", () => {
+    expect(parseQuickAdd("Call back friday,", today).dueDate).toBe("2026-10-30");
+    expect(parseQuickAdd("Call day after tomorrow", today).title).toBe("Call day after");
+  });
+
+  it("nimmt den heutigen Wochentag eine Woche später", () => {
+    expect(parseQuickAdd("Report saturday", today).dueDate).toBe("2026-10-31");
+  });
+});
+
 describe("parseQuickAdd", () => {
   it("takes a day from the last word", () => {
     expect(parseQuickAdd("Rückruf Hoffmann morgen", today)).toEqual({

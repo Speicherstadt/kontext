@@ -67,6 +67,11 @@ export type TooltipProps = {
   label?: ReactNode;
   /** The action whose keys stand behind the label (lib/shortcuts.ts). */
   shortcut?: ShortcutAction;
+  /**
+   * Was Esc außerdem tut, solange der Hinweis steht. Radix schließt mit Esc nur den Hinweis und
+   * verbraucht die Taste; nennt der Hinweis selbst Esc, muss sie trotzdem wirken.
+   */
+  onEscape?: (event: KeyboardEvent) => void;
   /** Where it opens; Radix turns it round at the screen's edge. Bars at the bottom say "top". */
   side?: TooltipSide;
   /** A disabled control shows no hint; taken from the element when not given. */
@@ -107,14 +112,16 @@ const TooltipBody = ({
   label,
   shortcut,
   side,
+  onEscape,
   spoken,
-}: Pick<TooltipProps, "label" | "shortcut" | "side"> & { spoken?: string }) => (
+}: Pick<TooltipProps, "label" | "shortcut" | "side" | "onEscape"> & { spoken?: string }) => (
   <TooltipPrimitive.Portal>
     <TooltipPrimitive.Content
       side={side}
       sideOffset={6}
       collisionPadding={8}
       aria-label={spoken}
+      onEscapeKeyDown={onEscape}
       className="z-50 flex max-w-72 items-center gap-2 rounded-md bg-primary px-2 py-1 text-[12px] leading-4 text-onprimary shadow-md"
     >
       <span>{label}</span>
@@ -136,6 +143,7 @@ const TooltipBody = ({
 export const Tooltip = ({
   label,
   shortcut,
+  onEscape,
   side = "bottom",
   disabled,
   children,
@@ -167,6 +175,7 @@ export const Tooltip = ({
           label={label}
           shortcut={shortcut}
           side={side}
+          onEscape={onEscape}
           spoken={spokenHint(label, name, shortcut)}
         />
       ) : null}

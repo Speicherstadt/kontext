@@ -1,7 +1,7 @@
 import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
 import type { ComponentProps } from "react";
-import { Tooltip, type TooltipSide } from "@/components/ui/tooltip";
+import { Tooltip, type TooltipProps, type TooltipSide } from "@/components/ui/tooltip";
 import { cn } from "@/lib/cn";
 import type { ShortcutAction } from "@/lib/shortcuts";
 
@@ -37,6 +37,8 @@ type ButtonProps = Omit<ComponentProps<"button">, "title"> &
     /** The action whose keys the tooltip shows behind the title. */
     shortcut?: ShortcutAction;
     tooltipSide?: TooltipSide;
+    /** Was Esc tut, solange der Tooltip steht (tooltip.tsx). */
+    onEscape?: TooltipProps["onEscape"];
   };
 
 export const Button = ({
@@ -48,6 +50,7 @@ export const Button = ({
   title,
   shortcut,
   tooltipSide,
+  onEscape,
   ...props
 }: ButtonProps) => {
   const Component = asChild ? Slot : "button";
@@ -59,7 +62,13 @@ export const Button = ({
     />
   );
   return title ? (
-    <Tooltip label={title} shortcut={shortcut} side={tooltipSide} disabled={props.disabled}>
+    <Tooltip
+      label={title}
+      shortcut={shortcut}
+      onEscape={onEscape}
+      side={tooltipSide}
+      disabled={props.disabled}
+    >
       {button}
     </Tooltip>
   ) : (

@@ -9,7 +9,7 @@ import { cardGet, cardQuery, cardSet } from "./contacts";
 import { emailCopy, emailGet, emailQuery, emailSet, threadGet } from "./emails";
 import { eventGet, eventParse, eventQuery, eventSet } from "./events";
 import { emailImport } from "./import";
-import { mailboxGet, mailboxSet } from "./mailboxes";
+import { mailboxGet, mailboxQuery, mailboxSet } from "./mailboxes";
 import type { Created, Result } from "./methods";
 import { principalAvailability, principalGet, principalQuery } from "./principals";
 import { identityGet, quotaGet, submissionGet, submissionQuery, submissionSet } from "./sending";
@@ -147,6 +147,7 @@ type Method = (store: Store, args: Args, created: Created) => Result | Promise<R
 /** The methods with one response each. */
 const METHODS: Record<string, Method> = {
   "Mailbox/get": mailboxGet,
+  "Mailbox/query": mailboxQuery,
   "Mailbox/set": mailboxSet,
   "Email/query": emailQuery,
   "Email/get": emailGet,

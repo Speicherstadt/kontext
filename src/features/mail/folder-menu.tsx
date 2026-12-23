@@ -1,6 +1,7 @@
 /**
- * A folder's row in the sidebar with its menu behind "…" (on hover on a desktop, always on a
- * phone, where the sidebar is the folder screen) and on right-click. Own folders can be renamed, moved and deleted; every folder with unread
+ * A folder's row in the sidebar with its menu behind "…" (on hover with a mouse, always on a
+ * touch screen: a phone, where the sidebar is the folder screen, or a tablet) and on right-click.
+ * Own folders can be renamed, moved and deleted; every folder with unread
  * mails can be marked read, every folder with mails saved as an .mbox file. What is offered
  * follows `folderActions` (src/lib/mailboxes.ts); own folders also change their place (reorder.tsx).
  */
@@ -52,7 +53,7 @@ type Props = {
   children: ReactNode;
 };
 
-/** „…“ am Ende einer Zeile der linken Spalte: am Desktop beim Überfahren, am Handy immer. */
+/** „…“ am Ende einer Zeile der linken Spalte: mit der Maus beim Überfahren, auf Touch-Geräten (Handy, Tablet) immer. */
 export const MoreMenu = ({
   label,
   className,
@@ -147,7 +148,7 @@ export const FolderRow = ({
         {children}
         <MoreMenu
           label={label}
-          className="focus-visible:opacity-100 data-[state=open]:opacity-100 md:opacity-0 md:group-hover:opacity-100"
+          className="focus-visible:opacity-100 data-[state=open]:opacity-100 md:opacity-0 md:group-hover:opacity-100 pointer-coarse:opacity-100"
         >
           {items}
         </MoreMenu>

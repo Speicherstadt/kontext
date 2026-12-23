@@ -7,6 +7,7 @@ import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { useHint } from "@/components/ui/field";
 import { Input, Label } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
@@ -37,24 +38,26 @@ const SortField = ({
 }: {
   sort: BoardSort;
   onChange: (sort: BoardSort) => void;
-}) => (
-  <>
-    <Label>
-      {m.tasks_sort()}
-      <Select
-        value={sort}
-        onValueChange={(value) => onChange(value as BoardSort)}
-        options={[
-          { value: "manual", label: m.tasks_sort_manual() },
-          { value: "priority", label: m.tasks_sort_priority() },
-        ]}
-      />
-    </Label>
-    {sort === "priority" ? (
-      <p className="m-0 text-[12px] text-muted">{m.tasks_sort_priority_hint()}</p>
-    ) : null}
-  </>
-);
+}) => {
+  const hint = useHint(sort === "priority" ? m.tasks_sort_priority_hint() : undefined);
+  return (
+    <>
+      <Label>
+        {m.tasks_sort()}
+        <Select
+          aria-describedby={hint.describedBy}
+          value={sort}
+          onValueChange={(value) => onChange(value as BoardSort)}
+          options={[
+            { value: "manual", label: m.tasks_sort_manual() },
+            { value: "priority", label: m.tasks_sort_priority() },
+          ]}
+        />
+      </Label>
+      {hint.hint}
+    </>
+  );
+};
 
 export const ColumnsDialog = ({
   boardId,

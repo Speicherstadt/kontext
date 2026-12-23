@@ -53,6 +53,8 @@ export type CombinedFolder = {
   showsFolder?: boolean;
   /** Geordnet danach, wann jede Mail zurückkommt, wie im einzelnen Ordner Wiedervorlage. */
   bySnooze?: boolean;
+  /** Zeigt bei Mails, die der Server noch hält („Später senden“), ihre Zeit, wie im einzelnen Gesendet. */
+  showsHeld?: boolean;
   empty?: () => string;
 };
 
@@ -126,6 +128,7 @@ export const COMBINED_FOLDERS: readonly CombinedFolder[] = [
     count: "none",
     shownFrom: 2,
     showsRecipient: true,
+    showsHeld: true,
   },
 ];
 

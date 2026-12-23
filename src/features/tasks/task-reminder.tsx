@@ -4,6 +4,7 @@
  */
 import { useId, useState } from "react";
 import { DateTimeInput } from "@/components/ui/date-time-input";
+import { useHint } from "@/components/ui/field";
 import { Label } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { fromLocal, toLocal } from "@/lib/jscalendar";
@@ -24,12 +25,14 @@ export const TaskReminder = ({
   const [custom, setCustom] = useState(current === "custom");
   const key = custom ? "custom" : current;
   const whenId = useId();
+  const hint = useHint(key === "custom" ? undefined : m.tasks_remind_hint());
 
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <Label>
         {m.tasks_remind()}
         <Select
+          aria-describedby={hint.describedBy}
           value={key}
           onValueChange={(value) => {
             setCustom(value === "custom");
@@ -54,7 +57,7 @@ export const TaskReminder = ({
           />
         </div>
       ) : (
-        <p className="m-0 self-end pb-2 text-[12px] text-muted">{m.tasks_remind_hint()}</p>
+        <div className="self-end pb-2">{hint.hint}</div>
       )}
     </div>
   );

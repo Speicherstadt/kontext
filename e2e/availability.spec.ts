@@ -138,6 +138,7 @@ test.describe("Verfügbarkeit", () => {
   }) => {
     const day = wednesday();
     const remove = await busyAt("max", day, "10:00", "PT1H");
+    const removeAnna = await busyAt("anna", day, "09:30", "PT2H");
     const max = await signedIn(browser, "max");
     const LABELS = { none: "Kein Zugriff", availability: "Nur Verfügbarkeit" };
     const share = async (from: keyof typeof LABELS, to: keyof typeof LABELS) => {
@@ -154,20 +155,27 @@ test.describe("Verfügbarkeit", () => {
       await dialog.getByRole("button", { name: "Speichern" }).click();
       await expect(max.getByRole("status")).toHaveText("Freigabe gespeichert");
     };
-    const maxAtTen = async () => {
+    const atTen = async (attendees: string) => {
       await page.goto(`/calendar?date=${day}&event=new&start=${day}T10:00`);
       const dialog = page.getByRole("dialog");
-      await addAttendees(dialog, "max@weber-haustechnik.test");
+      await addAttendees(dialog, attendees);
       return dialog.getByRole("region", { name: "Verfügbarkeit" });
     };
     try {
       await login(page);
       await share("availability", "none");
-      await expect((await maxAtTen()).getByText("Alle sind zu dieser Zeit frei.")).toBeVisible();
+      // Von Max ist nichts bekannt; Anna bleibt trotzdem belegt.
+      const planning = await atTen("anna@weber-haustechnik.test, max@weber-haustechnik.test");
+      await expect(planning.getByText("Anna ist zu dieser Zeit belegt.")).toBeVisible();
+      await expect(planning.getByRole("listitem").filter({ hasText: "Max" })).toContainText(
+        "Keine Info",
+      );
       await share("none", "availability");
-      await expect((await maxAtTen()).getByText("Max ist zu dieser Zeit belegt.")).toBeVisible();
+      const again = await atTen("max@weber-haustechnik.test");
+      await expect(again.getByText("Max ist zu dieser Zeit belegt.")).toBeVisible();
     } finally {
       await remove();
+      await removeAnna();
     }
   });
 });

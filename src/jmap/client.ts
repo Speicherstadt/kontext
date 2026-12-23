@@ -206,8 +206,10 @@ const createSessionWatch = (
 };
 
 /** A method that failed is answered with "error" in its place (RFC 8620 §3.6.2). */
-const throwMethodError = (responses: Invocation[]): void => {
-  const failed = responses.find(([name]) => name === "error")?.[1];
+const throwMethodError = (responses: Invocation[], allowed: readonly string[]): void => {
+  const failed = responses.find(
+    ([name, result]) => name === "error" && !allowed.includes(String(result.type)),
+  )?.[1];
   if (!failed) return;
   throw jmapError(String(failed.description ?? failed.type), String(failed.type ?? "serverFail"));
 };
@@ -263,10 +265,14 @@ export const createJmapClient = ({
   const getSession = async (): Promise<Session> => session ?? fetchSession();
   const { heard, onSessionChange } = createSessionWatch(() => session?.state, fetchSession);
 
-  /** Sends method calls and returns the responses in order; a method-level error throws. */
+  /**
+   * Sends method calls and returns the responses in order; a method-level error throws, except the
+   * types in `allowed`, which the caller finds among the responses.
+   */
   const request = async (
     methodCalls: Invocation[],
     using: string[] = DEFAULT_USING,
+    allowed: readonly string[] = [],
   ): Promise<Invocation[]> => {
     const { apiUrl } = await getSession();
     const response = await doFetch(apiUrl, {
@@ -284,7 +290,7 @@ export const createJmapClient = ({
     };
     // Before an error throws: asking for an account no longer shared is answered with one.
     heard(body.sessionState);
-    throwMethodError(body.methodResponses);
+    throwMethodError(body.methodResponses, allowed);
     return body.methodResponses;
   };
 

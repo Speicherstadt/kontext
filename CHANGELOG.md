@@ -61,12 +61,17 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 - Caddy passes on the client address it checked (`{client_ip}`) and no longer accepts HTTP/3 0-RTT,
   whose sender address is not yet verified; without `KONTEXT_TRUSTED_PROXIES` that is the address
   Caddy sees, as before.
-- **Upgrade** Stalwart 1.3.1: raise `STALWART_VERSION=1.3.1` in `deploy/.env` (Quadlet:
-  `Image=…/stalwart:v1.3.1`) with this release, then run the setup command once more (installation
-  guide, "Stalwart 1.3.1"). Kontext reads Stalwart 1.3's new answer when it refuses the OAuth client
-  (`reason` and `detail` instead of `description`), so the log again names the reason and the hint to
-  run the setup command. Starting Stalwart once with `STALWART_UPDATE_ROLE_PERMISSIONS=true` is
-  optional: Kontext does not use the new rights for booking pages, polls and video providers.
+- **Upgrade** Stalwart 1.3.2: raise `STALWART_VERSION=1.3.2` in `deploy/.env` (Quadlet:
+  `Image=…/stalwart:v1.3.2`) with this release, not before (installation guide, "Stalwart 1.3.2").
+  Stalwart has withdrawn 1.3.0 and 1.3.1. With an older Kontext, Stalwart 1.3.2 makes the event editor
+  show busy colleagues as free as soon as one person invited does not show their availability and
+  shares no mailbox with you; this release shows “No info” for that person and keeps the others.
+- **Upgrade** From Stalwart 1.2 to 1.3 (1.3.1 is withdrawn, use 1.3.2 as above): run the setup command
+  once more after the update (installation guide, "Stalwart 1.3.1"). Kontext reads Stalwart 1.3's new
+  answer when it refuses the OAuth client (`reason` and `detail` instead of `description`), so the log
+  again names the reason and the hint to run the setup command. Starting Stalwart once with
+  `STALWART_UPDATE_ROLE_PERMISSIONS=true` is optional: Kontext does not use the new rights for booking
+  pages, polls and video providers.
 - **Upgrade** Setup command: it turns off Stalwart 1.3's booking pages and polls
   (`bookingEnable`, `pollEnable`), which Kontext does not support yet and whose pages Caddy does
   not route. Run the setup command once after the update. Only the two switches change, no data (#580).

@@ -56,6 +56,9 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   Speicherstand und Einstellungen.
 - **Spalten:** Modul-Seitenleiste einheitlich `--spacing-sidebar: 236px` ab `lg`, damit beim Modulwechsel nichts
   springt; Liste und Detailansicht nebeneinander ab `md` (768 px).
+- **Mailliste:** 320 px, ab `xl` bis 408 px, damit alle Aktionen der Auswahl nebeneinander passen; am rechten Rand
+  ziehbar (320–640 px, je Gerät gemerkt). Die Leseansicht
+  behält mindestens 360 px, ab `xl` 608 px. Die Aktionen brechen nie um: Was nicht passt, steht unter „…“.
 - **Handy (unter `md`):** eine Ansicht nach der anderen über die URL, Tab-Leiste unten, sichere Bereiche (`safe-top`,
   `safe-bottom`), kein Pinch-Zoom (`touch-action: pan-x pan-y`), auf iOS mindestens 16 px in Eingabefeldern gegen
   Auto-Zoom (`src/styles.css`).
@@ -71,6 +74,9 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   zusammen. Der Hinweis steht unter dem Feld (12 px, `--muted`) und beschreibt es (`aria-describedby`), der Fehler
   darunter in `--danger` mit `role="alert"` (`aria-invalid`, `aria-errormessage`) beschreibt es ebenfalls, weil viele
   Screenreader `aria-errormessage` nicht vorlesen. Beide stehen außerhalb des Labels, sonst wären sie Teil des Namens.
+  Wo `Field` nicht passt, gibt `useHint` denselben Hinweis samt ID für `aria-describedby` (Schalter, Auswahl neben einer
+  Beschriftung); `CheckboxField` setzt ihn unter eine Checkbox vor ihrem Label. Ein Klick auf den Hinweis schaltet die
+  Checkbox dann nicht um.
 - **Höhen der Bedienelemente:** Buttons und Felder derselben Größe sind gleich hoch und gleich groß beschriftet (auf
   iOS haben Felder 16 px, siehe „Handy“): `md` 36 px (`h-9`) mit 14 px für `Button`, `Input`, `Select`, `DateInput`
   und `TimeInput`, `sm` 32 px (`h-8`) mit 13 px für `Button` und `Select`. Ein Auslöser, der ein Feld öffnet (z. B.
