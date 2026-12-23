@@ -3,25 +3,23 @@
  * beitragen; die offene Liste über alle Postfächer ist markiert.
  */
 import { useQueries } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import { usePersonalAccountId } from "@/account/queries";
 import { useClient } from "@/auth/auth";
-import { countEmails } from "@/jmap/mail";
 import {
   COMBINED_FOLDERS,
   type CombinedFolder,
   type CombinedSource,
   combinedSources,
   folderCount,
+  matchCount,
 } from "./combined-folders";
-import { Count, navClass } from "./mail-sidebar-nav";
+import { FilterLink } from "./mail-sidebar-nav";
 import { useAllMailboxes, useMailAccounts } from "./queries";
 
 type Shown = { folder: CombinedFolder; sources: CombinedSource[] };
 
 /**
- * Die Treffer der Einträge, die über eine Bedingung zählen, je Eintrag summiert. Der Schlüssel
- * beginnt mit dem Konto: Ein Push für das Konto zählt neu.
+ * Die Treffer der Einträge, die über eine Bedingung zählen, je Eintrag summiert.
  */
 const useMatchCounts = (shown: Shown[]): Record<string, number> => {
   const client = useClient();
@@ -29,10 +27,7 @@ const useMatchCounts = (shown: Shown[]): Record<string, number> => {
     .filter(({ folder }) => folder.count === "matches")
     .flatMap(({ folder, sources }) => sources.map((source) => ({ id: folder.id, ...source })));
   const results = useQueries({
-    queries: asked.map(({ account, filter }) => ({
-      queryKey: [account.id, "count", filter],
-      queryFn: () => countEmails(client, account.id, filter),
-    })),
+    queries: asked.map(({ account, filter }) => matchCount(client, account.id, filter)),
   });
   const total = (id: string) =>
     asked.reduce(
@@ -55,8 +50,9 @@ export const CombinedFolderLinks = ({ active }: { active: string | undefined }) 
   return (
     <div className="flex flex-col">
       {shown.map(({ folder, sources }) => (
-        <CombinedFolderLink
+        <FilterLink
           key={folder.id}
+          accountId="all"
           folder={folder}
           count={
             folder.count === "matches" ? (matches[folder.id] ?? 0) : folderCount(folder, sources)
@@ -65,24 +61,5 @@ export const CombinedFolderLinks = ({ active }: { active: string | undefined }) 
         />
       ))}
     </div>
-  );
-};
-
-type LinkProps = { folder: CombinedFolder; count: number; active: boolean };
-
-const CombinedFolderLink = ({ folder, count, active }: LinkProps) => {
-  const Icon = folder.icon;
-  return (
-    <Link
-      to="/mail/$accountId/$mailboxId"
-      params={{ accountId: "all", mailboxId: folder.id }}
-      search={{}}
-      aria-current={active ? "page" : undefined}
-      className={navClass(active)}
-    >
-      <Icon size={16} />
-      <span>{folder.title()}</span>
-      <Count value={count} />
-    </Link>
   );
 };

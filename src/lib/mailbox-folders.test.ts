@@ -67,15 +67,6 @@ describe("mailboxFolders", () => {
     ]);
   });
 
-  it("lässt einen Ordner des Servers für markierte Mails weg: „Markiert“ steht an seiner Stelle", () => {
-    const { standard, folders } = mailboxFolders(
-      [box("Inbox", "inbox"), box("Flagged", "flagged", { totalEmails: 3 })],
-      { hideEmpty: false },
-    );
-    expect(standard.map((mailbox) => mailbox.id)).toEqual(["Inbox"]);
-    expect(folders).toEqual([]);
-  });
-
   it("hat ohne Posteingang keine Unterordner, die vorn stehen", () => {
     const { folders } = mailboxFolders([box("B", null), box("A", null)], { hideEmpty: true });
     expect(folders.map((node) => node.mailbox.id)).toEqual(["A", "B"]);

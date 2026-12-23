@@ -7,7 +7,8 @@
  * „Markiert“ je Postfach (`/mail/<Konto>/flagged`) ist „Alle Markierten“ mit nur einem Postfach.
  */
 import { AlarmClock, Flag, Layers, type LucideIcon, Send, UserCheck } from "lucide-react";
-import type { EmailFilter } from "@/jmap/mail";
+import type { JmapClient } from "@/jmap/client";
+import { countEmails, type EmailFilter } from "@/jmap/mail";
 import type { Mailbox } from "@/jmap/types";
 import { assignmentConditions } from "@/lib/assignment";
 import type { MailAccount } from "@/lib/mail-accounts";
@@ -70,6 +71,10 @@ const where = (mailboxes: Mailbox[], conditions: Record<string, unknown>[]): Fol
   },
 });
 
+/** Die markierten Mails eines Postfachs. */
+export const flaggedQuery = (mailboxes: Mailbox[]) =>
+  where(mailboxes, [{ hasKeyword: "$flagged" }]);
+
 export const COMBINED_FOLDERS: readonly CombinedFolder[] = [
   {
     id: "inbox",
@@ -98,7 +103,7 @@ export const COMBINED_FOLDERS: readonly CombinedFolder[] = [
     id: "flagged",
     title: m.mail_all_flagged,
     icon: Flag,
-    query: ({ mailboxes }) => where(mailboxes, [{ hasKeyword: "$flagged" }]),
+    query: ({ mailboxes }) => flaggedQuery(mailboxes),
     count: "matches",
     shownFrom: 2,
     showsFolder: true,
@@ -132,8 +137,8 @@ export const combinedFolder = (param: string): CombinedFolder =>
   COMBINED_FOLDERS.find((folder) => folder.id === param) ?? COMBINED_FOLDERS[0]!;
 
 /**
- * „Markiert“ in jedem Postfach. Stalwart legt keinen Ordner mit der Rolle `flagged` an; dieser
- * Eintrag steht an seiner Stelle und zeigt die markierten Mails aus allen Ordnern des Postfachs.
+ * „Markiert“ in jedem Postfach: die markierten Mails aus allen seinen Ordnern. Kein Ordner, denn
+ * `$flagged` ist ein Schlüsselwort (RFC 8621, 4.1.1).
  */
 export const FLAGGED: CombinedFolder = { ...combinedFolder("flagged"), title: m.mail_flagged };
 
@@ -151,6 +156,15 @@ export const combinedSources = (
     const query = list ? folder.query({ account, mailboxes: list, me }) : undefined;
     return query ? [{ ...query, account }] : [];
   });
+
+/**
+ * Zählt die Treffer einer Bedingung in einem Postfach. Der Schlüssel beginnt mit dem Konto: Ein Push
+ * für das Konto zählt neu.
+ */
+export const matchCount = (client: JmapClient, accountId: string, filter: EmailFilter) => ({
+  queryKey: [accountId, "count", filter],
+  queryFn: () => countEmails(client, accountId, filter),
+});
 
 /** Der Zähler aus den Ordnern; bei „matches“ zählt die Seitenleiste selbst. */
 export const folderCount = (folder: CombinedFolder, sources: CombinedSource[]): number =>

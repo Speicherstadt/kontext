@@ -23,7 +23,6 @@ import { PlaceholderNav } from "@/components/ui/placeholder";
 import { useToast } from "@/components/ui/toast";
 import { Tooltip } from "@/components/ui/tooltip";
 import { useMediaQuery } from "@/components/use-media-query";
-import { countEmails } from "@/jmap/mail";
 import type { Mailbox } from "@/jmap/types";
 import { cn } from "@/lib/cn";
 import { type FolderPatch, folderDrop, type Spot } from "@/lib/folder-drop";
@@ -33,7 +32,7 @@ import { canReorder, type FolderNode, mailboxName } from "@/lib/mailboxes";
 import { sortOrders } from "@/lib/reorder";
 import { m } from "@/paraglide/messages";
 import { useSecureMessages } from "../secure/queries";
-import { combinedSources, FLAGGED } from "./combined-folders";
+import { type CombinedFolder, FLAGGED, flaggedQuery, matchCount } from "./combined-folders";
 import { FolderRow } from "./folder-menu";
 import type { useMailDrop } from "./mail-drag";
 import { useMailAccounts, useUpdateFolders } from "./queries";
@@ -104,7 +103,35 @@ export const SystemFolder = ({
   );
 };
 
-/** „Markiert“ eines Postfachs: die markierten Mails aus allen seinen Ordnern, mit ihrer Zahl. */
+/** Ein Eintrag, der Mails nach einer Bedingung zeigt (combined-folders.ts); `all`: alle Postfächer. */
+export const FilterLink = ({
+  accountId,
+  folder,
+  count,
+  active,
+}: {
+  accountId: string;
+  folder: CombinedFolder;
+  count: number;
+  active: boolean;
+}) => {
+  const Icon = folder.icon;
+  return (
+    <Link
+      to="/mail/$accountId/$mailboxId"
+      params={{ accountId, mailboxId: folder.id }}
+      search={{}}
+      aria-current={active ? "page" : undefined}
+      className={navClass(active)}
+    >
+      <Icon size={16} />
+      <span>{folder.title()}</span>
+      <Count value={count} />
+    </Link>
+  );
+};
+
+/** „Markiert“ eines Postfachs mit der Zahl der Mails. */
 const FlaggedLink = ({
   account,
   mailboxes,
@@ -114,29 +141,9 @@ const FlaggedLink = ({
   mailboxes: Mailbox[];
   active: boolean;
 }) => {
-  const client = useClient();
-  const filter = combinedSources(FLAGGED, [account], { [account.id]: mailboxes }, undefined)[0]
-    ?.filter;
-  // Derselbe Schlüssel wie „Alle Markierten“ (combined-folder-links.tsx): eine Abfrage für beide.
-  const { data: count = 0 } = useQuery({
-    queryKey: [account.id, "count", filter],
-    queryFn: () => countEmails(client, account.id, filter!),
-    enabled: Boolean(filter),
-  });
-  const Icon = FLAGGED.icon;
-  return (
-    <Link
-      to="/mail/$accountId/$mailboxId"
-      params={{ accountId: account.id, mailboxId: FLAGGED.id }}
-      search={{}}
-      aria-current={active ? "page" : undefined}
-      className={navClass(active)}
-    >
-      <Icon size={16} />
-      <span>{FLAGGED.title()}</span>
-      <Count value={count} />
-    </Link>
-  );
+  const { filter } = flaggedQuery(mailboxes);
+  const { data: count = 0 } = useQuery(matchCount(useClient(), account.id, filter));
+  return <FilterLink accountId={account.id} folder={FLAGGED} count={count} active={active} />;
 };
 
 const isInbox = (box: Mailbox) => box.role === "inbox";
