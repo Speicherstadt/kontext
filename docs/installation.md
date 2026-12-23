@@ -1184,13 +1184,13 @@ servers on either should move to 1.3.2; from 1.2, go straight to 1.3.2 and read
 [Stalwart 1.3.1](#stalwart-131) too.
 
 - **Spam filter rules:** Stalwart 1.3.2 checks links rewritten by services such as Microsoft Defender Safe
-  Links by their original destination, on existing servers only after an update of the rules (as under
-  [Stalwart 1.2.2](#stalwart-122)).
+  Links by their original destination. On existing servers this needs the rules in version 3.0.8 or
+  later; update them as under [Stalwart 1.2.2](#stalwart-122).
 
 ### Stalwart 1.3.1 { #stalwart-131 }
 
-Raise `STALWART_VERSION=1.3.1` in `deploy/.env` (Quadlet: `Image=…/stalwart:v1.3.1`) together with the
-new Kontext version, then run the [setup command](#einrichtungsbefehl) once more. Kontext needs nothing
+Stalwart has withdrawn 1.3.1; raise to [1.3.2](#stalwart-132) instead. Coming from 1.2, run the
+[setup command](#einrichtungsbefehl) once more after the update. Kontext needs nothing
 else from 1.3; with an older Kontext version, a sign-in refused because the OAuth client is missing
 only logs “unavailable”, without the hint to run the setup command.
 
