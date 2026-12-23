@@ -72,8 +72,9 @@ export const menuPlace = (
 const FOCUSABLE = "a[href], button, input, select, textarea, [tabindex]";
 
 /**
- * Whether an element inside takes the focus: not a hidden input, not a disabled one (also through a `fieldset`), not
- * one out of the tab order, not one the browser does not show (it would not take the focus).
+ * Whether an element inside takes the focus: not a hidden input, not a disabled one (also through a
+ * `fieldset`), not one out of the tab order, not one the browser does not show (it would not take
+ * the focus).
  * `opacity: 0` counts as shown. A browser without `checkVisibility` (Safari before 17.4, jsdom)
  * counts all as shown.
  */
@@ -83,15 +84,14 @@ const takesFocus = (element: HTMLElement) =>
 
 /**
  * What the menu is for and gets the focus back: the link or button clicked or focused inside the
- * element (a folder's row holds its link and "…"), else the element itself if it takes the focus,
- * else the first element in it that does (a calendar in the sidebar is a row around its checkbox),
- * else the element as it is.
+ * element (a folder's row holds its link and "…"; `closest` finds the element itself if it is one),
+ * else the first element in it that takes the focus (a calendar in the sidebar is a row around its
+ * checkbox), else the element as it is.
  */
 const ownerOf = (event: MouseEvent<HTMLElement>): HTMLElement => {
   const row = event.currentTarget;
   const inner = (event.target as HTMLElement).closest<HTMLElement>(FOCUSABLE);
   if (inner && row.contains(inner)) return inner;
-  if (row.matches(FOCUSABLE)) return row;
   const first = Array.from(row.querySelectorAll<HTMLElement>(FOCUSABLE)).find(takesFocus);
   return first ?? row;
 };
