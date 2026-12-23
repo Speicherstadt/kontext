@@ -669,8 +669,8 @@ code anew.
 ### AI agents { #ki-agenten }
 
 Agents like Claude connect via MCP to `https://<KONTEXT_DOMAIN>/mcp`; there is nothing
-to set up, and they can be [switched off for everyone](#ki-vorgeben). Each person connects their agent themselves under *Settings → AI agents* (key)
-or adds the address in Claude as a connector and signs in in the browser (OAuth). For this,
+to set up, and they can be [switched off for everyone](#ki-vorgeben). Each person connects their agent
+themselves under *Settings → AI agents* (key) or adds the address in Claude as a connector and signs in in the browser (OAuth). For this,
 the following applies:
 
 - Caddy passes `/mcp` and the OAuth discovery (`/.well-known/oauth-protected-resource`,
@@ -682,52 +682,59 @@ the following applies:
 - Anyone who no longer wants an agent disconnects it in the settings; locking an
   employee disconnects all of their agents.
 
-The **assistant in the chat** ([AI agents → Assistant in the chat](agents.md#assistent-im-chat)) is
-available to everyone once the company has access to a language model. Enter it in Company admin
-under *AI → Assistant in the chat*:
+The **assistant in the chat** ([AI agents → Assistant in the chat](agents.md#assistent-im-chat)) and the
+[AI spam filter](#ki-spamfilter) ask a language model at the company's access. Enter it in Company admin
+under *AI → Access to the language model*; by itself it switches nothing on:
 
-- **Claude (Anthropic):** create a key at console.anthropic.com and choose the model (recommended:
-  Claude Sonnet 5.5).
-- **OpenAI or compatible:** any API with OpenAI's Chat Completions and function calling. Enter the
-  address up to and including `/v1`, the model's name there and the key: Mistral
-  `https://api.mistral.ai/v1`, Azure `https://<resource>.openai.azure.com/openai/v1`, a server of your own
-  with Ollama `http://<host>:11434/v1` (needs no key). Without an address the questions go to OpenAI.
+- **Claude (Anthropic):** create a key at console.anthropic.com.
+- **OpenAI or compatible:** any API with OpenAI's Chat Completions, for the assistant also with function
+  calling. Enter the address up to and including `/v1` and the key: Mistral `https://api.mistral.ai/v1`,
+  Azure `https://<resource>.openai.azure.com/openai/v1`, a server of your own with Ollama
+  `http://<host>:11434/v1` (needs no key). Without an address the questions go to OpenAI.
 - **An address of your own** also works for Claude, such as a company gateway that speaks the Claude API
   (without `/v1`).
 
 Kontext stores the key encrypted and afterwards shows only its last four characters. If the address or
-the provider changes, the key has to be entered again. Each person may ask ten questions per minute.
-The questions and what the assistant looks up go to this provider, with Anthropic and OpenAI to the
-USA: this belongs in the privacy notice, along with the provider's data processing agreement (AVV).
+the provider changes, the key has to be entered again, and a model chosen for the old one no longer
+applies: assistant and spam filter go on with Claude's default model, elsewhere they are off until one is
+chosen.
+
+Then switch on the assistant below it and choose the model (with Claude recommended: Claude Sonnet 5.5).
+Each person may ask ten questions per minute. The questions and what the assistant looks up go to this
+provider, with Anthropic and OpenAI to the USA: this belongs in the privacy notice, along with the
+provider's data processing agreement (AVV).
 
 #### Switching AI off or setting it for the whole server { #ki-vorgeben }
 
-Under *Settings → Company → AI*, the company admin switches agents over MCP and the assistant off
-separately, for everyone. Switching off the agents disconnects all of them at once; after switching them
-on again, each person connects theirs anew.
+Under *Settings → Company → AI*, the company admin switches the assistant, the spam filter and agents over
+MCP on and off separately, for everyone. Switching off the agents disconnects all of them at once; after
+switching them on again, each person connects theirs anew.
 
-Whoever runs the server can fix both in `.env` or `kontext.env`, for example because of compliance
+Whoever runs the server can fix all of it in `.env` or `kontext.env`, for example because of compliance
 rules or a company subscription. What is set there applies to everyone, and Company admin only shows it:
 
 ```sh
-# No agents of people's own, only the assistant with the company's access
+# No agents of people's own; assistant and spam filter only with the company's access
 AGENTS_ENABLED=false
+AI_PROVIDER=openai
+AI_URL=https://ki.firma.de/v1
+AI_API_KEY=…
 ASSISTANT_ENABLED=true
-ASSISTANT_PROVIDER=openai
-ASSISTANT_URL=https://ki.firma.de/v1
 ASSISTANT_MODEL=mistral-large-latest
-ASSISTANT_API_KEY=…
+SPAM_AI_MODEL=mistral-small-latest
 ```
 
-- `AGENTS_ENABLED` and `ASSISTANT_ENABLED` take `true` or `false`; empty leaves the choice to Company
-  admin.
-- The four values of the access count together: with one of them set, `ASSISTANT_MODEL` is required, and
-  `ASSISTANT_API_KEY` too, except for `openai` with an address of your own. Otherwise the server does not
-  start and says what is missing. `ASSISTANT_PROVIDER` is `anthropic` (if empty) or `openai`.
-- The change applies after a restart of Kontext; agents still connected are disconnected at the start.
-
-The [AI spam filter](#ki-spamfilter) is separate: Stalwart asks its model itself, and it has its own
-switch and its own key.
+- `AGENTS_ENABLED`, `ASSISTANT_ENABLED` and `SPAM_AI_ENABLED` take `true` or `false`; empty leaves the choice
+  to Company admin.
+- `AI_PROVIDER` (`anthropic`, if empty, or `openai`), `AI_URL` and `AI_API_KEY` count together as the access:
+  with one of them set, the key is required, except for `openai` with an address of your own. Otherwise
+  the server does not start and says what is missing.
+- With the access set here, the spam filter may use no other. If it asked another provider, it goes over to
+  this access with `SPAM_AI_MODEL` (with Claude also without it), otherwise it goes off.
+- `ASSISTANT_MODEL` and `SPAM_AI_MODEL` need the access set here; empty, Company admin chooses the model.
+- The change applies after a restart of Kontext; agents still connected are disconnected at the start, and
+  the spam filter in Stalwart is brought in line. That binds Kontext: whoever has Stalwart's own
+  administrator can still set another model there.
 
 ### Stalwart Enterprise (optional) { #stalwart-enterprise }
 
@@ -804,21 +811,21 @@ first hour is over, the page says so; if a right is missing, it says that too.
 With an Enterprise license, for the mails its spam filter is unsure about, Stalwart additionally asks
 a language model what they are: personal or business mail, confirmation,
 newsletter, unwanted advertising, bulk spam, phishing or malware. Set it up in
-Company admin under *Email security → AI spam filter*:
+Company admin under *AI → AI spam filter*:
 
-- **Provider** Anthropic, OpenAI, Google Gemini or an Ollama server of your own, the **model**
-  (such as `claude-haiku-5-5`) and the **API key**; with Ollama, the server's address instead of the
-  key. If a Claude key is already entered in Company admin for the
-  [assistant in the chat](#ki-agenten), without an address of its own, the spam filter can share it (checkbox “Use the assistant's key from the chat”);
-  both costs then run over the same key.
+- **Provider:** the company's [access](#ki-agenten), which the assistant uses too, or one of the filter's own:
+  Anthropic, OpenAI, Google Gemini or an Ollama server of your own, with its own **API key** (with Ollama, the
+  server's address instead). If the access is [set on the server](#ki-vorgeben), only that one.
+- **Model:** a small one is enough, such as `claude-haiku-5-5`.
 - **Effect:** “Counts in the spam score” (the verdict raises or lowers Stalwart's spam score) or
   “Only observe” (the verdict is only written into the mail, the score stays as it was) – good for
   trying it out.
 
 Kontext writes this to Stalwart (`AiModel` “Kontext-Spamfilter” and `SpamAi`) and reloads Stalwart's
 settings; if Stalwart rejects something (wrong address, key), its message is shown there.
-The key then lives in Stalwart's database (and in its backup), not in Kontext;
-Company admin only shows that one is stored. “Remove” turns the filter off and
+The key then lives in Stalwart's database (and in its backup); one of the filter's own is not in Kontext, and
+Company admin only shows that it is stored. If the company's access changes, Kontext gives Stalwart the new
+key; if it is removed, the filter goes off and the copy is deleted. “Remove” turns the filter off and
 deletes model and key from Stalwart. Stalwart writes the verdict as the header `X-Spam-AI`
 into the mail; Kontext shows it when reading ([Mail → Security](mail.md#sicherheit)). Which mails
 go to the model is determined by Stalwart's default: only those with a spam score in the borderline range, not
@@ -1496,8 +1503,9 @@ a warning to the log.
 | `SCHREIBZEUG_VERSION` | `latest` | version of the `tristanteu/schreibzeug` image |
 | `PLACES_URL` | Photon by komoot | place suggestions; empty: off ([Place suggestions](#ortsvorschlage)) |
 | `AGENTS_ENABLED` | empty | `false` switches off [AI agents](#ki-agenten) over MCP for everyone, `true` keeps them allowed; empty: Company admin decides |
-| `ASSISTANT_ENABLED` | empty | the same for the assistant in the chat |
-| `ASSISTANT_PROVIDER`, `ASSISTANT_URL`, `ASSISTANT_MODEL`, `ASSISTANT_API_KEY` | empty | the API the assistant asks, [set for the whole server](#ki-vorgeben); empty: Company admin decides |
+| `AI_PROVIDER`, `AI_URL`, `AI_API_KEY` | empty | the access to a language model for assistant and spam filter, [set for the whole server](#ki-vorgeben); empty: Company admin decides |
+| `ASSISTANT_ENABLED`, `ASSISTANT_MODEL` | empty | `false` switches off the assistant in the chat, `true` switches it on; its model with the access set here; empty: Company admin decides |
+| `SPAM_AI_ENABLED`, `SPAM_AI_MODEL` | empty | the same for the [AI spam filter](#ki-spamfilter) |
 | `RESTIC_REPOSITORY`, `RESTIC_PASSWORD` | – | target and password of the [backups](#5-backups) |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | – | keys for an S3 target |
 | `BACKUP_WARN_GB` | `8` | from this backup size on, `backup.sh` writes a warning |
@@ -1532,8 +1540,9 @@ image sets `PORT=3000`, `STATIC_DIR=/app/dist`, `DATABASE_PATH=/data/kontext.db`
 | `SCHREIBZEUG_CLIENT_SECRET` | empty | its `OIDC_CLIENT_SECRET`, at least 32 characters |
 | `PLACES_URL` | `https://photon.komoot.io/api/` | Photon for place suggestions; empty: off |
 | `AGENTS_ENABLED` | empty | `false` switches off [AI agents](#ki-agenten) over MCP for everyone, `true` keeps them allowed; empty: Company admin decides |
-| `ASSISTANT_ENABLED` | empty | the same for the assistant in the chat |
-| `ASSISTANT_PROVIDER`, `ASSISTANT_URL`, `ASSISTANT_MODEL`, `ASSISTANT_API_KEY` | empty | the API the assistant asks, [set for the whole server](#ki-vorgeben); empty: Company admin decides |
+| `AI_PROVIDER`, `AI_URL`, `AI_API_KEY` | empty | the access to a language model for assistant and spam filter, [set for the whole server](#ki-vorgeben); empty: Company admin decides |
+| `ASSISTANT_ENABLED`, `ASSISTANT_MODEL` | empty | `false` switches off the assistant in the chat, `true` switches it on; its model with the access set here; empty: Company admin decides |
+| `SPAM_AI_ENABLED`, `SPAM_AI_MODEL` | empty | the same for the [AI spam filter](#ki-spamfilter) |
 | `STATIC_DIR` | empty | the built app; if set, the server serves it as well |
 | `NODE_ENV` | – | `production` in the image; otherwise the server uses development values (a fixed secret, admin and LiveKit from `dev/config.ts`) |
 

@@ -103,6 +103,15 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   Öffnen auf „Abbrechen“, `Escape` bricht ab, danach kehrt der Fokus zum Auslöser zurück, bei einem Menüeintrag zum
   Knopf des Menüs. Die Rolle ist `alertdialog`, damit Screenreader sie als Warnung ansagen. Eine Frage an Ort und
   Stelle, die den Knopf ersetzt, bis man antwortet, bleibt `ConfirmButton` (`src/features/company/fields.tsx`).
+- **Ein und Aus (`src/components/ui/switch.tsx`):** Was an oder aus ist, ist ein `Switch` mit dem Namen der Sache
+  daneben („Eigene KI-Agenten für alle erlauben“), kein Knopf „Abschalten“ mit einem Satz zum Stand. Ein Schalter allein
+  wirkt sofort; gehören Felder dazu (Modell, Uhrzeit), stehen sie darunter, solange er an ist, und „Speichern“ sichert
+  alles zusammen.
+  - Trifft das Umschalten andere oder lässt es sich nicht einfach zurücknehmen, etwa weil es Agenten trennt, fragt vorher
+    `useConfirm`. Der Schalter bleibt bis zur Antwort, wie er ist.
+  - Rot (`danger`, `destructive`) ist er nie, auch nicht seine Rückfrage: Rot heißt Löschen und Entfernen, Abschalten
+    löscht keine Einstellung.
+  - Gibt der Server den Wert vor, bleibt der Schalter sichtbar, ist aber gesperrt, mit dem Grund darunter.
 - **Tooltips & Kürzel:** `Button` zeigt `title` über die eigene `Tooltip`-Komponente statt Browser-Tooltip, optional mit
   Tastenkürzel (`shortcut`). Kürzel-Hilfe über `ShortcutsDialog`.
 - **Einstellungen:** Abschnitte in Karten (`src/components/settings-card.tsx`).

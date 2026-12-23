@@ -49,6 +49,7 @@ import { useExternalAccounts } from "@/external-accounts/queries";
 import { AgentsSection } from "@/features/agents/agents-section";
 import { useAgentsAllowed } from "@/features/agents/api";
 import { AgentsSwitchSection } from "@/features/company/agents-switch-section";
+import { AiAccessSection } from "@/features/company/ai-access-section";
 import { AssistantSection } from "@/features/company/assistant-section";
 import { BackupSection } from "@/features/company/backup-section";
 import { BrandingSection } from "@/features/company/branding-section";
@@ -190,8 +191,10 @@ const CONTENT: Record<Section, () => ReactNode> = {
   "company-chat": () => <ChatSection />,
   "company-ai": () => (
     <>
-      <AgentsSwitchSection />
+      <AiAccessSection />
       <AssistantSection />
+      <SpamAiSection />
+      <AgentsSwitchSection />
     </>
   ),
   "company-security": () => (
@@ -200,7 +203,6 @@ const CONTENT: Record<Section, () => ReactNode> = {
       <EncryptionGatewaySection />
       <ExchangeSection />
       <PhishingReportSection />
-      <SpamAiSection />
     </>
   ),
   "company-idle": () => <IdleLogoutSection />,

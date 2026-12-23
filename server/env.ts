@@ -1,7 +1,7 @@
 /** Settings of the Kontext server, read once from the environment and checked. */
 import { parseNetwork } from "@speicherstadt/auth-security/ip";
 import { z } from "zod";
-import { ASSISTANT_PROVIDERS, HTTP_URL, mayLackKey } from "./ai/connection";
+import { AI_PROVIDERS, HTTP_URL, mayLackKey } from "./ai/connection";
 
 const isValidNetwork = (value: string): boolean => {
   try {
@@ -120,32 +120,38 @@ const fields = z.object({
   PLACES_URL: z.union([z.literal(""), z.url()]).default("https://photon.komoot.io/api/"),
   /**
    * AI for everyone on this server (server/ai/policy.ts). What is set here is fixed; what is
-   * not, the Firmenverwaltung decides. Agents over MCP, and the assistant in the chat:
+   * not, the Firmenverwaltung decides. Agents over MCP:
    */
   AGENTS_ENABLED: optional(z.stringbool()),
-  ASSISTANT_ENABLED: optional(z.stringbool()),
   /**
-   * The API the assistant asks, set as a whole: the format ("anthropic", the default, or "openai"
-   * for Chat Completions), the address of a gateway or server of one's own (empty: the
-   * provider's), the model and the key.
+   * The access to a language model, set as a whole: the format ("anthropic", the default, or
+   * "openai" for Chat Completions), the address of a gateway or server of one's own (empty: the
+   * provider's) and the key.
    */
-  ASSISTANT_PROVIDER: optional(z.enum(ASSISTANT_PROVIDERS)),
-  ASSISTANT_URL: optional(z.url({ protocol: HTTP_URL })),
+  AI_PROVIDER: optional(z.enum(AI_PROVIDERS)),
+  AI_URL: optional(z.url({ protocol: HTTP_URL })),
+  AI_API_KEY: optional(z.string()),
+  /** What may ask it, each with a model of its own: the assistant in the chat, the spam filter. */
+  ASSISTANT_ENABLED: optional(z.stringbool()),
   ASSISTANT_MODEL: optional(z.string()),
-  ASSISTANT_API_KEY: optional(z.string()),
+  SPAM_AI_ENABLED: optional(z.stringbool()),
+  SPAM_AI_MODEL: optional(z.string()),
   /** The built app (dist/); when set, the server delivers it too. Empty in dev (Vite does). */
   STATIC_DIR: z.string().optional(),
 });
 
-/** Half a connection would leave the choice to the Firmenverwaltung without anyone noticing. */
+/** Half an access would leave the choice to the Firmenverwaltung without anyone noticing. */
 const schema = fields.superRefine((env, context) => {
-  const { ASSISTANT_PROVIDER, ASSISTANT_URL, ASSISTANT_MODEL, ASSISTANT_API_KEY } = env;
-  if (!(ASSISTANT_PROVIDER || ASSISTANT_URL || ASSISTANT_MODEL || ASSISTANT_API_KEY)) return;
-  const missing = (name: string) =>
-    context.addIssue({ code: "custom", path: [name], message: "fehlt zu den übrigen ASSISTANT_…" });
-  if (!ASSISTANT_MODEL) missing("ASSISTANT_MODEL");
-  const target = { provider: ASSISTANT_PROVIDER ?? "anthropic", url: ASSISTANT_URL ?? "" };
-  if (!ASSISTANT_API_KEY && !mayLackKey(target)) missing("ASSISTANT_API_KEY");
+  const { AI_PROVIDER, AI_URL, AI_API_KEY, ASSISTANT_MODEL, SPAM_AI_MODEL } = env;
+  const missing = (name: string, message: string) =>
+    context.addIssue({ code: "custom", path: [name], message });
+  if (!(AI_PROVIDER || AI_URL || AI_API_KEY)) {
+    // A model's name belongs to an access: the Firmenverwaltung's may know no such model.
+    if (ASSISTANT_MODEL || SPAM_AI_MODEL) missing("AI_API_KEY", "fehlt zum Modell");
+    return;
+  }
+  const target = { provider: AI_PROVIDER ?? "anthropic", url: AI_URL ?? "" };
+  if (!AI_API_KEY && !mayLackKey(target)) missing("AI_API_KEY", "fehlt zum Zugang");
 });
 
 export type Env = z.infer<typeof schema>;

@@ -60,11 +60,14 @@ const FIXED: Record<string, (store: Store) => unknown> = {
   "GET /api/company/phishing-report": () => ({ address: "" }),
   // No assistant without a server and a key (server/assistant/).
   "GET /api/assistant": () => ({ enabled: false, recipient: null }),
+  "GET /api/company/ai-access": () => ({ connection: null, fixed: false }),
   "GET /api/company/assistant": () => ({
-    connection: null,
-    connectionFixed: false,
-    enabled: true,
+    recipient: null,
+    picksModel: false,
+    enabled: false,
+    model: "",
     enabledFixed: false,
+    modelFixed: false,
   }),
   // Agents need the server's /mcp.
   "GET /api/company/agents": () => ({ enabled: true, fixed: false }),

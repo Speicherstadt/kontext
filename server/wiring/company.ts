@@ -34,6 +34,7 @@ import { createCompanySettings } from "../company/settings";
 import { createSignatureDetails } from "../company/signature-details";
 import { createSignatureDetailRoutes } from "../company/signature-details-routes";
 import { createSpamAi } from "../company/spam-ai";
+import { createSpamAiSync, persistently } from "../company/spam-ai-sync";
 import { createStalwartSso } from "../company/sso";
 import { createSealer } from "../crypto";
 import { createCompanyMailboxes } from "../documents/company-mailboxes";
@@ -141,6 +142,13 @@ export const mountCompany = async (app: Hono, deps: CompanyDeps) => {
       })
     : null;
   const signatureDetails = createSignatureDetails(db);
+  const spamAi = createSpamAi(request, settings);
+  const edition = createEditionCheck({ stalwartUrl: env.STALWART_URL, key: adminKey });
+  const syncSpamAi = persistently(
+    createSpamAiSync({ spamAi, ai: deps.ai.policy, settings, edition }),
+  );
+  // What the environment sets may have changed since the last start; nobody waits for it.
+  void syncSpamAi();
   const company = createCompanyRoutes({
     categories,
     management,
@@ -168,9 +176,10 @@ export const mountCompany = async (app: Hono, deps: CompanyDeps) => {
     encryptionGateway: createEncryptionGateway(request),
     exchange: createExchange(request),
     resources: createResources(request),
-    spamAi: createSpamAi(request),
+    spamAi,
+    syncSpamAi,
     backup: createBackupControl(join(dirname(env.DATABASE_PATH), "backup-control")),
-    edition: createEditionCheck({ stalwartUrl: env.STALWART_URL, key: adminKey }),
+    edition,
     license: createLicenseCheck(request),
     serverHealth: createServerHealth(request),
     branding: createBranding(request),

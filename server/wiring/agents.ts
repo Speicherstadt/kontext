@@ -159,7 +159,7 @@ export const mountAgents = async (
   app.route(
     "/api/assistant",
     createAssistantRoutes({
-      configOf: configFrom(policy.activeConnection),
+      configOf: configFrom(policy.activeAssistant),
       userOf: async (request) => {
         const found = await auth.api.getSession({ headers: request.headers });
         return found

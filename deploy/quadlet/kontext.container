@@ -2,7 +2,8 @@
 # The app and its server (sign-in, JMAP to Stalwart). Set BETTER_AUTH_URL, BETTER_AUTH_SECRET,
 # (for the Firmenverwaltung) STALWART_ADMIN_KEY, (for calls, with livekit.container)
 # LIVEKIT_API_SECRET and (for documents, with schreibzeug.container) SCHREIBZEUG_URL and
-# SCHREIBZEUG_CLIENT_SECRET, and to fix AI for the whole server AGENTS_ENABLED and ASSISTANT_…, in /opt/kontext/deploy/kontext.env (Quadlet does not expand variables).
+# SCHREIBZEUG_CLIENT_SECRET, and to fix AI for the whole server AGENTS_ENABLED, AI_…, ASSISTANT_…
+# and SPAM_AI_…, in /opt/kontext/deploy/kontext.env (Quadlet does not expand variables).
 [Unit]
 Description=Kontext (app and server)
 After=stalwart.service

@@ -2,7 +2,7 @@
 import { eq } from "drizzle-orm";
 import { type SentCopy, withSentCopy } from "../../src/lib/sent-copy";
 import type { VacationTemplate } from "../../src/lib/vacation-template";
-import type { AssistantConnection } from "../ai/connection";
+import type { AiConnection, ModelChoice } from "../ai/connection";
 import type { Sealer } from "../crypto";
 import type { Db } from "../db";
 import * as schema from "../db/schema";
@@ -30,13 +30,19 @@ export type CompanySettings = {
   /** „Gesendete Mails ablegen“ per shared mailbox (sent-copies.ts); only those not the default. */
   sentCopies: () => Promise<Record<string, SentCopy>>;
   saveSentCopy: (accountId: string, copy: SentCopy) => Promise<void>;
-  /** The assistant in the chat (assistant.ts): the API it asks; sealed at rest for its key. */
-  assistant: () => Promise<AssistantConnection | null>;
-  /** null takes the assistant away. */
-  saveAssistant: (connection: AssistantConnection | null) => Promise<void>;
-  /** Whether the assistant may be used, once it has a connection; on until switched off. */
-  assistantEnabled: () => Promise<boolean>;
+  /** The access to a language model (ai-access.ts), sealed at rest for its key. */
+  aiConnection: () => Promise<AiConnection | null>;
+  /** null takes it away, with what was chosen for the assistant. */
+  saveAiConnection: (connection: AiConnection | null) => Promise<void>;
+  /** The assistant's model, and the target it was chosen for (assistant.ts). */
+  assistantModel: () => Promise<ModelChoice | null>;
+  saveAssistantModel: (choice: ModelChoice) => Promise<void>;
+  /** Whether the assistant may be used; null while nobody decided. */
+  assistantEnabled: () => Promise<boolean | null>;
   saveAssistantEnabled: (enabled: boolean) => Promise<void>;
+  /** The access Stalwart got a copy of for the KI-Spamfilter (spam-ai.ts); null: one of its own. */
+  spamAiAccess: () => Promise<AiConnection | null>;
+  saveSpamAiAccess: (connection: AiConnection | null) => Promise<void>;
   /** Whether people may connect agents over MCP (agents.ts); on until switched off. */
   agentsEnabled: () => Promise<boolean>;
   saveAgentsEnabled: (enabled: boolean) => Promise<void>;
@@ -48,10 +54,72 @@ const LEGAL_FOOTER = "legalFooter";
 const IDLE_LOGOUT = "idleLogout";
 const VACATION_TEMPLATES = "vacationTemplates";
 const PHISHING_REPORT = "phishingReport";
-const ASSISTANT = "assistant";
+/** Named after the assistant, which had the access to itself at first. */
+const AI_CONNECTION = "assistant";
+const ASSISTANT_MODEL = "assistantModel";
 const ASSISTANT_ENABLED = "assistantEnabled";
+const SPAM_AI_ACCESS = "spamAiAccess";
 const AGENTS_ENABLED = "agentsEnabled";
 const SENT_COPIES = "sentCopies";
+
+type Rows = {
+  read: (key: string) => Promise<string | null>;
+  write: (key: string, value: string) => Promise<void>;
+  remove: (key: string) => Promise<void>;
+};
+
+type SavedConnection = Partial<AiConnection> & { apiKey: string; model?: string };
+
+/** What the Firmenverwaltung decides about AI (server/ai/policy.ts). */
+export const createAiSettings = ({ read, write, remove }: Rows, sealer: Sealer) => {
+  const open = async <T>(key: string): Promise<T | null> => {
+    const value = await read(key);
+    return value ? (JSON.parse(await sealer.open(value)) as T) : null;
+  };
+  const seal = async (key: string, value: unknown) =>
+    write(key, await sealer.seal(JSON.stringify(value)));
+
+  /** Saved before there was a choice: Claude at Anthropic. */
+  const targetOf = ({ provider = "anthropic", url = "" }: SavedConnection) => ({ provider, url });
+
+  const assistantModel = async (): Promise<ModelChoice | null> => {
+    const chosen = await read(ASSISTANT_MODEL);
+    if (chosen) return JSON.parse(chosen) as ModelChoice;
+    // At first the model was saved with the key.
+    const saved = await open<SavedConnection>(AI_CONNECTION);
+    return saved?.model ? { ...targetOf(saved), model: saved.model } : null;
+  };
+  const saveAssistantModel = (choice: ModelChoice) =>
+    write(ASSISTANT_MODEL, JSON.stringify(choice));
+
+  return {
+    aiConnection: async (): Promise<AiConnection | null> => {
+      const saved = await open<SavedConnection>(AI_CONNECTION);
+      return saved ? { ...targetOf(saved), apiKey: saved.apiKey } : null;
+    },
+    saveAiConnection: async (connection: AiConnection | null) => {
+      if (!connection) {
+        await Promise.all([AI_CONNECTION, ASSISTANT_MODEL, ASSISTANT_ENABLED].map(remove));
+        return;
+      }
+      const choice = await assistantModel();
+      if (choice) await saveAssistantModel(choice);
+      await seal(AI_CONNECTION, connection);
+    },
+    assistantModel,
+    saveAssistantModel,
+    assistantEnabled: async () => {
+      const value = await read(ASSISTANT_ENABLED);
+      return value === null ? null : value === "true";
+    },
+    saveAssistantEnabled: (enabled: boolean) => write(ASSISTANT_ENABLED, String(enabled)),
+    spamAiAccess: () => open<AiConnection>(SPAM_AI_ACCESS),
+    saveSpamAiAccess: (connection: AiConnection | null) =>
+      connection ? seal(SPAM_AI_ACCESS, connection) : remove(SPAM_AI_ACCESS),
+    agentsEnabled: async () => (await read(AGENTS_ENABLED)) !== "false",
+    saveAgentsEnabled: (enabled: boolean) => write(AGENTS_ENABLED, String(enabled)),
+  };
+};
 
 export const createCompanySettings = (db: Db, sealer: Sealer): CompanySettings => {
   const read = async (key: string): Promise<string | null> => {
@@ -69,12 +137,16 @@ export const createCompanySettings = (db: Db, sealer: Sealer): CompanySettings =
       .onConflictDoUpdate({ target: schema.companySetting.key, set: row });
   };
 
-  const isOn = async (key: string) => (await read(key)) !== "false";
+  const remove = async (key: string) => {
+    await db.delete(schema.companySetting).where(eq(schema.companySetting.key, key));
+  };
 
   const sentCopies = async (): Promise<Record<string, SentCopy>> => {
     const value = await read(SENT_COPIES);
     return value ? (JSON.parse(value) as Record<string, SentCopy>) : {};
   };
+
+  const ai = createAiSettings({ read, write, remove }, sealer);
 
   return {
     signature: async () => {
@@ -101,23 +173,6 @@ export const createCompanySettings = (db: Db, sealer: Sealer): CompanySettings =
     sentCopies,
     saveSentCopy: async (accountId, copy) =>
       write(SENT_COPIES, JSON.stringify(withSentCopy(await sentCopies(), accountId, copy))),
-    assistant: async () => {
-      const value = await read(ASSISTANT);
-      if (!value) return null;
-      const saved = JSON.parse(await sealer.open(value)) as Partial<AssistantConnection> &
-        Pick<AssistantConnection, "model" | "apiKey">;
-      // Saved before there was a choice: Claude at Anthropic.
-      return { provider: "anthropic", url: "", ...saved };
-    },
-    saveAssistant: async (setting) =>
-      setting
-        ? write(ASSISTANT, await sealer.seal(JSON.stringify(setting)))
-        : void (await db
-            .delete(schema.companySetting)
-            .where(eq(schema.companySetting.key, ASSISTANT))),
-    assistantEnabled: () => isOn(ASSISTANT_ENABLED),
-    saveAssistantEnabled: (enabled) => write(ASSISTANT_ENABLED, String(enabled)),
-    agentsEnabled: () => isOn(AGENTS_ENABLED),
-    saveAgentsEnabled: (enabled) => write(AGENTS_ENABLED, String(enabled)),
+    ...ai,
   };
 };

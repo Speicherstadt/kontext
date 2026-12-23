@@ -3233,7 +3233,7 @@ of the person who connected it (`server/mcp/`).
   `server/mcp/attempts.ts`), so that a signed-in browser left open is no way
   to guess the password or code.
 - **Switching off:** `server/ai/policy.ts` says what is allowed of AI: first the environment
-  (`AGENTS_ENABLED`, `ASSISTANT_…`), then the company admin's setting (`company_setting`), read for every
+  (`AGENTS_ENABLED`, `AI_…`, `ASSISTANT_…`, `SPAM_AI_…`), then the company admin's setting (`company_setting`), read for every
   request. While agents are off, `/mcp` answers 403 before it looks at the token, discovery answers 404, and
   neither a key nor a consent makes a connection. `PUT /api/company/agents` saves the setting first
   and then ends every connection (`endAllConnections`: grant at Stalwart, session, consent and OAuth
@@ -3257,12 +3257,19 @@ costs low.
 - **Other APIs:** The loop speaks only the Messages API. For providers with OpenAI's Chat Completions
   (OpenAI, Mistral, Azure, Ollama …) `openai.ts` translates each request and answer, without another
   package. Both ways follow no redirects, so that questions only go to the address that is set.
-- **On and off:** The company admin sets provider, address, model and key and a switch
-  (`/api/company/assistant`, `server/company/assistant.ts`), unless the environment does
-  (`server/ai/policy.ts`); the key is stored sealed in `company_setting` and never goes
-  back to the browser, only its last four characters. It stays only with its provider and address: for
-  another address it has to be entered again, or whoever runs that would get it. `GET /api/assistant`
-  tells the app whether the assistant exists and who gets the questions, and then the assistant is at the top of the chat (`src/features/assistant/`). The demo has none.
+- **Access:** one for the company, for the assistant and the [AI spam filter](installation.md#ki-spamfilter):
+  provider, address and key (`/api/company/ai-access`, `server/company/ai-access.ts`), unless the environment
+  sets it (`server/ai/policy.ts`). The key is stored sealed in `company_setting` and never goes back to the
+  browser, only its last four characters. It stays only with its provider and address: for another address it
+  has to be entered again, or whoever runs that would get it. A model is saved with the provider and address
+  it was chosen for and does not count for another.
+- **On and off:** The company admin switches the assistant on with a model (`/api/company/assistant`);
+  an access alone sends nobody's data. `GET /api/assistant` tells the app whether the assistant exists and who
+  gets the questions, and then it is at the top of the chat (`src/features/assistant/`). The demo has none.
+- **Spam filter:** Stalwart asks its model itself (`server/company/spam-ai.ts`) and so holds a copy of the
+  access. Kontext remembers, sealed, which one it gave Stalwart; `spam-ai-sync.ts` compares it at the start and
+  after each change and writes the new key, goes over to the access the environment sets, or switches the filter
+  off and deletes the copy. While Stalwart does not answer, it tries again every minute for half an hour.
 - **Conversation:** stays in the app, in the query cache, which signing in and out clears; every question sends
   the previous questions and answers along as text (answers without text are left out), the server keeps
   nothing. What was created comes back as the writer's message and is shown

@@ -1,9 +1,17 @@
 /**
  * What the company allows of AI, for everyone on this server: agents over MCP, the assistant in
- * the chat, and the API the assistant asks. The environment (server/env.ts) decides first; what
- * it leaves open, the Firmenverwaltung decides (server/company/settings.ts).
+ * the chat, the KI-Spamfilter, and the access to a language model the last two share. The
+ * environment (server/env.ts) decides first; what it leaves open, the Firmenverwaltung decides
+ * (server/company/settings.ts).
  */
-import type { AssistantConnection, AssistantProvider } from "./connection";
+import {
+  type AiConnection,
+  type AiProvider,
+  type AssistantConnection,
+  defaultModel,
+  type ModelChoice,
+  sameTarget,
+} from "./connection";
 
 /** A setting and whether the environment fixed it, so that the Firmenverwaltung cannot change it. */
 export type Governed<T> = { value: T; fixed: boolean };
@@ -11,28 +19,31 @@ export type Governed<T> = { value: T; fixed: boolean };
 /** What the Firmenverwaltung saved. */
 export type AiSettings = {
   agentsEnabled: () => Promise<boolean>;
-  assistantEnabled: () => Promise<boolean>;
-  assistant: () => Promise<AssistantConnection | null>;
+  aiConnection: () => Promise<AiConnection | null>;
+  /** null while nobody decided. */
+  assistantEnabled: () => Promise<boolean | null>;
+  assistantModel: () => Promise<ModelChoice | null>;
 };
 
 /** What the environment may fix (server/env.ts). */
 export type AiEnv = {
   AGENTS_ENABLED?: boolean;
+  AI_PROVIDER?: AiProvider;
+  AI_URL?: string;
+  AI_API_KEY?: string;
   ASSISTANT_ENABLED?: boolean;
-  ASSISTANT_PROVIDER?: AssistantProvider;
-  ASSISTANT_URL?: string;
   ASSISTANT_MODEL?: string;
-  ASSISTANT_API_KEY?: string;
+  SPAM_AI_ENABLED?: boolean;
+  SPAM_AI_MODEL?: string;
 };
 
-/** The connection the environment sets, as a whole; null when it sets none (checked in env.ts). */
-export const connectionOf = (env: AiEnv): AssistantConnection | null =>
-  env.ASSISTANT_MODEL
+/** The access the environment sets, as a whole; null when it sets none (checked in env.ts). */
+export const connectionOf = (env: AiEnv): AiConnection | null =>
+  env.AI_PROVIDER || env.AI_URL || env.AI_API_KEY
     ? {
-        provider: env.ASSISTANT_PROVIDER ?? "anthropic",
-        url: env.ASSISTANT_URL ?? "",
-        model: env.ASSISTANT_MODEL,
-        apiKey: env.ASSISTANT_API_KEY ?? "",
+        provider: env.AI_PROVIDER ?? "anthropic",
+        url: env.AI_URL ?? "",
+        apiKey: env.AI_API_KEY ?? "",
       }
     : null;
 
@@ -44,18 +55,41 @@ const governed =
       : { value: fromEnv, fixed: true };
 
 export const createAiPolicy = (env: AiEnv, settings: AiSettings) => {
-  /** Whether people may connect agents of their own (server/mcp/). */
-  const agents = governed(env.AGENTS_ENABLED, settings.agentsEnabled);
-  const assistant = governed(env.ASSISTANT_ENABLED, settings.assistantEnabled);
-  const connection = governed<AssistantConnection | null>(connectionOf(env), settings.assistant);
+  const connection = governed<AiConnection | null>(connectionOf(env), settings.aiConnection);
+
+  /** The model someone chose for the access as it is now; one chosen for another does not count. */
+  const model = governed<string | null>(env.ASSISTANT_MODEL, async () => {
+    const [{ value: access }, choice] = await Promise.all([
+      connection(),
+      settings.assistantModel(),
+    ]);
+    return access && choice && sameTarget(access, choice) ? choice.model : null;
+  });
+
+  /** Undecided, the assistant is on once it has a model: an access alone sends nobody's data. */
+  const enabled = governed<boolean>(
+    env.ASSISTANT_ENABLED,
+    async () => (await settings.assistantEnabled()) ?? (await model()).value !== null,
+  );
+
   return {
-    agents,
-    /** Whether the assistant may be used, once it has a connection. */
-    assistant,
+    /** Whether people may connect agents of their own (server/mcp/). */
+    agents: governed(env.AGENTS_ENABLED, settings.agentsEnabled),
     connection,
-    /** The connection to ask now; null while the assistant is off or has none. */
-    activeConnection: async (): Promise<AssistantConnection | null> =>
-      (await assistant()).value ? (await connection()).value : null,
+    /** The assistant in the chat: whether it is wanted, and the model someone chose for it. */
+    assistant: { enabled, model },
+    /** What the assistant asks now; null while it is off or lacks an access or a model. */
+    activeAssistant: async (): Promise<AssistantConnection | null> => {
+      const [{ value: access }, wanted, chosen] = await Promise.all([
+        connection(),
+        enabled(),
+        model(),
+      ]);
+      const name = chosen.value ?? (access && defaultModel(access, "assistant"));
+      return access && wanted.value && name ? { ...access, model: name } : null;
+    },
+    /** The KI-Spamfilter's own settings live in Stalwart (server/company/spam-ai.ts). */
+    spamAi: { enabled: env.SPAM_AI_ENABLED ?? null, model: env.SPAM_AI_MODEL ?? null },
   };
 };
 

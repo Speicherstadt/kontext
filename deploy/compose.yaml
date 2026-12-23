@@ -131,11 +131,13 @@ services:
       PLACES_URL: ${PLACES_URL-https://photon.komoot.io/api/}
       # AI for the whole server; empty leaves it to the Firmenverwaltung.
       AGENTS_ENABLED: ${AGENTS_ENABLED:-}
+      AI_PROVIDER: ${AI_PROVIDER:-}
+      AI_URL: ${AI_URL:-}
+      AI_API_KEY: ${AI_API_KEY:-}
       ASSISTANT_ENABLED: ${ASSISTANT_ENABLED:-}
-      ASSISTANT_PROVIDER: ${ASSISTANT_PROVIDER:-}
-      ASSISTANT_URL: ${ASSISTANT_URL:-}
       ASSISTANT_MODEL: ${ASSISTANT_MODEL:-}
-      ASSISTANT_API_KEY: ${ASSISTANT_API_KEY:-}
+      SPAM_AI_ENABLED: ${SPAM_AI_ENABLED:-}
+      SPAM_AI_MODEL: ${SPAM_AI_MODEL:-}
     volumes:
       - kontext-data:/data
 

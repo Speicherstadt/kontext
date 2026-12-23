@@ -25,7 +25,7 @@ const ask = async (page: Page, question: string) => {
 };
 
 test.describe("Assistent im Chat", () => {
-  test("die Firmenverwaltung trägt Schlüssel und Modell ein, dann steht er im Chat", async ({
+  test("die Firmenverwaltung trägt den Zugang ein und schaltet ihn an, dann steht er im Chat", async ({
     page,
   }) => {
     await login(page);
@@ -34,36 +34,43 @@ test.describe("Assistent im Chat", () => {
     await expect(page.getByRole("link", { name: "Assistent" })).toHaveCount(0);
 
     await page.goto("/settings?section=company-ai");
-    await page.getByLabel("API-Schlüssel").fill("sk-ant-api03-e2e-nur-ein-test-schluessel-ABCD");
-    await choose(page.getByLabel("Modell"), "Claude Haiku 5.5 – günstiger, einfacher");
+    const access = page.getByRole("region", { name: "Zugang zum Sprachmodell" });
+    const card = page.getByRole("region", { name: "Assistent im Chat" });
+    const shown = card.getByRole("switch", { name: "Assistent für alle anzeigen" });
+    const key = access.getByLabel("API-Schlüssel");
+    await expect(card).toContainText("Dafür oben erst den Zugang zum Sprachmodell eintragen.");
+    await key.fill("sk-ant-api03-e2e-nur-ein-test-schluessel-ABCD");
     try {
-      await page
-        .getByRole("region", { name: "Assistent im Chat" })
-        .getByRole("button", { name: "Speichern" })
-        .click();
+      await access.getByRole("button", { name: "Speichern" }).click();
       await expect(page.getByRole("status")).toHaveText("Gespeichert");
       // Only the end of the key is shown again.
-      await expect(page.getByLabel("API-Schlüssel")).toHaveAttribute("placeholder", "…ABCD");
-      await expect(page.getByLabel("API-Schlüssel")).toHaveValue("");
+      await expect(key).toHaveAttribute("placeholder", "…ABCD");
+      await expect(key).toHaveValue("");
 
+      // The access alone switches nothing on.
+      await expect(shown).not.toBeChecked();
+      await shown.click();
+      await choose(card.getByLabel("Modell"), "Claude Haiku 5.5 – günstiger, einfacher");
+      await card.getByRole("button", { name: "Speichern" }).click();
+      await expect(card.getByRole("button", { name: "Speichern" })).toBeDisabled();
       await page.goto("/chat");
       await expect(page.getByRole("link", { name: "Assistent" })).toBeVisible();
 
       // Off for everyone, the access stays.
       await page.goto("/settings?section=company-ai");
-      await page.getByRole("switch", { name: "Assistent für alle anzeigen" }).click();
-      await expect(page.getByRole("status")).toHaveText("Der Assistent ist aus");
-      await expect(page.getByLabel("API-Schlüssel")).toHaveAttribute("placeholder", "…ABCD");
+      await expect(card.getByLabel("Modell")).toContainText("Claude Haiku 5.5");
+      await shown.click();
+      await card.getByRole("button", { name: "Speichern" }).click();
+      await expect(page.getByRole("status")).toHaveText("Gespeichert");
+      await expect(key).toHaveAttribute("placeholder", "…ABCD");
       await page.goto("/chat");
       await expect(page.getByRole("navigation", { name: "Kanäle" })).toBeVisible();
       await expect(page.getByRole("link", { name: "Assistent" })).toHaveCount(0);
-      await page.goto("/settings?section=company-ai");
-      await page.getByRole("switch", { name: "Assistent für alle anzeigen" }).click();
-      await expect(page.getByRole("status")).toHaveText("Der Assistent ist an");
     } finally {
       await page.goto("/settings?section=company-ai");
-      await page.getByRole("button", { name: "Assistent entfernen" }).click();
-      await expect(page.getByRole("status")).toHaveText("Der Assistent ist entfernt");
+      await access.getByRole("button", { name: "Zugang entfernen" }).click();
+      await page.getByRole("alertdialog").getByRole("button", { name: "Zugang entfernen" }).click();
+      await expect(page.getByRole("status")).toHaveText("Der Zugang ist entfernt");
     }
     await page.goto("/chat");
     await expect(page.getByRole("navigation", { name: "Kanäle" })).toBeVisible();

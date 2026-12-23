@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { type SentCopy, withSentCopy } from "../../src/lib/sent-copy";
-import type { AssistantConnection } from "../ai/connection";
+import type { AiConnection, ModelChoice } from "../ai/connection";
 import { type AiEnv, createAiPolicy } from "../ai/policy";
 import { type Roles, rolesValue, type StalwartAccount } from "./accounts";
 import type { Mailstore } from "./mailstore";
@@ -102,7 +102,19 @@ const setup = (
   const vacation = { templates: [] as { title: string; text: string }[] };
   const phishing = { address: "" };
   const sentCopies: { copies: Record<string, SentCopy> } = { copies: {} };
-  const assistant = { setting: null as AssistantConnection | null, enabled: true };
+  const ai = {
+    connection: null as AiConnection | null,
+    enabled: null as boolean | null,
+    model: null as ModelChoice | null,
+    /** How often the spam filter was to follow the access. */
+    synced: 0,
+  };
+  const aiSettings = {
+    agentsEnabled: async () => agents.enabled,
+    aiConnection: async () => ai.connection,
+    assistantEnabled: async () => ai.enabled,
+    assistantModel: async () => ai.model,
+  };
   const agents = { enabled: true, endedWhile: [] as boolean[] };
   const ended: string[] = [];
   const welcomed: { newcomer: string; people: string[] }[] = [];
@@ -152,24 +164,26 @@ const setup = (
       saveSentCopy: async (accountId, copy) => {
         sentCopies.copies = withSentCopy(sentCopies.copies, accountId, copy);
       },
-      assistant: async () => assistant.setting,
-      saveAssistant: async (setting) => {
-        assistant.setting = setting;
+      ...aiSettings,
+      saveAiConnection: async (connection) => {
+        ai.connection = connection;
       },
-      assistantEnabled: async () => assistant.enabled,
+      saveAssistantModel: async (choice) => {
+        ai.model = choice;
+      },
       saveAssistantEnabled: async (enabled) => {
-        assistant.enabled = enabled;
+        ai.enabled = enabled;
       },
-      agentsEnabled: async () => agents.enabled,
+      spamAiAccess: async () => null,
+      saveSpamAiAccess: async () => {},
       saveAgentsEnabled: async (enabled) => {
         agents.enabled = enabled;
       },
     },
-    ai: createAiPolicy(options.env ?? {}, {
-      agentsEnabled: async () => agents.enabled,
-      assistantEnabled: async () => assistant.enabled,
-      assistant: async () => assistant.setting,
-    }),
+    ai: createAiPolicy(options.env ?? {}, aiSettings),
+    syncSpamAi: async () => {
+      ai.synced += 1;
+    },
     endAgents: async () => {
       agents.endedWhile.push(agents.enabled);
     },
@@ -240,7 +254,7 @@ const setup = (
     vacation,
     phishing,
     sentCopies,
-    assistant,
+    ai,
     agents,
     send,
     hint,
@@ -742,55 +756,73 @@ describe("Firmenverwaltung", () => {
     expect(await (await community.send("GET", "/license")).json()).toEqual({ license: null });
   });
 
-  it("lets only the admin set the assistant's API and model, and never shows the key", async () => {
-    const claude = { provider: "anthropic", url: "", model: "claude-sonnet-5-5" };
+  it("lets only the admin set the access to a language model, and never shows the key", async () => {
+    const claude = { provider: "anthropic", url: "" };
     const key = "sk-ant-api03-abcdefghijklmnopqrstuvwxyz-WXYZ";
     const anna = setup("anna@firma.de");
-    expect((await anna.send("PUT", "/assistant", { ...claude, apiKey: key })).status).toBe(403);
-    expect((await anna.send("PUT", "/assistant/enabled", { enabled: false })).status).toBe(403);
+    expect((await anna.send("PUT", "/ai-access", { ...claude, apiKey: key })).status).toBe(403);
+    expect((await anna.send("GET", "/ai-access")).status).toBe(403);
+    expect((await anna.send("PUT", "/assistant", { enabled: false })).status).toBe(403);
     const chef = setup("chef@firma.de");
-    const nothing = {
-      connection: null,
-      connectionFixed: false,
-      enabled: true,
-      enabledFixed: false,
-    };
-    expect(await (await chef.send("GET", "/assistant")).json()).toEqual(nothing);
-    // No key yet: a model alone is not enough.
-    expect((await chef.send("PUT", "/assistant", claude)).status).toBe(400);
-    const saved = await chef.send("PUT", "/assistant", { ...claude, apiKey: key });
+    const nothing = { connection: null, fixed: false };
+    expect(await (await chef.send("GET", "/ai-access")).json()).toEqual(nothing);
+    expect((await chef.send("PUT", "/ai-access", claude)).status).toBe(400);
+    const saved = await chef.send("PUT", "/ai-access", { ...claude, apiKey: key });
     expect(await saved.json()).toEqual({
-      ...nothing,
       connection: { ...claude, hasKey: true, keyEnd: "WXYZ" },
+      fixed: false,
     });
-    // Another model, the key stays.
-    await chef.send("PUT", "/assistant", { ...claude, model: "claude-haiku-5-5" });
-    expect(chef.assistant.setting).toEqual({ ...claude, model: "claude-haiku-5-5", apiKey: key });
-    expect(await (await chef.send("GET", "/assistant")).text()).not.toContain("abcdefghijklmnop");
-    const unknown = { ...claude, model: "gpt-5", apiKey: key };
-    expect((await chef.send("PUT", "/assistant", unknown)).status).toBe(400);
-    await chef.send("PUT", "/assistant/enabled", { enabled: false });
-    expect(chef.assistant).toMatchObject({ enabled: false, setting: { apiKey: key } });
-    await chef.send("DELETE", "/assistant");
-    expect(chef.assistant.setting).toBeNull();
+    // Stalwart's copy for the spam filter follows, each time.
+    expect(chef.ai.synced).toBe(1);
+    await chef.send("DELETE", "/ai-access");
+    expect(chef.ai.connection).toBeNull();
+    expect(chef.ai.synced).toBe(2);
+  });
+
+  it("switches the assistant on with a model of the access", async () => {
+    const chef = setup("chef@firma.de");
+    expect((await chef.send("PUT", "/assistant", { enabled: true, model: "x" })).status).toBe(400);
+    chef.ai.connection = { provider: "anthropic", url: "", apiKey: "sk-ant-der-firma" };
+    expect(await (await chef.send("GET", "/assistant")).json()).toEqual({
+      recipient: "Claude (Anthropic)",
+      picksModel: true,
+      enabled: false,
+      model: "claude-sonnet-5-5",
+      enabledFixed: false,
+      modelFixed: false,
+    });
+    expect((await chef.send("PUT", "/assistant", { enabled: true })).status).toBe(400);
+    const gpt = { enabled: true, model: "gpt-5" };
+    expect((await chef.send("PUT", "/assistant", gpt)).status).toBe(400);
+    const haiku = { enabled: true, model: "claude-haiku-5-5" };
+    expect(await (await chef.send("PUT", "/assistant", haiku)).json()).toMatchObject(haiku);
+    // Switched off, the model stays for the next time.
+    const off = await chef.send("PUT", "/assistant", { enabled: false });
+    expect(await off.json()).toMatchObject({ enabled: false, model: "claude-haiku-5-5" });
+    chef.ai.connection = { provider: "openai", url: "", apiKey: "sk-der-firma" };
+    expect(await (await chef.send("PUT", "/assistant", gpt)).json()).toMatchObject({
+      ...gpt,
+      recipient: "OpenAI",
+      picksModel: false,
+    });
   });
 
   it("takes a server of one's own without a key, and no address that is not http", async () => {
     const chef = setup("chef@firma.de");
-    const ollama = { provider: "openai", url: "http://ollama.intern:11434/v1", model: "qwen3" };
-    expect((await chef.send("PUT", "/assistant", ollama)).status).toBe(200);
-    expect(chef.assistant.setting).toEqual({ ...ollama, apiKey: "" });
+    const ollama = { provider: "openai", url: "http://ollama.intern:11434/v1" };
+    expect((await chef.send("PUT", "/ai-access", ollama)).status).toBe(200);
+    expect(chef.ai.connection).toEqual({ ...ollama, apiKey: "" });
     for (const url of ["file:///etc/passwd", "ollama.intern", undefined])
-      expect((await chef.send("PUT", "/assistant", { ...ollama, url })).status).toBe(400);
-    expect((await chef.send("PUT", "/assistant", { ...ollama, url: "" })).status).toBe(400);
+      expect((await chef.send("PUT", "/ai-access", { ...ollama, url })).status).toBe(400);
+    expect((await chef.send("PUT", "/ai-access", { ...ollama, url: "" })).status).toBe(400);
   });
 
   it("Angriff: der gespeicherte Schlüssel geht nicht an eine andere Adresse mit", async () => {
     const chef = setup("chef@firma.de");
-    const openai = { provider: "openai", url: "", model: "gpt-5" };
-    await chef.send("PUT", "/assistant", { ...openai, apiKey: "sk-der-firma-1234567890" });
-    await chef.send("PUT", "/assistant", { ...openai, url: "https://evil.example/v1" });
-    expect(chef.assistant.setting?.apiKey).toBe("");
+    const openai = { provider: "openai", url: "" };
+    await chef.send("PUT", "/ai-access", { ...openai, apiKey: "sk-der-firma-1234567890" });
+    await chef.send("PUT", "/ai-access", { ...openai, url: "https://evil.example/v1" });
+    expect(chef.ai.connection?.apiKey).toBe("");
   });
 
   it("lets only the admin switch the agents off, which ends them after that is saved", async () => {
@@ -814,30 +846,30 @@ describe("Firmenverwaltung", () => {
       AGENTS_ENABLED: true,
       ASSISTANT_ENABLED: true,
       ASSISTANT_MODEL: "claude-opus-5-5",
-      ASSISTANT_API_KEY: "sk-ant-of-the-whole-server-9876",
+      AI_API_KEY: "sk-ant-of-the-whole-server-9876",
     };
     const chef = setup("chef@firma.de", { env });
-    expect(await (await chef.send("GET", "/assistant")).json()).toEqual({
-      connection: {
-        provider: "anthropic",
-        url: "",
-        model: "claude-opus-5-5",
-        hasKey: true,
-        keyEnd: "9876",
-      },
-      connectionFixed: true,
-      enabled: true,
-      enabledFixed: true,
+    expect(await (await chef.send("GET", "/ai-access")).json()).toEqual({
+      connection: { provider: "anthropic", url: "", hasKey: true, keyEnd: "9876" },
+      fixed: true,
     });
-    const own = { provider: "openai", url: "https://x.test/v1", model: "m" };
+    expect(await (await chef.send("GET", "/assistant")).json()).toEqual({
+      recipient: "Claude (Anthropic)",
+      picksModel: true,
+      enabled: true,
+      model: "claude-opus-5-5",
+      enabledFixed: true,
+      modelFixed: true,
+    });
     const refused = [
-      await chef.send("PUT", "/assistant", own),
-      await chef.send("DELETE", "/assistant"),
-      await chef.send("PUT", "/assistant/enabled", { enabled: false }),
+      await chef.send("PUT", "/ai-access", { provider: "openai", url: "https://x.test/v1" }),
+      await chef.send("DELETE", "/ai-access"),
+      await chef.send("PUT", "/assistant", { enabled: false }),
+      await chef.send("PUT", "/assistant", { enabled: true, model: "claude-haiku-5-5" }),
       await chef.send("PUT", "/agents", { enabled: false }),
     ];
-    expect(refused.map((response) => response.status)).toEqual([403, 403, 403, 403]);
+    expect(refused.map((response) => response.status)).toEqual([403, 403, 403, 403, 403]);
     expect(chef.agents).toEqual({ enabled: true, endedWhile: [] });
-    expect(chef.assistant).toEqual({ setting: null, enabled: true });
+    expect(chef.ai).toEqual({ connection: null, enabled: null, model: null, synced: 0 });
   });
 });

@@ -17,7 +17,13 @@ const OFF = {
   hasKey: false,
   mode: "automatic",
   external: false,
-  assistantKey: true,
+  company: {
+    recipient: "Claude (Anthropic)",
+    model: "claude-haiku-5-5",
+    only: false,
+    enabledFixed: null,
+    modelFixed: null,
+  },
 };
 
 const asEnterprise = async (page: Page) => {
@@ -32,9 +38,8 @@ const asEnterprise = async (page: Page) => {
       json: {
         ...OFF,
         enabled: true,
-        provider: "anthropic",
+        provider: "company",
         model: "claude-haiku-5-5",
-        hasKey: true,
         mode: "shadow",
       },
     });
@@ -87,40 +92,41 @@ const PHISHING =
 test.describe("KI-Spamfilter", () => {
   test("ohne Enterprise-Lizenz nur ein Hinweis", async ({ page }) => {
     await login(page);
-    await page.goto("/settings?section=company-security");
+    await page.goto("/settings?section=company-ai");
     const card = page.getByRole("region", { name: "KI-Spamfilter" });
     await expect(card).toContainText("Braucht Stalwart Enterprise");
     await expect(card.getByRole("switch")).toHaveCount(0);
   });
 
-  test("mit Enterprise richtet die Firmenverwaltung ihn mit dem Schlüssel des Assistenten ein", async ({
+  test("mit Enterprise richtet die Firmenverwaltung ihn mit dem Zugang der Firma ein", async ({
     page,
   }) => {
     const saved = await asEnterprise(page);
     await login(page);
-    await page.goto("/settings?section=company-security");
+    await page.goto("/settings?section=company-ai");
     const card = page.getByRole("region", { name: "KI-Spamfilter" });
     await card.getByRole("switch", { name: "KI-Spamfilter einschalten" }).click();
     await expect(card.getByLabel("Modell")).toHaveValue("claude-haiku-5-5");
+    await expect(card.getByLabel("Anbieter")).toContainText("Zugang der Firma: Claude (Anthropic)");
+    // A provider of its own needs its key; the company's access none.
+    await choose(card.getByLabel("Anbieter"), "Google Gemini");
+    await expect(card.getByLabel("API-Schlüssel")).toBeVisible();
     await expect(card.getByRole("button", { name: "Speichern" })).toBeDisabled();
-    await card.getByLabel("Schlüssel des Assistenten im Chat verwenden").check();
+    await choose(card.getByLabel("Anbieter"), "Zugang der Firma: Claude (Anthropic)");
+    await expect(card.getByLabel("API-Schlüssel")).toHaveCount(0);
     await choose(card.getByLabel("Wirkung"), "Nur beobachten (Urteil steht nur in der Mail)");
     await card.getByRole("button", { name: "Speichern" }).click();
     await expect(page.getByRole("status")).toHaveText("Gespeichert");
     expect(saved).toEqual([
       {
         enabled: true,
-        provider: "anthropic",
+        provider: "company",
         model: "claude-haiku-5-5",
         url: "",
         mode: "shadow",
-        useAssistantKey: true,
       },
     ]);
-    await expect(card.getByLabel("API-Schlüssel")).toHaveAttribute(
-      "placeholder",
-      "Gespeichert – leer lassen, um ihn zu behalten",
-    );
+    await expect(card.getByRole("button", { name: "Entfernen" })).toBeVisible();
   });
 
   test("zeigt das Urteil beim Lesen und in den Details", async ({ page }) => {

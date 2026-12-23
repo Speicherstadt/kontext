@@ -117,17 +117,19 @@ Stalwart's admin interface and without IT skills.
   turns on Exchange and ActiveSync in Stalwart (`x:Exchange.enable`), so that Outlook, iPhone and
   Android can sync mail, calendar and contacts directly
   ([App](app.md#profil-passwort-und-anmeldung-mit-code), [Installation](installation.md#stalwart-121)).
-- **AI** under *Settings → Company → AI*: whether people may connect
-  [AI agents](agents.md) of their own (switching off disconnects all of them at once), and the
-  [assistant in the chat](agents.md#assistent-im-chat): provider, model and the company's key for everyone,
-  with a switch of its own. What is [set on the server](installation.md#ki-vorgeben) is only shown here.
-- **AI spam filter** under *Settings → Company → Email security* (only with Stalwart
-  Enterprise; with Community there is only a notice): provider (Anthropic, OpenAI, Google
-  Gemini or your own Ollama server), model, API key – or the one of the assistant in chat
-  – and whether the verdict counts in the spam score or is only observed. Stalwart asks the
-  model about the mails its filter is unsure about; Kontext shows the verdict when reading
-  ([Mail](mail.md#sicherheit)). What goes to the provider is described under
-  [Installation → AI spam filter](installation.md#ki-spamfilter).
+- **AI** under *Settings → Company → AI*. What is [set on the server](installation.md#ki-vorgeben) is only
+  shown here.
+    - **Access to the language model:** provider, address and the company's key, one for everyone. The
+      assistant and the spam filter use it, each with a model of its own; by itself it switches nothing on.
+    - **[Assistant in the chat](agents.md#assistent-im-chat):** on or off for everyone, and its model.
+    - **AI spam filter** (only with Stalwart Enterprise; with Community there is only a notice): with the
+      company's access or a provider of its own (Anthropic, OpenAI, Google Gemini or your own Ollama server),
+      and whether the verdict counts in the spam score or is only observed. Stalwart asks the model about the
+      mails its filter is unsure about; Kontext shows the verdict when reading ([Mail](mail.md#sicherheit)).
+      What goes to the provider is described under
+      [Installation → AI spam filter](installation.md#ki-spamfilter).
+    - **[AI agents](agents.md):** whether people may connect agents of their own. Switching off
+      disconnects all of them at once.
 - **Backup:** where backups go, how the last run went, how full the storage
   is, the time of the nightly backup and “Back up now”, plus the log. For this
   the units must be set up on the server

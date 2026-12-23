@@ -6,6 +6,7 @@
 import { Hono } from "hono";
 import { retentionSchema } from "../chat/chat";
 import { agentsRoutes } from "./agents";
+import { aiAccessRoutes } from "./ai-access";
 import { archiveRoutes } from "./archive-routes";
 import { assistantRoutes } from "./assistant";
 import { backupRoutes } from "./backup-routes";
@@ -166,6 +167,7 @@ export const createCompanyRoutes = (deps: CompanyDeps) => {
   app.route("/vacation-templates", vacationTemplateRoutes(deps));
   app.route("/phishing-report", phishingReportRoutes(deps));
   app.route("/agents", agentsRoutes(deps));
+  app.route("/ai-access", aiAccessRoutes(deps));
   app.route("/assistant", assistantRoutes(deps));
   app.get("/chat-retention", async (c) =>
     c.json({ days: (await deps.chatRetention?.days()) ?? 0 }),

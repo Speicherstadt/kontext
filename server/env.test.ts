@@ -40,15 +40,18 @@ describe("settings", () => {
     const env = readEnv({
       BETTER_AUTH_SECRET: SECRET,
       AGENTS_ENABLED: "",
+      AI_PROVIDER: "",
+      AI_URL: "",
+      AI_API_KEY: "",
       ASSISTANT_ENABLED: "",
-      ASSISTANT_PROVIDER: "",
-      ASSISTANT_URL: "",
       ASSISTANT_MODEL: "",
-      ASSISTANT_API_KEY: "",
+      SPAM_AI_ENABLED: "",
+      SPAM_AI_MODEL: "",
     });
     expect(env.AGENTS_ENABLED).toBeUndefined();
     expect(env.ASSISTANT_ENABLED).toBeUndefined();
-    expect(env.ASSISTANT_MODEL).toBeUndefined();
+    expect(env.SPAM_AI_ENABLED).toBeUndefined();
+    expect(env.AI_PROVIDER).toBeUndefined();
     expect(readEnv({ BETTER_AUTH_SECRET: SECRET, AGENTS_ENABLED: "false" }).AGENTS_ENABLED).toBe(
       false,
     );
@@ -57,18 +60,16 @@ describe("settings", () => {
     );
   });
 
-  it("refuse half a connection for the assistant", () => {
+  it("refuse half an access to a language model", () => {
     const read = (more: Record<string, string>) => readEnv({ BETTER_AUTH_SECRET: SECRET, ...more });
-    expect(() => read({ ASSISTANT_API_KEY: "sk-ant-x" })).toThrow(/ASSISTANT_MODEL/);
-    expect(() => read({ ASSISTANT_MODEL: "claude-opus-5-5" })).toThrow(/ASSISTANT_API_KEY/);
-    expect(() => read({ ASSISTANT_PROVIDER: "openai", ASSISTANT_MODEL: "gpt-5" })).toThrow(
-      /ASSISTANT_API_KEY/,
-    );
-    const ollama = { ASSISTANT_PROVIDER: "openai", ASSISTANT_MODEL: "qwen3" };
-    expect(read({ ...ollama, ASSISTANT_URL: "http://ollama:11434/v1" }).ASSISTANT_MODEL).toBe(
-      "qwen3",
-    );
-    expect(() => read({ ...ollama, ASSISTANT_URL: "ftp://ollama/v1" })).toThrow(/ASSISTANT_URL/);
+    expect(read({ AI_API_KEY: "sk-ant-x" }).AI_API_KEY).toBe("sk-ant-x");
+    expect(() => read({ AI_PROVIDER: "openai" })).toThrow(/AI_API_KEY/);
+    expect(() => read({ AI_URL: "https://ki.firma.test" })).toThrow(/AI_API_KEY/);
+    expect(() => read({ ASSISTANT_MODEL: "claude-opus-5-5" })).toThrow(/AI_API_KEY/);
+    expect(() => read({ SPAM_AI_MODEL: "claude-haiku-5-5" })).toThrow(/AI_API_KEY/);
+    const ollama = { AI_PROVIDER: "openai", SPAM_AI_MODEL: "qwen3" };
+    expect(read({ ...ollama, AI_URL: "http://ollama:11434/v1" }).SPAM_AI_MODEL).toBe("qwen3");
+    expect(() => read({ ...ollama, AI_URL: "ftp://ollama/v1" })).toThrow(/AI_URL/);
   });
 
   it("checks TRUSTED_PROXIES as comma-separated IP addresses or CIDRs", () => {

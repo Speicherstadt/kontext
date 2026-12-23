@@ -84,6 +84,8 @@ export type CompanyDeps = {
   archive?: import("./archive").Archive;
   /** KI-Spamfilter: Stalwart Enterprise's AiModel and SpamAi (spam-ai.ts). */
   spamAi?: import("./spam-ai").SpamAi;
+  /** Brings the KI-Spamfilter in line after the access changed (spam-ai-sync.ts); never rejects. */
+  syncSpamAi?: () => Promise<void>;
   /** Gelöschte Konten wiederherstellen, with Stalwart Enterprise (deleted-accounts.ts). */
   deletedAccounts?: import("./deleted-accounts").DeletedAccounts;
   /** Anmeldung über Firmenkonto (SSO) and SCIM, Enterprise only (sso-routes.ts). */

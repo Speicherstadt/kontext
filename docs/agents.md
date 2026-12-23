@@ -49,10 +49,9 @@ uses the same tools as a connected agent, with the permissions of the person ask
 creates drafts, appointments, contacts and tasks on request; what it has created is listed below
 its answer. Like an agent, it sends nothing outside and deletes nothing: you send drafts yourself, and to appointments it only invites colleagues.
 
-- **Setting up:** The company admin enters the access to a language model for everyone under
-  *Settings → Company → AI*: Claude, OpenAI, a compatible provider such as Mistral, or a server of your own
-  ([Installation → AI agents](installation.md#ki-agenten)). Without it there is no assistant, and a
-  switch there turns it off without deleting the access. The access can also be
+- **Setting up:** Under *Settings → Company → AI*, the company admin enters the access to a language model for
+  everyone (Claude, OpenAI, a compatible provider such as Mistral, or a server of your own) and switches the
+  assistant on ([Installation → AI agents](installation.md#ki-agenten)). Both can also be
   [set on the server](installation.md#ki-vorgeben).
 - **Costs:** The provider bills the company by usage; with Claude a question with a few lookups usually
   costs a few cents with the default model (Claude Sonnet 5.5).
