@@ -23,6 +23,17 @@ const parse = (html: string) => parseDocument(html).body;
 /** Bilder, die Mailprogramme zeigen; SVG gehört nicht dazu. */
 const PICTURE_DATA = /^data:(image\/(?:png|jpeg|gif|webp));base64,([a-z0-9+/=\s]+)$/i;
 
+/** Typ und Bytes eines `data:`-Bilds, oder null: kein Bild oder kein gültiges base64. */
+const pictureData = (uri: string): Pick<SignaturePart, "type" | "bytes"> | null => {
+  const [, type, data] = PICTURE_DATA.exec(uri) ?? [];
+  if (!type || !data) return null;
+  try {
+    return { type: type.toLowerCase(), bytes: base64ToBytes(data.replace(/\s+/g, "")) };
+  } catch {
+    return null;
+  }
+};
+
 const isWebAddress = (src: string) => /^https?:\/\//i.test(src);
 
 /**
@@ -98,15 +109,18 @@ export type SignaturePicture = {
   label: string;
   /** Die Breite, in der es gezeigt wird, falls angegeben. */
   width: number | null;
-  /** `missing`: `cid:` einer alten Mail, ein Pfad aus Word …; das Bild muss hochgeladen werden. */
+  /** `missing`: `cid:` einer alten Mail, ein Pfad aus Word, beschädigte Daten …; bitte hochladen. */
   state: "embedded" | "web" | "missing";
 };
 
 const fileName = (src: string) =>
   /^(cid|data|blob):/i.test(src) ? "" : (src.split(/[\\/]/).at(-1) ?? "");
 
-const stateOf = (src: string, pictures: Record<string, string>): SignaturePicture["state"] =>
-  lookup(pictures, src) ? "embedded" : isWebAddress(src) ? "web" : "missing";
+const stateOf = (src: string, pictures: Record<string, string>): SignaturePicture["state"] => {
+  const uri = lookup(pictures, src);
+  if (uri) return pictureData(uri) ? "embedded" : "missing";
+  return isWebAddress(src) ? "web" : "missing";
+};
 
 /** Die Bilder der Signatur in ihrer Reihenfolge, jedes einmal. */
 export const signaturePictures = ({ html, pictures }: SignatureSource): SignaturePicture[] => {
@@ -182,8 +196,9 @@ export const withoutMissingPictures = (html: string): { html: string; missing: s
   const missing = signaturePictures(source).filter(({ state }) => state === "missing");
   if (!missing.length) return { html, missing: [] };
   const body = parse(html);
+  const gone = new Set(missing.map(({ src }) => lookup(source.pictures, src) ?? src));
   for (const img of body.querySelectorAll("img")) {
-    if (missing.some(({ src }) => src === (img.getAttribute("src") ?? ""))) img.remove();
+    if (gone.has(img.getAttribute("src") ?? "")) img.remove();
   }
   return { html: body.innerHTML, missing: missing.map(({ label }) => label) };
 };
@@ -207,19 +222,12 @@ export const signatureParts = (
   const body = parse(html);
   const parts = Array.from(body.querySelectorAll("img")).flatMap((img, index) => {
     img.removeAttribute("data-cid");
-    const [, type, data] = PICTURE_DATA.exec(img.getAttribute("src") ?? "") ?? [];
-    if (!type || !data) return [];
+    const picture = pictureData(img.getAttribute("src") ?? "");
+    if (!picture) return [];
     const cid = newCid();
     img.setAttribute("data-cid", cid);
-    const extension = type.toLowerCase() === "image/jpeg" ? "jpg" : type.slice("image/".length);
-    return [
-      {
-        cid,
-        name: `signatur-${index + 1}.${extension}`,
-        type: type.toLowerCase(),
-        bytes: base64ToBytes(data.replace(/\s+/g, "")),
-      },
-    ];
+    const extension = picture.type === "image/jpeg" ? "jpg" : picture.type.slice("image/".length);
+    return [{ ...picture, cid, name: `signatur-${index + 1}.${extension}` }];
   });
   return { html: body.innerHTML, parts };
 };
