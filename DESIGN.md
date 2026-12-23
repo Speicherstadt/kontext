@@ -119,6 +119,8 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
 ## Barrierefreiheit und Bewegung
 
 - Fokusring `2px solid var(--fg)` mit `outline-offset: 2px` (`:focus-visible`).
+  - Zeile der Mailliste: Ring um die ganze Zeile, innen (`-2px`). Grund: Die Zeile schneidet für das Wischen ab, was
+    über sie hinausragt.
 - **Eingabefelder:** Sie zeigen den Fokus mit demselben Ring wie Buttons und Links.
   - `Input`, `Textarea` und das Feld von `Select` (Variante `field`) behalten dafür den globalen `:focus-visible`-Ring.
   - Ein Feld aus Rahmen und blankem Feld darin (Icon, Chips, Composer: Pille am Handy, Rahmen ab `md`) trägt

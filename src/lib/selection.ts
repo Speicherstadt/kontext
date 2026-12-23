@@ -31,6 +31,22 @@ export const addRange = (
   return new Set([...selected, ...order.slice(low, high + 1)]);
 };
 
+/** The last mail picked, and the one that was open then. */
+export type Anchor = { key: string; open: string | undefined };
+
+/**
+ * Where a Shift-range begins: at the mail last clicked, be it picked or opened. A mail opened since
+ * the last pick comes first; one that left the list is passed over.
+ */
+export const rangeStart = (
+  order: string[],
+  last: Anchor | undefined,
+  open: string | undefined,
+): string | undefined =>
+  (last?.open === open ? [last?.key, open] : [open, last?.key]).find(
+    (key) => key !== undefined && order.includes(key),
+  );
+
 export type RowClick = "open" | "toggle" | "range";
 
 /**

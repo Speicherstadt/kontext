@@ -177,6 +177,9 @@ export const MessageRow = ({
       <div
         className={cn(
           "group relative flex rounded-[10px]",
+          // The link's focus ring, around the whole row and inside it: outside the link the row
+          // cuts it off, and only its left edge was left, a bar between picture and text.
+          "has-[a:focus-visible]:[outline:var(--focus-ring)] has-[a:focus-visible]:-outline-offset-2",
           // Markiert: die ganze Zeile getönt, offen, ausgewählt oder unter der Maus kräftiger.
           flagged
             ? cn("bg-flag hover:bg-flag-strong", (active || selected) && "bg-flag-strong")
@@ -210,7 +213,7 @@ export const MessageRow = ({
                 : (event) => event.preventDefault()
             }
             {...handlers}
-            className="flex min-w-0 flex-1 touch-pan-y py-3 pr-3 pl-2 text-left text-fg no-underline [-webkit-touch-callout:none]"
+            className="flex min-w-0 flex-1 touch-pan-y py-3 pr-3 pl-2 text-left text-fg no-underline outline-none [-webkit-touch-callout:none]"
           >
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <TopLine row={row} who={who} unread={unread} group={group} />

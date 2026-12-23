@@ -1665,10 +1665,11 @@ before its first day. Mail and calendar share the invisible frame
 
 ## Selecting several mails { #mehrere-mails-auswahlen }
 
-On desktop every row has a column of its own on the left with a faint checkbox that becomes solid
-on hover; a click anywhere in the column selects without opening the mail, because the column sits
+On desktop every row has a column of its own on the left with the sender's picture, which turns
+into a checkbox on hover; a click anywhere in the column selects without opening the mail, because the column sits
 next to the link, not on top of it. Ctrl/⌘-click on the row selects it, Shift-click adds the range
-up to the last selected mail, `x` the open mail. A plain click still opens the mail, as in Gmail:
+from the mail clicked last, whether it was selected or opened (`rangeStart` in
+`src/lib/selection.ts`), `x` the open mail. A plain click still opens the mail, as in Gmail:
 list and reading pane are side by side, and the selection stays. On a phone, selecting starts with
 “Select” or a long press on a mail; while it is active, a tap on the row selects instead of
 opening the mail (`rowClick` in `src/lib/selection.ts`, `src/components/use-long-press.ts`). While

@@ -116,6 +116,29 @@ test.describe("Mehrere Mails auswählen", () => {
     await expect(page.getByText("3 ausgewählt")).toBeVisible();
   });
 
+  test("Shift-Klick nimmt die offene Mail mit, der Fokusring umschließt die Zeile", async ({
+    page,
+  }) => {
+    const subjects = [unique("Offen A"), unique("Offen B"), unique("Offen C")];
+    for (const subject of subjects) await addMail("jonas", "jonas", subject);
+    await login(page);
+    const list = page.getByRole("list", { name: "Posteingang" });
+    await list.getByText(subjects[2]!).click();
+    await expect(page.getByRole("heading", { name: subjects[2]! })).toBeVisible();
+    await page.keyboard.down("Shift");
+    await list.getByText(subjects[0]!).click();
+    // Held a moment longer, Shift repeats: the browser then shows the focus as for the keyboard.
+    await page.keyboard.down("Shift");
+    await page.keyboard.up("Shift");
+    await expect(page.getByText("3 ausgewählt")).toBeVisible();
+    const link = page.getByRole("link", { name: new RegExp(subjects[0]!) });
+    await expect(link).toBeFocused();
+    await expect(link).toHaveCSS("outline-style", "none");
+    const row = box(page, subjects[0]!).locator("xpath=../..");
+    await expect(row).toHaveCSS("outline-style", "solid");
+    await expect(row).toHaveCSS("outline-offset", "-2px");
+  });
+
   test("x nimmt die offene Mail in die Auswahl", async ({ page }) => {
     const subject = unique("Auswahl per Taste");
     await addMail("jonas", "jonas", subject);

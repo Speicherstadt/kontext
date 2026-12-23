@@ -4,19 +4,35 @@ import type { Virtualizer } from "@tanstack/react-virtual";
 import { type RefObject, useEffect, useState } from "react";
 import { useShortcuts } from "@/components/use-shortcuts";
 import type { MailSearch } from "@/features/mail/search-params";
-import { addRange, keepListed, type Picked, pickKey, toggleKey } from "@/lib/selection";
+import {
+  type Anchor,
+  addRange,
+  keepListed,
+  type Picked,
+  pickKey,
+  rangeStart,
+  toggleKey,
+} from "@/lib/selection";
 import type { Row } from "./list-frame";
 import type { SearchBoxHandle } from "./search-box";
 import { useUndoShortcut } from "./undo";
 
 /**
  * Picking rows: one by one, a range with Shift, or all; kept only while listed. Another folder or
- * search (`resetKey`) starts without a selection.
+ * search (`resetKey`) starts without a selection. `search` names the open mail, where a range can
+ * begin too.
  */
-export const useListPicks = (rows: Row[], accountOf: (row: Row) => string, resetKey: string) => {
+export const useListPicks = (
+  rows: Row[],
+  accountOf: (row: Row) => string,
+  resetKey: string,
+  search: MailSearch,
+) => {
   const order = rows.map((row) => pickKey(accountOf(row), row.email.id));
-  const [picks, setPicks] = useState<{ keys: Set<string>; anchor?: string }>({ keys: new Set() });
+  const [picks, setPicks] = useState<{ keys: Set<string>; anchor?: Anchor }>({ keys: new Set() });
   const [selecting, setSelecting] = useState(false);
+  const openRow = rows.find((row) => isOpen(row, search));
+  const open = openRow && pickKey(accountOf(openRow), openRow.email.id);
   const selected = keepListed(picks.keys, order);
   const picked: Picked[] = rows
     .filter((row) => selected.has(pickKey(accountOf(row), row.email.id)))
@@ -28,9 +44,14 @@ export const useListPicks = (rows: Row[], accountOf: (row: Row) => string, reset
   const pick = (key: string, shift: boolean) =>
     setPicks((current) => ({
       keys: shift
-        ? addRange(keepListed(current.keys, order), order, current.anchor, key)
+        ? addRange(
+            keepListed(current.keys, order),
+            order,
+            rangeStart(order, current.anchor, open),
+            key,
+          )
         : toggleKey(keepListed(current.keys, order), key),
-      anchor: key,
+      anchor: { key, open },
     }));
   // biome-ignore lint/correctness/useExhaustiveDependencies: only the list's identity matters
   useEffect(() => {
