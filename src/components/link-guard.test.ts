@@ -642,7 +642,7 @@ describe("useLinkGuard: das Stück unter dem Zeiger (#511)", () => {
     const at = (type: string, clientX: number, clientY: number, pointerType = "mouse") =>
       act(() => void link.dispatchEvent(pointer(type, pointerType, { clientX, clientY })));
     const pointed = () => result.current.hovered?.pointed;
-    return { result, page, link, frameAt, at, pointed };
+    return { result, frameAt, at, pointed };
   };
   const start = { left: 300, top: 100, right: 400, bottom: 120 };
   const end = { left: 0, top: 120, right: 400, bottom: 140 };
@@ -677,15 +677,27 @@ describe("useLinkGuard: das Stück unter dem Zeiger (#511)", () => {
   });
 
   it("meldet bei Tastaturfokus keines, auch nach dem Zeiger", () => {
-    const { result, page, link, at, pointed } = wrapped();
-    at("pointerover", 350, 10);
+    // Links direkt in der Seite: Im Dokument eines Frames setzt jsdom keinen Fokus.
+    document.body.innerHTML = `<p>${ORDINARY}</p>`;
+    const notes = document.querySelector("p") as HTMLElement;
+    const link = notes.querySelector("a") as HTMLAnchorElement;
+    link.getClientRects = () =>
+      [new DOMRect(300, 0, 100, 20), new DOMRect(0, 20, 400, 20)] as unknown as DOMRectList;
+    const ref = { current: notes };
+    const { result } = renderHook(() => useLinkGuard(ref, "Notizen", false));
+    const at = (element: Element, type: string, clientX: number, clientY: number) =>
+      act(() => void element.dispatchEvent(pointer(type, "mouse", { clientX, clientY })));
+    const pointed = () => result.current.hovered?.pointed;
+
+    at(link, "pointerover", 350, 10);
+    expect(pointed()).toBeDefined();
     act(() => link.focus());
     expect(result.current.hovered).not.toBeNull();
     expect(pointed()).toBeUndefined();
-    at("pointermove", 350, 30);
+    at(link, "pointermove", 350, 30);
     expect(pointed()).toBeUndefined();
-    // Zurück auf den Text der Mail: Die Zeile zeigt den fokussierten Link, ohne Stück.
-    act(() => void page.body.dispatchEvent(pointer("pointerover", "mouse", { clientY: 10 })));
+    // Zurück auf den Text der Notizen: Die Zeile zeigt den fokussierten Link, ohne Stück.
+    at(notes, "pointerover", 350, 10);
     expect(result.current.hovered).not.toBeNull();
     expect(pointed()).toBeUndefined();
   });
