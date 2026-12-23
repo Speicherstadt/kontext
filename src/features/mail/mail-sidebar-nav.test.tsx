@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Mailbox } from "@/jmap/types";
@@ -25,18 +25,23 @@ afterEach(() => {
 const account = { id: "own", name: "jonas@", isPersonal: true, kind: "own" } as MailAccount;
 const folder = { id: "k", name: "Kunden", role: null } as Mailbox;
 const newClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const show = (isPending: boolean, mailboxes: Mailbox[]) => {
-  request.mockResolvedValue([["Email/query", { total: 7 }, "q"]]);
+const info = { id: "info", name: "info@", isPersonal: false, kind: "shared" } as MailAccount;
+const show = (
+  isPending: boolean,
+  mailboxes: Mailbox[],
+  { of = account, flagged = false, total = 7 } = {},
+) => {
+  request.mockResolvedValue([["Email/query", { total }, "q"]]);
   render(
     <QueryClientProvider client={newClient()}>
       <StandardFolders
         isPending={isPending}
         standard={[]}
         mailboxes={mailboxes}
-        account={account}
+        account={of}
         accountId="own"
         mailbox={undefined}
-        flagged={false}
+        flagged={flagged}
         secure={false}
         dropTarget={() => ({}) as never}
       />
@@ -49,6 +54,25 @@ describe("„Markiert“ in der Seitenleiste", () => {
     show(false, [folder]);
     expect(await screen.findByText("7")).toBeTruthy();
     expect(screen.getByText("Markiert")).toBeTruthy();
+  });
+
+  it("fehlt in einem anderen Postfach ohne markierte Mail", async () => {
+    show(false, [folder], { of: info, total: 0 });
+    await waitFor(() => expect(request).toHaveBeenCalled());
+    await expect(screen.findByText("Markiert", {}, { timeout: 100 })).rejects.toThrow();
+  });
+
+  it.each([
+    ["in einem anderen Postfach mit markierter Mail", { of: info, total: 1 }],
+    [
+      "in einem anderen Postfach ohne markierte Mail, solange es offen ist",
+      { of: info, total: 0, flagged: true },
+    ],
+    ["im eigenen Postfach ohne markierte Mail", { total: 0 }],
+  ])("steht da: %s", async (_, options) => {
+    show(false, [folder], options);
+    await waitFor(() => expect(request).toHaveBeenCalled());
+    expect(await screen.findByText("Markiert")).toBeTruthy();
   });
 
   // Ohne Ordner fehlen der Abfrage Papierkorb und Spam: Sie zählte beide mit.

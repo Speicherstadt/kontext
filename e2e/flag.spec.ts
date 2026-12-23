@@ -113,7 +113,9 @@ test.describe("Mail markieren", () => {
     await expect(page.getByRole("link", { name: /^Alle Posteingänge/ })).toBeVisible();
   });
 
-  test("ein Postfach, von dem nur ein Ordner freigegeben ist, hat „Markiert“", async ({ page }) => {
+  test("ein Postfach, von dem nur ein Ordner freigegeben ist, hat mit markierter Mail „Markiert“", async ({
+    page,
+  }) => {
     const anna = jmapAs("anna");
     const accountId = await personalAccountId("anna");
     const name = unique("Für Jonas");
@@ -123,6 +125,19 @@ test.describe("Mail markieren", () => {
     });
     const { id } = created.f;
     try {
+      await anna.call("Email/set", {
+        accountId,
+        create: {
+          mail: {
+            mailboxIds: { [id]: true },
+            keywords: { $flagged: true },
+            from: [{ email: address("anna") }],
+            subject: name,
+            bodyValues: { text: { value: name } },
+            textBody: [{ partId: "text", type: "text/plain" }],
+          },
+        },
+      });
       const rights = { mayReadItems: true, maySetKeywords: true, maySetSeen: true };
       await anna.call("Mailbox/set", {
         accountId,
@@ -134,7 +149,11 @@ test.describe("Mail markieren", () => {
       await expect(nav.getByRole("link", { name })).toBeVisible();
       await expect(nav.getByRole("link", { name: /^Markiert/ })).toBeVisible();
     } finally {
-      await anna.call("Mailbox/set", { accountId, destroy: [id] });
+      await anna.call("Mailbox/set", {
+        accountId,
+        destroy: [id],
+        onDestroyRemoveEmails: true,
+      });
     }
   });
 
