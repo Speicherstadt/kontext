@@ -72,12 +72,28 @@ export const menuPlace = (
 const FOCUSABLE = "a[href], button, input, select, textarea, [tabindex]";
 
 /**
+ * Whether an element inside takes the focus: not a hidden input, not a disabled one (also through a `fieldset`), not
+ * one out of the tab order, not one the browser does not show (it would not take the focus).
+ * `opacity: 0` counts as shown. A browser without `checkVisibility` (Safari before 17.4, jsdom)
+ * counts all as shown.
+ */
+const takesFocus = (element: HTMLElement) =>
+  !element.matches(":disabled, [tabindex^='-'], input[type='hidden']") &&
+  (element.checkVisibility?.({ visibilityProperty: true }) ?? true);
+
+/**
  * What the menu is for and gets the focus back: the link or button clicked or focused inside the
- * element (a folder's row holds its link and "…"), else the element itself.
+ * element (a folder's row holds its link and "…"), else the element itself if it takes the focus,
+ * else the first element in it that does (a calendar in the sidebar is a row around its checkbox),
+ * else the element as it is.
  */
 const ownerOf = (event: MouseEvent<HTMLElement>): HTMLElement => {
+  const row = event.currentTarget;
   const inner = (event.target as HTMLElement).closest<HTMLElement>(FOCUSABLE);
-  return inner && event.currentTarget.contains(inner) ? inner : event.currentTarget;
+  if (inner && row.contains(inner)) return inner;
+  if (row.matches(FOCUSABLE)) return row;
+  const first = Array.from(row.querySelectorAll<HTMLElement>(FOCUSABLE)).find(takesFocus);
+  return first ?? row;
 };
 
 /**
@@ -152,7 +168,7 @@ type Props = {
   /**
    * The one element the menu belongs to; it gets `onContextMenu`. It may hold several controls
    * (a row with its link and "…"); the menu then opens below, and gives the focus back to, the one
-   * the event came from.
+   * the event came from. Itself no control, the first one inside gets it back (a row's checkbox).
    */
   children: ReactElement;
   /**
