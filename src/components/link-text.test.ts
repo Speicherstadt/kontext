@@ -54,8 +54,8 @@ describe("Reihenfolge im Text eines Links einer Mail", () => {
       link("<b>\u202e</b><i>elpmaxe.a/x</i>"),
       link("\u202e/x/elpmaxe.a//:sptth", `style="display: block"`),
       // Ein LRO kehrt hebräische und arabische Buchstaben um.
-      link("\u202dאב.example\u202c"),
-      `<p>\u202dתל ${link("אב.example")}</p>`,
+      link("\u202dאב.example\u202c", "", "https://אב.example/"),
+      `<p>\u202dתל ${link("אב.example", "", "https://אב.example/")}</p>`,
     ])
       expect(warningOf(html), html).toBe("unchecked");
   });
@@ -83,7 +83,7 @@ describe("Reihenfolge im Text eines Links einer Mail", () => {
       link(`<bdo dir="rtl">elpmaxe.a/x</bdo>`),
       link(`<span style="${override}">elpmaxe.a/x</span>`),
       `<style>a * { unicode-bidi: isolate-override !important; direction: rtl !important }</style>${link("<b><i>elpmaxe.a/x</i></b>")}`,
-      link(`<bdo dir="ltr">אב.example</bdo>`),
+      link(`<bdo dir="ltr">אב.example</bdo>`, "", "https://אב.example/"),
     ])
       expect(warningOf(html), html).toBe("unchecked");
   });
@@ -100,6 +100,8 @@ describe("Reihenfolge im Text eines Links einer Mail", () => {
       ...["\u070f", "\u0600", "\u0661/", "\u05c0", "\u06d4", "\u07c0"].map(
         (sign) => `b.example/${sign}a.example`,
       ),
+      // Leerraum am Rand eines Isolats rückt an den Rand des Texts.
+      "b.example/\u2068 \u2068a.example",
       "com\u200f.\u200fexample\u200f.pdf",
       "a.example\u200f.pdf",
     ])
@@ -122,16 +124,27 @@ describe("Reihenfolge im Text eines Links einer Mail", () => {
     for (const html of [
       `<p dir="rtl">${link(`b.example/<span dir="ltr">a.example</span>`)}</p>`,
       `<p dir="rtl">${link(`b.example/<bdi>a.example</bdi>/x`)}</p>`,
+      `<p dir="rtl">${link(`b.example/<bdi> a.example</bdi>`)}</p>`,
+      `<p dir="rtl">${link(`b.example<span dir="rtl">/</span>a.example`)}</p>`,
       `<p dir="rtl">${link(`<b style="display: inline-block">b.example</b>/a.example`)}</p>`,
       `<p>\u2067${link(`b.example/<span dir="ltr">a.example</span>`)}</p>`,
       link(`b.example/<span dir="ltr">a.example</span>`, `dir="rtl"`),
+      // Ein Tabulator und andere Trennzeichen teilen sie ebenso (UAX #9, L1).
+      `<p dir="rtl">${link("b.example/\u001fa.example")}</p>`,
+      `<p dir="rtl">${link("https://b.example/\ta.example", `style="white-space: pre"`)}</p>`,
       `<p style="unicode-bidi: plaintext">א ${link(`b.example/<bdi>a.example</bdi>`)}</p>`,
     ])
       expect(warningOf(html), html).toBe("unchecked");
   });
 
   it("liest in Text von rechts nach links auch ohne die Zeichen, die dort ans Ende rücken", () => {
-    for (const text of ["/a.example", "1/a.example", "192.0.2.1/a.example", "- https://a.example"])
+    for (const text of [
+      "/a.example",
+      "1/a.example",
+      "192.0.2.1/a.example",
+      "\u07c0a.example",
+      "- https://a.example",
+    ])
       expect(warningOf(`<p dir="rtl">${link(text)}</p>`), text).toBe("mismatch");
     for (const text of ["/b.example", "24.b.example", "2024.pdf", "1. Angebot", "(b.example)"])
       expect(warningOf(`<p dir="rtl">${link(text)}</p>`), text).toBeNull();
@@ -172,7 +185,9 @@ describe("Reihenfolge im Text eines Links einer Mail", () => {
       `<p dir="rtl">${link(`<span dir="ltr">https://b.example</span>/`)}</p>`,
       `<p dir="rtl">${link(`קובץ <span dir="ltr">Plan.pdf</span>`)}</p>`,
       `<div dir="rtl">${link(`<div>Shop</div><div>https://b.example/x</div>`)}</div>`,
+      `<div dir="rtl">${link("\n\t\tלחצו כאן\n\t\thttps://b.example/x\n\t")}</div>`,
       `<p>${link(`<bdi>b</bdi>.example`)}</p>`,
+      `<p>${link("\u2068Max\u2069 shared \u2068Plan 2.pdf\u2069")}</p>`,
       `<p>${link(`<img alt=""><div>Zur Rechnung\u034f</div>`)}</p>`,
     ]) {
       expect(warningOf(html), html).toBeNull();
