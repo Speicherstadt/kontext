@@ -36,11 +36,12 @@ const namesOne = (key: unknown, ids: string[]): boolean =>
 /**
  * Whether the query belongs to one of the accounts in `gone`. A key that starts with an account
  * (`known`) is that account's alone: ids count per account (RFC 8620 §1.2), so its folder or
- * address book may well be called like the account that is gone.
+ * address book may well be called like the account that is gone. Only the busy times name people
+ * there (features/calendar/availability-queries.ts), and a person's id is that of their account.
  */
 const belongsTo = (queryKey: QueryKey, gone: string[], known: string[]): boolean =>
   known.some((id) => id === queryKey[0])
-    ? gone.some((id) => id === queryKey[0])
+    ? namesOne(queryKey[0], gone) || (queryKey[1] === "availability" && namesOne(queryKey[2], gone))
     : namesOne(queryKey, gone);
 
 /**
