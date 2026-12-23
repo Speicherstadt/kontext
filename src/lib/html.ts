@@ -122,6 +122,22 @@ const darkenColors = (element: Element) => {
   if (darkBackground) element.setAttribute("bgcolor", darkBackground);
 };
 
+/** What runs, loads or asks for input; also taken out of a signature (signature-html.ts). */
+export const FORBIDDEN_TAGS = [
+  "script",
+  "form",
+  "input",
+  "button",
+  "textarea",
+  "select",
+  "iframe",
+  "object",
+  "embed",
+  "link",
+  "meta",
+  "base",
+];
+
 /**
  * Cleans foreign mail HTML. Scripts, forms and event handlers go; links open in a new tab.
  * Remote images stay blocked (they reveal that the mail was read) until `allowRemote` is set:
@@ -201,20 +217,7 @@ export const sanitizeMailHtml = (
     WHOLE_DOCUMENT: false,
     // Parsed as a document, a leading `<style>` would go to the head again and be lost.
     FORCE_BODY: headStyles,
-    FORBID_TAGS: [
-      "script",
-      "form",
-      "input",
-      "button",
-      "textarea",
-      "select",
-      "iframe",
-      "object",
-      "embed",
-      "link",
-      "meta",
-      "base",
-    ],
+    FORBID_TAGS: FORBIDDEN_TAGS,
     FORBID_ATTR: ["srcset"],
     ALLOW_UNKNOWN_PROTOCOLS: false,
     ADD_ATTR: ["target"],

@@ -1,0 +1,240 @@
+/**
+ * Signaturen als HTML-Quelltext: was aus Outlook oder Word kommt, bleibt mit Layout-Tabellen und
+ * Inline-Styles, wie es ist (der Editor würde es auf sein Schema kürzen, mail-core/rich-text.ts).
+ * Gespeichert steht es in einem `<div data-signature-html>`; daran erkennen es die Einstellungen und
+ * der Composer, der es als geschlossenen Block einsetzt (mail-core/signature/block.ts).
+ *
+ * Bilder stecken als `data:` in der Signatur und gehen beim Senden als Teile mit `cid:` hinaus, weil
+ * viele Mailprogramme `data:` nicht zeigen. Beim Bearbeiten steht im Quelltext nur ein kurzer Name
+ * dafür. Rein, bis auf das Lesen in einem eigenen Dokument, das nichts lädt.
+ */
+import DOMPurify from "dompurify";
+import { base64ToBytes } from "./bytes";
+import { FORBIDDEN_TAGS } from "./html";
+import { lookup } from "./lookup";
+
+const MARK = "data-signature-html";
+
+const parse = (html: string) => new DOMParser().parseFromString(html, "text/html").body;
+
+/** Bilder, die Mailprogramme zeigen; SVG gehört nicht dazu. */
+const PICTURE_DATA = /^data:(image\/(?:png|jpeg|gif|webp));base64,([a-z0-9+/=\s]+)$/i;
+
+const isWebAddress = (src: string) => /^https?:\/\//i.test(src);
+
+/**
+ * Ohne Skripte, Event-Attribute, Formulare und Stylesheets (ein `<style>` gälte für die ganze Mail,
+ * und viele Mailprogramme verwerfen es). `blob:` bleibt an Bildern: So zeigt der Composer die Bilder
+ * eines wieder geöffneten Entwurfs (features/mail/inline-image-urls.ts).
+ */
+export const cleanSignature = (html: string): string => {
+  const purify = DOMPurify();
+  purify.addHook("uponSanitizeAttribute", (node, data) => {
+    if (node.localName === "img" && data.attrName === "src" && data.attrValue.startsWith("blob:"))
+      data.forceKeepAttr = true;
+  });
+  return purify.sanitize(html, {
+    FORBID_TAGS: [...FORBIDDEN_TAGS, "style", "svg", "math", "audio", "video"],
+    FORBID_ATTR: ["srcset"],
+  });
+};
+
+/** Ob die gespeicherte Signatur aus dem HTML-Quelltext kommt. */
+export const isHtmlSignature = (html: string): boolean =>
+  /^\s*<div\b[^>]*\bdata-signature-html\b/i.test(html);
+
+export const markedSignature = (html: string): string => `<div ${MARK}="">${html}</div>`;
+
+export const unmarkedSignature = (html: string): string =>
+  isHtmlSignature(html) ? (parse(html).firstElementChild?.innerHTML ?? "") : html;
+
+/** Das Zitat einer Mail ohne die Marken ihrer Signaturen: Zitiertes bleibt bearbeitbar. */
+export const withoutSignatureMarks = (html: string): string =>
+  html.replace(/(<div\b[^>]*?)\sdata-signature-html(?:="[^"]*")?/gi, "$1");
+
+/** Der Quelltext, wie man ihn bearbeitet, und die Bilder, für die darin nur ein Name steht. */
+export type SignatureSource = { html: string; pictures: Record<string, string> };
+
+const freeName = (taken: string, from = 1): string =>
+  new RegExp(`\\bbild-${from}\\b`).test(taken) ? freeName(taken, from + 1) : `bild-${from}`;
+
+/** Jedes `data:`-Bild durch einen kurzen Namen ersetzt; der übrige Text bleibt Zeichen für Zeichen. */
+export const foldPictures = ({ html, pictures }: SignatureSource): SignatureSource => {
+  const match = /\bsrc\s*=\s*(["'])(data:image\/(?:png|jpeg|gif|webp);base64,[^"']+)\1/i.exec(html);
+  if (!match) return { html, pictures };
+  const name = freeName(`${html.replace(/data:[^"']+/g, "")} ${Object.keys(pictures).join(" ")}`);
+  return foldPictures({
+    html: html.replace(match[0], () => `src="${name}"`),
+    pictures: { ...pictures, [name]: match[2]! },
+  });
+};
+
+export type SignaturePicture = {
+  /** Wie es im Quelltext steht: der Name, eine Web-Adresse oder ein Verweis, der hier nicht gilt. */
+  src: string;
+  /** Alternativtext oder Dateiname, damit man das Bild wiedererkennt; sonst leer. */
+  label: string;
+  /** Die Breite, in der es gezeigt wird, falls angegeben. */
+  width: number | null;
+  /** `missing`: `cid:` einer alten Mail, ein Pfad aus Word …; das Bild muss hochgeladen werden. */
+  state: "embedded" | "web" | "missing";
+};
+
+const fileName = (src: string) =>
+  /^(cid|data|blob):/i.test(src) ? "" : (src.split(/[\\/]/).at(-1) ?? "");
+
+const shownWidth = (img: HTMLImageElement): number | null =>
+  Number.parseInt(img.getAttribute("width") ?? img.style.width, 10) || null;
+
+const stateOf = (src: string, pictures: Record<string, string>): SignaturePicture["state"] =>
+  lookup(pictures, src) ? "embedded" : isWebAddress(src) ? "web" : "missing";
+
+/** Die Bilder der Signatur in ihrer Reihenfolge, jedes einmal. */
+export const signaturePictures = ({ html, pictures }: SignatureSource): SignaturePicture[] => {
+  const all = Array.from(parse(html).querySelectorAll("img"), (img) => {
+    const src = img.getAttribute("src") ?? "";
+    return {
+      src,
+      label: img.alt.trim() || fileName(src),
+      width: shownWidth(img),
+      state: stateOf(src, pictures),
+    };
+  });
+  return all.filter(({ src }, index) => all.findIndex((other) => other.src === src) === index);
+};
+
+const LINE_PARENTS = ["TD", "TH", "P", "DIV", "LI", "BODY"];
+/** Zwischen ihren Zeilen und Zellen zeigt eine Tabelle keinen Text. */
+const TABLE_PARENTS = ["TABLE", "TBODY", "THEAD", "TFOOT", "TR"];
+const endsLine = (neighbour: ChildNode | null, parent: Node) =>
+  neighbour ? neighbour.nodeName === "BR" : LINE_PARENTS.includes(parent.nodeName);
+
+/**
+ * Der Quelltext ohne seine Zeilenumbrüche und Einrückungen, wie man ihn sieht: ein Umbruch ist ein
+ * Leerzeichen, am Anfang und Ende einer Zeile nichts. Sonst stünden sie im Textteil der Mail
+ * (htmlToText), und Tiptap nähme manche beim Einlesen ganz weg (elementFromString in @tiptap/core),
+ * sodass zwei Symbole zusammenrückten.
+ */
+const collapseBreaks = (node: Node): void => {
+  for (const child of [...node.childNodes]) {
+    if (child.nodeType !== Node.TEXT_NODE) {
+      if (child.nodeName !== "PRE") collapseBreaks(child);
+      continue;
+    }
+    if (TABLE_PARENTS.includes(node.nodeName)) {
+      child.remove();
+      continue;
+    }
+    // Nicht \s: Ein geschütztes Leerzeichen bleibt.
+    const text = (child.nodeValue ?? "").replace(/[ \t\r\n]*[\r\n][ \t\r\n]*/g, " ");
+    const started = endsLine(child.previousSibling, node) ? text.replace(/^ +/, "") : text;
+    child.nodeValue = endsLine(child.nextSibling, node) ? started.replace(/ +$/, "") : started;
+  }
+};
+
+/**
+ * Die Signatur zum Speichern oder für die Vorschau: bereinigt und mit ihren Bildern. Für ein Bild,
+ * das noch fehlt, steht sein Alternativtext, nie ein kaputtes Bild.
+ */
+export const unfoldPictures = ({ html, pictures }: SignatureSource): string => {
+  const body = parse(html);
+  for (const img of body.querySelectorAll("img")) {
+    const src = img.getAttribute("src") ?? "";
+    const state = stateOf(src, pictures);
+    if (state === "missing") img.replaceWith(img.alt);
+    else if (state === "embedded") img.setAttribute("src", lookup(pictures, src)!);
+    img.removeAttribute("data-cid");
+  }
+  collapseBreaks(body);
+  return cleanSignature(body.innerHTML);
+};
+
+/** Eingefügtes HTML ohne die Bilder, die hier niemand laden kann, und wie sie heißen. */
+export const withoutMissingPictures = (html: string): { html: string; missing: string[] } => {
+  const source = foldPictures({ html, pictures: {} });
+  const missing = signaturePictures(source).filter(({ state }) => state === "missing");
+  if (!missing.length) return { html, missing: [] };
+  const body = parse(html);
+  for (const img of body.querySelectorAll("img")) {
+    if (missing.some(({ src }) => src === (img.getAttribute("src") ?? ""))) img.remove();
+  }
+  return { html: body.innerHTML, missing: missing.map(({ label }) => label) };
+};
+
+export type SignaturePart = {
+  cid: string;
+  name: string;
+  type: string;
+  bytes: Uint8Array<ArrayBuffer>;
+};
+
+/**
+ * Für die Mail: jedes `data:`-Bild mit einer Content-ID (`data-cid`, lib/inline-images.ts) und als
+ * Datei, die mitgeht. Im Editor zeigt es sich weiter aus seinem `data:`.
+ */
+export const signatureParts = (
+  html: string,
+  newCid: () => string,
+): { html: string; parts: SignaturePart[] } => {
+  if (!/<img\b/i.test(html)) return { html, parts: [] };
+  const body = parse(html);
+  const parts = Array.from(body.querySelectorAll("img")).flatMap((img, index) => {
+    img.removeAttribute("data-cid");
+    const [, type, data] = PICTURE_DATA.exec(img.getAttribute("src") ?? "") ?? [];
+    if (!type || !data) return [];
+    const cid = newCid();
+    img.setAttribute("data-cid", cid);
+    const extension = type.toLowerCase() === "image/jpeg" ? "jpg" : type.slice("image/".length);
+    return [
+      {
+        cid,
+        name: `signatur-${index + 1}.${extension}`,
+        type: type.toLowerCase(),
+        bytes: base64ToBytes(data.replace(/\s+/g, "")),
+      },
+    ];
+  });
+  return { html: body.innerHTML, parts };
+};
+
+/** Namen, die der Editor für dasselbe anders schreibt, und Hüllen, die nichts zeigen. */
+const SAME_TAG: Record<string, string> = { b: "strong", i: "em", strike: "s", del: "s", div: "p" };
+const PLAIN_TAGS = ["span", "tbody", "colgroup", "col"];
+const SHOWN_ATTRIBUTES = [
+  "align",
+  "alt",
+  "bgcolor",
+  "border",
+  "color",
+  "colspan",
+  "face",
+  "height",
+  "href",
+  "rowspan",
+  "src",
+  "valign",
+  "width",
+];
+
+/** Was man an einem Element sieht: das Element, seine Inline-Styles und Attribute. */
+const featuresOf = (element: Element): string[] => {
+  const tag = lookup(SAME_TAG, element.localName) ?? element.localName;
+  const style = (element as HTMLElement).style;
+  return [
+    ...(PLAIN_TAGS.includes(tag) ? [] : [tag]),
+    ...Array.from(style, (name) => `${name}: ${style.getPropertyValue(name)}`),
+    ...SHOWN_ATTRIBUTES.flatMap((name) => {
+      const value = element.getAttribute(name);
+      return value ? [`${name}=${value}`] : [];
+    }),
+  ];
+};
+
+const allFeatures = (html: string) =>
+  Array.from(parse(html).querySelectorAll("*")).flatMap(featuresOf);
+
+/** Ob der Editor aus `html` etwas verworfen hat, das man sieht; `kept` ist, was er daraus machte. */
+export const losesFormatting = (html: string, kept: string): boolean => {
+  const left = new Set(allFeatures(kept));
+  return allFeatures(html).some((feature) => !left.has(feature));
+};

@@ -270,6 +270,17 @@
 .editor-content .ProseMirror [data-resize-handle="bottom-left"] {
   cursor: nesw-resize;
 }
+/* A signature from HTML source: a closed block (mail-core/signature/block.ts). */
+.editor-content .ProseMirror .signature-block {
+  margin: 0 0 0.6em;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  user-select: none;
+}
+.editor-content .ProseMirror .signature-block.ProseMirror-selectednode {
+  outline: 2px solid var(--accent);
+}
 .editor-content .ProseMirror p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
   color: var(--muted);

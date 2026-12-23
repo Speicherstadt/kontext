@@ -1,0 +1,136 @@
+import { cleanup, renderHook } from "@testing-library/react";
+import { Editor } from "@tiptap/core";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Identity } from "@/jmap/types";
+import type { ComposeMode } from "@/lib/compose";
+import { sendableHtml } from "@/lib/inline-images";
+import { markedSignature } from "@/lib/signature-html";
+import { richText } from "@/mail-core/rich-text";
+import { SignatureBlock } from "@/mail-core/signature/block";
+import { type FillInput, useComposerFill } from "./composer-fill";
+import { useHeldFiles } from "./use-held-files";
+
+const PNG = "data:image/png;base64,iVBORw0KGgo=";
+const HTML = markedSignature(
+  `<table style="font-family:Arial"><tbody><tr><td width="132"><img src="${PNG}" width="132"></td><td>Weber</td></tr></tbody></table>`,
+);
+
+let editor: Editor;
+afterEach(() => {
+  editor.destroy();
+  cleanup();
+});
+
+const quoted = (html: string) => ({
+  id: "m1",
+  subject: "Angebot",
+  from: [{ name: "Max", email: "max@extern.test" }],
+  to: [{ name: null, email: "anna@weber.test" }],
+  cc: null,
+  receivedAt: "2026-12-01T10:00:00Z",
+  htmlBody: [{ partId: "1", type: "text/html" }],
+  textBody: [{ partId: "1", type: "text/html" }],
+  attachments: [],
+  bodyValues: { "1": { value: html } },
+});
+
+/** Füllt das Formular und sagt, was im Editor steht und welche Bilder mitgehen. */
+const filled = (mode: ComposeMode, htmlSignature: string, original?: string) => {
+  editor = new Editor({ extensions: [...richText(), SignatureBlock], content: "" });
+  const setImages = vi.fn();
+  const set = () => {};
+  const identity = {
+    id: "a",
+    name: "Anna",
+    email: "anna@weber.test",
+    replyTo: null,
+    bcc: null,
+    textSignature: "",
+    htmlSignature,
+  } as Identity;
+  const { result: held } = renderHook(() => useHeldFiles({} as never, "acc"));
+  const state = new Proxy(
+    { initialized: { current: false } },
+    { get: (target, key) => (key === "initialized" ? target.initialized : set) },
+  );
+  renderHook(() =>
+    useComposerFill({
+      state,
+      editor,
+      mode,
+      accountId: "acc",
+      sourceEmailId: original ? "m1" : undefined,
+      source: original ? quoted(original) : null,
+      eml: {},
+      asEml: false,
+      identities: [identity],
+      sendersReady: true,
+      sendAccountId: "acc",
+      account: { isPersonal: true, name: "anna@weber.test" },
+      username: "anna@weber.test",
+      myAddresses: ["anna@weber.test"],
+      ownAddresses: ["anna@weber.test"],
+      originalImages: { done: true, urls: {} },
+      originalRemote: false,
+      serverEncrypted: { done: true, value: false },
+      held: held.current,
+      pics: { setImages },
+      onClosedForward: set,
+    } as unknown as FillInput),
+  );
+  const images = setImages.mock.calls[0]![0] as { blobId: string; cid: string; type: string }[];
+  return { html: editor.getHTML(), images, blobOf: held.current.blobOf };
+};
+
+describe("die Signatur beim Schreiben", () => {
+  it.each(["new", "reply", "replyAll", "forward"] as const)(
+    "%s: HTML unverändert, das Logo geht als eigener Teil mit",
+    async (mode) => {
+      const { html, images, blobOf } = filled(
+        mode,
+        HTML,
+        mode === "new" ? undefined : "<p>Hallo</p>",
+      );
+      expect(html).toContain('<table style="font-family:Arial">');
+      expect(images).toHaveLength(1);
+      const sent = sendableHtml(html);
+      expect(sent.cids).toEqual([images[0]!.cid]);
+      expect(sent.html).not.toContain("data:");
+      expect(images[0]!.type).toBe("image/png");
+      // Bis zum Speichern oder Senden im Browser: so geht es auch verschlüsselt hinaus.
+      expect(blobOf(images[0]!.blobId)?.size).toBe(8);
+    },
+  );
+
+  it("ein Logo aus dem Editor geht genauso mit, die Signatur bleibt bearbeitbar", () => {
+    const { html, images } = filled("new", `<p>Anna <img src="${PNG}" width="90"></p>`);
+    expect(html).not.toContain("data-signature-html");
+    expect(sendableHtml(html).cids).toEqual([images[0]!.cid]);
+  });
+
+  it.each(["new", "draft"] as const)(
+    "%s: wer aus einem anderen Feld in den Text kommt, überschreibt sie nicht",
+    (mode) => {
+      const recipient = document.body.appendChild(document.createElement("input"));
+      recipient.focus();
+      filled(mode, HTML, mode === "draft" ? `<p>Text</p>${HTML}` : undefined);
+      editor.view.dispatch(editor.state.tr.insertText("Hallo"));
+      recipient.remove();
+      expect(editor.getHTML()).toContain("Weber");
+      expect(editor.getHTML()).toContain("Hallo");
+    },
+  );
+
+  it("ein Entwurf behält seinen Block und bekommt keine zweite Signatur", () => {
+    const { html, images } = filled("draft", HTML, `<p>Text</p>${markedSignature("<p>Alt</p>")}`);
+    expect(html).toContain(markedSignature("<p>Alt</p>"));
+    expect(html).not.toContain("Weber");
+    expect(images).toEqual([]);
+  });
+
+  it("die Signatur in einer zitierten Mail ist kein Block", () => {
+    const { html } = filled("reply", "", markedSignature("<p>Extern</p>"));
+    expect(html).toContain("Extern");
+    expect(html).not.toContain("data-signature-html");
+  });
+});

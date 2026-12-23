@@ -386,6 +386,17 @@ IMAP and SMTP.
 - **Signature** under *Settings → Signature*: for every address you send from (your own,
   info@ …), sender name, the default for “Reply to” and a signature with formatting. A new mail gets the signature of the
   sender address, a reply gets it above the quote.
+  - **Logo and pictures:** “Insert picture” in the bar, or paste or drop one. Kontext makes a large
+    photo as small as the signature shows it. Click a picture and choose “Edit picture” for its
+    alternative text, width and link. Pictures go out inside the mail, so the recipient sees
+    them without loading anything from the internet.
+  - **HTML:** “Editor / HTML” above the field switches to the source, for a finished signature from
+    another mail program: paste it or use “Load HTML file” (Outlook keeps its own as `.htm`). Layout
+    tables, fonts and spacing stay as they are; scripts and forms are removed. The preview shows
+    the result. Pictures that did not come along are listed with “Upload”.
+    Switching back to the editor asks first if something would be lost.
+  - In a new mail a signature from HTML is one closed block that “Remove signature” takes out as a
+    whole; one written in the editor can still be changed in the mail.
 - **Company signature:** If the company administration creates one and applies it for everyone, it replaces
   the signatures of all employees, including ones they changed themselves.
 

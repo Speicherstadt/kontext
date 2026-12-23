@@ -29,6 +29,15 @@ const PLACEHOLDERS: [string, keyof Values][] = [
   ["[Abteilung]", "department"],
 ];
 
+/**
+ * So groß darf die HTML-Signatur werden, in UTF-8. Stalwart nimmt je Feld `maxSignatureSize`, von
+ * Haus aus 102.400 Bytes (crates/registry/src/schema/structs_impl.rs v1.3.1, geprüft in
+ * crates/jmap/src/identity/set.rs); der Rest ist Platz für die eingesetzten Angaben.
+ */
+export const SIGNATURE_MAX_BYTES = 100_000;
+
+export const byteLength = (text: string): number => new TextEncoder().encode(text).length;
+
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /** Whether a line names a placeholder that has no value. */
@@ -63,7 +72,8 @@ const withoutEmpty = (html: string) => {
   let after = html;
   while (after !== before) {
     before = after;
-    after = after.replace(/<([a-z][a-z0-9]*)\b[^>]*>\s*<\/\1>/gi, "");
+    // Eine Zelle bleibt auch leer: Ohne sie rückten die anderen der Zeile auf.
+    after = after.replace(/<(?!t[dh]\b)([a-z][a-z0-9]*)\b[^>]*>\s*<\/\1>/gi, "");
   }
   return after;
 };
@@ -73,30 +83,43 @@ const ROW = /<tr\b[^>]*>(?:(?!<\/?(?:tr|table)\b)[\s\S])*<\/tr>/gi;
 const ROWLESS_TABLE =
   /<table\b[^>]*>\s*(?:<colgroup\b[^>]*>[\s\S]*?<\/colgroup>)?\s*(?:<tbody\b[^>]*>\s*<\/tbody>)?\s*<\/table>/gi;
 
+/** Every block the editor writes (StarterKit: headings, quotes, lists, code, rules) ends a line. */
+const LINE_END =
+  /(?<=<br\s*\/?>|<hr\s*\/?>|<\/(?:p|div|li|h[1-6]|blockquote|pre|ul|ol|table|tr|td|th)>)/i;
+
+const hasText = (html: string) => /\S/.test(html.replace(/<[^>]*>|&nbsp;|&#160;|\u00a0/g, ""));
+
+/**
+ * Whether a table row is one line: no cell holds several, and none reaches into the next rows. The
+ * row of a layout table (the logo beside the whole address) is not; there its lines count.
+ */
+const isOneLine = (row: string) =>
+  !/\browspan\s*=\s*["']?(?:[2-9]|1\d)/i.test(row) &&
+  row.split(/<\/t[dh]>/i).every((cell) => cell.split(LINE_END).filter(hasText).length <= 1);
+
 /**
  * In a table a row is the line ("Telefon | [Telefon]"): it goes as a whole, label cell and all,
  * and so does a table that loses every row.
  */
 const withoutEmptyRows = (html: string, values: Values) =>
-  html.replace(ROW, (row) => (lacksValue(row, values) ? "" : row)).replace(ROWLESS_TABLE, "");
+  html
+    .replace(ROW, (row) => (lacksValue(row, values) && isOneLine(row) ? "" : row))
+    .replace(ROWLESS_TABLE, "");
 
 /**
  * HTML lines end with <br> or a closing block such as a paragraph (as the editor writes them). A
- * line without a value loses its text and its <br>; what it leaves empty goes too: its bold or
+ * line without a value loses its text, its icon and its <br>; what it leaves empty goes too: its bold or
  * link, the <br> before it at a paragraph's end, a paragraph of nothing but such lines.
  */
 export const fillHtml = (template: string, values: Values): string => {
   const escaped = Object.fromEntries(
     Object.entries(values).map(([key, value]) => [key, escapeHtml(value)]),
   ) as Values;
-  // Every block the editor writes (StarterKit: headings, quotes, lists, code, rules) ends a line,
-  // or a heading before a line that goes would go with it.
-  const lines = withoutEmptyRows(template, values).split(
-    /(?<=<br\s*\/?>|<hr\s*\/?>|<\/(?:p|div|li|h[1-6]|blockquote|pre|ul|ol|table|tr|td|th)>)/i,
-  );
+  // Without the end of a heading, one before a line that goes would go with it.
+  const lines = withoutEmptyRows(template, values).split(LINE_END);
   const kept = lines.map((line) =>
     lacksValue(line, values)
-      ? `${GONE}${withoutEmpty((line.match(/<(?!br\b)[^>]*>/gi) ?? []).join(""))}${GONE}`
+      ? `${GONE}${withoutEmpty((line.match(/<(?!(?:br|img)\b)[^>]*>/gi) ?? []).join(""))}${GONE}`
       : fill(line, escaped),
   );
   return kept

@@ -1,0 +1,25 @@
+/**
+ * Eine HTML-Signatur, wie der Empfänger sie sieht: in einem Shadow DOM, damit weder die Stile der App
+ * sie ändern noch ihre die App, und auf Weiß wie Papier, weil ihre Farben dafür gewählt sind.
+ * `contain` hält auch `position: fixed` in ihrem Rahmen.
+ */
+import { cleanSignature } from "@/lib/signature-html";
+
+const STYLE = `
+  :host { all: initial; display: block; contain: content; overflow-x: auto; background: #fff; }
+  div { padding: 8px; font: 15px/1.6 system-ui, sans-serif; color: #09090b; overflow-wrap: anywhere; }
+  img { max-width: 100%; }
+`;
+
+/** Zeigt `html` in `host`; ein Klick auf einen Link darin verlässt die App nicht. */
+export const showSignature = (host: HTMLElement, html: string): void => {
+  const root = host.shadowRoot ?? host.attachShadow({ mode: "open" });
+  const style = document.createElement("style");
+  style.textContent = STYLE;
+  const content = document.createElement("div");
+  content.innerHTML = cleanSignature(html);
+  for (const link of content.querySelectorAll("a, area")) {
+    link.addEventListener("click", (event) => event.preventDefault());
+  }
+  root.replaceChildren(style, content);
+};

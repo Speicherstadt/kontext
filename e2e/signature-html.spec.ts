@@ -1,0 +1,258 @@
+/**
+ * Eine fertige Signatur aus einem anderen Mailprogramm (#653): HTML-Quelltext einfügen, das Logo
+ * hochladen, und beim Empfänger kommt an, was die Vorschau zeigt; das Logo als eingebetteter Teil
+ * (cid:, RFC 2392), auch aus einem wieder geöffneten Entwurf und in einer Antwort.
+ */
+import { readFileSync } from "node:fs";
+import { expect, type Page, test } from "@playwright/test";
+import { updateIdentity } from "../src/jmap/settings";
+import type { Identity } from "../src/jmap/types";
+import {
+  address,
+  jmapAs,
+  login,
+  mailsWithSubject,
+  personalAccountId,
+  removeMails,
+  unique,
+} from "./helpers";
+
+/** Ein Bild, viel breiter als das Logo gezeigt wird: Kontext verkleinert es. */
+const LOGO = readFileSync("docs/screenshots/deputy.png");
+
+const SOURCE = `<!-- Signatur -->
+<table role="presentation" cellspacing="0" cellpadding="0" width="480" style="width:480px;border-collapse:collapse;font-family:Georgia,serif;font-size:13px;">
+  <tbody>
+    <tr>
+      <td width="132" valign="middle" style="width:132px;padding:0 16px 0 0;">
+        <a href="https://weber-haustechnik.test/"><img src="cid:A72D83E7?targetId=DSWI%402454" alt="Weber Logo" width="132" style="width:132px;height:auto;"></a>
+      </td>
+      <td valign="top" style="padding:0;">
+        <strong style="color:#007FA3;">[Name]</strong><br>
+        Direkt: <a href="tel:[Telefon]">[Telefon]</a><br>
+        Weber Haustechnik GmbH<script>window.hacked = true</script>
+      </td>
+    </tr>
+  </tbody>
+</table>`;
+
+const identitiesOf = async (user: string) => {
+  const { list } = await jmapAs(user).call<{ list: Identity[] }>(
+    "Identity/get",
+    { accountId: await personalAccountId(user) },
+    ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail", "urn:ietf:params:jmap:submission"],
+  );
+  return list;
+};
+
+/** Leer für die anderen Tests. */
+const withoutSignature = async (user: string) => {
+  const accountId = await personalAccountId(user);
+  for (const { id } of await identitiesOf(user))
+    await updateIdentity(jmapAs(user), accountId, id, { htmlSignature: "", textSignature: "" });
+};
+
+type Received = {
+  bodyStructure: unknown;
+  htmlBody: { partId: string }[];
+  textBody: { partId: string }[];
+  attachments: { cid: string | null; disposition: string | null; type: string; size: number }[];
+  bodyValues: Record<string, { value: string }>;
+};
+
+const receivedBy = async (user: string, subject: string): Promise<Received | null> => {
+  const [mail] = await mailsWithSubject<Received>(
+    jmapAs(user),
+    await personalAccountId(user),
+    [subject],
+    ["bodyStructure", "htmlBody", "textBody", "attachments", "bodyValues"],
+    { get: { fetchAllBodyValues: true } },
+  );
+  return mail ?? null;
+};
+
+/** Fügt den Quelltext ein und lädt das Logo hoch, das ihm fehlt. */
+const pasteSource = async (page: Page, source: string) => {
+  await page.getByRole("button", { name: "HTML", exact: true }).first().click();
+  await page
+    .getByRole("textbox", { name: /HTML-Quelltext/ })
+    .first()
+    .fill(source);
+  await expect(page.getByText("Fehlt noch, bitte hochladen")).toBeVisible();
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Weber Logo hochladen" }).click();
+  await (await chooser).setFiles({ name: "logo.png", mimeType: "image/png", buffer: LOGO });
+  await expect(page.getByRole("button", { name: "Weber Logo ersetzen" })).toBeVisible();
+};
+
+const shownWidth = (page: Page, frame: string) =>
+  page
+    .locator(frame)
+    .locator("img")
+    .first()
+    .evaluate((img: HTMLImageElement) => (img.naturalWidth ? img.width : 0));
+
+const compose = async (page: Page, subject: string) => {
+  await page.goto("/mail");
+  await page.getByRole("link", { name: "Neue Mail" }).first().click();
+  await page.getByRole("combobox", { name: "An" }).fill(address("anna"));
+  await page.keyboard.press("Enter");
+  await page.getByLabel("Betreff").fill(subject);
+  const body = page.getByRole("textbox", { name: "Ihre Nachricht …" });
+  await body.locator("p").first().click();
+  await page.keyboard.type("Guten Tag,");
+  return body;
+};
+
+const expectSignature = (mail: Received) => {
+  const html = mail.bodyValues[mail.htmlBody[0]!.partId]!.value;
+  expect(html).toContain("font-family:Georgia,serif");
+  expect(html).toContain(
+    '<td width="132" valign="middle" style="width:132px;padding:0 16px 0 0;">',
+  );
+  expect(html).not.toMatch(/data:image|hacked/);
+  const logo = mail.attachments.find((part) => part.type === "image/png");
+  expect(logo?.disposition).toBe("inline");
+  expect(html).toContain(`src="cid:${logo!.cid!.replace(/^<|>$/g, "")}"`);
+  expect(logo!.size).toBeLessThan(LOGO.length);
+  expect(JSON.stringify(mail.bodyStructure)).toContain("multipart/related");
+  return html;
+};
+
+test.describe("Signatur als HTML", () => {
+  test.afterEach(async () => {
+    await withoutSignature("max");
+  });
+
+  test("eigene Signatur mit Logo: Vorschau, Entwurf, Versand und Antwort", async ({ page }) => {
+    test.setTimeout(90_000);
+    await login(page, "max");
+    await page.goto("/settings?section=signature");
+    await pasteSource(page, SOURCE.replace("[Name]", "Max Becker").replaceAll("[Telefon]", "4711"));
+    const preview = "section[aria-label='Vorschau']";
+    await expect.poll(() => shownWidth(page, preview)).toBe(132);
+    await page.getByRole("button", { name: "Speichern" }).first().click();
+    await expect(page.getByRole("status").filter({ hasText: "Gespeichert" })).toBeVisible();
+
+    // Wieder geöffnet steht der Quelltext da, das Bild darin mit seinem Namen.
+    await page.reload();
+    await expect(page.getByRole("textbox", { name: /HTML-Quelltext/ }).first()).toHaveValue(
+      /src="bild-1" alt="Weber Logo"/,
+    );
+
+    const subject = unique("HTML-Signatur");
+    const body = await compose(page, subject);
+    await expect.poll(() => shownWidth(page, ".signature-block")).toBe(132);
+    await page.getByRole("button", { name: "Als Entwurf speichern" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Entwurf gespeichert" })).toBeVisible();
+    await page.getByRole("link", { name: /Entwürfe/ }).click();
+    await page.getByRole("list", { name: "Entwürfe" }).getByText(subject).click();
+    await expect.poll(() => shownWidth(page, ".signature-block")).toBe(132);
+    await expect(body.locator(".signature-block")).toHaveCount(1);
+    await page.getByRole("button", { name: "Senden", exact: true }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Mail gesendet" })).toBeVisible();
+
+    await expect.poll(() => receivedBy("anna", subject)).not.toBeNull();
+    const mail = (await receivedBy("anna", subject))!;
+    expectSignature(mail);
+    expect(mail.bodyValues[mail.textBody[0]!.partId]!.value).toContain(
+      "Max Becker\nDirekt: 4711\nWeber Haustechnik GmbH",
+    );
+
+    // Anna antwortet, Max antwortet ihr: Seine Signatur steht als Block über dem Zitat.
+    const answer = `Re: ${subject}`;
+    await page.goto("/mail");
+    await page.getByRole("link", { name: /Gesendet/ }).click();
+    await page.getByRole("list", { name: "Gesendet" }).getByText(subject).click();
+    await page
+      .getByRole("link", { name: /Antworten/ })
+      .first()
+      .click();
+    await expect(body.locator(".signature-block")).toHaveCount(1);
+    await body.locator("p").first().click();
+    await page.keyboard.type("Noch etwas:");
+    const to = page.getByRole("combobox", { name: "An" });
+    if (!(await page.getByText(address("anna")).count())) {
+      await to.fill(address("anna"));
+      await page.keyboard.press("Enter");
+    }
+    await page.getByRole("button", { name: "Senden", exact: true }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Mail gesendet" })).toBeVisible();
+    await expect.poll(() => receivedBy("anna", answer)).not.toBeNull();
+    expect(expectSignature((await receivedBy("anna", answer))!).match(/src="cid:/g)).toHaveLength(
+      2,
+    );
+    await removeMails("anna", "anna", [subject, answer]);
+    await removeMails("max", "max", [subject, answer]);
+  });
+
+  test("die Signatur geht als Ganzes aus der Mail @phone", async ({ page }) => {
+    await login(page, "max");
+    await page.goto("/settings?section=signature");
+    await pasteSource(page, SOURCE.replace("[Name]", "Max Becker"));
+    await page.getByRole("button", { name: "Speichern" }).first().click();
+    await expect(page.getByRole("status").filter({ hasText: "Gespeichert" })).toBeVisible();
+    const body = await compose(page, unique("Ohne Signatur"));
+    await body.getByRole("button", { name: "Signatur entfernen" }).click();
+    await expect(body.locator(".signature-block")).toHaveCount(0);
+    await expect(body).toContainText("Guten Tag,");
+    await page.getByRole("button", { name: "Verwerfen" }).click();
+  });
+
+  test("ein Bild im Editor: Alternativtext, Breite und Link", async ({ page }) => {
+    await login(page, "max");
+    await page.goto("/settings?section=signature");
+    const editor = page.getByRole("textbox", { name: `Signatur ${address("max")}` });
+    await editor.click();
+    await page.keyboard.type("Max Becker ");
+    await page
+      .locator('input[type="file"][accept^="image/png"]')
+      .first()
+      .setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: LOGO });
+    const image = editor.locator('img[alt="logo"]');
+    await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.width)).toBe(240);
+    await image.click();
+    await page.getByRole("button", { name: "Bild bearbeiten" }).first().click();
+    const dialog = page.getByRole("dialog", { name: "Bild bearbeiten" });
+    await dialog.getByLabel("Alternativtext").fill("Weber Haustechnik");
+    await dialog.getByLabel("Breite in Pixeln").fill("120");
+    await dialog.getByLabel("Link").fill("https://weber-haustechnik.test");
+    await dialog.getByRole("button", { name: "Übernehmen" }).click();
+    const changed = editor.locator('a[href="https://weber-haustechnik.test"] img[src]');
+    await expect(changed).toHaveAttribute("alt", "Weber Haustechnik");
+    await expect.poll(() => changed.evaluate((img: HTMLImageElement) => img.width)).toBe(120);
+    await page.getByRole("button", { name: "Speichern" }).first().click();
+    await expect(page.getByRole("status").filter({ hasText: "Gespeichert" })).toBeVisible();
+    const saved = (await identitiesOf("max")).find((i) => i.email === address("max"));
+    expect(saved?.htmlSignature).toMatch(
+      /<a [^>]*href="https:\/\/weber-haustechnik\.test"[^>]*><img [^>]*width="120"/,
+    );
+  });
+
+  test("Firmen-Signatur: Logo und Layout für alle, eine Zeile ohne Angabe fällt weg", async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    await login(page, "jonas");
+    await page.goto("/settings?section=company-signature");
+    await pasteSource(page, SOURCE);
+    await expect(page.locator("section[aria-label='Vorschau']")).toContainText("Anna Weber");
+    const apply = async () => {
+      await page.getByRole("button", { name: "Speichern und für alle übernehmen" }).click();
+      await page.getByRole("button", { name: "Ja, weiter" }).click();
+      await expect(page.getByRole("status").filter({ hasText: "übernommen" }).last()).toBeVisible();
+    };
+    await apply();
+    for (const user of ["sandra", "anna"]) {
+      const own = (await identitiesOf(user)).find((i) => i.email === address(user))!;
+      expect(own.htmlSignature).toContain("data:image/png;base64,");
+      expect(own.htmlSignature).toContain("font-family:Georgia,serif");
+      expect(own.textSignature).toContain("Weber Haustechnik GmbH");
+      expect(own.textSignature).not.toContain("Direkt");
+      expect(own.htmlSignature).not.toMatch(/Direkt|\[Telefon\]|hacked/);
+    }
+    // Leer für die anderen Tests.
+    await page.getByRole("textbox", { name: /HTML-Quelltext/ }).fill("");
+    await apply();
+  });
+});

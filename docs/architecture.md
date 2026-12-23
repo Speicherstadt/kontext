@@ -602,7 +602,16 @@ with its own API key and allows only what the company admin needs.
   without a value is dropped (`server/company/signature.ts`): in plain text the line, in HTML its text including
   `<br>` and whatever it leaves empty (bold, a whole paragraph), in a table the whole row
   including its label (and the table if no row remains); intentional blank lines of the
-  template stay.
+  template stay. In a layout table, where a cell holds several lines or spans rows, only the line goes.
+- **Signature with HTML and pictures:** Both signatures are the plain `htmlSignature` of the JMAP
+  `Identity`. One from HTML source is wrapped in `<div data-signature-html>`; the composer keeps
+  that as one closed block (`src/mail-core/signature/block.ts`) and shows it in a shadow root, and in
+  a quoted mail the mark is taken off. It is sanitized when saved, when shown and when a mail is written
+  (`src/lib/signature-html.ts`). Pictures are stored inside it as `data:` URIs, shrunk in the browser to
+  at most 40 KB each, because Stalwart takes at most 102,400 bytes per signature (`maxSignatureSize`);
+  Kontext stops at 100,000. When a mail is written each becomes a file of its own with a
+  Content-ID, held in the browser like an attachment until the draft is saved or the mail is sent,
+  and goes out as an inline part (`cid:`), encrypted mails included.
 - **“External” hint:** The switch is in `company_setting`, the partner domains in the
   table `partner_domain`, the trusted domains in `trusted_domain` (`server/company/external-hint.ts`).
   `GET /api/company/external-hint` may be read by every signed-in user – the app needs your own domains for it

@@ -7,11 +7,12 @@ import { usePrincipals } from "@/directory/queries";
 import { AttachFromDocuments } from "@/features/documents/document-actions";
 import { sameAddress } from "@/lib/addresses";
 import { EditorToolbar } from "@/mail-core/editor-toolbar";
+import { InsertImageButton } from "@/mail-core/insert-image";
 import { m } from "@/paraglide/messages";
 import { SnippetMenu } from "../snippets/snippet-menu";
 import { ComposerActions, type LinkChoice } from "./composer-actions";
 import { AttachmentList, ComposerFields } from "./composer-fields";
-import { InsertImageButton } from "./composer-images";
+
 import { onComposerKey } from "./composer-keys";
 import { ForgottenAttachment } from "./forgotten-attachment";
 import { LegalFooterPreview } from "./legal-footer-preview";

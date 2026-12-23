@@ -1,0 +1,131 @@
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ConfirmProvider } from "@/components/ui/confirm";
+import { ToastProvider } from "@/components/ui/toast";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { markedSignature } from "@/lib/signature-html";
+import { SignatureInput } from "./signature-input";
+import { useSignature } from "./use-signature";
+
+const PNG = "data:image/png;base64,iVBORw0KGgo=";
+
+vi.mock("./shrink", () => ({
+  shrinkPicture: vi.fn(async () => ({ uri: "data:image/png;base64,iVBORw0KGgo=", width: 132 })),
+  shrinkDataUri: vi.fn(async (uri: string) => uri),
+}));
+
+afterEach(cleanup);
+
+const Section = ({ start, onSaved }: { start: string; onSaved: (result: unknown) => void }) => {
+  const signature = useSignature(start, "Signatur anna@weber.test");
+  return (
+    <>
+      <SignatureInput signature={signature} filled={(html) => html.replace("[Name]", "Anna")} />
+      <button type="button" onClick={() => void signature.finish().then(onSaved)}>
+        Sichern
+      </button>
+    </>
+  );
+};
+
+const setup = (start = "") => {
+  const saved = vi.fn();
+  render(
+    <TooltipProvider>
+      <ToastProvider>
+        <ConfirmProvider>
+          <Section start={start} onSaved={saved} />
+        </ConfirmProvider>
+      </ToastProvider>
+    </TooltipProvider>,
+  );
+  const save = async () => {
+    saved.mockClear();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Sichern" })));
+  };
+  return { saved, save };
+};
+
+const source = () => screen.getByRole<HTMLTextAreaElement>("textbox", { name: /HTML-Quelltext/ });
+const click = (name: string | RegExp) =>
+  act(async () => fireEvent.click(screen.getByRole("button", { name })));
+const preview = () =>
+  screen.getByRole("region", { name: "Vorschau" }).querySelector("div > div")?.shadowRoot;
+
+describe("SignatureInput", () => {
+  it("nimmt HTML-Quelltext und zeigt ihn mit eingesetzten Platzhaltern", async () => {
+    const { saved, save } = setup();
+    await click("HTML");
+    fireEvent.change(source(), {
+      target: { value: '<p style="font-family:Arial" onclick="x()">[Name]</p>' },
+    });
+    expect(preview()?.querySelector("p")?.textContent).toBe("Anna");
+    await save();
+    expect(saved).toHaveBeenCalledWith({
+      html: markedSignature('<p style="font-family:Arial">[Name]</p>'),
+      text: "[Name]",
+    });
+  });
+
+  it("öffnet eine HTML-Signatur im Quelltext, die Bilder darin nur mit Namen", () => {
+    setup(markedSignature(`<p><img src="${PNG}" alt="Logo"></p>`));
+    expect(source().value).toBe('<p><img src="bild-1" alt="Logo"></p>');
+    expect(screen.getByText(/In der Signatur, 8/)).toBeTruthy();
+  });
+
+  it("nennt ein fehlendes Bild, fragt beim Speichern und nimmt das hochgeladene", async () => {
+    const { saved, save } = setup();
+    await click("HTML");
+    fireEvent.change(source(), { target: { value: '<p><img src="cid:abc" alt="Logo"></p>' } });
+    expect(screen.getByText("Fehlt noch, bitte hochladen")).toBeTruthy();
+    await save();
+    await click("Abbrechen");
+    expect(saved).toHaveBeenCalledWith(null);
+
+    const picker = screen
+      .getByRole("button", { name: "Logo hochladen" })
+      .parentElement!.querySelector<HTMLInputElement>("input[type=file]")!;
+    const file = new File(["x"], "logo.png", { type: "image/png" });
+    await act(async () => fireEvent.change(picker, { target: { files: [file] } }));
+    expect(screen.getByRole("button", { name: "Logo ersetzen" })).toBeTruthy();
+    await save();
+    expect(saved).toHaveBeenCalledWith({
+      html: markedSignature(`<p><img src="${PNG}" alt="Logo"></p>`),
+      text: "",
+    });
+  });
+
+  it("warnt vor dem Wechsel in den Editor, wenn er etwas verwirft", async () => {
+    setup(markedSignature('<p style="font-family:Arial">Anna</p>'));
+    await click("Editor");
+    expect(screen.getByRole("alertdialog")).toBeTruthy();
+    await click("Abbrechen");
+    expect(source().value).toContain("Arial");
+    await click("Editor");
+    await click("Trotzdem wechseln");
+    await waitFor(() =>
+      expect(screen.getByRole("textbox", { name: "Signatur anna@weber.test" }).textContent).toBe(
+        "Anna",
+      ),
+    );
+  });
+
+  it("wechselt ohne Frage, wenn nichts verloren geht", async () => {
+    const { saved, save } = setup("<p><strong>Anna</strong></p>");
+    await click("HTML");
+    expect(source().value).toBe("<p><strong>Anna</strong></p>");
+    await click("Editor");
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    await save();
+    expect(saved).toHaveBeenCalledWith({ html: "<p><strong>Anna</strong></p>", text: "Anna" });
+  });
+
+  it("speichert keine Signatur, die Stalwart nicht nähme", async () => {
+    const { saved, save } = setup();
+    await click("HTML");
+    fireEvent.change(source(), { target: { value: `<p>${"ü".repeat(50_000)}</p>` } });
+    await save();
+    expect(saved).toHaveBeenCalledWith(null);
+    expect(screen.getByText(/zu groß/)).toBeTruthy();
+  });
+});

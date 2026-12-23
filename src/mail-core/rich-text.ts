@@ -60,9 +60,17 @@ export const HIGHLIGHTS: { label: () => string; color: string | null }[] = [
 
 /**
  * An image in the text of a mail, resized by dragging its corners; it keeps its Content-ID
- * (`data-cid`, lib/inline-images.ts) and never grows past the width of the text.
+ * (`data-cid`, lib/inline-images.ts) and never grows past the width of the text. One that carries
+ * its data (`data:`) stays only with a Content-ID, which sends it as a part of its own (a
+ * signature's, lib/signature-html.ts): many mail programs do not show `data:`.
  */
 const MailImage = Image.extend({
+  parseHTML() {
+    return [
+      { tag: this.options.allowBase64 ? "img[src]" : 'img[src]:not([src^="data:"])' },
+      { tag: "img[data-cid][src]" },
+    ];
+  },
   addAttributes() {
     return {
       ...this.parent?.(),
@@ -74,11 +82,28 @@ const MailImage = Image.extend({
       },
     };
   },
-}).configure({
-  inline: true,
-  HTMLAttributes: { style: "max-width:100%;height:auto" },
-  resize: { enabled: true, minWidth: 40, minHeight: 20, alwaysPreserveAspectRatio: true },
+  /** Tiptap's view leaves a width set otherwise than by its handles undrawn: a new view draws it. */
+  addNodeView() {
+    const create = this.parent?.();
+    if (!create) return null;
+    return (props) => {
+      const view = create(props);
+      const update = view.update?.bind(view);
+      view.update = (node, ...rest) =>
+        node.attrs.width === props.node.attrs.width && Boolean(update?.(node, ...rest));
+      return view;
+    };
+  },
 });
+
+const mailImage = (embedded: boolean) =>
+  MailImage.configure({
+    inline: true,
+    allowBase64: embedded,
+    HTMLAttributes: { style: "max-width:100%;height:auto" },
+    // Small enough for the icons of a signature.
+    resize: { enabled: true, minWidth: 16, minHeight: 8, alwaysPreserveAspectRatio: true },
+  });
 
 /**
  * The mail editor's spell checking: the browser's own, in the app's language (a mail has no
@@ -115,9 +140,9 @@ const PlainTextPaste = Extension.create({
   },
 });
 
-/** `images`: pictures in the text (the composer; a signature's would need a home of their own). */
-export const richText = ({ autolink = false, images = false } = {}): Extensions => [
-  ...(images ? [MailImage] : []),
+/** `embedded`: pictures carry their data in the text (a signature, which has no parts of its own). */
+export const richText = ({ autolink = false, embedded = false } = {}): Extensions => [
+  mailImage(embedded),
   StarterKit.configure({ link: { openOnClick: false, autolink } }),
   Indent,
   PlainTextPaste,

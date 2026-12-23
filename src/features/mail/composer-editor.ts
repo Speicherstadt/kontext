@@ -2,9 +2,11 @@
 import Placeholder from "@tiptap/extension-placeholder";
 import { useEditor } from "@tiptap/react";
 import type { RefObject } from "react";
+import { pictures } from "@/mail-core/insert-image";
 import { richText, spellChecked } from "@/mail-core/rich-text";
+import { SignatureBlock } from "@/mail-core/signature/block";
 import { m } from "@/paraglide/messages";
-import { pictures } from "./composer-images";
+
 import type { ComposerState } from "./composer-state";
 
 /**
@@ -17,7 +19,8 @@ export const useComposerEditor = (
 ) =>
   useEditor({
     extensions: [
-      ...richText({ autolink: true, images: true }),
+      ...richText({ autolink: true }),
+      SignatureBlock,
       Placeholder.configure({ placeholder: m.mail_body_placeholder() }),
     ],
     onUpdate: () => {

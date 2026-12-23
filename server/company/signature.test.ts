@@ -102,3 +102,48 @@ describe("signature details, review", () => {
     expect(signaturePatches({ html, text: "" }, anna).a?.htmlSignature).toBe("<p>Anna Weber</p>");
   });
 });
+
+describe("signature from HTML source", () => {
+  const anna = [{ id: "a", name: "Anna Weber", email: "anna@weber.test" }];
+  const fill = (html: string, details = {}) =>
+    signaturePatches({ html, text: "" }, anna, {
+      phone: "",
+      mobile: "",
+      position: "",
+      department: "",
+      ...details,
+    }).a?.htmlSignature;
+
+  it("drops only the line in the cell of a layout table, not the row with the logo", () => {
+    const html =
+      '<div data-signature-html=""><table><tbody><tr><td width="132"><img src="l.png"></td>' +
+      '<td><strong>[Name]</strong><br>Direkt: <a href="tel:[Telefon]" style="color:#007FA3">[Telefon]</a><br>' +
+      "Weber Haustechnik</td></tr></tbody></table></div>";
+    expect(fill(html)).toBe(
+      '<div data-signature-html=""><table><tbody><tr><td width="132"><img src="l.png"></td>' +
+        "<td><strong>Anna Weber</strong><br>Weber Haustechnik</td></tr></tbody></table></div>",
+    );
+    expect(fill(html, { phone: "4711" })).toContain(
+      '<a href="tel:4711" style="color:#007FA3">4711</a><br>Weber Haustechnik',
+    );
+  });
+
+  it("keeps the row a logo beside several rows starts in, and its cells", () => {
+    const html =
+      '<table><tbody><tr><td rowspan="2"><img src="l.png"></td><td style="padding:0">[Position]</td></tr>' +
+      "<tr><td>[Name]</td></tr></tbody></table>";
+    expect(fill(html)).toBe(
+      '<table><tbody><tr><td rowspan="2"><img src="l.png"></td><td style="padding:0"></td></tr>' +
+        "<tr><td>Anna Weber</td></tr></tbody></table>",
+    );
+  });
+
+  it("drops the icon in front of a missing number with its line", () => {
+    expect(fill('<p>[Name]<br><img src="phone.png"> [Mobil]</p>')).toBe("<p>Anna Weber</p>");
+    expect(
+      fill(
+        '<table><tbody><tr><td><img src="phone.png"></td><td>[Mobil]</td></tr><tr><td></td><td>[Name]</td></tr></tbody></table>',
+      ),
+    ).toBe("<table><tbody><tr><td></td><td>Anna Weber</td></tr></tbody></table>");
+  });
+});
