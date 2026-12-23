@@ -118,6 +118,18 @@ describe("pictures of a signature", () => {
     expect(pictures).toEqual({ "bild-1": "data:image/jpeg;base64,/9j/" });
   });
 
+  it("counts a picture whose data is cut off as missing, and a mail can still be written", () => {
+    const source = foldPictures({
+      html: `<img src="data:image/png;base64,iVBORw0KG..." alt="Logo"><img src="${PNG}">`,
+      pictures: {},
+    });
+    expect(signaturePictures(source).map(({ state }) => state)).toEqual(["missing", "embedded"]);
+    // Fünf Zeichen sind kein base64 (RFC 4648, 4); so gespeichert, ließe sich keine Mail beginnen.
+    expect(signatureParts('<img src="data:image/png;base64,iVBOR">', () => "a@b").parts).toEqual(
+      [],
+    );
+  });
+
   it("says which are in it, on the web, or still missing", () => {
     expect(signaturePictures(foldPictures({ html: LAYOUT, pictures: {} }))).toEqual([
       { src: "cid:A72D@x?targetId=1&b=2", label: "Weber & mehr", width: 132, state: "missing" },

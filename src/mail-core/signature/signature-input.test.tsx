@@ -85,6 +85,15 @@ describe("SignatureInput", () => {
     expect(screen.getByText("Fehlt noch, bitte hochladen")).toBeTruthy();
   });
 
+  it("bleibt bedienbar, wenn die Daten eines Bildes abgeschnitten sind", async () => {
+    setup();
+    await click("HTML");
+    const cut = '<p>Anna<img src="data:image/png;base64,iVBORw0KG..." alt="Logo"></p>';
+    fireEvent.change(source(), { target: { value: cut } });
+    expect(source().value).toBe(cut);
+    expect(screen.getByText("Fehlt noch, bitte hochladen")).toBeTruthy();
+  });
+
   it("nennt ein fehlendes Bild, fragt beim Speichern und nimmt das hochgeladene", async () => {
     const { saved, save } = setup();
     await click("HTML");
