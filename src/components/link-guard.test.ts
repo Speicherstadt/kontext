@@ -157,6 +157,57 @@ describe("placeLine: umbrochener Link (#505)", () => {
   });
 });
 
+describe("placeLine: Stück unter dem Zeiger (#511)", () => {
+  // Maße aus dem Issue (Demo bei 1280 px): die Mail von x 698 bis 1248, ein Drittel sind 183.
+  const mail = (pieces: Box[], pointed?: Box): Hovered => ({
+    target,
+    left: 698,
+    width: 550,
+    pieces,
+    pointed,
+  });
+  const line = { left: 698, right: 1248, top: 860, bottom: 888 };
+  const full = { side: "left", left: 698, maxWidth: 550 };
+  // Der Anfang reicht 1 px in die Zeile; dazwischen ist kein Platz, rechts sind 62 px frei.
+  const start = { left: 806, right: 1178, top: 842, bottom: 861 };
+  const end = { left: 698, right: 797, top: 861, bottom: 880 };
+
+  it("weicht mit dem Zeiger auf dem Ende nach rechts aus und darf den Anfang verdecken", () => {
+    // Rechts vom Ende frei: 1248 - 797 - 8 = 443.
+    expect(placeLine(mail([start, end], end), line)).toEqual({ side: "right", maxWidth: 443 });
+  });
+
+  it("kürzt sich mit dem Zeiger auf dem Anfang auf den Platz davor", () => {
+    // Ein langes Ende, ein kurzer Anfang rechts: vor dem Anfang frei 1010 - 8 - 698 = 304.
+    const long = { left: 698, right: 1000, top: 861, bottom: 880 };
+    const short = { left: 1010, right: 1248, top: 842, bottom: 861 };
+    expect(placeLine(mail([short, long], short), line)).toEqual({
+      side: "left",
+      left: 698,
+      maxWidth: 304,
+    });
+  });
+
+  it("bleibt ohne Zeiger links in voller Breite", () => {
+    expect(placeLine(mail([start, end]), line)).toEqual(full);
+  });
+
+  it("bleibt links, wenn auch neben dem Stück unter dem Zeiger kein Platz ist (#479)", () => {
+    // Neben dem Anfang allein: davor 100, dahinter 62.
+    expect(placeLine(mail([start, end], start), line)).toEqual(full);
+  });
+
+  it("nimmt Platz neben allen Stücken vor dem neben dem Stück unter dem Zeiger", () => {
+    // Zwischen den Stücken frei: 1100 - 8 - (797 + 8) = 287; rechts vom Ende allein wären es 443.
+    const far = { ...start, left: 1100, right: 1248 };
+    expect(placeLine(mail([far, end], end), line)).toEqual({
+      side: "left",
+      left: 805,
+      maxWidth: 287,
+    });
+  });
+});
+
 describe("LinkStatus", () => {
   afterEach(() => {
     cleanup();
@@ -404,7 +455,7 @@ describe("watchLinks", () => {
     expect(click(page.getElementById("unlesbar")).defaultPrevented).toBe(true);
     expect(ask).toHaveBeenCalledWith({ href: "https://unlesbar.example/", target });
     page.getElementById("unlesbar")?.dispatchEvent(pointer("pointerover", "mouse"));
-    expect(show).toHaveBeenLastCalledWith(page.getElementById("unlesbar"), target);
+    expect(show).toHaveBeenLastCalledWith(page.getElementById("unlesbar"), target, { x: 0, y: 0 });
   });
 
   it("fragt auch, wenn schon das Lesen des Texts scheitert, und markiert nur diesen Link", () => {
@@ -563,6 +614,80 @@ describe("useLinkGuard", () => {
     Object.assign(frame.current, { contentDocument: second });
     for (const _ of [1, 2, 3]) await new Promise((resolve) => requestAnimationFrame(resolve));
     expect(markedIds(second)).toEqual([]);
+  });
+});
+
+describe("useLinkGuard: das Stück unter dem Zeiger (#511)", () => {
+  afterEach(() => {
+    cleanup();
+    document.body.innerHTML = "";
+  });
+
+  /** Ein umbrochener Link im Frame ab y 100: der Anfang rechts oben, darunter das Ende. */
+  const wrapped = () => {
+    const page = mailWith(ORDINARY);
+    Object.defineProperty(page, "URL", { value: "about:srcdoc" });
+    const link = page.querySelector("a") as HTMLAnchorElement;
+    link.getClientRects = () =>
+      [new DOMRect(300, 0, 100, 20), new DOMRect(0, 20, 400, 20)] as unknown as DOMRectList;
+    // Scrollt die Leseansicht, wandert der Frame im Fenster, seine Koordinaten bleiben.
+    const frameAt = { top: 100 };
+    const ref = {
+      current: Object.assign(new EventTarget(), {
+        contentDocument: page,
+        getBoundingClientRect: () => new DOMRect(0, frameAt.top, 400, 60),
+      }) as unknown as HTMLIFrameElement,
+    };
+    const { result } = renderHook(() => useLinkGuard(ref, "<p>Mail</p>", false));
+    const at = (type: string, clientX: number, clientY: number, pointerType = "mouse") =>
+      act(() => void link.dispatchEvent(pointer(type, pointerType, { clientX, clientY })));
+    const pointed = () => result.current.hovered?.pointed;
+    return { result, page, link, frameAt, at, pointed };
+  };
+  const start = { left: 300, top: 100, right: 400, bottom: 120 };
+  const end = { left: 0, top: 120, right: 400, bottom: 140 };
+
+  it("meldet es beim Zeigen und beim Wechsel, sonst ohne neu zu zeichnen", () => {
+    const { result, at, pointed } = wrapped();
+    at("pointerover", 350, 10);
+    expect(pointed()).toEqual(start);
+    const shown = result.current.hovered;
+    at("pointermove", 360, 12);
+    expect(result.current.hovered).toBe(shown);
+    at("pointermove", 350, 30);
+    expect(pointed()).toEqual(end);
+    at("pointermove", 350, 10, "touch");
+    expect(pointed()).toEqual(end);
+  });
+
+  it("meldet keines, wenn der Zeiger kein Stück trifft", () => {
+    const { result, at, pointed } = wrapped();
+    at("pointerover", 100, 10);
+    expect(result.current.hovered).not.toBeNull();
+    expect(pointed()).toBeUndefined();
+  });
+
+  it("bestimmt es nach dem Scrollen neu aus der ruhenden Stelle im Fenster", () => {
+    const { at, frameAt, pointed } = wrapped();
+    at("pointerover", 350, 10);
+    frameAt.top = 80;
+    act(() => void window.dispatchEvent(new Event("scroll")));
+    // Der Zeiger steht weiter bei y 110 im Fenster, jetzt auf dem Ende (100 bis 120).
+    expect(pointed()).toEqual({ left: 0, top: 100, right: 400, bottom: 120 });
+  });
+
+  it("meldet bei Tastaturfokus keines, auch nach dem Zeiger", () => {
+    const { result, page, link, at, pointed } = wrapped();
+    at("pointerover", 350, 10);
+    act(() => link.focus());
+    expect(result.current.hovered).not.toBeNull();
+    expect(pointed()).toBeUndefined();
+    at("pointermove", 350, 30);
+    expect(pointed()).toBeUndefined();
+    // Zurück auf den Text der Mail: Die Zeile zeigt den fokussierten Link, ohne Stück.
+    act(() => void page.body.dispatchEvent(pointer("pointerover", "mouse", { clientY: 10 })));
+    expect(result.current.hovered).not.toBeNull();
+    expect(pointed()).toBeUndefined();
   });
 });
 
