@@ -11,6 +11,7 @@ import { createDemoServer } from "@/demo/server";
 import { createStore, visibleAccounts } from "@/demo/store";
 import { applyStateChange } from "@/features/live/use-push";
 import { createJmapClient, type JmapClient } from "@/jmap/client";
+import type { SentCopy } from "@/lib/sent-copy";
 import { type ComposerProps, useComposer } from "./use-composer";
 
 const signedIn = vi.hoisted(() => ({ client: undefined as unknown }));
@@ -30,7 +31,11 @@ const isForbidden = (readOnly: string[], [name, { accountId = "" }]: Call) =>
   name === "Identity/get" && readOnly.includes(accountId);
 
 /** `readOnly`: Postfächer von Kolleginnen, die Jonas nur lesen darf (Vertretung). */
-const setup = async (props: ComposerProps, readOnly: string[] = []) => {
+const setup = async (
+  props: ComposerProps,
+  readOnly: string[] = [],
+  copies: Record<string, SentCopy> = {},
+) => {
   const store = { ...createStore(), user: "jonas" };
   const jonas = store.accounts.find(({ id }) => id === "jonas")!;
   jonas.groups = [...jonas.groups, ...readOnly];
@@ -49,6 +54,7 @@ const setup = async (props: ComposerProps, readOnly: string[] = []) => {
           sessionState: visible.join(),
         });
     }
+    if (request.url.endsWith("/api/company/sent-copies")) return Response.json({ copies });
     const response = (await handle(request))!;
     // Stalwart nennt nur Mitgliedern die Adresse eines Postfachs unter den eigenen Absendern.
     if (!response.headers.get("content-type")?.includes("json")) return response;
@@ -81,13 +87,14 @@ const setup = async (props: ComposerProps, readOnly: string[] = []) => {
         email.accountId === accountId && email.subject === subject && email.keywords.$draft,
     );
   /**
-   * Jemand nimmt Jonas das Postfach. Bei einer Vertretung meldet Stalwart das (`push`), bei einer
-   * Mitgliedschaft erfährt es die App mit der nächsten Antwort.
+   * Jemand nimmt Jonas das Postfach. Bei einer Vertretung meldet Stalwart das (ShareNotification),
+   * bei einer Mitgliedschaft erfährt es die App mit der nächsten Antwort, etwa nach einer neuen Mail
+   * im eigenen Postfach (Email).
    */
-  const takeAway = async (accountId: string, push = false) => {
+  const takeAway = async (accountId: string, pushed?: "ShareNotification" | "Email") => {
     jonas.groups = jonas.groups.filter((id) => id !== accountId);
     await act(async () => {
-      if (push) applyStateChange(queryClient, { jonas: { ShareNotification: "2" } });
+      if (pushed) applyStateChange(queryClient, { jonas: { [pushed]: "2" } });
       else await client.call("Mailbox/get", { accountId: "jonas" });
     });
     await waitFor(async () =>
@@ -118,6 +125,33 @@ describe("a shared mailbox that goes while a mail is written as it", () => {
     expect(navigate).toHaveBeenCalled();
     expect(drafts("jonas", "Angebot 4711")).toHaveLength(1);
   }, 15_000);
+
+  // Stalwart streicht die Adresse dann auch aus den eigenen Absendern (crates/jmap/src/identity/get.rs,
+  // identity_get_or_create), und diese Antwort kommt vor der neuen Sitzung.
+  it("takes the own address when the own senders lose the shared one before the session does", async () => {
+    const { result, drafts, takeAway } = await setup({ accountId: "jonas", mode: "new" });
+    const info = result.current.sender.identities.find(({ email }) => email.startsWith("info@"))!;
+    act(() => result.current.pickIdentity(info.id));
+    act(() => result.current.state.setSubject("Angebot 4712"));
+    await waitFor(() => expect(result.current.identity?.email).toBe(info.email));
+
+    await takeAway("info", "Email");
+    expect(result.current.identity?.email).toBe(result.current.login);
+    await act(() => result.current.draft.close());
+    expect(navigate).toHaveBeenCalled();
+    expect(drafts("jonas", "Angebot 4712")).toHaveLength(1);
+  }, 15_000);
+
+  // Der Entwurf liegt dann im eigenen Postfach, und nur die eigenen Absender zeigen den Wegfall.
+  it("takes the own address too when the mailbox leaves its sent mails with the sender", async () => {
+    const copies = { info: "sender" } as const;
+    const { result, takeAway } = await setup({ accountId: "jonas", mode: "new" }, [], copies);
+    const info = result.current.sender.identities.find(({ email }) => email.startsWith("info@"))!;
+    act(() => result.current.pickIdentity(info.id));
+    await takeAway("info");
+    expect(result.current.sender.identities.map(({ email }) => email)).not.toContain(info.email);
+    expect(result.current.identity?.email).toBe(result.current.login);
+  }, 15_000);
 });
 
 describe("an answer from a mailbox only shared to read", () => {
@@ -126,7 +160,7 @@ describe("an answer from a mailbox only shared to read", () => {
     const other = result.current.sender.identities.find(({ email }) => email.startsWith("info@"))!;
     expect(result.current.sender.sendAccountId).toBe("jonas");
     act(() => result.current.pickIdentity(other.id));
-    await takeAway("sandra", true);
+    await takeAway("sandra", "ShareNotification");
     await waitFor(() => expect(result.current.identity?.email).toBeDefined());
     expect(result.current.identity?.email).toBe(other.email);
   }, 15_000);
