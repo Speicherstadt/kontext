@@ -187,7 +187,14 @@ export const WeekGrid = ({
         </div>
       ) : null}
       <div ref={scroller} className={cn("min-h-0 flex-1 overflow-y-auto", GUTTER)}>
-        <div className="relative grid" style={{ gridTemplateColumns: columns }}>
+        <div
+          // Beim Aufziehen überall der Zeiger zum Aufziehen, auch über Terminen, über die man zieht.
+          className={cn(
+            "relative grid",
+            creating.slot && "cursor-row-resize [&_*]:cursor-row-resize",
+          )}
+          style={{ gridTemplateColumns: columns }}
+        >
           <div className="flex flex-col">
             {HOURS.map(({ hour, label }) => (
               <div
@@ -316,7 +323,8 @@ const HourLinks = ({ day }: { day: string }) =>
       aria-label={`${m.calendar_new()} ${day} ${timeLabel(hour * 60)}`}
       tabIndex={-1}
       data-new-slot
-      className="absolute inset-x-0 block hover:bg-hover/60"
+      // Über freier Zeit der normale Zeiger wie in Kalendern üblich, keine Hand: Man klickt oder zieht.
+      className="absolute inset-x-0 block cursor-default hover:bg-hover/60"
       style={{ top: hour * HOUR_HEIGHT, height: HOUR_HEIGHT }}
     />
   ));

@@ -432,12 +432,21 @@ test.describe("Kalender", () => {
     const three = (await hour("15:00").boundingBox())!;
     const x = two.x + two.width / 2;
 
+    const cursor = (y: number) =>
+      page.evaluate(
+        ([x, y]) => getComputedStyle(document.elementFromPoint(x!, y!)!).cursor,
+        [x, y],
+      );
+    // Über freier Zeit der normale Zeiger, beim Aufziehen der zum Aufziehen.
+    expect(await cursor(two.y + 5)).toBe("default");
+
     // Von kurz nach 14:00 bis zur Hälfte der Stunde ab 15:00.
     await page.mouse.move(x, two.y + 5);
     await page.mouse.down();
     await page.mouse.move(x, three.y, { steps: 4 });
     await page.mouse.move(x, three.y + three.height / 2, { steps: 4 });
     await expect(page.getByTestId("new-slot-preview")).toHaveText("14:00–15:30");
+    expect(await cursor(three.y + three.height / 2)).toBe("row-resize");
     await page.mouse.up();
 
     const dialog = page.getByRole("dialog");
