@@ -9,8 +9,11 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 
 - Deputy: what a colleague shares appears in your open app at once, and what they take back
   disappears at once, both without reloading; until now, mails, events and contacts already loaded
-  stayed visible after the access was gone. The same goes for shared mailboxes and single calendars
-  and address books. A reply you are writing stays open and is saved in your own mailbox (#654).
+  stayed visible after the access was gone. The same goes for single calendars and address books.
+  Shared mailboxes come and go without reloading too, within a minute at the latest. A mail you are
+  writing there stays open and is saved in your own mailbox (#654).
+- Mail: if a draft cannot be saved, “Close” now says so and keeps the mail open instead of losing
+  it (#654).
 - With Kontext open in several tabs, the second one now also hears of new mail and changes right
   away; it could stay without live updates until something happened in the first (#654).
 - Mail: Enter in the recipient or subject field no longer sends the mail but goes on to the next

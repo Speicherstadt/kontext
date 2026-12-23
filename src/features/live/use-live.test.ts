@@ -1,8 +1,13 @@
-import { QueryClient, QueryObserver } from "@tanstack/react-query";
-import { describe, expect, it } from "vitest";
+import { QueryClient, QueryClientProvider, QueryObserver } from "@tanstack/react-query";
+import { act, renderHook } from "@testing-library/react";
+import { createElement, type ReactNode } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { PHONE_KEY } from "@/features/phone/queries";
 import type { PhoneCall } from "@/lib/phone";
-import { applyLiveEvent } from "./use-live";
+import { applyLiveEvent, useLive } from "./use-live";
+
+vi.mock("@/auth/auth", () => ({ useClient: () => ({}) }));
+afterEach(() => vi.unstubAllGlobals());
 
 const call = (state: PhoneCall["state"]) =>
   ({ id: "c1", state, startedAt: "2026-10-25T10:00:00Z" }) as PhoneCall;
@@ -60,5 +65,43 @@ describe("applyLiveEvent", () => {
     expect(queryClient.getQueryData<{ calls: PhoneCall[] }>(PHONE_KEY)?.calls[0]?.state).toBe(
       "talking",
     );
+  });
+});
+
+describe("useLive", () => {
+  it("connects anew when the accounts change, as the server asks for them only then", async () => {
+    const opened: { closed: boolean; onopen?: () => void }[] = [];
+    vi.stubGlobal(
+      "EventSource",
+      class {
+        closed = false;
+        constructor() {
+          opened.push(this);
+        }
+        addEventListener() {}
+        close() {
+          this.closed = true;
+        }
+      },
+    );
+    const queryClient = new QueryClient();
+    const sessionOf = (...ids: string[]) => ({
+      state: ids.join(),
+      accounts: Object.fromEntries(ids.map((id) => [id, {}])),
+    });
+    queryClient.setQueryData(["session"], sessionOf("max"));
+    queryClient.setQueryData(["tasks"], []);
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(QueryClientProvider, { client: queryClient }, children);
+    renderHook(() => useLive("max"), { wrapper });
+    act(() => opened[0]!.onopen?.());
+    act(() => void queryClient.setQueryData(["session"], { ...sessionOf("max"), state: "neu" }));
+    expect(opened).toHaveLength(1);
+    act(() => void queryClient.setQueryData(["session"], sessionOf("max", "sandra")));
+    await vi.waitFor(() => expect(opened).toHaveLength(2));
+    expect(opened[0]!.closed).toBe(true);
+    // What happened between the two connections.
+    act(() => opened[1]!.onopen?.());
+    expect(queryClient.getQueryState(["tasks"])?.isInvalidated).toBe(true);
   });
 });

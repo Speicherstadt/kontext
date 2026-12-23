@@ -188,6 +188,7 @@
   "mail_refused": "Nicht gesendet – der Server hat jeden Empfänger abgelehnt: {reasons}",
   "mail_discard": "Verwerfen",
   "mail_save_draft": "Als Entwurf speichern",
+  "mail_draft_not_saved": "Der Entwurf ließ sich nicht speichern: {message}. Die Mail bleibt offen; „Verwerfen“ schließt sie ohne Entwurf.",
   "mail_draft_saved": "Entwurf gespeichert",
   "mail_draft_autosaved": "Entwurf gespeichert um {time}",
   "mail_body_placeholder": "Ihre Nachricht …",

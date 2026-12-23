@@ -32,7 +32,7 @@ const DROPPED_RESPONSE_HEADERS = [
 
 /**
  * Stalwart's event stream with a comment ahead: Bun sends the headers of an answer with its first
- * bytes, and a quiet mailbox has none until the first ping. Without them the app does not know that
+ * bytes (measured with 1.4.5), and a quiet mailbox has none until the first ping. Without them the app does not know that
  * it is connected and does not catch up on what it missed.
  */
 const startAtOnce = (events: ReadableStream<Uint8Array>): ReadableStream<Uint8Array> =>

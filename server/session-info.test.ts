@@ -51,6 +51,33 @@ describe("a share taken back", () => {
   });
 });
 
+describe("a share taken back while the accounts are being asked for", () => {
+  it("does not leave the old accounts behind", async () => {
+    const people: Parameters<typeof sampleSessionInfo>[0] = {
+      max: { sandra: { folders: [readOnlyInbox] } },
+    };
+    const { accountsOf, forget } = sampleSessionInfo(people);
+    const answered = globalThis.fetch;
+    const gate = Promise.withResolvers<void>();
+    const asked = Promise.withResolvers<void>();
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      // The rights are answered; only the name is still to come.
+      if (String(init?.body).includes("Identity/get")) {
+        asked.resolve();
+        await gate.promise;
+      }
+      return answered(url, init);
+    });
+    const early = accountsOf(requestOf("max"));
+    await asked.promise;
+    people.max = {};
+    await forget(requestOf("max"));
+    gate.resolve();
+    await early;
+    expect((await accountsOf(requestOf("max")))?.map(({ id }) => id)).toEqual(["max"]);
+  });
+});
+
 describe("the addresses a person sends as", () => {
   it("are those of the mailboxes they may write to, not of one they only read", async () => {
     const { sendersOf } = sampleSessionInfo({

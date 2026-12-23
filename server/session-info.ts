@@ -66,23 +66,19 @@ export const createNameOf = (env: Env) => async (token: string, email: string) =
 };
 
 export const createSessionInfo = (env: Env, auth: Auth, grants: Grants) => {
-  const known = new Map<string, { info: SessionInfo; until: number }>();
+  // The question itself, not its answer: `forget` drops one still under way, too.
+  const known = new Map<string, { info: Promise<SessionInfo | null>; until: number }>();
 
-  const infoOf = async (request: Request): Promise<SessionInfo | null> => {
-    const session = await auth.api.getSession({ headers: request.headers });
-    if (!session) return null;
-    const now = Date.now();
-    const cached = known.get(session.session.id);
-    if (cached && cached.until > now) return cached.info;
-    const token = await grants.accessToken(session.session.id);
+  const ask = async (sessionId: string, email: string): Promise<SessionInfo | null> => {
+    const token = await grants.accessToken(sessionId);
     if (!token) return null;
     const response = await fetch(`${env.STALWART_URL}/jmap/session`, {
       headers: { authorization: `Bearer ${token}` },
     });
     if (!response.ok) return null;
     const jmap = (await response.json()) as JmapSession;
-    const info: SessionInfo = {
-      sessionId: session.session.id,
+    return {
+      sessionId,
       accounts: await accountRights(
         jmap.accounts,
         createFoldersOf(
@@ -92,11 +88,32 @@ export const createSessionInfo = (env: Env, auth: Auth, grants: Grants) => {
           callsPerRequest(jmap),
         ),
       ),
-      name: await displayName(env, token, jmap, session.user.email),
+      name: await displayName(env, token, jmap, email),
     };
-    for (const [id, entry] of known) if (entry.until <= now) known.delete(id);
-    known.set(session.session.id, { info, until: now + FRESH_MS });
-    return info;
+  };
+
+  const infoOf = async (request: Request): Promise<SessionInfo | null> => {
+    const session = await auth.api.getSession({ headers: request.headers });
+    if (!session) return null;
+    const { id } = session.session;
+    const now = Date.now();
+    const cached = known.get(id);
+    if (cached && cached.until > now) return cached.info;
+    for (const [other, entry] of known) if (entry.until <= now) known.delete(other);
+    const entry = { info: ask(id, session.user.email), until: now + FRESH_MS };
+    known.set(id, entry);
+    // Only an answer is kept, no failure.
+    const drop = () => {
+      if (known.get(id) === entry) known.delete(id);
+    };
+    try {
+      const info = await entry.info;
+      if (!info) drop();
+      return info;
+    } catch (error) {
+      drop();
+      throw error;
+    }
   };
 
   /**

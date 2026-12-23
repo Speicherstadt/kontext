@@ -6,6 +6,7 @@
  */
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
+import { useSession } from "@/auth/session";
 import {
   addMessage,
   CHANNELS_KEY,
@@ -113,7 +114,14 @@ export const useLive = (me: string, onMessage?: (message: Message) => void) => {
   const queryClient = useQueryClient();
   const heard = useRef(onMessage);
   heard.current = onMessage;
+  const { data: session } = useSession();
+  // The server asks once per connection which mailboxes the person sees (server/live/routes.ts).
+  const accounts = Object.keys(session?.accounts ?? {})
+    .sort()
+    .join();
+  const connected = useRef(false);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: other accounts connect anew
   useEffect(() => {
     if (!me || typeof EventSource === "undefined") return;
     // let: Zustand der Verbindung über ihre Ereignisse hinweg bis zum Aufräumen; die offene Quelle.
@@ -121,7 +129,7 @@ export const useLive = (me: string, onMessage?: (message: Message) => void) => {
     // let: lebt über die Ereignisse hinweg; der geplante neue Versuch, den das Aufräumen löscht.
     let retry: ReturnType<typeof setTimeout> | undefined;
     // let: lebt über die Ereignisse hinweg; ob die Verbindung zwischendurch weg war.
-    let lost = false;
+    let lost = connected.current;
     const connect = () => {
       source = new EventSource("/api/live", { withCredentials: true });
       source.onopen = () => {
@@ -129,6 +137,7 @@ export const useLive = (me: string, onMessage?: (message: Message) => void) => {
         // fetched once more now that it does.
         fetchAnew(queryClient, CALLS_KEY);
         fetchAnew(queryClient, PHONE_KEY);
+        connected.current = true;
         if (!lost) return;
         lost = false;
         void queryClient.invalidateQueries({ queryKey: CHAT_KEY });
@@ -152,5 +161,5 @@ export const useLive = (me: string, onMessage?: (message: Message) => void) => {
       clearTimeout(retry);
       source?.close();
     };
-  }, [me, queryClient]);
+  }, [me, accounts, queryClient]);
 };

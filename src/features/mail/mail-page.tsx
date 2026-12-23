@@ -77,14 +77,14 @@ const FolderPage = ({ accountId, mailboxParam, search }: Props) => {
 
   // A folder that is gone (deleted elsewhere) falls back to the inbox.
   useEffect(() => {
-    if (mailboxes.data && !mailbox && mailboxParam !== "inbox") {
+    if (mailboxes.data && !mailbox && !gone && mailboxParam !== "inbox") {
       void navigate({
         to: "/mail/$accountId/$mailboxId",
         params: { accountId, mailboxId: "inbox" },
         replace: true,
       });
     }
-  }, [mailboxes.data, mailbox, mailboxParam, accountId, navigate]);
+  }, [mailboxes.data, mailbox, gone, mailboxParam, accountId, navigate]);
 
   return (
     <MailLayout

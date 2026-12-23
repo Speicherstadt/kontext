@@ -1629,8 +1629,8 @@ and phone calls. Stalwart still reports mail itself (JMAP Push).
   requests the stream past the HTTP cache (`src/jmap/push.ts`); otherwise Chrome lets a second tab
   wait until the first has its answer.
 - After 15 minutes the server ends the connection, and the browser reopens it right away – with the
-  current permissions from the JMAP session. After an interruption the app reloads chat and tasks
-  so that nothing is missing.
+  current permissions from the JMAP session. The app also reopens it when its accounts change.
+  After an interruption the app reloads chat and tasks so that nothing is missing.
 
 ## Printing { #drucken }
 
@@ -2382,12 +2382,19 @@ calendars sees no mailbox; Stalwart then rejects `AddressBook/get` for the accou
 What comes and goes shows in the colleague's open app without a reload. Stalwart pushes a
 `ShareNotification` in her own account, so the app fetches the own data and, as the rights stand on the
 others' folders and calendars, that of the other accounts (`src/features/live/use-push.ts`). Every JMAP
-answer carries `sessionState` (RFC 8620 §3.4), which Stalwart changes with each membership and share; if
-it differs from the known one, the client fetches the session again (`src/jmap/client.ts`). For an
-account that is gone, `applySession` (`src/auth/session.ts`) removes everything loaded of it from the
-page's memory; a folder open in it gives way to the own inbox, a mail being written stays open and is
-saved in the own mailbox (`src/features/mail/use-leave-gone-account.ts`). Shared mailboxes and single
-shared calendars and address books go the same way.
+answer carries `sessionState` (RFC 8620 §3.4), which Stalwart changes when an account comes or goes or
+shares another kind or level; if it differs from the known one, the client fetches the session again
+(`src/jmap/client.ts`). For an account that is gone, `applySession` (`src/auth/session.ts`) removes
+everything loaded of it from the page's memory. If it only stops sharing one kind, Stalwart refuses
+that method for the account, which counts as an empty list (`src/jmap/shared-kind.ts`). A folder open
+in a mailbox that is gone gives way to the own inbox (`src/features/mail/use-leave-gone-account.ts`).
+A mail being written stays open, takes the own address (`use-sender-after-move.ts`) and is saved in
+the own mailbox; a file that only lay in the mailbox that is gone cannot be saved along, and the mail
+then stays open.
+
+Stalwart pushes nothing when someone joins or leaves a shared mailbox (a group). The app learns it from
+the next answer it gets: with any click, else when Stalwart's stream notices it at its next ping and
+ends (`PING_SECONDS` in `src/jmap/push.ts`), so within a minute.
 
 “Share” sets exactly the chosen level; someone who already had more gets the chosen one.
 “Who has access” lists every colleague with read or write rights on one of the objects, including from the

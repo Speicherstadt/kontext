@@ -6,14 +6,14 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { usePersonalAccountId } from "@/account/queries";
-import { useIsAccountGone } from "@/auth/session";
+import { useIsMailboxGone } from "@/mail-core/accounts";
 import type { MailSearch } from "./search-params";
 
 /** A folder or list of the mailbox: on to the own inbox. Tells whether the mailbox is gone. */
 export const useLeaveGoneMailbox = (accountId: string | undefined, search: MailSearch): boolean => {
   const navigate = useNavigate();
   const ownId = usePersonalAccountId();
-  const gone = useIsAccountGone(accountId);
+  const gone = useIsMailboxGone(accountId);
   const composing = Boolean(search.compose);
   useEffect(() => {
     if (!gone || composing || !ownId) return;
@@ -29,7 +29,7 @@ export const useLeaveGoneMailbox = (accountId: string | undefined, search: MailS
 /** A mail of the mailbox, open in a list over all of them: the list stays, the mail closes. */
 export const useCloseGoneMail = (search: MailSearch): void => {
   const navigate = useNavigate();
-  const gone = useIsAccountGone(search.account);
+  const gone = useIsMailboxGone(search.account);
   const composing = Boolean(search.compose);
   useEffect(() => {
     if (!gone || composing) return;
