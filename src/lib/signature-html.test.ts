@@ -165,6 +165,15 @@ describe("pictures of a signature", () => {
     expect(htmlToText(html)).toBe("Weber & mehr\tWeber Haustechnik\nTel.: 07223 4711");
   });
 
+  it("leaves no blank in front of the lines when each is a block of its own", () => {
+    // So legt Outlook seine Signaturen ab: ein <p> je Zeile, dazwischen Leerzeilen.
+    const html = unfoldPictures({
+      html: "<p>Anna Weber</p>\n\n<p>Weber Haustechnik</p>\n<ul>\n  <li>Bad</li>\n  <li>Heizung</li>\n</ul>\n<div>Tel. 4711</div>",
+      pictures: {},
+    });
+    expect(htmlToText(html)).toBe("Anna Weber\nWeber Haustechnik\nBad\nHeizung\nTel. 4711");
+  });
+
   it("leaves out of pasted HTML what nobody can load, and names it", () => {
     const pasted = `<p>Weber<img src="file:///C:/logo.png"><img src="${PNG}"></p>`;
     expect(withoutMissingPictures(pasted)).toEqual({
