@@ -463,9 +463,9 @@ IMAP and SMTP.
   right edge or, if there is no room there, shortens to the space before the link, also while the
   mail scrolls. A link that wraps counts only with its parts at the line's height, so the line can
   also sit between them. If there is no room beside all of them, the line keeps clear of the line of
-  link text under the pointer and may cover the others. With too little room even there, as beside a wide
-  button, a link under the pointer stays partly covered; a link reached with Tab scrolls so that it
-  stays above the line. A
+  link text under the pointer and may cover the others. With too little room even there, as beside a
+  wide button, a link under the pointer stays partly covered; a link reached with Tab scrolls so that
+  it stays above the line. A
   link whose text is a web address on another
   domain (`news.firma.de` and `shop.firma.de` count as one, as do `www.firma.co.uk` and
   `login.firma.co.uk`, determined from the Public Suffix List's ICANN and private sections plus
