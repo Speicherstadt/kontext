@@ -36,8 +36,8 @@ import {
 import { cn } from "@/lib/cn";
 import { LOCALE } from "@/lib/locale";
 import { m } from "@/paraglide/messages";
-import { defaultFollowUp, FollowUpSelect } from "./follow-up-select";
-import { LinkDaysSelect } from "./link-days-select";
+import { ComposerChoices } from "./composer-choices";
+import { defaultFollowUp } from "./follow-up-select";
 import { SendLater } from "./send-later";
 
 const ON = "bg-accent/10 text-accent-ink hover:bg-accent/15";
@@ -310,6 +310,19 @@ const SaveDraftButton = ({ tight, onSaveDraft }: { tight: boolean; onSaveDraft: 
   </Button>
 );
 
+/** Takes the room that is left and is cut short in it, so it never makes the row wrap. */
+const AutosaveNote = ({ savedAt }: { savedAt: Date | null }) => (
+  <div className="flex min-w-0 flex-1 justify-end">
+    {savedAt ? (
+      <span role="status" className="hidden min-w-0 truncate text-[12px] text-muted sm:inline">
+        {m.mail_draft_autosaved({
+          time: savedAt.toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" }),
+        })}
+      </span>
+    ) : null}
+  </div>
+);
+
 /** Discard, attach and the switches on the left; the autosave note, save as draft and send on the right. */
 export const ComposerActions = (props: Props) => {
   const { savedAt, onAttach, attachMore, onSaveDraft, onDiscard } = props;
@@ -325,7 +338,6 @@ export const ComposerActions = (props: Props) => {
   } = props;
   const fileInput = useRef<HTMLInputElement>(null);
   const toggles = togglesOf(props);
-  const asksDays = encrypt && !encryptBlocked && !linkChoice && linkDays !== null;
   return (
     // A container: what fits depends on the pane, which beside folders and list is narrow even on a
     // wide screen. "Senden" keeps its place: what does not fit goes above it, never "Senden" below.
@@ -369,34 +381,14 @@ export const ComposerActions = (props: Props) => {
           </Button>
         ))}
         <MoreMenu toggles={toggles} onSaveDraft={onSaveDraft} />
-        {asksDays || followUp ? (
-          // A line of its own above the buttons where the row is too narrow for it.
-          <div
-            className={cn(
-              "order-first flex basis-full flex-wrap gap-2",
-              // "Unterschreiben" is one switch more; encrypted it is gone, but both choices can stand.
-              (asksDays && followUp) || signWith
-                ? "@[46rem]:order-none @[46rem]:basis-auto"
-                : "@[43rem]:order-none @[43rem]:basis-auto",
-            )}
-          >
-            {asksDays ? <LinkDaysSelect days={linkDays} onPick={onLinkDays} /> : null}
-            {followUp ? <FollowUpSelect at={followUp} onPick={onFollowUp} /> : null}
-          </div>
-        ) : null}
-        {/* Takes the room that is left and is cut short in it, so it never makes the row wrap. */}
-        <div className="flex min-w-0 flex-1 justify-end">
-          {savedAt ? (
-            <span
-              role="status"
-              className="hidden min-w-0 truncate text-[12px] text-muted sm:inline"
-            >
-              {m.mail_draft_autosaved({
-                time: savedAt.toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" }),
-              })}
-            </span>
-          ) : null}
-        </div>
+        <ComposerChoices
+          linkDays={encrypt && !encryptBlocked && !linkChoice ? linkDays : null}
+          onLinkDays={onLinkDays}
+          followUp={followUp}
+          onFollowUp={onFollowUp}
+          signable={!encrypt && signWith !== null}
+        />
+        <AutosaveNote savedAt={savedAt} />
         {/* Encrypted, nothing is saved as a draft (composer-draft.ts); the room goes to sending. */}
         {encrypt ? null : <SaveDraftButton tight={followUp !== null} onSaveDraft={onSaveDraft} />}
       </div>
