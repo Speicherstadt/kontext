@@ -159,12 +159,13 @@ IMAP and SMTP.
   contacts and profiles, never from the internet (no logos or favicons).
 - **The bar above a mail:** the actions for almost every mail, all the same: “Archive”
   (`e`), “Delete” (`#`), “Mark as spam” (`!`, in spam “Not spam”), “Snooze” (`w`),
-  “Flag” (`s`) and in shared mailboxes “Assign”, on the right “Reply”. Everything rarer
-  is under “More actions” (the three dots): reply all, forward, print, save as
+  “Flag” (`s`) and in shared mailboxes “Assign”. Everything else
+  is under “More actions” (the three dots): reply, reply all, forward, print, save as
   .eml, mark as unread (`U`), move, category, task (`t`), discuss
   (`b`) and rule. If the reading pane is wide enough, each action shows its name; where space
   is tight, on the phone or in the narrower reading pane, all show only their icon.
-  In a very narrow reading pane, “Reply” is only under “More actions”.
+  With [“Single email”](app.md#darstellung), “Reply” is also on the right in the bar, unless the
+  reading pane is very narrow.
   On the PC, the ✕ at the far right or `Esc` closes the mail; on the phone, the arrow on the left does.
 - **Several mails at once** (checkbox on the left of every row, Ctrl/Shift-click, `x`; on the phone
   long press): archive, delete, read, category, move, create tasks, forward as
