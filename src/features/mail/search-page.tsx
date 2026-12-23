@@ -29,8 +29,10 @@ import { MailReader } from "./mail-reader";
 import { MailSidebar } from "./mail-sidebar";
 import { MergedList, type Source } from "./merged-list";
 import { useAllMailboxes, useMailAccounts } from "./queries";
+import { useCloseGoneMail } from "./use-leave-gone-account";
 
 export const SearchPage = ({ search }: { search: MailSearch }) => {
+  useCloseGoneMail(search);
   const accounts = useMailAccounts();
   const own = accounts.find((account) => account.isPersonal);
   const mailboxes = useAllMailboxes();

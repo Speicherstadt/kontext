@@ -8,6 +8,7 @@ import { Check, ChevronLeft, RotateCcw } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
+import { useHint } from "@/components/ui/field";
 import { Label, Textarea } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { TimeInput } from "@/components/ui/time-input";
@@ -59,6 +60,7 @@ export const TaskDetail = ({ task, onClose }: { task: Task; onClose?: () => void
   const [notes, setNotes] = useState(task.notes);
   const done = task.status === "done";
   const comesBack = done ? null : repeatHint(task, companyDay(new Date()));
+  const repeatDescription = useHint(comesBack);
 
   /** A new due day or time; the reminder moves along, the same distance before. */
   const saveDue = (dueDate: string | null, dueTime: string | null) =>
@@ -215,6 +217,7 @@ export const TaskDetail = ({ task, onClose }: { task: Task; onClose?: () => void
               <Label>
                 {m.tasks_repeat()}
                 <Select
+                  aria-describedby={repeatDescription.describedBy}
                   value={task.repeat ?? ""}
                   onValueChange={(repeat) =>
                     void save({ repeat: (repeat || null) as Repeat | null })
@@ -225,9 +228,7 @@ export const TaskDetail = ({ task, onClose }: { task: Task; onClose?: () => void
                   ]}
                 />
               </Label>
-              {comesBack ? (
-                <p className="m-0 self-end pb-2 text-[12px] text-muted">{comesBack}</p>
-              ) : null}
+              {comesBack ? <div className="self-end pb-2">{repeatDescription.hint}</div> : null}
             </div>
           )}
           {done ? null : (

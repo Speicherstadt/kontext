@@ -1,35 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import type { SessionInfo } from "../session-info";
+import { memorySnoozeStore } from "./memory-store";
 import { createSnoozeRoutes } from "./routes";
 import type { Snooze } from "./snooze";
-import type { SnoozeStore } from "./store";
-
-const memoryStore = () => {
-  const rows: (Snooze & { userId: string })[] = [];
-  const store: SnoozeStore = {
-    list: async (accountId) => rows.filter((row) => row.accountId === accountId),
-    put: async (snoozes, userId) => {
-      for (const snooze of snoozes) {
-        const at = rows.findIndex(
-          (row) => row.accountId === snooze.accountId && row.emailId === snooze.emailId,
-        );
-        if (at >= 0) rows.splice(at, 1);
-        rows.push({ ...snooze, userId });
-      }
-    },
-    remove: async (accountId, ids) => {
-      for (const id of ids) {
-        const at = rows.findIndex((row) => row.accountId === accountId && row.emailId === id);
-        if (at >= 0) rows.splice(at, 1);
-      }
-    },
-    due: async () => [],
-    userOf: async (sessionId) => `user-${sessionId}`,
-    sessionsFor: async () => [],
-  };
-  return { rows, store };
-};
 
 const jonas: SessionInfo = {
   sessionId: "s-jonas",
@@ -53,7 +27,7 @@ const NOW = new Date("2026-10-24T10:00:00Z");
 describe("/api/snoozes", () => {
   it("puts mails away for writers, shows them to everyone in the mailbox", async () => {
     let who = jonas;
-    const { rows, store } = memoryStore();
+    const { rows, store } = memorySnoozeStore();
     const app = createSnoozeRoutes({ store, infoOf: async () => who, now: () => NOW });
     const send = (method: string, path: string, body?: unknown) =>
       app.request(path, {
@@ -93,7 +67,7 @@ describe("/api/snoozes", () => {
 
   it("refuses a time that has passed", async () => {
     const app = createSnoozeRoutes({
-      store: memoryStore().store,
+      store: memorySnoozeStore().store,
       infoOf: async () => jonas,
       now: () => NOW,
     });
@@ -106,7 +80,7 @@ describe("/api/snoozes", () => {
   });
 
   it("keeps a reminder for a sent mail, and wants it as yes or no", async () => {
-    const { rows, store } = memoryStore();
+    const { rows, store } = memorySnoozeStore();
     const app = createSnoozeRoutes({ store, infoOf: async () => jonas, now: () => NOW });
     const put = (body: unknown) =>
       app.request("/", {
@@ -134,7 +108,7 @@ describe("/api/snoozes", () => {
   });
 
   it("asks who it is", async () => {
-    const app = createSnoozeRoutes({ store: memoryStore().store, infoOf: async () => null });
+    const app = createSnoozeRoutes({ store: memorySnoozeStore().store, infoOf: async () => null });
     expect((await app.request("/?accountId=jonas")).status).toBe(401);
   });
 });

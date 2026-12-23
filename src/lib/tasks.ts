@@ -262,16 +262,53 @@ export const positionBetween = (before?: number, after?: number): number => {
   return (before + after) / 2;
 };
 
-const WEEKDAYS = ["sonntag", "montag", "dienstag", "mittwoch", "donnerstag", "freitag", "samstag"];
-const SHORT_DAYS = ["so", "mo", "di", "mi", "do", "fr", "sa"];
-
 const weekdayOf = (day: string) => new Date(`${day}T12:00:00Z`).getUTCDay();
+
+/** Tage bis zum nächsten Wochentag (0 = Sonntag); der heutige zählt eine Woche später. */
+const nextWeekday =
+  (weekday: number) =>
+  (today: string): number =>
+    (weekday - weekdayOf(today) + 7) % 7 || 7;
+
+/** Die Wörter einer Woche, ab Sonntag, als Einträge der Tabelle. */
+const weekdays = (names: string[]) =>
+  Object.fromEntries(names.map((name, weekday) => [name, nextWeekday(weekday)]));
+
+const inDays = (days: number) => (): number => days;
+
+/**
+ * Tag-Wörter der Schnelleingabe: Wort → Tage ab heute. Deutsch und Englisch stehen nebeneinander,
+ * unabhängig von der Sprache der Oberfläche; ein weiteres Wort ist ein Eintrag hier. Englische
+ * Kurzformen (mon, sat) fehlen mit Absicht: Sie stießen mit Titeln wie „Kabel Sat“ zusammen.
+ */
+const DAY_WORDS: Record<string, (today: string) => number> = {
+  heute: inDays(0),
+  morgen: inDays(1),
+  übermorgen: inDays(2),
+  today: inDays(0),
+  tomorrow: inDays(1),
+  ...weekdays(["sonntag", "montag", "dienstag", "mittwoch", "donnerstag", "freitag", "samstag"]),
+  ...weekdays(["so", "mo", "di", "mi", "do", "fr", "sa"]),
+  ...weekdays(["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]),
+};
 
 /** Kürzel der Schnelleingabe je Feld; ein weiteres Kürzel ist ein Eintrag hier. */
 const PRIORITY_SHORTCUTS: Record<string, TaskPriority> = {
   "!hoch": "high",
   "!mittel": "medium",
   "!niedrig": "low",
+  "!high": "high",
+  "!medium": "medium",
+  "!low": "low",
+};
+
+/**
+ * Der Eintrag eines Worts (Groß-/Kleinschreibung egal) oder undefined. hasOwn statt `in`: `in`
+ * fände auch geerbte Schlüssel wie „constructor“.
+ */
+const lookup = <T>(table: Record<string, T>, word: string): T | undefined => {
+  const key = word.toLowerCase();
+  return Object.hasOwn(table, key) ? table[key] : undefined;
 };
 
 /**
@@ -282,19 +319,19 @@ const takeShortcut = <T>(
   text: string,
   shortcuts: Record<string, T>,
 ): { rest: string; value: T | null } => {
-  // hasOwn statt `in`: `in` fände auch geerbte Schlüssel wie „constructor“.
-  const isShortcut = (word: string) => Object.hasOwn(shortcuts, word.toLowerCase());
+  const isShortcut = (word: string) => lookup(shortcuts, word) !== undefined;
   const words = text.trim().split(/\s+/);
   const kept = words.filter((word) => !isShortcut(word));
   if (kept.length === words.length || kept.length === 0) return { rest: text, value: null };
   const last = words.findLast(isShortcut)!;
-  return { rest: kept.join(" "), value: shortcuts[last.toLowerCase()]! };
+  return { rest: kept.join(" "), value: lookup(shortcuts, last)! };
 };
 
 /**
  * "Rückruf Hoffmann !hoch morgen" → Titel, Priorität und Tag: ein Kürzel "!hoch", "!mittel" oder
- * "!niedrig" irgendwo, dazu als letztes Wort "heute", "morgen", "übermorgen", ein Wochentag (der
- * nächste) oder ein Datum "30.10." / "30.10.2026".
+ * "!niedrig" (englisch "!high", "!medium", "!low") irgendwo, dazu als letztes Wort "heute", "morgen",
+ * "übermorgen", ein Wochentag (der nächste) oder ein Datum "30.10." / "30.10.2026"; englisch "today",
+ * "tomorrow", "monday" bis "sunday".
  */
 export const parseQuickAdd = (
   text: string,
@@ -310,13 +347,8 @@ const parseDueDate = (text: string, today: string): { title: string; dueDate: st
   if (!match) return { title: trimmed, dueDate: null };
   const [, rest, word] = match as unknown as [string, string, string];
   const key = word.toLowerCase().replace(/[.,]$/, "");
-  const relative: Record<string, number> = { heute: 0, morgen: 1, übermorgen: 2 };
-  if (Object.hasOwn(relative, key)) return { title: rest, dueDate: addDays(today, relative[key]!) };
-  const weekday = WEEKDAYS.indexOf(key) >= 0 ? WEEKDAYS.indexOf(key) : SHORT_DAYS.indexOf(key);
-  if (weekday >= 0) {
-    const ahead = (weekday - weekdayOf(today) + 7) % 7 || 7;
-    return { title: rest, dueDate: addDays(today, ahead) };
-  }
+  const daysAhead = lookup(DAY_WORDS, key);
+  if (daysAhead) return { title: rest, dueDate: addDays(today, daysAhead(today)) };
   const date = word.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})?$/);
   if (date) {
     const [, d, mo, y] = date as unknown as [string, string, string, string | undefined];

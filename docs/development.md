@@ -207,6 +207,13 @@ over. You sign in with one click as Jonas, Anna, Sandra or Max.
   #allgemein, a direct message from Sandra, the tasks on the boards. Writing, reactions,
   threads, files and new tasks work; what others are doing right now does not arrive – the demo has
   no live connection, and only one person is ever signed in.
+- **Snooze:** the routes of the Kontext server itself (`server/snooze/routes.ts`), in the browser
+  on a store in memory (`server/snooze/memory-store.ts`, the same as in its tests). Snoozing a mail,
+  the “Snoozed” folder, “All snoozed” and “Remind me if there’s no reply” work. On the demo's
+  one-second beat, a mail that is due goes back to the inbox with `wake` or `remind` from
+  `server/snooze/` (`src/demo/snooze.ts`), but only while someone who sees its mailbox is signed
+  in; otherwise it stays due. A fresh demo has one mail snoozed at Jonas's and one in info@
+  (`dev/seed-snoozed.ts`).
 - **Phone:** the module as with a phone box in the office, with the calls of the last few days
   (answered, missed with a voicemail, dialed, the door), status, notes and
   statistics (`src/demo/phone.ts`). Nothing rings, and dialing does not work without a phone box.

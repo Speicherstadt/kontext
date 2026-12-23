@@ -21,9 +21,12 @@ IMAP and SMTP.
   in chat, in the calendar and in contacts. They are listed under “Mailboxes”, below your own
   mailbox, which stays at the top. Every mailbox, your own included, is built the same: a
   heading with its address (your own, with several addresses, with your name), the unread
-  mails in its inbox and “+” for a new folder; below it the standard folders, a thin line and
+  mails in its inbox and “+” for a new folder (the others, once there are two, also “…” to
+  change their order); below it the standard folders (after the inbox **Flagged**: the flagged
+  mails from all its folders except Spam and Trash, with their number), a thin line and
   the mailbox's own folders, the inbox's subfolders first. In
-  the other mailboxes, Drafts, Snoozed, Spam and Trash only show while they hold mails.
+  the other mailboxes, Flagged, Drafts, Snoozed, Spam and Trash only show while they hold
+  mails; Flagged also stays while it is open.
   Replies go out as info@, with the name of the person who replied; the list
   shows who has already replied (“Jonas · 14:02”). Permissions per person: no access, read only,
   read and send. [More](architecture.md#gemeinsame-postfacher)
@@ -38,7 +41,8 @@ IMAP and SMTP.
 - **All inboxes** in one list: your own mailbox and the shared ones together. Next to it, the
   same over all mailboxes: **All assigned to me** (your open mails from info@, rechnung@ and the
   like, with their number), **All flagged** (with their number), **All snoozed** (what comes
-  back first on top) and **All sent** (also what went out from info@; no unread count). Each
+  back first on top) and **All sent** (also what went out from info@; a mail held with “Schedule
+  send” shows “Scheduled · …” there as in Sent; no unread count). Each
   row from another mailbox than your own names it; a mail opened there is read and answered in
   its own mailbox.
   [More](architecture.md#alle-posteingange)
@@ -70,6 +74,11 @@ IMAP and SMTP.
   `betreff:`, `hat:anhang`, `ist:ungelesen`, `kategorie:`, `in:info@`, `nach:`/`vor:` (also
   in English: `from:`, `has:attachment` …) and suggestions as you type. It also finds words
   that only appear in a PDF, Word or Excel attachment; such results are marked “in attachment”.
+- **Flagging for follow-up:** “Flag” (`s`, in the toolbar or in the menu of a line) marks a
+  mail with a flag and tints its whole line light orange, in a stronger tone while it is open, picked
+  or under the mouse; [swiping on the phone](app.md#am-handy) can do it too, if you set it so.
+  The flag is the standard IMAP/JMAP one (`$flagged`), so other mail programs
+  such as Thunderbird show it too; in a shared mailbox like info@ all members see it.
 - **Rules** (“if sender, recipient, subject or text … then move to folder, flag, set
   category, forward, create task”) run on the server on arrival, even when Kontext is
   closed; created from a mail, optionally also applied to existing mails.
@@ -91,9 +100,10 @@ IMAP and SMTP.
   own folders. When a mail goes into another mailbox, the message at the bottom names it
   (“Moved to ‘Done’ in info@…”). “+” at a mailbox's heading (on desktop when hovering it) creates a folder there
   where your permissions allow it.
-- **Managing folders:** “…” next to a folder in the sidebar (on desktop when hovering,
-  on the phone always, in the folder screen) offers **Rename**, **Move** (under another
-  of your own folders or all the way to the top) and **Delete**. When deleting, the mails in it go to the
+- **Managing folders:** “…” next to a folder in the sidebar (with a mouse when hovering,
+  on a touch screen always: on the phone in the folder screen, on a tablet in the sidebar)
+  offers **Rename**, **Move** (under another of your own folders or all the way to the top, except in a mailbox that was handed over to you or
+  shared with you as a deputy) and **Delete**. When deleting, the mails in it go to the
   trash; the subfolders are deleted too after a confirmation. **Mark all as
   read** is available for every folder with unread mails, including the inbox, and applies
   to all mails in the folder, not just the loaded ones. The standard folders (Inbox, Sent,
@@ -101,6 +111,16 @@ IMAP and SMTP.
   shared mailboxes the menu only shows what your own permissions allow. On the desktop, a
   right-click on the folder (or the context-menu key, Shift+F10) opens the same menu;
   Shift+right-click shows the browser's own menu.
+- **Changing the order:** **Move up** and **Move down** in the same menu change a folder's place
+  among the folders next to it. On the desktop you can also drag it: onto the edge of another folder to put
+  it before or after that one (a blue line shows where, indented to the level), onto its middle to
+  put it inside (the folder gets a blue frame). This also brings a subfolder back to the top level, with
+  the same exception as **Move**. The standard
+  folders keep their place, and subfolders of the inbox stay ahead of the others. The order is stored with
+  the folder, so in a shared mailbox such as info@ it changes for everyone, and it takes the permission to
+  rename the folders. A folder you create in Kontext goes to the end once you have set an order; before that, folders are
+  sorted by name. The **mailboxes** under “Mailboxes” are reordered the same way, with “…” at
+  their heading, a right-click or by dragging. That order is yours alone and applies on all your devices.
 - **Importing .eml files:** individual mails saved as a file (from Thunderbird,
   Apple Mail or Kontext's “Forward as attachment”), brought into the open folder with the button to the right of “All / Unread”
   – also several at once – or dragged onto the list or onto a folder in
@@ -140,15 +160,21 @@ IMAP and SMTP.
   contacts and profiles, never from the internet (no logos or favicons).
 - **The bar above a mail:** the actions for almost every mail, all the same: “Archive”
   (`e`), “Delete” (`#`), “Mark as spam” (`!`, in spam “Not spam”), “Snooze” (`w`),
-  “Flag” (`s`) and in shared mailboxes “Assign”, on the right “Reply”. Everything rarer
-  is under “More actions” (the three dots): reply all, forward, print, save as
+  “Flag” (`s`) and in shared mailboxes “Assign”. Everything else
+  is under “More actions” (the three dots): reply, reply all, forward, print, save as
   .eml, mark as unread (`U`), move, category, task (`t`), discuss
   (`b`) and rule. If the reading pane is wide enough, each action shows its name; where space
   is tight, on the phone or in the narrower reading pane, all show only their icon.
+  With [“Single email”](app.md#darstellung), “Reply” is also on the right in the bar, unless the
+  reading pane is very narrow.
+  On the PC, the ✕ at the far right or `Esc` closes the mail; on the phone, the arrow on the left does.
 - **Several mails at once** (checkbox on the left of every row, Ctrl/Shift-click, `x`; on the phone
-  long press): archive, delete, read, category, move, create tasks, forward as
-  attachment. The checkbox sits in place of the picture and appears as soon as the mouse
-  is over it, the keyboard focus is there or mails are selected.
+  long press): archive, delete, snooze, spam, read/unread, flag, create tasks, forward as
+  attachment, category, move. The checkbox sits in place of the picture and appears as soon as the mouse
+  is over it, the keyboard focus is there or mails are selected. The actions stay on one line; in a
+  narrow list the last ones are under “More actions” (the three dots).
+- **Width of the list:** drag the line between the list and the open mail; a double-click brings
+  back the default. With the keyboard, Tab to the line and use ← and →. The width is kept per device.
 - **Right-click on a mail** in the list opens its menu, also with the context-menu key or
   Shift+F10: reply, reply all and forward (not on drafts); archive, delete, read/unread, flag,
   spam, snooze; move, category, create a task and forward as attachment. On a selected mail it
@@ -459,11 +485,20 @@ IMAP and SMTP.
   same label again (RFC 5891, section 5.3), does not begin with a combining mark (section 4.2.3.2)
   and has the middle dot only between two l (RFC 5892, appendix A.3). Any other `xn--` label, one
   longer than the 63 characters a label may have and a domain longer than 253 characters (RFC 1035)
-  are not decoded and count as such a domain. Every link is checked on its own; one Kontext could
+  are not decoded and count as such a domain. A link also asks if its text may be shown in another
+  order than the one it is checked in (UAX #9). That is so if something reverses its letters: a
+  character for that anywhere in the mail, also in its CSS, or `bdo` or `unicode-bidi` on the link,
+  in it or around it. It is also so if text can run from right to left there and the link's web
+  address has inside it a character for the writing direction, a tab, a right-to-left sign that is no
+  letter or an element set apart from the text (`bdi`, `dir`, `inline-block`). Such characters around
+  a whole address, in a sentence, in the name of a file and around a phone number do not count. The
+  mail is shown as it is; a click checks again, with the styles that hold then.
+  Characters that show nothing (Unicode's `Default_Ignorable_Code_Point`, the blank braille
+  pattern) do not count. Every link is checked on its own; one Kontext could
   not check is marked and asks as well. In a browser that cannot tell which text is visible (no
   `checkVisibility`, such as Safari before 17.4), a link counts with all its text. Links in an
   encrypted mail once it is opened (PGP and S/MIME), in a message sent confidentially, also on the
-  page its recipient opens without signing in, in an event's notes, in [chat messages](chat.md#kanale-und-nachrichten)
+  page its recipient opens without signing in, in an event's notes, on a contact's website, in [chat messages](chat.md#kanale-und-nachrichten)
   and copies of mails there, and those to an event's video meeting, also on the answer page of an
   invitation, are checked the same way. The address of your own Kontext counts as neither an IP
   address nor a domain that could pass for another one.
@@ -502,7 +537,8 @@ IMAP and SMTP.
   ![“Download risky attachment?” prompt for the same file, with “Cancel” as the default](screenshots/risky-attachment-ask.png)
 - **Images from the internet** only load on request, or immediately for senders you trust
   (including all contacts) – but only if the mail really comes from them.
-- **Unsubscribe from newsletters** with one click right on the mail.
+- **Unsubscribe from newsletters** with one click right on the mail. If that takes the sender's web
+  page, the dialog names the page's domain before it opens, in red if it is suspicious.
 - Mails are displayed in an isolated frame without scripts.
 
 ## Masked addresses { #maskierte-adressen }

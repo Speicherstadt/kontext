@@ -42,6 +42,9 @@ export const subscribeToChanges = (
     const response = await fetch(url, {
       headers: { ...client.authHeaders, accept: "text/event-stream" },
       credentials: "same-origin",
+      // Every tab asks the same address: through the HTTP cache Chrome lets the second wait until
+      // the first has its answer, and what is told meanwhile is lost to it.
+      cache: "no-store",
       signal: controller.signal,
     });
     if (!response.ok || !response.body) throw new Error(`Push ${response.status}`);

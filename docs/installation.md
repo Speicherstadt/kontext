@@ -1175,10 +1175,25 @@ Before a Stalwart update to a new major version, read Stalwart's `UPGRADING` not
 make a backup first. After every update, run the [setup command](#einrichtungsbefehl) once
 more; it only adds what a new version needs and is still missing.
 
+### Stalwart 1.3.2 { #stalwart-132 }
+
+Raise `STALWART_VERSION=1.3.2` in `deploy/.env` (Quadlet: `Image=…/stalwart:v1.3.2`) together with the
+new Kontext version, not before: with an older one, the event editor shows busy colleagues as free as
+soon as one person invited does not show their availability. Stalwart has withdrawn 1.3.0 and 1.3.1, so
+servers on either should move to 1.3.2; from an older version, go straight to
+1.3.2 and also follow the sections below for every version you skip (from 1.2.4 only
+[Stalwart 1.3.1](#stalwart-131)).
+
+- **Spam filter rules:** Stalwart 1.3.2 checks links rewritten by services such as Microsoft Defender Safe
+  Links by their original destination. On existing servers this needs the rules in version 3.0.8 or
+  later; update them as under [Stalwart 1.2.2](#stalwart-122).
+- **Own `enableSpamFilter`:** If you changed this setting in Stalwart, exclude signed-in senders there
+  (`is_empty(authenticated_as)`, the default); 1.3.2 no longer skips them by itself.
+
 ### Stalwart 1.3.1 { #stalwart-131 }
 
-Raise `STALWART_VERSION=1.3.1` in `deploy/.env` (Quadlet: `Image=…/stalwart:v1.3.1`) together with the
-new Kontext version, then run the [setup command](#einrichtungsbefehl) once more. Kontext needs nothing
+Stalwart has withdrawn 1.3.1; raise to [1.3.2](#stalwart-132) instead. Coming from 1.2, run the
+[setup command](#einrichtungsbefehl) once more after the update. Kontext needs nothing
 else from 1.3; with an older Kontext version, a sign-in refused because the OAuth client is missing
 only logs “unavailable”, without the hint to run the setup command.
 

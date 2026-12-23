@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useClient } from "@/auth/auth";
+import { applySession } from "@/auth/session";
 import { getCompany, isCompanyAdmin } from "./api";
 
 export const useIsCompanyAdmin = () =>
@@ -24,7 +25,7 @@ export const useCompanyChange = <T, R>(change: (value: T) => Promise<R>) => {
     mutationFn: change,
     onSettled: async () => {
       await queryClient.invalidateQueries({ queryKey: ["company"] });
-      queryClient.setQueryData(["session"], await client.fetchSession());
+      applySession(queryClient, await client.fetchSession());
     },
   });
 };

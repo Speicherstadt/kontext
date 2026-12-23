@@ -1,5 +1,6 @@
 /** The key facts of a contact in its detail pane: every address, number, the birthday … */
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
+import { ForeignLink, ForeignLinkGuard } from "@/components/foreign-link";
 import { birthDate } from "@/lib/birthdays";
 import { toForm } from "@/lib/contact-form";
 import type { ContactCard } from "@/lib/jscontact";
@@ -29,6 +30,19 @@ const birthdayText = (card: ContactCard): string => {
 /** Only web addresses become links; a vCard may carry any URI. */
 const isWebAddress = (uri: string) => /^https?:\/\//i.test(uri);
 
+/** Eine Karte kann von außen kommen (vCard): Ihre Webseite wird geprüft wie ein Link in einer Mail. */
+const Website = ({ href }: { href: string }) => {
+  const root = useRef<HTMLSpanElement>(null);
+  return (
+    <span ref={root}>
+      <ForeignLink href={href} className="text-fg">
+        {href.replace(/^https?:\/\//i, "")}
+      </ForeignLink>
+      <ForeignLinkGuard root={root} />
+    </span>
+  );
+};
+
 export const ContactFacts = ({ card }: { card: ContactCard }) => {
   const form = toForm(card);
   const address = [form.street, `${form.postcode} ${form.city}`.trim(), form.country].filter(
@@ -52,13 +66,7 @@ export const ContactFacts = ({ card }: { card: ContactCard }) => {
       {address.length ? <Field label={m.contacts_address()}>{address.join(", ")}</Field> : null}
       {form.website ? (
         <Field label={m.contacts_website()}>
-          {isWebAddress(form.website) ? (
-            <a href={form.website} target="_blank" rel="noreferrer" className="text-fg">
-              {form.website.replace(/^https?:\/\//i, "")}
-            </a>
-          ) : (
-            form.website
-          )}
+          {isWebAddress(form.website) ? <Website href={form.website} /> : form.website}
         </Field>
       ) : null}
       {birthday ? <Field label={m.contacts_birthday()}>{birthday}</Field> : null}

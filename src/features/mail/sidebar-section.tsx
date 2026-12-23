@@ -8,8 +8,11 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { type ReactNode, useId } from "react";
 import { storedSet } from "@/components/stored-set";
+import { ContextMenu } from "@/components/ui/context-menu";
 import { Tooltip } from "@/components/ui/tooltip";
+import { useMediaQuery } from "@/components/use-media-query";
 import { cn } from "@/lib/cn";
+import { type Reorder, ReorderItems } from "./reorder";
 
 /**
  * Die Abschnitte, die jemand anders gestellt hat, als sie anfangen. Gespeichert wird die
@@ -80,6 +83,8 @@ type Props = {
    * hervorgehoben.
    */
   mailbox?: boolean;
+  /** Umsortieren an der Kopfzeile: ziehen und dasselbe Menü per Rechtsklick wie in `actions`. */
+  reorder?: Reorder & { menuLabel: string };
   children: ReactNode;
 };
 
@@ -94,51 +99,63 @@ export const SidebarSection = ({
   actions,
   foldLabel,
   mailbox = false,
+  reorder,
   children,
 }: Props) => {
   const open = isOpen(id, startsOpen, toggled.useSet());
   const toggle = () => toggled.set(id, open === startsOpen);
+  const phone = !useMediaQuery("(min-width: 768px)");
   const marked = !open && holdsOpenFolder;
   const nameId = useId();
   const countId = useId();
   return (
     <div className="flex flex-col gap-px">
-      <div className="group/section flex items-center">
-        {foldLabel ? (
-          <span id={nameId} hidden>
-            {foldLabel}
-          </span>
-        ) : null}
-        <Tooltip label={hint} side="right">
-          <button
-            type="button"
-            aria-expanded={open}
-            aria-current={marked ? "true" : undefined}
-            // Ein eigener Name ersetzt die Überschrift; dahinter bleibt, was dort wartet.
-            // Nicht aria-describedby: Das setzt der Tooltip für seinen Hinweis.
-            aria-labelledby={foldLabel ? `${nameId} ${countId}` : undefined}
-            onClick={toggle}
-            className={cn(
-              "flex min-w-0 flex-1 items-center gap-2.5 rounded-md px-2.5 text-left hover:bg-hover",
-              mailbox ? "h-8 text-[14px] font-medium" : "h-7 text-[12px] font-medium",
-              marked ? "bg-subtle text-fg" : mailbox ? "text-fg" : "text-muted",
-            )}
-          >
-            {/* In der Symbolspalte der Zeilen darunter. */}
-            <span className="flex size-4 shrink-0 items-center justify-center">
-              <Chevron open={open} />
+      <ContextMenu
+        label={reorder?.menuLabel ?? label}
+        menu={reorder ? <ReorderItems {...reorder.moves} /> : null}
+      >
+        <div
+          {...reorder?.drag.row}
+          // Am Handy bleibt das Menü; ein langer Druck soll dort nichts ziehen.
+          draggable={reorder && !phone ? true : undefined}
+          className="group/section flex items-center"
+        >
+          {foldLabel ? (
+            <span id={nameId} hidden>
+              {foldLabel}
             </span>
-            <span className="truncate">{label}</span>
-            {/* Für den Namen: „Ordner von info@… 12“ enthält so den sichtbaren Text „info@… 12“
+          ) : null}
+          <Tooltip label={hint} side="right">
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-current={marked ? "true" : undefined}
+              // Ein eigener Name ersetzt die Überschrift; dahinter bleibt, was dort wartet.
+              // Nicht aria-describedby: Das setzt der Tooltip für seinen Hinweis.
+              aria-labelledby={foldLabel ? `${nameId} ${countId}` : undefined}
+              onClick={toggle}
+              className={cn(
+                "flex min-w-0 flex-1 items-center gap-2.5 rounded-md px-2.5 text-left hover:bg-hover",
+                mailbox ? "h-8 text-[14px] font-medium" : "h-7 text-[12px] font-medium",
+                marked ? "bg-subtle text-fg" : mailbox ? "text-fg" : "text-muted",
+              )}
+            >
+              {/* In der Symbolspalte der Zeilen darunter. */}
+              <span className="flex size-4 shrink-0 items-center justify-center">
+                <Chevron open={open} />
+              </span>
+              <span className="truncate">{label}</span>
+              {/* Für den Namen: „Ordner von info@… 12“ enthält so den sichtbaren Text „info@… 12“
                 (WCAG 2.5.3); im Flex-Layout nimmt das Leerzeichen keinen Platz. */}{" "}
-            <span id={countId} className="ml-auto">
-              {count}
-              {open ? null : folded}
-            </span>
-          </button>
-        </Tooltip>
-        {actions}
-      </div>
+              <span id={countId} className="ml-auto">
+                {count}
+                {open ? null : folded}
+              </span>
+            </button>
+          </Tooltip>
+          {actions}
+        </div>
+      </ContextMenu>
       {open ? children : null}
     </div>
   );

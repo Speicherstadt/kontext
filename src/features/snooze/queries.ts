@@ -88,7 +88,7 @@ export const useSnoozeActions = () => {
   const snoozedId = async (accountId: string): Promise<string> => {
     const existing = findRole(await folders(accountId), "snoozed");
     if (existing) return existing.id;
-    const id = await createMailbox(client, accountId, SNOOZED_NAME, null, "snoozed");
+    const id = await createMailbox(client, accountId, SNOOZED_NAME, null, { role: "snoozed" });
     await queryClient.invalidateQueries({ queryKey: mailboxesKey(accountId) });
     return id;
   };

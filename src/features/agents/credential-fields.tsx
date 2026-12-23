@@ -3,7 +3,7 @@
  * connection signs in at Stalwart on its own (server/mcp/routes.ts, server/mcp/oauth.ts).
  */
 
-import { Checkbox } from "@/components/ui/checkbox";
+import { CheckboxField } from "@/components/ui/field";
 import { Input, Label } from "@/components/ui/input";
 import { m } from "@/paraglide/messages";
 
@@ -52,15 +52,10 @@ export const WriteChoice = ({
   checked: boolean;
   onChange: (checked: boolean) => void;
 }) => (
-  <label className="flex items-start gap-2.5 text-[14px]">
-    <Checkbox
-      checked={checked}
-      onChange={(event) => onChange(event.target.checked)}
-      className="mt-0.5 size-4 shrink-0"
-    />
-    <span className="flex flex-col gap-0.5">
-      {m.agents_write()}
-      <span className="text-[12px] text-muted">{m.agents_write_hint()}</span>
-    </span>
-  </label>
+  <CheckboxField
+    checked={checked}
+    onChange={(event) => onChange(event.target.checked)}
+    label={m.agents_write()}
+    hint={m.agents_write_hint()}
+  />
 );

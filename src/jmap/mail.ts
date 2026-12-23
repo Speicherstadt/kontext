@@ -3,7 +3,9 @@
 import { ASSIGNMENT_NAMESPACE, type AssignmentView, assignmentConditions } from "@/lib/assignment";
 import type { Snippet } from "@/lib/attachment-hit";
 import type { Comparator } from "@/lib/mail-sort";
+import { MAILBOX_ORDER_PROPERTY } from "@/lib/mailbox-order";
 import { CAPABILITIES, type Invocation, type JmapClient } from "./client";
+import { ofSharedKind } from "./shared-kind";
 import type { EmailDetail, EmailSummary, Identity, Mailbox } from "./types";
 
 /**
@@ -90,8 +92,8 @@ export const CHECK_HEADERS = {
   unsubscribePost: "header:List-Unsubscribe-Post:asText",
 } as const;
 
-export const listMailboxes = async (client: JmapClient, accountId: string): Promise<Mailbox[]> => {
-  const { list } = await client.call<{ list: Mailbox[] }>("Mailbox/get", {
+export const listMailboxes = (client: JmapClient, accountId: string): Promise<Mailbox[]> => {
+  const answer = client.call<{ list: Mailbox[] }>("Mailbox/get", {
     accountId,
     properties: [
       "name",
@@ -101,9 +103,10 @@ export const listMailboxes = async (client: JmapClient, accountId: string): Prom
       "totalEmails",
       "unreadEmails",
       "myRights",
+      MAILBOX_ORDER_PROPERTY,
     ],
   });
-  return list;
+  return ofSharedKind(answer.then(({ list }) => list));
 };
 
 /**

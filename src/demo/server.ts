@@ -8,6 +8,7 @@ import { createPhone, handlePhone } from "./phone";
 import { rawMessage } from "./raw-message";
 import { json } from "./respond";
 import { releaseDue } from "./sending";
+import { createSnoozes, isSnoozePath } from "./snooze";
 import { newId, type Store } from "./store";
 import { createTeamRoutes, isTeamPath } from "./team";
 
@@ -71,6 +72,7 @@ const RELEASE_MS = 1000;
 
 export const createDemoServer = (store: Store, origin: string) => {
   const team = createTeamRoutes(store);
+  const snoozes = createSnoozes(store);
   const phone = createPhone();
   const listeners: Listeners = new Set();
   const notify = (before: number) => {
@@ -82,6 +84,18 @@ export const createDemoServer = (store: Store, origin: string) => {
     releaseDue(store);
     notify(before);
   }, RELEASE_MS);
+  // One round after the other, never two at once: the next is planned when this one is done.
+  const bringBackDue = async () => {
+    const before = store.state;
+    try {
+      await snoozes.bringBackDue();
+    } catch (error) {
+      console.warn(`[demo] Wiedervorlage: ${(error as Error).message}`);
+    }
+    notify(before);
+    setTimeout(bringBackDue, RELEASE_MS);
+  };
+  setTimeout(bringBackDue, RELEASE_MS);
 
   const jmap = async (request: Request, path: string): Promise<Response> => {
     if (!store.user) return json({ type: "unauthorized" }, 401);
@@ -101,6 +115,7 @@ export const createDemoServer = (store: Store, origin: string) => {
     if (url.origin !== origin) return null;
     if (url.pathname.startsWith("/jmap")) return jmap(request, url.pathname);
     if (isTeamPath(url.pathname)) return team.fetch(request);
+    if (isSnoozePath(url.pathname)) return snoozes.routes.fetch(request);
     if (url.pathname.startsWith("/api/phone")) {
       const answer = await handlePhone(store, phone, request, url.pathname);
       if (answer) return answer;

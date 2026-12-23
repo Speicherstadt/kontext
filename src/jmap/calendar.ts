@@ -6,6 +6,7 @@ import type { DefaultAlerts } from "@/lib/reminders";
 import type { Rights, ShareWith } from "@/lib/sharing";
 import { assertSetOk, CAPABILITIES, type JmapClient } from "./client";
 import { queryPages } from "./query-pages";
+import { ofSharedKind } from "./shared-kind";
 
 export * from "./calendar-write";
 
@@ -79,8 +80,12 @@ export type Calendar = {
   myRights?: Rights;
 } & DefaultAlerts;
 
-export const listCalendars = async (client: JmapClient, accountId: string): Promise<Calendar[]> =>
-  (await client.call<{ list: Calendar[] }>("Calendar/get", { accountId }, USING)).list;
+export const listCalendars = (client: JmapClient, accountId: string): Promise<Calendar[]> =>
+  ofSharedKind(
+    client
+      .call<{ list: Calendar[] }>("Calendar/get", { accountId }, USING)
+      .then(({ list }) => list),
+  );
 
 export const createCalendar = async (
   client: JmapClient,

@@ -97,6 +97,12 @@ const publicSuffixLength = (labels: readonly string[]): number => {
   );
 };
 
+/** Ob es diese Endung gibt, auch wenn die Liste nur Regeln darunter hat (`*.ck`). */
+export const isEnding = (label: string): boolean => {
+  const ascii = asciiDomain(label.toLowerCase());
+  return PSL_EXACT_SET.has(ascii) || PSL_WILDCARD_SET.has(ascii);
+};
+
 /** Britische ICANN-Endungen ohne eigene Website, wie sie link-check.ts als offene Endung zählt. */
 const ICANN_OPEN = new Set(["me.uk", "ltd.uk", "plc.uk"]);
 

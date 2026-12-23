@@ -68,6 +68,8 @@ type SelectProps<T extends string> = VariantProps<typeof triggerVariants> & {
   id?: string;
   name?: string;
   "aria-label"?: string;
+  /** The hint to the field (`useHint`), where `Field` does not fit. */
+  "aria-describedby"?: string;
   /** Shown as the tooltip; the name stays the aria-label. */
   title?: string;
   disabled?: boolean;

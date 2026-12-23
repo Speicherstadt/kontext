@@ -44,10 +44,42 @@ const mailboxObject = (store: Store) => (mailbox: StoredMailbox) => {
   };
 };
 
+const PRIVATE = "privateMetadata/";
+
+/** „privateMetadata/<Namensraum>“ in der Anfrage: Die Antwort trägt ihn unter `privateMetadata`. */
+const withPrivateMetadata = (args: Args): Args =>
+  Array.isArray(args.properties)
+    ? {
+        ...args,
+        properties: (args.properties as string[]).map((name) =>
+          name.startsWith(PRIVATE) ? "privateMetadata" : name,
+        ),
+      }
+    : args;
+
+/** Ein Patch aus Mailbox/set; „privateMetadata/<Namensraum>“ setzt den ganzen Namensraum. */
+const patched = (mailbox: StoredMailbox, patch: Args): StoredMailbox => {
+  const entries = Object.entries(patch);
+  const plain = entries.filter(([name]) => !name.startsWith(PRIVATE));
+  const own = entries.filter(([name]) => name.startsWith(PRIVATE));
+  return {
+    ...mailbox,
+    ...Object.fromEntries(plain),
+    privateMetadata: {
+      ...mailbox.privateMetadata,
+      ...Object.fromEntries(own.map(([name, value]) => [name.slice(PRIVATE.length), value])),
+    },
+  };
+};
+
 export const mailboxGet = (store: Store, args: Args): Result => ({
   accountId: args.accountId,
   state: state(store),
-  ...getList(mailboxesOf(store, String(args.accountId)), args, mailboxObject(store)),
+  ...getList(
+    mailboxesOf(store, String(args.accountId)),
+    withPrivateMetadata(args),
+    mailboxObject(store),
+  ),
 });
 
 export const mailboxSet = (store: Store, args: Args, created: Created): Result => {
@@ -62,7 +94,7 @@ export const mailboxSet = (store: Store, args: Args, created: Created): Result =
       name: String(value.name),
       parentId: parentId ?? null,
       role: (value.role as string | undefined) ?? null,
-      sortOrder: Number(value.sortOrder ?? 10),
+      sortOrder: Number(value.sortOrder ?? 0),
     });
     created.set(key, id);
     createdOut[key] = { id };
@@ -71,7 +103,7 @@ export const mailboxSet = (store: Store, args: Args, created: Created): Result =
   for (const [id, patch] of Object.entries((args.update ?? {}) as Record<string, Args>)) {
     const mailbox = store.mailboxes.get(id);
     if (!mailbox) continue;
-    store.mailboxes.set(id, { ...mailbox, ...(patch as Partial<StoredMailbox>) });
+    store.mailboxes.set(id, patched(mailbox, patch));
     updated[id] = null;
   }
   const destroyed: string[] = [];
@@ -95,5 +127,21 @@ export const mailboxSet = (store: Store, args: Args, created: Created): Result =
     notCreated: {},
     notUpdated: {},
     notDestroyed: {},
+  };
+};
+
+/** Mailbox/query (RFC 8621 §2.3): the account's folders, those with this role if one is asked for. */
+export const mailboxQuery = (store: Store, args: Args): Result => {
+  const role = (args.filter as { role?: string | null } | null | undefined)?.role;
+  const ids = mailboxesOf(store, String(args.accountId))
+    .filter((mailbox) => role === undefined || mailbox.role === role)
+    .map((mailbox) => mailbox.id);
+  return {
+    accountId: args.accountId,
+    queryState: state(store),
+    canCalculateChanges: false,
+    position: 0,
+    ids,
+    total: ids.length,
   };
 };

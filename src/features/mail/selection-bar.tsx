@@ -1,11 +1,13 @@
 /**
  * Above the list while mails are picked: what can be done with all of them at once. Mails of
  * several mailboxes ("Alle Posteingänge", search) are handled per mailbox; categories and moving
- * are offered when all are in one mailbox, as they belong to it.
+ * are offered when all are in one mailbox, as they belong to it. The actions stay on one line: what
+ * does not fit goes behind "…" (lib/fitting.ts).
  */
 
 import {
   Archive,
+  Flag,
   FolderInput,
   ListChecks,
   Mail,
@@ -14,16 +16,12 @@ import {
   Paperclip,
   ShieldAlert,
   ShieldCheck,
-  Star,
-  Tag,
   Trash2,
   X,
 } from "lucide-react";
-import { Fragment, type ReactNode } from "react";
-import { Button } from "@/components/ui/button";
+import { Fragment, type ReactNode, useRef } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
-  MenuCheckboxItem,
   MenuContent,
   MenuItem,
   MenuLabel,
@@ -31,40 +29,22 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "@/components/ui/menu";
-import { type Category, COLOR_STYLES } from "@/lib/categories";
-import { cn } from "@/lib/cn";
-import { categoryState, type Picked } from "@/lib/selection";
+import { rootFontSize, useWidth } from "@/components/use-width";
+import { fitting } from "@/lib/fitting";
+import type { Picked } from "@/lib/selection";
 import { m } from "@/paraglide/messages";
 import { useCategories } from "../categories/queries";
 import { SnoozeMenu } from "../snooze/snooze-menu";
 import { TaskDialog } from "../tasks/task-dialog";
 import { AnswerItems } from "./answer-items";
-import { useSelectionActions } from "./selection-actions";
+import { CategoryMenu, CategorySubmenu } from "./category-menu";
+import { IconButton } from "./icon-button";
+import { MoveSubmenu } from "./message-more-menu";
+import { type SelectionActions, useSelectionActions } from "./selection-actions";
 
-const IconButton = ({
-  label,
-  onClick,
-  disabled,
-  children,
-}: {
-  label: string;
-  onClick: () => void;
-  disabled: boolean;
-  children: ReactNode;
-}) => (
-  <Button
-    variant="ghost"
-    size="iconSm"
-    aria-label={label}
-    title={label}
-    disabled={disabled}
-    onClick={onClick}
-  >
-    {children}
-  </Button>
-);
-
-export type Actions = ReturnType<typeof useSelectionActions>;
+/** `iconSm` und das `gap-0.5` der Zeile, in rem: Sie wachsen mit der Schriftgröße des Browsers. */
+const BUTTON = 2;
+const GAP = 0.125;
 
 /** The tick box for all, how many are picked, and "Auswahl aufheben". */
 const PickHeader = ({
@@ -87,88 +67,19 @@ const PickHeader = ({
     <span className="min-w-0 flex-1 truncate text-[14px] font-medium" aria-live="polite">
       {picked.length === 1 ? m.mail_selected_one() : m.mail_selected({ count: picked.length })}
     </span>
-    <IconButton label={m.mail_selection_clear()} disabled={false} onClick={onClear}>
+    <IconButton label={m.mail_selection_clear()} onClick={onClear}>
       <X size={16} />
     </IconButton>
   </div>
 );
 
-/** The categories of a mailbox, ticked where all or some of the picked mails have them. */
-export const CategoryChecks = ({
-  accountId,
-  categories,
-  picked,
-  a,
-}: {
-  accountId: string;
-  categories: Category[];
-  picked: Picked[];
-  a: Actions;
-}) =>
-  categories.map((category) => {
-    const state = categoryState(picked, category);
-    return (
-      <MenuCheckboxItem
-        key={category.keyword}
-        checked={state === "all" ? true : state === "some" ? "indeterminate" : false}
-        onCheckedChange={() => a.setCategory(accountId, category.keyword, state !== "all")}
-      >
-        <span
-          aria-hidden="true"
-          className={cn("size-2.5 rounded-full", COLOR_STYLES[category.color].dot)}
-        />
-        {category.name}
-      </MenuCheckboxItem>
-    );
-  });
-
-/** The categories of the one mailbox the picked mails are in. */
-const CategoryMenu = ({
-  accountId,
-  picked,
-  a,
-  disabled,
-}: {
-  accountId: string;
-  picked: Picked[];
-  a: Actions;
-  disabled: boolean;
-}) => {
-  const categories = useCategories(accountId);
-  if (!categories.length) return null;
-  return (
-    <MenuRoot>
-      <MenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="iconSm"
-          aria-label={m.categories_menu()}
-          title={m.categories_menu()}
-          disabled={disabled}
-        >
-          <Tag size={16} />
-        </Button>
-      </MenuTrigger>
-      <MenuContent>
-        <CategoryChecks accountId={accountId} categories={categories} picked={picked} a={a} />
-      </MenuContent>
-    </MenuRoot>
-  );
-};
-
 /** The folders to move to, by mailbox. */
-const MoveMenu = ({ a, disabled }: { a: Actions; disabled: boolean }) => (
+const MoveMenu = ({ a }: { a: SelectionActions }) => (
   <MenuRoot>
     <MenuTrigger asChild>
-      <Button
-        variant="ghost"
-        size="iconSm"
-        aria-label={m.mail_move()}
-        title={m.mail_move()}
-        disabled={disabled}
-      >
+      <IconButton label={m.mail_move()}>
         <FolderInput size={16} />
-      </Button>
+      </IconButton>
     </MenuTrigger>
     <MenuContent>
       {a.targets.map((group, index) => (
@@ -191,87 +102,174 @@ const MoveMenu = ({ a, disabled }: { a: Actions; disabled: boolean }) => (
   </MenuRoot>
 );
 
+/** Eine Aktion als Knopf in der Zeile und, wo dafür kein Platz ist, als Eintrag unter „…“. */
+type Action = { key: string; button: ReactNode; item: ReactNode };
+
+/** Eine Aktion, die nur ein Klick ist. */
+const plainAction = (
+  key: string,
+  label: string,
+  icon: ReactNode,
+  run: () => void,
+  disabled: boolean,
+): Action => ({
+  key,
+  button: (
+    <IconButton label={label} disabled={disabled} onClick={run}>
+      {icon}
+    </IconButton>
+  ),
+  item: (
+    <MenuItem disabled={disabled} onSelect={run}>
+      {icon} {label}
+    </MenuItem>
+  ),
+});
+
+/** Bleiben immer Knöpfe: Sie passen auch bei doppelt so großer Schrift neben „…“. */
+const FirstButtons = ({ a, none, onClear }: RowProps & { none: boolean }) => (
+  <>
+    <IconButton label={m.mail_archive_action()} disabled={none} onClick={a.archive}>
+      <Archive size={16} />
+    </IconButton>
+    <IconButton label={m.mail_delete()} disabled={none} onClick={a.remove}>
+      <Trash2 size={16} />
+    </IconButton>
+    {a.toSnooze ? <SnoozeMenu targets={a.toSnooze} onLeave={onClear} small /> : null}
+  </>
+);
+
+/** Spam, gelesen und markiert: je nach Auswahl setzen oder zurücknehmen. */
+const markActions = (a: SelectionActions, inJunk: boolean, none: boolean): Action[] => [
+  plainAction(
+    "spam",
+    inJunk ? m.mail_spam_unmark() : m.mail_spam_mark(),
+    inJunk ? <ShieldCheck size={16} /> : <ShieldAlert size={16} />,
+    a.toggleSpam,
+    none,
+  ),
+  plainAction(
+    "read",
+    a.read ? m.mail_mark_read() : m.mail_mark_unread(),
+    a.read ? <MailOpen size={16} /> : <Mail size={16} />,
+    a.markRead,
+    none,
+  ),
+  plainAction(
+    "flag",
+    a.flag ? m.mail_flag() : m.mail_unflag(),
+    <Flag size={16} className={a.flag ? undefined : "fill-flag-ink text-flag-ink"} />,
+    a.markFlag,
+    none,
+  ),
+];
+
+/** Was „…“ weicht, in der Reihenfolge der Zeile. */
+const useLaterActions = ({ a, picked, inJunk }: RowProps): Action[] => {
+  const { accountId } = a;
+  const categories = useCategories(accountId ?? undefined);
+  const none = picked.length === 0;
+  const category = accountId && categories.length ? { accountId, categories, picked, a } : null;
+  return [
+    ...markActions(a, inJunk, none),
+    plainAction("tasks", m.mail_tasks_action(), <ListChecks size={16} />, a.makeTasks, none),
+    ...(accountId
+      ? [
+          plainAction(
+            "forward",
+            m.mail_forward_eml(),
+            <Paperclip size={16} />,
+            () => a.forwardAsFiles(accountId),
+            none,
+          ),
+        ]
+      : []),
+    ...(category
+      ? [
+          {
+            key: "category",
+            button: <CategoryMenu {...category} />,
+            item: <CategorySubmenu {...category} />,
+          },
+        ]
+      : []),
+    ...(a.targets.length
+      ? [
+          {
+            key: "move",
+            button: <MoveMenu a={a} />,
+            item: <MoveSubmenu groups={a.targets} onPick={a.moveTo} />,
+          },
+        ]
+      : []),
+  ];
+};
+
 /**
- * "…" with answering, while one mail is picked: on a phone, where no right-click opens the row's
- * menu, the way to answer from the list.
+ * „…“: was nicht in die Zeile passt, und bei einer gewählten Mail das Antworten. Am Handy, wo kein
+ * Rechtsklick das Menü der Zeile öffnet, ist das der Weg, aus der Liste zu antworten.
  */
-const AnswerMenu = ({ mail, onClear }: { mail: Picked; onClear: () => void }) => (
+const MoreMenu = ({
+  answer,
+  actions,
+  onClear,
+}: {
+  answer?: Picked;
+  actions: Action[];
+  onClear: () => void;
+}) => (
   <MenuRoot>
     <MenuTrigger asChild>
-      <Button variant="ghost" size="iconSm" aria-label={m.mail_more()} title={m.mail_more()}>
+      <IconButton label={m.mail_more()}>
         <MoreHorizontal size={16} />
-      </Button>
+      </IconButton>
     </MenuTrigger>
     <MenuContent>
-      <AnswerItems mail={mail} onDone={onClear} />
+      {answer ? <AnswerItems mail={answer} onDone={onClear} /> : null}
+      {answer && actions.length ? <MenuSeparator /> : null}
+      {actions.map(({ key, item }) => (
+        <Fragment key={key}>{item}</Fragment>
+      ))}
     </MenuContent>
   </MenuRoot>
 );
 
-/** The actions for all picked mails at once. */
-const SelectionActions = ({
-  a,
-  picked,
-  inJunk,
-  onClear,
-  answer,
-}: {
-  a: Actions;
+type RowProps = {
+  a: SelectionActions;
   picked: Picked[];
   inJunk: boolean;
   onClear: () => void;
-  /** The one picked mail, where it can be answered. */
+  /** Die eine gewählte Mail, wenn man auf sie antworten kann. */
   answer?: Picked;
-}) => {
-  const none = picked.length === 0;
-  const { accountId, read, flag } = a;
+};
+
+/** Die Aktionen für alle gewählten Mails, in einer Zeile. */
+const ActionRow = (props: RowProps) => {
+  const { a, picked, onClear, answer } = props;
+  const row = useRef<HTMLDivElement>(null);
+  const width = useWidth(row) / rootFontSize();
+  const later = useLaterActions(props);
+  const first = a.toSnooze ? 3 : 2;
+  const shown = Math.max(
+    0,
+    fitting({
+      width,
+      item: BUTTON,
+      gap: GAP,
+      count: first + later.length,
+      menu: Boolean(answer),
+    }) - first,
+  );
+  const hidden = later.slice(shown);
   return (
-    <div className="flex flex-wrap items-center gap-0.5">
-      <IconButton label={m.mail_archive_action()} disabled={none} onClick={a.archive}>
-        <Archive size={16} />
-      </IconButton>
-      <IconButton label={m.mail_delete()} disabled={none} onClick={a.remove}>
-        <Trash2 size={16} />
-      </IconButton>
-      {a.toSnooze ? <SnoozeMenu targets={a.toSnooze} onLeave={onClear} small /> : null}
-      <IconButton
-        label={inJunk ? m.mail_spam_unmark() : m.mail_spam_mark()}
-        disabled={none}
-        onClick={a.toggleSpam}
-      >
-        {inJunk ? <ShieldCheck size={16} /> : <ShieldAlert size={16} />}
-      </IconButton>
-      <IconButton
-        label={read ? m.mail_mark_read() : m.mail_mark_unread()}
-        disabled={none}
-        onClick={a.markRead}
-      >
-        {read ? <MailOpen size={16} /> : <Mail size={16} />}
-      </IconButton>
-      <IconButton
-        label={flag ? m.mail_flag() : m.mail_unflag()}
-        disabled={none}
-        onClick={a.markFlag}
-      >
-        <Star size={16} className={flag ? undefined : "fill-warn text-warn"} />
-      </IconButton>
-      <IconButton label={m.mail_tasks_action()} disabled={none} onClick={a.makeTasks}>
-        <ListChecks size={16} />
-      </IconButton>
-      {accountId ? (
-        <IconButton
-          label={m.mail_forward_eml()}
-          disabled={none}
-          onClick={() => a.forwardAsFiles(accountId)}
-        >
-          <Paperclip size={16} />
-        </IconButton>
+    <div ref={row} className="flex items-center gap-0.5">
+      <FirstButtons {...props} none={picked.length === 0} />
+      {later.slice(0, shown).map(({ key, button }) => (
+        <Fragment key={key}>{button}</Fragment>
+      ))}
+      {answer || hidden.length ? (
+        <MoreMenu answer={answer} actions={hidden} onClear={onClear} />
       ) : null}
-      {accountId ? (
-        <CategoryMenu accountId={accountId} picked={picked} a={a} disabled={none} />
-      ) : null}
-      {a.targets.length ? <MoveMenu a={a} disabled={none} /> : null}
-      {answer ? <AnswerMenu mail={answer} onClear={onClear} /> : null}
     </div>
   );
 };
@@ -294,7 +292,7 @@ export const SelectionBar = (props: Props) => {
   return (
     <div className="flex flex-col gap-1">
       <PickHeader {...props} />
-      <SelectionActions
+      <ActionRow
         a={a}
         picked={picked}
         inJunk={inJunk}

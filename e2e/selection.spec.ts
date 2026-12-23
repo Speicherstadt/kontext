@@ -151,6 +151,111 @@ test.describe("Mehrere Mails auswählen", () => {
   });
 });
 
+const list = (page: Page) => page.getByRole("region", { name: "Nachrichtenliste" });
+const more = (page: Page) =>
+  list(page).getByRole("button", { name: "Weitere Aktionen", exact: true });
+
+/** Ob „…“ neben „Archivieren“ und noch in der Liste steht: Die Aktionen brechen nicht um. */
+const onOneLine = async (page: Page) => {
+  const archive = (await list(page).getByRole("button", { name: "Archivieren" }).boundingBox())!;
+  const last = (await more(page).boundingBox())!;
+  const edge = (await list(page).boundingBox())!;
+  return last.y === archive.y && last.x + last.width <= edge.x + edge.width;
+};
+
+test.describe("Breite der Liste", () => {
+  const widthOf = async (page: Page) => Math.round((await list(page).boundingBox())!.width);
+
+  test("lässt sich ziehen und bleibt; die Aktionen der Auswahl brechen nie um", async ({
+    page,
+  }) => {
+    const subject = unique("Schmale Liste");
+    await addMail("jonas", "jonas", subject);
+    await login(page);
+    await box(page, subject).click();
+    await expect(page.getByRole("button", { name: "Verschieben nach …" })).toBeVisible();
+    expect(await onOneLine(page)).toBe(true);
+
+    const handle = page.getByRole("separator", { name: "Breite der Liste" });
+    const drag = async (by: number) => {
+      const at = (await handle.boundingBox())!;
+      await page.mouse.move(at.x + 4, at.y + 300);
+      await page.mouse.down();
+      await page.mouse.move(at.x + 4 + by, at.y + 300, { steps: 5 });
+      await page.mouse.up();
+    };
+    // Mehrmals: Markierter Text brach das zweite Ziehen ab.
+    await drag(100);
+    await expect.poll(() => widthOf(page)).toBe(508);
+    await drag(-50);
+    await expect.poll(() => widthOf(page)).toBe(458);
+    await drag(-300);
+    await expect.poll(() => widthOf(page)).toBe(320);
+    await expect(handle).toHaveAttribute("aria-valuenow", "320");
+    await expect(page.getByRole("button", { name: "Verschieben nach …" })).toHaveCount(0);
+    expect(await onOneLine(page)).toBe(true);
+    await more(page).click();
+    await expect(page.getByRole("menuitem", { name: "Verschieben nach …" })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Antworten", exact: true })).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    await handle.press("ArrowRight");
+    await expect.poll(() => widthOf(page)).toBe(336);
+    await page.reload();
+    await expect(box(page, subject)).toBeVisible();
+    expect(await widthOf(page)).toBe(336);
+    await handle.dblclick();
+    await expect.poll(() => widthOf(page)).toBe(408);
+  });
+
+  test("bei großer Schrift im Browser bleiben die Aktionen in der Liste", async ({ page }) => {
+    const subject = unique("Große Schrift");
+    await addMail("jonas", "jonas", subject);
+    await login(page);
+    await page.addStyleTag({ content: "html { font-size: 32px }" });
+    await box(page, subject).click();
+    await expect.poll(() => onOneLine(page)).toBe(true);
+    await more(page).click();
+    await expect(page.getByRole("menuitem", { name: "Als ungelesen markieren" })).toBeVisible();
+  });
+
+  test("lässt der Leseansicht neben der Liste mindestens 608 px", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await login(page);
+    const pane = async () => (await page.getByRole("main").boundingBox())!.width;
+    await expect.poll(pane).toBeGreaterThanOrEqual(608);
+    await page.getByRole("separator", { name: "Breite der Liste" }).press("End");
+    await expect.poll(() => widthOf(page)).toBe(376);
+    expect(await pane()).toBeGreaterThanOrEqual(608);
+    // Unter `xl` bleiben 360 px, mit und ohne Seitenleiste.
+    for (const width of [1024, 768]) {
+      await page.setViewportSize({ width, height: 800 });
+      await expect.poll(pane).toBe(360);
+    }
+  });
+
+  test("springt beim Laden nicht: Die Startansicht hat dieselbe Breite", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await login(page);
+    await page.addInitScript(() => {
+      const seen: number[] = [];
+      Object.assign(window, { listWidths: seen });
+      const look = () => {
+        const column = document.querySelector('[class*="--list-width"]');
+        const width = column?.getBoundingClientRect().width;
+        if (width && seen.at(-1) !== width) seen.push(width);
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    await page.reload();
+    await expect(list(page)).toBeVisible();
+    const seen = () =>
+      page.evaluate(() => (window as unknown as { listWidths: number[] }).listWidths);
+    await expect.poll(seen).toEqual([376]);
+  });
+});
+
 test.describe("Verschieben aus der Auswahl", () => {
   test("in einen Ordner eines anderen Postfachs nennt der Hinweis das Postfach", async ({
     page,
@@ -216,6 +321,18 @@ test.describe("Rückgängig nach Archivieren, Löschen, Spam", () => {
 });
 
 test.describe("Auswählen am Handy @phone", () => {
+  test("die Aktionen stehen in einer Zeile, der Rest unter „…“ @phone", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    const subject = unique("Handy schmal");
+    await addMail("max", "max", subject);
+    await login(page, "max");
+    await page.getByRole("button", { name: "Auswählen" }).click();
+    await box(page, subject).click();
+    await expect.poll(() => onOneLine(page)).toBe(true);
+    await more(page).click();
+    await expect(page.getByRole("menuitem", { name: "Verschieben nach …" })).toBeVisible();
+  });
+
   test("wählt zwei Mails und löscht sie @phone", async ({ page }) => {
     const subjects = [unique("Handy weg 1"), unique("Handy weg 2")];
     for (const subject of subjects) await addMail("max", "max", subject);

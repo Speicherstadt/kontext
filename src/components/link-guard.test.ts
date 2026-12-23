@@ -406,6 +406,25 @@ describe("watchLinks", () => {
     page.getElementById("unlesbar")?.dispatchEvent(pointer("pointerover", "mouse"));
     expect(show).toHaveBeenLastCalledWith(page.getElementById("unlesbar"), target);
   });
+
+  it("fragt auch, wenn schon das Lesen des Texts scheitert, und markiert nur diesen Link", () => {
+    const page = document;
+    page.body.innerHTML = `<p><a id="gut" href="https://portal.example/">Portal</a>
+      <a id="stumm" href="https://b.example/">Hier</a></p>`;
+    const mute = page.getElementById("stumm") as HTMLElement;
+    mute.checkVisibility = () => {
+      throw new Error("nicht zu lesen");
+    };
+    markLinks(page, linkWarningStyle(false));
+    expect(markedIds(page)).toEqual(["stumm"]);
+
+    const [ask, controller] = [vi.fn(), new AbortController()];
+    watchLinks(page, vi.fn(), ask, controller.signal);
+    expect(click(mute).defaultPrevented).toBe(true);
+    expect(ask.mock.calls[0]?.[0].target.warning).toEqual({ kind: "unchecked" });
+    controller.abort();
+    page.body.innerHTML = "";
+  });
 });
 
 describe("useLinkGuard", () => {
@@ -509,6 +528,17 @@ describe("useLinkGuard", () => {
     expect(markedIds(page)).toEqual(["auffaellig"]);
     act(() => void click(page.getElementById("auffaellig")));
     expect(result.current.pending?.href).toBe("https://b.example/login");
+  });
+
+  it("hält die leere Seite vor der Mail nicht für die Mail", async () => {
+    const [empty, mail] = [framed("", "about:blank"), framed(suspicious("auffaellig"))];
+    const listened = vi.spyOn(empty, "addEventListener");
+    const frame = frameWith(empty);
+    renderHook(() => useLinkGuard(frame, "<p>Mail</p>", false));
+    expect(listened).not.toHaveBeenCalled();
+    Object.assign(frame.current, { contentDocument: mail });
+    // Ohne `load`: Das kommt erst nach dem letzten Bild.
+    await vi.waitFor(() => expect(markedIds(mail)).toEqual(["auffaellig"]));
   });
 
   it("sucht kein neues Dokument, wenn der Browser die Seite nur zurücklegt", () => {
