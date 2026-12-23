@@ -174,6 +174,20 @@ describe("pictures of a signature", () => {
     expect(htmlToText(html)).toBe("Anna Weber\nWeber Haustechnik\nBad\nHeizung\nTel. 4711");
   });
 
+  it.each([
+    ["<div>Anna Weber\n  <div>Weber Haustechnik</div>\n  <div>Tel. 4711</div>\n</div>"],
+    ["<div>Anna Weber<div>Weber Haustechnik</div><div>Tel. 4711</div></div>"],
+    ["<span><p>Anna Weber</p></span><div>Weber Haustechnik</div><div>Tel. 4711</div>"],
+    [
+      "<b>Anna Weber</b>\n<table>\n<tr><td>Weber Haustechnik</td></tr>\n<tr><td>Tel. 4711</td></tr>\n</table>",
+    ],
+  ])("keeps a loose first line apart from the block after it: %s", (source) => {
+    // So schreibt Gmail seine Signaturen: die erste Zeile lose, jede weitere in einem <div>.
+    const html = unfoldPictures({ html: source, pictures: {} });
+    expect(htmlToText(html)).toBe("Anna Weber\nWeber Haustechnik\nTel. 4711");
+    expect(unfoldPictures({ html, pictures: {} })).toBe(html);
+  });
+
   it("leaves out of pasted HTML what nobody can load, and names it", () => {
     const pasted = `<p>Weber<img src="file:///C:/logo.png"><img src="${PNG}"></p>`;
     expect(withoutMissingPictures(pasted)).toEqual({
