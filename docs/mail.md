@@ -456,11 +456,13 @@ IMAP and SMTP.
   and has the middle dot only between two l (RFC 5892, appendix A.3). Any other `xn--` label, one
   longer than the 63 characters a label may have and a domain longer than 253 characters (RFC 1035)
   are not decoded and count as such a domain. A link also asks if its text may be shown in another
-  order than the one it is checked in (UAX #9): its letters are reversed, by a character or by `bdo` or `unicode-bidi`, also in the text around it, or something
-  that can rearrange it sits inside a web address: a character for the writing direction, a
-  right-to-left sign that is no letter, an element with its own direction. The mail is shown as it
-  is; a click checks again, with the styles that hold then. Such characters around a whole address,
-  in Arabic, Hebrew and Persian text and around a phone number do not count.
+  order than the one it is checked in (UAX #9). That is so if something reverses its letters: a
+  character for that anywhere in the mail, also in its CSS, or `bdo` or `unicode-bidi` on the link,
+  in it or around it. It is also so if text can run from right to left there and the link's web
+  address has inside it a character for the writing direction, a tab, a right-to-left sign that is no
+  letter or an element set apart from the text (`bdi`, `dir`, `inline-block`). Such characters around
+  a whole address, in a sentence, in the name of a file and around a phone number do not count. The
+  mail is shown as it is; a click checks again, with the styles that hold then.
   Characters that show nothing (Unicode's `Default_Ignorable_Code_Point`, the blank braille
   pattern) do not count. Every link is checked on its own; one Kontext could
   not check is marked and asks as well. In a browser that cannot tell which text is visible (no
