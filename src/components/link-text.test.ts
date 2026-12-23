@@ -37,6 +37,7 @@ describe("Reihenfolge im Text eines Links einer Mail", () => {
     Reflect.deleteProperty(Element.prototype, "checkVisibility");
     document.body.innerHTML = "";
     document.body.removeAttribute("style");
+    vi.restoreAllMocks();
   });
 
   const hidesUnseen = () => {
@@ -51,11 +52,13 @@ describe("Reihenfolge im Text eines Links einer Mail", () => {
   it("fragt nach, wenn ein Zeichen seine Buchstaben umkehrt", () => {
     for (const html of [
       link("\u202eelpmaxe.a/x"),
+      link("\u202eⓔⓛⓟⓜⓐⓧⓔ.ⓐ"),
       link("<b>\u202e</b><i>elpmaxe.a/x</i>"),
       link("\u202e/x/elpmaxe.a//:sptth", `style="display: block"`),
       // Ein LRO kehrt hebräische und arabische Buchstaben um.
       link("\u202dאב.example\u202c", "", "https://אב.example/"),
       `<p>\u202dתל ${link("אב.example", "", "https://אב.example/")}</p>`,
+      `<p>\u202d<bdi>\u202c</bdi>${link("אב.example", "", "https://אב.example/")}</p>`,
     ])
       expect(warningOf(html), html).toBe("unchecked");
   });
@@ -69,6 +72,10 @@ describe("Reihenfolge im Text eines Links einer Mail", () => {
       `<p>\u202e<bdi>\u202c</bdi>${link("https://b.example/")}</p>`,
       `<p>\u202e<span dir="ltr">x\u202c</span>${link("https://b.example/")}</p>`,
       `<p>\u202e ${link("https://b.example/", `style="display: contents"`)}</p>`,
+      // Bis wohin es reicht, zählt nicht: In gewöhnlichen Mails kommt keins vor.
+      `<p>\u202e</p><p>${link("Kontakt")}</p>`,
+      `<p>\u202e ${link("Zur Rechnung", `style="display: block"`)}</p>`,
+      `<style>p::before { content: "\\202e" }</style><p>${link("https://b.example/")}</p>`,
       `<p>\u202e <ruby style="display: ruby">${link("https://b.example/")}</ruby></p>`,
     ])
       expect(warningOf(html), html).toBe("unchecked");
@@ -88,6 +95,64 @@ describe("Reihenfolge im Text eines Links einer Mail", () => {
       expect(warningOf(html), html).toBe("unchecked");
   });
 
+  it("fragt nach, wenn SVG-Text umkehrt, was auch immer display dort sagt", () => {
+    const block = link("https://b.example/", `style="display: block"`);
+    for (const text of [
+      `<text>\u202e${block}</text>`,
+      `<text>\u202e<tspan style="display: block">${link("https://b.example/")}</tspan></text>`,
+      `<text style="unicode-bidi: bidi-override; direction: rtl">${block}</text>`,
+      `<text style="direction: rtl">${link(`b.example/<tspan style="display: block">a.example</tspan>`)}</text>`,
+    ])
+      expect(warningOf(`<svg>${text}</svg>`), text).toBe("unchecked");
+  });
+
+  it("fragt nach, wenn -webkit-rtl-ordering umkehrt", () => {
+    // jsdom kennt die Eigenschaft nicht; ein Browser gibt sie im berechneten Stil an, geerbt.
+    const computed = window.getComputedStyle.bind(window);
+    vi.spyOn(window, "getComputedStyle").mockImplementation((element) => {
+      const style = computed(element);
+      const read = style.getPropertyValue.bind(style);
+      const visual = element.closest(".visual") ? "visual" : "logical";
+      style.getPropertyValue = (name) => (name === "-webkit-rtl-ordering" ? visual : read(name));
+      return style;
+    });
+    expect(warningOf(`<p class="visual" dir="rtl">${link("https://b.example/")}</p>`)).toBe(
+      "unchecked",
+    );
+    expect(warningOf(`<p class="visual">${link("https://b.example/")}</p>`)).toBeNull();
+  });
+
+  it("fragt nach, wenn Leerraum am Rand neben etwas Unsichtbarem steht", () => {
+    hidesUnseen();
+    for (const text of [
+      "\u2067a \u200f\u2069.example",
+      "\u202ba \u200f\u202c.example",
+      "\u2067a \u2060\u2069.example",
+      "\u2067a \u070f\u2069.example",
+      "a.\u2067\u200f example\u2069",
+      `<span dir="rtl">a \u200f</span>.example`,
+      `<span dir="rtl">a \u200b</span>.example`,
+      `<span dir="rtl">a \u2800</span>.example`,
+      `<span dir="rtl">a ${unseen("א")}</span>.example`,
+      `<span dir="rtl">a <i style="color: transparent">א</i></span>.example`,
+    ])
+      expect(warningOf(`<p>${link(text)}</p>`), JSON.stringify(text)).toBe("unchecked");
+  });
+
+  it("hält nur für einen Dateinamen, was nicht umgekehrt eine Adresse ist", () => {
+    for (const text of ["net\u200f.php", "org\u200f.json", "ck\u200f.php", "com?x\u200f.pdf"])
+      expect(warningOf(`<p dir="rtl">${link(text)}</p>`), text).toBe("unchecked");
+  });
+
+  it("liest den Text verschachtelter Elemente nicht je Ebene neu", () => {
+    const text = "1".repeat(1000);
+    const normalize = vi.spyOn(String.prototype, "normalize");
+    warningOf(link(`${`<bdo dir="rtl">`.repeat(200)}${text}${"</bdo>".repeat(200)}`));
+    expect(
+      normalize.mock.contexts.filter((read) => String(read).includes(text)).length,
+    ).toBeLessThan(50);
+  });
+
   it("fragt nach, wenn mitten in einer Adresse ein Zeichen steht, das umordnen kann", () => {
     for (const text of [
       "\u2067b.example/\u200fa.example\u2069",
@@ -96,12 +161,14 @@ describe("Reihenfolge im Text eines Links einer Mail", () => {
       "\u2067b.example/\u200fa.example \u200b\u2069",
       // Mit Leerraum ist es eine Adresse, wenn Doppelpunkt und zwei Schrägstriche darin stehen.
       "https://b.example/ \u200fa.example",
+      "https://b.example/ x/\u200fa.example",
       // R, AL und AN ohne Buchstaben zu sein (DerivedBidiClass.txt).
       ...["\u070f", "\u0600", "\u0661/", "\u05c0", "\u06d4", "\u07c0"].map(
         (sign) => `b.example/${sign}a.example`,
       ),
       // Leerraum am Rand eines Isolats rückt an den Rand des Texts.
       "b.example/\u2068 \u2068a.example",
+      "b.example/\u202b\u200e a.example",
       "com\u200f.\u200fexample\u200f.pdf",
       "a.example\u200f.pdf",
     ])
@@ -120,6 +187,32 @@ describe("Reihenfolge im Text eines Links einer Mail", () => {
       expect(warningOf(`<p dir="rtl">${link(text)}</p>`), text).toBe("unchecked");
   });
 
+  it("zählt vom Text ohne Darstellung nur, was er ordnet", () => {
+    hidesUnseen();
+    expect(warningOf(`<p>${link(`b.example${unseen(" x")}`)}</p>`)).toBeNull();
+    expect(warningOf(`<p>${link(`a.example${unseen(" x")}`)}</p>`)).toBe("mismatch");
+    expect(warningOf(`<p>${link(`b.example/${unseen("א")}a.example`)}</p>`)).toBe("unchecked");
+    const embedded = `<i style="unicode-bidi: embed; direction: rtl">${unseen("/x")}</i>`;
+    expect(warningOf(`<p dir="rtl">${link(`b.example/${embedded}a.example`)}</p>`)).toBe(
+      "unchecked",
+    );
+    expect(warningOf(`<p dir="rtl">${link(`b.example/${unseen("\u001f")}a.example`)}</p>`)).toBe(
+      "unchecked",
+    );
+  });
+
+  it("liest auch den Text eines Elements ohne eigenen Kasten", () => {
+    Object.defineProperty(Element.prototype, "checkVisibility", {
+      configurable: true,
+      value(this: Element) {
+        return getComputedStyle(this).display !== "contents";
+      },
+    });
+    document.body.style.fontSize = "16px";
+    const part = `<span style="display: contents">\u200fa.example</span>`;
+    expect(warningOf(`<p dir="rtl">${link(`b.example/${part}`)}</p>`)).toBe("unchecked");
+  });
+
   it("fragt nach, wenn ein Element eine Adresse in Text von rechts nach links teilt", () => {
     for (const html of [
       `<p dir="rtl">${link(`b.example/<span dir="ltr">a.example</span>`)}</p>`,
@@ -129,6 +222,7 @@ describe("Reihenfolge im Text eines Links einer Mail", () => {
       `<p dir="rtl">${link(`<b style="display: inline-block">b.example</b>/a.example`)}</p>`,
       `<p>\u2067${link(`b.example/<span dir="ltr">a.example</span>`)}</p>`,
       link(`b.example/<span dir="ltr">a.example</span>`, `dir="rtl"`),
+      link(`<div dir="rtl">b.example/<bdi>a.example</bdi></div>`),
       // Ein Tabulator und andere Trennzeichen teilen sie ebenso (UAX #9, L1).
       `<p dir="rtl">${link("b.example/\u001fa.example")}</p>`,
       `<p dir="rtl">${link("https://b.example/\ta.example", `style="white-space: pre"`)}</p>`,
@@ -148,6 +242,7 @@ describe("Reihenfolge im Text eines Links einer Mail", () => {
       expect(warningOf(`<p dir="rtl">${link(text)}</p>`), text).toBe("mismatch");
     for (const text of ["/b.example", "24.b.example", "2024.pdf", "1. Angebot", "(b.example)"])
       expect(warningOf(`<p dir="rtl">${link(text)}</p>`), text).toBeNull();
+    expect(warningOf(`<p>${link("/a.example")}</p>`)).toBeNull();
     // Zwischen Ziffern und Buchstaben ohne Zeichen dazwischen rückt nichts.
     expect(
       warningOf(`<p dir="rtl">${link("1b.example", "", "https://1b.example/")}</p>`),
@@ -175,18 +270,31 @@ describe("Reihenfolge im Text eines Links einer Mail", () => {
       // Eine Telefonnummer aus dem Adressbuch bringt LRO und PDF mit; sie kehren nichts um.
       `<p dir="rtl">${link("חייגו \u202d+49 (30) 123-456\u202c")}</p>`,
       `<p dir="rtl">${link("اتصل \u202d030 123456\u202c")}</p>`,
+      `<p dir="rtl">${link("\u202d030 123456\u202c Dr. Cohen")}</p>`,
+      `<p dir="rtl">${link(`<bdo dir="ltr">030 123456</bdo> משרד`)}</p>`,
+      // Ein Dateiname mit arabischen oder persischen Ziffern.
+      `<p dir="rtl">${link("Invoice-٢٠٢٤.pdf")} ${link("Report_۱۴۰۳-۰۹.xlsx")}</p>`,
       `<p>\u202d030 123456\u202c ${link("Kontakt")} ${link("קישור")}</p>`,
-      `<p>\u202e</p><p>${link("Kontakt")}</p>`,
       `<p>${link("\u202d030 123456\u202c")}</p>`,
       `<p>\u202e${link("\u202eed.amrif@ofni", "", "mailto:info@firma.example")}</p>`,
-      // Ein Knopf ist ein eigener Absatz, ein Bild hat keine Buchstaben.
-      `<p>\u202e ${link("Zur Rechnung", `style="display: block"`)} ${link(`<img alt="">`)}</p>`,
+      // Ein Bild hat keine Buchstaben.
+      `<p>\u202e ${link(`<img alt="">`)}</p>`,
       `<p dir="rtl">${link(`<span dir="ltr">https://b.example/</span>`)}</p>`,
       `<p dir="rtl">${link(`<span dir="ltr">https://b.example</span>/`)}</p>`,
+      // Word setzt leere Elemente für die Richtung.
+      `<p dir="rtl">${link(`https://b.example/<span dir="rtl"></span>x`)}</p>`,
       `<p dir="rtl">${link(`קובץ <span dir="ltr">Plan.pdf</span>`)}</p>`,
       `<div dir="rtl">${link(`<div>Shop</div><div>https://b.example/x</div>`)}</div>`,
       `<div dir="rtl">${link("\n\t\tלחצו כאן\n\t\thttps://b.example/x\n\t")}</div>`,
+      // Die Tabulatoren einer Einrückung werden zu Leerzeichen.
+      `<div dir="rtl">${link("\n\t\t<b>Shop</b>\n\t\t<i>https://b.example/x</i>\n\t")}</div>`,
       `<p>${link(`<bdi>b</bdi>.example`)}</p>`,
+      `<p dir="rtl">${link(`<span dir="ltr">Office 365 </span>ו-<span dir="ltr">Dr. Web</span>`)}</p>`,
+      `<p dir="rtl">${link("\u2068Max\u2069 shared \u2068Plan.pdf\u2069")}</p>`,
+      `<p dir="rtl">${link("\u2068Max\u2069 \u2068Plan.pdf\u2069")}</p>`,
+      `<p>${link("a.example<br>Shop")}</p>`,
+      // Ohne etwas, das von rechts nach links läuft, ordnen auch Zeichen mitten darin nichts um.
+      `<p>${link("b.example\u2066/x\u2069/y")}</p>`,
       `<p>${link("\u2068Max\u2069 shared \u2068Plan 2.pdf\u2069")}</p>`,
       `<p>${link(`<img alt=""><div>Zur Rechnung\u034f</div>`)}</p>`,
     ]) {
