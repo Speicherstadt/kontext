@@ -115,7 +115,8 @@ const useAutosave = (input: DraftInput, autosave: () => Promise<void>, isEmpty: 
   const saveNow = async () => {
     // A save under way may still be refused.
     await state.saving.current?.catch(() => undefined);
-    if (state.initialized.current && changeKey !== lastSaved.current && !isEmpty()) await save();
+    // Also before the form is filled: what is written while the senders load would be lost.
+    if (changeKey !== lastSaved.current && !isEmpty()) await save();
   };
   // The ref keeps the registered save on this render's state.
   const flushRef = useRef(saveNow);
