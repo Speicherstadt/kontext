@@ -2439,8 +2439,10 @@ Stalwart only answers from calendars whose availability you may read (`mayReadFr
 `mayReadItems` in `shareWith`), and leaves out events set to “Free”
 (`freeBusyStatus: "free"`, “Show as” in the editor), secret or cancelled ones
 (crates/jmap/src/principal/availability.rs). Calendars with `includeInAvailability: "none"` do not count.
-For someone who shares nothing, Stalwart 1.3.2 answers `forbidden` and the editor shows “No info”; older
-versions answer an empty list, and they look free. Stalwart 1.2 shows everyone's
+If you may read the availability of none of the calendars someone can access, their shared mailboxes
+included, Stalwart 1.3.2 answers `forbidden` and the editor shows “No info”. Someone who shares nothing but
+is in a shared mailbox with you still gets an empty list and looks free, as does everyone who shares nothing
+on older versions; the editor says so. Stalwart 1.2 shows everyone's
 availability without a share via `shareFreeBusy` (in `x:Calendar`, on by default); that defeats
 “No access”, so the setup command turns it off (`server/stalwart-setup.ts`). External attendees
 (no person of the company under `Principal/get`) are shown as “No info”.

@@ -2,8 +2,8 @@
  * Colleagues' busy times: `Principal/getAvailability` (draft-ietf-jmap-calendars, "Principal
  * Availability"). Stalwart answers only from calendars the asking user may read the free/busy of
  * (`mayReadFreeBusy`), without titles, and leaves out events marked free, secret or cancelled
- * (crates/jmap/src/principal/availability.rs). For a colleague who shares nothing, 1.3.2 answers
- * `forbidden`, older versions an empty list.
+ * (crates/jmap/src/principal/availability.rs). A colleague who shares nothing looks free (an empty
+ * list); since 1.3.2 the answer is `forbidden` if they are in no shared mailbox with the user either.
  * Stalwart joins touching and overlapping periods into one; `withoutEvent` (lib/availability.ts)
  * allows for that.
  */

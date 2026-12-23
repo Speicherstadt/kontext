@@ -482,7 +482,7 @@
   "availability_next_free": "Nächste Zeit, in der alle frei sind",
   "availability_loading": "Verfügbarkeit wird geladen …",
   "availability_error": "Die Verfügbarkeit ließ sich nicht laden.",
-  "availability_note": "Wer seinen Kalender nicht teilt, und externe Teilnehmer sind nicht berücksichtigt.",
+  "availability_note": "Wer seinen Kalender nicht teilt, erscheint frei oder mit „Keine Info“. Externe Teilnehmer sind nicht berücksichtigt.",
   "calendar_event_notes": "Notizen",
   "calendar_notes_more": "Mehr anzeigen",
   "calendar_notes_less": "Weniger anzeigen",
