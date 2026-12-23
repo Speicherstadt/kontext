@@ -141,25 +141,28 @@ describe("SignatureInput", () => {
     expect(screen.getByRole("alertdialog")).toBeTruthy();
   });
 
-  it("verkleinert auch ein Bild, das mit HTML in den Editor eingefügt wird", async () => {
-    const large = "data:image/png;base64,iVBORw0KGgoAAAA=";
-    const { saved, save } = setup("<p>Anna</p>");
-    const field = screen.getByRole("textbox", { name: "Signatur anna@weber.test" });
-    const paste = new Event("paste", { bubbles: true, cancelable: true });
-    Object.assign(paste, {
-      clipboardData: {
-        files: [],
-        types: ["text/html"],
-        getData: (type: string) => (type === "text/html" ? `<p><img src="${large}"></p>` : ""),
-      },
-    });
-    await act(async () => void field.dispatchEvent(paste));
-    await save();
-    const { html } = saved.mock.calls[0]![0] as { html: string };
-    expect(html).toContain(`src="${PNG}"`);
-    expect(html).toContain('width="132"');
-    expect(html).not.toContain(large);
-  });
+  it.each(["png", "jpg"])(
+    "verkleinert auch ein Bild, das mit HTML in den Editor eingefügt wird (image/%s)",
+    async (type) => {
+      const large = `data:image/${type};base64,iVBORw0KGgoAAAA=`;
+      const { saved, save } = setup("<p>Anna</p>");
+      const field = screen.getByRole("textbox", { name: "Signatur anna@weber.test" });
+      const paste = new Event("paste", { bubbles: true, cancelable: true });
+      Object.assign(paste, {
+        clipboardData: {
+          files: [],
+          types: ["text/html"],
+          getData: (type: string) => (type === "text/html" ? `<p><img src="${large}"></p>` : ""),
+        },
+      });
+      await act(async () => void field.dispatchEvent(paste));
+      await save();
+      const { html } = saved.mock.calls[0]![0] as { html: string };
+      expect(html).toContain(`src="${PNG}"`);
+      expect(html).toContain('width="132"');
+      expect(html).not.toContain(large);
+    },
+  );
 
   it("wechselt ohne Frage, wenn nichts verloren geht", async () => {
     const { saved, save } = setup("<p><strong>Anna</strong></p>");
