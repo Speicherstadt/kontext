@@ -62,7 +62,8 @@ const autosaveWith = (input: DraftInput, isEmpty: () => boolean) => async (): Pr
   // waiting would overwrite the draft just written.
   if (state.left.current) return;
   // An encrypted mail is not kept on the server unencrypted, not even as a draft.
-  if (!identity || !drafts || isEmpty() || state.encrypt) return;
+  if (isEmpty() || state.encrypt) return;
+  if (!identity || !drafts) throw new Error(m.mail_draft_no_place());
   const run = (async () => {
     const mail = await input.draftMail();
     const id = await saveDraft(client, mail, drafts.id);
@@ -156,7 +157,8 @@ export const useComposerDraft = (input: DraftInput) => {
   /** Throws the mail away, including its draft. */
   const discard = async () => {
     markSaved();
-    if (state.saving.current) await state.saving.current;
+    // A save under way may be refused; there is nothing left to keep then.
+    await state.saving.current?.catch(() => undefined);
     const saved = state.savedDraft.current;
     if (saved) {
       await removeDraft(client, saved).catch(() => undefined);

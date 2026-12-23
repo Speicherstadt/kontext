@@ -189,6 +189,7 @@
   "mail_discard": "Discard",
   "mail_save_draft": "Save as draft",
   "mail_draft_not_saved": "The draft could not be saved: {message}. The mail stays open; “Discard” closes it without a draft.",
+  "mail_draft_no_place": "the sender address or the drafts folder is missing",
   "mail_draft_saved": "Draft saved",
   "mail_draft_autosaved": "Draft saved at {time}",
   "mail_body_placeholder": "Your message …",
