@@ -200,3 +200,55 @@ test.describe("Eigene Ordner verwalten", () => {
     }
   });
 });
+
+// „…“ am Ordner: Die Maus überfährt die Zeile, Touch kennt kein Überfahren (#556).
+const menuOpacities = (page: Page) =>
+  page
+    .getByRole("button", { name: /^Ordnermenü „/ })
+    .evaluateAll((buttons) => buttons.map((button) => getComputedStyle(button).opacity));
+
+test.describe("Ordner am Tablet", () => {
+  test.use({ viewport: { width: 1024, height: 1366 }, hasTouch: true, isMobile: true });
+
+  test("„…“ ist an jedem Ordner sichtbar und lässt sich antippen", async ({ page }) => {
+    const folder = unique("Tablet Ordner");
+    await newFolder(folder);
+    try {
+      await login(page, USER);
+      await page.goto(`/mail/${await personalAccountId(USER)}/inbox`);
+      // Ohne Touch-Zeiger bewiese der Test nichts.
+      expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
+      await expect(page.getByRole("link", { name: folder })).toBeVisible();
+      const menus = page.getByRole("button", { name: /^Ordnermenü „/ });
+      expect(await menus.count()).toBeGreaterThan(1);
+      // toBeVisible() hielte auch opacity: 0 für sichtbar.
+      for (const button of await menus.all()) await expect(button).toHaveCSS("opacity", "1");
+
+      await folderMenu(page, folder).tap();
+      await expect(page.getByRole("menuitem", { name: "Umbenennen" })).toBeVisible();
+    } finally {
+      await removeFolder(folder);
+    }
+  });
+});
+
+test.describe("Ordner mit der Maus", () => {
+  test("„…“ zeigt sich erst beim Überfahren der Zeile", async ({ page }) => {
+    const folder = unique("Maus Ordner");
+    await newFolder(folder);
+    try {
+      await login(page, USER);
+      await page.goto(`/mail/${await personalAccountId(USER)}/inbox`);
+      expect(await page.evaluate(() => matchMedia("(pointer: fine)").matches)).toBe(true);
+      const link = page.getByRole("link", { name: folder });
+      await expect(link).toBeVisible();
+      await page.mouse.move(0, 0);
+      expect(new Set(await menuOpacities(page))).toEqual(new Set(["0"]));
+
+      await link.hover();
+      await expect(folderMenu(page, folder)).toHaveCSS("opacity", "1");
+    } finally {
+      await removeFolder(folder);
+    }
+  });
+});

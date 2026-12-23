@@ -41,7 +41,8 @@ IMAP and SMTP.
 - **All inboxes** in one list: your own mailbox and the shared ones together. Next to it, the
   same over all mailboxes: **All assigned to me** (your open mails from info@, rechnung@ and the
   like, with their number), **All flagged** (with their number), **All snoozed** (what comes
-  back first on top) and **All sent** (also what went out from info@; no unread count). Each
+  back first on top) and **All sent** (also what went out from info@; a mail held with “Schedule
+  send” shows “Scheduled · …” there as in Sent; no unread count). Each
   row from another mailbox than your own names it; a mail opened there is read and answered in
   its own mailbox.
   [More](architecture.md#alle-posteingange)
@@ -99,9 +100,9 @@ IMAP and SMTP.
   own folders. When a mail goes into another mailbox, the message at the bottom names it
   (“Moved to ‘Done’ in info@…”). “+” at a mailbox's heading (on desktop when hovering it) creates a folder there
   where your permissions allow it.
-- **Managing folders:** “…” next to a folder in the sidebar (on desktop when hovering,
-  on the phone always, in the folder screen) offers **Rename**, **Move** (under another
-  of your own folders or all the way to the top, except in a mailbox that was handed over to you or
+- **Managing folders:** “…” next to a folder in the sidebar (with a mouse when hovering,
+  on a touch screen always: on the phone in the folder screen, on a tablet in the sidebar)
+  offers **Rename**, **Move** (under another of your own folders or all the way to the top, except in a mailbox that was handed over to you or
   shared with you as a deputy) and **Delete**. When deleting, the mails in it go to the
   trash; the subfolders are deleted too after a confirmation. **Mark all as
   read** is available for every folder with unread mails, including the inbox, and applies
@@ -159,11 +160,14 @@ IMAP and SMTP.
   contacts and profiles, never from the internet (no logos or favicons).
 - **The bar above a mail:** the actions for almost every mail, all the same: “Archive”
   (`e`), “Delete” (`#`), “Mark as spam” (`!`, in spam “Not spam”), “Snooze” (`w`),
-  “Flag” (`s`) and in shared mailboxes “Assign”, on the right “Reply”. Everything rarer
-  is under “More actions” (the three dots): reply all, forward, print, save as
+  “Flag” (`s`) and in shared mailboxes “Assign”. Everything else
+  is under “More actions” (the three dots): reply, reply all, forward, print, save as
   .eml, mark as unread (`U`), move, category, task (`t`), discuss
   (`b`) and rule. If the reading pane is wide enough, each action shows its name; where space
   is tight, on the phone or in the narrower reading pane, all show only their icon.
+  With [“Single email”](app.md#darstellung), “Reply” is also on the right in the bar, unless the
+  reading pane is very narrow.
+  On the PC, the ✕ at the far right or `Esc` closes the mail; on the phone, the arrow on the left does.
 - **Several mails at once** (checkbox on the left of every row, Ctrl/Shift-click, `x`; on the phone
   long press): archive, delete, snooze, spam, read/unread, flag, create tasks, forward as
   attachment, category, move. The checkbox sits in place of the picture and appears as soon as the mouse

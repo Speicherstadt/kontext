@@ -1198,9 +1198,11 @@ or order.
   Stalwart, which does not know it. Revoking deletes the session along with the tokens; the check runs on
   every request, so a revoked password fails immediately. A wrong or revoked one goes
   to Stalwart like any other password and counts toward the failed attempts.
-- **Quick entry** (`src/lib/tasks.ts`): a shortcut `!hoch`, `!mittel` or `!niedrig` anywhere sets the priority and
-  is removed from the title. A last word “heute” (today), “morgen” (tomorrow), “übermorgen” (the day after tomorrow), a
-  weekday or a date like “30.10.” becomes the due date. A date that does not exist (“31.4.”,
+- **Quick entry** (`src/lib/tasks.ts`): a shortcut `!hoch`, `!mittel` or `!niedrig` (or `!high`, `!medium`,
+  `!low`) anywhere sets the priority and is removed from the title. A last word “heute”/“today”, “morgen”/“tomorrow”,
+  “übermorgen” (the day after tomorrow), a weekday in German or English or a date like “30.10.” becomes the due date.
+  Words and shortcuts are tables (`DAY_WORDS`, `PRIORITY_SHORTCUTS`) with one lookup, independent of the interface
+  language; a new word is an entry. A date that does not exist (“31.4.”,
   “29.2.” outside a leap year) stays part of the title; the server only accepts
   real calendar days as due dates.
 - **Sync within the team:** after every change the server reports via the
@@ -1899,6 +1901,9 @@ Each entry says:
 
 Rows from another mailbox than your own name it, and in the lists by condition every row also
 names its folder; All snoozed is in the order the mails come back, as the single Snoozed folder.
+In All sent a mail the server still holds (“Schedule send”) carries its “Scheduled · …” time, from
+the same query as in the single Sent folder (`heldQuery`, `useHeldMailsOf` in
+`src/features/mail/queries.ts`); a mailbox whose submissions one may not see (shared, not a member) stays without it.
 An opened mail is shown with the toolbar of the folder it lies in
 (`src/features/mail/mail-reader.tsx`, as in search). An address under `/mail/all/` that names no
 combined folder (and is not the search) opens All inboxes. Each account loads its pages as in the

@@ -74,6 +74,9 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   zusammen. Der Hinweis steht unter dem Feld (12 px, `--muted`) und beschreibt es (`aria-describedby`), der Fehler
   darunter in `--danger` mit `role="alert"` (`aria-invalid`, `aria-errormessage`) beschreibt es ebenfalls, weil viele
   Screenreader `aria-errormessage` nicht vorlesen. Beide stehen außerhalb des Labels, sonst wären sie Teil des Namens.
+  Wo `Field` nicht passt, gibt `useHint` denselben Hinweis samt ID für `aria-describedby` (Schalter, Auswahl neben einer
+  Beschriftung); `CheckboxField` setzt ihn unter eine Checkbox vor ihrem Label. Ein Klick auf den Hinweis schaltet die
+  Checkbox dann nicht um.
 - **Höhen der Bedienelemente:** Buttons und Felder derselben Größe sind gleich hoch und gleich groß beschriftet (auf
   iOS haben Felder 16 px, siehe „Handy“): `md` 36 px (`h-9`) mit 14 px für `Button`, `Input`, `Select`, `DateInput`
   und `TimeInput`, `sm` 32 px (`h-8`) mit 13 px für `Button` und `Select`. Ein Auslöser, der ein Feld öffnet (z. B.

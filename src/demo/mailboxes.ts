@@ -129,3 +129,19 @@ export const mailboxSet = (store: Store, args: Args, created: Created): Result =
     notDestroyed: {},
   };
 };
+
+/** Mailbox/query (RFC 8621 §2.3): the account's folders, those with this role if one is asked for. */
+export const mailboxQuery = (store: Store, args: Args): Result => {
+  const role = (args.filter as { role?: string | null } | null | undefined)?.role;
+  const ids = mailboxesOf(store, String(args.accountId))
+    .filter((mailbox) => role === undefined || mailbox.role === role)
+    .map((mailbox) => mailbox.id);
+  return {
+    accountId: args.accountId,
+    queryState: state(store),
+    canCalculateChanges: false,
+    position: 0,
+    ids,
+    total: ids.length,
+  };
+};

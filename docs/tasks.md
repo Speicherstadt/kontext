@@ -67,12 +67,15 @@ view.
 
 ## Creating tasks { #aufgaben-anlegen }
 
-- **Quick entry:** a German word at the end sets the due date: “Rückruf Hoffmann morgen” (call back Hoffmann
-  tomorrow) is due tomorrow; `heute`, `übermorgen`, German weekday names and dates like “30.10.” work too. English
-  words are not recognized yet. A shortcut anywhere in the text sets the priority and is removed from the title:
-  `!hoch` (high), `!mittel` (medium) or `!niedrig` (low). The day stays the last word: “Rohrbruch Keller !hoch
-  heute” is a task “Rohrbruch Keller” with high priority, due today. A word without the `!` (“Regal hoch
-  hängen”) stays in the title.
+- **Quick entry:** a word at the end sets the due date: “Rückruf Hoffmann morgen” or “Call back Hoffmann
+  tomorrow” is due tomorrow. German and English words work in either interface language: `heute`, `morgen`,
+  `übermorgen`, `today`, `tomorrow`, the weekday names (`montag` … `sonntag`, `monday` … `sunday`) and dates like
+  “30.10.”, and the short German weekdays (`mo`, `sa`). Short English weekdays (`mon`, `sat`) are not
+  recognized because they would clash with titles such as “Kabel Sat”; neither are phrases of several words (“day
+  after tomorrow”), because only the last word counts. A shortcut anywhere in the text sets the priority and is removed
+  from the title: `!hoch` or `!high`, `!mittel` or `!medium`, `!niedrig` or `!low`. The day stays the last word:
+  “Rohrbruch Keller !hoch heute” is a task “Rohrbruch Keller” with high priority, due today. A word without the `!`
+  (“Regal hoch hängen”) stays in the title.
 - **From a mail:** “Task” (`t`) takes the subject, links the mail and the contact
   and archives the mail if you want; the mail then shows its task. “Create tasks”
   makes one per selected mail.
