@@ -21,8 +21,8 @@ IMAP and SMTP.
   in chat, in the calendar and in contacts. They are listed under “Mailboxes”, below your own
   mailbox, which stays at the top. Every mailbox, your own included, is built the same: a
   heading with its address (your own, with several addresses, with your name), the unread
-  mails in its inbox and “+” for a new folder (the others, once there are two, also “…” to
-  change their order); below it the standard folders (after the inbox **Flagged**: the flagged
+  mails in its inbox and “+” for a new folder where you may create one (the others, once there
+  are two, also “…” to change their order); below it the standard folders (after the inbox **Flagged**: the flagged
   mails from all its folders except Spam and Trash, with their number), a thin line and
   the mailbox's own folders, the inbox's subfolders first. In
   the other mailboxes, Flagged, Drafts, Snoozed, Spam and Trash only show while they hold
