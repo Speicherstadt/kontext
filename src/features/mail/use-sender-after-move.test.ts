@@ -56,6 +56,15 @@ describe("a mailbox that goes while a mail is written in it", () => {
     expect(result.current.replyTo.map(({ email }) => email)).toEqual(["max.privat@w.test"]);
   });
 
+  it("shows the „Antwort an“ that comes with the own address", () => {
+    const replyTo = [{ name: null, email: "max.privat@w.test" }];
+    const own = OWN.map((each) => (each.id === "c" ? { ...each, replyTo } : each));
+    const { result, rerender } = writing("info", INFO, "b");
+    rerender({ gone: true, sendAccountId: "max", identities: own });
+    expect(result.current.replyTo).toEqual(replyTo);
+    expect(result.current.showReplyTo).toBe(true);
+  });
+
   it("keeps the own address already picked for an answer from a mailbox shared to read", () => {
     const { result, rerender } = writing("max", OWN, "a");
     rerender({ gone: true, sendAccountId: "max", identities: OWN });
