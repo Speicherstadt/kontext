@@ -155,11 +155,15 @@ export const signaturePictures = ({ html, pictures }: SignatureSource): Signatur
   return all.filter(({ src }, index) => all.findIndex((other) => other.src === src) === index);
 };
 
-const LINE_PARENTS = ["TD", "TH", "P", "DIV", "LI", "BODY"];
+/** An ihrem Rand beginnt und endet eine Zeile, innen wie außen. */
+const BLOCKS = [
+  ...["BODY", "DIV", "P", "UL", "OL", "LI", "TABLE", "TD", "TH", "BLOCKQUOTE", "PRE", "HR"],
+  ...["H1", "H2", "H3", "H4", "H5", "H6"],
+];
 /** Zwischen ihren Zeilen und Zellen zeigt eine Tabelle keinen Text. */
 const TABLE_PARENTS = ["TABLE", "TBODY", "THEAD", "TFOOT", "TR"];
 const endsLine = (neighbour: ChildNode | null, parent: Node) =>
-  neighbour ? neighbour.nodeName === "BR" : LINE_PARENTS.includes(parent.nodeName);
+  neighbour?.nodeName === "BR" || BLOCKS.includes((neighbour ?? parent).nodeName);
 
 /**
  * Der Quelltext ohne seine Zeilenumbrüche und Einrückungen, wie man ihn sieht: ein Umbruch ist ein
