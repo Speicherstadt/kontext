@@ -92,6 +92,14 @@ describe("pictures of a signature", () => {
     expect(pictures).toEqual({ "bild-1": PNG });
   });
 
+  it("asks for a picture whose base64 is broken, and does not save it", () => {
+    const pasted = '<p>Weber<img src="data:image/png;base64,iVBORw0KGgo==" alt="Logo"></p>';
+    const source = foldPictures({ html: pasted, pictures: {} });
+    expect(signaturePictures(source).map(({ state }) => state)).toEqual(["missing"]);
+    expect(unfoldPictures(source)).toBe("<p>WeberLogo</p>");
+    expect(withoutMissingPictures(pasted)).toEqual({ html: "<p>Weber</p>", missing: ["Logo"] });
+  });
+
   it("gives each picture a name that is not taken", () => {
     const { html, pictures } = foldPictures({
       html: `<img src="bild-1"><img src='${PNG}'><img src="${GIF}">`,
@@ -195,6 +203,12 @@ describe("a signature file from Outlook", () => {
 });
 
 describe("signatureParts", () => {
+  it("survives a picture whose base64 is broken, so mails can still be written", () => {
+    const broken = '<p>Weber<img src="data:image/png;base64,iVBORw0KGgo=="></p>';
+    expect(() => signatureParts(broken, () => "bild-a@kontext")).not.toThrow();
+    expect(signatureParts(broken, () => "bild-a@kontext").parts).toEqual([]);
+  });
+
   it("makes every embedded picture a part with its Content-ID", () => {
     const { html, parts } = signatureParts(
       `<p><img src="${PNG}"><img src="https://weber.test/i.png" data-cid="fremd@x"></p>`,

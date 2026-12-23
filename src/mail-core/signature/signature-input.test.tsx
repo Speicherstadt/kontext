@@ -76,6 +76,15 @@ describe("SignatureInput", () => {
     expect(screen.getByText(/In der Signatur, 8/)).toBeTruthy();
   });
 
+  it("bleibt bedienbar, wenn die Bilddaten im eingefügten HTML beschädigt sind", async () => {
+    setup();
+    await click("HTML");
+    fireEvent.change(source(), {
+      target: { value: '<p>Weber<img src="data:image/png;base64,iVBORw0KGgo==" alt="Logo"></p>' },
+    });
+    expect(screen.getByText("Fehlt noch, bitte hochladen")).toBeTruthy();
+  });
+
   it("nennt ein fehlendes Bild, fragt beim Speichern und nimmt das hochgeladene", async () => {
     const { saved, save } = setup();
     await click("HTML");
