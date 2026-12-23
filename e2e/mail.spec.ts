@@ -1432,6 +1432,30 @@ test("schließt die offene Mail über den Knopf in der Leiste", async ({ page })
   await expect(page.getByText("Wählen Sie links eine Mail aus")).toBeVisible();
 });
 
+test("Leiste über einer einzelnen Mail: in schmalen Fenstern verdeckt „Antworten“ nichts", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    window.localStorage.setItem("kontext.mail.conversation", "single"),
+  );
+  await login(page);
+  await openMailbox(page, "info");
+  await page
+    .getByRole("list", { name: "Posteingang" })
+    .getByText("Anfrage Wärmepumpe Neubau")
+    .click();
+  const main = page.getByRole("main");
+  const assign = main.getByRole("button", { name: "Zuweisen", exact: true });
+  await expect(main.getByRole("link", { name: "Antworten", exact: true })).toBeVisible();
+  // Mit Seitenleiste (ab 1024 px) und ohne: je die schmalste Leiste.
+  for (const width of [1024, 768]) {
+    await page.setViewportSize({ width, height: 900 });
+    // Nur prüfen, ob ein Klick ankäme; verdeckt ein anderer Knopf die Mitte, schlägt es fehl.
+    await assign.click({ trial: true, timeout: 5_000 });
+    await main.getByRole("button", { name: /^Markier/ }).click({ trial: true, timeout: 5_000 });
+  }
+});
+
 test.describe("Tastaturkürzel", () => {
   test("j, k, c, ? und Esc in der Mail", async ({ page }) => {
     await login(page);

@@ -249,8 +249,9 @@ export const Toolbar = ({ accountId, mailbox, email }: Props) => {
         asChild
         variant="outline"
         size="sm"
-        // Als Karten antwortet der Kopf auf die neueste Mail (conversation-view.tsx).
-        className={cn("hidden shrink-0", !cards && "sm:inline-flex")}
+        // Als Karten antwortet der Kopf auf die neueste Mail (conversation-view.tsx). Sonst nur, wo
+        // die Leiste Platz hat, auch mit „Zuweisen“; darunter steht es unter „Weitere Aktionen“.
+        className={cn("hidden shrink-0", !cards && "@[27rem]:inline-flex")}
         title={m.mail_reply()}
         shortcut="reply"
       >
