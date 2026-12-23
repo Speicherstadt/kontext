@@ -175,8 +175,9 @@ export const StandardFolders = ({
       {standard.filter(isInbox).map((box) => (
         <SystemFolder key={box.id} box={box} {...folders} />
       ))}
-      {/* Auch ohne Posteingang: Ein anderes Programm kann einen einzelnen Ordner freigeben. */}
-      {isPending ? null : (
+      {/* Auch ohne Posteingang: Ein anderes Programm kann einen einzelnen Ordner freigeben. Nicht
+          ohne Ordner (sie laden oder fehlen): Dann zählte er Papierkorb und Spam mit. */}
+      {folders.mailboxes.length === 0 ? null : (
         <FlaggedLink account={account} mailboxes={folders.mailboxes} active={flagged} />
       )}
       {standard
