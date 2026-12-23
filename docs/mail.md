@@ -99,9 +99,9 @@ IMAP and SMTP.
   own folders. When a mail goes into another mailbox, the message at the bottom names it
   (“Moved to ‘Done’ in info@…”). “+” at a mailbox's heading (on desktop when hovering it) creates a folder there
   where your permissions allow it.
-- **Managing folders:** “…” next to a folder in the sidebar (on desktop when hovering,
-  on the phone always, in the folder screen) offers **Rename**, **Move** (under another
-  of your own folders or all the way to the top, except in a mailbox that was handed over to you or
+- **Managing folders:** “…” next to a folder in the sidebar (with a mouse when hovering,
+  on a touch screen always: on the phone in the folder screen, on a tablet in the sidebar)
+  offers **Rename**, **Move** (under another of your own folders or all the way to the top, except in a mailbox that was handed over to you or
   shared with you as a deputy) and **Delete**. When deleting, the mails in it go to the
   trash; the subfolders are deleted too after a confirmation. **Mark all as
   read** is available for every folder with unread mails, including the inbox, and applies
