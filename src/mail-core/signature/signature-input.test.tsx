@@ -141,6 +141,29 @@ describe("SignatureInput", () => {
     expect(screen.getByRole("alertdialog")).toBeTruthy();
   });
 
+  it("nimmt aus der Zwischenablage ein Bild, neben Text aber das HTML", async () => {
+    const { saved, save } = setup();
+    const field = screen.getByRole("textbox", { name: "Signatur anna@weber.test" });
+    const paste = async (texts: Record<string, string>) => {
+      const event = new Event("paste", { bubbles: true, cancelable: true });
+      const file = new File(["x"], "logo.png", { type: "image/png" });
+      const getData = (type: string) => texts[type] ?? "";
+      Object.assign(event, {
+        clipboardData: { files: [file], types: Object.keys(texts), getData },
+      });
+      await act(async () => void field.dispatchEvent(event));
+      await save();
+      return (saved.mock.calls[0]![0] as { html: string }).html;
+    };
+    // Word und Outlook legen neben HTML und Text ein Bild des Ganzen ab.
+    const fromWord = await paste({ "text/plain": "Weber", "text/html": "<p>Weber</p>" });
+    expect(fromWord).toBe("<p>Weber</p>");
+    const copied = await paste({ "text/html": '<img src="https://weber.test/logo.png">' });
+    expect(copied).toMatch(/<img [^>]*src="data:image\/png;base64,iVBORw0KGgo="[^>]*>/);
+    expect(copied).toContain('alt="logo"');
+    expect(copied).not.toContain("https://weber.test");
+  });
+
   it.each(["png", "jpg"])(
     "verkleinert auch ein Bild, das mit HTML in den Editor eingefügt wird (image/%s)",
     async (type) => {
