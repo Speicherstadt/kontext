@@ -164,16 +164,29 @@ const TABLE_PARENTS = ["TABLE", "TBODY", "THEAD", "TFOOT", "TR"];
 const endsLine = (neighbour: ChildNode | null, parent: Node) =>
   neighbour?.nodeName === "BR" || BLOCKS.includes((neighbour ?? parent).nodeName);
 
+const endsWithBlock = (node: Node): boolean =>
+  BLOCKS.includes(node.nodeName) || (node.lastChild !== null && endsWithBlock(node.lastChild));
+
+/** Loser Text direkt vor einem Block: Im Textteil beendet nur das Ende eines Blocks eine Zeile. */
+const followsText = ({ previousSibling: before, nodeName }: ChildNode) =>
+  BLOCKS.includes(nodeName) &&
+  before !== null &&
+  !endsWithBlock(before) &&
+  before.nodeType !== Node.COMMENT_NODE &&
+  Boolean(before.textContent?.trim());
+
 /**
  * Der Quelltext ohne seine Zeilenumbrüche und Einrückungen, wie man ihn sieht: ein Umbruch ist ein
  * Leerzeichen, am Anfang und Ende einer Zeile nichts. Sonst stünden sie im Textteil der Mail
  * (htmlToText), und Tiptap nähme manche beim Einlesen ganz weg (elementFromString in @tiptap/core),
- * sodass zwei Symbole zusammenrückten.
+ * sodass zwei Symbole zusammenrückten. Nur zwischen losem Text und einem Block steht einer: Sonst
+ * klebten im Textteil beide aneinander.
  */
 const collapseBreaks = (node: Node): void => {
   for (const child of [...node.childNodes]) {
     if (child.nodeType !== Node.TEXT_NODE) {
       if (child.nodeName !== "PRE") collapseBreaks(child);
+      if (followsText(child)) child.before("\n");
       continue;
     }
     if (TABLE_PARENTS.includes(node.nodeName)) {
@@ -183,7 +196,10 @@ const collapseBreaks = (node: Node): void => {
     // Nicht \s: Ein geschütztes Leerzeichen bleibt.
     const text = (child.nodeValue ?? "").replace(/[ \t\r\n]*[\r\n][ \t\r\n]*/g, " ");
     const started = endsLine(child.previousSibling, node) ? text.replace(/^ +/, "") : text;
-    child.nodeValue = endsLine(child.nextSibling, node) ? started.replace(/ +$/, "") : started;
+    const line = endsLine(child.nextSibling, node) ? started.replace(/ +$/, "") : started;
+    // Leer ganz weg: So steht vor einem Block, was man davor sieht.
+    if (line) child.nodeValue = line;
+    else child.remove();
   }
 };
 
