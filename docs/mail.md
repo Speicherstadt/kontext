@@ -165,8 +165,8 @@ IMAP and SMTP.
   (`b`) and rule. If the reading pane is wide enough, each action shows its name; where space
   is tight, on the phone or in the narrower reading pane, all show only their icon.
 - **Several mails at once** (checkbox on the left of every row, Ctrl/Shift-click, `x`; on the phone
-  long press): archive, delete, read, category, move, create tasks, forward as
-  attachment. The checkbox sits in place of the picture and appears as soon as the mouse
+  long press): archive, delete, snooze, spam, read/unread, flag, create tasks, forward as
+  attachment, category, move. The checkbox sits in place of the picture and appears as soon as the mouse
   is over it, the keyboard focus is there or mails are selected. The actions stay on one line; in a
   narrow list the last ones are under “More actions” (the three dots).
 - **Width of the list:** drag the line between the list and the open mail; a double-click brings

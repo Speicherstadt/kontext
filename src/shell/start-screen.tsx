@@ -72,8 +72,11 @@ const ListColumn = () => {
 export const StartScreen = () => (
   <div className="flex h-[var(--app-height,100dvh)] overflow-hidden bg-bg text-fg safe-top md:pt-0">
     <RailPlaceholder />
-    <SidebarPlaceholder />
-    <ListColumn />
-    <div className="hidden h-full min-w-0 flex-1 md:flex" />
+    {/* Die Spalten ohne die Leiste, wie in `AppShell`: Darauf bezieht sich die Breite der Liste. */}
+    <div className="flex min-w-0 flex-1">
+      <SidebarPlaceholder />
+      <ListColumn />
+      <div className="hidden h-full min-w-0 flex-1 md:flex" />
+    </div>
   </div>
 );

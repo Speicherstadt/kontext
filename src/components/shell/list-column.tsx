@@ -20,8 +20,8 @@ const chosen = storedValue<number | null>("kontext.mail.listWidth", {
 
 /**
  * Ohne Wahl 320 px, ab `xl` bis 408 px: So stehen alle Aktionen der Auswahl nebeneinander. Die
- * Ansicht daneben behält mindestens 360 px, ab `xl` 608 px, denn so viel braucht die Fußzeile beim
- * Schreiben, damit „Später senden“ nicht abgeschnitten ist (mail/composer-actions.tsx).
+ * Ansicht daneben behält mindestens 360 px, ab `xl` 608 px, etwa so viel wie mit
+ * den früheren 370 px bei 1280: Die Fußzeile beim Schreiben (mail/composer-actions.tsx) ist breit.
  */
 const COLUMN =
   "relative h-full w-full shrink-0 flex-col border-border md:w-[var(--list-width,320px)] md:max-w-[calc(100%-360px)] md:border-r lg:max-w-[calc(100%-360px-var(--spacing-sidebar))] xl:w-[var(--list-width,408px)] xl:max-w-[calc(100%-608px-var(--spacing-sidebar))]";
