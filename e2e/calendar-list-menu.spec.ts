@@ -81,6 +81,31 @@ test.describe("Rechtsklick auf einen Kalender in der Seitenleiste", () => {
     }
   });
 
+  test("nach „Name und Farbe“ und Escape steht der Fokus auf der Box", async ({ page }) => {
+    const name = unique("Fokus");
+    const { accountId, id } = await newCalendar(name);
+    try {
+      await login(page);
+      await page.goto("/calendar");
+      const box = page.getByLabel(`${name} anzeigen`);
+
+      await page.getByText(name, { exact: true }).click({ button: "right" });
+      await page
+        .getByRole("menu", { name: `Kalendermenü „${name}“` })
+        .getByRole("menuitem", { name: "Name und Farbe" })
+        .click();
+      const dialog = page.getByRole("dialog", { name: `„${name}“ bearbeiten` });
+      await expect(dialog).toBeVisible();
+      await page.keyboard.press("Escape");
+
+      await expect(dialog).toHaveCount(0);
+      await expect(box).toBeFocused();
+      await expect(box).toBeChecked(); // der Fokus schaltet sie nicht um
+    } finally {
+      await remove(accountId, id).catch(() => undefined);
+    }
+  });
+
   test("öffnet mit Shift+F10 auf der Box und lässt den Standardkalender stehen", async ({
     page,
   }) => {
@@ -95,6 +120,21 @@ test.describe("Rechtsklick auf einen Kalender in der Seitenleiste", () => {
     await expect(menu.getByRole("menuitem", { name: "Kalender löschen" })).toHaveCount(0);
     await page.keyboard.press("Escape");
     await expect(box).toBeFocused();
+  });
+
+  test("lässt nach Escape die Kürzel des Kalenders und der App-Leiste gelten", async ({ page }) => {
+    await login(page);
+    await page.goto("/calendar");
+    await page.getByText("Mein Kalender", { exact: true }).click({ button: "right" });
+    await expect(page.getByRole("menu", { name: "Kalendermenü „Mein Kalender“" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByLabel("Mein Kalender anzeigen")).toBeFocused();
+
+    await page.keyboard.press("d");
+    await expect(page).toHaveURL(/view=day/);
+    await expect(page.getByLabel("Mein Kalender anzeigen")).toBeFocused();
+    await page.keyboard.press("1");
+    await expect(page).not.toHaveURL(/\/calendar/);
   });
 
   test("auf „Geburtstage“: nur Anzeigen", async ({ page }) => {

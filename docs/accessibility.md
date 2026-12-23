@@ -53,8 +53,9 @@ workplaces of employees with disabilities (SGB IX § 164), that is the benchmark
   the browser's window, for example before deleting a calendar or leaving a channel. Its button
   names the action, such as “Delete calendar”, next to “Cancel”. The focus starts on “Cancel”, so
   Enter right after the question does not run the action; when the question came from a menu, the
-  focus goes back to its “…” button (`src/components/ui/confirm.tsx`). Some questions in the
-  settings appear in place of their button instead.
+  focus goes back to its “…” button, or, after a right-click menu, to the row's own control, such
+  as a calendar's checkbox (`src/components/ui/confirm.tsx`, `src/components/ui/context-menu.tsx`).
+  Some questions in the settings appear in place of their button instead.
 - **On the phone:** What a long press opens there, for example the actions for a chat message,
   a screen reader reaches through its own invisible button. Pinch-to-zoom
   is blocked as in an installed app, including in a mail; larger text comes from the

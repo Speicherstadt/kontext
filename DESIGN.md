@@ -110,7 +110,8 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   (true für die Aktion). Der Titel ist die Frage (ein Satz danach steht als Text darunter), der Knopf nennt die Aktion
   („Kalender löschen“ statt „OK“, bei Löschen und Entfernen `danger`), daneben „Abbrechen“. Der Fokus steht beim
   Öffnen auf „Abbrechen“, `Escape` bricht ab, danach kehrt der Fokus zum Auslöser zurück, bei einem Menüeintrag zum
-  Knopf des Menüs. Die Rolle ist `alertdialog`, damit Screenreader sie als Warnung ansagen. Eine Frage an Ort und
+  Knopf des Menüs, nach einem Rechtsklick-Menü zum Bedienelement der Zeile (bei einem Kalender die Checkbox).
+  Die Rolle ist `alertdialog`, damit Screenreader sie als Warnung ansagen. Eine Frage an Ort und
   Stelle, die den Knopf ersetzt, bis man antwortet, bleibt `ConfirmButton` (`src/features/company/fields.tsx`).
 - **Tooltips & Kürzel:** `Button` zeigt `title` über die eigene `Tooltip`-Komponente statt Browser-Tooltip, optional mit
   Tastenkürzel (`shortcut`). Kürzel-Hilfe über `ShortcutsDialog`.

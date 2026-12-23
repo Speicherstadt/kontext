@@ -42,18 +42,27 @@ type ContactsSearch = {
   manage?: "other" | "cleanup";
 };
 
+/** c: a new contact, /: the search. */
+const useContactKeys = ({ book, edit }: ContactsSearch, focusSearch: () => void) => {
+  const navigate = useNavigate();
+  useShortcuts(
+    {
+      c: () => void navigate({ to: "/contacts", search: { id: "new", edit: true, book } }),
+      "/": focusSearch,
+    },
+    // A task of the contact leaves the focus on its box when its context menu closes. While
+    // editing, a ticked member is followed by the next one, not by a new contact.
+    { onCheckbox: !edit },
+  );
+};
+
 export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
   const { data: contacts, books, isPending } = useContacts(search.book);
   const ownAccount = useContactsAccountId();
   const [text, setText] = useState(search.q ?? "");
   const [managing, setManaging] = useState(false);
-  const navigate = useNavigate();
   const searchRef = useRef<HTMLInputElement>(null);
-  useShortcuts({
-    c: () =>
-      void navigate({ to: "/contacts", search: { id: "new", edit: true, book: search.book } }),
-    "/": () => searchRef.current?.focus(),
-  });
+  useContactKeys(search, () => searchRef.current?.focus());
   const selected = contacts.find(
     (card) => card.id === search.id && card.accountId === (search.account ?? ownAccount),
   );
