@@ -42,7 +42,7 @@ const parse = (text: string): URL | null => {
 };
 
 /** Endings of file names that are no top-level domain: "Rechnung.pdf" is a file, not a site. */
-const FILE_ENDINGS = new Set([
+export const FILE_ENDINGS = new Set([
   ...["pdf", "html", "htm", "php", "jpg", "jpeg", "png", "gif", "txt", "csv", "xml", "json"],
   ...["doc", "docx", "xls", "xlsx", "ppt", "pptx", "ics", "eml"],
 ]);
@@ -62,7 +62,7 @@ const STOP =
 const UNSEEN = /[\p{Cf}\p{Default_Ignorable_Code_Point}\u007f\u2800\u{1d159}]/gu;
 
 /**
- * The text as one reads it, without what shows nothing (link-order.ts keeps what is shown in this
+ * The text as one reads it, without what shows nothing (link-order.ts tells when it may be shown in another
  * order). A dot or colon that only looks like one counts as one: NFKC (UAX #15)
  * makes U+2024 ONE DOT LEADER, U+FF0E and U+FF1A plain, and U+3002 and U+FF61 separate labels
  * like the dot (UTS #46, 2.3). Between Japanese or Chinese characters they end a sentence, as

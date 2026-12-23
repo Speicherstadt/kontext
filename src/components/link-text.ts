@@ -1,10 +1,22 @@
 /**
- * Der Text eines Links in einer Mail: wie er zu sehen ist, und dass er so zu sehen ist, wie er
- * geprüft wird. Zeichen für die Schreibrichtung und `unicode-bidi` ordnen Text um, auch in einem
- * Link dahinter, bis der Absatz endet (UAX #9; CSS Writing Modes 3, 2.4.2). Geändert wird nur, was
- * der Frame zeigt, und nur bei einem Link, den das betrifft; jeder andere bleibt, wie er ist.
+ * Der Text eines Links in einer Mail: wie er zu sehen ist, und ob er in einer anderen Reihenfolge
+ * zu sehen sein kann, als er geprüft wird. Zeichen für die Schreibrichtung, `dir` und `unicode-bidi`
+ * ordnen Text um, auch in einem Link dahinter, bis der Absatz endet (UAX #9; CSS Writing Modes 3,
+ * 2.4.2). Hier wird nur gelesen: Die Mail bleibt, wie sie ist, und link-guard.tsx fragt nach.
  */
-import { isLtrAddress, reorderingControls } from "@/lib/link-order";
+import {
+  EDGE_SPACE,
+  hasLtrWord,
+  isReversed,
+  joinOrders,
+  mayBeAddress,
+  ORDERS,
+  type Order,
+  orderIn,
+  PLAIN,
+  reordersInside,
+  withoutLeading,
+} from "@/lib/link-order";
 
 /** A box that starts a line of its own, where `innerText` breaks the text. */
 const breaksLine = (display: string) => !display.startsWith("inline") && display !== "contents";
@@ -34,68 +46,154 @@ export const textOf = (link: Element): string => {
   return read(link);
 };
 
-const setImportant = (element: Element, name: string, value: string) =>
-  (element as HTMLElement | SVGElement).style?.setProperty(name, value, "important");
+/** Kästen mit eigenen Absätzen; jede andere Darstellung, auch `ruby`, gehört zum Text um sie herum. */
+const HOLDS_PARAGRAPHS = /^(block|flow-root|list-item|flex|grid|table|table-cell|table-caption)$/;
 
-const overrides = (view: Window, element: Element) =>
-  view.getComputedStyle(element).unicodeBidi.includes("override");
-
-/** Ein geschlossenes Paar aus LRO oder RLO und PDF wirkt nicht über sich hinaus (BD11). */
-const CLOSED_OVERRIDE = /[\u202d\u202e][^\u202a-\u202e\u2066-\u2069]*\u202c/gu;
-
-const leavesOverride = (text: string) => /[\u202d\u202e]/.test(text.replace(CLOSED_OVERRIDE, ""));
-
-/** Je Absatz, ob ein LRO oder RLO in ihm über sich hinaus wirken kann; einmal gelesen für alle Links darin. */
-export type Paragraphs = Map<Element, boolean>;
-
-const readParagraph = (paragraphs: Paragraphs, element: Element): boolean => {
-  const known = paragraphs.get(element);
-  if (known !== undefined) return known;
-  const leaves = leavesOverride(element.textContent ?? "");
-  paragraphs.set(element, leaves);
-  return leaves;
+/** Was der Stil eines Elements für die Reihenfolge in ihm bedeutet. */
+type Traits = {
+  order: Order;
+  holdsParagraphs: boolean;
+  /** Es wird in der Zeile für sich angeordnet: in Text von rechts nach links an seinem Platz. */
+  standsApart: boolean;
 };
 
-/** Ob ein LRO oder RLO, `<bdo>` oder `unicode-bidi` im Absatz um den Link auch in ihm gelten kann. */
-const isReordered = (view: Window, element: Element | null, paragraphs: Paragraphs): boolean => {
-  if (!element) return false;
-  if (overrides(view, element)) return true;
-  return breaksLine(view.getComputedStyle(element).display)
-    ? readParagraph(paragraphs, element)
-    : isReordered(view, element.parentElement, paragraphs);
+const traitsFrom = ({ direction, display, unicodeBidi }: CSSStyleDeclaration): Traits => {
+  const overrides = unicodeBidi.includes("override");
+  return {
+    order: {
+      // Mit `plaintext` gibt der erste Buchstabe des Absatzes die Richtung vor, nicht `direction`.
+      rtl: direction === "rtl" || unicodeBidi === "plaintext",
+      reversesLtr: overrides && direction === "rtl",
+      reversesRtl: overrides && direction !== "rtl",
+    },
+    holdsParagraphs: HOLDS_PARAGRAPHS.test(display),
+    standsApart: display.startsWith("inline") && (display !== "inline" || unicodeBidi !== "normal"),
+  };
 };
 
-/**
- * Hebt auf, was Elemente im Link umordnen: `<bdo>` immer, ein eigenes `dir` um einen Teil einer
- * Adresse nur dort. Um den ganzen Text ist `dir="ltr"` üblich, ebenso in arabischem Text.
- */
-const settleElements = (view: Window, link: Element, address: boolean) => {
-  if (overrides(view, link)) setImportant(link, "unicode-bidi", "isolate");
-  const whole = link.textContent?.trim();
-  for (const element of link.querySelectorAll("*")) {
-    const splits =
-      address &&
-      view.getComputedStyle(element).unicodeBidi !== "normal" &&
-      element.textContent?.trim() !== whole;
-    if (splits || overrides(view, element)) setImportant(element, "unicode-bidi", "normal");
+/** Liest zu jedem Element nur einmal, auch wenn mehrere Links es brauchen. */
+const once = <T>(read: (element: Element) => T) => {
+  const known = new Map<Element, T>();
+  return (element: Element): T => {
+    const value = known.get(element) ?? read(element);
+    known.set(element, value);
+    return value;
+  };
+};
+
+/** Was unter `root` liegt, in der Reihenfolge des Dokuments. */
+const nodesIn = (root: Node, kinds: number): Node[] => {
+  const document = root.ownerDocument ?? (root as Document);
+  const walker = document.createTreeWalker(root, kinds);
+  const nodes: Node[] = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  return nodes;
+};
+
+const ordering = (root: Node) =>
+  nodesIn(root, NodeFilter.SHOW_TEXT).filter(({ nodeValue }) => ORDERS.test(nodeValue ?? ""));
+
+/** Der Kasten, in dem die Zeile eines Elements steht, und was die Elemente bis dorthin vorgeben. */
+type Line = { box: Element; order: Order };
+
+const lineReader = (view: Window) => {
+  const traitsOf = once((element) => traitsFrom(view.getComputedStyle(element)));
+  const lineOf: (element: Element) => Line = once((element) => {
+    const { order, holdsParagraphs } = traitsOf(element);
+    const around = !holdsParagraphs && element.parentElement && lineOf(element.parentElement);
+    return around
+      ? { box: around.box, order: joinOrders(order, around.order) }
+      : { box: element, order };
+  });
+  return { traitsOf, lineOf };
+};
+
+/** Was der Text um einen Link für die Reihenfolge in ihm vorgibt, und die Stile dafür. */
+export type Surroundings = {
+  traitsOf: (element: Element) => Traits;
+  orderAt: (link: Element) => Order;
+};
+
+/** Liest die Zeichen in `root` einmal, je Kasten zusammengefasst, ob vor oder hinter einem Link. */
+export const readSurroundings = (view: Window, root: Node): Surroundings => {
+  const { traitsOf, lineOf } = lineReader(view);
+  const orders = new Map<Element, Order>();
+  for (const { parentElement, nodeValue } of ordering(root)) {
+    if (!parentElement) continue;
+    const { box } = lineOf(parentElement);
+    orders.set(box, joinOrders(orders.get(box) ?? PLAIN, orderIn(nodeValue ?? "")));
   }
+  const orderAt = (link: Element) => {
+    const { box, order } = lineOf(link);
+    return joinOrders(order, orders.get(box) ?? PLAIN);
+  };
+  return { traitsOf, orderAt };
 };
 
-const textNodes = (node: Node): Node[] =>
-  node.nodeType === Node.TEXT_NODE ? [node] : [...node.childNodes].flatMap(textNodes);
+type Part = { element: Element; traits: Traits };
 
-/** Zeigt den Text eines Links in der Reihenfolge, in der er geprüft wird. */
-export const settleOrder = (link: Element, paragraphs: Paragraphs) => {
-  const view = link.ownerDocument.defaultView;
-  // Als `inline-block` ein eigener Absatz: Ein PDI im Link beendete ein Isolat, das nicht.
-  if (view && isReordered(view, link.parentElement, paragraphs)) {
-    setImportant(link, "unicode-bidi", "isolate");
-    if (view.getComputedStyle(link).display === "inline")
-      setImportant(link, "display", "inline-block");
-  }
+/** Ob eines der Elemente zwischen dem ersten und dem letzten Wort beginnt oder endet. */
+const splitsWords = (elements: Element[], nodes: Node[], words: Node[]): boolean => {
+  const [first, last] = [words[0], words.at(-1)];
+  if (!first || !last) return false;
+  const between = new Set(nodes.slice(nodes.indexOf(first) + 1, nodes.indexOf(last)));
+  return elements.some((element) =>
+    between.has(element)
+      ? element.textContent !== ""
+      : element.contains(first) !== element.contains(last),
+  );
+};
+
+const hasSpaceAtEdge = (element: Element) => {
+  const text = element.textContent ?? "";
+  return text !== text.trim();
+};
+
+/** Ob in einem Link, der sich als Adresse liest, etwas deren Teile umordnen kann. */
+const reordersAddress = (link: Element, shown: string, rtl: boolean, parts: Part[]): boolean => {
+  if (!mayBeAddress(shown.replace(/\s/g, ""))) return false;
+  const whole = link.textContent ?? "";
+  const apart = parts.flatMap(({ element, traits }) =>
+    rtl && traits.standsApart ? [element] : [],
+  );
+  const spaceMoves = EDGE_SPACE.test(whole) || apart.some(hasSpaceAtEdge);
+  if (!spaceMoves && !mayBeAddress(shown)) return false;
+  const nodes = nodesIn(link, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+  const words = nodes.filter((node) => hasLtrWord(node.nodeValue ?? ""));
+  const lettered = nodes.filter((node) => /\p{L}/u.test(node.nodeValue ?? ""));
+  return (
+    splitsWords(apart, nodes, words) ||
+    reordersInside(whole, {
+      // Stehen die Buchstaben in verschiedenen Elementen, kann einer unsichtbar sein.
+      letters: new Set(lettered.map((node) => node.parentElement)).size > 1,
+      rtl,
+    })
+  );
+};
+
+/** Wie sich ein Link liest, und ob er in einer anderen Reihenfolge zu sehen sein kann. */
+export const readLink = (
+  link: Element,
+  surroundings?: Surroundings,
+): { readings: string[]; mayDiffer: boolean } => {
   const text = textOf(link);
-  if (view) settleElements(view, link, isLtrAddress(text));
-  const controls = reorderingControls(text);
-  if (!controls) return;
-  for (const node of textNodes(link)) node.nodeValue = (node.nodeValue ?? "").replace(controls, "");
+  const view = link.ownerDocument.defaultView;
+  if (!view) return { readings: [text], mayDiffer: false };
+  // Für einen einzelnen Link reicht der Kasten, in dem er steht.
+  const { traitsOf, orderAt } =
+    surroundings ?? readSurroundings(view, lineReader(view).lineOf(link).box);
+  const parts = [link, ...link.querySelectorAll("*")].map((element) => ({
+    element,
+    traits: traitsOf(element),
+  }));
+  // Auch was nicht zu sehen ist, kann ordnen; mit `display: none` täte es das nicht, zählt hier aber mit.
+  const order = ordering(link)
+    .map((node) => orderIn(node.nodeValue ?? ""))
+    .reduce(joinOrders, orderAt(link));
+  const rtl = order.rtl || parts.some(({ traits }) => traits.order.rtl);
+  const mayDiffer =
+    isReversed(link, order) ||
+    parts.some(({ element, traits }) => isReversed(element, traits.order)) ||
+    reordersAddress(link, text, rtl, parts);
+  return { readings: rtl ? [text, withoutLeading(text)] : [text], mayDiffer };
 };

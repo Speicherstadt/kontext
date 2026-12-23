@@ -8,7 +8,8 @@ import { type ComponentProps, type RefObject, useMemo } from "react";
 import { cn } from "@/lib/cn";
 import { LINK_WARNING } from "@/lib/link-check";
 import { linkLabel } from "@/lib/link-order";
-import { checkLink, FOREIGN_LINK, useForeignLinkGuard, warningText } from "./link-guard";
+import { useForeignLinkGuard, warningText } from "./link-guard";
+import { checkLink, FOREIGN_LINK } from "./link-target";
 import { LinkGuardParts } from "./mail-frame";
 
 type Props = Omit<ComponentProps<"a">, "href" | "children"> & {
@@ -23,7 +24,7 @@ export const ForeignLink = ({ href, children, className, ...props }: Props) => {
   const warning = target?.warning
     ? { [LINK_WARNING]: "", "aria-description": warningText(target) }
     : {};
-  const label = linkLabel(children);
+  const { label, address } = linkLabel(children);
   return (
     <a
       {...props}
@@ -32,10 +33,11 @@ export const ForeignLink = ({ href, children, className, ...props }: Props) => {
       href={href}
       target="_blank"
       rel="noreferrer noopener"
-      // Zeichen für die Schreibrichtung im Text davor ordnen den Link nicht um (UAX #9), sein
-      // erster Buchstabe gibt die Richtung vor. Ein PDI in ihm beendete das Isolat, einen Block nicht.
+      // Was im Text davor steht, ordnet den Link nicht um (UAX #9). Eine Adresse läuft von links nach
+      // rechts, sonst gibt der erste Buchstabe die Richtung vor. Ein PDI im Text beendete das Isolat,
+      // einen eigenen Block nicht.
       style={{
-        unicodeBidi: "plaintext",
+        ...(address ? { direction: "ltr", unicodeBidi: "isolate" } : { unicodeBidi: "plaintext" }),
         ...(label.includes("\u2069") ? { display: "inline-block" } : {}),
       }}
       className={cn(
