@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Mailbox } from "@/model/jmap";
 import {
   canAssignIn,
+  canCreateFolder,
   canReorder,
   flattenTree,
   folderActions,
@@ -11,6 +12,8 @@ import {
   mailboxPath,
   mailboxRights,
   moveTargets,
+  newFolderParent,
+  newFolderPlaces,
   ownFoldersIn,
   subfolders,
   systemMailboxes,
@@ -249,5 +252,100 @@ describe("ownFoldersIn", () => {
         .sort();
     expect(ids(null)).toEqual(["2025", "Kunden"]);
     expect(ids("Kunden")).toEqual(["Keller"]);
+  });
+});
+
+describe("newFolderPlaces", () => {
+  const closed = (id: string, name: string, parentId: string | null = null): Mailbox => ({
+    ...box(id, name, null, parentId),
+    myRights: { mayCreateChild: false },
+  });
+  const open = (id: string, name: string, parentId: string | null = null): Mailbox => ({
+    ...box(id, name, null, parentId),
+    myRights: { mayCreateChild: true },
+  });
+  const ids = (places: ReturnType<typeof newFolderPlaces>) =>
+    places.parents.map((node) => node.mailbox.id);
+
+  it("offers everything where the rights are unknown: the own mailbox and a group member's", () => {
+    const places = newFolderPlaces(mailboxes, undefined);
+    expect(places.topLevel).toBe(true);
+    expect(ids(places)).toEqual(["b", "k", "h", "e"]);
+    expect(canCreateFolder(places)).toBe(true);
+  });
+
+  it("offers the top level as long as the session grants it, even without folders", () => {
+    const places = newFolderPlaces([], true);
+    expect(places).toEqual({ topLevel: true, parents: [] });
+    expect(canCreateFolder(places)).toBe(true);
+  });
+
+  it("offers nothing for a deputy or a read-only group: no top level, no folder that takes any", () => {
+    const rows = [closed("b", "Buchhaltung"), closed("k", "Kunden"), closed("h", "Hoffmann", "k")];
+    const places = newFolderPlaces(rows, false);
+    expect(places).toEqual({ topLevel: false, parents: [] });
+    expect(canCreateFolder(places)).toBe(false);
+  });
+
+  it("offers nothing while the folders are still loading and the top level is refused", () => {
+    expect(canCreateFolder(newFolderPlaces([], false))).toBe(false);
+  });
+
+  it("offers a handed-over mailbox only the folders with mayCreateChild, without the top level", () => {
+    const places = newFolderPlaces(
+      [open("k", "Kunden"), closed("h", "Hoffmann", "k"), open("e", "Keller", "k")],
+      false,
+    );
+    expect(places.topLevel).toBe(false);
+    expect(ids(places)).toEqual(["k", "e"]);
+    expect(canCreateFolder(places)).toBe(true);
+  });
+
+  it("leaves out the standard folders", () => {
+    expect(
+      ids(
+        newFolderPlaces(
+          [open("i", "Inbox")].map((b) => ({ ...b, role: "inbox" })),
+          true,
+        ),
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe("newFolderParent", () => {
+  const places = newFolderPlaces(
+    [
+      { ...box("k", "Kunden"), myRights: { mayCreateChild: false } },
+      { ...box("b", "Buchhaltung"), myRights: { mayCreateChild: true } },
+    ],
+    false,
+  );
+  const withTop = newFolderPlaces(mailboxes, true);
+
+  it("keeps the wanted folder when it is offered", () => {
+    expect(newFolderParent(withTop, "k")).toBe("k");
+  });
+
+  it("starts at the top level without a wanted folder", () => {
+    expect(newFolderParent(withTop, null)).toBe("");
+  });
+
+  it("falls back to the first allowed folder when there is no top level", () => {
+    expect(newFolderParent(places, null)).toBe("b");
+    // The open folder does not take subfolders itself.
+    expect(newFolderParent(places, "k")).toBe("b");
+  });
+
+  it("falls back to the top level when the wanted folder is not offered but the top level is", () => {
+    expect(
+      newFolderParent(
+        newFolderPlaces(
+          places.parents.map((n) => n.mailbox),
+          true,
+        ),
+        "k",
+      ),
+    ).toBe("");
   });
 });

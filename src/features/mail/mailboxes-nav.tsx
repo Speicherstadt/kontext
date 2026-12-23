@@ -13,7 +13,7 @@ import { cn } from "@/lib/cn";
 import { type MailAccount, mailboxNotice } from "@/lib/mail-accounts";
 import { mailboxFolders } from "@/lib/mailbox-folders";
 import { mailboxOrderOf } from "@/lib/mailbox-order";
-import { findRole } from "@/lib/mailboxes";
+import { canCreateFolder, findRole, newFolderPlaces } from "@/lib/mailboxes";
 import { mergeOrder } from "@/lib/reorder";
 import { useSetMailboxOrder } from "@/mail-core/mailbox-order";
 import { useOwnAddresses } from "@/mail-core/own-addresses";
@@ -113,11 +113,13 @@ export const MailboxTree = ({
         reorder={reorder && { ...reorder, menuLabel }}
         actions={
           <>
-            <NewFolderButton
-              label={m.mail_new_folder_in({ name: label })}
-              onClick={onNewFolder}
-              className={HEADING_BUTTON}
-            />
+            {canCreateFolder(newFolderPlaces(rest.mailboxes, account.mayCreateTopLevel)) ? (
+              <NewFolderButton
+                label={m.mail_new_folder_in({ name: label })}
+                onClick={onNewFolder}
+                className={HEADING_BUTTON}
+              />
+            ) : null}
             {reorder ? (
               <MoreMenu label={menuLabel} className={HEADING_BUTTON}>
                 <ReorderItems {...reorder.moves} />

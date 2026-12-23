@@ -146,6 +146,10 @@ export const canAssignIn = (mailbox: Mailbox) => mailbox.myRights?.maySetMetadat
 export const canReorder = (siblings: Mailbox[]) =>
   siblings.length > 1 && siblings.every((mailbox) => mailbox.myRights?.mayRename !== false);
 
+/** Ob dieser Ordner Unterordner aufnimmt (`mayCreateChild`); unbekannt gilt als ja, der Server prüft. */
+export const takesFolders = (mailbox: Pick<Mailbox, "myRights"> | undefined) =>
+  mailbox?.myRights?.mayCreateChild !== false;
+
 /** A folder's subfolders at every depth, each parent before its children. */
 export const subfolders = (mailbox: Pick<Mailbox, "id">, mailboxes: Mailbox[]): Mailbox[] =>
   mailboxes
@@ -182,10 +186,43 @@ export const moveTargets = (mailbox: Mailbox, mailboxes: Mailbox[]): FolderNode[
   const targets = flattenTree(folderTree(mailboxes)).filter(
     (node) =>
       !excluded.has(node.mailbox.id) &&
-      (node.mailbox.myRights?.mayCreateChild !== false || node.mailbox.id === mailbox.parentId),
+      (takesFolders(node.mailbox) || node.mailbox.id === mailbox.parentId),
   );
   const parent = mailboxes.find((box) => box.id === mailbox.parentId);
   return parent && !targets.some((node) => node.mailbox.id === parent.id)
     ? [{ mailbox: parent, depth: 0, children: [] }, ...targets]
     : targets;
 };
+
+export type NewFolderPlaces = { topLevel: boolean; parents: FolderPath[] };
+
+/**
+ * Wo ein neuer Ordner hin darf: ganz oben nur, wo die Sitzung es gewährt
+ * (`mayCreateTopLevelMailbox`; Stalwart lehnt es bei einem nur freigegebenen Konto ab, crates/jmap/src/
+ * mailbox/set.rs), und unter jedem eigenen Ordner mit `mayCreateChild`. Unbekannt gilt als erlaubt.
+ */
+export const newFolderPlaces = (
+  mailboxes: Mailbox[],
+  mayCreateTopLevel: boolean | undefined,
+): NewFolderPlaces => ({
+  topLevel: mayCreateTopLevel !== false,
+  // Erst die Pfade, dann filtern: `folderPaths` braucht die Ordner lückenlos, depth-first.
+  parents: folderPaths(flattenTree(folderTree(mailboxes))).filter(({ mailbox }) =>
+    takesFolders(mailbox),
+  ),
+});
+
+/** Ob „Ordner anlegen“ etwas anbietet; solange die Ordner laden, zählt nur die oberste Ebene. */
+export const canCreateFolder = ({ topLevel, parents }: NewFolderPlaces) =>
+  topLevel || parents.length > 0;
+
+/**
+ * Der vorausgewählte Elternordner im Dialog (`""` ist die oberste Ebene): der gewünschte, wenn er
+ * erlaubt ist, sonst die oberste Ebene, ohne sie der erste erlaubte Ordner.
+ */
+export const newFolderParent = (
+  { topLevel, parents }: NewFolderPlaces,
+  wanted: string | null,
+): string =>
+  parents.find((node) => node.mailbox.id === wanted)?.mailbox.id ??
+  (topLevel ? "" : (parents[0]?.mailbox.id ?? ""));

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { address, choose, jmapAs, login, personalAccountId, revokeDeputy } from "./helpers";
-import { mailboxHeading } from "./sidebar";
+import { mailboxHeading, mailboxNav, newFolderButton } from "./sidebar";
 
 /**
  * Sandra gives Max her mailbox and calendar to read, then takes it all back. Max and Sandra are
@@ -36,6 +36,15 @@ test.describe("Vertretung", () => {
       await login(max, "max");
       const mailbox = mailboxHeading(max, "sandra");
       await expect(mailbox.first()).toBeVisible();
+      // With "Lesen" Stalwart refuses folders in her mailbox, so it has no "+"; Max's own keeps it.
+      // The "+" shows on hover only on the desktop, so count it instead of checking visibility, and
+      // only once her folders are there.
+      await mailbox.first().click();
+      await expect(
+        mailboxNav(max, "sandra").getByRole("link", { name: /^(Posteingang|Inbox)/ }),
+      ).toBeVisible();
+      await expect(newFolderButton(max, "sandra")).toHaveCount(0);
+      await expect(newFolderButton(max, "max")).toHaveCount(1);
       const accountId = await sandraAccount();
       expect(accountId).toBeDefined();
       const calendars = await jmapAs("max").call<{

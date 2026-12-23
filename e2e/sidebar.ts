@@ -25,10 +25,14 @@ export const openMailbox = async (page: Page, local: string) => {
     .click();
 };
 
+/** „+“ an der Kopfzeile eines Postfachs; es fehlt, wo man dort nichts anlegen darf. */
+export const newFolderButton = (page: Page, local: string) =>
+  mailboxNav(page, local).getByRole("button", {
+    name: new RegExp(`^(Ordner anlegen in|Create folder in) ${local}@`),
+  });
+
 /** Klickt „+“ an der Kopfzeile eines Postfachs; am Desktop zeigt es sich erst beim Überfahren. */
 export const startNewFolder = async (page: Page, local: string) => {
   await mailboxHeading(page, local).hover();
-  await mailboxNav(page, local)
-    .getByRole("button", { name: new RegExp(`^(Ordner anlegen in|Create folder in) ${local}@`) })
-    .click();
+  await newFolderButton(page, local).click();
 };
