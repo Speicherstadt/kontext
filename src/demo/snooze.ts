@@ -31,7 +31,7 @@ const callOf =
       ([name, result]) => (name === "error" ? undefined : (result as T)),
     );
 
-/** The mails put away at the start of the demo, found by their subject (snoozed-seed.ts). */
+/** The mails put away at the start of the demo, found by their subject (dev/seed-snoozed.ts). */
 const seeded = (store: Store, now: Date): Snooze[] =>
   snoozedSeed.flatMap(({ owner, subject, inHours }) => {
     const email = [...store.emails.values()].find(
@@ -43,6 +43,7 @@ const seeded = (store: Store, now: Date): Snooze[] =>
             accountId: owner,
             emailId: email.id,
             until: new Date(now.getTime() + inHours * HOUR_MS).toISOString(),
+            // `by` is the personal account of who put it away: Jonas, in info@ as well.
             by: "jonas",
           },
         ]

@@ -301,7 +301,7 @@ const emailOfSeed = (mail: DemoMail, index: number, now: number, store: Store): 
   };
 };
 
-/** Put away from the start (snoozed-seed.ts): the same mail, in the folder for Wiedervorlage. */
+/** Put away from the start (dev/seed-snoozed.ts): the same mail, in the folder for Wiedervorlage. */
 const putAway = (mail: DemoMail): DemoMail =>
   isSnoozedSeed(mail) ? { ...mail, folder: SNOOZED_FOLDER } : mail;
 
