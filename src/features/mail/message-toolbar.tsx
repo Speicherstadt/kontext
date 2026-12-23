@@ -25,7 +25,7 @@ import { correspondent } from "@/lib/correspondent";
 import { canAssignIn } from "@/lib/mailboxes";
 import { moveTargets } from "@/lib/move-targets";
 import { type Rule, ruleFromSender } from "@/lib/rules";
-import { isTyping } from "@/lib/shortcuts";
+import { dialogOpen, isTyping, menuOpen } from "@/lib/shortcuts";
 import { mailLink, plainSubject } from "@/lib/tasks";
 import { useConversationLayout } from "@/mail-core/conversation-settings";
 import { useOwnAddresses } from "@/mail-core/own-addresses";
@@ -197,8 +197,10 @@ export const CloseButton = ({ onClose }: { onClose: () => unknown }) => (
     title={m.common_close()}
     shortcut="close"
     // Der Hinweis nennt Esc; ohne das schlösse Esc nur ihn, die Mail bliebe offen.
+    // Steht daneben ein Popover oder Menü, gilt Esc nicht der Mail dahinter.
     onEscape={(event) => {
-      if (!isTyping(event.target)) onClose();
+      if (isTyping(event.target) || dialogOpen() || menuOpen()) return;
+      onClose();
     }}
     className="hidden md:inline-flex"
     onClick={() => onClose()}
