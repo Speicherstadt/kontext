@@ -13,8 +13,15 @@ export type Box = { left: number; top: number; right: number; bottom: number };
 /**
  * Was die Statuszeile zeigt und wo: unter dem Rahmen der Mail (`left`, `width`), nicht über dem
  * Link. Der hat ein Stück je Zeile, über die er umbricht (`getClientRects`, im Fenster), #505.
+ * `pointed` ist das Stück unter dem Mauszeiger; bei Tastaturfokus fehlt es (#511).
  */
-export type Hovered = { target: LinkTarget; left: number; width: number; pieces: Box[] };
+export type Hovered = {
+  target: LinkTarget;
+  left: number;
+  width: number;
+  pieces: Box[];
+  pointed?: Box;
+};
 
 const overlaps = (a: Box, b: Box) =>
   a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
@@ -31,7 +38,7 @@ export type Place =
  * Die freien Strecken unter der Mail in der Höhe der Zeile, von links nach rechts: vor, zwischen
  * und nach den Stücken des Links dort, mit `GAP` Abstand zu ihnen.
  */
-const freeRoom = ({ left, width, pieces }: Hovered, { top, bottom }: Box) => {
+const freeRoom = ({ left, width }: Hovered, pieces: Box[], { top, bottom }: Box) => {
   // Ein Link hat ein Stück je umbrochener Zeile, also wenige: Kopieren je Schritt kostet nichts.
   const { from, room } = pieces
     .filter((piece) => piece.top < bottom && top < piece.bottom)
@@ -46,31 +53,41 @@ const freeRoom = ({ left, width, pieces }: Hovered, { top, bottom }: Box) => {
   return [...room, { left: from, width: left + width - from }];
 };
 
+/** Links unter der Mail in voller Breite. */
+const fullWidth = ({ left, width }: Hovered): Place => ({ side: "left", left, maxWidth: width });
+
+/** Der Platz für die Zeile, die keines der `pieces` verdeckt; `null`, wenn er nirgends reicht. */
+const placeBeside = (hovered: Hovered, pieces: Box[], line: Box): Place | null => {
+  // Keine Kopie mit `...`: Die Seiten eines DOMRect sind Getter, die sie nicht mitnimmt.
+  const { top, bottom } = line;
+  const size = line.right - line.left;
+  const atLeft = { top, bottom, left: hovered.left, right: hovered.left + size };
+  if (!pieces.some((piece) => overlaps(atLeft, piece))) return fullWidth(hovered);
+  const least = Math.min(size, hovered.width / 3);
+  const room = freeRoom(hovered, pieces, line);
+  const right = room.at(-1);
+  if (right && right.width >= least) return { side: "right", maxWidth: right.width };
+  const before = room.find((free) => free.width >= least);
+  return before ? { side: "left", left: before.left, maxWidth: before.width } : null;
+};
+
 /**
  * Wo die Zeile (`line`, gemessen links in voller Breite) steht. Verdeckt sie dort ein Stück des
  * Links, weicht sie wie Chromiums Statusblase vor dem Mauszeiger aus (`AvoidMouse` in
  * status_bubble_views.cc): nach rechts auf den Platz neben dem Link, sonst gekürzt auf den Platz
  * davor oder, bei einem umbrochenen Link, zwischen seinen Stücken (#505). Schmaler als ein Drittel
  * der Mail wird sie dafür nicht, so breit wie Chromiums Statusblase
- * (`GetStandardStatusBubbleWidth`). Reicht der Platz nirgends (ein Knopf so breit wie die Mail),
- * bleibt sie links und verdeckt den Link teilweise (#479): Ein Sprung über die ganze Mail lenkte
- * mehr ab. Mit der Tastatur scrollt der Browser den Link über sie (`scroll-padding-bottom` der
+ * (`GetStandardStatusBubbleWidth`). Reicht der Platz neben allen Stücken nirgends, sucht sie ihn
+ * neben dem Stück unter dem Zeiger allein und darf die übrigen verdecken: Gelesen wird dieses,
+ * das Ziel steht ganz in der Zeile (#511). Reicht er auch dort nicht (ein Knopf so breit wie die
+ * Mail), bleibt sie links und verdeckt den Link teilweise (#479): Ein Sprung über die ganze Mail
+ * lenkte mehr ab. Mit der Tastatur scrollt der Browser den Link über sie (`scroll-padding-bottom` der
  * Leseansicht, WCAG 2.2, SC 2.4.11).
  */
-export const placeLine = (hovered: Hovered, line: Box): Place => {
-  // Keine Kopie mit `...`: Die Seiten eines DOMRect sind Getter, die sie nicht mitnimmt.
-  const { top, bottom } = line;
-  const size = line.right - line.left;
-  const atLeft = { top, bottom, left: hovered.left, right: hovered.left + size };
-  const full: Place = { side: "left", left: hovered.left, maxWidth: hovered.width };
-  if (!hovered.pieces.some((piece) => overlaps(atLeft, piece))) return full;
-  const least = Math.min(size, hovered.width / 3);
-  const room = freeRoom(hovered, line);
-  const right = room.at(-1);
-  if (right && right.width >= least) return { side: "right", maxWidth: right.width };
-  const before = room.find((free) => free.width >= least);
-  return before ? { side: "left", left: before.left, maxWidth: before.width } : full;
-};
+export const placeLine = (hovered: Hovered, line: Box): Place =>
+  placeBeside(hovered, hovered.pieces, line) ??
+  (hovered.pointed ? placeBeside(hovered, [hovered.pointed], line) : null) ??
+  fullWidth(hovered);
 
 /**
  * The host as it stands out in the status line and atop the link's menu: red when suspicious, and
