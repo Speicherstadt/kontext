@@ -71,6 +71,11 @@ test.describe("Chat: Fotos, Dateien und Karten", () => {
     await max.getByRole("button", { name: "Foto abfluss.png groß zeigen" }).click();
     await expect(max.getByRole("dialog", { name: "abfluss.png" })).toBeVisible();
     await max.keyboard.press("Escape");
+    // Ein Klick neben das Foto schließt es auch.
+    await max.getByRole("button", { name: "Foto abfluss.png groß zeigen" }).click();
+    await expect(max.getByRole("dialog", { name: "abfluss.png" })).toBeVisible();
+    await max.mouse.click(20, 300);
+    await expect(max.getByRole("dialog", { name: "abfluss.png" })).toBeHidden();
 
     // Anna is not in the channel: the file stays closed to her.
     const href = (await pdf.getAttribute("href")) ?? "";

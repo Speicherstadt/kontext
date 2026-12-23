@@ -1315,7 +1315,8 @@ principal ID); the app fetches the names via the principals, as with tasks.
   dragging onto the conversation or pasting. The app shrinks photos beforehand (longer side
   2048 px, JPEG) so they arrive quickly on the go too, and sends a preview image along
   (640 px, `<id>.thumb`), which the history loads instead of the photo; opened large, the photo
-  itself comes. The server stores them under
+  itself comes. A click beside the large photo closes it, like Escape and the button at the top.
+  The server stores them under
   `chat-files/` next to the database (`chat_files`, `server/chat/files.ts`) and only hands them
   to people who see the channel; the browser displays photos (JPEG, PNG, WebP, GIF), everything else
   is downloaded (`Content-Security-Policy: sandbox`, never HTML or SVG from the same

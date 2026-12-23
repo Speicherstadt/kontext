@@ -6,8 +6,9 @@
  */
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { ChevronLeft, ChevronRight, Download, FileText, X } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { VoiceMessage } from "@/chat-core/voice-message";
+import { Button } from "@/components/ui/button";
 import { type ChatFile, isPhoto, isVoice } from "@/lib/chat-cards";
 import { cn } from "@/lib/cn";
 import { formatSize } from "@/lib/format";
@@ -19,6 +20,31 @@ type Urls = Record<string, string> | undefined;
 
 const full = (file: ChatFile, urls: Urls) => (urls ? urls[file.id] : fileUrl(file.id));
 const small = (file: ChatFile, urls: Urls) => (urls ? urls[file.id] : thumbUrl(file));
+
+/**
+ * Blättert neben dem Foto: auf eigener Fläche, damit der Knopf sich vom dunklen Grund abhebt, und
+ * fest am Rand. Wanderte er mit der Breite der Fotos, träfe der nächste Klick die Fläche, die schließt.
+ */
+const StepButton = ({
+  label,
+  className,
+  onClick,
+  children,
+}: {
+  label: string;
+  className: string;
+  onClick: () => void;
+  children: ReactNode;
+}) => (
+  <Button
+    size="iconLg"
+    className={cn("bg-bg text-fg", className)}
+    aria-label={label}
+    onClick={onClick}
+  >
+    {children}
+  </Button>
+);
 
 const PhotoViewer = ({
   photos,
@@ -36,68 +62,89 @@ const PhotoViewer = ({
   const shared = useSharedFile(full(photo, urls), photo.name, photo.type);
   const step = (by: number) =>
     setIndex((current) => (current + by + photos.length) % photos.length);
-  const button =
-    "flex size-11 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20";
+  const many = photos.length > 1;
   return (
     <DialogPrimitive.Root open onOpenChange={(open) => !open && onClose()}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-black/85" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-black/70" />
         <DialogPrimitive.Content
           aria-describedby={undefined}
+          // Auf „Herunterladen“ zeigte der Fokus dessen Hinweis, und Escape schlösse erst den.
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            (event.currentTarget as HTMLElement).focus();
+          }}
           onKeyDown={(event) => {
             if (event.key === "ArrowRight") step(1);
             if (event.key === "ArrowLeft") step(-1);
           }}
           className="fixed inset-0 z-50 flex flex-col outline-none"
         >
-          <div className="flex items-center gap-2 p-3 text-white safe-top">
-            <DialogPrimitive.Title className="m-0 flex-1 truncate text-[14px] font-medium">
-              {photo.name}
-            </DialogPrimitive.Title>
-            <a
-              href={full(photo, urls)}
-              download={photo.name}
-              target="_blank"
-              rel="noopener"
-              onClick={(event) => {
-                if (!shared) return;
-                event.preventDefault();
-                shareFile(shared);
-              }}
-              aria-label={m.chat_download()}
-              className={button}
-            >
-              <Download size={20} />
-            </a>
-            <DialogPrimitive.Close aria-label={m.chat_close()} className={button}>
-              <X size={20} />
-            </DialogPrimitive.Close>
-          </div>
-          <div className="flex min-h-0 flex-1 items-center justify-center gap-3 px-3 pb-6">
-            {photos.length > 1 ? (
-              <button
-                type="button"
-                aria-label={m.chat_photo_previous()}
+          <header className="border-b border-border bg-bg text-fg safe-top">
+            <div className="flex items-center gap-1 py-2 pr-2 pl-4">
+              <DialogPrimitive.Title className="m-0 min-w-0 flex-1 truncate text-[14px] font-medium">
+                {photo.name}
+              </DialogPrimitive.Title>
+              <Button
+                asChild
+                variant="ghost"
+                size="icon"
+                className="max-md:size-11"
+                title={m.chat_download()}
+              >
+                <a
+                  href={full(photo, urls)}
+                  download={photo.name}
+                  target="_blank"
+                  rel="noopener"
+                  onClick={(event) => {
+                    if (!shared) return;
+                    event.preventDefault();
+                    shareFile(shared);
+                  }}
+                  aria-label={m.chat_download()}
+                >
+                  <Download size={20} />
+                </a>
+              </Button>
+              <DialogPrimitive.Close asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="max-md:size-11"
+                  aria-label={m.chat_close()}
+                >
+                  <X size={20} />
+                </Button>
+              </DialogPrimitive.Close>
+            </div>
+          </header>
+          {/* Der Inhalt füllt den Schirm, für Radix gibt es kein „daneben“: Die Fläche um das Foto
+              schließt selbst. */}
+          {/* biome-ignore lint/a11y/noStaticElementInteractions: Escape und der Knopf oben tun dasselbe */}
+          {/* biome-ignore lint/a11y/useKeyWithClickEvents: Escape und der Knopf oben tun dasselbe */}
+          <div
+            onClick={(event) => event.target === event.currentTarget && onClose()}
+            className="flex min-h-0 flex-1 items-center justify-center gap-3 px-3 pt-4 pb-[max(env(safe-area-inset-bottom),16px)]"
+          >
+            {many ? (
+              <StepButton
+                label={m.chat_photo_previous()}
+                className="mr-auto"
                 onClick={() => step(-1)}
-                className={button}
               >
                 <ChevronLeft size={20} />
-              </button>
+              </StepButton>
             ) : null}
             <img
               src={full(photo, urls)}
               alt={photo.name}
               className="max-h-full min-w-0 max-w-full rounded-lg object-contain"
             />
-            {photos.length > 1 ? (
-              <button
-                type="button"
-                aria-label={m.chat_photo_next()}
-                onClick={() => step(1)}
-                className={button}
-              >
+            {many ? (
+              <StepButton label={m.chat_photo_next()} className="ml-auto" onClick={() => step(1)}>
                 <ChevronRight size={20} />
-              </button>
+              </StepButton>
             ) : null}
           </div>
         </DialogPrimitive.Content>

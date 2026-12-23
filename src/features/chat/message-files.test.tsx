@@ -44,3 +44,31 @@ describe("MessageFiles photo download", () => {
     expect(fetcher).not.toHaveBeenCalled();
   });
 });
+
+describe("MessageFiles photo viewer", () => {
+  const second = { ...photo, id: "f2", name: "IMG_3640.jpg" };
+  const openFirst = () => {
+    render(<MessageFiles files={[photo, second]} urls={{ ...urls, f2: "blob:second" }} />);
+    fireEvent.click(screen.getByRole("button", { name: /IMG_3639/ }));
+  };
+
+  it("closes on a click beside the photo", () => {
+    openFirst();
+    fireEvent.click(screen.getByRole("img", { name: "IMG_3639.jpg" }).parentElement!);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("stays open on a click on the photo, the title or an arrow", () => {
+    openFirst();
+    fireEvent.click(screen.getByRole("img", { name: "IMG_3639.jpg" }));
+    fireEvent.click(screen.getByText("IMG_3639.jpg"));
+    fireEvent.click(screen.getByRole("button", { name: "Nächstes Foto" }));
+    expect(screen.getByRole("dialog", { name: "IMG_3640.jpg" })).not.toBeNull();
+  });
+
+  it("closes on the first Escape", () => {
+    openFirst();
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
