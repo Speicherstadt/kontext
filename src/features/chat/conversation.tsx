@@ -6,7 +6,7 @@
  */
 import { useNavigate } from "@tanstack/react-router";
 import { BellOff, ChevronLeft, Clock, ImageUp, LockKeyhole, Users } from "lucide-react";
-import { type DragEvent, useState } from "react";
+import { useState } from "react";
 import { isPending, shownKey, useChannels, useMessages } from "@/chat-core/queries";
 import { useChatNames } from "@/chat-core/use-chat-names";
 import { ForeignLinkGuard } from "@/components/foreign-link";
@@ -20,6 +20,7 @@ import { type ChannelSummary, firstName, type Message, readBy, timeline } from "
 import { taskFromMessage } from "@/lib/chat-cards";
 import { newestActivity, retentionText } from "@/lib/chat-threads";
 import { cn } from "@/lib/cn";
+import { bringsFiles } from "@/lib/file-drag";
 import { m } from "@/paraglide/messages";
 import { useUnlockedKey } from "../pgp/queries";
 import { editInput, useChatActions, useDeleteMessage } from "./actions";
@@ -52,9 +53,6 @@ const typingLine = (names: string[]) =>
   names.length === 1
     ? m.chat_typing_one({ name: names[0]! })
     : m.chat_typing_many({ names: names.join(", ") });
-
-/** Dragged in from the desktop: files, not text or links. */
-const carriesFiles = (event: DragEvent) => event.dataTransfer.types.includes("Files");
 
 export const Conversation = ({
   channel,
@@ -160,7 +158,7 @@ export const Conversation = ({
           threadId ? "hidden lg:flex" : "flex",
         )}
         onDragOver={(event) => {
-          if (!carriesFiles(event)) return;
+          if (!bringsFiles(event.dataTransfer)) return;
           event.preventDefault();
           setDragging(true);
         }}
@@ -168,7 +166,7 @@ export const Conversation = ({
           if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false);
         }}
         onDrop={(event) => {
-          if (!carriesFiles(event)) return;
+          if (!bringsFiles(event.dataTransfer)) return;
           event.preventDefault();
           setDragging(false);
           attachments.addFiles(event.dataTransfer.files);

@@ -240,3 +240,47 @@ describe("Attachments aus einer Mail von außen", () => {
     expect(saved).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("Anhang aus der App ziehen", () => {
+  const template =
+    "https://mail.weber.test/jmap/download/{accountId}/{blobId}/{name}?accept={type}";
+  beforeEach(() => {
+    session.data = { downloadUrl: template };
+  });
+  afterEach(() => {
+    session.data = undefined;
+  });
+
+  const card = (shown: BodyPart, fromOutside: boolean) => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <Attachments accountId="acc" parts={[shown]} subject="s" fromOutside={fromOutside} />
+      </QueryClientProvider>,
+    );
+    return screen.getByRole("listitem");
+  };
+  const text = { ...part, blobId: "b-txt", name: "Maße: Bad.txt", type: "text/plain", size: 5 };
+
+  it("gibt die Datei mit", () => {
+    const setData = vi.fn();
+    const item = card(text, false);
+    expect(item.draggable).toBe(true);
+    fireEvent.dragStart(item, { dataTransfer: { setData } });
+    expect(setData).toHaveBeenCalledWith(
+      "DownloadURL",
+      "text/plain:Maße Bad.txt:https://mail.weber.test/jmap/download/acc/b-txt/Ma%C3%9Fe%20Bad.txt?accept=text%2Fplain",
+    );
+  });
+
+  it("wartet bei einer Mail von außen auf die Prüfung", async () => {
+    const item = card(text, true);
+    expect(item.draggable).toBe(false);
+    await waitFor(() => expect(item.draggable).toBe(true));
+  });
+
+  it("gibt eine riskante Datei nicht an der Frage vorbei heraus", async () => {
+    const item = card(part, true);
+    await waitFor(() => expect(within(item).getByText(/riskant/i)).toBeTruthy());
+    expect(item.draggable).toBe(false);
+  });
+});

@@ -3,7 +3,8 @@
  * a coloured tile for everything else, name, type and size below. Clicking the thumbnail of a
  * photo or a PDF opens it in a new tab; anything else (also SVG and HTML, which would run with the
  * app's rights as a blob: page) is only downloaded. In a mail from outside, risky files carry a
- * warning and ask before the download (risky-attachments.tsx).
+ * warning and ask before the download (risky-attachments.tsx). The others can be dragged out of the
+ * app (attachment-drag.ts), and a right-click on an image copies it (picture-menu.tsx).
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -21,6 +22,7 @@ import {
 import { useEffect, useId, useState } from "react";
 import { useClient } from "@/auth/auth";
 import { useSession } from "@/auth/session";
+import { PictureMenu } from "@/components/picture-menu";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { SaveToDocuments } from "@/features/documents/document-actions";
@@ -41,6 +43,7 @@ import { uniqueNames, zipStored } from "@/lib/zip";
 import { RiskyHint } from "@/mail-core/risky-files";
 import { m } from "@/paraglide/messages";
 import { attachmentBlobQuery, attachmentViewUrl } from "./attachment-blob";
+import { useAttachmentDrag } from "./attachment-drag";
 import { renderPdfThumbnail } from "./pdf-thumbnail";
 import { useAttachmentRisk, useRiskyDownloads } from "./risky-attachments";
 import { useUnpackedAttachments } from "./winmail";
@@ -145,6 +148,7 @@ const AttachmentCard = ({ accountId, part, mailParts, fromOutside, allow }: Card
   const extension = extensionOf(part.name) || part.type.split("/").pop() || "";
   const { thumbnailUrl, loading, cached, fetchFile } = useAttachment(accountId, part, kind);
   const risk = useAttachmentRisk(accountId, part, fromOutside, mailParts);
+  const drag = useAttachmentDrag(accountId, part, fromOutside, mailParts);
   const hintId = useId();
   const describedBy = risk ? hintId : undefined;
 
@@ -171,40 +175,51 @@ const AttachmentCard = ({ accountId, part, mailParts, fromOutside, allow }: Card
   };
 
   return (
-    <li className="flex w-full min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-bg transition-colors hover:border-muted/50 sm:w-[216px]">
-      <button
-        type="button"
-        onClick={view}
-        aria-label={m.mail_attachment_view({ name })}
-        aria-describedby={describedBy}
-        className="relative block aspect-[4/3] w-full overflow-hidden border-b border-border bg-subtle"
+    <li
+      {...drag}
+      className="flex w-full min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-bg transition-colors hover:border-muted/50 sm:w-[216px]"
+    >
+      <PictureMenu
+        name={name}
+        url={kind === "image" ? thumbnailUrl : undefined}
+        onDownload={() => void download()}
       >
-        {thumbnailUrl ? (
-          <img
-            src={thumbnailUrl}
-            alt=""
-            className={cn(
-              "size-full",
-              kind === "pdf" ? "object-cover object-top" : "object-contain",
-              kind === "image" && part.type === "image/svg+xml" && "bg-white",
-            )}
-          />
-        ) : (
-          <span
-            className={cn(
-              "flex size-full flex-col items-center justify-center gap-1.5",
-              loading && "animate-pulse",
-            )}
-          >
-            <span className={cn("flex size-11 items-center justify-center rounded-xl", tone)}>
-              <Icon size={24} aria-hidden="true" />
+        <button
+          type="button"
+          onClick={view}
+          aria-label={m.mail_attachment_view({ name })}
+          aria-describedby={describedBy}
+          className="relative block aspect-[4/3] w-full overflow-hidden border-b border-border bg-subtle"
+        >
+          {thumbnailUrl ? (
+            <img
+              src={thumbnailUrl}
+              alt=""
+              // Die erste Seite ist nicht die Datei: Gezogen wird die Karte.
+              draggable={kind === "pdf" ? false : undefined}
+              className={cn(
+                "size-full",
+                kind === "pdf" ? "object-cover object-top" : "object-contain",
+                kind === "image" && part.type === "image/svg+xml" && "bg-white",
+              )}
+            />
+          ) : (
+            <span
+              className={cn(
+                "flex size-full flex-col items-center justify-center gap-1.5",
+                loading && "animate-pulse",
+              )}
+            >
+              <span className={cn("flex size-11 items-center justify-center rounded-xl", tone)}>
+                <Icon size={24} aria-hidden="true" />
+              </span>
+              <span className="font-mono text-[11px] text-muted">
+                {extension.slice(0, 5).toUpperCase()}
+              </span>
             </span>
-            <span className="font-mono text-[11px] text-muted">
-              {extension.slice(0, 5).toUpperCase()}
-            </span>
-          </span>
-        )}
-      </button>
+          )}
+        </button>
+      </PictureMenu>
       <div className="flex items-center gap-2 py-2 pr-1.5 pl-2.5">
         {/* Two cards side by side on a phone leave no room for it; the thumbnail shows the type. */}
         <span

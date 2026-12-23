@@ -1291,7 +1291,8 @@ principal ID); the app fetches the names via the principals, as with tasks.
   (the long press belongs to the message); “Copy text” is there instead. A screen reader
   reaches the sheet via an invisible “Message actions” button. A right-click on the message
   (`ui/context-menu.tsx`) opens the sheet's actions as a menu (`MessageItems`, also behind the
-  bar's “…”); a web link opens the link's menu (`link-menu.tsx`), also within marked text, while photos and
+  bar's “…”); a web link opens the link's menu (`link-menu.tsx`), also within marked text, a photo opens
+  “Copy image” and “Download” above the same actions (`picture-menu.tsx`), while
   files in it (not voice messages), `mailto:` links, other marked text and a message being edited keep
   the browser's menu. A channel in the sidebar has the same right-click menu as “…” above the
   conversation (`ChannelItems` in `channel-menu.tsx`).
@@ -1325,6 +1326,9 @@ principal ID); the app fetches the names via the principals, as with tasks.
   “Download” on a photo opens the share menu on iPhone and iPad (“Save Image”,
   `use-shared-file.ts`): Safari's download page would have no way back in the installed app.
   Other files open there next to the app; Android and desktop download as usual.
+  Dragged out of the app, a photo or file carries Chromium's `DownloadURL`, like mails and attachments
+  (`src/lib/file-drag.ts`). Other Chromium apps on macOS take the bytes of the `<img>` instead, so a
+  tile loads the photo itself once the mouse is on it.
 - **Voice messages:** the app records with `MediaRecorder` (Opus in WebM, in Safari AAC in
   MP4; `src/lib/voice.ts`) and uploads the recording like a file, with `kind=voice`: Bun
   reads the type of a file in the form from its name (`.webm` would be `video/webm`), so the server

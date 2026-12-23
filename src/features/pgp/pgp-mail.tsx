@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input";
 import type { EmailDetail } from "@/jmap/types";
 import { cn } from "@/lib/cn";
 import { downloadBlob } from "@/lib/download";
+import { dragOutFile } from "@/lib/file-drag";
 import { formatSize } from "@/lib/format";
 import { mailDocument, sanitizeMailHtml, textToHtml } from "@/lib/html";
 import { unlockKey } from "@/lib/pgp";
@@ -186,7 +187,12 @@ const FileLink = ({
           {content}
         </button>
       ) : (
-        <a href={url} download={file.name} className={FILE_ROW}>
+        <a
+          href={url}
+          download={file.name}
+          onDragStart={(event) => dragOutFile(event, { ...file, url })}
+          className={FILE_ROW}
+        >
           {content}
         </a>
       )}

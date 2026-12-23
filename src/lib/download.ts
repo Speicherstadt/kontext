@@ -1,12 +1,17 @@
 /** Saving files in the browser. */
 import { asDownload } from "./safe-blob";
 
-const save = (blob: Blob, filename: string, keepMs: number) => {
-  const url = URL.createObjectURL(blob);
+/** Saves what lies at `url`, on this server or in the page (blob:). */
+export const downloadUrl = (url: string, filename: string): void => {
   const link = document.createElement("a");
   link.href = url;
   link.download = filename;
   link.click();
+};
+
+const save = (blob: Blob, filename: string, keepMs: number) => {
+  const url = URL.createObjectURL(blob);
+  downloadUrl(url, filename);
   setTimeout(() => URL.revokeObjectURL(url), keepMs);
 };
 

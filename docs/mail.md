@@ -581,11 +581,17 @@ right), replies go out from the address the mail was sent to.
 - **Save as .eml** in the “More actions” menu downloads the whole mail as a file
   `<Betreff>.eml`, just as it arrived: with all headers and attachments, for example for
   filing or for the tax advisor. Thunderbird, Outlook and Apple Mail open it.
-- **Dragging a mail out as a file:** in Chrome and Edge on Windows and macOS (also as the
-  installed app), drag a mail from the list onto the desktop or into a folder of the file
-  manager, and it lands there as `<Betreff>.eml`, one mail at a time. Everywhere else – on Linux,
-  in Firefox and Safari, from the search results or from a folder you may only read – “Save as
-  .eml” does the same.
+- <span id="dateien-herausziehen"></span>**Dragging mails and attachments out as files:** in Chrome and
+  Edge on Windows and macOS (also as the installed app), drag a mail from the list or an attachment by
+  its card onto the desktop or into a folder of the file manager, one at a time; the mail lands there
+  as `<Betreff>.eml`. Attachments of encrypted and confidential mails work too, once opened, but not
+  [risky ones](#sicherheit) from outside, which Kontext asks about first. Many other apps take
+  the file as well; that is up to them: on macOS, apps built on Chromium or Electron take only pictures this way,
+  and older ones not even those. “Copy image” helps there. Everywhere else – on Linux, in Firefox and
+  Safari, for mails also from the search results or from a folder you may only read – “Save as .eml” and
+  the download do the same.
+- **Copying an image:** right-click on an image attachment → **Copy image**, then paste it into any
+  other app.
 - **winmail.dat:** Older Outlook versions pack their attachments into a file “winmail.dat”
   (TNEF). Kontext unpacks it in the browser and shows the files in it as normal attachments, with
   preview, download and “Save to Documents”. For that Kontext uploads them as blobs to the mailbox

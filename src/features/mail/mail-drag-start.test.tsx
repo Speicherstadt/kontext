@@ -49,7 +49,8 @@ describe("useStartMailDrag", () => {
   it("bietet in der Demo keine Datei an, das Verschieben bleibt", () => {
     vi.stubEnv("MODE", "demo");
     const { data, effectAllowed } = startDrag();
-    expect([...data.keys()]).toEqual(["application/x-kontext-mail"]);
+    expect(data.has("application/x-kontext-mail")).toBe(true);
+    expect(data.has("DownloadURL")).toBe(false);
     expect(effectAllowed).toBe("copyMove");
   });
 });

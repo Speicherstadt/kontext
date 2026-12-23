@@ -258,6 +258,7 @@ const Item = ({
     onEdit: () => setEditing(true),
   });
   const hasActions = Object.values(actions).some(Boolean);
+  const menu = editing || !hasActions ? null : <MessageItems actions={actions} />;
   const press = useLongPress(() => {
     navigator.vibrate?.(10);
     setSheet(true);
@@ -269,9 +270,9 @@ const Item = ({
     <>
       <ContextMenu
         label={m.chat_message_actions()}
-        menu={editing || !hasActions ? null : <MessageItems actions={actions} />}
-        // A file or a photo in it keeps the browser's menu (save), a web link has its own
-        // (link-menu.tsx).
+        menu={menu}
+        // A file in it keeps the browser's menu (save), a web link has its own (link-menu.tsx), and
+        // so has a photo, once it is there (picture-menu.tsx).
         keep="a[href], img"
       >
         <div
@@ -315,7 +316,11 @@ const Item = ({
             <span className="text-[12px] text-muted">{m.chat_also_in_channel_note()}</span>
           ) : null}
           {message.sealed === "invalid" ? <ForgedNote /> : null}
-          <MessageFiles files={message.files} urls={message.sealed ? sealedUrls : undefined} />
+          <MessageFiles
+            files={message.files}
+            urls={message.sealed ? sealedUrls : undefined}
+            menu={menu}
+          />
           {message.cards.map((card) => (
             <MessageCard key={`${card.kind}-${card.ref}`} card={card} />
           ))}

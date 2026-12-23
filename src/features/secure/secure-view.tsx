@@ -8,6 +8,7 @@ import { useEffect, useMemo } from "react";
 import { MailFrame } from "@/components/mail-frame";
 import { useTheme } from "@/components/theme/use-theme";
 import { base64ToBytes } from "@/lib/bytes";
+import { dragOutFile } from "@/lib/file-drag";
 import { formatSize } from "@/lib/format";
 import { mailDocument, sanitizeMailHtml, textToHtml } from "@/lib/html";
 import { LOCALE } from "@/lib/locale";
@@ -45,6 +46,7 @@ export const SecureFiles = ({ files }: { files: SecureFile[] }) => {
           <a
             href={urls[index]}
             download={file.name}
+            onDragStart={(event) => dragOutFile(event, { ...file, url: urls[index]! })}
             className="flex items-center gap-2.5 rounded-lg border border-border px-3 py-2 text-fg no-underline hover:bg-hover"
           >
             <FileText size={16} className="text-muted" aria-hidden="true" />

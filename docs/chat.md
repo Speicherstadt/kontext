@@ -38,8 +38,9 @@ info@ – whoever may open the mailbox opens the mail, nothing is copied.
   delete (what applies to it); on a channel in the list on the left, what “…” above the
   conversation offers: mute, continue confidentially, leave, delete. Leaving or deleting a channel
   that is not open leaves the open one where it is. On a web link it opens the link's menu, as in a
-  mail, also within marked text. On a photo, a file (not a voice message), other marked text and on a
-  message being edited, the browser's own menu stays, as with Shift+right-click.
+  mail, also within marked text. On a photo it starts with **Copy image** (to paste it into any other app)
+  and **Download**, in the conversation as well as opened large. On a file (not a voice message), other
+  marked text and on a message being edited, the browser's own menu stays, as with Shift+right-click.
 - **Links as in a mail:** pointing at a web link in a message, or reaching it with the keyboard, shows
   where it leads; a suspicious one is underlined red and dashed and asks before it opens. The same
   goes for the copy of a mail someone shared in the chat ([Where a link leads](mail.md#sicherheit)).
@@ -51,6 +52,8 @@ info@ – whoever may open the mailbox opens the mail, nothing is copied.
   in the channel, with “Replied to a thread: …” above it; a click on it opens the
   thread. Good for the result of a longer discussion.
 - **Photos and files** from the camera, by dragging or pasting; photos are scaled down first.
+  The other way round, drag a photo or file out of the conversation onto the desktop, into a folder or
+  into another app, also from a confidential channel ([where this works](mail.md#dateien-herausziehen)).
 - **Voice messages** like on WhatsApp: the microphone (on the phone in place of “Send”, as long as
   nothing has been typed) records until you press “Send” or discard; after a
   quarter of an hour the recording is sent by itself. While recording, a waveform grows with

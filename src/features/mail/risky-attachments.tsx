@@ -122,6 +122,20 @@ const riskQuery = (
   retry: false,
 });
 
+const useRiskCheck = (
+  accountId: string,
+  part: BodyPart,
+  fromOutside: boolean,
+  mailParts: BodyPart[],
+) => {
+  const client = useClient();
+  const queryClient = useQueryClient();
+  return useQuery({
+    ...riskQuery(queryClient, client, accountId, part, mailParts),
+    enabled: fromOutside,
+  });
+};
+
 /** The risk to show on the card: null for mails from inside and harmless files. */
 export const useAttachmentRisk = (
   accountId: string,
@@ -130,13 +144,22 @@ export const useAttachmentRisk = (
   /** Die Anhänge der Mail, wie sie kam. */
   mailParts: BodyPart[] = [part],
 ): RiskReason | null => {
-  const client = useClient();
-  const queryClient = useQueryClient();
-  const query = useQuery({
-    ...riskQuery(queryClient, client, accountId, part, mailParts),
-    enabled: fromOutside,
-  });
-  return (fromOutside && query.data) || null;
+  const { data } = useRiskCheck(accountId, part, fromOutside, mailParts);
+  return (fromOutside && data) || null;
+};
+
+/**
+ * Ob die Datei ohne Frage herausdarf, etwa beim Ziehen, wo keine Frage möglich ist: erst, wenn die
+ * Prüfung durch ist und nichts fand. Läuft sie noch oder scheiterte sie, nicht.
+ */
+export const useIsHarmless = (
+  accountId: string,
+  part: BodyPart,
+  fromOutside: boolean,
+  mailParts: BodyPart[],
+): boolean => {
+  const { data } = useRiskCheck(accountId, part, fromOutside, mailParts);
+  return !fromOutside || data === null;
 };
 
 /** The risky ones among these parts, read (or taken from the cache) before a download. */

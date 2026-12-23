@@ -20,6 +20,7 @@ import {
 } from "@/jmap/eml-import";
 import type { Mailbox } from "@/jmap/types";
 import { acceptsImport, checkFile, type FileProblem, receivedAtOf } from "@/lib/eml-import";
+import { bringsFiles } from "@/lib/file-drag";
 import { m } from "@/paraglide/messages";
 
 /** The Date header sits in the first lines; more is not read in the browser. */
@@ -150,8 +151,6 @@ export const useEmlImport = () => {
   };
 };
 
-const hasFiles = (event: DragEvent) => event.dataTransfer.types.includes("Files");
-
 /** Props that let files be dropped onto an element; `data-drop-over` while they are over it. */
 export const useFileDrop = (onFiles: ((files: File[]) => void) | undefined) => {
   const [over, setOver] = useState(false);
@@ -159,7 +158,7 @@ export const useFileDrop = (onFiles: ((files: File[]) => void) | undefined) => {
   return {
     "data-drop-over": over ? "" : undefined,
     onDragOver: (event: DragEvent) => {
-      if (!hasFiles(event)) return;
+      if (!bringsFiles(event.dataTransfer)) return;
       event.preventDefault();
       event.dataTransfer.dropEffect = "copy";
       setOver(true);
@@ -170,7 +169,7 @@ export const useFileDrop = (onFiles: ((files: File[]) => void) | undefined) => {
     },
     onDrop: (event: DragEvent) => {
       setOver(false);
-      if (!hasFiles(event)) return;
+      if (!bringsFiles(event.dataTransfer)) return;
       event.preventDefault();
       onFiles([...event.dataTransfer.files]);
     },

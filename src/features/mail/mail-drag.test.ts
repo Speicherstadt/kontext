@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { EmailSummary } from "@/jmap/types";
-import { emlDownload } from "./mail-drag";
+import { downloadEntry } from "@/lib/file-drag";
+import { emlFile } from "./mail-drag";
 
 const TEMPLATE = "https://mail.weber.test/jmap/download/{accountId}/{blobId}/{name}?accept={type}";
 
@@ -10,7 +11,12 @@ const drag = (email: Partial<EmailSummary>) => ({
   email: { id: "e1", subject: "Angebot Bad", ...email } as EmailSummary,
 });
 
-describe("emlDownload", () => {
+const emlDownload = (...args: Parameters<typeof emlFile>) => {
+  const file = emlFile(...args);
+  return file && downloadEntry(file);
+};
+
+describe("emlFile", () => {
   it("names type, file and URL for Chromium's DownloadURL", () => {
     expect(emlDownload(TEMPLATE, drag({ blobId: "b1" }))).toBe(
       "message/rfc822:Angebot Bad.eml:https://mail.weber.test/jmap/download/a1/b1/Angebot%20Bad.eml?accept=message%2Frfc822",

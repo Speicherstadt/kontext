@@ -12,6 +12,7 @@ import { useToast } from "@/components/ui/toast";
 import { fillTemplate } from "@/jmap/client";
 import type { EmailSummary } from "@/jmap/types";
 import { emlName } from "@/lib/compose";
+import { bringsFiles, type DraggedFile, dragOutFile } from "@/lib/file-drag";
 import { useMailActions } from "@/mail-core/actions";
 import { m } from "@/paraglide/messages";
 import { useEmlImport } from "./eml-import";
@@ -24,29 +25,25 @@ export type DraggedMail = { accountId: string; from: string; email: EmailSummary
 
 const EML = "message/rfc822";
 
-/**
- * Chromiums „DownloadURL“ („<Typ>:<Name>:<absolute URL>“): Außerhalb des Browsers abgelegt, lädt
- * er die URL mit dem Cookie der Sitzung und schreibt die Datei, aber nur unter Windows und macOS
- * (Chromium: content/browser/renderer_host/data_transfer_util.cc `ParseDownloadMetadata`,
- * content/browser/web_contents/web_contents_view_aura.cc `PrepareDragForDownload`). Andere Browser
- * ignorieren den Eintrag. Der Name enthält keinen Doppelpunkt (lib/compose.ts).
- */
-export const emlDownload = (template: string, { accountId, email }: DraggedMail) => {
+/** Die Mail als Datei für das Ablegen außerhalb des Browsers (lib/file-drag.ts). */
+export const emlFile = (
+  template: string,
+  { accountId, email }: DraggedMail,
+): DraggedFile | undefined => {
   if (!email.blobId) return undefined;
   const name = emlName(email.subject);
-  return `${EML}:${name}:${fillTemplate(template, { accountId, blobId: email.blobId, name, type: EML })}`;
+  const url = fillTemplate(template, { accountId, blobId: email.blobId, name, type: EML });
+  return { name, type: EML, url };
 };
 
 /** Beginnt das Ziehen einer Zeile: die Mail für die Ordner hier, die Datei für außerhalb. */
 export const useStartMailDrag = () => {
   // Der Drag muss noch während „dragstart“ gefüllt werden, darum kommt die Sitzung aus dem Cache.
-  // Die Demo beantwortet Downloads in der Seite (demo/install.ts); der Browser selbst fände nichts.
-  const session = useSession().data;
-  const template = import.meta.env.MODE === "demo" ? undefined : session?.downloadUrl;
+  const template = useSession().data?.downloadUrl;
   return (event: DragEvent, mail: DraggedMail) => {
     event.dataTransfer.setData(TYPE, JSON.stringify(mail));
-    const file = template && emlDownload(template, mail);
-    if (file) event.dataTransfer.setData("DownloadURL", file);
+    const file = template && emlFile(template, mail);
+    if (file) dragOutFile(event, file);
     // „copy“ für das Ablegen außerhalb des Browsers, „move“ für die Ordner hier.
     event.dataTransfer.effectAllowed = "copyMove";
   };
@@ -94,7 +91,7 @@ export const useMailDrop = () => {
       "data-drop-over": over === key ? "" : undefined,
       onDragOver: (event: DragEvent) => {
         const types = event.dataTransfer.types;
-        const isFile = types.includes("Files");
+        const isFile = bringsFiles(event.dataTransfer);
         if (!types.includes(TYPE) && !isFile) return;
         event.preventDefault();
         event.dataTransfer.dropEffect = isFile ? "copy" : "move";
@@ -103,7 +100,7 @@ export const useMailDrop = () => {
       onDragLeave: () => setOver((current) => (current === key ? null : current)),
       onDrop: (event: DragEvent) => {
         setOver(null);
-        if (event.dataTransfer.files.length) {
+        if (bringsFiles(event.dataTransfer)) {
           event.preventDefault();
           void importEml(target, [...event.dataTransfer.files]);
           return;

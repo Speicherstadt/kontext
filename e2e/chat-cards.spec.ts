@@ -72,6 +72,16 @@ test.describe("Chat: Fotos, Dateien und Karten", () => {
     await expect(max.getByRole("dialog", { name: "abfluss.png" })).toBeVisible();
     await max.keyboard.press("Escape");
 
+    // Dragged out of the browser, Chromium loads the file named here with the session's cookie. A
+    // test cannot drop on the desktop, so it loads the same address.
+    const transfer = await max.evaluateHandle(() => new DataTransfer());
+    await photo.dispatchEvent("dragstart", { dataTransfer: transfer });
+    const [type, name, ...url] = (
+      await transfer.evaluate((data) => data.getData("DownloadURL"))
+    ).split(":");
+    expect([type, name]).toEqual(["image/png", "abfluss.png"]);
+    expect(await (await max.request.get(url.join(":"))).body()).toEqual(PNG);
+
     // Anna is not in the channel: the file stays closed to her.
     const href = (await pdf.getAttribute("href")) ?? "";
     const anna = await colleague(browser, "anna");

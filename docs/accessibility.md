@@ -37,7 +37,7 @@ workplaces of employees with disabilities (SGB IX § 164), that is the benchmark
   “Send”, then to the other buttons; in a table Tab goes to the next cell, in a list it moves the item
   in (Shift+Tab out). The formatting bar is a single tab stop: Shift+Tab from the text leads there, ←
   and → go from button to button.
-  Whatever can be dragged also works without a mouse: mails via “Move to …” (as a file via “Save as .eml”), folders via “Move”, “Move up” and “Move down”, mailboxes via the latter two, tasks via
+  Whatever can be dragged also works without a mouse: mails via “Move to …” (as a file via “Save as .eml”), attachments and chat files out of the app via their download, folders via “Move”, “Move up” and “Move down”, mailboxes via the latter two, tasks via
   their column in the task or “Status” in their right-click menu, appointments via date and time in the appointment, files via “Attach”, the width of the mail list with ← and → on its edge.
   On top of that, there are keyboard shortcuts like in Gmail; `?` shows them ([App, phone and account](app.md)).
 - **Hints on buttons:** Buttons with an icon show their name in a small hint

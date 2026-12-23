@@ -187,8 +187,8 @@ over. You sign in with one click as Jonas, Anna, Sandra or Max.
   “Undo” and “Schedule send”. A mail to colleagues or info@/rechnung@ arrives there;
   everything else goes nowhere. “Save as .eml” gets the mail as MIME text, which the
   demo writes from its parts, because the test data has none (`src/demo/raw-message.ts`).
-  Dragging a mail out as a file is missing: the browser itself would fetch it, bypassing the
-  demo's `fetch` (`src/features/mail/mail-drag.ts`).
+  Dragging a mail, attachment or chat file out as a file is missing: the browser itself would fetch
+  it, bypassing the demo's `fetch` (`src/lib/file-drag.ts`).
 - **Calendar and contacts:** the events and contacts of the test data (the same cards and events
   as in the seed, `dev/seed-objects.ts`), recurrences with individually changed or deleted
   occurrences, invitations among colleagues with accept and decline, availability when planning and
