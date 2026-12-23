@@ -3,12 +3,15 @@
  * list is data, so the help dialog and the settings page show the same thing the app does.
  */
 
-/** Typing in a field (or the mail editor) never triggers a shortcut. */
+/**
+ * Typing in a field (or the mail editor) never triggers a shortcut. A checkbox takes no text: the
+ * focus may rest on it (after a click, or a closed context menu) and the keys still work.
+ */
 export const isTyping = (target: EventTarget | null): boolean => {
   if (!(target instanceof HTMLElement)) return false;
   return (
     target.isContentEditable ||
-    ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) ||
+    target.matches("input:not([type='checkbox']), textarea, select") ||
     target.closest("[contenteditable=true]") !== null
   );
 };
