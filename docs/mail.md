@@ -390,20 +390,23 @@ IMAP and SMTP.
   like everyone, sees when you are busy remains. [More](architecture.md#vertretung)
 
   ![Settings, Deputy: Max Becker may edit mailbox, calendar and contacts](screenshots/deputy.png)
+
 - **Signature** under *Settings → Signature*: for every address you send from (your own,
   info@ …), sender name, the default for “Reply to” and a signature with formatting. A new mail gets the signature of the
   sender address, a reply gets it above the quote.
-  - **Logo and pictures:** “Insert picture” in the bar, or paste or drop one. Kontext makes a large
-    photo as small as the signature shows it. Click a picture and choose “Edit picture” for its
-    alternative text, width and link. Pictures go out inside the mail, so the recipient sees
-    them without loading anything from the internet.
-  - **HTML:** “Editor / HTML” above the field switches to the source, for a finished signature from
-    another mail program: paste it or use “Load HTML file” (Outlook keeps its own as `.htm`). Layout
-    tables, fonts and spacing stay as they are; scripts and forms are removed. The preview shows
-    the result. Pictures that did not come along are listed with “Upload”.
-    Switching back to the editor asks first if something would be lost.
-  - In a new mail a signature from HTML is one closed block that “Remove signature” takes out as a
-    whole; one written in the editor can still be changed in the mail.
+    - **Logo and pictures:** “Insert picture” in the bar, or paste or drop one. It appears at most 240
+      pixels wide at first, and Kontext shrinks a large photo to match. Click a picture and choose “Edit picture” for its
+      alternative text, width and link. Pictures go out inside the mail, so the recipient sees
+      them without loading anything from the internet. Only a picture that came with a web address
+      in pasted HTML stays on the internet; “Replace” in the HTML view puts it into the signature.
+      A signature holds about 98 KB including its pictures; Kontext tells you when it is too large.
+    - **HTML:** “Editor / HTML” above the field switches to the source, for a finished signature from
+      another mail program: paste it or use “Load HTML file” (classic Outlook for Windows keeps its own as `.htm`). Layout
+      tables, fonts and spacing stay as they are; scripts and forms are removed. The preview shows
+      the result. Pictures that did not come along are listed with “Upload”.
+      Switching back to the editor asks first if something would be lost.
+    - While you write a mail, a signature from HTML is one closed block that “Remove signature” takes out as a
+      whole; one written in the editor can still be changed in the mail.
 - **Company signature:** If the company administration creates one and applies it for everyone, it replaces
   the signatures of all employees, including ones they changed themselves.
 

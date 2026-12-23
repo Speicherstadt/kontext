@@ -7,6 +7,9 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 
 ## Unreleased
 
+- Signatures: your own and the company signature take a finished signature as HTML (“Editor / HTML”, or
+  load the file) with layout tables and fonts, and logos and pictures with alternative text, width and
+  link. Pictures go out inside the mail. A signature from HTML is one closed block in the mail (#653).
 - Mail: Enter in the recipient or subject field no longer sends the mail but goes on to the next
   field; Ctrl+Enter (Cmd+Enter on a Mac) and “Send” do. Without a subject or text, Kontext asks before
   sending; Settings → Appearance switches the question off, per device. Tab goes from the subject to
