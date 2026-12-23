@@ -2145,7 +2145,9 @@ seen in `login()` (`e2e/helpers.ts`), except with `{ tour: true }`.
 
 Keyboard shortcuts are single keys as in Gmail and are listed in `src/lib/shortcuts.ts`; the help
 (`?` or the keyboard icon at the bottom of the bar) and the settings show the same list. While an
-input field or a dialog has focus, no key does anything.
+input field or a dialog has focus, no key does anything. A checkbox counts as an input field, except
+for the calendar's keys and those of the app bar (`onCheckbox` in `src/components/use-shortcuts.ts`):
+closing the context menu of a calendar leaves the focus on its checkbox.
 
 ## Notifications { #benachrichtigungen }
 

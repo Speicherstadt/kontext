@@ -13,11 +13,6 @@ describe("shortcuts", () => {
     expect(isTyping(document.createElement("button"))).toBe(false);
     expect(isTyping(null)).toBe(false);
   });
-  it("takes a checkbox for no text field: nothing is typed there", () => {
-    const box = document.createElement("input");
-    box.type = "checkbox";
-    expect(isTyping(box)).toBe(false);
-  });
   it("leaves Ctrl, Alt and Cmd to the browser", () => {
     const base = { ctrlKey: false, metaKey: false, altKey: false };
     expect(shortcutKey({ ...base, key: "j" })).toBe("j");

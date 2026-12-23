@@ -31,7 +31,7 @@ const Row = ({ as: Tag = "div", children }: { as?: "div" | "button"; children: R
 
 /** A page with a shortcut of its own and a calendar in the sidebar. */
 const CalendarPage = ({ onToday }: { onToday: () => void }) => {
-  useShortcuts({ t: onToday });
+  useShortcuts({ t: onToday }, { onCheckbox: true });
   return (
     <Row>
       <label>
@@ -183,5 +183,21 @@ describe("ContextMenu: where the focus returns for a row that takes none", () =>
 
     fireEvent.keyDown(box, { key: "t" });
     expect(onToday).toHaveBeenCalledOnce();
+  });
+
+  it("stays in the row, not on an area around it that takes the focus", async () => {
+    render(
+      <section tabIndex={-1}>
+        <Row>
+          <input type="checkbox" aria-label="Weber anzeigen" />
+          <span>Weber</span>
+        </Row>
+      </section>,
+    );
+
+    await closeDialogAfterMenuOn(screen.getByText("Weber"));
+
+    const box = screen.getByRole("checkbox", { name: "Weber anzeigen" });
+    await waitFor(() => expect(document.activeElement).toBe(box));
   });
 });

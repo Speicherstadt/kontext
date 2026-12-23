@@ -163,17 +163,20 @@ export const CalendarPage = ({ search }: { search: Search }) => {
       calendars,
     });
   usePrintKey(print);
-  useShortcuts({
-    c: () => go({ event: "new", start: `${selected}T09:00` }),
-    t: () => go({ date: undefined }),
-    left: () => go({ date: move(view, selected, -1) }),
-    right: () => go({ date: move(view, selected, 1) }),
-    d: () => go({ view: "day" }),
-    w: phone ? undefined : () => go({ view: "week" }),
-    m: () => go({ view: "month" }),
-    l: () => go({ view: "agenda" }),
-    p: print,
-  });
+  useShortcuts(
+    {
+      c: () => go({ event: "new", start: `${selected}T09:00` }),
+      t: () => go({ date: undefined }),
+      left: () => go({ date: move(view, selected, -1) }),
+      right: () => go({ date: move(view, selected, 1) }),
+      d: () => go({ view: "day" }),
+      w: phone ? undefined : () => go({ view: "week" }),
+      m: () => go({ view: "month" }),
+      l: () => go({ view: "agenda" }),
+      p: print,
+    },
+    { onCheckbox: true },
+  );
 
   const canMove = (event: CalendarEvent) =>
     mayEdit(calendarOf(calendars, event), event, mine) && !eventTimes(event).allDay;

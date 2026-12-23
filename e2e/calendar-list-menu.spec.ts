@@ -122,6 +122,21 @@ test.describe("Rechtsklick auf einen Kalender in der Seitenleiste", () => {
     await expect(box).toBeFocused();
   });
 
+  test("lässt nach Escape die Kürzel des Kalenders und der App-Leiste gelten", async ({ page }) => {
+    await login(page);
+    await page.goto("/calendar");
+    await page.getByText("Mein Kalender", { exact: true }).click({ button: "right" });
+    await expect(page.getByRole("menu", { name: "Kalendermenü „Mein Kalender“" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByLabel("Mein Kalender anzeigen")).toBeFocused();
+
+    await page.keyboard.press("d");
+    await expect(page).toHaveURL(/view=day/);
+    await expect(page.getByLabel("Mein Kalender anzeigen")).toBeFocused();
+    await page.keyboard.press("1");
+    await expect(page).not.toHaveURL(/\/calendar/);
+  });
+
   test("auf „Geburtstage“: nur Anzeigen", async ({ page }) => {
     await login(page);
     await page.goto("/calendar");
