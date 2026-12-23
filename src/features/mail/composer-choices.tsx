@@ -43,9 +43,11 @@ export const ComposerChoices = ({
     <div
       className={cn(
         "order-first flex basis-full flex-wrap gap-2",
-        (linkDays !== null && followUp) || signable
-          ? "@[46rem]:order-none @[46rem]:basis-auto"
-          : "@[43rem]:order-none @[43rem]:basis-auto",
+        linkDays !== null && followUp
+          ? "@[51rem]:order-none @[51rem]:basis-auto"
+          : signable
+            ? "@[46rem]:order-none @[46rem]:basis-auto"
+            : "@[43rem]:order-none @[43rem]:basis-auto",
       )}
     >
       {linkDays === null ? null : <LinkDaysSelect days={linkDays} onPick={onLinkDays} />}

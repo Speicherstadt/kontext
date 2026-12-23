@@ -2,7 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { login } from "./helpers";
 
 /** Vom Tablet hochkant bis zum großen Fenster, dazu Breiten, in denen die Zeile gerade noch passt. */
-const WIDTHS = [768, 900, 1024, 1184, 1200, 1280, 1376, 1440, 1568];
+const WIDTHS = [768, 900, 1024, 1184, 1200, 1280, 1376, 1440, 1480, 1536, 1568];
 
 /** Ein eigener Schlüssel nur in diesem Browser: „Unterschreiben“ steht dann mit in der Zeile. */
 const withOwnKey = (page: Page) =>
@@ -56,6 +56,19 @@ test("„Senden“ bleibt in jeder Fensterbreite zu sehen, in der Zeile der übr
 
   await page.setViewportSize({ width: 1600, height: 800 });
   await form.getByRole("button", { name: /^Erinnern/ }).click();
+  await expectOneRow(page);
+});
+
+test("„Senden“ bleibt in der Zeile, wenn Frist und Erinnerung zusammen stehen", async ({
+  page,
+}) => {
+  const form = await openComposer(page);
+  await form.getByRole("combobox", { name: "An", exact: true }).fill("kunde@anderswo.test");
+  await page.keyboard.press(",");
+  await form.getByRole("button", { name: "Vertraulich senden" }).click();
+  await form.getByRole("button", { name: "Per Link mit Code senden" }).click();
+  await form.getByRole("button", { name: /^Erinnern/ }).click();
+  await expect(form.getByRole("combobox", { name: "Wie lange der Link gilt" })).toBeVisible();
   await expectOneRow(page);
 });
 
