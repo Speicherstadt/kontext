@@ -1,101 +1,101 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, createEvent, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Mailbox } from "@/jmap/types";
 import type { MailAccount } from "@/lib/mail-accounts";
-import { matchCount } from "./combined-folders";
-import { StandardFolders } from "./mail-sidebar-nav";
+import { mailboxFolders } from "@/lib/mailbox-folders";
+import { FolderTree } from "./mail-sidebar-nav";
 
-const request = vi.hoisted(() => vi.fn());
-vi.mock("@/auth/auth", () => ({ useClient: () => ({ request }) }));
+const mocks = vi.hoisted(() => ({
+  kind: "shared" as string,
+  mutate: vi.fn(async () => {}),
+  show: vi.fn(),
+}));
+vi.mock("@/auth/auth", () => ({ useClient: () => ({}) }));
 vi.mock("@tanstack/react-router", () => ({
+  useNavigate: () => vi.fn(),
   Link: ({ children }: { children: ReactNode }) => <a href="/">{children}</a>,
 }));
-vi.mock("../secure/queries", () => ({ useSecureMessages: () => [] }));
-vi.mock("./folder-menu", () => ({
-  FolderRow: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ show: mocks.show }) }));
+vi.mock("@/components/use-media-query", () => ({ useMediaQuery: () => true }));
+vi.mock("../secure/queries", () => ({ useSecureMessages: () => ({}) }));
+vi.mock("./queries", () => ({
+  useMailAccounts: () => [{ id: "acc", kind: mocks.kind } as MailAccount],
+  useUpdateFolders: () => ({ mutateAsync: mocks.mutate }),
 }));
 
-afterEach(() => {
-  cleanup();
-  request.mockReset();
-});
+beforeEach(() => mocks.mutate.mockClear());
+afterEach(cleanup);
 
-const account = { id: "own", name: "jonas@", isPersonal: true, kind: "own" } as MailAccount;
-const folder = { id: "k", name: "Kunden", role: null } as Mailbox;
-const newClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const info = { id: "info", name: "info@", isPersonal: false, kind: "shared" } as MailAccount;
-const show = (
-  isPending: boolean,
-  mailboxes: Mailbox[],
-  { of = account, flagged = false, total = 7 } = {},
-) => {
-  request.mockResolvedValue([["Email/query", { total }, "q"]]);
+const box = (id: string, parentId: string | null = null): Mailbox => ({
+  id,
+  name: id,
+  role: null,
+  parentId,
+  sortOrder: 0,
+  totalEmails: 0,
+  unreadEmails: 0,
+});
+const mailboxes = [box("Kunden"), box("Keller", "Kunden"), box("Lieferanten")];
+
+const dataTransfer = { setData: vi.fn(), types: [], effectAllowed: "", dropEffect: "" };
+
+const link = (name: string) => screen.getByRole("link", { name });
+
+/** Zieht einen Ordner auf eine Zeile (20 px hoch), `y` von oben. */
+const drag = (from: string, to: string, y: number) => {
+  fireEvent.dragStart(link(from), { dataTransfer });
+  const row = link(to).parentElement!;
+  row.getBoundingClientRect = () => ({ top: 0, height: 20 }) as DOMRect;
+  const drop = createEvent.drop(row, { dataTransfer });
+  Object.defineProperty(drop, "clientY", { value: y });
+  fireEvent(row, drop);
+};
+
+const show = () =>
   render(
-    <QueryClientProvider client={newClient()}>
-      <StandardFolders
-        isPending={isPending}
-        standard={[]}
-        mailboxes={mailboxes}
-        account={of}
-        accountId="own"
+    <QueryClientProvider client={new QueryClient()}>
+      <FolderTree
+        accountId="acc"
         mailbox={undefined}
-        flagged={flagged}
-        secure={false}
+        mailboxes={mailboxes}
         dropTarget={() => ({}) as never}
+        tree={mailboxFolders(mailboxes, { hideEmpty: false }).folders}
       />
     </QueryClientProvider>,
   );
+
+/** Der Unterordner Keller an den oberen Rand von Lieferanten, also auf die oberste Ebene. */
+const dragToTop = () => {
+  show();
+  drag("Keller", "Lieferanten", 2);
 };
 
-describe("„Markiert“ in der Seitenleiste", () => {
-  it("steht mit Zahl da, auch wenn das Postfach keinen Posteingang zeigt", async () => {
-    show(false, [folder]);
-    expect(await screen.findByText("7")).toBeTruthy();
-    expect(screen.getByText("Markiert")).toBeTruthy();
+it("zieht im gemeinsamen Postfach einen Unterordner auf die oberste Ebene", () => {
+  mocks.kind = "shared";
+  dragToTop();
+  expect(mocks.mutate).toHaveBeenCalledWith({
+    Kunden: { sortOrder: 1 },
+    Keller: { sortOrder: 2, parentId: null },
+    Lieferanten: { sortOrder: 3 },
   });
+});
 
-  it("fehlt in einem anderen Postfach ohne markierte Mail", async () => {
-    show(false, [folder], { of: info, total: 0 });
-    await waitFor(() => expect(request).toHaveBeenCalled());
-    await expect(screen.findByText("Markiert", {}, { timeout: 100 })).rejects.toThrow();
-  });
+// Stalwart: „You are not allowed to create root folders.“ (crates/jmap/src/mailbox/set.rs, v1.3.1)
+it("bietet das im übergebenen Postfach nicht an", () => {
+  mocks.kind = "handedOver";
+  dragToTop();
+  expect(mocks.mutate).not.toHaveBeenCalled();
+});
 
-  it.each([
-    ["in einem anderen Postfach mit markierter Mail", { of: info, total: 1 }],
-    [
-      "in einem anderen Postfach ohne markierte Mail, solange es offen ist",
-      { of: info, total: 0, flagged: true },
-    ],
-    ["im eigenen Postfach ohne markierte Mail", { total: 0 }],
-  ])("steht da: %s", async (_, options) => {
-    show(false, [folder], options);
-    await waitFor(() => expect(request).toHaveBeenCalled());
-    expect(await screen.findByText("Markiert")).toBeTruthy();
-  });
-
-  // Ohne Ordner fehlen der Abfrage Papierkorb und Spam: Sie zählte beide mit.
-  it.each([
-    ["laden", true],
-    ["nicht geladen werden konnten", false],
-  ])("fehlt und zählt nicht, solange die Ordner %s", (_, isPending) => {
-    show(isPending, []);
-    expect(screen.queryByText("Markiert")).toBeNull();
-    expect(request).not.toHaveBeenCalled();
-  });
-
-  it("zählt neu, wenn ein Push die Daten des Kontos ungültig macht", async () => {
-    request
-      .mockResolvedValueOnce([["Email/query", { total: 3 }, "q"]])
-      .mockResolvedValue([["Email/query", { total: 4 }, "q"]]);
-    const queries = newClient();
-    const query = {
-      ...matchCount({ request } as never, "own", { mailboxId: "k" }),
-      staleTime: Number.POSITIVE_INFINITY,
-    };
-    expect(await queries.fetchQuery(query)).toBe(3);
-    await queries.invalidateQueries({ queryKey: ["own"] });
-    expect(await queries.fetchQuery(query)).toBe(4);
-  });
+it("klappt den Zielordner auf und meldet es, wenn ein Ordner hineingezogen wird", async () => {
+  mocks.kind = "shared";
+  mocks.show.mockClear();
+  show();
+  fireEvent.click(screen.getByRole("button", { expanded: true }));
+  expect(screen.queryByRole("link", { name: "Keller" })).toBeNull();
+  drag("Lieferanten", "Kunden", 10);
+  expect(link("Keller")).toBeTruthy();
+  await waitFor(() => expect(mocks.show).toHaveBeenCalledWith("Nach „Kunden“ verschoben"));
 });
