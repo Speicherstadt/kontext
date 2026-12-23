@@ -100,10 +100,11 @@ export type SignatureSource = { html: string; pictures: Record<string, string> }
 const freeName = (taken: string, from = 1): string =>
   new RegExp(`\\bbild-${from}\\b`).test(taken) ? freeName(taken, from + 1) : `bild-${from}`;
 
-const EMBEDDED = /\bsrc\s*=\s*(["'])(data:image\/(?:png|jpe?g|gif|webp);base64,[^"']+)\1/gi;
-
 /** `image/jpg` ist verbreitet, aber kein Medientyp (IANA: image/jpeg). */
-const withRegisteredType = (uri: string) => uri.replace(/^data:image\/jpg/i, "data:image/jpeg");
+const withMediaType = (html: string) =>
+  html.replace(/data:image\/jpg(?=;base64,)/gi, "data:image/jpeg");
+
+const EMBEDDED = /\bsrc\s*=\s*(["'])(data:image\/(?:png|jpe?g|gif|webp);base64,[^"']+)\1/gi;
 
 /**
  * Jedes `data:`-Bild durch einen kurzen Namen ersetzt; der übrige Text bleibt Zeichen für Zeichen.
@@ -111,13 +112,13 @@ const withRegisteredType = (uri: string) => uri.replace(/^data:image\/jpg/i, "da
  */
 export const foldPictures = ({ html, pictures }: SignatureSource): SignatureSource => {
   const match = [...html.matchAll(EMBEDDED)].find(([, , uri]) =>
-    pictureData(withRegisteredType(uri!)),
+    pictureData(withMediaType(uri!)),
   );
   if (!match) return { html, pictures };
   const name = freeName(`${html.replace(/data:[^"']+/g, "")} ${Object.keys(pictures).join(" ")}`);
   return foldPictures({
     html: html.replace(match[0], () => `src="${name}"`),
-    pictures: { ...pictures, [name]: withRegisteredType(match[2]!) },
+    pictures: { ...pictures, [name]: withMediaType(match[2]!) },
   });
 };
 
@@ -214,7 +215,8 @@ export const unfoldPictures = ({ html, pictures }: SignatureSource): string => {
 };
 
 /** Eingefügtes HTML ohne die Bilder, die hier niemand laden kann, und wie sie heißen. */
-export const withoutMissingPictures = (html: string): { html: string; missing: string[] } => {
+export const withoutMissingPictures = (pasted: string): { html: string; missing: string[] } => {
+  const html = withMediaType(pasted);
   const source = foldPictures({ html, pictures: {} });
   const missing = signaturePictures(source).filter(({ state }) => state === "missing");
   if (!missing.length) return { html, missing: [] };
