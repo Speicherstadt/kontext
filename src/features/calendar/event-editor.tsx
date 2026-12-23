@@ -8,7 +8,6 @@ import { useSession } from "@/auth/session";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DialogActions } from "@/components/ui/dialog";
-import { CheckboxField } from "@/components/ui/field";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
@@ -46,6 +45,7 @@ import { AvailabilityPanel } from "./availability-panel";
 import { attendeeList } from "./availability-queries";
 import { useEventMutations } from "./mutations";
 import { PlaceField } from "./place-field";
+import { PrivateField } from "./private-field";
 import { calendarOf, calendarOption, useCalendarRefs, useMyAddresses } from "./queries";
 import { ReminderFields } from "./reminder-fields";
 import { RepeatFields } from "./repeat-fields";
@@ -74,25 +74,6 @@ type Props = {
   onDone: () => void;
   onCancel: () => void;
 };
-
-/** „Privat“ mit seinem Hinweis; 8 px zwischen Kästchen und Text, der Hinweis in 13 px. */
-const PrivateField = ({
-  checked,
-  onChange,
-}: {
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-}) => (
-  <CheckboxField
-    checked={checked}
-    onChange={(e) => onChange(e.target.checked)}
-    label={m.calendar_event_private()}
-    hint={m.calendar_event_private_hint()}
-    className="gap-0"
-    labelClassName="gap-2"
-    hintClassName="pl-6 text-[13px]"
-  />
-);
 
 export const EventEditor = ({ event, series, start, copyOf, onDone, onCancel }: Props) => {
   const { data: session } = useSession();
