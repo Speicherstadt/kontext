@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { type ReactNode, useState } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { useShortcuts } from "../use-shortcuts";
 import { ContextMenu } from "./context-menu";
 import { Dialog } from "./dialog";
 import { MenuItem } from "./menu";
@@ -25,6 +26,19 @@ const Row = ({ as: Tag = "div", children }: { as?: "div" | "button"; children: R
         <input aria-label="Name" autoFocus />
       </Dialog>
     </>
+  );
+};
+
+/** A page with a shortcut of its own and a calendar in the sidebar. */
+const CalendarPage = ({ onToday }: { onToday: () => void }) => {
+  useShortcuts({ t: onToday });
+  return (
+    <Row>
+      <label>
+        <input type="checkbox" aria-label="Weber anzeigen" />
+        <span>Weber</span>
+      </label>
+    </Row>
   );
 };
 
@@ -154,5 +168,20 @@ describe("ContextMenu: where the focus returns for a row that takes none", () =>
     await closeDialogAfterMenuOn(clicked);
 
     await waitFor(() => expect(document.activeElement).toBe(clicked));
+  });
+
+  it("leaves the page its shortcuts when the focus is on the checkbox", async () => {
+    const onToday = vi.fn();
+    render(<CalendarPage onToday={onToday} />);
+
+    // Only the menu, closed without choosing anything.
+    fireEvent.contextMenu(screen.getByText("Weber"), { clientX: 120, clientY: 80 });
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    const box = screen.getByRole("checkbox", { name: "Weber anzeigen" });
+    await waitFor(() => expect(document.activeElement).toBe(box));
+
+    fireEvent.keyDown(box, { key: "t" });
+    expect(onToday).toHaveBeenCalledOnce();
   });
 });
