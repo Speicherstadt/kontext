@@ -1897,8 +1897,7 @@ Rows from another mailbox than your own name it, and in the lists by condition e
 names its folder; All snoozed is in the order the mails come back, as the single Snoozed folder.
 In All sent a mail the server still holds (“Schedule send”) carries its “Scheduled · …” time, from
 the same query as in the single Sent folder (`heldQuery`, `useHeldMailsOf` in
-`src/features/mail/queries.ts`); a
-mailbox whose submissions one may not see (shared, not a member) stays without it.
+`src/features/mail/queries.ts`); a mailbox whose submissions one may not see (shared, not a member) stays without it.
 An opened mail is shown with the toolbar of the folder it lies in
 (`src/features/mail/mail-reader.tsx`, as in search). An address under `/mail/all/` that names no
 combined folder (and is not the search) opens All inboxes. Each account loads its pages as in the
