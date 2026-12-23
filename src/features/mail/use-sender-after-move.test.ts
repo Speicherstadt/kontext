@@ -38,6 +38,17 @@ describe("a mailbox that goes while a mail is written in it", () => {
     expect(result.current.changes).toBeGreaterThan(before);
   });
 
+  it("takes the default „Antwort an“ of the mailbox that is gone along with its address", () => {
+    const answersTo = (identity: Identity, email: string) =>
+      ({ ...identity, replyTo: [{ name: null, email }] }) as Identity;
+    const info = [answersTo(INFO[0]!, "team@w.test")];
+    const own = OWN.map((each) => (each.id === "c" ? answersTo(each, "max.privat@w.test") : each));
+    const { result, rerender } = writing("info", info, "b");
+    act(() => result.current.setReplyTo(info[0]!.replyTo!));
+    rerender({ gone: true, sendAccountId: "max", identities: own });
+    expect(result.current.replyTo.map(({ email }) => email)).toEqual(["max.privat@w.test"]);
+  });
+
   it("keeps the own address already picked for an answer from a mailbox shared to read", () => {
     const { result, rerender } = writing("max", OWN, "a");
     rerender({ gone: true, sendAccountId: "max", identities: OWN });
