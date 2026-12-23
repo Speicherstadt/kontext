@@ -482,7 +482,7 @@
   "availability_next_free": "Next time everyone is free",
   "availability_loading": "Loading availability …",
   "availability_error": "Couldn't load availability.",
-  "availability_note": "People who don't share their calendar appear as free. External attendees aren't taken into account.",
+  "availability_note": "People who don't share their calendar and external attendees aren't taken into account.",
   "calendar_event_notes": "Notes",
   "calendar_notes_more": "Show more",
   "calendar_notes_less": "Show less",

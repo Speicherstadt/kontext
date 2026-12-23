@@ -219,10 +219,14 @@ export const createJmapClient = ({
 
   const getSession = async (): Promise<Session> => session ?? fetchSession();
 
-  /** Sends method calls and returns the responses in order; a method-level error throws. */
+  /**
+   * Sends method calls and returns the responses in order; a method-level error throws, except the
+   * types in `allowed`, which the caller finds among the responses.
+   */
   const request = async (
     methodCalls: Invocation[],
     using: string[] = DEFAULT_USING,
+    allowed: readonly string[] = [],
   ): Promise<Invocation[]> => {
     const { apiUrl } = await getSession();
     const response = await doFetch(apiUrl, {
@@ -236,7 +240,7 @@ export const createJmapClient = ({
     }
     const body = (await response.json()) as { methodResponses: Invocation[] };
     for (const [name, result] of body.methodResponses) {
-      if (name === "error") {
+      if (name === "error" && !allowed.includes(String(result.type))) {
         throw jmapError(
           String(result.description ?? result.type),
           String(result.type ?? "serverFail"),
