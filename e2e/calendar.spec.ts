@@ -415,6 +415,13 @@ test.describe("Kalender", () => {
     await page.mouse.move(moved.x + moved.width / 2, moved.y + moved.height - 3);
     await page.mouse.down();
     await page.mouse.move(moved.x + moved.width / 2, moved.y + moved.height + 27, { steps: 6 });
+    // Auch während des Ziehens, wenn der Zeiger die Kante längst verlassen hat.
+    expect(
+      await page.evaluate(
+        ([x, y]) => getComputedStyle(document.elementFromPoint(x!, y!)!).cursor,
+        [moved.x + moved.width / 2, moved.y + moved.height + 27],
+      ),
+    ).toBe("row-resize");
     await page.mouse.up();
     await expect(block).toContainText("11:00–12:30");
     expect((await saved).ok()).toBe(true);
