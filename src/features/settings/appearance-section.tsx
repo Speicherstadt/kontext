@@ -42,7 +42,7 @@ export const MailCard = () => {
   const askEmpty = useAskEmpty();
   const undoId = useId();
   const threadsHint = useHint(m.settings_threads_hint());
-  const undoHint = useHint(m.settings_undo_hint());
+  const undoHint = useHint(m.settings_undo_hint(), "mt-1");
   const askEmptyHint = useHint(m.settings_ask_empty_hint());
   return (
     <SettingsCard title={m.settings_mail_list()}>
@@ -56,23 +56,21 @@ export const MailCard = () => {
         </Switch>
         {threadsHint.hint}
       </div>
-      <div className="mt-3 flex flex-col gap-1">
-        <div className="flex items-center justify-between gap-3 text-[14px]">
-          <label htmlFor={undoId}>{m.settings_undo()}</label>
-          <Select
-            id={undoId}
-            aria-describedby={undoHint.describedBy}
-            value={String(undo)}
-            onValueChange={(value) => setUndoSeconds(Number(value) as UndoSeconds)}
-            options={UNDO_CHOICES.map((seconds) => ({
-              value: String(seconds),
-              label: seconds ? m.settings_undo_seconds({ seconds }) : m.settings_undo_off(),
-            }))}
-            className="w-auto"
-          />
-        </div>
-        {undoHint.hint}
+      <div className="mt-3 flex items-center justify-between gap-3 text-[14px]">
+        <label htmlFor={undoId}>{m.settings_undo()}</label>
+        <Select
+          id={undoId}
+          aria-describedby={undoHint.describedBy}
+          value={String(undo)}
+          onValueChange={(value) => setUndoSeconds(Number(value) as UndoSeconds)}
+          options={UNDO_CHOICES.map((seconds) => ({
+            value: String(seconds),
+            label: seconds ? m.settings_undo_seconds({ seconds }) : m.settings_undo_off(),
+          }))}
+          className="w-auto"
+        />
       </div>
+      {undoHint.hint}
       <div className="mt-3 flex flex-col gap-1">
         <Switch
           checked={askEmpty}
