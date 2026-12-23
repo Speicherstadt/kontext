@@ -25,7 +25,8 @@ IMAP and SMTP.
   change their order); below it the standard folders (after the inbox **Flagged**: the flagged
   mails from all its folders except Spam and Trash, with their number), a thin line and
   the mailbox's own folders, the inbox's subfolders first. In
-  the other mailboxes, Drafts, Snoozed, Spam and Trash only show while they hold mails.
+  the other mailboxes, Flagged, Drafts, Snoozed, Spam and Trash only show while they hold
+  mails; Flagged also stays while it is open.
   Replies go out as info@, with the name of the person who replied; the list
   shows who has already replied (“Jonas · 14:02”). Permissions per person: no access, read only,
   read and send. [More](architecture.md#gemeinsame-postfacher)

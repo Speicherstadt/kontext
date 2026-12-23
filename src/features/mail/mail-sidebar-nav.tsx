@@ -131,7 +131,10 @@ export const FilterLink = ({
   );
 };
 
-/** „Markiert“ eines Postfachs mit der Zahl der Mails. */
+/**
+ * „Markiert“ eines Postfachs mit der Zahl der Mails. In anderen Postfächern nur mit Mails, wie
+ * Entwürfe und Spam (mailbox-folders.ts); offen bleibt es stehen, auch nach der letzten Markierung.
+ */
 const FlaggedLink = ({
   account,
   mailboxes,
@@ -143,6 +146,7 @@ const FlaggedLink = ({
 }) => {
   const { filter } = flaggedQuery(mailboxes);
   const { data: count = 0 } = useQuery(matchCount(useClient(), account.id, filter));
+  if (!account.isPersonal && count === 0 && !active) return null;
   return <FilterLink accountId={account.id} folder={FLAGGED} count={count} active={active} />;
 };
 
