@@ -2,6 +2,7 @@
  * Die Zeilen der linken Spalte (mail-sidebar.tsx): Standardordner, der Ordnerbaum und „+“ für
  * einen neuen Ordner. Die Postfächer, in denen sie stehen, baut mailboxes-nav.tsx.
  */
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
   AlarmClock,
@@ -14,10 +15,10 @@ import {
   Plus,
   Send,
   ShieldAlert,
-  Star,
   Trash2,
 } from "lucide-react";
 import { type CSSProperties, useState } from "react";
+import { useClient } from "@/auth/auth";
 import { PlaceholderNav } from "@/components/ui/placeholder";
 import { useToast } from "@/components/ui/toast";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -25,11 +26,13 @@ import { useMediaQuery } from "@/components/use-media-query";
 import type { Mailbox } from "@/jmap/types";
 import { cn } from "@/lib/cn";
 import { type FolderPatch, folderDrop, type Spot } from "@/lib/folder-drop";
+import type { MailAccount } from "@/lib/mail-accounts";
 import { topSiblings } from "@/lib/mailbox-folders";
 import { canReorder, type FolderNode, mailboxName } from "@/lib/mailboxes";
 import { sortOrders } from "@/lib/reorder";
 import { m } from "@/paraglide/messages";
 import { useSecureMessages } from "../secure/queries";
+import { type CombinedFolder, FLAGGED, flaggedQuery, matchCount } from "./combined-folders";
 import { FolderRow } from "./folder-menu";
 import type { useMailDrop } from "./mail-drag";
 import { useMailAccounts, useUpdateFolders } from "./queries";
@@ -38,7 +41,6 @@ import { FoldButton } from "./sidebar-section";
 
 const ROLE_ICONS: Record<string, LucideIcon> = {
   inbox: Inbox,
-  flagged: Star,
   snoozed: AlarmClock,
   drafts: File,
   sent: Send,
@@ -71,7 +73,7 @@ export type Folders = {
 const LEVEL_INDENT = 18;
 const rowPadding = (level: number) => ({ paddingLeft: 10 + level * LEVEL_INDENT });
 
-/** Ein Standardordner; Entwürfe, Markiert und Wiedervorlage nehmen keine abgelegten Mails. */
+/** Ein Standardordner; Entwürfe und Wiedervorlage nehmen keine abgelegten Mails. */
 export const SystemFolder = ({
   box,
   accountId,
@@ -81,7 +83,7 @@ export const SystemFolder = ({
 }: Folders & { box: Mailbox }) => {
   const Icon = ROLE_ICONS[box.role ?? ""] ?? Folder;
   const active = box.id === mailbox?.id;
-  const takesNoMails = box.role === "drafts" || box.role === "flagged" || box.role === "snoozed";
+  const takesNoMails = box.role === "drafts" || box.role === "snoozed";
   return (
     <FolderRow accountId={accountId} mailbox={box} mailboxes={mailboxes} activeId={mailbox?.id}>
       <Link
@@ -101,21 +103,92 @@ export const SystemFolder = ({
   );
 };
 
-/** Die Standardordner eines Postfachs; im eigenen dahinter die verschlüsselten Nachrichten. */
+/** Ein Eintrag, der Mails nach einer Bedingung zeigt (combined-folders.ts); `all`: alle Postfächer. */
+export const FilterLink = ({
+  accountId,
+  folder,
+  count,
+  active,
+}: {
+  accountId: string;
+  folder: CombinedFolder;
+  count: number;
+  active: boolean;
+}) => {
+  const Icon = folder.icon;
+  return (
+    <Link
+      to="/mail/$accountId/$mailboxId"
+      params={{ accountId, mailboxId: folder.id }}
+      search={{}}
+      aria-current={active ? "page" : undefined}
+      className={navClass(active)}
+    >
+      <Icon size={16} />
+      <span>{folder.title()}</span>
+      <Count value={count} />
+    </Link>
+  );
+};
+
+/**
+ * „Markiert“ eines Postfachs mit der Zahl der Mails. In anderen Postfächern nur mit Mails, wie
+ * Entwürfe und Spam (mailbox-folders.ts); offen bleibt es stehen, auch nach der letzten Markierung.
+ */
+const FlaggedLink = ({
+  account,
+  mailboxes,
+  active,
+}: {
+  account: MailAccount;
+  mailboxes: Mailbox[];
+  active: boolean;
+}) => {
+  const { filter } = flaggedQuery(mailboxes);
+  const { data: count = 0 } = useQuery(matchCount(useClient(), account.id, filter));
+  if (!account.isPersonal && count === 0 && !active) return null;
+  return <FilterLink accountId={account.id} folder={FLAGGED} count={count} active={active} />;
+};
+
+const isInbox = (box: Mailbox) => box.role === "inbox";
+
+/**
+ * Die Standardordner eines Postfachs, nach dem Posteingang „Markiert“; im eigenen dahinter die
+ * verschlüsselten Nachrichten.
+ */
 export const StandardFolders = ({
   isPending,
   standard,
+  account,
+  flagged,
   secure: withSecure,
   ...folders
-}: Folders & { isPending: boolean; standard: Mailbox[]; secure: boolean }) => {
+}: Folders & {
+  isPending: boolean;
+  standard: Mailbox[];
+  account: MailAccount;
+  /** „Markiert“ ist offen. */
+  flagged: boolean;
+  secure: boolean;
+}) => {
   const secure = useSecureMessages();
   return (
     <>
       {/* Nur Balken: „Lädt …“ sagt der Platzhalter der Liste einmal für die Seite. */}
       {isPending ? <PlaceholderNav count={7} /> : null}
-      {standard.map((box) => (
+      {standard.filter(isInbox).map((box) => (
         <SystemFolder key={box.id} box={box} {...folders} />
       ))}
+      {/* Auch ohne Posteingang: Ein anderes Programm kann einen einzelnen Ordner freigeben. Nicht
+          ohne Ordner (sie laden oder fehlen): Dann zählte er Papierkorb und Spam mit. */}
+      {folders.mailboxes.length === 0 ? null : (
+        <FlaggedLink account={account} mailboxes={folders.mailboxes} active={flagged} />
+      )}
+      {standard
+        .filter((box) => !isInbox(box))
+        .map((box) => (
+          <SystemFolder key={box.id} box={box} {...folders} />
+        ))}
       {withSecure && secure.length ? (
         <Link to="/secure" search={{}} className={navClass(false)}>
           <LockKeyhole size={16} />

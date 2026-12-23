@@ -7,10 +7,10 @@ import { Link } from "@tanstack/react-router";
 import {
   Archive,
   ChevronLeft,
+  Flag,
   Reply,
   ShieldAlert,
   ShieldCheck,
-  Star,
   Trash2,
   X,
 } from "lucide-react";
@@ -94,7 +94,9 @@ const QuickActions = ({
         shortcut="flag"
         aria-pressed={mail.flagged}
         onClick={mail.toggleFlag}
-        icon={<Star size={16} className={mail.flagged ? "fill-warn text-warn" : undefined} />}
+        icon={
+          <Flag size={16} className={mail.flagged ? "fill-flag-ink text-flag-ink" : undefined} />
+        }
       />
     ) : null}
     {assign ? <AssignMenu accountId={accountId} email={email} /> : null}
