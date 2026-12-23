@@ -22,6 +22,22 @@ describe("applySession", () => {
     expect(keys.filter(({ queryKey }) => JSON.stringify(queryKey).includes("sandra"))).toEqual([]);
   });
 
+  // Ids zählen je Konto (RFC 8620 §1.2), und Stalwart zählt überall ab „a“, „b“, …
+  it("keeps what lies in the own account under an id the gone account also has", () => {
+    const queryClient = new QueryClient();
+    applySession(queryClient, sessionOf("c", "b"));
+    const own = [
+      ["c", "contacts", "b"],
+      ["c", "events", "b", "2026-12-01", "2026-12-31"],
+      ["c", "email", "b"],
+    ];
+    for (const key of own) queryClient.setQueryData(key, ["eigenes"]);
+    queryClient.setQueryData(["b", "contacts", "c"], ["fremdes"]);
+    applySession(queryClient, sessionOf("c"));
+    expect(own.map((key) => queryClient.getQueryData(key))).toEqual(own.map(() => ["eigenes"]));
+    expect(queryClient.getQueryData(["b", "contacts", "c"])).toBeUndefined();
+  });
+
   it("asks for the people and what Kontext keeps per mailbox again", () => {
     const queryClient = new QueryClient();
     const perMailbox = ["categories", "snippets"];
