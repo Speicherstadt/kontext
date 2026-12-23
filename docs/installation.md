@@ -1175,6 +1175,18 @@ Before a Stalwart update to a new major version, read Stalwart's `UPGRADING` not
 make a backup first. After every update, run the [setup command](#einrichtungsbefehl) once
 more; it only adds what a new version needs and is still missing.
 
+### Stalwart 1.3.2 { #stalwart-132 }
+
+Raise `STALWART_VERSION=1.3.2` in `deploy/.env` (Quadlet: `Image=…/stalwart:v1.3.2`) together with the
+new Kontext version, not before: with an older one, the event editor shows busy colleagues as free as
+soon as one person invited does not show their availability. Stalwart has withdrawn 1.3.0 and 1.3.1, so
+servers on either should move to 1.3.2; from 1.2, go straight to 1.3.2 and read
+[Stalwart 1.3.1](#stalwart-131) too.
+
+- **Spam filter rules:** Stalwart 1.3.2 checks links rewritten by services such as Microsoft Defender Safe
+  Links by their original destination, on existing servers only after an update of the rules (as under
+  [Stalwart 1.2.2](#stalwart-122)).
+
 ### Stalwart 1.3.1 { #stalwart-131 }
 
 Raise `STALWART_VERSION=1.3.1` in `deploy/.env` (Quadlet: `Image=…/stalwart:v1.3.1`) together with the
