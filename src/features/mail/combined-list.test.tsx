@@ -2,8 +2,8 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { EmailSummary } from "@/jmap/types";
 import type { MailAccount } from "@/lib/mail-accounts";
+import { type CombinedSource, combinedFolder } from "./combined-folders";
 import { CombinedList } from "./combined-list";
-import { combinedFolder, type CombinedSource } from "./combined-folders";
 import type { Row } from "./list-frame";
 
 const held = vi.hoisted(() => vi.fn());
@@ -35,10 +35,10 @@ const account = (id: string): MailAccount => ({
   kind: "own",
 });
 const row = (accountId: string, id: string): Row => ({
-  account: account(accountId),
+  account: { id: accountId, label: accountId },
   email: { id, mailboxIds: {} } as unknown as EmailSummary,
 });
-const sources = (id: string): CombinedSource[] => [
+const sources = (): CombinedSource[] => [
   { account: account("info"), filter: { mailboxId: "i" } },
   { account: account("jonas"), filter: { mailboxId: "j" } },
 ];
@@ -46,7 +46,7 @@ const show = (id: string) => {
   render(
     <CombinedList
       folder={combinedFolder(id)}
-      sources={sources(id)}
+      sources={sources()}
       mailboxes={{}}
       search={{} as never}
     />,
@@ -70,7 +70,10 @@ it("ohne gehaltene Mails trägt keine Zeile einen Hinweis", () => {
 });
 
 it("die anderen Sammelordner fragen keine gehaltenen Mails ab", () => {
-  held.mockReturnValue(new Map([["info/m1", "2030-01-01T09:00:00Z"]]));
+  // Wie der echte Haken: ohne Konten gibt es nichts.
+  held.mockImplementation((ids: string[]) =>
+    ids.length ? new Map([["info/m1", "2030-01-01T09:00:00Z"]]) : new Map(),
+  );
   for (const id of ["inbox", "assigned", "flagged", "snoozed"]) {
     const decorate = show(id);
     expect(held).toHaveBeenLastCalledWith([]);

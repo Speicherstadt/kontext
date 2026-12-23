@@ -41,7 +41,8 @@ IMAP and SMTP.
 - **All inboxes** in one list: your own mailbox and the shared ones together. Next to it, the
   same over all mailboxes: **All assigned to me** (your open mails from info@, rechnung@ and the
   like, with their number), **All flagged** (with their number), **All snoozed** (what comes
-  back first on top) and **All sent** (also what went out from info@; no unread count). Each
+  back first on top) and **All sent** (also what went out from info@; a mail held with “Send
+  later” shows “Scheduled · …” there as in Sent; no unread count). Each
   row from another mailbox than your own names it; a mail opened there is read and answered in
   its own mailbox.
   [More](architecture.md#alle-posteingange)
