@@ -68,6 +68,15 @@ describe("closing a mail that cannot be saved", () => {
       expect(show).toHaveBeenCalledOnce();
     }
   });
+
+  // Das Formular lässt sich ausfüllen, bevor die Absender da sind (composer-fill.ts, `keep`).
+  it("keeps it open while the senders have not loaded", async () => {
+    const { result, show } = writing({ identity: undefined });
+    result.current.state.initialized.current = false;
+    await act(() => result.current.draft.close());
+    expect(navigate).not.toHaveBeenCalled();
+    expect(show).toHaveBeenCalledOnce();
+  });
 });
 
 describe("discarding a mail whose draft is just being refused", () => {
