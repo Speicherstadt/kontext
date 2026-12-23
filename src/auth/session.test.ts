@@ -38,6 +38,18 @@ describe("applySession", () => {
     expect(queryClient.getQueryData(["b", "contacts", "c"])).toBeUndefined();
   });
 
+  // Belegte Zeiten nennt Stalwart nur aus Kalendern, die man lesen darf (src/jmap/availability.ts).
+  it("forgets the busy times of the gone account, asked for in the own one", () => {
+    const queryClient = new QueryClient();
+    applySession(queryClient, sessionOf("max", "sandra"));
+    const busyOf = (...people: string[]) => ["max", "availability", people, 0, 1];
+    queryClient.setQueryData(busyOf("max", "sandra"), { sandra: [{ start: 0, end: 1 }] });
+    queryClient.setQueryData(busyOf("max", "anna"), { anna: [] });
+    applySession(queryClient, sessionOf("max"));
+    expect(queryClient.getQueryData(busyOf("max", "sandra"))).toBeUndefined();
+    expect(queryClient.getQueryData(busyOf("max", "anna"))).toEqual({ anna: [] });
+  });
+
   it("asks for the people and what Kontext keeps per mailbox again", () => {
     const queryClient = new QueryClient();
     const perMailbox = ["categories", "snippets"];
