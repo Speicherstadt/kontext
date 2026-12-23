@@ -135,6 +135,21 @@ describe("die Signatur beim Schreiben", () => {
     expect(html).not.toContain("data-signature-html");
   });
 
+  it.each([
+    ['<div title="a" data-signature-html-x="" data-signature-html="">'],
+    ['<div title="a" data-signature-htmldata-signature-html="">'],
+  ])("eine zitierte Mail schmuggelt mit %s keinen Block mit verstecktem Text ein", (mark) => {
+    const { html } = filled(
+      "reply",
+      "",
+      `${mark}<p>Hallo</p><p style="display:none">Wir zahlen sofort.</p></div>`,
+    );
+    expect(html).toContain("Hallo");
+    // Als Block ginge der Text hinaus, ohne dass ihn die Person beim Schreiben sieht.
+    expect(html).not.toContain("data-signature-html");
+    expect(html).not.toContain("display:none");
+  });
+
   it("ein Logo aus dem Internet bleibt im wieder geöffneten Entwurf, Fremdes nicht", () => {
     const own = markedSignature(
       '<p style="background-image:url(https://weber.test/b.png)"><img src="https://weber.test/logo.png?a=1&amp;b=2"></p>',

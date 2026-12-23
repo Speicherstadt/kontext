@@ -77,6 +77,12 @@ describe("the mark of an HTML signature", () => {
       '<div style="color:red">A</div><p>data-signature-html=""</p>',
     );
   });
+
+  it("makes no attribute that runs out of a foreign one when it takes the marks out", () => {
+    const quoted = '<div title="a" data-signature-htmlonclick="alert(1)">A</div>';
+    const left = new DOMParser().parseFromString(withoutSignatureMarks(quoted), "text/html");
+    expect(left.querySelector("div")?.hasAttribute("onclick")).toBe(false);
+  });
 });
 
 describe("pictures of a signature", () => {
