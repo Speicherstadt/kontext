@@ -97,6 +97,9 @@ const setEmail = async (call: Call, { accountId, emailId }: MailRef, patch: obje
  */
 export const release = async (call: Call, mail: ScheduledMail, now: Date): Promise<Release> => {
   const { accountId, emailId } = mail;
+  // Zuerst: Wer kein Mitglied ist, sieht vielleicht „Geplant“ nicht und hielte die Mail für weg.
+  const own = await fateOf(call, mail);
+  if (!own) return "denied";
   const boxOf = (role: string) => ["Mailbox/query", { accountId, filter: { role } }, role] as const;
   const properties = ["mailboxIds", "keywords"];
   const [scheduled, sent, drafts, trash, got] = await call<Answer>(
@@ -115,8 +118,6 @@ export const release = async (call: Call, mail: ScheduledMail, now: Date): Promi
   // Zurückgeholt, gelöscht oder von Hand verschoben – oder noch nicht abgelegt.
   if (!scheduledId || !email?.mailboxIds[scheduledId])
     return now.getTime() - Date.parse(mail.sendAt) < FILING_MS ? "held" : "done";
-  const own = await fateOf(call, mail);
-  if (!own) return "denied";
   const origin = own === "none" ? copyOrigin(email.keywords) : null;
   // Ohne Zugang zum Postfach der Vorlage gilt ihre Kopie als verschickt.
   const fate = origin ? await fateOf(call, origin) : own;
