@@ -478,4 +478,39 @@ describe("SignatureInput", () => {
     await save();
     expect(saved).toHaveBeenCalledWith({ html: FILLED, text: "Anna" });
   });
+
+  it("nimmt eine Datei auch neben dem einzigen Platzhalter und überlässt sie nie dem Browser", async () => {
+    const { saved, save } = setup();
+    await click("HTML");
+    fireEvent.change(source(), { target: { value: MISSING } });
+    const dropped = (files: File[]) =>
+      Object.assign(new Event("drop", { bubbles: true, cancelable: true, composed: true }), {
+        dataTransfer: { files, types: ["Files"] },
+      });
+    const text = preview()!.querySelector("p")!;
+    const svg = dropped([new File(["<svg/>"], "logo.svg", { type: "image/svg+xml" })]);
+    await act(async () => void text.dispatchEvent(svg));
+    expect(svg.defaultPrevented).toBe(true);
+    expect(screen.getByRole("alert").textContent).toContain("PNG, JPEG, GIF oder WebP");
+    await act(async () => void text.dispatchEvent(dropped([logo()])));
+    await save();
+    expect(saved).toHaveBeenCalledWith({ html: FILLED, text: "Anna" });
+  });
+
+  it("lässt das Menü am Bild, wenn die Seite darunter rollt", async () => {
+    setup();
+    await click("HTML");
+    fireEvent.change(source(), { target: { value: MISSING } });
+    const gap = inPreview("Logo einfügen")!;
+    const at = vi
+      .spyOn(gap, "getBoundingClientRect")
+      .mockReturnValue(new DOMRect(10, 300, 132, 40));
+    fireEvent.click(gap);
+    const anchor = document.querySelector<HTMLElement>("span[aria-haspopup=menu]")!;
+    expect(anchor.style.top).toBe("300px");
+    at.mockReturnValue(new DOMRect(10, 100, 132, 40));
+    fireEvent.scroll(document.body);
+    expect(anchor.style.top).toBe("100px");
+    expect(screen.getByRole("menu")).toBeTruthy();
+  });
 });
