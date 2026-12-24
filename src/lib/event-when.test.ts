@@ -33,6 +33,18 @@ describe("zones from other programs", () => {
     expect(eventStartShort(unknown)).toBe("Mo., 28. Dez. 2026, 12:00 (posixrules)");
   });
 
+  it("zeigt den Namen einer unbekannten Zone ohne Bidi-Steuerzeichen und höchstens 40 Zeichen", () => {
+    for (const [timeZone, name] of [
+      ["Büro\u202e/Nord\u2066", "Büro/Nord"],
+      ["😀".repeat(40), "😀".repeat(40)],
+      ["😀".repeat(41), `${"😀".repeat(39)}…`],
+    ] as const) {
+      const unknown = { ...event, timeZone };
+      expect(eventWhen(unknown)).toBe(`Montag, 28. Dezember 2026, 12:00–13:00 Uhr (${name})`);
+      expect(eventStartShort(unknown)).toBe(`Mo., 28. Dez. 2026, 12:00 (${name})`);
+    }
+  });
+
   it("keeps the written time also where the app's zone skips an hour", () => {
     const night = { start: "2026-03-29T02:30:00", duration: "PT15M", timeZone: "posixrules" };
     expect(eventWhen(night)).toBe("Sonntag, 29. März 2026, 02:30–02:45 Uhr (posixrules)");
