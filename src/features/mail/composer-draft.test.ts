@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Identity, Mailbox } from "@/jmap/types";
 import { type DraftInput, useComposerDraft } from "./composer-draft";
 import type { OutgoingMail } from "./composer-files";
-import { useComposerState } from "./composer-state";
+import { switchSender, useComposerState } from "./composer-state";
 
 const navigate = vi.fn();
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
@@ -108,6 +108,20 @@ describe("discarding a mail whose draft is just being refused", () => {
   });
 });
 
+describe("the autosave", () => {
+  it("writes the draft again when only the sender changes", async () => {
+    vi.useFakeTimers();
+    const { result, draftMail } = writing();
+    await act(() => vi.advanceTimersByTimeAsync(2500));
+    draftMail.mockClear();
+    act(() => result.current.draft.markSaved());
+    act(() => result.current.state.setIdentityId("i2"));
+    await act(() => vi.advanceTimersByTimeAsync(2500));
+    vi.useRealTimers();
+    expect(draftMail).toHaveBeenCalledOnce();
+  });
+});
+
 describe("the question before discarding", () => {
   /** Filled by the app (composer-fill.ts), nothing written yet. */
   const filled = (over: Partial<DraftInput> = {}, sourceEmailId?: string) => {
@@ -178,6 +192,21 @@ describe("the question before discarding", () => {
       await act(() => result.current.draft.discard());
       expect(confirm).toHaveBeenCalledOnce();
     }
+  });
+
+  it("does not ask for another sender alone, whose „Antwort an“ comes along", async () => {
+    const own = { id: "i1", replyTo: null } as Identity;
+    const info = { id: "i2", replyTo: [{ name: null, email: "service@example.test" }] } as Identity;
+    const { result, rerender } = writing({ mode: "reply", identity: info }, undefined, "", false);
+    act(() => {
+      result.current.state.setSubject("Re: Angebot");
+      result.current.state.initialized.current = true;
+    });
+    rerender();
+    act(() => switchSender(result.current.state, own, info));
+    expect(result.current.state.replyTo).toEqual(info.replyTo);
+    await act(() => result.current.draft.discard());
+    expect(confirm).not.toHaveBeenCalled();
   });
 
   it("does not ask because the autosave gave a file its blob in the draft", async () => {

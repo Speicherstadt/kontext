@@ -119,7 +119,7 @@ const autosaveWith = (input: DraftInput, isEmpty: () => boolean) => async (): Pr
  */
 const useAutosave = (input: DraftInput, autosave: () => Promise<void>, isEmpty: () => boolean) => {
   const { state } = input;
-  const changeKey = `${state.identityId}|${contentOf(state)}`;
+  const changeKey = JSON.stringify([state.identityId, state.replyTo, contentOf(state)]);
   const lastSaved = useRef<string | null>(changeKey);
   useEffect(() => {
     if (!state.initialized.current || state.sending || changeKey === lastSaved.current) return;
@@ -180,7 +180,7 @@ export const useComposerDraft = (input: DraftInput) => {
     await leave();
   };
 
-  const mayDiscard = useDiscardQuestion(state, input.mode, isEmpty);
+  const mayDiscard = useDiscardQuestion(state, input.mode, input.identity, isEmpty);
   /** Throws the mail away, including its draft; asks first if something would be lost. */
   const discard = async () => {
     if (!(await mayDiscard())) return;

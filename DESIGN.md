@@ -133,7 +133,8 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
 
 ## Barrierefreiheit und Bewegung
 
-- Fokusring `2px solid var(--fg)` mit `outline-offset: 2px` (`:focus-visible`).
+- Fokusring `2px solid var(--fg)` mit `outline-offset: 2px` (`:focus-visible`). Bereiche so hoch wie das Fenster (`main`,
+  `data-skip-target`) tragen ihn innen (`-2px`), außen wäre er am Fensterrand abgeschnitten.
 - **Eingabefelder:** Sie zeigen den Fokus mit demselben Ring wie Buttons und Links.
   - `Input`, `Textarea` und das Feld von `Select` (Variante `field`) behalten dafür den globalen `:focus-visible`-Ring.
   - Ein Feld aus Rahmen und blankem Feld darin (Icon, Chips, Composer: Pille am Handy, Rahmen ab `md`) trägt
