@@ -91,10 +91,9 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   einer Warnung wie bei Link-Warnung und riskantem Anhang, ist es selbst die Hauptaktion), zerstörerische Aktionen über
   `leading` ganz links. Fokus kehrt auch bei URL-geöffneten Dialogen zum Auslöser zurück; `Escape` schließt bei offener
   Combobox-Liste zuerst die Liste.
-- **Großes Foto (`src/features/chat/message-files.tsx`):** am Desktop ein zentriertes Fenster wie die Dialoge, am Handy
-  der ganze Schirm. Kopfzeile auf `--bg` mit Linie und `ghost`-Buttons, das Foto auf `--subtle`, die Pfeile als `outline`
-  fest am Rand. Das Fenster ist immer gleich groß, damit beim Blättern nichts springt. Ein Klick neben das Foto schließt
-  wie `Escape` und der Knopf oben.
+- **Großes Foto (`src/features/chat/message-files.tsx`):** der ganze Schirm in den Farben der App, damit das Foto so groß
+  wie möglich ist. Kopfzeile auf `--bg` mit Linie und `ghost`-Buttons, das Foto auf `--subtle`, die Pfeile als `outline`
+  fest am Rand. Ein Klick neben das Foto schließt wie `Escape` und der Knopf oben.
 - **Mail schreiben (`src/features/mail/composer-actions.tsx`, `composer-keys.ts`):** Tab weicht an zwei Stellen von der
   sichtbaren Reihenfolge ab. Vom Betreff geht es gleich in den Text, an der Formatierungsleiste vorbei (Umschalt+Tab
   führt vom Text in die Leiste). Nach dem Text und den Anhängen kommen „Senden“ und „Später senden“, erst dann die Knöpfe
