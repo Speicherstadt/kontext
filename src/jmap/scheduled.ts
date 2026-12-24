@@ -103,8 +103,12 @@ export const stopSending = async (
   accountId: string,
   ids: string[],
 ): Promise<{ stopped: string[]; late: string[] }> => {
-  if (await hasCopy(client, accountId, ids)) throw new Error(m.mail_scheduled_copy());
   const submissions = await submissionsOf(client, accountId, ids);
+  // Das Schlüsselwort der Kopie kann auch setzen, wer nur lesen darf: Hat die Mail einen eigenen
+  // Versand, zählt der.
+  const without = ids.filter((id) => !submissions.some(({ emailId }) => emailId === id));
+  if (without.length && (await hasCopy(client, accountId, without)))
+    throw new Error(m.mail_scheduled_copy());
   const pending = submissions.filter(({ undoStatus }) => undoStatus === "pending");
   const refused = await cancel(client, accountId, pending);
   const isLate = (id: string) =>

@@ -25,9 +25,16 @@ export const createScheduledMover = ({
     return jmap ? release(jmap.call, mail, now()) : "denied";
   };
 
-  const moveOne = async (mail: Due) => {
+  /**
+   * `denied` gilt für das ganze Konto (nur Mitglieder sehen den Versand): Jede Anmeldung wird je
+   * Durchgang nur einmal abgewiesen, sonst hielten viele Mails eines Kontos alle anderen auf.
+   */
+  const moveOne = async (mail: Due, refused: Set<string>) => {
     for (const { sessionId } of await sessionsFor(mail.userId)) {
+      const key = `${sessionId}/${mail.accountId}`;
+      if (refused.has(key)) continue;
       const result = await tryAs(sessionId, mail);
+      if (result === "denied") refused.add(key);
       if (result === "done") await store.remove(mail);
       if (result !== "denied") return;
     }
@@ -42,8 +49,9 @@ export const createScheduledMover = ({
       if (running) return;
       running = true;
       try {
+        const refused = new Set<string>();
         for (const mail of await store.due(now())) {
-          await moveOne(mail).catch((error: Error) =>
+          await moveOne(mail, refused).catch((error: Error) =>
             console.warn(`Geplante Mail ${mail.emailId}: ${error.message}`),
           );
         }

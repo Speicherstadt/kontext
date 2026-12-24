@@ -184,8 +184,8 @@ test.describe("Geplant aus einem gemeinsamen Postfach", () => {
           ...(await findMails("jonas", "jonas", [subject])),
         ].map(({ folder }) => folder);
       expect(await folders()).toEqual(["scheduled", "scheduled"]);
-      // Zur Sendezeit räumt der Server auf: Die Mail ist ein Entwurf, die Kopie ist weg.
-      await expect.poll(folders, { timeout: 25_000 }).toEqual(["drafts"]);
+      // Zur Sendezeit räumt der Server auf: Die Mail ist ein Entwurf, die Kopie im Papierkorb.
+      await expect.poll(folders, { timeout: 25_000 }).toEqual(["drafts", "trash"]);
       expect(await inboxSubjects("anna")).not.toContain(subject);
     } finally {
       await removeMails("jonas", "info", [subject]);

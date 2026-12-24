@@ -25,7 +25,11 @@ const stalwart = (world: World, member: boolean) => {
       if (name === "EmailSubmission/query") {
         const { undoStatus, emailIds } = args.filter as { undoStatus: string; emailIds: string[] };
         asked.push(`${args.accountId}/${emailIds}`);
-        return member ? { ids: world.status === undoStatus ? ["s1"] : [] } : undefined;
+        // Eine Kopie hat keinen eigenen Versand.
+        const isSubmission = !(world.keywords && emailIds.includes(mail.emailId));
+        return member
+          ? { ids: isSubmission && world.status === undoStatus ? ["s1"] : [] }
+          : undefined;
       }
       if (name === "Email/get")
         return {
@@ -33,7 +37,7 @@ const stalwart = (world: World, member: boolean) => {
             ? [{ mailboxIds: { [world.folder]: true }, keywords: world.keywords ?? {} }]
             : [],
         };
-      sets.push(args.update ?? { destroy: args.destroy });
+      sets.push(args.update);
       return world.refuses ? { notUpdated: { m1: { description: "nein" } } } : { updated: {} };
     })) as unknown as UserJmap["call"];
   return { call, sets, asked };
@@ -110,10 +114,12 @@ describe("createScheduledMover", () => {
   it("richtet sich bei der eigenen Kopie nach dem Versand der Vorlage", async () => {
     const keywords = { "$kontext-copy-max-m7": true };
     const sent = await run({ folder: "scheduled", status: "final", keywords });
-    expect(sent.askedOf("jonas")[0]).toBe("max/m7");
+    expect(sent.askedOf("jonas")).toContain("max/m7");
     expect(sent.setsOf("jonas")).toEqual(toSent);
     const canceled = await run({ folder: "scheduled", status: "canceled", keywords });
-    expect(canceled.setsOf("jonas")).toEqual([{ destroy: ["m1"] }]);
+    expect(canceled.setsOf("jonas")).toEqual([
+      { m1: { "mailboxIds/scheduled": null, "mailboxIds/trash": true } },
+    ]);
   });
 
   it("nimmt die Anmeldung eines Mitglieds, wenn die erste den Versand nicht sieht", async () => {

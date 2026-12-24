@@ -1,6 +1,6 @@
 /**
- * /api/scheduled: die Sendezeiten der geplanten Mails eines Postfachs, für alle, die es öffnen
- * können. Stalwart nennt sie über `EmailSubmission` nur Mitgliedern; Vertretungen und wer nur liest,
+ * /api/scheduled: die Sendezeiten der geplanten Mails eines Postfachs, für alle, die
+ * „Geplant“ dort sehen. Stalwart nennt sie über `EmailSubmission` nur Mitgliedern; Vertretungen und wer nur liest,
  * erfahren sie von hier.
  */
 import { Hono } from "hono";
@@ -34,7 +34,9 @@ export const createScheduledRoutes = ({
 
   app.get("/", async (c) => {
     const accountId = c.req.query("accountId") ?? "";
-    if (!account(c.get("info"), accountId)) return c.json({ scheduled: [] });
+    const target = account(c.get("info"), accountId);
+    // Wem nur einzelne andere Ordner freigegeben sind, der erfährt auch die Zeiten nicht.
+    if (!target || target.hidesScheduled) return c.json({ scheduled: [] });
     return c.json({ scheduled: await store.list(accountId) });
   });
 

@@ -189,7 +189,7 @@ describe("geplante Mails gehen nicht verloren", () => {
     const { emailId, copyId } = await planWithCopy(s);
     await stopSending(s.jmap, "info", [emailId]);
     await s.pass(2 * HOUR);
-    expect(s.store.emails.has(copyId)).toBe(false);
+    expect(s.rolesOf(copyId)).toEqual(["trash"]);
   });
 
   it("bringt mit der verschickten Mail auch die Kopie nach Gesendet", async () => {

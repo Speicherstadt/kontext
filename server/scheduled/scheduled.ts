@@ -49,7 +49,6 @@ type Answer = {
   ids?: string[];
   list?: { mailboxIds: Record<string, boolean>; keywords: Record<string, boolean> }[];
   notUpdated?: Record<string, { description?: string }>;
-  notDestroyed?: Record<string, { description?: string }>;
 };
 
 /**
@@ -58,11 +57,14 @@ type Answer = {
  */
 const FILING_MS = 5 * 60_000;
 
-/** Was aus dem Versand wurde; null, wenn diese Anmeldung ihn nicht sehen darf. */
+/**
+ * Was aus dem Versand dieser Mail wurde: `none`, wenn es keinen gibt (bei einer Kopie), null, wenn
+ * diese Anmeldung ihn nicht sehen darf.
+ */
 const fateOf = async (
   call: Call,
   { accountId, emailId }: MailRef,
-): Promise<"held" | "sent" | "canceled" | null> => {
+): Promise<"held" | "sent" | "canceled" | "none" | null> => {
   const [pending, final, canceled] = await call<Answer>(
     ["pending", "final", "canceled"].map((undoStatus) => [
       "EmailSubmission/query",
@@ -73,32 +75,36 @@ const fateOf = async (
   );
   if (!pending?.ids) return null;
   if (pending.ids.length) return "held";
-  return !final?.ids?.length && canceled?.ids?.length ? "canceled" : "sent";
+  if (final?.ids?.length) return "sent";
+  return canceled?.ids?.length ? "canceled" : "none";
 };
 
 /** Ein Aufruf von Email/set für eine Mail; wirft, wenn Stalwart ihn ablehnt. */
-const setEmail = async (call: Call, { accountId, emailId }: MailRef, patch: object | null) => {
-  const change = patch ? { update: { [emailId]: patch } } : { destroy: [emailId] };
-  const [set] = await call<Answer>([["Email/set", { accountId, ...change }, "u"]], USING);
-  const failed = set?.notUpdated?.[emailId] ?? set?.notDestroyed?.[emailId];
+const setEmail = async (call: Call, { accountId, emailId }: MailRef, patch: object) => {
+  const update = { [emailId]: patch };
+  const [set] = await call<Answer>([["Email/set", { accountId, update }, "u"]], USING);
+  const failed = set?.notUpdated?.[emailId];
   if (!set || failed) throw new Error(failed?.description ?? "Email/set");
 };
 
 /**
  * Bringt eine Mail, deren Sendezeit vorbei ist, von „Geplant“ nach „Gesendet“. Wurde der Versand
  * gestoppt und die Mail blieb liegen (der Tab ging zu, bevor sie verschoben war), kommt sie zu den
- * Entwürfen. Bei der Kopie im eigenen Postfach zählt der Versand der Mail, von der sie stammt: Ging
- * die nie raus, wird die Kopie gelöscht.
+ * Entwürfen. Die Kopie im eigenen Postfach hat keinen Versand; bei ihr zählt der der Mail, von der
+ * sie stammt, und ging die nie raus, kommt die Kopie in den Papierkorb. Das Schlüsselwort der Kopie
+ * kann auch setzen, wer nur lesen darf: Darum geht der eigene Versand immer vor, und endgültig
+ * gelöscht wird nichts.
  */
 export const release = async (call: Call, mail: ScheduledMail, now: Date): Promise<Release> => {
   const { accountId, emailId } = mail;
   const boxOf = (role: string) => ["Mailbox/query", { accountId, filter: { role } }, role] as const;
   const properties = ["mailboxIds", "keywords"];
-  const [scheduled, sent, drafts, got] = await call<Answer>(
+  const [scheduled, sent, drafts, trash, got] = await call<Answer>(
     [
       [...boxOf("scheduled")],
       [...boxOf("sent")],
       [...boxOf("drafts")],
+      [...boxOf("trash")],
       ["Email/get", { accountId, ids: [emailId], properties }, "e"],
     ],
     USING,
@@ -109,22 +115,24 @@ export const release = async (call: Call, mail: ScheduledMail, now: Date): Promi
   // Zurückgeholt, gelöscht oder von Hand verschoben – oder noch nicht abgelegt.
   if (!scheduledId || !email?.mailboxIds[scheduledId])
     return now.getTime() - Date.parse(mail.sendAt) < FILING_MS ? "held" : "done";
-  const origin = copyOrigin(email.keywords);
-  const fate = await fateOf(call, origin ?? mail);
-  if (fate === "held") return "held";
+  const own = await fateOf(call, mail);
+  if (!own) return "denied";
+  const origin = own === "none" ? copyOrigin(email.keywords) : null;
   // Ohne Zugang zum Postfach der Vorlage gilt ihre Kopie als verschickt.
-  if (!fate && !origin) return "denied";
-  const canceled = fate === "canceled";
-  if (canceled && origin) {
-    await setEmail(call, mail, null);
-    return "done";
-  }
-  const target = (canceled ? drafts : sent)?.ids?.[0];
-  if (!target) throw new Error(`Kein Ordner „${canceled ? "Entwürfe" : "Gesendet"}“`);
+  const fate = origin ? await fateOf(call, origin) : own;
+  if (fate === "held") return "held";
+  const isCanceled = fate === "canceled";
+  const [box, name] = !isCanceled
+    ? [sent, "Gesendet"]
+    : origin
+      ? [trash, "Papierkorb"]
+      : [drafts, "Entwürfe"];
+  const target = box?.ids?.[0];
+  if (!target) throw new Error(`Kein Ordner „${name}“`);
   await setEmail(call, mail, {
     [`mailboxIds/${scheduledId}`]: null,
     [`mailboxIds/${target}`]: true,
-    ...(canceled && { "keywords/$draft": true }),
+    ...(isCanceled && !origin && { "keywords/$draft": true }),
   });
   return "done";
 };

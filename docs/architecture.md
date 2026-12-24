@@ -1865,8 +1865,8 @@ Thunderbird or on the phone either. Kontext creates it the first time, with the 
 - **Stopped but still there:** if a submission was cancelled and the mail stayed in Scheduled (the tab
   closed before it was moved), the server puts it among the drafts at the send time, not into Sent: `release` in
   `server/scheduled/scheduled.ts` tells `final` from `canceled`.
-- **Time:** `GET /api/scheduled` gives it to everyone who can open the mailbox, including deputies and
-  read-only access. “Unsend” is only offered to members, as Stalwart shows only them the submission;
+- **Time:** `GET /api/scheduled` gives it to everyone who can see the Scheduled folder, including deputies
+  and read-only access. “Unsend” is only offered to members, as Stalwart shows only them the submission;
   the notice in the mail tells the others why. If Kontext does not deliver the times, members see
   those of the submissions.
 - **Deleting** stops the sending first (`stopSending` in `src/jmap/scheduled.ts`), and “Undo” then
@@ -1880,8 +1880,9 @@ Thunderbird or on the phone either. Kontext creates it the first time, with the 
 - **Your own copy** (“Keep sent mails”: `both`) waits in your own Scheduled and cannot be deleted
   there, as that would not stop the mail. Whoever deletes the original or takes it back removes their
   own copy with it; a colleague's copy stays until the send time, when the server looks at the
-  original's submission (`copyOrigin` in `src/lib/copy-mark.ts`) and deletes the copy if it never went
-  out.
+  original's submission (`copyOrigin` in `src/lib/copy-mark.ts`) and moves the copy to Trash if it
+  never went out. People with read-only access can set keywords, too, so the mark only counts for a mail
+  without a submission of its own.
 - **Folder name:** if there already is a folder called “Geplant”, Kontext names its own “Geplant
   (Kontext)”; the app shows it by its role either way.
 - **Other programs** show the folder but not the time. Moving or deleting the mail there does not stop
