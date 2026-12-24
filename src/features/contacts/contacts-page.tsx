@@ -77,7 +77,6 @@ export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
     byLetter(people).flatMap(([, cards]) => cards.map(contactKey)),
     `${search.book ?? ""}/${text}/${pickable}`,
   );
-  useShortcuts({ esc: picking.showBar ? picking.clear : undefined }, { onCheckbox: true });
   const picked = people.filter((card) => picking.selected.has(contactKey(card)));
   const listMenu = useListMenu(search.book, picking.clear, { contacts, books, selected, picked });
 
@@ -274,9 +273,11 @@ const usePicking = (order: string[], scope: string) => {
   // biome-ignore lint/correctness/useExhaustiveDependencies: only the scope's identity matters
   useEffect(clear, [scope]);
   const selected = keepListed(picks.keys, order);
+  const showBar = selecting || selected.size > 0;
+  useShortcuts({ esc: showBar ? clear : undefined }, { onCheckbox: true });
   return {
     selected,
-    showBar: selecting || selected.size > 0,
+    showBar,
     start: () => setSelecting(true),
     clear,
     pickAll: () => setPicks({ keys: new Set(order) }),

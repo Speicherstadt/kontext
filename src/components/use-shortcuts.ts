@@ -6,7 +6,7 @@ type Options = {
   /**
    * The keys work with the focus on a checkbox, too: a closed context menu leaves it on the row's
    * (context-menu.tsx). Not for keys that act on the open mail: beside a ticked one they would
-   * seem to mean that.
+   * seem to mean that. Außer Esc: Es schließt die Mail, wenn keine mehr ausgewählt ist.
    */
   onCheckbox?: boolean;
   /** After all others: Esc closes the open mail only when nothing else on the page took it. */
@@ -26,6 +26,8 @@ export const useShortcuts = (
     const onKeyDown = (event: KeyboardEvent) => {
       const key = shortcutKey(event);
       if (!key || event.defaultPrevented) return;
+      // Gehaltenes Esc hebt nur die Auswahl auf und schließt nicht gleich die Mail dazu.
+      if (last && event.repeat) return;
       if (isTyping(event.target) && !(onCheckbox && isCheckbox(event.target))) return;
       // An open dialog has the keyboard; Escape there closes the dialog.
       if (dialogOpen()) return;

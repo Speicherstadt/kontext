@@ -23,6 +23,9 @@ export const dialogOpen = (): boolean =>
 /** Ein offenes Menü nimmt Esc für sich, wie ein Dialog. */
 export const menuOpen = (): boolean => document.querySelector('[role="menu"]') !== null;
 
+/** Sind Mails ausgewählt (selection-bar.tsx), gilt Esc zuerst der Auswahl. */
+export const selectionOpen = (): boolean => document.querySelector("[data-selection-bar]") !== null;
+
 /**
  * The key a shortcut is named by ("j", "U", "#", "esc", "left"); none while Ctrl, Alt or Cmd is
  * held, those belong to the browser.
