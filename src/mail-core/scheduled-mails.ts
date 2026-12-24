@@ -1,7 +1,7 @@
 /**
  * Mails löschen und verschieben, wenn eine davon in „Geplant“ auf ihren Versand wartet: Verschoben
- * ginge sie trotzdem raus, darum führt von dort nur das Löschen weg, und das stoppt zuerst den
- * Versand (jmap/scheduled.ts). Es zählt, wo die Mail wirklich liegt, nicht, in welchem Ordner man sie
+ * ginge sie trotzdem raus, darum führt von dort nur das Löschen weg, und das stoppt den Versand
+ * gleich mit (jmap/scheduled.ts). Es zählt, wo die Mail wirklich liegt, nicht, in welchem Ordner man sie
  * geöffnet hat: In einer Unterhaltung steht sie auch neben Mails aus dem Posteingang.
  */
 import { useMutation, useQueryClient } from "@tanstack/react-query";

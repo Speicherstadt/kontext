@@ -150,6 +150,14 @@ describe("geplante Mails gehen nicht verloren", () => {
     expect(s.store.emails.get(emailId)!.keywords.$draft).toBe(true);
   });
 
+  it("löscht auch eine, deren Versand schon gestoppt war", async () => {
+    const s = setup();
+    const { emailId } = await s.plan("info");
+    await stopSending(s.jmap, "info", [emailId]);
+    await s.actions().remove("info", [emailId], s.folder("info"));
+    expect(s.rolesOf(emailId)).toEqual(["trash"]);
+  });
+
   it("lässt mit „Nicht senden“ liegen, was schon raus ist", async () => {
     const s = setup();
     const { emailId } = await s.plan("info");
