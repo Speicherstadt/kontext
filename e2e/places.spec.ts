@@ -4,9 +4,18 @@
  */
 import { expect, type Page, test } from "@playwright/test";
 import { berlinDay } from "./berlin";
-import { login, unique } from "./helpers";
+import { deletionSent, login, unique } from "./helpers";
 
 const PLACE = "Bäckerei Müller, Bahnhofstraße 2, 79312 Emmendingen";
+
+const deleteShown = async (page: Page) => {
+  const sent = deletionSent(page);
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Termin löschen", exact: true })
+    .click();
+  await sent;
+};
 
 const pickPlaceAndOpenIt = async (page: Page) => {
   const title = unique("Brötchen holen");
@@ -41,7 +50,7 @@ const pickPlaceAndOpenIt = async (page: Page) => {
     "href",
     `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(PLACE)}`,
   );
-  await details.getByRole("button", { name: "Termin löschen", exact: true }).click();
+  await deleteShown(page);
 };
 
 test.describe("Ort eines Termins", () => {
@@ -77,7 +86,7 @@ test.describe("Ort eines Termins", () => {
     const details = page.getByRole("dialog");
     await expect(details.getByText("Microsoft Teams-Besprechung")).toBeVisible();
     await expect(details.getByRole("link", { name: "In Karten öffnen" })).toHaveCount(0);
-    await details.getByRole("button", { name: "Termin löschen", exact: true }).click();
+    await deleteShown(page);
   });
 });
 

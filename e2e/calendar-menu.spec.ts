@@ -1,5 +1,5 @@
 import { expect, type Locator, test } from "@playwright/test";
-import { jmapAs, login, personalAccountId, unique } from "./helpers";
+import { deletionSent, jmapAs, login, personalAccountId, unique } from "./helpers";
 
 const CALENDARS = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:calendars"];
 
@@ -80,7 +80,15 @@ test.describe("Rechtsklick auf einen Termin", () => {
       await block.click({ button: "right" });
       await menu.getByRole("menuitem", { name: "Termin löschen" }).click();
       await expect(block).toHaveCount(0);
-      await expect.poll(event.exists).toBe(false);
+      // „Rückgängig“: wieder da, und beim Server nie weg gewesen.
+      await page.getByRole("button", { name: "Rückgängig" }).click();
+      await expect(block).toBeVisible();
+      expect(await event.exists()).toBe(true);
+
+      await block.click({ button: "right" });
+      await menu.getByRole("menuitem", { name: "Termin löschen" }).click();
+      await expect(block).toHaveCount(0);
+      await expect.poll(event.exists, { timeout: 20_000 }).toBe(false);
     } finally {
       await event.remove();
     }
@@ -133,8 +141,12 @@ test.describe("Rechtsklick auf einen Termin", () => {
         "Diesen und alle folgenden löschen",
         "Serie löschen",
       ]);
+      const sent = deletionSent(page);
       await choices.getByRole("menuitem", { name: "Diesen und alle folgenden löschen" }).click();
       await expect(block).toHaveCount(0);
+      await sent;
+      // Erst ohne Meldung ist nichts mehr offen, und die Seite darf neu laden.
+      await expect(page.getByRole("status")).toHaveCount(0);
 
       await page.goto(`/calendar?date=${first}&view=week`);
       await expect(page.locator(`[data-day="${first}"]`).getByText(title)).toBeVisible();

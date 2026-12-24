@@ -490,6 +490,7 @@
   "calendar_notes_less": "Weniger anzeigen",
   "calendar_event_save": "Speichern",
   "calendar_event_delete": "Termin löschen",
+  "calendar_event_deleted": "„{title}“ gelöscht",
   "calendar_event_open": "Öffnen",
   "calendar_delete_menu": "Löschen",
   "calendar_event_cancel": "Abbrechen",

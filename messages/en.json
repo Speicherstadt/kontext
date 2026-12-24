@@ -490,6 +490,7 @@
   "calendar_notes_less": "Show less",
   "calendar_event_save": "Save",
   "calendar_event_delete": "Delete event",
+  "calendar_event_deleted": "“{title}” deleted",
   "calendar_event_open": "Open",
   "calendar_delete_menu": "Delete",
   "calendar_event_cancel": "Cancel",

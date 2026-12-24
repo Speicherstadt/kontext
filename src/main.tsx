@@ -10,6 +10,7 @@ import { markSignedOut, onTabsNews, openSignOut, takeSignedOut, tellTabs } from 
 import { ConfirmProvider } from "@/components/ui/confirm";
 import { ToastProvider } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { flushDeletions } from "@/features/calendar/pending-delete";
 import { signOutFrame } from "@/features/documents/frame-store";
 import { forgetKept, lockKept } from "@/features/pgp/kept-unlocked";
 import type { JmapClient } from "@/jmap/client";
@@ -76,6 +77,8 @@ const beforeSignOut = async () => {
   // Schon jetzt, falls jemand den Tab gleich schließt; was bis zum Ende der Sitzung noch dazukommt,
   // räumt leaveSignedOut ab. Die Demo behält ihre Daten (onAuthChange).
   if (import.meta.env.MODE !== "demo") void withinLimit(forgetAccountData, FORGET_LIMIT_MS);
+  // Wartendes Löschen von Terminen, solange die Sitzung noch gilt.
+  await flushDeletions();
   await signOutFrame().catch(() => undefined);
   await lockKept();
 };
