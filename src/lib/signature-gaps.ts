@@ -21,8 +21,14 @@ export const pictureSource = (element: Element): string => element.getAttribute(
 
 export const nameElement = (element: Element, src: string): void => element.setAttribute(NAME, src);
 
-/** Ohne eine Kennzeichnung, die fremdes HTML schon mitbringt. */
-export const unnameElement = (element: Element): void => element.removeAttribute(NAME);
+/** Was die Vorschau einem Bild gibt, damit es ein Knopf ist (mail-core/signature/preview.tsx). */
+const BUTTON = ["role", "tabindex", "aria-label"];
+
+/** Ohne eine Kennzeichnung, die eingefügtes HTML schon mitbringt, etwa aus der Vorschau kopiert. */
+export const unnameElement = (element: Element): void => {
+  if (!element.hasAttribute(NAME)) return;
+  for (const name of [NAME, ...BUTTON]) element.removeAttribute(name);
+};
 
 export const toGap = (img: Element, src: string): void => {
   nameElement(img, src);
