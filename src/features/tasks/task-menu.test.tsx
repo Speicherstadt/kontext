@@ -31,6 +31,7 @@ afterEach(cleanup);
 beforeEach(() => {
   update.mockClear();
   remove.mockClear();
+  shown.mockClear();
   mine.value = true;
 });
 
@@ -88,6 +89,53 @@ describe("a task's menu", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "Erledigt" }));
 
     await waitFor(() => expect(update).toHaveBeenCalledWith("t1", { status: "done" }));
+  });
+
+  // Das Menü ist nach dem Klick zu und die Aufgabe je nach Ansicht weg; „Rückgängig“ wirkt trotzdem.
+  it("says „erledigt“ with „Rückgängig“, which puts back the status it had, a column of its own too", async () => {
+    openOn(task({ projectId: "p1", status: "c-bestellt" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Erledigt" }));
+
+    await waitFor(() =>
+      expect(shown).toHaveBeenCalledWith(
+        "„Angebot Hoffmann“ erledigt",
+        "info",
+        expect.objectContaining({ action: expect.objectContaining({ label: "Rückgängig" }) }),
+      ),
+    );
+    update.mockClear();
+    shown.mock.calls[0][2].action.run();
+
+    await waitFor(() => expect(update).toHaveBeenCalledWith("t1", { status: "c-bestellt" }));
+  });
+
+  it("says nothing when it reopens a done one", async () => {
+    openOn(task({ status: "done" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Wieder öffnen" }));
+
+    await waitFor(() => expect(update).toHaveBeenCalled());
+    expect(shown).not.toHaveBeenCalled();
+  });
+
+  it("says only the error when the server turns the ticking off down", async () => {
+    update.mockRejectedValueOnce(new Error("Keine Rechte"));
+    openOn(task());
+    fireEvent.click(screen.getByRole("menuitem", { name: "Erledigt" }));
+
+    await waitFor(() => expect(shown).toHaveBeenCalledTimes(1));
+    expect(shown).toHaveBeenCalledWith("Das hat nicht geklappt: Keine Rechte", "error");
+  });
+
+  it("says so when the server turns „Rückgängig“ down", async () => {
+    openOn(task());
+    fireEvent.click(screen.getByRole("menuitem", { name: "Erledigt" }));
+    await waitFor(() => expect(shown).toHaveBeenCalledTimes(1));
+    update.mockRejectedValueOnce(new Error("Keine Rechte"));
+    shown.mock.calls[0][2].action.run();
+
+    await waitFor(() =>
+      expect(shown).toHaveBeenCalledWith("Das hat nicht geklappt: Keine Rechte", "error"),
+    );
   });
 
   it("reopens a done one", async () => {
