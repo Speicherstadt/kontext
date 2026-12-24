@@ -5,6 +5,7 @@
 import { Lock } from "lucide-react";
 import { useId } from "react";
 import { Button } from "@/components/ui/button";
+import { useHint } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import type { KeepFor } from "@/lib/kept-key";
 import { canKeepKeys } from "@/lib/kept-key-store";
@@ -24,6 +25,7 @@ export const KeepUnlockedSetting = () => {
   const keepFor = useKeepFor();
   const unlocked = useUnlockedKey();
   const id = useId();
+  const hint = useHint(m.pgp_keep_hint(), "text-[13px]");
   return (
     <div className="flex flex-col gap-2 border-t border-border pt-3">
       {/* Ohne IndexedDB oder WebCrypto bleibt es beim Neuladen; dann keine Wahl. */}
@@ -33,6 +35,7 @@ export const KeepUnlockedSetting = () => {
             <label htmlFor={id}>{m.pgp_keep_unlocked()}</label>
             <Select<KeepFor>
               id={id}
+              aria-describedby={hint.describedBy}
               value={keepFor}
               onValueChange={(value) => void setKeepFor(value)}
               options={[
@@ -43,7 +46,7 @@ export const KeepUnlockedSetting = () => {
               className="w-auto"
             />
           </div>
-          <p className="m-0 text-[13px] text-muted">{m.pgp_keep_hint()}</p>
+          {hint.hint}
         </>
       ) : null}
       <div className="flex flex-wrap items-center justify-between gap-3 text-[14px]">

@@ -10,7 +10,7 @@ import {
   type useQueryClient,
 } from "@tanstack/react-query";
 import { useClient } from "@/auth/auth";
-import { useSession } from "@/auth/session";
+import { useIsAccountGone, useSession } from "@/auth/session";
 import { usePrincipals } from "@/directory/queries";
 import { CAPABILITIES, isJmapError } from "@/jmap/client";
 import { type EmailPage, listIdentities, listMailboxes } from "@/jmap/mail";
@@ -90,6 +90,21 @@ export const useMailboxes = (accountId: string) => {
     queryKey: mailboxesKey(accountId),
     queryFn: () => listMailboxes(client, accountId),
   });
+};
+
+/**
+ * Whether the mailbox is gone while someone looks at it: nobody shares the account any more, or it
+ * still shares a calendar, say, but no folder.
+ */
+export const useIsMailboxGone = (accountId: string | undefined): boolean => {
+  const client = useClient();
+  const accountGone = useIsAccountGone(accountId);
+  const { data: folders } = useQuery({
+    queryKey: mailboxesKey(accountId ?? ""),
+    queryFn: () => listMailboxes(client, accountId!),
+    enabled: Boolean(accountId) && !accountGone,
+  });
+  return accountGone || (Boolean(accountId) && folders?.length === 0);
 };
 
 /**

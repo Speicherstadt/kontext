@@ -21,6 +21,16 @@ const Page = ({ onNew }: { onNew: () => void }) => {
   );
 };
 
+const Fields = ({ onKey, onCheckbox }: { onKey: () => void; onCheckbox?: boolean }) => {
+  useShortcuts({ "#": onKey }, { onCheckbox });
+  return (
+    <>
+      <input type="checkbox" aria-label="Auswählen" />
+      <input type="text" aria-label="Betreff" />
+    </>
+  );
+};
+
 describe("useShortcuts", () => {
   it("keeps the page's keys quiet while a question is open", async () => {
     const onNew = vi.fn();
@@ -44,5 +54,21 @@ describe("useShortcuts", () => {
     );
     fireEvent.keyDown(document.body, { key: "c" });
     expect(onNew).toHaveBeenCalledOnce();
+  });
+
+  it("rests on a checkbox: „#“ after ticking a mail would delete the open one", () => {
+    const onDelete = vi.fn();
+    render(<Fields onKey={onDelete} />);
+    fireEvent.keyDown(screen.getByRole("checkbox"), { key: "#" });
+    expect(onDelete).not.toHaveBeenCalled();
+  });
+
+  it("acts on a checkbox where the page asks for it, but never in a text field", () => {
+    const onKey = vi.fn();
+    render(<Fields onKey={onKey} onCheckbox />);
+    fireEvent.keyDown(screen.getByRole("textbox"), { key: "#" });
+    expect(onKey).not.toHaveBeenCalled();
+    fireEvent.keyDown(screen.getByRole("checkbox"), { key: "#" });
+    expect(onKey).toHaveBeenCalledOnce();
   });
 });

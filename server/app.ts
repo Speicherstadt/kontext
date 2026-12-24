@@ -188,6 +188,10 @@ export const createApp = async (env: Env) => {
   mountDav(app, { env, db, grants, tasks, snoozes, changed: tasksChanged, signIn: mcp });
   mountCategories(app, categories, session);
   const proxy = createJmapProxy(env, auth, grants);
+  app.get("/jmap/session", async (c) => {
+    await session.forget(c.req.raw);
+    return proxy(c.req.raw);
+  });
   app.all("/jmap", (c) => proxy(c.req.raw));
   app.all("/jmap/*", (c) => proxy(c.req.raw));
   if (env.STATIC_DIR) mountStatic(app, env.STATIC_DIR);

@@ -7,8 +7,8 @@
 import { Users } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { CheckboxField, useHint } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { useColleagues } from "@/directory/queries";
 import { ColleagueAvatar } from "@/features/photos/colleague-avatar";
@@ -57,6 +57,7 @@ export const ShareDialog = ({
   onSave,
 }: Props) => {
   const { colleagues: people, isPending } = useColleagues();
+  const everyoneHint = useHint(m.sharing_everyone_hint());
   const [changes, setChanges] = useState<Record<string, Access>>({});
   const [everyone, setEveryone] = useState<"none" | "availability" | null>(null);
   const [included, setIncluded] = useState(includeInAvailability);
@@ -97,10 +98,11 @@ export const ShareDialog = ({
             <Users size={20} className="shrink-0 text-muted" aria-hidden="true" />
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="font-medium">{m.sharing_everyone()}</span>
-              <span className="text-[12px] text-muted">{m.sharing_everyone_hint()}</span>
+              {everyoneHint.hint}
             </span>
             <Select
               aria-label={m.sharing_everyone()}
+              aria-describedby={everyoneHint.describedBy}
               value={everyoneValue}
               onValueChange={(choice) => {
                 setEveryone(choice);
@@ -141,19 +143,13 @@ export const ShareDialog = ({
           })}
         </ul>
         {isCalendar ? (
-          <label className="flex items-start gap-2.5 border-t border-border pt-3 text-[14px]">
-            <Checkbox
-              checked={included}
-              onChange={(e) => setIncluded(e.target.checked)}
-              className="mt-0.5 size-4 shrink-0"
-            />
-            <span className="flex flex-col gap-0.5">
-              {m.sharing_include_availability()}
-              <span className="text-[12px] text-muted">
-                {m.sharing_include_availability_hint()}
-              </span>
-            </span>
-          </label>
+          <CheckboxField
+            checked={included}
+            onChange={(e) => setIncluded(e.target.checked)}
+            label={m.sharing_include_availability()}
+            hint={m.sharing_include_availability_hint()}
+            className="border-t border-border pt-3"
+          />
         ) : null}
         {problem ? (
           <p role="alert" className="m-0 text-[13px] text-danger">

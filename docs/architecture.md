@@ -1624,10 +1624,15 @@ and phone calls. Stalwart still reports mail itself (JMAP Push).
 - A comment every 25 seconds so that proxies do not close the quiet connection; Caddy does not
   compress the two streams (`deploy/Caddyfile`), otherwise events would arrive late.
 - The server asks Stalwart who may see what (JMAP session) and remembers it per session for half a
-  minute; a changed permission applies at the latest after that.
+  minute; a changed permission applies at the latest after that, and at once when the person's app
+  fetches its JMAP session again ([Deputy](#vertretung)).
+- The proxy puts a comment ahead of Stalwart's event stream (`server/jmap-proxy.ts`), because Bun sends
+  the headers only with the first bytes and the app catches up once it is connected. The app
+  requests the stream past the HTTP cache (`src/jmap/push.ts`); otherwise Chrome lets a second tab
+  wait until the first has its answer.
 - After 15 minutes the server ends the connection, and the browser reopens it right away – with the
-  current permissions from the JMAP session. After an interruption the app reloads chat and tasks
-  so that nothing is missing.
+  current permissions from the JMAP session. The app also reopens it when its accounts change.
+  After an interruption the app reloads chat and tasks so that nothing is missing.
 
 ## Printing { #drucken }
 
@@ -1667,14 +1672,20 @@ up to the last selected mail, `x` the open mail. A plain click still opens the m
 list and reading pane are side by side, and the selection stays. On a phone, selecting starts with
 “Select” or a long press on a mail; while it is active, a tap on the row selects instead of
 opening the mail (`rowClick` in `src/lib/selection.ts`, `src/components/use-long-press.ts`). While
-something is selected, a bar replaces the list's title: archive, delete, spam, read/unread, flag,
-category, move.
+something is selected, a bar replaces the list's title: archive, delete, snooze, spam, read/unread,
+flag, tasks, forward as attachment, category, move. The bar stays on one line: what has no room goes
+behind “More actions” (`src/lib/fitting.ts`), next to replying when one mail is selected.
+
+From `md` on, the list's right edge can be dragged between 320 and 640 px, or moved with the arrow
+keys; a double-click brings back the default (`src/components/shell/list-column.tsx`). The width is
+kept per device, and the reading pane always keeps at least 360 px,
+from `xl` on 608 px, because the footer of a new mail is wide.
 
 Selection is by account and mail (`src/lib/selection.ts`), because “All inboxes” and search mix
-mailboxes. Actions run per account and folder the mails come from; category and move are only
-offered when all selected mails are in one mailbox, because categories and folders belong to the
-mailbox. Whatever is no longer in the list drops out of the selection; another folder or a new
-search starts with no selection.
+mailboxes. Actions run per account and folder the mails come from; category, move and
+forward as attachment are only offered when all selected mails are in one mailbox, because categories
+and folders belong to the mailbox and the new mail is sent from it. Whatever is no longer in the list
+drops out of the selection; another folder or a new search starts with no selection.
 
 ## Search { #suche }
 
@@ -1895,6 +1906,9 @@ Each entry says:
 
 Rows from another mailbox than your own name it, and in the lists by condition every row also
 names its folder; All snoozed is in the order the mails come back, as the single Snoozed folder.
+In All sent a mail the server still holds (“Schedule send”) carries its “Scheduled · …” time, from
+the same query as in the single Sent folder (`heldQuery`, `useHeldMailsOf` in
+`src/features/mail/queries.ts`); a mailbox whose submissions one may not see (shared, not a member) stays without it.
 An opened mail is shown with the toolbar of the folder it lies in
 (`src/features/mail/mail-reader.tsx`, as in search). An address under `/mail/all/` that names no
 combined folder (and is not the search) opens All inboxes. Each account loads its pages as in the
@@ -2099,8 +2113,8 @@ separate file so that the Content Security Policy does not have to allow inline 
 
 The sidebar next to the app bar has the same width in mail, calendar, tasks, chat and settings
 (`w-sidebar`, 236 px, in `src/styles.css`), so that nothing jumps when switching between the
-modules. Contacts has no sidebar: the column there is the contact list and as wide as the mail
-list (320 px).
+modules. Contacts has no sidebar: the column there is the contact list, always 320 px
+wide – the default of the mail list below `xl`.
 
 The look sticks to a few steps so that no view falls out of line with values of its own (checked
 by `src/design-rules.test.ts`; the guideline is the skill
@@ -2145,7 +2159,10 @@ seen in `login()` (`e2e/helpers.ts`), except with `{ tour: true }`.
 
 Keyboard shortcuts are single keys as in Gmail and are listed in `src/lib/shortcuts.ts`; the help
 (`?` or the keyboard icon at the bottom of the bar) and the settings show the same list. While an
-input field or a dialog has focus, no key does anything.
+input field or a dialog has focus, no key does anything. A checkbox counts as an input field, except
+for the keys of the calendar, of the contacts (not while editing) and of the app bar (`onCheckbox` in
+`src/components/use-shortcuts.ts`): closing the context menu of a calendar or a task leaves the focus
+on its checkbox.
 
 ## Notifications { #benachrichtigungen }
 
@@ -2376,6 +2393,25 @@ account”), so the deputy replies from their own account. The colleague then se
 calendars sees no mailbox; Stalwart then rejects `AddressBook/get` for the account entirely (checked against
 0.16.27).
 
+What comes and goes shows in the colleague's open app without a reload. Stalwart pushes a
+`ShareNotification` in her own account, so the app fetches the own data and, as the rights stand on the
+others' folders and calendars, that of the other accounts (`src/features/live/use-push.ts`). Every JMAP
+answer carries `sessionState` (RFC 8620 §3.4), which Stalwart changes when an account comes or goes or
+shares another kind or level; if it differs from the known one, the client fetches the session again
+(`src/jmap/client.ts`). For an account that is gone, `applySession` (`src/auth/session.ts`) removes
+every query that names it, and asks again for the senders and for what Kontext keeps per mailbox.
+Encrypted mails opened from it stay in the tab's memory until reload (`src/mail-core/opened-mails.ts`).
+If an account only stops sharing one kind, Stalwart's refusal counts as an empty list
+(`src/jmap/shared-kind.ts`). A folder open in a mailbox that is gone gives way to the own inbox
+(`src/features/mail/use-leave-gone-account.ts`). A mail being written there, or in the own mailbox as
+that one's address, stays open, takes the own address (`use-sender-after-move.ts`) and is saved in the
+own mailbox; a file that only lay in the mailbox that is gone cannot be saved along, and the mail then
+stays open.
+
+Stalwart pushes nothing when someone joins or leaves a shared mailbox (a group). The app learns it from
+the answer to its next JMAP request, else when Stalwart's stream notices it at its next ping and ends
+(`PING_SECONDS` in `src/jmap/push.ts`) and the app connects anew, so within a minute.
+
 “Share” sets exactly the chosen level; someone who already had more gets the chosen one.
 “Who has access” lists every colleague with read or write rights on one of the objects, including from the
 share dialogs, with the highest level per kind and “2 of 3” if not everything is shared.
@@ -2441,7 +2477,10 @@ Stalwart only answers from calendars whose availability you may read (`mayReadFr
 `mayReadItems` in `shareWith`), and leaves out events set to “Free”
 (`freeBusyStatus: "free"`, “Show as” in the editor), secret or cancelled ones
 (crates/jmap/src/principal/availability.rs). Calendars with `includeInAvailability: "none"` do not count.
-Someone who shares nothing therefore looks free; the editor says so. Stalwart 1.2 shows everyone's
+If you may read the availability of none of the calendars someone can access, their shared mailboxes
+included, Stalwart 1.3.2 answers `forbidden` and the editor shows “No info”. Someone who shares nothing but
+is in a shared mailbox with you still gets an empty list and looks free, as does everyone who shares nothing
+on older versions; the editor says so. Stalwart 1.2 shows everyone's
 availability without a share via `shareFreeBusy` (in `x:Calendar`, on by default); that defeats
 “No access”, so the setup command turns it off (`server/stalwart-setup.ts`). External attendees
 (no person of the company under `Principal/get`) are shown as “No info”.

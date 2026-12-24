@@ -46,7 +46,7 @@ export const useSchedules = (emails: string[], from: Date, to: Date) => {
 
   const schedules: Schedule[] = all.map((email, index) => {
     const id = ids[index];
-    return { email, busy: id ? (query.data?.[id] ?? []) : null };
+    return { email, busy: id ? (query.data ? (query.data[id] ?? null) : []) : null };
   });
   return {
     schedules,

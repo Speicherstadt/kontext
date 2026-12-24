@@ -13,6 +13,17 @@ describe("evaluatePointer", () => {
 });
 
 describe("handleRequest", () => {
+  // Weicht der Stand ab, holt der Client nach jeder Antwort die Sitzung neu (jmap/client.ts).
+  it("names the state of the session, also after a change", async () => {
+    const store = signedIn("jonas");
+    const session = sessionOf(store, "https://demo.test");
+    const { sessionState } = await handleRequest(store, {
+      methodCalls: [["Mailbox/set", { accountId: "jonas", create: { m: { name: "Neu" } } }, "0"]],
+    });
+    expect(store.state).toBeGreaterThan(1);
+    expect(sessionState).toBe(session.state);
+  });
+
   it("passes a query's ids to the next call", async () => {
     const store = signedIn("jonas");
     const { methodResponses } = await handleRequest(store, {

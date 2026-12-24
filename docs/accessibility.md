@@ -38,7 +38,7 @@ workplaces of employees with disabilities (SGB IX § 164), that is the benchmark
   in (Shift+Tab out). The formatting bar is a single tab stop: Shift+Tab from the text leads there, ←
   and → go from button to button.
   Whatever can be dragged also works without a mouse: mails via “Move to …” (as a file via “Save as .eml”), folders via “Move”, “Move up” and “Move down”, mailboxes via the latter two, tasks via
-  their column in the task or “Status” in their right-click menu, appointments via date and time in the appointment, files via “Attach”.
+  their column in the task or “Status” in their right-click menu, appointments via date and time in the appointment, files via “Attach”, the width of the mail list with ← and → on its edge.
   On top of that, there are keyboard shortcuts like in Gmail; `?` shows them ([App, phone and account](app.md)).
 - **Hints on buttons:** Buttons with an icon show their name in a small hint
   in the look of the app (light and dark), not in the browser's `title`. It appears after half
@@ -53,8 +53,9 @@ workplaces of employees with disabilities (SGB IX § 164), that is the benchmark
   the browser's window, for example before deleting a calendar or leaving a channel. Its button
   names the action, such as “Delete calendar”, next to “Cancel”. The focus starts on “Cancel”, so
   Enter right after the question does not run the action; when the question came from a menu, the
-  focus goes back to its “…” button (`src/components/ui/confirm.tsx`). Some questions in the
-  settings appear in place of their button instead.
+  focus goes back to its “…” button, or, after a right-click menu, to the row's own control, such
+  as a calendar's checkbox (`src/components/ui/confirm.tsx`, `src/components/ui/context-menu.tsx`).
+  Some questions in the settings appear in place of their button instead.
 - **On the phone:** What a long press opens there, for example the actions for a chat message,
   a screen reader reaches through its own invisible button. Pinch-to-zoom
   is blocked as in an installed app, including in a mail; larger text comes from the
@@ -81,8 +82,6 @@ human.
 
 - **Manual testing:** A complete pass with NVDA, VoiceOver and TalkBack is still pending,
   as is a test following the BITV test procedure by an independent body.
-- **Hints below fields:** Not every hint is read with its field yet, for example under *Settings → Appearance*
-  (“Group emails into conversations”, “Undo send”, “Notify me on this device”) and in *Settings → Rules*.
 - **Mails from outside:** How accessible a received HTML mail is depends on its sender.
 - **Zooming on the phone:** Pinch-to-zoom is not possible (see above); a strict reading of WCAG
   1.4.4 requires it.

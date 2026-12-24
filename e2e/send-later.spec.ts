@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { berlinDay } from "./berlin";
+import { holdMail } from "./held-mail";
 import {
   inboxSubjects,
   jmapAs,
@@ -106,5 +107,43 @@ test.describe("Abgelehnte Empfänger", () => {
       ["mailboxIds"],
     );
     expect(mails.map((mail) => Object.keys(mail.mailboxIds))).toEqual([[drafts]]);
+  });
+});
+
+test.describe("Alle Gesendet zeigt geplante Mails", () => {
+  const INFO = "info@weber-haustechnik.test";
+
+  test("eine gehaltene Mail aus info@ trägt „Geplant ·“, die gesendete nicht", async ({ page }) => {
+    const held = await holdMail("jonas", "info", unique("Erst nächste Woche"));
+    try {
+      await login(page);
+      await page.getByRole("link", { name: "Alle Gesendet" }).click();
+      const row = page
+        .getByRole("list", { name: "Alle Gesendet" })
+        .getByRole("link", { name: new RegExp(held.subject) });
+      await expect(row).toContainText("Geplant ·");
+      await expect(row.getByText(INFO, { exact: true })).toBeVisible();
+    } finally {
+      await held.remove();
+    }
+  });
+
+  test("am Handy @phone: die gehaltene Mail trägt „Geplant ·“", async ({ page }) => {
+    const held = await holdMail("jonas", "info", unique("Erst nächste Woche"));
+    try {
+      await login(page);
+      await page
+        .getByRole("link", { name: /jonas@/ })
+        .first()
+        .click();
+      await page.getByRole("link", { name: "Alle Gesendet" }).click();
+      const row = page
+        .getByRole("list", { name: "Alle Gesendet" })
+        .getByRole("link", { name: new RegExp(held.subject) });
+      await expect(row).toContainText("Geplant ·");
+      await expect(row.getByText(INFO, { exact: true })).toBeVisible();
+    } finally {
+      await held.remove();
+    }
   });
 });
