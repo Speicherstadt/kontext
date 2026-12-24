@@ -56,7 +56,8 @@ vi.mock("@/mail-core/thread-view", () => ({ useThreadView: () => false }));
 
 afterEach(cleanup);
 
-const mail = (id: string) => ({ id, to: null, cc: null, keywords: {}, mailboxIds: {} }) as unknown as EmailSummary;
+const mail = (id: string) =>
+  ({ id, to: null, cc: null, keywords: {}, mailboxIds: {} }) as unknown as EmailSummary;
 const show = (rows: Row[], search: object) =>
   render(
     <ListFrame
