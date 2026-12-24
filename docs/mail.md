@@ -45,7 +45,8 @@ IMAP and SMTP.
   send” shows “Scheduled · …” there as in Sent; no unread count). Each
   row from another mailbox than your own names it; a mail opened there is read and answered in
   its own mailbox. In a full row the badge keeps the name up to the @ (“info@…”); its tooltip
-  and a screen reader give the whole address.
+  and a screen reader give the whole address. Categories after it shorten to “● Wa…” instead;
+  only in the narrowest list, next to a task or an assignment, is even that cut off.
   [More](architecture.md#alle-posteingange)
 - **Several addresses** (aliases in Stalwart, for example in a second domain of the company):
   - Your own mailbox is named after the person instead of the main address; the tooltip in the
