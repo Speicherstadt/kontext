@@ -5,10 +5,9 @@
  * wählt der Absender, und genau ihn kann eine Fälschung tragen.
  */
 import type { EmailAddress } from "@/model/jmap";
-import { replyRecipients, sameAddress } from "./addresses";
-import { asciiDomain, domainOf } from "./external-hint";
+import { replyRecipients } from "./addresses";
 import { firstName } from "./format";
-import type { SenderWarning } from "./sender-check";
+import { type SenderWarning, warnsAbout } from "./sender-check";
 
 export type ReplyTarget =
   | { kind: "none" }
@@ -30,10 +29,6 @@ export const replyTarget = (
   // Bei mehreren Zielen das, vor dem gewarnt wird, nicht einfach das erste: Ein Reply-To mit der
   // echten Adresse vorn und der fremden dahinter darf den Knopf nicht harmlos aussehen lassen.
   const warned = (address: EmailAddress) =>
-    warnings.some(
-      (warning) =>
-        (warning.kind === "replyTo" && sameAddress(warning.replyTo, address.email)) ||
-        (warning.kind === "lookalike" && asciiDomain(domainOf(address.email)) === warning.domain),
-    );
+    warnings.some((warning) => warnsAbout(warning, address.email));
   return { kind: "address", address: (to.find(warned) ?? first).email };
 };

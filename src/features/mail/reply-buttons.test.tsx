@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { EmailDetail } from "@/jmap/types";
 import type { SenderWarning } from "@/lib/sender-check";
 
-const stub = vi.hoisted(() => ({ warnings: [] as SenderWarning[] }));
+const stub = vi.hoisted(() => ({ warnings: [] as SenderWarning[], mine: [] as string[] }));
 
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ children }: { children?: ReactNode }) => <a href="#reply">{children}</a>,
@@ -17,7 +17,13 @@ vi.mock("@/components/ui/button", () => ({
     </div>
   ),
 }));
-vi.mock("@/mail-core/own-addresses", () => ({ useOwnAddresses: () => ({ of: () => [] }) }));
+// Wie der echte Hook: In „Gesendet“ hängt von der Mail ab, wer „ich“ ist.
+vi.mock("@/mail-core/reply-addresses", () => ({
+  useReplyAddresses: () => ({
+    of: (_accountId: string, original?: { mailboxIds: Record<string, boolean> }) =>
+      original?.mailboxIds.sent ? ["petra@keller-elektro.test"] : stub.mine,
+  }),
+}));
 vi.mock("./message-details", () => ({ useSenderWarnings: () => stub.warnings }));
 
 import { ReplyButtons } from "./reply-buttons";
@@ -25,6 +31,7 @@ import { ReplyButtons } from "./reply-buttons";
 afterEach(() => {
   cleanup();
   stub.warnings = [];
+  stub.mine = [];
 });
 
 // Petra schreibt von ihrer Adresse, Antworten gehen aber an ein fremdes Konto (Reply-To).
@@ -44,8 +51,8 @@ const warned: SenderWarning = {
   from: "petra@keller-elektro.test",
 };
 
-const buttons = () => {
-  const view = render(<ReplyButtons accountId="a" email={email} />);
+const buttons = (shown = email) => {
+  const view = render(<ReplyButtons accountId="a" email={shown} />);
   const [reply, all] = view.getAllByTestId("button");
   return { reply: reply!, all: all! };
 };
@@ -75,5 +82,19 @@ describe("ReplyButtons unter einer Absender-Warnung", () => {
     expect(all.textContent).toBe("Allen antworten");
     expect(reply.querySelector(".text-danger")).toBeNull();
     expect(all.querySelector(".text-danger")).toBeNull();
+  });
+});
+
+describe("ReplyButtons bei einer eigenen Mail", () => {
+  it("nennt den Empfänger, wenn der Absender eine der eigenen Adressen ist", () => {
+    stub.mine = ["petra@keller-elektro.test"];
+    expect(buttons().reply.textContent).toContain("Antworten an Jonas");
+  });
+});
+
+describe("ReplyButtons in „Gesendet“", () => {
+  it("fragt mit der Mail, wer „ich“ ist", () => {
+    const { reply } = buttons({ ...email, mailboxIds: { sent: true } });
+    expect(reply.textContent).toContain("Antworten an Jonas");
   });
 });
