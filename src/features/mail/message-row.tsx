@@ -77,6 +77,7 @@ const useRowGestures = ({
   onSwipe,
 }: Pick<Props, "selecting" | "onPick" | "onOpen" | "onSwipe">) => {
   const phone = !useMediaQuery("(min-width: 768px)");
+  const finger = useMediaQuery("(pointer: coarse)");
   const swipes = useSwipeSettings();
   const swipe = useSwipe(swipes, onSwipe);
   // A long press picks the mail; the finger sliding on afterwards is no swipe any more.
@@ -95,7 +96,7 @@ const useRowGestures = ({
       shift: event.shiftKey,
       ctrl: event.ctrlKey || event.metaKey,
       picking: selecting,
-      phone,
+      touch: phone || finger,
     });
     if (does === "open") return onOpen?.();
     event.preventDefault();

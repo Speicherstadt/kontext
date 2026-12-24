@@ -553,7 +553,9 @@ test.describe("Mails auswählen am Tablet", () => {
     await login(page);
     await page.getByRole("button", { name: "Auswählen", exact: true }).tap();
     await expect(box(page, subject)).toHaveCSS("opacity", "1");
-    await box(page, subject).tap();
+    // Ein Tipp auf die Zeile wählt aus, statt die Mail zu öffnen.
+    await page.getByRole("link").filter({ hasText: subject }).tap();
     await expect(page.getByText("1 ausgewählt")).toBeVisible();
+    await expect(page).not.toHaveURL(/email=/);
   });
 });

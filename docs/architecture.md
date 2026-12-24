@@ -1686,9 +1686,9 @@ a checkbox when the mouse is over the column; a click anywhere in the column sel
 the mail, because the column sits next to the link, not on top of it. Ctrl/⌘-click on the row
 selects it, Shift-click adds the range from the mail clicked last, whether it was selected or opened
 (`rangeStart` in `src/lib/selection.ts`), `x` the open mail. A plain click still opens the mail, as
-in Gmail: list and reading pane are side by side, and the selection stays. On a phone, selecting
-starts with “Select” (on tablets, which cannot hover either, beside the filters) or a long press on
-a mail; while it is active, a tap on the row selects instead of opening the mail (`rowClick` in
+in Gmail: list and reading pane are side by side, and the selection stays. On phones and
+tablets, which cannot hover, selecting starts with “Select” beside the title or a long press on a
+mail; while it is active, a tap on the row selects instead of opening the mail (`rowClick` in
 `src/lib/selection.ts`, `src/components/use-long-press.ts`). While something is selected, a bar
 replaces the list's title: archive, delete, snooze, spam, read/unread, flag, tasks, forward as
 attachment, category, move. The bar stays on one line: what has no room goes behind “More actions”

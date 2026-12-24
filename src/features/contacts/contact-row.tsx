@@ -50,7 +50,7 @@ export const ContactRow = ({ card, active, ownAccount, book, group, picking, men
       shift: event.shiftKey,
       ctrl: event.ctrlKey || event.metaKey,
       picking: picking.on,
-      phone,
+      touch: phone,
     });
     if (does === "open") return;
     event.preventDefault();
