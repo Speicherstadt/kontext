@@ -127,11 +127,14 @@ export const useComposerFiles = ({
     void queryClient.invalidateQueries({ queryKey: [saved.accountId, "emails"] });
   };
 
+  const switches = useRef(0);
   /**
    * "Vertraulich senden" on: an encrypted mail is no draft, so the unencrypted one goes, after a
    * save under way, which still writes it. Off again, the next save waits until it is gone.
    */
   const switchEncrypt = async (on: boolean) => {
+    switches.current += 1;
+    const mine = switches.current;
     if (!on) return state.setEncrypt(false);
     if (!fitsEncrypted(filesNow.map((file) => file.size))) {
       onError(m.mail_encrypted_too_large({ size: formatSize(HELD_LIMIT) }));
@@ -142,6 +145,8 @@ export const useComposerFiles = ({
     try {
       await inTurn(state.saving, withdrawDraft);
     } catch (error) {
+      // Switched again meanwhile: that one decides, and deletes the draft itself if it is on.
+      if (mine !== switches.current) return;
       state.setEncrypt(false);
       onError(m.common_error({ message: (error as Error).message }));
     } finally {
