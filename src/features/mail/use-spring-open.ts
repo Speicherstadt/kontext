@@ -26,6 +26,5 @@ export const useSpringOpen = (onOpen: (() => void) | undefined) => {
       if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
       cancel();
     },
-    onDrop: cancel,
   };
 };

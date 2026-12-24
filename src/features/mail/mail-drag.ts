@@ -96,9 +96,8 @@ export const useMailDrop = () => {
     return {
       "data-drop-over": over === key ? "" : undefined,
       onDragOver: (event: DragEvent) => {
-        const types = event.dataTransfer.types;
-        const isFile = types.includes("Files");
-        if (!types.includes(TYPE) && !isFile) return;
+        const isFile = event.dataTransfer.types.includes("Files");
+        if (!dragsMail(event) && !isFile) return;
         event.preventDefault();
         event.dataTransfer.dropEffect = isFile ? "copy" : "move";
         setOver(key);
