@@ -37,7 +37,7 @@ import { stalwartUnavailable } from "./stalwart-away";
 
 const DAY = 24 * 60 * 60;
 
-/** Better Auth's own routes Kontext does not use (they would bypass Stalwart). */
+/** Better Auth's own routes Kontext does not use (they would bypass Stalwart or Dokumente). */
 export const DISABLED_PATHS = [
   "/update-user",
   "/change-email",
@@ -45,6 +45,11 @@ export const DISABLED_PATHS = [
   "/set-password",
   "/delete-user",
   "/token",
+  // Eine Sitzung endet nur über Kontexts Wege (wiring/sign-in.ts, access/routes.ts), damit auch der
+  // Zugang bei Stalwart und Dokumente davon erfahren. Aufrufe über auth.api gehen weiter.
+  "/revoke-session",
+  "/revoke-sessions",
+  "/revoke-other-sessions",
 ] as const;
 
 /**

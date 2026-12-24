@@ -108,7 +108,7 @@ const meantSession = async (request: Request): Promise<string | null> => {
 };
 
 /**
- * Meldet nach dem Ende anderer Browser auch in Dokumente ab. Die Antwort wartet darauf nicht: Die
+ * Meldet nach dem Abmelden anderer Browser auch in Dokumente ab. Die Antwort wartet darauf nicht: Die
  * Sitzungen in Kontext sind schon beendet, und was Dokumente meldet, erfährt die Person ohnehin nicht.
  */
 const afterEndingOthers =

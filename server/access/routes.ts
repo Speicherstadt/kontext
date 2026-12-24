@@ -26,7 +26,7 @@ export const createAccessRoutes = ({ sessions, sessionOf }: AccessDeps) => {
     return c.json({ devices: await devices(session) });
   });
 
-  /** All other browsers; app passwords and agents stay. */
+  /** Alle anderen Browser, mit Dokumente immer auch dort; App-Passwörter und Agenten bleiben. */
   app.delete("/sessions", async (c) => {
     const session = await sessionOf(c.req.raw);
     if (!session) return c.json({ error: "Nicht angemeldet" }, 401);
@@ -34,6 +34,7 @@ export const createAccessRoutes = ({ sessions, sessionOf }: AccessDeps) => {
     await sessions.end(
       session.userId,
       others.map((device) => device.id),
+      { always: true },
     );
     return c.json({ ended: others.length });
   });
