@@ -326,6 +326,24 @@ test.describe("Alle mir zugewiesenen", () => {
     await expect.poll(() => assignmentOn("jonas", "info", subject)).toEqual({ assignee: jonas });
   });
 
+  test("Archivieren beim Anlegen einer Aufgabe lässt die Zuweisung offen", async ({ page }) => {
+    const subject = unique("Archiviert mit Aufgabe");
+    await addMail("jonas", "info", subject);
+    const jonas = await personalAccountId("jonas");
+    await assign("jonas", "info", subject, jonas);
+    await login(page, "jonas");
+    await openMailbox(page, "info");
+    await inbox(page).getByText(subject).click();
+    await expect(page.getByRole("heading", { name: subject })).toBeVisible();
+    await page.keyboard.press("t");
+    const dialog = page.getByRole("dialog", { name: "Aufgabe aus dieser Mail" });
+    await dialog.getByLabel("Mail danach archivieren").check();
+    await dialog.getByRole("button", { name: "Aufgabe erstellen" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(inbox(page).getByText(subject)).toHaveCount(0);
+    expect(await assignmentOn("jonas", "info", subject)).toEqual({ assignee: jonas });
+  });
+
   test("„Alle mir zugewiesenen“ heißt anders als der Filter „Mir zugewiesen“ im Ordner", async ({
     page,
   }) => {

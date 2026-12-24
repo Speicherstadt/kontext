@@ -163,6 +163,19 @@ describe("Archivieren im gemeinsamen Postfach", () => {
     expect(await setup("anna").archive()).not.toHaveProperty("assignments");
   });
 
+  it("lässt die Zuweisung offen, wenn aus der Mail eine Aufgabe wird, auch nach „Rückgängig“", async () => {
+    const { actions, assignment, inInbox, ids } = setup("jonas");
+    const move = await act(() =>
+      actions().archive("info", ids, "info-inbox", { keepAssigned: true }),
+    );
+    expect(inInbox()).toBe(false);
+    expect(assignment()).toEqual({ assignee: "jonas", done: false });
+    expect(move).not.toHaveProperty("assignments");
+    await act(() => actions().undoMove(move));
+    expect(inInbox()).toBe(true);
+    expect(assignment()).toEqual({ assignee: "jonas", done: false });
+  });
+
   it("archiviert ohne das Recht zum Zuweisen, ohne abzuhaken", async () => {
     const { archive, assignment, inInbox } = setup("jonas", { mayAssign: false });
     await archive();
