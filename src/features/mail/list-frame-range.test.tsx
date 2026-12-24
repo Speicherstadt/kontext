@@ -133,3 +133,18 @@ it("die Leiste nennt den Suchbegriff, dessen Feld sie verdeckt", () => {
   fireEvent.click(screen.getByText("1"));
   expect(screen.getByText("Leiste rechnung")).toBeTruthy();
 });
+
+it("„/“ wirkt auch, solange der Fokus nach dem Ankreuzen auf dem Kästchen steht", () => {
+  route.accountId = "jonas";
+  show([{ email: mail("1") }], {});
+  fireEvent.click(screen.getByText("1"));
+  const box = document.createElement("input");
+  box.type = "checkbox";
+  document.body.append(box);
+  box.focus();
+  fireEvent.keyDown(box, { key: "/" });
+  const focused = document.activeElement;
+  box.remove();
+  expect(screen.queryByText("Leiste")).toBeNull();
+  expect(focused).toBe(screen.getByLabelText("Suche"));
+});
