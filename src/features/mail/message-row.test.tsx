@@ -174,6 +174,16 @@ describe("MessageRow swiped on the phone", () => {
     expect(opened).toBe(true);
   });
 
+  it("says „Ungelesen“ first for a conversation with an unread mail (#706)", () => {
+    render(
+      <Row
+        email={mail({ $seen: true })}
+        group={{ count: 2, names: ["Anna", "Jonas"], unread: true, unreadIds: ["e0"] }}
+      />,
+    );
+    expect(line().textContent).toMatch(/^Ungelesen, /);
+  });
+
   it("marks a conversation shown as unread read, as the sign under the line says", async () => {
     const email = mail({ $seen: true });
     render(

@@ -94,7 +94,7 @@ export const TopLine = ({
     <span className={cn("min-w-0 flex-1 truncate", unread && "font-semibold")}>
       {unread ? (
         <>
-          {/* With forced colours the browser drops the accent; a system colour keeps the dot. */}
+          {/* Erzwungene Farben verwerfen den Akzent; eine Farbe des Systems hält den Punkt sichtbar. */}
           <span
             aria-hidden="true"
             className="mr-1.5 mb-px inline-block size-1.5 rounded-full bg-accent align-middle forced-colors:bg-[CanvasText]"
