@@ -246,7 +246,7 @@ for (const theme of ["light", "dark"] as const) {
     const more = page.getByRole("button", { name: "Mehr zum Kanal" });
     await more.click();
     await page.getByRole("menuitem", { name: "Kanal löschen" }).click();
-    const question = page.getByRole("alertdialog", { name: new RegExp(`${slug} mit allen`) });
+    const question = page.getByRole("alertdialog", { name: `Kanal „${slug}“ mit allen` });
     await expect(question.getByRole("button", { name: "Abbrechen" })).toBeFocused();
     expect(await violations(page), "Rückfrage").toEqual([]);
 

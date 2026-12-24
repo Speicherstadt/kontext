@@ -33,10 +33,22 @@ vi.mock("@/chat-core/use-chat-names", () => ({
     titleOf: (channel: ChannelSummary) => channel.name ?? "",
   }),
 }));
-vi.mock("@/components/shell/tab-bar-slot", () => ({ TabBar: () => null }));
+vi.mock("@/components/shell/tab-bar-slot", () => ({
+  TabBar: () => (
+    <nav aria-label="Apps" data-app-bar>
+      <a href="#chat" aria-current="page">
+        Chat
+      </a>
+      <button type="button">Mehr</button>
+    </nav>
+  ),
+}));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ show: vi.fn() }) }));
 vi.mock("@/components/use-back", () => ({ FROM_PARENT: {}, useBack: () => vi.fn() }));
-vi.mock("@/components/use-media-query", () => ({ useMediaQuery: () => false }));
+const screenSize = vi.hoisted(() => ({ phone: false }));
+vi.mock("@/components/use-media-query", () => ({
+  useMediaQuery: (query: string) => query.includes("max-width") === screenSize.phone,
+}));
 vi.mock("@/features/assistant/assistant", () => ({
   ASSISTANT_ID: "assistant",
   useAssistantEnabled: () => false,
@@ -145,7 +157,8 @@ const openPage = async () => {
       </ConfirmProvider>
     </QueryClientProvider>,
   );
-  await waitFor(() => expect(within(list()).getByText("Text m3")).toBeTruthy());
+  // Das erste Zeichnen der ganzen Seite braucht auf einem langsamen Rechner länger als eine Sekunde.
+  await waitFor(() => expect(within(list()).getByText("Text m3")).toBeTruthy(), { timeout: 4000 });
 };
 
 const choose = async (trigger: HTMLElement, item: string) => {
@@ -174,11 +187,14 @@ beforeEach(() => {
       unobserve() {}
     },
   );
-  // Am Desktop ist zu sehen, was nur das Handy zeigt, nicht dabei.
+  screenSize.phone = false;
+  // jsdom kennt keine Stile: was die Klassen am Desktop und am Handy ausblenden.
   Object.defineProperty(Element.prototype, "checkVisibility", {
     configurable: true,
     value(this: Element) {
-      return !this.closest(".md\\:hidden");
+      if (!screenSize.phone) return !this.closest(".md\\:hidden");
+      const hidden = this.closest(".hidden");
+      return !hidden || hidden.matches(".sr-only");
     },
   });
 });
@@ -221,6 +237,33 @@ it("geht nach dem Löschen eines Kanals in der Liste zum nächsten, beim letzten
   expect(document.activeElement).toBe(within(channels()).getByRole("link", { name: "bad" }));
   await removeFromList("carport");
   expect(document.activeElement).toBe(within(channels()).getByRole("link", { name: "bad" }));
+});
+
+it("geht am Handy nach dem Löschen über das Blatt zur nächsten Nachricht", async () => {
+  screenSize.phone = true;
+  await openPage();
+  const opener = within(row("m2")).getAllByRole("button", { name: "Aktionen zur Nachricht" });
+  fireEvent.click(opener.at(-1)!);
+  const remove = await screen.findByRole("button", { name: "Löschen" });
+  remove.focus();
+  fireEvent.click(remove);
+  const question = await screen.findByRole("alertdialog");
+  fireEvent.click(within(question).getByRole("button", { name: "Löschen" }));
+  await waitFor(() => expect(within(row("m2")).getByText("Nachricht gelöscht")).toBeTruthy());
+  await waitFor(() => expect(row("m3").contains(document.activeElement)).toBe(true));
+});
+
+it("geht am Handy nach dem Löschen des Kanals zum nächsten in der Liste, nicht zu den Apps", async () => {
+  screenSize.phone = true;
+  await openPage();
+  await choose(screen.getByRole("button", { name: "Mehr zum Kanal" }), "Kanal löschen");
+  const phoneChannels = () => screen.getAllByRole("navigation", { name: "Kanäle" })[1]!;
+  await waitFor(() =>
+    expect(within(phoneChannels()).queryByRole("link", { name: /bad/ })).toBeNull(),
+  );
+  expect(document.activeElement).toBe(
+    within(phoneChannels()).getByRole("link", { name: /carport/ }),
+  );
 });
 
 it("fragt nach dem Kanal ohne „#“ und in Anführungszeichen, oben und in der Liste", async () => {

@@ -11,6 +11,8 @@ test.describe("Rechtsklick im Chat", () => {
   }) => {
     await login(page);
     await newChannel(page, ["Max Becker"]);
+    const before = unique("Bleibt stehen");
+    await write(page, before);
     const typo = unique("Angebt Rechtsklick");
     await write(page, typo);
     const message = messageIn(page, typo);
@@ -45,6 +47,8 @@ test.describe("Rechtsklick im Chat", () => {
     await expect(page.getByRole("list", { name: "Nachrichten" }).first()).toContainText(
       "Nachricht gelöscht",
     );
+    // The message's own buttons are gone with it: the focus is at the one before it.
+    await expect(messageIn(page, before).locator(":focus")).toHaveCount(1);
   });
 
   test("auf einen Kanal in der Liste: stummschalten und verlassen, der offene Kanal bleibt offen", async ({
@@ -66,10 +70,12 @@ test.describe("Rechtsklick im Chat", () => {
     await row.click({ button: "right" });
     await menu.getByRole("menuitem", { name: "Kanal verlassen" }).click();
     await max
-      .getByRole("alertdialog")
+      .getByRole("alertdialog", { name: `Kanal „${slug}“ verlassen?`, exact: true })
       .getByRole("button", { name: "Kanal verlassen", exact: true })
       .click();
     await expect(row).toHaveCount(0);
+    // On a neighbour in the list, not at the top of the page.
+    await expect(channels.locator("a:focus")).toHaveCount(1);
     // Max was in #allgemein, not in the channel he left: that stays open.
     await expect(max.getByRole("heading", { name: "# allgemein" })).toBeVisible();
   });

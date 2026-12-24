@@ -8,6 +8,7 @@
  * once chosen, and its handler goes on after the answer.
  */
 import { createContext, type ReactNode, useCallback, useContext, useRef, useState } from "react";
+import { holdFocus, standInsFor } from "@/lib/focus";
 import { m } from "@/paraglide/messages";
 import { Button } from "./button";
 import { Dialog, DialogActions } from "./dialog";
@@ -30,6 +31,8 @@ type Confirm = (options: ConfirmOptions) => Promise<boolean>;
 type Question = ConfirmOptions & {
   answer: (yes: boolean) => void;
   returnTo: HTMLElement | null;
+  /** What takes the focus if `returnTo` is deleted with what the question was about. */
+  standIns: HTMLElement[];
   /** A new question is a new dialog, with the focus on its "Abbrechen" again. */
   id: number;
 };
@@ -55,13 +58,15 @@ export const splitQuestion = (question: string): { title: string; text?: string 
 
 /**
  * Where the focus goes back to: what had it when the question came, or, for an item of a "…"
- * menu that goes away with the menu, the menu's button (Radix names the menu after it).
+ * menu that goes away with the menu, the menu's button (Radix names the menu after it). A sheet that
+ * closes with the choice names its button itself (`data-opener`, message-actions.tsx).
  */
 export const returnTarget = (): HTMLElement | null => {
   const active = document.activeElement;
   if (!(active instanceof HTMLElement) || active === document.body) return null;
-  const menu = active.closest('[role="menu"]');
-  const trigger = menu ? document.getElementById(menu.getAttribute("aria-labelledby") ?? "") : null;
+  const menu = active.closest<HTMLElement>('[role="menu"], [data-opener]');
+  const opener = menu?.dataset.opener ?? menu?.getAttribute("aria-labelledby");
+  const trigger = opener ? document.getElementById(opener) : null;
   return trigger ?? active;
 };
 
@@ -75,9 +80,11 @@ export const ConfirmProvider = ({ children }: { children: ReactNode }) => {
         // One question at a time: a new one answers the open one with no.
         open.current?.answer(false);
         asked.current += 1;
+        const returnTo = returnTarget();
         const next: Question = {
           ...options,
-          returnTo: returnTarget(),
+          returnTo,
+          standIns: returnTo ? standInsFor(returnTo) : [],
           id: asked.current,
           answer: (yes) => {
             resolve(yes);
@@ -101,7 +108,7 @@ export const ConfirmProvider = ({ children }: { children: ReactNode }) => {
 };
 
 const ConfirmDialog = ({ question }: { question: Question }) => {
-  const { action, destructive, answer, returnTo } = question;
+  const { action, destructive, answer, returnTo, standIns } = question;
   const { title, text } = question.text ? question : splitQuestion(question.title);
   const cancel = useRef<HTMLButtonElement>(null);
   // Through Radix, not `autoFocus`: asked from inside another dialog, that one's focus trap would
@@ -111,9 +118,7 @@ const ConfirmDialog = ({ question }: { question: Question }) => {
     cancel.current?.focus();
   };
   const giveFocusBack = (event: Event) => {
-    if (!returnTo?.isConnected) return;
-    event.preventDefault();
-    returnTo.focus();
+    if (returnTo && holdFocus(returnTo, standIns)) event.preventDefault();
   };
   return (
     <Dialog

@@ -81,7 +81,7 @@ export const useRiskQuestion = (): {
           {m.mail_risky_download()}
         </Button>
         <Button variant="primary" autoFocus onClick={() => close(false)}>
-          {m.mail_risky_cancel()}
+          {m.common_cancel()}
         </Button>
       </DialogActions>
     </Dialog>

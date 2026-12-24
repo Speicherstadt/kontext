@@ -13,9 +13,8 @@ import {
   RotateCcw,
   Trash2,
 } from "lucide-react";
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { useConfirm } from "@/components/ui/confirm";
 import { useToast } from "@/components/ui/toast";
 import { formatSize } from "@/lib/format";
 import { LOCALE } from "@/lib/locale";
@@ -37,9 +36,28 @@ const formatDay = (iso: string) => day.format(new Date(iso));
 const titleOf = (item: ArchivedItem) =>
   item.title || (item.kind === "Email" ? m.deleted_no_subject() : m.deleted_untitled());
 
+/** Deletes an item for good after asking. For the list, not its row: that is gone by the answer. */
+const useDestroy = (accountId: string) => {
+  const toast = useToast();
+  const confirm = useConfirm();
+  const destroy = useArchiveChange(accountId, true);
+  return async (item: ArchivedItem) => {
+    const yes = await confirm({
+      title: m.deleted_destroy_confirm({ title: titleOf(item) }),
+      action: m.deleted_destroy(),
+      destructive: true,
+    });
+    if (!yes) return;
+    destroy.mutate([item.id], {
+      onSuccess: () => toast.show(m.deleted_destroyed()),
+      onError: (error) => toast.show(m.common_error({ message: error.message }), "error"),
+    });
+  };
+};
+
 export const DeletedItemsList = ({ accountId }: { accountId: string }) => {
   const { data: items, error, isPending } = useArchivedItems(accountId);
-  const [asking, setAsking] = useState<ArchivedItem | null>(null);
+  const destroy = useDestroy(accountId);
   if (isPending) return <p className="m-0 text-[14px] text-muted">{m.common_loading()}</p>;
   if (error)
     return (
@@ -49,19 +67,14 @@ export const DeletedItemsList = ({ accountId }: { accountId: string }) => {
     );
   if (!items.length) return <p className="m-0 text-[14px] text-muted">{m.deleted_empty()}</p>;
   return (
-    <>
-      <ul
-        aria-label={m.deleted_title()}
-        className="m-0 flex list-none flex-col divide-y divide-border rounded-xl border border-border p-0"
-      >
-        {items.map((item) => (
-          <ItemRow key={item.id} accountId={accountId} item={item} onDestroy={setAsking} />
-        ))}
-      </ul>
-      {asking ? (
-        <DestroyDialog accountId={accountId} item={asking} onClose={() => setAsking(null)} />
-      ) : null}
-    </>
+    <ul
+      aria-label={m.deleted_title()}
+      className="m-0 flex list-none flex-col divide-y divide-border rounded-xl border border-border p-0"
+    >
+      {items.map((item) => (
+        <ItemRow key={item.id} accountId={accountId} item={item} onDestroy={destroy} />
+      ))}
+    </ul>
   );
 };
 
@@ -128,43 +141,5 @@ const ItemRow = ({
         </Button>
       </span>
     </li>
-  );
-};
-
-const DestroyDialog = ({
-  accountId,
-  item,
-  onClose,
-}: {
-  accountId: string;
-  item: ArchivedItem;
-  onClose: () => void;
-}) => {
-  const toast = useToast();
-  const destroy = useArchiveChange(accountId, true);
-  const run = () =>
-    destroy.mutate([item.id], {
-      onSuccess: () => {
-        toast.show(m.deleted_destroyed());
-        onClose();
-      },
-      onError: (error) => toast.show(m.common_error({ message: error.message }), "error"),
-    });
-  return (
-    <Dialog
-      open
-      onOpenChange={(open) => !open && onClose()}
-      title={`${m.deleted_destroy()}?`}
-      description={m.deleted_destroy_confirm({ title: titleOf(item) })}
-    >
-      <DialogActions>
-        <Button variant="ghost" onClick={onClose}>
-          {m.mail_later_cancel()}
-        </Button>
-        <Button variant="danger" disabled={destroy.isPending} onClick={run}>
-          {m.deleted_destroy()}
-        </Button>
-      </DialogActions>
-    </Dialog>
   );
 };

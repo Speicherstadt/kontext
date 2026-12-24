@@ -160,7 +160,7 @@ export const CategoryDialog = ({
       ) : null}
       <DialogActions className="border-t border-border pt-4">
         <Button variant="ghost" onClick={onClose}>
-          {m.rules_cancel()}
+          {m.common_cancel()}
         </Button>
         <Button
           variant="primary"

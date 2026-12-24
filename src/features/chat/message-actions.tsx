@@ -148,10 +148,13 @@ export const ActionSheet = ({
   open,
   onOpenChange,
   actions,
+  opener,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   actions: MessageActions;
+  /** The id of the message's button for it: there a question goes back to (confirm.tsx). */
+  opener: string;
 }) => {
   // "+": every emoji in place of the actions, until the sheet closes.
   const [all, setAll] = useState(false);
@@ -170,6 +173,7 @@ export const ActionSheet = ({
         <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-black/40" />
         <DialogPrimitive.Content
           aria-describedby={undefined}
+          data-opener={opener}
           // Focus on the sheet, not ringed on the first emoji: a finger opened it.
           onOpenAutoFocus={(event) => {
             event.preventDefault();

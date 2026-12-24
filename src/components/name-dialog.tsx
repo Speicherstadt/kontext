@@ -76,7 +76,7 @@ export const NameDialog = ({ title, nameLabel, colors, onSave, onClose, ...start
         ) : null}
         <DialogActions>
           <Button type="button" variant="ghost" onClick={onClose}>
-            {m.calendar_event_cancel()}
+            {m.common_cancel()}
           </Button>
           <Button type="submit" variant="primary" disabled={busy || !name.trim()}>
             {m.calendar_event_save()}

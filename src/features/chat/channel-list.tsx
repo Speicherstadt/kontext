@@ -107,12 +107,7 @@ export const ChannelSidebar = ({ channels, online, activeId, onNew }: Props) => 
       key={channel.id}
       label={title}
       menu={
-        <ChannelItems
-          channel={channel}
-          me={me}
-          title={channel.kind === "channel" ? `# ${title}` : title}
-          isOpen={channel.id === activeId}
-        />
+        <ChannelItems channel={channel} me={me} title={title} isOpen={channel.id === activeId} />
       }
     >
       {row}
@@ -200,7 +195,13 @@ export const ChannelSidebar = ({ channels, online, activeId, onNew }: Props) => 
   );
 };
 
-const PhoneRow = ({ row }: { row: ReturnType<typeof useRows>["named"][number] }) => {
+const PhoneRow = ({
+  row,
+  active,
+}: {
+  row: ReturnType<typeof useRows>["named"][number];
+  active: boolean;
+}) => {
   const { channel, title, last, person } = row;
   const unread = channel.unread > 0;
   return (
@@ -208,6 +209,8 @@ const PhoneRow = ({ row }: { row: ReturnType<typeof useRows>["named"][number] })
       to="/chat"
       search={{ channel: channel.id }}
       state={FROM_PARENT}
+      // Hidden behind the open conversation: once that closes, the focus finds its place here.
+      aria-current={active ? "page" : undefined}
       className="flex items-center gap-3 rounded-xl p-2.5 text-fg no-underline active:bg-hover"
     >
       {person ? (
@@ -245,7 +248,7 @@ const PhoneRow = ({ row }: { row: ReturnType<typeof useRows>["named"][number] })
 };
 
 /** The phone's chat screen. */
-export const ChannelScreen = ({ channels, online, onNew }: Props) => {
+export const ChannelScreen = ({ channels, online, activeId, onNew }: Props) => {
   const { named, direct } = useRows(channels, online);
   const [words, setWords] = useState("");
   return (
@@ -276,7 +279,7 @@ export const ChannelScreen = ({ channels, online, onNew }: Props) => {
           </span>
           <nav aria-label={m.chat_channels()} className="flex flex-col">
             {named.map((row) => (
-              <PhoneRow key={row.channel.id} row={row} />
+              <PhoneRow key={row.channel.id} row={row} active={row.channel.id === activeId} />
             ))}
           </nav>
           <span className="px-2.5 pt-3 pb-1 text-[12px] font-medium text-muted">
@@ -289,7 +292,7 @@ export const ChannelScreen = ({ channels, online, onNew }: Props) => {
               </span>
             ) : null}
             {direct.map((row) => (
-              <PhoneRow key={row.channel.id} row={row} />
+              <PhoneRow key={row.channel.id} row={row} active={row.channel.id === activeId} />
             ))}
           </nav>
         </div>

@@ -182,7 +182,7 @@ const NewKeyDialog = ({ mode, onClose }: { mode: "create" | "import"; onClose: (
           ) : null}
           <DialogActions>
             <Button variant="ghost" onClick={onClose}>
-              {m.tasks_cancel()}
+              {m.common_cancel()}
             </Button>
             <Button
               type="submit"
@@ -277,7 +277,7 @@ const PassphraseDialog = ({
         ) : null}
         <DialogActions>
           <Button variant="ghost" onClick={onClose}>
-            {m.tasks_cancel()}
+            {m.common_cancel()}
           </Button>
           <Button type="submit" variant="primary" disabled={busy || !current || Boolean(problem)}>
             {m.company_save()}

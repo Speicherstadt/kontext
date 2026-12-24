@@ -180,7 +180,7 @@ export const ColumnsDialog = ({
         <SortField sort={sort} onChange={setSort} />
         <DialogActions>
           <Button variant="ghost" onClick={onClose}>
-            {m.tasks_cancel()}
+            {m.common_cancel()}
           </Button>
           <Button type="submit" variant="primary" disabled={busy}>
             {m.company_save()}

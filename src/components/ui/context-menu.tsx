@@ -22,6 +22,7 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { takesFocus } from "@/lib/focus";
 import { MenuContent } from "./menu";
 
 /** Where the menu opens, in the window's coordinates, and whether keys opened it. */
@@ -70,17 +71,6 @@ export const menuPlace = (
 };
 
 const FOCUSABLE = "a[href], button, input, select, textarea, [tabindex]";
-
-/**
- * Whether an element inside takes the focus: not a hidden input, not a disabled one (also through a
- * `fieldset`), not one out of the tab order, not one the browser does not show (it would not take
- * the focus).
- * `opacity: 0` counts as shown. A browser without `checkVisibility` (Safari before 17.4, jsdom)
- * counts all as shown.
- */
-const takesFocus = (element: HTMLElement) =>
-  !element.matches(":disabled, [tabindex^='-'], input[type='hidden']") &&
-  (element.checkVisibility?.({ visibilityProperty: true }) ?? true);
 
 /**
  * What the menu is for and gets the focus back: the link or button clicked or focused inside the

@@ -92,7 +92,7 @@ const ImportDialog = ({ onClose }: { onClose: () => void }) => {
         ) : null}
         <DialogActions>
           <Button variant="ghost" onClick={onClose}>
-            {m.tasks_cancel()}
+            {m.common_cancel()}
           </Button>
           <Button type="submit" variant="primary" disabled={busy || !file}>
             {busy ? m.pgp_working() : m.smime_import()}
