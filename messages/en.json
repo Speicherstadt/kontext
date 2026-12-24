@@ -187,6 +187,8 @@
   "mail_sent_copy_failed": "Sent, but the copy in your own Sent folder is missing.",
   "mail_refused": "Not sent – the server refused every recipient: {reasons}",
   "mail_discard": "Discard",
+  "mail_discard_question": "Discard this mail?",
+  "mail_discard_hint": "What you wrote will be lost, including any saved draft.",
   "mail_save_draft": "Save as draft",
   "mail_draft_not_saved": "The draft could not be saved: {message}. The mail stays open; “Discard” closes it without a draft.",
   "mail_draft_no_place": "the sender address or the drafts folder is missing",

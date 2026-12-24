@@ -113,6 +113,9 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   in die Zeile, stehen sie darüber (`order-first`), kommen mit Tab aber weiter nach den Schaltern: So ist die Reihenfolge
   in jeder Breite gleich. Die Zeile darüber nennt, wofür die Zeit ist („Erinnerung:“), sonst liest sie sich wie „Später
   senden“. „Senden“ bleibt ab etwa 350 px Fensterbreite (normale Schriftgröße) in der Zeile der übrigen Knöpfe.
+- **Mail verlassen (`src/features/mail/composer-draft.ts`):** Nach Senden, Verwerfen, Schließen und „Als Entwurf
+  speichern“ geht der Fokus in die beantwortete oder weitergeleitete Mail, sonst in die Nachrichtenliste, nie auf
+  `body`. „Verwerfen“ fragt nur, wenn etwas verloren ginge (Geschriebenes oder ein geöffneter Entwurf).
 - **Rückfragen (`src/components/ui/confirm.tsx`):** Rückfragen sind ein Dialog der App, nie `window.confirm`: Das Fenster
   des Browsers passt nicht zum Aussehen, zur Sprache der Knöpfe und zum Dunkelmodus, und manche Umgebungen unterdrücken
   es. `const confirm = useConfirm()` in der Komponente, im Handler `await confirm({ title, text?, action, destructive? })`

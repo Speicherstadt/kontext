@@ -10,7 +10,9 @@ import type { Identity, Mailbox } from "@/jmap/types";
 import type { ComposeMode } from "@/lib/compose";
 import { savedBlobs, withSavedBlob } from "@/lib/draft-blobs";
 import { registerDraftFlush } from "@/lib/draft-flush";
+import { CONTENT, focusContent } from "@/lib/focus-content";
 import { m } from "@/paraglide/messages";
+import { useDiscardQuestion } from "./composer-discard";
 import type { OutgoingMail } from "./composer-files";
 import type { useComposerImages } from "./composer-images";
 import type { ComposerState } from "./composer-state";
@@ -51,6 +53,26 @@ const useLeave = (state: ComposerState, mode: ComposeMode) => {
       }),
     });
   };
+};
+
+/**
+ * Once the form is left, the focus goes on in what shows then, not to the top of the page: the
+ * answered or forwarded mail, else the list. Put elsewhere meanwhile, it stays there.
+ */
+const useFocusAfter = ({ left }: ComposerState, mode: ComposeMode) => {
+  const toList = mode === "new" || mode === "draft";
+  useEffect(
+    () => () => {
+      if (!left.current) return;
+      // A closing dialog ("Mail verwerfen?") gives its focus back only in the next turn.
+      setTimeout(() => {
+        const { activeElement } = document;
+        if (activeElement && activeElement !== document.body) return;
+        focusContent(toList ? CONTENT : CONTENT.toReversed());
+      });
+    },
+    [left, toList],
+  );
 };
 
 /** Saves the current state as the draft (replacing the previous one); one save at a time. */
@@ -135,6 +157,7 @@ const useAutosave = (input: DraftInput, autosave: () => Promise<void>, isEmpty: 
 export const useComposerDraft = (input: DraftInput) => {
   const { state, client, queryClient, editor, pics, toast } = input;
   const leave = useLeave(state, input.mode);
+  useFocusAfter(state, input.mode);
   const isEmpty = () =>
     state.to.length + state.cc.length + state.bcc.length === 0 &&
     !state.subject.trim() &&
@@ -155,8 +178,10 @@ export const useComposerDraft = (input: DraftInput) => {
     await leave();
   };
 
-  /** Throws the mail away, including its draft. */
+  const mayDiscard = useDiscardQuestion(state, input.mode, isEmpty);
+  /** Throws the mail away, including its draft; asks first if something would be lost. */
   const discard = async () => {
+    if (!(await mayDiscard())) return;
     markSaved();
     // A save under way may be refused; there is nothing left to keep then.
     await state.saving.current?.catch(() => undefined);

@@ -25,6 +25,9 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   Where the pane is narrow, “Save as draft” shows only its icon, then it and the switches move into the
   “…” menu, as on the phone; the time of a reminder and how long a confidential
   link stays go above the row.
+- Mail: “Discard” now asks before it deletes what you wrote or an opened draft; an empty mail and an
+  unchanged reply still close at once (#696). After sending, discarding or closing a mail, the keyboard
+  goes on in the message list, or in the mail you answered, instead of at the top of the page (#697).
 - **Upgrade** Quadlet: Caddy, LiveKit, LiveKit SIP and Redis run hardened like Kontext and Stalwart
   (no capabilities except Caddy's for ports 80/443, LiveKit and Redis without root, read-only, no new
   privileges, a memory limit), in `deploy/compose.yaml` and the Quadlet files. Copy the new lines into

@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { decryptKey, encryptKey, generateKey, readPrivateKey } from "openpgp";
-import { address, choose, jmapAs, login, recentMails, unique } from "./helpers";
+import { address, choose, discardWritten, jmapAs, login, recentMails, unique } from "./helpers";
 
 const PASSPHRASE = "Im Keller steht die Pumpe";
 
@@ -157,7 +157,7 @@ test.describe("Vertraulich senden ohne Schlüssel", () => {
       page.getByRole("status").filter({ hasText: "den Code gibst du selbst weiter" }),
     ).toBeVisible();
     await expect(page.getByRole("button", { name: "Senden", exact: true })).toBeEnabled();
-    await page.getByRole("button", { name: "Verwerfen" }).click();
+    await discardWritten(page);
   });
 });
 

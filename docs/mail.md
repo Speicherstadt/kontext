@@ -254,7 +254,8 @@ IMAP and SMTP.
 - **The bar below the mail:** on the left, discard, attach and the toggles (read and delivery receipt,
   remind me if there’s no reply, send confidentially, sign), on the right “Save as draft” (not while “Send
   confidentially” is on) and on the far right
-  “Send” with “Schedule send”, where your eye lands after writing.
+  “Send” with “Schedule send”, where your eye lands after writing. Discard deletes the mail and its
+  draft; it asks first if you wrote something or opened a draft.
 - **Spell check:** The spell checker of the browser or the operating system checks text and subject,
   in the language of the interface (*Settings → Language*); misspelled
   words are underlined, suggestions come via right-click. There is no grammar
