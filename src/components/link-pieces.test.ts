@@ -141,6 +141,43 @@ describe("piecesOf: was nicht zu sehen ist, verschiebt nichts (#676)", () => {
   });
 });
 
+describe("piecesOf: was abschneidet und was nicht (#676)", () => {
+  afterEach(() => {
+    document.body.removeAttribute("style");
+    document.body.innerHTML = "";
+  });
+
+  const OUTSIDE: Rect = [100, 640, 200, 60];
+  const outside = { left: 100, top: 640, right: 300, bottom: 700 };
+
+  it("schneidet nicht ab, was am Fenster hängt (fixed)", () => {
+    const link = linkWith(
+      `<div id="kasten" style="overflow:hidden"><a id="a" style="position:fixed"></a></div>`,
+      { kasten: [[0, 0, 600, 5]], a: [OUTSIDE] },
+    );
+    expect(piecesOf(link, null)).toEqual([outside]);
+  });
+
+  it("schneidet nicht am <body> ab, dessen overflow dem ganzen Fenster gilt", () => {
+    const link = linkWith(`<a id="a"></a>`, { a: [OUTSIDE] });
+    document.body.style.overflow = "hidden";
+    document.body.getBoundingClientRect = () => new DOMRect(0, 0, 50, 768);
+    try {
+      expect(piecesOf(link, null)).toEqual([outside]);
+    } finally {
+      Reflect.deleteProperty(document.body, "getBoundingClientRect");
+    }
+  });
+
+  it("schneidet an einer Grafik ab, obwohl sie inline ist (svg)", () => {
+    const link = linkWith(
+      `<a id="a"><svg id="grafik" style="display:inline;overflow:hidden"><rect id="flaeche"/></svg></a>`,
+      { a: [TEXT], grafik: [TEXT], flaeche: [[100, 700, 3000, 20]] },
+    );
+    expect(piecesOf(link, null)).toEqual([text]);
+  });
+});
+
 describe("piecesOf: eine Mail kann die Oberfläche nicht aufhalten (#676)", () => {
   afterEach(() => {
     document.body.innerHTML = "";
