@@ -443,4 +443,18 @@ describe("SignatureInput", () => {
     expect(inPreview("Logo ersetzen")).toBeTruthy();
     expect(preview()?.activeElement).toBe(inPreview("Logo ersetzen"));
   });
+
+  it("setzt in der Vorschau die Datei ein, die man auf den Platzhalter zieht", async () => {
+    const { saved, save } = setup();
+    await click("HTML");
+    fireEvent.change(source(), { target: { value: MISSING } });
+    const drop = Object.assign(
+      new Event("drop", { bubbles: true, cancelable: true, composed: true }),
+      { dataTransfer: { files: [logo()] } },
+    );
+    await act(async () => void inPreview("Logo einfügen")!.dispatchEvent(drop));
+    expect(drop.defaultPrevented).toBe(true);
+    await save();
+    expect(saved).toHaveBeenCalledWith({ html: FILLED, text: "Anna" });
+  });
 });
