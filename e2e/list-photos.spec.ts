@@ -30,7 +30,9 @@ const boxIn = (row: ReturnType<typeof rowOf>, subject: string) =>
   row.getByRole("checkbox", { name: `„${subject}“ auswählen` });
 
 test.describe("Fotos in der Liste", () => {
-  test("zeigt das Foto des Absenders, beim Darüberfahren das Kästchen", async ({ page }) => {
+  test("zeigt das Foto des Absenders, das Kästchen erst mit der Maus über dem Foto", async ({
+    page,
+  }) => {
     const email = `ida-${Date.now().toString(36)}@ida-liste.test`;
     const removeContact = await addContactWithPhoto("jonas", email);
     const subject = unique("Foto Liste");
@@ -53,7 +55,13 @@ test.describe("Fotos in der Liste", () => {
 
       await page.mouse.move(0, 0);
       await expect(boxIn(row, subject)).toHaveCSS("opacity", "0");
-      await row.hover();
+      // Over the line the picture stays, so nothing flickers on the way through the list.
+      await row.getByText(subject).hover();
+      const picture = photoIn(row).locator("..");
+      await expect(picture).toHaveCSS("opacity", "1");
+      await expect(boxIn(row, subject)).toHaveCSS("opacity", "0");
+      await boxIn(row, subject).hover();
+      await expect(picture).toHaveCSS("opacity", "0");
       await expect(boxIn(row, subject)).toHaveCSS("opacity", "1");
       await boxIn(row, subject).click();
       await expect(page.getByText("1 ausgewählt")).toBeVisible();

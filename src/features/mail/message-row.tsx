@@ -1,6 +1,6 @@
 /**
  * One mail in the list: who, when, subject, categories, preview; and its picture, which turns into
- * the box to pick it on hover, on keyboard focus and while picking (like Gmail). Picking
+ * the box to pick it when the mouse is over it, on keyboard focus and while picking (like Gmail). Picking
  * also works with Shift/Ctrl on the line and, on phones, by a long press. On phones the line can
  * be swiped to the left or right (what that does is set per device). A right-click opens its menu
  * (row-menu.tsx).

@@ -9,6 +9,8 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 
 - Mail: Shift-click in the list now includes the open mail as the start of the range, and no longer
   leaves a black bar between picture and text; the focus ring goes around the whole row.
+- Mail: the checkbox in the list appears only when the mouse is over the sender's picture, no longer
+  anywhere on the row, so the pictures stay put while you move through the list.
 - Deputy: what a colleague shares appears in your open app at once, and what they take back
   disappears at once, both without reloading; until now, mails, events and contacts already loaded
   stayed visible after the access was gone. The same goes for single calendars and address books.

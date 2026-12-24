@@ -171,7 +171,7 @@ IMAP and SMTP.
 - **Several mails at once** (checkbox on the left of every row, Ctrl/Shift-click, `x`; on the phone
   long press): archive, delete, snooze, spam, read/unread, flag, create tasks, forward as
   attachment, category, move. The checkbox sits in place of the picture and appears as soon as the mouse
-  is over it, the keyboard focus is there or mails are selected. The actions stay on one line; in a
+  is over the picture (not the rest of the row), the keyboard focus is there or mails are selected. The actions stay on one line; in a
   narrow list the last ones are under “More actions” (the three dots). Shift-click selects everything
   from the mail you last opened or selected.
 - **Width of the list:** drag the line between the list and the open mail; a double-click brings

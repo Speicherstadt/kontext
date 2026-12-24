@@ -30,7 +30,8 @@ import type { Answer, Group } from "./use-thread-info";
 
 /**
  * Its own column the height of the line, beside the link: a click a bit off the box still picks and
- * never opens the mail. It shows the picture until the box is wanted.
+ * never opens the mail. It shows the picture until the box is wanted: with the mouse only over this
+ * column, so the pictures stay put while the mouse moves through the list.
  */
 export const PickColumn = ({
   boxShown,
@@ -51,7 +52,7 @@ export const PickColumn = ({
   // biome-ignore lint/a11y/useKeyWithClickEvents: Space on the checkbox clicks it, which bubbles here
   <div
     onClick={(event) => onPick(event.shiftKey)}
-    className="relative w-10 shrink-0 cursor-pointer pt-3 pl-2"
+    className="group/pick relative w-10 shrink-0 cursor-pointer pt-3 pl-2"
   >
     {boxShown ? null : (
       <Avatar
@@ -59,7 +60,7 @@ export const PickColumn = ({
         photo={face.photo}
         size={28}
         // Not in the way of a click: the box below it takes it, the column the rest.
-        className="pointer-events-none absolute top-3 left-2 group-hover:opacity-0 group-has-[:focus-visible]:opacity-0"
+        className="pointer-events-none absolute top-3 left-2 group-hover/pick:opacity-0 group-has-[:focus-visible]:opacity-0"
       />
     )}
     <Checkbox
@@ -69,8 +70,9 @@ export const PickColumn = ({
       className={cn(
         // In the middle of the picture's place.
         "mt-1.5 ml-1.5 block size-4 cursor-pointer",
-        // Under the picture, still there for the keyboard; shown on hover and focus.
-        !boxShown && "opacity-0 group-hover:opacity-100 group-has-[:focus-visible]:opacity-100",
+        // Under the picture, still there for the keyboard; shown on hover of the column and on focus.
+        !boxShown &&
+          "opacity-0 group-hover/pick:opacity-100 group-has-[:focus-visible]:opacity-100",
       )}
     />
   </div>
