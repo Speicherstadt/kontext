@@ -50,6 +50,8 @@ export const DISABLED_PATHS = [
   "/revoke-session",
   "/revoke-sessions",
   "/revoke-other-sessions",
+  "/oauth2/end-session",
+  "/oauth2/end-session/confirm",
 ] as const;
 
 /**
