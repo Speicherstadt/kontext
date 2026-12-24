@@ -1,5 +1,6 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { DEV_PASSWORD } from "../dev/config";
+import { assertSetOk } from "../src/jmap/client";
 import { startFakeSmtp } from "./fake-smtp";
 import {
   addMail,
@@ -216,5 +217,127 @@ test.describe("Jetzt abrufen im dunklen Design @phone", () => {
   test("ist auch dunkel bedienbar", async ({ page }) => {
     test.setTimeout(60_000);
     await fetchFromList(page, "anna");
+  });
+});
+
+/** A mail at Max's provider that reached him by Bcc: only Delivered-To names his address. */
+const addBccMail = async (subject: string) => {
+  const client = jmapAs("max");
+  const accountId = await personalAccountId("max");
+  const inbox = await mailboxWithRole(client, accountId, "inbox");
+  const result = await client.call("Email/set", {
+    accountId,
+    create: {
+      m: {
+        mailboxIds: { [inbox]: true },
+        from: [{ name: "Verband", email: "rundschreiben@verband.test" }],
+        to: [{ name: null, email: "mitglieder@verband.test" }],
+        "header:Delivered-To:asText": ` ${address("max")}`,
+        subject,
+        receivedAt: new Date().toISOString(),
+        bodyValues: { b: { value: "Ein Rundschreiben an alle Mitglieder." } },
+        textBody: [{ partId: "b", type: "text/plain" }],
+      },
+    },
+  });
+  assertSetOk(result, "Email/set");
+};
+
+/** Takes the test's mails out of a mailbox again: the lists of the tests after it show only their first rows. */
+const removeMails = async (user: string, subjects: string[]) => {
+  const client = jmapAs(user);
+  const accountId = await personalAccountId(user);
+  const ids = (await mailsWithSubject(client, accountId, subjects, [])).map((mail) => mail.id);
+  if (ids.length) await client.call("Email/set", { accountId, destroy: ids });
+};
+
+/** The row of a mail whose badge names Max's address, as a screen reader reads it (#570). */
+const badged = (where: Locator | Page, subject: string) =>
+  where
+    .getByRole("link", { name: new RegExp(`Ging an ${address("max").replaceAll(".", "\\.")}`) })
+    .filter({ hasText: subject });
+
+/**
+ * Anna fetches Max's mailbox: a mail to his address and one by Bcc carry it as their badge in the
+ * inbox, in "Alle Posteingänge", in the search and in the open mail (#570). `check` goes on while
+ * the mails are there.
+ */
+const badgesOfFetched = async (page: Page, check?: (toMax: string) => Promise<void>) => {
+  test.setTimeout(90_000);
+  const smtp = await startFakeSmtp({ user: address("max"), password: DEV_PASSWORD });
+  const toMax = unique("An Max' Adresse");
+  const byBcc = unique("Per Bcc an Max");
+  try {
+    await login(page, "anna");
+    await removeExternalAccounts(page);
+    await connectMax(page, smtp.port);
+    // From someone never written to: the line also carries „Erster Kontakt“ and is full.
+    await addMail("max", "max", toMax, {
+      name: "Erika Test",
+      email: `erika.${Date.now()}@example.test`,
+    });
+    await addBccMail(byBcc);
+    await page.goto("/mail");
+    await page.getByRole("button", { name: "Jetzt abrufen" }).click();
+    const inbox = page.getByRole("list", { name: "Posteingang" });
+    await expect(badged(inbox, toMax)).toBeVisible({ timeout: 20_000 });
+    await expect(badged(inbox, byBcc)).toBeVisible({ timeout: 20_000 });
+
+    await page.goto("/mail/all/inbox");
+    const all = page.getByRole("list", { name: "Alle Posteingänge" });
+    await expect(badged(all, toMax)).toBeVisible();
+    await expect(badged(all, byBcc)).toBeVisible();
+
+    // Stalwart indexes new mail in the background (e2e/attachment-search.spec.ts).
+    await expect(async () => {
+      await page.goto(`/mail/all/search?q=${encodeURIComponent(toMax)}`);
+      await expect(badged(page, toMax)).toBeVisible({ timeout: 3000 });
+    }).toPass({ timeout: 30_000 });
+
+    await badged(page, toMax).click();
+    await expect(page.getByRole("heading", { name: toMax })).toBeVisible();
+    await expect(page.locator("article").getByText(`Ging an ${address("max")}`)).toHaveCount(1);
+    await check?.(toMax);
+  } finally {
+    await removeExternalAccounts(page).catch(() => undefined);
+    await removeMails("anna", [toMax, byBcc]).catch(() => undefined);
+    await removeMails("max", [toMax, byBcc]).catch(() => undefined);
+    await smtp.close();
+  }
+};
+
+test.describe("Adresse des weiteren Postfachs als Abzeichen (#570)", () => {
+  test("in Liste, Alle Posteingänge, Suche und Mail; gekürzt, ohne Vorschau und Datum zu verdrängen", async ({
+    page,
+  }) => {
+    await badgesOfFetched(page, async (toMax) => {
+      // A full line (#562): the badge gives way, the preview and the date stay.
+      await page.goto("/mail");
+      const row = badged(page.getByRole("list", { name: "Posteingang" }), toMax);
+      await expect(row).toContainText("Erster Kontakt");
+      const domain = row.getByText("@weber-haustechnik.test", { exact: true });
+      // Cut, not whole: the line has no room for all of it.
+      const parts = domain.locator("..");
+      expect(
+        await parts.evaluate((both) =>
+          [...both.children].some((part) => part.scrollWidth > part.clientWidth),
+        ),
+      ).toBe(true);
+      const box = (locator: Locator) => locator.boundingBox().then((found) => found!);
+      const [line, badge, preview, date] = await Promise.all([
+        box(row),
+        box(row.getByText(`Ging an ${address("max")}`).locator("..")),
+        box(row.getByText("Eine Mail nur für diesen Test.")),
+        box(row.getByText(/^\d\d:\d\d$/)),
+      ]);
+      expect(preview.width).toBeGreaterThanOrEqual(30);
+      expect(badge.x + badge.width).toBeLessThanOrEqual(preview.x);
+      expect(preview.x + preview.width).toBeLessThanOrEqual(line.x + line.width);
+      expect(date.x + date.width).toBeLessThanOrEqual(line.x + line.width);
+    });
+  });
+
+  test("auch am Handy @phone", async ({ page }) => {
+    await badgesOfFetched(page);
   });
 });
