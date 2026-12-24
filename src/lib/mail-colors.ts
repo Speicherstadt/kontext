@@ -209,3 +209,36 @@ export const darkStylesheet = (css: string): string =>
       property.toLowerCase() === "color" ? darkTextColor(color) : darkBackgroundColor(color);
     return turned ? `${property}${colon}${turned}${trailing}${important}` : whole;
   });
+
+const turnedBack = (color: Rgb): Rgb => {
+  const hsl = toHsl(color);
+  return toRgb({ ...hsl, l: 1 - hsl.l });
+};
+
+/** For the `color` and `bgcolor` attributes, which know no rgb(). */
+const hex = ({ r, g, b }: Rgb) =>
+  `#${[r, g, b].map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
+
+/**
+ * The way back, for text copied from a mail shown in the dark theme: the browser copies the colours
+ * it shows. Turning the lightness again gives the mail's own colour, except where it was raised or
+ * darkened further to be readable. What stands on paper that had stayed (`kept`: a blue button)
+ * stays too. Changes `element` and all in it.
+ */
+export const lightColors = (element: HTMLElement, kept = false): void => {
+  const { style } = element;
+  const paperAttribute = parseColor(element.getAttribute("bgcolor") ?? "");
+  const paper = parseColor(style.backgroundColor) ?? paperAttribute;
+  const stays = paper ? luminance(paper) > DARK_PAPER : kept;
+  if (!stays) {
+    const readable = (color: Rgb | null) => (color && luminance(color) >= READABLE ? color : null);
+    const text = readable(parseColor(style.color));
+    const font = element.localName === "font" ? element.getAttribute("color") : null;
+    const fontColor = readable(parseColor(font ?? ""));
+    if (text) style.color = css(turnedBack(text));
+    if (fontColor) element.setAttribute("color", hex(turnedBack(fontColor)));
+    if (paperAttribute) element.setAttribute("bgcolor", hex(turnedBack(paperAttribute)));
+    if (style.backgroundColor && paper) style.backgroundColor = css(turnedBack(paper));
+  }
+  for (const child of element.children) lightColors(child as HTMLElement, stays);
+};

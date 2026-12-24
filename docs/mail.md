@@ -412,9 +412,30 @@ IMAP and SMTP.
   like everyone, sees when you are busy remains. [More](architecture.md#vertretung)
 
   ![Settings, Deputy: Max Becker may edit mailbox, calendar and contacts](screenshots/deputy.png)
+
 - **Signature** under *Settings → Signature*: for every address you send from (your own,
   info@ …), sender name, the default for “Reply to” and a signature with formatting. A new mail gets the signature of the
   sender address, a reply gets it above the quote.
+    - **Logo and pictures:** “Insert picture” in the bar, or paste or drop one. It appears at most 240
+      pixels wide at first, and Kontext shrinks a large photo to match. Click a picture and choose “Edit picture” for its
+      alternative text, width and link. Pictures go out inside the mail, so the recipient sees
+      them without loading anything from the internet. Only a picture that came with a web address
+      in pasted HTML stays on the internet.
+      A signature holds about 98 KB including its pictures; Kontext tells you when it is too large.
+    - **HTML:** “Editor / HTML” above the field switches to the source, for a finished signature from
+      another mail program: paste its HTML, or copy the signature itself (from Word, from a mail) and
+      paste that, or use “Load HTML file” (classic Outlook for Windows keeps its own as `.htm`).
+      Copied from a mail open in Kontext, it brings the pictures embedded in that mail along; one from the
+      internet stays a link if the mail showed it, otherwise it leaves a placeholder. Layout tables, fonts and
+      spacing stay as they are; scripts and forms are removed. The preview shows the result.
+      Switching back to the editor asks first if something would be lost.
+    - **Missing pictures:** a picture that did not come along with the HTML leaves a placeholder in its
+      place, in the preview and in the editor. Click it for “Paste from clipboard” or “Choose file …”, or
+      drop a file there; the picture takes the width the signature gives it. Ctrl+V works too once the
+      menu is closed again (Esc). In the preview a click replaces any other picture the same way. In the
+      HTML source, Ctrl+V or “Insert picture” puts a new one where the cursor is.
+    - While you write a mail, a signature from HTML is one closed block that “Remove signature” takes out as a
+      whole; one written in the editor can still be changed in the mail.
 - **Company signature:** If the company administration creates one and applies it for everyone, it replaces
   the signatures of all employees, including ones they changed themselves.
 

@@ -75,7 +75,7 @@ describe("richText", () => {
 describe("richText with images", () => {
   it("keeps a picture's Content-ID and the size it was given", () => {
     const editor = open({
-      extensions: richText({ images: true }),
+      extensions: richText(),
       content: '<p>Foto: <img src="blob:http://x/1" data-cid="bild-1@kontext" width="240"></p>',
     });
     const img = editor.getHTML().match(/<img [^>]*>/)?.[0] ?? "";
@@ -84,9 +84,23 @@ describe("richText with images", () => {
     expect(img).toContain("max-width");
   });
 
-  it("has no pictures where they are not offered (signatures)", () => {
-    const editor = open({ extensions: richText(), content: '<p><img src="blob:http://x/1"></p>' });
-    expect(editor.getHTML()).not.toContain("<img");
+  it("keeps a picture's data in a signature, in a mail only with a Content-ID", () => {
+    const data = "data:image/png;base64,iVBORw0KGgo=";
+    const kept = (content: string, embedded: boolean) =>
+      open({ extensions: richText({ embedded }), content })
+        .getHTML()
+        .includes(data);
+    expect(kept(`<p><img src="${data}"></p>`, true)).toBe(true);
+    expect(kept(`<p><img src="${data}"></p>`, false)).toBe(false);
+    expect(kept(`<p><img src="${data}" data-cid="bild-1@kontext"></p>`, false)).toBe(true);
+  });
+
+  it("keeps the link around a picture", () => {
+    const editor = open({
+      extensions: richText({ embedded: true }),
+      content: '<p><a href="https://weber.test"><img src="https://weber.test/l.png"></a></p>',
+    });
+    expect(editor.getHTML()).toMatch(/<a [^>]*href="https:\/\/weber\.test"[^>]*><img /);
   });
 });
 
