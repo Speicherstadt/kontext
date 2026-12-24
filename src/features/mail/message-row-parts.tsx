@@ -241,8 +241,8 @@ const Preview = ({ row, openedPreview }: { row: Row; openedPreview?: string | nu
     <>
       {email.hasAttachment ? <Paperclip size={12} aria-label={m.mail_attachments()} /> : null}
       {/* Füllt, was frei ist (Basis 0), aber nie weniger als ein kurzes Wort: Wird die Zeile zu
-          voll, kürzen sich davor erst die Abzeichen mit Adresse; was dann noch fehlt, schneidet
-          die Zeile hinten ab. */}
+          voll, kürzen sich davor erst die Abzeichen mit Adresse und die Kategorien; was dann noch
+          fehlt, schneidet die Zeile hinten ab. */}
       <span className="min-w-10 flex-1 truncate">
         <Highlighted text={email.preview} terms={highlight} />
       </span>
