@@ -40,7 +40,7 @@ vi.mock("./search-box", () => ({ SearchBox: () => null }));
 vi.mock("./selection-bar", () => ({ SelectionBar: () => null }));
 vi.mock("./sort-menu", () => ({ SortMenu: () => null }));
 vi.mock("./eml-import", () => ({ useFileDrop: () => ({}) }));
-vi.mock("./queries", () => ({ useMailAccounts: () => [] }));
+vi.mock("./queries", () => ({ useMailAccounts: () => [], useAllMailboxes: () => new Map() }));
 vi.mock("./row-menu", () => ({ useRowMenu: () => ({ menuFor: () => null, dialog: null }) }));
 vi.mock("./swipe-action", () => ({ useSwipeAction: () => () => undefined }));
 vi.mock("./use-thread-info", () => ({
@@ -56,7 +56,7 @@ vi.mock("@/mail-core/thread-view", () => ({ useThreadView: () => false }));
 
 afterEach(cleanup);
 
-const mail = (id: string) => ({ id, to: null, cc: null, keywords: {} }) as unknown as EmailSummary;
+const mail = (id: string) => ({ id, to: null, cc: null, keywords: {}, mailboxIds: {} }) as unknown as EmailSummary;
 const show = (rows: Row[], search: object) =>
   render(
     <ListFrame

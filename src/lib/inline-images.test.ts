@@ -35,6 +35,15 @@ describe("markCids", () => {
     expect(markCids("<p>ohne</p>")).toBe("<p>ohne</p>");
   });
 
+  it.each(["#", "", "https://keller.test/a.png", "data:image/png;base64,iVBORw0KGgo="])(
+    "drops a mark the mail brings along, or another picture would go out: src=%j",
+    (src) => {
+      const html = markCids(`<img src="${src}" data-cid="b@x"><img data-cid="b@x">`);
+      expect(html).toBe(`<img src="${src}"><img>`);
+      expect(markCids(`${html}<img src="cid:a@x" data-cid="b@x">`)).toContain('data-cid="a@x"');
+    },
+  );
+
   it("makes Content-IDs that are addresses", () => {
     expect(newCid("a1b2")).toBe("bild-a1b2@kontext");
   });

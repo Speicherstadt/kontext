@@ -6,6 +6,7 @@ import { correspondent } from "@/lib/correspondent";
 import { groupBy } from "@/lib/group-by";
 import { moveTargets } from "@/lib/move-targets";
 import {
+  anyScheduled,
   groupsOf,
   marksFlagged,
   marksRead,
@@ -102,9 +103,10 @@ export const useSelectionActions = ({ picked, folderId, inJunk, onClear }: Input
           g.from,
         ),
       );
+  const scheduled = anyScheduled(groups, mailboxes);
   const archiveAll = ofGroups(actions.archive);
   const targets =
-    accountId && groups.length === 1
+    accountId && groups.length === 1 && !scheduled
       ? moveTargets(accounts, mailboxes, { accountId, mailboxId: groups[0]!.from })
       : [];
   const spamText = inJunk ? m.mail_spam_unmarked() : m.mail_spam_marked();
@@ -115,13 +117,16 @@ export const useSelectionActions = ({ picked, folderId, inJunk, onClear }: Input
     flag,
     targets,
     toSnooze: snoozeTargets(groups, mailboxes),
-    archive: () => void runMoves(archiveAll, m.mail_archived()),
+    // Aus „Geplant“ heraus nur löschen, das stoppt den Versand (mail-core/actions.ts).
+    archive: scheduled ? undefined : () => void runMoves(archiveAll, m.mail_archived()),
     remove: () => void runMoves(ofGroups(actions.remove), m.mail_trashed()),
-    toggleSpam: () =>
-      void runMoves(
-        ofGroups((account, ids, from) => actions.markSpam(account, ids, from, !inJunk)),
-        spamText,
-      ),
+    toggleSpam: scheduled
+      ? undefined
+      : () =>
+          void runMoves(
+            ofGroups((account, ids, from) => actions.markSpam(account, ids, from, !inJunk)),
+            spamText,
+          ),
     markRead: () => void run(() => byAccount.map((a) => actions.setSeen(a.id, a.ids, read)), false),
     markFlag: () =>
       void run(() => byAccount.map((a) => actions.setFlagged(a.id, a.ids, flag)), false),
@@ -150,7 +155,7 @@ export const useSelectionActions = ({ picked, folderId, inJunk, onClear }: Input
         if (result?.status === "fulfilled")
           sayMove(movedNotice(accountId!, target.accountId, target.label), result.value);
       }),
-    archiveAndClear: folderId ? () => run(archiveAll, true) : undefined,
+    archiveAndClear: folderId && !scheduled ? () => run(archiveAll, true) : undefined,
   };
 };
 

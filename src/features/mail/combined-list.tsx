@@ -1,14 +1,15 @@
 /**
  * Die Liste eines Sammelordners (combined-folders.ts): was jedes Postfach beiträgt, in einer Liste,
- * in der gewählten Reihenfolge; bei „Alle Wiedervorlagen“ danach, wann jede Mail zurückkommt.
+ * in der gewählten Reihenfolge; bei „Alle Wiedervorlagen“ und „Alle Geplanten“ danach, wann jede Mail dran ist.
  */
 import { useCallback, useMemo } from "react";
 import type { MailSearch } from "@/features/mail/search-params";
 import type { Mailbox } from "@/jmap/types";
-import { bySnooze, resurfacedFilter } from "@/lib/inboxes";
+import { bySendTime, bySnooze, resurfacedFilter } from "@/lib/inboxes";
 import { mailboxName, mailboxRights } from "@/lib/mailboxes";
 import { useOwnAddresses } from "@/mail-core/own-addresses";
 import { m } from "@/paraglide/messages";
+import { useSendTimes } from "../scheduled/queries";
 import { RESURFACED, useSnoozesOf } from "../snooze/queries";
 import { type CombinedFolder, type CombinedSource, folderCount } from "./combined-folders";
 import { FetchNowButton } from "./fetch-now-button";
@@ -50,6 +51,7 @@ export const CombinedList = ({ folder, sources, mailboxes, search, single = fals
   );
   const snoozes = useSnoozesOf(folder.bySnooze ? sources.map(({ account }) => account.id) : []);
   const held = useHeldMailsOf(folder.showsHeld ? sources.map(({ account }) => account.id) : []);
+  const sendTimes = useSendTimes(folder.bySendTime ? sources.map(({ account }) => account.id) : []);
   /** Der Ordner, in dem die Mail einer Zeile liegt. */
   const folderOf = useCallback(
     (row: Row) =>
@@ -59,29 +61,29 @@ export const CombinedList = ({ folder, sources, mailboxes, search, single = fals
   const decorate = useCallback(
     (row: Row): Row => {
       const box = folder.showsFolder ? folderOf(row) : undefined;
-      const sendAt = held.get(`${row.account?.id}/${row.email.id}`);
+      const key = `${row.account?.id}/${row.email.id}`;
+      const sendAt = held.get(key) ?? sendTimes.get(key);
       return {
         ...row,
         ...(single && row.account ? { account: { ...row.account, label: "" } } : {}),
         ...(box ? { folder: mailboxName(box) } : {}),
-        ...(folder.bySnooze
-          ? { snoozedUntil: snoozes.get(`${row.account?.id}/${row.email.id}`) }
-          : {}),
+        ...(folder.bySnooze ? { snoozedUntil: snoozes.get(key) } : {}),
         ...(sendAt ? { sendAt } : {}),
       };
     },
-    [folder.showsFolder, folder.bySnooze, folderOf, snoozes, held, single],
+    [folder.showsFolder, folder.bySnooze, folderOf, snoozes, held, sendTimes, single],
   );
-  /** Eine Mail wird aus ihrem Ordner gezogen, wenn er das Verschieben erlaubt. */
+  /** Eine Mail wird aus ihrem Ordner gezogen, wenn er das Verschieben erlaubt; nie aus „Geplant“. */
   const dragMail = useCallback(
     (row: Row) => {
       const box = folderOf(row);
-      return box && mailboxRights(box).canRemove
+      return box && box.role !== "scheduled" && mailboxRights(box).canRemove
         ? { accountId: row.account!.id, from: box.id, email: row.email }
         : undefined;
     },
     [folderOf],
   );
+  const arrange = folder.bySnooze ? bySnooze : folder.bySendTime ? bySendTime : undefined;
   const own = useOwnAddresses();
   const only = single ? sources[0]?.account : undefined;
   return (
@@ -98,8 +100,9 @@ export const CombinedList = ({ folder, sources, mailboxes, search, single = fals
       showRecipient={folder.showsRecipient}
       empty={folder.empty?.()}
       decorate={decorate}
-      arrange={folder.bySnooze ? bySnooze : undefined}
-      sortable={!folder.bySnooze}
+      arrange={arrange}
+      sortable={!arrange}
+      single={folder.bySendTime}
       dragMail={dragMail}
       pinned={pinned}
     />

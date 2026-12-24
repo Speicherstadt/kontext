@@ -254,7 +254,7 @@ const Preview = ({ row, openedPreview }: { row: Row; openedPreview?: string | nu
   );
 };
 
-/** The third line: place, the sender's marks, timing, answered, task, categories and the preview. */
+/** The third line: the sender's marks, timing, place, answered, task, categories and the preview. */
 export const MarksLine = ({
   row,
   answer,
@@ -282,9 +282,10 @@ export const MarksLine = ({
       authenticationResults={row.email["header:Authentication-Results:asText:all"]}
     />
     {firstContact ? <FirstContactMark /> : null}
+    {/* Vor dem Postfach: In „Alle Geplanten“ und „Alle Wiedervorlagen“ ist die Zeit das Wichtigste. */}
+    <Timing sendAt={row.sendAt} snoozedUntil={row.snoozedUntil} />
     <Place row={row} />
     {addressedTo ? <AddressedBadge address={addressedTo} /> : null}
-    <Timing sendAt={row.sendAt} snoozedUntil={row.snoozedUntil} />
     {row.email.keywords.$answered ? <Answered answer={answer} shared={shared} /> : null}
     {hasTask ? (
       <span className={cn(PILL, "bg-accent/10 text-accent-ink")}>

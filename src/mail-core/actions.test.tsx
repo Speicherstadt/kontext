@@ -100,3 +100,44 @@ describe("moving", () => {
     expect(await act(() => Promise.race([moved, late]))).toMatchObject({ to: "jonas-Archiv" });
   });
 });
+
+describe("in „Geplant“", () => {
+  const plan = () => {
+    const { actions, mail, seeded } = setup();
+    const folder = seeded.mailboxes.get("jonas-Archiv")!;
+    seeded.mailboxes.set("jonas-plan", { ...folder, id: "jonas-plan", role: "scheduled" });
+    seeded.emails.set(mail.id, { ...mail, mailboxIds: { "jonas-plan": true } });
+    seeded.submissions.set("s1", {
+      id: "s1",
+      accountId: "jonas",
+      emailId: mail.id,
+      sendAt: "2099-01-01T08:00:00Z",
+      undoStatus: "pending",
+    });
+    const foldersOf = () => Object.keys(seeded.emails.get(mail.id)!.mailboxIds);
+    return { actions, mail, seeded, foldersOf };
+  };
+
+  it("stoppt Löschen den Versand, und Rückgängig bringt die Mail als Entwurf zurück", async () => {
+    const { actions, mail, seeded, foldersOf } = plan();
+    const trashed = await act(() => actions().remove("jonas", [mail.id], "jonas-plan"));
+    expect(seeded.submissions.get("s1")!.undoStatus).toBe("canceled");
+    expect(foldersOf()).toEqual(["jonas-trash"]);
+    await act(() => actions().undoMove(trashed!));
+    expect(foldersOf()).toEqual(["jonas-drafts"]);
+    expect(seeded.emails.get(mail.id)!.keywords.$draft).toBe(true);
+  });
+
+  it("lässt sich nichts archivieren, als Spam melden oder verschieben", async () => {
+    const { actions, mail, foldersOf } = plan();
+    const summary = mail as unknown as EmailSummary;
+    const target = { accountId: "jonas", mailboxId: "jonas-Archiv" };
+    const moves = [
+      () => actions().archive("jonas", [mail.id], "jonas-plan"),
+      () => actions().markSpam("jonas", [mail.id], "jonas-plan", true),
+      () => actions().moveTo("jonas", [summary], "jonas-plan", target),
+    ];
+    for (const move of moves) await expect(move()).rejects.toThrow("Nicht senden");
+    expect(foldersOf()).toEqual(["jonas-plan"]);
+  });
+});

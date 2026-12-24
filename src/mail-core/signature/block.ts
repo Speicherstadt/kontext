@@ -1,0 +1,92 @@
+/**
+ * Eine Signatur aus dem HTML-Quelltext in der Mail: ein geschlossener Block, dessen HTML unverändert
+ * hinausgeht. Der Editor kennt seinen Inhalt nicht und kürzt ihn darum nicht auf sein Schema; man
+ * entfernt ihn als Ganzes, mit dem Knopf oder ausgewählt mit der Löschtaste.
+ */
+import { type Editor, type JSONContent, mergeAttributes, Node } from "@tiptap/core";
+import { cleanSignature, markedSignature } from "@/lib/signature-html";
+import { showSignature } from "@/mail-core/signature/frame";
+import { m } from "@/paraglide/messages";
+
+const rendered = (html: string): HTMLElement => {
+  // Im eigenen Dokument gebaut, das keine Bilder lädt.
+  const parsed = new DOMParser().parseFromString(markedSignature(html), "text/html");
+  return parsed.body.firstElementChild as HTMLElement;
+};
+
+type Options = {
+  /** Nach „Signatur entfernen“; `restore` setzt sie wieder ein (am Handy fehlt Strg+Z). */
+  onRemoved?: (restore: () => void) => void;
+};
+
+/** Setzt den Block wieder dorthin, wo er stand; mitten in einem Absatz dahinter. */
+const restoreAt = (editor: Editor, position: number, content: JSONContent) => {
+  if (editor.isDestroyed) return;
+  const { doc } = editor.state;
+  const at = doc.resolve(Math.min(position, doc.content.size));
+  editor
+    .chain()
+    .insertContentAt(at.depth ? at.after(1) : at.pos, content)
+    .run();
+};
+
+export const SignatureBlock = Node.create<Options>({
+  name: "signatureBlock",
+  group: "block",
+  atom: true,
+  isolating: true,
+  // Vor dem Absatz, der sonst jedes <div> nimmt.
+  priority: 1000,
+
+  addOptions: () => ({ onRemoved: undefined }),
+
+  addAttributes: () => ({ html: { default: "", rendered: false } }),
+
+  parseHTML: () => [
+    {
+      tag: "div[data-signature-html]",
+      getAttrs: (element) => ({ html: cleanSignature(element.innerHTML) }),
+    },
+  ],
+
+  renderHTML: ({ node }) => ({ dom: rendered(node.attrs.html as string) }),
+
+  addNodeView() {
+    const { onRemoved } = this.options;
+    return ({ node, editor, getPos, HTMLAttributes }) => {
+      const dom = document.createElement("div");
+      for (const [name, value] of Object.entries(mergeAttributes(HTMLAttributes)))
+        dom.setAttribute(name, String(value));
+      dom.className = "signature-block";
+      dom.contentEditable = "false";
+      const frame = document.createElement("div");
+      frame.setAttribute("role", "group");
+      frame.setAttribute("aria-label", m.signature_block());
+      showSignature(frame, node.attrs.html as string);
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className =
+        "block w-full border-t border-border px-3 py-1.5 text-left text-[12px] text-muted hover:bg-hover hover:text-fg focus-visible:-outline-offset-2";
+      // Mit der Tastatur: Pfeil runter wählt den Block, die Löschtaste entfernt ihn. Tab geht vom Text
+      // weiter zu „Senden“ (DESIGN.md, „Mail schreiben“).
+      remove.tabIndex = -1;
+      remove.textContent = m.signature_block_remove();
+      remove.addEventListener("click", () => {
+        const from = getPos();
+        if (from === undefined) return;
+        editor
+          .chain()
+          .focus()
+          .deleteRange({ from, to: from + node.nodeSize })
+          .run();
+        onRemoved?.(() => restoreAt(editor, from, node.toJSON()));
+      });
+      dom.append(frame, remove);
+      return {
+        dom,
+        ignoreMutation: () => true,
+        stopEvent: (event) => event.target === remove,
+      };
+    };
+  },
+});

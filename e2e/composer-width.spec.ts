@@ -89,4 +89,8 @@ test("„Senden“ springt beim Absenden nicht in eine neue Zeile", async ({ pag
   await form.getByRole("button", { name: "Senden", exact: true }).click();
   await expect(form.getByRole("button", { name: "Sendet …" })).toBeVisible();
   await expectOneRow(page);
+
+  // Die Mail ist unterwegs: „Verwerfen“ hielte sie nicht mehr auf.
+  for (const name of ["Verwerfen", "Datei anhängen", "Als Entwurf speichern"])
+    await expect(form.getByRole("button", { name })).toBeDisabled();
 });

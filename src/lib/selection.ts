@@ -114,11 +114,23 @@ export const singleAccount = (picked: Picked[]): string | null => {
 };
 
 /** Folders whose mails cannot be put on Wiedervorlage: they do not come back to an inbox. */
-const NOT_SNOOZABLE = new Set(["drafts", "sent"]);
+const NOT_SNOOZABLE = new Set(["drafts", "scheduled", "sent"]);
+
+/**
+ * Ob eine der gewählten Mails in „Geplant“ liegt: Von dort führt nur „Nicht senden“ oder das Löschen
+ * weg, sonst ginge sie aus einem anderen Ordner raus (mail-core/actions.ts).
+ */
+export const anyScheduled = (
+  groups: Group[],
+  mailboxes: Record<string, Mailbox[] | undefined>,
+): boolean =>
+  groups.some(({ accountId, from }) =>
+    mailboxes[accountId]?.some((mailbox) => mailbox.id === from && mailbox.role === "scheduled"),
+  );
 
 /**
  * The picked mails to put on Wiedervorlage, per account and folder, or null when one of the
- * folders does not allow it (drafts, sent, or a shared folder only to read): then the whole
+ * folders does not allow it (drafts, scheduled, sent, or a shared folder only to read): then the whole
  * selection is left alone rather than only a part of it.
  */
 export const snoozeTargets = (

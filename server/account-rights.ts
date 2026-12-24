@@ -64,7 +64,10 @@ export const accountRights = async (
     const base = { id, isPersonal: Boolean(account.isPersonal), name: account.name };
     if (account.isPersonal || isMember(account)) return [{ ...base, isReadOnly: false }];
     const readOnly = readOnlyByFolders(folders[id]);
-    return readOnly === null ? [] : [{ ...base, isReadOnly: readOnly }];
+    const hidesScheduled = !folders[id]?.some((folder) => folder.role === "scheduled");
+    return readOnly === null
+      ? []
+      : [{ ...base, isReadOnly: readOnly, ...(hidesScheduled && { hidesScheduled }) }];
   });
 };
 

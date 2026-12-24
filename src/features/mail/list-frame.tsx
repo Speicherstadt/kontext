@@ -4,7 +4,7 @@
  */
 import { Link, useParams } from "@tanstack/react-router";
 import { measureElement, useVirtualizer, type Virtualizer } from "@tanstack/react-virtual";
-import { ListChecks, Users } from "lucide-react";
+import { Users } from "lucide-react";
 import { type ReactNode, type RefObject, useEffect, useRef } from "react";
 import { TabBar } from "@/components/shell/tab-bar-slot";
 import { Loading, PlaceholderRows } from "@/components/ui/placeholder";
@@ -15,7 +15,7 @@ import type { EmailSummary } from "@/jmap/types";
 import { cn } from "@/lib/cn";
 import { type MailAccount, mailboxNotice } from "@/lib/mail-accounts";
 import { addressBadge } from "@/lib/own-addresses";
-import { pickKey } from "@/lib/selection";
+import { anyScheduled, groupsOf, pickKey } from "@/lib/selection";
 import { useListFirstContacts } from "@/mail-core/first-contact";
 import { useBadgeAddresses } from "@/mail-core/own-addresses";
 import { useThreadView } from "@/mail-core/thread-view";
@@ -25,9 +25,10 @@ import { isOpen, useListKeys, useListPicks } from "./list-picks";
 import type { DraggedMail } from "./mail-drag";
 import { MessageRow } from "./message-row";
 import { PhoneBar } from "./phone-bar";
-import { useMailAccounts } from "./queries";
+import { useAllMailboxes, useMailAccounts } from "./queries";
 import { useRowMenu } from "./row-menu";
 import { SearchBox, type SearchBoxHandle } from "./search-box";
+import { SelectButton } from "./select-button";
 import { SelectionBar } from "./selection-bar";
 import { SortMenu } from "./sort-menu";
 import { useSwipeAction } from "./swipe-action";
@@ -127,22 +128,6 @@ export const FilterChips = ({
 
 type Picks = ReturnType<typeof useListPicks>;
 
-/**
- * Starts picking where no mouse can hover the pictures: a word on phones, an icon on tablets, whose
- * narrow column has no room for the word.
- */
-const SelectButton = ({ picks }: { picks: Picks }) => (
-  <button
-    type="button"
-    aria-label={m.mail_select_mode()}
-    onClick={() => picks.setSelecting(true)}
-    className="hidden h-9 shrink-0 items-center justify-center self-center text-[14px] font-medium text-accent max-md:flex pointer-coarse:flex md:relative md:-mr-1.5 md:w-7 md:before:absolute md:before:-inset-x-1 md:before:inset-y-0"
-  >
-    <span className="md:hidden">{m.mail_select_mode()}</span>
-    <ListChecks size={16} aria-hidden="true" className="max-md:hidden" />
-  </button>
-);
-
 /** Title, counts, sorting and "Auswählen" – or the selection bar while mails are picked. */
 const ListTitle = ({ props, picks, showBar }: { props: Props; picks: Picks; showBar: boolean }) => {
   const { rows, title, subtitle, unread, sortable = true } = props;
@@ -172,7 +157,7 @@ const ListTitle = ({ props, picks, showBar }: { props: Props; picks: Picks; show
         </span>
         {props.titleAction}
         {sortable ? <SortMenu /> : null}
-        {rows.length ? <SelectButton picks={picks} /> : null}
+        {rows.length ? <SelectButton onStart={() => picks.setSelecting(true)} /> : null}
       </div>
     </div>
   );
@@ -230,6 +215,9 @@ type RowsProps = {
 const useRowInfo = (rows: Row[], accountOf: (row: Row) => string, folderId?: string) => {
   const grouped = useThreadView();
   const swipe = useSwipeAction(folderId);
+  const mailboxes = useAllMailboxes();
+  const isScheduled = (row: Row) =>
+    anyScheduled(groupsOf([{ accountId: accountOf(row), email: row.email }], folderId), mailboxes);
   const { answers, groups } = useThreadInfo(rows, accountOf, grouped);
   // Once for the list, not per row: it loads the address books.
   const photoOf = usePhotoOf();
@@ -240,13 +228,14 @@ const useRowInfo = (rows: Row[], accountOf: (row: Row) => string, folderId?: str
       .map((account) => account.id),
   );
   const firstContacts = useListFirstContacts(rows.map((row) => [accountOf(row), row.email]));
-  return { swipe, answers, groups, photoOf, personal, addressesOf, firstContacts };
+  return { swipe, isScheduled, answers, groups, photoOf, personal, addressesOf, firstContacts };
 };
 
 /** The rows the virtualizer shows, each with its heading where a part of the list begins. */
 const ListRows = ({ props, picks, showBar, virtualizer, accountOf, info, menuFor }: RowsProps) => {
   const { rows, title, search, dragMail } = props;
-  const { swipe, answers, groups, photoOf, personal, addressesOf, firstContacts } = info;
+  const { swipe, isScheduled, answers, groups, photoOf, personal, addressesOf, firstContacts } =
+    info;
   return (
     <ul
       aria-label={title}
@@ -288,6 +277,7 @@ const ListRows = ({ props, picks, showBar, virtualizer, accountOf, info, menuFor
               firstContact={firstContacts.has(key)}
               photoOf={photoOf}
               onSwipe={(action) => swipe(accountOf(row), row.email, action, groups.get(key))}
+              scheduled={isScheduled(row)}
               menu={menuFor(row)}
             />
           </li>

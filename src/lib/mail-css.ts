@@ -23,7 +23,13 @@ const isFetched = (url: string) => isRemote(url) || !/^[a-z][a-z0-9+.-]*:/i.test
 /**
  * `rules`: a stylesheet (`<style>`), where `@import` can stand; an attribute holds only values.
  */
-type Options = { allowRemote: boolean; cidUrls: Record<string, string>; rules?: boolean };
+type Options = {
+  allowRemote: boolean;
+  cidUrls: Record<string, string>;
+  rules?: boolean;
+  /** Remote addresses that stay all the same (`knownUrls` of `sanitizeMailHtml`). */
+  knownUrls?: ReadonlySet<string>;
+};
 
 /** The functions that fetch a bare string as an image (CSS Images 4, CSS Values 5 `src()`). */
 const FETCHING_FUNCTIONS = new Set([
@@ -117,13 +123,18 @@ type State = { out: string[]; blocked: number; open: Open; custom: number; regio
 type Input = { tokens: CssToken[]; options: Required<Options> };
 
 /** Was für `url(address)` steht: sie selbst, die lokale URL eines Inline-Bilds oder `none`. */
-const image = (address: string, whole: string, { allowRemote, cidUrls }: Options) => {
+const image = (
+  address: string,
+  whole: string,
+  { allowRemote, cidUrls, knownUrls }: Required<Options>,
+) => {
   const url = parsedUrl(address);
   if (url.startsWith("cid:")) {
     const local = lookup(cidUrls, url.slice(4).replace(/^<|>$/g, ""));
     return { text: local ? `url("${local}")` : "none", blocked: 0 };
   }
-  if (isInline(url) || (allowRemote && /^https?:/i.test(url))) return { text: whole, blocked: 0 };
+  if (isInline(url) || knownUrls.has(url) || (allowRemote && /^https?:/i.test(url)))
+    return { text: whole, blocked: 0 };
   return { text: "none", blocked: !allowRemote && isFetched(url) ? 1 : 0 };
 };
 
@@ -189,10 +200,10 @@ const step = (state: State, token: CssToken, index: number, input: Input): State
  */
 export const cleanCss = (
   css: string,
-  { allowRemote, cidUrls, rules = false }: Options,
+  { allowRemote, cidUrls, rules = false, knownUrls = new Set() }: Options,
 ): { css: string; blocked: number } => {
   const tokens = tokenizeCss(css);
-  const input: Input = { tokens, options: { allowRemote, cidUrls, rules } };
+  const input: Input = { tokens, options: { allowRemote, cidUrls, rules, knownUrls } };
   const start: State = { out: [], blocked: 0, open: null, custom: -1, region: null };
   const last = tokens.reduce((state, token, index) => step(state, token, index, input), start);
   // Das Ende der Eingabe schließt, was noch offen ist.

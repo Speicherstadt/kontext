@@ -5,6 +5,8 @@
  * Prüfung gilt. Braucht weder Anmeldung noch Konto noch Router: Die Seite für Empfänger ohne Kontext
  * und die Antwortseite einer Einladung nutzen es auch.
  */
+import { type RefObject, useEffect } from "react";
+import { rememberCopied } from "@/lib/copied-mail";
 import { LinkDialog } from "./link-dialog";
 import { useLinkGuard } from "./link-guard";
 import { LinkMenu } from "./link-menu";
@@ -19,6 +21,17 @@ export const LinkGuardParts = ({ links }: { links: ReturnType<typeof useLinkGuar
     <LinkMenu state={links.menu} onAsk={links.ask} onClose={links.closeMenu} />
   </>
 );
+
+/** Merkt sich die Bilder eines kopierten Stücks der Mail; jedes `srcDoc` bringt ein neues Dokument. */
+const useCopiedPictures = (frame: RefObject<HTMLIFrameElement | null>) =>
+  useEffect(() => {
+    const element = frame.current;
+    // Dieselbe Funktion am selben Dokument zählt nur einmal.
+    const watch = () => element?.contentDocument?.addEventListener("copy", rememberCopied);
+    watch();
+    element?.addEventListener("load", watch);
+    return () => element?.removeEventListener("load", watch);
+  }, [frame]);
 
 export const MailFrame = ({
   title,
@@ -35,6 +48,7 @@ export const MailFrame = ({
 }) => {
   const [frame, height] = useFittedFrame(initialHeight);
   const links = useLinkGuard(frame, source, dark);
+  useCopiedPictures(frame);
   return (
     <>
       <iframe

@@ -90,7 +90,7 @@ The rights to a shared mailbox:
 Kontext adapts the toolbar to the folder's `myRights`. Anyone without a sender address
 in the mailbox (Stalwart gives identities only to members) replies from their own account; the
 reply then lands in their own Sent folder. The company admin sets both levels; “Read
-only” shares all existing folders of the mailbox (not folders created later).
+only” shares all existing folders of the mailbox (not folders created later, except [Scheduled](#geplant)).
 
 Stalwart also lists the addresses of the groups you are a member of as identities of your
 own account. Kontext nevertheless sends a mail written as info@ in your own mailbox
@@ -116,7 +116,7 @@ in the mailbox. With `both`, the app copies the mail right after submission with
 (RFC 8621 §4.7, `crates/jmap/src/email/copy.rs`) into your own Sent folder, marked read and
 with a hidden keyword that points to the mail in the mailbox
 (`src/jmap/sent-copy.ts`). Immediately rather than at actual sending, because a
-held-back mail (“Undo”, “Schedule send”) already sits in the mailbox's Sent and
+held-back mail (“Undo”, “Schedule send”) already sits in the mailbox's Sent or Scheduled and
 the app need not still be open hours later; if you take it back, `take-back.ts` deletes the
 copy via this keyword, which Stalwart answers immediately from its cache (a search
 for the Message-ID waits for the search index). If the copy fails, the mail is still
@@ -221,7 +221,7 @@ group icon, and in the sidebar the folders of a shared mailbox unfold under its 
 shows and in which order ([Mail](mail.md#im-team)) is decided in `src/lib/mailbox-folders.ts`.
 As in Bulwark
 ([`lib/compact-shared-mailbox.ts`](https://github.com/bulwarkmail/webmail/blob/e7657496eed6cff3e1d0b6a428143932594b0e44/lib/compact-shared-mailbox.ts)),
-with Snoozed in place of Bulwark's Scheduled. Each mailbox and “Mailboxes” fold in and
+plus Snoozed; an empty Scheduled is hidden in your own mailbox too. Each mailbox and “Mailboxes” fold in and
 out through one component (`src/features/mail/sidebar-section.tsx`), and folders with subfolders use the same state; it keeps per device (`localStorage`, until you sign out) only the parts
 someone set differently from how they start, so one list covers those that start unfolded and
 those that start folded in. The folder lists are the ones “All inboxes” loads anyway, so
@@ -255,6 +255,8 @@ character as it was: embedded images and fonts (`cid:`, `data:`), text such as
 `content: "https://…"`; once the images are allowed, also all attributes except `style`. Behind that,
 a Content Security Policy in the frame's document (`mailDocument`) forbids loading from
 outside until the images are allowed; the print page (`src/lib/print.ts`) always forbids it.
+The one exception is your own draft opened again: addresses that are in one of your own signatures stay
+(`knownUrls`, `webAddressesIn` in `src/lib/signature-html.ts`), all others are blocked there too.
 
 Every link of the mail – HTML's `<a>` and `<area>` and SVG's `<a>` alike – gets `target="_blank"` and
 `rel="noopener noreferrer"`: SVG's `<a>` ignores the frame's `<base target="_blank">` and would
@@ -616,9 +618,30 @@ with its own API key and allows only what the company admin needs.
   `signature_detail`; Stalwart's `x:Account` has no fields for this). Saving immediately rewrites the
   company signature into your own sender addresses. A line with a placeholder
   without a value is dropped (`server/company/signature.ts`): in plain text the line, in HTML its text including
-  `<br>` and whatever it leaves empty (bold, a whole paragraph), in a table the whole row
+  its icon, `<br>` and whatever it leaves empty (bold, a whole paragraph), in a table the whole row
   including its label (and the table if no row remains); intentional blank lines of the
-  template stay.
+  template stay. In a layout table, where a cell holds several lines or spans rows, only the line goes
+  (`server/company/signature-rows.ts`). Its label in the column beside it goes too if both columns have the same number of
+  lines, at least two, and the values are nothing but placeholders.
+- **Signature with HTML and pictures:** Your own signature and the company signature applied to you are the
+  `htmlSignature` of the JMAP `Identity`. One from HTML source is wrapped in `<div data-signature-html>`; the composer keeps
+  that as one closed block (`src/mail-core/signature/block.ts`) and shows it in a shadow root, and in
+  a quoted mail the mark is taken off. Rules from a `<style>` (Outlook) are written to the elements
+  they apply to (`src/lib/signature-styles.ts`). The browser sanitizes it when it is saved, when it is shown and
+  when a mail is written (`src/lib/signature-html.ts`); the server checks only the size of the company template.
+  Uploaded and embedded pictures are stored inside it as `data:` URIs; one with a web address stays a
+  link to the internet. While editing, one that cannot be loaded (`cid:`, a file path) is an `<img>` without `src` whose
+  `data-picture` keeps its reference; preview and editor draw it as a placeholder (`src/lib/signature-gaps.ts`,
+  `src/mail-core/signature/gap.ts`), and saving puts the alternative text there.
+  Pictures embedded in a mail are shown from `blob:` URLs that end when it closes, so Kontext keeps those of the last
+  copy in memory for a paste into a signature (`src/lib/copied-mail.ts`). It also remembers whether the mail was shown
+  dark: the browser copies the colors it shows, and `lightColors` (`src/lib/mail-colors.ts`) turns them back for white
+  paper, only roughly where a color had been raised further to be readable.
+  The browser shrinks pictures, aiming for 40 KB each, because Stalwart by default takes
+  at most 102,400 bytes per signature (`maxSignatureSize`); Kontext stops at 100,000. When a mail is
+  written each embedded picture becomes a file of its own with a Content-ID. Unlike an attachment, which is uploaded at
+  once, it stays in the browser until the draft is saved or the mail is sent, and goes out as an inline
+  part (`cid:`), encrypted mails included.
 - **“External” hint:** The switch is in `company_setting`, the partner domains in the
   table `partner_domain`, the trusted domains in `trusted_domain` (`server/company/external-hint.ts`).
   `GET /api/company/external-hint` may be read by every signed-in user – the app needs your own domains for it
@@ -1781,7 +1804,7 @@ Drafts, trash and spam do not count; the mail being read always does.
   - An open card loads its mail like the reading pane does for one mail and marks it read; a closed
     one is a single line and loads nothing.
   - “Last sent” is the newest mail with a copy in the Sent folder, “Last received” the newest
-    without one; both only from two mails on.
+    without one; a mail waiting in [Scheduled](#geplant) is neither. Both only from two mails on.
   - “In reply to …” appears when the first `In-Reply-To` (RFC 5322 §3.6.4) names a mail of the
     conversation other than the one right before it; for that the thread is fetched with
     `messageId` and `inReplyTo` (RFC 8621 §4.1.3).
@@ -1833,7 +1856,7 @@ there (`undoStatus: "canceled"`, RFC 8621 §7). It then takes the recipients fro
 - **Send later:** the arrow next to “Send” – today at 1 pm or 5 pm (as long as that is still
   ahead), tomorrow at 8 am, Monday at 8 am (on Mondays before 8 am: today at 8 am, never more than
   the 7 days the server holds), or a time of your choice. Until then the mail sits in the
-  Sent folder under “Scheduled”, with the time in the list and “Unsend” in the mail.
+  folder [Scheduled](#geplant), with the time in the list and “Unsend” in the mail.
 - **Taking it back:** first the sending is stopped, then the mail goes back to the drafts and opens
   for editing – a mail that did go out never sits in the drafts.
 - **Refused:** If Stalwart refuses every recipient already at `RCPT TO` (an address in its own
@@ -1844,6 +1867,54 @@ there (`undoStatus: "canceled"`, RFC 8621 §7). It then takes the recipients fro
   stays in the window), the window stays open, and the message gives Stalwart's answer per
   recipient (“Not sent – …”, `src/jmap/refused.ts`). Without this check the mail would sit under
   “Sent” or “Scheduled” and never go out.
+
+### The Scheduled folder { #geplant }
+
+A scheduled mail waits in a real folder with the JMAP role `scheduled` (IMAP `\Scheduled`,
+[RFC 9979, 8.2](https://www.rfc-editor.org/rfc/rfc9979.html#section-8.2)), so it does not look sent in
+Thunderbird or on the phone either. Kontext creates it the first time, with the shares of Sent.
+
+- **Scheduling:** the mail is submitted right away and lands in Sent, because `onSuccessUpdateEmail`
+  takes effect when the submission is created, not at the send time
+  (`crates/jmap/src/submission/set.rs` in Stalwart 1.3.2). Then the app stores the send time in
+  Kontext's SQLite (`scheduled_mails`, `PUT /api/scheduled`) and moves the mail
+  (`fileScheduled` in `src/features/scheduled/queries.ts`). If a step fails, the mail stays in Sent
+  with its “Scheduled · …” time and still goes out. Mails held for “Undo” stay in Sent.
+- **After sending:** Stalwart does not move the mail. Every minute the server looks at what is past its
+  time (`server/scheduled/mover.ts`): as long as `EmailSubmission/query` still reports it as `pending`
+  (retried after a refusal), it waits; then the mail moves to Sent. It uses the session of whoever
+  scheduled it, otherwise that of another member; only members get an answer about submissions.
+  If nobody suitable is signed in, the mail goes out on time but stays in Scheduled until the next
+  sign-in. A time without a mail in the folder expires five minutes after the send time (the app
+  stores the time first and files the mail second, and the send time can pass in between).
+- **Stopped but still there:** if a submission was cancelled and the mail stayed in Scheduled (the tab
+  closed before it was moved), the server puts it among the drafts at the send time, not into Sent: `release` in
+  `server/scheduled/scheduled.ts` tells `final` from `canceled`.
+  Stalwart forgets submissions three days after the send time (`expungeSubmissionsAfter`,
+  `crates/email/src/message/delete.rs`); if no one is signed in until then, a cancelled mail counts as sent.
+- **Time:** `GET /api/scheduled` gives it to everyone who can see the Scheduled folder, including deputies
+  and read-only access. “Unsend” is only offered to members, as Stalwart shows only them the submission;
+  the notice in the mail tells the others why. If Kontext does not deliver the times, members see
+  those of the submissions.
+- **Deleting** stops the sending first (`stopSending` in `src/jmap/scheduled.ts`), and “Undo” then
+  brings the mail back as a draft and says so. If the sending cannot be stopped, or the mail is
+  already out, it stays. Archive, move, spam and snooze are not offered there: the mail would go out
+  from another folder without showing it. `src/mail-core/scheduled-mails.ts` asks the server where the
+  mails lie before the app moves, snoozes or deletes them, as a scheduled reply can also be opened from the inbox's
+  conversation.
+- **One by one:** each mail is a row of its own and the toolbar applies to that mail only, also when
+  the list is grouped into conversations, as two mails of one conversation go out at their own times.
+- **Your own copy** (“Keep sent mails”: `both`) waits in your own Scheduled and cannot be deleted
+  there, as that would not stop the mail. Whoever deletes the original or takes it back removes their
+  own copy with it; a colleague's copy stays until the send time, when the server looks at the
+  original's submission (`copyOrigin` in `src/lib/copy-mark.ts`) and moves the copy to Trash if it
+  never went out. People with read-only access can set keywords, too, so the mark only counts for a mail
+  without a submission of its own.
+- **Folder name:** if there already is a folder called “Geplant”, Kontext names its own “Geplant
+  (Kontext)”; the app shows it by its role either way.
+- **Other programs** show the folder but not the time. Moving or deleting the mail there does not stop
+  it: the submission is separate from the mail, so it still goes out (tested with Stalwart 1.3.2 over
+  IMAP and JMAP).
 
 ## Snippets { #textbausteine }
 
@@ -1880,7 +1951,7 @@ A mail “out of the way until …”: the button with the alarm clock above the
   the meantime). No background job uses expired sessions.
   If someone has moved the mail elsewhere in the meantime, it stays where it is.
 - **Several at once:** the bar above selected mails offers the alarm clock if every mail is in a
-  folder it may leave (not drafts, Sent or a read-only folder; `snoozeTargets` in
+  folder it may leave (not drafts, Scheduled, Sent or a read-only folder; `snoozeTargets` in
   `src/lib/selection.ts`) – otherwise not at all, rather than snoozing only some. One call per
   account and folder, each mail into the snooze folder of its account; one “Undo” brings all of
   them back. If one account fails, the other accounts' mails come back right away (all or nothing),
@@ -1901,7 +1972,7 @@ A mail “out of the way until …”: the button with the alarm clock above the
   so an answer that keeps the subject is in it; an `Email/query` with a `header` filter would leave
   the matching to the server. Without an answer the mail gets the inbox as a second folder, unread
   and with `kontext.resurfaced`, and a notification as above. If the mail was taken back or moved
-  out of Sent, nothing happens. A reminder before a scheduled send time is refused; through another
+  out of Sent, nothing happens; while it still waits in Scheduled, the server tries again. A reminder before a scheduled send time is refused; through another
   mailbox (Gmail, GMX, …) there is none, as Kontext does not learn which mail in Sent it became;
   nor with a shared mailbox's address that goes out through the own account (`groupViaOwn`), as
   the answer lands in the shared mailbox (`followUpRefused` in `composer-send.ts`).
@@ -1909,22 +1980,24 @@ A mail “out of the way until …”: the button with the alarm clock above the
 ## Combined folders { #alle-posteingange }
 
 At the top of the sidebar, lists over all mailboxes: All inboxes (`/mail/all/inbox`), All assigned
-to me (`/mail/all/assigned`), All flagged (`/mail/all/flagged`), All snoozed (`/mail/all/snoozed`)
-and All sent (`/mail/all/sent`). They are one table of filters, `COMBINED_FOLDERS` in
+to me (`/mail/all/assigned`), All flagged (`/mail/all/flagged`), All snoozed (`/mail/all/snoozed`),
+All scheduled (`/mail/all/scheduled`) and All sent (`/mail/all/sent`). They are one table of filters, `COMBINED_FOLDERS` in
 `src/features/mail/combined-folders.ts`; the sidebar, the route and the list read only that table.
 Each entry says:
 
 - which mails of a mailbox belong to it: the folder with a JMAP role (RFC 8621, `Mailbox/role`)
-  such as `inbox`, `snoozed` or `sent`, or a condition over the whole mailbox without Trash and
+  such as `inbox`, `snoozed`, `scheduled` or `sent`, or a condition over the whole mailbox without Trash and
   Spam – `hasKeyword: $flagged`, or the conditions of the filter “Assigned to me” in a folder
   (`assignmentConditions` in `src/lib/assignment.ts`, only in shared mailboxes);
-- how the sidebar counts: unread mails of the inboxes, all mails on Snoozed, the matches of the
+- how the sidebar counts: unread mails of the inboxes, all mails on Snoozed and Scheduled, the matches of the
   condition (one `Email/query` per mailbox with `calculateTotal`), or nothing for Sent;
-- from how many contributing mailboxes it shows: two, All assigned to me from one shared mailbox.
+- when it shows: from two contributing mailboxes on, All assigned to me from one shared mailbox; All
+  scheduled only while a mail waits in a mailbox other than your own, or while it is open.
 
 Rows from another mailbox than your own name it, and in the lists by condition every row also
-names its folder; All snoozed is in the order the mails come back, as the single Snoozed folder.
-In All sent a mail the server still holds (“Schedule send”) carries its “Scheduled · …” time, from
+names its folder; All snoozed is in the order the mails come back, as the single Snoozed folder,
+and All scheduled in the order they go out.
+In All sent a mail the server still holds (“Undo”) carries its “Scheduled · …” time, from
 the same query as in the single Sent folder (`heldQuery`, `useHeldMailsOf` in
 `src/features/mail/queries.ts`); a mailbox whose submissions one may not see (shared, not a member) stays without it.
 An opened mail is shown with the toolbar of the folder it lies in

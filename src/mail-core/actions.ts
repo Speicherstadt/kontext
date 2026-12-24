@@ -7,7 +7,6 @@ import { useClient } from "@/auth/auth";
 import {
   copyEmails,
   createMailbox,
-  destroyEmails,
   getMailboxIds,
   JUNK_KEYWORDS,
   listMailboxes,
@@ -20,6 +19,7 @@ import { type Assignment, withAssignment } from "@/lib/assignment";
 import { findRole } from "@/lib/mailboxes";
 import { type MailMove, reverseMove, stillMoved } from "@/lib/undo-move";
 import { adjustUnreadCounts, mailboxesKey, patchCachedEmails } from "@/mail-core/accounts";
+import { useRemoveMutation, useWaiting } from "./scheduled-mails";
 
 export type MoveTarget = { accountId: string; mailboxId: string };
 
@@ -29,9 +29,10 @@ export type MoveTarget = { accountId: string; mailboxId: string };
  */
 const useCopyTo = () => {
   const client = useClient();
+  const { assertMovable } = useWaiting();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({
+    mutationFn: async ({
       accountId,
       emails,
       target,
@@ -39,7 +40,13 @@ const useCopyTo = () => {
       accountId: string;
       emails: EmailSummary[];
       target: MoveTarget;
-    }) => copyEmails(client, accountId, target.accountId, emails, target.mailboxId),
+    }) => {
+      await assertMovable(
+        accountId,
+        emails.map((email) => email.id),
+      );
+      return copyEmails(client, accountId, target.accountId, emails, target.mailboxId);
+    },
     onMutate: ({ accountId, emails }) =>
       patchCachedEmails(
         queryClient,
@@ -114,10 +121,12 @@ const useAssignMutation = () => {
 /** Answers with the move it made, so it can be taken back (`reverseMove`). */
 const useMoveMutation = () => {
   const client = useClient();
+  const { assertMovable } = useWaiting();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (done: MailMove) => {
       const { accountId, ids, from, to, keywords } = done;
+      await assertMovable(accountId, ids);
       await moveEmails(client, accountId, ids, from, to, keywords);
       return done;
     },
@@ -127,18 +136,6 @@ const useMoveMutation = () => {
     onSettled: (_data, _error, { accountId }) => {
       void queryClient.invalidateQueries({ queryKey: [accountId] });
     },
-  });
-};
-
-const useDestroyMutation = () => {
-  const client = useClient();
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ accountId, ids }: { accountId: string; ids: string[] }) =>
-      destroyEmails(client, accountId, ids),
-    onMutate: ({ accountId, ids }) => patchCachedEmails(queryClient, accountId, ids, () => null),
-    onSettled: (_data, _error, { accountId }) =>
-      queryClient.invalidateQueries({ queryKey: [accountId] }),
   });
 };
 
@@ -172,9 +169,8 @@ export const useMailActions = () => {
   const keyword = useKeywordMutation();
   const assign = useAssignMutation();
   const move = useMoveMutation();
-  const destroy = useDestroyMutation();
+  const remove = useRemoveMutation();
   const { mailboxesOf, archiveMailboxId } = useMailboxLookup();
-
   return {
     setSeen: (accountId: string, ids: string[], seen: boolean) =>
       keyword.mutateAsync({ accountId, ids, keyword: "$seen", on: seen }),
@@ -222,7 +218,7 @@ export const useMailActions = () => {
         keywords: { $seen: true },
       }),
     /** Into Spam, and out of it into the inbox; the spam filter learns from both. */
-    markSpam: (accountId: string, ids: string[], from: string, spam: boolean) => {
+    markSpam: async (accountId: string, ids: string[], from: string, spam: boolean) => {
       const to = findRole(mailboxesOf(accountId), spam ? "junk" : "inbox");
       if (!to) throw new Error(spam ? "Kein Spam-Ordner" : "Kein Posteingang");
       return move.mutateAsync({
@@ -233,15 +229,12 @@ export const useMailActions = () => {
         keywords: spam ? JUNK_KEYWORDS.spam : JUNK_KEYWORDS.notSpam,
       });
     },
-    /** Moves to the trash (answering with the move); in the trash it deletes for good. */
-    remove: async (accountId: string, ids: string[], from: string) => {
-      const trash = findRole(mailboxesOf(accountId), "trash");
-      if (!trash || trash.id === from) {
-        await destroy.mutateAsync({ accountId, ids });
-        return undefined;
-      }
-      return move.mutateAsync({ accountId, ids, from, to: trash.id });
-    },
+    /**
+     * Moves to the trash (answering with the move); in the trash it deletes for good. Aus „Geplant“
+     * stoppt es zuerst den Versand; „Rückgängig“ bringt die Mail dann zu den Entwürfen.
+     */
+    remove: (accountId: string, ids: string[], from: string) =>
+      remove.mutateAsync({ accountId, ids, from }),
   };
 };
 

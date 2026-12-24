@@ -20,7 +20,7 @@ import { displayName, formatAddressList } from "@/lib/format";
 import type { PhotoKey } from "@/lib/photo";
 import { rowFace } from "@/lib/row-face";
 import { rowClick } from "@/lib/selection";
-import { directionOf, type SwipeAction } from "@/lib/swipe";
+import { directionOf, type SwipeAction, withoutArchive } from "@/lib/swipe";
 import { tasksOfMail } from "@/lib/tasks";
 import { useOpenedPreview, useShownSubject } from "@/mail-core/opened-mails";
 import { useSwipeSettings } from "@/mail-core/swipe-settings";
@@ -62,6 +62,8 @@ type Props = {
   photoOf: (person: PhotoKey) => string | undefined;
   /** A swipe on the phone let go far enough. */
   onSwipe: (action: SwipeAction) => void;
+  /** In „Geplant“: von dort führt nur das Löschen weg (mail-core/scheduled-mails.ts). */
+  scheduled?: boolean;
   /** The items of its right-click menu. */
   menu: ReactNode;
 };
@@ -75,10 +77,12 @@ const useRowGestures = ({
   onPick,
   onOpen,
   onSwipe,
-}: Pick<Props, "selecting" | "onPick" | "onOpen" | "onSwipe">) => {
+  scheduled,
+}: Pick<Props, "selecting" | "onPick" | "onOpen" | "onSwipe" | "scheduled">) => {
   const phone = !useMediaQuery("(min-width: 768px)");
   const finger = useMediaQuery("(pointer: coarse)");
-  const swipes = useSwipeSettings();
+  const settings = useSwipeSettings();
+  const swipes = scheduled ? withoutArchive(settings) : settings;
   const swipe = useSwipe(swipes, onSwipe);
   // A long press picks the mail; the finger sliding on afterwards is no swipe any more.
   const pickByPress = useLongPress(() => {
@@ -156,6 +160,7 @@ export const MessageRow = ({
   group,
   photoOf,
   onSwipe,
+  scheduled,
   menu,
 }: Props) => {
   const { email, account } = row;
@@ -176,6 +181,7 @@ export const MessageRow = ({
     onPick,
     onOpen,
     onSwipe,
+    scheduled,
   });
   const startMailDrag = useStartMailDrag();
   return (

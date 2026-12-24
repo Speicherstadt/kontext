@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { darkBackgroundColor, darkStylesheet, darkTextColor, parseColor } from "./mail-colors";
+import {
+  darkBackgroundColor,
+  darkStylesheet,
+  darkTextColor,
+  lightColors,
+  parseColor,
+} from "./mail-colors";
 
 describe("parseColor", () => {
   it("reads hex, rgb() and the names mails use", () => {
@@ -95,5 +101,35 @@ describe("darkStylesheet", () => {
     expect(darkStylesheet(".color:hover { text-decoration: underline }")).toBe(
       ".color:hover { text-decoration: underline }",
     );
+  });
+});
+
+describe("lightColors", () => {
+  const back = (html: string) => {
+    const { body } = new DOMParser().parseFromString(html, "text/html");
+    lightColors(body);
+    return body.innerHTML;
+  };
+
+  it("gives text and paper turned for the dark theme their own colours back", () => {
+    const [text, paper] = [darkTextColor("#007FA3")!, darkBackgroundColor("#ffffff")!];
+    expect(back(`<p style="color: ${text}; background-color: ${paper};">Anna</p>`)).toBe(
+      '<p style="color: rgb(0, 127, 163); background-color: rgb(255, 255, 255);">Anna</p>',
+    );
+  });
+
+  it("turns the attributes back too, as hex: they know no rgb()", () => {
+    const [text, paper] = [darkTextColor("#007FA3")!, darkBackgroundColor("#ffffff")!];
+    const cell = `<td bgcolor="${paper}"><font color="${text}">Anna</font></td>`;
+    expect(back(`<table><tbody><tr>${cell}</tr></tbody></table>`)).toBe(
+      '<table><tbody><tr><td bgcolor="#ffffff"><font color="#007fa3">Anna</font></td></tr></tbody></table>',
+    );
+  });
+
+  it("leaves white text on a button that had stayed as it was", () => {
+    const button =
+      '<td style="background-color: rgb(0, 80, 160);"><a style="color: rgb(255, 255, 255);">Mail</a></td>';
+    const table = `<table><tbody><tr>${button}</tr></tbody></table>`;
+    expect(back(table)).toBe(table);
   });
 });

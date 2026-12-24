@@ -34,8 +34,6 @@ export const mailSearchSchema = z.object({
   unread: z.boolean().optional().catch(undefined),
   /** In a shared mailbox: only the open mails given to me, or all open ones (lib/assignment.ts). */
   assigned: z.enum(["mine", "open"]).optional().catch(undefined),
-  /** The Sent folder: only the mails still waiting to go out ("Später senden"). */
-  scheduled: z.boolean().optional().catch(undefined),
   /** Phone only: the folder list as its own screen. */
   folders: z.boolean().optional().catch(undefined),
 });
