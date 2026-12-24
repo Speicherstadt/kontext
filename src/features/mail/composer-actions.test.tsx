@@ -163,3 +163,24 @@ it("geht nach der Wahl, wie Empfänger ohne Schlüssel die Mail bekommen, auf �
     screen.getAllByRole("button", { name: /^Weitere Aktionen/ })[1],
   );
 });
+
+it("bleibt auf „Schlüssel suchen“, wenn die Suche nichts findet", () => {
+  const choice = (finding: boolean) => ({
+    encrypt: true,
+    linkChoice: {
+      missing: ["kunde@example.test"],
+      finding,
+      onFind: vi.fn(),
+      onLink: vi.fn(),
+      onPlain: vi.fn(),
+    },
+  });
+  const { rerender } = render(bar(false, choice(false)));
+  const find = screen.getByRole("button", { name: "Schlüssel suchen" });
+  find.focus();
+  rerender(bar(false, choice(true)));
+  // Der Browser nimmt einem gesperrten Knopf den Fokus, jsdom nicht.
+  find.blur();
+  rerender(bar(false, choice(false)));
+  expect(document.activeElement).toBe(find);
+});

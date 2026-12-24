@@ -52,42 +52,57 @@ export type LinkChoice = {
   onPlain: () => void;
 };
 
+/** Once `busy` is over and has taken the focused button away (or locked it), the focus goes on. */
+const useFocusAfter = (busy: boolean, focus: () => void) => {
+  const was = useRef(false);
+  useEffect(() => {
+    if (was.current && !busy && document.activeElement === document.body) focus();
+    was.current = busy;
+  });
+};
+
 /** No key for some recipients: what to do is asked, never decided for one (#402). */
-const LinkChoiceNote = ({ choice }: { choice: LinkChoice }) => (
-  <div
-    role="status"
-    className="flex flex-col gap-2.5 rounded-[10px] border border-border bg-subtle p-3"
-  >
-    <div className="flex items-start gap-2.5">
-      <KeyRound size={16} className="mt-px shrink-0 text-muted" aria-hidden="true" />
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="break-words text-[13px] font-medium">
-          {m.secure_missing_key({ names: choice.missing.join(", ") })}
-        </span>
-        <span className="text-[12px] text-muted">{m.secure_missing_key_hint()}</span>
+const LinkChoiceNote = ({ choice }: { choice: LinkChoice }) => {
+  const find = useRef<HTMLButtonElement>(null);
+  // Nothing found.
+  useFocusAfter(choice.finding, () => find.current?.focus());
+  return (
+    <div
+      role="status"
+      className="flex flex-col gap-2.5 rounded-[10px] border border-border bg-subtle p-3"
+    >
+      <div className="flex items-start gap-2.5">
+        <KeyRound size={16} className="mt-px shrink-0 text-muted" aria-hidden="true" />
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <span className="break-words text-[13px] font-medium">
+            {m.secure_missing_key({ names: choice.missing.join(", ") })}
+          </span>
+          <span className="text-[12px] text-muted">{m.secure_missing_key_hint()}</span>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-2 pl-7">
+        <Button type="button" variant="outline" size="sm" onClick={choice.onLink}>
+          {m.secure_choose_link()}
+        </Button>
+        <Button type="button" variant="outline" size="sm" onClick={choice.onPlain}>
+          {m.secure_choose_plain()}
+        </Button>
+        <Button
+          ref={find}
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="text-accent"
+          disabled={choice.finding}
+          onClick={choice.onFind}
+        >
+          <Search size={14} aria-hidden="true" />
+          {choice.finding ? m.secure_finding_key() : m.secure_find_key()}
+        </Button>
       </div>
     </div>
-    <div className="flex flex-wrap items-center gap-2 pl-7">
-      <Button type="button" variant="outline" size="sm" onClick={choice.onLink}>
-        {m.secure_choose_link()}
-      </Button>
-      <Button type="button" variant="outline" size="sm" onClick={choice.onPlain}>
-        {m.secure_choose_plain()}
-      </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        className="text-accent"
-        disabled={choice.finding}
-        onClick={choice.onFind}
-      >
-        <Search size={14} aria-hidden="true" />
-        {choice.finding ? m.secure_finding_key() : m.secure_find_key()}
-      </Button>
-    </div>
-  </div>
-);
+  );
+};
 
 const signNote = (signWith: "smime" | "pgp") =>
   signWith === "smime" ? m.sign_on_smime() : m.sign_on_pgp();
@@ -133,15 +148,6 @@ const StatusLines = ({
     ) : null}
   </>
 );
-
-/** Once `busy` is over and has taken the focused button away (or locked it), the focus goes on. */
-const useFocusAfter = (busy: boolean, focus: () => void) => {
-  const was = useRef(false);
-  useEffect(() => {
-    if (was.current && !busy && document.activeElement === document.body) focus();
-    was.current = busy;
-  });
-};
 
 /** "Senden" and "Später senden"; held back while it is not chosen how recipients without a key get it. */
 const SendButtons = ({ sending, canSend, encrypt, linkChoice, onSendLater }: Props) => {
