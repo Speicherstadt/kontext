@@ -31,9 +31,11 @@ IMAP and SMTP.
   shows who has already replied (“Jonas · 14:02”). Permissions per person: no access, read only,
   read and send. [More](architecture.md#gemeinsame-postfacher)
 - **Folding the sidebar:** every mailbox and “Mailboxes” fold in and out at their heading, as in
-  Outlook or Thunderbird; the heading only folds, it does not open the inbox. Your mailbox and
-  “Mailboxes” start unfolded, each mailbox in it folded in; the sidebar remembers your choice on
-  each device until you sign out. While the open folder is in a folded-in part, its heading is marked.
+  Outlook or Thunderbird; the heading only folds, it does not open the inbox. A mail dragged
+  onto a folded heading and held there for half a second unfolds it, so you can drop it into a
+  folder inside. Your mailbox and “Mailboxes” start unfolded, each mailbox in it folded in; the
+  sidebar remembers your choice on each device until you sign out. While the open folder is in a
+  folded-in part, its heading is marked.
 - **Assigning mails:** In info@, “Assign” gives a mail to a person (“Assign to me”, a
   colleague from the mailbox, nobody) and ticks it off as “Done”. Everyone in the mailbox sees it on the mail and
   in the list (“Anna”, “Done · Anna”); the filters “Assigned to me” and “Open” show what
