@@ -1,9 +1,9 @@
-/** The regions of a page the focus can go to: "Zum Inhalt springen", and after a mail is written. */
+/** Die Bereiche, in die der Fokus springt: „Zum Inhalt springen“ und nach dem Schreiben einer Mail. */
 
-/** Where a page marks its content (`data-skip-target`, the mail and contact lists), else its <main>. */
+/** Wo eine Seite ihren Inhalt markiert (`data-skip-target`, Mail- und Kontaktliste), sonst <main>. */
 export const CONTENT = ["[data-skip-target]", "main"];
 
-/** Focuses the first of `selectors` in sight; a phone hides the regions of its other screens. */
+/** Fokussiert den ersten sichtbaren Bereich; am Handy sind die der anderen Ansichten verborgen. */
 export const focusContent = (selectors: string[]): void => {
   const region = selectors
     .flatMap((selector) => [...document.querySelectorAll<HTMLElement>(selector)])

@@ -152,6 +152,41 @@ describe("the question before discarding", () => {
     expect(confirm).toHaveBeenCalledOnce();
   });
 
+  it("asks for a changed „Antwort an“, a swapped file and one still uploading", async () => {
+    const file = (name: string) => ({ blobId: name, name, type: "text/plain", size: 3 });
+    const changes: ((state: ReturnType<typeof useComposerState>) => void)[] = [
+      (state) => state.setReplyTo([{ name: null, email: "info@example.test" }]),
+      (state) => state.setAttachments([file("neu.txt")]),
+      (state) => state.setUploading(1),
+    ];
+    for (const change of changes) {
+      confirm.mockClear();
+      const { result, rerender } = writing({ mode: "forward" }, undefined, "", false);
+      act(() => {
+        result.current.state.setSubject("Fwd: Angebot");
+        result.current.state.setAttachments([file("alt.txt")]);
+        result.current.state.initialized.current = true;
+      });
+      rerender();
+      act(() => change(result.current.state));
+      await act(() => result.current.draft.discard());
+      expect(confirm).toHaveBeenCalledOnce();
+    }
+  });
+
+  it("does not ask because the autosave gave a file its blob in the draft", async () => {
+    const file = { blobId: "b1", name: "alt.txt", type: "text/plain", size: 3 };
+    const { result, rerender } = writing({ mode: "forward" }, undefined, "", false);
+    act(() => {
+      result.current.state.setAttachments([file]);
+      result.current.state.initialized.current = true;
+    });
+    rerender();
+    act(() => result.current.state.setAttachments([{ ...file, blobId: "b2" }]));
+    await act(() => result.current.draft.discard());
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
   it("asks for what was written before the form was filled", async () => {
     const { result, rerender } = writing({}, undefined, "", false);
     act(() => result.current.state.setSubject("Angebot"));
@@ -180,7 +215,9 @@ describe("the focus after leaving the form", () => {
       Object.defineProperty(el, "offsetParent", { value: document.body });
   };
 
-  const left = async (mode: DraftInput["mode"] = "new") => {
+  /** `email`: the mail the address names while writing. */
+  const left = async (mode: DraftInput["mode"] = "new", email?: string) => {
+    navigate.mockImplementation(async ({ search }) => search({ email }));
     const { result, unmount } = writing({ mode });
     await act(() => result.current.draft.leave());
     unmount();
@@ -195,8 +232,14 @@ describe("the focus after leaving the form", () => {
 
   it("goes to the mail still open after an answer", async () => {
     page();
-    await left("reply");
+    await left("reply", "e1");
     expect(document.activeElement).toBe(main());
+  });
+
+  it("goes to the list after several mails forwarded as files, where none is open", async () => {
+    page();
+    await left("forwardEml");
+    expect(document.activeElement).toBe(list());
   });
 
   it("is left alone when the form goes without being left, as with another folder", async () => {

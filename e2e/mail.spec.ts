@@ -970,6 +970,7 @@ test.describe("Mail am Handy @phone", () => {
     await page.keyboard.press("Escape");
     await discardWritten(page);
     await expect(form).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "Nachrichtenliste" })).toBeFocused();
 
     // "Als Entwurf speichern" from the menu saves and closes the mail.
     await page.getByRole("link", { name: "Neue Mail" }).first().click();
@@ -1002,6 +1003,24 @@ test.describe("Mail am Handy @phone", () => {
     await expect(form.getByRole("button", { name: "Weitere Aktionen" })).toHaveClass(/text-warn/);
     await expect(form.getByRole("button", { name: "Weitere Aktionen" })).toBeFocused();
     await discardWritten(page);
+  });
+
+  test("führt nach einer Antwort zurück in die Mail @phone", async ({ page }) => {
+    const subject = unique("Termin Wartung");
+    await addMail("jonas", "jonas", subject);
+    await login(page);
+    await page.getByRole("list", { name: "Posteingang" }).getByText(subject).click();
+    await expect(page.getByRole("heading", { name: subject })).toBeVisible();
+    await page
+      .getByRole("link", { name: /^Antworten/ })
+      .first()
+      .click();
+    const form = page.getByRole("form", { name: "Neue Mail" });
+    await expect(form.getByLabel("Betreff")).toHaveValue(`Re: ${subject}`);
+    // Unchanged, it goes without a question.
+    await form.getByRole("button", { name: "Verwerfen" }).click();
+    await expect(form).toHaveCount(0);
+    await expect(page.getByRole("main", { name: "Mail" })).toBeFocused();
   });
 
   test("lädt für Liste und Mail keine Verschlüsselung nach @phone", async ({ page }) => {
@@ -1217,6 +1236,10 @@ test.describe("Entwürfe", () => {
     await question.getByRole("button", { name: "Abbrechen" }).click();
     await expect(form.getByLabel("Betreff")).toHaveValue(subject);
     await expect(form.getByRole("button", { name: "Verwerfen" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Escape");
+    await expect(question).toHaveCount(0);
+    await expect(form.getByLabel("Betreff")).toHaveValue(subject);
     await discardWritten(page);
     await expect(form).toHaveCount(0);
     // Not at the top of the page: the keyboard goes on in the list.

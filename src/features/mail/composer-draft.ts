@@ -2,7 +2,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import type { Editor } from "@tiptap/react";
-import { useEffect, useRef } from "react";
+import { type RefObject, useEffect, useRef } from "react";
 import type { useToast } from "@/components/ui/toast";
 import type { JmapClient } from "@/jmap/client";
 import { draftParts, saveDraft } from "@/jmap/mail";
@@ -12,7 +12,7 @@ import { savedBlobs, withSavedBlob } from "@/lib/draft-blobs";
 import { registerDraftFlush } from "@/lib/draft-flush";
 import { CONTENT, focusContent } from "@/lib/focus-content";
 import { m } from "@/paraglide/messages";
-import { useDiscardQuestion } from "./composer-discard";
+import { contentOf, useDiscardQuestion } from "./composer-discard";
 import type { OutgoingMail } from "./composer-files";
 import type { useComposerImages } from "./composer-images";
 import type { ComposerState } from "./composer-state";
@@ -32,35 +32,11 @@ export type DraftInput = {
   toast: ReturnType<typeof useToast>;
 };
 
-/** Leaves the form: the composer's search parameters go, an opened mail stays (not for a new one). */
-const useLeave = (state: ComposerState, mode: ComposeMode) => {
-  const navigate = useNavigate();
-  return () => {
-    state.left.current = true;
-    return navigate({
-      to: ".",
-      search: (prev) => ({
-        ...prev,
-        compose: undefined,
-        to: undefined,
-        cc: undefined,
-        subject: undefined,
-        body: undefined,
-        shared: undefined,
-        emails: undefined,
-        source: undefined,
-        email: mode === "new" || mode === "draft" ? undefined : prev.email,
-      }),
-    });
-  };
-};
-
 /**
  * Once the form is left, the focus goes on in what shows then, not to the top of the page: the
- * answered or forwarded mail, else the list. Put elsewhere meanwhile, it stays there.
+ * mail still open, else the list. Put elsewhere meanwhile, it stays there.
  */
-const useFocusAfter = ({ left }: ComposerState, mode: ComposeMode) => {
-  const toList = mode === "new" || mode === "draft";
+const useFocusAfter = (left: ComposerState["left"], mailStays: RefObject<boolean>) =>
   useEffect(
     () => () => {
       if (!left.current) return;
@@ -68,11 +44,39 @@ const useFocusAfter = ({ left }: ComposerState, mode: ComposeMode) => {
       setTimeout(() => {
         const { activeElement } = document;
         if (activeElement && activeElement !== document.body) return;
-        focusContent(toList ? CONTENT : CONTENT.toReversed());
+        focusContent(mailStays.current ? CONTENT.toReversed() : CONTENT);
       });
     },
-    [left, toList],
+    [left, mailStays],
   );
+
+/** Leaves the form: the composer's search parameters go, an opened mail stays (not for a new one). */
+const useLeave = (state: ComposerState, mode: ComposeMode) => {
+  const navigate = useNavigate();
+  const mailStays = useRef(false);
+  useFocusAfter(state.left, mailStays);
+  return () => {
+    state.left.current = true;
+    return navigate({
+      to: ".",
+      search: (prev) => {
+        const email = mode === "new" || mode === "draft" ? undefined : prev.email;
+        mailStays.current = Boolean(email);
+        return {
+          ...prev,
+          compose: undefined,
+          to: undefined,
+          cc: undefined,
+          subject: undefined,
+          body: undefined,
+          shared: undefined,
+          emails: undefined,
+          source: undefined,
+          email,
+        };
+      },
+    });
+  };
 };
 
 /** Saves the current state as the draft (replacing the previous one); one save at a time. */
@@ -115,8 +119,7 @@ const autosaveWith = (input: DraftInput, isEmpty: () => boolean) => async (): Pr
  */
 const useAutosave = (input: DraftInput, autosave: () => Promise<void>, isEmpty: () => boolean) => {
   const { state } = input;
-  const { to, cc, bcc, replyTo, subject, attachments, identityId } = state;
-  const changeKey = `${state.changes}|${JSON.stringify([to, cc, bcc, replyTo, subject, attachments.length, identityId])}`;
+  const changeKey = `${state.identityId}|${contentOf(state)}`;
   const lastSaved = useRef<string | null>(changeKey);
   useEffect(() => {
     if (!state.initialized.current || state.sending || changeKey === lastSaved.current) return;
@@ -157,7 +160,6 @@ const useAutosave = (input: DraftInput, autosave: () => Promise<void>, isEmpty: 
 export const useComposerDraft = (input: DraftInput) => {
   const { state, client, queryClient, editor, pics, toast } = input;
   const leave = useLeave(state, input.mode);
-  useFocusAfter(state, input.mode);
   const isEmpty = () =>
     state.to.length + state.cc.length + state.bcc.length === 0 &&
     !state.subject.trim() &&
