@@ -1713,9 +1713,10 @@ in Gmail: list and reading pane are side by side, and the selection stays. On ph
 tablets, which cannot hover, selecting starts with “Select” beside the title or a long press on a
 mail; while it is active, a tap on the row selects instead of opening the mail (`rowClick` in
 `src/lib/selection.ts`, `src/components/use-long-press.ts`). While something is selected, a bar
-lies over the list's title and search, so the rows do not move: archive, delete, snooze, spam,
-read/unread, flag, tasks, forward as attachment, category, move. The actions stay on one line: what has
-no room goes behind “More actions” (`src/lib/fitting.ts`), next to replying when one mail is selected.
+lies over the list's title and search, so the rows do not move; it repeats the search term, and `/`
+clears the selection before it focuses the search. Its actions: archive, delete, snooze, spam,
+read/unread, flag, tasks, forward as attachment, category, move. They stay on one line: what has no
+room goes behind “More actions” (`src/lib/fitting.ts`), next to replying when one mail is selected.
 
 From `md` on, the list's right edge can be dragged between 320 and 640 px, or moved with the arrow
 keys; a double-click brings back the default (`src/components/shell/list-column.tsx`). The width is

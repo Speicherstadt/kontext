@@ -1,7 +1,7 @@
 /** The list's picked mails, and moving through it with the keyboard (list-frame.tsx). */
 import { useNavigate } from "@tanstack/react-router";
 import type { Virtualizer } from "@tanstack/react-virtual";
-import { type RefObject, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useUndoShortcut } from "@/components/undo";
 import { useShortcuts } from "@/components/use-shortcuts";
 import type { MailSearch } from "@/features/mail/search-params";
@@ -15,7 +15,6 @@ import {
   toggleKey,
 } from "@/lib/selection";
 import type { Row } from "./list-frame";
-import type { SearchBoxHandle } from "./search-box";
 
 /**
  * Picking rows: one by one, a range with Shift, or all; kept only while listed. Another folder or
@@ -78,7 +77,7 @@ type Keys = {
   search: MailSearch;
   isDraft: boolean;
   virtualizer: Virtualizer<HTMLDivElement, Element>;
-  searchRef: RefObject<SearchBoxHandle | null>;
+  onSearch: () => void;
   pickOpen: (row: Row) => void;
   onOpen: (row: Row) => void;
 };
@@ -89,7 +88,7 @@ export const useListKeys = ({
   search,
   isDraft,
   virtualizer,
-  searchRef,
+  onSearch,
   pickOpen,
   onOpen,
 }: Keys) => {
@@ -113,7 +112,7 @@ export const useListKeys = ({
   };
   useShortcuts({
     c: () => void navigate({ to: ".", search: { compose: "new" } }),
-    "/": () => searchRef.current?.focus(),
+    "/": onSearch,
     j: () => step(1),
     k: () => step(-1),
     // x: the open mail into the selection, as in Gmail.
