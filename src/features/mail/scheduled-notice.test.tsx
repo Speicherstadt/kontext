@@ -63,3 +63,12 @@ it("schweigt bei einer zurückgeholten Mail, deren alte Zeit noch gespeichert is
   const { container } = show("drafts");
   expect(container.textContent).toBe("");
 });
+
+it("erkennt die Mail wieder, wenn ihre Unterhaltung zusammengelegt wurde", () => {
+  // Stalwart gab ihr eine neue Kennung, der Versand und die gemerkte Zeit haben die alte.
+  stub.held = [{ emailId: "caaaaaar", submissionId: "s", sendAt } as HeldMail];
+  const email = { id: "buaaaaar", mailboxIds: { plan: true }, keywords: {} };
+  render(<ScheduledNotice accountId="info" email={email} />);
+  expect(screen.getByText(/^Wird .* 08:00 gesendet/)).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Nicht senden" })).toBeTruthy();
+});
