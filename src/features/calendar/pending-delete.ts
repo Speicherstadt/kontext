@@ -10,6 +10,8 @@ type Deletion = {
   hides: (event: CalendarEvent) => boolean;
   /** Löscht sofort; ein zweiter Aufruf wartet nur auf den ersten. */
   commit: () => Promise<void>;
+  /** Hält den Timer an, ohne zu löschen. */
+  stop: () => void;
 };
 
 // Ersetzt statt verändert: useSyncExternalStore erkennt Änderungen an der Identität.
@@ -63,6 +65,7 @@ export const scheduleDeletion = ({
   };
   const deletion: Deletion = {
     hides,
+    stop: () => clearTimeout(timer),
     commit: () => {
       clearTimeout(timer);
       onStart(cancel);
@@ -80,6 +83,15 @@ export const scheduleDeletion = ({
 /** Löscht alles Wartende sofort, z. B. vor dem Abmelden. */
 export const flushDeletions = async (): Promise<void> => {
   await Promise.all(store.pending.map((deletion) => deletion.commit()));
+};
+
+/**
+ * Gibt alles Wartende auf, wenn die Anmeldung schon zu Ende ist: Löschen ginge nicht mehr, und die
+ * Nachfrage beim Verlassen hielte das Neuladen auf.
+ */
+export const dropDeletions = (): void => {
+  for (const deletion of store.pending) deletion.stop();
+  update([]);
 };
 
 const subscribe = (listener: () => void) => {
