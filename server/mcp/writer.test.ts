@@ -469,6 +469,81 @@ describe("a draft's attachments", () => {
     expect(files()).toMatchObject([{ name: "Rechnung 4711.pdf" }]);
   });
 
+  it("may come as Base64 in lines, with + and / and padding", async () => {
+    const { writer, sent } = stalwart();
+    // RFC 2045 §6.8: line breaks are no part of the content; "QUJDRA==" is "ABCD".
+    await writer.createDraft({
+      ...text,
+      attachments: [{ ...pdf, contentBase64: "+/+/\r\nQUJD\nRA==\r\n" }],
+    });
+    expect(sent("Blob/upload")).toMatchObject([
+      { create: { a0: { data: [{ "data:asBase64": "+/+/QUJDRA==" }] } } },
+    ]);
+  });
+
+  it("count the bytes of a file, not the padding of its Base64", async () => {
+    // Eight million characters with one "=" are 5,999,999 bytes (RFC 4648 §4), one more is 6 MB.
+    const almost = `${"A".repeat(7_999_999)}=`;
+    const { writer, sent } = stalwart([part({ size: 1 })]);
+    await writer.createDraft({
+      ...text,
+      attachments: [
+        { ...pdf, contentBase64: almost },
+        { fromEmailId: "m1", partId: "3" },
+      ],
+    });
+    expect(sent("Email/set")).toHaveLength(1);
+  });
+
+  it("are application/octet-stream when the agent names no type", async () => {
+    const { writer, sent, files } = stalwart();
+    await writer.createDraft({
+      ...text,
+      attachments: [{ name: "Plan.dwg", contentBase64: PDF }],
+    });
+    expect(sent("Blob/upload")).toMatchObject([
+      { create: { a0: { type: "application/octet-stream" } } },
+    ]);
+    expect(files()).toMatchObject([{ name: "Plan.dwg", type: "application/octet-stream" }]);
+  });
+
+  it("taken over from a mail get the agent's name, and one when the mail gives none", async () => {
+    const { writer, files } = stalwart([part(), part({ partId: "4", name: null })]);
+    await writer.createDraft({
+      ...text,
+      attachments: [
+        { name: "Hoffmann Rechnung.pdf", fromEmailId: "m1", partId: "3" },
+        { fromEmailId: "m1", partId: "4" },
+      ],
+    });
+    expect(files()).toMatchObject([{ name: "Hoffmann Rechnung.pdf" }, { name: "anhang" }]);
+  });
+
+  it("come from the draft's own mailbox when no account is named", async () => {
+    const { writer, files } = stalwart([part()], "b");
+    await writer.createDraft({
+      ...text,
+      accountId: "b",
+      attachments: [{ fromEmailId: "m1", partId: "3" }],
+    });
+    expect(files()).toMatchObject([{ blobId: "blob-rechnung" }]);
+  });
+
+  it("never come from an account that shares no mail", async () => {
+    const { call, sent } = stalwart([part()], "k");
+    const calendarOnly = account({ id: "k", name: "max", personal: false, mail: false });
+    const writer = createWriter({
+      client: { call } as unknown as JmapClient,
+      reader: { accounts: async () => [account(), calendarOnly] } as unknown as Reader,
+      taskApi: async () => ({ status: 200, body: {} }),
+    });
+    const attachments = [{ fromAccountId: "k", fromEmailId: "m1", partId: "3" }];
+    await expect(writer.createDraft({ ...text, attachments })).rejects.toThrow(
+      "Unbekanntes Konto: k",
+    );
+    expect(sent("Email/get")).toEqual([]);
+  });
+
   it("Angriff: kein Anhang aus einem Konto, das die Person nicht sieht", async () => {
     const { writer, sent } = stalwart([part()], "fremd");
     const attachments = [{ fromAccountId: "fremd", fromEmailId: "m1", partId: "3" }];
@@ -511,7 +586,13 @@ describe("a draft's attachments", () => {
   });
 
   it("Angriff: ein ungültiger Typ kommt nicht in die Kopfzeile", async () => {
-    const bad = ["application/pdf\r\nBcc: x@evil.test", "pdf", "multipart/mixed", "a/b; name=x"];
+    const bad = [
+      "application/pdf\r\nBcc: x@evil.test",
+      "pdf",
+      "multipart/mixed",
+      "Multipart/Mixed",
+      "a/b; name=x",
+    ];
     for (const type of bad) {
       const { writer, sent, files } = stalwart([part({ type })]);
       await expect(

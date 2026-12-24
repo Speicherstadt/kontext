@@ -207,6 +207,20 @@ describe("the MCP endpoint", () => {
     expect((await handleMcp(draft(16_000_000), options)).status).toBe(413);
   });
 
+  it("takes 20 attachments on a draft, not 21, and answers too large a file itself", async () => {
+    const draft = (attachments: { name: string; contentBase64: string }[]) =>
+      rpc("tools/call", { name: "create_draft", arguments: { text: "Anbei.", attachments } }, [
+        "read",
+        "write",
+      ]);
+    const small = Array.from({ length: 21 }, () => ({ name: "a", contentBase64: "QUJD" }));
+    expect((await draft(small.slice(1))).result.isError).toBeFalsy();
+    expect(JSON.stringify(await draft(small))).toMatch(/isError":true|"error"/);
+    // Eleven million characters are over 6 MB: the writer says so, not a 413.
+    const large = [{ name: "a", contentBase64: "A".repeat(11_000_000) }];
+    expect(JSON.stringify(await draft(large))).toContain("a 11000000");
+  });
+
   it("tells an agent how to attach a file, and that get_mail names the parts", async () => {
     const tools = (await rpc("tools/list", {}, ["read", "write"])).result.tools as (Listed & {
       description: string;
