@@ -132,7 +132,8 @@ export const sendEmail = async (
     ],
     [CAPABILITIES.core, CAPABILITIES.mail, CAPABILITIES.submission],
   );
-  assertSetOk(responses[0]![1], "Entwurf");
+  // The draft gone already is no failure: the mail is out, and trying again would send it twice.
+  assertSetOrGone(responses[0]![1], "Entwurf");
   assertSetOk(responses[1]![1], "Versand");
   const created = (result: unknown, key: string) =>
     (result as { created?: Record<string, { id: string; undoStatus?: string }> }).created?.[key];
