@@ -198,10 +198,8 @@ export const createMailWatch = ({
               "g",
             ],
           ]);
-          const event = got?.list?.[0];
-          // Eine Aufgabe aus einem anderen Programm kann erinnern, ohne einen Beginn zu haben.
-          if (event && hasStart(event))
-            await pusher.notify([memberId], reminderNotice(alert, event));
+          const event = got?.list?.find(hasStart);
+          if (event) await pusher.notify([memberId], reminderNotice(alert, event));
         };
 
         const url = fillTemplate(session.eventSourceUrl, {
