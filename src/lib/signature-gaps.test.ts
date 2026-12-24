@@ -66,4 +66,11 @@ describe("ein Bild, das mit dem HTML nicht mitkam", () => {
     const cut = '<p>Weber<img data-picture="file:///C:/logo.png"><img data-picture="cid:a"></p>';
     expect(pastedWithGaps(cut)).toBe(cut);
   });
+
+  it("geht ohne die Knöpfe der Vorschau hinaus, wenn man die Signatur dort kopiert", () => {
+    const copied = `<p><img src="${PNG}" alt="Logo" data-picture="bild-1" role="button" tabindex="0" aria-label="Logo ersetzen"></p>`;
+    expect(unfoldPictures(foldPictures({ html: copied, pictures: {} }))).toBe(
+      `<p><img src="${PNG}" alt="Logo"></p>`,
+    );
+  });
 });
