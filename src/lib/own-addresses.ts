@@ -74,6 +74,15 @@ export const addressBadge = (email: Addressed, addresses: string[]): string | nu
 };
 
 /**
+ * The addresses `addressBadge` takes for a mailbox: its own, and for the person's own mailbox also
+ * those of the other mailboxes (Gmail, GMX, …) fetched into it (#570). They are no identities in
+ * Stalwart, so only the badge counts them, not the sidebar's name nor the sender of an answer.
+ * Empty as long as the own addresses are: the first other mailbox would be the main address.
+ */
+export const badgeAddresses = (own: string[], isPersonal: boolean, external: string[]): string[] =>
+  isPersonal && own.length ? [...new Set([...own, ...external.map(baseAddress)])] : own;
+
+/**
  * How the sidebar and the lists name a mailbox. A shared one by its full address, as everywhere
  * (#23, #56); the own one too, unless it has several addresses: then the address would hide the
  * others, and the person's name stands for all of them.

@@ -6,10 +6,11 @@
  */
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useClient } from "@/auth/auth";
+import { useExternalAccounts } from "@/external-accounts/queries";
 import type { Identity } from "@/jmap/types";
 import { sameAddress } from "@/lib/addresses";
 import type { MailAccount } from "@/lib/mail-accounts";
-import { mailboxAddresses, mailboxLabel } from "@/lib/own-addresses";
+import { badgeAddresses, mailboxAddresses, mailboxLabel } from "@/lib/own-addresses";
 import { identitiesQuery, useMailAccounts } from "./accounts";
 
 export type OwnAddresses = {
@@ -70,4 +71,21 @@ export const useOwnAddresses = (): OwnAddresses => {
     return mailboxLabel(account, of(account.id), person);
   };
   return { of, label };
+};
+
+/**
+ * The addresses for a mailbox's badge (`addressBadge`): `of`, and for the own mailbox those of
+ * the other mailboxes fetched into it, whatever their state: one whose sign-in fails has still
+ * brought its mails (#570).
+ */
+export const useBadgeAddresses = (): ((accountId: string) => string[]) => {
+  const { of } = useOwnAddresses();
+  const accounts = useMailAccounts();
+  const external = (useExternalAccounts().data ?? []).map((account) => account.email);
+  return (accountId) =>
+    badgeAddresses(
+      of(accountId),
+      accounts.some((account) => account.id === accountId && account.isPersonal),
+      external,
+    );
 };

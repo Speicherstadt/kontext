@@ -25,7 +25,10 @@ vi.mock("@/components/use-shortcuts", () => ({ useShortcuts: () => undefined }))
 vi.mock("@/mail-core/actions", () => ({
   useEmailActions: () => ({ setSeen: vi.fn(), setCategory: vi.fn() }),
 }));
-vi.mock("@/mail-core/own-addresses", () => ({ useOwnAddresses: () => ({ of: () => [] }) }));
+vi.mock("@/mail-core/own-addresses", () => ({
+  useOwnAddresses: () => ({ of: () => [] }),
+  useBadgeAddresses: () => () => [],
+}));
 vi.mock("@/mail-core/first-contact", () => ({ useFirstContact: () => false }));
 vi.mock("../categories/category-chips", () => ({ CategoryChips: stub.none }));
 vi.mock("../categories/queries", () => ({ useCategories: () => [] }));

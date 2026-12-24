@@ -3,6 +3,7 @@ import {
   addressBadge,
   addressedIdentity,
   addressedTo,
+  badgeAddresses,
   baseAddress,
   mailboxAddresses,
   mailboxLabel,
