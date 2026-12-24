@@ -81,7 +81,7 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   jumping to the corner. After choosing how recipients without a key get the mail, the keyboard goes
   on at “…” instead of at the top of the page, and after a key search without a result at “Find key”.
 - Mail: turning on “Send confidentially” while Kontext was just saving the draft could leave an
-  unencrypted draft on the server; now none stays. Turned off again, or after “Send without the lock”, the
+  unencrypted draft on the server; now Kontext deletes it. Turned off again, or after “Send without the lock”, the
   mail is saved as a draft again; before, closing it lost the text without a word. A draft deleted
   elsewhere while you go on writing no longer leaves several copies in “Drafts”.
 - Mail: “Send” while Kontext was just saving a mail with attachments could fail and delete the draft;
