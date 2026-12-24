@@ -7,6 +7,9 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 
 ## Unreleased
 
+- Mail: “Send confidentially” to your own address now sends the mail: it arrives encrypted in your
+  inbox and in “Sent”. Before, Kontext said it was sent and the text was gone; next to other
+  recipients, your own address was dropped silently (#616).
 - Mail: folders with subfolders fold like the mailboxes, with the arrow on the left, and stay the way
   you left them on each device; a folded folder is marked while the open folder is inside. The
   categories and the storage bar name their mailbox, and your own mailbox's heading is a little
