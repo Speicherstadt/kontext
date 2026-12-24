@@ -4,15 +4,19 @@
  * next save writes the draft in the new account and then removes the one left in the old.
  */
 import type { QueryClient } from "@tanstack/react-query";
-import type { JmapClient } from "@/jmap/client";
+import { assertSetOrGone, type JmapClient } from "@/jmap/client";
 import { draftSwap, type SavedDraft } from "@/lib/send-route";
 import type { ComposerState } from "./composer-state";
 
 type Place = { state: ComposerState; client: JmapClient; queryClient: QueryClient };
 
-/** Destroys a saved draft in its own account. */
+/** Destroys a saved draft in its own account; throws if it stays there. */
 export const removeDraft = async (client: JmapClient, draft: SavedDraft) => {
-  await client.call("Email/set", { accountId: draft.accountId, destroy: [draft.id] });
+  const result = await client.call<Record<string, unknown>>("Email/set", {
+    accountId: draft.accountId,
+    destroy: [draft.id],
+  });
+  assertSetOrGone(result, "Entwurf");
 };
 
 /**

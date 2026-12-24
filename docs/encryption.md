@@ -417,7 +417,9 @@ What Kontext deliberately doesn't protect, or can't do (yet):
     large (Base64 twice) and goes to Stalwart as one upload; the browser holds it in memory.
 - **Drafts:** While “Send confidentially” is on, Kontext saves no draft on the
   server; a window you close is gone. “Save as draft” is then hidden, also under
-  “More actions”.
+  “More actions”. Turning it on deletes the previous draft, even while Kontext is just saving one;
+  if the server does not delete it, the switch goes off again and Kontext says so. Turned off
+  again, the mail is saved as a draft as usual.
 - **What the server sees in confidential chat:** who is a member, who writes when, who is
   mentioned, who reacts and how large files are – just not what they say. Notifications therefore
   only say “Confidential message”.

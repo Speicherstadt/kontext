@@ -3,6 +3,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import type { Editor } from "@tiptap/react";
 import { type RefObject, useEffect, useRef } from "react";
+import { flushSync } from "react-dom";
 import type { useToast } from "@/components/ui/toast";
 import type { JmapClient } from "@/jmap/client";
 import { draftParts, saveDraft } from "@/jmap/mail";
@@ -17,6 +18,7 @@ import type { OutgoingMail } from "./composer-files";
 import type { useComposerImages } from "./composer-images";
 import type { ComposerState } from "./composer-state";
 import { removeDraft, settleDraft } from "./draft-place";
+import { inTurn } from "./draft-queue";
 
 export type DraftInput = {
   state: ComposerState;
@@ -79,55 +81,66 @@ const useLeave = (state: ComposerState, mode: ComposeMode) => {
   };
 };
 
-/** Saves the current state as the draft (replacing the previous one); one save at a time. */
-const autosaveWith = (input: DraftInput, isEmpty: () => boolean) => async (): Promise<void> => {
+const nothingWritten = ({ state, pics, editor }: DraftInput): boolean =>
+  state.to.length + state.cc.length + state.bcc.length === 0 &&
+  !state.subject.trim() &&
+  state.attachments.length === 0 &&
+  pics.images.length === 0 &&
+  !(editor?.getText().trim() ?? "");
+
+/** Saves the mail as the draft, replacing the previous one. */
+const writeDraft = async (input: DraftInput): Promise<void> => {
   const { state, client, identity, drafts, pics } = input;
-  if (state.saving.current) await state.saving.current;
   // Once the form is left, what is still in the editor is no longer the mail: taking the editor
   // off the page drops its pictures (@tiptap/react resets the node views), and a save still
   // waiting would overwrite the draft just written.
   if (state.left.current) return;
   // An encrypted mail is not kept on the server unencrypted, not even as a draft.
-  if (isEmpty() || state.encrypt) return;
+  if (nothingWritten(input) || state.confidential.current) return;
   if (!identity || !drafts) throw new Error(m.mail_draft_no_place());
-  const run = (async () => {
-    const mail = await input.draftMail();
-    const id = await saveDraft(client, mail, drafts.id);
-    // Only now: the files of a draft left in another account are still its blobs until here.
-    await settleDraft(input, mail.accountId, id);
-    state.setSavedAt(new Date());
-    // Files and pictures now live in the draft just written; the one replaced took its own.
-    if (mail.attachments.length || mail.images.length) {
-      const parts = await draftParts(client, mail.accountId, id);
-      const saved = savedBlobs(mail.attachments, mail.images, parts);
+  const mail = await input.draftMail();
+  // Switched on while the files went up. Later than this, the draft is removed again right after
+  // (switchEncrypt, composer-files.ts).
+  if (state.confidential.current) return;
+  const id = await saveDraft(client, mail, drafts.id);
+  // Only now: the files of a draft left in another account are still its blobs until here.
+  await settleDraft(input, mail.accountId, id);
+  state.setSavedAt(new Date());
+  // Files and pictures now live in the draft just written; the one replaced took its own.
+  if (mail.attachments.length || mail.images.length) {
+    const parts = await draftParts(client, mail.accountId, id);
+    const saved = savedBlobs(mail.attachments, mail.images, parts);
+    // At once: what waits its turn after this save already needs the new blobs.
+    flushSync(() => {
       state.setAttachments((current) => current.map(withSavedBlob(saved)));
       pics.setImages((current) => current.map(withSavedBlob(saved)));
-    }
-    void input.queryClient.invalidateQueries({ queryKey: [mail.accountId, "emails"] });
-  })();
-  state.saving.current = run;
-  try {
-    await run;
-  } finally {
-    state.saving.current = null;
+    });
   }
+  void input.queryClient.invalidateQueries({ queryKey: [mail.accountId, "emails"] });
 };
 
 /**
  * Autosave two seconds after the last change, and the save Abmelden nach Inaktivität waits for
- * (draft-flush.ts); `lastSaved` is the state of the last save.
+ * (draft-flush.ts); `lastSaved` is the state of the last save. Switching "Vertraulich senden" on
+ * removes the draft, so afterwards the same content counts as unsaved again (`draftsDropped`).
  */
 const useAutosave = (input: DraftInput, autosave: () => Promise<void>, isEmpty: () => boolean) => {
   const { state } = input;
-  const changeKey = JSON.stringify([state.identityId, state.replyTo, contentOf(state)]);
+  const changeKey = JSON.stringify([
+    state.identityId,
+    state.replyTo,
+    contentOf(state),
+    state.draftsDropped,
+  ]);
   const lastSaved = useRef<string | null>(changeKey);
   useEffect(() => {
     if (!state.initialized.current || state.sending || changeKey === lastSaved.current) return;
     const timer = setTimeout(() => void save().catch(() => undefined), 2000);
     return () => clearTimeout(timer);
   });
-  /** What was refused still counts as unsaved. */
+  /** What was refused, or is not to be saved ("Vertraulich senden"), still counts as unsaved. */
   const save = async () => {
+    if (state.confidential.current) return;
     lastSaved.current = changeKey;
     try {
       await autosave();
@@ -158,15 +171,13 @@ const useAutosave = (input: DraftInput, autosave: () => Promise<void>, isEmpty: 
 };
 
 export const useComposerDraft = (input: DraftInput) => {
-  const { state, client, queryClient, editor, pics, toast } = input;
+  const { state, client, queryClient, toast } = input;
   const leave = useLeave(state, input.mode);
-  const isEmpty = () =>
-    state.to.length + state.cc.length + state.bcc.length === 0 &&
-    !state.subject.trim() &&
-    state.attachments.length === 0 &&
-    pics.images.length === 0 &&
-    !(editor?.getText().trim() ?? "");
-  const autosave = autosaveWith(input, isEmpty);
+  const isEmpty = () => nothingWritten(input);
+  // A save that waited its turn writes the mail as it is then, with the blobs its files have then.
+  const latest = useRef(input);
+  latest.current = input;
+  const autosave = () => inTurn(state.saving, () => writeDraft(latest.current));
   const { save, saveNow, markSaved } = useAutosave(input, autosave, isEmpty);
 
   /** Closing keeps the work: unsaved changes are saved as a draft first, else the mail stays open. */
@@ -196,14 +207,15 @@ export const useComposerDraft = (input: DraftInput) => {
   };
 
   const store = async () => {
-    // An encrypted mail is kept nowhere on the server, not even as a draft (autosave): saying
-    // "saved" and closing would lose it, as switching on deleted the plain draft.
-    if (state.encrypt) {
-      toast.show(m.mail_encrypted_no_draft(), "error");
-      return;
-    }
     try {
       await save();
+      // An encrypted mail is kept nowhere on the server, not even as a draft (autosave): saying
+      // "saved" and closing would lose it, as switching on deleted the plain draft. Asked after
+      // saving: it may have been switched on while the save waited its turn.
+      if (state.confidential.current) {
+        toast.show(m.mail_encrypted_no_draft(), "error");
+        return;
+      }
       toast.show(m.mail_draft_saved());
       await leave();
     } catch (error) {

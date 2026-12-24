@@ -2,6 +2,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { Editor } from "@tiptap/react";
 import { useEffect, useRef } from "react";
+import { flushSync } from "react-dom";
 import type { JmapClient } from "@/jmap/client";
 import type { Identity } from "@/jmap/types";
 import { sharedSenderName } from "@/lib/compose";
@@ -15,6 +16,7 @@ import type { ComposePrefill } from "./composer";
 import type { useComposerImages } from "./composer-images";
 import type { ComposerState } from "./composer-state";
 import { removeDraft } from "./draft-place";
+import { inTurn } from "./draft-queue";
 import type { HeldFiles } from "./use-held-files";
 
 type Pictures = ReturnType<typeof useComposerImages>;
@@ -80,27 +82,30 @@ export const useComposerFiles = ({
   queryClient,
   onError,
 }: FilesInput) => {
+  const filesNow = [...state.attachments, ...pics.images];
+  // As of the last render: what waited its turn (draft-queue.ts) needs the blobs of then.
+  const latestFiles = useRef(filesNow);
+  latestFiles.current = filesNow;
+
   /**
    * A new file: uploaded, or kept in the browser for an encrypted mail (within its limit).
    * `alongside`: the sizes of the files placed before it from the same choice, which this
    * render's attachments do not show yet.
    */
   const place = (file: File, alongside: number[] = []) => {
-    const sizes = [
-      ...[...state.attachments, ...pics.images, file].map((each) => each.size),
-      ...alongside,
-    ];
-    if (state.encrypt && !fitsEncrypted(sizes)) {
+    const sizes = [...[...filesNow, file].map((each) => each.size), ...alongside];
+    if (state.confidential.current && !fitsEncrypted(sizes)) {
       throw new Error(m.mail_encrypted_too_large({ size: formatSize(HELD_LIMIT) }));
     }
-    return held.place(file, state.encrypt);
+    return held.place(file, state.confidential.current);
   };
 
-  /** The form told the blobs its files now have. */
-  const takeBlobs = (map: Map<string, string>) => {
-    state.setAttachments((current) => current.map(withSavedBlob(map)));
-    pics.setImages((current) => current.map(withSavedBlob(map)));
-  };
+  /** The form told the blobs its files now have, at once: the next save needs them. */
+  const takeBlobs = (map: Map<string, string>) =>
+    flushSync(() => {
+      state.setAttachments((current) => current.map(withSavedBlob(map)));
+      pics.setImages((current) => current.map(withSavedBlob(map)));
+    });
 
   /** The mail with the files kept in the browser uploaded, and the form told their blobs. */
   const released = async <T extends OutgoingMail>(mail: T): Promise<T> => {
@@ -109,29 +114,31 @@ export const useComposerFiles = ({
     return done;
   };
 
+  /** The files in Stalwart into the browser, then the draft that held them (and the text) goes. */
+  const withdrawDraft = async () => {
+    takeBlobs(await held.pull(latestFiles.current));
+    const saved = state.savedDraft.current;
+    if (!saved) return;
+    await removeDraft(client, saved);
+    state.savedDraft.current = null;
+    state.setSavedAt(null);
+    void queryClient.invalidateQueries({ queryKey: [saved.accountId, "emails"] });
+  };
+
   /**
-   * "Vertraulich senden" on: files that went to Stalwart already come into the browser, and the
-   * draft that held them (and the text) unencrypted goes; an encrypted mail is no draft.
+   * "Vertraulich senden" on: an encrypted mail is no draft, so the unencrypted one goes, after a
+   * save under way, which still writes it. Off again, the next save waits until it is gone.
    */
   const switchEncrypt = async (on: boolean) => {
     if (!on) return state.setEncrypt(false);
-    const files = [...state.attachments, ...pics.images];
-    if (!fitsEncrypted(files.map((file) => file.size))) {
+    if (!fitsEncrypted(filesNow.map((file) => file.size))) {
       onError(m.mail_encrypted_too_large({ size: formatSize(HELD_LIMIT) }));
       return;
     }
     state.setEncrypt(true);
     state.setUploading((n) => n + 1);
     try {
-      if (state.saving.current) await state.saving.current;
-      takeBlobs(await held.pull(files));
-      const saved = state.savedDraft.current;
-      if (saved) {
-        await removeDraft(client, saved);
-        state.savedDraft.current = null;
-        state.setSavedAt(null);
-        void queryClient.invalidateQueries({ queryKey: [saved.accountId, "emails"] });
-      }
+      await inTurn(state.saving, withdrawDraft);
     } catch (error) {
       state.setEncrypt(false);
       onError(m.common_error({ message: (error as Error).message }));

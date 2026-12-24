@@ -3,7 +3,7 @@
 import { envelopeIdOf, type Hold, submissionEnvelope } from "@/lib/envelope";
 import { bodyStructureOf } from "@/lib/mail-structure";
 import { replyReferences } from "@/lib/references";
-import { assertSetOk, CAPABILITIES, type JmapClient } from "./client";
+import { assertSetOk, assertSetOrGone, CAPABILITIES, type JmapClient } from "./client";
 import { assertAccepted } from "./refused";
 import type { BodyPart, EmailAddress, EmailSummary, Identity } from "./types";
 
@@ -166,7 +166,8 @@ export const saveDraft = async (
     create: { draft: emailCreate(mail, { [draftsId]: true }, true) },
     ...(mail.draftId ? { destroy: [mail.draftId] } : {}),
   });
-  assertSetOk(result, "Entwurf");
+  // Else the draft just written would count as not saved, and the next save would leave it behind.
+  assertSetOrGone(result, "Entwurf");
   return result.created!.draft!.id;
 };
 

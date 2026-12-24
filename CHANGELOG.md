@@ -76,6 +76,10 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   where it only gave an error. The open menu closes when the window width changes the bar, instead of
   jumping to the corner. After choosing how recipients without a key get the mail, the keyboard goes
   on at “…” instead of at the top of the page, and after a key search without a result at “Find key”.
+- Mail: turning on “Send confidentially” while Kontext was just saving the draft could leave an
+  unencrypted draft on the server; now none stays. Turned off again, or after “Send without the lock”, the
+  mail is saved as a draft again; before, closing it lost the text without a word. A draft deleted
+  elsewhere while you go on writing no longer leaves several copies in “Drafts”.
 - **Upgrade** Quadlet: Caddy, LiveKit, LiveKit SIP and Redis run hardened like Kontext and Stalwart
   (no capabilities except Caddy's for ports 80/443, LiveKit and Redis without root, read-only, no new
   privileges, a memory limit), in `deploy/compose.yaml` and the Quadlet files. Copy the new lines into
