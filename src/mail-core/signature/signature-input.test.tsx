@@ -381,4 +381,15 @@ describe("SignatureInput", () => {
     await act(async () => void source().dispatchEvent(pasteEvent([logo()])));
     expect(source().value.slice(source().selectionStart)).toBe("Anna</p>");
   });
+
+  it("behält die Auswahl und sagt es, wenn die gewählte Datei kein brauchbares Bild ist", async () => {
+    setup();
+    await click("HTML");
+    fireEvent.change(source(), { target: { value: "<p>LOGO Anna</p>" } });
+    select(3, 7);
+    source().blur();
+    await pick("image/png", new File(["<svg/>"], "logo.svg", { type: "image/svg+xml" }));
+    expect(source().value).toBe("<p>LOGO Anna</p>");
+    expect(screen.getByText(/kein Bild/)).toBeTruthy();
+  });
 });
