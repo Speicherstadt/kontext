@@ -76,7 +76,8 @@ const barButton =
   "flex size-8 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg data-[state=open]:bg-hover data-[state=open]:text-fg";
 
 /**
- * The bar over a message on a desktop: shown on hover, on focus and while its menu is open, over
+ * The bar over a message on a desktop: shown on hover, on focus by keyboard (not where a mouse left
+ * it, or the bar stayed over the next message after deleting one) and while its menu is open, over
  * the bubble's outer corner (on the right of one's own, on the left of the others').
  */
 export const HoverBar = ({ actions, side }: { actions: MessageActions; side: "start" | "end" }) => {
@@ -86,7 +87,7 @@ export const HoverBar = ({ actions, side }: { actions: MessageActions; side: "st
   return (
     <div
       className={cn(
-        "absolute -top-4 z-10 hidden items-center gap-0.5 rounded-lg border border-border bg-bg p-0.5 opacity-0 shadow-sm transition-opacity group-hover:opacity-100 focus-within:opacity-100 has-[[data-state=open]]:opacity-100 md:flex",
+        "absolute -top-4 z-10 hidden items-center gap-0.5 rounded-lg border border-border bg-bg p-0.5 opacity-0 shadow-sm transition-opacity group-hover:opacity-100 has-[:focus-visible]:opacity-100 has-[[data-state=open]]:opacity-100 md:flex",
         side === "end" ? "right-1" : "left-1",
       )}
     >

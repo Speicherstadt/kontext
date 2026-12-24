@@ -227,6 +227,10 @@ Versions without an entry are left out.
   you left them on each device; a folded folder is marked while the open folder is inside. The
   categories and the storage bar name their mailbox, and your own mailbox's heading is a little
   bolder (#555).
+- After deleting something with the keyboard, for example a chat message, a channel or a snippet, the
+  focus stays in the list, on the next entry or the previous one, instead of going back to the top of
+  the page. “Delete for good” under *Deleted items* now asks like every other question, with the
+  focus on “Cancel” (#545).
 - Deputy: what a colleague shares appears in your open app at once, and what they take back
   disappears at once, both without reloading; until now, mails, events and contacts already loaded
   stayed visible after the access was gone. The same goes for single calendars and address books.
