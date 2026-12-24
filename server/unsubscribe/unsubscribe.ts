@@ -16,11 +16,15 @@ const ONE_CLICK = /^\s*List-Unsubscribe\s*=\s*One-Click\s*$/i;
  */
 const ADDRESS = /^[^\s\p{Cc}@,;<>]+@[^\s\p{Cc}@,;<>]+$/u;
 
-/** Die Mail, die ein mailto-Eintrag verlangt; null, wenn er keine lesbare Adresse nennt. */
+/**
+ * Die Mail, die ein mailto-Eintrag verlangt; null, wenn er keine lesbare Adresse nennt. Ein „+“ ist
+ * hier ein Plus (RFC 6068 §5), `searchParams` läse es als Leerzeichen; Leerraum in der Adresse zählt
+ * nicht mit (RFC 2369 §2), auch nicht der vor dem „?“, den Bun als %20 liest.
+ */
 const mailWay = (url: string): UnsubscribeWay | null => {
   try {
-    const { pathname, searchParams } = new URL(url);
-    const to = decodeURIComponent(pathname).trim();
+    const { pathname, searchParams } = new URL(url.replaceAll("+", "%2B"));
+    const to = decodeURIComponent(pathname.replaceAll(" ", "")).trim();
     if (!ADDRESS.test(to)) return null;
     return {
       kind: "mail",
