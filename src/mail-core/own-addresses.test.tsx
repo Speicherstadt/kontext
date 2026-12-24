@@ -3,7 +3,7 @@ import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { MailAccount } from "@/lib/mail-accounts";
-import { useOwnAddresses } from "./own-addresses";
+import { useBadgeAddresses, useOwnAddresses } from "./own-addresses";
 
 const JONAS = "jonas@weber-haustechnik.test";
 const INFO = "info@weber-haustechnik.test";
@@ -35,6 +35,14 @@ vi.mock("./accounts", () => ({
   }),
 }));
 
+/** One's other mailboxes (Gmail, GMX, …); null where the server does not offer them. */
+const external = vi.hoisted(() => ({
+  accounts: null as { email: string; status: string }[] | null,
+}));
+vi.mock("@/external-accounts/queries", () => ({
+  useExternalAccounts: () => ({ data: external.accounts }),
+}));
+
 const wrapper = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
 );
@@ -60,5 +68,55 @@ describe("useOwnAddresses", () => {
     await waitFor(() => expect(result.current.of("info")).toEqual([INFO, INFO_SOLAR]));
     expect(result.current.of("jonas")).toEqual([JONAS, JONAS_SOLAR]);
     expect(result.current.label(accounts[0]!)).toBe("Jonas Weber");
+  });
+});
+
+describe("useBadgeAddresses (#570)", () => {
+  const GMX = "jonas.weber@gmx.test";
+  const GMAIL = "jonas.weber@gmail.test";
+
+  afterEach(() => {
+    cleanup();
+    external.accounts = null;
+  });
+
+  const both = () =>
+    renderHook(() => ({ badge: useBadgeAddresses(), own: useOwnAddresses() }), { wrapper });
+
+  it("adds the other mailboxes to the own one, also one whose sign-in failed", async () => {
+    identities.byAccount = { jonas: [JONAS, INFO], info: [INFO] };
+    external.accounts = [
+      { email: GMX, status: "ok" },
+      { email: GMAIL, status: "error" },
+    ];
+    const { result } = both();
+    await waitFor(() => expect(result.current.badge("jonas")).toEqual([JONAS, GMX, GMAIL]));
+    expect(result.current.badge("info")).toEqual([INFO]);
+  });
+
+  it("leaves the own addresses and the mailbox's name as they are", async () => {
+    identities.byAccount = { jonas: [JONAS, INFO], info: [INFO] };
+    external.accounts = [{ email: GMX, status: "ok" }];
+    const { result } = both();
+    await waitFor(() => expect(result.current.badge("jonas")).toEqual([JONAS, GMX]));
+    expect(result.current.own.of("jonas")).toEqual([JONAS]);
+    expect(result.current.own.label(accounts[0]!)).toBe(JONAS);
+  });
+
+  it("is the own addresses without other mailboxes or where the server has none", async () => {
+    identities.byAccount = { jonas: [JONAS, INFO], info: [INFO] };
+    external.accounts = [];
+    const { result, rerender } = both();
+    await waitFor(() => expect(result.current.badge("jonas")).toEqual([JONAS]));
+    external.accounts = null;
+    rerender();
+    expect(result.current.badge("jonas")).toEqual([JONAS]);
+  });
+
+  it("is empty until the own addresses are known", () => {
+    identities.byAccount = { jonas: [JONAS, INFO], info: [INFO] };
+    external.accounts = [{ email: GMX, status: "ok" }];
+    const { result } = both();
+    expect(result.current.badge("jonas")).toEqual([]);
   });
 });

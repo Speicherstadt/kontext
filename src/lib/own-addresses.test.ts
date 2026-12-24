@@ -114,6 +114,51 @@ describe("addressBadge", () => {
   });
 });
 
+describe("badgeAddresses with other mailboxes fetched into the own one (#570)", () => {
+  const GMX = "jonas.weber@gmx.test";
+  const badge = (email: Parameters<typeof addressBadge>[0], own = [MAIN], external = [GMX]) =>
+    addressBadge(email, badgeAddresses(own, true, external));
+
+  it("names the other mailbox's address in To or Cc", () => {
+    expect(badge({ to: to(GMX) })).toBe(GMX);
+    expect(badge({ to: to("kunde@example.test"), cc: to(GMX) })).toBe(GMX);
+  });
+
+  it("names it by Bcc, where only Delivered-To has it", () => {
+    expect(
+      badge({ to: to("abonnenten@verband.test"), "header:Delivered-To:asText:all": [GMX] }),
+    ).toBe(GMX);
+  });
+
+  it("finds it as a subaddress and in any case", () => {
+    expect(badge({ to: to("jonas.weber+shop@gmx.test") })).toBe(GMX);
+    expect(badge({ to: to("Jonas.Weber@GMX.test") }, [MAIN], ["Jonas.Weber@GMX.test"])).toBe(GMX);
+  });
+
+  it("keeps the main address first: no badge for a mail to it", () => {
+    expect(badge({ to: to(MAIN), cc: to(GMX) })).toBeNull();
+    expect(badgeAddresses([MAIN, ALIAS], true, [GMX])).toEqual([MAIN, ALIAS, GMX]);
+  });
+
+  it("changes nothing without another mailbox", () => {
+    expect(badgeAddresses([MAIN], true, [])).toEqual([MAIN]);
+    expect(badgeAddresses(OWN, true, [])).toEqual(OWN);
+  });
+
+  it("adds nothing while the own addresses are not known: else the other would be the main one", () => {
+    expect(badgeAddresses([], true, [GMX])).toEqual([]);
+  });
+
+  it("adds nothing to a shared mailbox: nothing is fetched into it", () => {
+    const INFO = "info@weber-haustechnik.test";
+    expect(badgeAddresses([INFO], false, [GMX])).toEqual([INFO]);
+  });
+
+  it("counts an address only once", () => {
+    expect(badgeAddresses(OWN, true, [ALIAS, GMX])).toEqual([MAIN, ALIAS, GMX]);
+  });
+});
+
 describe("mailboxLabel", () => {
   const own = { name: MAIN, isPersonal: true };
   const shared = { name: "info@weber-haustechnik.test", isPersonal: false };
