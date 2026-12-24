@@ -432,7 +432,7 @@ sharing, the role `Kontext-Server`, the account
 `kontext-server@firma.de` and its API key. Here it takes the admin access from
 `/root/.stalwart-admin` (`-e STALWART_ADMIN` passes the variable through without writing it into the
 command line); the printed line `STALWART_ADMIN_KEY=…` goes into
-`deploy/kontext.env`. Run it again after every update; it only adds what is missing:
+`deploy/kontext.env`. Run the setup command again after every update.
 
 ```bash
 STALWART_ADMIN="$(cat /root/.stalwart-admin)" podman exec -e STALWART_ADMIN kontext bun server/setup-stalwart.ts
