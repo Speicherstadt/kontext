@@ -181,3 +181,17 @@ it("geht aus der Ansicht des offenen Eintrags zu dessen Nachbarn in der Liste", 
   await gone("B");
   expect(document.activeElement).toBe(screen.getByRole("link", { name: "C" }));
 });
+
+it("überlässt den Fokus einem Bereich, der ihn selbst weitergibt (das Schreiben einer Mail)", async () => {
+  page(
+    <>
+      <Rows names={["A"]} />
+      <div data-own-focus>
+        <Rows names={["Entwurf"]} />
+      </div>
+    </>,
+  );
+  await confirmRemoval("Entwurf");
+  await gone("Entwurf");
+  expect(document.activeElement).toBe(document.body);
+});

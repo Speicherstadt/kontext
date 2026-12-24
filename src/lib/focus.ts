@@ -24,6 +24,8 @@ const LIST = "ul, ol, nav, [role='list']";
 const DIALOG = "[role='dialog'], [role='alertdialog']";
 /** The app's own bars (app-shell.tsx): from there one leaves the page, so nothing there stands in. */
 const APP_BAR = "[data-app-bar]";
+/** Hands the focus on itself when it closes: writing a mail (composer-draft.ts, `useFocusAfter`). */
+const OWN_FOCUS = "[data-own-focus]";
 
 /** The links and buttons of `place`, first those after `from`, then those before, nearest first. */
 const neighbours = (from: HTMLElement, place: Element | null): HTMLElement[] => {
@@ -39,8 +41,10 @@ const neighbours = (from: HTMLElement, place: Element | null): HTMLElement[] => 
  * list; those in its dialog or in the page's content; those of the entry marked as open, for
  * an `owner` that belongs to it ("…" over the open channel); any on the page. All of them, hidden
  * ones too: a row's other buttons go with it, and a phone shows the list only once the entry closes.
+ * None in what hands the focus on itself.
  */
 export const standInsFor = (owner: HTMLElement): HTMLElement[] => {
+  if (owner.closest(OWN_FOCUS)) return [];
   // The last one is the innermost: the sidebar's view comes before the entry in its list.
   const opened = Array.from(
     document.querySelectorAll<HTMLElement>("[aria-current='page'], [aria-current='true']"),
