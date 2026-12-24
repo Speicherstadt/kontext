@@ -439,6 +439,9 @@ IMAP and SMTP.
   red; the button itself stays neutral, since replying is allowed. “Reply all” goes there too and carries a red
   warning sign; screen readers hear “Also goes to …”. Without a warning “Reply to …” names whom the reply goes
   to by first name.
+- **Which addresses are yours:** those of the mailbox the mail lies in. In your own mailbox a mail from
+  info@ is answered to info@, and “Reply all” keeps info@ there, as it keeps your own address in info@.
+  In a mailbox only shared with you for reading none are known, so “Reply all” keeps your own address too.
 - **“First contact”:** the first mail from an address the mailbox has never exchanged mail with
   carries this neutral label beside the sender, in the list and when reading; hovering says “No
   mails with this address so far”. New customers stand out, and so do fraudsters writing from a

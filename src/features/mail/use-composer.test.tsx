@@ -3,6 +3,7 @@ import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EmailDetail, Identity } from "@/jmap/types";
+import type { ComposeMode } from "@/lib/compose";
 import type { MailAccount } from "@/lib/mail-accounts";
 import { replyTarget } from "@/lib/reply-target";
 import { useOwnAddresses } from "@/mail-core/own-addresses";
@@ -10,6 +11,7 @@ import { useComposer } from "./use-composer";
 
 const JONAS = "jonas@weber-haustechnik.test";
 const INFO = "info@weber-haustechnik.test";
+const PETRA = "petra@keller-elektro.test";
 
 /**
  * Jonas' persönliches Postfach und info@. Stalwart führt info@ auch unter den Identitäten der
@@ -18,6 +20,7 @@ const INFO = "info@weber-haustechnik.test";
  */
 const stub = vi.hoisted(() => ({
   source: undefined as unknown,
+  sending: [] as unknown[],
   accounts: [] as unknown[],
   identities: {} as Record<string, () => Promise<unknown[]>>,
   editor: { isDestroyed: false, commands: { setContent: () => {}, focus: () => {} } },
@@ -37,7 +40,7 @@ vi.mock("@/mail-core/accounts", () => ({
 }));
 vi.mock("@/mail-core/use-send-account", () => ({
   useSendAccount: (accountId: string) => ({
-    identities: senders,
+    identities: stub.sending,
     sendersReady: true,
     sendAccountId: accountId,
     account: (stub.accounts as MailAccount[]).find((account) => account.id === accountId),
@@ -96,12 +99,12 @@ const senders = [identity(JONAS), identity(INFO)];
 
 const to = (email: string) => [{ name: null, email }];
 
-const mail = (from: string, recipient: string) =>
+const mail = (from: string, recipient: string, copy?: string) =>
   ({
     id: "m1",
     from: to(from),
     to: to(recipient),
-    cc: null,
+    cc: copy ? to(copy) : null,
     replyTo: null,
     subject: "Angebot",
     receivedAt: "2026-12-01T08:00:00Z",
@@ -118,11 +121,15 @@ const wrapper = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
 );
 
-/** Editor und Schnellantwort zur selben Mail im persönlichen Posteingang. */
-const answer = () =>
+/** Editor und Schnellantwort zur selben Mail, sonst im persönlichen Posteingang. */
+const answer = (mode: ComposeMode = "reply", accountId = "jonas") =>
   renderHook(
     () => ({
-      composer: useComposer({ accountId: "jonas", mode: "reply", sourceEmailId: "m1" }),
+      composer: useComposer({
+        accountId,
+        mode,
+        sourceEmailId: mode === "new" ? undefined : "m1",
+      }),
       own: useOwnAddresses(),
     }),
     { wrapper },
@@ -130,11 +137,17 @@ const answer = () =>
 
 const emails = (addresses: { email: string }[]) => addresses.map((address) => address.email);
 
+type Result = ReturnType<typeof answer>;
+
+const filled = (result: Result) =>
+  waitFor(() => expect(result.current.composer.state.initialized.current).toBe(true));
+
 beforeEach(() => {
   stub.accounts = [
     { id: "jonas", name: JONAS, isPersonal: true, isReadOnly: false, kind: "own" },
     { id: "info", name: INFO, isPersonal: false, isReadOnly: false, kind: "shared" },
   ];
+  stub.sending = senders;
   stub.identities = {
     jonas: async () => senders,
     info: async () => [identity(INFO)],
@@ -147,7 +160,7 @@ describe("useComposer: wer „ich“ ist", () => {
     const source = mail(INFO, JONAS);
     stub.source = source;
     const result = answer();
-    await waitFor(() => expect(result.current.composer.state.initialized.current).toBe(true));
+    await filled(result);
     await waitFor(() => expect(result.current.own.of("jonas")).toEqual([JONAS]));
     expect(emails(result.current.composer.state.to)).toEqual([INFO]);
     expect(replyTarget(source, result.current.own.of("jonas"), [])).toEqual({
@@ -157,3 +170,48 @@ describe("useComposer: wer „ich“ ist", () => {
   });
 });
 
+describe("useComposer: „Allen antworten“ und „Gesendet“", () => {
+  it.each([
+    { box: "jonas", source: mail(PETRA, JONAS, INFO), to: [PETRA], cc: [INFO] },
+    { box: "info", source: mail(PETRA, INFO, JONAS), to: [PETRA], cc: [JONAS] },
+  ])("behält in $box die Adresse des anderen Postfachs", async ({ box, source, to, cc }) => {
+    stub.source = source;
+    stub.sending = box === "info" ? [identity(INFO)] : senders;
+    const result = answer("replyAll", box);
+    await filled(result);
+    expect(emails(result.current.composer.state.to)).toEqual(to);
+    expect(emails(result.current.composer.state.cc)).toEqual(cc);
+  });
+
+  it.each([
+    { box: "jonas", from: JONAS },
+    { box: "info", from: INFO },
+  ])("antwortet in „Gesendet“ von $box an den Empfänger", async ({ box, from }) => {
+    stub.source = mail(from, PETRA);
+    stub.sending = box === "info" ? [identity(INFO)] : senders;
+    const result = answer("reply", box);
+    await filled(result);
+    expect(emails(result.current.composer.state.to)).toEqual([PETRA]);
+  });
+});
+
+describe("useComposer: Warten auf die eigenen Adressen", () => {
+  it("füllt eine Antwort erst, wenn die Identitäten von info@ da sind", async () => {
+    const pending = Promise.withResolvers<unknown[]>();
+    const asked = vi.fn(() => pending.promise);
+    stub.identities.info = asked;
+    stub.source = mail(INFO, JONAS);
+    const result = answer();
+    await waitFor(() => expect(asked).toHaveBeenCalled());
+    expect(result.current.composer.state.initialized.current).toBe(false);
+    pending.resolve([identity(INFO)]);
+    await filled(result);
+    expect(emails(result.current.composer.state.to)).toEqual([INFO]);
+  });
+
+  it("füllt eine neue Mail, ohne darauf zu warten", async () => {
+    stub.identities.info = () => new Promise(() => {});
+    stub.source = undefined;
+    await filled(answer("new"));
+  });
+});

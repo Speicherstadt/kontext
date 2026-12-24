@@ -1,6 +1,6 @@
 /** Everything the form for writing a mail needs, put together from the composer's hooks. */
 import { useQueryClient } from "@tanstack/react-query";
-import { useMemo, useRef } from "react";
+import { useRef } from "react";
 import { useClient } from "@/auth/auth";
 import { isAccountGone, useSession } from "@/auth/session";
 import { useToast } from "@/components/ui/toast";
@@ -122,11 +122,7 @@ const useFillFrom = (
   username: string | undefined,
 ) => {
   const { identities } = sender;
-  const ownAddresses = useOwnAddresses().of(props.accountId);
-  const myAddresses = useMemo(
-    () => [username ?? "", ...identities.map((identity) => identity.email)].filter(Boolean),
-    [username, identities],
-  );
+  const own = useOwnAddresses();
   useComposerFill({
     ...original,
     state: form.state,
@@ -140,8 +136,8 @@ const useFillFrom = (
     sendAccountId: sender.sendAccountId,
     account: sender.account,
     username,
-    myAddresses,
-    ownAddresses,
+    ownAddresses: own.of(props.accountId),
+    ownReady: own.ready(props.accountId),
     held: form.held,
     pics: form.pics,
     onClosedForward: () => form.toast.show(m.mail_forward_encrypted_closed()),

@@ -141,9 +141,10 @@ export type FillInput = {
   sendAccountId: string;
   account?: { isPersonal: boolean; name: string } | null;
   username: string | undefined;
-  myAddresses: string[];
   /** The own addresses of the mailbox the original lies in, the main one first. */
   ownAddresses: string[];
+  /** Whether `ownAddresses` is final (mail-core/own-addresses.ts). */
+  ownReady: boolean;
   originalImages: { done: boolean; urls: Record<string, string> };
   originalRemote: boolean;
   /** Whether only Stalwart encrypted the original (features/pgp/raw-mail.ts), once known. */
@@ -191,6 +192,8 @@ const ready = (input: FillInput) => {
     return false;
   if (!sendersReady) return false;
   if (asEml ? !eml.data : sourceEmailId && !source) return false;
+  // Only an original asks who "I" am; a new mail does not wait for the shared mailboxes.
+  if (source && !input.ownReady) return false;
   return input.originalImages.done && input.serverEncrypted.done;
 };
 
@@ -210,7 +213,7 @@ const fill = (input: FillInput) => {
   const start =
     mode === "forwardEml"
       ? startEmlForward(input.eml.data ?? [])
-      : startCompose(mode, original, quoted?.html ?? "", input.myAddresses);
+      : startCompose(mode, original, quoted?.html ?? "", input.ownAddresses);
   const identity = startingIdentity(input, start.from);
   if (identity) state.setIdentityId(identity.id);
   fillFields(input, start, identity);
@@ -229,7 +232,7 @@ const fill = (input: FillInput) => {
  */
 export const useComposerFill = (input: FillInput) => {
   const { editor, identities, sendersReady, source, sourceEmailId, asEml, eml, mode } = input;
-  const { myAddresses, prefill, account, username, sendAccountId, accountId } = input;
+  const { prefill, account, username, sendAccountId, accountId } = input;
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs once (initialized); toast and upload are only called
   useEffect(() => {
     if (ready(input)) fill(input);
@@ -242,7 +245,7 @@ export const useComposerFill = (input: FillInput) => {
     asEml,
     eml.data,
     mode,
-    myAddresses,
+    input.ownReady,
     prefill?.to,
     prefill?.cc,
     prefill?.subject,
