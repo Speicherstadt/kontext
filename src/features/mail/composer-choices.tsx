@@ -35,17 +35,17 @@ const FITS = {
     lead: "@[43rem]:hidden",
   },
   followUp: {
-    row: "@[53rem]:order-none @[53rem]:basis-auto @[53rem]:pl-0",
-    lead: "@[53rem]:hidden",
+    row: "@[54.5rem]:order-none @[54.5rem]:basis-auto @[54.5rem]:pl-0",
+    lead: "@[54.5rem]:hidden",
   },
   /** With "Unterschreiben", one switch more. */
   signable: {
-    row: "@[56rem]:order-none @[56rem]:basis-auto @[56rem]:pl-0",
-    lead: "@[56rem]:hidden",
+    row: "@[57.5rem]:order-none @[57.5rem]:basis-auto @[57.5rem]:pl-0",
+    lead: "@[57.5rem]:hidden",
   },
   both: {
-    row: "@[52rem]:order-none @[52rem]:basis-auto @[52rem]:pl-0",
-    lead: "@[52rem]:hidden",
+    row: "@[54rem]:order-none @[54rem]:basis-auto @[54rem]:pl-0",
+    lead: "@[54rem]:hidden",
   },
 };
 

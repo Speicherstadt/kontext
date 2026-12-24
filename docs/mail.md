@@ -262,7 +262,7 @@ IMAP and SMTP.
   Sent, sender name without the mailbox). [More](architecture.md#gemeinsame-postfacher)
 - **The bar below the mail:** on the left, discard, attach, “Send confidentially”, sign and “More
   actions” (the three dots) with read receipt, delivery receipt and “Remind me if there’s no reply”;
-  the dots are colored as soon as one of them is on. Attach and “Send confidentially” show their
+  the dots are colored and marked as soon as one of them is on. Attach and “Send confidentially” show their
   short names where there is room. On the right “Save as draft” (not while “Send confidentially” is
   on) and on the far right “Send” with “Schedule send”, where your eye lands after writing. Discard
   deletes the mail and its draft; it asks first if you wrote something or opened a draft. While the
@@ -385,11 +385,10 @@ IMAP and SMTP.
 - **Send confidentially** and **PGP/S/MIME**: see [Encryption](encryption.md).
 - **Attach from Documents**, **save** attachments **to Documents**: see [Documents](documents.md).
 - **On the phone, and in a narrow window**, “New mail” only shows send, schedule send, attach and
-  discard in the bar; read and delivery receipt, the reminder, send confidentially, sign and “Save as
-  draft” are under “More actions” (the three dots, colored as soon as one of them is on;
-  in the warning color if “Send confidentially” is on but does not work – the reason is then shown below the
-  bar). In between, “Save as draft” shows only its icon. The time of a reminder and how long a
-  confidential link stays are above the bar where they do not fit into it.
+  discard in the bar; send confidentially, sign and “Save as draft” are under “More actions”, too. The
+  three dots take the warning color if “Send confidentially” is on but does not work – the reason is
+  then shown below the bar. In between, “Save as draft” shows only its icon. The time of a reminder and
+  how long a confidential link stays are above the bar where they do not fit into it.
 
 ## Out of office and signatures { #abwesenheit-und-signaturen }
 
