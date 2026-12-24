@@ -433,4 +433,14 @@ describe("SignatureInput", () => {
     await click("Ohne Bilder speichern");
     expect((saved.mock.calls[0] as [{ html: string }])[0].html).toMatch(/<img[^>]*alt="LinkedIn"/);
   });
+
+  it("lässt den Fokus auf dem Bild, das an die Stelle des Platzhalters kam", async () => {
+    setup();
+    await click("HTML");
+    fireEvent.change(source(), { target: { value: MISSING } });
+    inPreview("Logo einfügen")!.focus();
+    await act(async () => void document.body.dispatchEvent(pasteEvent([logo()])));
+    expect(inPreview("Logo ersetzen")).toBeTruthy();
+    expect(preview()?.activeElement).toBe(inPreview("Logo ersetzen"));
+  });
 });
