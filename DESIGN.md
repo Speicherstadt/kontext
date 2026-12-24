@@ -73,6 +73,9 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   Unterkante eines Termins, `grabbing` beim Verschieben. Während gezogen wird, setzt das Raster den Zeiger für alles
   darin (`draggingClass` in `use-drag.ts`): Der Zeiger fährt dabei über Stunden und andere Termine mit eigenem
   Zeiger, der gezogene Termin selbst ist ausgeblendet.
+- **Ziehen im Zeitraster:** nur mit der Maus, Touch und Stift scrollen. `Escape` oder ein Abbruch durch den Browser
+  verwerfen es, ohne zu speichern, zu öffnen oder anderes zu schließen (`use-grid-drag.ts`, für Aufziehen,
+  Verschieben und Länge).
 
 ## Bausteine
 
