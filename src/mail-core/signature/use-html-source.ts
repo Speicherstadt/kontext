@@ -11,12 +11,26 @@ import {
 import { altOf, shrinkDataUri, shrinkPicture } from "@/mail-core/signature/shrink";
 import { m } from "@/paraglide/messages";
 
-/** Eine Auswahl im Quelltext. */
-export type SourceRange = { start: number; end: number };
+/** Eine Auswahl im Quelltext, und in welchem: Danach kann er sich geändert haben. */
+export type SourceRange = { start: number; end: number; html: string };
+
+/**
+ * Dieselbe Stelle im geänderten Quelltext: hinter dem, was dort eingefügt wurde. Hat sich nur
+ * dahinter etwas geändert, bleibt sie; sonst gibt es sie nicht mehr (null).
+ */
+export const rangeIn = (html: string, range: SourceRange | null): SourceRange | null => {
+  if (!range || range.html === html) return range;
+  const after = range.html.slice(range.end);
+  if (html.endsWith(after)) {
+    const at = html.length - after.length;
+    return { start: at, end: at, html };
+  }
+  return html.startsWith(range.html.slice(0, range.end)) ? { ...range, html } : null;
+};
 
 /** Neues HTML an eine Stelle im Quelltext; ohne Stelle ans Ende. */
 const placed = ({ html, pictures }: SignatureSource, added: string, at: SourceRange | null) => {
-  const { start, end } = at ?? { start: html.length, end: html.length };
+  const { start, end } = rangeIn(html, at) ?? { start: html.length, end: html.length };
   return foldPictures({ html: `${html.slice(0, start)}${added}${html.slice(end)}`, pictures });
 };
 
