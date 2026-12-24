@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { handleRequest } from "@/demo/jmap";
 import { createStore } from "@/demo/store";
+import type { EmailSummary } from "@/jmap/types";
 import { ASSIGNMENT_NAMESPACE, type Assignment, assignmentOf } from "@/lib/assignment";
 import { useMailActions } from "@/mail-core/actions";
 
@@ -31,13 +32,16 @@ vi.mock("@/auth/auth", () => ({
 vi.mock("@/directory/queries", () => ({ useMe: () => "jonas" }));
 
 /** Zwei Mails in info@, die erste mit dieser Zuweisung. */
-const setup = (assignee: string | null, mayAssign = true) => {
+const setup = (
+  assignee: string | null,
+  { mayAssign = true, state }: { mayAssign?: boolean; state?: "done" } = {},
+) => {
   const seeded = { ...createStore(), user: "jonas" };
   store.current = seeded;
   const [first, second] = [...seeded.emails.values()].filter(
     (mail) => mail.mailboxIds["info-inbox"],
   );
-  const metadata = assignee ? { [ASSIGNMENT_NAMESPACE]: { assignee } } : {};
+  const metadata = assignee ? { [ASSIGNMENT_NAMESPACE]: { assignee, state } } : {};
   seeded.emails.set(first!.id, { ...first!, metadata });
   rights.maySetMetadata = mayAssign;
   const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
@@ -87,6 +91,31 @@ describe("Archivieren im gemeinsamen Postfach", () => {
     expect(assignment()).toEqual({ assignee: "anna", done: false });
   });
 
+  it("öffnet mit „Rückgängig“ nicht, was schon vorher erledigt war", async () => {
+    const { archive, actions, assignment } = setup("jonas", { state: "done" });
+    const move = await archive();
+    await act(() => actions().undoMove(move));
+    expect(assignment()).toEqual({ assignee: "jonas", done: true });
+  });
+
+  it("hakt nichts ab, wenn „Rückgängig“ eine Mail ins Archiv zurücklegt", async () => {
+    const { actions, assignment, inInbox, ids } = setup("jonas");
+    const [id] = ids as [string];
+    const { to: archiveId } = await act(() => actions().archive("info", [id], "info-inbox"));
+    await act(() => actions().assign("info", id, { assignee: "jonas", done: false }));
+    // Von Hand aus dem Archiv in den Posteingang geholt, und das wieder zurück.
+    const out = { accountId: "info", ids: [id], from: archiveId, to: "info-inbox" };
+    await act(() =>
+      actions().moveTo("info", [{ id } as EmailSummary], out.from, {
+        accountId: "info",
+        mailboxId: out.to,
+      }),
+    );
+    await act(() => actions().undoMove(out));
+    expect(inInbox()).toBe(false);
+    expect(assignment()).toEqual({ assignee: "jonas", done: false });
+  });
+
   it("hakt nur beim Archivieren ab, nicht im Papierkorb", async () => {
     const { actions, assignment, ids } = setup("jonas");
     await act(() => actions().remove("info", ids, "info-inbox"));
@@ -94,7 +123,7 @@ describe("Archivieren im gemeinsamen Postfach", () => {
   });
 
   it("archiviert ohne das Recht zum Zuweisen, ohne abzuhaken", async () => {
-    const { archive, assignment, inInbox } = setup("jonas", false);
+    const { archive, assignment, inInbox } = setup("jonas", { mayAssign: false });
     await archive();
     expect(inInbox()).toBe(false);
     expect(assignment()).toEqual({ assignee: "jonas", done: false });

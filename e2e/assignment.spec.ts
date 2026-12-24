@@ -223,6 +223,25 @@ test.describe("Mails zuweisen am Handy @phone", () => {
     );
   });
 
+  test("Archivieren hakt ab, „Rückgängig“ öffnet die Zuweisung wieder @phone", async ({ page }) => {
+    const subject = unique("Archiviert Handy");
+    await addMail("sandra", "info", subject);
+    const sandra = await personalAccountId("sandra");
+    await assign("sandra", "info", subject, sandra);
+    const { accountId, inboxId } = await sharedInbox("sandra", "info");
+    await login(page, "sandra");
+    await page.goto(`/mail/${accountId}/${inboxId}`);
+    await inbox(page).getByText(subject).click();
+    await page.getByRole("button", { name: "Archivieren", exact: true }).click();
+    await expect(page.getByText("Archiviert und erledigt")).toBeVisible();
+    await expect
+      .poll(() => assignmentOn("sandra", "info", subject))
+      .toEqual({ assignee: sandra, state: "done" });
+    await page.getByRole("status").getByRole("button", { name: "Rückgängig" }).click();
+    await expect(inbox(page).getByText(subject)).toBeVisible();
+    await expect.poll(() => assignmentOn("sandra", "info", subject)).toEqual({ assignee: sandra });
+  });
+
   test("„Alle mir zugewiesenen“ am Handy @phone", async ({ page }) => {
     const subject = unique("Zugewiesen Handy");
     await addMail("sandra", "info", subject);
