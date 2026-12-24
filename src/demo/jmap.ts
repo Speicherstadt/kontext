@@ -9,7 +9,7 @@ import { cardGet, cardQuery, cardSet } from "./contacts";
 import { emailCopy, emailGet, emailQuery, emailSet, threadGet } from "./emails";
 import { eventGet, eventParse, eventQuery, eventSet } from "./events";
 import { emailImport } from "./import";
-import { mailboxGet, mailboxSet } from "./mailboxes";
+import { mailboxGet, mailboxQuery, mailboxSet } from "./mailboxes";
 import type { Created, Result } from "./methods";
 import { principalAvailability, principalGet, principalQuery } from "./principals";
 import { identityGet, quotaGet, submissionGet, submissionQuery, submissionSet } from "./sending";
@@ -28,6 +28,12 @@ const ACCOUNT_CAPABILITIES = {
   [CAPABILITIES.mdn]: {},
   "urn:ietf:params:jmap:quota": {},
 };
+
+/** What a session depends on (`sessionState`, RFC 8620 §3.4): the accounts, not every change. */
+const sessionState = (store: Store): string =>
+  visibleAccounts(store)
+    .map((account) => account.id)
+    .join();
 
 /** The session as Stalwart 0.16 sends it, with the paths the app rewrites to its own origin. */
 export const sessionOf = (store: Store, origin: string) => {
@@ -57,7 +63,7 @@ export const sessionOf = (store: Store, origin: string) => {
     downloadUrl: `${origin}/jmap/download/{accountId}/{blobId}/{name}?accept={type}`,
     uploadUrl: `${origin}/jmap/upload/{accountId}/`,
     eventSourceUrl: `${origin}/jmap/eventsource/?types={types}&closeafter={closeafter}&ping={ping}`,
-    state: String(store.state),
+    state: sessionState(store),
   };
 };
 
@@ -141,6 +147,7 @@ type Method = (store: Store, args: Args, created: Created) => Result | Promise<R
 /** The methods with one response each. */
 const METHODS: Record<string, Method> = {
   "Mailbox/get": mailboxGet,
+  "Mailbox/query": mailboxQuery,
   "Mailbox/set": mailboxSet,
   "Email/query": emailQuery,
   "Email/get": emailGet,
@@ -260,5 +267,5 @@ export const handleRequest = async (store: Store, body: { methodCalls: Invocatio
       responses.push([responseName, result, callId]);
     }
   }
-  return { methodResponses: responses, sessionState: String(store.state) };
+  return { methodResponses: responses, sessionState: sessionState(store) };
 };

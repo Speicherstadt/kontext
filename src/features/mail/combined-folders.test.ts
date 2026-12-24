@@ -123,3 +123,10 @@ describe("folderCount", () => {
     expect(shownFrom).toEqual({ inbox: 2, assigned: 1, flagged: 2, snoozed: 2, sent: 2 });
   });
 });
+
+describe("showsHeld", () => {
+  it("lets only Alle Gesendet mark the mails the server still holds", () => {
+    const marked = COMBINED_FOLDERS.filter((folder) => folder.showsHeld).map((folder) => folder.id);
+    expect(marked).toEqual(["sent"]);
+  });
+});

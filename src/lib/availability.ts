@@ -10,7 +10,7 @@ export type BusyStatus = "confirmed" | "tentative" | "unavailable";
 
 export type Busy = { start: number; end: number; status: BusyStatus };
 
-/** One attendee: their busy periods, or null when Kontext cannot know (someone outside the company). */
+/** One attendee: their busy periods, or null when Kontext cannot know (someone outside the company, or who does not show them). */
 export type Schedule = { email: string; busy: Busy[] | null };
 
 export type PersonStatus =

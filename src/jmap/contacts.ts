@@ -3,6 +3,7 @@ import { chunk } from "@/lib/chunk";
 import type { ContactCard, Media } from "@/lib/jscontact";
 import type { Rights, ShareWith } from "@/lib/sharing";
 import { assertSetOk, CAPABILITIES, type JmapClient } from "./client";
+import { ofSharedKind } from "./shared-kind";
 
 const USING = [CAPABILITIES.core, CAPABILITIES.contacts];
 
@@ -16,11 +17,12 @@ export type AddressBook = {
   myRights?: Rights;
 };
 
-export const listAddressBooks = async (
-  client: JmapClient,
-  accountId: string,
-): Promise<AddressBook[]> =>
-  (await client.call<{ list: AddressBook[] }>("AddressBook/get", { accountId }, USING)).list;
+export const listAddressBooks = (client: JmapClient, accountId: string): Promise<AddressBook[]> =>
+  ofSharedKind(
+    client
+      .call<{ list: AddressBook[] }>("AddressBook/get", { accountId }, USING)
+      .then(({ list }) => list),
+  );
 
 /**
  * The cards of one address book. Always asked per book, also in shared accounts, so the list

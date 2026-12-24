@@ -84,7 +84,7 @@ const Row = ({ calendar, manage }: { calendar: CalendarRef; manage: boolean }) =
   };
   const line = (
     <li className="flex min-h-8 items-center gap-2.5">
-      <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5">
+      <label className="flex min-w-0 flex-1 items-center gap-2.5">
         <Checkbox
           checked={visible}
           aria-label={m.calendar_show({ name: calendar.name })}

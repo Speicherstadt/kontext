@@ -5,7 +5,6 @@
 import { Plus, X } from "lucide-react";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
 import { Input, Label } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -26,6 +25,7 @@ import {
 } from "@/lib/rules";
 import { m } from "@/paraglide/messages";
 import { type RulesStore, usePersonalRules } from "./queries";
+import { Action, ApplyExisting, ForwardAddress } from "./rule-actions";
 
 const ConditionRow = ({
   condition,
@@ -80,27 +80,6 @@ const ConditionRow = ({
     </div>
   );
 };
-
-/** A checkbox for an action, with its own fields below while it is on. */
-const Action = ({
-  label,
-  checked,
-  onChange,
-  children,
-}: {
-  label: string;
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-  children?: ReactNode;
-}) => (
-  <div className="flex flex-col gap-2">
-    <label className="flex items-center gap-2.5 text-[14px]">
-      <Checkbox checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      {label}
-    </label>
-    {checked && children ? <div className="pl-[26px]">{children}</div> : null}
-  </div>
-);
 
 const Heading = ({ children }: { children: ReactNode }) => (
   <span className="text-[12px] font-medium text-muted">{children}</span>
@@ -301,16 +280,10 @@ export const RuleDialog = ({
             checked={rule.forwardTo !== null}
             onChange={(on) => set({ forwardTo: on ? "" : null })}
           >
-            <div className="flex flex-col gap-1.5">
-              <Input
-                type="email"
-                aria-label={m.rules_forward_address()}
-                value={rule.forwardTo ?? ""}
-                onChange={(e) => set({ forwardTo: e.target.value })}
-                placeholder="name@firma.de"
-              />
-              <span className="text-[12px] text-muted">{m.rules_action_forward_hint()}</span>
-            </div>
+            <ForwardAddress
+              value={rule.forwardTo ?? ""}
+              onChange={(forwardTo) => set({ forwardTo })}
+            />
           </Action>
           <div className="border-t border-border pt-3">
             <Action
@@ -321,10 +294,7 @@ export const RuleDialog = ({
           </div>
         </fieldset>
 
-        <div className="flex flex-col gap-1 rounded-lg bg-subtle px-3 py-2.5">
-          <Action label={m.rules_apply_existing()} checked={applyNow} onChange={setApplyNow} />
-          <span className="pl-[26px] text-[12px] text-muted">{m.rules_apply_hint()}</span>
-        </div>
+        <ApplyExisting checked={applyNow} onChange={setApplyNow} />
 
         {problem ? (
           <p role="alert" className="m-0 text-[13px] text-danger">

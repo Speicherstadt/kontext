@@ -32,6 +32,23 @@ describe("subscribeToChanges", () => {
     vi.useRealTimers();
   });
 
+  it("bypasses the HTTP cache, where a second tab's same request would wait for the first", async () => {
+    const fetchMock = vi.fn(
+      async (_url: string, _init?: RequestInit) =>
+        new Response(new ReadableStream<Uint8Array>({ start: () => undefined }), { status: 200 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const client = {
+      getSession: async () => ({ eventSourceUrl: "/jmap/eventsource/" }),
+      authHeaders: {},
+    } as unknown as JmapClient;
+    const stop = subscribeToChanges(client, () => undefined);
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(fetchMock.mock.calls[0]?.[1]?.cache).toBe("no-store");
+    stop();
+    vi.unstubAllGlobals();
+  });
+
   it("asks for pings more often than Caddy's one-minute idle timeout", async () => {
     const fetchMock = vi.fn(
       async (_url: string) =>

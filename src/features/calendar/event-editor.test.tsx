@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Dialog } from "@/components/ui/dialog";
+import { m } from "@/paraglide/messages";
 import { EventEditor } from "./event-editor";
 
 // jsdom has neither; Radix Select calls them when the list opens.
@@ -478,5 +479,29 @@ describe("EventEditor organizer of a shared mailbox's appointment", () => {
     render(<EventEditor event={event} onDone={vi.fn()} onCancel={vi.fn()} />);
     const editing = captured.editing as { invited: Set<string> } | null;
     expect(editing?.invited.has("raum1@weber.test")).toBe(true);
+  });
+});
+
+describe("EventEditor: Privat", () => {
+  afterEach(() => {
+    refs.calendars = [];
+  });
+
+  it("heißt „Privat“ und wird durch den Hinweis beschrieben, der nicht im Namen steht", () => {
+    refs.calendars = [
+      {
+        key: "a/1",
+        accountId: "a",
+        isPersonal: true,
+        isOwner: true,
+        mayWrite: true,
+        calendar: { id: "1" },
+      },
+    ];
+    render(<EventEditor start="2026-11-02T09:00" onDone={vi.fn()} onCancel={vi.fn()} />);
+    screen.getByRole("checkbox", {
+      name: m.calendar_event_private(),
+      description: m.calendar_event_private_hint(),
+    });
   });
 });
