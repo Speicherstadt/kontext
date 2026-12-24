@@ -5,10 +5,17 @@ import type { Picked } from "@/lib/selection";
 import { useSelectionActions } from "./selection-actions";
 
 const { setSeen, setFlagged, archive, offerUndo } = vi.hoisted(() => ({
-  archive: vi.fn(async (accountId: string, ids: string[], from: string) => ({
-    ...{ accountId, ids, from, to: "archiv" },
-    assignments: { m1: { assignee: "jonas", done: true } },
-  })),
+  archive: vi.fn(
+    async (
+      accountId: string,
+      ids: string[],
+      from: string,
+      { keepAssigned = false }: { keepAssigned?: boolean } = {},
+    ) => ({
+      ...{ accountId, ids, from, to: "archiv" },
+      ...(keepAssigned ? {} : { assignments: { m1: { assignee: "jonas", done: true } } }),
+    }),
+  ),
   offerUndo: vi.fn(),
   setSeen: vi.fn(async () => undefined),
   setFlagged: vi.fn(async () => undefined),
@@ -54,12 +61,15 @@ describe("useSelectionActions", () => {
   });
 
   it("bietet „Rückgängig“ auch an, wenn das Archivieren aus dem Aufgaben-Dialog kommt", async () => {
-    const picked = [mail("info", "m1")];
+    const entry = mail("info", "m1");
+    const picked = [{ ...entry, email: { ...entry.email, mailboxIds: { in: true } } }];
     const { result } = renderHook(() =>
       useSelectionActions({ picked, folderId: "in", inJunk: false, onClear: vi.fn() }),
     );
-    await act(() => result.current.archiveAndClear?.());
-    expect(offerUndo).toHaveBeenCalledWith("Archiviert und erledigt", expect.any(Function));
+    await act(() => result.current.archiveForTask?.());
+    // Die Arbeit steckt jetzt in der Aufgabe; die Zuweisung bleibt offen.
+    expect(archive).toHaveBeenLastCalledWith("info", ["m1"], "in", { keepAssigned: true });
+    expect(offerUndo).toHaveBeenCalledWith("Archiviert", expect.any(Function));
   });
 
   it("bietet für geplante Mails nur Löschen, nicht Archivieren, Spam oder Verschieben", () => {
@@ -69,8 +79,8 @@ describe("useSelectionActions", () => {
       const { result } = renderHook(() =>
         useSelectionActions({ picked, folderId, inJunk: false, onClear: vi.fn() }),
       );
-      const { archive, toggleSpam, targets, toSnooze, archiveAndClear, remove } = result.current;
-      const moves = [archive, toggleSpam, targets.length, toSnooze, archiveAndClear];
+      const { archive, toggleSpam, targets, toSnooze, archiveForTask, remove } = result.current;
+      const moves = [archive, toggleSpam, targets.length, toSnooze, archiveForTask];
       return { moves: moves.map(Boolean), remove: Boolean(remove) };
     };
     expect(offered("plan")).toEqual({ moves: [false, false, false, false, false], remove: true });

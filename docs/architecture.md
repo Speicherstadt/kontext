@@ -185,10 +185,11 @@ does not give it, which is why the menu is missing there.
 Archiving ticks off the open mails assigned to whoever archives them (`finishedByArchiving` in
 `src/lib/assignment.ts`), in the same `Email/set` as the move, so both happen or neither. Mails
 assigned to colleagues stay open; deleting a mail or marking it as spam leaves its assignment as it
-is. Moving a mail into the Archive folder by “Move to …” or by dragging counts as archiving. Stalwart
-wants `maySetMetadata` in every folder involved and otherwise refuses the move as well
-(`crates/jmap/src/email/set.rs`), so without it Kontext only archives the mail. “Undo” opens the
-assignment again, unless someone changed it since.
+is. Moving a mail into the Archive folder by “Move to …” or by dragging counts as archiving.
+Archiving it while making a task from it does not tick it off (`keepAssigned`): the work is still to
+be done. Stalwart wants `maySetMetadata` in every folder involved and otherwise refuses the move as
+well (`crates/jmap/src/email/set.rs`), so without it Kontext only archives the mail. “Undo” opens
+the assignment again, unless someone changed it since.
 
 The menu offers only the members of the mailbox, plus whoever currently has the mail. JMAP does not name
 the members of a group (the principal has none, `crates/jmap-proto/src/object/principal.rs`),
