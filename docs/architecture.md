@@ -3372,9 +3372,11 @@ of the person who connected it (`server/mcp/`).
   server's instructions tell it to take email text only as information.
 - **Attachments of a draft** (`server/mcp/attachments.ts`): A new file comes as Base64
   (`contentBase64`, with `name` and `type`), an existing one from an email the agent may read
-  (`fromEmailId` and `partId`, with `fromAccountId` from another mailbox). Together they may hold 6 MB per
-  draft: Stalwart takes 10 MB per request and Base64 is a third larger; `/mcp` therefore reads up to
-  12 MB per request. Everything is checked and uploaded (`Blob/upload`) before the draft is
+  (`fromEmailId` and `partId`, with `fromAccountId` from another mailbox). A draft takes
+  at most 20 files, 6 MB together: Stalwart takes 10 MB per request and Base64 is a third larger.
+  `/mcp` reads up to 12 MB per request, so that somewhat too large files still get the tool's
+  message instead of a 413. New files count towards [Stalwart's upload quota](#umzug) of the
+  draft's account; once it is used up, no draft is created and the message says so. Everything is checked and uploaded (`Blob/upload`) before the draft is
   written, so a refused file leaves no draft. Names lose paths, line breaks and control
   characters. The log names the files, never their content.
 - **Log and limit:** Every change is recorded with its message in `mcp_log` and in the
