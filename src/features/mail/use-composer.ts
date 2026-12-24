@@ -138,7 +138,7 @@ const useFillFrom = (
     sendAccountId: sender.sendAccountId,
     account: sender.account,
     username,
-    myAddresses: reply.of(props.accountId),
+    myAddresses: reply.of(props.accountId, original.source),
     ownAddresses,
     addressesReady: reply.ready(props.accountId),
     held: form.held,

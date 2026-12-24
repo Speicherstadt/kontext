@@ -36,6 +36,8 @@ vi.mock("@/auth/session", () => ({
 }));
 vi.mock("@/mail-core/accounts", () => ({
   useMailAccounts: () => stub.accounts,
+  useMailboxes: () => ({ data: [{ id: "sent", role: "sent" }], isPending: false }),
+  useIdentities: () => ({ data: stub.sending }),
   useMailAccountState: () => ({ accounts: stub.accounts, ready: stub.listed }),
   identitiesQuery: (_client: unknown, accountId: string) => ({
     queryKey: [accountId, "identities"],
@@ -113,6 +115,7 @@ const mail = (from: string, recipient: string, copy?: string) =>
     to: to(recipient),
     cc: copy ? to(copy) : null,
     replyTo: null,
+    mailboxIds: { inbox: true },
     subject: "Angebot",
     receivedAt: "2026-12-01T08:00:00Z",
     sentAt: null,
@@ -146,8 +149,11 @@ const emails = (addresses: { email: string }[]) => addresses.map((address) => ad
 
 type Result = ReturnType<typeof answer>;
 
-const filled = (result: Result) =>
-  waitFor(() => expect(result.current.composer.state.initialized.current).toBe(true));
+/** `initialized` steht schon, bevor die gefüllten Felder gerendert sind; `act` holt das nach. */
+const filled = async (result: Result) => {
+  await waitFor(() => expect(result.current.composer.state.initialized.current).toBe(true));
+  await act(async () => {});
+};
 
 beforeEach(() => {
   stub.accounts = [
@@ -261,6 +267,31 @@ describe("useComposer: unvollständige Postfachliste", () => {
     stub.listed = true;
     hook.rerender();
     await waitFor(() => expect(hook.result.current.state.initialized.current).toBe(true));
+    await act(async () => {});
     expect(emails(hook.result.current.state.to)).toEqual([INFO]);
+  });
+});
+
+describe("useComposer: als info@ Gesendetes im persönlichen „Gesendet“", () => {
+  const sent = (copy?: string) => ({ ...mail(INFO, PETRA, copy), mailboxIds: { sent: true } });
+
+  it("antwortet an den Empfänger, wie die Schnellantwort", async () => {
+    const source = sent();
+    stub.source = source;
+    const result = answer();
+    await filled(result);
+    expect(emails(result.current.composer.state.to)).toEqual([PETRA]);
+    expect(replyTarget(source, result.current.reply.of("jonas", source), [])).toEqual({
+      kind: "name",
+      name: "petra",
+    });
+  });
+
+  it("setzt bei „Allen antworten“ keine eigene Adresse in Cc", async () => {
+    stub.source = sent(JONAS);
+    const result = answer("replyAll");
+    await filled(result);
+    expect(emails(result.current.composer.state.to)).toEqual([PETRA]);
+    expect(emails(result.current.composer.state.cc)).toEqual([]);
   });
 });

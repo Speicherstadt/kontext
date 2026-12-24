@@ -442,6 +442,7 @@ IMAP and SMTP.
 - **Which addresses are yours:** those of the mailbox the mail lies in, in your own mailbox also those
   of your [other mailboxes](#weitere-postfacher-gmail-gmx-webde-co). There a mail from
   info@ is answered to info@, and “Reply all” keeps info@ there, as it keeps your own address in info@.
+  In your own “Sent” you wrote every mail yourself, also as info@: the reply goes to the recipients.
   In a mailbox only shared with you for reading none are known: “Reply all” keeps your own address, and a
   reply to a mail you wrote there goes to you.
 - **“First contact”:** the first mail from an address the mailbox has never exchanged mail with

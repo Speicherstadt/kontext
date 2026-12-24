@@ -62,7 +62,7 @@ const QuickReplyLabel = ({ target }: { target: ReplyTarget }) => {
 
 /** Wohin die Antwort geht (lib/reply-target.ts), mit den Warnungen der Box über der Mail. */
 const useReplyTarget = (accountId: string, email: EmailDetail) =>
-  replyTarget(email, useReplyAddresses().of(accountId), useSenderWarnings(email));
+  replyTarget(email, useReplyAddresses().of(accountId, email), useSenderWarnings(email));
 
 /**
  * „Antworten an …“ nennt, wohin die Antwort geht; bei einer Absender-Warnung die Adresse in

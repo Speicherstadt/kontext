@@ -141,7 +141,7 @@ account description).
 
 The composer and the reply button take [who “I” am](mail.md#sicherheit) for `replyRecipients`
 (`src/lib/addresses.ts`) from `useReplyAddresses` (`src/mail-core/reply-addresses.ts`). The composer
-fills an answer only once the list of mailboxes, their identities and the other mailboxes are loaded
+fills an answer only once the mailboxes, their identities, the own folders and the other mailboxes are loaded
 or failed (`ready`).
 
 Kontext reads which own address a mail went to from To and Cc; if none is there, from
