@@ -1891,12 +1891,15 @@ Thunderbird or on the phone either. Kontext creates it the first time, with the 
   stores the time first and files the mail second, and the send time can pass in between).
 - **Stopped but still there:** closing the tab right after “Unsend” or deleting does not leave the mail in
   Scheduled (`cancelSubmissions` in `src/jmap/submissions.ts`). It can stay if another program cancels the
-  submission. Closing the tab still matters where a second call is needed: for your own copy, in a mailbox
-  without Trash, and if Stalwart has since merged the conversation with another (the mail then has a new
-  id, the submission keeps the old one). At the send time the server puts the mail among the drafts and the copy into Trash, not into Sent: `release` in
-  `server/scheduled/scheduled.ts` tells `final` from `canceled`. Stalwart forgets submissions three days
-  after the send time (`expungeSubmissionsAfter`, `crates/email/src/message/delete.rs`); if no one is
-  signed in until then, such a mail or copy counts as sent.
+  submission, or if the tab closes where a second call is needed: for your own copy and in a mailbox
+  without Trash. At the send time the server puts the mail among the drafts and the copy into Trash, not
+  into Sent: `release` in `server/scheduled/scheduled.ts` tells `final` from `canceled`. Stalwart forgets
+  submissions three days after the send time (`expungeSubmissionsAfter`,
+  `crates/email/src/message/delete.rs`); if no one is signed in until then, such a mail or copy counts
+  as sent.
+- **Merged conversation:** if Stalwart merges the conversation with another after scheduling, the mail gets
+  a new id, while the submission and the stored time keep the old one. Deleting then needs a second call
+  too; if the tab closes before it, the mail stays in Scheduled until you delete it.
 - **Time:** `GET /api/scheduled` gives it to everyone who can see the Scheduled folder, including deputies
   and read-only access. “Unsend” is only offered to members, as Stalwart shows only them the submission;
   the notice in the mail tells the others why. If Kontext does not deliver the times, members see
