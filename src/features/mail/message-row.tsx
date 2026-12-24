@@ -7,6 +7,7 @@
  */
 import { Link, useParams } from "@tanstack/react-router";
 import type { MouseEvent, PointerEvent, ReactNode } from "react";
+import { usePersonalAccountId } from "@/account/queries";
 import { Highlighted } from "@/components/highlighted";
 import { ContextMenu } from "@/components/ui/context-menu";
 import { useLongPress } from "@/components/use-long-press";
@@ -14,6 +15,7 @@ import { useMediaQuery } from "@/components/use-media-query";
 import { useSwipe } from "@/components/use-swipe";
 import { isFlagged, isUnread } from "@/jmap/mail";
 import type { EmailSummary } from "@/jmap/types";
+import { assignmentOf } from "@/lib/assignment";
 import { categoriesOn } from "@/lib/categories";
 import { cn } from "@/lib/cn";
 import { displayName, formatAddressList } from "@/lib/format";
@@ -161,6 +163,9 @@ export const MessageRow = ({
   const { email, account } = row;
   const unread = group ? group.unread : isUnread(email);
   const flagged = isFlagged(email);
+  const me = usePersonalAccountId();
+  const assignment = assignmentOf(email);
+  const mine = shared && !assignment.done && assignment.assignee === me && Boolean(me);
   const subject = useShownSubject(email);
   const openedPreview = useOpenedPreview(email.id);
   const { categories, hasTask } = useRowExtras(email, account?.id);
@@ -199,6 +204,12 @@ export const MessageRow = ({
         )}
         style={offset ? { transform: `translateX(${offset}px)` } : undefined}
       >
+        {mine ? (
+          <span
+            aria-hidden="true"
+            className="absolute inset-y-2 left-0 w-1 rounded-full bg-accent-fill"
+          />
+        ) : null}
         <PickColumn
           boxShown={boxShown}
           selected={selected}
