@@ -109,16 +109,20 @@ describe("discarding a mail whose draft is just being refused", () => {
 });
 
 describe("the autosave", () => {
-  it("writes the draft again when only the sender changes", async () => {
-    vi.useFakeTimers();
-    const { result, draftMail } = writing();
-    await act(() => vi.advanceTimersByTimeAsync(2500));
-    draftMail.mockClear();
-    act(() => result.current.draft.markSaved());
-    act(() => result.current.state.setIdentityId("i2"));
-    await act(() => vi.advanceTimersByTimeAsync(2500));
-    vi.useRealTimers();
-    expect(draftMail).toHaveBeenCalledOnce();
+  it("writes the draft again when only the sender or „Antwort an“ changes", async () => {
+    const changes: ((state: ReturnType<typeof useComposerState>) => void)[] = [
+      (state) => state.setIdentityId("i2"),
+      (state) => state.setReplyTo([{ name: null, email: "service@example.test" }]),
+    ];
+    for (const change of changes) {
+      vi.useFakeTimers();
+      const { result, draftMail } = writing();
+      act(() => result.current.draft.markSaved());
+      act(() => change(result.current.state));
+      await act(() => vi.advanceTimersByTimeAsync(2500));
+      vi.useRealTimers();
+      expect(draftMail).toHaveBeenCalledOnce();
+    }
   });
 });
 
