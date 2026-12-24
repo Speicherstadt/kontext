@@ -7,7 +7,7 @@ import { copyOrigin } from "@/lib/copy-mark";
 import { findRole } from "@/lib/mailboxes";
 import { m } from "@/paraglide/messages";
 import { SCHEDULED_NAME } from "../../server/scheduled/scheduled";
-import { assertSetOk, CAPABILITIES, isJmapError, type JmapClient } from "./client";
+import { CAPABILITIES, isJmapError, type JmapClient } from "./client";
 import { createMailbox } from "./mail-change";
 import { cancelSubmissions } from "./submissions";
 import type { Mailbox } from "./types";
@@ -80,9 +80,9 @@ const submissionsOf = async (
 /**
  * Stoppt den Versand dieser geplanten Mails, zum Löschen, und nennt, welche nun nicht mehr rausgehen
  * (`stopped`) und welche schon unterwegs oder raus sind (`late`). Mit `patch` ändert der Server jede
- * gestoppte Mail gleich mit (submissions.ts); `unchanged` sind die, bei denen es nichts mehr zu
- * stoppen gab und die darum noch zu ändern sind. Wirft, wenn eine nur die Kopie einer Mail aus einem
- * anderen Postfach ist, und wenn man den Versand nicht sehen darf (Stalwart antwortet nur
+ * gestoppte Mail gleich mit (submissions.ts); `unchanged` sind die gestoppten, die er nicht
+ * mitgeändert hat und die darum noch zu ändern sind. Wirft, wenn eine nur die Kopie einer Mail aus
+ * einem anderen Postfach ist, und wenn man den Versand nicht sehen darf (Stalwart antwortet nur
  * Mitgliedern): Sonst ginge eine gelöschte Mail trotzdem raus.
  */
 export const stopSending = async (
@@ -106,7 +106,6 @@ export const stopSending = async (
         patch,
       )
     : { canceled: {}, changed: {} };
-  assertSetOk(changed, "Mail");
   const refused = Object.keys(canceled.notUpdated ?? {});
   const isLate = (id: string) =>
     submissions.some(
@@ -115,10 +114,11 @@ export const stopSending = async (
         (submission.undoStatus === "final" || refused.includes(submission.id)),
     );
   const stopped = ids.filter((id) => !isLate(id));
-  const wasPending = (id: string) => pending.some(({ emailId }) => emailId === id);
+  // Nach dem Zusammenlegen zweier Unterhaltungen hat die Mail eine neue Kennung, ihr Versand die alte.
+  const moved = Object.keys(changed.updated ?? {});
   return {
     stopped,
     late: ids.filter(isLate),
-    unchanged: patch ? stopped.filter((id) => !wasPending(id)) : stopped,
+    unchanged: stopped.filter((id) => !moved.includes(id)),
   };
 };

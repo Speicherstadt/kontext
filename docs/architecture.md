@@ -1891,8 +1891,9 @@ Thunderbird or on the phone either. Kontext creates it the first time, with the 
   stores the time first and files the mail second, and the send time can pass in between).
 - **Stopped but still there:** closing the tab right after “Unsend” or deleting does not leave the mail in
   Scheduled (`cancelSubmissions` in `src/jmap/submissions.ts`). It can stay if another program cancels the
-  submission or the mailbox has no Trash; your own copy can, as it is removed in a separate call. At the
-  send time the server puts the mail among the drafts and the copy into Trash, not into Sent: `release` in
+  submission. Closing the tab still matters where a second call is needed: for your own copy, in a mailbox
+  without Trash, and if Stalwart has since merged the conversation with another (the mail then has a new
+  id, the submission keeps the old one). At the send time the server puts the mail among the drafts and the copy into Trash, not into Sent: `release` in
   `server/scheduled/scheduled.ts` tells `final` from `canceled`. Stalwart forgets submissions three days
   after the send time (`expungeSubmissionsAfter`, `crates/email/src/message/delete.rs`); if no one is
   signed in until then, such a mail or copy counts as sent.
