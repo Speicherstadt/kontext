@@ -15,7 +15,8 @@ import { linkWarningStyle } from "@/lib/html";
 import { LINK_WARNING, type LinkTarget } from "@/lib/link-check";
 import { m } from "@/paraglide/messages";
 import type { LinkMenuState } from "./link-menu";
-import { type Box, type Hovered, overlaps } from "./link-status";
+import { originOf, pieceAt, piecesOf, sameBox } from "./link-pieces";
+import type { Box, Hovered } from "./link-status";
 import { FOREIGN_LINKS, hrefOf, LINKS, MAIL_LINKS, mailTargets, type Watched } from "./link-target";
 
 /** Worin Links beobachtet werden: das Dokument eines Frames oder ein Element der Seite. */
@@ -213,44 +214,6 @@ type Reports = {
   setPending: (pending: Pending) => void;
   setMenu: (menu: LinkMenuState | null) => void;
 };
-
-const originOf = (frame: Element | null) => frame?.getBoundingClientRect() ?? { left: 0, top: 0 };
-
-const union = (a: Box, b: Box): Box => ({
-  left: Math.min(a.left, b.left),
-  top: Math.min(a.top, b.top),
-  right: Math.max(a.right, b.right),
-  bottom: Math.max(a.bottom, b.bottom),
-});
-
-/**
- * Die Stücke eines Links im Fenster, eines je Zeile: Die Hülle eines umbrochenen Links reicht
- * über fast die ganze Mail (#505). Ein Bild darin zählt zu seiner Zeile: Um `<a><img></a>` ist das
- * `<a>` selbst nur ein Streifen in Texthöhe am unteren Rand des Bilds.
- */
-const piecesOf = (link: Element, frame: Element | null): Box[] => {
-  const origin = originOf(frame);
-  const inWindow = (rect: DOMRect): Box => ({
-    left: origin.left + rect.left,
-    top: origin.top + rect.top,
-    right: origin.left + rect.right,
-    bottom: origin.top + rect.bottom,
-  });
-  // Ohne Fläche ist ein Bild ausgeblendet.
-  const pictures = [...link.querySelectorAll("img")]
-    .map((picture) => picture.getBoundingClientRect())
-    .filter(({ width, height }) => width > 0 && height > 0)
-    .map(inWindow);
-  return [...link.getClientRects()]
-    .map(inWindow)
-    .map((piece) => pictures.filter((picture) => overlaps(picture, piece)).reduce(union, piece));
-};
-
-const pieceAt = (pieces: Box[], { x, y }: Point) =>
-  pieces.find(({ left, top, right, bottom }) => left <= x && x < right && top <= y && y < bottom);
-
-const sameBox = (a?: Box, b?: Box) =>
-  a?.left === b?.left && a?.top === b?.top && a?.right === b?.right && a?.bottom === b?.bottom;
 
 /**
  * Meldet den Link, für den die Statuszeile steht, und wo er liegt: Links in `box` selbst (`frame`
