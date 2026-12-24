@@ -166,4 +166,23 @@ describe("nach einem Absenderwechsel", () => {
     await send();
     expect(missing).toEqual([null]);
   });
+
+  it("ein in die Signatur eingefügtes Bild ist ein Inhalt, ihr Logo nicht", async () => {
+    const logo = {
+      ...jonas,
+      htmlSignature: '<p>Jonas<img src="data:image/png;base64,AA==" alt="Logo"></p>',
+    } as Identity;
+    // So steht es im Editor eines wieder geöffneten Entwurfs, dessen Cursor am Ende steht.
+    const own = '<img src="blob:1" data-cid="a" alt="Logo">';
+    const photo = '<img src="blob:2" data-cid="b" alt="heizung.jpg">';
+    const sent = async (pictures: string) => {
+      const html = `<p></p><div data-signature-text=""><p>Jonas${pictures}</p></div>`;
+      const { missing, input, send } = setup(html, logo, false);
+      input.identities = [logo];
+      await send();
+      return missing;
+    };
+    expect(await sent(own)).toEqual(["text"]);
+    expect(await sent(own + photo)).toEqual([null]);
+  });
 });
