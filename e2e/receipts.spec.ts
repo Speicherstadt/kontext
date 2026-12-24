@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { findMails, inboxSubjects, login, removeMails, unique } from "./helpers";
+import { findMails, inboxSubjects, login, removeMails, switchOn, unique } from "./helpers";
 import { receiptInInbox, sentAskingReceipt } from "./read-receipt";
 
 test.describe("Lesebestätigung", () => {
@@ -14,9 +14,7 @@ test.describe("Lesebestätigung", () => {
     await page
       .getByRole("textbox", { name: "Ihre Nachricht …" })
       .fill("Bitte bis Freitag freigeben.");
-    const receipt = page.getByRole("button", { name: "Lesebestätigung anfordern" });
-    await receipt.click();
-    await expect(receipt).toHaveAttribute("aria-pressed", "true");
+    await switchOn(page, "Lesebestätigung anfordern");
     await page.getByRole("button", { name: "Senden", exact: true }).click();
     await expect(page.getByRole("status")).toHaveText("Mail gesendet");
     await expect.poll(() => inboxSubjects("max")).toContain(subject);

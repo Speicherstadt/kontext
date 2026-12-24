@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { login } from "./helpers";
+import { login, switchOn } from "./helpers";
 
 /** Vom Tablet hochkant bis zum großen Fenster, dazu Breiten, in denen die Zeile gerade noch passt. */
 const WIDTHS = [
@@ -57,7 +57,7 @@ test("„Senden“ bleibt in jeder Fensterbreite zu sehen, in der Zeile der übr
   await expectOneRow(page);
 
   await page.setViewportSize({ width: 1600, height: 800 });
-  await form.getByRole("button", { name: /^Erinnern/ }).click();
+  await switchOn(page, "Erinnern, wenn keine Antwort kommt");
   await expectOneRow(page);
 
   // Über den Knöpfen steht dabei, wofür die Zeit ist; sonst liest sie sich wie „Später senden“.
@@ -73,9 +73,20 @@ test("„Senden“ bleibt in der Zeile, wenn Frist und Erinnerung zusammen stehe
   await page.keyboard.press(",");
   await form.getByRole("button", { name: "Vertraulich senden" }).click();
   await form.getByRole("button", { name: "Per Link mit Code senden" }).click();
-  await form.getByRole("button", { name: /^Erinnern/ }).click();
+  await switchOn(page, "Erinnern, wenn keine Antwort kommt");
   await expect(form.getByRole("combobox", { name: "Wie lange der Link gilt" })).toBeVisible();
   await expectOneRow(page);
+});
+
+test("Anhängen und Vertraulich tragen ihre Namen, wo alles in die Zeile passt", async ({
+  page,
+}) => {
+  const form = await openComposer(page);
+  await expect(form.getByText("Anhängen", { exact: true })).toBeVisible();
+  await expect(form.getByText("Vertraulich", { exact: true })).toBeVisible();
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await expect(form.getByText("Anhängen", { exact: true })).toBeHidden();
+  await expect(form.getByRole("button", { name: "Datei anhängen" })).toBeVisible();
 });
 
 test("„Senden“ springt beim Absenden nicht in eine neue Zeile", async ({ page }) => {

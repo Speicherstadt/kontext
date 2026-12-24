@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ComposerActions } from "./composer-actions";
@@ -49,5 +49,47 @@ it("sperrt während des Versands jeden Knopf der Leiste und gibt ihn danach wied
   // Der Versand ist gescheitert: Die Mail steht noch da.
   rerender(bar(false));
   expect(usable()).toEqual(expect.arrayContaining(["Verwerfen", "Datei anhängen"]));
-  expect(usable()).toHaveLength(13);
+  expect(usable()).toHaveLength(11);
+});
+
+it("setzt den Fokus nach einem gescheiterten Versand auf „Senden“", () => {
+  const { rerender } = render(bar(false));
+  rerender(bar(true));
+  expect(document.activeElement).toBe(document.body);
+  rerender(bar(false));
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Senden" }));
+});
+
+it("lässt den Fokus nach einem gescheiterten Versand, wo er inzwischen steht", () => {
+  const field = document.body.appendChild(document.createElement("input"));
+  const { rerender } = render(bar(true));
+  field.focus();
+  rerender(bar(false));
+  expect(document.activeElement).toBe(field);
+  field.remove();
+});
+
+it("zeigt im Menü der breiten Leiste nur die seltenen Schalter, in der schmalen alle", () => {
+  render(bar(false));
+  const items = (trigger: HTMLElement) => {
+    fireEvent.keyDown(trigger, { key: "Enter" });
+    const names = [...screen.getByRole("menu").querySelectorAll('[role^="menuitem"]')].map((item) =>
+      item.textContent?.trim(),
+    );
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    return names;
+  };
+  const [narrow, wide] = screen.getAllByRole("button", { name: "Weitere Aktionen" });
+  const rare = [
+    "Lesebestätigung anfordern",
+    "Zustellbestätigung anfordern",
+    "Erinnern, wenn keine Antwort kommt",
+  ];
+  expect(items(wide!)).toEqual(rare);
+  expect(items(narrow!)).toEqual([
+    ...rare,
+    "Vertraulich senden",
+    "Unterschreiben",
+    "Als Entwurf speichern",
+  ]);
 });

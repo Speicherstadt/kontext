@@ -260,12 +260,13 @@ IMAP and SMTP.
   mailbox itself; “Undo” and “Cancel sending” take it out again. With *Only with the
   sender* the mail from your own mailbox goes through your own account (your own drafts and
   Sent, sender name without the mailbox). [More](architecture.md#gemeinsame-postfacher)
-- **The bar below the mail:** on the left, discard, attach and the toggles (read and delivery receipt,
-  remind me if there’s no reply, send confidentially, sign), on the right “Save as draft” (not while “Send
-  confidentially” is on) and on the far right
-  “Send” with “Schedule send”, where your eye lands after writing. Discard deletes the mail and its
-  draft; it asks first if you wrote something or opened a draft. While the mail is being sent, the
-  whole bar is locked; if sending fails, it is back at once.
+- **The bar below the mail:** on the left, discard, attach, “Send confidentially”, sign and “More
+  actions” (the three dots) with read receipt, delivery receipt and “Remind me if there’s no reply”;
+  the dots are colored as soon as one of them is on. Attach and “Send confidentially” show their
+  short names where there is room. On the right “Save as draft” (not while “Send confidentially” is
+  on) and on the far right “Send” with “Schedule send”, where your eye lands after writing. Discard
+  deletes the mail and its draft; it asks first if you wrote something or opened a draft. While the
+  mail is being sent, the whole bar is locked; if sending fails, it is back at once.
 - **Spell check:** The spell checker of the browser or the operating system checks text and subject,
   in the language of the interface (*Settings → Language*); misspelled
   words are underlined, suggestions come via right-click. There is no grammar
@@ -356,7 +357,7 @@ IMAP and SMTP.
 
 - **Undo send** (5 to 30 seconds) and **schedule send** (“tomorrow 8 am”) – the server
   sends, even if the computer is off.
-- **Remind me if there’s no reply** (the alarm clock in “New mail”): pick a time with the same
+- **Remind me if there’s no reply** (under “More actions” in “New mail”): pick a time with the same
   choices as for snoozing (tomorrow, Monday, in a week or a set time). If nobody has answered by
   then, the sent mail is back at the top of the inbox, unread, and you get a notification; it
   stays in Sent as well. An answer in the same conversation cancels the reminder; an out-of-office reply
@@ -369,7 +370,7 @@ IMAP and SMTP.
   quietly: as read into the **Archive** instead of filling the inbox – but only
   those that really belong to one of your own sent mails with the request; everything else
   stays in the inbox.
-- Request a **delivery receipt** (the package with a check mark in “New mail”): the receiving
+- Request a **delivery receipt** (under “More actions” in “New mail”): the receiving
   servers send a delivery report (DSN, RFC 3461) – the proof that the mail was accepted,
   or why not. Unlike the read receipt it does not depend on the recipient
   but on their mail server; it says nothing about reading. The sent mail then shows
