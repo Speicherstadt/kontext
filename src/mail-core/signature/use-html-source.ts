@@ -89,6 +89,8 @@ export const useHtmlSource = (start: string, onError: (message: string) => void)
   /** Neue Bilder an die Stelle im Quelltext, an der man steht. */
   const insert = async (files: File[], at: SourceRange | null) => {
     try {
+      // Der Dateidialog lässt auch anderes zu, etwa SVG („Alle Dateien“).
+      if (!files.length) throw new Error(m.photo_not_image());
       const tags = await Promise.all(
         files.map(async (file) => {
           const { uri, width } = await shrinkPicture(file);
