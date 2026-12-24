@@ -6,7 +6,6 @@ import { useListKeys, useListPicks } from "./list-picks";
 
 const navigate = vi.hoisted(() => vi.fn());
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
-vi.mock("./undo", () => ({ useUndoShortcut: () => undefined }));
 afterEach(cleanup);
 
 const rowsOf = (...ids: string[]): Row[] => ids.map((id) => ({ email: { id } as EmailSummary }));
@@ -75,6 +74,15 @@ describe("Shift-Klick in der Mailliste", () => {
     expect(list.picked()).toBe("2,3,4");
   });
 
+  it("beginnt bei der gewählten Mail, auch wenn die offene erst danach nachgeladen wird", () => {
+    const list = setup("4");
+    list.show({ open: "4", rows: rows.slice(0, 3) });
+    list.pick("2");
+    list.show({ open: "4" });
+    list.pick("5", true);
+    expect(list.picked()).toBe("2,3,4,5");
+  });
+
   it("wählt ohne offene und ohne gewählte Mail nur die geklickte", () => {
     const list = setup();
     list.pick("4", true);
@@ -82,7 +90,7 @@ describe("Shift-Klick in der Mailliste", () => {
   });
 });
 
-const List = ({ open }: { open: string }) => {
+const List = ({ open, onOpen }: { open: string; onOpen?: (row: Row) => void }) => {
   const scroller = { current: null as HTMLDivElement | null };
   useListKeys({
     rows,
@@ -96,7 +104,7 @@ const List = ({ open }: { open: string }) => {
     } as never,
     searchRef: { current: null },
     pickOpen: () => undefined,
-    onOpen: () => undefined,
+    onOpen: onOpen ?? (() => undefined),
   });
   return (
     <>
@@ -123,6 +131,14 @@ describe("j und k in der Mailliste", () => {
     expect(document.activeElement).toBe(link("3"));
     fireEvent.keyDown(link("3"), { key: "k" });
     expect(document.activeElement).toBe(link("1"));
+  });
+
+  it("melden die Mail, zu der sie gehen, damit ein Bereich dort beginnen kann", () => {
+    const onOpen = vi.fn();
+    render(<List open="2" onOpen={onOpen} />);
+    fireEvent.keyDown(document.body, { key: "j" });
+    fireEvent.keyDown(document.body, { key: "k" });
+    expect(onOpen.mock.calls.map(([row]) => row.email.id)).toEqual(["3", "1"]);
   });
 
   it("lassen den Fokus, wo er außerhalb der Liste steht", () => {

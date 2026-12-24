@@ -38,12 +38,20 @@ const tailwind = (name: string): ReturnType<typeof rgb> => {
 
 describe("Kategorien auf einer Mailzeile", () => {
   for (const [theme, t] of Object.entries(themes)) {
-    for (const ground of ["bg", "hover", "subtle", "flag", "flag-strong"]) {
+    const picked = (alpha: number) => over(rgb(t.accent!), rgb(t.bg!), alpha);
+    const grounds: [string, ReturnType<typeof rgb>][] = [
+      ...["bg", "hover", "subtle", "flag", "flag-strong"].map(
+        (name): [string, ReturnType<typeof rgb>] => [name, rgb(t[name]!)],
+      ),
+      ["accent/8", picked(0.08)],
+      ["accent/12", picked(0.12)],
+    ];
+    for (const [ground, row] of grounds) {
       it.each(CATEGORY_COLORS)(`%s hält 4.5:1 auf ${ground} (${theme})`, (color) => {
         const { chip } = COLOR_STYLES[color];
         const [, tint, alpha] = chip.match(/bg-([a-z]+-\d+)\/(\d+)/)!;
         const text = chip.match(theme === "dark" ? /dark:text-(\S+)/ : /(?<!:)text-(\S+)/)![1]!;
-        const back = over(tailwind(tint!), rgb(t[ground]!), Number(alpha) / 100);
+        const back = over(tailwind(tint!), row, Number(alpha) / 100);
         expect(contrast(tailwind(text), back)).toBeGreaterThanOrEqual(4.5);
       });
     }
