@@ -66,20 +66,29 @@ const partsOf = (link: Element): Part[] => {
   return parts;
 };
 
+const hasArea = ({ left, top, right, bottom }: Box) => left < right && top < bottom;
+
+/** Wie `hasArea`, lässt aber den Streifen ohne Höhe gelten, der ein Link bei `font-size:0` ist. */
+const isBox = ({ left, top, right, bottom }: Box) => left <= right && top <= bottom;
+
+/** Die Breite der Mail im Fenster, nach oben und unten offen. */
+const columnOf = (frame: Element | null): Box => {
+  const { left, right } = frame?.getBoundingClientRect() ?? { left: 0, right: window.innerWidth };
+  return { left, top: -Infinity, right, bottom: Infinity };
+};
+
 /**
- * Sagt für ein Element, in welchem Ausschnitt des Fensters es zu sehen ist: in der Breite der Mail
- * und innerhalb der Vorfahren, die mit `overflow` abschneiden. Das tut kein Inline-Element, und bei
+ * Sagt für ein Element, in welchem Ausschnitt es zu sehen ist, wäre das Fenster hoch genug: in der
+ * Breite der Mail (`column`) und innerhalb der Vorfahren, die mit `overflow` abschneiden. Das tut kein Inline-Element, und bei
  * `absolute` erst der Vorfahr, auf den es sich bezieht (CSS 2.2, 11.1.1).
  */
-const viewsIn = (frame: Element | null, inWindow: (rect: DOMRect) => Box) => {
-  const { left, right } = frame?.getBoundingClientRect() ?? { left: 0, right: window.innerWidth };
-  const whole: Box = { left, top: 0, right, bottom: window.innerHeight };
+const viewsIn = (column: Box, inWindow: (rect: DOMRect) => Box) => {
   const known = new Map<Element, Box>();
   const styleOf = (element: Element) =>
     element.ownerDocument.defaultView?.getComputedStyle(element);
   const viewOf = (element: Element): Box => {
     const position = styleOf(element)?.position;
-    if (position === "fixed") return whole;
+    if (position === "fixed") return column;
     return insideOf(
       position === "absolute" ? (element as HTMLElement).offsetParent : element.parentElement,
     );
@@ -91,7 +100,7 @@ const viewsIn = (frame: Element | null, inWindow: (rect: DOMRect) => Box) => {
   };
   const insideOf = (element: Element | null): Box => {
     // `overflow` am <body> gilt dem ganzen Fenster der Mail, nicht seinem Kasten (ebd.).
-    if (!element || element === element.ownerDocument.body) return whole;
+    if (!element || element === element.ownerDocument.body) return column;
     const before = known.get(element);
     if (before) return before;
     const view = viewOf(element);
@@ -119,18 +128,24 @@ export const piecesOf = (link: Element, frame: Element | null): Box[] => {
     right: origin.left + rect.right,
     bottom: origin.top + rect.bottom,
   });
-  const viewOf = viewsIn(frame, inWindow);
+  const column = columnOf(frame);
+  const screen: Box = { ...column, top: 0, bottom: window.innerHeight };
+  const viewOf = viewsIn(column, inWindow);
   const linkView = viewOf(link);
-  const lines = [...link.getClientRects()]
+  const allLines = [...link.getClientRects()]
     .map((rect) => intersection(linkView, inWindow(rect)))
-    .filter(({ left, top, right, bottom }) => left <= right && top <= bottom)
-    .slice(0, MOST);
+    .filter(isBox);
   // Ohne Fläche ist etwas ausgeblendet, abgeschnitten, hinausgeschoben oder ein Zählpixel.
-  const inner = partsOf(link)
+  const parts = partsOf(link)
     .map(({ element, rect }) => intersection(viewOf(element), inWindow(rect)))
-    .filter(({ left, top, right, bottom }) => left < right && top < bottom);
-  const first = lines[0];
-  const atBottom = inner.some((box) => first && box.top < first.top);
+    .filter(hasArea);
+  const first = allLines[0];
+  const atBottom = parts.some((box) => first && box.top < first.top);
+  const inner = parts.filter((box) => hasArea(intersection(screen, box)));
+  // Ein Bild am Rand des Fensters gehört auch dann zu seiner Zeile, wenn die schon darunter liegt;
+  // sonst fiele es der Zeile darüber zu.
+  const reach = inner.reduce(union, screen);
+  const lines = allLines.filter((line) => isBox(intersection(reach, line))).slice(0, MOST);
   // Einmal je Teil, nicht je Zeile und Teil: Eine Mail kann Hunderte davon in einen Link packen.
   const owners = inner.map((box) => lineOf(lines, box, atBottom));
   return [
@@ -138,7 +153,9 @@ export const piecesOf = (link: Element, frame: Element | null): Box[] => {
       inner.filter((_, part) => owners[part] === index).reduce(union, line),
     ),
     ...inner.filter((_, part) => owners[part] === undefined),
-  ];
+  ]
+    .map((piece) => intersection(screen, piece))
+    .filter(isBox);
 };
 
 export const pieceAt = (pieces: Box[], { x, y }: { x: number; y: number }) =>
