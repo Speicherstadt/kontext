@@ -13,7 +13,7 @@ import {
   Save,
   Signature,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   MenuCheckboxItem,
@@ -149,6 +149,12 @@ export const SwitchButtons = ({ toggles, named }: { toggles: Toggle[]; named: st
       </Button>
     ));
 
+const visible = (element: HTMLElement | null) => Boolean(element?.offsetParent);
+
+/** Setzt den Fokus auf das „…“, das in dieser Breite zu sehen ist. */
+export const focusMore = (bar: Element | null | undefined) =>
+  [...(bar?.querySelectorAll<HTMLElement>("[data-more]") ?? [])].find(visible)?.focus();
+
 /** Der Knopf des Menüs trägt Farbe und Punkt, wenn ein Schalter darin an ist, und nennt ihn im Namen. */
 const MoreMenu = ({
   toggles,
@@ -167,10 +173,21 @@ const MoreMenu = ({
   const label = names.length
     ? m.mail_more_on({ more: m.mail_more(), names: names.join(", ") })
     : m.mail_more();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  // Ohne seinen Knopf hinge das Menü am Fensterrand: Eine andere Breite blendet den anderen ein.
+  useEffect(() => {
+    if (!open) return;
+    const close = () => visible(trigger.current) || setOpen(false);
+    window.addEventListener("resize", close);
+    return () => window.removeEventListener("resize", close);
+  }, [open]);
   return (
-    <MenuRoot>
+    <MenuRoot open={open} onOpenChange={setOpen}>
       <MenuTrigger asChild>
         <Button
+          ref={trigger}
+          data-more=""
           variant="ghost"
           size="icon"
           aria-label={label}
@@ -186,7 +203,16 @@ const MoreMenu = ({
           </span>
         </Button>
       </MenuTrigger>
-      <MenuContent side="top" align="start" collisionPadding={8}>
+      <MenuContent
+        side="top"
+        align="start"
+        collisionPadding={8}
+        onCloseAutoFocus={(event) => {
+          if (visible(trigger.current)) return;
+          event.preventDefault();
+          focusMore(trigger.current?.closest("fieldset"));
+        }}
+      >
         {toggles.map((toggle) => (
           <MenuCheckboxItem
             key={toggle.label}
@@ -220,14 +246,19 @@ export const MoreMenus = ({
   onSaveDraft,
 }: {
   toggles: Toggle[];
-  onSaveDraft: () => void;
+  /** null, wo es keinen Entwurf gibt („Vertraulich senden“). */
+  onSaveDraft: (() => void) | null;
 }) => (
   <>
     <MoreMenu toggles={toggles} className="@[35rem]:hidden">
-      <MenuSeparator />
-      <MenuItem onSelect={onSaveDraft}>
-        <Save size={16} /> {m.mail_save_draft()}
-      </MenuItem>
+      {onSaveDraft ? (
+        <>
+          <MenuSeparator />
+          <MenuItem onSelect={onSaveDraft}>
+            <Save size={16} /> {m.mail_save_draft()}
+          </MenuItem>
+        </>
+      ) : null}
     </MoreMenu>
     <MoreMenu
       toggles={toggles.filter((toggle) => !toggle.inRow)}
