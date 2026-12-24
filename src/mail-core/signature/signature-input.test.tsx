@@ -193,6 +193,17 @@ describe("SignatureInput", () => {
     expect(source().value).toBe('<p><img src="bild-1" alt="logo" width="132">Anna</p>');
   });
 
+  it("nimmt eine sichtbare Signatur mit Layout und Bild in den Quelltext", async () => {
+    const { saved, save } = setup();
+    await click("HTML");
+    const html = `<table><tbody><tr><td><img src="${PNG}" alt="Logo" width="132"></td><td>Anna</td></tr></tbody></table>`;
+    const event = pasteEvent([], { "text/plain": "Logo Anna", "text/html": html });
+    await act(async () => void source().dispatchEvent(event));
+    expect(source().value).toBe(html.replace(PNG, "bild-1"));
+    await save();
+    expect(saved).toHaveBeenCalledWith({ html: markedSignature(html), text: "Anna" });
+  });
+
   it("behält neben Text aus der Zwischenablage den Text", async () => {
     setup();
     await click("HTML");

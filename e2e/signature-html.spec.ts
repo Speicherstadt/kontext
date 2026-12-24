@@ -11,6 +11,7 @@ import {
   address,
   jmapAs,
   login,
+  mailboxWithRole,
   mailsWithSubject,
   personalAccountId,
   removeMails,
@@ -93,6 +94,40 @@ const copyLogo = async (page: Page) => {
     const blob = new Blob([bytes], { type: "image/png" });
     await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
   }, LOGO.toString("base64"));
+};
+
+/** Eine Mail an Max, deren Signatur das Logo als eingebetteten Teil trägt. */
+const importMail = async (subject: string) => {
+  const client = jmapAs("max");
+  const accountId = await personalAccountId("max");
+  const inbox = await mailboxWithRole(client, accountId, "inbox");
+  const raw = [
+    `From: Anna Weber <${address("anna")}>`,
+    `To: ${address("max")}`,
+    `Subject: ${subject}`,
+    `Message-ID: <${crypto.randomUUID()}@weber-haustechnik.test>`,
+    "MIME-Version: 1.0",
+    "Content-Type: multipart/related; boundary=related",
+    "",
+    "--related",
+    "Content-Type: text/html; charset=utf-8",
+    "",
+    SOURCE.replace(/cid:[^"]+/, "cid:logo@weber-haustechnik.test"),
+    "--related",
+    "Content-Type: image/png; name=logo.png",
+    "Content-Disposition: inline; filename=logo.png",
+    "Content-ID: <logo@weber-haustechnik.test>",
+    "Content-Transfer-Encoding: base64",
+    "",
+    LOGO.toString("base64").replace(/.{76}/g, "$&\r\n"),
+    "--related--",
+    "",
+  ].join("\r\n");
+  const { blobId } = await client.upload(accountId, raw, "message/rfc822");
+  await client.call("Email/import", {
+    accountId,
+    emails: { e: { blobId, mailboxIds: { [inbox]: true }, keywords: { $seen: true } } },
+  });
 };
 
 const shownWidth = (page: Page, frame: string) =>
@@ -245,6 +280,48 @@ test.describe("Signatur als HTML", () => {
     await expect
       .poll(() => shownWidth(page, `[aria-label='Signatur ${address("max")}']`))
       .toBe(132);
+  });
+
+  test("eine Signatur aus einer geöffneten Mail kopiert: mit Layout, Logo und Farben", async ({
+    page,
+  }) => {
+    // Dunkel gezeigt: Der Browser kopiert die Farben für den dunklen Grund.
+    await page.emulateMedia({ colorScheme: "dark" });
+    const subject = unique("Mail mit Signatur");
+    await importMail(subject);
+    await login(page, "max");
+    await page.goto("/mail");
+    await page.getByRole("list", { name: "Posteingang" }).getByText(subject).click();
+    const mail = page.frameLocator("iframe").first();
+    const picture = mail.getByRole("img", { name: "Weber Logo" });
+    await expect
+      .poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .not.toBe(0);
+    await mail.getByText("Weber Haustechnik GmbH").click();
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.press("ControlOrMeta+c");
+    // In der App bleiben: Die Mail ist danach zu, ihr Bild nur noch gemerkt.
+    await page.getByRole("link", { name: "Einstellungen" }).first().click();
+    await page.getByRole("link", { name: "Signatur" }).first().click();
+
+    const editor = page.getByRole("textbox", { name: `Signatur ${address("max")}` });
+    await editor.click();
+    await page.keyboard.press("ControlOrMeta+v");
+    const logo = editor.locator('img[alt="Weber Logo"]');
+    await expect(logo).toHaveAttribute("src", /^data:image\/png/);
+    await expect
+      .poll(() => logo.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0);
+
+    await page.getByRole("button", { name: "HTML", exact: true }).first().click();
+    const source = page.getByRole("textbox", { name: /HTML-Quelltext/ }).first();
+    await source.fill("");
+    await source.press("ControlOrMeta+v");
+    await expect(source).toHaveValue(/<table[\s\S]*src="bild-\d+"[\s\S]*Weber Haustechnik GmbH/);
+    await expect(source).toHaveValue(/<strong style="color: rgb\(0, 127, 163\);">/);
+    await expect(source).not.toHaveValue(/rgb\(250, 250, 250\)/);
+    await expect.poll(() => shownWidth(page, "section[aria-label='Vorschau']")).toBe(132);
+    await removeMails("max", "max", [subject]);
   });
 
   test("ein Bild im Editor: Alternativtext, Breite und Link", async ({ page }) => {
