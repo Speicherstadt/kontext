@@ -13,6 +13,7 @@ import {
   isPrivate,
   onDay,
   placeInColumns,
+  shiftLocal,
   toDuration,
   toLocal,
   weekDays,
@@ -52,6 +53,19 @@ describe("time zones", () => {
       "2026-07-01T14:00:00.000Z",
     );
   });
+  it("reads a fixed offset beyond the IANA names", () => {
+    // 12:00 bei UTC+15 ist 21:00 UTC am Tag davor, bei UTC-13 01:00 UTC am Tag danach; so rechnet
+    // auch Stalwart 1.3.2 utcStart aus.
+    const at = "2026-12-28T12:00:00";
+    expect(fromLocal(at, "Etc/GMT-15").toISOString()).toBe("2026-12-27T21:00:00.000Z");
+    expect(fromLocal(at, "Etc/GMT+13").toISOString()).toBe("2026-12-29T01:00:00.000Z");
+    expect(toLocal(new Date("2026-12-27T21:00:00Z"), "Etc/GMT-15")).toBe(at);
+  });
+  it("counts a time in an unknown zone as one without a zone, in the app's", () => {
+    const at = "2026-12-28T12:00:00";
+    expect(fromLocal(at, "posixrules")).toEqual(fromLocal(at));
+    expect(toLocal(fromLocal(at), "posixrules")).toBe(at);
+  });
 });
 
 describe("durations", () => {
@@ -62,6 +76,27 @@ describe("durations", () => {
     expect(toDuration(90)).toBe("PT1H30M");
     expect(toDuration(1440)).toBe("P1D");
     expect(toDuration(30)).toBe("PT30M");
+  });
+});
+
+describe("the last day of a calendar with four-digit years", () => {
+  it("ends every shift at the latest on 31 December 9999", () => {
+    expect(shiftLocal("9999-12-31T10:00:00", 90)).toBe("9999-12-31T11:30:00");
+    expect(shiftLocal("9999-12-31T23:30:00", 90)).toBe("9999-12-31T23:59:59");
+    expect(shiftLocal("2026-12-28T10:00:00", durationMinutes("P999999999D"))).toBe(
+      "9999-12-31T23:59:59",
+    );
+    expect(addDays("9999-12-30", 1)).toBe("9999-12-31");
+    expect(addDays("9999-12-31", 1)).toBe("9999-12-31");
+    expect(addDays("2026-12-28", 999_999_999)).toBe("9999-12-31");
+  });
+
+  it("gives a very long event an end, timed and all-day", () => {
+    const long = event("a", "2026-12-28T10:00:00", "P999999999D");
+    expect(toLocal(eventTimes(long).end)).toBe("9999-12-31T23:59:59");
+    const days = { ...long, start: "2026-12-28T00:00:00", showWithoutTime: true };
+    expect(toLocal(eventTimes(days).end)).toBe("9999-12-31T00:00:00");
+    expect(onDay(days, "2027-03-01")).toBe(true);
   });
 });
 

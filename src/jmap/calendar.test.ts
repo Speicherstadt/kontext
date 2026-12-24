@@ -202,7 +202,8 @@ describe("getCalendarEvents", () => {
           positions.push(position);
           return { ids: all.slice(position, position + (args.limit as number)) };
         }
-        return { list: (args.ids as string[]).map((id) => ({ id })) };
+        const start = "2028-05-01T10:00:00";
+        return { list: (args.ids as string[]).map((id) => ({ id, start })) };
       },
     } as unknown as JmapClient;
     const events = await getCalendarEvents(client, "a", "c");
@@ -227,5 +228,37 @@ describe("expandSpans", () => {
     expect(expandSpans(at(0), at(day), day)).toEqual([[at(0), at(day)]]);
     expect(expandSpans(at(day), at(day), day)).toEqual([]);
     expect(expandSpans(at(day), at(0), day)).toEqual([]);
+  });
+});
+
+describe("entries without a start", () => {
+  // Ein Kalender kann auch Einträge ohne Beginn halten, etwa Aufgaben aus anderen Programmen.
+  const entries = [
+    { id: "e", title: "Aufmaß", start: "2028-05-02T10:00:00", timeZone: "Europe/Berlin" },
+    { id: "t", "@type": "Task", title: "Material bestellen" },
+  ];
+  const holding = {
+    call: async (method: string, args: { ids?: string[] }) =>
+      method === "CalendarEvent/query"
+        ? { ids: ["e", "t"] }
+        : { list: entries.filter(({ id }) => args.ids!.includes(id)) },
+  } as unknown as JmapClient;
+  const idsOf = (events: { id: string }[]) => events.map(({ id }) => id);
+
+  it("are no appointment in the views, the search and the export", async () => {
+    const [from, to] = [new Date("2028-05-01"), new Date("2028-05-05")];
+    expect(idsOf(await queryEvents(holding, "a", from, to))).toEqual(["e"]);
+    expect(idsOf(await searchEvents(holding, "a", "c", "a"))).toEqual(["e"]);
+    expect(idsOf(await getCalendarEvents(holding, "a", "c"))).toEqual(["e"]);
+  });
+
+  it("are not read as the series behind a date", async () => {
+    expect(await getEvent(holding, "a", "t")).toBeNull();
+    expect(await getEvent(holding, "a", "e")).toMatchObject({ id: "e" });
+  });
+
+  it("are no stored event of an invitation", async () => {
+    expect(await getStoredEvent(holding, "a", "t")).toBeNull();
+    expect(await getStoredEvent(holding, "a", "e")).toMatchObject({ id: "e" });
   });
 });

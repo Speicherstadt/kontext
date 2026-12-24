@@ -13,6 +13,7 @@ import {
   locationName,
   ZONE,
 } from "../../src/lib/jscalendar";
+import { unknownZoneNote } from "../../src/lib/local-time";
 import { reminderTag, reminderWhen } from "../../src/lib/reminders";
 import type { Notice } from "./pusher";
 
@@ -64,6 +65,7 @@ export const reminderNotice = (alert: CalendarAlertPush, series: RemindedEvent):
   const start = allDay
     ? fromLocal(`${local.slice(0, 10)}T00:00:00`)
     : fromLocal(local, event.timeZone);
+  const zone = allDay ? "" : unknownZoneNote(event.timeZone);
   const place = locationName(event);
   const search = new URLSearchParams({
     date: dateKey(start),
@@ -72,7 +74,7 @@ export const reminderNotice = (alert: CalendarAlertPush, series: RemindedEvent):
   });
   return {
     title: `Erinnerung: ${event.title || "Termin"}`,
-    body: `${reminderWhen(start, allDay, "de-DE", ZONE)}${place ? ` · ${place}` : ""}`,
+    body: `${reminderWhen(start, allDay, "de-DE", ZONE)}${zone}${place ? ` · ${place}` : ""}`,
     url: `/calendar?${search}`,
     tag: reminderTag(alert.accountId, alert.calendarEventId, recurrenceId),
   };

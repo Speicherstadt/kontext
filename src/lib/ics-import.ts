@@ -5,6 +5,7 @@
  * (server/migration/). Pure.
  */
 import { type CalendarEvent, fromLocal } from "./jscalendar";
+import { isAppointment } from "./local-time";
 
 /** An entry of CalendarEvent/parse: JSCalendar plus what only describes the file. */
 export type ParsedEntry = Record<string, unknown> & {
@@ -101,11 +102,12 @@ const uidOf = (entry: ParsedEntry): string => {
  */
 export const fileEvents = (entries: ParsedEntry[]): FileEvent[] => {
   const byUid = new Map<string, FileEvent>();
-  for (const entry of [...entries].sort(
-    (a, b) => Number(!!a.recurrenceId) - Number(!!b.recurrenceId),
-  )) {
+  // Aufgaben und Einträge ohne Beginn bleiben in der Datei.
+  for (const entry of entries
+    .filter(isAppointment)
+    .sort((a, b) => Number(!!a.recurrenceId) - Number(!!b.recurrenceId))) {
     const uid = uidOf(entry);
-    if (byUid.has(uid) || typeof entry.start !== "string") continue;
+    if (byUid.has(uid)) continue;
     byUid.set(uid, {
       uid,
       event: entry,

@@ -102,13 +102,14 @@ export const createSubscribedCalendars = (request: StalwartRequest) => {
     return Array.isArray(value) ? value : [];
   };
 
-  /** Writes the plan in pages; the first refusal stops it with its reason. */
+  /** Schreibt den Plan in Seiten. Was Stalwart ablehnt, hält nichts auf; danach wirft der erste Grund. */
   const apply = async (accountId: string, calendarId: string, plan: SyncPlan) => {
+    const refused: string[] = [];
     const set = async (args: Record<string, unknown>) => {
       const failed = failedIn(
         await call("CalendarEvent/set", { accountId, sendSchedulingMessages: false, ...args }),
       );
-      if (failed) throw new Error(failed);
+      if (failed) refused.push(failed);
     };
     for (const page of chunk(plan.create, PAGE)) {
       await set({
@@ -126,6 +127,7 @@ export const createSubscribedCalendars = (request: StalwartRequest) => {
       });
     }
     for (const destroy of chunk(plan.destroy, PAGE)) await set({ destroy });
+    if (refused[0]) throw new Error(refused[0]);
   };
 
   return { create, exists, remove, events, parse, apply };
