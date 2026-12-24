@@ -4,12 +4,20 @@ import type { EmailSummary } from "@/jmap/types";
 import type { Picked } from "@/lib/selection";
 import { useSelectionActions } from "./selection-actions";
 
-const { setSeen, setFlagged } = vi.hoisted(() => ({
+const { setSeen, setFlagged, archive, offerUndo } = vi.hoisted(() => ({
+  archive: vi.fn(async (accountId: string, ids: string[], from: string) => ({
+    ...{ accountId, ids, from, to: "archiv" },
+    assignments: { m1: { assignee: "jonas", done: true } },
+  })),
+  offerUndo: vi.fn(),
   setSeen: vi.fn(async () => undefined),
   setFlagged: vi.fn(async () => undefined),
 }));
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => vi.fn() }));
-vi.mock("@/mail-core/actions", () => ({ useMailActions: () => ({ setSeen, setFlagged }) }));
+vi.mock("@/mail-core/actions", () => ({
+  useMailActions: () => ({ setSeen, setFlagged, archive }),
+}));
+vi.mock("@/components/undo", () => ({ useUndoNotice: () => offerUndo }));
 vi.mock("./moved-notice", () => ({ useMovedNotice: () => vi.fn() }));
 vi.mock("./queries", () => ({
   useAllMailboxes: () => ({
@@ -43,6 +51,15 @@ describe("useSelectionActions", () => {
     ];
     expect(setSeen.mock.calls).toEqual(calls);
     expect(setFlagged.mock.calls).toEqual(calls);
+  });
+
+  it("bietet „Rückgängig“ auch an, wenn das Archivieren aus dem Aufgaben-Dialog kommt", async () => {
+    const picked = [mail("info", "m1")];
+    const { result } = renderHook(() =>
+      useSelectionActions({ picked, folderId: "in", inJunk: false, onClear: vi.fn() }),
+    );
+    await act(() => result.current.archiveAndClear?.());
+    expect(offerUndo).toHaveBeenCalledWith("Archiviert und erledigt", expect.any(Function));
   });
 
   it("bietet für geplante Mails nur Löschen, nicht Archivieren, Spam oder Verschieben", () => {
