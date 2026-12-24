@@ -16,6 +16,8 @@ import { identitiesQuery, useMailAccounts } from "./accounts";
 export type OwnAddresses = {
   /** The mailbox's own addresses, the main one first; empty where they are not known. */
   of: (accountId: string) => string[];
+  /** Whether `of` is final: the identities are there, or they never come (read-only, failed). */
+  ready: (accountId: string) => boolean;
   /** The name the sidebar and the lists give the mailbox. */
   label: (account: MailAccount) => string;
 };
@@ -23,10 +25,11 @@ export type OwnAddresses = {
 const useIdentitiesByAccount = (accounts: MailAccount[]) => {
   const client = useClient();
   const own = accounts.find((account) => account.isPersonal);
-  const ownIdentities = useQuery({
+  const ownQuery = useQuery({
     ...identitiesQuery(client, own?.id ?? ""),
     enabled: Boolean(own),
-  }).data;
+  });
+  const ownIdentities = ownQuery.data;
   const members = accounts.filter(
     (account) =>
       account.kind === "shared" &&
@@ -41,12 +44,19 @@ const useIdentitiesByAccount = (accounts: MailAccount[]) => {
     const data = shared[index]?.data;
     if (data) byAccount.set(account.id, data);
   });
-  return { byAccount, sharedReady: shared.every((query) => !query.isPending) };
+  const ownReady = !own || !ownQuery.isPending;
+  const pending = new Set(members.filter((_, i) => shared[i]?.isPending).map(({ id }) => id));
+  return { byAccount, sharedReady: pending.size === 0, ownReady, pending };
 };
 
 export const useOwnAddresses = (): OwnAddresses => {
   const accounts = useMailAccounts();
-  const { byAccount: identities, sharedReady } = useIdentitiesByAccount(accounts);
+  const {
+    byAccount: identities,
+    sharedReady,
+    ownReady,
+    pending,
+  } = useIdentitiesByAccount(accounts);
   // Every address of the other mailboxes: Stalwart lists all addresses of a person's groups among
   // the person's identities, also those in a second domain (crates/common/src/cache/principals.rs,
   // `build_account_info`); only the shared mailboxes' own identities tell them apart.
@@ -70,7 +80,11 @@ export const useOwnAddresses = (): OwnAddresses => {
       ?.find((identity) => sameAddress(identity.email, account.name))?.name;
     return mailboxLabel(account, of(account.id), person);
   };
-  return { of, label };
+  const ready = (accountId: string) => {
+    const personal = accounts.find((account) => account.id === accountId)?.isPersonal;
+    return ownReady && (personal ? sharedReady : !pending.has(accountId));
+  };
+  return { of, ready, label };
 };
 
 /**

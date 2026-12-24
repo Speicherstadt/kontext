@@ -12,7 +12,7 @@ export const createSessionStore = (
   db: Db,
   /** Ends the session's grant at Stalwart before the session goes. */
   endGrant: (sessionId: string) => Promise<void>,
-  /** Läuft, nachdem Sitzungen der Person beendet sind; endet keine, läuft es nicht. */
+  /** Läuft, nachdem Sitzungen der Person beendet sind; endet keine, nur mit `always`. */
   afterEnd: (userId: string) => Promise<void>,
 ) => ({
   /** Every session of the person, and which of them app passwords and agents hold. */
@@ -44,8 +44,8 @@ export const createSessionStore = (
   },
 
   /** Ends the person's sessions `ids`; ids of others are left alone. */
-  end: async (userId: string, ids: string[]): Promise<void> => {
-    if (!ids.length) return;
+  end: async (userId: string, ids: string[], { always = false } = {}): Promise<void> => {
+    if (!ids.length && !always) return;
     const own = await db
       .select({ id: schema.session.id })
       .from(schema.session)
@@ -58,8 +58,8 @@ export const createSessionStore = (
           own.map((row) => row.id),
         ),
       );
-      await afterEnd(userId);
     }
+    if (own.length || always) await afterEnd(userId);
   },
 });
 

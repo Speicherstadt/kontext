@@ -1,13 +1,7 @@
 /**
- * What Kontext needs in Stalwart, set up idempotently: the OAuth client `kontext` with the scope
- * `full`, directory queries, and the role, account and API key of the Kontext server
- * (docs/installation.md), and a word when people may not keep passkeys. Used by the admin's
- * command (server/setup-stalwart.ts) and by the dev Stalwart (dev/stalwart.ts). The pure functions
- * compute what is missing from what Stalwart returns; the `ensure…` functions read, apply that and
- * say in German what they did. The rights themselves are in stalwart-rights.ts.
- *
- * Objects and properties: crates/registry/src/schema/structs.rs of stalwartlabs/stalwart v1.1.0
- * (OAuthClient, Sharing, Role, UserAccount, Credential, SecondaryCredential, CustomRoles).
+ * Stalwart für server/setup-stalwart.ts und dev/stalwart.ts idempotent einrichten.
+ * Die Pläne berechnen die Änderungen, die ensure…-Funktionen lesen, setzen und melden sie.
+ * Objekte siehe crates/registry/src/schema/structs.rs in stalwartlabs/stalwart v1.3.2.
  */
 import type { Result } from "./company/accounts";
 import { firstError, type Invocation, type SetResult } from "./company/management";
@@ -15,6 +9,7 @@ import { CLIENT_ID, REDIRECT_URI } from "./stalwart";
 import {
   isGrantRefusal,
   KONTEXT_SERVER_RIGHTS,
+  RETIRED_SERVER_RIGHTS,
   ROLE_FALLBACKS,
   type Role,
   userRightsMessage,
@@ -108,7 +103,7 @@ export const freeBusyPlan = (calendar: { shareFreeBusy?: boolean }): Plan =>
 const trueMap = (keys: readonly string[]): Record<string, true> =>
   Object.fromEntries(keys.map((key) => [key, true as const]));
 
-/** The role `Kontext-Server`: created, or given the inherited User roles and rights it lacks. */
+/** Nur direkt vergebene Alt-Rechte entfernen. Geerbte und zusätzliche Rechte bleiben erhalten. */
 export const rolePlan = (
   roles: Role[],
   userRoleIds: string[],
@@ -127,21 +122,27 @@ export const rolePlan = (
     };
   }
   const rights = wanted.filter((right) => !role.enabledPermissions?.[right]);
+  const removed = RETIRED_SERVER_RIGHTS.filter((right) => role.enabledPermissions?.[right]);
   const inherited = userRoleIds.filter((id) => !role.roleIds?.[id]);
-  if (!rights.length && !inherited.length)
-    return none(
-      wanted === KONTEXT_SERVER_RIGHTS
-        ? `Rolle „${ROLE_NAME}“ gibt es schon, mit allen Rechten.`
-        : `Rolle „${ROLE_NAME}“ gibt es schon.`,
-    );
+  const existing = `Rolle „${ROLE_NAME}“ gibt es schon`;
+  if (!rights.length && !inherited.length && !removed.length) {
+    const complete = wanted === KONTEXT_SERVER_RIGHTS;
+    return none(complete ? `${existing}, mit allen Rechten.` : `${existing}.`);
+  }
   const patch = Object.fromEntries([
     ...rights.map((right) => [`enabledPermissions/${right}`, true]),
+    // null löscht nur diesen Schlüssel (Stalwart v1.3.2, crates/registry/src/types/map.rs, Map::patch).
+    ...removed.map((right) => [`enabledPermissions/${right}`, null]),
     ...inherited.map((id) => [`roleIds/${id}`, true]),
   ]);
   const added = [...rights, ...(inherited.length ? ["erbt User"] : [])].join(", ");
+  const changes = [
+    added && `ergänzt: ${added}`,
+    removed.length && `entfernt: ${removed.join(", ")}`,
+  ].filter(Boolean);
   return {
     calls: [["x:Role/set", { update: { [role.id]: patch } }, "0"]],
-    message: `Rolle „${ROLE_NAME}“ gibt es schon; ergänzt: ${added}.`,
+    message: `${existing}; ${changes.join("; ")}.`,
   };
 };
 
@@ -257,7 +258,6 @@ const setOutcome = (responses: Invocation[]): Result<SetResult> => {
   return ok((responses[0]?.[1] ?? {}) as SetResult);
 };
 
-/** Runs a plan; its message, or Stalwart's reason for refusing it. */
 export const applyPlan = async (request: Request, plan: Plan): Promise<Result<SetResult>> =>
   plan.calls.length ? setOutcome(await request(plan.calls)) : ok({});
 
@@ -300,7 +300,7 @@ export const ensureFreeBusySharing = async (request: Request): Promise<Result<st
   return withMessage(request, freeBusyPlan(calendar), "Verfügbarkeit");
 };
 
-/** The role's id, after creating it or filling in its rights. */
+/** ID und Meldung nach erfolgreicher Einrichtung der Rolle. */
 export const ensureRole = async (
   request: Request,
 ): Promise<Result<{ id: string; message: string }>> => {

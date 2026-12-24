@@ -449,6 +449,12 @@ IMAP and SMTP.
   red; the button itself stays neutral, since replying is allowed. “Reply all” goes there too and carries a red
   warning sign; screen readers hear “Also goes to …”. Without a warning “Reply to …” names whom the reply goes
   to by first name.
+- **Which addresses are yours:** those of the mailbox the mail lies in, in your own mailbox also those
+  of your [other mailboxes](#weitere-postfacher-gmail-gmx-webde-co). There a mail from
+  info@ is answered to info@, and “Reply all” keeps info@ there, as it keeps your own address in info@.
+  In your own “Sent” you wrote every mail yourself, also as info@: the reply goes to the recipients.
+  In a mailbox only shared with you for reading none are known: “Reply all” keeps your own address, and a
+  reply to a mail you wrote there goes to you.
 - **“First contact”:** the first mail from an address the mailbox has never exchanged mail with
   carries this neutral label beside the sender, in the list and when reading; hovering says “No
   mails with this address so far”. New customers stand out, and so do fraudsters writing from a

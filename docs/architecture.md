@@ -139,6 +139,11 @@ of a mailbox are therefore its identities without those of the shared mailboxes
 one, it is named after the person (name of the main address's identity, in Stalwart the
 account description).
 
+The composer and the reply button take [who “I” am](mail.md#sicherheit) for `replyRecipients`
+(`src/lib/addresses.ts`) from `useReplyAddresses` (`src/mail-core/reply-addresses.ts`). The composer
+fills an answer only once the mailboxes, their identities, the own folders and the other mailboxes are loaded
+or failed (`ready`).
+
 Kontext reads which own address a mail went to from To and Cc; if none is there, from
 `Delivered-To`, which Stalwart sets on delivery (`crates/email/src/message/ingest.rs`,
 `addDeliveredToHeader`, on by default). An alias stays there as it is; Stalwart resolves a plus address
@@ -2959,6 +2964,9 @@ longer, the session ends anyway (`server/end-grant.ts`).
   and a cookie that expired with it never comes back.
   You can sign out any other session of the person or all others at once, which also
   [signs the person out of Documents](#dokumente); your own ends with “Sign out” in the menu.
+  With Documents, “Sign out all others” is there even if no other browser is listed. Better Auth's
+  own routes for ending sessions are off (`DISABLED_PATHS` in `server/auth.ts`), also OpenID Connect's, so
+  the discovery document for Documents names no `end_session_endpoint`.
 - **Other programs:** Stalwart's grants (`x:OAuthGrant`, new in 1.0) for programs that sign
   in directly to Stalwart via OAuth. Every user may read and delete their own
   (`sysOAuthGrant*` is part of the default permissions, `crates/common/src/auth/permissions.rs`), so
@@ -3188,7 +3196,8 @@ password), Kontext's server therefore also ends those in Documents (`DELETE /api
 person's token, `endSessionsOf` in `server/wiring/sign-in.ts`); anyone without an account there does not get one.
 The same follows when someone signs out another browser, or all others, under [Access](#zugange). That answer
 does not wait for Documents: Kontext's sessions have ended by then, and nobody is shown what Documents
-answered. If no session ended, Documents is not asked. App passwords and agents never sign in to Documents, so
+answered. Signing out all others always asks Documents, also when no other browser is signed in to Kontext;
+signing out one browser asks it only if that session ended. App passwords and agents never sign in to Documents, so
 revoking one leaves it alone.
 
 These sessions end after every such change, also when Stalwart refuses it or does not answer; at worst

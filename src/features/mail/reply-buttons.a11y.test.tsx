@@ -10,7 +10,7 @@ vi.mock("@tanstack/react-router", () => ({
     <a href="#reply" {...props} />
   ),
 }));
-vi.mock("@/mail-core/own-addresses", () => ({ useOwnAddresses: () => ({ of: () => [] }) }));
+vi.mock("@/mail-core/reply-addresses", () => ({ useReplyAddresses: () => ({ of: () => [] }) }));
 vi.mock("./message-details", () => ({
   useSenderWarnings: (): SenderWarning[] => [
     {

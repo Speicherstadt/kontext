@@ -9,6 +9,7 @@ import {
   senderWarnings,
   trustableDomain,
   trustedFor,
+  warnsAbout,
 } from "./sender-check";
 
 // As Stalwart writes them (seen on a local instance, see dev/stalwart.ts).
@@ -618,5 +619,25 @@ describe("Public Suffix List und dmarc=fail-Veto (Sicherheitsreview #519)", () =
   it("beachtet PSL-Ausnahmen (!www.ck unter *.ck)", () => {
     expect(aligned("mail.www.ck", "www.ck")).toBe(true);
     expect(aligned("evil.ck", "other.ck")).toBe(false);
+  });
+});
+
+describe("warnsAbout", () => {
+  const address = "petra@konto-wechsel.example";
+
+  it.each([
+    { kind: "replyTo", replyTo: "Petra@Konto-Wechsel.example", from: "petra@keller-elektro.test" },
+    { kind: "lookalike", domain: "konto-wechsel.example", resembles: "kontowechsel.example" },
+  ] as const)("„$kind“ betrifft die genannte Adresse, keine andere", (warning) => {
+    expect(warnsAbout(warning, address)).toBe(true);
+    expect(warnsAbout(warning, "petra@keller-elektro.test")).toBe(false);
+  });
+
+  it.each([
+    { kind: "colleagueName", colleague: "Jonas Weber", address },
+    { kind: "ownDomain", domain: "konto-wechsel.example" },
+    { kind: "notConfirmed", domain: "konto-wechsel.example" },
+  ] as const)("„$kind“ gilt dem Absender, keiner Zieladresse", (warning) => {
+    expect(warnsAbout(warning, address)).toBe(false);
   });
 });
