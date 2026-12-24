@@ -74,7 +74,16 @@ export const Preview = ({
   const { menu, openAt } = usePictureMenu();
   const html = filled(unfoldForEditing(source));
   const all = signaturePictures(source);
-  const pictureOf = (element: Element) => all.find(({ src }) => src === pictureSource(element));
+  const pictureOf = (element: Element) => {
+    const src = pictureSource(element);
+    // Ohne Verweis zählt die Reihenfolge.
+    const nameless = [...host.current!.shadowRoot!.querySelectorAll(PICTURE_SELECTOR)].filter(
+      (other) => !pictureSource(other),
+    );
+    return src
+      ? all.find((picture) => picture.src === src)
+      : all.find((picture) => picture.nameless === nameless.indexOf(element));
+  };
 
   useEffect(() => {
     if (!host.current) return;

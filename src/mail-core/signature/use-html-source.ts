@@ -3,6 +3,7 @@ import { useState } from "react";
 import { copiedPicture } from "@/lib/copied-mail";
 import { escapeHtml } from "@/lib/html";
 import {
+  fillNameless,
   foldPictures,
   type SignaturePicture,
   type SignatureSource,
@@ -78,9 +79,11 @@ export const useHtmlSource = (start: string, onError: (message: string) => void)
     }
   };
 
-  const upload = async ({ src, width }: SignaturePicture, file: File) => {
+  const upload = async ({ src, width, nameless }: SignaturePicture, file: File) => {
     try {
-      setPicture(src, (await shrinkPicture(file, width)).uri);
+      const { uri } = await shrinkPicture(file, width);
+      if (nameless === undefined) setPicture(src, uri);
+      else setSource((current) => fillNameless(current, nameless, uri));
     } catch (error) {
       onError(m.common_error({ message: (error as Error).message }));
     }

@@ -128,6 +128,8 @@ export type SignaturePicture = {
   label: string;
   /** Die Breite, in der es gezeigt wird, falls angegeben. */
   width: number | null;
+  /** Ohne Verweis (gesperrt aus einer Mail kopiert): das wievielte davon es ist, ab 0. */
+  nameless?: number;
   /** `missing`: `cid:` einer alten Mail, ein Pfad aus Word, beschädigte Daten …; bitte hochladen. */
   state: "embedded" | "web" | "missing";
 };
@@ -138,7 +140,7 @@ const stateOf = (src: string, pictures: Record<string, string>): SignaturePictur
   return isWebAddress(src) ? "web" : "missing";
 };
 
-/** Die Bilder der Signatur in ihrer Reihenfolge, jedes einmal. */
+/** Die Bilder der Signatur in ihrer Reihenfolge, jedes einmal; ohne Verweis ist jedes ein eigenes. */
 export const signaturePictures = ({ html, pictures }: SignatureSource): SignaturePicture[] => {
   const all = Array.from(parse(html).querySelectorAll("img"), (img) => {
     const src = img.getAttribute("src") ?? "";
@@ -149,7 +151,36 @@ export const signaturePictures = ({ html, pictures }: SignatureSource): Signatur
       state: stateOf(src, pictures),
     };
   });
-  return all.filter(({ src }, index) => all.findIndex((other) => other.src === src) === index);
+  const nameless = all.filter(({ src }) => !src);
+  return all
+    .filter(({ src }, index) => !src || all.findIndex((other) => other.src === src) === index)
+    .map((picture) =>
+      picture.src ? picture : { ...picture, nameless: nameless.indexOf(picture) },
+    );
+};
+
+/** Ein `<img>` im Quelltext; eines in einem Kommentar zählt nicht. */
+const TAGS = /<!--[\s\S]*?-->|<img\b(?:"[^"]*"|'[^']*'|[^>"'])*>/gi;
+
+/** Setzt `uri` für das `index`-te Bild ohne Verweis ein, das dafür im Quelltext einen Namen bekommt. */
+export const fillNameless = (
+  { html, pictures }: SignatureSource,
+  index: number,
+  uri: string,
+): SignatureSource => {
+  const tag = [...html.matchAll(TAGS)].filter(([text]) => {
+    const img = parse(text).querySelector("img");
+    return img !== null && !img.getAttribute("src");
+  })[index];
+  if (!tag) return { html, pictures };
+  const name = freeName(`${html} ${Object.keys(pictures).join(" ")}`);
+  const named = tag[0]
+    .replace(/\ssrc(\s*=\s*(""|''))?(?=[\s/>])/i, "")
+    .replace(/^<img/i, (start) => `${start} src="${name}"`);
+  return {
+    html: `${html.slice(0, tag.index)}${named}${html.slice(tag.index + tag[0].length)}`,
+    pictures: { ...pictures, [name]: uri },
+  };
 };
 
 /** An ihrem Rand beginnt und endet eine Zeile, innen wie außen. */
