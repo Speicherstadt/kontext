@@ -176,6 +176,17 @@ describe("SidebarSection", () => {
     expect(JSON.parse(localStorage.getItem(KEY) ?? "[]")).toEqual(["mailboxes"]);
   });
 
+  it("klappt so auch einen Abschnitt auf, der offen anfängt und zugeklappt wurde", async () => {
+    vi.useFakeTimers();
+    await section(true);
+    const heading = screen.getByRole("button", { name: "Postfächer" });
+    fireEvent.click(heading);
+    drag("dragEnter", heading);
+    wait(500);
+    expect(expanded(heading)).toBe("true");
+    expect(JSON.parse(localStorage.getItem(KEY) ?? "[]")).toEqual([]);
+  });
+
   it("bleibt zu, wenn die Mail die Überschrift vorher verlässt", async () => {
     const heading = await folded();
     drag("dragEnter", heading);
