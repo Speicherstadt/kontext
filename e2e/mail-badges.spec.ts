@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
   addMail,
   jmapAs,
@@ -55,9 +55,8 @@ const mailboxBadge = async (page: Page, narrowList: boolean) => {
 
     const kept = row.getByText("info@", { exact: true });
     const badge = kept.locator("..");
-    const [keptBox, badgeBox, rowBox] = await Promise.all(
-      [kept, badge, row].map((locator) => locator.boundingBox().then((found) => found!)),
-    );
+    const box = (locator: Locator) => locator.boundingBox().then((found) => found!);
+    const [keptBox, badgeBox, rowBox] = await Promise.all([box(kept), box(badge), box(row)]);
     expect(keptBox.width).toBeGreaterThan(20);
     // Whole inside the badge, and the badge inside the line, not cut off at its end.
     expect(keptBox.x + keptBox.width).toBeLessThanOrEqual(badgeBox.x + badgeBox.width);
