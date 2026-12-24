@@ -1779,7 +1779,7 @@ Drafts, trash and spam do not count; the mail being read always does.
   - An open card loads its mail like the reading pane does for one mail and marks it read; a closed
     one is a single line and loads nothing.
   - “Last sent” is the newest mail with a copy in the Sent folder, “Last received” the newest
-    without one; both only from two mails on.
+    without one; a mail waiting in [Scheduled](#geplant) is neither. Both only from two mails on.
   - “In reply to …” appears when the first `In-Reply-To` (RFC 5322 §3.6.4) names a mail of the
     conversation other than the one right before it; for that the thread is fetched with
     `messageId` and `inReplyTo` (RFC 8621 §4.1.3).
@@ -1849,9 +1849,9 @@ A scheduled mail waits in a real folder with the JMAP role `scheduled` (IMAP `\S
 [RFC 9979, 8.2](https://www.rfc-editor.org/rfc/rfc9979.html#section-8.2)), so it does not look sent in
 Thunderbird or on the phone either. Kontext creates it the first time, with the shares of Sent.
 
-- **Scheduling:** the mail is submitted as before and lands in Sent, because `onSuccessUpdateEmail`
+- **Scheduling:** the mail is submitted right away and lands in Sent, because `onSuccessUpdateEmail`
   takes effect when the submission is created, not at the send time
-  (`crates/jmap/src/submission/set.rs` in Stalwart 1.3.1). Then the app stores the send time in
+  (`crates/jmap/src/submission/set.rs` in Stalwart 1.3.2). Then the app stores the send time in
   Kontext's SQLite (`scheduled_mails`, `PUT /api/scheduled`) and moves the mail
   (`fileScheduled` in `src/features/scheduled/queries.ts`). If a step fails, the mail stays in Sent
   with its “Scheduled · …” time and still goes out. Mails held for “Undo” stay in Sent.
@@ -1860,10 +1860,10 @@ Thunderbird or on the phone either. Kontext creates it the first time, with the 
   (retried after a refusal), it waits; then the mail moves to Sent. It uses the session of whoever
   scheduled it, otherwise that of another member; only members get an answer about submissions.
   If nobody suitable is signed in, the mail goes out on time but stays in Scheduled until the next
-  sign-in. A time without a mail in the folder expires after five minutes (the app stores the time
-  first and files the mail second, and the send time can pass in between).
+  sign-in. A time without a mail in the folder expires five minutes after the send time (the app
+  stores the time first and files the mail second, and the send time can pass in between).
 - **Stopped but still there:** if a submission was cancelled and the mail stayed in Scheduled (the tab
-  closed before it was moved), the server puts it among the drafts, not into Sent: `release` in
+  closed before it was moved), the server puts it among the drafts at the send time, not into Sent: `release` in
   `server/scheduled/scheduled.ts` tells `final` from `canceled`.
 - **Time:** `GET /api/scheduled` gives it to everyone who can open the mailbox, including deputies and
   read-only access. “Unsend” is only offered to members, as Stalwart shows only them the submission;
@@ -1873,8 +1873,10 @@ Thunderbird or on the phone either. Kontext creates it the first time, with the 
   brings the mail back as a draft and says so. If the sending cannot be stopped, or the mail is
   already out, it stays. Archive, move, spam and snooze are not offered there: the mail would go out
   from another folder without showing it. `src/mail-core/scheduled-mails.ts` asks the server where the
-  mails lie before it moves or deletes them, as a scheduled reply can also be opened from the inbox's
+  mails lie before the app moves, snoozes or deletes them, as a scheduled reply can also be opened from the inbox's
   conversation.
+- **One by one:** each mail is a row of its own and the toolbar applies to that mail only, also when
+  the list is grouped into conversations, as two mails of one conversation go out at their own times.
 - **Your own copy** (“Keep sent mails”: `both`) waits in your own Scheduled and cannot be deleted
   there, as that would not stop the mail. Whoever deletes the original or takes it back removes their
   own copy with it; a colleague's copy stays until the send time, when the server looks at the
@@ -1921,7 +1923,7 @@ A mail “out of the way until …”: the button with the alarm clock above the
   the meantime). No background job uses expired sessions.
   If someone has moved the mail elsewhere in the meantime, it stays where it is.
 - **Several at once:** the bar above selected mails offers the alarm clock if every mail is in a
-  folder it may leave (not drafts, Sent or a read-only folder; `snoozeTargets` in
+  folder it may leave (not drafts, Scheduled, Sent or a read-only folder; `snoozeTargets` in
   `src/lib/selection.ts`) – otherwise not at all, rather than snoozing only some. One call per
   account and folder, each mail into the snooze folder of its account; one “Undo” brings all of
   them back. If one account fails, the other accounts' mails come back right away (all or nothing),
@@ -1961,7 +1963,8 @@ Each entry says:
   (`assignmentConditions` in `src/lib/assignment.ts`, only in shared mailboxes);
 - how the sidebar counts: unread mails of the inboxes, all mails on Snoozed and Scheduled, the matches of the
   condition (one `Email/query` per mailbox with `calculateTotal`), or nothing for Sent;
-- from how many contributing mailboxes it shows: two, All assigned to me from one shared mailbox.
+- when it shows: from two contributing mailboxes on, All assigned to me from one shared mailbox; All
+  scheduled only while a mail waits in a mailbox other than your own, or while it is open.
 
 Rows from another mailbox than your own name it, and in the lists by condition every row also
 names its folder; All snoozed is in the order the mails come back, as the single Snoozed folder,

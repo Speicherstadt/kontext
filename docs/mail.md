@@ -26,8 +26,7 @@ IMAP and SMTP.
   mails from all its folders except Spam and Trash, with their number), a thin line and
   the mailbox's own folders, the inbox's subfolders first. In
   the other mailboxes, Flagged, Drafts, Snoozed, Spam and Trash only show while they hold
-  mails; Flagged also stays while it is open. [Scheduled](architecture.md#geplant) only shows while
-  it holds mails in your own mailbox, too.
+  mails or are open; [Scheduled](architecture.md#geplant) does so in your own mailbox, too.
   Replies go out as info@, with the name of the person who replied; the list
   shows who has already replied (“Jonas · 14:02”). Permissions per person: no access, read only,
   read and send. The categories in the sidebar name the mailbox they belong to, and so does the
@@ -46,7 +45,8 @@ IMAP and SMTP.
 - **All inboxes** in one list: your own mailbox and the shared ones together. Next to it, the
   same over all mailboxes: **All assigned to me** (your open mails from info@, rechnung@ and the
   like, with their number), **All flagged** (with their number), **All snoozed** (what comes
-  back first on top), **All scheduled** (what goes out next on top) and **All sent** (also what went
+  back first on top), **All scheduled** (what goes out next on top;
+  only while a mail waits in one of the other mailboxes) and **All sent** (also what went
   out from info@; no unread count). Each
   row from another mailbox than your own names it; a mail opened there is read and answered in
   its own mailbox. In a full row the badge keeps the name up to the @ (“info@…”); its tooltip
@@ -258,7 +258,7 @@ IMAP and SMTP.
   in your own account as before. The company administration sets per mailbox where sent mails
   are kept ([Keep sent mails](company.md)): with *In the shared mailbox and with the sender*
   a read copy goes into your own Sent folder – also when writing in the shared
-  mailbox itself; “Undo” and “Cancel sending” take it out again. With *Only with the
+  mailbox itself; “Undo” and “Unsend” take it out again. With *Only with the
   sender* the mail from your own mailbox goes through your own account (your own drafts and
   Sent, sender name without the mailbox). [More](architecture.md#gemeinsame-postfacher)
 - **The bar below the mail:** on the left, discard, attach and the toggles (read and delivery receipt,

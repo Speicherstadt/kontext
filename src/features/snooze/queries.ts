@@ -9,6 +9,7 @@ import { useClient } from "@/auth/auth";
 import { createMailbox, listMailboxes, moveEmails } from "@/jmap/mail";
 import { findRole } from "@/lib/mailboxes";
 import { mailboxesKey, patchCachedEmails } from "@/mail-core/accounts";
+import { useWaiting } from "@/mail-core/scheduled-mails";
 import { RESURFACED, SNOOZED_NAME, type Snooze } from "../../../server/snooze/snooze";
 
 export { RESURFACED, type Snooze };
@@ -75,6 +76,7 @@ const snoozeLists = (results: { data?: Snooze[] }[]) => results.map((result) => 
 
 export const useSnoozeActions = () => {
   const client = useClient();
+  const { assertMovable } = useWaiting();
   const queryClient = useQueryClient();
   const settle = (accountId: string) => queryClient.invalidateQueries({ queryKey: [accountId] });
 
@@ -114,6 +116,7 @@ export const useSnoozeActions = () => {
      * without the mail in the folder is simply dropped when due. Returns the way back.
      */
     snooze: async (accountId: string, ids: string[], from: string, until: Date) => {
+      await assertMovable(accountId, ids);
       const to = await snoozedId(accountId);
       await send("PUT", "", { accountId, emailIds: ids, until: until.toISOString() });
       // Already on Wiedervorlage: only the time changes.

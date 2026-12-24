@@ -12,6 +12,7 @@ import type { JmapClient } from "@/jmap/client";
 import { stopSending } from "@/jmap/scheduled";
 import { copySent } from "@/jmap/sent-copy";
 import { useMailActions } from "@/mail-core/actions";
+import { useSnoozeActions } from "../snooze/queries";
 import { fileScheduled } from "./queries";
 
 const app = vi.hoisted(() => ({ client: null as unknown }));
@@ -81,6 +82,7 @@ const setup = () => {
     queryClient,
     file,
     plan,
+    snoozing: () => renderHook(useSnoozeActions, { wrapper }).result.current,
     actions: () => renderHook(useMailActions, { wrapper }).result.current,
     folder: (accountId: string) =>
       [...store.mailboxes.values()].find(
@@ -153,6 +155,15 @@ describe("geplante Mails gehen nicht verloren", () => {
     await expect(s.actions().archive("info", [mail.emailId], "info-inbox")).rejects.toThrow(
       "geplant",
     );
+    expect(s.rolesOf(mail.emailId)).toEqual(["scheduled"]);
+  });
+
+  it("legt sie auch von dort nicht auf Wiedervorlage", async () => {
+    const s = setup();
+    const mail = await s.plan("info");
+    const until = new Date(Date.now() + HOUR);
+    const snoozed = s.snoozing().snooze("info", [mail.emailId], "info-inbox", until);
+    await expect(snoozed).rejects.toThrow("geplant");
     expect(s.rolesOf(mail.emailId)).toEqual(["scheduled"]);
   });
 
