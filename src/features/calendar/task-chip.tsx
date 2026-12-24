@@ -112,12 +112,16 @@ export const TaskChip = ({
           >
             <span
               className={cn(
-                "flex items-center justify-center rounded-full border-[1.5px] text-transparent group-hover/done:border-ok group-hover/done:bg-ok/10 group-hover/done:text-ok",
+                "flex items-center justify-center rounded-full border-[1.5px] text-ok group-hover/done:border-ok group-hover/done:bg-ok/10",
                 size === "sm" ? "size-3.5" : "size-[18px]",
                 overdue ? "border-danger" : "border-muted",
               )}
             >
-              <Check size={size === "sm" ? 10 : 12} />
+              {/* Deckkraft statt durchsichtiger Farbe: Erzwungene Farben machten den Haken sonst sichtbar. */}
+              <Check
+                size={size === "sm" ? 10 : 12}
+                className="opacity-0 group-hover/done:opacity-100"
+              />
             </span>
           </button>
         </Tooltip>
