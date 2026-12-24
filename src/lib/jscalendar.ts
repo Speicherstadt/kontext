@@ -110,9 +110,17 @@ export const toDuration = (minutes: number): string => {
   return `P${days ? `${days}D` : ""}${time ? `T${time}` : ""}`;
 };
 
+const LAST = Date.parse("9999-12-31T23:59:59Z");
+
+/**
+ * Die Ortszeit zu ihren Millisekunden, als wäre sie UTC; höchstens das Ende des Jahres 9999, denn
+ * eine LocalDateTime hat vierstellige Jahre (RFC 8984 §1.4.5, RFC 3339).
+ */
+const localText = (ms: number): string => new Date(Math.min(ms, LAST)).toISOString().slice(0, 19);
+
 /** Adds minutes to a local date-time as on a wall clock ("…T09:00:00" + 30 → "…T09:30:00"). */
 export const shiftLocal = (local: string, minutes: number): string =>
-  new Date(Date.parse(`${local}Z`) + minutes * 60_000).toISOString().slice(0, 19);
+  localText(Date.parse(`${local}Z`) + minutes * 60_000);
 
 /** Minutes between two local date-times, on the wall clock. */
 export const localDiff = (from: string, to: string): number =>
@@ -177,8 +185,7 @@ export const eventTimes = (event: CalendarEvent): Timed => {
 
 export const addDays = (key: string, days: number): string => {
   const [y, m, d] = key.split("-").map(Number);
-  const date = new Date(Date.UTC(y!, m! - 1, d! + days));
-  return date.toISOString().slice(0, 10);
+  return localText(Date.UTC(y!, m! - 1, d!) + days * 86_400_000).slice(0, 10);
 };
 
 /** The first of the month `months` away from the day's month. */
