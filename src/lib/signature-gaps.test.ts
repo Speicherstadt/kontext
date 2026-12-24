@@ -61,4 +61,9 @@ describe("ein Bild, das mit dem HTML nicht mitkam", () => {
     expect(both.html).toContain('<img src="bild-3" alt="zwei">');
     expect(Object.keys(both.pictures)).toEqual(["bild-1", "bild-2", "bild-3"]);
   });
+
+  it("behält seinen Verweis, wenn man es im Editor ausschneidet und wieder einfügt", () => {
+    const cut = '<p>Weber<img data-picture="file:///C:/logo.png"><img data-picture="cid:a"></p>';
+    expect(pastedWithGaps(cut)).toBe(cut);
+  });
 });
