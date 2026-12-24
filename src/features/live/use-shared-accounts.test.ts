@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, QueryObserver } from "@tanstack/react-query";
 import { act, renderHook } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -159,6 +159,26 @@ describe("useSharedAccounts", () => {
     expect(new Set(askedAccounts().flat())).toEqual(new Set(["anna"]));
     await change(sessionOf({ max: "own" }));
     expect(server.request).not.toHaveBeenCalled();
+    unmount();
+  });
+
+  // Die neue Sitzung kommt erst nach der Antwort; bis dahin schlüge jedes Laden fehl.
+  it("does not load again what was taken back", async () => {
+    const { queryClient, unmount } = await open(sessionOf({ max: "own", sandra: "shared" }));
+    const queryFn = vi.fn(async () => []);
+    const options = {
+      queryKey: ["sandra", "emails"],
+      queryFn,
+      staleTime: Number.POSITIVE_INFINITY,
+    };
+    const close = new QueryObserver(queryClient, options).subscribe(() => undefined);
+    server.request.mockImplementation(async (calls: Invocation[]) =>
+      calls.map(([, , id]) => ["error", { type: "accountNotFound" }, id]),
+    );
+    await pass(SHARED_POLL_MS);
+    expect(server.request).toHaveBeenCalledTimes(2);
+    expect(queryFn).toHaveBeenCalledTimes(1);
+    close();
     unmount();
   });
 
