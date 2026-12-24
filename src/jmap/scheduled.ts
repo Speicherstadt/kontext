@@ -9,6 +9,7 @@ import { m } from "@/paraglide/messages";
 import { SCHEDULED_NAME } from "../../server/scheduled/scheduled";
 import { CAPABILITIES, isJmapError, type JmapClient } from "./client";
 import { createMailbox } from "./mail-change";
+import { cancelSubmissions } from "./submissions";
 import type { Mailbox } from "./types";
 
 const USING = [CAPABILITIES.core, CAPABILITIES.mail, CAPABILITIES.submission];
@@ -59,7 +60,12 @@ const hasCopy = async (client: JmapClient, accountId: string, ids: string[]): Pr
 
 type Submission = { id: string; emailId: string; undoStatus: string };
 
-/** Alle Versände dieser Mails; wirft verständlich, wenn man sie nicht sehen darf. */
+/**
+ * Alle Versände dieser Mails, je mit der Kennung aus `emailIds`; wirft verständlich, wenn man sie
+ * nicht sehen darf. Nach dem Zusammenlegen zweier Unterhaltungen nennt der Versand die Mail noch bei
+ * der alten Kennung, die Suche findet ihn aber unter der neuen (Stalwart,
+ * crates/jmap/src/submission/query.rs und get.rs): Dann sagt nur die Suche je Mail, wozu er gehört.
+ */
 const submissionsOf = async (
   client: JmapClient,
   accountId: string,
@@ -73,36 +79,26 @@ const submissionsOf = async (
     });
   if (!ids.length) return [];
   const get = { accountId, ids, properties: ["emailId", "undoStatus"] };
-  return (await client.call<{ list: Submission[] }>("EmailSubmission/get", get, USING)).list;
-};
-
-/** Bricht diese Versände ab; antwortet mit denen, für die es zu spät war (`cannotUnsend`). */
-const cancel = async (
-  client: JmapClient,
-  accountId: string,
-  pending: Submission[],
-): Promise<Set<string>> => {
-  if (!pending.length) return new Set();
-  const update = Object.fromEntries(pending.map(({ id }) => [id, { undoStatus: "canceled" }]));
-  const { notUpdated } = await client.call<{ notUpdated?: Record<string, unknown> | null }>(
-    "EmailSubmission/set",
-    { accountId, update },
-    USING,
-  );
-  return new Set(Object.keys(notUpdated ?? {}));
+  const { list } = await client.call<{ list: Submission[] }>("EmailSubmission/get", get, USING);
+  if (list.every(({ emailId }) => emailIds.includes(emailId))) return list;
+  if (emailIds.length === 1) return list.map((found) => ({ ...found, emailId: emailIds[0]! }));
+  return (await Promise.all(emailIds.map((id) => submissionsOf(client, accountId, [id])))).flat();
 };
 
 /**
- * Stoppt den Versand dieser geplanten Mails, vor dem Löschen, und nennt, welche nun nicht mehr
- * rausgehen (`stopped`) und welche schon unterwegs oder raus sind (`late`). Wirft, wenn eine nur die
- * Kopie einer Mail aus einem anderen Postfach ist, und wenn man den Versand nicht sehen darf
- * (Stalwart antwortet nur Mitgliedern): Sonst ginge eine gelöschte Mail trotzdem raus.
+ * Stoppt den Versand dieser geplanten Mails, zum Löschen, und nennt, welche nun nicht mehr rausgehen
+ * (`stopped`) und welche schon unterwegs oder raus sind (`late`). Mit `patch` ändert der Server jede
+ * gestoppte Mail gleich mit (submissions.ts); `unchanged` sind die gestoppten, die er nicht
+ * mitgeändert hat und die darum noch zu ändern sind. Wirft, wenn eine nur die Kopie einer Mail aus
+ * einem anderen Postfach ist, und wenn man den Versand nicht sehen darf (Stalwart antwortet nur
+ * Mitgliedern): Sonst ginge eine gelöschte Mail trotzdem raus.
  */
 export const stopSending = async (
   client: JmapClient,
   accountId: string,
   ids: string[],
-): Promise<{ stopped: string[]; late: string[] }> => {
+  patch?: Record<string, unknown>,
+): Promise<{ stopped: string[]; late: string[]; unchanged: string[] }> => {
   const submissions = await submissionsOf(client, accountId, ids);
   // Das Schlüsselwort der Kopie kann auch setzen, wer nur lesen darf: Hat die Mail einen eigenen
   // Versand, zählt der.
@@ -110,12 +106,27 @@ export const stopSending = async (
   if (without.length && (await hasCopy(client, accountId, without)))
     throw new Error(m.mail_scheduled_copy());
   const pending = submissions.filter(({ undoStatus }) => undoStatus === "pending");
-  const refused = await cancel(client, accountId, pending);
+  const { canceled, changed } = pending.length
+    ? await cancelSubmissions(
+        client,
+        accountId,
+        pending.map(({ id }) => id),
+        patch,
+      )
+    : { canceled: {}, changed: {} };
+  const refused = Object.keys(canceled.notUpdated ?? {});
   const isLate = (id: string) =>
     submissions.some(
       (submission) =>
         submission.emailId === id &&
-        (submission.undoStatus === "final" || refused.has(submission.id)),
+        (submission.undoStatus === "final" || refused.includes(submission.id)),
     );
-  return { stopped: ids.filter((id) => !isLate(id)), late: ids.filter(isLate) };
+  const stopped = ids.filter((id) => !isLate(id));
+  // Eine zusammengelegte Mail ändert der Server nicht mit: Er sucht sie unter der alten Kennung.
+  const moved = Object.keys(changed.updated ?? {});
+  return {
+    stopped,
+    late: ids.filter(isLate),
+    unchanged: stopped.filter((id) => !moved.includes(id)),
+  };
 };

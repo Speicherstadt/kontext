@@ -1,13 +1,14 @@
 /**
  * Mails löschen und verschieben, wenn eine davon in „Geplant“ auf ihren Versand wartet: Verschoben
- * ginge sie trotzdem raus, darum führt von dort nur das Löschen weg, und das stoppt zuerst den
- * Versand (jmap/scheduled.ts). Es zählt, wo die Mail wirklich liegt, nicht, in welchem Ordner man sie
+ * ginge sie trotzdem raus, darum führt von dort nur das Löschen weg, und das stoppt den Versand
+ * gleich mit (jmap/scheduled.ts). Es zählt, wo die Mail wirklich liegt, nicht, in welchem Ordner man sie
  * geöffnet hat: In einer Unterhaltung steht sie auch neben Mails aus dem Posteingang.
  */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useClient } from "@/auth/auth";
 import { useMe } from "@/directory/queries";
 import { destroyEmails, getMailboxIds, listMailboxes, moveEmails } from "@/jmap/mail";
+import { movePatch } from "@/jmap/mail-change";
 import { stopSending } from "@/jmap/scheduled";
 import { removeSentCopies } from "@/jmap/sent-copy";
 import type { Mailbox } from "@/jmap/types";
@@ -65,7 +66,10 @@ const useToTrash = () => {
   };
 };
 
-/** Löscht geplante Mails: erst den Versand stoppen, dann in den Papierkorb, mit der eigenen Kopie. */
+/**
+ * Löscht geplante Mails, mit der eigenen Kopie: Der Server stoppt den Versand und legt sie im selben
+ * Aufruf in den Papierkorb, damit keine gestoppt in „Geplant“ liegen bleibt.
+ */
 const useRemoveWaiting = () => {
   const client = useClient();
   const queryClient = useQueryClient();
@@ -80,17 +84,17 @@ const useRemoveWaiting = () => {
     void queryClient.invalidateQueries({ queryKey: [me] });
   };
   return async ({ accountId, ids }: Mails, scheduledId: string, mailboxes: Mailbox[]) => {
-    const { stopped, late } = await stopSending(client, accountId, ids);
+    const trash = findRole(mailboxes, "trash");
     const drafts = findRole(mailboxes, "drafts");
-    const done = stopped.length
-      ? await toTrash({ accountId, ids: stopped }, scheduledId, mailboxes)
-      : undefined;
+    const patch = trash && movePatch(scheduledId, trash.id);
+    const { stopped, late, unchanged } = await stopSending(client, accountId, ids, patch);
+    if (unchanged.length) await toTrash({ accountId, ids: unchanged }, scheduledId, mailboxes);
     await removeCopies(accountId, stopped);
     // Was schon raus ist, bleibt; der Server bringt es nach „Gesendet“.
     if (late.length) throw new Error(m.mail_unsend_too_late());
-    return done && drafts
-      ? { ...done, from: drafts.id, keywords: { $draft: null }, unsent: true }
-      : undefined;
+    if (!trash || !drafts || !stopped.length) return undefined;
+    const move = { accountId, ids: stopped, from: drafts.id, to: trash.id };
+    return { ...move, keywords: { $draft: null }, unsent: true };
   };
 };
 

@@ -36,6 +36,7 @@ const ACTION_LABELS: Record<ShortcutAction, () => string> = {
   print: m.shortcuts_print,
   newTask: m.shortcuts_newTask,
   discuss: m.shortcuts_discuss,
+  clearSelection: m.shortcuts_clearSelection,
   close: m.shortcuts_close,
   newEvent: m.shortcuts_newEvent,
   today: m.shortcuts_today,

@@ -273,9 +273,11 @@ const usePicking = (order: string[], scope: string) => {
   // biome-ignore lint/correctness/useExhaustiveDependencies: only the scope's identity matters
   useEffect(clear, [scope]);
   const selected = keepListed(picks.keys, order);
+  const showBar = selecting || selected.size > 0;
+  useShortcuts({ esc: showBar ? clear : undefined }, { onCheckbox: true });
   return {
     selected,
-    showBar: selecting || selected.size > 0,
+    showBar,
     start: () => setSelecting(true),
     clear,
     pickAll: () => setPicks({ keys: new Set(order) }),

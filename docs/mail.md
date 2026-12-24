@@ -188,7 +188,8 @@ IMAP and SMTP.
   keyboard focus is there or mails are selected. The actions stay on one line; in a narrow list the
   last ones are under “More actions” (the three dots). Shift-click selects everything from the mail
   you last opened or selected. Selected mails are tinted blue, the
-  open one more strongly; flagged ones stay orange.
+  open one more strongly; flagged ones stay orange. `Esc` clears the selection before it closes the
+  open mail.
 - **Width of the list:** drag the line between the list and the open mail; a double-click brings
   back the default. With the keyboard, Tab to the line and use ← and →. The width is kept per device.
 - **Right-click on a mail** in the list opens its menu, also with the context-menu key or

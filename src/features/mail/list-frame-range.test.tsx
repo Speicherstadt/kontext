@@ -148,3 +148,20 @@ it("„/“ wirkt auch, solange der Fokus nach dem Ankreuzen auf dem Kästchen s
   expect(screen.queryByText("Leiste")).toBeNull();
   expect(focused).toBe(screen.getByLabelText("Suche"));
 });
+
+it("Esc hebt die Auswahl auf, auch mit dem Fokus auf einem Kästchen, nicht aus einem Textfeld (#707)", () => {
+  route.accountId = "jonas";
+  show(
+    ["1", "2"].map((id) => ({ email: mail(id) })),
+    {},
+  );
+  fireEvent.click(screen.getByText("2"), { shiftKey: true });
+  expect(picked()).toEqual(["2"]);
+  const field = document.body.appendChild(document.createElement("input"));
+  fireEvent.keyDown(field, { key: "Escape" });
+  expect(picked()).toEqual(["2"]);
+  field.type = "checkbox";
+  fireEvent.keyDown(field, { key: "Escape" });
+  field.remove();
+  expect(screen.queryAllByRole("button", { pressed: true })).toEqual([]);
+});
