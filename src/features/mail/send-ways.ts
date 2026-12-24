@@ -38,12 +38,15 @@ export const sendWays = (
   );
   const withOthersBySmime =
     !others.some(hasKey) && others.some((address) => !hasKey(address) && hasCert(address));
-  const bySmime = (address: string) =>
-    hasCert(address) && (!hasKey(address) || (address === ownCert?.email && withOthersBySmime));
+  // That mail is encrypted to one's own certificate anyway, expired or not: no second way for it.
+  const goesAlong = (address: string) => withOthersBySmime && address === ownCert?.email;
+  const bySmime = (address: string) => goesAlong(address) || (hasCert(address) && !hasKey(address));
   return {
     viaPgp: recipients.filter((address) => hasKey(address) && !bySmime(address)),
     viaSmime: recipients.filter(bySmime),
-    viaLink: recipients.filter((address) => !hasKey(address) && !hasCert(address)),
+    viaLink: recipients.filter(
+      (address) => !hasKey(address) && !hasCert(address) && !bySmime(address),
+    ),
   };
 };
 
