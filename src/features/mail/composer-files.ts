@@ -64,6 +64,23 @@ export const outgoingMail = (input: OutgoingInput, { draft = false } = {}) => {
 
 export type OutgoingMail = ReturnType<typeof outgoingMail>;
 
+/**
+ * The mail to send. A send waits for the save under way, which gives the files new blobs and takes
+ * the old ones with the draft it replaces: so the files as of the last render, not of the click.
+ */
+export const useOutgoing = (input: OutgoingInput) => {
+  const latest = useRef(input);
+  latest.current = input;
+  return () => {
+    const { state, pics } = latest.current;
+    return outgoingMail({
+      ...input,
+      state: { ...input.state, attachments: state.attachments },
+      pics,
+    });
+  };
+};
+
 type FilesInput = {
   state: ComposerState;
   pics: Pictures;
