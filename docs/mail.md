@@ -393,7 +393,8 @@ IMAP and SMTP.
 - **Send confidentially** and **PGP/S/MIME**: see [Encryption](encryption.md).
 - **Attach from Documents**, **save** attachments **to Documents**: see [Documents](documents.md).
 - **On the phone, and in a narrow window**, “New mail” only shows send, schedule send, attach and
-  discard in the bar; send confidentially, sign and “Save as draft” are under “More actions”, too. The
+  discard in the bar; send confidentially, sign and “Save as draft” (not while “Send confidentially”
+  is on) are under “More actions”, too. The
   three dots take the warning color if “Send confidentially” is on but does not work – the reason is
   then shown below the bar. In between, “Save as draft” shows only its icon. The time of a reminder and
   how long a confidential link stays are above the bar where they do not fit into it.

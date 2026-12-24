@@ -56,6 +56,10 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   there’s no reply” are now under “More actions” (the three dots) in every window width, as on the
   phone. Attach and “Send confidentially” show their short names where there is room. On touch
   screens the buttons of the bar are easier to hit (44 px).
+- Mail: with “Send confidentially” on, “Save as draft” is no longer in the “…” menu of narrow windows,
+  where it only gave an error. The open menu closes when the window width changes the bar, instead of
+  jumping to the corner. After choosing how recipients without a key get the mail, the keyboard goes
+  on at “…” instead of at the top of the page.
 - **Upgrade** Quadlet: Caddy, LiveKit, LiveKit SIP and Redis run hardened like Kontext and Stalwart
   (no capabilities except Caddy's for ports 80/443, LiveKit and Redis without root, read-only, no new
   privileges, a memory limit), in `deploy/compose.yaml` and the Quadlet files. Copy the new lines into

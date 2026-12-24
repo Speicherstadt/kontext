@@ -1,10 +1,13 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ComposerActions } from "./composer-actions";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 const bar = (sending: boolean, on: Partial<ComponentProps<typeof ComposerActions>> = {}) => (
   <TooltipProvider>
@@ -109,4 +112,54 @@ it("nennt im Namen von „Weitere Aktionen“, was darin an ist", () => {
     `Weitere Aktionen, an: ${rare}, Vertraulich senden`,
     `Weitere Aktionen, an: ${rare}`,
   ]);
+});
+
+/** jsdom rechnet kein Layout: Sichtbar ist von den beiden Menüknöpfen der mit diesem Index. */
+const showMenuButton = (shown: number) =>
+  vi.spyOn(HTMLElement.prototype, "offsetParent", "get").mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    const buttons = screen.queryAllByRole("button", { name: /^Weitere Aktionen/, hidden: true });
+    return buttons.includes(this) && buttons[shown] !== this ? null : document.body;
+  });
+
+it("schließt das Menü, wenn sein Knopf beim Ändern der Breite verschwindet, und geht auf den anderen", async () => {
+  const layout = showMenuButton(1);
+  render(bar(false));
+  const [narrow, wide] = screen.getAllByRole("button", { name: "Weitere Aktionen" });
+  fireEvent.keyDown(wide!, { key: "Enter" });
+  fireEvent(window, new Event("resize"));
+  expect(screen.queryByRole("menu")).not.toBeNull();
+
+  layout.mockRestore();
+  showMenuButton(0);
+  fireEvent(window, new Event("resize"));
+  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+  await waitFor(() => expect(document.activeElement).toBe(narrow));
+});
+
+it("bietet „Als Entwurf speichern“ bei „Vertraulich“ auch im Menü nicht an", () => {
+  render(bar(false, { encrypt: true }));
+  fireEvent.keyDown(screen.getAllByRole("button", { name: /^Weitere Aktionen/ })[0]!, {
+    key: "Enter",
+  });
+  expect(screen.getByRole("menuitemcheckbox", { name: "Vertraulich senden" })).toBeTruthy();
+  expect(screen.queryByRole("menuitem", { name: "Als Entwurf speichern" })).toBeNull();
+});
+
+it("geht nach der Wahl, wie Empfänger ohne Schlüssel die Mail bekommen, auf „Weitere Aktionen“", () => {
+  showMenuButton(1);
+  const linkChoice = {
+    missing: ["kunde@example.test"],
+    finding: false,
+    onFind: vi.fn(),
+    onLink: vi.fn(),
+    onPlain: vi.fn(),
+  };
+  const { rerender } = render(bar(false, { encrypt: true, linkChoice }));
+  screen.getByRole("button", { name: "Per Link mit Code senden" }).focus();
+  rerender(bar(false, { encrypt: true }));
+  expect(document.activeElement).toBe(
+    screen.getAllByRole("button", { name: /^Weitere Aktionen/ })[1],
+  );
 });
