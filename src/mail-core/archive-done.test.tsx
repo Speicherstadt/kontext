@@ -53,6 +53,16 @@ const setup = (
   return {
     ids: [first!.id, second!.id],
     archive: () => act(() => result.current.archive("info", [first!.id, second!.id], "info-inbox")),
+    move: (from: string, mailboxId: string) =>
+      act(() =>
+        result.current.moveTo("info", [stored(first!.id) as unknown as EmailSummary], from, {
+          accountId: "info",
+          mailboxId,
+        }),
+      ),
+    archiveId: [...seeded.mailboxes.values()].find(
+      (box) => box.accountId === "info" && box.role === "archive",
+    )!.id,
     actions: () => result.current,
     assignment: (id = first!.id): Assignment => assignmentOf(stored(id) as never),
     inInbox: (id = first!.id) => Boolean(stored(id).mailboxIds["info-inbox"]),
@@ -120,6 +130,30 @@ describe("Archivieren im gemeinsamen Postfach", () => {
     const { actions, assignment, ids } = setup("jonas");
     await act(() => actions().remove("info", ids, "info-inbox"));
     expect(assignment()).toEqual({ assignee: "jonas", done: false });
+  });
+
+  it("hakt auch beim Verschieben in einen anderen Ordner nichts ab, etwa nach Spam", async () => {
+    const { move, assignment, inInbox } = setup("jonas");
+    const moved = await move("info-inbox", "info-junk");
+    expect(inInbox()).toBe(false);
+    expect(assignment()).toEqual({ assignee: "jonas", done: false });
+    expect(moved?.assignments).toBeUndefined();
+  });
+
+  it("hakt nichts ab, wenn „Rückgängig“ eine Mail zurück ins Archiv bringt", async () => {
+    const { archive, move, actions, assignment, inInbox, ids, archiveId } = setup("jonas");
+    await archive();
+    await act(() => actions().assign("info", ids[0]!, { assignee: "jonas", done: false }));
+    const out = await move(archiveId, "info-inbox");
+    expect(inInbox()).toBe(true);
+    await act(() => actions().undoMove(out!));
+    expect(inInbox()).toBe(false);
+    expect(assignment()).toEqual({ assignee: "jonas", done: false });
+  });
+
+  // Der Hinweis sagt „Archiviert und erledigt“, sobald die Verschiebung Zuweisungen nennt.
+  it("nennt in der Antwort keine Zuweisungen, wo es nichts abhakt", async () => {
+    expect(await setup("anna").archive()).not.toHaveProperty("assignments");
   });
 
   it("archiviert ohne das Recht zum Zuweisen, ohne abzuhaken", async () => {

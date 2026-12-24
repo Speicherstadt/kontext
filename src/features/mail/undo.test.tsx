@@ -62,6 +62,15 @@ const Delete = () => {
   );
 };
 
+const Archive = ({ moves }: { moves: MailMove[] }) => {
+  const offerUndo = useOfferUndo();
+  return (
+    <button type="button" onClick={() => offerUndo("Archiviert", moves)}>
+      archivieren
+    </button>
+  );
+};
+
 describe("useOfferUndo", () => {
   it("sagt aus „Geplant“ den gestoppten Versand und nach „Rückgängig“, dass es ein Entwurf ist", async () => {
     render(
@@ -74,5 +83,23 @@ describe("useOfferUndo", () => {
     await act(async () => screen.getByRole("button", { name: "Rückgängig" }).click());
     expect(undoMove).toHaveBeenCalledTimes(1);
     expect(screen.getByText(/wieder bei den Entwürfen/)).toBeTruthy();
+  });
+
+  it("sagt „Archiviert und erledigt“ nur, wenn eine der Verschiebungen etwas abgehakt hat", () => {
+    const move: MailMove = { accountId: "a7", ids: ["m3"], from: "inbox", to: "archive" };
+    const done = { ...move, assignments: { m3: { assignee: "jonas", done: true } } };
+    const said = (moves: MailMove[]) => {
+      render(
+        <ToastProvider>
+          <Archive moves={moves} />
+        </ToastProvider>,
+      );
+      act(() => screen.getByRole("button", { name: "archivieren" }).click());
+      const text = screen.getByRole("status").textContent;
+      cleanup();
+      return text;
+    };
+    expect(said([move])).not.toContain("erledigt");
+    expect(said([move, done])).toContain("Archiviert und erledigt");
   });
 });
