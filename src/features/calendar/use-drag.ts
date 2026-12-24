@@ -20,11 +20,13 @@ import {
   timeLabel,
 } from "@/lib/jscalendar";
 
-const STEP = 15;
-const THRESHOLD = 4;
+/** Das Raster in Minuten und wie weit die Maus sich bewegen muss, bis ein Ziehen beginnt (px). */
+export const STEP = 15;
+export const THRESHOLD = 4;
 
 const snap = (minutes: number): number => Math.round(minutes / STEP) * STEP;
-const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+export const clamp = (value: number, min: number, max: number) =>
+  Math.min(max, Math.max(min, value));
 
 export type DragPreview = {
   id: string;
@@ -67,9 +69,25 @@ const dayAt = (x: number, y: number): HTMLElement | undefined =>
     .elementsFromPoint(x, y)
     .find((el): el is HTMLElement => el instanceof HTMLElement && Boolean(el.dataset.day));
 
+/**
+ * Klassen für das Raster, solange gezogen wird: überall der Zeiger dafür, auch über Stunden und
+ * anderen Terminen mit eigenem Zeiger, über die man zieht; der gezogene Termin selbst ist
+ * ausgeblendet (DESIGN.md, Zeiger im Zeitraster). Beim Aufziehen schweigt zudem das Grau der Stunde
+ * unter dem Zeiger; die Vorschau zeigt den Zeitraum.
+ */
+export const draggingClass = (creating: boolean, dragging: Drag["mode"] | null): string => {
+  if (creating)
+    return "cursor-row-resize [&_*]:cursor-row-resize [&_[data-new-slot]]:bg-transparent!";
+  if (dragging === "resize") return "cursor-row-resize [&_*]:cursor-row-resize";
+  if (dragging === "move") return "cursor-grabbing [&_*]:cursor-grabbing";
+  return "";
+};
+
 export const useDragEvents = (hourHeight: number, onMove: (moved: Moved) => void) => {
   const drag = useRef<Drag | null>(null);
   const [preview, setPreview] = useState<DragPreview | null>(null);
+  /** Was gerade gezogen wird, nach der Schwelle: Das Raster zeigt dann überall den Zeiger dafür. */
+  const [dragging, setDragging] = useState<Drag["mode"] | null>(null);
   /** Set after a drag so the click that ends it does not open the event. */
   const suppressClick = useRef(false);
   const latest = useRef<DragPreview | null>(null);
@@ -105,6 +123,7 @@ export const useDragEvents = (hourHeight: number, onMove: (moved: Moved) => void
       }
       latest.current = position(e.clientX, e.clientY);
       setPreview(latest.current);
+      setDragging(state.mode);
     };
 
     const onPointerUp = () => {
@@ -113,6 +132,7 @@ export const useDragEvents = (hourHeight: number, onMove: (moved: Moved) => void
       drag.current = null;
       latest.current = null;
       setPreview(null);
+      setDragging(null);
       if (!state?.started || !result) return;
       suppressClick.current = true;
       setTimeout(() => {
@@ -170,5 +190,5 @@ export const useDragEvents = (hourHeight: number, onMove: (moved: Moved) => void
     },
   });
 
-  return { preview, handlers };
+  return { preview, dragging, handlers };
 };

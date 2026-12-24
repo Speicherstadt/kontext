@@ -25,7 +25,7 @@ import {
   type FormProblem,
   formToEvent,
   isComplete,
-  newEventForm,
+  newEventFormAt,
   organizerFor,
   seriesStart,
   startOfForm,
@@ -33,7 +33,7 @@ import {
   withStart,
 } from "@/lib/event-form";
 import { newExternalAttendees } from "@/lib/external-hint";
-import { type CalendarEvent, isInstance, toLocal } from "@/lib/jscalendar";
+import { type CalendarEvent, isInstance } from "@/lib/jscalendar";
 import { formAt, formSlot } from "@/lib/planning";
 import { defaultReminder, reminderForKind } from "@/lib/reminders";
 import { isFirstDate } from "@/lib/series-split";
@@ -69,13 +69,15 @@ type Props = {
   /** The series of an instance. */
   series?: CalendarEvent;
   start?: string;
+  /** Ende eines neuen Termins, wenn ein Zeitraum aufgezogen wurde (use-drag-create.tsx). */
+  end?: string;
   /** For a new appointment: the one it copies. */
   copyOf?: CalendarEvent;
   onDone: () => void;
   onCancel: () => void;
 };
 
-export const EventEditor = ({ event, series, start, copyOf, onDone, onCancel }: Props) => {
+export const EventEditor = ({ event, series, start, end, copyOf, onDone, onCancel }: Props) => {
   const { data: session } = useSession();
   const mine = useMyAddresses();
   const { create, update } = useEventMutations();
@@ -107,7 +109,7 @@ export const EventEditor = ({ event, series, start, copyOf, onDone, onCancel }: 
         eventToForm(event, [organizer], series)
       : copyOf
         ? copyForm(copyOf, mine)
-        : newEventForm(`${start ?? `${toLocal(new Date()).slice(0, 11)}09:00`}:00`.slice(0, 19)),
+        : newEventFormAt(start, end),
   );
   const [form, setForm] = useState(initial);
   // A new appointment takes the reminder of the calendar it goes into, until one is picked.
