@@ -620,11 +620,11 @@ test.describe("Linkziel und täuschende Links", () => {
     }
   });
 
-  test("bleibt bei einem Knopf so breit wie die Mail links, auch nach dem Mausrad", async ({
+  test("rückt bei einem Knopf so breit wie die Mail über ihn, auch nach dem Mausrad", async ({
     page,
   }) => {
-    // Entscheidung in #479: Ist auf keiner Seite Platz, verdeckt die Zeile den Link teilweise,
-    // statt an den oberen Rand zu springen.
+    // Neben ihm ist auf keiner Seite Platz. Der Text des Knopfs bleibt frei, die Zeile steht knapp
+    // darüber und springt nicht an den oberen Rand der Mail (#479).
     const subject = unique("Ihre Rechnung");
     const button = "display:block;padding:12px;background:#1d4ed8;color:#ffffff;text-align:center";
     try {
@@ -651,7 +651,9 @@ test.describe("Linkziel und täuschende Links", () => {
       const mail = await page.locator("iframe[title='Inhalt der Mail']").boundingBox();
       if (!shown || !mail) throw new Error("not laid out");
       expect(Math.abs(shown.x - mail.x)).toBeLessThan(1);
-      expect(overlap(shown, link)).toBe(true);
+      expect(overlap(shown, link)).toBe(false);
+      expect(link.y - (shown.y + shown.height)).toBeGreaterThan(0);
+      expect(link.y - (shown.y + shown.height)).toBeLessThan(10);
 
       // Mit dem Rad weiter: Die Zeile verdeckt danach nichts mehr, oder sie ist weg.
       await page.mouse.wheel(0, 200);

@@ -40,8 +40,8 @@ describe("placeLine: nach rechts", () => {
     expect(side(at({ left: 120, right: 160, top: 870, bottom: 889 }), line)).toBe("right");
   });
 
-  it("bleibt links, wenn der Link auch rechts darunter läge", () => {
-    expect(side(at({ left: 100, right: 800, top: 870, bottom: 910 }), line)).toBe("left");
+  it("rückt über den Link, wenn er auch rechts darunter läge", () => {
+    expect(side(at({ left: 100, right: 800, top: 870, bottom: 910 }), line)).toBe("above");
   });
 
   it("weicht mit einem langen Ziel nach rechts aus und wird so schmal wie der Platz dort", () => {
@@ -50,10 +50,10 @@ describe("placeLine: nach rechts", () => {
     expect(placeLine(hier, long)).toEqual({ side: "right", maxWidth: 632 });
   });
 
-  it("bleibt links, wenn rechts weniger als ein Drittel der Mail frei ist", () => {
+  it("weicht nicht nach rechts aus, wenn dort weniger als ein Drittel der Mail frei ist", () => {
     const long = { left: 100, right: 800, top: 860, bottom: 888 };
     // 700 / 3 ≈ 233; rechts frei sind, ohne die 8 px Abstand zum Link, 192 und 242.
-    expect(side(at({ left: 120, right: 600, top: 870, bottom: 889 }), long)).toBe("left");
+    expect(side(at({ left: 120, right: 600, top: 870, bottom: 889 }), long)).toBe("above");
     expect(side(at({ left: 120, right: 550, top: 870, bottom: 889 }), long)).toBe("right");
   });
 
@@ -96,15 +96,41 @@ describe("placeLine", () => {
     });
   });
 
-  it("bleibt links in voller Breite, wenn weder links noch rechts ein Drittel frei ist", () => {
-    // Entscheidung in #479: teilweise Überdeckung statt Sprung an den oberen Rand.
-    // 700 / 3 ≈ 233; links frei 192, rechts frei 192.
+  it("rückt direkt über den Link, wenn weder links noch rechts ein Drittel frei ist", () => {
+    // 700 / 3 ≈ 233; links frei 192, rechts frei 192. Oben: 870 - 4 - 28 = 838.
     expect(placeLine(at({ left: 300, right: 600, top: 870, bottom: 889 }), long)).toEqual({
-      side: "left",
+      side: "above",
       left: 100,
+      top: 838,
       maxWidth: 700,
     });
-    expect(placeLine(at({ left: 100, right: 800, top: 870, bottom: 910 }), long)).toEqual({
+    // Ein Knopf so breit wie die Mail.
+    expect(placeLine(at({ left: 100, right: 800, top: 860, bottom: 910 }), long)).toEqual({
+      side: "above",
+      left: 100,
+      top: 828,
+      maxWidth: 700,
+    });
+  });
+
+  it("steht über dem Link bündig mit ihm, aber nicht über die Mail hinaus", () => {
+    const short = { ...long, right: 400 };
+    // Rechts und links frei je weniger als 233.
+    expect(placeLine(at({ left: 320, right: 610, top: 870, bottom: 889 }), short)).toMatchObject({
+      side: "above",
+      left: 320,
+    });
+    // 300 breit ab 320 passte bis 620; 500 breit nur ab 800 - 500 = 300.
+    const wide = { ...long, right: 600 };
+    expect(placeLine(at({ left: 320, right: 610, top: 870, bottom: 889 }), wide)).toMatchObject({
+      side: "above",
+      left: 300,
+    });
+  });
+
+  it("bleibt bei einem hohen Link unten, statt weit weg zu springen (#479)", () => {
+    // Ein Werbebild über die ganze Breite: 300 px hoch, die Zeile verdeckt davon nur den Rand.
+    expect(placeLine(at({ left: 100, right: 800, top: 600, bottom: 900 }), long)).toEqual({
       side: "left",
       left: 100,
       maxWidth: 700,
@@ -147,13 +173,18 @@ describe("placeLine: umbrochener Link (#505)", () => {
 
   it("weicht bei einem Link über drei Zeilen nicht über das breite Mittelstück aus", () => {
     // Mitte und Ende beginnen beide am linken Rand; die Mitte reicht bis 797 und liegt wie das
-    // Ende in der Höhe der Zeile. Rechts von ihr bleibt nichts frei: Die Zeile bleibt links (#479).
+    // Ende in der Höhe der Zeile. Rechts von ihr bleibt nichts frei: Die Zeile rückt über den Link.
     const pieces = [
       { left: 520, right: 798, top: 820, bottom: 837 },
       { left: 100, right: 797, top: 845, bottom: 862 },
       { left: 100, right: 240, top: 870, bottom: 887 },
     ];
-    expect(placeLine(at(...pieces), long)).toEqual({ side: "left", left: 100, maxWidth: 700 });
+    expect(placeLine(at(...pieces), long)).toEqual({
+      side: "above",
+      left: 100,
+      top: 788,
+      maxWidth: 700,
+    });
   });
 });
 
@@ -167,7 +198,7 @@ describe("placeLine: Stück unter dem Zeiger (#511)", () => {
     pointed,
   });
   const line = { left: 698, right: 1248, top: 860, bottom: 888 };
-  const full = { side: "left", left: 698, maxWidth: 550 };
+  const above = { side: "above", left: 698, top: 810, maxWidth: 550 };
   // Der Anfang reicht 1 px in die Zeile; dazwischen ist kein Platz, rechts sind 62 px frei.
   const start = { left: 806, right: 1178, top: 842, bottom: 861 };
   const end = { left: 698, right: 797, top: 861, bottom: 880 };
@@ -188,13 +219,32 @@ describe("placeLine: Stück unter dem Zeiger (#511)", () => {
     });
   });
 
-  it("bleibt ohne Zeiger links in voller Breite", () => {
-    expect(placeLine(mail([start, end]), line)).toEqual(full);
+  it("rückt ohne Zeiger über das oberste Stück, das sie verdeckte", () => {
+    // 842 - 4 - 28 = 810; so breit wie die Mail beginnt sie an deren Rand.
+    expect(placeLine(mail([end, start]), line)).toEqual(above);
   });
 
-  it("bleibt links, wenn auch neben dem Stück unter dem Zeiger kein Platz ist (#479)", () => {
+  it("rückt über das Stück unter dem Zeiger, wenn auch daneben kein Platz ist", () => {
     // Neben dem Anfang allein: davor 100, dahinter 62.
-    expect(placeLine(mail([start, end], start), line)).toEqual(full);
+    expect(placeLine(mail([start, end], start), line)).toEqual(above);
+  });
+
+  it("rückt über den ganzen Link, nicht auf seine Zeile über dem Zeiger", () => {
+    const first = { left: 698, right: 1248, top: 845, bottom: 862 };
+    const second = { left: 698, right: 1240, top: 865, bottom: 882 };
+    // 845 - 4 - 28 = 813
+    expect(placeLine(mail([first, second], second), line)).toEqual({ ...above, top: 813 });
+  });
+
+  it("rückt bei vielen Zeilen nur über die unter dem Zeiger", () => {
+    // Fünf Zeilen zu 20 px bis 885: Über allen läge sie 100 px über dem Zeiger.
+    const lines = [785, 805, 825, 845, 865].map((top) => ({
+      left: 698,
+      right: 1248,
+      top,
+      bottom: top + 20,
+    }));
+    expect(placeLine(mail(lines, lines[4]), line)).toEqual({ ...above, top: 833 });
   });
 
   it("nimmt Platz neben allen Stücken vor dem neben dem Stück unter dem Zeiger", () => {
@@ -254,6 +304,17 @@ describe("LinkStatus", () => {
       createElement(LinkStatus, { hovered: at({ left: 120, right: 160, top: 400, bottom: 420 }) }),
     );
     expect(place(line())).toEqual({ left: "100px", right: "", maxWidth: "700px" });
+  });
+
+  it("steht über einem Knopf so breit wie die Mail, nicht am unteren Rand", () => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(100, 860, 700, 28),
+    );
+    const button = at({ left: 100, right: 800, top: 860, bottom: 910 });
+    render(createElement(LinkStatus, { hovered: button }));
+    expect(place(line())).toEqual({ left: "100px", right: "", maxWidth: "700px" });
+    expect(line().style.top).toBe("828px");
+    expect(line().style.bottom).toBe("auto");
   });
 
   it("steht zwischen den Stücken eines umbrochenen Links (#505)", () => {
@@ -658,6 +719,20 @@ describe("useLinkGuard: das Stück unter dem Zeiger (#511)", () => {
     expect(pointed()).toEqual(end);
     at("pointermove", 350, 10, "touch");
     expect(pointed()).toEqual(end);
+  });
+
+  it("misst ein Bild im Link mit: Das <a> selbst ist nur einen Streifen hoch", () => {
+    const { result, link, at, pointed } = wrapped();
+    link.innerHTML = `<img alt="Winteraktion"><img alt="" id="punkt">`;
+    link.getClientRects = () => [new DOMRect(0, 90, 400, 16)] as unknown as DOMRectList;
+    const [picture, pixel] = link.querySelectorAll("img");
+    picture!.getBoundingClientRect = () => new DOMRect(0, 0, 400, 100);
+    // Ein ausgeblendetes Bild hat keine Fläche und darf nichts verschieben.
+    pixel!.getBoundingClientRect = () => new DOMRect(0, 0, 0, 0);
+    at("pointerover", 200, 10);
+    const whole = { left: 0, top: 100, right: 400, bottom: 206 };
+    expect(result.current.hovered?.pieces).toEqual([whole]);
+    expect(pointed()).toEqual(whole);
   });
 
   it("meldet keines, wenn der Zeiger kein Stück trifft", () => {
