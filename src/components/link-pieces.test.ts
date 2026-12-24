@@ -58,6 +58,28 @@ describe("piecesOf: Inhalt, der höher ist als die Zeile (#676)", () => {
   });
 });
 
+describe("piecesOf: eine Zeile unter dem Rand des Fensters (#676)", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it("schlägt ein Bild nicht der Zeile darüber zu, wenn seine eigene nicht mehr zu sehen ist", () => {
+    // Bei `line-height:0` ragt der Textstreifen eines Bilds ein paar Pixel in das Bild darunter.
+    const link = linkWith(`<a id="a"><img id="breit" alt=""><br><img id="schmal" alt=""></a>`, {
+      a: [
+        [0, 713, 600, 19],
+        [0, 813, 150, 19],
+      ],
+      breit: [[0, 628, 600, 100]],
+      schmal: [[0, 728, 150, 100]],
+    });
+    expect(piecesOf(link, null)).toEqual([
+      { left: 0, top: 628, right: 600, bottom: 732 },
+      { left: 0, top: 728, right: 150, bottom: 768 },
+    ]);
+  });
+});
+
 describe("piecesOf: was nicht zu sehen ist, verschiebt nichts (#676)", () => {
   afterEach(() => {
     document.body.innerHTML = "";

@@ -732,6 +732,21 @@ test.describe("Linkziel und täuschende Links", () => {
       }
     });
 
+  test("weicht unter einem breiten Bild dem schmalen aus, dessen Zeile unter dem Rand liegt", async ({
+    page,
+  }) => {
+    // Newsletter stapeln Bilder bei `line-height:0`: Der Textstreifen des oberen ragt ins untere.
+    const subject = unique("Ihre Aktion");
+    const html = `<p style="line-height:0"><a href="https://portal.example/aktion">${picture("100%", 100).replace(' id="ziel"', "")}<br>${picture("150px", 100)}</a></p>`;
+    try {
+      const { shown, link } = await pointAtBottom(page, subject, html, 60);
+      expect(overlap(shown, link)).toBe(false);
+      expect(shown.x).toBeGreaterThan(link.x + link.width);
+    } finally {
+      await removeMails("jonas", "jonas", [subject]);
+    }
+  });
+
   test("bleibt links unten, wenn neben einem hohen Bild kein Platz ist", async ({ page }) => {
     const subject = unique("Ihre Aktion");
     try {
