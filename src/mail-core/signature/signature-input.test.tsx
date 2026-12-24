@@ -9,7 +9,8 @@ import { useSignature } from "./use-signature";
 
 const PNG = "data:image/png;base64,iVBORw0KGgo=";
 
-vi.mock("./shrink", () => ({
+vi.mock("./shrink", async (original) => ({
+  ...(await original<typeof import("./shrink")>()),
   shrinkPicture: vi.fn(async () => ({ uri: "data:image/png;base64,iVBORw0KGgo=", width: 132 })),
   shrinkDataUri: vi.fn(async () => ({
     uri: "data:image/png;base64,iVBORw0KGgo=",
@@ -17,7 +18,10 @@ vi.mock("./shrink", () => ({
   })),
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  Reflect.deleteProperty(navigator, "clipboard");
+});
 
 const Section = ({ start, onSaved }: { start: string; onSaved: (result: unknown) => void }) => {
   const signature = useSignature(start, "Signatur anna@weber.test");
@@ -54,6 +58,23 @@ const click = (name: string | RegExp) =>
   act(async () => fireEvent.click(screen.getByRole("button", { name })));
 const preview = () =>
   screen.getByRole("region", { name: "Vorschau" }).querySelector("div > div")?.shadowRoot;
+/** Der Platzhalter oder das Bild in der Vorschau; Testing Library sieht nicht in den Shadow Root. */
+const inPreview = (label: string) =>
+  preview()?.querySelector<HTMLElement>(`[aria-label="${label}"]`) ?? null;
+const logo = () => new File(["x"], "logo.png", { type: "image/png" });
+
+/** Ein Einfügen mit der Tastatur: `texts` je Typ, daneben ein Bild. */
+const pasteEvent = (files: File[], texts: Record<string, string> = {}) =>
+  Object.assign(new Event("paste", { bubbles: true, cancelable: true }), {
+    clipboardData: {
+      files,
+      types: Object.keys(texts),
+      getData: (type: string) => texts[type] ?? "",
+    },
+  });
+
+const clipboardWith = (read: () => Promise<unknown[]>) =>
+  Object.defineProperty(navigator, "clipboard", { value: { read }, configurable: true });
 
 describe("SignatureInput", () => {
   it("nimmt HTML-Quelltext und zeigt ihn mit eingesetzten Platzhaltern", async () => {
@@ -73,6 +94,7 @@ describe("SignatureInput", () => {
   it("öffnet eine HTML-Signatur im Quelltext, die Bilder darin nur mit Namen", () => {
     setup(markedSignature(`<p><img src="${PNG}" alt="Logo"></p>`));
     expect(source().value).toBe('<p><img src="bild-1" alt="Logo"></p>');
+    fireEvent.click(inPreview("Logo ersetzen")!);
     expect(screen.getByText(/In der Signatur, 8/)).toBeTruthy();
   });
 
@@ -82,7 +104,7 @@ describe("SignatureInput", () => {
     fireEvent.change(source(), {
       target: { value: '<p>Weber<img src="data:image/png;base64,iVBORw0KGgo==" alt="Logo"></p>' },
     });
-    expect(screen.getByText("Fehlt noch, bitte hochladen")).toBeTruthy();
+    expect(inPreview("Logo einfügen")).toBeTruthy();
   });
 
   it("bleibt bedienbar, wenn die Daten eines Bildes abgeschnitten sind", async () => {
@@ -91,29 +113,93 @@ describe("SignatureInput", () => {
     const cut = '<p>Anna<img src="data:image/png;base64,iVBORw0KG..." alt="Logo"></p>';
     fireEvent.change(source(), { target: { value: cut } });
     expect(source().value).toBe(cut);
-    expect(screen.getByText("Fehlt noch, bitte hochladen")).toBeTruthy();
+    expect(inPreview("Logo einfügen")).toBeTruthy();
   });
 
-  it("nennt ein fehlendes Bild, fragt beim Speichern und nimmt das hochgeladene", async () => {
+  const MISSING = '<p>Anna<img src="cid:abc" alt="Logo" width="132"></p>';
+  const FILLED = markedSignature(`<p>Anna<img src="${PNG}" alt="Logo" width="132"></p>`);
+
+  it("fragt beim Speichern nach einem Bild, das noch fehlt", async () => {
     const { saved, save } = setup();
     await click("HTML");
-    fireEvent.change(source(), { target: { value: '<p><img src="cid:abc" alt="Logo"></p>' } });
-    expect(screen.getByText("Fehlt noch, bitte hochladen")).toBeTruthy();
+    fireEvent.change(source(), { target: { value: MISSING } });
     await save();
+    expect(screen.getByRole("alertdialog").textContent).toContain("Logo");
     await click("Abbrechen");
     expect(saved).toHaveBeenCalledWith(null);
+  });
 
+  it("setzt ein fehlendes Bild an seiner Stelle ein: aus einer Datei", async () => {
+    const { saved, save } = setup();
+    await click("HTML");
+    fireEvent.change(source(), { target: { value: MISSING } });
+    fireEvent.click(inPreview("Logo einfügen")!);
+    await act(async () => fireEvent.click(screen.getByRole("menuitem", { name: /Datei wählen/ })));
     const picker = screen
-      .getByRole("button", { name: "Logo hochladen" })
-      .parentElement!.querySelector<HTMLInputElement>("input[type=file]")!;
-    const file = new File(["x"], "logo.png", { type: "image/png" });
-    await act(async () => fireEvent.change(picker, { target: { files: [file] } }));
-    expect(screen.getByRole("button", { name: "Logo ersetzen" })).toBeTruthy();
+      .getByRole("region", { name: "Vorschau" })
+      .querySelector<HTMLInputElement>("input[type=file]")!;
+    await act(async () => fireEvent.change(picker, { target: { files: [logo()] } }));
+    expect(inPreview("Logo ersetzen")).toBeTruthy();
     await save();
-    expect(saved).toHaveBeenCalledWith({
-      html: markedSignature(`<p><img src="${PNG}" alt="Logo"></p>`),
-      text: "",
-    });
+    expect(saved).toHaveBeenCalledWith({ html: FILLED, text: "Anna" });
+  });
+
+  it("setzt ein fehlendes Bild an seiner Stelle ein: aus der Zwischenablage über das Menü", async () => {
+    const getType = async () => new Blob(["x"], { type: "image/png" });
+    clipboardWith(async () => [{ types: ["text/html", "image/png"], getType }]);
+    const { saved, save } = setup();
+    await click("HTML");
+    fireEvent.change(source(), { target: { value: MISSING } });
+    fireEvent.click(inPreview("Logo einfügen")!);
+    await act(async () =>
+      fireEvent.click(screen.getByRole("menuitem", { name: /Zwischenablage/ })),
+    );
+    await save();
+    expect(saved).toHaveBeenCalledWith({ html: FILLED, text: "Anna" });
+  });
+
+  it("setzt ein fehlendes Bild an seiner Stelle ein: mit Strg+V auf dem Platzhalter", async () => {
+    const { saved, save } = setup();
+    await click("HTML");
+    fireEvent.change(source(), { target: { value: MISSING } });
+    inPreview("Logo einfügen")!.focus();
+    await act(async () => void document.body.dispatchEvent(pasteEvent([logo()])));
+    await save();
+    expect(saved).toHaveBeenCalledWith({ html: FILLED, text: "Anna" });
+  });
+
+  it.each([
+    ["kein Bild darin ist", async () => [], /ist kein Bild/],
+    ["der Browser sie nicht freigibt", () => Promise.reject(new Error("denied")), /Strg\+V/],
+  ])("sagt, wenn aus der Zwischenablage nichts kommt, weil %s", async (_why, read, message) => {
+    clipboardWith(read);
+    setup();
+    await click("HTML");
+    fireEvent.change(source(), { target: { value: MISSING } });
+    fireEvent.click(inPreview("Logo einfügen")!);
+    await act(async () =>
+      fireEvent.click(screen.getByRole("menuitem", { name: /Zwischenablage/ })),
+    );
+    expect(screen.getByText(message)).toBeTruthy();
+    expect(inPreview("Logo einfügen")).toBeTruthy();
+  });
+
+  it("fügt ein Bild im Quelltext dort ein, wo man steht", async () => {
+    setup();
+    await click("HTML");
+    fireEvent.change(source(), { target: { value: "<p>Anna</p>" } });
+    source().setSelectionRange(3, 3);
+    await act(async () => void source().dispatchEvent(pasteEvent([logo()])));
+    expect(source().value).toBe('<p><img src="bild-1" alt="logo" width="132">Anna</p>');
+  });
+
+  it("behält neben Text aus der Zwischenablage den Text", async () => {
+    setup();
+    await click("HTML");
+    const event = pasteEvent([logo()], { "text/plain": "Weber" });
+    await act(async () => void source().dispatchEvent(event));
+    expect(event.defaultPrevented).toBe(false);
+    expect(source().value).toBe("");
   });
 
   it("warnt vor dem Wechsel in den Editor, wenn er etwas verwirft", async () => {
@@ -131,14 +217,43 @@ describe("SignatureInput", () => {
     );
   });
 
-  it("warnt auch, wenn dabei ein noch fehlendes Bild wegfiele", async () => {
-    setup();
+  it("behält den Platzhalter im Editor und füllt ihn dort, in seiner Breite", async () => {
+    const { saved, save } = setup();
     await click("HTML");
-    fireEvent.change(source(), {
-      target: { value: '<p>Anna<br><img src="cid:x" alt="Logo"></p>' },
-    });
+    fireEvent.change(source(), { target: { value: MISSING } });
     await click("Editor");
-    expect(screen.getByRole("alertdialog")).toBeTruthy();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Logo einfügen" }));
+    await act(async () => fireEvent.click(screen.getByRole("menuitem", { name: /Datei wählen/ })));
+    const pickers = document.querySelectorAll<HTMLInputElement>("input[type=file]");
+    await act(async () =>
+      fireEvent.change(pickers[pickers.length - 1]!, { target: { files: [logo()] } }),
+    );
+    expect(screen.queryByRole("button", { name: "Logo einfügen" })).toBeNull();
+    await save();
+    const { html } = saved.mock.calls[0]![0] as { html: string };
+    expect(html).toContain(`src="${PNG}"`);
+    expect(html).toContain('alt="Logo"');
+    expect(html).toContain('width="132"');
+    expect(html).not.toContain("data-picture");
+  });
+
+  it("zeigt einen Platzhalter, wo in den Editor eingefügtes HTML ein Bild nicht mitbringt", async () => {
+    const { saved, save } = setup();
+    const field = screen.getByRole("textbox", { name: "Signatur anna@weber.test" });
+    const html = '<p>Weber <img src="file:///C:/logo.png"></p>';
+    await act(async () => void field.dispatchEvent(pasteEvent([], { "text/html": html })));
+    expect(screen.getByRole("button", { name: "logo.png einfügen" })).toBeTruthy();
+    await save();
+    await click("Ohne Bilder speichern");
+    const [result] = saved.mock.calls[0] as [{ html: string }];
+    expect(result.html).toContain("Weber");
+    expect(result.html).not.toMatch(/<img|file:|data-picture/);
+    // Und mit Strg+V auf dem ausgewählten Platzhalter.
+    fireEvent.click(screen.getByRole("button", { name: "logo.png einfügen" }));
+    await act(async () => void field.dispatchEvent(pasteEvent([logo()])));
+    await save();
+    expect((saved.mock.calls[0] as [{ html: string }])[0].html.match(/<img/g)).toHaveLength(1);
   });
 
   it("nimmt aus der Zwischenablage ein Bild, neben Text aber das HTML", async () => {

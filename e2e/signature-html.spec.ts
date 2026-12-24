@@ -71,18 +71,28 @@ const receivedBy = async (user: string, subject: string): Promise<Received | nul
   return mail ?? null;
 };
 
-/** Fügt den Quelltext ein und lädt das Logo hoch, das ihm fehlt. */
+/** Fügt den Quelltext ein und setzt das Logo, das ihm fehlt, an seinem Platzhalter ein. */
 const pasteSource = async (page: Page, source: string) => {
   await page.getByRole("button", { name: "HTML", exact: true }).first().click();
   await page
     .getByRole("textbox", { name: /HTML-Quelltext/ })
     .first()
     .fill(source);
-  await expect(page.getByText("Fehlt noch, bitte hochladen")).toBeVisible();
+  await page.getByRole("button", { name: "Weber Logo einfügen" }).click();
   const chooser = page.waitForEvent("filechooser");
-  await page.getByRole("button", { name: "Weber Logo hochladen" }).click();
+  await page.getByRole("menuitem", { name: "Datei wählen …" }).click();
   await (await chooser).setFiles({ name: "logo.png", mimeType: "image/png", buffer: LOGO });
   await expect(page.getByRole("button", { name: "Weber Logo ersetzen" })).toBeVisible();
+};
+
+/** Legt das Logo in die Zwischenablage, wie „Bild kopieren“ es tut. */
+const copyLogo = async (page: Page) => {
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.evaluate(async (base64) => {
+    const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+    const blob = new Blob([bytes], { type: "image/png" });
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+  }, LOGO.toString("base64"));
 };
 
 const shownWidth = (page: Page, frame: string) =>
@@ -197,6 +207,44 @@ test.describe("Signatur als HTML", () => {
     await expect(body.locator(".signature-block")).toHaveCount(0);
     await expect(body).toContainText("Guten Tag,");
     await page.getByRole("button", { name: "Verwerfen" }).click();
+  });
+
+  test("ein kopiertes Logo kommt an seine Stelle: Menü, Tastatur und Editor", async ({ page }) => {
+    await login(page, "max");
+    await page.goto("/settings?section=signature");
+    await copyLogo(page);
+    const source = page.getByRole("textbox", { name: /HTML-Quelltext/ }).first();
+    const gap = page.getByRole("button", { name: "Weber Logo einfügen" });
+    const placed = page.getByRole("button", { name: "Weber Logo ersetzen" });
+    const preview = "section[aria-label='Vorschau']";
+    await page.getByRole("button", { name: "HTML", exact: true }).first().click();
+
+    await source.fill(SOURCE);
+    await gap.click();
+    await page.getByRole("menuitem", { name: "Aus der Zwischenablage einfügen" }).click();
+    await expect(placed).toBeVisible();
+    await expect.poll(() => shownWidth(page, preview)).toBe(132);
+
+    await source.fill(SOURCE.replace("cid:A72D83E7", "cid:B"));
+    await gap.focus();
+    await page.keyboard.press("ControlOrMeta+v");
+    await expect(placed).toBeVisible();
+
+    await source.fill("<p>Weber</p>");
+    await source.press("Home");
+    await page.keyboard.press("ControlOrMeta+v");
+    await expect(source).toHaveValue(/^<img src="bild-\d+" alt="[^"]*" width="240"><p>Weber<\/p>$/);
+
+    await source.fill('<p>Weber <img src="cid:C" alt="Weber Logo" width="132"></p>');
+    await page.getByRole("button", { name: "Editor", exact: true }).first().click();
+    await gap.click();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("textbox", { name: `Signatur ${address("max")}` })).toBeFocused();
+    await page.keyboard.press("ControlOrMeta+v");
+    await expect(gap).toHaveCount(0);
+    await expect
+      .poll(() => shownWidth(page, `[aria-label='Signatur ${address("max")}']`))
+      .toBe(132);
   });
 
   test("ein Bild im Editor: Alternativtext, Breite und Link", async ({ page }) => {

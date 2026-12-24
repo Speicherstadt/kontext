@@ -1,16 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { htmlToText } from "./html";
+import { gapLabels } from "./signature-gaps";
 import {
   cleanSignature,
   foldPictures,
   isHtmlSignature,
   losesFormatting,
   markedSignature,
+  pastedWithGaps,
   signatureParts,
   signaturePictures,
   unfoldPictures,
   unmarkedSignature,
-  withoutMissingPictures,
   withoutSignatureMarks,
 } from "./signature-html";
 
@@ -97,7 +98,7 @@ describe("pictures of a signature", () => {
     const source = foldPictures({ html: pasted, pictures: {} });
     expect(signaturePictures(source).map(({ state }) => state)).toEqual(["missing"]);
     expect(unfoldPictures(source)).toBe("<p>WeberLogo</p>");
-    expect(withoutMissingPictures(pasted)).toEqual({ html: "<p>Weber</p>", missing: ["Logo"] });
+    expect(gapLabels(pastedWithGaps(pasted))).toEqual(["Logo"]);
   });
 
   it("gives each picture a name that is not taken", () => {
@@ -186,14 +187,6 @@ describe("pictures of a signature", () => {
     const html = unfoldPictures({ html: source, pictures: {} });
     expect(htmlToText(html)).toBe("Anna Weber\nWeber Haustechnik\nTel. 4711");
     expect(unfoldPictures({ html, pictures: {} })).toBe(html);
-  });
-
-  it("leaves out of pasted HTML what nobody can load, and names it", () => {
-    const pasted = `<p>Weber<img src="file:///C:/logo.png"><img src="${PNG}"></p>`;
-    expect(withoutMissingPictures(pasted)).toEqual({
-      html: `<p>Weber<img src="${PNG}"></p>`,
-      missing: ["logo.png"],
-    });
   });
 });
 
