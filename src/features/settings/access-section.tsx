@@ -97,26 +97,38 @@ const DeviceRow = ({ device }: { device: Device }) => {
 };
 
 const DevicesCard = () => {
-  const { data: devices = [] } = useDevices();
-  const others = useSignOutOthers();
+  const { data: devices } = useDevices();
+  const documents = useDocumentsConnected();
+  const signOutOthers = useSignOutOthers();
   const questionOf = useSignOutQuestion();
   const toast = useToast();
   const failed = useErrorToast();
+  // Solange die Liste fehlt, ist offen, ob es andere gibt: dann nennt die Rückfrage sie mit.
+  const others = devices?.some((device) => !device.current);
   return (
     <SettingsCard title={m.access_devices_title()} description={m.access_devices_hint()}>
       <Rows label={m.access_devices_title()}>
-        {devices.map((device) => (
+        {devices?.map((device) => (
           <DeviceRow key={device.id} device={device} />
         ))}
       </Rows>
-      {devices.some((device) => !device.current) ? (
+      {documents || others ? (
         <ConfirmButton
           label={m.access_sign_out_others()}
-          question={questionOf(m.access_sign_out_others_question())}
-          disabled={others.isPending}
+          question={
+            others === false
+              ? m.access_sign_out_only_documents_question()
+              : questionOf(m.access_sign_out_others_question())
+          }
+          disabled={signOutOthers.isPending}
           onConfirm={() =>
-            others.mutate(undefined, {
-              onSuccess: ({ ended }) => toast.show(m.access_signed_out_others({ count: ended })),
+            signOutOthers.mutate(undefined, {
+              onSuccess: ({ ended }) =>
+                toast.show(
+                  documents && !ended
+                    ? m.access_signed_out_only_documents()
+                    : m.access_signed_out_others({ count: ended }),
+                ),
               onError: failed,
             })
           }

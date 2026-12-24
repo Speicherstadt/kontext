@@ -149,7 +149,8 @@ anyway. Server updates are installed by the operator
   place. The signed-in browsers (“Firefox on Windows”, “Safari on iPhone”) with “signed in”,
   “last active” and IP address; your own is marked as “This device”. Each other one can be
   signed out individually, or all others at once – for example after a lost phone. If you
-  use [Documents](documents.md), either also signs you out there everywhere, including in this browser. Plus
+  use [Documents](documents.md), either also signs you out there everywhere, including in this browser;
+  “Sign out all others” does so even if only this browser is listed. Plus
   other programs that signed in directly with the mail server via OAuth (“Revoke
   access”), the app passwords, the AI agents and the further mailboxes, each with a
   way to where you manage them. [More](architecture.md#zugange)
