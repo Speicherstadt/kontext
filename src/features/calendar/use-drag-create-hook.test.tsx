@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { useDragCreate } from "./use-drag-create";
+import { NewSlot, useDragCreate } from "./use-drag-create";
 
 const navigate = vi.hoisted(() => vi.fn());
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
@@ -108,5 +108,27 @@ describe("useDragCreate", () => {
     fireEvent.pointerMove(window, { clientX: 10, clientY: 643 });
 
     expect(renders).toHaveBeenCalledTimes(before);
+  });
+
+  it("zieht weiter nach unten, auch wenn der Beginn gleich bleibt", () => {
+    const { getByTestId } = render(<Column />);
+    fireEvent.pointerDown(getByTestId("hour"), mouse(605));
+    fireEvent.pointerMove(window, { clientX: 10, clientY: 640 });
+    fireEvent.pointerMove(window, { clientX: 10, clientY: 700 });
+    fireEvent.pointerUp(window, { clientX: 10, clientY: 700 });
+
+    const { search } = navigate.mock.calls[0]![0] as { search: (prev: object) => object };
+    expect(search({})).toMatchObject({ start: "2026-12-22T10:00", end: "2026-12-22T11:45" });
+  });
+});
+
+describe("NewSlot", () => {
+  it("ist bei einer Viertelstunde so hoch wie die Zeile mit der Zeit, bei einer Stunde so hoch wie sie", () => {
+    const { rerender } = render(
+      <NewSlot slot={{ day: "2026-12-22", top: 600, height: 15 }} hourHeight={56} />,
+    );
+    expect(screen.getByTestId("new-slot-preview").style.height).toBe("20px");
+    rerender(<NewSlot slot={{ day: "2026-12-22", top: 600, height: 60 }} hourHeight={56} />);
+    expect(screen.getByTestId("new-slot-preview").style.height).toBe("53px");
   });
 });
