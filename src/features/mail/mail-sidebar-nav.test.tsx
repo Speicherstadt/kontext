@@ -15,7 +15,11 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/auth/auth", () => ({ useClient: () => ({}) }));
 vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => vi.fn(),
-  Link: ({ children }: { children: ReactNode }) => <a href="/">{children}</a>,
+  Link: ({ children, ...props }: { children: ReactNode; "aria-current"?: "true" }) => (
+    <a href="/" aria-current={props["aria-current"]}>
+      {children}
+    </a>
+  ),
 }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ show: mocks.show }) }));
 vi.mock("@/components/use-media-query", () => ({ useMediaQuery: () => true }));
@@ -25,7 +29,10 @@ vi.mock("./queries", () => ({
   useUpdateFolders: () => ({ mutateAsync: mocks.mutate }),
 }));
 
-beforeEach(() => mocks.mutate.mockClear());
+beforeEach(() => {
+  mocks.mutate.mockClear();
+  localStorage.clear();
+});
 afterEach(cleanup);
 
 const box = (id: string, parentId: string | null = null): Mailbox => ({
@@ -98,4 +105,77 @@ it("klappt den Zielordner auf und meldet es, wenn ein Ordner hineingezogen wird"
   drag("Lieferanten", "Kunden", 10);
   expect(link("Keller")).toBeTruthy();
   await waitFor(() => expect(mocks.show).toHaveBeenCalledWith("Nach „Kunden“ verschoben"));
+});
+
+const arrow = () => screen.getByRole("button", { name: "Kunden" });
+const subfolder = () => screen.queryByRole("link", { name: "Keller" });
+
+/** Baut den Baum frisch, wie nach einem Neuladen der Seite: storedSet liest beim Laden. */
+const showReloaded = async (active?: string, accountId = "acc") => {
+  cleanup();
+  vi.resetModules();
+  const { FolderTree: Tree } = await import("./mail-sidebar-nav");
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <Tree
+        accountId={accountId}
+        mailbox={mailboxes.find((candidate) => candidate.id === active)}
+        mailboxes={mailboxes}
+        dropTarget={() => ({}) as never}
+        tree={mailboxFolders(mailboxes, { hideEmpty: false }).folders}
+      />
+    </QueryClientProvider>,
+  );
+};
+
+it("merkt sich einen zugeklappten Unterordner über ein Neuladen, je Postfach", async () => {
+  await showReloaded();
+  expect(subfolder()).toBeTruthy();
+  fireEvent.click(arrow());
+
+  await showReloaded();
+  expect(arrow().getAttribute("aria-expanded")).toBe("false");
+  expect(subfolder()).toBeNull();
+  // Ordner-IDs wiederholen sich über Postfächer.
+  await showReloaded(undefined, "other");
+  expect(subfolder()).toBeTruthy();
+});
+
+it("markiert den Elternordner nur zugeklappt, wenn der offene Ordner darunter liegt", async () => {
+  await showReloaded("Keller");
+  expect(link("Kunden").getAttribute("aria-current")).toBeNull();
+  fireEvent.click(arrow());
+  expect(link("Kunden").getAttribute("aria-current")).toBe("true");
+});
+
+const showTree = (
+  accountId: string,
+  boxes: Mailbox[],
+  active: Mailbox | undefined,
+  dropTarget: (target: unknown) => unknown = () => ({}),
+) =>
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <FolderTree
+        accountId={accountId}
+        mailbox={active}
+        mailboxes={boxes}
+        dropTarget={dropTarget as never}
+        tree={mailboxFolders(boxes, { hideEmpty: false }).folders}
+      />
+    </QueryClientProvider>,
+  );
+
+it("markiert den zugeklappten Ordner auch, wenn der offene zwei Ebenen darunter liegt", () => {
+  const deep = [box("Kunden"), box("Meier", "Kunden"), box("Angebote", "Meier")];
+  showTree("tief", deep, deep[2]);
+  fireEvent.click(arrow());
+  expect(link("Kunden").getAttribute("aria-current")).toBe("true");
+});
+
+it("nimmt eine Mail auch auf dem Pfeil des Ordners an", () => {
+  const dropped = vi.fn();
+  showTree("ablage", mailboxes, undefined, (target) => ({ onDrop: () => dropped(target) }));
+  fireEvent.drop(arrow(), { dataTransfer });
+  expect(dropped).toHaveBeenCalledWith({ accountId: "ablage", mailboxId: "Kunden" });
 });

@@ -153,6 +153,15 @@ and Cc Kontext cuts off the suffix itself (RFC 5233). For this the list also loa
 (`SUMMARY_PROPERTIES` in `src/jmap/mail.ts`). Reply and forward start with the
 identity of this address (`startingIdentity` in `src/features/mail/composer-fill.ts`).
 
+The badge alone also counts, for your own mailbox, the addresses of the
+[other mailboxes](#weitere-postfacher) fetched into it, whatever their state: one whose sign-in
+fails has still brought its mails (`badgeAddresses` in `src/lib/own-addresses.ts`,
+`useBadgeAddresses` in `src/mail-core/own-addresses.ts`). They are no identities in Stalwart, so
+the name in the sidebar, the identity of a reply and “First contact” keep to the own addresses. Until
+the identities of your mailboxes have loaded, the badge has no addresses at all: otherwise the other
+mailbox's address would count as the main one. `Email/import` keeps the fetched message as it is,
+so a mail sent by Bcc carries the badge where the provider wrote `Delivered-To`.
+
 ### Assigning mails { #mails-zuweisen }
 
 In a shared mailbox, “Assign” gives a mail to a person and checks it off as done.
@@ -213,14 +222,14 @@ shows and in which order ([Mail](mail.md#im-team)) is decided in `src/lib/mailbo
 As in Bulwark
 ([`lib/compact-shared-mailbox.ts`](https://github.com/bulwarkmail/webmail/blob/e7657496eed6cff3e1d0b6a428143932594b0e44/lib/compact-shared-mailbox.ts)),
 with Snoozed in place of Bulwark's Scheduled. Each mailbox and “Mailboxes” fold in and
-out through one component (`src/features/mail/sidebar-section.tsx`); it keeps per device (`localStorage`, until you sign out) only the parts
+out through one component (`src/features/mail/sidebar-section.tsx`), and folders with subfolders use the same state; it keeps per device (`localStorage`, until you sign out) only the parts
 someone set differently from how they start, so one list covers those that start unfolded and
 those that start folded in. The folder lists are the ones “All inboxes” loads anyway, so
 unfolding costs no request.
 Hairlines separate the combined folders, your mailbox, “Mailboxes” and the categories; inside a
 mailbox, a fainter line separates the standard folders from its own folders. A mailbox's heading
 is not a group: as large as the rows, in the text colour, as an account in Outlook or
-Thunderbird, and the same for every mailbox; “Mailboxes” stays small and grey.
+Thunderbird; your own is a little bolder than the others, and “Mailboxes” stays small and grey.
 
 ## Images from the internet { #bilder-aus-dem-internet }
 
@@ -2930,7 +2939,7 @@ browser refuses `localStorage`, a later start asks the server as usual.
 
 “Sign out” and signing out after inactivity also clear at once what the browser kept of the account
 (`src/auth/account-data.ts`): recent searches, ignored contact suggestions, what the bell has shown,
-folded mailboxes and files shared with Kontext but not sent yet. They also end this
+folded mailboxes and folders, and files shared with Kontext but not sent yet. They also end this
 browser's push subscription and close the notifications shown; the next sign-in subscribes again. Sending an
 open sign-out again clears all this once more, as another tab may have kept something in between; a file just
 shared that this page opens after the sign-in stays. A session

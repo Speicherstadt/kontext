@@ -22,7 +22,7 @@ export const CategoryNav = ({
   accountId: string;
   /** The mailbox's address, for the search. */
   mailbox: string;
-  /** Its name in the dialog's title (mail-core/own-addresses.ts). */
+  /** Its name in the heading and the dialog's title (mail-core/own-addresses.ts). */
   mailboxLabel: string;
   /** The search that is open, to mark its category. */
   activeQuery: string | undefined;
@@ -32,9 +32,17 @@ export const CategoryNav = ({
   const [editing, setEditing] = useState(false);
   const query = (category: Category) => categorySearch(category, mailbox);
   return (
-    <nav aria-label={m.categories_title()} className="flex flex-col gap-px">
+    <nav
+      aria-label={m.categories_dialog_title({ mailbox: mailboxLabel })}
+      className="flex flex-col gap-px"
+    >
       <div className="flex items-center pr-1 pb-1.5 pl-2.5">
-        <span className="flex-1 text-[12px] font-medium text-muted">{m.categories_title()}</span>
+        <span className="flex min-w-0 flex-1 flex-col text-[12px] text-muted">
+          <span className="font-medium">{m.categories_title()}</span>
+          <span className="truncate" title={mailboxLabel}>
+            {mailboxLabel}
+          </span>
+        </span>
         <Tooltip label={m.categories_edit()}>
           <button
             type="button"

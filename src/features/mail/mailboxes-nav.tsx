@@ -103,7 +103,7 @@ export const MailboxTree = ({
       <SidebarSection
         id={account.isPersonal ? "own" : `mailbox:${account.id}`}
         label={label}
-        mailbox
+        mailbox={account.isPersonal ? "own" : "other"}
         // Nicht wie die Adresse: Die trägt am eigenen Postfach schon das Konto-Menü der App-Leiste.
         foldLabel={m.mail_folders_of({ name: label })}
         hint={hint}
