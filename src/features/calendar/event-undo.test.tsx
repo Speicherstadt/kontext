@@ -228,6 +228,25 @@ describe("Rückgängig nach dem Löschen eines Termins", () => {
     expect(screen.getByRole("alert").textContent).toContain("Server nicht erreichbar");
   });
 
+  it("lässt den Termin mit derselben Id in einem anderen Konto stehen", async () => {
+    const Both = () => (
+      <p data-testid="both">
+        {useShownEvents([single, { ...single, accountId: "b" }])
+          .map((shown) => shown.accountId)
+          .join(" ")}
+      </p>
+    );
+    render(
+      <ToastProvider>
+        <Page target={single} />
+        <Both />
+      </ToastProvider>,
+    );
+    await click("einen");
+
+    expect(screen.getByTestId("both").textContent).toBe("b");
+  });
+
   it("löscht nacheinander, damit das zweite die Änderung des ersten sieht", async () => {
     const first = Promise.withResolvers<void>();
     remove.mockReturnValueOnce(first.promise);
