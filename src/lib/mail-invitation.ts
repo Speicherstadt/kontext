@@ -6,6 +6,7 @@
 import type { BodyPart } from "@/model/jmap";
 import type { ReplyStatus } from "./invitation-reply";
 import { type CalendarEvent, type Participant, participantEmail } from "./jscalendar";
+import { isAppointment } from "./local-time";
 import { type ParticipationStatus, participationStatus } from "./participation";
 
 /** A parsed entry: the event and the iTIP method in lower case ("request", "cancel" …). */
@@ -26,9 +27,14 @@ export const invitationPart = (parts: BodyPart[]): BodyPart | undefined =>
 export const isInlineInvitation = (part: BodyPart): boolean =>
   /^text\/calendar$/i.test(part.type) && !part.name;
 
-/** The series or single event; changed dates of a series come as entries of their own. */
-export const mainEntry = (entries: ParsedEvent[]): ParsedEvent | undefined =>
-  entries.find((entry) => !entry.recurrenceId) ?? entries[0];
+/**
+ * The series or single event; changed dates of a series come as entries of their own. What is no
+ * appointment (a task, an entry without a start) is no invitation.
+ */
+export const mainEntry = (entries: ParsedEvent[]): ParsedEvent | undefined => {
+  const appointments = entries.filter(isAppointment);
+  return appointments.find((entry) => !entry.recurrenceId) ?? appointments[0];
+};
 
 const bare = (address: string | undefined) =>
   (address ?? "").replace(/^mailto:/i, "").toLowerCase();

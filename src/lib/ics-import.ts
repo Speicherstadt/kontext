@@ -5,6 +5,7 @@
  * (server/migration/). Pure.
  */
 import { type CalendarEvent, fromLocal } from "./jscalendar";
+import { isAppointment } from "./local-time";
 
 /** An entry of CalendarEvent/parse: JSCalendar plus what only describes the file. */
 export type ParsedEntry = Record<string, unknown> & {
@@ -98,14 +99,15 @@ const uidOf = (entry: ParsedEntry): string => {
  * One event per UID. Stalwart's parse already puts the changed dates of a series into its
  * `recurrenceOverrides` (calcard's into_jscalendar groups by UID); a changed date without its
  * series stays an entry of its own. A calendar holds one event per UID, so the first one counts.
+ * Only appointments: tasks and entries without a start stay in the file.
  */
 export const fileEvents = (entries: ParsedEntry[]): FileEvent[] => {
   const byUid = new Map<string, FileEvent>();
-  for (const entry of [...entries].sort(
-    (a, b) => Number(!!a.recurrenceId) - Number(!!b.recurrenceId),
-  )) {
+  for (const entry of entries
+    .filter(isAppointment)
+    .sort((a, b) => Number(!!a.recurrenceId) - Number(!!b.recurrenceId))) {
     const uid = uidOf(entry);
-    if (byUid.has(uid) || typeof entry.start !== "string") continue;
+    if (byUid.has(uid)) continue;
     byUid.set(uid, {
       uid,
       event: entry,

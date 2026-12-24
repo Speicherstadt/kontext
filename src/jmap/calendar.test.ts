@@ -202,7 +202,8 @@ describe("getCalendarEvents", () => {
           positions.push(position);
           return { ids: all.slice(position, position + (args.limit as number)) };
         }
-        return { list: (args.ids as string[]).map((id) => ({ id })) };
+        const start = "2028-05-01T10:00:00";
+        return { list: (args.ids as string[]).map((id) => ({ id, start })) };
       },
     } as unknown as JmapClient;
     const events = await getCalendarEvents(client, "a", "c");

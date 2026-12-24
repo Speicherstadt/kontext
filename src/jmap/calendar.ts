@@ -2,6 +2,7 @@
 
 import { chunk } from "@/lib/chunk";
 import { type CalendarEvent, withAllDayOf, ZONE } from "@/lib/jscalendar";
+import { hasStart } from "@/lib/local-time";
 import type { DefaultAlerts } from "@/lib/reminders";
 import type { Rights, ShareWith } from "@/lib/sharing";
 import { assertSetOk, CAPABILITIES, type JmapClient } from "./client";
@@ -182,6 +183,13 @@ const getEvents = async (
 };
 
 /**
+ * Die Einträge mit einem Beginn: Ein Kalender kann über CalDAV auch andere halten (Aufgaben und
+ * Notizen ohne DTSTART), und Stalwart gibt sie bei jeder Abfrage mit heraus.
+ */
+const getDatedEvents = async (...args: Parameters<typeof getEvents>): Promise<CalendarEvent[]> =>
+  (await getEvents(...args)).filter(hasStart);
+
+/**
  * Events (and instances of repeating events) between two instants, of one calendar or (without
  * `calendarId`) the whole account. Calendars of other accounts are always asked one by one, so
  * the result holds exactly what is in the calendars the user can see.
@@ -213,7 +221,7 @@ export const queryEvents = async (
     );
     for (const id of answer.ids) ids.add(id);
   }
-  const events = await getEvents(client, accountId, [...ids], INSTANCE_PROPERTIES);
+  const events = await getDatedEvents(client, accountId, [...ids], INSTANCE_PROPERTIES);
   const baseIds = [...new Set(events.flatMap((event) => event.baseEventId ?? []))];
   const bases = await getEvents(
     client,
@@ -253,7 +261,7 @@ export const searchEvents = async (
   );
   // utcStart/utcEnd: Stalwart resolves a floating start in the get's timeZone, as in the views
   // (expand_base in crates/groupware/src/calendar/expand.rs); a series gets its first date's.
-  return getEvents(client, accountId, ids, INSTANCE_PROPERTIES, WITHOUT_OVERRIDES);
+  return getDatedEvents(client, accountId, ids, INSTANCE_PROPERTIES, WITHOUT_OVERRIDES);
 };
 
 /** One stored event, e.g. the series behind an instance (which carries the rule). */
@@ -262,7 +270,7 @@ export const getEvent = async (
   accountId: string,
   id: string,
 ): Promise<CalendarEvent | null> =>
-  (await getEvents(client, accountId, [id], EVENT_PROPERTIES))[0] ?? null;
+  (await getDatedEvents(client, accountId, [id], EVENT_PROPERTIES))[0] ?? null;
 
 /**
  * The event as stored, the series for a date of one: its own properties (WITHOUT_OVERRIDES, see
@@ -276,7 +284,13 @@ export const getStoredEvent = async (
   const [found] = await getEvents(client, accountId, [id], ["baseEventId"]);
   if (!found) return null;
   const baseId = found.baseEventId ?? id;
-  const [own] = await getEvents(client, accountId, [baseId], EVENT_PROPERTIES, WITHOUT_OVERRIDES);
+  const [own] = await getDatedEvents(
+    client,
+    accountId,
+    [baseId],
+    EVENT_PROPERTIES,
+    WITHOUT_OVERRIDES,
+  );
   if (!own) return null;
   const [dates] = await getEvents(client, accountId, [baseId], ["recurrenceOverrides"]);
   return { ...own, id: baseId, recurrenceOverrides: dates?.recurrenceOverrides ?? null };
@@ -303,7 +317,7 @@ export const getCalendarEvents = async (
     ),
   );
   const ids = pages.flatMap((page) => page.ids);
-  const own = await getEvents(client, accountId, ids, EVENT_PROPERTIES, WITHOUT_OVERRIDES);
+  const own = await getDatedEvents(client, accountId, ids, EVENT_PROPERTIES, WITHOUT_OVERRIDES);
   const dates = await getEvents(client, accountId, ids, ["recurrenceOverrides"]);
   const overrides = new Map(dates.map((event) => [event.id, event.recurrenceOverrides ?? null]));
   return own.map((event) => ({ ...event, recurrenceOverrides: overrides.get(event.id) ?? null }));
