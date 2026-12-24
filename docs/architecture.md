@@ -1886,8 +1886,8 @@ there (`undoStatus: "canceled"`, RFC 8621 §7). It then takes the recipients fro
   ahead), tomorrow at 8 am, Monday at 8 am (on Mondays before 8 am: today at 8 am, never more than
   the 7 days the server holds), or a time of your choice. Until then the mail sits in the
   folder [Scheduled](#geplant), with the time in the list and “Unsend” in the mail.
-- **Taking it back:** first the sending is stopped, then the mail goes back to the drafts and opens
-  for editing – a mail that did go out never sits in the drafts.
+- **Taking it back:** one call stops the sending and, only if that worked, puts the mail back among the
+  drafts (`onSuccessUpdateEmail`, RFC 8621 §7.5); then it opens for editing.
 - **Refused:** If Stalwart refuses every recipient already at `RCPT TO` (an address in its own
   domain that does not exist, or its rate limit: by default 25 mails per hour from one sender
   domain to the same address), `EmailSubmission/set` still succeeds: Stalwart queues nothing and
@@ -1916,17 +1916,25 @@ Thunderbird or on the phone either. Kontext creates it the first time, with the 
   If nobody suitable is signed in, the mail goes out on time but stays in Scheduled until the next
   sign-in. A time without a mail in the folder expires five minutes after the send time (the app
   stores the time first and files the mail second, and the send time can pass in between).
-- **Stopped but still there:** if a submission was cancelled and the mail stayed in Scheduled (the tab
-  closed before it was moved), the server puts it among the drafts at the send time, not into Sent: `release` in
-  `server/scheduled/scheduled.ts` tells `final` from `canceled`.
-  Stalwart forgets submissions three days after the send time (`expungeSubmissionsAfter`,
-  `crates/email/src/message/delete.rs`); if no one is signed in until then, a cancelled mail counts as sent.
+- **Stopped but still there:** closing the tab right after “Unsend” or deleting does not leave the mail in
+  Scheduled (`cancelSubmissions` in `src/jmap/submissions.ts`). It can stay if another program cancels the
+  submission, or if the tab closes where a second call is needed: for your own copy and in a mailbox
+  without Trash. At the send time the server puts the mail among the drafts and the copy into Trash, not
+  into Sent: `release` in `server/scheduled/scheduled.ts` tells `final` from `canceled`. Stalwart forgets
+  submissions three days after the send time (`expungeSubmissionsAfter`,
+  `crates/email/src/message/delete.rs`); if no one is signed in until then, such a mail or copy counts
+  as sent.
+- **Merged conversation:** if Stalwart merges the conversation with another after scheduling, the mail gets
+  a new id, while the submission and the stored time keep the old one. Deleting then needs a second call
+  too; if the tab closes before it, the mail stays in Scheduled until you delete it. If the mail goes out,
+  the server does not find it either and it stays in Scheduled; deleting it answers that it is too late
+  until Stalwart has forgotten the submission.
 - **Time:** `GET /api/scheduled` gives it to everyone who can see the Scheduled folder, including deputies
   and read-only access. “Unsend” is only offered to members, as Stalwart shows only them the submission;
   the notice in the mail tells the others why. If Kontext does not deliver the times, members see
   those of the submissions.
-- **Deleting** stops the sending first (`stopSending` in `src/jmap/scheduled.ts`), and “Undo” then
-  brings the mail back as a draft and says so. If the sending cannot be stopped, or the mail is
+- **Deleting** stops the sending and moves the mail to Trash in the same call (`stopSending` in
+  `src/jmap/scheduled.ts`), and “Undo” then brings the mail back as a draft and says so. If the sending cannot be stopped, or the mail is
   already out, it stays. Archive, move, spam and snooze are not offered there: the mail would go out
   from another folder without showing it. `src/mail-core/scheduled-mails.ts` asks the server where the
   mails lie before the app moves, snoozes or deletes them, as a scheduled reply can also be opened from the inbox's
@@ -2284,7 +2292,8 @@ Keyboard shortcuts are single keys as in Gmail and are listed in `src/lib/shortc
 input field or a dialog has focus, no key does anything. A checkbox counts as an input field, except
 for the keys of the calendar, of the contacts (not while editing) and of the app bar (`onCheckbox` in
 `src/components/use-shortcuts.ts`): closing the context menu of a calendar or a task leaves the focus
-on its checkbox.
+on its checkbox. The same goes for Esc in mail and contacts: it first clears the selection; the open mail
+closes only with the next press (`last`), not while the key is held.
 
 ## Notifications { #benachrichtigungen }
 

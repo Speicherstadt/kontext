@@ -35,6 +35,9 @@ vi.mock("@/features/photos/colleague-avatar", () => ({
 vi.mock("./contact-list", () => ({ ContactList: () => null }));
 vi.mock("./contact-views", () => ({ ContactViews: () => null }));
 vi.mock("./books-dialog", () => ({ BooksDialog: () => null }));
+vi.mock("./contact-selection-bar", () => ({
+  ContactSelectionBar: ({ picked }: { picked: Contact[] }) => <p>{picked.length} ausgewählt</p>,
+}));
 vi.mock("./contact-menu", () => ({ contactMenu: () => () => null }));
 const task = {
   id: "t1",
@@ -96,4 +99,19 @@ it("„c“ verlässt beim Bearbeiten nicht den Editor, wenn dort eine Box den F
   );
   fireEvent.keyDown(screen.getByRole("checkbox", { name: "Mitglied" }), { key: "c" });
   expect(navigate).not.toHaveBeenCalled();
+});
+
+it.each(["Seite", "Kästchen"])("Esc beendet das Auswählen, Fokus: %s", (focus) => {
+  render(
+    <ConfirmProvider>
+      <ContactsPage search={{}} />
+    </ConfirmProvider>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Auswählen" }));
+  expect(screen.getByText("0 ausgewählt")).toBeTruthy();
+  const box = document.body.appendChild(document.createElement("input"));
+  box.type = "checkbox";
+  fireEvent.keyDown(focus === "Seite" ? document.body : box, { key: "Escape" });
+  box.remove();
+  expect(screen.queryByText("0 ausgewählt")).toBeNull();
 });

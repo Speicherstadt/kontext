@@ -23,6 +23,9 @@ export const dialogOpen = (): boolean =>
 /** Ein offenes Menü nimmt Esc für sich, wie ein Dialog. */
 export const menuOpen = (): boolean => document.querySelector('[role="menu"]') !== null;
 
+/** Sind Mails ausgewählt (selection-bar.tsx), gilt Esc zuerst der Auswahl. */
+export const selectionOpen = (): boolean => document.querySelector("[data-selection-bar]") !== null;
+
 /**
  * The key a shortcut is named by ("j", "U", "#", "esc", "left"); none while Ctrl, Alt or Cmd is
  * held, those belong to the browser.
@@ -59,6 +62,7 @@ export type ShortcutAction =
   | "unread"
   | "undo"
   | "select"
+  | "clearSelection"
   | "print"
   | "newTask"
   | "discuss"
@@ -103,6 +107,7 @@ export const SHORTCUTS: { group: ShortcutGroup; keys: string[]; action: Shortcut
   { group: "calendar", keys: ["z", "Strg+Z"], action: "undoDelete" },
   { group: "contacts", keys: ["c"], action: "newContact" },
   { group: "contacts", keys: ["/"], action: "search" },
+  { group: "contacts", keys: ["Esc"], action: "clearSelection" },
 ];
 
 /** Apple devices (macOS, iOS, iPadOS) take ⌘ where others take Ctrl ("Strg"). */

@@ -9,6 +9,7 @@ import { type ReactNode, type RefObject, useEffect, useRef } from "react";
 import { flushSync } from "react-dom";
 import { TabBar } from "@/components/shell/tab-bar-slot";
 import { Loading, PlaceholderRows } from "@/components/ui/placeholder";
+import { useShortcuts } from "@/components/use-shortcuts";
 import type { MailSearch } from "@/features/mail/search-params";
 import { DeviceOffer } from "@/features/notifications/device-offer";
 import { usePhotoOf } from "@/features/photos/queries";
@@ -344,6 +345,8 @@ export const ListFrame = (props: Props) => {
     search.email && pickKey(search.account ?? routeAccount, search.email),
   );
   const showBar = picks.selecting || picks.picked.length > 0;
+  // Also with the focus on the box just ticked.
+  useShortcuts({ esc: showBar ? picks.clear : undefined }, { onCheckbox: true });
   const searchRef = useRef<SearchBoxHandle>(null);
   const { scrollRef, virtualizer } = useRowsVirtualizer(rows, props.onNearEnd);
   const info = useRowInfo(rows, accountOf, props.folderId);
