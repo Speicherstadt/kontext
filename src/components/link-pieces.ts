@@ -11,6 +11,13 @@ const union = (a: Box, b: Box): Box => ({
   bottom: Math.max(a.bottom, b.bottom),
 });
 
+const intersection = (a: Box, b: Box): Box => ({
+  left: Math.max(a.left, b.left),
+  top: Math.max(a.top, b.top),
+  right: Math.min(a.right, b.right),
+  bottom: Math.min(a.bottom, b.bottom),
+});
+
 /** Wie weit sich zwei Rechtecke in der Höhe überdecken; 0, wo sie sich berühren, sonst `null`. */
 const shared = (a: Box, b: Box) => {
   const width = Math.min(a.right, b.right) - Math.max(a.left, b.left);
@@ -37,10 +44,72 @@ const isShown = (element: Element) =>
   element.checkVisibility?.({ visibilityProperty: true, opacityProperty: true }) ?? true;
 
 /**
- * Die Stücke eines Links im Fenster, meist eines je Zeile (in Chromium auch eines je Kind): Die Hülle
- * eines umbrochenen Links reicht über fast die ganze Mail (#505). Bilder und Knöpfe darin zählen zu ihrer Zeile (#676): Um
- * `<a><img></a>` ist das `<a>` selbst nur ein Streifen in Texthöhe am unteren Rand des Bilds, bei
- * `font-size:0` sogar ohne Höhe.
+ * So viele Teile und Rechtecke eines Links werden höchstens gemessen, mehr als jeder echte Link hat:
+ * Gemessen wird bei jeder Mausbewegung, und die Mail kommt von Fremden. Was danach käme, zählt nicht;
+ * die Zeilen des Links selbst bleiben.
+ */
+const MOST = 500;
+
+type Part = { element: Element; rect: DOMRect };
+
+/** Die Rechtecke der sichtbaren Nachfahren, in der Reihenfolge des Dokuments, höchstens `MOST`. */
+const partsOf = (link: Element): Part[] => {
+  const parts: Part[] = [];
+  // Anders als querySelectorAll sammelt es nicht erst alle ein.
+  const elements = Array.prototype.slice.call(link.getElementsByTagName("*"), 0, MOST);
+  // Ein einziges Element kann über Tausende Zeilen reichen, und viele davon ineinander stecken.
+  for (const element of elements.filter(isShown))
+    for (const rect of element.getClientRects()) {
+      if (parts.length === MOST) return parts;
+      parts.push({ element, rect });
+    }
+  return parts;
+};
+
+/**
+ * Sagt für ein Element, in welchem Ausschnitt des Fensters es zu sehen ist: in der Breite der Mail
+ * und innerhalb der Vorfahren, die mit `overflow` abschneiden. Das tut kein Inline-Element, und bei
+ * `absolute` erst der Vorfahr, auf den es sich bezieht (CSS 2.2, 11.1.1).
+ */
+const viewsIn = (frame: Element | null, inWindow: (rect: DOMRect) => Box) => {
+  const { left, right } = frame?.getBoundingClientRect() ?? { left: 0, right: window.innerWidth };
+  const whole: Box = { left, top: 0, right, bottom: window.innerHeight };
+  const known = new Map<Element, Box>();
+  const styleOf = (element: Element) =>
+    element.ownerDocument.defaultView?.getComputedStyle(element);
+  const viewOf = (element: Element): Box => {
+    const position = styleOf(element)?.position;
+    if (position === "fixed") return whole;
+    return insideOf(
+      position === "absolute" ? (element as HTMLElement).offsetParent : element.parentElement,
+    );
+  };
+  const clips = (element: Element) => {
+    const { overflow = "", display = "" } = styleOf(element) ?? {};
+    const applies = element.localName === "svg" || !["inline", "contents"].includes(display);
+    return applies && !["", "visible"].includes(overflow);
+  };
+  const insideOf = (element: Element | null): Box => {
+    // `overflow` am <body> gilt dem ganzen Fenster der Mail, nicht seinem Kasten (ebd.).
+    if (!element || element === element.ownerDocument.body) return whole;
+    const before = known.get(element);
+    if (before) return before;
+    const view = viewOf(element);
+    const inside = clips(element)
+      ? intersection(view, inWindow(element.getBoundingClientRect()))
+      : view;
+    known.set(element, inside);
+    return inside;
+  };
+  return viewOf;
+};
+
+/**
+ * Die sichtbaren Stücke eines Links im Fenster, meist eines je Zeile (in Chromium auch eines je
+ * Kind): Die Hülle eines umbrochenen Links reicht über fast die ganze Mail (#505). Bilder und Knöpfe
+ * darin zählen zu ihrer Zeile (#676): Um `<a><img></a>` ist das `<a>` selbst nur ein Streifen in
+ * Texthöhe am unteren Rand des Bilds, bei `font-size:0` sogar ohne Höhe. Was keine Zeile berührt
+ * (ein gesetztes Bild, ein Link mit `display:contents`), ist ein eigenes Stück.
  */
 export const piecesOf = (link: Element, frame: Element | null): Box[] => {
   const origin = originOf(frame);
@@ -50,20 +119,26 @@ export const piecesOf = (link: Element, frame: Element | null): Box[] => {
     right: origin.left + rect.right,
     bottom: origin.top + rect.bottom,
   });
-  const lines = [...link.getClientRects()].map(inWindow);
-  // Ohne Fläche ist etwas ausgeblendet oder ein Zählpixel.
-  const inner = [...link.querySelectorAll("*")]
-    .filter(isShown)
-    .flatMap((element) => [...element.getClientRects()])
-    .filter(({ width, height }) => width > 0 && height > 0)
-    .map(inWindow);
+  const viewOf = viewsIn(frame, inWindow);
+  const linkView = viewOf(link);
+  const lines = [...link.getClientRects()]
+    .map((rect) => intersection(linkView, inWindow(rect)))
+    .filter(({ left, top, right, bottom }) => left <= right && top <= bottom)
+    .slice(0, MOST);
+  // Ohne Fläche ist etwas ausgeblendet, abgeschnitten, hinausgeschoben oder ein Zählpixel.
+  const inner = partsOf(link)
+    .map(({ element, rect }) => intersection(viewOf(element), inWindow(rect)))
+    .filter(({ left, top, right, bottom }) => left < right && top < bottom);
   const first = lines[0];
   const atBottom = inner.some((box) => first && box.top < first.top);
   // Einmal je Teil, nicht je Zeile und Teil: Eine Mail kann Hunderte davon in einen Link packen.
   const owners = inner.map((box) => lineOf(lines, box, atBottom));
-  return lines.map((line, index) =>
-    inner.filter((_, part) => owners[part] === index).reduce(union, line),
-  );
+  return [
+    ...lines.map((line, index) =>
+      inner.filter((_, part) => owners[part] === index).reduce(union, line),
+    ),
+    ...inner.filter((_, part) => owners[part] === undefined),
+  ];
 };
 
 export const pieceAt = (pieces: Box[], { x, y }: { x: number; y: number }) =>
