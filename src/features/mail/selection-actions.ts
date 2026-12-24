@@ -104,7 +104,7 @@ export const useSelectionActions = ({ picked, folderId, inJunk, onClear }: Input
         ),
       );
   const scheduled = anyScheduled(groups, mailboxes);
-  const archiveAll = ofGroups(actions.archive);
+  const archive = () => runMoves(ofGroups(actions.archive), m.mail_archived());
   const targets =
     accountId && groups.length === 1 && !scheduled
       ? moveTargets(accounts, mailboxes, { accountId, mailboxId: groups[0]!.from })
@@ -118,7 +118,7 @@ export const useSelectionActions = ({ picked, folderId, inJunk, onClear }: Input
     targets,
     toSnooze: snoozeTargets(groups, mailboxes),
     // Aus „Geplant“ heraus nur löschen, das stoppt den Versand (mail-core/actions.ts).
-    archive: scheduled ? undefined : () => void runMoves(archiveAll, m.mail_archived()),
+    archive: scheduled ? undefined : () => void archive(),
     remove: () => void runMoves(ofGroups(actions.remove), m.mail_trashed()),
     toggleSpam: scheduled
       ? undefined
@@ -155,7 +155,7 @@ export const useSelectionActions = ({ picked, folderId, inJunk, onClear }: Input
         if (result?.status === "fulfilled")
           sayMove(movedNotice(accountId!, target.accountId, target.label), result.value);
       }),
-    archiveAndClear: folderId && !scheduled ? () => run(archiveAll, true) : undefined,
+    archiveAndClear: folderId && !scheduled ? archive : undefined,
   };
 };
 
