@@ -6,9 +6,17 @@
 /** Die Zone der App: In ihr zeigt sie Zeiten, und in ihr gelten Zeiten ohne Zone. */
 export const ZONE = "Europe/Berlin";
 
-/** Ob der Eintrag einen lesbaren Beginn hat; Stalwart gibt auch Einträge ohne DTSTART heraus. */
+/** RFC 8984 §1.4.5; Date.parse allein nähme auch andere Schreibweisen, etwa "2026-12". */
+const LOCAL_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?$/;
+
+/**
+ * Ob der Eintrag einen lesbaren Beginn hat. Stalwart gibt auch Einträge ohne DTSTART heraus, etwa
+ * Aufgaben aus anderen Programmen; sie können trotzdem erinnern.
+ */
 export const hasStart = <T extends { start?: unknown }>(entry: T): entry is T & { start: string } =>
-  typeof entry.start === "string" && !Number.isNaN(Date.parse(`${entry.start}Z`));
+  typeof entry.start === "string" &&
+  LOCAL_DATE_TIME.test(entry.start) &&
+  !Number.isNaN(Date.parse(`${entry.start}Z`));
 
 /**
  * Ob ein gelesener Eintrag ein Termin mit Beginn ist. Eine Aufgabe (VTODO) kommt aus
