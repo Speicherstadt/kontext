@@ -39,7 +39,8 @@ export const FollowUpSelect = ({ at, onPick }: { at: Date; onPick: (at: Date) =>
         onValueChange={(value) => (value === PICK ? setPicking(true) : onPick(new Date(value)))}
         options={optionsWith(snoozeChoices(new Date()), at)}
         size="sm"
-        className="w-auto shrink-0"
+        variant="ghost"
+        className="w-auto shrink-0 px-1.5"
       />
       {picking ? (
         <TimeDialog

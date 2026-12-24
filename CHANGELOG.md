@@ -21,6 +21,10 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   sending; Settings → Appearance switches the question off, per device. Tab goes from the subject to
   the text and on to “Send”; the formatting bar is a single tab stop with ← and →. “Cc / Bcc” and
   “Reply to” put the cursor in the field they open.
+- Mail: “Send” stays in sight in narrow windows while writing, in the row of the other buttons.
+  Where the pane is narrow, “Save as draft” shows only its icon, then it and the switches move into the
+  “…” menu, as on the phone; the time of a reminder and how long a confidential
+  link stays go above the row.
 - **Upgrade** Quadlet: Caddy, LiveKit, LiveKit SIP and Redis run hardened like Kontext and Stalwart
   (no capabilities except Caddy's for ports 80/443, LiveKit and Redis without root, read-only, no new
   privileges, a memory limit), in `deploy/compose.yaml` and the Quadlet files. Copy the new lines into

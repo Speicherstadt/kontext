@@ -1,0 +1,69 @@
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { AccessSection } from "./access-section";
+
+const mocks = vi.hoisted(() => ({ documents: true }));
+
+const device = (id: string, browser: string, current: boolean) => ({
+  id,
+  browser,
+  system: "Windows",
+  ip: null,
+  since: "2026-12-03T09:20:11Z",
+  lastActive: "2026-12-03T09:20:11Z",
+  current,
+});
+
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({ children }: { children: ReactNode }) => <span>{children}</span>,
+}));
+vi.mock("./access-api", () => {
+  const change = () => ({ isPending: false, mutate: vi.fn() });
+  return {
+    useDevices: () => ({
+      data: [device("s1", "Firefox", true), device("s2", "Edge", false)],
+    }),
+    useSignOutDevice: change,
+    useSignOutOthers: change,
+    usePrograms: () => ({ data: [] }),
+    useEndProgram: change,
+  };
+});
+vi.mock("./app-passwords-api", () => ({ useAppPasswords: () => ({ data: [] }) }));
+vi.mock("./app-passwords-card", () => ({ AppPasswordRow: () => null }));
+vi.mock("@/features/agents/agents-section", () => ({ AgentConnection: () => null }));
+vi.mock("@/features/agents/api", () => ({ useConnections: () => ({ data: [] }) }));
+vi.mock("@/external-accounts/queries", () => ({ useExternalAccounts: () => ({ data: null }) }));
+vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ show: () => {} }) }));
+vi.mock("@/features/documents/queries", () => ({
+  useDocumentsConnected: () => mocks.documents,
+}));
+
+/** Die Rückfragen vor dem Abmelden: eines Browsers und aller anderen. */
+const questions = () => {
+  render(<AccessSection />);
+  const list = screen.getByRole("list", { name: "Angemeldete Browser" });
+  fireEvent.click(within(list).getByRole("button", { name: "Abmelden" }));
+  fireEvent.click(screen.getByRole("button", { name: "Alle anderen abmelden" }));
+  return ["Edge auf Windows abmelden?", "Alle anderen Browser abmelden?"].map(
+    (question) => screen.getByText(question, { exact: false }).textContent,
+  );
+};
+
+afterEach(cleanup);
+
+describe("Rückfrage vor dem Abmelden eines anderen Browsers", () => {
+  it("nennt Dokumente, wenn Kontext dort anmeldet", () => {
+    mocks.documents = true;
+    expect(questions()).toEqual([
+      "Edge auf Windows abmelden? In Dokumente wirst du dabei überall abgemeldet, auch hier.",
+      "Alle anderen Browser abmelden? In Dokumente wirst du dabei überall abgemeldet, auch hier.",
+    ]);
+  });
+
+  it("nennt Dokumente sonst nicht", () => {
+    mocks.documents = false;
+    expect(questions()).toEqual(["Edge auf Windows abmelden?", "Alle anderen Browser abmelden?"]);
+  });
+});

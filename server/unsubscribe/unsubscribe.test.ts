@@ -32,6 +32,81 @@ describe("which way to unsubscribe", () => {
     expect(unsubscribeWay(["javascript:alert(1)"], null)).toBeNull();
   });
 
+  const ONE_CLICK = "List-Unsubscribe=One-Click";
+  const mail = {
+    kind: "mail",
+    to: "ab@liste.example",
+    subject: "unsubscribe",
+    body: "unsubscribe",
+  };
+
+  // RFC 6068 §2: `to` besteht aus addr-spec, mit UTF-8 in %-Kodierung und ohne Leerraum darin.
+  it.each([
+    ["einzelnes Prozentzeichen", "mailto:%"],
+    ["%-Kodierung, die kein UTF-8 ist", "mailto:a%ff@liste.example"],
+    ["kein lesbarer Host", "mailto://["],
+    ["keine Adresse", "mailto:"],
+    ["keine Adresse vor dem Betreff", "mailto:?subject=ab"],
+    ["Adresse ohne @", "mailto:abmelden"],
+    ["mehrere Empfänger", "mailto:a@liste.example,b@liste.example"],
+    ["Trennzeichen am Ende", "mailto:a@liste.example;"],
+    ["Adresse in spitzen Klammern", "mailto:<a@liste.example>"],
+    ["Zeilenumbruch in der Adresse", "mailto:a@liste.example%0d%0ab"],
+    ["Steuerzeichen in der Adresse", "mailto:a%00b@liste.example"],
+  ])("übergeht einen mailto-Eintrag: %s", (_what, url) => {
+    expect(unsubscribeWay([url], null)).toBeNull();
+    expect(unsubscribeWay([url, "mailto:ab@liste.example"], null)).toEqual(mail);
+    expect(unsubscribeWay([url, "https://liste.example/ab"], null)).toEqual({
+      kind: "web",
+      url: "https://liste.example/ab",
+    });
+  });
+
+  it("übergeht eine Webadresse, die sich nicht lesen lässt", () => {
+    for (const url of ["https://", "https://[", "http://a b.example/"]) {
+      expect(unsubscribeWay([url], ONE_CLICK), url).toBeNull();
+      expect(unsubscribeWay([url, "mailto:ab@liste.example"], ONE_CLICK), url).toEqual(mail);
+      expect(unsubscribeWay([url, "https://liste.example/ab"], ONE_CLICK), url).toEqual({
+        kind: "one-click",
+        url: "https://liste.example/ab",
+      });
+      expect(unsubscribeWay([url, "http://liste.example/ab"], null), url).toEqual({
+        kind: "web",
+        url: "http://liste.example/ab",
+      });
+    }
+  });
+
+  it("liest die Adresse mit %-Kodierung und ohne Leerraum am Rand (RFC 2369 §2)", () => {
+    const to = (url: string) => unsubscribeWay([url], null);
+    expect(to("mailto:ab%2Bk%C3%BCche@liste.example")).toEqual({
+      ...mail,
+      to: "ab+küche@liste.example",
+    });
+    expect(to("mailto: ab@liste.example")).toEqual(mail);
+  });
+
+  // RFC 2369 §2: Leerraum, den ein Mailserver in die Adresse gesetzt hat, zählt nicht mit.
+  it("übergeht Leerraum in der Adresse, nicht im Betreff", () => {
+    for (const address of ["ab @liste. example", "ab@liste.example "]) {
+      expect(unsubscribeWay([`mailto:${address}?subject=Bitte abmelden`], null), address).toEqual({
+        ...mail,
+        subject: "Bitte abmelden",
+      });
+    }
+  });
+
+  // RFC 6068 §5: „+“ ist ein Plus, kein Leerzeichen wie in Formulardaten.
+  it("behält ein Plus in Adresse, Betreff und Text", () => {
+    const url = "mailto:ab+12=kunde.example@liste.example?subject=ab+Cd/9==&body=x%2By+z%20ende";
+    expect(unsubscribeWay([url], null)).toEqual({
+      kind: "mail",
+      to: "ab+12=kunde.example@liste.example",
+      subject: "ab+Cd/9==",
+      body: "x+y+z ende",
+    });
+  });
+
   it("knows addresses inside a network", () => {
     for (const address of [
       "127.0.0.1",
@@ -136,6 +211,12 @@ describe("/api/unsubscribe", () => {
     expect((await setup(oneClick).call({ accountId: "fremd", emailId: "m1" })).status).toBe(404);
     const web = { "header:List-Unsubscribe:asURLs": ["https://list.test/off"] };
     expect((await setup(web).call({ accountId: "jonas", emailId: "m1" })).status).toBe(400);
+  });
+
+  it("lehnt eine Mail ab, deren Eintrag sich nicht lesen lässt", async () => {
+    const { posted, call } = setup({ "header:List-Unsubscribe:asURLs": ["mailto:%"] });
+    expect((await call({ accountId: "jonas", emailId: "m1" })).status).toBe(400);
+    expect(posted).toEqual([]);
   });
 
   it("not to loopback written as an IPv4-mapped IPv6 literal", async () => {

@@ -1,6 +1,6 @@
 /**
  * The status line under a mail: where the link under the pointer or the keyboard's focus leads,
- * moved aside where it would cover that link (WCAG 2.2, SC 2.4.11). Fed by `useLinkGuard`.
+ * moved aside or right above it where it would cover that link (WCAG 2.2, SC 2.4.11). Fed by `useLinkGuard`.
  */
 import { AlertTriangle } from "lucide-react";
 import { type CSSProperties, useLayoutEffect, useRef, useState } from "react";
@@ -11,10 +11,17 @@ import type { LinkTarget } from "@/lib/link-check";
 export type Box = { left: number; top: number; right: number; bottom: number };
 
 /**
- * Was die Statuszeile zeigt und wo: unter dem Rahmen der Mail (`left`, `width`), nicht über dem
- * Link. Der hat ein Stück je Zeile, über die er umbricht (`getClientRects`, im Fenster), #505.
+ * Was die Statuszeile zeigt und wo: unter dem Rahmen der Mail (`left`, `width`), ohne den Link
+ * zu verdecken. Der hat meist ein Stück je Zeile, über die er umbricht (`piecesOf`, #505).
+ * `pointed` ist das Stück unter dem Mauszeiger; bei Tastaturfokus fehlt es (#511).
  */
-export type Hovered = { target: LinkTarget; left: number; width: number; pieces: Box[] };
+export type Hovered = {
+  target: LinkTarget;
+  left: number;
+  width: number;
+  pieces: Box[];
+  pointed?: Box;
+};
 
 const overlaps = (a: Box, b: Box) =>
   a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
@@ -22,17 +29,24 @@ const overlaps = (a: Box, b: Box) =>
 /** Abstand zwischen Link und ausgewichener Zeile, damit sie nicht am Link klebt. */
 const GAP = 8;
 
-/** Wo die Zeile steht: rechts unter der Mail oder ab `left`, und wie breit sie höchstens wird. */
+/** Abstand zwischen dem Link und der Zeile über ihm: eng, damit sie zu ihm gehört. */
+const GAP_ABOVE = 4;
+
+/** So viele Zeilenhöhen darf ein Link hoch sein, damit die Zeile über ihn rückt (ein Knopf, kein Bild). */
+const TALLEST = 3;
+
+/** Wo die Zeile steht: unten rechts, unten ab `left` oder über dem Link, und wie breit höchstens. */
 export type Place =
   | { side: "right"; maxWidth: number }
-  | { side: "left"; left: number; maxWidth: number };
+  | { side: "left"; left: number; maxWidth: number }
+  | { side: "above"; left: number; top: number; maxWidth: number };
 
 /**
  * Die freien Strecken unter der Mail in der Höhe der Zeile, von links nach rechts: vor, zwischen
  * und nach den Stücken des Links dort, mit `GAP` Abstand zu ihnen.
  */
-const freeRoom = ({ left, width, pieces }: Hovered, { top, bottom }: Box) => {
-  // Ein Link hat ein Stück je umbrochener Zeile, also wenige: Kopieren je Schritt kostet nichts.
+const freeRoom = ({ left, width }: Hovered, pieces: Box[], { top, bottom }: Box) => {
+  // Ein Link hat meist ein Stück je umbrochener Zeile, und nur die in der Höhe der Zeile zählen.
   const { from, room } = pieces
     .filter((piece) => piece.top < bottom && top < piece.bottom)
     .sort((a, b) => a.left - b.left)
@@ -46,31 +60,65 @@ const freeRoom = ({ left, width, pieces }: Hovered, { top, bottom }: Box) => {
   return [...room, { left: from, width: left + width - from }];
 };
 
+/** Links unter der Mail in voller Breite. */
+const fullWidth = ({ left, width }: Hovered): Place => ({ side: "left", left, maxWidth: width });
+
+/** Der Platz für die Zeile, die keines der `pieces` verdeckt; `null`, wenn er nirgends reicht. */
+const placeBeside = (hovered: Hovered, pieces: Box[], line: Box): Place | null => {
+  // Keine Kopie mit `...`: Die Seiten eines DOMRect sind Getter, die sie nicht mitnimmt.
+  const { top, bottom } = line;
+  const size = line.right - line.left;
+  const atLeft = { top, bottom, left: hovered.left, right: hovered.left + size };
+  if (!pieces.some((piece) => overlaps(atLeft, piece))) return fullWidth(hovered);
+  const least = Math.min(size, hovered.width / 3);
+  const room = freeRoom(hovered, pieces, line);
+  const right = room.at(-1);
+  if (right && right.width >= least) return { side: "right", maxWidth: right.width };
+  const before = room.find((free) => free.width >= least);
+  return before ? { side: "left", left: before.left, maxWidth: before.width } : null;
+};
+
+/**
+ * Direkt über dem Link, bündig mit ihm, solange die Zeile in die Mail passt. Bricht er über mehr
+ * Zeilen um, als `TALLEST` erlaubt, über dem Stück unter dem Zeiger (ohne Zeiger über dem obersten,
+ * das sie verdeckte). `null` bei einem hohen Stück (ein Bild): Der Sprung wäre weit, und unten
+ * verdeckt sie davon nur den Rand.
+ */
+const placeAbove = (hovered: Hovered, line: Box): Place | null => {
+  const fromTop = [...hovered.pieces].sort((a, b) => a.top - b.top);
+  const read = hovered.pointed ?? fromTop.find((piece) => overlaps(line, piece));
+  const height = line.bottom - line.top;
+  const near = (piece?: Box) => piece && read && read.bottom - piece.top <= TALLEST * height;
+  const piece = [fromTop[0], read].find(near);
+  if (!piece) return null;
+  const last = hovered.left + hovered.width - (line.right - line.left);
+  return {
+    side: "above",
+    left: Math.max(hovered.left, Math.min(piece.left, last)),
+    top: piece.top - GAP_ABOVE - height,
+    maxWidth: hovered.width,
+  };
+};
+
 /**
  * Wo die Zeile (`line`, gemessen links in voller Breite) steht. Verdeckt sie dort ein Stück des
  * Links, weicht sie wie Chromiums Statusblase vor dem Mauszeiger aus (`AvoidMouse` in
  * status_bubble_views.cc): nach rechts auf den Platz neben dem Link, sonst gekürzt auf den Platz
  * davor oder, bei einem umbrochenen Link, zwischen seinen Stücken (#505). Schmaler als ein Drittel
  * der Mail wird sie dafür nicht, so breit wie Chromiums Statusblase
- * (`GetStandardStatusBubbleWidth`). Reicht der Platz nirgends (ein Knopf so breit wie die Mail),
- * bleibt sie links und verdeckt den Link teilweise (#479): Ein Sprung über die ganze Mail lenkte
- * mehr ab. Mit der Tastatur scrollt der Browser den Link über sie (`scroll-padding-bottom` der
- * Leseansicht, WCAG 2.2, SC 2.4.11).
+ * (`GetStandardStatusBubbleWidth`). Reicht der Platz neben allen Stücken nirgends, sucht sie ihn
+ * neben dem Stück unter dem Zeiger allein und darf die übrigen verdecken: Gelesen wird dieses,
+ * das Ziel steht ganz in der Zeile (#511). Reicht er auch dort nicht (ein Knopf so breit wie die
+ * Mail), rückt sie direkt über den Link; nur bei einem hohen (ein Bild) bleibt sie links und
+ * verdeckt ihn teilweise (#479): Ein Sprung über die ganze Mail lenkte mehr ab. Mit der Tastatur
+ * scrollt der Browser den Link über sie (`scroll-padding-bottom` der Leseansicht, WCAG 2.2,
+ * SC 2.4.11).
  */
-export const placeLine = (hovered: Hovered, line: Box): Place => {
-  // Keine Kopie mit `...`: Die Seiten eines DOMRect sind Getter, die sie nicht mitnimmt.
-  const { top, bottom } = line;
-  const size = line.right - line.left;
-  const atLeft = { top, bottom, left: hovered.left, right: hovered.left + size };
-  const full: Place = { side: "left", left: hovered.left, maxWidth: hovered.width };
-  if (!hovered.pieces.some((piece) => overlaps(atLeft, piece))) return full;
-  const least = Math.min(size, hovered.width / 3);
-  const room = freeRoom(hovered, line);
-  const right = room.at(-1);
-  if (right && right.width >= least) return { side: "right", maxWidth: right.width };
-  const before = room.find((free) => free.width >= least);
-  return before ? { side: "left", left: before.left, maxWidth: before.width } : full;
-};
+export const placeLine = (hovered: Hovered, line: Box): Place =>
+  placeBeside(hovered, hovered.pieces, line) ??
+  (hovered.pointed ? placeBeside(hovered, [hovered.pointed], line) : null) ??
+  placeAbove(hovered, line) ??
+  fullWidth(hovered);
 
 /**
  * The host as it stands out in the status line and atop the link's menu: red when suspicious, and
@@ -93,7 +141,8 @@ export const LinkHost = ({
 
 /**
  * At the bottom of the window, under the mail, like a browser's status bubble: under the frame's
- * end it would cover a short mail's last line. Over the link itself it moves aside (`placeLine`).
+ * end it would cover a short mail's last line. Over the link itself it moves aside or above it
+ * (`placeLine`).
  * The host never gives way: path and scheme shrink first, and a host too long for the line keeps
  * its end, where the domain is (as Chromium's `ElideUrl` does). Seen, not read out: a suspicious
  * link says so itself (`aria-description`). In den body gehängt: Im Dialog eines Termins wäre der
@@ -117,7 +166,9 @@ export const LinkStatus = ({ hovered }: { hovered: Hovered | null }) => {
       style:
         place.side === "right"
           ? { right: document.documentElement.clientWidth - hovered.left - hovered.width, maxWidth }
-          : { left: place.left, maxWidth },
+          : place.side === "above"
+            ? { left: place.left, top: place.top, bottom: "auto", maxWidth }
+            : { left: place.left, maxWidth },
     });
   }, [hovered]);
   if (!hovered) return null;

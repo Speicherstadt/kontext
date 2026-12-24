@@ -339,7 +339,9 @@ Kontext uses JMAP MDN per RFC 9007 (Stalwart 1.2: `MDN/send` and `MDN/parse`, ca
 ## Unsubscribing from newsletters { #newsletter-abbestellen }
 
 If a mail has `List-Unsubscribe` (RFC 2369), “Unsubscribe” appears next to “Show details”
-(`src/features/mail/unsubscribe.tsx`, path: `server/unsubscribe/unsubscribe.ts`):
+(`src/features/mail/unsubscribe.tsx`, path: `server/unsubscribe/unsubscribe.ts`).
+An entry that cannot be read, or a `mailto:` that does not name exactly one address, does not count; the
+next usable one applies. The ways, best first:
 
 - **With one click** (RFC 8058: an https address and `List-Unsubscribe-Post:
   List-Unsubscribe=One-Click`): The Kontext server sends the POST, because the browser may not post to
@@ -2950,8 +2952,8 @@ longer, the session ends anyway (`server/end-grant.ts`).
   sessions behind app passwords and agents do not count, they have their own sections,
   nor do expired ones: Better Auth only deletes a session when its cookie comes back once more,
   and a cookie that expired with it never comes back.
-  You can sign out any other session of the person or all others at once; your own
-  ends with “Sign out” in the menu.
+  You can sign out any other session of the person or all others at once, which also
+  [signs the person out of Documents](#dokumente); your own ends with “Sign out” in the menu.
 - **Other programs:** Stalwart's grants (`x:OAuthGrant`, new in 1.0) for programs that sign
   in directly to Stalwart via OAuth. Every user may read and delete their own
   (`sysOAuthGrant*` is part of the default permissions, `crates/common/src/auth/permissions.rs`), so
@@ -3179,6 +3181,10 @@ Documents from the server (`POST /api/auth/sign-out` in `server/wiring/sign-in.t
 reload and its `logout` message would have reached nobody. Where the company admin ends Kontext's sessions (blocking, departure, deleting, new
 password), Kontext's server therefore also ends those in Documents (`DELETE /api/sessions` with the
 person's token, `endSessionsOf` in `server/wiring/sign-in.ts`); anyone without an account there does not get one.
+The same follows when someone signs out another browser, or all others, under [Access](#zugange). That answer
+does not wait for Documents: Kontext's sessions have ended by then, and nobody is shown what Documents
+answered. If no session ended, Documents is not asked. App passwords and agents never sign in to Documents, so
+revoking one leaves it alone.
 
 These sessions end after every such change, also when Stalwart refuses it or does not answer; at worst
 someone signs in again (`server/company/ending-sessions.ts`). If the answer takes longer than 30
