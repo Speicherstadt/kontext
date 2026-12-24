@@ -58,7 +58,7 @@ const cleanName = (name: string): string => {
 
 /**
  * The bytes a Base64 text stands for (RFC 4648 §4), or null when it is none. Lines may be broken
- * as in a mail (RFC 2045 §6.8); it has to be whole, so a text cut off is noticed.
+ * as in a mail (RFC 2045 §6.8). A text cut off is noticed only when it breaks a group of four.
  */
 const base64Bytes = (text: string): number | null => {
   if (!text || text.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(text)) return null;
@@ -95,7 +95,7 @@ const partOf = (email: EmailDetail, input: AttachmentInput, what: string): Outgo
   }
   return {
     blobId: part.blobId,
-    name: cleanName(input.name ?? part.name ?? "") || "anhang",
+    name: cleanName(input.name ?? "") || cleanName(part.name ?? "") || "anhang",
     // Written by the mail's sender; the agent could not correct it.
     type: isFileType(part.type) ? part.type : UNKNOWN_TYPE,
     size: part.size,
