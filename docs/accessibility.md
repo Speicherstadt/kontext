@@ -36,7 +36,8 @@ workplaces of employees with disabilities (SGB IX § 164), that is the benchmark
   field. Tab goes from the subject to the text and from there, past the buttons of attached files, to
   “Send”, then to the other buttons; in a table Tab goes to the next cell, in a list it moves the item
   in (Shift+Tab out). The formatting bar is a single tab stop: Shift+Tab from the text leads there, ←
-  and → go from button to button.
+  and → go from button to button. After sending, discarding or closing a mail, the focus goes on in the
+  mail that is still open, otherwise in the mail list.
   Whatever can be dragged also works without a mouse: mails via “Move to …” (as a file via “Save as .eml”), folders via “Move”, “Move up” and “Move down”, mailboxes via the latter two, tasks via
   their column in the task or “Status” in their right-click menu, appointments via date and time in the appointment, files via “Attach”, the width of the mail list with ← and → on its edge.
   On top of that, there are keyboard shortcuts like in Gmail; `?` shows them ([App, phone and account](app.md)).

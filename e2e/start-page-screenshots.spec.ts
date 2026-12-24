@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { berlinDay } from "./berlin";
 import { fillDemo } from "./demo-data";
-import { addAttendees, login, mailboxAccountId } from "./helpers";
+import { addAttendees, discardWritten, login, mailboxAccountId } from "./helpers";
 import { pairBox } from "./paired-box";
 import { giveKey } from "./pgp-key";
 import { mailShown, phoneContext, shot } from "./screenshot-tools";
@@ -18,12 +18,6 @@ import { en, enMatch } from "./ui-text";
 const inbox = (page: Page) => page.getByRole("list", { name: en("mail_inbox") });
 const composer = (page: Page) => page.getByRole("form", { name: en("mail_compose") });
 
-/** Leaves no draft behind for the pictures after this one. */
-const discard = (page: Page) =>
-  composer(page)
-    .getByRole("button", { name: en("mail_discard"), exact: true })
-    .click();
-
 const sharedMailbox = async (page: Page) => {
   await page.goto(`/mail/${await mailboxAccountId("jonas", "info")}/inbox`);
   await inbox(page).getByText("Anfrage Wärmepumpe Neubau").click();
@@ -38,7 +32,10 @@ const reply = async (page: Page) => {
   await page.getByRole("link", { name: enMatch("mail_reply_to", { name: "Petra" }) }).click();
   await expect(composer(page).getByLabel(en("mail_subject"), { exact: true })).toHaveValue(/Re:/);
   await shot(page, "phone-compose");
-  await discard(page);
+  // No draft left behind for the pictures after this one; unchanged, it goes without a question.
+  await composer(page)
+    .getByRole("button", { name: en("mail_discard"), exact: true })
+    .click();
 };
 
 const availability = async (page: Page) => {
@@ -96,7 +93,8 @@ const confidential = async (page: Page) => {
   // No hint over the picture (docs/development.md: hints are role "tooltip").
   await expect(page.getByRole("tooltip")).toHaveCount(0);
   await shot(page, "phone-confidential");
-  await discard(page);
+  // No draft left behind for the pictures after this one.
+  await discardWritten(page);
 };
 
 const employees = async (page: Page) => {

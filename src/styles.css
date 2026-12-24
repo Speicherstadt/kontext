@@ -179,6 +179,11 @@
     outline: var(--focus-ring);
     outline-offset: var(--focus-offset);
   }
+  /* Bereiche so hoch wie das Fenster (lib/focus-content.ts): Außen wäre der Ring abgeschnitten. */
+  main:focus-visible,
+  [data-skip-target]:focus-visible {
+    outline-offset: -2px;
+  }
   input::placeholder,
   textarea::placeholder {
     color: var(--muted);

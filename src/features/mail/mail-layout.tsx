@@ -3,6 +3,7 @@ import { ListResizer, useListColumn } from "@/components/shell/list-column";
 import { useWidth } from "@/components/use-width";
 import type { MailSearch } from "@/features/mail/search-params";
 import { cn } from "@/lib/cn";
+import { m } from "@/paraglide/messages";
 import { QuietReceipts } from "./quiet-receipts";
 
 type Screen = "folders" | "compose" | "reader" | "list";
@@ -20,7 +21,7 @@ const ListColumn = ({ screen, children }: { screen: Screen; children: ReactNode 
     <section
       ref={ref}
       data-skip-target
-      aria-label="Nachrichtenliste"
+      aria-label={m.mail_list_region()}
       style={style}
       className={cn(
         className,
@@ -60,6 +61,7 @@ export const MailLayout = ({
       </div>
       <ListColumn screen={screen}>{list}</ListColumn>
       <main
+        aria-label={m.nav_mail()}
         className={cn(
           "h-full min-w-0 flex-1 flex-col",
           screen === "reader" || screen === "compose" ? "flex" : "hidden md:flex",
