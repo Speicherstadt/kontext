@@ -6,6 +6,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { updateIdentity } from "../src/jmap/settings";
 import type { Identity } from "../src/jmap/types";
+import { markedSignature } from "../src/lib/signature-html";
 import {
   addMail,
   address,
@@ -194,5 +195,29 @@ test("mit den Tasten entfernt kommt sie nicht zurück", async ({ page }) => {
   await sendAs(page, "info");
   await expect(from(page)).toContainText("info@");
   await expect(bodyOf(page)).toHaveText("Wann passt es Ihnen?");
+  await discardWritten(page);
+});
+
+test("„Rückgängig“ nach „Signatur entfernen“ setzt die des gewählten Absenders ein", async ({
+  page,
+}) => {
+  const client = jmapAs("jonas");
+  const accountId = await personalAccountId("jonas");
+  const { list } = await client.call<{ list: Identity[] }>("Identity/get", { accountId }, [
+    "urn:ietf:params:jmap:core",
+    "urn:ietf:params:jmap:submission",
+  ]);
+  const { id } = list.find(({ email }) => email === address("jonas"))!;
+  await updateIdentity(client, accountId, id, { htmlSignature: markedSignature(`<p>${OWN}</p>`) });
+
+  await login(page);
+  await page.getByRole("link", { name: "Neue Mail" }).first().click();
+  await bodyOf(page).getByRole("button", { name: "Signatur entfernen" }).click();
+  await sendAs(page, "info");
+  await expect(from(page)).toContainText("info@");
+  await expect(bodyOf(page)).not.toContainText(TEAM);
+  await page.getByRole("button", { name: "Rückgängig", exact: true }).last().click();
+  await expect(bodyOf(page)).toContainText(TEAM);
+  await expect(bodyOf(page).getByRole("button", { name: "Signatur entfernen" })).toHaveCount(0);
   await discardWritten(page);
 });
