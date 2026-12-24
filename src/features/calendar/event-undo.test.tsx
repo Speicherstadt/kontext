@@ -60,7 +60,13 @@ const all = [single, ...dates];
 const Page = ({ target }: { target: CalendarEvent }) => {
   const actions = useEventActions(target, series);
   // Die Tasten der Kalenderseite (calendar-page.tsx), nicht die der Mailliste.
-  useCalendarKeys({ selected: "2026-12-14", phone: false, go: vi.fn(), step: vi.fn(), print: vi.fn() });
+  useCalendarKeys({
+    selected: "2026-12-14",
+    phone: false,
+    go: vi.fn(),
+    step: vi.fn(),
+    print: vi.fn(),
+  });
   return (
     <>
       <p data-testid="shown">
@@ -80,6 +86,15 @@ const Page = ({ target }: { target: CalendarEvent }) => {
     </>
   );
 };
+
+/** Derselbe Termin, dieselbe Id, in zwei Konten. */
+const Both = () => (
+  <p data-testid="both">
+    {useShownEvents([single, { ...single, accountId: "b" }])
+      .map((shown) => shown.accountId)
+      .join(" ")}
+  </p>
+);
 
 const shownIds = () => screen.getByTestId("shown").textContent;
 const click = (name: string) => act(() => screen.getByRole("button", { name }).click());
@@ -229,13 +244,6 @@ describe("Rückgängig nach dem Löschen eines Termins", () => {
   });
 
   it("lässt den Termin mit derselben Id in einem anderen Konto stehen", async () => {
-    const Both = () => (
-      <p data-testid="both">
-        {useShownEvents([single, { ...single, accountId: "b" }])
-          .map((shown) => shown.accountId)
-          .join(" ")}
-      </p>
-    );
     render(
       <ToastProvider>
         <Page target={single} />
