@@ -12,6 +12,8 @@ export const createSessionStore = (
   db: Db,
   /** Ends the session's grant at Stalwart before the session goes. */
   endGrant: (sessionId: string) => Promise<void>,
+  /** Läuft, nachdem Sitzungen der Person beendet sind; endet keine, läuft es nicht. */
+  afterEnd: (userId: string) => Promise<void>,
 ) => ({
   /** Every session of the person, and which of them app passwords and agents hold. */
   list: async (userId: string): Promise<{ rows: SessionRow[]; heldIds: Set<string> }> => {
@@ -56,6 +58,7 @@ export const createSessionStore = (
           own.map((row) => row.id),
         ),
       );
+      await afterEnd(userId);
     }
   },
 });
