@@ -174,7 +174,7 @@ const MoreMenu = ({
           variant="ghost"
           size="icon"
           aria-label={label}
-          title={label}
+          title={m.mail_more()}
           tooltipSide="top"
           className={cn(className, active?.onClass)}
         >
