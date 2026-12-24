@@ -323,7 +323,11 @@ export const ComposerActions = (props: Props) => {
   return (
     // A container: what fits depends on the pane, which beside folders and list is narrow even on a
     // wide screen. "Senden" keeps its place: what does not fit goes above it, never "Senden" below.
-    <div className="@container flex flex-col gap-1.5">
+    // A fieldset: while sending all of it is locked, so "Verwerfen" does not look like a way to stop.
+    <fieldset
+      disabled={props.sending}
+      className="@container m-0 flex min-w-0 flex-col gap-1.5 border-0 p-0"
+    >
       <div className="flex flex-wrap items-center gap-2">
         <input
           ref={fileInput}
@@ -375,6 +379,6 @@ export const ComposerActions = (props: Props) => {
         {encrypt ? null : <SaveDraftButton tight={followUp !== null} onSaveDraft={onSaveDraft} />}
       </div>
       <StatusLines {...props} />
-    </div>
+    </fieldset>
   );
 };

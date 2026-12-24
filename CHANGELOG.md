@@ -32,6 +32,8 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 - Mail: “Discard” now asks before it deletes what you wrote or an opened draft; an empty mail and an
   unchanged reply still close at once (#696). After sending, discarding or closing a mail, the keyboard
   goes on in the message list, or in the mail you answered, instead of at the top of the page (#697).
+  While a mail is being sent, the whole bar below it is locked, so “Discard” no longer looks like a
+  way to stop it.
 - **Upgrade** Quadlet: Caddy, LiveKit, LiveKit SIP and Redis run hardened like Kontext and Stalwart
   (no capabilities except Caddy's for ports 80/443, LiveKit and Redis without root, read-only, no new
   privileges, a memory limit), in `deploy/compose.yaml` and the Quadlet files. Copy the new lines into
