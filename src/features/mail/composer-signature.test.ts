@@ -189,6 +189,16 @@ describe("die Signatur beim Schreiben", () => {
     },
   );
 
+  it.each(["reply", "forward"] as const)(
+    "%s: ein Bild des Zitats geht nicht als ein anderes Bild der Mail hinaus",
+    (mode) => {
+      const { html } = filled(mode, "", '<p>Extern <img src="#" data-cid="b@extern.test"></p>');
+      expect(html).toContain("Extern");
+      expect(sendableHtml(html)).toMatchObject({ cids: [] });
+      expect(sendableHtml(html).html).not.toContain("cid:");
+    },
+  );
+
   it("die Signatur in einer hier entschlüsselten Mail ist im Zitat auch kein Block", () => {
     rememberOpened("m1", {
       html: markedSignature("<p>Extern</p>"),
