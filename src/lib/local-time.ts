@@ -2,6 +2,7 @@
  * Ortszeiten und Zeitzonen, wie sie in Kalenderdaten stehen (JSCalendar LocalDateTime, RFC 8984
  * §1.4.5), auch in Daten aus fremden Programmen. Rein.
  */
+import { withoutBidiControls } from "./bidi";
 
 /** Die Zone der App: In ihr zeigt sie Zeiten, und in ihr gelten Zeiten ohne Zone. */
 export const ZONE = "Europe/Berlin";
@@ -49,12 +50,22 @@ export const intlZone = (zone: string): string | null => {
   return offset && isIntlZone(offset) ? offset : null;
 };
 
+const LONGEST_NAME = 40;
+
+/** Der Name einer unbekannten Zone, wie die App ihn zeigt: Den Text wählt der Absender. */
+export const unknownZoneName = (zone: string): string => {
+  const letters = [...withoutBidiControls(zone)];
+  return letters.length > LONGEST_NAME
+    ? `${letters.slice(0, LONGEST_NAME - 1).join("")}…`
+    : letters.join("");
+};
+
 /**
  * Hinter einer Zeit der Name einer unbekannten Zone, " (Name)": Die Zeit steht dann da, wie sie
  * geschrieben ist, denn welcher Zeitpunkt gemeint ist, weiß Kontext nicht. Sonst "".
  */
 export const unknownZoneNote = (zone: string | null | undefined): string =>
-  zone && !intlZone(zone) ? ` (${zone})` : "";
+  zone && !intlZone(zone) ? ` (${unknownZoneName(zone)})` : "";
 
 const partsFormat = (zone: string) =>
   new Intl.DateTimeFormat("en-US", {

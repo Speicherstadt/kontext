@@ -12,7 +12,7 @@ import {
   shiftLocal,
   ZONE,
 } from "./jscalendar";
-import { intlZone, unknownZoneNote } from "./local-time";
+import { intlZone, unknownZoneName, unknownZoneNote } from "./local-time";
 import { LOCALE } from "./locale";
 
 const dayIn = (zone: string) =>
@@ -56,7 +56,7 @@ export const eventWhen = (
   const end = fromLocal(shiftLocal(event.start, minutes), zone);
   const days = dayIn(zone);
   const times = timeIn(zone);
-  const name = known ? zoneName(known, start) : named;
+  const name = known ? zoneName(known, start) : unknownZoneName(named);
   const sameDay = days.format(start) === days.format(end);
   return sameDay
     ? m.invitation_when({
