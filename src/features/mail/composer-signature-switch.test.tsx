@@ -1,6 +1,7 @@
 /** Die Signatur folgt dem Absender (#663): Wechsel im echten Editor, auch nach einem Entwurf. */
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { Editor } from "@tiptap/core";
+import { closeHistory } from "@tiptap/pm/history";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Identity } from "@/jmap/types";
 import type { ComposeMode } from "@/lib/compose";
@@ -31,7 +32,7 @@ const identity = (id: string, htmlSignature: string): Identity => ({
 });
 const jonas = identity(
   "jonas",
-  `<p><strong>Jonas Weber</strong><br><span style="color: #2563eb; font-size: 12px">Tel. 4711</span></p><p><a href="https://weber.test">weber.test</a> <img src="${PNG}" alt="Logo" width="80"></p><ul><li><p>Heizung</p></li></ul>`,
+  `<p><strong>Jonas Weber</strong><br><span style="color: #2563eb; font-size: 12px">Tel. 4711</span></p><p><a href="https://weber.test">weber.test</a> <img src="${PNG}" alt="Logo" width="80"></p><ul><li><p>Heizung</p></li></ul><table style="border-collapse: collapse; margin: 8px 0"><tbody><tr><td style="border: 1px solid #d4d4d8; padding: 4px 8px"><p style="margin-left: 40px"><em>Montag</em> &amp; <span style="background-color: #fef08a">Dienstag</span></p></td></tr></tbody></table><h2>Rufen&nbsp;Sie an</h2><p><img src="https://weber.test/siegel.png" alt="Siegel"></p><p></p><p>Ende</p>`,
 );
 const info = identity("info", "<p>Team Info</p><p>Weber Haustechnik</p>");
 const html = identity(
@@ -148,7 +149,7 @@ const reopened = ({ editor, result }: Form, sender: Identity) => {
 };
 
 /** Die Stelle hinter `text` im Editor. */
-const after = (editor: Editor, text: string): number => {
+const endOf = (editor: Editor, text: string): number => {
   const found: number[] = [];
   editor.state.doc.descendants((node, position) => {
     if (node.isText && node.text?.includes(text))
@@ -156,8 +157,10 @@ const after = (editor: Editor, text: string): number => {
   });
   return found[0]!;
 };
+/** Als läge zwischen dem Schritt davor und dem nächsten eine Pause: Strg+Z nimmt sie einzeln zurück. */
+const pause = (editor: Editor) => editor.view.dispatch(closeHistory(editor.state.tr));
 const write = (editor: Editor, behind: string, text: string) =>
-  editor.view.dispatch(editor.state.tr.insertText(text, after(editor, behind)));
+  editor.view.dispatch(editor.state.tr.insertText(text, endOf(editor, behind)));
 
 const lines = (editor: Editor) => {
   const all: string[] = [];
@@ -216,8 +219,10 @@ describe("Absenderwechsel", () => {
     editor.on("update", updated);
     await switchTo(jonas);
     expect(updated).not.toHaveBeenCalled();
+    pause(editor);
     write(editor, "Hallo", " Max");
     editor.commands.undo();
+    expect(editor.getText()).not.toContain("Max");
     expect(editor.getText()).toContain("Jonas Weber");
     expect(editor.getText()).not.toContain("Team Info");
   });
@@ -259,7 +264,7 @@ describe("von Hand geändert", () => {
     [
       "Formatierung",
       (editor) => {
-        const end = after(editor, "Heizung");
+        const end = endOf(editor, "Heizung");
         editor
           .chain()
           .setTextSelection({ from: end - 7, to: end })
@@ -270,7 +275,7 @@ describe("von Hand geändert", () => {
     [
       "Link",
       (editor) => {
-        const end = after(editor, "weber.test");
+        const end = endOf(editor, "weber.test");
         editor
           .chain()
           .setTextSelection({ from: end - 10, to: end })
@@ -279,9 +284,20 @@ describe("von Hand geändert", () => {
       },
     ],
     [
+      "Farbe",
+      (editor) => {
+        const end = endOf(editor, "4711");
+        editor
+          .chain()
+          .setTextSelection({ from: end - 4, to: end })
+          .setColor("#dc2626")
+          .run();
+      },
+    ],
+    [
       "gelöschte Zeile",
       (editor) => {
-        const end = after(editor, "Heizung");
+        const end = endOf(editor, "Heizung");
         editor.commands.deleteRange({ from: end - 7, to: end });
       },
     ],
@@ -300,6 +316,7 @@ describe("von Hand geändert", () => {
     confirm.mockResolvedValue(true);
     const { editor, switchTo } = writing("new", info);
     write(editor, "Team Info", " und Jonas");
+    pause(editor);
     const updated = vi.fn();
     editor.on("update", updated);
     await switchTo(jonas);

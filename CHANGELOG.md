@@ -7,6 +7,11 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 
 ## Unreleased
 
+- Mail: the signature follows the sender (#663). Choosing another address under “From” puts in its
+  signature, also in a reply and in a draft opened again. Kontext asks before it replaces a signature you
+  changed in the mail, and one you deleted stays away. In a shared mailbox, new mails, replies and
+  forwards now carry your signature for its address if the mailbox has none of its own. Drafts saved
+  before this version keep the signature they have.
 - Mail: Shift-click in the list now includes the open mail as the start of the range, and no longer
   leaves a black bar between picture and text; the focus ring goes around the whole row.
 - Mail: the checkbox in the list appears only when the mouse is over the sender's picture, no longer

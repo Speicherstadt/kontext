@@ -33,6 +33,7 @@ import {
 import { useComposerFill } from "./composer-fill";
 import { useComposerImages } from "./composer-images";
 import { sendWith } from "./composer-send";
+import { useSignatureSwitch } from "./composer-signature";
 import { type ComposerState, switchSender, useComposerState } from "./composer-state";
 import { useEmptyQuestion } from "./empty-question";
 import { useInlineImageUrls } from "./inline-image-urls";
@@ -77,11 +78,19 @@ const useOriginal = ({ accountId, mode, sourceEmailId, forwardIds }: ComposerPro
   return { asEml, source: source.data, eml, originalImages, originalRemote, serverEncrypted };
 };
 
-const pickIdentityWith = (state: ComposerState, identities: Identity[]) => (id: string) => {
-  const byId = (wanted: string) => identities.find((identity) => identity.id === wanted);
-  const next = byId(id);
-  if (next) switchSender(state, byId(state.identityId), next);
-};
+const pickIdentityWith =
+  (
+    state: ComposerState,
+    identities: Identity[],
+    switchSignature: ReturnType<typeof useSignatureSwitch>,
+  ) =>
+  (id: string) => {
+    const byId = (wanted: string) => identities.find((identity) => identity.id === wanted);
+    const next = byId(id);
+    if (!next) return;
+    switchSender(state, byId(state.identityId), next);
+    void switchSignature(next);
+  };
 
 /** The form with its editor, its pictures and its files. */
 const useForm = (props: ComposerProps, sendAccountId: string) => {
@@ -224,12 +233,14 @@ export const useComposer = (props: ComposerProps) => {
   // The sender picked; it may go out through a shared mailbox (lib/send-route.ts).
   const identity = identities.find((i) => i.id === state.identityId);
   const { route, viaGroup } = useSendRoute(sender, identity);
+  const switchSignature = useSignatureSwitch(form);
   useSenderAfterMove({
     state,
     isGone: (accountId) => isAccountGone(session, accountId),
     accountId: route.accountId,
     identities,
     username: session?.username ?? "",
+    switchSignature,
   });
   const drafts = findRole(route.mailboxes, "drafts");
   const sent = findRole(route.mailboxes, "sent");
@@ -264,7 +275,7 @@ export const useComposer = (props: ComposerProps) => {
     ownId: sender.own?.id,
   });
   useSharedFiles(state, props.prefill, sendAccountId, files.upload);
-  const pickIdentity = pickIdentityWith(state, identities);
+  const pickIdentity = pickIdentityWith(state, identities, switchSignature);
   const { asEml } = original;
   return {
     ...form,

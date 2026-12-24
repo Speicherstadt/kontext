@@ -120,7 +120,12 @@ describe("nach einem Absenderwechsel", () => {
   const marked = `<div data-signature-text="">${careful.htmlSignature}</div>`;
 
   it("zählt die Signatur des neuen Absenders nicht als Text", async () => {
-    const { missing, setForgotten, send } = setup(`<p>Bis morgen.</p>${marked}`, careful, true);
+    const { missing, setForgotten, input, send } = setup(
+      `<p>Bis morgen.</p>${marked}`,
+      careful,
+      true,
+    );
+    input.identities = [info, careful];
     await send();
     expect(missing).toEqual([null]);
     expect(setForgotten).not.toHaveBeenCalled();
