@@ -32,11 +32,12 @@ IMAP and SMTP.
   read and send. The categories in the sidebar name the mailbox they belong to, and so does the
   storage bar of a shared mailbox. [More](architecture.md#gemeinsame-postfacher)
 - **Folding the sidebar:** every mailbox and “Mailboxes” fold in and out at their heading, as in
-  Outlook or Thunderbird; the heading only folds, it does not open the inbox. A folder with
-  subfolders folds with the arrow in place of its icon; it starts unfolded. Your mailbox and
-  “Mailboxes” start unfolded, each mailbox in it folded in; the sidebar remembers your choice on
-  each device until you sign out. While the open folder is in a folded-in part, its heading (or parent
-  folder) is marked.
+  Outlook or Thunderbird; the heading only folds, it does not open the inbox. A mail dragged
+  onto a folded heading and held there for half a second unfolds it, so you can drop it into a
+  folder inside. A folder with subfolders folds with the arrow in place of its icon; it starts
+  unfolded. Your mailbox and “Mailboxes” start unfolded, each mailbox in it folded in; the sidebar
+  remembers your choice on each device until you sign out. While the open folder is in a folded-in
+  part, its heading (or parent folder) is marked.
 - **Assigning mails:** In info@, “Assign” gives a mail to a person (“Assign to me”, a
   colleague from the mailbox, nobody) and ticks it off as “Done”. Everyone in the mailbox sees it on the mail and
   in the list (“Anna”, “Done · Anna”); the filters “Assigned to me” and “Open” show what
@@ -189,7 +190,7 @@ IMAP and SMTP.
   configurable per direction ([On the phone](app.md#am-handy)).
 - **Undo:** After archiving, deleting (to the trash), spam and moving – whether one
   mail, several selected or swiped – “Undo” appears in the message at the bottom; `z` (or
-  Ctrl+Z when no text field has the cursor) undoes the last of these steps. The mails
+  Ctrl+Z when no text field has the cursor) undoes the last of these steps (or a [deletion in the calendar](calendar-contacts.md#kalender), if that came later). The mails
   return to their folder. Mails deleted for good (from trash or spam) and mails moved to another
   mailbox cannot be brought back.
 - **Emptying spam and trash:** at the top of the list of these two folders, after a confirmation with
@@ -252,8 +253,8 @@ IMAP and SMTP.
   mailbox itself; “Undo” and “Cancel sending” take it out again. With *Only with the
   sender* the mail from your own mailbox goes through your own account (your own drafts and
   Sent, sender name without the mailbox). [More](architecture.md#gemeinsame-postfacher)
-- **The bar below the mail:** on the left, attach and the toggles (read and delivery receipt,
-  remind me if there’s no reply, send confidentially, sign), on the right discard, “Save as draft” (not while “Send
+- **The bar below the mail:** on the left, discard, attach and the toggles (read and delivery receipt,
+  remind me if there’s no reply, send confidentially, sign), on the right “Save as draft” (not while “Send
   confidentially” is on) and on the far right
   “Send” with “Schedule send”, where your eye lands after writing.
 - **Spell check:** The spell checker of the browser or the operating system checks text and subject,
@@ -373,11 +374,12 @@ IMAP and SMTP.
   [Architecture → Delivery receipt](architecture.md#zustellbestatigung).
 - **Send confidentially** and **PGP/S/MIME**: see [Encryption](encryption.md).
 - **Attach from Documents**, **save** attachments **to Documents**: see [Documents](documents.md).
-- **On the phone**, “New mail” only shows send, schedule send, attach and discard in
-  the bar; read and delivery receipt, the reminder, send confidentially, sign and “Save as
+- **On the phone, and in a narrow window**, “New mail” only shows send, schedule send, attach and
+  discard in the bar; read and delivery receipt, the reminder, send confidentially, sign and “Save as
   draft” are under “More actions” (the three dots, colored as soon as one of them is on;
   in the warning color if “Send confidentially” is on but does not work – the reason is then shown below the
-  bar).
+  bar). In between, “Save as draft” shows only its icon. The time of a reminder and how long a
+  confidential link stays are above the bar where they do not fit into it.
 
 ## Out of office and signatures { #abwesenheit-und-signaturen }
 
@@ -470,8 +472,11 @@ IMAP and SMTP.
   the bottom, the domain highlighted. Where that line would cover the link, it moves to the mail's
   right edge or, if there is no room there, shortens to the space before the link, also while the
   mail scrolls. A link that wraps counts only with its parts at the line's height, so the line can
-  also sit between them. With too little room anywhere, as beside a wide button, a link under the
-  pointer stays partly covered; a link reached with Tab scrolls so that it stays above the line. A
+  also sit between them. If there is no room beside all of them, the line keeps clear of the line of
+  link text under the pointer and may cover the others. With too little room even there, as beside a
+  wide button, it sits right above the link and covers the text there instead, or, where the link wraps
+  over many lines, above the one under the pointer. Only a tall part, such as a large
+  picture, stays partly covered. A link reached with Tab scrolls so that it stays above the line. A
   link whose text is a web address on another
   domain (`news.firma.de` and `shop.firma.de` count as one, as do `www.firma.co.uk` and
   `login.firma.co.uk`, determined from the Public Suffix List's ICANN and private sections plus

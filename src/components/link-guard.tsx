@@ -15,7 +15,8 @@ import { linkWarningStyle } from "@/lib/html";
 import { LINK_WARNING, type LinkTarget } from "@/lib/link-check";
 import { m } from "@/paraglide/messages";
 import type { LinkMenuState } from "./link-menu";
-import type { Hovered } from "./link-status";
+import { originOf, pieceAt, piecesOf, sameBox } from "./link-pieces";
+import type { Box, Hovered } from "./link-status";
 import { FOREIGN_LINKS, hrefOf, LINKS, MAIL_LINKS, mailTargets, type Watched } from "./link-target";
 
 /** Worin Links beobachtet werden: das Dokument eines Frames oder ein Element der Seite. */
@@ -139,10 +140,25 @@ export const markLinks = (root: LinkRoot, style: Style) => {
   else mark();
 };
 
+/** Eine Stelle, in den Koordinaten eines Dokuments oder des Fensters. */
+type Point = { x: number; y: number };
+
+/**
+ * Meldet, wohin sich die Maus bewegt: Liegen die Stücke eines Links eng übereinander, kommt beim
+ * Wechsel zwischen ihnen kein `pointerover`.
+ */
+const watchPointer = (root: LinkRoot, move: (pointer: Point) => void, signal?: AbortSignal) => {
+  const onMove = ({ pointerType, clientX, clientY }: PointerEvent) => {
+    if (pointerType !== "touch") move({ x: clientX, y: clientY });
+  };
+  root.addEventListener("pointermove", onMove, { signal });
+};
+
 /** Watches the links in `root`: what to show in the status line, what to ask. */
 export const watchLinks = (
   root: LinkRoot,
-  show: (link: Element | null, target: LinkTarget | null) => void,
+  /** `pointer`: wo die Maus auf dem Link steht; fehlt bei Tastaturfokus. */
+  show: (link: Element | null, target: LinkTarget | null, pointer?: Point) => void,
   ask: (pending: Pending) => void,
   signal?: AbortSignal,
   { links, targetsIn }: Watched = MAIL_LINKS,
@@ -154,10 +170,17 @@ export const watchLinks = (
     if (!active || !root.contains(active)) return null;
     return active.matches(links) && active.matches(":focus-visible") ? active : null;
   };
-  const showLink = (link: Element | null) => show(link, link && targetsIn(root)(link));
+  const showLink = (link: Element | null, pointer?: Point) => {
+    const target = link && targetsIn(root)(link);
+    if (pointer) show(link, target, pointer);
+    else show(link, target);
+  };
   const onOver = (event: PointerEvent) => {
     // A finger has no hover; a tap on a link would leave the line standing.
-    if (event.pointerType !== "touch") showLink(linkOf(event, links) ?? focused());
+    if (event.pointerType === "touch") return;
+    const link = linkOf(event, links);
+    if (link) showLink(link, { x: event.clientX, y: event.clientY });
+    else showLink(focused());
   };
   const onOut = (event: PointerEvent) => {
     if (!root.contains(event.relatedTarget as Node | null)) showLink(focused());
@@ -194,7 +217,8 @@ type Reports = {
 
 /**
  * Meldet den Link, für den die Statuszeile steht, und wo er liegt: Links in `box` selbst (`frame`
- * null) stehen schon in den Koordinaten des Fensters, die in einem Frame in seinen.
+ * null) stehen schon in den Koordinaten des Fensters, die in einem Frame in seinen. `move` sagt,
+ * wohin sich die Maus auf ihm bewegt.
  */
 const trackHovered = (
   box: Element,
@@ -203,28 +227,39 @@ const trackHovered = (
   signal: AbortSignal,
 ) => {
   // let: lebt über die Ereignisse hinweg bis zum Aufräumen; der Link, für den die Zeile steht,
-  // neu gemessen, wenn die Leseansicht unter ihm scrollt.
-  let shown: { link: Element; target: LinkTarget } | null = null;
-  const show = (link: Element | null, target: LinkTarget | null) => {
-    shown = link && target ? { link, target } : null;
+  // neu gemessen, wenn die Leseansicht unter ihm scrollt. `pointer` bleibt in den Koordinaten
+  // des Fensters: Beim Scrollen ruht die Maus, aber der Frame unter ihr wandert. `pointed` ist das
+  // zuletzt gemeldete Stück.
+  let shown: { link: Element; target: LinkTarget; pointer?: Point; pointed?: Box } | null = null;
+  const inWindow = ({ x, y }: Point): Point => {
+    const { left, top } = originOf(frame);
+    return { x: left + x, y: top + y };
+  };
+  const report = () => {
+    if (!shown) return setHovered(null);
     const { left, width } = box.getBoundingClientRect();
-    const origin = frame?.getBoundingClientRect() ?? { left: 0, top: 0 };
-    // Ein Stück je Zeile: Die Hülle eines umbrochenen Links reicht über fast die ganze Mail (#505).
-    const pieces = [...(link?.getClientRects() ?? [])].map((piece) => ({
-      left: origin.left + piece.left,
-      top: origin.top + piece.top,
-      right: origin.left + piece.right,
-      bottom: origin.top + piece.bottom,
-    }));
-    setHovered(link && target ? { target, left, width, pieces } : null);
+    const pieces = piecesOf(shown.link, frame);
+    shown.pointed = shown.pointer && pieceAt(pieces, shown.pointer);
+    setHovered({ target: shown.target, left, width, pieces, pointed: shown.pointed });
+  };
+  const show = (link: Element | null, target: LinkTarget | null, pointer?: Point) => {
+    shown = link && target ? { link, target, pointer: pointer && inWindow(pointer) } : null;
+    report();
+  };
+  // Nur ein anderes Stück meldet neu, sonst zeichnete React bei jeder Mausbewegung.
+  const move = (to: Point) => {
+    if (!shown?.pointer) return;
+    shown.pointer = inWindow(to);
+    const now = pieceAt(piecesOf(shown.link, frame), shown.pointer);
+    if (!sameBox(now, shown.pointed)) report();
   };
   // Mausrad oder Scrollbalken bewegen den Link ohne pointerover oder focusin (#479).
   const measureAgain = () => {
-    if (shown) show(shown.link, shown.target);
+    if (shown) report();
   };
   // Capture: Es scrollt die Leseansicht, nicht das Fenster, und `scroll` steigt nicht auf.
   window.addEventListener("scroll", measureAgain, { capture: true, passive: true, signal });
-  return show;
+  return { show, move };
 };
 
 /** The frame's documents already watched; every new `srcDoc` brings a new one. */
@@ -236,7 +271,7 @@ const guardFrame = (
   { setHovered, setPending, setMenu }: Reports,
   signal: AbortSignal,
 ) => {
-  const show = trackHovered(element, element, setHovered, signal);
+  const { show, move } = trackHovered(element, element, setHovered, signal);
   const watch = () => {
     const document = element.contentDocument;
     // Auch mit Anker in der Adresse; davor zeigt der Frame `about:blank`.
@@ -246,6 +281,7 @@ const guardFrame = (
     // Erst die Listener, dann gilt das Dokument als beobachtet, zuletzt die Markierung: Ein
     // Link fragt schon nach, bevor er markiert ist.
     watchLinks(document, show, setPending);
+    watchPointer(document, move);
     watchMenu(document, element, setMenu);
     watched.add(document);
     // Der Frame kann auch ohne neues `srcDoc` neu laden („Frame neu laden“ im Browser). Legt der
@@ -276,8 +312,9 @@ const watchElement = (
   signal: AbortSignal,
   kind = MAIL_LINKS,
 ) => {
-  const show = trackHovered(element, null, setHovered, signal);
+  const { show, move } = trackHovered(element, null, setHovered, signal);
   watchLinks(element, show, setPending, signal, kind);
+  watchPointer(element, move, signal);
   watchMenu(element, null, setMenu, signal, kind);
 };
 

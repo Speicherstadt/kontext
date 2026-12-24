@@ -214,6 +214,43 @@ describe("Abmelden", () => {
   });
 });
 
+describe("ein wartendes Löschen eines Termins beim Ende der Anmeldung", () => {
+  /** Plant ein Löschen in der geladenen Seite; `run` ist die Anfrage an den Server. */
+  const pendingDeletion = async (run: () => Promise<unknown>) => {
+    const { scheduleDeletion } = await import("./features/calendar/pending-delete");
+    scheduleDeletion({ hides: () => true, run, delay: 8000, onStart: () => undefined });
+  };
+
+  it("sperrt den Schlüssel auch, wenn das Löschen beim Abmelden hängt", async () => {
+    await load("/mail");
+    const button = await screen.findByRole("button", { name: "Abmelden" });
+    vi.useFakeTimers();
+    await pendingDeletion(never);
+    fireEvent.click(button);
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(reload).toHaveBeenCalled();
+    expect(frame.signOut).toHaveBeenCalledOnce();
+    expect(kept.lock).toHaveBeenCalledOnce();
+  });
+
+  it("hält das Neuladen nicht mit einer Nachfrage auf, wenn ein anderer Tab abmeldet", async () => {
+    await load("/mail");
+    await screen.findByRole("button", { name: "Abmelden" });
+    await pendingDeletion(never);
+    const asks: boolean[] = [];
+    reload.mockImplementation(() => {
+      const unload = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(unload);
+      asks.push(unload.defaultPrevented);
+    });
+    await act(async () => {
+      signOutChannel()!.dispatchEvent(new MessageEvent("message", { data: "signed-out" }));
+    });
+    await vi.waitFor(() => expect(reload).toHaveBeenCalled());
+    expect(asks).toEqual([false]);
+  });
+});
+
 describe("Abmelden, das den Server nicht erreicht hat", () => {
   const known = async () => Response.json({ session: { id: "s1" }, user: {} });
   const away = () => Promise.reject(new Error("weg"));

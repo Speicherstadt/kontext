@@ -330,7 +330,9 @@ Kontext uses JMAP MDN per RFC 9007 (Stalwart 1.2: `MDN/send` and `MDN/parse`, ca
 ## Unsubscribing from newsletters { #newsletter-abbestellen }
 
 If a mail has `List-Unsubscribe` (RFC 2369), “Unsubscribe” appears next to “Show details”
-(`src/features/mail/unsubscribe.tsx`, path: `server/unsubscribe/unsubscribe.ts`):
+(`src/features/mail/unsubscribe.tsx`, path: `server/unsubscribe/unsubscribe.ts`).
+An entry that cannot be read, or a `mailto:` that does not name exactly one address, does not count; the
+next usable one applies. The ways, best first:
 
 - **With one click** (RFC 8058: an https address and `List-Unsubscribe-Post:
   List-Unsubscribe=One-Click`): The Kontext server sends the POST, because the browser may not post to
@@ -2538,6 +2540,11 @@ a series with `recurrenceOverrides`: Stalwart 1.0 rejects both together (`src/jm
 
 Dragging in the week grid always changes only that one occurrence.
 
+Deleting waits for the “Undo” notice (`src/features/calendar/pending-delete.ts`): until then the app only
+hides the appointment, and nothing reaches the server or the attendees. Waiting deletions run one after
+another, and “this and all following” reads the series only then, so that none overwrites another's change.
+Closing or reloading the tab asks first; when the sign-in ends on its own, the waiting deletions are dropped.
+
 ## Event reminders { #erinnerungen-an-termine }
 
 Each event has at most one reminder, stored as a JSCalendar alert (RFC 8984 §4.5.2, in iCalendar a
@@ -2941,8 +2948,11 @@ longer, the session ends anyway (`server/end-grant.ts`).
   sessions behind app passwords and agents do not count, they have their own sections,
   nor do expired ones: Better Auth only deletes a session when its cookie comes back once more,
   and a cookie that expired with it never comes back.
-  You can sign out any other session of the person or all others at once; your own
-  ends with “Sign out” in the menu.
+  You can sign out any other session of the person or all others at once, which also
+  [signs the person out of Documents](#dokumente); your own ends with “Sign out” in the menu.
+  With Documents, “Sign out all others” is there even if no other browser is listed. Better Auth's
+  own routes for ending sessions are off (`DISABLED_PATHS` in `server/auth.ts`), also OpenID Connect's, so
+  the discovery document for Documents names no `end_session_endpoint`.
 - **Other programs:** Stalwart's grants (`x:OAuthGrant`, new in 1.0) for programs that sign
   in directly to Stalwart via OAuth. Every user may read and delete their own
   (`sysOAuthGrant*` is part of the default permissions, `crates/common/src/auth/permissions.rs`), so
@@ -3170,6 +3180,11 @@ Documents from the server (`POST /api/auth/sign-out` in `server/wiring/sign-in.t
 reload and its `logout` message would have reached nobody. Where the company admin ends Kontext's sessions (blocking, departure, deleting, new
 password), Kontext's server therefore also ends those in Documents (`DELETE /api/sessions` with the
 person's token, `endSessionsOf` in `server/wiring/sign-in.ts`); anyone without an account there does not get one.
+The same follows when someone signs out another browser, or all others, under [Access](#zugange). That answer
+does not wait for Documents: Kontext's sessions have ended by then, and nobody is shown what Documents
+answered. Signing out all others always asks Documents, also when no other browser is signed in to Kontext;
+signing out one browser asks it only if that session ended. App passwords and agents never sign in to Documents, so
+revoking one leaves it alone.
 
 These sessions end after every such change, also when Stalwart refuses it or does not answer; at worst
 someone signs in again (`server/company/ending-sessions.ts`). If the answer takes longer than 30

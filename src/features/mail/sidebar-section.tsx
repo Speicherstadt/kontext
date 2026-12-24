@@ -14,6 +14,7 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { useMediaQuery } from "@/components/use-media-query";
 import { cn } from "@/lib/cn";
 import { type Reorder, ReorderItems } from "./reorder";
+import { useSpringOpen } from "./use-spring-open";
 
 /**
  * Die Abschnitte und Ordner, die jemand anders gestellt hat, als sie anfangen. Gespeichert wird die
@@ -111,6 +112,7 @@ export const SidebarSection = ({
   children,
 }: Props) => {
   const [open, toggle] = useFold(id, startsOpen);
+  const spring = useSpringOpen(open ? undefined : () => setOpen(id, startsOpen, true));
   const phone = !useMediaQuery("(min-width: 768px)");
   const marked = !open && holdsOpenFolder;
   const nameId = useId();
@@ -141,6 +143,7 @@ export const SidebarSection = ({
               // Nicht aria-describedby: Das setzt der Tooltip für seinen Hinweis.
               aria-labelledby={foldLabel ? `${nameId} ${countId}` : undefined}
               onClick={toggle}
+              {...spring}
               className={cn(
                 "flex min-w-0 flex-1 items-center gap-2.5 rounded-md px-2.5 text-left hover:bg-hover",
                 mailbox ? "h-8 text-[14px]" : "h-7 text-[12px]",

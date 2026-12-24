@@ -89,6 +89,16 @@ describe("free/busy", () => {
 });
 
 describe("the role Kontext-Server", () => {
+  const current = Object.fromEntries(KONTEXT_SERVER_RIGHTS.map((right) => [right, true]));
+  const retired = {
+    sysEnterpriseUpdate: true,
+    sysCalendarAlarmGet: true,
+    sysCalendarAlarmUpdate: true,
+    sysCalendarSchedulingGet: true,
+    sysCalendarSchedulingUpdate: true,
+    actionInvalidateCaches: true,
+  };
+
   it("is created inheriting User, with exactly the documented rights", () => {
     const [[, args]] = rolePlan([{ id: "b", description: "User" }], ["b"]).calls as [Invocation];
     expect(args).toEqual({
@@ -96,10 +106,88 @@ describe("the role Kontext-Server", () => {
         role: {
           description: "Kontext-Server",
           roleIds: { b: true },
-          enabledPermissions: Object.fromEntries(KONTEXT_SERVER_RIGHTS.map((r) => [r, true])),
+          enabledPermissions: current,
         },
       },
     });
+    for (const right of Object.keys(retired)) expect(current).not.toHaveProperty(right);
+  });
+
+  it("entfernt genau die sechs abgelösten Rechte und ändert beim zweiten Lauf nichts", () => {
+    const enabledPermissions: Record<string, boolean> = {
+      ...current,
+      ...retired,
+      sysRoleUpdate: true,
+    };
+    const role = {
+      id: "f",
+      description: "Kontext-Server",
+      roleIds: { b: true, extra: true },
+      enabledPermissions,
+    };
+    const plan = rolePlan([role], ["b"]);
+    expect(plan.calls).toEqual([
+      [
+        "x:Role/set",
+        {
+          update: {
+            f: {
+              "enabledPermissions/sysEnterpriseUpdate": null,
+              "enabledPermissions/sysCalendarAlarmGet": null,
+              "enabledPermissions/sysCalendarAlarmUpdate": null,
+              "enabledPermissions/sysCalendarSchedulingGet": null,
+              "enabledPermissions/sysCalendarSchedulingUpdate": null,
+              "enabledPermissions/actionInvalidateCaches": null,
+            },
+          },
+        },
+        "0",
+      ],
+    ]);
+    expect(plan.message).toBe(
+      "Rolle „Kontext-Server“ gibt es schon; entfernt: sysEnterpriseUpdate, sysCalendarAlarmGet, sysCalendarAlarmUpdate, sysCalendarSchedulingGet, sysCalendarSchedulingUpdate, actionInvalidateCaches.",
+    );
+
+    const update = plan.calls[0]![1].update as { f: Record<string, null> };
+    for (const path of Object.keys(update.f))
+      delete enabledPermissions[path.slice("enabledPermissions/".length)];
+    const again = rolePlan([role], ["b"]);
+    expect(again.calls).toEqual([]);
+    expect(again.message).not.toContain("entfernt");
+  });
+
+  it("meldet nur direkt entfernte Rechte und ergänzt fehlende Rechte und Vererbung zugleich", () => {
+    const role = {
+      id: "f",
+      description: "Kontext-Server",
+      roleIds: { extra: true },
+      enabledPermissions: { sysCalendarAlarmGet: true, sysRoleUpdate: true },
+      disabledPermissions: { sysEnterpriseUpdate: true },
+    };
+    const extra = {
+      id: "extra",
+      description: "Zusatz",
+      enabledPermissions: { actionInvalidateCaches: true },
+    };
+    const plan = rolePlan([extra, role], ["b"], ["impersonate"]);
+    expect(plan.calls).toEqual([
+      [
+        "x:Role/set",
+        {
+          update: {
+            f: {
+              "enabledPermissions/impersonate": true,
+              "enabledPermissions/sysCalendarAlarmGet": null,
+              "roleIds/b": true,
+            },
+          },
+        },
+        "0",
+      ],
+    ]);
+    expect(plan.message).toBe(
+      "Rolle „Kontext-Server“ gibt es schon; ergänzt: impersonate, erbt User; entfernt: sysCalendarAlarmGet.",
+    );
   });
 
   it("gets only the missing rights and the inherited role", () => {
@@ -116,6 +204,7 @@ describe("the role Kontext-Server", () => {
       ],
     ]);
     expect(plan.message).toContain("impersonate");
+    expect(plan.message).not.toContain("entfernt");
   });
 
   it("stays as it is when complete", () => {
@@ -123,7 +212,7 @@ describe("the role Kontext-Server", () => {
       id: "f",
       description: "Kontext-Server",
       roleIds: { b: true },
-      enabledPermissions: Object.fromEntries(KONTEXT_SERVER_RIGHTS.map((r) => [r, true])),
+      enabledPermissions: current,
     };
     expect(rolePlan([role], ["b"]).calls).toEqual([]);
   });

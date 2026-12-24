@@ -52,6 +52,9 @@ export const useStartMailDrag = () => {
   };
 };
 
+/** Ob gerade eine Mail gezogen wird; ihr Inhalt ist erst beim Ablegen lesbar. */
+export const dragsMail = (event: DragEvent) => event.dataTransfer.types.includes(TYPE);
+
 const readMailDrag = (event: DragEvent): DraggedMail | undefined => {
   const data = event.dataTransfer.getData(TYPE);
   return data ? (JSON.parse(data) as DraggedMail) : undefined;
@@ -93,9 +96,8 @@ export const useMailDrop = () => {
     return {
       "data-drop-over": over === key ? "" : undefined,
       onDragOver: (event: DragEvent) => {
-        const types = event.dataTransfer.types;
-        const isFile = types.includes("Files");
-        if (!types.includes(TYPE) && !isFile) return;
+        const isFile = event.dataTransfer.types.includes("Files");
+        if (!dragsMail(event) && !isFile) return;
         event.preventDefault();
         event.dataTransfer.dropEffect = isFile ? "copy" : "move";
         setOver(key);
