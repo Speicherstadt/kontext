@@ -216,6 +216,37 @@ test.describe("Mehrere Mails auswählen", () => {
     expect(await tint(subjects[0]!)).toBe(open);
   });
 
+  test("Esc hebt zuerst die Auswahl auf, dann schließt es die Mail (#707)", async ({ page }) => {
+    const subjects = [unique("Esc A"), unique("Esc B")];
+    for (const subject of subjects) await addMail("jonas", "jonas", subject);
+    await login(page);
+    await page.getByRole("link").filter({ hasText: subjects[0]! }).click();
+    await expect(page).toHaveURL(/email=/);
+    await box(page, subjects[1]!).click();
+    await expect(page.getByText("1 ausgewählt")).toBeVisible();
+    // Der Fokus steht noch auf dem Kästchen.
+    await page.keyboard.press("Escape");
+    await expect(page.getByText("1 ausgewählt")).toBeHidden();
+    await expect(page).toHaveURL(/email=/);
+    await page.keyboard.press("Escape");
+    await expect(page).not.toHaveURL(/email=/);
+
+    // Ein offenes Menü schließt zuerst nur sich.
+    await page.getByRole("link").filter({ hasText: subjects[0]! }).click();
+    await expect(page).toHaveURL(/email=/);
+    await box(page, subjects[1]!).click();
+    await page.getByRole("link").filter({ hasText: subjects[1]! }).click({ button: "right" });
+    await expect(page.getByRole("menu")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menu")).toBeHidden();
+    await expect(page.getByText("1 ausgewählt")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByText("1 ausgewählt")).toBeHidden();
+    await expect(page).toHaveURL(/email=/);
+    await page.keyboard.press("Escape");
+    await expect(page).not.toHaveURL(/email=/);
+  });
+
   test("x nimmt die offene Mail in die Auswahl", async ({ page }) => {
     const subject = unique("Auswahl per Taste");
     await addMail("jonas", "jonas", subject);

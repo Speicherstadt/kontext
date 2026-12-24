@@ -20,7 +20,7 @@ afterEach(cleanup);
 
 it("zeigt den Suchbegriff neben der Zahl, ohne ihn jedes Mal vorlesen zu lassen", () => {
   const email = { id: "1", keywords: {}, mailboxIds: {} } as unknown as EmailSummary;
-  render(
+  const { container } = render(
     <SelectionBar
       picked={[{ accountId: "jonas", email }]}
       allPicked
@@ -33,4 +33,6 @@ it("zeigt den Suchbegriff neben der Zahl, ohne ihn jedes Mal vorlesen zu lassen"
   );
   expect(screen.getByText("· rechnung").closest("[aria-live]")).toBeNull();
   expect(screen.getByText("1 ausgewählt").getAttribute("aria-live")).toBe("polite");
+  // Daran erkennt das ✕ der Mail, dass Esc zuerst der Auswahl gilt.
+  expect(container.querySelector("[data-selection-bar]")).toBeTruthy();
 });

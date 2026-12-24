@@ -5,10 +5,8 @@
  * (the Firmenverwaltung before its telephony, the app's files last).
  */
 
-import { dirname, join } from "node:path";
 import { Hono } from "hono";
 import { version as packageVersion } from "../package.json";
-import { createCategoryStore } from "./categories/store";
 import { viewerOf } from "./chat/routes";
 import { createChatStore } from "./chat/store";
 import { attachClientIp, createKontextClientIp, remoteAddressOf } from "./client-ip";
@@ -22,11 +20,10 @@ import { createJmapProxy } from "./jmap-proxy";
 import { createHub } from "./live/hub";
 import { createLiveRoutes } from "./live/routes";
 import { createPhotoRoutes } from "./photos/routes";
-import { createPhotoStore } from "./photos/store";
+import type { PhotoStore } from "./photos/store";
 import { createPlaceRoutes } from "./places/routes";
 import { createSessionInfo } from "./session-info";
 import { createAuthorityStore } from "./smime/authorities";
-import { createSnoozeStore } from "./snooze/store";
 import { createTaskStore } from "./tasks/store";
 import { mountAgents } from "./wiring/agents";
 import { mountCalls } from "./wiring/calls";
@@ -40,6 +37,7 @@ import {
   mountMailHelpers,
 } from "./wiring/mail";
 import { mountPush } from "./wiring/push";
+import { createSharedData } from "./wiring/shared-data";
 import { createSignIn, mountSignIn, type SignIn } from "./wiring/sign-in";
 import { mountStatic } from "./wiring/static";
 import { mountDav, mountTasks } from "./wiring/tasks";
@@ -96,6 +94,7 @@ const mountDocuments = (
 const mountPlacesAndPhotos = (
   app: Hono,
   env: Env,
+  photos: PhotoStore,
   session: ReturnType<typeof createSessionInfo>,
 ) => {
   app.route(
@@ -106,19 +105,14 @@ const mountPlacesAndPhotos = (
       accountsOf: session.accountsOf,
     }),
   );
-  app.route(
-    "/api/photos",
-    createPhotoRoutes({
-      store: createPhotoStore(join(dirname(env.DATABASE_PATH), "photos")),
-      accountsOf: session.accountsOf,
-    }),
-  );
+  app.route("/api/photos", createPhotoRoutes({ store: photos, accountsOf: session.accountsOf }));
 };
 
 export const createApp = async (env: Env) => {
   const signIn = await createSignIn(env);
   const { db, auth, grants } = signIn;
-  const categories = createCategoryStore(db);
+  const hub = createHub();
+  const { categories, snippets, snoozes, photos } = createSharedData(env, db, hub);
   const app = new Hono();
   guard(app, env);
   const chat = createChat(env, db);
@@ -146,7 +140,6 @@ export const createApp = async (env: Env) => {
   if (company) {
     await mountExternalAccounts(app, { env, db, grants, importer: company.importer, session });
   }
-  const hub = createHub();
   app.route(
     "/api/live",
     createLiveRoutes({
@@ -160,7 +153,6 @@ export const createApp = async (env: Env) => {
   const pusher = await mountPush(app, { env, db, grants, infoOf: session.infoOf });
   const chatStore = createChatStore(db, chat.messages);
   const tasks = createTaskStore(db);
-  const snoozes = createSnoozeStore(db);
   /** A board got tasks the server made (telephony, CalDAV, rules): tell who sees it. */
   const tasksChanged = (accountId: string) =>
     hub.publish({ type: "tasks", accountId }, (viewer) => viewer.accountIds.includes(accountId));
@@ -181,8 +173,8 @@ export const createApp = async (env: Env) => {
   const taskNotices = mountTasks(app, { env, tasks, hub, pusher, session });
   mountDocuments(app, env, signIn, company?.mailboxFolders ?? null);
   const mcp = await mountAgents(app, { env, signIn, taskNotices });
-  mountMailHelpers(app, { env, db, grants, snoozes, pusher, session });
-  mountPlacesAndPhotos(app, env, session);
+  mountMailHelpers(app, { env, db, grants, snippets, snoozes, pusher, session });
+  mountPlacesAndPhotos(app, env, photos, session);
   mountEncryption(app, { env, db, pusher, session, smimeAuthorities });
   await mountInvitations(app, { env, grants, session });
   mountDav(app, { env, db, grants, tasks, snoozes, changed: tasksChanged, signIn: mcp });

@@ -31,7 +31,42 @@ const Fields = ({ onKey, onCheckbox }: { onKey: () => void; onCheckbox?: boolean
   );
 };
 
+/** Wie mail-page.tsx: Die offene Mail schließt mit Esc, die Liste hebt damit die Auswahl auf. */
+const Closing = ({ onClose }: { onClose: () => void }) => {
+  useShortcuts({ esc: onClose }, { last: true });
+  return null;
+};
+const Clearing = ({ onClear }: { onClear?: () => void }) => {
+  useShortcuts({ esc: onClear }, { onCheckbox: true });
+  return <input type="checkbox" aria-label="Auswählen" />;
+};
+
 describe("useShortcuts", () => {
+  it("Esc hebt zuerst die Auswahl auf und schließt erst dann, egal was zuerst da war", () => {
+    const [onClose, onClear] = [vi.fn(), vi.fn()];
+    const page = (clear?: () => void) => (
+      <>
+        <Closing onClose={onClose} />
+        <Clearing onClear={clear} />
+      </>
+    );
+    const { rerender } = render(page(onClear));
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect([onClear.mock.calls.length, onClose.mock.calls.length]).toEqual([1, 0]);
+    rerender(page());
+    fireEvent.keyDown(document.body, { key: "Escape", repeat: true });
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect([onClear.mock.calls.length, onClose.mock.calls.length]).toEqual([1, 1]);
+  });
+
+  it("gehaltenes Esc, das ein Menü schloss, hebt nicht auch noch die Auswahl auf", () => {
+    const onClear = vi.fn();
+    render(<Clearing onClear={onClear} />);
+    fireEvent.keyDown(document.body, { key: "Escape", repeat: true });
+    expect(onClear).not.toHaveBeenCalled();
+  });
+
   it("keeps the page's keys quiet while a question is open", async () => {
     const onNew = vi.fn();
     render(

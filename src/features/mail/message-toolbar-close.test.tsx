@@ -16,7 +16,7 @@ afterEach(cleanup);
 
 // Wie in message-view.tsx: Esc gilt für die ganze Mail, der Knopf steht in ihrer Leiste.
 const Pane = ({ onClose }: { onClose: () => void }) => {
-  useShortcuts({ esc: onClose });
+  useShortcuts({ esc: onClose }, { last: true, onCheckbox: true });
   return <CloseButton onClose={onClose} />;
 };
 
@@ -78,4 +78,16 @@ it("lässt die Mail offen, solange das Kontextmenü einer Zeile offen ist", asyn
   );
   fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
   expect(onClose).not.toHaveBeenCalled();
+});
+
+it("lässt die Mail offen, solange Mails ausgewählt sind: Esc gilt zuerst der Auswahl (#707)", async () => {
+  const onClose = await hoverClose(<div data-selection-bar="">1 ausgewählt</div>);
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  expect(onClose).not.toHaveBeenCalled();
+});
+
+it("schließt die Mail auch, wenn der Fokus noch auf einem Kästchen steht (#707)", async () => {
+  const onClose = await hoverClose(<input type="checkbox" aria-label="Auswählen" />);
+  fireEvent.keyDown(screen.getByLabelText("Auswählen"), { key: "Escape" });
+  expect(onClose).toHaveBeenCalledTimes(1);
 });

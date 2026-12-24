@@ -241,7 +241,7 @@ export const useMailActions = () => {
     },
     /**
      * Moves to the trash (answering with the move); in the trash it deletes for good. Aus „Geplant“
-     * stoppt es zuerst den Versand; „Rückgängig“ bringt die Mail dann zu den Entwürfen.
+     * stoppt es den Versand gleich mit; „Rückgängig“ bringt die Mail dann zu den Entwürfen.
      */
     remove: (accountId: string, ids: string[], from: string) =>
       remove.mutateAsync({ accountId, ids, from }),

@@ -1018,7 +1018,8 @@ without sitting twice in two folders as with Gmail's labels.
 - **Renaming** keeps the keyword, so the mails keep their category. Removing only hides
   it; the keyword stays on the mails.
 - **Shared mailboxes:** categories on a mail in info@ are seen by all members. This turns
-  info@ into a small task list (“In Bearbeitung” → “Erledigt”).
+  info@ into a small task list (“In Bearbeitung” → “Erledigt”). A change to the list itself
+  [reaches the others without a reload](#geteilte-daten).
 - **Set** in the mail's “Category” menu (several in a row, the menu stays open);
   **find** via the sidebar, which searches `in:info@ kategorie:"…"`, or with
   `kategorie:`/`label:` in search; **automatically** via a rule (“Set category”: Sieve
@@ -1672,8 +1673,8 @@ flowchart LR
 
 Every open app keeps a connection `/api/live` (server-sent events, `server/live/`). The server
 only remembers who is connected (`hub.ts`) and sends each event to those who may see it: new
-messages, “is typing …”, read markers, changed channels, who is online, changed task boards, calls
-and phone calls. Stalwart still reports mail itself (JMAP Push), except in accounts that are only
+messages, “is typing …”, read markers, changed channels, who is online, changed task boards, calls,
+phone calls and changed [shared data](#geteilte-daten). Stalwart still reports mail itself (JMAP Push), except in accounts that are only
 shared ([Deputy](#vertretung)).
 
 - A comment every 25 seconds so that proxies do not close the quiet connection; Caddy does not
@@ -1687,7 +1688,26 @@ shared ([Deputy](#vertretung)).
   wait until the first has its answer.
 - After 15 minutes the server ends the connection, and the browser reopens it right away – with the
   current permissions from the JMAP session. The app also reopens it when its accounts change.
-  After an interruption the app reloads chat and tasks so that nothing is missing.
+  After an interruption the app reloads chat, tasks and shared data so that nothing is missing.
+
+### Shared data { #geteilte-daten }
+
+Categories, snippets and snooze times of a mailbox and the profile photos are in Kontext's own storage,
+so Stalwart reports nothing when they change. The server does (`server/live/shared-data.ts`):
+
+- It wraps the stores, not the routes, so changes the server makes itself are reported too, such as
+  categories brought along by a migration or a snoozed mail that is back.
+- The event names the kind and the mailbox (`{"type":"categories","accountId":"…"}`), for photos only the
+  kind, never the content. The app then fetches exactly this data through the usual routes with their
+  permissions, also in the person's other tabs.
+- Only those who can open the mailbox hear it; photos go to everyone signed in. Because a connection lives
+  for minutes, `publishChecked` (`hub.ts`) asks for the access again before each of these events, at most
+  half a minute old as for every request. Whoever has lost the mailbox gets nothing. If the access cannot be
+  determined (signed out, Stalwart unreachable), the server ends the connection instead; the app reconnects
+  and catches up.
+- The app fetches this data once more each time it connects, including the first time, because something may
+  have changed between loading the page and connecting.
+- Open forms keep what was typed. A snippet that a colleague deletes while you edit it keeps its form.
 
 ## Printing { #drucken }
 
@@ -1874,8 +1894,8 @@ there (`undoStatus: "canceled"`, RFC 8621 §7). It then takes the recipients fro
   ahead), tomorrow at 8 am, Monday at 8 am (on Mondays before 8 am: today at 8 am, never more than
   the 7 days the server holds), or a time of your choice. Until then the mail sits in the
   folder [Scheduled](#geplant), with the time in the list and “Unsend” in the mail.
-- **Taking it back:** first the sending is stopped, then the mail goes back to the drafts and opens
-  for editing – a mail that did go out never sits in the drafts.
+- **Taking it back:** one call stops the sending and, only if that worked, puts the mail back among the
+  drafts (`onSuccessUpdateEmail`, RFC 8621 §7.5); then it opens for editing.
 - **Refused:** If Stalwart refuses every recipient already at `RCPT TO` (an address in its own
   domain that does not exist, or its rate limit: by default 25 mails per hour from one sender
   domain to the same address), `EmailSubmission/set` still succeeds: Stalwart queues nothing and
@@ -1904,17 +1924,25 @@ Thunderbird or on the phone either. Kontext creates it the first time, with the 
   If nobody suitable is signed in, the mail goes out on time but stays in Scheduled until the next
   sign-in. A time without a mail in the folder expires five minutes after the send time (the app
   stores the time first and files the mail second, and the send time can pass in between).
-- **Stopped but still there:** if a submission was cancelled and the mail stayed in Scheduled (the tab
-  closed before it was moved), the server puts it among the drafts at the send time, not into Sent: `release` in
-  `server/scheduled/scheduled.ts` tells `final` from `canceled`.
-  Stalwart forgets submissions three days after the send time (`expungeSubmissionsAfter`,
-  `crates/email/src/message/delete.rs`); if no one is signed in until then, a cancelled mail counts as sent.
+- **Stopped but still there:** closing the tab right after “Unsend” or deleting does not leave the mail in
+  Scheduled (`cancelSubmissions` in `src/jmap/submissions.ts`). It can stay if another program cancels the
+  submission, or if the tab closes where a second call is needed: for your own copy and in a mailbox
+  without Trash. At the send time the server puts the mail among the drafts and the copy into Trash, not
+  into Sent: `release` in `server/scheduled/scheduled.ts` tells `final` from `canceled`. Stalwart forgets
+  submissions three days after the send time (`expungeSubmissionsAfter`,
+  `crates/email/src/message/delete.rs`); if no one is signed in until then, such a mail or copy counts
+  as sent.
+- **Merged conversation:** if Stalwart merges the conversation with another after scheduling, the mail gets
+  a new id, while the submission and the stored time keep the old one. Deleting then needs a second call
+  too; if the tab closes before it, the mail stays in Scheduled until you delete it. If the mail goes out,
+  the server does not find it either and it stays in Scheduled; deleting it answers that it is too late
+  until Stalwart has forgotten the submission.
 - **Time:** `GET /api/scheduled` gives it to everyone who can see the Scheduled folder, including deputies
   and read-only access. “Unsend” is only offered to members, as Stalwart shows only them the submission;
   the notice in the mail tells the others why. If Kontext does not deliver the times, members see
   those of the submissions.
-- **Deleting** stops the sending first (`stopSending` in `src/jmap/scheduled.ts`), and “Undo” then
-  brings the mail back as a draft and says so. If the sending cannot be stopped, or the mail is
+- **Deleting** stops the sending and moves the mail to Trash in the same call (`stopSending` in
+  `src/jmap/scheduled.ts`), and “Undo” then brings the mail back as a draft and says so. If the sending cannot be stopped, or the mail is
   already out, it stays. Archive, move, spam and snooze are not offered there: the mail would go out
   from another folder without showing it. `src/mail-core/scheduled-mails.ts` asks the server where the
   mails lie before the app moves, snoozes or deletes them, as a scheduled reply can also be opened from the inbox's
@@ -1937,7 +1965,8 @@ Thunderbird or on the phone either. Kontext creates it the first time, with the 
 
 Canned replies are stored in Kontext's SQLite (`snippets`, `server/snippets/`), per account: your
 own only for yourself, those of a shared mailbox for everyone who works in it – anyone who may do
-more than read the mailbox may create and edit them. They are managed under Settings → Snippets;
+more than read the mailbox may create and edit them, and the others see it
+[without a reload](#geteilte-daten). They are managed under Settings → Snippets;
 in the compose window, “Insert snippet” (at the end of the formatting bar) offers your own and
 those of the sending mailbox. The text goes in at the cursor. `src/lib/snippet-fill.ts` (pure, with
 tests) fills the placeholders: `{Vorname}` and `{Name}` from the first recipient, `{Datum}`
@@ -1958,7 +1987,8 @@ A mail “out of the way until …”: the button with the alarm clock above the
   `\Snoozed`, so also visible in Thunderbird); Kontext creates it the first time. There every mail
   shows “Back …”, the next one first, and inside the mail “Bring back now”.
 - **Time:** JMAP has no snooze; the times are stored in Kontext's SQLite (`snoozes`,
-  `server/snooze/`), per account – in info@ the team sees when a mail comes back. The time is saved
+  `server/snooze/`), per account – in info@ the team sees when a mail comes back, also when
+  only the time changes ([shared data](#geteilte-daten)). The time is saved
   first, then the mail is moved; a time without a mail in the folder expires.
 - **Back:** every minute the server brings back what is due (`waker.ts`), with the token of the
   newest session of whoever snoozed the mail – if they are signed out, with that of a colleague
@@ -2270,7 +2300,8 @@ Keyboard shortcuts are single keys as in Gmail and are listed in `src/lib/shortc
 input field or a dialog has focus, no key does anything. A checkbox counts as an input field, except
 for the keys of the calendar, of the contacts (not while editing) and of the app bar (`onCheckbox` in
 `src/components/use-shortcuts.ts`): closing the context menu of a calendar or a task leaves the focus
-on its checkbox.
+on its checkbox. The same goes for Esc in mail and contacts: it first clears the selection; the open mail
+closes only with the next press (`last`), not while the key is held.
 
 ## Notifications { #benachrichtigungen }
 
@@ -2386,7 +2417,8 @@ initials. Two sources:
   lists the photos with their version (the file's modification time) for everyone signed in; the app loads
   `/api/photos/<id>?v=<Version>`, which the browser may keep permanently. Everyone can change and delete only
   their own. It shows up in chat, in calls, on tasks, in the employee list, when sharing and next to mail from
-  colleagues (found via the account ID or the email address, `src/lib/photo.ts`).
+  colleagues (found via the account ID or the email address, `src/lib/photo.ts`). A new photo reaches
+  the open apps [without a reload](#geteilte-daten).
 - **Photos in contacts.** JSContact keeps them in `media` with `kind: "photo"` (RFC 9553 §2.6.4). Stalwart
   only accepts `uri` there, no `blobId` (`crates/jmap/src/contact/set.rs`), so the app writes the photo into
   the card as a `data:` URI; via CardDAV it reaches the phone as `PHOTO`. The app only shows photos embedded

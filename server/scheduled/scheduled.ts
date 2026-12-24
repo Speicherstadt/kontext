@@ -89,7 +89,7 @@ const setEmail = async (call: Call, { accountId, emailId }: MailRef, patch: obje
 
 /**
  * Bringt eine Mail, deren Sendezeit vorbei ist, von „Geplant“ nach „Gesendet“. Wurde der Versand
- * gestoppt und die Mail blieb liegen (der Tab ging zu, bevor sie verschoben war), kommt sie zu den
+ * gestoppt und die Mail blieb liegen (ein anderes Programm hat ihn abgebrochen), kommt sie zu den
  * Entwürfen. Die Kopie im eigenen Postfach hat keinen Versand; bei ihr zählt der der Mail, von der
  * sie stammt, und ging die nie raus, kommt die Kopie in den Papierkorb. Das Schlüsselwort der Kopie
  * kann auch setzen, wer nur lesen darf: Darum geht der eigene Versand immer vor, und endgültig

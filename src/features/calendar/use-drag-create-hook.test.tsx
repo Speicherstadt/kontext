@@ -72,6 +72,19 @@ describe("useDragCreate", () => {
     expect(opened).not.toHaveBeenCalled();
   });
 
+  it("lässt Escape beim Aufziehen nichts anderes schließen", () => {
+    const { getByTestId } = render(<Column />);
+    const elsewhere = vi.fn();
+    document.addEventListener("keydown", elsewhere, true);
+    fireEvent.pointerDown(getByTestId("hour"), mouse(605));
+    fireEvent.pointerMove(window, { clientX: 10, clientY: 640 });
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    document.removeEventListener("keydown", elsewhere, true);
+
+    expect(renders).toHaveBeenLastCalledWith(null);
+    expect(elsewhere).not.toHaveBeenCalled();
+  });
+
   it("legt keinen Termin an, wenn der Browser das Ziehen abbricht", () => {
     const { getByTestId } = render(<Column />);
     fireEvent.pointerDown(getByTestId("hour"), mouse(605));

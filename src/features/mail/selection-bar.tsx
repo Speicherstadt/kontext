@@ -302,7 +302,7 @@ export const SelectionBar = (props: Props) => {
   const { picked, folderId, inJunk, isDraft, onClear } = props;
   const a = useSelectionActions({ picked, folderId, inJunk, onClear });
   return (
-    <div className="flex min-w-0 flex-col justify-center gap-1">
+    <div data-selection-bar="" className="flex min-w-0 flex-col justify-center gap-1">
       <PickHeader {...props} />
       <ActionRow
         a={a}
