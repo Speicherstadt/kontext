@@ -116,6 +116,8 @@ export const useComposerFiles = ({
 
   /** The files in Stalwart into the browser, then the draft that held them (and the text) goes. */
   const withdrawDraft = async () => {
+    // Off again before its turn came: the draft stays. A form closed meanwhile saves no new one.
+    if (!state.confidential.current) return;
     takeBlobs(await held.pull(latestFiles.current));
     const saved = state.savedDraft.current;
     if (!saved) return;
