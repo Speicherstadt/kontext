@@ -8,6 +8,7 @@ import { Users } from "lucide-react";
 import { type ReactNode, type RefObject, useEffect, useRef } from "react";
 import { TabBar } from "@/components/shell/tab-bar-slot";
 import { Loading, PlaceholderRows } from "@/components/ui/placeholder";
+import { useMediaQuery } from "@/components/use-media-query";
 import type { MailSearch } from "@/features/mail/search-params";
 import { DeviceOffer } from "@/features/notifications/device-offer";
 import { usePhotoOf } from "@/features/photos/queries";
@@ -127,6 +128,20 @@ export const FilterChips = ({
 
 type Picks = ReturnType<typeof useListPicks>;
 
+/**
+ * Starts picking where no mouse can hover the pictures: on phones beside the title, on tablets, where
+ * the narrow column has no room there, beside the filters.
+ */
+const SelectButton = ({ picks, className }: { picks: Picks; className?: string }) => (
+  <button
+    type="button"
+    onClick={() => picks.setSelecting(true)}
+    className={cn("shrink-0 self-center text-[14px] font-medium text-accent", className)}
+  >
+    {m.mail_select_mode()}
+  </button>
+);
+
 /** Title, counts, sorting and "Auswählen" – or the selection bar while mails are picked. */
 const ListTitle = ({ props, picks, showBar }: { props: Props; picks: Picks; showBar: boolean }) => {
   const { rows, title, subtitle, unread, sortable = true } = props;
@@ -156,16 +171,7 @@ const ListTitle = ({ props, picks, showBar }: { props: Props; picks: Picks; show
         </span>
         {props.titleAction}
         {sortable ? <SortMenu /> : null}
-        {/* Phones have no hover: picking starts with this. */}
-        {rows.length ? (
-          <button
-            type="button"
-            onClick={() => picks.setSelecting(true)}
-            className="self-center text-[14px] font-medium text-accent md:hidden"
-          >
-            {m.mail_select_mode()}
-          </button>
-        ) : null}
+        {rows.length ? <SelectButton picks={picks} className="md:hidden" /> : null}
       </div>
     </div>
   );
@@ -180,6 +186,8 @@ type HeaderProps = {
 
 const ListHeader = ({ props, picks, showBar, searchRef }: HeaderProps) => {
   const { search, filters, listAction } = props;
+  const tablet = useMediaQuery("(min-width: 768px) and (pointer: coarse)");
+  const selectHere = tablet && props.rows.length > 0 && !showBar;
   const chips = filters ?? (
     <FilterChips
       options={[
@@ -193,9 +201,11 @@ const ListHeader = ({ props, picks, showBar, searchRef }: HeaderProps) => {
       <PhoneBar accountLabel={props.accountLabel} />
       <ListTitle props={props} picks={picks} showBar={showBar} />
       <SearchBox ref={searchRef} key={search.q ?? ""} initial={search.q} />
-      {listAction ? (
-        <div className="flex items-center justify-between gap-2">
+      {selectHere || listAction ? (
+        <div className="flex items-center gap-2">
           {chips}
+          <span className="grow" />
+          {selectHere ? <SelectButton picks={picks} /> : null}
           {listAction}
         </div>
       ) : (

@@ -193,10 +193,12 @@ export const MessageRow = ({
           // The link's focus ring, around the whole row and inside it: outside the link the row
           // cuts it off, and only its left edge was left, a bar between picture and text.
           "has-[a:focus-visible]:[outline:var(--focus-ring)] has-[a:focus-visible]:-outline-offset-2",
-          // Markiert: die ganze Zeile getönt, offen, ausgewählt oder unter der Maus kräftiger.
+          // Markiert oder ausgewählt: die ganze Zeile getönt, offen oder unter der Maus kräftiger.
           flagged
             ? cn("bg-flag hover:bg-flag-strong", (active || selected) && "bg-flag-strong")
-            : cn("hover:bg-hover", active && "bg-subtle", selected && "bg-accent/8"),
+            : selected
+              ? cn("bg-accent/8 hover:bg-accent/12", active && "bg-accent/12")
+              : cn("hover:bg-hover", active && "bg-subtle"),
           offset !== 0 && !flagged && "bg-bg",
         )}
         style={offset ? { transform: `translateX(${offset}px)` } : undefined}

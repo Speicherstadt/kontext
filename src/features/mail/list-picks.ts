@@ -69,6 +69,12 @@ export const useListPicks = (
 export const isOpen = (row: Row, search: MailSearch) =>
   row.email.id === search.email && (!row.account || row.account.id === search.account);
 
+/** Moves the focus to a row's link, if it stands in the list; else Enter would open the old row. */
+const focusRow = (list: HTMLElement | null, index: number) => {
+  if (list?.contains(document.activeElement))
+    list.querySelector<HTMLElement>(`[data-index="${index}"] a`)?.focus({ preventScroll: true });
+};
+
 type Keys = {
   rows: Row[];
   search: MailSearch;
@@ -96,6 +102,7 @@ export const useListKeys = ({
     if (!next) return;
     onOpen(next);
     virtualizer.scrollToIndex(rows.indexOf(next), { align: "auto" });
+    focusRow(virtualizer.scrollElement, rows.indexOf(next));
     void navigate({
       to: ".",
       search: (prev) => ({

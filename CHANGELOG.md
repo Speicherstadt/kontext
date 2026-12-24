@@ -10,7 +10,10 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 - Mail: Shift-click in the list now includes the open mail as the start of the range, and no longer
   leaves a black bar between picture and text; the focus ring goes around the whole row.
 - Mail: the checkbox in the list appears only when the mouse is over the sender's picture, no longer
-  anywhere on the row, so the pictures stay put while you move through the list.
+  anywhere on the row, so the pictures stay put while you move through the list. Tablets, which cannot hover, now have
+  “Select” above the list.
+- Mail: selected mails stay blue under the mouse, and the open one stands out among them. `j` and `k`
+  take the keyboard focus along, so Enter no longer goes back to the mail before.
 - Mail: folders with subfolders fold like the mailboxes, with the arrow on the left, and stay the way
   you left them on each device; a folded folder is marked while the open folder is inside. The
   categories and the storage bar name their mailbox, and your own mailbox's heading is a little

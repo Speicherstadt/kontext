@@ -181,11 +181,12 @@ IMAP and SMTP.
   reading pane is very narrow.
   On the PC, the ✕ at the far right or `Esc` closes the mail; on the phone, the arrow on the left does.
 - **Several mails at once** (checkbox on the left of every row, Ctrl/Shift-click, `x`; on the phone
-  long press): archive, delete, snooze, spam, read/unread, flag, create tasks, forward as
-  attachment, category, move. The checkbox sits in place of the picture and appears as soon as the
-  mouse is over the picture (not the rest of the row), the keyboard focus is there or mails are
-  selected. The actions stay on one line; in a narrow list the last ones are under “More actions”
-  (the three dots). Shift-click selects everything from the mail you last opened or selected.
+  long press, there and on the tablet also “Select”): archive, delete, snooze, spam, read/unread,
+  flag, create tasks, forward as attachment, category, move. The checkbox sits in place of the
+  picture and appears as soon as the mouse is over the picture (not the rest of the row), the
+  keyboard focus is there or mails are selected. The actions stay on one line; in a narrow list the
+  last ones are under “More actions” (the three dots). Shift-click selects everything from the mail
+  you last opened or selected. Selected mails are tinted blue, the open one more strongly.
 - **Width of the list:** drag the line between the list and the open mail; a double-click brings
   back the default. With the keyboard, Tab to the line and use ← and →. The width is kept per device.
 - **Right-click on a mail** in the list opens its menu, also with the context-menu key or

@@ -139,6 +139,40 @@ test.describe("Mehrere Mails auswählen", () => {
     await expect(row).toHaveCSS("outline-offset", "-2px");
   });
 
+  test("j nimmt den Fokus mit: Enter öffnet die neue Mail, nicht die alte", async ({ page }) => {
+    const subjects = [unique("Fokus A"), unique("Fokus B")];
+    for (const subject of subjects) await addMail("jonas", "jonas", subject);
+    await login(page);
+    await page.getByRole("list", { name: "Posteingang" }).getByText(subjects[1]!).click();
+    await expect(page.getByRole("heading", { name: subjects[1]! })).toBeVisible();
+    await page.keyboard.press("j");
+    await expect(page.getByRole("heading", { name: subjects[0]! })).toBeVisible();
+    await expect(page.getByRole("link", { name: new RegExp(subjects[0]!) })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { name: subjects[0]! })).toBeVisible();
+  });
+
+  test("ausgewählte Zeilen bleiben unter der Maus blau, die offene ist kräftiger", async ({
+    page,
+  }) => {
+    const subjects = [unique("Tönung A"), unique("Tönung B")];
+    for (const subject of subjects) await addMail("jonas", "jonas", subject);
+    await login(page);
+    const list = page.getByRole("list", { name: "Posteingang" });
+    await list.getByText(subjects[1]!).click();
+    await list.getByText(subjects[0]!).click({ modifiers: ["Shift"] });
+    await expect(page.getByText("2 ausgewählt")).toBeVisible();
+    const tint = (subject: string) =>
+      box(page, subject)
+        .locator("xpath=../..")
+        .evaluate((row) => getComputedStyle(row).backgroundColor);
+    await page.mouse.move(0, 0);
+    const [picked, open] = [await tint(subjects[0]!), await tint(subjects[1]!)];
+    expect(open).not.toBe(picked);
+    await list.getByText(subjects[0]!).hover();
+    expect(await tint(subjects[0]!)).toBe(open);
+  });
+
   test("x nimmt die offene Mail in die Auswahl", async ({ page }) => {
     const subject = unique("Auswahl per Taste");
     await addMail("jonas", "jonas", subject);
@@ -507,5 +541,19 @@ test.describe("Wischen am Handy @phone", () => {
     await expect
       .poll(async () => (await stateOf("max", "max", [subject]))[subject]?.folder)
       .toBe("trash");
+  });
+});
+
+test.describe("Mails auswählen am Tablet", () => {
+  test.use({ viewport: { width: 1024, height: 1366 }, hasTouch: true, isMobile: true });
+
+  test("ohne Maus steht „Auswählen“ über der Liste", async ({ page }) => {
+    const subject = unique("Tablet Auswahl");
+    await addMail("jonas", "jonas", subject);
+    await login(page);
+    await page.getByRole("button", { name: "Auswählen", exact: true }).tap();
+    await expect(box(page, subject)).toHaveCSS("opacity", "1");
+    await box(page, subject).tap();
+    await expect(page.getByText("1 ausgewählt")).toBeVisible();
   });
 });

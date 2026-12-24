@@ -1,8 +1,13 @@
-import { act, renderHook } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { EmailSummary } from "@/jmap/types";
 import type { Row } from "./list-frame";
-import { useListPicks } from "./list-picks";
+import { useListKeys, useListPicks } from "./list-picks";
+
+const navigate = vi.hoisted(() => vi.fn());
+vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
+vi.mock("./undo", () => ({ useUndoShortcut: () => undefined }));
+afterEach(cleanup);
 
 const rowsOf = (...ids: string[]): Row[] => ids.map((id) => ({ email: { id } as EmailSummary }));
 const rows = rowsOf("1", "2", "3", "4", "5");
@@ -74,5 +79,57 @@ describe("Shift-Klick in der Mailliste", () => {
     const list = setup();
     list.pick("4", true);
     expect(list.picked()).toBe("4");
+  });
+});
+
+const List = ({ open }: { open: string }) => {
+  const scroller = { current: null as HTMLDivElement | null };
+  useListKeys({
+    rows,
+    search: { email: open },
+    isDraft: false,
+    virtualizer: {
+      scrollToIndex: () => undefined,
+      get scrollElement() {
+        return scroller.current;
+      },
+    } as never,
+    searchRef: { current: null },
+    pickOpen: () => undefined,
+    onOpen: () => undefined,
+  });
+  return (
+    <>
+      <div ref={scroller}>
+        {rows.map(({ email }, index) => (
+          <div key={email.id} data-index={index}>
+            <input type="checkbox" aria-label={`Kästchen ${email.id}`} />
+            <a href="/mail">Mail {email.id}</a>
+          </div>
+        ))}
+      </div>
+      <button type="button">Antworten</button>
+    </>
+  );
+};
+
+describe("j und k in der Mailliste", () => {
+  const link = (id: string) => screen.getByRole("link", { name: `Mail ${id}` });
+
+  it("nehmen den Fokus aus der Zeile der offenen Mail mit", () => {
+    render(<List open="2" />);
+    link("2").focus();
+    fireEvent.keyDown(link("2"), { key: "j" });
+    expect(document.activeElement).toBe(link("3"));
+    fireEvent.keyDown(link("3"), { key: "k" });
+    expect(document.activeElement).toBe(link("1"));
+  });
+
+  it("lassen den Fokus, wo er außerhalb der Liste steht", () => {
+    render(<List open="2" />);
+    const reply = screen.getByRole("button", { name: "Antworten" });
+    reply.focus();
+    fireEvent.keyDown(reply, { key: "j" });
+    expect(document.activeElement).toBe(reply);
   });
 });

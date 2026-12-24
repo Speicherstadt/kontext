@@ -60,10 +60,16 @@ describe("Die Flagge", () => {
   }
 });
 
-describe("Text auf einer markierten Zeile", () => {
+describe("Text auf einer markierten oder ausgewählten Zeile", () => {
   for (const [theme, t] of Object.entries(themes)) {
-    for (const ground of ["flag", "flag-strong"]) {
-      const row = rgb(t[ground]!);
+    // Ausgewählt: `bg-accent/8`, offen oder unter der Maus `bg-accent/12`; /15 wäre für Nebentext zu viel.
+    const grounds: [string, ReturnType<typeof rgb>][] = [
+      ["flag", rgb(t.flag!)],
+      ["flag-strong", rgb(t["flag-strong"]!)],
+      ["accent/8", over(rgb(t.accent!), rgb(t.bg!), 0.08)],
+      ["accent/12", over(rgb(t.accent!), rgb(t.bg!), 0.12)],
+    ];
+    for (const [ground, row] of grounds) {
       const cases: [string, ReturnType<typeof rgb>, ReturnType<typeof rgb>][] = [
         ["fg", rgb(t.fg!), row],
         ["muted", rgb(t.muted!), row],
