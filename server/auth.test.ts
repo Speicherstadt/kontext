@@ -30,6 +30,21 @@ describe("Better Auth's own routes", () => {
     }
   });
 
+  // Sitzungen enden nur über Kontexts eigene Wege (server/wiring/sign-in.ts, server/access).
+  it.each(["/revoke-session", "/revoke-sessions", "/revoke-other-sessions"])(
+    "ends no session at %s",
+    async (path) => {
+      const response = await auth.handler(
+        new Request(`https://kontext.test/api/auth${path}`, {
+          method: "POST",
+          headers: { "content-type": "application/json", origin: "https://kontext.test" },
+          body: "{}",
+        }),
+      );
+      expect(response.status).toBe(404);
+    },
+  );
+
   it("applies @speicherstadt/auth-baseline defaults", () => {
     expect(auth.options.advanced?.ipAddress?.ipAddressHeaders).toEqual(["x-kontext-client-ip"]);
     expect(auth.options.account?.accountLinking?.disableImplicitLinking).toBe(true);

@@ -122,6 +122,21 @@ describe("Einen anderen Browser abmelden", () => {
     expect(done).toEqual(["Token phone", "Token tablet", "Sitzungen gelöscht", IN_DOCUMENTS]);
   });
 
+  it.each([
+    ["es keinen anderen gibt", ["laptop", "caldav"], 0],
+    ["die anderen inzwischen schon beendet sind", ["laptop", "phone"], 1],
+  ])("meldet mit „alle anderen“ auch in Dokumente ab, wenn %s", async (_, listed, ended) => {
+    const { done, end } = setup({ listed, left: [] });
+    expect(await end(ALL)).toEqual({ status: 200, body: { ended } });
+    expect(done).toEqual([IN_DOCUMENTS]);
+  });
+
+  it("beendet ohne andere und ohne Dokumente nichts", async () => {
+    const { done, end } = setup({ listed: ["laptop"], left: [], documents: null });
+    expect(await end(ALL)).toEqual({ status: 200, body: { ended: 0 } });
+    expect(done).toEqual([]);
+  });
+
   it.each([PHONE, ALL])("wartet nicht auf Dokumente (%s)", async (path) => {
     const { done, end } = setup({ documents: () => new Promise(() => {}) });
     expect((await end(path)).status).toBe(200);
@@ -135,7 +150,6 @@ describe("Einen anderen Browser abmelden", () => {
   });
 
   it.each([
-    ["es keinen anderen gibt", ALL, 200, { listed: ["laptop", "caldav"], left: [] }],
     ["die Sitzung fremd oder unbekannt ist", `${ALL}/other`, 404, {}],
     ["ein App-Passwort sie hält", `${ALL}/caldav`, 404, {}],
     ["es die eigene ist", `${ALL}/laptop`, 400, {}],
