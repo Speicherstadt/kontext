@@ -277,8 +277,11 @@ const PLAIN_TAGS = ["span", "tbody", "colgroup", "col"];
 const SHOWN_ATTRIBUTES = [
   "align",
   "alt",
+  "background",
   "bgcolor",
   "border",
+  "cellpadding",
+  "cellspacing",
   "color",
   "colspan",
   "face",
