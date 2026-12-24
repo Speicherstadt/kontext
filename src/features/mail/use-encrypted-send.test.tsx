@@ -360,3 +360,38 @@ describe("useEncryptedSend: der Eintrag zur eigenen Adresse unter den bekannten 
     ]);
   });
 });
+
+describe("useEncryptedSend: das eigene Zertifikat ist abgelaufen", () => {
+  const EXPIRED = { ...OWN_CERT, notAfter: "2000-01-01" };
+  const toSandraCcSelf = { ...mailTo("sandra@smime.test"), cc: [address(SELF)] };
+  const oneHeldMail = [
+    {
+      raw: "raw-smime id-1",
+      recipients: ["sandra@smime.test", SELF],
+      hold,
+      replacesDraft: "draft-1",
+    },
+  ];
+
+  const sendToBoth = async () => {
+    const { result } = renderHook(() => useEncryptedSend(SELF, ["sandra@smime.test", SELF]));
+    await act(() => result.current.send(toSandraCcSelf, folders, hold));
+  };
+
+  it("bleibt die eigene Adresse in der einen S/MIME-Mail, mit Rückgängig und Später", async () => {
+    fake.ownCert = EXPIRED;
+
+    await sendToBoth();
+
+    expect(rawSends()).toEqual(oneHeldMail);
+  });
+
+  it("braucht es dafür keinen PGP-Schlüssel", async () => {
+    fake.ownKey = null;
+    fake.ownCert = EXPIRED;
+
+    await sendToBoth();
+
+    expect(rawSends()).toEqual(oneHeldMail);
+  });
+});
