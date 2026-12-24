@@ -7,7 +7,7 @@ import { cleanSignature } from "@/lib/signature-html";
 
 const STYLE = `
   :host { all: initial; display: block; contain: content; overflow-x: auto; background: #fff; }
-  div { padding: 8px; font: 15px/1.6 system-ui, sans-serif; color: #09090b; overflow-wrap: anywhere; }
+  signature-paper { display: block; padding: 8px; font: 15px/1.6 system-ui, sans-serif; color: #09090b; overflow-wrap: anywhere; }
   img { max-width: 100%; }
 `;
 
@@ -16,7 +16,9 @@ export const showSignature = (host: HTMLElement, html: string): void => {
   const root = host.shadowRoot ?? host.attachShadow({ mode: "open" });
   const style = document.createElement("style");
   style.textContent = STYLE;
-  const content = document.createElement("div");
+  // Ein eigener Name, den keine Signatur trägt: `div` träfe auch ihre Blöcke, die dann anders
+  // aussähen als beim Empfänger.
+  const content = document.createElement("signature-paper");
   content.innerHTML = cleanSignature(html);
   for (const link of content.querySelectorAll("a, area")) {
     link.addEventListener("click", (event) => event.preventDefault());
