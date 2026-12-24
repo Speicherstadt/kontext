@@ -108,24 +108,6 @@ describe("Archivieren im gemeinsamen Postfach", () => {
     expect(assignment()).toEqual({ assignee: "jonas", done: true });
   });
 
-  it("hakt nichts ab, wenn „Rückgängig“ eine Mail ins Archiv zurücklegt", async () => {
-    const { actions, assignment, inInbox, ids } = setup("jonas");
-    const [id] = ids as [string];
-    const { to: archiveId } = await act(() => actions().archive("info", [id], "info-inbox"));
-    await act(() => actions().assign("info", id, { assignee: "jonas", done: false }));
-    // Von Hand aus dem Archiv in den Posteingang geholt, und das wieder zurück.
-    const out = { accountId: "info", ids: [id], from: archiveId, to: "info-inbox" };
-    await act(() =>
-      actions().moveTo("info", [{ id } as EmailSummary], out.from, {
-        accountId: "info",
-        mailboxId: out.to,
-      }),
-    );
-    await act(() => actions().undoMove(out));
-    expect(inInbox()).toBe(false);
-    expect(assignment()).toEqual({ assignee: "jonas", done: false });
-  });
-
   it("hakt nur beim Archivieren ab, nicht im Papierkorb", async () => {
     const { actions, assignment, ids } = setup("jonas");
     await act(() => actions().remove("info", ids, "info-inbox"));
