@@ -19,7 +19,8 @@ const METADATA = [
 /**
  * Das Abzeichen eines gemeinsamen Postfachs in „Alle Posteingänge“ (#562): Ein Screenreader liest,
  * welches Postfach es ist, und in voller Zeile neben einer Zuweisung bleibt der Name bis zum @,
- * statt bis aufs Symbol zu schrumpfen.
+ * statt bis aufs Symbol zu schrumpfen. Eine Kategorie dahinter kürzt sich dafür mit „…“, statt
+ * mitten im Wort abgeschnitten zu werden (am Handy geprüft).
  */
 const mailboxBadge = async (page: Page, narrowList: boolean) => {
   const subject = unique("Anfrage Wärmepumpe mit Speicher");
@@ -37,7 +38,10 @@ const mailboxBadge = async (page: Page, narrowList: boolean) => {
       {
         accountId: info,
         update: {
-          [mail!.id]: { [`metadata/${NAMESPACE}`]: { assignee: await personalAccountId("anna") } },
+          [mail!.id]: {
+            [`metadata/${NAMESPACE}`]: { assignee: await personalAccountId("anna") },
+            "keywords/wartet-auf-antwort": true,
+          },
         },
       },
       METADATA,
@@ -61,6 +65,24 @@ const mailboxBadge = async (page: Page, narrowList: boolean) => {
     // Ganz im Abzeichen, und das Abzeichen in der Zeile, nicht an ihrem Ende abgeschnitten.
     expect(keptBox.x + keptBox.width).toBeLessThanOrEqual(badgeBox.x + badgeBox.width);
     expect(badgeBox.x + badgeBox.width).toBeLessThanOrEqual(rowBox.x + rowBox.width);
+
+    const category = row.getByText("Wartet auf Antwort", { exact: true });
+    await expect(category).toBeAttached();
+    // In der schmalsten Liste reicht neben „Erster Kontakt“, „info@“ und der Zuweisung der Platz
+    // nicht einmal für „● W…“: Dort schneidet die Zeile weiter ab (docs/mail.md).
+    if (narrowList) return;
+    // Sonst steht die Kategorie ganz in der Zeile, die sie abschneiden würde: gekürzt, nicht
+    // angeschnitten.
+    const overhang = await category.evaluate((name) => {
+      const chip = name.closest(".rounded-full") ?? name;
+      const above = (element: Element | null): Element[] =>
+        element ? [element, ...above(element.parentElement)] : [];
+      const clip = above(chip.parentElement).find(
+        (element) => getComputedStyle(element).overflow === "hidden",
+      );
+      return chip.getBoundingClientRect().right - (clip?.getBoundingClientRect().right ?? Infinity);
+    });
+    expect(overhang).toBeLessThanOrEqual(0.5);
   } finally {
     const ids = (await mailsWithSubject(client, info, [subject], [])).map((found) => found.id);
     if (ids.length) await client.call("Email/set", { accountId: info, destroy: ids });
