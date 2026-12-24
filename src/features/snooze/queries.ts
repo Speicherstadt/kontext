@@ -34,8 +34,8 @@ export const remindWithoutReply = (accountId: string, emailId: string, until: Da
   send("PUT", "", { accountId, emailIds: [emailId], until: until.toISOString(), noReply: true });
 
 /**
- * Under the account, so a change pushed for it (the mail moving) loads the times again, also
- * for the colleagues in a shared mailbox.
+ * Under the account, so a change pushed for it (the mail moving) loads the times again. A time that
+ * changes alone comes over the live connection (live/use-live.ts), also for the colleagues.
  */
 const snoozesKey = (accountId: string) => [accountId, "snoozes"] as const;
 
