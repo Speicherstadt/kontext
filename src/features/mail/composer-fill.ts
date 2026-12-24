@@ -14,15 +14,16 @@ import {
   startReplyTo,
 } from "@/lib/compose";
 import { sanitizeMailHtml, textToHtml } from "@/lib/html";
-import { markCids, newCid } from "@/lib/inline-images";
+import { markCids } from "@/lib/inline-images";
 import { withoutLegalFooter } from "@/lib/legal-footer";
 import { addressedIdentity } from "@/lib/own-addresses";
 import { pgpKind } from "@/lib/pgp-mail";
-import { signatureParts, webAddressesIn, withoutSignatureMarks } from "@/lib/signature-html";
+import { webAddressesIn, withoutSignatureMarks } from "@/lib/signature-html";
 import { signedOverEncrypted, smimeKind } from "@/lib/smime";
 import { type OpenedMail, openedMail, shownSubject } from "@/mail-core/opened-mails";
 import type { ComposePrefill } from "./composer";
 import type { useComposerImages } from "./composer-images";
+import { signatureForMail, signatureOf } from "./composer-signature";
 import type { ComposerState } from "./composer-state";
 import type { HeldFiles } from "./use-held-files";
 
@@ -61,10 +62,6 @@ export const startingIdentity = (
     )
   );
 };
-
-/** The sender's signature as HTML, as the composer puts it below the text. */
-export const signatureOf = (identity: Identity | undefined): string =>
-  identity?.htmlSignature || (identity?.textSignature ? textToHtml(identity.textSignature) : "");
 
 type Quoted = { html: string; encrypted: boolean; opened?: OpenedMail; closedForward: boolean };
 
@@ -177,22 +174,6 @@ const fillFields = (
   state.setThreading({ inReplyTo: start.inReplyTo, references: start.references });
 };
 
-/**
- * The sender's signature for the text (not in a draft, which has it), and its pictures, kept in the
- * browser until the mail is saved or sent, encrypted or not (use-held-files.ts).
- */
-const startingSignature = ({ mode, held }: FillInput, identity?: Identity) => {
-  const { html, parts } = signatureParts(mode === "draft" ? "" : signatureOf(identity), () =>
-    newCid(crypto.randomUUID().slice(0, 12)),
-  );
-  const images = parts.map(({ cid, name, type, bytes }) => ({
-    ...held.hold(new File([bytes], name, { type })),
-    type,
-    cid,
-  }));
-  return { html, images };
-};
-
 /** The text: the prefill, the sender's signature, the quote. */
 const fillText = (input: FillInput, html: string, signature: string) => {
   const { editor, mode, prefill } = input;
@@ -252,7 +233,9 @@ const fill = (input: FillInput) => {
   // The parts of an encrypted original are cipher text; its real files go along instead, kept in
   // the browser like every file of a mail to be encrypted, and its pictures are not quoted.
   state.setAttachments(startingAttachments(quoted, mode, start, input.held));
-  const signature = startingSignature(input, identity);
+  // A draft has its signature already.
+  const signature = signatureForMail(mode === "draft" ? "" : signatureOf(identity), input.held);
+  state.signature.current = signatureOf(identity);
   input.pics.setImages([...(quoted?.encrypted ? [] : start.images), ...signature.images]);
   fillText(input, start.html, signature.html);
   state.initialized.current = true;

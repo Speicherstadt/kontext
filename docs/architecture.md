@@ -650,6 +650,13 @@ with its own API key and allows only what the company admin needs.
   written each embedded picture becomes a file of its own with a Content-ID. Unlike an attachment, which is uploaded at
   once, it stays in the browser until the draft is saved or the mail is sent, and goes out as an inline
   part (`cid:`), encrypted mails included.
+- **The signature follows the sender** (`src/features/mail/composer-signature.ts`): a signature written in the editor
+  stands in the mail in a `<div data-signature-text>` (`src/mail-core/signature/text.ts`), one from HTML in its closed block.
+  Both marks go into drafts, so the composer finds the signature again. When the sender changes, it compares the marked
+  block with the signature it put there: unchanged, it is replaced; changed by hand, only after a question; missing
+  although the sender had one, it was deleted and nothing is inserted. A draft from before the mark keeps its
+  signature. Stalwart gives the account of a shared mailbox identities of its own, usually without a signature; then the one of
+  the own identity with the same address applies (`withOwnSignature` in `src/lib/compose.ts`, as for “Reply to”).
 - **“External” hint:** The switch is in `company_setting`, the partner domains in the
   table `partner_domain`, the trusted domains in `trusted_domain` (`server/company/external-hint.ts`).
   `GET /api/company/external-hint` may be read by every signed-in user – the app needs your own domains for it

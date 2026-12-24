@@ -16,7 +16,9 @@ import { fileName, GAP_SELECTOR, nameElement, toGap, unnameElement } from "./sig
 import { shownWidth } from "./signature-picture";
 import { inlineStyles } from "./signature-styles";
 
-const MARK = "data-signature-html";
+export const HTML_MARK = "data-signature-html";
+/** An einer Signatur aus dem Editor, sobald sie in einer Mail steht (lib/mail-signature.ts). */
+export const TEXT_MARK = "data-signature-text";
 
 const parseDocument = (html: string) => new DOMParser().parseFromString(html, "text/html");
 const parse = (html: string) => parseDocument(html).body;
@@ -58,7 +60,7 @@ export const cleanSignature = (html: string): string => {
 export const isHtmlSignature = (html: string): boolean =>
   /^\s*<div\b[^>]*\bdata-signature-html\b/i.test(html);
 
-export const markedSignature = (html: string): string => `<div ${MARK}="">${html}</div>`;
+export const markedSignature = (html: string): string => `<div ${HTML_MARK}="">${html}</div>`;
 
 export const unmarkedSignature = (html: string): string =>
   isHtmlSignature(html) ? (parse(html).firstElementChild?.innerHTML ?? "") : html;
@@ -70,9 +72,12 @@ export const unmarkedSignature = (html: string): string =>
  * Marke oder ein `onclick` würde.
  */
 export const withoutSignatureMarks = (html: string): string => {
-  if (!new RegExp(`${MARK}|data:`, "i").test(html)) return html;
+  if (!new RegExp(`${HTML_MARK}|${TEXT_MARK}|data:`, "i").test(html)) return html;
   const body = parse(html);
-  for (const element of body.querySelectorAll(`[${MARK}]`)) element.removeAttribute(MARK);
+  for (const element of body.querySelectorAll(`[${HTML_MARK}], [${TEXT_MARK}]`)) {
+    element.removeAttribute(HTML_MARK);
+    element.removeAttribute(TEXT_MARK);
+  }
   for (const img of body.querySelectorAll("img"))
     if (/^\s*data:/i.test(img.getAttribute("src") ?? "")) img.remove();
   return body.innerHTML;

@@ -22,7 +22,7 @@ export const attachmentMention = (subject: string, text: string): string | undef
   `${TAKEN_OVER.test(subject) ? "" : subject}\n${text}`.match(MENTIONS)?.[1];
 
 /** Words only: the editor lays out a signature's lines a little differently than it came. */
-const words = (text: string) => text.replace(/\s+/g, " ").trim();
+export const words = (text: string) => text.replace(/\s+/g, " ").trim();
 
 /**
  * The text the user wrote in the composer's HTML: without the quoted reply, a forwarded mail or

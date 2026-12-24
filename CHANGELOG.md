@@ -9,11 +9,18 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 
 - Mail: archiving a mail from a shared mailbox that is assigned to you also ticks it off as “Done”, so
   it leaves “All assigned to me”; “Undo” takes back both. What is assigned to colleagues stays open.
+- Mail: the signature follows the sender (#663). Choosing another address under “From” puts in its
+  signature, also in a reply and in a draft opened again. Kontext asks before it replaces a signature you
+  changed in the mail, and one you deleted stays away. In a shared mailbox, new mails, replies and
+  forwards now carry your signature for its address if the mailbox has none of its own. Drafts saved
+  before this version keep the signature they have.
 - Mail: the list no longer jumps down when the first mail is selected; the actions take the place of the
   title and the search.
 - Mail: “Send confidentially” to your own address now sends the mail: it arrives encrypted in your
   inbox and in “Sent”. Before, Kontext said it was sent and the text was gone; next to other
   recipients, your own address was dropped silently (#616).
+- Checkboxes: the border of an empty one is easier to see, and with forced colors (contrast themes on
+  Windows) ticked ones show their tick, and open tasks in the calendar no longer look done.
 - Mail: Shift-click in the list now includes the open mail as the start of the range, and no longer
   leaves a black bar between picture and text; the focus ring goes around the whole row.
 - Mail: the checkbox in the list appears only when the mouse is over the sender's picture, no longer

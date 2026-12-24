@@ -212,6 +212,16 @@ export const withOwnReplyTo = (identities: Identity[], own: Identity[]): Identit
     return mine?.replyTo?.length ? { ...identity, replyTo: mine.replyTo } : identity;
   });
 
+/** The same for the signature: the shared account's own wins, else the one set in the settings. */
+export const withOwnSignature = (identities: Identity[], own: Identity[]): Identity[] =>
+  identities.map((identity) => {
+    if (identity.htmlSignature || identity.textSignature) return identity;
+    const mine = own.find((o) => sameAddress(o.email, identity.email));
+    if (!mine?.htmlSignature && !mine?.textSignature) return identity;
+    const { htmlSignature, textSignature } = mine;
+    return { ...identity, htmlSignature, textSignature };
+  });
+
 /**
  * The sender name for a mail from a shared mailbox: the person and the mailbox's name, so the
  * customer and the colleagues (in the shared Sent folder) see who answered:
