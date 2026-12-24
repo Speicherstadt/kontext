@@ -12,7 +12,7 @@ import DOMPurify from "dompurify";
 import { base64ToBytes } from "./bytes";
 import { FORBIDDEN_TAGS } from "./html";
 import { lookup } from "./lookup";
-import { fileName, nameElement, toGap, unnameElement } from "./signature-gaps";
+import { fileName, GAP_SELECTOR, nameElement, toGap, unnameElement } from "./signature-gaps";
 import { shownWidth } from "./signature-picture";
 import { inlineStyles } from "./signature-styles";
 
@@ -273,7 +273,8 @@ export const pastedWithGaps = (pasted: string): string => {
   if (!missing.length) return html;
   const body = parse(html);
   const gaps = new Set(missing.map(({ src }) => src));
-  for (const img of body.querySelectorAll("img")) {
+  // Ein Platzhalter, im Editor ausgeschnitten, bringt seinen Verweis schon mit.
+  for (const img of body.querySelectorAll(`img:not(${GAP_SELECTOR})`)) {
     const src = img.getAttribute("src") ?? "";
     if (gaps.has(src)) toGap(img, src);
   }
