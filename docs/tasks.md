@@ -53,7 +53,8 @@ her own board you can edit, but not delete.
 On the computer, a right-click on a task opens its menu, also with the context-menu key or
 Shift+F10 – in the list, on a card of the board, on the contact and as a chip in the calendar:
 
-- **Done**, or **Reopen** for a completed one.
+- **Done**, or **Reopen** for a completed one. Done shows a notice with **Undo**, which puts the task back
+  into the column it was in, wherever the menu is (the ring in the calendar does the same).
 - **Status:** the columns of its board, the current one checked; on the board this moves a card
   without dragging it.
 - **Priority:** None, High, Medium or Low.

@@ -1,8 +1,8 @@
 /**
  * Das Rechtsklick-Menü einer Aufgabe (ui/context-menu.tsx), überall, wo sie als Zeile oder Karte
  * steht: in Liste und Board, beim Kontakt und im Kalender. Es bietet, was ihr Fenster
- * (task-detail.tsx) auch kann: abhaken oder wieder öffnen, Status, Priorität, Fälligkeit und
- * Löschen. Eine Auswahl gibt es bei Aufgaben nicht; das Menü wirkt immer auf die eine.
+ * (task-detail.tsx) auch kann: abhaken (mit „Rückgängig“ wie am Ring des Kalenders, derselbe
+ * Hook) oder wieder öffnen, Status, Priorität, Fälligkeit und Löschen. Eine Auswahl gibt es bei Aufgaben nicht; das Menü wirkt immer auf die eine.
  */
 import { CalendarClock, Check, Columns3, Flag, RotateCcw, Trash2 } from "lucide-react";
 import type { ReactElement } from "react";
@@ -32,7 +32,7 @@ import { m } from "@/paraglide/messages";
 import type { TaskPatch } from "../../../server/model/tasks";
 import { useDeleteTask } from "./delete-task";
 import { useColumns, useOnMyBoards } from "./queries";
-import { useSaveTask } from "./save-task";
+import { useCompleteTask, useSaveTask } from "./save-task";
 
 /** Die Spalten ihres Boards, die gewählte mit Haken. */
 const StatusSub = ({ task, save }: { task: Task; save: (patch: TaskPatch) => void }) => {
@@ -109,6 +109,7 @@ const DueSub = ({ task, save }: { task: Task; save: (patch: TaskPatch) => void }
 /** Die Einträge; nur bei offenem Menü gerendert. */
 const TaskItems = ({ task }: { task: Task }) => {
   const save = useSaveTask(task.id);
+  const complete = useCompleteTask();
   const deleteTask = useDeleteTask();
   const confirm = useConfirm();
   const mayDelete = useOnMyBoards()(task);
@@ -116,7 +117,7 @@ const TaskItems = ({ task }: { task: Task }) => {
   const change = (patch: TaskPatch) => void save(patch);
   return (
     <>
-      <MenuItem onSelect={() => change({ status: done ? "open" : "done" })}>
+      <MenuItem onSelect={() => (done ? change({ status: "open" }) : void complete(task))}>
         {done ? <RotateCcw size={16} /> : <Check size={16} />}
         {done ? m.tasks_reopen() : m.tasks_complete()}
       </MenuItem>

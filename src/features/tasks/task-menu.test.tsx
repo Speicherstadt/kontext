@@ -104,7 +104,7 @@ describe("a task's menu", () => {
       ),
     );
     update.mockClear();
-    shown.mock.calls[0][2].action.run();
+    shown.mock.calls[0]?.[2].action.run();
 
     await waitFor(() => expect(update).toHaveBeenCalledWith("t1", { status: "c-bestellt" }));
   });
@@ -131,7 +131,7 @@ describe("a task's menu", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "Erledigt" }));
     await waitFor(() => expect(shown).toHaveBeenCalledTimes(1));
     update.mockRejectedValueOnce(new Error("Keine Rechte"));
-    shown.mock.calls[0][2].action.run();
+    shown.mock.calls[0]?.[2].action.run();
 
     await waitFor(() =>
       expect(shown).toHaveBeenCalledWith("Das hat nicht geklappt: Keine Rechte", "error"),

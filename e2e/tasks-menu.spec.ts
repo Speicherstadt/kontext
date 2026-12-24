@@ -114,6 +114,17 @@ test.describe("Rechtsklick auf eine Aufgabe", () => {
     await expect(
       page.getByRole("region", { name: "Erledigt" }).getByRole("link", { name: new RegExp(name) }),
     ).toBeVisible();
+
+    // The notice offers to undo it, back to the column it came from.
+    await page
+      .getByRole("status")
+      .filter({ hasText: `„${name}“ erledigt` })
+      .getByRole("button", { name: "Rückgängig" })
+      .click();
+    await expect(
+      page.getByRole("region", { name: "In Arbeit" }).getByRole("link", { name: new RegExp(name) }),
+    ).toBeVisible();
+    await expect.poll(async () => (await serverTask(page, name))?.status).toBe("doing");
   });
 
   test("im Kalender: derselbe Eintrag hakt die fällige Aufgabe ab", async ({ page }) => {
@@ -129,8 +140,15 @@ test.describe("Rechtsklick auf eine Aufgabe", () => {
     await chip.click({ button: "right" });
     await page.getByRole("menu", { name }).getByRole("menuitem", { name: "Erledigt" }).click();
     await expect.poll(async () => (await serverTask(page, name))?.status).toBe("done");
-    // Done, it leaves the calendar.
+    // Done, it leaves the calendar; „Rückgängig“ brings it back.
     await expect(page.getByRole("link", { name: new RegExp(name) })).toHaveCount(0);
+    await page
+      .getByRole("status")
+      .filter({ hasText: `„${name}“ erledigt` })
+      .getByRole("button", { name: "Rückgängig" })
+      .click();
+    await expect(page.getByRole("link", { name: new RegExp(name) }).first()).toBeVisible();
+    await expect.poll(async () => (await serverTask(page, name))?.status).toBe("open");
   });
 });
 
