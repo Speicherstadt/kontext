@@ -60,7 +60,12 @@ const hasCopy = async (client: JmapClient, accountId: string, ids: string[]): Pr
 
 type Submission = { id: string; emailId: string; undoStatus: string };
 
-/** Alle Versände dieser Mails; wirft verständlich, wenn man sie nicht sehen darf. */
+/**
+ * Alle Versände dieser Mails, je mit der Kennung aus `emailIds`; wirft verständlich, wenn man sie
+ * nicht sehen darf. Nach dem Zusammenlegen zweier Unterhaltungen nennt der Versand die Mail noch bei
+ * der alten Kennung, die Suche findet ihn aber unter der neuen (Stalwart,
+ * crates/jmap/src/submission/query.rs und get.rs): Dann sagt nur die Suche je Mail, wozu er gehört.
+ */
 const submissionsOf = async (
   client: JmapClient,
   accountId: string,
@@ -74,7 +79,10 @@ const submissionsOf = async (
     });
   if (!ids.length) return [];
   const get = { accountId, ids, properties: ["emailId", "undoStatus"] };
-  return (await client.call<{ list: Submission[] }>("EmailSubmission/get", get, USING)).list;
+  const { list } = await client.call<{ list: Submission[] }>("EmailSubmission/get", get, USING);
+  if (list.every(({ emailId }) => emailIds.includes(emailId))) return list;
+  if (emailIds.length === 1) return list.map((found) => ({ ...found, emailId: emailIds[0]! }));
+  return (await Promise.all(emailIds.map((id) => submissionsOf(client, accountId, [id])))).flat();
 };
 
 /**
@@ -114,7 +122,7 @@ export const stopSending = async (
         (submission.undoStatus === "final" || refused.includes(submission.id)),
     );
   const stopped = ids.filter((id) => !isLate(id));
-  // Nach dem Zusammenlegen zweier Unterhaltungen hat die Mail eine neue Kennung, ihr Versand die alte.
+  // Eine zusammengelegte Mail ändert der Server nicht mit: Er sucht sie unter der alten Kennung.
   const moved = Object.keys(changed.updated ?? {});
   return {
     stopped,
