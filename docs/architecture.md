@@ -139,6 +139,11 @@ of a mailbox are therefore its identities without those of the shared mailboxes
 one, it is named after the person (name of the main address's identity, in Stalwart the
 account description).
 
+The composer and the reply button take [who “I” am](mail.md#sicherheit) for `replyRecipients`
+(`src/lib/addresses.ts`) from `useReplyAddresses` (`src/mail-core/reply-addresses.ts`). The composer
+fills an answer only once the mailboxes, their identities, the own folders and the other mailboxes are loaded
+or failed (`ready`).
+
 Kontext reads which own address a mail went to from To and Cc; if none is there, from
 `Delivered-To`, which Stalwart sets on delivery (`crates/email/src/message/ingest.rs`,
 `addDeliveredToHeader`, on by default). An alias stays there as it is; Stalwart resolves a plus address
