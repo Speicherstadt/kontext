@@ -52,6 +52,19 @@ describe("time zones", () => {
       "2026-07-01T14:00:00.000Z",
     );
   });
+  it("reads a fixed offset beyond the IANA names", () => {
+    // 12:00 bei UTC+15 ist 21:00 UTC am Tag davor, bei UTC-13 01:00 UTC am Tag danach; so rechnet
+    // auch Stalwart 1.3.2 utcStart aus.
+    const at = "2026-12-28T12:00:00";
+    expect(fromLocal(at, "Etc/GMT-15").toISOString()).toBe("2026-12-27T21:00:00.000Z");
+    expect(fromLocal(at, "Etc/GMT+13").toISOString()).toBe("2026-12-29T01:00:00.000Z");
+    expect(toLocal(new Date("2026-12-27T21:00:00Z"), "Etc/GMT-15")).toBe(at);
+  });
+  it("counts a time in an unknown zone as one without a zone, in the app's", () => {
+    const at = "2026-12-28T12:00:00";
+    expect(fromLocal(at, "posixrules")).toEqual(fromLocal(at));
+    expect(toLocal(fromLocal(at), "posixrules")).toBe(at);
+  });
 });
 
 describe("durations", () => {

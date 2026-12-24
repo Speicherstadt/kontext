@@ -57,4 +57,21 @@ describe("vtimezone", () => {
       "END:VTIMEZONE",
     ]);
   });
+
+  it("writes a fixed offset beyond the IANA names", () => {
+    expect(vtimezone("Etc/GMT-15", 2026)).toEqual([
+      "BEGIN:VTIMEZONE",
+      "TZID:Etc/GMT-15",
+      "BEGIN:STANDARD",
+      "DTSTART:19700101T000000",
+      "TZOFFSETFROM:+1500",
+      "TZOFFSETTO:+1500",
+      "END:STANDARD",
+      "END:VTIMEZONE",
+    ]);
+  });
+
+  it("claims no offsets for an unknown zone", () => {
+    expect(vtimezone("posixrules", 2026)).toEqual([]);
+  });
 });

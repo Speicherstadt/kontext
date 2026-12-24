@@ -43,6 +43,22 @@ describe("reminderNotice", () => {
   });
 });
 
+describe("reminderNotice in a zone from another program", () => {
+  const alert = { accountId: "d", calendarEventId: "i", recurrenceId: null, alertId: "a1" };
+  const event = { title: "Abruf", start: "2026-12-28T12:00:00" };
+
+  it("tells a fixed offset beyond the IANA names in Berlin time", () => {
+    const notice = reminderNotice(alert, { ...event, timeZone: "Etc/GMT-15" });
+    expect(notice.body).toBe("So., 27.12., 22:00");
+    expect(notice.url).toBe("/calendar?date=2026-12-27&event=i&account=d");
+  });
+
+  it("names an unknown zone beside the written time", () => {
+    const notice = reminderNotice(alert, { ...event, timeZone: "posixrules" });
+    expect(notice.body).toBe("Mo., 28.12., 12:00 (posixrules)");
+  });
+});
+
 describe("reminderNotice for a changed date of a series", () => {
   // A date changed on its own (in Kontext: "only this date") carries its own alerts, and Stalwart
   // names it by its own start, not by its recurrence id (`recurrence_id: start_date_naive` in
