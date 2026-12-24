@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { dropDeletions, scheduleDeletion } from "./pending-delete";
+import { dropDeletions, flushDeletions, scheduleDeletion, useShownEvents } from "./pending-delete";
 import { useEventSearch, useEvents, useEventsWith } from "./queries";
 
 const stored = vi.hoisted(() => [
@@ -64,5 +64,40 @@ describe("ein wartendes Löschen", () => {
 
     act(() => dropDeletions());
     expect(ids()).toEqual([both, both, both]);
+  });
+});
+
+describe("flushDeletions und dropDeletions", () => {
+  const schedule = (run: () => Promise<unknown>) =>
+    scheduleDeletion({ hides: () => true, run, delay: 8000, onStart: () => undefined });
+
+  it("löscht nach dem Aufgeben auch nach Ablauf der Zeit nicht", async () => {
+    vi.useFakeTimers();
+    const run = vi.fn(async () => undefined);
+    schedule(run);
+    dropDeletions();
+    await vi.advanceTimersByTimeAsync(10_000);
+    vi.useRealTimers();
+
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("löscht nur einmal und lässt sich danach nicht mehr zurücknehmen", async () => {
+    const answer = Promise.withResolvers<void>();
+    const run = vi.fn(() => answer.promise);
+    const { result } = renderHook(() => useShownEvents(stored));
+    const undo: { cancel?: () => void } = {};
+    act(() => {
+      undo.cancel = schedule(run);
+    });
+    const flushed = [flushDeletions(), flushDeletions()];
+    act(() => undo.cancel!());
+    expect(result.current).toEqual([]);
+
+    await act(async () => {
+      answer.resolve();
+      await Promise.all(flushed);
+    });
+    expect(run).toHaveBeenCalledOnce();
   });
 });

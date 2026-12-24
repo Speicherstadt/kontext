@@ -96,6 +96,9 @@ const Both = () => (
   </p>
 );
 
+/** Die gespeicherte Serie, wie die Suche sie nennt. */
+const Hit = () => <p data-testid="hit">{useShownEvents([event("s1")]).length}</p>;
+
 const shownIds = () => screen.getByTestId("shown").textContent;
 const click = (name: string) => act(() => screen.getByRole("button", { name }).click());
 const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
@@ -172,6 +175,18 @@ describe("Rückgängig nach dem Löschen eines Termins", () => {
     await click("einen");
 
     expect(shownIds()).toBe("s1-1 s1-2 s1-3");
+  });
+
+  it("lässt die Serie in der Suche stehen, wenn nur ein Termin daraus gelöscht wird", async () => {
+    render(
+      <ToastProvider>
+        <Page target={dates[1]!} />
+        <Hit />
+      </ToastProvider>,
+    );
+    await click("einen");
+
+    expect(screen.getByTestId("hit").textContent).toBe("1");
   });
 
   it.each(cases)("$name: erst ausgeblendet, nach der Meldung gelöscht", async (it) => {
