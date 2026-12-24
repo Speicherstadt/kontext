@@ -1,5 +1,5 @@
 /** Der HTML-Quelltext einer Signatur und seine Bilder, im Quelltext nur mit kurzem Namen. */
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { copiedPicture } from "@/lib/copied-mail";
 import { escapeHtml } from "@/lib/html";
 import {
@@ -10,6 +10,7 @@ import {
   signaturePictures,
 } from "@/lib/signature-html";
 import { altOf, shrinkDataUri, shrinkPicture } from "@/mail-core/signature/shrink";
+import type { Track } from "@/mail-core/signature/use-pending";
 import { m } from "@/paraglide/messages";
 
 /** Eine Auswahl im Quelltext, und in welchem: Danach kann er sich geändert haben. */
@@ -56,25 +57,34 @@ const withPictures = async (pasted: string): Promise<string> => {
   );
 };
 
-export const useHtmlSource = (start: string, onError: (message: string) => void) => {
+export const useHtmlSource = (start: string, onError: (message: string) => void, track: Track) => {
   const [source, setSource] = useState<SignatureSource>(() =>
     foldPictures({ html: start, pictures: {} }),
   );
+  // Auch nach einem `await` der neueste Stand, noch bevor React neu gezeichnet hat.
+  const latest = useRef(source);
+  const update = (next: (current: SignatureSource) => SignatureSource) => {
+    latest.current = next(latest.current);
+    setSource(latest.current);
+  };
   const setPicture = (src: string, uri: string) =>
-    setSource((current) => ({ ...current, pictures: { ...current.pictures, [src]: uri } }));
+    update((current) => ({ ...current, pictures: { ...current.pictures, [src]: uri } }));
 
   /** Neuer Quelltext: Bilder darin bekommen ihren Namen und werden verkleinert. */
   const change = (html: string) => {
-    const next = foldPictures({ html, pictures: source.pictures });
-    setSource(next);
+    const { pictures } = latest.current;
+    const next = foldPictures({ html, pictures });
+    update(() => next);
     const added = signaturePictures(next).filter(
-      ({ src, state }) => state === "embedded" && !Object.hasOwn(source.pictures, src),
+      ({ src, state }) => state === "embedded" && !Object.hasOwn(pictures, src),
     );
     for (const { src, width } of added) {
       // Lässt es sich nicht lesen, bleibt es, wie es kam.
-      void shrinkDataUri(next.pictures[src]!, width).then(
-        ({ uri }) => setPicture(src, uri),
-        () => undefined,
+      void track(
+        shrinkDataUri(next.pictures[src]!, width).then(
+          ({ uri }) => setPicture(src, uri),
+          () => undefined,
+        ),
       );
     }
   };
@@ -83,7 +93,7 @@ export const useHtmlSource = (start: string, onError: (message: string) => void)
     try {
       const { uri } = await shrinkPicture(file, width);
       if (nameless === undefined) setPicture(src, uri);
-      else setSource((current) => fillNameless(current, nameless, uri));
+      else update((current) => fillNameless(current, nameless, uri));
     } catch (error) {
       onError(m.common_error({ message: (error as Error).message }));
     }
@@ -98,7 +108,7 @@ export const useHtmlSource = (start: string, onError: (message: string) => void)
           return `<img src="${uri}" alt="${escapeHtml(altOf(file))}" width="${width}">`;
         }),
       );
-      setSource((current) => placed(current, tags.join(""), at));
+      update((current) => placed(current, tags.join(""), at));
     } catch (error) {
       onError(m.common_error({ message: (error as Error).message }));
     }
@@ -107,7 +117,14 @@ export const useHtmlSource = (start: string, onError: (message: string) => void)
   /** Eine sichtbare Signatur aus der Zwischenablage, als HTML mit ihren Bildern. */
   const paste = async (html: string, at: SourceRange | null) => {
     const added = await withPictures(html);
-    setSource((current) => placed(current, added, at));
+    update((current) => placed(current, added, at));
   };
-  return { source, change, upload, insert, paste };
+  return {
+    source,
+    current: () => latest.current,
+    change,
+    upload: (picture: SignaturePicture, file: File) => track(upload(picture, file)),
+    insert: (files: File[], at: SourceRange | null) => track(insert(files, at)),
+    paste: (html: string, at: SourceRange | null) => track(paste(html, at)),
+  };
 };

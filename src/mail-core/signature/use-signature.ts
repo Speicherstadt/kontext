@@ -39,6 +39,7 @@ import {
   shrinkPicture,
 } from "@/mail-core/signature/shrink";
 import { useHtmlSource } from "@/mail-core/signature/use-html-source";
+import { type Track, usePending } from "@/mail-core/signature/use-pending";
 import { m } from "@/paraglide/messages";
 import { byteLength, SIGNATURE_MAX_BYTES } from "../../../server/company/signature";
 
@@ -94,7 +95,35 @@ const gapWidth = (editor: Editor, missing: string): number | null => {
 const selectedGap = (editor: Editor | null): string | null =>
   editor?.isActive("image") ? (editor.getAttributes("image").missing ?? null) : null;
 
-const useSignatureEditor = (content: string, label: string, onError: (message: string) => void) => {
+/** Bilder, die mit HTML kamen, kleiner, sobald sie gezeichnet sind; bis dahin stehen sie groß da. */
+const shrinkPasted = (editor: () => Editor | null, html: string) => {
+  const pasted = foldPictures({ html, pictures: {} });
+  return Promise.all(
+    signaturePictures(pasted).map(async ({ src, width }) => {
+      const uri = pasted.pictures[src];
+      if (!uri) return;
+      // Lässt es sich nicht lesen, bleibt es, wie es kam.
+      const small = await shrinkDataUri(uri, width).catch(() => null);
+      const current = editor();
+      if (small && current) replacePicture(current, uri, small);
+    }),
+  );
+};
+
+/** Was aus einer in Kontext geöffneten Mail kommt, hat Kontext noch (lib/copied-mail.ts). */
+const fillCopied = async (html: string, fill: (src: string, file: File) => Promise<void>) => {
+  for (const src of new Set(gapSources(html))) {
+    const file = await copiedPicture(src);
+    if (file) await fill(src, file);
+  }
+};
+
+const useSignatureEditor = (
+  content: string,
+  label: string,
+  onError: (message: string) => void,
+  track: Track,
+) => {
   const insert = async (files: File[], view: { insert: (attrs: object) => void }) => {
     for (const file of files) {
       try {
@@ -132,30 +161,19 @@ const useSignatureEditor = (content: string, label: string, onError: (message: s
       },
       transformPastedHTML: (html) => {
         const kept = pastedWithGaps(forWhitePaper(html));
-        shrinkPasted(kept);
-        void fillCopied(kept);
+        void track(shrinkPasted(() => editor, kept));
+        void track(fillCopied(kept, fill));
         return kept;
       },
     },
   });
-  /** Bilder, die mit HTML kamen, kleiner, sobald sie gezeichnet sind; bis dahin stehen sie groß da. */
-  const shrinkPasted = (html: string) => {
-    const pasted = foldPictures({ html, pictures: {} });
-    for (const { src, width } of signaturePictures(pasted)) {
-      const uri = pasted.pictures[src];
-      if (!uri) continue;
-      // Lässt es sich nicht lesen, bleibt es, wie es kam.
-      void shrinkDataUri(uri, width).then(
-        (small) => editor && replacePicture(editor, uri, small),
-        () => undefined,
-      );
-    }
-  };
   const insertPictures = (files: File[]) =>
-    void insert(files, {
-      insert: (attrs) =>
-        editor?.chain().focus().insertContent({ type: "image", attrs }).run() ?? false,
-    });
+    void track(
+      insert(files, {
+        insert: (attrs) =>
+          editor?.chain().focus().insertContent({ type: "image", attrs }).run() ?? false,
+      }),
+    );
   /** Das Bild für einen Platzhalter, in der Breite, die er nennt. */
   const fill = async (missing: string, file: File) => {
     if (!editor) return;
@@ -166,14 +184,11 @@ const useSignatureEditor = (content: string, label: string, onError: (message: s
       onError(m.common_error({ message: (error as Error).message }));
     }
   };
-  /** Was aus einer in Kontext geöffneten Mail kommt, hat Kontext noch (lib/copied-mail.ts). */
-  const fillCopied = async (html: string) => {
-    for (const src of new Set(gapSources(html))) {
-      const file = await copiedPicture(src);
-      if (file) await fill(src, file);
-    }
+  return {
+    editor,
+    insertPictures,
+    fill: (missing: string, file: File) => track(fill(missing, file)),
   };
-  return { editor, insertPictures, fill };
 };
 
 /** `start`: die gespeicherte Signatur; `label`: der Name des Feldes für Screenreader. */
@@ -183,25 +198,29 @@ export const useSignature = (start: string, label: string) => {
   const onError = (message: string) => toast.show(message, "error");
   const fromHtml = isHtmlSignature(start);
   const [mode, setMode] = useState<SignatureMode>(fromHtml ? "html" : "editor");
+  const { track, settled } = usePending();
   const { editor, insertPictures, fill } = useSignatureEditor(
     fromHtml ? "" : start,
     label,
     onError,
+    track,
   );
-  const { source, change, upload, insert, paste } = useHtmlSource(
+  const { source, current, change, upload, insert, paste } = useHtmlSource(
     fromHtml ? unmarkedSignature(start) : "",
     onError,
+    track,
   );
   const written = () => (!editor || editor.isEmpty ? "" : editor.getHTML());
 
   const switchTo = async (next: SignatureMode) => {
     if (next === mode || !editor) return;
+    await settled();
     if (next === "html") {
       change(gapsAsSource(written()));
       setMode(next);
       return;
     }
-    const html = unfoldForEditing(source);
+    const html = unfoldForEditing(current());
     editor.commands.setContent(html);
     const loses = losesFormatting(html, editor.getHTML());
     const sure =
@@ -216,8 +235,9 @@ export const useSignature = (start: string, label: string) => {
 
   /** Die Signatur zum Speichern, oder null: zu groß, oder die Person fügt fehlende Bilder noch ein. */
   const finish = async (): Promise<{ html: string; text: string } | null> => {
-    const missing = gapLabels(mode === "html" ? unfoldForEditing(source) : written());
-    const unfolded = mode === "html" ? unfoldPictures(source) : withoutGaps(written());
+    await settled();
+    const missing = gapLabels(mode === "html" ? unfoldForEditing(current()) : written());
+    const unfolded = mode === "html" ? unfoldPictures(current()) : withoutGaps(written());
     const html = mode === "html" && unfolded.trim() ? markedSignature(unfolded) : unfolded;
     const size = byteLength(html);
     if (size > SIGNATURE_MAX_BYTES) {
