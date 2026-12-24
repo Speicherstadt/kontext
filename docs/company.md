@@ -51,8 +51,8 @@ Stalwart's admin interface and without IT skills.
   `[Telefon]`, `[Mobil]`, `[Position]`, `[Abteilung]`: each person enters these once under
   *Settings → Profile* (“Details for the signature”), and their signature is updated
   right away. A line whose value is missing is left out – nobody has “Mobil:” without a number.
-  A logo and a finished signature as HTML work as in [your own signature](mail.md#abwesenheit-und-signaturen),
-  placeholders included; the preview fills them with sample details.
+  A logo and a finished signature as HTML work as in [your own signature](mail.md#abwesenheit-und-signaturen);
+  `[Name]` and the other fields work in the HTML too, and the preview fills them with sample details.
 
   ![Details for the signature in the profile: position, department, phone, mobile](screenshots/signature-details.png)
 

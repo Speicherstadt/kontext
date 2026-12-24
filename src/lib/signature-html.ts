@@ -128,7 +128,7 @@ export type SignaturePicture = {
   label: string;
   /** Die Breite, in der es gezeigt wird, falls angegeben. */
   width: number | null;
-  /** `missing`: `cid:` einer alten Mail, ein Pfad aus Word, beschädigte Daten …; bitte hochladen. */
+  /** `missing`: `cid:` einer alten Mail, ein Pfad aus Word, beschädigte Daten …; dort steht ein Platzhalter. */
   state: "embedded" | "web" | "missing";
 };
 

@@ -633,8 +633,10 @@ with its own API key and allows only what the company admin needs.
   link to the internet. While editing, one that cannot be loaded (`cid:`, a file path) is an `<img>` without `src` whose
   `data-picture` keeps its reference; preview and editor draw it as a placeholder (`src/lib/signature-gaps.ts`,
   `src/mail-core/signature/gap.ts`), and saving puts the alternative text there.
-  Pictures of a mail are `blob:` URLs that end when it closes, so Kontext keeps those of the last copy, and whether the
-  mail was shown dark, in memory for a paste into a signature (`src/lib/copied-mail.ts`).
+  Pictures embedded in a mail are shown from `blob:` URLs that end when it closes, so Kontext keeps those of the last
+  copy in memory for a paste into a signature (`src/lib/copied-mail.ts`). It also remembers whether the mail was shown
+  dark: the browser copies the colors it shows, and `lightColors` (`src/lib/mail-colors.ts`) turns them back for white
+  paper, only roughly where a color had been raised further to be readable.
   The browser shrinks pictures, aiming for 40 KB each, because Stalwart by default takes
   at most 102,400 bytes per signature (`maxSignatureSize`); Kontext stops at 100,000. When a mail is
   written each embedded picture becomes a file of its own with a Content-ID. Unlike an attachment, which is uploaded at

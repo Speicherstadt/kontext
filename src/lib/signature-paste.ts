@@ -1,6 +1,6 @@
 /**
  * Was beim Einfügen in den HTML-Quelltext einer Signatur ankommt: Kopierter Quelltext bleibt Text,
- * eine sichtbare Signatur (aus einer Mail, aus Word) kommt mit Layout und Bildern als ihr HTML. Das
+ * eine sichtbare Signatur (aus einer Mail, aus Word) kommt mit ihrem Layout als ihr HTML. Das
  * Textfeld nähme sonst nur ihren bloßen Text. Rein, bis auf das Lesen in einem eigenen Dokument.
  */
 

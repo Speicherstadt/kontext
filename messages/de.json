@@ -304,7 +304,7 @@
   "signature_picture_paste": "Aus der Zwischenablage einfügen",
   "signature_picture_file": "Datei wählen …",
   "signature_clipboard_empty": "In der Zwischenablage ist kein Bild. Bitte zuerst das Bild kopieren.",
-  "signature_clipboard_denied": "Der Browser gibt die Zwischenablage nicht frei. Bitte mit der Tastatur einfügen (Strg+V oder ⌘V).",
+  "signature_clipboard_denied": "Der Browser gibt die Zwischenablage nicht frei. Bitte mit der Tastatur einfügen (Strg+V oder ⌘V) oder eine Datei wählen.",
   "signature_picture_unnamed": "Bild {number}",
   "signature_picture_embedded": "In der Signatur, {size}",
   "signature_picture_web": "Aus dem Internet; manche Mailprogramme zeigen es erst nach Rückfrage",

@@ -304,7 +304,7 @@
   "signature_picture_paste": "Paste from clipboard",
   "signature_picture_file": "Choose file …",
   "signature_clipboard_empty": "There is no picture on the clipboard. Please copy the picture first.",
-  "signature_clipboard_denied": "The browser does not allow access to the clipboard. Please paste with the keyboard (Ctrl+V or ⌘V).",
+  "signature_clipboard_denied": "The browser does not allow access to the clipboard. Please paste with the keyboard (Ctrl+V or ⌘V) or choose a file.",
   "signature_picture_unnamed": "Picture {number}",
   "signature_picture_embedded": "In the signature, {size}",
   "signature_picture_web": "From the internet; some mail programs ask before showing it",
