@@ -119,6 +119,20 @@ const afterEndingOthers =
     if (person) void signOutOfDocuments(documents, person);
   };
 
+/**
+ * Discovery für Dokumente ohne `end_session_endpoint`: Die Adresse ist aus (DISABLED_PATHS in
+ * server/auth.ts), oauth-provider nennt sie aber immer (oidcServerMetadata). Better Auth in Dokumente
+ * schickte den Browser beim Abmelden sonst dorthin (generic-oauth, createEndSessionURL).
+ */
+const discoveryOf = (auth: Auth) => {
+  const discovery = oauthProviderOpenIdConfigMetadata(auth);
+  return async (request: Request): Promise<Response> => {
+    const response = await discovery(request);
+    const { end_session_endpoint: _off, ...named } = await response.json();
+    return Response.json(named, { headers: response.headers });
+  };
+};
+
 /** The routes of the sign-in: discovery for Dokumente, signing out, the own sessions, Better Auth. */
 export const mountSignIn = (
   app: Hono,
@@ -127,7 +141,7 @@ export const mountSignIn = (
 ) => {
   if (documents) {
     // Better Auth keeps discovery server-only; Schreibzeug reads it here (issuer + well-known path).
-    const discovery = oauthProviderOpenIdConfigMetadata(auth);
+    const discovery = discoveryOf(auth);
     app.get("/api/auth/.well-known/openid-configuration", (c) => discovery(c.req.raw));
   }
   // Signing out ends the session's grant at Stalwart too, so it leaves the person's list there.
