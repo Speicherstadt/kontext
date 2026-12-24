@@ -7,6 +7,10 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 
 ## Unreleased
 
+- Shared mailboxes: categories and snippets that someone adds, changes or deletes in info@, and a new time for a
+  snoozed mail, now show for the others without a reload. So do new profile photos (#660).
+- Settings: a snippet that a colleague deletes while you edit it keeps its form, and a failed save now says so
+  (#660).
 - Mail: the signature follows the sender (#663). Choosing another address under “From” puts in its
   signature, also in a reply and in a draft opened again. Kontext asks before it replaces a signature you
   changed in the mail, and one you deleted stays away. In a shared mailbox, new mails, replies and

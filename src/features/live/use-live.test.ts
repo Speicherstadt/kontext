@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider, QueryObserver } from "@tanstack/react
 import { act, renderHook } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { useCategoryMap, useSaveCategories } from "@/features/categories/queries";
 import { PHONE_KEY } from "@/features/phone/queries";
 import type { PhoneCall } from "@/lib/phone";
 import { applyLiveEvent, useLive } from "./use-live";
@@ -68,7 +69,146 @@ describe("applyLiveEvent", () => {
   });
 });
 
+describe("applyLiveEvent: geteilte Daten", () => {
+  const KEYS = [["categories"], ["snippets"], ["photos"], ["info", "snoozes"], ["anna", "snoozes"]];
+  const stale = (queryClient: QueryClient) =>
+    KEYS.filter((queryKey) => queryClient.getQueryState(queryKey)?.isInvalidated);
+
+  it.each([
+    [{ type: "categories", accountId: "info" } as const, ["categories"]],
+    [{ type: "snippets", accountId: "info" } as const, ["snippets"]],
+    [{ type: "snoozes", accountId: "info" } as const, ["info", "snoozes"]],
+    [{ type: "photos" } as const, ["photos"]],
+  ])("holt nach %o genau diese Daten neu", async (event, key) => {
+    const queryClient = new QueryClient();
+    for (const queryKey of KEYS) queryClient.setQueryData(queryKey, []);
+    applyLiveEvent(queryClient, "anna", event);
+    await vi.waitFor(() => expect(stale(queryClient)).toEqual([key]));
+  });
+
+  it("nimmt keine Antwort, die vor der Änderung unterwegs war", async () => {
+    const queryClient = new QueryClient();
+    const answers = ["alt", "neu"];
+    const watching = new QueryObserver(queryClient, {
+      queryKey: ["categories"],
+      queryFn: async () => {
+        const answer = answers.shift();
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        return answer;
+      },
+    }).subscribe(() => undefined);
+    applyLiveEvent(queryClient, "anna", { type: "categories", accountId: "info" });
+    await expect.poll(() => queryClient.getQueryData(["categories"])).toBe("neu");
+    watching();
+  });
+});
+
+describe("Kategorien, die gerade gespeichert werden", () => {
+  it("lassen eine Änderung nicht aus, die beim Neuladen nach dem Speichern kommt", async () => {
+    const queryClient = new QueryClient();
+    const list = (name: string) => [{ keyword: name, name, color: "blue" as const }];
+    const answers = [list("alt"), list("neu"), list("anders")];
+    const late = Promise.withResolvers<void>();
+    // let: zählt die Abfragen; die zweite ist die nach dem Speichern.
+    let asked = 0;
+    vi.stubGlobal("fetch", async (_url: string, { method }: RequestInit) => {
+      if (method !== "GET") return Response.json({ ok: true });
+      const info = answers[asked++];
+      if (asked === 2) await late.promise;
+      return Response.json({ info });
+    });
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(QueryClientProvider, { client: queryClient }, children);
+    const { result } = renderHook(
+      () => ({ map: useCategoryMap(), save: useSaveCategories("info") }),
+      { wrapper },
+    );
+    const name = () => result.current.map.info?.[0]?.name;
+    await vi.waitFor(() => expect(name()).toBe("alt"));
+    act(() => result.current.save.mutate(list("neu")));
+    await vi.waitFor(() => expect(asked).toBe(2));
+    // Beantwortet, aber noch unterwegs, als jemand anders etwas ändert.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+    applyLiveEvent(queryClient, "anna", { type: "categories", accountId: "info" });
+    act(() => late.resolve());
+    await vi.waitFor(() => expect(name()).toBe("anders"));
+  });
+
+  it("bleiben stehen, wenn dabei jemand anders etwas ändert, und stimmen danach", async () => {
+    const queryClient = new QueryClient();
+    const list = (name: string) => [{ keyword: name, name, color: "blue" as const }];
+    const server = { info: list("alt"), anna: list("privat") };
+    const answered = Promise.withResolvers<void>();
+    vi.stubGlobal("fetch", async (_url: string, { method, body }: RequestInit) => {
+      if (method === "GET") return Response.json(server);
+      await answered.promise;
+      server.info = (JSON.parse(String(body)) as { categories: typeof server.info }).categories;
+      return Response.json({ ok: true });
+    });
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(QueryClientProvider, { client: queryClient }, children);
+    const { result } = renderHook(
+      () => ({ map: useCategoryMap(), save: useSaveCategories("info") }),
+      { wrapper },
+    );
+    const names = () => [result.current.map.info?.[0]?.name, result.current.map.anna?.[0]?.name];
+    await vi.waitFor(() => expect(names()).toEqual(["alt", "privat"]));
+    act(() => result.current.save.mutate(list("neu")));
+    await vi.waitFor(() => expect(names()).toEqual(["neu", "privat"]));
+    server.anna = list("anders");
+    applyLiveEvent(queryClient, "anna", { type: "categories", accountId: "anna" });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(names()[0]).toBe("neu");
+    act(() => answered.resolve());
+    await vi.waitFor(() => expect(names()).toEqual(["neu", "anders"]));
+  });
+});
+
 describe("useLive", () => {
+  it("holt geteilte Daten nach dem Verbinden und nach jeder Unterbrechung nach", async () => {
+    type Source = { onopen?: () => void; onerror?: () => void; readyState: number };
+    const opened: Source[] = [];
+    const heard: string[] = [];
+    vi.stubGlobal(
+      "EventSource",
+      class {
+        static CLOSED = 2;
+        readyState = 0;
+        constructor() {
+          opened.push(this);
+        }
+        addEventListener(type: string) {
+          heard.push(type);
+        }
+        close() {}
+      },
+    );
+    const queryClient = new QueryClient();
+    const keys = [["categories"], ["snippets"], ["photos"], ["info", "snoozes"]];
+    const load = () => {
+      for (const queryKey of keys) queryClient.setQueryData(queryKey, []);
+    };
+    const allStale = () =>
+      vi.waitFor(() => {
+        for (const queryKey of keys) {
+          expect(queryClient.getQueryState(queryKey)?.isInvalidated).toBe(true);
+        }
+      });
+    queryClient.setQueryData(["session"], { state: "s", accounts: { anna: {}, info: {} } });
+    load();
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(QueryClientProvider, { client: queryClient }, children);
+    renderHook(() => useLive("anna"), { wrapper });
+    expect(heard).toEqual(expect.arrayContaining(["categories", "snippets", "snoozes", "photos"]));
+    act(() => opened[0]!.onopen?.());
+    await allStale();
+    load();
+    // Der Browser verbindet sich selbst neu: dieselbe Quelle, ein zweites Mal offen.
+    act(() => opened[0]!.onerror?.());
+    act(() => opened[0]!.onopen?.());
+    await allStale();
+  });
+
   it("connects anew when the accounts change, as the server asks for them only then", async () => {
     const opened: { closed: boolean; onopen?: () => void }[] = [];
     vi.stubGlobal(
