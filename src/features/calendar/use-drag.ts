@@ -70,10 +70,10 @@ const dayAt = (x: number, y: number): HTMLElement | undefined =>
     .find((el): el is HTMLElement => el instanceof HTMLElement && Boolean(el.dataset.day));
 
 /**
- * Klassen für das Raster, solange gezogen wird: überall der Zeiger dafür, auch über Terminen, über
- * die man zieht, denn der Termin, den man hält, ist währenddessen ausgeblendet (DESIGN.md, Zeiger im
- * Zeitraster). Beim Aufziehen schweigt zudem das Grau der Stunde unter dem Zeiger; die Vorschau
- * zeigt den Zeitraum.
+ * Klassen für das Raster, solange gezogen wird: überall der Zeiger dafür, auch über Stunden und
+ * anderen Terminen mit eigenem Zeiger, über die man zieht; der gezogene Termin selbst ist
+ * ausgeblendet (DESIGN.md, Zeiger im Zeitraster). Beim Aufziehen schweigt zudem das Grau der Stunde
+ * unter dem Zeiger; die Vorschau zeigt den Zeitraum.
  */
 export const draggingClass = (creating: boolean, dragging: Drag["mode"] | null): string => {
   if (creating)

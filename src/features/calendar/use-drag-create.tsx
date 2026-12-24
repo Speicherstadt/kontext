@@ -1,8 +1,9 @@
 /**
  * Einen Zeitraum in der Zeitleiste mit der Maus aufziehen; beim Loslassen öffnet sich ein neuer
  * Termin für ihn, in 15-Minuten-Schritten innerhalb eines Tages. Ein Klick ohne Ziehen bleibt der
- * Link der Stunde (week-grid.tsx); Touch und Stift scrollen weiter das Raster, wie beim Verschieben
- * (use-drag.ts). Escape oder ein Abbruch durch den Browser verwerfen den Zeitraum.
+ * Link der Stunde (week-grid.tsx); Touch und Stift scrollen weiter das Raster (beim Verschieben in
+ * use-drag.ts bisher nur Touch, #687). Escape oder ein Abbruch durch den Browser verwerfen den
+ * Zeitraum.
  */
 import { useNavigate } from "@tanstack/react-router";
 import {
