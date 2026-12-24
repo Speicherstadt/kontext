@@ -34,6 +34,8 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   stayed visible after the access was gone. The same goes for single calendars and address books.
   Shared mailboxes come and go without reloading too, within a minute at the latest. A mail you are
   writing there, or with its address, stays open and is saved in your own mailbox (#654).
+- Deputy: new mails, events and contacts in what a colleague shares with you now appear without
+  reloading, within 30 seconds while Kontext is in view and right away when you come back to it (#661).
 - Mail: if a draft cannot be saved, “Close” now says so and keeps the mail open instead of losing
   it (#654).
 - With Kontext open in several tabs, the second one now also hears of new mail and changes right
