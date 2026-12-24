@@ -3,7 +3,7 @@
  * oder dahinter (auf dessen Ebene) oder hinein. Als Änderung für `Mailbox/set` (RFC 8621 §2.5).
  */
 import type { Mailbox } from "@/model/jmap";
-import { type FolderNode, findRole, ownFoldersIn, subfolders } from "./mailboxes";
+import { type FolderNode, findRole, ownFoldersIn, subfolders, takesFolders } from "./mailboxes";
 import { joiningSortOrder, placeBeside, type Side, sameOrder, sortOrders } from "./reorder";
 
 export type Spot = Side | "into";
@@ -25,7 +25,6 @@ export const movePatch = (
 };
 
 const mayChange = (mailbox: Mailbox) => mailbox.myRights?.mayRename !== false;
-const takesFolders = (mailbox: Mailbox | undefined) => mailbox?.myRights?.mayCreateChild !== false;
 
 type Drop = {
   moved: Mailbox;

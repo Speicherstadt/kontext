@@ -19,6 +19,16 @@ import { type AccountFolder, foldersWithRole } from "@/lib/inboxes";
 import { type MailAccount, sortMailAccounts } from "@/lib/mail-accounts";
 import { mailboxOrderOf } from "@/lib/mailbox-order";
 
+/** `mayCreateTopLevelMailbox` aus den Mail-Fähigkeiten des Kontos; undefined, wo es fehlt. */
+const mayCreateTopLevel = (capabilities: Record<string, unknown>): boolean | undefined => {
+  const mail = capabilities[CAPABILITIES.mail];
+  const value =
+    typeof mail === "object" && mail !== null
+      ? Reflect.get(mail, "mayCreateTopLevelMailbox")
+      : undefined;
+  return typeof value === "boolean" ? value : undefined;
+};
+
 export const mailboxesKey = (accountId: string) => [accountId, "mailboxes"] as const;
 
 /**
@@ -59,7 +69,11 @@ export const useMailAccountState = (): { accounts: MailAccount[]; ready: boolean
   const accounts = sortMailAccounts(
     candidates
       .filter((a) => a.isPersonal || groups.has(a.id) || handedOver.has(a.id))
-      .map((a) => ({ ...a, kind: kind(a) })),
+      .map((a) => ({
+        ...a,
+        kind: kind(a),
+        mayCreateTopLevel: mayCreateTopLevel(a.accountCapabilities),
+      })),
     mailboxOrderOf(own),
   );
   return { accounts, ready: Boolean(session) && folders.every((result) => !result.isPending) };

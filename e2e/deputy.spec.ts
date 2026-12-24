@@ -11,7 +11,7 @@ import {
   revokeDeputy,
   unique,
 } from "./helpers";
-import { mailboxHeading, mailboxNav, openMailbox } from "./sidebar";
+import { mailboxHeading, mailboxNav, newFolderButton, openMailbox } from "./sidebar";
 
 const grantToMax = async (page: Page) => {
   await page.goto("/settings?section=deputy");
@@ -69,6 +69,15 @@ test.describe("Vertretung", () => {
       // Max sees Sandra's mailbox under "Postfächer" and her calendar's events.
       await expect(mailbox.first()).toBeVisible();
       await expect(calendar).toBeVisible();
+      // With "Lesen" Stalwart refuses folders in her mailbox, so it has no "+"; Max's own keeps it.
+      // The "+" shows on hover only on the desktop, so count it instead of checking visibility, and
+      // only once her folders are there.
+      await mailbox.first().click();
+      await expect(
+        mailboxNav(max, "sandra").getByRole("link", { name: /^(Posteingang|Inbox)/ }),
+      ).toBeVisible();
+      await expect(newFolderButton(max, "sandra")).toHaveCount(0);
+      await expect(newFolderButton(max, "max")).toHaveCount(1);
       const accountId = await sandraAccount();
       expect(accountId).toBeDefined();
       // Kontext's own server follows at once, too: it keeps who sees what for half a minute.
