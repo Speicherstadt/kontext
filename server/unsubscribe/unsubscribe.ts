@@ -10,24 +10,46 @@ export type UnsubscribeWay =
 
 const ONE_CLICK = /^\s*List-Unsubscribe\s*=\s*One-Click\s*$/i;
 
-/** The best way the header offers, or none. */
+/**
+ * Genau ein Empfänger, wie ihn der Versand braucht. RFC 6068 §2 erlaubt mehrere, mit Komma getrennt;
+ * eine Abmeldung geht aber an eine Adresse.
+ */
+const ADDRESS = /^[^\s\p{Cc}@,;<>]+@[^\s\p{Cc}@,;<>]+$/u;
+
+/** Die Mail, die ein mailto-Eintrag verlangt; null, wenn er keine lesbare Adresse nennt. */
+const mailWay = (url: string): UnsubscribeWay | null => {
+  try {
+    const { pathname, searchParams } = new URL(url);
+    const to = decodeURIComponent(pathname).trim();
+    if (!ADDRESS.test(to)) return null;
+    return {
+      kind: "mail",
+      to,
+      subject: searchParams.get("subject") || "unsubscribe",
+      body: searchParams.get("body") || "unsubscribe",
+    };
+  } catch {
+    return null;
+  }
+};
+
+const isReadable = (url: string): boolean => {
+  try {
+    return Boolean(new URL(url));
+  } catch {
+    return false;
+  }
+};
+
+/** Der beste Weg, den die Kopfzeile nennt, oder keiner. Was sich nicht lesen lässt, zählt nicht. */
 export const unsubscribeWay = (
   urls: string[] | null | undefined,
   post: string | null | undefined,
 ): UnsubscribeWay | null => {
-  const list = (urls ?? []).map((url) => url.trim()).filter(Boolean);
-  const https = list.find((url) => /^https:\/\//i.test(url));
+  const list = (urls ?? []).map((url) => url.trim());
+  const web = list.filter((url) => /^https?:\/\//i.test(url) && isReadable(url));
+  const https = web.find((url) => /^https:/i.test(url));
   if (https && post && ONE_CLICK.test(post)) return { kind: "one-click", url: https };
-  const mailto = list.find((url) => /^mailto:/i.test(url));
-  if (mailto) {
-    const parsed = new URL(mailto);
-    return {
-      kind: "mail",
-      to: decodeURIComponent(parsed.pathname),
-      subject: parsed.searchParams.get("subject") || "unsubscribe",
-      body: parsed.searchParams.get("body") || "unsubscribe",
-    };
-  }
-  const web = list.find((url) => /^https?:\/\//i.test(url));
-  return web ? { kind: "web", url: web } : null;
+  const mail = list.filter((url) => /^mailto:/i.test(url)).map(mailWay);
+  return mail.find((way) => way !== null) ?? (web[0] ? { kind: "web", url: web[0] } : null);
 };
