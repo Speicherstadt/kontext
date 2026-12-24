@@ -221,7 +221,7 @@ export const MailContent = ({
 /** Notes above the body: scheduled, Wiedervorlage, warnings, invitation, receipts and reports. */
 export const MailNotices = ({ accountId, mailbox, email }: View) => (
   <>
-    <ScheduledNotice accountId={accountId} emailId={email.id} />
+    <ScheduledNotice accountId={accountId} email={email} />
     {mailbox.role === "snoozed" ? (
       <SnoozeNotice
         accountId={accountId}

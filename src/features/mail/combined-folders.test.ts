@@ -28,6 +28,7 @@ const mailboxes = {
     box("i-in", "inbox", 2, 5),
     box("i-sent", "sent"),
     box("i-snz", "snoozed", 0, 4),
+    box("i-plan", "scheduled", 0, 2),
     box("i-junk", "junk"),
   ],
 };
@@ -115,12 +116,20 @@ describe("folderCount", () => {
   it("counts unread mails in the inboxes, all mails on Wiedervorlage, nothing in Sent", () => {
     expect(folderCount(combinedFolder("inbox"), sources("inbox"))).toBe(5);
     expect(folderCount(combinedFolder("snoozed"), sources("snoozed"))).toBe(4);
+    expect(folderCount(combinedFolder("scheduled"), sources("scheduled"))).toBe(2);
     expect(folderCount(combinedFolder("sent"), sources("sent"))).toBe(0);
   });
 
   it("shows Alle mir zugewiesenen with one shared mailbox, the others from two mailboxes", () => {
     const shownFrom = Object.fromEntries(COMBINED_FOLDERS.map((f) => [f.id, f.shownFrom]));
-    expect(shownFrom).toEqual({ inbox: 2, assigned: 1, flagged: 2, snoozed: 2, sent: 2 });
+    expect(shownFrom).toEqual({
+      inbox: 2,
+      assigned: 1,
+      flagged: 2,
+      snoozed: 2,
+      scheduled: 2,
+      sent: 2,
+    });
   });
 });
 

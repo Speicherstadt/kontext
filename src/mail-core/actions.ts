@@ -15,11 +15,13 @@ import {
   setAssignment,
   setKeyword,
 } from "@/jmap/mail";
+import { stopSending } from "@/jmap/scheduled";
 import type { EmailDetail, EmailSummary, Mailbox } from "@/jmap/types";
 import { type Assignment, withAssignment } from "@/lib/assignment";
 import { findRole } from "@/lib/mailboxes";
 import { type MailMove, reverseMove, stillMoved } from "@/lib/undo-move";
 import { adjustUnreadCounts, mailboxesKey, patchCachedEmails } from "@/mail-core/accounts";
+import { m } from "@/paraglide/messages";
 
 export type MoveTarget = { accountId: string; mailboxId: string };
 
@@ -148,6 +150,12 @@ const useMailboxLookup = () => {
   const queryClient = useQueryClient();
   const mailboxesOf = (accountId: string) =>
     queryClient.getQueryData<Mailbox[]>(mailboxesKey(accountId)) ?? [];
+  /** Lädt die Ordner, falls sie noch fehlen: Sonst bliebe beim Löschen ein Versand ungestoppt. */
+  const loadedMailboxes = (accountId: string) =>
+    queryClient.ensureQueryData({
+      queryKey: mailboxesKey(accountId),
+      queryFn: () => listMailboxes(client, accountId),
+    });
   const archiveMailboxId = async (accountId: string): Promise<string> => {
     const mailboxes = await queryClient.fetchQuery({
       queryKey: mailboxesKey(accountId),
@@ -159,7 +167,7 @@ const useMailboxLookup = () => {
     await queryClient.invalidateQueries({ queryKey: mailboxesKey(accountId) });
     return id;
   };
-  return { mailboxesOf, archiveMailboxId };
+  return { mailboxesOf, loadedMailboxes, archiveMailboxId };
 };
 
 /**
@@ -173,7 +181,12 @@ export const useMailActions = () => {
   const assign = useAssignMutation();
   const move = useMoveMutation();
   const destroy = useDestroyMutation();
-  const { mailboxesOf, archiveMailboxId } = useMailboxLookup();
+  const { mailboxesOf, loadedMailboxes, archiveMailboxId } = useMailboxLookup();
+  /** Aus „Geplant“ verschoben, ginge die Mail trotzdem raus und niemand sähe es ihr an. */
+  const assertMovable = async (accountId: string, from: string) => {
+    const scheduled = findRole(await loadedMailboxes(accountId), "scheduled");
+    if (scheduled && scheduled.id === from) throw new Error(m.mail_scheduled_stays());
+  };
 
   return {
     setSeen: (accountId: string, ids: string[], seen: boolean) =>
@@ -196,6 +209,7 @@ export const useMailActions = () => {
       from: string,
       target: MoveTarget,
     ): Promise<MailMove | undefined> => {
+      await assertMovable(accountId, from);
       const ids = emails.map((email) => email.id);
       if (target.accountId === accountId)
         return move.mutateAsync({ accountId, ids, from, to: target.mailboxId });
@@ -210,8 +224,10 @@ export const useMailActions = () => {
       const back = stillMoved(done, await getMailboxIds(client, done.accountId, done.ids));
       if (back.ids.length) await move.mutateAsync(reverseMove(back));
     },
-    archive: async (accountId: string, ids: string[], from: string) =>
-      move.mutateAsync({ accountId, ids, from, to: await archiveMailboxId(accountId) }),
+    archive: async (accountId: string, ids: string[], from: string) => {
+      await assertMovable(accountId, from);
+      return move.mutateAsync({ accountId, ids, from, to: await archiveMailboxId(accountId) });
+    },
     /** Into the archive and read, in one step (read receipts filed away). */
     archiveRead: async (accountId: string, ids: string[], from: string) =>
       move.mutateAsync({
@@ -222,7 +238,8 @@ export const useMailActions = () => {
         keywords: { $seen: true },
       }),
     /** Into Spam, and out of it into the inbox; the spam filter learns from both. */
-    markSpam: (accountId: string, ids: string[], from: string, spam: boolean) => {
+    markSpam: async (accountId: string, ids: string[], from: string, spam: boolean) => {
+      await assertMovable(accountId, from);
       const to = findRole(mailboxesOf(accountId), spam ? "junk" : "inbox");
       if (!to) throw new Error(spam ? "Kein Spam-Ordner" : "Kein Posteingang");
       return move.mutateAsync({
@@ -233,9 +250,22 @@ export const useMailActions = () => {
         keywords: spam ? JUNK_KEYWORDS.spam : JUNK_KEYWORDS.notSpam,
       });
     },
-    /** Moves to the trash (answering with the move); in the trash it deletes for good. */
+    /**
+     * Moves to the trash (answering with the move); in the trash it deletes for good. Aus „Geplant“
+     * stoppt es zuerst den Versand; „Rückgängig“ bringt die Mail dann zu den Entwürfen.
+     */
     remove: async (accountId: string, ids: string[], from: string) => {
-      const trash = findRole(mailboxesOf(accountId), "trash");
+      const mailboxes = await loadedMailboxes(accountId);
+      const trash = findRole(mailboxes, "trash");
+      const drafts = findRole(mailboxes, "drafts");
+      if (findRole(mailboxes, "scheduled")?.id === from) {
+        await stopSending(client, accountId, ids);
+        if (trash && drafts) {
+          const keywords = { $draft: null };
+          const done = await move.mutateAsync({ accountId, ids, from, to: trash.id, keywords });
+          return { ...done, from: drafts.id };
+        }
+      }
       if (!trash || trash.id === from) {
         await destroy.mutateAsync({ accountId, ids });
         return undefined;

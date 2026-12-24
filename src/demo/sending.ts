@@ -117,9 +117,13 @@ export const submissionGet = (store: Store, args: Args): Result => ({
 });
 
 export const submissionQuery = (store: Store, args: Args): Result => {
-  const undoStatus = (args.filter as Args | undefined)?.undoStatus;
+  const { undoStatus, emailIds } = (args.filter ?? {}) as {
+    undoStatus?: string;
+    emailIds?: string[];
+  };
   const ids = submissionsOf(store, String(args.accountId))
     .filter((submission) => !undoStatus || submission.undoStatus === undoStatus)
+    .filter((submission) => !emailIds || emailIds.includes(submission.emailId))
     .map((submission) => submission.id);
   return {
     accountId: args.accountId,

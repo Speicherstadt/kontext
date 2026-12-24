@@ -58,6 +58,12 @@ describe("remind", () => {
     expect(sets).toEqual([]);
   });
 
+  it("waits while the mail still lies in Geplant, instead of forgetting the reminder", async () => {
+    const { call, sets } = account({ ...sent, mailboxIds: { scheduled: true } }, []);
+    await expect(remind(call, reminder)).rejects.toThrow("Noch nicht gesendet");
+    expect(sets).toEqual([]);
+  });
+
   it("leaves a mail alone that was taken back, moved on or is gone", async () => {
     const elsewhere: (Mail | null)[] = [
       { ...sent, mailboxIds: { drafts: true }, keywords: { $draft: true } },

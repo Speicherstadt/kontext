@@ -124,11 +124,23 @@ export const createMailbox = async (
   accountId: string,
   name: string,
   parentId: string | null,
-  { role, sortOrder }: { role?: string; sortOrder?: number } = {},
+  {
+    role,
+    sortOrder,
+    shareWith,
+  }: { role?: string; sortOrder?: number; shareWith?: Record<string, unknown> } = {},
 ): Promise<string> => {
   const result = await client.call<{ created?: Record<string, { id: string }> }>("Mailbox/set", {
     accountId,
-    create: { m: { name, parentId, ...(role && { role }), ...(sortOrder && { sortOrder }) } },
+    create: {
+      m: {
+        name,
+        parentId,
+        ...(role && { role }),
+        ...(sortOrder && { sortOrder }),
+        ...(shareWith && { shareWith }),
+      },
+    },
   });
   assertSetOk(result, "Mailbox/set");
   return result.created!.m!.id;

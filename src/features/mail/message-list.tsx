@@ -4,12 +4,13 @@ import { usePersonalAccountId } from "@/account/queries";
 import type { MailSearch } from "@/features/mail/search-params";
 import type { Mailbox } from "@/jmap/types";
 import { acceptsImport } from "@/lib/eml-import";
-import { bySnooze, pinResurfaced, resurfacedFilter } from "@/lib/inboxes";
+import { bySendTime, bySnooze, pinResurfaced, resurfacedFilter } from "@/lib/inboxes";
 import { mailboxName, mailboxRights } from "@/lib/mailboxes";
 import { useOwnAddresses } from "@/mail-core/own-addresses";
 import { useThreadView } from "@/mail-core/thread-view";
 import { m } from "@/paraglide/messages";
 import { TrashActions } from "../deleted-items/trash-actions";
+import { useSendTimes } from "../scheduled/queries";
 import { RESURFACED, useSnoozes } from "../snooze/queries";
 import { EmlImportButton, useEmlImport } from "./eml-import";
 import { canEmpty, EmptyFolder } from "./empty-folder";
@@ -20,7 +21,7 @@ import { useMailSort } from "./sort-setting";
 
 type Props = { accountId: string; mailbox: Mailbox; search: MailSearch };
 
-/** The folder's mails as rows: Wiedervorlage pinned in the inbox, its dates in its own folder, "Geplant" in Sent. */
+/** The folder's mails as rows: Wiedervorlage pinned in the inbox, the times in the folders Wiedervorlage and Geplant, what is still held marked in Sent. */
 const useFolderRows = (
   accountId: string,
   mailbox: Mailbox,
@@ -36,7 +37,11 @@ const useFolderRows = (
     }),
     [mailbox.id, search.unread, assigned, me],
   );
-  const list = useEmailList(accountId, filter, { collapse: useThreadView(), sort: useMailSort() });
+  // In "Geplant" each mail by itself: two of one conversation go out at their own times.
+  const isScheduled = mailbox.role === "scheduled";
+  const collapse = useThreadView() && !isScheduled;
+  const list = useEmailList(accountId, filter, { collapse, sort: useMailSort() });
+  const sendTimes = useSendTimes(isScheduled ? [accountId] : []);
   // In the inbox, what came back from Wiedervorlage and is not read yet: on top, by itself.
   const isInbox = mailbox.role === "inbox";
   const backFilter = useMemo(() => resurfacedFilter(mailbox.id, RESURFACED), [mailbox.id]);
@@ -45,21 +50,19 @@ const useFolderRows = (
   // On Wiedervorlage: when each comes back, the next first.
   const isSnoozed = mailbox.role === "snoozed";
   const snoozes = useSnoozes(isSnoozed ? accountId : "");
-  // In Sent, what the server still holds: marked in the list, or on its own ("Geplant").
+  // In Sent, what the server still holds: marked in the list ("Rückgängig").
   const isSent = mailbox.role === "sent";
   const held = useHeldMails(isSent ? accountId : "");
-  const scheduled = isSent && Boolean(search.scheduled);
   const rows = useMemo((): Row[] => {
     const sendAt = new Map(held.map((mail) => [mail.emailId, mail.sendAt]));
-    if (scheduled) {
-      return held.flatMap((mail) =>
-        mail.email ? [{ email: mail.email, sendAt: mail.sendAt }] : [],
-      );
-    }
     const listed: Row[] =
       list.data?.pages.flatMap((page) =>
         page.emails.map((email) => ({ email, sendAt: sendAt.get(email.id) })),
       ) ?? [];
+    if (isScheduled) {
+      const sendAtOf = (row: Row) => sendTimes.get(`${accountId}/${row.email.id}`);
+      return bySendTime(listed.map((row) => ({ ...row, sendAt: sendAtOf(row) })));
+    }
     if (isSnoozed)
       return bySnooze(listed.map((row) => ({ ...row, snoozedUntil: snoozes.get(row.email.id) })));
     const backRows: Row[] = isInbox
@@ -69,25 +72,19 @@ const useFolderRows = (
       back: m.mail_resurfaced(),
       rest: m.mail_resurfaced_rest(),
     });
-  }, [list.data, held, scheduled, isSnoozed, snoozes, isInbox, back.data]);
+  }, [list.data, held, accountId, isScheduled, sendTimes, isSnoozed, snoozes, isInbox, back.data]);
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = list;
   const onNearEnd = useCallback(() => {
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
-  return { rows, list, onNearEnd, held, scheduled, isSnoozed, isSent };
+  return { rows, list, onNearEnd, isScheduled, isSnoozed, isSent };
 };
 
 type Assigned = MailSearch["assigned"];
 
-/** A shared mailbox: "Alle / Ungelesen / Mir zugewiesen / Offen"; Sent: "Alle / Geplant". */
-const folderFilters = (
-  shared: boolean,
-  isSent: boolean,
-  search: MailSearch,
-  assigned: Assigned,
-  heldCount: number,
-) => {
-  if (shared && !isSent)
+/** A shared mailbox: "Alle / Ungelesen / Mir zugewiesen / Offen". */
+const folderFilters = (shared: boolean, search: MailSearch, assigned: Assigned) => {
+  if (shared)
     return (
       <FilterChips
         options={[
@@ -114,27 +111,12 @@ const folderFilters = (
         ]}
       />
     );
-  if (!isSent) return undefined;
-  const scheduled = Boolean(search.scheduled);
-  return (
-    <FilterChips
-      options={[
-        { label: m.mail_filter_all(), on: !scheduled, set: { scheduled: undefined } },
-        {
-          label: heldCount
-            ? m.mail_filter_scheduled_count({ count: heldCount })
-            : m.mail_filter_scheduled(),
-          on: scheduled,
-          set: { scheduled: true },
-        },
-      ]}
-    />
-  );
+  return undefined;
 };
 
 /** What an empty list says, where it is not the usual "Keine E-Mails". */
-const emptyText = (scheduled: boolean, isSnoozed: boolean, assigned: Assigned) => {
-  if (scheduled) return m.mail_scheduled_empty();
+const emptyText = (isScheduled: boolean, isSnoozed: boolean, assigned: Assigned) => {
+  if (isScheduled) return m.mail_scheduled_empty();
   if (isSnoozed) return m.mail_snoozed_empty();
   if (assigned === "mine") return m.mail_mine_empty();
   if (assigned === "open") return m.mail_open_empty();
@@ -156,7 +138,7 @@ export const MessageList = ({ accountId, mailbox, search }: Props) => {
   const me = usePersonalAccountId();
   const shared = Boolean(account && !account.isPersonal);
   const assigned = shared && me ? search.assigned : undefined;
-  const { rows, list, onNearEnd, held, scheduled, isSnoozed, isSent } = useFolderRows(
+  const { rows, list, onNearEnd, isScheduled, isSnoozed, isSent } = useFolderRows(
     accountId,
     mailbox,
     search,
@@ -165,8 +147,9 @@ export const MessageList = ({ accountId, mailbox, search }: Props) => {
   );
   const { canRemove } = mailboxRights(mailbox);
   const dragMail = useCallback(
-    (row: Row) => (canRemove ? { accountId, from: mailbox.id, email: row.email } : undefined),
-    [canRemove, accountId, mailbox.id],
+    (row: Row) =>
+      canRemove && !isScheduled ? { accountId, from: mailbox.id, email: row.email } : undefined,
+    [canRemove, isScheduled, accountId, mailbox.id],
   );
   const onDropFiles = useDropFiles(accountId, mailbox);
   return (
@@ -180,7 +163,7 @@ export const MessageList = ({ accountId, mailbox, search }: Props) => {
       isFetchingMore={list.isFetchingNextPage}
       onNearEnd={onNearEnd}
       search={search}
-      showRecipient={mailbox.role === "sent" || mailbox.role === "drafts"}
+      showRecipient={isSent || isScheduled || mailbox.role === "drafts"}
       isDraft={mailbox.role === "drafts"}
       dragMail={dragMail}
       folderId={mailbox.id}
@@ -193,14 +176,15 @@ export const MessageList = ({ accountId, mailbox, search }: Props) => {
       }
       listAction={<EmlImportButton accountId={accountId} mailbox={mailbox} />}
       onDropFiles={onDropFiles}
-      sortable={!scheduled && !isSnoozed}
+      sortable={!isScheduled && !isSnoozed}
       folderAction={
         <TrashActions accountId={accountId} mailbox={mailbox}>
           {canEmpty(mailbox) ? <EmptyFolder accountId={accountId} mailbox={mailbox} /> : null}
         </TrashActions>
       }
-      filters={folderFilters(shared, isSent, search, assigned, held.length)}
-      empty={emptyText(scheduled, isSnoozed, assigned)}
+      // Ohne Ungelesene keine Wahl „Alle / Ungelesen“, wie in „Alle Gesendet“.
+      filters={isSent || isScheduled ? [] : folderFilters(shared, search, assigned)}
+      empty={emptyText(isScheduled, isSnoozed, assigned)}
     />
   );
 };

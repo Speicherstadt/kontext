@@ -6,7 +6,15 @@
  * (`/mail/all/<id>`) und Liste lesen nur diese Tabelle; ein weiterer Sammelordner ist ein Eintrag.
  * „Markiert“ je Postfach (`/mail/<Konto>/flagged`) ist „Alle Markierten“ mit nur einem Postfach.
  */
-import { AlarmClock, Flag, Layers, type LucideIcon, Send, UserCheck } from "lucide-react";
+import {
+  AlarmClock,
+  CalendarClock,
+  Flag,
+  Layers,
+  type LucideIcon,
+  Send,
+  UserCheck,
+} from "lucide-react";
 import type { JmapClient } from "@/jmap/client";
 import { countEmails, type EmailFilter } from "@/jmap/mail";
 import type { Mailbox } from "@/jmap/types";
@@ -53,6 +61,8 @@ export type CombinedFolder = {
   showsFolder?: boolean;
   /** Geordnet danach, wann jede Mail zurückkommt, wie im einzelnen Ordner Wiedervorlage. */
   bySnooze?: boolean;
+  /** Geordnet danach, wann jede Mail rausgeht, wie im einzelnen Ordner Geplant. */
+  bySendTime?: boolean;
   /** Zeigt bei Mails, die der Server noch hält („Später senden“), ihre Zeit, wie im einzelnen Gesendet. */
   showsHeld?: boolean;
   empty?: () => string;
@@ -119,6 +129,17 @@ export const COMBINED_FOLDERS: readonly CombinedFolder[] = [
     shownFrom: 2,
     bySnooze: true,
     empty: m.mail_snoozed_empty,
+  },
+  {
+    id: "scheduled",
+    title: m.mail_all_scheduled,
+    icon: CalendarClock,
+    query: inRole("scheduled"),
+    count: "total",
+    shownFrom: 2,
+    showsRecipient: true,
+    bySendTime: true,
+    empty: m.mail_scheduled_empty,
   },
   {
     id: "sent",

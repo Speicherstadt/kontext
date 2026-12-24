@@ -16,6 +16,7 @@ import type { CopyTo } from "@/lib/send-route";
 import type { useExternalQuestion } from "@/mail-core/external-question";
 import { m } from "@/paraglide/messages";
 import type { useLegalFooter } from "../company/legal-footer";
+import { fileScheduled } from "../scheduled/queries";
 import { remindWithoutReply } from "../snooze/queries";
 import type { OutgoingMail } from "./composer-files";
 import { signatureOf } from "./composer-fill";
@@ -143,13 +144,31 @@ const deliver = async (
  */
 const copyToOwnSent = async (input: SendInput, emailId: string | null) => {
   const { copyTo, client, sendAccountId, toast } = input;
-  if (!copyTo || !emailId) return;
+  if (!copyTo || !emailId) return undefined;
   try {
-    await copySent(client, { fromAccountId: sendAccountId, emailId, ...copyTo });
+    const copyId = await copySent(client, { fromAccountId: sendAccountId, emailId, ...copyTo });
     void input.queryClient.invalidateQueries({ queryKey: [copyTo.accountId] });
+    return { accountId: copyTo.accountId, emailId: copyId };
   } catch (error) {
     console.warn("Kopie in Gesendet", error);
     toast.show(m.mail_sent_copy_failed(), "error");
+    return undefined;
+  }
+};
+
+/**
+ * „Später senden“: Die Mail und ihre Kopie warten im Ordner „Geplant“. Geplant ist sie da schon;
+ * scheitert das Ablegen, bleibt sie mit ihrer Zeit unter „Gesendet“.
+ */
+const waitInScheduled = async (
+  { client, queryClient }: SendInput,
+  mails: { accountId: string; emailId: string }[],
+  sendAt: string,
+) => {
+  for (const mail of mails) {
+    await fileScheduled(client, queryClient, { ...mail, sendAt }).catch((error) =>
+      console.warn("Ordner „Geplant“", error),
+    );
   }
 };
 
@@ -295,7 +314,12 @@ export const sendWith = (input: SendInput) => {
         draftsId: drafts.id,
         sentId: sent.id,
       });
-      await copyToOwnSent(input, delivered.emailId);
+      const copy = await copyToOwnSent(input, delivered.emailId);
+      if (later && delivered.kept) {
+        const { emailId } = delivered.kept;
+        const mails = [{ accountId: sendAccountId, emailId }, ...(copy ? [copy] : [])];
+        await waitInScheduled(input, mails, later.toISOString());
+      }
       await rememberFollowUp(input, delivered.emailId);
       await markAnswered(input);
       input.markSaved();

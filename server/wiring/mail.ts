@@ -23,6 +23,9 @@ import { createRsvpTokens } from "../invitations/token";
 import { createAttempts } from "../mcp/attempts";
 import type { Importer } from "../migration/importer";
 import type { Pusher } from "../push/pusher";
+import { createScheduledMover } from "../scheduled/mover";
+import { createScheduledRoutes } from "../scheduled/routes";
+import { createScheduledStore } from "../scheduled/store";
 import type { createSessionInfo } from "../session-info";
 import { createSnippetRoutes } from "../snippets/routes";
 import { createSnippetStore } from "../snippets/store";
@@ -58,7 +61,7 @@ export const mountExternalAccounts = async (
   );
 };
 
-/** Snippets, Wiedervorlage (due mails come back every minute), unsubscribing, image senders. */
+/** Textbausteine, Wiedervorlage und geplante Mails (beides jede Minute), Abmelden, Bild-Absender. */
 export const mountMailHelpers = (
   app: Hono,
   deps: {
@@ -76,6 +79,12 @@ export const mountMailHelpers = (
   const waker = createSnoozeWaker({ env, grants, store: snoozes, notify: deps.pusher.notify });
   setInterval(() => void waker.tick(), env.SNOOZE_TICK_MS).unref();
   app.route("/api/snoozes", createSnoozeRoutes({ store: snoozes, infoOf }));
+  const scheduled = createScheduledStore(db);
+  const { sessionsFor, userOf } = snoozes;
+  const jmapFor = createUserJmap(env, grants);
+  const mover = createScheduledMover({ store: scheduled, sessionsFor, jmapFor });
+  setInterval(() => void mover.tick(), env.SNOOZE_TICK_MS).unref();
+  app.route("/api/scheduled", createScheduledRoutes({ store: scheduled, infoOf, userOf }));
   app.route("/api/unsubscribe", createUnsubscribeRoutes({ env, grants, infoOf }));
   app.route("/api/image-senders", createImageSenderRoutes({ db, accountsOf }));
 };

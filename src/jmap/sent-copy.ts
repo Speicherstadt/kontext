@@ -7,6 +7,9 @@
  */
 import { assertSetOk, type JmapClient } from "./client";
 
+/** Womit das Schlüsselwort jeder Kopie beginnt. */
+export const COPY_MARK = "$kontext-copy-";
+
 /**
  * Marks the copy with the mail it was made of, to find it again when that is taken back. A
  * keyword, as Stalwart answers `hasKeyword` from its cache at once (crates/jmap/src/email/query/
@@ -15,7 +18,7 @@ import { assertSetOk, type JmapClient } from "./client";
  */
 export const copyMark = (fromAccountId: string, emailId: string) =>
   // Keywords are case-insensitive (RFC 8621 §4.1.1): one case for setting and finding it.
-  `$kontext-copy-${fromAccountId}-${emailId}`.toLowerCase();
+  `${COPY_MARK}${fromAccountId}-${emailId}`.toLowerCase();
 
 type Copy = { fromAccountId: string; emailId: string; accountId: string };
 

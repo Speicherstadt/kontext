@@ -1,5 +1,10 @@
+import type { Page } from "@playwright/test";
 import { CAPABILITIES } from "../src/jmap/client";
+import { listMailboxes } from "../src/jmap/mail";
+import { moveEmails } from "../src/jmap/mail-change";
+import { scheduledFolder } from "../src/jmap/scheduled";
 import { submissionEnvelope } from "../src/lib/envelope";
+import { holdUntil } from "../src/lib/schedule";
 import { address, jmapAs, mailboxAccountId, mailboxWithRole } from "./helpers";
 
 const USING = [CAPABILITIES.core, CAPABILITIES.mail, CAPABILITIES.submission];
@@ -7,9 +12,14 @@ const USING = [CAPABILITIES.core, CAPABILITIES.mail, CAPABILITIES.submission];
 /**
  * A mail from the mailbox (info@, say) that the server holds for a day ("Später senden"), made
  * through JMAP as `user`, like the composer does it (src/jmap/mail-send.ts). `remove` stops the
- * submission first and then deletes the mail, so nothing ever goes out.
+ * submission first and then deletes the mail, so nothing ever goes out; `until`: hält nur bis dahin.
  */
-export const holdMail = async (user: string, mailbox: string, subject: string) => {
+export const holdMail = async (
+  user: string,
+  mailbox: string,
+  subject: string,
+  until = new Date(Date.now() + 86_400_000),
+) => {
   const client = jmapAs(user);
   const accountId = await mailboxAccountId(user, mailbox);
   const drafts = await mailboxWithRole(client, accountId, "drafts");
@@ -22,7 +32,6 @@ export const holdMail = async (user: string, mailbox: string, subject: string) =
   const from = address(mailbox);
   const identity = list.find((candidate) => candidate.email === from) ?? list[0]!;
   const to = address("anna");
-  const until = `${new Date(Date.now() + 86_400_000).toISOString().slice(0, 19)}Z`;
   const [created, submitted] = await client.request(
     [
       [
@@ -51,7 +60,11 @@ export const holdMail = async (user: string, mailbox: string, subject: string) =
             send: {
               identityId: identity.id,
               emailId: "#draft",
-              envelope: submissionEnvelope({ from, recipients: [to], hold: { until } }),
+              envelope: submissionEnvelope({
+                from,
+                recipients: [to],
+                hold: { until: holdUntil(until) },
+              }),
             },
           },
           onSuccessUpdateEmail: {
@@ -71,6 +84,9 @@ export const holdMail = async (user: string, mailbox: string, subject: string) =
   const submissionId = (submitted![1].created as Record<string, { id: string }>).send!.id;
   return {
     subject,
+    accountId,
+    emailId,
+    submissionId,
     remove: async () => {
       await client.request(
         [
@@ -85,4 +101,31 @@ export const holdMail = async (user: string, mailbox: string, subject: string) =
       );
     },
   };
+};
+
+/**
+ * Eine Mail, die im Ordner „Geplant“ bis `until` wartet, abgelegt wie von der App
+ * (src/features/scheduled/queries.ts): erst die Zeit auf den Server, dann die Mail in den Ordner.
+ * `page` ist als `user` angemeldet.
+ */
+export const planMail = async (
+  page: Page,
+  user: string,
+  mailbox: string,
+  subject: string,
+  until?: Date,
+) => {
+  const sendAt = until ?? new Date(Date.now() + 86_400_000);
+  const mail = await holdMail(user, mailbox, subject, sendAt);
+  const { accountId, emailId } = mail;
+  const client = jmapAs(user);
+  const put = await page.request.put("/api/scheduled", {
+    data: { accountId, emailId, sendAt: sendAt.toISOString() },
+  });
+  if (!put.ok()) throw new Error(`/api/scheduled: ${put.status()}`);
+  const mailboxes = await listMailboxes(client, accountId);
+  const sent = await mailboxWithRole(client, accountId, "sent");
+  const folder = await scheduledFolder(client, accountId, mailboxes);
+  await moveEmails(client, accountId, [emailId], sent, folder);
+  return mail;
 };

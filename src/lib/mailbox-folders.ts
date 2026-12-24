@@ -8,10 +8,15 @@ import { type FolderNode, findRole, folderTree, systemMailboxes } from "./mailbo
 
 /**
  * Standardordner, die in anderen Postfächern nur erscheinen, solange Mails darin liegen. Bulwark
- * nennt Entwürfe, Geplant, Spam und Papierkorb; „Geplant“ ist in Kontext kein Ordner, an seiner
- * Stelle steht die Wiedervorlage, die ebenso Mails für später hält.
+ * nennt Entwürfe, Geplant, Spam und Papierkorb; dazu kommt die Wiedervorlage, die ebenso Mails für
+ * später hält.
  */
 const LISTED_WHEN_FILLED = new Set(["drafts", "snoozed", "junk", "trash"]);
+
+/** „Geplant“ füllt sich nur durch „Später senden“: leer fehlt es auch im eigenen Postfach. */
+const isShown = (box: Mailbox, hideEmpty: boolean) =>
+  box.totalEmails > 0 ||
+  !(box.role === "scheduled" || (hideEmpty && LISTED_WHEN_FILLED.has(box.role ?? "")));
 
 export type MailboxFolders = {
   /** Die Standardordner in der Reihenfolge von ROLE_ORDER. */
@@ -47,9 +52,7 @@ export const mailboxFolders = (
   // folderTree setzt Unterordner des Posteingangs an die Wurzel, weil er selbst ein Standardordner ist.
   const tree = folderTree(mailboxes);
   return {
-    standard: systemMailboxes(mailboxes).filter(
-      (box) => !(hideEmpty && LISTED_WHEN_FILLED.has(box.role ?? "") && box.totalEmails === 0),
-    ),
+    standard: systemMailboxes(mailboxes).filter((box) => isShown(box, hideEmpty)),
     folders: [...tree.filter(isInInbox), ...tree.filter((node) => !isInInbox(node))],
   };
 };
