@@ -3378,7 +3378,8 @@ of the person who connected it (`server/mcp/`).
   message instead of a 413. New files count towards [Stalwart's upload quota](#umzug) of the
   draft's account; once it is used up, no draft is created and the message says so. Everything is checked and uploaded (`Blob/upload`) before the draft is
   written, so a refused file leaves no draft. Names lose paths, line breaks and control
-  characters. The log names the files, never their content.
+  characters, and a file from an email keeps its own name: whoever sends the draft sees only name and
+  size. The log names the files, never their content.
 - **Log and limit:** Every change is recorded with its message in `mcp_log` and in the
   settings with the connection (“Recent changes”). The server rejects more than 100 changes per hour.
 - **Connecting, two ways:** Both give the agent **its own session with its own
