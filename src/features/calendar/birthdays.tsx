@@ -3,7 +3,7 @@
  * the address books the user can see (lib/birthdays.ts). Read-only; a click opens the contact.
  * Shown unless switched off under "Meine Kalender" ("birthdays" in the hidden calendars).
  */
-import { useMemo } from "react";
+import { useId, useMemo } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useContacts } from "@/contacts-core/queries";
 import { type BirthdayEvent, birthdayEvent, birthdaysBetween } from "@/lib/birthdays";
@@ -37,17 +37,21 @@ export const useBirthdayEvents = (from: string, to: string): BirthdayEvent[] => 
 export const BirthdaysToggle = ({ menu = false }: { menu?: boolean }) => {
   const shown = useBirthdaysShown();
   const show = (next: boolean) => setCalendarHidden(BIRTHDAYS_KEY, !next);
+  const hintId = useId();
   const row = (
-    <label className="flex min-h-8 cursor-pointer items-center gap-2.5">
+    <label className="flex min-h-8 items-center gap-2.5">
       <Checkbox
         checked={shown}
         aria-label={m.calendar_show({ name: m.calendar_birthdays() })}
+        aria-describedby={hintId}
         onChange={(e) => show(e.target.checked)}
         color={BIRTHDAY_COLOR}
       />
       <span className="flex min-w-0 flex-col leading-tight">
         <span className="truncate">{m.calendar_birthdays()}</span>
-        <span className="truncate text-[12px] text-muted">{m.calendar_birthdays_hint()}</span>
+        <span id={hintId} className="truncate text-[12px] text-muted">
+          {m.calendar_birthdays_hint()}
+        </span>
       </span>
     </label>
   );

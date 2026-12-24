@@ -29,6 +29,12 @@ const ACCOUNT_CAPABILITIES = {
   "urn:ietf:params:jmap:quota": {},
 };
 
+/** What a session depends on (`sessionState`, RFC 8620 §3.4): the accounts, not every change. */
+const sessionState = (store: Store): string =>
+  visibleAccounts(store)
+    .map((account) => account.id)
+    .join();
+
 /** The session as Stalwart 0.16 sends it, with the paths the app rewrites to its own origin. */
 export const sessionOf = (store: Store, origin: string) => {
   const accounts = visibleAccounts(store);
@@ -57,7 +63,7 @@ export const sessionOf = (store: Store, origin: string) => {
     downloadUrl: `${origin}/jmap/download/{accountId}/{blobId}/{name}?accept={type}`,
     uploadUrl: `${origin}/jmap/upload/{accountId}/`,
     eventSourceUrl: `${origin}/jmap/eventsource/?types={types}&closeafter={closeafter}&ping={ping}`,
-    state: String(store.state),
+    state: sessionState(store),
   };
 };
 
@@ -261,5 +267,5 @@ export const handleRequest = async (store: Store, body: { methodCalls: Invocatio
       responses.push([responseName, result, callId]);
     }
   }
-  return { methodResponses: responses, sessionState: String(store.state) };
+  return { methodResponses: responses, sessionState: sessionState(store) };
 };

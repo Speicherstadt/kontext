@@ -41,7 +41,8 @@ IMAP and SMTP.
 - **All inboxes** in one list: your own mailbox and the shared ones together. Next to it, the
   same over all mailboxes: **All assigned to me** (your open mails from info@, rechnung@ and the
   like, with their number), **All flagged** (with their number), **All snoozed** (what comes
-  back first on top) and **All sent** (also what went out from info@; no unread count). Each
+  back first on top) and **All sent** (also what went out from info@; a mail held with “Schedule
+  send” shows “Scheduled · …” there as in Sent; no unread count). Each
   row from another mailbox than your own names it; a mail opened there is read and answered in
   its own mailbox.
   [More](architecture.md#alle-posteingange)
@@ -169,9 +170,12 @@ IMAP and SMTP.
   reading pane is very narrow.
   On the PC, the ✕ at the far right or `Esc` closes the mail; on the phone, the arrow on the left does.
 - **Several mails at once** (checkbox on the left of every row, Ctrl/Shift-click, `x`; on the phone
-  long press): archive, delete, read, category, move, create tasks, forward as
-  attachment. The checkbox sits in place of the picture and appears as soon as the mouse
-  is over it, the keyboard focus is there or mails are selected.
+  long press): archive, delete, snooze, spam, read/unread, flag, create tasks, forward as
+  attachment, category, move. The checkbox sits in place of the picture and appears as soon as the mouse
+  is over it, the keyboard focus is there or mails are selected. The actions stay on one line; in a
+  narrow list the last ones are under “More actions” (the three dots).
+- **Width of the list:** drag the line between the list and the open mail; a double-click brings
+  back the default. With the keyboard, Tab to the line and use ← and →. The width is kept per device.
 - **Right-click on a mail** in the list opens its menu, also with the context-menu key or
   Shift+F10: reply, reply all and forward (not on drafts); archive, delete, read/unread, flag,
   spam, snooze; move, category, create a task and forward as attachment. On a selected mail it

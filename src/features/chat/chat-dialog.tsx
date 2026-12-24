@@ -6,8 +6,8 @@
 import { Check, Search } from "lucide-react";
 import { type FormEvent, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogActions } from "@/components/ui/dialog";
+import { CheckboxField } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { ColleagueAvatar } from "@/features/photos/colleague-avatar";
@@ -62,7 +62,7 @@ const PersonPicker = ({
             <label
               key={person.id}
               className={cn(
-                "flex h-11 cursor-pointer items-center gap-2.5 rounded-lg px-2 text-[14px] md:h-10",
+                "flex h-11 items-center gap-2.5 rounded-lg px-2 text-[14px] md:h-10",
                 on ? "bg-subtle" : "hover:bg-hover",
               )}
             >
@@ -183,17 +183,12 @@ export const ChatDialog = ({
           <PersonPicker people={others} chosen={chosen} onToggle={toggle} />
         </div>
         {editing ? null : (
-          <label className="flex items-start gap-2.5 text-[14px]">
-            <Checkbox
-              checked={confidential}
-              onChange={(event) => setConfidential(event.target.checked)}
-              className="mt-0.5 size-4"
-            />
-            <span className="flex flex-col gap-0.5">
-              {m.chat_confidential_toggle()}
-              <span className="text-[12px] text-muted">{m.chat_confidential_toggle_hint()}</span>
-            </span>
-          </label>
+          <CheckboxField
+            checked={confidential}
+            onChange={(event) => setConfidential(event.target.checked)}
+            label={m.chat_confidential_toggle()}
+            hint={m.chat_confidential_toggle_hint()}
+          />
         )}
         <DialogActions>
           <Button variant="ghost" onClick={onClose}>

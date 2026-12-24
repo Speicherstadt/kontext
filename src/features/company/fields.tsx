@@ -4,6 +4,7 @@ import { type KeyboardEvent, type ReactNode, useState } from "react";
 import type { Company } from "@/company-core/api";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useHint } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/cn";
@@ -103,6 +104,7 @@ export const AccessList = ({
   readerIds: string[];
   onChange: (memberIds: string[], readerIds: string[]) => void;
 }) => {
+  const hint = useHint(m.company_access_hint(), "mb-1");
   const accessOf = (id: string): Access =>
     memberIds.includes(id) ? "full" : readerIds.includes(id) ? "read" : "none";
   const choose = (id: string, access: Access) => {
@@ -113,9 +115,9 @@ export const AccessList = ({
     );
   };
   return (
-    <fieldset className="m-0 flex flex-col gap-1 border-0 p-0">
+    <fieldset aria-describedby={hint.describedBy} className="m-0 flex flex-col gap-1 border-0 p-0">
       <legend className="mb-1 p-0 text-[13px] text-muted">{m.company_access_legend()}</legend>
-      <p className="m-0 mb-1 text-[12px] text-muted">{m.company_access_hint()}</p>
+      {hint.hint}
       {people.map((person) => (
         <div key={person.id} className="flex min-h-10 items-center gap-2.5 text-[14px]">
           <span className="flex min-w-0 flex-1 flex-col">
@@ -151,6 +153,7 @@ export const AliasesField = ({
   onChange: (aliases: string[]) => void;
 }) => {
   const [draft, setDraft] = useState("");
+  const hint = useHint(m.company_aliases_hint());
   const add = () => {
     const address = draft.trim().toLowerCase();
     if (!address) return;
@@ -166,7 +169,7 @@ export const AliasesField = ({
     <div className="flex flex-col gap-1.5">
       <div className="flex flex-col gap-0.5 text-[13px] text-muted">
         {m.company_aliases()}
-        <span className="text-[12px]">{m.company_aliases_hint()}</span>
+        {hint.hint}
       </div>
       {aliases.length ? (
         <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
@@ -191,6 +194,7 @@ export const AliasesField = ({
       <div className="flex gap-2">
         <Input
           aria-label={m.company_alias_add()}
+          aria-describedby={hint.describedBy}
           type="email"
           value={draft}
           placeholder={m.company_alias_placeholder({ domain })}

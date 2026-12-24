@@ -5,7 +5,7 @@
  * the own account, one's other mailboxes (Gmail, GMX, …) are senders too.
  */
 import { useMemo } from "react";
-import { useSession } from "@/auth/session";
+import { useIsAccountGone, useSession } from "@/auth/session";
 import { externalIdentity } from "@/external-accounts/api";
 import { useExternalAccounts } from "@/external-accounts/queries";
 import { withOwnReplyTo } from "@/lib/compose";
@@ -18,8 +18,13 @@ export const useSendAccount = (accountId: string, withExternal = false) => {
   const account = accounts.find((a) => a.id === accountId);
   const own = accounts.find((a) => a.isPersonal);
   const sharedIdentities = useIdentities(accountId);
-  const sendAccountId =
-    account?.isPersonal || !sharedIdentities.isError ? accountId : (own?.id ?? accountId);
+  // Gone while a mail is being written: at once from the own mailbox, not after the failed tries.
+  const gone = useIsAccountGone(accountId);
+  // Refused once counts until answered: asked again (a push), the query is pending without an error,
+  // and the choice of account, and with it the sender picked, would flip until the next refusal.
+  const refused = !sharedIdentities.data && sharedIdentities.errorUpdateCount > 0;
+  const mayStay = account?.isPersonal || !(gone || refused);
+  const sendAccountId = mayStay ? accountId : (own?.id ?? accountId);
   const { data: stalwartIdentities = [] } = useIdentities(sendAccountId);
   const { data: external, isPending: externalPending } = useExternalAccounts();
   const { data: mailboxes = [] } = useMailboxes(sendAccountId);

@@ -14,6 +14,7 @@ import { type CombinedFolder, type CombinedSource, folderCount } from "./combine
 import { FetchNowButton } from "./fetch-now-button";
 import { type Row, SharedMailbox } from "./list-frame";
 import { MergedList } from "./merged-list";
+import { useHeldMailsOf } from "./queries";
 
 type Props = {
   folder: CombinedFolder;
@@ -48,6 +49,7 @@ export const CombinedList = ({ folder, sources, mailboxes, search, single = fals
     [sources, folder.pinsResurfaced],
   );
   const snoozes = useSnoozesOf(folder.bySnooze ? sources.map(({ account }) => account.id) : []);
+  const held = useHeldMailsOf(folder.showsHeld ? sources.map(({ account }) => account.id) : []);
   /** Der Ordner, in dem die Mail einer Zeile liegt. */
   const folderOf = useCallback(
     (row: Row) =>
@@ -57,6 +59,7 @@ export const CombinedList = ({ folder, sources, mailboxes, search, single = fals
   const decorate = useCallback(
     (row: Row): Row => {
       const box = folder.showsFolder ? folderOf(row) : undefined;
+      const sendAt = held.get(`${row.account?.id}/${row.email.id}`);
       return {
         ...row,
         ...(single && row.account ? { account: { ...row.account, label: "" } } : {}),
@@ -64,9 +67,10 @@ export const CombinedList = ({ folder, sources, mailboxes, search, single = fals
         ...(folder.bySnooze
           ? { snoozedUntil: snoozes.get(`${row.account?.id}/${row.email.id}`) }
           : {}),
+        ...(sendAt ? { sendAt } : {}),
       };
     },
-    [folder.showsFolder, folder.bySnooze, folderOf, snoozes, single],
+    [folder.showsFolder, folder.bySnooze, folderOf, snoozes, held, single],
   );
   /** Eine Mail wird aus ihrem Ordner gezogen, wenn er das Verschieben erlaubt. */
   const dragMail = useCallback(

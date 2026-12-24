@@ -153,3 +153,5 @@ export const useSelectionActions = ({ picked, folderId, inJunk, onClear }: Input
     archiveAndClear: folderId ? () => run(archiveAll, true) : undefined,
   };
 };
+
+export type SelectionActions = ReturnType<typeof useSelectionActions>;

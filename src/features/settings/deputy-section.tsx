@@ -6,6 +6,7 @@ import { type FormEvent, useId, useState } from "react";
 import { SettingsCard } from "@/components/settings-card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useHint } from "@/components/ui/field";
 import { Label } from "@/components/ui/input";
 import { Select, type SelectOption } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
@@ -47,6 +48,7 @@ const GrantForm = ({ colleagues }: { colleagues: Principal[] }) => {
   const [level, setLevel] = useState<DeputyLevel>("read");
   const [kinds, setKinds] = useState<DeputyKind[]>(DEPUTY_KINDS);
   const id = useId();
+  const levelsHint = useHint(m.deputy_levels_hint());
   const toggle = (kind: DeputyKind, on: boolean) =>
     setKinds((current) => DEPUTY_KINDS.filter((k) => (k === kind ? on : current.includes(k))));
 
@@ -88,6 +90,7 @@ const GrantForm = ({ colleagues }: { colleagues: Principal[] }) => {
           <Label htmlFor={`${id}-level`}>{m.deputy_level()}</Label>
           <Select
             id={`${id}-level`}
+            aria-describedby={levelsHint.describedBy}
             value={level}
             onValueChange={setLevel}
             options={levelOptions()}
@@ -106,7 +109,7 @@ const GrantForm = ({ colleagues }: { colleagues: Principal[] }) => {
           </label>
         ))}
       </fieldset>
-      <p className="m-0 text-[12px] text-muted">{m.deputy_levels_hint()}</p>
+      {levelsHint.hint}
       <div className="flex justify-end">
         <Button
           type="submit"
