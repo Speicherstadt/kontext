@@ -2377,6 +2377,7 @@
   "secure_find_key_none": "Kein Schlüssel gefunden für {names}.",
   "secure_choose_link": "Per Link mit Code senden",
   "secure_choose_plain": "Ohne Schloss senden",
+  "secure_send_no_one": "Nicht gesendet: Für keine der Adressen geht etwas hinaus. Prüfe die Empfänger.",
   "secure_choose_first": "Wähle zuerst, wie die Mail an Empfänger ohne Schlüssel geht.",
   "secure_note_link": "Vertraulich: per Link mit Code – keine Rückgängig-Frist.",
   "secure_link_days": "Wie lange der Link gilt",

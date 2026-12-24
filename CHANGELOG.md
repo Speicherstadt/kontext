@@ -7,6 +7,9 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 
 ## Unreleased
 
+- Mail: “Send confidentially” to your own address now sends the mail: it arrives encrypted in your
+  inbox and in “Sent”. Before, Kontext said it was sent and the text was gone; next to other
+  recipients, your own address was dropped silently (#616).
 - Mail: Shift-click in the list now includes the open mail as the start of the range, and no longer
   leaves a black bar between picture and text; the focus ring goes around the whole row.
 - Mail: the checkbox in the list appears only when the mouse is over the sender's picture, no longer
