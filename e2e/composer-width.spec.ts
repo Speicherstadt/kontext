@@ -3,7 +3,8 @@ import { login, switchOn } from "./helpers";
 
 /** Vom Tablet hochkant bis zum großen Fenster, dazu Breiten, in denen die Zeile gerade noch passt. */
 const WIDTHS = [
-  768, 900, 960, 976, 1024, 1184, 1200, 1280, 1376, 1404, 1420, 1440, 1476, 1536, 1556, 1576, 1588, 1612,
+  768, 900, 960, 976, 1024, 1184, 1200, 1280, 1376, 1404, 1420, 1440, 1476, 1536, 1556, 1576, 1588,
+  1612,
 ];
 
 /** Ein eigener Schlüssel nur in diesem Browser: „Unterschreiben“ steht dann mit in der Zeile. */
