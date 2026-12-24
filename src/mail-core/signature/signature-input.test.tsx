@@ -331,4 +331,54 @@ describe("SignatureInput", () => {
     expect(saved).toHaveBeenCalledWith(null);
     expect(screen.getByText(/zu groß/)).toBeTruthy();
   });
+
+  /** Die Auswahl im Quelltext, wie sie React nach Tastatur oder Maus erfährt. */
+  const select = (start: number, end: number) => {
+    source().focus();
+    source().setSelectionRange(start, end);
+    fireEvent.keyUp(source());
+  };
+  const pick = (accept: string, file: File) => {
+    const input = document.querySelector<HTMLInputElement>(
+      `input[type=file][accept*="${accept}"]`,
+    )!;
+    return act(async () => fireEvent.change(input, { target: { files: [file] } }));
+  };
+
+  it("fügt ein zweites Bild hinter dem ersten ein und lässt dessen Tag ganz", async () => {
+    setup();
+    await click("HTML");
+    fireEvent.change(source(), { target: { value: "<p>LOGO Anna</p>" } });
+    select(3, 7);
+    source().blur();
+    await pick("image/png", logo());
+    await pick("image/png", new File(["x"], "zwei.png", { type: "image/png" }));
+    expect(source().value).toBe(
+      '<p><img src="bild-1" alt="logo" width="132"><img src="bild-2" alt="zwei" width="132"> Anna</p>',
+    );
+  });
+
+  it("fügt ein Bild nach dem Laden einer Datei nicht mitten in deren Tags ein", async () => {
+    setup();
+    await click("HTML");
+    fireEvent.change(source(), { target: { value: "<p>Anna</p>" } });
+    select(3, 3);
+    source().blur();
+    const file = new File(["<table><tr><td>Neu</td></tr></table>"], "s.html", {
+      type: "text/html",
+    });
+    await pick(".html", file);
+    await waitFor(() => expect(source().value).toContain("Neu"));
+    await pick("image/png", logo());
+    expect(source().value).toContain("<table><tr><td>Neu</td></tr></table>");
+  });
+
+  it("lässt den Cursor nach dem Einfügen hinter dem Bild", async () => {
+    setup();
+    await click("HTML");
+    fireEvent.change(source(), { target: { value: "<p>Anna</p>" } });
+    select(3, 3);
+    await act(async () => void source().dispatchEvent(pasteEvent([logo()])));
+    expect(source().value.slice(source().selectionStart)).toBe("Anna</p>");
+  });
 });
