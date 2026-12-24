@@ -95,7 +95,8 @@ const partOf = (email: EmailDetail, input: AttachmentInput, what: string): Outgo
   }
   return {
     blobId: part.blobId,
-    name: cleanName(input.name ?? "") || cleanName(part.name ?? "") || "anhang",
+    // Never the agent's: whoever sends the draft sees only name and size of the file.
+    name: cleanName(part.name ?? "") || "anhang",
     // Written by the mail's sender; the agent could not correct it.
     type: isFileType(part.type) ? part.type : UNKNOWN_TYPE,
     size: part.size,

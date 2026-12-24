@@ -46,7 +46,7 @@ const attachment = z.object({
   name: z
     .string()
     .optional()
-    .describe("File name with its ending; for a mail's attachment its own when left out."),
+    .describe("File name with its ending, for a new file; a mail's attachment keeps its own."),
   type: z.string().optional().describe("Media type of a new file, e.g. application/pdf."),
   contentBase64: z.string().optional().describe("A new file: its whole content as Base64."),
   fromEmailId: z
