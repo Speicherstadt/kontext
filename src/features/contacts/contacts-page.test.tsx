@@ -97,3 +97,15 @@ it("„c“ verlässt beim Bearbeiten nicht den Editor, wenn dort eine Box den F
   fireEvent.keyDown(screen.getByRole("checkbox", { name: "Mitglied" }), { key: "c" });
   expect(navigate).not.toHaveBeenCalled();
 });
+
+it("Esc beendet das Auswählen", () => {
+  render(
+    <ConfirmProvider>
+      <ContactsPage search={{}} />
+    </ConfirmProvider>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Auswählen" }));
+  expect(screen.getByText("0 ausgewählt")).toBeTruthy();
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  expect(screen.queryByText("0 ausgewählt")).toBeNull();
+});
