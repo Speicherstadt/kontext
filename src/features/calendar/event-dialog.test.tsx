@@ -111,6 +111,17 @@ describe("EventDialog", () => {
     });
   });
 
+  // Sonst bekäme der nächste Klick auf eine Stunde das Ende eines früher aufgezogenen Zeitraums.
+  it("nimmt beim Schließen Beginn und Ende des neuen Termins aus der Adresse", async () => {
+    render(<EventDialog eventId="new" event={undefined} />);
+
+    await act(async () => editor.props?.onDone());
+    const { search } = navigate.mock.calls.at(-1)![0];
+    const after = search({ event: "new", start: "2026-12-22T10:00", end: "2026-12-22T11:30" });
+    expect(after.start).toBeUndefined();
+    expect(after.end).toBeUndefined();
+  });
+
   // The address may come from a link saved earlier: the editor only where the pane offers it.
   it("shows an invitation from others instead of editing it when the address asks", () => {
     may.editable = false;

@@ -11,6 +11,9 @@ const stub = vi.hoisted(() => {
   return {
     email: null as unknown,
     layout: "single" as "single" | "cards",
+    // Eigene Adressen und die fürs Abzeichen (mit weiteren Postfächern), je Test gesetzt.
+    own: [] as string[],
+    badge: [] as string[],
     none: () => null,
     children: ({ children }: { children?: ReactNode }) => children ?? null,
     origin,
@@ -25,7 +28,10 @@ vi.mock("@/components/use-shortcuts", () => ({ useShortcuts: () => undefined }))
 vi.mock("@/mail-core/actions", () => ({
   useEmailActions: () => ({ setSeen: vi.fn(), setCategory: vi.fn() }),
 }));
-vi.mock("@/mail-core/own-addresses", () => ({ useOwnAddresses: () => ({ of: () => [] }) }));
+vi.mock("@/mail-core/own-addresses", () => ({
+  useOwnAddresses: () => ({ of: () => stub.own }),
+  useBadgeAddresses: () => () => stub.badge,
+}));
 vi.mock("@/mail-core/first-contact", () => ({ useFirstContact: () => false }));
 vi.mock("../categories/category-chips", () => ({ CategoryChips: stub.none }));
 vi.mock("../categories/queries", () => ({ useCategories: () => [] }));
@@ -71,7 +77,9 @@ vi.mock("./external-mark", () => ({ ExternalMark: stub.none }));
 vi.mock("./invitation-bar", () => ({ InvitationBar: stub.none }));
 vi.mock("./mail-body", () => ({ MailBody: stub.none }));
 vi.mock("./message-details", () => ({ MessageDetails: stub.none, SenderWarnings: stub.none }));
-vi.mock("./message-row-parts", () => ({ AddressedBadge: stub.none }));
+vi.mock("./message-row-parts", () => ({
+  AddressedBadge: ({ address }: { address: string }) => <span>Abzeichen {address}</span>,
+}));
 vi.mock("./message-toolbar", () => ({ Toolbar: stub.none, useCloseMail: () => vi.fn() }));
 vi.mock("./queries", () => ({
   useEmail: () => ({ data: stub.email, isPending: false }),
@@ -90,14 +98,18 @@ const RESULTS = ["mx.weber-haustechnik.test; spf=pass smtp.mailfrom=lieferant.ex
 const PGP = 'multipart/encrypted; protocol="application/pgp-encrypted"; boundary="=_b"';
 const SMIME = 'application/pkcs7-mime; smime-type="enveloped-data"; name="smime.p7m"';
 
-const show = (contentType: string, authenticationResults: string[] | null) => {
+const show = (
+  contentType: string,
+  authenticationResults: string[] | null,
+  to = "sandra@weber-haustechnik.test",
+) => {
   stub.email = {
     id: "m1",
     threadId: "t1",
     blobId: "b1",
     subject: "Rechnung",
     from: [{ name: "Buchhaltung", email: "buchhaltung@lieferant.example" }],
-    to: [{ name: "Sandra", email: "sandra@weber-haustechnik.test" }],
+    to: [{ name: "Sandra", email: to }],
     cc: null,
     receivedAt: "2026-12-01T09:00:00Z",
     keywords: { $seen: true },
@@ -144,6 +156,32 @@ describe.each(["single", "cards"] as const)(
       cleanup();
       show(SMIME, null);
       expect(screen.getByText("S/MIME von innen")).toBeTruthy();
+    });
+  },
+);
+
+describe.each(["single", "cards"] as const)(
+  "MessageView (%s): Abzeichen der Adresse eines weiteren Postfachs (#570)",
+  (layout) => {
+    beforeEach(() => {
+      stub.layout = layout;
+      stub.own = ["sandra@weber-haustechnik.test"];
+      stub.badge = ["sandra@weber-haustechnik.test", "sandra.weber@freemail.test"];
+    });
+    afterEach(() => {
+      cleanup();
+      stub.own = [];
+      stub.badge = [];
+    });
+
+    it("zeigt die Adresse, an die eine abgeholte Mail ging", () => {
+      show("text/plain", null, "sandra.weber@freemail.test");
+      expect(screen.getByText("Abzeichen sandra.weber@freemail.test")).toBeTruthy();
+    });
+
+    it("zeigt an der Hauptadresse kein Abzeichen", () => {
+      show("text/plain", null);
+      expect(screen.queryByText(/^Abzeichen/)).toBeNull();
     });
   },
 );

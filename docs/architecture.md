@@ -139,6 +139,11 @@ of a mailbox are therefore its identities without those of the shared mailboxes
 one, it is named after the person (name of the main address's identity, in Stalwart the
 account description).
 
+The composer and the reply button take [who “I” am](mail.md#sicherheit) for `replyRecipients`
+(`src/lib/addresses.ts`) from `useReplyAddresses` (`src/mail-core/reply-addresses.ts`). The composer
+fills an answer only once the mailboxes, their identities, the own folders and the other mailboxes are loaded
+or failed (`ready`).
+
 Kontext reads which own address a mail went to from To and Cc; if none is there, from
 `Delivered-To`, which Stalwart sets on delivery (`crates/email/src/message/ingest.rs`,
 `addDeliveredToHeader`, on by default). An alias stays there as it is; Stalwart resolves a plus address
@@ -147,6 +152,15 @@ and Cc Kontext cuts off the suffix itself (RFC 5233). For this the list also loa
 `header:Delivered-To:asText:all` (all, topmost first, RFC 8621 §4.1.3)
 (`SUMMARY_PROPERTIES` in `src/jmap/mail.ts`). Reply and forward start with the
 identity of this address (`startingIdentity` in `src/features/mail/composer-fill.ts`).
+
+The badge alone also counts, for your own mailbox, the addresses of the
+[other mailboxes](#weitere-postfacher) fetched into it, whatever their state: one whose sign-in
+fails has still brought its mails (`badgeAddresses` in `src/lib/own-addresses.ts`,
+`useBadgeAddresses` in `src/mail-core/own-addresses.ts`). They are no identities in Stalwart, so
+the name in the sidebar, the identity of a reply and “First contact” keep to the own addresses. Until
+the identities of your mailboxes have loaded, the badge has no addresses at all: otherwise the other
+mailbox's address would count as the main one. `Email/import` keeps the fetched message as it is,
+so a mail sent by Bcc carries the badge where the provider wrote `Delivered-To`.
 
 ### Assigning mails { #mails-zuweisen }
 
@@ -208,14 +222,14 @@ shows and in which order ([Mail](mail.md#im-team)) is decided in `src/lib/mailbo
 As in Bulwark
 ([`lib/compact-shared-mailbox.ts`](https://github.com/bulwarkmail/webmail/blob/e7657496eed6cff3e1d0b6a428143932594b0e44/lib/compact-shared-mailbox.ts)),
 with Snoozed in place of Bulwark's Scheduled. Each mailbox and “Mailboxes” fold in and
-out through one component (`src/features/mail/sidebar-section.tsx`); it keeps per device (`localStorage`, until you sign out) only the parts
+out through one component (`src/features/mail/sidebar-section.tsx`), and folders with subfolders use the same state; it keeps per device (`localStorage`, until you sign out) only the parts
 someone set differently from how they start, so one list covers those that start unfolded and
 those that start folded in. The folder lists are the ones “All inboxes” loads anyway, so
 unfolding costs no request.
 Hairlines separate the combined folders, your mailbox, “Mailboxes” and the categories; inside a
 mailbox, a fainter line separates the standard folders from its own folders. A mailbox's heading
 is not a group: as large as the rows, in the text colour, as an account in Outlook or
-Thunderbird, and the same for every mailbox; “Mailboxes” stays small and grey.
+Thunderbird; your own is a little bolder than the others, and “Mailboxes” stays small and grey.
 
 ## Images from the internet { #bilder-aus-dem-internet }
 
@@ -330,7 +344,9 @@ Kontext uses JMAP MDN per RFC 9007 (Stalwart 1.2: `MDN/send` and `MDN/parse`, ca
 ## Unsubscribing from newsletters { #newsletter-abbestellen }
 
 If a mail has `List-Unsubscribe` (RFC 2369), “Unsubscribe” appears next to “Show details”
-(`src/features/mail/unsubscribe.tsx`, path: `server/unsubscribe/unsubscribe.ts`):
+(`src/features/mail/unsubscribe.tsx`, path: `server/unsubscribe/unsubscribe.ts`).
+An entry that cannot be read, or a `mailto:` that does not name exactly one address, does not count; the
+next usable one applies. The ways, best first:
 
 - **With one click** (RFC 8058: an https address and `List-Unsubscribe-Post:
   List-Unsubscribe=One-Click`): The Kontext server sends the POST, because the browser may not post to
@@ -2161,7 +2177,10 @@ seen in `login()` (`e2e/helpers.ts`), except with `{ tour: true }`.
 
 Keyboard shortcuts are single keys as in Gmail and are listed in `src/lib/shortcuts.ts`; the help
 (`?` or the keyboard icon at the bottom of the bar) and the settings show the same list. While an
-input field or a dialog has focus, no key does anything.
+input field or a dialog has focus, no key does anything. A checkbox counts as an input field, except
+for the keys of the calendar, of the contacts (not while editing) and of the app bar (`onCheckbox` in
+`src/components/use-shortcuts.ts`): closing the context menu of a calendar or a task leaves the focus
+on its checkbox.
 
 ## Notifications { #benachrichtigungen }
 
@@ -2537,6 +2556,25 @@ a series with `recurrenceOverrides`: Stalwart 1.0 rejects both together (`src/jm
 
 Dragging in the week grid always changes only that one occurrence.
 
+**Times and zones from other programs** (`src/lib/local-time.ts`, for the app, the server and CalDAV):
+
+- A calendar can hold entries without a start, such as tasks from other programs; the views, the search,
+  the export and the reminders leave them out.
+- Stalwart names a fixed offset `Etc/GMT-15` (UTC+15), also beyond the names of the IANA database; Kontext
+  reads it as that offset (`intlZone`).
+- In a zone `Intl` does not know, the time stands as written with the zone's name behind it, for example
+  “12:00–13:00 (Example/Zone)”: which instant it means is not known. The calendar views take the instant from
+  Stalwart (`utcStart`); where there is none, it counts as a time without a zone. An invitation or export
+  names the zone without a `VTIMEZONE`.
+- Stalwart accepts only names of the IANA database when an event is written. Dragging an event whose
+  zone has no such name writes it in Berlin time.
+- An event ends on 31 December 9999 at the latest, because a `LocalDateTime` has four-digit years.
+
+Deleting waits for the “Undo” notice (`src/features/calendar/pending-delete.ts`): until then the app only
+hides the appointment, and nothing reaches the server or the attendees. Waiting deletions run one after
+another, and “this and all following” reads the series only then, so that none overwrites another's change.
+Closing or reloading the tab asks first; when the sign-in ends on its own, the waiting deletions are dropped.
+
 ## Event reminders { #erinnerungen-an-termine }
 
 Each event has at most one reminder, stored as a JSCalendar alert (RFC 8984 §4.5.2, in iCalendar a
@@ -2630,7 +2668,8 @@ in the table `calendar_subscription`.
   (`sendSchedulingMessages: false`).
 - **When:** on creation, on “Update now” and every six hours (checked every 15 minutes, one subscription
   after another; only one run at a time per subscription, otherwise events would be created twice). Errors
-  are shown on the subscription; a failing subscription does not hold up the others. If someone deletes the
+  are shown on the subscription; a failing subscription does not hold up the others, and an event Stalwart
+  refuses does not hold up the rest of its calendar. If someone deletes the
   calendar like any other, the subscription ends on the next run; “End subscription” deletes the calendar too.
   At most 20 subscriptions per person; without `STALWART_ADMIN_KEY` there are none.
 
@@ -2806,7 +2845,10 @@ without a method, only “Add to calendar”. Your own invitations and replies (
 enters those itself. A missing participation status counts as `needs-action` (RFC 8984 §4.4.6), and so does
 an unknown one (RFC 5545 §3.2.12), here as in the calendar, the bell and on the `/rsvp` page
 (`src/lib/participation.ts`); an organizer without one is listed as “Organizer”. The unnamed
-`text/calendar` part is no longer shown as an attachment.
+`text/calendar` part is no longer shown as an attachment. Only an event with a start counts as an
+invitation, not a task (`VTODO`) or an entry without `DTSTART` (`isAppointment`, `src/lib/local-time.ts`;
+the same for “Import from a file”). If the bar cannot be drawn, a line says so in its place and the mail stays
+readable (`CatchBoundary` of TanStack Router).
 
 Stalwart only enters an invitation from outside by itself if DMARC passes **and** the sender is in the
 contacts or `autoAddInvitations` is on (`itip_ingest` in
@@ -2882,6 +2924,11 @@ Stalwart tokens are stored encrypted (AES-GCM) in SQLite, per session. The acces
 with the refresh token when needed; Stalwart extends the latter as long as it is used. This way
 the app stays signed in on the phone until you sign out (session 90 days, renewed on use).
 
+**A page that cannot be drawn or loaded** gives way to a note with “To the overview” (the same page without
+the open mail or event) and “Reload” (`src/shell/page-error.tsx`, the router's `defaultErrorComponent`); the
+sidebar and the phone's tab bar stay. The error itself is only in the browser console, because it can quote
+content.
+
 **The end of a sign-in loads the page again** (`leaveApp` in `src/main.tsx`), so that the next one
 starts with nothing of the account in memory; this holds for every store, also new ones. It applies
 to “Sign out” in the menu, signing out after inactivity, a session that ended elsewhere, and
@@ -2901,7 +2948,7 @@ browser refuses `localStorage`, a later start asks the server as usual.
 
 “Sign out” and signing out after inactivity also clear at once what the browser kept of the account
 (`src/auth/account-data.ts`): recent searches, ignored contact suggestions, what the bell has shown,
-folded mailboxes and files shared with Kontext but not sent yet. They also end this
+folded mailboxes and folders, and files shared with Kontext but not sent yet. They also end this
 browser's push subscription and close the notifications shown; the next sign-in subscribes again. Sending an
 open sign-out again clears all this once more, as another tab may have kept something in between; a file just
 shared that this page opens after the sign-in stays. A session
@@ -2940,8 +2987,11 @@ longer, the session ends anyway (`server/end-grant.ts`).
   sessions behind app passwords and agents do not count, they have their own sections,
   nor do expired ones: Better Auth only deletes a session when its cookie comes back once more,
   and a cookie that expired with it never comes back.
-  You can sign out any other session of the person or all others at once; your own
-  ends with “Sign out” in the menu.
+  You can sign out any other session of the person or all others at once, which also
+  [signs the person out of Documents](#dokumente); your own ends with “Sign out” in the menu.
+  With Documents, “Sign out all others” is there even if no other browser is listed. Better Auth's
+  own routes for ending sessions are off (`DISABLED_PATHS` in `server/auth.ts`), also OpenID Connect's, so
+  the discovery document for Documents names no `end_session_endpoint`.
 - **Other programs:** Stalwart's grants (`x:OAuthGrant`, new in 1.0) for programs that sign
   in directly to Stalwart via OAuth. Every user may read and delete their own
   (`sysOAuthGrant*` is part of the default permissions, `crates/common/src/auth/permissions.rs`), so
@@ -3169,6 +3219,11 @@ Documents from the server (`POST /api/auth/sign-out` in `server/wiring/sign-in.t
 reload and its `logout` message would have reached nobody. Where the company admin ends Kontext's sessions (blocking, departure, deleting, new
 password), Kontext's server therefore also ends those in Documents (`DELETE /api/sessions` with the
 person's token, `endSessionsOf` in `server/wiring/sign-in.ts`); anyone without an account there does not get one.
+The same follows when someone signs out another browser, or all others, under [Access](#zugange). That answer
+does not wait for Documents: Kontext's sessions have ended by then, and nobody is shown what Documents
+answered. Signing out all others always asks Documents, also when no other browser is signed in to Kontext;
+signing out one browser asks it only if that session ended. App passwords and agents never sign in to Documents, so
+revoking one leaves it alone.
 
 These sessions end after every such change, also when Stalwart refuses it or does not answer; at worst
 someone signs in again (`server/company/ending-sessions.ts`). If the answer takes longer than 30

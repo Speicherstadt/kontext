@@ -186,7 +186,7 @@ export const startReplyTo = (
   identity: Identity | undefined,
 ): EmailAddress[] => (mode === "draft" ? start.replyTo : (identity?.replyTo ?? []));
 
-const sameAddresses = (a: EmailAddress[], b: EmailAddress[]) =>
+export const sameAddresses = (a: EmailAddress[], b: EmailAddress[]) =>
   a.length === b.length && a.every((address, i) => sameAddress(address.email, b[i]!.email));
 
 /**

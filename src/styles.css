@@ -159,6 +159,12 @@
   button {
     cursor: pointer;
   }
+  /* Ein Label um eine Checkbox oder ein Radio schaltet beim Klick auf seinen Text mit: Dort zeigt
+     der Zeiger es auch an, nicht erst über dem Kästchen. */
+  label:has(input:is([type="checkbox"], [type="radio"]):not(:disabled)),
+  input:is([type="checkbox"], [type="radio"]):not(:disabled) {
+    cursor: pointer;
+  }
   /* One line weight for every icon, whatever its size: lucide scales the stroke with the icon
      (2 of 24 units), so a 12px icon drew a hairline and a 32px one a heavy line, and single icons
      carried their own strokeWidth to make up for it. A non-scaling stroke is measured on the
@@ -172,6 +178,11 @@
   :focus-visible {
     outline: var(--focus-ring);
     outline-offset: var(--focus-offset);
+  }
+  /* Bereiche so hoch wie das Fenster (lib/focus-content.ts): Außen wäre der Ring abgeschnitten. */
+  main:focus-visible,
+  [data-skip-target]:focus-visible {
+    outline-offset: -2px;
   }
   input::placeholder,
   textarea::placeholder {

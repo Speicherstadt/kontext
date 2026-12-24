@@ -2,6 +2,7 @@
 import { useNavigate } from "@tanstack/react-router";
 import type { Virtualizer } from "@tanstack/react-virtual";
 import { type RefObject, useEffect, useState } from "react";
+import { useUndoShortcut } from "@/components/undo";
 import { useShortcuts } from "@/components/use-shortcuts";
 import type { MailSearch } from "@/features/mail/search-params";
 import {
@@ -15,7 +16,6 @@ import {
 } from "@/lib/selection";
 import type { Row } from "./list-frame";
 import type { SearchBoxHandle } from "./search-box";
-import { useUndoShortcut } from "./undo";
 
 /**
  * Picking rows: one by one, a range with Shift, or all; kept only while listed. Another folder or

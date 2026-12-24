@@ -21,19 +21,23 @@ IMAP and SMTP.
   in chat, in the calendar and in contacts. They are listed under “Mailboxes”, below your own
   mailbox, which stays at the top. Every mailbox, your own included, is built the same: a
   heading with its address (your own, with several addresses, with your name), the unread
-  mails in its inbox and “+” for a new folder (the others, once there are two, also “…” to
-  change their order); below it the standard folders (after the inbox **Flagged**: the flagged
+  mails in its inbox and “+” for a new folder where you may create one (the others, once there
+  are two, also “…” to change their order); below it the standard folders (after the inbox **Flagged**: the flagged
   mails from all its folders except Spam and Trash, with their number), a thin line and
   the mailbox's own folders, the inbox's subfolders first. In
   the other mailboxes, Flagged, Drafts, Snoozed, Spam and Trash only show while they hold
   mails; Flagged also stays while it is open.
   Replies go out as info@, with the name of the person who replied; the list
   shows who has already replied (“Jonas · 14:02”). Permissions per person: no access, read only,
-  read and send. [More](architecture.md#gemeinsame-postfacher)
+  read and send. The categories in the sidebar name the mailbox they belong to, and so does the
+  storage bar of a shared mailbox. [More](architecture.md#gemeinsame-postfacher)
 - **Folding the sidebar:** every mailbox and “Mailboxes” fold in and out at their heading, as in
-  Outlook or Thunderbird; the heading only folds, it does not open the inbox. Your mailbox and
-  “Mailboxes” start unfolded, each mailbox in it folded in; the sidebar remembers your choice on
-  each device until you sign out. While the open folder is in a folded-in part, its heading is marked.
+  Outlook or Thunderbird; the heading only folds, it does not open the inbox. A mail dragged
+  onto a folded heading and held there for half a second unfolds it, so you can drop it into a
+  folder inside. A folder with subfolders folds with the arrow in place of its icon; it starts
+  unfolded. Your mailbox and “Mailboxes” start unfolded, each mailbox in it folded in; the sidebar
+  remembers your choice on each device until you sign out. While the open folder is in a folded-in
+  part, its heading (or parent folder) is marked.
 - **Assigning mails:** In info@, “Assign” gives a mail to a person (“Assign to me”, a
   colleague from the mailbox, nobody) and ticks it off as “Done”. Everyone in the mailbox sees it on the mail and
   in the list (“Anna”, “Done · Anna”); the filters “Assigned to me” and “Open” show what
@@ -44,7 +48,9 @@ IMAP and SMTP.
   back first on top) and **All sent** (also what went out from info@; a mail held with “Schedule
   send” shows “Scheduled · …” there as in Sent; no unread count). Each
   row from another mailbox than your own names it; a mail opened there is read and answered in
-  its own mailbox.
+  its own mailbox. In a full row the badge keeps the name up to the @ (“info@…”); its tooltip
+  and a screen reader give the whole address. Categories after it shorten to “● Wa…” instead;
+  only in the narrowest list, next to a task or an assignment, is even that cut off.
   [More](architecture.md#alle-posteingange)
 - **Several addresses** (aliases in Stalwart, for example in a second domain of the company):
   - Your own mailbox is named after the person instead of the main address; the tooltip in the
@@ -52,7 +58,12 @@ IMAP and SMTP.
   - A mail to an additional address carries it as a badge in the list, also in “All inboxes”
     and in search. The mail view always shows, next to the recipients, which address the mail went to.
     Plus addresses (`jonas+shop@`) count toward the address before the plus; for Bcc and distribution lists
-    `Delivered-To` applies.
+    `Delivered-To` applies. In a full row the badge shortens, the part before the @ first, so
+    that a few letters of the preview stay; in the narrowest list, next to “External” and “First
+    contact”, the preview still gives way.
+  - The same badge shows on mails fetched from one of your
+    [other mailboxes](#weitere-postfacher-gmail-gmx-webde-co), with its address, also while its
+    sign-in fails. The name in the sidebar stays as it is.
   - Replies and forwards go out from this address.
   - This also applies to shared mailboxes with an alias. [More](architecture.md#eigene-adressen)
 - **Categories** like “In progress”, “Waiting for reply”, “Done” – several per mail, your own
@@ -99,7 +110,8 @@ IMAP and SMTP.
 - **Folders and subfolders**, move by menu or by dragging, also between info@ and your
   own folders. When a mail goes into another mailbox, the message at the bottom names it
   (“Moved to ‘Done’ in info@…”). “+” at a mailbox's heading (on desktop when hovering it) creates a folder there
-  where your permissions allow it.
+  where your permissions allow it: a mailbox you may only read has no “+”, and in one handed over to
+  you the dialog offers only the folders that take subfolders, never the top level.
 - **Managing folders:** “…” next to a folder in the sidebar (with a mouse when hovering,
   on a touch screen always: on the phone in the folder screen, on a tablet in the sidebar)
   offers **Rename**, **Move** (under another of your own folders or all the way to the top, except in a mailbox that was handed over to you or
@@ -186,7 +198,7 @@ IMAP and SMTP.
   configurable per direction ([On the phone](app.md#am-handy)).
 - **Undo:** After archiving, deleting (to the trash), spam and moving – whether one
   mail, several selected or swiped – “Undo” appears in the message at the bottom; `z` (or
-  Ctrl+Z when no text field has the cursor) undoes the last of these steps. The mails
+  Ctrl+Z when no text field has the cursor) undoes the last of these steps (or a [deletion in the calendar](calendar-contacts.md#kalender), if that came later). The mails
   return to their folder. Mails deleted for good (from trash or spam) and mails moved to another
   mailbox cannot be brought back.
 - **Emptying spam and trash:** at the top of the list of these two folders, after a confirmation with
@@ -249,10 +261,11 @@ IMAP and SMTP.
   mailbox itself; “Undo” and “Cancel sending” take it out again. With *Only with the
   sender* the mail from your own mailbox goes through your own account (your own drafts and
   Sent, sender name without the mailbox). [More](architecture.md#gemeinsame-postfacher)
-- **The bar below the mail:** on the left, attach and the toggles (read and delivery receipt,
-  remind me if there’s no reply, send confidentially, sign), on the right discard, “Save as draft” (not while “Send
+- **The bar below the mail:** on the left, discard, attach and the toggles (read and delivery receipt,
+  remind me if there’s no reply, send confidentially, sign), on the right “Save as draft” (not while “Send
   confidentially” is on) and on the far right
-  “Send” with “Schedule send”, where your eye lands after writing.
+  “Send” with “Schedule send”, where your eye lands after writing. Discard deletes the mail and its
+  draft; it asks first if you wrote something or opened a draft.
 - **Spell check:** The spell checker of the browser or the operating system checks text and subject,
   in the language of the interface (*Settings → Language*); misspelled
   words are underlined, suggestions come via right-click. There is no grammar
@@ -370,11 +383,12 @@ IMAP and SMTP.
   [Architecture → Delivery receipt](architecture.md#zustellbestatigung).
 - **Send confidentially** and **PGP/S/MIME**: see [Encryption](encryption.md).
 - **Attach from Documents**, **save** attachments **to Documents**: see [Documents](documents.md).
-- **On the phone**, “New mail” only shows send, schedule send, attach and discard in
-  the bar; read and delivery receipt, the reminder, send confidentially, sign and “Save as
+- **On the phone, and in a narrow window**, “New mail” only shows send, schedule send, attach and
+  discard in the bar; read and delivery receipt, the reminder, send confidentially, sign and “Save as
   draft” are under “More actions” (the three dots, colored as soon as one of them is on;
   in the warning color if “Send confidentially” is on but does not work – the reason is then shown below the
-  bar).
+  bar). In between, “Save as draft” shows only its icon. The time of a reminder and how long a
+  confidential link stays are above the bar where they do not fit into it.
 
 ## Out of office and signatures { #abwesenheit-und-signaturen }
 
@@ -439,6 +453,12 @@ IMAP and SMTP.
   red; the button itself stays neutral, since replying is allowed. “Reply all” goes there too and carries a red
   warning sign; screen readers hear “Also goes to …”. Without a warning “Reply to …” names whom the reply goes
   to by first name.
+- **Which addresses are yours:** those of the mailbox the mail lies in, in your own mailbox also those
+  of your [other mailboxes](#weitere-postfacher-gmail-gmx-webde-co). There a mail from
+  info@ is answered to info@, and “Reply all” keeps info@ there, as it keeps your own address in info@.
+  In your own “Sent” you wrote every mail yourself, also as info@: the reply goes to the recipients.
+  In a mailbox only shared with you for reading none are known: “Reply all” keeps your own address, and a
+  reply to a mail you wrote there goes to you.
 - **“First contact”:** the first mail from an address the mailbox has never exchanged mail with
   carries this neutral label beside the sender, in the list and when reading; hovering says “No
   mails with this address so far”. New customers stand out, and so do fraudsters writing from a
@@ -467,8 +487,11 @@ IMAP and SMTP.
   the bottom, the domain highlighted. Where that line would cover the link, it moves to the mail's
   right edge or, if there is no room there, shortens to the space before the link, also while the
   mail scrolls. A link that wraps counts only with its parts at the line's height, so the line can
-  also sit between them. With too little room anywhere, as beside a wide button, a link under the
-  pointer stays partly covered; a link reached with Tab scrolls so that it stays above the line. A
+  also sit between them. If there is no room beside all of them, the line keeps clear of the line of
+  link text under the pointer and may cover the others. With too little room even there, as beside a
+  wide button, it sits right above the link and covers the text there instead, or, where the link wraps
+  over many lines, above the one under the pointer. Only a tall part, such as a large
+  picture, stays partly covered. A link reached with Tab scrolls so that it stays above the line. A
   link whose text is a web address on another
   domain (`news.firma.de` and `shop.firma.de` count as one, as do `www.firma.co.uk` and
   `login.firma.co.uk`, determined from the Public Suffix List's ICANN and private sections plus

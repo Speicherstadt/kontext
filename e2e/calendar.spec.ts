@@ -3,6 +3,7 @@ import { berlinClock, berlinDay } from "./berlin";
 import {
   addAttendees,
   choose,
+  deletionSent,
   inboxSubjects,
   jmapAs,
   login,
@@ -220,11 +221,13 @@ test.describe("Kalender", () => {
     await page.getByRole("dialog").getByRole("button", { name: "Speichern" }).click();
     await expect(day.getByText(`${title} verschoben`)).toBeVisible();
     await day.getByText(`${title} verschoben`).click();
+    const sent = deletionSent(page);
     await page
       .getByRole("dialog")
       .getByRole("button", { name: "Termin löschen", exact: true })
       .click();
     await expect(day.getByText(`${title} verschoben`)).toHaveCount(0);
+    await sent;
   });
 
   test("Erinnerung per Mail: Stalwart schickt sie zur gewählten Zeit, auch ohne offene App", async ({
@@ -337,8 +340,11 @@ test.describe("Kalender", () => {
       .click();
     await expect(list.getByText(title, { exact: true })).toHaveCount(1);
     await list.getByText(title, { exact: true }).click();
+    const sent = deletionSent(page);
     await page.getByRole("dialog").getByRole("button", { name: "Serie löschen" }).click();
-    await expect(page.getByText(title)).toHaveCount(0);
+    // Die Liste allein: Die Meldung nennt den Titel noch.
+    await expect(list.getByText(title)).toHaveCount(0);
+    await sent;
   });
 
   test("ändert eine Serie ab einem Termin und löscht ab einem Termin", async ({ page }) => {
@@ -369,12 +375,14 @@ test.describe("Kalender", () => {
 
     // From the new series' second date on, gone; its first stays.
     await list.getByText(`${title} Baustelle`).nth(1).click();
+    const sent = deletionSent(page);
     await page
       .getByRole("dialog")
       .getByRole("button", { name: "Diesen und alle folgenden löschen" })
       .click();
     await expect(list.getByText(`${title} Baustelle`)).toHaveCount(1);
     await expect(list.getByText(title, { exact: true })).toHaveCount(2);
+    await sent;
   });
 
   test("verschiebt einen Termin per Ziehen und ändert seine Länge", async ({ page }) => {
@@ -386,6 +394,11 @@ test.describe("Kalender", () => {
     const column = page.locator(`[data-day="${berlinDay(1)}"]`);
     const block = column.getByRole("link", { name: new RegExp(title) });
     await expect(block).toContainText("10:00–11:00");
+    const cursorAt = (x: number, y: number) =>
+      page.evaluate(
+        ([x, y]) => getComputedStyle(document.elementFromPoint(x!, y!)!).cursor,
+        [x, y],
+      );
 
     // One hour down (56 px per hour).
     const box = (await block.boundingBox())!;
@@ -394,6 +407,8 @@ test.describe("Kalender", () => {
     await page.mouse.move(box.x + box.width / 2, box.y + 40, { steps: 4 });
     await page.mouse.move(box.x + box.width / 2, box.y + 66, { steps: 4 });
     await expect(page.getByTestId("drag-preview")).toContainText("11:00–12:00");
+    // Während des Verschiebens die greifende Hand, auch wenn der Termin selbst ausgeblendet ist.
+    expect(await cursorAt(box.x + box.width / 2, box.y + 66)).toBe("grabbing");
     await page.mouse.up();
     await expect(page.getByRole("status")).toHaveText("Termin verschoben");
     await expect(block).toContainText("11:00–12:00");
@@ -405,9 +420,17 @@ test.describe("Kalender", () => {
       (response.request().postData() ?? "").includes('"duration":"PT1H30M"'),
     );
     const moved = (await block.boundingBox())!;
+    // An der Unterkante der Zeiger zum Ändern der Länge, derselbe wie beim Aufziehen.
+    expect(await cursorAt(moved.x + moved.width / 2, moved.y + moved.height - 3)).toBe(
+      "row-resize",
+    );
     await page.mouse.move(moved.x + moved.width / 2, moved.y + moved.height - 3);
     await page.mouse.down();
     await page.mouse.move(moved.x + moved.width / 2, moved.y + moved.height + 27, { steps: 6 });
+    // Auch während des Ziehens, wenn der Zeiger die Kante längst verlassen hat.
+    expect(await cursorAt(moved.x + moved.width / 2, moved.y + moved.height + 27)).toBe(
+      "row-resize",
+    );
     await page.mouse.up();
     await expect(block).toContainText("11:00–12:30");
     expect((await saved).ok()).toBe(true);
@@ -416,6 +439,44 @@ test.describe("Kalender", () => {
     await page.reload();
     await expect(column.getByRole("link", { name: new RegExp(title) })).toContainText(
       "11:00–12:30",
+    );
+  });
+
+  test("zieht in der Zeitleiste einen Zeitraum auf und legt dort einen Termin an", async ({
+    page,
+  }) => {
+    const title = unique("Aufgezogen");
+    await login(page);
+    await page.goto(`/calendar?date=${berlinDay(1)}&view=day`);
+    const column = page.locator(`[data-day="${berlinDay(1)}"]`);
+    const hour = (time: string) => column.getByRole("link", { name: new RegExp(`${time}$`) });
+    await hour("15:00").scrollIntoViewIfNeeded();
+    const two = (await hour("14:00").boundingBox())!;
+    const three = (await hour("15:00").boundingBox())!;
+    const x = two.x + two.width / 2;
+
+    const cursor = (y: number) =>
+      page.evaluate(
+        ([x, y]) => getComputedStyle(document.elementFromPoint(x!, y!)!).cursor,
+        [x, y],
+      );
+    // Über freier Zeit der normale Zeiger, beim Aufziehen der zum Aufziehen.
+    expect(await cursor(two.y + 5)).toBe("default");
+
+    // Von kurz nach 14:00 bis zur Hälfte der Stunde ab 15:00.
+    await page.mouse.move(x, two.y + 5);
+    await page.mouse.down();
+    await page.mouse.move(x, three.y, { steps: 4 });
+    await page.mouse.move(x, three.y + three.height / 2, { steps: 4 });
+    await expect(page.getByTestId("new-slot-preview")).toHaveText("14:00–15:30");
+    expect(await cursor(three.y + three.height / 2)).toBe("row-resize");
+    await page.mouse.up();
+
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Titel").fill(title);
+    await dialog.getByRole("button", { name: "Speichern" }).click();
+    await expect(column.getByRole("link", { name: new RegExp(title) })).toContainText(
+      "14:00–15:30",
     );
   });
 
@@ -823,11 +884,13 @@ test.describe("Kalender am Handy @phone", () => {
     const list = page.getByRole("list", { name: "Liste" });
     await expect(list.getByText(title)).toHaveCount(3);
     await list.getByText(title).nth(1).click();
+    const sent = deletionSent(page);
     await page
       .getByRole("dialog")
       .getByRole("button", { name: "Diesen und alle folgenden löschen" })
       .click();
     await expect(list.getByText(title)).toHaveCount(1);
+    await sent;
   });
 
   test("dupliziert einen Termin", async ({ page }) => {

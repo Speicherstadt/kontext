@@ -8,6 +8,7 @@
  * without one did not come in from outside: sent by a colleague, or brought over by a move.
  */
 import type { EmailAddress } from "@/model/jmap";
+import { sameAddress } from "./addresses";
 import { type Colleague, impersonatedColleague } from "./colleague-name";
 import { asciiDomain, isDomain, normalDomain } from "./external-hint";
 import { lookalikeOf, sameRegistered, withinAny } from "./lookalike";
@@ -246,6 +247,11 @@ export type SenderWarning =
   | { kind: "ownDomain"; domain: string }
   | { kind: "notConfirmed"; domain: string }
   | { kind: "replyTo"; replyTo: string; from: string };
+
+/** Ob die Warnung diese Adresse betrifft; die übrigen Arten gelten dem Absender, keiner Zieladresse. */
+export const warnsAbout = (warning: SenderWarning, address: string): boolean =>
+  (warning.kind === "replyTo" && sameAddress(warning.replyTo, address)) ||
+  (warning.kind === "lookalike" && asciiDomain(domainOf(address) ?? "") === warning.domain);
 
 /**
  * Absender- und Antwortadressen unter einer Domain, die einer geschützten nur ähnelt

@@ -72,21 +72,27 @@ describe("createSubscribedCalendars in pages of 250", () => {
     expect(asked.every(([, args]) => args.sendSchedulingMessages === false)).toBe(true);
   });
 
-  it("stops at the first refusal with its reason", async () => {
-    const asked: unknown[] = [];
+  it("writes the rest when one is refused, then reports the first reason", async () => {
+    const asked: string[] = [];
     const request = (async (calls: [string, Record<string, unknown>, string][]) => {
-      asked.push(calls);
-      return [["CalendarEvent/set", { notCreated: { e3: { type: "invalidProperties" } } }, "0"]];
+      const args = calls[0]![1];
+      const kind = ["create", "update", "destroy"].find((key) => args[key])!;
+      asked.push(`${kind} ${Object.keys(args[kind] as object).length}`);
+      const refused = {
+        create: { notCreated: { e3: { type: "invalidProperties" } } },
+        destroy: { notDestroyed: { x: { type: "forbidden" } } },
+      }[kind];
+      return [["CalendarEvent/set", refused ?? {}, "0"]];
     }) as unknown as StalwartRequest;
     await expect(
       createSubscribedCalendars(request).apply("d", "cal", {
         create: Array.from({ length: 300 }, (_, n) => event(n)),
-        update: [],
+        update: [{ id: "i", ...event(300) }],
         destroy: ["x"],
         written: {},
       }),
     ).rejects.toThrow("invalidProperties");
-    expect(asked).toHaveLength(1);
+    expect(asked).toEqual(["create 250", "create 50", "update 1", "destroy 1"]);
   });
 
   it("reads the events of a calendar, 250 ids at a time", async () => {

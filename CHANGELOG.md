@@ -11,6 +11,10 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   leaves a black bar between picture and text; the focus ring goes around the whole row.
 - Mail: the checkbox in the list appears only when the mouse is over the sender's picture, no longer
   anywhere on the row, so the pictures stay put while you move through the list.
+- Mail: folders with subfolders fold like the mailboxes, with the arrow on the left, and stay the way
+  you left them on each device; a folded folder is marked while the open folder is inside. The
+  categories and the storage bar name their mailbox, and your own mailbox's heading is a little
+  bolder (#555).
 - Deputy: what a colleague shares appears in your open app at once, and what they take back
   disappears at once, both without reloading; until now, mails, events and contacts already loaded
   stayed visible after the access was gone. The same goes for single calendars and address books.
@@ -25,6 +29,13 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   sending; Settings → Appearance switches the question off, per device. Tab goes from the subject to
   the text and on to “Send”; the formatting bar is a single tab stop with ← and →. “Cc / Bcc” and
   “Reply to” put the cursor in the field they open.
+- Mail: “Send” stays in sight in narrow windows while writing, in the row of the other buttons.
+  Where the pane is narrow, “Save as draft” shows only its icon, then it and the switches move into the
+  “…” menu, as on the phone; the time of a reminder and how long a confidential
+  link stays go above the row.
+- Mail: “Discard” now asks before it deletes what you wrote or an opened draft; an empty mail and an
+  unchanged reply still close at once (#696). After sending, discarding or closing a mail, the keyboard
+  goes on in the message list, or in the mail you answered, instead of at the top of the page (#697).
 - **Upgrade** Quadlet: Caddy, LiveKit, LiveKit SIP and Redis run hardened like Kontext and Stalwart
   (no capabilities except Caddy's for ports 80/443, LiveKit and Redis without root, read-only, no new
   privileges, a memory limit), in `deploy/compose.yaml` and the Quadlet files. Copy the new lines into

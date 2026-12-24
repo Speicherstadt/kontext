@@ -14,7 +14,9 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
 
 ## Calendar { #kalender }
 
-- **Day, week, work week, month and list**; move events by dragging, change or delete recurring
+- **Day, week, work week, month and list**; drag across free time with the mouse in the day,
+  week or work week view to create an event for that span (in quarter hours, within one day),
+  move events by dragging, change or delete recurring
   events: “This event only”, **“This and all following”** or “All events in the
   series”. From a given event on, the existing series ends before it, and a new one with the
   changes starts there – like in Google and Outlook. [More](architecture.md#wiederkehrende-termine)
@@ -190,11 +192,16 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
 - **Right-click on an appointment** in the day, week, month or list opens its menu, also with the
   context-menu key or Shift+F10: what the event itself offers, under the same conditions – open,
   edit, duplicate, answer an invitation (the answer given has a checkmark), task for the
-  appointment and delete. Deleting asks no question, as on the event; for an event of a series
+  appointment and delete. Deleting asks no question, as on the event (see **Undo** below); for an event of a series
   “Delete” leads to “Delete this event only”, “Delete this and all following” (not on the first
   date) and “Delete series”.
   A colleague's private event only offers “Open”; birthdays have no menu. Shift+right-click shows
   the browser's own menu; on the phone a long press opens no menu.
+- **Undo:** after deleting an appointment (also one date, “this and all following” or a series) a
+  notice offers **Undo** for 8 seconds; `z` or Ctrl/Cmd+Z do the same. Until the notice is gone
+  the appointment is only hidden: nothing is deleted and no cancellation goes to the attendees.
+  Signing out in this tab deletes right away. If you close or reload the tab during that time, the browser asks
+  first; if you leave anyway, the appointment stays.
 - **On the phone:** day view with week bar, month and list.
 
 ## Contacts { #kontakte }

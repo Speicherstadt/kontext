@@ -67,6 +67,36 @@ describe("useMailAccountState", () => {
     expect(result.current.accounts.map((account) => account.id)).toEqual(["jonas"]);
   });
 
+  // Stalwart sagt je Konto, ob man ganz oben anlegen darf (to_account_capabilities in
+  // crates/jmap-proto/src/request/capability.rs); bei einer Vertretung ist es false.
+  it("reads mayCreateTopLevelMailbox of each account, undefined where the session does not say", async () => {
+    const mail = (extra: object) => ({ "urn:ietf:params:jmap:mail": extra });
+    session.data = {
+      accounts: {
+        jonas: {
+          name: "jonas@weber-haustechnik.test",
+          isPersonal: true,
+          accountCapabilities: mail({ mayCreateTopLevelMailbox: true }),
+        },
+        max: {
+          name: "max@weber-haustechnik.test",
+          isPersonal: false,
+          accountCapabilities: mail({ mayCreateTopLevelMailbox: false }),
+        },
+        anna: { name: "anna@weber-haustechnik.test", isPersonal: false, accountCapabilities: MAIL },
+      },
+    };
+    session.folders = {
+      max: Promise.resolve([{ id: "i" }]),
+      anna: Promise.resolve([{ id: "j" }]),
+    };
+    const { result } = renderHook(() => useMailAccountState(), { wrapper });
+    await waitFor(() => expect(result.current.ready).toBe(true));
+    expect(
+      Object.fromEntries(result.current.accounts.map((a) => [a.id, a.mayCreateTopLevel])),
+    ).toEqual({ jonas: true, max: false, anna: undefined });
+  });
+
   it("is not ready while the session loads", () => {
     session.data = undefined;
     const { result } = renderHook(() => useMailAccountState(), { wrapper });

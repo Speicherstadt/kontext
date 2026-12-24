@@ -22,7 +22,7 @@ import { signedOverEncrypted, smimeKind } from "@/lib/smime";
 import { tasksOfMail } from "@/lib/tasks";
 import { useEmailActions } from "@/mail-core/actions";
 import { useFirstContact } from "@/mail-core/first-contact";
-import { useOwnAddresses } from "@/mail-core/own-addresses";
+import { useBadgeAddresses } from "@/mail-core/own-addresses";
 import { m } from "@/paraglide/messages";
 import { CategoryChips } from "../categories/category-chips";
 import { useCategories } from "../categories/queries";
@@ -86,7 +86,7 @@ export type DetailsToggle = { showDetails: boolean; toggleDetails: () => void };
  * only Delivered-To names (Bcc, a list).
  */
 const OwnAddressBadge = ({ accountId, email }: { accountId: string; email: Detail }) => {
-  const address = addressBadge(email, useOwnAddresses().of(accountId));
+  const address = addressBadge(email, useBadgeAddresses()(accountId));
   return address ? <AddressedBadge address={address} /> : null;
 };
 

@@ -31,6 +31,7 @@ import { usePhone } from "@/features/phone/queries";
 import { restartTour } from "@/features/tour/seen";
 import { Tour } from "@/features/tour/tour";
 import { cn } from "@/lib/cn";
+import { CONTENT, focusContent } from "@/lib/focus-content";
 import { type AppBadges, badgeSum } from "@/lib/notifications";
 import { appTarget, MORE_TARGET } from "@/lib/tour";
 import { m } from "@/paraglide/messages";
@@ -227,16 +228,7 @@ const Rail = ({ onHelp, bell }: { onHelp: () => void; bell: ReactNode }) => {
 const SkipToContent = () => (
   <button
     type="button"
-    onClick={() => {
-      const visible = (selector: string) =>
-        [...document.querySelectorAll<HTMLElement>(selector)].find(
-          (el) => el.offsetParent !== null,
-        );
-      const main = visible("[data-skip-target]") ?? visible("main");
-      if (!main) return;
-      if (!main.hasAttribute("tabindex")) main.tabIndex = -1;
-      main.focus();
-    }}
+    onClick={() => focusContent(CONTENT)}
     className="sr-only rounded-lg border border-border bg-bg px-3 py-2 text-[14px] font-medium text-fg shadow-sm focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100]"
   >
     {m.nav_skip_to_content()}
@@ -260,12 +252,15 @@ const ShellFrame = ({ children, bell }: { children: ReactNode; bell?: ReactNode 
   const [help, setHelp] = useState(false);
   // "?" shows all shortcuts, 1–6 switch between the apps.
   const items = useNavItems();
-  useShortcuts({
-    "?": () => setHelp(true),
-    ...Object.fromEntries(
-      items.map(({ to }, index) => [String(index + 1), () => void navigate({ to })]),
-    ),
-  });
+  useShortcuts(
+    {
+      "?": () => setHelp(true),
+      ...Object.fromEntries(
+        items.map(({ to }, index) => [String(index + 1), () => void navigate({ to })]),
+      ),
+    },
+    { onCheckbox: true },
+  );
   return (
     <div className="flex h-[var(--app-height,100dvh)] overflow-hidden bg-bg text-fg safe-top md:pt-0">
       <SkipToContent />

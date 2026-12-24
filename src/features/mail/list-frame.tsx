@@ -17,7 +17,7 @@ import { type MailAccount, mailboxNotice } from "@/lib/mail-accounts";
 import { addressBadge } from "@/lib/own-addresses";
 import { pickKey } from "@/lib/selection";
 import { useListFirstContacts } from "@/mail-core/first-contact";
-import { useOwnAddresses } from "@/mail-core/own-addresses";
+import { useBadgeAddresses } from "@/mail-core/own-addresses";
 import { useThreadView } from "@/mail-core/thread-view";
 import { m } from "@/paraglide/messages";
 import { useFileDrop } from "./eml-import";
@@ -226,14 +226,14 @@ const useRowInfo = (rows: Row[], accountOf: (row: Row) => string, folderId?: str
   const { answers, groups } = useThreadInfo(rows, accountOf, grouped);
   // Once for the list, not per row: it loads the address books.
   const photoOf = usePhotoOf();
-  const ownAddresses = useOwnAddresses();
+  const addressesOf = useBadgeAddresses();
   const personal = new Set(
     useMailAccounts()
       .filter((account) => account.isPersonal)
       .map((account) => account.id),
   );
   const firstContacts = useListFirstContacts(rows.map((row) => [accountOf(row), row.email]));
-  return { swipe, answers, groups, photoOf, personal, addressesOf: ownAddresses.of, firstContacts };
+  return { swipe, answers, groups, photoOf, personal, addressesOf, firstContacts };
 };
 
 /** The rows the virtualizer shows, each with its heading where a part of the list begins. */

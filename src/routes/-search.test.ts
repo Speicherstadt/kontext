@@ -50,6 +50,18 @@ describe("calendar", () => {
     });
   });
 
+  it("leaves out an end that is not a time, like a start", () => {
+    expect(parse(Calendar, "?event=new&start=2026-12-12T09:30&end=2026-12-12T11Z")).toEqual({
+      event: "new",
+      start: "2026-12-12T09:30",
+    });
+    expect(parse(Calendar, "?event=new&start=2026-12-12T09:30&end=2026-12-12T11:15")).toEqual({
+      event: "new",
+      start: "2026-12-12T09:30",
+      end: "2026-12-12T11:15",
+    });
+  });
+
   it("keeps the valid values", () => {
     expect(parse(Calendar, "?date=2026-12-12&view=list&event=e1")).toEqual({
       date: "2026-12-12",

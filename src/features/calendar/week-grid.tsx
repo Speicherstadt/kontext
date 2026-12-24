@@ -25,7 +25,8 @@ import { calendarColor, eventClass } from "./event-style";
 import { EventTitle } from "./event-title";
 import { eventSearch } from "./queries";
 import { TaskChip } from "./task-chip";
-import { type Moved, useDragEvents } from "./use-drag";
+import { type DragPreview as Dropped, draggingClass, type Moved, useDragEvents } from "./use-drag";
+import { NewSlot, useDragCreate } from "./use-drag-create";
 
 export const HOUR_HEIGHT = 56;
 
@@ -110,8 +111,9 @@ export const WeekGrid = ({
   workHours = DEFAULT_WORK_HOURS,
 }: Props) => {
   const now = useNow();
-  const { preview, handlers } = useDragEvents(HOUR_HEIGHT, onMove);
+  const { preview, dragging, handlers } = useDragEvents(HOUR_HEIGHT, onMove);
   const dragged = preview ? events.find((event) => eventKey(event) === preview.id) : undefined;
+  const creating = useDragCreate(HOUR_HEIGHT);
   const today = dateKey(now);
   const scroller = useRef<HTMLDivElement>(null);
 
@@ -185,7 +187,10 @@ export const WeekGrid = ({
         </div>
       ) : null}
       <div ref={scroller} className={cn("min-h-0 flex-1 overflow-y-auto", GUTTER)}>
-        <div className="relative grid" style={{ gridTemplateColumns: columns }}>
+        <div
+          className={cn("relative grid", draggingClass(Boolean(creating.slot), dragging))}
+          style={{ gridTemplateColumns: columns }}
+        >
           <div className="flex flex-col">
             {HOURS.map(({ hour, label }) => (
               <div
@@ -212,6 +217,7 @@ export const WeekGrid = ({
                 data-day={day}
                 className={cn("relative border-l border-border", weekend && "bg-side")}
                 style={{ height: 24 * HOUR_HEIGHT, ...HOUR_LINES }}
+                {...creating.handlers(day)}
               >
                 {weekend ? null : <OffHours shaded={shaded} />}
                 <HourLinks day={day} />
@@ -250,27 +256,17 @@ export const WeekGrid = ({
                         <div
                           data-resize
                           aria-hidden="true"
-                          className="absolute inset-x-0 bottom-0 h-2 cursor-ns-resize"
+                          className="absolute inset-x-0 bottom-0 h-2 cursor-row-resize"
                         />
                       ) : null}
                     </div>
                   );
                 })}
+                {creating.slot?.day === day ? (
+                  <NewSlot slot={creating.slot} hourHeight={HOUR_HEIGHT} />
+                ) : null}
                 {dragged && preview?.day === day ? (
-                  <div
-                    data-testid="drag-preview"
-                    className="pointer-events-none absolute right-[3px] left-[3px] z-10 opacity-80 shadow-lg"
-                    style={{
-                      top: (preview.top / 60) * HOUR_HEIGHT,
-                      height: Math.max((preview.height / 60) * HOUR_HEIGHT - 3, 20),
-                    }}
-                  >
-                    <EventBlock
-                      event={dragged}
-                      invitation={false}
-                      times={[preview.top, preview.top + preview.height]}
-                    />
-                  </div>
+                  <DragPreview event={dragged} preview={preview} />
                 ) : null}
                 {day === today ? (
                   <div
@@ -306,7 +302,10 @@ const OffHours = ({ shaded }: { shaded: ReturnType<typeof offHours> }) =>
     />
   ));
 
-/** One link per hour of a day: a click there starts a new event at that hour. */
+/**
+ * Ein Link je Stunde eines Tages: Ein Klick legt dort einen Termin zur vollen Stunde an, Ziehen
+ * über sie einen für den aufgezogenen Zeitraum (use-drag-create.tsx).
+ */
 const HourLinks = ({ day }: { day: string }) =>
   HOURS.map(({ hour, label }) => (
     <Link
@@ -319,10 +318,30 @@ const HourLinks = ({ day }: { day: string }) =>
       })}
       aria-label={`${m.calendar_new()} ${day} ${timeLabel(hour * 60)}`}
       tabIndex={-1}
-      className="absolute inset-x-0 block hover:bg-hover/60"
+      data-new-slot
+      // Über freier Zeit der normale Zeiger wie in Kalendern üblich, keine Hand: Man klickt oder zieht.
+      className="absolute inset-x-0 block cursor-default hover:bg-hover/60"
       style={{ top: hour * HOUR_HEIGHT, height: HOUR_HEIGHT }}
     />
   ));
+
+/** Ein Termin beim Verschieben dort, wo er landen würde. */
+const DragPreview = ({ event, preview }: { event: CalendarEvent; preview: Dropped }) => (
+  <div
+    data-testid="drag-preview"
+    className="pointer-events-none absolute right-[3px] left-[3px] z-10 opacity-80 shadow-lg"
+    style={{
+      top: (preview.top / 60) * HOUR_HEIGHT,
+      height: Math.max((preview.height / 60) * HOUR_HEIGHT - 3, 20),
+    }}
+  >
+    <EventBlock
+      event={event}
+      invitation={false}
+      times={[preview.top, preview.top + preview.height]}
+    />
+  </div>
+);
 
 const EventBlock = ({
   event,

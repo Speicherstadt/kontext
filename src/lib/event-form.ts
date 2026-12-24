@@ -20,6 +20,7 @@ import {
   toLocal,
   ZONE,
 } from "./jscalendar";
+import { intlZone } from "./local-time";
 import { fromRecurrenceRule, NO_REPEAT, type RepeatForm, toRecurrenceRule } from "./recurrence";
 import { alertsOf, defaultReminder, type ReminderChoice, reminderOf } from "./reminders";
 
@@ -92,6 +93,19 @@ export const eventToForm = (
   };
 };
 
+/**
+ * Die Länge eines neuen Termins in Minuten: bis zum Ende, das die Adresse mitbringt (ein in der
+ * Zeitleiste aufgezogener Zeitraum, YYYY-MM-DDTHH:MM), sonst eine Stunde. Gemessen wird die echte
+ * Zeit, weil newEventForm sie auf den Beginn rechnet; so endet er auch am Tag der Zeitumstellung
+ * an der Zeile, bis zu der gezogen wurde.
+ */
+export const newEventMinutes = (startLocal: string, endLocal?: string): number => {
+  const minutes = endLocal
+    ? (fromLocal(`${endLocal}:00`).getTime() - fromLocal(startLocal).getTime()) / 60_000
+    : 0;
+  return minutes > 0 ? minutes : 60;
+};
+
 export const newEventForm = (startLocal: string, minutes = 60): EventForm => {
   const start = fromLocal(startLocal);
   const end = toLocal(new Date(start.getTime() + minutes * 60_000));
@@ -114,6 +128,15 @@ export const newEventForm = (startLocal: string, minutes = 60): EventForm => {
     documents: [],
   };
 };
+
+/**
+ * Ein neuer Termin aus der Adresse des Kalenders (YYYY-MM-DDTHH:MM): ab `start`, sonst heute um
+ * 9 Uhr, bis `end` oder eine Stunde lang.
+ */
+export const newEventFormAt = (start?: string, end?: string): EventForm =>
+  start
+    ? newEventForm(`${start}:00`, newEventMinutes(`${start}:00`, end))
+    : newEventForm(`${toLocal(new Date()).slice(0, 11)}09:00:00`);
 
 /** The form's start as a local date-time ("2026-10-31T17:30"). */
 export const startOfForm = (form: EventForm): string => `${form.date}T${form.startTime}`;
@@ -340,17 +363,24 @@ export const seriesStart = (seriesStartLocal: string, before: string, after: str
   shiftLocal(seriesStartLocal, localDiff(before, after));
 
 /**
- * The patch that moves a timed event to a new start (and, when resized, a new end), kept in the
- * event's own time zone. Dragging in the grid uses it.
+ * Der Patch, der einen Termin mit Uhrzeit auf einen neuen Beginn legt (und beim Ziehen am Rand auf
+ * ein neues Ende), in der Zone des Termins oder, wenn die keinen IANA-Namen hat, in der der App:
+ * Stalwart nimmt nur solche ("Time zones must be names from the IANA Time Zone Database"). Für das
+ * Ziehen im Raster.
  */
 export const movePatch = (
   event: CalendarEvent,
   start: Date,
   end?: Date,
 ): Record<string, unknown> => {
-  const zone = event.timeZone ?? ZONE;
+  const own = event.timeZone ?? ZONE;
+  const zone = intlZone(own) === own ? own : ZONE;
   const startLocal = toLocal(start, zone);
   // The length on the wall clock, the way Stalwart reads it back (see localEnd in jscalendar.ts).
   const minutes = end && Math.max(15, localDiff(startLocal, toLocal(end, zone)));
-  return { start: startLocal, ...(minutes ? { duration: toDuration(minutes) } : {}) };
+  return {
+    start: startLocal,
+    ...(zone === own ? {} : { timeZone: ZONE }),
+    ...(minutes ? { duration: toDuration(minutes) } : {}),
+  };
 };

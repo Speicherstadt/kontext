@@ -18,8 +18,6 @@ import { TabBar } from "@/components/shell/tab-bar-slot";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { useMediaQuery } from "@/components/use-media-query";
-import { usePrintKey } from "@/components/use-print-key";
-import { useShortcuts } from "@/components/use-shortcuts";
 import { useMe } from "@/directory/queries";
 import { cn } from "@/lib/cn";
 import { movePatch } from "@/lib/event-form";
@@ -34,13 +32,13 @@ import {
   toLocal,
   weekDays,
 } from "@/lib/jscalendar";
-import { LOCALE } from "@/lib/locale";
 import { calendarTasks } from "@/lib/task-context";
 import { workWeek } from "@/lib/work-hours";
 import { m } from "@/paraglide/messages";
 import { useTasks } from "../tasks/queries";
 import { AGENDA_DAYS, AgendaView } from "./agenda-view";
 import { useBirthdayEvents } from "./birthdays";
+import { useCalendarKeys } from "./calendar-keys";
 import { CalendarList, CalendarsDialog } from "./calendar-list";
 import { DayStrip } from "./day-strip";
 import { EventDialog } from "./event-dialog";
@@ -52,6 +50,7 @@ import { printCalendar } from "./print-calendar";
 import { calendarOf, isInvitation, mayEdit, useEvents, useMyAddresses } from "./queries";
 import { useTasksShown } from "./task-chip";
 import type { Moved } from "./use-drag";
+import { viewTitle } from "./view-title";
 import { WeekGrid } from "./week-grid";
 import { useWorkHours } from "./work-hours-setting";
 
@@ -62,6 +61,7 @@ type Search = {
   event?: string;
   account?: string;
   start?: string;
+  end?: string;
   editor?: "edit" | "copy";
 };
 
@@ -72,24 +72,6 @@ const VIEWS: [View, () => string][] = [
   ["month", m.calendar_month],
   ["agenda", m.calendar_agenda],
 ];
-
-const dayMonth = new Intl.DateTimeFormat(LOCALE, {
-  day: "numeric",
-  month: "long",
-  timeZone: "UTC",
-});
-const longDay = new Intl.DateTimeFormat(LOCALE, {
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-  timeZone: "UTC",
-});
-
-const monthTitle = new Intl.DateTimeFormat(LOCALE, {
-  month: "long",
-  year: "numeric",
-  timeZone: "UTC",
-});
 
 /** The days a view loads and shows. Day and both weeks load the week, so switching is instant. */
 const range = (view: View, selected: string): { from: string; to: string } => {
@@ -105,15 +87,6 @@ const range = (view: View, selected: string): { from: string; to: string } => {
 const move = (view: View, selected: string, direction: 1 | -1): string => {
   if (view === "month") return addMonths(selected, direction);
   return addDays(selected, direction * { day: 1, week: 7, workweek: 7, agenda: AGENDA_DAYS }[view]);
-};
-
-const rangeTitle = (days: string[]): string => {
-  const first = new Date(`${days[0]}T12:00:00Z`);
-  const last = new Date(`${days.at(-1)}T12:00:00Z`);
-  if (days.length === 1) return longDay.format(first);
-  return first.getUTCMonth() === last.getUTCMonth()
-    ? `${first.getUTCDate()}.–${dayMonth.format(last)}`
-    : `${dayMonth.format(first)} – ${dayMonth.format(last)}`;
 };
 
 const weekFrom = (first: string): string[] =>
@@ -162,18 +135,8 @@ export const CalendarPage = ({ search }: { search: Search }) => {
       events,
       calendars,
     });
-  usePrintKey(print);
-  useShortcuts({
-    c: () => go({ event: "new", start: `${selected}T09:00` }),
-    t: () => go({ date: undefined }),
-    left: () => go({ date: move(view, selected, -1) }),
-    right: () => go({ date: move(view, selected, 1) }),
-    d: () => go({ view: "day" }),
-    w: phone ? undefined : () => go({ view: "week" }),
-    m: () => go({ view: "month" }),
-    l: () => go({ view: "agenda" }),
-    p: print,
-  });
+  const step = (direction: 1 | -1) => go({ date: move(view, selected, direction) });
+  useCalendarKeys({ selected, phone, go, step, print });
 
   const canMove = (event: CalendarEvent) =>
     mayEdit(calendarOf(calendars, event), event, mine) && !eventTimes(event).allDay;
@@ -200,11 +163,7 @@ export const CalendarPage = ({ search }: { search: Search }) => {
   const header = (
     <div className="flex min-h-16 shrink-0 flex-wrap items-center gap-3 border-b border-border px-4 py-2 md:px-5">
       <h1 className="m-0 text-[22px] font-semibold capitalize md:text-[18px]">
-        {view === "month"
-          ? monthTitle.format(new Date(`${selected.slice(0, 7)}-15T12:00:00Z`))
-          : view === "agenda"
-            ? rangeTitle([from, to])
-            : rangeTitle(days)}
+        {viewTitle(view === "month", selected, view === "agenda" ? [from, to] : days)}
       </h1>
       {view === "day" || isWeek(view) ? (
         <span className="text-[13px] text-muted">
@@ -389,6 +348,7 @@ export const CalendarPage = ({ search }: { search: Search }) => {
           eventId={search.event}
           event={open}
           start={search.start}
+          end={search.end}
           editor={search.editor}
         />
       ) : null}

@@ -189,6 +189,9 @@ over. You sign in with one click as Jonas, Anna, Sandra or Max.
   demo writes from its parts, because the test data has none (`src/demo/raw-message.ts`).
   Dragging a mail out as a file is missing: the browser itself would fetch it, bypassing the
   demo's `fetch` (`src/features/mail/mail-drag.ts`).
+- **Other mailboxes:** Jonas has one (`jonas.weber@freemail.test`, `dev/seed-external.ts`) with two
+  fetched mails in his inbox, one only by `Delivered-To`. “Fetch now” only notes the time, and a
+  mail sent as that address is filed under Sent and goes nowhere (`src/demo/external.ts`).
 - **Calendar and contacts:** the events and contacts of the test data (the same cards and events
   as in the seed, `dev/seed-objects.ts`), recurrences with individually changed or deleted
   occurrences, invitations among colleagues with accept and decline, availability when planning and

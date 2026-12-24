@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { movePatch } from "@/lib/event-form";
 import { type CalendarEvent, toLocal } from "@/lib/jscalendar";
-import { droppedTimes } from "./use-drag";
+import { draggingClass, droppedTimes } from "./use-drag";
 
 const event = (start: string) =>
   ({
@@ -41,5 +41,15 @@ describe("droppedTimes on the day the clocks change", () => {
       "move",
     );
     expect(end.getTime() - start.getTime()).toBe(90 * 60_000);
+  });
+});
+
+describe("draggingClass", () => {
+  it("setzt beim Ziehen den Zeiger für das ganze Raster und sonst nichts", () => {
+    expect(draggingClass(true, null)).toContain("[&_*]:cursor-row-resize");
+    expect(draggingClass(true, null)).toContain("[&_[data-new-slot]]:bg-transparent!");
+    expect(draggingClass(false, "resize")).toBe("cursor-row-resize [&_*]:cursor-row-resize");
+    expect(draggingClass(false, "move")).toBe("cursor-grabbing [&_*]:cursor-grabbing");
+    expect(draggingClass(false, null)).toBe("");
   });
 });

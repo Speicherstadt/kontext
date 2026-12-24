@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import type { EmailDetail } from "@/jmap/types";
 import { cn } from "@/lib/cn";
 import { type ReplyTarget, replyTarget } from "@/lib/reply-target";
-import { useOwnAddresses } from "@/mail-core/own-addresses";
+import { useReplyAddresses } from "@/mail-core/reply-addresses";
 import { m } from "@/paraglide/messages";
 import { useSenderWarnings } from "./message-details";
 
@@ -62,7 +62,7 @@ const QuickReplyLabel = ({ target }: { target: ReplyTarget }) => {
 
 /** Wohin die Antwort geht (lib/reply-target.ts), mit den Warnungen der Box über der Mail. */
 const useReplyTarget = (accountId: string, email: EmailDetail) =>
-  replyTarget(email, useOwnAddresses().of(accountId), useSenderWarnings(email));
+  replyTarget(email, useReplyAddresses().of(accountId, email), useSenderWarnings(email));
 
 /**
  * „Antworten an …“ nennt, wohin die Antwort geht; bei einer Absender-Warnung die Adresse in

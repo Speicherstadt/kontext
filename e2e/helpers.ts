@@ -18,6 +18,16 @@ export const address = (user: string) => `${user}@${DEV_DOMAIN}`;
  */
 const sessions = new Map<string, Cookie[]>();
 
+/** "Verwerfen" for a mail with something written: it asks first. */
+export const discardWritten = async (page: Page) => {
+  const discard = either("mail_discard");
+  await page
+    .getByRole("form", { name: either("mail_compose") })
+    .getByRole("button", { name: discard })
+    .click();
+  await page.getByRole("alertdialog").getByRole("button", { name: discard }).click();
+};
+
 const signInWithForm = async (page: Page, user: string) => {
   await page.goto("/login");
   await page.getByLabel(either("login_email")).fill(address(user));
@@ -260,6 +270,11 @@ export const addMail = async (
   from = { name: "Erika Test", email: "erika@example.test" },
   /** An HTML body instead of the plain line. */
   html?: string,
+  /**
+   * Wie aus dem Internet: mit dem `Authentication-Results`, das Stalwart nur solchen Mails gibt.
+   * Ohne ihn gibt es keinen Hinweis „Erster Kontakt“ (lib/first-contact.ts).
+   */
+  fromOutside = false,
 ) => {
   const client = jmapAs(user);
   const session = await client.getSession();
@@ -279,6 +294,9 @@ export const addMail = async (
         keywords: { $seen: true },
         from: [from],
         to: [{ name: null, email: address(mailbox) }],
+        ...(fromOutside
+          ? { "header:Authentication-Results:asText": " mx.example.test; dmarc=pass" }
+          : {}),
         subject,
         receivedAt: new Date().toISOString(),
         bodyValues: { b: { value: html ?? "Eine Mail nur für diesen Test." } },
@@ -543,3 +561,13 @@ export const choose = async (select: Locator, option: string | RegExp) => {
     .getByRole("option", { name: option, exact: typeof option === "string" })
     .click();
 };
+
+/**
+ * Ein gelöschter Termin geht erst an den Server, wenn die Meldung mit „Rückgängig“ weg ist: vor
+ * dem Klick aufrufen und danach abwarten, sonst endet der Test (oder lädt neu) davor.
+ */
+export const deletionSent = (page: Page) =>
+  page.waitForResponse(
+    (response) => /"CalendarEvent\/set"/.test(response.request().postData() ?? ""),
+    { timeout: 20_000 },
+  );

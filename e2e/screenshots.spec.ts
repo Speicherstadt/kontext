@@ -10,6 +10,7 @@ import {
   address,
   addSnippet,
   choose,
+  discardWritten,
   externalHintOn,
   formatWith,
   jmapAs,
@@ -418,7 +419,7 @@ test.describe("Screenshots @screenshots", () => {
     await expect(page.getByRole("region", { name: en("mail_legal_footer") })).toBeVisible();
     await shot(page, "legal-footer");
     // No draft left behind.
-    await page.getByRole("button", { name: en("mail_discard") }).click();
+    await discardWritten(page);
   });
 
   test("Antwort an", async ({ page }) => {
@@ -442,7 +443,7 @@ test.describe("Screenshots @screenshots", () => {
       );
     await shot(page, "reply-to");
     // No draft left behind.
-    await page.getByRole("button", { name: en("mail_discard") }).click();
+    await discardWritten(page);
   });
 
   test("Ähnliche Domain", async ({ page }) => {
@@ -510,7 +511,7 @@ test.describe("Screenshots @screenshots", () => {
     await expect(page.getByRole("listbox")).toBeVisible();
     await shot(page, "external-recipients");
     // No draft left behind.
-    await page.getByRole("button", { name: en("mail_discard") }).click();
+    await discardWritten(page);
   });
 
   test("Täuschender Link", async ({ page }) => {

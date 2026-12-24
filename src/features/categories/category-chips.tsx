@@ -12,16 +12,18 @@ export const CategoryChip = ({
 }) => (
   <span
     className={cn(
-      "inline-flex h-[18px] shrink-0 items-center gap-1 rounded-full px-1.5 text-[11px] font-medium",
+      // Wird die Zeile zu voll, kürzt sich der Name mit „…“, statt dass die Zeile den Chip mitten
+      // im Wort abschneidet; Punkt und ein Buchstabe bleiben.
+      "inline-flex h-[18px] min-w-9 items-center gap-1 rounded-full px-1.5 text-[11px] font-medium",
       COLOR_STYLES[category.color].chip,
       className,
     )}
   >
     <span
       aria-hidden="true"
-      className={cn("size-1.5 rounded-full", COLOR_STYLES[category.color].dot)}
+      className={cn("size-1.5 shrink-0 rounded-full", COLOR_STYLES[category.color].dot)}
     />
-    {category.name}
+    <span className="truncate">{category.name}</span>
   </span>
 );
 
@@ -30,7 +32,7 @@ export const CategoryChips = ({ categories, max }: { categories: Category[]; max
   const shown = max ? categories.slice(0, max) : categories;
   const hidden = categories.length - shown.length;
   return (
-    <span className="flex min-w-0 shrink-0 items-center gap-1">
+    <span className="contents">
       {shown.map((category) => (
         <CategoryChip key={category.keyword} category={category} />
       ))}
@@ -40,7 +42,7 @@ export const CategoryChips = ({ categories, max }: { categories: Category[]; max
             .slice(shown.length)
             .map((category) => category.name)
             .join(", ")}
-          className="text-[11px] text-muted"
+          className="shrink-0 text-[11px] text-muted"
         >
           {m.categories_more({ count: hidden })}
         </span>

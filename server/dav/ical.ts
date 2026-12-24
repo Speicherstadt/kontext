@@ -7,6 +7,7 @@
  */
 
 import { fold, utcStamp as utc, writeText } from "../../src/lib/ical-text";
+import { intlZone } from "../../src/lib/local-time";
 import { lookup } from "../../src/lib/lookup";
 import {
   berlinInstant,
@@ -80,14 +81,6 @@ const berlinDay = (at: Date): { day: string; time: string } | null => {
   return isCalendarDay(local.day) ? local : null;
 };
 
-const ianaZone = (name: string): string | null => {
-  try {
-    return new Intl.DateTimeFormat("en-US", { timeZone: name }).resolvedOptions().timeZone;
-  } catch {
-    return null;
-  }
-};
-
 /**
  * The IANA zone a TZID names, or Berlin when Intl does not know it: a TZID is any name the
  * VTIMEZONE beside it defines (RFC 5545 §3.2.19), e.g. Outlook's "W. Europe Standard Time".
@@ -99,7 +92,7 @@ const knownZone = (tzid: string | undefined): string => {
   if (!tzid) return "Europe/Berlin";
   const parts = tzid.split("/");
   const tails = tzid.startsWith("/") ? parts.map((_, i) => parts.slice(i).join("/")) : [tzid];
-  return tails.map((tail) => (tail ? ianaZone(tail) : null)).find(Boolean) ?? "Europe/Berlin";
+  return tails.map((tail) => (tail ? intlZone(tail) : null)).find(Boolean) ?? "Europe/Berlin";
 };
 
 /**

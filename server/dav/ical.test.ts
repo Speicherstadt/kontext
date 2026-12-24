@@ -167,6 +167,16 @@ describe("tasks as VTODO", () => {
     expect(due("/example.org/Nowhere")).toMatchObject({ time: "09:00" });
   });
 
+  it("a TZID with a fixed offset beyond the IANA names is read as that offset", () => {
+    const due = readDate({
+      name: "DUE",
+      params: { TZID: "Etc/GMT-15" },
+      value: "20261102T120000",
+    });
+    // 21:00 UTC am 1. November, 22:00 in Berlin
+    expect(due).toMatchObject({ day: "2026-11-01", time: "22:00" });
+  });
+
   it("a floating due time, or one in a zone Intl does not know, is Berlin time", () => {
     const due = (line: string) => readVtodo(todo(["UID:x", "SUMMARY:A", line]));
     expect(due("DUE:20261102T090000")).toMatchObject({ dueDate: "2026-11-02", dueTime: "09:00" });

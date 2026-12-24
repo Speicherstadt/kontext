@@ -10,6 +10,7 @@ import { markSignedOut, onTabsNews, openSignOut, takeSignedOut, tellTabs } from 
 import { ConfirmProvider } from "@/components/ui/confirm";
 import { ToastProvider } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { dropDeletions, flushDeletions } from "@/features/calendar/pending-delete";
 import { signOutFrame } from "@/features/documents/frame-store";
 import { forgetKept, lockKept } from "@/features/pgp/kept-unlocked";
 import type { JmapClient } from "@/jmap/client";
@@ -17,6 +18,7 @@ import { flushDrafts } from "@/lib/draft-flush";
 import { parseSearch, stringifySearch } from "@/lib/search-params";
 import { withinLimit } from "@/lib/within-limit";
 import { getLocale } from "@/paraglide/runtime";
+import { PageError } from "@/shell/page-error";
 import { opensApp, StartScreen } from "@/shell/start-screen";
 import { routeTree } from "./routeTree.gen";
 import "./styles.css";
@@ -47,6 +49,7 @@ const queryClient = new QueryClient({
  * nachfragen und das Neuladen aufhalten. Ohne Sitzung führt der Router zur Anmeldung.
  */
 const leaveApp = () => {
+  dropDeletions();
   root.unmount();
   window.location.reload();
 };
@@ -76,8 +79,12 @@ const beforeSignOut = async () => {
   // Schon jetzt, falls jemand den Tab gleich schließt; was bis zum Ende der Sitzung noch dazukommt,
   // räumt leaveSignedOut ab. Die Demo behält ihre Daten (onAuthChange).
   if (import.meta.env.MODE !== "demo") void withinLimit(forgetAccountData, FORGET_LIMIT_MS);
+  // Wartendes Löschen von Terminen, solange die Sitzung noch gilt. Nebenher: Hängt es, dürfen
+  // Dokumente und Schlüssel trotzdem drankommen.
+  const deletions = flushDeletions();
   await signOutFrame().catch(() => undefined);
   await lockKept();
+  await deletions;
 };
 const makeClient = () => createAppClient(onUnauthorized);
 
@@ -168,6 +175,7 @@ const router = createRouter({
   routeTree,
   context: routerContext,
   defaultPreload: "intent",
+  defaultErrorComponent: PageError,
   // Ids in the URL stay text, also when they look like numbers (src/lib/search-params.ts).
   parseSearch,
   stringifySearch,

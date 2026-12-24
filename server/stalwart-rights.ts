@@ -1,9 +1,6 @@
 /**
- * The rights the Kontext server's role needs in Stalwart, the ones an older admin role may not
- * grant (and what the admin reads then), and whether new users may keep passkeys.
- *
- * Permission names: crates/registry/src/schema/enums_impl.rs of stalwartlabs/stalwart v1.1.0
- * (Permission::as_str); roles: Role in crates/registry/src/schema/structs.rs.
+ * Rechte der Serverrolle und der Standardrollen in Stalwart. Namen und Rollen siehe
+ * crates/registry/src/schema/{enums_impl,structs}.rs in stalwartlabs/stalwart v1.3.2.
  */
 
 export type Role = {
@@ -134,6 +131,16 @@ export const KONTEXT_SERVER_RIGHTS = [
   ...SSO_RIGHTS,
   ...EXCHANGE_RIGHTS,
   "impersonate",
+] as const;
+
+// Seit dem Wechsel auf x:Branding (#515) entfallen nur diese Rechte. Andere Zusätze bleiben.
+export const RETIRED_SERVER_RIGHTS = [
+  "sysEnterpriseUpdate",
+  "sysCalendarAlarmGet",
+  "sysCalendarAlarmUpdate",
+  "sysCalendarSchedulingGet",
+  "sysCalendarSchedulingUpdate",
+  "actionInvalidateCaches",
 ] as const;
 
 const without = (rights: readonly string[], left: readonly string[]): readonly string[] =>

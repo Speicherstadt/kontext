@@ -2,16 +2,17 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CalendarEvent } from "@/lib/jscalendar";
 import { EventLink } from "./event-link";
+import { flushDeletions } from "./pending-delete";
 import type { CalendarRef } from "./queries";
 
 // Die Mutationen des Servers: Antworten, Löschen und das Ende einer Serie gelingen.
 const respond = vi.hoisted(() => vi.fn(async () => undefined));
 const remove = vi.hoisted(() => vi.fn(async () => undefined));
-const endBeforeDate = vi.hoisted(() => vi.fn(async () => undefined));
+const deleteFollowing = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock("./mutations", () => ({
   useEventMutations: () => ({ respond: { mutateAsync: respond }, remove: { mutateAsync: remove } }),
 }));
-vi.mock("./split-series", () => ({ useSplitSeries: () => ({ endBeforeDate }) }));
+vi.mock("./split-series", () => ({ useSplitSeries: () => ({ deleteFollowing }) }));
 
 // Die Kalender und die Serie, die der Test gerade braucht.
 const state = vi.hoisted(() => ({
@@ -46,7 +47,8 @@ vi.mock("@tanstack/react-router", () => ({
   ),
 }));
 
-afterEach(() => {
+afterEach(async () => {
+  await flushDeletions();
   cleanup();
   vi.clearAllMocks();
 });
@@ -151,7 +153,8 @@ describe("an appointment's menu", () => {
 
     fireEvent.click(screen.getByRole("menuitem", { name: "Termin löschen" }));
 
-    await waitFor(() => expect(remove).toHaveBeenCalledWith({ event: meeting() }));
+    await flushDeletions();
+    expect(remove).toHaveBeenCalledWith({ event: meeting() });
   });
 
   it("deletes one date, the following ones or the whole series", async () => {
@@ -172,7 +175,8 @@ describe("an appointment's menu", () => {
     ).toEqual(["Nur diesen Termin löschen", "Diesen und alle folgenden löschen", "Serie löschen"]);
 
     fireEvent.click(screen.getByRole("menuitem", { name: "Diesen und alle folgenden löschen" }));
-    await waitFor(() => expect(endBeforeDate).toHaveBeenCalledWith(second, series));
+    await flushDeletions();
+    expect(deleteFollowing).toHaveBeenCalledWith(second);
   });
 
   it("offers no 'following' on the first date of a series, as the pane does", async () => {
@@ -187,7 +191,8 @@ describe("an appointment's menu", () => {
       Array.from(sub.querySelectorAll('[role="menuitem"]'), (item) => item.textContent),
     ).toEqual(["Nur diesen Termin löschen", "Serie löschen"]);
     fireEvent.click(screen.getByRole("menuitem", { name: "Serie löschen" }));
-    await waitFor(() => expect(remove).toHaveBeenCalledWith(expect.objectContaining({ id: "s1" })));
+    await flushDeletions();
+    expect(remove).toHaveBeenCalledWith(expect.objectContaining({ id: "s1" }));
   });
 
   it("answers an invitation and marks the answer given", async () => {
