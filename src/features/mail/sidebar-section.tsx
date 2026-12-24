@@ -1,12 +1,13 @@
 /**
  * Ein Abschnitt der linken Spalte, der sich an seiner Kopfzeile auf- und zuklappen lässt: jedes
- * Postfach und „Postfächer“ mit den anderen. Wie die
+ * Postfach und „Postfächer“ mit den anderen. Ordner mit Unterordnern klappen mit demselben
+ * gespeicherten Zustand auf (mail-sidebar-nav.tsx). Wie die
  * Ordnerbereiche von Outlook und Thunderbird und Bulwarks Seitenleiste
  * (bulwarkmail/webmail, components/layout/sidebar/section-header.tsx). Ob ein Abschnitt offen ist,
  * bleibt pro Gerät gespeichert.
  */
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { type ReactNode, useId } from "react";
+import { type ComponentProps, type ReactNode, useId } from "react";
 import { storedSet } from "@/components/stored-set";
 import { ContextMenu } from "@/components/ui/context-menu";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -16,7 +17,7 @@ import { type Reorder, ReorderItems } from "./reorder";
 import { useSpringOpen } from "./use-spring-open";
 
 /**
- * Die Abschnitte, die jemand anders gestellt hat, als sie anfangen. Gespeichert wird die
+ * Die Abschnitte und Ordner, die jemand anders gestellt hat, als sie anfangen. Gespeichert wird die
  * Abweichung, nicht der Zustand: So bleibt ein Abschnitt ohne Eintrag in seinem Startzustand, und
  * eine Menge reicht für Abschnitte, die offen, und solche, die zu anfangen.
  */
@@ -26,23 +27,31 @@ const toggled = storedSet("kontext.mail.sidebar.toggled");
 export const isOpen = (id: string, startsOpen: boolean, toggledIds: ReadonlySet<string>) =>
   startsOpen !== toggledIds.has(id);
 
+/** Klappt auf oder zu, etwa auf, wenn ein Ordner hineingezogen wird. */
+export const setOpen = (id: string, startsOpen: boolean, open: boolean) =>
+  toggled.set(id, open !== startsOpen);
+
+/** Ob `id` offen ist, und der Klick, der das umstellt. */
+export const useFold = (id: string, startsOpen: boolean) => {
+  const open = isOpen(id, startsOpen, toggled.useSet());
+  return [open, () => setOpen(id, startsOpen, !open)] as const;
+};
+
 /** Der Pfeil, der einen Abschnitt oder einen Ordner mit Unterordnern auf- und zuklappt. */
 export const FoldButton = ({
   open,
   label,
-  onClick,
   className,
-}: {
+  ...button
+}: ComponentProps<"button"> & {
   open: boolean;
   label: string;
-  onClick: () => void;
-  className?: string;
 }) => (
   <button
+    {...button}
     type="button"
     aria-expanded={open}
     aria-label={label}
-    onClick={onClick}
     className={cn(
       "flex size-7 shrink-0 items-center justify-center rounded-md text-muted hover:bg-hover",
       className,
@@ -80,10 +89,9 @@ type Props = {
   foldLabel?: string;
   /**
    * Der Kopf ist ein Postfach, kein Gruppenkopf: so groß wie die Zeilen und in fg, wie ein Konto in
-   * Outlook oder Thunderbird; „Postfächer“ bleibt klein und grau. Alle Postfächer gleich, keins
-   * hervorgehoben.
+   * Outlook oder Thunderbird; „Postfächer“ bleibt klein und grau. Das eigene ist etwas kräftiger.
    */
-  mailbox?: boolean;
+  mailbox?: "own" | "other";
   /** Umsortieren an der Kopfzeile: ziehen und dasselbe Menü per Rechtsklick wie in `actions`. */
   reorder?: Reorder & { menuLabel: string };
   children: ReactNode;
@@ -99,13 +107,12 @@ export const SidebarSection = ({
   folded,
   actions,
   foldLabel,
-  mailbox = false,
+  mailbox,
   reorder,
   children,
 }: Props) => {
-  const open = isOpen(id, startsOpen, toggled.useSet());
-  const toggle = () => toggled.set(id, open === startsOpen);
-  const spring = useSpringOpen(open ? undefined : () => toggled.set(id, !startsOpen));
+  const [open, toggle] = useFold(id, startsOpen);
+  const spring = useSpringOpen(open ? undefined : () => setOpen(id, startsOpen, true));
   const phone = !useMediaQuery("(min-width: 768px)");
   const marked = !open && holdsOpenFolder;
   const nameId = useId();
@@ -139,7 +146,8 @@ export const SidebarSection = ({
               {...spring}
               className={cn(
                 "flex min-w-0 flex-1 items-center gap-2.5 rounded-md px-2.5 text-left hover:bg-hover",
-                mailbox ? "h-8 text-[14px] font-medium" : "h-7 text-[12px] font-medium",
+                mailbox ? "h-8 text-[14px]" : "h-7 text-[12px]",
+                mailbox === "own" ? "font-semibold" : "font-medium",
                 marked ? "bg-subtle text-fg" : mailbox ? "text-fg" : "text-muted",
               )}
             >
@@ -150,7 +158,7 @@ export const SidebarSection = ({
               <span className="truncate">{label}</span>
               {/* Für den Namen: „Ordner von info@… 12“ enthält so den sichtbaren Text „info@… 12“
                 (WCAG 2.5.3); im Flex-Layout nimmt das Leerzeichen keinen Platz. */}{" "}
-              <span id={countId} className="ml-auto">
+              <span id={countId} className="ml-auto font-medium">
                 {count}
                 {open ? null : folded}
               </span>

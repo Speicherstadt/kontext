@@ -17,7 +17,7 @@ import {
   ShieldAlert,
   Trash2,
 } from "lucide-react";
-import { type CSSProperties, useState } from "react";
+import type { CSSProperties } from "react";
 import { useClient } from "@/auth/auth";
 import { PlaceholderNav } from "@/components/ui/placeholder";
 import { useToast } from "@/components/ui/toast";
@@ -37,7 +37,7 @@ import { FolderRow } from "./folder-menu";
 import type { useMailDrop } from "./mail-drag";
 import { useMailAccounts, useUpdateFolders } from "./queries";
 import { DROP_LINE, type DragRow, type Moves, movesIn, useDragRows } from "./reorder";
-import { FoldButton } from "./sidebar-section";
+import { FoldButton, setOpen, useFold } from "./sidebar-section";
 
 const ROLE_ICONS: Record<string, LucideIcon> = {
   inbox: Inbox,
@@ -200,9 +200,14 @@ export const StandardFolders = ({
   );
 };
 
+/** Schlüssel des gespeicherten Zustands; Ordner-IDs wiederholen sich über Postfächer. */
+const foldId = (accountId: string, mailboxId: string) => `folder:${accountId}:${mailboxId}`;
+
+/** Ob der Ordner `id` irgendwo unter `node` liegt. */
+const holds = (node: FolderNode, id: string): boolean =>
+  node.children.some((child) => child.mailbox.id === id || holds(child, id));
+
 type Tree = Folders & {
-  collapsed: ReadonlySet<string>;
-  toggle: (id: string) => void;
   /** Umsortieren und Ziehen eines Ordners; `siblings` sind die Ordner auf seiner Ebene. */
   arrange: (node: FolderNode, siblings: FolderNode[]) => { moves?: Moves; drag: DragRow };
 };
@@ -213,9 +218,13 @@ const FolderItem = ({
   siblings,
   ...tree
 }: Tree & { node: FolderNode; siblings: FolderNode[] }) => {
-  const { accountId, mailbox, mailboxes, collapsed, toggle, dropTarget } = tree;
+  const { accountId, mailbox, mailboxes, dropTarget } = tree;
   const hasChildren = node.children.length > 0;
-  const open = !collapsed.has(node.mailbox.id);
+  const [open, toggle] = useFold(foldId(accountId, node.mailbox.id), true);
+  // Wie an der Kopfzeile eines Postfachs: Zugeklappt steht der Ordner für den offenen darunter.
+  const marked = !open && mailbox !== undefined && holds(node, mailbox.id);
+  const active = node.mailbox.id === mailbox?.id;
+  const target = dropTarget({ accountId, mailboxId: node.mailbox.id }, node.mailbox.name);
   const { moves, drag } = tree.arrange(node, siblings);
   return (
     <li
@@ -231,24 +240,30 @@ const FolderItem = ({
         moves={moves}
         drag={drag.row}
       >
-        <Link
-          to="/mail/$accountId/$mailboxId"
-          params={{ accountId, mailboxId: node.mailbox.id }}
-          {...dropTarget({ accountId, mailboxId: node.mailbox.id }, node.mailbox.name)}
-          className={cn(navClass(node.mailbox.id === mailbox?.id), "h-8 flex-1")}
-          style={rowPadding(node.depth)}
-        >
-          <Folder size={16} />
-          <span className="truncate">{node.mailbox.name}</span>
-          <Count value={node.mailbox.unreadEmails} />
-        </Link>
+        {/* Der Pfeil steht in der Symbolspalte, neben dem Link, nicht darin. */}
         {hasChildren ? (
           <FoldButton
             open={open}
             label={node.mailbox.name}
-            onClick={() => toggle(node.mailbox.id)}
+            onClick={toggle}
+            {...target}
+            // Bei Touch ist die Trefferfläche größer als der Knopf: Daneben öffnet der Link.
+            className="absolute top-0.5 focus-visible:z-10 pointer-coarse:before:absolute pointer-coarse:before:-inset-x-2 pointer-coarse:before:-inset-y-0.5"
+            style={{ left: rowPadding(node.depth).paddingLeft - 6 }}
           />
         ) : null}
+        <Link
+          to="/mail/$accountId/$mailboxId"
+          params={{ accountId, mailboxId: node.mailbox.id }}
+          {...target}
+          aria-current={marked ? "true" : undefined}
+          className={cn(navClass(active), "h-8 flex-1", marked && "bg-subtle text-fg")}
+          style={rowPadding(node.depth)}
+        >
+          {hasChildren ? <span className="size-4 shrink-0" /> : <Folder size={16} />}
+          <span className="truncate">{node.mailbox.name}</span>
+          <Count value={node.mailbox.unreadEmails} />
+        </Link>
       </FolderRow>
       {hasChildren && open ? (
         <ul className="m-0 list-none p-0">
@@ -314,19 +329,11 @@ const useArrangeFolders = (
   };
 };
 
-/** Die eigenen Ordner eines Postfachs als Baum; zugeklappte Ordner bleiben es, bis die Seite verlassen wird. */
+/** Die eigenen Ordner eines Postfachs als Baum. */
 export const FolderTree = ({ tree, ...folders }: Folders & { tree: FolderNode[] }) => {
-  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const arrange = useArrangeFolders(folders.accountId, folders.mailboxes, (id) =>
-    setCollapsed((current) => new Set([...current].filter((other) => other !== id))),
+    setOpen(foldId(folders.accountId, id), true, true),
   );
-  const toggle = (id: string) =>
-    setCollapsed((current) => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
   return (
     <ul className="m-0 list-none p-0">
       {tree.map((node) => (
@@ -335,8 +342,6 @@ export const FolderTree = ({ tree, ...folders }: Folders & { tree: FolderNode[] 
           node={node}
           siblings={topSiblings(node, tree, folders.mailboxes)}
           arrange={arrange}
-          collapsed={collapsed}
-          toggle={toggle}
           {...folders}
         />
       ))}
