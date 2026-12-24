@@ -152,10 +152,16 @@ describe("the question before discarding", () => {
     expect(confirm).toHaveBeenCalledOnce();
   });
 
-  it("asks for a changed „Antwort an“, a swapped file and one still uploading", async () => {
+  it("asks for a change of the text or any other field, a swapped file and one still uploading", async () => {
     const file = (name: string) => ({ blobId: name, name, type: "text/plain", size: 3 });
+    const person = [{ name: null, email: "kunde@example.test" }];
     const changes: ((state: ReturnType<typeof useComposerState>) => void)[] = [
-      (state) => state.setReplyTo([{ name: null, email: "info@example.test" }]),
+      // Every change of the text (composer-editor.ts).
+      (state) => state.setChanges((n) => n + 1),
+      (state) => state.setTo(person),
+      (state) => state.setCc(person),
+      (state) => state.setBcc(person),
+      (state) => state.setReplyTo(person),
       (state) => state.setAttachments([file("neu.txt")]),
       (state) => state.setUploading(1),
     ];
