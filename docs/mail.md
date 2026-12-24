@@ -29,14 +29,14 @@ IMAP and SMTP.
   mails; Flagged also stays while it is open.
   Replies go out as info@, with the name of the person who replied; the list
   shows who has already replied (“Jonas · 14:02”). Permissions per person: no access, read only,
-  read and send. [More](architecture.md#gemeinsame-postfacher)
+  read and send. The categories in the sidebar name the mailbox they belong to, and so does the
+  storage bar of a shared mailbox. [More](architecture.md#gemeinsame-postfacher)
 - **Folding the sidebar:** every mailbox and “Mailboxes” fold in and out at their heading, as in
   Outlook or Thunderbird; the heading only folds, it does not open the inbox. A folder with
   subfolders folds with the arrow in place of its icon; it starts unfolded. Your mailbox and
   “Mailboxes” start unfolded, each mailbox in it folded in; the sidebar remembers your choice on
   each device until you sign out. While the open folder is in a folded-in part, its heading (or parent
-  folder) is marked. Your own mailbox's heading is a little bolder; the categories and the storage
-  of a shared mailbox name the mailbox they belong to.
+  folder) is marked.
 - **Assigning mails:** In info@, “Assign” gives a mail to a person (“Assign to me”, a
   colleague from the mailbox, nobody) and ticks it off as “Done”. Everyone in the mailbox sees it on the mail and
   in the list (“Anna”, “Done · Anna”); the filters “Assigned to me” and “Open” show what

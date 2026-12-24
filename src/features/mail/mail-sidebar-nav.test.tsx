@@ -147,3 +147,35 @@ it("markiert den Elternordner nur zugeklappt, wenn der offene Ordner darunter li
   fireEvent.click(arrow());
   expect(link("Kunden").getAttribute("aria-current")).toBe("true");
 });
+
+const showTree = (
+  accountId: string,
+  boxes: Mailbox[],
+  active: Mailbox | undefined,
+  dropTarget: (target: unknown) => unknown = () => ({}),
+) =>
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <FolderTree
+        accountId={accountId}
+        mailbox={active}
+        mailboxes={boxes}
+        dropTarget={dropTarget as never}
+        tree={mailboxFolders(boxes, { hideEmpty: false }).folders}
+      />
+    </QueryClientProvider>,
+  );
+
+it("markiert den zugeklappten Ordner auch, wenn der offene zwei Ebenen darunter liegt", () => {
+  const deep = [box("Kunden"), box("Meier", "Kunden"), box("Angebote", "Meier")];
+  showTree("tief", deep, deep[2]);
+  fireEvent.click(arrow());
+  expect(link("Kunden").getAttribute("aria-current")).toBe("true");
+});
+
+it("nimmt eine Mail auch auf dem Pfeil des Ordners an", () => {
+  const dropped = vi.fn();
+  showTree("ablage", mailboxes, undefined, (target) => ({ onDrop: () => dropped(target) }));
+  fireEvent.drop(arrow(), { dataTransfer });
+  expect(dropped).toHaveBeenCalledWith({ accountId: "ablage", mailboxId: "Kunden" });
+});

@@ -55,8 +55,7 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   Kontakte, Aufgaben, Chat (Kürzel `1`–`5`), optional Dokumente/Schreibzeug (`6`) und Telefonie sowie Benutzermenü mit
   Speicherstand und Einstellungen.
 - **Aufklappen in der Seitenleiste:** Abschnitte und Ordner mit Unterordnern tragen den Pfeil links in der
-  Symbolspalte, der Zustand bleibt je Gerät gespeichert. Die Kopfzeile des eigenen Postfachs ist `font-semibold`, die
-  der anderen `font-medium`.
+  Symbolspalte. Die Kopfzeile des eigenen Postfachs ist `font-semibold`, die der anderen `font-medium`.
 - **Spalten:** Modul-Seitenleiste einheitlich `--spacing-sidebar: 236px` ab `lg`, damit beim Modulwechsel nichts
   springt; Liste und Detailansicht nebeneinander ab `md` (768 px).
 - **Mailliste:** 320 px, ab `xl` bis 408 px, damit alle Aktionen der Auswahl nebeneinander passen; am rechten Rand
