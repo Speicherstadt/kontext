@@ -69,7 +69,7 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
 - **Zeiger im Zeitraster:** über freier Zeit der normale Pfeil wie in Kalendern üblich, auch wo ein Klick einen
   Termin anlegt; `grab` über einem verschiebbaren Termin, `row-resize` zum Aufziehen eines Zeitraums und an der
   Unterkante eines Termins, `grabbing` beim Verschieben. Während gezogen wird, setzt das Raster den Zeiger für alles
-  darin (`week-grid.tsx`), weil der gezogene Termin ausgeblendet ist.
+  darin (`draggingClass` in `use-drag.ts`), weil der gezogene Termin ausgeblendet ist.
 
 ## Bausteine
 
