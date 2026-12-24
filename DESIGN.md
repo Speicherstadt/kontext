@@ -33,7 +33,7 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
 | `--primary`, `--onprimary` | Hauptaktion und Text darauf |
 | `--accent`, `--accent-fill`, `--accent-ink` | Akzent (Blau); `--accent-fill` hinter weißem Text und `--accent-ink` auf blauer Fläche für WCAG-AA (4,5:1) |
 | `--ok`, `--warn`, `--danger` | Erfolg, Warnung, Fehler/Löschen; `--warn` hell so dunkel, dass Text auf seiner Tönung (`bg-warn/10`, `/15`) 4,5:1 hält |
-| `--flag`, `--flag-strong`, `--flag-ink` | Zeile einer markierten Mail (offen, ausgewählt oder unter der Maus `--flag-strong`) und ihre Flagge |
+| `--flag`, `--flag-strong`, `--flag-ink` | Zeile einer markierten Mail (offen, ausgewählt oder unter der Maus `--flag-strong`) und ihre Flagge. Andere ausgewählte Zeilen tragen `bg-accent/8`, offen oder unter der Maus `/12`; `/15` ist für Nebentext zu dunkel |
 | `--note`, `--noteborder` | Hinweise und Notizen |
 | `--bubble`, `--bubble-own` | Chat-Blasen (fremde grau, eigene leicht im Akzent, mit 4,5:1 auch für Erwähnungen) |
 
@@ -120,7 +120,12 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   speichern“ geht der Fokus in die Mail, die dann offen ist (nach Antwort oder Weiterleitung), sonst in die Nachrichtenliste,
   nie auf `body`. „Verwerfen“ fragt nur, wenn etwas verloren ginge (Geschriebenes oder ein geöffneter Entwurf).
 - **Mail senden (`src/features/mail/composer-actions.tsx`):** Solange der Versand läuft, ist die ganze Leiste unter der
-  Mail gesperrt (`fieldset disabled`): Aufhalten ließe er sich damit nicht.
+  Mail gesperrt (`fieldset disabled`): Aufhalten ließe er sich damit nicht. Scheitert er, geht der Fokus auf „Senden“.
+- **Leiste unter der Mail (`src/features/mail/composer-switches.tsx`):** In der Zeile steht, was die meisten Mails
+  brauchen; Lesebestätigung, Zustellbestätigung und Erinnerung stehen in jeder Breite unter „…“, das Farbe und
+  Punkt trägt, sobald darin etwas an ist, und es im Namen nennt. „Anhängen“ und „Vertraulich“ tragen ihren Namen nur, wo alles in eine Zeile passt (`NAMED`).
+  Bei Touch (`pointer-coarse`) reicht die Trefferfläche der Knöpfe 4 px über den Rand hinaus, also 44 px bei
+  unverändert 36 px Höhe; mit 8 px Abstand überlappt nichts.
 - **Rückfragen (`src/components/ui/confirm.tsx`):** Rückfragen sind ein Dialog der App, nie `window.confirm`: Das Fenster
   des Browsers passt nicht zum Aussehen, zur Sprache der Knöpfe und zum Dunkelmodus, und manche Umgebungen unterdrücken
   es. `const confirm = useConfirm()` in der Komponente, im Handler `await confirm({ title, text?, action, destructive? })`
@@ -140,6 +145,8 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
 
 - Fokusring `2px solid var(--fg)` mit `outline-offset: 2px` (`:focus-visible`). Bereiche so hoch wie das Fenster (`main`,
   `data-skip-target`) tragen ihn innen (`-2px`), außen wäre er am Fensterrand abgeschnitten.
+  - Zeile der Mailliste: Ring um die ganze Zeile, innen (`-2px`). Grund: Die Zeile schneidet für das Wischen ab, was
+    über sie hinausragt.
 - **Eingabefelder:** Sie zeigen den Fokus mit demselben Ring wie Buttons und Links.
   - `Input`, `Textarea` und das Feld von `Select` (Variante `field`) behalten dafür den globalen `:focus-visible`-Ring.
   - Ein Feld aus Rahmen und blankem Feld darin (Icon, Chips, Composer: Pille am Handy, Rahmen ab `md`) trägt

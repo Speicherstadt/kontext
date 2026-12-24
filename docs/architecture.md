@@ -313,7 +313,7 @@ Kontext uses JMAP MDN per RFC 9007 (Stalwart 1.2: `MDN/send` and `MDN/parse`, ca
 `urn:ietf:params:jmap:mdn`; `src/lib/mdn.ts`, `src/jmap/receipts.ts`,
 `src/features/mail/receipts.tsx`):
 
-- **Requesting:** The toggle with the checkmark envelope in the “New mail” window sets
+- **Requesting:** “Request read receipt” under “More actions” in the “New mail” window sets
   `Disposition-Notification-To` to your own address.
 - **Answering:** A mail with the request shows “… is asking for a read receipt” with
   “Send” and “Don’t send” – never automatically. On sending, Kontext calls `MDN/send` with the
@@ -1704,16 +1704,18 @@ before its first day. Mail and calendar share the invisible frame
 
 ## Selecting several mails { #mehrere-mails-auswahlen }
 
-On desktop every row has a column of its own on the left with a faint checkbox that becomes solid
-on hover; a click anywhere in the column selects without opening the mail, because the column sits
-next to the link, not on top of it. Ctrl/⌘-click on the row selects it, Shift-click adds the range
-up to the last selected mail, `x` the open mail. A plain click still opens the mail, as in Gmail:
-list and reading pane are side by side, and the selection stays. On a phone, selecting starts with
-“Select” or a long press on a mail; while it is active, a tap on the row selects instead of
-opening the mail (`rowClick` in `src/lib/selection.ts`, `src/components/use-long-press.ts`). While
-something is selected, a bar replaces the list's title: archive, delete, snooze, spam, read/unread,
-flag, tasks, forward as attachment, category, move. The bar stays on one line: what has no room goes
-behind “More actions” (`src/lib/fitting.ts`), next to replying when one mail is selected.
+On desktop every row has a column of its own on the left with the sender's picture, which turns into
+a checkbox when the mouse is over the column; a click anywhere in the column selects without opening
+the mail, because the column sits next to the link, not on top of it. Ctrl/⌘-click on the row
+selects it, Shift-click adds the range from the mail clicked last, whether it was selected or opened
+(`rangeStart` in `src/lib/selection.ts`), `x` the open mail. A plain click still opens the mail, as
+in Gmail: list and reading pane are side by side, and the selection stays. On phones and
+tablets, which cannot hover, selecting starts with “Select” beside the title or a long press on a
+mail; while it is active, a tap on the row selects instead of opening the mail (`rowClick` in
+`src/lib/selection.ts`, `src/components/use-long-press.ts`). While something is selected, a bar
+replaces the list's title: archive, delete, snooze, spam, read/unread, flag, tasks, forward as
+attachment, category, move. The bar stays on one line: what has no room goes behind “More actions”
+(`src/lib/fitting.ts`), next to replying when one mail is selected.
 
 From `md` on, the list's right edge can be dragged between 320 and 640 px, or moved with the arrow
 keys; a double-click brings back the default (`src/components/shell/list-column.tsx`). The width is

@@ -30,19 +30,28 @@ const LinkDaysSelect = ({ days, onPick }: { days: number; onPick: (days: number)
 
 /** From which width the choices stand in the row; written out, as Tailwind looks for whole names. */
 const FITS = {
-  one: {
+  linkDays: {
     row: "@[43rem]:order-none @[43rem]:basis-auto @[43rem]:pl-0",
     lead: "@[43rem]:hidden",
   },
+  followUp: {
+    row: "@[54.5rem]:order-none @[54.5rem]:basis-auto @[54.5rem]:pl-0",
+    lead: "@[54.5rem]:hidden",
+  },
   /** With "Unterschreiben", one switch more. */
   signable: {
-    row: "@[46rem]:order-none @[46rem]:basis-auto @[46rem]:pl-0",
-    lead: "@[46rem]:hidden",
+    row: "@[57.5rem]:order-none @[57.5rem]:basis-auto @[57.5rem]:pl-0",
+    lead: "@[57.5rem]:hidden",
   },
   both: {
-    row: "@[51rem]:order-none @[51rem]:basis-auto @[51rem]:pl-0",
-    lead: "@[51rem]:hidden",
+    row: "@[54rem]:order-none @[54rem]:basis-auto @[54rem]:pl-0",
+    lead: "@[54rem]:hidden",
   },
+};
+
+const fitOf = (links: boolean, reminder: boolean, signable: boolean): keyof typeof FITS => {
+  if (links) return reminder ? "both" : "linkDays";
+  return signable ? "signable" : "followUp";
 };
 
 /** One choice, led by its icon and name while it stands above the buttons. */
@@ -81,10 +90,10 @@ export const ComposerChoices = ({
   signable,
 }: Props) => {
   if (linkDays === null && !followUp) return null;
-  const fits = FITS[linkDays !== null && followUp ? "both" : signable ? "signable" : "one"];
+  const fits = FITS[fitOf(linkDays !== null, followUp !== null, signable)];
   return (
     // Indented so the icons stand above the icon of the first button.
-    <div className={cn("order-first flex basis-full flex-wrap gap-x-3 pl-2.5", fits.row)}>
+    <div className={cn("order-first flex basis-full flex-wrap gap-x-3 gap-y-3 pl-2.5", fits.row)}>
       {followUp ? (
         <Choice
           leadClass={fits.lead}

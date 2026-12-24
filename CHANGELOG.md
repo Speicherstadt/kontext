@@ -7,6 +7,16 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 
 ## Unreleased
 
+- Mail: “Send confidentially” to your own address now sends the mail: it arrives encrypted in your
+  inbox and in “Sent”. Before, Kontext said it was sent and the text was gone; next to other
+  recipients, your own address was dropped silently (#616).
+- Mail: Shift-click in the list now includes the open mail as the start of the range, and no longer
+  leaves a black bar between picture and text; the focus ring goes around the whole row.
+- Mail: the checkbox in the list appears only when the mouse is over the sender's picture, no longer
+  anywhere on the row, so the pictures stay put while you move through the list. Tablets, which
+  cannot hover, now have “Select” beside the title, and a tap on the row then selects the mail.
+- Mail: selected mails stay blue under the mouse, the open one a little stronger; flagged ones stay
+  orange. `j` and `k` take the keyboard focus along, so Enter no longer goes back to the mail before.
 - Signatures: your own and the company signature take a finished signature as HTML (“Editor / HTML”, or
   load the file) with layout tables and fonts, and logos and pictures with alternative text, width and
   link. Pictures go out inside the mail. A signature from HTML is one closed block in the mail (#653).
@@ -41,7 +51,11 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   unchanged reply still close at once (#696). After sending, discarding or closing a mail, the keyboard
   goes on in the message list, or in the mail you answered, instead of at the top of the page (#697).
   While a mail is being sent, the whole bar below it is locked, so “Discard” no longer looks like a
-  way to stop it.
+  way to stop it. If sending fails, the keyboard goes on at “Send”.
+- Mail: the bar below a mail you write is tidier: read receipt, delivery receipt and “Remind me if
+  there’s no reply” are now under “More actions” (the three dots) in every window width, as on the
+  phone. Attach and “Send confidentially” show their short names where there is room. On touch
+  screens the buttons of the bar are easier to hit (44 px).
 - **Upgrade** Quadlet: Caddy, LiveKit, LiveKit SIP and Redis run hardened like Kontext and Stalwart
   (no capabilities except Caddy's for ports 80/443, LiveKit and Redis without root, read-only, no new
   privileges, a memory limit), in `deploy/compose.yaml` and the Quadlet files. Copy the new lines into

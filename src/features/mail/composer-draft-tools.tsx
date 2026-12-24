@@ -1,34 +1,22 @@
 /** The draft's part of the composer's action bar: saving it, and when that last happened by itself. */
 import { Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/cn";
 import { LOCALE } from "@/lib/locale";
 import { m } from "@/paraglide/messages";
 
-/** "Als Entwurf speichern": only the icon where the name does not fit, sooner beside a reminder's time. */
-export const SaveDraftButton = ({
-  tight,
-  onSaveDraft,
-}: {
-  tight: boolean;
-  onSaveDraft: () => void;
-}) => (
+/** "Als Entwurf speichern": only the icon where the name does not fit. */
+export const SaveDraftButton = ({ onSaveDraft }: { onSaveDraft: () => void }) => (
   <Button
     variant="ghost"
     size="sm"
     aria-label={m.mail_save_draft()}
     title={m.mail_save_draft()}
     tooltipSide="top"
-    className={cn(
-      "hidden size-9 px-0 @[35rem]:inline-flex",
-      tight ? "@[54rem]:w-auto @[54rem]:px-3" : "@[42.5rem]:w-auto @[42.5rem]:px-3",
-    )}
+    className="hidden size-9 px-0 @[35rem]:inline-flex @[37rem]:w-auto @[37rem]:px-3"
     onClick={onSaveDraft}
   >
-    <Save size={16} className={tight ? "@[54rem]:hidden" : "@[42.5rem]:hidden"} />
-    <span className={cn("hidden", tight ? "@[54rem]:inline" : "@[42.5rem]:inline")}>
-      {m.mail_save_draft()}
-    </span>
+    <Save size={16} className="@[37rem]:hidden" />
+    <span className="hidden @[37rem]:inline">{m.mail_save_draft()}</span>
   </Button>
 );
 

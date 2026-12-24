@@ -116,6 +116,63 @@ test.describe("Mehrere Mails auswählen", () => {
     await expect(page.getByText("3 ausgewählt")).toBeVisible();
   });
 
+  test("Shift-Klick nimmt die offene Mail mit, der Fokusring umschließt die Zeile", async ({
+    page,
+  }) => {
+    const subjects = [unique("Offen A"), unique("Offen B"), unique("Offen C")];
+    for (const subject of subjects) await addMail("jonas", "jonas", subject);
+    await login(page);
+    const list = page.getByRole("list", { name: "Posteingang" });
+    await list.getByText(subjects[2]!).click();
+    await expect(page.getByRole("heading", { name: subjects[2]! })).toBeVisible();
+    await page.keyboard.down("Shift");
+    await list.getByText(subjects[0]!).click();
+    // Held a moment longer, Shift repeats: the browser then shows the focus as for the keyboard.
+    await page.keyboard.down("Shift");
+    await page.keyboard.up("Shift");
+    await expect(page.getByText("3 ausgewählt")).toBeVisible();
+    const link = page.getByRole("link", { name: new RegExp(subjects[0]!) });
+    await expect(link).toBeFocused();
+    await expect(link).toHaveCSS("outline-style", "none");
+    const row = box(page, subjects[0]!).locator("xpath=../..");
+    await expect(row).toHaveCSS("outline-style", "solid");
+    await expect(row).toHaveCSS("outline-offset", "-2px");
+  });
+
+  test("j nimmt den Fokus mit: Enter öffnet die neue Mail, nicht die alte", async ({ page }) => {
+    const subjects = [unique("Fokus A"), unique("Fokus B")];
+    for (const subject of subjects) await addMail("jonas", "jonas", subject);
+    await login(page);
+    await page.getByRole("list", { name: "Posteingang" }).getByText(subjects[1]!).click();
+    await expect(page.getByRole("heading", { name: subjects[1]! })).toBeVisible();
+    await page.keyboard.press("j");
+    await expect(page.getByRole("heading", { name: subjects[0]! })).toBeVisible();
+    await expect(page.getByRole("link", { name: new RegExp(subjects[0]!) })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { name: subjects[0]! })).toBeVisible();
+  });
+
+  test("ausgewählte Zeilen bleiben unter der Maus blau, die offene ist kräftiger", async ({
+    page,
+  }) => {
+    const subjects = [unique("Tönung A"), unique("Tönung B")];
+    for (const subject of subjects) await addMail("jonas", "jonas", subject);
+    await login(page);
+    const list = page.getByRole("list", { name: "Posteingang" });
+    await list.getByText(subjects[1]!).click();
+    await list.getByText(subjects[0]!).click({ modifiers: ["Shift"] });
+    await expect(page.getByText("2 ausgewählt")).toBeVisible();
+    const tint = (subject: string) =>
+      box(page, subject)
+        .locator("xpath=../..")
+        .evaluate((row) => getComputedStyle(row).backgroundColor);
+    await page.mouse.move(0, 0);
+    const [picked, open] = [await tint(subjects[0]!), await tint(subjects[1]!)];
+    expect(open).not.toBe(picked);
+    await list.getByText(subjects[0]!).hover();
+    expect(await tint(subjects[0]!)).toBe(open);
+  });
+
   test("x nimmt die offene Mail in die Auswahl", async ({ page }) => {
     const subject = unique("Auswahl per Taste");
     await addMail("jonas", "jonas", subject);
@@ -484,5 +541,21 @@ test.describe("Wischen am Handy @phone", () => {
     await expect
       .poll(async () => (await stateOf("max", "max", [subject]))[subject]?.folder)
       .toBe("trash");
+  });
+});
+
+test.describe("Mails auswählen am Tablet", () => {
+  test.use({ viewport: { width: 1024, height: 1366 }, hasTouch: true, isMobile: true });
+
+  test("ohne Maus steht „Auswählen“ über der Liste", async ({ page }) => {
+    const subject = unique("Tablet Auswahl");
+    await addMail("jonas", "jonas", subject);
+    await login(page);
+    await page.getByRole("button", { name: "Auswählen", exact: true }).tap();
+    await expect(box(page, subject)).toHaveCSS("opacity", "1");
+    // Ein Tipp auf die Zeile wählt aus, statt die Mail zu öffnen.
+    await page.getByRole("link").filter({ hasText: subject }).tap();
+    await expect(page.getByText("1 ausgewählt")).toBeVisible();
+    await expect(page).not.toHaveURL(/email=/);
   });
 });

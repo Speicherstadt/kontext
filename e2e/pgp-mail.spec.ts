@@ -1,6 +1,16 @@
 import { expect, type Page, test } from "@playwright/test";
 import { DEV_DOMAIN } from "../dev/config";
-import { address, inboxSubjects, login, rawInboxMail, unique } from "./helpers";
+import {
+  address,
+  inboxSubjects,
+  jmapAs,
+  login,
+  mailboxWithRole,
+  mailsWithSubject,
+  personalAccountId,
+  rawInboxMail,
+  unique,
+} from "./helpers";
 import { giveKey, PASSPHRASE } from "./pgp-key";
 
 const STAND_IN = "Vertrauliche Nachricht";
@@ -111,6 +121,60 @@ test.describe("Verschlüsselung: PGP in Mails", () => {
     expect(forwarded.filter((body) => body.includes("Grad;42"))).toEqual([]);
     await expect(max.getByText("encrypted.asc")).toHaveCount(0);
     await max.context().close();
+  });
+
+  test("an die eigene Adresse: kommt verschlüsselt im Posteingang an (#616)", async ({ page }) => {
+    test.setTimeout(90_000);
+    const subject = unique("Notiz an mich");
+    await login(page, "sandra");
+    await giveKey(page, "sandra");
+    await page.goto("/mail");
+    await page.getByRole("link", { name: "Neue Mail" }).first().click();
+    await page.getByRole("combobox", { name: "An" }).fill(address("sandra"));
+    await page.keyboard.press(",");
+    await page.getByLabel("Betreff").fill(subject);
+    await page.getByRole("textbox", { name: "Ihre Nachricht …" }).fill("Zählerstand: 4711.");
+    await page.getByRole("button", { name: "Vertraulich senden" }).click();
+    await expect(
+      page.getByRole("status").filter({ hasText: "Verschlüsselt und unterschrieben" }),
+    ).toBeVisible();
+    const before = (await inboxSubjects("sandra")).filter((s) => s === STAND_IN).length;
+    const client = jmapAs("sandra");
+    const accountId = await personalAccountId("sandra");
+    const sent = await mailboxWithRole(client, accountId, "sent");
+    const inSent = async () =>
+      (await mailsWithSubject(client, accountId, [STAND_IN], [], { inMailbox: sent })).length;
+    const sentBefore = await inSent();
+    await page.getByRole("button", { name: "Senden", exact: true }).click();
+    const unlock = page.getByRole("dialog", { name: "Entsperren" });
+    await unlock.getByLabel("Passphrase deines Schlüssels").fill(PASSPHRASE);
+    await unlock.getByRole("button", { name: "Entsperren" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Mail gesendet" })).toBeVisible();
+    await expect
+      .poll(async () => (await inboxSubjects("sandra")).filter((s) => s === STAND_IN).length)
+      .toBe(before + 1);
+    await expect.poll(inSent).toBe(sentBefore + 1);
+    const raw = await rawInboxMail("sandra", STAND_IN);
+    expect(raw).not.toContain("Zählerstand");
+
+    await page.goto("/mail");
+    await page
+      .getByRole("list", { name: "Posteingang" })
+      .getByRole("link", { name: new RegExp(STAND_IN) })
+      .first()
+      .click();
+    // Unlocked for sending, the key may still be open; else it is asked for here.
+    const passphrase = page.getByLabel("Passphrase deines Schlüssels");
+    const heading = page.getByRole("heading", { name: subject });
+    await expect(passphrase.or(heading)).toBeVisible();
+    if (await passphrase.isVisible()) {
+      await passphrase.fill(PASSPHRASE);
+      await page.getByRole("button", { name: "Entsperren" }).click();
+    }
+    await expect(heading).toBeVisible();
+    await expect(
+      page.frameLocator("iframe[title='Inhalt der Mail']").getByText("Zählerstand: 4711."),
+    ).toBeVisible();
   });
 
   test("ohne Schlüssel des Empfängers geht es per Link", async ({ page }) => {
