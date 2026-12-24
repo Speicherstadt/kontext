@@ -36,6 +36,10 @@ const withGaps = (html: string, change: (img: HTMLImageElement) => void): string
   return body.innerHTML;
 };
 
+/** Die Verweise der Bilder, für die noch ein Platzhalter steht. */
+export const gapSources = (html: string): string[] =>
+  Array.from(bodyOf(html).querySelectorAll(GAP), pictureSource);
+
 /** Wie die Bilder heißen, für die noch ein Platzhalter steht; ohne Alternativtext und Namen leer. */
 export const gapLabels = (html: string): string[] =>
   Array.from(

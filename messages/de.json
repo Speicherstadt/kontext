@@ -293,7 +293,7 @@
   "signature_mode_editor": "Editor",
   "signature_mode_html": "HTML",
   "signature_html_label": "HTML-Quelltext",
-  "signature_html_hint": "HTML aus dem bisherigen Mailprogramm hier einfügen. Tabellen, Schriften und Farben bleiben, wie sie sind; Skripte und Formulare werden entfernt.",
+  "signature_html_hint": "Fertige Signatur oder ihr HTML aus dem bisherigen Mailprogramm hier einfügen. Tabellen, Schriften und Farben bleiben, wie sie sind; Skripte und Formulare werden entfernt.",
   "signature_html_file": "HTML-Datei laden",
   "signature_pictures_hint": "Ein Bild anklicken, um es einzufügen oder zu ersetzen.",
   "signature_picture_insert": "{name} einfügen",

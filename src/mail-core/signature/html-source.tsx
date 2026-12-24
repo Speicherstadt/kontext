@@ -4,8 +4,10 @@ import { type ReactNode, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/input";
+import { forWhitePaper } from "@/lib/copied-mail";
 import { decodeHtmlFile } from "@/lib/html-file";
 import type { SignaturePicture, SignatureSource } from "@/lib/signature-html";
+import { pastedSource } from "@/lib/signature-paste";
 import { PICTURE_TYPES, pictures } from "@/mail-core/insert-image";
 import { Preview } from "@/mail-core/signature/preview";
 import type { SourceRange } from "@/mail-core/signature/use-html-source";
@@ -51,6 +53,7 @@ export const HtmlSource = ({
   onChange,
   onPicture,
   onInsert,
+  onPasteHtml,
 }: {
   source: SignatureSource;
   /** Wessen Signatur es ist; der Name des Feldes beginnt damit. */
@@ -60,6 +63,8 @@ export const HtmlSource = ({
   onPicture: (picture: SignaturePicture, file: File) => void;
   /** Neue Bilder an der Stelle, an der man im Quelltext steht. */
   onInsert: (files: File[], at: SourceRange | null) => void;
+  /** Eine sichtbare Signatur, die jemand kopiert hat, als ihr HTML. */
+  onPasteHtml: (html: string, at: SourceRange | null) => void;
 }) => {
   // Bleibt, wenn der Fokus zum Knopf geht; null, solange niemand im Feld war.
   const cursor = useRef<SourceRange | null>(null);
@@ -80,12 +85,16 @@ export const HtmlSource = ({
           }}
           onSelect={(event) => remember(event.currentTarget)}
           onPaste={(event) => {
-            const files = pictures(event.clipboardData.files);
+            const { files } = event.clipboardData;
+            const getData = (type: string) => event.clipboardData.getData(type);
+            const html = pastedSource(forWhitePaper(getData("text/html")), getData("text/plain"));
             // Neben Text ist das Bild nur eine Ansicht davon (Word, Outlook); der Text gilt.
-            if (!files.length || event.clipboardData.getData("text/plain")) return;
+            const alone = getData("text/plain") ? [] : pictures(files);
+            if (!alone.length && html === null) return;
             event.preventDefault();
             remember(event.currentTarget);
-            onInsert(files, cursor.current);
+            if (alone.length) onInsert(alone, cursor.current);
+            else if (html !== null) onPasteHtml(html, cursor.current);
           }}
           spellCheck={false}
           autoCapitalize="off"

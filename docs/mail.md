@@ -421,9 +421,11 @@ IMAP and SMTP.
       in pasted HTML stays on the internet; click it in the preview of the HTML view to put your own in its place.
       A signature holds about 98 KB including its pictures; Kontext tells you when it is too large.
     - **HTML:** “Editor / HTML” above the field switches to the source, for a finished signature from
-      another mail program: paste it or use “Load HTML file” (classic Outlook for Windows keeps its own as `.htm`). Layout
+      another mail program: paste its HTML, or copy the signature itself (from Word, from a mail) and
+      paste that, or use “Load HTML file” (classic Outlook for Windows keeps its own as `.htm`). Layout
       tables, fonts and spacing stay as they are; scripts and forms are removed. The preview shows
       the result. Switching back to the editor asks first if something would be lost.
+      Copied from a mail open in Kontext, it brings its pictures along.
     - **Missing pictures:** a picture that did not come along with the HTML leaves a placeholder in its
       place, in the preview and in the editor. Click it for “Paste from clipboard” or “Choose file …”,
       press Ctrl+V on it or drop a file there; the picture takes the width the signature gives it. In the

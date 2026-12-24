@@ -293,7 +293,7 @@
   "signature_mode_editor": "Editor",
   "signature_mode_html": "HTML",
   "signature_html_label": "HTML source",
-  "signature_html_hint": "Paste the HTML from your previous mail program here. Tables, fonts and colors stay as they are; scripts and forms are removed.",
+  "signature_html_hint": "Paste the finished signature or its HTML from your previous mail program here. Tables, fonts and colors stay as they are; scripts and forms are removed.",
   "signature_html_file": "Load HTML file",
   "signature_pictures_hint": "Click a picture to insert or replace it.",
   "signature_picture_insert": "Insert {name}",

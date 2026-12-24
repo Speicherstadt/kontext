@@ -23,8 +23,19 @@ export const SignatureInput = ({
   /** Setzt für die Vorschau Platzhalter ein (die Firmen-Signatur). */
   filled?: (html: string) => string;
 }) => {
-  const { mode, switchTo, editor, insertPictures, fill, source, change, upload, insert, label } =
-    signature;
+  const {
+    mode,
+    switchTo,
+    editor,
+    insertPictures,
+    fill,
+    source,
+    change,
+    upload,
+    insert,
+    paste,
+    label,
+  } = signature;
   const { menu, openAt } = usePictureMenu();
   /** Ein Platzhalter im Text öffnet sein Menü; danach ist er ausgewählt, und Strg+V füllt ihn. */
   const openGap = (target: Element) => {
@@ -84,6 +95,7 @@ export const SignatureInput = ({
           onChange={change}
           onPicture={(picture, file) => void upload(picture, file)}
           onInsert={(files, at) => void insert(files, at)}
+          onPasteHtml={(html, at) => void paste(html, at)}
         />
       )}
     </div>

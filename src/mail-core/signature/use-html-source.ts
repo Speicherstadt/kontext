@@ -1,5 +1,6 @@
 /** Der HTML-Quelltext einer Signatur und seine Bilder, im Quelltext nur mit kurzem Namen. */
 import { useState } from "react";
+import { copiedPicture } from "@/lib/copied-mail";
 import { escapeHtml } from "@/lib/html";
 import {
   foldPictures,
@@ -12,6 +13,33 @@ import { m } from "@/paraglide/messages";
 
 /** Eine Auswahl im Quelltext. */
 export type SourceRange = { start: number; end: number };
+
+/** Neues HTML an eine Stelle im Quelltext; ohne Stelle ans Ende. */
+const placed = ({ html, pictures }: SignatureSource, added: string, at: SourceRange | null) => {
+  const { start, end } = at ?? { start: html.length, end: html.length };
+  return foldPictures({ html: `${html.slice(0, start)}${added}${html.slice(end)}`, pictures });
+};
+
+/** Die Bilder in eingefügtem HTML, verkleinert als `data:`, auch die aus einer Mail in Kontext. */
+const withPictures = async (pasted: string): Promise<string> => {
+  const { html, pictures } = foldPictures({ html: pasted, pictures: {} });
+  const small = await Promise.all(
+    signaturePictures({ html, pictures }).map(async ({ src, width }) => {
+      const uri = pictures[src];
+      // Lässt es sich nicht lesen, bleibt es, wie es kam.
+      const shrunk = await (async () => {
+        if (uri) return shrinkDataUri(uri, width);
+        const file = await copiedPicture(src);
+        return file && shrinkPicture(file, width);
+      })().catch(() => null);
+      return { src, uri: shrunk?.uri ?? uri };
+    }),
+  );
+  return small.reduce(
+    (text, { src, uri }) => (uri ? text.replaceAll(`src="${src}"`, () => `src="${uri}"`) : text),
+    html,
+  );
+};
 
 export const useHtmlSource = (start: string, onError: (message: string) => void) => {
   const [source, setSource] = useState<SignatureSource>(() =>
@@ -44,7 +72,7 @@ export const useHtmlSource = (start: string, onError: (message: string) => void)
     }
   };
 
-  /** Neue Bilder an die Stelle im Quelltext, an der man steht; ohne Stelle ans Ende. */
+  /** Neue Bilder an die Stelle im Quelltext, an der man steht. */
   const insert = async (files: File[], at: SourceRange | null) => {
     try {
       const tags = await Promise.all(
@@ -53,16 +81,16 @@ export const useHtmlSource = (start: string, onError: (message: string) => void)
           return `<img src="${uri}" alt="${escapeHtml(altOf(file))}" width="${width}">`;
         }),
       );
-      setSource(({ html, pictures }) => {
-        const { start: from, end } = at ?? { start: html.length, end: html.length };
-        return foldPictures({
-          html: `${html.slice(0, from)}${tags.join("")}${html.slice(end)}`,
-          pictures,
-        });
-      });
+      setSource((current) => placed(current, tags.join(""), at));
     } catch (error) {
       onError(m.common_error({ message: (error as Error).message }));
     }
   };
-  return { source, change, upload, insert };
+
+  /** Eine sichtbare Signatur aus der Zwischenablage, als HTML mit ihren Bildern. */
+  const paste = async (html: string, at: SourceRange | null) => {
+    const added = await withPictures(html);
+    setSource((current) => placed(current, added, at));
+  };
+  return { source, change, upload, insert, paste };
 };

@@ -6,10 +6,12 @@ import { type Editor, useEditor } from "@tiptap/react";
 import { useState } from "react";
 import { useConfirm } from "@/components/ui/confirm";
 import { useToast } from "@/components/ui/toast";
+import { copiedPicture, forWhitePaper } from "@/lib/copied-mail";
 import { formatSize } from "@/lib/format";
 import { htmlToText } from "@/lib/html";
 import {
   gapLabels,
+  gapSources,
   gapsAsSource,
   PICTURE_SELECTOR,
   pictureSource,
@@ -120,8 +122,9 @@ const useSignatureEditor = (content: string, label: string, onError: (message: s
         return true;
       },
       transformPastedHTML: (html) => {
-        const kept = pastedWithGaps(html);
+        const kept = pastedWithGaps(forWhitePaper(html));
         shrinkPasted(kept);
+        void fillCopied(kept);
         return kept;
       },
     },
@@ -154,6 +157,13 @@ const useSignatureEditor = (content: string, label: string, onError: (message: s
       onError(m.common_error({ message: (error as Error).message }));
     }
   };
+  /** Was aus einer in Kontext geöffneten Mail kommt, hat Kontext noch (lib/copied-mail.ts). */
+  const fillCopied = async (html: string) => {
+    for (const src of new Set(gapSources(html))) {
+      const file = await copiedPicture(src);
+      if (file) await fill(src, file);
+    }
+  };
   return { editor, insertPictures, fill };
 };
 
@@ -169,7 +179,7 @@ export const useSignature = (start: string, label: string) => {
     label,
     onError,
   );
-  const { source, change, upload, insert } = useHtmlSource(
+  const { source, change, upload, insert, paste } = useHtmlSource(
     fromHtml ? unmarkedSignature(start) : "",
     onError,
   );
@@ -228,6 +238,7 @@ export const useSignature = (start: string, label: string) => {
     change,
     upload,
     insert,
+    paste,
     finish,
     label,
   };

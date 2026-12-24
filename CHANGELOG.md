@@ -11,6 +11,7 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   load the file) with layout tables and fonts, and logos and pictures with alternative text, width and
   link. Pictures go out inside the mail. A signature from HTML is one closed block in the mail (#653).
   A picture that did not come along with the HTML leaves a placeholder; click it to paste or choose one.
+  A signature copied from a mail open in Kontext or from Word can be pasted with its layout.
 - Mail: a picture in a quoted mail goes out as the picture shown there. A crafted mail could make a reply
   or forward carry another of its own pictures instead.
 - Mail: folders with subfolders fold like the mailboxes, with the arrow on the left, and stay the way
