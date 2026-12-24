@@ -15,6 +15,10 @@ const RETURN_AFTER_MS = 5_000;
 /** After failures the pause doubles from `SHARED_POLL_MS` up to this. */
 const MAX_PAUSE_MS = 5 * 60_000;
 
+/** A kind taken back (null) is no news: the new session clears it away. */
+const isSame = (known: SharedStates[string], states: SharedStates[string]): boolean =>
+  Object.entries(states).every(([type, state]) => state === null || state === known[type]);
+
 /**
  * Loads the changed accounts again. When the states were not known before, only what was loaded
  * before they were asked for: a change since then would otherwise go unnoticed.
@@ -27,7 +31,7 @@ const refreshChanged = (
 ): void => {
   for (const [accountId, states] of Object.entries(now)) {
     const known = before?.[accountId];
-    if (known && Object.entries(states).every(([type, state]) => state === known[type])) continue;
+    if (known && isSame(known, states)) continue;
     void queryClient.invalidateQueries({
       queryKey: [accountId],
       predicate: ({ state }) => Boolean(known) || state.dataUpdatedAt < askedAt,
