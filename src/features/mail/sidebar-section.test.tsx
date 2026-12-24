@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, createEvent, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const KEY = "kontext.mail.sidebar.toggled";
@@ -10,7 +10,28 @@ const load = async () => {
 };
 
 beforeEach(() => localStorage.clear());
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+const MAIL = "application/x-kontext-mail";
+
+/** jsdom kennt keinen DragEvent; `dataTransfer` und `relatedTarget` kommen deshalb von Hand dazu. */
+const drag = (
+  type: "dragEnter" | "dragLeave",
+  element: Element,
+  { kind = MAIL, from = null as Element | null } = {},
+) => {
+  const event = createEvent[type](element);
+  Object.defineProperties(event, {
+    dataTransfer: { value: { types: [kind] } },
+    relatedTarget: { value: from },
+  });
+  fireEvent(element, event);
+};
+
+const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
 
 describe("isOpen", () => {
   it("folgt dem Startzustand, bis der Abschnitt umgestellt ist", async () => {
@@ -134,5 +155,51 @@ describe("SidebarSection", () => {
       screen.getByRole("button", { name: "Ordner von jonas@weber-haustechnik.test 4" }),
     ).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^jonas@/ })).toBeNull();
+  });
+
+  const folded = async () => {
+    vi.useFakeTimers();
+    await section(false);
+    return screen.getByRole("button", { name: "Postfächer" });
+  };
+  const expanded = (heading: Element) => heading.getAttribute("aria-expanded");
+
+  it("klappt auf, wenn eine gezogene Mail eine halbe Sekunde darauf ruht, und bleibt offen", async () => {
+    const heading = await folded();
+    drag("dragEnter", heading);
+    wait(499);
+    expect(expanded(heading)).toBe("false");
+    wait(1);
+    expect(expanded(heading)).toBe("true");
+    drag("dragLeave", heading);
+    expect(expanded(heading)).toBe("true");
+    expect(JSON.parse(localStorage.getItem(KEY) ?? "[]")).toEqual(["mailboxes"]);
+  });
+
+  it("bleibt zu, wenn die Mail die Überschrift vorher verlässt", async () => {
+    const heading = await folded();
+    drag("dragEnter", heading);
+    wait(300);
+    drag("dragLeave", heading);
+    wait(1000);
+    expect(expanded(heading)).toBe("false");
+  });
+
+  it("zählt den Wechsel innerhalb der Überschrift nicht als Verlassen", async () => {
+    const heading = await folded();
+    const [icon, text] = heading.querySelectorAll(":scope > span");
+    drag("dragEnter", icon as Element);
+    wait(300);
+    drag("dragEnter", text as Element, { from: icon as Element });
+    drag("dragLeave", icon as Element, { from: text as Element });
+    wait(200);
+    expect(expanded(heading)).toBe("true");
+  });
+
+  it("öffnet nichts für ein Postfach, das beim Umsortieren darüber gezogen wird", async () => {
+    const heading = await folded();
+    drag("dragEnter", heading, { kind: "application/x-kontext-order" });
+    wait(1000);
+    expect(expanded(heading)).toBe("false");
   });
 });
