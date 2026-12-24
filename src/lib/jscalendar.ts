@@ -2,6 +2,7 @@
  * JSCalendar events (RFC 8984) for the calendar views: local times, durations, week grids and the
  * layout of overlapping events. Times are shown in Europe/Berlin; JMAP stores the event's own zone.
  */
+import { ZONE, zonedParts } from "./local-time";
 import type { RecurrenceRule } from "./recurrence";
 import type { Alert } from "./reminders";
 
@@ -62,35 +63,13 @@ export type CalendarEvent = {
   utcEnd?: string;
 };
 
-export const ZONE = "Europe/Berlin";
+export { ZONE };
 
 const pad = (n: number): string => String(n).padStart(2, "0");
 
 /** "2026-10-23" for a Date, in the given zone. */
 export const dateKey = (date: Date, zone = ZONE): string =>
   new Intl.DateTimeFormat("sv-SE", { timeZone: zone }).format(date);
-
-const zonedParts = (date: Date, zone: string) => {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: zone,
-    hourCycle: "h23",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  }).formatToParts(date);
-  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value);
-  return {
-    y: get("year"),
-    mo: get("month"),
-    d: get("day"),
-    h: get("hour"),
-    mi: get("minute"),
-    s: get("second"),
-  };
-};
 
 /** Local date-time "YYYY-MM-DDTHH:MM:SS" of an instant in a zone. */
 export const toLocal = (date: Date, zone = ZONE): string => {
@@ -131,9 +110,17 @@ export const toDuration = (minutes: number): string => {
   return `P${days ? `${days}D` : ""}${time ? `T${time}` : ""}`;
 };
 
+const LAST = Date.parse("9999-12-31T23:59:59Z");
+
+/**
+ * Die Ortszeit zu ihren Millisekunden, als wäre sie UTC; höchstens das Ende des Jahres 9999, denn
+ * eine LocalDateTime hat vierstellige Jahre (RFC 8984 §1.4.5, RFC 3339).
+ */
+const localText = (ms: number): string => new Date(Math.min(ms, LAST)).toISOString().slice(0, 19);
+
 /** Adds minutes to a local date-time as on a wall clock ("…T09:00:00" + 30 → "…T09:30:00"). */
 export const shiftLocal = (local: string, minutes: number): string =>
-  new Date(Date.parse(`${local}Z`) + minutes * 60_000).toISOString().slice(0, 19);
+  localText(Date.parse(`${local}Z`) + minutes * 60_000);
 
 /** Minutes between two local date-times, on the wall clock. */
 export const localDiff = (from: string, to: string): number =>
@@ -198,8 +185,7 @@ export const eventTimes = (event: CalendarEvent): Timed => {
 
 export const addDays = (key: string, days: number): string => {
   const [y, m, d] = key.split("-").map(Number);
-  const date = new Date(Date.UTC(y!, m! - 1, d! + days));
-  return date.toISOString().slice(0, 10);
+  return localText(Date.UTC(y!, m! - 1, d!) + days * 86_400_000).slice(0, 10);
 };
 
 /** The first of the month `months` away from the day's month. */

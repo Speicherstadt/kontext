@@ -18,6 +18,16 @@ export const address = (user: string) => `${user}@${DEV_DOMAIN}`;
  */
 const sessions = new Map<string, Cookie[]>();
 
+/** "Verwerfen" for a mail with something written: it asks first. */
+export const discardWritten = async (page: Page) => {
+  const discard = either("mail_discard");
+  await page
+    .getByRole("form", { name: either("mail_compose") })
+    .getByRole("button", { name: discard })
+    .click();
+  await page.getByRole("alertdialog").getByRole("button", { name: discard }).click();
+};
+
 const signInWithForm = async (page: Page, user: string) => {
   await page.goto("/login");
   await page.getByLabel(either("login_email")).fill(address(user));

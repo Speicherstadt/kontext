@@ -215,6 +215,16 @@ describe("movePatch", () => {
       movePatch(event, new Date("2026-10-24T20:00:00Z"), new Date("2026-10-25T05:00:00Z")),
     ).toEqual({ start: "2026-10-24T22:00:00", duration: "PT8H" });
   });
+  it("moves out of a zone without an IANA name into the app's: Stalwart takes only those", () => {
+    const event = { id: "x", calendarIds: {}, start: "2026-12-28T12:00:00" } as CalendarEvent;
+    const at = new Date("2026-12-28T09:00:00Z");
+    for (const timeZone of ["Etc/GMT-15", "posixrules"]) {
+      expect(movePatch({ ...event, timeZone }, at)).toEqual({
+        start: "2026-12-28T10:00:00",
+        timeZone: "Europe/Berlin",
+      });
+    }
+  });
 });
 
 /**

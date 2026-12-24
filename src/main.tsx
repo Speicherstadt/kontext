@@ -18,6 +18,7 @@ import { flushDrafts } from "@/lib/draft-flush";
 import { parseSearch, stringifySearch } from "@/lib/search-params";
 import { withinLimit } from "@/lib/within-limit";
 import { getLocale } from "@/paraglide/runtime";
+import { PageError } from "@/shell/page-error";
 import { opensApp, StartScreen } from "@/shell/start-screen";
 import { routeTree } from "./routeTree.gen";
 import "./styles.css";
@@ -174,6 +175,7 @@ const router = createRouter({
   routeTree,
   context: routerContext,
   defaultPreload: "intent",
+  defaultErrorComponent: PageError,
   // Ids in the URL stay text, also when they look like numbers (src/lib/search-params.ts).
   parseSearch,
   stringifySearch,

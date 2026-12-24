@@ -5,6 +5,7 @@ import {
   addMail,
   address,
   attachedMails,
+  discardWritten,
   formatWith,
   inboxMails,
   inboxSubjects,
@@ -967,8 +968,9 @@ test.describe("Mail am Handy @phone", () => {
       whole,
     );
     await page.keyboard.press("Escape");
-    await form.getByRole("button", { name: "Verwerfen" }).click();
+    await discardWritten(page);
     await expect(form).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "Nachrichtenliste" })).toBeFocused();
 
     // "Als Entwurf speichern" from the menu saves and closes the mail.
     await page.getByRole("link", { name: "Neue Mail" }).first().click();
@@ -1000,7 +1002,25 @@ test.describe("Mail am Handy @phone", () => {
     ).toBeVisible();
     await expect(form.getByRole("button", { name: "Weitere Aktionen" })).toHaveClass(/text-warn/);
     await expect(form.getByRole("button", { name: "Weitere Aktionen" })).toBeFocused();
+    await discardWritten(page);
+  });
+
+  test("führt nach einer Antwort zurück in die Mail @phone", async ({ page }) => {
+    const subject = unique("Termin Wartung");
+    await addMail("jonas", "jonas", subject);
+    await login(page);
+    await page.getByRole("list", { name: "Posteingang" }).getByText(subject).click();
+    await expect(page.getByRole("heading", { name: subject })).toBeVisible();
+    await page
+      .getByRole("link", { name: /^Antworten/ })
+      .first()
+      .click();
+    const form = page.getByRole("form", { name: "Neue Mail" });
+    await expect(form.getByLabel("Betreff")).toHaveValue(`Re: ${subject}`);
+    // Unchanged, it goes without a question.
     await form.getByRole("button", { name: "Verwerfen" }).click();
+    await expect(form).toHaveCount(0);
+    await expect(page.getByRole("main", { name: "Mail" })).toBeFocused();
   });
 
   test("lädt für Liste und Mail keine Verschlüsselung nach @phone", async ({ page }) => {
@@ -1197,12 +1217,33 @@ test.describe("Entwürfe", () => {
     await expect(page.getByRole("list", { name: "Entwürfe" }).getByText(subject)).toHaveCount(0);
   });
 
+  test("verwirft eine leere Mail ohne Rückfrage", async ({ page }) => {
+    await page.getByRole("link", { name: "Neue Mail" }).first().click();
+    const form = page.getByRole("form", { name: "Neue Mail" });
+    await form.getByRole("button", { name: "Verwerfen" }).click();
+    await expect(form).toHaveCount(0);
+    await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  });
+
   test("verwirft einen Entwurf ganz", async ({ page }) => {
     const subject = unique("Notiz");
     await page.getByRole("link", { name: "Neue Mail" }).first().click();
     await page.getByLabel("Betreff").fill(subject);
     await expect(page.getByText(/Entwurf gespeichert um/)).toBeVisible({ timeout: 10_000 });
-    await page.getByRole("button", { name: "Verwerfen" }).click();
+    const form = page.getByRole("form", { name: "Neue Mail" });
+    const question = page.getByRole("alertdialog", { name: "Mail verwerfen?" });
+    await form.getByRole("button", { name: "Verwerfen" }).click();
+    await question.getByRole("button", { name: "Abbrechen" }).click();
+    await expect(form.getByLabel("Betreff")).toHaveValue(subject);
+    await expect(form.getByRole("button", { name: "Verwerfen" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Escape");
+    await expect(question).toHaveCount(0);
+    await expect(form.getByLabel("Betreff")).toHaveValue(subject);
+    await discardWritten(page);
+    await expect(form).toHaveCount(0);
+    // Not at the top of the page: the keyboard goes on in the list.
+    await expect(page.getByRole("region", { name: "Nachrichtenliste" })).toBeFocused();
     await page.getByRole("link", { name: /Entwürfe/ }).click();
     await expect(page.getByRole("list", { name: "Entwürfe" }).getByText(subject)).toHaveCount(0);
   });

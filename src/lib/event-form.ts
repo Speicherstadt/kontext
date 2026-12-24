@@ -20,6 +20,7 @@ import {
   toLocal,
   ZONE,
 } from "./jscalendar";
+import { intlZone } from "./local-time";
 import { fromRecurrenceRule, NO_REPEAT, type RepeatForm, toRecurrenceRule } from "./recurrence";
 import { alertsOf, defaultReminder, type ReminderChoice, reminderOf } from "./reminders";
 
@@ -362,17 +363,24 @@ export const seriesStart = (seriesStartLocal: string, before: string, after: str
   shiftLocal(seriesStartLocal, localDiff(before, after));
 
 /**
- * The patch that moves a timed event to a new start (and, when resized, a new end), kept in the
- * event's own time zone. Dragging in the grid uses it.
+ * Der Patch, der einen Termin mit Uhrzeit auf einen neuen Beginn legt (und beim Ziehen am Rand auf
+ * ein neues Ende), in der Zone des Termins oder, wenn die keinen IANA-Namen hat, in der der App:
+ * Stalwart nimmt nur solche ("Time zones must be names from the IANA Time Zone Database"). Für das
+ * Ziehen im Raster.
  */
 export const movePatch = (
   event: CalendarEvent,
   start: Date,
   end?: Date,
 ): Record<string, unknown> => {
-  const zone = event.timeZone ?? ZONE;
+  const own = event.timeZone ?? ZONE;
+  const zone = intlZone(own) === own ? own : ZONE;
   const startLocal = toLocal(start, zone);
   // The length on the wall clock, the way Stalwart reads it back (see localEnd in jscalendar.ts).
   const minutes = end && Math.max(15, localDiff(startLocal, toLocal(end, zone)));
-  return { start: startLocal, ...(minutes ? { duration: toDuration(minutes) } : {}) };
+  return {
+    start: startLocal,
+    ...(zone === own ? {} : { timeZone: ZONE }),
+    ...(minutes ? { duration: toDuration(minutes) } : {}),
+  };
 };

@@ -4,20 +4,31 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Identity, Mailbox } from "@/jmap/types";
 import { type DraftInput, useComposerDraft } from "./composer-draft";
 import type { OutgoingMail } from "./composer-files";
-import { useComposerState } from "./composer-state";
+import { switchSender, useComposerState } from "./composer-state";
 
 const navigate = vi.fn();
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
-beforeEach(() => navigate.mockClear());
+const confirm = vi.fn(async (_question: { title: string }) => true);
+vi.mock("@/components/ui/confirm", () => ({ useConfirm: () => confirm }));
+beforeEach(() => {
+  navigate.mockReset();
+  confirm.mockReset().mockResolvedValue(true);
+  document.body.innerHTML = "";
+});
 
 /** A mail being written whose draft is refused, as for a file left in a mailbox that is gone. */
-const writing = (over: Partial<DraftInput> = {}) => {
+const writing = (
+  over: Partial<DraftInput> = {},
+  sourceEmailId?: string,
+  subject = "Angebot",
+  initialized = true,
+) => {
   const show = vi.fn();
   const draftMail = vi.fn(async (): Promise<OutgoingMail> => {
     throw new Error("blobNotFound");
   });
-  const { result } = renderHook(() => {
-    const state = useComposerState("new", undefined, "info");
+  const { result, rerender, unmount } = renderHook(() => {
+    const state = useComposerState(over.mode ?? "new", sourceEmailId, "info");
     const draft = useComposerDraft({
       state,
       client: {},
@@ -33,9 +44,10 @@ const writing = (over: Partial<DraftInput> = {}) => {
     } as unknown as DraftInput);
     return { state, draft };
   });
-  result.current.state.initialized.current = true;
-  act(() => result.current.state.setSubject("Angebot"));
-  return { result, show, draftMail };
+  result.current.state.initialized.current = initialized;
+  rerender();
+  if (subject) act(() => result.current.state.setSubject(subject));
+  return { result, show, draftMail, rerender, unmount };
 };
 
 describe("closing a mail that cannot be saved", () => {
@@ -93,5 +105,194 @@ describe("discarding a mail whose draft is just being refused", () => {
       await discarding.catch(() => undefined);
     });
     expect(navigate).toHaveBeenCalledOnce();
+  });
+});
+
+describe("the autosave", () => {
+  it("writes the draft again when only the sender or „Antwort an“ changes", async () => {
+    const changes: ((state: ReturnType<typeof useComposerState>) => void)[] = [
+      (state) => state.setIdentityId("i2"),
+      (state) => state.setReplyTo([{ name: null, email: "service@example.test" }]),
+    ];
+    for (const change of changes) {
+      vi.useFakeTimers();
+      const { result, draftMail } = writing();
+      act(() => result.current.draft.markSaved());
+      act(() => change(result.current.state));
+      await act(() => vi.advanceTimersByTimeAsync(2500));
+      vi.useRealTimers();
+      expect(draftMail).toHaveBeenCalledOnce();
+    }
+  });
+});
+
+describe("the question before discarding", () => {
+  /** Filled by the app (composer-fill.ts), nothing written yet. */
+  const filled = (over: Partial<DraftInput> = {}, sourceEmailId?: string) => {
+    const call = vi.fn(async () => ({}));
+    const form = writing(
+      { client: { call } as unknown as DraftInput["client"], ...over },
+      sourceEmailId,
+      "",
+    );
+    return { ...form, call, discard: () => act(() => form.result.current.draft.discard()) };
+  };
+
+  it("keeps the mail and its draft when the answer is no", async () => {
+    confirm.mockResolvedValue(false);
+    const { result, discard, call } = filled({ mode: "draft" }, "e1");
+    await discard();
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(call).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+    expect(result.current.state.savedDraft.current).toEqual({ accountId: "info", id: "e1" });
+  });
+
+  it("removes an opened draft only after a yes, also when nothing was changed", async () => {
+    const { discard, call } = filled({ mode: "draft" }, "e1");
+    await discard();
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(call).toHaveBeenCalledWith("Email/set", { accountId: "info", destroy: ["e1"] });
+    expect(navigate).toHaveBeenCalledOnce();
+  });
+
+  it("does not ask for an answer as it was opened", async () => {
+    const { discard } = filled({ mode: "reply" });
+    await discard();
+    expect(confirm).not.toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledOnce();
+  });
+
+  it("asks once something was written", async () => {
+    const { result, discard } = filled({ mode: "reply" });
+    act(() => result.current.state.setSubject("Re: Angebot"));
+    await discard();
+    expect(confirm).toHaveBeenCalledOnce();
+  });
+
+  it("asks for a change of the text or any other field, a swapped file and one still uploading", async () => {
+    const file = (name: string) => ({ blobId: name, name, type: "text/plain", size: 3 });
+    const person = [{ name: null, email: "kunde@example.test" }];
+    const changes: ((state: ReturnType<typeof useComposerState>) => void)[] = [
+      // Every change of the text (composer-editor.ts).
+      (state) => state.setChanges((n) => n + 1),
+      (state) => state.setTo(person),
+      (state) => state.setCc(person),
+      (state) => state.setBcc(person),
+      (state) => state.setReplyTo(person),
+      (state) => state.setAttachments([file("neu.txt")]),
+      (state) => state.setUploading(1),
+    ];
+    for (const change of changes) {
+      confirm.mockClear();
+      const { result, rerender } = writing({ mode: "forward" }, undefined, "", false);
+      act(() => {
+        result.current.state.setSubject("Fwd: Angebot");
+        result.current.state.setAttachments([file("alt.txt")]);
+        result.current.state.initialized.current = true;
+      });
+      rerender();
+      act(() => change(result.current.state));
+      await act(() => result.current.draft.discard());
+      expect(confirm).toHaveBeenCalledOnce();
+    }
+  });
+
+  it("does not ask for another sender alone, whose „Antwort an“ comes along", async () => {
+    const own = { id: "i1", replyTo: null } as Identity;
+    const info = { id: "i2", replyTo: [{ name: null, email: "service@example.test" }] } as Identity;
+    const { result, rerender } = writing({ mode: "reply", identity: info }, undefined, "", false);
+    act(() => {
+      result.current.state.setSubject("Re: Angebot");
+      result.current.state.initialized.current = true;
+    });
+    rerender();
+    act(() => switchSender(result.current.state, own, info));
+    expect(result.current.state.replyTo).toEqual(info.replyTo);
+    await act(() => result.current.draft.discard());
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it("does not ask because the autosave gave a file its blob in the draft", async () => {
+    const file = { blobId: "b1", name: "alt.txt", type: "text/plain", size: 3 };
+    const { result, rerender } = writing({ mode: "forward" }, undefined, "", false);
+    act(() => {
+      result.current.state.setAttachments([file]);
+      result.current.state.initialized.current = true;
+    });
+    rerender();
+    act(() => result.current.state.setAttachments([{ ...file, blobId: "b2" }]));
+    await act(() => result.current.draft.discard());
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it("asks for what was written before the form was filled", async () => {
+    const { result, rerender } = writing({}, undefined, "", false);
+    act(() => result.current.state.setSubject("Angebot"));
+    result.current.state.initialized.current = true;
+    rerender();
+    await act(() => result.current.draft.discard());
+    expect(confirm).toHaveBeenCalledOnce();
+  });
+
+  it("does not ask when everything written is gone again", async () => {
+    const { result, discard } = filled();
+    act(() => result.current.state.setSubject("Neu"));
+    act(() => result.current.state.setSubject(""));
+    await discard();
+    expect(confirm).not.toHaveBeenCalled();
+  });
+});
+
+describe("the focus after leaving the form", () => {
+  const list = () => document.querySelector("[data-skip-target]");
+  const main = () => document.querySelector("main");
+  /** As the page is once the form is gone; jsdom lays nothing out, so `offsetParent` is set here. */
+  const page = () => {
+    document.body.innerHTML = "<input /><section data-skip-target></section><main></main>";
+    for (const el of document.querySelectorAll("section, main"))
+      Object.defineProperty(el, "offsetParent", { value: document.body });
+  };
+
+  /** `email`: the mail the address names while writing. */
+  const left = async (mode: DraftInput["mode"] = "new", email?: string) => {
+    navigate.mockImplementation(async ({ search }) => search({ email }));
+    const { result, unmount } = writing({ mode });
+    await act(() => result.current.draft.leave());
+    unmount();
+    await new Promise((resolve) => setTimeout(resolve));
+  };
+
+  it("goes to the list after a new mail", async () => {
+    page();
+    await left();
+    expect(document.activeElement).toBe(list());
+  });
+
+  it("goes to the mail still open after an answer", async () => {
+    page();
+    await left("reply", "e1");
+    expect(document.activeElement).toBe(main());
+  });
+
+  it("goes to the list after several mails forwarded as files, where none is open", async () => {
+    page();
+    await left("forwardEml");
+    expect(document.activeElement).toBe(list());
+  });
+
+  it("is left alone when the form goes without being left, as with another folder", async () => {
+    page();
+    writing().unmount();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("stays where it was put meanwhile", async () => {
+    page();
+    const field = document.querySelector("input");
+    field?.focus();
+    await left();
+    expect(document.activeElement).toBe(field);
   });
 });
