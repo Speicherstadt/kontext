@@ -69,6 +69,18 @@ describe("fetchStates", () => {
     expect(again).toEqual(known);
   });
 
+  // Fehlt der Person selbst ein Recht, etwa auf Kalender, antwortet Stalwart mit "forbidden"
+  // (`assert_has_jmap_permission` in crates/jmap/src/api/auth.rs).
+  it("still learns of mail when the person may not use calendars", async () => {
+    const { client, requests } = clientWith((_, method) =>
+      /^Calendar/.test(method) ? "forbidden" : undefined,
+    );
+    const known = await fetchStates(client, ["sandra"]);
+    expect(known.sandra).toMatchObject({ Email: "sandra-1", CalendarEvent: null, Calendar: null });
+    await fetchStates(client, ["sandra"], known);
+    expect(requests[1]!.map(([method]) => method)).not.toContain("CalendarEvent/get");
+  });
+
   it("asks nothing at all once every kind was refused", async () => {
     const { client, requests } = clientWith(() => "accountNotFound");
     const known = await fetchStates(client, ["sandra"]);
