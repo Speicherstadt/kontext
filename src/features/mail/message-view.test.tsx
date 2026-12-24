@@ -186,11 +186,24 @@ describe.each(["single", "cards"] as const)(
   },
 );
 
-it("Esc schließt die Mail auch mit dem Fokus auf dem Kästchen, das eben noch gewählt war (#707)", () => {
-  show("text/plain", null);
-  const box = document.body.appendChild(document.createElement("input"));
-  box.type = "checkbox";
-  fireEvent.keyDown(box, { key: "Escape" });
-  box.remove();
-  expect(stub.close).toHaveBeenCalledOnce();
+describe("Esc (#707)", () => {
+  afterEach(() => {
+    cleanup();
+    stub.close.mockClear();
+  });
+
+  it("Esc schließt die Mail auch mit dem Fokus auf dem Kästchen, das eben noch gewählt war", () => {
+    show("text/plain", null);
+    const box = document.body.appendChild(document.createElement("input"));
+    box.type = "checkbox";
+    fireEvent.keyDown(box, { key: "Escape" });
+    box.remove();
+    expect(stub.close).toHaveBeenCalledOnce();
+  });
+
+  it("gehaltenes Esc schließt die Mail nicht", () => {
+    show("text/plain", null);
+    fireEvent.keyDown(document.body, { key: "Escape", repeat: true });
+    expect(stub.close).not.toHaveBeenCalled();
+  });
 });

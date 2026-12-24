@@ -60,6 +60,13 @@ describe("useShortcuts", () => {
     expect([onClear.mock.calls.length, onClose.mock.calls.length]).toEqual([1, 1]);
   });
 
+  it("gehaltenes Esc, das ein Menü schloss, hebt nicht auch noch die Auswahl auf", () => {
+    const onClear = vi.fn();
+    render(<Clearing onClear={onClear} />);
+    fireEvent.keyDown(document.body, { key: "Escape", repeat: true });
+    expect(onClear).not.toHaveBeenCalled();
+  });
+
   it("keeps the page's keys quiet while a question is open", async () => {
     const onNew = vi.fn();
     render(
