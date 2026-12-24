@@ -122,6 +122,13 @@ describe("Archivieren im gemeinsamen Postfach", () => {
     expect(moved?.assignments).toBeUndefined();
   });
 
+  it("hakt auch ab, was man ins Archiv verschiebt oder zieht", async () => {
+    const { move, assignment, archiveId } = setup("jonas");
+    const moved = await move("info-inbox", archiveId);
+    expect(assignment()).toEqual({ assignee: "jonas", done: true });
+    expect(moved).toHaveProperty("assignments");
+  });
+
   it("hakt nichts ab, wenn „Rückgängig“ eine Mail zurück ins Archiv bringt", async () => {
     const { archive, move, actions, assignment, inInbox, ids, archiveId } = setup("jonas");
     await archive();
