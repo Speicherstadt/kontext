@@ -767,6 +767,50 @@ describe("useLinkGuard: das Stück unter dem Zeiger (#511)", () => {
     ]);
   });
 
+  it("trennt gestapelte Bilder bei font-size:0, deren Streifen sich nur berühren", () => {
+    const { result, link, at } = wrapped();
+    link.innerHTML = `<img alt="oben"><br><img alt="unten">`;
+    const [upper, lower] = link.querySelectorAll("img");
+    upper!.getClientRects = rects(new DOMRect(0, 0, 400, 60));
+    lower!.getClientRects = rects(new DOMRect(0, 60, 400, 60));
+    const pieces = [
+      { left: 0, top: 100, right: 400, bottom: 160 },
+      { left: 0, top: 160, right: 400, bottom: 220 },
+    ];
+    // Die Streifen liegen an der Unterkante der Bilder, bei vertical-align:top an der Oberkante.
+    link.getClientRects = rects(new DOMRect(0, 60, 400, 0), new DOMRect(0, 120, 400, 0));
+    at("pointerover", 200, 10);
+    expect(result.current.hovered?.pieces).toEqual(pieces);
+    link.getClientRects = rects(new DOMRect(0, 0, 400, 0), new DOMRect(0, 60, 400, 0));
+    at("pointerover", 200, 10);
+    expect(result.current.hovered?.pieces).toEqual(pieces);
+  });
+
+  it("lässt Unsichtbares im Link außen vor", () => {
+    const { result, link, at } = wrapped();
+    link.innerHTML = `<span style="visibility:hidden">unsichtbar</span>`;
+    const hidden = link.querySelector("span")!;
+    hidden.getClientRects = rects(new DOMRect(0, 0, 400, 200));
+    hidden.checkVisibility = (options) => !options?.visibilityProperty;
+    at("pointerover", 350, 10);
+    expect(result.current.hovered?.pieces).toEqual([start, end]);
+  });
+
+  it("misst auch einen Link mit Hunderten Teilen, ohne die Seite aufzuhalten", () => {
+    const { link, at } = wrapped();
+    link.innerHTML = "<b>w</b> ".repeat(500);
+    const strip = (index: number) =>
+      new DOMRect((index % 20) * 20, Math.floor(index / 20) * 20, 20, 20);
+    link.getClientRects = rects(...Array.from({ length: 1000 }, (_, index) => strip(index)));
+    link.querySelectorAll("b").forEach((bold, index) => {
+      bold.getClientRects = rects(strip(index * 2));
+    });
+    const before = performance.now();
+    at("pointerover", 350, 10);
+    // Je Zeile neu über alle Teile gerechnet dauerte es Sekunden.
+    expect(performance.now() - before).toBeLessThan(1000);
+  });
+
   it("zählt Fettes in einem umbrochenen Link nur zu seiner Zeile", () => {
     const { result, link, at } = wrapped();
     link.innerHTML = `<b>als PDF</b>`;

@@ -18,16 +18,27 @@ const shared = (a: Box, b: Box) => {
   return width < 0 || height < 0 ? null : height;
 };
 
-/** Die Zeile des Links, zu der `inner` gehört: die, mit der es sich am weitesten überdeckt. */
-const lineOf = (lines: Box[], inner: Box) =>
+/**
+ * Die Zeile des Links, zu der `inner` gehört: die, mit der es sich am weitesten überdeckt. Berührt es
+ * zwei nur (gestapelte Bilder bei `font-size:0`), die untere, wenn die Zeilen an den Unterkanten der
+ * Bilder liegen (`atBottom`), sonst die obere.
+ */
+const lineOf = (lines: Box[], inner: Box, atBottom: boolean) =>
   lines
     .map((line, index) => ({ index, height: shared(line, inner) }))
     .filter(({ height }) => height !== null)
-    .sort((a, b) => Number(b.height) - Number(a.height))[0]?.index;
+    .sort(
+      (a, b) =>
+        Number(b.height) - Number(a.height) || (atBottom ? b.index - a.index : a.index - b.index),
+    )[0]?.index;
+
+/** Ob ein Teil des Links zu sehen ist; jsdom kennt `checkVisibility` nicht. */
+const isShown = (element: Element) =>
+  element.checkVisibility?.({ visibilityProperty: true, opacityProperty: true }) ?? true;
 
 /**
- * Die Stücke eines Links im Fenster, eines je Zeile: Die Hülle eines umbrochenen Links reicht
- * über fast die ganze Mail (#505). Bilder und Knöpfe darin zählen zu ihrer Zeile (#676): Um
+ * Die Stücke eines Links im Fenster, meist eines je Zeile (in Chromium auch eines je Kind): Die Hülle
+ * eines umbrochenen Links reicht über fast die ganze Mail (#505). Bilder und Knöpfe darin zählen zu ihrer Zeile (#676): Um
  * `<a><img></a>` ist das `<a>` selbst nur ein Streifen in Texthöhe am unteren Rand des Bilds, bei
  * `font-size:0` sogar ohne Höhe.
  */
@@ -42,11 +53,16 @@ export const piecesOf = (link: Element, frame: Element | null): Box[] => {
   const lines = [...link.getClientRects()].map(inWindow);
   // Ohne Fläche ist etwas ausgeblendet oder ein Zählpixel.
   const inner = [...link.querySelectorAll("*")]
+    .filter(isShown)
     .flatMap((element) => [...element.getClientRects()])
     .filter(({ width, height }) => width > 0 && height > 0)
     .map(inWindow);
+  const first = lines[0];
+  const atBottom = inner.some((box) => first && box.top < first.top);
+  // Einmal je Teil, nicht je Zeile und Teil: Eine Mail kann Hunderte davon in einen Link packen.
+  const owners = inner.map((box) => lineOf(lines, box, atBottom));
   return lines.map((line, index) =>
-    inner.filter((box) => lineOf(lines, box) === index).reduce(union, line),
+    inner.filter((_, part) => owners[part] === index).reduce(union, line),
   );
 };
 

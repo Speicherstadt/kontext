@@ -12,7 +12,7 @@ export type Box = { left: number; top: number; right: number; bottom: number };
 
 /**
  * Was die Statuszeile zeigt und wo: unter dem Rahmen der Mail (`left`, `width`), ohne den Link
- * zu verdecken. Der hat ein Stück je Zeile, über die er umbricht (`getClientRects`, im Fenster), #505.
+ * zu verdecken. Der hat meist ein Stück je Zeile, über die er umbricht (`piecesOf`, #505).
  * `pointed` ist das Stück unter dem Mauszeiger; bei Tastaturfokus fehlt es (#511).
  */
 export type Hovered = {
@@ -46,7 +46,7 @@ export type Place =
  * und nach den Stücken des Links dort, mit `GAP` Abstand zu ihnen.
  */
 const freeRoom = ({ left, width }: Hovered, pieces: Box[], { top, bottom }: Box) => {
-  // Ein Link hat ein Stück je umbrochener Zeile, also wenige: Kopieren je Schritt kostet nichts.
+  // Ein Link hat meist ein Stück je umbrochener Zeile, und nur die in der Höhe der Zeile zählen.
   const { from, room } = pieces
     .filter((piece) => piece.top < bottom && top < piece.bottom)
     .sort((a, b) => a.left - b.left)
