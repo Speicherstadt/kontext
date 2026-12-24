@@ -8,10 +8,7 @@ import { ChevronLeft, SquarePen } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { Mailbox } from "@/jmap/types";
-import { cn } from "@/lib/cn";
-import { formatSize } from "@/lib/format";
 import { newFolderPlaces } from "@/lib/mailboxes";
-import { storageLevel } from "@/lib/storage";
 import { useOwnAddresses } from "@/mail-core/own-addresses";
 import { m } from "@/paraglide/messages";
 import { CategoryNav } from "../categories/category-nav";
@@ -20,7 +17,8 @@ import { useMailDrop } from "./mail-drag";
 import { navClass } from "./mail-sidebar-nav";
 import { MailboxesNav, MailboxTree } from "./mailboxes-nav";
 import { NewFolderDialog } from "./new-folder-dialog";
-import { useAllMailboxes, useMailAccounts, useMailboxes, useQuota } from "./queries";
+import { useAllMailboxes, useMailAccounts, useMailboxes } from "./queries";
+import { StorageBar } from "./storage-bar";
 
 type Props = {
   /** Das Postfach des offenen Ordners. */
@@ -153,7 +151,7 @@ export const MailSidebar = ({ accountId, mailbox, view, flagged = false, query }
       ) : null}
       <div className="flex-1" />
       {/* The own mailbox's storage is the ring around the avatar (account-avatar.tsx). */}
-      {shared ? <StorageBar accountId={accountId} /> : null}
+      {shared ? <StorageBar accountId={accountId} mailboxLabel={own.label(account)} /> : null}
       <NewFolderDialog
         // Je Postfach neu: Ein übergeordneter Ordner aus einem Postfach gilt in keinem anderen.
         key={createIn}
@@ -166,32 +164,6 @@ export const MailSidebar = ({ accountId, mailbox, view, flagged = false, query }
         places={places}
         defaultParentId={createIn === accountId && mailbox && !mailbox.role ? mailbox.id : null}
       />
-    </div>
-  );
-};
-
-const StorageBar = ({ accountId }: { accountId: string }) => {
-  const { data: quota } = useQuota(accountId);
-  if (!quota) return null;
-  const level = storageLevel(quota.used, quota.limit);
-  return (
-    <div className="flex flex-col gap-2 px-2.5">
-      {level ? (
-        <div className="h-1 overflow-hidden rounded-full bg-subtle">
-          <div
-            className={cn(
-              "h-full rounded-full",
-              level.tone === "full" ? "bg-danger" : level.tone === "warn" ? "bg-warn" : "bg-muted",
-            )}
-            style={{ width: `${Math.max(level.percent, 1.5)}%` }}
-          />
-        </div>
-      ) : null}
-      <div className="text-[12px] text-muted">
-        {quota.limit
-          ? m.mail_storage({ used: formatSize(quota.used), total: formatSize(quota.limit) })
-          : formatSize(quota.used)}
-      </div>
     </div>
   );
 };

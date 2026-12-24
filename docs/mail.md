@@ -29,13 +29,15 @@ IMAP and SMTP.
   mails; Flagged also stays while it is open.
   Replies go out as info@, with the name of the person who replied; the list
   shows who has already replied (“Jonas · 14:02”). Permissions per person: no access, read only,
-  read and send. [More](architecture.md#gemeinsame-postfacher)
+  read and send. The categories in the sidebar name the mailbox they belong to, and so does the
+  storage bar of a shared mailbox. [More](architecture.md#gemeinsame-postfacher)
 - **Folding the sidebar:** every mailbox and “Mailboxes” fold in and out at their heading, as in
   Outlook or Thunderbird; the heading only folds, it does not open the inbox. A mail dragged
   onto a folded heading and held there for half a second unfolds it, so you can drop it into a
-  folder inside. Your mailbox and “Mailboxes” start unfolded, each mailbox in it folded in; the
-  sidebar remembers your choice on each device until you sign out. While the open folder is in a
-  folded-in part, its heading is marked.
+  folder inside. A folder with subfolders folds with the arrow in place of its icon; it starts
+  unfolded. Your mailbox and “Mailboxes” start unfolded, each mailbox in it folded in; the sidebar
+  remembers your choice on each device until you sign out. While the open folder is in a folded-in
+  part, its heading (or parent folder) is marked.
 - **Assigning mails:** In info@, “Assign” gives a mail to a person (“Assign to me”, a
   colleague from the mailbox, nobody) and ticks it off as “Done”. Everyone in the mailbox sees it on the mail and
   in the list (“Anna”, “Done · Anna”); the filters “Assigned to me” and “Open” show what
@@ -46,7 +48,9 @@ IMAP and SMTP.
   back first on top) and **All sent** (also what went out from info@; a mail held with “Schedule
   send” shows “Scheduled · …” there as in Sent; no unread count). Each
   row from another mailbox than your own names it; a mail opened there is read and answered in
-  its own mailbox.
+  its own mailbox. In a full row the badge keeps the name up to the @ (“info@…”); its tooltip
+  and a screen reader give the whole address. Categories after it shorten to “● Wa…” instead;
+  only in the narrowest list, next to a task or an assignment, is even that cut off.
   [More](architecture.md#alle-posteingange)
 - **Several addresses** (aliases in Stalwart, for example in a second domain of the company):
   - Your own mailbox is named after the person instead of the main address; the tooltip in the
@@ -54,7 +58,12 @@ IMAP and SMTP.
   - A mail to an additional address carries it as a badge in the list, also in “All inboxes”
     and in search. The mail view always shows, next to the recipients, which address the mail went to.
     Plus addresses (`jonas+shop@`) count toward the address before the plus; for Bcc and distribution lists
-    `Delivered-To` applies.
+    `Delivered-To` applies. In a full row the badge shortens, the part before the @ first, so
+    that a few letters of the preview stay; in the narrowest list, next to “External” and “First
+    contact”, the preview still gives way.
+  - The same badge shows on mails fetched from one of your
+    [other mailboxes](#weitere-postfacher-gmail-gmx-webde-co), with its address, also while its
+    sign-in fails. The name in the sidebar stays as it is.
   - Replies and forwards go out from this address.
   - This also applies to shared mailboxes with an alias. [More](architecture.md#eigene-adressen)
 - **Categories** like “In progress”, “Waiting for reply”, “Done” – several per mail, your own

@@ -118,7 +118,7 @@ describe("SidebarSection", () => {
         id="mailbox:b"
         label="info@weber-haustechnik.test"
         foldLabel="Ordner von info@weber-haustechnik.test"
-        mailbox
+        mailbox="other"
         startsOpen={false}
         holdsOpenFolder={false}
         count={<span>12</span>}

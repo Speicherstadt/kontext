@@ -13,6 +13,10 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   A picture that did not come along with the HTML leaves a placeholder; click it to paste or choose one.
 - Mail: a picture in a quoted mail goes out as the picture shown there. A crafted mail could make a reply
   or forward carry another of its own pictures instead.
+- Mail: folders with subfolders fold like the mailboxes, with the arrow on the left, and stay the way
+  you left them on each device; a folded folder is marked while the open folder is inside. The
+  categories and the storage bar name their mailbox, and your own mailbox's heading is a little
+  bolder (#555).
 - Deputy: what a colleague shares appears in your open app at once, and what they take back
   disappears at once, both without reloading; until now, mails, events and contacts already loaded
   stayed visible after the access was gone. The same goes for single calendars and address books.

@@ -6,10 +6,11 @@
  */
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useClient } from "@/auth/auth";
+import { useExternalAccounts } from "@/external-accounts/queries";
 import type { Identity } from "@/jmap/types";
 import { sameAddress } from "@/lib/addresses";
 import type { MailAccount } from "@/lib/mail-accounts";
-import { mailboxAddresses, mailboxLabel } from "@/lib/own-addresses";
+import { badgeAddresses, mailboxAddresses, mailboxLabel } from "@/lib/own-addresses";
 import { identitiesQuery, useMailAccounts } from "./accounts";
 
 export type OwnAddresses = {
@@ -84,4 +85,21 @@ export const useOwnAddresses = (): OwnAddresses => {
     return ownReady && (personal ? sharedReady : !pending.has(accountId));
   };
   return { of, ready, label };
+};
+
+/**
+ * Die Adressen für das Abzeichen eines Postfachs (`addressBadge`): `of`, beim eigenen Postfach dazu
+ * die der weiteren Postfächer, die hineingeholt werden, gleich in welchem Zustand: Eines mit
+ * fehlgeschlagener Anmeldung hat seine Mails trotzdem gebracht (#570).
+ */
+export const useBadgeAddresses = (): ((accountId: string) => string[]) => {
+  const { of } = useOwnAddresses();
+  const accounts = useMailAccounts();
+  const external = (useExternalAccounts().data ?? []).map((account) => account.email);
+  return (accountId) =>
+    badgeAddresses(
+      of(accountId),
+      accounts.some((account) => account.id === accountId && account.isPersonal),
+      external,
+    );
 };
