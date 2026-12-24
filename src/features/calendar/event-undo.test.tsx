@@ -1,8 +1,8 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/components/ui/toast";
-import { useUndoShortcut } from "@/components/undo";
 import type { CalendarEvent } from "@/lib/jscalendar";
+import { useCalendarKeys } from "./calendar-keys";
 import { useEventActions } from "./event-actions";
 import { flushDeletions, useShownEvents } from "./pending-delete";
 import type { CalendarRef } from "./queries";
@@ -59,7 +59,8 @@ const all = [single, ...dates];
 
 const Page = ({ target }: { target: CalendarEvent }) => {
   const actions = useEventActions(target, series);
-  useUndoShortcut();
+  // Die Tasten der Kalenderseite (calendar-page.tsx), nicht die der Mailliste.
+  useCalendarKeys({ selected: "2026-12-14", phone: false, go: vi.fn(), step: vi.fn(), print: vi.fn() });
   return (
     <>
       <p data-testid="shown">
