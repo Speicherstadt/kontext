@@ -18,7 +18,7 @@ import { useToast } from "@/components/ui/toast";
 import { usePrincipals } from "@/directory/queries";
 import { principalName } from "@/jmap/principals";
 import type { EmailSummary } from "@/jmap/types";
-import { type Assignment, assignablePeople, assignmentOf } from "@/lib/assignment";
+import { type Assignment, assignablePeople, assignmentOf, isMine } from "@/lib/assignment";
 import { cn } from "@/lib/cn";
 import { useEmailActions } from "@/mail-core/actions";
 import { ToolbarButton } from "@/mail-core/toolbar-button";
@@ -86,9 +86,17 @@ export const AssignMenu = ({ accountId, email }: { accountId: string; email: Ema
 };
 
 /** Kräftig nur, was auf mich wartet; was Kollegen haben oder erledigt ist, bleibt ruhig. */
-const chipColors = (mine: boolean) => (mine ? "bg-accent-fill text-white" : "bg-subtle text-muted");
+const chipColors = (mine: boolean) => (mine ? "bg-mine-fill text-white" : "bg-subtle text-muted");
 
-/** "Zugewiesen an Anna" or "Erledigt · Anna", in the list (`compact`: „Mir“, „Anna“) and over the open mail. */
+const assignmentLabel = ({ done }: Assignment, name: string) => {
+  if (!done) return m.mail_assigned_to({ name });
+  return name ? m.mail_assigned_done_by({ name }) : m.mail_assigned_done();
+};
+
+/**
+ * "Zugewiesen an Anna" or "Erledigt · Anna" over the open mail. In the list (`compact`), behind the
+ * sender, only the first name; the icon tells the two apart, a screen reader reads the whole.
+ */
 export const AssignmentChip = ({
   email,
   compact = false,
@@ -97,16 +105,11 @@ export const AssignmentChip = ({
   compact?: boolean;
 }) => {
   const { me, nameOf } = usePeople();
-  const { assignee, done } = assignmentOf(email);
+  const assignment = assignmentOf(email);
+  const { assignee, done } = assignment;
   if (!assignee && !done) return null;
-  const mine = !done && assignee === me;
   const name = assignee ? nameOf(assignee) : "";
-  const shown = (compact ? name.split(" ")[0] : name) ?? "";
-  const label = done
-    ? shown
-      ? m.mail_assigned_done_by({ name: shown })
-      : m.mail_assigned_done()
-    : m.mail_assigned_to({ name: shown });
+  const label = assignmentLabel(assignment, name);
   const Icon = done ? CircleCheck : UserCheck;
   return (
     <span
@@ -114,11 +117,20 @@ export const AssignmentChip = ({
       className={cn(
         "inline-flex shrink-0 items-center gap-1 rounded-full font-medium",
         compact ? "h-[18px] px-1.5 text-[11px]" : "self-start px-2 py-0.5 text-[12px]",
-        chipColors(mine),
+        chipColors(isMine(email, me)),
       )}
     >
       <Icon size={compact ? 12 : 14} aria-hidden="true" />
-      {compact && !done ? (mine ? m.mail_assigned_me() : shown) : label}
+      {compact ? (
+        <>
+          <span aria-hidden="true" className="max-w-20 truncate">
+            {name.split(" ")[0] || label}
+          </span>
+          <span className="sr-only">{label}</span>
+        </>
+      ) : (
+        label
+      )}
     </span>
   );
 };

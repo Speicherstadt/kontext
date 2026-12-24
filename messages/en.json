@@ -2799,7 +2799,6 @@
   "mail_assign_nobody": "Nobody",
   "mail_assign_done": "Done",
   "mail_assigned_to": "Assigned to {name}",
-  "mail_assigned_me": "Me",
   "mail_assigned_done": "Done",
   "mail_assigned_done_by": "Done · {name}",
   "mail_mine_empty": "No open mails for you",

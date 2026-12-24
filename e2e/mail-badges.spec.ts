@@ -66,8 +66,8 @@ const mailboxBadge = async (page: Page, narrowList: boolean) => {
 
     const category = row.getByText("Wartet auf Antwort", { exact: true });
     await expect(category).toBeAttached();
-    // In der schmalsten Liste reicht neben „Erster Kontakt“, „info@“ und der Zuweisung der Platz
-    // nicht einmal für „● W…“: Dort schneidet die Zeile weiter ab (docs/mail.md).
+    // In der schmalsten Liste reicht neben „Erster Kontakt“ und „info@“ der Platz nicht
+    // sicher für „● W…“: Dort schneidet die Zeile weiter ab (docs/mail.md).
     if (narrowList) return;
     // Sonst steht die Kategorie ganz in der Zeile, die sie abschneiden würde: gekürzt, nicht
     // angeschnitten.

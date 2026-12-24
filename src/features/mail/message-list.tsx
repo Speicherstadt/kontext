@@ -169,6 +169,7 @@ export const MessageList = ({ accountId, mailbox, search }: Props) => {
       dragMail={dragMail}
       folderId={mailbox.id}
       inJunk={mailbox.role === "junk"}
+      allMine={assigned === "mine"}
       titleAction={
         // Abgeholt wird ins eigene Postfach: in den Posteingang oder einen eigenen Ordner (#569).
         account?.isPersonal ? (

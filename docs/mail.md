@@ -40,9 +40,10 @@ IMAP and SMTP.
   part, its heading (or parent folder) is marked.
 - **Assigning mails:** In info@, “Assign” gives a mail to a person (“Assign to me”, a
   colleague from the mailbox, nobody) and ticks it off as “Done”. Everyone in the mailbox sees it on the mail and
-  in the list (“Anna”, “Done · Anna”); only what is assigned to you stands out there, as a solid
-  blue “Me”. The filters “Assigned to me” and “Open” show what
-  is still waiting for you or for the team. Archiving a mail assigned to you ticks it off as “Done”;
+  in the list, there behind the sender (“Anna”, with a tick once it is done). Your own open ones stand
+  out in teal, with a tint at the row's edge. The filters “Assigned to me” and “Open” show what is
+  still waiting for you or for the team; under “Assigned to me” no row is marked, as all are yours.
+  Archiving a mail assigned to you ticks it off as “Done”;
   “Undo” takes back both. [More](architecture.md#mails-zuweisen)
 - **All inboxes** in one list: your own mailbox and the shared ones together. Next to it, the
   same over all mailboxes: **All assigned to me** (your open mails from info@, rechnung@ and the
@@ -53,7 +54,7 @@ IMAP and SMTP.
   row from another mailbox than your own names it; a mail opened there is read and answered in
   its own mailbox. In a full row the badge keeps the name up to the @ (“info@…”); its tooltip
   and a screen reader give the whole address. Categories after it shorten to “● Wa…” instead;
-  only in the narrowest list, next to a task or an assignment, is even that cut off.
+  only in the narrowest list, next to a task, is even that cut off.
   [More](architecture.md#alle-posteingange)
 - **Several addresses** (aliases in Stalwart, for example in a second domain of the company):
   - Your own mailbox is named after the person instead of the main address; the tooltip in the

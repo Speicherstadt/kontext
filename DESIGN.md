@@ -34,6 +34,7 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
 | `--accent`, `--accent-fill`, `--accent-ink` | Akzent (Blau); `--accent-fill` hinter weißem Text und `--accent-ink` auf blauer Fläche für WCAG-AA (4,5:1) |
 | `--ok`, `--warn`, `--danger` | Erfolg, Warnung, Fehler/Löschen; `--warn` hell so dunkel, dass Text auf seiner Tönung (`bg-warn/10`, `/15`) 4,5:1 hält |
 | `--flag`, `--flag-strong`, `--flag-ink` | Zeile einer markierten Mail (offen, ausgewählt oder unter der Maus `--flag-strong`) und ihre Flagge. Andere ausgewählte Zeilen tragen `bg-accent/8`, offen oder unter der Maus `/12`; `/15` ist für Nebentext zu dunkel |
+| `--mine`, `--mine-fill` | Mir zugewiesene Mail: Verlauf am linken Rand der Zeile (`--mine`, 40 %, endet vor dem Text) und das Abzeichen mit weißem Text (`--mine-fill`). Nicht der Akzent: Blau heißt in der Liste ungelesen oder ausgewählt |
 | `--note`, `--noteborder` | Hinweise und Notizen |
 | `--bubble`, `--bubble-own` | Chat-Blasen (fremde grau, eigene leicht im Akzent, mit 4,5:1 auch für Erwähnungen) |
 

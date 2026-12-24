@@ -94,6 +94,8 @@ type Props = {
   /** The open folder, for actions on picked mails; none in combined lists. */
   folderId?: string;
   inJunk?: boolean;
+  /** Nur mir zugewiesene Mails: Die Zeilen heben das dann nicht einzeln hervor. */
+  allMine?: boolean;
   /** Whether the list follows the sort choice; Wiedervorlage and "Geplant" keep their own order. */
   sortable?: boolean;
 };
@@ -271,6 +273,7 @@ const ListRows = ({ props, picks, showBar, virtualizer, accountOf, info, menuFor
               answer={answers.get(key)}
               group={groups.get(key)}
               shared={!personal.has(accountOf(row))}
+              allMine={props.allMine}
               addressedTo={
                 props.showRecipient ? null : addressBadge(row.email, addressesOf(accountOf(row)))
               }

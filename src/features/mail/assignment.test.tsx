@@ -13,7 +13,7 @@ vi.mock("@/directory/queries", () => ({
   }),
 }));
 
-const STRONG = "bg-accent-fill";
+const STRONG = "bg-mine-fill";
 
 const chip = (stored: Record<string, unknown>, compact = true) => {
   render(
@@ -24,23 +24,36 @@ const chip = (stored: Record<string, unknown>, compact = true) => {
 
 afterEach(cleanup);
 
+/** Was zu sehen ist, ohne den Satz für den Screenreader. */
+const seen = (element: HTMLElement) =>
+  element.querySelector("span[aria-hidden]")?.textContent ?? element.textContent;
+
 describe("AssignmentChip", () => {
-  it("hebt in der Liste hervor, was mir zugewiesen ist, als „Mir“", () => {
+  it("hebt in der Liste hervor, was mir zugewiesen ist", () => {
     const mine = chip({ assignee: "jonas" });
-    expect(mine.textContent).toBe("Mir");
+    expect(seen(mine)).toBe("Jonas");
     expect(mine.className).toContain(STRONG);
   });
 
   it("nennt Kollegen ruhig beim Vornamen", () => {
     const others = chip({ assignee: "anna" });
-    expect(others.textContent).toBe("Anna");
+    expect(seen(others)).toBe("Anna");
     expect(others.className).not.toContain(STRONG);
+  });
+
+  it("liest einem Screenreader in der Liste den ganzen Satz vor", () => {
+    chip({ assignee: "anna", state: "done" });
+    expect(screen.getByText("Erledigt · Anna Weber").className).toBe("sr-only");
   });
 
   it("hebt Erledigtes nicht hervor, auch wenn es meins war", () => {
     const done = chip({ assignee: "jonas", state: "done" });
-    expect(done.textContent).toBe("Erledigt · Jonas");
+    expect(seen(done)).toBe("Jonas");
     expect(done.className).not.toContain(STRONG);
+  });
+
+  it("sagt „Erledigt“, wenn es niemandem zugewiesen war", () => {
+    expect(seen(chip({ state: "done" }))).toBe("Erledigt");
   });
 
   it("nennt über der offenen Mail den ganzen Namen, meine ebenso hervorgehoben", () => {

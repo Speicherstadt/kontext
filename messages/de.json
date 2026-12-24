@@ -2799,7 +2799,6 @@
   "mail_assign_nobody": "Niemandem",
   "mail_assign_done": "Erledigt",
   "mail_assigned_to": "Zugewiesen an {name}",
-  "mail_assigned_me": "Mir",
   "mail_assigned_done": "Erledigt",
   "mail_assigned_done_by": "Erledigt · {name}",
   "mail_mine_empty": "Keine offenen Mails für dich",

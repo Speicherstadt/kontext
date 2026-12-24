@@ -15,7 +15,7 @@ import { useMediaQuery } from "@/components/use-media-query";
 import { useSwipe } from "@/components/use-swipe";
 import { isFlagged, isUnread } from "@/jmap/mail";
 import type { EmailSummary } from "@/jmap/types";
-import { assignmentOf } from "@/lib/assignment";
+import { isMine } from "@/lib/assignment";
 import { categoriesOn } from "@/lib/categories";
 import { cn } from "@/lib/cn";
 import { displayName, formatAddressList } from "@/lib/format";
@@ -29,6 +29,7 @@ import { useSwipeSettings } from "@/mail-core/swipe-settings";
 import { m } from "@/paraglide/messages";
 import { useCategoryMap } from "../categories/queries";
 import { useTasks } from "../tasks/queries";
+import { AssignmentChip } from "./assignment";
 import type { Row } from "./list-frame";
 import { type DraggedMail, useStartMailDrag } from "./mail-drag";
 import { MarksLine, PickColumn, TopLine } from "./message-row-parts";
@@ -54,6 +55,8 @@ type Props = {
   answer?: Answer;
   /** In a shared mailbox the answer names the colleague. */
   shared?: boolean;
+  /** Alle Zeilen sind mir zugewiesen („Mir zugewiesen“): Dann trägt keine die Marke dafür. */
+  allMine?: boolean;
   /** The own address it went to, if not the main one (lib/own-addresses.ts `addressBadge`). */
   addressedTo?: string | null;
   /** The first mail from a sender from outside (mail-core/first-contact.ts). */
@@ -157,6 +160,7 @@ export const MessageRow = ({
   onOpen,
   answer,
   shared = false,
+  allMine = false,
   addressedTo,
   firstContact,
   group,
@@ -169,8 +173,7 @@ export const MessageRow = ({
   const unread = group ? group.unread : isUnread(email);
   const flagged = isFlagged(email);
   const me = usePersonalAccountId();
-  const assignment = assignmentOf(email);
-  const mine = shared && !assignment.done && assignment.assignee === me && Boolean(me);
+  const marksAssignment = shared && !allMine;
   const subject = useShownSubject(email);
   const openedPreview = useOpenedPreview(email.id);
   const { categories, hasTask } = useRowExtras(email, account?.id);
@@ -215,10 +218,11 @@ export const MessageRow = ({
         )}
         style={offset ? { transform: `translateX(${offset}px)` } : undefined}
       >
-        {mine ? (
+        {marksAssignment && isMine(email, me) ? (
+          // Hinter dem Bild, endet vor dem Text: Der steht weiter auf der Farbe der Zeile.
           <span
             aria-hidden="true"
-            className="absolute inset-y-2 left-0 w-1 rounded-full bg-accent-fill"
+            className="absolute inset-y-0 left-0 w-12 rounded-l-[10px] bg-linear-to-r from-mine/40 to-transparent"
           />
         ) : null}
         <PickColumn
@@ -249,7 +253,13 @@ export const MessageRow = ({
             className="flex min-w-0 flex-1 touch-pan-y py-3 pr-3 pl-2 text-left text-fg no-underline outline-none [-webkit-touch-callout:none]"
           >
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <TopLine row={row} who={who} unread={unread} group={group} />
+              <TopLine
+                row={row}
+                who={who}
+                unread={unread}
+                group={group}
+                assignment={marksAssignment ? <AssignmentChip email={email} compact /> : null}
+              />
               <span className={cn("truncate", unread && "font-semibold")}>
                 <Highlighted text={subject || m.mail_no_subject()} terms={row.highlight} />
               </span>

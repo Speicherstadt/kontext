@@ -25,6 +25,12 @@ export const assignmentOf = (email: Pick<EmailSummary, "metadata">): Assignment 
   };
 };
 
+/** Mir zugewiesen und noch offen. */
+export const isMine = (email: Pick<EmailSummary, "metadata">, me: string | undefined): boolean => {
+  const { assignee, done } = assignmentOf(email);
+  return Boolean(me) && assignee === me && !done;
+};
+
 /** The Email/set patch that stores `next`; nothing left removes the namespace. */
 export const assignmentPatch = (next: Assignment): Record<string, unknown> => {
   const value = {
@@ -79,11 +85,9 @@ export const finishedByArchiving = (
   const mayAssign = (id: string) => mailboxes.some((box) => box.id === id && canAssignIn(box));
   return Object.fromEntries(
     mails
-      .filter((mail) => {
-        const { assignee, done } = assignmentOf(mail);
-        const folders = [...Object.keys(mail.mailboxIds), archive];
-        return Boolean(me) && assignee === me && !done && folders.every(mayAssign);
-      })
+      .filter(
+        (mail) => isMine(mail, me) && [...Object.keys(mail.mailboxIds), archive].every(mayAssign),
+      )
       .map((mail) => [mail.id, { assignee: me, done: true }]),
   );
 };

@@ -98,6 +98,7 @@ export const CombinedList = ({ folder, sources, mailboxes, search, single = fals
       // Ohne Ungelesene keine Wahl „Alle / Ungelesen“, wie im einzelnen Gesendet.
       filters={folder.unreadFilter ? undefined : []}
       showRecipient={folder.showsRecipient}
+      allMine={folder.allMine}
       empty={folder.empty?.()}
       decorate={decorate}
       arrange={arrange}
