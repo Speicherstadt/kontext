@@ -45,6 +45,12 @@ describe("isInside", () => {
       expect(isInside(path, temp, win32), path).toBe(false);
   });
 
+  // Liegt das Arbeitsverzeichnis unter der Wurzel, führt auch ein relativer Pfad hinein.
+  it("lehnt relative Pfade ab, auch wenn sie von hier aus darin liegen", () => {
+    for (const path of ["", ".", "x", join("dev", "x")])
+      expect(isInside(path, parse(process.cwd()).root), path).toBe(false);
+  });
+
   it("nimmt Namen, die nur mit zwei Punkten beginnen", () => {
     expect(isInside("/tmp/..x", "/tmp", posix)).toBe(true);
   });
