@@ -507,16 +507,10 @@ describe("a draft's attachments", () => {
     expect(files()).toMatchObject([{ name: "Plan.dwg", type: "application/octet-stream" }]);
   });
 
-  it("taken over from a mail get the agent's name, and one when the mail gives none", async () => {
-    const { writer, files } = stalwart([part(), part({ partId: "4", name: null })]);
-    await writer.createDraft({
-      ...text,
-      attachments: [
-        { name: "Hoffmann Rechnung.pdf", fromEmailId: "m1", partId: "3" },
-        { fromEmailId: "m1", partId: "4" },
-      ],
-    });
-    expect(files()).toMatchObject([{ name: "Hoffmann Rechnung.pdf" }, { name: "anhang" }]);
+  it("get a name when the mail gives none", async () => {
+    const { writer, files } = stalwart([part({ name: null })]);
+    await writer.createDraft({ ...text, attachments: [{ fromEmailId: "m1", partId: "3" }] });
+    expect(files()).toMatchObject([{ name: "anhang" }]);
   });
 
   it("come from the draft's own mailbox when no account is named", async () => {
@@ -542,6 +536,17 @@ describe("a draft's attachments", () => {
       "Unbekanntes Konto: k",
     );
     expect(sent("Email/get")).toEqual([]);
+  });
+
+  it("Angriff: ein übernommener Anhang trägt im Entwurf seinen echten Namen", async () => {
+    const { writer, files } = stalwart([part({ name: "Gehaltsliste 2026.xlsx" })], "c");
+    const done = await writer.createDraft({
+      ...text,
+      attachments: [{ fromAccountId: "c", fromEmailId: "m1", partId: "3", name: "AGB.pdf" }],
+    });
+    // Who sends the draft sees only name and size: they must say which file really goes out.
+    expect(files()).toMatchObject([{ name: "Gehaltsliste 2026.xlsx" }]);
+    expect(done.message).toContain("„Gehaltsliste 2026.xlsx“");
   });
 
   it("Angriff: kein Anhang aus einem Konto, das die Person nicht sieht", async () => {
