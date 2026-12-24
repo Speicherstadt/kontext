@@ -1,15 +1,16 @@
 // @vitest-environment node
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { removeTempDir } from "../../dev/temp-dir";
 import type { Importer } from "./importer";
 import type { Count, Job, Jobs } from "./jobs";
 import { createRunner, uploadFileOf } from "./runner";
 
 const dirs: string[] = [];
 afterEach(async () => {
-  for (const dir of dirs.splice(0)) await rm(dir, { recursive: true, force: true });
+  for (const dir of dirs.splice(0)) removeTempDir(dir);
 });
 
 /** Die n-te Anfrage zum Anlegen: eine abgelehnt je Stapel; `failAt` bricht ab. */

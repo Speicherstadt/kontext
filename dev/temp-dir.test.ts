@@ -15,7 +15,7 @@ describe("removeTempDir", () => {
     ["der leere Pfad", ""],
     ["das Arbeitsverzeichnis", "."],
     ["ein relativer Pfad", join("dev", "x")],
-    ["der volle Pfad des Arbeitsverzeichnisses", process.cwd()],
+    ["ein voller Pfad außerhalb", join(parse(tmpdir()).root, "work", "kontext")],
     ["das Temp-Verzeichnis selbst", tmpdir()],
     ["die Wurzel", parse(tmpdir()).root],
     ["ein Ausbruch über ..", `${tmpdir()}/x/../..`],

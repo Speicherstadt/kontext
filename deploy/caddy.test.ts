@@ -6,12 +6,13 @@
  * Die Dienste vertritt ein Echo-Server, der die empfangenen Header zurückgibt.
  */
 import { type ChildProcess, spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer, request, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { removeTempDir } from "../dev/temp-dir";
 import { ensureCaddy } from "./caddy-binary";
 
 const UPSTREAMS = ["kontext:3000", "stalwart:8080", "livekit:7880", "schreibzeug:3000"] as const;
@@ -165,7 +166,7 @@ beforeAll(async () => {
 afterAll(() => {
   for (const child of caddies) child.kill();
   for (const server of servers) server.close();
-  rmSync(root, { recursive: true, force: true });
+  removeTempDir(root);
 });
 
 describe("Caddy as the HTTP distributor behind a reverse proxy", () => {
