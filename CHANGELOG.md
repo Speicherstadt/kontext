@@ -7,6 +7,8 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 
 ## Unreleased
 
+- Mail: the list no longer jumps down when the first mail is selected; the actions take the place of the
+  title and the search.
 - Mail: “Send confidentially” to your own address now sends the mail: it arrives encrypted in your
   inbox and in “Sent”. Before, Kontext said it was sent and the text was gone; next to other
   recipients, your own address was dropped silently (#616).

@@ -102,7 +102,7 @@ const List = ({ open, onOpen }: { open: string; onOpen?: (row: Row) => void }) =
         return scroller.current;
       },
     } as never,
-    searchRef: { current: null },
+    onSearch: () => undefined,
     pickOpen: () => undefined,
     onOpen: onOpen ?? (() => undefined),
   });
