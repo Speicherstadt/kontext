@@ -415,6 +415,7 @@ IMAP and SMTP.
   flag them (Stalwart does not separate that); “Edit” also files mails, deletes them and changes
   events and contacts. The deputy cannot send on your behalf or create folders; folders created
   later are not included (simply share again), except Scheduled.
+  What arrives or changes in what you shared shows in her open app within 30 seconds, without reloading.
   “Who has access” shows every colleague who may read or change any of it, including what was shared individually
   via “Share”. “Revoke all” takes all of that away from her at once; only that she,
   like everyone, sees when you are busy remains. [More](architecture.md#vertretung)

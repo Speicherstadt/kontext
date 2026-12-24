@@ -7,6 +7,7 @@ import { useChatAnnouncer } from "@/features/chat/use-chat-announcer";
 import { DocumentsHost } from "@/features/documents/documents-host";
 import { useLive } from "@/features/live/use-live";
 import { usePush } from "@/features/live/use-push";
+import { useSharedAccounts } from "@/features/live/use-shared-accounts";
 import { keepPushSubscription } from "@/features/notifications/device-settings";
 import { NotificationBell } from "@/features/notifications/notification-bell";
 import { useKeptUnlocked } from "@/features/pgp/kept-unlocked";
@@ -32,6 +33,7 @@ export const Route = createFileRoute("/_app")({
 
 function AppLayout() {
   usePush();
+  useSharedAccounts();
   // Notifications with Kontext closed: this browser's subscription belongs to this sign-in.
   useEffect(() => void keepPushSubscription(), []);
   useLive(useMe(), useChatAnnouncer());
