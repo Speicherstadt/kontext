@@ -163,10 +163,12 @@ const MailboxBadge = ({ label, title }: { label: string; title: string }) => {
     <Tooltip label={title}>
       <span className={cn(BADGE, "grid-cols-[auto_auto_minmax(1rem,max-content)]")}>
         <Users size={12} aria-hidden="true" />
-        <span aria-hidden="true">{label.slice(0, at)}</span>
-        {/* Direkt hinter dem @, ohne Abstand. */}
-        <span aria-hidden="true" className="-ml-1 truncate">
-          {label.slice(at)}
+        {/* Beide Teile in einem Element, damit die Adresse am Stück im DOM steht; als Subgrid
+            behalten sie die Spalten des Abzeichens. */}
+        <span aria-hidden="true" className="col-span-2 grid grid-cols-subgrid">
+          <span>{label.slice(0, at)}</span>
+          {/* Direkt hinter dem @, ohne Abstand. */}
+          <span className="-ml-1 truncate">{label.slice(at)}</span>
         </span>
         <span className="sr-only">{title}</span>
       </span>
