@@ -128,23 +128,11 @@ export const FilterChips = ({
 
 type Picks = ReturnType<typeof useListPicks>;
 
-/** Title, counts, sorting and "Auswählen" – or the selection bar while mails are picked. */
-const ListTitle = ({ props, picks, showBar }: { props: Props; picks: Picks; showBar: boolean }) => {
+/** Title, counts, sorting and "Auswählen". */
+const ListTitle = ({ props, picks }: { props: Props; picks: Picks }) => {
   const { rows, title, subtitle, unread, sortable = true } = props;
-  if (showBar)
-    return (
-      <SelectionBar
-        picked={picks.picked}
-        allPicked={picks.picked.length === rows.length && rows.length > 0}
-        onPickAll={picks.pickAll}
-        onClear={picks.clear}
-        folderId={props.folderId}
-        inJunk={props.inJunk ?? false}
-        isDraft={props.isDraft}
-      />
-    );
   return (
-    <div className="flex items-baseline justify-between gap-2">
+    <div className="flex min-h-7 items-baseline justify-between gap-2">
       <h1 className="m-0 truncate text-[30px] leading-tight font-semibold md:text-[18px]">
         {title}
         {subtitle ? (
@@ -171,7 +159,7 @@ type HeaderProps = {
 };
 
 const ListHeader = ({ props, picks, showBar, searchRef }: HeaderProps) => {
-  const { search, filters, listAction } = props;
+  const { rows, search, filters, listAction } = props;
   const chips = filters ?? (
     <FilterChips
       options={[
@@ -183,8 +171,24 @@ const ListHeader = ({ props, picks, showBar, searchRef }: HeaderProps) => {
   return (
     <header className="flex flex-col gap-3 px-4 pt-3 pb-3 md:pt-4">
       <PhoneBar accountLabel={props.accountLabel} />
-      <ListTitle props={props} picks={picks} showBar={showBar} />
-      <SearchBox ref={searchRef} key={search.q ?? ""} initial={search.q} />
+      {/* The bar lies over title and search: the rows stay put, the next click hits its row. */}
+      <div className="grid *:col-start-1 *:row-start-1">
+        <div className={cn("flex min-w-0 flex-col gap-3", showBar && "invisible")}>
+          <ListTitle props={props} picks={picks} />
+          <SearchBox ref={searchRef} key={search.q ?? ""} initial={search.q} />
+        </div>
+        {showBar ? (
+          <SelectionBar
+            picked={picks.picked}
+            allPicked={picks.picked.length === rows.length && rows.length > 0}
+            onPickAll={picks.pickAll}
+            onClear={picks.clear}
+            folderId={props.folderId}
+            inJunk={props.inJunk ?? false}
+            isDraft={props.isDraft}
+          />
+        ) : null}
+      </div>
       {listAction ? (
         <div className="flex items-center justify-between gap-2">
           {chips}
