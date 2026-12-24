@@ -21,6 +21,7 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   Windows) ticked ones show their tick, and open tasks in the calendar no longer look done.
 - Mail: screen readers now say “Unread” before the sender of an unread mail in the list, and the blue dot
   stays visible with forced colors (contrast themes on Windows).
+- Mail and contacts: Esc clears the selection; only the next Esc closes the open mail.
 - Mail: Shift-click in the list now includes the open mail as the start of the range, and no longer
   leaves a black bar between picture and text; the focus ring goes around the whole row.
 - Mail: the checkbox in the list appears only when the mouse is over the sender's picture, no longer

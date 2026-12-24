@@ -77,6 +77,7 @@ export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
     byLetter(people).flatMap(([, cards]) => cards.map(contactKey)),
     `${search.book ?? ""}/${text}/${pickable}`,
   );
+  useShortcuts({ esc: picking.showBar ? picking.clear : undefined }, { onCheckbox: true });
   const picked = people.filter((card) => picking.selected.has(contactKey(card)));
   const listMenu = useListMenu(search.book, picking.clear, { contacts, books, selected, picked });
 

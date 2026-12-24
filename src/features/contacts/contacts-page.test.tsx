@@ -35,6 +35,9 @@ vi.mock("@/features/photos/colleague-avatar", () => ({
 vi.mock("./contact-list", () => ({ ContactList: () => null }));
 vi.mock("./contact-views", () => ({ ContactViews: () => null }));
 vi.mock("./books-dialog", () => ({ BooksDialog: () => null }));
+vi.mock("./contact-selection-bar", () => ({
+  ContactSelectionBar: ({ picked }: { picked: Contact[] }) => <p>{picked.length} ausgewählt</p>,
+}));
 vi.mock("./contact-menu", () => ({ contactMenu: () => () => null }));
 const task = {
   id: "t1",

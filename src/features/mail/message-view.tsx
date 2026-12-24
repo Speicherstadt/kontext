@@ -69,7 +69,8 @@ export const MessageView = ({ accountId, mailbox, emailId }: Props) => {
   const wide = useMediaQuery("(min-width: 1536px)");
   const close = useCloseMail();
   // Here, not in the toolbar: Esc also closes a mail that is still loading (j, k, Esc in a row).
-  useShortcuts({ esc: emailId ? () => void close() : undefined });
+  // Last: with mails picked, the list takes the first Esc.
+  useShortcuts({ esc: emailId ? () => void close() : undefined }, { last: true });
   useMarkRead(accountId, mailbox, email);
   if (!emailId) {
     return (

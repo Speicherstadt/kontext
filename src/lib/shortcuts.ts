@@ -59,6 +59,7 @@ export type ShortcutAction =
   | "unread"
   | "undo"
   | "select"
+  | "clearSelection"
   | "print"
   | "newTask"
   | "discuss"
@@ -103,6 +104,7 @@ export const SHORTCUTS: { group: ShortcutGroup; keys: string[]; action: Shortcut
   { group: "calendar", keys: ["z", "Strg+Z"], action: "undoDelete" },
   { group: "contacts", keys: ["c"], action: "newContact" },
   { group: "contacts", keys: ["/"], action: "search" },
+  { group: "contacts", keys: ["Esc"], action: "clearSelection" },
 ];
 
 /** Apple devices (macOS, iOS, iPadOS) take ⌘ where others take Ctrl ("Strg"). */

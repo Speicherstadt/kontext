@@ -9,6 +9,8 @@ type Options = {
    * seem to mean that.
    */
   onCheckbox?: boolean;
+  /** After all others: Esc closes the open mail only when nothing else on the page took it. */
+  last?: boolean;
 };
 
 const isCheckbox = (target: EventTarget | null) =>
@@ -16,7 +18,7 @@ const isCheckbox = (target: EventTarget | null) =>
 
 export const useShortcuts = (
   handlers: Record<string, (() => void) | undefined>,
-  { onCheckbox = false }: Options = {},
+  { onCheckbox = false, last = false }: Options = {},
 ): void => {
   const latest = useRef(handlers);
   latest.current = handlers;
@@ -32,7 +34,10 @@ export const useShortcuts = (
       event.preventDefault();
       handler();
     };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [onCheckbox]);
+    // The event reaches the window after every listener of the document.
+    const target: EventTarget = last ? window : document;
+    const listener = (event: Event) => onKeyDown(event as KeyboardEvent);
+    target.addEventListener("keydown", listener);
+    return () => target.removeEventListener("keydown", listener);
+  }, [onCheckbox, last]);
 };

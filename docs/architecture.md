@@ -2262,7 +2262,8 @@ Keyboard shortcuts are single keys as in Gmail and are listed in `src/lib/shortc
 input field or a dialog has focus, no key does anything. A checkbox counts as an input field, except
 for the keys of the calendar, of the contacts (not while editing) and of the app bar (`onCheckbox` in
 `src/components/use-shortcuts.ts`): closing the context menu of a calendar or a task leaves the focus
-on its checkbox.
+on its checkbox. The same goes for Esc while mails or contacts are selected: it clears the selection,
+and the open mail closes only with the next one (`last`).
 
 ## Notifications { #benachrichtigungen }
 
