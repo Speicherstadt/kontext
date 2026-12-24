@@ -587,6 +587,28 @@ test.describe("Wischen am Handy @phone", () => {
   });
 });
 
+test.describe("Kästchen mit erzwungenen Farben (#705)", () => {
+  for (const colorScheme of ["light", "dark"] as const) {
+    test(`leer, angehakt und teils gewählt sehen verschieden aus (${colorScheme})`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme, forcedColors: "active" });
+      const subject = unique("Kontrastmodus");
+      await addMail("jonas", "jonas", subject);
+      await addMail("jonas", "jonas", unique("Kontrastmodus"));
+      await login(page);
+      await box(page, subject).check();
+      const all = page.getByRole("checkbox", { name: "Alle auswählen" });
+      await expect(all).toHaveJSProperty("indeterminate", true);
+      // Das System zeichnet sie; ein eigener Haken stünde in der falschen Farbe darauf.
+      for (const drawn of [box(page, subject), all]) {
+        await expect(drawn).toHaveCSS("appearance", "auto");
+        await expect(drawn).toHaveCSS("background-image", "none");
+      }
+    });
+  }
+});
+
 test.describe("Mails auswählen am Tablet", () => {
   test.use({ viewport: { width: 1024, height: 1366 }, hasTouch: true, isMobile: true });
 
