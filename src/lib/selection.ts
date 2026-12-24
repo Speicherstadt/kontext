@@ -17,7 +17,7 @@ export const toggleKey = (selected: Set<string>, key: string): Set<string> => {
   return next;
 };
 
-/** Shift: everything between the last one picked and this one, in list order, added. */
+/** Shift: everything between the anchor (`rangeStart`) and this one, in list order, added. */
 export const addRange = (
   selected: Set<string>,
   order: string[],
@@ -31,25 +31,41 @@ export const addRange = (
   return new Set([...selected, ...order.slice(low, high + 1)]);
 };
 
+/** The mail last clicked, picked or opened, and the one that was open then. */
+export type Anchor = { key: string; open: string | undefined };
+
+/**
+ * Where a Shift-range begins: at the mail last clicked, be it picked or opened. A mail opened since
+ * the last pick comes first; one that left the list is passed over.
+ */
+export const rangeStart = (
+  order: string[],
+  last: Anchor | undefined,
+  open: string | undefined,
+): string | undefined =>
+  (last?.open === open ? [last?.key, open] : [open, last?.key]).find(
+    (key) => key !== undefined && order.includes(key),
+  );
+
 export type RowClick = "open" | "toggle" | "range";
 
 /**
  * What a click on a mail's line does. Shift and Ctrl/⌘ pick instead of opening, as in Outlook
- * and a file manager. On a phone, while picking, a tap anywhere on the line picks, as in Gmail's
- * app: the box alone is a small target there. The desktop keeps opening, as Gmail does: list and
+ * and a file manager. On phones and tablets, while picking, a tap anywhere on the line picks, as
+ * in Gmail's app: the box alone is a small target there. The desktop keeps opening, as Gmail does: list and
  * pane side by side show what is picked, and the box has a column of its own.
  */
 export const rowClick = ({
   shift,
   ctrl,
   picking,
-  phone,
+  touch,
 }: {
   shift: boolean;
   ctrl: boolean;
   picking: boolean;
-  phone: boolean;
-}): RowClick => (shift ? "range" : ctrl || (picking && phone) ? "toggle" : "open");
+  touch: boolean;
+}): RowClick => (shift ? "range" : ctrl || (picking && touch) ? "toggle" : "open");
 
 /** Only what is still in the list (after moving, a new page, another filter). */
 export const keepListed = (selected: Set<string>, order: string[]): Set<string> => {

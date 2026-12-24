@@ -7,6 +7,13 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 
 ## Unreleased
 
+- Mail: Shift-click in the list now includes the open mail as the start of the range, and no longer
+  leaves a black bar between picture and text; the focus ring goes around the whole row.
+- Mail: the checkbox in the list appears only when the mouse is over the sender's picture, no longer
+  anywhere on the row, so the pictures stay put while you move through the list. Tablets, which
+  cannot hover, now have “Select” beside the title, and a tap on the row then selects the mail.
+- Mail: selected mails stay blue under the mouse, the open one a little stronger; flagged ones stay
+  orange. `j` and `k` take the keyboard focus along, so Enter no longer goes back to the mail before.
 - Signatures: your own and the company signature take a finished signature as HTML (“Editor / HTML”, or
   load the file) with layout tables and fonts, and logos and pictures with alternative text, width and
   link. Pictures go out inside the mail. A signature from HTML is one closed block in the mail (#653).

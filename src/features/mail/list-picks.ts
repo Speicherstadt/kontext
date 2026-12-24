@@ -5,17 +5,31 @@ import { type RefObject, useEffect, useState } from "react";
 import { useUndoShortcut } from "@/components/undo";
 import { useShortcuts } from "@/components/use-shortcuts";
 import type { MailSearch } from "@/features/mail/search-params";
-import { addRange, keepListed, type Picked, pickKey, toggleKey } from "@/lib/selection";
+import {
+  type Anchor,
+  addRange,
+  keepListed,
+  type Picked,
+  pickKey,
+  rangeStart,
+  toggleKey,
+} from "@/lib/selection";
 import type { Row } from "./list-frame";
 import type { SearchBoxHandle } from "./search-box";
 
 /**
  * Picking rows: one by one, a range with Shift, or all; kept only while listed. Another folder or
- * search (`resetKey`) starts without a selection.
+ * search (`resetKey`) starts without a selection. `open` is the open mail's key, where a range can
+ * begin too; from the URL, since its row may load only later.
  */
-export const useListPicks = (rows: Row[], accountOf: (row: Row) => string, resetKey: string) => {
+export const useListPicks = (
+  rows: Row[],
+  accountOf: (row: Row) => string,
+  resetKey: string,
+  open: string | undefined,
+) => {
   const order = rows.map((row) => pickKey(accountOf(row), row.email.id));
-  const [picks, setPicks] = useState<{ keys: Set<string>; anchor?: string }>({ keys: new Set() });
+  const [picks, setPicks] = useState<{ keys: Set<string>; anchor?: Anchor }>({ keys: new Set() });
   const [selecting, setSelecting] = useState(false);
   const selected = keepListed(picks.keys, order);
   const picked: Picked[] = rows
@@ -28,22 +42,36 @@ export const useListPicks = (rows: Row[], accountOf: (row: Row) => string, reset
   const pick = (key: string, shift: boolean) =>
     setPicks((current) => ({
       keys: shift
-        ? addRange(keepListed(current.keys, order), order, current.anchor, key)
+        ? addRange(
+            keepListed(current.keys, order),
+            order,
+            rangeStart(order, current.anchor, open),
+            key,
+          )
         : toggleKey(keepListed(current.keys, order), key),
-      anchor: key,
+      anchor: { key, open },
     }));
+  // Told, not only read from the URL: opening the mail that is already open changes nothing there.
+  const opened = (key: string) =>
+    setPicks((current) => ({ ...current, anchor: { key, open: key } }));
   // biome-ignore lint/correctness/useExhaustiveDependencies: only the list's identity matters
   useEffect(() => {
     setPicks({ keys: new Set() });
     setSelecting(false);
   }, [resetKey]);
   const pickAll = () => setPicks({ keys: new Set(order) });
-  return { selected, picked, clear, pick, pickAll, selecting, setSelecting };
+  return { selected, picked, clear, pick, opened, pickAll, selecting, setSelecting };
 };
 
 /** Whether a row is the open mail. */
 export const isOpen = (row: Row, search: MailSearch) =>
   row.email.id === search.email && (!row.account || row.account.id === search.account);
+
+/** Moves the focus to a row's link, if it stands in the list; else Enter would open the old row. */
+const focusRow = (list: HTMLElement | null, index: number) => {
+  if (list?.contains(document.activeElement))
+    list.querySelector<HTMLElement>(`[data-index="${index}"] a`)?.focus({ preventScroll: true });
+};
 
 type Keys = {
   rows: Row[];
@@ -52,16 +80,27 @@ type Keys = {
   virtualizer: Virtualizer<HTMLDivElement, Element>;
   searchRef: RefObject<SearchBoxHandle | null>;
   pickOpen: (row: Row) => void;
+  onOpen: (row: Row) => void;
 };
 
 /** c: a new mail, /: the search, j / k: the next or previous mail, x: the open mail into the selection. */
-export const useListKeys = ({ rows, search, isDraft, virtualizer, searchRef, pickOpen }: Keys) => {
+export const useListKeys = ({
+  rows,
+  search,
+  isDraft,
+  virtualizer,
+  searchRef,
+  pickOpen,
+  onOpen,
+}: Keys) => {
   const navigate = useNavigate();
   const step = (by: 1 | -1) => {
     const current = rows.findIndex((row) => isOpen(row, search));
     const next = rows[current === -1 ? 0 : current + by];
     if (!next) return;
+    onOpen(next);
     virtualizer.scrollToIndex(rows.indexOf(next), { align: "auto" });
+    focusRow(virtualizer.scrollElement, rows.indexOf(next));
     void navigate({
       to: ".",
       search: (prev) => ({
