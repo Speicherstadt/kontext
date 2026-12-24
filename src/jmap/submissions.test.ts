@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { delayReason, heldState } from "./submissions";
+import type { JmapClient } from "./client";
+import { delayReason, heldState, unsend } from "./submissions";
 
 // What Stalwart 1.1 answers in EmailSubmission.deliveryStatus (crates/smtp/src/queue/submission.rs).
 const greylisted =
@@ -52,5 +53,18 @@ describe("heldState", () => {
     expect(heldState({ sendAt: "2026-11-24T12:38:00Z", delay: "Please try later." }, now)).toBe(
       "delayed",
     );
+  });
+});
+
+describe("unsend", () => {
+  it("sagt es, wenn die gestoppte Mail nicht zu den Entwürfen kam", async () => {
+    const client = {
+      request: async () => [
+        ["EmailSubmission/set", { updated: { s1: null } }, "c"],
+        ["Email/set", { notUpdated: { m1: { type: "notFound" } } }, "c"],
+      ],
+    } as unknown as JmapClient;
+    const held = { submissionId: "s1", emailId: "m1" };
+    await expect(unsend(client, "jonas", held, "drafts")).rejects.toThrow("Entwurf");
   });
 });
