@@ -329,3 +329,34 @@ describe("useEncryptedSend: die eigene Adresse ist Empfänger wie jede andere (#
     expect(fake.sendEmail).not.toHaveBeenCalled();
   });
 });
+
+describe("useEncryptedSend: der Eintrag zur eigenen Adresse unter den bekannten zählt nicht", () => {
+  it("verschlüsselt nicht an einen Schlüssel, der zur eigenen Adresse hinterlegt ist", async () => {
+    fake.keys = [PGP, { email: SELF, publicKey: "fremder-key" }];
+
+    await send("anna@pgp.test", SELF);
+
+    expect(fake.encryptMail).toHaveBeenCalledWith(
+      expect.objectContaining({ recipientKeys: ["anna-key"] }),
+    );
+  });
+
+  it("verschlüsselt nicht an ein Zertifikat, das zur eigenen Adresse hinterlegt ist", async () => {
+    fake.certs = [SMIME, { email: SELF, certificate: "fremdes-cert", notAfter: "2999-01-01" }];
+
+    await send("sandra@smime.test", SELF);
+
+    expect(fake.smimeMail).toHaveBeenCalledWith(
+      expect.objectContaining({ recipientCerts: ["sandra-cert"] }),
+    );
+  });
+
+  it("legt sich bei PGP und S/MIME unter den anderen in die PGP-Mail, nur einmal", async () => {
+    await send("anna@pgp.test", "sandra@smime.test", SELF);
+
+    expect(rawSends().map((sent) => sent.recipients)).toEqual([
+      ["anna@pgp.test", SELF],
+      ["sandra@smime.test"],
+    ]);
+  });
+});
