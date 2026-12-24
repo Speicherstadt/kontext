@@ -52,6 +52,9 @@ export const useStartMailDrag = () => {
   };
 };
 
+/** Ob gerade eine Mail gezogen wird; ihr Inhalt ist erst beim Ablegen lesbar. */
+export const dragsMail = (event: DragEvent) => event.dataTransfer.types.includes(TYPE);
+
 const readMailDrag = (event: DragEvent): DraggedMail | undefined => {
   const data = event.dataTransfer.getData(TYPE);
   return data ? (JSON.parse(data) as DraggedMail) : undefined;
