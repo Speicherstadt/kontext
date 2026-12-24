@@ -182,6 +182,12 @@ Resurfaced mails are not pinned to the top in these two filters, since they belo
 someone. Only those whose folder gives them `maySetMetadata` may write the assignment; “Read only”
 does not give it, which is why the menu is missing there.
 
+Archiving ticks off the open mails assigned to whoever archives them (`finishedByArchiving` in
+`src/lib/assignment.ts`), in the same `Email/set` as the move, so both happen or neither. Mails
+assigned to colleagues stay open, and so does everything in the trash or in Spam. Stalwart wants
+`maySetMetadata` in every folder involved (`crates/jmap/src/email/set.rs`); without it, the mail is
+only archived. “Undo” opens the assignment again, unless someone changed it since.
+
 The menu offers only the members of the mailbox, plus whoever currently has the mail. JMAP does not name
 the members of a group (the principal has none, `crates/jmap-proto/src/object/principal.rs`),
 so the Kontext server reads them with its Stalwart key: `GET /api/company/mailbox-members`

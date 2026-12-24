@@ -290,6 +290,25 @@ test.describe("Alle mir zugewiesenen", () => {
     await expect(list.getByText(fromInfo)).toHaveCount(0);
   });
 
+  test("Archivieren hakt ab, „Rückgängig“ öffnet die Zuweisung wieder", async ({ page }) => {
+    const subject = unique("Archiviert erledigt");
+    await addMail("jonas", "info", subject);
+    const jonas = await personalAccountId("jonas");
+    await assign("jonas", "info", subject, jonas);
+    await login(page, "jonas");
+    await openMailbox(page, "info");
+    await inbox(page).getByText(subject).click();
+    await expect(page.getByRole("heading", { name: subject })).toBeVisible();
+    await page.keyboard.press("e");
+    await expect(page.getByText("Archiviert und erledigt")).toBeVisible();
+    await expect
+      .poll(() => assignmentOn("jonas", "info", subject))
+      .toEqual({ assignee: jonas, state: "done" });
+    await page.keyboard.press("z");
+    await expect(inbox(page).getByText(subject)).toBeVisible();
+    await expect.poll(() => assignmentOn("jonas", "info", subject)).toEqual({ assignee: jonas });
+  });
+
   test("„Alle mir zugewiesenen“ heißt anders als der Filter „Mir zugewiesen“ im Ordner", async ({
     page,
   }) => {
