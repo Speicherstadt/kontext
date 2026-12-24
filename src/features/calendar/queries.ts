@@ -39,6 +39,7 @@ import { participationStatus } from "@/lib/participation";
 import { m } from "@/paraglide/messages";
 import { CALENDAR_COLORS } from "./calendar-colors";
 import { forgetHiddenCalendar, useHiddenCalendars } from "./hidden-calendars";
+import { useShownEvents } from "./pending-delete";
 
 /** A calendar together with the account it lives in. */
 export type CalendarRef = {
@@ -310,7 +311,7 @@ export const useEvents = (from: string, to: string) => {
     }
   });
   return {
-    data: events,
+    data: useShownEvents(events),
     calendars,
     isPending: calendarsPending || results.some((result) => result.isPending),
   };
@@ -339,7 +340,7 @@ export const useEventSearch = (words: string) => {
     })),
   );
   return {
-    hits: orderHits(found, new Date()),
+    hits: orderHits(useShownEvents(found), new Date()),
     isFetching: results.some((result) => result.isFetching),
   };
 };
@@ -348,7 +349,7 @@ export const useEventSearch = (words: string) => {
 export const useEventsWith = (email: string | undefined) => {
   const client = useClient();
   const accountId = useCalendarAccountId();
-  return useQuery({
+  const query = useQuery({
     queryKey: [accountId, "events", "with", email],
     queryFn: async () => {
       const today = fromLocal(`${dateKey(new Date())}T00:00:00`);
@@ -363,6 +364,8 @@ export const useEventsWith = (email: string | undefined) => {
     },
     enabled: Boolean(accountId && email),
   });
+  const shown = useShownEvents(query.data ?? []);
+  return { ...query, data: query.data && shown };
 };
 
 /** The series an instance belongs to; holds the rule the editor shows. */

@@ -65,6 +65,7 @@ export type ShortcutAction =
   | "close"
   | "newEvent"
   | "today"
+  | "undoDelete"
   | "prevNext"
   | "views"
   | "newContact";
@@ -86,7 +87,7 @@ export const SHORTCUTS: { group: ShortcutGroup; keys: string[]; action: Shortcut
   { group: "mail", keys: ["#"], action: "delete" },
   { group: "mail", keys: ["s"], action: "flag" },
   { group: "mail", keys: ["!"], action: "spam" },
-  // The last of these four back; Ctrl+Z only outside text fields (features/mail/undo.ts).
+  // The last of these four back; Ctrl+Z only outside text fields (components/undo.ts).
   { group: "mail", keys: ["z", "Strg+Z"], action: "undo" },
   { group: "mail", keys: ["U"], action: "unread" },
   { group: "mail", keys: ["x"], action: "select" },
@@ -99,6 +100,7 @@ export const SHORTCUTS: { group: ShortcutGroup; keys: string[]; action: Shortcut
   { group: "calendar", keys: ["←", "→"], action: "prevNext" },
   { group: "calendar", keys: ["d", "w", "m", "l"], action: "views" },
   { group: "calendar", keys: ["p"], action: "print" },
+  { group: "calendar", keys: ["z", "Strg+Z"], action: "undoDelete" },
   { group: "contacts", keys: ["c"], action: "newContact" },
   { group: "contacts", keys: ["/"], action: "search" },
 ];
