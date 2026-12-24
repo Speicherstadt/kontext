@@ -341,7 +341,7 @@ It makes sure that
   does not route their public pages (`/book`, `/poll`), so people could create bookings and polls
   that nobody can reach. Only the two switches change, no data; turning them on again in Stalwart
   brings everything back;
-- the **role** `Kontext-Server` with exactly the rights from [Turning on Company
+- the **role** `Kontext-Server` with the rights from [Turning on Company
   admin](#firmenverwaltung-einschalten) exists (it inherits *User*), plus the **account**
   `kontext-server@firma.de` with this role and a random password, and an
   **API key** for this account;
@@ -352,9 +352,13 @@ It prints the new key once, as the line `STALWART_ADMIN_KEY=API_…`: enter it i
 (with Quadlet in `deploy/kontext.env`) and restart Kontext
 (`docker compose -f deploy/compose.yaml up -d`, with Quadlet `systemctl restart kontext`).
 
-The command changes only what is missing: if client, role, account or key already exist, it says so
-and at most adds missing rights or the scope; it does not create a second key.
-That is why it belongs to every update ([Updates](#6-updates)). If the key is lost, delete it
+On an existing `Kontext-Server` role, the command adds missing rights and removes only these
+obsolete rights if granted directly: `sysEnterpriseUpdate`, `sysCalendarAlarmGet`,
+`sysCalendarAlarmUpdate`, `sysCalendarSchedulingGet`, `sysCalendarSchedulingUpdate` and
+`actionInvalidateCaches`. It lists the rights it removed under “entfernt”. Other rights you
+added and inherited roles stay in place.
+
+The command reuses the existing account and key. If the key is lost, delete it
 in Stalwart on the account `kontext-server@` and run the command again. If
 Stalwart has several domains, `--domain firma.de` picks the one for the account the first time; after that
 it sticks to the account's domain. Without a terminal (for example in
@@ -1172,8 +1176,8 @@ docker compose -f deploy/compose.yaml up -d
 ```
 
 Before a Stalwart update to a new major version, read Stalwart's `UPGRADING` notes and
-make a backup first. After every update, run the [setup command](#einrichtungsbefehl) once
-more; it only adds what a new version needs and is still missing.
+make a backup first. After every update, run the [setup command](#einrichtungsbefehl) again
+to add missing rights and remove obsolete ones from `Kontext-Server`.
 
 ### Stalwart 1.3.2 { #stalwart-132 }
 

@@ -2,13 +2,19 @@ import { Editor } from "@tiptap/core";
 import { afterEach, describe, expect, it } from "vitest";
 import { richText } from "@/mail-core/rich-text";
 
-let editor: Editor | undefined;
-afterEach(() => editor?.destroy());
+/** Every editor of a test, also the second one: left open, its timer fires after jsdom is gone. */
+const editors: Editor[] = [];
+afterEach(() => {
+  for (const editor of editors.splice(0)) editor.destroy();
+});
 
-const write = (content: string) => {
-  editor = new Editor({ extensions: richText(), content });
+const open = (options: ConstructorParameters<typeof Editor>[0]) => {
+  const editor = new Editor(options);
+  editors.push(editor);
   return editor;
 };
+
+const write = (content: string) => open({ extensions: richText(), content });
 
 describe("richText", () => {
   it("writes size and colours as inline styles, which every mail program shows", () => {
@@ -68,7 +74,7 @@ describe("richText", () => {
 
 describe("richText with images", () => {
   it("keeps a picture's Content-ID and the size it was given", () => {
-    editor = new Editor({
+    const editor = open({
       extensions: richText(),
       content: '<p>Foto: <img src="blob:http://x/1" data-cid="bild-1@kontext" width="240"></p>',
     });
@@ -80,18 +86,17 @@ describe("richText with images", () => {
 
   it("keeps a picture's data in a signature, in a mail only with a Content-ID", () => {
     const data = "data:image/png;base64,iVBORw0KGgo=";
-    const kept = (content: string, embedded: boolean) => {
-      editor?.destroy();
-      editor = new Editor({ extensions: richText({ embedded }), content });
-      return editor.getHTML().includes(data);
-    };
+    const kept = (content: string, embedded: boolean) =>
+      open({ extensions: richText({ embedded }), content })
+        .getHTML()
+        .includes(data);
     expect(kept(`<p><img src="${data}"></p>`, true)).toBe(true);
     expect(kept(`<p><img src="${data}"></p>`, false)).toBe(false);
     expect(kept(`<p><img src="${data}" data-cid="bild-1@kontext"></p>`, false)).toBe(true);
   });
 
   it("keeps the link around a picture", () => {
-    editor = new Editor({
+    const editor = open({
       extensions: richText({ embedded: true }),
       content: '<p><a href="https://weber.test"><img src="https://weber.test/l.png"></a></p>',
     });

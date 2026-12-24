@@ -11,6 +11,8 @@ vi.mock("../db", async () => ({
 }));
 
 const { schema } = await import("../db");
+const { createAuth, DISABLED_PATHS } = await import("../auth");
+const { readEnv } = await import("../env");
 const { endSessionsOf, mountSignIn } = await import("./sign-in");
 
 const APP = "https://kontext.firma.test";
@@ -197,5 +199,20 @@ describe("POST /api/auth/sign-out", () => {
     expect((await signOut(OWN)).headers.get("clear-site-data")).toBe('"cache"');
     handler.mockImplementation(async () => Response.json({}, { status: 429 }));
     expect((await signOut(OWN)).headers.has("clear-site-data")).toBe(false);
+  });
+});
+
+describe("GET /api/auth/.well-known/openid-configuration", () => {
+  it("nennt Dokumente nur Adressen, die es gibt", async () => {
+    const env = readEnv({ BETTER_AUTH_SECRET: "x".repeat(48), BETTER_AUTH_URL: APP });
+    const auth = createAuth(env, {} as Db, {} as SignIn["grants"], async () => "");
+    const app = new Hono();
+    mountSignIn(app, { db: {}, grants: {}, auth, documents: {} } as unknown as SignIn);
+    const response = await app.request(`${APP}/api/auth/.well-known/openid-configuration`);
+    expect(response.headers.get("content-type")).toContain("application/json");
+    const named = Object.values((await response.json()) as Record<string, unknown>);
+    expect(named).toContain(`${APP}/api/auth/oauth2/authorize`);
+    expect(named).toContain(`${APP}/api/auth/oauth2/token`);
+    for (const path of DISABLED_PATHS) expect(named).not.toContain(`${APP}/api/auth${path}`);
   });
 });

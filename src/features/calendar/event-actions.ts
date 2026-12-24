@@ -1,15 +1,23 @@
 /**
  * Was das Fenster eines Termins (event-details.tsx) und sein Rechtsklick-Menü (event-menu.tsx)
  * anbieten, mit denselben Bedingungen: antworten, bearbeiten, duplizieren, Aufgabe zum Termin,
- * löschen (einen Termin, eine Serie oder ab diesem Termin).
+ * löschen (einen Termin, eine Serie oder ab diesem Termin; mit „Rückgängig“, pending-delete.ts).
  */
 import { useToast } from "@/components/ui/toast";
-import { type CalendarEvent, isInstance, isOrganizer, myParticipation } from "@/lib/jscalendar";
+import { forgetUndo, UNDO_MS, useUndoNotice } from "@/components/undo";
+import {
+  type CalendarEvent,
+  eventTitle,
+  isInstance,
+  isOrganizer,
+  myParticipation,
+} from "@/lib/jscalendar";
 import { isFirstDate } from "@/lib/series-split";
 import { eventLink } from "@/lib/task-context";
 import { m } from "@/paraglide/messages";
 import type { TaskStart } from "../tasks/task-dialog";
 import { useEventMutations } from "./mutations";
+import { scheduleDeletion } from "./pending-delete";
 import { calendarOf, isOthersPrivate, mayEdit, useCalendarRefs, useMyAddresses } from "./queries";
 import { useSplitSeries } from "./split-series";
 
@@ -38,7 +46,7 @@ export const useEventPermissions = (event: CalendarEvent | undefined) => {
 
 /**
  * `series`: die Serie eines Termins daraus, sobald geladen; ohne sie gibt es kein „Diesen und
- * folgende löschen“. `onDone`: nach dem Löschen (das Fenster schließt sich).
+ * folgende löschen“. `onDone`: gleich beim Löschen (das Fenster schließt sich).
  */
 export const useEventActions = (
   event: CalendarEvent,
@@ -50,14 +58,14 @@ export const useEventActions = (
   const { respond, remove } = useEventMutations();
   const split = useSplitSeries();
   const toast = useToast();
+  const offerUndo = useUndoNotice();
   // Answering is for the user's own calendar; in a colleague's it would answer for them.
   const me = calendar?.isPersonal ? myParticipation(event, mine) : undefined;
   const { accountId } = event;
 
-  const run = async (action: () => Promise<unknown>, done?: () => void) => {
+  const run = async (action: () => Promise<unknown>) => {
     try {
       await action();
-      done?.();
     } catch (error) {
       toast.show(m.common_error({ message: (error as Error).message }), "error");
     }
@@ -65,7 +73,29 @@ export const useEventActions = (
 
   const mayDelete = Boolean(calendar?.mayWrite) && !locked;
   const instance = isInstance(event);
-  const removeOne = () => run(() => remove.mutateAsync({ event }), onDone);
+  /** Gleich aus den Ansichten, gelöscht und abgesagt erst, wenn die Meldung weg ist. */
+  const removeLater = (
+    covers: (other: CalendarEvent) => boolean,
+    action: () => Promise<unknown>,
+  ) => {
+    const cancel = scheduleDeletion({
+      hides: (other) => other.accountId === accountId && covers(other),
+      run: () => run(action),
+      delay: UNDO_MS,
+      onStart: forgetUndo,
+    });
+    offerUndo(
+      m.calendar_event_deleted({ title: eventTitle(event, m.notifications_untitled()) }),
+      cancel,
+    );
+    onDone?.();
+  };
+  const removeOne = () =>
+    removeLater(
+      // Ein Einzeltermin steht in der Suche unter seiner gespeicherten Id (`baseEventId`).
+      (other) => other.id === event.id || (!instance && other.id === event.baseEventId),
+      () => remove.mutateAsync({ event }),
+    );
 
   return {
     ...permissions,
@@ -87,8 +117,18 @@ export const useEventActions = (
     /** Nur ab dem zweiten Termin einer geladenen Serie. */
     removeFollowing:
       instance && series && !isFirstDate(series, event.recurrenceId!)
-        ? () => run(() => split.endBeforeDate(event, series), onDone)
+        ? () =>
+            removeLater(
+              (other) =>
+                other.baseEventId === event.baseEventId &&
+                (other.recurrenceId ?? "") >= event.recurrenceId!,
+              () => split.deleteFollowing(event),
+            )
         : undefined,
-    removeSeries: () => run(() => remove.mutateAsync({ event, id: event.baseEventId! }), onDone),
+    removeSeries: () =>
+      removeLater(
+        (other) => other.id === event.baseEventId || other.baseEventId === event.baseEventId,
+        () => remove.mutateAsync({ event, id: event.baseEventId! }),
+      ),
   };
 };

@@ -1,9 +1,11 @@
 /**
  * The composer's action bar: the tools for the mail (attach, switches) on the left, what ends
- * writing on the right, "Senden" last – where the eye ends up after writing. On a phone (below
- * `md`) only attach, "Weitere Aktionen", discard and send stay in the row; the switches and "Als
- * Entwurf speichern" move into the menu, so every action fits on a 360–412 px screen. From `md`
- * on, all of them stand in the row.
+ * writing on the right, "Senden" last – where the eye ends up after writing. Where the pane is narrow
+ * (a phone, or beside folders and list) only attach, "Weitere Aktionen", discard and send stay in the
+ * row; the switches and "Als Entwurf speichern" move into the menu.
+ *
+ * The widths at which things change leave room for the longest row in German, with the button of
+ * Dokumente and "Unterschreiben"; e2e/composer-width.spec.ts holds them to it.
  */
 import {
   AlarmClock,
@@ -30,13 +32,12 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "@/components/ui/menu";
-import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/cn";
-import { LOCALE } from "@/lib/locale";
 import { m } from "@/paraglide/messages";
-import { defaultFollowUp, FollowUpSelect } from "./follow-up-select";
+import { ComposerChoices } from "./composer-choices";
+import { AutosaveNote, SaveDraftButton } from "./composer-draft-tools";
+import { defaultFollowUp } from "./follow-up-select";
 import { SendLater } from "./send-later";
-import { LINK_DAY_CHOICES } from "./use-encrypted-send";
 
 const ON = "bg-accent/10 text-accent-ink hover:bg-accent/15";
 const WARN = "bg-warn/10 text-warn hover:bg-warn/15";
@@ -184,7 +185,7 @@ const togglesOf = (p: Props): Toggle[] => [
     : []),
 ];
 
-/** Phones: the switches and "Als Entwurf speichern"; the trigger shows when a switch is on. */
+/** Where it is narrow: the switches and "Als Entwurf speichern"; the trigger shows when a switch is on. */
 const MoreMenu = ({ toggles, onSaveDraft }: { toggles: Toggle[]; onSaveDraft: () => void }) => {
   // A warning (encryption blocked) wins over the plain "on" look of an earlier switch.
   const active =
@@ -199,7 +200,7 @@ const MoreMenu = ({ toggles, onSaveDraft }: { toggles: Toggle[]; onSaveDraft: ()
           aria-label={m.mail_more()}
           title={m.mail_more()}
           tooltipSide="top"
-          className={cn("md:hidden", active?.onClass)}
+          className={cn("@[35rem]:hidden", active?.onClass)}
         >
           <MoreHorizontal size={16} />
         </Button>
@@ -269,17 +270,35 @@ const StatusLines = ({
 const SendButtons = ({ sending, canSend, encrypt, linkChoice, onSendLater }: Props) => {
   const disabled = sending || !canSend || Boolean(encrypt && linkChoice);
   return (
-    <span className="order-last flex">
+    <span className="order-last ml-auto flex">
       <Button
         type="submit"
         variant="primary"
         disabled={disabled}
+        aria-busy={sending}
         title={m.mail_send()}
         shortcut="send"
         tooltipSide="top"
         className="rounded-r-none"
       >
-        <Send size={16} /> {sending ? m.mail_sending() : m.mail_send()}
+        {/* Both names on top of each other: the button keeps its width while sending. */}
+        <span className="grid place-items-center">
+          <span
+            aria-hidden={sending}
+            className={cn(
+              "col-start-1 row-start-1 flex items-center gap-2",
+              sending && "invisible",
+            )}
+          >
+            <Send size={16} /> {m.mail_send()}
+          </span>
+          <span
+            aria-hidden={!sending}
+            className={cn("col-start-1 row-start-1", !sending && "invisible")}
+          >
+            {m.mail_sending()}
+          </span>
+        </span>
       </Button>
       <SendLater disabled={disabled} onPick={onSendLater} />
     </span>
@@ -289,12 +308,23 @@ const SendButtons = ({ sending, canSend, encrypt, linkChoice, onSendLater }: Pro
 /** Discard, attach and the switches on the left; the autosave note, save as draft and send on the right. */
 export const ComposerActions = (props: Props) => {
   const { savedAt, onAttach, attachMore, onSaveDraft, onDiscard } = props;
-  const { encrypt, encryptBlocked, linkChoice, linkDays, onLinkDays, followUp, onFollowUp } = props;
+  const {
+    encrypt,
+    encryptBlocked,
+    linkChoice,
+    linkDays,
+    onLinkDays,
+    followUp,
+    onFollowUp,
+    signWith,
+  } = props;
   const fileInput = useRef<HTMLInputElement>(null);
   const toggles = togglesOf(props);
   return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex flex-wrap items-center gap-2 md:flex-nowrap">
+    // A container: what fits depends on the pane, which beside folders and list is narrow even on a
+    // wide screen. "Senden" keeps its place: what does not fit goes above it, never "Senden" below.
+    <div className="@container flex flex-col gap-1.5">
+      <div className="flex flex-wrap items-center gap-2">
         <input
           ref={fileInput}
           type="file"
@@ -327,41 +357,22 @@ export const ComposerActions = (props: Props) => {
             tooltipSide="top"
             aria-pressed={toggle.on}
             onClick={() => toggle.onChange(!toggle.on)}
-            className={cn("hidden md:inline-flex", toggle.on && toggle.onClass)}
+            className={cn("hidden @[35rem]:inline-flex", toggle.on && toggle.onClass)}
           >
             {toggle.icon}
           </Button>
         ))}
         <MoreMenu toggles={toggles} onSaveDraft={onSaveDraft} />
-        {encrypt && !encryptBlocked && !linkChoice && linkDays !== null ? (
-          <Select
-            aria-label={m.secure_link_days()}
-            title={m.secure_link_days()}
-            value={String(linkDays)}
-            onValueChange={(days) => onLinkDays(Number(days))}
-            options={LINK_DAY_CHOICES.map((days) => ({
-              value: String(days),
-              label: m.secure_link_days_option({ days }),
-            }))}
-            size="sm"
-            className="w-auto shrink-0"
-          />
-        ) : null}
-        {followUp ? <FollowUpSelect at={followUp} onPick={onFollowUp} /> : null}
-        <div className="flex-1" />
-        {savedAt ? (
-          <span role="status" className="hidden min-w-0 truncate text-[12px] text-muted sm:inline">
-            {m.mail_draft_autosaved({
-              time: savedAt.toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" }),
-            })}
-          </span>
-        ) : null}
+        <ComposerChoices
+          linkDays={encrypt && !encryptBlocked && !linkChoice ? linkDays : null}
+          onLinkDays={onLinkDays}
+          followUp={followUp}
+          onFollowUp={onFollowUp}
+          signable={!encrypt && signWith !== null}
+        />
+        <AutosaveNote savedAt={savedAt} />
         {/* Encrypted, nothing is saved as a draft (composer-draft.ts); the room goes to sending. */}
-        {encrypt ? null : (
-          <Button variant="ghost" size="sm" className="hidden md:inline-flex" onClick={onSaveDraft}>
-            {m.mail_save_draft()}
-          </Button>
-        )}
+        {encrypt ? null : <SaveDraftButton tight={followUp !== null} onSaveDraft={onSaveDraft} />}
       </div>
       <StatusLines {...props} />
     </div>

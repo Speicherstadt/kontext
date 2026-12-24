@@ -4,7 +4,7 @@
  * hear of it: the old series as changed, the new one as an invitation, as Outlook does it.
  */
 import { useClient } from "@/auth/auth";
-import { queryEvents } from "@/jmap/calendar";
+import { getEvent, queryEvents } from "@/jmap/calendar";
 import { type CalendarEvent, fromLocal } from "@/lib/jscalendar";
 import type { RecurrenceRule } from "@/lib/recurrence";
 import { endSeriesPatch, followingRule } from "@/lib/series-split";
@@ -45,6 +45,15 @@ export const useSplitSeries = () => {
       patch: endSeriesPatch(series, instance.recurrenceId!),
     });
 
+  /**
+   * Löscht das Datum und alle folgenden. Die Serie frisch vom Server: Gelöscht wird erst, wenn die
+   * Meldung weg ist (pending-delete.ts), und bis dahin kann sie sich geändert haben.
+   */
+  const deleteFollowing = async (instance: CalendarEvent) => {
+    const series = await getEvent(client, instance.accountId!, instance.baseEventId!);
+    if (series) await endBeforeDate(instance, series);
+  };
+
   /** Ends the series before the date and starts a new one there with `data`. */
   const changeFollowing = async (
     instance: CalendarEvent,
@@ -68,5 +77,5 @@ export const useSplitSeries = () => {
     await endBeforeDate(instance, series);
   };
 
-  return { changeFollowing, endBeforeDate, isPending: create.isPending || update.isPending };
+  return { changeFollowing, deleteFollowing, isPending: create.isPending || update.isPending };
 };

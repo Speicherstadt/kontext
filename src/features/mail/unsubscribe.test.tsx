@@ -12,15 +12,19 @@ vi.mock("@/mail-core/use-send-account", () => ({
   useSendAccount: () => ({ identities: [], mailboxes: [] }),
 }));
 
-const openDialog = (url: string) => {
+const showButton = (...urls: string[]) => {
   const email = {
     id: "m1",
     from: [{ name: "Fachhandel Nord", email: "news@fachhandel.example" }],
     keywords: {},
-    unsubscribe: [url],
+    unsubscribe: urls,
     unsubscribePost: null,
   } as unknown as EmailDetail;
   render(<UnsubscribeButton accountId="a" mailboxId="i" email={email} />);
+};
+
+const openDialog = (...urls: string[]) => {
+  showButton(...urls);
   fireEvent.click(screen.getByRole("button", { name: "Abbestellen" }));
   return screen.getByRole("dialog");
 };
@@ -50,5 +54,19 @@ describe("UnsubscribeButton: Abmeldung auf einer Webseite", () => {
 
   it("nennt keinen Host, wenn die Abmeldung per Mail geht", () => {
     expect(openDialog("mailto:abmelden@fachhandel.example").textContent).not.toContain("führt zu");
+  });
+});
+
+describe("UnsubscribeButton: Einträge, die sich nicht lesen lassen", () => {
+  afterEach(cleanup);
+
+  it("zeigt kein „Abbestellen“, wenn kein Eintrag brauchbar ist", () => {
+    showButton("mailto:%", "https://[");
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("nimmt den nächsten brauchbaren Eintrag", () => {
+    const text = openDialog("mailto:%", "https://news.fachhandel.example/abmelden").textContent;
+    expect(text).toContain("Der Link führt zu news.fachhandel.example");
   });
 });

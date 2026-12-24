@@ -12,6 +12,7 @@ import { useExternalAccounts } from "@/external-accounts/queries";
 import { AgentConnection } from "@/features/agents/agents-section";
 import { useConnections } from "@/features/agents/api";
 import { Badge, ConfirmButton } from "@/features/company/fields";
+import { useDocumentsConnected } from "@/features/documents/queries";
 import type { settingsSections } from "@/features/settings/sections";
 import type { OAuthGrant } from "@/jmap/oauth-grants";
 import { readingDate } from "@/lib/format";
@@ -57,8 +58,16 @@ const Manage = ({ section }: { section: (typeof settingsSections)[number] }) => 
   </Link>
 );
 
+/** Die Rückfrage vor dem Abmelden; der Server meldet dabei auch in Dokumente ab (server/wiring/sign-in.ts). */
+const useSignOutQuestion = () => {
+  const documents = useDocumentsConnected();
+  return (question: string) =>
+    documents ? `${question} ${m.access_sign_out_documents()}` : question;
+};
+
 const DeviceRow = ({ device }: { device: Device }) => {
   const signOut = useSignOutDevice();
+  const questionOf = useSignOutQuestion();
   const failed = useErrorToast();
   const name = deviceName(device);
   return (
@@ -78,7 +87,7 @@ const DeviceRow = ({ device }: { device: Device }) => {
         <ConfirmButton
           danger
           label={m.access_sign_out()}
-          question={m.access_sign_out_question({ name })}
+          question={questionOf(m.access_sign_out_question({ name }))}
           disabled={signOut.isPending}
           onConfirm={() => signOut.mutate(device.id, { onError: failed })}
         />
@@ -88,25 +97,38 @@ const DeviceRow = ({ device }: { device: Device }) => {
 };
 
 const DevicesCard = () => {
-  const { data: devices = [] } = useDevices();
-  const others = useSignOutOthers();
+  const { data: devices } = useDevices();
+  const documents = useDocumentsConnected();
+  const signOutOthers = useSignOutOthers();
+  const questionOf = useSignOutQuestion();
   const toast = useToast();
   const failed = useErrorToast();
+  // Solange die Liste fehlt, ist offen, ob es andere gibt: dann nennt die Rückfrage sie mit.
+  const others = devices?.some((device) => !device.current);
   return (
     <SettingsCard title={m.access_devices_title()} description={m.access_devices_hint()}>
       <Rows label={m.access_devices_title()}>
-        {devices.map((device) => (
+        {devices?.map((device) => (
           <DeviceRow key={device.id} device={device} />
         ))}
       </Rows>
-      {devices.some((device) => !device.current) ? (
+      {documents || others ? (
         <ConfirmButton
           label={m.access_sign_out_others()}
-          question={m.access_sign_out_others_question()}
-          disabled={others.isPending}
+          question={
+            others === false
+              ? m.access_sign_out_only_documents_question()
+              : questionOf(m.access_sign_out_others_question())
+          }
+          disabled={signOutOthers.isPending}
           onConfirm={() =>
-            others.mutate(undefined, {
-              onSuccess: ({ ended }) => toast.show(m.access_signed_out_others({ count: ended })),
+            signOutOthers.mutate(undefined, {
+              onSuccess: ({ ended }) =>
+                toast.show(
+                  documents && !ended
+                    ? m.access_signed_out_only_documents()
+                    : m.access_signed_out_others({ count: ended }),
+                ),
               onError: failed,
             })
           }
