@@ -28,7 +28,7 @@ const email: EmailSummary = {
   size: 100,
 };
 
-/** The line inside a link, as in the row: what a screen reader reads is the link's name. */
+/** Die Zeile in einem Link wie in der Liste: Ein Screenreader liest den Namen des Links. */
 const renderLine = (row: Row, addressedTo?: string) =>
   render(
     <a href="/mail">
@@ -44,7 +44,7 @@ const renderLine = (row: Row, addressedTo?: string) =>
 
 afterEach(cleanup);
 
-/** The name a screen reader gives the link. */
+/** Der Name, den ein Screenreader dem Link gibt. */
 const linkName = () => {
   let found = "";
   screen.getByRole("link", {

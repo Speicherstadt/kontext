@@ -123,26 +123,27 @@ const PILL =
   "inline-flex h-[18px] shrink-0 items-center gap-1 rounded-full px-1.5 text-[11px] font-medium";
 
 /**
- * A badge with an address. A grid, not a flex box: its last column shrinks down to the least
- * width it is given, and the badge in the line no further. A flex box would count the whole
- * address as its least width and never shrink, or with `min-w-0` shrink down to nothing.
+ * Ein Abzeichen mit Adresse. Ein Grid, keine Flexbox: Seine letzte Spalte schrumpft bis auf die
+ * Mindestbreite, die sie bekommt, das Abzeichen in der Zeile nicht weiter. Eine Flexbox zählte die
+ * ganze Adresse als Mindestbreite und schrumpfte nie, mit `min-w-0` dagegen bis auf nichts.
  */
 const BADGE =
   "grid items-center gap-1 rounded-md bg-subtle px-1.5 text-[11px] font-medium text-muted";
 
 /**
- * The own address a mail went to, when it is not the mailbox's main one. When narrow, the name
- * before the @ is cut first, the domain only after it: the domain is what tells the addresses apart.
+ * Die eigene Adresse, an die eine Mail ging, wenn es nicht die Hauptadresse des Postfachs ist. Wird
+ * es eng, kürzt sich zuerst der Name vor dem @, die Domain erst danach: Sie unterscheidet die
+ * Adressen.
  */
 export const AddressedBadge = ({ address }: { address: string }) => {
   const at = address.lastIndexOf("@");
   return (
-    // Inside the row's link: the hint shows on hover, a screen reader reads the whole sentence.
+    // Im Link der Zeile: Der Hinweis erscheint beim Darüberfahren, ein Screenreader liest den Satz.
     <Tooltip label={m.mail_sent_to_address({ address })}>
       <span className={cn(BADGE, "grid-cols-[auto_minmax(2.5rem,max-content)]")}>
         <AtSign size={12} aria-hidden="true" />
         <span aria-hidden="true" className="flex min-w-0">
-          {/* Gives way all but alone: the domain shrinks only once the name is down to „…“. */}
+          {/* Weicht fast allein: Die Domain schrumpft erst, wenn vom Namen „…“ bleibt. */}
           <span className="min-w-3 shrink-[999] truncate">{address.slice(0, at)}</span>
           <span className="min-w-3 truncate">{address.slice(at)}</span>
         </span>
@@ -153,8 +154,8 @@ export const AddressedBadge = ({ address }: { address: string }) => {
 };
 
 /**
- * The mailbox's badge in a combined list. Its name up to the @ always stays: it tells info@ from
- * rechnung@, so beside a task or an assignment the badge is never cut down to its icon.
+ * Das Abzeichen des Postfachs in einer gemeinsamen Liste. Der Name bis zum @ bleibt immer: Er
+ * unterscheidet info@ von rechnung@, neben Aufgabe oder Zuweisung bleibt so mehr als das Symbol.
  */
 const MailboxBadge = ({ label, title }: { label: string; title: string }) => {
   const at = label.lastIndexOf("@") + 1;
@@ -163,7 +164,7 @@ const MailboxBadge = ({ label, title }: { label: string; title: string }) => {
       <span className={cn(BADGE, "grid-cols-[auto_auto_minmax(1rem,max-content)]")}>
         <Users size={12} aria-hidden="true" />
         <span aria-hidden="true">{label.slice(0, at)}</span>
-        {/* Right after the @, not one gap away. */}
+        {/* Direkt hinter dem @, ohne Abstand. */}
         <span aria-hidden="true" className="-ml-1 truncate">
           {label.slice(at)}
         </span>

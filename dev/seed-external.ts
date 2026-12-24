@@ -1,8 +1,9 @@
 /**
- * The demo's other mailbox (#570): Jonas also has a private address at a mail provider, which
- * Kontext fetches into his inbox (server/external). Its mails show that address as their badge
- * (src/lib/own-addresses.ts `badgeAddresses`). Only the demo uses it (src/demo/external.ts); the
- * local Stalwart's seed knows no provider, its e2e tests take Max's mailbox over IMAP instead.
+ * Das weitere Postfach der Demo (#570): Jonas hat auch eine private Adresse bei einem Mailanbieter,
+ * die Kontext in seinen Posteingang holt (server/external). Ihre Mails zeigen diese Adresse als
+ * Abzeichen (src/lib/own-addresses.ts `badgeAddresses`). Nur die Demo nutzt es
+ * (src/demo/external.ts); die Testdaten des lokalen Stalwart kennen keinen Anbieter, die E2E-Tests
+ * holen dafür Max' Postfach über IMAP.
  */
 import type { DemoMail } from "./seed-second-domain";
 
@@ -12,7 +13,7 @@ export const EXTERNAL_ADDRESS = "jonas.weber@freemail.test";
 const verein: [string, string] = ["SV Bühl Handball", "vorstand@sv-buehl.test"];
 const shop: [string, string] = ["Fahrradladen Kessler", "service@kessler-raeder.test"];
 
-/** Fetched from the provider: one to the address in To, one by Bcc (only in Delivered-To). */
+/** Vom Anbieter abgeholt: eine an die Adresse in An, eine per Bcc (nur in Delivered-To). */
 export const externalMails: DemoMail[] = [
   {
     id: "training-januar@sv-buehl.test",

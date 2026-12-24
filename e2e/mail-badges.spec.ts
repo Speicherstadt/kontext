@@ -17,15 +17,15 @@ const METADATA = [
 ];
 
 /**
- * The badge of a shared mailbox in "Alle Posteingänge" (#562): a screen reader reads which mailbox
- * it is, and in a full line beside an assignment it keeps the name up to the @ instead of
- * shrinking to its icon.
+ * Das Abzeichen eines gemeinsamen Postfachs in „Alle Posteingänge“ (#562): Ein Screenreader liest,
+ * welches Postfach es ist, und in voller Zeile neben einer Zuweisung bleibt der Name bis zum @,
+ * statt bis aufs Symbol zu schrumpfen.
  */
 const mailboxBadge = async (page: Page, narrowList: boolean) => {
   const subject = unique("Anfrage Wärmepumpe mit Speicher");
   const client = jmapAs("jonas");
   const info = await mailboxAccountId("jonas", "info");
-  // From someone never written to: the line also carries „Erster Kontakt“.
+  // Von jemandem, mit dem es noch keine Mails gab: Die Zeile trägt auch „Erster Kontakt“.
   await addMail("jonas", "info", subject, {
     name: "Erika Test",
     email: `erika.${Date.now()}@example.test`,
@@ -43,7 +43,7 @@ const mailboxBadge = async (page: Page, narrowList: boolean) => {
       METADATA,
     );
     await login(page);
-    // The narrowest list beside an open mail.
+    // Die schmalste Liste neben einer offenen Mail.
     if (narrowList) await page.setViewportSize({ width: 800, height: 900 });
     await page.goto("/mail/all/inbox");
     const row = page
@@ -58,7 +58,7 @@ const mailboxBadge = async (page: Page, narrowList: boolean) => {
     const box = (locator: Locator) => locator.boundingBox().then((found) => found!);
     const [keptBox, badgeBox, rowBox] = await Promise.all([box(kept), box(badge), box(row)]);
     expect(keptBox.width).toBeGreaterThan(20);
-    // Whole inside the badge, and the badge inside the line, not cut off at its end.
+    // Ganz im Abzeichen, und das Abzeichen in der Zeile, nicht an ihrem Ende abgeschnitten.
     expect(keptBox.x + keptBox.width).toBeLessThanOrEqual(badgeBox.x + badgeBox.width);
     expect(badgeBox.x + badgeBox.width).toBeLessThanOrEqual(rowBox.x + rowBox.width);
   } finally {

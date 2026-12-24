@@ -1,8 +1,8 @@
 /**
- * Jonas's other mailbox in the demo (dev/seed-external.ts), as the Kontext server answers for it
- * (server/external/routes.ts): the list, "Jetzt abrufen" and sending as its address. There is no
- * provider behind it: fetching brings nothing new, and a mail sent through it goes nowhere, as
- * everything outside the company in the demo; it is filed under Sent as the server files it
+ * Jonas' weiteres Postfach in der Demo (dev/seed-external.ts), wie der Kontext-Server antwortet
+ * (server/external/routes.ts): die Liste, „Jetzt abrufen“ und Senden als diese Adresse. Dahinter
+ * steht kein Anbieter: Abrufen bringt nichts Neues, eine darüber gesendete Mail geht nirgendwohin,
+ * wie alles nach draußen in der Demo; sie liegt danach unter Gesendet wie beim Server
  * (server/external/send.ts).
  */
 import { EXTERNAL_ADDRESS, EXTERNAL_OWNER } from "../../dev/seed-external";
@@ -17,7 +17,7 @@ const account = (store: Store): ExternalAccount => ({
   id: ID,
   accountId: EXTERNAL_OWNER,
   email: EXTERNAL_ADDRESS,
-  // Not his name alone: from an outside address that would warn as a colleague's (colleague-name.ts).
+  // Nicht nur sein Name: Von fremder Adresse warnte der als der eines Kollegen (colleague-name.ts).
   name: "Jonas (privat)",
   provider: "other",
   imapHost: "imap.freemail.test",
@@ -34,7 +34,7 @@ const account = (store: Store): ExternalAccount => ({
   lastError: null,
 });
 
-/** The draft out of Drafts into Sent, no longer a draft. */
+/** Der Entwurf aus Entwürfe nach Gesendet, kein Entwurf mehr. */
 const fileAsSent = async (store: Store, request: Request) => {
   const {
     emailId = "",
@@ -54,7 +54,7 @@ const fileAsSent = async (store: Store, request: Request) => {
   return json({ ok: true, refused: [] });
 };
 
-/** The answer to a request for the other mailboxes, or null for any other path. */
+/** Die Antwort auf eine Anfrage zu den weiteren Postfächern, null für jeden anderen Pfad. */
 export const handleExternal = (
   store: Store,
   request: Request,

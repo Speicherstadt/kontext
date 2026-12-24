@@ -74,10 +74,11 @@ export const addressBadge = (email: Addressed, addresses: string[]): string | nu
 };
 
 /**
- * The addresses `addressBadge` takes for a mailbox: its own, and for the person's own mailbox also
- * those of the other mailboxes (Gmail, GMX, …) fetched into it (#570). They are no identities in
- * Stalwart, so only the badge counts them, not the sidebar's name nor the sender of an answer.
- * Empty as long as the own addresses are: the first other mailbox would be the main address.
+ * Die Adressen, die `addressBadge` für ein Postfach nimmt: seine eigenen, beim eigenen Postfach der
+ * Person auch die der weiteren Postfächer (Gmail, GMX, …), die hineingeholt werden (#570). Sie sind
+ * keine Identitäten in Stalwart; nur das Abzeichen zählt sie, nicht der Name in der Seitenleiste
+ * und nicht der Absender einer Antwort. Leer, solange die eigenen leer sind: Sonst gälte das erste
+ * weitere Postfach als Hauptadresse.
  */
 export const badgeAddresses = (own: string[], isPersonal: boolean, external: string[]): string[] =>
   isPersonal && own.length ? [...new Set([...own, ...external.map(baseAddress)])] : own;

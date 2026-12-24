@@ -220,7 +220,7 @@ test.describe("Jetzt abrufen im dunklen Design @phone", () => {
   });
 });
 
-/** A mail at Max's provider that reached him by Bcc: only Delivered-To names his address. */
+/** Eine Mail beim Anbieter von Max, die ihn per Bcc erreichte: Nur Delivered-To nennt ihn. */
 const addBccMail = async (subject: string) => {
   const client = jmapAs("max");
   const accountId = await personalAccountId("max");
@@ -243,7 +243,7 @@ const addBccMail = async (subject: string) => {
   assertSetOk(result, "Email/set");
 };
 
-/** Takes the test's mails out of a mailbox again: the lists of the tests after it show only their first rows. */
+/** Nimmt die Mails des Tests wieder heraus: Die Listen danach zeigen nur ihre ersten Zeilen. */
 const removeMails = async (user: string, subjects: string[]) => {
   const client = jmapAs(user);
   const accountId = await personalAccountId(user);
@@ -251,16 +251,16 @@ const removeMails = async (user: string, subjects: string[]) => {
   if (ids.length) await client.call("Email/set", { accountId, destroy: ids });
 };
 
-/** The row of a mail whose badge names Max's address, as a screen reader reads it (#570). */
+/** Die Zeile einer Mail mit der Adresse von Max als Abzeichen, wie ein Screenreader sie liest. */
 const badged = (where: Locator | Page, subject: string) =>
   where
     .getByRole("link", { name: new RegExp(`Ging an ${address("max").replaceAll(".", "\\.")}`) })
     .filter({ hasText: subject });
 
 /**
- * Anna fetches Max's mailbox: a mail to his address and one by Bcc carry it as their badge in the
- * inbox, in "Alle Posteingänge", in the search and in the open mail (#570). `check` goes on while
- * the mails are there.
+ * Anna holt das Postfach von Max ab: Eine Mail an seine Adresse und eine per Bcc tragen sie als
+ * Abzeichen im Posteingang, in „Alle Posteingänge“, in der Suche und in der offenen Mail (#570).
+ * `check` prüft weiter, solange die Mails da sind.
  */
 const badgesOfFetched = async (page: Page, check?: (toMax: string) => Promise<void>) => {
   test.setTimeout(90_000);
@@ -271,7 +271,7 @@ const badgesOfFetched = async (page: Page, check?: (toMax: string) => Promise<vo
     await login(page, "anna");
     await removeExternalAccounts(page);
     await connectMax(page, smtp.port);
-    // From someone never written to: the line also carries „Erster Kontakt“ and is full.
+    // Von jemandem ohne frühere Mails: Die Zeile trägt auch „Erster Kontakt“ und ist voll.
     await addMail("max", "max", toMax, {
       name: "Erika Test",
       email: `erika.${Date.now()}@example.test`,
@@ -288,7 +288,7 @@ const badgesOfFetched = async (page: Page, check?: (toMax: string) => Promise<vo
     await expect(badged(all, toMax)).toBeVisible();
     await expect(badged(all, byBcc)).toBeVisible();
 
-    // Stalwart indexes new mail in the background (e2e/attachment-search.spec.ts).
+    // Stalwart nimmt neue Mails im Hintergrund in den Index auf (e2e/attachment-search.spec.ts).
     await expect(async () => {
       await page.goto(`/mail/all/search?q=${encodeURIComponent(toMax)}`);
       await expect(badged(page, toMax)).toBeVisible({ timeout: 3000 });
@@ -311,12 +311,12 @@ test.describe("Adresse des weiteren Postfachs als Abzeichen (#570)", () => {
     page,
   }) => {
     await badgesOfFetched(page, async (toMax) => {
-      // A full line (#562): the badge gives way, the preview and the date stay.
+      // Eine volle Zeile (#562): Das Abzeichen weicht, Vorschau und Datum bleiben.
       await page.goto("/mail");
       const row = badged(page.getByRole("list", { name: "Posteingang" }), toMax);
       await expect(row).toContainText("Erster Kontakt");
       const domain = row.getByText("@weber-haustechnik.test", { exact: true });
-      // Cut, not whole: the line has no room for all of it.
+      // Gekürzt, nicht ganz: Die Zeile hat nicht genug Platz.
       const parts = domain.locator("..");
       expect(
         await parts.evaluate((both) =>

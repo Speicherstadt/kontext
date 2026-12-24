@@ -35,7 +35,7 @@ vi.mock("./accounts", () => ({
   }),
 }));
 
-/** One's other mailboxes (Gmail, GMX, …); null where the server does not offer them. */
+/** Die weiteren Postfächer (Gmail, GMX, …); null, wo der Server sie nicht anbietet. */
 const external = vi.hoisted(() => ({
   accounts: null as { email: string; status: string }[] | null,
 }));

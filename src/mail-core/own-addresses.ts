@@ -74,9 +74,9 @@ export const useOwnAddresses = (): OwnAddresses => {
 };
 
 /**
- * The addresses for a mailbox's badge (`addressBadge`): `of`, and for the own mailbox those of
- * the other mailboxes fetched into it, whatever their state: one whose sign-in fails has still
- * brought its mails (#570).
+ * Die Adressen für das Abzeichen eines Postfachs (`addressBadge`): `of`, beim eigenen Postfach dazu
+ * die der weiteren Postfächer, die hineingeholt werden, gleich in welchem Zustand: Eines mit
+ * fehlgeschlagener Anmeldung hat seine Mails trotzdem gebracht (#570).
  */
 export const useBadgeAddresses = (): ((accountId: string) => string[]) => {
   const { of } = useOwnAddresses();
