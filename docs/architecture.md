@@ -1865,6 +1865,8 @@ Thunderbird or on the phone either. Kontext creates it the first time, with the 
 - **Stopped but still there:** if a submission was cancelled and the mail stayed in Scheduled (the tab
   closed before it was moved), the server puts it among the drafts at the send time, not into Sent: `release` in
   `server/scheduled/scheduled.ts` tells `final` from `canceled`.
+  Stalwart forgets submissions three days after the send time (`expungeSubmissionsAfter`,
+  `crates/email/src/message/delete.rs`); if no one is signed in until then, a cancelled mail counts as sent.
 - **Time:** `GET /api/scheduled` gives it to everyone who can see the Scheduled folder, including deputies
   and read-only access. “Unsend” is only offered to members, as Stalwart shows only them the submission;
   the notice in the mail tells the others why. If Kontext does not deliver the times, members see
