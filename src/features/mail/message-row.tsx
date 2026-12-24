@@ -44,7 +44,7 @@ type Props = {
    *  phone a tap on the line picks. */
   selecting: boolean;
   selected: boolean;
-  /** Picks or drops the mail; with Shift, the range up to the last one picked. */
+  /** Picks or drops the mail; with Shift, the range from the last one picked or opened. */
   onPick: (shift: boolean) => void;
   /** A click opens the mail, also the one already open. */
   onOpen?: () => void;

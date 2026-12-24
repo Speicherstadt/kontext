@@ -348,7 +348,7 @@ export const ListFrame = (props: Props) => {
     rows,
     accountOf,
     JSON.stringify([title, search.q, search.unread, search.assigned]),
-    search,
+    search.email && pickKey(routeAccount || (search.account ?? ""), search.email),
   );
   const showBar = picks.selecting || picks.picked.length > 0;
   const searchRef = useRef<SearchBoxHandle>(null);

@@ -19,20 +19,18 @@ import type { SearchBoxHandle } from "./search-box";
 
 /**
  * Picking rows: one by one, a range with Shift, or all; kept only while listed. Another folder or
- * search (`resetKey`) starts without a selection. `search` names the open mail, where a range can
- * begin too.
+ * search (`resetKey`) starts without a selection. `open` is the open mail's key, where a range can
+ * begin too; from the URL, since its row may load only later.
  */
 export const useListPicks = (
   rows: Row[],
   accountOf: (row: Row) => string,
   resetKey: string,
-  search: MailSearch,
+  open: string | undefined,
 ) => {
   const order = rows.map((row) => pickKey(accountOf(row), row.email.id));
   const [picks, setPicks] = useState<{ keys: Set<string>; anchor?: Anchor }>({ keys: new Set() });
   const [selecting, setSelecting] = useState(false);
-  const openRow = rows.find((row) => isOpen(row, search));
-  const open = openRow && pickKey(accountOf(openRow), openRow.email.id);
   const selected = keepListed(picks.keys, order);
   const picked: Picked[] = rows
     .filter((row) => selected.has(pickKey(accountOf(row), row.email.id)))

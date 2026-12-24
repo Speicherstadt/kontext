@@ -17,7 +17,7 @@ export const toggleKey = (selected: Set<string>, key: string): Set<string> => {
   return next;
 };
 
-/** Shift: everything between the last one picked and this one, in list order, added. */
+/** Shift: everything between the anchor (`rangeStart`) and this one, in list order, added. */
 export const addRange = (
   selected: Set<string>,
   order: string[],

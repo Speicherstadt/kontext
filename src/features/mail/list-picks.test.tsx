@@ -16,7 +16,7 @@ type Props = { open?: string; rows: Row[] };
 const setup = (open?: string) => {
   const initialProps: Props = { open, rows };
   const hook = renderHook(
-    (props: Props) => useListPicks(props.rows, () => "a", "inbox", { email: props.open }),
+    (props: Props) => useListPicks(props.rows, () => "a", "inbox", props.open && `a/${props.open}`),
     { initialProps },
   );
   return {
