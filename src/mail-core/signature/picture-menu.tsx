@@ -29,8 +29,19 @@ const pictureFromClipboard = async (): Promise<File | null> => {
   return new File([await found.item.getType(found.type)], "", { type: found.type });
 };
 
+/** Das erste Bild aus gewählten Dateien; ist keines in einem Format, das geht, sagt es ein Hinweis. */
+export const usePictureCheck = () => {
+  const toast = useToast();
+  return (files: FileList | File[] | null): File | null => {
+    const [file] = pictures(files);
+    if (!file && files?.length) toast.show(m.signature_picture_format(), "error");
+    return file ?? null;
+  };
+};
+
 export const usePictureMenu = () => {
   const toast = useToast();
+  const pictureFrom = usePictureCheck();
   const input = useRef<HTMLInputElement>(null);
   const [target, setTarget] = useState<PictureTarget | null>(null);
   const [open, setOpen] = useState(false);
@@ -84,7 +95,7 @@ export const usePictureMenu = () => {
         aria-hidden="true"
         tabIndex={-1}
         onChange={(event) => {
-          const [file] = pictures(event.target.files);
+          const file = pictureFrom(event.target.files);
           if (file) target?.onFile(file);
           event.target.value = "";
         }}

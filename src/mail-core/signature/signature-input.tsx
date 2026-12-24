@@ -1,6 +1,6 @@
 /** Das Feld für eine Signatur: Umschalter „Editor / HTML“ und darunter, was gewählt ist. */
 import { EditorContent } from "@tiptap/react";
-import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/cn";
 import { pictureSource } from "@/lib/signature-gaps";
 import { EditorToolbar } from "@/mail-core/editor-toolbar";
 import { InsertImageButton } from "@/mail-core/insert-image";
@@ -52,19 +52,21 @@ export const SignatureInput = ({
     <div className="flex flex-col gap-2">
       <fieldset
         aria-label={m.signature_mode()}
-        className="m-0 flex w-fit gap-0.5 rounded-lg border border-border p-0.5"
+        className="m-0 flex w-fit gap-0.5 rounded-[10px] border-0 bg-subtle p-1"
       >
         {MODES.map(([value, name]) => (
-          <Button
+          <button
             key={value}
             type="button"
-            size="sm"
-            variant={mode === value ? "subtle" : "ghost"}
             aria-pressed={mode === value}
             onClick={() => void switchTo(value)}
+            className={cn(
+              "h-7 rounded-md px-3 text-[13px]",
+              mode === value ? "bg-bg font-medium text-fg shadow-sm" : "text-muted hover:text-fg",
+            )}
           >
             {name()}
-          </Button>
+          </button>
         ))}
       </fieldset>
       {mode === "editor" ? (
@@ -82,7 +84,7 @@ export const SignatureInput = ({
           ) : null}
           <EditorContent
             editor={editor}
-            className="editor-content min-h-[140px]"
+            className="editor-content on-paper min-h-[140px] bg-bg text-fg"
             onClick={(event) => openGap(event.target as Element)}
           />
           {menu}

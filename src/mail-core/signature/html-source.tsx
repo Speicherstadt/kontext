@@ -2,6 +2,7 @@
 import { FileCode2, ImagePlus } from "lucide-react";
 import { type ReactNode, useRef } from "react";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm";
 import { Field } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/input";
 import { forWhitePaper } from "@/lib/copied-mail";
@@ -9,6 +10,7 @@ import { decodeHtmlFile } from "@/lib/html-file";
 import type { SignaturePicture, SignatureSource } from "@/lib/signature-html";
 import { pastedSource } from "@/lib/signature-paste";
 import { PICTURE_TYPES, pictures } from "@/mail-core/insert-image";
+import { usePictureCheck } from "@/mail-core/signature/picture-menu";
 import { Preview } from "@/mail-core/signature/preview";
 import type { SourceRange } from "@/mail-core/signature/use-html-source";
 import { m } from "@/paraglide/messages";
@@ -71,8 +73,19 @@ export const HtmlSource = ({
   const remember = ({ selectionStart, selectionEnd }: HTMLTextAreaElement) => {
     cursor.current = { start: selectionStart, end: selectionEnd };
   };
-  const load = async (file: File) =>
-    onChange(decodeHtmlFile(new Uint8Array(await file.arrayBuffer())));
+  const confirm = useConfirm();
+  const pictureFrom = usePictureCheck();
+  const load = async (file: File) => {
+    const html = decodeHtmlFile(new Uint8Array(await file.arrayBuffer()));
+    const sure =
+      !source.html.trim() ||
+      (await confirm({
+        title: m.signature_html_replace_title(),
+        text: m.signature_html_replace_text(),
+        action: m.signature_html_replace_action(),
+      }));
+    if (sure) onChange(html);
+  };
   return (
     <div className="flex flex-col gap-3">
       <Field label={m.signature_html_label()} hint={m.signature_html_hint()}>
@@ -110,7 +123,10 @@ export const HtmlSource = ({
         </FileButton>
         <FileButton
           accept={PICTURE_TYPES.join(",")}
-          onFile={(file) => onInsert(pictures([file]), cursor.current)}
+          onFile={(file) => {
+            const picture = pictureFrom([file]);
+            if (picture) onInsert([picture], cursor.current);
+          }}
         >
           <ImagePlus size={14} />
           {m.mail_insert_image()}

@@ -4,8 +4,10 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Design tokens from the mockups (zinc, Geist). Light by default. */
-:root {
+/* Design tokens from the mockups (zinc, Geist). Light by default; `.on-paper` keeps them light in the
+   dark theme too, for what goes out on white (the signature's editor). */
+:root,
+.on-paper {
   --bg: #ffffff;
   --side: #fafafa;
   --fg: #09090b;

@@ -2,6 +2,7 @@
 import Placeholder from "@tiptap/extension-placeholder";
 import { useEditor } from "@tiptap/react";
 import type { RefObject } from "react";
+import { useToast } from "@/components/ui/toast";
 import { pictures } from "@/mail-core/insert-image";
 import { richText, spellChecked } from "@/mail-core/rich-text";
 import { SignatureBlock } from "@/mail-core/signature/block";
@@ -15,11 +16,18 @@ import type { ComposerState } from "./composer-state";
 export const useComposerEditor = (
   state: ComposerState,
   insertPictures: RefObject<(files: File[]) => void>,
-) =>
-  useEditor({
+) => {
+  const toast = useToast();
+  return useEditor({
     extensions: [
       ...richText({ autolink: true }),
-      SignatureBlock,
+      SignatureBlock.configure({
+        onRemoved: (restore) =>
+          toast.show(m.signature_block_removed(), "info", {
+            action: { label: m.mail_undo(), run: restore },
+            duration: 8000,
+          }),
+      }),
       Placeholder.configure({ placeholder: m.mail_body_placeholder() }),
     ],
     onUpdate: () => {
@@ -49,3 +57,4 @@ export const useComposerEditor = (
       },
     },
   });
+};

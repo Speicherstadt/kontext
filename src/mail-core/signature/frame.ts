@@ -23,5 +23,8 @@ export const showSignature = (host: HTMLElement, html: string): void => {
   for (const link of content.querySelectorAll("a, area")) {
     link.addEventListener("click", (event) => event.preventDefault());
   }
+  // Was hier nichts tut, ist auch kein Halt für Tab: Vom Text geht es weiter zu „Senden“.
+  for (const stop of content.querySelectorAll<HTMLElement>("a, area, [tabindex]"))
+    stop.tabIndex = -1;
   root.replaceChildren(style, content);
 };

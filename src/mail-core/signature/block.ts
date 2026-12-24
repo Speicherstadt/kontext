@@ -3,7 +3,7 @@
  * hinausgeht. Der Editor kennt seinen Inhalt nicht und kürzt ihn darum nicht auf sein Schema; man
  * entfernt ihn als Ganzes, mit dem Knopf oder ausgewählt mit der Löschtaste.
  */
-import { mergeAttributes, Node } from "@tiptap/core";
+import { type Editor, type JSONContent, mergeAttributes, Node } from "@tiptap/core";
 import { cleanSignature, markedSignature } from "@/lib/signature-html";
 import { showSignature } from "@/mail-core/signature/frame";
 import { m } from "@/paraglide/messages";
@@ -14,13 +14,31 @@ const rendered = (html: string): HTMLElement => {
   return parsed.body.firstElementChild as HTMLElement;
 };
 
-export const SignatureBlock = Node.create({
+type Options = {
+  /** Nach „Signatur entfernen“; `restore` setzt sie wieder ein (am Handy fehlt Strg+Z). */
+  onRemoved?: (restore: () => void) => void;
+};
+
+/** Setzt den Block wieder dorthin, wo er stand; mitten in einem Absatz dahinter. */
+const restoreAt = (editor: Editor, position: number, content: JSONContent) => {
+  if (editor.isDestroyed) return;
+  const { doc } = editor.state;
+  const at = doc.resolve(Math.min(position, doc.content.size));
+  editor
+    .chain()
+    .insertContentAt(at.depth ? at.after(1) : at.pos, content)
+    .run();
+};
+
+export const SignatureBlock = Node.create<Options>({
   name: "signatureBlock",
   group: "block",
   atom: true,
   isolating: true,
   // Vor dem Absatz, der sonst jedes <div> nimmt.
   priority: 1000,
+
+  addOptions: () => ({ onRemoved: undefined }),
 
   addAttributes: () => ({ html: { default: "", rendered: false } }),
 
@@ -33,9 +51,9 @@ export const SignatureBlock = Node.create({
 
   renderHTML: ({ node }) => ({ dom: rendered(node.attrs.html as string) }),
 
-  addNodeView:
-    () =>
-    ({ node, editor, getPos, HTMLAttributes }) => {
+  addNodeView() {
+    const { onRemoved } = this.options;
+    return ({ node, editor, getPos, HTMLAttributes }) => {
       const dom = document.createElement("div");
       for (const [name, value] of Object.entries(mergeAttributes(HTMLAttributes)))
         dom.setAttribute(name, String(value));
@@ -48,7 +66,10 @@ export const SignatureBlock = Node.create({
       const remove = document.createElement("button");
       remove.type = "button";
       remove.className =
-        "block w-full border-t border-border px-3 py-1.5 text-left text-[12px] text-muted hover:bg-hover hover:text-fg";
+        "block w-full border-t border-border px-3 py-1.5 text-left text-[12px] text-muted hover:bg-hover hover:text-fg focus-visible:-outline-offset-2";
+      // Mit der Tastatur: Pfeil runter wählt den Block, die Löschtaste entfernt ihn. Tab geht vom Text
+      // weiter zu „Senden“ (DESIGN.md, „Mail schreiben“).
+      remove.tabIndex = -1;
       remove.textContent = m.signature_block_remove();
       remove.addEventListener("click", () => {
         const from = getPos();
@@ -58,6 +79,7 @@ export const SignatureBlock = Node.create({
           .focus()
           .deleteRange({ from, to: from + node.nodeSize })
           .run();
+        onRemoved?.(() => restoreAt(editor, from, node.toJSON()));
       });
       dom.append(frame, remove);
       return {
@@ -65,5 +87,6 @@ export const SignatureBlock = Node.create({
         ignoreMutation: () => true,
         stopEvent: (event) => event.target === remove,
       };
-    },
+    };
+  },
 });
