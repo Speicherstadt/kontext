@@ -84,6 +84,9 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   unencrypted draft on the server; now none stays. Turned off again, or after “Send without the lock”, the
   mail is saved as a draft again; before, closing it lost the text without a word. A draft deleted
   elsewhere while you go on writing no longer leaves several copies in “Drafts”.
+- Mail: “Send” while Kontext was just saving a mail with attachments could fail and delete the draft;
+  now the mail goes out. If the draft was deleted elsewhere, “Send” no longer reports an error although
+  the mail did go out.
 - **Upgrade** Quadlet: Caddy, LiveKit, LiveKit SIP and Redis run hardened like Kontext and Stalwart
   (no capabilities except Caddy's for ports 80/443, LiveKit and Redis without root, read-only, no new
   privileges, a memory limit), in `deploy/compose.yaml` and the Quadlet files. Copy the new lines into
