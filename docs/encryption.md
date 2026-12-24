@@ -155,7 +155,10 @@ another dialog.
 - **Sending:** The lock in the “New mail” window encrypts to all recipients and to yourself
   (so the copy in “Sent” stays readable) and signs. It works if you have your
   own key for the sender address and know one for every recipient; otherwise it says
-  for whom one is missing. The app builds the whole mail (text, HTML, attachments) as MIME,
+  for whom one is missing. Your own address among the recipients is one like any other: it stays in
+  “To” or “Cc”, and the mail arrives in your inbox, encrypted to your own key (or your S/MIME
+  certificate, if that belongs to the sender address). If nothing would go out to any of the
+  addresses, Kontext says so and the mail stays open. The app builds the whole mail (text, HTML, attachments) as MIME,
   encrypts it and sends it through Stalwart (`Email/import`, `EmailSubmission`,
   `src/jmap/send-raw.ts`) – the server only sees encrypted data. “Undo” and “Schedule
   send” apply here too. Drafts are not saved in the process.

@@ -40,6 +40,7 @@ import {
 import { type OwnSmime, openP12, smimeMail, smimeSignedMail } from "@/lib/smime";
 import { m } from "@/paraglide/messages";
 import { useLinkChoice } from "./link-choice";
+import { requireReached, sendWays } from "./send-ways";
 
 /** The line under the composer: which way the mail goes, and how a link with a code works. */
 const secureNote = (pgp: number, smime: number, link: number) => {
@@ -90,18 +91,14 @@ export const useEncryptedSend = (
   // encrypted content has them already, from the composer).
   const legalFooter = useLegalFooter();
 
-  const lower = recipients.map((address) => address.toLowerCase());
   const ownAddress = own?.email;
   const sender = from?.toLowerCase();
-  const others = lower.filter((address) => address !== ownAddress && address !== ownCert?.email);
-  const hasKey = (address: string) => known.some((key) => key.email === address);
   const smimeUsable = Boolean(ownCert && ownCert.email === sender);
-  const hasCert = (address: string) =>
-    smimeUsable &&
-    certs.some((cert) => cert.email === address && new Date(cert.notAfter) > new Date());
-  const viaPgp = others.filter(hasKey);
-  const viaSmime = others.filter((address) => !hasKey(address) && hasCert(address));
-  const viaLink = others.filter((address) => !hasKey(address) && !hasCert(address));
+  const ways = sendWays(
+    recipients.map((address) => address.toLowerCase()),
+    { ownAddress, ownCert, knownKeys: known, knownCerts: certs, smimeUsable },
+  );
+  const { viaPgp, viaSmime, viaLink } = ways;
   // The link with a code only for those it was chosen for (link-choice.ts).
   const linkChoice = useLinkChoice(viaLink);
   const forSender = Boolean(own && sender && own.email === sender);
@@ -254,11 +251,12 @@ export const useEncryptedSend = (
   ) => {
     if (reason) throw new Error(reason);
     if (linkChoice.missing.length) throw new Error(m.secure_choose_first());
+    const everyone = [...mail.to, ...mail.cc, ...mail.bcc];
+    requireReached(everyone, ways, m.secure_send_no_one());
     const key = viaPgp.length ? await ensureUnlocked() : null;
     const cert = viaSmime.length ? await ensureCert() : null;
     const id = crypto.randomUUID();
     const attachments = await filesOf(mail);
-    const everyone = [...mail.to, ...mail.cc, ...mail.bcc];
     const among = (group: string[]) => (list: EmailAddress[]) =>
       list.filter((a) => group.includes(a.email.toLowerCase()));
     const keyed = among(viaPgp);
@@ -282,8 +280,9 @@ export const useEncryptedSend = (
       const raw = await encryptMail({
         envelope: envelopeFor(keyed, id),
         content,
+        // One's own key and certificate (below) are added when the mail is built.
         recipientKeys: known
-          .filter((entry) => viaPgp.includes(entry.email))
+          .filter((entry) => entry.email !== ownAddress && viaPgp.includes(entry.email))
           .map((entry) => entry.publicKey),
         ownKey,
         id,
@@ -306,7 +305,7 @@ export const useEncryptedSend = (
         envelope: envelopeFor(certified, smimeId),
         content,
         recipientCerts: certs
-          .filter((entry) => viaSmime.includes(entry.email))
+          .filter((entry) => entry.email !== ownCert?.email && viaSmime.includes(entry.email))
           .map((entry) => entry.certificate),
         own,
         id: smimeId,

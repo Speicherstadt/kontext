@@ -28,6 +28,19 @@ export const discardWritten = async (page: Page) => {
   await page.getByRole("alertdialog").getByRole("button", { name: discard }).click();
 };
 
+/** Ein Schalter der Mail, die gerade geschrieben wird, aus „Weitere Aktionen“; das Menü ist danach zu. */
+export const switchOn = async (page: Page, name: string) => {
+  await page
+    .getByRole("form", { name: "Neue Mail" })
+    .getByRole("button", { name: "Weitere Aktionen" })
+    .click();
+  const item = page.getByRole("menuitemcheckbox", { name });
+  await item.click();
+  await expect(item).toHaveAttribute("aria-checked", "true");
+  await page.keyboard.press("Escape");
+  await expect(item).toHaveCount(0);
+};
+
 const signInWithForm = async (page: Page, user: string) => {
   await page.goto("/login");
   await page.getByLabel(either("login_email")).fill(address(user));

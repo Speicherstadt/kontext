@@ -6,6 +6,7 @@ import {
   mailsWithSubject,
   personalAccountId,
   removeMails,
+  switchOn,
   unique,
 } from "./helpers";
 
@@ -19,9 +20,7 @@ const sendWithReminder = async (page: Page, subject: string) => {
   await page.getByLabel("Betreff").fill(subject);
   await page.getByRole("textbox", { name: "Ihre Nachricht …" }).click();
   await page.keyboard.type("Passt der Termin am Donnerstag?");
-  const toggle = page.getByRole("button", { name: "Erinnern, wenn keine Antwort kommt" });
-  await toggle.click();
-  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await switchOn(page, "Erinnern, wenn keine Antwort kommt");
   const when = page.getByRole("combobox", { name: "Erinnern, wenn keine Antwort bis" });
   // Switched on, it starts a week ahead, like the Wiedervorlage's last choice.
   await expect(when).toContainText(/^In einer Woche 08:00/);
