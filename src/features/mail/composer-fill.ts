@@ -141,10 +141,12 @@ export type FillInput = {
   sendAccountId: string;
   account?: { isPersonal: boolean; name: string } | null;
   username: string | undefined;
+  /** Who "I" am when answering (mail-core/reply-addresses.ts). */
+  myAddresses: string[];
   /** The own addresses of the mailbox the original lies in, the main one first. */
   ownAddresses: string[];
-  /** Whether `ownAddresses` is final (mail-core/own-addresses.ts). */
-  ownReady: boolean;
+  /** Whether both are final. */
+  addressesReady: boolean;
   originalImages: { done: boolean; urls: Record<string, string> };
   originalRemote: boolean;
   /** Whether only Stalwart encrypted the original (features/pgp/raw-mail.ts), once known. */
@@ -193,7 +195,7 @@ const ready = (input: FillInput) => {
   if (!sendersReady) return false;
   if (asEml ? !eml.data : sourceEmailId && !source) return false;
   // Only an original asks who "I" am; a new mail does not wait for the shared mailboxes.
-  if (source && !input.ownReady) return false;
+  if (source && !input.addressesReady) return false;
   return input.originalImages.done && input.serverEncrypted.done;
 };
 
@@ -213,7 +215,7 @@ const fill = (input: FillInput) => {
   const start =
     mode === "forwardEml"
       ? startEmlForward(input.eml.data ?? [])
-      : startCompose(mode, original, quoted?.html ?? "", input.ownAddresses);
+      : startCompose(mode, original, quoted?.html ?? "", input.myAddresses);
   const identity = startingIdentity(input, start.from);
   if (identity) state.setIdentityId(identity.id);
   fillFields(input, start, identity);
@@ -245,7 +247,7 @@ export const useComposerFill = (input: FillInput) => {
     asEml,
     eml.data,
     mode,
-    input.ownReady,
+    input.addressesReady,
     prefill?.to,
     prefill?.cc,
     prefill?.subject,

@@ -1,26 +1,29 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, renderHook, waitFor } from "@testing-library/react";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EmailDetail, Identity } from "@/jmap/types";
 import type { ComposeMode } from "@/lib/compose";
 import type { MailAccount } from "@/lib/mail-accounts";
 import { replyTarget } from "@/lib/reply-target";
-import { useOwnAddresses } from "@/mail-core/own-addresses";
+import { useReplyAddresses } from "@/mail-core/reply-addresses";
 import { useComposer } from "./use-composer";
 
 const JONAS = "jonas@weber-haustechnik.test";
 const INFO = "info@weber-haustechnik.test";
 const PETRA = "petra@keller-elektro.test";
+const GMAIL = "jonas.weber@gmail.test";
 
 /**
  * Jonas' persönliches Postfach und info@. Stalwart führt info@ auch unter den Identitäten der
- * Person (crates/common/src/cache/principals.rs, `build_account_info`). `useOwnAddresses` bleibt
+ * Person (crates/common/src/cache/principals.rs, `build_account_info`). `useReplyAddresses` bleibt
  * echt; alles um das Formular herum, was nichts mit „ich“ zu tun hat, ist ersetzt.
  */
 const stub = vi.hoisted(() => ({
   source: undefined as unknown,
   sending: [] as unknown[],
+  external: [] as { email: string }[],
+  listed: true,
   accounts: [] as unknown[],
   identities: {} as Record<string, () => Promise<unknown[]>>,
   editor: { isDestroyed: false, commands: { setContent: () => {}, focus: () => {} } },
@@ -33,6 +36,7 @@ vi.mock("@/auth/session", () => ({
 }));
 vi.mock("@/mail-core/accounts", () => ({
   useMailAccounts: () => stub.accounts,
+  useMailAccountState: () => ({ accounts: stub.accounts, ready: stub.listed }),
   identitiesQuery: (_client: unknown, accountId: string) => ({
     queryKey: [accountId, "identities"],
     queryFn: stub.identities[accountId] ?? (async () => []),
@@ -51,6 +55,9 @@ vi.mock("@/mail-core/use-send-account", () => ({
 }));
 vi.mock("@/mail-core/use-send-route", () => ({
   useSendRoute: () => ({ route: { accountId: "jonas", mailboxes: [] }, viaGroup: false }),
+}));
+vi.mock("@/external-accounts/queries", () => ({
+  useExternalAccounts: () => ({ data: stub.external, isPending: false }),
 }));
 vi.mock("./queries", () => ({ useEmail: () => ({ data: stub.source }) }));
 vi.mock("./use-eml-forward", () => ({ useEmlForward: () => ({}) }));
@@ -130,7 +137,7 @@ const answer = (mode: ComposeMode = "reply", accountId = "jonas") =>
         mode,
         sourceEmailId: mode === "new" ? undefined : "m1",
       }),
-      own: useOwnAddresses(),
+      reply: useReplyAddresses(),
     }),
     { wrapper },
   ).result;
@@ -148,6 +155,8 @@ beforeEach(() => {
     { id: "info", name: INFO, isPersonal: false, isReadOnly: false, kind: "shared" },
   ];
   stub.sending = senders;
+  stub.external = [];
+  stub.listed = true;
   stub.identities = {
     jonas: async () => senders,
     info: async () => [identity(INFO)],
@@ -161,9 +170,9 @@ describe("useComposer: wer „ich“ ist", () => {
     stub.source = source;
     const result = answer();
     await filled(result);
-    await waitFor(() => expect(result.current.own.of("jonas")).toEqual([JONAS]));
+    await waitFor(() => expect(result.current.reply.of("jonas")).toEqual([JONAS]));
     expect(emails(result.current.composer.state.to)).toEqual([INFO]);
-    expect(replyTarget(source, result.current.own.of("jonas"), [])).toEqual({
+    expect(replyTarget(source, result.current.reply.of("jonas"), [])).toEqual({
       kind: "name",
       name: "info",
     });
@@ -213,5 +222,45 @@ describe("useComposer: Warten auf die eigenen Adressen", () => {
     stub.identities.info = () => new Promise(() => {});
     stub.source = undefined;
     await filled(answer("new"));
+  });
+});
+
+describe("useComposer: verbundene Postfächer (Gmail, …)", () => {
+  beforeEach(() => {
+    stub.external = [{ email: GMAIL }];
+  });
+
+  it("antwortet in „Gesendet“ auf eine von dort gesendete Mail an den Empfänger", async () => {
+    stub.source = mail(GMAIL, PETRA);
+    const result = answer();
+    await filled(result);
+    expect(emails(result.current.composer.state.to)).toEqual([PETRA]);
+  });
+
+  it("setzt die eigene Adresse dort bei „Allen antworten“ nicht in Cc", async () => {
+    stub.source = mail(PETRA, GMAIL);
+    const result = answer("replyAll");
+    await filled(result);
+    expect(emails(result.current.composer.state.cc)).toEqual([]);
+  });
+});
+
+describe("useComposer: unvollständige Postfachliste", () => {
+  it("füllt erst, wenn info@ in der Liste stehen kann", async () => {
+    const all = stub.accounts;
+    stub.accounts = all.slice(0, 1);
+    stub.listed = false;
+    stub.source = mail(INFO, JONAS);
+    const hook = renderHook(
+      () => useComposer({ accountId: "jonas", mode: "reply", sourceEmailId: "m1" }),
+      { wrapper },
+    );
+    await act(() => new Promise((done) => setTimeout(done, 20)));
+    expect(hook.result.current.state.initialized.current).toBe(false);
+    stub.accounts = all;
+    stub.listed = true;
+    hook.rerender();
+    await waitFor(() => expect(hook.result.current.state.initialized.current).toBe(true));
+    expect(emails(hook.result.current.state.to)).toEqual([INFO]);
   });
 });

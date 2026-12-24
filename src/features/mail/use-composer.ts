@@ -14,6 +14,7 @@ import { findRole } from "@/lib/mailboxes";
 import type { SendRoute } from "@/lib/send-route";
 import { useExternalQuestion } from "@/mail-core/external-question";
 import { useOwnAddresses } from "@/mail-core/own-addresses";
+import { useReplyAddresses } from "@/mail-core/reply-addresses";
 import { useUndoSeconds } from "@/mail-core/send-settings";
 import { useSendAccount } from "@/mail-core/use-send-account";
 import { useSendRoute } from "@/mail-core/use-send-route";
@@ -122,7 +123,8 @@ const useFillFrom = (
   username: string | undefined,
 ) => {
   const { identities } = sender;
-  const own = useOwnAddresses();
+  const ownAddresses = useOwnAddresses().of(props.accountId);
+  const reply = useReplyAddresses();
   useComposerFill({
     ...original,
     state: form.state,
@@ -136,8 +138,9 @@ const useFillFrom = (
     sendAccountId: sender.sendAccountId,
     account: sender.account,
     username,
-    ownAddresses: own.of(props.accountId),
-    ownReady: own.ready(props.accountId),
+    myAddresses: reply.of(props.accountId),
+    ownAddresses,
+    addressesReady: reply.ready(props.accountId),
     held: form.held,
     pics: form.pics,
     onClosedForward: () => form.toast.show(m.mail_forward_encrypted_closed()),

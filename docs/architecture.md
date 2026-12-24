@@ -139,10 +139,11 @@ of a mailbox are therefore its identities without those of the shared mailboxes
 one, it is named after the person (name of the main address's identity, in Stalwart the
 account description).
 
-The composer and the reply button decide who “I” am from these addresses of the mailbox the mail lies
-in (`replyRecipients` in `src/lib/addresses.ts`). The composer fills an answer only once they are
-final (`ready` of `useOwnAddresses`): the identities are there, or never come (failed, or a mailbox
-only shared for reading, where none are known).
+The composer and the reply button decide who “I” am (`replyRecipients` in `src/lib/addresses.ts`)
+from these addresses of the mailbox the mail lies in, for your own mailbox together with those of the
+[other mailboxes](#weitere-postfacher) (`src/mail-core/reply-addresses.ts`). The composer fills an
+answer only once the list of mailboxes, their identities and the other mailboxes are loaded or failed
+(`ready` of `useReplyAddresses`).
 
 Kontext reads which own address a mail went to from To and Cc; if none is there, from
 `Delivered-To`, which Stalwart sets on delivery (`crates/email/src/message/ingest.rs`,
