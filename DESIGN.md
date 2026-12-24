@@ -118,6 +118,7 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
 - **Mail verlassen (`src/features/mail/composer-draft.ts`):** Nach Senden, Verwerfen, Schließen und „Als Entwurf
   speichern“ geht der Fokus in die Mail, die dann offen ist (nach Antwort oder Weiterleitung), sonst in die Nachrichtenliste,
   nie auf `body`. „Verwerfen“ fragt nur, wenn etwas verloren ginge (Geschriebenes oder ein geöffneter Entwurf).
+  Solange der Versand läuft, ist die ganze Leiste unter der Mail gesperrt: Aufhalten ließe er sich damit nicht.
 - **Rückfragen (`src/components/ui/confirm.tsx`):** Rückfragen sind ein Dialog der App, nie `window.confirm`: Das Fenster
   des Browsers passt nicht zum Aussehen, zur Sprache der Knöpfe und zum Dunkelmodus, und manche Umgebungen unterdrücken
   es. `const confirm = useConfirm()` in der Komponente, im Handler `await confirm({ title, text?, action, destructive? })`
