@@ -676,7 +676,8 @@ test.describe("Linkziel und täuschende Links", () => {
 
   /**
    * Zeigt auf `#ziel` im Link `html`, das `below` px unter den Rand der Leseansicht reicht, 15 px
-   * über diesem Rand: dort, wo die Statuszeile links läge.
+   * über diesem Rand: dort, wo die Statuszeile links läge. Bei niedriger Schrift (je nach System)
+   * beginnt der Link erst darunter, dann knapp unter seiner Oberkante.
    */
   const pointAtBottom = async (page: Page, subject: string, html: string, below = 4) => {
     const frame = await openMail(page, subject, `${FILLER}${html}${FILLER}`);
@@ -690,7 +691,7 @@ test.describe("Linkziel und täuschende Links", () => {
     const link = await target.boundingBox();
     const mail = await page.locator("iframe[title='Inhalt der Mail']").boundingBox();
     if (!link || !mail) throw new Error("not laid out");
-    const pointer = { x: link.x + 5, y: edge - 15 };
+    const pointer = { x: link.x + 5, y: Math.max(edge - 15, link.y + 1) };
     await page.mouse.move(pointer.x, pointer.y);
     const line = statusLine(page, "portal.example");
     await expect(line).toBeVisible();
