@@ -3,10 +3,16 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { bad, bodyOf, type CompanyDeps, type Env } from "./context";
 import type { Mailstore } from "./mailstore";
-import { type SignatureDetails, type SignatureTemplate, signaturePatches } from "./signature";
+import {
+  byteLength,
+  SIGNATURE_MAX_BYTES,
+  type SignatureDetails,
+  type SignatureTemplate,
+  signaturePatches,
+} from "./signature";
 
 const template = z.object({
-  html: z.string().max(50_000),
+  html: z.string().refine((html) => byteLength(html) <= SIGNATURE_MAX_BYTES),
   text: z.string().max(20_000),
   /** Also write it into everybody's signature now. */
   apply: z.boolean().default(false),

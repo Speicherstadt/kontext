@@ -1,5 +1,4 @@
 /** Sender name, default „Antwort an“ and signature per address the user sends from (own address, info@, …). */
-import { EditorContent, useEditor } from "@tiptap/react";
 import { type FormEvent, useState } from "react";
 import { usePersonalAccountId, usePersonalIdentities, useSave } from "@/account/queries";
 import { useClient } from "@/auth/auth";
@@ -12,9 +11,9 @@ import { useToast } from "@/components/ui/toast";
 import { updateIdentity } from "@/jmap/settings";
 import type { EmailAddress, Identity } from "@/jmap/types";
 import { formatAddressInput, parseAddresses } from "@/lib/addresses";
-import { htmlToText, textToHtml } from "@/lib/html";
-import { EditorToolbar } from "@/mail-core/editor-toolbar";
-import { richText } from "@/mail-core/rich-text";
+import { textToHtml } from "@/lib/html";
+import { SignatureInput } from "@/mail-core/signature/signature-input";
+import { useSignature } from "@/mail-core/signature/use-signature";
 import { m } from "@/paraglide/messages";
 
 export const SignatureSection = () => {
@@ -42,18 +41,10 @@ const IdentityCard = ({ identity }: { identity: Identity }) => {
   const accountId = usePersonalAccountId();
   const [name, setName] = useState(identity.name);
   const [replyTo, setReplyTo] = useState(formatAddressInput(identity.replyTo ?? []));
-  const editor = useEditor({
-    extensions: richText(),
-    content:
-      identity.htmlSignature || (identity.textSignature ? textToHtml(identity.textSignature) : ""),
-    editorProps: {
-      attributes: {
-        "aria-label": `${m.settings_signature()} ${identity.email}`,
-        role: "textbox",
-        "aria-multiline": "true",
-      },
-    },
-  });
+  const signature = useSignature(
+    identity.htmlSignature || (identity.textSignature ? textToHtml(identity.textSignature) : ""),
+    `${m.settings_signature()} ${identity.email}`,
+  );
 
   const save = useSave(
     (patch: {
@@ -67,17 +58,18 @@ const IdentityCard = ({ identity }: { identity: Identity }) => {
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    const html = editor?.isEmpty ? "" : (editor?.getHTML() ?? "");
     const answers = parseAddresses(replyTo);
     if (answers.invalid.length) {
       toast.show(m.settings_reply_to_invalid({ addresses: answers.invalid.join(", ") }), "error");
       return;
     }
+    const finished = await signature.finish();
+    if (!finished) return;
     try {
       await save.mutateAsync({
         name: name.trim(),
-        htmlSignature: html,
-        textSignature: htmlToText(html),
+        htmlSignature: finished.html,
+        textSignature: finished.text,
         replyTo: answers.addresses.length ? answers.addresses : null,
       });
       toast.show(m.settings_saved());
@@ -104,10 +96,7 @@ const IdentityCard = ({ identity }: { identity: Identity }) => {
         </Field>
         <div className="flex flex-col gap-1.5">
           <span className="text-[13px] text-muted">{m.settings_signature()}</span>
-          <div className="overflow-hidden rounded-lg border border-border">
-            {editor ? <EditorToolbar editor={editor} /> : null}
-            <EditorContent editor={editor} className="editor-content min-h-[120px]" />
-          </div>
+          <SignatureInput signature={signature} />
         </div>
         <Button type="submit" variant="primary" className="self-start" disabled={save.isPending}>
           {m.contacts_save()}

@@ -111,13 +111,16 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   sichtbaren Reihenfolge ab. Vom Betreff geht es gleich in den Text, an der Formatierungsleiste vorbei (Umschalt+Tab
   führt vom Text in die Leiste). Nach dem Text und den Anhängen kommen „Senden“ und „Später senden“, erst dann die Knöpfe
   links davon, obwohl „Senden“ rechts außen steht (`order-last`). Grund: Nach dem Text ist Senden der nächste Schritt,
-  „Verwerfen“ soll nicht dazwischenliegen. Passen die Zeit einer Erinnerung oder die Frist bei „Vertraulich senden“ nicht
+  „Verwerfen“ soll nicht dazwischenliegen. Darum sind auch die Links einer HTML-Signatur und „Signatur entfernen“ kein
+  Halt: Mit der Tastatur wählt Pfeil runter die Signatur aus, die Löschtaste entfernt sie. Passen die Zeit einer Erinnerung oder die Frist bei „Vertraulich senden“ nicht
   in die Zeile, stehen sie darüber (`order-first`), kommen mit Tab aber weiter nach den Schaltern: So ist die Reihenfolge
   in jeder Breite gleich. Die Zeile darüber nennt, wofür die Zeit ist („Erinnerung:“), sonst liest sie sich wie „Später
   senden“. „Senden“ bleibt ab etwa 350 px Fensterbreite (normale Schriftgröße) in der Zeile der übrigen Knöpfe.
 - **Mail verlassen (`src/features/mail/composer-draft.ts`):** Nach Senden, Verwerfen, Schließen und „Als Entwurf
   speichern“ geht der Fokus in die Mail, die dann offen ist (nach Antwort oder Weiterleitung), sonst in die Nachrichtenliste,
   nie auf `body`. „Verwerfen“ fragt nur, wenn etwas verloren ginge (Geschriebenes oder ein geöffneter Entwurf).
+- **Mail senden (`src/features/mail/composer-actions.tsx`):** Solange der Versand läuft, ist die ganze Leiste unter der
+  Mail gesperrt (`fieldset disabled`): Aufhalten ließe er sich damit nicht.
 - **Rückfragen (`src/components/ui/confirm.tsx`):** Rückfragen sind ein Dialog der App, nie `window.confirm`: Das Fenster
   des Browsers passt nicht zum Aussehen, zur Sprache der Knöpfe und zum Dunkelmodus, und manche Umgebungen unterdrücken
   es. `const confirm = useConfirm()` in der Komponente, im Handler `await confirm({ title, text?, action, destructive? })`

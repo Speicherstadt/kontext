@@ -651,6 +651,15 @@ describe("Firmenverwaltung", () => {
     expect(chef.vacation.templates).toHaveLength(1);
   });
 
+  it("takes a signature as large as Stalwart keeps one, counted in bytes", async () => {
+    const { send } = setup("chef@firma.de");
+    const status = async (html: string) =>
+      (await send("PUT", "/signature", { html, text: "" })).status;
+    expect(await status("a".repeat(100_000))).toBe(200);
+    expect(await status("ü".repeat(50_000))).toBe(200);
+    expect(await status("ü".repeat(50_001))).toBe(400);
+  });
+
   it("keeps the Pflichtangaben tidied, and empty switches them off", async () => {
     const chef = setup("chef@firma.de");
     const saved = await chef.send("PUT", "/legal-footer", {
