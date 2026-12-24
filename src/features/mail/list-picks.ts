@@ -112,7 +112,6 @@ export const useListKeys = ({
   };
   useShortcuts({
     c: () => void navigate({ to: ".", search: { compose: "new" } }),
-    "/": onSearch,
     j: () => step(1),
     k: () => step(-1),
     // x: the open mail into the selection, as in Gmail.
@@ -121,5 +120,7 @@ export const useListKeys = ({
       if (open) pickOpen(open);
     },
   });
+  // Auch direkt nach dem Ankreuzen, wenn der Fokus noch auf dem Kästchen steht.
+  useShortcuts({ "/": onSearch }, { onCheckbox: true });
   useUndoShortcut();
 };
