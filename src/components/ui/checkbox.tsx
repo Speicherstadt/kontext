@@ -9,7 +9,7 @@ import type { ComponentProps, CSSProperties } from "react";
 import { cn } from "@/lib/cn";
 
 const BOX = cn(
-  "size-4 shrink-0 appearance-none rounded-[4px] border border-muted/50 bg-bg",
+  "size-4 shrink-0 appearance-none rounded-[4px] border border-muted bg-bg",
   "bg-center bg-no-repeat bg-[length:12px_12px] shadow-xs transition-colors",
   "checked:border-[color:var(--checkbox-fill,var(--primary))]",
   "checked:bg-[color:var(--checkbox-fill,var(--primary))]",
@@ -17,6 +17,8 @@ const BOX = cn(
   "indeterminate:border-[color:var(--checkbox-fill,var(--primary))]",
   "indeterminate:bg-[color:var(--checkbox-fill,var(--primary))]",
   "indeterminate:bg-[image:var(--checkbox-dash,var(--check-dash))]",
+  // Forced colours (contrast themes on Windows) replace the fill but not the tick: the system draws it.
+  "forced-colors:appearance-auto forced-colors:checked:bg-none forced-colors:indeterminate:bg-none",
   "disabled:cursor-not-allowed disabled:opacity-50",
 );
 
