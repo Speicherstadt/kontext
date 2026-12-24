@@ -1,8 +1,10 @@
 /** The editor of the mail's text: formatting, links, pictures pasted or dropped in. */
+import { getHTMLFromFragment } from "@tiptap/core";
 import Placeholder from "@tiptap/extension-placeholder";
 import { useEditor } from "@tiptap/react";
-import type { RefObject } from "react";
+import { type RefObject, useRef } from "react";
 import { useToast } from "@/components/ui/toast";
+import { words } from "@/lib/attachment-reminder";
 import { withoutSignatureMarks } from "@/lib/signature-html";
 import { pictures } from "@/mail-core/insert-image";
 import { richText, spellChecked } from "@/mail-core/rich-text";
@@ -10,6 +12,9 @@ import { SignatureBlock } from "@/mail-core/signature/block";
 import { SignatureText } from "@/mail-core/signature/text";
 import { m } from "@/paraglide/messages";
 import type { ComposerState } from "./composer-state";
+
+const textIn = (html: string) =>
+  words(new DOMParser().parseFromString(html, "text/html").body.textContent ?? "");
 
 /**
  * `insertPictures`: pictures pasted or dropped into the text; set once the pictures hook has the
@@ -20,6 +25,8 @@ export const useComposerEditor = (
   insertPictures: RefObject<(files: File[]) => void>,
 ) => {
   const toast = useToast();
+  /** Der Text der letzten Kopie aus diesem Editor. */
+  const copied = useRef<string | null>(null);
   return useEditor({
     extensions: [
       ...richText({ autolink: true }),
@@ -40,9 +47,14 @@ export const useComposerEditor = (
       // Strg+Enter sendet (composer-keys.ts); Tiptap würde davor noch eine Zeile umbrechen.
       handleKeyDown: (_view, event) => event.key === "Enter" && (event.ctrlKey || event.metaKey),
       // Aus einer gelesenen Mail kopiert, ist eine Signatur gewöhnlicher Text und nicht die des
-      // Absenders. Was der Editor selbst kopiert hat (prosemirror-view, clipboard.ts), bleibt.
+      // Absenders; der Tausch nähme ihn sonst ohne Rückfrage mit. Nur was dieser Editor selbst kopiert
+      // hat, bleibt: Am Text verglichen, denn jede Marke im HTML kann eine fremde Mail auch tragen.
+      transformCopied: (slice, view) => {
+        copied.current = textIn(getHTMLFromFragment(slice.content, view.state.schema));
+        return slice;
+      },
       transformPastedHTML: (html) =>
-        html.includes("data-pm-slice") ? html : withoutSignatureMarks(html),
+        textIn(html) === copied.current ? html : withoutSignatureMarks(html),
       handlePaste: (_view, event) => {
         const files = pictures(event.clipboardData?.files);
         if (!files.length) return false;
