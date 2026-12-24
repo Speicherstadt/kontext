@@ -589,9 +589,7 @@ test.describe("Wischen am Handy @phone", () => {
 
 test.describe("Kästchen mit erzwungenen Farben (#705)", () => {
   for (const colorScheme of ["light", "dark"] as const) {
-    test(`leer, angehakt und teils gewählt sehen verschieden aus (${colorScheme})`, async ({
-      page,
-    }) => {
+    test(`angehakt und teils gewählt zeichnet das System (${colorScheme})`, async ({ page }) => {
       await page.emulateMedia({ colorScheme, forcedColors: "active" });
       const subject = unique("Kontrastmodus");
       await addMail("jonas", "jonas", subject);

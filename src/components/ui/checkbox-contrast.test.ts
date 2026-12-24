@@ -20,3 +20,18 @@ describe("Der Rahmen der leeren Checkbox", () => {
     );
   }
 });
+
+/** In den Kontakten stehen leere Kästchen blasser neben den Bildern, aber nicht unter 3:1. */
+const faded = readFileSync("src/features/contacts/contact-row.tsx", "utf8").match(
+  /!boxShown &&\s+"opacity-(\d+)/,
+)!;
+
+describe("Der Rahmen des blassen Kästchens in der Kontaktliste", () => {
+  for (const [theme, t] of Object.entries(themes)) {
+    it.each(["side", "bg"])(`hält 3:1 auf %s (${theme})`, (ground) => {
+      const back = rgb(t[ground]!);
+      const border = over(rgb(t[token!]!), back, Number(faded[1]) / 100);
+      expect(contrast(border, back)).toBeGreaterThanOrEqual(3);
+    });
+  }
+});
