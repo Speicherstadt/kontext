@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
   addMail,
   address,
@@ -98,6 +98,28 @@ test.describe("Mehrere Mails auswählen", () => {
     await list.getByText(subjects[0]!).click();
     await expect(page.getByRole("heading", { name: subjects[0]! })).toBeVisible();
     await expect(page.getByText("2 ausgewählt")).toBeVisible();
+  });
+
+  test("die Liste springt beim Auswählen nicht (#704)", async ({ page }) => {
+    const subjects = [unique("Ruhe A"), unique("Ruhe B")];
+    for (const subject of subjects) await addMail("jonas", "jonas", subject);
+    await login(page);
+    const [below, above] = subjects.map((subject) => box(page, subject)) as [Locator, Locator];
+    await expect(above).toBeVisible();
+    const middle = async (of: Locator) => {
+      const at = (await of.boundingBox())!;
+      return [at.x + at.width / 2, at.y + at.height / 2] as const;
+    };
+    // Beide Stellen vor dem ersten Klick gemerkt, wie jemand, der zügig ankreuzt.
+    const [first, second] = [await middle(above), await middle(below)];
+    await page.mouse.click(...first);
+    await expect(page.getByText("1 ausgewählt")).toBeVisible();
+    await page.mouse.click(...second);
+    await expect(page.getByText("2 ausgewählt")).toBeVisible();
+    expect(await middle(below)).toEqual(second);
+    await page.getByRole("button", { name: "Auswahl aufheben" }).click();
+    await expect(page.getByText("2 ausgewählt")).toBeHidden();
+    expect(await middle(below)).toEqual(second);
   });
 
   test("Shift-Klick in die Spalte neben dem Kästchen wählt einen Bereich", async ({ page }) => {
