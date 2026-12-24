@@ -186,7 +186,7 @@ IMAP and SMTP.
   configurable per direction ([On the phone](app.md#am-handy)).
 - **Undo:** After archiving, deleting (to the trash), spam and moving – whether one
   mail, several selected or swiped – “Undo” appears in the message at the bottom; `z` (or
-  Ctrl+Z when no text field has the cursor) undoes the last of these steps. The mails
+  Ctrl+Z when no text field has the cursor) undoes the last of these steps (or a [deletion in the calendar](calendar-contacts.md#kalender), if that came later). The mails
   return to their folder. Mails deleted for good (from trash or spam) and mails moved to another
   mailbox cannot be brought back.
 - **Emptying spam and trash:** at the top of the list of these two folders, after a confirmation with

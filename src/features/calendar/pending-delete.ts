@@ -3,8 +3,9 @@
  * ausgeblendet, erst dann wird gelöscht und abgesagt (#539). Der Speicher gehört der App, nicht dem
  * Fenster oder Menü, das beim Löschen verschwindet.
  */
-import { useMemo, useSyncExternalStore } from "react";
+import { useMemo } from "react";
 import type { CalendarEvent } from "@/lib/jscalendar";
+import { createStore } from "@/lib/store";
 
 type Deletion = {
   hides: (event: CalendarEvent) => boolean;
@@ -14,11 +15,9 @@ type Deletion = {
   stop: () => void;
 };
 
-// Ersetzt statt verändert: useSyncExternalStore erkennt Änderungen an der Identität.
-const store = { pending: [] as readonly Deletion[] };
-const listeners = new Set<() => void>();
-/** Laufende Löschungen; die nächste wartet auf sie, damit sie deren Änderung an der Serie sieht. */
-const running = new Set<Promise<void>>();
+const pendingStore = createStore<readonly Deletion[]>([]);
+/** Schon begonnene; die nächste wartet auf sie, damit sie deren Änderung an der Serie sieht. */
+const committing = new Map<Deletion, Promise<void>>();
 
 /**
  * Wer den Tab in der Wartezeit schließt oder neu lädt, verlöre das Löschen: Der Browser fragt nach.
@@ -28,18 +27,27 @@ const running = new Set<Promise<void>>();
 const askBeforeLeaving = (event: BeforeUnloadEvent) => event.preventDefault();
 
 const update = (pending: readonly Deletion[]) => {
-  store.pending = pending;
   if (pending.length) window.addEventListener("beforeunload", askBeforeLeaving);
   else window.removeEventListener("beforeunload", askBeforeLeaving);
-  for (const listener of listeners) listener();
+  pendingStore.set(pending);
 };
 
-const forget = (deletion: Deletion) => update(store.pending.filter((one) => one !== deletion));
+const forget = (deletion: Deletion) => {
+  committing.delete(deletion);
+  update(pendingStore.get().filter((one) => one !== deletion));
+};
 
-const inOrder = (run: () => Promise<void>): Promise<void> => {
-  const next = Promise.allSettled([...running]).then(run);
-  running.add(next);
-  return next.finally(() => running.delete(next));
+/** Ruft `run` nach den schon begonnenen auf; je Löschung nur einmal. */
+const commitInOrder = (deletion: Deletion, run: () => Promise<unknown>): Promise<void> => {
+  const started = committing.get(deletion);
+  if (started) return started;
+  const next = Promise.allSettled([...committing.values()])
+    .then(async () => {
+      await run();
+    })
+    .finally(() => forget(deletion));
+  committing.set(deletion, next);
+  return next;
 };
 
 /**
@@ -57,9 +65,8 @@ export const scheduleDeletion = ({
   delay: number;
   onStart: (cancel: () => void) => void;
 }) => {
-  const started: { commit?: Promise<void> } = {};
   const cancel = () => {
-    if (started.commit) return;
+    if (committing.has(deletion)) return;
     clearTimeout(timer);
     forget(deletion);
   };
@@ -69,20 +76,17 @@ export const scheduleDeletion = ({
     commit: () => {
       clearTimeout(timer);
       onStart(cancel);
-      started.commit ??= inOrder(async () => {
-        await run();
-      }).finally(() => forget(deletion));
-      return started.commit;
+      return commitInOrder(deletion, run);
     },
   };
   const timer = setTimeout(() => void deletion.commit(), delay);
-  update([...store.pending, deletion]);
+  update([...pendingStore.get(), deletion]);
   return cancel;
 };
 
 /** Löscht alles Wartende sofort, z. B. vor dem Abmelden. */
 export const flushDeletions = async (): Promise<void> => {
-  await Promise.all(store.pending.map((deletion) => deletion.commit()));
+  await Promise.all(pendingStore.get().map((deletion) => deletion.commit()));
 };
 
 /**
@@ -90,18 +94,13 @@ export const flushDeletions = async (): Promise<void> => {
  * Nachfrage beim Verlassen hielte das Neuladen auf.
  */
 export const dropDeletions = (): void => {
-  for (const deletion of store.pending) deletion.stop();
+  for (const deletion of pendingStore.get()) deletion.stop();
   update([]);
-};
-
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
 };
 
 /** `events` ohne die, deren Löschen wartet. */
 export const useShownEvents = <T extends CalendarEvent>(events: T[]): T[] => {
-  const pending = useSyncExternalStore(subscribe, () => store.pending);
+  const pending = pendingStore.use();
   return useMemo(
     () => events.filter((event) => !pending.some((deletion) => deletion.hides(event))),
     [events, pending],

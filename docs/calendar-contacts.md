@@ -198,7 +198,7 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
 - **Undo:** after deleting an appointment (also one date, “this and all following” or a series) a
   notice offers **Undo** for 8 seconds; `z` or Ctrl/Cmd+Z do the same. Until the notice is gone
   the appointment is only hidden: nothing is deleted and no cancellation goes to the attendees.
-  Signing out deletes right away. If you close or reload the tab during that time, the browser asks
+  Signing out in this tab deletes right away. If you close or reload the tab during that time, the browser asks
   first; if you leave anyway, the appointment stays.
 - **On the phone:** day view with week bar, month and list.
 

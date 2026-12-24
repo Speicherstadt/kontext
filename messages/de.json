@@ -810,6 +810,7 @@
   "shortcuts_close": "Mail schließen",
   "shortcuts_newEvent": "Neuer Termin",
   "shortcuts_today": "Heute",
+  "shortcuts_undoDelete": "Löschen eines Termins rückgängig",
   "shortcuts_prevNext": "Zurück / weiter",
   "shortcuts_views": "Tag, Woche, Monat, Liste",
   "shortcuts_newContact": "Neuer Kontakt",

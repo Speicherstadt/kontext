@@ -2538,6 +2538,11 @@ a series with `recurrenceOverrides`: Stalwart 1.0 rejects both together (`src/jm
 
 Dragging in the week grid always changes only that one occurrence.
 
+Deleting waits for the “Undo” notice (`src/features/calendar/pending-delete.ts`): until then the app only
+hides the appointment, and nothing reaches the server or the attendees. Waiting deletions run one after
+another, and “this and all following” reads the series only then, so that none overwrites another's change.
+Closing or reloading the tab asks first; when the sign-in ends on its own, the waiting deletions are dropped.
+
 ## Event reminders { #erinnerungen-an-termine }
 
 Each event has at most one reminder, stored as a JSCalendar alert (RFC 8984 §4.5.2, in iCalendar a

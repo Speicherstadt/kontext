@@ -810,6 +810,7 @@
   "shortcuts_close": "Close email",
   "shortcuts_newEvent": "New event",
   "shortcuts_today": "Today",
+  "shortcuts_undoDelete": "Undo deleting an appointment",
   "shortcuts_prevNext": "Previous / next",
   "shortcuts_views": "Day, week, month, list",
   "shortcuts_newContact": "New contact",

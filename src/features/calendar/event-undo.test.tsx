@@ -165,6 +165,15 @@ const nothingDeleted = () => {
 };
 
 describe("Rückgängig nach dem Löschen eines Termins", () => {
+  // Ein Einzeltermin kann in der Ansicht eine eigene Id tragen, die Suche nennt ihn mit der
+  // gespeicherten (`baseEventId`).
+  it("blendet einen Einzeltermin auch unter seiner gespeicherten Id aus", async () => {
+    open(event("e1-view", { baseEventId: "e1" }));
+    await click("einen");
+
+    expect(shownIds()).toBe("s1-1 s1-2 s1-3");
+  });
+
   it.each(cases)("$name: erst ausgeblendet, nach der Meldung gelöscht", async (it) => {
     open(it.target);
     await click(it.button);

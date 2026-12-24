@@ -92,7 +92,8 @@ export const useEventActions = (
   };
   const removeOne = () =>
     removeLater(
-      (other) => other.id === event.id,
+      // Ein Einzeltermin steht in der Suche unter seiner gespeicherten Id (`baseEventId`).
+      (other) => other.id === event.id || (!instance && other.id === event.baseEventId),
       () => remove.mutateAsync({ event }),
     );
 
