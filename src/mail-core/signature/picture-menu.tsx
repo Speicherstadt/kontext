@@ -3,7 +3,7 @@
  * öffnet sich dort, wo das Bild steht, für einen Platzhalter wie für ein vorhandenes Bild.
  */
 import { ClipboardPaste, ImageUp } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MenuContent, MenuItem, MenuLabel, MenuRoot, MenuTrigger } from "@/components/ui/menu";
 import { useToast } from "@/components/ui/toast";
 import { PICTURE_TYPES, pictures } from "@/mail-core/insert-image";
@@ -44,7 +44,17 @@ export const usePictureMenu = () => {
   const pictureFrom = usePictureCheck();
   const input = useRef<HTMLInputElement>(null);
   const [target, setTarget] = useState<PictureTarget | null>(null);
+  const [at, setAt] = useState<DOMRect | null>(null);
   const [open, setOpen] = useState(false);
+
+  // Der Anker steht fest auf dem Bildschirm; rollt die Seite, geht er mit dem Bild mit. Das Menü zu
+  // schließen ginge nicht: Am Handy rollt sie nach dem Antippen oft noch aus.
+  useEffect(() => {
+    if (!open || !target) return;
+    const follow = () => setAt(target.element.getBoundingClientRect());
+    document.addEventListener("scroll", follow, true);
+    return () => document.removeEventListener("scroll", follow, true);
+  }, [open, target]);
 
   const paste = async () => {
     try {
@@ -56,7 +66,6 @@ export const usePictureMenu = () => {
     }
   };
 
-  const at = target?.element.getBoundingClientRect();
   const menu = (
     <>
       <MenuRoot open={open} onOpenChange={setOpen}>
@@ -106,6 +115,7 @@ export const usePictureMenu = () => {
     menu,
     openAt: (next: PictureTarget) => {
       setTarget(next);
+      setAt(next.element.getBoundingClientRect());
       setOpen(true);
     },
   };

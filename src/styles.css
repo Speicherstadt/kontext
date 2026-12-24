@@ -6,8 +6,8 @@
 
 /* Design tokens from the mockups (zinc, Geist). Light by default; `.on-paper` keeps them light in the
    dark theme too, for what goes out on white (the signature's editor). */
-:root,
-.on-paper {
+.on-paper,
+:root {
   --bg: #ffffff;
   --side: #fafafa;
   --fg: #09090b;

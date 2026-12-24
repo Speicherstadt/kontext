@@ -15,7 +15,7 @@ import {
 import { pictures as pictureFiles } from "@/mail-core/insert-image";
 import { showSignature } from "@/mail-core/signature/frame";
 import { gapButton, pictureLabel } from "@/mail-core/signature/gap";
-import { usePictureMenu } from "@/mail-core/signature/picture-menu";
+import { usePictureCheck, usePictureMenu } from "@/mail-core/signature/picture-menu";
 import { pictureName } from "@/mail-core/signature/use-signature";
 import { m } from "@/paraglide/messages";
 
@@ -27,7 +27,7 @@ const PICTURE_STYLE = `
   .picture-gap:hover { background: #e4e4e7; }
   img[role="button"] { cursor: pointer; }
   img[role="button"]:hover { outline: 1px dashed #71717a; outline-offset: 2px; }
-  .picture-gap:focus-visible, img[role="button"]:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+  .picture-gap:focus-visible, img[role="button"]:focus-visible { outline: 2px solid #09090b; outline-offset: 2px; }
 `;
 
 /** Macht aus jedem Bild einen Knopf; ein fehlendes wird zum Platzhalter. */
@@ -72,6 +72,7 @@ export const Preview = ({
 }) => {
   const host = useRef<HTMLDivElement>(null);
   const { menu, openAt } = usePictureMenu();
+  const pictureFrom = usePictureCheck();
   const html = filled(unfoldForEditing(source));
   const all = signaturePictures(source);
   const pictureOf = (element: Element) => {
@@ -146,15 +147,16 @@ export const Preview = ({
               openMenu(element);
             }}
             onDragOver={(event) => {
-              if (hitPicture(event.nativeEvent)) event.preventDefault();
+              if (event.dataTransfer.types.includes("Files")) event.preventDefault();
             }}
             onDrop={(event) => {
-              const element = hitPicture(event.nativeEvent);
-              const picture = element && pictureOf(element);
-              const [file] = pictureFiles(event.dataTransfer.files);
-              if (!picture) return;
+              // Auch daneben: Der Browser öffnete die Datei sonst und verließe die Seite.
               event.preventDefault();
-              if (file) onPicture(picture, file);
+              const element = hitPicture(event.nativeEvent);
+              const missing = all.filter(({ state }) => state === "missing");
+              const picture = element ? pictureOf(element) : missing.length === 1 && missing[0];
+              const file = pictureFrom(event.dataTransfer.files);
+              if (picture && file) onPicture(picture, file);
             }}
           />
         </div>
