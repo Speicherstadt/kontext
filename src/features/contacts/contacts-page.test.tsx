@@ -101,7 +101,7 @@ it("„c“ verlässt beim Bearbeiten nicht den Editor, wenn dort eine Box den F
   expect(navigate).not.toHaveBeenCalled();
 });
 
-it("Esc beendet das Auswählen", () => {
+it.each(["Seite", "Kästchen"])("Esc beendet das Auswählen, Fokus: %s", (focus) => {
   render(
     <ConfirmProvider>
       <ContactsPage search={{}} />
@@ -109,6 +109,9 @@ it("Esc beendet das Auswählen", () => {
   );
   fireEvent.click(screen.getByRole("button", { name: "Auswählen" }));
   expect(screen.getByText("0 ausgewählt")).toBeTruthy();
-  fireEvent.keyDown(document.body, { key: "Escape" });
+  const box = document.body.appendChild(document.createElement("input"));
+  box.type = "checkbox";
+  fireEvent.keyDown(focus === "Seite" ? document.body : box, { key: "Escape" });
+  box.remove();
   expect(screen.queryByText("0 ausgewählt")).toBeNull();
 });

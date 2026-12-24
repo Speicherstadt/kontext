@@ -224,8 +224,18 @@ test.describe("Mehrere Mails auswählen", () => {
     await expect(page).toHaveURL(/email=/);
     await box(page, subjects[1]!).click();
     await expect(page.getByText("1 ausgewählt")).toBeVisible();
+    // Der Fokus steht noch auf dem Kästchen.
+    await page.keyboard.press("Escape");
+    await expect(page.getByText("1 ausgewählt")).toBeHidden();
+    await expect(page).toHaveURL(/email=/);
+    await page.keyboard.press("Escape");
+    await expect(page).not.toHaveURL(/email=/);
+
     // Ein offenes Menü schließt zuerst nur sich.
-    await page.getByRole("button", { name: "Weitere Aktionen" }).first().click();
+    await page.getByRole("link").filter({ hasText: subjects[0]! }).click();
+    await expect(page).toHaveURL(/email=/);
+    await box(page, subjects[1]!).click();
+    await page.getByRole("link").filter({ hasText: subjects[1]! }).click({ button: "right" });
     await expect(page.getByRole("menu")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("menu")).toBeHidden();

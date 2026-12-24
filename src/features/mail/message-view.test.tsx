@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Mailbox } from "@/jmap/types";
@@ -14,6 +14,7 @@ const stub = vi.hoisted(() => {
     // Eigene Adressen und die fürs Abzeichen (mit weiteren Postfächern), je Test gesetzt.
     own: [] as string[],
     badge: [] as string[],
+    close: vi.fn(),
     none: () => null,
     children: ({ children }: { children?: ReactNode }) => children ?? null,
     origin,
@@ -24,7 +25,6 @@ vi.mock("@tanstack/react-router", () => ({ Link: stub.children, useNavigate: () 
 vi.mock("@/components/ui/avatar", () => ({ Avatar: stub.none }));
 vi.mock("@/components/ui/button", () => ({ Button: stub.children }));
 vi.mock("@/components/use-media-query", () => ({ useMediaQuery: () => false }));
-vi.mock("@/components/use-shortcuts", () => ({ useShortcuts: () => undefined }));
 vi.mock("@/mail-core/actions", () => ({
   useEmailActions: () => ({ setSeen: vi.fn(), setCategory: vi.fn() }),
 }));
@@ -80,7 +80,7 @@ vi.mock("./message-details", () => ({ MessageDetails: stub.none, SenderWarnings:
 vi.mock("./message-row-parts", () => ({
   AddressedBadge: ({ address }: { address: string }) => <span>Abzeichen {address}</span>,
 }));
-vi.mock("./message-toolbar", () => ({ Toolbar: stub.none, useCloseMail: () => vi.fn() }));
+vi.mock("./message-toolbar", () => ({ Toolbar: stub.none, useCloseMail: () => stub.close }));
 vi.mock("./queries", () => ({
   useEmail: () => ({ data: stub.email, isPending: false }),
   useMailAccounts: () => [],
@@ -185,3 +185,12 @@ describe.each(["single", "cards"] as const)(
     });
   },
 );
+
+it("Esc schließt die Mail auch mit dem Fokus auf dem Kästchen, das eben noch gewählt war (#707)", () => {
+  show("text/plain", null);
+  const box = document.body.appendChild(document.createElement("input"));
+  box.type = "checkbox";
+  fireEvent.keyDown(box, { key: "Escape" });
+  box.remove();
+  expect(stub.close).toHaveBeenCalledOnce();
+});

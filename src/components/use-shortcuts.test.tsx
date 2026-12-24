@@ -54,6 +54,8 @@ describe("useShortcuts", () => {
     fireEvent.keyDown(document.body, { key: "Escape" });
     expect([onClear.mock.calls.length, onClose.mock.calls.length]).toEqual([1, 0]);
     rerender(page());
+    fireEvent.keyDown(document.body, { key: "Escape", repeat: true });
+    expect(onClose).not.toHaveBeenCalled();
     fireEvent.keyDown(document.body, { key: "Escape" });
     expect([onClear.mock.calls.length, onClose.mock.calls.length]).toEqual([1, 1]);
   });
