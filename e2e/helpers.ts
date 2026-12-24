@@ -551,3 +551,13 @@ export const choose = async (select: Locator, option: string | RegExp) => {
     .getByRole("option", { name: option, exact: typeof option === "string" })
     .click();
 };
+
+/**
+ * Ein gelöschter Termin geht erst an den Server, wenn die Meldung mit „Rückgängig“ weg ist: vor
+ * dem Klick aufrufen und danach abwarten, sonst endet der Test (oder lädt neu) davor.
+ */
+export const deletionSent = (page: Page) =>
+  page.waitForResponse(
+    (response) => /"CalendarEvent\/set"/.test(response.request().postData() ?? ""),
+    { timeout: 20_000 },
+  );

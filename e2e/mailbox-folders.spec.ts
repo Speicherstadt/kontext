@@ -143,6 +143,34 @@ test.describe("Ordner aller Postfächer in der Seitenleiste", () => {
     }
   });
 
+  test("klappt info@ auf, wenn eine gezogene Mail auf seiner Kopfzeile ruht", async ({ page }) => {
+    const subject = unique("Lieferschein");
+    await addMail("jonas", "jonas", subject);
+    try {
+      await page.reload();
+      const row = page
+        .getByRole("list", { name: "Posteingang" })
+        .getByRole("link", { name: new RegExp(subject) });
+      await expect(fold(page)).toHaveAttribute("aria-expanded", "false");
+      await row.hover();
+      await page.mouse.down();
+      // Zweimal: Erst die zweite Bewegung meldet in jedem Browser „dragover“.
+      await fold(page).hover();
+      await fold(page).hover();
+      await expect(fold(page)).toHaveAttribute("aria-expanded", "true");
+      const folder = mailboxes(page).getByRole("link", { name: "Erledigt" });
+      await folder.hover();
+      await folder.hover();
+      await page.mouse.up();
+      await expect(page.getByRole("status")).toHaveText(`Nach „Erledigt“ in ${INFO} verschoben`);
+      await expect(row).toHaveCount(0);
+      await expect(fold(page)).toHaveAttribute("aria-expanded", "true");
+    } finally {
+      await removeMails("jonas", "info", [subject]);
+      await removeMails("jonas", "jonas", [subject]);
+    }
+  });
+
   test("legt einen Ordner in info@ an", async ({ page }) => {
     const folder = unique("Ausschreibungen");
     try {

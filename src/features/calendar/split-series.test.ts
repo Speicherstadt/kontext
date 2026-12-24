@@ -4,12 +4,14 @@ import type { CalendarEvent } from "@/lib/jscalendar";
 import { useSplitSeries } from "./split-series";
 
 const queryEvents = vi.fn();
+const getEvent = vi.fn();
 const create = vi.fn();
 const update = vi.fn();
 
 vi.mock("@/auth/auth", () => ({ useClient: () => ({}) }));
 vi.mock("@/jmap/calendar", () => ({
   queryEvents: (...args: unknown[]) => queryEvents(...args),
+  getEvent: (...args: unknown[]) => getEvent(...args),
 }));
 vi.mock("./queries", () => ({
   calendarOf: () => ({ accountId: "a", calendar: { id: "c" } }),
@@ -44,6 +46,7 @@ const instance = (recurrenceId: string, start = recurrenceId): CalendarEvent => 
 
 beforeEach(() => {
   queryEvents.mockReset();
+  getEvent.mockReset();
   create.mockReset();
   update.mockReset();
 });
@@ -107,5 +110,33 @@ describe("useSplitSeries.changeFollowing", () => {
     // Either the series was never cut, or it was put back as it was.
     const last = update.mock.calls.at(-1)?.[0] as { patch: Record<string, unknown> } | undefined;
     if (last) expect(last.patch.recurrenceRule).toEqual(rule);
+  });
+});
+
+describe("useSplitSeries.deleteFollowing", () => {
+  it("ends the series as the server has it now, the minute before the date", async () => {
+    // Nov 9 was left out after the click; it must survive the end of the series.
+    getEvent.mockResolvedValue({
+      ...series,
+      recurrenceOverrides: { "2026-11-09T10:00:00": { excluded: true } },
+    });
+    const date = instance("2026-11-23T10:00:00");
+    const { result } = renderHook(() => useSplitSeries());
+
+    await result.current.deleteFollowing(date);
+
+    expect(getEvent).toHaveBeenCalledWith({}, "a", "s");
+    expect(update).toHaveBeenCalledWith({
+      event: date,
+      id: "s",
+      patch: {
+        recurrenceRule: {
+          "@type": "RecurrenceRule",
+          frequency: "weekly",
+          until: "2026-11-23T09:59:00",
+        },
+        recurrenceOverrides: { "2026-11-09T10:00:00": { excluded: true } },
+      },
+    });
   });
 });
