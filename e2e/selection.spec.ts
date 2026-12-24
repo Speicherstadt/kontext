@@ -122,6 +122,27 @@ test.describe("Mehrere Mails auswählen", () => {
     expect(await middle(below)).toEqual(second);
   });
 
+  test("„/“ bei einer Auswahl sucht, statt die Mail mit dem Suchwort zu archivieren (#704)", async ({
+    page,
+  }) => {
+    const subject = unique("Suchtaste");
+    await addMail("jonas", "jonas", subject);
+    await login(page);
+    const list = page.getByRole("list", { name: "Posteingang" });
+    await list.getByText(subject).click();
+    await expect(page.getByRole("heading", { name: subject })).toBeVisible();
+    await page.keyboard.press("x");
+    await expect(page.getByText("1 ausgewählt")).toBeVisible();
+    // Das Suchwort enthält „e“ (Archivieren).
+    await page.keyboard.press("/");
+    await page.keyboard.type("heizung");
+    await expect(page.getByRole("combobox", { name: "Suchen", exact: true })).toHaveValue(
+      "heizung",
+    );
+    await expect(page.getByText("1 ausgewählt")).toBeHidden();
+    await expect(list.getByText(subject)).toBeVisible();
+  });
+
   test("Shift-Klick in die Spalte neben dem Kästchen wählt einen Bereich", async ({ page }) => {
     const subjects = [
       unique("Spalte Bereich A"),

@@ -129,7 +129,7 @@ export const FilterChips = ({
 
 type Picks = ReturnType<typeof useListPicks>;
 
-/** Title, counts, sorting and "Auswählen". */
+/** Titel, Zahlen, Sortieren und „Auswählen“; `min-h-7`, damit die Leiste auch bei großer Schrift passt. */
 const ListTitle = ({ props, picks }: { props: Props; picks: Picks }) => {
   const { rows, title, subtitle, unread, sortable = true } = props;
   return (
