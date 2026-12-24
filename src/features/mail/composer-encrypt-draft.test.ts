@@ -1,5 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 import { act, cleanup, renderHook } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { JmapClient } from "@/jmap/client";
 import type { OutgoingImage } from "@/jmap/mail";
@@ -121,10 +122,10 @@ const writing = (server = fakeServer()) => {
     const { client } = server;
     const state = useComposerState("new", undefined, "jonas");
     const held = useHeldFiles(client, "jonas");
-    const images: OutgoingImage[] = [];
+    const [images, setImages] = useState<OutgoingImage[]>([]);
     const pics = {
       images,
-      setImages: () => {},
+      setImages,
       outgoing: (html: string) => ({ html, images }),
     } as unknown as ReturnType<typeof useComposerImages>;
     const files = useComposerFiles({
@@ -158,7 +159,7 @@ const writing = (server = fakeServer()) => {
       draftMail: () => files.released(outgoingMail(outgoing, { draft: true })),
       toast: { show } as unknown as DraftInput["toast"],
     });
-    return { state, files, draft };
+    return { state, files, draft, pics };
   });
   result.current.state.initialized.current = true;
   rerender();
@@ -171,6 +172,13 @@ const writing = (server = fakeServer()) => {
     type: (subject: string) => act(() => result.current.state.setSubject(subject)),
     attach: () =>
       act(() => result.current.files.upload([new File(["x"], "plan.pdf", { type: "a/b" })])),
+    /** Ein Bild im Text (composer-images.ts). */
+    picture: () =>
+      act(async () => {
+        const { files, pics } = result.current;
+        const placed = await files.place(new File(["x"], "foto.png", { type: "image/png" }));
+        pics.setImages((current) => [...current, { ...placed, cid: "foto" }]);
+      }),
     /** Schaltet um, ohne auf das Umschalten zu warten. */
     lock: async (on: boolean) => {
       act(() => void result.current.files.switchEncrypt(on));
@@ -290,6 +298,19 @@ describe("„Vertraulich senden“ an: kein Klartext-Entwurf auf dem Server", ()
     expect(form().state.attachments.map((file) => isHeld(file.blobId))).toEqual([true]);
   });
 
+  it("nimmt auch das Bild im Text mit, das erst die laufende Speicherung in den Entwurf legt", async () => {
+    const { server, type, wait, lock, picture, form } = writing();
+    await type("Mit Foto");
+    await picture();
+    const release = server.hold("save");
+    await wait(AUTOSAVE);
+    await lock(true);
+    release();
+    await wait(AUTOSAVE);
+    expect(server.subjects()).toEqual([]);
+    expect(form().pics.images.map((image) => isHeld(image.blobId))).toEqual([true]);
+  });
+
   it("bleibt an, wenn die laufende Speicherung abgelehnt wird", async () => {
     const { server, type, wait, lock, form, show } = writing();
     await type("Erster");
@@ -316,6 +337,21 @@ describe("„Vertraulich senden“ an: kein Klartext-Entwurf auf dem Server", ()
       expect(server.subjects()).toEqual([subject]);
     }
     await lock(true);
+    expect(server.subjects()).toEqual([]);
+  });
+
+  it("bleibt an, wenn nur das Löschen eines früheren Einschaltens scheitert", async () => {
+    const { server, type, wait, lock, form, show } = writing();
+    await type("Angebot");
+    await wait(AUTOSAVE);
+    const release = server.hold("remove");
+    await lock(true);
+    await lock(false);
+    await lock(true);
+    release(new Error("offline"));
+    await wait(AUTOSAVE);
+    expect(form().state.encrypt).toBe(true);
+    expect(show).not.toHaveBeenCalled();
     expect(server.subjects()).toEqual([]);
   });
 
@@ -407,5 +443,51 @@ describe("„Vertraulich senden“ wieder aus: der Inhalt ist wieder ein Entwurf
     expect(server.subjects()).toEqual(["Mit Plan"]);
     expect(server.files()).toEqual(["plan.pdf"]);
     expect(navigate).toHaveBeenCalledOnce();
+  });
+
+  it("auch wenn „Als Entwurf speichern“ noch wartete, während an- und ausgeschaltet wurde", async () => {
+    const { server, type, wait, lock, form, show } = writing();
+    const release = server.hold("save");
+    await type("Angebot");
+    await wait(AUTOSAVE);
+    act(() => void form().draft.store());
+    await lock(true);
+    await lock(false);
+    release();
+    await wait(AUTOSAVE);
+    expect(show).toHaveBeenCalledOnce();
+    expect(navigate).toHaveBeenCalledOnce();
+    expect(server.subjects()).toEqual(["Angebot"]);
+  });
+
+  it("auch wenn das Schließen noch speicherte, während an- und ausgeschaltet wurde", async () => {
+    const { server, type, wait, lock, form } = writing();
+    await type("Angebot");
+    const release = server.hold("save");
+    act(() => void form().draft.close());
+    await wait();
+    await lock(true);
+    await lock(false);
+    release();
+    await wait(AUTOSAVE);
+    expect(navigate).toHaveBeenCalledOnce();
+    expect(server.subjects()).toEqual(["Angebot"]);
+  });
+});
+
+describe("eine Speicherung, die wartet", () => {
+  it("lässt nicht im Entwurf stehen, was danach zurückgenommen wurde", async () => {
+    const { server, type, wait } = writing();
+    const release = server.hold("save");
+    await type("Erster");
+    await wait(AUTOSAVE);
+    await type("Angebot");
+    await wait(AUTOSAVE);
+    await type("Angebot intern");
+    release();
+    await wait();
+    await type("Angebot");
+    await wait(AUTOSAVE);
+    expect(server.subjects()).toEqual(["Angebot"]);
   });
 });
