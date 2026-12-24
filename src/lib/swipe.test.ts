@@ -6,6 +6,7 @@ import {
   isSwipe,
   offsetFor,
   readSwipeSettings,
+  withoutArchive,
 } from "./swipe";
 
 describe("isSwipe", () => {
@@ -50,5 +51,15 @@ describe("readSwipeSettings", () => {
     expect(readSwipeSettings('{"left":"explode"}')).toEqual(DEFAULT_SWIPES);
     expect(readSwipeSettings("kaputt")).toEqual(DEFAULT_SWIPES);
     expect(readSwipeSettings(null)).toEqual(DEFAULT_SWIPES);
+  });
+});
+
+describe("withoutArchive", () => {
+  it("nimmt nur das Archivieren heraus", () => {
+    expect(withoutArchive(DEFAULT_SWIPES)).toEqual({ left: "none", right: "read" });
+    expect(withoutArchive({ left: "delete", right: "archive" })).toEqual({
+      left: "delete",
+      right: "none",
+    });
   });
 });

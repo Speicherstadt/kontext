@@ -97,6 +97,7 @@ const Row = ({
   email,
   group,
   onPick = () => undefined,
+  onOpen,
   onSwipe,
   showRecipient = false,
   selected = false,
@@ -106,6 +107,7 @@ const Row = ({
   email: EmailSummary;
   group?: Group;
   onPick?: () => void;
+  onOpen?: () => void;
   onSwipe?: (action: SwipeAction) => void;
   showRecipient?: boolean;
   selected?: boolean;
@@ -124,6 +126,7 @@ const Row = ({
       selecting={selected}
       selected={selected}
       onPick={onPick}
+      onOpen={onOpen}
       group={group}
       photoOf={photoOf}
       onSwipe={onSwipe ?? ((action) => swipe("a1", email, action, group))}
@@ -131,6 +134,18 @@ const Row = ({
     />
   );
 };
+
+describe("MessageRow geklickt", () => {
+  it("meldet das Öffnen, aber nicht bei Shift oder Strg, die auswählen", () => {
+    const onOpen = vi.fn();
+    render(<Row email={mail()} onOpen={onOpen} />);
+    fireEvent.click(line(), { shiftKey: true });
+    fireEvent.click(line(), { ctrlKey: true });
+    expect(onOpen).not.toHaveBeenCalled();
+    fireEvent.click(line());
+    expect(onOpen).toHaveBeenCalledOnce();
+  });
+});
 
 describe("MessageRow swiped on the phone", () => {
   it("does not also swipe away a mail a long press just picked", () => {

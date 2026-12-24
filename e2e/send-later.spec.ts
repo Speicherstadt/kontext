@@ -1,15 +1,21 @@
 import { expect, type Page, test } from "@playwright/test";
+import { CAPABILITIES } from "../src/jmap/client";
+import { stopSending } from "../src/jmap/scheduled";
+import { copySent } from "../src/jmap/sent-copy";
 import { berlinDay } from "./berlin";
-import { holdMail } from "./held-mail";
+import { fileMail, holdMail, planMail } from "./held-mail";
 import {
+  findMails,
   inboxSubjects,
   jmapAs,
   login,
   mailboxWithRole,
   mailsWithSubject,
   personalAccountId,
+  removeMails,
   unique,
 } from "./helpers";
+import { imap } from "./protocols";
 
 const writeToAnna = async (page: Page, subject: string) => {
   await page.getByRole("link", { name: "Neue Mail" }).first().click();
@@ -60,8 +66,9 @@ test.describe("Senden rückgängig und später senden", () => {
     ).toBeVisible();
 
     await page.getByRole("link", { name: "Gesendet", exact: true }).click();
+    await expect(page.getByRole("list", { name: "Gesendet" }).getByText(subject)).toHaveCount(0);
     await page.getByRole("link", { name: /^Geplant/ }).click();
-    const list = page.getByRole("list", { name: "Gesendet" });
+    const list = page.getByRole("list", { name: "Geplant" });
     const row = list.getByRole("link", { name: new RegExp(subject) });
     await expect(row).toContainText("Geplant ·");
     await row.click();
@@ -70,10 +77,142 @@ test.describe("Senden rückgängig und später senden", () => {
     await expect(page.getByText(/^Wird .* 08:00 gesendet/)).toBeVisible();
     await page.getByRole("button", { name: "Nicht senden" }).click();
     await expect(page.getByRole("textbox", { name: "Betreff" })).toHaveValue(subject);
-    await page.getByRole("link", { name: "Gesendet", exact: true }).click();
-    await page.getByRole("link", { name: /^Geplant/ }).click();
-    await expect(list.getByText(subject)).toHaveCount(0);
+    await expect
+      .poll(async () => (await findMails("jonas", "jonas", [subject])).map((mail) => mail.folder))
+      .toEqual(["drafts"]);
     expect(await inboxSubjects("anna")).not.toContain(subject);
+    await removeMails("jonas", "jonas", [subject]);
+  });
+});
+
+test.describe("Der Ordner Geplant", () => {
+  test("geht pünktlich raus und liegt danach ohne offenes Kontext unter Gesendet", async ({
+    page,
+  }) => {
+    const subject = unique("Gleich, nicht jetzt");
+    await login(page);
+    await planMail(page, "jonas", "info", subject, new Date(Date.now() + 6000));
+    await page.goto("about:blank");
+    const folder = async () =>
+      (await findMails("jonas", "info", [subject])).map((mail) => mail.folder);
+    expect(await folder()).toEqual(["scheduled"]);
+    await expect.poll(() => inboxSubjects("anna"), { timeout: 30_000 }).toContain(subject);
+    await expect.poll(folder, { timeout: 15_000 }).toEqual(["sent"]);
+    await removeMails("jonas", "info", [subject]);
+    await removeMails("anna", "anna", [subject]);
+  });
+
+  test("Löschen stoppt den Versand, andere Programme sehen den Ordner als \\Scheduled", async ({
+    page,
+  }) => {
+    const subject = unique("Doch nicht mehr");
+    await login(page);
+    const mail = await planMail(page, "jonas", "jonas", subject, new Date(Date.now() + 25_000));
+    try {
+      const [list] = await imap("jonas", ['LIST "" "*" RETURN (SPECIAL-USE)']);
+      expect(list).toMatch(/\\Scheduled[^\r\n]*Geplant/);
+      await page.getByRole("link", { name: /^Geplant/ }).click();
+      await page.getByRole("list", { name: "Geplant" }).getByText(subject).click();
+      await expect(page.getByText(/^Wird .* gesendet/)).toBeVisible();
+      // Weg führt nur das Löschen oder „Nicht senden“.
+      await expect(page.getByRole("button", { name: "Archivieren" })).toHaveCount(0);
+      await page.getByRole("button", { name: "Löschen", exact: true }).click();
+      await expect
+        .poll(async () => (await findMails("jonas", "jonas", [subject])).map((m) => m.folder))
+        .toEqual(["trash"]);
+      const { list: sending } = await jmapAs("jonas").call<{ list: { undoStatus: string }[] }>(
+        "EmailSubmission/get",
+        { accountId: mail.accountId, ids: [mail.submissionId] },
+        [CAPABILITIES.core, CAPABILITIES.submission],
+      );
+      expect(sending.map(({ undoStatus }) => undoStatus)).not.toContain("pending");
+      await page.waitForTimeout(27_000);
+      expect(await inboxSubjects("anna")).not.toContain(subject);
+    } finally {
+      await removeMails("jonas", "jonas", [subject]);
+    }
+  });
+
+  test("am Handy zeigt Alle Geplanten die Mails aller Postfächer @phone", async ({ page }) => {
+    const own = unique("Geplant eigen");
+    const shared = unique("Geplant info");
+    await login(page);
+    const mails = [
+      await planMail(page, "jonas", "info", shared, new Date(Date.now() + 2 * 86_400_000)),
+      await planMail(page, "jonas", "jonas", own),
+    ];
+    try {
+      await page
+        .getByRole("link", { name: /jonas@/ })
+        .first()
+        .click();
+      await page.getByRole("link", { name: /^Alle Geplanten/ }).click();
+      const rows = page.getByRole("list", { name: "Alle Geplanten" }).getByRole("listitem");
+      const mine = rows.filter({ hasText: /Geplant (eigen|info)/ });
+      // Was zuerst rausgeht, steht oben, auch wenn es später geplant wurde.
+      await expect(mine.nth(0)).toContainText(own);
+      await expect(mine.nth(1)).toContainText(shared);
+      await expect(mine.nth(1)).toContainText("Geplant ·");
+    } finally {
+      for (const mail of mails) await mail.remove();
+    }
+  });
+});
+
+test.describe("Geplant aus einem gemeinsamen Postfach", () => {
+  test("wer in info@ stoppt, hat auch keine Kopie unter dem eigenen Gesendet", async ({ page }) => {
+    test.setTimeout(60_000);
+    const subject = unique("Mit Kopie geplant");
+    await login(page);
+    const until = new Date(Date.now() + 8_000);
+    const mail = await planMail(page, "jonas", "info", subject, until);
+    const client = jmapAs("jonas");
+    const own = await personalAccountId("jonas");
+    try {
+      const source = { fromAccountId: mail.accountId, emailId: mail.emailId, accountId: own };
+      const sentId = await mailboxWithRole(client, own, "sent");
+      const copyId = await copySent(client, { ...source, sentId });
+      await fileMail(page, client, { accountId: own, emailId: copyId }, until);
+      // Eine Kollegin stoppt den Versand, ohne an die Kopie zu kommen; danach geht nichts mehr.
+      expect(await stopSending(client, mail.accountId, [mail.emailId])).toEqual({
+        stopped: [mail.emailId],
+        late: [],
+      });
+      const folders = async () =>
+        [
+          ...(await findMails("jonas", "info", [subject])),
+          ...(await findMails("jonas", "jonas", [subject])),
+        ].map(({ folder }) => folder);
+      expect(await folders()).toEqual(["scheduled", "scheduled"]);
+      // Zur Sendezeit räumt der Server auf: Die Mail ist ein Entwurf, die Kopie im Papierkorb.
+      await expect.poll(folders, { timeout: 25_000 }).toEqual(["drafts", "trash"]);
+      expect(await inboxSubjects("anna")).not.toContain(subject);
+    } finally {
+      await removeMails("jonas", "info", [subject]);
+      await removeMails("jonas", "jonas", [subject]);
+    }
+  });
+
+  test("am Handy @phone: Wischen archiviert eine geplante Mail nicht", async ({ page }) => {
+    await login(page);
+    const mail = await planMail(page, "jonas", "info", unique("Nicht wegwischen"));
+    try {
+      await page.goto("/mail/all/scheduled");
+      const row = page.getByRole("listitem").filter({ hasText: mail.subject });
+      const box = (await row.boundingBox())!;
+      const y = box.y + box.height / 2;
+      const finger = { pointerType: "touch", isPrimary: true, bubbles: true, clientY: y };
+      const link = row.getByRole("link").first();
+      const at = (share: number) => ({ ...finger, clientX: box.x + box.width * share });
+      await link.dispatchEvent("pointerdown", at(0.9));
+      for (const share of [0.7, 0.5, 0.3]) await link.dispatchEvent("pointermove", at(share));
+      await expect(row.getByText("Archivieren")).toHaveCount(0);
+      await link.dispatchEvent("pointerup", at(0.3));
+      await expect(page.getByRole("alert")).toHaveCount(0);
+      await expect(row).toBeVisible();
+    } finally {
+      await mail.remove();
+    }
   });
 });
 

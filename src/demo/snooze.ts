@@ -17,14 +17,14 @@ import { sessionAccounts } from "./team";
 const HOUR_MS = 3_600_000;
 
 /** Who is asking, as the server's routes read it (server/session-info.ts); null when signed out. */
-const infoOf = (store: Store): SessionInfo | null => {
+export const infoOf = (store: Store): SessionInfo | null => {
   const accounts = sessionAccounts(store);
   const me = visibleAccounts(store)[0];
   return accounts && me ? { sessionId: me.id, accounts, name: me.fullName } : null;
 };
 
 /** JMAP calls as the signed-in person; a method error answers undefined (server/snooze/snooze.ts). */
-const callOf =
+export const callOf =
   (store: Store): Call =>
   async <T>(methodCalls: unknown[]) =>
     (await handleRequest(store, { methodCalls: methodCalls as never })).methodResponses.map(

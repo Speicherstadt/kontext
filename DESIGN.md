@@ -33,7 +33,7 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
 | `--primary`, `--onprimary` | Hauptaktion und Text darauf |
 | `--accent`, `--accent-fill`, `--accent-ink` | Akzent (Blau); `--accent-fill` hinter weißem Text und `--accent-ink` auf blauer Fläche für WCAG-AA (4,5:1) |
 | `--ok`, `--warn`, `--danger` | Erfolg, Warnung, Fehler/Löschen; `--warn` hell so dunkel, dass Text auf seiner Tönung (`bg-warn/10`, `/15`) 4,5:1 hält |
-| `--flag`, `--flag-strong`, `--flag-ink` | Zeile einer markierten Mail (offen, ausgewählt oder unter der Maus `--flag-strong`) und ihre Flagge |
+| `--flag`, `--flag-strong`, `--flag-ink` | Zeile einer markierten Mail (offen, ausgewählt oder unter der Maus `--flag-strong`) und ihre Flagge. Andere ausgewählte Zeilen tragen `bg-accent/8`, offen oder unter der Maus `/12`; `/15` ist für Nebentext zu dunkel |
 | `--note`, `--noteborder` | Hinweise und Notizen |
 | `--bubble`, `--bubble-own` | Chat-Blasen (fremde grau, eigene leicht im Akzent, mit 4,5:1 auch für Erwähnungen) |
 
@@ -140,6 +140,8 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
 
 - Fokusring `2px solid var(--fg)` mit `outline-offset: 2px` (`:focus-visible`). Bereiche so hoch wie das Fenster (`main`,
   `data-skip-target`) tragen ihn innen (`-2px`), außen wäre er am Fensterrand abgeschnitten.
+  - Zeile der Mailliste: Ring um die ganze Zeile, innen (`-2px`). Grund: Die Zeile schneidet für das Wischen ab, was
+    über sie hinausragt.
 - **Eingabefelder:** Sie zeigen den Fokus mit demselben Ring wie Buttons und Links.
   - `Input`, `Textarea` und das Feld von `Select` (Variante `field`) behalten dafür den globalen `:focus-visible`-Ring.
   - Ein Feld aus Rahmen und blankem Feld darin (Icon, Chips, Composer: Pille am Handy, Rahmen ab `md`) trägt

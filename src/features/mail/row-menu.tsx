@@ -40,9 +40,11 @@ type Where = { folderId?: string; inJunk: boolean; isDraft: boolean };
 /** Archive, delete, read, flag and spam, as the selection bar's buttons. */
 const MarkItems = ({ a, inJunk }: { a: SelectionActions; inJunk: boolean }) => (
   <>
-    <MenuItem onSelect={a.archive}>
-      <Archive size={16} /> {m.mail_archive_action()}
-    </MenuItem>
+    {a.archive ? (
+      <MenuItem onSelect={a.archive}>
+        <Archive size={16} /> {m.mail_archive_action()}
+      </MenuItem>
+    ) : null}
     <MenuItem onSelect={a.remove}>
       <Trash2 size={16} /> {m.mail_delete()}
     </MenuItem>
@@ -54,10 +56,12 @@ const MarkItems = ({ a, inJunk }: { a: SelectionActions; inJunk: boolean }) => (
       <Flag size={16} className={a.flag ? undefined : "fill-flag-ink text-flag-ink"} />
       {a.flag ? m.mail_flag() : m.mail_unflag()}
     </MenuItem>
-    <MenuItem onSelect={a.toggleSpam}>
-      {inJunk ? <ShieldCheck size={16} /> : <ShieldAlert size={16} />}
-      {inJunk ? m.mail_spam_unmark() : m.mail_spam_mark()}
-    </MenuItem>
+    {a.toggleSpam ? (
+      <MenuItem onSelect={a.toggleSpam}>
+        {inJunk ? <ShieldCheck size={16} /> : <ShieldAlert size={16} />}
+        {inJunk ? m.mail_spam_unmark() : m.mail_spam_mark()}
+      </MenuItem>
+    ) : null}
   </>
 );
 

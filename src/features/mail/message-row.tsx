@@ -1,6 +1,6 @@
 /**
  * One mail in the list: who, when, subject, categories, preview; and its picture, which turns into
- * the box to pick it on hover, on keyboard focus and while picking (like Gmail). Picking
+ * the box to pick it when the mouse is over it, on keyboard focus and while picking (like Gmail). Picking
  * also works with Shift/Ctrl on the line and, on phones, by a long press. On phones the line can
  * be swiped to the left or right (what that does is set per device). A right-click opens its menu
  * (row-menu.tsx).
@@ -20,7 +20,7 @@ import { displayName, formatAddressList } from "@/lib/format";
 import type { PhotoKey } from "@/lib/photo";
 import { rowFace } from "@/lib/row-face";
 import { rowClick } from "@/lib/selection";
-import { directionOf, type SwipeAction } from "@/lib/swipe";
+import { directionOf, type SwipeAction, withoutArchive } from "@/lib/swipe";
 import { tasksOfMail } from "@/lib/tasks";
 import { useOpenedPreview, useShownSubject } from "@/mail-core/opened-mails";
 import { useSwipeSettings } from "@/mail-core/swipe-settings";
@@ -44,8 +44,10 @@ type Props = {
    *  phone a tap on the line picks. */
   selecting: boolean;
   selected: boolean;
-  /** Picks or drops the mail; with Shift, the range up to the last one picked. */
+  /** Picks or drops the mail; with Shift, the range from the last one picked or opened. */
   onPick: (shift: boolean) => void;
+  /** A click opens the mail, also the one already open. */
+  onOpen?: () => void;
   /** Who answered it and when (undefined: not answered, or not known yet). */
   answer?: Answer;
   /** In a shared mailbox the answer names the colleague. */
@@ -60,6 +62,8 @@ type Props = {
   photoOf: (person: PhotoKey) => string | undefined;
   /** A swipe on the phone let go far enough. */
   onSwipe: (action: SwipeAction) => void;
+  /** In „Geplant“: von dort führt nur das Löschen weg (mail-core/scheduled-mails.ts). */
+  scheduled?: boolean;
   /** The items of its right-click menu. */
   menu: ReactNode;
 };
@@ -68,9 +72,17 @@ type Props = {
  * Click, long press and swipe on the line: a click opens (or picks, with Shift/Ctrl or while
  * picking on a phone), a long press picks, a swipe does what is set for its side.
  */
-const useRowGestures = (selecting: boolean, onPick: Props["onPick"], onSwipe: Props["onSwipe"]) => {
+const useRowGestures = ({
+  selecting,
+  onPick,
+  onOpen,
+  onSwipe,
+  scheduled,
+}: Pick<Props, "selecting" | "onPick" | "onOpen" | "onSwipe" | "scheduled">) => {
   const phone = !useMediaQuery("(min-width: 768px)");
-  const swipes = useSwipeSettings();
+  const finger = useMediaQuery("(pointer: coarse)");
+  const settings = useSwipeSettings();
+  const swipes = scheduled ? withoutArchive(settings) : settings;
   const swipe = useSwipe(swipes, onSwipe);
   // A long press picks the mail; the finger sliding on afterwards is no swipe any more.
   const pickByPress = useLongPress(() => {
@@ -88,9 +100,9 @@ const useRowGestures = (selecting: boolean, onPick: Props["onPick"], onSwipe: Pr
       shift: event.shiftKey,
       ctrl: event.ctrlKey || event.metaKey,
       picking: selecting,
-      phone,
+      touch: phone || finger,
     });
-    if (does === "open") return;
+    if (does === "open") return onOpen?.();
     event.preventDefault();
     onPick(does === "range");
   };
@@ -140,6 +152,7 @@ export const MessageRow = ({
   selecting,
   selected,
   onPick,
+  onOpen,
   answer,
   shared = false,
   addressedTo,
@@ -147,6 +160,7 @@ export const MessageRow = ({
   group,
   photoOf,
   onSwipe,
+  scheduled,
   menu,
 }: Props) => {
   const { email, account } = row;
@@ -162,7 +176,13 @@ export const MessageRow = ({
       : displayName(email.from?.[0]);
   const face = rowFace(email, { showRecipient, latest: group?.latest });
   const boxShown = selecting || selected;
-  const { phone, swipes, offset, handlers } = useRowGestures(selecting, onPick, onSwipe);
+  const { phone, swipes, offset, handlers } = useRowGestures({
+    selecting,
+    onPick,
+    onOpen,
+    onSwipe,
+    scheduled,
+  });
   const startMailDrag = useStartMailDrag();
   return (
     <div className="relative overflow-hidden rounded-[10px]">
@@ -177,10 +197,15 @@ export const MessageRow = ({
       <div
         className={cn(
           "group relative flex rounded-[10px]",
-          // Markiert: die ganze Zeile getönt, offen, ausgewählt oder unter der Maus kräftiger.
+          // The link's focus ring, around the whole row and inside it: outside the link the row
+          // cuts it off, and only its left edge was left, a bar between picture and text.
+          "has-[a:focus-visible]:[outline:var(--focus-ring)] has-[a:focus-visible]:-outline-offset-2",
+          // Markiert oder ausgewählt: die ganze Zeile getönt, offen oder unter der Maus kräftiger.
           flagged
             ? cn("bg-flag hover:bg-flag-strong", (active || selected) && "bg-flag-strong")
-            : cn("hover:bg-hover", active && "bg-subtle", selected && "bg-accent/8"),
+            : selected
+              ? cn("bg-accent/8 hover:bg-accent/12", active && "bg-accent/12")
+              : cn("hover:bg-hover", active && "bg-subtle"),
           offset !== 0 && !flagged && "bg-bg",
         )}
         style={offset ? { transform: `translateX(${offset}px)` } : undefined}
@@ -210,7 +235,7 @@ export const MessageRow = ({
                 : (event) => event.preventDefault()
             }
             {...handlers}
-            className="flex min-w-0 flex-1 touch-pan-y py-3 pr-3 pl-2 text-left text-fg no-underline [-webkit-touch-callout:none]"
+            className="flex min-w-0 flex-1 touch-pan-y py-3 pr-3 pl-2 text-left text-fg no-underline outline-none [-webkit-touch-callout:none]"
           >
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <TopLine row={row} who={who} unread={unread} group={group} />

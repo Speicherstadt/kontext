@@ -38,12 +38,20 @@ const tailwind = (name: string): ReturnType<typeof rgb> => {
 
 describe("Kategorien auf einer Mailzeile", () => {
   for (const [theme, t] of Object.entries(themes)) {
-    for (const ground of ["bg", "hover", "subtle", "flag", "flag-strong"]) {
+    const picked = (alpha: number) => over(rgb(t.accent!), rgb(t.bg!), alpha);
+    const grounds: [string, ReturnType<typeof rgb>][] = [
+      ...["bg", "hover", "subtle", "flag", "flag-strong"].map(
+        (name): [string, ReturnType<typeof rgb>] => [name, rgb(t[name]!)],
+      ),
+      ["accent/8", picked(0.08)],
+      ["accent/12", picked(0.12)],
+    ];
+    for (const [ground, row] of grounds) {
       it.each(CATEGORY_COLORS)(`%s hält 4.5:1 auf ${ground} (${theme})`, (color) => {
         const { chip } = COLOR_STYLES[color];
         const [, tint, alpha] = chip.match(/bg-([a-z]+-\d+)\/(\d+)/)!;
         const text = chip.match(theme === "dark" ? /dark:text-(\S+)/ : /(?<!:)text-(\S+)/)![1]!;
-        const back = over(tailwind(tint!), rgb(t[ground]!), Number(alpha) / 100);
+        const back = over(tailwind(tint!), row, Number(alpha) / 100);
         expect(contrast(tailwind(text), back)).toBeGreaterThanOrEqual(4.5);
       });
     }
@@ -60,10 +68,16 @@ describe("Die Flagge", () => {
   }
 });
 
-describe("Text auf einer markierten Zeile", () => {
+describe("Text auf einer markierten oder ausgewählten Zeile", () => {
   for (const [theme, t] of Object.entries(themes)) {
-    for (const ground of ["flag", "flag-strong"]) {
-      const row = rgb(t[ground]!);
+    // Ausgewählt: `bg-accent/8`, offen oder unter der Maus `bg-accent/12`; /15 wäre für Nebentext zu viel.
+    const grounds: [string, ReturnType<typeof rgb>][] = [
+      ["flag", rgb(t.flag!)],
+      ["flag-strong", rgb(t["flag-strong"]!)],
+      ["accent/8", over(rgb(t.accent!), rgb(t.bg!), 0.08)],
+      ["accent/12", over(rgb(t.accent!), rgb(t.bg!), 0.12)],
+    ];
+    for (const [ground, row] of grounds) {
       const cases: [string, ReturnType<typeof rgb>, ReturnType<typeof rgb>][] = [
         ["fg", rgb(t.fg!), row],
         ["muted", rgb(t.muted!), row],

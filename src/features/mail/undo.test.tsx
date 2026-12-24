@@ -6,7 +6,7 @@ import type { MailMove } from "@/lib/undo-move";
 const undoMove = vi.fn(async (_move: MailMove) => undefined);
 vi.mock("@/mail-core/actions", () => ({ useMailActions: () => ({ undoMove }) }));
 
-import { useSayMove } from "./undo";
+import { useOfferUndo, useSayMove } from "./undo";
 
 afterEach(() => {
   cleanup();
@@ -46,5 +46,33 @@ describe("useSayMove", () => {
     const status = say(undefined);
     expect(status.textContent).toBe("Nach „Projekt Weber“ verschoben");
     expect(screen.queryByRole("button", { name: "Rückgängig" })).toBeNull();
+  });
+});
+
+const Delete = () => {
+  const offerUndo = useOfferUndo();
+  const move: MailMove = { accountId: "a7", ids: ["m3"], from: "drafts", to: "trash" };
+  return (
+    <button
+      type="button"
+      onClick={() => offerUndo("In den Papierkorb verschoben", [{ ...move, unsent: true }])}
+    >
+      löschen
+    </button>
+  );
+};
+
+describe("useOfferUndo", () => {
+  it("sagt aus „Geplant“ den gestoppten Versand und nach „Rückgängig“, dass es ein Entwurf ist", async () => {
+    render(
+      <ToastProvider>
+        <Delete />
+      </ToastProvider>,
+    );
+    act(() => screen.getByRole("button", { name: "löschen" }).click());
+    expect(screen.getByRole("status").textContent).toContain("Wird nicht gesendet");
+    await act(async () => screen.getByRole("button", { name: "Rückgängig" }).click());
+    expect(undoMove).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(/wieder bei den Entwürfen/)).toBeTruthy();
   });
 });

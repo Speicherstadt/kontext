@@ -22,6 +22,7 @@ import {
   getQuota,
   queryEmails,
 } from "@/jmap/mail";
+import { isNotMember } from "@/jmap/scheduled";
 import { type HeldMail, heldMails } from "@/jmap/submissions";
 import type { Mailbox } from "@/jmap/types";
 import type { FolderPatch } from "@/lib/folder-drop";
@@ -141,6 +142,12 @@ const heldQuery = (client: JmapClient, accountId: string) => ({
 export const useHeldMails = (accountId: string) => {
   const client = useClient();
   return useQuery(heldQuery(client, accountId)).data ?? [];
+};
+
+/** Ob Stalwart den Versand dieses Postfachs nicht zeigt: Nur Mitglieder sehen und stoppen ihn. */
+export const useHeldRefused = (accountId: string): boolean => {
+  const client = useClient();
+  return isNotMember(useQuery(heldQuery(client, accountId)).error);
 };
 
 const sendTimes = (results: { data?: HeldMail[] }[]) =>

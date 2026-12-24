@@ -11,7 +11,7 @@ export type CardMail = ThreadMail & Pick<EmailSummary, "messageId" | "inReplyTo"
 
 export type ConversationCard<T extends CardMail> = {
   mail: T;
-  /** Die neueste Mail, die nicht von hier hinausging (keine Kopie in „Gesendet“). */
+  /** Die neueste Mail, die nicht von hier hinausging oder erst noch geht („Gesendet“, „Geplant“). */
   latestReceived: boolean;
   /** Die neueste Mail mit Kopie in „Gesendet“. */
   latestSent: boolean;
@@ -46,13 +46,15 @@ const oneOfEach = <T extends CardMail>(mails: T[], current: T, inSent: (mail: T)
 /**
  * Die Karten einer Unterhaltung, älteste zuerst. Entwürfe und was im Papierkorb oder Spam liegt
  * (`hidden`), zählen nicht; die gelesene Mail immer, auch wenn sie selbst dort liegt. Eine Mail mit
- * Kopie in „Gesendet“ zählt als gesendet, auch wo die Karte eine andere Kopie zeigt.
+ * Kopie in „Gesendet“ zählt als gesendet, auch wo die Karte eine andere Kopie zeigt; eine in
+ * „Geplant“ (`scheduledId`) weder als empfangen noch als gesendet.
  */
 export const conversationCards = <T extends CardMail>(
   thread: T[],
   current: T,
   hidden: string[],
   sentId: string | undefined,
+  scheduledId?: string,
 ): ConversationCard<T>[] => {
   const counted = [
     ...thread
@@ -63,9 +65,10 @@ export const conversationCards = <T extends CardMail>(
   const inSent = (mail: T) => Boolean(sentId && mail.mailboxIds[sentId]);
   const sentKeys = new Set(counted.filter(inSent).map(keyOf));
   const sent = (mail: T) => sentKeys.has(keyOf(mail));
+  const waits = (mail: T) => Boolean(scheduledId && mail.mailboxIds[scheduledId]);
   const mails = oneOfEach(counted, current, inSent).sort((a, b) => time(a) - time(b));
-  const latestReceived = mails.findLast((mail) => !sent(mail));
-  const latestSent = mails.findLast(sent);
+  const latestReceived = mails.findLast((mail) => !sent(mail) && !waits(mail));
+  const latestSent = mails.findLast((mail) => sent(mail) && !waits(mail));
   return mails.map((mail, index) => {
     const parent = parentOf(mail, mails);
     return {

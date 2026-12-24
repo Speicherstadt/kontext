@@ -70,6 +70,14 @@ describe("conversationCards", () => {
     expect(cards.filter((c) => c.latestSent).map((c) => c.mail.id)).toEqual(["d"]);
   });
 
+  it("zählt eine geplante Antwort weder als erhalten noch als gesendet", () => {
+    const planned = [...thread, mail("p", 12, { plan: true })];
+    const cards = conversationCards(planned, thread[1]!, ["trash"], "sent", "plan");
+    expect(ids(cards)).toContain("p");
+    expect(cards.filter((c) => c.latestReceived).map((c) => c.mail.id)).toEqual(["e"]);
+    expect(cards.filter((c) => c.latestSent).map((c) => c.mail.id)).toEqual(["d"]);
+  });
+
   it("ohne Ordner „Gesendet“ ist keine Mail die zuletzt gesendete", () => {
     const cards = conversationCards(thread, thread[1]!, ["trash"], undefined);
     expect(cards.some((c) => c.latestSent)).toBe(false);

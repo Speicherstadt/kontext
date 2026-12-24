@@ -15,7 +15,7 @@ import type { EmailSummary } from "@/jmap/types";
 import { cn } from "@/lib/cn";
 import { type MailAccount, mailboxNotice } from "@/lib/mail-accounts";
 import { addressBadge } from "@/lib/own-addresses";
-import { pickKey } from "@/lib/selection";
+import { anyScheduled, groupsOf, pickKey } from "@/lib/selection";
 import { useListFirstContacts } from "@/mail-core/first-contact";
 import { useBadgeAddresses } from "@/mail-core/own-addresses";
 import { useThreadView } from "@/mail-core/thread-view";
@@ -25,9 +25,10 @@ import { isOpen, useListKeys, useListPicks } from "./list-picks";
 import type { DraggedMail } from "./mail-drag";
 import { MessageRow } from "./message-row";
 import { PhoneBar } from "./phone-bar";
-import { useMailAccounts } from "./queries";
+import { useAllMailboxes, useMailAccounts } from "./queries";
 import { useRowMenu } from "./row-menu";
 import { SearchBox, type SearchBoxHandle } from "./search-box";
+import { SelectButton } from "./select-button";
 import { SelectionBar } from "./selection-bar";
 import { SortMenu } from "./sort-menu";
 import { useSwipeAction } from "./swipe-action";
@@ -143,7 +144,7 @@ const ListTitle = ({ props, picks, showBar }: { props: Props; picks: Picks; show
       />
     );
   return (
-    <div className="flex items-baseline justify-between gap-3">
+    <div className="flex items-baseline justify-between gap-2">
       <h1 className="m-0 truncate text-[30px] leading-tight font-semibold md:text-[18px]">
         {title}
         {subtitle ? (
@@ -156,16 +157,7 @@ const ListTitle = ({ props, picks, showBar }: { props: Props; picks: Picks; show
         </span>
         {props.titleAction}
         {sortable ? <SortMenu /> : null}
-        {/* Phones have no hover: picking starts with this. */}
-        {rows.length ? (
-          <button
-            type="button"
-            onClick={() => picks.setSelecting(true)}
-            className="self-center text-[14px] font-medium text-accent md:hidden"
-          >
-            {m.mail_select_mode()}
-          </button>
-        ) : null}
+        {rows.length ? <SelectButton onStart={() => picks.setSelecting(true)} /> : null}
       </div>
     </div>
   );
@@ -223,6 +215,9 @@ type RowsProps = {
 const useRowInfo = (rows: Row[], accountOf: (row: Row) => string, folderId?: string) => {
   const grouped = useThreadView();
   const swipe = useSwipeAction(folderId);
+  const mailboxes = useAllMailboxes();
+  const isScheduled = (row: Row) =>
+    anyScheduled(groupsOf([{ accountId: accountOf(row), email: row.email }], folderId), mailboxes);
   const { answers, groups } = useThreadInfo(rows, accountOf, grouped);
   // Once for the list, not per row: it loads the address books.
   const photoOf = usePhotoOf();
@@ -233,13 +228,14 @@ const useRowInfo = (rows: Row[], accountOf: (row: Row) => string, folderId?: str
       .map((account) => account.id),
   );
   const firstContacts = useListFirstContacts(rows.map((row) => [accountOf(row), row.email]));
-  return { swipe, answers, groups, photoOf, personal, addressesOf, firstContacts };
+  return { swipe, isScheduled, answers, groups, photoOf, personal, addressesOf, firstContacts };
 };
 
 /** The rows the virtualizer shows, each with its heading where a part of the list begins. */
 const ListRows = ({ props, picks, showBar, virtualizer, accountOf, info, menuFor }: RowsProps) => {
   const { rows, title, search, dragMail } = props;
-  const { swipe, answers, groups, photoOf, personal, addressesOf, firstContacts } = info;
+  const { swipe, isScheduled, answers, groups, photoOf, personal, addressesOf, firstContacts } =
+    info;
   return (
     <ul
       aria-label={title}
@@ -271,6 +267,7 @@ const ListRows = ({ props, picks, showBar, virtualizer, accountOf, info, menuFor
               selecting={showBar}
               selected={picks.selected.has(key)}
               onPick={(shift) => picks.pick(key, shift)}
+              onOpen={() => picks.opened(key)}
               answer={answers.get(key)}
               group={groups.get(key)}
               shared={!personal.has(accountOf(row))}
@@ -280,6 +277,7 @@ const ListRows = ({ props, picks, showBar, virtualizer, accountOf, info, menuFor
               firstContact={firstContacts.has(key)}
               photoOf={photoOf}
               onSwipe={(action) => swipe(accountOf(row), row.email, action, groups.get(key))}
+              scheduled={isScheduled(row)}
               menu={menuFor(row)}
             />
           </li>
@@ -337,18 +335,20 @@ export const ListFrame = (props: Props) => {
     rows,
     accountOf,
     JSON.stringify([title, search.q, search.unread, search.assigned]),
+    search.email && pickKey(search.account ?? routeAccount, search.email),
   );
   const showBar = picks.selecting || picks.picked.length > 0;
   const searchRef = useRef<SearchBoxHandle>(null);
   const { scrollRef, virtualizer } = useRowsVirtualizer(rows, props.onNearEnd);
   const info = useRowInfo(rows, accountOf, props.folderId);
   const pickOpen = (row: Row) => picks.pick(pickKey(accountOf(row), row.email.id), false);
+  const onOpen = (row: Row) => picks.opened(pickKey(accountOf(row), row.email.id));
   const rowMenu = useRowMenu(picks, accountOf, {
     folderId: props.folderId,
     inJunk: props.inJunk ?? false,
     isDraft: props.isDraft,
   });
-  useListKeys({ rows, search, isDraft: props.isDraft, virtualizer, searchRef, pickOpen });
+  useListKeys({ rows, search, isDraft: props.isDraft, virtualizer, searchRef, pickOpen, onOpen });
   return (
     <div className="flex h-full min-h-0 flex-col">
       <ListHeader props={props} picks={picks} showBar={showBar} searchRef={searchRef} />

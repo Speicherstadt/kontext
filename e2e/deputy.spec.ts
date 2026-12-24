@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { planMail } from "./held-mail";
 import {
   addMail,
   address,
@@ -13,9 +14,10 @@ import {
 } from "./helpers";
 import { mailboxHeading, mailboxNav, newFolderButton, openMailbox } from "./sidebar";
 
-const grantToMax = async (page: Page) => {
+const grantToMax = async (page: Page, level: "Lesen" | "Bearbeiten" = "Lesen") => {
   await page.goto("/settings?section=deputy");
   await choose(page.getByLabel("Kollegin oder Kollege"), "Max Becker");
+  await choose(page.getByLabel("Zugriff", { exact: true }), level);
   await page.getByRole("button", { name: "Freigeben" }).click();
   await expect(
     page.getByRole("status").filter({ hasText: "Freigegeben für Max Becker" }),
@@ -174,6 +176,41 @@ test.describe("Vertretung", () => {
       await revokeDeputy("sandra", "max");
       await removeMails("sandra", "sandra", [subject]);
       await removeMails("max", "max", [`Re: ${subject}`]);
+    }
+  });
+
+  test("Max sieht Sandras geplante Mail mit ihrer Zeit, kann sie aber nicht stoppen", async ({
+    page,
+    browser,
+  }) => {
+    test.setTimeout(60_000);
+    const subject = unique("Geplant von Sandra");
+    await login(page, "sandra");
+    try {
+      // Erst freigegeben, dann geplant: Der neue Ordner übernimmt die Freigabe von „Gesendet“.
+      await grantToMax(page, "Bearbeiten");
+      const mail = await planMail(page, "sandra", "sandra", subject);
+      const max = await (await browser.newContext()).newPage();
+      await login(max, "max");
+      await openMailbox(max, "sandra");
+      await mailboxNav(max, "sandra")
+        .getByRole("link", { name: /^Geplant/ })
+        .click();
+      const row = max.getByRole("listitem").filter({ hasText: subject });
+      await expect(row).toContainText("Geplant ·");
+      await row.click();
+      await expect(max.getByText(/^Wird .* gesendet/)).toBeVisible();
+      await expect(max.getByRole("button", { name: "Nicht senden" })).toHaveCount(0);
+      // Gelöscht ginge sie trotzdem raus: Die Mail bleibt.
+      await max.getByRole("button", { name: "Löschen", exact: true }).click();
+      await expect(max.getByRole("alert")).toContainText("Den Versand kann nur stoppen");
+      expect((await findMails("sandra", "sandra", [subject])).map((m) => m.folder)).toEqual([
+        "scheduled",
+      ]);
+      await mail.remove();
+    } finally {
+      await revokeDeputy("sandra", "max");
+      await removeMails("sandra", "sandra", [subject]);
     }
   });
 });
