@@ -39,7 +39,9 @@ export const CategoryNav = ({
       <div className="flex items-center pr-1 pb-1.5 pl-2.5">
         <span className="flex min-w-0 flex-1 flex-col text-[12px] text-muted">
           <span className="font-medium">{m.categories_title()}</span>
-          <span className="truncate">{mailboxLabel}</span>
+          <span className="truncate" title={mailboxLabel}>
+            {mailboxLabel}
+          </span>
         </span>
         <Tooltip label={m.categories_edit()}>
           <button

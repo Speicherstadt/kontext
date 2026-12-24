@@ -5,7 +5,13 @@ import { storageLevel } from "@/lib/storage";
 import { m } from "@/paraglide/messages";
 import { useQuota } from "./queries";
 
-export const StorageBar = ({ accountId, mailbox }: { accountId: string; mailbox: string }) => {
+export const StorageBar = ({
+  accountId,
+  mailboxLabel,
+}: {
+  accountId: string;
+  mailboxLabel: string;
+}) => {
   const { data: quota } = useQuota(accountId);
   if (!quota) return null;
   const level = storageLevel(quota.used, quota.limit);
@@ -23,7 +29,9 @@ export const StorageBar = ({ accountId, mailbox }: { accountId: string; mailbox:
         </div>
       ) : null}
       <div className="text-[12px] text-muted">
-        <div className="truncate font-medium">{mailbox}</div>
+        <div className="truncate" title={mailboxLabel}>
+          {mailboxLabel}
+        </div>
         {quota.limit
           ? m.mail_storage({ used: formatSize(quota.used), total: formatSize(quota.limit) })
           : formatSize(quota.used)}

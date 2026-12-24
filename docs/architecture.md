@@ -208,14 +208,14 @@ shows and in which order ([Mail](mail.md#im-team)) is decided in `src/lib/mailbo
 As in Bulwark
 ([`lib/compact-shared-mailbox.ts`](https://github.com/bulwarkmail/webmail/blob/e7657496eed6cff3e1d0b6a428143932594b0e44/lib/compact-shared-mailbox.ts)),
 with Snoozed in place of Bulwark's Scheduled. Each mailbox and “Mailboxes” fold in and
-out through one component (`src/features/mail/sidebar-section.tsx`); it keeps per device (`localStorage`, until you sign out) only the parts
+out through one component (`src/features/mail/sidebar-section.tsx`), and folders with subfolders use the same state; it keeps per device (`localStorage`, until you sign out) only the parts
 someone set differently from how they start, so one list covers those that start unfolded and
 those that start folded in. The folder lists are the ones “All inboxes” loads anyway, so
 unfolding costs no request.
 Hairlines separate the combined folders, your mailbox, “Mailboxes” and the categories; inside a
 mailbox, a fainter line separates the standard folders from its own folders. A mailbox's heading
 is not a group: as large as the rows, in the text colour, as an account in Outlook or
-Thunderbird, and the same for every mailbox; “Mailboxes” stays small and grey.
+Thunderbird; your own is a little bolder than the others, and “Mailboxes” stays small and grey.
 
 ## Images from the internet { #bilder-aus-dem-internet }
 

@@ -151,7 +151,7 @@ export const MailSidebar = ({ accountId, mailbox, view, flagged = false, query }
       ) : null}
       <div className="flex-1" />
       {/* The own mailbox's storage is the ring around the avatar (account-avatar.tsx). */}
-      {shared ? <StorageBar accountId={accountId} mailbox={own.label(account)} /> : null}
+      {shared ? <StorageBar accountId={accountId} mailboxLabel={own.label(account)} /> : null}
       <NewFolderDialog
         // Je Postfach neu: Ein übergeordneter Ordner aus einem Postfach gilt in keinem anderen.
         key={createIn}

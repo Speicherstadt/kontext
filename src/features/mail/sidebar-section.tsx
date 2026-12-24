@@ -155,7 +155,7 @@ export const SidebarSection = ({
               <span className="truncate">{label}</span>
               {/* Für den Namen: „Ordner von info@… 12“ enthält so den sichtbaren Text „info@… 12“
                 (WCAG 2.5.3); im Flex-Layout nimmt das Leerzeichen keinen Platz. */}{" "}
-              <span id={countId} className="ml-auto">
+              <span id={countId} className="ml-auto font-medium">
                 {count}
                 {open ? null : folded}
               </span>

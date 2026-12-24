@@ -247,7 +247,8 @@ const FolderItem = ({
             label={node.mailbox.name}
             onClick={toggle}
             {...target}
-            className="absolute top-0.5"
+            // Bei Touch ist die Trefferfläche größer als der Knopf: Daneben öffnet der Link.
+            className="absolute top-0.5 focus-visible:z-10 pointer-coarse:before:absolute pointer-coarse:before:-inset-x-2 pointer-coarse:before:-inset-y-0.5"
             style={{ left: rowPadding(node.depth).paddingLeft - 6 }}
           />
         ) : null}
