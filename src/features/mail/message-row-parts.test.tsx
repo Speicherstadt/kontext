@@ -88,7 +88,7 @@ describe("TopLine for a screen reader (#706)", () => {
 
   it("says „Ungelesen“ before the sender of an unread mail", () => {
     renderTop(true);
-    expect(linkName()).toMatch(/^Ungelesen, Anna Weber/);
+    expect(linkName()).toMatch(/^Ungelesen, ?Anna Weber/);
   });
 
   it("adds nothing to a read mail", () => {

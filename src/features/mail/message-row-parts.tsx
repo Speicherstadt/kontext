@@ -93,10 +93,14 @@ export const TopLine = ({
   <span className="flex items-baseline gap-2">
     <span className={cn("min-w-0 flex-1 truncate", unread && "font-semibold")}>
       {unread ? (
-        <span
-          aria-hidden="true"
-          className="mr-1.5 mb-px inline-block size-1.5 rounded-full bg-accent align-middle"
-        />
+        <>
+          {/* With forced colours the browser drops the accent; a system colour keeps the dot. */}
+          <span
+            aria-hidden="true"
+            className="mr-1.5 mb-px inline-block size-1.5 rounded-full bg-accent align-middle forced-colors:bg-[CanvasText]"
+          />
+          <span className="sr-only">{m.mail_filter_unread()}, </span>
+        </>
       ) : null}
       <Highlighted text={who || "—"} terms={row.highlight} />
       {group && group.count > 1 ? (
