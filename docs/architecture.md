@@ -313,7 +313,7 @@ Kontext uses JMAP MDN per RFC 9007 (Stalwart 1.2: `MDN/send` and `MDN/parse`, ca
 `urn:ietf:params:jmap:mdn`; `src/lib/mdn.ts`, `src/jmap/receipts.ts`,
 `src/features/mail/receipts.tsx`):
 
-- **Requesting:** The toggle with the checkmark envelope in the “New mail” window sets
+- **Requesting:** “Request read receipt” under “More actions” in the “New mail” window sets
   `Disposition-Notification-To` to your own address.
 - **Answering:** A mail with the request shows “… is asking for a read receipt” with
   “Send” and “Don’t send” – never automatically. On sending, Kontext calls `MDN/send` with the
