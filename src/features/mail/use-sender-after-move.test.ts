@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Identity } from "@/jmap/types";
 import { useComposerState } from "./composer-state";
 import { useSenderAfterMove } from "./use-sender-after-move";
@@ -14,7 +14,12 @@ const OWN = [
   identity("c", "max@w.test"),
 ];
 
-const writing = (sendAccountId: string, identities: Identity[], picked: string) => {
+const writing = (
+  sendAccountId: string,
+  identities: Identity[],
+  picked: string,
+  switchSignature = vi.fn(),
+) => {
   const view = renderHook(
     (props: { gone: boolean; sendAccountId: string; identities: Identity[] }) => {
       const state = useComposerState("new", undefined, "info");
@@ -25,6 +30,7 @@ const writing = (sendAccountId: string, identities: Identity[], picked: string) 
         accountId,
         identities: props.identities,
         username: "max@w.test",
+        switchSignature,
       });
       return state;
     },
@@ -54,6 +60,15 @@ describe("a mailbox that goes while a mail is written in it", () => {
     act(() => result.current.setReplyTo(info[0]!.replyTo!));
     rerender({ gone: true, sendAccountId: "max", identities: own });
     expect(result.current.replyTo.map(({ email }) => email)).toEqual(["max.privat@w.test"]);
+  });
+
+  it("lets the signature follow to the own address, once", () => {
+    const follow = vi.fn();
+    const { rerender } = writing("info", INFO, "b", follow);
+    expect(follow).not.toHaveBeenCalled();
+    rerender({ gone: true, sendAccountId: "max", identities: OWN });
+    rerender({ gone: true, sendAccountId: "max", identities: OWN });
+    expect(follow.mock.calls).toEqual([[OWN[2]]]);
   });
 
   it("shows the „Antwort an“ that comes with the own address", () => {

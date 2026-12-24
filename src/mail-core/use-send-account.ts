@@ -8,7 +8,7 @@ import { useMemo } from "react";
 import { useIsAccountGone, useSession } from "@/auth/session";
 import { externalIdentity } from "@/external-accounts/api";
 import { useExternalAccounts } from "@/external-accounts/queries";
-import { withOwnReplyTo } from "@/lib/compose";
+import { withOwnReplyTo, withOwnSignature } from "@/lib/compose";
 import { useIdentities, useMailAccounts, useMailboxes } from "@/mail-core/accounts";
 
 /** `withExternal`: the composer also offers the other mailboxes, which send through their server. */
@@ -33,7 +33,8 @@ export const useSendAccount = (accountId: string, withExternal = false) => {
     ownIdentities.find((i) => i.email.toLowerCase() === session?.username.toLowerCase())?.name ??
     "";
   const identities = useMemo(() => {
-    if (sendAccountId !== own?.id) return withOwnReplyTo(stalwartIdentities, ownIdentities);
+    if (sendAccountId !== own?.id)
+      return withOwnSignature(withOwnReplyTo(stalwartIdentities, ownIdentities), ownIdentities);
     if (!withExternal || !external?.length) return stalwartIdentities;
     const login = stalwartIdentities.find(
       (i) => i.email.toLowerCase() === session?.username.toLowerCase(),
@@ -53,7 +54,7 @@ export const useSendAccount = (accountId: string, withExternal = false) => {
   ]);
   // The composer picks its sender once: with the other mailboxes still loading, a reply to a
   // mail fetched from Gmail (or a draft written as that address) would get the wrong one.
-  // In a shared mailbox, the default „Antwort an“ comes from the own identities too.
+  // In a shared mailbox, the default „Antwort an“ and the signature come from the own identities too.
   const sendersReady = (!withExternal || !externalPending) && !ownPending;
   return { account, own, sendAccountId, identities, mailboxes, myName, sendersReady };
 };

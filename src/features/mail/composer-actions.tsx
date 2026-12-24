@@ -9,13 +9,20 @@
  * Dokumente and "Unterschreiben"; e2e/composer-width.spec.ts holds them to it.
  */
 import { KeyRound, Paperclip, Search, Send, Trash2 } from "lucide-react";
-import { type ReactNode, type RefObject, useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { m } from "@/paraglide/messages";
 import { ComposerChoices } from "./composer-choices";
 import { AutosaveNote, SaveDraftButton } from "./composer-draft-tools";
-import { MoreMenus, NAMED, SwitchButtons, type SwitchProps, togglesOf } from "./composer-switches";
+import {
+  focusMore,
+  MoreMenus,
+  NAMED,
+  SwitchButtons,
+  type SwitchProps,
+  togglesOf,
+} from "./composer-switches";
 import { SendLater } from "./send-later";
 
 type Props = SwitchProps & {
@@ -45,42 +52,57 @@ export type LinkChoice = {
   onPlain: () => void;
 };
 
+/** Once `busy` is over and has taken the focused button away (or locked it), the focus goes on. */
+const useFocusAfter = (busy: boolean, focus: () => void) => {
+  const was = useRef(false);
+  useEffect(() => {
+    if (was.current && !busy && document.activeElement === document.body) focus();
+    was.current = busy;
+  });
+};
+
 /** No key for some recipients: what to do is asked, never decided for one (#402). */
-const LinkChoiceNote = ({ choice }: { choice: LinkChoice }) => (
-  <div
-    role="status"
-    className="flex flex-col gap-2.5 rounded-[10px] border border-border bg-subtle p-3"
-  >
-    <div className="flex items-start gap-2.5">
-      <KeyRound size={16} className="mt-px shrink-0 text-muted" aria-hidden="true" />
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="break-words text-[13px] font-medium">
-          {m.secure_missing_key({ names: choice.missing.join(", ") })}
-        </span>
-        <span className="text-[12px] text-muted">{m.secure_missing_key_hint()}</span>
+const LinkChoiceNote = ({ choice }: { choice: LinkChoice }) => {
+  const find = useRef<HTMLButtonElement>(null);
+  // Nothing found.
+  useFocusAfter(choice.finding, () => find.current?.focus());
+  return (
+    <div
+      role="status"
+      className="flex flex-col gap-2.5 rounded-[10px] border border-border bg-subtle p-3"
+    >
+      <div className="flex items-start gap-2.5">
+        <KeyRound size={16} className="mt-px shrink-0 text-muted" aria-hidden="true" />
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <span className="break-words text-[13px] font-medium">
+            {m.secure_missing_key({ names: choice.missing.join(", ") })}
+          </span>
+          <span className="text-[12px] text-muted">{m.secure_missing_key_hint()}</span>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-2 pl-7">
+        <Button type="button" variant="outline" size="sm" onClick={choice.onLink}>
+          {m.secure_choose_link()}
+        </Button>
+        <Button type="button" variant="outline" size="sm" onClick={choice.onPlain}>
+          {m.secure_choose_plain()}
+        </Button>
+        <Button
+          ref={find}
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="text-accent"
+          disabled={choice.finding}
+          onClick={choice.onFind}
+        >
+          <Search size={14} aria-hidden="true" />
+          {choice.finding ? m.secure_finding_key() : m.secure_find_key()}
+        </Button>
       </div>
     </div>
-    <div className="flex flex-wrap items-center gap-2 pl-7">
-      <Button type="button" variant="outline" size="sm" onClick={choice.onLink}>
-        {m.secure_choose_link()}
-      </Button>
-      <Button type="button" variant="outline" size="sm" onClick={choice.onPlain}>
-        {m.secure_choose_plain()}
-      </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        className="text-accent"
-        disabled={choice.finding}
-        onClick={choice.onFind}
-      >
-        <Search size={14} aria-hidden="true" />
-        {choice.finding ? m.secure_finding_key() : m.secure_find_key()}
-      </Button>
-    </div>
-  </div>
-);
+  );
+};
 
 const signNote = (signWith: "smime" | "pgp") =>
   signWith === "smime" ? m.sign_on_smime() : m.sign_on_pgp();
@@ -127,21 +149,12 @@ const StatusLines = ({
   </>
 );
 
-/** Locked while sending, the bar loses the focus; if sending fails, it goes on at "Senden". */
-const useFocusAfterFailure = (sending: boolean, submit: RefObject<HTMLButtonElement | null>) => {
-  const wasSending = useRef(false);
-  useEffect(() => {
-    if (wasSending.current && !sending && document.activeElement === document.body)
-      submit.current?.focus();
-    wasSending.current = sending;
-  }, [sending, submit]);
-};
-
 /** "Senden" and "Später senden"; held back while it is not chosen how recipients without a key get it. */
 const SendButtons = ({ sending, canSend, encrypt, linkChoice, onSendLater }: Props) => {
   const disabled = sending || !canSend || Boolean(encrypt && linkChoice);
   const submit = useRef<HTMLButtonElement>(null);
-  useFocusAfterFailure(sending, submit);
+  // Sending failed.
+  useFocusAfter(sending, () => submit.current?.focus());
   return (
     <span className="order-last ml-auto flex">
       <Button
@@ -215,11 +228,15 @@ export const ComposerActions = (props: Props) => {
   const { encrypt, encryptBlocked, linkChoice, signWith, onSaveDraft } = props;
   const toggles = togglesOf(props);
   const named = signWith ? NAMED.signable : NAMED.plain;
+  const bar = useRef<HTMLFieldSetElement>(null);
+  // Not on "Senden": a second Enter on the choice would send the mail at once.
+  useFocusAfter(Boolean(encrypt && !encryptBlocked && linkChoice), () => focusMore(bar.current));
   return (
     // A container: what fits depends on the pane, which beside folders and list is narrow even on a
     // wide screen. "Senden" keeps its place: what does not fit goes above it, never "Senden" below.
     // A fieldset: while sending all of it is locked, so "Verwerfen" does not look like a way to stop.
     <fieldset
+      ref={bar}
       disabled={props.sending}
       className={cn("@container m-0 flex min-w-0 flex-col gap-1.5 border-0 p-0", TOUCH)}
     >
@@ -231,7 +248,7 @@ export const ComposerActions = (props: Props) => {
         <AttachButton named={named} onAttach={props.onAttach} />
         {props.attachMore}
         <SwitchButtons toggles={toggles} named={named} />
-        <MoreMenus toggles={toggles} onSaveDraft={onSaveDraft} />
+        <MoreMenus toggles={toggles} onSaveDraft={encrypt ? null : onSaveDraft} />
         <ComposerChoices
           linkDays={encrypt && !encryptBlocked && !linkChoice ? props.linkDays : null}
           onLinkDays={props.onLinkDays}

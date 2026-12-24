@@ -393,7 +393,8 @@ IMAP and SMTP.
 - **Send confidentially** and **PGP/S/MIME**: see [Encryption](encryption.md).
 - **Attach from Documents**, **save** attachments **to Documents**: see [Documents](documents.md).
 - **On the phone, and in a narrow window**, “New mail” only shows send, schedule send, attach and
-  discard in the bar; send confidentially, sign and “Save as draft” are under “More actions”, too. The
+  discard in the bar; send confidentially, sign and “Save as draft” (not while “Send confidentially”
+  is on) are under “More actions”, too. The
   three dots take the warning color if “Send confidentially” is on but does not work – the reason is
   then shown below the bar. In between, “Save as draft” shows only its icon. The time of a reminder and
   how long a confidential link stays are above the bar where they do not fit into it.
@@ -424,7 +425,11 @@ IMAP and SMTP.
 
 - **Signature** under *Settings → Signature*: for every address you send from (your own,
   info@ …), sender name, the default for “Reply to” and a signature with formatting. A new mail gets the signature of the
-  sender address, a reply gets it above the quote.
+  sender address, a reply gets it above the quote. In a shared mailbox, your signature for its address applies
+  too, unless the mailbox has one of its own.
+    - **Changing the sender:** if you choose another address under “From”, its signature takes the place of the
+      previous one, also in a draft you open again; the rest of the text stays. If you changed the signature in this mail
+      by hand, Kontext asks before it replaces it. One you deleted does not come back.
     - **Logo and pictures:** “Insert picture” in the bar, or paste or drop one. It appears at most 240
       pixels wide at first, and Kontext shrinks a large photo to match. Click a picture and choose “Edit picture” for its
       alternative text, width and link. Pictures go out inside the mail, so the recipient sees
@@ -444,7 +449,8 @@ IMAP and SMTP.
       menu is closed again (Esc). In the preview a click replaces any other picture the same way. In the
       HTML source, Ctrl+V or “Insert picture” puts a new one where the cursor is.
     - While you write a mail, a signature from HTML is one closed block that “Remove signature” takes out as a
-      whole; one written in the editor can still be changed in the mail.
+      whole; one written in the editor can still be changed in the mail. Text copied from another mail never counts as
+      your signature.
 - **Company signature:** If the company administration creates one and applies it for everyone, it replaces
   the signatures of all employees, including ones they changed themselves.
 
