@@ -386,6 +386,11 @@ test.describe("Kalender", () => {
     const column = page.locator(`[data-day="${berlinDay(1)}"]`);
     const block = column.getByRole("link", { name: new RegExp(title) });
     await expect(block).toContainText("10:00–11:00");
+    const cursorAt = (x: number, y: number) =>
+      page.evaluate(
+        ([x, y]) => getComputedStyle(document.elementFromPoint(x!, y!)!).cursor,
+        [x, y],
+      );
 
     // One hour down (56 px per hour).
     const box = (await block.boundingBox())!;
@@ -394,6 +399,8 @@ test.describe("Kalender", () => {
     await page.mouse.move(box.x + box.width / 2, box.y + 40, { steps: 4 });
     await page.mouse.move(box.x + box.width / 2, box.y + 66, { steps: 4 });
     await expect(page.getByTestId("drag-preview")).toContainText("11:00–12:00");
+    // Während des Verschiebens die greifende Hand, auch wenn der Termin selbst ausgeblendet ist.
+    expect(await cursorAt(box.x + box.width / 2, box.y + 66)).toBe("grabbing");
     await page.mouse.up();
     await expect(page.getByRole("status")).toHaveText("Termin verschoben");
     await expect(block).toContainText("11:00–12:00");
@@ -406,22 +413,16 @@ test.describe("Kalender", () => {
     );
     const moved = (await block.boundingBox())!;
     // An der Unterkante der Zeiger zum Ändern der Länge, derselbe wie beim Aufziehen.
-    expect(
-      await page.evaluate(
-        ([x, y]) => getComputedStyle(document.elementFromPoint(x!, y!)!).cursor,
-        [moved.x + moved.width / 2, moved.y + moved.height - 3],
-      ),
-    ).toBe("row-resize");
+    expect(await cursorAt(moved.x + moved.width / 2, moved.y + moved.height - 3)).toBe(
+      "row-resize",
+    );
     await page.mouse.move(moved.x + moved.width / 2, moved.y + moved.height - 3);
     await page.mouse.down();
     await page.mouse.move(moved.x + moved.width / 2, moved.y + moved.height + 27, { steps: 6 });
     // Auch während des Ziehens, wenn der Zeiger die Kante längst verlassen hat.
-    expect(
-      await page.evaluate(
-        ([x, y]) => getComputedStyle(document.elementFromPoint(x!, y!)!).cursor,
-        [moved.x + moved.width / 2, moved.y + moved.height + 27],
-      ),
-    ).toBe("row-resize");
+    expect(await cursorAt(moved.x + moved.width / 2, moved.y + moved.height + 27)).toBe(
+      "row-resize",
+    );
     await page.mouse.up();
     await expect(block).toContainText("11:00–12:30");
     expect((await saved).ok()).toBe(true);
