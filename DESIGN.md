@@ -106,7 +106,8 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   links davon, obwohl „Senden“ rechts außen steht (`order-last`). Grund: Nach dem Text ist Senden der nächste Schritt,
   „Verwerfen“ soll nicht dazwischenliegen. Passen die Zeit einer Erinnerung oder die Frist bei „Vertraulich senden“ nicht
   in die Zeile, stehen sie darüber (`order-first`), kommen mit Tab aber weiter nach den Schaltern: So ist die Reihenfolge
-  in jeder Breite gleich. „Senden“ bleibt immer in der Zeile der übrigen Knöpfe.
+  in jeder Breite gleich. Die Zeile darüber nennt, wofür die Zeit ist („Erinnerung:“), sonst liest sie sich wie „Später
+  senden“. „Senden“ bleibt ab etwa 350 px Fensterbreite (normale Schriftgröße) in der Zeile der übrigen Knöpfe.
 - **Rückfragen (`src/components/ui/confirm.tsx`):** Rückfragen sind ein Dialog der App, nie `window.confirm`: Das Fenster
   des Browsers passt nicht zum Aussehen, zur Sprache der Knöpfe und zum Dunkelmodus, und manche Umgebungen unterdrücken
   es. `const confirm = useConfirm()` in der Komponente, im Handler `await confirm({ title, text?, action, destructive? })`

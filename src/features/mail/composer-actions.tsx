@@ -10,7 +10,6 @@
 import {
   AlarmClock,
   KeyRound,
-  LoaderCircle,
   LockKeyhole,
   LockKeyholeOpen,
   MailCheck,
@@ -34,9 +33,9 @@ import {
   MenuTrigger,
 } from "@/components/ui/menu";
 import { cn } from "@/lib/cn";
-import { LOCALE } from "@/lib/locale";
 import { m } from "@/paraglide/messages";
 import { ComposerChoices } from "./composer-choices";
+import { AutosaveNote, SaveDraftButton } from "./composer-draft-tools";
 import { defaultFollowUp } from "./follow-up-select";
 import { SendLater } from "./send-later";
 
@@ -201,7 +200,7 @@ const MoreMenu = ({ toggles, onSaveDraft }: { toggles: Toggle[]; onSaveDraft: ()
           aria-label={m.mail_more()}
           title={m.mail_more()}
           tooltipSide="top"
-          className={cn("@[34rem]:hidden", active?.onClass)}
+          className={cn("@[35rem]:hidden", active?.onClass)}
         >
           <MoreHorizontal size={16} />
         </Button>
@@ -277,51 +276,34 @@ const SendButtons = ({ sending, canSend, encrypt, linkChoice, onSendLater }: Pro
         variant="primary"
         disabled={disabled}
         aria-busy={sending}
-        aria-label={sending ? m.mail_sending() : undefined}
         title={m.mail_send()}
         shortcut="send"
         tooltipSide="top"
         className="rounded-r-none"
       >
-        {/* Same width while sending: a longer name would push the button into a new row. */}
-        {sending ? <LoaderCircle size={16} className="animate-spin" /> : <Send size={16} />}{" "}
-        {m.mail_send()}
+        {/* Both names on top of each other: the button keeps its width while sending. */}
+        <span className="grid place-items-center">
+          <span
+            aria-hidden={sending}
+            className={cn(
+              "col-start-1 row-start-1 flex items-center gap-2",
+              sending && "invisible",
+            )}
+          >
+            <Send size={16} /> {m.mail_send()}
+          </span>
+          <span
+            aria-hidden={!sending}
+            className={cn("col-start-1 row-start-1", !sending && "invisible")}
+          >
+            {m.mail_sending()}
+          </span>
+        </span>
       </Button>
       <SendLater disabled={disabled} onPick={onSendLater} />
     </span>
   );
 };
-
-/** "Als Entwurf speichern": only the icon where the name does not fit, sooner beside a reminder's time. */
-const SaveDraftButton = ({ tight, onSaveDraft }: { tight: boolean; onSaveDraft: () => void }) => (
-  <Button
-    variant="ghost"
-    size="sm"
-    aria-label={m.mail_save_draft()}
-    title={m.mail_save_draft()}
-    tooltipSide="top"
-    className="hidden @[34rem]:inline-flex"
-    onClick={onSaveDraft}
-  >
-    <Save size={16} className={tight ? "@[53rem]:hidden" : "@[41.5rem]:hidden"} />
-    <span className={cn("hidden", tight ? "@[53rem]:inline" : "@[41.5rem]:inline")}>
-      {m.mail_save_draft()}
-    </span>
-  </Button>
-);
-
-/** Takes the room that is left and is cut short in it, so it never makes the row wrap. */
-const AutosaveNote = ({ savedAt }: { savedAt: Date | null }) => (
-  <div className="flex min-w-0 flex-1 justify-end">
-    {savedAt ? (
-      <span role="status" className="hidden min-w-0 truncate text-[12px] text-muted sm:inline">
-        {m.mail_draft_autosaved({
-          time: savedAt.toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" }),
-        })}
-      </span>
-    ) : null}
-  </div>
-);
 
 /** Discard, attach and the switches on the left; the autosave note, save as draft and send on the right. */
 export const ComposerActions = (props: Props) => {
@@ -375,7 +357,7 @@ export const ComposerActions = (props: Props) => {
             tooltipSide="top"
             aria-pressed={toggle.on}
             onClick={() => toggle.onChange(!toggle.on)}
-            className={cn("hidden @[34rem]:inline-flex", toggle.on && toggle.onClass)}
+            className={cn("hidden @[35rem]:inline-flex", toggle.on && toggle.onClass)}
           >
             {toggle.icon}
           </Button>
