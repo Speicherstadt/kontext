@@ -46,6 +46,8 @@ type Props = {
   selected: boolean;
   /** Picks or drops the mail; with Shift, the range up to the last one picked. */
   onPick: (shift: boolean) => void;
+  /** A click opens the mail, also the one already open. */
+  onOpen?: () => void;
   /** Who answered it and when (undefined: not answered, or not known yet). */
   answer?: Answer;
   /** In a shared mailbox the answer names the colleague. */
@@ -68,7 +70,12 @@ type Props = {
  * Click, long press and swipe on the line: a click opens (or picks, with Shift/Ctrl or while
  * picking on a phone), a long press picks, a swipe does what is set for its side.
  */
-const useRowGestures = (selecting: boolean, onPick: Props["onPick"], onSwipe: Props["onSwipe"]) => {
+const useRowGestures = ({
+  selecting,
+  onPick,
+  onOpen,
+  onSwipe,
+}: Pick<Props, "selecting" | "onPick" | "onOpen" | "onSwipe">) => {
   const phone = !useMediaQuery("(min-width: 768px)");
   const swipes = useSwipeSettings();
   const swipe = useSwipe(swipes, onSwipe);
@@ -90,7 +97,7 @@ const useRowGestures = (selecting: boolean, onPick: Props["onPick"], onSwipe: Pr
       picking: selecting,
       phone,
     });
-    if (does === "open") return;
+    if (does === "open") return onOpen?.();
     event.preventDefault();
     onPick(does === "range");
   };
@@ -140,6 +147,7 @@ export const MessageRow = ({
   selecting,
   selected,
   onPick,
+  onOpen,
   answer,
   shared = false,
   addressedTo,
@@ -162,7 +170,12 @@ export const MessageRow = ({
       : displayName(email.from?.[0]);
   const face = rowFace(email, { showRecipient, latest: group?.latest });
   const boxShown = selecting || selected;
-  const { phone, swipes, offset, handlers } = useRowGestures(selecting, onPick, onSwipe);
+  const { phone, swipes, offset, handlers } = useRowGestures({
+    selecting,
+    onPick,
+    onOpen,
+    onSwipe,
+  });
   const startMailDrag = useStartMailDrag();
   return (
     <div className="relative overflow-hidden rounded-[10px]">

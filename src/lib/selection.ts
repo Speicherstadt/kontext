@@ -31,7 +31,7 @@ export const addRange = (
   return new Set([...selected, ...order.slice(low, high + 1)]);
 };
 
-/** The last mail picked, and the one that was open then. */
+/** The mail last clicked, picked or opened, and the one that was open then. */
 export type Anchor = { key: string; open: string | undefined };
 
 /**

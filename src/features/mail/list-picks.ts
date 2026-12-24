@@ -53,13 +53,16 @@ export const useListPicks = (
         : toggleKey(keepListed(current.keys, order), key),
       anchor: { key, open },
     }));
+  // Told, not only read from the URL: opening the mail that is already open changes nothing there.
+  const opened = (key: string) =>
+    setPicks((current) => ({ ...current, anchor: { key, open: key } }));
   // biome-ignore lint/correctness/useExhaustiveDependencies: only the list's identity matters
   useEffect(() => {
     setPicks({ keys: new Set() });
     setSelecting(false);
   }, [resetKey]);
   const pickAll = () => setPicks({ keys: new Set(order) });
-  return { selected, picked, clear, pick, pickAll, selecting, setSelecting };
+  return { selected, picked, clear, pick, opened, pickAll, selecting, setSelecting };
 };
 
 /** Whether a row is the open mail. */
@@ -73,15 +76,25 @@ type Keys = {
   virtualizer: Virtualizer<HTMLDivElement, Element>;
   searchRef: RefObject<SearchBoxHandle | null>;
   pickOpen: (row: Row) => void;
+  onOpen: (row: Row) => void;
 };
 
 /** c: a new mail, /: the search, j / k: the next or previous mail, x: the open mail into the selection. */
-export const useListKeys = ({ rows, search, isDraft, virtualizer, searchRef, pickOpen }: Keys) => {
+export const useListKeys = ({
+  rows,
+  search,
+  isDraft,
+  virtualizer,
+  searchRef,
+  pickOpen,
+  onOpen,
+}: Keys) => {
   const navigate = useNavigate();
   const step = (by: 1 | -1) => {
     const current = rows.findIndex((row) => isOpen(row, search));
     const next = rows[current === -1 ? 0 : current + by];
     if (!next) return;
+    onOpen(next);
     virtualizer.scrollToIndex(rows.indexOf(next), { align: "auto" });
     void navigate({
       to: ".",

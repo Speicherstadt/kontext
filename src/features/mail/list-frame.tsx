@@ -271,6 +271,7 @@ const ListRows = ({ props, picks, showBar, virtualizer, accountOf, info, menuFor
               selecting={showBar}
               selected={picks.selected.has(key)}
               onPick={(shift) => picks.pick(key, shift)}
+              onOpen={() => picks.opened(key)}
               answer={answers.get(key)}
               group={groups.get(key)}
               shared={!personal.has(accountOf(row))}
@@ -344,12 +345,13 @@ export const ListFrame = (props: Props) => {
   const { scrollRef, virtualizer } = useRowsVirtualizer(rows, props.onNearEnd);
   const info = useRowInfo(rows, accountOf, props.folderId);
   const pickOpen = (row: Row) => picks.pick(pickKey(accountOf(row), row.email.id), false);
+  const onOpen = (row: Row) => picks.opened(pickKey(accountOf(row), row.email.id));
   const rowMenu = useRowMenu(picks, accountOf, {
     folderId: props.folderId,
     inJunk: props.inJunk ?? false,
     isDraft: props.isDraft,
   });
-  useListKeys({ rows, search, isDraft: props.isDraft, virtualizer, searchRef, pickOpen });
+  useListKeys({ rows, search, isDraft: props.isDraft, virtualizer, searchRef, pickOpen, onOpen });
   return (
     <div className="flex h-full min-h-0 flex-col">
       <ListHeader props={props} picks={picks} showBar={showBar} searchRef={searchRef} />

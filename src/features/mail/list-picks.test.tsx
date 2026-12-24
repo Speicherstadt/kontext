@@ -17,6 +17,7 @@ const setup = (open?: string) => {
   );
   return {
     pick: (id: string, shift = false) => act(() => hook.result.current.pick(`a/${id}`, shift)),
+    reopen: (id: string) => act(() => hook.result.current.opened(`a/${id}`)),
     show: (props: { open?: string; rows?: Row[] }) => hook.rerender({ rows, ...props }),
     clear: () => act(() => hook.result.current.clear()),
     picked: () => hook.result.current.picked.map(({ email }) => email.id).join(),
@@ -43,6 +44,14 @@ describe("Shift-Klick in der Mailliste", () => {
     list.show({ open: "3" });
     list.pick("4", true);
     expect(list.picked()).toBe("1,3,4");
+  });
+
+  it("beginnt bei der offenen Mail, wenn sie nach dem Wählen erneut angeklickt wurde", () => {
+    const list = setup("1");
+    list.pick("4");
+    list.reopen("1");
+    list.pick("2", true);
+    expect(list.picked()).toBe("1,2,4");
   });
 
   it("beginnt nach dem Aufheben der Auswahl wieder bei der offenen Mail", () => {
