@@ -5,6 +5,7 @@
  */
 import { DEV_DOMAIN } from "../../dev/config";
 import { folders, groups, mails, type SeedMail, users } from "../../dev/seed-data";
+import { externalMails } from "../../dev/seed-external";
 import { ALIASES, type DemoMail, secondDomainMails } from "../../dev/seed-second-domain";
 import {
   isSnoozedSeed,
@@ -94,6 +95,8 @@ export type Store = {
   imageSenders: string[];
   /** Arbeitszeiten je Konto (`x:CalendarSettings.workingHours`). */
   workingHours: Map<string, StalwartWorkingHours>;
+  /** When Jonas's other mailbox was last fetched (src/demo/external.ts), in ms. */
+  externalRunAt: number;
   /** One state for everything; it counts the changes (RFC 8620 §1.2 `state`). */
   state: number;
   nextId: number;
@@ -309,6 +312,7 @@ const putAway = (mail: DemoMail): DemoMail =>
 const demoMails: DemoMail[] = [
   ...mails.filter((mail) => !mail.subject.includes("XSS-Test")).map(putAway),
   ...secondDomainMails,
+  ...externalMails,
   ...snoozedDemoMails,
 ];
 
@@ -329,6 +333,8 @@ export const createStore = (now = Date.now()): Store => {
     categories: new Map(),
     imageSenders: [],
     workingHours: new Map(),
+    // As the server fetches every two minutes: a while ago.
+    externalRunAt: now - 60_000,
     state: 1,
     nextId: 1,
   };
