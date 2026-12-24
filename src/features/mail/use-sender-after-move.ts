@@ -18,6 +18,7 @@ export const useSenderAfterMove = ({
   accountId,
   identities,
   username,
+  switchSignature,
 }: {
   state: ComposerState;
   isGone: (accountId: string) => boolean;
@@ -25,6 +26,8 @@ export const useSenderAfterMove = ({
   accountId: string;
   identities: Identity[];
   username: string;
+  /** Lets the signature follow (composer-signature.ts). */
+  switchSignature: (next: Identity) => unknown;
 }) => {
   const from = useRef(accountId);
   const picked = useRef<Identity>(undefined);
@@ -42,7 +45,8 @@ export const useSenderAfterMove = ({
     if (!own) return;
     from.current = accountId;
     switchSender(state, picked.current, own);
+    void switchSignature(own);
     picked.current = own;
     state.setChanges((n) => n + 1);
-  }, [isGone, accountId, identities, username, state]);
+  }, [isGone, accountId, identities, username, state, switchSignature]);
 };

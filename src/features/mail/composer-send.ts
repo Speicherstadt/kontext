@@ -7,10 +7,11 @@ import { type Hold, saveDraft, sendEmail } from "@/jmap/mail";
 import { isRefusedError } from "@/jmap/refused";
 import { copySent } from "@/jmap/sent-copy";
 import type { Identity, Mailbox } from "@/jmap/types";
-import { attachmentMention, ownText } from "@/lib/attachment-reminder";
+import { attachmentMention, ownText, words } from "@/lib/attachment-reminder";
 import type { ComposeMode } from "@/lib/compose";
 import { htmlToText } from "@/lib/html";
 import { withLegalFooter } from "@/lib/legal-footer";
+import { withoutSignature } from "@/lib/mail-signature";
 import { holdUntil, sendTimeLabel } from "@/lib/schedule";
 import type { CopyTo } from "@/lib/send-route";
 import type { useExternalQuestion } from "@/mail-core/external-question";
@@ -19,7 +20,7 @@ import type { useLegalFooter } from "../company/legal-footer";
 import { fileScheduled } from "../scheduled/queries";
 import { remindWithoutReply } from "../snooze/queries";
 import type { OutgoingMail } from "./composer-files";
-import { signatureOf } from "./composer-fill";
+import { signatureOf } from "./composer-signature";
 import type { ComposerState } from "./composer-state";
 import { settleDraft } from "./draft-place";
 import type { useEmptyQuestion } from "./empty-question";
@@ -43,7 +44,7 @@ export type SendInput = {
   groupViaOwn?: boolean;
   sourceEmailId?: string;
   identity: Identity | undefined;
-  /** All senders to pick from: the text keeps the signature of the first one after a change. */
+  /** All senders to pick from: a signature changed by hand may be from another one. */
   identities: Identity[];
   drafts: Mailbox | undefined;
   sent: Mailbox | undefined;
@@ -225,11 +226,11 @@ const toastSent = (
   }
 };
 
-const plainWords = (html: string) => htmlToText(html).replace(/\s+/g, " ").trim();
+const plainWords = (html: string) => words(htmlToText(html));
 
 /**
- * The signature that stands in the own text, not in the quote, whichever sender it came from; the
- * longest one, as one may be the beginning of another.
+ * The signature without a mark (a draft from before) that stands in the own text, not in the quote,
+ * whichever sender it came from; the longest one, as one may be the beginning of another.
  */
 const signatureIn = (html: string, identities: Identity[]) => {
   const text = ownText(html);
@@ -240,6 +241,15 @@ const signatureIn = (html: string, identities: Identity[]) => {
       const signed = plainWords(signature);
       return signed !== "" && text.includes(signed);
     });
+};
+
+/** The text without its marked signature; without a mark, with the signature to leave out of it. */
+const unsigned = ({ html, state, identities, identity }: SendInput) => {
+  const written = html();
+  const known = [state.signature.current, ...identities.map(signatureOf)];
+  const marked = withoutSignature(written, known);
+  if (marked !== null) return { html: marked, signature: "" };
+  return { html: written, signature: signatureIn(written, identities) ?? signatureOf(identity) };
 };
 
 /**
@@ -260,8 +270,7 @@ const mayGo = async (
     return false;
   }
   const { subject } = state;
-  const html = input.html();
-  const signature = signatureIn(html, input.identities) ?? signatureOf(input.identity);
+  const { html, signature } = unsigned(input);
   const attached = state.attachments.length > 0;
   if (!answered && !(await input.askEmpty({ subject, html, signature, attached }))) return false;
   const word =

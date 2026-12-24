@@ -1,15 +1,10 @@
 /**
  * Moving and resizing appointments in the time grid with the mouse, in 15-minute steps. The day
- * under the pointer is found by its `data-day` column. Touch keeps scrolling the grid; on a phone
- * the dialog changes the time.
+ * under the pointer is found by its `data-day` column. Touch and pen keep scrolling the grid; on a
+ * phone the dialog changes the time. Escape and pointercancel leave the event where it was
+ * (use-grid-drag.ts).
  */
-import {
-  type MouseEvent as ReactMouseEvent,
-  type PointerEvent as ReactPointerEvent,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import type { PointerEvent as ReactPointerEvent } from "react";
 import {
   type CalendarEvent,
   eventKey,
@@ -19,32 +14,28 @@ import {
   shiftLocal,
   timeLabel,
 } from "@/lib/jscalendar";
+import { type Slot, useGridDrag } from "./use-grid-drag";
 
-/** Das Raster in Minuten und wie weit die Maus sich bewegen muss, bis ein Ziehen beginnt (px). */
+/** Das Raster in Minuten. */
 export const STEP = 15;
-export const THRESHOLD = 4;
 
 const snap = (minutes: number): number => Math.round(minutes / STEP) * STEP;
 export const clamp = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value));
 
-export type DragPreview = {
-  id: string;
-  day: string;
-  /** Minutes since midnight. */
-  top: number;
-  height: number;
-};
+export type DragPreview = Slot & { id: string };
+
+type Mode = "move" | "resize";
 
 type Drag = {
   event: CalendarEvent;
-  mode: "move" | "resize";
+  mode: Mode;
   x: number;
   y: number;
   /** Where in the block the pointer grabbed it, in minutes from its top. */
   grab: number;
-  length: number;
-  started: boolean;
+  /** The block before the drag. */
+  origin: DragPreview;
 };
 
 export type Moved = { event: CalendarEvent; start: Date; end: Date; resized: boolean };
@@ -54,7 +45,7 @@ export type Moved = { event: CalendarEvent; start: Date; end: Date; resized: boo
  * resized end is the row it was pulled to, also on the day the clocks change; movePatch writes the
  * wall-clock length from it. A moved block keeps its length.
  */
-export const droppedTimes = (drop: DragPreview, mode: Drag["mode"]): { start: Date; end: Date } => {
+export const droppedTimes = (drop: DragPreview, mode: Mode): { start: Date; end: Date } => {
   const startLocal = `${drop.day}T${timeLabel(drop.top)}:00`;
   const start = fromLocal(startLocal);
   const end =
@@ -75,7 +66,7 @@ const dayAt = (x: number, y: number): HTMLElement | undefined =>
  * ausgeblendet (DESIGN.md, Zeiger im Zeitraster). Beim Aufziehen schweigt zudem das Grau der Stunde
  * unter dem Zeiger; die Vorschau zeigt den Zeitraum.
  */
-export const draggingClass = (creating: boolean, dragging: Drag["mode"] | null): string => {
+export const draggingClass = (creating: boolean, dragging: Mode | null): string => {
   if (creating)
     return "cursor-row-resize [&_*]:cursor-row-resize [&_[data-new-slot]]:bg-transparent!";
   if (dragging === "resize") return "cursor-row-resize [&_*]:cursor-row-resize";
@@ -84,76 +75,24 @@ export const draggingClass = (creating: boolean, dragging: Drag["mode"] | null):
 };
 
 export const useDragEvents = (hourHeight: number, onMove: (moved: Moved) => void) => {
-  const drag = useRef<Drag | null>(null);
-  const [preview, setPreview] = useState<DragPreview | null>(null);
-  /** Was gerade gezogen wird, nach der Schwelle: Das Raster zeigt dann überall den Zeiger dafür. */
-  const [dragging, setDragging] = useState<Drag["mode"] | null>(null);
-  /** Set after a drag so the click that ends it does not open the event. */
-  const suppressClick = useRef(false);
-  const latest = useRef<DragPreview | null>(null);
-  const move = useRef(onMove);
-  move.current = onMove;
-
-  useEffect(() => {
-    const position = (x: number, y: number): DragPreview | null => {
-      const state = drag.current!;
+  const { slot, start, onClickCapture } = useGridDrag<Drag, DragPreview & { mode: Mode }>({
+    slotAt: ({ mode, grab, origin }, { x, y }, previous) => {
+      const last = previous ?? { ...origin, mode };
       const column = dayAt(x, y);
-      if (!column) return latest.current;
+      if (!column) return last;
       const pointer = ((y - column.getBoundingClientRect().top) / hourHeight) * 60;
-      const day = column.dataset.day!;
-      if (state.mode === "resize") {
-        const top = latest.current?.top ?? 0;
-        return {
-          id: eventKey(state.event),
-          day: latest.current?.day ?? day,
-          top,
-          height: clamp(snap(pointer) - top, STEP, 1440 - top),
-        };
-      }
-      const top = clamp(snap(pointer - state.grab), 0, 1440 - STEP);
-      return { id: eventKey(state.event), day, top, height: state.length };
-    };
-
-    const onPointerMove = (e: PointerEvent) => {
-      const state = drag.current;
-      if (!state) return;
-      if (!state.started) {
-        if (Math.hypot(e.clientX - state.x, e.clientY - state.y) < THRESHOLD) return;
-        state.started = true;
-      }
-      latest.current = position(e.clientX, e.clientY);
-      setPreview(latest.current);
-      setDragging(state.mode);
-    };
-
-    const onPointerUp = () => {
-      const state = drag.current;
-      const result = latest.current;
-      drag.current = null;
-      latest.current = null;
-      setPreview(null);
-      setDragging(null);
-      if (!state?.started || !result) return;
-      suppressClick.current = true;
-      setTimeout(() => {
-        suppressClick.current = false;
-      });
-      const { start, end } = droppedTimes(result, state.mode);
-      const before = eventTimes(state.event);
+      return mode === "resize"
+        ? { ...last, height: clamp(snap(pointer) - last.top, STEP, 1440 - last.top) }
+        : { ...last, day: column.dataset.day!, top: clamp(snap(pointer - grab), 0, 1440 - STEP) };
+    },
+    onDrop: ({ event, mode }, drop) => {
+      const { start, end } = droppedTimes(drop, mode);
+      const before = eventTimes(event);
       if (start.getTime() === before.start.getTime() && end.getTime() === before.end.getTime())
         return;
-      move.current({ event: state.event, start, end, resized: state.mode === "resize" });
-    };
-
-    window.addEventListener("pointermove", onPointerMove);
-    window.addEventListener("pointerup", onPointerUp);
-    window.addEventListener("pointercancel", onPointerUp);
-    return () => {
-      window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("pointerup", onPointerUp);
-      window.removeEventListener("pointercancel", onPointerUp);
-    };
-  }, [hourHeight]);
+      onMove({ event, start, end, resized: mode === "resize" });
+    },
+  });
 
   /**
    * Props for the block of an event that may be moved. Only what happens on the block itself
@@ -162,33 +101,29 @@ export const useDragEvents = (hourHeight: number, onMove: (moved: Moved) => void
    */
   const handlers = (event: CalendarEvent, day: string) => ({
     onPointerDown: (e: ReactPointerEvent<HTMLElement>) => {
-      if (e.pointerType === "touch" || e.button !== 0) return;
+      if (e.pointerType !== "mouse" || e.button !== 0) return;
       if (!e.currentTarget.contains(e.target as Node)) return;
-      const { start, end } = eventTimes(event);
-      const top = minutesInDay(start, day);
-      const length = Math.max(STEP, Math.round((end.getTime() - start.getTime()) / 60_000));
-      const mode = (e.target as HTMLElement).closest("[data-resize]") ? "resize" : "move";
+      const { start: from, end } = eventTimes(event);
       const rect = e.currentTarget.getBoundingClientRect();
-      drag.current = {
+      start({
         event,
-        mode,
+        mode: (e.target as HTMLElement).closest("[data-resize]") ? "resize" : "move",
         x: e.clientX,
         y: e.clientY,
         grab: ((e.clientY - rect.top) / hourHeight) * 60,
-        length,
-        started: false,
-      };
-      latest.current = { id: eventKey(event), day, top, height: length };
+        origin: {
+          id: eventKey(event),
+          day,
+          top: minutesInDay(from, day),
+          height: Math.max(STEP, Math.round((end.getTime() - from.getTime()) / 60_000)),
+        },
+      });
       // No text selection or native link dragging while moving.
       e.preventDefault();
     },
-    onClickCapture: (e: ReactMouseEvent) => {
-      if (suppressClick.current && e.currentTarget.contains(e.target as Node)) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
-    },
+    onClickCapture,
   });
 
-  return { preview, dragging, handlers };
+  // `dragging`: Was gerade gezogen wird; das Raster zeigt dann überall den Zeiger dafür.
+  return { preview: slot, dragging: slot?.mode ?? null, handlers };
 };

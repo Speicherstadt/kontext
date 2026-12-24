@@ -37,7 +37,8 @@ workplaces of employees with disabilities (SGB IX § 164), that is the benchmark
   “Send”, then to the other buttons; in a table Tab goes to the next cell, in a list it moves the item
   in (Shift+Tab out). The formatting bar is a single tab stop: Shift+Tab from the text leads there, ←
   and → go from button to button. After sending, discarding or closing a mail, the focus goes on in the
-  mail that is still open, otherwise in the mail list; if sending fails, on “Send”.
+  mail that is still open, otherwise in the mail list; if sending fails, on “Send”. After choosing
+  how recipients without a key get the mail, it is on “More actions”.
   Whatever can be dragged also works without a mouse: mails via “Move to …” (as a file via “Save as .eml”), folders via “Move”, “Move up” and “Move down”, mailboxes via the latter two, tasks via
   their column in the task or “Status” in their right-click menu, appointments via date and time in the appointment, files via “Attach”, the width of the mail list with ← and → on its edge.
   On top of that, there are keyboard shortcuts like in Gmail; `?` shows them ([App, phone and account](app.md)).
@@ -61,7 +62,8 @@ workplaces of employees with disabilities (SGB IX § 164), that is the benchmark
   a screen reader reaches through its own invisible button. Pinch-to-zoom
   is blocked as in an installed app, including in a mail; larger text comes from the
   font size of the browser or the system, on the desktop from Ctrl and Plus.
-- **Contrast:** Text has at least 4.5 : 1 against its background, in light and dark.
+- **Contrast:** Text has at least 4.5 : 1 against its background, the border of a checkbox 3 : 1, in light
+  and dark. With forced colors (contrast themes on Windows) the system draws the checkboxes.
 - **Reduced motion:** If “Reduce motion” is on in the system settings, sheets,
   hints and dialogs appear without animation.
 - **Light and dark** follow the device or the choice under *Settings → Appearance*.

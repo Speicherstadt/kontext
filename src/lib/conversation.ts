@@ -66,6 +66,9 @@ const QUOTE_START = [
 /** The line before the quote: "Am 24.10.2026 um 09:31 schrieb Markus Hoffmann:". */
 const ATTRIBUTION = /\b(schrieb|wrote|a écrit)\b.*:\s*$/i;
 
+/** Whether a line introduces the quote below it. */
+export const isAttribution = (line: string): boolean => ATTRIBUTION.test(line);
+
 const hasText = (html: string) =>
   html
     .replace(/<[^>]+>/g, "")
@@ -104,7 +107,7 @@ export const splitQuote = (html: string): { main: string; quote: string | null }
   // From the quote's outermost element below the body, and with the attribution line.
   const outermost = outermostBelow(found, doc.body);
   const before = outermost.previousElementSibling;
-  const attributed = before && ATTRIBUTION.test(before.textContent ?? "") ? before : outermost;
+  const attributed = before && isAttribution(before.textContent ?? "") ? before : outermost;
   const start =
     attributed.previousElementSibling?.tagName === "HR"
       ? attributed.previousElementSibling
@@ -120,7 +123,7 @@ export const splitQuote = (html: string): { main: string; quote: string | null }
 /** The same for a text mail: from the attribution line or the first block of "> " lines. */
 export const splitTextQuote = (text: string): { main: string; quote: string | null } => {
   const lines = text.replace(/\r\n/g, "\n").split("\n");
-  const at = lines.findIndex((line) => line.startsWith(">") || ATTRIBUTION.test(line));
+  const at = lines.findIndex((line) => line.startsWith(">") || isAttribution(line));
   if (at < 0) return { main: text, quote: null };
   const main = lines.slice(0, at).join("\n").trimEnd();
   return main ? { main, quote: lines.slice(at).join("\n") } : { main: text, quote: null };
@@ -135,7 +138,7 @@ export const outsideQuotes = (html: string): string => {
   const { body } = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
   for (const quote of body.querySelectorAll("blockquote")) {
     const before = quote.previousElementSibling;
-    if (before && ATTRIBUTION.test(before.textContent ?? "")) before.remove();
+    if (before && isAttribution(before.textContent ?? "")) before.remove();
     quote.remove();
   }
   return body.innerHTML;
