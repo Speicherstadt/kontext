@@ -1,9 +1,11 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { Editor } from "@tiptap/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ConfirmProvider } from "@/components/ui/confirm";
 import { ToastProvider } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { markedSignature } from "@/lib/signature-html";
+import { shrinkPicture } from "./shrink";
 import { SignatureInput } from "./signature-input";
 import { useSignature } from "./use-signature";
 
@@ -407,5 +409,28 @@ describe("SignatureInput", () => {
     await click("Ohne Bilder speichern");
     const [{ html }] = saved.mock.calls[0] as [{ html: string }];
     expect(html.match(/<img[^>]*>/g)).toEqual([`<img src="${PNG}" alt="LinkedIn" width="22">`]);
+  });
+
+  it("füllt im Editor den Platzhalter ohne Verweis, auf den man die Datei zieht", async () => {
+    const { saved, save } = setup();
+    const field = screen.getByRole("textbox", { name: "Signatur anna@weber.test" });
+    const html = '<p><img alt="Logo" width="132"><img alt="LinkedIn" width="22"></p>';
+    await act(async () => void field.dispatchEvent(pasteEvent([], { "text/html": html })));
+    const drop = Object.assign(new Event("drop", { bubbles: true, cancelable: true }), {
+      dataTransfer: { files: [logo()], types: ["Files"], getData: () => "" },
+    });
+    // jsdom kennt keine Punkte auf dem Bildschirm; ProseMirror fragt vor jedem Ablegen danach.
+    const { view } = (field as unknown as { editor: Editor }).editor;
+    vi.spyOn(view, "posAtCoords").mockReturnValue({ pos: 1, inside: 0, affinity: 1 });
+    const gap = screen.getByRole("button", { name: "LinkedIn einfügen" });
+    vi.mocked(shrinkPicture).mockClear();
+    await act(async () => void gap.dispatchEvent(drop));
+    expect(screen.queryByRole("button", { name: "LinkedIn einfügen" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Logo einfügen" })).toBeTruthy();
+    // In seiner Breite, nicht in der des ersten Platzhalters.
+    expect(vi.mocked(shrinkPicture).mock.calls[0]?.[1]).toBe(22);
+    await save();
+    await click("Ohne Bilder speichern");
+    expect((saved.mock.calls[0] as [{ html: string }])[0].html).toMatch(/<img[^>]*alt="LinkedIn"/);
   });
 });
