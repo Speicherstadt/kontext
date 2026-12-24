@@ -1,8 +1,9 @@
 // @vitest-environment node
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { removeTempDir } from "../../dev/temp-dir";
 import type { SessionAccount } from "../categories/routes";
 import { checkPhoto, isAccountId, MAX_PHOTO_BYTES } from "./photo";
 import { createPhotoRoutes } from "./routes";
@@ -21,8 +22,8 @@ const account = (id: string): SessionAccount[] => [
 
 describe("profile photos", () => {
   const dirs: string[] = [];
-  afterEach(async () => {
-    await Promise.all(dirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
+  afterEach(() => {
+    for (const dir of dirs.splice(0)) removeTempDir(dir);
   });
 
   it("takes small JPEGs only, and plain account ids", () => {

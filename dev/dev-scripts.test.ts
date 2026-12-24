@@ -4,13 +4,14 @@
  * say why. Each test runs a script as its own process.
  */
 import { spawn } from "node:child_process";
-import { chmod, copyFile, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { chmod, copyFile, mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { LIVEKIT_VERSION } from "./config";
+import { removeTempDir } from "./temp-dir";
 
 const dev = resolve(__dirname);
 
@@ -38,7 +39,7 @@ describe("dev/livekit.ts --optional", () => {
   it("ends with 0 when LiveKit fails to start, so the rest of bun run dev keeps running", async () => {
     // A copy of the script next to a LiveKit that fails at once, as with a port in use.
     const root = await mkdtemp(join(tmpdir(), "livekit-"));
-    cleanup.push(() => rm(root, { recursive: true, force: true }));
+    cleanup.push(async () => removeTempDir(root));
     await mkdir(join(root, "dev"));
     await mkdir(join(root, ".dev", "bin"), { recursive: true });
     for (const file of ["livekit.ts", "config.ts", "download.ts"])

@@ -20,6 +20,10 @@ vi.mock("./shrink", async (original) => ({
   })),
 }));
 
+// jsdom has no layout for ranges, and the editor measures one when it scrolls to the selection.
+Range.prototype.getClientRects = () => [new DOMRect()] as unknown as DOMRectList;
+Range.prototype.getBoundingClientRect = () => new DOMRect();
+
 afterEach(() => {
   cleanup();
   Reflect.deleteProperty(navigator, "clipboard");
@@ -564,6 +568,8 @@ describe("Speichern, während ein Bild noch verkleinert wird", () => {
     await done();
     await waitFor(() => expect(saved).toHaveBeenCalled());
     expect(savedHtml(saved)).toContain(PNG);
+    // The editor focuses and scrolls in the next frame; an error there would hit any later test.
+    await act(() => new Promise((done) => requestAnimationFrame(done)));
   });
 
   it("verliert beim Wechsel in den Editor ein gerade eingefügtes Bild nicht", async () => {

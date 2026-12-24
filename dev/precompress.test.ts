@@ -1,12 +1,15 @@
-import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { brotliDecompressSync, gunzipSync } from "node:zlib";
 import { afterEach, describe, expect, it } from "vitest";
 import { compressible, precompress, worthIt } from "./precompress";
+import { removeTempDir } from "./temp-dir";
 
-let dir = "";
-afterEach(() => rm(dir, { recursive: true, force: true }));
+const dirs: string[] = [];
+afterEach(() => {
+  for (const dir of dirs.splice(0)) removeTempDir(dir);
+});
 
 describe("precompress", () => {
   it("compresses text files of some size, nothing else", () => {
@@ -21,7 +24,8 @@ describe("precompress", () => {
   });
 
   it("puts a .br and a .gz next to each, which unpack to the original", async () => {
-    dir = await mkdtemp(join(tmpdir(), "precompress-"));
+    const dir = await mkdtemp(join(tmpdir(), "precompress-"));
+    dirs.push(dir);
     const script = "export const greeting = () => 'Guten Morgen';\n".repeat(200);
     await writeFile(join(dir, "app.js"), script);
     await writeFile(join(dir, "tiny.js"), "x");

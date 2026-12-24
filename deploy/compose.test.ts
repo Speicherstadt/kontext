@@ -6,10 +6,11 @@
  * gültigen Caddyfile. Braucht die Docker CLI (`docker compose config`), keinen Daemon.
  */
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { removeTempDir } from "../dev/temp-dir";
 import { ensureCaddy } from "./caddy-binary";
 
 type Port = { host_ip?: string; published?: string; target: number; protocol?: string };
@@ -56,7 +57,7 @@ const services = (
     );
     return JSON.parse(json).services;
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    removeTempDir(dir);
   }
 };
 
@@ -81,7 +82,7 @@ const runDistributorCommand = (
     });
     return { ...result, environment };
   } finally {
-    rmSync(bin, { recursive: true, force: true });
+    removeTempDir(bin);
   }
 };
 
