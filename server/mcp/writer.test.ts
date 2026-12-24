@@ -460,6 +460,15 @@ describe("a draft's attachments", () => {
     expect(sent("Email/set")).toEqual([]);
   });
 
+  it("keep the mail's own name when the agent leaves the name empty", async () => {
+    const { writer, files } = stalwart();
+    await writer.createDraft({
+      ...text,
+      attachments: [{ name: "", fromEmailId: "m1", partId: "3" }],
+    });
+    expect(files()).toMatchObject([{ name: "Rechnung 4711.pdf" }]);
+  });
+
   it("Angriff: kein Anhang aus einem Konto, das die Person nicht sieht", async () => {
     const { writer, sent } = stalwart([part()], "fremd");
     const attachments = [{ fromAccountId: "fremd", fromEmailId: "m1", partId: "3" }];
