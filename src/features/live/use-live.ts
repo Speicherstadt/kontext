@@ -35,10 +35,18 @@ const RETRY_MS = 10_000;
 
 /**
  * Fetched anew, from now on. A running fetch is cancelled first: without data yet, TanStack
- * Query would join it, and its answer may be older than what is known now.
+ * Query would join it, and its answer may be older than what is known now. Data being saved (a
+ * mutation under the same key) shows what was entered and is fetched anew once saved, not before.
  */
-const fetchAnew = (queryClient: QueryClient, queries: QueryFilters) =>
-  void queryClient.cancelQueries(queries).then(() => queryClient.invalidateQueries(queries));
+const fetchAnew = (queryClient: QueryClient, queries: QueryFilters) => {
+  const settled: QueryFilters = {
+    ...queries,
+    predicate: (query) =>
+      (queries.predicate?.(query) ?? true) &&
+      queryClient.isMutating({ mutationKey: query.queryKey }) === 0,
+  };
+  void queryClient.cancelQueries(settled).then(() => queryClient.invalidateQueries(settled));
+};
 
 /**
  * A change for a list that is being fetched: the fetch may have been answered before the change
