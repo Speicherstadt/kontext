@@ -12,8 +12,8 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 - Mail: the checkbox in the list appears only when the mouse is over the sender's picture, no longer
   anywhere on the row, so the pictures stay put while you move through the list. Tablets, which
   cannot hover, now have “Select” beside the title, and a tap on the row then selects the mail.
-- Mail: selected mails stay blue under the mouse (flagged ones orange), and the open one is a little stronger. `j` and `k`
-  take the keyboard focus along, so Enter no longer goes back to the mail before.
+- Mail: selected mails stay blue under the mouse, the open one a little stronger; flagged ones stay
+  orange. `j` and `k` take the keyboard focus along, so Enter no longer goes back to the mail before.
 - Mail: folders with subfolders fold like the mailboxes, with the arrow on the left, and stay the way
   you left them on each device; a folded folder is marked while the open folder is inside. The
   categories and the storage bar name their mailbox, and your own mailbox's heading is a little
