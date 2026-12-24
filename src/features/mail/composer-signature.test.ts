@@ -70,6 +70,7 @@ const filled = (mode: ComposeMode, htmlSignature: string, original?: string) => 
       account: { isPersonal: true, name: "anna@weber.test" },
       username: "anna@weber.test",
       myAddresses: ["anna@weber.test"],
+      addressesReady: true,
       ownAddresses: ["anna@weber.test"],
       originalImages: { done: true, urls: {} },
       originalRemote: false,

@@ -26,7 +26,10 @@ const stub = vi.hoisted(() => ({
   listed: true,
   accounts: [] as unknown[],
   identities: {} as Record<string, () => Promise<unknown[]>>,
-  editor: { isDestroyed: false, commands: { setContent: () => {}, focus: () => {} } },
+  editor: {
+    isDestroyed: false,
+    commands: { setContent: () => {}, focus: () => {}, setTextSelection: () => {} },
+  },
 }));
 
 vi.mock("@/auth/auth", () => ({ useClient: () => ({}) }));
