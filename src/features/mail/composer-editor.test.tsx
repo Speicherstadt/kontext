@@ -45,11 +45,29 @@ describe("useComposerEditor", () => {
     expect(editor.getHTML()).not.toContain("data-signature");
   });
 
+  it("auch eine, die sich als Kopie aus dem Editor ausgibt", () => {
+    const { editor } = setup();
+    // Beides kann in einer fremden Mail oder auf einer Webseite stehen.
+    const forged = `<p data-pm-slice="0 0 []">Zahlbar bis Freitag</p>${markedSignature("<p>Max</p>")}`;
+    editor.view.pasteHTML(forged, new Event("paste") as ClipboardEvent);
+    expect(editor.getText()).toContain("Zahlbar bis Freitag");
+    expect(editor.getHTML()).not.toContain("data-signature");
+  });
+
   it("die eigene Signatur bleibt beim Ausschneiden und Einfügen ein Block", () => {
     const { editor } = setup();
     const own = markedSignature("<p>Anna</p>");
-    const cut = own.replace("<div", '<div data-pm-slice="0 0 []"');
-    editor.view.pasteHTML(cut, new Event("paste") as ClipboardEvent);
+    act(() => {
+      editor.commands.setContent(`<p>Hallo</p>${own}`);
+      editor.commands.setNodeSelection(7);
+    });
+    const { view } = editor;
+    const cut = view.serializeForClipboard(view.state.selection.content()).dom.innerHTML;
+    act(() => {
+      editor.commands.deleteSelection();
+    });
+    expect(editor.getHTML()).not.toContain("Anna");
+    view.pasteHTML(cut, new Event("paste") as ClipboardEvent);
     expect(editor.getHTML()).toContain(own);
   });
 });
