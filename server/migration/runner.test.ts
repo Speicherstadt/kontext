@@ -1,8 +1,9 @@
 // @vitest-environment node
-import { mkdir, mkdtemp, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { removeTempDir } from "../../dev/temp-dir";
 import { type Importer, INLINE_LIMIT, type MailToImport } from "./importer";
 import type { Job, Jobs } from "./jobs";
 import { createRunner, uploadFileOf } from "./runner";
@@ -11,7 +12,7 @@ type File = { path: string; messageId?: string; size?: number };
 
 const dirs: string[] = [];
 afterEach(async () => {
-  for (const dir of dirs.splice(0)) await rm(dir, { recursive: true, force: true });
+  for (const dir of dirs.splice(0)) removeTempDir(dir);
 });
 
 /** Ein Umzug einer Datendatei, die readpst in diese Mails "öffnet". */

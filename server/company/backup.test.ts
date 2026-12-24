@@ -1,8 +1,9 @@
 // @vitest-environment node
-import { mkdtemp, readdir, readFile, rm, utimes, writeFile } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { removeTempDir } from "../../dev/temp-dir";
 import { createBackupControl } from "./backup";
 import { backupRoutes } from "./backup-routes";
 import { type BackupStatus, hostState } from "./backup-schema";
@@ -38,8 +39,8 @@ const setup = async () => {
   return { dir, control, send, hostWrites };
 };
 
-afterEach(async () => {
-  await Promise.all(dirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
+afterEach(() => {
+  for (const dir of dirs.splice(0)) removeTempDir(dir);
 });
 
 describe("hostState", () => {
