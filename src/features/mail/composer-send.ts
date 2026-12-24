@@ -167,7 +167,7 @@ const waitInScheduled = async (
 ) => {
   for (const mail of mails) {
     await fileScheduled(client, queryClient, { ...mail, sendAt }).catch((error) =>
-      console.warn("Ordner „Geplant“", error),
+      console.warn("fileScheduled", error),
     );
   }
 };

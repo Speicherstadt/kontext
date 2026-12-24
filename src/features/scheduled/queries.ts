@@ -62,7 +62,7 @@ export const fileScheduled = async (
     queryFn: () => listMailboxes(client, accountId),
   });
   const sent = findRole(mailboxes, "sent");
-  if (!sent) throw new Error("Kein Ordner „Gesendet“");
+  if (!sent) throw new Error("Kein Sent");
   const to = await scheduledFolder(client, accountId, mailboxes);
   await send("", {
     method: "PUT",

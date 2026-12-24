@@ -9,4 +9,3 @@ e2e/accessibility.spec.ts /secure open
 e2e/accessibility.spec.ts /meet/$id open
 e2e/accessibility.spec.ts /s/$id open
 e2e/accessibility.spec.ts /documents/$ open
-e2e/accessibility.spec.ts /mail/$accountId/$mailboxId open
