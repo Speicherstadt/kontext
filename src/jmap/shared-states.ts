@@ -16,14 +16,17 @@ const TYPES = [
   "AddressBook",
 ] as const;
 
-/** Per account and type; null for a kind the account does not share. */
+/** Per account and type; null for a kind the account does not share or the person may not use. */
 export type SharedStates = Record<string, Record<string, string | null>>;
 
 /** Stalwart's default `maxCallsInRequest`, and the least RFC 8620 §2 suggests. */
 const CALLS_PER_REQUEST = 16;
 
-/** Not shared (any more): `account_error` in Stalwart's crates/jmap/src/api/auth.rs. */
-const NOT_SHARED = ["accountNotSupportedByMethod", "accountNotFound"];
+/**
+ * Not shared (any more), or a kind the person may not use at all: `account_error` and
+ * `assert_has_jmap_permission` in Stalwart's crates/jmap/src/api/auth.rs. Both change the session.
+ */
+const NOT_SHARED = ["accountNotSupportedByMethod", "accountNotFound", "forbidden"];
 
 /**
  * The accounts the push does not cover. Stalwart gives the own account and those of one's groups

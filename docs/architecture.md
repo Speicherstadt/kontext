@@ -2516,8 +2516,9 @@ contacts there show after up to 30 seconds:
   there is no request.
 - It asks every 30 seconds while the tab shows, and at once on coming back to it if the last answer is older
   than 5 seconds. A hidden tab rests.
-- Many accounts go in requests of at most 16 calls, one after the other. A kind the account does not share is
-  not asked for again until the session changes, and an account taken back leaves with the session.
+- Many accounts go in requests of at most 16 calls, one after the other. A kind the account does not share or
+  the person may not use is not asked for again until the session changes, and an account taken back leaves with
+  the session.
 - After a failure the app waits 30 seconds, then twice as long each time, up to 5 minutes.
 
 “Share” sets exactly the chosen level; someone who already had more gets the chosen one.
