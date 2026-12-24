@@ -88,15 +88,17 @@ const nothingWritten = ({ state, pics, editor }: DraftInput): boolean =>
   pics.images.length === 0 &&
   !(editor?.getText().trim() ?? "");
 
-/** Saves the mail as the draft, replacing the previous one. */
-const writeDraft = async (input: DraftInput): Promise<void> => {
+/** Saves the mail as the draft, replacing the previous one; `onTaken`: its content is read now. */
+const writeDraft = async (input: DraftInput, onTaken: () => void): Promise<void> => {
   const { state, client, identity, drafts, pics } = input;
   // Once the form is left, what is still in the editor is no longer the mail: taking the editor
   // off the page drops its pictures (@tiptap/react resets the node views), and a save still
   // waiting would overwrite the draft just written.
   if (state.left.current) return;
   // An encrypted mail is not kept on the server unencrypted, not even as a draft.
-  if (nothingWritten(input) || state.confidential.current) return;
+  if (state.confidential.current) return;
+  onTaken();
+  if (nothingWritten(input)) return;
   if (!identity || !drafts) throw new Error(m.mail_draft_no_place());
   const mail = await input.draftMail();
   // Switched on while the files went up. Later than this, the draft is removed again right after
@@ -124,7 +126,11 @@ const writeDraft = async (input: DraftInput): Promise<void> => {
  * (draft-flush.ts); `lastSaved` is the state of the last save. Switching "Vertraulich senden" on
  * removes the draft, so afterwards the same content counts as unsaved again (`draftsDropped`).
  */
-const useAutosave = (input: DraftInput, autosave: () => Promise<void>, isEmpty: () => boolean) => {
+const useAutosave = (
+  input: DraftInput,
+  autosave: (onTaken: () => void) => Promise<void>,
+  isEmpty: () => boolean,
+) => {
   const { state } = input;
   const changeKey = JSON.stringify([
     state.identityId,
@@ -133,6 +139,8 @@ const useAutosave = (input: DraftInput, autosave: () => Promise<void>, isEmpty: 
     state.draftsDropped,
   ]);
   const lastSaved = useRef<string | null>(changeKey);
+  const latestKey = useRef(changeKey);
+  latestKey.current = changeKey;
   useEffect(() => {
     if (!state.initialized.current || state.sending || changeKey === lastSaved.current) return;
     const timer = setTimeout(() => void save().catch(() => undefined), 2000);
@@ -141,11 +149,16 @@ const useAutosave = (input: DraftInput, autosave: () => Promise<void>, isEmpty: 
   /** What was refused, or is not to be saved ("Vertraulich senden"), still counts as unsaved. */
   const save = async () => {
     if (state.confidential.current) return;
+    const saving = { key: changeKey };
     lastSaved.current = changeKey;
     try {
-      await autosave();
+      // After waiting its turn it writes what the form holds then, not what it held when asked.
+      await autosave(() => {
+        saving.key = latestKey.current;
+        lastSaved.current = saving.key;
+      });
     } catch (error) {
-      if (lastSaved.current === changeKey) lastSaved.current = null;
+      if (lastSaved.current === saving.key) lastSaved.current = null;
       throw error;
     }
   };
@@ -177,7 +190,8 @@ export const useComposerDraft = (input: DraftInput) => {
   // A save that waited its turn writes the mail as it is then, with the blobs its files have then.
   const latest = useRef(input);
   latest.current = input;
-  const autosave = () => inTurn(state.saving, () => writeDraft(latest.current));
+  const autosave = (onTaken: () => void) =>
+    inTurn(state.saving, () => writeDraft(latest.current, onTaken));
   const { save, saveNow, markSaved } = useAutosave(input, autosave, isEmpty);
 
   /** Closing keeps the work: unsaved changes are saved as a draft first, else the mail stays open. */
