@@ -8,6 +8,7 @@ import { DEV_DOMAIN } from "../../dev/config";
 import packageJson from "../../package.json";
 import { deviceOf } from "../../server/access/devices";
 import { type Category, DEFAULT_CATEGORIES } from "../../server/categories/categories";
+import { handleExternal } from "./external";
 import { json } from "./respond";
 import { accountOf, type Store, visibleAccounts } from "./store";
 
@@ -83,7 +84,6 @@ const FIXED: Record<string, (store: Store) => unknown> = {
   // The demo is built from the same package.json as the app it serves (server/app.ts).
   "GET /api/version": () => ({ version: packageJson.version }),
   "GET /api/snippets": () => ({ snippets: [] }),
-  "GET /api/external-accounts": () => [],
   "GET /api/pgp/me": () => ({ key: null }),
   "GET /api/pgp/keys": () => ({ keys: [] }),
   "GET /api/smime/me": () => ({ cert: null }),
@@ -144,6 +144,8 @@ export const handleApi = async (store: Store, request: Request, url: URL): Promi
   if (route === "PUT /api/image-senders") return imageSenders(store, request, true);
   if (route === "POST /api/image-senders/remove") return imageSenders(store, request, false);
   if (route === "GET /api/categories") return json(categoriesOf(store));
+  const external = handleExternal(store, request, route);
+  if (external) return external;
   const category = route.match(/^PUT \/api\/categories\/(.+)$/);
   if (category) return saveCategories(store, request, category[1]!);
   console.info(`[demo] ${route}`);

@@ -153,6 +153,15 @@ and Cc Kontext cuts off the suffix itself (RFC 5233). For this the list also loa
 (`SUMMARY_PROPERTIES` in `src/jmap/mail.ts`). Reply and forward start with the
 identity of this address (`startingIdentity` in `src/features/mail/composer-fill.ts`).
 
+The badge alone also counts, for your own mailbox, the addresses of the
+[other mailboxes](#weitere-postfacher) fetched into it, whatever their state: one whose sign-in
+fails has still brought its mails (`badgeAddresses` in `src/lib/own-addresses.ts`,
+`useBadgeAddresses` in `src/mail-core/own-addresses.ts`). They are no identities in Stalwart, so
+the name in the sidebar, the identity of a reply and “First contact” keep to the own addresses. Until
+the identities of your mailboxes have loaded, the badge has no addresses at all: otherwise the other
+mailbox's address would count as the main one. `Email/import` keeps the fetched message as it is,
+so a mail sent by Bcc carries the badge where the provider wrote `Delivered-To`.
+
 ### Assigning mails { #mails-zuweisen }
 
 In a shared mailbox, “Assign” gives a mail to a person and checks it off as done.
