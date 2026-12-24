@@ -280,4 +280,11 @@ describe("losesFormatting", () => {
     expect(losesFormatting(cell(' width="16"'), cell(""))).toBe(true);
     expect(losesFormatting('<p><img src="https://x.test/a.png"></p>', "<p></p>")).toBe(true);
   });
+
+  it("sees a lost spacing of a layout table and a lost background picture", () => {
+    const table = (attributes: string) =>
+      `<table${attributes}><tbody><tr><td>x</td></tr></tbody></table>`;
+    for (const attribute of ["cellpadding", "cellspacing", "background"])
+      expect(losesFormatting(table(` ${attribute}="0"`), table(""))).toBe(true);
+  });
 });
