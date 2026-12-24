@@ -96,6 +96,30 @@ export const heldMails = async (client: JmapClient, accountId: string): Promise<
     .sort((a, b) => a.sendAt.localeCompare(b.sendAt));
 };
 
+type SetResult = Record<string, unknown>;
+
+/**
+ * Stops held mails and, with `patch`, changes each one stopped in the same call
+ * (`onSuccessUpdateEmail`, RFC 8621 §7.5): the server does both, even if the tab closes right
+ * after. What is already out ("cannotUnsend") stays as it is. Answers with the submissions'
+ * result and the mails'.
+ */
+export const cancelSubmissions = async (
+  client: JmapClient,
+  accountId: string,
+  submissionIds: string[],
+  patch?: Record<string, unknown>,
+): Promise<{ canceled: SetResult; changed: SetResult }> => {
+  const forEach = (value: unknown) => Object.fromEntries(submissionIds.map((id) => [id, value]));
+  const args = {
+    accountId,
+    update: forEach({ undoStatus: "canceled" }),
+    ...(patch && { onSuccessUpdateEmail: forEach(patch) }),
+  };
+  const [canceled, changed] = await client.request([["EmailSubmission/set", args, "c"]], USING);
+  return { canceled: canceled![1], changed: changed?.[1] ?? {} };
+};
+
 /**
  * Stops a held mail and puts it back among the drafts, to change or send again. Throws when it
  * is already out ("cannotUnsend").
@@ -106,32 +130,13 @@ export const unsend = async (
   held: Pick<HeldMail, "submissionId" | "emailId">,
   draftsId: string,
 ): Promise<void> => {
-  // First stopped, then back – never a mail among the drafts that went out anyway.
-  const [cancel] = await client.request(
-    [
-      [
-        "EmailSubmission/set",
-        { accountId, update: { [held.submissionId]: { undoStatus: "canceled" } } },
-        "c",
-      ],
-    ],
-    USING,
+  const toDrafts = { mailboxIds: { [draftsId]: true }, "keywords/$draft": true };
+  const { canceled, changed } = await cancelSubmissions(
+    client,
+    accountId,
+    [held.submissionId],
+    toDrafts,
   );
-  assertSetOk(cancel![1], "Versand");
-  const [back] = await client.request(
-    [
-      [
-        "Email/set",
-        {
-          accountId,
-          update: {
-            [held.emailId]: { mailboxIds: { [draftsId]: true }, "keywords/$draft": true },
-          },
-        },
-        "e",
-      ],
-    ],
-    USING,
-  );
-  assertSetOk(back![1], "Entwurf");
+  assertSetOk(canceled, "Versand");
+  assertSetOk(changed, "Entwurf");
 };

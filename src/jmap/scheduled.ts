@@ -7,8 +7,9 @@ import { copyOrigin } from "@/lib/copy-mark";
 import { findRole } from "@/lib/mailboxes";
 import { m } from "@/paraglide/messages";
 import { SCHEDULED_NAME } from "../../server/scheduled/scheduled";
-import { CAPABILITIES, isJmapError, type JmapClient } from "./client";
+import { assertSetOk, CAPABILITIES, isJmapError, type JmapClient } from "./client";
 import { createMailbox } from "./mail-change";
+import { cancelSubmissions } from "./submissions";
 import type { Mailbox } from "./types";
 
 const USING = [CAPABILITIES.core, CAPABILITIES.mail, CAPABILITIES.submission];
@@ -76,33 +77,20 @@ const submissionsOf = async (
   return (await client.call<{ list: Submission[] }>("EmailSubmission/get", get, USING)).list;
 };
 
-/** Bricht diese Versände ab; antwortet mit denen, für die es zu spät war (`cannotUnsend`). */
-const cancel = async (
-  client: JmapClient,
-  accountId: string,
-  pending: Submission[],
-): Promise<Set<string>> => {
-  if (!pending.length) return new Set();
-  const update = Object.fromEntries(pending.map(({ id }) => [id, { undoStatus: "canceled" }]));
-  const { notUpdated } = await client.call<{ notUpdated?: Record<string, unknown> | null }>(
-    "EmailSubmission/set",
-    { accountId, update },
-    USING,
-  );
-  return new Set(Object.keys(notUpdated ?? {}));
-};
-
 /**
- * Stoppt den Versand dieser geplanten Mails, vor dem Löschen, und nennt, welche nun nicht mehr
- * rausgehen (`stopped`) und welche schon unterwegs oder raus sind (`late`). Wirft, wenn eine nur die
- * Kopie einer Mail aus einem anderen Postfach ist, und wenn man den Versand nicht sehen darf
- * (Stalwart antwortet nur Mitgliedern): Sonst ginge eine gelöschte Mail trotzdem raus.
+ * Stoppt den Versand dieser geplanten Mails, zum Löschen, und nennt, welche nun nicht mehr rausgehen
+ * (`stopped`) und welche schon unterwegs oder raus sind (`late`). Mit `patch` ändert der Server jede
+ * gestoppte Mail gleich mit (submissions.ts); `unchanged` sind die, bei denen es nichts mehr zu
+ * stoppen gab und die darum noch zu ändern sind. Wirft, wenn eine nur die Kopie einer Mail aus einem
+ * anderen Postfach ist, und wenn man den Versand nicht sehen darf (Stalwart antwortet nur
+ * Mitgliedern): Sonst ginge eine gelöschte Mail trotzdem raus.
  */
 export const stopSending = async (
   client: JmapClient,
   accountId: string,
   ids: string[],
-): Promise<{ stopped: string[]; late: string[] }> => {
+  patch?: Record<string, unknown>,
+): Promise<{ stopped: string[]; late: string[]; unchanged: string[] }> => {
   const submissions = await submissionsOf(client, accountId, ids);
   // Das Schlüsselwort der Kopie kann auch setzen, wer nur lesen darf: Hat die Mail einen eigenen
   // Versand, zählt der.
@@ -110,12 +98,27 @@ export const stopSending = async (
   if (without.length && (await hasCopy(client, accountId, without)))
     throw new Error(m.mail_scheduled_copy());
   const pending = submissions.filter(({ undoStatus }) => undoStatus === "pending");
-  const refused = await cancel(client, accountId, pending);
+  const { canceled, changed } = pending.length
+    ? await cancelSubmissions(
+        client,
+        accountId,
+        pending.map(({ id }) => id),
+        patch,
+      )
+    : { canceled: {}, changed: {} };
+  assertSetOk(changed, "Mail");
+  const refused = Object.keys(canceled.notUpdated ?? {});
   const isLate = (id: string) =>
     submissions.some(
       (submission) =>
         submission.emailId === id &&
-        (submission.undoStatus === "final" || refused.has(submission.id)),
+        (submission.undoStatus === "final" || refused.includes(submission.id)),
     );
-  return { stopped: ids.filter((id) => !isLate(id)), late: ids.filter(isLate) };
+  const stopped = ids.filter((id) => !isLate(id));
+  const wasPending = (id: string) => pending.some(({ emailId }) => emailId === id);
+  return {
+    stopped,
+    late: ids.filter(isLate),
+    unchanged: patch ? stopped.filter((id) => !wasPending(id)) : stopped,
+  };
 };

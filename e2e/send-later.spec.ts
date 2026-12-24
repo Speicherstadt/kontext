@@ -116,6 +116,12 @@ test.describe("Der Ordner Geplant", () => {
       await expect(page.getByText(/^Wird .* gesendet/)).toBeVisible();
       // Weg führt nur das Löschen oder „Nicht senden“.
       await expect(page.getByRole("button", { name: "Archivieren" })).toHaveCount(0);
+      // Stoppen und Verschieben sind ein Aufruf, dazwischen kann der Tab nicht zugehen.
+      const stops: string[][] = [];
+      page.on("request", (request) => {
+        const calls = (request.postData() ?? "").match(/"(Email|EmailSubmission)\/set"/g);
+        if (calls) stops.push(calls.map((call) => call.replaceAll('"', "")));
+      });
       await page.getByRole("button", { name: "Löschen", exact: true }).click();
       await expect
         .poll(async () => (await findMails("jonas", "jonas", [subject])).map((m) => m.folder))
@@ -126,6 +132,7 @@ test.describe("Der Ordner Geplant", () => {
         [CAPABILITIES.core, CAPABILITIES.submission],
       );
       expect(sending.map(({ undoStatus }) => undoStatus)).not.toContain("pending");
+      expect(stops).toEqual([["EmailSubmission/set"]]);
       await page.waitForTimeout(27_000);
       expect(await inboxSubjects("anna")).not.toContain(subject);
     } finally {
@@ -177,6 +184,7 @@ test.describe("Geplant aus einem gemeinsamen Postfach", () => {
       expect(await stopSending(client, mail.accountId, [mail.emailId])).toEqual({
         stopped: [mail.emailId],
         late: [],
+        unchanged: [mail.emailId],
       });
       const folders = async () =>
         [
