@@ -98,7 +98,7 @@ export const FolderRow = ({
 
   if (!moves && !Object.values(actions).some(Boolean))
     return (
-      <div {...drag} className={cn("flex items-center", DROP_INTO)}>
+      <div {...drag} className={cn("relative flex items-center", DROP_INTO)}>
         {children}
       </div>
     );
@@ -144,7 +144,7 @@ export const FolderRow = ({
   );
   return (
     <ContextMenu label={label} menu={items}>
-      <div {...drag} className={cn("group flex items-center", DROP_INTO)}>
+      <div {...drag} className={cn("group relative flex items-center", DROP_INTO)}>
         {children}
         <MoreMenu
           label={label}
