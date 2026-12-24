@@ -35,16 +35,17 @@ export const useCloseMail = () => {
     });
 };
 
-type Run = (action: () => Promise<unknown>, leave: boolean) => Promise<void>;
+type Run = (action: () => Promise<unknown>, leave: boolean | "after") => Promise<void>;
 
-/** Runs an action, closing the mail first if `leave`; an error shows as a toast. */
+/** Runs an action, closing the mail first if `leave` (or "after" it); an error shows as a toast. */
 const useRun = (): Run => {
   const toast = useToast();
   const close = useCloseMail();
   return async (action, leave) => {
     try {
-      if (leave) await close();
+      if (leave === true) await close();
       await action();
+      if (leave === "after") await close();
     } catch (error) {
       toast.show(m.common_error({ message: (error as Error).message }), "error");
     }
@@ -57,7 +58,9 @@ const useRun = (): Run => {
  */
 const useTargets = (accountId: string, mailbox: Mailbox, email: EmailDetail) => {
   const cards = useConversationLayout() === "cards";
-  const grouped = useThreadView() || cards;
+  const threads = useThreadView();
+  // Geplante Mails gehen einzeln raus, auch zwei in derselben Unterhaltung.
+  const grouped = mailbox.role !== "scheduled" && (threads || cards);
   const thread = useThread(accountId, grouped ? email.threadId : undefined);
   const inFolder = (thread ?? []).filter((mail) => mail.mailboxIds[mailbox.id]);
   const targets: EmailSummary[] = grouped && inFolder.length ? inFolder : [email];
@@ -76,10 +79,13 @@ export const useMailActions = (accountId: string, mailbox: Mailbox, email: Email
   const { canRemove, canMarkSeen, canFlag } = mailboxRights(mailbox);
   // In Spam the same action takes a mail back out; own sent mail is no spam.
   const inJunk = mailbox.role === "junk";
+  // Von dort weg führen nur „Nicht senden“ und Löschen (mail-core/actions.ts).
+  const isScheduled = mailbox.role === "scheduled";
   const removable = (action: () => Promise<unknown>) =>
-    canRemove ? () => run(action, true) : undefined;
+    // In „Geplant“ kann das Löschen scheitern (schon unterwegs, nur eine Kopie): Dann bleibt sie offen.
+    canRemove ? () => run(action, isScheduled ? "after" : true) : undefined;
   const toggleSpam =
-    canRemove && mailbox.role !== "sent"
+    canRemove && !isScheduled && mailbox.role !== "sent"
       ? () =>
           void run(async () => {
             const move = await actions.markSpam(ids, mailbox.id, !inJunk);
@@ -87,7 +93,7 @@ export const useMailActions = (accountId: string, mailbox: Mailbox, email: Email
           }, true)
       : undefined;
   const archive =
-    mailbox.role !== "archive"
+    mailbox.role !== "archive" && !isScheduled
       ? removable(async () =>
           offerUndo(m.mail_archived(), [await actions.archive(ids, mailbox.id)]),
         )
@@ -112,6 +118,7 @@ export const useMailActions = (accountId: string, mailbox: Mailbox, email: Email
     ids,
     flagged,
     canRemove,
+    canMove: canRemove && !isScheduled,
     canFlag,
     inJunk,
     toggleSpam,

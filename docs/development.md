@@ -140,7 +140,7 @@ reply links.
 The server stores everything that is not in Stalwart in SQLite (default `.dev/server/kontext.db`):
 sessions and the encrypted Stalwart tokens, company settings, migrations and
 other mailboxes, categories, tasks, the chat, web push subscriptions, snippets,
-snoozes, keys and certificates for PGP and S/MIME, confidentially sent mails, the
+snoozes, the times of scheduled mails, keys and certificates for PGP and S/MIME, confidentially sent mails, the
 telephony, the folders in Documents, and the keys and log of the agents. The schema
 is in `server/db/schema/` (one file per area); after a change, run `bunx drizzle-kit generate` – the server
 applies the migrations on start.
@@ -217,6 +217,8 @@ over. You sign in with one click as Jonas, Anna, Sandra or Max.
   `server/snooze/` (`src/demo/snooze.ts`), but only while someone who sees its mailbox is signed
   in; otherwise it stays due. A fresh demo has one mail snoozed at Jonas's and one in info@
   (`dev/seed-snoozed.ts`).
+- **Scheduled mails:** also with the server's own routes and its mover (`server/scheduled/`,
+  `src/demo/scheduled.ts`): a mail waits in “Scheduled” and moves to Sent once it is sent.
 - **Phone:** the module as with a phone box in the office, with the calls of the last few days
   (answered, missed with a voicemail, dialed, the door), status, notes and
   statistics (`src/demo/phone.ts`). Nothing rings, and dialing does not work without a phone box.

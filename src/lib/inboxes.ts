@@ -98,14 +98,21 @@ type Sectioned = { email: EmailSummary; section?: string; account?: { id: string
 /** A row's mail by account and id: ids are counted per account, so two may share one. */
 const rowKey = (row: Sectioned) => `${row.account?.id ?? ""}/${row.email.id}`;
 
+const byTime = <R>(rows: R[], timeOf: (row: R) => string | undefined): R[] => {
+  const time = (row: R) => timeOf(row) ?? "\uffff";
+  return [...rows].sort((a, b) => time(a).localeCompare(time(b)));
+};
+
 /**
  * Die Reihenfolge der Wiedervorlage, im einzelnen Ordner wie in „Alle Wiedervorlagen“: zuerst, was
  * am frühesten zurückkommt (ISO-Zeiten in UTC sortieren als Text); ohne bekannten Zeitpunkt am Ende.
  */
-export const bySnooze = <R extends { snoozedUntil?: string }>(rows: R[]): R[] => {
-  const until = (row: R) => row.snoozedUntil ?? "\uffff";
-  return [...rows].sort((a, b) => until(a).localeCompare(until(b)));
-};
+export const bySnooze = <R extends { snoozedUntil?: string }>(rows: R[]): R[] =>
+  byTime(rows, (row) => row.snoozedUntil);
+
+/** Die Reihenfolge von „Geplant“: was als Nächstes rausgeht, zuerst. */
+export const bySendTime = <R extends { sendAt?: string }>(rows: R[]): R[] =>
+  byTime(rows, (row) => row.sendAt);
 
 /**
  * The mails back from Wiedervorlage on top, under their own heading, and the rest below under

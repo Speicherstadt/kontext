@@ -7,6 +7,14 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 
 ## Unreleased
 
+- Signatures: your own and the company signature take a finished signature as HTML (“Editor / HTML”, or
+  load the file) with layout tables and fonts, and logos and pictures with alternative text, width and
+  link. Pictures go out inside the mail. A signature from HTML is one closed block in the mail (#653).
+  A picture that did not come along with the HTML leaves a placeholder; click it to paste or choose one.
+  The HTML view also takes a signature copied from Word or from a mail, with its layout; from a mail open
+  in Kontext, the pictures embedded in it come along.
+- Mail: a picture in a quoted mail goes out as the picture shown there. A crafted mail could make a reply
+  or forward carry another of its own pictures instead.
 - Mail: folders with subfolders fold like the mailboxes, with the arrow on the left, and stay the way
   you left them on each device; a folded folder is marked while the open folder is inside. The
   categories and the storage bar name their mailbox, and your own mailbox's heading is a little

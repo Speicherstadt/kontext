@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { messageIn, newChannel, write } from "./chat-helpers";
+import { planMail } from "./held-mail";
 import { addMail, login, unique } from "./helpers";
 
 /**
@@ -97,6 +98,26 @@ for (const theme of ["light", "dark"] as const) {
       .click({ button: "right" });
     await expect(page.getByRole("menu", { name: "Ordnermenü „Posteingang“" })).toBeVisible();
     expect(await violations(page), "Rechtsklick-Menü eines Ordners").toEqual([]);
+  });
+}
+
+/** „Alle Geplanten“ und eine geplante Mail mit ihrem Hinweis und „Nicht senden“. */
+for (const theme of ["light", "dark"] as const) {
+  test(`Der Ordner Geplant hält WCAG 2.2 AA ein (${theme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await login(page);
+    const mail = await planMail(page, "jonas", "info", unique("Barrierefrei geplant"));
+    try {
+      await page.goto("/mail/all/scheduled");
+      const line = page.getByRole("link", { name: new RegExp(mail.subject) });
+      await expect(line).toBeVisible();
+      expect(await violations(page), "Alle Geplanten").toEqual([]);
+      await line.click();
+      await expect(page.getByRole("button", { name: "Nicht senden" })).toBeVisible();
+      expect(await violations(page), "geplante Mail").toEqual([]);
+    } finally {
+      await mail.remove();
+    }
   });
 }
 

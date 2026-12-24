@@ -30,15 +30,17 @@ export const sendableHtml = (html: string): { html: string; cids: string[] } => 
 };
 
 /**
- * A saved draft's images marked with their Content-ID, before the HTML is cleaned (which turns
- * `cid:` into the local URL and would lose which image it was).
+ * The images of a draft or a quoted mail marked with their Content-ID, before the HTML is cleaned
+ * (which turns `cid:` into the local URL and would lose which image it was). A mark the mail
+ * brings along goes: with it, another picture than the one shown here would be sent.
  */
 export const markCids = (html: string): string => {
-  if (!/src\s*=\s*["']?cid:/i.test(html)) return html;
+  if (!/src\s*=\s*["']?cid:|data-cid/i.test(html)) return html;
   const doc = parse(html);
   for (const img of doc.querySelectorAll("img")) {
     const src = img.getAttribute("src") ?? "";
     if (/^cid:/i.test(src)) img.setAttribute("data-cid", cidOfUrl(src));
+    else img.removeAttribute("data-cid");
   }
   return doc.body.innerHTML;
 };

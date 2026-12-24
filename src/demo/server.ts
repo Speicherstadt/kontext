@@ -7,6 +7,7 @@ import { handleRequest, sessionOf } from "./jmap";
 import { createPhone, handlePhone } from "./phone";
 import { rawMessage } from "./raw-message";
 import { json } from "./respond";
+import { createScheduled, isScheduledPath } from "./scheduled";
 import { releaseDue } from "./sending";
 import { createSnoozes, isSnoozePath } from "./snooze";
 import { newId, type Store } from "./store";
@@ -73,6 +74,7 @@ const RELEASE_MS = 1000;
 export const createDemoServer = (store: Store, origin: string) => {
   const team = createTeamRoutes(store);
   const snoozes = createSnoozes(store);
+  const scheduled = createScheduled(store);
   const phone = createPhone();
   const listeners: Listeners = new Set();
   const notify = (before: number) => {
@@ -88,6 +90,8 @@ export const createDemoServer = (store: Store, origin: string) => {
   const bringBackDue = async () => {
     const before = store.state;
     try {
+      // Erst nach „Gesendet“, dann „Erinnern, wenn keine Antwort kommt“ (server/snooze/follow-up.ts).
+      await scheduled.tick();
       await snoozes.bringBackDue();
     } catch (error) {
       console.warn(`[demo] Wiedervorlage: ${(error as Error).message}`);
@@ -116,6 +120,7 @@ export const createDemoServer = (store: Store, origin: string) => {
     if (url.pathname.startsWith("/jmap")) return jmap(request, url.pathname);
     if (isTeamPath(url.pathname)) return team.fetch(request);
     if (isSnoozePath(url.pathname)) return snoozes.routes.fetch(request);
+    if (isScheduledPath(url.pathname)) return scheduled.routes.fetch(request);
     if (url.pathname.startsWith("/api/phone")) {
       const answer = await handlePhone(store, phone, request, url.pathname);
       if (answer) return answer;

@@ -30,7 +30,7 @@ export type OutgoingInput = {
   autocrypt: string | null;
 };
 
-/** The mail from the form; a draft keeps its pictures as they are (composer-images.tsx). */
+/** The mail from the form; a draft keeps its pictures as they are (composer-images.ts). */
 export const outgoingMail = (input: OutgoingInput, { draft = false } = {}) => {
   const { state, identity } = input;
   const { html, images } = input.pics.outgoing(unspacedParagraphs(input.editor?.getHTML() ?? ""), {

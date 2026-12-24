@@ -5,6 +5,7 @@
  * signature reads "Mobil:" with nothing after it. Pure functions.
  */
 import type { Identity } from "./mailstore";
+import { DROPPED, LINE_END, withoutMissingRows } from "./signature-rows";
 
 export type SignatureTemplate = { html: string; text: string };
 
@@ -28,6 +29,15 @@ const PLACEHOLDERS: [string, keyof Values][] = [
   ["[Position]", "position"],
   ["[Abteilung]", "department"],
 ];
+
+/**
+ * So groß darf die HTML-Signatur werden, in UTF-8. Stalwart nimmt je Feld `maxSignatureSize`, von
+ * Haus aus 102.400 Bytes (crates/registry/src/schema/structs_impl.rs v1.3.1, geprüft in
+ * crates/jmap/src/identity/set.rs); der Rest ist Platz für die eingesetzten Angaben.
+ */
+export const SIGNATURE_MAX_BYTES = 100_000;
+
+export const byteLength = (text: string): number => new TextEncoder().encode(text).length;
 
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -63,47 +73,33 @@ const withoutEmpty = (html: string) => {
   let after = html;
   while (after !== before) {
     before = after;
-    after = after.replace(/<([a-z][a-z0-9]*)\b[^>]*>\s*<\/\1>/gi, "");
+    // Eine Zelle bleibt auch leer: Ohne sie rückten die anderen der Zeile auf.
+    after = after.replace(/<(?!t[dh]\b)([a-z][a-z0-9]*)\b[^>]*>\s*<\/\1>/gi, "");
   }
   return after;
 };
 
-/** A table row without a table inside, and a table left without rows. */
-const ROW = /<tr\b[^>]*>(?:(?!<\/?(?:tr|table)\b)[\s\S])*<\/tr>/gi;
-const ROWLESS_TABLE =
-  /<table\b[^>]*>\s*(?:<colgroup\b[^>]*>[\s\S]*?<\/colgroup>)?\s*(?:<tbody\b[^>]*>\s*<\/tbody>)?\s*<\/table>/gi;
-
-/**
- * In a table a row is the line ("Telefon | [Telefon]"): it goes as a whole, label cell and all,
- * and so does a table that loses every row.
- */
-const withoutEmptyRows = (html: string, values: Values) =>
-  html.replace(ROW, (row) => (lacksValue(row, values) ? "" : row)).replace(ROWLESS_TABLE, "");
-
 /**
  * HTML lines end with <br> or a closing block such as a paragraph (as the editor writes them). A
- * line without a value loses its text and its <br>; what it leaves empty goes too: its bold or
+ * line without a value loses its text, its icon and its <br>; what it leaves empty goes too: its bold or
  * link, the <br> before it at a paragraph's end, a paragraph of nothing but such lines.
  */
 export const fillHtml = (template: string, values: Values): string => {
   const escaped = Object.fromEntries(
     Object.entries(values).map(([key, value]) => [key, escapeHtml(value)]),
   ) as Values;
-  // Every block the editor writes (StarterKit: headings, quotes, lists, code, rules) ends a line,
-  // or a heading before a line that goes would go with it.
-  const lines = withoutEmptyRows(template, values).split(
-    /(?<=<br\s*\/?>|<hr\s*\/?>|<\/(?:p|div|li|h[1-6]|blockquote|pre|ul|ol|table|tr|td|th)>)/i,
-  );
+  // Without the end of a heading, one before a line that goes would go with it.
+  const lines = withoutMissingRows(template, (html) => lacksValue(html, values)).split(LINE_END);
   const kept = lines.map((line) =>
-    lacksValue(line, values)
-      ? `${GONE}${withoutEmpty((line.match(/<(?!br\b)[^>]*>/gi) ?? []).join(""))}${GONE}`
+    lacksValue(line, values) || line.includes(DROPPED)
+      ? `${GONE}${withoutEmpty((line.match(/<(?!(?:br|img)\b)[^>]*>/gi) ?? []).join(""))}${GONE}`
       : fill(line, escaped),
   );
   return kept
     .join("")
     .replace(
       new RegExp(
-        `<br\\s*/?>(?=${GONE}+(?:</(?:p|div|li)>)?${GONE}*$|${GONE}+</(?:p|div|li)>)`,
+        `<br\\s*/?>(?=${GONE}+(?:</(?:p|div|li)>)?${GONE}*$|${GONE}+</(?:p|div|li|td|th)>)`,
         "gi",
       ),
       "",

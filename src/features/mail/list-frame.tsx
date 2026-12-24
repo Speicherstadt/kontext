@@ -15,7 +15,7 @@ import type { EmailSummary } from "@/jmap/types";
 import { cn } from "@/lib/cn";
 import { type MailAccount, mailboxNotice } from "@/lib/mail-accounts";
 import { addressBadge } from "@/lib/own-addresses";
-import { pickKey } from "@/lib/selection";
+import { anyScheduled, groupsOf, pickKey } from "@/lib/selection";
 import { useListFirstContacts } from "@/mail-core/first-contact";
 import { useBadgeAddresses } from "@/mail-core/own-addresses";
 import { useThreadView } from "@/mail-core/thread-view";
@@ -25,7 +25,7 @@ import { isOpen, useListKeys, useListPicks } from "./list-picks";
 import type { DraggedMail } from "./mail-drag";
 import { MessageRow } from "./message-row";
 import { PhoneBar } from "./phone-bar";
-import { useMailAccounts } from "./queries";
+import { useAllMailboxes, useMailAccounts } from "./queries";
 import { useRowMenu } from "./row-menu";
 import { SearchBox, type SearchBoxHandle } from "./search-box";
 import { SelectionBar } from "./selection-bar";
@@ -223,6 +223,9 @@ type RowsProps = {
 const useRowInfo = (rows: Row[], accountOf: (row: Row) => string, folderId?: string) => {
   const grouped = useThreadView();
   const swipe = useSwipeAction(folderId);
+  const mailboxes = useAllMailboxes();
+  const isScheduled = (row: Row) =>
+    anyScheduled(groupsOf([{ accountId: accountOf(row), email: row.email }], folderId), mailboxes);
   const { answers, groups } = useThreadInfo(rows, accountOf, grouped);
   // Once for the list, not per row: it loads the address books.
   const photoOf = usePhotoOf();
@@ -233,13 +236,14 @@ const useRowInfo = (rows: Row[], accountOf: (row: Row) => string, folderId?: str
       .map((account) => account.id),
   );
   const firstContacts = useListFirstContacts(rows.map((row) => [accountOf(row), row.email]));
-  return { swipe, answers, groups, photoOf, personal, addressesOf, firstContacts };
+  return { swipe, isScheduled, answers, groups, photoOf, personal, addressesOf, firstContacts };
 };
 
 /** The rows the virtualizer shows, each with its heading where a part of the list begins. */
 const ListRows = ({ props, picks, showBar, virtualizer, accountOf, info, menuFor }: RowsProps) => {
   const { rows, title, search, dragMail } = props;
-  const { swipe, answers, groups, photoOf, personal, addressesOf, firstContacts } = info;
+  const { swipe, isScheduled, answers, groups, photoOf, personal, addressesOf, firstContacts } =
+    info;
   return (
     <ul
       aria-label={title}
@@ -280,6 +284,7 @@ const ListRows = ({ props, picks, showBar, virtualizer, accountOf, info, menuFor
               firstContact={firstContacts.has(key)}
               photoOf={photoOf}
               onSwipe={(action) => swipe(accountOf(row), row.email, action, groups.get(key))}
+              scheduled={isScheduled(row)}
               menu={menuFor(row)}
             />
           </li>

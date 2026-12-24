@@ -14,10 +14,11 @@ import {
   startReplyTo,
 } from "@/lib/compose";
 import { sanitizeMailHtml, textToHtml } from "@/lib/html";
-import { markCids } from "@/lib/inline-images";
+import { markCids, newCid } from "@/lib/inline-images";
 import { withoutLegalFooter } from "@/lib/legal-footer";
 import { addressedIdentity } from "@/lib/own-addresses";
 import { pgpKind } from "@/lib/pgp-mail";
+import { signatureParts, webAddressesIn, withoutSignatureMarks } from "@/lib/signature-html";
 import { signedOverEncrypted, smimeKind } from "@/lib/smime";
 import { type OpenedMail, openedMail, shownSubject } from "@/mail-core/opened-mails";
 import type { ComposePrefill } from "./composer";
@@ -76,6 +77,7 @@ const quotedOriginal = (
   mode: ComposeMode,
   cidUrls: Record<string, string>,
   allowRemote: boolean,
+  signatures: string[],
 ): Quoted => {
   const body = displayBody(source);
   // An encrypted original is quoted (and forwarded with its files) only as it was opened here,
@@ -102,6 +104,7 @@ const quotedOriginal = (
   const html = sanitizeMailHtml(markCids(draft ? withoutLegalFooter(body.value) : body.value), {
     allowRemote: !draft && allowRemote,
     cidUrls,
+    knownUrls: draft ? webAddressesIn(signatures) : undefined,
   }).html;
   return { html, encrypted: false, closedForward: false };
 };
@@ -174,17 +177,35 @@ const fillFields = (
   state.setThreading({ inReplyTo: start.inReplyTo, references: start.references });
 };
 
-/** The text: the prefill, the sender's signature (not in a draft, which has it), the quote. */
-const fillText = (input: FillInput, html: string, identity?: Identity) => {
+/**
+ * The sender's signature for the text (not in a draft, which has it), and its pictures, kept in the
+ * browser until the mail is saved or sent, encrypted or not (use-held-files.ts).
+ */
+const startingSignature = ({ mode, held }: FillInput, identity?: Identity) => {
+  const { html, parts } = signatureParts(mode === "draft" ? "" : signatureOf(identity), () =>
+    newCid(crypto.randomUUID().slice(0, 12)),
+  );
+  const images = parts.map(({ cid, name, type, bytes }) => ({
+    ...held.hold(new File([bytes], name, { type })),
+    type,
+    cid,
+  }));
+  return { html, images };
+};
+
+/** The text: the prefill, the sender's signature, the quote. */
+const fillText = (input: FillInput, html: string, signature: string) => {
   const { editor, mode, prefill } = input;
   if (!editor) return;
-  const signature = mode === "draft" ? "" : signatureOf(identity);
   const text = prefill?.body ? textToHtml(prefill.body) : "";
   editor.commands.setContent(`${text}${signature ? `<p></p>${signature}` : ""}${html}`);
+  // The caret, also for whoever comes later: left alone it would have the signature's block
+  // selected, and the first letter would replace it.
+  editor.commands.setTextSelection(mode === "draft" ? editor.state.doc.content.size : 0);
   // Into the text – unless one is already typing elsewhere (e.g. the recipient).
   const active = document.activeElement;
   const typing = active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement;
-  if (!typing) editor.commands.focus(mode === "draft" ? "end" : "start");
+  if (!typing) editor.commands.focus();
 };
 
 /** Whether everything the form starts from is loaded. */
@@ -202,8 +223,17 @@ const ready = (input: FillInput) => {
 const fill = (input: FillInput) => {
   const { state, mode, source } = input;
   const quoted = source
-    ? quotedOriginal(source, mode, input.originalImages.urls, input.originalRemote)
+    ? quotedOriginal(
+        source,
+        mode,
+        input.originalImages.urls,
+        input.originalRemote,
+        input.identities.map(signatureOf),
+      )
     : null;
+  // Only the own signature is a closed block, not one in the mail quoted.
+  const quote = quoted?.html ?? "";
+  const text = mode === "draft" ? quote : withoutSignatureMarks(quote);
   // Encrypted by the sender, the answer goes encrypted too; encrypted only by Stalwart on the way
   // into the mailbox, it was a normal mail and the answer starts as one.
   if (quoted?.encrypted && !onlyStalwartEncrypted(input.serverEncrypted.value, quoted.opened)) {
@@ -215,15 +245,16 @@ const fill = (input: FillInput) => {
   const start =
     mode === "forwardEml"
       ? startEmlForward(input.eml.data ?? [])
-      : startCompose(mode, original, quoted?.html ?? "", input.myAddresses);
+      : startCompose(mode, original, text, input.myAddresses);
   const identity = startingIdentity(input, start.from);
   if (identity) state.setIdentityId(identity.id);
   fillFields(input, start, identity);
   // The parts of an encrypted original are cipher text; its real files go along instead, kept in
   // the browser like every file of a mail to be encrypted, and its pictures are not quoted.
   state.setAttachments(startingAttachments(quoted, mode, start, input.held));
-  input.pics.setImages(quoted?.encrypted ? [] : start.images);
-  fillText(input, start.html, identity);
+  const signature = startingSignature(input, identity);
+  input.pics.setImages([...(quoted?.encrypted ? [] : start.images), ...signature.images]);
+  fillText(input, start.html, signature.html);
   state.initialized.current = true;
 };
 

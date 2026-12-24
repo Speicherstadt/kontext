@@ -78,12 +78,13 @@ export const answered = (
 
 /** Inbox, Sent, the sent mail and every mail of its conversation, in one request. */
 const lookUp = async (call: Call, { accountId, emailId }: Snooze) => {
-  const [inbox, sentBox, got, , thread] = await call<{
+  const [inbox, sentBox, scheduledBox, got, , thread] = await call<{
     ids?: string[];
     list?: (SentMail & ThreadMail)[];
   }>([
     ["Mailbox/query", { accountId, filter: { role: "inbox" } }, "i"],
     ["Mailbox/query", { accountId, filter: { role: "sent" } }, "s"],
+    ["Mailbox/query", { accountId, filter: { role: "scheduled" } }, "p"],
     [
       "Email/get",
       {
@@ -111,6 +112,7 @@ const lookUp = async (call: Call, { accountId, emailId }: Snooze) => {
   return {
     inboxId: inbox?.ids?.[0],
     sentId: sentBox?.ids?.[0],
+    scheduledId: scheduledBox?.ids?.[0],
     mail: got?.list?.[0],
     thread: thread?.list,
   };
@@ -121,8 +123,10 @@ const lookUp = async (call: Call, { accountId, emailId }: Snooze) => {
  * answer came, or the mail is gone or no longer in Sent (taken back, deleted, moved on).
  */
 export const remind = async (call: Call, snooze: Snooze): Promise<Unanswered | null> => {
-  const { inboxId, sentId, mail, thread } = await lookUp(call, snooze);
+  const { inboxId, sentId, scheduledId, mail, thread } = await lookUp(call, snooze);
   if (!inboxId) throw new Error("Kein Posteingang");
+  // Noch in „Geplant“ (der Versand verzögert sich, server/scheduled): beim nächsten Mal.
+  if (scheduledId && mail?.mailboxIds[scheduledId]) throw new Error("Noch nicht gesendet");
   if (!mail || !sentId || !mail.mailboxIds[sentId] || mail.keywords.$draft) return null;
   // Without the conversation it cannot be told whether an answer came: tried again next time.
   if (!thread) throw new Error("Thread/get");

@@ -17,7 +17,13 @@ describe("the accounts of a sign-in", () => {
     ]);
     expect(await accountsOf(requestOf("max"))).toEqual([
       { id: "max", name: "max@w.test", isPersonal: true, isReadOnly: false },
-      { id: "info", name: "info@w.test", isPersonal: false, isReadOnly: true },
+      {
+        id: "info",
+        name: "info@w.test",
+        isPersonal: false,
+        isReadOnly: true,
+        hidesScheduled: true,
+      },
     ]);
   });
 
@@ -28,6 +34,7 @@ describe("the accounts of a sign-in", () => {
       name: "lea@w.test",
       isPersonal: false,
       isReadOnly: false,
+      hidesScheduled: true,
     });
   });
 });

@@ -67,6 +67,21 @@ describe("mailboxFolders", () => {
     ]);
   });
 
+  it("zeigt Geplant nur mit Mails, auch im eigenen Postfach", () => {
+    const shown = (totalEmails: number) =>
+      mailboxFolders([...standardBoxes, box("Geplant", "scheduled", { totalEmails })], {
+        hideEmpty: false,
+      }).standard.map((mailbox) => mailbox.id);
+    expect(shown(0)).not.toContain("Geplant");
+    expect(shown(1).slice(2, 5)).toEqual(["Drafts", "Geplant", "Sent"]);
+  });
+
+  it("lässt den offenen Ordner stehen, auch wenn er gerade leer wurde", () => {
+    const boxes = [...standardBoxes, box("Geplant", "scheduled", { totalEmails: 0 })];
+    const { standard } = mailboxFolders(boxes, { hideEmpty: true, openId: "Geplant" });
+    expect(standard.map((mailbox) => mailbox.id)).toContain("Geplant");
+  });
+
   it("hat ohne Posteingang keine Unterordner, die vorn stehen", () => {
     const { folders } = mailboxFolders([box("B", null), box("A", null)], { hideEmpty: true });
     expect(folders.map((node) => node.mailbox.id)).toEqual(["A", "B"]);

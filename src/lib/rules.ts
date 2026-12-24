@@ -116,8 +116,8 @@ export type RuleFolder = {
   path: string;
 };
 
-/** Filing a mail back into the inbox, or among drafts or sent mail, makes no sense. */
-const NOT_A_TARGET = new Set(["inbox", "drafts", "sent", "flagged"]);
+/** Filing a mail back into the inbox, or among drafts, scheduled or sent mail, makes no sense. */
+const NOT_A_TARGET = new Set(["inbox", "drafts", "scheduled", "sent", "flagged"]);
 
 /** Where a rule can file a mail: the account's folders, standard ones first. */
 export const ruleFolders = (mailboxes: Mailbox[]): RuleFolder[] =>
