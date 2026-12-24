@@ -122,26 +122,56 @@ export const TopLine = ({
 const PILL =
   "inline-flex h-[18px] shrink-0 items-center gap-1 rounded-full px-1.5 text-[11px] font-medium";
 
-const BADGE = "flex min-w-0 items-center gap-1 rounded-md bg-subtle px-1.5 text-[11px] font-medium";
+/**
+ * A badge with an address. A grid, not a flex box: its last column shrinks down to the least
+ * width it is given, and the badge in the line no further. A flex box would count the whole
+ * address as its least width and never shrink, or with `min-w-0` shrink down to nothing.
+ */
+const BADGE =
+  "grid items-center gap-1 rounded-md bg-subtle px-1.5 text-[11px] font-medium text-muted";
 
 /**
- * The own address a mail went to, when it is not the mailbox's main one. When narrow, only the
- * name before the @ is cut: the domain is what tells the addresses apart.
+ * The own address a mail went to, when it is not the mailbox's main one. When narrow, the name
+ * before the @ is cut first, the domain only after it: the domain is what tells the addresses apart.
  */
-export const AddressedBadge = ({ address }: { address: string }) => (
-  // Inside the row's link: the hint shows on hover, a screen reader reads the whole sentence.
-  <Tooltip label={m.mail_sent_to_address({ address })}>
-    {/* Before the preview: it is what the badge is there for; cut only beyond 60 % of the line. */}
-    <span className={cn(BADGE, "max-w-[60%] shrink-0 text-muted")}>
-      <AtSign size={12} aria-hidden="true" className="shrink-0" />
-      <span aria-hidden="true" className="flex min-w-0">
-        <span className="min-w-0 truncate">{address.split("@")[0]}</span>
-        <span className="shrink-0">@{address.split("@")[1]}</span>
+export const AddressedBadge = ({ address }: { address: string }) => {
+  const at = address.lastIndexOf("@");
+  return (
+    // Inside the row's link: the hint shows on hover, a screen reader reads the whole sentence.
+    <Tooltip label={m.mail_sent_to_address({ address })}>
+      <span className={cn(BADGE, "grid-cols-[auto_minmax(2.5rem,max-content)]")}>
+        <AtSign size={12} aria-hidden="true" />
+        <span aria-hidden="true" className="flex min-w-0">
+          {/* Gives way all but alone: the domain shrinks only once the name is down to „…“. */}
+          <span className="min-w-3 shrink-[999] truncate">{address.slice(0, at)}</span>
+          <span className="min-w-3 truncate">{address.slice(at)}</span>
+        </span>
+        <span className="sr-only">{m.mail_sent_to_address({ address })}</span>
       </span>
-      <span className="sr-only">{m.mail_sent_to_address({ address })}</span>
-    </span>
-  </Tooltip>
-);
+    </Tooltip>
+  );
+};
+
+/**
+ * The mailbox's badge in a combined list. Its name up to the @ always stays: it tells info@ from
+ * rechnung@, so beside a task or an assignment the badge is never cut down to its icon.
+ */
+const MailboxBadge = ({ label, title }: { label: string; title: string }) => {
+  const at = label.lastIndexOf("@") + 1;
+  return (
+    <Tooltip label={title}>
+      <span className={cn(BADGE, "grid-cols-[auto_auto_minmax(1rem,max-content)]")}>
+        <Users size={12} aria-hidden="true" />
+        <span aria-hidden="true">{label.slice(0, at)}</span>
+        {/* Right after the @, not one gap away. */}
+        <span aria-hidden="true" className="-ml-1 truncate">
+          {label.slice(at)}
+        </span>
+        <span className="sr-only">{title}</span>
+      </span>
+    </Tooltip>
+  );
+};
 
 /** Where it is and whose: the folder (search) and the account's badge (combined lists). */
 const Place = ({ row }: { row: Row }) => (
@@ -152,12 +182,7 @@ const Place = ({ row }: { row: Row }) => (
       </span>
     ) : null}
     {row.account?.label ? (
-      // Vor der Vorschau, höchstens 60 % der Zeile breit. Ist die Zeile voll, wird es gekürzt,
-      // statt was danach kommt am Rand abzuschneiden; die Vorschau weicht zuerst (`Preview`).
-      <span title={row.account.title} className={cn(BADGE, "max-w-[60%] text-muted")}>
-        <Users size={12} aria-hidden="true" className="shrink-0" />
-        <span className="truncate">{row.account.label}</span>
-      </span>
+      <MailboxBadge label={row.account.label} title={row.account.title ?? row.account.label} />
     ) : null}
   </>
 );
@@ -214,9 +239,10 @@ const Preview = ({ row, openedPreview }: { row: Row; openedPreview?: string | nu
   return (
     <>
       {email.hasAttachment ? <Paperclip size={12} aria-label={m.mail_attachments()} /> : null}
-      {/* Füllt nur, was frei ist (Basis 0): Wird die Zeile zu voll, weicht sie ganz, bevor ein
-          Abzeichen davor gekürzt wird. */}
-      <span className="min-w-0 flex-1 truncate">
+      {/* Füllt, was frei ist (Basis 0), aber nie weniger als ein kurzes Wort: Wird die Zeile zu
+          voll, kürzen sich davor erst die Abzeichen mit Adresse; was dann noch fehlt, schneidet
+          die Zeile hinten ab. */}
+      <span className="min-w-10 flex-1 truncate">
         <Highlighted text={email.preview} terms={highlight} />
       </span>
     </>
