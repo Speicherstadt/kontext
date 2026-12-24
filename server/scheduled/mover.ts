@@ -22,7 +22,7 @@ export const createScheduledMover = ({
 }) => {
   const tryAs = async (sessionId: string, mail: Due): Promise<Release> => {
     const jmap = await jmapFor(sessionId).catch(() => null);
-    return jmap ? release(jmap.call, mail) : "denied";
+    return jmap ? release(jmap.call, mail, now()) : "denied";
   };
 
   const moveOne = async (mail: Due) => {

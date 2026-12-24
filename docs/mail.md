@@ -357,7 +357,8 @@ IMAP and SMTP.
 - **Undo send** (5 to 30 seconds) and **schedule send** (“tomorrow 8 am”) – the server
   sends, even if the computer is off. Until then a scheduled mail waits in the **Scheduled** folder
   with its time, and afterwards it is in Sent. “Unsend” opens it as a draft again; deleting it there
-  stops the sending. Archive, move, snooze and spam are not offered for it.
+  stops the sending, and “Undo” then leaves it as a draft. Once it is on its way, it can no longer be
+  deleted there. Archive, move, snooze and spam are not offered for it.
   [More](architecture.md#geplant)
 - **Remind me if there’s no reply** (the alarm clock in “New mail”): pick a time with the same
   choices as for snoozing (tomorrow, Monday, in a week or a set time). If nobody has answered by

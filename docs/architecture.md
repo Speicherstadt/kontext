@@ -1860,14 +1860,28 @@ Thunderbird or on the phone either. Kontext creates it the first time, with the 
   (retried after a refusal), it waits; then the mail moves to Sent. It uses the session of whoever
   scheduled it, otherwise that of another member; only members get an answer about submissions.
   If nobody suitable is signed in, the mail goes out on time but stays in Scheduled until the next
-  sign-in. A time without a mail in the folder expires.
+  sign-in. A time without a mail in the folder expires after five minutes (the app stores the time
+  first and files the mail second, and the send time can pass in between).
+- **Stopped but still there:** if a submission was cancelled and the mail stayed in Scheduled (the tab
+  closed before it was moved), the server puts it among the drafts, not into Sent: `release` in
+  `server/scheduled/scheduled.ts` tells `final` from `canceled`.
 - **Time:** `GET /api/scheduled` gives it to everyone who can open the mailbox, including deputies and
-  read-only access. “Unsend” is only offered to members, as Stalwart shows only them the submission.
+  read-only access. “Unsend” is only offered to members, as Stalwart shows only them the submission;
+  the notice in the mail tells the others why. If Kontext does not deliver the times, members see
+  those of the submissions.
 - **Deleting** stops the sending first (`stopSending` in `src/jmap/scheduled.ts`), and “Undo” then
-  brings the mail back as a draft. If the sending cannot be stopped, the mail stays. Archive, move,
-  spam and snooze are not offered there (`src/mail-core/actions.ts` refuses them): the mail would go
-  out from another folder without showing it. The copy in your own mailbox (“Keep sent mails”:
-  `both`) waits in your own Scheduled and cannot be deleted there, as that would not stop the mail.
+  brings the mail back as a draft and says so. If the sending cannot be stopped, or the mail is
+  already out, it stays. Archive, move, spam and snooze are not offered there: the mail would go out
+  from another folder without showing it. `src/mail-core/scheduled-mails.ts` asks the server where the
+  mails lie before it moves or deletes them, as a scheduled reply can also be opened from the inbox's
+  conversation.
+- **Your own copy** (“Keep sent mails”: `both`) waits in your own Scheduled and cannot be deleted
+  there, as that would not stop the mail. Whoever deletes the original or takes it back removes their
+  own copy with it; a colleague's copy stays until the send time, when the server looks at the
+  original's submission (`copyOrigin` in `src/lib/copy-mark.ts`) and deletes the copy if it never went
+  out.
+- **Folder name:** if there already is a folder called “Geplant”, Kontext names its own “Geplant
+  (Kontext)”; the app shows it by its role either way.
 - **Other programs** show the folder but not the time. Moving or deleting the mail there does not stop
   it: the submission is separate from the mail, so it still goes out (tested with Stalwart 1.3.2 over
   IMAP and JMAP).

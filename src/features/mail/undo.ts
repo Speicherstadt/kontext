@@ -7,17 +7,25 @@ import { useToast } from "@/components/ui/toast";
 import { useUndoNotice } from "@/components/undo";
 import type { MailMove } from "@/lib/undo-move";
 import { useMailActions } from "@/mail-core/actions";
+import { m } from "@/paraglide/messages";
 
 /**
  * Says `text` and offers to take back the moves that were made. Without any (deleted for good,
- * copied into another mailbox) it says nothing, as before.
+ * copied into another mailbox) it says nothing, as before. Aus „Geplant“ gelöscht, nennt es den
+ * gestoppten Versand, und „Rückgängig“ sagt, dass die Mail nun ein Entwurf ist.
  */
 export const useOfferUndo = () => {
   const offer = useUndoNotice();
+  const toast = useToast();
   const { undoMove } = useMailActions();
   return (text: string, moves: (MailMove | undefined)[]) => {
     const done = moves.filter((move): move is MailMove => Boolean(move));
-    if (done.length) offer(text, () => Promise.all(done.map(undoMove)));
+    if (!done.length) return;
+    const unsent = done.some((move) => move.unsent);
+    offer(unsent ? m.mail_scheduled_trashed() : text, async () => {
+      await Promise.all(done.map(undoMove));
+      if (unsent) toast.show(m.mail_unsent());
+    });
   };
 };
 

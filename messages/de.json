@@ -1700,6 +1700,7 @@
   "settings_working_hours_error_range": "Die Endzeit muss nach der Startzeit liegen.",
   "mail_scheduled": "Geplant",
   "mail_all_scheduled": "Alle Geplanten",
+  "mail_scheduled_trashed": "Wird nicht gesendet – in den Papierkorb verschoben",
   "mail_scheduled_stays": "Diese Mail ist geplant. Hol sie erst mit „Nicht senden“ zurück.",
   "mail_scheduled_members": "Den Versand kann nur stoppen, wer aus diesem Postfach senden darf.",
   "mail_scheduled_copy": "Das ist die Kopie einer geplanten Mail aus einem anderen Postfach. Stoppen lässt sie sich dort unter „Geplant“.",

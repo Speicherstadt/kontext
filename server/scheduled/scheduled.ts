@@ -5,6 +5,7 @@
  * set.rs in Stalwart 1.3.1). Nach dem Versand bringt sie darum Kontext nach „Gesendet“.
  */
 import { z } from "zod";
+import { copyOrigin } from "../../src/lib/copy-mark";
 import type { UserJmap } from "../external/user-jmap";
 
 export type ScheduledMail = {
@@ -41,43 +42,89 @@ export const USING = [
  */
 export type Release = "done" | "held" | "denied";
 
+type Call = UserJmap["call"];
+type MailRef = Pick<ScheduledMail, "accountId" | "emailId">;
+
 type Answer = {
   ids?: string[];
-  list?: { mailboxIds: Record<string, boolean> }[];
+  list?: { mailboxIds: Record<string, boolean>; keywords: Record<string, boolean> }[];
   notUpdated?: Record<string, { description?: string }>;
+  notDestroyed?: Record<string, { description?: string }>;
 };
 
-/** Bringt eine Mail, deren Sendezeit vorbei ist, von „Geplant“ nach „Gesendet“. */
-export const release = async (
-  call: UserJmap["call"],
-  { accountId, emailId }: Pick<ScheduledMail, "accountId" | "emailId">,
-): Promise<Release> => {
-  const [scheduled, sent, got, pending] = await call<Answer>(
+/**
+ * So lange nach der Sendezeit bleibt die Zeit gemerkt, wenn die Mail nicht in „Geplant“ liegt: Die
+ * App merkt sich erst die Zeit und legt die Mail dann ab, dazwischen kann die Sendezeit vorbeigehen.
+ */
+const FILING_MS = 5 * 60_000;
+
+/** Was aus dem Versand wurde; null, wenn diese Anmeldung ihn nicht sehen darf. */
+const fateOf = async (
+  call: Call,
+  { accountId, emailId }: MailRef,
+): Promise<"held" | "sent" | "canceled" | null> => {
+  const [pending, final, canceled] = await call<Answer>(
+    ["pending", "final", "canceled"].map((undoStatus) => [
+      "EmailSubmission/query",
+      { accountId, filter: { emailIds: [emailId], undoStatus } },
+      undoStatus,
+    ]),
+    USING,
+  );
+  if (!pending?.ids) return null;
+  if (pending.ids.length) return "held";
+  return !final?.ids?.length && canceled?.ids?.length ? "canceled" : "sent";
+};
+
+/** Ein Aufruf von Email/set für eine Mail; wirft, wenn Stalwart ihn ablehnt. */
+const setEmail = async (call: Call, { accountId, emailId }: MailRef, patch: object | null) => {
+  const change = patch ? { update: { [emailId]: patch } } : { destroy: [emailId] };
+  const [set] = await call<Answer>([["Email/set", { accountId, ...change }, "u"]], USING);
+  const failed = set?.notUpdated?.[emailId] ?? set?.notDestroyed?.[emailId];
+  if (!set || failed) throw new Error(failed?.description ?? "Email/set");
+};
+
+/**
+ * Bringt eine Mail, deren Sendezeit vorbei ist, von „Geplant“ nach „Gesendet“. Wurde der Versand
+ * gestoppt und die Mail blieb liegen (der Tab ging zu, bevor sie verschoben war), kommt sie zu den
+ * Entwürfen. Bei der Kopie im eigenen Postfach zählt der Versand der Mail, von der sie stammt: Ging
+ * die nie raus, wird die Kopie gelöscht.
+ */
+export const release = async (call: Call, mail: ScheduledMail, now: Date): Promise<Release> => {
+  const { accountId, emailId } = mail;
+  const boxOf = (role: string) => ["Mailbox/query", { accountId, filter: { role } }, role] as const;
+  const properties = ["mailboxIds", "keywords"];
+  const [scheduled, sent, drafts, got] = await call<Answer>(
     [
-      ["Mailbox/query", { accountId, filter: { role: "scheduled" } }, "p"],
-      ["Mailbox/query", { accountId, filter: { role: "sent" } }, "s"],
-      ["Email/get", { accountId, ids: [emailId], properties: ["mailboxIds"] }, "e"],
-      [
-        "EmailSubmission/query",
-        { accountId, filter: { emailIds: [emailId], undoStatus: "pending" } },
-        "q",
-      ],
+      [...boxOf("scheduled")],
+      [...boxOf("sent")],
+      [...boxOf("drafts")],
+      ["Email/get", { accountId, ids: [emailId], properties }, "e"],
     ],
     USING,
   );
-  if (!scheduled?.ids || !got?.list || !pending?.ids) return "denied";
+  if (!scheduled?.ids || !got?.list) return "denied";
   const scheduledId = scheduled.ids[0];
-  // Zurückgeholt, gelöscht oder von Hand verschoben: Es gibt nichts zu tun.
-  if (!scheduledId || !got.list[0]?.mailboxIds[scheduledId]) return "done";
-  if (pending.ids.length) return "held";
-  const sentId = sent?.ids?.[0];
-  if (!sentId) throw new Error("Kein Ordner „Gesendet“");
-  const patch = { [`mailboxIds/${scheduledId}`]: null, [`mailboxIds/${sentId}`]: true };
-  const [set] = await call<Answer>(
-    [["Email/set", { accountId, update: { [emailId]: patch } }, "u"]],
-    USING,
-  );
-  const failed = set?.notUpdated?.[emailId];
-  if (!set || failed) throw new Error(failed?.description ?? "Email/set");
+  const email = got.list[0];
+  // Zurückgeholt, gelöscht oder von Hand verschoben – oder noch nicht abgelegt.
+  if (!scheduledId || !email?.mailboxIds[scheduledId])
+    return now.getTime() - Date.parse(mail.sendAt) < FILING_MS ? "held" : "done";
+  const origin = copyOrigin(email.keywords);
+  const fate = await fateOf(call, origin ?? mail);
+  if (fate === "held") return "held";
+  // Ohne Zugang zum Postfach der Vorlage gilt ihre Kopie als verschickt.
+  if (!fate && !origin) return "denied";
+  const canceled = fate === "canceled";
+  if (canceled && origin) {
+    await setEmail(call, mail, null);
+    return "done";
+  }
+  const target = (canceled ? drafts : sent)?.ids?.[0];
+  if (!target) throw new Error(`Kein Ordner „${canceled ? "Entwürfe" : "Gesendet"}“`);
+  await setEmail(call, mail, {
+    [`mailboxIds/${scheduledId}`]: null,
+    [`mailboxIds/${target}`]: true,
+    ...(canceled && { "keywords/$draft": true }),
+  });
   return "done";
 };

@@ -50,9 +50,10 @@ const useFolderRows = (
   // On Wiedervorlage: when each comes back, the next first.
   const isSnoozed = mailbox.role === "snoozed";
   const snoozes = useSnoozes(isSnoozed ? accountId : "");
-  // In Sent, what the server still holds: marked in the list ("Rückgängig").
+  // In Sent, what the server still holds: marked in the list ("Rückgängig"). In "Geplant" for
+  // members, should Kontext not deliver the send times.
   const isSent = mailbox.role === "sent";
-  const held = useHeldMails(isSent ? accountId : "");
+  const held = useHeldMails(isSent || isScheduled ? accountId : "");
   const rows = useMemo((): Row[] => {
     const sendAt = new Map(held.map((mail) => [mail.emailId, mail.sendAt]));
     const listed: Row[] =
@@ -60,7 +61,7 @@ const useFolderRows = (
         page.emails.map((email) => ({ email, sendAt: sendAt.get(email.id) })),
       ) ?? [];
     if (isScheduled) {
-      const sendAtOf = (row: Row) => sendTimes.get(`${accountId}/${row.email.id}`);
+      const sendAtOf = (row: Row) => sendTimes.get(`${accountId}/${row.email.id}`) ?? row.sendAt;
       return bySendTime(listed.map((row) => ({ ...row, sendAt: sendAtOf(row) })));
     }
     if (isSnoozed)
@@ -174,7 +175,11 @@ export const MessageList = ({ accountId, mailbox, search }: Props) => {
           <FetchNowButton folderId={mailbox.role === "inbox" ? undefined : mailbox.id} />
         ) : undefined
       }
-      listAction={<EmlImportButton accountId={accountId} mailbox={mailbox} />}
+      listAction={
+        acceptsImport(mailbox) ? (
+          <EmlImportButton accountId={accountId} mailbox={mailbox} />
+        ) : undefined
+      }
       onDropFiles={onDropFiles}
       sortable={!isScheduled && !isSnoozed}
       folderAction={

@@ -8,6 +8,7 @@ import {
   combinedSources,
   FLAGGED,
   folderCount,
+  isListed,
 } from "./combined-folders";
 
 const account = (id: string, isPersonal: boolean): MailAccount => ({
@@ -127,15 +128,34 @@ describe("folderCount", () => {
       assigned: 1,
       flagged: 2,
       snoozed: 2,
-      scheduled: 2,
+      scheduled: 1,
       sent: 2,
     });
   });
 });
 
+describe("isListed", () => {
+  const scheduled = combinedFolder("scheduled");
+  const filled = (account: MailAccount, totalEmails: number) => ({
+    ...sources("scheduled")[0]!,
+    account,
+    box: box("plan", "scheduled", 0, totalEmails),
+  });
+
+  it("zeigt Alle Geplanten schon, wenn nur in einem anderen Postfach etwas wartet", () => {
+    expect(isListed(scheduled, [filled(info, 1)], undefined)).toBe(true);
+    expect(isListed(scheduled, [filled(own, 1)], undefined)).toBe(false);
+  });
+
+  it("lässt es leer weg, außer es ist offen", () => {
+    expect(isListed(scheduled, [filled(own, 0), filled(info, 0)], undefined)).toBe(false);
+    expect(isListed(scheduled, [], "scheduled")).toBe(true);
+  });
+});
+
 describe("showsHeld", () => {
-  it("lets only Alle Gesendet mark the mails the server still holds", () => {
+  it("lets only Alle Geplanten and Alle Gesendet mark the mails the server still holds", () => {
     const marked = COMBINED_FOLDERS.filter((folder) => folder.showsHeld).map((folder) => folder.id);
-    expect(marked).toEqual(["sent"]);
+    expect(marked).toEqual(["scheduled", "sent"]);
   });
 });

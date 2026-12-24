@@ -35,16 +35,17 @@ export const useCloseMail = () => {
     });
 };
 
-type Run = (action: () => Promise<unknown>, leave: boolean) => Promise<void>;
+type Run = (action: () => Promise<unknown>, leave: boolean | "after") => Promise<void>;
 
-/** Runs an action, closing the mail first if `leave`; an error shows as a toast. */
+/** Runs an action, closing the mail first if `leave` (or "after" it); an error shows as a toast. */
 const useRun = (): Run => {
   const toast = useToast();
   const close = useCloseMail();
   return async (action, leave) => {
     try {
-      if (leave) await close();
+      if (leave === true) await close();
       await action();
+      if (leave === "after") await close();
     } catch (error) {
       toast.show(m.common_error({ message: (error as Error).message }), "error");
     }
@@ -81,7 +82,8 @@ export const useMailActions = (accountId: string, mailbox: Mailbox, email: Email
   // Von dort weg führen nur „Nicht senden“ und Löschen (mail-core/actions.ts).
   const isScheduled = mailbox.role === "scheduled";
   const removable = (action: () => Promise<unknown>) =>
-    canRemove ? () => run(action, true) : undefined;
+    // In „Geplant“ kann das Löschen scheitern (schon unterwegs, nur eine Kopie): Dann bleibt sie offen.
+    canRemove ? () => run(action, isScheduled ? "after" : true) : undefined;
   const toggleSpam =
     canRemove && !isScheduled && mailbox.role !== "sent"
       ? () =>

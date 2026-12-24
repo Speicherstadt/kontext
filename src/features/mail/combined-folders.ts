@@ -51,6 +51,11 @@ export type CombinedFolder = {
   count: CountRule;
   /** Ab so vielen beitragenden Postfächern steht er in der Seitenleiste. */
   shownFrom: number;
+  /**
+   * Steht dort nur, solange in einem anderen Postfach etwas liegt (das ist eingeklappt), dann auch
+   * bei nur einem, oder solange er offen ist.
+   */
+  whileWaiting?: boolean;
   /** Bietet den Filter „Ungelesen“ und nennt die Ungelesenen über der Liste, wie der Posteingang. */
   unreadFilter?: boolean;
   /** Was aus der Wiedervorlage zurück ist, steht oben, wie im einzelnen Posteingang. */
@@ -136,9 +141,12 @@ export const COMBINED_FOLDERS: readonly CombinedFolder[] = [
     icon: CalendarClock,
     query: inRole("scheduled"),
     count: "total",
-    shownFrom: 2,
+    shownFrom: 1,
+    whileWaiting: true,
     showsRecipient: true,
     bySendTime: true,
+    // Für Mitglieder, falls Kontext die Sendezeiten gerade nicht liefert.
+    showsHeld: true,
     empty: m.mail_scheduled_empty,
   },
   {
@@ -180,6 +188,17 @@ export const combinedSources = (
     const query = list ? folder.query({ account, mailboxes: list, me }) : undefined;
     return query ? [{ ...query, account }] : [];
   });
+
+/** Ob der Sammelordner in der Seitenleiste steht; `active`: der offene. */
+export const isListed = (
+  folder: CombinedFolder,
+  sources: CombinedSource[],
+  active: string | undefined,
+): boolean =>
+  folder.whileWaiting
+    ? folder.id === active ||
+      sources.some(({ account, box }) => !account.isPersonal && (box?.totalEmails ?? 0) > 0)
+    : sources.length >= folder.shownFrom;
 
 /**
  * Zählt die Treffer einer Bedingung in einem Postfach. Der Schlüssel beginnt mit dem Konto: Ein Push

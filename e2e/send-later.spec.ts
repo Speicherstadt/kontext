@@ -1,7 +1,9 @@
 import { expect, type Page, test } from "@playwright/test";
 import { CAPABILITIES } from "../src/jmap/client";
+import { stopSending } from "../src/jmap/scheduled";
+import { copySent } from "../src/jmap/sent-copy";
 import { berlinDay } from "./berlin";
-import { holdMail, planMail } from "./held-mail";
+import { fileMail, holdMail, planMail } from "./held-mail";
 import {
   findMails,
   inboxSubjects,
@@ -153,6 +155,63 @@ test.describe("Der Ordner Geplant", () => {
       await expect(mine.nth(1)).toContainText("Geplant ·");
     } finally {
       for (const mail of mails) await mail.remove();
+    }
+  });
+});
+
+test.describe("Geplant aus einem gemeinsamen Postfach", () => {
+  test("wer in info@ stoppt, hat auch keine Kopie unter dem eigenen Gesendet", async ({ page }) => {
+    test.setTimeout(60_000);
+    const subject = unique("Mit Kopie geplant");
+    await login(page);
+    const until = new Date(Date.now() + 8_000);
+    const mail = await planMail(page, "jonas", "info", subject, until);
+    const client = jmapAs("jonas");
+    const own = await personalAccountId("jonas");
+    try {
+      const source = { fromAccountId: mail.accountId, emailId: mail.emailId, accountId: own };
+      const sentId = await mailboxWithRole(client, own, "sent");
+      const copyId = await copySent(client, { ...source, sentId });
+      await fileMail(page, client, { accountId: own, emailId: copyId }, until);
+      // Eine Kollegin stoppt den Versand, ohne an die Kopie zu kommen; danach geht nichts mehr.
+      expect(await stopSending(client, mail.accountId, [mail.emailId])).toEqual({
+        stopped: [mail.emailId],
+        late: [],
+      });
+      const folders = async () =>
+        [
+          ...(await findMails("jonas", "info", [subject])),
+          ...(await findMails("jonas", "jonas", [subject])),
+        ].map(({ folder }) => folder);
+      expect(await folders()).toEqual(["scheduled", "scheduled"]);
+      // Zur Sendezeit räumt der Server auf: Die Mail ist ein Entwurf, die Kopie ist weg.
+      await expect.poll(folders, { timeout: 25_000 }).toEqual(["drafts"]);
+      expect(await inboxSubjects("anna")).not.toContain(subject);
+    } finally {
+      await removeMails("jonas", "info", [subject]);
+      await removeMails("jonas", "jonas", [subject]);
+    }
+  });
+
+  test("am Handy @phone: Wischen archiviert eine geplante Mail nicht", async ({ page }) => {
+    await login(page);
+    const mail = await planMail(page, "jonas", "info", unique("Nicht wegwischen"));
+    try {
+      await page.goto("/mail/all/scheduled");
+      const row = page.getByRole("listitem").filter({ hasText: mail.subject });
+      const box = (await row.boundingBox())!;
+      const y = box.y + box.height / 2;
+      const finger = { pointerType: "touch", isPrimary: true, bubbles: true, clientY: y };
+      const link = row.getByRole("link").first();
+      const at = (share: number) => ({ ...finger, clientX: box.x + box.width * share });
+      await link.dispatchEvent("pointerdown", at(0.9));
+      for (const share of [0.7, 0.5, 0.3]) await link.dispatchEvent("pointermove", at(share));
+      await expect(row.getByText("Archivieren")).toHaveCount(0);
+      await link.dispatchEvent("pointerup", at(0.3));
+      await expect(page.getByRole("alert")).toHaveCount(0);
+      await expect(row).toBeVisible();
+    } finally {
+      await mail.remove();
     }
   });
 });

@@ -11,6 +11,7 @@ import {
   type CombinedSource,
   combinedSources,
   folderCount,
+  isListed,
   matchCount,
 } from "./combined-folders";
 import { FilterLink } from "./mail-sidebar-nav";
@@ -44,7 +45,7 @@ export const CombinedFolderLinks = ({ active }: { active: string | undefined }) 
   const shown = COMBINED_FOLDERS.map((folder) => ({
     folder,
     sources: combinedSources(folder, accounts, mailboxes, me),
-  })).filter(({ folder, sources }) => sources.length >= folder.shownFrom);
+  })).filter(({ folder, sources }) => isListed(folder, sources, active));
   const matches = useMatchCounts(shown);
   if (!shown.length) return null;
   return (

@@ -9,6 +9,8 @@ export type MailMove = {
   from: string;
   to: string;
   keywords?: Record<string, true | null>;
+  /** Aus „Geplant“ gelöscht: Der Versand ist gestoppt, zurück geht es nur als Entwurf. */
+  unsent?: boolean;
 };
 
 export const reverseMove = (move: MailMove): MailMove => ({

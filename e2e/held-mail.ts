@@ -104,10 +104,26 @@ export const holdMail = async (
 };
 
 /**
- * Eine Mail, die im Ordner „Geplant“ bis `until` wartet, abgelegt wie von der App
- * (src/features/scheduled/queries.ts): erst die Zeit auf den Server, dann die Mail in den Ordner.
- * `page` ist als `user` angemeldet.
+ * Legt eine Mail aus „Gesendet“ in „Geplant“ ab wie die App (src/features/scheduled/queries.ts):
+ * erst die Zeit auf den Server, dann die Mail in den Ordner. `page` ist angemeldet wie `client`.
  */
+export const fileMail = async (
+  page: Page,
+  client: ReturnType<typeof jmapAs>,
+  { accountId, emailId }: { accountId: string; emailId: string },
+  sendAt: Date,
+) => {
+  const put = await page.request.put("/api/scheduled", {
+    data: { accountId, emailId, sendAt: sendAt.toISOString() },
+  });
+  if (!put.ok()) throw new Error(`/api/scheduled: ${put.status()}`);
+  const mailboxes = await listMailboxes(client, accountId);
+  const sent = await mailboxWithRole(client, accountId, "sent");
+  const folder = await scheduledFolder(client, accountId, mailboxes);
+  await moveEmails(client, accountId, [emailId], sent, folder);
+};
+
+/** Eine Mail, die im Ordner „Geplant“ bis `until` wartet; `page` ist als `user` angemeldet. */
 export const planMail = async (
   page: Page,
   user: string,
@@ -117,15 +133,6 @@ export const planMail = async (
 ) => {
   const sendAt = until ?? new Date(Date.now() + 86_400_000);
   const mail = await holdMail(user, mailbox, subject, sendAt);
-  const { accountId, emailId } = mail;
-  const client = jmapAs(user);
-  const put = await page.request.put("/api/scheduled", {
-    data: { accountId, emailId, sendAt: sendAt.toISOString() },
-  });
-  if (!put.ok()) throw new Error(`/api/scheduled: ${put.status()}`);
-  const mailboxes = await listMailboxes(client, accountId);
-  const sent = await mailboxWithRole(client, accountId, "sent");
-  const folder = await scheduledFolder(client, accountId, mailboxes);
-  await moveEmails(client, accountId, [emailId], sent, folder);
+  await fileMail(page, jmapAs(user), mail, sendAt);
   return mail;
 };

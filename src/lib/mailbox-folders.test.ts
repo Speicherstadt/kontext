@@ -76,6 +76,12 @@ describe("mailboxFolders", () => {
     expect(shown(1).slice(2, 5)).toEqual(["Drafts", "Geplant", "Sent"]);
   });
 
+  it("lässt den offenen Ordner stehen, auch wenn er gerade leer wurde", () => {
+    const boxes = [...standardBoxes, box("Geplant", "scheduled", { totalEmails: 0 })];
+    const { standard } = mailboxFolders(boxes, { hideEmpty: true, openId: "Geplant" });
+    expect(standard.map((mailbox) => mailbox.id)).toContain("Geplant");
+  });
+
   it("hat ohne Posteingang keine Unterordner, die vorn stehen", () => {
     const { folders } = mailboxFolders([box("B", null), box("A", null)], { hideEmpty: true });
     expect(folders.map((node) => node.mailbox.id)).toEqual(["A", "B"]);
