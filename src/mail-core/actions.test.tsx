@@ -9,15 +9,16 @@ import { useMailActions } from "@/mail-core/actions";
 
 // The demo server stands in for Stalwart: the patches the app sends land on the seed.
 const store = vi.hoisted(() => ({ current: null as unknown }));
+type Invocations = Parameters<typeof handleRequest>[1]["methodCalls"];
+const answer = async (methodCalls: Invocations) => {
+  const seeded = store.current as Parameters<typeof handleRequest>[0];
+  return (await handleRequest(seeded, { methodCalls })).methodResponses;
+};
 vi.mock("@/auth/auth", () => ({
   useClient: () => ({
-    call: async (name: string, args: Record<string, unknown>) => {
-      const { methodResponses } = await handleRequest(
-        store.current as Parameters<typeof handleRequest>[0],
-        { methodCalls: [[name, args, "0"]] },
-      );
-      return methodResponses[0]![1];
-    },
+    call: async (name: string, args: Record<string, unknown>) =>
+      (await answer([[name, args, "0"]]))[0]![1],
+    request: async (methodCalls: Invocations) => answer(methodCalls),
   }),
 }));
 

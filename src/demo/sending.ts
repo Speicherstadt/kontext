@@ -153,13 +153,13 @@ const cancel = (store: Store, updates: Record<string, Args>) => {
 
 /**
  * EmailSubmission/set: sends, or holds until `sendAt`; then the update the app asks for on
- * success – out of Drafts into Sent (RFC 8621 §7.5).
+ * success – out of Drafts into Sent, or out of "Geplant" when stopped (RFC 8621 §7.5).
  */
 export const submissionSet = (store: Store, args: Args, created: Created): Result[] => {
   const accountId = String(args.accountId);
   const now = new Date();
   const createdOut: Result = {};
-  const sentEmails = new Map<string, string>();
+  const changedEmails = new Map<string, string>();
   for (const [key, value] of Object.entries((args.create ?? {}) as Record<string, Args>)) {
     const emailId = resolveId(String(value.emailId), created);
     const email = emailId ? store.emails.get(emailId) : undefined;
@@ -176,10 +176,11 @@ export const submissionSet = (store: Store, args: Args, created: Created): Resul
     });
     if (!held) deliverInside(store, email);
     created.set(key, id);
-    sentEmails.set(`#${key}`, email.id);
+    changedEmails.set(`#${key}`, email.id);
     createdOut[key] = { id, sendAt: sendAt.toISOString(), undoStatus: held ? "pending" : "final" };
   }
   const { updated, notUpdated } = cancel(store, (args.update ?? {}) as Record<string, Args>);
+  for (const id of Object.keys(updated)) changedEmails.set(id, store.submissions.get(id)!.emailId);
   changed(store);
   const submission = {
     accountId,
@@ -192,7 +193,7 @@ export const submissionSet = (store: Store, args: Args, created: Created): Resul
   const onSuccess = (args.onSuccessUpdateEmail ?? {}) as Record<string, Args>;
   const update = Object.fromEntries(
     Object.entries(onSuccess).flatMap(([key, patch]) => {
-      const emailId = sentEmails.get(key);
+      const emailId = changedEmails.get(key);
       return emailId ? [[emailId, patch]] : [];
     }),
   );

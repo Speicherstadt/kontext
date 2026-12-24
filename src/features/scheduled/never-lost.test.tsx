@@ -11,6 +11,7 @@ import { createStore } from "@/demo/store";
 import type { JmapClient } from "@/jmap/client";
 import { stopSending } from "@/jmap/scheduled";
 import { copySent } from "@/jmap/sent-copy";
+import { unsend } from "@/jmap/submissions";
 import { useMailActions } from "@/mail-core/actions";
 import { useSnoozeActions } from "../snooze/queries";
 import { fileScheduled } from "./queries";
@@ -94,6 +95,15 @@ const setup = () => {
       ),
     annaGot: () =>
       [...store.emails.values()].some((e) => e.accountId === "anna" && e.subject === "Später"),
+    /** Der Tab geht zu, sobald ein Versand gestoppt ist: Danach kommt keine Anfrage mehr an. */
+    closeAfterStop: () => {
+      const tab = { isOpen: true };
+      vi.stubGlobal("fetch", async (path: string, init?: RequestInit) => {
+        if (!tab.isOpen) throw new Error("Tab zu");
+        tab.isOpen = !String(init?.body).includes('"undoStatus":"canceled"');
+        return handle(new Request(`${ORIGIN}${path}`, init));
+      });
+    },
     pass: async (ms: number) => {
       vi.setSystemTime(Date.now() + ms);
       await vi.advanceTimersByTimeAsync(2_000);
@@ -118,10 +128,50 @@ const planWithCopy = async (s: ReturnType<typeof setup>) => {
 };
 
 describe("geplante Mails gehen nicht verloren", () => {
-  it("nie gesendet, liegt sie nicht unter Gesendet, auch wenn das Verschieben ausfiel", async () => {
+  it("löscht sie ganz, auch wenn der Tab gleich nach dem Stoppen zugeht", async () => {
     const s = setup();
     const mail = await s.plan("info");
-    // Der Versand ist gestoppt, dann ging der Tab zu.
+    s.closeAfterStop();
+    await s
+      .actions()
+      .remove("info", [mail.emailId], s.folder("info"))
+      .catch(() => undefined);
+    expect(s.rolesOf(mail.emailId)).toEqual(["trash"]);
+  });
+
+  it("macht sie mit „Nicht senden“ zum Entwurf, auch wenn der Tab gleich danach zugeht", async () => {
+    const s = setup();
+    const { emailId } = await s.plan("info");
+    const [submission] = [...s.store.submissions.values()].filter((sub) => sub.emailId === emailId);
+    s.closeAfterStop();
+    const held = { submissionId: submission!.id, emailId };
+    await unsend(s.jmap, "info", held, "info-drafts").catch(() => undefined);
+    expect(s.rolesOf(emailId)).toEqual(["drafts"]);
+    expect(s.store.emails.get(emailId)!.keywords.$draft).toBe(true);
+  });
+
+  it("löscht auch eine, deren Versand schon gestoppt war", async () => {
+    const s = setup();
+    const { emailId } = await s.plan("info");
+    await stopSending(s.jmap, "info", [emailId]);
+    await s.actions().remove("info", [emailId], s.folder("info"));
+    expect(s.rolesOf(emailId)).toEqual(["trash"]);
+  });
+
+  it("lässt mit „Nicht senden“ liegen, was schon raus ist", async () => {
+    const s = setup();
+    const { emailId } = await s.plan("info");
+    const [submission] = [...s.store.submissions.values()].filter((sub) => sub.emailId === emailId);
+    alreadySent(s, emailId);
+    const held = { submissionId: submission!.id, emailId };
+    await expect(unsend(s.jmap, "info", held, "info-drafts")).rejects.toThrow("cannotUnsend");
+    expect(s.rolesOf(emailId)).toEqual(["scheduled"]);
+  });
+
+  it("nie gesendet, liegt sie nicht unter Gesendet, auch wenn sie nur gestoppt wurde", async () => {
+    const s = setup();
+    const mail = await s.plan("info");
+    // Ein anderes Programm stoppt den Versand, ohne die Mail zu verschieben.
     await stopSending(s.jmap, "info", [mail.emailId]);
     await s.pass(2 * HOUR);
     expect(s.annaGot()).toBe(false);

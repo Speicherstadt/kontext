@@ -33,7 +33,18 @@ export const setAssignment = (
   assignment: Assignment,
 ) => updateEmails(client, accountId, [id], assignmentPatch(assignment));
 
-/** Moves mails to another folder; `keywords` are set (true) or removed (null) in the same call. */
+/** The patch that moves a mail; `keywords` are set (true) or removed (null) with it. */
+export const movePatch = (
+  fromMailboxId: string,
+  toMailboxId: string,
+  keywords: Record<string, true | null> = {},
+): Record<string, true | null> => ({
+  [`mailboxIds/${fromMailboxId}`]: null,
+  [`mailboxIds/${toMailboxId}`]: true,
+  ...Object.fromEntries(Object.entries(keywords).map(([key, on]) => [`keywords/${key}`, on])),
+});
+
+/** Moves mails to another folder, with `keywords` in the same call. */
 export const moveEmails = (
   client: JmapClient,
   accountId: string,
@@ -41,12 +52,7 @@ export const moveEmails = (
   fromMailboxId: string,
   toMailboxId: string,
   keywords: Record<string, true | null> = {},
-) =>
-  updateEmails(client, accountId, ids, {
-    [`mailboxIds/${fromMailboxId}`]: null,
-    [`mailboxIds/${toMailboxId}`]: true,
-    ...Object.fromEntries(Object.entries(keywords).map(([key, on]) => [`keywords/${key}`, on])),
-  });
+) => updateEmails(client, accountId, ids, movePatch(fromMailboxId, toMailboxId, keywords));
 
 /**
  * Which folders the mails lie in now; a mail deleted since is missing from the answer (a standard
