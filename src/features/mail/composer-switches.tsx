@@ -64,6 +64,8 @@ type Toggle = {
   label: string;
   /** Der Tooltip, wo der Name allein nicht sagt, was der Schalter tut. */
   hint?: string;
+  /** Dasselbe im Menü, als Zeile unter dem Namen. */
+  explain?: string;
   icon: ReactNode;
   on: boolean;
   onChange: (on: boolean) => void;
@@ -93,6 +95,7 @@ export const togglesOf = (p: SwitchProps): Toggle[] => [
   },
   {
     label: m.mail_follow_up(),
+    explain: m.mail_follow_up_hint(),
     icon: <AlarmClock size={16} />,
     on: p.followUp !== null,
     onChange: (on) => p.onFollowUp(on ? defaultFollowUp(new Date()) : null),
@@ -146,7 +149,7 @@ export const SwitchButtons = ({ toggles, named }: { toggles: Toggle[]; named: st
       </Button>
     ));
 
-/** Der Knopf des Menüs trägt die Farbe eines Schalters darin, der an ist. */
+/** Der Knopf des Menüs trägt Farbe und Punkt, wenn ein Schalter darin an ist, und nennt ihn im Namen. */
 const MoreMenu = ({
   toggles,
   className,
@@ -160,28 +163,46 @@ const MoreMenu = ({
   const active =
     toggles.find((toggle) => toggle.on && toggle.onClass === WARN) ??
     toggles.find((toggle) => toggle.on);
+  const names = toggles.filter((toggle) => toggle.on).map((toggle) => toggle.label);
+  const label = names.length
+    ? m.mail_more_on({ more: m.mail_more(), names: names.join(", ") })
+    : m.mail_more();
   return (
     <MenuRoot>
       <MenuTrigger asChild>
         <Button
           variant="ghost"
           size="icon"
-          aria-label={m.mail_more()}
-          title={m.mail_more()}
+          aria-label={label}
+          title={label}
           tooltipSide="top"
           className={cn(className, active?.onClass)}
         >
-          <MoreHorizontal size={16} />
+          <span className="relative">
+            <MoreHorizontal size={16} />
+            {active ? (
+              <span className="absolute -top-1 -right-1 size-1.5 rounded-full bg-current" />
+            ) : null}
+          </span>
         </Button>
       </MenuTrigger>
-      <MenuContent side="top" align="end">
+      <MenuContent side="top" align="start" collisionPadding={8}>
         {toggles.map((toggle) => (
           <MenuCheckboxItem
             key={toggle.label}
             checked={toggle.on}
+            className={toggle.explain && "h-auto py-2"}
             onCheckedChange={(on) => toggle.onChange(on === true)}
           >
-            {toggle.icon} {toggle.label}
+            {toggle.icon}
+            <span className="flex flex-col">
+              {toggle.label}
+              {toggle.explain ? (
+                <span className="max-w-60 whitespace-normal text-[12px] text-muted">
+                  {toggle.explain}
+                </span>
+              ) : null}
+            </span>
           </MenuCheckboxItem>
         ))}
         {children}

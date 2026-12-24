@@ -93,7 +93,7 @@ export const ComposerChoices = ({
   const fits = FITS[fitOf(linkDays !== null, followUp !== null, signable)];
   return (
     // Indented so the icons stand above the icon of the first button.
-    <div className={cn("order-first flex basis-full flex-wrap gap-x-3 pl-2.5", fits.row)}>
+    <div className={cn("order-first flex basis-full flex-wrap gap-x-3 gap-y-3 pl-2.5", fits.row)}>
       {followUp ? (
         <Choice
           leadClass={fits.lead}

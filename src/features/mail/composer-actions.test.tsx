@@ -1,18 +1,19 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { ComponentProps } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ComposerActions } from "./composer-actions";
 
 afterEach(cleanup);
 
-const bar = (sending: boolean) => (
+const bar = (sending: boolean, on: Partial<ComponentProps<typeof ComposerActions>> = {}) => (
   <TooltipProvider>
     <ComposerActions
       receipt={false}
       onReceipt={vi.fn()}
       delivery={false}
       onDelivery={vi.fn()}
-      followUp={new Date("2030-01-07T08:00:00")}
+      followUp={null}
       onFollowUp={vi.fn()}
       encrypt={false}
       onEncrypt={vi.fn()}
@@ -32,9 +33,12 @@ const bar = (sending: boolean) => (
       attachMore={<button type="button">Aus Dokumenten</button>}
       onSaveDraft={vi.fn()}
       onDiscard={vi.fn()}
+      {...on}
     />
   </TooltipProvider>
 );
+
+const reminder = { followUp: new Date("2030-01-07T08:00:00") };
 
 /** Die Namen der Knöpfe und Auswahlen, die sich gerade bedienen lassen. */
 const usable = () =>
@@ -43,11 +47,11 @@ const usable = () =>
     .map((control) => control.getAttribute("aria-label") ?? control.textContent);
 
 it("sperrt während des Versands jeden Knopf der Leiste und gibt ihn danach wieder frei", () => {
-  const { rerender } = render(bar(true));
+  const { rerender } = render(bar(true, reminder));
   expect(usable()).toEqual([]);
 
   // Der Versand ist gescheitert: Die Mail steht noch da.
-  rerender(bar(false));
+  rerender(bar(false, reminder));
   expect(usable()).toEqual(expect.arrayContaining(["Verwerfen", "Datei anhängen"]));
   expect(usable()).toHaveLength(11);
 });
@@ -83,7 +87,7 @@ it("zeigt im Menü der breiten Leiste nur die seltenen Schalter, in der schmalen
   const rare = [
     "Lesebestätigung anfordern",
     "Zustellbestätigung anfordern",
-    "Erinnern, wenn keine Antwort kommt",
+    expect.stringMatching(/^Erinnern, wenn keine Antwort kommt.*Posteingang/),
   ];
   expect(items(wide!)).toEqual(rare);
   expect(items(narrow!)).toEqual([
@@ -91,5 +95,18 @@ it("zeigt im Menü der breiten Leiste nur die seltenen Schalter, in der schmalen
     "Vertraulich senden",
     "Unterschreiben",
     "Als Entwurf speichern",
+  ]);
+});
+
+it("nennt im Namen von „Weitere Aktionen“, was darin an ist", () => {
+  render(bar(false, { ...reminder, delivery: true, encrypt: true }));
+  const names = screen
+    .getAllByRole("button", { name: /^Weitere Aktionen/ })
+    .map((button) => button.getAttribute("aria-label"));
+  const rare = "Zustellbestätigung anfordern, Erinnern, wenn keine Antwort kommt";
+  // Schmal steht „Vertraulich senden“ mit im Menü, breit zeigt es sein eigener Knopf.
+  expect(names).toEqual([
+    `Weitere Aktionen, an: ${rare}, Vertraulich senden`,
+    `Weitere Aktionen, an: ${rare}`,
   ]);
 });
