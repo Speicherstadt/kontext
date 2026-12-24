@@ -2,6 +2,7 @@
  * JSCalendar events (RFC 8984) for the calendar views: local times, durations, week grids and the
  * layout of overlapping events. Times are shown in Europe/Berlin; JMAP stores the event's own zone.
  */
+import { ZONE, zonedParts } from "./local-time";
 import type { RecurrenceRule } from "./recurrence";
 import type { Alert } from "./reminders";
 
@@ -62,35 +63,13 @@ export type CalendarEvent = {
   utcEnd?: string;
 };
 
-export const ZONE = "Europe/Berlin";
+export { ZONE };
 
 const pad = (n: number): string => String(n).padStart(2, "0");
 
 /** "2026-10-23" for a Date, in the given zone. */
 export const dateKey = (date: Date, zone = ZONE): string =>
   new Intl.DateTimeFormat("sv-SE", { timeZone: zone }).format(date);
-
-const zonedParts = (date: Date, zone: string) => {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: zone,
-    hourCycle: "h23",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  }).formatToParts(date);
-  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value);
-  return {
-    y: get("year"),
-    mo: get("month"),
-    d: get("day"),
-    h: get("hour"),
-    mi: get("minute"),
-    s: get("second"),
-  };
-};
 
 /** Local date-time "YYYY-MM-DDTHH:MM:SS" of an instant in a zone. */
 export const toLocal = (date: Date, zone = ZONE): string => {

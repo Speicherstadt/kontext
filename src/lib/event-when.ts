@@ -12,6 +12,7 @@ import {
   shiftLocal,
   ZONE,
 } from "./jscalendar";
+import { intlZone, unknownZoneNote } from "./local-time";
 import { LOCALE } from "./locale";
 
 const dayIn = (zone: string) =>
@@ -47,23 +48,27 @@ export const eventWhen = (
       ? m.invitation_when_all_day({ day: plainDay(first) })
       : m.invitation_when_days({ from: plainDay(first), to: plainDay(last) });
   }
-  const zone = event.timeZone || ZONE;
+  // In einer unbekannten Zone die Zeit, wie sie da steht, mit deren Namen; UTC lässt keine aus.
+  const named = event.timeZone || ZONE;
+  const known = intlZone(named);
+  const zone = known ?? "UTC";
   const start = fromLocal(event.start, zone);
   const end = fromLocal(shiftLocal(event.start, minutes), zone);
   const days = dayIn(zone);
   const times = timeIn(zone);
+  const name = known ? zoneName(known, start) : named;
   const sameDay = days.format(start) === days.format(end);
   return sameDay
     ? m.invitation_when({
         day: days.format(start),
         from: times.format(start),
         to: times.format(end),
-        zone: zoneName(zone, start),
+        zone: name,
       })
     : m.invitation_when_span({
         from: `${days.format(start)}, ${times.format(start)}`,
         to: `${days.format(end)}, ${times.format(end)}`,
-        zone: zoneName(zone, start),
+        zone: name,
       });
 };
 
@@ -78,7 +83,7 @@ const shortDay = (zone: string) =>
 
 /**
  * The start in a line of a list, in the app's zone like the calendar shows it: "Do., 5. Nov.
- * 2026, 09:00"; an all-day one as its date alone.
+ * 2026, 09:00"; an all-day one as its date alone. A time in an unknown zone carries its name.
  */
 export const eventStartShort = (
   event: Pick<CalendarEvent, "start" | "timeZone" | "showWithoutTime">,
@@ -87,5 +92,6 @@ export const eventStartShort = (
     return shortDay("UTC").format(new Date(`${event.start.slice(0, 10)}T12:00:00Z`));
   }
   const start = fromLocal(event.start, event.timeZone);
-  return `${shortDay(ZONE).format(start)}, ${timeIn(ZONE).format(start)}`;
+  const note = unknownZoneNote(event.timeZone);
+  return `${shortDay(ZONE).format(start)}, ${timeIn(ZONE).format(start)}${note}`;
 };
