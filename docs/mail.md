@@ -44,7 +44,8 @@ IMAP and SMTP.
   back first on top) and **All sent** (also what went out from info@; a mail held with “Schedule
   send” shows “Scheduled · …” there as in Sent; no unread count). Each
   row from another mailbox than your own names it; a mail opened there is read and answered in
-  its own mailbox.
+  its own mailbox. In a full row the badge keeps the name up to the @ (“info@…”); its tooltip
+  and a screen reader give the whole address.
   [More](architecture.md#alle-posteingange)
 - **Several addresses** (aliases in Stalwart, for example in a second domain of the company):
   - Your own mailbox is named after the person instead of the main address; the tooltip in the
@@ -52,7 +53,11 @@ IMAP and SMTP.
   - A mail to an additional address carries it as a badge in the list, also in “All inboxes”
     and in search. The mail view always shows, next to the recipients, which address the mail went to.
     Plus addresses (`jonas+shop@`) count toward the address before the plus; for Bcc and distribution lists
-    `Delivered-To` applies.
+    `Delivered-To` applies. In a full row the badge shortens, the part before the @ first; the
+    preview stays.
+  - The same badge shows on mails fetched from one of your
+    [other mailboxes](#weitere-postfacher-gmail-gmx-webde-co), with its address, also while its
+    sign-in fails. The name in the sidebar stays as it is.
   - Replies and forwards go out from this address.
   - This also applies to shared mailboxes with an alias. [More](architecture.md#eigene-adressen)
 - **Categories** like “In progress”, “Waiting for reply”, “Done” – several per mail, your own
@@ -568,6 +573,8 @@ Spam or Trash). Waiting for a mail there, such as a confirmation code? The icon 
 circling arrows at the top of the mail list fetches all of them right away, except one whose
 sign-in failed. It shows in your inbox, in “All inboxes” and in the folder an account fetches
 into; its tooltip names the last fetch and any problem with it.
+A fetched mail carries the address it was sent to as a badge in the list and in the mail
+([Several addresses](#im-team)).
 Sending happens as this address through the provider's server (so that SPF and DMARC are
 right), replies go out from the address the mail was sent to.
 [More](architecture.md#weitere-postfacher)
