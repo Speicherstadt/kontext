@@ -11,13 +11,23 @@ const last = { text: "", dark: false };
 
 const letters = (text: string | null | undefined) => (text ?? "").replace(/\s+/g, "");
 
+/**
+ * Wie viele Bilder eine Kopie sich merkt und wie lang ihre längere Seite höchstens gezeichnet wird.
+ * Beides bestimmt sonst die Mail, und jede Zeichenfläche kostet vier Bytes je Pixel: Eine präparierte
+ * Mail füllte beim Kopieren den Arbeitsspeicher. Für eine Signatur reicht es weit.
+ */
+const MOST_PICTURES = 20;
+const LONGEST_SIDE = 1600;
+
 /** Über eine Zeichenfläche: `fetch` auf `blob:` lässt die CSP nicht zu (`connect-src 'self'`). */
 const asFile = async (img: HTMLImageElement): Promise<File | null> => {
+  const { naturalWidth, naturalHeight } = img;
+  const scale = Math.min(1, LONGEST_SIDE / Math.max(naturalWidth, naturalHeight));
   const canvas = document.createElement("canvas");
-  canvas.width = img.naturalWidth;
-  canvas.height = img.naturalHeight;
+  canvas.width = Math.max(1, Math.round(naturalWidth * scale));
+  canvas.height = Math.max(1, Math.round(naturalHeight * scale));
   // Sofort gezeichnet, solange die Adresse gilt; nur das Verpacken dauert.
-  canvas.getContext("2d")?.drawImage(img, 0, 0);
+  canvas.getContext("2d")?.drawImage(img, 0, 0, canvas.width, canvas.height);
   const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/png"));
   return blob && new File([blob], "", { type: "image/png" });
 };
@@ -32,6 +42,8 @@ export const rememberCopied = (event: Event): void => {
   last.dark =
     mail.defaultView?.getComputedStyle(mail.documentElement).colorScheme === "dark" && !!last.text;
   for (const img of mail.images) {
+    if (copied.size >= MOST_PICTURES) break;
+    if (copied.has(img.src)) continue;
     if (img.src.startsWith("blob:") && img.naturalWidth && selection?.containsNode(img, true))
       copied.set(
         img.src,
