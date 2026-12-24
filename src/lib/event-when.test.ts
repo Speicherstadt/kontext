@@ -38,3 +38,11 @@ describe("zones from other programs", () => {
     expect(eventWhen(night)).toBe("Sonntag, 29. März 2026, 02:30–02:45 Uhr (posixrules)");
   });
 });
+
+describe("very long events", () => {
+  it("end at the latest on 31 December 9999", () => {
+    const event = { start: "2026-12-28T10:00:00", duration: "P999999999D" };
+    expect(eventWhen(event)).toContain("31. Dezember 9999, 23:59");
+    expect(eventWhen({ ...event, showWithoutTime: true })).toContain("31. Dezember 9999");
+  });
+});
