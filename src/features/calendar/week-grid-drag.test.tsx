@@ -158,8 +158,9 @@ describe("Escape beim Ziehen", () => {
     try {
       press(first(), 570);
       drag(626);
-      pressEscape();
-      pressEscape();
+      // Verhindert ist auch die Vorgabe des Browsers: Ein Suchfeld mit Fokus behält seinen Text.
+      expect(pressEscape()).toBe(false);
+      expect(pressEscape()).toBe(false);
       expect(elsewhere).not.toHaveBeenCalled();
       release();
       pressEscape();
