@@ -53,8 +53,9 @@ IMAP and SMTP.
   - A mail to an additional address carries it as a badge in the list, also in “All inboxes”
     and in search. The mail view always shows, next to the recipients, which address the mail went to.
     Plus addresses (`jonas+shop@`) count toward the address before the plus; for Bcc and distribution lists
-    `Delivered-To` applies. In a full row the badge shortens, the part before the @ first; the
-    preview stays.
+    `Delivered-To` applies. In a full row the badge shortens, the part before the @ first, so
+    that a few letters of the preview stay; in the narrowest list, next to “External” and “First
+    contact”, the preview still gives way.
   - The same badge shows on mails fetched from one of your
     [other mailboxes](#weitere-postfacher-gmail-gmx-webde-co), with its address, also while its
     sign-in fails. The name in the sidebar stays as it is.

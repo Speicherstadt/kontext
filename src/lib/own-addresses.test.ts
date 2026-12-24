@@ -157,6 +157,7 @@ describe("badgeAddresses with other mailboxes fetched into the own one (#570)", 
 
   it("counts an address only once", () => {
     expect(badgeAddresses(OWN, true, [ALIAS, GMX])).toEqual([MAIN, ALIAS, GMX]);
+    expect(badgeAddresses(OWN, true, ["Jonas@Weber-Solar.TEST"])).toEqual(OWN);
   });
 });
 
