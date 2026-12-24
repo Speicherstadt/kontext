@@ -5,7 +5,7 @@ import { ConfirmProvider } from "@/components/ui/confirm";
 import { ToastProvider } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { markedSignature } from "@/lib/signature-html";
-import { shrinkPicture } from "./shrink";
+import { shrinkDataUri, shrinkPicture } from "./shrink";
 import { SignatureInput } from "./signature-input";
 import { useSignature } from "./use-signature";
 
@@ -512,5 +512,74 @@ describe("SignatureInput", () => {
     fireEvent.scroll(document.body);
     expect(anchor.style.top).toBe("100px");
     expect(screen.getByRole("menu")).toBeTruthy();
+  });
+});
+
+describe("Speichern, während ein Bild noch verkleinert wird", () => {
+  const SMALL = { uri: PNG, width: 132 };
+  /** Hält das nächste Verkleinern an, bis `done` gerufen wird. */
+  const held = (shrink: typeof shrinkPicture | typeof shrinkDataUri) => {
+    const { promise, resolve } = Promise.withResolvers<typeof SMALL>();
+    vi.mocked(shrink as typeof shrinkPicture).mockImplementationOnce(() => promise);
+    return () => act(async () => resolve(SMALL));
+  };
+  const savedHtml = (saved: ReturnType<typeof setup>["saved"]) =>
+    (saved.mock.calls[0]?.[0] as { html: string } | undefined)?.html;
+
+  it("nimmt eine gerade eingefügte sichtbare Signatur mit", async () => {
+    const { saved, save } = setup();
+    await click("HTML");
+    const done = held(shrinkDataUri);
+    const html = `<p>Weber<img src="${PNG}" alt="Logo"></p>`;
+    await act(
+      async () =>
+        void source().dispatchEvent(
+          pasteEvent([], { "text/html": html, "text/plain": "Weber\nBonn" }),
+        ),
+    );
+    await save();
+    await done();
+    await waitFor(() => expect(saved).toHaveBeenCalled());
+    expect(savedHtml(saved)).toBe(markedSignature(html));
+  });
+
+  it("nimmt ein gerade eingefügtes Bild im Quelltext mit", async () => {
+    const { saved, save } = setup();
+    await click("HTML");
+    fireEvent.change(source(), { target: { value: "<p>Anna</p>" } });
+    const done = held(shrinkPicture);
+    await act(async () => void source().dispatchEvent(pasteEvent([logo()])));
+    await save();
+    await done();
+    await waitFor(() => expect(saved).toHaveBeenCalled());
+    expect(savedHtml(saved)).toContain(PNG);
+  });
+
+  it("nimmt ein gerade eingefügtes Bild im Editor mit", async () => {
+    const { saved, save } = setup("<p>Anna</p>");
+    const done = held(shrinkPicture);
+    const picker = document.querySelector<HTMLInputElement>("input[type=file]")!;
+    await act(async () => fireEvent.change(picker, { target: { files: [logo()] } }));
+    await save();
+    await done();
+    await waitFor(() => expect(saved).toHaveBeenCalled());
+    expect(savedHtml(saved)).toContain(PNG);
+  });
+
+  it("verliert beim Wechsel in den Editor ein gerade eingefügtes Bild nicht", async () => {
+    const { saved, save } = setup();
+    await click("HTML");
+    fireEvent.change(source(), { target: { value: "<p>Anna</p>" } });
+    const done = held(shrinkPicture);
+    await act(async () => void source().dispatchEvent(pasteEvent([logo()])));
+    await click("Editor");
+    await done();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Editor" }).getAttribute("aria-pressed")).toBe(
+        "true",
+      ),
+    );
+    await save();
+    expect(savedHtml(saved)).toContain(PNG);
   });
 });
