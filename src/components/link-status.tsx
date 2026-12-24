@@ -23,7 +23,7 @@ export type Hovered = {
   pointed?: Box;
 };
 
-export const overlaps = (a: Box, b: Box) =>
+const overlaps = (a: Box, b: Box) =>
   a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
 /** Abstand zwischen Link und ausgewichener Zeile, damit sie nicht am Link klebt. */

@@ -128,6 +128,11 @@ describe("placeLine", () => {
     });
   });
 
+  it("rückt bis zu drei Zeilenhöhen (3 · 28 = 84 px) über den Link, darüber nicht", () => {
+    expect(side(at({ left: 100, right: 800, top: 816, bottom: 900 }), long)).toBe("above");
+    expect(side(at({ left: 100, right: 800, top: 815, bottom: 900 }), long)).toBe("left");
+  });
+
   it("bleibt bei einem hohen Link unten, statt weit weg zu springen (#479)", () => {
     // Ein Werbebild über die ganze Breite: 300 px hoch, die Zeile verdeckt davon nur den Rand.
     expect(placeLine(at({ left: 100, right: 800, top: 600, bottom: 900 }), long)).toEqual({
@@ -721,18 +726,54 @@ describe("useLinkGuard: das Stück unter dem Zeiger (#511)", () => {
     expect(pointed()).toEqual(end);
   });
 
+  const rects =
+    (...of: DOMRect[]) =>
+    () =>
+      of as unknown as DOMRectList;
+
   it("misst ein Bild im Link mit: Das <a> selbst ist nur einen Streifen hoch", () => {
     const { result, link, at, pointed } = wrapped();
     link.innerHTML = `<img alt="Winteraktion"><img alt="" id="punkt">`;
-    link.getClientRects = () => [new DOMRect(0, 90, 400, 16)] as unknown as DOMRectList;
+    link.getClientRects = rects(new DOMRect(0, 90, 400, 16));
     const [picture, pixel] = link.querySelectorAll("img");
-    picture!.getBoundingClientRect = () => new DOMRect(0, 0, 400, 100);
-    // Ein ausgeblendetes Bild hat keine Fläche und darf nichts verschieben.
-    pixel!.getBoundingClientRect = () => new DOMRect(0, 0, 0, 0);
+    picture!.getClientRects = rects(new DOMRect(0, 0, 400, 100));
+    // Ein Zählpixel ohne Fläche darf nichts verschieben.
+    pixel!.getClientRects = rects(new DOMRect(0, 80, 0, 10));
     at("pointerover", 200, 10);
     const whole = { left: 0, top: 100, right: 400, bottom: 206 };
     expect(result.current.hovered?.pieces).toEqual([whole]);
     expect(pointed()).toEqual(whole);
+  });
+
+  it("misst ein Bild auch bei font-size:0 mit: Das <a> ist dann 0 px hoch an dessen Rand", () => {
+    const { result, link, at } = wrapped();
+    link.innerHTML = `<img alt="Winteraktion">`;
+    link.getClientRects = rects(new DOMRect(0, 60, 400, 0));
+    link.querySelector("img")!.getClientRects = rects(new DOMRect(0, 0, 400, 60));
+    at("pointerover", 200, 10);
+    expect(result.current.hovered?.pieces).toEqual([
+      { left: 0, top: 100, right: 400, bottom: 160 },
+    ]);
+  });
+
+  it("misst einen Knopf aus einem inline-block im Link mit", () => {
+    const { result, link, at } = wrapped();
+    link.innerHTML = `<span>Los</span>`;
+    link.getClientRects = rects(new DOMRect(0, 31, 400, 19));
+    link.querySelector("span")!.getClientRects = rects(new DOMRect(0, 0, 400, 76));
+    at("pointerover", 200, 10);
+    expect(result.current.hovered?.pieces).toEqual([
+      { left: 0, top: 100, right: 400, bottom: 176 },
+    ]);
+  });
+
+  it("zählt Fettes in einem umbrochenen Link nur zu seiner Zeile", () => {
+    const { result, link, at } = wrapped();
+    link.innerHTML = `<b>als PDF</b>`;
+    // Beide Zeilen stoßen aneinander; das Fette der zweiten ragt 2 px in die erste.
+    link.querySelector("b")!.getClientRects = rects(new DOMRect(300, 18, 100, 22));
+    at("pointerover", 350, 10);
+    expect(result.current.hovered?.pieces).toEqual([start, { ...end, top: 118 }]);
   });
 
   it("meldet keines, wenn der Zeiger kein Stück trifft", () => {

@@ -1,5 +1,5 @@
 /** Wo die Stücke eines Links im Fenster liegen, für die Statuszeile (`link-status.tsx`). */
-import { type Box, overlaps } from "./link-status";
+import type { Box } from "./link-status";
 
 export const originOf = (frame: Element | null) =>
   frame?.getBoundingClientRect() ?? { left: 0, top: 0 };
@@ -11,10 +11,25 @@ const union = (a: Box, b: Box): Box => ({
   bottom: Math.max(a.bottom, b.bottom),
 });
 
+/** Wie weit sich zwei Rechtecke in der Höhe überdecken; 0, wo sie sich berühren, sonst `null`. */
+const shared = (a: Box, b: Box) => {
+  const width = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+  const height = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+  return width < 0 || height < 0 ? null : height;
+};
+
+/** Die Zeile des Links, zu der `inner` gehört: die, mit der es sich am weitesten überdeckt. */
+const lineOf = (lines: Box[], inner: Box) =>
+  lines
+    .map((line, index) => ({ index, height: shared(line, inner) }))
+    .filter(({ height }) => height !== null)
+    .sort((a, b) => Number(b.height) - Number(a.height))[0]?.index;
+
 /**
  * Die Stücke eines Links im Fenster, eines je Zeile: Die Hülle eines umbrochenen Links reicht
- * über fast die ganze Mail (#505). Ein Bild darin zählt zu seiner Zeile: Um `<a><img></a>` ist das
- * `<a>` selbst nur ein Streifen in Texthöhe am unteren Rand des Bilds.
+ * über fast die ganze Mail (#505). Bilder und Knöpfe darin zählen zu ihrer Zeile (#676): Um
+ * `<a><img></a>` ist das `<a>` selbst nur ein Streifen in Texthöhe am unteren Rand des Bilds, bei
+ * `font-size:0` sogar ohne Höhe.
  */
 export const piecesOf = (link: Element, frame: Element | null): Box[] => {
   const origin = originOf(frame);
@@ -24,14 +39,15 @@ export const piecesOf = (link: Element, frame: Element | null): Box[] => {
     right: origin.left + rect.right,
     bottom: origin.top + rect.bottom,
   });
-  // Ohne Fläche ist ein Bild ausgeblendet.
-  const pictures = [...link.querySelectorAll("img")]
-    .map((picture) => picture.getBoundingClientRect())
+  const lines = [...link.getClientRects()].map(inWindow);
+  // Ohne Fläche ist etwas ausgeblendet oder ein Zählpixel.
+  const inner = [...link.querySelectorAll("*")]
+    .flatMap((element) => [...element.getClientRects()])
     .filter(({ width, height }) => width > 0 && height > 0)
     .map(inWindow);
-  return [...link.getClientRects()]
-    .map(inWindow)
-    .map((piece) => pictures.filter((picture) => overlaps(picture, piece)).reduce(union, piece));
+  return lines.map((line, index) =>
+    inner.filter((box) => lineOf(lines, box) === index).reduce(union, line),
+  );
 };
 
 export const pieceAt = (pieces: Box[], { x, y }: { x: number; y: number }) =>
