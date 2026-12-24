@@ -184,3 +184,17 @@ it("bleibt auf „Schlüssel suchen“, wenn die Suche nichts findet", () => {
   rerender(bar(false, choice(false)));
   expect(document.activeElement).toBe(find);
 });
+
+it.each(["Weitere Aktionen", "Später senden"])(
+  "öffnet „%s“ nicht bei Strg+Enter: Das sendet, und das Menü bliebe dabei bedienbar",
+  (name) => {
+    render(bar(false));
+    const trigger = screen.getAllByRole("button", { name })[0]!;
+    for (const key of ["ctrlKey", "metaKey"]) {
+      fireEvent.keyDown(trigger, { key: "Enter", [key]: true });
+      expect(screen.queryByRole("menu")).toBeNull();
+    }
+    fireEvent.keyDown(trigger, { key: "Enter" });
+    expect(screen.queryByRole("menu")).not.toBeNull();
+  },
+);
