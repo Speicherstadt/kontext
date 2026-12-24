@@ -96,6 +96,9 @@ export const useGridDrag = <Press extends Point, S extends Slot>(options: Option
   }, []);
 
   const start = (press: Press) => {
+    // Ging das letzte Loslassen verloren, gehört dessen Zeitraum nicht zu diesem Druck.
+    latest.current = null;
+    setSlot(null);
     pressed.current = press;
     cancelled.current = false;
   };
