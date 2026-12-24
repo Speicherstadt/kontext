@@ -2554,6 +2554,20 @@ a series with `recurrenceOverrides`: Stalwart 1.0 rejects both together (`src/jm
 
 Dragging in the week grid always changes only that one occurrence.
 
+**Times and zones from other programs** (`src/lib/local-time.ts`, for the app, the server and CalDAV):
+
+- A calendar can hold entries without a start, such as tasks from other programs; the views, the search,
+  the export and the reminders leave them out.
+- Stalwart names a fixed offset `Etc/GMT-15` (UTC+15), also beyond the names of the IANA database; Kontext
+  reads it as that offset (`intlZone`).
+- In a zone `Intl` does not know, the time stands as written with the zone's name behind it, for example
+  “12:00–13:00 (Example/Zone)”: which instant it means is not known. The calendar views take the instant from
+  Stalwart (`utcStart`); where there is none, it counts as a time without a zone. An invitation or export
+  names the zone without a `VTIMEZONE`.
+- Stalwart accepts only names of the IANA database when an event is written. Dragging an event whose
+  zone has no such name writes it in Berlin time.
+- An event ends on 31 December 9999 at the latest, because a `LocalDateTime` has four-digit years.
+
 Deleting waits for the “Undo” notice (`src/features/calendar/pending-delete.ts`): until then the app only
 hides the appointment, and nothing reaches the server or the attendees. Waiting deletions run one after
 another, and “this and all following” reads the series only then, so that none overwrites another's change.
@@ -2652,7 +2666,8 @@ in the table `calendar_subscription`.
   (`sendSchedulingMessages: false`).
 - **When:** on creation, on “Update now” and every six hours (checked every 15 minutes, one subscription
   after another; only one run at a time per subscription, otherwise events would be created twice). Errors
-  are shown on the subscription; a failing subscription does not hold up the others. If someone deletes the
+  are shown on the subscription; a failing subscription does not hold up the others, and an event Stalwart
+  refuses does not hold up the rest of its calendar. If someone deletes the
   calendar like any other, the subscription ends on the next run; “End subscription” deletes the calendar too.
   At most 20 subscriptions per person; without `STALWART_ADMIN_KEY` there are none.
 
@@ -2828,7 +2843,10 @@ without a method, only “Add to calendar”. Your own invitations and replies (
 enters those itself. A missing participation status counts as `needs-action` (RFC 8984 §4.4.6), and so does
 an unknown one (RFC 5545 §3.2.12), here as in the calendar, the bell and on the `/rsvp` page
 (`src/lib/participation.ts`); an organizer without one is listed as “Organizer”. The unnamed
-`text/calendar` part is no longer shown as an attachment.
+`text/calendar` part is no longer shown as an attachment. Only an event with a start counts as an
+invitation, not a task (`VTODO`) or an entry without `DTSTART` (`isAppointment`, `src/lib/local-time.ts`;
+the same for “Import from a file”). If the bar cannot be drawn, a line says so in its place and the mail stays
+readable (`CatchBoundary` of TanStack Router).
 
 Stalwart only enters an invitation from outside by itself if DMARC passes **and** the sender is in the
 contacts or `autoAddInvitations` is on (`itip_ingest` in
@@ -2903,6 +2921,11 @@ consent that Stalwart has every client obtain, because the sign-in happens in Ko
 Stalwart tokens are stored encrypted (AES-GCM) in SQLite, per session. The access token is renewed
 with the refresh token when needed; Stalwart extends the latter as long as it is used. This way
 the app stays signed in on the phone until you sign out (session 90 days, renewed on use).
+
+**A page that cannot be drawn or loaded** gives way to a note with “To the overview” (the same page without
+the open mail or event) and “Reload” (`src/shell/page-error.tsx`, the router's `defaultErrorComponent`); the
+sidebar and the phone's tab bar stay. The error itself is only in the browser console, because it can quote
+content.
 
 **The end of a sign-in loads the page again** (`leaveApp` in `src/main.tsx`), so that the next one
 starts with nothing of the account in memory; this holds for every store, also new ones. It applies

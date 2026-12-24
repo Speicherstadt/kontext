@@ -4,11 +4,12 @@
  * for a called-off one "Aus dem Kalender entfernen" (src/lib/mail-invitation.ts).
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { CatchBoundary, Link } from "@tanstack/react-router";
 import { CalendarDays } from "lucide-react";
 import { useState } from "react";
 import { useClient } from "@/auth/auth";
 import { Button } from "@/components/ui/button";
+import { Problem } from "@/components/ui/problem";
 import { useToast } from "@/components/ui/toast";
 import { useCalendarRefs } from "@/features/calendar/queries";
 import {
@@ -41,9 +42,16 @@ const STATUS: Record<ParticipationStatus, () => string> = {
   delegated: m.invitation_status_delegated,
 };
 
+const Unreadable = () => <Problem text={m.mail_invitation_unreadable()} />;
+
+/** Was sich an einer Einladung nicht zeichnen lässt, nimmt die Mail nicht mit; je Mail von vorn. */
 export const InvitationBar = ({ accountId, email }: { accountId: string; email: EmailDetail }) => {
   const part = invitationPart(email.attachments);
-  return part?.blobId ? <Bar accountId={accountId} blobId={part.blobId} key={part.blobId} /> : null;
+  return part?.blobId ? (
+    <CatchBoundary getResetKey={() => `${email.id}/${part.blobId}`} errorComponent={Unreadable}>
+      <Bar accountId={accountId} blobId={part.blobId} key={part.blobId} />
+    </CatchBoundary>
+  ) : null;
 };
 
 /** The invitation, the stored event (if any), what to show, and the calendar to put it in. */

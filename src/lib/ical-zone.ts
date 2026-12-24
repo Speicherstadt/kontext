@@ -5,6 +5,7 @@
  * follow one rule over the years ("last Sunday in March, 02:00"), they become a yearly RRULE,
  * otherwise each change is listed. Pure.
  */
+import { intlZone } from "./local-time";
 
 const YEARS_AROUND = 2;
 const MINUTE = 60_000;
@@ -17,7 +18,10 @@ const formatters = new Map<string, Intl.DateTimeFormat>();
 const formatterOf = (zone: string): Intl.DateTimeFormat => {
   const known = formatters.get(zone);
   if (known) return known;
-  const format = new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: "longOffset" });
+  const format = new Intl.DateTimeFormat("en-US", {
+    timeZone: intlZone(zone) ?? zone,
+    timeZoneName: "longOffset",
+  });
   formatters.set(zone, format);
   return format;
 };
@@ -120,6 +124,8 @@ const observances = (kind: "STANDARD" | "DAYLIGHT", changes: Change[]): string[]
  * after the last one listed a program keeps that offset – so the list must reach the series' end.
  */
 export const vtimezone = (zone: string, year: number, lastYear = year): string[] => {
+  // Eine unbekannte Zone geht nur mit ihrem Namen hinaus, ohne erfundenen Versatz.
+  if (!intlZone(zone)) return [];
   const changes = changesIn(zone, year - YEARS_AROUND, Math.max(year, lastYear) + YEARS_AROUND);
   const fixed = offsetText(offsetAt(zone, new Date(Date.UTC(year, 0, 1))));
   const body = changes.length

@@ -79,6 +79,11 @@ describe("fileEvents", () => {
     expect(again[0]!.uid).toBe(once[0]!.uid);
   });
 
+  it("takes appointments only, not the tasks of the file", () => {
+    const task = { ...allDay, "@type": "Task", uid: "task@test" };
+    expect(fileEvents([task, allDay]).map((item) => item.uid)).toEqual(["allday@test"]);
+  });
+
   it("finds one without UID again whatever order Stalwart gives its properties in", () => {
     // CalendarEvent/parse returns the keys in another order each time (probed on 0.16.27).
     const entry: ParsedEntry = {
