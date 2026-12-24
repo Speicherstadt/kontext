@@ -287,7 +287,7 @@ test.describe("Signatur als HTML", () => {
   }) => {
     // Dunkel gezeigt: Der Browser kopiert die Farben für den dunklen Grund.
     await page.emulateMedia({ colorScheme: "dark" });
-    const subject = unique("Mail mit Signatur");
+    const subject = unique("Angebot Wartung");
     await importMail(subject);
     await login(page, "max");
     await page.goto("/mail");
@@ -302,7 +302,7 @@ test.describe("Signatur als HTML", () => {
     await page.keyboard.press("ControlOrMeta+c");
     // In der App bleiben: Die Mail ist danach zu, ihr Bild nur noch gemerkt.
     await page.getByRole("link", { name: "Einstellungen" }).first().click();
-    await page.getByRole("link", { name: "Signatur" }).first().click();
+    await page.getByRole("link", { name: "Signatur", exact: true }).first().click();
 
     const editor = page.getByRole("textbox", { name: `Signatur ${address("max")}` });
     await editor.click();
@@ -379,5 +379,36 @@ test.describe("Signatur als HTML", () => {
     // Leer für die anderen Tests.
     await page.getByRole("textbox", { name: /HTML-Quelltext/ }).fill("");
     await apply();
+  });
+
+  test("die Tastatur geht vom Text zu „Senden“; die Löschtaste entfernt die Signatur", async ({
+    page,
+  }) => {
+    await login(page, "max");
+    await page.goto("/settings?section=signature");
+    await pasteSource(page, SOURCE.replace("[Name]", "Max Becker"));
+    await page.getByRole("button", { name: "Speichern" }).first().click();
+    await expect(page.getByRole("status").filter({ hasText: "Gespeichert" })).toBeVisible();
+    const body = await compose(page, unique("Tastatur"));
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name: "Senden", exact: true })).toBeFocused();
+
+    await body.press("ArrowDown");
+    await expect(body.locator(".signature-block.ProseMirror-selectednode")).toBeVisible();
+    await page.keyboard.press("Delete");
+    await expect(body.locator(".signature-block")).toHaveCount(0);
+  });
+
+  test("im dunklen Design steht die Signatur im Editor auf weißem Papier", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await login(page, "max");
+    await page.goto("/settings?section=signature");
+    const field = page.getByRole("textbox", { name: /^Signatur/ }).first();
+    await expect(field).toBeVisible();
+    const colors = await field.evaluate((element) => {
+      const paper = getComputedStyle(element.closest(".editor-content")!);
+      return { text: getComputedStyle(element).color, paper: paper.backgroundColor };
+    });
+    expect(colors).toEqual({ text: "rgb(9, 9, 11)", paper: "rgb(255, 255, 255)" });
   });
 });

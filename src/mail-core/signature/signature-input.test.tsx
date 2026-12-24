@@ -256,7 +256,7 @@ describe("SignatureInput", () => {
     await act(async () => void field.dispatchEvent(pasteEvent([], { "text/html": html })));
     expect(screen.getByRole("button", { name: "logo.png einfügen" })).toBeTruthy();
     await save();
-    await click("Ohne Bilder speichern");
+    await click("Ohne fehlende Bilder speichern");
     const [result] = saved.mock.calls[0] as [{ html: string }];
     expect(result.html).toContain("Weber");
     expect(result.html).not.toMatch(/<img|file:|data-picture/);
@@ -330,5 +330,31 @@ describe("SignatureInput", () => {
     await save();
     expect(saved).toHaveBeenCalledWith(null);
     expect(screen.getByText(/zu groß/)).toBeTruthy();
+  });
+
+  /** Wählt eine Datei im Feld, das `accept` nennt. */
+  const choose = (accept: string, file: File) =>
+    act(async () => {
+      const input = document.querySelector(`input[type=file][accept*="${accept}"]`)!;
+      fireEvent.change(input, { target: { files: [file] } });
+    });
+
+  it("fragt, bevor eine HTML-Datei den Quelltext ersetzt", async () => {
+    setup(markedSignature("<p>Anna</p>"));
+    const file = Object.assign(new File([], "neu.htm", { type: "text/html" }), {
+      arrayBuffer: async () => new TextEncoder().encode("<p>Neu</p>").buffer,
+    });
+    await choose("html", file);
+    await click("Abbrechen");
+    expect(source().value).toBe("<p>Anna</p>");
+    await choose("html", file);
+    await click("Ersetzen");
+    await waitFor(() => expect(source().value).toBe("<p>Neu</p>"));
+  });
+
+  it("sagt, wenn ein Bild ein Format hat, das nicht geht", async () => {
+    setup(markedSignature("<p>Anna</p>"));
+    await choose("image/png", new File(["<svg/>"], "logo.svg", { type: "image/svg+xml" }));
+    expect(screen.getByRole("alert").textContent).toContain("PNG, JPEG, GIF oder WebP");
   });
 });

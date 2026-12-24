@@ -46,4 +46,27 @@ describe("SignatureBlock", () => {
     expect(e.getHTML()).not.toContain("Weber");
     expect(e.getHTML()).toContain("<p>Hallo</p>");
   });
+
+  it("liegt beim Weiterspringen mit Tab nicht zwischen Text und „Senden“", () => {
+    const e = write(markedSignature(LAYOUT));
+    expect(e.view.dom.querySelector<HTMLElement>(".signature-block button")!.tabIndex).toBe(-1);
+  });
+
+  it("kommt nach dem Entfernen zurück, auch wenn inzwischen weitergeschrieben wurde", () => {
+    const undo: (() => void)[] = [];
+    editor = new Editor({
+      extensions: [
+        ...richText(),
+        SignatureBlock.configure({ onRemoved: (restore) => undo.push(restore) }),
+      ],
+      content: `<p>Hallo</p>${markedSignature(LAYOUT)}<p>Zitat</p>`,
+    });
+    editor.view.dom.querySelector<HTMLElement>(".signature-block button")!.click();
+    editor.commands.insertContentAt(1, "Guten Tag und ");
+    undo[0]!();
+    const html = editor.getHTML();
+    expect(html).toContain("<p>Guten Tag und Hallo</p>");
+    expect(html).toContain("<p>Zitat</p>");
+    expect(html).toContain(markedSignature(LAYOUT));
+  });
 });
