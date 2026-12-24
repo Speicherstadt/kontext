@@ -1,10 +1,12 @@
 /** Das Feld für eine Signatur: Umschalter „Editor / HTML“ und darunter, was gewählt ist. */
 import { EditorContent } from "@tiptap/react";
 import { Button } from "@/components/ui/button";
+import { pictureSource } from "@/lib/signature-gaps";
 import { EditorToolbar } from "@/mail-core/editor-toolbar";
 import { InsertImageButton } from "@/mail-core/insert-image";
 import { HtmlSource } from "@/mail-core/signature/html-source";
 import { EditPictureButton } from "@/mail-core/signature/picture-dialog";
+import { usePictureMenu } from "@/mail-core/signature/picture-menu";
 import type { SignatureInputState, SignatureMode } from "@/mail-core/signature/use-signature";
 import { m } from "@/paraglide/messages";
 
@@ -21,7 +23,20 @@ export const SignatureInput = ({
   /** Setzt für die Vorschau Platzhalter ein (die Firmen-Signatur). */
   filled?: (html: string) => string;
 }) => {
-  const { mode, switchTo, editor, insertPictures, source, change, upload, label } = signature;
+  const { mode, switchTo, editor, insertPictures, fill, source, change, upload, insert, label } =
+    signature;
+  const { menu, openAt } = usePictureMenu();
+  /** Ein Platzhalter im Text öffnet sein Menü; danach ist er ausgewählt, und Strg+V füllt ihn. */
+  const openGap = (target: Element) => {
+    const element = target.closest(".picture-gap");
+    if (!element || !editor) return;
+    const at = editor.state.selection.from;
+    openAt({
+      element,
+      onFile: (file) => void fill(pictureSource(element), file),
+      focus: () => void editor.chain().focus().setNodeSelection(at).run(),
+    });
+  };
   return (
     <div className="flex flex-col gap-2">
       <fieldset
@@ -54,7 +69,12 @@ export const SignatureInput = ({
               }
             />
           ) : null}
-          <EditorContent editor={editor} className="editor-content min-h-[140px]" />
+          <EditorContent
+            editor={editor}
+            className="editor-content min-h-[140px]"
+            onClick={(event) => openGap(event.target as Element)}
+          />
+          {menu}
         </div>
       ) : (
         <HtmlSource
@@ -63,6 +83,7 @@ export const SignatureInput = ({
           filled={filled}
           onChange={change}
           onPicture={(picture, file) => void upload(picture, file)}
+          onInsert={(files, at) => void insert(files, at)}
         />
       )}
     </div>

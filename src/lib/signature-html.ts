@@ -12,6 +12,7 @@ import DOMPurify from "dompurify";
 import { base64ToBytes } from "./bytes";
 import { FORBIDDEN_TAGS } from "./html";
 import { lookup } from "./lookup";
+import { fileName, nameElement, toGap, unnameElement } from "./signature-gaps";
 import { shownWidth } from "./signature-picture";
 import { inlineStyles } from "./signature-styles";
 
@@ -131,9 +132,6 @@ export type SignaturePicture = {
   state: "embedded" | "web" | "missing";
 };
 
-const fileName = (src: string) =>
-  /^(cid|data|blob):/i.test(src) ? "" : (src.split(/[\\/]/).at(-1) ?? "");
-
 const stateOf = (src: string, pictures: Record<string, string>): SignaturePicture["state"] => {
   const uri = lookup(pictures, src);
   if (uri) return pictureData(uri) ? "embedded" : "missing";
@@ -203,20 +201,18 @@ const collapseBreaks = (node: Node): void => {
   }
 };
 
-/**
- * Die Signatur zum Speichern oder für die Vorschau: bereinigt und mit ihren Bildern. Für ein Bild,
- * das noch fehlt, steht sein Alternativtext, nie ein kaputtes Bild. Stile aus `<style>` und vom
- * `<body>` stehen danach an den Elementen.
- */
-export const unfoldPictures = ({ html, pictures }: SignatureSource): string => {
+const unfold = ({ html, pictures }: SignatureSource, editing: boolean): string => {
   const doc = parseDocument(html);
   inlineStyles(doc);
   const { body } = doc;
   for (const img of body.querySelectorAll("img")) {
     const src = img.getAttribute("src") ?? "";
     const state = stateOf(src, pictures);
-    if (state === "missing") img.replaceWith(img.alt);
-    else if (state === "embedded") img.setAttribute("src", lookup(pictures, src)!);
+    if (editing) nameElement(img, src);
+    else unnameElement(img);
+    if (state === "embedded") img.setAttribute("src", lookup(pictures, src)!);
+    else if (state === "missing" && editing) toGap(img, src);
+    else if (state === "missing") img.replaceWith(img.alt);
     img.removeAttribute("data-cid");
   }
   collapseBreaks(body);
@@ -228,18 +224,29 @@ export const unfoldPictures = ({ html, pictures }: SignatureSource): string => {
   return cleanSignature(around.outerHTML);
 };
 
-/** Eingefügtes HTML ohne die Bilder, die hier niemand laden kann, und wie sie heißen. */
-export const withoutMissingPictures = (pasted: string): { html: string; missing: string[] } => {
+/**
+ * Die Signatur zum Speichern: bereinigt und mit ihren Bildern. Für ein Bild, das noch fehlt, steht
+ * sein Alternativtext, nie ein kaputtes Bild. Stile aus `<style>` und vom `<body>` stehen danach an
+ * den Elementen.
+ */
+export const unfoldPictures = (source: SignatureSource): string => unfold(source, false);
+
+/** Dasselbe für Vorschau und Editor: Ein fehlendes Bild ist ein Platzhalter (signature-gaps.ts). */
+export const unfoldForEditing = (source: SignatureSource): string => unfold(source, true);
+
+/** In den Editor eingefügtes HTML: Was hier niemand laden kann, ist ein Platzhalter. */
+export const pastedWithGaps = (pasted: string): string => {
   const html = withMediaType(pasted);
   const source = foldPictures({ html, pictures: {} });
   const missing = signaturePictures(source).filter(({ state }) => state === "missing");
-  if (!missing.length) return { html, missing: [] };
+  if (!missing.length) return html;
   const body = parse(html);
-  const gone = new Set(missing.map(({ src }) => lookup(source.pictures, src) ?? src));
+  const gaps = new Set(missing.map(({ src }) => src));
   for (const img of body.querySelectorAll("img")) {
-    if (gone.has(img.getAttribute("src") ?? "")) img.remove();
+    const src = img.getAttribute("src") ?? "";
+    if (gaps.has(src)) toGap(img, src);
   }
-  return { html: body.innerHTML, missing: missing.map(({ label }) => label) };
+  return body.innerHTML;
 };
 
 export type SignaturePart = {

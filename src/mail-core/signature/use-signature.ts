@@ -9,20 +9,32 @@ import { useToast } from "@/components/ui/toast";
 import { formatSize } from "@/lib/format";
 import { htmlToText } from "@/lib/html";
 import {
+  gapLabels,
+  gapsAsSource,
+  PICTURE_SELECTOR,
+  pictureSource,
+  withoutGaps,
+} from "@/lib/signature-gaps";
+import {
   foldPictures,
   isHtmlSignature,
   losesFormatting,
   markedSignature,
-  type SignaturePicture,
-  type SignatureSource,
+  pastedWithGaps,
   signaturePictures,
+  unfoldForEditing,
   unfoldPictures,
   unmarkedSignature,
-  withoutMissingPictures,
 } from "@/lib/signature-html";
 import { pictures as pictureFiles } from "@/mail-core/insert-image";
 import { richText } from "@/mail-core/rich-text";
-import { type ShrunkPicture, shrinkDataUri, shrinkPicture } from "@/mail-core/signature/shrink";
+import {
+  altOf,
+  type ShrunkPicture,
+  shrinkDataUri,
+  shrinkPicture,
+} from "@/mail-core/signature/shrink";
+import { useHtmlSource } from "@/mail-core/signature/use-html-source";
 import { m } from "@/paraglide/messages";
 import { byteLength, SIGNATURE_MAX_BYTES } from "../../../server/company/signature";
 
@@ -43,12 +55,42 @@ const replacePicture = (editor: Editor, uri: string, small: ShrunkPicture) =>
     return true;
   });
 
+/** Setzt ein Bild an die Stelle seines Platzhalters; eines ohne Namen nur, wo man steht. */
+const fillGap = (editor: Editor, missing: string, { uri, width }: ShrunkPicture, alt: string) =>
+  editor.commands.command(({ tr, state }) => {
+    tr.doc.descendants((node, position) => {
+      if (node.type.name !== "image" || node.attrs.missing !== missing) return;
+      if (!missing && position !== state.selection.from) return;
+      tr.setNodeMarkup(position, undefined, {
+        ...node.attrs,
+        src: uri,
+        missing: null,
+        width: node.attrs.width ?? width,
+        alt: node.attrs.alt || alt,
+      });
+    });
+    return true;
+  });
+
+/** Die Breite, die ein Platzhalter für sein Bild nennt. */
+const gapWidth = (editor: Editor, missing: string): number | null => {
+  const widths: (number | null)[] = [];
+  editor.state.doc.descendants((node) => {
+    if (node.attrs.missing === missing) widths.push(Number(node.attrs.width) || null);
+  });
+  return widths[0] ?? null;
+};
+
+/** Der Verweis des ausgewählten Platzhalters, sonst null. */
+const selectedGap = (editor: Editor | null): string | null =>
+  editor?.isActive("image") ? (editor.getAttributes("image").missing ?? null) : null;
+
 const useSignatureEditor = (content: string, label: string, onError: (message: string) => void) => {
   const insert = async (files: File[], view: { insert: (attrs: object) => void }) => {
     for (const file of files) {
       try {
         const { uri, width } = await shrinkPicture(file);
-        view.insert({ src: uri, width, alt: file.name.replace(/\.[^.]+$/, "") });
+        view.insert({ src: uri, width, alt: altOf(file) });
       } catch (error) {
         onError(m.common_error({ message: (error as Error).message }));
       }
@@ -63,20 +105,22 @@ const useSignatureEditor = (content: string, label: string, onError: (message: s
       handlePaste: (_view, event) => {
         const files = pictureFiles(event.clipboardData?.files);
         if (!files.length || event.clipboardData?.getData("text/plain")) return false;
-        insertPictures(files);
+        const missing = selectedGap(editor);
+        if (missing === null) insertPictures(files);
+        else void fill(missing, files[0]!);
         return true;
       },
       handleDrop: (_view, event, _slice, moved) => {
         const files = moved ? [] : pictureFiles(event.dataTransfer?.files);
         if (!files.length) return false;
         event.preventDefault();
-        insertPictures(files);
+        const gap = (event.target as Element).closest(PICTURE_SELECTOR);
+        if (gap) void fill(pictureSource(gap), files[0]!);
+        else insertPictures(files);
         return true;
       },
       transformPastedHTML: (html) => {
-        const { html: kept, missing } = withoutMissingPictures(html);
-        if (missing.length)
-          onError(m.signature_paste_missing({ names: missing.map(pictureName).join(", ") }));
+        const kept = pastedWithGaps(html);
         shrinkPasted(kept);
         return kept;
       },
@@ -100,40 +144,17 @@ const useSignatureEditor = (content: string, label: string, onError: (message: s
       insert: (attrs) =>
         editor?.chain().focus().insertContent({ type: "image", attrs }).run() ?? false,
     });
-  return { editor, insertPictures };
-};
-
-const useHtmlSource = (start: string, onError: (message: string) => void) => {
-  const [source, setSource] = useState<SignatureSource>(() =>
-    foldPictures({ html: start, pictures: {} }),
-  );
-  const setPicture = (src: string, uri: string) =>
-    setSource((current) => ({ ...current, pictures: { ...current.pictures, [src]: uri } }));
-
-  /** Neuer Quelltext: Bilder darin bekommen ihren Namen und werden verkleinert. */
-  const change = (html: string) => {
-    const next = foldPictures({ html, pictures: source.pictures });
-    setSource(next);
-    const added = signaturePictures(next).filter(
-      ({ src, state }) => state === "embedded" && !Object.hasOwn(source.pictures, src),
-    );
-    for (const { src, width } of added) {
-      // Lässt es sich nicht lesen, bleibt es, wie es kam.
-      void shrinkDataUri(next.pictures[src]!, width).then(
-        ({ uri }) => setPicture(src, uri),
-        () => undefined,
-      );
-    }
-  };
-
-  const upload = async ({ src, width }: SignaturePicture, file: File) => {
+  /** Das Bild für einen Platzhalter, in der Breite, die er nennt. */
+  const fill = async (missing: string, file: File) => {
+    if (!editor) return;
     try {
-      setPicture(src, (await shrinkPicture(file, width)).uri);
+      const small = await shrinkPicture(file, gapWidth(editor, missing));
+      fillGap(editor, missing, small, altOf(file));
     } catch (error) {
       onError(m.common_error({ message: (error as Error).message }));
     }
   };
-  return { source, change, upload };
+  return { editor, insertPictures, fill };
 };
 
 /** `start`: die gespeicherte Signatur; `label`: der Name des Feldes für Screenreader. */
@@ -143,8 +164,12 @@ export const useSignature = (start: string, label: string) => {
   const onError = (message: string) => toast.show(message, "error");
   const fromHtml = isHtmlSignature(start);
   const [mode, setMode] = useState<SignatureMode>(fromHtml ? "html" : "editor");
-  const { editor, insertPictures } = useSignatureEditor(fromHtml ? "" : start, label, onError);
-  const { source, change, upload } = useHtmlSource(
+  const { editor, insertPictures, fill } = useSignatureEditor(
+    fromHtml ? "" : start,
+    label,
+    onError,
+  );
+  const { source, change, upload, insert } = useHtmlSource(
     fromHtml ? unmarkedSignature(start) : "",
     onError,
   );
@@ -153,16 +178,13 @@ export const useSignature = (start: string, label: string) => {
   const switchTo = async (next: SignatureMode) => {
     if (next === mode || !editor) return;
     if (next === "html") {
-      change(written());
+      change(gapsAsSource(written()));
       setMode(next);
       return;
     }
-    const html = unfoldPictures(source);
+    const html = unfoldForEditing(source);
     editor.commands.setContent(html);
-    // Für ein fehlendes Bild steht in `html` schon sein Text; auch das ginge verloren.
-    const loses =
-      signaturePictures(source).some(({ state }) => state === "missing") ||
-      losesFormatting(html, editor.getHTML());
+    const loses = losesFormatting(html, editor.getHTML());
     const sure =
       !loses ||
       (await confirm({
@@ -173,15 +195,10 @@ export const useSignature = (start: string, label: string) => {
     if (sure) setMode(next);
   };
 
-  /** Die Signatur zum Speichern, oder null: zu groß, oder die Person lädt fehlende Bilder noch hoch. */
+  /** Die Signatur zum Speichern, oder null: zu groß, oder die Person fügt fehlende Bilder noch ein. */
   const finish = async (): Promise<{ html: string; text: string } | null> => {
-    const missing =
-      mode === "html"
-        ? signaturePictures(source).flatMap(({ label: name, state }, index) =>
-            state === "missing" ? [pictureName(name, index)] : [],
-          )
-        : [];
-    const unfolded = mode === "html" ? unfoldPictures(source) : written();
+    const missing = gapLabels(mode === "html" ? unfoldForEditing(source) : written());
+    const unfolded = mode === "html" ? unfoldPictures(source) : withoutGaps(written());
     const html = mode === "html" && unfolded.trim() ? markedSignature(unfolded) : unfolded;
     const size = byteLength(html);
     if (size > SIGNATURE_MAX_BYTES) {
@@ -193,7 +210,7 @@ export const useSignature = (start: string, label: string) => {
       missing.length &&
       !(await confirm({
         title: m.signature_missing_title(),
-        text: m.signature_missing_text({ names: missing.join(", ") }),
+        text: m.signature_missing_text({ names: missing.map(pictureName).join(", ") }),
         action: m.signature_missing_action(),
       }))
     )
@@ -201,7 +218,19 @@ export const useSignature = (start: string, label: string) => {
     return { html, text: htmlToText(html) };
   };
 
-  return { mode, switchTo, editor, insertPictures, source, change, upload, finish, label };
+  return {
+    mode,
+    switchTo,
+    editor,
+    insertPictures,
+    fill,
+    source,
+    change,
+    upload,
+    insert,
+    finish,
+    label,
+  };
 };
 
 export type SignatureInputState = ReturnType<typeof useSignature>;

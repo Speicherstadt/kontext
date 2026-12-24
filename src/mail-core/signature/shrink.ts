@@ -5,6 +5,9 @@ import { m } from "@/paraglide/messages";
 
 export type ShrunkPicture = { uri: string; width: number };
 
+/** Der Alternativtext eines neuen Bildes: sein Dateiname ohne Endung. */
+export const altOf = (file: File): string => file.name.replace(/\.[^.]+$/, "");
+
 const dataUri = async (blob: Blob) =>
   `data:${blob.type};base64,${bytesToBase64(new Uint8Array(await blob.arrayBuffer()))}`;
 

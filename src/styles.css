@@ -298,6 +298,9 @@
 .editor-content .ProseMirror .signature-block.ProseMirror-selectednode {
   outline: 2px solid var(--accent);
 }
+.editor-content .picture-gap.ProseMirror-selectednode {
+  outline: 2px solid var(--accent);
+}
 .editor-content .ProseMirror p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
   color: var(--muted);

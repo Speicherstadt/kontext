@@ -621,7 +621,10 @@ with its own API key and allows only what the company admin needs.
   they apply to (`src/lib/signature-styles.ts`). The browser sanitizes it when it is saved, when it is shown and
   when a mail is written (`src/lib/signature-html.ts`); the server checks only the size of the company template.
   Uploaded and embedded pictures are stored inside it as `data:` URIs; one with a web address stays a
-  link to the internet. The browser shrinks them, aiming for 40 KB each, because Stalwart by default takes
+  link to the internet. While editing, one that cannot be loaded (`cid:`, a file path) is an `<img>` without `src` whose
+  `data-picture` keeps its reference; preview and editor draw it as a placeholder (`src/lib/signature-gaps.ts`,
+  `src/mail-core/signature/gap.ts`), and saving puts the alternative text there.
+  The browser shrinks pictures, aiming for 40 KB each, because Stalwart by default takes
   at most 102,400 bytes per signature (`maxSignatureSize`); Kontext stops at 100,000. When a mail is
   written each embedded picture becomes a file of its own with a Content-ID. Unlike an attachment, which is uploaded at
   once, it stays in the browser until the draft is saved or the mail is sent, and goes out as an inline

@@ -1,0 +1,156 @@
+/**
+ * Die Vorschau einer HTML-Signatur. Jedes Bild darin ist ein Knopf: Ein Klick, Strg+V oder eine
+ * Datei, die man darauf zieht, setzt es ein, genau dort, wo es steht.
+ */
+import { useEffect, useRef } from "react";
+import { base64ToBytes } from "@/lib/bytes";
+import { formatSize } from "@/lib/format";
+import { GAP_SELECTOR, PICTURE_SELECTOR, pictureSource } from "@/lib/signature-gaps";
+import {
+  type SignaturePicture,
+  type SignatureSource,
+  signaturePictures,
+  unfoldForEditing,
+} from "@/lib/signature-html";
+import { pictures as pictureFiles } from "@/mail-core/insert-image";
+import { showSignature } from "@/mail-core/signature/frame";
+import { gapButton, pictureLabel } from "@/mail-core/signature/gap";
+import { usePictureMenu } from "@/mail-core/signature/picture-menu";
+import { pictureName } from "@/mail-core/signature/use-signature";
+import { m } from "@/paraglide/messages";
+
+/** Farben fest wie das Papier: Das dunkle Design der App gilt hier nicht. */
+const PICTURE_STYLE = `
+  .picture-gap { display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; max-width: 100%; margin: 0; padding: 0 6px; overflow: hidden; vertical-align: middle; border: 1px dashed #71717a; border-radius: 6px; background: #f4f4f5; color: #3f3f46; font: 12px/1.2 system-ui, sans-serif; cursor: pointer; }
+  .picture-gap svg { flex: none; }
+  .picture-gap span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .picture-gap:hover { background: #e4e4e7; }
+  img[role="button"] { cursor: pointer; }
+  img[role="button"]:hover { outline: 1px dashed #71717a; outline-offset: 2px; }
+  .picture-gap:focus-visible, img[role="button"]:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+`;
+
+/** Macht aus jedem Bild einen Knopf; ein fehlendes wird zum Platzhalter. */
+const makeEditable = (root: ShadowRoot) => {
+  const style = document.createElement("style");
+  style.textContent = PICTURE_STYLE;
+  root.append(style);
+  for (const gap of root.querySelectorAll<HTMLImageElement>(GAP_SELECTOR))
+    gap.replaceWith(gapButton(gap));
+  root.querySelectorAll<HTMLImageElement>(`img${PICTURE_SELECTOR}`).forEach((img, index) => {
+    img.setAttribute("role", "button");
+    img.tabIndex = 0;
+    const name = pictureName(pictureLabel(img), index);
+    img.setAttribute("aria-label", m.signature_picture_replace_label({ name }));
+  });
+};
+
+/** Das Bild der Signatur, das ein Ereignis traf; aus dem Shadow DOM heraus sagt es nur der Pfad. */
+const hitPicture = (event: Event): HTMLElement | null =>
+  event
+    .composedPath()
+    .find(
+      (node): node is HTMLElement => node instanceof HTMLElement && node.matches(PICTURE_SELECTOR),
+    ) ?? null;
+
+const stateText = ({ src, state }: SignaturePicture, pictures: Record<string, string>) => {
+  if (state === "web") return m.signature_picture_web();
+  if (state === "missing") return undefined;
+  const size = formatSize(base64ToBytes(pictures[src]!.split(",")[1] ?? "").length);
+  return m.signature_picture_embedded({ size });
+};
+
+export const Preview = ({
+  source,
+  filled,
+  onPicture,
+}: {
+  source: SignatureSource;
+  /** Setzt Platzhalter wie `[Name]` ein. */
+  filled: (html: string) => string;
+  onPicture: (picture: SignaturePicture, file: File) => void;
+}) => {
+  const host = useRef<HTMLDivElement>(null);
+  const { menu, openAt } = usePictureMenu();
+  const html = filled(unfoldForEditing(source));
+  const all = signaturePictures(source);
+  const pictureOf = (element: Element) => all.find(({ src }) => src === pictureSource(element));
+
+  useEffect(() => {
+    if (!host.current) return;
+    showSignature(host.current, html);
+    makeEditable(host.current.shadowRoot!);
+  }, [html]);
+
+  /** Nach dem Einsetzen steht dort ein neues Element; der Fokus bleibt an der Stelle. */
+  const focusAt = (index: number) =>
+    host.current?.shadowRoot?.querySelectorAll<HTMLElement>(PICTURE_SELECTOR)[index]?.focus();
+
+  const openMenu = (element: HTMLElement) => {
+    const picture = pictureOf(element);
+    const places = [...host.current!.shadowRoot!.querySelectorAll(PICTURE_SELECTOR)];
+    if (!picture) return;
+    openAt({
+      element,
+      info: stateText(picture, source.pictures),
+      onFile: (file) => onPicture(picture, file),
+      focus: () => focusAt(places.indexOf(element)),
+    });
+  };
+
+  // Am Dokument: Wo nichts zu schreiben ist, richtet Chromium `paste` nach der Auswahl, nicht nach dem Fokus.
+  useEffect(() => {
+    const paste = (event: ClipboardEvent) => {
+      const element = host.current?.shadowRoot?.activeElement;
+      const picture = element?.matches(PICTURE_SELECTOR) ? pictureOf(element) : undefined;
+      const [file] = pictureFiles(event.clipboardData?.files);
+      if (!picture || !file) return;
+      event.preventDefault();
+      onPicture(picture, file);
+    };
+    document.addEventListener("paste", paste);
+    return () => document.removeEventListener("paste", paste);
+  });
+
+  return (
+    <section aria-label={m.signature_preview()} className="flex flex-col gap-1.5">
+      <span className="text-[13px] text-muted">{m.signature_preview()}</span>
+      {html.trim() ? (
+        <div className="overflow-hidden rounded-lg border border-border">
+          {/* biome-ignore lint/a11y/noStaticElementInteractions: die Knöpfe stehen im Shadow DOM darin */}
+          <div
+            ref={host}
+            onClick={(event) => {
+              const element = hitPicture(event.nativeEvent);
+              if (element) openMenu(element);
+            }}
+            onKeyDown={(event) => {
+              const element = hitPicture(event.nativeEvent);
+              // Ein <button> klickt von selbst, ein Bild nicht.
+              if (element?.localName !== "img" || !["Enter", " "].includes(event.key)) return;
+              event.preventDefault();
+              openMenu(element);
+            }}
+            onDragOver={(event) => {
+              if (hitPicture(event.nativeEvent)) event.preventDefault();
+            }}
+            onDrop={(event) => {
+              const element = hitPicture(event.nativeEvent);
+              const picture = element && pictureOf(element);
+              const [file] = pictureFiles(event.dataTransfer.files);
+              if (!picture) return;
+              event.preventDefault();
+              if (file) onPicture(picture, file);
+            }}
+          />
+        </div>
+      ) : (
+        <p className="m-0 text-[13px] text-muted">{m.signature_preview_empty()}</p>
+      )}
+      {all.length ? (
+        <p className="m-0 text-[12px] text-muted">{m.signature_pictures_hint()}</p>
+      ) : null}
+      {menu}
+    </section>
+  );
+};

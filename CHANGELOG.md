@@ -10,6 +10,7 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 - Signatures: your own and the company signature take a finished signature as HTML (“Editor / HTML”, or
   load the file) with layout tables and fonts, and logos and pictures with alternative text, width and
   link. Pictures go out inside the mail. A signature from HTML is one closed block in the mail (#653).
+  A picture that did not come along with the HTML leaves a placeholder; click it to paste or choose one.
 - Mail: a picture in a quoted mail goes out as the picture shown there. A crafted mail could make a reply
   or forward carry another of its own pictures instead.
 - Deputy: what a colleague shares appears in your open app at once, and what they take back

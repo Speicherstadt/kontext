@@ -3,14 +3,17 @@
  * and highlight colour, and tables. Everything goes out as inline styles, since mail programs drop a
  * <style> block or ignore classes (Outlook, Gmail); a table brings its lines and spacing along.
  */
-import { Extension, type Extensions } from "@tiptap/core";
+import { Extension, type Extensions, type NodeViewRendererProps } from "@tiptap/core";
 import { Image } from "@tiptap/extension-image";
 import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
 import { BackgroundColor, Color, FontSize, TextStyle } from "@tiptap/extension-text-style";
 import { Plugin } from "@tiptap/pm/state";
+import type { NodeView } from "@tiptap/pm/view";
 import StarterKit from "@tiptap/starter-kit";
+import { GAP_SELECTOR, pictureSource, toGap } from "@/lib/signature-gaps";
 import { Indent } from "@/mail-core/indent";
 import { pastedTextHtml } from "@/mail-core/pasted-text";
+import { gapButton } from "@/mail-core/signature/gap";
 import { m } from "@/paraglide/messages";
 import { getLocale } from "@/paraglide/runtime";
 
@@ -58,6 +61,26 @@ export const HIGHLIGHTS: { label: () => string; color: string | null }[] = [
   { label: m.fmt_highlight_gray, color: "#e5e7eb" },
 ];
 
+/** A picture's gap: its button, selected by a click, so that a paste lands in it. */
+const gapView = ({ node, editor, getPos }: NodeViewRendererProps): NodeView => {
+  const img = document.createElement("img");
+  toGap(img, node.attrs.missing);
+  img.alt = node.attrs.alt ?? "";
+  if (node.attrs.width) img.width = node.attrs.width;
+  const dom = gapButton(img);
+  dom.addEventListener("click", () => {
+    const at = getPos();
+    if (at !== undefined) editor.commands.setNodeSelection(at);
+  });
+  return {
+    dom,
+    // Drawn anew once it holds its picture, or another name or width.
+    update: (next) => next.type === node.type && next.eq(node),
+    ignoreMutation: () => true,
+    stopEvent: (event) => !/^(drag|drop)/.test(event.type),
+  };
+};
+
 /**
  * An image in the text of a mail, resized by dragging its corners; it keeps its Content-ID
  * (`data-cid`, lib/inline-images.ts) and never grows past the width of the text. One that carries
@@ -69,6 +92,7 @@ const MailImage = Image.extend({
     return [
       { tag: this.options.allowBase64 ? "img[src]" : 'img[src]:not([src^="data:"])' },
       { tag: "img[data-cid][src]" },
+      ...(this.options.allowBase64 ? [{ tag: GAP_SELECTOR }] : []),
     ];
   },
   addAttributes() {
@@ -80,6 +104,14 @@ const MailImage = Image.extend({
         renderHTML: (attributes: { cid?: string | null }) =>
           attributes.cid ? { "data-cid": attributes.cid } : {},
       },
+      /** What a picture that did not come along was called; its gap stands here (signature/gap.ts). */
+      missing: {
+        default: null,
+        parseHTML: (element: HTMLElement) =>
+          element.matches(GAP_SELECTOR) ? pictureSource(element) : null,
+        renderHTML: ({ missing }: { missing?: string | null }) =>
+          missing == null ? {} : { "data-picture": missing },
+      },
     };
   },
   /** Tiptap's view leaves a width set otherwise than by its handles undrawn: a new view draws it. */
@@ -87,6 +119,7 @@ const MailImage = Image.extend({
     const create = this.parent?.();
     if (!create) return null;
     return (props) => {
+      if (props.node.attrs.missing !== null) return gapView(props);
       const view = create(props);
       const update = view.update?.bind(view);
       view.update = (node, ...rest) =>
