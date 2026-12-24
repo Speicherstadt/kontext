@@ -13,12 +13,14 @@ type Props = {
   eventId: string;
   event: CalendarEvent | undefined;
   start?: string;
+  /** Ende eines neuen Termins, wenn ein Zeitraum aufgezogen wurde. */
+  end?: string;
   /** Opens in the editor or with a copy, as the event's right-click menu asks (event-menu.tsx). */
   editor?: "edit" | "copy";
   onClose?: () => void;
 };
 
-export const EventDialog = ({ eventId, event, start, editor: startMode, onClose }: Props) => {
+export const EventDialog = ({ eventId, event, start, end, editor: startMode, onClose }: Props) => {
   const navigate = useNavigate();
   const isNew = eventId === "new";
   const [mode, setMode] = useState<"show" | "edit" | "copy">(
@@ -43,7 +45,7 @@ export const EventDialog = ({ eventId, event, start, editor: startMode, onClose 
         to: "/calendar",
         search: (prev) =>
           prev.event === eventId
-            ? { ...prev, event: undefined, start: undefined, editor: undefined }
+            ? { ...prev, event: undefined, start: undefined, end: undefined, editor: undefined }
             : prev,
       }));
   // Back to the event; the address no longer asks for the editor, so a reload shows the event.
@@ -86,6 +88,7 @@ export const EventDialog = ({ eventId, event, start, editor: startMode, onClose 
           series={copying ? undefined : series}
           copyOf={copying ? event : undefined}
           start={start}
+          end={end}
           onDone={close}
           onCancel={() => (isNew ? close() : show())}
         />

@@ -7,6 +7,7 @@ import {
   meetingNote,
   movePatch,
   newEventForm,
+  newEventMinutes,
   organizerFor,
   removeMeetingNote,
   seriesStart,
@@ -591,5 +592,24 @@ describe("notes in HTML", () => {
         "Besprechung: Jetzt beitreten <https://teams.microsoft.com/l/meetup-join/19>\nKennung: Xa7Lq2",
       descriptionContentType: "text/plain",
     });
+  });
+});
+
+describe("newEventMinutes", () => {
+  it("lasts until the end of a range pulled open in the grid", () => {
+    expect(newEventMinutes("2026-10-23T10:00:00", "2026-10-23T11:30")).toBe(90);
+    expect(newEventMinutes("2026-10-23T23:00:00", "2026-10-24T00:00")).toBe(60);
+  });
+  it("lasts an hour without an end, or with one not after the start", () => {
+    expect(newEventMinutes("2026-10-23T10:00:00")).toBe(60);
+    expect(newEventMinutes("2026-10-23T10:00:00", "2026-10-23T10:00")).toBe(60);
+    expect(newEventMinutes("2026-10-23T10:00:00", "2026-10-23T09:00")).toBe(60);
+  });
+  it("ends at the row it was pulled to on the day the clocks go back", () => {
+    const form = newEventForm(
+      "2026-10-25T01:00:00",
+      newEventMinutes("2026-10-25T01:00:00", "2026-10-25T04:00"),
+    );
+    expect(form.endTime).toBe("04:00");
   });
 });
