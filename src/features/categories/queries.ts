@@ -19,7 +19,7 @@ const send = async <T>(method: string, path: string, body?: unknown): Promise<T>
   return result;
 };
 
-/** By account id; a colleague's change shows up when the window is focused again. */
+/** By account id; a colleague's change comes over the live connection (live/use-live.ts). */
 export const useCategoryMap = (): Record<string, Category[]> =>
   useQuery({
     queryKey: KEY,
