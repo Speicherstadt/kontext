@@ -1665,7 +1665,8 @@ flowchart LR
 Every open app keeps a connection `/api/live` (server-sent events, `server/live/`). The server
 only remembers who is connected (`hub.ts`) and sends each event to those who may see it: new
 messages, “is typing …”, read markers, changed channels, who is online, changed task boards, calls
-and phone calls. Stalwart still reports mail itself (JMAP Push).
+and phone calls. Stalwart still reports mail itself (JMAP Push), except in accounts that are only
+shared ([Deputy](#vertretung)).
 
 - A comment every 25 seconds so that proxies do not close the quiet connection; Caddy does not
   compress the two streams (`deploy/Caddyfile`), otherwise events would arrive late.
@@ -1720,9 +1721,10 @@ in Gmail: list and reading pane are side by side, and the selection stays. On ph
 tablets, which cannot hover, selecting starts with “Select” beside the title or a long press on a
 mail; while it is active, a tap on the row selects instead of opening the mail (`rowClick` in
 `src/lib/selection.ts`, `src/components/use-long-press.ts`). While something is selected, a bar
-replaces the list's title: archive, delete, snooze, spam, read/unread, flag, tasks, forward as
-attachment, category, move. The bar stays on one line: what has no room goes behind “More actions”
-(`src/lib/fitting.ts`), next to replying when one mail is selected.
+lies over the list's title and search, so the rows do not move; it repeats the search term, and `/`
+clears the selection before it focuses the search. Its actions: archive, delete, snooze, spam,
+read/unread, flag, tasks, forward as attachment, category, move. They stay on one line: what has no
+room goes behind “More actions” (`src/lib/fitting.ts`), next to replying when one mail is selected.
 
 From `md` on, the list's right edge can be dragged between 320 and 640 px, or moved with the arrow
 keys; a double-click brings back the default (`src/components/shell/list-column.tsx`). The width is
@@ -2509,6 +2511,23 @@ stays open.
 Stalwart pushes nothing when someone joins or leaves a shared mailbox (a group). The app learns it from
 the answer to its next JMAP request, else when Stalwart's stream notices it at its next ping and ends
 (`PING_SECONDS` in `src/jmap/push.ts`) and the app connects anew, so within a minute.
+
+Nor does Stalwart push what happens inside an account that is only shared: it subscribes a person to the own
+account and those of their groups (`member_ids` in `crates/common/src/auth/access_token.rs`, checked against
+1.3.2). For the others the app asks (`src/features/live/use-shared-accounts.ts`), so new mails, events and
+contacts there show after up to 30 seconds:
+
+- It asks only for the states of mails, folders, events, calendars, contacts and address books
+  (`…/get` with `ids: []`, `src/jmap/shared-states.ts`) and loads an account again only when one changed.
+- An account counts as only shared if it lacks a capability the own account has: Stalwart leaves out sending,
+  rules and quota for accounts one is no member of (`crates/jmap/src/api/session.rs`). Without such an account
+  there is no request.
+- It asks every 30 seconds while the tab shows, and at once on coming back to it if the last answer is older
+  than 5 seconds. A hidden tab rests.
+- Many accounts go in requests of at most 16 calls, one after the other. A kind the account does not share or
+  the person may not use is not asked for again until the session changes, and an account taken back leaves with
+  the session.
+- After a failure the app waits 30 seconds, then twice as long each time, up to 5 minutes.
 
 “Share” sets exactly the chosen level; someone who already had more gets the chosen one.
 “Who has access” lists every colleague with read or write rights on one of the objects, including from the

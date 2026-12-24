@@ -6,6 +6,7 @@ import { Link, useParams } from "@tanstack/react-router";
 import { measureElement, useVirtualizer, type Virtualizer } from "@tanstack/react-virtual";
 import { Users } from "lucide-react";
 import { type ReactNode, type RefObject, useEffect, useRef } from "react";
+import { flushSync } from "react-dom";
 import { TabBar } from "@/components/shell/tab-bar-slot";
 import { Loading, PlaceholderRows } from "@/components/ui/placeholder";
 import type { MailSearch } from "@/features/mail/search-params";
@@ -128,23 +129,11 @@ export const FilterChips = ({
 
 type Picks = ReturnType<typeof useListPicks>;
 
-/** Title, counts, sorting and "Auswählen" – or the selection bar while mails are picked. */
-const ListTitle = ({ props, picks, showBar }: { props: Props; picks: Picks; showBar: boolean }) => {
+/** Titel, Zahlen, Sortieren und „Auswählen“; `min-h-7`, damit die Leiste auch bei großer Schrift passt. */
+const ListTitle = ({ props, picks }: { props: Props; picks: Picks }) => {
   const { rows, title, subtitle, unread, sortable = true } = props;
-  if (showBar)
-    return (
-      <SelectionBar
-        picked={picks.picked}
-        allPicked={picks.picked.length === rows.length && rows.length > 0}
-        onPickAll={picks.pickAll}
-        onClear={picks.clear}
-        folderId={props.folderId}
-        inJunk={props.inJunk ?? false}
-        isDraft={props.isDraft}
-      />
-    );
   return (
-    <div className="flex items-baseline justify-between gap-2">
+    <div className="flex min-h-7 items-baseline justify-between gap-2">
       <h1 className="m-0 truncate text-[30px] leading-tight font-semibold md:text-[18px]">
         {title}
         {subtitle ? (
@@ -171,7 +160,7 @@ type HeaderProps = {
 };
 
 const ListHeader = ({ props, picks, showBar, searchRef }: HeaderProps) => {
-  const { search, filters, listAction } = props;
+  const { rows, search, filters, listAction } = props;
   const chips = filters ?? (
     <FilterChips
       options={[
@@ -183,8 +172,25 @@ const ListHeader = ({ props, picks, showBar, searchRef }: HeaderProps) => {
   return (
     <header className="flex flex-col gap-3 px-4 pt-3 pb-3 md:pt-4">
       <PhoneBar accountLabel={props.accountLabel} />
-      <ListTitle props={props} picks={picks} showBar={showBar} />
-      <SearchBox ref={searchRef} key={search.q ?? ""} initial={search.q} />
+      {/* Die Leiste liegt über Titel und Suche: Die Zeilen bleiben stehen, der nächste Klick trifft. */}
+      <div className="grid *:col-start-1 *:row-start-1">
+        <div className={cn("flex min-w-0 flex-col gap-3", showBar && "invisible")}>
+          <ListTitle props={props} picks={picks} />
+          <SearchBox ref={searchRef} key={search.q ?? ""} initial={search.q} />
+        </div>
+        {showBar ? (
+          <SelectionBar
+            picked={picks.picked}
+            allPicked={picks.picked.length === rows.length && rows.length > 0}
+            onPickAll={picks.pickAll}
+            onClear={picks.clear}
+            folderId={props.folderId}
+            inJunk={props.inJunk ?? false}
+            isDraft={props.isDraft}
+            query={search.q}
+          />
+        ) : null}
+      </div>
       {listAction ? (
         <div className="flex items-center justify-between gap-2">
           {chips}
@@ -348,7 +354,12 @@ export const ListFrame = (props: Props) => {
     inJunk: props.inJunk ?? false,
     isDraft: props.isDraft,
   });
-  useListKeys({ rows, search, isDraft: props.isDraft, virtualizer, searchRef, pickOpen, onOpen });
+  const onSearch = () => {
+    // Die Leiste verdeckt das Suchfeld; erst ohne sie nimmt es den Fokus an.
+    flushSync(picks.clear);
+    searchRef.current?.focus();
+  };
+  useListKeys({ rows, search, isDraft: props.isDraft, virtualizer, onSearch, pickOpen, onOpen });
   return (
     <div className="flex h-full min-h-0 flex-col">
       <ListHeader props={props} picks={picks} showBar={showBar} searchRef={searchRef} />

@@ -1,0 +1,36 @@
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import type { EmailSummary } from "@/jmap/types";
+import { SelectionBar } from "./selection-bar";
+
+vi.mock("./selection-actions", () => ({
+  useSelectionActions: () => ({ targets: [], accountId: null }),
+}));
+vi.mock("../categories/queries", () => ({ useCategories: () => [] }));
+vi.stubGlobal(
+  "ResizeObserver",
+  class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  },
+);
+
+afterEach(cleanup);
+
+it("zeigt den Suchbegriff neben der Zahl, ohne ihn jedes Mal vorlesen zu lassen", () => {
+  const email = { id: "1", keywords: {}, mailboxIds: {} } as unknown as EmailSummary;
+  render(
+    <SelectionBar
+      picked={[{ accountId: "jonas", email }]}
+      allPicked
+      onPickAll={() => undefined}
+      onClear={() => undefined}
+      inJunk={false}
+      isDraft={false}
+      query="rechnung"
+    />,
+  );
+  expect(screen.getByText("· rechnung").closest("[aria-live]")).toBeNull();
+  expect(screen.getByText("1 ausgewählt").getAttribute("aria-live")).toBe("polite");
+});

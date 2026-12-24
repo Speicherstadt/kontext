@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { forwardRef, useImperativeHandle, useRef } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { EmailSummary } from "@/jmap/types";
 import { ListFrame, type Row } from "./list-frame";
@@ -36,8 +37,21 @@ vi.mock("./message-row", () => ({
   ),
 }));
 vi.mock("./phone-bar", () => ({ PhoneBar: () => null }));
-vi.mock("./search-box", () => ({ SearchBox: () => null }));
-vi.mock("./selection-bar", () => ({ SelectionBar: () => null }));
+// Wie im Browser: Ein verdecktes Feld nimmt den Fokus nicht an; jsdom kennt die Klasse nicht.
+vi.mock("./search-box", () => ({
+  SearchBox: forwardRef((_, ref) => {
+    const input = useRef<HTMLInputElement>(null);
+    useImperativeHandle(ref, () => ({
+      focus: () => {
+        if (!input.current?.closest(".invisible")) input.current?.focus();
+      },
+    }));
+    return <input ref={input} aria-label="Suche" />;
+  }),
+}));
+vi.mock("./selection-bar", () => ({
+  SelectionBar: ({ query }: { query?: string }) => <p>Leiste {query}</p>,
+}));
 vi.mock("./sort-menu", () => ({ SortMenu: () => null }));
 vi.mock("./eml-import", () => ({ useFileDrop: () => ({}) }));
 vi.mock("./queries", () => ({ useMailAccounts: () => [], useAllMailboxes: () => new Map() }));
@@ -101,4 +115,36 @@ it("Shift beginnt auch in „Alle Posteingänge“ und der Suche bei der Mail au
   expect(screen.getByText("2").getAttribute("aria-current")).toBe("true");
   fireEvent.click(screen.getByText("4"), { shiftKey: true });
   expect(picked()).toEqual(["2", "3", "4"]);
+});
+
+it("„/“ hebt die Auswahl auf und springt in die Suche, die sie verdeckt", () => {
+  route.accountId = "jonas";
+  show([{ email: mail("1") }], {});
+  fireEvent.click(screen.getByText("1"));
+  expect(screen.getByText("Leiste")).toBeTruthy();
+  fireEvent.keyDown(document.body, { key: "/" });
+  expect(document.activeElement).toBe(screen.getByLabelText("Suche"));
+  expect(screen.queryByText("Leiste")).toBeNull();
+});
+
+it("die Leiste nennt den Suchbegriff, dessen Feld sie verdeckt", () => {
+  route.accountId = "all";
+  show([{ email: mail("1") }], { q: "rechnung" });
+  fireEvent.click(screen.getByText("1"));
+  expect(screen.getByText("Leiste rechnung")).toBeTruthy();
+});
+
+it("„/“ wirkt auch, solange der Fokus nach dem Ankreuzen auf dem Kästchen steht", () => {
+  route.accountId = "jonas";
+  show([{ email: mail("1") }], {});
+  fireEvent.click(screen.getByText("1"));
+  const box = document.createElement("input");
+  box.type = "checkbox";
+  document.body.append(box);
+  box.focus();
+  fireEvent.keyDown(box, { key: "/" });
+  const focused = document.activeElement;
+  box.remove();
+  expect(screen.queryByText("Leiste")).toBeNull();
+  expect(focused).toBe(screen.getByLabelText("Suche"));
 });
