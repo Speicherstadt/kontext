@@ -207,7 +207,8 @@ Kontext is also on the iPhone, on Android (DAVx⁵) and in Thunderbird.
   linked documents, recent calls and “Call” through [telephony](telephony.md#was-man-damit-tut).
 - **Create and edit**, also “Save as contact” right next to a mail: several
   numbers with their type (Mobile, Work, Home, Fax) and several mail addresses (“+ Number”,
-  “+ Email”), position and department, website, birthday (it appears in the calendar under
+  “+ Email”), position and department, website (its link is checked
+  [as in a mail](mail.md#sicherheit)), birthday (it appears in the calendar under
   “Birthdays”), postal code and country as separate fields. Whatever else a contact from the phone or from a vCard
   has is kept when editing. [More](architecture.md#kontaktformular)
 - **Photos** on contacts: visible in the list, next to their mails and when they call; through

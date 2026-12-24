@@ -125,3 +125,18 @@ export const splitTextQuote = (text: string): { main: string; quote: string | nu
   const main = lines.slice(0, at).join("\n").trimEnd();
   return main ? { main, quote: lines.slice(at).join("\n") } : { main: text, quote: null };
 };
+
+/**
+ * What the user wrote around the quotes of a mail being written, above, between and below them;
+ * nothing for a reply without a word of its own. The editor keeps quotes as `blockquote` only.
+ */
+export const outsideQuotes = (html: string): string => {
+  if (typeof DOMParser === "undefined") return html;
+  const { body } = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
+  for (const quote of body.querySelectorAll("blockquote")) {
+    const before = quote.previousElementSibling;
+    if (before && ATTRIBUTION.test(before.textContent ?? "")) before.remove();
+    quote.remove();
+  }
+  return body.innerHTML;
+};

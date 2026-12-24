@@ -6,14 +6,13 @@
 import {
   AlarmClock,
   Archive,
+  Flag,
   ListChecks,
   Mail,
   MailOpen,
   Paperclip,
   ShieldAlert,
   ShieldCheck,
-  Star,
-  Tag,
   Trash2,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
@@ -30,40 +29,16 @@ import { useCategories } from "../categories/queries";
 import { SnoozeItems, type SnoozeTarget, SnoozeTimeDialog, useSnooze } from "../snooze/snooze-menu";
 import { TaskDialog, type TaskStart } from "../tasks/task-dialog";
 import { AnswerItems } from "./answer-items";
+import { CategorySubmenu } from "./category-menu";
 import type { Row } from "./list-frame";
 import type { useListPicks } from "./list-picks";
 import { MoveSubmenu } from "./message-more-menu";
-import { useSelectionActions } from "./selection-actions";
-import { type Actions, CategoryChecks } from "./selection-bar";
+import { type SelectionActions, useSelectionActions } from "./selection-actions";
 
 type Where = { folderId?: string; inJunk: boolean; isDraft: boolean };
 
-/** The categories of the one mailbox the mails are in, where it has any. */
-const CategorySubmenu = ({
-  accountId,
-  picked,
-  a,
-}: {
-  accountId: string;
-  picked: Picked[];
-  a: Actions;
-}) => {
-  const categories = useCategories(accountId);
-  if (!categories.length) return null;
-  return (
-    <MenuSub>
-      <MenuSubTrigger>
-        <Tag size={16} /> {m.categories_menu()}
-      </MenuSubTrigger>
-      <MenuSubContent aria-label={m.categories_menu()}>
-        <CategoryChecks accountId={accountId} categories={categories} picked={picked} a={a} />
-      </MenuSubContent>
-    </MenuSub>
-  );
-};
-
 /** Archive, delete, read, flag and spam, as the selection bar's buttons. */
-const MarkItems = ({ a, inJunk }: { a: Actions; inJunk: boolean }) => (
+const MarkItems = ({ a, inJunk }: { a: SelectionActions; inJunk: boolean }) => (
   <>
     <MenuItem onSelect={a.archive}>
       <Archive size={16} /> {m.mail_archive_action()}
@@ -76,7 +51,7 @@ const MarkItems = ({ a, inJunk }: { a: Actions; inJunk: boolean }) => (
       {a.read ? m.mail_mark_read() : m.mail_mark_unread()}
     </MenuItem>
     <MenuItem onSelect={a.markFlag}>
-      <Star size={16} className={a.flag ? undefined : "fill-warn text-warn"} />
+      <Flag size={16} className={a.flag ? undefined : "fill-flag-ink text-flag-ink"} />
       {a.flag ? m.mail_flag() : m.mail_unflag()}
     </MenuItem>
     <MenuItem onSelect={a.toggleSpam}>
@@ -157,6 +132,7 @@ const RowTasks = ({
 const RowMenu = ({ picked, folderId, inJunk, isDraft, onClear, onDialog }: MenuProps) => {
   const a = useSelectionActions({ picked, folderId, inJunk, onClear });
   const { accountId } = a;
+  const categories = useCategories(accountId ?? undefined);
   return (
     <>
       {picked.length === 1 && !isDraft ? (
@@ -171,7 +147,9 @@ const RowMenu = ({ picked, folderId, inJunk, isDraft, onClear, onDialog }: MenuP
       ) : null}
       {a.targets.length || accountId ? <MenuSeparator /> : null}
       {a.targets.length ? <MoveSubmenu groups={a.targets} onPick={a.moveTo} /> : null}
-      {accountId ? <CategorySubmenu accountId={accountId} picked={picked} a={a} /> : null}
+      {accountId && categories.length ? (
+        <CategorySubmenu accountId={accountId} categories={categories} picked={picked} a={a} />
+      ) : null}
       <MenuSeparator />
       <MenuItem
         onSelect={() => onDialog({ kind: "tasks", starts: a.taskStarts(), picked, onClear })}

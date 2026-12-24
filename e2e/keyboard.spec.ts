@@ -82,6 +82,7 @@ test.describe("Mit der Tastatur", () => {
     await page.keyboard.type("anna");
     await page.getByRole("option", { name: /Anna Weber/ }).click();
     await page.getByLabel("Betreff").fill(subject);
+    await page.getByRole("textbox", { name: "Ihre Nachricht …" }).fill("Bis morgen.");
     await page.getByLabel("Betreff").press("Control+Enter");
     await expect(page.getByRole("status")).toHaveText("Mail gesendet");
     await expect.poll(() => inboxSubjects("anna")).toContain(subject);

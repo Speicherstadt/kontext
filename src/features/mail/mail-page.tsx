@@ -11,7 +11,7 @@ import { composeSource, type MailSearch } from "@/features/mail/search-params";
 import type { Mailbox } from "@/jmap/types";
 import { shareStart } from "@/lib/mailto";
 import { takeShared } from "@/pwa/share-cache";
-import { combinedFolder } from "./combined-folders";
+import { combinedFolder, FLAGGED } from "./combined-folders";
 import { CombinedPage } from "./combined-page";
 import { Composer } from "./lazy-composer";
 import { MailLayout } from "./mail-layout";
@@ -21,6 +21,7 @@ import { MessageView } from "./message-view";
 import { useMailboxes } from "./queries";
 import { SearchPage } from "./search-page";
 import { SharedOffer } from "./shared-offer";
+import { useLeaveGoneMailbox } from "./use-leave-gone-account";
 
 /** The URL's account for the lists over all mailboxes: search and the combined folders. */
 export const ALL_ACCOUNTS = "all";
@@ -36,7 +37,9 @@ export const resolveMailbox = (
 type Props = { accountId: string; mailboxParam: string; search: MailSearch };
 
 export const MailPage = (props: Props) =>
-  props.accountId !== ALL_ACCOUNTS ? (
+  props.accountId !== ALL_ACCOUNTS && props.mailboxParam === FLAGGED.id ? (
+    <CombinedPage folder={FLAGGED} accountId={props.accountId} search={props.search} />
+  ) : props.accountId !== ALL_ACCOUNTS ? (
     <FolderPage {...props} />
   ) : props.mailboxParam === "search" ? (
     <SearchPage search={props.search} />
@@ -69,18 +72,19 @@ const FolderPage = ({ accountId, mailboxParam, search }: Props) => {
   const [taken, setTaken] = useState<string>();
   const offered = Boolean(search.shared && shared) && taken !== search.shared;
   const mailbox = resolveMailbox(mailboxes.data, mailboxParam);
+  const gone = useLeaveGoneMailbox(accountId, search);
   const navigate = useNavigate();
 
   // A folder that is gone (deleted elsewhere) falls back to the inbox.
   useEffect(() => {
-    if (mailboxes.data && !mailbox && mailboxParam !== "inbox") {
+    if (mailboxes.data && !mailbox && !gone && mailboxParam !== "inbox") {
       void navigate({
         to: "/mail/$accountId/$mailboxId",
         params: { accountId, mailboxId: "inbox" },
         replace: true,
       });
     }
-  }, [mailboxes.data, mailbox, mailboxParam, accountId, navigate]);
+  }, [mailboxes.data, mailbox, gone, mailboxParam, accountId, navigate]);
 
   return (
     <MailLayout
@@ -105,7 +109,7 @@ const FolderPage = ({ accountId, mailboxParam, search }: Props) => {
               })
             }
           />
-        ) : mailbox && search.compose && !waiting ? (
+        ) : (mailbox || gone) && search.compose && !waiting ? (
           <Composer
             key={`${search.compose}-${composeSource(search) ?? search.emails ?? ""}-${search.shared ?? ""}`}
             accountId={accountId}

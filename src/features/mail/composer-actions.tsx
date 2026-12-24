@@ -269,7 +269,7 @@ const StatusLines = ({
 const SendButtons = ({ sending, canSend, encrypt, linkChoice, onSendLater }: Props) => {
   const disabled = sending || !canSend || Boolean(encrypt && linkChoice);
   return (
-    <span className="flex">
+    <span className="order-last flex">
       <Button
         type="submit"
         variant="primary"
@@ -302,6 +302,8 @@ export const ComposerActions = (props: Props) => {
           hidden
           onChange={(e) => onAttach(e.target.files)}
         />
+        {/* First for Tab, right after the text; in sight at the far right (order-last). */}
+        <SendButtons {...props} />
         {/* Discarding at the far left, away from sending at the far right. */}
         <DiscardButton onDiscard={onDiscard} />
         <Button
@@ -360,7 +362,6 @@ export const ComposerActions = (props: Props) => {
             {m.mail_save_draft()}
           </Button>
         )}
-        <SendButtons {...props} />
       </div>
       <StatusLines {...props} />
     </div>

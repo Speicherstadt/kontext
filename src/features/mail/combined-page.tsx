@@ -2,7 +2,7 @@
  * Ein Sammelordner wie „Alle Posteingänge“ (`/mail/all/inbox`) oder „Alle Markierten“
  * (`/mail/all/flagged`, combined-folders.ts): die gemeinsame Liste, und die offene Mail gelesen
  * und beantwortet im Postfach, zu dem sie gehört (`account` in der Adresse), damit eine Antwort
- * aus info@ als info@ rausgeht.
+ * aus info@ als info@ rausgeht. Mit `accountId` dieselbe Liste für ein Postfach („Markiert“).
  */
 import { useMemo } from "react";
 import { usePersonalAccountId } from "@/account/queries";
@@ -15,33 +15,54 @@ import { MailLayout } from "./mail-layout";
 import { MailReader } from "./mail-reader";
 import { MailSidebar } from "./mail-sidebar";
 import { useAllMailboxes, useMailAccounts } from "./queries";
+import { useCloseGoneMail, useLeaveGoneMailbox } from "./use-leave-gone-account";
 
 export const CombinedPage = ({
   folder,
+  accountId,
   search,
 }: {
   folder: CombinedFolder;
+  /** Nur dieses Postfach; ohne Angabe alle. */
+  accountId?: string;
   search: MailSearch;
 }) => {
-  const accounts = useMailAccounts();
-  const own = accounts.find((account) => account.isPersonal);
+  useLeaveGoneMailbox(accountId, search);
+  useCloseGoneMail(accountId ? {} : search);
+  const all = useMailAccounts();
+  const accounts = useMemo(
+    () => (accountId ? all.filter((account) => account.id === accountId) : all),
+    [all, accountId],
+  );
+  // Das Postfach für eine neue Mail und die Seitenleiste; sie bleibt, wenn es das Postfach der
+  // Adresse nicht (mehr) gibt.
+  const homeId = accountId ?? all.find((account) => account.isPersonal)?.id;
   const mailboxes = useAllMailboxes();
   const me = usePersonalAccountId();
   const sources = useMemo(
     () => combinedSources(folder, accounts, mailboxes, me),
     [folder, accounts, mailboxes, me],
   );
-  const readerAccount = search.account ?? own?.id;
-  const composeAccount = search.compose === "new" ? own?.id : readerAccount;
+  const readerAccount = search.account ?? homeId;
+  const composeAccount = search.compose === "new" ? homeId : readerAccount;
 
   return (
     <MailLayout
       search={search}
-      sidebar={own ? <MailSidebar accountId={own.id} mailbox={undefined} view={folder.id} /> : null}
+      sidebar={
+        homeId ? (
+          <MailSidebar
+            accountId={homeId}
+            mailbox={undefined}
+            {...(accountId ? { flagged: true } : { view: folder.id })}
+          />
+        ) : null
+      }
       list={
         sources.length ? (
           <CombinedList
-            key={folder.id}
+            key={`${folder.id}-${accountId ?? ""}`}
+            single={Boolean(accountId)}
             folder={folder}
             sources={sources}
             mailboxes={mailboxes}

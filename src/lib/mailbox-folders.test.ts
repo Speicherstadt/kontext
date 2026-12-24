@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Mailbox } from "@/model/jmap";
-import { mailboxFolders } from "./mailbox-folders";
+import { mailboxFolders, topSiblings } from "./mailbox-folders";
 
 const box = (
   id: string,
@@ -70,5 +70,24 @@ describe("mailboxFolders", () => {
   it("hat ohne Posteingang keine Unterordner, die vorn stehen", () => {
     const { folders } = mailboxFolders([box("B", null), box("A", null)], { hideEmpty: true });
     expect(folders.map((node) => node.mailbox.id)).toEqual(["A", "B"]);
+  });
+});
+
+describe("topSiblings", () => {
+  it("sortiert Unterordner des Posteingangs nur unter sich um", () => {
+    const mailboxes = [
+      box("Inbox", "inbox"),
+      box("Anfragen", null, { parentId: "Inbox" }),
+      box("Angebote", null, { parentId: "Inbox" }),
+      box("Erledigt", null),
+      box("Kunden", null),
+    ];
+    const { folders } = mailboxFolders(mailboxes, { hideEmpty: false });
+    const siblings = (id: string) =>
+      topSiblings(folders.find((node) => node.mailbox.id === id)!, folders, mailboxes).map(
+        (node) => node.mailbox.id,
+      );
+    expect(siblings("Anfragen")).toEqual(["Anfragen", "Angebote"]);
+    expect(siblings("Kunden")).toEqual(["Erledigt", "Kunden"]);
   });
 });

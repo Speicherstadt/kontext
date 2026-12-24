@@ -2,14 +2,14 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef } from "react";
 import { useClient } from "@/auth/auth";
-import { useSession } from "@/auth/session";
+import { isAccountGone, useSession } from "@/auth/session";
 import { useToast } from "@/components/ui/toast";
 import { useAddressSuggestions } from "@/contacts-core/use-suggestions";
 import { usePrincipals } from "@/directory/queries";
 import { useEncryptedByStalwart } from "@/features/pgp/raw-mail";
 import type { Identity, Mailbox } from "@/jmap/types";
 import { sameAddress } from "@/lib/addresses";
-import { type ComposeMode, switchReplyTo } from "@/lib/compose";
+import type { ComposeMode } from "@/lib/compose";
 import { findRole } from "@/lib/mailboxes";
 import type { SendRoute } from "@/lib/send-route";
 import { useExternalQuestion } from "@/mail-core/external-question";
@@ -32,7 +32,8 @@ import {
 import { useComposerFill } from "./composer-fill";
 import { useComposerImages } from "./composer-images";
 import { sendWith } from "./composer-send";
-import { type ComposerState, useComposerState } from "./composer-state";
+import { type ComposerState, switchSender, useComposerState } from "./composer-state";
+import { useEmptyQuestion } from "./empty-question";
 import { useInlineImageUrls } from "./inline-image-urls";
 import { useEmail } from "./queries";
 import { useRemoteImages } from "./remote-images";
@@ -40,6 +41,7 @@ import { useTakeBack } from "./take-back";
 import { useEmlForward } from "./use-eml-forward";
 import { useEncryptedSend } from "./use-encrypted-send";
 import { useHeldFiles } from "./use-held-files";
+import { useSenderAfterMove } from "./use-sender-after-move";
 
 export type ComposerProps = {
   accountId: string;
@@ -74,16 +76,10 @@ const useOriginal = ({ accountId, mode, sourceEmailId, forwardIds }: ComposerPro
   return { asEml, source: source.data, eml, originalImages, originalRemote, serverEncrypted };
 };
 
-/** Another sender: its default „Antwort an“ comes along, unless one was written by hand. */
 const pickIdentityWith = (state: ComposerState, identities: Identity[]) => (id: string) => {
-  const next = switchReplyTo(
-    state.replyTo,
-    identities.find((i) => i.id === state.identityId),
-    identities.find((i) => i.id === id),
-  );
-  state.setReplyTo(next);
-  if (next.length) state.setShowReplyTo(true);
-  state.setIdentityId(id);
+  const byId = (wanted: string) => identities.find((identity) => identity.id === wanted);
+  const next = byId(id);
+  if (next) switchSender(state, byId(state.identityId), next);
 };
 
 /** The form with its editor, its pictures and its files. */
@@ -156,6 +152,7 @@ type SendBase = {
   form: Form;
   route: SendRoute;
   identity: Identity | undefined;
+  identities: Identity[];
   drafts: Mailbox | undefined;
   sent: Mailbox | undefined;
   outgoing: OutgoingInput;
@@ -177,7 +174,7 @@ const useGroupViaOwn = (route: SendRoute, ownId: string | undefined) => {
 /** Sending: with the Pflichtangaben, encrypted or signed, "Rückgängig", the question about outside. */
 const useSending = (
   props: ComposerProps,
-  { form, route, identity, drafts, sent, outgoing, draft, ownId }: SendBase,
+  { form, route, identity, identities, drafts, sent, outgoing, draft, ownId }: SendBase,
 ) => {
   const { state, editor, files, held } = form;
   const pgp = useEncryptedSend(
@@ -187,6 +184,7 @@ const useSending = (
   );
   const legalFooter = useLegalFooter();
   const external = useExternalQuestion("mail");
+  const askEmpty = useEmptyQuestion(state.subjectField, editor);
   const groupViaOwn = useGroupViaOwn(route, ownId);
   const send = sendWith({
     ...props,
@@ -198,6 +196,7 @@ const useSending = (
     groupViaOwn,
     copyTo: route.copyTo,
     identity,
+    identities,
     drafts,
     sent,
     html: () => editor?.getHTML() ?? "",
@@ -206,6 +205,7 @@ const useSending = (
     legalFooter,
     pgp,
     external,
+    askEmpty,
     undoSeconds: useUndoSeconds(),
     takeBack: useTakeBack(),
     markSaved: draft.markSaved,
@@ -225,6 +225,13 @@ export const useComposer = (props: ComposerProps) => {
   // The sender picked; it may go out through a shared mailbox (lib/send-route.ts).
   const identity = identities.find((i) => i.id === state.identityId);
   const { route, viaGroup } = useSendRoute(sender, identity);
+  useSenderAfterMove({
+    state,
+    isGone: (accountId) => isAccountGone(session, accountId),
+    accountId: route.accountId,
+    identities,
+    username: session?.username ?? "",
+  });
   const drafts = findRole(route.mailboxes, "drafts");
   const sent = findRole(route.mailboxes, "sent");
   const autocrypt = useAutocryptHeader(identity?.email);
@@ -250,6 +257,7 @@ export const useComposer = (props: ComposerProps) => {
     form,
     route,
     identity,
+    identities,
     drafts,
     sent,
     outgoing,

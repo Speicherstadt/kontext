@@ -20,6 +20,9 @@ export const isTyping = (target: EventTarget | null): boolean => {
 export const dialogOpen = (): boolean =>
   document.querySelector('[role="dialog"], [role="alertdialog"]') !== null;
 
+/** Ein offenes Menü nimmt Esc für sich, wie ein Dialog. */
+export const menuOpen = (): boolean => document.querySelector('[role="menu"]') !== null;
+
 /**
  * The key a shortcut is named by ("j", "U", "#", "esc", "left"); none while Ctrl, Alt or Cmd is
  * held, those belong to the browser.

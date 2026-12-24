@@ -30,6 +30,18 @@ const DROPPED_RESPONSE_HEADERS = [
   "www-authenticate",
 ];
 
+/**
+ * Stalwart's event stream with a comment ahead: Bun sends the headers of an answer with its first
+ * bytes (measured with 1.4.5), and a quiet mailbox has none until the first ping. Without them the app does not know that
+ * it is connected and does not catch up on what it missed.
+ */
+const startAtOnce = (events: ReadableStream<Uint8Array>): ReadableStream<Uint8Array> =>
+  events.pipeThrough(
+    new TransformStream<Uint8Array, Uint8Array>({
+      start: (controller) => controller.enqueue(new TextEncoder().encode(": connected\n\n")),
+    }),
+  );
+
 export const createJmapProxy =
   (env: Env, auth: Auth, grants: Grants) =>
   async (request: Request): Promise<Response> => {
@@ -76,5 +88,7 @@ export const createJmapProxy =
       showInTab(responseHeaders, url);
     }
     responseHeaders.set("cache-control", responseHeaders.get("cache-control") ?? "no-store");
-    return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
+    const isEventStream = responseHeaders.get("content-type")?.startsWith("text/event-stream");
+    const body = isEventStream && upstream.body ? startAtOnce(upstream.body) : upstream.body;
+    return new Response(body, { status: upstream.status, headers: responseHeaders });
   };

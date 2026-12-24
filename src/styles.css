@@ -27,6 +27,11 @@
   --ok: #15803d;
   --note: #fefce8;
   --noteborder: #fde68a;
+  /* Zeile einer markierten Mail (message-row.tsx), kräftiger offen, ausgewählt oder unter der Maus.
+     Text und Hinweise darauf halten 4,5:1, die Flagge 3:1 (flag-row-contrast.test.ts). */
+  --flag: #fff4e5;
+  --flag-strong: #ffe8cc;
+  --flag-ink: #c2410c;
   /* Chat bubbles: the others' grey, one's own a light accent tint, both with the normal text. */
   --bubble: #f4f4f5;
   --bubble-own: #e3ecfd;
@@ -56,6 +61,9 @@
   --ok: #22c55e;
   --note: #1c1a10;
   --noteborder: #3f3a1d;
+  --flag: #1f170c;
+  --flag-strong: #2a1f10;
+  --flag-ink: #f59e0b;
   --bubble: #1f1f23;
   /* Dark enough that a mention (accent-ink on accent/10) keeps 4.5:1 in it. */
   --bubble-own: #111e36;
@@ -82,6 +90,9 @@
   --color-ok: var(--ok);
   --color-note: var(--note);
   --color-noteborder: var(--noteborder);
+  --color-flag: var(--flag);
+  --color-flag-strong: var(--flag-strong);
+  --color-flag-ink: var(--flag-ink);
   --color-bubble: var(--bubble);
   --color-bubble-own: var(--bubble-own);
   --font-sans: "Geist Variable", system-ui, sans-serif;
@@ -146,6 +157,12 @@
     }
   }
   button {
+    cursor: pointer;
+  }
+  /* Ein Label um eine Checkbox oder ein Radio schaltet beim Klick auf seinen Text mit: Dort zeigt
+     der Zeiger es auch an, nicht erst über dem Kästchen. */
+  label:has(input:is([type="checkbox"], [type="radio"]):not(:disabled)),
+  input:is([type="checkbox"], [type="radio"]):not(:disabled) {
     cursor: pointer;
   }
   /* One line weight for every icon, whatever its size: lucide scales the stroke with the icon

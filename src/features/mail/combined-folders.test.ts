@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 import type { Mailbox } from "@/jmap/types";
 import { assignmentConditions } from "@/lib/assignment";
 import type { MailAccount } from "@/lib/mail-accounts";
-import { COMBINED_FOLDERS, combinedFolder, combinedSources, folderCount } from "./combined-folders";
+import {
+  COMBINED_FOLDERS,
+  combinedFolder,
+  combinedSources,
+  FLAGGED,
+  folderCount,
+} from "./combined-folders";
 
 const account = (id: string, isPersonal: boolean): MailAccount => ({
   id,
@@ -96,6 +102,15 @@ describe("combinedSources", () => {
   });
 });
 
+describe("„Markiert“ in einem Postfach", () => {
+  it("fragt genau das ab, was dieses Postfach zu „Alle Markierten“ beiträgt", () => {
+    expect(FLAGGED.title()).toBe("Markiert");
+    expect(combinedSources(FLAGGED, [info], mailboxes, undefined)).toEqual(
+      sources("flagged").filter(({ account: a }) => a.id === "info"),
+    );
+  });
+});
+
 describe("folderCount", () => {
   it("counts unread mails in the inboxes, all mails on Wiedervorlage, nothing in Sent", () => {
     expect(folderCount(combinedFolder("inbox"), sources("inbox"))).toBe(5);
@@ -106,5 +121,12 @@ describe("folderCount", () => {
   it("shows Alle mir zugewiesenen with one shared mailbox, the others from two mailboxes", () => {
     const shownFrom = Object.fromEntries(COMBINED_FOLDERS.map((f) => [f.id, f.shownFrom]));
     expect(shownFrom).toEqual({ inbox: 2, assigned: 1, flagged: 2, snoozed: 2, sent: 2 });
+  });
+});
+
+describe("showsHeld", () => {
+  it("lets only Alle Gesendet mark the mails the server still holds", () => {
+    const marked = COMBINED_FOLDERS.filter((folder) => folder.showsHeld).map((folder) => folder.id);
+    expect(marked).toEqual(["sent"]);
   });
 });

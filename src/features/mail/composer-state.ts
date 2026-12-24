@@ -1,8 +1,8 @@
 /** The state of the mail being written: its fields, the files, the draft and the send in progress. */
 import { useRef, useState } from "react";
 import type { OutgoingAttachment } from "@/jmap/mail";
-import type { EmailAddress } from "@/jmap/types";
-import type { ComposeMode } from "@/lib/compose";
+import type { EmailAddress, Identity } from "@/jmap/types";
+import { type ComposeMode, switchReplyTo } from "@/lib/compose";
 import type { SavedDraft } from "@/lib/send-route";
 
 /** Sender, recipients and subject. */
@@ -15,6 +15,7 @@ const useAddressFields = () => {
   const [replyTo, setReplyTo] = useState<EmailAddress[]>([]);
   const [showReplyTo, setShowReplyTo] = useState(false);
   const [subject, setSubject] = useState("");
+  const subjectField = useRef<HTMLInputElement>(null);
   return {
     identityId,
     setIdentityId,
@@ -32,6 +33,7 @@ const useAddressFields = () => {
     setShowReplyTo,
     subject,
     setSubject,
+    subjectField,
   };
 };
 
@@ -109,3 +111,15 @@ export const useComposerState = (
 };
 
 export type ComposerState = ReturnType<typeof useComposerState>;
+
+/** Another sender: its default „Antwort an“ comes along, unless one was written by hand. */
+export const switchSender = (
+  state: ComposerState,
+  previous: Identity | undefined,
+  next: Identity,
+): void => {
+  const replyTo = switchReplyTo(state.replyTo, previous, next);
+  state.setReplyTo(replyTo);
+  if (replyTo.length) state.setShowReplyTo(true);
+  state.setIdentityId(next.id);
+};

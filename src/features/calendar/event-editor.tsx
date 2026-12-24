@@ -45,6 +45,7 @@ import { AvailabilityPanel } from "./availability-panel";
 import { attendeeList } from "./availability-queries";
 import { useEventMutations } from "./mutations";
 import { PlaceField } from "./place-field";
+import { PrivateField } from "./private-field";
 import { calendarOf, calendarOption, useCalendarRefs, useMyAddresses } from "./queries";
 import { ReminderFields } from "./reminder-fields";
 import { RepeatFields } from "./repeat-fields";
@@ -282,17 +283,10 @@ export const EventEditor = ({ event, series, start, end, copyOf, onDone, onCance
         {m.calendar_event_all_day()}
       </label>
       {mayBePrivate ? (
-        <label className="flex items-start gap-2 text-[14px]">
-          <Checkbox
-            checked={form.private}
-            onChange={(e) => setForm((current) => ({ ...current, private: e.target.checked }))}
-            className="mt-0.5 size-4 shrink-0"
-          />
-          <span className="flex flex-col">
-            {m.calendar_event_private()}
-            <span className="text-[13px] text-muted">{m.calendar_event_private_hint()}</span>
-          </span>
-        </label>
+        <PrivateField
+          checked={form.private}
+          onChange={(checked) => setForm((current) => ({ ...current, private: checked }))}
+        />
       ) : null}
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <TimeFields

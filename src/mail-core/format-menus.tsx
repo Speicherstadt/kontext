@@ -39,8 +39,14 @@ const FormatMenu = ({
         </button>
       </Tooltip>
     </MenuTrigger>
-    {/* Focus goes back to the text, so the choice applies where the cursor was. */}
-    <MenuContent align="start" onCloseAutoFocus={(event) => event.preventDefault()}>
+    {/* After a choice the focus is in the text and stays there; after Escape it goes back to the
+        button. */}
+    <MenuContent
+      align="start"
+      onCloseAutoFocus={(event) => {
+        if (document.activeElement?.closest('[contenteditable="true"]')) event.preventDefault();
+      }}
+    >
       {children}
     </MenuContent>
   </MenuRoot>

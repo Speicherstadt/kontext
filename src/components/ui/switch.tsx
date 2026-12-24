@@ -11,22 +11,26 @@ export const Switch = ({
   children,
   label,
   disabled,
+  "aria-describedby": describedBy,
 }: {
   checked: boolean;
   onChange: (checked: boolean) => void;
   children?: ReactNode;
   label?: string;
   disabled?: boolean;
+  /** The hint to the switch (`useHint`): its description, not part of its name. */
+  "aria-describedby"?: string;
 }) => (
   <button
     type="button"
     role="switch"
     aria-checked={checked}
     aria-label={label}
+    aria-describedby={describedBy}
     disabled={disabled}
     onClick={() => onChange(!checked)}
     className={cn(
-      "flex items-center justify-between gap-3 text-left text-[13px] disabled:opacity-50",
+      "flex items-center justify-between gap-3 text-left text-[13px] disabled:cursor-not-allowed disabled:opacity-50",
       children ? "w-full" : "shrink-0",
     )}
   >

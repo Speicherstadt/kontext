@@ -62,7 +62,8 @@ const autosaveWith = (input: DraftInput, isEmpty: () => boolean) => async (): Pr
   // waiting would overwrite the draft just written.
   if (state.left.current) return;
   // An encrypted mail is not kept on the server unencrypted, not even as a draft.
-  if (!identity || !drafts || isEmpty() || state.encrypt) return;
+  if (isEmpty() || state.encrypt) return;
+  if (!identity || !drafts) throw new Error(m.mail_draft_no_place());
   const run = (async () => {
     const mail = await input.draftMail();
     const id = await saveDraft(client, mail, drafts.id);
@@ -94,26 +95,33 @@ const useAutosave = (input: DraftInput, autosave: () => Promise<void>, isEmpty: 
   const { state } = input;
   const { to, cc, bcc, replyTo, subject, attachments, identityId } = state;
   const changeKey = `${state.changes}|${JSON.stringify([to, cc, bcc, replyTo, subject, attachments.length, identityId])}`;
-  const lastSaved = useRef(changeKey);
+  const lastSaved = useRef<string | null>(changeKey);
   useEffect(() => {
     if (!state.initialized.current || state.sending || changeKey === lastSaved.current) return;
-    const timer = setTimeout(() => {
-      lastSaved.current = changeKey;
-      void autosave().catch(() => undefined);
-    }, 2000);
+    const timer = setTimeout(() => void save().catch(() => undefined), 2000);
     return () => clearTimeout(timer);
   });
+  /** What was refused still counts as unsaved. */
+  const save = async () => {
+    lastSaved.current = changeKey;
+    try {
+      await autosave();
+    } catch (error) {
+      if (lastSaved.current === changeKey) lastSaved.current = null;
+      throw error;
+    }
+  };
   /** Saves what changed since the last save now, without waiting for the autosave. */
   const saveNow = async () => {
-    if (state.initialized.current && changeKey !== lastSaved.current && !isEmpty()) {
-      lastSaved.current = changeKey;
-      await autosave().catch(() => undefined);
-    }
+    // A save under way may still be refused.
+    await state.saving.current?.catch(() => undefined);
+    // Also before the form is filled: what is written while the senders load would be lost.
+    if (changeKey !== lastSaved.current && !isEmpty()) await save();
   };
   // The ref keeps the registered save on this render's state.
   const flushRef = useRef(saveNow);
   flushRef.current = async () => {
-    await saveNow();
+    await saveNow().catch(() => undefined);
     await state.saving.current?.catch(() => undefined);
   };
   useEffect(() => registerDraftFlush(() => flushRef.current()), []);
@@ -121,7 +129,7 @@ const useAutosave = (input: DraftInput, autosave: () => Promise<void>, isEmpty: 
   const markSaved = () => {
     lastSaved.current = changeKey;
   };
-  return { saveNow, markSaved };
+  return { save, saveNow, markSaved };
 };
 
 export const useComposerDraft = (input: DraftInput) => {
@@ -134,18 +142,24 @@ export const useComposerDraft = (input: DraftInput) => {
     pics.images.length === 0 &&
     !(editor?.getText().trim() ?? "");
   const autosave = autosaveWith(input, isEmpty);
-  const { saveNow, markSaved } = useAutosave(input, autosave, isEmpty);
+  const { save, saveNow, markSaved } = useAutosave(input, autosave, isEmpty);
 
-  /** Closing keeps the work: unsaved changes are saved as a draft first. */
+  /** Closing keeps the work: unsaved changes are saved as a draft first, else the mail stays open. */
   const close = async () => {
-    await saveNow();
+    try {
+      await saveNow();
+    } catch (error) {
+      toast.show(m.mail_draft_not_saved({ message: (error as Error).message }), "error");
+      return;
+    }
     await leave();
   };
 
   /** Throws the mail away, including its draft. */
   const discard = async () => {
     markSaved();
-    if (state.saving.current) await state.saving.current;
+    // A save under way may be refused; there is nothing left to keep then.
+    await state.saving.current?.catch(() => undefined);
     const saved = state.savedDraft.current;
     if (saved) {
       await removeDraft(client, saved).catch(() => undefined);
@@ -162,8 +176,7 @@ export const useComposerDraft = (input: DraftInput) => {
       return;
     }
     try {
-      markSaved();
-      await autosave();
+      await save();
       toast.show(m.mail_draft_saved());
       await leave();
     } catch (error) {

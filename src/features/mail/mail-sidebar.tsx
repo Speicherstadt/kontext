@@ -3,33 +3,24 @@
  * eigene Postfach, die anderen Postfächer (alle gleich aufgebaut, mailboxes-nav.tsx), Kategorien,
  * Speicher. Der offene Ordner kann in jedem Postfach liegen.
  */
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { ChevronLeft, SquarePen } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogActions } from "@/components/ui/dialog";
-import { Input, Label } from "@/components/ui/input";
-import { useToast } from "@/components/ui/toast";
 import type { Mailbox } from "@/jmap/types";
 import { cn } from "@/lib/cn";
 import { formatSize } from "@/lib/format";
-import { type FolderNode, flattenTree, folderTree } from "@/lib/mailboxes";
+import { newFolderPlaces } from "@/lib/mailboxes";
 import { storageLevel } from "@/lib/storage";
 import { useOwnAddresses } from "@/mail-core/own-addresses";
 import { m } from "@/paraglide/messages";
 import { CategoryNav } from "../categories/category-nav";
 import { CombinedFolderLinks } from "./combined-folder-links";
-import { ParentSelect } from "./folder-menu";
 import { useMailDrop } from "./mail-drag";
 import { navClass } from "./mail-sidebar-nav";
 import { MailboxesNav, MailboxTree } from "./mailboxes-nav";
-import {
-  useAllMailboxes,
-  useCreateMailbox,
-  useMailAccounts,
-  useMailboxes,
-  useQuota,
-} from "./queries";
+import { NewFolderDialog } from "./new-folder-dialog";
+import { useAllMailboxes, useMailAccounts, useMailboxes, useQuota } from "./queries";
 
 type Props = {
   /** Das Postfach des offenen Ordners. */
@@ -37,6 +28,8 @@ type Props = {
   mailbox: Mailbox | undefined;
   /** Eine Liste über alle Postfächer ist offen: ein Sammelordner (seine ID) oder die Suche. */
   view?: string;
+  /** „Markiert“ des Postfachs `accountId` ist offen. */
+  flagged?: boolean;
   /** Der Text der offenen Suche, um die Kategorie mit dieser Suche zu markieren. */
   query?: string;
 };
@@ -46,7 +39,7 @@ const BACK_CLASS =
 
 /**
  * Am Handy: zurück zur Liste, aus der der Ordner-Bildschirm geöffnet wurde. Eine Liste über alle
- * Postfächer (Sammelordner, Suche) ist dieselbe Seite ohne den Ordner-Bildschirm (#561).
+ * Postfächer (Sammelordner, Suche) und „Markiert“ ist dieselbe Seite ohne den Ordner-Bildschirm (#561).
  */
 const BackLink = ({
   accountId,
@@ -78,7 +71,7 @@ const BackLink = ({
     </Link>
   );
 
-export const MailSidebar = ({ accountId, mailbox, view, query }: Props) => {
+export const MailSidebar = ({ accountId, mailbox, view, flagged = false, query }: Props) => {
   const unified = view !== undefined;
   const accounts = useMailAccounts();
   const account = accounts.find((candidate) => candidate.id === accountId);
@@ -93,16 +86,19 @@ export const MailSidebar = ({ accountId, mailbox, view, query }: Props) => {
   const [creatingIn, setCreatingIn] = useState<string | null>(null);
   const shared = account && !account.isPersonal && !unified;
   const createIn = creatingIn ?? ownId;
-  const createTree = folderTree(createIn === ownId ? mailboxes : (allMailboxes[createIn] ?? []));
   // Der Dialog nennt das Postfach: Sein „+“ steht neben einer oft gekürzten Adresse.
   const createAccount = accounts.find((candidate) => candidate.id === createIn);
+  const places = newFolderPlaces(
+    createIn === ownId ? mailboxes : (allMailboxes[createIn] ?? []),
+    createAccount?.mayCreateTopLevel,
+  );
   const createTitle = createAccount
     ? m.mail_new_folder_in({ name: own.label(createAccount) })
     : m.mail_new_folder();
   return (
     <div className="flex h-full flex-col gap-5 overflow-y-auto px-3 py-4">
       <div className="flex items-center gap-2">
-        <BackLink accountId={accountId} mailbox={mailbox} unified={unified} />
+        <BackLink accountId={accountId} mailbox={mailbox} unified={unified || flagged} />
         <Button
           asChild
           variant="primary"
@@ -130,6 +126,7 @@ export const MailSidebar = ({ accountId, mailbox, view, query }: Props) => {
             mailboxes={mailboxes}
             mailbox={ownId === accountId && !unified ? mailbox : undefined}
             openHere={ownId === accountId && !unified}
+            flagged={flagged && ownId === accountId}
             dropTarget={dropTarget}
             onNewFolder={() => setCreatingIn(ownId)}
           />
@@ -137,6 +134,7 @@ export const MailSidebar = ({ accountId, mailbox, view, query }: Props) => {
         <MailboxesNav
           accountId={accountId}
           mailbox={mailbox}
+          flagged={flagged}
           unified={unified}
           dropTarget={dropTarget}
           onNewFolder={setCreatingIn}
@@ -165,7 +163,7 @@ export const MailSidebar = ({ accountId, mailbox, view, query }: Props) => {
         }}
         accountId={createIn}
         title={createTitle}
-        parents={flattenTree(createTree)}
+        places={places}
         defaultParentId={createIn === accountId && mailbox && !mailbox.role ? mailbox.id : null}
       />
     </div>
@@ -195,71 +193,5 @@ const StorageBar = ({ accountId }: { accountId: string }) => {
           : formatSize(quota.used)}
       </div>
     </div>
-  );
-};
-
-type DialogProps = {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  accountId: string;
-  title: string;
-  parents: FolderNode[];
-  defaultParentId: string | null;
-};
-
-const NewFolderDialog = ({
-  open,
-  onOpenChange,
-  accountId,
-  title,
-  parents,
-  defaultParentId,
-}: DialogProps) => {
-  const [name, setName] = useState("");
-  const [parentId, setParentId] = useState<string>(defaultParentId ?? "");
-  const create = useCreateMailbox(accountId);
-  const toast = useToast();
-  const navigate = useNavigate();
-
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!name.trim()) return;
-    try {
-      await create.mutateAsync({ name: name.trim(), parentId: parentId || null });
-      setName("");
-      onOpenChange(false);
-      void navigate({ to: ".", search: (prev) => ({ ...prev, folders: undefined }) });
-    } catch (error) {
-      toast.show(m.common_error({ message: (error as Error).message }), "error");
-    }
-  };
-
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (next) setParentId(defaultParentId ?? "");
-        onOpenChange(next);
-      }}
-      title={title}
-    >
-      <form onSubmit={submit} className="flex flex-col gap-4">
-        <Label>
-          {m.mail_new_folder_name()}
-          <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} required />
-        </Label>
-        {parents.length > 0 ? (
-          <ParentSelect value={parentId} onValueChange={setParentId} options={parents} />
-        ) : null}
-        <DialogActions>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            {m.contacts_cancel()}
-          </Button>
-          <Button type="submit" variant="primary" disabled={create.isPending}>
-            {m.mail_new_folder()}
-          </Button>
-        </DialogActions>
-      </form>
-    </Dialog>
   );
 };

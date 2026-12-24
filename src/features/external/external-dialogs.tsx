@@ -3,6 +3,7 @@ import { type FormEvent, type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog } from "@/components/ui/dialog";
+import { useHint } from "@/components/ui/field";
 import { Input, Label } from "@/components/ui/input";
 import { Problem } from "@/components/ui/problem";
 import { Select } from "@/components/ui/select";
@@ -90,7 +91,7 @@ export const ConnectDialog = ({ onClose }: { onClose: () => void }) => {
   const [importExisting, setImportExisting] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const connect = useExternalChange(createExternalAccount);
-  const hint = HINTS[provider];
+  const providerHint = useHint(HINTS[provider]?.(), "text-[13px]");
   const other = provider === "other";
 
   const submit = async (event: FormEvent) => {
@@ -126,12 +127,13 @@ export const ConnectDialog = ({ onClose }: { onClose: () => void }) => {
         <Label>
           {m.company_sync_provider()}
           <Select
+            aria-describedby={providerHint.describedBy}
             value={provider}
             onValueChange={(id) => setProvider(id as MailProviderId)}
             options={MAIL_PROVIDERS.map((p) => ({ value: p.id, label: p.name }))}
           />
         </Label>
-        {hint ? <p className="m-0 text-[13px] text-muted">{hint()}</p> : null}
+        {providerHint.hint}
         {other ? (
           <>
             <ServerFields

@@ -4,7 +4,16 @@
  * "Weitere Aktionen" (message-more-menu.tsx); the shortcuts for all of them.
  */
 import { Link } from "@tanstack/react-router";
-import { Archive, ChevronLeft, Reply, ShieldAlert, ShieldCheck, Star, Trash2 } from "lucide-react";
+import {
+  Archive,
+  ChevronLeft,
+  Flag,
+  Reply,
+  ShieldAlert,
+  ShieldCheck,
+  Trash2,
+  X,
+} from "lucide-react";
 import { useState } from "react";
 import { usePersonalAccountId } from "@/account/queries";
 import { Button } from "@/components/ui/button";
@@ -16,6 +25,7 @@ import { correspondent } from "@/lib/correspondent";
 import { canAssignIn } from "@/lib/mailboxes";
 import { moveTargets } from "@/lib/move-targets";
 import { type Rule, ruleFromSender } from "@/lib/rules";
+import { dialogOpen, isTyping, menuOpen } from "@/lib/shortcuts";
 import { mailLink, plainSubject } from "@/lib/tasks";
 import { useConversationLayout } from "@/mail-core/conversation-settings";
 import { useOwnAddresses } from "@/mail-core/own-addresses";
@@ -85,7 +95,9 @@ const QuickActions = ({
         shortcut="flag"
         aria-pressed={mail.flagged}
         onClick={mail.toggleFlag}
-        icon={<Star size={16} className={mail.flagged ? "fill-warn text-warn" : undefined} />}
+        icon={
+          <Flag size={16} className={mail.flagged ? "fill-flag-ink text-flag-ink" : undefined} />
+        }
       />
     ) : null}
     {assign ? <AssignMenu accountId={accountId} email={email} /> : null}
@@ -176,6 +188,27 @@ const useToolbarKeys = (
   usePrintKey(more.print);
 };
 
+/** Schließt die Mail; am Handy tut das der Zurück-Pfeil links. */
+export const CloseButton = ({ onClose }: { onClose: () => unknown }) => (
+  <Button
+    variant="ghost"
+    size="icon"
+    aria-label={m.common_close()}
+    title={m.common_close()}
+    shortcut="close"
+    // Der Hinweis nennt Esc; ohne das schlösse Esc nur ihn, die Mail bliebe offen.
+    // Steht daneben ein Popover oder Menü, gilt Esc nicht der Mail dahinter.
+    onEscape={(event) => {
+      if (isTyping(event.target) || dialogOpen() || menuOpen()) return;
+      onClose();
+    }}
+    className="hidden md:inline-flex"
+    onClick={() => onClose()}
+  >
+    <X size={16} />
+  </Button>
+);
+
 export const Toolbar = ({ accountId, mailbox, email }: Props) => {
   const accounts = useMailAccounts();
   const cards = useConversationLayout() === "cards";
@@ -225,8 +258,9 @@ export const Toolbar = ({ accountId, mailbox, email }: Props) => {
         asChild
         variant="outline"
         size="sm"
-        // Als Karten antwortet der Kopf auf die neueste Mail (conversation-view.tsx).
-        className={cn("hidden shrink-0", !cards && "sm:inline-flex")}
+        // Als Karten antwortet der Kopf auf die neueste Mail (conversation-view.tsx). Sonst nur, wo
+        // die Leiste Platz hat, auch mit „Zuweisen“; darunter steht es unter „Weitere Aktionen“.
+        className={cn("hidden shrink-0", !cards && "@[27rem]:inline-flex")}
         title={m.mail_reply()}
         shortcut="reply"
       >
@@ -259,6 +293,7 @@ export const Toolbar = ({ accountId, mailbox, email }: Props) => {
             : undefined
         }
       />
+      <CloseButton onClose={close} />
       <ToolbarDialogs
         accountId={accountId}
         email={email}

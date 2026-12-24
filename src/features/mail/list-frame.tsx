@@ -4,6 +4,7 @@
  */
 import { Link, useParams } from "@tanstack/react-router";
 import { measureElement, useVirtualizer, type Virtualizer } from "@tanstack/react-virtual";
+import { Users } from "lucide-react";
 import { type ReactNode, type RefObject, useEffect, useRef } from "react";
 import { TabBar } from "@/components/shell/tab-bar-slot";
 import { Loading, PlaceholderRows } from "@/components/ui/placeholder";
@@ -12,6 +13,7 @@ import { DeviceOffer } from "@/features/notifications/device-offer";
 import { usePhotoOf } from "@/features/photos/queries";
 import type { EmailSummary } from "@/jmap/types";
 import { cn } from "@/lib/cn";
+import { type MailAccount, mailboxNotice } from "@/lib/mail-accounts";
 import { addressBadge } from "@/lib/own-addresses";
 import { pickKey } from "@/lib/selection";
 import { useListFirstContacts } from "@/mail-core/first-contact";
@@ -50,6 +52,15 @@ export type Row = {
   /** A heading above the row, where a part of the list begins ("Wieder vorgelegt"). */
   section?: string;
 };
+
+/** Das gemeinsame Postfach neben dem Titel einer Liste. */
+export const SharedMailbox = ({ account }: { account: MailAccount }) => (
+  // Inline, not flex: a long address is cut with "…" like the rest of the title.
+  <span title={mailboxNotice(account)}>
+    <Users size={14} aria-hidden="true" className="mr-1 inline align-[-2px]" />
+    {account.name}
+  </span>
+);
 
 type Props = {
   title: string;

@@ -45,8 +45,8 @@ export const TransferForm = ({ call, onDone }: { call: PhoneCall; onDone: () => 
                 key={String(value)}
                 className={
                   join === value
-                    ? "cursor-pointer rounded-md bg-subtle px-2 py-1 text-[12px] font-medium"
-                    : "cursor-pointer rounded-md px-2 py-1 text-[12px] text-muted hover:bg-hover"
+                    ? "rounded-md bg-subtle px-2 py-1 text-[12px] font-medium"
+                    : "rounded-md px-2 py-1 text-[12px] text-muted hover:bg-hover"
                 }
               >
                 <input

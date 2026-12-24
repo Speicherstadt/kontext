@@ -260,12 +260,15 @@ const ShellFrame = ({ children, bell }: { children: ReactNode; bell?: ReactNode 
   const [help, setHelp] = useState(false);
   // "?" shows all shortcuts, 1–6 switch between the apps.
   const items = useNavItems();
-  useShortcuts({
-    "?": () => setHelp(true),
-    ...Object.fromEntries(
-      items.map(({ to }, index) => [String(index + 1), () => void navigate({ to })]),
-    ),
-  });
+  useShortcuts(
+    {
+      "?": () => setHelp(true),
+      ...Object.fromEntries(
+        items.map(({ to }, index) => [String(index + 1), () => void navigate({ to })]),
+      ),
+    },
+    { onCheckbox: true },
+  );
   return (
     <div className="flex h-[var(--app-height,100dvh)] overflow-hidden bg-bg text-fg safe-top md:pt-0">
       <SkipToContent />

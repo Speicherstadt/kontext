@@ -4,9 +4,11 @@
  * `sent`, oder die einer Bedingung wie `$flagged` oder der Zuweisung (lib/assignment.ts) –, wie
  * die Seitenleiste zählt und ab wie vielen Postfächern er erscheint. Seitenleiste, Route
  * (`/mail/all/<id>`) und Liste lesen nur diese Tabelle; ein weiterer Sammelordner ist ein Eintrag.
+ * „Markiert“ je Postfach (`/mail/<Konto>/flagged`) ist „Alle Markierten“ mit nur einem Postfach.
  */
-import { AlarmClock, Layers, type LucideIcon, Send, Star, UserCheck } from "lucide-react";
-import type { EmailFilter } from "@/jmap/mail";
+import { AlarmClock, Flag, Layers, type LucideIcon, Send, UserCheck } from "lucide-react";
+import type { JmapClient } from "@/jmap/client";
+import { countEmails, type EmailFilter } from "@/jmap/mail";
 import type { Mailbox } from "@/jmap/types";
 import { assignmentConditions } from "@/lib/assignment";
 import type { MailAccount } from "@/lib/mail-accounts";
@@ -51,6 +53,8 @@ export type CombinedFolder = {
   showsFolder?: boolean;
   /** Geordnet danach, wann jede Mail zurückkommt, wie im einzelnen Ordner Wiedervorlage. */
   bySnooze?: boolean;
+  /** Zeigt bei Mails, die der Server noch hält („Später senden“), ihre Zeit, wie im einzelnen Gesendet. */
+  showsHeld?: boolean;
   empty?: () => string;
 };
 
@@ -68,6 +72,10 @@ const where = (mailboxes: Mailbox[], conditions: Record<string, unknown>[]): Fol
     where: { operator: "AND", conditions: [...conditions, ...excludeTrash(mailboxes)] },
   },
 });
+
+/** Die markierten Mails eines Postfachs. */
+export const flaggedQuery = (mailboxes: Mailbox[]) =>
+  where(mailboxes, [{ hasKeyword: "$flagged" }]);
 
 export const COMBINED_FOLDERS: readonly CombinedFolder[] = [
   {
@@ -96,8 +104,8 @@ export const COMBINED_FOLDERS: readonly CombinedFolder[] = [
   {
     id: "flagged",
     title: m.mail_all_flagged,
-    icon: Star,
-    query: ({ mailboxes }) => where(mailboxes, [{ hasKeyword: "$flagged" }]),
+    icon: Flag,
+    query: ({ mailboxes }) => flaggedQuery(mailboxes),
     count: "matches",
     shownFrom: 2,
     showsFolder: true,
@@ -120,6 +128,7 @@ export const COMBINED_FOLDERS: readonly CombinedFolder[] = [
     count: "none",
     shownFrom: 2,
     showsRecipient: true,
+    showsHeld: true,
   },
 ];
 
@@ -129,6 +138,12 @@ export const COMBINED_FOLDERS: readonly CombinedFolder[] = [
  */
 export const combinedFolder = (param: string): CombinedFolder =>
   COMBINED_FOLDERS.find((folder) => folder.id === param) ?? COMBINED_FOLDERS[0]!;
+
+/**
+ * „Markiert“ in jedem Postfach: die markierten Mails aus allen seinen Ordnern. Kein Ordner, denn
+ * `$flagged` ist ein Schlüsselwort (RFC 8621, 4.1.1).
+ */
+export const FLAGGED: CombinedFolder = { ...combinedFolder("flagged"), title: m.mail_flagged };
 
 export type CombinedSource = FolderQuery & { account: MailAccount };
 
@@ -144,6 +159,15 @@ export const combinedSources = (
     const query = list ? folder.query({ account, mailboxes: list, me }) : undefined;
     return query ? [{ ...query, account }] : [];
   });
+
+/**
+ * Zählt die Treffer einer Bedingung in einem Postfach. Der Schlüssel beginnt mit dem Konto: Ein Push
+ * für das Konto zählt neu.
+ */
+export const matchCount = (client: JmapClient, accountId: string, filter: EmailFilter) => ({
+  queryKey: [accountId, "count", filter],
+  queryFn: () => countEmails(client, accountId, filter),
+});
 
 /** Der Zähler aus den Ordnern; bei „matches“ zählt die Seitenleiste selbst. */
 export const folderCount = (folder: CombinedFolder, sources: CombinedSource[]): number =>

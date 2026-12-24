@@ -6,6 +6,7 @@
  */
 import { Link } from "@tanstack/react-router";
 import { Check } from "lucide-react";
+import { useId } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/components/ui/toast";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -25,12 +26,25 @@ export const useTasksShown = (): boolean => !useHiddenCalendars().has(TASKS_KEY)
 export const TasksToggle = ({ menu = false }: { menu?: boolean }) => {
   const shown = useTasksShown();
   const show = (next: boolean) => setCalendarHidden(TASKS_KEY, !next);
+  const nameId = useId();
+  const hintId = useId();
+  // Der Hinweis steht im Label, damit die ganze Zeile klickbar bleibt; Name und Beschreibung
+  // der Checkbox kommen deshalb über IDs, nicht aus dem Label.
   const row = (
-    <label className="flex min-h-8 cursor-pointer items-center gap-2.5">
-      <Checkbox checked={shown} onChange={(e) => show(e.target.checked)} />
+    <label className="flex min-h-8 items-center gap-2.5">
+      <Checkbox
+        checked={shown}
+        onChange={(e) => show(e.target.checked)}
+        aria-labelledby={nameId}
+        aria-describedby={hintId}
+      />
       <span className="flex min-w-0 flex-col leading-tight">
-        <span className="truncate">{m.calendar_tasks()}</span>
-        <span className="truncate text-[12px] text-muted">{m.calendar_tasks_hint()}</span>
+        <span id={nameId} className="truncate">
+          {m.calendar_tasks()}
+        </span>
+        <span id={hintId} className="truncate text-[12px] text-muted">
+          {m.calendar_tasks_hint()}
+        </span>
       </span>
     </label>
   );

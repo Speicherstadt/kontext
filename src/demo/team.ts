@@ -14,7 +14,7 @@ import { createTaskRoutes } from "../../server/tasks/routes";
 import { type Store, visibleAccounts } from "./store";
 
 /** The signed-in person's accounts as the server's routes read them (server/session-info.ts). */
-const sessionAccounts = (store: Store): SessionAccount[] | null => {
+export const sessionAccounts = (store: Store): SessionAccount[] | null => {
   const accounts = visibleAccounts(store);
   return accounts.length
     ? accounts.map((account, index) => ({

@@ -63,6 +63,34 @@ describe("the JMAP proxy", () => {
     expect(response.headers.get("content-range")).toBe("bytes 0-4/9000");
   });
 
+  it("starts the event stream at once, before Stalwart has anything to tell", async () => {
+    // let: der Strom gibt seinen Controller erst beim Anlegen heraus.
+    let stalwart!: ReadableStreamDefaultController<Uint8Array>;
+    const cancelled = vi.fn();
+    const quiet = new ReadableStream<Uint8Array>({
+      start: (controller) => {
+        stalwart = controller;
+      },
+      cancel: cancelled,
+    });
+    vi.stubGlobal(
+      "fetch",
+      async () => new Response(quiet, { headers: { "content-type": "text/event-stream" } }),
+    );
+    const proxy = createJmapProxy(env, auth, createGrants(db, sealer, env.STALWART_URL));
+    const response = await proxy(new Request("https://kontext.test/jmap/eventsource/?types=*"));
+    const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
+    const first = await Promise.race([
+      reader.read().then(({ value }) => value),
+      new Promise((resolve) => setTimeout(() => resolve("nichts"), 200)),
+    ]);
+    expect(first).toBe(": connected\n\n");
+    stalwart.enqueue(new TextEncoder().encode("event: state\ndata: {}\n\n"));
+    expect((await reader.read()).value).toBe("event: state\ndata: {}\n\n");
+    await reader.cancel();
+    await vi.waitFor(() => expect(cancelled).toHaveBeenCalled());
+  });
+
   it("shows a PDF in the tab under its name when the address asks for it", async () => {
     vi.stubGlobal(
       "fetch",

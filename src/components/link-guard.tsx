@@ -12,89 +12,19 @@
 import { type RefObject, useCallback, useEffect, useState } from "react";
 import { isFingerPress, isMenuRequest, menuPlace } from "@/components/ui/context-menu";
 import { linkWarningStyle } from "@/lib/html";
-import { inspectLink, LINK_WARNING, type LinkTarget, uncheckedLink } from "@/lib/link-check";
+import { LINK_WARNING, type LinkTarget } from "@/lib/link-check";
 import { m } from "@/paraglide/messages";
 import type { LinkMenuState } from "./link-menu";
 import type { Hovered } from "./link-status";
+import { FOREIGN_LINKS, hrefOf, LINKS, MAIL_LINKS, mailTargets, type Watched } from "./link-target";
 
 /** Worin Links beobachtet werden: das Dokument eines Frames oder ein Element der Seite. */
-export type LinkRoot = Node & ParentNode & GlobalEventHandlers;
+export type LinkRoot = (Document | Element) & GlobalEventHandlers;
 
 const documentOf = (root: LinkRoot): Document => root.ownerDocument ?? (root as Document);
 
-/** Links in HTML and in SVG, whose `<a>` may carry its target in `xlink:href` (SVG 1.1). */
-const LINKS = "a[*|href], area[href]";
-
-/** Zeichnet die App einen fremden Link neben ihren eigenen, trägt er dieses Merkmal (foreign-link.tsx). */
-export const FOREIGN_LINK = "data-foreign-link";
-
 const linkOf = (event: Event, links: string): Element | null =>
   (event.target as Element | null)?.closest?.(links) ?? null;
-
-/**
- * The link's absolute target. Not `.href`: in SVG that is an SVGAnimatedString, no URL. `href`
- * goes before `xlink:href`, as in SVG 2.
- */
-const hrefOf = (link: Element): string => {
-  const href =
-    link.getAttribute("href") ?? link.getAttributeNS("http://www.w3.org/1999/xlink", "href") ?? "";
-  try {
-    return new URL(href, link.baseURI).href;
-  } catch {
-    return href;
-  }
-};
-
-/** A box that starts a line of its own, where `innerText` breaks the text. */
-const breaksLine = (display: string) => !display.startsWith("inline") && display !== "contents";
-
-/**
- * The text one sees, in HTML and in SVG (which has no `innerText`): without what the mail hid
- * with `display: none`, `visibility: hidden`, `opacity: 0` or `font-size: 0`, a text that would
- * otherwise carry the shown host on to the real one. A link not laid out yet (in a closed
- * `<details>`) counts with all its text, which `innerText` would give as empty; so does every link
- * in a browser without `checkVisibility` (Safari before 17.4).
- */
-const textOf = (link: Element): string => {
-  const view = link.ownerDocument.defaultView;
-  if (!view || !link.checkVisibility?.()) return link.textContent ?? "";
-  const shows = (element: Element | null) =>
-    element?.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
-    Number.parseFloat(view.getComputedStyle(element).fontSize) > 0;
-  const read = (node: Node): string => {
-    if (node.nodeType === Node.TEXT_NODE)
-      return shows(node.parentElement) ? (node.nodeValue ?? "") : "";
-    if (node.nodeType !== Node.ELEMENT_NODE) return "";
-    const element = node as Element;
-    if (element.localName === "br") return "\n";
-    const inner = [...element.childNodes].map(read).join("");
-    return breaksLine(view.getComputedStyle(element).display) ? `\n${inner}\n` : inner;
-  };
-  return read(link);
-};
-
-/**
- * Die eigene Adresse dieser Instanz, auch eine IP-Adresse oder eine Domain in gemischter Schrift,
- * steht schon in der Adresszeile: Daran fällt nichts auf.
- */
-const isOwnAddress = (href: string, { warning }: LinkTarget) =>
-  (warning?.kind === "ip" || warning?.kind === "script") &&
-  new URL(href).origin === window.location.origin;
-
-/**
- * Wohin ein Link mit diesem Text führt und was an ihm auffällt. Lässt er sich nicht einschätzen,
- * gilt er als auffällig: Er wird markiert und fragt, bevor er öffnet.
- */
-export const checkLink = (href: string, text: string): LinkTarget | null => {
-  try {
-    const target = inspectLink(href, text);
-    return target && isOwnAddress(href, target) ? { ...target, warning: null } : target;
-  } catch {
-    return uncheckedLink(href);
-  }
-};
-
-const targetOf = (link: Element) => checkLink(hrefOf(link), textOf(link));
 
 type Style = ReturnType<typeof linkWarningStyle>;
 
@@ -106,24 +36,28 @@ const setImportant = (element: Element, style: Record<string, string>) => {
 /** Was ein Screenreader zu einem auffälligen Link sagt. */
 export const warningText = (target: LinkTarget) => `${m.mail_link_leads_to()} ${target.host}`;
 
-/** Marks a suspicious link, for the eye and for a screen reader; the mail itself stays as it is. */
-const markLink = (link: Element, target: LinkTarget, style: Style) => {
-  link.setAttribute(LINK_WARNING, "");
-  link.setAttribute("aria-description", warningText(target));
-  setImportant(link, style.link);
-  // The line does not reach into an inline-block (a mail's usual button), a float or what is
-  // positioned (CSS Text Decoration 3, 2.1.2): these get it themselves.
+/**
+ * The line does not reach into an inline-block (a mail's usual button), a float or what is
+ * positioned (CSS Text Decoration 3, 2.1.2): these get it themselves.
+ */
+const apartFromLine = (link: Element): Element[] => {
   const view = link.ownerDocument.defaultView;
-  for (const element of link.querySelectorAll("*")) {
+  return [...link.querySelectorAll("*")].filter((element) => {
     const computed = view?.getComputedStyle(element);
-    if (
+    return (
       computed &&
       (/^inline-/.test(computed.display) ||
         computed.float !== "none" ||
         ["absolute", "fixed"].includes(computed.position))
-    )
-      setImportant(element, style.link);
-  }
+    );
+  });
+};
+
+/** Marks a suspicious link, for the eye and for a screen reader; the mail itself stays as it is. */
+const markLink = (link: Element, target: LinkTarget, apart: Element[], style: Style) => {
+  link.setAttribute(LINK_WARNING, "");
+  link.setAttribute("aria-description", warningText(target));
+  for (const element of [link, ...apart]) setImportant(element, style.link);
   for (const image of link.querySelectorAll("img")) setImportant(image, style.image);
 };
 
@@ -143,14 +77,14 @@ export const watchMenu = (
   frame: HTMLIFrameElement | null,
   setMenu: (menu: LinkMenuState | null) => void,
   signal?: AbortSignal,
-  links = LINKS,
+  { links, targetsIn }: Watched = MAIL_LINKS,
 ) => {
   // let: lebt über die Ereignisse des Dokuments hinweg; Safari auf einem iPad meldet das Menü
   // eines langen Drucks wie ohne Finger, der Druck davor sagt es.
   let fingerPressed = false;
   const onMenu = (event: MouseEvent) => {
     const link = linkOf(event, links);
-    const target = link && targetOf(link);
+    const target = link && targetsIn(root)(link);
     if (!link || !target) return;
     // A finger's long press keeps the system's menu, except on a suspicious link: there its "Open
     // in new tab" (Chrome on Android, Windows with touch) would pass the question by as well.
@@ -176,22 +110,31 @@ export const watchMenu = (
   root.addEventListener("pointerdown", onPress, { signal });
 };
 
-/** Markiert den Link, wenn er auffällig ist; ob das gelang, bleibt bei diesem einen Link. */
-const markIfSuspicious = (link: Element, style: Style) => {
+/** Der Wert, oder null, wenn er sich nicht ermitteln lässt. */
+const attempt = <T,>(read: () => T): T | null => {
   try {
-    const target = targetOf(link);
-    if (target?.warning) markLink(link, target, style);
+    return read();
   } catch {
-    // Jeder Link für sich: Die übrigen werden geprüft, und der Klick auf diesen fragt weiter nach.
+    return null;
   }
 };
 
 /** Marks the suspicious links in `root`, once its document has read them all. */
 export const markLinks = (root: LinkRoot, style: Style) => {
-  const mark = () => {
-    for (const link of root.querySelectorAll(LINKS)) markIfSuspicious(link, style);
-  };
   const document = documentOf(root);
+  const mark = () => {
+    const targetOf = mailTargets(root);
+    // Erst alle lesen, dann schreiben: Nach jeder Markierung rechnete der Browser die Stile neu.
+    const suspicious = [...root.querySelectorAll(LINKS)].flatMap((link) => {
+      const target = targetOf(link);
+      return target?.warning
+        ? [{ link, target, apart: attempt(() => apartFromLine(link)) ?? [] }]
+        : [];
+    });
+    // Jeder Link für sich: Lässt sich einer nicht markieren, fragt der Klick auf ihn trotzdem nach.
+    for (const { link, target, apart } of suspicious)
+      attempt(() => markLink(link, target, apart, style));
+  };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mark);
   else mark();
 };
@@ -202,7 +145,7 @@ export const watchLinks = (
   show: (link: Element | null, target: LinkTarget | null) => void,
   ask: (pending: Pending) => void,
   signal?: AbortSignal,
-  links = LINKS,
+  { links, targetsIn }: Watched = MAIL_LINKS,
 ) => {
   // Leaving a link under the pointer brings back the one with the keyboard's focus: scrolling
   // moves the page under a resting pointer, which then passes over the mail's text.
@@ -211,7 +154,7 @@ export const watchLinks = (
     if (!active || !root.contains(active)) return null;
     return active.matches(links) && active.matches(":focus-visible") ? active : null;
   };
-  const showLink = (link: Element | null) => show(link, link && targetOf(link));
+  const showLink = (link: Element | null) => show(link, link && targetsIn(root)(link));
   const onOver = (event: PointerEvent) => {
     // A finger has no hover; a tap on a link would leave the line standing.
     if (event.pointerType !== "touch") showLink(linkOf(event, links) ?? focused());
@@ -227,7 +170,7 @@ export const watchLinks = (
     // auxclick also comes for the right button, which opens the menu, not the link.
     if (event.type === "auxclick" && event.button !== 1) return;
     const link = linkOf(event, links);
-    const target = link && targetOf(link);
+    const target = link && targetsIn(root)(link);
     if (!link || !target?.warning) return;
     event.preventDefault();
     if (event.type !== "dragstart") ask({ href: hrefOf(link), target });
@@ -331,11 +274,11 @@ const watchElement = (
   element: HTMLElement,
   { setHovered, setPending, setMenu }: Reports,
   signal: AbortSignal,
-  links = LINKS,
+  kind = MAIL_LINKS,
 ) => {
   const show = trackHovered(element, null, setHovered, signal);
-  watchLinks(element, show, setPending, signal, links);
-  watchMenu(element, null, setMenu, signal, links);
+  watchLinks(element, show, setPending, signal, kind);
+  watchMenu(element, null, setMenu, signal, kind);
 };
 
 /** Was zu zeigen ist, solange `watch` meldet; ein neues `watch` löst das alte ab. */
@@ -391,7 +334,7 @@ export const useForeignLinkGuard = (root: RefObject<HTMLElement | null>) =>
   useReports(
     useCallback(
       (reports, signal) => {
-        if (root.current) watchElement(root.current, reports, signal, `[${FOREIGN_LINK}]`);
+        if (root.current) watchElement(root.current, reports, signal, FOREIGN_LINKS);
       },
       [root],
     ),
