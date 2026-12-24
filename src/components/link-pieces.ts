@@ -79,8 +79,8 @@ const columnOf = (frame: Element | null): Box => {
 
 /**
  * Sagt für ein Element, in welchem Ausschnitt es zu sehen ist, wäre das Fenster hoch genug: in der
- * Breite der Mail (`column`) und innerhalb der Vorfahren, die mit `overflow` abschneiden. Das tut kein Inline-Element, und bei
- * `absolute` erst der Vorfahr, auf den es sich bezieht (CSS 2.2, 11.1.1).
+ * Breite der Mail (`column`) und innerhalb der Vorfahren, die mit `overflow` abschneiden. Das tut
+ * kein Inline-Element, und bei `absolute` erst der Vorfahr, auf den es sich bezieht (CSS 2.2, 11.1.1).
  */
 const viewsIn = (column: Box, inWindow: (rect: DOMRect) => Box) => {
   const known = new Map<Element, Box>();
