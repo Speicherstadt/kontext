@@ -182,6 +182,25 @@ describe("useSharedAccounts", () => {
     unmount();
   });
 
+  it("asks for every kind again once the session changed, with the same accounts", async () => {
+    server.request.mockImplementation(async (calls: Invocation[]) =>
+      calls.map(([method, , id]) =>
+        method.startsWith("Calendar")
+          ? [method, { state: "1", list: [] }, id]
+          : ["error", { type: "accountNotSupportedByMethod" }, id],
+      ),
+    );
+    const session = sessionOf({ max: "own", sandra: "shared" });
+    const { queryClient, unmount } = await open(session);
+    const asked = () => server.request.mock.lastCall![0].map(([method]: Invocation) => method);
+    await pass(SHARED_POLL_MS);
+    expect(asked()).not.toContain("Email/get");
+    act(() => applySession(queryClient, { ...session, state: "mail shared too" }));
+    await pass(0);
+    expect(asked()).toContain("Email/get");
+    unmount();
+  });
+
   it("stops retrying for an account that was taken back while the server fails", async () => {
     server.request.mockRejectedValue(new Error("503"));
     const { queryClient, unmount } = await open(sessionOf({ max: "own", sandra: "shared" }));
