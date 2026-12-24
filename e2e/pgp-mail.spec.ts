@@ -1,6 +1,16 @@
 import { expect, type Page, test } from "@playwright/test";
 import { DEV_DOMAIN } from "../dev/config";
-import { address, inboxSubjects, login, rawInboxMail, unique } from "./helpers";
+import {
+  address,
+  inboxSubjects,
+  jmapAs,
+  login,
+  mailboxWithRole,
+  mailsWithSubject,
+  personalAccountId,
+  rawInboxMail,
+  unique,
+} from "./helpers";
 import { giveKey, PASSPHRASE } from "./pgp-key";
 
 const STAND_IN = "Vertrauliche Nachricht";
@@ -129,6 +139,12 @@ test.describe("Verschlüsselung: PGP in Mails", () => {
       page.getByRole("status").filter({ hasText: "Verschlüsselt und unterschrieben" }),
     ).toBeVisible();
     const before = (await inboxSubjects("sandra")).filter((s) => s === STAND_IN).length;
+    const client = jmapAs("sandra");
+    const accountId = await personalAccountId("sandra");
+    const sent = await mailboxWithRole(client, accountId, "sent");
+    const inSent = async () =>
+      (await mailsWithSubject(client, accountId, [STAND_IN], [], { inMailbox: sent })).length;
+    const sentBefore = await inSent();
     await page.getByRole("button", { name: "Senden", exact: true }).click();
     const unlock = page.getByRole("dialog", { name: "Entsperren" });
     await unlock.getByLabel("Passphrase deines Schlüssels").fill(PASSPHRASE);
@@ -137,6 +153,7 @@ test.describe("Verschlüsselung: PGP in Mails", () => {
     await expect
       .poll(async () => (await inboxSubjects("sandra")).filter((s) => s === STAND_IN).length)
       .toBe(before + 1);
+    await expect.poll(inSent).toBe(sentBefore + 1);
     const raw = await rawInboxMail("sandra", STAND_IN);
     expect(raw).not.toContain("Zählerstand");
 
