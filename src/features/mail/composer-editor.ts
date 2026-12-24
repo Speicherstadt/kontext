@@ -18,11 +18,13 @@ const textIn = (html: string) =>
 
 /**
  * `insertPictures`: pictures pasted or dropped into the text; set once the pictures hook has the
- * editor. Every change after the form is filled counts for the autosave.
+ * editor. `signatureRestored`: called once „Rückgängig“ has put a removed signature back, for the
+ * sender may have changed meanwhile. Every change after the form is filled counts for the autosave.
  */
 export const useComposerEditor = (
   state: ComposerState,
   insertPictures: RefObject<(files: File[]) => void>,
+  signatureRestored: RefObject<() => void>,
 ) => {
   const toast = useToast();
   /** Der Text der letzten Kopie aus diesem Editor. */
@@ -33,7 +35,13 @@ export const useComposerEditor = (
       SignatureBlock.configure({
         onRemoved: (restore) =>
           toast.show(m.signature_block_removed(), "info", {
-            action: { label: m.mail_undo(), run: restore },
+            action: {
+              label: m.mail_undo(),
+              run: () => {
+                restore();
+                signatureRestored.current();
+              },
+            },
             duration: 8000,
           }),
       }),

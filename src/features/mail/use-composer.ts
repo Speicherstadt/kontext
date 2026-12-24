@@ -101,7 +101,9 @@ const useForm = (props: ComposerProps, sendAccountId: string) => {
   const held = useHeldFiles(client, sendAccountId);
   // Pictures pasted or dropped into the text; set once the hook below has the editor.
   const insertPictures = useRef<(files: File[]) => void>(() => {});
-  const editor = useComposerEditor(state, insertPictures);
+  // Set once the sender is known (useComposer).
+  const signatureRestored = useRef<() => void>(() => {});
+  const editor = useComposerEditor(state, insertPictures, signatureRestored);
   const pics = useComposerImages({
     place: (file, alongside) => files.place(file, alongside),
     editor,
@@ -117,7 +119,7 @@ const useForm = (props: ComposerProps, sendAccountId: string) => {
     queryClient,
     onError: (message) => toast.show(message, "error"),
   });
-  return { client, queryClient, toast, state, held, editor, pics, files };
+  return { client, queryClient, toast, state, held, editor, pics, files, signatureRestored };
 };
 
 type Sender = ReturnType<typeof useSendAccount>;
@@ -234,6 +236,9 @@ export const useComposer = (props: ComposerProps) => {
   const identity = identities.find((i) => i.id === state.identityId);
   const { route, viaGroup } = useSendRoute(sender, identity);
   const switchSignature = useSignatureSwitch(form);
+  form.signatureRestored.current = () => {
+    if (identity) void switchSignature(identity);
+  };
   useSenderAfterMove({
     state,
     isGone: (accountId) => isAccountGone(session, accountId),

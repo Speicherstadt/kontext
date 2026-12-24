@@ -9,7 +9,11 @@ afterEach(cleanup);
 const setup = () => {
   const state = { initialized: { current: false }, setChanges: () => {} };
   const { result } = renderHook(() =>
-    useComposerEditor(state as unknown as ComposerState, { current: () => {} }),
+    useComposerEditor(
+      state as unknown as ComposerState,
+      { current: () => {} },
+      { current: () => {} },
+    ),
   );
   const editor = result.current!;
   act(() => {
