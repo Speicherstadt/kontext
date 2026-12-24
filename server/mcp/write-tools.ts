@@ -41,6 +41,25 @@ const contactFields = {
   note: optionalText("Note."),
 };
 
+/** Checked by the writer, not here: its messages tell the agent what to do instead. */
+const attachment = z.object({
+  name: z
+    .string()
+    .optional()
+    .describe("File name with its ending; for a mail's attachment its own when left out."),
+  type: z.string().optional().describe("Media type of a new file, e.g. application/pdf."),
+  contentBase64: z.string().optional().describe("A new file: its whole content as Base64."),
+  fromEmailId: z
+    .string()
+    .optional()
+    .describe("Instead of contentBase64: the mail that already has the file."),
+  partId: z.string().optional().describe("With fromEmailId: the attachment's partId (get_mail)."),
+  fromAccountId: z
+    .string()
+    .optional()
+    .describe("With fromEmailId: that mail's account; the draft's (accountId) when left out."),
+});
+
 const ref = (what: string) =>
   z.object({ accountId: z.string(), id: z.string() }).optional().describe(what);
 
@@ -51,7 +70,8 @@ export const WRITE_TOOLS = [
     description:
       "Write a mail as a draft in the Drafts folder of the own or a shared mailbox. It is NOT " +
       "sent: a person checks and sends it in Kontext. For a reply give replyToEmailId; " +
-      "recipients, 'Re:' subject, quote and thread headers then come from the original.",
+      "recipients, 'Re:' subject, quote and thread headers then come from the original. Files " +
+      "go into attachments, new ones as Base64 or taken over from a mail; 6 MB together.",
     scope: "write",
     input: {
       text: z.string().min(1).max(50_000).describe("The mail's text (plain text)."),
@@ -67,6 +87,11 @@ export const WRITE_TOOLS = [
         .optional()
         .describe("The mail answered, in that same account (accountId)."),
       replyAll: z.boolean().default(false).describe("Reply to all recipients of the original."),
+      attachments: z
+        .array(attachment)
+        .max(20)
+        .optional()
+        .describe("Files on the draft, each with contentBase64 or with fromEmailId and partId."),
     },
     run: ({ writer }, input) => writer.createDraft(input),
   }),

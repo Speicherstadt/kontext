@@ -98,6 +98,7 @@ export const mailDetail = (
   cc: addresses(email.cc),
   replyTo: addresses(email.replyTo),
   attachments: email.attachments.map((part) => ({
+    partId: part.partId,
     name: part.name ?? "",
     type: part.type,
     size: part.size,
