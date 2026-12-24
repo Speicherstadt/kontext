@@ -120,7 +120,12 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   speichern“ geht der Fokus in die Mail, die dann offen ist (nach Antwort oder Weiterleitung), sonst in die Nachrichtenliste,
   nie auf `body`. „Verwerfen“ fragt nur, wenn etwas verloren ginge (Geschriebenes oder ein geöffneter Entwurf).
 - **Mail senden (`src/features/mail/composer-actions.tsx`):** Solange der Versand läuft, ist die ganze Leiste unter der
-  Mail gesperrt (`fieldset disabled`): Aufhalten ließe er sich damit nicht.
+  Mail gesperrt (`fieldset disabled`): Aufhalten ließe er sich damit nicht. Scheitert er, geht der Fokus auf „Senden“.
+- **Leiste unter der Mail (`src/features/mail/composer-switches.tsx`):** In der Zeile steht, was die meisten Mails
+  brauchen; Lesebestätigung, Zustellbestätigung und Erinnerung stehen in jeder Breite unter „…“, das Farbe und
+  Punkt trägt, sobald darin etwas an ist, und es im Namen nennt. „Anhängen“ und „Vertraulich“ tragen ihren Namen nur, wo alles in eine Zeile passt (`NAMED`).
+  Bei Touch (`pointer-coarse`) reicht die Trefferfläche der Knöpfe 4 px über den Rand hinaus, also 44 px bei
+  unverändert 36 px Höhe; mit 8 px Abstand überlappt nichts.
 - **Rückfragen (`src/components/ui/confirm.tsx`):** Rückfragen sind ein Dialog der App, nie `window.confirm`: Das Fenster
   des Browsers passt nicht zum Aussehen, zur Sprache der Knöpfe und zum Dunkelmodus, und manche Umgebungen unterdrücken
   es. `const confirm = useConfirm()` in der Komponente, im Handler `await confirm({ title, text?, action, destructive? })`

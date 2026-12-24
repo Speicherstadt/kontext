@@ -1,75 +1,24 @@
 /**
- * The composer's action bar: the tools for the mail (attach, switches) on the left, what ends
- * writing on the right, "Senden" last – where the eye ends up after writing. Where the pane is narrow
- * (a phone, or beside folders and list) only attach, "Weitere Aktionen", discard and send stay in the
- * row; the switches and "Als Entwurf speichern" move into the menu.
+ * The composer's action bar: the tools for the mail on the left, what ends writing on the right,
+ * "Senden" last – where the eye ends up after writing. In the row stands what most mails need;
+ * receipts and the reminder are in "Weitere Aktionen" (composer-switches.tsx). Attach and
+ * "Vertraulich" carry their names where all of it fits; where the pane is narrow (a phone, or beside
+ * folders and list) the other switches and "Als Entwurf speichern" move into the menu, too.
  *
  * The widths at which things change leave room for the longest row in German, with the button of
  * Dokumente and "Unterschreiben"; e2e/composer-width.spec.ts holds them to it.
  */
-import {
-  AlarmClock,
-  KeyRound,
-  LockKeyhole,
-  LockKeyholeOpen,
-  MailCheck,
-  MoreHorizontal,
-  PackageCheck,
-  Paperclip,
-  Save,
-  Search,
-  Send,
-  Signature,
-  Trash2,
-} from "lucide-react";
-import { type ReactNode, useRef } from "react";
+import { KeyRound, Paperclip, Search, Send, Trash2 } from "lucide-react";
+import { type ReactNode, type RefObject, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  MenuCheckboxItem,
-  MenuContent,
-  MenuItem,
-  MenuRoot,
-  MenuSeparator,
-  MenuTrigger,
-} from "@/components/ui/menu";
 import { cn } from "@/lib/cn";
 import { m } from "@/paraglide/messages";
 import { ComposerChoices } from "./composer-choices";
 import { AutosaveNote, SaveDraftButton } from "./composer-draft-tools";
-import { defaultFollowUp } from "./follow-up-select";
+import { MoreMenus, NAMED, SwitchButtons, type SwitchProps, togglesOf } from "./composer-switches";
 import { SendLater } from "./send-later";
 
-const ON = "bg-accent/10 text-accent-ink hover:bg-accent/15";
-const WARN = "bg-warn/10 text-warn hover:bg-warn/15";
-
-/**
- * A switch of the mail being written: a pressed button on the desktop, a menu check on phones. Its
- * tooltip is its name; what it does stands in the line below the bar.
- */
-type Toggle = {
-  label: string;
-  /** The tooltip, where the name alone does not say what it does. */
-  hint?: string;
-  icon: ReactNode;
-  on: boolean;
-  onChange: (on: boolean) => void;
-  /** The look while it is on. */
-  onClass: string;
-};
-
-type Props = {
-  receipt: boolean;
-  onReceipt: (on: boolean) => void;
-  /** Ask the receiving server for a delivery report (DSN). */
-  delivery: boolean;
-  onDelivery: (on: boolean) => void;
-  /** "Erinnern, wenn keine Antwort kommt": when, or null. */
-  followUp: Date | null;
-  onFollowUp: (at: Date | null) => void;
-  encrypt: boolean;
-  onEncrypt: (on: boolean) => void;
-  /** Why it cannot be encrypted now, or null. */
-  encryptBlocked: string | null;
+type Props = SwitchProps & {
   /** What happens to whom when sent confidentially. */
   encryptNote: string;
   /** Recipients without a key, while it is not chosen yet how they get the mail (link-choice.ts). */
@@ -77,10 +26,6 @@ type Props = {
   /** How long the links of "Vertraulich senden" stay; null when no one gets a link. */
   linkDays: number | null;
   onLinkDays: (days: number) => void;
-  /** Signed only, not encrypted; with what (null: no key or certificate for this address). */
-  sign: boolean;
-  onSign: (on: boolean) => void;
-  signWith: "smime" | "pgp" | null;
   sending: boolean;
   canSend: boolean;
   onSendLater: (at: Date) => void;
@@ -140,90 +85,6 @@ const LinkChoiceNote = ({ choice }: { choice: LinkChoice }) => (
 const signNote = (signWith: "smime" | "pgp") =>
   signWith === "smime" ? m.sign_on_smime() : m.sign_on_pgp();
 
-/** The switches that apply now, in the order they are shown. */
-const togglesOf = (p: Props): Toggle[] => [
-  {
-    label: m.mail_receipt_request(),
-    icon: <MailCheck size={16} />,
-    on: p.receipt,
-    onChange: p.onReceipt,
-    onClass: ON,
-  },
-  {
-    label: m.mail_dsn_request(),
-    icon: <PackageCheck size={16} />,
-    on: p.delivery,
-    onChange: p.onDelivery,
-    onClass: ON,
-  },
-  {
-    label: m.mail_follow_up(),
-    hint: m.mail_follow_up_hint(),
-    icon: <AlarmClock size={16} />,
-    on: p.followUp !== null,
-    onChange: (on) => p.onFollowUp(on ? defaultFollowUp(new Date()) : null),
-    onClass: ON,
-  },
-  {
-    label: m.pgp_send_toggle(),
-    hint: m.pgp_send_toggle_hint(),
-    icon: p.encrypt ? <LockKeyhole size={16} /> : <LockKeyholeOpen size={16} />,
-    on: p.encrypt,
-    onChange: p.onEncrypt,
-    onClass: p.encryptBlocked ? WARN : ON,
-  },
-  ...(!p.encrypt && p.signWith
-    ? [
-        {
-          label: m.sign_toggle(),
-          icon: <Signature size={16} />,
-          on: p.sign,
-          onChange: p.onSign,
-          onClass: ON,
-        },
-      ]
-    : []),
-];
-
-/** Where it is narrow: the switches and "Als Entwurf speichern"; the trigger shows when a switch is on. */
-const MoreMenu = ({ toggles, onSaveDraft }: { toggles: Toggle[]; onSaveDraft: () => void }) => {
-  // A warning (encryption blocked) wins over the plain "on" look of an earlier switch.
-  const active =
-    toggles.find((toggle) => toggle.on && toggle.onClass === WARN) ??
-    toggles.find((toggle) => toggle.on);
-  return (
-    <MenuRoot>
-      <MenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={m.mail_more()}
-          title={m.mail_more()}
-          tooltipSide="top"
-          className={cn("@[35rem]:hidden", active?.onClass)}
-        >
-          <MoreHorizontal size={16} />
-        </Button>
-      </MenuTrigger>
-      <MenuContent side="top" align="end">
-        {toggles.map((toggle) => (
-          <MenuCheckboxItem
-            key={toggle.label}
-            checked={toggle.on}
-            onCheckedChange={(on) => toggle.onChange(on === true)}
-          >
-            {toggle.icon} {toggle.label}
-          </MenuCheckboxItem>
-        ))}
-        <MenuSeparator />
-        <MenuItem onSelect={onSaveDraft}>
-          <Save size={16} /> {m.mail_save_draft()}
-        </MenuItem>
-      </MenuContent>
-    </MenuRoot>
-  );
-};
-
 const DiscardButton = ({ onDiscard }: { onDiscard: () => void }) => (
   <Button
     variant="ghost"
@@ -266,12 +127,25 @@ const StatusLines = ({
   </>
 );
 
+/** Locked while sending, the bar loses the focus; if sending fails, it goes on at "Senden". */
+const useFocusAfterFailure = (sending: boolean, submit: RefObject<HTMLButtonElement | null>) => {
+  const wasSending = useRef(false);
+  useEffect(() => {
+    if (wasSending.current && !sending && document.activeElement === document.body)
+      submit.current?.focus();
+    wasSending.current = sending;
+  }, [sending, submit]);
+};
+
 /** "Senden" and "Später senden"; held back while it is not chosen how recipients without a key get it. */
 const SendButtons = ({ sending, canSend, encrypt, linkChoice, onSendLater }: Props) => {
   const disabled = sending || !canSend || Boolean(encrypt && linkChoice);
+  const submit = useRef<HTMLButtonElement>(null);
+  useFocusAfterFailure(sending, submit);
   return (
     <span className="order-last ml-auto flex">
       <Button
+        ref={submit}
         type="submit"
         variant="primary"
         disabled={disabled}
@@ -279,7 +153,7 @@ const SendButtons = ({ sending, canSend, encrypt, linkChoice, onSendLater }: Pro
         title={m.mail_send()}
         shortcut="send"
         tooltipSide="top"
-        className="rounded-r-none"
+        className="rounded-r-none pointer-coarse:before:right-0!"
       >
         {/* Both names on top of each other: the button keeps its width while sending. */}
         <span className="grid place-items-center">
@@ -305,78 +179,69 @@ const SendButtons = ({ sending, canSend, encrypt, linkChoice, onSendLater }: Pro
   );
 };
 
+/** At a finger's touch the buttons take 44 px, 4 px around each: the gap between two is 8 px. */
+const TOUCH =
+  "pointer-coarse:[&_button]:relative pointer-coarse:[&_button]:before:absolute pointer-coarse:[&_button]:before:-inset-1";
+
+const AttachButton = ({ named, onAttach }: { named: string; onAttach: Props["onAttach"] }) => {
+  const fileInput = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <input
+        ref={fileInput}
+        type="file"
+        multiple
+        hidden
+        onChange={(e) => onAttach(e.target.files)}
+      />
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label={m.mail_attach()}
+        title={m.mail_attach()}
+        tooltipSide="top"
+        className={cn("text-[13px]", named)}
+        onClick={() => fileInput.current?.click()}
+      >
+        <Paperclip size={16} />
+        <span className="hidden">{m.mail_attach_short()}</span>
+      </Button>
+    </>
+  );
+};
+
 /** Discard, attach and the switches on the left; the autosave note, save as draft and send on the right. */
 export const ComposerActions = (props: Props) => {
-  const { savedAt, onAttach, attachMore, onSaveDraft, onDiscard } = props;
-  const {
-    encrypt,
-    encryptBlocked,
-    linkChoice,
-    linkDays,
-    onLinkDays,
-    followUp,
-    onFollowUp,
-    signWith,
-  } = props;
-  const fileInput = useRef<HTMLInputElement>(null);
+  const { encrypt, encryptBlocked, linkChoice, signWith, onSaveDraft } = props;
   const toggles = togglesOf(props);
+  const named = signWith ? NAMED.signable : NAMED.plain;
   return (
     // A container: what fits depends on the pane, which beside folders and list is narrow even on a
     // wide screen. "Senden" keeps its place: what does not fit goes above it, never "Senden" below.
     // A fieldset: while sending all of it is locked, so "Verwerfen" does not look like a way to stop.
     <fieldset
       disabled={props.sending}
-      className="@container m-0 flex min-w-0 flex-col gap-1.5 border-0 p-0"
+      className={cn("@container m-0 flex min-w-0 flex-col gap-1.5 border-0 p-0", TOUCH)}
     >
       <div className="flex flex-wrap items-center gap-2">
-        <input
-          ref={fileInput}
-          type="file"
-          multiple
-          hidden
-          onChange={(e) => onAttach(e.target.files)}
-        />
         {/* First for Tab, right after the text; in sight at the far right (order-last). */}
         <SendButtons {...props} />
         {/* Discarding at the far left, away from sending at the far right. */}
-        <DiscardButton onDiscard={onDiscard} />
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={m.mail_attach()}
-          title={m.mail_attach()}
-          tooltipSide="top"
-          onClick={() => fileInput.current?.click()}
-        >
-          <Paperclip size={16} />
-        </Button>
-        {attachMore}
-        {toggles.map((toggle) => (
-          <Button
-            key={toggle.label}
-            variant="ghost"
-            size="icon"
-            aria-label={toggle.label}
-            title={toggle.hint ?? toggle.label}
-            tooltipSide="top"
-            aria-pressed={toggle.on}
-            onClick={() => toggle.onChange(!toggle.on)}
-            className={cn("hidden @[35rem]:inline-flex", toggle.on && toggle.onClass)}
-          >
-            {toggle.icon}
-          </Button>
-        ))}
-        <MoreMenu toggles={toggles} onSaveDraft={onSaveDraft} />
+        <DiscardButton onDiscard={props.onDiscard} />
+        <AttachButton named={named} onAttach={props.onAttach} />
+        {props.attachMore}
+        <SwitchButtons toggles={toggles} named={named} />
+        <MoreMenus toggles={toggles} onSaveDraft={onSaveDraft} />
         <ComposerChoices
-          linkDays={encrypt && !encryptBlocked && !linkChoice ? linkDays : null}
-          onLinkDays={onLinkDays}
-          followUp={followUp}
-          onFollowUp={onFollowUp}
+          linkDays={encrypt && !encryptBlocked && !linkChoice ? props.linkDays : null}
+          onLinkDays={props.onLinkDays}
+          followUp={props.followUp}
+          onFollowUp={props.onFollowUp}
           signable={!encrypt && signWith !== null}
         />
-        <AutosaveNote savedAt={savedAt} />
+        <AutosaveNote savedAt={props.savedAt} />
         {/* Encrypted, nothing is saved as a draft (composer-draft.ts); the room goes to sending. */}
-        {encrypt ? null : <SaveDraftButton tight={followUp !== null} onSaveDraft={onSaveDraft} />}
+        {encrypt ? null : <SaveDraftButton onSaveDraft={onSaveDraft} />}
       </div>
       <StatusLines {...props} />
     </fieldset>

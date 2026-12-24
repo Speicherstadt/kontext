@@ -1,6 +1,14 @@
 import { expect, test } from "@playwright/test";
 import { deliverReport } from "./delivery-report";
-import { address, jmapAs, login, mailsWithSubject, personalAccountId, unique } from "./helpers";
+import {
+  address,
+  jmapAs,
+  login,
+  mailsWithSubject,
+  personalAccountId,
+  switchOn,
+  unique,
+} from "./helpers";
 
 type Submission = {
   emailId: string;
@@ -39,9 +47,7 @@ test.describe("Zustellbestätigung", () => {
     await page.getByRole("option", { name: /Max Becker/ }).click();
     await page.getByLabel("Betreff").fill(subject);
     await page.getByRole("textbox", { name: "Ihre Nachricht …" }).fill("Passt Dienstag?");
-    const request = page.getByRole("button", { name: "Zustellbestätigung anfordern" });
-    await request.click();
-    await expect(request).toHaveAttribute("aria-pressed", "true");
+    await switchOn(page, "Zustellbestätigung anfordern");
     await page.getByRole("button", { name: "Senden", exact: true }).click();
     await expect(page.getByRole("status")).toHaveText("Mail gesendet");
 
