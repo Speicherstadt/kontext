@@ -95,6 +95,14 @@ describe("Archivieren im gemeinsamen Postfach", () => {
     expect(assignment()).toEqual({ assignee: "anna", done: false });
   });
 
+  it("gibt mit „Rückgängig“ nicht mir zurück, was erledigt an jemand anderen ging", async () => {
+    const { archive, actions, assignment, ids } = setup("jonas");
+    const move = await archive();
+    await act(() => actions().assign("info", ids[0]!, { assignee: "anna", done: true }));
+    await act(() => actions().undoMove(move));
+    expect(assignment()).toEqual({ assignee: "anna", done: true });
+  });
+
   it("lässt offen, was Kollegen zugewiesen ist", async () => {
     const { archive, assignment } = setup("anna");
     await archive();
