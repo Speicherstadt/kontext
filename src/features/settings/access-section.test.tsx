@@ -7,6 +7,8 @@ const mocks = vi.hoisted(() => ({
   documents: true,
   /** Wie viele andere Browser angemeldet sind; `null`, solange die Liste fehlt. */
   others: 1 as number | null,
+  /** Wie viele der Server beendet, wenn die Liste inzwischen nicht mehr stimmt. */
+  ended: null as number | null,
   shown: [] as string[],
 }));
 
@@ -28,7 +30,7 @@ vi.mock("./access-api", () => {
   const signOutOthers = (
     _: undefined,
     { onSuccess }: { onSuccess: (result: { ended: number }) => void },
-  ) => onSuccess({ ended: mocks.others ?? 0 });
+  ) => onSuccess({ ended: mocks.ended ?? mocks.others ?? 0 });
   return {
     useDevices: () => ({
       data:
@@ -79,7 +81,7 @@ const askedAndShown = () => {
 
 afterEach(() => {
   cleanup();
-  Object.assign(mocks, { documents: true, others: 1, shown: [] });
+  Object.assign(mocks, { documents: true, others: 1, ended: null, shown: [] });
 });
 
 describe("Rückfrage vor dem Abmelden eines anderen Browsers", () => {
@@ -109,6 +111,18 @@ describe("Alle anderen abmelden", () => {
       shown: ["Du wirst in Dokumente überall abgemeldet"],
     });
   });
+
+  it.each([
+    ["andere dazukamen", true, 0, 1, "1 abgemeldet"],
+    ["keine anderen mehr da sind", true, 1, 0, "Du wirst in Dokumente überall abgemeldet"],
+    ["keine anderen mehr da sind, ohne Dokumente", false, 1, 0, "0 abgemeldet"],
+  ])(
+    "meldet, was der Server beendet hat, wenn inzwischen %s",
+    (_, documents, others, ended, text) => {
+      Object.assign(mocks, { documents, others, ended });
+      expect(askedAndShown().shown).toEqual([text]);
+    },
+  );
 
   it("nennt auch die Browser, solange die Liste fehlt", () => {
     mocks.others = null;
