@@ -413,8 +413,8 @@ What Kontext deliberately doesn't protect, or can't do (yet):
   - **Size:** Attachments and images together up to 25 MB. The encrypted mail is about 1.8 times as
     large (Base64 twice) and goes to Stalwart as one upload; the browser holds it in memory.
 - **Drafts:** While “Send confidentially” is on, Kontext saves no draft on the
-  server; a window you close is gone. The bar then hides “Save as draft”; on the phone it stays under
-  “More actions”, says so and keeps the mail open.
+  server; a window you close is gone. The bar then hides “Save as draft”; on the phone and in a narrow
+  window it stays under “More actions”, says so and keeps the mail open.
 - **What the server sees in confidential chat:** who is a member, who writes when, who is
   mentioned, who reacts and how large files are – just not what they say. Notifications therefore
   only say “Confidential message”.

@@ -2,13 +2,19 @@ import { Editor } from "@tiptap/core";
 import { afterEach, describe, expect, it } from "vitest";
 import { richText } from "@/mail-core/rich-text";
 
-let editor: Editor | undefined;
-afterEach(() => editor?.destroy());
+/** Every editor of a test, also the second one: left open, its timer fires after jsdom is gone. */
+const editors: Editor[] = [];
+afterEach(() => {
+  for (const editor of editors.splice(0)) editor.destroy();
+});
 
-const write = (content: string) => {
-  editor = new Editor({ extensions: richText(), content });
+const open = (options: ConstructorParameters<typeof Editor>[0]) => {
+  const editor = new Editor(options);
+  editors.push(editor);
   return editor;
 };
+
+const write = (content: string) => open({ extensions: richText(), content });
 
 describe("richText", () => {
   it("writes size and colours as inline styles, which every mail program shows", () => {
@@ -68,7 +74,7 @@ describe("richText", () => {
 
 describe("richText with images", () => {
   it("keeps a picture's Content-ID and the size it was given", () => {
-    editor = new Editor({
+    const editor = open({
       extensions: richText({ images: true }),
       content: '<p>Foto: <img src="blob:http://x/1" data-cid="bild-1@kontext" width="240"></p>',
     });
@@ -79,7 +85,7 @@ describe("richText with images", () => {
   });
 
   it("has no pictures where they are not offered (signatures)", () => {
-    editor = new Editor({ extensions: richText(), content: '<p><img src="blob:http://x/1"></p>' });
+    const editor = open({ extensions: richText(), content: '<p><img src="blob:http://x/1"></p>' });
     expect(editor.getHTML()).not.toContain("<img");
   });
 });

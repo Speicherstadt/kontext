@@ -1741,6 +1741,7 @@
   "mail_resurfaced": "Back from snooze",
   "mail_resurfaced_rest": "Other emails",
   "mail_follow_up": "Remind me if there’s no reply",
+  "mail_follow_up_label": "Reminder:",
   "mail_follow_up_hint": "If no reply arrives by the time you pick, the email shows up in your Inbox again.",
   "mail_follow_up_when": "Remind me if no reply by",
   "mail_follow_up_confirm": "Apply",
