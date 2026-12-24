@@ -13,7 +13,7 @@ type Options = {
   last?: boolean;
 };
 
-const isCheckbox = (target: EventTarget | null) =>
+export const isCheckbox = (target: EventTarget | null) =>
   target instanceof HTMLInputElement && target.type === "checkbox";
 
 export const useShortcuts = (
@@ -26,8 +26,8 @@ export const useShortcuts = (
     const onKeyDown = (event: KeyboardEvent) => {
       const key = shortcutKey(event);
       if (!key || event.defaultPrevented) return;
-      // Gehaltenes Esc hebt nur die Auswahl auf und schließt nicht gleich die Mail dazu.
-      if (last && event.repeat) return;
+      // Gehaltenes Esc tut nur einen Schritt: Menü, dann Auswahl, dann Mail.
+      if (key === "esc" && event.repeat) return;
       if (isTyping(event.target) && !(onCheckbox && isCheckbox(event.target))) return;
       // An open dialog has the keyboard; Escape there closes the dialog.
       if (dialogOpen()) return;

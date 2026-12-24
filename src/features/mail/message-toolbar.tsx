@@ -18,7 +18,7 @@ import { useState } from "react";
 import { usePersonalAccountId } from "@/account/queries";
 import { Button } from "@/components/ui/button";
 import { usePrintKey } from "@/components/use-print-key";
-import { useShortcuts } from "@/components/use-shortcuts";
+import { isCheckbox, useShortcuts } from "@/components/use-shortcuts";
 import type { EmailDetail, Mailbox } from "@/jmap/types";
 import { cn } from "@/lib/cn";
 import { correspondent } from "@/lib/correspondent";
@@ -199,7 +199,8 @@ export const CloseButton = ({ onClose }: { onClose: () => unknown }) => (
     // Der Hinweis nennt Esc; ohne das schlösse Esc nur ihn, die Mail bliebe offen.
     // Steht daneben ein Popover, Menü oder eine Auswahl, gilt Esc nicht der Mail dahinter.
     onEscape={(event) => {
-      if (isTyping(event.target) || dialogOpen() || menuOpen() || selectionOpen()) return;
+      if (isTyping(event.target) && !isCheckbox(event.target)) return;
+      if (dialogOpen() || menuOpen() || selectionOpen()) return;
       onClose();
     }}
     className="hidden md:inline-flex"
