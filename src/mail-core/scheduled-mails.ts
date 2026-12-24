@@ -7,7 +7,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useClient } from "@/auth/auth";
 import { useMe } from "@/directory/queries";
-import { destroyEmails, getMailboxIds, listMailboxes, moveEmails } from "@/jmap/mail";
+import { destroyEmails, getWhereabouts, listMailboxes, moveEmails } from "@/jmap/mail";
 import { stopSending } from "@/jmap/scheduled";
 import { removeSentCopies } from "@/jmap/sent-copy";
 import type { Mailbox } from "@/jmap/types";
@@ -29,7 +29,7 @@ export const useWaiting = () => {
     };
     const [known, mails] = await Promise.all([
       queryClient.ensureQueryData(query),
-      getMailboxIds(client, accountId, ids),
+      getWhereabouts(client, accountId, ids),
     ]);
     // Ein Ordner, den die App noch nicht kennt, kann das gerade angelegte „Geplant“ sein.
     const isKnown = (id: string) => known.some((box) => box.id === id);
@@ -38,11 +38,13 @@ export const useWaiting = () => {
       : await queryClient.fetchQuery({ ...query, staleTime: 0 });
     const scheduledId = findRole(mailboxes, "scheduled")?.id;
     const waiting = scheduledId ? mails.filter((mail) => mail.mailboxIds[scheduledId]) : [];
-    return { mailboxes, scheduledId, waiting: waiting.map((mail) => mail.id) };
+    return { mailboxes, mails, scheduledId, waiting: waiting.map((mail) => mail.id) };
   };
+  /** Wirft, wenn etwas davon noch wartet; sonst die Mails, wo sie jetzt liegen, und die Ordner. */
   const assertMovable = async (accountId: string, ids: string[]) => {
-    if ((await waitingOf({ accountId, ids })).waiting.length)
-      throw new Error(m.mail_scheduled_stays());
+    const { waiting, mailboxes, mails } = await waitingOf({ accountId, ids });
+    if (waiting.length) throw new Error(m.mail_scheduled_stays());
+    return { mailboxes, mails };
   };
   return { waitingOf, assertMovable };
 };

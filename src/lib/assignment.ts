@@ -7,7 +7,8 @@
  * (crates/types/src/metadata/registry.rs). Stalwart patches inside a namespace only once it
  * exists, so the whole namespace is written each time.
  */
-import type { EmailSummary } from "@/model/jmap";
+import type { EmailSummary, Mailbox } from "@/model/jmap";
+import { canAssignIn } from "./mailboxes";
 
 export const ASSIGNMENT_NAMESPACE = "kontext.firsttris.github.io";
 
@@ -60,6 +61,32 @@ export const assignablePeople = <P extends { id: string }>(
   memberIds
     ? people.filter((person) => memberIds.includes(person.id) || person.id === assignee)
     : people;
+
+/** Who has which mail, by mail id: what a move writes along with the folder. */
+export type Assignments = Record<string, Assignment>;
+
+/**
+ * Was beim Archivieren nach `archive` als erledigt gilt: die offenen Mails von `me`. Stalwart
+ * verlangt das Recht dazu in jedem Ordner der Mail und im neuen, sonst lehnte es das Verschieben
+ * mit ab (crates/jmap/src/email/set.rs, `may_write_shared`).
+ */
+export const finishedByArchiving = (
+  mails: Pick<EmailSummary, "id" | "mailboxIds" | "metadata">[],
+  mailboxes: Mailbox[],
+  archive: string,
+  me: string,
+): Assignments => {
+  const mayAssign = (id: string) => mailboxes.some((box) => box.id === id && canAssignIn(box));
+  return Object.fromEntries(
+    mails
+      .filter((mail) => {
+        const { assignee, done } = assignmentOf(mail);
+        const folders = [...Object.keys(mail.mailboxIds), archive];
+        return Boolean(me) && assignee === me && !done && folders.every(mayAssign);
+      })
+      .map((mail) => [mail.id, { assignee: me, done: true }]),
+  );
+};
 
 /** "Mir zugewiesen": the open ones of `me`; "Offen": everything not done. */
 export type AssignmentView = "mine" | "open";
