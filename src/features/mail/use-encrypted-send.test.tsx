@@ -15,13 +15,16 @@ const fake = vi.hoisted(() => ({
   smimeMail: vi.fn(),
   keys: [] as { email: string; publicKey: string }[],
   certs: [] as { email: string; certificate: string; notAfter: string }[],
+  /** Der eigene PGP-Schlüssel und das eigene Zertifikat; null, wenn es keinen gibt. */
+  ownKey: null as { email: string; publicKey: string; privateKey: string } | null,
+  ownCert: null as { email: string; certificate: string; p12: string; notAfter: string } | null,
 }));
 
 vi.mock("@/auth/auth", () => ({ useClient: () => ({ download: vi.fn() }) }));
 vi.mock("@/features/company/legal-footer", () => ({ useLegalFooter: () => "" }));
 vi.mock("@/features/pgp/queries", () => ({
   keepUnlocked: vi.fn(),
-  useOwnKey: () => ({ data: { email: "jonas@weber.test", publicKey: "pub", privateKey: "priv" } }),
+  useOwnKey: () => ({ data: fake.ownKey }),
   useKnownKeys: () => fake.keys,
   useUnlockedKey: () => "unlocked-key",
 }));
@@ -29,7 +32,7 @@ vi.mock("@/features/pgp/unlock-dialog", () => ({ UnlockDialog: () => null }));
 vi.mock("@/features/secure/queries", () => ({ send: fake.api, showCodes: fake.showCodes }));
 vi.mock("@/features/smime/queries", () => ({
   keepSmimeOpen: vi.fn(),
-  useOwnCert: () => ({ data: { email: "jonas@weber.test", p12: "" } }),
+  useOwnCert: () => ({ data: fake.ownCert }),
   useKnownCerts: () => fake.certs,
   useOpenSmime: () => "open-cert",
 }));
@@ -61,6 +64,9 @@ vi.mock("./link-choice", () => ({
 
 const PGP = { email: "anna@pgp.test", publicKey: "anna-key" };
 const SMIME = { email: "sandra@smime.test", certificate: "sandra-cert", notAfter: "2999-01-01" };
+const SELF = "jonas@weber.test";
+const OWN_KEY = { email: SELF, publicKey: "pub", privateKey: "priv" };
+const OWN_CERT = { email: SELF, certificate: "own-cert", p12: "", notAfter: "2999-01-01" };
 const folders = { draftsId: "drafts", sentId: "sent" };
 const hold = { seconds: 10 };
 
@@ -87,6 +93,8 @@ const send = async (...to: string[]) => {
   return act(() => result.current.send(mailTo(...to), folders, hold));
 };
 
+const address = (email: string) => ({ name: null, email });
+
 /** Die Aufrufe von sendRaw, je mit dem, was für Rückgängig und Entwurf zählt. */
 const rawSends = () =>
   fake.sendRaw.mock.calls.map(([, sent]) => ({
@@ -100,6 +108,8 @@ beforeEach(() => {
   fake.steps.length = 0;
   fake.keys = [PGP];
   fake.certs = [SMIME];
+  fake.ownKey = OWN_KEY;
+  fake.ownCert = OWN_CERT;
   fake.encryptMail.mockImplementation(async ({ id }: { id: string }) => {
     fake.steps.push(`pgp gebaut ${id}`);
     return `raw-pgp ${id}`;
@@ -237,5 +247,85 @@ describe("useEncryptedSend: was send zum Zurückholen meldet", () => {
 
     expect(fake.steps).toEqual(["pgp gebaut id-1"]);
     expect(fake.showCodes).not.toHaveBeenCalled();
+  });
+});
+
+describe("useEncryptedSend: die eigene Adresse ist Empfänger wie jede andere (#616)", () => {
+  it("sendet nur an sich selbst mit dem eigenen PGP-Schlüssel", async () => {
+    const held = await send(SELF);
+
+    expect(held).toEqual({ emailId: "mail raw-pgp id-1", submissionId: "abgabe raw-pgp id-1" });
+    expect(rawSends()).toEqual([
+      { raw: "raw-pgp id-1", recipients: [SELF], hold, replacesDraft: "draft-1" },
+    ]);
+    // An sich selbst verschlüsselt `encryptMail` ohnehin.
+    expect(fake.encryptMail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        envelope: expect.objectContaining({ to: [address(SELF)] }),
+        recipientKeys: [],
+      }),
+    );
+  });
+
+  it("sendet nur an sich selbst mit S/MIME, wenn es nur das Zertifikat gibt", async () => {
+    fake.ownKey = null;
+
+    await send(SELF);
+
+    expect(rawSends()).toEqual([
+      { raw: "raw-smime id-1", recipients: [SELF], hold, replacesDraft: "draft-1" },
+    ]);
+    expect(fake.smimeMail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        envelope: expect.objectContaining({ to: [address(SELF)] }),
+        recipientCerts: [],
+      }),
+    );
+  });
+
+  it("nennt die eigene Adresse neben anderen in An und stellt ihr zu", async () => {
+    await send("anna@pgp.test", SELF);
+
+    expect(rawSends()).toEqual([
+      { raw: "raw-pgp id-1", recipients: ["anna@pgp.test", SELF], hold, replacesDraft: "draft-1" },
+    ]);
+    expect(fake.encryptMail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        envelope: expect.objectContaining({ to: [address("anna@pgp.test"), address(SELF)] }),
+        recipientKeys: ["anna-key"],
+      }),
+    );
+  });
+
+  it("nimmt die eigene Adresse in Cc in die S/MIME-Mail der anderen, eine Mail", async () => {
+    const { result } = renderHook(() => useEncryptedSend(SELF, ["sandra@smime.test", SELF]));
+    const mail = { ...mailTo("sandra@smime.test"), cc: [address(SELF)] };
+
+    await act(() => result.current.send(mail, folders, hold));
+
+    expect(rawSends()).toEqual([
+      {
+        raw: "raw-smime id-1",
+        recipients: ["sandra@smime.test", SELF],
+        hold,
+        replacesDraft: "draft-1",
+      },
+    ]);
+    expect(fake.smimeMail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        envelope: expect.objectContaining({
+          to: [address("sandra@smime.test")],
+          cc: [address(SELF)],
+        }),
+        recipientCerts: ["sandra-cert"],
+      }),
+    );
+  });
+
+  it("meldet einen Fehler statt gesendet, wenn an niemanden etwas hinausgeht", async () => {
+    await expect(send()).rejects.toThrow("Nicht gesendet");
+
+    expect(fake.sendRaw).not.toHaveBeenCalled();
+    expect(fake.sendEmail).not.toHaveBeenCalled();
   });
 });
