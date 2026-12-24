@@ -1,10 +1,15 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Category } from "@/lib/categories";
+import type { Category, CategoryChanges } from "@/lib/categories";
 import { CategoryDialog } from "./category-dialog";
 
-const saved: Category[] = [{ keyword: "$angebot", name: "Angebot", color: "blue" }];
-const mutateAsync = vi.fn(async (_: Category[]) => ({ ok: true }));
+const opened: Category[] = [
+  { keyword: "$angebot", name: "Angebot", color: "blue" },
+  { keyword: "erledigt", name: "Erledigt", color: "green" },
+];
+// let: was der Server gerade hat; andere ändern es, während der Dialog offen ist.
+let saved = opened;
+const mutateAsync = vi.fn(async (_: CategoryChanges) => ({ ok: true }));
 
 vi.mock("./queries", () => ({
   useCategories: () => saved,
@@ -13,7 +18,9 @@ vi.mock("./queries", () => ({
 
 afterEach(() => {
   cleanup();
-  mutateAsync.mockClear();
+  mutateAsync.mockReset();
+  mutateAsync.mockResolvedValue({ ok: true });
+  saved = opened;
 });
 
 const tick = () => act(() => new Promise((resolve) => setTimeout(resolve, 0)));
@@ -61,9 +68,17 @@ describe.each(["mouse", "touch"] as const)("CategoryDialog colour picker (%s)", 
 
     click(save);
     await tick();
-    expect(mutateAsync).toHaveBeenCalledWith([
-      { keyword: "$angebot", name: "Angebot 2027", color: "red" },
-    ]);
+    expect(mutateAsync).toHaveBeenCalledWith({
+      set: [
+        {
+          keyword: "$angebot",
+          name: "Angebot 2027",
+          color: "red",
+          was: { name: "Angebot", color: "blue" },
+        },
+      ],
+      removed: [],
+    });
     expect(onClose).toHaveBeenCalledOnce();
   });
 
@@ -85,8 +100,60 @@ describe.each(["mouse", "touch"] as const)("CategoryDialog colour picker (%s)", 
 
     click(screen.getByRole("button", { name: "Speichern" }));
     await tick();
-    expect(mutateAsync).toHaveBeenCalledWith([
-      { keyword: "$angebot", name: "Angebot 2027", color: "green" },
-    ]);
+    expect(mutateAsync).toHaveBeenCalledWith({
+      set: [
+        {
+          keyword: "$angebot",
+          name: "Angebot 2027",
+          color: "green",
+          was: { name: "Angebot", color: "blue" },
+        },
+      ],
+      removed: [],
+    });
+  });
+});
+
+describe("CategoryDialog, was gespeichert wird", () => {
+  const dialog = () => (
+    <CategoryDialog accountId="a1" mailbox="info@weber.test" onClose={vi.fn()} />
+  );
+  const add = (name: string) => {
+    fireEvent.change(screen.getByRole("textbox", { name: "Neue Kategorie" }), {
+      target: { value: name },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Hinzufügen" }));
+  };
+  const save = async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Speichern" }));
+    await tick();
+  };
+
+  it("sind nur die eigenen Änderungen, auch wenn andere inzwischen etwas geändert haben", async () => {
+    const { rerender } = render(dialog());
+    await tick();
+    fireEvent.click(screen.getByRole("button", { name: "„Erledigt“ entfernen" }));
+    add("Rechnung");
+    saved = [{ keyword: "neu", name: "Neu", color: "red" }];
+    rerender(dialog());
+    await save();
+    expect(mutateAsync).toHaveBeenCalledWith({
+      set: [{ keyword: "rechnung", name: "Rechnung", color: "red" }],
+      removed: ["erledigt"],
+    });
+  });
+
+  it("bleibt nach einem Fehler stehen, mit dem Grund und dem Getippten, und geht noch einmal", async () => {
+    mutateAsync.mockRejectedValueOnce(new Error("Höchstens 30 Kategorien je Postfach."));
+    render(dialog());
+    await tick();
+    add("Rechnung");
+    await save();
+    expect(screen.getByRole("alert").textContent).toContain("Höchstens 30 Kategorien");
+    expect(
+      screen.getByRole<HTMLInputElement>("textbox", { name: "Name von „Rechnung“" }).value,
+    ).toBe("Rechnung");
+    await save();
+    expect(mutateAsync.mock.calls[1]).toEqual(mutateAsync.mock.calls[0]);
   });
 });

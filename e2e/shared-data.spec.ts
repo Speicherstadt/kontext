@@ -95,6 +95,46 @@ test.describe("Geteiltes in info@, ohne neu zu laden", () => {
     expect(await heardBy(max)).toEqual([]);
   });
 
+  test("Kategorien: Annas Speichern lässt stehen, was Jonas bei offenem Dialog geändert hat", async ({
+    page,
+    browser,
+  }) => {
+    const [gone, his, hers, both] = ["Weg", "Jonas", "Anna", "Beide"].map(unique) as [
+      string,
+      string,
+      string,
+      string,
+    ];
+    await login(page, "jonas");
+    const anna = await signedIn(browser, "anna");
+    await openMailbox(page, "info");
+    await openMailbox(anna, "info");
+    await addCategory(page, gone);
+    await expect(categoriesOf(anna)).toContainText(gone);
+
+    const dialog = await editCategories(anna);
+    await expect(dialog.getByLabel(`Name von „${gone}“`)).toBeVisible();
+    await removeCategory(page, gone);
+    await addCategory(page, his);
+    await addCategory(page, both);
+    for (const name of [hers, both]) {
+      await dialog.getByLabel("Neue Kategorie").fill(name);
+      await dialog.getByRole("button", { name: "Hinzufügen" }).click();
+    }
+    await saveCategories(anna);
+
+    // Frisch vom Server, nicht aus dem, was die Tabs schon zeigen.
+    for (const one of [page, anna]) {
+      await one.reload();
+      for (const name of [his, hers, both]) {
+        await expect(categoriesOf(one).getByText(name, { exact: true })).toHaveCount(1);
+      }
+      await expect(categoriesOf(one)).toContainText("Erledigt");
+      await expect(categoriesOf(one)).not.toContainText(gone);
+    }
+    for (const name of [his, hers, both]) await removeCategory(page, name);
+  });
+
   test("Textbausteine: angelegt, geändert und gelöscht bei Anna, Max erfährt nichts", async ({
     page,
     browser,

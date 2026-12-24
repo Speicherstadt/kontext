@@ -3,6 +3,7 @@ import {
   addCategory,
   type Category,
   categoriesOn,
+  categoryChanges,
   categorySearch,
   changeCategory,
   removeCategory,
@@ -48,6 +49,26 @@ describe("categories", () => {
       color: "gray",
     });
     expect(removeCategory(list, "erledigt")).toEqual([list[0]]);
+  });
+
+  it("nennt die Änderungen am Stand beim Öffnen: neu, geändert, gelöscht", () => {
+    const after = addCategory(
+      changeCategory(removeCategory(list, "in-bearbeitung"), "erledigt", { name: "Fertig" }),
+      "Angebot",
+    );
+    expect(categoryChanges(list, after)).toEqual({
+      set: [
+        {
+          keyword: "erledigt",
+          name: "Fertig",
+          color: "green",
+          was: { name: "Erledigt", color: "green" },
+        },
+        { keyword: "angebot", name: "Angebot", color: "red" },
+      ],
+      removed: ["in-bearbeitung"],
+    });
+    expect(categoryChanges(list, list)).toEqual({ set: [], removed: [] });
   });
 
   it("searches a category within its mailbox", () => {
