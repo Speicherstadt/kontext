@@ -35,6 +35,7 @@ const confidential = (send: () => Promise<unknown>) => {
     bcc: [],
     subject: "Notiz",
     attachments: [],
+    signature: { current: "" },
     encrypt: true,
     saving: { current: null },
     savedDraft: { current: null },

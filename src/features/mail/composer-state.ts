@@ -75,6 +75,8 @@ export const useComposerState = (
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const saving = useRef<Promise<void> | null>(null);
   const initialized = useRef(false);
+  /** The signature Kontext last put into the text (composer-signature.ts); "" for none. */
+  const signature = useRef("");
   // Set once the form is left (composer-draft.ts).
   const left = useRef(false);
   return {
@@ -106,6 +108,7 @@ export const useComposerState = (
     setSavedAt,
     saving,
     initialized,
+    signature,
     left,
   };
 };
