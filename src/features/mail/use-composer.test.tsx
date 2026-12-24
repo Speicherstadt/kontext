@@ -81,6 +81,7 @@ vi.mock("./composer-files", () => ({
   useComposerFiles: () => ({}),
   useSharedFiles: () => {},
   outgoingMail: () => ({}),
+  useOutgoing: () => () => ({}),
 }));
 vi.mock("./use-held-files", () => ({ useHeldFiles: () => ({}) }));
 vi.mock("./use-sender-after-move", () => ({ useSenderAfterMove: () => {} }));
