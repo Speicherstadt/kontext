@@ -442,7 +442,8 @@ IMAP and SMTP.
 - **Which addresses are yours:** those of the mailbox the mail lies in, in your own mailbox also those
   of your [other mailboxes](#weitere-postfacher-gmail-gmx-webde-co). There a mail from
   info@ is answered to info@, and “Reply all” keeps info@ there, as it keeps your own address in info@.
-  In a mailbox only shared with you for reading none are known, so “Reply all” keeps your own address too.
+  In a mailbox only shared with you for reading none are known: “Reply all” keeps your own address, and a
+  reply to a mail you wrote there goes to you.
 - **“First contact”:** the first mail from an address the mailbox has never exchanged mail with
   carries this neutral label beside the sender, in the list and when reading; hovering says “No
   mails with this address so far”. New customers stand out, and so do fraudsters writing from a
