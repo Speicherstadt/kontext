@@ -116,6 +116,16 @@ describe("Archivieren im gemeinsamen Postfach", () => {
     expect(assignment()).toEqual({ assignee: "jonas", done: true });
   });
 
+  it("schreibt im eigenen Postfach keine Zuweisung, dort gibt es kein „Erledigt“", async () => {
+    const { actions, assignment, ids } = setup("jonas");
+    const own = { accountId: "jonas", mailboxIds: { "jonas-inbox": true } };
+    const { emails } = store.current as ReturnType<typeof createStore>;
+    emails.set(ids[0]!, { ...emails.get(ids[0]!)!, ...own });
+    const move = await act(() => actions().archive("jonas", [ids[0]!], "jonas-inbox"));
+    expect(assignment()).toEqual({ assignee: "jonas", done: false });
+    expect(move).not.toHaveProperty("assignments");
+  });
+
   it("hakt nur beim Archivieren ab, nicht im Papierkorb", async () => {
     const { actions, assignment, ids } = setup("jonas");
     await act(() => actions().remove("info", ids, "info-inbox"));
