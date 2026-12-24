@@ -1,9 +1,11 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { Editor } from "@tiptap/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ConfirmProvider } from "@/components/ui/confirm";
 import { ToastProvider } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { markedSignature } from "@/lib/signature-html";
+import { shrinkPicture } from "./shrink";
 import { SignatureInput } from "./signature-input";
 import { useSignature } from "./use-signature";
 
@@ -333,28 +335,147 @@ describe("SignatureInput", () => {
   });
 
   /** Wählt eine Datei im Feld, das `accept` nennt. */
-  const choose = (accept: string, file: File) =>
-    act(async () => {
-      const input = document.querySelector(`input[type=file][accept*="${accept}"]`)!;
-      fireEvent.change(input, { target: { files: [file] } });
-    });
+  const pick = (accept: string, file: File) => {
+    const input = document.querySelector<HTMLInputElement>(
+      `input[type=file][accept*="${accept}"]`,
+    )!;
+    return act(async () => fireEvent.change(input, { target: { files: [file] } }));
+  };
 
   it("fragt, bevor eine HTML-Datei den Quelltext ersetzt", async () => {
     setup(markedSignature("<p>Anna</p>"));
     const file = Object.assign(new File([], "neu.htm", { type: "text/html" }), {
       arrayBuffer: async () => new TextEncoder().encode("<p>Neu</p>").buffer,
     });
-    await choose("html", file);
+    await pick("html", file);
     await click("Abbrechen");
     expect(source().value).toBe("<p>Anna</p>");
-    await choose("html", file);
+    await pick("html", file);
     await click("Ersetzen");
     await waitFor(() => expect(source().value).toBe("<p>Neu</p>"));
   });
 
   it("sagt, wenn ein Bild ein Format hat, das nicht geht", async () => {
     setup(markedSignature("<p>Anna</p>"));
-    await choose("image/png", new File(["<svg/>"], "logo.svg", { type: "image/svg+xml" }));
+    await pick("image/png", new File(["<svg/>"], "logo.svg", { type: "image/svg+xml" }));
     expect(screen.getByRole("alert").textContent).toContain("PNG, JPEG, GIF oder WebP");
+  });
+
+  /** Die Auswahl im Quelltext, wie sie React nach Tastatur oder Maus erfährt. */
+  const select = (start: number, end: number) => {
+    source().focus();
+    source().setSelectionRange(start, end);
+    fireEvent.keyUp(source());
+  };
+  it("fügt ein zweites Bild hinter dem ersten ein und lässt dessen Tag ganz", async () => {
+    setup();
+    await click("HTML");
+    fireEvent.change(source(), { target: { value: "<p>LOGO Anna</p>" } });
+    select(3, 7);
+    source().blur();
+    await pick("image/png", logo());
+    await pick("image/png", new File(["x"], "zwei.png", { type: "image/png" }));
+    expect(source().value).toBe(
+      '<p><img src="bild-1" alt="logo" width="132"><img src="bild-2" alt="zwei" width="132"> Anna</p>',
+    );
+  });
+
+  it("fügt ein Bild nach dem Laden einer Datei nicht mitten in deren Tags ein", async () => {
+    setup();
+    await click("HTML");
+    fireEvent.change(source(), { target: { value: "<p>Anna</p>" } });
+    select(3, 3);
+    source().blur();
+    const file = new File(["<table><tr><td>Neu</td></tr></table>"], "s.html", {
+      type: "text/html",
+    });
+    await pick(".html", file);
+    await click("Ersetzen");
+    await waitFor(() => expect(source().value).toContain("Neu"));
+    await pick("image/png", logo());
+    expect(source().value).toContain("<table><tr><td>Neu</td></tr></table>");
+  });
+
+  it("lässt den Cursor nach dem Einfügen hinter dem Bild", async () => {
+    setup();
+    await click("HTML");
+    fireEvent.change(source(), { target: { value: "<p>Anna</p>" } });
+    select(3, 3);
+    await act(async () => void source().dispatchEvent(pasteEvent([logo()])));
+    expect(source().value.slice(source().selectionStart)).toBe("Anna</p>");
+  });
+
+  it("behält die Auswahl und sagt es, wenn die gewählte Datei kein brauchbares Bild ist", async () => {
+    setup();
+    await click("HTML");
+    fireEvent.change(source(), { target: { value: "<p>LOGO Anna</p>" } });
+    select(3, 7);
+    source().blur();
+    await pick("image/png", new File(["<svg/>"], "logo.svg", { type: "image/svg+xml" }));
+    expect(source().value).toBe("<p>LOGO Anna</p>");
+    expect(screen.getByText(/kein Bild/)).toBeTruthy();
+  });
+
+  it("setzt ein Bild nur an seine Stelle, wenn mehrere gar keinen Verweis haben", async () => {
+    // So kopiert der Browser gesperrte Bilder aus einer geöffneten Mail.
+    const blocked = '<p><img alt="Logo" width="132"><img alt="LinkedIn" width="22"></p>';
+    const { saved, save } = setup();
+    await click("HTML");
+    fireEvent.change(source(), { target: { value: blocked } });
+    inPreview("LinkedIn einfügen")!.focus();
+    await act(async () => void document.body.dispatchEvent(pasteEvent([logo()])));
+    expect(inPreview("LinkedIn ersetzen")).toBeTruthy();
+    expect(inPreview("Logo einfügen")).toBeTruthy();
+    await save();
+    await click("Ohne fehlende Bilder speichern");
+    const [{ html }] = saved.mock.calls[0] as [{ html: string }];
+    expect(html.match(/<img[^>]*>/g)).toEqual([`<img src="${PNG}" alt="LinkedIn" width="22">`]);
+  });
+
+  it("füllt im Editor den Platzhalter ohne Verweis, auf den man die Datei zieht", async () => {
+    const { saved, save } = setup();
+    const field = screen.getByRole("textbox", { name: "Signatur anna@weber.test" });
+    const html = '<p><img alt="Logo" width="132"><img alt="LinkedIn" width="22"></p>';
+    await act(async () => void field.dispatchEvent(pasteEvent([], { "text/html": html })));
+    const drop = Object.assign(new Event("drop", { bubbles: true, cancelable: true }), {
+      dataTransfer: { files: [logo()], types: ["Files"], getData: () => "" },
+    });
+    // jsdom kennt keine Punkte auf dem Bildschirm; ProseMirror fragt vor jedem Ablegen danach.
+    const { view } = (field as unknown as { editor: Editor }).editor;
+    vi.spyOn(view, "posAtCoords").mockReturnValue({ pos: 1, inside: 0, affinity: 1 });
+    const gap = screen.getByRole("button", { name: "LinkedIn einfügen" });
+    vi.mocked(shrinkPicture).mockClear();
+    await act(async () => void gap.dispatchEvent(drop));
+    expect(screen.queryByRole("button", { name: "LinkedIn einfügen" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Logo einfügen" })).toBeTruthy();
+    // In seiner Breite, nicht in der des ersten Platzhalters.
+    expect(vi.mocked(shrinkPicture).mock.calls[0]?.[1]).toBe(22);
+    await save();
+    await click("Ohne fehlende Bilder speichern");
+    expect((saved.mock.calls[0] as [{ html: string }])[0].html).toMatch(/<img[^>]*alt="LinkedIn"/);
+  });
+
+  it("lässt den Fokus auf dem Bild, das an die Stelle des Platzhalters kam", async () => {
+    setup();
+    await click("HTML");
+    fireEvent.change(source(), { target: { value: MISSING } });
+    inPreview("Logo einfügen")!.focus();
+    await act(async () => void document.body.dispatchEvent(pasteEvent([logo()])));
+    expect(inPreview("Logo ersetzen")).toBeTruthy();
+    expect(preview()?.activeElement).toBe(inPreview("Logo ersetzen"));
+  });
+
+  it("setzt in der Vorschau die Datei ein, die man auf den Platzhalter zieht", async () => {
+    const { saved, save } = setup();
+    await click("HTML");
+    fireEvent.change(source(), { target: { value: MISSING } });
+    const drop = Object.assign(
+      new Event("drop", { bubbles: true, cancelable: true, composed: true }),
+      { dataTransfer: { files: [logo()] } },
+    );
+    await act(async () => void inPreview("Logo einfügen")!.dispatchEvent(drop));
+    expect(drop.defaultPrevented).toBe(true);
+    await save();
+    expect(saved).toHaveBeenCalledWith({ html: FILLED, text: "Anna" });
   });
 });

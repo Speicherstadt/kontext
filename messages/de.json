@@ -307,7 +307,7 @@
   "signature_picture_menu": "Bild einfügen oder ersetzen",
   "signature_picture_paste": "Aus der Zwischenablage einfügen",
   "signature_picture_file": "Datei wählen …",
-  "signature_picture_format": "Dieses Format geht nicht. Bitte ein Bild als PNG, JPEG, GIF oder WebP wählen.",
+  "signature_picture_format": "Das ist kein Bild in einem passenden Format. Bitte PNG, JPEG, GIF oder WebP wählen.",
   "signature_clipboard_empty": "In der Zwischenablage ist kein Bild. Bitte zuerst das Bild kopieren.",
   "signature_clipboard_denied": "Der Browser gibt die Zwischenablage nicht frei. Bitte „Datei wählen …“ nehmen oder mit Strg+V (⌘V) einfügen.",
   "signature_picture_unnamed": "Bild {number}",

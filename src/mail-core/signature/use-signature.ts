@@ -2,6 +2,8 @@
  * Eine Signatur beim Bearbeiten: im Editor oder als HTML-Quelltext. Der Quelltext gewinnt, solange
  * man in ihm steht; zurück im Editor bleibt nur, was der Editor kennt, darum fragt der Wechsel.
  */
+import type { Node } from "@tiptap/pm/model";
+import type { EditorState } from "@tiptap/pm/state";
 import { type Editor, useEditor } from "@tiptap/react";
 import { useState } from "react";
 import { useConfirm } from "@/components/ui/confirm";
@@ -57,12 +59,17 @@ const replacePicture = (editor: Editor, uri: string, small: ShrunkPicture) =>
     return true;
   });
 
-/** Setzt ein Bild an die Stelle seines Platzhalters; eines ohne Namen nur, wo man steht. */
+/** Ob an `position` der Platzhalter für `missing` steht; einer ohne Namen gilt nur, wo man steht. */
+const isGap = (state: EditorState, node: Node, position: number, missing: string) =>
+  node.type.name === "image" &&
+  node.attrs.missing === missing &&
+  (missing !== "" || position === state.selection.from);
+
+/** Setzt ein Bild an die Stelle seines Platzhalters. */
 const fillGap = (editor: Editor, missing: string, { uri, width }: ShrunkPicture, alt: string) =>
   editor.commands.command(({ tr, state }) => {
     tr.doc.descendants((node, position) => {
-      if (node.type.name !== "image" || node.attrs.missing !== missing) return;
-      if (!missing && position !== state.selection.from) return;
+      if (!isGap(state, node, position, missing)) return;
       tr.setNodeMarkup(position, undefined, {
         ...node.attrs,
         src: uri,
@@ -77,8 +84,8 @@ const fillGap = (editor: Editor, missing: string, { uri, width }: ShrunkPicture,
 /** Die Breite, die ein Platzhalter für sein Bild nennt. */
 const gapWidth = (editor: Editor, missing: string): number | null => {
   const widths: (number | null)[] = [];
-  editor.state.doc.descendants((node) => {
-    if (node.attrs.missing === missing) widths.push(Number(node.attrs.width) || null);
+  editor.state.doc.descendants((node, position) => {
+    if (isGap(editor.state, node, position, missing)) widths.push(Number(node.attrs.width) || null);
   });
   return widths[0] ?? null;
 };
@@ -112,13 +119,15 @@ const useSignatureEditor = (content: string, label: string, onError: (message: s
         else void fill(missing, files[0]!);
         return true;
       },
-      handleDrop: (_view, event, _slice, moved) => {
+      handleDrop: (view, event, _slice, moved) => {
         const files = moved ? [] : pictureFiles(event.dataTransfer?.files);
         if (!files.length) return false;
         event.preventDefault();
         const gap = (event.target as Element).closest(PICTURE_SELECTOR);
-        if (gap) void fill(pictureSource(gap), files[0]!);
-        else insertPictures(files);
+        if (gap) {
+          editor?.commands.setNodeSelection(view.posAtDOM(gap, 0));
+          void fill(pictureSource(gap), files[0]!);
+        } else insertPictures(files);
         return true;
       },
       transformPastedHTML: (html) => {

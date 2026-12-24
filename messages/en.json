@@ -307,7 +307,7 @@
   "signature_picture_menu": "Insert or replace picture",
   "signature_picture_paste": "Paste from clipboard",
   "signature_picture_file": "Choose file …",
-  "signature_picture_format": "This format does not work. Please choose a picture as PNG, JPEG, GIF or WebP.",
+  "signature_picture_format": "This is not a picture in a suitable format. Please choose PNG, JPEG, GIF or WebP.",
   "signature_clipboard_empty": "There is no picture on the clipboard. Please copy the picture first.",
   "signature_clipboard_denied": "The browser does not allow access to the clipboard. Please use “Choose file …” or paste with Ctrl+V (⌘V).",
   "signature_picture_unnamed": "Picture {number}",

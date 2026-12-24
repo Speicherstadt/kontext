@@ -9,7 +9,8 @@ import { lightColors } from "./mail-colors";
 const copied = new Map<string, Promise<File | null>>();
 const last = { text: "", dark: false };
 
-const letters = (text: string | null | undefined) => (text ?? "").replace(/\s+/g, "");
+/** Zum Vergleichen: `toString` der Auswahl trennt Blöcke mit Zeilen und folgt `text-transform`. */
+const letters = (text: string | null | undefined) => (text ?? "").replace(/\s+/g, "").toUpperCase();
 
 /**
  * Wie viele Bilder eine Kopie sich merkt und wie lang ihre längere Seite höchstens gezeichnet wird.
@@ -37,8 +38,8 @@ export const rememberCopied = (event: Event): void => {
   const mail = event.currentTarget as Document;
   const selection = mail.getSelection();
   copied.clear();
-  const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
-  last.text = letters(range?.cloneContents().textContent);
+  // Nur was man sieht: Verstecktes und <style> kommen auch nicht in die Zwischenablage.
+  last.text = letters(selection?.toString());
   last.dark =
     mail.defaultView?.getComputedStyle(mail.documentElement).colorScheme === "dark" && !!last.text;
   for (const img of mail.images) {

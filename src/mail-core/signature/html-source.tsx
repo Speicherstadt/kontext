@@ -1,6 +1,6 @@
 /** Die Signatur als HTML-Quelltext: das Feld und die Vorschau, in der man ihre Bilder einsetzt. */
 import { FileCode2, ImagePlus } from "lucide-react";
-import { type ReactNode, useRef } from "react";
+import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm";
 import { Field } from "@/components/ui/field";
@@ -12,7 +12,7 @@ import { pastedSource } from "@/lib/signature-paste";
 import { PICTURE_TYPES, pictures } from "@/mail-core/insert-image";
 import { usePictureCheck } from "@/mail-core/signature/picture-menu";
 import { Preview } from "@/mail-core/signature/preview";
-import type { SourceRange } from "@/mail-core/signature/use-html-source";
+import { rangeIn, type SourceRange } from "@/mail-core/signature/use-html-source";
 import { m } from "@/paraglide/messages";
 
 /** Ein Knopf, der nach einer Datei fragt. */
@@ -70,9 +70,19 @@ export const HtmlSource = ({
 }) => {
   // Bleibt, wenn der Fokus zum Knopf geht; null, solange niemand im Feld war.
   const cursor = useRef<SourceRange | null>(null);
-  const remember = ({ selectionStart, selectionEnd }: HTMLTextAreaElement) => {
-    cursor.current = { start: selectionStart, end: selectionEnd };
+  const field = useRef<HTMLTextAreaElement>(null);
+  const remember = ({ selectionStart, selectionEnd, value }: HTMLTextAreaElement) => {
+    cursor.current = { start: selectionStart, end: selectionEnd, html: value };
   };
+  // Setzt die App den Text, springt der Cursor im Browser ans Ende. Ohne Fokus bleibt die Auswahl des
+  // Feldes, wie sie ist: Safari holte ihn sonst dorthin.
+  useLayoutEffect(() => {
+    const before = cursor.current;
+    const at = rangeIn(source.html, before);
+    cursor.current = at;
+    if (at && at !== before && field.current === document.activeElement)
+      field.current?.setSelectionRange(at.start, at.end);
+  }, [source.html]);
   const confirm = useConfirm();
   const pictureFrom = usePictureCheck();
   const load = async (file: File) => {
@@ -84,12 +94,15 @@ export const HtmlSource = ({
         text: m.signature_html_replace_text(),
         action: m.signature_html_replace_action(),
       }));
-    if (sure) onChange(html);
+    if (!sure) return;
+    cursor.current = null;
+    onChange(html);
   };
   return (
     <div className="flex flex-col gap-3">
       <Field label={m.signature_html_label()} hint={m.signature_html_hint()}>
         <Textarea
+          ref={field}
           aria-label={`${label}, ${m.signature_html_label()}`}
           value={source.html}
           onChange={(event) => {

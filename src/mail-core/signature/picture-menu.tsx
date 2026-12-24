@@ -29,7 +29,7 @@ const pictureFromClipboard = async (): Promise<File | null> => {
   return new File([await found.item.getType(found.type)], "", { type: found.type });
 };
 
-/** Das erste Bild aus gewählten Dateien; ist keines in einem Format, das geht, sagt es ein Hinweis. */
+/** Das erste Bild aus gewählten Dateien; ist keines dabei, sagt es ein Hinweis: Der Dateidialog lässt auch anderes zu, etwa SVG. */
 export const usePictureCheck = () => {
   const toast = useToast();
   return (files: FileList | File[] | null): File | null => {
