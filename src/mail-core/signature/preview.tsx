@@ -85,15 +85,20 @@ export const Preview = ({
       : all.find((picture) => picture.nameless === nameless.indexOf(element));
   };
 
-  useEffect(() => {
-    if (!host.current) return;
-    showSignature(host.current, html);
-    makeEditable(host.current.shadowRoot!);
-  }, [html]);
-
   /** Nach dem Einsetzen steht dort ein neues Element; der Fokus bleibt an der Stelle. */
   const focusAt = (index: number) =>
     host.current?.shadowRoot?.querySelectorAll<HTMLElement>(PICTURE_SELECTOR)[index]?.focus();
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: focusAt liest nur, was gerade dasteht
+  useEffect(() => {
+    if (!host.current) return;
+    const root = host.current.shadowRoot;
+    const places: (Element | null)[] = [...(root?.querySelectorAll(PICTURE_SELECTOR) ?? [])];
+    const focused = places.indexOf(root?.activeElement ?? null);
+    showSignature(host.current, html);
+    makeEditable(host.current.shadowRoot!);
+    focusAt(focused);
+  }, [html]);
 
   const openMenu = (element: HTMLElement) => {
     const picture = pictureOf(element);
