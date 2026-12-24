@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
+import { copyMark, copyOrigin } from "../../src/lib/copy-mark";
 import type { UserJmap } from "../external/user-jmap";
 import { release } from "./scheduled";
 
@@ -20,8 +21,12 @@ const stalwart = (
   const sets: unknown[] = [];
   const answer = (name: string, { filter, ids, update }: Args) => {
     if (name === "Mailbox/query") return { ids: [filter?.role] };
-    if (name === "EmailSubmission/query")
-      return { ids: filter?.undoStatus === status ? ["s1"] : [] };
+    if (name === "EmailSubmission/query") {
+      // Eine Kopie hat keinen eigenen Versand, nur ihre Vorlage.
+      const isCopy = Object.values(waiting).some((keywords) => copyOrigin(keywords));
+      const asksCopy = isCopy && String(filter?.emailIds) === mail.emailId;
+      return { ids: filter?.undoStatus === status && !asksCopy ? ["s1"] : [] };
+    }
     if (name === "Email/query") return { ids: Object.keys(waiting) };
     if (name === "Email/get")
       return {
@@ -49,6 +54,17 @@ describe("Geplante Mail nach dem Zusammenlegen ihrer Unterhaltung", () => {
     expect(await release(call, mail, NOW)).toBe("done");
     const toDrafts = { "mailboxIds/scheduled": null, "mailboxIds/drafts": true };
     expect(sets).toEqual([{ buaaaaar: { ...toDrafts, "keywords/$draft": true } }]);
+  });
+
+  it("kommt als eigene Kopie einer nie gesendeten Mail in den Papierkorb", async () => {
+    const { call, sets } = stalwart(
+      { buaaaaar: { [copyMark("info", "daaaaaat")]: true } },
+      "canceled",
+    );
+    expect(await release(call, mail, NOW)).toBe("done");
+    expect(sets).toEqual([
+      { buaaaaar: { "mailboxIds/scheduled": null, "mailboxIds/trash": true } },
+    ]);
   });
 
   it("bleibt liegen, solange Stalwart sie noch hält", async () => {

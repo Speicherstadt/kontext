@@ -6,6 +6,7 @@
  */
 import { z } from "zod";
 import { copyOrigin } from "../../src/lib/copy-mark";
+import { mailPart } from "../../src/lib/mail-id";
 import type { UserJmap } from "../external/user-jmap";
 
 export type ScheduledMail = {
@@ -79,6 +80,23 @@ const fateOf = async (
   return canceled?.ids?.length ? "canceled" : "none";
 };
 
+/**
+ * Unter welcher Kennung die Mail jetzt in „Geplant“ liegt, wenn Stalwart ihre Unterhaltung seit dem
+ * Planen mit einer anderen zusammengelegt hat (lib/mail-id.ts).
+ */
+const renamedId = async (call: Call, { accountId, emailId }: MailRef, scheduledId: string) => {
+  const filter = { inMailbox: scheduledId };
+  const [found] = await call<Answer>([["Email/query", { accountId, filter }, "q"]], USING);
+  return found?.ids?.find((id) => mailPart(id) === mailPart(emailId));
+};
+
+/** Ordner und Schlüsselwörter einer Mail; undefined, wenn Stalwart sie nicht nennt. */
+const lookUp = async (call: Call, { accountId, emailId }: MailRef) => {
+  const args = { accountId, ids: [emailId], properties: ["mailboxIds", "keywords"] };
+  const [got] = await call<Answer>([["Email/get", args, "e"]], USING);
+  return got?.list?.[0];
+};
+
 /** Ein Aufruf von Email/set für eine Mail; wirft, wenn Stalwart ihn ablehnt. */
 const setEmail = async (call: Call, { accountId, emailId }: MailRef, patch: object) => {
   const update = { [emailId]: patch };
@@ -114,7 +132,10 @@ export const release = async (call: Call, mail: ScheduledMail, now: Date): Promi
   );
   if (!scheduled?.ids || !got?.list) return "denied";
   const scheduledId = scheduled.ids[0];
-  const email = got.list[0];
+  const renamed =
+    scheduledId && !got.list[0] ? await renamedId(call, mail, scheduledId) : undefined;
+  const current = { accountId, emailId: renamed ?? emailId };
+  const email = renamed ? await lookUp(call, current) : got.list[0];
   // Zurückgeholt, gelöscht oder von Hand verschoben – oder noch nicht abgelegt.
   if (!scheduledId || !email?.mailboxIds[scheduledId])
     return now.getTime() - Date.parse(mail.sendAt) < FILING_MS ? "held" : "done";
@@ -130,7 +151,7 @@ export const release = async (call: Call, mail: ScheduledMail, now: Date): Promi
       : [drafts, "Entwürfe"];
   const target = box?.ids?.[0];
   if (!target) throw new Error(`Kein Ordner „${name}“`);
-  await setEmail(call, mail, {
+  await setEmail(call, current, {
     [`mailboxIds/${scheduledId}`]: null,
     [`mailboxIds/${target}`]: true,
     ...(isCanceled && !origin && { "keywords/$draft": true }),

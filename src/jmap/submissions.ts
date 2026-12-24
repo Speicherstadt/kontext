@@ -122,7 +122,9 @@ export const cancelSubmissions = async (
 
 /**
  * Stops a held mail and puts it back among the drafts, to change or send again. Throws when it
- * is already out ("cannotUnsend").
+ * is already out ("cannotUnsend"). `emailId` is the mail's id now: if Stalwart merged its
+ * conversation with another since, the submission still has the old one, the server does not find
+ * the mail by it, and a second call moves it (lib/mail-id.ts).
  */
 export const unsend = async (
   client: JmapClient,
@@ -138,5 +140,7 @@ export const unsend = async (
     toDrafts,
   );
   assertSetOk(canceled, "Versand");
-  assertSetOk(changed, "Entwurf");
+  if (Object.keys(changed.updated ?? {}).includes(held.emailId)) return;
+  const args = { accountId, update: { [held.emailId]: toDrafts } };
+  assertSetOk(await client.call("Email/set", args, USING), "Entwurf");
 };

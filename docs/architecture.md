@@ -1925,10 +1925,11 @@ Thunderbird or on the phone either. Kontext creates it the first time, with the 
   `crates/email/src/message/delete.rs`); if no one is signed in until then, such a mail or copy counts
   as sent.
 - **Merged conversation:** if Stalwart merges the conversation with another after scheduling, the mail gets
-  a new id, while the submission and the stored time keep the old one. Deleting then needs a second call
-  too; if the tab closes before it, the mail stays in Scheduled until you delete it. If the mail goes out,
-  the server does not find it either and it stays in Scheduled; deleting it answers that it is too late
-  until Stalwart has forgotten the submission.
+  a new id, while the submission and the stored time keep the old one: the upper half of an id is the
+  conversation, the lower half the mail (`crates/types/src/id.rs`). Kontext compares only the lower half
+  (`mailPart` in `src/lib/mail-id.ts`), so the mail still shows its time and “Unsend”, and after sending the
+  server looks for it in Scheduled and moves it under its new id. “Unsend” and deleting then need a second
+  call; if the tab closes before it, the server tidies up at the send time.
 - **Time:** `GET /api/scheduled` gives it to everyone who can see the Scheduled folder, including deputies
   and read-only access. “Unsend” is only offered to members, as Stalwart shows only them the submission;
   the notice in the mail tells the others why. If Kontext does not deliver the times, members see

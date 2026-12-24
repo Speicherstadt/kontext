@@ -26,6 +26,7 @@ import { isNotMember } from "@/jmap/scheduled";
 import { type HeldMail, heldMails } from "@/jmap/submissions";
 import type { Mailbox } from "@/jmap/types";
 import type { FolderPatch } from "@/lib/folder-drop";
+import { mailKey } from "@/lib/mail-id";
 import { DEFAULT_SORT, type MailSort, sortComparators } from "@/lib/mail-sort";
 import { ownFoldersIn } from "@/lib/mailboxes";
 import { joiningSortOrder } from "@/lib/reorder";
@@ -154,8 +155,8 @@ const sendTimes = (results: { data?: HeldMail[] }[]) =>
   results.map((result) => result.data?.map(({ emailId, sendAt }) => [emailId, sendAt] as const));
 
 /**
- * When each held mail of these accounts goes out, by account and mail id ("Alle Gesendet"). An
- * account whose submissions one may not see (shared, not a member: Stalwart answers
+ * When each held mail of these accounts goes out, by account and mail (`mailKey`), for "Alle
+ * Gesendet". An account whose submissions one may not see (shared, not a member: Stalwart answers
  * EmailSubmission/query and /get only to members: `assert_is_member`, crates/jmap/src/api/request.rs
  * in Stalwart 1.3.1) just stays without marks, as in its own Sent folder.
  */
@@ -173,7 +174,7 @@ export const useHeldMailsOf = (accountIds: string[]): Map<string, string> => {
         key
           .split(",")
           .flatMap((accountId, index) =>
-            (lists[index] ?? []).map(([emailId, sendAt]) => [`${accountId}/${emailId}`, sendAt]),
+            (lists[index] ?? []).map(([emailId, sendAt]) => [mailKey(accountId, emailId), sendAt]),
           ),
       ),
     [lists, key],

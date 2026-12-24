@@ -59,6 +59,7 @@ describe("heldState", () => {
 describe("unsend", () => {
   it("sagt es, wenn die gestoppte Mail nicht zu den Entwürfen kam", async () => {
     const client = {
+      call: async () => ({ notUpdated: { m1: { type: "notFound" } } }),
       request: async () => [
         ["EmailSubmission/set", { updated: { s1: null } }, "c"],
         ["Email/set", { notUpdated: { m1: { type: "notFound" } } }, "c"],
@@ -66,5 +67,23 @@ describe("unsend", () => {
     } as unknown as JmapClient;
     const held = { submissionId: "s1", emailId: "m1" };
     await expect(unsend(client, "jonas", held, "drafts")).rejects.toThrow("Entwurf");
+  });
+
+  it("holt eine Mail unter ihrer neuen Kennung zurück, wenn der Versand die alte nennt", async () => {
+    const moved: unknown[] = [];
+    const client = {
+      call: async (_name: string, { update }: { update: object }) => {
+        moved.push(update);
+        return { updated: { buaaaaar: null } };
+      },
+      request: async () => [
+        ["EmailSubmission/set", { updated: { s1: null } }, "c"],
+        ["Email/set", { notUpdated: { caaaaaar: { type: "notFound" } } }, "c"],
+      ],
+    } as unknown as JmapClient;
+    await unsend(client, "jonas", { submissionId: "s1", emailId: "buaaaaar" }, "drafts");
+    expect(moved).toEqual([
+      { buaaaaar: { mailboxIds: { drafts: true }, "keywords/$draft": true } },
+    ]);
   });
 });

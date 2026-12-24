@@ -9,6 +9,7 @@ import { useNow } from "@/features/notifications/feed";
 import { heldState } from "@/jmap/submissions";
 import type { EmailSummary } from "@/jmap/types";
 import { copyOrigin } from "@/lib/copy-mark";
+import { mailKey, mailPart } from "@/lib/mail-id";
 import { findRole } from "@/lib/mailboxes";
 import { sendTimeLabel } from "@/lib/schedule";
 import { m } from "@/paraglide/messages";
@@ -19,12 +20,14 @@ import { useTakeBack } from "./take-back";
 type Props = { accountId: string; email: Pick<EmailSummary, "id" | "mailboxIds" | "keywords"> };
 
 export const ScheduledNotice = ({ accountId, email }: Props) => {
-  const held = useHeldMails(accountId).find((mail) => mail.emailId === email.id);
+  const held = useHeldMails(accountId).find(
+    (mail) => mailPart(mail.emailId) === mailPart(email.id),
+  );
   const { data: mailboxes = [] } = useMailboxes(accountId);
   const drafts = findRole(mailboxes, "drafts");
   // Nur im Ordner „Geplant“: Eine zurückgeholte Mail hat ihre alte Zeit noch, bis sie verfällt.
   const waits = Boolean(email.mailboxIds[findRole(mailboxes, "scheduled")?.id ?? ""]);
-  const known = useSendTimes(waits ? [accountId] : []).get(`${accountId}/${email.id}`);
+  const known = useSendTimes(waits ? [accountId] : []).get(mailKey(accountId, email.id));
   const refused = useHeldRefused(accountId);
   const takeBack = useTakeBack();
   const now = useNow();
@@ -56,7 +59,7 @@ export const ScheduledNotice = ({ accountId, email }: Props) => {
         {reason ? <span className="text-[12px] text-muted">{reason}</span> : null}
       </span>
       {held && drafts ? (
-        <Button size="sm" onClick={() => void takeBack(accountId, held, drafts.id)}>
+        <Button size="sm" onClick={() => void takeBack(accountId, held, drafts.id, email.id)}>
           {m.mail_unsend()}
         </Button>
       ) : null}

@@ -31,6 +31,7 @@ const stalwart = (world: World, member: boolean) => {
           ? { ids: isSubmission && world.status === undoStatus ? ["s1"] : [] }
           : undefined;
       }
+      if (name === "Email/query") return { ids: [] };
       if (name === "Email/get")
         return {
           list: world.folder
