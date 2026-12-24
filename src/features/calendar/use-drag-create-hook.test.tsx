@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useDragCreate } from "./use-drag-create";
 
@@ -11,8 +11,10 @@ afterEach(() => {
 });
 
 const opened = vi.fn();
+const renders = vi.fn();
 const Column = () => {
-  const { handlers } = useDragCreate(60);
+  const { slot, handlers } = useDragCreate(60);
+  renders(slot);
   return (
     <div data-testid="column" {...handlers("2026-12-22")}>
       <a data-new-slot data-testid="hour" href="/calendar?event=new" onClick={opened}>
@@ -22,11 +24,13 @@ const Column = () => {
   );
 };
 
+const mouse = (clientY: number) => ({ button: 0, pointerType: "mouse", clientX: 10, clientY });
+
 describe("useDragCreate", () => {
   it("opens only the span pulled open within one hour, not the hour's link", () => {
     const { getByTestId } = render(<Column />);
     const hour = getByTestId("hour");
-    fireEvent.pointerDown(hour, { button: 0, clientX: 10, clientY: 605 });
+    fireEvent.pointerDown(hour, mouse(605));
     fireEvent.pointerMove(window, { clientX: 10, clientY: 640 });
     fireEvent.pointerUp(window, { clientX: 10, clientY: 640 });
     fireEvent.click(hour);
@@ -45,12 +49,64 @@ describe("useDragCreate", () => {
   it("leaves a click without pulling to the hour's link", () => {
     const { getByTestId } = render(<Column />);
     const hour = getByTestId("hour");
-    fireEvent.pointerDown(hour, { button: 0, clientX: 10, clientY: 605 });
+    fireEvent.pointerDown(hour, mouse(605));
     fireEvent.pointerMove(window, { clientX: 11, clientY: 606 });
     fireEvent.pointerUp(window, { clientX: 11, clientY: 606 });
     fireEvent.click(hour);
 
     expect(opened).toHaveBeenCalledTimes(1);
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("bricht mit Escape ab: kein neuer Termin, auch der Klick danach öffnet die Stunde nicht", () => {
+    const { getByTestId } = render(<Column />);
+    const hour = getByTestId("hour");
+    fireEvent.pointerDown(hour, mouse(605));
+    fireEvent.pointerMove(window, { clientX: 10, clientY: 640 });
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(renders).toHaveBeenLastCalledWith(null);
+    fireEvent.pointerUp(window, { clientX: 10, clientY: 640 });
+    fireEvent.click(hour);
+
+    expect(navigate).not.toHaveBeenCalled();
+    expect(opened).not.toHaveBeenCalled();
+  });
+
+  it("legt keinen Termin an, wenn der Browser das Ziehen abbricht", () => {
+    const { getByTestId } = render(<Column />);
+    fireEvent.pointerDown(getByTestId("hour"), mouse(605));
+    fireEvent.pointerMove(window, { clientX: 10, clientY: 640 });
+    fireEvent.pointerCancel(window);
+
+    expect(navigate).not.toHaveBeenCalled();
+    expect(renders).toHaveBeenLastCalledWith(null);
+  });
+
+  it("zieht nur mit der Maus auf, nicht mit Stift oder Finger", () => {
+    const { getByTestId } = render(<Column />);
+    fireEvent.pointerDown(getByTestId("hour"), { ...mouse(605), pointerType: "pen" });
+    fireEvent.pointerMove(window, { clientX: 10, clientY: 640 });
+    fireEvent.pointerUp(window, { clientX: 10, clientY: 640 });
+
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("fokussiert die gedrückte Stunde, damit der Fokus nach dem Dialog dorthin zurückkehrt", () => {
+    render(<Column />);
+    fireEvent.pointerDown(screen.getByTestId("hour"), mouse(605));
+
+    expect(document.activeElement).toBe(screen.getByTestId("hour"));
+  });
+
+  it("zeichnet nur neu, wenn sich der Zeitraum ändert, nicht bei jeder Bewegung", () => {
+    const { getByTestId } = render(<Column />);
+    fireEvent.pointerDown(getByTestId("hour"), mouse(605));
+    fireEvent.pointerMove(window, { clientX: 10, clientY: 640 });
+    const before = renders.mock.calls.length;
+    // Innerhalb derselben Viertelstunde (10:30–10:45).
+    fireEvent.pointerMove(window, { clientX: 10, clientY: 641 });
+    fireEvent.pointerMove(window, { clientX: 10, clientY: 643 });
+
+    expect(renders).toHaveBeenCalledTimes(before);
   });
 });

@@ -66,6 +66,10 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
 - **Klickzeiger:** Buttons und jedes `label` mit einer aktiven Checkbox oder einem aktiven Radio zeigen ihn über
   `src/styles.css`, beim Label auch über dem Text, der mitschaltet; nie `cursor-pointer` von Hand an solchen
   Labels.
+- **Zeiger im Zeitraster:** über freier Zeit der normale Pfeil wie in Kalendern üblich, auch wo ein Klick einen
+  Termin anlegt; `row-resize` zum Aufziehen eines Zeitraums und an der Unterkante eines Termins, `grabbing` beim
+  Verschieben. Während gezogen wird, setzt das Raster den Zeiger für alles darin (`week-grid.tsx`), weil der
+  gezogene Termin ausgeblendet ist.
 
 ## Bausteine
 

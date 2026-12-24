@@ -69,6 +69,20 @@ const dayAt = (x: number, y: number): HTMLElement | undefined =>
     .elementsFromPoint(x, y)
     .find((el): el is HTMLElement => el instanceof HTMLElement && Boolean(el.dataset.day));
 
+/**
+ * Klassen für das Raster, solange gezogen wird: überall der Zeiger dafür, auch über Terminen, über
+ * die man zieht, denn der Termin, den man hält, ist währenddessen ausgeblendet (DESIGN.md, Zeiger im
+ * Zeitraster). Beim Aufziehen schweigt zudem das Grau der Stunde unter dem Zeiger; die Vorschau
+ * zeigt den Zeitraum.
+ */
+export const draggingClass = (creating: boolean, dragging: Drag["mode"] | null): string => {
+  if (creating)
+    return "cursor-row-resize [&_*]:cursor-row-resize [&_[data-new-slot]]:bg-transparent!";
+  if (dragging === "resize") return "cursor-row-resize [&_*]:cursor-row-resize";
+  if (dragging === "move") return "cursor-grabbing [&_*]:cursor-grabbing";
+  return "";
+};
+
 export const useDragEvents = (hourHeight: number, onMove: (moved: Moved) => void) => {
   const drag = useRef<Drag | null>(null);
   const [preview, setPreview] = useState<DragPreview | null>(null);

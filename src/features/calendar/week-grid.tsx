@@ -25,7 +25,7 @@ import { calendarColor, eventClass } from "./event-style";
 import { EventTitle } from "./event-title";
 import { eventSearch } from "./queries";
 import { TaskChip } from "./task-chip";
-import { type DragPreview as Dropped, type Moved, useDragEvents } from "./use-drag";
+import { type DragPreview as Dropped, draggingClass, type Moved, useDragEvents } from "./use-drag";
 import { NewSlot, useDragCreate } from "./use-drag-create";
 
 export const HOUR_HEIGHT = 56;
@@ -188,13 +188,7 @@ export const WeekGrid = ({
       ) : null}
       <div ref={scroller} className={cn("min-h-0 flex-1 overflow-y-auto", GUTTER)}>
         <div
-          // Beim Aufziehen, Ändern der Länge und Verschieben überall der Zeiger dafür, auch über Terminen,
-          // über die man zieht: Der Termin, den man hält, ist währenddessen ausgeblendet.
-          className={cn(
-            "relative grid",
-            (creating.slot || dragging === "resize") && "cursor-row-resize [&_*]:cursor-row-resize",
-            dragging === "move" && "cursor-grabbing [&_*]:cursor-grabbing",
-          )}
+          className={cn("relative grid", draggingClass(Boolean(creating.slot), dragging))}
           style={{ gridTemplateColumns: columns }}
         >
           <div className="flex flex-col">
