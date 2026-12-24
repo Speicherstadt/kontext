@@ -40,7 +40,8 @@ IMAP and SMTP.
   part, its heading (or parent folder) is marked.
 - **Assigning mails:** In info@, “Assign” gives a mail to a person (“Assign to me”, a
   colleague from the mailbox, nobody) and ticks it off as “Done”. Everyone in the mailbox sees it on the mail and
-  in the list (“Anna”, “Done · Anna”); the filters “Assigned to me” and “Open” show what
+  in the list (“Anna”, “Done · Anna”); only what is assigned to you stands out there, as a solid
+  blue “Me”. The filters “Assigned to me” and “Open” show what
   is still waiting for you or for the team. [More](architecture.md#mails-zuweisen)
 - **All inboxes** in one list: your own mailbox and the shared ones together. Next to it, the
   same over all mailboxes: **All assigned to me** (your open mails from info@, rechnung@ and the

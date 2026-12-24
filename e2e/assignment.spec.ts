@@ -104,7 +104,9 @@ test.describe("Mails zuweisen", () => {
     await login(annaPage, "anna");
     await openMailbox(annaPage, "info");
     await filters(annaPage).getByRole("link", { name: "Mir zugewiesen" }).click();
-    await expect(inbox(annaPage).getByText(subject)).toBeVisible();
+    await expect(inbox(annaPage).getByRole("link", { name: new RegExp(subject) })).toContainText(
+      "Mir",
+    );
     await inbox(annaPage).getByText(subject).click();
     await annaPage.getByRole("button", { name: "Zuweisen", exact: true }).click();
     await annaPage.getByRole("menuitemcheckbox", { name: "Erledigt" }).click();

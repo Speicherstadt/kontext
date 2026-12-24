@@ -85,7 +85,10 @@ export const AssignMenu = ({ accountId, email }: { accountId: string; email: Ema
   );
 };
 
-/** "Zugewiesen an Anna" or "Erledigt · Anna", in the list (`compact`) and over the open mail. */
+/** Kräftig nur, was auf mich wartet; was Kollegen haben oder erledigt ist, bleibt ruhig. */
+const chipColors = (mine: boolean) => (mine ? "bg-accent-fill text-white" : "bg-subtle text-muted");
+
+/** "Zugewiesen an Anna" or "Erledigt · Anna", in the list (`compact`: „Mir“, „Anna“) and over the open mail. */
 export const AssignmentChip = ({
   email,
   compact = false,
@@ -93,9 +96,10 @@ export const AssignmentChip = ({
   email: Pick<EmailSummary, "metadata">;
   compact?: boolean;
 }) => {
-  const { nameOf } = usePeople();
+  const { me, nameOf } = usePeople();
   const { assignee, done } = assignmentOf(email);
   if (!assignee && !done) return null;
+  const mine = !done && assignee === me;
   const name = assignee ? nameOf(assignee) : "";
   const shown = (compact ? name.split(" ")[0] : name) ?? "";
   const label = done
@@ -110,11 +114,11 @@ export const AssignmentChip = ({
       className={cn(
         "inline-flex shrink-0 items-center gap-1 rounded-full font-medium",
         compact ? "h-[18px] px-1.5 text-[11px]" : "self-start px-2 py-0.5 text-[12px]",
-        done ? "bg-subtle text-muted" : "bg-accent/10 text-accent-ink",
+        chipColors(mine),
       )}
     >
       <Icon size={compact ? 12 : 14} aria-hidden="true" />
-      {compact && !done ? shown : label}
+      {compact && !done ? (mine ? m.mail_assigned_me() : shown) : label}
     </span>
   );
 };
