@@ -88,6 +88,7 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 - Mail: “Send” while Kontext was just saving a mail with attachments could fail and delete the draft;
   now the mail goes out. If the draft was deleted elsewhere, “Send” no longer reports an error although
   the mail did go out.
+  Ctrl+Enter on “…” or “Schedule send” sends the mail without also opening the menu.
 - **Upgrade** Quadlet: Caddy, LiveKit, LiveKit SIP and Redis run hardened like Kontext and Stalwart
   (no capabilities except Caddy's for ports 80/443, LiveKit and Redis without root, read-only, no new
   privileges, a memory limit), in `deploy/compose.yaml` and the Quadlet files. Copy the new lines into
