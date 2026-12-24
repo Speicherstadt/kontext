@@ -13,6 +13,12 @@ export const DEFAULT_SWIPES: SwipeSettings = { left: "archive", right: "read" };
 
 export const SWIPE_ACTIONS: SwipeAction[] = ["archive", "delete", "read", "flag", "none"];
 
+/** In „Geplant“ gibt es kein Archivieren: Die Zeile folgt dem Finger dorthin nicht. */
+export const withoutArchive = ({ left, right }: SwipeSettings): SwipeSettings => ({
+  left: left === "archive" ? "none" : left,
+  right: right === "archive" ? "none" : right,
+});
+
 /** A finger that moved this far decides whether it swipes or scrolls. */
 export const DECIDE_PX = 12;
 /** Let go beyond this share of the line's width, the action runs. */

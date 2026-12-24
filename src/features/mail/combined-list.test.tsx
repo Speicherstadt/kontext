@@ -7,7 +7,12 @@ import { CombinedList } from "./combined-list";
 import type { Row } from "./list-frame";
 
 const held = vi.hoisted(() => vi.fn());
-const decorators = vi.hoisted(() => ({ last: undefined as ((row: Row) => Row) | undefined }));
+const sendTimes = vi.hoisted(() => vi.fn((_ids: string[]) => new Map<string, string>()));
+vi.mock("../scheduled/queries", () => ({ useSendTimes: sendTimes }));
+const decorators = vi.hoisted(() => ({
+  last: undefined as ((row: Row) => Row) | undefined,
+  arrange: undefined as ((rows: Row[]) => Row[]) | undefined,
+}));
 vi.mock("./queries", () => ({ useHeldMailsOf: held }));
 vi.mock("../snooze/queries", () => ({
   RESURFACED: "x",
@@ -16,8 +21,9 @@ vi.mock("../snooze/queries", () => ({
 vi.mock("@/mail-core/own-addresses", () => ({ useOwnAddresses: () => ({ label: () => "" }) }));
 vi.mock("./fetch-now-button", () => ({ FetchNowButton: () => null }));
 vi.mock("./merged-list", () => ({
-  MergedList: (props: { decorate: (row: Row) => Row }) => {
+  MergedList: (props: { decorate: (row: Row) => Row; arrange?: (rows: Row[]) => Row[] }) => {
     decorators.last = props.decorate;
+    decorators.arrange = props.arrange;
     return null;
   },
 }));
@@ -61,6 +67,24 @@ it("Alle Gesendet nennt die Zeit nur an der gehaltenen Mail des richtigen Kontos
   expect(decorate(row("info", "m1")).sendAt).toBe("2030-01-01T09:00:00Z");
   expect(decorate(row("jonas", "m1")).sendAt).toBeUndefined();
   expect(decorate(row("info", "m2")).sendAt).toBeUndefined();
+});
+
+it("Alle Geplanten nennt die Zeit jeder Mail und ordnet nach ihr, die nächste zuerst", () => {
+  held.mockReturnValue(new Map());
+  sendTimes.mockReturnValue(
+    new Map([
+      ["info/m1", "2030-01-02T09:00:00Z"],
+      ["jonas/m1", "2030-01-01T09:00:00Z"],
+    ]),
+  );
+  const decorate = show("scheduled");
+  expect(sendTimes).toHaveBeenLastCalledWith(["info", "jonas"]);
+  const rows = decorators.arrange!([row("info", "m1"), row("jonas", "m1")].map(decorate));
+  expect(rows.map(({ account: a, sendAt }) => [a!.id, sendAt])).toEqual([
+    ["jonas", "2030-01-01T09:00:00Z"],
+    ["info", "2030-01-02T09:00:00Z"],
+  ]);
+  sendTimes.mockReturnValue(new Map());
 });
 
 it("ohne gehaltene Mails trägt keine Zeile einen Hinweis", () => {

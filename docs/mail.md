@@ -26,7 +26,7 @@ IMAP and SMTP.
   mails from all its folders except Spam and Trash, with their number), a thin line and
   the mailbox's own folders, the inbox's subfolders first. In
   the other mailboxes, Flagged, Drafts, Snoozed, Spam and Trash only show while they hold
-  mails; Flagged also stays while it is open.
+  mails or are open; [Scheduled](architecture.md#geplant) does so in your own mailbox, too.
   Replies go out as info@, with the name of the person who replied; the list
   shows who has already replied (“Jonas · 14:02”). Permissions per person: no access, read only,
   read and send. The categories in the sidebar name the mailbox they belong to, and so does the
@@ -45,8 +45,9 @@ IMAP and SMTP.
 - **All inboxes** in one list: your own mailbox and the shared ones together. Next to it, the
   same over all mailboxes: **All assigned to me** (your open mails from info@, rechnung@ and the
   like, with their number), **All flagged** (with their number), **All snoozed** (what comes
-  back first on top) and **All sent** (also what went out from info@; a mail held with “Schedule
-  send” shows “Scheduled · …” there as in Sent; no unread count). Each
+  back first on top), **All scheduled** (what goes out next on top;
+  only while a mail waits in one of the other mailboxes) and **All sent** (also what went
+  out from info@; no unread count). Each
   row from another mailbox than your own names it; a mail opened there is read and answered in
   its own mailbox. In a full row the badge keeps the name up to the @ (“info@…”); its tooltip
   and a screen reader give the whole address. Categories after it shorten to “● Wa…” instead;
@@ -101,8 +102,8 @@ IMAP and SMTP.
   a group, the newest are at the top. The choice applies to all folders, the lists over all
   mailboxes such as “All inboxes”, and search and stays saved on the device. In conversation view the whole
   conversation counts: if one of its mails is flagged or unread, it is at the top, shown with
-  its newest mail. Snoozed and “All snoozed” (by the time of return) and “Scheduled”
-  keep their own order. Sorting happens on the server (JMAP `Email/query`, RFC 8621), also
+  its newest mail. Snoozed and “All snoozed” (by the time of return) and Scheduled and “All
+  scheduled” (by send time) keep their own order. Sorting happens on the server (JMAP `Email/query`, RFC 8621), also
   when loading more.
 
   ![Inbox with the open “Sort by” menu, “Unread first” selected](screenshots/mail-sort.png)
@@ -140,8 +141,8 @@ IMAP and SMTP.
   the time of the last receiving server. Afterwards Kontext says how many arrived and which
   files did not, with the reason. Not supported is Outlook's `.msg` (a separate binary format that
   Stalwart does not read as mail); whole Outlook mailboxes come via the
-  [migration](architecture.md#umzug) (as .pst) or “Connect mailbox”. Nothing is imported into Drafts, Flagged
-  and Snoozed, and into shared mailboxes only with the permission to add
+  [migration](architecture.md#umzug) (as .pst) or “Connect mailbox”. Nothing is imported into Drafts, Flagged,
+  Snoozed and Scheduled, and into shared mailboxes only with the permission to add
   mails.
 - **Importing .mbox files:** a whole folder as one file – from Thunderbird (the folder
   without extension in the profile, renamed to `.mbox`, or via ImportExportTools), from Apple Mail
@@ -257,7 +258,7 @@ IMAP and SMTP.
   in your own account as before. The company administration sets per mailbox where sent mails
   are kept ([Keep sent mails](company.md)): with *In the shared mailbox and with the sender*
   a read copy goes into your own Sent folder – also when writing in the shared
-  mailbox itself; “Undo” and “Cancel sending” take it out again. With *Only with the
+  mailbox itself; “Undo” and “Unsend” take it out again. With *Only with the
   sender* the mail from your own mailbox goes through your own account (your own drafts and
   Sent, sender name without the mailbox). [More](architecture.md#gemeinsame-postfacher)
 - **The bar below the mail:** on the left, discard, attach and the toggles (read and delivery receipt,
@@ -355,7 +356,11 @@ IMAP and SMTP.
   ![New mail, below it in gray the company's mandatory information](screenshots/legal-footer.png)
 
 - **Undo send** (5 to 30 seconds) and **schedule send** (“tomorrow 8 am”) – the server
-  sends, even if the computer is off.
+  sends, even if the computer is off. Until then a scheduled mail waits in the **Scheduled** folder
+  with its time, and afterwards it is in Sent. “Unsend” opens it as a draft again; deleting it there
+  stops the sending, and “Undo” then leaves it as a draft. Once it is on its way, it can no longer be
+  deleted there. Archive, move, snooze and spam are not offered for it.
+  [More](architecture.md#geplant)
 - **Remind me if there’s no reply** (the alarm clock in “New mail”): pick a time with the same
   choices as for snoozing (tomorrow, Monday, in a week or a set time). If nobody has answered by
   then, the sent mail is back at the top of the inbox, unread, and you get a notification; it
@@ -406,7 +411,7 @@ IMAP and SMTP.
   me”. “View” shows mails, events and contacts and lets her mark mails as read and
   flag them (Stalwart does not separate that); “Edit” also files mails, deletes them and changes
   events and contacts. The deputy cannot send on your behalf or create folders; folders created
-  later are not included (simply share again).
+  later are not included (simply share again), except Scheduled.
   “Who has access” shows every colleague who may read or change any of it, including what was shared individually
   via “Share”. “Revoke all” takes all of that away from her at once; only that she,
   like everyone, sees when you are busy remains. [More](architecture.md#vertretung)

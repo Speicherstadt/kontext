@@ -35,6 +35,8 @@ type Props = {
   arrange?: (rows: Row[]) => Row[];
   /** Offers the sort menu; off where `arrange` decides the order. */
   sortable?: boolean;
+  /** Jede Mail für sich, auch wenn die Liste sonst Unterhaltungen gruppiert (Geplant). */
+  single?: boolean;
   dragMail?: (row: Row) => DraggedMail | undefined;
   /** Neben der Sortierung, etwa „Jetzt abrufen“ in „Alle Posteingänge“ (#569). */
   titleAction?: ReactNode;
@@ -56,6 +58,7 @@ export const MergedList = ({
   decorate,
   arrange,
   sortable,
+  single = false,
   dragMail,
   pinned,
 }: Props) => {
@@ -91,7 +94,13 @@ export const MergedList = ({
   return (
     <>
       {sources.map(({ account, filter }) => (
-        <FeedSource key={account.id} accountId={account.id} filter={filter} report={report} />
+        <FeedSource
+          key={account.id}
+          accountId={account.id}
+          filter={filter}
+          single={single}
+          report={report}
+        />
       ))}
       {pinned?.sources.map(({ account, filter }) => (
         <FeedSource
@@ -127,14 +136,16 @@ export const MergedList = ({
 const FeedSource = ({
   accountId,
   filter,
+  single = false,
   report,
 }: {
   accountId: string;
   filter: EmailFilter;
+  single?: boolean;
   report: (accountId: string, feed: Feed) => void;
 }) => {
   // Search hits stay single mails; the combined folders follow the list setting.
-  const grouped = useThreadView() && !("search" in filter);
+  const grouped = useThreadView() && !single && !("search" in filter);
   const list = useEmailList(accountId, filter, { collapse: grouped, sort: useMailSort() });
   const { data, isPending, hasNextPage, isFetchingNextPage, fetchNextPage } = list;
   useEffect(() => {

@@ -14,6 +14,8 @@ export type SessionAccount = {
   isReadOnly: boolean;
   isPersonal: boolean;
   name?: string;
+  /** Der Ordner „Geplant“ ist nicht freigegeben oder fehlt; nur gesetzt, wer kein Mitglied ist. */
+  hidesScheduled?: boolean;
 };
 
 export type CategoryDeps = {

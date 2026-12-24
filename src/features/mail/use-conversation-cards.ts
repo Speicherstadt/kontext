@@ -23,6 +23,7 @@ export const useConversationCards = (accountId: string, mailbox: Mailbox, email:
     email,
     hidden,
     findRole(mailboxes, "sent")?.id,
+    findRole(mailboxes, "scheduled")?.id,
   );
 };
 

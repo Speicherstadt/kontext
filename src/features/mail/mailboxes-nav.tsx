@@ -89,6 +89,7 @@ export const MailboxTree = ({
   const folders = { ...rest, accountId: account.id };
   const { standard, folders: tree } = mailboxFolders(rest.mailboxes, {
     hideEmpty: !account.isPersonal,
+    openId: rest.mailbox?.id,
   });
   const hint = account.isPersonal
     ? (ownMailboxHint(own.of(account.id)) ?? label)

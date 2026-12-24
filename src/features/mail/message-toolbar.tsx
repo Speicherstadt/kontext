@@ -81,7 +81,7 @@ const QuickActions = ({
         icon={mail.inJunk ? <ShieldCheck size={16} /> : <ShieldAlert size={16} />}
       />
     ) : null}
-    {mail.canRemove && mailbox.role !== "drafts" && mailbox.role !== "sent" ? (
+    {mail.canMove && mailbox.role !== "drafts" && mailbox.role !== "sent" ? (
       <SnoozeMenu
         targets={[{ accountId, ids: mail.ids, from: mailbox.id }]}
         onLeave={mailbox.role === "snoozed" ? undefined : close}
@@ -275,7 +275,7 @@ export const Toolbar = ({ accountId, mailbox, email }: Props) => {
         markUnread={mail.markUnread}
         reportPhishing={more.reportPhishing}
         block={block}
-        move={mail.canRemove ? { groups, onPick: mail.moveTo } : undefined}
+        move={mail.canMove ? { groups, onPick: mail.moveTo } : undefined}
         categories={
           mail.canFlag ? (
             <CategorySubmenu

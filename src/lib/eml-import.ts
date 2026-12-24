@@ -107,7 +107,7 @@ export const receivedAtOf = (raw: string, now: Date): string | undefined => {
 };
 
 /** Roles whose folders hold no imported mails: drafts are written here, the others are views. */
-const NO_IMPORT = new Set(["drafts", "flagged", "snoozed"]);
+const NO_IMPORT = new Set(["drafts", "flagged", "snoozed", "scheduled"]);
 
 /** Whether mails may be imported into the folder. */
 export const acceptsImport = (mailbox: Mailbox): boolean =>

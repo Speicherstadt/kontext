@@ -7,6 +7,7 @@ import { Link } from "@tanstack/react-router";
 import {
   AlarmClock,
   Archive,
+  CalendarClock,
   File,
   Folder,
   Inbox,
@@ -43,11 +44,14 @@ const ROLE_ICONS: Record<string, LucideIcon> = {
   inbox: Inbox,
   snoozed: AlarmClock,
   drafts: File,
+  scheduled: CalendarClock,
   sent: Send,
   archive: Archive,
   junk: ShieldAlert,
   trash: Trash2,
 };
+
+const WAITING = new Set(["drafts", "snoozed", "scheduled"]);
 
 export const navClass = (active: boolean) =>
   cn(
@@ -83,13 +87,14 @@ export const SystemFolder = ({
 }: Folders & { box: Mailbox }) => {
   const Icon = ROLE_ICONS[box.role ?? ""] ?? Folder;
   const active = box.id === mailbox?.id;
-  const takesNoMails = box.role === "drafts" || box.role === "snoozed";
+  // Entwürfe, Wiedervorlage und Geplant: Hier zählt, was wartet, und abgelegt wird nichts.
+  const holdsWaiting = WAITING.has(box.role ?? "");
   return (
     <FolderRow accountId={accountId} mailbox={box} mailboxes={mailboxes} activeId={mailbox?.id}>
       <Link
         to="/mail/$accountId/$mailboxId"
         params={{ accountId, mailboxId: box.id }}
-        {...(takesNoMails ? {} : dropTarget({ accountId, mailboxId: box.id }, mailboxName(box)))}
+        {...(holdsWaiting ? {} : dropTarget({ accountId, mailboxId: box.id }, mailboxName(box)))}
         // Selbst gesetzt: Der Router markiert den Link nicht, wenn die Adresse nur „inbox“ sagt.
         aria-current={active ? "page" : undefined}
         className={cn(navClass(active), "flex-1")}
@@ -97,7 +102,7 @@ export const SystemFolder = ({
         <Icon size={16} />
         <span>{mailboxName(box)}</span>
         {box.role === "inbox" || box.role === "junk" ? <Count value={box.unreadEmails} /> : null}
-        {box.role === "drafts" || box.role === "snoozed" ? <Count value={box.totalEmails} /> : null}
+        {holdsWaiting ? <Count value={box.totalEmails} /> : null}
       </Link>
     </FolderRow>
   );

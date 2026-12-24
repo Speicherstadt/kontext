@@ -8,10 +8,19 @@ import { type FolderNode, findRole, folderTree, systemMailboxes } from "./mailbo
 
 /**
  * Standardordner, die in anderen Postfächern nur erscheinen, solange Mails darin liegen. Bulwark
- * nennt Entwürfe, Geplant, Spam und Papierkorb; „Geplant“ ist in Kontext kein Ordner, an seiner
- * Stelle steht die Wiedervorlage, die ebenso Mails für später hält.
+ * nennt Entwürfe, Geplant, Spam und Papierkorb; dazu kommt die Wiedervorlage, die ebenso Mails für
+ * später hält.
  */
 const LISTED_WHEN_FILLED = new Set(["drafts", "snoozed", "junk", "trash"]);
+
+/**
+ * „Geplant“ füllt sich nur durch „Später senden“: leer fehlt es auch im eigenen Postfach. Der offene
+ * Ordner bleibt stehen, auch wenn er gerade leer wurde.
+ */
+const isShown = (box: Mailbox, hideEmpty: boolean, openId: string | undefined) =>
+  box.id === openId ||
+  box.totalEmails > 0 ||
+  !(box.role === "scheduled" || (hideEmpty && LISTED_WHEN_FILLED.has(box.role ?? "")));
 
 export type MailboxFolders = {
   /** Die Standardordner in der Reihenfolge von ROLE_ORDER. */
@@ -38,18 +47,19 @@ export const topSiblings = (
   return folders.filter((other) => isInInbox(other) === isInInbox(node));
 };
 
-/** `hideEmpty`: leere Entwürfe, Wiedervorlage, Spam und Papierkorb weglassen (andere Postfächer). */
+/**
+ * `hideEmpty`: leere Entwürfe, Wiedervorlage, Spam und Papierkorb weglassen (andere Postfächer);
+ * `openId`: der offene Ordner.
+ */
 export const mailboxFolders = (
   mailboxes: Mailbox[],
-  { hideEmpty }: { hideEmpty: boolean },
+  { hideEmpty, openId }: { hideEmpty: boolean; openId?: string },
 ): MailboxFolders => {
   const isInInbox = inInbox(mailboxes);
   // folderTree setzt Unterordner des Posteingangs an die Wurzel, weil er selbst ein Standardordner ist.
   const tree = folderTree(mailboxes);
   return {
-    standard: systemMailboxes(mailboxes).filter(
-      (box) => !(hideEmpty && LISTED_WHEN_FILLED.has(box.role ?? "") && box.totalEmails === 0),
-    ),
+    standard: systemMailboxes(mailboxes).filter((box) => isShown(box, hideEmpty, openId)),
     folders: [...tree.filter(isInInbox), ...tree.filter((node) => !isInInbox(node))],
   };
 };

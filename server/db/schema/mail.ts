@@ -145,3 +145,23 @@ export const externalAccount = sqliteTable(
   },
   (table) => [index("external_account_account").on(table.accountId)],
 );
+
+/**
+ * Mit „Später senden“ geplante Mails (server/scheduled/): Sie liegen im Ordner „Geplant“ des Kontos
+ * und kommen nach dem Versand nach „Gesendet“. `userId` ist, mit wessen Anmeldung das zuerst versucht
+ * wird; ohne Fremdschlüssel, damit eine Mail aus info@ auch dann weiterkommt, wenn die Person geht.
+ */
+export const scheduledMails = sqliteTable(
+  "scheduled_mails",
+  {
+    accountId: text("account_id").notNull(),
+    emailId: text("email_id").notNull(),
+    sendAt: integer("send_at", { mode: "timestamp_ms" }).notNull(),
+    userId: text("user_id").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.accountId, table.emailId] }),
+    index("scheduled_mails_send_at").on(table.sendAt),
+  ],
+);

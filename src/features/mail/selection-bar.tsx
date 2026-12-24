@@ -129,9 +129,11 @@ const plainAction = (
 /** Bleiben immer Knöpfe: Sie passen auch bei doppelt so großer Schrift neben „…“. */
 const FirstButtons = ({ a, none, onClear }: RowProps & { none: boolean }) => (
   <>
-    <IconButton label={m.mail_archive_action()} disabled={none} onClick={a.archive}>
-      <Archive size={16} />
-    </IconButton>
+    {a.archive ? (
+      <IconButton label={m.mail_archive_action()} disabled={none} onClick={a.archive}>
+        <Archive size={16} />
+      </IconButton>
+    ) : null}
     <IconButton label={m.mail_delete()} disabled={none} onClick={a.remove}>
       <Trash2 size={16} />
     </IconButton>
@@ -141,13 +143,17 @@ const FirstButtons = ({ a, none, onClear }: RowProps & { none: boolean }) => (
 
 /** Spam, gelesen und markiert: je nach Auswahl setzen oder zurücknehmen. */
 const markActions = (a: SelectionActions, inJunk: boolean, none: boolean): Action[] => [
-  plainAction(
-    "spam",
-    inJunk ? m.mail_spam_unmark() : m.mail_spam_mark(),
-    inJunk ? <ShieldCheck size={16} /> : <ShieldAlert size={16} />,
-    a.toggleSpam,
-    none,
-  ),
+  ...(a.toggleSpam
+    ? [
+        plainAction(
+          "spam",
+          inJunk ? m.mail_spam_unmark() : m.mail_spam_mark(),
+          inJunk ? <ShieldCheck size={16} /> : <ShieldAlert size={16} />,
+          a.toggleSpam,
+          none,
+        ),
+      ]
+    : []),
   plainAction(
     "read",
     a.read ? m.mail_mark_read() : m.mail_mark_unread(),
@@ -249,7 +255,7 @@ const ActionRow = (props: RowProps) => {
   const row = useRef<HTMLDivElement>(null);
   const width = useWidth(row) / rootFontSize();
   const later = useLaterActions(props);
-  const first = a.toSnooze ? 3 : 2;
+  const first = 1 + (a.archive ? 1 : 0) + (a.toSnooze ? 1 : 0);
   const shown = Math.max(
     0,
     fitting({
