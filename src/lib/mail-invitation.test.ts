@@ -73,6 +73,14 @@ describe("mainEntry", () => {
     expect(mainEntry([date])).toBe(date);
     expect(mainEntry([])).toBeUndefined();
   });
+
+  it("is an event with a start; an entry without one or of another type is none", () => {
+    const { start: _, ...withoutStart } = parsed();
+    const task = { ...parsed(), "@type": "Task" } as ParsedEvent;
+    const event = { ...parsed(), "@type": "Event" } as ParsedEvent;
+    expect(mainEntry([withoutStart as ParsedEvent, task])).toBeUndefined();
+    expect(mainEntry([withoutStart as ParsedEvent, task, event])).toBe(event);
+  });
 });
 
 describe("myAttendee", () => {
