@@ -392,4 +392,20 @@ describe("SignatureInput", () => {
     expect(source().value).toBe("<p>LOGO Anna</p>");
     expect(screen.getByText(/kein Bild/)).toBeTruthy();
   });
+
+  it("setzt ein Bild nur an seine Stelle, wenn mehrere gar keinen Verweis haben", async () => {
+    // So kopiert der Browser gesperrte Bilder aus einer geöffneten Mail.
+    const blocked = '<p><img alt="Logo" width="132"><img alt="LinkedIn" width="22"></p>';
+    const { saved, save } = setup();
+    await click("HTML");
+    fireEvent.change(source(), { target: { value: blocked } });
+    inPreview("LinkedIn einfügen")!.focus();
+    await act(async () => void document.body.dispatchEvent(pasteEvent([logo()])));
+    expect(inPreview("LinkedIn ersetzen")).toBeTruthy();
+    expect(inPreview("Logo einfügen")).toBeTruthy();
+    await save();
+    await click("Ohne Bilder speichern");
+    const [{ html }] = saved.mock.calls[0] as [{ html: string }];
+    expect(html.match(/<img[^>]*>/g)).toEqual([`<img src="${PNG}" alt="LinkedIn" width="22">`]);
+  });
 });
