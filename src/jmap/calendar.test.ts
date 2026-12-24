@@ -252,6 +252,11 @@ describe("entries without a start", () => {
     expect(idsOf(await getCalendarEvents(holding, "a", "c"))).toEqual(["e"]);
   });
 
+  it("are not read as the series behind a date", async () => {
+    expect(await getEvent(holding, "a", "t")).toBeNull();
+    expect(await getEvent(holding, "a", "e")).toMatchObject({ id: "e" });
+  });
+
   it("are no stored event of an invitation", async () => {
     expect(await getStoredEvent(holding, "a", "t")).toBeNull();
     expect(await getStoredEvent(holding, "a", "e")).toMatchObject({ id: "e" });

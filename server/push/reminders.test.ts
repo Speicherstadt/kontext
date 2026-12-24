@@ -57,6 +57,14 @@ describe("reminderNotice in a zone from another program", () => {
     const notice = reminderNotice(alert, { ...event, timeZone: "posixrules" });
     expect(notice.body).toBe("Mo., 28.12., 12:00 (posixrules)");
   });
+
+  it("names no zone for an all-day appointment, which has no time", () => {
+    const allDay = { ...event, start: "2026-12-28T00:00:00", showWithoutTime: true };
+    const berlin = reminderNotice(alert, { ...allDay, timeZone: "Europe/Berlin" });
+    const unknown = reminderNotice(alert, { ...allDay, timeZone: "posixrules" });
+    expect(unknown.body).not.toContain("posixrules");
+    expect(unknown.body).toBe(berlin.body);
+  });
 });
 
 describe("reminderNotice for a changed date of a series", () => {
