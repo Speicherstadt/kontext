@@ -102,7 +102,7 @@ export const createSubscribedCalendars = (request: StalwartRequest) => {
     return Array.isArray(value) ? value : [];
   };
 
-  /** Writes the plan in pages; what Stalwart refuses holds up nothing, the first reason is thrown. */
+  /** Schreibt den Plan in Seiten. Was Stalwart ablehnt, hält nichts auf; danach wirft der erste Grund. */
   const apply = async (accountId: string, calendarId: string, plan: SyncPlan) => {
     const refused: string[] = [];
     const set = async (args: Record<string, unknown>) => {

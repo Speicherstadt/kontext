@@ -99,10 +99,10 @@ const uidOf = (entry: ParsedEntry): string => {
  * One event per UID. Stalwart's parse already puts the changed dates of a series into its
  * `recurrenceOverrides` (calcard's into_jscalendar groups by UID); a changed date without its
  * series stays an entry of its own. A calendar holds one event per UID, so the first one counts.
- * Only appointments: tasks and entries without a start stay in the file.
  */
 export const fileEvents = (entries: ParsedEntry[]): FileEvent[] => {
   const byUid = new Map<string, FileEvent>();
+  // Aufgaben und Einträge ohne Beginn bleiben in der Datei.
   for (const entry of entries
     .filter(isAppointment)
     .sort((a, b) => Number(!!a.recurrenceId) - Number(!!b.recurrenceId))) {

@@ -122,9 +122,9 @@ const observances = (kind: "STANDARD" | "DAYLIGHT", changes: Change[]): string[]
  * series), with a few years around: changes that follow one rule become it and hold on from
  * there; a zone without such a rule (Israel, Egypt, Chile, Morocco) has each change listed, and
  * after the last one listed a program keeps that offset – so the list must reach the series' end.
- * None for a zone nobody knows here: the name goes out as it came, without offsets we would invent.
  */
 export const vtimezone = (zone: string, year: number, lastYear = year): string[] => {
+  // Eine unbekannte Zone geht nur mit ihrem Namen hinaus, ohne erfundenen Versatz.
   if (!intlZone(zone)) return [];
   const changes = changesIn(zone, year - YEARS_AROUND, Math.max(year, lastYear) + YEARS_AROUND);
   const fixed = offsetText(offsetAt(zone, new Date(Date.UTC(year, 0, 1))));

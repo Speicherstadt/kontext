@@ -28,8 +28,8 @@ export const isInlineInvitation = (part: BodyPart): boolean =>
   /^text\/calendar$/i.test(part.type) && !part.name;
 
 /**
- * The series or single event; changed dates of a series come as entries of their own. What is no
- * appointment (a task, an entry without a start) is no invitation.
+ * Die Serie oder der einzelne Termin; geänderte Termine einer Serie kommen als eigene Einträge.
+ * Was kein Termin ist (eine Aufgabe, ein Eintrag ohne Beginn), ist keine Einladung.
  */
 export const mainEntry = (entries: ParsedEvent[]): ParsedEvent | undefined => {
   const appointments = entries.filter(isAppointment);

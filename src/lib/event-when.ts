@@ -82,8 +82,8 @@ const shortDay = (zone: string) =>
   });
 
 /**
- * The start in a line of a list, in the app's zone like the calendar shows it: "Do., 5. Nov.
- * 2026, 09:00"; an all-day one as its date alone. A time in an unknown zone carries its name.
+ * Der Beginn in einer Listenzeile, wie der Kalender ihn zeigt in der Zone der App: "Do., 5. Nov.
+ * 2026, 09:00", ganztägig nur das Datum. Eine Zeit in unbekannter Zone trägt deren Namen.
  */
 export const eventStartShort = (
   event: Pick<CalendarEvent, "start" | "timeZone" | "showWithoutTime">,

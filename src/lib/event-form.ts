@@ -363,9 +363,10 @@ export const seriesStart = (seriesStartLocal: string, before: string, after: str
   shiftLocal(seriesStartLocal, localDiff(before, after));
 
 /**
- * The patch that moves a timed event to a new start (and, when resized, a new end), kept in the
- * event's own time zone, or in the app's if that one has no IANA name: Stalwart takes only those
- * ("Time zones must be names from the IANA Time Zone Database"). Dragging in the grid uses it.
+ * Der Patch, der einen Termin mit Uhrzeit auf einen neuen Beginn legt (und beim Ziehen am Rand auf
+ * ein neues Ende), in der Zone des Termins oder, wenn die keinen IANA-Namen hat, in der der App:
+ * Stalwart nimmt nur solche ("Time zones must be names from the IANA Time Zone Database"). Für das
+ * Ziehen im Raster.
  */
 export const movePatch = (
   event: CalendarEvent,
