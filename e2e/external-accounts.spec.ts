@@ -272,10 +272,8 @@ const badgesOfFetched = async (page: Page, check?: (toMax: string) => Promise<vo
     await removeExternalAccounts(page);
     await connectMax(page, smtp.port);
     // Von jemandem ohne frühere Mails: Die Zeile trägt auch „Erster Kontakt“ und ist voll.
-    await addMail("max", "max", toMax, {
-      name: "Erika Test",
-      email: `erika.${Date.now()}@example.test`,
-    });
+    const sender = { name: "Erika Test", email: `erika.${Date.now()}@example.test` };
+    await addMail("max", "max", toMax, sender, undefined, true);
     await addBccMail(byBcc);
     await page.goto("/mail");
     await page.getByRole("button", { name: "Jetzt abrufen" }).click();

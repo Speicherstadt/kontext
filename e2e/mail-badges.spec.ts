@@ -27,10 +27,8 @@ const mailboxBadge = async (page: Page, narrowList: boolean) => {
   const client = jmapAs("jonas");
   const info = await mailboxAccountId("jonas", "info");
   // Von jemandem, mit dem es noch keine Mails gab: Die Zeile trägt auch „Erster Kontakt“.
-  await addMail("jonas", "info", subject, {
-    name: "Erika Test",
-    email: `erika.${Date.now()}@example.test`,
-  });
+  const sender = { name: "Erika Test", email: `erika.${Date.now()}@example.test` };
+  await addMail("jonas", "info", subject, sender, undefined, true);
   try {
     const [mail] = await mailsWithSubject(client, info, [subject], []);
     await client.call(

@@ -260,6 +260,11 @@ export const addMail = async (
   from = { name: "Erika Test", email: "erika@example.test" },
   /** An HTML body instead of the plain line. */
   html?: string,
+  /**
+   * Wie aus dem Internet: mit dem `Authentication-Results`, das Stalwart nur solchen Mails gibt.
+   * Ohne ihn gibt es keinen Hinweis „Erster Kontakt“ (lib/first-contact.ts).
+   */
+  fromOutside = false,
 ) => {
   const client = jmapAs(user);
   const session = await client.getSession();
@@ -279,6 +284,9 @@ export const addMail = async (
         keywords: { $seen: true },
         from: [from],
         to: [{ name: null, email: address(mailbox) }],
+        ...(fromOutside
+          ? { "header:Authentication-Results:asText": " mx.example.test; dmarc=pass" }
+          : {}),
         subject,
         receivedAt: new Date().toISOString(),
         bodyValues: { b: { value: html ?? "Eine Mail nur für diesen Test." } },
