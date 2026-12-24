@@ -1,9 +1,8 @@
 /**
  * A task due on a day, among the appointments: a ring to tick it off (with "Rückgängig", the same
- * hook as "Erledigt" in its menu, tasks/save-task.ts), its
- * title opening it in the tasks app; overdue ones on today, in red. Shown unless switched off
- * under "Meine Kalender" ("tasks" in the hidden calendars). A right-click opens the task's menu, as
- * in the tasks app (task-menu.tsx).
+ * hook as "Erledigt" in its menu, tasks/save-task.ts), its title opening it in the tasks app;
+ * overdue ones on today, in red. Shown unless switched off under "Meine Kalender" ("tasks" in the
+ * hidden calendars). A right-click opens the task's menu, as in the tasks app (task-menu.tsx).
  */
 import { Link } from "@tanstack/react-router";
 import { Check } from "lucide-react";

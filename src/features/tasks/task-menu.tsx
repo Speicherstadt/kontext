@@ -2,7 +2,8 @@
  * Das Rechtsklick-Menü einer Aufgabe (ui/context-menu.tsx), überall, wo sie als Zeile oder Karte
  * steht: in Liste und Board, beim Kontakt und im Kalender. Es bietet, was ihr Fenster
  * (task-detail.tsx) auch kann: abhaken (mit „Rückgängig“ wie am Ring des Kalenders, derselbe
- * Hook) oder wieder öffnen, Status, Priorität, Fälligkeit und Löschen. Eine Auswahl gibt es bei Aufgaben nicht; das Menü wirkt immer auf die eine.
+ * Hook) oder wieder öffnen, Status, Priorität, Fälligkeit und Löschen. Eine Auswahl gibt es bei
+ * Aufgaben nicht; das Menü wirkt immer auf die eine.
  */
 import { CalendarClock, Check, Columns3, Flag, RotateCcw, Trash2 } from "lucide-react";
 import type { ReactElement } from "react";

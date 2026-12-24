@@ -1,4 +1,4 @@
-/** Eine Aufgabe ändern, im Fenster wie im Menü: sofort gespeichert, ein Fehler als Meldung. */
+/** Eine Aufgabe ändern oder abhaken, im Fenster wie im Menü: sofort gespeichert, ein Fehler als Meldung. */
 import { useToast } from "@/components/ui/toast";
 import type { Task } from "@/lib/tasks";
 import { m } from "@/paraglide/messages";
