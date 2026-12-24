@@ -17,8 +17,12 @@ vi.mock("@/components/ui/button", () => ({
     </div>
   ),
 }));
+// Wie der echte Hook: In „Gesendet“ hängt von der Mail ab, wer „ich“ ist.
 vi.mock("@/mail-core/reply-addresses", () => ({
-  useReplyAddresses: () => ({ of: () => stub.mine }),
+  useReplyAddresses: () => ({
+    of: (_accountId: string, original?: { mailboxIds: Record<string, boolean> }) =>
+      original?.mailboxIds.sent ? ["petra@keller-elektro.test"] : stub.mine,
+  }),
 }));
 vi.mock("./message-details", () => ({ useSenderWarnings: () => stub.warnings }));
 
@@ -47,8 +51,8 @@ const warned: SenderWarning = {
   from: "petra@keller-elektro.test",
 };
 
-const buttons = () => {
-  const view = render(<ReplyButtons accountId="a" email={email} />);
+const buttons = (shown = email) => {
+  const view = render(<ReplyButtons accountId="a" email={shown} />);
   const [reply, all] = view.getAllByTestId("button");
   return { reply: reply!, all: all! };
 };
@@ -85,5 +89,12 @@ describe("ReplyButtons bei einer eigenen Mail", () => {
   it("nennt den Empfänger, wenn der Absender eine der eigenen Adressen ist", () => {
     stub.mine = ["petra@keller-elektro.test"];
     expect(buttons().reply.textContent).toContain("Antworten an Jonas");
+  });
+});
+
+describe("ReplyButtons in „Gesendet“", () => {
+  it("fragt mit der Mail, wer „ich“ ist", () => {
+    const { reply } = buttons({ ...email, mailboxIds: { sent: true } });
+    expect(reply.textContent).toContain("Antworten an Jonas");
   });
 });
