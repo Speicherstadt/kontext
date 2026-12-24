@@ -330,7 +330,9 @@ Kontext uses JMAP MDN per RFC 9007 (Stalwart 1.2: `MDN/send` and `MDN/parse`, ca
 ## Unsubscribing from newsletters { #newsletter-abbestellen }
 
 If a mail has `List-Unsubscribe` (RFC 2369), “Unsubscribe” appears next to “Show details”
-(`src/features/mail/unsubscribe.tsx`, path: `server/unsubscribe/unsubscribe.ts`):
+(`src/features/mail/unsubscribe.tsx`, path: `server/unsubscribe/unsubscribe.ts`).
+An entry that cannot be read, or a `mailto:` that does not name exactly one address, does not count; the
+next usable one applies. The ways, best first:
 
 - **With one click** (RFC 8058: an https address and `List-Unsubscribe-Post:
   List-Unsubscribe=One-Click`): The Kontext server sends the POST, because the browser may not post to
