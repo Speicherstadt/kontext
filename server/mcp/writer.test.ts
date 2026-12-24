@@ -258,3 +258,260 @@ describe("changing a contact", () => {
     });
   });
 });
+
+describe("a draft's attachments", () => {
+  const PDF = "JVBERi0xLjcK"; // "%PDF-1.7\n", nine bytes
+  const info = account({ id: "b", name: "info@weber-haustechnik.test", personal: false });
+  const shared = account({
+    id: "c",
+    name: "rechnung@weber-haustechnik.test",
+    personal: false,
+    readOnly: true,
+  });
+  const part = (patch: Record<string, unknown> = {}) => ({
+    partId: "3",
+    blobId: "blob-rechnung",
+    type: "application/pdf",
+    name: "Rechnung 4711.pdf",
+    size: 220_000,
+    cid: null,
+    disposition: "attachment",
+    ...patch,
+  });
+  const mail = (parts: unknown[]) => ({
+    id: "m1",
+    threadId: "t1",
+    messageId: ["original@hoffmann-bau.test"],
+    subject: "Rechnung",
+    from: [{ name: "Petra Hoffmann", email: "petra@hoffmann-bau.test" }],
+    to: [{ name: null, email: "jonas@weber-haustechnik.test" }],
+    receivedAt: "2026-12-01T08:00:00Z",
+    textBody: [{ partId: "1", blobId: "blob-text", type: "text/plain", name: null, size: 5 }],
+    htmlBody: [],
+    bodyValues: { "1": { value: "Hallo" } },
+    attachments: parts,
+  });
+  type Args = { accountId: string; ids?: string[]; create?: Record<string, never> };
+
+  /** Stalwart with one mail (m1) in the given account; every call is kept. */
+  const stalwart = (parts: unknown[] = [part()], mailIn = "d") => {
+    const uploaded = (args: Args): Record<string, unknown> => ({
+      created: Object.fromEntries(
+        Object.keys(args.create ?? {}).map((key) => [key, { id: `up-${key}` }]),
+      ),
+    });
+    const answers: Record<string, (args: Args) => Record<string, unknown>> = {
+      "Identity/get": () => ({ list: [identity("jonas@weber-haustechnik.test")] }),
+      "Mailbox/get": () => ({ list: [{ id: "dr", name: "Entwürfe", role: "drafts" }] }),
+      "Email/get": ({ accountId, ids }) => ({
+        list: accountId === mailIn && ids?.[0] === "m1" ? [mail(parts)] : [],
+      }),
+      "Blob/upload": uploaded,
+      "Email/set": () => ({ created: { draft: { id: "neu" } } }),
+    };
+    const call = vi.fn(async (method: string, args: Args, _using?: string[]) =>
+      answers[method]!(args),
+    );
+    const sent = (method: string) =>
+      call.mock.calls.filter(([name]) => name === method).map(([, args]) => args);
+    const files = () => {
+      const [set] = sent("Email/set") as unknown as {
+        create: { draft: { bodyStructure: { subParts: unknown[] } } };
+      }[];
+      return set!.create.draft.bodyStructure.subParts.slice(1);
+    };
+    const writer = createWriter({
+      client: { call } as unknown as JmapClient,
+      reader: { accounts: async () => [account(), info, shared] } as unknown as Reader,
+      taskApi: async () => ({ status: 200, body: {} }),
+    });
+    return { answers, call, sent, files, writer };
+  };
+  const text = { text: "Anbei.", to: ["petra@hoffmann-bau.test"] };
+  const pdf = { name: "Formular.pdf", type: "application/pdf", contentBase64: PDF };
+
+  it("come as Base64, are uploaded and hang on the draft", async () => {
+    const { writer, sent, files } = stalwart();
+    const done = await writer.createDraft({
+      ...text,
+      attachments: [pdf, { ...pdf, name: "Zweites.pdf" }],
+    });
+    expect(sent("Blob/upload")).toEqual([
+      {
+        accountId: "d",
+        create: {
+          a0: { data: [{ "data:asBase64": PDF }], type: "application/pdf" },
+          a1: { data: [{ "data:asBase64": PDF }], type: "application/pdf" },
+        },
+      },
+    ]);
+    expect(files()).toEqual([
+      {
+        blobId: "up-a0",
+        name: "Formular.pdf",
+        type: "application/pdf",
+        disposition: "attachment",
+      },
+      { blobId: "up-a1", name: "Zweites.pdf", type: "application/pdf", disposition: "attachment" },
+    ]);
+    // The message goes into the connection's log: names, never the content.
+    expect(done.message).toContain("mit Anhang „Formular.pdf“, „Zweites.pdf“");
+    expect(JSON.stringify(done)).not.toContain(PDF);
+  });
+
+  it("go into the shared mailbox the draft is written in", async () => {
+    const { writer, sent, files } = stalwart();
+    await writer.createDraft({ ...text, accountId: "b", attachments: [pdf] });
+    expect(sent("Blob/upload")).toMatchObject([{ accountId: "b" }]);
+    expect(sent("Email/set")).toMatchObject([{ accountId: "b" }]);
+    expect(files()).toMatchObject([{ blobId: "up-a0" }]);
+  });
+
+  it("come from the mail that is answered, without an upload", async () => {
+    const { writer, sent, files } = stalwart();
+    await writer.createDraft({
+      text: "Anbei zurück.",
+      replyToEmailId: "m1",
+      attachments: [{ fromEmailId: "m1", partId: "3" }],
+    });
+    expect(sent("Blob/upload")).toEqual([]);
+    expect(sent("Email/set")).toMatchObject([
+      { create: { draft: { subject: "Re: Rechnung", inReplyTo: ["original@hoffmann-bau.test"] } } },
+    ]);
+    expect(files()).toEqual([
+      {
+        blobId: "blob-rechnung",
+        name: "Rechnung 4711.pdf",
+        type: "application/pdf",
+        disposition: "attachment",
+      },
+    ]);
+  });
+
+  it("come from a mailbox one may only read into one's own draft, next to a new file", async () => {
+    const { writer, files } = stalwart([part()], "c");
+    await writer.createDraft({
+      ...text,
+      attachments: [pdf, { fromAccountId: "c", fromEmailId: "m1", partId: "3" }],
+    });
+    expect(files()).toMatchObject([
+      { blobId: "up-a0", name: "Formular.pdf" },
+      { blobId: "blob-rechnung", name: "Rechnung 4711.pdf" },
+    ]);
+  });
+
+  it("may hold 6 MB together, new and taken over", async () => {
+    // Eight million characters of base64 are exactly six million bytes (RFC 4648 §4).
+    const full = "A".repeat(8_000_000);
+    const { writer, sent } = stalwart([part({ size: 1 })]);
+    await writer.createDraft({ ...text, attachments: [{ ...pdf, contentBase64: full }] });
+    expect(sent("Email/set")).toHaveLength(1);
+    await expect(
+      writer.createDraft({
+        ...text,
+        attachments: [
+          { ...pdf, contentBase64: full },
+          { fromEmailId: "m1", partId: "3" },
+        ],
+      }),
+    ).rejects.toThrow("zusammen höchstens 6 MB");
+    expect(sent("Email/set")).toHaveLength(1);
+    expect(sent("Blob/upload")).toHaveLength(1);
+  });
+
+  it.each([
+    ["ohne Namen", { contentBase64: PDF }, "Anhang 1: Es fehlt der Name"],
+    ["mit leerem Namen", { ...pdf, name: " / " }, "Es fehlt der Name"],
+    ["ohne Inhalt", { name: "a.pdf" }, "contentBase64 oder fromEmailId"],
+    ["mit leerem Inhalt", { ...pdf, contentBase64: "" }, "kein gültiges Base64"],
+    ["mit Text statt Base64", { ...pdf, contentBase64: "Guten Tag!" }, "kein gültiges Base64"],
+    ["mit abgeschnittenem Base64", { ...pdf, contentBase64: "JVBER" }, "kein gültiges Base64"],
+    [
+      "mit data:-Adresse",
+      { ...pdf, contentBase64: `data:application/pdf;base64,${PDF}` },
+      "kein gültiges Base64",
+    ],
+    ["aus zwei Quellen", { ...pdf, fromEmailId: "m1", partId: "3" }, "nicht beides"],
+    ["ohne partId", { fromEmailId: "m1" }, "partId"],
+    ["aus einer unbekannten Mail", { fromEmailId: "m9", partId: "3" }, "Mail nicht gefunden: m9"],
+    ["mit unbekannter partId", { fromEmailId: "m1", partId: "9" }, "keinen Anhang mit partId 9"],
+  ])("werden %s abgelehnt, ohne halben Entwurf", async (_what, attachment, message) => {
+    const { writer, sent } = stalwart();
+    await expect(writer.createDraft({ ...text, attachments: [attachment, pdf] })).rejects.toThrow(
+      message,
+    );
+    expect(sent("Blob/upload")).toEqual([]);
+    expect(sent("Email/set")).toEqual([]);
+  });
+
+  it("leave no draft behind when Stalwart does not take a file", async () => {
+    const { writer, sent, answers } = stalwart();
+    answers["Blob/upload"] = () => ({
+      created: { a0: { id: "up-a0" } },
+      notCreated: { a1: { type: "overQuota" } },
+    });
+    await expect(writer.createDraft({ ...text, attachments: [pdf, pdf] })).rejects.toThrow(
+      "Grenze für Uploads",
+    );
+    answers["Blob/upload"] = () => ({ notCreated: { a0: { type: "tooLarge" } } });
+    await expect(writer.createDraft({ ...text, attachments: [pdf] })).rejects.toThrow(
+      "„Formular.pdf“ nicht angenommen",
+    );
+    expect(sent("Email/set")).toEqual([]);
+  });
+
+  it("Angriff: kein Anhang aus einem Konto, das die Person nicht sieht", async () => {
+    const { writer, sent } = stalwart([part()], "fremd");
+    const attachments = [{ fromAccountId: "fremd", fromEmailId: "m1", partId: "3" }];
+    await expect(writer.createDraft({ ...text, attachments })).rejects.toThrow(
+      "Unbekanntes Konto: fremd",
+    );
+    // Not even asked for: the refusal does not hang on Stalwart alone.
+    expect(sent("Email/get")).toEqual([]);
+    expect(sent("Email/set")).toEqual([]);
+  });
+
+  it("Angriff: partId nennt nur Anhänge der Mail, keinen Blob und keinen Textteil", async () => {
+    const { writer, sent } = stalwart();
+    for (const partId of ["blob-rechnung", "blob-fremd", "1", "__proto__"]) {
+      await expect(
+        writer.createDraft({ ...text, attachments: [{ fromEmailId: "m1", partId }] }),
+      ).rejects.toThrow("keinen Anhang");
+    }
+    expect(sent("Email/set")).toEqual([]);
+  });
+
+  it.each([
+    ["a.pdf\r\nBcc: x@evil.test", "a.pdf Bcc x@evil.test"],
+    ["../../etc/passwd", "passwd"],
+    ["C:\\Users\\Jonas\\Angebot.pdf", "Angebot.pdf"],
+    ["Rechnung\u202efdp.exe", "Rechnungfdp.exe"],
+    ["a\u0000b\u0085c\ud800.pdf", "a b c .pdf"],
+    [`${"x".repeat(300)}.pdf`, `${"x".repeat(196)}.pdf`],
+  ])("Angriff: Der Name %j kommt sauber in die Kopfzeile", async (name, clean) => {
+    const { writer, files } = stalwart([part({ name })]);
+    const done = await writer.createDraft({
+      ...text,
+      attachments: [
+        { ...pdf, name },
+        { fromEmailId: "m1", partId: "3" },
+      ],
+    });
+    expect(files()).toMatchObject([{ name: clean }, { name: clean }]);
+    expect(done.message).toContain(`mit Anhang „${clean}“, „${clean}“`);
+  });
+
+  it("Angriff: ein ungültiger Typ kommt nicht in die Kopfzeile", async () => {
+    const bad = ["application/pdf\r\nBcc: x@evil.test", "pdf", "multipart/mixed", "a/b; name=x"];
+    for (const type of bad) {
+      const { writer, sent, files } = stalwart([part({ type })]);
+      await expect(
+        writer.createDraft({ ...text, attachments: [{ ...pdf, type }] }),
+      ).rejects.toThrow("kein gültiger Typ");
+      expect(sent("Email/set")).toEqual([]);
+      // The type of a mail's part comes from its sender; the agent cannot correct it.
+      await writer.createDraft({ ...text, attachments: [{ fromEmailId: "m1", partId: "3" }] });
+      expect(files()).toMatchObject([{ type: "application/octet-stream" }]);
+    }
+  });
+});

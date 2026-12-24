@@ -134,6 +134,48 @@ test.describe("KI-Agenten (MCP)", () => {
     );
   });
 
+  test("ein PDF des Agenten hängt am Entwurf und geht beim Senden mit", async ({ page }) => {
+    const subject = unique("Formular");
+    await login(page);
+    const key = await createKey(page, unique("Claude hängt an"), true);
+    const done = await answer(
+      await callTool(page, key, "create_draft", {
+        to: [address("anna")],
+        subject,
+        text: "Hallo Anna, das Formular liegt bei.",
+        attachments: [
+          {
+            name: "Formular.pdf",
+            type: "application/pdf",
+            contentBase64: Buffer.from("%PDF-1.7\n").toString("base64"),
+          },
+        ],
+      }),
+    );
+    expect(done).toContain("mit Anhang „Formular.pdf“");
+
+    await page.goto("/mail");
+    await page.getByRole("link", { name: /Entwürfe/ }).click();
+    await page.getByRole("list", { name: "Entwürfe" }).getByText(subject).click();
+    await expect(page.getByRole("textbox", { name: "Betreff" })).toHaveValue(subject);
+    await expect(page.getByRole("list", { name: "Anhänge" })).toContainText("Formular.pdf");
+    await page.getByRole("button", { name: "Senden", exact: true }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Mail gesendet" })).toBeVisible();
+
+    const anna = await personalAccountId("anna");
+    await expect
+      .poll(async () => {
+        const [mail] = await mailsWithSubject<{ attachments: { name: string; size: number }[] }>(
+          jmapAs("anna"),
+          anna,
+          [subject],
+          ["attachments"],
+        );
+        return mail?.attachments.map(({ name, size }) => ({ name, size }));
+      })
+      .toEqual([{ name: "Formular.pdf", size: 9 }]);
+  });
+
   test("ein Agent lädt Kollegen zu einem Termin ein, niemanden von draußen", async ({ page }) => {
     const title = unique("Baustellenbesprechung");
     await login(page);

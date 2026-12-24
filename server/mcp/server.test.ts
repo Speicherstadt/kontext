@@ -22,6 +22,9 @@ const reader = {
 
 const writer = {
   createTask: async () => ({ message: "Aufgabe „Rückruf“ angelegt.", taskId: "t1" }),
+  createDraft: async ({ attachments = [] }: Parameters<Writer["createDraft"]>[0]) => ({
+    message: `Anhänge: ${attachments.map((a) => `${a.name} ${a.contentBase64?.length}`).join()}`,
+  }),
 } as unknown as Writer;
 
 const rpc = async (
@@ -166,6 +169,59 @@ describe("the MCP endpoint", () => {
     });
     expect(refused.result.isError).toBe(true);
     expect(log).toHaveBeenCalledTimes(1);
+  });
+
+  it("takes 6 MB of attachments as Base64 in one call, a third larger, and no body without end", async () => {
+    // The SDK's own limit is 4 MiB; eight million characters are six million bytes.
+    const draft = (length: number) =>
+      new Request("http://kontext.test/mcp", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          accept: "application/json, text/event-stream",
+          "mcp-protocol-version": "2025-06-18",
+        },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "tools/call",
+          params: {
+            name: "create_draft",
+            arguments: {
+              text: "Anbei.",
+              attachments: [{ name: "a.pdf", contentBase64: "A".repeat(length) }],
+            },
+          },
+        }),
+      });
+    const log = vi.fn(async () => undefined);
+    const options = {
+      context: { reader, writer },
+      scopes: ["read", "write"] as const,
+      guard: { mayWrite: async () => true, log },
+      version: "0.1.0",
+    };
+    const response = await handleMcp(draft(8_000_000), options);
+    expect(response.status).toBe(200);
+    expect(log).toHaveBeenCalledWith("create_draft", "Anhänge: a.pdf 8000000");
+    expect((await handleMcp(draft(16_000_000), options)).status).toBe(413);
+  });
+
+  it("tells an agent how to attach a file, and that get_mail names the parts", async () => {
+    const tools = (await rpc("tools/list", {}, ["read", "write"])).result.tools as (Listed & {
+      description: string;
+      inputSchema: { properties: Record<string, { items?: { properties: object } }> };
+    })[];
+    const draft = tools.find((tool) => tool.name === "create_draft")!;
+    expect(Object.keys(draft.inputSchema.properties.attachments!.items!.properties)).toEqual([
+      "name",
+      "type",
+      "contentBase64",
+      "fromEmailId",
+      "partId",
+      "fromAccountId",
+    ]);
+    expect(tools.find((tool) => tool.name === "get_mail")!.description).toContain("partId");
   });
 
   it("does not run a write tool for a connection that may only read", async () => {
