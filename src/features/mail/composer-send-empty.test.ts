@@ -1,8 +1,9 @@
-import { expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Identity } from "@/jmap/types";
 import { FORWARD_MARKER } from "@/lib/compose";
 import { type MissingPart, missingPart } from "@/lib/empty-mail";
 import { quoteHtml } from "@/lib/html";
+import { markedSignature } from "@/lib/signature-html";
 import { type SendInput, sendWith } from "./composer-send";
 
 const jonas = { id: "a", email: "jonas@w.test", htmlSignature: "<p>Jonas Weber</p>" } as Identity;
@@ -22,6 +23,7 @@ const setup = (html: string, identity: Identity, answer: boolean) => {
       bcc: [],
       subject: "Termin",
       attachments: [],
+      signature: { current: "" },
       setForgotten,
     },
     toast: { show: vi.fn() },
@@ -38,7 +40,7 @@ const setup = (html: string, identity: Identity, answer: boolean) => {
 };
 
 it("die Signatur des ersten Absenders ist auch nach einem Wechsel kein Text", async () => {
-  // Der Absender wechselt, die Signatur im Text bleibt (pickIdentityWith in use-composer.ts).
+  // Ein älterer Entwurf: Seine Signatur trägt kein Kennzeichen und bleibt beim Wechsel stehen.
   const { missing, send } = setup("<p></p><p></p><p>Jonas Weber</p>", info, false);
   await send();
   expect(missing).toEqual(["text"]);
@@ -111,4 +113,52 @@ it("eine Signatur nur aus einem Bild ist kein Text", async () => {
   const { missing, send } = setup('<p></p><p><img src="x.png"></p>', logo, false);
   await send();
   expect(missing).toEqual(["text"]);
+});
+
+describe("nach einem Absenderwechsel", () => {
+  // Der Hinweis „Anhang vergessen?“ fragt nach Wörtern wie „Anhänge“ im eigenen Text.
+  const marked = `<div data-signature-text="">${careful.htmlSignature}</div>`;
+
+  it("zählt die Signatur des neuen Absenders nicht als Text", async () => {
+    const { missing, setForgotten, send } = setup(`<p>Bis morgen.</p>${marked}`, careful, true);
+    await send();
+    expect(missing).toEqual([null]);
+    expect(setForgotten).not.toHaveBeenCalled();
+  });
+
+  it("auch nicht die geänderte eines Absenders, den es nicht mehr gibt", async () => {
+    const changed = marked.replace("Jonas Weber", "Jonas Weber, mobil 4711");
+    const { setForgotten, input, send } = setup(`<p>Bis morgen.</p>${changed}`, info, true);
+    input.identities = [info];
+    input.state.signature.current = careful.htmlSignature;
+    await send();
+    expect(setForgotten).not.toHaveBeenCalled();
+  });
+
+  it("wohl aber, was jemand in die Signatur geschrieben hat", async () => {
+    const typed = marked.replace("</div>", "<p>Rechnung anbei</p></div>");
+    const { setForgotten, input, send } = setup(typed, careful, true);
+    input.identities = [careful];
+    await send();
+    expect(setForgotten).toHaveBeenCalledWith({ word: "anbei", later: undefined });
+  });
+
+  it("die HTML-Signatur eines anderen Absenders ist kein Text", async () => {
+    const block = markedSignature("<p>Etwaige Anhänge sind vertraulich.</p>");
+    const { missing, setForgotten, send } = setup(`<p></p>${block}`, info, true);
+    await send();
+    expect(missing).toEqual(["text"]);
+    expect(setForgotten).not.toHaveBeenCalled();
+  });
+
+  it("ein eingefügtes Bild zählt auch neben einem Logo in der Signatur", async () => {
+    const logo = { ...jonas, htmlSignature: '<p><img src="x.png"></p>' } as Identity;
+    const { missing, send } = setup(
+      `<p><img src="foto.png"></p><div data-signature-text="">${logo.htmlSignature}</div>`,
+      logo,
+      false,
+    );
+    await send();
+    expect(missing).toEqual([null]);
+  });
 });
