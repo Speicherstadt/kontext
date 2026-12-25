@@ -75,7 +75,8 @@ export type MailboxChange = Partial<{
   sentCopy: SentCopy;
 }>;
 
-const send = async <T>(method: string, path: string, body?: unknown): Promise<T> => {
+/** Eine Anfrage unter /api/company; der Fehler trägt den HTTP-Status, ohne Antwort keinen. */
+export const send = async <T>(method: string, path: string, body?: unknown): Promise<T> => {
   const response = await fetch(`/api/company${path}`, {
     method,
     credentials: "same-origin",
@@ -83,18 +84,35 @@ const send = async <T>(method: string, path: string, body?: unknown): Promise<T>
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const result = (await response.json().catch(() => ({}))) as T & { error?: string };
-  if (!response.ok) throw new Error(result.error ?? String(response.status));
+  if (!response.ok)
+    throw Object.assign(new Error(result.error ?? String(response.status)), {
+      status: response.status,
+    });
   return result;
 };
 
-/** Whether the signed-in user may use the Firmenverwaltung (off on servers without the key). */
+/**
+ * null, wenn das Recht fehlt oder die Anmeldung endete. Als Wert statt als Fehler ersetzt es, was schon
+ * geladen war; bei jedem anderen Fehler bleibt der letzte Stand.
+ */
+export const unlessDenied = <T>(answer: Promise<T>): Promise<T | null> =>
+  answer.catch((error: Error & { status?: number }) => {
+    if (error.status === 401 || error.status === 403) return null;
+    throw error;
+  });
+
+/**
+ * Whether the signed-in user may use the Firmenverwaltung (off on servers without the key). Antwortet
+ * der Server gerade nicht, ist es ein Fehler: Dann gilt weiter, was schon bekannt ist.
+ */
 export const isCompanyAdmin = async (): Promise<boolean> => {
   const response = await fetch("/api/company/me", { credentials: "same-origin" });
+  if (response.status >= 500) throw new Error(String(response.status));
   if (!response.ok) return false;
   return Boolean(((await response.json()) as { admin?: boolean }).admin);
 };
 
-export const getCompany = () => send<Company>("GET", "");
+export const getCompany = () => unlessDenied(send<Company>("GET", ""));
 
 export const createEmployee = (employee: NewEmployee) =>
   send<{ id: string; password: string }>("POST", "/employees", employee);

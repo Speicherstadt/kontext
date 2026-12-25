@@ -2121,7 +2121,7 @@
   "deleted_retention_unknown": "The Kontext server may not read the retention: run the setup command again (rights sysArchivedItem… and sysDataRetention…).",
   "company_sso": "Sign-in with company account (SSO)",
   "company_sso_intro": "Employees sign in with the company's account, such as Microsoft Entra ID, Google or Keycloak, instead of a password for Kontext. Stalwart checks the sign-in with the provider; Kontext is registered there as an app. Optionally the provider creates, changes and locks the accounts itself over SCIM.",
-  "company_sso_stale": "The current state could not be loaded, so what you see here may be out of date. Reason: {reason}",
+  "company_stale": "The current state could not be loaded, so what you see here may be out of date. Reason: {reason}",
   "company_sso_enterprise_only": "Sign-in with a company account (SSO) and SCIM need Stalwart Enterprise. With a license key in Stalwart, the setup appears here.",
   "company_sso_rights_missing": "The Kontext server's key may not manage Stalwart's directories yet. Run the setup command again (Installation, setup command).",
   "company_sso_provider": "Provider",
