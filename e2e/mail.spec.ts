@@ -1467,6 +1467,15 @@ test.describe("Alle Posteingänge am Handy @phone", () => {
         .first(),
     ).toBeVisible();
   });
+
+  test("kürzt den langen Titel, statt die Knöpfe aus dem Bild zu schieben", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await login(page);
+    await page.goto("/mail/all/inbox");
+    await expect(page.getByRole("heading", { name: "Alle Posteingänge" })).toBeVisible();
+    await expect(page.locator("header").getByText(/^\d+ ungelesen$/)).toBeAttached();
+    await expect(page.getByRole("button", { name: "Auswählen" })).toBeInViewport({ ratio: 1 });
+  });
 });
 
 test("schließt die offene Mail über den Knopf in der Leiste", async ({ page }) => {
