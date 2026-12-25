@@ -2866,6 +2866,7 @@
   "mail_note_edit": "Edit note",
   "mail_note_delete": "Delete note",
   "mail_note_delete_question": "Delete this note?",
+  "mail_note_full": "This email cannot hold any more notes. Delete an older one first.",
   "mail_note_edited": "(edited)",
   "mail_note_former": "Former member",
   "mail_mine_empty": "No open mails for you",

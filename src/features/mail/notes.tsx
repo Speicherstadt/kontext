@@ -10,6 +10,7 @@ import { useConfirm } from "@/components/ui/confirm";
 import { Textarea } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { Tooltip } from "@/components/ui/tooltip";
+import { isJmapError } from "@/jmap/client";
 import type { EmailSummary } from "@/jmap/types";
 import { noteDate } from "@/lib/format";
 import { type MailNote, NOTE_MAX, newNoteId, notesOf, noteText } from "@/lib/mail-notes";
@@ -20,8 +21,23 @@ import { usePeople } from "./assignment";
 import { useConversation } from "./conversation";
 import { useMailAccounts, useMailboxes } from "./queries";
 
-/** Angefangene Notizen je Mail: Ein Blick auf eine andere Mail wirft keine weg. */
+/** Angefangene Notizen je Mail und Änderungen je Notiz: Ein Blick auf eine andere Mail wirft keine weg. */
 const drafts = new Map<string, string>();
+
+/** Ob das Feld offen ist, und was darin angefangen ist; `stop` schließt es und verwirft das. */
+const useNoteDraft = (key: string) => {
+  const [writing, setWriting] = useState(drafts.has(key));
+  return {
+    writing,
+    text: drafts.get(key),
+    start: () => setWriting(true),
+    keep: (text: string) => void drafts.set(key, text),
+    stop: () => {
+      drafts.delete(key);
+      setWriting(false);
+    },
+  };
+};
 
 /** Das Feld für eine neue oder geänderte Notiz; Strg+Eingabe speichert, Esc bricht ab. */
 const NoteField = ({
@@ -33,7 +49,7 @@ const NoteField = ({
   initial: string;
   onSave: (text: string) => Promise<boolean>;
   onCancel: () => void;
-  onChange?: (text: string) => void;
+  onChange: (text: string) => void;
 }) => {
   const [text, setText] = useState(initial);
   const [saving, setSaving] = useState(false);
@@ -63,7 +79,7 @@ const NoteField = ({
         onFocus={(event) => event.currentTarget.setSelectionRange(text.length, text.length)}
         onChange={(event) => {
           setText(event.target.value);
-          onChange?.(event.target.value);
+          onChange(event.target.value);
         }}
         onKeyDown={onKeyDown}
         className="field-sizing-content max-h-64 min-h-16 resize-none text-[16px] md:text-[14px]"
@@ -98,7 +114,7 @@ const NoteCard = ({
   onDelete: () => void;
 }) => {
   const { nameOf } = usePeople();
-  const [editing, setEditing] = useState(false);
+  const draft = useNoteDraft(note.id);
   return (
     <article className="flex flex-col gap-1 rounded-[10px] border border-noteborder bg-note px-3 py-2">
       <div className="flex min-h-7 items-center gap-1.5 text-[12px] text-muted">
@@ -112,15 +128,16 @@ const NoteCard = ({
             {m.mail_note_edited()}
           </span>
         ) : null}
-        {own && !editing ? (
-          <span className="ml-auto flex shrink-0">
+        {own && !draft.writing ? (
+          // Am Finger 44 px, ohne dass die Karte dafür wächst.
+          <span className="ml-auto flex shrink-0 pointer-coarse:-my-2 pointer-coarse:-mr-2">
             <Button
               variant="ghost"
               size="icon"
               aria-label={m.mail_note_edit()}
               title={m.mail_note_edit()}
-              onClick={() => setEditing(true)}
-              className="size-7"
+              onClick={draft.start}
+              className="size-7 pointer-coarse:size-11"
             >
               <Pencil size={14} aria-hidden="true" />
             </Button>
@@ -130,20 +147,21 @@ const NoteCard = ({
               aria-label={m.mail_note_delete()}
               title={m.mail_note_delete()}
               onClick={onDelete}
-              className="size-7"
+              className="size-7 pointer-coarse:size-11"
             >
               <Trash2 size={14} aria-hidden="true" />
             </Button>
           </span>
         ) : null}
       </div>
-      {editing ? (
+      {draft.writing ? (
         <NoteField
-          initial={note.text}
-          onCancel={() => setEditing(false)}
+          initial={draft.text ?? note.text}
+          onChange={draft.keep}
+          onCancel={draft.stop}
           onSave={async (text) => {
             const saved = text === note.text || (await onSave(text));
-            if (saved) setEditing(false);
+            if (saved) draft.stop();
             return saved;
           }}
         />
@@ -175,7 +193,12 @@ const useNoteActions = (accountId: string) => {
       await set.mutateAsync({ accountId, emailId, noteId, note });
       return true;
     } catch (error) {
-      toast.show(m.common_error({ message: (error as Error).message }), "error");
+      // Stalwarts Grenze je Mail (lib/mail-notes.ts); ihre Meldung nennt nur Zahlen, auf Englisch.
+      const full = isJmapError(error) && error.type === "invalidProperties";
+      const text = full
+        ? m.mail_note_full()
+        : m.common_error({ message: (error as Error).message });
+      toast.show(text, "error");
       return false;
     }
   };
@@ -203,19 +226,15 @@ const NewNote = ({
   draftKey: string;
   onSave: (text: string) => Promise<boolean>;
 }) => {
-  const [writing, setWriting] = useState(drafts.has(draftKey));
-  const stop = () => {
-    drafts.delete(draftKey);
-    setWriting(false);
-  };
-  return writing ? (
+  const draft = useNoteDraft(draftKey);
+  return draft.writing ? (
     <NoteField
-      initial={drafts.get(draftKey) ?? ""}
-      onChange={(text) => drafts.set(draftKey, text)}
-      onCancel={stop}
+      initial={draft.text ?? ""}
+      onChange={draft.keep}
+      onCancel={draft.stop}
       onSave={async (text) => {
         const saved = await onSave(text);
-        if (saved) stop();
+        if (saved) draft.stop();
         return saved;
       }}
     />
@@ -224,7 +243,7 @@ const NewNote = ({
       variant="ghost"
       size="sm"
       title={m.mail_note_hint()}
-      onClick={() => setWriting(true)}
+      onClick={draft.start}
       className="-ml-2 self-start text-muted"
     >
       <StickyNote size={14} aria-hidden="true" />

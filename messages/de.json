@@ -2866,6 +2866,7 @@
   "mail_note_edit": "Notiz bearbeiten",
   "mail_note_delete": "Notiz löschen",
   "mail_note_delete_question": "Diese Notiz löschen?",
+  "mail_note_full": "An diese Mail passen keine weiteren Notizen. Löschen Sie zuerst eine ältere.",
   "mail_note_edited": "(bearbeitet)",
   "mail_note_former": "Früheres Mitglied",
   "mail_mine_empty": "Keine offenen Mails für Sie",

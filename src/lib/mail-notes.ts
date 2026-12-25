@@ -51,7 +51,13 @@ export const notesOf = (email: WithMetadata): MailNote[] =>
 /** Eine Kennung, die als Teil eines Namensraums gilt: Kleinbuchstaben und Ziffern, höchstens 63. */
 export const newNoteId = (): string => `n${crypto.randomUUID().replaceAll("-", "")}`;
 
-export const noteText = (text: string): string => text.trim().slice(0, NOTE_MAX);
+// Ein weicher Umbruch aus PowerPoint oder Word (\v) und ein Seitenwechsel (\f) sind Umbrüche; die
+// übrigen Steuerzeichen lehnt Stalwart in Metadaten ab (crates/types/src/metadata/json.rs).
+const BREAKS = /[\v\f]/g;
+const isAllowed = (char: string) => /[\t\n\r]/.test(char) || !/\p{Cc}/u.test(char);
+
+export const noteText = (text: string): string =>
+  [...text.replace(BREAKS, "\n")].filter(isAllowed).join("").trim().slice(0, NOTE_MAX);
 
 const storedOf = ({ by, at, edited, text }: MailNote) => ({
   by,
