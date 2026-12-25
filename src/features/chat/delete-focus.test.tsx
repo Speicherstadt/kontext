@@ -10,7 +10,10 @@ import { ConfirmProvider } from "@/components/ui/confirm";
 import type { ChannelSummary, Message } from "@/lib/chat";
 import { ChatPage } from "./chat-page";
 
-const router = vi.hoisted(() => ({ navigate: (_to: { search: { channel?: string } }) => {} }));
+const router = vi.hoisted(() => ({
+  navigate: (_to: { search: { channel?: string } }) => {},
+  open: undefined as string | undefined,
+}));
 vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => router.navigate,
   Link: ({
@@ -20,7 +23,12 @@ vi.mock("@tanstack/react-router", () => ({
     state: _state,
     ...rest
   }: Record<string, unknown> & { search: { channel: string } }) => (
-    <a href={`#${search.channel}`} {...rest}>
+    // Wie der Link des Routers: Er markiert selbst, was offen ist.
+    <a
+      href={`#${search.channel}`}
+      {...rest}
+      aria-current={search.channel === router.open ? "page" : undefined}
+    >
       {children as ReactNode}
     </a>
   ),
@@ -43,7 +51,8 @@ vi.mock("@/components/shell/tab-bar-slot", () => ({
     </nav>
   ),
 }));
-vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ show: vi.fn() }) }));
+const toast = vi.hoisted(() => vi.fn());
+vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ show: toast }) }));
 vi.mock("@/components/use-back", () => ({ FROM_PARENT: {}, useBack: () => vi.fn() }));
 const screenSize = vi.hoisted(() => ({ phone: false }));
 vi.mock("@/components/use-media-query", () => ({
@@ -112,10 +121,10 @@ const message = (id: string, minute: number): Message => ({
   replies: null,
 });
 
-/** Der Server: drei Kanäle, im offenen drei Nachrichten; er antwortet erst nach einer Weile. */
-const startServer = () => {
+/** Der Server: die Kanäle, im offenen drei Nachrichten; er antwortet erst nach einer Weile. */
+const startServer = (names = ["ausbau", "bad", "carport"]) => {
   const state = {
-    channels: ["ausbau", "bad", "carport"].map(channel),
+    channels: names.map(channel),
     messages: [message("m1", 1), message("m2", 2), message("m3", 3)],
   };
   const answer = (method: string, path: string) => {
@@ -142,6 +151,7 @@ const startServer = () => {
 const Page = () => {
   const [open, setOpen] = useState<string | undefined>("bad");
   router.navigate = ({ search }) => setOpen(search.channel);
+  router.open = open;
   return <ChatPage channelId={open} />;
 };
 
@@ -242,18 +252,19 @@ it("geht nach dem Löschen eines Kanals in der Liste zum nächsten, beim letzten
 it("geht am Handy nach dem Löschen über das Blatt zur nächsten Nachricht", async () => {
   screenSize.phone = true;
   await openPage();
-  const opener = within(row("m2")).getAllByRole("button", { name: "Aktionen zur Nachricht" });
+  const opener = within(row("m1")).getAllByRole("button", { name: "Aktionen zur Nachricht" });
   fireEvent.click(opener.at(-1)!);
   const remove = await screen.findByRole("button", { name: "Löschen" });
   remove.focus();
   fireEvent.click(remove);
   const question = await screen.findByRole("alertdialog");
   fireEvent.click(within(question).getByRole("button", { name: "Löschen" }));
-  await waitFor(() => expect(within(row("m2")).getByText("Nachricht gelöscht")).toBeTruthy());
-  await waitFor(() => expect(row("m3").contains(document.activeElement)).toBe(true));
+  await waitFor(() => expect(within(row("m1")).getByText("Nachricht gelöscht")).toBeTruthy());
+  await waitFor(() => expect(row("m2").contains(document.activeElement)).toBe(true));
 });
 
 it("geht am Handy nach dem Löschen des Kanals zum nächsten in der Liste, nicht zu den Apps", async () => {
+  startServer(["ausbau", "bad", "carport", "dach"]);
   screenSize.phone = true;
   await openPage();
   await choose(screen.getByRole("button", { name: "Mehr zum Kanal" }), "Kanal löschen");
@@ -282,4 +293,11 @@ it("fragt nach dem Kanal ohne „#“ und in Anführungszeichen, oben und in der
   expect(await titleOf("Kanal löschen")).toBe(
     "Kanal „ausbau“ mit allen Nachrichten, Fotos und Dateien löschen?",
   );
+});
+
+it("nennt den Kanal in den Meldungen weiter mit „#“", async () => {
+  await openPage();
+  toast.mockClear();
+  await choose(screen.getByRole("button", { name: "Mehr zum Kanal" }), "Kanal löschen");
+  await waitFor(() => expect(toast).toHaveBeenCalledWith("# bad gelöscht"));
 });

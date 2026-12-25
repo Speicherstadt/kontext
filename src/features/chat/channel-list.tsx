@@ -195,13 +195,7 @@ export const ChannelSidebar = ({ channels, online, activeId, onNew }: Props) => 
   );
 };
 
-const PhoneRow = ({
-  row,
-  active,
-}: {
-  row: ReturnType<typeof useRows>["named"][number];
-  active: boolean;
-}) => {
+const PhoneRow = ({ row }: { row: ReturnType<typeof useRows>["named"][number] }) => {
   const { channel, title, last, person } = row;
   const unread = channel.unread > 0;
   return (
@@ -209,8 +203,6 @@ const PhoneRow = ({
       to="/chat"
       search={{ channel: channel.id }}
       state={FROM_PARENT}
-      // Hinter dem offenen Gespräch verborgen: Schließt es, findet der Fokus hier seinen Platz.
-      aria-current={active ? "page" : undefined}
       className="flex items-center gap-3 rounded-xl p-2.5 text-fg no-underline active:bg-hover"
     >
       {person ? (
@@ -248,7 +240,7 @@ const PhoneRow = ({
 };
 
 /** The phone's chat screen. */
-export const ChannelScreen = ({ channels, online, activeId, onNew }: Props) => {
+export const ChannelScreen = ({ channels, online, onNew }: Props) => {
   const { named, direct } = useRows(channels, online);
   const [words, setWords] = useState("");
   return (
@@ -279,7 +271,7 @@ export const ChannelScreen = ({ channels, online, activeId, onNew }: Props) => {
           </span>
           <nav aria-label={m.chat_channels()} className="flex flex-col">
             {named.map((row) => (
-              <PhoneRow key={row.channel.id} row={row} active={row.channel.id === activeId} />
+              <PhoneRow key={row.channel.id} row={row} />
             ))}
           </nav>
           <span className="px-2.5 pt-3 pb-1 text-[12px] font-medium text-muted">
@@ -292,7 +284,7 @@ export const ChannelScreen = ({ channels, online, activeId, onNew }: Props) => {
               </span>
             ) : null}
             {direct.map((row) => (
-              <PhoneRow key={row.channel.id} row={row} active={row.channel.id === activeId} />
+              <PhoneRow key={row.channel.id} row={row} />
             ))}
           </nav>
         </div>

@@ -61,8 +61,8 @@ const destroy = async (title: string) => {
   await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
 };
 
-/** Löscht beide kurz nacheinander; erst danach kommt die Antwort zum ersten an. */
-const destroyBoth = async (server: { fails?: string } = {}) => {
+/** Löscht „Angebot“; die Antwort kommt erst mit `arrive` an. */
+const destroySlowly = async (server: { fails?: string } = {}) => {
   let arrive = () => {};
   const late = new Promise<void>((resolve) => {
     arrive = resolve;
@@ -70,6 +70,12 @@ const destroyBoth = async (server: { fails?: string } = {}) => {
   startServer({ ...server, late });
   openList();
   await destroy("Angebot");
+  return () => arrive();
+};
+
+/** Löscht beide kurz nacheinander; erst danach kommt die Antwort zum ersten an. */
+const destroyBoth = async (server: { fails?: string } = {}) => {
+  const arrive = await destroySlowly(server);
   await destroy("Rechnung");
   await new Promise((resolve) => setTimeout(resolve, 60));
   arrive();
@@ -135,4 +141,26 @@ it("sagt bei zwei schnellen Löschungen auch, dass die erste abgelehnt wurde", a
 it("zeigt nach zwei schnellen Löschungen keines der beiden wieder an", async () => {
   await destroyBoth();
   expect(await screen.findByText("Keine gelöschten Elemente.")).toBeTruthy();
+});
+
+it("sperrt das Element, solange es gelöscht wird, und lässt dem Knopf den Fokus", async () => {
+  const arrive = await destroySlowly();
+  const trigger = await button("Endgültig löschen: Angebot");
+  expect(trigger.closest("li")?.getAttribute("aria-busy")).toBe("true");
+  await waitFor(() => expect(document.activeElement).toBe(trigger));
+  fireEvent.click(trigger);
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+  expect(await button("Wiederherstellen: Angebot")).toHaveProperty("disabled", true);
+  expect(await button("Wiederherstellen: Rechnung")).toHaveProperty("disabled", false);
+  arrive();
+  await waitFor(() => expect(screen.queryByText("Angebot")).toBeNull());
+  expect(toast.mock.calls).toEqual([["Endgültig gelöscht."]]);
+});
+
+it("gibt das Element wieder frei, wenn der Server das Löschen ablehnt", async () => {
+  const arrive = await destroySlowly({ fails: "Angebot" });
+  arrive();
+  await waitFor(() => expect(toast).toHaveBeenCalledTimes(1));
+  expect(await button("Wiederherstellen: Angebot")).toHaveProperty("disabled", false);
+  expect(await ask("Angebot")).toBeTruthy();
 });

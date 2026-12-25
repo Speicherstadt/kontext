@@ -70,7 +70,7 @@ workplaces of employees with disabilities (SGB IX § 164), that is the benchmark
   as a calendar's checkbox (`src/components/ui/confirm.tsx`, `src/components/ui/context-menu.tsx`).
   If that was deleted along with, say, a chat message or a channel, the focus goes to the next link or
   button in the list, or to the previous one after the last; in a list of checkboxes only, such as the
-  calendars, to the next checkbox (`src/lib/focus.ts`).
+  calendars, it goes to the next or previous checkbox in the same way (`src/lib/focus.ts`).
   Some questions in the settings appear in place of their button instead.
 - **On the phone:** What a long press opens there, for example the actions for a chat message,
   a screen reader reaches through its own invisible button. Pinch-to-zoom

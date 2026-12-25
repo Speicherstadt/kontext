@@ -4,7 +4,7 @@
  * text, photos, files and cards, the tasks made from it, its reactions and answers, and its
  * actions.
  */
-import { ListChecks } from "lucide-react";
+import { Ellipsis, ListChecks } from "lucide-react";
 import { type KeyboardEvent, useId, useState } from "react";
 import { isPending, shownKey } from "@/chat-core/queries";
 import { Button } from "@/components/ui/button";
@@ -338,14 +338,20 @@ const Item = ({
           {editing || !hasActions ? null : (
             <>
               <HoverBar actions={actions} side={own ? "end" : "start"} />
-              {/* A screen reader on a phone reaches the sheet without the long press. */}
+              {/* Am Handy das Blatt ohne langen Druck: für Screenreader, und für die Tastatur im
+                schmalen Fenster (starker Zoom) sichtbar, sobald sie hier steht. */}
               <button
                 type="button"
                 id={opener}
                 aria-label={m.chat_message_actions()}
                 onClick={() => setSheet(true)}
-                className="sr-only md:hidden"
-              />
+                className={cn(
+                  "sr-only rounded-lg border border-border bg-bg text-muted shadow-sm focus-visible:not-sr-only focus-visible:absolute focus-visible:-top-4 focus-visible:z-10 focus-visible:p-1.5 md:hidden",
+                  own ? "right-1" : "left-1",
+                )}
+              >
+                <Ellipsis size={16} />
+              </button>
             </>
           )}
         </div>

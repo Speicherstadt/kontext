@@ -13,9 +13,11 @@ import {
   RotateCcw,
   Trash2,
 } from "lucide-react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm";
 import { useToast } from "@/components/ui/toast";
+import { cn } from "@/lib/cn";
 import { formatSize } from "@/lib/format";
 import { LOCALE } from "@/lib/locale";
 import { m } from "@/paraglide/messages";
@@ -36,12 +38,16 @@ const formatDay = (iso: string) => day.format(new Date(iso));
 const titleOf = (item: ArchivedItem) =>
   item.title || (item.kind === "Email" ? m.deleted_no_subject() : m.deleted_untitled());
 
-/** Löscht ein Element nach Rückfrage endgültig. Für die Liste, die Zeile ist bei der Antwort weg. */
+/**
+ * Löscht ein Element nach Rückfrage endgültig; `running` sind die, bei denen die Antwort noch fehlt.
+ * Für die Liste, die Zeile ist bei der Antwort weg.
+ */
 const useDestroy = (accountId: string) => {
   const toast = useToast();
   const confirm = useConfirm();
-  const destroy = useArchiveChange(accountId, true);
-  return async (item: ArchivedItem) => {
+  const change = useArchiveChange(accountId, true);
+  const [running, setRunning] = useState<string[]>([]);
+  const destroy = async (item: ArchivedItem) => {
     const yes = await confirm({
       title: m.deleted_destroy_confirm({ title: titleOf(item) }),
       action: m.deleted_destroy(),
@@ -49,18 +55,22 @@ const useDestroy = (accountId: string) => {
     });
     if (!yes) return;
     // Nicht `mutate` mit Rückrufen: Die kämen bei zwei schnellen Löschungen nur für die letzte.
+    setRunning((ids) => [...ids, item.id]);
     try {
-      await destroy.mutateAsync([item.id]);
+      await change.mutateAsync([item.id]);
       toast.show(m.deleted_destroyed());
     } catch (error) {
       toast.show(m.common_error({ message: (error as Error).message }), "error");
+    } finally {
+      setRunning((ids) => ids.filter((id) => id !== item.id));
     }
   };
+  return { destroy, running };
 };
 
 export const DeletedItemsList = ({ accountId }: { accountId: string }) => {
   const { data: items, error, isPending } = useArchivedItems(accountId);
-  const destroy = useDestroy(accountId);
+  const { destroy, running } = useDestroy(accountId);
   if (isPending) return <p className="m-0 text-[14px] text-muted">{m.common_loading()}</p>;
   if (error)
     return (
@@ -75,7 +85,13 @@ export const DeletedItemsList = ({ accountId }: { accountId: string }) => {
       className="m-0 flex list-none flex-col divide-y divide-border rounded-xl border border-border p-0"
     >
       {items.map((item) => (
-        <ItemRow key={item.id} accountId={accountId} item={item} onDestroy={destroy} />
+        <ItemRow
+          key={item.id}
+          accountId={accountId}
+          item={item}
+          destroying={running.includes(item.id)}
+          onDestroy={destroy}
+        />
       ))}
     </ul>
   );
@@ -84,10 +100,12 @@ export const DeletedItemsList = ({ accountId }: { accountId: string }) => {
 const ItemRow = ({
   accountId,
   item,
+  destroying,
   onDestroy,
 }: {
   accountId: string;
   item: ArchivedItem;
+  destroying: boolean;
   onDestroy: (item: ArchivedItem) => void;
 }) => {
   const toast = useToast();
@@ -100,7 +118,13 @@ const ItemRow = ({
       onError: (error) => toast.show(m.common_error({ message: error.message }), "error"),
     });
   return (
-    <li className="flex flex-col gap-2 px-3 py-2.5 md:flex-row md:items-center md:gap-3 md:px-4">
+    <li
+      aria-busy={destroying}
+      className={cn(
+        "flex flex-col gap-2 px-3 py-2.5 md:flex-row md:items-center md:gap-3 md:px-4",
+        destroying && "opacity-60",
+      )}
+    >
       <span className="flex min-w-0 flex-1 items-start gap-3">
         <span
           className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full border border-border bg-subtle text-muted"
@@ -127,7 +151,7 @@ const ItemRow = ({
         {item.restorable ? (
           <Button
             size="sm"
-            disabled={restore.isPending}
+            disabled={restore.isPending || destroying}
             aria-label={`${m.deleted_restore()}: ${title}`}
             onClick={run}
           >
@@ -138,7 +162,11 @@ const ItemRow = ({
           size="sm"
           variant="ghost"
           aria-label={`${m.deleted_destroy()}: ${title}`}
-          onClick={() => onDestroy(item)}
+          // Nicht `disabled`: Der Knopf hat nach der Rückfrage den Fokus und behält ihn.
+          aria-disabled={destroying}
+          onClick={() => {
+            if (!destroying) onDestroy(item);
+          }}
         >
           <Trash2 size={14} />
         </Button>

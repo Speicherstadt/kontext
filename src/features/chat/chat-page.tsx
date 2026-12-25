@@ -54,12 +54,7 @@ export const ChatPage = ({
         />
       </div>
       <div className={cn("h-full w-full flex-col md:hidden", channelId ? "hidden" : "flex")}>
-        <ChannelScreen
-          channels={channels}
-          online={online}
-          activeId={open?.id}
-          onNew={() => setEditing({})}
-        />
+        <ChannelScreen channels={channels} online={online} onNew={() => setEditing({})} />
         <TabBar />
       </div>
       <main className={cn("h-full min-w-0 flex-1 flex-col", channelId ? "flex" : "hidden md:flex")}>

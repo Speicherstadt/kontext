@@ -45,24 +45,35 @@ const neighbours = (
 };
 
 /**
+ * Die Nachbarn der offenen Einträge in ihrer Liste. Steht einer dort allein (der einzige Kontakt
+ * unter „H“), die auf der Seite.
+ */
+const openedNeighbours = () =>
+  Array.from(document.querySelectorAll<HTMLElement>("[aria-current='page'], [aria-current='true']"))
+    .filter((entry) => !entry.closest(APP_BAR))
+    // Der letzte ist der innerste: Die Ansicht der Seitenleiste steht vor dem Eintrag ihrer Liste.
+    .reverse()
+    .flatMap((entry) => {
+      const inList = neighbours(entry, entry.closest(LIST));
+      return inList.length > 0 ? inList : neighbours(entry, document.body);
+    });
+
+/**
  * Was den Fokus statt `owner` nehmen kann, wenn es ihn nicht mehr gibt, das beste zuerst: seine
- * Nachbarn in der Liste, dann die im Dialog oder im Inhalt der Seite, dann die des offenen
- * Eintrags (für „…“ über dem offenen Kanal), dann alles auf der Seite. Auch Verborgenes zählt mit:
- * Die übrigen Knöpfe der Zeile gehen mit ihr, und am Handy erscheint die Liste erst, wenn der
- * Eintrag schließt. Nichts in einem Bereich, der den Fokus selbst weitergibt.
+ * Nachbarn in der Liste, dann die im Dialog oder im Inhalt der Seite. Danach, was der Liste auf der
+ * Seite folgt (die nächste Gruppe der Aufgaben); steht `owner` in keiner („…“ über dem offenen
+ * Kanal), zählt stattdessen der offene Eintrag. Auch Verborgenes zählt mit: Die übrigen Knöpfe der
+ * Zeile gehen mit ihr, und am Handy erscheint die Liste erst, wenn der Eintrag schließt. Nichts in
+ * einem Bereich, der den Fokus selbst weitergibt.
  */
 export const standInsFor = (owner: HTMLElement): HTMLElement[] => {
   if (owner.closest(OWN_FOCUS)) return [];
   const list = owner.closest(LIST);
-  // Der letzte ist der innerste: Die Ansicht in der Seitenleiste steht vor dem Eintrag ihrer Liste.
-  const opened = Array.from(
-    document.querySelectorAll<HTMLElement>("[aria-current='page'], [aria-current='true']"),
-  ).reverse();
   return [
     ...neighbours(owner, list),
     ...neighbours(owner, list, CHECKBOX),
     ...neighbours(owner, owner.closest(`${DIALOG}, main`)),
-    ...opened.flatMap((entry) => neighbours(entry, entry.closest(LIST))),
+    ...(list ? [] : openedNeighbours()),
     ...neighbours(owner, document.body),
   ];
 };
