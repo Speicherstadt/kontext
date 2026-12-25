@@ -1,6 +1,6 @@
 /**
  * Die Logos der Absender-Domains in SQLite, eins je Domain für alle, und ob die Firma sie zeigt (ein
- * company_setting, an, solange niemand es ausschaltet).
+ * company_setting: aus, bis die Firmenverwaltung es einschaltet).
  */
 import { and, count, eq, inArray, isNotNull, isNull, lt, or } from "drizzle-orm";
 import type { Db } from "../db";
@@ -19,6 +19,7 @@ export const MAX_DOMAINS = 3000;
 const SETTING = "senderLogos";
 
 export type LogoStore = {
+  /** Nur, wenn es jemand eingeschaltet hat; nie gesetzt oder nicht lesbar heißt aus. */
   enabled: () => Promise<boolean>;
   /** Ausgeschaltet verschwinden auch die Logos. */
   setEnabled: (enabled: boolean) => Promise<void>;
@@ -54,11 +55,16 @@ export const createLogoStore = (db: Db, now: () => Date = () => new Date()): Log
 
   return {
     enabled: async () => {
-      const [row] = await db
-        .select()
-        .from(schema.companySetting)
-        .where(eq(schema.companySetting.key, SETTING));
-      return row?.value !== "off";
+      try {
+        const [row] = await db
+          .select()
+          .from(schema.companySetting)
+          .where(eq(schema.companySetting.key, SETTING));
+        return row?.value === "on";
+      } catch (error) {
+        console.warn(`Logos: Schalter nicht lesbar, also aus: ${(error as Error).message}`);
+        return false;
+      }
     },
     setEnabled: async (enabled) => {
       const row = { key: SETTING, value: enabled ? "on" : "off", updatedAt: now() };

@@ -19,7 +19,8 @@ const web = (pages: Record<string, () => Response>, down: string[] = []) => {
     if (down.includes(url.hostname)) throw new Error("keine Verbindung");
     return pages[url.href]?.() ?? new Response("nicht da", { status: 404 });
   }) as typeof globalThis.fetch;
-  return { asked, fetchLogo: createFetchLogo("Kontext/test", { fetch, resolve }) };
+  const fetchFor = createFetchLogo("Kontext/test", { fetch, resolve });
+  return { asked, fetchLogo: (domain: string) => fetchFor(domain, new AbortController().signal) };
 };
 
 it("nimmt das Icon, das die Startseite nennt, nach einer Weiterleitung", async () => {

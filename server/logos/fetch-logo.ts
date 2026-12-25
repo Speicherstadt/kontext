@@ -15,12 +15,13 @@ const MAX_ICONS = 5;
 /** `reached`: ob die Startseite zu lesen war; sonst sagt ein fehlendes Logo nichts. */
 export type LogoAnswer = { reached: boolean; logo: Logo | null };
 
-export type FetchLogo = (domain: string) => Promise<LogoAnswer>;
+/** `stop` bricht den Abruf ab, auch mitten in einer Verbindung. */
+export type FetchLogo = (domain: string, stop: AbortSignal) => Promise<LogoAnswer>;
 
 export const createFetchLogo =
   (userAgent: string, deps: FetchDeps = {}): FetchLogo =>
-  async (domain) => {
-    const signal = AbortSignal.timeout(TIMEOUT_MS);
+  async (domain, stop) => {
+    const signal = AbortSignal.any([AbortSignal.timeout(TIMEOUT_MS), stop]);
     const get = (url: URL, accept: string) =>
       internetGet(
         url,

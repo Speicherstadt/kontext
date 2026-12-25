@@ -44,7 +44,7 @@ export const createLogoRoutes = ({
   });
 
   app.get("/:domain", async (c) => {
-    const logo = await store.read(c.req.param("domain"));
+    const logo = (await store.enabled()) ? await store.read(c.req.param("domain")) : null;
     if (!logo) return c.json({ error: "Kein Logo" }, 404);
     return new Response(Buffer.from(logo.image), {
       headers: {

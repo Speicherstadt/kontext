@@ -41,7 +41,6 @@ import { createCompanyMailboxes } from "../documents/company-mailboxes";
 import { createFolderIds } from "../documents/folder-ids";
 import { createMailboxFolders, type MailboxFolders } from "../documents/mailboxes";
 import type { Env } from "../env";
-import type { LogoStore } from "../logos/store";
 import { createImporter } from "../migration/importer";
 import { createJobs } from "../migration/jobs";
 import { createGraph, type M365Credentials } from "../migration/m365/graph";
@@ -53,6 +52,7 @@ import { createSubscribedCalendars } from "../subscriptions/calendars";
 import { createSubscriptionRoutes } from "../subscriptions/routes";
 import { createSubscriptionRunner } from "../subscriptions/runner";
 import { createSubscriptionStore } from "../subscriptions/store";
+import type { Logos } from "./logos";
 import { endSessionsOf, type SignIn } from "./sign-in";
 
 type AccountsOf = (request: Request) => Promise<SessionAccount[] | null>;
@@ -62,7 +62,7 @@ export type CompanyDeps = {
   adminKey: string;
   signIn: SignIn;
   categories: CategoryStore;
-  senderLogos: LogoStore;
+  senderLogos: Logos["senderLogos"];
   smimeAuthorities: AuthorityStore;
   chatRetention: ChatRetention;
   chatPruner: Pick<ReturnType<typeof createChatPruner>, "tick">;

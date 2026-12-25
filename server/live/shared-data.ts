@@ -6,7 +6,6 @@
  * fetch anew; the content comes through the routes with their rights.
  */
 import type { CategoryStore } from "../categories/store";
-import type { LogoStore } from "../logos/store";
 import type { PhotoStore } from "../photos/store";
 import type { SnippetStore } from "../snippets/store";
 import type { SnoozeStore } from "../snooze/store";
@@ -20,15 +19,8 @@ export const announceSharedData = (hub: Pick<Hub, "publishChecked">) => {
   const photosChanged = () => void hub.publishChecked({ type: "photos" }, () => true);
   const logosChanged = () => void hub.publishChecked({ type: "logos" }, () => true);
   return {
-    /** Der Server hat neue Logos geholt; einmal je Durchgang, nicht je Logo (logos/runner.ts). */
+    /** Neue Logos, einmal je Durchgang und nicht je Logo, oder der Schalter (wiring/logos.ts). */
     logosChanged,
-    logos: (store: LogoStore): LogoStore => ({
-      ...store,
-      setEnabled: async (enabled) => {
-        await store.setEnabled(enabled);
-        logosChanged();
-      },
-    }),
     categories: (store: CategoryStore): CategoryStore => ({
       ...store,
       update: async (accountId, change) => {

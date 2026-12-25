@@ -21,10 +21,8 @@ import { createHub, type Hub } from "./live/hub";
 import { createMailReaderRoutes } from "./live/mail-reader-routes";
 import { createMailReaders } from "./live/mail-readers";
 import { createLiveRoutes } from "./live/routes";
-import { createFetchLogo } from "./logos/fetch-logo";
-import { createLogoRoutes } from "./logos/routes";
-import { createLogoRunner } from "./logos/runner";
 import { createPhotoRoutes } from "./photos/routes";
+import type { PhotoStore } from "./photos/store";
 import { createPlaceRoutes } from "./places/routes";
 import { createSessionInfo } from "./session-info";
 import { createAuthorityStore } from "./smime/authorities";
@@ -34,6 +32,7 @@ import { mountCalls } from "./wiring/calls";
 import { createChat, mountChat } from "./wiring/chat";
 import { mountCompany } from "./wiring/company";
 import { mountEncryption } from "./wiring/encryption";
+import { createLogos } from "./wiring/logos";
 import {
   mountCategories,
   mountExternalAccounts,
@@ -107,17 +106,12 @@ const mountMailReaders = (app: Hono, hub: Hub, session: ReturnType<typeof create
 /** Wie der Server sich vorstellt, wo er selbst etwas aus dem Internet holt. */
 const USER_AGENT = `Kontext/${packageVersion} (+https://github.com/Speicherstadt/kontext)`;
 
-/**
- * Place suggestions for an appointment's "Ort" (Photon, through the server), profile photos and
- * the logos of senders' domains. Without the Firmenverwaltung nobody could switch those off: then
- * there are none.
- */
-const mountPlacesAndPictures = (
+/** Place suggestions for an appointment's "Ort" (Photon, through the server) and contact photos. */
+const mountPlacesAndPhotos = (
   app: Hono,
   env: Env,
-  { photos, logos, logosChanged }: ReturnType<typeof createSharedData>,
+  photos: PhotoStore,
   session: ReturnType<typeof createSessionInfo>,
-  hasCompany: boolean,
 ) => {
   app.route(
     "/api/places",
@@ -128,22 +122,19 @@ const mountPlacesAndPictures = (
     }),
   );
   app.route("/api/photos", createPhotoRoutes({ store: photos, accountsOf: session.accountsOf }));
-  const store = { ...logos, enabled: async () => hasCompany && (await logos.enabled()) };
-  const runner = createLogoRunner({
-    store,
-    fetchLogo: createFetchLogo(USER_AGENT),
-    changed: logosChanged,
-  });
-  runner.start().unref();
-  app.route("/api/logos", createLogoRoutes({ store, runner, accountsOf: session.accountsOf }));
 };
 
 export const createApp = async (env: Env) => {
   const signIn = await createSignIn(env);
   const { db, auth, grants } = signIn;
   const hub = createHub();
-  const shared = createSharedData(env, db, hub);
-  const { categories, snippets, snoozes } = shared;
+  const { categories, snippets, snoozes, photos, logosChanged } = createSharedData(env, db, hub);
+  const logos = createLogos({
+    db,
+    hasCompany: Boolean(env.STALWART_ADMIN_KEY),
+    userAgent: USER_AGENT,
+    changed: logosChanged,
+  });
   const app = new Hono();
   guard(app, env);
   const chat = createChat(env, db);
@@ -161,7 +152,7 @@ export const createApp = async (env: Env) => {
         adminKey: env.STALWART_ADMIN_KEY,
         signIn,
         categories,
-        senderLogos: shared.logos,
+        senderLogos: logos.senderLogos,
         smimeAuthorities,
         chatRetention: chat.retention,
         chatPruner: chat.pruner,
@@ -207,7 +198,9 @@ export const createApp = async (env: Env) => {
   mountDocuments(app, env, signIn, company?.mailboxFolders ?? null);
   const mcp = await mountAgents(app, { env, signIn, taskNotices });
   mountMailHelpers(app, { env, db, grants, snippets, snoozes, pusher, session });
-  mountPlacesAndPictures(app, env, shared, session, company !== null);
+  mountPlacesAndPhotos(app, env, photos, session);
+  app.route("/api/logos", logos.routes(session.accountsOf));
+  logos.runner.start().unref();
   mountEncryption(app, { env, db, pusher, session, smimeAuthorities });
   await mountInvitations(app, { env, grants, session });
   mountDav(app, { env, db, grants, tasks, snoozes, changed: tasksChanged, signIn: mcp });

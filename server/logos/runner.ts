@@ -22,28 +22,40 @@ export const createLogoRunner = ({
   /** Es gibt neue Logos. */
   changed: () => void;
 }) => {
-  /** Ob für die Domain ein Logo da war. */
-  const check = async (domain: string): Promise<boolean> => {
-    const answer = await fetchLogo(domain).catch(() => ({ reached: false, logo: null }));
+  // let: Bricht ab, was gerade läuft; nach jedem Anhalten ein neuer für den nächsten Durchgang.
+  let halt = new AbortController();
+  /** Hält an, was läuft, auch offene Verbindungen: Die Logos sind ausgeschaltet. */
+  const stop = () => {
+    halt.abort();
+    halt = new AbortController();
+  };
+
+  /** Ob für die Domain ein Logo da war. Angehalten zählt kein Ergebnis mehr. */
+  const check = async (domain: string, stopped: AbortSignal): Promise<boolean> => {
+    if (stopped.aborted) return false;
+    const answer = await fetchLogo(domain, stopped).catch(() => ({ reached: false, logo: null }));
+    if (stopped.aborted) return false;
     await store.checked(domain, answer);
     return answer.logo !== null;
   };
 
-  const round = async (domains: string[]): Promise<boolean> => {
+  const round = async (domains: string[], stopped: AbortSignal): Promise<boolean> => {
     const groups = Array.from({ length: Math.ceil(domains.length / AT_ONCE) }, (_, index) =>
       domains.slice(index * AT_ONCE, (index + 1) * AT_ONCE),
     );
     return foldInTurn(groups, false, async (found, group) => {
-      const results = await Promise.all(group.map(check));
+      const results = await Promise.all(group.map((domain) => check(domain, stopped)));
       return found || results.includes(true);
     });
   };
 
   const workOff = async () => {
     for (;;) {
+      // Vor dem Blick auf den Schalter: Geht er danach aus, hält das diese Runde an.
+      const { signal } = halt;
       const domains = (await store.enabled()) ? await store.due(ROUND) : [];
       if (!domains.length) return;
-      if (await round(domains)) changed();
+      if (await round(domains, signal)) changed();
     }
   };
 
@@ -70,7 +82,7 @@ export const createLogoRunner = ({
     return setInterval(run, TICK_MS);
   };
 
-  return { wake, tick, start };
+  return { wake, stop, tick, start };
 };
 
 export type LogoRunner = ReturnType<typeof createLogoRunner>;
