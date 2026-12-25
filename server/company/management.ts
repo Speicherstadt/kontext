@@ -180,6 +180,15 @@ export const createManagement = (request: StalwartRequest) => {
     return { userRoleIds, companyRoleId: id };
   };
 
+  /** Whether another directory (LDAP, SQL) checks the passwords instead of Stalwart. */
+  const externalDirectory = async (): Promise<boolean> => {
+    const { list } = await call<{ list: { directoryId?: string | null }[] }>(
+      "x:Authentication/get",
+      { ids: ["singleton"], properties: ["directoryId"] },
+    );
+    return Boolean(list[0]?.directoryId);
+  };
+
   /** Creates one account; the new id or Stalwart's reason. */
   const createAccount = async (account: Record<string, unknown>): Promise<Result<string>> => {
     const result = await call<SetResult>("x:Account/set", { create: { a: account } });
@@ -215,6 +224,7 @@ export const createManagement = (request: StalwartRequest) => {
     listAccounts,
     listDomains,
     loadRoles,
+    externalDirectory,
     createAccount,
     updateAccounts,
     destroyAccount,

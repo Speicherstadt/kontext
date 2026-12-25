@@ -24,7 +24,6 @@ import { createLiveRoutes } from "./live/routes";
 import { createPhotoRoutes } from "./photos/routes";
 import type { PhotoStore } from "./photos/store";
 import { createPlaceRoutes } from "./places/routes";
-import { createSecondStepMiddleware } from "./second-step-duty/middleware";
 import { createSessionInfo } from "./session-info";
 import { createAuthorityStore } from "./smime/authorities";
 import { createTaskStore } from "./tasks/store";
@@ -40,6 +39,7 @@ import {
   mountMailHelpers,
 } from "./wiring/mail";
 import { mountPush } from "./wiring/push";
+import { mountSecondStep, mountSecondStepGate } from "./wiring/second-step";
 import { createSharedData } from "./wiring/shared-data";
 import { createSignIn, mountSignIn, type SignIn } from "./wiring/sign-in";
 import { mountStatic } from "./wiring/static";
@@ -128,13 +128,7 @@ export const createApp = async (env: Env) => {
   const { categories, snippets, snoozes, photos } = createSharedData(env, db, hub, gate);
   const app = new Hono();
   guard(app, env);
-  app.use(
-    createSecondStepMiddleware({
-      gate,
-      sessionOf: async (request) =>
-        (await auth.api.getSession({ headers: request.headers }))?.session.id ?? null,
-    }),
-  );
+  mountSecondStepGate(app, signIn);
   const chat = createChat(env, db);
   app.get("/healthz", (c) => c.text("ok"));
   // Which Kontext runs here (package.json, raised by the release); the settings set it beside the
@@ -155,6 +149,7 @@ export const createApp = async (env: Env) => {
         chatPruner: chat.pruner,
       })
     : null;
+  mountSecondStep(app, env, signIn, company?.secondStepNotice ?? null);
   const session = createSessionInfo(env, auth, grants);
   company?.mountPersonal(session.accountsOf);
   if (company) {

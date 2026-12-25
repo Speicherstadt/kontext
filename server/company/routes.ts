@@ -5,6 +5,7 @@
  */
 import { Hono } from "hono";
 import { retentionSchema } from "../chat/chat";
+import { secondStepCompanyRoutes } from "../second-step-duty/company";
 import { archiveRoutes } from "./archive-routes";
 import { assistantRoutes } from "./assistant";
 import { createAudit } from "./audit";
@@ -227,6 +228,7 @@ export const createCompanyRoutes = (deps: CompanyDeps) => {
       }),
     );
   }
+  if (deps.secondStep) app.route("/second-step", secondStepCompanyRoutes(deps.secondStep));
   if (deps.sso) app.route("/sso", ssoRoutes(deps.sso, deps.edition));
   app.route("/migrations", migrationRoutes(deps.migrations));
   app.route("/syncs", syncRoutes(deps.syncs));

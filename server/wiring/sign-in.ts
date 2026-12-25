@@ -71,7 +71,7 @@ export type SignIn = Awaited<ReturnType<typeof createSignIn>>;
  * Meldet eine Person in Dokumente überall ab, wenn es Dokumente gibt. Ein Fehler steht nur im Log:
  * Das Abmelden bei Kontext gilt trotzdem, und createSchreibzeug wiederholt es selbst.
  */
-const signOutOfDocuments = async (
+export const signOutOfDocuments = async (
   documents: Schreibzeug | null,
   { id, email, name }: Person,
 ): Promise<void> => {
