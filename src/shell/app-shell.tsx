@@ -275,12 +275,12 @@ const ShellFrame = ({ children, bell }: { children: ReactNode; bell?: ReactNode 
     { onCheckbox: true },
   );
   return (
-    <div className="flex h-[var(--app-height,100dvh)] overflow-hidden bg-bg text-fg safe-top md:pt-0">
+    <div className="flex h-[var(--app-height,100dvh)] flex-col overflow-hidden bg-bg text-fg safe-top md:pt-0">
       <SkipToContent />
-      <Rail onHelp={() => setHelp(true)} bell={bell} />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <OfflineBar />
-        <div className="flex min-h-0 flex-1">
+      <OfflineBar />
+      <div className="flex min-h-0 flex-1">
+        <Rail onHelp={() => setHelp(true)} bell={bell} />
+        <div className="flex min-w-0 flex-1">
           <TabBarProvider tabBar={<ShellTabBar />}>{children}</TabBarProvider>
         </div>
       </div>
