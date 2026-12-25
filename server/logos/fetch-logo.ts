@@ -1,7 +1,7 @@
 /**
  * Holt das Logo einer Domain von ihrer eigenen Website, ohne einen Dienst dazwischen: das Icon, das
- * die Startseite nennt, sonst die üblichen Adressen. Nur aus dem Internet (internet-get.ts), alles
- * zusammen in höchstens 20 Sekunden.
+ * die Startseite nennt, sonst die üblichen Adressen. Nur aus dem Internet (internet-get.ts) über Port
+ * 443, damit niemand über den Server andere Dienste abklopft, alles zusammen in höchstens 20 Sekunden.
  */
 import { type FetchDeps, internetGet, readUpTo } from "../internet-get";
 import { iconLinks } from "./icon-links";
@@ -35,7 +35,15 @@ const search = async (
   deps: FetchDeps,
 ): Promise<LogoAnswer> => {
   const get = (url: URL, accept: string) =>
-    internetGet(url, { headers: { accept, "user-agent": userAgent }, signal: () => signal }, deps);
+    internetGet(
+      url,
+      {
+        headers: { accept, "user-agent": userAgent },
+        signal: () => signal,
+        webPortOnly: true,
+      },
+      deps,
+    );
 
   /** Die Startseite: ihre Adresse nach allen Weiterleitungen und ihr Anfang; null ohne Antwort. */
   const startPage = async (

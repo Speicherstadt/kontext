@@ -22,6 +22,8 @@ export type GetOptions = {
   headers: Record<string, string>;
   /** Je Verbindung gefragt: eine Frist für jede oder eine für alles zusammen. */
   signal: () => AbortSignal;
+  /** Nur der Port von https (443), auch nach einer Weiterleitung. */
+  webPortOnly?: boolean;
 };
 
 export type Answer =
@@ -29,9 +31,15 @@ export type Answer =
   | { ok: false; reason: "refused" | "unreachable" | "redirects" | "target" };
 
 /** How to fetch this address, or null when it is not allowed. */
-const connection = async (url: URL, deps: FetchDeps): Promise<Get | null> => {
+const connection = async (
+  url: URL,
+  { webPortOnly }: GetOptions,
+  deps: FetchDeps,
+): Promise<Get | null> => {
   if (deps.anyTarget) return deps.fetch ?? fetch;
   if (url.protocol !== "https:" || url.username || url.password) return null;
+  // Den eigenen Port eines Schemas lässt URL weg.
+  if (webPortOnly && url.port) return null;
   const pinned = await pinHost(url.hostname, deps.resolve ?? dnsResolve);
   if (!pinned) return null;
   return deps.fetch ?? pinnedGet(pinned.address);
@@ -45,7 +53,7 @@ const follow = async (
   hop: number,
 ): Promise<Answer> => {
   if (hop > MAX_REDIRECTS) return { ok: false, reason: "redirects" };
-  const get = await connection(url, deps);
+  const get = await connection(url, options, deps);
   if (!get) return { ok: false, reason: "refused" };
   const response = await get(url, {
     redirect: "manual",
