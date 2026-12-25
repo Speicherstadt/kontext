@@ -75,7 +75,8 @@ workplaces of employees with disabilities (SGB IX § 164), that is the benchmark
   Some questions in the settings appear in place of their button instead.
 - **On the phone:** What a long press opens there, for example the actions for a chat message,
   a screen reader or a keyboard reaches through a button of its own, which shows as soon as the
-  keyboard focus is on it; when the sheet closes, the focus returns there. Pinch-to-zoom
+  keyboard focus is on it; when the sheet closes, the focus returns there, unless the choice opened
+  something, such as the field for editing. Pinch-to-zoom
   is blocked as in an installed app, including in a mail; larger text comes from the
   font size of the browser or the system, on the desktop from Ctrl and Plus.
 - **Contrast:** Text has at least 4.5 : 1 against its background, the border of a checkbox 3 : 1, in light
