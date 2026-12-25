@@ -7,6 +7,9 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 
 ## Unreleased
 
+- Calendar: in the week and day view, an appointment shows whole lines only: a one-hour appointment now has room
+  for title, time and location, and in a shorter one a line that does not fit is left out instead of being cut
+  through. The German “ganztägig” next to the all-day row is no longer cut off.
 - The German app now says “Sie” everywhere: settings, encryption, chat, notifications, messages from the server,
   invitation mails and the public pages. Before, it mixed “du” and “Sie”.
 - Backup: with Object Lock, the nightly run no longer spends hours trying to delete locked files, which
