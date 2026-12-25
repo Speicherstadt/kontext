@@ -12,7 +12,9 @@ const PASSWORD = { "@type": "Password" };
 const CODE = { "@type": "Password", otpUrl: "****" };
 const PASSKEY = { "@type": "Passkey" };
 
-const account = (name: string, ...credentials: { "@type": string }[]) =>
+type Credential = NonNullable<StalwartAccount["credentials"]>[string];
+
+const account = (name: string, ...credentials: Credential[]) =>
   ({
     id: name,
     "@type": "User",
@@ -216,6 +218,90 @@ describe("Anderswo eingerichtet", () => {
   });
 });
 
+/**
+ * Angriff: Mit dem gestohlenen Passwort entsteht ein App-Passwort. Es gilt über den Stichtag hinaus in
+ * Mailprogrammen, ohne dass es jemand merkt. Nach dem Stichtag geht das direkt bei Stalwart: Ein neues
+ * Passwort hebt den Ablauf auf, bis der Abgleich ihn neu setzt.
+ */
+describe("App-Passwörter für Mailprogramme", () => {
+  const app = (id: string, createdAt: string, type = "AppPassword") => ({
+    "@type": type,
+    credentialId: id,
+    description: `Gerät ${id}`,
+    createdAt,
+  });
+  const watching = async (from: string, patch: Partial<RecheckDeps> = {}) => {
+    const reportAppPassword = vi.fn(async () => undefined);
+    const expiry = {
+      adjust: async () => undefined,
+      releaseAll: async () => undefined,
+      withoutSecondStep: async () => (one: StalwartAccount) =>
+        one.domainId === "d" && !Object.values(one.credentials ?? {}).some((c) => c.otpUrl),
+    };
+    const world = setup({ reportAppPassword, expiry, ...patch });
+    await saveDuty(world.db, { from });
+    world.listAccounts.mockResolvedValue([account("anna", PASSWORD, app("b", PAST))]);
+    await world.recheck();
+    expect(reportAppPassword).not.toHaveBeenCalled();
+    return { ...world, reportAppPassword };
+  };
+
+  it("werden gemeldet, einmal und nur die neuen", async () => {
+    const world = await watching(FUTURE);
+    const now = "2026-12-24T10:00:00Z";
+    world.listAccounts.mockResolvedValue([
+      account("anna", PASSWORD, app("b", PAST), app("c", now), app("d", now, "ApiKey")),
+    ]);
+    await Promise.all([world.recheck(), world.recheck()]);
+    expect(world.reportAppPassword.mock.calls).toEqual([
+      ["anna@Firma.test", { kind: "AppPassword", name: "Gerät c" }, false],
+      ["anna@Firma.test", { kind: "ApiKey", name: "Gerät d" }, false],
+    ]);
+  });
+
+  it("zählen als neu, auch wenn Stalwart die Kennung eines gelöschten wieder vergibt", async () => {
+    const world = await watching(FUTURE);
+    world.listAccounts.mockResolvedValue([
+      account("anna", PASSWORD, app("b", "2026-12-24T10:00:00Z")),
+    ]);
+    await world.recheck();
+    expect(world.reportAppPassword).toHaveBeenCalledOnce();
+  });
+
+  it("gehen auch an die Firmenverwaltung, wenn sie nach dem Stichtag ohne zweite Stufe entstanden", async () => {
+    const world = await watching("2026-12-01T00:00:00.000Z");
+    const elsewhere = { ...account("sso", PASSWORD, app("c", "2026-12-02T00:00:00Z")) };
+    world.listAccounts.mockResolvedValue([
+      account("anna", PASSWORD, app("b", PAST), app("c", "2026-12-02T00:00:00Z")),
+      // Noch vor dem Stichtag angelegt, erst danach bemerkt.
+      account("knapp", PASSWORD, app("c", "2026-11-30T23:58:00Z")),
+      account("code", CODE, app("c", "2026-12-02T00:00:00Z")),
+      { ...elsewhere, domainId: "firmenkonto" },
+    ]);
+    await world.recheck();
+    const told = world.reportAppPassword.mock.calls.map((call) => {
+      const [email, , toAdmins] = call as unknown[];
+      return [email, toAdmins];
+    });
+    expect(told).toEqual([
+      ["anna@Firma.test", true],
+      ["knapp@Firma.test", false],
+      ["code@Firma.test", false],
+      ["sso@Firma.test", false],
+    ]);
+  });
+
+  it("beginnen neu, wenn die Pflicht zwischendurch aus war", async () => {
+    const world = await watching(FUTURE);
+    await saveDuty(world.db, null);
+    await world.recheck();
+    await saveDuty(world.db, { from: FUTURE });
+    world.listAccounts.mockResolvedValue([account("anna", PASSWORD, app("z", PAST))]);
+    await world.recheck();
+    expect(world.reportAppPassword).not.toHaveBeenCalled();
+  });
+});
+
 /** Mailprogramme, die sich direkt bei Stalwart anmelden (expiry.ts). */
 describe("Ablauf des Hauptpassworts", () => {
   const expiring = (patch: Partial<RecheckDeps> = {}) => {
@@ -225,6 +311,7 @@ describe("Ablauf des Hauptpassworts", () => {
           undefined,
       ),
       releaseAll: vi.fn(async () => undefined),
+      withoutSecondStep: async () => () => true,
     };
     const world = setup({ expiry, ...patch });
     world.listAccounts.mockResolvedValue([account("anna", PASSWORD)]);
