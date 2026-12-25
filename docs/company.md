@@ -188,9 +188,18 @@ none yet and what stops working. You can only turn it on, move the deadline or t
   confidentially, which has no draft. A call or download that is already running finishes.
 - **AI agents and app passwords from Kontext** created without a second step stop working and have to be created
   again. The main password no longer works for [tasks over CalDAV](tasks.md); use an app password.
-- **Mail programs and phones are not covered.** Whoever signs in directly at the mail server (IMAP, SMTP, calendar,
-  contacts, Exchange) still gets in with the password alone, except where the person has set up a code: the mail server then
-  refuses the password alone.
+- **Mail programs and phones** that sign in directly at the mail server (Outlook, Apple Mail, Thunderbird; IMAP, SMTP,
+  calendar, contacts, Exchange) need an app password. From the deadline, the password of everyone without a second
+  step no longer works there, within five minutes; people with a code already need an app password. Each person creates
+  one per device under *Settings → Password and security → Mail programs and phones*, best before the deadline: until
+  the second step is set up, it cannot be done afterward. New mail keeps arriving, and forwarding, out-of-office replies and
+  scheduled mails keep running.
+- **Not covered:** someone with only a passkey and no code can still sign in to mail programs with the password; the
+  mail server cannot ask for more there. An app password from the mail server keeps working whenever it was created, also
+  one that somebody with a stolen password made before the deadline: each person sees theirs under *Settings → Access*.
+- **Other password expiry stays.** If you gave a password an expiry date in Stalwart yourself, Kontext does not change it,
+  and that password works in mail programs until then. Shared mailboxes, rooms and Stalwart's own admin accounts are left
+  alone; an account for a device such as a scanner counts as a person if it has the normal role, so give it an app password.
 - **If a second step goes away**, for example because someone turns their code off or you reset it, it no longer
   counts for the devices signed in with it: Kontext asks for a new one within a few minutes.
 - **Someone who only has a stolen password** could set up a second step before the person does. Kontext cannot
@@ -215,12 +224,11 @@ as either is set up, but not for people who sign in with the company account. Af
 | AI agents and app passwords from Kontext | stop working, have to be set up again |
 | Other programs signed in directly with the mail server via OAuth | signed out if a passkey was removed; otherwise they stay signed in |
 | App passwords from the mail server (Stalwart) | keep working |
-| Mail programs with the password | the password alone is enough, also where a code blocked it before |
+| Mail programs with the password | the password alone is enough, also where a code blocked it before; if a second step is [required](#zweite-stufe-pflicht), it no longer works there |
 | Signing in to Kontext | with the password alone, until the person sets up a second step again; if it is [required](#zweite-stufe-pflicht), only to set it up |
 
 - **Reset the password too** if someone could know it, or it is saved on the lost device (mail program, browser).
-  App passwords from the mail server outlast that as well; they can only be revoked in Stalwart itself, not in
-  Kontext.
+  App passwords from the mail server outlast that as well; the person revokes them under *Settings → Access*.
 - **Your own account:** you are signed out as well, in this browser too, and only your password gets you back in.
   Reset it only if you know the password. If someone else could know it, change it afterward under
   *Settings → Password and security*.

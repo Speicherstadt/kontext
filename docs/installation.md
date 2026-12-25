@@ -679,9 +679,18 @@ the activity log notes it:
 ```bash
 docker compose -f deploy/compose.yaml exec kontext bun server/second-step-off.ts
 podman exec -it kontext bun server/second-step-off.ts      # with Quadlet
+docker compose -f deploy/compose.yaml run --rm kontext bun server/second-step-off.ts   # if Kontext is not running
 ```
 
-With `--show` it only prints the deadline. If just one person is locked out, another admin
+It also makes the passwords work again in mail programs that had expired in Stalwart because of the requirement, and names those
+people. For this it needs `STALWART_ADMIN_KEY` and a running Stalwart. If it cannot reach Stalwart, the requirement is off
+all the same, but it says so and ends with an error: run it again later. Doing so is always safe.
+
+**Run it before you remove Kontext** or take away its `STALWART_ADMIN_KEY` while a second step is required. Otherwise those
+passwords stay expired, and only a Stalwart admin can lift that, by clearing the password's expiry date (3 February 2001) on
+each account.
+
+With `--show` it only prints the deadline and whose password has expired. If just one person is locked out, another admin
 [resets their second step](company.md#zweite-stufe-zurucksetzen) instead.
 
 If Kontext cannot read the deadline from its database, it lets nobody in and says so on the page; the same command

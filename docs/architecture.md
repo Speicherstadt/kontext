@@ -3305,6 +3305,23 @@ are `sso` if they have an issuer, otherwise empty.
   (`SECOND_STEP_TICK_MS`), `recheck.ts` therefore compares the notes with the accounts and clears those whose code or passkey is
   gone or whose passwords an external directory now checks. After the deadline it also signs people with
   unproven sessions out of Documents, once.
+- **Programs that sign in directly at Stalwart** (IMAP, SMTP, POP3, ManageSieve, CalDAV, CardDAV, Exchange) never reach
+  Kontext. So the same run lets the main password of everyone without a second step expire in Stalwart
+  (`credentials/…/expiresAt`, `expiry.ts`). Stalwart then accepts it only to change the password and the code; app
+  passwords, incoming mail, Sieve, out-of-office replies, shares and scheduled mails go on (checked with 1.3.2).
+    - **The value is the mark:** always `2001-02-03T04:05:06Z`. Kontext takes back only that one and never touches another
+      expiry, and needs no list of its own, so the way back works after a crash, with a new database and from the
+      command line.
+    - **Each run compares** what is with what should be and corrects the difference, 100 accounts per request, each read again just
+      before. It runs every five minutes, after changes to employees, and when the requirement changes. A failure
+      changes nothing for good; the next run makes up for it. Without the requirement it runs once after the start.
+    - **Left alone:** groups, resources, accounts with other roles (Stalwart admins, Kontext's own), and domains whose
+      passwords a directory checks. With an external directory for all, nothing expires.
+    - **Setting up while expired:** Stalwart lets the person set up a code, but not a passkey. `expired-setup.ts` makes those
+      calls with the server's key for the person's account; Stalwart still checks their password. The expiry is lifted only
+      after the second step exists, so there is no gap, also if someone stops halfway.
+    - **Limit:** an expired password also restricts sessions signed in with a passkey. So it cannot stay expired for
+      people with only a passkey, and their password works in mail programs.
 
 **A page that cannot be drawn or loaded** gives way to a note with “To the overview” (the same page without
 the open mail or event) and “Reload” (`src/shell/page-error.tsx`, the router's `defaultErrorComponent`); the
