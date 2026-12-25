@@ -34,6 +34,7 @@ import { SelectButton } from "./select-button";
 import { SelectionBar } from "./selection-bar";
 import { SortMenu } from "./sort-menu";
 import { useSwipeAction } from "./swipe-action";
+import { UnreadCount } from "./unread-count";
 import { useThreadInfo } from "./use-thread-info";
 
 /**
@@ -141,10 +142,8 @@ const ListTitle = ({ props, picks }: { props: Props; picks: Picks }) => {
           <span className="ml-2 text-[16px] font-normal text-muted md:text-[13px]">{subtitle}</span>
         ) : null}
       </h1>
-      <div className="flex shrink-0 items-center gap-2 self-center">
-        <span className="text-[12px] text-muted">
-          {unread > 0 ? m.mail_unread_count({ count: unread }) : ""}
-        </span>
+      <div className="flex shrink-0 items-center gap-1 self-center md:gap-2">
+        <UnreadCount count={unread} />
         {props.titleAction}
         {sortable ? <SortMenu /> : null}
         {rows.length ? <SelectButton onStart={() => picks.setSelecting(true)} /> : null}
