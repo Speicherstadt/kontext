@@ -480,7 +480,7 @@ from both, from the move and from the keyword (`crates/jmap/src/email/set.rs`).
 
 Archiving, moving to the trash, spam/not spam and moving within a mailbox
 are an `Email/set` that takes one folder out of `mailboxIds` and adds one. “Undo” in
-the notice afterwards (and `z`, Ctrl+Z outside text fields) does the same in reverse
+the notice afterwards does the same in reverse
 (`reverseMove` in `src/lib/undo-move.ts`): the mails go back to their folder, keywords that were set
 are removed and removed ones set – so after spam, `$notjunk` as with “Not spam”.
 Other folders of a mail stay untouched, and a mail that has since been moved elsewhere
@@ -2317,6 +2317,12 @@ for the keys of the calendar, of the contacts (not while editing) and of the app
 on its checkbox. The same goes for Esc in mail and contacts: it first clears the selection; the open mail
 closes only with the next press (`last`), not while the key is held.
 
+`z` and Ctrl+Z belong to the notices, not to a page: `ToastProvider` (`src/components/ui/toast.tsx`) sits
+above the router, so they work in every area and only while a notice offers it. An action to be taken back is
+passed as `undo` (`toast.show(text, "info", { undo })`), which brings the button, the keys, the hint for screen
+readers and the error message; `action` is for any other button and gets no key. `onGone` runs when the notice
+has expired or made room for newer ones, so that something can wait for it.
+
 ## Notifications { #benachrichtigungen }
 
 The bell in the sidebar (`src/features/notifications/`) shows what follows from the state on the server:
@@ -2723,8 +2729,8 @@ Dragging in the week grid always changes only that one occurrence.
   zone has no such name writes it in Berlin time.
 - An event ends on 31 December 9999 at the latest, because a `LocalDateTime` has four-digit years.
 
-Deleting waits for the “Undo” notice (`src/features/calendar/pending-delete.ts`): until then the app only
-hides the appointment, and nothing reaches the server or the attendees. Waiting deletions run one after
+Deleting waits for the “Undo” notice to go (`src/features/calendar/pending-delete.ts`), however long the mouse
+or the focus keeps it: until then the app only hides the appointment, and nothing reaches the server or the attendees. Waiting deletions run one after
 another, and “this and all following” reads the series only then, so that none overwrites another's change.
 Closing or reloading the tab asks first; when the sign-in ends on its own, the waiting deletions are dropped.
 

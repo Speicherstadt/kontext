@@ -2,7 +2,6 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/components/ui/toast";
 import type { CalendarEvent } from "@/lib/jscalendar";
-import { useCalendarKeys } from "./calendar-keys";
 import { useEventActions } from "./event-actions";
 import { flushDeletions, useShownEvents } from "./pending-delete";
 import type { CalendarRef } from "./queries";
@@ -59,14 +58,6 @@ const all = [single, ...dates];
 
 const Page = ({ target }: { target: CalendarEvent }) => {
   const actions = useEventActions(target, series);
-  // Die Tasten der Kalenderseite (calendar-page.tsx), nicht die der Mailliste.
-  useCalendarKeys({
-    selected: "2026-12-14",
-    phone: false,
-    go: vi.fn(),
-    step: vi.fn(),
-    print: vi.fn(),
-  });
   return (
     <>
       <p data-testid="shown">
@@ -195,7 +186,7 @@ describe("Rückgängig nach dem Löschen eines Termins", () => {
 
     expect(shownIds()).toBe(it.left);
     expect(screen.getByRole("status").textContent).toContain(`„${it.title}“ gelöscht`);
-    await wait(7999);
+    await wait(9999);
     nothingDeleted();
 
     await wait(1);
@@ -230,10 +221,38 @@ describe("Rückgängig nach dem Löschen eines Termins", () => {
   it("bleibt gelöscht, wenn `z` erst nach der Meldung kommt", async () => {
     open(single);
     await click("einen");
-    await wait(8000);
+    await wait(10_000);
     await press({ key: "z" });
 
     expect(remove).toHaveBeenCalledTimes(1);
+  });
+
+  it("wartet mit dem Löschen, solange die Maus auf der Meldung steht", async () => {
+    open(single);
+    await click("einen");
+    fireEvent.pointerEnter(screen.getByRole("status"));
+    await wait(60_000);
+    nothingDeleted();
+
+    await click("Rückgängig");
+    expect(shownIds()).toBe(EVERY);
+    await wait(10_000);
+    nothingDeleted();
+  });
+
+  it("nimmt die Meldung weg, wenn das Löschen beginnt, damit „Rückgängig“ nichts verspricht", async () => {
+    const answer = Promise.withResolvers<void>();
+    remove.mockReturnValueOnce(answer.promise);
+    open(single);
+    await click("einen");
+    const flushed = flushDeletions();
+    await act(async () => undefined);
+
+    expect(screen.queryByRole("status")).toBeNull();
+    await act(async () => {
+      answer.resolve();
+      await flushed;
+    });
   });
 
   it("fragt nach, solange ein Löschen wartet und der Tab geschlossen wird", async () => {
@@ -243,7 +262,7 @@ describe("Rückgängig nach dem Löschen eines Termins", () => {
     await click("einen");
     expect(leaving()).toBe(true);
 
-    await wait(8000);
+    await wait(10_000);
     expect(leaving()).toBe(false);
   });
 
@@ -261,7 +280,7 @@ describe("Rückgängig nach dem Löschen eines Termins", () => {
     remove.mockRejectedValueOnce(new Error("Server nicht erreichbar"));
     open(single);
     await click("einen");
-    await wait(8000);
+    await wait(10_000);
 
     expect(shownIds()).toBe(EVERY);
     expect(screen.getByRole("alert").textContent).toContain("Server nicht erreichbar");
@@ -285,7 +304,7 @@ describe("Rückgängig nach dem Löschen eines Termins", () => {
     open(second);
     await click("einen");
     await click("folgende");
-    await wait(8000);
+    await wait(10_000);
 
     expect(deleteFollowing).not.toHaveBeenCalled();
     await act(async () => first.resolve());

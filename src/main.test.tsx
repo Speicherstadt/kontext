@@ -218,7 +218,7 @@ describe("ein wartendes Löschen eines Termins beim Ende der Anmeldung", () => {
   /** Plant ein Löschen in der geladenen Seite; `run` ist die Anfrage an den Server. */
   const pendingDeletion = async (run: () => Promise<unknown>) => {
     const { scheduleDeletion } = await import("./features/calendar/pending-delete");
-    scheduleDeletion({ hides: () => true, run, delay: 8000, onStart: () => undefined });
+    scheduleDeletion({ hides: () => true, run, onStart: () => undefined });
   };
 
   it("sperrt den Schlüssel auch, wenn das Löschen beim Abmelden hängt", async () => {

@@ -13,6 +13,13 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   fills the mailbox up to 30 categories, keeps those already there, and the migration lists the ones without room;
   all mails come along. A list that is already too long shows completely again, and you can shorten it in the
   dialog (#729).
+- Undo: `z` and Ctrl+Z (Cmd+Z on a Mac) now work in every area, not only in mail and calendar: they take back
+  what the message at the bottom offers, for example a task ticked off in the calendar or a snoozed mail, while
+  the message is there. In mail, they no longer reach back after the message is gone. Messages with a button
+  stay for 10 seconds, and as long as the mouse or the keyboard focus is on them (after sending, exactly as long
+  as set under “Undo send”); screen readers hear the key. A deleted appointment waits just as long (#682).
+- Mail: “Undo” after removing the signature no longer adds it a second time when Ctrl+Z in the text had already
+  brought it back (#682).
 - Mail: archiving a mail from a shared mailbox that is assigned to you also ticks it off as “Done”, so
   it leaves “All assigned to me”; “Undo” takes back both. What is assigned to colleagues stays open, and
   so does a mail you archive while making a task from it.
@@ -94,6 +101,13 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   jumping to the corner. After choosing how recipients without a key get the mail, the keyboard goes
   on at “…” instead of at the top of the page, and after a key search without a result at “Find key”.
   Ctrl+Enter on “…” or “Schedule send” sends the mail without also opening the menu.
+- Mail: turning on “Send confidentially” while Kontext was just saving the draft could leave an
+  unencrypted draft on the server; now Kontext deletes it. Turned off again, or after “Send without
+  the lock”, the mail is saved as a draft again; before, closing it lost the text without a word. A
+  draft deleted elsewhere while you go on writing no longer leaves several copies in “Drafts”.
+- Mail: “Send” while Kontext was just saving a mail with attachments could fail and delete the draft;
+  now the mail goes out. If the draft was deleted elsewhere, “Send” no longer reports an error although
+  the mail did go out.
 - **Upgrade** Quadlet: Caddy, LiveKit, LiveKit SIP and Redis run hardened like Kontext and Stalwart
   (no capabilities except Caddy's for ports 80/443, LiveKit and Redis without root, read-only, no new
   privileges, a memory limit), in `deploy/compose.yaml` and the Quadlet files. Copy the new lines into

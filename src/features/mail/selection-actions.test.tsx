@@ -4,7 +4,7 @@ import type { EmailSummary } from "@/jmap/types";
 import type { Picked } from "@/lib/selection";
 import { useSelectionActions } from "./selection-actions";
 
-const { setSeen, setFlagged, archive, offerUndo } = vi.hoisted(() => ({
+const { setSeen, setFlagged, archive, show } = vi.hoisted(() => ({
   archive: vi.fn(
     async (
       accountId: string,
@@ -16,7 +16,7 @@ const { setSeen, setFlagged, archive, offerUndo } = vi.hoisted(() => ({
       ...(keepAssigned ? {} : { assignments: { m1: { assignee: "jonas", done: true } } }),
     }),
   ),
-  offerUndo: vi.fn(),
+  show: vi.fn(),
   setSeen: vi.fn(async () => undefined),
   setFlagged: vi.fn(async () => undefined),
 }));
@@ -24,7 +24,7 @@ vi.mock("@tanstack/react-router", () => ({ useNavigate: () => vi.fn() }));
 vi.mock("@/mail-core/actions", () => ({
   useMailActions: () => ({ setSeen, setFlagged, archive }),
 }));
-vi.mock("@/components/undo", () => ({ useUndoNotice: () => offerUndo }));
+vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ show }) }));
 vi.mock("./moved-notice", () => ({ useMovedNotice: () => vi.fn() }));
 vi.mock("./queries", () => ({
   useAllMailboxes: () => ({
@@ -69,7 +69,7 @@ describe("useSelectionActions", () => {
     await act(() => result.current.archiveForTask?.());
     // Die Arbeit steckt jetzt in der Aufgabe; die Zuweisung bleibt offen.
     expect(archive).toHaveBeenLastCalledWith("info", ["m1"], "in", { keepAssigned: true });
-    expect(offerUndo).toHaveBeenCalledWith("Archiviert", expect.any(Function));
+    expect(show).toHaveBeenCalledWith("Archiviert", "info", { undo: expect.any(Function) });
   });
 
   it("bietet für geplante Mails nur Löschen, nicht Archivieren, Spam oder Verschieben", () => {
