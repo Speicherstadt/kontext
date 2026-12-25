@@ -51,6 +51,12 @@ const noteDateTime = new Intl.DateTimeFormat(LOCALE, {
   minute: "2-digit",
 });
 
+const sortableDateTime = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: TIME_ZONE,
+  dateStyle: "short",
+  timeStyle: "medium",
+});
+
 /** The heads of a week's columns, Monday first, in two letters: "Mo Di Mi …", "Mo Tu We …". */
 export const weekdayHeads = (locale: string): string[] => {
   const format = new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" });
@@ -82,6 +88,9 @@ export const dayDate = (iso: string): string => dayDateFormat.format(new Date(is
 
 /** For a note at a mail (a receipt, a delivery report): "29. Okt., 17:24". */
 export const noteDate = (iso: string): string => noteDateTime.format(new Date(iso));
+
+/** Ein Zeitpunkt für eine Tabelle: sortierbar und von Excel als Datum erkannt („2026-12-25 09:12:33“). */
+export const csvDate = (iso: string): string => sortableDateTime.format(new Date(iso));
 
 /** The name of an address as shown, without bidi controls (lib/bidi.ts); empty for none. */
 const shownName = (address: EmailAddress): string => withoutBidiControls(address.name ?? "").trim();

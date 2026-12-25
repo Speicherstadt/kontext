@@ -37,3 +37,6 @@ const TAGS = { de: "de-DE", en: "en-GB" } as const;
 
 /** The language as a tag for dates, numbers and lists. */
 export const LOCALE: string = TAGS[getLocale()];
+
+/** Was eine Tabelle in dieser Sprache zwischen den Feldern einer CSV-Datei erwartet. */
+export const CSV_SEPARATOR: string = getLocale() === "de" ? ";" : ",";

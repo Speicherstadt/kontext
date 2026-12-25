@@ -4,8 +4,10 @@
  */
 import { readFile } from "node:fs/promises";
 import { expect, type Page, test } from "@playwright/test";
+import { STALWART_ADMIN } from "../dev/config";
+import { assertSetOk, CAPABILITIES, createJmapClient } from "../src/jmap/client";
 import { newEmployee, stamp } from "./company-helpers";
-import { address, choose, login } from "./helpers";
+import { address, choose, login, STALWART } from "./helpers";
 
 const openAudit = async (page: Page) => {
   await page.goto("/settings?section=company-audit");
@@ -13,6 +15,17 @@ const openAudit = async (page: Page) => {
 };
 
 const entries = (page: Page) => page.getByRole("list", { name: "Protokoll" }).getByRole("listitem");
+
+/** Löscht das Konto in Stalwart selbst, mit dessen eigenem Zugang. */
+const deleteAccount = async (id: string) => {
+  const { user, password } = STALWART_ADMIN;
+  const stalwart = createJmapClient({
+    origin: STALWART,
+    credentials: { username: user, password },
+  });
+  const using = [CAPABILITIES.core, CAPABILITIES.stalwart];
+  assertSetOk(await stalwart.call("x:Account/set", { destroy: [id] }, using), "Account");
+};
 
 /** Legt eine Person an und vergibt ihr ein neues Passwort; beide Passwörter zum Suchen. */
 const createPerson = async (page: Page, local: string, name: string) => {
@@ -37,14 +50,15 @@ test.describe("Protokoll der Firmenverwaltung", () => {
     // Abgelehnt: Die Adresse gibt es schon. Davon steht nichts da.
     const again = { email: address(local), fullName: name, admin: false, mailboxIds: [] };
     expect((await page.request.post("/api/company/employees", { data: again })).status()).toBe(400);
-    expect((await page.request.delete(`/api/company/employees/${id}`)).ok()).toBe(true);
+    // Der Schlüssel der Tests darf keine Konten löschen: Stalwart lehnt ab, auch davon steht nichts da.
+    expect((await page.request.delete(`/api/company/employees/${id}`)).status()).toBe(403);
+    await deleteAccount(id);
 
     await openAudit(page);
     await choose(page.getByLabel("Person oder Konto"), name);
-    await expect(entries(page)).toHaveCount(3);
-    await expect(entries(page).nth(0)).toContainText("Person gelöscht");
-    await expect(entries(page).nth(1)).toContainText("Neues Passwort vergeben");
-    await expect(entries(page).nth(2)).toContainText("Person angelegt");
+    await expect(entries(page)).toHaveCount(2);
+    await expect(entries(page).nth(0)).toContainText("Neues Passwort vergeben");
+    await expect(entries(page).nth(1)).toContainText("Person angelegt");
     for (const entry of await entries(page).all()) {
       await expect(entry).toContainText(name);
       await expect(entry).toContainText(address(local));

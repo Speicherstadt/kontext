@@ -85,6 +85,9 @@ const FIXED: Record<string, (store: Store) => unknown> = {
   "GET /api/company/encryption-gateway": () => ({ known: false, enabled: false, keys: [] }),
   // Exchange braucht den echten Stalwart (server/company/exchange.ts).
   "GET /api/company/exchange": () => ({ known: false, enabled: false }),
+  // Die Demo ändert keine Firmenverwaltung, also ist ihr Protokoll leer (server/company/audit.ts).
+  "GET /api/company/audit": () => ({ entries: [], next: null }),
+  "GET /api/company/audit/setup": () => ({ days: 365, parties: [] }),
   "GET /api/company/resources": () => ({ resources: [] }),
   // The demo stands in for a Stalwart without a license (server/company/edition.ts).
   "GET /api/company/edition": () => ({ edition: "community" }),
