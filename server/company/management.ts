@@ -133,8 +133,9 @@ export const createManagement = (request: StalwartRequest) => {
   const call = async <T>(method: string, args: Record<string, unknown>): Promise<T> =>
     (await request([[method, args, "0"]]))[0]![1] as T;
 
-  const listAccounts = async (): Promise<StalwartAccount[]> =>
-    (await call<{ list: StalwartAccount[] }>("x:Account/get", { ids: null })).list;
+  /** Alle Konten oder nur die genannten. */
+  const listAccounts = async (ids: string[] | null = null): Promise<StalwartAccount[]> =>
+    (await call<{ list: StalwartAccount[] }>("x:Account/get", { ids })).list;
 
   const listDomains = async (): Promise<Domain[]> =>
     (await call<{ list: Domain[] }>("x:Domain/get", { ids: null, properties: ["name"] })).list;

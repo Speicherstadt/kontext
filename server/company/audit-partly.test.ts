@@ -66,6 +66,20 @@ describe("Protokoll: Abbruch nach dem ersten Schritt", () => {
     },
   );
 
+  it("nennt das Zurücksetzen der zweiten Stufe, auch wenn das Abmelden scheitert", async () => {
+    const { send, entries } = companyWithAudit(CHEF, {
+      endSessions: async () => {
+        throw new Error("database is locked");
+      },
+    });
+    const response = await send("DELETE", "/employees/2/two-factor");
+    expect(response.status).toBe(500);
+    // Die Person ist noch angemeldet: Das sagt die Antwort, und was zu tun ist.
+    expect((await response.json()).error).toMatch(/entfernt.*noch einmal/);
+    expect(entries.map(({ action }) => action)).toEqual(["access.twoFactor"]);
+    expect(valuesOf(entries[0])).toEqual({ partly: true });
+  });
+
   it("nennt das Ende von SSO für die Domains, auch wenn das Verzeichnis stehen bleibt", async () => {
     const { send, entries } = companyWithAudit(
       CHEF,

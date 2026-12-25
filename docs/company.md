@@ -12,8 +12,14 @@ Stalwart's admin interface and without IT skills.
 
 ## Employees and mailboxes { #mitarbeiter-und-postfacher }
 
-- **Add employees** with a starting password, reset password and sign-in with code,
-  **Block access** (mail keeps arriving), further addresses like buchhaltung@.
+- **Add employees** with a starting password, reset password, **Block access** (mail keeps
+  arriving), further addresses like buchhaltung@.
+- **Second step:** the list shows for each person whether a code, a passkey, both or no second step is
+  set up, and above it for how many (blocked people do not count). People who sign in with the
+  [company account](#sso) show “Via company account” and are counted separately: whether it asks for a
+  second step is up to the provider. Set up does not mean required: with only a passkey, the password alone
+  still signs in, in Kontext and in mail programs.
+- **Lost phone:** [Reset second step](#zweite-stufe-zurucksetzen) on the person's entry.
 - **Stalwart Community or Enterprise:** Kontext runs with both. Under *Employees* you see
   which edition the server has; Kontext detects an Enterprise license by itself
   ([Installation](installation.md#stalwart-enterprise)). With a license, below that you see how many
@@ -159,6 +165,29 @@ Stalwart's admin interface and without IT skills.
   `sysArchivedItem…` and `sysDataRetention…`, which the
   [setup command](installation.md#einrichtungsbefehl) grants. With the Community edition
   neither exists.
+
+### Reset second step after a lost phone { #zweite-stufe-zurucksetzen }
+
+**Reset second step** on the person's entry removes the sign-in with code and all passkeys. It is there as soon
+as either is set up, but not for people who sign in with the company account. After that:
+
+| Access | After the reset |
+| --- | --- |
+| Kontext on all devices, including the lost one, and [Documents](documents.md) | signed out |
+| AI agents and app passwords from Kontext | stop working, have to be set up again |
+| Other programs signed in directly with the mail server via OAuth | signed out if a passkey was removed; otherwise they stay signed in |
+| App passwords from the mail server (Stalwart) | keep working |
+| Mail programs with the password | the password alone is enough, also where a code blocked it before |
+| Signing in to Kontext | with the password alone, until the person sets up a second step again |
+
+- **Reset the password too** if someone could know it, or it is saved on the lost device (mail program, browser).
+  App passwords from the mail server outlast that as well; they can only be revoked in Stalwart itself, not in
+  Kontext.
+- **Your own account:** you are signed out as well, in this browser too, and only your password gets you back in.
+  Reset it only if you know the password.
+- **Blocked people** stay blocked.
+- If the signing out fails after the code and passkeys are gone, the dialog says so and stays open: “Reset” again
+  makes up for it. The [activity log](#protokoll) marks that change as “Only partly done”.
 
 ### Activity log { #protokoll }
 

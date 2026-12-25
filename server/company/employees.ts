@@ -1,5 +1,5 @@
 /**
- * The company's people: create, change, password and second factor, lock, delete,
+ * The company's people: create, change, password and second step, lock, delete,
  * out-of-office reply, mail rules.
  * Only users with the plain user role (see `isCompanyUser`); the caller cannot lock themselves out.
  */
@@ -15,6 +15,7 @@ import {
   type Result,
   rolesValue,
   type StalwartAccount,
+  secondStepPatch,
 } from "./accounts";
 import {
   addresses,
@@ -66,6 +67,9 @@ const offboarding = z.object({
   forwardTo: z.string().max(64).nullable(),
   reply: z.object({ subject: z.string().max(500), text: z.string().max(20_000) }).nullable(),
 });
+
+const STILL_SIGNED_IN =
+  "Code und Passkeys sind entfernt, aber das Abmelden ist gescheitert. Bitte noch einmal zurücksetzen.";
 
 const knownMailboxes = (loaded: Loaded, wanted: string[]) =>
   wanted.every((id) => mailboxOf(loaded, id));
@@ -241,14 +245,29 @@ export const employeeRoutes = ({
     return c.json({ password });
   });
 
-  /** For a lost phone: the person signs in with the password only and sets up the code again. */
+  /**
+   * Nach einem verlorenen Handy: Code und Passkeys weg, in Kontext überall abgemeldet; danach reicht
+   * das Passwort. Ist nichts (mehr) eingerichtet, meldet es nur ab: So holt ein zweiter Versuch das
+   * Abmelden nach, wenn es beim ersten scheiterte. Das Konto wird direkt davor noch einmal gelesen: Hat
+   * die Person inzwischen selbst etwas entfernt, träfe die alte Nummer sonst etwa ein App-Passwort.
+   */
   app.delete("/:id/two-factor", async (c) => {
     const user = userOf(c.get("loaded"), c.req.param("id"));
-    const key = user && passwordKey(user);
-    if (!user || !key) return notFound();
-    const result = await management.updateAccounts({
-      [user.id]: { [`credentials/${key}/otpUrl`]: null },
+    if (!user) return notFound();
+    const remove = async (): Promise<Result<null>> => {
+      const now = (await management.listAccounts([user.id])).find(({ id }) => id === user.id);
+      const patch = now ? secondStepPatch(now) : {};
+      return Object.keys(patch).length
+        ? management.updateAccounts({ [user.id]: patch })
+        : { ok: true, value: null };
+    };
+    const result = await endingSessions(user.emailAddress ?? "", async () =>
+      noted(c, await remove()),
+    ).catch((error: Error) => {
+      if (!c.get("applied")) throw error;
+      return null;
     });
+    if (!result) return c.json({ error: STILL_SIGNED_IN }, 500);
     if (!result.ok) return bad(result.error);
     return c.json({ ok: true });
   });

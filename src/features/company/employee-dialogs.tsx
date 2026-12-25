@@ -6,7 +6,6 @@ import {
   createEmployee,
   type Employee,
   resetPassword,
-  resetTwoFactor,
   updateEmployee,
 } from "@/company-core/api";
 import { useStalwartEdition } from "@/company-core/edition";
@@ -32,7 +31,13 @@ import {
 import { type Managed, useManagedBy } from "./sso-api";
 
 /** What the person's dialog opens in its place. */
-export type EmployeeSubDialog = "vacation" | "rules" | "offboarding" | "deleted" | "delete";
+export type EmployeeSubDialog =
+  | "vacation"
+  | "rules"
+  | "offboarding"
+  | "deleted"
+  | "delete"
+  | "second-step";
 
 const mailboxOptions = (company: Company) =>
   company.mailboxes.map((mailbox) => ({
@@ -181,7 +186,6 @@ export const EmployeeDialog = ({
     updateEmployee(employee.id, change),
   );
   const reset = useCompanyChange(() => resetPassword(employee.id));
-  const resetCode = useCompanyChange(() => resetTwoFactor(employee.id));
   const name = employee.fullName;
   const managed = useManagedBy(employee.email);
 
@@ -203,7 +207,7 @@ export const EmployeeDialog = ({
     }, m.company_saved());
   };
 
-  const busy = save.isPending || reset.isPending || resetCode.isPending;
+  const busy = save.isPending || reset.isPending;
   const domain = company.domains[0]?.name ?? "";
 
   return (
@@ -281,15 +285,10 @@ export const EmployeeDialog = ({
               }
             />
           )}
-          {employee.twoFactor && !managed.sso ? (
-            <ConfirmButton
-              label={m.company_code_reset()}
-              question={m.company_code_reset_hint({ name })}
-              disabled={busy}
-              onConfirm={() =>
-                void run(() => resetCode.mutateAsync(undefined), m.company_code_reset_done())
-              }
-            />
+          {employee.secondStep !== "none" && !managed.sso ? (
+            <Button disabled={busy} onClick={() => onOpen("second-step")}>
+              {m.company_second_step_reset()}
+            </Button>
           ) : null}
           {self || managed.scim ? null : employee.active ? (
             <ConfirmButton

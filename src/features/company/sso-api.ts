@@ -47,6 +47,14 @@ export const useSso = () => {
   return useQuery({ queryKey: SSO_KEY, queryFn: getSso, enabled: enterprise, retry: false }).data;
 };
 
+/** Die Domains mit SSO und SCIM; undefined, solange nicht feststeht, ob es welche gibt. */
+export const useSsoDomains = (): SsoView["domains"] | undefined => {
+  const edition = useStalwartEdition();
+  const sso = useSso();
+  if (edition === "community") return [];
+  return edition === "enterprise" ? sso?.domains : undefined;
+};
+
 /** What the provider takes over for an employee, by the domain of the address. */
 export type Managed = { sso: boolean; scim: boolean };
 
