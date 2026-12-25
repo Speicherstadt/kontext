@@ -130,6 +130,24 @@ describe("Einstellungen → Signatur", () => {
     expect(at.toast.mock.calls[0]![0]).toContain("Weitere Signaturen");
   });
 
+  it("behält, was in der Signatur der Adresse geändert ist, wenn man eine andere nur ansieht", async () => {
+    at.html = '<div data-signature-html=""><p>Bisher</p></div>';
+    at.book = { signatures: [short], defaults: {} };
+    show();
+    const name = `Signatur ${EMAIL}, HTML-Quelltext`;
+    fireEvent.change(address().getByRole("textbox", { name }), {
+      target: { value: "<p>Neu geschrieben</p>" },
+    });
+    await pick("Signatur für neue Mails", "Kurz");
+    await pick("Signatur für neue Mails", "Signatur dieser Adresse");
+    const field = address().getByRole("textbox", { name }) as HTMLTextAreaElement;
+    expect(field.value).toBe("<p>Neu geschrieben</p>");
+    await pick("Signatur für neue Mails", "Kurz");
+    save();
+    await waitFor(() => expect(at.html).toBe(short.html));
+    expect((at.book as SignatureBook).signatures[1]!.html).toContain("Neu geschrieben");
+  });
+
   it("legt an, benennt nach einer Kopie um und löscht mit Rückfrage", async () => {
     at.html = short.html;
     at.book = { signatures: [short], defaults: {} };
