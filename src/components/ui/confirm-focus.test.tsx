@@ -108,6 +108,25 @@ const Boxes = () => {
   );
 };
 
+/** Ein Knopf ohne Liste, der sich selbst löscht, in einer Ansicht, die stehen bleibt. */
+const View = () => {
+  const [there, setThere] = useState(true);
+  return (
+    <>
+      <nav>
+        <a href="#A" aria-current="page">
+          A
+        </a>
+        <a href="#B">B</a>
+      </nav>
+      <main>
+        {there ? <Remove name="Bild" onRemoved={() => setThere(false)} /> : null}
+        <button type="button">Bild hochladen</button>
+      </main>
+    </>
+  );
+};
+
 const page = (children: ReactNode) => render(<ConfirmProvider>{children}</ConfirmProvider>);
 const button = (name: string) => screen.getByRole("button", { name });
 
@@ -234,6 +253,13 @@ it("bleibt in dem Dialog, aus dem gefragt wurde", async () => {
   await confirmRemoval("A");
   await gone("A");
   expect(document.activeElement).toBe(button("B ändern"));
+});
+
+it("bleibt ohne Liste erst im Rest der Ansicht, vor den Nachbarn des offenen Eintrags", async () => {
+  page(<View />);
+  await confirmRemoval("Bild");
+  await gone("Bild");
+  expect(document.activeElement).toBe(button("Bild hochladen"));
 });
 
 it("geht aus der Ansicht des offenen Eintrags zu dessen Nachbarn in der Liste", async () => {
