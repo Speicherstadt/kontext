@@ -137,6 +137,19 @@ describe("availability", () => {
     expect(a!.busy).toEqual([own]);
   });
 
+  it.each([
+    ["am Anfang", "12:00", "13:00"],
+    ["am Ende", "17:00", "18:00"],
+  ])(
+    "behält die Zeit außerhalb der Arbeitszeit, wenn der Termin %s darin liegt",
+    (_, start, end) => {
+      const off = busy("12:00", "18:00", "unavailable");
+      const editing = { start: at(start), end: at(end), invited: new Set([anna.email]) };
+      const [a] = withoutEvent([{ email: anna.email, busy: [off] }], editing);
+      expect(a!.busy).toEqual([off]);
+    },
+  );
+
   it("places times by the clock, also on the day the clocks go back", () => {
     // 25 October 2026 has 25 hours; 10:00 is still 9/17 of the way from 01:00 to 18:00.
     const hours = { startHour: 1, endHour: 18 };

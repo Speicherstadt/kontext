@@ -2860,7 +2860,7 @@ showing up under “Shared with me”.
 - **Working hours** (`src/jmap/calendar-settings.ts`, `src/lib/working-hours.ts`): each person maintains
   their working hours in Stalwart's singleton `x:CalendarSettings.workingHours` (days, several time blocks
   per day as a `List` object, times as `HH:MM`, time zone). Stalwart reports times outside them in
-  `Principal/getAvailability` as `busyStatus: "unavailable"`, and an invitation the person has not answered
+  `Principal/getAvailability` as `busyStatus: "unavailable"`, and an invitation the person has declined or not answered
   yet the same way. Kontext shows them hatched as “Outside working
   hours”, suggests no events there and derives the visible hour range of day and week views from them. If the
   default role lacks the permissions `sysCalendarSettingsGet` / `sysCalendarSettingsUpdate` (servers before
