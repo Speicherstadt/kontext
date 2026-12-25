@@ -107,7 +107,7 @@ export const OffboardingDialog = ({
           value={forwardTo}
           onValueChange={chooseForward}
         />
-        <label className="flex items-center gap-2.5 text-[14px]">
+        <label className="flex pointer-coarse:min-h-11 items-center gap-2.5 text-[14px]">
           <Checkbox checked={reply} onChange={(e) => setReply(e.target.checked)} />
           {m.company_reply_enable()}
         </label>

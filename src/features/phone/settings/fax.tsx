@@ -28,7 +28,7 @@ export const FaxForm = ({ admin }: { admin: Admin }) => {
   ];
   return (
     <SettingsCard title={m.phone_fax()} description={m.phone_fax_hint()}>
-      <label className="flex items-center gap-2 text-[14px]">
+      <label className="flex pointer-coarse:min-h-11 items-center gap-2 text-[14px]">
         <Checkbox checked={enabled} onChange={(event) => setEnabled(event.target.checked)} />
         {m.phone_fax_enabled()}
       </label>

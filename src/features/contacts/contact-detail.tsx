@@ -94,7 +94,7 @@ export const ContactDetail = ({ card, books, groups }: Props) => {
       <Link
         to="/contacts"
         search={{}}
-        className="flex items-center gap-1 text-[14px] text-muted no-underline md:hidden"
+        className="tap-area flex items-center gap-1 text-[14px] text-muted no-underline md:hidden"
       >
         <ChevronLeft size={20} /> {m.contacts_title()}
       </Link>
@@ -258,7 +258,7 @@ export const ContactDetail = ({ card, books, groups }: Props) => {
                     <Link
                       to="/contacts"
                       search={(prev) => ({ book: prev.book, id: group.id, account: prev.account })}
-                      className="inline-flex h-7 items-center rounded-full border border-border px-3 text-[13px] text-fg no-underline hover:bg-hover"
+                      className="tap-area inline-flex h-7 items-center rounded-full border border-border px-3 text-[13px] text-fg no-underline hover:bg-hover"
                     >
                       {fullName(group)}
                     </Link>

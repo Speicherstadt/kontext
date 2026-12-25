@@ -13,10 +13,11 @@ Regel kommt im selben Pull Request hierher wie die Änderung, die sie braucht.
 - **Eine Hauptaktion je Ansicht** (`primary`); sekundäre Aktionen sind `outline`, `ghost` oder `subtle`, Löschen ist
   `danger`.
 - **Maßstab shadcn/ui (new-york-v4):** Die Höhen der Bausteine (`md` 36 px, `sm` 32 px, Icon-Buttons 36/32 px)
-  folgen shadcn/ui; ein neuer Baustein nimmt dort seine Maße, wo diese Datei nichts anderes sagt. Bewusst eigen sind
-  Geist, die Zinc-Töne, `rounded-lg`, keine Schatten an Buttons und Feldern, die Varianten (`danger` als rote Schrift
-  auf Rahmen statt gefüllt), `sm` mit 13 px, `lg` 44 px mit 16 px, `iconLg` 44 px, Icons mit 1,25 px Strich, der
-  Fokusring (2 px in `--fg` mit Abstand) und „Abbrechen“ als `ghost`. Eine neue Abweichung kommt mit Grund hierher.
+  folgen shadcn/ui, bei Touch größer (siehe „Tippziele“); ein neuer Baustein nimmt dort seine Maße, wo diese Datei
+  nichts anderes sagt. Bewusst eigen sind Geist, die Zinc-Töne, `rounded-lg`, keine Schatten an Buttons und Feldern,
+  die Varianten (`danger` als rote Schrift auf Rahmen statt gefüllt), `sm` mit 13 px, `lg` 44 px mit 16 px, `iconLg`
+  44 px, Icons mit 1,25 px Strich, der Fokusring (2 px in `--fg` mit Abstand) und „Abbrechen“ als `ghost`. Eine neue
+  Abweichung kommt mit Grund hierher.
 - **Geprüfte Skalen:** Schriftgrößen, Icon-Größen, 4-px-Raster, Satzschreibung und Bewegungsregeln prüft
   `src/design-rules.test.ts` automatisiert.
 
@@ -88,6 +89,8 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   `class-variance-authority`: `Button` (`primary`, `outline`, `ghost`, `subtle`, `danger`; Größen `sm`, `md`, `lg`,
   `icon`, `iconSm`, `iconLg`), `Dialog` + `DialogActions`, `Menu`, `Popover`, `Select`, `Checkbox`, `Switch`, `Input`,
   `DateInput`, `TimeInput`, `Tooltip`, `Toast`, `Kbd`, `Avatar`.
+- **Bilder neben Namen (`src/components/ui/avatar.tsx`):** Personen sind rund, Firmenlogos eckig (`rounded-md`), damit man
+  beides unterscheidet; Logos stehen auch im Dunkelmodus auf Weiß, weil sie dafür gemacht sind.
 - **Felder mit Hinweis oder Fehler (`src/components/ui/field.tsx`):** `Field` hält Label, Feld, Hinweis und Fehler
   zusammen. Der Hinweis steht unter dem Feld (12 px, `--muted`) und beschreibt es (`aria-describedby`), der Fehler
   darunter in `--danger` mit `role="alert"` (`aria-invalid`, `aria-errormessage`) beschreibt es ebenfalls, weil viele
@@ -99,7 +102,26 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   iOS haben Felder 16 px, siehe „Handy“): `md` 36 px (`h-9`) mit 14 px für `Button`, `Input`, `Select`, `DateInput`
   und `TimeInput`, `sm` 32 px (`h-8`) mit 13 px für `Button` und `Select`. Ein Auslöser, der ein Feld öffnet (z. B.
   „+ Aufgabe“ im Board), ist so hoch wie das Feld, damit nichts springt. `src/design-rules.test.ts` prüft, dass `md`
-  bei allen fünf übereinstimmt und dass nichts mit `h-9` in 13 px beschriftet ist.
+  bei allen fünf übereinstimmt und dass nichts mit `h-9` in 13 px beschriftet ist. Mit dem Finger gilt „Tippziele“.
+- **Tippziele:** Bei `pointer: coarse` (Handy, Tablet, Laptop mit Touch als Hauptzeiger) ist jedes Ziel mindestens
+  44 × 44 px groß. Es zählt der Zeiger, nicht die Breite; mit der Maus ändert sich nichts.
+  - **Wirklich 44 px hoch** (`pointer-coarse:h-11`) sind `md` und `icon` von `Button`, Felder, Auswahlen, Datum und
+    Uhrzeit, Zeilen in Menüs und Listen und Zeilen mit einer Checkbox oder einem Schalter. Ein Hinweis darunter bleibt
+    so frei.
+  - **Klein gezeichnet, groß zu treffen** (`tap-area` in `src/styles.css`, ein unsichtbares `::after` hinter
+    dem Inhalt) sind `sm`, `iconSm`, das Schließen-X und eigene kleine Knöpfe und Links. Jedes `Button` hat die Klasse
+    schon.
+  - **Nachbarn:** Liegen zwei kleine Knöpfe eng, überlappen die Flächen; der hintere bekommt den Streifen dazwischen.
+    Das ist hingenommen. Nur wo ein Fehltipp etwas zerstört (Löschen neben Öffnen), liegt Abstand dazwischen, oder die
+    Fläche wird zum Nachbarn hin begrenzt (`pointer-coarse:after:left-0`, so bei „Später senden“ neben „Senden“; in der
+    Auswahlleiste endet jede in der Lücke), oder der Nachbar liegt darüber (`relative`, so das Feld hinter dem × einer
+    Adresse).
+  - **Behälter mit `overflow`** schneiden die Fläche ab: Eine Leiste, die seitlich scrollt, ist deshalb bei Touch
+    selbst 44 px hoch.
+  - **Ausnahmen:** In der Leiste über der Mail bleiben die Symbole 36 px breit; Termine und Aufgaben im
+    Zeitraster und im Monat sind so hoch wie ihre Zeit oder Zeile; Links im Fließtext.
+  - Eine Ansicht setzt keine eigene Höhe fürs Handy (`h-11 md:h-9`). `src/design-rules.test.ts` prüft die Bausteine und
+    diese Regel, `e2e/touch-targets.spec.ts` misst und tippt neben den gezeichneten Rand.
 - **Menüs (`src/components/ui/menu.tsx`) und Popover (`src/components/ui/popover.tsx`):** nicht modal (`MenuRoot`;
   `PopoverRoot` behält den Standard von Radix): Ein modales Menü versteckt die Seite per `aria-hidden`, deren Links aber
   fokussierbar bleiben (axe: `aria-hidden-focus`). `Escape` schließt es und gibt den Fokus an den Knopf zurück. Ein
@@ -132,8 +154,7 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
 - **Leiste unter der Mail (`src/features/mail/composer-switches.tsx`):** In der Zeile steht, was die meisten Mails
   brauchen; Lesebestätigung, Zustellbestätigung und Erinnerung stehen in jeder Breite unter „…“, das Farbe und
   Punkt trägt, sobald darin etwas an ist, und es im Namen nennt. „Anhängen“ und „Vertraulich“ tragen ihren Namen nur, wo alles in eine Zeile passt (`NAMED`).
-  Bei Touch (`pointer-coarse`) reicht die Trefferfläche der Knöpfe 4 px über den Rand hinaus, also 44 px bei
-  unverändert 36 px Höhe; mit 8 px Abstand überlappt nichts.
+  Bei Touch sind die Knöpfe 44 px hoch (siehe „Tippziele“) und stehen enger, damit die Zeile hält.
   Verschwindet das „…“ eines offenen Menüs, weil sich die Breite ändert, schließt das Menü. Verschwindet die Auswahl für
   Empfänger ohne Schlüssel, geht der Fokus auf „…“, nicht auf „Senden“: Ein zweites Enter schickte die Mail sonst ab.
 - **Rückfragen (`src/components/ui/confirm.tsx`):** Rückfragen sind ein Dialog der App, nie `window.confirm`: Das Fenster

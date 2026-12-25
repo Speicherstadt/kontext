@@ -124,11 +124,11 @@ export const KnownKeysCard = () => {
           onChange={(event) => setPasted(event.target.value)}
           className="font-mono text-[12px]"
         />
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="outline" disabled={!pasted.trim()} onClick={() => void bring(pasted)}>
             {m.pgp_import_public()}
           </Button>
-          <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-[14px] text-muted hover:bg-hover hover:text-fg">
+          <label className="inline-flex h-9 pointer-coarse:h-11 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-[14px] text-muted hover:bg-hover hover:text-fg">
             <Upload size={16} /> {m.pgp_import_file()}
             <input
               type="file"

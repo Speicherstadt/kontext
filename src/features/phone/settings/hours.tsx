@@ -67,7 +67,7 @@ const DayRow = ({ row, onChange }: { row: WeekRow; onChange: (row: WeekRow) => v
   const label = DAY_LABELS[row.day]!();
   return (
     <div className="flex flex-wrap items-center gap-2 text-[14px]">
-      <label className="flex w-28 items-center gap-2">
+      <label className="flex pointer-coarse:min-h-11 w-28 items-center gap-2">
         <Checkbox
           checked={row.open}
           onChange={(event) => onChange({ ...row, open: event.target.checked })}
@@ -145,7 +145,7 @@ export const HoursForm = ({
     );
   return (
     <SettingsCard title={m.phone_hours()} description={m.phone_hours_hint()}>
-      <label className="flex items-center gap-2 text-[14px]">
+      <label className="flex pointer-coarse:min-h-11 items-center gap-2 text-[14px]">
         <Checkbox checked={enabled} onChange={(event) => setEnabled(event.target.checked)} />
         {m.phone_hours_enabled()}
       </label>

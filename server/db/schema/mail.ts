@@ -1,9 +1,9 @@
 /**
- * Around the mail: categories, Web Push, snippets, Wiedervorlage, image senders and the
- * person's other mailboxes.
+ * Around the mail: categories, Web Push, snippets, Wiedervorlage, image senders, senders' logos and
+ * the person's other mailboxes.
  */
 
-import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { blob, index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { session, user } from "./auth";
 import { timestamps } from "./columns";
 
@@ -165,3 +165,17 @@ export const scheduledMails = sqliteTable(
     index("scheduled_mails_send_at").on(table.sendAt),
   ],
 );
+
+/**
+ * Das Logo einer Absender-Domain (server/logos/), für alle gemeinsam: `type` und `image` leer, solange
+ * keins bekannt ist. Eine Zeile je Domain, die eine App angefragt hat.
+ */
+export const domainLogo = sqliteTable("domain_logo", {
+  domain: text("domain").primaryKey(),
+  /** Wann zuletzt eine App danach fragte, auf einen Tag genau; danach verfällt die Zeile. */
+  askedAt: integer("asked_at", { mode: "timestamp_ms" }).notNull(),
+  /** Wann der Server zuletzt auf der Website nachsah; leer: noch nie. */
+  checkedAt: integer("checked_at", { mode: "timestamp_ms" }),
+  type: text("type").$type<"image/png" | "image/x-icon">(),
+  image: blob("image", { mode: "buffer" }),
+});

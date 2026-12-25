@@ -52,7 +52,7 @@ const OptionEditor = ({
           />
         </Label>
       </div>
-      <label className="flex items-center gap-2 text-[14px]">
+      <label className="flex pointer-coarse:min-h-11 items-center gap-2 text-[14px]">
         <Checkbox
           checked={option.mailbox}
           onChange={(event) => onChange({ ...option, mailbox: event.target.checked })}
@@ -62,7 +62,10 @@ const OptionEditor = ({
       {option.mailbox ? null : (
         <div className="flex flex-wrap gap-x-4 gap-y-1">
           {people.map((employee) => (
-            <label key={employee.id} className="flex items-center gap-2 text-[14px]">
+            <label
+              key={employee.id}
+              className="flex pointer-coarse:min-h-11 items-center gap-2 text-[14px]"
+            >
               <Checkbox
                 checked={option.members.includes(employee.id)}
                 onChange={(event) =>
@@ -97,7 +100,7 @@ export const MenuForm = ({ menu, sounds }: { menu: Admin["menu"]; sounds: Admin[
   const free = DIGITS.find((digit) => !options.some((option) => option.digit === digit)) ?? "0";
   return (
     <SettingsCard title={m.phone_menu()} description={m.phone_menu_hint()}>
-      <label className="flex items-center gap-2 text-[14px]">
+      <label className="flex pointer-coarse:min-h-11 items-center gap-2 text-[14px]">
         <Checkbox checked={enabled} onChange={(event) => setEnabled(event.target.checked)} />
         {m.phone_menu_enabled()}
       </label>

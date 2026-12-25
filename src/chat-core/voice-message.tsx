@@ -172,7 +172,7 @@ export const VoiceMessage = ({
         aria-label={paused ? m.chat_voice_play() : m.chat_voice_pause()}
         disabled={!url}
         onClick={toggle}
-        className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-onprimary disabled:opacity-50"
+        className="tap-area flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-onprimary disabled:opacity-50"
       >
         {paused ? <Play size={16} className="ml-0.5" /> : <Pause size={16} />}
       </button>
@@ -194,7 +194,7 @@ export const VoiceMessage = ({
           value={position}
           disabled={duration <= 0}
           onChange={(event) => seek(Number(event.target.value))}
-          className="absolute inset-0 m-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-default"
+          className="absolute inset-0 m-0 h-full pointer-coarse:-top-1.5 pointer-coarse:h-11 w-full cursor-pointer opacity-0 disabled:cursor-default"
         />
       </div>
       <span className="w-9 shrink-0 text-right text-[12px] text-muted tabular-nums">
@@ -204,7 +204,7 @@ export const VoiceMessage = ({
         type="button"
         aria-label={m.chat_voice_speed({ speed: String(speed) })}
         onClick={() => setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]!)}
-        className="h-6 shrink-0 rounded-full bg-subtle px-2 text-[11px] font-medium tabular-nums hover:bg-hover"
+        className="tap-area h-6 shrink-0 rounded-full bg-subtle px-2 text-[11px] font-medium tabular-nums hover:bg-hover"
       >
         {speed}×
       </button>

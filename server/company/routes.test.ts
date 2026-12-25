@@ -131,6 +131,7 @@ const setup = (
   const changedMailboxes: string[] = [];
   let externalHint = { enabled: false, partners: [] as string[] };
   let trusted: string[] = [];
+  let logos = true;
   const app = createCompanyRoutes({
     audit: createMemoryAudit().log,
     categories: {
@@ -193,6 +194,12 @@ const setup = (
       },
       trust: async (domain) => {
         trusted = [...new Set([...trusted, domain])].sort();
+      },
+    },
+    senderLogos: {
+      enabled: async () => logos,
+      setEnabled: async (enabled) => {
+        logos = enabled;
       },
     },
     signatureDetails: {
@@ -781,6 +788,16 @@ describe("Firmenverwaltung", () => {
     expect((await anna.send("PUT", "/idle-logout", { minutes: 15 })).status).toBe(403);
     expect(anna.idle.minutes).toBe(30);
     expect((await setup(null).send("GET", "/idle-logout")).status).toBe(401);
+  });
+
+  it("lässt nur die Firmenverwaltung die Logos der Absender schalten", async () => {
+    const chef = setup("chef@firma.de");
+    expect(await (await chef.send("GET", "/sender-logos")).json()).toEqual({ enabled: true });
+    expect((await chef.send("PUT", "/sender-logos", { enabled: "nein" })).status).toBe(400);
+    expect((await chef.send("PUT", "/sender-logos", { enabled: false })).status).toBe(200);
+    expect(await (await chef.send("GET", "/sender-logos")).json()).toEqual({ enabled: false });
+    const anna = setup("anna@firma.de");
+    expect((await anna.send("PUT", "/sender-logos", { enabled: false })).status).toBe(403);
   });
 
   it("takes only the times offered, and 0 switches it off", async () => {

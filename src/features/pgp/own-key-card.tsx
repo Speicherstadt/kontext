@@ -71,7 +71,7 @@ const RecoveryStep = ({ locked, onDone }: { locked: LockedKey; onDone: () => voi
       <Button variant="outline" className="self-start" onClick={print}>
         <Printer size={16} /> {m.pgp_recovery_print()}
       </Button>
-      <label className="flex items-center gap-2.5 text-[14px]">
+      <label className="flex pointer-coarse:min-h-11 items-center gap-2.5 text-[14px]">
         <Checkbox checked={kept} onChange={(event) => setKept(event.target.checked)} />
         {m.pgp_recovery_kept()}
       </label>

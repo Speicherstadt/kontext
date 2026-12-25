@@ -64,7 +64,10 @@ const LineEditor = ({
       </div>
       <div className="flex flex-wrap gap-x-4 gap-y-1">
         {people.map((employee) => (
-          <label key={employee.id} className="flex items-center gap-2 text-[14px]">
+          <label
+            key={employee.id}
+            className="flex pointer-coarse:min-h-11 items-center gap-2 text-[14px]"
+          >
             <Checkbox
               checked={draft.ring.includes(employee.id)}
               onChange={(event) =>

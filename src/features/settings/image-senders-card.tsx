@@ -28,7 +28,7 @@ export const ImageSendersCard = () => {
 
   return (
     <SettingsCard title={m.images_title()} description={m.images_hint()}>
-      <label className="flex items-center gap-2.5 text-[14px]">
+      <label className="flex pointer-coarse:min-h-11 items-center gap-2.5 text-[14px]">
         <Checkbox
           checked={contacts}
           onChange={(event) => run(trust(CONTACTS, event.target.checked))}

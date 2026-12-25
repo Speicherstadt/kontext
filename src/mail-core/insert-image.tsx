@@ -21,7 +21,7 @@ export const InsertImageButton = ({ onFiles }: { onFiles: (files: File[]) => voi
           aria-label={m.mail_insert_image()}
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => input.current?.click()}
-          className="flex size-8 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg"
+          className="tap-area flex size-8 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg"
         >
           <ImagePlus size={16} />
         </button>

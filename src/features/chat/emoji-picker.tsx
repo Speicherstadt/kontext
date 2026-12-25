@@ -19,7 +19,7 @@ const EmojiButton = ({ emoji, onPick }: { emoji: Emoji; onPick: (emoji: string) 
         type="button"
         aria-label={m.chat_react_with({ emoji: `${emoji.emoji} ${name}` })}
         onClick={() => onPick(emoji.emoji)}
-        className="flex size-10 items-center justify-center rounded-lg text-[22px] hover:bg-hover focus-visible:bg-hover md:size-9 md:text-[22px]"
+        className="flex size-9 pointer-coarse:h-11 pointer-coarse:w-full items-center justify-center rounded-lg text-[22px] hover:bg-hover focus-visible:bg-hover"
       >
         {emoji.emoji}
       </button>
@@ -57,7 +57,7 @@ export const EmojiPicker = ({
   const sections = useRef<Record<string, HTMLElement | null>>({});
   return (
     <div className={cn("flex min-h-0 flex-col gap-2", className)}>
-      <label className="flex h-10 items-center gap-2 rounded-lg border border-border px-2.5 focus-within:border-muted focus-ring-within md:h-9">
+      <label className="flex h-9 pointer-coarse:h-11 items-center gap-2 rounded-lg border border-border px-2.5 focus-within:border-muted focus-ring-within">
         <Search size={16} aria-hidden="true" className="shrink-0 text-muted" />
         <input
           type="search"
@@ -76,7 +76,7 @@ export const EmojiPicker = ({
                 type="button"
                 aria-label={category.label()}
                 onClick={() => sections.current[category.id]?.scrollIntoView({ block: "start" })}
-                className="flex size-8 items-center justify-center rounded-md text-[16px] hover:bg-hover"
+                className="tap-area flex size-8 items-center justify-center rounded-md text-[16px] hover:bg-hover"
               >
                 {category.emojis[0]?.emoji}
               </button>

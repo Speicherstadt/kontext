@@ -181,7 +181,7 @@ const Notice = ({ toast, toasts }: { toast: Toast; toasts: Toasts }) => {
           <button
             type="button"
             onClick={() => toasts.run(id)}
-            className="ml-3 font-medium underline-offset-2 hover:underline"
+            className="tap-area ml-3 font-medium underline-offset-2 hover:underline"
           >
             {action.label}
           </button>

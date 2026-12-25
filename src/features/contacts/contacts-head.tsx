@@ -84,7 +84,7 @@ export const ContactsHead = ({
             <button
               type="button"
               onClick={onPick}
-              className="mr-1 self-center text-[14px] font-medium text-accent md:hidden"
+              className="tap-area mr-1 self-center text-[14px] font-medium text-accent md:hidden"
             >
               {m.mail_select_mode()}
             </button>
@@ -114,7 +114,7 @@ export const ContactsHead = ({
       </div>
       {selectionBar}
     </div>
-    <label className="flex h-11 items-center gap-2 rounded-xl bg-subtle px-3 max-md:mx-4 max-md:mt-3 text-muted md:h-9 md:rounded-lg md:border md:border-border md:bg-bg focus-ring-within">
+    <label className="flex h-9 items-center gap-2 rounded-xl bg-subtle px-3 max-md:mx-4 max-md:mt-3 text-muted pointer-coarse:h-11 md:rounded-lg md:border md:border-border md:bg-bg focus-ring-within">
       <Search size={16} />
       <input
         ref={searchRef}

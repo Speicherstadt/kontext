@@ -8,6 +8,13 @@ Versions without an entry are left out.
 
 ## Unreleased
 
+- Mail: next to mail from companies you know, the list, the start page and the mail can show their logo when there is
+  no photo.
+  This is off until you turn it on in Company admin under *Settings → External recipients*; until then the server asks
+  no website. The domain has to be in a shared address book, a partner domain or a trusted domain, the sender has to be
+  verified, and there is no logo next to a warning (the list does not know the reply address, the opened mail does).
+  Turned on, the server fetches the logos from the companies' websites on its own schedule, never because someone opens
+  a mail, so nobody outside learns who reads what when.
 - Security: a website behind a subscribed calendar can no longer stop the Kontext server with an invalid answer.
   Kontext also recognizes more internal network addresses and does not fetch anything from them. Please update.
 - Mail and contacts on the phone: everything above the list (title, search, filters) now scrolls away with it, so
@@ -28,6 +35,9 @@ Versions without an entry are left out.
 - Shared mailboxes: Kontext shows who else has a mail open right now and who is replying, above the mail and as a small
   sign in the list, and asks once before you reply as well. Only people with access to the mailbox see it, nothing
   is stored, and your own mailbox and one released to a deputy are left out (#408).
+- Phone and tablet: buttons, fields, selects, menus and list rows are now at least 44 pixels high for the finger, and
+  small buttons such as sorting, “…” or the close button also react to a tap just beside them. The bin of a
+  checklist item in a task is now visible without a mouse. With a mouse nothing changes (#471).
 - Start: Kontext now opens with a start page that shows on one page what is waiting for you: today's appointments and
   open invitations, new mails from all inboxes, tasks (overdue ones first), mails assigned to you, missed calls and
   unread chats. Each entry opens the mail, appointment, task, call or conversation directly, tasks can be ticked right

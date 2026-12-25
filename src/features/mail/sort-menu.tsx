@@ -46,7 +46,7 @@ export const SortMenu = () => {
             type="button"
             aria-label={label}
             className={cn(
-              "flex h-7 shrink-0 items-center gap-1 self-center rounded-md px-1.5 text-[12px] hover:bg-hover",
+              "tap-area flex h-7 shrink-0 items-center gap-1 self-center rounded-md px-1.5 text-[12px] hover:bg-hover",
               changed ? "text-accent" : "text-muted",
             )}
           >
