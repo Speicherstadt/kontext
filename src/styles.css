@@ -34,6 +34,9 @@
   --flag: #fff4e5;
   --flag-strong: #ffe8cc;
   --flag-ink: #c2410c;
+  /* Mir zugewiesen (assignment.tsx): Türkis, weil Blau in der Liste schon ungelesen und ausgewählt
+     heißt. Steht hinter weißem Text. */
+  --mine-fill: #0f766e;
   /* Chat bubbles: the others' grey, one's own a light accent tint, both with the normal text. */
   --bubble: #f4f4f5;
   --bubble-own: #e3ecfd;
@@ -95,6 +98,7 @@
   --color-flag: var(--flag);
   --color-flag-strong: var(--flag-strong);
   --color-flag-ink: var(--flag-ink);
+  --color-mine-fill: var(--mine-fill);
   --color-bubble: var(--bubble);
   --color-bubble-own: var(--bubble-own);
   --font-sans: "Geist Variable", system-ui, sans-serif;
