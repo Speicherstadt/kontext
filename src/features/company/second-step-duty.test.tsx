@@ -64,7 +64,9 @@ describe("Pflicht zur zweiten Stufe", () => {
     const text = (await screen.findByRole("dialog")).textContent ?? "";
     expect(text).toContain(m.company_duty_people({ count: 1, names: "Anna Weber" }));
     expect(text).toContain(m.company_duty_agents({ count: 2 }));
-    expect(text).toContain(m.company_duty_mail_programs());
+    expect(text).toContain("Outlook, Apple Mail und Handys brauchen dann ein App-Passwort");
+    expect(text).toContain("Einstellungen → Passwort und Sicherheit");
+    expect(text).toContain("nur einen Passkey");
     expect(text).not.toContain("App-Passwörter aus Kontext");
   });
 
