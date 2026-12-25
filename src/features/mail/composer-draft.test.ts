@@ -7,7 +7,10 @@ import type { OutgoingMail } from "./composer-files";
 import { switchSender, useComposerState } from "./composer-state";
 
 const navigate = vi.fn();
-vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
+vi.mock("@tanstack/react-router", () => ({
+  useBlocker: () => undefined,
+  useNavigate: () => navigate,
+}));
 const confirm = vi.fn(async (_question: { title: string }) => true);
 vi.mock("@/components/ui/confirm", () => ({ useConfirm: () => confirm }));
 beforeEach(() => {
