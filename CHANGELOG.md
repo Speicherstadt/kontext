@@ -165,6 +165,8 @@ Versions without an entry are left out.
   jumping to the corner. After choosing how recipients without a key get the mail, the keyboard goes
   on at “…” instead of at the top of the page, and after a key search without a result at “Find key”.
   Ctrl+Enter on “…” or “Schedule send” sends the mail without also opening the menu.
+- Mail and calendar: after removing a recipient or attendee with its “×”, the keyboard goes on in the same field
+  instead of at the top of the page. After a tap on a touch screen the on-screen keyboard stays closed.
 - Mail: turning on “Send confidentially” while Kontext was just saving the draft could leave an
   unencrypted draft on the server; now Kontext deletes it. Turned off again, or after “Send without
   the lock”, the mail is saved as a draft again; before, closing it lost the text without a word. A

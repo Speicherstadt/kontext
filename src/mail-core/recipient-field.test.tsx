@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { EmailAddress } from "@/jmap/types";
 import type { Suggestion } from "@/lib/groups";
@@ -15,6 +16,12 @@ const suggestions: Suggestion[] = [
   petra,
   richter,
 ];
+
+/** Keeps its value itself, so a removed chip really goes away. */
+const TwoRecipients = () => {
+  const [value, setValue] = useState<EmailAddress[]>([petra, richter]);
+  return <RecipientField label="An" value={value} onChange={setValue} suggestions={[]} />;
+};
 
 const setup = (value: EmailAddress[] = []) => {
   const onChange = vi.fn();
@@ -36,6 +43,41 @@ describe("RecipientField", () => {
       fireEvent.mouseDown(option);
     });
     expect(onChange).toHaveBeenCalledWith([petra]);
+  });
+
+  describe("removing an address with its ×", () => {
+    const remove = (detail: number) => {
+      render(<TwoRecipients />);
+      const button = screen.getByRole("button", { name: /petra@keller\.test/ });
+      button.focus();
+      fireEvent.click(button, { detail });
+      expect(screen.queryByRole("button", { name: /petra@keller\.test/ })).toBeNull();
+    };
+    const pointer = (coarse: boolean) =>
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        matches: coarse && query === "(pointer: coarse)",
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }));
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("goes on in the field, with the mouse and the keyboard", () => {
+      pointer(false);
+      remove(1);
+      expect(document.activeElement).toBe(screen.getByRole("combobox", { name: "An" }));
+    });
+
+    it("does not open the on-screen keyboard after a tap", () => {
+      pointer(true);
+      remove(1);
+      expect(document.activeElement).not.toBe(screen.getByRole("combobox", { name: "An" }));
+    });
+
+    it("goes on in the field with a keyboard on a tablet", () => {
+      pointer(true);
+      remove(0);
+      expect(document.activeElement).toBe(screen.getByRole("combobox", { name: "An" }));
+    });
   });
 
   it("adds all members when a group is picked", () => {
