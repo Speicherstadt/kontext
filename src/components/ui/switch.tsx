@@ -1,6 +1,9 @@
 /**
  * An on/off switch: a button with role "switch", labelled by its text, or by `label` alone where
  * the text around it says what it is (e.g. a row in a list).
+ *
+ * Erzwungene Farben (Windows) ersetzen alle Füllungen durch die Fläche: Spur und Knopf bekommen
+ * dann Systemfarben, dazu einen Umriss. Ein Rahmen verschöbe den Knopf.
  */
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
@@ -30,7 +33,7 @@ export const Switch = ({
     disabled={disabled}
     onClick={() => onChange(!checked)}
     className={cn(
-      "flex items-center justify-between gap-3 text-left text-[13px] disabled:cursor-not-allowed disabled:opacity-50",
+      "group/switch flex items-center justify-between gap-3 text-left text-[13px] disabled:cursor-not-allowed disabled:opacity-50 forced-colors:disabled:opacity-100",
       children ? "w-full" : "shrink-0",
     )}
   >
@@ -38,14 +41,18 @@ export const Switch = ({
     <span
       aria-hidden="true"
       className={cn(
-        "relative h-5 w-9 shrink-0 rounded-full transition-colors",
-        checked ? "bg-primary" : "bg-border",
+        "relative h-5 w-9 shrink-0 rounded-full transition-colors forced-colors:outline",
+        checked
+          ? "bg-primary forced-colors:bg-[Highlight] forced-colors:group-disabled/switch:bg-[GrayText]"
+          : "bg-border",
       )}
     >
       <span
         className={cn(
           "absolute top-0.5 size-4 rounded-full bg-bg shadow-sm transition-transform",
-          checked ? "translate-x-[18px]" : "translate-x-0.5",
+          checked
+            ? "translate-x-[18px] forced-colors:bg-[HighlightText] forced-colors:group-disabled/switch:bg-[Canvas]"
+            : "translate-x-0.5 forced-colors:bg-[CanvasText] forced-colors:group-disabled/switch:bg-[GrayText]",
         )}
       />
     </span>

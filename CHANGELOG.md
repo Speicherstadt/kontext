@@ -20,6 +20,8 @@ Versions without an entry are left out.
   through. The German “ganztägig” next to the all-day row is no longer cut off.
 - The German app now says “Sie” everywhere: settings, encryption, chat, notifications, messages from the server,
   invitation mails and the public pages. Before, it mixed “du” and “Sie”.
+- Switches in the settings, and the dots on the bell, on “Documents” and on “…” in the composer, can now be seen with
+  forced colors (contrast themes on Windows); before, they disappeared (#750).
 - Search everything: Ctrl+K (Cmd+K on the Mac) or the magnifying glass opens one search field for mails, contacts,
   events, tasks and settings, and for jumping to an area of the app; on the phone it is above the mail list and under
   “More”. Results are grouped, with a way on to all results in the area. Settings are also found by the

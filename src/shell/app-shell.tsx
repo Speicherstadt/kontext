@@ -174,7 +174,7 @@ const Rail = ({ onHelp, bell }: { onHelp: () => void; bell: ReactNode }) => {
               {to === "/documents" && unsaved ? (
                 <span
                   aria-hidden="true"
-                  className="absolute top-1.5 right-1.5 size-2 rounded-full bg-accent"
+                  className="absolute top-1.5 right-1.5 size-2 rounded-full bg-accent forced-colors:bg-[CanvasText]"
                 />
               ) : null}
             </Link>

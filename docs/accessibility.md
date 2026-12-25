@@ -70,7 +70,8 @@ workplaces of employees with disabilities (SGB IX § 164), that is the benchmark
   is blocked as in an installed app, including in a mail; larger text comes from the
   font size of the browser or the system, on the desktop from Ctrl and Plus.
 - **Contrast:** Text has at least 4.5 : 1 against its background, the border of a checkbox 3 : 1, in light
-  and dark. With forced colors (contrast themes on Windows) the system draws the checkboxes.
+  and dark. With forced colors (contrast themes on Windows) the system draws the checkboxes, and
+  switches and the dots for something new take its colors.
 - **Reduced motion:** If “Reduce motion” is on in the system settings, sheets,
   hints and dialogs appear without animation.
 - **Light and dark** follow the device or the choice under *Settings → Appearance*.
