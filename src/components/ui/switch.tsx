@@ -2,7 +2,7 @@
  * An on/off switch: a button with role "switch", labelled by its text, or by `label` alone where
  * the text around it says what it is (e.g. a row in a list). With forced colours the system takes
  * every background away: there it has an outline, and on is filled in the system's highlight;
- * disabled, all of it is in the system's colour for that.
+ * disabled, the system's colour for that takes the place of both.
  */
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
