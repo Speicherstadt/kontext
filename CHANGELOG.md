@@ -7,6 +7,10 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 
 ## Unreleased
 
+- Snooze: a snoozed mail no longer stays in “Snoozed” for good when you are signed out at the chosen time and only a
+  deputy is signed in who does not see that folder, or who may only read. Kontext then tries the next signed-in
+  colleague, and otherwise brings the mail back once you or someone who sees the folder signs in. The same goes for
+  “Remind me if there’s no reply” (#740).
 - Snooze: a snoozed mail also comes back to the inbox at the chosen time when its conversation was merged with
   another in the meantime; before, it stayed in “Snoozed” without a notice. “Remind me if there’s no reply” works
   then, too, the list keeps showing the time, and the time is no longer lost when the mail server fails to answer.
