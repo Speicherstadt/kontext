@@ -46,7 +46,8 @@ export const useLastVisit = (user: string): number => {
     document.addEventListener("visibilitychange", onChange);
     return () => {
       document.removeEventListener("visibilitychange", onChange);
-      keepVisit(user);
+      // Verdeckt endete der Besuch schon; die Abmeldung nach Inaktivität ist kein neuer.
+      if (document.visibilityState !== "hidden") keepVisit(user);
     };
   }, [user]);
   return visit;
