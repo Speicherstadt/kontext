@@ -59,10 +59,11 @@ export const SecondStepNotice = () => {
           : m.second_step_notice_access({ date: notice.date })}{" "}
         {notice.kind === "setup" ? (
           <>
+            {m.second_step_notice_mail_programs()}{" "}
             <Link to="/second-step" className={LINK}>
               {m.second_step_notice_setup_link()}
-            </Link>{" "}
-            {m.second_step_notice_mail_programs()}{" "}
+            </Link>
+            {" · "}
             <Link to="/settings" search={{ section: "security" }} className={LINK}>
               {m.second_step_notice_mail_programs_link()}
             </Link>
