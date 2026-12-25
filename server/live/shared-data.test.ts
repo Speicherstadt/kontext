@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { memoryCategoryStore } from "../categories/memory-store";
 import { createCategoryRoutes, type SessionAccount } from "../categories/routes";
-import type { CategoryStore } from "../categories/store";
 import { viewerOf } from "../chat/routes";
 import type { PhotoStore } from "../photos/store";
 import type { Snippet } from "../snippets/snippets";
@@ -71,26 +71,24 @@ afterEach(() => {
   for (const close of closing.splice(0)) close();
 });
 
-const categoryStore = (): CategoryStore => ({
-  list: async () => ({}),
-  save: async () => undefined,
-});
+const categoryStore = () => memoryCategoryStore().store;
 
 describe("geteilte Daten über die Live-Verbindung", () => {
   it("meldet Kategorien in jedem Tab derer, die das Postfach öffnen können, ohne Inhalt", async () => {
     const { accountsOf, open, tell } = setup();
     const [first, second, max] = [await open("anna"), await open("anna"), await open("max")];
     const app = createCategoryRoutes({ store: tell.categories(categoryStore()), accountsOf });
-    const put = (person: string, accountId: string) =>
+    const patch = (person: string, accountId: string) =>
       app.request(`/${accountId}`, {
-        method: "PUT",
+        method: "PATCH",
         headers: { "content-type": "application/json", "x-person": person },
         body: JSON.stringify({
-          categories: [{ keyword: "geheim", name: "Geheim", color: "violet" }],
+          set: [{ keyword: "geheim", name: "Geheim", color: "violet" }],
+          removed: [],
         }),
       });
-    expect((await put("anna", "info")).status).toBe(200);
-    expect((await put("max", "info")).status).toBe(404);
+    expect((await patch("anna", "info")).status).toBe(200);
+    expect((await patch("max", "info")).status).toBe(404);
     await settled();
     expect(first.heard()).toEqual([{ type: "categories", accountId: "info" }]);
     expect(second.heard()).toEqual([{ type: "categories", accountId: "info" }]);
@@ -101,7 +99,7 @@ describe("geteilte Daten über die Live-Verbindung", () => {
     const { access, open, tell } = setup();
     const anna = await open("anna");
     access.anna = [own("anna")];
-    await tell.categories(categoryStore()).save("info", []);
+    await tell.categories(categoryStore()).update("info", () => []);
     await settled();
     expect(anna.heard()).toEqual([]);
     // Auch ein Ende der Verbindung verriete, dass gerade etwas geschah.
@@ -113,7 +111,7 @@ describe("geteilte Daten über die Live-Verbindung", () => {
       const { access, open, tell } = setup();
       const anna = await open("anna");
       access.anna = unclear;
-      await tell.categories(categoryStore()).save("info", []);
+      await tell.categories(categoryStore()).update("info", () => []);
       await vi.waitFor(() => expect(anna.ended()).toBe(true));
       expect(anna.heard()).toEqual([]);
     }
@@ -124,9 +122,11 @@ describe("geteilte Daten über die Live-Verbindung", () => {
     const anna = await open("anna");
     const store = tell.categories({
       ...categoryStore(),
-      save: () => Promise.reject(new Error("voll")),
+      update: () => Promise.reject(new Error("voll")),
     });
-    await expect(store.save("info", [])).rejects.toThrow("voll");
+    await expect(store.update("info", () => [])).rejects.toThrow("voll");
+    // Abgelehnt, weil die Liste voll ist: nichts gespeichert, nichts zu melden.
+    expect(await tell.categories(categoryStore()).update("info", () => null)).toBeNull();
     await settled();
     expect(anna.heard()).toEqual([]);
   });

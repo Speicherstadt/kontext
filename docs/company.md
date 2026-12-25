@@ -221,6 +221,10 @@ system; a migration can be repeated safely, duplicates are skipped.
 | **Outlook (PST file)** | upload | Mails, contacts, events |
 | **Google export** | upload vCard and iCalendar | Contacts and calendars |
 
+A mailbox holds up to 30 categories. If the old one brings more, those already in the new mailbox stay, and
+the migration's entry lists the categories without room; all mails come along. Create one of them later under the
+same name, once there is room, and it shows on its mails.
+
 Whoever wants to keep their old address permanently connects it as a
 [further mailbox](mail.md#weitere-postfacher-gmail-gmx-webde-co).
 

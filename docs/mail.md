@@ -70,7 +70,8 @@ IMAP and SMTP.
   - Replies and forwards go out from this address.
   - This also applies to shared mailboxes with an alias. [More](architecture.md#eigene-adressen)
 - **Categories** like “In progress”, “Waiting for reply”, “Done” – several per mail, your own
-  in addition, set by rule. In info@ the whole team sees them: a small task list.
+  in addition (up to 30 per mailbox), set by rule. In info@ the whole team sees them: a small task
+  list. Several people can edit the list at the same time without undoing each other's changes.
 - **Discuss instead of forwarding:** “Discuss” (`b`) brings a mail as a card into the
   [team chat](chat.md); “Task” (`t`) turns it into a [task](tasks.md).
 - **Snippets** for standard replies, your own and shared ones for info@. When inserted,

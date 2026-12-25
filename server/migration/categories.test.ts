@@ -47,4 +47,12 @@ describe("resolveCategories", () => {
       ["rechnung", "rechnung"],
     ]);
   });
+
+  it("findet einen gekürzten Namen im nächsten Stapel wieder", () => {
+    // 40 Zeichen enden im Leerzeichen; gespeichert und gelesen wird der Name ohne es.
+    const long = `${"x".repeat(39)} Bauabschnitt Nord`;
+    const { categories } = resolveCategories([], [{ name: long }]);
+    expect(categories.map(({ name }) => name)).toEqual(["x".repeat(39)]);
+    expect(resolveCategories(categories, [{ name: long }]).categories).toEqual(categories);
+  });
 });

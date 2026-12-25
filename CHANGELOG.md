@@ -7,6 +7,12 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 
 ## Unreleased
 
+- Shared mailboxes: saving the categories of info@ no longer undoes what a colleague added, changed or removed
+  while your dialog was open. If you both change the same category, the last change counts (#728).
+- Migration: an old mailbox with many categories no longer replaces your own with the three default ones. Kontext
+  fills the mailbox up to 30 categories, keeps those already there, and the migration lists the ones without room;
+  all mails come along. A list that is already too long shows completely again, and you can shorten it in the
+  dialog (#729).
 - Undo: `z` and Ctrl+Z (Cmd+Z on a Mac) now work in every area, not only in mail and calendar: they take back
   what the message at the bottom offers, for example a task ticked off in the calendar or a snoozed mail, while
   the message is there. In mail, they no longer reach back after the message is gone. Messages with a button

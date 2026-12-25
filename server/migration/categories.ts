@@ -1,7 +1,8 @@
 /**
  * Categories from the old mailbox: Outlook's categories (Microsoft Graph `categories`, colours from
  * `masterCategories`) and Thunderbird's tags (IMAP keywords like `$label1`). On import they become
- * the account's categories (categories/categories.ts); one missing there is added with its colour.
+ * the account's categories (categories/categories.ts); one missing there is added with its colour,
+ * as long as there is room.
  * Outlook data files (PST) carry none: readpst writes categories only for contacts and
  * appointments (`write_extra_categories`, src/readpst.c in libpst 0.6.76). Pure functions.
  */
@@ -12,6 +13,8 @@ import {
   type Category,
   type CategoryColor,
   keywordFor,
+  MAX_CATEGORIES,
+  plainName,
 } from "../categories/categories";
 
 export type SourceCategory = { name: string; color?: CategoryColor };
@@ -71,6 +74,9 @@ export const imapCategories = (flags: Iterable<string>): SourceCategory[] =>
     return [{ name: flag }];
   });
 
+/** Der Name, wie ihn eine Kategorie tragen kann: höchstens 40 Zeichen, ohne Leerraum am Rand. */
+export const categoryName = (name: string) => name.trim().slice(0, 40).trim();
+
 /**
  * Eine Kategorie, die dem Konto fehlt: ein Schlüsselwort, das noch keine hat, und die erste freie
  * Farbe.
@@ -93,23 +99,27 @@ const newCategory = (
 
 /**
  * The account's categories with the wanted ones added where missing (found by name, without
- * regard to case), and each wanted name's keyword.
+ * regard to case), and each wanted name's keyword. `leftOut`: die Namen, für die kein Platz mehr
+ * war. Auch sie haben ein Schlüsselwort, damit eine später angelegte Kategorie dieses Namens an den
+ * Mails erscheint; nur ohne einfache Buchstaben nicht, sonst hießen sie alle gleich.
  */
 export const resolveCategories = (
   existing: Category[],
   wanted: SourceCategory[],
-): { categories: Category[]; keywords: Map<string, string> } => {
+): { categories: Category[]; keywords: Map<string, string>; leftOut: string[] } => {
   const categories = [...existing];
+  const leftOut = new Map<string, string>();
   const keywords = new Map<string, string>();
   for (const { name, color } of wanted) {
-    const clean = name.trim().slice(0, 40);
-    if (!clean || keywords.has(clean.toLowerCase())) continue;
-    const found = categories.find(
-      (category) => category.name.toLowerCase() === clean.toLowerCase(),
-    );
+    const clean = categoryName(name);
+    const key = clean.toLowerCase();
+    if (!clean || keywords.has(key) || leftOut.has(key)) continue;
+    const found = categories.find((category) => category.name.toLowerCase() === key);
     const category = found ?? newCategory(categories, clean, color);
-    if (!found) categories.push(category);
-    keywords.set(clean.toLowerCase(), category.keyword);
+    const fits = found !== undefined || categories.length < MAX_CATEGORIES;
+    if (!fits) leftOut.set(key, clean);
+    else if (!found) categories.push(category);
+    if (fits || plainName(clean)) keywords.set(key, category.keyword);
   }
-  return { categories, keywords };
+  return { categories, keywords, leftOut: [...leftOut.values()] };
 };

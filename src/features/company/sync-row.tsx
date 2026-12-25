@@ -7,7 +7,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { LOCALE } from "@/lib/locale";
 import { m } from "@/paraglide/messages";
 import { PROVIDERS } from "../../../server/migration/providers";
-import { Badge, ConfirmButton } from "./fields";
+import { Badge, CategoriesLeftOut, ConfirmButton } from "./fields";
 import { PasswordDialog } from "./sync-dialogs";
 
 const STATUS: Record<MailSync["status"], () => string> = {
@@ -19,6 +19,22 @@ const STATUS: Record<MailSync["status"], () => string> = {
 
 const time = (iso: string) =>
   new Date(iso).toLocaleString(LOCALE, { dateStyle: "short", timeStyle: "short" });
+
+/** Was bisher ankam, und welche Kategorien nicht mehr hineinpassten. */
+const SyncNumbers = ({ sync }: { sync: MailSync }) => (
+  <>
+    <p className="m-0 text-[13px] text-muted">
+      {m.company_sync_counts({ imported: sync.counts.imported })}
+      {sync.counts.added ? ` · ${m.company_sync_added({ count: sync.counts.added })}` : ""}
+      {sync.counts.failed ? ` · ${m.company_migration_failed({ count: sync.counts.failed })}` : ""}
+      {sync.counts.contacts || sync.counts.events
+        ? ` · ${m.company_sync_pim({ contacts: sync.counts.contacts ?? 0, events: sync.counts.events ?? 0 })}`
+        : ""}
+      {sync.lastRunAt ? ` · ${m.company_sync_last({ time: time(sync.lastRunAt) })}` : ""}
+    </p>
+    <CategoriesLeftOut names={sync.counts.categoriesLeftOut} />
+  </>
+);
 
 export const SyncRow = ({ sync, company }: { sync: MailSync; company: Company }) => {
   const [dialog, setDialog] = useState<"password" | "finished" | null>(null);
@@ -39,17 +55,7 @@ export const SyncRow = ({ sync, company }: { sync: MailSync; company: Company })
           {STATUS[sync.status]()}
         </Badge>
       </div>
-      <p className="m-0 text-[13px] text-muted">
-        {m.company_sync_counts({ imported: sync.counts.imported })}
-        {sync.counts.added ? ` · ${m.company_sync_added({ count: sync.counts.added })}` : ""}
-        {sync.counts.failed
-          ? ` · ${m.company_migration_failed({ count: sync.counts.failed })}`
-          : ""}
-        {sync.counts.contacts || sync.counts.events
-          ? ` · ${m.company_sync_pim({ contacts: sync.counts.contacts ?? 0, events: sync.counts.events ?? 0 })}`
-          : ""}
-        {sync.lastRunAt ? ` · ${m.company_sync_last({ time: time(sync.lastRunAt) })}` : ""}
-      </p>
+      <SyncNumbers sync={sync} />
       {sync.lastError ? <p className="m-0 text-[13px] text-danger">{sync.lastError}</p> : null}
       {open ? (
         <div className="flex flex-wrap items-start gap-2">

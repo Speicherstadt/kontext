@@ -3,7 +3,8 @@
  * and changing those of one account. Setting one on a mail is a keyword (mail/queries.ts).
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Category } from "@/lib/categories";
+import type { Category, CategoryChanges } from "@/lib/categories";
+import { applyCategoryChanges } from "../../../server/categories/changes";
 
 const KEY = ["categories"];
 
@@ -35,13 +36,13 @@ export const useSaveCategories = (accountId: string) => {
   return useMutation({
     // While it runs, the live connection leaves the list alone (live/use-live.ts).
     mutationKey: KEY,
-    mutationFn: (categories: Category[]) =>
-      send<{ ok: true }>("PUT", `/${encodeURIComponent(accountId)}`, { categories }),
-    onMutate: (categories) =>
-      queryClient.setQueryData<Record<string, Category[]>>(KEY, (map) => ({
-        ...map,
-        [accountId]: categories,
-      })),
+    mutationFn: (changes: CategoryChanges) =>
+      send<{ ok: true }>("PATCH", `/${encodeURIComponent(accountId)}`, changes),
+    onMutate: (changes) =>
+      queryClient.setQueryData<Record<string, Category[]>>(KEY, (map) => {
+        const current = map?.[accountId] ?? [];
+        return { ...map, [accountId]: applyCategoryChanges(current, changes) ?? current };
+      }),
     // Not awaited: the saving ends here, so a change heard while this fetch runs is not left out.
     onSettled: () => void queryClient.invalidateQueries({ queryKey: KEY }),
   });

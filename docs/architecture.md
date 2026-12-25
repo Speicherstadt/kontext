@@ -765,7 +765,11 @@ can therefore be repeated safely.
 categories, with the color from `masterCategories` (for this the app additionally needs
 `MailboxSettings.Read`; without it they get their own colors); via IMAP the keywords, Thunderbird's
 `$label1`–`$label5` under their German names (“Wichtig”, “Arbeit”, …). If a category is missing in the
-new mailbox, it is created. Not from Outlook files (PST): `readpst` writes out categories
+new mailbox, it is created, until the mailbox has 30: categories that were there before always stay, and
+the migration names the first 100 without room (`categoriesLeftOut` in its numbers). Their mails still get the
+keyword, so a category created later under the same name shows on them, unless the name has no Latin
+letters or digits to build one from. The same goes for
+[additional mailboxes](#weitere-postfacher). Not from Outlook files (PST): `readpst` writes out categories
 only for contacts and events, not for mails.
 
 **Stalwart's upload quota**: Stalwart counts uploads per account in fixed windows of `uploadTtl`
@@ -1021,6 +1025,15 @@ without sitting twice in two folders as with Gmail's labels.
 - **Shared mailboxes:** categories on a mail in info@ are seen by all members. This turns
   info@ into a small task list (“In Bearbeitung” → “Erledigt”). A change to the list itself
   [reaches the others without a reload](#geteilte-daten).
+- **Saving** the dialog sends only what the person changed (`PATCH /api/categories/<account>`: new, renamed,
+  recolored and removed categories), and the server applies it to the current list in one transaction
+  (`server/categories/changes.ts`). So two people can edit at the same time: what the other one added or
+  removed meanwhile stays that way. If both change the same category, the last change counts, separately
+  for name and color; the same new name from both becomes one category.
+- **Limits:** at most 30 per mailbox, each with its own keyword. A new one that no longer fits is refused; the
+  dialog says so and keeps what was typed. A longer list, stored by a migration before this limit applied
+  there, stays complete: categories can be renamed, recolored and removed, and new ones are possible again
+  once the list has at most 30 with them.
 - **Set** in the mail's “Category” menu (several in a row, the menu stays open);
   **find** via the sidebar, which searches `in:info@ kategorie:"…"`, or with
   `kategorie:`/`label:` in search; **automatically** via a rule (“Set category”: Sieve

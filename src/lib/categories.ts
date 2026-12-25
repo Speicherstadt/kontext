@@ -1,6 +1,6 @@
 /**
  * Categories as the app shows them: the colours, which categories a mail has, and the list after
- * adding, changing or removing one. Pure; what a category is: server/categories/categories.ts.
+ * adding, changing or removing one, and the changes between two lists. Pure; what a category is: server/categories/categories.ts.
  */
 import { m } from "@/paraglide/messages";
 import {
@@ -9,9 +9,10 @@ import {
   type CategoryColor,
   keywordFor,
 } from "../../server/categories/categories";
+import type { CategoryChanges } from "../../server/categories/changes";
 import { lookup } from "./lookup";
 
-export { CATEGORY_COLORS, type Category, type CategoryColor };
+export { CATEGORY_COLORS, type Category, type CategoryChanges, type CategoryColor };
 
 /** Full class names, so Tailwind finds them. */
 export const COLOR_STYLES: Record<CategoryColor, { dot: string; chip: string }> = {
@@ -68,6 +69,20 @@ export const changeCategory = (
 
 export const removeCategory = (categories: Category[], keyword: string): Category[] =>
   categories.filter((category) => category.keyword !== keyword);
+
+/** Was sich von `before` (beim Öffnen des Dialogs) zu `after` geändert hat; nur das wird gespeichert. */
+export const categoryChanges = (before: Category[], after: Category[]): CategoryChanges => {
+  const kept = new Set(after.map(({ keyword }) => keyword));
+  return {
+    set: after.flatMap((category) => {
+      const was = before.find(({ keyword }) => keyword === category.keyword);
+      if (!was) return [category];
+      const same = was.name === category.name && was.color === category.color;
+      return same ? [] : [{ ...category, was: { name: was.name, color: was.color } }];
+    }),
+    removed: before.flatMap(({ keyword }) => (kept.has(keyword) ? [] : [keyword])),
+  };
+};
 
 /** The search for a category, limited to its mailbox ("in:info@ kategorie:…"). */
 export const categorySearch = (category: Category, mailbox: string | null): string =>
