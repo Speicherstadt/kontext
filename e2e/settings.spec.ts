@@ -36,6 +36,22 @@ test.describe("Einstellungen", () => {
     await overviewInGroups(page);
   });
 
+  test("ein direkter Link zeigt seinen Eintrag in der Übersicht, ein Klick verschiebt sie nicht", async ({
+    page,
+  }) => {
+    await login(page, "jonas");
+    await page.goto("/settings?section=company-backup");
+    const nav = page.getByRole("navigation", { name: "Einstellungen" });
+    await expect(nav.locator("[aria-current='page']")).toHaveText("Datensicherung");
+    await expect(nav.locator("[aria-current='page']")).toBeInViewport({ ratio: 1 });
+
+    const other = nav.getByRole("link", { name: "Team-Chat" });
+    const before = await other.boundingBox();
+    await other.click();
+    await expect(other).toHaveAttribute("aria-current", "page");
+    expect(await other.boundingBox()).toEqual(before);
+  });
+
   test("Signatur erscheint in neuen Mails", async ({ page }) => {
     await login(page, "sandra");
     await page.goto("/settings?section=signature");
