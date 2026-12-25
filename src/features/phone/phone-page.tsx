@@ -9,6 +9,7 @@ import { PhoneIncoming, PhoneMissed, PhoneOutgoing } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useChatNames } from "@/chat-core/use-chat-names";
 import { VoiceMessage } from "@/chat-core/voice-message";
+import { EmptyText } from "@/components/needs-network";
 import { TabBar } from "@/components/shell/tab-bar-slot";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -233,7 +234,9 @@ export const PhonePage = ({ search }: { search: PhoneSearch }) => {
             {m.phone_title()}
           </h1>
           {!enabled || !allowed ? (
-            <p className="m-0 text-[14px] text-muted">{m.phone_not_allowed()}</p>
+            <p className="m-0 text-[14px] text-muted">
+              <EmptyText text={m.phone_not_allowed()} />
+            </p>
           ) : (
             <>
               <PhoneStatus />

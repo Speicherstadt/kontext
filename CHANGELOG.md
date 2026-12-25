@@ -24,6 +24,11 @@ Versions without an entry are left out.
   teal everywhere. Some task columns and file types change color, for example “Waiting” from orange to
   yellow. In the calendar only orange changes, it is brighter now.
 - Settings: the selected days under your working hours now have white text on blue and are easier to read.
+- Installed app: read without a network. The inbox, the mails you opened in the last seven days, appointments from
+  yesterday to two weeks ahead and contacts stay readable; a line at the top says from when they are. Changes need the
+  network, and once it is back everything refreshes by itself. Encrypted mails, attachments and chat are not kept.
+  Every sign-out, also after inactivity, deletes the copy from the device, and so does being locked for lack of a
+  required second step; in a browser tab nothing is kept (#421).
 - Mail: in the list, open mails assigned to you now stand out: your name behind the sender is a
   filled teal badge. The assignment always stands behind the sender, where a full row of
   badges no longer cuts it off; what colleagues have is now grey, like what is done, which says “Done”.

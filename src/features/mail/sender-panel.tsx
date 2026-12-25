@@ -8,6 +8,7 @@ import { Link } from "@tanstack/react-router";
 import { CalendarDays, Mail, Phone, UserPlus, UserRound } from "lucide-react";
 import type { ReactNode } from "react";
 import { useClient } from "@/auth/auth";
+import { EmptyText } from "@/components/needs-network";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
@@ -161,7 +162,9 @@ type OtherMail = NonNullable<Awaited<ReturnType<typeof emailsWithAddress>>>[numb
 const RecentMails = ({ accountId, mails }: { accountId: string; mails: OtherMail[] }) => (
   <Section title={m.contacts_recent_mails()}>
     {mails.length === 0 ? (
-      <p className="m-0 px-2 text-[13px] text-muted">{m.mail_person_no_other_mails()}</p>
+      <p className="m-0 px-2 text-[13px] text-muted">
+        <EmptyText text={m.mail_person_no_other_mails()} />
+      </p>
     ) : (
       mails.map((mail) => (
         <Link

@@ -19,6 +19,8 @@ export type Feed = {
   hasMore: boolean;
   fetching: boolean;
   fetchMore: () => void;
+  /** Ohne Antwort und ohne Stand von vorhin. */
+  missing?: boolean;
   /** All matches on the server. */
   total: number;
 };

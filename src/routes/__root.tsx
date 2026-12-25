@@ -1,8 +1,9 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { createRootRouteWithContext, Outlet } from "@tanstack/react-router";
+import { createRootRouteWithContext, Outlet, useLocation } from "@tanstack/react-router";
 import { useApplyTheme } from "@/components/theme/use-theme";
 import type { JmapClient } from "@/jmap/client";
 import { PwaStatus } from "@/pwa/pwa-status";
+import { opensApp } from "@/shell/start-screen";
 
 export type RouterContext = { client: JmapClient | null; queryClient: QueryClient };
 
@@ -15,7 +16,7 @@ function Root() {
   return (
     <>
       <Outlet />
-      <PwaStatus />
+      <PwaStatus inApp={opensApp(useLocation().pathname)} />
     </>
   );
 }

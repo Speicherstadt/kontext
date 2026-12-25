@@ -2,6 +2,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { markSeen } from "@/features/notifications/device-settings";
 import { rememberSearch } from "@/lib/search-suggestions";
 import { forgetAccountData } from "./account-data";
+import { deviceCopy } from "./device-copy";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -51,4 +52,10 @@ it("geht auch ohne Speicher im Browser", async () => {
   };
   vi.stubGlobal("localStorage", { removeItem, clear: () => {} });
   await expect(forgetAccountData()).resolves.toBeUndefined();
+});
+
+it("leert die Kopie für die Zeit ohne Netz", async () => {
+  const tidy = vi.spyOn(deviceCopy, "tidy");
+  await forgetAccountData();
+  expect(tidy).toHaveBeenCalledOnce();
 });
