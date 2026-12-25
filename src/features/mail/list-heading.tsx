@@ -7,7 +7,7 @@ const UnreadBadge = ({ count }: { count: number }) =>
   count > 0 ? (
     <span
       aria-hidden="true"
-      className="inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-subtle px-1.5 text-[11px] font-medium text-muted md:hidden"
+      className="inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-subtle px-1 text-[11px] font-medium text-muted md:hidden"
     >
       {count > 99 ? "99+" : count}
     </span>
@@ -25,7 +25,7 @@ export const UnreadText = ({ count }: { count: number }) =>
 type Props = { title: string; subtitle?: ReactNode; unread: number };
 
 export const ListHeading = ({ title, subtitle, unread }: Props) => (
-  <div className="flex min-w-0 items-center gap-2">
+  <div className="flex min-w-0 items-center gap-1">
     <h1 className="m-0 truncate text-[30px] leading-tight font-semibold md:text-[18px]">
       {title}
       {subtitle ? (
