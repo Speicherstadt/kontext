@@ -420,6 +420,7 @@ integration tests can connect.
   `deploy/.env.example` and the image in `deploy/quadlet/kontext.container` to the new version
   (commit “deploy: images of vX.Y.Z” on `main`). The same commit moves the changelog entries that the tag had
   under “Unreleased” into a section with the version and date (`dev/changelog.ts`); what came to `main` after the
-  tag stays under “Unreleased”, and a release candidate moves nothing. The workflows come from
+  tag stays under “Unreleased”, and a release candidate moves nothing. If that fails, the version is set anyway
+  and the run shows a warning; add the section by hand then. The workflows come from
   [firsttris/workflows](https://github.com/firsttris/workflows) (`docker-release.yml`,
   `bump-version.yml`).
