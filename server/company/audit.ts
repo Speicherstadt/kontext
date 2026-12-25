@@ -14,7 +14,7 @@
 import type { Context, MiddlewareHandler } from "hono";
 import { matchedRoutes } from "hono/route";
 import type { AuditDetail, AuditParty, NewAuditEntry } from "./audit-actions";
-import { type Describe, partyOf } from "./audit-facts";
+import { type Describe, partyOf, text } from "./audit-facts";
 import type { AuditLog } from "./audit-log";
 import { PEOPLE } from "./audit-people";
 import { SETTINGS } from "./audit-settings";
@@ -53,8 +53,17 @@ const recordOf = async (json: () => Promise<unknown>): Promise<Record<string, un
   return isRecord(value) ? value : {};
 };
 
+/** Ein Konto, wie es in den Eintrag kommt. */
+const written = ({ id, name, email }: AuditParty): AuditParty => ({
+  id,
+  name: text(name),
+  email: text(email),
+});
+
 const onlyOnce = (parties: (AuditParty | undefined)[]): AuditParty[] => [
-  ...new Map(parties.flatMap((party) => (party ? [[party.id, party] as const] : []))).values(),
+  ...new Map(
+    parties.flatMap((party) => (party ? [[party.id, written(party)] as const] : [])),
+  ).values(),
 ];
 
 const entryOf = async (c: Context<Env>, failed: boolean): Promise<NewAuditEntry | null> => {
@@ -73,7 +82,7 @@ const entryOf = async (c: Context<Env>, failed: boolean): Promise<NewAuditEntry 
   if (!described) return null;
   const partly: AuditDetail[] = failed ? [{ field: "partly", value: true }] : [];
   return {
-    actor: partyOf(loaded, loaded.selfId) ?? { id: loaded.selfId, name: "", email: "" },
+    actor: written(partyOf(loaded, loaded.selfId) ?? { id: loaded.selfId, name: "", email: "" }),
     action: described.action,
     targets: onlyOnce(described.targets ?? []),
     details: [...partly, ...(described.details ?? []).flatMap((one) => one ?? [])],

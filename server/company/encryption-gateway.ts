@@ -134,7 +134,8 @@ export const encryptionGatewayRoutes = (gateway: EncryptionGateway) => {
   app.delete("/keys/:id", async (c) => {
     const id = c.req.param("id");
     const key = (await gateway.read()).keys.find((candidate) => candidate.id === id);
-    c.set("about", { name: key?.email });
+    // Kam die Liste nicht (known: false), steht die Nummer da: Entfernt ist der Schlüssel trotzdem.
+    c.set("about", { name: key?.email ?? id });
     return answer(c, gateway.removeKey(id));
   });
   return app;

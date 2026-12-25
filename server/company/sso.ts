@@ -16,7 +16,7 @@
  * Rights: sysDirectory*, sysDomainUpdate, scimAccess (stalwart-rights.ts, SSO_RIGHTS).
  */
 import type { Result } from "./accounts";
-import { firstError, type Invocation, resultOf, type SetResult } from "./management";
+import { afterWrite, firstError, type Invocation, resultOf, type SetResult } from "./management";
 
 type Request = (methodCalls: Invocation[]) => Promise<Invocation[]>;
 
@@ -218,10 +218,11 @@ export const createStalwartSso = (request: Request) => {
       assigned.map((domain) => ({ id: domain.id, sso: false, scim: domain.scim })),
     );
     if (!released.ok) return released;
-    const removed = outcomeOf(
-      await request([["x:Directory/set", { destroy: [view.directoryId] }, "0"], RELOAD]),
-    );
-    return removed.ok || !assigned.length ? removed : { ...removed, partly: true };
+    const removed = request([
+      ["x:Directory/set", { destroy: [view.directoryId] }, "0"],
+      RELOAD,
+    ]).then(outcomeOf);
+    return assigned.length ? afterWrite(removed) : removed;
   };
 
   const scimKeys = async (): Promise<{ id: string; createdAt: string | null }[]> => {
@@ -271,7 +272,15 @@ export const createStalwartSso = (request: Request) => {
     const full = await createKey([...SCIM_RIGHTS, SCIM_DELETE_RIGHT]);
     const created = full.ok ? full : await createKey(SCIM_RIGHTS);
     if (!created.ok) return { ok: false, error: created.error ?? "Kein Schlüssel angelegt." };
-    if (old.length) await request([["x:ApiKey/set", { destroy: old.map((key) => key.id) }, "0"]]);
+    const removed = old.length
+      ? await afterWrite(
+          request([["x:ApiKey/set", { destroy: old.map((key) => key.id) }, "0"]]).then(() => ({
+            ok: true,
+            value: null,
+          })),
+        )
+      : null;
+    if (removed && !removed.ok) return removed;
     return { ok: true, value: { secret: created.secret, canDelete: full.ok } };
   };
 

@@ -11,6 +11,7 @@ import {
   bad,
   bodyOf,
   type CompanyDeps,
+  type Ctx,
   type Env,
   ids,
   type Loaded,
@@ -50,13 +51,18 @@ export const mailboxRoutes = ({
   mailboxChanged,
 }: CompanyDeps) => {
   const writeAccess = async (
-    loaded: Loaded,
+    c: Ctx,
     groupId: string,
     access: { memberIds?: string[]; readerIds?: string[] },
   ): Promise<Result<null>> => {
+    const loaded = c.get("loaded");
     if (access.memberIds) {
-      const members = await management.updateAccounts(
-        membershipPatches(groupId, access.memberIds, usersOf(loaded)),
+      // Gleich vermerkt: Antwortet Stalwart danach nicht mehr, haben die Mitglieder schon Zugriff.
+      const members = noted(
+        c,
+        await management.updateAccounts(
+          membershipPatches(groupId, access.memberIds, usersOf(loaded)),
+        ),
       );
       if (!members.ok) return members;
     }
@@ -66,11 +72,10 @@ export const mailboxRoutes = ({
     // A new group has no folders in the loaded state yet.
     const folders =
       loaded.folders[groupId] ?? (await mailstore.listFolders([groupId]))[groupId] ?? [];
-    const shared = await mailstore.updateFolders(
-      groupId,
-      sharePatches(folders, readers, READ_ONLY),
+    return noted(
+      c,
+      await mailstore.updateFolders(groupId, sharePatches(folders, readers, READ_ONLY)),
     );
-    return shared.ok || !access.memberIds ? shared : { ...shared, partly: true };
   };
 
   /**
@@ -106,7 +111,7 @@ export const mailboxRoutes = ({
     );
     if (!created.ok) return bad(created.error);
     c.set("about", { account: { id: created.value, name: body.description, email: body.email } });
-    const access = await setAccess(loaded, created.value, body);
+    const access = await setAccess(c, created.value, body);
     if (!access.ok) return bad(access.error);
     if (body.sentCopy) await settings.saveSentCopy(created.value, body.sentCopy);
     return c.json({ id: created.value }, 201);
@@ -132,7 +137,7 @@ export const mailboxRoutes = ({
       if (!result.ok) return bad(result.error);
     }
     if (change.memberIds || change.readerIds) {
-      const access = noted(c, await setAccess(loaded, id, change));
+      const access = await setAccess(c, id, change);
       if (!access.ok) return bad(access.error);
     }
     if (change.sentCopy && change.sentCopy !== sentCopyOf(await settings.sentCopies(), id)) {

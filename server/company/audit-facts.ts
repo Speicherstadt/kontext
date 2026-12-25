@@ -3,6 +3,7 @@
  * Jede Beschreibung (audit-people.ts, audit-settings.ts) nennt die Felder einzeln, die in den
  * Eintrag dürfen. Eine Anfrage kommt nie als Ganzes hinein: Darin stehen Passwörter, Schlüssel und Texte.
  */
+import { withoutBidiControls } from "@/lib/bidi";
 import type { AuditAction, AuditDetail, AuditField, AuditParty } from "./audit-actions";
 import type { About, Loaded } from "./context";
 
@@ -30,8 +31,9 @@ export type Describe = (facts: Facts) => Described | null;
 const MAX_TEXT = 320;
 /** So viele Namen nennt eine Einzelheit; dahinter steht nur, wie viele es noch sind. */
 const MAX_LIST = 20;
-const text = (value: unknown): string =>
-  typeof value === "string" ? value.trim().slice(0, MAX_TEXT) : "";
+/** Ohne Bidi-Steuerzeichen: Eines in einem Namen zeichnete den Rest des Eintrags verkehrt herum. */
+export const text = (value: unknown): string =>
+  typeof value === "string" ? withoutBidiControls(value).trim().slice(0, MAX_TEXT) : "";
 
 export const strings = (value: unknown): string[] =>
   Array.isArray(value) ? value.map(text).filter(Boolean) : [];
