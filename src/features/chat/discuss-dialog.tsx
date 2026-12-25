@@ -66,7 +66,7 @@ const TargetFilter = ({
   value: string;
   onChange: (value: string) => void;
 }) => (
-  <label className="flex h-9 items-center gap-2 rounded-lg border border-border px-3 text-muted focus-within:border-muted focus-ring-within">
+  <label className="flex h-9 pointer-coarse:h-11 items-center gap-2 rounded-lg border border-border px-3 text-muted focus-within:border-muted focus-ring-within">
     <Search size={16} aria-hidden="true" />
     <span className="sr-only">{m.chat_discuss_to()}</span>
     <input
@@ -171,7 +171,7 @@ export const DiscussDialog = ({
               <label
                 key={targetKey(option)}
                 className={cn(
-                  "flex h-10 shrink-0 items-center gap-2.5 rounded-lg px-2.5 text-[14px] has-focus-visible:outline-2",
+                  "flex h-10 pointer-coarse:h-11 shrink-0 items-center gap-2.5 rounded-lg px-2.5 text-[14px] has-focus-visible:outline-2",
                   on ? "bg-subtle font-medium" : "text-muted hover:bg-hover",
                 )}
               >

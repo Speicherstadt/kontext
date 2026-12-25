@@ -31,7 +31,7 @@ export const Switch = ({
     disabled={disabled}
     onClick={() => onChange(!checked)}
     className={cn(
-      "flex items-center justify-between gap-3 text-left text-[13px] disabled:cursor-not-allowed disabled:opacity-50",
+      "tap-area flex items-center justify-between gap-3 text-left text-[13px] disabled:cursor-not-allowed disabled:opacity-50",
       children ? "w-full" : "shrink-0",
     )}
   >

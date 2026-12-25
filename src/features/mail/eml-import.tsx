@@ -195,7 +195,7 @@ export const EmlImportButton = ({
           type="button"
           aria-label={m.mail_import_eml()}
           onClick={() => input.current?.click()}
-          className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg"
+          className="tap-area flex size-8 shrink-0 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg"
         >
           <FileUp size={16} aria-hidden="true" />
         </button>

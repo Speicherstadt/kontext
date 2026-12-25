@@ -36,7 +36,7 @@ const ColorPicker = ({
   <PopoverRoot>
     <PopoverTrigger
       aria-label={m.categories_color({ name })}
-      className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border hover:bg-hover"
+      className="flex size-9 pointer-coarse:size-11 shrink-0 items-center justify-center rounded-lg border border-border hover:bg-hover"
     >
       <span className={cn("size-3.5 rounded-full", COLOR_STYLES[color].dot)} />
     </PopoverTrigger>
@@ -52,7 +52,7 @@ const ColorPicker = ({
           aria-pressed={candidate === color}
           onClick={() => onChange(candidate)}
           className={cn(
-            "flex size-8 items-center justify-center rounded-lg hover:bg-hover",
+            "flex size-8 pointer-coarse:size-11 items-center justify-center rounded-lg hover:bg-hover",
             candidate === color && "ring-2 ring-border",
           )}
         >

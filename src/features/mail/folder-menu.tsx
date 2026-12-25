@@ -67,7 +67,7 @@ export const MoreMenu = ({
     <MenuTrigger
       aria-label={label}
       className={cn(
-        "flex size-7 shrink-0 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg",
+        "tap-area flex size-7 shrink-0 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg",
         className,
       )}
     >

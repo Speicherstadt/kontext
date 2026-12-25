@@ -113,7 +113,7 @@ export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
                   <button
                     type="button"
                     onClick={picking.start}
-                    className="mr-1 self-center text-[14px] font-medium text-accent md:hidden"
+                    className="tap-area mr-1 self-center text-[14px] font-medium text-accent md:hidden"
                   >
                     {m.mail_select_mode()}
                   </button>
@@ -142,7 +142,7 @@ export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
               </div>
             </div>
           )}
-          <label className="flex h-11 items-center gap-2 rounded-xl bg-subtle px-3 text-muted md:h-9 md:rounded-lg md:border md:border-border md:bg-bg focus-ring-within">
+          <label className="flex h-9 pointer-coarse:h-11 items-center gap-2 rounded-xl bg-subtle px-3 text-muted md:rounded-lg md:border md:border-border md:bg-bg focus-ring-within">
             <Search size={16} />
             <input
               ref={searchRef}

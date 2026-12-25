@@ -123,7 +123,7 @@ export const ChannelMenu = (props: Props) => (
   <MenuRoot>
     <MenuTrigger
       aria-label={m.chat_channel_menu()}
-      className="flex size-8 items-center justify-center rounded-lg text-muted hover:bg-hover hover:text-fg"
+      className="tap-area flex size-8 items-center justify-center rounded-lg text-muted hover:bg-hover hover:text-fg"
     >
       <Ellipsis size={16} />
     </MenuTrigger>

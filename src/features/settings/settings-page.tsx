@@ -154,7 +154,7 @@ export const SettingsPage = ({ section }: { section: Section | undefined }) => {
           <Link
             to="/settings"
             search={{}}
-            className="flex items-center gap-1 text-[14px] text-muted no-underline md:hidden"
+            className="tap-area flex items-center gap-1 text-[14px] text-muted no-underline md:hidden"
           >
             <ChevronLeft size={20} /> {m.nav_settings()}
           </Link>

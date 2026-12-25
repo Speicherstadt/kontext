@@ -71,7 +71,7 @@ export const ContactSelectionBar = ({
 
   return (
     <div className="flex items-center gap-1">
-      <label className="flex size-8 items-center justify-center rounded-lg hover:bg-hover">
+      <label className="tap-area flex size-8 items-center justify-center rounded-lg hover:bg-hover">
         <Checkbox
           ref={(box) => {
             if (box) box.indeterminate = !allPicked && !none;

@@ -65,7 +65,7 @@ type TreeProps = Pick<Folders, "dropTarget" | "mailbox" | "mailboxes"> & {
  * beim Schließen zurückgeben (DESIGN.md, „Dialoge“).
  */
 const HEADING_BUTTON =
-  "size-6 md:w-0 md:overflow-hidden md:group-focus-within/section:w-6 md:group-hover/section:w-6 md:data-[state=open]:w-6 pointer-coarse:w-6";
+  "size-6 md:w-0 md:overflow-hidden md:group-focus-within/section:w-6 md:group-hover/section:w-6 md:data-[state=open]:w-6 pointer-coarse:w-8 pointer-coarse:overflow-visible";
 
 /**
  * Ein Postfach, das eigene wie jedes andere: Die Kopfzeile klappt nur auf und zu; zugeklappt ist

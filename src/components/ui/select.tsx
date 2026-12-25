@@ -53,8 +53,8 @@ const triggerVariants = cva(
         ghost: "rounded-md bg-transparent outline-none hover:bg-hover focus-visible:bg-hover",
       },
       size: {
-        md: "h-9 px-3 text-[14px]",
-        sm: "h-8 px-2.5 text-[13px]",
+        md: "h-9 pointer-coarse:h-11 px-3 text-[14px]",
+        sm: "tap-area h-8 px-2.5 text-[13px]",
       },
     },
     defaultVariants: { variant: "field", size: "md" },
@@ -112,7 +112,7 @@ const Item = ({ option }: { option: SelectOption }) => {
       disabled={option.disabled}
       textValue={option.label}
       className={cn(
-        "relative flex min-h-9 cursor-pointer select-none items-center gap-2.5 rounded-lg py-1.5 pr-8 pl-2.5 outline-none",
+        "relative flex min-h-9 pointer-coarse:min-h-11 cursor-pointer select-none items-center gap-2.5 rounded-lg py-1.5 pr-8 pl-2.5 outline-none",
         "data-[highlighted]:bg-hover data-[disabled]:cursor-default data-[disabled]:opacity-50",
       )}
     >

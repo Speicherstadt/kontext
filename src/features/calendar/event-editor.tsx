@@ -238,7 +238,10 @@ export const EventEditor = ({ event, series, start, end, copyOf, onDone, onCance
               ["series", m.calendar_scope_series()],
             ] as const
           ).map(([value, label]) => (
-            <label key={value} className="flex items-center gap-2 text-[14px]">
+            <label
+              key={value}
+              className="flex pointer-coarse:min-h-11 items-center gap-2 text-[14px]"
+            >
               <input
                 type="radio"
                 name="scope"
@@ -268,7 +271,7 @@ export const EventEditor = ({ event, series, start, end, copyOf, onDone, onCance
           />
         </Label>
       ) : null}
-      <label className="flex items-center gap-2 text-[14px]">
+      <label className="flex pointer-coarse:min-h-11 items-center gap-2 text-[14px]">
         <Checkbox
           checked={form.allDay}
           onChange={(e) => {

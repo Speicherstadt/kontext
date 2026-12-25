@@ -33,7 +33,7 @@ type Props = {
 };
 
 const BACK_CLASS =
-  "flex size-9 items-center justify-center rounded-lg text-muted hover:bg-hover md:hidden";
+  "tap-area flex size-9 items-center justify-center rounded-lg text-muted hover:bg-hover md:hidden";
 
 /**
  * Am Handy: zurück zur Liste, aus der der Ordner-Bildschirm geöffnet wurde. Eine Liste über alle

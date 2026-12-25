@@ -29,7 +29,7 @@ export const SendLater = ({
             title={m.mail_later()}
             tooltipSide="top"
             disabled={disabled}
-            className="w-8 rounded-l-none border-l border-onprimary/20 pointer-coarse:before:-right-3! pointer-coarse:before:left-0!"
+            className="w-8 rounded-l-none border-l border-onprimary/20 pointer-coarse:after:-right-3 pointer-coarse:after:left-0"
           >
             <ChevronDown size={16} />
           </Button>

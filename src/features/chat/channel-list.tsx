@@ -140,7 +140,7 @@ const useRows = (channels: ChannelSummary[], online: string[]) => {
 
 const sideItem = (active: boolean, unread: boolean) =>
   cn(
-    "flex h-8 items-center gap-2 rounded-lg px-2.5 text-[14px] no-underline hover:bg-hover",
+    "flex h-8 pointer-coarse:h-11 items-center gap-2 rounded-lg px-2.5 text-[14px] no-underline hover:bg-hover",
     active ? "bg-subtle text-fg" : unread ? "text-fg" : "text-muted",
     (active || unread) && "font-semibold",
   );
@@ -204,7 +204,7 @@ export const ChannelSidebar = ({ channels, online, activeId, onNew }: Props) => 
         <Button variant="primary" className="h-9" onClick={onNew}>
           <Plus size={16} /> {m.chat_new()}
         </Button>
-        <SearchField label={m.chat_search()} value={words} onChange={setWords} className="h-9" />
+        <SearchField label={m.chat_search()} value={words} onChange={setWords} />
       </div>
       {words ? (
         <ChatSearchResults words={words} />
@@ -339,7 +339,7 @@ export const ChannelScreen = ({ channels, online, onNew }: Props) => {
           label={m.chat_search()}
           value={words}
           onChange={setWords}
-          className="h-10 rounded-xl"
+          className="rounded-xl"
         />
       </header>
       {words ? (

@@ -168,7 +168,7 @@ const Chips = ({
               onChange(value.filter((a) => a !== address));
               onRemoved(event.detail === 0);
             }}
-            className="flex size-4 shrink-0 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-fg"
+            className="tap-area flex size-4 shrink-0 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-fg"
           >
             <X size={12} />
           </button>
@@ -269,7 +269,7 @@ export const RecipientField = ({
           if (input.text.trim()) input.commit();
         }}
         className={cn(
-          "h-7 min-w-16 flex-1 border-0 bg-transparent text-[14px] text-fg outline-none placeholder:text-muted",
+          "h-7 pointer-coarse:h-10 min-w-16 flex-1 border-0 bg-transparent text-[14px] text-fg outline-none placeholder:text-muted",
           boxed && "px-1",
         )}
       />
@@ -278,12 +278,12 @@ export const RecipientField = ({
   );
   // The label keeps its place on the left; only the chips and the input wrap beside it.
   const row = boxed ? (
-    <div className="relative flex min-h-9 flex-1 flex-wrap items-center gap-1.5 rounded-lg border border-border bg-bg px-2 py-0.5 focus-within:border-muted focus-ring-within">
+    <div className="relative flex pointer-coarse:min-h-11 min-h-9 flex-1 flex-wrap items-center gap-1.5 rounded-lg border border-border bg-bg px-2 py-0.5 focus-within:border-muted focus-ring-within">
       {entry}
     </div>
   ) : (
-    <div className="relative flex min-h-9 min-w-0 flex-1 items-start gap-1.5 py-1">
-      <span className="min-w-9 shrink-0 whitespace-nowrap text-[13px] leading-7 text-muted">
+    <div className="relative flex min-h-9 min-w-0 flex-1 items-start gap-1.5 py-1 pointer-coarse:py-0.5">
+      <span className="min-w-9 shrink-0 whitespace-nowrap text-[13px] leading-7 text-muted pointer-coarse:leading-10">
         {label}
       </span>
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">{entry}</div>

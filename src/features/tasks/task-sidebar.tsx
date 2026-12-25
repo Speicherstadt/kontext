@@ -22,7 +22,7 @@ export const VIEWS: { view: TaskView; label: () => string; icon: typeof User }[]
 
 const item = (active: boolean) =>
   cn(
-    "flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-[14px] no-underline hover:bg-hover",
+    "flex h-8 pointer-coarse:h-11 items-center gap-2.5 rounded-lg px-2.5 text-[14px] no-underline hover:bg-hover",
     active ? "bg-subtle font-medium text-fg" : "text-muted",
   );
 
@@ -74,7 +74,7 @@ export const TaskSidebar = ({
             type="button"
             onClick={onNewBoard}
             aria-label={m.tasks_board_new()}
-            className="flex size-6 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg"
+            className="tap-area flex size-6 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg"
           >
             <Plus size={14} />
           </button>

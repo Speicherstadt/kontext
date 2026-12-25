@@ -53,7 +53,7 @@ export const TaskRow = ({
         )}
       >
         {/* More to hit than the box shows: a click just beside it ticks off, not opens. */}
-        <label className="-m-2.5 mt-[-8px] flex shrink-0 p-2.5">
+        <label className="tap-area -m-2.5 mt-[-8px] flex shrink-0 p-2.5">
           <Checkbox
             checked={done}
             onChange={onToggle}
@@ -64,7 +64,7 @@ export const TaskRow = ({
         <Link
           to="/tasks"
           search={inTasks ? (prev) => ({ ...prev, task: task.id }) : { task: task.id }}
-          className="flex min-w-0 flex-1 flex-col gap-1 text-fg no-underline"
+          className="flex pointer-coarse:min-h-11 min-w-0 flex-1 flex-col justify-center gap-1 text-fg no-underline"
         >
           <span className={cn("truncate font-medium", done && "text-muted line-through")}>
             {task.title}

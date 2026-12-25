@@ -88,7 +88,10 @@ export const RingForm = ({ admin }: { admin: Admin }) => {
       <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
         <legend className="sr-only">{m.phone_ring()}</legend>
         {employees.map((employee) => (
-          <label key={employee.id} className="flex items-center gap-2 text-[14px]">
+          <label
+            key={employee.id}
+            className="flex pointer-coarse:min-h-11 items-center gap-2 text-[14px]"
+          >
             <Checkbox
               checked={chosen.includes(employee.id)}
               onChange={(event) =>
@@ -159,7 +162,7 @@ export const RingForm = ({ admin }: { admin: Admin }) => {
           </Label>
         </>
       ) : null}
-      <label className="flex items-center gap-2 text-[14px]">
+      <label className="flex pointer-coarse:min-h-11 items-center gap-2 text-[14px]">
         <Checkbox checked={forwarding} onChange={(event) => setForwarding(event.target.checked)} />
         {m.phone_forward()}
       </label>

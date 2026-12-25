@@ -237,7 +237,7 @@ export const Toolbar = ({ accountId, mailbox, email }: Props) => {
   const assign = Boolean(canAssignIn(mailbox) && account && !account.isPersonal);
   return (
     // A container: the names show where the pane is wide enough, whatever the screen's width.
-    <div className="@container flex h-12 shrink-0 items-center gap-1 border-b border-border px-2 md:px-3">
+    <div className="@container flex h-12 shrink-0 items-center gap-1 border-b border-border px-2 md:px-3 pointer-coarse:[&_button]:w-9">
       <Button
         variant="ghost"
         size="icon"

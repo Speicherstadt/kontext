@@ -80,7 +80,7 @@ const CheckOption = ({
   onChange: (checked: boolean) => void;
   label: string;
 }) => (
-  <label className="flex items-center gap-2 text-[14px]">
+  <label className="flex pointer-coarse:min-h-11 items-center gap-2 text-[14px]">
     <Checkbox checked={checked} onChange={(e) => onChange(e.target.checked)} />
     {label}
   </label>

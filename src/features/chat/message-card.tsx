@@ -119,7 +119,7 @@ export const MessageCard = ({ card, onRemove }: { card: Card; onRemove?: () => v
           type="button"
           aria-label={m.chat_card_remove({ label: card.label })}
           onClick={onRemove}
-          className="flex size-7 shrink-0 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg"
+          className="tap-area flex size-7 shrink-0 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg"
         >
           <X size={14} />
         </button>

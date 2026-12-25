@@ -27,7 +27,7 @@ export const GroupDetail = ({ group, contacts, books }: Props) => {
       <Link
         to="/contacts"
         search={(prev) => ({ book: prev.book })}
-        className="flex items-center gap-1 text-[14px] text-muted no-underline md:hidden"
+        className="tap-area flex items-center gap-1 text-[14px] text-muted no-underline md:hidden"
       >
         <ChevronLeft size={20} /> {m.contacts_title()}
       </Link>

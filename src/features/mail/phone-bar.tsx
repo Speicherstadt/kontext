@@ -12,7 +12,7 @@ export const PhoneBar = ({ accountLabel }: { accountLabel: string }) => (
       to="."
       search={(prev) => ({ ...prev, folders: true })}
       data-tour="shared"
-      className="flex h-8 min-w-0 items-center gap-2 rounded-full border border-border px-3 text-[13px] text-fg no-underline"
+      className="tap-area flex h-8 min-w-0 items-center gap-2 rounded-full border border-border px-3 text-[13px] text-fg no-underline"
     >
       <Menu size={14} className="shrink-0" />
       <span className="max-w-[200px] truncate">{accountLabel}</span>

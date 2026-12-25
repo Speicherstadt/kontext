@@ -119,7 +119,7 @@ export const FilterChips = ({
         search={(prev) => ({ ...prev, ...option.set })}
         aria-current={option.on ? "page" : undefined}
         className={cn(
-          "flex h-7 shrink-0 items-center whitespace-nowrap rounded-md px-3 text-[13px] no-underline",
+          "tap-area flex h-7 pointer-coarse:h-9 shrink-0 items-center whitespace-nowrap rounded-md px-3 text-[13px] no-underline",
           option.on ? "bg-bg text-fg shadow-sm" : "text-muted",
         )}
       >

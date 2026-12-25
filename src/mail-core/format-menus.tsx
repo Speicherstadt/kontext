@@ -31,7 +31,7 @@ const FormatMenu = ({
           aria-label={label}
           onMouseDown={(event) => event.preventDefault()}
           className={cn(
-            "flex size-8 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg",
+            "tap-area flex size-8 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg",
             on && "bg-subtle text-fg",
           )}
         >

@@ -107,7 +107,7 @@ const Reply = ({
         </p>
       ) : null}
       <div className="flex items-center gap-2">
-        <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-[14px] text-muted hover:bg-hover hover:text-fg">
+        <label className="inline-flex h-9 pointer-coarse:h-11 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-[14px] text-muted hover:bg-hover hover:text-fg">
           <Paperclip size={16} /> {m.secure_reply_attach()}
           <input
             type="file"

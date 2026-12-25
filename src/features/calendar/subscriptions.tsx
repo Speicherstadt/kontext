@@ -119,7 +119,10 @@ export const Subscriptions = () => {
           className="m-0 flex list-none flex-col gap-1 p-0"
         >
           {subscriptions.map((subscription) => (
-            <li key={subscription.id} className="flex min-h-8 items-center gap-2.5">
+            <li
+              key={subscription.id}
+              className="flex min-h-8 pointer-coarse:min-h-11 items-center gap-2.5"
+            >
               <SubscriptionLabel subscription={subscription} />
               <Button
                 variant="ghost"

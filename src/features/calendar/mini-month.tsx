@@ -83,7 +83,7 @@ export const MiniMonth = ({ selected, today }: { selected: string; today: string
             type="button"
             aria-label="Vorheriger Monat"
             onClick={() => setMonth(addMonths(month, -1))}
-            className="flex size-7 items-center justify-center rounded-md hover:bg-hover"
+            className="tap-area flex size-7 items-center justify-center rounded-md hover:bg-hover"
           >
             <ChevronLeft size={14} />
           </button>
@@ -91,7 +91,7 @@ export const MiniMonth = ({ selected, today }: { selected: string; today: string
             type="button"
             aria-label="Nächster Monat"
             onClick={() => setMonth(addMonths(month, 1))}
-            className="flex size-7 items-center justify-center rounded-md hover:bg-hover"
+            className="tap-area flex size-7 items-center justify-center rounded-md hover:bg-hover"
           >
             <ChevronRight size={14} />
           </button>
