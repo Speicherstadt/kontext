@@ -3,16 +3,23 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { DoorOpen, Package, Plus } from "lucide-react";
 import { useState } from "react";
 import { type Company, getResources, type Resource } from "@/company-core/api";
+import { useCompany } from "@/company-core/queries";
 import { Button } from "@/components/ui/button";
 import { m } from "@/paraglide/messages";
-import { CompanyGate } from "./gate";
+import { LoadedGate, together } from "./gate";
 import { ResourceDialog } from "./resource-dialog";
 
 const RESOURCES_KEY = ["company", "resources"] as const;
 
-export const ResourcesSection = () => (
-  <CompanyGate>{(company) => <Resources company={company} />}</CompanyGate>
-);
+export const ResourcesSection = () => {
+  const company = useCompany();
+  const resources = useQuery({ queryKey: RESOURCES_KEY, queryFn: getResources, retry: false });
+  return (
+    <LoadedGate query={together(company, resources)}>
+      {([firm, { resources: list }]) => <Resources company={firm} resources={list} />}
+    </LoadedGate>
+  );
+};
 
 const detailsOf = (resource: Resource): string => {
   const parts = [
@@ -26,11 +33,9 @@ const detailsOf = (resource: Resource): string => {
   return parts.join(" · ");
 };
 
-const Resources = ({ company }: { company: Company }) => {
+const Resources = ({ company, resources }: { company: Company; resources: Resource[] }) => {
   const queryClient = useQueryClient();
-  const { data } = useQuery({ queryKey: RESOURCES_KEY, queryFn: getResources });
   const [open, setOpen] = useState<string | "new" | null>(null);
-  const resources = data?.resources ?? [];
   const editing = resources.find((item) => item.id === open);
 
   return (

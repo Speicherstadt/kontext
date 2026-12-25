@@ -10,11 +10,12 @@ import {
   createMigration,
   listMigrations,
   listSyncs,
+  type MailSync,
   type Migration,
   retryMigration,
   sendPiece,
 } from "@/company-core/api";
-import { useCompanyChange } from "@/company-core/queries";
+import { useCompany, useCompanyChange } from "@/company-core/queries";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Input, Label } from "@/components/ui/input";
@@ -23,7 +24,7 @@ import { uploadInPieces } from "@/lib/chunked-upload";
 import { formatSize } from "@/lib/format";
 import { m } from "@/paraglide/messages";
 import { Badge } from "./fields";
-import { CompanyGate } from "./gate";
+import { LoadedGate, together } from "./gate";
 import { ConnectDialog } from "./sync-dialogs";
 import { SyncRow } from "./sync-row";
 
@@ -38,30 +39,46 @@ const STATUS: Record<Migration["status"], () => string> = {
   failed: m.company_migration_status_failed,
 };
 
-export const MigrationSection = () => (
-  <CompanyGate>{(company) => <Migrations company={company} />}</CompanyGate>
-);
-
-const Migrations = ({ company }: { company: Company }) => {
-  const [open, setOpen] = useState<"upload" | "connect" | null>(null);
-  const { data: migrations = [] } = useQuery({
+export const MigrationSection = () => {
+  const company = useCompany();
+  const migrations = useQuery({
     queryKey: MIGRATIONS,
     queryFn: listMigrations,
+    retry: false,
     // While a move runs, its progress is asked for every two seconds.
     refetchInterval: (query) =>
       query.state.data?.some((job) => job.status === "queued" || job.status === "running")
         ? 2000
         : false,
   });
-  const { data: syncs = [] } = useQuery({
+  const syncs = useQuery({
     queryKey: SYNCS,
     queryFn: listSyncs,
+    retry: false,
     refetchInterval: (query) =>
       query.state.data?.some((sync) => sync.status === "running" || !sync.lastRunAt)
         ? 2000
         : 60_000,
   });
+  return (
+    <LoadedGate query={together(company, migrations, syncs)}>
+      {([firm, uploads, connected]) => (
+        <Migrations company={firm} migrations={uploads} syncs={connected} />
+      )}
+    </LoadedGate>
+  );
+};
 
+const Migrations = ({
+  company,
+  migrations,
+  syncs,
+}: {
+  company: Company;
+  migrations: Migration[];
+  syncs: MailSync[];
+}) => {
+  const [open, setOpen] = useState<"upload" | "connect" | null>(null);
   return (
     <>
       <p className="m-0 text-[13px] text-muted">{m.company_migration_hint()}</p>

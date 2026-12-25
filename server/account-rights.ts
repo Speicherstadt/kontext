@@ -27,7 +27,10 @@ export type JmapSessionAccount = {
 };
 
 /** A mail folder as `Mailbox/get` returns it, with the person's rights on it (RFC 8621 §2). */
-export type Folder = { role?: string | null; myRights?: { mayAddItems?: boolean } };
+export type Folder = {
+  role?: string | null;
+  myRights?: { mayAddItems?: boolean; mayReadItems?: boolean };
+};
 
 /** The mail folders of each account the person can see, null where Stalwart would not say. */
 export type FoldersOf = (accountIds: string[]) => Promise<Record<string, Folder[] | null>>;

@@ -4,6 +4,7 @@
  * every account (`AccessToken::is_member`, crates/common/src/auth/access_token.rs).
  */
 import { chunk } from "../../src/lib/chunk";
+import { DEFAULT_CALLS_PER_REQUEST } from "../account-rights";
 import { foldInTurn } from "../in-turn";
 import type { Result } from "./accounts";
 import {
@@ -12,31 +13,28 @@ import {
   everyonePatches,
   newcomerPatches,
 } from "./availability";
-import { afterWrite, resultOf, type SetResult, type StalwartRequest } from "./management";
+import {
+  afterWrite,
+  requestInPieces,
+  resultOf,
+  type SetResult,
+  type StalwartRequest,
+} from "./management";
 
 const CALENDARS = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:calendars"];
 
-/**
- * Stalwart takes at most this many calls per request (`maxMethodCalls`, default 16,
- * crates/registry/src/schema/structs_impl.rs); one call per account.
- */
-const CALLS_PER_REQUEST = 16;
-
 export const createCalendars = (request: StalwartRequest) => {
-  /** The calendars of several accounts, with `shareWith`, a request per 16 accounts. */
+  /** The calendars of several accounts, with `shareWith`. */
   const list = async (accountIds: string[]): Promise<Record<string, CalendarShare[]>> => {
-    const responses: Awaited<ReturnType<StalwartRequest>> = [];
-    for (const piece of chunk(accountIds, CALLS_PER_REQUEST)) {
-      const answered = await request(
-        piece.map((accountId) => [
-          "Calendar/get",
-          { accountId, properties: ["shareWith"] },
-          accountId,
-        ]),
-        CALENDARS,
-      );
-      responses.push(...answered);
-    }
+    const responses = await requestInPieces(
+      request,
+      accountIds.map((accountId) => [
+        "Calendar/get",
+        { accountId, properties: ["shareWith"] },
+        accountId,
+      ]),
+      CALENDARS,
+    );
     return Object.fromEntries(
       responses.map(([, args, accountId]) => [accountId, (args.list as CalendarShare[]) ?? []]),
     );
@@ -59,7 +57,7 @@ export const createCalendars = (request: StalwartRequest) => {
   /** Writes the patches; the number of calendars changed. */
   const apply = (patches: CalendarPatches): Promise<Result<number>> =>
     foldInTurn(
-      chunk(Object.entries(patches), CALLS_PER_REQUEST),
+      chunk(Object.entries(patches), DEFAULT_CALLS_PER_REQUEST),
       { ok: true, value: 0 } as Result<number>,
       async (before, piece) => {
         if (!before.ok) return before;

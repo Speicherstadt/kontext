@@ -17,6 +17,7 @@ import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
 import { m } from "@/paraglide/messages";
 import { ConfirmButton } from "./fields";
+import { LoadedGate } from "./gate";
 import { CopyValue, ScimCard } from "./scim-card";
 import {
   type ConnectionTest,
@@ -266,22 +267,10 @@ const DomainsCard = ({ view }: { view: SsoView }) => {
   );
 };
 
-/** Die Karten zeigen den Stand vor einer Änderung, die es womöglich schon gibt. */
-const StaleNotice = ({ reason, onReload }: { reason: string; onReload: () => void }) => (
-  <div role="status" className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
-    <span className="min-w-0 flex-1 break-words">{m.company_sso_stale({ reason })}</span>
-    <Button onClick={onReload}>{m.pwa_reload()}</Button>
-  </div>
-);
-
 export const SsoSection = () => {
   const edition = useStalwartEdition();
   const enterprise = edition === "enterprise";
-  const {
-    data: view,
-    error,
-    refetch,
-  } = useQuery({
+  const query = useQuery({
     queryKey: SSO_KEY,
     queryFn: getSso,
     enabled: enterprise,
@@ -294,21 +283,24 @@ export const SsoSection = () => {
         {m.company_sso_enterprise_only()}
       </p>
     );
-  // Lädt sie später einmal nicht neu, bleiben die Karten: In einer steht vielleicht gerade das neue Token.
-  if (error && !view) return <p className="m-0 text-[14px] text-muted">{m.company_forbidden()}</p>;
-  if (!view) return <p className="m-0 text-[14px] text-muted">{m.common_loading()}</p>;
   return (
-    <>
-      <p className="m-0 text-[13px] text-muted">{m.company_sso_intro()}</p>
-      {error ? <StaleNotice reason={error.message} onReload={() => void refetch()} /> : null}
-      {view.known ? null : (
-        <p role="alert" className="m-0 text-[13px] text-danger">
-          {m.company_sso_rights_missing()}
-        </p>
+    <LoadedGate query={query}>
+      {(view) => (
+        <>
+          <p className="m-0 text-[13px] text-muted">{m.company_sso_intro()}</p>
+          {view.known ? null : (
+            <p role="alert" className="m-0 text-[13px] text-danger">
+              {m.company_sso_rights_missing()}
+            </p>
+          )}
+          <ProviderCard key={view.directory?.issuerUrl ?? "new"} view={view} />
+          <DomainsCard
+            key={view.domains.map((d) => `${d.id}${d.sso}${d.scim}`).join()}
+            view={view}
+          />
+          <ScimCard view={view} />
+        </>
       )}
-      <ProviderCard key={view.directory?.issuerUrl ?? "new"} view={view} />
-      <DomainsCard key={view.domains.map((d) => `${d.id}${d.sso}${d.scim}`).join()} view={view} />
-      <ScimCard view={view} />
-    </>
+    </LoadedGate>
   );
 };

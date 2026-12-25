@@ -21,14 +21,28 @@ const account = (id: string, name: string, admin = false): StalwartAccount => ({
 });
 
 /** A Stalwart that keeps the calls; enough for the rules the routes decide. */
-const fakeManagement = ({ annaInInfo = false } = {}) => {
+const fakeManagement = ({
+  annaInInfo = false,
+  credentials = { "0": { "@type": "Password" } },
+  credentialsLater = credentials,
+}: {
+  annaInInfo?: boolean;
+  credentials?: StalwartAccount["credentials"];
+  credentialsLater?: StalwartAccount["credentials"];
+} = {}) => {
+  // Was Stalwart nennt: beim Laden der Anfrage `credentials`, danach `credentialsLater`.
+  const seen = [credentials];
   const updates: Record<string, Record<string, unknown>>[] = [];
   const created: Record<string, unknown>[] = [];
   const destroyed: string[] = [];
   const management: Management = {
     listAccounts: async () => [
       account("1", "chef", true),
-      { ...account("2", "anna"), ...(annaInInfo ? { memberGroupIds: { g: true as const } } : {}) },
+      {
+        ...account("2", "anna"),
+        credentials: seen.shift() ?? credentialsLater,
+        ...(annaInInfo ? { memberGroupIds: { g: true as const } } : {}),
+      },
       { id: "g", "@type": "Group", name: "info", domainId: "d", roles: { "@type": "Default" } },
     ],
     listDomains: async () => [{ id: "d", name: "firma.de" }],
@@ -92,7 +106,13 @@ const LICENSE = { used: 12, limit: 25, validTo: "2027-12-31T00:00:00.000Z", doma
 
 const setup = (
   email: string | null,
-  options: { welcomeError?: string; annaInInfo?: boolean; community?: boolean } = {},
+  options: {
+    welcomeError?: string;
+    annaInInfo?: boolean;
+    community?: boolean;
+    credentials?: StalwartAccount["credentials"];
+    credentialsLater?: StalwartAccount["credentials"];
+  } = {},
 ) => {
   const { welcomeError } = options;
   const fake = fakeManagement(options);
@@ -498,16 +518,62 @@ describe("Firmenverwaltung", () => {
     expect(updates).toEqual([]);
   });
 
-  it("resets a password and the second factor", async () => {
+  it("resets a password", async () => {
     const { send, updates } = setup("chef@firma.de");
     expect(await (await send("POST", "/employees/2/password")).json()).toEqual({
       password: "aaaa-aaaa-aaaa-aaaa",
     });
-    await send("DELETE", "/employees/2/two-factor");
-    expect(updates).toEqual([
-      { "2": { "credentials/0/secret": "aaaa-aaaa-aaaa-aaaa" } },
-      { "2": { "credentials/0/otpUrl": null } },
-    ]);
+    expect(updates).toEqual([{ "2": { "credentials/0/secret": "aaaa-aaaa-aaaa-aaaa" } }]);
+  });
+
+  it("setzt das eigene Passwort nicht zurück: Die Abmeldung käme, bevor man das neue sieht", async () => {
+    const { send, updates, ended } = setup("chef@firma.de");
+    const response = await send("POST", "/employees/1/password");
+    expect(response.status).toBe(400);
+    expect(await response.json()).not.toHaveProperty("password");
+    expect(updates).toEqual([]);
+    expect(ended).toEqual([]);
+  });
+
+  it("nimmt beim Zurücksetzen Code und Passkeys in einem Schritt weg und meldet die Person ab", async () => {
+    const { send, updates, ended } = setup("chef@firma.de", {
+      credentials: {
+        "0": { "@type": "Password", otpUrl: "****" },
+        "1": { "@type": "Passkey" },
+        "2": { "@type": "AppPassword" },
+      },
+    });
+    expect((await send("DELETE", "/employees/2/two-factor")).status).toBe(200);
+    expect(updates).toEqual([{ "2": { "credentials/0/otpUrl": null, "credentials/1": null } }]);
+    expect(ended).toEqual(["anna@firma.de"]);
+  });
+
+  it("setzt auch ohne Passwort-Eintrag zurück und meldet ohne zweite Stufe nur ab", async () => {
+    const passkey = setup("chef@firma.de", { credentials: { "0": { "@type": "Passkey" } } });
+    expect((await passkey.send("DELETE", "/employees/2/two-factor")).status).toBe(200);
+    expect(passkey.updates).toEqual([{ "2": { "credentials/0": null } }]);
+    expect(passkey.ended).toEqual(["anna@firma.de"]);
+
+    // Der zweite Versuch, nachdem das Abmelden scheiterte: Zu entfernen ist nichts mehr.
+    const again = setup("chef@firma.de");
+    expect((await again.send("DELETE", "/employees/2/two-factor")).status).toBe(200);
+    expect(again.updates).toEqual([]);
+    expect(again.ended).toEqual(["anna@firma.de"]);
+    // Gemeinsame Postfächer haben keine zweite Stufe.
+    expect((await again.send("DELETE", "/employees/g/two-factor")).status).toBe(404);
+  });
+
+  it("entfernt nichts Falsches, wenn die Person währenddessen selbst einen Passkey löscht", async () => {
+    const PASSWORD = { "@type": "Password" };
+    const PASSKEY = { "@type": "Passkey" };
+    const APP_PASSWORD = { "@type": "AppPassword" };
+    const { send, updates } = setup("chef@firma.de", {
+      credentials: { "0": PASSWORD, "1": PASSKEY, "2": APP_PASSWORD, "3": PASSKEY },
+      // Der erste Passkey ist weg, und Stalwart hat neu nummeriert: An seiner Stelle steht das App-Passwort.
+      credentialsLater: { "0": PASSWORD, "1": APP_PASSWORD, "2": PASSKEY },
+    });
+    expect((await send("DELETE", "/employees/2/two-factor")).status).toBe(200);
+    expect(updates).toEqual([{ "2": { "credentials/2": null } }]);
   });
 
   it("gives a reader every folder of a shared mailbox, but not a member", async () => {

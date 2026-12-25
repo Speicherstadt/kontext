@@ -102,7 +102,7 @@ const stalwart = (accounts: Record<string, Mail[]>) => {
     if (url.endsWith("/jmap/session"))
       return Response.json({
         apiUrl: "https://public/jmap/",
-        accounts: Object.fromEntries(Object.keys(accounts).map((id) => [id, {}])),
+        accounts: Object.fromEntries(Object.keys(accounts).map((id) => [id, { isPersonal: true }])),
       });
     const { methodCalls } = JSON.parse(String(init?.body)) as { methodCalls: Call[] };
     const answers: (Args | null)[] = [];

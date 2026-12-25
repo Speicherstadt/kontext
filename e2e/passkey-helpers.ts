@@ -29,11 +29,11 @@ export const withAuthenticator = async (page: Page, { prf = false } = {}) => {
 export const passkeys = (page: Page) => page.getByRole("list", { name: "Passkeys" });
 
 /** Adds a passkey in the settings, after the password once more. */
-export const addPasskey = async (page: Page, name: string) => {
+export const addPasskey = async (page: Page, name: string, password = DEV_PASSWORD) => {
   await page.goto("/settings?section=security");
   await page.getByRole("button", { name: "Passkey hinzufügen" }).click();
   await page.getByLabel("Name").fill(name);
-  await page.getByLabel("Passwort").last().fill(DEV_PASSWORD);
+  await page.getByLabel("Passwort").last().fill(password);
   await page.getByRole("button", { name: "Passkey anlegen" }).click();
   // Erst die Meldung: Ein gleichnamiger Passkey aus einem früheren Test stünde schon in der Liste,
   // und wer dann weiterginge, bräche das Anlegen ab, bevor der Authenticator ihn hat.

@@ -90,7 +90,8 @@ The rights to a shared mailbox:
 Kontext adapts the toolbar to the folder's `myRights`. Anyone without a sender address
 in the mailbox (Stalwart gives identities only to members) replies from their own account; the
 reply then lands in their own Sent folder. The company admin sets both levels; “Read
-only” shares all existing folders of the mailbox (not folders created later, except [Scheduled](#geplant)).
+only” shares all existing folders of the mailbox (not folders created later, except [Scheduled](#geplant) and
+Snoozed, which Kontext creates with the shares of Sent and of the inbox, `src/jmap/role-folder.ts`).
 
 Stalwart also lists the addresses of the groups you are a member of as identities of your
 own account. Kontext nevertheless sends a mail written as info@ in your own mailbox
@@ -2056,7 +2057,9 @@ A mail “out of the way until …”: the button with the alarm clock above the
 1 pm or 5 pm, tomorrow or Monday at 8 am, in a week, or a time of your choice (up to a year).
 
 - **Folder:** the mail moves to the folder with the JMAP role `snoozed` (“Snoozed”, in IMAP
-  `\Snoozed`, so also visible in Thunderbird); Kontext creates it the first time. There every mail
+  `\Snoozed`, so also visible in Thunderbird); Kontext creates it the first time, with the shares of the
+  inbox (`src/jmap/role-folder.ts`): the mail comes back there, so whoever sees it here would see it anyway.
+  A folder that already exists keeps its shares. There every mail
   shows “Back …”, the next one first, and inside the mail “Bring back now”.
 - **Time:** JMAP has no snooze; the times are stored in Kontext's SQLite (`snoozes`,
   `server/snooze/`), per account – in info@ the team sees when a mail comes back, also when
@@ -2071,6 +2074,14 @@ A mail “out of the way until …”: the button with the alarm clock above the
   If someone has moved the mail elsewhere in the meantime, it stays where it is, and its time is
   forgotten. An error or a missing answer from Stalwart is not taken for that: the time stays, and the
   server tries again a minute later.
+- **Who can tell:** Stalwart shows a [deputy](#vertretung) only the folders shared with them and answers for a mail
+  in any other as if it did not exist. Snoozed may be one of these: earlier versions created it without
+  shares, and shares can be taken back per folder. So a mail that is not found is forgotten only with a session that is sure of it
+  (`Sees` in `server/snooze/snooze.ts`): that of the owner or a member of the shared mailbox, who see
+  everything, even if Snoozed no longer exists, or one that may read Snoozed. Any other, and one that fails
+  (a deputy who may only read), leaves the mail to the next session; if none is left, the time stays and the
+  server tries again a minute later. As such mails can wait for weeks and are always first in line, a run asks
+  each session only once which accounts it sees, and does not log that the right session is missing.
 - **Merged conversation:** if Stalwart merges the conversation with another, the mail gets a new id, as
   [described for scheduled mails](#geplant), while the time is stored under the old one. The server then looks
   for the mail in Snoozed by the part of the id that lasts and brings it back under the new id, which the
@@ -2098,7 +2109,8 @@ A mail “out of the way until …”: the button with the alarm clock above the
   so an answer that keeps the subject is in it; an `Email/query` with a `header` filter would leave
   the matching to the server. Without an answer the mail gets the inbox as a second folder, unread
   and with `kontext.resurfaced`, and a notification as above. If the mail was taken back or moved
-  out of Sent, nothing happens; while it still waits in Scheduled, the server tries again.
+  out of Sent, nothing happens; while it still waits in Scheduled, the server tries again. A deputy's
+  session has to see both Sent and Scheduled before a mail it does not find counts as gone.
   If its conversation was merged with another, the server looks for it only among the mails that arrived
   within an hour of storing the reminder, as Sent can be very large: the app stores the reminder right
   after creating the mail, also for a scheduled one, and neither filing nor merging changes `receivedAt`.
