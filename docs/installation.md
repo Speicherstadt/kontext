@@ -908,13 +908,20 @@ reports that, but still checks the backup.
 
 Lock the prefixes `data/` (the backed-up data itself), `snapshots/`, `keys/` and `config`. Leave out
 `locks/` (restic's own lock files, removed after every run) and `index/` (rewritten when tidying up
-removes or repacks data; `restic repair index` rebuilds it from `data/`). With Cloudflare R2: *R2 → the
+removes data; `restic repair index` rebuilds it from `data/`). With Cloudflare R2: *R2 → the
 bucket → Settings → Bucket lock rules*, one rule per prefix, *Retention: 14 days*.
 
-Snapshots no longer collide with the lock: `backup.sh` deletes none younger than 15 days, one day more than the lock: restic counts from a snapshot's start, the lock from the upload at the end. Tidying up can
-still try to delete young files in `data/` now and then, for example a partly used pack it repacks or
-one left behind by an interrupted run. R2 refuses, restic retries for some minutes and then carries on;
-the backup itself stays complete, and the file goes once its lock has run out.
+Tidying up works with the lock: every night `backup.sh` only removes old snapshots, none younger than
+15 days, one day more than the lock: restic counts from a snapshot's start, the lock from the upload at
+the end. The data they leave behind goes once a week, on Sunday (`restic prune --max-repack-size 0`).
+This removes only files in `data/` that no snapshot needs any more and never rewrites partly used ones,
+because the rewritten files would be locked again. In return, a partly used file stays until nothing in
+it is needed, so the backup can take more storage.
+
+After an interrupted run, Sunday's tidying up can still meet young files in `data/`. R2 refuses, and
+restic retries each file for a while, which can take hours with many files, and then carries on. The
+backup itself stays complete, and the files go on a Sunday after their lock has run out. While a run
+goes, “Back up now” is not available.
 
 The target is **not on the server itself**: if the server fails or is taken over, a backup next to it
 would be gone too, and it would fill the disk on which Stalwart accepts mail. Suitable targets:

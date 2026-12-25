@@ -20,7 +20,42 @@ import { removeTempDir } from "../dev/temp-dir";
 
 const roots: string[] = [];
 
-const setup = (mode: "quadlet" | "compose", composeEnv = "") => {
+const MONDAY = 1;
+const SUNDAY = 7;
+
+/** From `restic stats --mode debug` (0.16.4 and 0.20.0), shortened to two of its file types. */
+const storedFiles = (data: string) => `File Type: index
+Count: 1
+Total Size: 107.774 KiB
+Size                  Count
+---------------------------
+100000 - 999999 Byte  1
+---------------------------
+File Type: data
+Count: 314
+Total Size: ${data}
+Size                      Count
+-------------------------------
+  1000000 - 9999999 Byte  314
+-------------------------------
+Blob Type: data
+Count: 1489
+Total Size: 1.045 GiB`;
+
+/**
+ * `weekday` as `date +%u` gives it; `forget` and `prune` are the stand-in's exit codes for these
+ * commands, `stored` its answer to `restic stats --mode debug`.
+ */
+const setup = (
+  mode: "quadlet" | "compose",
+  {
+    composeEnv = "",
+    weekday = MONDAY,
+    forget = 0,
+    prune = 0,
+    stored = storedFiles("1.500 KiB"),
+  } = {},
+) => {
   const root = mkdtempSync(join(tmpdir(), "backup-"));
   roots.push(root);
   const bin = join(root, "bin");
@@ -53,13 +88,19 @@ const setup = (mode: "quadlet" | "compose", composeEnv = "") => {
 esac`,
   );
   script("systemctl", `[ "$1" = is-active ] && exit 3; exit 0`);
+  script("date", `[ "$1" = +%u ] && echo ${weekday} && exit 0\nPATH="\${PATH#*:}" exec date "$@"`);
   // restic: every call into the log; the config snapshot's directory copied as it was then.
   script(
     "restic",
     `echo "$*" >> "${calls}"
 case "$1" in
   backup) case "$*" in *"--tag config"*) for last; do :; done; cp -a "$last/." "${captured}/" ;; esac ;;
-  stats) echo '{"total_size":1024}' ;;
+  stats) case "$*" in
+    *"--mode debug"*) echo '${stored}' >&2 ;;
+    *) echo '{"total_size":1024}' ;;
+  esac ;;
+  forget) exit ${forget} ;;
+  prune) exit ${prune} ;;
 esac
 exit 0`,
   );
@@ -146,7 +187,7 @@ describe("backup.sh", () => {
     // backup.sh liest .env mit sh: mehrere Netze stehen in Anführungszeichen (docs/installation.md)
     const proxy =
       'COMPOSE_PROFILES=proxy,documents\nKONTEXT_TRUSTED_PROXIES="10.89.250.0/24 192.0.2.1"\n';
-    const { result, read } = setup("compose", proxy);
+    const { result, read } = setup("compose", { composeEnv: proxy });
     expect(result.stderr).toBe("");
     expect(result.status).toBe(0);
     expect(read("deploy/.env")).toContain('KONTEXT_TRUSTED_PROXIES="10.89.250.0/24 192.0.2.1"');
@@ -157,7 +198,7 @@ describe("backup.sh", () => {
     expect(result.status).toBe(0);
     expect(restic()).toContain(`backup --tag config --host kontext.firma.de ${config}`);
     expect(restic()).toContain(
-      "forget --tag config --keep-within 15d --keep-weekly 8 --keep-monthly 12 --prune",
+      "forget --tag config --keep-within 15d --keep-weekly 8 --keep-monthly 12\n",
     );
     expect(existsSync(config)).toBe(false);
   });
@@ -172,5 +213,56 @@ describe("backup.sh", () => {
       expect(restic()).toContain(`forget --tag ${tag} --keep-within 15d`);
     }
     expect(restic()).not.toContain("--keep-daily");
+  });
+
+  it("only forgets snapshots on a weeknight and deletes no data", () => {
+    const { result, restic } = setup("quadlet");
+    expect(result.status).toBe(0);
+    expect(restic()).not.toContain("prune");
+    expect(restic()).toContain("check --read-data-subset 1%");
+    expect(result.stdout).toContain("backup ok");
+  });
+
+  it("prunes once on Sundays, after forgetting and before the check, without repacking", () => {
+    const { result, restic } = setup("quadlet", { weekday: SUNDAY });
+    expect(result.status).toBe(0);
+    const tidying = restic()
+      .split("\n")
+      .filter((call) => /^(forget|prune|check)/.test(call))
+      .map((call) => (call.startsWith("forget") ? "forget" : call));
+    expect(tidying).toEqual([
+      ...Array(4).fill("forget"),
+      "prune --max-repack-size 0",
+      "check --read-data-subset 1%",
+    ]);
+    expect(restic()).not.toContain("--prune");
+  });
+
+  it("reports a failed forget, still forgets the other tags and checks the repository", () => {
+    const { result, restic } = setup("quadlet", { forget: 3 });
+    expect(result.status).toBe(0);
+    expect(restic().match(/^forget /gm)).toHaveLength(4);
+    expect(restic()).toContain("check --read-data-subset 1%");
+    expect(result.stderr).toContain("backup ok, tidying up failed");
+  });
+
+  it("measures the stored files, also what no snapshot needs any more, and warns from the limit on", () => {
+    const { result } = setup("quadlet", { stored: storedFiles("9.250 GiB") });
+    // 9,25 · 1024³
+    expect(result.stdout).toContain("backup size: 9932111872 bytes");
+    expect(result.stderr).toContain("9472 MB in the repository, more than 8 GB");
+  });
+
+  it("measures what the snapshots need with a restic that cannot list the stored files", () => {
+    const { result } = setup("quadlet", { stored: "Fatal: unknown counting mode: debug" });
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("backup size: 1024 bytes");
+  });
+
+  it("reports a failed prune, still checks the repository and counts the backup as done", () => {
+    const { result, restic } = setup("quadlet", { weekday: SUNDAY, prune: 1 });
+    expect(result.status).toBe(0);
+    expect(restic()).toContain("check --read-data-subset 1%");
+    expect(result.stderr).toContain("backup ok, tidying up failed");
   });
 });
