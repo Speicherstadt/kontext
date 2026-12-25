@@ -166,7 +166,7 @@ export const AddressedBadge = ({ address }: { address: string }) => {
  * Das Abzeichen des Postfachs in einer gemeinsamen Liste. Der Name bis zum @ bleibt immer: Er
  * unterscheidet info@ von rechnung@, neben Aufgabe oder Zuweisung bleibt so mehr als das Symbol.
  */
-const MailboxBadge = ({ label, title }: { label: string; title: string }) => {
+export const MailboxBadge = ({ label, title }: { label: string; title: string }) => {
   const at = label.lastIndexOf("@") + 1;
   return (
     <Tooltip label={title}>

@@ -289,7 +289,7 @@ export const eventSearch = (event: CalendarEvent) => ({
 /** Events of the local days `from` … `to` (inclusive) in the visible calendars. */
 export const useEvents = (from: string, to: string) => {
   const client = useClient();
-  const { calendars, isPending: calendarsPending } = useCalendarRefs();
+  const { calendars, isPending: calendarsPending, noAnswer } = useCalendarRefs();
   const shown = calendars.filter((calendar) => calendar.visible);
   const results = useQueries({
     queries: shown.map((calendar) => ({
@@ -319,6 +319,7 @@ export const useEvents = (from: string, to: string) => {
     data: useShownEvents(events),
     calendars,
     isPending: calendarsPending || results.some((result) => result.isPending),
+    noAnswer: noAnswer || results.some(gaveNoAnswer),
   };
 };
 
