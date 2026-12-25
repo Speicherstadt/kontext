@@ -77,8 +77,15 @@ export const createImporter = (
     const wanted = mails.flatMap((mail) => mail.categories ?? []);
     if (!categoryStore || !wanted.length) return mails;
     const existing = (await categoryStore.list([accountId]))[accountId] ?? [];
-    const { categories, keywords } = resolveCategories(existing, wanted);
-    if (categories.length !== existing.length) await categoryStore.save(accountId, categories);
+    const complete = resolveCategories(existing, wanted).categories.length === existing.length;
+    // Was fehlt, kommt zum Stand beim Speichern, nicht zum eben gelesenen.
+    const categories = complete
+      ? existing
+      : await categoryStore.update(
+          accountId,
+          (current) => resolveCategories(current, wanted).categories,
+        );
+    const { keywords } = resolveCategories(categories ?? existing, wanted);
     return mails.map((mail) => ({
       ...mail,
       keywords: {

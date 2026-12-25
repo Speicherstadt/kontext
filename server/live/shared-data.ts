@@ -20,9 +20,10 @@ export const announceSharedData = (hub: Pick<Hub, "publishChecked">) => {
   return {
     categories: (store: CategoryStore): CategoryStore => ({
       ...store,
-      save: async (accountId, categories) => {
-        await store.save(accountId, categories);
-        changed("categories", accountId);
+      update: async (accountId, change) => {
+        const saved = await store.update(accountId, change);
+        if (saved) changed("categories", accountId);
+        return saved;
       },
     }),
     snippets: (store: SnippetStore): SnippetStore => ({

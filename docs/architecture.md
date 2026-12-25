@@ -1012,6 +1012,13 @@ without sitting twice in two folders as with Gmail's labels.
 - **Shared mailboxes:** categories on a mail in info@ are seen by all members. This turns
   info@ into a small task list (“In Bearbeitung” → “Erledigt”). A change to the list itself
   [reaches the others without a reload](#geteilte-daten).
+- **Saving** the dialog sends only what the person changed (`PATCH /api/categories/<account>`: new, renamed,
+  recolored and removed categories), and the server applies it to the current list in one transaction
+  (`server/categories/changes.ts`). So two people can edit at the same time: what the other one added or
+  removed meanwhile stays that way. If both change the same category, the last change counts, separately
+  for name and color; the same new name from both becomes one category.
+- **Limits:** at most 30 per mailbox, each with its own keyword. A new one that no longer fits is refused; the
+  dialog says so and keeps what was typed.
 - **Set** in the mail's “Category” menu (several in a row, the menu stays open);
   **find** via the sidebar, which searches `in:info@ kategorie:"…"`, or with
   `kategorie:`/`label:` in search; **automatically** via a rule (“Set category”: Sieve

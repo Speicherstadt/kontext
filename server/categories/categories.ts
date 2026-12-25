@@ -29,9 +29,12 @@ export const categorySchema = z.object({
 });
 export type Category = z.infer<typeof categorySchema>;
 
+/** So viele Kategorien hat ein Postfach höchstens. */
+export const MAX_CATEGORIES = 30;
+
 export const categoriesSchema = z
   .array(categorySchema)
-  .max(30)
+  .max(MAX_CATEGORIES)
   .refine((list) => new Set(list.map((c) => c.keyword)).size === list.length, "doppelt");
 
 /** What an account starts with: enough to use a shared mailbox as a task list. */

@@ -1,12 +1,19 @@
 /** The categories per account in Kontext's SQLite; an account without its own list gets the defaults. */
-import { inArray } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import type { Db } from "../db";
 import * as schema from "../db/schema";
 import { type Category, categoriesSchema, DEFAULT_CATEGORIES } from "./categories";
 
 export type CategoryStore = {
   list: (accountIds: string[]) => Promise<Record<string, Category[]>>;
-  save: (accountId: string, categories: Category[]) => Promise<void>;
+  /**
+   * Wendet `change` auf den aktuellen Stand an und speichert das Ergebnis, in einem Schritt: Was
+   * andere gleichzeitig ändern, geht nicht verloren. Gibt `change` null, bleibt alles, wie es ist.
+   */
+  update: (
+    accountId: string,
+    change: (current: Category[]) => Category[] | null,
+  ) => Promise<Category[] | null>;
 };
 
 const parse = (value: string): Category[] => {
@@ -28,11 +35,22 @@ export const createCategoryStore = (db: Db): CategoryStore => ({
     const stored = new Map(rows.map((row) => [row.accountId, parse(row.categories)]));
     return Object.fromEntries(accountIds.map((id) => [id, stored.get(id) ?? DEFAULT_CATEGORIES]));
   },
-  save: async (accountId, categories) => {
-    const row = { accountId, categories: JSON.stringify(categories), updatedAt: new Date() };
-    await db
-      .insert(schema.mailCategories)
-      .values(row)
-      .onConflictDoUpdate({ target: schema.mailCategories.accountId, set: row });
-  },
+  // bun:sqlite führt eine Transaktion synchron aus, darum .get() und .run().
+  update: async (accountId, change) =>
+    db.transaction((tx) => {
+      const { mailCategories } = schema;
+      const stored = tx
+        .select()
+        .from(mailCategories)
+        .where(eq(mailCategories.accountId, accountId))
+        .get();
+      const next = change(stored ? parse(stored.categories) : DEFAULT_CATEGORIES);
+      if (!next) return null;
+      const row = { accountId, categories: JSON.stringify(next), updatedAt: new Date() };
+      tx.insert(mailCategories)
+        .values(row)
+        .onConflictDoUpdate({ target: mailCategories.accountId, set: row })
+        .run();
+      return next;
+    }),
 });

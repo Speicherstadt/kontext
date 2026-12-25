@@ -110,7 +110,7 @@ const setup = (
   const app = createCompanyRoutes({
     categories: {
       list: async (ids) => Object.fromEntries(ids.map((id) => [id, []])),
-      save: async () => {},
+      update: async () => null,
     },
     management: fake.management,
     mailstore: fake.mailstore,

@@ -16,6 +16,7 @@ import {
   type CategoryColor,
   COLOR_NAMES,
   COLOR_STYLES,
+  categoryChanges,
   changeCategory,
   removeCategory,
 } from "@/lib/categories";
@@ -73,9 +74,10 @@ export const CategoryDialog = ({
   onClose: () => void;
 }) => {
   const toast = useToast();
-  const saved = useCategories(accountId);
+  // Der Stand beim Öffnen: Gespeichert wird nur, was die Person daran ändert.
+  const [opened] = useState(useCategories(accountId));
   const save = useSaveCategories(accountId);
-  const [list, setList] = useState<Category[]>(saved);
+  const [list, setList] = useState<Category[]>(opened);
   const [name, setName] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -88,7 +90,8 @@ export const CategoryDialog = ({
 
   const submit = async () => {
     try {
-      await save.mutateAsync(list.map((category) => ({ ...category, name: category.name.trim() })));
+      const trimmed = list.map((category) => ({ ...category, name: category.name.trim() }));
+      await save.mutateAsync(categoryChanges(opened, trimmed));
       toast.show(m.categories_saved());
       onClose();
     } catch (error) {

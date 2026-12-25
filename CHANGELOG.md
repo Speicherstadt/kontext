@@ -7,6 +7,8 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 
 ## Unreleased
 
+- Shared mailboxes: saving the categories of info@ no longer undoes what a colleague added, changed or removed
+  while your dialog was open. If you both change the same category, the last change counts (#728).
 - Shared mailboxes: categories and snippets that someone adds, changes or deletes in info@, and a new time for a
   snoozed mail, now show for the others without a reload. So do new profile photos (#660).
 - Settings: a snippet that a colleague deletes while you edit it keeps its form, and a failed save now says so
