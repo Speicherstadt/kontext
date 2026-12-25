@@ -1,6 +1,6 @@
 /** Das neue SCIM-Token gibt es nur einmal: Es bleibt sichtbar, auch wenn danach etwas nicht lädt. */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/components/ui/toast";
 import { m } from "@/paraglide/messages";
@@ -72,4 +72,36 @@ it("zeigt statt der Karten einen Hinweis, wenn die Ansicht nie geladen hat", asy
   );
   show();
   expect(await screen.findByText(m.company_forbidden())).toBeTruthy();
+});
+
+it("behält das neue SCIM-Token, wenn der ganze Server danach nicht antwortet", async () => {
+  fetchSession.mockRejectedValue(new Error("Server antwortet nicht (502)"));
+  const seen = new Set<string>();
+  vi.stubGlobal("fetch", async (url: string) => {
+    if (url.endsWith("/scim-token"))
+      return Response.json({ secret: "API_neu", canDelete: true, oldKept: null });
+    if (seen.has(url)) return new Response("Bad Gateway", { status: 502 });
+    seen.add(url);
+    return Response.json(url.endsWith("/edition") ? { edition: "enterprise" } : VIEW);
+  });
+  show();
+  await createToken();
+  await screen.findByTestId("scim-token");
+  // Es darf nicht nur kurz aufblitzen: warten, bis auch die gescheiterten Antworten angekommen sind.
+  await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+  expect(screen.queryByTestId("scim-token")?.textContent).toBe("API_neu");
+});
+
+it("sagt, dass die Angaben veraltet sein können, bis die Ansicht wieder lädt", async () => {
+  fetchSession.mockResolvedValue({ accounts: {} });
+  const reloads = [
+    () => Response.json({ error: "Stalwart antwortet nicht" }, { status: 500 }),
+    () => Response.json(VIEW),
+  ];
+  showWith(() => reloads.shift()!());
+  await createToken();
+  expect((await screen.findByRole("status")).textContent).toContain("Stalwart antwortet nicht");
+  fireEvent.click(screen.getByRole("button", { name: m.pwa_reload() }));
+  await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+  expect(screen.getByTestId("scim-token").textContent).toBe("API_neu");
 });
