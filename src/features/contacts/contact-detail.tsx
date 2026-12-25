@@ -99,12 +99,7 @@ export const ContactDetail = ({ card, books, groups }: Props) => {
         <ChevronLeft size={20} /> {m.contacts_title()}
       </Link>
       <header className="flex flex-wrap items-center gap-5">
-        <Avatar
-          name={fullName(card)}
-          photo={contactPhoto(card)}
-          size={64}
-          className="border-0 bg-primary text-onprimary"
-        />
+        <Avatar name={fullName(card)} photo={contactPhoto(card)} size={64} />
         <div className="flex min-w-[220px] flex-1 flex-col gap-1">
           <h2 className="m-0 text-[22px] font-semibold">{fullName(card)}</h2>
           {subtitle ? <span className="text-muted">{subtitle}</span> : null}

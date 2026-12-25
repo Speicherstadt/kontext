@@ -36,6 +36,7 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
 | `--flag`, `--flag-strong`, `--flag-ink` | Zeile einer markierten Mail (offen, ausgewählt oder unter der Maus `--flag-strong`) und ihre Flagge. Andere ausgewählte Zeilen tragen `bg-accent/8`, offen oder unter der Maus `/12`; `/15` ist für Nebentext zu dunkel |
 | `--note`, `--noteborder` | Hinweise und Notizen |
 | `--bubble`, `--bubble-own` | Chat-Blasen (fremde grau, eigene leicht im Akzent, mit 4,5:1 auch für Erwähnungen) |
+| `--face-*`, `--face-*-ink` | Avatare ohne Foto: Fläche und Initialen (4,5:1), gewählt aus dem Namen (`src/lib/face-color.ts`). Acht gedämpfte Töne ohne Rot, Gelb und Grün; sie stehen nie für Status oder Echtheit |
 
 ## Typografie, Icons und Maße
 

@@ -2508,7 +2508,8 @@ of their folder list. The test data gives every user 5 GB.
 ## Photos { #fotos }
 
 A picture appears wherever a person appears (`src/components/ui/avatar.tsx`); without a photo it shows the
-initials. Two sources:
+initials on a color picked from the name (`src/lib/face-color.ts`), so the same name has the same color
+everywhere. The color says nothing about whether a sender is genuine. Two sources for photos:
 
 - **Colleagues' profile photos.** Under *Settings → Profile* everyone picks a photo; the app crops the center
   to a square, rotates it upright according to EXIF and scales it down to 256 px as JPEG

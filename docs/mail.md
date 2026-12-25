@@ -171,7 +171,7 @@ IMAP and SMTP.
   memory. Folders up to about 1 GB are no problem; for larger ones or a whole mailbox,
   a mail program via IMAP is the way.
 - **Sender picture** on every row of the list, like in Gmail: the photo of the colleague or
-  contact, otherwise the initials; in “Sent”, the first recipient. A sender that the
+  contact, otherwise the initials on a color picked from the name; in “Sent”, the first recipient. A sender that the
   [check](#sicherheit) does not verify gets no photo. Photos only come from your own
   contacts and profiles, never from the internet (no logos or favicons).
 - **The bar above a mail:** the actions for almost every mail, all the same: “Archive”

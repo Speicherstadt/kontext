@@ -37,6 +37,24 @@
   /* Chat bubbles: the others' grey, one's own a light accent tint, both with the normal text. */
   --bubble: #f4f4f5;
   --bubble-own: #e3ecfd;
+  /* Avatare ohne Foto (lib/face-color.ts): Initialen in `-ink` auf ihrer Fläche, mindestens 4,5:1.
+     Kein Rot, Gelb oder Grün, die bedeuten schon einen Status. */
+  --face-sky: #bae6fd;
+  --face-sky-ink: #0c4a6e;
+  --face-teal: #b9e5e1;
+  --face-teal-ink: #134e4a;
+  --face-indigo: #d0d7fd;
+  --face-indigo-ink: #3730a3;
+  --face-violet: #e0d7fe;
+  --face-violet-ink: #5b21b6;
+  --face-fuchsia: #f3d0fa;
+  --face-fuchsia-ink: #86198f;
+  --face-pink: #fbd0e4;
+  --face-pink-ink: #9d174d;
+  --face-slate: #d5dde8;
+  --face-slate-ink: #334155;
+  --face-brown: #e6d9cc;
+  --face-brown-ink: #5c4033;
   /* The checkbox tick and dash (components/ui/checkbox.tsx), in onprimary; white on a colour. */
   --check-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fafafa' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
   --check-dash: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fafafa' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E");
@@ -69,6 +87,22 @@
   --bubble: #1f1f23;
   /* Dark enough that a mention (accent-ink on accent/10) keeps 4.5:1 in it. */
   --bubble-own: #111e36;
+  --face-sky: #0c3a55;
+  --face-sky-ink: #7dd3fc;
+  --face-teal: #123f3d;
+  --face-teal-ink: #7fd8cf;
+  --face-indigo: #2a2b66;
+  --face-indigo-ink: #b4bffc;
+  --face-violet: #3b2370;
+  --face-violet-ink: #cbb8fd;
+  --face-fuchsia: #541a5c;
+  --face-fuchsia-ink: #f0abfc;
+  --face-pink: #5c1a3b;
+  --face-pink-ink: #f9a8d4;
+  --face-slate: #2b3647;
+  --face-slate-ink: #cbd5e1;
+  --face-brown: #45352a;
+  --face-brown-ink: #e0c8b2;
   --check-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2309090b' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
   --check-dash: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2309090b' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E");
   color-scheme: dark;
@@ -97,6 +131,22 @@
   --color-flag-ink: var(--flag-ink);
   --color-bubble: var(--bubble);
   --color-bubble-own: var(--bubble-own);
+  --color-face-sky: var(--face-sky);
+  --color-face-sky-ink: var(--face-sky-ink);
+  --color-face-teal: var(--face-teal);
+  --color-face-teal-ink: var(--face-teal-ink);
+  --color-face-indigo: var(--face-indigo);
+  --color-face-indigo-ink: var(--face-indigo-ink);
+  --color-face-violet: var(--face-violet);
+  --color-face-violet-ink: var(--face-violet-ink);
+  --color-face-fuchsia: var(--face-fuchsia);
+  --color-face-fuchsia-ink: var(--face-fuchsia-ink);
+  --color-face-pink: var(--face-pink);
+  --color-face-pink-ink: var(--face-pink-ink);
+  --color-face-slate: var(--face-slate);
+  --color-face-slate-ink: var(--face-slate-ink);
+  --color-face-brown: var(--face-brown);
+  --color-face-brown-ink: var(--face-brown-ink);
   --font-sans: "Geist Variable", system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, monospace;
   /* One width for every module sidebar, so switching modules doesn't shift the columns. */

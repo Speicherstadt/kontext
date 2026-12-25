@@ -8,6 +8,8 @@ Versions without an entry are left out.
 
 ## Unreleased
 
+- People without a photo: their initials now sit on a color picked from the name instead of always on grey, the same
+  one in mail, chat, contacts and tasks, so they are easier to tell apart.
 - Mail: with the “External” hint on, the list marks mails from outside with a small globe instead of the word, so
   more of the text is visible; the explanation shows on hover, and screen readers hear it. The word stays when
   reading, and “First contact” and the red warnings keep their text in the list (#451, #562).
