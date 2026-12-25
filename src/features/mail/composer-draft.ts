@@ -19,7 +19,7 @@ import type { useComposerImages } from "./composer-images";
 import type { ComposerState } from "./composer-state";
 import { dropDraft, settleDraft } from "./draft-place";
 import { inTurn } from "./draft-queue";
-import type { MailSearch } from "./search-params";
+import { composeSource, type MailSearch } from "./search-params";
 
 export type DraftInput = {
   state: ComposerState;
@@ -104,7 +104,9 @@ type Place = { pathname: string; search: object };
 const formStays = (current: Place, next: Place): boolean => {
   const mailOf = ({ pathname, search }: Place) => {
     const { compose, email, source, emails, shared } = search as MailSearch;
-    return JSON.stringify([pathname, compose, email, source, emails, shared]);
+    // Wie der `key` des Formulars (mail-page.tsx): Die offene Mail zählt nur, wenn es ihre ist.
+    const about = composeSource({ compose, email, source });
+    return JSON.stringify([pathname, compose, about, emails, shared]);
   };
   return mailOf(current) === mailOf(next);
 };
