@@ -294,6 +294,14 @@ test.describe("Umzug", () => {
         expect.objectContaining({ keyword: "rechnung", name: "Rechnung" }),
       ]),
     );
+    // Mehr als 30 passen nicht: Die Vorgaben bleiben, der Bericht nennt den Rest, die Mail kommt an.
+    expect(Object.values(categories)[0]).toHaveLength(30);
+    expect(Object.values(categories)[0]).toEqual(
+      expect.arrayContaining([expect.objectContaining({ keyword: "erledigt" })]),
+    );
+    await expect(row).toContainText(/Kategorien.*30.*: Baustelle 26, Baustelle 27/);
+    const sent = mails.find((mail) => mail.subject === "Angebot verschickt Outlook");
+    expect(givenKeywords(sent!.keywords)).toHaveLength(28);
 
     await row.getByRole("button", { name: "Jetzt abgleichen" }).click();
     await expect(row).toContainText("Letzter Abgleich");

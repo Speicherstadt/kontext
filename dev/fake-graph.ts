@@ -59,7 +59,14 @@ const messages: Record<string, FakeMessage> = {
     categories: ["Großkunde", "Rechnung"],
   },
   m3: { folder: "f-projekte", subject: "Projekt Schule Outlook", read: true, flag: false },
-  m4: { folder: "f-sent", subject: "Angebot verschickt Outlook", read: true, flag: false },
+  m4: {
+    folder: "f-sent",
+    subject: "Angebot verschickt Outlook",
+    read: true,
+    flag: false,
+    // Mit den Vorgaben und den beiden aus dem Posteingang mehr, als in ein Postfach passen.
+    categories: Array.from({ length: 27 }, (_, i) => `Baustelle ${i + 1}`),
+  },
   m5: { folder: "f-deleted", subject: "Gelöscht Outlook", read: true, flag: false },
 };
 

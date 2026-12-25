@@ -161,6 +161,66 @@ describe("the counts of an IMAP move", () => {
   });
 });
 
+describe("Kategorien, die nicht mehr hineinpassten", () => {
+  /** Jeder Stapel lässt eine mit eigenem Namen aus und „Alt“, mal groß, mal klein geschrieben. */
+  const leavingOut = () => {
+    // let: zählt die Stapel
+    let batch = 0;
+    return {
+      knownMessageIds: async () => new Map(),
+      folders: async () => [BOX],
+      addToFolders: async () => undefined,
+      importMails: async (_account: string, given: MailToImport[]) => {
+        batch += 1;
+        return {
+          imported: given.length,
+          failed: [],
+          ids: given.map((_, i) => `e${batch}-${i}`),
+          deferred: [],
+          categoriesLeftOut: [batch % 2 ? "Alt" : "ALT", `Stapel ${batch}`],
+        };
+      },
+    } as unknown as Importer;
+  };
+
+  it("stehen je einmal im Stand des Umzugs, auch wenn der Lauf abbricht", async () => {
+    provider.mails = {
+      Kunden: Array.from({ length: 60 }, (_, i) => ({ uid: i + 1, messageId: `${i}@x` })),
+    };
+    provider.failAt = 3;
+    const { syncs, read } = moveOf({});
+    const runner = runnerOf(syncs, leavingOut());
+    await runner.enqueue("s");
+    expect(read().counts).toEqual({
+      ...zero,
+      imported: 50,
+      categoriesLeftOut: ["Alt", "Stapel 1", "Stapel 2"],
+    });
+    await runner.enqueue("s");
+    expect(read().counts).toEqual({
+      ...zero,
+      imported: 60,
+      categoriesLeftOut: ["Alt", "Stapel 1", "Stapel 2", "Stapel 3"],
+    });
+  });
+
+  it("nennt auch der Umzug von Microsoft 365", async () => {
+    const graph = {
+      get: async () => {
+        throw new Error("404");
+      },
+      all: async (url: string) => {
+        if (url.includes("/mailFolders?")) return { items: [{ id: "f", displayName: "Kunden" }] };
+        return url.includes("/messages/delta") ? { items: [{ id: "m1" }] } : { items: [] };
+      },
+      mime: async () => new Uint8Array(1),
+    } as unknown as Graph;
+    const { syncs, read } = moveOf({ provider: "m365" });
+    await runnerOf(syncs, leavingOut(), graph).enqueue("s");
+    expect(read().counts).toMatchObject({ imported: 1, categoriesLeftOut: ["Alt", "Stapel 1"] });
+  });
+});
+
 describe("the counts of a move from Microsoft 365", () => {
   type Message = { id: string; internetMessageId?: string; large?: boolean };
   const graphOf = (messages: Message[], contacts = 0, events = 0, broken = { id: "" }) =>
