@@ -32,6 +32,8 @@ export const Route = createFileRoute("/_app/calendar")({
     end: localMinute(),
     /** The open event straight in the editor, or as a copy (its right-click menu). */
     editor: z.enum(["edit", "copy"]).optional().catch(undefined),
+    /** Wonach gesucht werden soll (components/use-search-words.ts). */
+    q: z.string().optional().catch(undefined),
   }),
   component: CalendarRoute,
 });

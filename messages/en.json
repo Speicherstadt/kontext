@@ -3097,5 +3097,11 @@
   "audit_field_sso_domains": "With SSO",
   "audit_field_scim_domains": "With SCIM",
   "audit_field_people": "For",
-  "audit_field_source": "Source"
+  "audit_field_source": "Source",
+  "search_all_open": "Search everything",
+  "search_all_placeholder": "Mail, contact, event, task, setting …",
+  "search_all_areas": "Areas",
+  "search_all_more": "All results in “{area}”",
+  "search_all_running": "Searching …",
+  "search_all_no_answer": "No answer from: {areas}. There may be more results there."
 }

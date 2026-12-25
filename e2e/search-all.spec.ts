@@ -8,6 +8,8 @@ const field = (page: Page) => page.getByRole("combobox", { name: "Alles durchsuc
 const group = (page: Page, name: string) => dialog(page).getByRole("group", { name, exact: true });
 
 const openWithKey = async (page: Page) => {
+  // Erst wenn die App steht, hört sie auf die Taste.
+  await expect(page.getByRole("navigation", { name: "Apps" }).first()).toBeAttached();
   await page.keyboard.press("Control+k");
   await expect(field(page)).toBeFocused();
 };
@@ -103,6 +105,8 @@ test.describe("Suche über alles", () => {
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/contacts\?id=/);
     await expect(page.getByRole("heading", { name: "Petra Keller" })).toBeVisible();
+    // Weiter geht es mit der Tastatur im Treffer, nicht am Anfang der Seite.
+    await expect(page.getByRole("main")).toBeFocused();
 
     await openWithKey(page);
     await page.keyboard.type("passkey");
@@ -119,13 +123,15 @@ test.describe("Suche über alles", () => {
     await login(page);
     await page.goto("/contacts");
     await openWithKey(page);
-    await page.keyboard.type("de");
+    // In jeder Adresse der Testdaten, also mehr Treffer, als die Suche zeigt.
+    await page.keyboard.type("test");
     await dialog(page).getByRole("option", { name: "Alle Treffer in „Kontakte“" }).click();
-    await expect(page.getByRole("searchbox", { name: "Kontakte suchen" })).toHaveValue("de");
+    await expect(page.getByRole("searchbox", { name: "Kontakte suchen" })).toHaveValue("test");
+    await expect(page).toHaveURL(/\/contacts$/);
     await openWithKey(page);
-    await page.keyboard.type("angebot");
+    await page.keyboard.type("weber");
     await dialog(page).getByRole("option", { name: "Alle Treffer in „Mail“" }).click();
-    await expect(page).toHaveURL(/\/mail\/all\/search\?q=angebot/);
+    await expect(page).toHaveURL(/\/mail\/all\/search\?q=weber/);
   });
 
   test("zeigt Einstellungen der Firma nur, wer sie sehen darf", async ({ page }) => {
@@ -146,7 +152,7 @@ test.describe("Suche über alles", () => {
     await expect(page.getByRole("link", { name: /Petra Keller/ })).toBeVisible();
     await openWithKey(page);
     await page.route(
-      (url) => url.pathname === "/jmap",
+      (url) => url.pathname.startsWith("/jmap"),
       (route) => route.fulfill({ status: 502, body: "" }),
     );
     await page.keyboard.type("keller");

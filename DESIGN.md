@@ -144,6 +144,9 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   darauf sind; mit eigener Frist (`duration`, „Senden rückgängig“) genau so lange. „Rückgängig“ immer über `undo`, nie als `action`: Dazu gehören `z` und Strg+Z und die Ansage für
   Screenreader (`sr-only`, die Meldung sieht mit und ohne gleich aus). Andere Aktionen haben keine Taste. Höchstens
   drei zugleich; eine neue verdrängt zuerst eine ohne Aktion.
+- **Suche über alles (`src/features/search/`):** ein Dialog mit fester Höhe, damit er beim Eintreffen der Treffer
+  nicht springt; am Handy so hoch wie der Platz über der Tastatur. Der erste Treffer ist gewählt (`bg-hover`), Pfeile und Maus
+  wählen denselben Zustand, nie zwei Zeilen zugleich.
 - **Tooltips & Kürzel:** `Button` zeigt `title` über die eigene `Tooltip`-Komponente statt Browser-Tooltip, optional mit
   Tastenkürzel (`shortcut`). Kürzel-Hilfe über `ShortcutsDialog`.
 - **Einstellungen:** Abschnitte in Karten (`src/components/settings-card.tsx`).

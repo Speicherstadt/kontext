@@ -7,10 +7,12 @@
  */
 import { type RefObject, useEffect } from "react";
 import { rememberCopied } from "@/lib/copied-mail";
+import { isSearchKey } from "@/lib/shortcuts";
 import { LinkDialog } from "./link-dialog";
 import { useLinkGuard } from "./link-guard";
 import { LinkMenu } from "./link-menu";
 import { LinkStatus } from "./link-status";
+import { onApple } from "./ui/kbd";
 import { useFittedFrame } from "./use-fitted-frame";
 
 /** Statuszeile, Rückfrage und Menü für die Links, die `useLinkGuard` beobachtet. */
@@ -33,6 +35,23 @@ const useCopiedPictures = (frame: RefObject<HTMLIFrameElement | null>) =>
     return () => element?.removeEventListener("load", watch);
   }, [frame]);
 
+/**
+ * Steht der Fokus in der Mail, kommt Strg+K nicht bis zur App: Sie bekommt eine Kopie. Nimmt sie die,
+ * öffnet der Browser seine eigene Suche nicht.
+ */
+const useForwardedSearchKey = (frame: RefObject<HTMLIFrameElement | null>) =>
+  useEffect(() => {
+    const element = frame.current;
+    const forward = (event: KeyboardEvent) => {
+      if (!isSearchKey(event, onApple())) return;
+      if (!document.dispatchEvent(new KeyboardEvent("keydown", event))) event.preventDefault();
+    };
+    const watch = () => element?.contentDocument?.addEventListener("keydown", forward);
+    watch();
+    element?.addEventListener("load", watch);
+    return () => element?.removeEventListener("load", watch);
+  }, [frame]);
+
 export const MailFrame = ({
   title,
   source,
@@ -49,6 +68,7 @@ export const MailFrame = ({
   const [frame, height] = useFittedFrame(initialHeight);
   const links = useLinkGuard(frame, source, dark);
   useCopiedPictures(frame);
+  useForwardedSearchKey(frame);
   return (
     <>
       <iframe

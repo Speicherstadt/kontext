@@ -1847,6 +1847,25 @@ copy it); until then search does not find everything. The company administration
 Suggestions while typing come from the contacts (for `von:`/`an:`), the folders (for `in:`), the
 operators and the recent searches (per device in the browser, until you sign out).
 
+### Searching everything { #suche-ueber-alles }
+
+Ctrl+K (`src/features/search/`) has no index and no route of its own. `hits.ts` asks the hooks the areas use
+themselves: `useContacts` and `useTasks` filter what is loaded, `useEventSearch` and `useMailHits` ask Stalwart 250 ms
+after the last letter. `useMailHits` builds the same filter per account as the results page
+(`useSearchSources`), but loads only the newest five and no snippets. Queries are keyed by the text, so a late answer
+to an earlier text is never shown. A source that fails is named in the status line (`gaveNoAnswer` in
+`src/lib/query-answer.ts`), the others stay. “All results in …” hands the text to the area as `?q=`; calendar, contacts
+and tasks take it into their field and remove it from the address (`src/components/use-search-words.ts`).
+
+Settings and areas are filtered in the browser, from the list the settings' navigation uses
+(`useVisibleSections` in `src/features/settings/section-list.ts`); card titles are in `setting-hits.ts`.
+
+The start loads only the key and the dialog's frame (`global-search.tsx`), the field and the results come as their own
+chunk when it is first opened. Ctrl+K is free in the editors: Tiptap's link extension has no key, and the chat uses only
+Ctrl+B and Ctrl+I. Browsers use it for their own search but let the page take it. On Apple devices only Cmd+K
+counts, because Ctrl+K deletes to the end of the line in every text field there. A received mail is shown in a frame of its own;
+`mail-frame.tsx` passes the key on from there.
+
 ### Searching events and tasks { #termine-und-aufgaben-suchen }
 
 **Events** are searched by Stalwart: `CalendarEvent/query` with the `text` filter per visible
@@ -2358,7 +2377,7 @@ server has no storage for personal settings, a table plus migration is not worth
 and on a phone the introduction points to different places than on a PC. The e2e tests mark it as
 seen in `login()` (`e2e/helpers.ts`), except with `{ tour: true }`.
 
-Keyboard shortcuts are single keys as in Gmail and are listed in `src/lib/shortcuts.ts`; the help
+Keyboard shortcuts are single keys as in Gmail (and Ctrl+K, [Searching everything](#suche-ueber-alles)) and are listed in `src/lib/shortcuts.ts`; the help
 (`?` or the keyboard icon at the bottom of the bar) and the settings show the same list. While an
 input field or a dialog has focus, no key does anything. A checkbox counts as an input field, except
 for the keys of the calendar, of the contacts (not while editing) and of the app bar (`onCheckbox` in

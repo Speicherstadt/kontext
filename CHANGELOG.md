@@ -7,6 +7,10 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 
 ## Unreleased
 
+- Search everything: Ctrl+K (Cmd+K on the Mac) or the magnifying glass opens one search field for mails, contacts,
+  events, tasks and settings, and for jumping to an area of the app; on the phone it is above the mail list and under
+  “More”. Results are grouped, with a way on to all results in the area. Settings are also found by the
+  cards on a page, for example “Passkeys”, and only if you may see them (#742).
 - Backup: with Object Lock, the nightly run no longer spends hours trying to delete locked files, which
   also blocked “Back up now” meanwhile. `backup.sh` now only removes old snapshots at night and deletes
   their data once a week, on Sunday, without rewriting partly used files

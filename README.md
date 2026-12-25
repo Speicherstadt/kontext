@@ -75,6 +75,8 @@ In brief per area; the details are on the linked page of the [documentation](htt
 | 🏢 [Company admin](https://kontext.email/company.html) | Employees, mailboxes, rooms and equipment and permissions without IT skills, company signature, a log of who changed what, migration from Microsoft 365 and Gmail |
 | 📱 [On every device](https://kontext.email/app.html) | An app without an app store, push notifications, passkeys, light and dark, the version under “About Kontext” |
 
+Across all areas: [one search](https://kontext.email/app.html#alles-durchsuchen) (Ctrl+K) for mails, contacts, appointments, tasks and settings.
+
 Also: [accessibility](https://kontext.email/accessibility.html), everything by keyboard and checked against WCAG 2.2 AA on every push.
 
 ## Screenshots

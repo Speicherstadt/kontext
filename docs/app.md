@@ -67,6 +67,27 @@ incoming calls, **even when Kontext is fully closed**.
 - A click or tap beside the open bell only closes it: what lies there reacts only to the next
   click.
 
+## Search everything { #alles-durchsuchen }
+
+One search field for mails, contacts, events, tasks and settings, and for jumping to an area of the app.
+Ctrl+K (on the Mac Cmd+K) opens it anywhere, also while you write. The magnifying glass at the bottom of the
+bar on the left does the same; on the phone it is above the mail list and in every area under “More”.
+
+- Results are grouped by kind, up to five of each. If there are more, “All results in “Mail”” (or Contacts, Calendar,
+  Tasks) goes on in that area's own search.
+- ↑ and ↓ choose, Enter opens the mail, contact, event, task or setting, Esc closes the search and brings you
+  back to where you were.
+- It finds what the search of each area finds, with the same rights: contacts by name, company, address and phone
+  number, events of the calendars you have shown, tasks also by their notes and checklist. For mails the
+  search operators ([Mail](mail.md#ordnen-und-finden)) work, too; trash and spam are left out. Mails, contacts, events and tasks need
+  two letters.
+- Settings are found by the name of their page or of a card on it, for example “Passkeys”. You only see
+  those you can open; company settings appear only for company admins.
+- Encrypted mails are not opened for the search. Chat messages have their own search in the chat.
+- If one part does not answer, the others still show their results, and a line says what is missing.
+- While a dialog or a menu is open, Ctrl+K rests. Inside an open document of [Documents](documents.md) the key
+  belongs to the document.
+
 ## On the phone { #am-handy }
 
 - Each view is a screen of its own; at the bottom is the **tab bar** with four apps and

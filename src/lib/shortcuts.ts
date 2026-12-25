@@ -45,10 +45,26 @@ export const shortcutKey = (event: {
 
 const NAMES: Record<string, string> = { Escape: "esc", ArrowLeft: "left", ArrowRight: "right" };
 
+/**
+ * Strg+K, auf Apple-Geräten Cmd+K (dort löscht Strg+K in Textfeldern bis zum Zeilenende): die Suche
+ * über alles, anders als die einzelnen Tasten auch beim Tippen. Der Editor belegt es nicht
+ * (@tiptap/extension-link hat kein Kürzel), Chrome und Firefox lassen es der Seite.
+ */
+export const isSearchKey = (
+  event: { key: string; ctrlKey: boolean; metaKey: boolean; altKey: boolean; shiftKey: boolean },
+  apple: boolean,
+): boolean =>
+  event.key.toLowerCase() === "k" &&
+  event.ctrlKey === !apple &&
+  event.metaKey === apple &&
+  !event.altKey &&
+  !event.shiftKey;
+
 export type ShortcutGroup = "general" | "mail" | "calendar" | "contacts";
 
 export type ShortcutAction =
   | "help"
+  | "searchAll"
   | "apps"
   | "compose"
   | "send"
@@ -79,6 +95,8 @@ export type ShortcutAction =
 /** Every shortcut with its group; `keys` as shown in the help ("j / k"). */
 export const SHORTCUTS: { group: ShortcutGroup; keys: string[]; action: ShortcutAction }[] = [
   { group: "general", keys: ["?"], action: "help" },
+  // Überall, auch in Textfeldern (features/search/global-search.tsx).
+  { group: "general", keys: ["Strg+K"], action: "searchAll" },
   { group: "general", keys: ["1", "2", "3", "4", "5"], action: "apps" },
   // Was eine Meldung gerade anbietet, außerhalb von Textfeldern (components/use-undo-keys.ts).
   { group: "general", keys: ["z", "Strg+Z"], action: "undo" },

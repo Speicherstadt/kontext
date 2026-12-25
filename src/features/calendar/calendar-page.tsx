@@ -18,6 +18,7 @@ import { TabBar } from "@/components/shell/tab-bar-slot";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { useMediaQuery } from "@/components/use-media-query";
+import { useSearchWords } from "@/components/use-search-words";
 import { useMe } from "@/directory/queries";
 import { cn } from "@/lib/cn";
 import { movePatch } from "@/lib/event-form";
@@ -63,6 +64,7 @@ type Search = {
   start?: string;
   end?: string;
   editor?: "edit" | "copy";
+  q?: string;
 };
 
 const VIEWS: [View, () => string][] = [
@@ -111,7 +113,7 @@ export const CalendarPage = ({ search }: { search: Search }) => {
   const birthdays = useBirthdayEvents(from, to);
   const events = birthdays.length ? [...stored, ...birthdays] : stored;
   const [managing, setManaging] = useState(false);
-  const [words, setWords] = useState("");
+  const [words, setWords] = useSearchWords(search.q);
   /** Phone: the search field shows after a tap on the magnifier. */
   const [searchOpen, setSearchOpen] = useState(false);
   const closeSearch = () => {
