@@ -124,7 +124,10 @@ const device = keepsCopy
   ? createDevice(queryClient, { onSignedOut: onUnauthorized, onOtherSession: leaveApp })
   : null;
 const makeClient = (session?: Session) =>
-  createAppClient(onUnauthorized, onSecondStepRequired, { session, ...(device ? { fetch: device.fetch } : {}) });
+  createAppClient(onUnauthorized, onSecondStepRequired, {
+    session,
+    ...(device ? { fetch: device.fetch } : {}),
+  });
 
 // Nach dem Abmelden gilt die Anmeldung als beendet, auch wenn der Server nicht zu erreichen war;
 // der nächste Start holt es zuerst nach und zeigt die Anmeldung, bis es gelingt.
