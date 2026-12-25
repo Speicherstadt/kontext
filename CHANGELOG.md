@@ -13,7 +13,8 @@ Versions without an entry are left out.
   reading, and “First contact” and the red warnings keep their text in the list (#451, #562).
 - Settings: the sections are in named groups (account and appearance, mail, security, devices and apps; for the
   company people and mailboxes, branding, security, operations) instead of two long lists. Links to a section stay
-  the same. A long name such as “Aufgaben in anderen Apps” no longer runs into the next entry.
+  the same and now scroll the list to the entry. A long name such as “Aufgaben in anderen Apps” no longer runs
+  into the next entry.
 - Calendar: in the week and day view, an appointment shows whole lines only: a one-hour appointment now has room
   for title, time and location, and in a shorter one a line that does not fit is left out instead of being cut
   through. The German “ganztägig” next to the all-day row is no longer cut off.
