@@ -3,12 +3,10 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Hono } from "hono";
-import { createPhoneAdminRoutes } from "../phone/admin-routes";
-import { createPhoneSoundRoutes } from "../phone/admin-sounds";
 import type { Authority } from "../smime/authorities";
 import { type Roles, rolesValue, type StalwartAccount } from "./accounts";
 import { createMemoryAudit } from "./audit-memory";
-import type { CompanyDeps } from "./context";
+import type { CompanyDeps, Env } from "./context";
 import { createCompanyRoutes } from "./routes";
 
 const roles: Roles = { userRoleIds: ["b"], companyRoleId: "f" };
@@ -201,40 +199,12 @@ const enterpriseOf = () =>
     },
   }) as unknown as Partial<CompanyDeps>;
 
-const phoneOf = () => {
-  const store = {
-    settings: async () => ({
-      extraLines: [],
-      deskPhones: [],
-      line: null,
-      sounds: [{ id: "ansage", name: "Begrüßung", seconds: 2 }],
-      mailbox: {},
-      hours: {},
-      menu: {},
-      recording: {},
-      blocked: { numbers: [] },
-    }),
-    saveSettings: nothing,
-    boxes: async () => [{ id: "box-1", name: "Büro-Box" }],
-    startPairing: async (name: string) => ({ box: { id: "box-2", name }, code: "K7QM-4XPA" }),
-    removeBox: nothing,
-  };
-  const service = { reconfigure: nothing, online: () => [] };
-  const files = { saveSound: nothing, removeSound: nothing };
-  return createPhoneAdminRoutes({
-    store: store as never,
-    service: service as never,
-    sipStatus: async () => ({ ok: true }),
-    sounds: createPhoneSoundRoutes({
-      store: store as never,
-      service: service as never,
-      files: files as never,
-    }),
-  });
-};
-
-/** Die App wie in wiring/, mit der Telefonie daneben; `email` ist angemeldet. */
-export const companyWithAudit = (email: string | null, deps: Partial<CompanyDeps> = {}) => {
+/** Die App wie in wiring/, mit der Telefonie daneben, wenn der Test sie mitgibt; `email` ist angemeldet. */
+export const companyWithAudit = (
+  email: string | null,
+  deps: Partial<CompanyDeps> = {},
+  phone?: Hono<Env>,
+) => {
   const { log, entries } = createMemoryAudit();
   const company = createCompanyRoutes({
     audit: log,
@@ -300,7 +270,7 @@ export const companyWithAudit = (email: string | null, deps: Partial<CompanyDeps
   });
   const app = new Hono();
   app.route("/api/company", company);
-  app.route("/api/company/phone", phoneOf());
+  if (phone) app.route("/api/company/phone", phone);
   const send = (method: string, path: string, body?: unknown) =>
     app.request(`/api/company${path}`, {
       method,

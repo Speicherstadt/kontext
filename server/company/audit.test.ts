@@ -3,10 +3,13 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { encodeWav } from "../model/phone-sounds";
+import { createPhoneAdminRoutes } from "../phone/admin-routes";
+import { createPhoneSoundRoutes } from "../phone/admin-sounds";
 import { makeCert } from "../smime/test-certs";
 import { DESCRIPTIONS, NOT_LOGGED } from "./audit";
 import { AUDIT_ACTIONS, type NewAuditEntry } from "./audit-actions";
-import { companyWithAudit } from "./audit-fakes";
+import { companyWithAudit as withAudit } from "./audit-fakes";
+import type { CompanyDeps } from "./context";
 
 // Das neue Passwort eines Umzugs prüft sonst der echte Anbieter.
 vi.mock("../migration/imap-source", () => ({
@@ -14,6 +17,44 @@ vi.mock("../migration/imap-source", () => ({
 }));
 
 afterEach(() => vi.restoreAllMocks());
+
+const nothing = async () => {};
+
+/** Die Telefonie; hier und nicht in audit-fakes.ts, denn sie importiert selbst aus server/company. */
+const phoneOf = () => {
+  const store = {
+    settings: async () => ({
+      extraLines: [],
+      deskPhones: [],
+      line: null,
+      sounds: [{ id: "ansage", name: "Begrüßung", seconds: 2 }],
+      mailbox: {},
+      hours: {},
+      menu: {},
+      recording: {},
+      blocked: { numbers: [] },
+    }),
+    saveSettings: nothing,
+    boxes: async () => [{ id: "box-1", name: "Büro-Box" }],
+    startPairing: async (name: string) => ({ box: { id: "box-2", name }, code: "K7QM-4XPA" }),
+    removeBox: nothing,
+  };
+  const service = { reconfigure: nothing, online: () => [] };
+  const files = { saveSound: nothing, removeSound: nothing };
+  return createPhoneAdminRoutes({
+    store: store as never,
+    service: service as never,
+    sipStatus: async () => ({ ok: true }),
+    sounds: createPhoneSoundRoutes({
+      store: store as never,
+      service: service as never,
+      files: files as never,
+    }),
+  });
+};
+
+const companyWithAudit = (email: string | null, deps?: Partial<CompanyDeps>) =>
+  withAudit(email, deps, phoneOf());
 
 const CHEF = "chef@firma.de";
 /** Steht in jedem Feld, das geheim ist oder Inhalt trägt. */
