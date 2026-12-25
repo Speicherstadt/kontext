@@ -3,6 +3,9 @@
  * server's own key. Only this file talks to them; the routes decide what is allowed.
  * Methods: crates/jmap-proto/src/request/method.rs; objects: crates/registry/src/schema/structs.rs.
  */
+import { chunk } from "../../src/lib/chunk";
+import { DEFAULT_CALLS_PER_REQUEST } from "../account-rights";
+import { foldInTurn } from "../in-turn";
 import type { Domain, Result, Roles, StalwartAccount } from "./accounts";
 import type { IndexQueueEntry } from "./search-index";
 
@@ -93,6 +96,17 @@ export const createRequest = (stalwartUrl: string, key: string) => {
 };
 
 export type StalwartRequest = ReturnType<typeof createRequest>;
+
+/** Ein Aufruf je Konto, in so vielen Anfragen nacheinander, wie Stalwart dafür braucht. */
+export const requestInPieces = (
+  request: StalwartRequest,
+  calls: Invocation[],
+  using: string[],
+): Promise<Invocation[]> =>
+  foldInTurn(chunk(calls, DEFAULT_CALLS_PER_REQUEST), [] as Invocation[], async (done, piece) => [
+    ...done,
+    ...(await request(piece, using)),
+  ]);
 
 /** Uploads a blob into an account (RFC 8620 §6.1); its blobId. */
 export const createUpload = (stalwartUrl: string, key: string) => {
