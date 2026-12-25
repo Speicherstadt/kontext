@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { type OpenDeadlines, withDeadline } from "../../src/lib/open-deadline";
 import { type SentCopy, withSentCopy } from "../../src/lib/sent-copy";
 import { type Roles, rolesValue, type StalwartAccount } from "./accounts";
 import { createMemoryAudit } from "./audit-memory";
@@ -121,6 +122,7 @@ const setup = (
   const vacation = { templates: [] as { title: string; text: string }[] };
   const phishing = { address: "" };
   const sentCopies: { copies: Record<string, SentCopy> } = { copies: {} };
+  const openDeadlines: { saved: OpenDeadlines } = { saved: {} };
   const assistant = { setting: null as { apiKey: string; model: string } | null };
   const ended: string[] = [];
   const welcomed: { newcomer: string; people: string[] }[] = [];
@@ -170,6 +172,10 @@ const setup = (
       sentCopies: async () => sentCopies.copies,
       saveSentCopy: async (accountId, copy) => {
         sentCopies.copies = withSentCopy(sentCopies.copies, accountId, copy);
+      },
+      openDeadlines: async () => openDeadlines.saved,
+      saveOpenDeadline: async (accountId, days) => {
+        openDeadlines.saved = withDeadline(openDeadlines.saved, accountId, days);
       },
       assistant: async () => assistant.setting,
       saveAssistant: async (setting) => {
@@ -243,6 +249,7 @@ const setup = (
     vacation,
     phishing,
     sentCopies,
+    openDeadlines,
     assistant,
     send,
     hint,
@@ -610,6 +617,24 @@ describe("Firmenverwaltung", () => {
     });
     expect((await anna.send("PATCH", "/mailboxes/g", { sentCopy: "both" })).status).toBe(403);
     expect((await setup(null).send("GET", "/sent-copies")).status).toBe(401);
+  });
+
+  it("keeps when open mails of a shared mailbox are overdue, off at first", async () => {
+    const chef = setup("chef@firma.de");
+    expect(await (await chef.send("GET", "/open-deadlines")).json()).toEqual({ deadlines: {} });
+    expect((await chef.send("PATCH", "/mailboxes/g", { openDeadline: 2 })).status).toBe(200);
+    expect(chef.openDeadlines.saved).toEqual({ g: 2 });
+    expect((await chef.send("PATCH", "/mailboxes/g", { openDeadline: 4 })).status).toBe(400);
+    await chef.send("PATCH", "/mailboxes/g", { openDeadline: 0 });
+    expect(chef.openDeadlines.saved).toEqual({});
+
+    const anna = setup("anna@firma.de");
+    anna.openDeadlines.saved = { g: 3 };
+    expect(await (await anna.send("GET", "/open-deadlines")).json()).toEqual({
+      deadlines: { g: 3 },
+    });
+    expect((await anna.send("PATCH", "/mailboxes/g", { openDeadline: 1 })).status).toBe(403);
+    expect((await setup(null).send("GET", "/open-deadlines")).status).toBe(401);
   });
 
   it("gives everyone signed in the hint „Extern“ with the company's domains", async () => {

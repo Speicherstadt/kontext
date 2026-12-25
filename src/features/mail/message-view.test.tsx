@@ -77,6 +77,7 @@ vi.mock("./external-mark", () => ({ ExternalMark: stub.none }));
 vi.mock("./invitation-bar", () => ({ InvitationBar: stub.none }));
 vi.mock("./mail-body", () => ({ MailBody: stub.none }));
 vi.mock("./notes", () => ({ MailNotes: stub.none }));
+vi.mock("./overdue", () => ({ OverdueNote: stub.none }));
 vi.mock("./message-details", () => ({ MessageDetails: stub.none, SenderWarnings: stub.none }));
 vi.mock("./message-row-parts", () => ({
   AddressedBadge: ({ address }: { address: string }) => <span>Abzeichen {address}</span>,
