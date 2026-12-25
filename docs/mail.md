@@ -528,7 +528,8 @@ IMAP and SMTP.
   link text under the pointer and may cover the others. With too little room even there, as beside a
   wide button, it sits right above the link and covers the text there instead, or, where the link wraps
   over many lines, above the one under the pointer. Only a tall part, such as a large
-  picture, stays partly covered. A link reached with Tab scrolls so that it stays above the line. A
+  picture, stays partly covered. Pictures, buttons and larger text in a link count at their full
+  height, hidden content does not. A link reached with Tab scrolls so that it stays above the line. A
   link whose text is a web address on another
   domain (`news.firma.de` and `shop.firma.de` count as one, as do `www.firma.co.uk` and
   `login.firma.co.uk`, determined from the Public Suffix List's ICANN and private sections plus
