@@ -98,6 +98,8 @@ test.describe("Zweite Stufe als Pflicht", () => {
 
   test("nach der Sperre liest auch ohne Netz niemand mehr etwas", async ({ page, context }) => {
     const { email } = await installedPerson(page, context, "Gesa Gesperrt");
+    // Keine Anfrage mehr unterwegs: Eine, die den Stichtag gerade verpasst, führt zur Anmeldung.
+    await page.goto("about:blank");
     setDeadline("2020-01-01T00:00:00.000Z");
     await page.goto("/mail");
     await expect(page.getByRole("heading", { name: "Zweite Stufe einrichten" })).toBeVisible();
