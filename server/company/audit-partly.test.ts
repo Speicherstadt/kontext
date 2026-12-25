@@ -138,6 +138,76 @@ describe("Protokoll: Abbruch nach dem ersten Schritt", () => {
   });
 });
 
+/** Stalwart nahm die Änderung an, lehnte aber einen Teil oder das Neuladen danach ab. */
+const half = async () => ({ ok: false as const, error: "Neuladen: nein", partly: true as const });
+const archive = {
+  get: async () => ({ ok: true, value: [{ id: "a2", accountId: "2", restorable: true }] }),
+  restore: half,
+  destroy: half,
+  setRetention: half,
+};
+const deletedAccounts = {
+  read: async () => ({
+    tasks: [
+      {
+        id: "t",
+        "@type": "DestroyAccount",
+        accountId: "9",
+        accountName: "lena",
+        accountDomainId: "d",
+        accountType: "User",
+      },
+    ],
+  }),
+  recover: half,
+  setRetention: half,
+};
+const room = {
+  description: "Raum",
+  kind: "room",
+  capacity: null,
+  location: "",
+  delegateIds: [],
+  booking: { mode: "manual" },
+};
+const spamAi = { read: async () => ({}), save: half, remove: half };
+
+type Half = [action: string, deps: object, method: string, path: string, body?: unknown];
+const HALVES: Half[] = [
+  ["data.itemsRestore", { archive }, "POST", "/archive/accounts/2/restore", { ids: ["a2"] }],
+  ["data.itemsDestroy", { archive }, "POST", "/archive/accounts/2/destroy", { ids: ["a2"] }],
+  ["data.itemsRetention", { archive }, "PUT", "/archive/retention", { days: 30 }],
+  ["settings.logo", { branding: { setLogo: half } }, "PUT", "/branding/logo", { logo: null }],
+  ["people.restore", { deletedAccounts }, "POST", "/deleted-accounts/t/restore"],
+  [
+    "data.accountsRetention",
+    { deletedAccounts },
+    "PUT",
+    "/deleted-accounts/retention",
+    { days: 9 },
+  ],
+  ["resources.change", { resources: { update: half } }, "PUT", "/resources/r", room],
+  ["resources.delete", { resources: { remove: half } }, "DELETE", "/resources/r"],
+  [
+    "security.gateway",
+    { encryptionGateway: { setEnabled: half } },
+    "PUT",
+    "/encryption-gateway",
+    { enabled: true },
+  ],
+  ["security.spamAi", { spamAi }, "PUT", "/spam-ai", { enabled: false }],
+  ["security.spamAiRemove", { spamAi }, "DELETE", "/spam-ai"],
+];
+
+describe("Protokoll: Stalwart nimmt nur einen Teil an", () => {
+  it.each(HALVES)("%s", async (action, deps, method, path, body) => {
+    const { send, entries } = companyWithAudit(CHEF, deps as Partial<CompanyDeps>);
+    expect((await send(method, path, body)).status).toBe(400);
+    expect(entries.map((entry) => entry.action)).toEqual([action]);
+    expect(valuesOf(entries[0])).toMatchObject({ partly: true });
+  });
+});
+
 describe("Protokoll: Name nicht zu lesen", () => {
   it("nennt das Entfernen eines Schlüssels, auch wenn die Liste davor nicht kam", async () => {
     const { send, entries } = companyWithAudit(CHEF, {
