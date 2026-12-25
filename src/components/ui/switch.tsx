@@ -32,7 +32,7 @@ export const Switch = ({
     disabled={disabled}
     onClick={() => onChange(!checked)}
     className={cn(
-      "group/switch flex items-center justify-between gap-3 text-left text-[13px] disabled:cursor-not-allowed disabled:opacity-50 forced-colors:disabled:opacity-100",
+      "group/switch flex items-center justify-between gap-3 text-left text-[13px] disabled:cursor-not-allowed disabled:opacity-50 forced-colors:disabled:text-[GrayText] forced-colors:disabled:opacity-100",
       children ? "w-full" : "shrink-0",
     )}
   >
