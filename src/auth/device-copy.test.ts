@@ -10,6 +10,7 @@ const DAY = 86_400_000;
 const changes = (user = "jonas", at = NOW) => [
   changeOf(["session"], { username: user, accounts: { [user]: {} } }, at)!,
   changeOf(["company", "idle-logout"], 0, at)!,
+  changeOf(["second-step"], { from: null, locked: false, secondStep: null }, at)!,
   changeOf([user, "mailboxes"], [{ id: "in", role: "inbox" }], at)!,
   changeOf([user, "email", "m1"], { id: "m1", mailboxIds: { in: true }, subject: "Lohn" }, at)!,
 ];
@@ -29,7 +30,7 @@ const filled = async () => {
   currentSession.set("s1");
   await copy.claim();
   await copy.save("s1", changes());
-  expect(all.state.values.size).toBe(4);
+  expect(all.state.values.size).toBe(5);
   return { ...all, copy };
 };
 
@@ -102,7 +103,7 @@ describe("Kopie auf dem Gerät", () => {
   it("ein Start ohne Netz lässt die Kopie der gültigen Sitzung liegen", async () => {
     const { copy, state } = await filled();
     await copy.tidy();
-    expect(state.values.size).toBe(4);
+    expect(state.values.size).toBe(5);
   });
 
   it("nach einem 401 ist sie auch dann nicht mehr zu lesen, wenn das Leeren hängt", async () => {
@@ -118,7 +119,7 @@ describe("Kopie auf dem Gerät", () => {
     expect(state.values.size).toBe(0);
     await copy.claim();
     await copy.save("s1", changes());
-    expect(await copy.read()).toHaveLength(4);
+    expect(await copy.read()).toHaveLength(5);
   });
 
   it("was ein hängendes Leeren liegen ließ, kommt mit der nächsten Bestätigung nicht zurück", async () => {
@@ -179,14 +180,17 @@ describe("Kopie auf dem Gerät", () => {
     expect(all.state.index).toBeNull();
   });
 
-  it("ohne die Frist fürs Abmelden nach Inaktivität zeigt sie nichts", async () => {
+  it.each([
+    ["die Frist fürs Abmelden nach Inaktivität", "idle"],
+    ["den Stand der Pflicht zur zweiten Stufe", "duty"],
+  ])("ohne %s zeigt sie nichts", async (_name, missing) => {
     const { open } = setup();
     const copy = open();
     currentSession.set("s1");
     await copy.claim();
     await copy.save(
       "s1",
-      changes().filter(({ meta }) => meta.kind !== "idle"),
+      changes().filter(({ meta }) => meta.kind !== missing),
     );
     expect(await copy.read()).toBeNull();
   });

@@ -12,7 +12,9 @@ import { currentSession, rememberSignOut } from "@/auth/signed-out";
 import type { JmapClient, Session } from "@/jmap/client";
 import { idlePhase } from "@/lib/idle-logout";
 import { readingOffline } from "@/lib/reading-offline";
-import { guardedFetch, watchConnection } from "./connection";
+import { isLockedAt } from "@/lib/second-step-required";
+import { resultWithin, withinLimit } from "@/lib/within-limit";
+import { guardedFetch, READ_LIMIT_MS, watchConnection } from "./connection";
 import { keepOnDevice, showKept } from "./keeper";
 
 /** So lange wartet der Start auf den Server; danach zeigt er, was auf dem Gerät liegt. */
@@ -21,6 +23,8 @@ const ASK_LIMIT_MS = 15_000;
 
 export const askSessionAtStart = () => askSession(AbortSignal.timeout(START_LIMIT_MS));
 
+type Duty = Parameters<typeof isLockedAt>[0];
+
 /** Ob die Zeit ohne Eingabe um ist; ohne bekannte letzte Eingabe auch. */
 const isIdleExpired = (minutes: number): boolean =>
   minutes > 0 && idlePhase(Date.now(), idleStore.read() ?? 0, minutes * 60_000) === "expired";
@@ -28,15 +32,21 @@ const isIdleExpired = (minutes: number): boolean =>
 /**
  * Füllt den Cache vom Gerät, wenn der Server nicht zu fragen ist; null: nichts da, also wie ohne
  * Sitzung. Ist die Zeit ohne Eingabe um, meldet es ab: Der nächste Start mit Netz sagt es dem Server.
+ * Ist der Stichtag für die zweite Stufe vergangen, ließe der Server die Sitzung nicht mehr lesen: Dann
+ * auch das Gerät nicht.
  */
 export const startFromDevice = async (queryClient: QueryClient): Promise<Session | null> => {
-  const entries = await deviceCopy.read();
+  const entries = await resultWithin(deviceCopy.read, READ_LIMIT_MS);
   const own = currentSession.get();
   if (!entries || own === null) return null;
   const find = (area: string) => entries.find(({ key }) => key.at(-1) === area && key.length <= 2);
   if (isIdleExpired(find("idle-logout")?.data as number)) {
     rememberSignOut(own);
-    await forgetAccountData();
+    await withinLimit(forgetAccountData, READ_LIMIT_MS);
+    return null;
+  }
+  if (isLockedAt(find("second-step")?.data as Duty, Date.now())) {
+    await withinLimit(deviceCopy.forget, READ_LIMIT_MS);
     return null;
   }
   readingOffline.set(true);

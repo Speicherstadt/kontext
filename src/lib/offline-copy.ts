@@ -23,6 +23,7 @@ const DAY_MS = 86_400_000;
 type Kind =
   | "session"
   | "idle"
+  | "duty"
   | "principals"
   | "mailboxes"
   | "inbox"
@@ -42,8 +43,11 @@ export type Meta = {
   /** Wann der Server das geantwortet hat. */
   at: number;
   size: number;
-  /** Eins davon muss die Liste, zu der es gehört, noch nennen (Ordner, Kalender, Adressbuch). */
-  needs: readonly string[];
+  /**
+   * Aus jeder Gruppe muss die Liste, zu der es gehört, noch eins nennen (Ordner, Kalender,
+   * Adressbuch): eine Mail einen ihrer Ordner, eine Unterhaltung einen Ordner je Mail.
+   */
+  needs: readonly (readonly string[])[];
   /** Was diese Liste nennt: Konten, lesbare Ordner, Kalender, Adressbücher. */
   ids: readonly string[];
   thread?: string;
@@ -145,6 +149,8 @@ const allowed = (key: readonly unknown[]): Described | null => {
     });
   if (key.length === 2 && account === "company" && area === "idle-logout")
     return entry("idle", { account: null });
+  // Bis wann die Sitzung ohne zweite Stufe noch gilt (features/second-step-status).
+  if (key.length === 1 && account === "second-step") return entry("duty", { account: null });
   if (key.length === 2 && area === "principals") return entry("principals");
   if (key.length === 2 && area === "mailboxes") return entry("mailboxes", { ids: folderIds });
   if (key.length === 2 && area === "calendars")
@@ -157,7 +163,7 @@ const allowed = (key: readonly unknown[]): Described | null => {
     return folder
       ? entry("inbox", {
           id: JSON.stringify([account, "inbox", folder]),
-          needs: [inboxId(folder)],
+          needs: [[inboxId(folder)]],
           keep: firstPage,
         })
       : null;
@@ -170,13 +176,13 @@ const allowed = (key: readonly unknown[]): Described | null => {
     part === "unread-inbox" &&
     typeof second === "string"
   )
-    return entry("inbox", { needs: [inboxId(second)] });
+    return entry("inbox", { needs: [[inboxId(second)]] });
   if (area === "email" && key.length === 3) return entry("mail", { keep: openMail });
   if (area === "thread" && key.length === 3) return entry("thread");
   if (area === "contacts" && key.length === 3)
-    return entry("contacts", { needs: [part], keep: withoutMedia });
+    return entry("contacts", { needs: [[part]], keep: withoutMedia });
   if (area === "events" && key.length === 6 && second === "device")
-    return entry("events", { id: JSON.stringify([account, "events", part]), needs: [part] });
+    return entry("events", { id: JSON.stringify([account, "events", part]), needs: [[part]] });
   return null;
 };
 
@@ -190,6 +196,8 @@ export const changeOf = (key: readonly unknown[], data: unknown, at: number): Ch
   const limit = meta.kind === "mail" ? LIMITS.mailSize : LIMITS.entrySize;
   const value = text !== null && text.length <= limit ? text : null;
   const mail = meta.kind === "mail" && value !== null ? (kept as Mail) : null;
+  const thread = meta.kind === "thread" && value !== null ? (kept as Mail[]) : null;
+  const folders = ({ mailboxIds }: Mail) => Object.keys(mailboxIds);
   return {
     value,
     meta: {
@@ -197,7 +205,8 @@ export const changeOf = (key: readonly unknown[], data: unknown, at: number): Ch
       at,
       size: value?.length ?? 0,
       ids: value === null ? [] : (ids?.(data) ?? []),
-      ...(mail ? { needs: Object.keys(mail.mailboxIds), thread: mail.threadId } : {}),
+      ...(mail ? { needs: [folders(mail)], thread: mail.threadId } : {}),
+      ...(thread ? { needs: thread.map(folders) } : {}),
     },
   };
 };
@@ -206,6 +215,7 @@ export const changeOf = (key: readonly unknown[], data: unknown, at: number): Ch
 const LISTED_IN: Partial<Record<Kind, Kind>> = {
   inbox: "mailboxes",
   mail: "mailboxes",
+  thread: "mailboxes",
   events: "calendars",
   contacts: "addressBooks",
 };
@@ -217,7 +227,7 @@ const stillShared = (entries: Meta[]): Meta[] => {
     const list = LISTED_IN[kind];
     if (!list) return true;
     const ids = entries.find((entry) => entry.kind === list && entry.account === account)?.ids;
-    return needs.some((id) => ids?.includes(id));
+    return needs.every((group) => group.some((id) => ids?.includes(id)));
   };
   return entries.filter(
     (entry) => (entry.account === null || accounts.includes(entry.account)) && listed(entry),

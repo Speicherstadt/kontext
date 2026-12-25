@@ -118,7 +118,10 @@ const beforeSignOut = async () => {
 
 /** Ab dem Stichtag lässt der Server eine Sitzung ohne zweite Stufe nur noch zum Einrichten. */
 const onSecondStepRequired = () => {
-  if (!routePath().startsWith("/second-step")) goToSetup();
+  // Was sie nicht mehr laden darf, soll auch ohne Netz niemand mehr lesen.
+  void withinLimit(deviceCopy.forget, FORGET_LIMIT_MS).then(() => {
+    if (!routePath().startsWith("/second-step")) goToSetup();
+  });
 };
 const device = keepsCopy
   ? createDevice(queryClient, { onSignedOut: onUnauthorized, onOtherSession: leaveApp })
@@ -131,15 +134,20 @@ const makeClient = (session?: Session) =>
 
 // Nach dem Abmelden gilt die Anmeldung als beendet, auch wenn der Server nicht zu erreichen war;
 // der nächste Start holt es zuerst nach und zeigt die Anmeldung, bis es gelingt.
-const session =
+const firstAnswer =
   takeSignedOut() || !(await catchUpSignOut())
     ? null
     : await (device ? askSessionAtStart() : askSession());
 // Fehlt nur die Antwort, liest die installierte App vom Gerät.
 const kept =
-  device && session === "unknown" && openSignOut() === null
+  device && firstAnswer === "unknown" && openSignOut() === null
     ? await startFromDevice(queryClient)
     : null;
+// Liegt dort nichts, zählt doch der Server, auch wenn er langsam ist.
+const session =
+  device && firstAnswer === "unknown" && kept === null && openSignOut() === null
+    ? await askSession()
+    : firstAnswer;
 // Inzwischen kann ein anderer Tab abgemeldet haben; seine Nachricht kam hier noch nicht an.
 const signedIn = (session === "signed-in" || kept !== null) && openSignOut() === null;
 // Eine Kopie, die niemandem mehr gehört, geht spätestens jetzt, auch bei einem Start im Browser-Tab.
@@ -238,6 +246,8 @@ const App = () => {
       return;
     }
     routerContext.client = client;
+    // Der Server hat gerade geantwortet; was vom Gerät kam, gehörte zur Sitzung davor.
+    readingOffline.set(false);
     queryClient.clear();
     if (client) void device?.begin(client);
     void router.invalidate();

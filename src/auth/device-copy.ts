@@ -62,11 +62,13 @@ export const createDeviceCopy = (store: OfflineStore, now: () => number = Date.n
      */
     claim: async (): Promise<string | null> => {
       const session = currentSession.get();
-      if (session === ended.get() && openSignOut() === null) ended.set(null);
+      // Was das Leeren davor nicht mehr schaffte, kommt nicht zurück.
+      const leftover = session === ended.get();
+      if (leftover && openSignOut() === null) ended.set(null);
       await orForget(() =>
         store.update((index) => {
           if (validSession() === null) return "clear";
-          if (index && isOurs(index)) return "keep";
+          if (index && isOurs(index) && !leftover) return "keep";
           return {
             index: { version: COPY_VERSION, session: validSession()!, at: now(), entries: [] },
             put: [],
@@ -96,8 +98,9 @@ export const createDeviceCopy = (store: OfflineStore, now: () => number = Date.n
         }
         const { entries } = planSave(copy.index, [], now()).index;
         const has = (kind: Meta["kind"]) => entries.some((entry) => entry.kind === kind);
-        // Ohne die Frist wüsste niemand, ob die Zeit ohne Eingabe schon um ist.
-        if (!has("session") || !has("idle")) return null;
+        // Ohne die beiden Fristen wüsste niemand, ob die Zeit ohne Eingabe um ist oder die Sitzung
+        // ohne zweite Stufe schon gesperrt.
+        if (!has("session") || !has("idle") || !has("duty")) return null;
         return entries.map((entry) => parseEntry(entry, copy.values));
       }),
   };
