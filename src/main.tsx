@@ -21,7 +21,7 @@ import { parseSearch, stringifySearch } from "@/lib/search-params";
 import { withinLimit } from "@/lib/within-limit";
 import { getLocale } from "@/paraglide/runtime";
 import { PageError } from "@/shell/page-error";
-import { opensApp, StartScreen } from "@/shell/start-screen";
+import { opensApp, opensStart, StartScreen } from "@/shell/start-screen";
 import { routeTree } from "./routeTree.gen";
 import "./styles.css";
 
@@ -35,7 +35,7 @@ document.documentElement.lang = getLocale();
 // The app's shape at once, not a blank while the session is checked (start-screen.tsx); the
 // sign-in and the public pages keep the plain background.
 const root = createRoot(document.getElementById("root")!);
-if (opensApp(routePath())) root.render(<StartScreen />);
+if (opensApp(routePath())) root.render(<StartScreen tiles={opensStart(routePath())} />);
 
 // The demo answers /jmap and /api in the page (src/demo); before the first request. Written out,
 // not as a shared constant: Vite replaces it, so other builds leave the demo out entirely.

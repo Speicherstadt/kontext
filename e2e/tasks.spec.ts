@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { addMail, choose, login, unique } from "./helpers";
+import { addMail, choose, login, openTasksOnPhone, unique } from "./helpers";
 import { openMailbox } from "./sidebar";
 
 type ApiTask = {
@@ -172,14 +172,14 @@ test.describe("Aufgaben", () => {
 test.describe("Aufgaben am Handy @phone", () => {
   test("Schnelleingabe mit Priorität @phone", async ({ page }) => {
     await login(page, "max");
-    await page.getByRole("link", { name: "Aufgaben" }).click();
+    await openTasksOnPhone(page);
     await quickAddWithPriority(page);
   });
 
   test("legt eine Aufgabe für heute an und öffnet sie @phone", async ({ page }) => {
     const name = unique("Rückruf Bauamt");
     await login(page, "max");
-    await page.getByRole("link", { name: "Aufgaben" }).click();
+    await openTasksOnPhone(page);
     await page.getByRole("link", { name: "Heute", exact: true }).click();
     await page.getByRole("textbox", { name: "Neue Aufgabe" }).fill(name);
     await page.keyboard.press("Enter");
@@ -196,7 +196,7 @@ test.describe("Aufgaben am Handy @phone", () => {
   test("löscht die geöffnete Aufgabe @phone", async ({ page }) => {
     const name = unique("Leiter abholen");
     await login(page, "max");
-    await page.getByRole("link", { name: "Aufgaben" }).click();
+    await openTasksOnPhone(page);
     await page.getByRole("textbox", { name: "Neue Aufgabe" }).fill(name);
     await page.keyboard.press("Enter");
     await page.getByRole("link", { name: new RegExp(name) }).click();

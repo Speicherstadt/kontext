@@ -7,7 +7,7 @@ import { m } from "@/paraglide/messages";
 
 /** On the phone: the folder button, the search over everything and "Neue E-Mail". */
 export const PhoneBar = ({ accountLabel }: { accountLabel: string }) => (
-  <div className="flex items-center justify-between gap-2 md:hidden">
+  <div className="flex items-center justify-between gap-2 px-4 pt-3 md:hidden">
     <Link
       to="."
       search={(prev) => ({ ...prev, folders: true })}

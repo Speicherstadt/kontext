@@ -175,11 +175,19 @@ export const AddressedBadge = ({ address }: { address: string }) => {
  * Das Abzeichen des Postfachs in einer gemeinsamen Liste. Der Name bis zum @ bleibt immer: Er
  * unterscheidet info@ von rechnung@, neben einer Aufgabe bleibt so mehr als das Symbol.
  */
-const MailboxBadge = ({ label, title }: { label: string; title: string }) => {
+export const MailboxBadge = ({ label, title }: { label: string; title: string }) => {
   const at = label.lastIndexOf("@") + 1;
   return (
     <Tooltip label={title}>
-      <span className={cn(BADGE, "grid-cols-[auto_auto_minmax(1rem,max-content)]")}>
+      <span
+        className={cn(
+          BADGE,
+          // Ohne Domain („info@“ auf der Startseite) bliebe hinter dem @ eine Lücke.
+          at === label.length
+            ? "grid-cols-[auto_auto_auto]"
+            : "grid-cols-[auto_auto_minmax(1rem,max-content)]",
+        )}
+      >
         <Users size={12} aria-hidden="true" />
         {/* Beide Teile in einem Element, damit die Adresse am Stück im DOM steht; als Subgrid
             behalten sie die Spalten des Abzeichens. */}

@@ -1,4 +1,4 @@
-import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import { createFileRoute, Outlet, redirect, useLocation } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useChannels } from "@/chat-core/queries";
 import { useMe } from "@/directory/queries";
@@ -20,7 +20,7 @@ import { useInboxes } from "@/mail-core/accounts";
 import { useAppBadge } from "@/pwa/badge";
 import { AppShell, railButton } from "@/shell/app-shell";
 import { IdleGuard } from "@/shell/idle-guard";
-import { StartScreen } from "@/shell/start-screen";
+import { opensStart, StartScreen } from "@/shell/start-screen";
 
 export const Route = createFileRoute("/_app")({
   beforeLoad: ({ context, location }) => {
@@ -29,8 +29,12 @@ export const Route = createFileRoute("/_app")({
   component: AppLayout,
   // While the first page's route works (the JMAP session behind /mail): the page's shape, as
   // main.tsx shows it during the session check, instead of a blank.
-  pendingComponent: StartScreen,
+  pendingComponent: PendingScreen,
 });
+
+function PendingScreen() {
+  return <StartScreen tiles={opensStart(useLocation().pathname)} />;
+}
 
 function AppLayout() {
   usePush();

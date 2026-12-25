@@ -65,6 +65,78 @@ export const createNameOf = (env: Env) => async (token: string, email: string) =
   return displayName(env, token, (await response.json()) as JmapSession, email);
 };
 
+type InfoOf = (request: Request) => Promise<SessionInfo | null>;
+
+/**
+ * The addresses the person may send as: the identities of the mailboxes they may write to (their
+ * own, a shared one with "Lesen und senden"), as Stalwart lists them.
+ */
+const createSendersOf =
+  (env: Env, grants: Grants, infoOf: InfoOf) =>
+  async (request: Request): Promise<Sender[] | null> => {
+    const info = await infoOf(request);
+    const token = info && (await grants.accessToken(info.sessionId));
+    if (!info || !token) return null;
+    const response = await fetch(`${env.STALWART_URL}/jmap/session`, {
+      headers: { authorization: `Bearer ${token}` },
+    }).catch(() => null);
+    if (!response?.ok) return null;
+    const jmap = (await response.json()) as JmapSession;
+    const writable = info.accounts.filter((account) => !account.isReadOnly).map(({ id }) => id);
+    const lists = await Promise.all(
+      chunks(writable, callsPerRequest(jmap)).map(async (ids) => {
+        const answer = await fetch(onStalwart(env, jmap.apiUrl), {
+          method: "POST",
+          headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+          body: JSON.stringify({
+            using: ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:submission"],
+            methodCalls: ids.map((accountId) => ["Identity/get", { accountId }, accountId]),
+          }),
+        }).catch(() => null);
+        if (!answer?.ok) return [];
+        const { methodResponses } = (await answer.json()) as {
+          methodResponses: [string, { list?: Sender[] }][];
+        };
+        return methodResponses.flatMap(([name, args]) =>
+          name === "Identity/get" ? (args.list ?? []) : [],
+        );
+      }),
+    );
+    return lists.flat().map(({ email, name }) => ({ email: email.toLowerCase(), name }));
+  };
+
+const createIsGroup = (env: Env, grants: Grants, infoOf: InfoOf) => {
+  // Ob ein Konto eine Gruppe ist, ändert sich nicht; ohne Antwort wird beim nächsten Mal gefragt.
+  const groups = new Map<string, boolean>();
+
+  /** Ob ein Konto, das die Person öffnen darf, ein gemeinsames Postfach ist (Principal „group“). */
+  return async (request: Request, accountId: string): Promise<boolean> => {
+    const found = groups.get(accountId);
+    if (found !== undefined) return found;
+    const info = await infoOf(request);
+    const own = info?.accounts.find((account) => account.isPersonal)?.id;
+    const token = info && (await grants.accessToken(info.sessionId));
+    if (!own || !token) return false;
+    const response = await fetch(`${env.STALWART_URL}/jmap/`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body: JSON.stringify({
+        using: ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:principals"],
+        methodCalls: [
+          ["Principal/get", { accountId: own, ids: [accountId], properties: ["type"] }, "p"],
+        ],
+      }),
+    }).catch(() => null);
+    if (!response?.ok) return false;
+    const { methodResponses } = (await response.json()) as {
+      methodResponses: [string, { list?: { type?: string }[] }][];
+    };
+    const type = methodResponses[0]?.[1].list?.[0]?.type;
+    if (type) groups.set(accountId, type === "group");
+    return type === "group";
+  };
+};
+
 export const createSessionInfo = (env: Env, auth: Auth, grants: Grants) => {
   // The question itself, not its answer: `forget` drops one still under way, too.
   const known = new Map<string, { info: Promise<SessionInfo | null>; until: number }>();
@@ -116,72 +188,6 @@ export const createSessionInfo = (env: Env, auth: Auth, grants: Grants) => {
     }
   };
 
-  /**
-   * The addresses the person may send as: the identities of the mailboxes they may write to (their
-   * own, a shared one with "Lesen und senden"), as Stalwart lists them.
-   */
-  const sendersOf = async (request: Request): Promise<Sender[] | null> => {
-    const info = await infoOf(request);
-    const token = info && (await grants.accessToken(info.sessionId));
-    if (!info || !token) return null;
-    const response = await fetch(`${env.STALWART_URL}/jmap/session`, {
-      headers: { authorization: `Bearer ${token}` },
-    }).catch(() => null);
-    if (!response?.ok) return null;
-    const jmap = (await response.json()) as JmapSession;
-    const writable = info.accounts.filter((account) => !account.isReadOnly).map(({ id }) => id);
-    const lists = await Promise.all(
-      chunks(writable, callsPerRequest(jmap)).map(async (ids) => {
-        const answer = await fetch(onStalwart(env, jmap.apiUrl), {
-          method: "POST",
-          headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-          body: JSON.stringify({
-            using: ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:submission"],
-            methodCalls: ids.map((accountId) => ["Identity/get", { accountId }, accountId]),
-          }),
-        }).catch(() => null);
-        if (!answer?.ok) return [];
-        const { methodResponses } = (await answer.json()) as {
-          methodResponses: [string, { list?: Sender[] }][];
-        };
-        return methodResponses.flatMap(([name, args]) =>
-          name === "Identity/get" ? (args.list ?? []) : [],
-        );
-      }),
-    );
-    return lists.flat().map(({ email, name }) => ({ email: email.toLowerCase(), name }));
-  };
-
-  // Ob ein Konto eine Gruppe ist, ändert sich nicht; ohne Antwort wird beim nächsten Mal gefragt.
-  const groups = new Map<string, boolean>();
-
-  /** Ob ein Konto, das die Person öffnen darf, ein gemeinsames Postfach ist (Principal „group“). */
-  const isGroup = async (request: Request, accountId: string): Promise<boolean> => {
-    const found = groups.get(accountId);
-    if (found !== undefined) return found;
-    const info = await infoOf(request);
-    const own = info?.accounts.find((account) => account.isPersonal)?.id;
-    const token = info && (await grants.accessToken(info.sessionId));
-    if (!own || !token) return false;
-    const response = await fetch(`${env.STALWART_URL}/jmap/`, {
-      method: "POST",
-      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-      body: JSON.stringify({
-        using: ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:principals"],
-        methodCalls: [
-          ["Principal/get", { accountId: own, ids: [accountId], properties: ["type"] }, "p"],
-        ],
-      }),
-    }).catch(() => null);
-    if (!response?.ok) return false;
-    const { methodResponses } = (await response.json()) as {
-      methodResponses: [string, { list?: { type?: string }[] }][];
-    };
-    const type = methodResponses[0]?.[1].list?.[0]?.type;
-    if (type) groups.set(accountId, type === "group");
-    return type === "group";
-  };
-
   /** Someone's app fetches its JMAP session (src/jmap/client.ts): their access may have changed. */
   const forget = async (request: Request): Promise<void> => {
     const session = await auth.api.getSession({ headers: request.headers });
@@ -192,7 +198,7 @@ export const createSessionInfo = (env: Env, auth: Auth, grants: Grants) => {
     infoOf,
     forget,
     accountsOf: async (request: Request) => (await infoOf(request))?.accounts ?? null,
-    sendersOf,
-    isGroup,
+    sendersOf: createSendersOf(env, grants, infoOf),
+    isGroup: createIsGroup(env, grants, infoOf),
   };
 };

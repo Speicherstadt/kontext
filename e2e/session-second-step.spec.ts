@@ -9,7 +9,7 @@ import { provenSecondStep } from "../server/second-step";
 import { loginAtStalwart } from "../server/stalwart";
 import { totp } from "../src/lib/totp";
 import { signInWith } from "./company-helpers";
-import { login, STALWART } from "./helpers";
+import { landsOnStart, login, STALWART } from "./helpers";
 import { addPasskey, signInWithPasskey, withAuthenticator } from "./passkey-helpers";
 import { createPerson, type Person, turnOnCode } from "./second-step-helpers";
 
@@ -144,7 +144,7 @@ test.describe("Vermerk der zweiten Stufe", () => {
     const own = await ownBrowser(browser);
     await withAuthenticator(own);
     await signInWith(own, person.email, person.password);
-    await expect(own).toHaveURL(/\/mail\//);
+    await landsOnStart(own);
     await addPasskey(own, "Büro-PC", person.password);
 
     const answered = own.waitForResponse(

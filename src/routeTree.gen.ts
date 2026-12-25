@@ -23,6 +23,7 @@ import { Route as AppDocumentsRouteImport } from './routes/_app/documents'
 import { Route as AppPhoneRouteImport } from './routes/_app/phone'
 import { Route as AppSecureRouteImport } from './routes/_app/secure'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
+import { Route as AppStartRouteImport } from './routes/_app/start'
 import { Route as AppTasksRouteImport } from './routes/_app/tasks'
 import { Route as MeetIdRouteImport } from './routes/meet.$id'
 import { Route as SIdRouteImport } from './routes/s.$id'
@@ -99,6 +100,11 @@ const AppSettingsRoute = AppSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AppRoute,
 } as any)
+const AppStartRoute = AppStartRouteImport.update({
+  id: '/start',
+  path: '/start',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppTasksRoute = AppTasksRouteImport.update({
   id: '/tasks',
   path: '/tasks',
@@ -145,6 +151,7 @@ export interface FileRoutesByFullPath {
   '/phone': typeof AppPhoneRoute
   '/secure': typeof AppSecureRoute
   '/settings': typeof AppSettingsRoute
+  '/start': typeof AppStartRoute
   '/tasks': typeof AppTasksRoute
   '/meet/$id': typeof MeetIdRoute
   '/s/$id': typeof SIdRoute
@@ -165,6 +172,7 @@ export interface FileRoutesByTo {
   '/phone': typeof AppPhoneRoute
   '/secure': typeof AppSecureRoute
   '/settings': typeof AppSettingsRoute
+  '/start': typeof AppStartRoute
   '/tasks': typeof AppTasksRoute
   '/meet/$id': typeof MeetIdRoute
   '/s/$id': typeof SIdRoute
@@ -188,6 +196,7 @@ export interface FileRoutesById {
   '/_app/phone': typeof AppPhoneRoute
   '/_app/secure': typeof AppSecureRoute
   '/_app/settings': typeof AppSettingsRoute
+  '/_app/start': typeof AppStartRoute
   '/_app/tasks': typeof AppTasksRoute
   '/meet/$id': typeof MeetIdRoute
   '/s/$id': typeof SIdRoute
@@ -212,6 +221,7 @@ export interface FileRouteTypes {
     | '/phone'
     | '/secure'
     | '/settings'
+    | '/start'
     | '/tasks'
     | '/meet/$id'
     | '/s/$id'
@@ -232,6 +242,7 @@ export interface FileRouteTypes {
     | '/phone'
     | '/secure'
     | '/settings'
+    | '/start'
     | '/tasks'
     | '/meet/$id'
     | '/s/$id'
@@ -254,6 +265,7 @@ export interface FileRouteTypes {
     | '/_app/phone'
     | '/_app/secure'
     | '/_app/settings'
+    | '/_app/start'
     | '/_app/tasks'
     | '/meet/$id'
     | '/s/$id'
@@ -373,6 +385,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/start': {
+      id: '/_app/start'
+      path: '/start'
+      fullPath: '/start'
+      preLoaderRoute: typeof AppStartRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/tasks': {
       id: '/_app/tasks'
       path: '/tasks'
@@ -439,6 +458,7 @@ interface AppRouteChildren {
   AppPhoneRoute: typeof AppPhoneRoute
   AppSecureRoute: typeof AppSecureRoute
   AppSettingsRoute: typeof AppSettingsRoute
+  AppStartRoute: typeof AppStartRoute
   AppTasksRoute: typeof AppTasksRoute
   AppIndexRoute: typeof AppIndexRoute
   AppMailIndexRoute: typeof AppMailIndexRoute
@@ -454,6 +474,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppPhoneRoute: AppPhoneRoute,
   AppSecureRoute: AppSecureRoute,
   AppSettingsRoute: AppSettingsRoute,
+  AppStartRoute: AppStartRoute,
   AppTasksRoute: AppTasksRoute,
   AppIndexRoute: AppIndexRoute,
   AppMailIndexRoute: AppMailIndexRoute,

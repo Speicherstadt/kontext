@@ -2,7 +2,7 @@
 import { expect, type Page } from "@playwright/test";
 import { DEV_PASSWORD } from "../dev/config";
 import { deletePasskey, listPasskeys } from "../src/jmap/passkeys";
-import { jmapAs } from "./helpers";
+import { jmapAs, landsOnStart } from "./helpers";
 
 /**
  * A passkey on Chrome's virtual authenticator (DevTools' WebAuthn domain): it answers at once, as a
@@ -48,6 +48,9 @@ export const signInWithPasskey = async (page: Page) => {
   await page.context().clearCookies();
   await page.goto("/login");
   await page.getByRole("button", { name: "Mit Passkey anmelden" }).click();
+  await landsOnStart(page);
+  // Ohne Neuladen: Das Geheimnis der Anmeldung liegt nur im Speicher des Tabs.
+  await page.getByRole("navigation", { name: "Apps" }).getByRole("link", { name: /^Mail/ }).click();
   await expect(page).toHaveURL(/\/mail\//);
 };
 

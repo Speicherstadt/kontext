@@ -10,6 +10,14 @@ import {
 } from "./tour";
 
 describe("tourSteps", () => {
+  it("nennt die Schritte, die nur in der Mail etwas zu zeigen haben", () => {
+    const steps = tourSteps("desktop", { shared: true });
+    expect(steps.filter((step) => step.inMail).map((step) => step.id)).toEqual([
+      "compose",
+      "shared",
+    ]);
+  });
+
   it("points at the rail on a desktop, with the shared mailbox for whoever has one", () => {
     const steps = tourSteps("desktop", { shared: true });
     expect(steps.map((step) => step.id)).toEqual([

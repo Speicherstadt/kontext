@@ -32,7 +32,7 @@ describe("shortcuts", () => {
   });
   it("takes from a mail's frame only the keys the app acts on, and only as pressed by a person", () => {
     const base = { isTrusted: true, ctrlKey: false, metaKey: false, altKey: false };
-    for (const key of ["j", "e", "#", "U", "?", "Escape", "z"])
+    for (const key of ["j", "e", "#", "U", "?", "Escape", "z", "0", "1"])
       expect(isAppKey({ ...base, key })).toBe(true);
     expect(isAppKey({ ...base, key: "z", ctrlKey: true })).toBe(true);
     expect(isAppKey({ ...base, key: "P", metaKey: true })).toBe(true);
@@ -52,6 +52,9 @@ describe("shortcuts", () => {
     expect(shortcutCaps("send", pc)).toEqual(["Strg", "Enter"]);
     expect(shortcutCaps("send", { apple: false, ctrl: "Ctrl" })).toEqual(["Ctrl", "Enter"]);
     expect(shortcutCaps("send", { apple: true, ctrl: "Strg" })).toEqual(["⌘", "Enter"]);
+    // In einer Kombination ist der Großbuchstabe nur die Taste: Strg+K geht ohne Umschalt.
+    expect(shortcutCaps("searchAll", pc)).toEqual(["Strg", "K"]);
+    expect(shortcutCaps("searchAll", { apple: true, ctrl: "Strg" })).toEqual(["⌘", "K"]);
     // The first of several: "z", not Ctrl+Z.
     expect(shortcutCaps("undo", pc)).toEqual(["Z"]);
   });
