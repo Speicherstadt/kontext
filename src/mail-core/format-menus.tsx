@@ -29,6 +29,8 @@ const FormatMenu = ({
         <button
           type="button"
           aria-label={label}
+          // Kein aria-pressed, der Knopf öffnet ein Menü; mit erzwungenen Farben der Rahmen (styles.css).
+          data-highlighted={on || undefined}
           onMouseDown={(event) => event.preventDefault()}
           className={cn(
             "tap-area flex size-8 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-fg",

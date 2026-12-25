@@ -42,6 +42,14 @@ const systemColor = (page: Page, name: "GrayText" | "Highlight") =>
     return shown;
   }, name);
 
+/** Ob ein Element den Rahmen für Ausgewähltes und Hervorgehobenes trägt. */
+const expectFramed = async (page: Page, element: Locator) => {
+  await expect(element).toHaveCSS("outline-style", "solid");
+  await expect(element).toHaveCSS("outline-color", await systemColor(page, "Highlight"));
+  await expect(element).toHaveCSS("outline-offset", "-2px");
+};
+const expectPlain = (element: Locator) => expect(element).toHaveCSS("outline-style", "none");
+
 const sharedAccountId = async (mailbox: string) => {
   const { accounts } = await jmapAs("jonas").getSession();
   return Object.entries(accounts).find(([, { name }]) => name === address(mailbox))![0];
@@ -108,37 +116,56 @@ for (const colorScheme of ["light", "dark"] as const)
     test("ist zu sehen, was in Navigation, Filter, Auswahlfeld und Farbschema gewählt ist", async ({
       page,
     }) => {
-      const highlight = await systemColor(page, "Highlight");
-      const framed = async (element: Locator) => {
-        await expect(element).toHaveCSS("outline-style", "solid");
-        await expect(element).toHaveCSS("outline-color", highlight);
-      };
-      const plain = (element: Locator) => expect(element).toHaveCSS("outline-style", "none");
-
+      const framed = (element: Locator) => expectFramed(page, element);
       await page.getByRole("link", { name: /^Mail/ }).first().click();
       const filter = page.getByRole("navigation", { name: "Filter" });
       const all = filter.getByRole("link", { name: "Alle", exact: true });
       const unread = filter.getByRole("link", { name: "Ungelesen", exact: true });
       await framed(all);
-      await plain(unread);
+      await expectPlain(unread);
       await unread.click();
       await expect(unread).toHaveAttribute("aria-current", "page");
       await expect(all).not.toHaveAttribute("aria-current");
-      await plain(all);
+      await expectPlain(all);
 
       await page.goto("/settings?section=appearance");
       const nav = page.getByRole("link", { name: "Darstellung", exact: true });
       await framed(nav);
-      await plain(page.getByRole("link", { name: "Profil", exact: true }));
+      await expectPlain(page.getByRole("link", { name: "Profil", exact: true }));
       const theme = (name: string) => page.locator("label", { hasText: name }).first();
       await framed(theme("Wie das Gerät"));
-      await plain(theme("Dunkel"));
+      await expectPlain(theme("Dunkel"));
 
       await page.getByRole("combobox", { name: "Sprache" }).click();
-      await page.keyboard.press("ArrowDown");
       const options = page.getByRole("option");
+      await expect(options.nth(0)).toBeFocused();
+      await page.keyboard.press("ArrowDown");
       await framed(options.nth(1));
-      await plain(options.nth(0));
+      await expectPlain(options.nth(0));
+    });
+
+    test("ist im Menü nur der Eintrag gerahmt, den die Eingabetaste auslöst", async ({ page }) => {
+      await page.goto("/settings?section=appearance");
+      await page.getByRole("button", { name: address("max") }).click();
+      const entry = (name: string) => page.getByRole("menuitem", { name });
+      await entry("Einführung").hover();
+      await expectFramed(page, entry("Einführung"));
+      // Die Seite ist offen, der Router setzt dort aria-current.
+      await expect(entry("Einstellungen")).toHaveAttribute("aria-current", "page");
+      await expectPlain(entry("Einstellungen"));
+    });
+
+    test("ist im Kalenderblatt der gewählte Tag gerahmt, nicht heute", async ({ page }) => {
+      await page.goto("/calendar?event=new");
+      // Im selben Monat, damit beide Tage im Blatt stehen.
+      const chosen = berlinDay(berlinDay(0).endsWith("-01") ? 1 : -1);
+      await page.getByLabel("Beginn Datum").fill(chosen);
+      await page.getByRole("button", { name: "Kalender öffnen" }).first().click();
+      const sheet = page.getByRole("dialog", { name: "Datum wählen" });
+      await expectFramed(page, sheet.getByRole("gridcell", { selected: true }));
+      const today = sheet.locator(`[data-day="${berlinDay(0)}"]`);
+      await expect(today).toHaveAttribute("aria-current", "date");
+      await expectPlain(today);
     });
 
     test("ist ein deaktivierter Knopf in der Systemfarbe dafür, nicht halb durchsichtig", async ({
@@ -181,3 +208,30 @@ for (const colorScheme of ["light", "dark"] as const)
       expect(await background(entry.locator(":scope > span.rounded-full").last())).not.toBe(ground);
     });
   });
+
+test.describe("Am Handy @phone", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.emulateMedia({ forcedColors: "active" });
+    await login(page, "max");
+  });
+
+  test("ist über den Aufgaben die gewählte Ansicht gerahmt @phone", async ({ page }) => {
+    await page.goto("/tasks");
+    const views = page.getByRole("navigation", { name: "Aufgaben", exact: true });
+    const mine = views.getByRole("link", { name: "Meine Aufgaben" });
+    const today = views.getByRole("link", { name: "Heute" });
+    await expectFramed(page, mine);
+    await expectPlain(today);
+    await today.click();
+    await expect(today).toHaveAttribute("aria-current", "page");
+    await expect(mine).not.toHaveAttribute("aria-current");
+  });
+
+  test("gilt der Link zurück zur Übersicht nicht als offene Seite @phone", async ({ page }) => {
+    await page.goto("/settings?section=appearance");
+    const back = page.getByRole("main").getByRole("link", { name: "Einstellungen", exact: true });
+    await expect(back).toBeVisible();
+    await expect(back).not.toHaveAttribute("aria-current");
+    await expectPlain(back);
+  });
+});

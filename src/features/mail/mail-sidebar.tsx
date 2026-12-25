@@ -52,7 +52,7 @@ const BackLink = ({
     <Link
       to="."
       search={(prev) => ({ ...prev, folders: undefined })}
-      activeOptions={{ explicitUndefined: true }}
+      activeOptions={{ exact: true }}
       aria-label={m.mail_back()}
       className={BACK_CLASS}
     >

@@ -217,8 +217,9 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
 - **Erzwungene Farben** (Kontrastdesigns von Windows) nehmen Flächen und Schatten weg. Ausgewähltes, Offenes und
   Hervorgehobenes bekommt dann einen Rahmen in `Highlight`, Deaktiviertes `GrayText`, beides zentral in `src/styles.css`
   nach `aria-current`, `aria-pressed`, `aria-selected`, `data-highlighted` und `disabled`. Ein neuer Zustand braucht also
-  nur das passende Attribut. Setzt ein Link Suchwerte auf `undefined` oder leert sie, braucht er `activeOptions`, sonst
-  setzt der Router `aria-current` auch an ihm.
+  nur das passende Attribut, eine Karte um ein verstecktes Feld die Form `label > input.sr-only`. Der Router setzt
+  `aria-current` selbst und übergeht dabei Suchwerte, die nur in der Adresse stehen: Soll ein Link nur ohne sie als
+  aktiv gelten („Alle“ neben „Ungelesen“), braucht er `activeOptions={{ exact: true }}`.
 - `prefers-reduced-motion: reduce` schaltet Animationen, Übergänge und Smooth-Scroll sofort ab (`src/styles.css`).
 - Keine Layout-Animationen (`transition-all`) und kein Wachsen bei Hover (`hover:scale*`, geprüft in
   `src/design-rules.test.ts`).

@@ -122,7 +122,7 @@ export const FilterChips = ({
         to="."
         search={(prev) => ({ ...prev, ...option.set })}
         // Sonst hält der Router „Alle“ auch bei „Ungelesen“ für aktiv und setzt aria-current selbst.
-        activeOptions={{ explicitUndefined: true }}
+        activeOptions={{ exact: true }}
         aria-current={option.on ? "page" : undefined}
         className={cn(
           "tap-area flex h-7 pointer-coarse:h-9 shrink-0 items-center whitespace-nowrap rounded-md px-3 text-[13px] no-underline",

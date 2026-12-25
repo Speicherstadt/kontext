@@ -98,6 +98,19 @@ const isWeek = (view: View): boolean => view === "week" || view === "workweek";
 
 const useIsPhone = (): boolean => useMediaQuery("(max-width: 767px)");
 
+/** `exact`, sonst hielte der Router „Heute“ an jedem Tag für aktiv und setzte aria-current. */
+const TodayButton = () => (
+  <Button asChild size="sm" title={m.calendar_today()} shortcut="today">
+    <Link
+      to="/calendar"
+      search={(prev) => ({ ...prev, date: undefined })}
+      activeOptions={{ exact: true }}
+    >
+      {m.calendar_today()}
+    </Link>
+  </Button>
+);
+
 export const CalendarPage = ({ search }: { search: Search }) => {
   const today = dateKey(new Date());
   const selected = search.date ?? today;
@@ -219,16 +232,7 @@ export const CalendarPage = ({ search }: { search: Search }) => {
             <ChevronLeft size={16} />
           </Link>
         </Button>
-        <Button asChild size="sm" title={m.calendar_today()} shortcut="today">
-          <Link
-            to="/calendar"
-            search={(prev) => ({ ...prev, date: undefined })}
-            // Nur ohne Datum in der Adresse aktiv, sonst setzt der Router aria-current immer.
-            activeOptions={{ explicitUndefined: true }}
-          >
-            {m.calendar_today()}
-          </Link>
-        </Button>
+        <TodayButton />
         <Button asChild variant="ghost" size="iconSm" aria-label={m.calendar_next()}>
           <Link to="/calendar" search={(prev) => ({ ...prev, date: move(view, selected, 1) })}>
             <ChevronRight size={16} />
