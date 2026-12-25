@@ -4,7 +4,13 @@ import { totp } from "../src/lib/totp";
 import { signInWith } from "./company-helpers";
 import { login } from "./helpers";
 import { withAuthenticator } from "./passkey-helpers";
-import { createPerson, type Person, setDeadline, turnOnCode } from "./second-step-helpers";
+import {
+  createPerson,
+  type Person,
+  setDeadline,
+  setupsRemembered,
+  turnOnCode,
+} from "./second-step-helpers";
 
 const PAST = "2020-01-01T00:00:00.000Z";
 const FUTURE = "2099-01-15T12:00:00.000Z";
@@ -255,5 +261,52 @@ test.describe("Zweite Stufe als Pflicht", () => {
     // Liest bis zum Ende; bliebe die Verbindung offen, bräche das Zeitlimit ab.
     await stream.text();
     await expect(heading(own)).toBeVisible();
+  });
+
+  test("wer am Stichtag gerade schreibt, findet den Text in den Entwürfen", async ({
+    page,
+    browser,
+  }) => {
+    test.setTimeout(90_000);
+    const { own } = await signedInPerson(page, browser, "Tilda Tippt");
+    setDeadline(new Date(Date.now() + 25_000).toISOString());
+    await own.goto("/mail?compose=new");
+    await expect(own.getByRole("complementary", { name: /zweiten Stufe/ })).toBeVisible();
+    await own.getByLabel("Betreff").fill("Stichtagsmail");
+    await own.getByRole("textbox", { name: "Nachricht" }).click();
+    // Ohne Pause: Das Speichern zwei Sekunden nach der letzten Änderung kommt nie dran.
+    const typed = async (count: number): Promise<number> => {
+      if (own.url().includes("/second-step") || count > 300) return count;
+      const ok = await own.keyboard.type(`w${count} `, { delay: 40 }).then(
+        () => true,
+        () => false,
+      );
+      return ok ? typed(count + 1) : count;
+    };
+    expect(await typed(0)).toBeGreaterThan(10);
+    await expect(heading(own)).toBeVisible();
+    setDeadline(null);
+    await own.goto("/mail");
+    await own
+      .getByRole("link", { name: /Entwürfe/ })
+      .first()
+      .click();
+    await expect(own.getByText("Stichtagsmail").first()).toBeVisible();
+    await expect(own.getByText(/w0 w1 w2 w3/).first()).toBeVisible();
+  });
+
+  test("ein Code, der nicht auf dieser Seite entstand, wird auch gemeldet", async ({
+    page,
+    browser,
+  }) => {
+    test.setTimeout(60_000);
+    const { person, own } = await signedInPerson(page, browser, "Gerd Gestohlen");
+    setDeadline(FUTURE);
+    await setupsRemembered();
+    // Direkt bei Stalwart, wie es die Einstellungen tun und wie es ein Fremder täte.
+    await turnOnCode(person);
+    await expect(own.getByText("Zweite Stufe für Ihr Konto eingerichtet").first()).toBeVisible({
+      timeout: 20_000,
+    });
   });
 });

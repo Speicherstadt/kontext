@@ -2,6 +2,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { expect, type Page } from "@playwright/test";
 import { DUTY_KEY } from "../server/second-step-duty/policy";
+import { SEEN_KEY } from "../server/second-step-duty/setup-watch";
 import { createJmapClient } from "../src/jmap/client";
 import { enableTwoFactor } from "../src/jmap/settings";
 import { newSecret, otpauthUrl, totp } from "../src/lib/totp";
@@ -50,3 +51,16 @@ export const setDeadline = (from: string | null) => {
     sqlite.close();
   }
 };
+
+/** Wartet, bis der Server sich gemerkt hat, wer schon eine zweite Stufe hat (setup-watch.ts). */
+export const setupsRemembered = () =>
+  expect
+    .poll(() => {
+      const sqlite = new DatabaseSync(DATABASE, { timeout: 5_000 });
+      try {
+        return sqlite.prepare("SELECT 1 FROM company_setting WHERE key = ?").all(SEEN_KEY).length;
+      } finally {
+        sqlite.close();
+      }
+    })
+    .toBe(1);
