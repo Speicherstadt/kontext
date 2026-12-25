@@ -56,9 +56,15 @@ const useContactKeys = ({ book, edit }: ContactsSearch, focusSearch: () => void)
   );
 };
 
-export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
-  const { data: contacts, books, isPending, noAnswer } = useContacts(search.book);
+/** Die Kontakte und ob sie fehlen, weil die App ohne Netz liest und keine auf dem Gerät liegen. */
+const useReadableContacts = (book: ContactsSearch["book"]) => {
+  const { noAnswer, ...loaded } = useContacts(book);
   const reading = readingOffline.use();
+  return { ...loaded, missing: noAnswer && reading };
+};
+
+export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
+  const { data: contacts, books, isPending, missing } = useReadableContacts(search.book);
   const ownAccount = useContactsAccountId();
   const [text, setText] = useSearchWords(search.q);
   const [managing, setManaging] = useState(false);
@@ -131,10 +137,10 @@ export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
                 <Loading>
                   <PlaceholderRows lines={2} />
                 </Loading>
-              ) : shown.length === 0 && noAnswer && reading ? (
-                <p className="px-3 py-4 text-[14px] text-muted">{m.offline_contacts_missing()}</p>
-              ) : shown.length === 0 && text ? (
-                <p className="px-3 py-4 text-[14px] text-muted">{m.contacts_empty()}</p>
+              ) : shown.length === 0 && (missing || text) ? (
+                <p className="px-3 py-4 text-[14px] text-muted">
+                  {missing ? m.offline_contacts_missing() : m.contacts_empty()}
+                </p>
               ) : (
                 <>
                   {text.trim() ? null : <ContactViews manage={search.manage} />}

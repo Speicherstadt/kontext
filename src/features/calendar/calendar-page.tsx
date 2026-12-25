@@ -49,7 +49,14 @@ import { MiniMonth } from "./mini-month";
 import { MonthView, monthDays } from "./month-view";
 import { useEventMutations } from "./mutations";
 import { printCalendar } from "./print-calendar";
-import { calendarOf, isInvitation, mayEdit, useEvents, useMyAddresses } from "./queries";
+import {
+  type CalendarRef,
+  calendarOf,
+  isInvitation,
+  mayEdit,
+  useEvents,
+  useMyAddresses,
+} from "./queries";
 import { useTasksShown } from "./task-chip";
 import type { Moved } from "./use-drag";
 import { viewTitle } from "./view-title";
@@ -92,6 +99,34 @@ const move = (view: View, selected: string, direction: 1 | -1): string => {
   return addDays(selected, direction * { day: 1, week: 7, workweek: 7, agenda: AGENDA_DAYS }[view]);
 };
 
+/** Über der Ansicht: dass Termine noch laden oder ohne Netz nicht alle da sind. */
+const LoadState = ({
+  isPending,
+  calendars,
+  view,
+  selected,
+}: {
+  isPending: boolean;
+  calendars: CalendarRef[];
+  view: View;
+  selected: string;
+}) => {
+  // Der Tag lädt seine Woche mit, die Arbeitswoche das Wochenende; gemeint sind nur die gezeigten.
+  const week = workWeek(selected);
+  const shown =
+    view === "day"
+      ? { from: selected, to: selected }
+      : view === "workweek"
+        ? { from: week[0]!, to: week.at(-1)! }
+        : range(view, selected);
+  return (
+    <>
+      {isPending ? <p className="px-5 py-3 text-[13px] text-muted">{m.common_loading()}</p> : null}
+      <DeviceEventsNote calendars={calendars} {...shown} />
+    </>
+  );
+};
+
 const weekFrom = (first: string): string[] =>
   Array.from({ length: 7 }, (_, index) => addDays(first, index));
 
@@ -111,8 +146,6 @@ export const CalendarPage = ({ search }: { search: Search }) => {
   const workHours = useWorkHours();
   const { from, to } = range(view, selected);
   const { data: stored, calendars, isPending } = useEvents(from, to);
-  const shownRange =
-    view === "month" || view === "agenda" ? { from, to } : { from: days[0]!, to: days.at(-1)! };
   const birthdays = useBirthdayEvents(from, to);
   const events = birthdays.length ? [...stored, ...birthdays] : stored;
   const [managing, setManaging] = useState(false);
@@ -331,10 +364,12 @@ export const CalendarPage = ({ search }: { search: Search }) => {
             {phone && view === "day" ? (
               <DayStrip week={week} selected={selected} today={today} />
             ) : null}
-            {isPending ? (
-              <p className="px-5 py-3 text-[13px] text-muted">{m.common_loading()}</p>
-            ) : null}
-            <DeviceEventsNote calendars={calendars} {...shownRange} />
+            <LoadState
+              isPending={isPending}
+              calendars={calendars}
+              view={view}
+              selected={selected}
+            />
             {body}
           </>
         )}

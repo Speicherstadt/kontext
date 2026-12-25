@@ -220,6 +220,24 @@ const throwMethodError = (responses: Invocation[], allowed: readonly string[]): 
   throw jmapError(String(failed.description ?? failed.type), String(failed.type ?? "serverFail"));
 };
 
+/** Lädt eine Datei hoch; ihre Kennung nennen danach die Aufrufe. */
+const createUpload =
+  (
+    getSession: () => Promise<Session>,
+    doFetch: (input: string, init?: RequestInit) => Promise<Response>,
+    authHeaders: Record<string, string>,
+  ) =>
+  async (accountId: string, data: Blob | string, type: string) => {
+    const { uploadUrl } = await getSession();
+    const response = await doFetch(fillTemplate(uploadUrl, { accountId }), {
+      method: "POST",
+      headers: { "content-type": type, ...authHeaders },
+      body: data,
+    });
+    if (!response.ok) throw jmapError(await response.text(), "upload", response.status);
+    return (await response.json()) as { blobId: string; size: number; type: string };
+  };
+
 export const createJmapClient = ({
   origin,
   credentials,
@@ -313,17 +331,7 @@ export const createJmapClient = ({
     return first![1] as T;
   };
 
-  const upload = async (accountId: string, data: Blob | string, type: string) => {
-    const { uploadUrl } = await getSession();
-    const response = await doFetch(fillTemplate(uploadUrl, { accountId }), {
-      method: "POST",
-      headers: { "content-type": type, ...authHeaders },
-      body: data,
-    });
-    if (!response.ok) throw jmapError(await response.text(), "upload", response.status);
-    return (await response.json()) as { blobId: string; size: number; type: string };
-  };
-
+  const upload = createUpload(getSession, doFetch, authHeaders);
   const { downloadUrl, download, downloadHead } = createDownloads(getSession, doFetch, authHeaders);
 
   return {
