@@ -27,6 +27,8 @@ type Props = {
   unread: number;
   /** Die Zeilen nennen den Empfänger statt des Absenders (Gesendet). */
   showRecipient?: boolean;
+  /** Nur mir zugewiesene Mails (list-frame.tsx). */
+  allMine?: boolean;
   filters?: ReactNode;
   empty?: string;
   /** Adds to each row, e.g. the folder and the words to mark in search results. */
@@ -53,6 +55,7 @@ export const MergedList = ({
   accountLabel = title,
   unread,
   showRecipient = false,
+  allMine,
   filters,
   empty,
   decorate,
@@ -122,6 +125,7 @@ export const MergedList = ({
         onNearEnd={onNearEnd}
         search={search}
         showRecipient={showRecipient}
+        allMine={allMine}
         isDraft={false}
         filters={filters}
         empty={empty}

@@ -24,7 +24,6 @@ import type { Picture } from "@/lib/photo";
 import { sendTimeLabel } from "@/lib/schedule";
 import { m } from "@/paraglide/messages";
 import { CategoryChips } from "../categories/category-chips";
-import { AssignmentChip } from "./assignment";
 import { ExternalMark } from "./external-mark";
 import { FirstContactMark } from "./first-contact-mark";
 import type { Row } from "./list-frame";
@@ -81,20 +80,23 @@ export const PickColumn = ({
   </div>
 );
 
-/** Who, how many in the conversation, the flag and the date. */
+/** Who, how many in the conversation, whose task it is in the team, the flag and the date. */
 export const TopLine = ({
   row,
   who,
   unread,
   group,
+  assignment,
 }: {
   row: Row;
   who: string;
   unread: boolean;
   group?: Group;
+  /** Wem die Mail zugewiesen ist: hier statt unter den Abzeichen, wo volle Zeilen es abschnitten. */
+  assignment?: ReactNode;
 }) => (
   <span className="flex items-baseline gap-2">
-    <span className={cn("min-w-0 flex-1 truncate", unread && "font-semibold")}>
+    <span className={cn("min-w-0 truncate", unread && "font-semibold")}>
       {unread ? (
         <>
           {/* Erzwungene Farben verwerfen den Akzent; eine Farbe des Systems hält den Punkt sichtbar. */}
@@ -107,22 +109,29 @@ export const TopLine = ({
       ) : null}
       <Highlighted text={who || "—"} terms={row.highlight} />
       {group && group.count > 1 ? (
-        <>
-          <span aria-hidden="true" className="ml-1.5 font-mono text-[12px] font-normal text-muted">
-            {group.count}
-          </span>
-          <span className="sr-only">, {m.mail_thread_count({ count: group.count })}</span>
-        </>
+        <span className="sr-only">, {m.mail_thread_count({ count: group.count })}</span>
       ) : null}
     </span>
+    {/* Neben den Namen, nicht darin: Kürzen Abzeichen und Flagge sie, bleibt die Zahl stehen. */}
+    {group && group.count > 1 ? (
+      <span aria-hidden="true" className="-ml-0.5 shrink-0 font-mono text-[12px] text-muted">
+        {group.count}
+      </span>
+    ) : null}
+    {assignment}
     {isFlagged(row.email) ? (
       <Flag
         size={12}
-        className="shrink-0 fill-flag-ink text-flag-ink"
+        className="ml-auto shrink-0 fill-flag-ink text-flag-ink"
         aria-label={m.mail_flagged()}
       />
     ) : null}
-    <span className="shrink-0 font-mono text-[12px] text-muted">
+    <span
+      className={cn(
+        "shrink-0 font-mono text-[12px] text-muted",
+        !isFlagged(row.email) && "ml-auto",
+      )}
+    >
       {listDate(row.email.receivedAt, new Date())}
     </span>
   </span>
@@ -164,7 +173,7 @@ export const AddressedBadge = ({ address }: { address: string }) => {
 
 /**
  * Das Abzeichen des Postfachs in einer gemeinsamen Liste. Der Name bis zum @ bleibt immer: Er
- * unterscheidet info@ von rechnung@, neben Aufgabe oder Zuweisung bleibt so mehr als das Symbol.
+ * unterscheidet info@ von rechnung@, neben einer Aufgabe bleibt so mehr als das Symbol.
  */
 const MailboxBadge = ({ label, title }: { label: string; title: string }) => {
   const at = label.lastIndexOf("@") + 1;
@@ -318,7 +327,6 @@ export const MarksLine = ({
         {m.search_in_attachment()}
       </span>
     ) : null}
-    {shared ? <AssignmentChip email={row.email} compact /> : null}
     {noted ? <NotesMark /> : null}
     <CategoryChips categories={categories} max={2} />
     <Preview row={row} openedPreview={openedPreview} />

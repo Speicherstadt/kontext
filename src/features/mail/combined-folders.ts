@@ -70,6 +70,8 @@ export type CombinedFolder = {
   bySendTime?: boolean;
   /** Zeigt bei Mails, die der Server noch hält („Später senden“), ihre Zeit, wie im einzelnen Gesendet. */
   showsHeld?: boolean;
+  /** Nur mir zugewiesene Mails: Die Zeilen heben das dann nicht einzeln hervor. */
+  allMine?: boolean;
   empty?: () => string;
 };
 
@@ -114,6 +116,7 @@ export const COMBINED_FOLDERS: readonly CombinedFolder[] = [
     count: "matches",
     shownFrom: 1,
     showsFolder: true,
+    allMine: true,
     empty: m.mail_mine_empty,
   },
   {
