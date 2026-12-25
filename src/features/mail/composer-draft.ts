@@ -160,6 +160,8 @@ const useAutosave = (
   latestKey.current = changeKey;
   useEffect(() => {
     if (!state.initialized.current || state.sending || changeKey === lastSaved.current) return;
+    // Nur gefüllt, noch nichts geschrieben. Ein Entwurf, den es schon gibt, zieht dagegen immer nach.
+    if (!state.savedDraft.current && nothingToKeep()) return;
     const timer = setTimeout(() => void save().catch(() => undefined), 2000);
     return () => clearTimeout(timer);
   });

@@ -141,6 +141,7 @@ Versions without an entry are left out.
   snoozed mail, now show for the others without a reload. So do new profile photos (#660).
 - Settings: a snippet that a colleague deletes while you edit it keeps its form, and a failed save now says so
   (#660).
+- Mail: a reply you only open, or a new mail with nothing but your signature, no longer becomes a draft after two seconds.
 - Mail: several signatures. Under Settings → Signature you keep further ones with a name and choose for every address the
   default for new mails and the one for replies and forwarded mails, “None” included. “Choose signature” swaps it
   while you write, and drafts keep the choice. The company can offer several templates; “Apply to everyone” now

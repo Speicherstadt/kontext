@@ -12,6 +12,7 @@ import {
   address,
   choose,
   discardWritten,
+  findMails,
   inboxMails,
   jmapAs,
   login,
@@ -197,7 +198,7 @@ test("beim Schreiben wählen: bleibt im Entwurf und beim Absenderwechsel, kommt 
   }
 });
 
-test("mit der Tastatur „Keine“, und eine unberührte Antwort gilt nicht als geschrieben", async ({
+test("mit der Tastatur „Keine“, und eine unberührte Antwort wird kein Entwurf", async ({
   page,
 }) => {
   const subject = unique("Rückfrage Therme");
@@ -217,6 +218,9 @@ test("mit der Tastatur „Keine“, und eine unberührte Antwort gilt nicht als 
       await expect(bodyOf(page)).toContainText(SHORT.text);
     };
     await answer();
+    // Länger, als das automatische Speichern wartet.
+    await page.waitForTimeout(4_000);
+    expect(await findMails("jonas", "jonas", [`Re: ${subject}`])).toHaveLength(0);
     // Ohne Rückfrage: Auch der eigene Standard für Antworten ist nichts Geschriebenes.
     await page.getByRole("button", { name: "Verwerfen" }).click();
     await expect(bodyOf(page)).toHaveCount(0);

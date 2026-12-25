@@ -98,7 +98,7 @@ describe("closing a mail that cannot be saved", () => {
   });
 });
 
-describe("the autosave", () => {
+describe("the autosave of a mail nobody has written in", () => {
   it("leaves an answer as it was opened alone, and saves it once something is written", async () => {
     vi.useFakeTimers();
     const { result, rerender, draftMail } = writing({ mode: "reply" }, undefined, "", false);
