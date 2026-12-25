@@ -89,13 +89,13 @@ export const AssignMenu = ({ accountId, email }: { accountId: string; email: Ema
 const chipColors = (mine: boolean) => (mine ? "bg-mine-fill text-white" : "bg-subtle text-muted");
 
 const assignmentLabel = ({ done }: Assignment, name: string) => {
-  if (!done) return m.mail_assigned_to({ name });
+  if (!done) return name ? m.mail_assigned_to({ name }) : m.mail_assigned();
   return name ? m.mail_assigned_done_by({ name }) : m.mail_assigned_done();
 };
 
 /**
  * "Zugewiesen an Anna" or "Erledigt · Anna" over the open mail. In the list (`compact`), behind the
- * sender, only the first name; the icon tells the two apart, a screen reader reads the whole.
+ * sender, only the first name or "Erledigt"; a screen reader reads the whole.
  */
 export const AssignmentChip = ({
   email,
@@ -116,15 +116,15 @@ export const AssignmentChip = ({
       title={label}
       className={cn(
         "inline-flex shrink-0 items-center gap-1 rounded-full font-medium",
-        compact ? "h-[18px] px-1.5 text-[11px]" : "self-start px-2 py-0.5 text-[12px]",
+        compact ? "h-[18px] self-center px-1.5 text-[11px]" : "self-start px-2 py-0.5 text-[12px]",
         chipColors(isMine(email, me)),
       )}
     >
       <Icon size={compact ? 12 : 14} aria-hidden="true" />
       {compact ? (
         <>
-          <span aria-hidden="true" className="max-w-20 truncate">
-            {name.split(" ")[0] || label}
+          <span aria-hidden="true" className="max-w-14 truncate">
+            {done ? m.mail_assigned_done() : name.split(" ")[0] || label}
           </span>
           <span className="sr-only">{label}</span>
         </>

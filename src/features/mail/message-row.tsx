@@ -153,7 +153,7 @@ const MineTint = () => (
   // Hinter dem Bild, endet vor dem Text: Der steht weiter auf der Farbe der Zeile.
   <span
     aria-hidden="true"
-    className="absolute inset-y-0 left-0 w-12 rounded-l-[10px] bg-linear-to-r from-mine/40 to-transparent"
+    className="pointer-events-none absolute inset-y-0 left-0 w-12 rounded-l-[10px] bg-linear-to-r from-mine/40 to-transparent"
   />
 );
 

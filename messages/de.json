@@ -2831,6 +2831,7 @@
   "mail_assign_me": "Mir zuweisen",
   "mail_assign_nobody": "Niemandem",
   "mail_assign_done": "Erledigt",
+  "mail_assigned": "Zugewiesen",
   "mail_assigned_to": "Zugewiesen an {name}",
   "mail_assigned_done": "Erledigt",
   "mail_assigned_done_by": "Erledigt · {name}",

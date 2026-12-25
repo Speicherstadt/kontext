@@ -40,7 +40,7 @@ IMAP and SMTP.
   part, its heading (or parent folder) is marked.
 - **Assigning mails:** In info@, “Assign” gives a mail to a person (“Assign to me”, a
   colleague from the mailbox, nobody) and ticks it off as “Done”. Everyone in the mailbox sees it on the mail and
-  in the list, there behind the sender (“Anna”, with a tick once it is done). Your own open ones stand
+  in the list, there behind the sender (“Anna”, then “Done”). Your own open ones stand
   out in teal, with a tint at the row's edge. The filters “Assigned to me” and “Open” show what is
   still waiting for you or for the team; under “Assigned to me” no row is marked, as all are yours.
   Archiving a mail assigned to you ticks it off as “Done”; “Undo” takes back both. If you make a task
