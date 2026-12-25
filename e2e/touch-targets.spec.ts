@@ -165,7 +165,12 @@ test.describe("Tippziele @phone", () => {
     const second = page.getByTitle("c@d.de", { exact: true });
     await expect(second).toBeVisible();
     expect(await taken(to)).toEqual([]);
-    expect((await taken(second)).filter((name) => name?.includes("a@b.de"))).toEqual([]);
+    // Am linken Rand in der Mitte: Die runden Ecken gehören nicht zur Adresse.
+    const own = await second.evaluate((element) => {
+      const { left, top, height } = element.getBoundingClientRect();
+      return element.contains(document.elementFromPoint(left + 1, top + height / 2));
+    });
+    expect(own).toBe(true);
   });
 
   test("Checkbox mit Hinweis: Ein Tipp auf den Hinweis schaltet sie nicht um", async ({ page }) => {
@@ -175,10 +180,24 @@ test.describe("Tippziele @phone", () => {
     const box = dialog.getByRole("checkbox", { name: "Privat" });
     const label = box.locator("xpath=..");
     const hint = dialog.locator(`[id="${await box.getAttribute("aria-describedby")}"]`);
-    const { left, top } = await drawn(hint);
-    await page.touchscreen.tap(left + 40, top + 2);
+    const { left, y } = await drawn(hint);
+    await page.touchscreen.tap(left + 40, y);
     await expect(box).not.toBeChecked();
     expect((await drawn(label)).height).toBeGreaterThanOrEqual(TARGET);
+  });
+
+  test("Schalter mit Text: Seine Fläche reicht nicht in den Hinweis darunter", async ({ page }) => {
+    await login(page);
+    await page.goto("/settings?section=appearance");
+    const toggle = page.getByRole("switch", { name: "Mails als Unterhaltungen gruppieren" });
+    const hint = page.locator(`[id="${await toggle.getAttribute("aria-describedby")}"]`);
+    const { left, top } = await drawn(hint);
+    const own = await hint.evaluate(
+      (element, [x, y]) => element.contains(document.elementFromPoint(x!, y!)),
+      [left + 40, top + 3],
+    );
+    expect(own).toBe(true);
+    expect((await drawn(toggle)).height).toBeGreaterThanOrEqual(TARGET);
   });
 
   test("Ordner öffnen sich, auch dicht neben ihrem Menü", async ({ page }) => {
