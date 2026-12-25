@@ -75,7 +75,8 @@ export const ContactSelectionBar = ({
   });
 
   return (
-    <div ref={bar} className="flex items-center gap-1">
+    // Wie in der Mail: Bei Touch endet jede Tippfläche in der Lücke.
+    <div ref={bar} className="flex items-center gap-1 pointer-coarse:[&_button]:after:-inset-x-0.5">
       <label className="tap-area flex size-8 items-center justify-center rounded-lg hover:bg-hover">
         <Checkbox
           ref={(box) => {
