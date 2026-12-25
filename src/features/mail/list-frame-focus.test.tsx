@@ -38,7 +38,7 @@ vi.mock("./queries", () => ({ useMailAccounts: () => [], useAllMailboxes: () => 
 vi.mock("./row-menu", () => ({ useRowMenu: () => ({ menuFor: () => null, dialog: null }) }));
 vi.mock("./swipe-action", () => ({ useSwipeAction: () => () => undefined }));
 vi.mock("./use-thread-info", () => ({
-  useThreadInfo: () => ({ answers: new Map(), groups: new Map() }),
+  useThreadInfo: () => ({ answers: new Map(), groups: new Map(), overdue: new Map() }),
 }));
 vi.mock("@/components/shell/tab-bar-slot", () => ({ TabBar: () => null }));
 vi.mock("@/features/notifications/device-offer", () => ({ DeviceOffer: () => null }));
