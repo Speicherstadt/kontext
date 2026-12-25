@@ -4,6 +4,7 @@
  * Shared by both so they make the same user, session, grant and cookie.
  */
 import { setSessionCookie } from "better-auth/cookies";
+import type { SecondStep } from "./second-step";
 import { type StalwartTokens, whoAmI } from "./stalwart";
 
 /** The context of a Better Auth endpoint (what setSessionCookie takes). */
@@ -12,9 +13,12 @@ type GenericEndpointContext = Parameters<typeof setSessionCookie>[0];
 /** The name the person sends mail as, from their Stalwart account (session-info.ts). */
 export type NameOf = (accessToken: string, email: string) => Promise<string>;
 
+/** Where a session's tokens come from: the provider's issuer (null: Stalwart) and the second step. */
+export type GrantOrigin = { issuer?: string | null; secondStep?: SecondStep | null };
+
 /** Where the session's tokens are kept (auth.ts, createGrants). */
 export type SaveGrant = {
-  save: (sessionId: string, tokens: StalwartTokens, issuer?: string) => Promise<void>;
+  save: (sessionId: string, tokens: StalwartTokens, origin?: GrantOrigin) => Promise<void>;
 };
 
 /**
@@ -26,7 +30,7 @@ export const openSession = async (
   ctx: GenericEndpointContext,
   deps: { stalwartUrl: string; grants: SaveGrant; nameOf: NameOf },
   tokens: StalwartTokens,
-  issuer?: string,
+  origin: GrantOrigin,
 ): Promise<{ email: string; session: string }> => {
   // Stalwart may accept a bare name; the account's real address comes from the session.
   const { email } = await whoAmI(deps.stalwartUrl, tokens.accessToken);
@@ -40,7 +44,7 @@ export const openSession = async (
       : await adapter.updateUser(found.user.id, { name })
     : await adapter.createUser({ email, name, emailVerified: true }, { method: "stalwart" });
   const session = await adapter.createSession(user.id);
-  await deps.grants.save(session.id, tokens, issuer);
+  await deps.grants.save(session.id, tokens, origin);
   await setSessionCookie(ctx, { session, user });
   return { email, session: session.id };
 };

@@ -140,9 +140,10 @@ export const ssoSignIn = (deps: SsoSignInDeps) => {
           if (tokens.status !== "ok")
             throw ctx.redirect(toLogin(tokens.status === "rejected" ? "failed" : "unavailable"));
           // Stalwart checks the token here (whoAmI): audience, scopes, the account's domain.
-          const opened = await openSession(ctx, deps, tokens.tokens, client.issuer).catch(
-            (error: Error) => error,
-          );
+          const opened = await openSession(ctx, deps, tokens.tokens, {
+            issuer: client.issuer,
+            secondStep: "sso",
+          }).catch((error: Error) => error);
           if (opened instanceof Error) {
             console.warn(`Anmeldung über Firmenkonto: Stalwart lehnt ab (${opened.message})`);
             throw ctx.redirect(toLogin("failed"));
