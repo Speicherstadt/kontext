@@ -2502,7 +2502,7 @@ seen in `login()` (`e2e/helpers.ts`), except with `{ tour: true }`.
 Keyboard shortcuts are single keys as in Gmail (and Ctrl+K, [Searching everything](#suche-ueber-alles)) and are listed in `src/lib/shortcuts.ts`; the help
 (`?` or the keyboard icon at the bottom of the bar) and the settings show the same list. While an
 input field or a dialog has focus, no key does anything. A checkbox counts as an input field, except
-for the keys of the calendar, of the contacts (not while editing) and of the app bar (`onCheckbox` in
+for the keys of the calendar, of the contacts (not while editing), of the app bar and for `/`, `j` and `k` in the mail list (`onCheckbox` in
 `src/components/use-shortcuts.ts`): closing the context menu of a calendar or a task leaves the focus
 on its checkbox. The same goes for Esc in mail and contacts: it first clears the selection; the open mail
 closes only with the next press (`last`), not while the key is held.
@@ -3274,6 +3274,19 @@ Stalwart tokens are stored encrypted (AES-GCM) in SQLite, per session. The acces
 with the refresh token when needed; Stalwart extends the latter as long as it is used. This way
 the app stays signed in on the phone until you sign out (session 90 days, renewed on use).
 
+**Which second step a session signed in with** is noted next to its tokens (`stalwart_grant.second_step`,
+`server/second-step.ts`): `code`, `passkey`, `sso` (company account) or empty when none is proven. Nothing
+depends on it yet; it prepares a required second step
+([#422](https://github.com/Speicherstadt/kontext/issues/422)). Stalwart accepts any code for an account that
+has none, so a code sent along proves nothing: only then does the server ask Stalwart, with the new token,
+whether the account has one (`x:AccountPassword/get`, `otpUrl`), and then has it check the same code once
+more, because the person may have set theirs up in between. If that fails or takes longer than five
+seconds in all, the sign-in succeeds and the note stays empty. It also stays empty when someone signs in on behalf of
+another account (`anna@…%admin`), because Stalwart then checks the other person's code. The note
+survives renewing the token. An app password or agent takes the note of the session it is created in; if that
+is empty, it gets `code` when the code asked for at that moment is proven in the same way. Sessions from before the update
+are `sso` if they have an issuer, otherwise empty.
+
 **A page that cannot be drawn or loaded** gives way to a note with “To the overview” (the same page without
 the open mail or event) and “Reload” (`src/shell/page-error.tsx`, the router's `defaultErrorComponent`); the
 sidebar and the phone's tab bar stay. The error itself is only in the browser console, because it can quote
@@ -3428,7 +3441,7 @@ Lax, so that the redirect back brings it along). `GET /api/auth/sso/callback` ex
 client secret for the tokens, queries Stalwart's JMAP session with the access token – in doing so
 Stalwart checks the token and names the account – and creates the session as with a sign-in with
 password (`server/open-session.ts`). The provider's tokens are stored encrypted in
-`stalwart_grant`, with the issuer in `issuer`; they are renewed and revoked at the provider
+`stalwart_grant`, with the issuer in `issuer` and `sso` as the [second step](#anmeldung); they are renewed and revoked at the provider
 (`server/sso/grants.ts`, RFC 7009 only where it has a revocation endpoint; Entra ID has none).
 Without `offline_access` the provider gives no refresh token, and the session ends with the
 access token. Here too the browser only holds the session cookie; JMAP goes to Stalwart with the provider's

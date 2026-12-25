@@ -66,6 +66,8 @@ export const stalwartGrant = sqliteTable("stalwart_grant", {
    * (server/sso): its tokens are renewed there, not at Stalwart. Null for Stalwart's own.
    */
   issuer: text("issuer"),
+  /** The second step the session signed in with (server/second-step.ts); null when none is proven. */
+  secondStep: text("second_step", { enum: ["code", "passkey", "sso"] }),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
 });
 

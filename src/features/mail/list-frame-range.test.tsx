@@ -4,10 +4,11 @@ import { afterEach, expect, it, vi } from "vitest";
 import type { EmailSummary } from "@/jmap/types";
 import { ListFrame, type Row } from "./list-frame";
 
+const go = vi.hoisted(() => vi.fn());
 const route = vi.hoisted(() => ({ accountId: "" }));
 vi.mock("@tanstack/react-router", () => ({
   Link: () => null,
-  useNavigate: () => vi.fn(),
+  useNavigate: () => go,
   useParams: () => route,
 }));
 // jsdom misst nichts: Der Virtualizer zeigte sonst keine Zeile.
@@ -17,6 +18,8 @@ vi.mock("@tanstack/react-virtual", () => ({
     options: { scrollMargin: 0 },
     getVirtualItems: () => Array.from({ length: count }, (_, index) => ({ index, start: 0 })),
     getTotalSize: () => count * 92,
+    scrollToIndex: () => undefined,
+    scrollElement: null,
     measureElement: () => undefined,
   }),
 }));
@@ -164,4 +167,17 @@ it("Esc hebt die Auswahl auf, auch mit dem Fokus auf einem Kästchen, nicht aus 
   fireEvent.keyDown(field, { key: "Escape" });
   field.remove();
   expect(screen.queryAllByRole("button", { pressed: true })).toEqual([]);
+});
+
+it("j geht nach dem Ankreuzen neben dem Kästchen von dieser Mail aus", () => {
+  route.accountId = "jonas";
+  show(
+    ["1", "2", "3", "4", "5"].map((id) => ({ email: mail(id) })),
+    { email: "1" },
+  );
+  // Die Spalte nimmt den Klick an, aber keinen Fokus: Er steht danach auf der Seite.
+  fireEvent.click(screen.getByText("3"));
+  expect(picked()).toEqual(["3"]);
+  fireEvent.keyDown(document.body, { key: "j" });
+  expect(go.mock.lastCall![0].search({}).email).toBe("4");
 });

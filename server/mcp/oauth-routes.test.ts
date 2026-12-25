@@ -31,6 +31,7 @@ const deps = (patch: Partial<ConsentDeps> = {}) => {
     grants: { save },
     userOf: async () => ({ id: "u1", email: "jonas@weber-haustechnik.test" }),
     login: async () => ({ status: "ok", tokens }),
+    secondStepFor: async () => "passkey",
     mayTryPassword: () => true,
     revokeClient,
     ...patch,
@@ -56,7 +57,7 @@ describe("/api/mcp-oauth/consent", () => {
       { accept: true, scope: "openid offline_access read", oauth_query: query },
       expect.any(Headers),
     );
-    expect(save).toHaveBeenCalledWith("s2", tokens);
+    expect(save).toHaveBeenCalledWith("s2", tokens, { secondStep: "passkey" });
     expect(connections.createOAuth).toHaveBeenCalledWith("u1", "s2", "Claude", "claude", ["read"]);
   });
 

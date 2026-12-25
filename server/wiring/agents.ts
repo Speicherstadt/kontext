@@ -22,6 +22,7 @@ import {
   type McpDeps,
 } from "../mcp/routes";
 import { taskApiOf } from "../mcp/writer";
+import { secondStepFor } from "../second-step";
 import { loginAtStalwart } from "../stalwart";
 import { createTaskRoutes } from "../tasks/routes";
 import type { SignIn } from "./sign-in";
@@ -70,6 +71,12 @@ export const mountAgents = async (
     userOf: async (request) =>
       (await auth.api.getSession({ headers: request.headers }))?.user ?? null,
     login: (credentials) => loginAtStalwart(env.STALWART_URL, credentials),
+    secondStepFor: secondStepFor({
+      stalwartUrl: env.STALWART_URL,
+      sessionOf: async (request) =>
+        (await auth.api.getSession({ headers: request.headers }))?.session.id ?? null,
+      grants,
+    }),
     // The same task routes, as the agent's owner: the same rights, notices and live updates.
     tasksFor: (accounts, name) =>
       taskApiOf(createTaskRoutes({ ...taskNotices, accountsOf: accounts, nameOf: name })),

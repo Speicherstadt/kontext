@@ -12,6 +12,8 @@ Versions without an entry are left out.
   teal everywhere. Some task columns and file types change color, for example “Waiting” from orange to
   yellow. In the calendar only orange changes, it is brighter now.
 - Settings: the selected days under your working hours now have white text on blue and are easier to read.
+- Security: a website behind a subscribed calendar can no longer stop the Kontext server with an invalid answer.
+  Kontext also recognizes more internal network addresses and does not fetch anything from them. Please update.
 - Mail and contacts on the phone: everything above the list (title, search, filters) now scrolls away with it, so
   more of the list fits on the screen; at the very top it is back. While you are selecting, the bar with the actions
   stays at the top. Opening a mail right after scrolling and going back no longer shows an empty list (#604).
@@ -20,6 +22,10 @@ Versions without an entry are left out.
   badges no longer cuts it off; what colleagues have is now grey, like what is done, which says “Done”.
   The badge over the open mail has the same colors. Under “Assigned to me” no row is marked, as all
   are yours.
+- Contacts: on tablets, too, “Select” above the list starts a selection, and a tap on a row then selects it.
+  Shift-click selects from the contact that is open, as in the mail list (#752).
+- Mail: `j` and `k` also work right after ticking a mail and go on from there, and in a folder the buttons above a selection no
+  longer move with the first mail you pick (#752).
 - Shared mailboxes: reminders of mails open for too long. Under Company → Mailboxes you set per mailbox after how many
   working days (one, two, three or five; off at first) an open mail is overdue. It then carries a small hourglass in
   the list, and the person in charge, or without one every member, is notified once. Weekends, newsletters and
@@ -238,6 +244,9 @@ Versions without an entry are left out.
 - Mail: folders and mailboxes in the sidebar can be reordered, with “Move up” and “Move down” in their
   menu or by dragging; a folder can also be dragged into another one or to another level. The order of the folders in a shared mailbox applies to everyone, the order of the
   mailboxes to you on all your devices.
+- Sign-in: Kontext now notes with which second step (code, passkey, company account) a session was signed in, in
+  preparation for a required second step (#422). Nothing changes yet; whoever signs in with a second step from this
+  version on should not have to sign in again for it later.
 
 ## 0.1.51 – 2026-12-19
 
