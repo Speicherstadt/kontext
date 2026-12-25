@@ -178,8 +178,10 @@ const ListHeader = ({ props, picks, showBar, searchRef }: HeaderProps) => {
           "grid *:col-start-1 *:row-start-1",
           PHONE_PART,
           // 1 px höher: Bei krummer Pixeldichte schiene sonst ein Streifen der Zeilen durch.
+          // `scroll-mt` hebt für die Leiste selbst das `scroll-pt` des Rahmens auf: Ein Tipp auf einen
+          // ihrer Knöpfe verschöbe sonst die Liste.
           showBar &&
-            "max-md:sticky max-md:-top-px max-md:z-10 max-md:bg-bg max-md:shadow-[0_1px_0_var(--border)]",
+            "max-md:sticky max-md:-top-px max-md:z-10 max-md:bg-bg max-md:shadow-[0_1px_0_var(--border)] max-md:[&_*]:-scroll-mt-28",
         )}
       >
         <div className={cn("flex min-w-0 flex-col gap-3", showBar && "invisible")}>

@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { type ElementHandle, expect, type Locator, type Page, test } from "@playwright/test";
 import { addMail, address, jmapAs, login, personalAccountId, removeMails, unique } from "./helpers";
 
 /** Der Bereich, der eine Liste scrollt: am Handy samt Kopf, am Desktop nur die Zeilen (#604). */
@@ -51,6 +51,27 @@ const focusStaysVisible = async (page: Page) => {
     });
     expect(covered).toBe("");
   }
+};
+
+/** Wer die stehende Leiste bedient, bleibt, wo er in der Liste ist. */
+const barKeepsPlace = async (page: Page, scroller: ElementHandle<Element>) => {
+  const place = () => scroller.evaluate((element) => element.scrollTop);
+  const before = await place();
+  expect(before).toBeGreaterThan(0);
+  const all = page.getByRole("checkbox", { name: "Alle auswählen" });
+  const bar = page.locator("header > div").filter({ has: all });
+  await all.evaluate((box: HTMLElement) => box.focus());
+  expect(await place()).toBe(before);
+  const inBar = () => bar.evaluate((element) => element.contains(document.activeElement));
+  const steps: number[] = [];
+  await page.keyboard.press("Tab");
+  while (await inBar()) {
+    steps.push(await place());
+    await page.keyboard.press("Tab");
+  }
+  expect(steps.length).toBeGreaterThan(0);
+  expect(new Set(steps)).toEqual(new Set([before]));
+  await scroller.evaluate((element, top) => element.scrollTo(0, top), before);
 };
 
 /** Ein Posteingang, länger als die Liste auf einmal zeichnet. */
@@ -109,6 +130,13 @@ test.describe("Kopf der Mail-Liste am Handy @phone", () => {
     await expect(page.getByRole("button", { name: "Archivieren" })).toBeInViewport({ ratio: 1 });
     expect((await line.boundingBox())!.y).toBe(before.y);
     await scroller.evaluate((element) => element.scrollBy(0, 100));
+    await barKeepsPlace(page, scroller);
+    const place = await scroller.evaluate((element) => element.scrollTop);
+    await page.getByRole("button", { name: "Weitere Aktionen" }).click();
+    await expect(page.getByRole("menu")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menu")).toBeHidden();
+    expect(await scroller.evaluate((element) => element.scrollTop)).toBe(place);
     // Die Zeilen laufen unter der Leiste durch, nie darüber.
     const onTop = await page.getByRole("button", { name: "Archivieren" }).evaluate((button) => {
       const bar = button.closest("header > div")!;
@@ -157,6 +185,29 @@ test.describe("Kopf der Mail-Liste am Handy @phone", () => {
     await expect(page.getByRole("heading", { name: "Alle Posteingänge" })).toBeInViewport({
       ratio: 1,
     });
+  });
+
+  test("im leeren Ordner reicht die Ablagefläche für Dateien bis unten", async ({ page }) => {
+    const client = jmapAs("max");
+    const accountId = await personalAccountId("max");
+    const name = unique("Leer");
+    const { created } = await client.call<{ created: { box: { id: string } } }>("Mailbox/set", {
+      accountId,
+      create: { box: { name, parentId: null } },
+    });
+    try {
+      await login(page, "max");
+      await page.goto(`/mail/${accountId}/${created.box.id}`);
+      await expect(page.getByRole("heading", { name })).toBeVisible();
+      const gap = () =>
+        page.locator("[data-list-scroller]").evaluate((element) => {
+          const rows = element.firstElementChild!.lastElementChild!;
+          return element.getBoundingClientRect().bottom - rows.getBoundingClientRect().bottom;
+        });
+      await expect.poll(async () => Math.abs(await gap())).toBeLessThan(1);
+    } finally {
+      await client.call("Mailbox/set", { accountId, destroy: [created.box.id] });
+    }
   });
 
   test("ein Ordner mit gleichem Namen beginnt oben", async ({ page }) => {
@@ -358,6 +409,7 @@ test.describe("Kopf der Kontakte am Handy @phone", () => {
     expect((await row.boundingBox())!.y).toBe(before);
     await scrollDown(page, row, 300);
     await expect(page.getByText("0 ausgewählt")).toBeInViewport({ ratio: 1 });
+    await barKeepsPlace(page, scroller);
     await focusStaysVisible(page);
     await page.getByRole("button", { name: "Auswahl aufheben" }).click();
     await expect(page.getByText("0 ausgewählt")).toBeHidden();
