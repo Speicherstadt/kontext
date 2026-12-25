@@ -220,6 +220,9 @@ Versions without an entry are left out.
 - Mail: folders and mailboxes in the sidebar can be reordered, with “Move up” and “Move down” in their
   menu or by dragging; a folder can also be dragged into another one or to another level. The order of the folders in a shared mailbox applies to everyone, the order of the
   mailboxes to you on all your devices.
+- Sign-in: Kontext now notes with which second step (code, passkey, company account) a session was signed in, in
+  preparation for a required second step (#422). Nothing changes yet; whoever signs in with a second step from this
+  version on should not have to sign in again for it later.
 
 ## 0.1.51 – 2026-12-19
 
