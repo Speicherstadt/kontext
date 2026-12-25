@@ -39,6 +39,8 @@ const useDefaults = ({ identity, book, company }: CardProps) => {
     picked,
     /** Ob das Feld der Adresse gilt, wie bei jedem mit nur einer Signatur. */
     written: !choices || option?.kind === "address",
+    /** Auch wenn gerade eine andere gewählt ist: Ihr Feld behält, was darin geändert ist. */
+    address: !choices || current.options.some(({ kind }) => kind === "address"),
     option: option ?? null,
     setNewId,
     reply,
@@ -54,10 +56,7 @@ const named = (option: SignatureOption | null, { identity, company }: CardProps,
     ? (companyOptions(company, { ...identity, name }).find(({ id }) => id === option.id) ?? option)
     : option;
 
-/**
- * Das Feld der Adresse. Ein eigenes Element: Kommt es nach einer anderen Wahl wieder, steht darin,
- * was dann an der Adresse steht.
- */
+/** Das Feld der Adresse. Ein eigenes Element: Es ist weg, sobald eine andere gespeichert ist. */
 const AddressSignature = ({
   identity,
   finish,
@@ -91,7 +90,7 @@ export const useAddressSignature = (props: CardProps) => {
   const finish = useRef<Finish>(null);
   const save = useSave(
     async ({ name, replyTo }: { name: string; replyTo: EmailAddress[] | null }) => {
-      const finished = defaults.written ? await finish.current!() : { html: "", text: "" };
+      const finished = defaults.address ? await finish.current!() : { html: "", text: "" };
       if (!finished) return null;
       const { change, signature, kept } = chooseDefaults({
         identity,
@@ -154,7 +153,11 @@ export const AddressSignatures = ({
         hint={defaults.option?.kind === "own" ? m.signatures_edit_below() : undefined}
       />
     ) : null}
-    {defaults.written ? <AddressSignature identity={identity} finish={finish} /> : null}
+    {defaults.address ? (
+      <div hidden={!defaults.written}>
+        <AddressSignature identity={identity} finish={finish} />
+      </div>
+    ) : null}
     <ReplyChoice defaults={defaults} />
   </>
 );

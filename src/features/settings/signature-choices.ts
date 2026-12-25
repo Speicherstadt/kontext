@@ -58,7 +58,8 @@ export const chooseDefaults = ({ identity, current, picked, content, reply }: Ad
   const { email } = identity;
   const written = picked === "written";
   const replaced = current.options.find(({ kind, html }) => kind === "address" && html);
-  const kept = !written && replaced ? replaced : null;
+  // Wie sie zuletzt im Feld stand, auch noch nicht gespeichert.
+  const kept = !written && replaced ? { ...replaced, ...(content.html ? content : {}) } : null;
   const chosen = written ? undefined : (picked?.id ?? NO_SIGNATURE);
   const change = (book: SignatureBook): SignatureBook => {
     const stored = kept
