@@ -263,6 +263,17 @@ test.describe("Tippziele am breiten Bildschirm mit Touch", () => {
     const over = await archive.evaluate((element) => element.scrollWidth - element.clientWidth);
     expect(over).toBeLessThanOrEqual(0);
   });
+
+  test("zeigt die Leiste beim Schreiben die Namen ganz", async ({ page }) => {
+    await openInbox(page);
+    await page.goto(`${new URL(page.url()).pathname}?compose=new`);
+    for (const name of ["Datei anhängen", "Vertraulich senden"]) {
+      const button = page.getByRole("button", { name });
+      await expect(button.locator("span").last()).toBeVisible();
+      const over = await button.evaluate((element) => element.scrollWidth - element.clientWidth);
+      expect(over, name).toBeLessThanOrEqual(0);
+    }
+  });
 });
 
 test("mit der Maus bleiben Knöpfe und Felder, wie sie sind, auch im schmalen Fenster", async ({
