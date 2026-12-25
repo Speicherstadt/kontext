@@ -99,15 +99,28 @@ const lookOf = (node: Node): unknown => [
 
 const isEmptied = (node: Node) => isBlank(node) && !node.isAtom;
 
-/** Ob jemand die Signatur `node` geändert hat, die als `original` in die Mail kam. */
-const isEdited = (node: Node, original: string): boolean => {
-  if (node.type.name === "signatureBlock") return false;
+/** Ohne die Adressen der Bilder: Sie ändern sich mit jedem Einsetzen und Öffnen. */
+const lookOfBlock = (html: string): string => {
+  const { body } = new DOMParser().parseFromString(html, "text/html");
+  for (const picture of body.querySelectorAll("img"))
+    for (const name of ["src", "data-cid"]) picture.removeAttribute(name);
+  return body.innerHTML;
+};
+
+/** Ob in `node` steht, was als `original` in die Mail kam. */
+const isUnchanged = (node: Node, original: string): boolean => {
   const { html } = signatureParts(inMail(original), () => "original");
   const before = signatureNode(node.type.schema, html);
+  if (before?.type !== node.type) return false;
+  if (node.isAtom) return lookOfBlock(node.attrs.html) === lookOfBlock(before.attrs.html);
   // Nur der Inhalt: Am Block selbst steht, ob sie jemand gewählt hat.
   const look = ({ children }: Node) => JSON.stringify(children.map(lookOf));
-  return !before || look(node) !== look(before);
+  return look(node) === look(before);
 };
+
+/** Ob jemand die Signatur `node` geändert hat; den geschlossenen Block kann niemand ändern. */
+const isEdited = (node: Node, original: string): boolean =>
+  !node.isAtom && !isUnchanged(node, original);
 
 const isEmptyLine = (node: Node | undefined) =>
   node?.type.name === "paragraph" && node.content.size === 0;
@@ -238,6 +251,13 @@ const refilled = (options: SignatureOption[], choice: string) =>
   options.find(({ id, kind }) => id === choice && kind === "company");
 
 /**
+ * Als was die Signatur `node` in die Mail kam: `current`, oder die, die unverändert darin steht;
+ * Strg+Z und ein wieder geöffneter Entwurf bringen auch eine andere zurück.
+ */
+const originalOf = (node: Node, current: string, known: string[]): string =>
+  isUnchanged(node, current) ? current : (known.find((html) => isUnchanged(node, html)) ?? current);
+
+/**
  * Womit ein wieder geöffneter Entwurf seine Signatur vergleicht: mit der gewählten, sonst mit der,
  * die unverändert darin steht; der Standard kann seitdem ein anderer sein.
  */
@@ -250,12 +270,8 @@ export const restoreSignature = (
   if (!placed || !identity) return;
   const { choice } = placed.node.attrs as { choice: string };
   const chosen = choice && signatures.of(identity).options.find(({ id }) => id === choice)?.html;
-  const { current } = state.signature;
-  const original =
-    chosen ||
-    (isEdited(placed.node, current) &&
-      signatures.known.find((html) => !isEdited(placed.node, html)));
-  if (original) state.signature.current = original;
+  state.signature.current =
+    chosen || originalOf(placed.node, state.signature.current, signatures.known);
 };
 
 /** Die Signatur wechseln: mit dem Absender oder über das Menü. */
@@ -263,6 +279,13 @@ export const useSignatureSwitch = (input: Input) => {
   const { state, editor, signatures } = input;
   const confirm = useConfirm();
   const writable = () => editor && !editor.isDestroyed && state.initialized.current;
+  /** Die Signatur in der Mail; nach Strg+Z ist sie nicht mehr die zuletzt eingesetzte. */
+  const placedIn = (doc: Node): Placed | undefined => {
+    const placed = signatureIn(doc);
+    if (placed)
+      state.signature.current = originalOf(placed.node, state.signature.current, signatures.known);
+    return placed;
+  };
   /** Fragt vorher, wenn die Signatur in der Mail von Hand geändert ist. */
   const swap = async (change: Swap, asking: ReturnType<typeof question>) => {
     const { placed } = change;
@@ -286,7 +309,7 @@ export const useSignatureSwitch = (input: Input) => {
   /** Nach dem Wechsel zu einem Absender: seine Signatur statt der in der Mail. */
   const follow = async (sender: Identity): Promise<void> => {
     if (!editor || !writable()) return;
-    const placed = signatureIn(editor.state.doc);
+    const placed = placedIn(editor.state.doc);
     const choice = (placed?.node.attrs.choice as string | undefined) ?? "";
     const template = choice ? refilled(signatures.of(sender).options, choice) : undefined;
     if (choice && (!template || (placed && isEdited(placed.node, state.signature.current)))) return;
@@ -301,7 +324,7 @@ export const useSignatureSwitch = (input: Input) => {
   const choose = async (option: SignatureOption | null): Promise<void> => {
     if (!editor || !writable()) return;
     const { doc } = editor.state;
-    const placed = signatureIn(doc) ?? unmarkedIn(doc, signatures.known);
+    const placed = placedIn(doc) ?? unmarkedIn(doc, signatures.known);
     if (!placed && !option) return;
     await swap(
       { placed, next: option?.html ?? "", choice: option?.id ?? NO_SIGNATURE, written: true },
@@ -317,7 +340,8 @@ export const useSignatureSwitch = (input: Input) => {
     if (!placed || !sender || isEmptied(placed.node)) return NO_SIGNATURE;
     if (placed.node.attrs.choice) return placed.node.attrs.choice as string;
     const { options } = signatures.of(sender);
-    return options.find(({ html }) => html === state.signature.current)?.id ?? "";
+    const original = originalOf(placed.node, state.signature.current, signatures.known);
+    return options.find(({ html }) => html === original)?.id ?? "";
   };
 
   return { follow, choose, current };

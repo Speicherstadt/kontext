@@ -4,7 +4,7 @@
  */
 import { Link } from "@tanstack/react-router";
 import { Signature } from "lucide-react";
-import { useRef } from "react";
+import { type ComponentProps, useRef } from "react";
 import {
   MenuContent,
   MenuItem,
@@ -43,6 +43,14 @@ const Choices = ({ options, label }: { options: SignatureOption[]; label?: strin
   </>
 );
 
+/** Ein eigenes Element: Es vergleicht die Signatur in der Mail erst, wenn das Menü offen ist. */
+const Current = ({
+  current,
+  ...props
+}: Omit<ComponentProps<typeof MenuRadioGroup>, "value"> & { current: () => string }) => (
+  <MenuRadioGroup value={current()} {...props} />
+);
+
 export const SignatureMenu = ({ identity, signatures, current, onChoose, onClosed }: Props) => {
   // Eingesetzt wird erst, wenn das Menü zu ist: Seine Fokusfalle nähme einer Rückfrage den Fokus.
   const chosen = useRef<{ option: SignatureOption | null } | null>(null);
@@ -78,8 +86,8 @@ export const SignatureMenu = ({ identity, signatures, current, onChoose, onClose
           onChoose(choice.option);
         }}
       >
-        <MenuRadioGroup
-          value={current(identity)}
+        <Current
+          current={() => current(identity)}
           onValueChange={(id) => {
             chosen.current = { option: options.find((option) => option.id === id) ?? null };
           }}
@@ -89,7 +97,7 @@ export const SignatureMenu = ({ identity, signatures, current, onChoose, onClose
           <Choices options={company} label={grouped ? m.signatures_company() : undefined} />
           <MenuSeparator />
           <MenuRadioItem value={NO_SIGNATURE}>{m.signatures_none()}</MenuRadioItem>
-        </MenuRadioGroup>
+        </Current>
         <MenuSeparator />
         <MenuItem asChild>
           <Link
