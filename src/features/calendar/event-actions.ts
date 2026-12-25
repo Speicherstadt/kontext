@@ -11,6 +11,7 @@ import {
   isOrganizer,
   myParticipation,
 } from "@/lib/jscalendar";
+import { readingOffline } from "@/lib/reading-offline";
 import { isFirstDate } from "@/lib/series-split";
 import { eventLink } from "@/lib/task-context";
 import { m } from "@/paraglide/messages";
@@ -76,6 +77,8 @@ export const useEventActions = (
     covers: (other: CalendarEvent) => boolean,
     action: () => Promise<unknown>,
   ) => {
+    // Sonst hieße es „gelöscht“, und Sekunden später wäre er wieder da.
+    if (readingOffline.get()) return void toast.show(m.offline_refused(), "error");
     const deletion = scheduleDeletion({
       hides: (other) => other.accountId === accountId && covers(other),
       run: () => run(action),

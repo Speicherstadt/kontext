@@ -58,17 +58,19 @@ const keep = (key: string, value: string | null): void => {
   }
 };
 
-const CURRENT = "kontext.session";
+/** Ein Eintrag im localStorage; `null` nimmt ihn weg. */
+export const keptText = (key: string) => ({
+  get: () => readKept(key),
+  set: (value: string | null) => keep(key, value),
+});
+
 const OPEN = "kontext.sign-out-open";
 
 /**
  * Die Kennung der Sitzung dieses Browsers, wie der Server sie nennt; sie meldet niemanden an. Nicht
  * je Seite: Nach einer neuen Anmeldung in einem anderen Tab gilt auch hier deren Sitzung.
  */
-export const currentSession = {
-  get: () => readKept(CURRENT),
-  set: (session: string | null) => keep(CURRENT, session),
-};
+export const currentSession = keptText("kontext.session");
 
 /** Die Sitzung, deren Abmeldung der Server noch nicht bestätigt hat. */
 export const openSignOut = (): string | null => readKept(OPEN);

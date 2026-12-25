@@ -10,6 +10,7 @@ import { useState } from "react";
 import { useClient } from "@/auth/auth";
 import { useSession } from "@/auth/session";
 import { BackLink } from "@/components/back-link";
+import { EmptyText } from "@/components/needs-network";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
@@ -115,7 +116,9 @@ export const OtherContacts = () => {
       {isPending ? (
         <p className="m-0 text-[14px] text-muted">{m.common_loading()}</p>
       ) : shown.length === 0 ? (
-        <p className="m-0 text-[14px] text-muted">{m.contacts_other_empty()}</p>
+        <p className="m-0 text-[14px] text-muted">
+          <EmptyText text={m.contacts_other_empty()} />
+        </p>
       ) : (
         <ul aria-label={m.contacts_other()} className="m-0 flex list-none flex-col p-0">
           {shown.map((person) => {

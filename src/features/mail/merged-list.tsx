@@ -8,7 +8,9 @@ import type { MailSearch } from "@/features/mail/search-params";
 import type { EmailFilter } from "@/jmap/mail";
 import { type Feed, mergeFeeds, pinResurfaced } from "@/lib/inboxes";
 import type { MailAccount } from "@/lib/mail-accounts";
+import { readingOffline } from "@/lib/reading-offline";
 import { useThreadView } from "@/mail-core/thread-view";
+import { m } from "@/paraglide/messages";
 import { useCategoryMap } from "../categories/queries";
 import { ListFrame, type Row } from "./list-frame";
 import type { DraggedMail } from "./mail-drag";
@@ -92,6 +94,7 @@ export const MergedList = ({
   const onNearEnd = useCallback(() => {
     for (const feed of Object.values(feeds)) if (feed?.hasMore && !feed.fetching) feed.fetchMore();
   }, [feeds]);
+  const reading = readingOffline.use();
   const total = loaded.reduce((sum, feed) => sum + (feed?.total ?? 0), 0);
 
   return (
@@ -128,7 +131,7 @@ export const MergedList = ({
         allMine={allMine}
         isDraft={false}
         filters={filters}
-        empty={empty}
+        empty={reading && loaded.some((feed) => feed?.missing) ? m.offline_list_missing() : empty}
         dragMail={dragMail}
         sortable={sortable}
       />
@@ -156,6 +159,7 @@ const FeedSource = ({
     report(accountId, {
       emails: data?.pages.flatMap((page) => page.emails) ?? [],
       pending: isPending,
+      missing: !isPending && !data,
       hasMore: Boolean(hasNextPage),
       fetching: isFetchingNextPage,
       fetchMore: () => void fetchNextPage(),

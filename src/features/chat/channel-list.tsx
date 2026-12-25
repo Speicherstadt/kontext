@@ -15,6 +15,7 @@ import { ASSISTANT_ID, useAssistantEnabled } from "@/features/assistant/assistan
 import { usePhone } from "@/features/phone/queries";
 import { type ChannelSummary, shortTime, sortChannels, sortDirect } from "@/lib/chat";
 import { cn } from "@/lib/cn";
+import { readingOffline } from "@/lib/reading-offline";
 import { m } from "@/paraglide/messages";
 import { ChannelItems } from "./channel-menu";
 import { Badge, ChannelIcon, lastLine, PersonIcon, Sealed } from "./channel-parts";
@@ -93,6 +94,9 @@ const AssistantRow = () =>
     </Link>
   ) : null;
 
+/** Ohne Netz weiß niemand, ob es keine gibt. */
+const NoDirect = () => (readingOffline.use() ? m.offline_not_here() : m.chat_direct_none());
+
 /** Beside the conversation, from `md`. */
 export const ChannelSidebar = ({ channels, online, activeId, onNew }: Props) => {
   const { me, named, direct } = useRows(channels, online);
@@ -159,7 +163,9 @@ export const ChannelSidebar = ({ channels, online, activeId, onNew }: Props) => 
               {m.chat_direct()}
             </span>
             {direct.length === 0 ? (
-              <span className="px-2.5 text-[13px] text-muted">{m.chat_direct_none()}</span>
+              <span className="px-2.5 text-[13px] text-muted">
+                <NoDirect />
+              </span>
             ) : null}
             {direct.map(({ channel, title, person }) =>
               withMenu(
@@ -278,7 +284,9 @@ export const ChannelScreen = ({ channels, online, onNew }: Props) => {
           </span>
           <nav aria-label={m.chat_direct()} className="flex flex-col">
             {direct.length === 0 ? (
-              <span className="px-2.5 py-2 text-[14px] text-muted">{m.chat_direct_none()}</span>
+              <span className="px-2.5 py-2 text-[14px] text-muted">
+                <NoDirect />
+              </span>
             ) : null}
             {direct.map((row) => (
               <PhoneRow key={row.channel.id} row={row} />

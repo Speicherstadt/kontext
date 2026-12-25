@@ -42,14 +42,23 @@ import { useBirthdayEvents } from "./birthdays";
 import { useCalendarKeys } from "./calendar-keys";
 import { CalendarList, CalendarsDialog } from "./calendar-list";
 import { DayStrip } from "./day-strip";
+import { DeviceEventsNote } from "./device-events-note";
 import { EventDialog } from "./event-dialog";
 import { EventSearchResults } from "./event-search";
 import { MiniMonth } from "./mini-month";
 import { MonthView, monthDays } from "./month-view";
 import { useEventMutations } from "./mutations";
 import { printCalendar } from "./print-calendar";
-import { calendarOf, isInvitation, mayEdit, useEvents, useMyAddresses } from "./queries";
+import {
+  type CalendarRef,
+  calendarOf,
+  isInvitation,
+  mayEdit,
+  useEvents,
+  useMyAddresses,
+} from "./queries";
 import { useTasksShown } from "./task-chip";
+import { TodayButton } from "./today-button";
 import type { Moved } from "./use-drag";
 import { viewTitle } from "./view-title";
 import { WeekGrid } from "./week-grid";
@@ -91,25 +100,40 @@ const move = (view: View, selected: string, direction: 1 | -1): string => {
   return addDays(selected, direction * { day: 1, week: 7, workweek: 7, agenda: AGENDA_DAYS }[view]);
 };
 
+/** Über der Ansicht: dass Termine noch laden oder ohne Netz nicht alle da sind. */
+const LoadState = ({
+  pending,
+  calendars,
+  view,
+  day,
+}: {
+  pending: boolean;
+  calendars: CalendarRef[];
+  view: View;
+  day: string;
+}) => {
+  // Der Tag lädt seine Woche mit, die Arbeitswoche das Wochenende; gemeint sind nur die gezeigten.
+  const week = workWeek(day);
+  const shown =
+    view === "day"
+      ? { from: day, to: day }
+      : view === "workweek"
+        ? { from: week[0]!, to: week.at(-1)! }
+        : range(view, day);
+  return (
+    <>
+      {pending ? <p className="px-5 py-3 text-[13px] text-muted">{m.common_loading()}</p> : null}
+      <DeviceEventsNote calendars={calendars} {...shown} />
+    </>
+  );
+};
+
 const weekFrom = (first: string): string[] =>
   Array.from({ length: 7 }, (_, index) => addDays(first, index));
 
 const isWeek = (view: View): boolean => view === "week" || view === "workweek";
 
 const useIsPhone = (): boolean => useMediaQuery("(max-width: 767px)");
-
-/** `exact`, sonst hielte der Router „Heute“ an jedem Tag für aktiv und setzte aria-current. */
-const TodayButton = () => (
-  <Button asChild size="sm" title={m.calendar_today()} shortcut="today">
-    <Link
-      to="/calendar"
-      search={(prev) => ({ ...prev, date: undefined })}
-      activeOptions={{ exact: true }}
-    >
-      {m.calendar_today()}
-    </Link>
-  </Button>
-);
 
 export const CalendarPage = ({ search }: { search: Search }) => {
   const today = dateKey(new Date());
@@ -337,9 +361,7 @@ export const CalendarPage = ({ search }: { search: Search }) => {
             {phone && view === "day" ? (
               <DayStrip week={week} selected={selected} today={today} />
             ) : null}
-            {isPending ? (
-              <p className="px-5 py-3 text-[13px] text-muted">{m.common_loading()}</p>
-            ) : null}
+            <LoadState pending={isPending} calendars={calendars} view={view} day={selected} />
             {body}
           </>
         )}

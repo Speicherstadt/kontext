@@ -131,6 +131,37 @@ const chatRetentionRoutes = (deps: CompanyDeps) => {
   return app;
 };
 
+/** Wie es dem Server geht, soweit die Firmenverwaltung es wissen muss: Suchindex und Mailsicherheit. */
+const mountStatus = (app: Hono<Env>, deps: CompanyDeps) => {
+  /** How much the search index still has to take in, e.g. after the move to Stalwart 1.0. */
+  app.get("/search-index", async (c) => {
+    const entries = await deps.management.indexQueue();
+    return c.json(
+      entries
+        ? { ...searchIndexStatus(entries), known: true }
+        : { pending: 0, failed: false, known: false },
+    );
+  });
+  /** How safe the company's mail travels: DNS of every domain, and https for Kontext. */
+  app.get("/security", async (c) => {
+    const security = deps.security;
+    if (!security) return c.json({ https: null, domains: [] });
+    const fetchPolicy =
+      security.fetchPolicy ??
+      (async (url: string) => {
+        const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
+        return response.ok ? response.text() : null;
+      });
+    const domains = c.get("loaded").company.domains.map((domain) => domain.name);
+    return c.json({
+      https: httpsCheck(security.publicUrl),
+      domains: await Promise.all(
+        domains.map((domain) => checkDomain(domain, security.resolve, fetchPolicy)),
+      ),
+    });
+  });
+};
+
 export const createCompanyRoutes = (deps: CompanyDeps) => {
   const load = createLoader(deps);
   const app = new Hono<Env>();
@@ -177,33 +208,7 @@ export const createCompanyRoutes = (deps: CompanyDeps) => {
   app.route("/phishing-report", phishingReportRoutes(deps));
   app.route("/assistant", assistantRoutes(deps));
   app.route("/chat-retention", chatRetentionRoutes(deps));
-  /** How much the search index still has to take in, e.g. after the move to Stalwart 1.0. */
-  app.get("/search-index", async (c) => {
-    const entries = await deps.management.indexQueue();
-    return c.json(
-      entries
-        ? { ...searchIndexStatus(entries), known: true }
-        : { pending: 0, failed: false, known: false },
-    );
-  });
-  /** How safe the company's mail travels: DNS of every domain, and https for Kontext. */
-  app.get("/security", async (c) => {
-    const security = deps.security;
-    if (!security) return c.json({ https: null, domains: [] });
-    const fetchPolicy =
-      security.fetchPolicy ??
-      (async (url: string) => {
-        const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
-        return response.ok ? response.text() : null;
-      });
-    const domains = c.get("loaded").company.domains.map((domain) => domain.name);
-    return c.json({
-      https: httpsCheck(security.publicUrl),
-      domains: await Promise.all(
-        domains.map((domain) => checkDomain(domain, security.resolve, fetchPolicy)),
-      ),
-    });
-  });
+  mountStatus(app, deps);
   if (deps.smimeAuthorities) {
     app.route("/smime-authorities", authorityRoutes(deps.smimeAuthorities));
   }

@@ -253,7 +253,7 @@ over. You sign in with one click as Jonas, Anna, Sandra or Max.
 | Documents       | `bun run e2e`         | `e2e/documents.spec.ts` and `e2e/documents-links.spec.ts` against `dev/fake-schreibzeug.ts` (28097): sign-in through Kontext's provider, frame, saving and attaching attachments, sign-out, documents in chat, tasks, events and on contacts with their sharing, info@'s folder |
 | Places          | `bun run e2e`         | `e2e/places.spec.ts` against `dev/fake-places.ts` (28099, instead of Photon): choosing a suggestion, Escape, “Open in Maps”, on desktop and on phone |
 | Accessibility   | `bun run e2e`         | `e2e/accessibility.spec.ts`: axe-core checks every page light and dark, on desktop and on phone, against WCAG 2.2 AA; `e2e/keyboard.spec.ts`: the keyboard-only paths ([Accessibility](accessibility.md)) |
-| App (PWA)       | `bun run e2e`         | `e2e/pwa.spec.ts` against the built app as in production (server on 28090 serves `dist/`): updates, offline start, cache headers, Brotli, what is precached, sharing |
+| App (PWA)       | `bun run e2e`         | `e2e/pwa.spec.ts` against the built app as in production (server on 28090 serves `dist/`): updates, offline start, cache headers, Brotli, what is precached, sharing; `e2e/offline-pwa.spec.ts`: reading without a network in the installed app |
 | Dependencies    | `bun audit`           | known vulnerabilities; in CI on every push and nightly                                                      |
 | Screenshots     | `bun run screenshots` | the images in `docs/screenshots/` and for the install dialog in `public/screenshots/`                       |
 

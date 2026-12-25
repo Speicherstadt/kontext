@@ -55,7 +55,7 @@ const postSignIn = async (
     if ("url" in answer || answer.status === "ok") settleSignOut(openSignOut());
     if ("url" in answer) {
       // Diese Antwort nennt die neue Sitzung nicht; die App in einem anderen Tab gehört jetzt zu ihr.
-      await withinLimit(askSession, SIGN_OUT_STEP_MS);
+      await withinLimit(() => askSession(), SIGN_OUT_STEP_MS);
       window.location.assign(answer.url);
       return "continue";
     }
@@ -174,9 +174,11 @@ export const catchUpSignOut = async (): Promise<boolean> => {
 };
 
 /** Ob dieser Browser eine Sitzung hat, und merkt sich für das Abmelden, welche; "unknown": keine Antwort. */
-export const askSession = async (): Promise<"signed-in" | "signed-out" | "unknown"> => {
+export const askSession = async (
+  signal?: AbortSignal,
+): Promise<"signed-in" | "signed-out" | "unknown"> => {
   try {
-    const response = await fetch("/api/auth/get-session", { credentials: "same-origin" });
+    const response = await fetch("/api/auth/get-session", { credentials: "same-origin", signal });
     if (!response.ok) return "unknown";
     const answer = (await response.json()) as { session?: { id?: string } } | null;
     currentSession.set(answer?.session?.id ?? null);
@@ -189,8 +191,14 @@ export const askSession = async (): Promise<"signed-in" | "signed-out" | "unknow
 export const createAppClient = (
   onUnauthorized: () => void,
   onSecondStepRequired?: () => void,
+  own: Pick<Parameters<typeof createJmapClient>[0], "fetch" | "session"> = {},
 ): JmapClient =>
-  createJmapClient({ origin: window.location.origin, onUnauthorized, onSecondStepRequired });
+  createJmapClient({
+    origin: window.location.origin,
+    onUnauthorized,
+    onSecondStepRequired,
+    ...own,
+  });
 
 export type Auth = {
   client: JmapClient | null;
