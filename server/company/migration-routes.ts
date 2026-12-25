@@ -10,7 +10,8 @@ import { PIECE_SIZE } from "@/lib/chunked-upload";
 import { limitBody } from "../body-limit";
 import type { Jobs } from "../migration/jobs";
 import { type Runner, uploadFileOf } from "../migration/runner";
-import { bad, bodyOf, type Env, notFound, userOf } from "./context";
+import { partyOfMove } from "./audit-facts";
+import { applied, bad, bodyOf, type Env, notFound, userOf } from "./context";
 
 export type MigrationDeps = { jobs: Jobs; runner: Runner; workDir: string };
 
@@ -53,6 +54,7 @@ export const migrationRoutes = ({ jobs, runner, workDir }: MigrationDeps) => {
       fileName: body.fileName,
       size: body.size,
     });
+    applied(c);
     await rm(uploadFileOf(workDir, job.id), { force: true });
     return c.json(job, 201);
   });
@@ -78,6 +80,7 @@ export const migrationRoutes = ({ jobs, runner, workDir }: MigrationDeps) => {
   app.post("/:id/retry", async (c) => {
     const job = await jobs.get(c.req.param("id"));
     if (job?.status !== "failed") return notFound();
+    c.set("about", { account: partyOfMove(c.get("loaded"), job) });
     await jobs.update(job.id, { status: "queued" });
     void runner.enqueue(job.id);
     return c.json({ status: "queued" });

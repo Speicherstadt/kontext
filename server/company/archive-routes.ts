@@ -8,7 +8,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { type Company, type Roles, toCompany } from "./accounts";
 import { type Archive, type ArchivedItem, DAY_MS, type Retention } from "./archive";
-import { bad, bodyOf, type CompanyDeps, type Ctx, type Env } from "./context";
+import { bad, bodyOf, type CompanyDeps, type Ctx, type Env, type Loaded, noted } from "./context";
 
 /** An account whose deleted items the caller may see. */
 export type ArchiveAccount = { id: string; email: string; name: string; kind: "own" | "mailbox" };
@@ -70,7 +70,7 @@ export const checkItems = (
 export const retentionSchema = z.object({ days: z.number().int().min(0).max(3650).nullable() });
 const idsSchema = z.object({ ids: z.array(z.string().min(1).max(64)).min(1).max(500) });
 
-type Caller = { email: string; company: Company; admin: boolean };
+type Caller = { email: string; company: Company; admin: boolean; loaded: Loaded };
 
 export const archiveRoutes = (deps: CompanyDeps & { archive?: Archive }) => {
   const app = new Hono<Env>();
@@ -87,7 +87,12 @@ export const archiveRoutes = (deps: CompanyDeps & { archive?: Archive }) => {
     ]);
     const company = toCompany(accounts, roles, domains);
     const self = company.employees.find((e) => sameAddress(e.email, email));
-    return { email, company, admin: Boolean(self?.admin && self.active) };
+    return {
+      email,
+      company,
+      admin: Boolean(self?.admin && self.active),
+      loaded: { company, accounts, folders: {}, roles, selfId: self?.id ?? "" },
+    };
   };
 
   /** Signed in, Enterprise, and the archive set up; else the answer to give. */
@@ -145,9 +150,15 @@ export const archiveRoutes = (deps: CompanyDeps & { archive?: Archive }) => {
     if (!items.ok) return bad(items.error);
     const problem = checkItems(items.value, body.ids, accountId, restoring);
     if (problem) return bad(problem);
-    const done = restoring
-      ? await ready.archive.restore(body.ids)
-      : await ready.archive.destroy(body.ids);
+    // Die eigenen gelöschten Mails verwaltet jede Person selbst: Ins Protokoll gehört nur, was mit dem
+    // Recht der Firmenverwaltung an einem anderen Konto geschieht.
+    const { company, email, loaded } = ready.caller;
+    const own = ownArchiveAccounts(company, email).some((account) => account.id === accountId);
+    if (!own) c.set("loaded", loaded);
+    const done = noted(
+      c,
+      restoring ? await ready.archive.restore(body.ids) : await ready.archive.destroy(body.ids),
+    );
     return done.ok ? listAnswer(ready.archive, accountId) : bad(done.error);
   };
   app.post("/accounts/:id/restore", change(true));
@@ -160,7 +171,8 @@ export const archiveRoutes = (deps: CompanyDeps & { archive?: Archive }) => {
     if (!ready.caller.admin) return c.json({ error: "Keine Berechtigung" }, 403);
     const body = await bodyOf(c, retentionSchema);
     if (!body) return bad("Angaben unvollständig.");
-    const done = await ready.archive.setRetention(body.days ? body.days * DAY_MS : null);
+    c.set("loaded", ready.caller.loaded);
+    const done = noted(c, await ready.archive.setRetention(body.days ? body.days * DAY_MS : null));
     return done.ok ? c.json({ retention: await ready.archive.retention() }) : bad(done.error);
   });
 

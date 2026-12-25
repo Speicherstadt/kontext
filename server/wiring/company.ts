@@ -10,6 +10,7 @@ import type { SessionAccount } from "../categories/routes";
 import type { CategoryStore } from "../categories/store";
 import type { ChatRetention, createChatPruner } from "../chat/retention";
 import { createArchive } from "../company/archive";
+import { type AuditLog, createAuditLog } from "../company/audit-log";
 import { createBackupControl } from "../company/backup";
 import { createBranding } from "../company/branding";
 import { createCalendars } from "../company/calendars";
@@ -118,6 +119,18 @@ const startSubscriptions = (
     createSubscriptionRoutes({ store, calendars, runner, fetchDeps, accountsOf });
 };
 
+const HOUR = 3_600_000;
+
+/** Das Protokoll; was älter als seine Aufbewahrung ist, geht beim Start und jede Stunde. */
+const startAudit = (db: SignIn["db"]): AuditLog => {
+  const audit = createAuditLog(db);
+  const prune = () =>
+    void audit.prune().catch((error: Error) => console.warn(`Protokoll: ${error.message}`));
+  prune();
+  setInterval(prune, HOUR).unref();
+  return audit;
+};
+
 export const mountCompany = async (app: Hono, deps: CompanyDeps) => {
   const { env, adminKey, signIn, categories } = deps;
   const { db, auth, grants, documents, ssoStore } = signIn;
@@ -140,6 +153,7 @@ export const mountCompany = async (app: Hono, deps: CompanyDeps) => {
     : null;
   const signatureDetails = createSignatureDetails(db);
   const company = createCompanyRoutes({
+    audit: startAudit(db),
     categories,
     management,
     mailstore,

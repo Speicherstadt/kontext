@@ -131,6 +131,8 @@ Stalwart's admin interface and without IT skills.
   the units must be set up on the server
   ([Installation → Backups](installation.md#5-backups)); otherwise it says “Control isn’t set up on the
   server”.
+- **Activity log** under *Settings → Company → Activity log*: who changed what in Company admin, when, and
+  for whom ([below](#protokoll)).
 - **Server health** (only with Stalwart Enterprise) under *Settings → Company → Server health*:
   for the last 24 hours or 7 days, how many mails arrived, were filed as spam,
   were sent or were undeliverable, plus a small chart per hour or day,
@@ -157,6 +159,32 @@ Stalwart's admin interface and without IT skills.
   `sysArchivedItem…` and `sysDataRetention…`, which the
   [setup command](installation.md#einrichtungsbefehl) grants. With the Community edition
   neither exists.
+
+### Activity log { #protokoll }
+
+Every change in Company admin leaves one entry: who made it, when, what it was (“New password issued”,
+“Mailbox changed”) and for whom – so a company with several admins can answer who gave Anna access to
+rechnung@, and when. The list shows the newest first and can be filtered by person or account (as the one who
+acted and as the one affected) and by type. **Export as CSV** saves the current selection, all of it and not
+only what is on the page, ready for Excel. Only people who may use Company admin see it.
+
+- **What is stored:** time, name and address of the person who acted and of the accounts affected (they stay
+  readable after an account is deleted), the kind of change, and for settings what was set, for example “Switched
+  on” or the number of days.
+- **What is not:** passwords, codes, keys and tokens, the text of signatures, rules and replies, or anything about
+  who read which mail. A new password only shows as “New password issued”.
+- **What does not appear:** changes that were refused; what people change for themselves (their own password,
+  their own deleted items); and changes made outside Kontext, in Stalwart's own interface or by an identity
+  provider over SCIM.
+- An entry marked **Only partly done** means that a later step failed after the first had taken effect: after such
+  an offboarding the person is locked out, but the mailbox may not have been handed over yet.
+- **Retention:** one year at first; under the list you can choose 3 months to 10 years. Kontext deletes older
+  entries by itself, right away when you shorten the time. There is no “forever”, because entries name people.
+  Changing the retention is an entry too.
+- Nobody can change or delete a single entry, not even an admin. Whoever runs the server can reach the database;
+  the log is no proof against them.
+
+The log starts with the update that brought it; earlier changes are not in it.
 
 ### Deleted accounts { #geloschte-konten }
 

@@ -4,16 +4,19 @@
  */
 import { Hono } from "hono";
 import { z } from "zod";
+import { sentCopyOf } from "../../src/lib/sent-copy";
 import { aliasesValue, membershipPatches, parseAddress, type Result } from "./accounts";
 import {
   addresses,
   bad,
   bodyOf,
   type CompanyDeps,
+  type Ctx,
   type Env,
   ids,
   type Loaded,
   mailboxOf,
+  noted,
   notFound,
   userOf,
   usersOf,
@@ -48,13 +51,18 @@ export const mailboxRoutes = ({
   mailboxChanged,
 }: CompanyDeps) => {
   const writeAccess = async (
-    loaded: Loaded,
+    c: Ctx,
     groupId: string,
     access: { memberIds?: string[]; readerIds?: string[] },
   ): Promise<Result<null>> => {
+    const loaded = c.get("loaded");
     if (access.memberIds) {
-      const members = await management.updateAccounts(
-        membershipPatches(groupId, access.memberIds, usersOf(loaded)),
+      // Gleich vermerkt: Antwortet Stalwart danach nicht mehr, haben die Mitglieder schon Zugriff.
+      const members = noted(
+        c,
+        await management.updateAccounts(
+          membershipPatches(groupId, access.memberIds, usersOf(loaded)),
+        ),
       );
       if (!members.ok) return members;
     }
@@ -64,7 +72,10 @@ export const mailboxRoutes = ({
     // A new group has no folders in the loaded state yet.
     const folders =
       loaded.folders[groupId] ?? (await mailstore.listFolders([groupId]))[groupId] ?? [];
-    return mailstore.updateFolders(groupId, sharePatches(folders, readers, READ_ONLY));
+    return noted(
+      c,
+      await mailstore.updateFolders(groupId, sharePatches(folders, readers, READ_ONLY)),
+    );
   };
 
   /**
@@ -88,15 +99,19 @@ export const mailboxRoutes = ({
     if (!knownPeople(loaded, [...body.memberIds, ...body.readerIds])) {
       return bad("Unbekannte Person.");
     }
-    const created = await management.createAccount({
-      "@type": "Group",
-      ...address.value,
-      description: body.description || null,
-      locale: "de-DE",
-      timeZone: "Europe/Berlin",
-    });
+    const created = noted(
+      c,
+      await management.createAccount({
+        "@type": "Group",
+        ...address.value,
+        description: body.description || null,
+        locale: "de-DE",
+        timeZone: "Europe/Berlin",
+      }),
+    );
     if (!created.ok) return bad(created.error);
-    const access = await setAccess(loaded, created.value, body);
+    c.set("about", { account: { id: created.value, name: body.description, email: body.email } });
+    const access = await setAccess(c, created.value, body);
     if (!access.ok) return bad(access.error);
     if (body.sentCopy) await settings.saveSentCopy(created.value, body.sentCopy);
     return c.json({ id: created.value }, 201);
@@ -118,14 +133,17 @@ export const mailboxRoutes = ({
       ...(aliases ? { aliases: aliases.value } : {}),
     };
     if (Object.keys(patch).length) {
-      const result = await management.updateAccounts({ [id]: patch });
+      const result = noted(c, await management.updateAccounts({ [id]: patch }));
       if (!result.ok) return bad(result.error);
     }
     if (change.memberIds || change.readerIds) {
-      const access = await setAccess(loaded, id, change);
+      const access = await setAccess(c, id, change);
       if (!access.ok) return bad(access.error);
     }
-    if (change.sentCopy) await settings.saveSentCopy(id, change.sentCopy);
+    if (change.sentCopy && change.sentCopy !== sentCopyOf(await settings.sentCopies(), id)) {
+      await settings.saveSentCopy(id, change.sentCopy);
+      c.set("about", { sentCopy: change.sentCopy });
+    }
     return c.json({ ok: true });
   });
 

@@ -1,6 +1,7 @@
 /**
- * CSV files as Excel, Outlook and Google write them (RFC 4180 quoting). Excel in Germany saves
- * Windows-1252 with ";" between the fields, Outlook and Google UTF-8 with ",". Pure.
+ * CSV files as Excel, Outlook and Google write them (RFC 4180 quoting), and one written for them.
+ * Excel in Germany saves Windows-1252 with ";" between the fields, Outlook and Google UTF-8 with
+ * ",". Pure.
  */
 
 /** UTF-16 by its BOM (LibreOffice's "Unicode (UTF-16)" CSV, Excel's Unicode text); null without one. */
@@ -111,3 +112,19 @@ export const parseCsv = (text: string, separator = detectSeparator(text)): strin
   endRow();
   return rows;
 };
+
+/**
+ * Womit eine Zelle beginnt, die Excel, LibreOffice oder Google als Formel ausführen, auch hinter
+ * Leerraum und in den breiten Schreibweisen (OWASP, „CSV Injection“).
+ */
+const FORMULA = /^\s*[=+\-@\uff1d\uff0b\uff0d\uff20]|^[\t\r\n]/;
+
+const cell = (text: string): string =>
+  `"${(FORMULA.test(text) ? `'${text}` : text).replaceAll('"', '""')}"`;
+
+/**
+ * Die Zeilen als CSV für Excel: UTF-8 mit BOM (sonst liest Excel Umlaute falsch), CRLF, jedes Feld in
+ * Anführungszeichen. Was eine Formel wäre, bekommt ein Hochkomma davor und bleibt so Text.
+ */
+export const toCsv = (rows: string[][], separator: string): string =>
+  `\uFEFF${rows.map((row) => `${row.map(cell).join(separator)}\r\n`).join("")}`;

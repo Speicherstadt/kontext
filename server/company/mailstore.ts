@@ -123,7 +123,8 @@ export const createMailstore = (
     return done(await saveFilters(filters, accountId, { rules, vacation }));
   };
 
-  const applyRules = (accountId: string, rules: Rule[]) => applyToInbox(request, accountId, rules);
+  const applyRules = (accountId: string, rules: Rule[], onWritten?: () => void) =>
+    applyToInbox(request, accountId, rules, onWritten);
 
   /** Someone who left is back: their offboarding script stops, their rules run again. */
   const endOffboardingOf = async (accountId: string): Promise<Result<null>> =>

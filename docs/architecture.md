@@ -753,6 +753,38 @@ Stalwart does not let the key grant roles or rights it does not have itself. The
 role of the server account therefore inherits *User* (otherwise it could not give anyone the role *User*)
 and additionally has only the rights for accounts, roles and domains (see [Installation](installation.md)).
 
+### Activity log { #protokoll }
+
+Who changed what in Company admin is in the table `audit_log` (`server/db/schema/company.ts`): time, actor, action,
+affected accounts and details. Actor and accounts are copied in with id, name and address, so an entry stays
+readable after the account is gone. Rows are only added; the one thing that deletes them is the retention.
+
+- **One place writes:** the middleware in `server/company/audit.ts` runs before every route under `/api/company`,
+  the telephony's included. After a successful change it looks up the route in `DESCRIPTIONS` (`audit-people.ts`,
+  `audit-settings.ts`) and adds one entry. A description names each field it takes from the request, so
+  a new or unknown field never gets in by itself. Where the path has only an internal id, the route says who or
+  what it was (`c.set("about", …)`).
+- **No route is forgotten:** `audit.test.ts` compares every registered route that is not a GET with `DESCRIPTIONS`
+  and `NOT_LOGGED`, and fails for a new one without either. `NOT_LOGGED` holds the routes that are no change of
+  their own, with the reason: the SSO test, and the pieces of an uploaded file, which belong to the entry of
+  `POST /migrations`.
+- **What counts as done:** a refused change leaves no entry. Routes with several steps call `noted` or `applied`
+  (`context.ts`) once Stalwart has taken one; if a later step fails, the entry is still written, with the detail
+  `partly`. It lists what was intended, because Kontext cannot tell how far Stalwart got. If Stalwart's answer to
+  the first step is lost, there is no entry, although Stalwart may have carried it out.
+- **If writing the entry fails** (disk full), the change and its answer stay as they are: Stalwart already has the
+  change, and the answer may hold a password that is shown only once. An error would only make the admin repeat it.
+  The complete entry goes to the server's output instead (`Protokoll nicht geschrieben`).
+- **Deleted items:** restoring or deleting your own (or those of a mailbox you are a member of) is not Company
+  admin and leaves no entry; doing it for another account does.
+- **Reading:** `GET /api/company/audit` (`person`, `area`, `before`, `limit`), page by page from the newest entry by
+  its number, so that new entries do not shift the pages. The texts are in the app
+  (`src/features/company/audit-text.ts`), which also builds the CSV: UTF-8 with a BOM, and a cell that a spreadsheet
+  would run as a formula gets an apostrophe in front (`toCsv` in `src/lib/csv.ts`). There is no route that changes
+  or deletes an entry.
+- **Retention:** `company_setting` `audit_retention_days`, 90 days to 10 years, 365 if unset or unreadable. The
+  server deletes older entries on save, on startup and hourly (`server/wiring/company.ts`).
+
 ## Migration { #umzug }
 
 Under *Settings → Company → Migration* the boss fetches an employee's data from the old

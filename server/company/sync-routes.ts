@@ -10,6 +10,7 @@ import type { Graph, M365Credentials } from "../migration/m365/graph";
 import { endpointFor, type ProviderId } from "../migration/providers";
 import type { SyncRunner } from "../migration/sync-runner";
 import type { Sync, Syncs } from "../migration/syncs";
+import { partyOfMove } from "./audit-facts";
 import { bad, bodyOf, type Env, notFound, userOf } from "./context";
 
 export type SyncDeps = {
@@ -179,6 +180,7 @@ export const syncRoutes = ({ syncs, runner, sealer, microsoft, allowPlain = fals
   app.post("/:id/run", async (c) => {
     const sync = await syncs.get(c.req.param("id"));
     if (sync?.status !== "active") return notFound();
+    c.set("about", { account: partyOfMove(c.get("loaded"), sync) });
     void runner.enqueue(sync.id);
     return c.json({ ok: true });
   });
@@ -187,6 +189,7 @@ export const syncRoutes = ({ syncs, runner, sealer, microsoft, allowPlain = fals
   app.put("/:id/password", async (c) => {
     const sync = await syncs.get(c.req.param("id"));
     if (!sync || sync.status === "finished") return notFound();
+    c.set("about", { account: partyOfMove(c.get("loaded"), sync) });
     const body = await bodyOf(c, newPassword);
     if (!body) return bad("Angaben unvollständig.");
     const problem = await check(sync, sync.login, body.password);
@@ -205,6 +208,7 @@ export const syncRoutes = ({ syncs, runner, sealer, microsoft, allowPlain = fals
     await runner.settled(c.req.param("id"), FINISH_WAIT_MS);
     const sync = await syncs.get(c.req.param("id"));
     if (!sync || sync.status === "running") return bad("Läuft gerade, bitte gleich noch einmal.");
+    c.set("about", { account: partyOfMove(c.get("loaded"), sync) });
     await syncs.update(sync.id, { status: "finished", secret: "" });
     return c.json({ ok: true });
   });

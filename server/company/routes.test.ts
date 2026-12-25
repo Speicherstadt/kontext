@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { type SentCopy, withSentCopy } from "../../src/lib/sent-copy";
 import { type Roles, rolesValue, type StalwartAccount } from "./accounts";
+import { createMemoryAudit } from "./audit-memory";
 import type { Mailstore } from "./mailstore";
 import type { Management } from "./management";
 import { createCompanyRoutes } from "./routes";
@@ -108,6 +109,7 @@ const setup = (
   let externalHint = { enabled: false, partners: [] as string[] };
   let trusted: string[] = [];
   const app = createCompanyRoutes({
+    audit: createMemoryAudit().log,
     categories: {
       list: async (ids) => Object.fromEntries(ids.map((id) => [id, []])),
       update: async () => null,

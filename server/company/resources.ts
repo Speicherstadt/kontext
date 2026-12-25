@@ -9,7 +9,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import type { Domain, Result } from "./accounts";
-import { bad, bodyOf, type Env, type Loaded, notFound, userOf } from "./context";
+import { bad, bodyOf, type Env, type Loaded, noted, notFound, userOf } from "./context";
 import { firstError, type Invocation, resultOf, type SetResult } from "./management";
 
 type Request = (methodCalls: Invocation[]) => Promise<Invocation[]>;
@@ -247,8 +247,12 @@ export const resourceRoutes = (resources: Resources) => {
     if (!body) return bad("Angaben unvollständig oder ungültig.");
     if (!knownDomain(loaded, body.domainId)) return bad("Unbekannte Domain.");
     if (!knownDelegates(loaded, body.delegateIds)) return bad("Unbekannte Person.");
-    const result = await resources.create(body);
-    return result.ok ? c.json(result.value, 201) : bad(result.error);
+    const result = noted(c, await resources.create(body));
+    if (!result.ok) return bad(result.error);
+    const domain = loaded.company.domains.find((candidate) => candidate.id === body.domainId);
+    const email = `${body.local}@${domain?.name ?? ""}`;
+    c.set("about", { account: { id: result.value.id, name: body.description, email } });
+    return c.json(result.value, 201);
   });
   app.put("/:id", async (c) => {
     const loaded = c.get("loaded");
@@ -257,13 +261,13 @@ export const resourceRoutes = (resources: Resources) => {
     const body = await bodyOf(c, resourceUpdateSchema);
     if (!body) return bad("Angaben unvollständig oder ungültig.");
     if (!knownDelegates(loaded, body.delegateIds)) return bad("Unbekannte Person.");
-    const result = await resources.update(id, body);
+    const result = noted(c, await resources.update(id, body));
     return result.ok ? c.json({ ok: true }) : bad(result.error);
   });
   app.delete("/:id", async (c) => {
     const id = c.req.param("id");
     if (!isResourceAccount(c.get("loaded"), id)) return notFound();
-    const result = await resources.remove(id);
+    const result = noted(c, await resources.remove(id));
     return result.ok ? c.json({ ok: true }) : bad(result.error);
   });
   return app;

@@ -18,8 +18,8 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import type { Result } from "./accounts";
-import { bad, bodyOf, type CompanyDeps, type Env } from "./context";
-import { firstError, type Invocation, resultOf, type SetResult } from "./management";
+import { bad, bodyOf, type CompanyDeps, type Ctx, type Env, noted } from "./context";
+import { afterWrite, firstError, type Invocation, resultOf, type SetResult } from "./management";
 
 type Request = (methodCalls: Invocation[]) => Promise<Invocation[]>;
 
@@ -214,13 +214,15 @@ export const createSpamAi = (request: Request) => {
       await set("x:SpamAi/set", { update: { singleton: spamAiObject(input, modelId) } }),
     );
     // Stalwart builds the models and the filter anew only here; a bad URL or key shows up now.
-    return written.ok ? resultOf((await request([RELOAD]))[0]![1] as SetResult) : written;
+    return written.ok
+      ? afterWrite(request([RELOAD]).then(([reloaded]) => resultOf(reloaded![1] as SetResult)))
+      : written;
   };
 
   const save = async (input: SpamAiInput, assistantKey?: string): Promise<Result<null>> => {
     if (!input.enabled) return applySpamAi(input);
     const model = await saveModel(input, assistantKey);
-    return model.ok ? applySpamAi(input, model.value) : model;
+    return model.ok ? afterWrite(applySpamAi(input, model.value)) : model;
   };
 
   /** Off, and Kontext's model with its key gone from Stalwart. */
@@ -228,7 +230,7 @@ export const createSpamAi = (request: Request) => {
     const off = await applySpamAi({ enabled: false });
     if (!off.ok) return off;
     const own = (await load()).models.find((model) => model.name === MODEL_NAME);
-    return own ? resultOf(await set("x:AiModel/set", { destroy: [own.id] })) : off;
+    return own ? afterWrite(set("x:AiModel/set", { destroy: [own.id] }).then(resultOf)) : off;
   };
 
   return { read, save, remove };
@@ -247,19 +249,21 @@ export const spamAiRoutes = (
   const assistantKey = async () => (await settings.assistant())?.apiKey;
   const view = async () => spamAi.read(Boolean(await assistantKey()));
   const enterprise = async () => (edition ? await edition() : "unknown") === "enterprise";
-  const answer = async (result: Result<null>) =>
-    result.ok ? Response.json(await view()) : bad(result.error);
+  const answer = async (c: Ctx, done: Promise<Result<null>>) => {
+    const result = noted(c, await done);
+    return result.ok ? Response.json(await view()) : bad(result.error);
+  };
 
   app.get("/", async (c) => c.json(await view()));
   app.put("/", async (c) => {
     if (!(await enterprise())) return c.json({ error: ENTERPRISE_ONLY }, 403);
     const body = await bodyOf(c, spamAiSchema);
     if (!body) return bad("Anbieter, Modell oder Adresse fehlt.");
-    return answer(await spamAi.save(body, await assistantKey()));
+    return answer(c, spamAi.save(body, await assistantKey()));
   });
   app.delete("/", async (c) => {
     if (!(await enterprise())) return c.json({ error: ENTERPRISE_ONLY }, 403);
-    return answer(await spamAi.remove());
+    return answer(c, spamAi.remove());
   });
   return app;
 };
