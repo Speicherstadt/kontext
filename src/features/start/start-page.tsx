@@ -203,7 +203,7 @@ const Tiles = ({ data }: { data: StartData }) => {
 /** Nichts steht an: das, der nächste Termin und was man von hier aus tippen kann. */
 const AllDone = ({ data }: { data: StartData }) => (
   <div className="flex items-start gap-3 border-t border-border pt-8">
-    <CircleCheck size={24} aria-hidden="true" className="shrink-0 text-ok" />
+    <CircleCheck size={24} aria-hidden="true" className="shrink-0 text-success" />
     <div className="flex min-w-0 flex-col gap-1">
       <h2 id={DONE_ID} tabIndex={-1} className="m-0 text-[16px] leading-6 font-semibold">
         {m.start_done()}

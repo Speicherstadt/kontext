@@ -13,29 +13,6 @@ import { contrast, over, rgb, themeTokens } from "@/lib/contrast";
  */
 const themes = themeTokens(readFileSync("src/styles.css", "utf8"));
 
-/** Tailwinds Palette, in der die Kategorien stehen (oklch), als sRGB. */
-const palette = readFileSync("node_modules/tailwindcss/theme.css", "utf8");
-const tailwind = (name: string): ReturnType<typeof rgb> => {
-  const found = palette.match(
-    new RegExp(`--color-${name}: oklch\\(([\\d.]+)% ([\\d.]+) ([\\d.]+)\\)`),
-  );
-  if (!found) throw new Error(`Keine Farbe ${name}`);
-  const [light, chroma, hue] = found.slice(1).map(Number) as [number, number, number];
-  const a = chroma * Math.cos((hue * Math.PI) / 180);
-  const b = chroma * Math.sin((hue * Math.PI) / 180);
-  const l = (light / 100 + 0.3963377774 * a + 0.2158037573 * b) ** 3;
-  const m = (light / 100 - 0.1055613458 * a - 0.0638541728 * b) ** 3;
-  const s = (light / 100 - 0.0894841775 * a - 1.291485548 * b) ** 3;
-  return [
-    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
-    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
-    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
-  ].map((linear) => {
-    const c = Math.min(1, Math.max(0, linear));
-    return 255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
-  }) as ReturnType<typeof rgb>;
-};
-
 describe("Kategorien auf einer Mailzeile", () => {
   for (const [theme, t] of Object.entries(themes)) {
     const picked = (alpha: number) => over(rgb(t.accent!), rgb(t.bg!), alpha);
@@ -49,10 +26,23 @@ describe("Kategorien auf einer Mailzeile", () => {
     for (const [ground, row] of grounds) {
       it.each(CATEGORY_COLORS)(`%s hält 4.5:1 auf ${ground} (${theme})`, (color) => {
         const { chip } = COLOR_STYLES[color];
-        const [, tint, alpha] = chip.match(/bg-([a-z]+-\d+)\/(\d+)/)!;
-        const text = chip.match(theme === "dark" ? /dark:text-(\S+)/ : /(?<!:)text-(\S+)/)![1]!;
-        const back = over(tailwind(tint!), row, Number(alpha) / 100);
-        expect(contrast(tailwind(text), back)).toBeGreaterThanOrEqual(4.5);
+        const [, tint, alpha] = chip.match(/bg-([\w-]+)\/(\d+)/)!;
+        const text = chip.match(/text-(\S+)/)![1]!;
+        const back = over(rgb(t[tint!]!), row, Number(alpha) / 100);
+        expect(contrast(rgb(t[text]!), back)).toBeGreaterThanOrEqual(4.5);
+      });
+    }
+  }
+});
+
+describe("Die Palette", () => {
+  // Auch die Farben ohne Kategorie, etwa Pink für Bilder in den Anhängen.
+  for (const [theme, t] of Object.entries(themes)) {
+    const hues = Object.keys(t).filter((name) => /^hue-[a-z]+$/.test(name));
+    for (const ground of ["bg", "side", "hover", "subtle"]) {
+      it.each(hues)(`%s-ink hält 4.5:1 auf der Tönung über ${ground} (${theme})`, (hue) => {
+        const back = over(rgb(t[hue]!), rgb(t[ground]!), 0.12);
+        expect(contrast(rgb(t[`${hue}-ink`]!), back)).toBeGreaterThanOrEqual(4.5);
       });
     }
   }

@@ -113,7 +113,7 @@ export const TaskChip = ({
           >
             <span
               className={cn(
-                "flex items-center justify-center rounded-full border-[1.5px] text-ok group-hover/done:border-ok group-hover/done:bg-ok/10",
+                "flex items-center justify-center rounded-full border-[1.5px] text-success group-hover/done:border-success group-hover/done:bg-success/10",
                 size === "sm" ? "size-3.5" : "size-[18px]",
                 overdue ? "border-danger" : "border-muted",
               )}

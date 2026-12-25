@@ -163,7 +163,7 @@ const Ringing = ({
             ) : null}
             {canAnswer ? (
               <Button
-                className="flex-1 border-ok text-ok"
+                className="flex-1 border-success text-success"
                 disabled={busy}
                 onClick={() => void answer()}
               >

@@ -20,7 +20,7 @@ export const statusText = (status: PersonStatus, day: string): string => {
 };
 
 export const STATUS_TONE: Record<PersonStatus["kind"], string> = {
-  free: "text-ok",
+  free: "text-success",
   busy: "text-warn",
   unavailable: "text-muted",
   unknown: "text-muted",
@@ -70,7 +70,7 @@ export const Clash = ({ busy, pending }: { busy: PlanningRow[]; pending: boolean
   pending ? null : (
     <span
       aria-live="polite"
-      className={`inline-flex items-center gap-1.5 text-[13px] ${busy.length ? "text-warn" : "text-ok"}`}
+      className={`inline-flex items-center gap-1.5 text-[13px] ${busy.length ? "text-warn" : "text-success"}`}
     >
       {busy.length ? <AlertTriangle size={16} aria-hidden="true" /> : null}
       {clashText(busy)}
