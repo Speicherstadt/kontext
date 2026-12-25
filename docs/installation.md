@@ -918,9 +918,10 @@ This removes only files in `data/` that no snapshot needs any more and never rew
 because the rewritten files would be locked again. In return, a partly used file stays until nothing in
 it is needed, so the backup can take more storage.
 
-After an interrupted run, Sunday's tidying up can still meet a young file in `data/`. R2 refuses, restic
-retries for some minutes and then carries on; the backup itself stays complete, and the file goes on a
-Sunday after its lock has run out. While a run goes, “Back up now” is skipped.
+After an interrupted run, Sunday's tidying up can still meet young files in `data/`. R2 refuses, and
+restic retries each file for a while, which can take hours with many files, and then carries on. The
+backup itself stays complete, and the files go on a Sunday after their lock has run out. While a run
+goes, “Back up now” is not available.
 
 The target is **not on the server itself**: if the server fails or is taken over, a backup next to it
 would be gone too, and it would fill the disk on which Stalwart accepts mail. Suitable targets:
