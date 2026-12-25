@@ -23,10 +23,38 @@ const roots: string[] = [];
 const MONDAY = 1;
 const SUNDAY = 7;
 
-/** `weekday` as `date +%u` gives it; `prune` is the stand-in's exit code for `restic prune`. */
+/** From `restic stats --mode debug` (0.16.4 and 0.20.0), shortened to two of its file types. */
+const storedFiles = (data: string) => `File Type: index
+Count: 1
+Total Size: 107.774 KiB
+Size                  Count
+---------------------------
+100000 - 999999 Byte  1
+---------------------------
+File Type: data
+Count: 314
+Total Size: ${data}
+Size                      Count
+-------------------------------
+  1000000 - 9999999 Byte  314
+-------------------------------
+Blob Type: data
+Count: 1489
+Total Size: 1.045 GiB`;
+
+/**
+ * `weekday` as `date +%u` gives it; `forget` and `prune` are the stand-in's exit codes for these
+ * commands, `stored` its answer to `restic stats --mode debug`.
+ */
 const setup = (
   mode: "quadlet" | "compose",
-  { composeEnv = "", weekday = MONDAY, prune = 0 } = {},
+  {
+    composeEnv = "",
+    weekday = MONDAY,
+    forget = 0,
+    prune = 0,
+    stored = storedFiles("1.500 KiB"),
+  } = {},
 ) => {
   const root = mkdtempSync(join(tmpdir(), "backup-"));
   roots.push(root);
@@ -67,7 +95,11 @@ esac`,
     `echo "$*" >> "${calls}"
 case "$1" in
   backup) case "$*" in *"--tag config"*) for last; do :; done; cp -a "$last/." "${captured}/" ;; esac ;;
-  stats) echo '{"total_size":1024}' ;;
+  stats) case "$*" in
+    *"--mode debug"*) echo '${stored}' >&2 ;;
+    *) echo '{"total_size":1024}' ;;
+  esac ;;
+  forget) exit ${forget} ;;
   prune) exit ${prune} ;;
 esac
 exit 0`,
@@ -204,6 +236,27 @@ describe("backup.sh", () => {
       "check --read-data-subset 1%",
     ]);
     expect(restic()).not.toContain("--prune");
+  });
+
+  it("reports a failed forget, still forgets the other tags and checks the repository", () => {
+    const { result, restic } = setup("quadlet", { forget: 3 });
+    expect(result.status).toBe(0);
+    expect(restic().match(/^forget /gm)).toHaveLength(4);
+    expect(restic()).toContain("check --read-data-subset 1%");
+    expect(result.stderr).toContain("backup ok, tidying up failed");
+  });
+
+  it("measures the stored files, also what no snapshot needs any more, and warns from the limit on", () => {
+    const { result } = setup("quadlet", { stored: storedFiles("9.250 GiB") });
+    // 9,25 · 1024³
+    expect(result.stdout).toContain("backup size: 9932111872 bytes");
+    expect(result.stderr).toContain("9472 MB in the repository, more than 8 GB");
+  });
+
+  it("measures what the snapshots need with a restic that cannot list the stored files", () => {
+    const { result } = setup("quadlet", { stored: "Fatal: unknown counting mode: debug" });
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("backup size: 1024 bytes");
   });
 
   it("reports a failed prune, still checks the repository and counts the backup as done", () => {

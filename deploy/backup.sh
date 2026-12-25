@@ -144,7 +144,20 @@ restic check --read-data-subset 1%
 
 # The repository's size after tidying up, against a limit (BACKUP_WARN_GB, default 8): free tiers
 # end at 10 GB (Cloudflare R2, Backblaze B2), and a warning before that leaves time to act.
-size="$(restic stats --mode raw-data --json | sed -n 's/.*"total_size":\([0-9]*\).*/\1/p')"
+# Gezählt werden die gespeicherten Dateien in data/: --mode raw-data zählt nur, was ein Snapshot noch
+# braucht, nicht den ungenutzten Rest in den Packs. --mode debug (statsDebug in cmd/restic/cmd_stats.go)
+# gibt die Größe nur als Text aus („1.045 GiB“); kennt restic den Modus nicht, bleibt raw-data.
+stored_size() {
+  restic stats --mode debug 2>&1 | sed -n '/^File Type: data/,/^Total Size: /s/^Total Size: //p' |
+    LC_ALL=C awk '
+      BEGIN { unit["B"] = 1; unit["KiB"] = 1024; unit["MiB"] = 1024 ^ 2; unit["GiB"] = 1024 ^ 3; unit["TiB"] = 1024 ^ 4 }
+      $2 in unit { printf "%.0f", $1 * unit[$2] }'
+}
+needed_size() {
+  restic stats --mode raw-data --json | sed -n 's/.*"total_size":\([0-9]*\).*/\1/p'
+}
+size="$(stored_size)"
+[ -n "$size" ] || size="$(needed_size)"
 limit_gb="${BACKUP_WARN_GB:-8}"
 if [ -n "$size" ]; then
   echo "$(date -Is) backup size: $size bytes"
