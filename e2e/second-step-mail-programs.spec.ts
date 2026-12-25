@@ -55,6 +55,7 @@ test.describe("Mailprogramme mit der Pflicht zur zweiten Stufe", () => {
     // Der Hinweis führt dorthin, wo es das App-Passwort gibt.
     await own.getByRole("link", { name: "App-Passwort anlegen" }).click();
     const card = own.getByRole("region", { name: "Mailprogramme und Handys" });
+    await expect(card.getByRole("button", { name: "App-Passwort anlegen" })).toBeInViewport();
     await card.getByRole("button", { name: "App-Passwort anlegen" }).click();
     await card.getByLabel("Name").fill("Outlook");
     await card.getByRole("button", { name: "App-Passwort erstellen" }).click();
@@ -184,5 +185,14 @@ test.describe("Mailprogramme mit der Pflicht zur zweiten Stufe", () => {
     await expect
       .poll(() => inboxSubjects("jonas"), LONG)
       .toContain("Neues App-Passwort für Gudrun Geklaut ohne zweite Stufe");
+  });
+
+  test("der Hinweis führt bis zur Karte für Mailprogramme", async ({ page, browser }) => {
+    const { own } = await newPerson(page, browser, "Hilde Hinweis");
+    await landsOnStart(own);
+    setDeadline(FUTURE);
+    await own.goto("/mail");
+    await own.getByRole("link", { name: "App-Passwort anlegen" }).click();
+    await expect(own.getByRole("button", { name: "App-Passwort anlegen" })).toBeInViewport();
   });
 });

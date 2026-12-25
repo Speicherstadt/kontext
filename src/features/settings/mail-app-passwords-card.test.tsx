@@ -13,7 +13,21 @@ vi.mock("@/jmap/app-passwords", () => ({
   revokeMailAppPassword: (_client: unknown, id: string) => mocks.revoke(id),
 }));
 vi.mock("@/auth/auth", () => ({ useClient: () => ({}) }));
+vi.mock("@/auth/session", async (original) => ({
+  ...(await original<object>()),
+  useSession: () => ({ data: { username: "anna@firma.test" } }),
+}));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ show: () => {} }) }));
+
+const createOne = async () => {
+  mocks.create.mockResolvedValue("app_geheim");
+  fireEvent.click(await screen.findByRole("button", { name: m.mail_app_passwords_add() }));
+  fireEvent.change(await screen.findByLabelText(m.app_passwords_name()), {
+    target: { value: "Outlook" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: m.app_passwords_create() }));
+  await screen.findByTestId("app-password");
+};
 
 const show = () =>
   render(
@@ -41,6 +55,22 @@ describe("App-Passwörter für Mailprogramme", () => {
     expect(mocks.create).toHaveBeenCalledWith("Outlook");
     fireEvent.click(screen.getByRole("button", { name: m.agents_done() }));
     expect(screen.queryByText("app_geheim")).toBeNull();
+  });
+
+  it("behält das neue Passwort, wenn die Liste danach nicht lädt", async () => {
+    mocks.list.mockResolvedValueOnce([]).mockRejectedValue(new Error("weg"));
+    show();
+    await createOne();
+    await waitFor(() => expect(mocks.list).toHaveBeenCalledTimes(2));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.getByTestId("app-password").textContent).toContain("app_geheim");
+  });
+
+  it("sagt dazu, womit sich das Programm anmeldet, und setzt den Fokus dorthin", async () => {
+    show();
+    await createOne();
+    expect(screen.getByText(/anna@firma\.test/).textContent).toContain("Mailserver");
+    expect(document.activeElement?.textContent).toBe(m.app_passwords_once());
   });
 
   it("sagt, warum keins entstand", async () => {
