@@ -81,7 +81,7 @@ test.describe("Suche über alles", () => {
 
   test("öffnet Kontakt, Mail, Termin, Aufgabe, Einstellung und Bereich", async ({ page }) => {
     const word = `Fundstelle${Date.now() % 1_000_000}`;
-    await addMail("jonas", "jonas", `Betreff ${word}`);
+    await addMail("jonas", "jonas", `Zettel ${word}`);
     await login(page);
     await page.goto("/tasks");
     await page.getByRole("textbox", { name: "Neue Aufgabe" }).fill(`Rückruf ${word}`);
@@ -110,7 +110,7 @@ test.describe("Suche über alles", () => {
     await group(page, "Mail")
       .getByRole("option", { name: new RegExp(word) })
       .click();
-    await expect(page.getByRole("main").getByText(`Betreff ${word}`).first()).toBeVisible();
+    await expect(page.getByRole("main").getByText(`Zettel ${word}`).first()).toBeVisible();
 
     await openWithKey(page);
     await page.keyboard.type("wartung halle");
