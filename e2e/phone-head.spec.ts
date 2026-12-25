@@ -108,6 +108,24 @@ const focusGoesToShownRow = async (page: Page, scroller: ElementHandle<Element>)
   expect(await scroller.evaluate((element) => element.scrollTop)).toBe(before);
 };
 
+/** Nach „Auswahl aufheben“ per Taste steht der Fokus auf einer sichtbaren Zeile (#751). */
+const focusReturnsToList = async (page: Page, scroller: ElementHandle<Element>) => {
+  const before = await scroller.evaluate((element) => element.scrollTop);
+  const clear = page.getByRole("button", { name: "Auswahl aufheben" });
+  await clear.evaluate((button: HTMLElement) => button.focus());
+  await page.keyboard.press("Enter");
+  await expect(clear).toBeHidden();
+  const middle = await scroller.evaluate((element) => {
+    const view = element.getBoundingClientRect();
+    const row = document.activeElement?.closest("li")?.getBoundingClientRect();
+    return row && { above: row.top + row.height / 2 - view.top, view: view.height };
+  });
+  expect(middle).toBeTruthy();
+  expect(middle!.above).toBeGreaterThanOrEqual(0);
+  expect(middle!.above).toBeLessThanOrEqual(middle!.view);
+  expect(await scroller.evaluate((element) => element.scrollTop)).toBe(before);
+};
+
 /** Ein Posteingang, länger als die Liste auf einmal zeichnet. */
 const withManyMails = async (run: () => Promise<void>) => {
   const subjects = Array.from({ length: 40 }, (_, index) => unique(`Lange Liste ${index}`));
@@ -271,6 +289,21 @@ test.describe("Kopf der Mail-Liste am Handy @phone", () => {
     }
   });
 
+  test("nach „Auswahl aufheben“ per Taste steht der Fokus im Bild, die Liste bleibt stehen", async ({
+    page,
+  }) => {
+    await withManyMails(async () => {
+      await login(page, "max");
+      const list = page.getByRole("list", { name: "Posteingang" });
+      await expect(list.getByRole("listitem").first()).toBeVisible();
+      await page.getByRole("button", { name: "Auswählen" }).click();
+      await list.getByRole("checkbox").first().check();
+      // Weiter gescrollt: Die gewählte Zeile ist nicht mehr zu sehen.
+      const scroller = await scrollDown(page, list, 1500);
+      await focusReturnsToList(page, scroller);
+    });
+  });
+
   test("ein Ordner mit gleichem Namen beginnt oben", async ({ page }) => {
     const client = jmapAs("max");
     const accountId = await personalAccountId("max");
@@ -314,7 +347,10 @@ test.describe("Kopf der Mail-Liste am Handy @phone", () => {
 
   test("eine Mail aus einem anderen Ordner verschiebt die Liste nicht", async ({ page }) => {
     const subject = unique("Treffer anderswo");
-    await addMail("jonas", "info", subject);
+    // Dazu so viele, dass auch dieser Ordner länger ist als das Handy: Dessen noch nie gemessene
+    // Zeilen zogen die Liste sonst an die alte Stelle zurück.
+    const more = Array.from({ length: 14 }, (_, index) => unique(`Füllung ${index}`));
+    await Promise.all([subject, ...more].map((each) => addMail("jonas", "info", each)));
     try {
       const list = await openInbox(page);
       const scroller = await scrollDown(page, list, 300);
@@ -342,7 +378,7 @@ test.describe("Kopf der Mail-Liste am Handy @phone", () => {
       await expect(page.getByRole("heading", { level: 1 })).toBeInViewport({ ratio: 1 });
       expect(await scroller.evaluate((element) => element.scrollTop)).toBe(0);
     } finally {
-      await removeMails("jonas", "info", [subject]);
+      await removeMails("jonas", "info", [subject, ...more]);
     }
   });
 
@@ -472,8 +508,8 @@ test.describe("Kopf der Kontakte am Handy @phone", () => {
     await expect(page.getByText("0 ausgewählt")).toBeInViewport({ ratio: 1 });
     await barKeepsPlace(page, scroller);
     await focusStaysVisible(page);
-    await page.getByRole("button", { name: "Auswahl aufheben" }).click();
-    await expect(page.getByText("0 ausgewählt")).toBeHidden();
+    await scrollDown(page, row, 300);
+    await focusReturnsToList(page, scroller);
   });
   test("nach der Auswahl geht der Fokus an einen sichtbaren Kontakt", async ({ page }) => {
     const row = await openContacts(page, 480);

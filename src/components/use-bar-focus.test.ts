@@ -53,12 +53,11 @@ it.each([
 ])("scrollt ein Rahmen samt Kopf (Handy), zählt eine Zeile %s nicht als sichtbar", (_, picked) => {
   const ul = list(100);
   const frame = document.createElement("div");
-  frame.dataset.listScroller = "";
   document.body.append(frame);
   frame.append(ul);
   frame.style.setProperty("scroll-padding-top", "80px");
   vi.spyOn(ul, "getBoundingClientRect").mockReturnValue(new DOMRect(0, -100, 300, 500));
   vi.spyOn(frame, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 300, 250));
-  focusFirst(ul, [picked, "li a"]);
+  focusFirst(ul, [picked, "li a"], frame);
   expect(document.activeElement?.textContent).toBe("2");
 });

@@ -24,26 +24,24 @@ export const useBarFocus = (none: boolean, onLeave: () => void) => {
 };
 
 /**
- * Der sichtbare Teil der Liste. Am Handy scrollt ein Rahmen samt Kopf (`data-list-scroller`): Dort
- * ist die Liste höher als das Bild, und so viel wie `scroll-padding` verdeckt oben die Auswahlleiste.
- */
-const shownPart = (list: HTMLElement) => {
-  const { top, bottom } = list.getBoundingClientRect();
-  const frame = list.closest("[data-list-scroller]");
-  if (!frame) return { top, bottom };
-  const box = frame.getBoundingClientRect();
-  const covered = Number.parseFloat(getComputedStyle(frame).scrollPaddingTop) || 0;
-  return { top: Math.max(top, box.top + covered), bottom: Math.min(bottom, box.bottom) };
-};
-
-/**
  * Gibt den Fokus dem ersten dieser Ziele, das im sichtbaren Teil der Liste steht, notfalls einem
  * angeschnittenen. Eine Zeile außerhalb zöge die Liste zu sich, und wer weitergescrollt hat,
- * verlöre seine Stelle.
+ * verlöre seine Stelle. Am Handy scrollt nicht die Liste, sondern der Rahmen (`frame`) um sie samt
+ * Kopf (#604); sichtbar ist, was in beiden liegt, ohne den Teil, den die stehende Leiste verdeckt: So
+ * viel hält der Rahmen als `scroll-padding` frei.
  */
-export const focusFirst = (list: HTMLElement | null, targets: string[]) => {
-  if (!list) return;
-  const view = shownPart(list);
+export const focusFirst = (
+  list: HTMLElement | null,
+  targets: string[],
+  frame: HTMLElement | null = list,
+) => {
+  if (!list || !frame) return;
+  const [inner, outer] = [list.getBoundingClientRect(), frame.getBoundingClientRect()];
+  const covered = Number.parseFloat(getComputedStyle(frame).scrollPaddingTop) || 0;
+  const view = {
+    top: Math.max(inner.top, outer.top + covered),
+    bottom: Math.min(inner.bottom, outer.bottom),
+  };
   const boxes = targets
     .flatMap((target) => [...list.querySelectorAll<HTMLElement>(target)])
     .map((link) => ({ link, box: link.getBoundingClientRect() }));

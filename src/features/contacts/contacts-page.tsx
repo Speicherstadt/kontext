@@ -91,7 +91,7 @@ export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
       >
         {/* Am Handy scrollt der Kopf mit, am Desktop nur die Zeilen (#604). */}
         <div
-          data-list-scroller
+          ref={picking.frame}
           className={cn(
             "min-h-0 flex-1 max-md:overflow-y-auto",
             // Was den Fokus bekommt, rückt unter die stehende Leiste statt dahinter.
@@ -246,10 +246,12 @@ const usePicking = (order: string[], scope: string) => {
   const showBar = selecting || selected.size > 0;
   useShortcuts({ esc: showBar ? clear : undefined }, { onCheckbox: true });
   const list = useRef<HTMLDivElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
   return {
     selected,
     showBar,
     list,
+    frame,
     start: () => setSelecting(true),
     clear,
     bar: {
@@ -257,12 +259,16 @@ const usePicking = (order: string[], scope: string) => {
       onClear: clear,
       // Der Fokus geht in die Liste: zuletzt gewählte Person, offene, oberste; sonst eine Gruppe.
       onLeave: () =>
-        focusFirst(list.current, [
-          `[data-person=${JSON.stringify(picks.anchor ?? "")}] a`,
-          "[data-person] a[aria-current]",
-          "[data-person] a",
-          "a",
-        ]),
+        focusFirst(
+          list.current,
+          [
+            `[data-person=${JSON.stringify(picks.anchor ?? "")}] a`,
+            "[data-person] a[aria-current]",
+            "[data-person] a",
+            "a",
+          ],
+          frame.current,
+        ),
     },
     pick: (key: string, shift: boolean) =>
       setPicks((current) => ({
