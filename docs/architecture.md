@@ -757,7 +757,7 @@ categories, with the color from `masterCategories` (for this the app additionall
 `MailboxSettings.Read`; without it they get their own colors); via IMAP the keywords, Thunderbird's
 `$label1`–`$label5` under their German names (“Wichtig”, “Arbeit”, …). If a category is missing in the
 new mailbox, it is created, until the mailbox has 30: categories that were there before always stay, and
-the migration names those without room (`categoriesLeftOut` in its numbers). Their mails still get the
+the migration names the first 100 without room (`categoriesLeftOut` in its numbers). Their mails still get the
 keyword, so a category created later under the same name shows on them, unless the name has no Latin
 letters or digits to build one from. The same goes for
 [additional mailboxes](#weitere-postfacher). Not from Outlook files (PST): `readpst` writes out categories

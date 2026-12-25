@@ -26,12 +26,22 @@ export type SyncCounts = {
   categoriesLeftOut?: string[];
 };
 
-/** Beide Listen, jeder Name einmal, ohne auf Groß- und Kleinschreibung zu achten. */
-const namesOnce = (names: string[], more: string[]): string[] =>
-  [...names, ...more].filter(
-    (name, index, all) =>
-      all.findIndex((other) => other.toLowerCase() === name.toLowerCase()) === index,
-  );
+/** So viele Namen merkt sich der Bericht: Wie viele Marken es gibt, bestimmt das alte Postfach. */
+const MAX_LEFT_OUT = 100;
+
+/**
+ * Beide Listen, jeder Name einmal, ohne auf Groß- und Kleinschreibung zu achten; nach
+ * `MAX_LEFT_OUT` Namen steht „…“ für den Rest.
+ */
+const namesOnce = (names: string[], more: string[]): string[] => {
+  const once = new Map<string, string>();
+  for (const name of [...names, ...more]) {
+    const key = name.toLowerCase();
+    if (!once.has(key)) once.set(key, name);
+  }
+  const all = [...once.values()];
+  return all.length > MAX_LEFT_OUT ? [...all.slice(0, MAX_LEFT_OUT), "…"] : all;
+};
 
 /** Der Stand mit dem, was dazukam; Kontakte und Termine zählt nur der Umzug von Microsoft 365. */
 export const addCounts = (counts: SyncCounts, more: Partial<SyncCounts>): SyncCounts => ({
