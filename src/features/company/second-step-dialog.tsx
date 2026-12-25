@@ -33,7 +33,7 @@ const consequences = ({ secondStep, active, fullName: name }: Employee, self: bo
     self ? m.company_second_step_self() : m.company_second_step_signs_out({ name }),
     m.company_second_step_agents(),
     active ? m.company_second_step_mail_programs() : null,
-    m.company_second_step_password_too(),
+    self ? m.company_second_step_password_own() : m.company_second_step_password_too(),
   ].filter((text) => text !== null);
 
 export const SecondStepDialog = ({

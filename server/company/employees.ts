@@ -228,10 +228,15 @@ export const employeeRoutes = ({
     return c.json({ ok: true });
   });
 
+  /** Nie für das eigene Konto: Die Abmeldung käme, bevor das neue Passwort zu sehen ist. */
   app.post("/:id/password", async (c) => {
-    const user = userOf(c.get("loaded"), c.req.param("id"));
+    const loaded = c.get("loaded");
+    const user = userOf(loaded, c.req.param("id"));
     const key = user && passwordKey(user);
     if (!user || !key) return notFound();
+    if (user.id === loaded.selfId) {
+      return bad("Das eigene Passwort ändern Sie unter Einstellungen → Passwort und Sicherheit.");
+    }
     const password = makePassword();
     const result = await endingSessions(user.emailAddress ?? "", async () =>
       noted(
