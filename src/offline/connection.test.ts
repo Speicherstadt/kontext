@@ -45,8 +45,8 @@ describe("watchConnection", () => {
   it("liest ohne Netz vom Gerät", async () => {
     const { queryClient } = setup();
     online("offline");
-    expect(readingOffline.get()).toBe(true);
     await settle();
+    expect(readingOffline.get()).toBe(true);
     expect(queryClient.getQueryData(["me", "email", "m1"])).toEqual({ id: "m1" });
   });
 
@@ -93,6 +93,7 @@ describe("watchConnection", () => {
   it("endet die Sitzung, solange das Netz weg war, meldet es das", async () => {
     const { server, deps } = setup();
     online("offline");
+    await settle();
     server.answer = "signed-out";
     online("online");
     await settle();
@@ -103,6 +104,7 @@ describe("watchConnection", () => {
   it("ist inzwischen jemand anderes angemeldet, zeigt es nichts weiter", async () => {
     const { server, deps } = setup();
     online("offline");
+    await settle();
     server.session = "s2";
     online("online");
     await settle();

@@ -11,6 +11,7 @@ import { RefreshCw, WifiOff } from "lucide-react";
 import { useEffect, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { flushDrafts } from "@/lib/draft-flush";
+import { readingOffline } from "@/lib/reading-offline";
 import { m } from "@/paraglide/messages";
 import { activateUpdate, browserUpdateDeps } from "./activate-update";
 
@@ -65,6 +66,8 @@ const Banner = ({ children }: { children: React.ReactNode }) => (
 
 export const PwaStatus = () => {
   const online = useOnline();
+  // Dann steht es oben, mit dem Stand (features/offline/offline-bar.tsx).
+  const reading = readingOffline.use();
   useWorkerNavigation();
   const {
     needRefresh: [needRefresh],
@@ -81,7 +84,7 @@ export const PwaStatus = () => {
 
   return (
     <>
-      {online ? null : (
+      {online || reading ? null : (
         <Banner>
           <WifiOff size={16} className="shrink-0 text-muted" />
           <span className="flex-1">{m.pwa_offline()}</span>

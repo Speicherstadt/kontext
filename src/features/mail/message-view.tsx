@@ -1,7 +1,9 @@
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { useMediaQuery } from "@/components/use-media-query";
 import { useShortcuts } from "@/components/use-shortcuts";
 import type { Mailbox } from "@/jmap/types";
+import { readingOffline } from "@/lib/reading-offline";
 import { useConversationLayout } from "@/mail-core/conversation-settings";
 import { useShownSubject } from "@/mail-core/opened-mails";
 import { m } from "@/paraglide/messages";
@@ -64,11 +66,22 @@ const SingleMail = ({ accountId, mailbox, email }: View) => {
   );
 };
 
+/** Am Handy mit „Zurück“: Die Leiste der Mail fehlt hier, und die installierte App hat keine eigene. */
+const NotOnDevice = ({ onBack }: { onBack: () => void }) => (
+  <>
+    <p className="m-0">{m.offline_mail_missing()}</p>
+    <Button onClick={onBack} className="mt-3 md:hidden">
+      {m.mail_back()}
+    </Button>
+  </>
+);
+
 export const MessageView = ({ accountId, mailbox, emailId }: Props) => {
   const { data: email, isPending } = useEmail(accountId, emailId);
   const cards = useConversationLayout() === "cards";
   const wide = useMediaQuery("(min-width: 1536px)");
   const close = useCloseMail();
+  const reading = readingOffline.use();
   // Here, not in the toolbar: Esc also closes a mail that is still loading (j, k, Esc in a row).
   // Als Letztes: Sind Mails ausgewählt, gilt das erste Esc der Auswahl; danach steht der Fokus oft
   // noch auf dem Kästchen.
@@ -83,7 +96,13 @@ export const MessageView = ({ accountId, mailbox, emailId }: Props) => {
     );
   }
   if (isPending) return <div className="p-6 text-[14px] text-muted">{m.common_loading()}</div>;
-  if (!email) return <div className="p-6 text-[14px] text-muted">{m.mail_pick()}</div>;
+  if (!email) {
+    return (
+      <div className="p-6 text-[14px] text-muted">
+        {reading ? <NotOnDevice onBack={() => void close()} /> : m.mail_pick()}
+      </div>
+    );
+  }
   const view = { accountId, mailbox, email };
   return (
     <div className="flex h-full min-h-0 flex-col">

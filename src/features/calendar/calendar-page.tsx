@@ -42,6 +42,7 @@ import { useBirthdayEvents } from "./birthdays";
 import { useCalendarKeys } from "./calendar-keys";
 import { CalendarList, CalendarsDialog } from "./calendar-list";
 import { DayStrip } from "./day-strip";
+import { DeviceEventsNote } from "./device-events-note";
 import { EventDialog } from "./event-dialog";
 import { EventSearchResults } from "./event-search";
 import { MiniMonth } from "./mini-month";
@@ -110,6 +111,8 @@ export const CalendarPage = ({ search }: { search: Search }) => {
   const workHours = useWorkHours();
   const { from, to } = range(view, selected);
   const { data: stored, calendars, isPending } = useEvents(from, to);
+  const shownRange =
+    view === "month" || view === "agenda" ? { from, to } : { from: days[0]!, to: days.at(-1)! };
   const birthdays = useBirthdayEvents(from, to);
   const events = birthdays.length ? [...stored, ...birthdays] : stored;
   const [managing, setManaging] = useState(false);
@@ -331,6 +334,7 @@ export const CalendarPage = ({ search }: { search: Search }) => {
             {isPending ? (
               <p className="px-5 py-3 text-[13px] text-muted">{m.common_loading()}</p>
             ) : null}
+            <DeviceEventsNote calendars={calendars} {...shownRange} />
             {body}
           </>
         )}

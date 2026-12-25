@@ -7,6 +7,7 @@ import { acceptsImport } from "@/lib/eml-import";
 import { bySendTime, bySnooze, pinResurfaced, resurfacedFilter } from "@/lib/inboxes";
 import { lastingId, mailKey } from "@/lib/mail-id";
 import { mailboxName, mailboxRights } from "@/lib/mailboxes";
+import { readingOffline } from "@/lib/reading-offline";
 import { useOwnAddresses } from "@/mail-core/own-addresses";
 import { useThreadView } from "@/mail-core/thread-view";
 import { m } from "@/paraglide/messages";
@@ -159,6 +160,7 @@ export const MessageList = ({ accountId, mailbox, search }: Props) => {
     [canRemove, isScheduled, accountId, mailbox.id],
   );
   const onDropFiles = useDropFiles(accountId, mailbox);
+  const reading = readingOffline.use();
   return (
     <ListFrame
       title={mailboxName(mailbox)}
@@ -196,7 +198,11 @@ export const MessageList = ({ accountId, mailbox, search }: Props) => {
       }
       // Ohne Ungelesene keine Wahl „Alle / Ungelesen“, wie in „Alle Gesendet“.
       filters={isSent || isScheduled ? [] : folderFilters(shared, search, assigned)}
-      empty={emptyText(isScheduled, isSnoozed, assigned)}
+      empty={
+        reading && !list.data
+          ? m.offline_list_missing()
+          : emptyText(isScheduled, isSnoozed, assigned)
+      }
     />
   );
 };

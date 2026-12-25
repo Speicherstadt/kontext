@@ -10,6 +10,7 @@ import { usePush } from "@/features/live/use-push";
 import { useSharedAccounts } from "@/features/live/use-shared-accounts";
 import { keepPushSubscription } from "@/features/notifications/device-settings";
 import { NotificationBell } from "@/features/notifications/notification-bell";
+import { KeepFresh } from "@/features/offline/keep-fresh";
 import { useKeptUnlocked } from "@/features/pgp/kept-unlocked";
 import { useUnlockAfterSignIn } from "@/features/pgp/passkey-unlock";
 import { PhoneHost } from "@/features/phone/phone-host";
@@ -56,6 +57,7 @@ function AppLayout() {
       <SecureCodesDialog />
       <PhoneHost />
       <IdleGuard />
+      <KeepFresh />
     </AppShell>
   );
 }

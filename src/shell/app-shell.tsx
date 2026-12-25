@@ -28,6 +28,7 @@ import { useVisibleHeight } from "@/components/use-visible-height";
 import { useFrameState } from "@/features/documents/frame-store";
 import { useDocumentsUrl } from "@/features/documents/queries";
 import { useAppBadges } from "@/features/notifications/app-badges";
+import { OfflineBar } from "@/features/offline/offline-bar";
 import { usePhone } from "@/features/phone/queries";
 import { GlobalSearch } from "@/features/search/global-search";
 import { restartTour } from "@/features/tour/seen";
@@ -277,8 +278,11 @@ const ShellFrame = ({ children, bell }: { children: ReactNode; bell?: ReactNode 
     <div className="flex h-[var(--app-height,100dvh)] overflow-hidden bg-bg text-fg safe-top md:pt-0">
       <SkipToContent />
       <Rail onHelp={() => setHelp(true)} bell={bell} />
-      <div className="flex min-w-0 flex-1">
-        <TabBarProvider tabBar={<ShellTabBar />}>{children}</TabBarProvider>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <OfflineBar />
+        <div className="flex min-h-0 flex-1">
+          <TabBarProvider tabBar={<ShellTabBar />}>{children}</TabBarProvider>
+        </div>
       </div>
       <ShortcutsDialog open={help} onOpenChange={setHelp} />
       <GlobalSearch />

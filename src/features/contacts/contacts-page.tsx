@@ -17,6 +17,7 @@ import { cn } from "@/lib/cn";
 import { byLetter } from "@/lib/contact-selection";
 import { isGroup } from "@/lib/groups";
 import { matchesSearch } from "@/lib/jscontact";
+import { readingOffline } from "@/lib/reading-offline";
 import { addRange, keepListed, toggleKey } from "@/lib/selection";
 import { m } from "@/paraglide/messages";
 import { BooksDialog } from "./books-dialog";
@@ -56,7 +57,8 @@ const useContactKeys = ({ book, edit }: ContactsSearch, focusSearch: () => void)
 };
 
 export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
-  const { data: contacts, books, isPending } = useContacts(search.book);
+  const { data: contacts, books, isPending, noAnswer } = useContacts(search.book);
+  const reading = readingOffline.use();
   const ownAccount = useContactsAccountId();
   const [text, setText] = useSearchWords(search.q);
   const [managing, setManaging] = useState(false);
@@ -128,6 +130,8 @@ export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
                 <Loading>
                   <PlaceholderRows lines={2} />
                 </Loading>
+              ) : shown.length === 0 && noAnswer && reading ? (
+                <p className="px-3 py-4 text-[14px] text-muted">{m.offline_contacts_missing()}</p>
               ) : shown.length === 0 && text ? (
                 <p className="px-3 py-4 text-[14px] text-muted">{m.contacts_empty()}</p>
               ) : (

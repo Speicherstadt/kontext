@@ -78,8 +78,10 @@ export const watchConnection = ({
 }: Deps) => {
   const readFromDevice = async () => {
     if (readingOffline.get()) return;
+    const kept = (await copy.read()) ?? [];
+    // Beides zugleich: So sehen die Ansichten ohne Netz sofort, was da ist.
     readingOffline.set(true);
-    showKept(queryClient, (await copy.read()) ?? []);
+    showKept(queryClient, kept);
   };
 
   const backOnline = async () => {

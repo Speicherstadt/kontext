@@ -13,6 +13,7 @@ import { personOf } from "@/lib/conversation";
 import type { ConversationCard } from "@/lib/conversation-cards";
 import { dayDate, displayName, listDate } from "@/lib/format";
 import { encryptedPreview } from "@/lib/pgp-mail";
+import { readingOffline } from "@/lib/reading-offline";
 import { useOpenedPreview } from "@/mail-core/opened-mails";
 import { m } from "@/paraglide/messages";
 import { CardActions } from "./card-actions";
@@ -119,9 +120,16 @@ const OpenCard = ({ accountId, mailbox, card, selected, onToggle, onJump }: Card
   const { data: email } = useEmail(accountId, card.mail.id);
   const cardMailbox = useCardMailbox(accountId, mailbox, card.mail);
   const [showDetails, setShowDetails] = useState(false);
+  const reading = readingOffline.use();
   // Offen ist sie gelesen, wie eine allein geöffnete Mail.
   useMarkRead(accountId, cardMailbox, email, card.copies);
-  if (!email) return <p className="m-0 px-4 py-3 text-[14px] text-muted">{m.common_loading()}</p>;
+  if (!email) {
+    return (
+      <p className="m-0 px-4 py-3 text-[14px] text-muted">
+        {reading ? m.offline_mail_missing() : m.common_loading()}
+      </p>
+    );
+  }
   const view = { accountId, mailbox: cardMailbox, email };
   const attachments = listedAttachments(email);
   return (
