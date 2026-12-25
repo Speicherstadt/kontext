@@ -137,3 +137,28 @@ test("im eigenen Postfach gibt es keine Notizen", async ({ page }) => {
   await expect(page.getByRole("link", { name: /Antworten an/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Interne Notiz" })).toHaveCount(0);
 });
+
+test("am Handy: schreiben, mit dem Daumen ändern und löschen @phone", async ({ page }) => {
+  const subject = unique("Notiz am Handy");
+  await addMail("jonas", "info", subject);
+  await login(page, "jonas");
+  await page.goto(`/mail/${await mailboxAccountId("jonas", "info")}/inbox`);
+  await row(page, subject).getByRole("link").click();
+  await write(page, "Kunde ruft zurück");
+  const edit = note(page, "Kunde ruft").getByRole("button", { name: "Notiz bearbeiten" });
+  const remove = note(page, "Kunde ruft").getByRole("button", { name: "Notiz löschen" });
+  for (const button of [edit, remove]) {
+    const box = (await button.boundingBox())!;
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+  }
+  await edit.tap();
+  await page.getByRole("textbox", { name: "Interne Notiz" }).fill("Kunde rief schon an");
+  await page.getByRole("button", { name: "Speichern" }).tap();
+  await expect(note(page, "rief schon an")).toContainText("(bearbeitet)");
+  await page.getByRole("button", { name: "Zurück" }).click();
+  await expect(row(page, subject)).toContainText("Interne Notiz");
+  await row(page, subject).getByRole("link").click();
+  await note(page, "rief schon an").getByRole("button", { name: "Notiz löschen" }).tap();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Notiz löschen" }).tap();
+  await expect(notes(page).getByRole("article")).toHaveCount(0);
+});

@@ -64,6 +64,14 @@ describe("notePatch", () => {
     expect(new TextEncoder().encode(JSON.stringify(value)).length).toBeLessThan(8000);
   });
 
+  it("nimmt Text aus anderen Programmen ohne die Steuerzeichen, die Stalwart ablehnt", () => {
+    // PowerPoint und Word setzen für einen weichen Umbruch \v; Tab und Umbruch sind erlaubt
+    // (crates/types/src/metadata/json.rs, `is_control`).
+    expect(noteText("Zeile eins\vZeile zwei\f\tEnde\u0000\u007f\u001b\n")).toBe(
+      "Zeile eins\nZeile zwei\n\tEnde",
+    );
+  });
+
   it("vergibt Kennungen, die Stalwart als Namen annimmt, jede nur einmal", () => {
     const ids = Array.from({ length: 200 }, newNoteId);
     expect(new Set(ids).size).toBe(200);
