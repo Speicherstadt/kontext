@@ -413,7 +413,7 @@ test.describe("Telefonie über die Telefonbox", () => {
     await expect(panel(page).getByRole("radio", { name: "Dazuholen" })).toBeChecked();
     await panel(page).getByRole("button", { name: "Anna Weber" }).click();
     const asked = anna.page.getByRole("dialog", {
-      name: "Jonas Weber holt dich dazu: 07223 81234",
+      name: "Jonas Weber holt Sie dazu: 07223 81234",
     });
     await asked.getByRole("button", { name: "Annehmen" }).click();
     await expect(panel(anna.page)).toBeVisible();

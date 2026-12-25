@@ -171,7 +171,7 @@ test.describe("Verschlüsselung: S/MIME", () => {
     await page.getByRole("textbox", { name: "Ihre Nachricht …" }).fill("Hiermit beantrage ich.");
     await page.getByRole("button", { name: "Unterschreiben" }).click();
     await expect(
-      page.getByRole("status").filter({ hasText: "Unterschrieben mit deinem S/MIME-Zertifikat" }),
+      page.getByRole("status").filter({ hasText: "Unterschrieben mit Ihrem S/MIME-Zertifikat" }),
     ).toBeVisible();
     await page.getByRole("button", { name: "Senden", exact: true }).click();
     const unlock = page.getByRole("dialog", { name: "Entsperren" });

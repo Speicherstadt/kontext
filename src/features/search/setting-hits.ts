@@ -1,5 +1,5 @@
 /** Einstellungen, die zum Suchtext passen: der Bereich selbst oder eine Karte darin. */
-import type { Entry, Section } from "@/features/settings/section-list";
+import type { Section, SettingsEntry } from "@/features/settings/settings-groups";
 import { containsWords } from "@/lib/contains-words";
 import { m } from "@/paraglide/messages";
 
@@ -31,9 +31,9 @@ const CARDS: Partial<Record<Section, (() => string)[]>> = {
   "company-backup": [m.deleted_retention_title],
 };
 
-type SettingHit = { entry: Entry; card?: string };
+type SettingHit = { entry: SettingsEntry; card?: string };
 
-export const settingHits = (entries: Entry[], words: string): SettingHit[] =>
+export const settingHits = (entries: SettingsEntry[], words: string): SettingHit[] =>
   entries.flatMap((entry): SettingHit[] => {
     if (containsWords(entry.label(), words)) return [{ entry }];
     const titles = CARDS[entry.id]?.map((title) => title()) ?? [];

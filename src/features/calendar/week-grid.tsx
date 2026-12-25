@@ -168,8 +168,8 @@ export const WeekGrid = ({
       </div>
       {hasAllDay ? (
         <div className={FIXED_ROW} style={{ gridTemplateColumns: columns }}>
-          <span className="px-2 py-1.5 text-right text-[11px] text-muted">
-            {m.calendar_all_day()}
+          <span className="px-2 py-1 text-right text-[11px] leading-tight hyphens-manual text-muted">
+            {m.calendar_all_day_column()}
           </span>
           {allDay.map((list, index) => (
             <div
@@ -366,16 +366,20 @@ const EventBlock = ({
       // What its right-click menu needs (EventMenu); the preview while dragging has none.
       {...menu}
       style={calendarColor(event)}
+      // Nur ganze Zeilen: Was in der Höhe nicht mehr passt, bricht in eine zweite Spalte um, und die
+      // liegt außerhalb (der Abstand ist breiter als der Rand, sonst ragte sie hinein). Mit diesen Maßen passen Titel, Zeit und Ort genau in eine Stunde.
       className={cn(
-        "flex h-full flex-col gap-px overflow-hidden rounded-lg px-2 py-1.5 text-fg no-underline",
+        "flex h-full flex-col flex-wrap gap-x-3 overflow-hidden rounded-lg px-2 py-1 text-fg no-underline *:w-full *:shrink-0",
         eventClass(invitation),
       )}
     >
       <EventTitle event={event} className="text-[12px] leading-tight font-medium" />
-      <span className="font-mono text-[11px] text-muted">
+      <span className="font-mono text-[11px] leading-[13px] text-muted">
         {timeLabel(from)}–{timeLabel(to)}
       </span>
-      {where ? <span className="truncate text-[11px] text-muted">{where}</span> : null}
+      {where ? (
+        <span className="truncate text-[11px] leading-[13px] text-muted">{where}</span>
+      ) : null}
     </Link>
   );
 };

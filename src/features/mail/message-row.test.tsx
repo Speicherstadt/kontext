@@ -214,20 +214,21 @@ describe("MessageRow from outside the company", () => {
     from: [{ name: "Buchhaltung", email: "b@weber-haustechnlk.test" }],
   };
 
-  it("carries the mark „Extern“ while the hint is on", () => {
+  it("trägt bei eingeschaltetem Hinweis das Symbol für „Extern“, den Text nur für Screenreader", () => {
     hint.inside = ["weber-haustechnik.test"];
     render(<Row email={outside} />);
-    expect(screen.getByText("Extern")).toBeTruthy();
+    expect(screen.getByText("Extern · Von außerhalb der Firma").className).toBe("sr-only");
+    expect(screen.queryByText("Extern")).toBeNull();
   });
 
   it("has no mark for colleagues, nor while the hint is off", () => {
     hint.inside = ["weber-haustechnik.test"];
     render(<Row email={mail()} />);
-    expect(screen.queryByText("Extern")).toBeNull();
+    expect(screen.queryByText(/^Extern/)).toBeNull();
     cleanup();
     hint.inside = null;
     render(<Row email={outside} />);
-    expect(screen.queryByText("Extern")).toBeNull();
+    expect(screen.queryByText(/^Extern/)).toBeNull();
   });
 
   it("carries the red mark „Ähnliche Domain“ instead, also while the hint is off", () => {
@@ -240,7 +241,7 @@ describe("MessageRow from outside the company", () => {
     hint.inside = ["weber-haustechnik.test"];
     render(<Row email={lookalike} />);
     expect(screen.getByText("Ähnliche Domain")).toBeTruthy();
-    expect(screen.queryByText("Extern")).toBeNull();
+    expect(screen.queryByText(/^Extern/)).toBeNull();
     cleanup();
     render(<Row email={outside} />);
     expect(screen.queryByText("Ähnliche Domain")).toBeNull();
@@ -256,7 +257,7 @@ describe("MessageRow from outside the company", () => {
     expect(screen.getByText("Name passt nicht").title).toBe(
       "Der Name gehört zu Jonas Weber, die Adresse aber nicht",
     );
-    expect(screen.queryByText("Extern")).toBeNull();
+    expect(screen.queryByText(/^Extern/)).toBeNull();
     cleanup();
     render(
       <Row
@@ -304,7 +305,7 @@ describe("MessageRow from a trusted domain (#448)", () => {
     hint.shielded = ["weber.test"];
     hint.trusted = ["weber-shandwick.test"];
     render(<Row email={from(["mx.weber.test; dmarc=pass header.from=weber-shandwick.test"])} />);
-    expect(screen.getByText("Extern")).toBeTruthy();
+    expect(screen.getByText(/^Extern/)).toBeTruthy();
     expect(screen.queryByText("Ähnliche Domain")).toBeNull();
     cleanup();
     render(<Row email={from(["mx.weber.test; dmarc=fail header.from=weber-shandwick.test"])} />);

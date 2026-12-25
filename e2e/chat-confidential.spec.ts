@@ -31,7 +31,7 @@ test.describe("Chat: vertrauliche Unterhaltung", () => {
     await expect(page.getByText("Vertraulich", { exact: true })).toBeVisible();
 
     // Writing needs the key open.
-    await page.getByLabel("Passphrase deines Schlüssels").fill(PASSPHRASE);
+    await page.getByLabel("Passphrase Ihres Schlüssels").fill(PASSPHRASE);
     await page.getByRole("button", { name: "Entsperren" }).click();
     await page.getByRole("textbox", { name: "Nachricht" }).fill(text);
     await page.keyboard.press("Enter");
@@ -63,8 +63,8 @@ test.describe("Chat: vertrauliche Unterhaltung", () => {
       .filter({ has: max.getByRole("img", { name: "Vertraulich" }) });
     await row.click();
     const theirs = max.getByRole("list", { name: "Nachrichten" });
-    await expect(theirs).toContainText("Vertrauliche Nachricht – entsperre deinen Schlüssel");
-    await max.getByLabel("Passphrase deines Schlüssels").fill(PASSPHRASE);
+    await expect(theirs).toContainText("Vertrauliche Nachricht – entsperren Sie Ihren Schlüssel");
+    await max.getByLabel("Passphrase Ihres Schlüssels").fill(PASSPHRASE);
     await max.getByRole("button", { name: "Entsperren" }).click();
     await expect(theirs).toContainText(text);
     // Photos and files go encrypted too: on the server without name, at Max opened.

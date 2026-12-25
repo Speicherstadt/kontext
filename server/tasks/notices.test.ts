@@ -22,7 +22,7 @@ describe("task notices", () => {
   it("says who gave the task and opens it", () => {
     const notice = assignedNotice(sampleTask({ dueDate: "2026-10-30", dueTime: null }), "Jonas");
     expect(notice).toEqual({
-      title: "Jonas hat dir eine Aufgabe gegeben",
+      title: "Jonas hat Ihnen eine Aufgabe gegeben",
       body: "Rückruf Hoffmann · Fällig Fr., 30. Okt.",
       url: "/tasks?task=t1",
       tag: "task-t1",

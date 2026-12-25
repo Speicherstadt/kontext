@@ -25,7 +25,7 @@ export const hasNewReplies = (message: Message, me: string, readUpTo: string | n
       message.replies.people.some((id) => id !== me),
   );
 
-/** "Du und Max", "Anna, Max und 2 weitere" – who chose an emoji. */
+/** "Sie und Max", "Anna, Max und 2 weitere" – who chose an emoji. */
 export const reactionNames = (
   reaction: Reaction,
   me: string,

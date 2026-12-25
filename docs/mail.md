@@ -64,7 +64,7 @@ IMAP and SMTP.
     and in search. The mail view always shows, next to the recipients, which address the mail went to.
     Plus addresses (`jonas+shop@`) count toward the address before the plus; for Bcc and distribution lists
     `Delivered-To` applies. In a full row the badge shortens, the part before the @ first, so
-    that a few letters of the preview stay; in the narrowest list, next to “External” and “First
+    that a few letters of the preview stay; in the narrowest list, next to “First
     contact”, the preview still gives way.
   - The same badge shows on mails fetched from one of your
     [other mailboxes](#weitere-postfacher-gmail-gmx-webde-co), with its address, also while its
@@ -344,7 +344,8 @@ IMAP and SMTP.
 
 - **“External” hint** (turned on by the
   [company administration](company.md#mitarbeiter-und-postfacher)): mails from outside the company
-  carry the “External” label in the list and when reading. While writing, a recipient outside is
+  carry the globe in the list, so that more of the text stays visible (“External · From outside the
+  company” on hover and for screen readers), and the “External” label when reading. While writing, a recipient outside is
   tinted in the color of that label and carries the globe (“Outside the company”), as a chip in To,
   Cc, Bcc and Reply to, and among the suggestions; so a wrongly picked suggestion shows before
   sending. The same goes for the attendees of an appointment. If a mail goes to recipients outside,
@@ -355,7 +356,7 @@ IMAP and SMTP.
 
   ![New mail to Anna Weber and Petra Keller, Petra’s chip with the globe; among the suggestions for “Ma” Max Becker without and two external contacts with the globe](screenshots/external-recipients.png)
 
-  ![“Send to external recipients?” prompt before a reply to Petra Keller, her chip marked with the globe, the “External” label in the list](screenshots/external-hint.png)
+  ![“Send to external recipients?” prompt before a reply to Petra Keller, her chip marked with the globe, the globe also at mails from outside in the list](screenshots/external-hint.png)
 
 - **Mandatory company information:** If the company administration has entered it ([Company admin](company.md)),
   it appears in gray below the text while writing – visible, but not editable. Kontext only appends

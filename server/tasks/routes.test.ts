@@ -51,7 +51,7 @@ describe("task routes", () => {
     await call("POST", "/", { accountId: "info", title: "Rückruf Hoffmann", assigneeId: "lea" });
     expect(sent).toHaveLength(1);
     expect(sent[0]![0]).toEqual(["lea"]);
-    expect(sent[0]![1].title).toBe("Jonas Weber hat dir eine Aufgabe gegeben");
+    expect(sent[0]![1].title).toBe("Jonas Weber hat Ihnen eine Aufgabe gegeben");
   });
 
   it("tells only when the assignee changes", async () => {

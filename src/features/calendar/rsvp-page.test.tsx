@@ -41,7 +41,7 @@ afterEach(() => {
 describe("RsvpPage", () => {
   it("nennt die Antworten aus der Tabelle in Worten", async () => {
     show(view("accepted", ["accepted", "declined"]));
-    expect((await screen.findByRole("status")).textContent).toBe("Du hast zugesagt.");
+    expect((await screen.findByRole("status")).textContent).toBe("Sie haben zugesagt.");
     const people = [...screen.getByRole("list").querySelectorAll("li")].map((li) => li.textContent);
     expect(people).toEqual([
       "Jonas Weber · Organisator",
@@ -53,7 +53,9 @@ describe("RsvpPage", () => {
   it("zeigt einen Stand außerhalb der Tabelle als offen", async () => {
     // Was jedes Objekt erbt, ist kein Stand einer Antwort.
     show(view("constructor", ["constructor", "toString", "x-later"]));
-    expect((await screen.findByRole("status")).textContent).toBe("Du hast noch nicht geantwortet.");
+    expect((await screen.findByRole("status")).textContent).toBe(
+      "Sie haben noch nicht geantwortet.",
+    );
     const people = [...screen.getByRole("list").querySelectorAll("li")].map((li) => li.textContent);
     expect(people.slice(1)).toEqual([
       "gast0@hoffmann.test · offen",
@@ -65,7 +67,7 @@ describe("RsvpPage", () => {
   it("nennt eine delegierte Teilnahme", async () => {
     show(view("delegated", ["delegated"]));
     expect((await screen.findByRole("status")).textContent).toBe(
-      "Du hast die Teilnahme delegiert.",
+      "Sie haben die Teilnahme delegiert.",
     );
     expect(screen.queryByText("gast0@hoffmann.test")?.textContent).toBe(
       "gast0@hoffmann.test · delegiert",

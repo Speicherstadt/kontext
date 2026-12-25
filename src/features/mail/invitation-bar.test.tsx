@@ -42,12 +42,12 @@ const email = mail("b");
 
 describe("InvitationBar", () => {
   it.each([
-    ["accepted", "Du hast zugesagt."],
+    ["accepted", "Sie haben zugesagt."],
     ["needs-action", "Noch nicht beantwortet"],
     [undefined, "Noch nicht beantwortet"],
     ["x-later", "Noch nicht beantwortet"],
     ["constructor", "Noch nicht beantwortet"],
-    ["delegated", "Du hast die Teilnahme delegiert."],
+    ["delegated", "Sie haben die Teilnahme delegiert."],
   ])("nennt den eigenen Status „%s“ in Worten", async (status, text) => {
     state.status = status;
     render(
