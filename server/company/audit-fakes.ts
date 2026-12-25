@@ -107,8 +107,10 @@ const syncsOf = () =>
 
 const settingsOf = () =>
   ({
-    signature: async () => null,
-    saveSignature: nothing,
+    signatures: async () => ({ templates: [], reply: null }),
+    saveSignatures: nothing,
+    publishedSignatures: async () => ({ templates: [], reply: null }),
+    publishSignatures: nothing,
     saveLegalFooter: nothing,
     saveIdleLogout: nothing,
     saveVacationTemplates: nothing,

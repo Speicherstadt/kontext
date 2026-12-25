@@ -454,9 +454,14 @@ const CASES: Record<string, Case> = {
   "DELETE /sso/scim-token": { path: "/sso/scim-token", action: "security.scimTokenRemove" },
   "PUT /signature": {
     path: "/signature",
-    body: { html: `<p>${SECRET}</p>`, text: SECRET, apply: true },
+    body: {
+      html: `<p>${SECRET}</p>`,
+      text: SECRET,
+      apply: true,
+      more: [{ id: "c2", name: SECRET, html: SECRET, text: SECRET }],
+    },
     action: "settings.signature",
-    details: { stored: true, applied: true },
+    details: { stored: true, count: 2, applied: true },
   },
   "PUT /legal-footer": {
     path: "/legal-footer",
