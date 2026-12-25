@@ -4,7 +4,7 @@
  */
 import { useQuery } from "@tanstack/react-query";
 import { KeyRound, type LucideIcon, Smartphone } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/auth/auth";
 import { checkSso, startSso } from "@/auth/sso";
 import { Button } from "@/components/ui/button";
@@ -48,6 +48,16 @@ const introOf = ({ from, locked }: SecondStepStatus): string =>
       ? m.second_step_intro_from({ date: dutyDay(from) })
       : m.second_step_intro();
 
+/** Mit jedem Schritt geht der gedrückte Knopf; der Fokus beginnt neu an der Überschrift. */
+const useFocusTitle = (step: string) => {
+  const shown = useRef(step);
+  useEffect(() => {
+    if (shown.current === step) return;
+    shown.current = step;
+    document.querySelector("h1")?.focus();
+  }, [step]);
+};
+
 /** Mit dem Firmenkonto zählt dessen Anmeldung; ein eigenes Passwort gibt es dort nicht. */
 const CompanySignIn = ({ email }: { email: string }) => (
   <>
@@ -65,6 +75,8 @@ const Setup = ({ status, onDone }: { status: SecondStepStatus; onDone: () => voi
     queryFn: () => checkSso(status.email),
   });
   const methods = useMethods(sso.data === false);
+  const exists = Boolean(methods.data?.code || methods.data?.passkey);
+  useFocusTitle(exists && chosen ? "sign-in" : (chosen ?? "choice"));
   if (sso.data) return <CompanySignIn email={status.email} />;
   if (methods.isPending) return <p className="m-0 text-[14px] text-muted">{m.common_loading()}</p>;
   if (methods.isError)
@@ -76,7 +88,7 @@ const Setup = ({ status, onDone }: { status: SecondStepStatus; onDone: () => voi
         </Button>
       </>
     );
-  if (methods.data.code || methods.data.passkey)
+  if (exists)
     return (
       <SignInAgain
         email={status.email}
@@ -133,7 +145,9 @@ const Frame = ({
           </span>
           <span className="text-[18px] font-semibold">{m.app_name()}</span>
         </div>
-        <h1 className="m-0 text-[22px] font-semibold">{title}</h1>
+        <h1 tabIndex={-1} className="m-0 text-[22px] font-semibold outline-none">
+          {title}
+        </h1>
         {children}
         <div className="flex items-center justify-between gap-2 border-t border-border pt-4">
           <span className="min-w-0 flex-1 truncate text-[13px] text-muted">{email}</span>
