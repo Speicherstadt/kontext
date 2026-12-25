@@ -61,7 +61,7 @@ test("zeigt, wer die Mail liest und wer antwortet, und fragt einmal", async ({ p
   await expect(readersNote(page)).toContainText(/Anna.* liest das auch/);
   // Schließt sie den Browser, verschwindet sie.
   await anna.page.close({ runBeforeUnload: false });
-  await expect(readersNote(page)).toHaveCount(0, { timeout: 10_000 });
+  await expect(readersNote(page)).toHaveText("", { timeout: 10_000 });
   await anna.context.close();
 });
 

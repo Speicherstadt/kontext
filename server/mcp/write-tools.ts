@@ -68,8 +68,9 @@ export const WRITE_TOOLS = [
     name: "create_draft",
     title: "Entwurf anlegen",
     description:
-      "Write a mail as a draft in the Drafts folder of the own or a shared mailbox. It is NOT " +
-      "sent: a person checks and sends it in Kontext. For a reply give replyToEmailId; " +
+      "Write a mail as a draft in the Drafts folder of the own or a shared mailbox, not of " +
+      "one the user is only the deputy for. It is NOT sent: a person checks and sends it in " +
+      "Kontext. For a reply give replyToEmailId; " +
       "recipients, 'Re:' subject, quote and thread headers then come from the original. Files " +
       "go into attachments, new ones as Base64 or taken over from a mail; 6 MB together.",
     scope: "write",

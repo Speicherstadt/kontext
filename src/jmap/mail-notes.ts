@@ -1,5 +1,6 @@
-/** Eine interne Notiz an der Mail schreiben oder löschen (lib/mail-notes.ts). */
-import { type MailNote, notePatch } from "@/lib/mail-notes";
+/** Eine interne Notiz an der Mail lesen, schreiben oder löschen (lib/mail-notes.ts). */
+import { type MailNote, notePatch, notesOf } from "@/lib/mail-notes";
+import type { EmailSummary } from "@/model/jmap";
 import { assertSetOk, isJmapError, type JmapClient } from "./client";
 
 const TRIES = 10;
@@ -30,4 +31,19 @@ export const setNote = async (
     }
   };
   await attempt(TRIES);
+};
+
+/** Die Notiz, wie sie jetzt auf dem Server steht; ohne sie undefined. */
+export const noteNow = async (
+  client: JmapClient,
+  accountId: string,
+  emailId: string,
+  noteId: string,
+): Promise<MailNote | undefined> => {
+  const { list } = await client.call<{ list: Pick<EmailSummary, "metadata">[] }>("Email/get", {
+    accountId,
+    ids: [emailId],
+    properties: ["metadata"],
+  });
+  return list.flatMap(notesOf).find((note) => note.id === noteId);
 };

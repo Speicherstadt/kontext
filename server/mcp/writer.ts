@@ -12,7 +12,7 @@ import { listCalendars } from "@/jmap/calendar";
 import type { JmapClient } from "@/jmap/client";
 import { createContact, listAddressBooks, updateContact } from "@/jmap/contacts";
 import { saveEvent } from "@/jmap/invitations";
-import { getEmail, listIdentities, listMailboxes, saveDraft } from "@/jmap/mail";
+import { getEmail, listMailboxes, saveDraft } from "@/jmap/mail";
 import { parseAddresses } from "@/lib/addresses";
 import { startCompose } from "@/lib/compose";
 import { type ContactForm, emptyContactForm, formToCard, toForm } from "@/lib/contact-form";
@@ -26,9 +26,10 @@ import type { EmailAddress, Identity } from "@/model/jmap";
 import type { Task, TaskLink } from "../model/tasks";
 import { appointmentForm } from "./appointment";
 import { type AttachmentInput, draftAttachments } from "./attachments";
+import { senderOf, sendersIn } from "./draft-sender";
 import { bodyText, htmlToText } from "./format";
 import { into } from "./full-mailbox";
-import type { AccountInfo, Reader } from "./reader";
+import type { Reader } from "./reader";
 
 /** The task routes (server/tasks/routes.ts), called as the agent's owner. */
 export type TaskApi = (
@@ -65,11 +66,6 @@ const addresses = (list: string[] | undefined, what: string): EmailAddress[] => 
   if (invalid.length) throw toolError(`${what}: keine gültige Adresse: ${invalid.join(", ")}`);
   return parsed;
 };
-
-/** The sender for an account: the identity with the account's address, else its first one. */
-export const senderOf = (identities: Identity[], account: AccountInfo): Identity | undefined =>
-  identities.find((identity) => identity.email.toLowerCase() === account.name.toLowerCase()) ??
-  identities[0];
 
 /** A reply as the app makes it: recipients, "Re:", the original quoted, the thread headers. */
 const replyStart = async (
@@ -152,7 +148,7 @@ export const createWriter = ({ client, reader, taskApi }: WriterDeps) => {
   }): Promise<Done> => {
     const account = await accountFor("mail", input.accountId);
     const [identities, mailboxes] = await Promise.all([
-      listIdentities(client, account.id),
+      sendersIn(client, account),
       listMailboxes(client, account.id),
     ]);
     const identity = senderOf(identities, account);

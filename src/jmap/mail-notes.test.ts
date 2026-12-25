@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { MailNote } from "@/lib/mail-notes";
+import { type MailNote, withNote } from "@/lib/mail-notes";
 import type { JmapClient } from "./client";
-import { setNote } from "./mail-notes";
+import { noteNow, setNote } from "./mail-notes";
 
 const note: MailNote = { id: "n1", by: "anna", at: "2026-12-01T10:00:00Z", text: "Kulanz" };
 
@@ -35,5 +35,20 @@ describe("setNote", () => {
     const { client, asked } = refusing(1000, "invalidProperties");
     await expect(setNote(client, "info", "m", "n1", note, 0)).rejects.toThrow("abgelehnt");
     expect(asked).toHaveLength(1);
+  });
+});
+
+describe("noteNow", () => {
+  it("liest genau diese Notiz vom Server, und keine, wenn sie oder die Mail weg ist", async () => {
+    const other = { ...note, id: "n2", text: "Andere" };
+    const mail = withNote(withNote({ metadata: undefined }, "n1", note), "n2", other);
+    const client = {
+      call: async (_name: string, { ids }: { ids: string[] }) => ({
+        list: ids[0] === "m" ? [mail] : [],
+      }),
+    } as unknown as JmapClient;
+    expect(await noteNow(client, "info", "m", "n2")).toEqual(other);
+    expect(await noteNow(client, "info", "m", "n3")).toBeUndefined();
+    expect(await noteNow(client, "info", "weg", "n1")).toBeUndefined();
   });
 });

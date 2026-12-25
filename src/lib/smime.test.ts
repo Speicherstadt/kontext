@@ -139,7 +139,17 @@ describe("S/MIME", () => {
   it("sends signed and encrypted: the recipient and oneself can read it, no one else", async () => {
     const raw = await smimeMail({
       envelope,
-      content: { text: "Anbei der Antrag – vertraulich.", html: "<p>Anbei</p>", attachments: [] },
+      content: {
+        text: "Anbei der Antrag – vertraulich.",
+        html: "<p>Anbei</p>",
+        attachments: [
+          {
+            name: "Liste.csv",
+            type: "text/csv; charset=windows-1252",
+            bytes: new Uint8Array([0xfc]),
+          },
+        ],
+      },
       recipientCerts: [amtPem],
       own: jonas,
       id: "t1",
@@ -154,6 +164,7 @@ describe("S/MIME", () => {
       expect(read.text.trim()).toBe("Anbei der Antrag – vertraulich.");
       expect(read.subject).toBe("Antrag");
       expect(read.encrypted).toBe(true);
+      expect(read.attachments).toMatchObject([{ type: "text/csv", charset: "windows-1252" }]);
       expect(read.signature).toMatchObject({ state: "valid", email: "jonas@weber.test" });
     }
     const stranger = await openP12(makeP12("x@y.test", "x").p12, "x");

@@ -2907,8 +2907,7 @@ showing up under “Shared with me”.
   their working hours in Stalwart's singleton `x:CalendarSettings.workingHours` (days, several time blocks
   per day as a `List` object, times as `HH:MM`, time zone). Stalwart reports times outside them in
   `Principal/getAvailability` as `busyStatus: "unavailable"`, and an invitation the person has declined or not answered
-  yet the same way. Kontext shows them hatched as “Outside working
-  hours”, suggests no events there and derives the visible hour range of day and week views from them. If the
+  yet the same way, without saying which it is. Kontext shows both hatched as “Unavailable”, suggests no events there and derives the visible hour range of day and week views from them. If the
   default role lacks the permissions `sysCalendarSettingsGet` / `sysCalendarSettingsUpdate` (servers before
   1.2), the card shows a hint about `STALWART_UPDATE_ROLE_PERMISSIONS=true`.
 - **Rooms and equipment** (`server/company/resources.ts`, `src/features/calendar/resource-field.tsx`):

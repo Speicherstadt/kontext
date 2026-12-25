@@ -281,7 +281,7 @@ test.describe("Verfügbarkeit in der Firma", () => {
     );
   });
 
-  test("zeigt „Außerhalb der Arbeitszeit“, wenn Anna nur vormittags arbeitet", async ({ page }) => {
+  test("zeigt „Nicht verfügbar“, wenn Anna nur vormittags arbeitet", async ({ page }) => {
     const day = wednesday();
     const STALWART_CAP = ["urn:ietf:params:jmap:core", "urn:stalwart:jmap"];
     const setAnnaHours = (workingHours: Record<string, unknown>) =>
@@ -308,9 +308,9 @@ test.describe("Verfügbarkeit in der Firma", () => {
       await dialog.getByLabel("Titel").fill(unique("Nachmittagstermin"));
       await addAttendees(dialog, "anna@weber-haustechnik.test");
       const planning = dialog.getByRole("region", { name: "Verfügbarkeit" });
-      await expect(planning.getByText("Anna ist außerhalb der Arbeitszeit.")).toBeVisible();
+      await expect(planning.getByText("Anna ist nicht verfügbar.")).toBeVisible();
       await expect(planning.getByRole("listitem").filter({ hasText: "Anna Weber" })).toContainText(
-        "Außerhalb der Arbeitszeit",
+        "Nicht verfügbar",
       );
     } finally {
       await setAnnaHours({ enable: false, timeZone: null, slots: {} });
