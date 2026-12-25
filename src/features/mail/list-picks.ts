@@ -1,7 +1,8 @@
 /** The list's picked mails, and moving through it with the keyboard (list-frame.tsx). */
 import { useNavigate } from "@tanstack/react-router";
 import type { Virtualizer } from "@tanstack/react-virtual";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { focusFirst } from "@/components/use-bar-focus";
 import { useShortcuts } from "@/components/use-shortcuts";
 import type { MailSearch } from "@/features/mail/search-params";
 import {
@@ -58,7 +59,14 @@ export const useListPicks = (
     setSelecting(false);
   }, [resetKey]);
   const pickAll = () => setPicks({ keys: new Set(order) });
-  return { selected, picked, clear, pick, opened, pickAll, selecting, setSelecting };
+  const list = useRef<HTMLUListElement>(null);
+  /** Der Fokus geht aus der Leiste in die Liste: zuletzt gewählte Mail, offene, sonst die oberste. */
+  const leave = () => {
+    const keys = [picks.anchor?.key, open].filter((key) => key !== undefined);
+    const rowOf = (key: string) => `[data-index="${order.indexOf(key)}"] a`;
+    focusFirst(list.current, [...keys.map(rowOf), "[data-index] a"]);
+  };
+  return { selected, picked, clear, pick, opened, pickAll, selecting, setSelecting, list, leave };
 };
 
 /** Whether a row is the open mail. */

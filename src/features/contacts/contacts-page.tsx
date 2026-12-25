@@ -6,6 +6,7 @@ import { TabBar } from "@/components/shell/tab-bar-slot";
 import { Button } from "@/components/ui/button";
 import { Loading, PlaceholderRows } from "@/components/ui/placeholder";
 import { Select } from "@/components/ui/select";
+import { focusFirst } from "@/components/use-bar-focus";
 import { useSearchWords } from "@/components/use-search-words";
 import { useShortcuts } from "@/components/use-shortcuts";
 import {
@@ -96,8 +97,7 @@ export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
             <ContactSelectionBar
               picked={picked}
               allPicked={picked.length === people.length && people.length > 0}
-              onPickAll={picking.pickAll}
-              onClear={picking.clear}
+              {...picking.bar}
               cards={contacts}
               books={books}
               onDeleted={listMenu.leaveDeleted}
@@ -156,7 +156,7 @@ export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
           </label>
           {books.length > 1 ? <BookPicker books={books} value={search.book} /> : null}
         </header>
-        <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
+        <div ref={picking.list} className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
           {isPending ? (
             <Loading>
               <PlaceholderRows lines={2} />
@@ -276,12 +276,24 @@ const usePicking = (order: string[], scope: string) => {
   const selected = keepListed(picks.keys, order);
   const showBar = selecting || selected.size > 0;
   useShortcuts({ esc: showBar ? clear : undefined }, { onCheckbox: true });
+  const list = useRef<HTMLDivElement>(null);
   return {
     selected,
     showBar,
+    list,
     start: () => setSelecting(true),
     clear,
-    pickAll: () => setPicks({ keys: new Set(order) }),
+    bar: {
+      onPickAll: () => setPicks({ keys: new Set(order) }),
+      onClear: clear,
+      // Der Fokus geht in die Liste: zuletzt gewählte Person, offene, sonst die oberste.
+      onLeave: () =>
+        focusFirst(list.current, [
+          `[data-person=${JSON.stringify(picks.anchor ?? "")}] a`,
+          "[data-person] a[aria-current]",
+          "[data-person] a",
+        ]),
+    },
     pick: (key: string, shift: boolean) =>
       setPicks((current) => ({
         keys: shift

@@ -179,6 +179,7 @@ const ListHeader = ({ props, picks, showBar, searchRef }: HeaderProps) => {
             allPicked={picks.picked.length === rows.length && rows.length > 0}
             onPickAll={picks.pickAll}
             onClear={picks.clear}
+            onLeave={picks.leave}
             folderId={props.folderId}
             inJunk={props.inJunk ?? false}
             isDraft={props.isDraft}
@@ -239,6 +240,7 @@ const ListRows = ({ props, picks, showBar, virtualizer, accountOf, info, menuFor
     info;
   return (
     <ul
+      ref={picks.list}
       aria-label={title}
       className="relative m-0 list-none p-0"
       style={{ height: virtualizer.getTotalSize() }}

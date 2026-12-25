@@ -20,6 +20,8 @@ Versions without an entry are left out.
   through. The German “ganztägig” next to the all-day row is no longer cut off.
 - The German app now says “Sie” everywhere: settings, encryption, chat, notifications, messages from the server,
   invitation mails and the public pages. Before, it mixed “du” and “Sie”.
+- Mail and contacts: with the keyboard, the focus stays in the list when the bar for selected mails or contacts comes
+  or goes, instead of jumping to the top of the page (#751).
 - Search everything: Ctrl+K (Cmd+K on the Mac) or the magnifying glass opens one search field for mails, contacts,
   events, tasks and settings, and for jumping to an area of the app; on the phone it is above the mail list and under
   “More”. Results are grouped, with a way on to all results in the area. Settings are also found by the
