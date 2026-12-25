@@ -43,8 +43,8 @@ const groupsToIPv4 = (high: number, low: number) =>
  * The IPv4 address an IPv6 address carries, for the prefixes that reach IPv4. In its last 32 bits:
  * IPv4-mapped `::ffff:0:0/96` and IPv4-compatible `::/96` (RFC 4291 2.5.5), IPv4-translated
  * `::ffff:0:0:0/96` (RFC 2765 2.1), NAT64 `64:ff9b::/96` (RFC 6052 2.1) and a network's own
- * `64:ff9b:1::/48` (RFC 8215). After the prefix: 6to4 `2002::/16` (RFC 3056 2). Matched on the groups, not the text, because
- * WHATWG URL writes `[::ffff:127.0.0.1]` as `[::ffff:7f00:1]`.
+ * `64:ff9b:1::/48` (RFC 8215). After the prefix: 6to4 `2002::/16` (RFC 3056 2). Matched on the
+ * groups, not the text, because WHATWG URL writes `[::ffff:127.0.0.1]` as `[::ffff:7f00:1]`.
  */
 const embeddedIPv4 = (groups: number[]): string | null => {
   const [g0, g1, g2, g3, g4, g5, g6 = 0, g7 = 0] = groups;

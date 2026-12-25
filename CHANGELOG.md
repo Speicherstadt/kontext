@@ -8,6 +8,8 @@ Versions without an entry are left out.
 
 ## Unreleased
 
+- Security: a website behind a subscribed calendar can no longer stop the Kontext server with an invalid answer.
+  Kontext also recognizes more internal network addresses and does not fetch anything from them. Please update.
 - Mail: in the list, open mails assigned to you now stand out: your name behind the sender is a
   filled teal badge. The assignment always stands behind the sender, where a full row of
   badges no longer cuts it off; what colleagues have is now grey, like what is done, which says “Done”.
