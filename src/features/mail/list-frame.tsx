@@ -181,6 +181,7 @@ const ListHeader = ({ props, picks, showBar, searchRef }: HeaderProps) => {
             allPicked={picks.picked.length === rows.length && rows.length > 0}
             onPickAll={picks.pickAll}
             onClear={picks.clear}
+            onLeave={picks.leave}
             folderId={props.folderId}
             inJunk={props.inJunk ?? false}
             isDraft={props.isDraft}
@@ -311,8 +312,11 @@ const measureShown: typeof measureElement = (element, entry, instance) => {
 };
 
 /** The rows of a long list, rendered only where they show; near the end it asks for more. */
-const useRowsVirtualizer = (rows: Row[], onNearEnd: () => void) => {
-  const scrollRef = useRef<HTMLDivElement>(null);
+const useRowsVirtualizer = (
+  rows: Row[],
+  scrollRef: RefObject<HTMLDivElement | null>,
+  onNearEnd: () => void,
+) => {
   const virtualizer = useVirtualizer({
     count: rows.length,
     // Heights follow the row, not its place: a heading above ("Wieder vorgelegt") shifts rows.
@@ -327,7 +331,7 @@ const useRowsVirtualizer = (rows: Row[], onNearEnd: () => void) => {
   useEffect(() => {
     if (near) onNearEnd();
   }, [near, onNearEnd]);
-  return { scrollRef, virtualizer };
+  return virtualizer;
 };
 
 export const ListFrame = (props: Props) => {
@@ -346,7 +350,7 @@ export const ListFrame = (props: Props) => {
   // Also with the focus on the box just ticked.
   useShortcuts({ esc: showBar ? picks.clear : undefined }, { onCheckbox: true });
   const searchRef = useRef<SearchBoxHandle>(null);
-  const { scrollRef, virtualizer } = useRowsVirtualizer(rows, props.onNearEnd);
+  const virtualizer = useRowsVirtualizer(rows, picks.scrollRef, props.onNearEnd);
   const info = useRowInfo(rows, accountOf, props.folderId);
   const pickOpen = (row: Row) => picks.pick(pickKey(accountOf(row), row.email.id), false);
   const onOpen = (row: Row) => picks.opened(pickKey(accountOf(row), row.email.id));
@@ -366,7 +370,7 @@ export const ListFrame = (props: Props) => {
       <ListHeader props={props} picks={picks} showBar={showBar} searchRef={searchRef} />
       <DeviceOffer />
       <div
-        ref={scrollRef}
+        ref={picks.scrollRef}
         {...fileDrop}
         className="min-h-0 flex-1 overflow-y-auto rounded-lg px-2 pb-3 data-[drop-over]:bg-hover data-[drop-over]:ring-1 data-[drop-over]:ring-accent data-[drop-over]:ring-inset"
       >
