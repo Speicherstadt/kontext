@@ -604,7 +604,7 @@ test.describe("Wischen am Handy @phone", () => {
     await page.goto("/settings?section=appearance");
     await choose(page.getByLabel("Nach links wischen"), "Löschen");
     await choose(page.getByLabel("Nach rechts wischen"), "Nichts");
-    await page.goto("/");
+    await page.goto("/mail");
     await expect(page.getByText(subject)).toBeVisible();
 
     // Right does nothing now; left deletes.
