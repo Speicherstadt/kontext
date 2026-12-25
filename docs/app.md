@@ -19,7 +19,7 @@ switches under *Settings → Appearance*, and they apply to that one device.
 Kontext opens with “Start”: one page with what is waiting for you, up to five entries per tile.
 
 - **Today's appointments** with the time and the place, below them invitations that still need your answer. An
-  invitation to a series is one entry.
+  invitation to a series is one entry, at its next open date; your answer covers that date, then the next one shows.
 - **New mails** from all your inboxes, and how many came since your last visit on this device. A mail assigned to
   you is only under “Assigned to me”.
 - **Tasks:** overdue ones first and in red, then today's and the next ones. You can tick them right here; “Undo”
