@@ -437,6 +437,12 @@ const CASES: Record<string, Case> = {
     action: "security.idleLogout",
     details: { minutes: 30 },
   },
+  "PUT /second-step": {
+    path: "/second-step",
+    body: { from: "2099-01-15T23:00:00.000Z" },
+    action: "security.secondStep",
+    details: { enabled: true, date: "2099-01-15T23:00:00.000Z" },
+  },
   "PUT /sso": {
     path: "/sso",
     body: sso,
@@ -629,8 +635,10 @@ describe("Protokoll der Firmenverwaltung", () => {
   it("probiert hier jede Route und jede Handlung", () => {
     expect(Object.keys(CASES).sort()).toEqual(Object.keys(DESCRIPTIONS).sort());
     const seen = new Set(routes.map(({ action }) => action));
-    // Die drei hängen vom Zustand ab und haben unten eigene Tests.
+    // Drei hängen vom Zustand ab und haben unten eigene Tests; das Einrichten der zweiten Stufe macht
+    // jede Person selbst (server/second-step-duty/notice.ts).
     expect(AUDIT_ACTIONS.filter((action) => !seen.has(action))).toEqual([
+      "access.secondStepSetup",
       "access.lock",
       "access.unlock",
       "mailboxes.restore",

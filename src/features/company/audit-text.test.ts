@@ -63,6 +63,13 @@ describe("auditCsv", () => {
     ]);
   });
 
+  it("nennt Stichtag und Art der zweiten Stufe in Worten", () => {
+    expect(detailText({ field: "date", value: "2026-12-31T23:00:00.000Z" })).toMatch(
+      /^Stichtag: .*1\. Januar 2027/,
+    );
+    expect(detailText({ field: "secondStep", value: "passkey" })).toBe("Mit: Passkey");
+  });
+
   // Angriff: Den Namen eines Kontos wählt, wer es anlegt, oder der Anbieter über SCIM.
   it("macht einen Namen nicht zur Formel", () => {
     const attack = {

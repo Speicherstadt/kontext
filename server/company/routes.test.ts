@@ -60,6 +60,7 @@ const fakeManagement = ({
       destroyed.push(id);
       return { ok: true, value: null };
     },
+    externalDirectory: async () => false,
     indexQueue: async () => [
       { index: "email", queuedUpdates: 40, queuedDeletions: 2, status: { "@type": "Running" } },
     ],
