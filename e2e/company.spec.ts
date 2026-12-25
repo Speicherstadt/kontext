@@ -4,8 +4,10 @@ import { newEmployee, signInWith, stamp } from "./company-helpers";
 import {
   address,
   choose,
+  goOnToMail,
   inboxMails,
   jmapAs,
+  landsOnStart,
   login,
   personalAccountId,
   recentMails,
@@ -96,7 +98,7 @@ test.describe("Firmenverwaltung", () => {
 
     const paul = await (await browser.newContext()).newPage();
     await signInWith(paul, address(local), password);
-    await expect(paul).toHaveURL(/\/mail\//);
+    await goOnToMail(paul);
     await expect(mailboxHeading(paul, "info")).toBeVisible();
     // In Dokumente too (the stand-in for Schreibzeug, dev/fake-schreibzeug.ts).
     await paul.goto("/documents");
@@ -172,7 +174,7 @@ test.describe("Firmenverwaltung", () => {
 
     const lisa = await (await browser.newContext()).newPage();
     await signInWith(lisa, address(local), password);
-    await expect(lisa).toHaveURL(/\/mail\//);
+    await landsOnStart(lisa);
   });
 
   for (const where of ["", " am Handy @phone"])

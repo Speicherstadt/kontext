@@ -1,6 +1,7 @@
 import {
   CalendarDays,
   FileText,
+  House,
   ListChecks,
   Mail,
   MessagesSquare,
@@ -12,8 +13,9 @@ import { useTabChoice } from "@/components/shell/tab-bar-settings";
 import { moreModules, tabBarModules } from "@/lib/tab-bar";
 import { m } from "@/paraglide/messages";
 
-/** The apps of the core suite, in the order of the rail (and of the shortcuts 1–5). */
+/** The apps of the core suite, in the order of the rail (and of the shortcuts 0–5). */
 export const NAV_ITEMS = [
+  { to: "/start", label: m.nav_start, icon: House },
   { to: "/mail", label: m.nav_mail, icon: Mail },
   { to: "/calendar", label: m.nav_calendar, icon: CalendarDays },
   { to: "/contacts", label: m.nav_contacts, icon: Users },

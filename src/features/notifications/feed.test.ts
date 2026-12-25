@@ -4,14 +4,17 @@ import type { CalendarEvent } from "@/lib/jscalendar";
 import { useNotificationFeed } from "./feed";
 
 const now = new Date("2026-11-05T08:00:00Z");
-const state = vi.hoisted(() => ({ events: [] as unknown[] }));
+const state = vi.hoisted(() => ({ events: [] as unknown[], unread: [] as unknown[] }));
 vi.mock("@tanstack/react-query", async (original) => ({
   ...(await original<object>()),
-  useQueries: () => [],
+  useQueries: () => state.unread,
 }));
 vi.mock("@/auth/auth", () => ({ useClient: () => ({}) }));
 vi.mock("@/directory/queries", () => ({ useMe: () => undefined }));
-vi.mock("@/mail-core/accounts", () => ({ useInboxes: () => [] }));
+vi.mock("@/mail-core/accounts", () => ({
+  useInboxes: () =>
+    state.unread.map(() => ({ account: { id: "a", isPersonal: true }, mailbox: { id: "i" } })),
+}));
 vi.mock("../tasks/queries", () => ({ useTasks: () => ({ tasks: [] }) }));
 vi.mock("../calendar/queries", async (original) => ({
   ...(await original<object>()),
@@ -65,5 +68,37 @@ describe("useNotificationFeed", () => {
         invitation("zugesagt, abgesagt", "cancelled", "accepted"),
       ),
     ).toEqual({ invitations: ["offen"], appointments: ["zugesagt"], coming: ["zugesagt"] });
+  });
+});
+
+describe("useNotificationFeed: mehr neue Mails als geladen", () => {
+  /** Ein Posteingang mit `fresh` ungelesenen von heute und danach `old` von vor zwei Wochen. */
+  const loaded = (fresh: number, old: number) => {
+    const mail = (receivedAt: string) => (_: unknown, index: number) => ({
+      id: `${receivedAt}${index}`,
+      keywords: {},
+      receivedAt,
+    });
+    state.unread = [
+      {
+        isPending: false,
+        data: {
+          emails: [
+            ...Array.from({ length: fresh }, mail("2026-11-05T07:00:00Z")),
+            ...Array.from({ length: old }, mail("2026-10-22T07:00:00Z")),
+          ],
+        },
+      },
+    ];
+    const { mails, mailState } = renderHook(() => useNotificationFeed(now)).result.current;
+    return { count: mails.length, hasMore: mailState.hasMore };
+  };
+
+  it("gibt es nur, wenn schon die geladenen alle neu sind", () => {
+    expect(loaded(20, 0)).toEqual({ count: 20, hasMore: true });
+    // Die neuesten kommen zuerst: Hinter einer alten ungelesenen Mail folgt keine neue mehr.
+    expect(loaded(2, 18)).toEqual({ count: 2, hasMore: false });
+    expect(loaded(0, 20)).toEqual({ count: 0, hasMore: false });
+    expect(loaded(2, 0)).toEqual({ count: 2, hasMore: false });
   });
 });

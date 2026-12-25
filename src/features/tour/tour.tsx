@@ -5,7 +5,8 @@
  * skipped, once per person and device (./seen.ts); the menu starts it again.
  */
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { type RefObject, useLayoutEffect, useRef, useState } from "react";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
+import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSession } from "@/auth/session";
 import { Button } from "@/components/ui/button";
 import { useMediaQuery } from "@/components/use-media-query";
@@ -16,6 +17,7 @@ import {
   isLastStep,
   type Size,
   type TourScreen,
+  type TourStep,
   type TourStepId,
   tourBack,
   tourNext,
@@ -138,6 +140,15 @@ const Progress = ({ step, count }: { step: number; count: number }) => (
   </div>
 );
 
+/** Opens the mail for a step that points into it: the first start shows the start page. */
+const useMailFor = ({ inMail = false }: TourStep) => {
+  const navigate = useNavigate();
+  const away = useRouterState({ select: ({ location }) => !location.pathname.startsWith("/mail") });
+  useEffect(() => {
+    if (inMail && away) void navigate({ to: "/mail" });
+  }, [inMail, away, navigate]);
+};
+
 const TourCard = ({ user }: { user: string }) => {
   const screen: TourScreen = useMediaQuery("(min-width: 768px)") ? "desktop" : "phone";
   const shared = useMailAccounts().some((account) => account.kind === "shared");
@@ -146,6 +157,7 @@ const TourCard = ({ user }: { user: string }) => {
   const [step, setStep] = useState(0);
   const state = { step: Math.min(step, steps.length - 1), count: steps.length };
   const current = steps[state.step]!;
+  useMailFor(current);
   const box = useTargetBox(current.targets);
   const card = useRef<HTMLDivElement>(null);
   const size = useSize(card);

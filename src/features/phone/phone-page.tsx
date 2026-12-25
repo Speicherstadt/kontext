@@ -4,9 +4,9 @@
  */
 
 import { useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { PhoneIncoming, PhoneMissed, PhoneOutgoing } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useChatNames } from "@/chat-core/use-chat-names";
 import { VoiceMessage } from "@/chat-core/voice-message";
 import { TabBar } from "@/components/shell/tab-bar-slot";
@@ -98,18 +98,32 @@ const Row = ({
   call,
   onDial,
   canDial,
+  opened,
 }: {
   call: PhoneCall;
   onDial: (number: string) => void;
   canDial: boolean;
+  /** Von der Startseite geöffnet: ins Bild geholt und getönt. */
+  opened: boolean;
 }) => {
+  const line = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (opened) line.current?.scrollIntoView({ block: "center" });
+  }, [opened]);
   const me = useMe();
   const { nameOf } = useChatNames();
   const caller = useCallerName(call.remote);
   const Icon = iconOf(call);
   const missed = call.outcome === "missed";
   return (
-    <li className="flex items-start gap-3 border-b border-border px-1 py-3">
+    <li
+      ref={line}
+      aria-current={opened ? "true" : undefined}
+      className={cn(
+        "flex items-start gap-3 border-b border-border px-1 py-3",
+        opened && "rounded-[10px] bg-subtle",
+      )}
+    >
       <Icon
         size={16}
         aria-label={call.direction === "in" ? m.phone_incoming_label() : m.phone_outgoing_label()}
@@ -197,11 +211,14 @@ const Row = ({
   );
 };
 
-export const PhonePage = () => {
+type PhoneSearch = { calls?: "missed" | "stats"; call?: string };
+
+export const PhonePage = ({ search }: { search: PhoneSearch }) => {
   const { enabled, allowed, online, calls } = usePhone();
   const { dial, busy } = useDial();
   const [number, setNumber] = useState("");
-  const [view, setView] = useState<"all" | "missed" | "stats">("all");
+  const navigate = useNavigate();
+  const view = search.calls ?? "all";
   const shown = view === "missed" ? calls.filter((call) => call.outcome === "missed") : calls;
   const canDial = allowed && online && !busy;
   const submit = (event: FormEvent) => {
@@ -255,7 +272,13 @@ export const PhonePage = () => {
                     size="sm"
                     variant={view === id ? "subtle" : "ghost"}
                     aria-pressed={view === id}
-                    onClick={() => setView(id)}
+                    onClick={() =>
+                      void navigate({
+                        to: "/phone",
+                        search: id === "all" ? {} : { calls: id },
+                        replace: true,
+                      })
+                    }
                   >
                     {label}
                   </Button>
@@ -266,7 +289,13 @@ export const PhonePage = () => {
               ) : shown.length ? (
                 <ul aria-label={m.phone_recent()} className="m-0 list-none p-0">
                   {shown.map((call) => (
-                    <Row key={call.id} call={call} onDial={(n) => void dial(n)} canDial={canDial} />
+                    <Row
+                      key={call.id}
+                      call={call}
+                      onDial={(n) => void dial(n)}
+                      canDial={canDial}
+                      opened={call.id === search.call}
+                    />
                   ))}
                 </ul>
               ) : (
