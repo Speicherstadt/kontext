@@ -4,6 +4,7 @@ import { type AssignmentView, assignmentConditions } from "@/lib/assignment";
 import type { Snippet } from "@/lib/attachment-hit";
 import type { Comparator } from "@/lib/mail-sort";
 import { MAILBOX_ORDER_PROPERTY } from "@/lib/mailbox-order";
+import { AUTOMATIC_HEADERS } from "@/lib/overdue";
 import { CAPABILITIES, type Invocation, type JmapClient } from "./client";
 import { ofSharedKind } from "./shared-kind";
 import type { EmailDetail, EmailSummary, Identity, Mailbox } from "./types";
@@ -45,6 +46,8 @@ export const SUMMARY_PROPERTIES = [
   "metadata",
   // Raw too: whether the row's picture may show the sender (lib/row-face.ts).
   AUTHENTICATION_RESULTS,
+  // Ob sie zu lange offen sein kann: Newsletter und automatische Mails nicht (src/lib/overdue.ts).
+  ...AUTOMATIC_HEADERS,
 ];
 
 const DETAIL_PROPERTIES = [

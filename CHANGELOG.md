@@ -8,6 +8,10 @@ Versions without an entry are left out.
 
 ## Unreleased
 
+- Shared mailboxes: reminders of mails open for too long. Under Company → Mailboxes you set per mailbox after how many
+  working days (one, two, three or five; off at first) an open mail is overdue. It then carries a small hourglass in
+  the list, and the person in charge, or without one every member, is notified once. Weekends, newsletters and
+  automatic mails do not count (#410).
 - Shared mailboxes: internal notes. “Internal note” above a mail keeps a text for the team at the mail, with name and
   time, for all members of the mailbox; you change and delete your own. A conversation shows the notes of all its
   mails, the list a small sign. Notes are never part of a reply, a forwarded, printed or exported mail (#409).

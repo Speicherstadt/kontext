@@ -3,6 +3,7 @@
  * Unlike mail, contacts and calendar this is not JMAP: the server works with its own Stalwart key.
  */
 
+import type { OpenDeadline } from "@/lib/open-deadline";
 import type { SentCopy } from "@/lib/sent-copy";
 import type { Category } from "../../server/categories/categories";
 import type {
@@ -66,6 +67,8 @@ export type NewMailbox = {
   readerIds: string[];
   /** „Gesendete Mails ablegen“ (lib/sent-copy.ts); the default when left out. */
   sentCopy?: SentCopy;
+  /** „An offene Mails erinnern“ (lib/open-deadline.ts); aus, wenn es fehlt. */
+  openDeadline?: OpenDeadline;
 };
 export type MailboxChange = Partial<{
   description: string;
@@ -73,6 +76,7 @@ export type MailboxChange = Partial<{
   memberIds: string[];
   readerIds: string[];
   sentCopy: SentCopy;
+  openDeadline: OpenDeadline;
 }>;
 
 /** Eine Anfrage unter /api/company; der Fehler trägt den HTTP-Status, ohne Antwort keinen. */

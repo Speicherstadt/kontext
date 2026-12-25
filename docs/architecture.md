@@ -228,6 +228,34 @@ your own notes, but a member with another JMAP program could change a note or wr
 as trustworthy as the members of the mailbox, and no proof of who said what. Notes are shown as
 text only, never as HTML. Writing needs `maySetMetadata` in every folder of the mail, as for the assignment.
 
+### Mails open for too long { #offene-mails }
+
+The period per mailbox is a company setting (`openDeadlines` in `company_setting`); every signed-in user
+reads it with `GET /api/company/open-deadlines`, only the company admin changes it, and the audit log names the change.
+Which mails are overdue is decided in one place for the app's mark and the server's reminder: `src/lib/open-deadline.ts`
+turns “N working days ago” (Europe/Berlin, Monday to Friday, from eight) into a point in time, and
+`overdueIn` in `src/lib/overdue.ts` takes the inbox mails of a conversation that arrived before it, unless they
+or a later mail of the conversation were answered (`$answered`, or a mail in Sent) or done. A mail with `List-Id`,
+`List-Unsubscribe`, `Precedence: bulk`, `list`, `junk` or `auto_reply`, or `Auto-Submitted` other than `no` does not count.
+So a web form that marks its mails as automatic does not count either.
+
+`server/overdue/reminder.ts` looks every five minutes. Like [Snoozed](#wiedervorlage) it reads with the
+sign-in session of a member, not with the server's key, and it tells only people whose own session shows that they are
+a member right now. The person in charge who is signed out or has lost the mailbox is therefore not
+told, and nobody else is told in their place.
+
+- **Once per mail:** instead of a list of mails told of, the server keeps one point in time per mailbox
+  (`openDeadlinesTold`): every open mail that arrived before it has been told of. That limit only moves forward, so each
+  run asks for what lies between the last and the new one. It survives a restart, and a new mail id after merged
+  conversations does not matter. It is saved before the notifications go out: if the server stops in between, one is
+  missing, but none comes twice. If nobody is signed in or Stalwart does not answer, it does not move, and
+  the next run catches up. A mail that gets into the inbox later with an older date (moved, imported, back from Snoozed), is
+  reopened or is given to someone else later only has the mark.
+- **Load:** outside working hours the limit does not move and nothing is asked. Otherwise a run asks for the few
+  mails of the last minutes. One run reads at most the newest 500; with more, the notification says “at least”. Measured on
+  Stalwart 1.3.2 with 5,000 mails in the inbox: 14 requests and about 25 ms for the first run,
+  2 requests and about 1 ms for the ones after it.
+
 ### Moving between mailboxes { #verschieben-zwischen-postfachern }
 
 “Move to …” shows the folders of all mailboxes, grouped by mailbox, the mail's own

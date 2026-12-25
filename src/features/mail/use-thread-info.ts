@@ -1,7 +1,8 @@
 /**
  * What the list shows of the conversations of its mails: who answered a mail and when (from the
  * Sent folder, for mails marked $answered, RFC 8621), and – when grouped – how many mails a
- * conversation has, who took part and whether any is unread. One request per mailbox.
+ * conversation has, who took part and whether any is unread. And which are open for too long
+ * (overdue.tsx), as an answer further down settles a mail. One request per mailbox.
  */
 import { useQueries } from "@tanstack/react-query";
 import { useClient } from "@/auth/auth";
@@ -14,6 +15,7 @@ import { notesOf } from "@/lib/mail-notes";
 import { findRole } from "@/lib/mailboxes";
 import { pickKey } from "@/lib/selection";
 import type { Row } from "./list-frame";
+import { useOverdueDays } from "./overdue";
 import { useAllMailboxes } from "./queries";
 
 export type Answer = { name: string; at: string } | null;
@@ -35,7 +37,12 @@ export type Group = {
 export const useThreadInfo = (rows: Row[], accountOf: (row: Row) => string, grouped: boolean) => {
   const client = useClient();
   const mailboxes = useAllMailboxes();
-  const wanted = grouped ? rows : rows.filter((row) => row.email.keywords.$answered);
+  const overdueDays = useOverdueDays();
+  const wanted = grouped
+    ? rows
+    : rows.filter(
+        (row) => row.email.keywords.$answered || overdueDays(accountOf(row), [row.email]),
+      );
   const byAccount = groupBy(wanted, accountOf);
   const accounts = [...byAccount.keys()];
   const results = useQueries({
@@ -52,6 +59,8 @@ export const useThreadInfo = (rows: Row[], accountOf: (row: Row) => string, grou
   });
   const answers = new Map<string, Answer>();
   const groups = new Map<string, Group>();
+  /** Zeilen, die zu lange offen sind, mit der Frist ihres Postfachs in Arbeitstagen. */
+  const overdue = new Map<string, number>();
   accounts.forEach((accountId, index) => {
     const threads = results[index]?.data;
     if (!threads) return;
@@ -64,9 +73,12 @@ export const useThreadInfo = (rows: Row[], accountOf: (row: Row) => string, grou
       const key = pickKey(accountId, row.email.id);
       const thread = threads[row.email.threadId] ?? [];
       if (row.email.keywords.$answered) answers.set(key, answeredBy(thread, row.email, sent));
-      if (!grouped) continue;
       const { earlier, later } = aroundMail(thread, row.email, hidden);
       const all: EmailSummary[] = [...earlier, row.email, ...later];
+      // Einzeln steht jede Mail für sich: Die ältere offene hat ihre eigene Zeile.
+      const days = overdueDays(accountId, all, grouped ? undefined : row.email);
+      if (days) overdue.set(key, days);
+      if (!grouped) continue;
       const unreadIds = all
         .filter((mail) => !mail.keywords.$seen && !(sent && mail.mailboxIds[sent]))
         .map((mail) => mail.id);
@@ -80,5 +92,5 @@ export const useThreadInfo = (rows: Row[], accountOf: (row: Row) => string, grou
       });
     }
   });
-  return { answers, groups };
+  return { answers, groups, overdue };
 };

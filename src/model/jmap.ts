@@ -52,6 +52,11 @@ export type EmailSummary = {
   bcc?: EmailAddress[] | null;
   /** Where the mail server delivered it, topmost first (lib/own-addresses.ts). */
   "header:Delivered-To:asText:all"?: string[] | null;
+  /** Ob sie automatisch oder ein Rundschreiben ist: lib/overdue.ts. */
+  "header:Auto-Submitted:asText"?: string | null;
+  "header:Precedence:asText"?: string | null;
+  "header:List-Id:asText"?: string | null;
+  "header:List-Unsubscribe:asURLs"?: string[] | null;
   /** In search results: the marked subject and text (SearchSnippet, lib/attachment-hit.ts). */
   snippet?: { subject: string | null; preview: string | null };
   /** Shared metadata by namespace (draft-ietf-jmap-metadata); Kontext's: lib/assignment.ts. */

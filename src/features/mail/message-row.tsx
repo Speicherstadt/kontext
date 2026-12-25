@@ -60,6 +60,8 @@ type Props = {
   firstContact?: boolean;
   /** Grouped as conversations: the conversation this line stands for. */
   group?: Group;
+  /** Open for more than this many working days; the deadline of its shared mailbox. */
+  overdue?: number;
   /** The photo of a person (features/photos `usePhotoOf`), found once for the whole list. */
   photoOf: (person: PhotoKey) => string | undefined;
   /** A swipe on the phone let go far enough. */
@@ -158,6 +160,7 @@ export const MessageRow = ({
   addressedTo,
   firstContact,
   group,
+  overdue,
   photoOf,
   onSwipe,
   scheduled,
@@ -251,6 +254,7 @@ export const MessageRow = ({
                 }
                 answer={answer}
                 shared={shared}
+                overdue={overdue}
                 noted={group ? group.noted : notesOf(email).length > 0}
                 addressedTo={addressedTo}
                 firstContact={firstContact}

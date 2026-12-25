@@ -28,6 +28,7 @@ import { ExternalMark } from "./external-mark";
 import { FirstContactMark } from "./first-contact-mark";
 import type { Row } from "./list-frame";
 import { NotesMark } from "./notes";
+import { OverdueMark } from "./overdue";
 import type { Answer, Group } from "./use-thread-info";
 
 /**
@@ -267,6 +268,7 @@ export const MarksLine = ({
   answer,
   shared,
   noted = false,
+  overdue = 0,
   addressedTo,
   firstContact,
   hasTask,
@@ -280,6 +282,8 @@ export const MarksLine = ({
   shared: boolean;
   /** It has an internal note (notes.tsx). */
   noted?: boolean;
+  /** Open for more than this many working days (overdue.tsx). */
+  overdue?: number;
   addressedTo?: string | null;
   firstContact?: boolean;
   hasTask: boolean;
@@ -295,6 +299,7 @@ export const MarksLine = ({
       symbolOnly
     />
     {readers}
+    {overdue ? <OverdueMark days={overdue} /> : null}
     {firstContact ? <FirstContactMark /> : null}
     {/* Vor dem Postfach: In „Alle Geplanten“ und „Alle Wiedervorlagen“ ist die Zeit das Wichtigste. */}
     <Timing sendAt={row.sendAt} snoozedUntil={row.snoozedUntil} />

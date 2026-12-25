@@ -44,6 +44,7 @@ import { MailBody } from "./mail-body";
 import { SenderWarnings } from "./message-details";
 import { AddressedBadge } from "./message-row-parts";
 import { MailNotes } from "./notes";
+import { OverdueNote } from "./overdue";
 import { type useEmail, useMailAccounts } from "./queries";
 import { ReadersNote } from "./readers";
 import { ReceiptRequest, ReceiptsReceived } from "./receipts";
@@ -293,6 +294,7 @@ export const MailMeta = ({ accountId, email }: { accountId: string; email: Detai
   return (
     <>
       {account && !account.isPersonal ? <AssignmentChip email={email} /> : null}
+      <OverdueNote accountId={accountId} email={email} />
       <MailNotes accountId={accountId} email={email} />
       <MailTasks email={email} />
       <DiscussedNotice emailId={email.id} threadId={email.threadId ?? null} />

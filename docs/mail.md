@@ -44,6 +44,15 @@ IMAP and SMTP.
   is still waiting for you or for the team. Archiving a mail assigned to you ticks it off as “Done”;
   “Undo” takes back both. If you make a task from it and archive it along the way, it stays open,
   since the work is not done yet. [More](architecture.md#mails-zuweisen)
+- **Mails open for too long:** the company can set per shared mailbox after how many working days an open mail is
+  overdue ([Remind of open mails](company.md#mitarbeiter-und-postfacher)). Such a mail then carries a small hourglass in the
+  list and “Open for more than 2 working days” above the mail. “Done” or a reply takes it away, also for the earlier mails
+  of the same conversation. The person it is assigned to gets one notification, without an assignment every
+  member; several at once, for example right after switching it on, come as one. Weekends do not count, and what arrives at
+  night or on a weekend counts from the next working morning at eight; public holidays are not known. Newsletters and
+  automatic mails are left out, and only mails in the inbox count. To see what has waited longest, choose “Open” and
+  sort by “Oldest first”. Whoever switched off notifications for the mailbox, or is signed out everywhere, is not
+  reminded. [More](architecture.md#offene-mails)
 - **Internal notes:** in a shared mailbox, “Internal note” above a mail keeps something for the team at the mail
   itself (“goodwill until Friday, agreed on the phone”). Every member sees it with name and time; you change and
   delete only your own. A conversation shows the notes of all its mails, and in the list a small note sign says that
