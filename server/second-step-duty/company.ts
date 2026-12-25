@@ -1,8 +1,9 @@
 /**
  * /api/company/second-step: die Pflicht zur zweiten Stufe für die Firmenverwaltung, hinter deren Prüfung
- * (company/routes.ts). Einschalten darf nur, wer selbst mit einer angemeldet ist, sonst sperrte sich die
- * Person zum Stichtag aus; und nur, wenn Stalwart die Passwörter selbst prüft, denn mit einem fremden
- * Verzeichnis (LDAP, SQL) lässt sich keine zweite Stufe einrichten.
+ * (company/routes.ts). Ändern darf sie nur, wer selbst mit einer angemeldet ist: Beim Einschalten sperrte
+ * sich die Person sonst zum Stichtag aus. Einschalten geht außerdem nur, wenn Stalwart die Passwörter
+ * selbst prüft: Mit einem fremden Verzeichnis (LDAP, SQL) lässt sich keine zweite Stufe einrichten, darum
+ * geht das Ausschalten dort immer.
  */
 import { Hono } from "hono";
 import { z } from "zod";
@@ -48,12 +49,18 @@ export const secondStepCompanyRoutes = (deps: SecondStepCompanyDeps) => {
   app.put("/", async (c) => {
     const body = await bodyOf(c, bodySchema);
     if (!body) return bad("Angaben unvollständig.");
+    const proven = (await secondStepNow(c.req.raw)) !== null;
     if (body.from === null) {
+      // Sonst reichte vor dem Stichtag ein gestohlenes Passwort, um den Schutz davor abzuschalten.
+      if (!proven && !(await externalDirectory()))
+        return conflict(
+          "Bitte melden Sie sich zuerst selbst mit Code, Passkey oder Firmenkonto an. Erst dann lässt sich die Pflicht ausschalten.",
+        );
       await saveDuty(db, null);
       return c.json({ from: null });
     }
     if (Date.parse(body.from) <= Date.now()) return bad("Der Stichtag muss in der Zukunft liegen.");
-    if (!(await secondStepNow(c.req.raw)))
+    if (!proven)
       return conflict(
         "Bitte melden Sie sich zuerst selbst mit Code, Passkey oder Firmenkonto an. Sonst wären Sie zum Stichtag gesperrt.",
       );
