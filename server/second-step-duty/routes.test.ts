@@ -230,7 +230,7 @@ describe("ist schon eine zweite Stufe da", () => {
 describe("mit abgelaufenem Passwort", () => {
   const expired = (credentials: object = { "0": { "@type": "Password" } }) => {
     const stalwart = fakeStalwart();
-    const manage = vi.fn(async ([[name, args]]: Call[]) => {
+    const manage = vi.fn(async ([[name, args]]: [Call]) => {
       if (JSON.stringify(args).includes("falsch"))
         throw Object.assign(new Error("Current secret is incorrect."), { type: "forbidden" });
       return [[name, { publicKey: { challenge: "k" }, created: { p: { id: "p" } } }, "0"]];

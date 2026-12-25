@@ -4,7 +4,8 @@
  * vergleicht der Server darum alle paar Minuten die Vermerke mit den Konten, mit einem Aufruf für alle,
  * und nimmt weg, was nicht mehr stimmt. Dazu endet am Stichtag, was in Dokumente (Schreibzeug) noch
  * angemeldet ist: Dokumente fragt Kontext nach der Anmeldung nicht mehr. Und er meldet eine neue zweite
- * Stufe, die nicht auf der Seite zum Einrichten entstand (setup-watch.ts).
+ * Stufe, die nicht auf der Seite zum Einrichten entstand (setup-watch.ts). Für Mailprogramme, die sich
+ * direkt bei Stalwart anmelden, läuft ab dem Stichtag das Hauptpasswort ab (expiry.ts).
  *
  * - Antwortet Stalwart nicht, bleibt alles, wie es ist; der nächste Durchgang holt es nach.
  * - Prüft ein fremdes Verzeichnis (LDAP, SQL) die Passwörter, sieht sich Stalwart keinen Code an: Dann
@@ -18,6 +19,7 @@ import { session, stalwartGrant, user } from "../db/schema";
 import type { Person } from "../documents/schreibzeug";
 import { oneByOne } from "../in-turn";
 import { readDuty, saveDuty } from "../second-step-gate/policy";
+import type { Expiry } from "./expiry";
 import { createSetupWatch, METHODS_SET, type Report } from "./setup-watch";
 
 export type RecheckDeps = {
@@ -29,6 +31,8 @@ export type RecheckDeps = {
   endDocuments: ((person: Person) => Promise<void>) | null;
   /** Eine zweite Stufe ist dazugekommen (notice.ts). */
   report?: Report;
+  /** Der Ablauf des Hauptpassworts in Stalwart. */
+  expiry?: Pick<Expiry, "adjust" | "releaseAll">;
   now?: () => number;
 };
 
@@ -38,7 +42,7 @@ const PIECE = 500;
 const personOf = { id: user.id, email: user.email, name: user.name };
 
 export const createSecondStepRecheck = (deps: RecheckDeps) => {
-  const { db, listAccounts, externalDirectory, endDocuments, now = Date.now } = deps;
+  const { db, listAccounts, externalDirectory, endDocuments, expiry, now = Date.now } = deps;
   const watch = createSetupWatch(db, deps.report ?? (async () => {}));
   const inForce = async () => {
     const duty = await readDuty(db);
@@ -116,14 +120,26 @@ export const createSecondStepRecheck = (deps: RecheckDeps) => {
   };
 
   const run = async (): Promise<void> => {
-    if (!(await readDuty(db))) return watch.forget();
+    if (!(await readDuty(db))) {
+      await watch.forget();
+      return expiry?.releaseAll();
+    }
     if (endDocuments) await endOldDocuments();
     const before = new Date(now());
     const compare = watch.start();
     const [accounts, external] = await Promise.all([listAccounts(), externalDirectory()]);
-    const people = await clearOutdated(accounts, external, before);
-    if (await inForce()) await endAll(people);
-    await compare(accounts, await inForce());
+    const compareMarks = async () => {
+      const people = await clearOutdated(accounts, external, before);
+      if (await inForce()) await endAll(people);
+      await compare(accounts, await inForce());
+    };
+    // Scheitert das eine, gilt das andere trotzdem.
+    const results = await Promise.allSettled([
+      compareMarks(),
+      inForce().then((on) => expiry?.adjust(accounts, on && !external, inForce)),
+    ]);
+    const failed = results.find((result) => result.status === "rejected");
+    if (failed) throw failed.reason;
   };
 
   // Takt und Anstoß können zusammenfallen; nebeneinander meldeten beide dasselbe.

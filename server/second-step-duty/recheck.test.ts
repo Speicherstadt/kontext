@@ -265,7 +265,7 @@ describe("Ablauf des Hauptpassworts", () => {
 
   it("gilt auch, wenn das Vergleichen der Vermerke scheitert", async () => {
     const world = expiring();
-    await saveDuty(world.db, { from: PAST });
+    await saveDuty(world.db, { from: PAST, documentsEnded: true });
     world.sqlite.exec("DROP TABLE stalwart_grant");
     await expect(world.recheck()).rejects.toThrow();
     expect(world.expiry.adjust).toHaveBeenCalledOnce();

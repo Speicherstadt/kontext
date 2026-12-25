@@ -155,7 +155,15 @@ export const mountCompany = async (app: Hono, deps: CompanyDeps) => {
   const signatureDetails = createSignatureDetails(db);
   const audit = startAudit(db);
   const sso = createStalwartSso(request);
-  const secondStep = createCompanySecondStep({ env, signIn, management, sso, audit, importer });
+  const secondStep = createCompanySecondStep({
+    env,
+    signIn,
+    management,
+    request,
+    sso,
+    audit,
+    importer,
+  });
   const company = createCompanyRoutes({
     audit,
     secondStep: secondStep.deps,
@@ -203,8 +211,8 @@ export const mountCompany = async (app: Hono, deps: CompanyDeps) => {
     /** Fetching for external accounts imports with the server's key, like a move. */
     importer,
     mailboxFolders,
-    /** Protokoll und Mail, wenn jemand die zweite Stufe einrichtet. */
-    secondStepNotice: secondStep.notice,
+    /** Protokoll und Mail, wenn jemand die zweite Stufe einrichtet, und der Weg bei abgelaufenem Passwort. */
+    secondStepSetup: secondStep.setup,
     /** The routes for one's own subscribed calendars and signature details. */
     mountPersonal: (accountsOf: AccountsOf) => {
       app.route("/api/calendar-subscriptions", subscriptionRoutes(accountsOf));

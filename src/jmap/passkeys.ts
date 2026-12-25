@@ -32,8 +32,11 @@ export type OptionsResult =
 /** Stalwart's refusals that mean the password or code was wrong (passkey.rs). */
 const WRONG_SECRET = ["Current secret is incorrect.", "Current OTP code is required"];
 
+/** So viel braucht das Anlegen; der Server ruft es auch mit seinem eigenen Schlüssel auf. */
+type Calls = Pick<JmapClient, "call">;
+
 export const passkeyOptions = async (
-  client: JmapClient,
+  client: Calls,
   current: string,
   code?: string,
 ): Promise<OptionsResult> => {
@@ -54,7 +57,7 @@ export const passkeyOptions = async (
 };
 
 export const createPasskey = async (
-  client: JmapClient,
+  client: Calls,
   description: string,
   registration: RegistrationJson,
 ) =>

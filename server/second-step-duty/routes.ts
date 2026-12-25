@@ -7,11 +7,13 @@
  *   das vermerkt die Anmeldung (server/second-step.ts).
  * - Hat das Konto schon eine Stufe, gibt es hier keine zweite. Sonst legte jemand mit dem Passwort allein
  *   eine eigene neben die der Person.
+ * - Ist das Passwort in Stalwart abgelaufen (expiry.ts), hilft der Schlüssel des Servers
+ *   (expired-setup.ts).
  */
 import { type Context, Hono } from "hono";
 import { z } from "zod";
-import { createPasskey, listPasskeys, passkeyOptions } from "@/jmap/passkeys";
-import { enableTwoFactor, hasTwoFactor } from "@/jmap/settings";
+import { createPasskey, passkeyOptions } from "@/jmap/passkeys";
+import { enableTwoFactor } from "@/jmap/settings";
 import { otpauthUrl, verifyTotp } from "@/lib/totp";
 import type { Grants } from "../auth";
 import type { Db } from "../db";
@@ -20,6 +22,7 @@ import { unprovenAccess } from "../second-step-gate/access";
 import type { SecondStepGate } from "../second-step-gate/gate";
 import { readDuty } from "../second-step-gate/policy";
 import { isStalwartUnavailable, unavailable } from "../stalwart-away";
+import { createStalwartSetup, type ExpiredSetup, type StalwartSetup } from "./expired-setup";
 import { unreadable } from "./middleware";
 import type { Method } from "./notice";
 
@@ -36,6 +39,8 @@ export type SecondStepRouteDeps = {
   mayTryPassword: (userId: string) => boolean;
   /** Nach dem Einrichten: Protokoll und Mail an Person und Firmenverwaltung (notice.ts). */
   done: (email: string, method: Method, locked: boolean) => Promise<void>;
+  /** Der Zugang über den Schlüssel des Servers, wenn das Passwort abgelaufen ist; null ohne ihn. */
+  expired?: ExpiredSetup | null;
   fetch?: typeof fetch;
 };
 
@@ -66,7 +71,7 @@ export const createSecondStepRoutes = (deps: SecondStepRouteDeps) => {
   const app = new Hono();
   const signedOut = (c: Context) => c.json({ error: "Nicht angemeldet" }, 401);
 
-  type Setup = { person: Person; client: ReturnType<typeof clientWith> };
+  type Setup = { person: Person; stalwart: StalwartSetup };
   /** Führt `work` als die angemeldete Person bei Stalwart aus. */
   const asPerson = async (c: Context, work: (setup: Setup) => Promise<Response>) => {
     const person = await sessionOf(c.req.raw);
@@ -76,18 +81,17 @@ export const createSecondStepRoutes = (deps: SecondStepRouteDeps) => {
       if (!token) return signedOut(c);
       return await work({
         person,
-        client: clientWith(deps.stalwartUrl, token, deps.fetch ?? fetch),
+        stalwart: await createStalwartSetup(
+          clientWith(deps.stalwartUrl, token, deps.fetch ?? fetch),
+          person.email,
+          deps.expired ?? null,
+        ),
       });
     } catch (error) {
       if (isStalwartUnavailable(error)) return unavailable();
       console.warn(`Zweite Stufe einrichten: ${(error as Error).message}`);
       return c.json({ error: (error as Error).message }, 502);
     }
-  };
-
-  const methodsOf = async ({ client }: Setup) => {
-    const [code, passkeys] = await Promise.all([hasTwoFactor(client), listPasskeys(client)]);
-    return { code, passkey: passkeys.length > 0 };
   };
 
   /** Wie `asPerson`, mit geprüftem Inhalt und nur, solange das Konto keine zweite Stufe hat. */
@@ -102,7 +106,7 @@ export const createSecondStepRoutes = (deps: SecondStepRouteDeps) => {
       if (typeof parsed.data === "object" && parsed.data && "password" in parsed.data)
         if (!mayTryPassword(setup.person.userId))
           return c.json({ error: "Zu viele Versuche – bitte in einer Minute noch einmal." }, 429);
-      const { code, passkey } = await methodsOf(setup);
+      const { code, passkey } = await setup.stalwart.methods();
       if (code || passkey)
         return c.json(
           { error: "Ihr Konto hat schon eine zweite Stufe. Bitte melden Sie sich damit neu an." },
@@ -133,7 +137,7 @@ export const createSecondStepRoutes = (deps: SecondStepRouteDeps) => {
     return c.json({ from: duty?.from ?? null, locked, secondStep, email: person.email, ...access });
   });
 
-  app.get("/methods", (c) => asPerson(c, async (setup) => c.json(await methodsOf(setup))));
+  app.get("/methods", (c) => asPerson(c, async (setup) => c.json(await setup.stalwart.methods())));
 
   app.post("/code", (c) =>
     settingUp(c, codeSchema, async (body, setup) => {
@@ -141,16 +145,17 @@ export const createSecondStepRoutes = (deps: SecondStepRouteDeps) => {
       if (!(await verifyTotp(body.secret, body.code)))
         return c.json({ error: "Der Code stimmt nicht.", field: "code" }, 400);
       const url = otpauthUrl(body.secret, setup.person.email);
-      if ((await enableTwoFactor(setup.client, body.password, url, body.code)) !== "ok")
+      if ((await enableTwoFactor(setup.stalwart.own, body.password, url, body.code)) !== "ok")
         return c.json({ error: WRONG_PASSWORD, field: "password" }, 401);
+      await setup.stalwart.release();
       report(setup, "code");
       return c.json({ ok: true });
     }),
   );
 
   app.post("/passkey/options", (c) =>
-    settingUp(c, optionsSchema, async (body, { client }) => {
-      const result = await passkeyOptions(client, body.password);
+    settingUp(c, optionsSchema, async (body, { stalwart }) => {
+      const result = await passkeyOptions(stalwart.passkeys, body.password);
       if (result.status === "wrong-password")
         return c.json({ error: WRONG_PASSWORD, field: "password" }, 401);
       if (result.status === "refused") return c.json({ error: result.reason }, 422);
@@ -160,7 +165,8 @@ export const createSecondStepRoutes = (deps: SecondStepRouteDeps) => {
 
   app.post("/passkey", (c) =>
     settingUp(c, passkeySchema, async (body, setup) => {
-      await createPasskey(setup.client, body.name, body.registration);
+      await createPasskey(setup.stalwart.passkeys, body.name, body.registration);
+      await setup.stalwart.release();
       report(setup, "passkey");
       return c.json({ ok: true });
     }),

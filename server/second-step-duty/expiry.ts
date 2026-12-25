@@ -13,7 +13,12 @@
  *   was sein soll. Was heute scheitert, holt der nächste nach (recheck.ts).
  */
 import { chunk } from "../../src/lib/chunk";
-import { isCompanyUser, passwordKey, type StalwartAccount, secondStepOf } from "../company/accounts";
+import {
+  isCompanyUser,
+  passwordKey,
+  type StalwartAccount,
+  secondStepOf,
+} from "../company/accounts";
 import type { Management } from "../company/management";
 import { oneByOne } from "../in-turn";
 

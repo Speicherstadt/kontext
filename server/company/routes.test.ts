@@ -61,6 +61,7 @@ const fakeManagement = ({
       return { ok: true, value: null };
     },
     externalDirectory: async () => false,
+    directoryDomains: async () => new Set<string>(),
     indexQueue: async () => [
       { index: "email", queuedUpdates: 40, queuedDeletions: 2, status: { "@type": "Running" } },
     ],

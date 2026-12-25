@@ -149,7 +149,7 @@ export const createApp = async (env: Env) => {
         chatPruner: chat.pruner,
       })
     : null;
-  mountSecondStep(app, env, signIn, company?.secondStepNotice ?? null);
+  mountSecondStep(app, env, signIn, company?.secondStepSetup ?? null);
   const session = createSessionInfo(env, auth, grants);
   company?.mountPersonal(session.accountsOf);
   if (company) {
