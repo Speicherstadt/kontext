@@ -64,7 +64,7 @@ export const CompanySignatureSection = () => {
     <>
       <p className="m-0 text-[13px] text-muted">{m.company_signature_hint()}</p>
       {several ? <TemplateList templates={templates} /> : null}
-      {templates && !several ? <SignatureEditor templates={templates} /> : null}
+      {templates && !several ? <SignatureEditor key={templates.id} templates={templates} /> : null}
     </>
   );
 };
@@ -90,22 +90,6 @@ const SignatureEditor = ({ templates }: { templates: SignatureTemplates }) => {
   return (
     <div className="flex flex-col gap-4">
       <SignatureInput signature={signature} filled={withSample} />
-      <div className="flex flex-wrap items-start gap-2">
-        <Button variant="primary" disabled={isPending} onClick={() => void save(false)}>
-          {m.company_save()}
-        </Button>
-        <ConfirmButton
-          label={m.company_signature_apply()}
-          question={m.company_signature_apply_confirm()}
-          disabled={isPending}
-          onConfirm={() => void save(true)}
-        />
-        {added ? null : (
-          <Button variant="ghost" onClick={() => setAdded(fresh([]))}>
-            {m.company_signature_add()}
-          </Button>
-        )}
-      </div>
       {added ? (
         <SignatureForm
           start={added}
@@ -115,11 +99,31 @@ const SignatureEditor = ({ templates }: { templates: SignatureTemplates }) => {
             // What was changed above goes along: the list takes the field's place.
             const finished = await signature.finish();
             if (!finished) return false;
+            // Nothing above: an empty template would take everybody's signature away.
+            if (!finished.html.trim()) return put({ ...templates, ...template });
             return put({ ...templates, ...finished, more: [template] });
           }}
           onCancel={() => setAdded(null)}
         />
-      ) : null}
+      ) : (
+        <>
+          <div className="flex flex-wrap items-start gap-2">
+            <Button variant="primary" disabled={isPending} onClick={() => void save(false)}>
+              {m.company_save()}
+            </Button>
+            <ConfirmButton
+              label={m.company_signature_apply()}
+              question={m.company_signature_apply_confirm()}
+              disabled={isPending}
+              onConfirm={() => void save(true)}
+            />
+            <Button variant="ghost" onClick={() => setAdded(fresh([]))}>
+              {m.company_signature_add()}
+            </Button>
+          </div>
+          <p className="m-0 text-[13px] text-muted">{m.company_signature_save_hint()}</p>
+        </>
+      )}
     </div>
   );
 };
