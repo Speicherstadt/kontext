@@ -14,6 +14,8 @@ Versions without an entry are left out.
   verified, and there is no logo next to a warning (the list does not know the reply address, the opened mail does).
   Turned on, the server fetches the logos from the companies' websites on its own schedule, never because someone opens
   a mail, so nobody outside learns who reads what when.
+- Security: a website behind a subscribed calendar can no longer stop the Kontext server with an invalid answer.
+  Kontext also recognizes more internal network addresses and does not fetch anything from them. Please update.
 - Mail and contacts on the phone: everything above the list (title, search, filters) now scrolls away with it, so
   more of the list fits on the screen; at the very top it is back. While you are selecting, the bar with the actions
   stays at the top. Opening a mail right after scrolling and going back no longer shows an empty list (#604).
