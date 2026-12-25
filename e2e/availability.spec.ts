@@ -235,6 +235,8 @@ test.describe("Verfügbarkeit beim Ändern", () => {
       await expect.poll(() => titlesOf("anna", day), { timeout: 20_000 }).toContain(title);
 
       // Anna's copy of it (8–9) touches her own appointment (9–10); other tests plan at 10.
+      // Neu geladen: Ihre Zeiten von vor dem Speichern blieben sonst eine Minute im Speicher.
+      await page.goto(`/calendar?date=${day}`);
       await page.locator(`[data-day="${day}"]`).getByText(title).click();
       await page.getByRole("dialog").getByRole("button", { name: "Bearbeiten" }).click();
       const planning = page.getByRole("dialog").getByRole("region", { name: "Verfügbarkeit" });
