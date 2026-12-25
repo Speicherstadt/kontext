@@ -3366,6 +3366,9 @@ are `sso` if they have an issuer, otherwise empty.
   does not unlock the session; only signing in with the new code or passkey does. `notice.ts` writes the log entry and the mails.
 - **Set up elsewhere** (settings, `/jmap`, directly at Stalwart): `setup-watch.ts` compares what each account has with
   the previous run of `recheck.ts` (`secondStepSeen` in `company_setting`) and reports what was added.
+- **New app passwords and API keys at Stalwart** are compared the same way (`app-password-watch.ts`, `appPasswordsSeen`), by
+  id and creation time, as Stalwart reuses ids. They outlast the deadline, and an expired password still allows changing the
+  password, which lifts the expiry until the next run; one created in that gap also goes to Company admin.
 - **Drafts:** from the deadline the server takes none, so an open app saves them twelve seconds before and goes to
   `/second-step` itself (`before-deadline.ts`).
 - **The note says how someone signed in, not whether that still exists.** Every five minutes

@@ -220,7 +220,7 @@ anyway. Server updates are installed by the operator
 - **Mail programs and phones** on the same page: an app password for each device that signs in directly at the mail
   server, such as Outlook, Apple Mail or Thunderbird. “Add app password”, give it a name, “Create app password”, and enter it there instead
   of your password; it is shown only once. You need one with sign-in with code, and if your company requires a second
-  step. If a device is lost, revoke only its app password.
+  step. If the program is already set up, only replace the password there. If a device is lost, revoke only its app password.
 - **If your company requires a second step** ([Company admin](company.md#zweite-stufe-pflicht)), a notice across the
   top names the date and leads to the page where you set up a code or a passkey. From that date, Kontext shows only
   this page until you have signed in with one of them, and your password no longer works in mail programs until then:

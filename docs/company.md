@@ -198,10 +198,17 @@ none yet and what stops working. You can only turn it on, move the deadline or t
   step no longer works there, within five minutes; people with a code already need an app password. Each person creates
   one per device under *Settings → Password and security → Mail programs and phones*, best before the deadline: until
   the second step is set up, it cannot be done afterward. New mail keeps arriving, and forwarding, out-of-office replies and
-  scheduled mails keep running.
+  scheduled mails keep running. A phone connected over Exchange ActiveSync does not ask for a password then, but shows an
+  empty mailbox; with the app password everything is back.
 - **Not covered:** someone with only a passkey and no code can still sign in to mail programs with the password; the
-  mail server cannot ask for more there. An app password from the mail server keeps working whenever it was created, also
-  one that somebody with a stolen password made before the deadline: each person sees theirs under *Settings → Access*.
+  mail server cannot ask for more there. An app password from the mail server keeps working whenever it was created. Each
+  person sees theirs under *Settings → Access*.
+- **New app passwords are reported.** Someone with a stolen password could create one and keep reading mail with it, before
+  the deadline or, with direct access to the mail server's own interface, after it. So once a second step is required, every
+  new app password for mail programs and every API key at the mail server is in the [activity log](#protokoll) within a few
+  minutes and goes to the person as a mail; if it was created after the deadline without a second step, also to everyone in
+  Company admin. Kontext does not block it. If it was not the person, issue a new password and have the app password revoked:
+  it keeps working otherwise. Those that existed before you turned on the requirement are not reported.
 - **Other password expiry stays.** If you gave a password an expiry date in Stalwart yourself, Kontext does not change it,
   and that password works in mail programs until then. Shared mailboxes, rooms and Stalwart's own admin accounts are left
   alone; an account for a device such as a scanner counts as a person if it has the normal role, so give it an app password.
@@ -255,7 +262,7 @@ only what is on the page, ready for Excel. Only people who may use Company admin
 - **What is not:** passwords, codes, keys and tokens, the text of signatures, rules and replies, or anything about
   who read which mail. A new password only shows as “New password issued”.
 - **What does not appear:** changes that were refused; what people change for themselves (their own password,
-  their own deleted items; while a second step is [required](#zweite-stufe-pflicht), adding one does appear); and changes made outside Kontext, in Stalwart's own interface or by an identity
+  their own deleted items; while a second step is [required](#zweite-stufe-pflicht), adding one and new app passwords for mail programs do appear); and changes made outside Kontext, in Stalwart's own interface or by an identity
   provider over SCIM.
 - An entry marked **Only partly done** means that a later step failed after the first had taken effect: after such
   an offboarding the person is locked out, but the mailbox may not have been handed over yet.
