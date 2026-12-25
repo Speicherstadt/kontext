@@ -96,6 +96,9 @@ Stalwart's admin interface and without IT skills.
   domain only resembles one of yours (`schmitt.de` beside `schmidt.de`) goes under **Trusted domains**, not under
   partners: it stays external, but no longer counts as a lookalike once its sender is verified. Every other
   check stays (unverified sender, different reply address, “Name mismatch”, links, attachments, spam filter and AI).
+- **Sender logos** (on the same page, on until turned off): whether Kontext shows the
+  [logo of companies you know](mail.md) next to their mail. Partner and trusted domains count for everyone, the domains
+  of contacts for those who can see the contact. Turned off, the server deletes the stored logos and fetches none.
 - **Report phishing** under *Settings → Company → Email security*: an address, for example that
   of your own IT or the IT service provider. Once it is entered, every mail has **Report as phishing** under
   “More actions”: Kontext sends the mail as an attachment (.eml, with all

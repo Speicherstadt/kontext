@@ -1798,15 +1798,15 @@ shared ([Deputy](#vertretung)).
 
 ### Shared data { #geteilte-daten }
 
-Categories, snippets and snooze times of a mailbox and the profile photos are in Kontext's own storage,
+Categories, snippets and snooze times of a mailbox, the profile photos and the company logos are in Kontext's own storage,
 so Stalwart reports nothing when they change. The server does (`server/live/shared-data.ts`):
 
 - It wraps the stores, not the routes, so changes the server makes itself are reported too, such as
   categories brought along by a migration or a snoozed mail that is back.
-- The event names the kind and the mailbox (`{"type":"categories","accountId":"…"}`), for photos only the
+- The event names the kind and the mailbox (`{"type":"categories","accountId":"…"}`), for photos and logos only the
   kind, never the content. The app then fetches exactly this data through the usual routes with their
   permissions, also in the person's other tabs.
-- Only those who can open the mailbox hear it; photos go to everyone signed in. Because a connection lives
+- Only those who can open the mailbox hear it; photos and logos go to everyone signed in. Because a connection lives
   for minutes, `publishChecked` (`hub.ts`) asks for the access again before each of these events, at most
   half a minute old as for every request. Whoever has lost the mailbox gets nothing. If the access cannot be
   determined (signed out, Stalwart unreachable), the server ends the connection instead; the app reconnects
@@ -2618,9 +2618,32 @@ the mail may count as theirs (`fromSender`, see
 shows the same picture on every row (`src/lib/row-face.ts`): for this it loads
 `header:Authentication-Results:asText:all` with every mail (`SUMMARY_PROPERTIES`) and checks like the
 reading view. In “Sent” and “Drafts” it is the first recipient; for a conversation shown as one row, its
-last sender. `usePhotoOf()` runs once for the whole list, not per row, because it loads the address books.
-None of this asks an outside server: no company logos, favicons or BIMI, which would reveal when you look at
-which mail.
+last sender. `usePictureOf()` runs once for the whole list, not per row, because it loads the address books.
+None of this asks an outside server.
+
+### Company logos { #logos }
+
+Without a photo, a sender gets the logo of their company (`src/lib/sender-logo.ts`, `server/logos/`).
+
+- **For whom:** SPF, DKIM and DMARC only prove that a mail comes from a domain, not whose domain it is; a lookalike
+  domain passes them too and can serve a copy of the real icon. So a logo needs all of this: the check confirms the
+  sender (`confirmedCheck`; a mail nobody checked, such as a migrated one, is not enough), the registered domain
+  belongs to a contact or the sender lies under a partner or trusted domain, and neither “Lookalike domain” nor “Name
+  mismatch” applies. Mail providers where anyone gets a mailbox have none. “Sent” and “Drafts” show no logos.
+- **Asking:** when it loads, the app sends `POST /api/logos` with all domains it knows from the address books and the
+  company's lists, never the domain of the mail being read. The answer names the logos the server has, with a version;
+  the app loads them from `/api/logos/<domain>?v=<version>`. What is missing, the server fetches afterwards, and the
+  [live connection](#geteilte-daten) tells the open apps.
+- **Fetching** (`fetch-logo.ts`, `runner.ts`): from the domain's own website, without a service in between: the icon
+  the start page names (`icon-links.ts`), else `/apple-touch-icon.png` and `/favicon.ico`. Only registered domains and
+  only addresses on the internet (`server/internet-get.ts`, as for [calendars](#kalender-abonnieren)), 20 seconds per
+  domain. The server looks again after 30 days, after 7 where there was no logo; if the website is away, the old logo
+  stays. The company sees a request from the server about once a month, not who reads what when.
+- **What counts as a logo** (`image.ts`): PNG and ICO by their first bytes, at most 100 KB and 512 px per side
+  according to the file's header. No SVG, which can carry scripts and links, and so no BIMI, whose logos are SVG. The
+  answer carries `nosniff` and a `sandbox` policy.
+- **Storage:** table `domain_logo`, one row per domain for the whole company, at most 3,000; a domain no app has asked
+  for in 90 days goes. The switch is `senderLogos` in `company_setting`; turning it off empties the table.
 
 ## Contact form { #kontaktformular }
 
@@ -2969,8 +2992,8 @@ Stalwart has no subscribed calendars (JMAP Calendars has none), so the Kontext s
 account, with `includeInAvailability: "none"`. The subscription itself (address, calendar, state) is stored
 in the table `calendar_subscription`.
 
-- **Fetching** (`fetch-calendar.ts`): `webcal://` counts as `https://`; only https on the internet
-  (`internet-host.ts`); the connection goes to exactly the checked address (`pinned-get.ts`, no
+- **Fetching** (`fetch-calendar.ts`, `server/internet-get.ts`): `webcal://` counts as `https://`; only https on the
+  internet (`internet-host.ts`); the connection goes to exactly the checked address (`pinned-get.ts`, no
   DNS rebinding), redirects are followed by hand and each one is checked, at most 5 MB and 15 seconds,
   and the response must start with `BEGIN:VCALENDAR`. This way the server cannot be pointed at Stalwart,
   the cloud's metadata or other machines on the network. When creating, the server fetches the file first:

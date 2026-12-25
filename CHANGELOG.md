@@ -8,6 +8,10 @@ Versions without an entry are left out.
 
 ## Unreleased
 
+- Mail: next to mail from companies you know, the list and the mail show the company's logo when there is no photo. The
+  domain has to belong to a contact, a partner domain or a trusted domain, the sender has to be verified, and there is
+  no logo next to a warning. The server fetches the logos from the companies' websites and stores them, so nobody
+  outside learns who reads which mail when. **Upgrade:** this is on; you turn it off under *Settings → External recipients*.
 - Shared mailboxes: reminders of mails open for too long. Under Company → Mailboxes you set per mailbox after how many
   working days (one, two, three or five; off at first) an open mail is overdue. It then carries a small hourglass in
   the list, and the person in charge, or without one every member, is notified once. Weekends, newsletters and

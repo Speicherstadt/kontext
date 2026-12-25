@@ -20,6 +20,7 @@ import type { Category } from "@/lib/categories";
 import { cn } from "@/lib/cn";
 import { listDate } from "@/lib/format";
 import { encryptedPreview } from "@/lib/pgp-mail";
+import type { Picture } from "@/lib/photo";
 import { sendTimeLabel } from "@/lib/schedule";
 import { m } from "@/paraglide/messages";
 import { CategoryChips } from "../categories/category-chips";
@@ -46,7 +47,7 @@ export const PickColumn = ({
   boxShown: boolean;
   selected: boolean;
   subject: string | null;
-  face: { name: string; photo: string | undefined };
+  face: { name: string } & Picture;
   onPick: (shift: boolean) => void;
 }) => (
   // A click on the box itself bubbles here too; a label would not hand on a Shift-click
@@ -59,8 +60,7 @@ export const PickColumn = ({
   >
     {boxShown ? null : (
       <Avatar
-        name={face.name}
-        photo={face.photo}
+        {...face}
         size={28}
         // Not in the way of a click: the box below it takes it, the column the rest.
         className="pointer-events-none absolute top-3 left-2 group-hover/pick:opacity-0 group-has-[:focus-visible]:opacity-0"

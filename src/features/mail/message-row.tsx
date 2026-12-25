@@ -18,7 +18,7 @@ import { categoriesOn } from "@/lib/categories";
 import { cn } from "@/lib/cn";
 import { displayName, formatAddressList } from "@/lib/format";
 import { notesOf } from "@/lib/mail-notes";
-import type { PhotoKey } from "@/lib/photo";
+import type { Picture, PictureKey } from "@/lib/photo";
 import { rowFace } from "@/lib/row-face";
 import { rowClick } from "@/lib/selection";
 import { directionOf, type SwipeAction, withoutArchive } from "@/lib/swipe";
@@ -62,8 +62,8 @@ type Props = {
   group?: Group;
   /** Open for more than this many working days; the deadline of its shared mailbox. */
   overdue?: number;
-  /** The photo of a person (features/photos `usePhotoOf`), found once for the whole list. */
-  photoOf: (person: PhotoKey) => string | undefined;
+  /** The sender's picture (features/photos `usePictureOf`), found once for the whole list. */
+  pictureOf: (person: PictureKey) => Picture;
   /** A swipe on the phone let go far enough. */
   onSwipe: (action: SwipeAction) => void;
   /** In „Geplant“: von dort führt nur das Löschen weg (mail-core/scheduled-mails.ts). */
@@ -161,7 +161,7 @@ export const MessageRow = ({
   firstContact,
   group,
   overdue,
-  photoOf,
+  pictureOf,
   onSwipe,
   scheduled,
   menu,
@@ -217,7 +217,7 @@ export const MessageRow = ({
           boxShown={boxShown}
           selected={selected}
           subject={subject}
-          face={{ name: face.name, photo: photoOf(face.photo) }}
+          face={{ name: face.name, ...pictureOf(face.photo) }}
           onPick={onPick}
         />
         <ContextMenu label={subject || m.mail_no_subject()} menu={menu}>

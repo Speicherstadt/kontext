@@ -41,6 +41,7 @@ import { createCompanyMailboxes } from "../documents/company-mailboxes";
 import { createFolderIds } from "../documents/folder-ids";
 import { createMailboxFolders, type MailboxFolders } from "../documents/mailboxes";
 import type { Env } from "../env";
+import type { LogoStore } from "../logos/store";
 import { createImporter } from "../migration/importer";
 import { createJobs } from "../migration/jobs";
 import { createGraph, type M365Credentials } from "../migration/m365/graph";
@@ -61,6 +62,7 @@ export type CompanyDeps = {
   adminKey: string;
   signIn: SignIn;
   categories: CategoryStore;
+  senderLogos: LogoStore;
   smimeAuthorities: AuthorityStore;
   chatRetention: ChatRetention;
   chatPruner: Pick<ReturnType<typeof createChatPruner>, "tick">;
@@ -165,6 +167,7 @@ export const mountCompany = async (app: Hono, deps: CompanyDeps) => {
     },
     settings,
     externalHint: createExternalHintStore(db),
+    senderLogos: deps.senderLogos,
     smimeAuthorities: deps.smimeAuthorities,
     signatureDetails,
     migrations,

@@ -82,6 +82,7 @@ const SECURITY: Record<string, Describe> = {
   "POST /external-hint/trusted": setting("security.trustedDomainAdd", ({ body }) => [
     detail("domains", [body.domain]),
   ]),
+  "PUT /sender-logos": setting("security.senderLogos", (facts) => [enabled(facts)]),
   "POST /smime-authorities": setting("security.smimeAdd", ({ about }) => [
     detail("name", about.name),
   ]),

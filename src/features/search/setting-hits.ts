@@ -22,6 +22,7 @@ const CARDS: Partial<Record<Section, (() => string)[]>> = {
     m.shortcuts_title,
   ],
   "company-chat": [m.company_assistant],
+  "company-external": [m.company_logos],
   "company-security": [
     m.company_gateway,
     m.company_exchange,

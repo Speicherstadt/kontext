@@ -1,0 +1,24 @@
+// @vitest-environment node
+import { expect, it } from "vitest";
+import { logoOf, MAX_LOGO_BYTES } from "./image";
+import { bitmap, ico, png } from "./test-images";
+
+it("nimmt PNG und ICO, auch ein ICO mit PNG darin", () => {
+  expect(logoOf(png(180))?.type).toBe("image/png");
+  expect(logoOf(ico(bitmap(16), bitmap(32)))?.type).toBe("image/x-icon");
+  expect(logoOf(ico(png(256)))?.type).toBe("image/x-icon");
+});
+
+it("nimmt nichts, was nur so tut, und nichts Übergroßes", () => {
+  const text = (value: string) => new TextEncoder().encode(value);
+  expect(logoOf(text('<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"/>'))).toBeNull();
+  expect(logoOf(text("<html>Nicht gefunden</html>"))).toBeNull();
+  expect(logoOf(new Uint8Array())).toBeNull();
+  // Wenige Bytes, entpackt aber Gigabytes.
+  expect(logoOf(png(30_000))).toBeNull();
+  expect(logoOf(ico(bitmap(32), png(30_000)))).toBeNull();
+  expect(logoOf(ico(bitmap(30_000)))).toBeNull();
+  expect(logoOf(png(180, 180, MAX_LOGO_BYTES + 1))).toBeNull();
+  // Ein Eintrag, dessen Bild außerhalb der Datei läge.
+  expect(logoOf(ico(bitmap(32)).subarray(0, 30))).toBeNull();
+});

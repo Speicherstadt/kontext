@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EmailSummary } from "@/jmap/types";
-import type { PhotoKey } from "@/lib/photo";
+import type { Picture, PictureKey } from "@/lib/photo";
 import type { SwipeAction } from "@/lib/swipe";
 import { MessageRow } from "./message-row";
 import { useSwipeAction } from "./swipe-action";
@@ -101,7 +101,7 @@ const Row = ({
   onSwipe,
   showRecipient = false,
   selected = false,
-  photoOf = () => undefined,
+  pictureOf = () => ({}),
   menu = null,
 }: {
   email: EmailSummary;
@@ -111,7 +111,7 @@ const Row = ({
   onSwipe?: (action: SwipeAction) => void;
   showRecipient?: boolean;
   selected?: boolean;
-  photoOf?: (person: PhotoKey) => string | undefined;
+  pictureOf?: (person: PictureKey) => Picture;
   menu?: ReactNode;
 }) => {
   // Wired as list-frame.tsx wires it.
@@ -128,7 +128,7 @@ const Row = ({
       onPick={onPick}
       onOpen={onOpen}
       group={group}
-      photoOf={photoOf}
+      pictureOf={pictureOf}
       onSwipe={onSwipe ?? ((action) => swipe("a1", email, action, group))}
       menu={menu}
     />
@@ -318,18 +318,28 @@ describe("MessageRow from a trusted domain (#448)", () => {
 
 describe("MessageRow's picture", () => {
   const PHOTO = "data:image/png;base64,iVBORw0KGgo=";
-  const photos = (email: string) => (person: PhotoKey) =>
-    person.email === email ? PHOTO : undefined;
+  const photos =
+    (email: string) =>
+    (person: PictureKey): Picture =>
+      person.email === email ? { photo: PHOTO } : {};
   const picture = (container: HTMLElement) => container.querySelector(`img[src="${PHOTO}"]`);
 
   it("shows the sender's photo, and the box to pick it stays", () => {
     const onPick = vi.fn();
     const { container } = render(
-      <Row email={mail()} onPick={onPick} photoOf={photos("anna@weber-haustechnik.test")} />,
+      <Row email={mail()} onPick={onPick} pictureOf={photos("anna@weber-haustechnik.test")} />,
     );
     expect(picture(container)).toBeTruthy();
     fireEvent.click(screen.getByRole("checkbox"));
     expect(onPick).toHaveBeenCalledOnce();
+  });
+
+  it("shows a logo as a square, a photo round", () => {
+    const { container } = render(<Row email={mail()} pictureOf={() => ({ logo: PHOTO })} />);
+    expect(picture(container)?.parentElement?.className).toContain("rounded-md");
+    cleanup();
+    const other = render(<Row email={mail()} pictureOf={() => ({ photo: PHOTO })} />);
+    expect(picture(other.container)?.parentElement?.className).toContain("rounded-full");
   });
 
   it("shows the initials when there is no photo", () => {
@@ -346,7 +356,7 @@ describe("MessageRow's picture", () => {
       ],
     };
     const { container } = render(
-      <Row email={forged} photoOf={photos("anna@weber-haustechnik.test")} />,
+      <Row email={forged} pictureOf={photos("anna@weber-haustechnik.test")} />,
     );
     expect(picture(container)).toBeNull();
   });
@@ -354,7 +364,7 @@ describe("MessageRow's picture", () => {
   it("shows the first recipient in a list of sent mails", () => {
     const sent = { ...mail(), to: [{ name: "Kunde", email: "kunde@example.test" }] };
     const { container } = render(
-      <Row email={sent} showRecipient photoOf={photos("kunde@example.test")} />,
+      <Row email={sent} showRecipient pictureOf={photos("kunde@example.test")} />,
     );
     expect(picture(container)).toBeTruthy();
   });
@@ -365,7 +375,7 @@ describe("MessageRow's picture", () => {
       <Row
         email={mail()}
         group={{ count: 2, names: ["Anna", "Kunde"], unread: false, unreadIds: [], latest }}
-        photoOf={photos("kunde@example.test")}
+        pictureOf={photos("kunde@example.test")}
       />,
     );
     expect(picture(container)).toBeTruthy();
@@ -373,7 +383,7 @@ describe("MessageRow's picture", () => {
 
   it("shows only the box while picking", () => {
     const { container } = render(
-      <Row email={mail()} selected photoOf={photos("anna@weber-haustechnik.test")} />,
+      <Row email={mail()} selected pictureOf={photos("anna@weber-haustechnik.test")} />,
     );
     expect(picture(container)).toBeNull();
     expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(true);

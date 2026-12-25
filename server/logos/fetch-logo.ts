@@ -1,0 +1,62 @@
+/**
+ * Holt das Logo einer Domain von ihrer eigenen Website, ohne einen Dienst dazwischen: das Icon, das
+ * die Startseite nennt, sonst die üblichen Adressen. Nur aus dem Internet (internet-get.ts), alles
+ * zusammen in höchstens 20 Sekunden.
+ */
+import { type FetchDeps, internetGet, readUpTo } from "../internet-get";
+import { iconLinks } from "./icon-links";
+import { type Logo, logoOf, MAX_LOGO_BYTES } from "./image";
+
+/** Die Icons stehen im Kopf der Seite; der Rest wird nicht gelesen. */
+const MAX_PAGE_BYTES = 512_000;
+const TIMEOUT_MS = 20_000;
+const MAX_ICONS = 5;
+
+/** `reached`: ob die Startseite zu lesen war; sonst sagt ein fehlendes Logo nichts. */
+export type LogoAnswer = { reached: boolean; logo: Logo | null };
+
+export type FetchLogo = (domain: string) => Promise<LogoAnswer>;
+
+export const createFetchLogo =
+  (userAgent: string, deps: FetchDeps = {}): FetchLogo =>
+  async (domain) => {
+    const signal = AbortSignal.timeout(TIMEOUT_MS);
+    const get = (url: URL, accept: string) =>
+      internetGet(
+        url,
+        { headers: { accept, "user-agent": userAgent }, signal: () => signal },
+        deps,
+      );
+
+    /** Die Startseite: ihre Adresse nach allen Weiterleitungen und ihr Anfang; null ohne Antwort. */
+    const startPage = async (
+      host: string,
+    ): Promise<{ url: URL; html: string; found: boolean } | null> => {
+      const answer = await get(new URL(`https://${host}/`), "text/html");
+      if (!answer.ok) return null;
+      const body = await readUpTo(answer.response, MAX_PAGE_BYTES).catch(() => null);
+      return {
+        url: answer.url,
+        html: body ? new TextDecoder().decode(body.bytes) : "",
+        found: answer.response.ok && body !== null,
+      };
+    };
+
+    const logoAt = async (url: URL): Promise<Logo | null> => {
+      const answer = await get(url, "image/png, image/x-icon, */*;q=0.1");
+      if (!answer.ok || !answer.response.ok) return null;
+      const body = await readUpTo(answer.response, MAX_LOGO_BYTES).catch(() => null);
+      return body?.whole ? logoOf(body.bytes) : null;
+    };
+
+    const page = (await startPage(domain)) ?? (await startPage(`www.${domain}`));
+    if (!page) return { reached: false, logo: null };
+    const usual = ["/apple-touch-icon.png", "/favicon.ico"].map((path) => new URL(path, page.url));
+    const named = iconLinks(page.html, page.url).slice(0, MAX_ICONS);
+    for (const href of new Set([...named, ...usual].map((url) => url.href))) {
+      const logo = await logoAt(new URL(href));
+      if (logo) return { reached: true, logo };
+    }
+    // Lief die Frist ab, ist offen, ob es eins gibt.
+    return { reached: page.found && !signal.aborted, logo: null };
+  };

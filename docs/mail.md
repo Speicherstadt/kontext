@@ -196,7 +196,13 @@ IMAP and SMTP.
 - **Sender picture** on every row of the list, like in Gmail: the photo of the colleague or
   contact, otherwise the initials; in “Sent”, the first recipient. A sender that the
   [check](#sicherheit) does not verify gets no photo. Photos only come from your own
-  contacts and profiles, never from the internet (no logos or favicons).
+  contacts and profiles.
+- **Company logo:** without a photo, mail from a company you know shows its logo, as a square; people are round. You
+  know a company when its domain belongs to one of your contacts, or is a partner or trusted domain in the
+  [company administration](company.md#mitarbeiter-und-postfacher). The sender must be verified, and there is no logo
+  next to “Lookalike domain” or “Name mismatch”, nor for mail providers such as Gmail or GMX. The logo is the icon of
+  the company's website; some websites have none that Kontext can read, then the initials stay. The company does not
+  learn when you read which mail ([how it works](architecture.md#logos)).
 - **The bar above a mail:** the actions for almost every mail, all the same: “Archive”
   (`e`), “Delete” (`#`), “Mark as spam” (`!`, in spam “Not spam”), “Snooze” (`w`),
   “Flag” (`s`) and in shared mailboxes “Assign”. Everything else

@@ -22,6 +22,7 @@ import { MigrationSection } from "@/features/company/migration-section";
 import { PhishingReportSection } from "@/features/company/phishing-report-section";
 import { ResourcesSection } from "@/features/company/resources-section";
 import { SecuritySection as CompanySecuritySection } from "@/features/company/security-section";
+import { SenderLogosSection } from "@/features/company/sender-logos-section";
 import { ServerHealthSection } from "@/features/company/server-health-section";
 import { SmimeAuthoritiesSection } from "@/features/company/smime-authorities-section";
 import { SpamAiSection } from "@/features/company/spam-ai-section";
@@ -116,7 +117,12 @@ const CONTENT: Record<Section, () => ReactNode> = {
     </>
   ),
   "company-idle": () => <IdleLogoutSection />,
-  "company-external": () => <ExternalHintSection />,
+  "company-external": () => (
+    <>
+      <ExternalHintSection />
+      <SenderLogosSection />
+    </>
+  ),
   "company-smime": () => <SmimeAuthoritiesSection />,
   "company-backup": () => (
     <>

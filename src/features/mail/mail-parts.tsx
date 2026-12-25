@@ -29,7 +29,7 @@ import { useCategories } from "../categories/queries";
 import { DiscussedNotice } from "../chat/discussed-notice";
 import { AutocryptCollector } from "../pgp/autocrypt";
 import { EncryptedMail, SignedNote } from "../pgp/pgp-mail";
-import { usePhotoOf } from "../photos/queries";
+import { usePictureOf } from "../photos/queries";
 import { SmimeMail, SmimeSignedNote } from "../smime/smime-mail";
 import { RESURFACED } from "../snooze/queries";
 import { SnoozeNotice } from "../snooze/snooze-notice";
@@ -106,13 +106,13 @@ export const SenderLine = ({
   marks,
   actions,
 }: View & DetailsToggle & { marks?: ReactNode; actions?: ReactNode }) => {
-  const photoOf = usePhotoOf();
+  const pictureOf = usePictureOf();
   const firstContact = useFirstContact(accountId, email);
   return (
     <div className="flex items-center gap-3">
       <Avatar
         name={displayName(email.from?.[0])}
-        photo={photoOf(mailSenderKey(email.from?.[0], email.authenticationResults))}
+        {...pictureOf(mailSenderKey(email.from?.[0], email.authenticationResults))}
         size={38}
       />
       <div className="flex min-w-0 flex-1 flex-col">
