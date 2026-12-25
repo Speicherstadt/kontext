@@ -199,9 +199,10 @@ IMAP and SMTP.
   contact, otherwise the initials; in “Sent”, the first recipient. A sender that the
   [check](#sicherheit) does not verify gets no photo. Photos only come from your own
   contacts and profiles.
-- **Company logo:** without a photo, mail from a company you know shows its logo, as a square; people are round. You
-  know a company when its domain belongs to one of your contacts, or is a partner or trusted domain in the
-  [company administration](company.md#mitarbeiter-und-postfacher). The sender must be verified, and there is no logo
+- **Company logo**, once the [company administration](company.md#mitarbeiter-und-postfacher) has turned on “Sender
+  logos”: without a photo, mail from a company you know shows its logo, as a square; people are round. You know a
+  company when its domain belongs to a contact in a shared address book (one of a shared mailbox or a colleague, or your
+  own that you share), or is a partner or trusted domain. The sender must be verified, and there is no logo
   next to “Lookalike domain” or “Name mismatch”, nor for mail providers such as Gmail or GMX. The opened mail also drops
   it when the reply address is suspicious, which the list does not know. The logo is the icon of the company's website;
   some websites have none that Kontext can read, then the initials stay. The server fetches it on its own schedule,

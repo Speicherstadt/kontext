@@ -8,11 +8,12 @@ Versions without an entry are left out.
 
 ## Unreleased
 
-- Mail: next to mail from companies you know, the list and the mail show the company's logo when there is no photo. The
-  domain has to belong to a contact, a partner domain or a trusted domain, the sender has to be verified, and there is
-  no logo next to a warning (the list does not know the reply address, the opened mail does). The server fetches the
-  logos from the companies' websites on its own schedule, never because someone opens a mail, so nobody outside learns
-  who reads what when. **Upgrade:** this is on; you turn it off under *Settings → External recipients*.
+- Mail: next to mail from companies you know, the list and the mail can show the company's logo when there is no photo.
+  This is off until you turn it on in Company admin under *Settings → External recipients*; until then the server asks
+  no website. The domain has to be in a shared address book, a partner domain or a trusted domain, the sender has to be
+  verified, and there is no logo next to a warning (the list does not know the reply address, the opened mail does).
+  Turned on, the server fetches the logos from the companies' websites on its own schedule, never because someone opens
+  a mail, so nobody outside learns who reads what when.
 - Mail: in the list, open mails assigned to you now stand out: your name behind the sender is a
   filled teal badge. The assignment always stands behind the sender, where a full row of
   badges no longer cuts it off; what colleagues have is now grey, like what is done, which says “Done”.

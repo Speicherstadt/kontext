@@ -2623,36 +2623,46 @@ None of this asks an outside server.
 
 ### Company logos { #logos }
 
-Without a photo, a sender gets the logo of their company (`src/lib/sender-logo.ts`, `server/logos/`).
+Without a photo, a sender gets the logo of their company (`src/lib/sender-logo.ts`, `server/logos/`), once Company admin
+has turned it on. **Off is the default**, also for installations that update: the switch is `senderLogos` in
+`company_setting`, and only `on` counts; never set, unknown or unreadable means off. While it is off, the server
+contacts no website, notes no domain and serves no logo, not even a stored one. Turning it on works at once: the open
+apps hear it over the [live connection](#geteilte-daten) and ask. Turning it off aborts the running round with its open
+connections (`stop` in `runner.ts`) and empties the table. Without Company admin (`STALWART_ADMIN_KEY`) nobody could
+turn it off again, so there are no logos.
 
-**Fetching is independent of reading.** Only the server contacts the company's website, on its own schedule and for
-all known domains. Opening, listing or searching mail never triggers a request to the outside; the browser loads
-logos only from Kontext. So a logo cannot reveal who looks at which mail when.
+**Fetching is independent of reading.** Only the server contacts the company's website, on its own schedule and for all
+known domains. Opening, listing or searching mail never triggers a request to the outside; the browser loads logos only
+from Kontext. So a logo cannot reveal who looks at which mail when.
 
 - **For whom:** SPF, DKIM and DMARC only prove that a mail comes from a domain, not whose domain it is; a lookalike
   domain passes them too and can serve a copy of the real icon. So a logo needs all of this: the check confirms the
-  sender (`confirmedCheck`; a mail nobody checked, such as a migrated one, is not enough), the registered domain
-  belongs to a contact or the sender lies under a partner or trusted domain, and neither “Lookalike domain” nor “Name
-  mismatch” applies. The opened mail also knows the reply address and drops the logo next to any warning
-  (`useSenderPicture`); the list does not load it. The common mail providers, where anyone gets a mailbox, have none.
-  “Sent” and “Drafts” show no logos.
-- **Asking:** when it loads, the app sends `POST /api/logos` with all domains it knows from the address books and the
-  company's lists, never the domain of the mail being read. The answer names the logos the server has, with a version;
-  the app loads them from `/api/logos/<domain>?v=<version>`. What is missing, the server fetches afterwards, and the
-  [live connection](#geteilte-daten) tells the open apps. Which domains have a logo is the same for everyone: whoever
-  is signed in can ask for a domain and see whether the server already has its logo, so whether someone in the company
-  knows it, but not who.
-- **Fetching** (`fetch-logo.ts`, `runner.ts`): from the domain's own website, without a service in between: the icon
-  the start page names (`icon-links.ts`), else `/apple-touch-icon.png` and `/favicon.ico`. Only registered domains and
-  only addresses on the internet (`server/internet-get.ts`, as for [calendars](#kalender-abonnieren)), 20 seconds per
-  domain. The first time is when a domain becomes known, such as with a new contact; the server looks again after 30
-  days, after 7 where there was no logo. If the website is away, the old logo stays.
-- **What counts as a logo** (`image.ts`): PNG and ICO by their first bytes, at most 100 KB and 512 px per side
-  according to the file's header. No SVG, which can carry scripts and links, and so no BIMI, whose logos are SVG. The
-  answer carries `nosniff` and a `sandbox` policy.
+  sender (`confirmedCheck`; a mail nobody checked, such as a migrated one, is not enough), the registered domain belongs
+  to a contact in a shared address book or the sender lies under a partner or trusted domain, and neither “Lookalike
+  domain” nor “Name mismatch” applies. The opened mail also knows the reply address and drops the logo next to any
+  warning (`useSenderPicture`); the list does not load it. The common mail providers, where anyone gets a mailbox, have
+  none. “Sent” and “Drafts” show no logos.
+- **Asking:** when it loads, the app sends `POST /api/logos` with all domains it knows from the shared address books and
+  the company's lists, never the domain of the mail being read. The answer names the logos the server has, with a
+  version; the app loads them from `/api/logos/<domain>?v=<version>`. What is missing, the server fetches afterwards,
+  and the [live connection](#geteilte-daten) tells the open apps. A domain without a logo gets the same answer as an
+  unknown one.
+- **What colleagues can find out:** the logos are the same for everyone, so whoever is signed in can ask for a domain
+  and see whether the server already has its logo. That would tell that someone in the company knows it. So the app
+  leaves out the domains of an address book its owner shares with nobody (`isShared` in
+  `src/features/photos/queries.ts`): what shows is only that the domain is in some shared address book or in the
+  company's lists, not in which one.
+- **Fetching** (`fetch-logo.ts`, `runner.ts`): from the domain's own website, without a service in between: the icon the
+  start page names (`icon-links.ts`), else `/apple-touch-icon.png` and `/favicon.ico`. Only registered domains and only
+  addresses on the internet (`server/internet-get.ts`, as for [calendars](#kalender-abonnieren)), only port 443, 20
+  seconds per domain, including DNS and all redirects. The first time is when a domain becomes known, such as with a new
+  contact; the server looks again after 30 days, after 7 where there was no logo. If the website is away, the old logo
+  stays.
+- **What counts as a logo** (`image.ts`): PNG and ICO by their first bytes, at most 100 KB and 512 px per side according
+  to the file's header. No SVG, which can carry scripts and links, and so no BIMI, whose logos are SVG. The answer
+  carries `nosniff` and a `sandbox` policy.
 - **Storage:** table `domain_logo`, one row per domain for the whole company, at most 3,000; a domain no app has asked
-  for in 90 days goes. The switch is `senderLogos` in `company_setting`; turning it off empties the table. Without
-  Company admin (`STALWART_ADMIN_KEY`) nobody could turn it, so there are no logos.
+  for in 90 days goes.
 
 ## Contact form { #kontaktformular }
 

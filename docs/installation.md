@@ -557,9 +557,10 @@ a pause in typing and from three letters on.
 
 ### Sender logos { #absender-logos }
 
-With Company admin, the Kontext server fetches the [logos of known companies](architecture.md#logos) from their
-websites (https, port 443) – this is on without any setting. It does so on its own schedule, not when someone reads a
-mail. You turn it off under *Settings → External recipients*.
+The Kontext server can fetch the [logos of known companies](architecture.md#logos) from their websites (https, port
+443). This is off, also after an update: without your setting it asks none of them. You turn it on in Company admin
+under *Settings → External recipients*. The server then asks on its own schedule, not when someone reads a mail; the
+websites see its address and that it is Kontext, with the version.
 
 ### Turning on Company admin { #firmenverwaltung-einschalten }
 
