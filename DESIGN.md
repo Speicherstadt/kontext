@@ -64,7 +64,8 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
   behält mindestens 360 px, ab `xl` 608 px. Die Aktionen brechen nie um: Was nicht passt, steht unter „…“.
 - **Handy (unter `md`):** eine Ansicht nach der anderen über die URL, Tab-Leiste unten, sichere Bereiche (`safe-top`,
   `safe-bottom`), kein Pinch-Zoom (`touch-action: pan-x pan-y`), auf iOS mindestens 16 px in Eingabefeldern gegen
-  Auto-Zoom (`src/styles.css`).
+  Auto-Zoom (`src/styles.css`). In Mail und Kontakten scrollt der Kopf mit der Liste weg; nur die Auswahl-Leiste
+  bleibt oben stehen (`list-frame.tsx`, `contacts-head.tsx`).
 - **Scrollbar:** dünn in `--border` (`scrollbar-width: thin`).
 - **Klickzeiger:** Buttons und jedes `label` mit einer aktiven Checkbox oder einem aktiven Radio zeigen ihn über
   `src/styles.css`, beim Label auch über dem Text, der mitschaltet; nie `cursor-pointer` von Hand an solchen
