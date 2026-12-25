@@ -5,58 +5,30 @@
  */
 
 import { useNavigate } from "@tanstack/react-router";
-import { useCallback, useMemo } from "react";
+import { useCallback } from "react";
 import { composeSource, type MailSearch } from "@/features/mail/search-params";
 import { foundInAttachment } from "@/lib/attachment-hit";
 import { cn } from "@/lib/cn";
 import { dateKey } from "@/lib/jscalendar";
 import { lookup } from "@/lib/lookup";
-import {
-  highlightTerms,
-  parseSearch,
-  sinceDays,
-  toEmailFilter,
-  toggleToken,
-  tokenize,
-} from "@/lib/mail-search";
-import { mailboxName, mailboxPath } from "@/lib/mailboxes";
+import { sinceDays, toggleToken, tokenize } from "@/lib/mail-search";
+import { mailboxName } from "@/lib/mailboxes";
 import { m } from "@/paraglide/messages";
-import { useCategoryMap } from "../categories/queries";
 import { Composer } from "./lazy-composer";
 import type { Row } from "./list-frame";
 import { MailLayout } from "./mail-layout";
 import { MailReader } from "./mail-reader";
 import { MailSidebar } from "./mail-sidebar";
-import { MergedList, type Source } from "./merged-list";
-import { useAllMailboxes, useMailAccounts } from "./queries";
+import { MergedList } from "./merged-list";
+import { useMailAccounts } from "./queries";
+import { useSearchSources } from "./search-sources";
 import { useCloseGoneMail } from "./use-leave-gone-account";
 
 export const SearchPage = ({ search }: { search: MailSearch }) => {
   useCloseGoneMail(search);
-  const accounts = useMailAccounts();
-  const own = accounts.find((account) => account.isPersonal);
-  const mailboxes = useAllMailboxes();
-  const categories = useCategoryMap();
+  const own = useMailAccounts().find((account) => account.isPersonal);
   const today = dateKey(new Date());
-  const query = useMemo(() => parseSearch(search.q ?? "", today), [search.q, today]);
-  const terms = useMemo(() => highlightTerms(query), [query]);
-
-  const sources = useMemo(
-    () =>
-      accounts.flatMap((account): Source[] => {
-        const list = mailboxes[account.id];
-        if (!list) return [];
-        const filter = toEmailFilter(query, {
-          label: account.name,
-          isPersonal: account.isPersonal,
-          mailboxes: list,
-          path: (mailbox) => mailboxPath(mailbox, list),
-          categories: categories[account.id] ?? [],
-        });
-        return filter ? [{ account, filter: { search: filter } }] : [];
-      }),
-    [accounts, mailboxes, query, categories],
-  );
+  const { query, terms, sources, mailboxes } = useSearchSources(search.q ?? "");
 
   /** The folder a hit lies in, and the words to mark. */
   const decorate = useCallback(
