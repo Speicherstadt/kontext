@@ -416,7 +416,8 @@ What Kontext deliberately doesn't protect, or can't do (yet):
   - **Size:** Attachments and images together up to 25 MB. The encrypted mail is about 1.8 times as
     large (Base64 twice) and goes to Stalwart as one upload; the browser holds it in memory.
 - **Drafts:** While “Send confidentially” is on, Kontext saves no draft on the
-  server; a window you close is gone. “Save as draft” is then hidden, also under
+  server; if you leave the mail, for example for the calendar, Kontext asks first, and what you
+  wrote is gone then. “Save as draft” is then hidden, also under
   “More actions”. Turning it on deletes the previous draft, even while Kontext is just saving one;
   if the server does not delete it, the switch goes off again and Kontext says so. If the
   connection drops while Kontext is saving, it may not learn that the server kept a draft; that one

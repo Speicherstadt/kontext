@@ -19,7 +19,7 @@ export const contentOf = (state: ComposerState): string => {
 
 /**
  * `written`: ob jemand etwas geschrieben hat, seit die App das Formular füllte. `mayDiscard` fragt,
- * wenn etwas verloren ginge; true, wenn die Mail weg darf.
+ * wenn etwas verloren ginge; true, wenn die Mail weg darf. `mayLose` fragt immer.
  */
 export const useDiscardQuestion = (
   state: ComposerState,
@@ -50,5 +50,13 @@ export const useDiscardQuestion = (
       destructive: true,
     });
   };
-  return { written, mayDiscard };
+  /** Fragt, bevor jemand eine Mail verlässt, von der es keinen Entwurf gibt („Vertraulich senden“). */
+  const mayLose = () =>
+    confirm({
+      title: m.mail_discard_question(),
+      text: m.mail_encrypted_leave_hint(),
+      action: m.mail_discard(),
+      destructive: true,
+    });
+  return { written, mayDiscard, mayLose };
 };

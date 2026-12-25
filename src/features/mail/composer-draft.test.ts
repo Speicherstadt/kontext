@@ -12,7 +12,7 @@ const navigate = vi.fn();
 type Way = { pathname: string; search: Record<string, unknown> };
 const way = vi.hoisted(() => ({
   blocked: async (_ways: { current: Way; next: Way }) => false,
-  asksOnUnload: () => false,
+  asksOnUnload: (): boolean => false,
 }));
 vi.mock("@tanstack/react-router", () => ({
   useBlocker: (options: {

@@ -813,6 +813,7 @@
   "mail_all_snoozed": "All snoozed",
   "mail_attachment_remove": "Remove {name}",
   "mail_encrypted_no_draft": "An encrypted mail is not saved as a draft – send it, or switch off “Send confidentially”.",
+  "mail_encrypted_leave_hint": "An encrypted mail is not saved as a draft. If you leave it now, the text is lost.",
   "mail_encrypted_too_large": "An encrypted mail takes attachments and pictures up to {size} together.",
   "nav_skip_to_content": "Skip to content",
   "shortcuts_title": "Keyboard shortcuts",

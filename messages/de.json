@@ -813,6 +813,7 @@
   "mail_all_snoozed": "Alle Wiedervorlagen",
   "mail_attachment_remove": "{name} entfernen",
   "mail_encrypted_no_draft": "Eine verschlüsselte Mail wird nicht als Entwurf gespeichert – senden Sie sie, oder schalten Sie „Vertraulich senden“ aus.",
+  "mail_encrypted_leave_hint": "Eine verschlüsselte Mail wird nicht als Entwurf gespeichert. Wenn Sie sie jetzt verlassen, geht der Text verloren.",
   "mail_encrypted_too_large": "Eine verschlüsselte Mail nimmt Anhänge und Bilder bis zusammen {size} mit.",
   "nav_skip_to_content": "Zum Inhalt springen",
   "shortcuts_title": "Tastaturkürzel",
