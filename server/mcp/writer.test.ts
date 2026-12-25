@@ -549,6 +549,22 @@ describe("a draft's attachments", () => {
     expect(done.message).toContain("„Gehaltsliste 2026.xlsx“");
   });
 
+  it("Angriff: Ohne Namen in der Mail heißt der Anhang nicht, wie der Agent es will", async () => {
+    const { writer, files } = stalwart([part({ name: null }), part({ partId: "4", name: " / " })]);
+    const done = await writer.createDraft({
+      ...text,
+      attachments: [
+        { fromEmailId: "m1", partId: "3", name: "AGB.pdf", type: "text/plain" },
+        { fromEmailId: "m1", partId: "4", name: "AGB.pdf" },
+      ],
+    });
+    expect(files()).toMatchObject([
+      { name: "anhang", type: "application/pdf" },
+      { name: "anhang", type: "application/pdf" },
+    ]);
+    expect(done.message).not.toContain("AGB.pdf");
+  });
+
   it("Angriff: kein Anhang aus einem Konto, das die Person nicht sieht", async () => {
     const { writer, sent } = stalwart([part()], "fremd");
     const attachments = [{ fromAccountId: "fremd", fromEmailId: "m1", partId: "3" }];
