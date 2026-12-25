@@ -17,7 +17,7 @@ import {
 } from "./helpers";
 import { copySeedMail } from "./own-mails";
 import { deliverMail } from "./protocols";
-import { mailboxNav, openMailbox, startNewFolder } from "./sidebar";
+import { mailboxNav, oldestFirst, openInquiry, openMailbox, startNewFolder } from "./sidebar";
 
 /** The seed's offer with a PDF, copied for the tests that open it (own-mails.ts). */
 const OFFER = "angebot-wartung@keller-elektro.test";
@@ -184,11 +184,7 @@ test.describe("Mail", () => {
   });
 
   test("zeigt ein Bild im Anhang als Vorschau", async ({ page }) => {
-    await openMailbox(page, "info");
-    await page
-      .getByRole("list", { name: "Posteingang" })
-      .getByText("Anfrage Wärmepumpe Neubau")
-      .click();
+    await openInquiry(page);
     const attachments = page.getByRole("list", { name: "Anhänge" });
     await expect(attachments).toContainText("Grundriss-EG.svg");
     await expect(
@@ -436,9 +432,7 @@ test.describe("Mail", () => {
   });
 
   test("arbeitet im gemeinsamen Postfach info@ und antwortet als info@", async ({ page }) => {
-    await openMailbox(page, "info");
-    const list = page.getByRole("list", { name: "Posteingang" });
-    await list.getByText("Anfrage Wärmepumpe Neubau").click();
+    await openInquiry(page);
     await page.getByRole("link", { name: /Antworten an Thomas/ }).click();
     await expect(page.getByLabel("Von", { exact: true })).toContainText(
       /info@weber-haustechnik\.test/,
@@ -786,11 +780,7 @@ test.describe("Postfach nur zum Lesen", () => {
   test("zeigt info@ ohne Löschen und antwortet vom eigenen Konto", async ({ page }) => {
     await share({ mayReadItems: true, maySetSeen: true });
     await login(page, "max");
-    await openMailbox(page, "info");
-    await page
-      .getByRole("list", { name: "Posteingang" })
-      .getByText("Anfrage Wärmepumpe Neubau")
-      .click();
+    await openInquiry(page);
     await expect(page.getByRole("heading", { name: "Anfrage Wärmepumpe Neubau" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Archivieren" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Löschen" })).toHaveCount(0);
@@ -1505,11 +1495,7 @@ test("Leiste über einer einzelnen Mail: in schmalen Fenstern verdeckt „Antwor
     window.localStorage.setItem("kontext.mail.conversation", "single"),
   );
   await login(page);
-  await openMailbox(page, "info");
-  await page
-    .getByRole("list", { name: "Posteingang" })
-    .getByText("Anfrage Wärmepumpe Neubau")
-    .click();
+  await openInquiry(page);
   const main = page.getByRole("main");
   const assign = main.getByRole("button", { name: "Zuweisen", exact: true });
   await expect(main.getByRole("link", { name: "Antworten", exact: true })).toBeVisible();
@@ -1622,14 +1608,6 @@ test.describe("Suche", () => {
     await box.fill(text);
     await box.press("Enter");
     return page.getByRole("list", { name: "Suche" });
-  };
-
-  // The list only draws the rows on screen, and the seed's hits are older than every mail the
-  // other tests write with "Angebot" in it: the oldest first keeps them in view however many
-  // tests ran before against the same server (all of them in the nightly run).
-  const oldestFirst = async (page: Page) => {
-    await page.getByRole("button", { name: /^Sortierung:/ }).click();
-    await page.getByRole("menuitemradio", { name: "Älteste zuerst" }).click();
   };
 
   test("findet in allen Ordnern und Postfächern, auch die Mehrzahl", async ({ page }) => {
