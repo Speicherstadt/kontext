@@ -18,6 +18,7 @@ const fresh = () => ({
   chat: { channels: [] as unknown[], online: [], isPending: false, noAnswer: false },
   phone: { enabled: false, allowed: false, calls: [] as unknown[] },
   assigned: { exists: true, mails: [] as unknown[], total: 0, isPending: false, noAnswer: false },
+  me: "me",
   update: vi.fn(async () => undefined),
   navigate: vi.fn(),
 });
@@ -36,7 +37,7 @@ vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => state.current.navigate,
 }));
 vi.mock("@/directory/queries", () => ({
-  useMe: () => "me",
+  useMe: () => state.current.me,
   usePeople: () => [{ id: "me", name: "Jonas Weber", email: "" }],
 }));
 vi.mock("@/chat-core/queries", () => ({ useChannels: () => state.current.chat }));
@@ -228,6 +229,18 @@ describe("Startseite", () => {
     localStorage.setItem("kontext.start.visit", `anna ${Date.parse("2026-12-15T06:00:00Z")}`);
     render(<StartPage />);
     expect(screen.queryByText(/seit Ihrem letzten Besuch/)).toBeNull();
+  });
+});
+
+describe("letzter Besuch", () => {
+  it("gilt auch, wenn die Sitzung erst nach der Seite da ist", () => {
+    localStorage.setItem("kontext.start.visit", `me ${Date.parse("2026-12-15T06:00:00Z")}`);
+    state.current.feed.mails = [mail("1", "Angebot")];
+    state.current.me = "";
+    const { rerender } = render(<StartPage />);
+    state.current.me = "me";
+    rerender(<StartPage />);
+    screen.getByText("1 seit Ihrem letzten Besuch");
   });
 });
 
