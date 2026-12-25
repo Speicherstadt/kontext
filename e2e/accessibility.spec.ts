@@ -18,6 +18,7 @@ const PAGES = [
   "/chat",
   "/tasks",
   "/settings",
+  "/settings?section=company-audit",
   "/documents",
 ];
 
