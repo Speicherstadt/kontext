@@ -628,6 +628,12 @@ describe("Firmenverwaltung", () => {
     await chef.send("PATCH", "/mailboxes/g", { openDeadline: 0 });
     expect(chef.openDeadlines.saved).toEqual({});
 
+    const email = "neu@firma.de";
+    const created = await chef.send("POST", "/mailboxes", { email, openDeadline: 3 });
+    expect(created.status).toBe(201);
+    const { id } = (await created.json()) as { id: string };
+    expect(chef.openDeadlines.saved).toEqual({ [id]: 3 });
+
     const anna = setup("anna@firma.de");
     anna.openDeadlines.saved = { g: 3 };
     expect(await (await anna.send("GET", "/open-deadlines")).json()).toEqual({

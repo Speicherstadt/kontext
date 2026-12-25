@@ -1,6 +1,6 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
-import { ASSIGNMENT_NAMESPACE } from "../../src/lib/assignment";
+import { describe, expect, it, vi } from "vitest";
+import { ASSIGNMENT_NAMESPACE, assignmentConditions } from "../../src/lib/assignment";
 import type { OpenDeadlines } from "../../src/lib/open-deadline";
 import type { UserJmap } from "../external/user-jmap";
 import type { Notice } from "../push/pusher";
@@ -51,9 +51,13 @@ const world = (
     told: {} as Record<string, string>,
     now: NOW,
     broken: false,
+    down: false,
+    pushFails: false,
   };
   const sent: { to: string[]; notice: Notice }[] = [];
   const asked: string[] = [];
+  const queries: Record<string, unknown>[] = [];
+  const signedIn: string[] = [];
 
   const answer = (person: string, name: string, args: Record<string, unknown>) => {
     asked.push(`${person} ${name}`);
@@ -63,6 +67,7 @@ const world = (
       return { ids: [role === "inbox" ? "in" : "out"] };
     }
     if (name === "Email/query") {
+      queries.push(args);
       const { conditions } = args.filter as { conditions: Record<string, string>[] };
       const { after = "", before = "" } = Object.assign({}, ...conditions);
       const found = state.mails.filter(
@@ -83,6 +88,9 @@ const world = (
   };
 
   const signIn = async (sessionId: string) => {
+    signedIn.push(sessionId);
+    // Wie auth.ts, solange Stalwart nicht antwortet.
+    if (state.down) throw new Error("Stalwart antwortet nicht");
     const access = state.people[sessionId];
     if (!access || access === "signedOut") return null;
     const mayCreateCalendar = access === "member";
@@ -121,10 +129,13 @@ const world = (
         Object.keys(state.people).map((sessionId) => ({ sessionId, userId: `u-${sessionId}` })),
       signIn,
       mailboxesOff: async (memberId) => options.off?.[memberId] ?? [],
-      notify: async (to, notice) => void sent.push({ to, notice }),
+      notify: async (to, notice) => {
+        if (state.pushFails) throw new Error("abgestürzt");
+        sent.push({ to, notice });
+      },
       now: () => state.now,
     });
-  return { state, sent, asked, start };
+  return { state, sent, asked, queries, signedIn, start };
 };
 
 /** Schon einmal gelaufen, damit nur noch das Neue zählt. */
@@ -247,5 +258,81 @@ describe("an offene Mails erinnern", () => {
       "/mail/info/inbox?email=m1",
       "/mail/info/inbox?email=m2",
     ]);
+  });
+
+  it("meldet nach einem Abbruch lieber einmal zu wenig als doppelt", async () => {
+    const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const w = await running({ mails: [mail("m1", BEFORE)] });
+    w.state.pushFails = true;
+    await w.start().tick();
+    w.state.pushFails = false;
+    await w.start().tick();
+    expect(w.sent).toEqual([]);
+    warned.mockRestore();
+  });
+
+  it("meldet nichts doppelt, wenn ein Durchgang länger dauert als der Takt", async () => {
+    const w = await running({ mails: [mail("m1", BEFORE)] });
+    const reminder = w.start();
+    await Promise.all([reminder.tick(), reminder.tick()]);
+    expect(w.sent).toHaveLength(1);
+  });
+
+  it("sucht nur offene Mails im Posteingang, die neuesten zuerst", async () => {
+    const w = await running({});
+    await w.start().tick();
+    expect(w.queries).toMatchObject([
+      {
+        filter: {
+          operator: "AND",
+          conditions: expect.arrayContaining([
+            { inMailbox: "in" },
+            { notKeyword: "$answered" },
+            ...assignmentConditions("open", ""),
+          ]),
+        },
+        sort: [{ property: "receivedAt", isAscending: false }],
+      },
+    ]);
+  });
+
+  describe("bei vielen Postfächern und Personen", () => {
+    const many = Object.fromEntries(Array.from({ length: 40 }, (_, i) => [`box${i}`, 1 as const]));
+    const people = Object.fromEntries(
+      Array.from({ length: 30 }, (_, i) => [`p${i}`, "none" as const]),
+    );
+
+    it("fragt jede Anmeldung je Durchgang höchstens einmal", async () => {
+      const w = world({ deadlines: many, people });
+      await w.start().tick();
+      expect(w.signedIn).toHaveLength(30);
+    });
+
+    it("fragt danach nur die Anmeldung, mit der es beim letzten Mal ging", async () => {
+      const w = await running({ people: { ...people, jonas: "member" } });
+      const reminder = w.start();
+      await reminder.tick();
+      w.signedIn.length = 0;
+      w.state.now = new Date(NOW.getTime() + 300_000);
+      await reminder.tick();
+      expect(w.signedIn).toEqual(["jonas"]);
+    });
+
+    it("füllt das Protokoll nicht, solange Stalwart nicht antwortet, und holt es danach nach", async () => {
+      const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const w = await running({ mails: [mail("m1", BEFORE)], deadlines: { ...many, info: 1 } });
+      w.state.down = true;
+      const reminder = w.start();
+      await reminder.tick();
+      expect(w.signedIn).toHaveLength(2);
+      expect(warned).not.toHaveBeenCalled();
+      w.state.down = false;
+      await reminder.tick();
+      expect(told(w)).toEqual([
+        "anna: Noch offen: Petra Keller",
+        "jonas: Noch offen: Petra Keller",
+      ]);
+      warned.mockRestore();
+    });
   });
 });

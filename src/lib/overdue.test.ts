@@ -40,6 +40,7 @@ describe("überfällige Mails einer Unterhaltung", () => {
     const draft = mail("d", { ...later, mailboxIds: { drafts: true }, keywords: { $draft: true } });
     expect(overdue(mail("a"), draft)).toEqual(["a"]);
     expect(overdue(mail("a", { mailboxIds: { in: true, out: true } }))).toEqual([]);
+    expect(overdue(mail("a", { keywords: { $draft: true } }))).toEqual([]);
   });
 
   it.each<[string, Partial<OverdueMail>]>([

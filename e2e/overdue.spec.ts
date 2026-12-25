@@ -7,6 +7,7 @@ import { type Browser, expect, type Page, test } from "@playwright/test";
 import { browserKeys, decryptPayload } from "../server/push/receive";
 import { assertSetOk } from "../src/jmap/client";
 import { withAssignment } from "../src/lib/assignment";
+import { withNote } from "../src/lib/mail-notes";
 import { overdueBefore } from "../src/lib/open-deadline";
 import { deleteAccount, stamp } from "./company-helpers";
 import { fakePushService } from "./fake-push";
@@ -182,5 +183,53 @@ test("erinnert je Mail und Person einmal, nach dem Einschalten gesammelt, und ze
     await deleteAccount(id);
     await annaPage.context().close();
     service.close();
+  }
+});
+
+test("am Handy, auch bei 320 px: Sanduhr neben allen anderen Marken und Satz über der Mail @phone", async ({
+  page,
+}) => {
+  const local = `handy-${stamp()}`;
+  await login(page, "jonas");
+  const [jonas, anna] = [await personalAccountId("jonas"), await personalAccountId("anna")];
+  const data = { email: address(local), memberIds: [jonas, anna], openDeadline: 2 };
+  const created = await page.request.post("/api/company/mailboxes", { data });
+  expect(created.status()).toBe(201);
+  const { id } = await created.json();
+  try {
+    const subject = "Angebot Wärmepumpe mit Speicher";
+    const at = new Date(Date.now() - 30 * 24 * HOUR);
+    const text = "Kulanz zugesagt";
+    const noted = withNote({}, "n1", { id: "n1", by: anna, at: at.toISOString(), text });
+    const mailId = await arrived(id, subject, at, {
+      ...withAssignment(noted, { assignee: anna, done: false }),
+      keywords: { $seen: true, "wartet-auf-antwort": true },
+    });
+    // Anna hat sie gerade offen.
+    const annaPage = await colleague(page.context().browser()!);
+    await login(annaPage, "anna");
+    await annaPage.goto(`/mail/${id}/inbox?email=${mailId}`);
+
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.goto(`/mail/${id}/inbox`);
+    const line = row(page, subject);
+    const marks = ["liest das auch", "Seit mehr als 2 Arbeitstagen offen", "Interne Notiz"];
+    for (const mark of marks) await expect(line).toContainText(mark, { timeout: 15_000 });
+    const lineBox = (await line.boundingBox())!;
+    for (const mark of marks) {
+      const icon = line.getByText(mark).locator("..").locator("svg");
+      const box = (await icon.boundingBox())!;
+      expect(box.width).toBe(12);
+      expect(box.x + box.width).toBeLessThanOrEqual(lineBox.x + lineBox.width);
+    }
+    await expect(line.getByText("Anna", { exact: true })).toBeInViewport({ ratio: 1 });
+
+    await line.getByRole("link").click();
+    await expect(page.getByRole("paragraph").filter({ hasText: marks[1] })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await annaPage.context().close();
+  } finally {
+    await page.request.patch(`/api/company/mailboxes/${id}`, { data: { memberIds: [] } });
+    await deleteAccount(id);
   }
 });

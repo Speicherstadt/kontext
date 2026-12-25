@@ -62,4 +62,18 @@ describe("useThreadInfo", () => {
       await waitFor(() => expect([...result.current.overdue]).toEqual([["info/i1", 2]]));
     },
   );
+
+  it("zeichnet einzeln nur die Mail aus, die zu lange offen ist, nicht die beantwortete davor", async () => {
+    const mail = (id: string, receivedAt: string, keywords = {}) =>
+      ({ ...row(id, "t").email, mailboxIds: { in: true }, receivedAt, keywords }) as EmailSummary;
+    const rows = [
+      mail("i1", "2026-01-05T09:00:00Z", { $answered: true }),
+      mail("i2", "2026-01-07T09:00:00Z"),
+    ];
+    getThreads.mockResolvedValue({ t: rows });
+    const shown = rows.map((email) => ({ email }) as Row);
+    const { result } = renderHook(() => useThreadInfo(shown, () => "info", false), { wrapper });
+    await waitFor(() => expect(result.current.answers.size).toBe(1));
+    expect([...result.current.overdue]).toEqual([["info/i2", 2]]);
+  });
 });
