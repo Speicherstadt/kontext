@@ -133,6 +133,14 @@ describe("j und k in der Mailliste", () => {
     expect(document.activeElement).toBe(link("1"));
   });
 
+  it("wirken auch, solange der Fokus nach dem Ankreuzen auf dem Kästchen steht", () => {
+    render(<List open="2" />);
+    const box = screen.getByRole("checkbox", { name: "Kästchen 2" });
+    box.focus();
+    fireEvent.keyDown(box, { key: "j" });
+    expect(document.activeElement).toBe(link("3"));
+  });
+
   it("melden die Mail, zu der sie gehen, damit ein Bereich dort beginnen kann", () => {
     const onOpen = vi.fn();
     render(<List open="2" onOpen={onOpen} />);

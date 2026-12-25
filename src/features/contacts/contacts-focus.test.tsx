@@ -101,3 +101,9 @@ it("sind nur Gruppen zu sehen, geht der Fokus an eine Gruppe", () => {
   fireEvent.keyDown(document.activeElement!, { key: "Escape" });
   expect(focused()).toContain("Team");
 });
+
+it("Shift-Klick beginnt beim geöffneten Kontakt, wie in der Mailliste", () => {
+  show({ id: "Anna" });
+  fireEvent.click(box("Clara"), { shiftKey: true });
+  expect(screen.getByText("3 ausgewählt")).toBeTruthy();
+});
