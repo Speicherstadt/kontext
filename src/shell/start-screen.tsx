@@ -5,7 +5,14 @@
  * main.tsx can show it before any of them exists; the `_app` route shows it while it is pending.
  */
 import { useListColumn } from "@/components/shell/list-column";
-import { Bar, ListPlaceholder, PlaceholderNav } from "@/components/ui/placeholder";
+import { openWith } from "@/components/shell/open-with";
+import {
+  Bar,
+  ListPlaceholder,
+  Loading,
+  PlaceholderNav,
+  PlaceholderRows,
+} from "@/components/ui/placeholder";
 import { cn } from "@/lib/cn";
 
 /** Pages without the app's frame: the sign-in and what people outside open from a link. */
@@ -16,6 +23,12 @@ const PUBLIC_PAGES = new Set(["login", "rsvp", "s", "meet", "agent-consent"]);
  * path comes from the "#" and may carry its query.
  */
 export const opensApp = (path: string): boolean => !PUBLIC_PAGES.has(path.split(/[/?#]/)[1] ?? "");
+
+/** Ob der Pfad die Startseite zeigt: `/start`, und `/`, solange Kontext damit öffnet. */
+export const opensStart = (path: string): boolean => {
+  const page = path.split(/[?#]/)[0];
+  return page === "/start" || (page === "/" && openWith.read() === "/start");
+};
 
 const TabBarPlaceholder = () => (
   <div
@@ -40,7 +53,7 @@ const RailPlaceholder = () => (
     <div className="mb-3.5 flex size-8 items-center justify-center rounded-lg bg-primary text-[13px] font-semibold text-onprimary">
       K
     </div>
-    {Array.from({ length: 5 }, (_, index) => (
+    {Array.from({ length: 6 }, (_, index) => (
       // biome-ignore lint/suspicious/noArrayIndexKey: fixed buttons without identity
       <div key={index} className="flex size-10 items-center justify-center">
         <Bar className="size-[18px] rounded-md" />
@@ -68,15 +81,47 @@ const ListColumn = () => {
   );
 };
 
-/** The whole page's shape, in the columns of `AppShell` and `MailLayout`. */
-export const StartScreen = () => (
+/** Überschrift und Kacheln der Startseite, in ihren Spalten (features/start/start-page.tsx). */
+const TilesPlaceholder = () => (
+  <div className="flex h-full min-w-0 flex-1 flex-col">
+    <Loading className="min-h-0 flex-1 overflow-hidden">
+      <div
+        aria-hidden="true"
+        className="mx-auto flex max-w-[1400px] flex-col gap-6 px-4 pt-4 md:px-8 md:pt-6"
+      >
+        <div className="flex flex-col gap-3 pt-1 pb-2">
+          <Bar className="h-5 w-52 rounded-md" />
+          <Bar className="w-72 max-w-full" />
+        </div>
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {Array.from({ length: 3 }, (_, index) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: fixed tiles without identity
+            <div key={index} className="rounded-xl border border-border p-2">
+              <PlaceholderRows count={4} lines={2} />
+            </div>
+          ))}
+        </div>
+      </div>
+    </Loading>
+    <TabBarPlaceholder />
+  </div>
+);
+
+/** The whole page's shape: the columns of `AppShell` and `MailLayout`, or the start page's tiles. */
+export const StartScreen = ({ tiles = false }: { tiles?: boolean }) => (
   <div className="flex h-[var(--app-height,100dvh)] overflow-hidden bg-bg text-fg safe-top md:pt-0">
     <RailPlaceholder />
     {/* Die Spalten ohne die Leiste, wie in `AppShell`: Darauf bezieht sich die Breite der Liste. */}
     <div className="flex min-w-0 flex-1">
-      <SidebarPlaceholder />
-      <ListColumn />
-      <div className="hidden h-full min-w-0 flex-1 md:flex" />
+      {tiles ? (
+        <TilesPlaceholder />
+      ) : (
+        <>
+          <SidebarPlaceholder />
+          <ListColumn />
+          <div className="hidden h-full min-w-0 flex-1 md:flex" />
+        </>
+      )}
     </div>
   </div>
 );

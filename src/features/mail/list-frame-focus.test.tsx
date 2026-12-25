@@ -13,6 +13,7 @@ vi.mock("@tanstack/react-router", () => ({
 vi.mock("@tanstack/react-virtual", () => ({
   measureElement: () => 92,
   useVirtualizer: ({ count }: { count: number }) => ({
+    options: { scrollMargin: 0 },
     getVirtualItems: () => Array.from({ length: count }, (_, index) => ({ index, start: 0 })),
     getTotalSize: () => count * 92,
     measureElement: () => undefined,

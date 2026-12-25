@@ -16,7 +16,57 @@ import { TaskContextMenu } from "./task-menu";
 export const dueTone = (task: Task, today: string): string => {
   if (task.status === "done" || !task.dueDate) return "text-muted";
   const group = dueGroup(task.dueDate, today);
-  return group === "overdue" ? "text-danger" : group === "today" ? "text-warn" : "text-muted";
+  return group === "overdue"
+    ? "text-danger font-semibold"
+    : group === "today"
+      ? "text-warn"
+      : "text-muted";
+};
+
+/** Die zweite Zeile: wann fällig, woher, auf welchem Board, wie weit die Checkliste ist. */
+const TaskFacts = ({
+  task,
+  today,
+  board,
+  note,
+}: {
+  task: Task;
+  today: string;
+  board: string | null;
+  note?: string;
+}) => {
+  const done = task.status === "done";
+  const mail = task.links.find((link) => link.kind === "mail");
+  const checked = task.checklist.filter((item) => item.done).length;
+  return (
+    <span className="flex min-w-0 items-center gap-2 text-[12px] text-muted">
+      {done ? null : <PriorityMark priority={task.priority} />}
+      {task.dueDate ? (
+        <span className={cn("shrink-0 font-medium", dueTone(task, today))}>
+          {dueLabel(task.dueDate, task.dueTime, today)}
+        </span>
+      ) : null}
+      {note ? <span className="shrink-0">{note}</span> : null}
+      {task.repeat && !done ? <Repeat size={12} aria-label={m.tasks_repeat()} /> : null}
+      {task.remindAt && !done ? <BellRing size={12} aria-label={m.tasks_remind()} /> : null}
+      {mail ? (
+        <span className="flex min-w-0 items-center gap-1 truncate">
+          <Mail size={12} aria-hidden="true" />
+          <span className="truncate">{mail.detail || mail.label}</span>
+        </span>
+      ) : null}
+      {board ? (
+        <span className="min-w-0 truncate rounded-md bg-subtle px-1.5 text-[11px] font-medium">
+          {board}
+        </span>
+      ) : null}
+      {task.checklist.length ? (
+        <span className="shrink-0 font-mono">
+          {checked}/{task.checklist.length}
+        </span>
+      ) : null}
+    </span>
+  );
 };
 
 export const TaskRow = ({
@@ -24,6 +74,7 @@ export const TaskRow = ({
   today,
   active,
   board,
+  note,
   assignee,
   onToggle,
   onDelete,
@@ -34,6 +85,8 @@ export const TaskRow = ({
   active: boolean;
   /** The shared mailbox's name, when the list mixes boards. */
   board: string | null;
+  /** Was an dieser Stelle noch dazugehört, etwa „von Anna“. */
+  note?: string;
   assignee: string | null;
   onToggle: () => void;
   /** Where the task may be deleted: a bin when the row is pointed at (the phone has it in the task). */
@@ -42,8 +95,6 @@ export const TaskRow = ({
   inTasks?: boolean;
 }) => {
   const done = task.status === "done";
-  const mail = task.links.find((link) => link.kind === "mail");
-  const checked = task.checklist.filter((item) => item.done).length;
   return (
     <TaskContextMenu task={task}>
       <div
@@ -69,32 +120,7 @@ export const TaskRow = ({
           <span className={cn("truncate font-medium", done && "text-muted line-through")}>
             {task.title}
           </span>
-          <span className="flex min-w-0 items-center gap-2 text-[12px] text-muted">
-            {done ? null : <PriorityMark priority={task.priority} />}
-            {task.dueDate ? (
-              <span className={cn("shrink-0 font-medium", dueTone(task, today))}>
-                {dueLabel(task.dueDate, task.dueTime, today)}
-              </span>
-            ) : null}
-            {task.repeat && !done ? <Repeat size={12} aria-label={m.tasks_repeat()} /> : null}
-            {task.remindAt && !done ? <BellRing size={12} aria-label={m.tasks_remind()} /> : null}
-            {mail ? (
-              <span className="flex min-w-0 items-center gap-1 truncate">
-                <Mail size={12} aria-hidden="true" />
-                <span className="truncate">{mail.detail || mail.label}</span>
-              </span>
-            ) : null}
-            {board ? (
-              <span className="min-w-0 truncate rounded-md bg-subtle px-1.5 text-[11px] font-medium">
-                {board}
-              </span>
-            ) : null}
-            {task.checklist.length ? (
-              <span className="shrink-0 font-mono">
-                {checked}/{task.checklist.length}
-              </span>
-            ) : null}
-          </span>
+          <TaskFacts task={task} today={today} board={board} note={note} />
         </Link>
         {assignee ? <ColleagueAvatar id={task.assigneeId} name={assignee} size={24} /> : null}
         {onDelete ? (

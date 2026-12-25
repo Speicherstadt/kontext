@@ -41,12 +41,22 @@ export const switchOn = async (page: Page, name: string) => {
   await expect(item).toHaveCount(0);
 };
 
+/** Eine Anmeldung ohne Ziel öffnet die Startseite (src/components/shell/open-with.ts). */
+export const landsOnStart = (page: Page) => expect(page).toHaveURL(/\/start$/);
+
+/** Gleich nach einer Anmeldung über das Formular in den eigenen Posteingang. */
+export const goOnToMail = async (page: Page) => {
+  await landsOnStart(page);
+  await page.goto("/mail");
+  await expect(page).toHaveURL(/\/mail\//);
+};
+
 const signInWithForm = async (page: Page, user: string) => {
   await page.goto("/login");
   await page.getByLabel(either("login_email")).fill(address(user));
   await page.getByLabel(either("login_password")).fill(DEV_PASSWORD);
   await page.getByRole("button", { name: either("login_submit") }).click();
-  await expect(page).toHaveURL(/\/mail\//);
+  await goOnToMail(page);
   sessions.set(user, await page.context().cookies());
 };
 
@@ -264,6 +274,12 @@ export const inboxMails = async (
 };
 
 export const unique = (text: string) => `${text} ${Date.now().toString(36)}`;
+
+/** Die Aufgaben am Handy: Neben „Start“ ist in der Tab-Leiste kein Platz, sie stehen unter „Mehr“. */
+export const openTasksOnPhone = async (page: Page) => {
+  await page.getByRole("button", { name: /^Mehr/ }).click();
+  await page.getByRole("menuitem", { name: /^Aufgaben/ }).click();
+};
 
 /** Types addresses into an appointment's attendee field and turns them into chips. */
 export const addAttendees = async (dialog: Locator, addresses: string) => {

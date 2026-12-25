@@ -266,7 +266,7 @@ test.describe("Tab-Leiste am Handy @phone", () => {
 
     await page.goto("/mail");
     await expect(tabBar.getByRole("link", { name: "Kontakte" })).toBeVisible();
-    await expect(tabBar.getByRole("link", { name: "Aufgaben" })).toHaveCount(0);
+    await expect(tabBar.getByRole("link", { name: /^Chat/ })).toHaveCount(0);
     await tabBar.getByRole("button", { name: "Mehr" }).click();
     await expect(page.getByRole("menuitem", { name: "Aufgaben" })).toBeVisible();
     await page.keyboard.press("Escape");
@@ -276,13 +276,13 @@ test.describe("Tab-Leiste am Handy @phone", () => {
     // Picking an app that already has a place swaps the two.
     await page.goto("/settings?section=appearance");
     await choose(card.getByLabel("Tab-Leiste, Platz 1"), "Kontakte");
-    await expect(card.getByLabel("Tab-Leiste, Platz 4")).toContainText("Mail");
+    await expect(card.getByLabel("Tab-Leiste, Platz 4")).toContainText("Start");
 
     await card.getByRole("button", { name: "Zurücksetzen" }).click();
-    await expect(card.getByLabel("Tab-Leiste, Platz 1")).toContainText("Mail");
-    await expect(card.getByLabel("Tab-Leiste, Platz 4")).toContainText("Aufgaben");
+    await expect(card.getByLabel("Tab-Leiste, Platz 1")).toContainText("Start");
+    await expect(card.getByLabel("Tab-Leiste, Platz 4")).toContainText("Chat");
     await page.goto("/mail");
-    await expect(tabBar.getByRole("link", { name: "Aufgaben" })).toBeVisible();
+    await expect(tabBar.getByRole("link", { name: /^Chat/ })).toBeVisible();
   });
 });
 

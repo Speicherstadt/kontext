@@ -369,8 +369,15 @@
     {
       "idx": 52,
       "version": "6",
-      "when": 1798211824230,
-      "tag": "0052_domain_logo",
+      "when": 1798213782703,
+      "tag": "0052_session_second_step",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "6",
+      "when": 1798220927965,
+      "tag": "0053_domain_logo",
       "breakpoints": true
     }
   ]

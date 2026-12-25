@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-query";
 import type { ChannelSummary, Message } from "@/lib/chat";
 import type { Card, ChatFile } from "@/lib/chat-cards";
+import { gaveNoAnswer } from "@/lib/query-answer";
 
 export const CHAT_KEY = ["chat"];
 export const CHANNELS_KEY = ["chat", "channels"];
@@ -123,15 +124,17 @@ export const send = async <T>(method: string, path: string, body?: unknown): Pro
 export const channelPath = (id: string) => `/channels/${encodeURIComponent(id)}`;
 
 export const useChannels = () => {
-  const { data, isPending } = useQuery({
+  const result = useQuery({
     queryKey: CHANNELS_KEY,
     queryFn: () => send<ChannelsData>("GET", "/channels"),
   });
+  const { data, isPending } = result;
   return {
     channels: data?.channels ?? [],
     online: data?.online ?? [],
     retentionDays: data?.retentionDays ?? 0,
     isPending,
+    noAnswer: gaveNoAnswer(result),
   };
 };
 

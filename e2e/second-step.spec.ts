@@ -5,43 +5,21 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { DEV_DOMAIN } from "../dev/config";
 import { createJmapClient } from "../src/jmap/client";
-import { enableTwoFactor } from "../src/jmap/settings";
-import { newSecret, otpauthUrl, totp } from "../src/lib/totp";
-import { signInWith, stamp } from "./company-helpers";
-import { address, login, STALWART } from "./helpers";
+import { signInWith } from "./company-helpers";
+import { address, landsOnStart, login, STALWART } from "./helpers";
 import { addPasskey, withAuthenticator } from "./passkey-helpers";
-
-type Person = { email: string; name: string; password: string };
+import { createPerson, type Person, turnOnCode } from "./second-step-helpers";
 
 const basic = ({ email, password }: Pick<Person, "email" | "password">) => ({
   authorization: `Basic ${Buffer.from(`${email}:${password}`).toString("base64")}`,
 });
 
-/** Legt eine Person an, ohne Dialog; `page` ist in der Firmenverwaltung angemeldet. */
-const createPerson = async (page: Page, name: string, admin = false): Promise<Person> => {
-  const email = address(`handy-${stamp()}`);
-  const created = await page.request.post("/api/company/employees", {
-    data: { email, fullName: name, admin, mailboxIds: [] },
-  });
-  return { email, name, password: (await created.json()).password };
-};
-
 const signedIn = async (browser: Browser, { email, password }: Person) => {
   const page = await (await browser.newContext()).newPage();
   await withAuthenticator(page);
   await signInWith(page, email, password);
-  await expect(page).toHaveURL(/\/mail\//);
+  await landsOnStart(page);
   return page;
-};
-
-const turnOnCode = async ({ email, password }: Person) => {
-  const secret = newSecret();
-  const client = createJmapClient({
-    origin: STALWART,
-    credentials: { username: email, password },
-  });
-  const url = otpauthUrl(secret, email);
-  expect(await enableTwoFactor(client, password, url, await totp(secret))).toBe("ok");
 };
 
 const rowOf = (page: Page, { email }: Pick<Person, "email">) =>
@@ -141,7 +119,7 @@ test.describe("Zweite Stufe in der Firmenverwaltung", () => {
     await phone.getByRole("button", { name: "Mit Passkey anmelden" }).click();
     await expect(phone.getByRole("alert")).toContainText("Dieser Passkey ist hier nicht bekannt");
     await signInWith(phone, paula.email, paula.password);
-    await expect(phone).toHaveURL(/\/mail\//);
+    await landsOnStart(phone);
   });
 
   test("sagt beim eigenen Konto, dass man abgemeldet wird, und sperrt nicht aus", async ({
@@ -160,7 +138,7 @@ test.describe("Zweite Stufe in der Firmenverwaltung", () => {
     await dialog.getByRole("button", { name: "Zurücksetzen", exact: true }).click();
     await expect(own).toHaveURL(/\/login/);
     await signInWith(own, chef.email, chef.password);
-    await expect(own).toHaveURL(/\/mail\//);
+    await landsOnStart(own);
   });
 
   test("zeigt beim Firmenkonto keine fehlende zweite Stufe", async ({ page }) => {

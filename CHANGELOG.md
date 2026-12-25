@@ -14,6 +14,9 @@ Versions without an entry are left out.
   verified, and there is no logo next to a warning (the list does not know the reply address, the opened mail does).
   Turned on, the server fetches the logos from the companies' websites on its own schedule, never because someone opens
   a mail, so nobody outside learns who reads what when.
+- Mail and contacts on the phone: everything above the list (title, search, filters) now scrolls away with it, so
+  more of the list fits on the screen; at the very top it is back. While you are selecting, the bar with the actions
+  stays at the top. Opening a mail right after scrolling and going back no longer shows an empty list (#604).
 - Mail: in the list, open mails assigned to you now stand out: your name behind the sender is a
   filled teal badge. The assignment always stands behind the sender, where a full row of
   badges no longer cuts it off; what colleagues have is now grey, like what is done, which says “Done”.
@@ -29,6 +32,12 @@ Versions without an entry are left out.
 - Shared mailboxes: Kontext shows who else has a mail open right now and who is replying, above the mail and as a small
   sign in the list, and asks once before you reply as well. Only people with access to the mailbox see it, nothing
   is stored, and your own mailbox and one released to a deputy are left out (#408).
+- Start: Kontext now opens with a start page that shows on one page what is waiting for you: today's appointments and
+  open invitations, new mails from all inboxes, tasks (overdue ones first), mails assigned to you, missed calls and
+  unread chats. Each entry opens the mail, appointment, task, call or conversation directly, tasks can be ticked right
+  there. You choose which tiles you see and in which order, per device. “Start” is in the bar on the left and on `0`;
+  under Settings → Appearance Kontext can open with Mail as before. On the phone “Start” is now first in the tab bar
+  and Tasks is under “More”, unless you have put the bar together yourself (#330).
 - Mail: with the “External” hint on, the list marks mails from outside with a small globe instead of the word, so
   more of the text is visible; the explanation shows on hover, and screen readers hear it. The word stays when
   reading, and “First contact” and the red warnings keep their text in the list (#451, #562).
@@ -228,6 +237,9 @@ Versions without an entry are left out.
 - Mail: folders and mailboxes in the sidebar can be reordered, with “Move up” and “Move down” in their
   menu or by dragging; a folder can also be dragged into another one or to another level. The order of the folders in a shared mailbox applies to everyone, the order of the
   mailboxes to you on all your devices.
+- Sign-in: Kontext now notes with which second step (code, passkey, company account) a session was signed in, in
+  preparation for a required second step (#422). Nothing changes yet; whoever signs in with a second step from this
+  version on should not have to sign in again for it later.
 
 ## 0.1.51 – 2026-12-19
 

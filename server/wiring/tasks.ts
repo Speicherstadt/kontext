@@ -74,15 +74,22 @@ export const mountDav = (
     tasks: TaskStore;
     snoozes: SnoozeStore;
     changed: (accountId: string) => void;
-    signIn: Pick<McpDeps, "userOf" | "login" | "mayTryPassword">;
+    signIn: Pick<McpDeps, "userOf" | "login" | "secondStepFor" | "mayTryPassword">;
   },
 ) => {
   const { env, grants, tasks, changed } = deps;
   const appPasswords = createAppPasswords(deps.db, undefined, (id) => endGrant(grants, id));
-  const { userOf, login, mayTryPassword } = deps.signIn;
+  const { userOf, login, secondStepFor, mayTryPassword } = deps.signIn;
   app.route(
     "/api/app-passwords",
-    createAppPasswordRoutes({ appPasswords, grants, userOf, login, mayTryPassword }),
+    createAppPasswordRoutes({
+      appPasswords,
+      grants,
+      userOf,
+      login,
+      secondStepFor,
+      mayTryPassword,
+    }),
   );
   app.all("/.well-known/caldav", (c) => c.redirect("/dav/", 301));
   app.route(
