@@ -26,6 +26,8 @@ export type DraftInput = {
   client: JmapClient;
   queryClient: QueryClient;
   mode: ComposeMode;
+  /** Ob die Mail mit etwas beginnt, das eine andere App geteilt hat (share-cache.ts). */
+  shared?: boolean;
   editor: Editor | null;
   pics: ReturnType<typeof useComposerImages>;
   identity: Identity | undefined;
@@ -249,6 +251,7 @@ export const useComposerDraft = (input: DraftInput) => {
     input.mode,
     input.identity,
     isEmpty,
+    input.shared,
   );
   // Eine Antwort, nur geöffnet, oder eine neue Mail mit nichts als der Signatur wird kein Entwurf.
   // Gibt es schon einen, zählt auch die Rückkehr zum Anfang: Sonst bliebe das Zurückgenommene darin.
