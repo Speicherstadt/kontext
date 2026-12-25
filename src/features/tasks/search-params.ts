@@ -9,6 +9,8 @@ export const tasksSearchSchema = z.object({
   mode: z.enum(["list", "board"]).optional().catch(undefined),
   /** The open task. */
   task: z.string().optional().catch(undefined),
+  /** Wonach gesucht werden soll (components/use-search-words.ts). */
+  q: z.string().optional().catch(undefined),
 });
 
 export type TasksSearch = z.infer<typeof tasksSearchSchema>;

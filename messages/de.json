@@ -896,6 +896,7 @@
   "search_chip_flagged": "Markiert",
   "search_chip_month": "Letzte 30 Tage",
   "search_results": "{count} Treffer",
+  "search_results_one": "1 Treffer",
   "search_empty": "Nichts gefunden. Tipp: einzelne Wörter, von:name, hat:anhang, in:info@ – mit ? alle Kürzel.",
   "search_clear": "Suche leeren",
   "company_heading": "Firma",
@@ -3117,5 +3118,11 @@
   "audit_field_sso_domains": "Mit SSO",
   "audit_field_scim_domains": "Mit SCIM",
   "audit_field_people": "Für",
-  "audit_field_source": "Quelle"
+  "audit_field_source": "Quelle",
+  "search_all_open": "Alles durchsuchen",
+  "search_all_placeholder": "Mail, Kontakt, Termin, Aufgabe, Einstellung …",
+  "search_all_areas": "Bereiche",
+  "search_all_more": "Alle Treffer in „{area}“",
+  "search_all_running": "Suche läuft …",
+  "search_all_no_answer": "Keine Antwort von: {areas}. Dort kann es weitere Treffer geben."
 }

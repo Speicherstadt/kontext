@@ -6,6 +6,7 @@ import { TabBar } from "@/components/shell/tab-bar-slot";
 import { Button } from "@/components/ui/button";
 import { Loading, PlaceholderRows } from "@/components/ui/placeholder";
 import { Select } from "@/components/ui/select";
+import { useSearchWords } from "@/components/use-search-words";
 import { useShortcuts } from "@/components/use-shortcuts";
 import {
   type BookRef,
@@ -59,7 +60,7 @@ const useContactKeys = ({ book, edit }: ContactsSearch, focusSearch: () => void)
 export const ContactsPage = ({ search }: { search: ContactsSearch }) => {
   const { data: contacts, books, isPending } = useContacts(search.book);
   const ownAccount = useContactsAccountId();
-  const [text, setText] = useState(search.q ?? "");
+  const [text, setText] = useSearchWords(search.q);
   const [managing, setManaging] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   useContactKeys(search, () => searchRef.current?.focus());

@@ -14,7 +14,8 @@ export const Kbd = ({ className, ...props }: ComponentProps<"kbd">) => (
   />
 );
 
-const onApple = () => typeof navigator !== "undefined" && isApple(navigator.platform);
+/** Ob dieses Gerät von Apple ist: Dort gilt ⌘ statt Strg. */
+export const onApple = () => typeof navigator !== "undefined" && isApple(navigator.platform);
 
 /** Wie Strg auf diesem Gerät heißt, ausgeschrieben: „Strg“, „Ctrl“, auf dem Mac „Cmd“. */
 export const ctrlKeyName = (): string => (onApple() ? "Cmd" : m.shortcuts_key_ctrl());

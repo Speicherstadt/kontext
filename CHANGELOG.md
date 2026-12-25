@@ -10,6 +10,10 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 - Colors: categories, calendars, task columns and file types now use the same nine colors, so “Teal” is
   the same teal everywhere. Calendars you gave a color keep it; one without a color of its own may show
   a slightly different one.
+- Search everything: Ctrl+K (Cmd+K on the Mac) or the magnifying glass opens one search field for mails, contacts,
+  events, tasks and settings, and for jumping to an area of the app; on the phone it is above the mail list and under
+  “More”. Results are grouped, with a way on to all results in the area. Settings are also found by the
+  cards on a page, for example “Passkeys”, and only if you may see them (#742).
 - Snooze: a snoozed mail no longer stays in “Snoozed” for good when you are signed out at the chosen time and only a
   deputy is signed in who does not see that folder, or who may only read. Kontext then tries the next signed-in
   colleague, and otherwise brings the mail back once you or someone who sees the folder signs in. The same goes for
