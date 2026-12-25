@@ -7,6 +7,12 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 
 ## Unreleased
 
+- Backup: with Object Lock, the nightly run no longer spends hours trying to delete locked files, which
+  also blocked “Back up now” meanwhile. `backup.sh` now only removes old snapshots at night and deletes
+  their data once a week, on Sunday, without rewriting partly used files
+  (`restic prune --max-repack-size 0`). In return the backup can take more storage; the size shown and
+  the warning from 8 GB on now count everything stored. The first Sundays after the update can still
+  take longer, until the lock on files left over from before has run out.
 - Snooze: a snoozed mail also comes back to the inbox at the chosen time when its conversation was merged with
   another in the meantime; before, it stayed in “Snoozed” without a notice. “Remind me if there’s no reply” works
   then, too, the list keeps showing the time, and the time is no longer lost when the mail server fails to answer.
@@ -137,8 +143,7 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
   12 months) instead of one per day. With Object Lock, a day with several runs (“Back up now”, updates)
   made the next run try to delete the extra snapshots of that day while they were still locked, and
   restic retried for many minutes. The guides now name the prefixes to lock (`data/`, `snapshots/`,
-  `keys/`, `config`; not `locks/` and `index/`) and say that tidying up can still meet a locked
-  file in `data/` now and then (a short delay, the backup stays complete).
+  `keys/`, `config`; not `locks/` and `index/`).
 - Calendar: notes in HTML, such as a Teams invitation from Outlook, appear formatted with clickable
   links instead of as HTML code, cleaned like a mail (no scripts, no pictures from the internet); in
   the event and on the answer page of an invitation. Web addresses in notes as text are links. Edited
