@@ -264,6 +264,14 @@ test.describe("Tippziele am Tablet", () => {
     expect((await drawn(search)).height).toBe(TARGET);
     expect(await noSidewaysScroll(page)).toEqual([]);
   });
+
+  test("„Auswählen“ über Mails und Kontakten reagiert auf 44 px Höhe", async ({ page }) => {
+    await openInbox(page);
+    const select = page.getByRole("button", { name: "Auswählen", exact: true });
+    expect((await reach(select)).height).toBe(TARGET);
+    await page.goto("/contacts");
+    expect((await reach(select)).height).toBe(TARGET);
+  });
 });
 
 test.describe("Tippziele am breiten Bildschirm mit Touch", () => {

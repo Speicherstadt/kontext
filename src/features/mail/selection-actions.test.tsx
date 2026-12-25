@@ -86,4 +86,20 @@ describe("useSelectionActions", () => {
     expect(offered("plan")).toEqual({ moves: [false, false, false, false, false], remove: true });
     expect(offered("in")).toEqual({ moves: [true, true, true, true, true], remove: true });
   });
+
+  it("hält ohne Auswahl den Platz für „Wiedervorlage“ frei, wo es sie gibt", () => {
+    const snooze = (folderId?: string) =>
+      renderHook(() =>
+        useSelectionActions({
+          picked: [],
+          folderId,
+          place: { accountId: "jonas", mailboxId: folderId },
+          inJunk: false,
+          onClear: vi.fn(),
+        }),
+      ).result.current.toSnooze;
+    expect(snooze("in")).toEqual([]);
+    expect(snooze("inbox")).toBeNull(); // Ordner noch nicht geladen
+    expect(snooze("plan")).toBeNull();
+  });
 });

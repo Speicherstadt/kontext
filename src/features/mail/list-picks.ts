@@ -70,6 +70,8 @@ export const useListPicks = (
   return {
     selected,
     picked,
+    /** Die Zeile der zuletzt gewählten oder geöffneten Mail, wie beim Bereich mit Shift. */
+    start: order.indexOf(rangeStart(order, picks.anchor, open) ?? ""),
     clear,
     pick,
     opened,
@@ -94,6 +96,8 @@ const focusRow = (list: HTMLElement | null, index: number) => {
 
 type Keys = {
   rows: Row[];
+  /** Die Zeile, von der j und k ausgehen (`start` aus useListPicks); -1, wenn es keine gibt. */
+  from: number;
   search: MailSearch;
   isDraft: boolean;
   virtualizer: Virtualizer<HTMLDivElement, Element>;
@@ -105,6 +109,7 @@ type Keys = {
 /** c: a new mail, /: the search, j / k: the next or previous mail, x: the open mail into the selection. */
 export const useListKeys = ({
   rows,
+  from,
   search,
   isDraft,
   virtualizer,
@@ -114,8 +119,7 @@ export const useListKeys = ({
 }: Keys) => {
   const navigate = useNavigate();
   const step = (by: 1 | -1) => {
-    const current = rows.findIndex((row) => isOpen(row, search));
-    const next = rows[current === -1 ? 0 : current + by];
+    const next = rows[from === -1 ? 0 : from + by];
     if (!next) return;
     onOpen(next);
     virtualizer.scrollToIndex(rows.indexOf(next), { align: "auto" });
@@ -132,8 +136,6 @@ export const useListKeys = ({
   };
   useShortcuts({
     c: () => void navigate({ to: ".", search: { compose: "new" } }),
-    j: () => step(1),
-    k: () => step(-1),
     // x: the open mail into the selection, as in Gmail.
     x: () => {
       const open = rows.find((row) => isOpen(row, search));
@@ -141,5 +143,5 @@ export const useListKeys = ({
     },
   });
   // Auch direkt nach dem Ankreuzen, wenn der Fokus noch auf dem Kästchen steht.
-  useShortcuts({ "/": onSearch }, { onCheckbox: true });
+  useShortcuts({ "/": onSearch, j: () => step(1), k: () => step(-1) }, { onCheckbox: true });
 };

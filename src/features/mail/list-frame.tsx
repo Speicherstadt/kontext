@@ -7,6 +7,7 @@ import type { Virtualizer } from "@tanstack/react-virtual";
 import { Users } from "lucide-react";
 import { type ReactNode, type RefObject, useRef } from "react";
 import { flushSync } from "react-dom";
+import { SelectButton } from "@/components/select-button";
 import { TabBar } from "@/components/shell/tab-bar-slot";
 import { Loading, PlaceholderRows } from "@/components/ui/placeholder";
 import { useShortcuts } from "@/components/use-shortcuts";
@@ -32,7 +33,6 @@ import { PhoneBar } from "./phone-bar";
 import { useAllMailboxes, useMailAccounts } from "./queries";
 import { useRowMenu } from "./row-menu";
 import { SearchBox, type SearchBoxHandle } from "./search-box";
-import { SelectButton } from "./select-button";
 import { SelectionBar } from "./selection-bar";
 import { SortMenu } from "./sort-menu";
 import { useSwipeAction } from "./swipe-action";
@@ -349,7 +349,7 @@ export const ListFrame = (props: Props) => {
     flushSync(picks.clear);
     searchRef.current?.focus();
   };
-  useListKeys({ rows, search, isDraft: props.isDraft, virtualizer, onSearch, pickOpen, onOpen });
+  useListKeys({ ...props, from: picks.start, virtualizer, onSearch, pickOpen, onOpen });
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div
