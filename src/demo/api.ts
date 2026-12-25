@@ -4,6 +4,8 @@
  * tasks are the server's own routes (./team.ts). Unknown paths
  * answer 404, as the server does.
  */
+
+import { NO_COMPANY } from "@/mail-core/signature/choice";
 import { DEV_DOMAIN } from "../../dev/config";
 import packageJson from "../../package.json";
 import { deviceOf } from "../../server/access/devices";
@@ -95,6 +97,8 @@ const FIXED: Record<string, (store: Store) => unknown> = {
   "GET /api/company/edition": () => ({ edition: "community" }),
   // The demo is built from the same package.json as the app it serves (server/app.ts).
   "GET /api/version": () => ({ version: packageJson.version }),
+  // Ohne Firmenverwaltung gibt es keine Vorlagen (server/company/signature-details-routes.ts).
+  "GET /api/signature-details/templates": () => NO_COMPANY,
   "GET /api/snippets": () => ({ snippets: [] }),
   "GET /api/pgp/me": () => ({ key: null }),
   "GET /api/pgp/keys": () => ({ keys: [] }),

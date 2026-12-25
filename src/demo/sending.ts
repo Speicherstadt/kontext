@@ -102,7 +102,7 @@ export const identityGet = (store: Store, args: Args): Result => {
         identityOf(account),
         ...account.aliases.map((alias) => identityOf(account, alias)),
         ...groups.map((group) => identityOf(group)),
-      ]
+      ].map((identity) => ({ ...identity, ...store.identities.get(identity.id) }))
     : [];
   return { accountId, state: state(store), list, notFound: [] };
 };

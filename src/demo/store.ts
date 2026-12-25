@@ -92,6 +92,10 @@ export type Store = {
   submissions: Map<string, Submission>;
   /** Mail categories an account changed; the others have the defaults. */
   categories: Map<string, Category[]>;
+  /** Was an einer Identität geändert ist (src/demo/signatures.ts). */
+  identities: Map<string, Record<string, unknown>>;
+  /** Die Datei mit den weiteren Signaturen je Konto. */
+  signatureFiles: Map<string, { id: string; parentId: null; blobId: string }>;
   /** Senders whose pictures from the internet load at once. */
   imageSenders: string[];
   /** Arbeitszeiten je Konto (`x:CalendarSettings.workingHours`). */
@@ -334,6 +338,8 @@ export const createStore = (now = Date.now()): Store => {
     submissions: new Map(),
     categories: new Map(),
     imageSenders: [],
+    identities: new Map(),
+    signatureFiles: new Map(),
     workingHours: new Map(),
     // Der Server ruft alle zwei Minuten ab: vor einer Weile.
     externalRunAt: now - 60_000,
