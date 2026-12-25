@@ -2,7 +2,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Session } from "@/jmap/client";
 import { readingOffline } from "@/lib/reading-offline";
-import { guardedFetch, RETRY_MS, watchConnection } from "./connection";
+import { guardedFetch, RETRY_MS, SLOW_MS, watchConnection } from "./connection";
 
 type Answer = "signed-in" | "signed-out" | "unknown";
 
@@ -119,6 +119,20 @@ describe("guardedFetch", () => {
       "Das geht erst wieder mit Netz.",
     );
     expect(base).not.toHaveBeenCalled();
+  });
+
+  it("beendet, was noch wartet, aber keine Änderung: Sie kann angekommen sein", async () => {
+    const failed = vi.fn();
+    const send = guardedFetch(() => new Promise(() => {}), failed);
+    const body = (method: string) => ({ method: "POST", body: `[["${method}",{},"0"]]` });
+    const read = send("/jmap", body("Email/get")).catch((error: Error) => error.name);
+    const written = vi.fn();
+    void send("/jmap", body("Email/set")).catch(written);
+    await vi.advanceTimersByTimeAsync(SLOW_MS);
+    expect(failed).toHaveBeenCalled();
+    readingOffline.set(true);
+    await expect(read).resolves.toBe("OfflineError");
+    expect(written).not.toHaveBeenCalled();
   });
 
   it("meldet einen Ausfall, aber keinen Abbruch und kein 5xx", async () => {
