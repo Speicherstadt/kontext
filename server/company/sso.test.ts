@@ -277,4 +277,38 @@ describe("createStalwartSso", () => {
       value: { secret: "API_neu", canDelete: true, oldKept: expect.stringMatching(/./) },
     });
   });
+
+  /** Ein Stalwart, das sich die Schlüssel merkt und jede Anfrage erst im nächsten Takt beantwortet. */
+  const keepingKeys = () => {
+    const keys = new Set(["7"]);
+    let made = 7;
+    const sso = createStalwartSso(async ([call]) => {
+      const [method, args, id] = call!;
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      if (method === "x:ApiKey/get") {
+        const list = [...keys].map((key) => ({ id: key, description: SCIM_KEY_DESCRIPTION }));
+        return [[method, { list }, id]];
+      }
+      if (args.create) {
+        keys.add(String(++made));
+        return [[method, { created: { k: { id: String(made), secret: `API_${made}` } } }, id]];
+      }
+      const destroyed = args.destroy as string[];
+      for (const key of destroyed) keys.delete(key);
+      return [[method, { destroyed }, id]];
+    });
+    return { keys, sso };
+  };
+
+  it("lässt nach zwei gleichzeitigen Wechseln nur ein SCIM-Token gelten", async () => {
+    const { keys, sso } = keepingKeys();
+    await Promise.all([sso.newScimKey(), sso.newScimKey()]);
+    expect([...keys]).toEqual(["9"]);
+  });
+
+  it("lässt keines gelten, wenn es während eines Wechsels gelöscht wird", async () => {
+    const { keys, sso } = keepingKeys();
+    await Promise.all([sso.newScimKey(), sso.removeScimKey()]);
+    expect([...keys]).toEqual([]);
+  });
 });
