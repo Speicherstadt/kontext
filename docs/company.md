@@ -177,15 +177,15 @@ Stalwart's admin interface and without IT skills.
 
 Under *Employees*, **Second step for everyone → Require** makes a code or a passkey mandatory from a deadline. One of
 the two is enough, and signing in with the [company account](#sso) counts as well. The dialog says first who has
-none yet and what stops working. You can only turn it on while signed in with a second step yourself; otherwise you
-would lock yourself out.
+none yet and what stops working. You can only turn it on, move the deadline or turn it off while signed in with a second step yourself.
 
 - **Until the deadline**, people signed in without a second step see a notice across the top with the date and the
   way to set it up. Closed, it comes back the next day. AI agents and app passwords that will stop working are
   marked in the settings.
 - **From the deadline**, Kontext shows everyone signed in with just a password only the page to set up a code or a
   passkey. They then sign in with it once and carry on. This also applies to new people the first time they sign in, and to
-  a page that is still open. A call or download that is already running finishes.
+  a page that is still open. A mail being written then is saved as a draft just before, except one to be sent
+  confidentially, which has no draft. A call or download that is already running finishes.
 - **AI agents and app passwords from Kontext** created without a second step stop working and have to be created
   again. The main password no longer works for [tasks over CalDAV](tasks.md); use an app password.
 - **Mail programs and phones are not covered.** Whoever signs in directly at the mail server (IMAP, SMTP, calendar,
@@ -194,11 +194,13 @@ would lock yourself out.
 - **If a second step goes away**, for example because someone turns their code off or you reset it, it no longer
   counts for the devices signed in with it: Kontext asks for a new one within a few minutes.
 - **Someone who only has a stolen password** could set up a second step before the person does. Kontext cannot
-  prevent that, but reports it: every setup on this page is in the [activity log](#protokoll) and goes to the person as a mail,
-  from the deadline also to everyone in Company admin. If it was not the person, reset the password
+  prevent that, but reports it: once it is required, every code or passkey that is added is in the
+  [activity log](#protokoll) and goes to the person as a mail; from the deadline also to everyone in Company admin if
+  the account had none before. If it was added in the settings or directly at the mail server, this takes a few minutes. If it was not the person, reset the password
   and then the second step. To keep the risk small, choose a short deadline and ask those who are left to set it up before it.
 - **With an external directory** (LDAP or SQL) checking the passwords, it cannot be turned on: the mail server
-  then offers neither codes nor passkeys.
+  then offers neither codes nor passkeys. If one is connected later, codes and passkeys no longer count and those
+  people do not get in: turn it off [on the server](installation.md#zweite-stufe-notausgang).
 - **If nobody gets in anymore**, the person looking after the server
   [turns it off there](installation.md#zweite-stufe-notausgang).
 
@@ -240,7 +242,7 @@ only what is on the page, ready for Excel. Only people who may use Company admin
 - **What is not:** passwords, codes, keys and tokens, the text of signatures, rules and replies, or anything about
   who read which mail. A new password only shows as “New password issued”.
 - **What does not appear:** changes that were refused; what people change for themselves (their own password,
-  their own deleted items; a second step set up on the page for it does appear); and changes made outside Kontext, in Stalwart's own interface or by an identity
+  their own deleted items; while a second step is [required](#zweite-stufe-pflicht), adding one does appear); and changes made outside Kontext, in Stalwart's own interface or by an identity
   provider over SCIM.
 - An entry marked **Only partly done** means that a later step failed after the first had taken effect: after such
   an offboarding the person is locked out, but the mailbox may not have been handed over yet.

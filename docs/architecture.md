@@ -3269,6 +3269,10 @@ are `sso` if they have an issuer, otherwise empty.
 - **Setting up** does not go through `/jmap`: `routes.ts` makes exactly the calls needed at Stalwart, with the
   person's password, and only while the account has no second step, so that a stolen password cannot add one next to it. It
   does not unlock the session; only signing in with the new code or passkey does. `notice.ts` writes the log entry and the mails.
+- **Set up elsewhere** (settings, `/jmap`, directly at Stalwart): `setup-watch.ts` compares what each account has with
+  the previous run of `recheck.ts` (`secondStepSeen` in `company_setting`) and reports what was added.
+- **Drafts:** from the deadline the server takes none, so an open app saves them twelve seconds before and goes to
+  `/second-step` itself (`before-deadline.ts`).
 - **The note says how someone signed in, not whether that still exists.** Every five minutes
   (`SECOND_STEP_TICK_MS`), `recheck.ts` therefore compares the notes with the accounts and clears those whose code or passkey is
   gone or whose passwords an external directory now checks. After the deadline it also signs people with
