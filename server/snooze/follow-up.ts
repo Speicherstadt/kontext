@@ -13,7 +13,7 @@
  * here is unambiguous.
  */
 import { findMerged } from "../merged-mail";
-import { type Call, RESURFACED, type Snooze } from "./snooze";
+import { assertSees, type Call, RESURFACED, type Sees, type Snooze } from "./snooze";
 
 /** Header property for `Auto-Submitted`: an out-of-office reply sets it to "auto-replied". */
 const AUTO_SUBMITTED = "header:Auto-Submitted:asText";
@@ -153,14 +153,23 @@ const lookUpMerged = async (call: Call, { accountId, emailId, createdAt }: Remin
 
 /**
  * Brings a sent mail without answer to the inbox. Null when there is nothing to remind of: an
- * answer came, or the mail is gone or no longer in Sent (taken back, deleted, moved on).
+ * answer came, or the mail is gone or no longer in Sent (taken back, deleted, moved on). Throws like
+ * `wake` when that stays open.
  */
-export const remind = async (call: Call, snooze: Reminder): Promise<Unanswered | null> => {
+export const remind = async (
+  call: Call,
+  snooze: Reminder,
+  sees?: Sees,
+): Promise<Unanswered | null> => {
   const { inboxId, sentId, scheduledId, mail, thread } = await lookUpMerged(call, snooze);
   if (!inboxId) throw new Error("Kein Posteingang");
   // Noch in „Geplant“ (der Versand verzögert sich, server/scheduled): beim nächsten Mal.
   if (scheduledId && mail?.mailboxIds[scheduledId]) throw new Error("Noch nicht gesendet");
-  if (!mail || !sentId || !mail.mailboxIds[sentId] || mail.keywords.$draft) return null;
+  if (mail?.keywords.$draft) return null;
+  if (!mail || !sentId || !mail.mailboxIds[sentId]) {
+    await assertSees(sees, ["sent", "scheduled"]);
+    return null;
+  }
   // Without the conversation it cannot be told whether an answer came: tried again next time.
   if (!thread) throw new Error("Thread/get");
   if (answered(mail, thread)) return null;

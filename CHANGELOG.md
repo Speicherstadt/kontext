@@ -7,6 +7,10 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 
 ## Unreleased
 
+- Snooze: a snoozed mail no longer stays in “Snoozed” for good when you are signed out at the chosen time and only a
+  deputy is signed in who does not see that folder, or who may only read. Kontext then tries the next signed-in
+  colleague, and otherwise brings the mail back once you or someone who sees the folder signs in. The same goes for
+  “Remind me if there’s no reply” (#740).
 - Backup: with Object Lock, the nightly run no longer spends hours trying to delete locked files, which
   also blocked “Back up now” meanwhile. `backup.sh` now only removes old snapshots at night and deletes
   their data once a week, on Sunday, without rewriting partly used files
