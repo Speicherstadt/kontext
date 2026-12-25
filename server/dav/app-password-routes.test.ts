@@ -18,6 +18,7 @@ const deps = (patch: Partial<AppPasswordDeps> = {}): AppPasswordDeps => ({
   grants: { save: vi.fn() },
   userOf: async () => ({ id: "u1", email: "jonas@weber-haustechnik.test" }),
   login: async () => ({ status: "ok", tokens }),
+  secondStepFor: async () => null,
   mayTryPassword: () => true,
   ...patch,
 });
@@ -43,7 +44,10 @@ describe("/api/app-passwords", () => {
     const save = vi.fn();
     const login = vi.fn(async () => ({ status: "ok" as const, tokens }));
     const own = store();
-    const app = createAppPasswordRoutes(deps({ login, appPasswords: own, grants: { save } }));
+    const secondStepFor = vi.fn(async () => "code" as const);
+    const app = createAppPasswordRoutes(
+      deps({ login, appPasswords: own, grants: { save }, secondStepFor }),
+    );
     const response = await app.request(
       post({ name: "Thunderbird Büro", password: "geheim", code: "123456" }),
     );
@@ -58,7 +62,12 @@ describe("/api/app-passwords", () => {
       code: "123456",
     });
     expect(own.openSession).toHaveBeenCalledWith("u1", "Thunderbird Büro");
-    expect(save).toHaveBeenCalledWith("s2", tokens);
+    expect(secondStepFor).toHaveBeenCalledWith(
+      expect.any(Request),
+      { email: "jonas@weber-haustechnik.test", password: "geheim", code: "123456" },
+      "at",
+    );
+    expect(save).toHaveBeenCalledWith("s2", tokens, { secondStep: "code" });
     expect(own.create).toHaveBeenCalledWith("u1", "s2", "Thunderbird Büro");
   });
 

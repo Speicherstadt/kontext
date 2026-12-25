@@ -1,6 +1,6 @@
 /** Räume, Umzüge und Protokoll laden eigene Teile: Scheitert nur einer, steht das da. */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/components/ui/toast";
 import { m } from "@/paraglide/messages";
@@ -106,25 +106,23 @@ describe.each([
   it("lässt den letzten Stand stehen, wenn es später nicht neu lädt", async () => {
     serve({});
     const client = show(Section);
+    await waitFor(() => expect(text()).toContain("geheim"));
     await settle();
-    expect(text()).toContain("geheim");
     serve({ [path]: badGateway });
     await act(() => client.invalidateQueries());
-    await settle();
+    await waitFor(() => expect(text()).toContain("502"));
     expect(text()).toContain("geheim");
-    expect(text()).toContain("502");
   });
 
   it("nimmt bei fehlendem Recht weg, was schon da stand", async () => {
     serve({});
     const client = show(Section);
+    await waitFor(() => expect(text()).toContain("geheim"));
     await settle();
-    expect(text()).toContain("geheim");
     serve({ [path]: denied });
     await act(() => client.invalidateQueries());
-    await settle();
-    expect(text()).not.toContain("geheim");
-    expect(text()).toContain(m.company_forbidden());
+    await waitFor(() => expect(text()).toContain(m.company_forbidden()));
+    await waitFor(() => expect(text()).not.toContain("geheim"));
   });
 });
 

@@ -7,6 +7,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import type { Grants } from "../auth";
+import type { SecondStepFor } from "../second-step";
 import type { LoginResult } from "../stalwart";
 import type { Connections } from "./connections";
 import { scopesFor } from "./routes";
@@ -27,6 +28,8 @@ export type ConsentDeps = {
   grants: Pick<Grants, "save">;
   userOf: (request: Request) => Promise<{ id: string; email: string } | null>;
   login: (credentials: { email: string; password: string; code?: string }) => Promise<LoginResult>;
+  /** The second step to note for the new access (server/second-step.ts). */
+  secondStepFor: SecondStepFor;
   /** Whether this person may try a password once more now (server/mcp/attempts.ts). */
   mayTryPassword: (userId: string) => boolean;
   /** Takes the consent back when the connection could not be made after it. */
@@ -58,6 +61,7 @@ export const createConsentRoutes = ({
   grants,
   userOf,
   login,
+  secondStepFor,
   mayTryPassword,
   revokeClient,
 }: ConsentDeps) => {
@@ -80,13 +84,15 @@ export const createConsentRoutes = ({
     if (!mayTryPassword(user.id)) {
       return c.json({ error: "Zu viele Versuche – bitte in einer Minute noch einmal." }, 429);
     }
-    const result = await login({ email: user.email, password, code });
+    const credentials = { email: user.email, password, code };
+    const result = await login(credentials);
     if (result.status === "mfa") return c.json({ status: "mfa" as const });
     if (result.status === "failed") return c.json({ error: "Passwort oder Code falsch." }, 401);
     if (result.status === "unavailable") {
       return c.json({ error: "Der Mailserver antwortet gerade nicht." }, 503);
     }
 
+    const secondStep = await secondStepFor(c.req.raw, credentials, result.tokens.accessToken);
     const scope = acceptedScopes(query.get("scope"), write);
     const next = await api.consent({ accept: true, scope, oauth_query }, headers).catch(() => null);
     if (!next)
@@ -100,7 +106,7 @@ export const createConsentRoutes = ({
       throw error;
     });
     try {
-      await grants.save(sessionId, result.tokens);
+      await grants.save(sessionId, result.tokens, { secondStep });
       await connections.createOAuth(user.id, sessionId, name, clientId, scopesFor(write));
     } catch (error) {
       await connections.dropSession(sessionId);
