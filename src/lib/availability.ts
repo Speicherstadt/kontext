@@ -141,7 +141,7 @@ export const dayBars = (
 
 /**
  * A period with the slot cut out of it: the parts before and after, none when it is inside.
- * "unavailable" is both the time outside working hours and an invitation not answered yet
+ * "unavailable" is both the time outside working hours and an invitation declined or not answered yet
  * (`ComponentBusy::busy_level`, crates/groupware/src/calendar/availability.rs). Only a period of
  * exactly the slot's times is taken for the invitation, a longer one for the working hours.
  */
