@@ -7,6 +7,12 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 
 ## Unreleased
 
+- Company admin: the employee list shows for each person whether a code, a passkey, both or no second step is set
+  up, or that they sign in via the company account, and above it for how many (#422).
+- Company admin: **Reset second step** replaces “Reset code sign-in”. After a lost phone it removes the code and all
+  passkeys and signs the person out of Kontext on all devices; before, passkeys and signed-in devices stayed. It is
+  also there for people with only a passkey. AI agents and app passwords from Kontext stop working with it; the
+  dialog says so first, and what mail programs can still use (#422).
 - Snooze: a snoozed mail also comes back to the inbox at the chosen time when its conversation was merged with
   another in the meantime; before, it stayed in “Snoozed” without a notice. “Remind me if there’s no reply” works
   then, too, the list keeps showing the time, and the time is no longer lost when the mail server fails to answer.
