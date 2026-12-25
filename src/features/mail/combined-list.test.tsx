@@ -115,3 +115,10 @@ it("nennt die Zeit auch nach dem Zusammenlegen der Unterhaltung, nur im richtige
   expect(decorate(row("jonas", "buaaaaar")).sendAt).toBeUndefined();
   sendTimes.mockReturnValue(new Map());
 });
+
+it("„Alle Gesendet“ erkennt die gehaltene Mail nach dem Zusammenlegen wieder", () => {
+  held.mockReturnValue(new Map([[mailKey("info", "caaaaaar"), "2030-01-01T09:00:00Z"]]));
+  const decorate = show("sent");
+  expect(decorate(row("info", "buaaaaar")).sendAt).toBe("2030-01-01T09:00:00Z");
+  expect(decorate(row("info", "buaaaaas")).sendAt).toBeUndefined();
+});
