@@ -96,7 +96,7 @@ describe("sendWith: vertraulich", () => {
     expect(input.toast.show).toHaveBeenCalledWith(
       "Mail gesendet",
       "info",
-      expect.objectContaining({ action: expect.anything() }),
+      expect.objectContaining({ undo: expect.any(Function), duration: 10_000 }),
     );
     expect(input.leave).toHaveBeenCalled();
   });
