@@ -75,7 +75,7 @@ Stalwart's admin interface and without IT skills.
 - **Team chat:** retention period; **Telephony:** the phone system (Fritzbox or cloud phone system), who rings, voicemail,
   opening hours ([Telephony](telephony.md)).
 - **External recipients** (“External” notice, off until turned on): mails from outside carry
-  the “External” tag, recipients outside are marked while writing, and before sending or
+  the “External” tag when reading and its globe in the list, recipients outside are marked while writing, and before sending or
   inviting outside Kontext asks once
   ([Mail](mail.md#schreiben)). Your own domains count as internal, and so do the **Partner domains**
   entered here (one per line, for example the tax advisor's office). Mails from domains that only look like one of

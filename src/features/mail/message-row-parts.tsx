@@ -284,6 +284,7 @@ export const MarksLine = ({
     <ExternalMark
       from={row.email.from?.[0]}
       authenticationResults={row.email["header:Authentication-Results:asText:all"]}
+      symbolOnly
     />
     {firstContact ? <FirstContactMark /> : null}
     {/* Vor dem Postfach: In „Alle Geplanten“ und „Alle Wiedervorlagen“ ist die Zeit das Wichtigste. */}

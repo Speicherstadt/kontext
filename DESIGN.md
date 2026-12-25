@@ -149,6 +149,9 @@ Komponenten. Hell als Standard, Dunkelmodus über Klasse `.dark` am `<html>` (Wa
 - **Einstellungen:** Abschnitte in Karten (`src/components/settings-card.tsx`). Die Übersicht ist in Gruppen
   geordnet (`src/features/settings/settings-groups.ts`): Ein neuer Bereich kommt in die Gruppe, in der man ihn sucht,
   eine Gruppe hat höchstens acht Einträge. Ein langer Name bricht um, sein Eintrag wächst mit.
+- **„Extern“ in der Mailliste:** nur der Globus in `--muted` mit `Tooltip` und `sr-only`-Text, denn fast jede Mail trägt
+  ihn; ausgeschrieben beim Lesen. Sicherheitshinweise („Erster Kontakt“, „Ähnliche Domain“, „Name passt nicht“)
+  behalten in der Liste ihren Text.
 - **Termine im Zeitraster:** nur ganze Zeilen. Was in der Höhe nicht passt (zuerst der Ort, dann die Zeit), fehlt
   ganz; eine Stunde zeigt Titel, Zeit und Ort.
 - **Composer (Tiptap):** eigene Stile unter `.editor-content .ProseMirror` in `src/styles.css` (`15px`, `line-height:

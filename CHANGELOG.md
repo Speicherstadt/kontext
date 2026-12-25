@@ -7,6 +7,9 @@ Steps that an update needs beyond raising the version are marked **Upgrade**.
 
 ## Unreleased
 
+- Mail: with the “External” hint on, the list marks mails from outside with a small globe instead of the word, so
+  more of the text is visible; the explanation shows on hover, and screen readers hear it. The word stays when
+  reading, and “First contact” and the red warnings keep their text in the list (#451, #562).
 - Settings: the sections are in named groups (account and appearance, mail, security, devices and apps; for the
   company people and mailboxes, branding, security, operations) instead of two long lists. Links to a section stay
   the same. A long name such as “Aufgaben in anderen Apps” no longer runs into the next entry.
