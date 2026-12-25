@@ -100,6 +100,41 @@ test.describe("Protokoll der Firmenverwaltung", () => {
     await expect(entries(page).nth(50)).toBeFocused();
   });
 
+  test("behält die Liste, wenn die nächste Seite nicht kommt, und holt sie auf Wunsch", async ({
+    page,
+  }) => {
+    await login(page);
+    for (const _ of Array.from({ length: 51 })) {
+      await page.request.put("/api/company/legal-footer", { data: { text: "" } });
+    }
+    const nextPage = "**/api/company/audit?*before=*";
+    await page.route(nextPage, (route) => route.abort());
+    await openAudit(page);
+    await expect(entries(page)).toHaveCount(50);
+    const more = page.getByRole("button", { name: "Weitere anzeigen" });
+    await more.click();
+    await expect(page.getByRole("alert")).toBeVisible();
+    await expect(entries(page)).toHaveCount(50);
+    await page.unroute(nextPage);
+    await more.click();
+    await expect(entries(page).nth(50)).toBeVisible();
+    await expect(page.getByRole("alert")).toHaveCount(0);
+  });
+
+  test("zeigt eine Änderung gleich, auch wenn die Liste eben noch offen war", async ({ page }) => {
+    await login(page);
+    await page.request.put("/api/company/legal-footer", { data: { text: "" } });
+    await openAudit(page);
+    await expect(entries(page).first()).toContainText("Pflichtangaben geändert");
+    const sections = page.getByRole("navigation", { name: "Einstellungen" });
+    await sections.getByText("Team-Chat", { exact: true }).click();
+    await expect(entries(page)).toHaveCount(0);
+    const other = await page.request.put("/api/company/idle-logout", { data: { minutes: 0 } });
+    expect(other.ok()).toBe(true);
+    await sections.getByText("Protokoll", { exact: true }).click();
+    await expect(entries(page).first()).toContainText("Abmelden bei Inaktivität geändert");
+  });
+
   test("hält auch die Änderung seiner Aufbewahrung fest und fragt vor dem Kürzen", async ({
     page,
   }) => {
