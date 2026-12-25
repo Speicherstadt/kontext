@@ -101,27 +101,27 @@ const move = (view: View, selected: string, direction: 1 | -1): string => {
 
 /** Über der Ansicht: dass Termine noch laden oder ohne Netz nicht alle da sind. */
 const LoadState = ({
-  isPending,
+  pending,
   calendars,
   view,
-  selected,
+  day,
 }: {
-  isPending: boolean;
+  pending: boolean;
   calendars: CalendarRef[];
   view: View;
-  selected: string;
+  day: string;
 }) => {
   // Der Tag lädt seine Woche mit, die Arbeitswoche das Wochenende; gemeint sind nur die gezeigten.
-  const week = workWeek(selected);
+  const week = workWeek(day);
   const shown =
     view === "day"
-      ? { from: selected, to: selected }
+      ? { from: day, to: day }
       : view === "workweek"
         ? { from: week[0]!, to: week.at(-1)! }
-        : range(view, selected);
+        : range(view, day);
   return (
     <>
-      {isPending ? <p className="px-5 py-3 text-[13px] text-muted">{m.common_loading()}</p> : null}
+      {pending ? <p className="px-5 py-3 text-[13px] text-muted">{m.common_loading()}</p> : null}
       <DeviceEventsNote calendars={calendars} {...shown} />
     </>
   );
@@ -364,12 +364,7 @@ export const CalendarPage = ({ search }: { search: Search }) => {
             {phone && view === "day" ? (
               <DayStrip week={week} selected={selected} today={today} />
             ) : null}
-            <LoadState
-              isPending={isPending}
-              calendars={calendars}
-              view={view}
-              selected={selected}
-            />
+            <LoadState pending={isPending} calendars={calendars} view={view} day={selected} />
             {body}
           </>
         )}

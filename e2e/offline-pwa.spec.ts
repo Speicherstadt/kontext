@@ -127,7 +127,7 @@ test.describe("Lesen ohne Netz", () => {
       await login(page);
       await workerReady(page);
       await row(page, subject).first().click();
-      await expect(page.getByText("Eine Mail nur für diesen Test.")).toBeVisible();
+      await expect(mailText(page, "Eine Mail nur für diesen Test.")).toBeVisible();
       await context.setOffline(true);
       await expect(bar(page)).toBeVisible();
       await page.getByRole("button", { name: "Archivieren" }).first().click();
