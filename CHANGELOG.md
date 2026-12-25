@@ -17,13 +17,13 @@ Versions without an entry are left out.
   a mail, so nobody outside learns who reads what when.
 - Security: a website behind a subscribed calendar can no longer stop the Kontext server with an invalid answer.
   Kontext also recognizes more internal network addresses and does not fetch anything from them. Please update.
+- Mail and contacts on the phone: everything above the list (title, search, filters) now scrolls away with it, so
+  more of the list fits on the screen; at the very top it is back. While you are selecting, the bar with the actions
+  stays at the top. Opening a mail right after scrolling and going back no longer shows an empty list (#604).
 - Colors: categories, calendars, task columns and file types now share one palette, so “Teal” is the same
   teal everywhere. Some task columns and file types change color, for example “Waiting” from orange to
   yellow. In the calendar only orange changes, it is brighter now.
 - Settings: the selected days under your working hours now have white text on blue and are easier to read.
-- Mail and contacts on the phone: everything above the list (title, search, filters) now scrolls away with it, so
-  more of the list fits on the screen; at the very top it is back. While you are selecting, the bar with the actions
-  stays at the top. Opening a mail right after scrolling and going back no longer shows an empty list (#604).
 - Mail: in the list, open mails assigned to you now stand out: your name behind the sender is a
   filled teal badge. The assignment always stands behind the sender, where a full row of
   badges no longer cuts it off; what colleagues have is now grey, like what is done, which says “Done”.
